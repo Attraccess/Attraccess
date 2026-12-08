@@ -1,0 +1,73 @@
+import { useMemo } from 'react';
+import {
+  useGetBillingConfiguration,
+  useGetLicenseInformation,
+  useGetOneResourceById,
+  useGetResourceBillingConfiguration,
+  useListResourceMeters,
+} from '@attraccess/react-query-client';
+import { dbCurrencyToUserCurrency } from '@attraccess/shared';
+
+export interface BillingItem {
+  name: string;
+  unitPrice: number;
+  quantity: number;
+}
+
+export interface BillingMeter {
+  id: number;
+  name: string;
+  creditsPerUnit: number;
+  session?: unknown;
+}
+
+export interface ResourceBilling {
+  /** The license has billing and the resource is a machine with a price configuration. */
+  applies: boolean;
+  currency?: string;
+  minorUnit: number;
+  /** In the user currency, not minor units. */
+  perUse: number;
+  perMinute: number;
+  perOperatingMinute: number;
+  additionalItems: BillingItem[];
+  /** Raw minor units, like the meter list. */
+  meters: BillingMeter[];
+  isFree: boolean;
+  hasMeterSessions: boolean;
+}
+
+/** A resource's prices. Shared by the price card, the page header and the section summaries. */
+export function useResourceBilling(resourceId: number): ResourceBilling {
+  const { data: configuration } = useGetBillingConfiguration();
+  const { data: resourceConfiguration } = useGetResourceBillingConfiguration({ path: { resourceId } });
+  const { data: resource } = useGetOneResourceById({ path: { id: resourceId } });
+  const { data: license } = useGetLicenseInformation();
+  const { data: meters = [] } = useListResourceMeters({ path: { resourceId } }, undefined, {
+    refetchInterval: 10_000,
+  });
+
+  return useMemo(() => {
+    const prices = resourceConfiguration?.configuration as
+      { creditsPerUsage?: number; creditsPerMinute?: number; creditsPerOperatingMinute?: number } | undefined;
+    const money = (value = 0) => (configuration ? dbCurrencyToUserCurrency(value, configuration.minorUnit) : 0);
+    const perUse = money(prices?.creditsPerUsage);
+    const perMinute = money(prices?.creditsPerMinute);
+    const perOperatingMinute = money(prices?.creditsPerOperatingMinute);
+    const additionalItems = resourceConfiguration?.additionalItems ?? [];
+    const hasMeterRates = meters.some((meter) => meter.creditsPerUnit > 0);
+
+    return {
+      applies: !!license?.modules.includes('billing') && !!resourceConfiguration && resource?.type === 'machine',
+      currency: configuration?.currency,
+      minorUnit: configuration?.minorUnit ?? 2,
+      perUse,
+      perMinute,
+      perOperatingMinute,
+      additionalItems,
+      meters,
+      isFree: !perUse && !perMinute && !perOperatingMinute && !hasMeterRates && additionalItems.length === 0,
+      hasMeterSessions: meters.some((meter) => meter.session != null),
+    };
+  }, [configuration, resourceConfiguration, resource, license, meters]);
+}

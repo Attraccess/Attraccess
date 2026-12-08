@@ -1,0 +1,6 @@
+{
+  "title": "Sessions cannot start right now",
+  "generic": "The machine is not fully set up yet. Staff know about it.",
+  "METER_NOT_CONFIGURED": "{{name}} is billed, but no flow measures it.",
+  "other": "The setup of this resource is incomplete ({{code}})."
+}

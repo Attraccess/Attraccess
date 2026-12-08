@@ -1,5 +1,12 @@
 {
-  "needsIntroduction": "Sie benötigen eine Einweisung, bevor Sie diese Ressource nutzen können. Bitte wenden Sie sich an einen der unten aufgeführten Einweiser.",
+  "title": "Du brauchst zuerst eine Einweisung",
+  "needsIntroduction": "Eine einweisende Person zeigt dir die Bedienung. Danach kannst du Sitzungen starten.",
   "availableIntroducers": "Verfügbare Einweiser",
-  "noIntroducersAvailable": "Derzeit sind keine Einweiser für diese Ressource verfügbar. Bitte wenden Sie sich an einen Administrator."
+  "noIntroducersAvailable": "Derzeit sind keine Einweiser für diese Ressource verfügbar. Bitte wende dich an einen Administrator.",
+  "askOne": "{{name}} fragen",
+  "askAll": "Die Einweisenden fragen",
+  "draft": "Hallo, ich hätte gern eine Einweisung für {{name}}. Wann passt es?",
+  "askError": "Die Unterhaltung konnte nicht gestartet werden",
+  "askErrorDescription": "Bitte versuche es erneut.",
+  "readRules": "Zuerst die Sicherheitsregeln lesen"
 }

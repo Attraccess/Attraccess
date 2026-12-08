@@ -17,6 +17,8 @@ interface MachineStartControlsProps {
   isStarting: boolean;
   /** A start that needs a supervisor is a supervision request, which has its own network rule. */
   needsSupervisor?: boolean;
+  /** The setup of the resource refuses every start. */
+  isBlocked?: boolean;
 }
 
 export function MachineStartControls({
@@ -26,11 +28,13 @@ export function MachineStartControls({
   onStartWithNotes,
   isStarting,
   needsSupervisor,
+  isBlocked,
 }: Readonly<MachineStartControlsProps>) {
   const { t } = useTranslations({ en, de });
   const { isRestricted } = useNetworkRestriction();
   const action = needsSupervisor ? NetworkRestrictedAction.SupervisionRequest : NetworkRestrictedAction.UsageStart;
   const restricted = isRestricted(action);
+  const disabled = restricted || isBlocked;
   return (
     <>
       <p className="text-gray-500 dark:text-gray-400">{t('machine.noActiveSession')}</p>
@@ -41,13 +45,13 @@ export function MachineStartControls({
         placeholder={t('machine.project.placeholder')}
       />
       <ButtonGroup className="w-full">
-        <Button isPending={isStarting} isDisabled={restricted} onPress={onStart}>
+        <Button isPending={isStarting} isDisabled={disabled} onPress={onStart}>
           <PlayIcon className="w-4 h-4" />
           {t('machine.startSession')}
         </Button>
         <Dropdown>
           <DropdownTrigger
-            isDisabled={restricted}
+            isDisabled={disabled}
             className={`${buttonVariants({ isIconOnly: true })} inline-flex items-center justify-center`}
           >
             <ChevronDownIcon />

@@ -37,5 +37,11 @@
   },
   "actions": {
     "edit": "Abrechnung bearbeiten"
+  },
+  "short": {
+    "perMinute": "{{price}}/Min.",
+    "perOperatingMinute": "{{price}}/Betriebsmin.",
+    "meter": "{{price}} je {{name}}-Einheit",
+    "metered": "Preis nach Zähler"
   }
 }

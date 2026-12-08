@@ -1,211 +1,89 @@
 import { Button, cn, Skeleton } from '@heroui/react';
-import { CreditCard, Edit2Icon } from 'lucide-react';
-import { Fragment, HTMLAttributes, useEffect, useMemo, useState } from 'react';
-import {
-  useGetBillingBalance,
-  useListResourceMeters,
-  useGetBillingConfiguration,
-  useGetResourceBillingConfiguration,
-  useGetLicenseInformation,
-  useGetOneResourceById,
-} from '@attraccess/react-query-client';
+import { Edit2Icon } from 'lucide-react';
+import { Fragment, HTMLAttributes, useState } from 'react';
+import { useGetBillingBalance } from '@attraccess/react-query-client';
 import { useNumberFormatter, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { dbCurrencyToUserCurrency } from '@attraccess/shared';
-import { FlatSection } from '../../../../components/flatSection';
 import { useAuth } from '../../../../hooks/useAuth';
 import { useCreditsFormatter } from '../../../../hooks/useCreditsFormatter';
 import { ResourceBillingInfoEditor } from './editor';
 import { LiveSessionBilling } from './metering/LiveSessionBilling';
 import { EnergySettlementNotices, MeterSetupNotice } from './metering/MeterNotices';
 import { BillingDetails } from './BillingDetails';
+import { exampleCost } from './exampleCost';
+import { useResourceBilling } from './useResourceBilling';
 import de from './de.json';
 import en from './en.json';
 
 export interface ResourceBillingInfoProps extends Omit<HTMLAttributes<HTMLElement>, 'children'> {
   resourceId: number;
-  onExampleAmountChange?: (amount: number) => void;
-  /** Reports whether the component renders any content. Lets parents reclaim layout space when hidden. */
-  onVisibilityChange?: (visible: boolean) => void;
+  /** `user`: balance, prices, live session and cost estimate. `prices`: the price rows with their editor. */
+  view?: 'user' | 'prices';
 }
 
 export function ResourceBillingInfo(props: Readonly<ResourceBillingInfoProps>) {
-  const { resourceId, onExampleAmountChange, onVisibilityChange, className, ...htmlProps } = props;
+  const { resourceId, view = 'user', className, ...htmlProps } = props;
+  const isUserView = view === 'user';
 
   const { t } = useTranslations({ en, de });
-  const { data: configuration } = useGetBillingConfiguration();
-  const { data: resourceBillingConfiguration } = useGetResourceBillingConfiguration({ path: { resourceId } });
-  const { data: resource } = useGetOneResourceById({ path: { id: resourceId } });
-
-  const { data: license } = useGetLicenseInformation();
+  const billing = useResourceBilling(resourceId);
+  const { perUse, perMinute, perOperatingMinute, meters, isFree, hasMeterSessions } = billing;
   const formatNumber = useNumberFormatter();
-  const formatCredits = useCreditsFormatter(configuration?.minorUnit ?? 2);
+  const formatCredits = useCreditsFormatter(billing.minorUnit);
 
   const { user: currentUser, hasPermission } = useAuth();
   const { data: balance } = useGetBillingBalance({ path: { userId: currentUser?.id ?? 0 } }, undefined, {
     refetchInterval: 5000,
+    enabled: isUserView,
   });
-
-  const adjustedBalance = useMemo(() => {
-    if (!configuration) {
-      return 0;
-    }
-
-    return dbCurrencyToUserCurrency(balance?.value ?? 0, configuration.minorUnit);
-  }, [balance, configuration]);
-
-  const creditsPerUsage = useMemo(() => {
-    if (!configuration) {
-      return 0;
-    }
-
-    return dbCurrencyToUserCurrency(
-      resourceBillingConfiguration?.configuration.creditsPerUsage ?? 0,
-      configuration.minorUnit,
-    );
-  }, [resourceBillingConfiguration, configuration]);
-
-  const creditsPerMinute = useMemo(() => {
-    if (!configuration) {
-      return 0;
-    }
-
-    return dbCurrencyToUserCurrency(
-      resourceBillingConfiguration?.configuration.creditsPerMinute ?? 0,
-      configuration.minorUnit,
-    );
-  }, [resourceBillingConfiguration, configuration]);
-
-  const creditsPerOperatingMinute = useMemo(() => {
-    if (!configuration) {
-      return 0;
-    }
-
-    return dbCurrencyToUserCurrency(
-      (resourceBillingConfiguration?.configuration as { creditsPerOperatingMinute?: number } | undefined)
-        ?.creditsPerOperatingMinute ?? 0,
-      configuration.minorUnit,
-    );
-  }, [resourceBillingConfiguration, configuration]);
-
-  const { data: meters = [] } = useListResourceMeters({ path: { resourceId } }, undefined, {
-    refetchInterval: 10_000,
-  });
-  const hasMeterRates = meters.some((meter) => meter.creditsPerUnit > 0);
-  const hasMeterSessions = meters.some((meter) => meter.session != null);
-
-  const isFree = useMemo(() => {
-    return (
-      creditsPerUsage === 0 &&
-      creditsPerMinute === 0 &&
-      creditsPerOperatingMinute === 0 &&
-      !hasMeterRates &&
-      resourceBillingConfiguration?.additionalItems.length === 0
-    );
-  }, [creditsPerUsage, creditsPerMinute, creditsPerOperatingMinute, hasMeterRates, resourceBillingConfiguration]);
+  const adjustedBalance = billing.currency ? dbCurrencyToUserCurrency(balance?.value ?? 0, billing.minorUnit) : 0;
 
   const [exampleSessionMinutes, setExampleSessionMinutes] = useState(10);
   const [exampleOperatingMinutes, setExampleOperatingMinutes] = useState(10);
 
-  const exampleCost = useMemo(() => {
-    if (!resourceBillingConfiguration || !configuration) {
-      return 0;
-    }
+  const cost = exampleCost(billing, exampleSessionMinutes, exampleOperatingMinutes);
+  const exampleResultingBalance = adjustedBalance - cost;
 
-    const customFlowBillingItemsCost = dbCurrencyToUserCurrency(
-      resourceBillingConfiguration.additionalItems.reduce((acc, item) => {
-        return acc + item.unitPrice * item.quantity;
-      }, 0),
-      configuration.minorUnit,
-    );
-
-    return (
-      creditsPerUsage +
-      creditsPerMinute * Math.ceil(exampleSessionMinutes) +
-      creditsPerOperatingMinute * Math.ceil(exampleOperatingMinutes) +
-      customFlowBillingItemsCost
-    );
-  }, [
-    creditsPerUsage,
-    creditsPerMinute,
-    creditsPerOperatingMinute,
-    exampleSessionMinutes,
-    exampleOperatingMinutes,
-    resourceBillingConfiguration,
-    configuration,
-  ]);
-
-  const exampleResultingBalance = useMemo(() => {
-    return adjustedBalance - exampleCost;
-  }, [adjustedBalance, exampleCost]);
-
-  useEffect(() => {
-    onExampleAmountChange?.(exampleCost);
-  }, [exampleCost, onExampleAmountChange]);
-
-  const isVisible = useMemo(() => {
-    if (!license?.modules.includes('billing')) return false;
-    if (!resourceBillingConfiguration) return false;
-    if (resource?.type !== 'machine') return false;
-    if (isFree && !hasMeterSessions && !hasPermission('billing.manage')) return false;
-    return true;
-  }, [license, resourceBillingConfiguration, resource, isFree, hasMeterSessions, hasPermission]);
-
-  useEffect(() => {
-    onVisibilityChange?.(isVisible);
-  }, [isVisible, onVisibilityChange]);
-
-  if (!license?.modules.includes('billing')) {
-    return null;
-  }
-
-  if (!resourceBillingConfiguration) {
-    return null;
-  }
-
-  if (resource?.type !== 'machine') {
-    return null;
-  }
-
-  if (!configuration) {
-    return <Skeleton className="h-10 w-full" />;
-  }
-
-  if (isFree && !hasMeterSessions && !hasPermission('billing.manage')) {
-    return null;
-  }
+  if (!billing.applies) return null;
+  if (!billing.currency) return <Skeleton className="h-10 w-full" />;
+  // Managers see the zero prices of a free resource, so they can change them.
+  if (isUserView && isFree && !hasMeterSessions && !hasPermission('billing.manage')) return null;
+  const currency = billing.currency;
 
   const dlClass = 'grid grid-cols-2 gap-x-4 gap-y-2 text-sm items-center [&>dt]:wrap-anywhere';
   const valueClass = 'text-right min-w-0 wrap-anywhere';
 
   const billingContent = (
     <div className="flex flex-col gap-3">
-      <dl className={dlClass} aria-label={t('table.ariaLabel')}>
-        <dt>{t('balance.label')}</dt>
-        <dd className={cn(valueClass, 'font-medium', adjustedBalance < 0 ? 'text-danger' : 'text-success')}>
-          {t('billingValue', {
-            credits: formatNumber(adjustedBalance),
-            currency: configuration.currency,
-          })}
-        </dd>
-      </dl>
+      {isUserView && (
+        <dl className={dlClass} aria-label={t('table.ariaLabel')}>
+          <dt>{t('balance.label')}</dt>
+          <dd className={cn(valueClass, 'font-medium', adjustedBalance < 0 ? 'text-danger' : 'text-success')}>
+            {t('billingValue', {
+              credits: formatNumber(adjustedBalance),
+              currency: currency,
+            })}
+          </dd>
+        </dl>
+      )}
 
-      <dl className={cn(dlClass, 'border-t border-divider pt-3')}>
+      <dl className={cn(dlClass, isUserView && 'border-t border-divider pt-3')}>
         <dt>{t('perUse.label')}</dt>
         <dd className={cn(valueClass, 'text-warning')}>
-          {t('billingValue', { credits: formatNumber(creditsPerUsage), currency: configuration.currency })}
+          {t('billingValue', { credits: formatNumber(perUse), currency: currency })}
         </dd>
         <dt>{t('perMinute.label')}</dt>
         <dd className={cn(valueClass, 'text-warning')}>
           {t('billingValue', {
-            credits: formatNumber(creditsPerMinute),
-            currency: configuration.currency,
+            credits: formatNumber(perMinute),
+            currency: currency,
           })}
         </dd>
         <dt>{t('perOperatingMinute.label')}</dt>
         <dd className={cn(valueClass, 'text-warning')}>
           {t('billingValue', {
-            credits: formatNumber(creditsPerOperatingMinute),
-            currency: configuration.currency,
+            credits: formatNumber(perOperatingMinute),
+            currency: currency,
           })}
         </dd>
         {meters
@@ -220,20 +98,18 @@ export function ResourceBillingInfo(props: Readonly<ResourceBillingInfoProps>) {
               <dd className={cn(valueClass, 'text-warning')}>
                 {t('billingValue', {
                   credits: formatCredits(meter.creditsPerUnit),
-                  currency: configuration.currency,
+                  currency: currency,
                 })}
               </dd>
             </Fragment>
           ))}
-        {resourceBillingConfiguration.additionalItems.map((item) => (
+        {billing.additionalItems.map((item) => (
           <Fragment key={JSON.stringify(item)}>
             <dt>{item.name}</dt>
             <dd className={cn(valueClass, 'text-warning')}>
               {t('billingValue', {
-                credits: formatNumber(
-                  dbCurrencyToUserCurrency(item.unitPrice * item.quantity, configuration.minorUnit),
-                ),
-                currency: configuration.currency,
+                credits: formatNumber(dbCurrencyToUserCurrency(item.unitPrice * item.quantity, billing.minorUnit)),
+                currency: currency,
               })}
               <br />
               <small>{t('perUnit')}</small>
@@ -242,71 +118,69 @@ export function ResourceBillingInfo(props: Readonly<ResourceBillingInfoProps>) {
         ))}
       </dl>
 
-      <MeterSetupNotice resourceId={resourceId} />
-      <EnergySettlementNotices resourceId={resourceId} />
+      {!isUserView && <MeterSetupNotice resourceId={resourceId} />}
+      {!isUserView && <EnergySettlementNotices resourceId={resourceId} />}
 
-      <div className="border-t border-divider pt-3 empty:hidden">
-        <LiveSessionBilling
-          resourceId={resourceId}
-          currency={configuration.currency}
-          minorUnit={configuration.minorUnit}
-          dlClass={dlClass}
-          valueClass={valueClass}
-        />
-      </div>
+      {isUserView && (
+        <div className="border-t border-divider pt-3 empty:hidden">
+          <LiveSessionBilling
+            resourceId={resourceId}
+            currency={currency}
+            minorUnit={billing.minorUnit}
+            dlClass={dlClass}
+            valueClass={valueClass}
+          />
+        </div>
+      )}
 
-      <dl className={cn(dlClass, 'border-t border-divider pt-3')}>
-        <BillingDetails
-          sessionMinutes={exampleSessionMinutes}
-          operatingMinutes={exampleOperatingMinutes}
-          onSessionMinutesChange={(value) => {
-            setExampleSessionMinutes(value);
-            setExampleOperatingMinutes((operatingMinutes) => Math.min(operatingMinutes, value));
-          }}
-          onOperatingMinutesChange={setExampleOperatingMinutes}
-        />
-        <dd className={valueClass}>
-          {t('billingValue', {
-            credits: formatNumber(exampleCost),
-            currency: configuration.currency,
-          })}
-        </dd>
-        <dt className="font-medium">{t('exampleResultingBalance.label')}</dt>
-        <dd
-          className={cn(
-            valueClass,
-            'font-semibold text-base',
-            exampleResultingBalance < 0 ? 'text-danger' : 'text-success',
-          )}
-        >
-          {t('billingValue', {
-            credits: formatNumber(exampleResultingBalance),
-            currency: configuration.currency,
-          })}
-        </dd>
-      </dl>
+      {isUserView && (
+        <dl className={cn(dlClass, 'border-t border-divider pt-3')}>
+          <BillingDetails
+            sessionMinutes={exampleSessionMinutes}
+            operatingMinutes={exampleOperatingMinutes}
+            onSessionMinutesChange={(value) => {
+              setExampleSessionMinutes(value);
+              setExampleOperatingMinutes((operatingMinutes) => Math.min(operatingMinutes, value));
+            }}
+            onOperatingMinutesChange={setExampleOperatingMinutes}
+          />
+          <dd className={valueClass}>
+            {t('billingValue', {
+              credits: formatNumber(cost),
+              currency: currency,
+            })}
+          </dd>
+          <dt className="font-medium">{t('exampleResultingBalance.label')}</dt>
+          <dd
+            className={cn(
+              valueClass,
+              'font-semibold text-base',
+              exampleResultingBalance < 0 ? 'text-danger' : 'text-success',
+            )}
+          >
+            {t('billingValue', {
+              credits: formatNumber(exampleResultingBalance),
+              currency: currency,
+            })}
+          </dd>
+        </dl>
+      )}
     </div>
   );
 
-  const editorAction = (
-    <ResourceBillingInfoEditor resourceId={resourceId}>
-      {(onOpen) => (
-        <Button variant="primary" isIconOnly onPress={onOpen} aria-label={t('actions.edit')}>
-          <Edit2Icon size={12} />
-        </Button>
-      )}
-    </ResourceBillingInfoEditor>
-  );
-
   return (
-    <FlatSection
-      icon={<CreditCard className="w-4 h-4" />}
-      title={t('title')}
-      actions={editorAction}
-      className={className}
-      {...htmlProps}
-    >
+    <div className={className} data-cy={`resource-billing-${view}`} {...htmlProps}>
+      {!isUserView && (
+        <ResourceBillingInfoEditor resourceId={resourceId}>
+          {(onOpen) => (
+            <Button variant="secondary" size="sm" className="mb-3" onPress={onOpen}>
+              <Edit2Icon size={14} />
+              {t('actions.edit')}
+            </Button>
+          )}
+        </ResourceBillingInfoEditor>
+      )}
       {billingContent}
-    </FlatSection>
+    </div>
   );
 }

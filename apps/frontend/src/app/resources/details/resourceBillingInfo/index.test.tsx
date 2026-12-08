@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -12,6 +12,8 @@ import {
 } from '@attraccess/react-query-client';
 import { ResourceBillingInfo } from './index';
 import en from './en.json';
+
+const userView = () => document.querySelector('[data-cy="resource-billing-user"]');
 
 const auth = vi.hoisted(() => ({ canManageBilling: true }));
 
@@ -50,14 +52,6 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
 }));
 vi.mock('../../../../hooks/useAuth', () => ({
   useAuth: () => ({ user: { id: 1 }, hasPermission: () => auth.canManageBilling }),
-}));
-vi.mock('../../../../components/flatSection', () => ({
-  FlatSection: ({ title, children }: { title: string; children: ReactNode }) => (
-    <section>
-      <h2>{title}</h2>
-      {children}
-    </section>
-  ),
 }));
 vi.mock('./metering/LiveSessionBilling', () => ({ LiveSessionBilling: () => null }));
 vi.mock('./metering/MeterNotices', () => ({ MeterSetupNotice: () => null, EnergySettlementNotices: () => null }));
@@ -111,10 +105,8 @@ describe('ResourceBillingInfo operating-minute billing', () => {
         additionalItems: [],
       },
     } as never);
-    const onVisibilityChange = vi.fn();
-    render(<ResourceBillingInfo resourceId={205} onVisibilityChange={onVisibilityChange} />);
-    expect(await screen.findByText(en.title)).toBeInTheDocument();
-    expect(onVisibilityChange).toHaveBeenCalledWith(true);
+    render(<ResourceBillingInfo resourceId={205} />);
+    expect(userView()).toBeInTheDocument();
   });
 
   it('preserves the cents in a large configured meter rate', async () => {
@@ -143,10 +135,8 @@ describe('ResourceBillingInfo operating-minute billing', () => {
         additionalItems: [],
       },
     } as never);
-    const onVisibilityChange = vi.fn();
-    render(<ResourceBillingInfo resourceId={205} onVisibilityChange={onVisibilityChange} />);
-    expect(await screen.findByText(en.title)).toBeInTheDocument();
-    expect(onVisibilityChange).toHaveBeenCalledWith(true);
+    render(<ResourceBillingInfo resourceId={205} />);
+    expect(userView()).toBeInTheDocument();
   });
 
   it('displays the configured operating-minute rate', async () => {
@@ -166,12 +156,19 @@ describe('ResourceBillingInfo operating-minute billing', () => {
   });
 
   it('includes the operating-minute rate in the default example cost', async () => {
-    const onExampleAmountChange = vi.fn();
-    render(<ResourceBillingInfo resourceId={205} onExampleAmountChange={onExampleAmountChange} />);
+    render(<ResourceBillingInfo resourceId={205} />);
 
     // 1 (per use) + 2 * 10 (session minutes) + 3 * 10 (operating minutes) = 51
-    await waitFor(() => expect(onExampleAmountChange).toHaveBeenCalledWith(51));
+    expect(await screen.findByText('51 credits')).toBeInTheDocument();
     expect(screen.getByText('Session duration (min)')).toBeInTheDocument();
     expect(screen.getByText('Attributed operating duration (min)')).toBeInTheDocument();
+  });
+
+  it('shows only the price rows, with their editor, in the prices view', () => {
+    render(<ResourceBillingInfo resourceId={205} view="prices" />);
+
+    expect(screen.getByRole('button', { name: en.actions.edit })).toBeInTheDocument();
+    expect(screen.getByText(en.perOperatingMinute.label)).toBeInTheDocument();
+    expect(screen.queryByText(en.balance.label)).toBeNull();
   });
 });

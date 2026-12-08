@@ -40,7 +40,7 @@ it.each([
     permissions: ['resources.update'],
     introducer: false,
     maintenance: true,
-    expected: ['overview', 'history', 'people', 'maintenance'],
+    expected: ['overview', 'history', 'people', 'maintenance', 'settings'],
   },
 ])(
   'exposes exactly the tabs allowed by $permissions, introducer=$introducer, maintenance=$maintenance',

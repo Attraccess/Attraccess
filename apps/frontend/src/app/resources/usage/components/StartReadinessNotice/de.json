@@ -1,0 +1,6 @@
+{
+  "title": "Sitzungen können gerade nicht starten",
+  "generic": "Die Maschine ist noch nicht fertig eingerichtet. Das Team weiß Bescheid.",
+  "METER_NOT_CONFIGURED": "{{name}} wird abgerechnet, aber kein Flow misst den Zähler.",
+  "other": "Die Einrichtung dieser Ressource ist unvollständig ({{code}})."
+}

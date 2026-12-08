@@ -35,6 +35,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useStartSessionWithConfirmation } from '../../hooks/useStartSessionWithConfirmation';
 import { useSessionDurationEstimate } from '../../hooks/useSessionDurationEstimate';
 import { sessionStartOf } from '../../sessionDuration';
+import { useStartReadiness } from '../../hooks/useStartReadiness';
 
 export function useInvalidateSessionHistory(resourceId: number) {
   const queryClient = useQueryClient();
@@ -68,7 +69,9 @@ export function OtherUserSessionDisplay({ resourceId }: OtherUserSessionDisplayP
   });
   const { hasPermission, user } = useAuth();
   const { isRestricted } = useNetworkRestriction();
-  const takeoverRestricted = isRestricted(NetworkRestrictedAction.UsageTakeover);
+  // A takeover is a start, so a resource that cannot start sessions cannot be taken over either.
+  const readiness = useStartReadiness(resourceId);
+  const takeoverRestricted = isRestricted(NetworkRestrictedAction.UsageTakeover) || readiness?.ready === false;
   const endRestricted = isRestricted(NetworkRestrictedAction.UsageEnd);
   const { success, error: showError, apiError } = useToastMessage();
   const refreshNetworkRestriction = useRefreshNetworkRestrictionOnError();

@@ -46,6 +46,8 @@ type ResourceUsageSessionProps = Omit<HTMLAttributes<HTMLElement>, 'children' | 
   resourceId: number;
   resource: Resource;
   insufficientBalanceDesiredAmount?: number;
+  /** The resource page frames the content in its own action card. */
+  headerless?: boolean;
 };
 
 export function ResourceUsageSession({

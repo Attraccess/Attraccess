@@ -50,6 +50,9 @@ const state = vi.hoisted(() => ({
     { onSuccess: (data: { conversationId: number }) => void; onError?: (error: Error) => void }
   >,
 }));
+// Start readiness has its own tests; here every resource is ready.
+const readiness = vi.hoisted(() => ({ current: undefined as { ready: boolean; reasons: [] } | undefined }));
+vi.mock('../../hooks/useStartReadiness', () => ({ useStartReadiness: () => readiness.current }));
 vi.mock('../../../../../hooks/useNetworkRestriction', () => ({
   useNetworkRestriction: () => ({ isRestricted: (action: string) => state.restricted.has(action) }),
 }));

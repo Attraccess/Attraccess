@@ -1,0 +1,133 @@
+{
+  "sections": {
+    "docs": "Vor dem Start",
+    "you": "Du",
+    "meters": "Zähler",
+    "maintenance": "Wartung",
+    "prices": "Preise",
+    "people": "Personen",
+    "usage": "Nutzung",
+    "settings": "Einstellungen",
+    "health": "Zustand",
+    "plugin": "Plugin"
+  },
+  "attention": {
+    "title": "Handlungsbedarf",
+    "none": "Nichts offen.",
+    "more": "+{{number}} weitere · alle anzeigen",
+    "others": "+{{number}} weitere",
+    "blocking": "{{number}} blockierend",
+    "button": "{{number}} offene Punkte",
+    "buttonOne": "{{number}} offener Punkt"
+  },
+  "manager": {
+    "title": "Betrieb dieser Maschine",
+    "note": "nur für Verantwortliche sichtbar"
+  },
+  "docs": {
+    "steps": "{{number}} Schritte",
+    "stepOne": "1 Schritt",
+    "instructions": "Anleitung",
+    "linked": "Verlinkte Anleitung",
+    "hint": "Ganze Anleitung öffnen",
+    "link": "Ganze Anleitung"
+  },
+  "you": {
+    "balance": "{{amount}} Guthaben",
+    "sessions": "{{number}} Sitzungen",
+    "sessionOne": "1 Sitzung",
+    "last": "Zuletzt: {{date}}",
+    "never": "Noch keine Sitzung",
+    "link": "Alle deine Sitzungen"
+  },
+  "meters": {
+    "count": "{{number}} Zähler",
+    "countOne": "1 Zähler",
+    "none": "Keine Zähler",
+    "link": "Zähler-Flows",
+    "noneTitle": "Noch keine Zähler",
+    "noneDetail": "Zähler erfassen Energie, Laufzeit oder andere Werte je Sitzung.",
+    "create": "Zähler anlegen",
+    "unconfiguredTitle": "{{name}} wird abgerechnet, ist aber nicht eingerichtet",
+    "unconfiguredDetail": "Sitzungen können erst starten, wenn ein Flow den Zähler misst.",
+    "setupTitle": "Sitzungen können nicht starten",
+    "setupDetail": "Die Einrichtung dieser Ressource ist unvollständig ({{code}}).",
+    "fix": "In Flows einrichten",
+    "disabledTitle": "{{name}} hat Knoten in einem ausgeschalteten Flow",
+    "sharingTitle": "{{name}} kann nicht zwischen Sitzungen aufgeteilt werden",
+    "check": "Flows prüfen"
+  },
+  "maintenance": {
+    "requests": "{{number}} offene Meldungen",
+    "requestOne": "1 offene Meldung",
+    "noRequests": "Keine offenen Meldungen",
+    "running": "Wartung läuft",
+    "service": "Wartung {{date}}",
+    "noService": "Keine Wartung geplant",
+    "requestTitle": "Wartung angefragt",
+    "requestAction": "Bearbeiten",
+    "upcomingTitle": "Wartung geplant {{date}}",
+    "upcomingAction": "Details",
+    "dueTitle": "{{name}} ist fällig",
+    "dueDetail": "{{percent}} % des Intervalls sind erreicht.",
+    "dueAction": "Wartung planen",
+    "link": "Wartung öffnen",
+    "next": "Nächste geplante Wartung",
+    "schedules": "Wartungspläne",
+    "nextService": "Nächste Wartung",
+    "scheduleUnnamed": "Wartungsplan"
+  },
+  "prices": {
+    "free": "Kostenlos",
+    "noMeterPrices": "Keine Zählerpreise",
+    "fact": "Preis"
+  },
+  "people": {
+    "introduced": "{{number}} eingewiesen",
+    "introducers": "{{number}} Einweisende",
+    "introducerOne": "1 einweisende Person",
+    "introducedLabel": "Eingewiesen",
+    "introducersLabel": "Einweisende",
+    "noIntroducers": "Keine Einweisenden",
+    "link": "Personen verwalten"
+  },
+  "usage": {
+    "sessions": "{{number}} Sitzungen",
+    "sessionOne": "1 Sitzung",
+    "inUse": "{{duration}} h belegt",
+    "thisMonth": "Sitzungen diesen Monat",
+    "trackingMissingTitle": "Betriebszeit wird nicht erfasst",
+    "trackingUnavailableTitle": "Keine Betriebsdaten",
+    "trackingWaitingTitle": "Warte auf Betriebssignale",
+    "trackingDetail": "Lauf- und Leerlaufzeit können nicht angezeigt werden.",
+    "trackingAction": "Betriebs-/Leerlaufsignale einrichten",
+    "link": "Verlauf"
+  },
+  "settings": {
+    "count": "{{number}} Bereiche",
+    "hint": "Flows, Formulare, Gruppen…",
+    "link": "Alle Einstellungen",
+    "documentation": "Dokumentation"
+  },
+  "health": {
+    "title": "Fehlerhaft: {{identifier}}",
+    "resource": "diese Ressource",
+    "action": "Als fehlerfrei markieren",
+    "cleared": "Als fehlerfrei markiert",
+    "failed": "Konnte nicht als fehlerfrei markiert werden"
+  },
+  "status": {
+    "available": "Frei",
+    "inUse": "In Benutzung",
+    "mine": "Von dir benutzt",
+    "maintenance": "In Wartung",
+    "blocked": "Start nicht möglich",
+    "since": "seit {{time}}"
+  },
+  "facts": {
+    "service": "Wartung"
+  },
+  "action": {
+    "costSoFar": "Bisherige Kosten"
+  }
+}
