@@ -286,7 +286,7 @@ describe('area persistence adapters (real PostgreSQL)', () => {
       expect(page.data).toHaveLength(2);
       expect(page.data[0].sender).toMatchObject({ id: expect.any(Number), username: expect.any(String) });
       expect(page.data[0].sender).not.toHaveProperty('email');
-      expect(await store.findOtherParticipant(id, alice.id)).toMatchObject({ id: bob.id });
+      expect(await store.listOtherParticipants(id, alice.id)).toMatchObject([{ id: bob.id }]);
 
       await store.markRead(id, bob.id, new Date(Date.now() + 60_000));
       const participations = await store.listParticipations(bob.id);
@@ -311,7 +311,7 @@ describe('area persistence adapters (real PostgreSQL)', () => {
 
       // The conversation list, the message page and the live event read these.
       const read = {
-        other: await store.findOtherParticipant(id, alice.id),
+        other: (await store.listOtherParticipants(id, alice.id))[0],
         last: await store.findLastMessage(id),
         live: await store.findMessageWithSender(sent.id),
         page: (await store.pageMessages(id, 1, 10)).data,

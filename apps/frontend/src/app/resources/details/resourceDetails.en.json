@@ -16,6 +16,7 @@
     "history": "History",
     "people": "People",
     "groups": "Groups",
+    "settings": "Settings",
     "maintenance": "Maintenance",
     "flows": "Flows",
     "forms": "Forms",
@@ -23,7 +24,6 @@
     "mobilePickerLabel": "Section"
   },
   "actions": {
-    "edit": "Settings",
     "delete": "Delete",
     "documentation": "Documentation",
     "maintenance": "Maintenance",

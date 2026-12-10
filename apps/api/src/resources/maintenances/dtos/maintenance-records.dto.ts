@@ -5,6 +5,7 @@ import {
   ResourceMaintenanceScheduleTriggerType,
   UsageDurationUnit,
 } from '@attraccess/application-models';
+import { SCHEDULE_PROGRESS_UNITS, type ScheduleProgressUnit } from '../evaluation/schedule-progress';
 import { UserSummaryDto } from '../../../users-and-auth/users/dtos/paginatedUsersResponse.dto';
 
 /*
@@ -54,6 +55,35 @@ export class ResourceMaintenanceScheduleTimeIntervalConfig {
   unit!: UsageDurationUnit;
 }
 
+export class MaintenanceScheduleProgress {
+  @ApiProperty({
+    description: 'Counted since the last maintenance of this schedule was done, in `unit`',
+    example: 17,
+  })
+  current!: number;
+
+  @ApiProperty({ description: 'The schedule triggers at this value, in `unit`', example: 20 })
+  threshold!: number;
+
+  @ApiProperty({
+    description: 'The unit the threshold is configured in',
+    enum: SCHEDULE_PROGRESS_UNITS,
+    enumName: 'MaintenanceScheduleProgressUnit',
+  })
+  unit!: ScheduleProgressUnit;
+
+  @ApiProperty({ description: '`current / threshold`; due from 1', example: 0.85 })
+  ratio!: number;
+
+  @ApiProperty({
+    description: 'When the interval has passed (TIME_INTERVAL schedules only)',
+    required: false,
+    type: String,
+    format: 'date-time',
+  })
+  dueAt?: string;
+}
+
 export class ResourceMaintenanceSchedule {
   @ApiProperty({ description: 'The unique identifier of the maintenance schedule', example: 1 })
   id!: number;
@@ -96,6 +126,13 @@ export class ResourceMaintenanceSchedule {
 
   @ApiProperty({ description: 'Whether the schedule is enabled', example: true, default: true })
   enabled!: boolean;
+
+  @ApiProperty({
+    description: 'Current progress towards the threshold; only in the schedule list',
+    required: false,
+    type: () => MaintenanceScheduleProgress,
+  })
+  progress?: MaintenanceScheduleProgress;
 }
 
 export class ResourceMaintenance {

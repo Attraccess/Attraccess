@@ -1,0 +1,141 @@
+{
+  "sections": {
+    "docs": "Vor dem Start",
+    "you": "Du",
+    "meters": "Zähler",
+    "maintenance": "Wartung",
+    "prices": "Preise",
+    "people": "Personen",
+    "usage": "Nutzung",
+    "settings": "Einstellungen",
+    "health": "Zustand",
+    "plugin": "Plugin"
+  },
+  "attention": {
+    "title": "Handlungsbedarf",
+    "none": "Nichts offen.",
+    "more": "+{{number}} weitere · alle anzeigen",
+    "others": "+{{number}} weitere",
+    "blocking": "{{number}} blockierend",
+    "button": "{{number}} offene Punkte",
+    "buttonOne": "{{number}} offener Punkt",
+    "severity": {
+      "danger": "Kritisch",
+      "warning": "Warnung",
+      "accent": "Hinweis"
+    }
+  },
+  "manager": {
+    "title": "Betrieb dieser Maschine",
+    "note": "nur für Verantwortliche sichtbar"
+  },
+  "docs": {
+    "steps": "{{number}} Sicherheitsschritte",
+    "stepOne": "1 Sicherheitsschritt",
+    "instructions": "Anleitung",
+    "linked": "Verlinkte Anleitung",
+    "hint": "Vollständige Anleitung enthalten",
+    "link": "Ganze Anleitung"
+  },
+  "you": {
+    "balance": "{{amount}} Guthaben",
+    "sessions": "{{number}} Sitzungen",
+    "sessionOne": "1 Sitzung",
+    "last": "Zuletzt: {{date}}",
+    "never": "Noch keine Sitzung",
+    "link": "Alle deine Sitzungen"
+  },
+  "meters": {
+    "count": "{{number}} Zähler",
+    "countOne": "1 Zähler",
+    "none": "Keine Zähler",
+    "link": "Zähler-Flows",
+    "noneTitle": "Noch keine Zähler",
+    "noneDetail": "Zähler erfassen Energie, Laufzeit oder andere Werte je Sitzung.",
+    "open": "Zähler öffnen",
+    "unconfiguredTitle": "{{name}} wird abgerechnet, ist aber nicht eingerichtet",
+    "unconfiguredDetail": "Sitzungen können erst starten, wenn ein Flow den Zähler misst.",
+    "switchedOffDetail": "Sein Start-Zweig liegt nur in einem ausgeschalteten Flow. Sitzungen können erst starten, wenn dieser Flow eingeschaltet ist.",
+    "setupTitle": "Sitzungen können nicht starten",
+    "setupDetail": "Die Einrichtung dieser Ressource ist unvollständig ({{code}}).",
+    "fix": "In Flows einrichten",
+    "disabledTitle": "{{name}} hat Knoten in einem ausgeschalteten Flow",
+    "sharingTitle": "{{name}} kann nicht zwischen Sitzungen aufgeteilt werden",
+    "check": "Flows prüfen",
+    "settlementPendingTitle": "{{name}}: Abrechnung ausstehend",
+    "settlementFailedTitle": "{{name}}: Abrechnung fehlgeschlagen",
+    "review": "Prüfen"
+  },
+  "maintenance": {
+    "requests": "{{number}} offene Wartungsanfragen",
+    "requestOne": "1 offene Wartungsanfrage",
+    "noRequests": "Keine offenen Wartungsanfragen",
+    "running": "Wartung läuft",
+    "dueSoon": "{{name}} bald fällig",
+    "service": "Wartung {{date}}",
+    "noService": "Keine Wartung geplant",
+    "requestTitle": "Offene Wartungsanfrage",
+    "requestAction": "Bearbeiten",
+    "upcomingTitle": "Wartung geplant {{date}}",
+    "upcomingAction": "Details",
+    "dueTitle": "{{name}} ist fällig",
+    "dueDetail": "{{percent}} % des Intervalls sind erreicht.",
+    "dueAction": "Wartung planen",
+    "link": "Wartung öffnen",
+    "next": "Nächste geplante Wartung",
+    "schedules": "Wartungspläne",
+    "nextService": "Nächste Wartung",
+    "scheduleUnnamed": "Wartungsplan"
+  },
+  "prices": {
+    "free": "Kostenlos",
+    "noMeterPrices": "Keine Zählerpreise",
+    "fact": "Preis"
+  },
+  "people": {
+    "introduced": "{{number}} eingewiesen",
+    "introducers": "{{number}} Einweiser",
+    "introducerOne": "1 Einweiser",
+    "introducedLabel": "Eingewiesen",
+    "introducersLabel": "Einweiser",
+    "noIntroducers": "Keine Einweiser",
+    "link": "Personen verwalten"
+  },
+  "usage": {
+    "sessions": "{{number}} Sitzungen",
+    "sessionOne": "1 Sitzung",
+    "inUse": "{{duration}} h belegt",
+    "thisMonth": "Sitzungen diesen Monat",
+    "trackingMissingTitle": "Betriebszeit wird nicht erfasst",
+    "trackingUnavailableTitle": "Keine Betriebsdaten",
+    "trackingWaitingTitle": "Warte auf Betriebssignale",
+    "trackingDetail": "Lauf- und Leerlaufzeit können nicht angezeigt werden.",
+    "trackingAction": "Betriebs-/Leerlaufsignale einrichten",
+    "link": "Verlauf"
+  },
+  "settings": {
+    "count": "{{number}} Bereiche",
+    "hint": "Flows, Formulare, Gruppen…",
+    "link": "Alle Einstellungen",
+    "documentation": "Dokumentation"
+  },
+  "health": {
+    "title": "Ungesund: {{identifier}}",
+    "resource": "diese Ressource",
+    "action": "Als gesund markieren"
+  },
+  "status": {
+    "available": "Frei",
+    "inUse": "In Benutzung",
+    "mine": "Von dir benutzt",
+    "maintenance": "In Wartung",
+    "blocked": "Start nicht möglich",
+    "since": "seit {{time}}"
+  },
+  "facts": {
+    "service": "Wartung"
+  },
+  "action": {
+    "costSoFar": "Bisherige Kosten"
+  }
+}

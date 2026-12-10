@@ -1,0 +1,141 @@
+{
+  "sections": {
+    "docs": "Before you start",
+    "you": "You",
+    "meters": "Meters",
+    "maintenance": "Maintenance",
+    "prices": "Prices",
+    "people": "People",
+    "usage": "Usage",
+    "settings": "Settings",
+    "health": "Health",
+    "plugin": "Plugin"
+  },
+  "attention": {
+    "title": "Needs attention",
+    "none": "Nothing open.",
+    "more": "+{{number}} more · show all",
+    "others": "+{{number}} more",
+    "blocking": "{{number}} blocking",
+    "button": "{{number}} need attention",
+    "buttonOne": "{{number}} needs attention",
+    "severity": {
+      "danger": "Critical",
+      "warning": "Warning",
+      "accent": "Note"
+    }
+  },
+  "manager": {
+    "title": "Running this machine",
+    "note": "only managers see this"
+  },
+  "docs": {
+    "steps": "{{number}} safety steps",
+    "stepOne": "1 safety step",
+    "instructions": "Instructions",
+    "linked": "Linked instructions",
+    "hint": "Full instructions inside",
+    "link": "Full instructions"
+  },
+  "you": {
+    "balance": "{{amount}} balance",
+    "sessions": "{{number}} sessions",
+    "sessionOne": "1 session",
+    "last": "Last: {{date}}",
+    "never": "No sessions yet",
+    "link": "All your sessions"
+  },
+  "meters": {
+    "count": "{{number}} meters",
+    "countOne": "1 meter",
+    "none": "No meters",
+    "link": "Meter flows",
+    "noneTitle": "No meters yet",
+    "noneDetail": "Meters record energy, running hours or other values per session.",
+    "open": "Open meters",
+    "unconfiguredTitle": "{{name}} is billed, but not set up",
+    "unconfiguredDetail": "Sessions cannot start until a flow measures it.",
+    "switchedOffDetail": "Its start branch is only in a switched-off flow. Sessions cannot start until that flow is on.",
+    "setupTitle": "Sessions cannot start",
+    "setupDetail": "The setup of this resource is incomplete ({{code}}).",
+    "fix": "Set up in flows",
+    "disabledTitle": "{{name}} has nodes in a switched-off flow",
+    "sharingTitle": "{{name}} cannot be split between sessions",
+    "check": "Check flows",
+    "settlementPendingTitle": "{{name}}: settlement pending",
+    "settlementFailedTitle": "{{name}}: settlement failed",
+    "review": "Review"
+  },
+  "maintenance": {
+    "requests": "{{number}} open requests",
+    "requestOne": "1 open request",
+    "noRequests": "No open requests",
+    "running": "Maintenance running",
+    "dueSoon": "{{name}} due soon",
+    "service": "Service {{date}}",
+    "noService": "No service planned",
+    "requestTitle": "Maintenance requested",
+    "requestAction": "Review",
+    "upcomingTitle": "Service planned {{date}}",
+    "upcomingAction": "Details",
+    "dueTitle": "{{name}} is due",
+    "dueDetail": "{{percent}} % of its interval has passed.",
+    "dueAction": "Plan maintenance",
+    "link": "Open maintenance",
+    "next": "Next planned maintenance",
+    "schedules": "Schedules",
+    "nextService": "Next service",
+    "scheduleUnnamed": "Maintenance schedule"
+  },
+  "prices": {
+    "free": "Free",
+    "noMeterPrices": "No meter prices",
+    "fact": "Price"
+  },
+  "people": {
+    "introduced": "{{number}} introduced",
+    "introducers": "{{number}} introducers",
+    "introducerOne": "1 introducer",
+    "introducedLabel": "Introduced",
+    "introducersLabel": "Introducers",
+    "noIntroducers": "No introducers",
+    "link": "Manage people"
+  },
+  "usage": {
+    "sessions": "{{number}} sessions",
+    "sessionOne": "1 session",
+    "inUse": "{{duration}} h in use",
+    "thisMonth": "Sessions this month",
+    "trackingMissingTitle": "Operating time is not tracked",
+    "trackingUnavailableTitle": "No operating data",
+    "trackingWaitingTitle": "Waiting for operating signals",
+    "trackingDetail": "Running and idle time cannot be shown.",
+    "trackingAction": "Set up operating/idle signals",
+    "link": "History"
+  },
+  "settings": {
+    "count": "{{number}} sections",
+    "hint": "Flows, forms, groups…",
+    "link": "All settings",
+    "documentation": "Documentation"
+  },
+  "health": {
+    "title": "Unhealthy: {{identifier}}",
+    "resource": "this resource",
+    "action": "Mark as healthy"
+  },
+  "status": {
+    "available": "Available",
+    "inUse": "In use",
+    "mine": "In use by you",
+    "maintenance": "Under maintenance",
+    "blocked": "Cannot start",
+    "since": "since {{time}}"
+  },
+  "facts": {
+    "service": "Service"
+  },
+  "action": {
+    "costSoFar": "Cost so far"
+  }
+}

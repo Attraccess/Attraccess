@@ -143,6 +143,12 @@ describe('TypeOrmUsageSessionStore reads and ends', () => {
       const own = await a.store.findHistory(1, 1, 10, 2);
       expect(own.data.map((session) => session.id)).toEqual([2]);
       expect(own.total).toBe(1);
+
+      // `startedAfter` is inclusive and limits the total too.
+      const since = await a.store.findHistory(1, 1, 1, undefined, {}, all.data[0].startTime);
+      expect(since.data.map((session) => session.id)).toEqual([2]);
+      expect(since.total).toBe(1);
+      expect((await a.store.findHistory(1, 1, 10, 1, {}, all.data[0].startTime)).total).toBe(0);
     });
 
     it('sort the history by a whitelisted field, the id breaking ties and running sessions ending last', async () => {

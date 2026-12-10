@@ -37,5 +37,11 @@
   },
   "actions": {
     "edit": "Edit billing"
+  },
+  "short": {
+    "perMinute": "{{price}}/min",
+    "perOperatingMinute": "{{price}}/operating min",
+    "meter": "{{price}} per {{name}} unit",
+    "metered": "Metered price"
   }
 }

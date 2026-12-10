@@ -14,7 +14,7 @@ Manual maintenance records track individual maintenance tasks performed on a res
 ### Creating a Maintenance Record
 
 1. Open the [detail page](resources/resource-details.md) of the resource
-2. Scroll to the **Maintenance** section
+2. Open the **Maintenance** tab
 3. Click **New Maintenance**
 4. Fill in the details:
 
@@ -36,7 +36,7 @@ A maintenance blocks the resource from its start until someone completes it, wha
 ### Completing a Maintenance Record
 
 1. Open the resource detail page
-2. Find the open maintenance record in the **Maintenance** section
+2. Find the open maintenance record on the **Maintenance** tab
 3. Click **Mark as done**
 4. The completion time and completing user are recorded automatically. The end time becomes the completion time, replacing the expected end
 
@@ -86,7 +86,7 @@ Maintenance schedules automatically create maintenance reminders based on usage 
 ### Creating a Schedule
 
 1. Open the resource detail page
-2. Scroll to the **Maintenance Schedules** section
+2. Open the **Maintenance** tab and find the maintenance schedules
 3. Click **New Schedule**
 4. Select a trigger type and configure it
 
@@ -125,6 +125,16 @@ Both bases include live elapsed time from open intervals. Only time after the la
 
 > [!TIP]
 > You can combine multiple schedules on the same resource. For example, set one schedule for every 100 usage hours and another for every 6 months, whichever comes first.
+
+## Progress and what needs attention
+
+Every enabled schedule shows how far it is, for example **Lens cleaning · 17 of 20 h**, as a progress bar: in the **Maintenance** tile of the resource's [detail page](resources/resource-details.md) and on the **Maintenance** tab. From 85 % the bar turns to the warning colour.
+
+For people who may manage maintenance, **Needs attention** on the detail page lists:
+
+- every open maintenance request, with a button to handle it
+- a maintenance that starts within the next 7 days
+- every schedule that has reached 100 %
 
 ## See Also
 

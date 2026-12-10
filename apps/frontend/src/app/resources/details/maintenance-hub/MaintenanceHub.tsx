@@ -46,7 +46,12 @@ export function MaintenanceHub() {
 
   const { data: permissions, isLoading: isLoadingPerms } = useCanManageMaintenance({ path: { resourceId } });
 
-  const { data: schedules, isLoading: isLoadingSchedules } = useFindMaintenanceSchedules({ path: { resourceId } });
+  // Refetched now and then, so the progress of the schedules stays current while the page is open.
+  const { data: schedules, isLoading: isLoadingSchedules } = useFindMaintenanceSchedules(
+    { path: { resourceId } },
+    undefined,
+    { refetchInterval: 60_000 },
+  );
 
   // Unfinished and finished maintenances are read separately, so a long history can never push a running
   // maintenance (and its Mark as done button) off the page.

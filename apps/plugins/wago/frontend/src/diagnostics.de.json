@@ -75,5 +75,27 @@
   "disabledChannels": {
     "one": "{{count}} deaktivierter Kanal ist konfiguriert. Der Controller fragt ihn weder ab noch veröffentlicht er ihn, daher hat er keine Werte.",
     "many": "{{count}} deaktivierte Kanäle sind konfiguriert. Der Controller fragt sie weder ab noch veröffentlicht er sie, daher haben sie keine Werte."
+  },
+  "section": {
+    "title": "WAGO-Steuerung",
+    "online": "Online",
+    "offline": "Offline",
+    "unknown": "Status unbekannt",
+    "setupProblems": {
+      "one": "{{count}} Einrichtungsproblem",
+      "many": "{{count}} Einrichtungsprobleme"
+    },
+    "notReachable": "Steuerung {{name}} nicht erreichbar",
+    "lastHeard": "Letztes Lebenszeichen: {{time}}",
+    "openController": "Steuerung öffnen",
+    "openControllers": "WAGO-Steuerungen öffnen",
+    "missingChannelTitle": "WAGO-Kanal fehlt",
+    "conflictTitle": "WAGO-Abläufe im Konflikt",
+    "node": "Knoten {{node}} an {{controller}}",
+    "unavailableTitle": "Steuerung {{name}} nicht verfügbar",
+    "invalidControllersTitle": "Keine WAGO-Steuerung ausgewählt",
+    "incompleteTitle": "WAGO-Prüfung unvollständig",
+    "connections": "Verbindungen der WAGO-Steuerungen",
+    "controller": "WAGO-Steuerung {{name}}"
   }
 }

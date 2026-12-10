@@ -75,5 +75,27 @@
   "disabledChannels": {
     "one": "{{count}} disabled channel is configured. The controller neither polls nor publishes it, so it has no samples.",
     "many": "{{count}} disabled channels are configured. The controller neither polls nor publishes them, so they have no samples."
+  },
+  "section": {
+    "title": "WAGO controller",
+    "online": "Online",
+    "offline": "Offline",
+    "unknown": "Status unknown",
+    "setupProblems": {
+      "one": "{{count}} setup problem",
+      "many": "{{count}} setup problems"
+    },
+    "notReachable": "Controller {{name}} not reachable",
+    "lastHeard": "Last heartbeat: {{time}}",
+    "openController": "Open controller",
+    "openControllers": "Open WAGO controllers",
+    "missingChannelTitle": "WAGO channel missing",
+    "conflictTitle": "Conflicting WAGO flows",
+    "node": "Node {{node}} on {{controller}}",
+    "unavailableTitle": "Controller {{name}} unavailable",
+    "invalidControllersTitle": "WAGO controller not selected",
+    "incompleteTitle": "WAGO check incomplete",
+    "connections": "WAGO controller connections",
+    "controller": "WAGO controller {{name}}"
   }
 }

@@ -1,11 +1,29 @@
-import { Entity, PrimaryGeneratedColumn, CreateDateColumn, UpdateDateColumn } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, CreateDateColumn, UpdateDateColumn, Column, Index } from 'typeorm';
 import { ApiProperty } from '@nestjs/swagger';
 
+// One introduction conversation per resource and asker; direct conversations leave both NULL, which never collide.
 @Entity()
+@Index('IDX_conversation_introduction', ['introductionResourceId', 'introductionRequesterId'], { unique: true })
 export class Conversation {
   @PrimaryGeneratedColumn()
   @ApiProperty({ description: 'The unique identifier of the conversation', example: 1 })
   id!: number;
+
+  @Column({ type: 'integer', nullable: true })
+  @ApiProperty({
+    description: 'For an introduction group conversation, the resource it asks about; null for a 1:1 conversation',
+    example: 1,
+    nullable: true,
+  })
+  introductionResourceId!: number | null;
+
+  @Column({ type: 'integer', nullable: true })
+  @ApiProperty({
+    description: 'For an introduction group conversation, the user who asked; null for a 1:1 conversation',
+    example: 1,
+    nullable: true,
+  })
+  introductionRequesterId!: number | null;
 
   @CreateDateColumn({ type: 'timestamptz' })
   @ApiProperty({

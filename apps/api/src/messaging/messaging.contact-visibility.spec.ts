@@ -52,6 +52,25 @@ describe('MessagingController.contactResourceHolder visibility', () => {
     expect(interceptors).toContain(ResourceListVisibleInterceptor);
   });
 
+  it('suggests the introduction request text with a reference to the machine', async () => {
+    const { controller, messaging } = setup('none');
+    Object.assign(messaging, {
+      requestIntroduction: jest.fn(async () => ({ conversation: { id: 4 }, resourceName: 'Lathe' })),
+    });
+
+    await expect(controller.requestIntroduction(5, req)).resolves.toEqual({
+      conversationId: 4,
+      suggestedMessage: {
+        content: "Hi, I'd like an introduction to Lathe.",
+        referenceType: MessageReferenceType.RESOURCE,
+        referenceId: 5,
+      },
+    });
+    expect(Reflect.getMetadata('__interceptors__', MessagingController.prototype.requestIntroduction)).toContain(
+      ResourceListVisibleInterceptor,
+    );
+  });
+
   describe('sendMessage with a machine reference', () => {
     const dto = { content: 'hi', referenceType: MessageReferenceType.RESOURCE, referenceId: 5 };
 
@@ -90,5 +109,40 @@ describe('MessagingController.contactResourceHolder visibility', () => {
       expect(listVisibility.canSee).not.toHaveBeenCalled();
       expect(messaging.sendMessage).toHaveBeenCalledWith(3, 10, 'hi', undefined, { labelReference: true });
     });
+  });
+});
+
+describe('MessagingController.listConversations introduction visibility', () => {
+  const req = { user: { id: 10, effectivePermissions: new Set<string>() } } as never;
+  const introduction = (resourceId: number) => ({
+    kind: 'INTRODUCTION',
+    introduction: { resourceId, resourceName: `Machine ${resourceId}`, requesterId: 3 },
+  });
+
+  it('drops the machine of an introduction the viewer may not see, like a hidden message reference', async () => {
+    const messaging = {
+      listConversations: jest.fn(async () => [
+        { id: 1, ...introduction(5) },
+        { id: 2, ...introduction(6) },
+        { id: 3, kind: 'DIRECT', introduction: null },
+      ]),
+    };
+    const listVisibility = { filterVisible: jest.fn(async () => [5]) };
+    const controller = new MessagingController(
+      messaging as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      listVisibility as never,
+    );
+
+    const items = await controller.listConversations(req);
+
+    expect(listVisibility.filterVisible).toHaveBeenCalledWith(expect.objectContaining({ id: 10 }), [5, 6]);
+    expect(items.map((item) => item.introduction)).toEqual([
+      { resourceId: 5, resourceName: 'Machine 5', requesterId: 3 },
+      { resourceId: null, resourceName: null, requesterId: 3 },
+      null,
+    ]);
   });
 });

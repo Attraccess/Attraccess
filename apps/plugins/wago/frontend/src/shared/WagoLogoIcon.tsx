@@ -1,13 +1,14 @@
 // WAGO logo by WAGO, published as PD-textlogo on Wikimedia Commons:
 // https://commons.wikimedia.org/wiki/File:Logo_WAGO_2020.svg
 // Original paths and RGB color retained; the viewBox trims the outer whitespace.
-export function WagoLogoIcon() {
+/** `size` in pixels: 20 beside navigation labels, 16 (`size-4`) as a resource page section icon. */
+export function WagoLogoIcon({ size = 20 }: { size?: number }) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
       viewBox="181.2 141.9 861 311"
-      width={20}
-      height={20}
+      width={size}
+      height={size}
       fill="#6EC800"
       aria-hidden="true"
       focusable="false"

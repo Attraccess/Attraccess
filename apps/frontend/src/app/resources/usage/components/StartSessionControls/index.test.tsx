@@ -46,6 +46,9 @@ const {
   durationSettings: { required: false, maxMinutes: null as number | null },
 }));
 
+// Start readiness has its own tests; here every resource is ready.
+const readiness = vi.hoisted(() => ({ current: undefined as { ready: boolean; reasons: [] } | undefined }));
+vi.mock('../../hooks/useStartReadiness', () => ({ useStartReadiness: () => readiness.current }));
 vi.mock('../../../../../hooks/useNetworkRestriction', () => ({
   useNetworkRestriction: () => ({ isRestricted: () => false }),
 }));
@@ -65,14 +68,22 @@ vi.mock('../../../forms/hooks/useResourceFormsSubmission', () => ({
 }));
 
 // Stand-ins that expose exactly the two things this test cares about: a way to press Start, and
-// whether the supervisor picker opened.
-vi.mock('./MachineStartControls', () => ({
-  MachineStartControls: ({ onStart }: { onStart: () => void }) => (
-    <button type="button" onClick={onStart}>
-      start
-    </button>
-  ),
-}));
+// whether the supervisor picker opened. A test that needs the real start buttons sets `realMachineControls`.
+const realMachineControls = vi.hoisted(() => ({ value: false }));
+vi.mock('./MachineStartControls', async (importOriginal) => {
+  const { MachineStartControls } = await importOriginal<typeof import('./MachineStartControls')>();
+  return {
+    MachineStartControls: (props: Parameters<typeof MachineStartControls>[0]) =>
+      realMachineControls.value ? (
+        <MachineStartControls {...props} />
+      ) : (
+        <button type="button" onClick={props.onStart} disabled={props.isBlocked}>
+          start
+        </button>
+      ),
+  };
+});
+vi.mock('../../../../../components/projectsSelect', () => ({ ProjectsSelect: () => null }));
 // The real door buttons, so a click reaches the door mutation the controls wire up.
 vi.mock('./DoorControls', async (importOriginal) => {
   const { DoorControls } = await importOriginal<typeof import('./DoorControls')>();
@@ -444,5 +455,47 @@ describe('StartSessionControls duration estimate', () => {
     const modal = await screen.findByTestId('supervised-start-modal');
     expect(JSON.parse(modal.dataset.body ?? '{}')).toMatchObject({ estimatedDurationMinutes: 240 });
     expect(startMutate).not.toHaveBeenCalled();
+  });
+});
+
+describe('StartSessionControls start readiness', () => {
+  beforeEach(() => {
+    resourceType.value = 'machine';
+    accessOnly.value = false;
+    supervisionMode.value = 'introduction_required';
+    startBlocked.value = { blocked: false };
+  });
+  afterEach(() => {
+    readiness.current = undefined;
+    realMachineControls.value = false;
+  });
+
+  it('disables the start and says why while the setup refuses every session', () => {
+    readiness.current = { ready: false, reasons: [] };
+
+    render(<StartSessionControls resourceId={1} />);
+
+    expect(document.querySelector('[data-cy="start-readiness-notice"]')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'start' })).toBeDisabled();
+  });
+
+  it('disables the real Start button and its "Start with notes" menu while not ready', () => {
+    readiness.current = { ready: false, reasons: [] };
+    realMachineControls.value = true;
+
+    render(<StartSessionControls resourceId={1} />);
+
+    expect(screen.getByRole('button', { name: 'machine.startSession' })).toBeDisabled();
+    // The menu that holds "Start with notes" cannot open.
+    expect(document.querySelector('button[aria-haspopup="true"]')).toBeDisabled();
+  });
+
+  it('enables the real Start button and its menu once ready', () => {
+    realMachineControls.value = true;
+
+    render(<StartSessionControls resourceId={1} />);
+
+    expect(screen.getByRole('button', { name: 'machine.startSession' })).toBeEnabled();
+    expect(document.querySelector('button[aria-haspopup="true"]')).toBeEnabled();
   });
 });

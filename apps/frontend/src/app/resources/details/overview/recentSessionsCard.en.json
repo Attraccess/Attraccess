@@ -1,7 +1,6 @@
 {
   "title": "Your recent sessions",
   "empty": "You haven't used this resource yet.",
-  "viewAll": "View all →",
   "status": {
     "running": "In progress",
     "completed": "Completed"

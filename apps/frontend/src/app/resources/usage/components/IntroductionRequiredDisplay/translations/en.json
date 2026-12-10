@@ -1,5 +1,12 @@
 {
-  "needsIntroduction": "You need an introduction before you can use this resource. Please contact one of the introducers listed below.",
+  "title": "You need an introduction first",
+  "needsIntroduction": "An introducer shows you how to use it. After that you can start sessions.",
   "availableIntroducers": "Available Introducers",
-  "noIntroducersAvailable": "No introducers are currently available for this resource. Please contact an administrator."
+  "noIntroducersAvailable": "No introducers are currently available for this resource. Please contact an administrator.",
+  "askOne": "Ask {{name}}",
+  "askAll": "Ask the introducers",
+  "draft": "Hi, I would like an introduction for {{name}}. When would you have time?",
+  "askError": "Could not start the conversation",
+  "askErrorDescription": "Please try again.",
+  "readRules": "Read the safety rules first"
 }

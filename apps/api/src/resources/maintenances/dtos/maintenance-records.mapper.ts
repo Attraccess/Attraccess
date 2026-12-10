@@ -5,8 +5,10 @@ import type {
   ResourceMaintenanceRequestRecord,
 } from '@attraccess/application-models';
 import { toUserSummaryRelation } from '@attraccess/application-models';
+import type { ScheduleProgress } from '../evaluation/schedule-progress';
 import type { UserSummaryDto } from '../../../users-and-auth/users/dtos/paginatedUsersResponse.dto';
 import type {
+  MaintenanceScheduleProgress,
   ResourceMaintenance,
   ResourceMaintenanceRequest,
   ResourceMaintenanceSchedule,
@@ -55,8 +57,16 @@ export function toMaintenanceRequestDto(record: ResourceMaintenanceRequestRecord
 const mapConfig = <T, R>(config: T | null | undefined, map: (config: T) => R): R | null | undefined =>
   config ? map(config) : (config as null | undefined);
 
-export function toMaintenanceScheduleDto(record: MaintenanceScheduleRecord): ResourceMaintenanceSchedule {
+function toScheduleProgressDto({ dueAt, ...progress }: ScheduleProgress): MaintenanceScheduleProgress {
+  return { ...progress, ...(dueAt && { dueAt: dueAt.toISOString() }) };
+}
+
+export function toMaintenanceScheduleDto(
+  record: MaintenanceScheduleRecord,
+  progress?: ScheduleProgress,
+): ResourceMaintenanceSchedule {
   return {
+    ...(progress && { progress: toScheduleProgressDto(progress) }),
     id: record.id,
     createdAt: record.createdAt,
     updatedAt: record.updatedAt,

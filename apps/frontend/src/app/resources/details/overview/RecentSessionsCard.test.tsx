@@ -8,8 +8,7 @@ const getHistory = vi.fn();
 const invalidateQueries = vi.fn();
 const live = vi.hoisted(() => ({
   subscription: undefined as
-    | { topic: string; resourceId: number; onUpdate: (event: { eventType?: string }) => void }
-    | undefined,
+    { topic: string; resourceId: number; onUpdate: (event: { eventType?: string }) => void } | undefined,
 }));
 vi.mock('../../../../hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 7 } }) }));
 vi.mock('@attraccess/react-query-client', () => ({
@@ -43,7 +42,6 @@ describe('RecentSessionsCard', () => {
   it('says the viewer has not used the resource, not that nobody has', () => {
     render(<RecentSessionsCard resourceId={6} />, { wrapper: MemoryRouter });
     expect(screen.getByText("You haven't used this resource yet.")).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'View all →' })).toHaveAttribute('href', '/resources/6/history');
   });
 
   it.each([

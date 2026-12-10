@@ -11,6 +11,7 @@ import {
   useGetOneResourceById,
 } from '@attraccess/react-query-client';
 import { useQueryClient } from '@tanstack/react-query';
+import { formatUserDisplayName } from '@attraccess/shared';
 import { FormEvent, KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button, useDateTimeFormatter, useTranslations } from '@attraccess/plugins-frontend-ui';
 import en from './en.json';
@@ -21,17 +22,23 @@ export interface Props {
   conversationId: number;
   currentUserId: number;
   pendingResourceId?: number;
+  /** Text the composer starts with. */
+  pendingDraft?: string;
+  /** Names the sender above each message of others, needed with more than one of them. */
+  showSenderNames?: boolean;
+  /** Called after a message went out, so the page can drop the text and resource it handed over. */
+  onSent?: () => void;
 }
 
 export const PAGE_SIZE = 20;
 
 export function MessageThread(props: Props) {
   const formatDateTime = useDateTimeFormatter({ showSeconds: true });
-  const { conversationId, currentUserId, pendingResourceId } = props;
+  const { conversationId, currentUserId, pendingResourceId, pendingDraft, showSenderNames, onSent } = props;
 
   const { t } = useTranslations({ en, de });
   const queryClient = useQueryClient();
-  const [draft, setDraft] = useState('');
+  const [draft, setDraft] = useState(pendingDraft ?? '');
   const [limit, setLimit] = useState(PAGE_SIZE);
   const [attachedResourceId, setAttachedResourceId] = useState<number | undefined>(pendingResourceId);
   const bottomRef = useRef<HTMLDivElement | null>(null);
@@ -54,6 +61,7 @@ export function MessageThread(props: Props) {
       setDraft('');
       setAttachedResourceId(undefined);
       applyIncomingMessage(queryClient, created, currentUserId);
+      onSent?.();
     },
   });
 
@@ -134,6 +142,11 @@ export function MessageThread(props: Props) {
                 className={cn('flex flex-col', isOwn ? 'items-end' : 'items-start')}
                 data-cy={`message-${message.id}`}
               >
+                {showSenderNames && !isOwn && message.sender && (
+                  <span className="mb-0.5 text-xs text-muted" data-cy={`message-sender-${message.id}`}>
+                    {formatUserDisplayName(message.sender)}
+                  </span>
+                )}
                 <div
                   className={cn(
                     'max-w-[75%] whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-small',
@@ -148,7 +161,7 @@ export function MessageThread(props: Props) {
                   <Link
                     to={message.referenceUrl ?? '#'}
                     className={cn(
-                      'mt-1 inline-flex max-w-[75%] items-center gap-1 rounded-lg border px-2 py-1 text-tiny',
+                      'mt-1 inline-flex max-w-[75%] items-center gap-1 rounded-lg border px-2 py-1 text-xs',
                       'border-border bg-surface-secondary text-surface-secondary-foreground hover:bg-surface-tertiary',
                     )}
                     data-cy={`message-reference-${message.id}`}
@@ -157,7 +170,7 @@ export function MessageThread(props: Props) {
                     <span className="truncate">{message.referenceLabel}</span>
                   </Link>
                 )}
-                <span className="mt-0.5 text-tiny text-muted">{formatDateTime(message.createdAt)}</span>
+                <span className="mt-0.5 text-xs text-muted">{formatDateTime(message.createdAt)}</span>
               </div>
             );
           })}
@@ -168,7 +181,7 @@ export function MessageThread(props: Props) {
       {attachedResourceId && (
         <div className="flex items-center gap-2 border-t border-border px-3 pt-2">
           <span
-            className="inline-flex items-center gap-1 rounded-lg border border-border bg-surface-secondary px-2 py-1 text-tiny text-surface-secondary-foreground"
+            className="inline-flex items-center gap-1 rounded-lg border border-border bg-surface-secondary px-2 py-1 text-xs text-surface-secondary-foreground"
             data-cy="composer-resource-reference"
           >
             <BoxIcon size={12} className="shrink-0" />

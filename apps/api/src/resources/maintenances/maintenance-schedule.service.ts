@@ -10,6 +10,8 @@ import { AUDIT_RECORDER, AuditRecorder } from '../../audit/recorder/audit-event'
 
 import { MaintenanceScheduleEvaluatorService } from './maintenance-schedule-evaluator.service';
 
+import type { ScheduleProgress } from './evaluation/schedule-progress';
+
 import { CreateMaintenanceScheduleDto } from './dtos/create-maintenance-schedule.dto';
 
 import { UpdateMaintenanceScheduleDto } from './dtos/update-maintenance-schedule.dto';
@@ -33,6 +35,11 @@ export class MaintenanceScheduleService {
   async findAllByResourceId(resourceId: number): Promise<MaintenanceScheduleRecord[]> {
     await this.ensureResourceExists(resourceId);
     return this.store.listForResource(resourceId);
+  }
+
+  /** By schedule id; schedules without a configuration have none. */
+  getProgress(resourceId: number, schedules: MaintenanceScheduleRecord[]): Promise<Map<number, ScheduleProgress>> {
+    return this.evaluator.loadProgress(resourceId, schedules);
   }
 
   async getOne(resourceId: number, scheduleId: number): Promise<MaintenanceScheduleRecord> {

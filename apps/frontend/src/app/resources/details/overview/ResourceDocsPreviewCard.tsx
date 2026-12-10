@@ -16,11 +16,12 @@ import de from './resourceDocsPreviewCard.de.json';
 interface ResourceDocsPreviewCardProps {
   resourceId: number;
   className?: string;
+  headerless?: boolean;
 }
 
 const PREVIEW_CHAR_COUNT = 220;
 
-export function ResourceDocsPreviewCard({ resourceId, className }: ResourceDocsPreviewCardProps) {
+export function ResourceDocsPreviewCard({ resourceId, className, headerless }: ResourceDocsPreviewCardProps) {
   const { t } = useTranslations({ en, de });
   const { hasPermission } = useAuth();
   const canUpdateResources = hasPermission('resources.update');
@@ -43,6 +44,7 @@ export function ResourceDocsPreviewCard({ resourceId, className }: ResourceDocsP
     return (
       <FlatSection
         className={className}
+        headerless={headerless}
         icon={<BookOpen className="w-4 h-4" />}
         title={t('title')}
         data-cy="docs-preview-card"
@@ -57,6 +59,7 @@ export function ResourceDocsPreviewCard({ resourceId, className }: ResourceDocsP
     return (
       <FlatSection
         className={className}
+        headerless={headerless}
         icon={<BookOpen className="w-4 h-4" />}
         title={t('title')}
         data-cy="docs-preview-card"
@@ -79,17 +82,21 @@ export function ResourceDocsPreviewCard({ resourceId, className }: ResourceDocsP
   return (
     <FlatSection
       className={className}
+      headerless={headerless}
       icon={<BookOpen className="w-4 h-4" />}
       title={t('title')}
       data-cy="docs-preview-card"
+      // A section card or drawer already links to the full instructions.
       actions={
-        <DocumentationModal resourceId={resourceId}>
-          {(onOpen) => (
-            <Button size="sm" variant="ghost" onPress={onOpen} data-cy="docs-preview-open">
-              {t('openFull')}
-            </Button>
-          )}
-        </DocumentationModal>
+        headerless ? undefined : (
+          <DocumentationModal resourceId={resourceId}>
+            {(onOpen) => (
+              <Button size="sm" variant="ghost" onPress={onOpen} data-cy="docs-preview-open">
+                {t('openFull')}
+              </Button>
+            )}
+          </DocumentationModal>
+        )
       }
     >
       {previewText && (

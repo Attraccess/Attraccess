@@ -5,6 +5,7 @@
     "manage": "Reservierungen verwalten"
   },
   "slots": {
+    "overview": "Diese Woche",
     "settings": "Reservierungen",
     "admin": "Reservierungen",
     "account": "Kalender-Feeds (iCal)"
@@ -78,8 +79,20 @@
     "FEED_NOT_FOUND": "Dieser Kalender-Feed existiert nicht oder wurde widerrufen.",
     "INVALID_FEED": "Wähle mindestens eine Quelle für den Kalender-Feed."
   },
+  "section": {
+    "nextBooking": "Nächste Buchung",
+    "next": "Nächste: {{time}}",
+    "yours": "Du: {{time}}",
+    "bookedUntil": "Belegt bis {{time}}",
+    "yoursUntil": "Du: bis {{time}}",
+    "today": "heute {{time}}",
+    "none": "Keine Buchungen",
+    "count": {
+      "one": "{{count}} Buchung diese Woche",
+      "many": "{{count}} Buchungen diese Woche"
+    }
+  },
   "card": {
-    "title": "Reservierungen",
     "reserve": "Reservieren",
     "cannotBook": "Buchen ist nicht möglich",
     "view": "Ansicht",

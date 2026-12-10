@@ -5,7 +5,7 @@ Jede Ressource kann mehrere benannte Zähler haben. Ein Zähler kann beliebige W
 
 ## Zähler erstellen und auswählen
 
-Unter **Zähler → Zähler erstellen** in der Ressourcenübersicht reicht ein Name. Jeder Mess-Knoten im Flow muss einen Zähler dieser Ressource auswählen. Auch im Knoten-Editor gibt es die Schaltfläche **Zähler erstellen**.
+Mit **Zähler erstellen** in der Kachel **Zähler** der Ressourcenübersicht reicht ein Name. Jeder Mess-Knoten im Flow muss einen Zähler dieser Ressource auswählen. Auch im Knoten-Editor gibt es die Schaltfläche **Zähler erstellen**.
 
 Die Übersicht zeigt den **Gesamtverbrauch**, einschließlich Messungen außerhalb von Sitzungen, sowie den Verbrauch der **aktuellen Sitzung**. Die laufende Abrechnung zeigt die einzelnen Zähler und ihre bisherigen Kosten.
 
@@ -57,6 +57,8 @@ In den Abrechnungseinstellungen pro Zähler einen Preis **pro Messwert** festleg
 Name und Preis werden beim Sitzungsstart gespeichert. Spätere Änderungen beeinflussen die laufende Sitzung nicht. Betrag = Sitzungsverbrauch × gespeicherter Preis; einmalig kaufmännisch auf die kleinste Währungseinheit gerundet. Der Abrechnungsfaktor gilt wie üblich. Verbrauch außerhalb einer Sitzung wird keinem Benutzer berechnet.
 
 Bei kostenpflichtigen kumulativen Zählern müssen Start- und Abfragezweige vollständig sein. Ein fehlgeschlagener Start eines kostenlosen Zählers blockiert die Ressourcennutzung nicht; dieser Zähler wird für die Sitzung übersprungen. Fehlt die finale Messung, endet die Sitzung mit abgerechneter Grundgebühr und ausstehender Zählerabrechnung. Eine Wiederholung muss eine gespeicherte Messung liefern, deren **Gemessen am** exakt dem Endzeitstempel der Sitzung entspricht. Ein aktueller Zählerstand könnte Leerlaufverbrauch enthalten und wird abgelehnt. Erneut abfragen oder erlassen bleibt möglich, bis eine spätere Sitzung, ein Reset oder ein gemeldeter Zuwachs außerhalb der Sitzung die Zuordnung unmöglich macht. Danach kann der Betrag nur erlassen werden. Erfolgreiche Wiederholungen erzeugen Korrekturbuchungen; die ursprüngliche Abrechnung bleibt unverändert.
+
+Ein abgerechneter Zähler, den kein Flow misst, blockiert die Ressource: Ihre [Detailseite](resources/resource-details.md) zeigt **Start nicht möglich**, und **Handlungsbedarf** verlinkt die Behebung. Dort steht auch, wenn eine Ressource noch keinen Zähler hat.
 
 ## Zähler bei gemeinsam genutzten Maschinen
 

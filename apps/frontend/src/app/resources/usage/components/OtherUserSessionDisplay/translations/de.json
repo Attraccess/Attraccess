@@ -26,7 +26,15 @@
   },
   "stopOtherUserSession": {
     "available": "Sie dürfen die Sitzung des anderen Benutzers beenden.",
-    "button": "Andere Benutzer-Sitzung beenden",
+    "button": "Sitzung von {{name}} beenden…",
+    "buttonUnknownUser": "Diese Sitzung beenden…",
+    "confirm": {
+      "title": "Sitzung von {{name}} beenden?",
+      "titleUnknownUser": "Diese Sitzung beenden?",
+      "message": "Die Sitzung endet sofort. Das lässt sich nicht rückgängig machen.",
+      "confirm": "Sitzung beenden",
+      "cancel": "Abbrechen"
+    },
     "optionsMenu": {
       "label": "Alternative Beendigung-Optionen",
       "stopOtherUserSessionWithNotes": {

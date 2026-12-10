@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -38,9 +39,13 @@ vi.mock('../../hooks/useAuth', () => ({
   }),
 }));
 vi.mock('./login/KioskLogin', () => ({ KioskLogin: () => <div>Kiosk login</div> }));
+vi.mock('../resources/details/overview/model/OverviewSectionsProvider', () => ({
+  OverviewSectionsProvider: ({ children }: { children: ReactNode }) => <>{children}</>,
+}));
 vi.mock('../resources/details/overview/ResourceOverviewTab', () => ({
   ResourceOverviewTab: () => <div>Resource controls</div>,
 }));
+vi.mock('../resources/details/overview/components/StatusChip', () => ({ StatusChip: () => null }));
 vi.mock('../../components/ResourceImage', () => ({
   ResourceImage: ({ name }: { name: string }) => <span>{name} image</span>,
 }));

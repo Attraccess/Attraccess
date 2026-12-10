@@ -11,13 +11,14 @@ import { formatDurationMs } from '@attraccess/shared';
 interface OperatingDurationCardProps {
   resourceId: number;
   className?: string;
+  headerless?: boolean;
 }
 
 function formatDuration(durationMs: number | null, unavailable: string): string {
   return durationMs === null ? unavailable : formatDurationMs(durationMs);
 }
 
-export function OperatingDurationCard({ resourceId, className }: OperatingDurationCardProps) {
+export function OperatingDurationCard({ resourceId, className, headerless }: OperatingDurationCardProps) {
   const { t } = useTranslations({ de, en });
   const canView = useCanViewOperatingDuration(resourceId);
   const { data, isLoading } = useOperatingDuration(resourceId, canView);
@@ -31,7 +32,12 @@ export function OperatingDurationCard({ resourceId, className }: OperatingDurati
   if (!canView) return null;
 
   return (
-    <FlatSection className={className} icon={<Activity className="size-4" />} title={t('title')}>
+    <FlatSection
+      className={className}
+      headerless={headerless}
+      icon={<Activity className="size-4" />}
+      title={t('title')}
+    >
       {isLoading ? (
         <div className="flex justify-center py-4">
           <Spinner size="sm" />

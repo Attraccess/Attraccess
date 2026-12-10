@@ -9,7 +9,8 @@ import type { WagoDiagnostics } from '../../diagnostics-types';
 import { type WagoResourceDiagnostics } from '../../diagnostics-types';
 import { configurationHash, validateSnapshot, type WagoConfigurationSnapshot } from '../configuration/model';
 import { freshness } from './store';
-import { FAST_STALE_AFTER_MS, STALE_AFTER_MS, staleAfterMs } from '../controllers/presence';
+import { FAST_STALE_AFTER_MS, STALE_AFTER_MS } from '../controllers/presence';
+import { observeConnection, resourceConnection } from './connectivity';
 import { safeValidationSummaries } from './validation';
 import { WagoConfigurationDraft } from '../configuration/draft.entity';
 import { WagoConfigurationRevision } from '../configuration/revision.entity';
@@ -201,26 +202,17 @@ export class WagoDiagnosticsService {
         limit: 1001,
       }),
     ]);
-    const runtime = this.wago.diagnostics.read(controllerId);
-    const runtimeGate = this.wago.runtimeGate?.(controllerId) ?? null;
+    const { runtime, runtimeGate, heartbeatAt, heartbeatFreshness, stateFreshness, connected, connectivity } =
+      observeConnection(controller, this.wago);
     const runtimeUpdate = runtimeGate !== null;
     const snapshot = latest ? (JSON.parse(latest.snapshot) as WagoConfigurationSnapshot) : null;
     const appliedSnapshot = applied ? (JSON.parse(applied.snapshot) as WagoConfigurationSnapshot) : null;
-    const heartbeatAt = runtime.heartbeatAt ?? controller.lastHeartbeatAt;
-    const staleAfter = staleAfterMs(controller.capabilities);
-    const heartbeatFreshness = freshness(heartbeatAt, Date.now(), staleAfter);
-    const connectionLost = this.wago.diagnostics.connectionLost(controllerId);
     const expected = latest?.state === 'rejected' ? applied : latest;
     const revisionMismatch =
       !!expected &&
       (applied?.revision !== expected.revision ||
         runtime.revision !== expected.revision ||
         (runtime.activeStream !== undefined && runtime.contentHash !== expected.contentHash));
-    const stateFreshness = freshness(runtime.stateSourceAt, Date.now(), staleAfter);
-    const connected =
-      runtime.connected === false || connectionLost
-        ? false
-        : heartbeatFreshness === 'fresh' || stateFreshness === 'fresh';
     // Disabled channels are never polled or published; filter them out before the channel cut so the
     // enabled ones, which the runtime bounds to the same 256, are always all listed.
     const configuredChannels = (appliedSnapshot ?? snapshot)?.logicalChannels ?? [];
@@ -239,16 +231,7 @@ export class WagoDiagnosticsService {
       controllerId,
       generatedAt: new Date().toISOString(),
       name: controller.name ?? controller.hardwareId,
-      connectivity:
-        controller.trustState !== 'claimed'
-          ? 'untrusted'
-          : runtimeGate
-            ? runtimeGate
-            : runtime.connected === false || connectionLost
-              ? 'disconnected'
-              : connected
-                ? 'online'
-                : 'stale',
+      connectivity,
       heartbeatAt,
       heartbeatFreshness,
       runtimeVersion: controller.runtimeVersion,
@@ -403,10 +386,13 @@ export class WagoDiagnosticsService {
         return {
           controllerId,
           name: `Controller ${controllerId}`,
+          status: 'unknown' as const,
+          since: null,
           unavailable: true,
           references: [],
           referencesTruncated: false,
         };
+      const connection = resourceConnection(controller, this.wago);
       try {
         const applied = appliedByControllerId.get(controllerId);
         const appliedSnapshot = applied ? (JSON.parse(applied.snapshot) as WagoConfigurationSnapshot) : null;
@@ -430,6 +416,7 @@ export class WagoDiagnosticsService {
         return {
           controllerId,
           name: controller.name ?? controller.hardwareId,
+          ...connection,
           unavailable: false,
           references,
           referencesTruncated,
@@ -438,6 +425,7 @@ export class WagoDiagnosticsService {
         return {
           controllerId,
           name: controller.name ?? controller.hardwareId,
+          ...connection,
           unavailable: true,
           references: [],
           referencesTruncated: false,

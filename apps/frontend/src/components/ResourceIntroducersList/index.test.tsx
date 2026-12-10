@@ -12,6 +12,13 @@ const query = vi.hoisted(() => ({
   load: vi.fn(),
   listeners: new Set<() => void>(),
 }));
+// The buttons below the list have their own tests.
+vi.mock('../../app/resources/usage/components/IntroductionRequiredDisplay/AskForIntroductionButton', () => ({
+  AskForIntroductionButton: () => null,
+}));
+vi.mock('../../app/resources/usage/components/IntroductionRequiredDisplay/ReadSafetyRulesButton', () => ({
+  ReadSafetyRulesButton: () => null,
+}));
 vi.mock('@attraccess/react-query-client', async () => {
   const { useSyncExternalStore } = await import('react');
   return {

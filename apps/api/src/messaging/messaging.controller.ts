@@ -109,6 +109,32 @@ export class MessagingController {
     };
   }
 
+  @Post('resources/:resourceId/introduction-request')
+  // The permission of the introducer names list, which the conversation reveals too.
+  @Auth('resources.read')
+  @ResourceListVisible()
+  @ApiOperation({
+    summary: 'Open a conversation with everyone who can introduce you to a resource',
+    operationId: 'messagingRequestIntroduction',
+  })
+  @ApiResponse({ status: 201, description: 'The conversation with the introducers', type: ContactResponseDto })
+  @ApiResponse({ status: 404, description: 'Nobody else can introduce you, or the resource is not visible' })
+  @ApiResponse({ status: 429, description: 'Contact rate limit exceeded' })
+  async requestIntroduction(
+    @Param('resourceId', ParseIntPipe) resourceId: number,
+    @Req() req: AuthenticatedRequest,
+  ): Promise<ContactResponseDto> {
+    const { conversation, resourceName } = await this.messagingService.requestIntroduction(resourceId, req.user.id);
+    return {
+      conversationId: conversation.id,
+      suggestedMessage: {
+        content: `Hi, I'd like an introduction to ${resourceName}.`,
+        referenceType: MessageReferenceType.RESOURCE,
+        referenceId: resourceId,
+      },
+    };
+  }
+
   @Get('conversations')
   @Auth()
   @ApiOperation({
@@ -117,7 +143,17 @@ export class MessagingController {
   })
   @ApiResponse({ status: 200, description: 'The inbox conversations', type: [ConversationListItemDto] })
   async listConversations(@Req() req: AuthenticatedRequest): Promise<ConversationListItemDto[]> {
-    return this.messagingService.listConversations(req.user.id);
+    const items = await this.messagingService.listConversations(req.user.id);
+    // An introduction about a machine hidden from the viewer names it no more than a message reference does (ATT-843).
+    const introduced = items.flatMap((item) =>
+      item.introduction?.resourceId != null ? [item.introduction.resourceId] : [],
+    );
+    const visible = new Set(await this.listVisibility.filterVisible(req.user, introduced));
+    return items.map((item) =>
+      item.introduction?.resourceId != null && !visible.has(item.introduction.resourceId)
+        ? { ...item, introduction: { ...item.introduction, resourceId: null, resourceName: null } }
+        : item,
+    );
   }
 
   @Get('unread-count')

@@ -7,7 +7,7 @@ Sie koennen die Abrechnung fuer jede Ressource einzeln aktivieren und konfigurie
 ## Abrechnung fuer eine Ressource einrichten
 
 1. Navigieren Sie zur [Detailseite](resources/resource-details.md) der Ressource
-2. Scrollen Sie zum Bereich **Abrechnung**
+2. Öffnen Sie die Kachel **Preise** im Bereich **Betrieb dieser Maschine** und wählen Sie **Abrechnung bearbeiten**
 3. Konfigurieren Sie das Abrechnungsmodell (siehe unten)
 4. Speichern Sie die Aenderungen
 

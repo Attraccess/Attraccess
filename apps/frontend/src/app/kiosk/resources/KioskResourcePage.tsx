@@ -3,7 +3,9 @@ import { Spinner } from '@heroui/react';
 import { ArrowLeftIcon } from 'lucide-react';
 import { useAuth } from '../../../hooks/useAuth';
 import { KioskLogin } from '../login/KioskLogin';
+import { OverviewSectionsProvider } from '../../resources/details/overview/model/OverviewSectionsProvider';
 import { ResourceOverviewTab } from '../../resources/details/overview/ResourceOverviewTab';
+import { StatusChip } from '../../resources/details/overview/components/StatusChip';
 import { useGetOneResourceById } from '@attraccess/react-query-client';
 import { Button, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { ResourceImage } from '../../../components/ResourceImage';
@@ -52,12 +54,18 @@ function KioskResourceContent({ resourceId }: { resourceId: number }) {
           iconClassName="w-8 h-8"
         />
         <div>
-          <h1 className="text-2xl font-bold">{resource.name}</h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-2xl font-bold">{resource.name}</h1>
+            {/* The action card leaves out its own session chip, as on the resource page. */}
+            <StatusChip resourceId={resourceId} />
+          </div>
           {resource.description && <p className="text-default-500 text-sm mt-1">{resource.description}</p>}
         </div>
       </div>
 
-      <ResourceOverviewTab />
+      <OverviewSectionsProvider resourceId={resourceId}>
+        <ResourceOverviewTab />
+      </OverviewSectionsProvider>
     </div>
   );
 }

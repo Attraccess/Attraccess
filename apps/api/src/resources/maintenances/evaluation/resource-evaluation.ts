@@ -1,18 +1,15 @@
 import {
   MaintenanceScheduleRecord,
-  ResourceMaintenanceScheduleDurationBasis,
   ResourceMaintenanceScheduleTriggerType,
   UsageDurationUnit,
 } from '@attraccess/application-models';
 
-import {
-  ResourceDurations,
-  ResourceOperatingAttributionService,
-} from '../../operating-intervals/resource-operating-attribution.service';
+import { ResourceOperatingAttributionService } from '../../operating-intervals/resource-operating-attribution.service';
 
 import { Logger } from '@nestjs/common';
 import { ResourceMaintenanceService } from '../maintenance.service';
 import type { MaintenanceEvaluationStore, MaintenanceEvaluationView } from '../maintenance-evaluation-store.port';
+import { measureThreshold, selectedDuration } from './schedule-progress';
 
 interface TriggeredCandidate {
   schedule: MaintenanceScheduleRecord;
@@ -224,25 +221,9 @@ export class MaintenanceResourceEvaluation {
   }
 
   /**
-   * Convert duration + unit to exact milliseconds (for usage threshold comparison).
-   */
-  durationToMs(duration: number, unit: UsageDurationUnit): number {
-    switch (unit) {
-      case UsageDurationUnit.MINUTES:
-        return duration * 60_000;
-      case UsageDurationUnit.HOURS:
-        return duration * 60 * 60_000;
-      case UsageDurationUnit.DAYS:
-        return duration * 24 * 60 * 60_000;
-      default:
-        return duration * 60_000;
-    }
-  }
-
-  /**
    * Pure comparison: given pre-fetched usage numbers and elapsed time, returns true if the schedule
-   * threshold is met. Both individual and bulk evaluation delegate here so the
-   * switch-on-triggerType logic lives in exactly one place.
+   * threshold is met. Both individual and bulk evaluation delegate here, and {@link measureThreshold} also feeds
+   * the progress the API shows, so the switch-on-triggerType logic lives in exactly one place.
    */
   evaluateTriggerThreshold(
     schedule: MaintenanceScheduleRecord,
@@ -251,26 +232,8 @@ export class MaintenanceResourceEvaluation {
     durationMs: number,
     usageCount: number,
   ): boolean {
-    switch (schedule.triggerType) {
-      case ResourceMaintenanceScheduleTriggerType.USAGE_HOURS: {
-        const config = schedule.usageHoursConfig;
-        if (!config) return false;
-        return durationMs >= this.durationToMs(config.duration, config.unit);
-      }
-      case ResourceMaintenanceScheduleTriggerType.USAGE_COUNT: {
-        const config = schedule.usageCountConfig;
-        if (!config) return false;
-        return usageCount >= config.thresholdSessions;
-      }
-      case ResourceMaintenanceScheduleTriggerType.TIME_INTERVAL: {
-        const config = schedule.timeIntervalConfig;
-        if (!config) return false;
-        const elapsedMs = now.getTime() - baseline.getTime();
-        return elapsedMs >= this.durationToMs(config.duration, config.unit);
-      }
-      default:
-        return false;
-    }
+    const measure = measureThreshold(schedule, baseline, now, durationMs, usageCount);
+    return measure !== null && measure.current >= measure.threshold;
   }
 
   /**
@@ -293,18 +256,12 @@ export class MaintenanceResourceEvaluation {
         now,
         view.context,
       );
-      durationMs = this.selectedDuration(schedule, durations.get(key));
+      durationMs = selectedDuration(schedule, durations.get(key));
     } else if (schedule.triggerType === ResourceMaintenanceScheduleTriggerType.USAGE_COUNT) {
       usageCount = await view.completedSessionCountSince(resourceId, baseline);
     }
 
     return this.evaluateTriggerThreshold(schedule, baseline, now, durationMs, usageCount);
-  }
-
-  selectedDuration(schedule: MaintenanceScheduleRecord, durations?: ResourceDurations): number {
-    return schedule.durationBasis === ResourceMaintenanceScheduleDurationBasis.ATTRIBUTABLE_OPERATING_DURATION
-      ? (durations?.operatingDurationMs ?? 0)
-      : (durations?.sessionDurationMs ?? 0);
   }
 
   /**

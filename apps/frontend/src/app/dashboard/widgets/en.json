@@ -19,7 +19,6 @@
     "unreadLabel": "unread",
     "latestFrom": "Latest from {{name}}",
     "empty": "No conversations yet.",
-    "unknownUser": "Unknown user",
     "noMessages": "No messages yet",
     "online": "Online"
   },

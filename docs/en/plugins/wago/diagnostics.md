@@ -7,6 +7,12 @@ Open **WAGO → Diagnostics** on a controller row. The view polls every five sec
 
 Applied configuration is not proof of physical I/O readiness. Diagnostics consumes canonical source timestamps and optional `state.readiness.hardwareAvailable` when supplied. Reported availability is shown separately: `false` invalidates samples, while `true` does not prove physical I/O readiness, which remains **unknown**. Concrete legacy payloads without source timestamps have **missing** source freshness and are never current. Retained output state can be old. Recent faults remain visible for the retention window; their disappearance is not evidence of recovery.
 
+## On the resource page
+
+If the flows of a resource use WAGO nodes, people with `resources.update` get a **WAGO controller** tile in the region **Running this machine** of its [detail page](resources/resource-details.md). The tile says **Online**, **Offline** or how many setup problems there are, and opens the diagnostics with the connection state of each controller.
+
+**Needs attention** lists **Controller … not reachable** (with the last heartbeat) and every setup problem, such as a missing channel or conflicting flows, with a button to the controller or the flow. The connection is judged like on the controller's diagnostics page; a controller that is not enrolled or is being updated is shown as unknown, not offline. The data refreshes on its own.
+
 ## Reusable integration contracts
 
 - `GET /api/wago/controllers/:id/diagnostics`: requires `resources.update`; missing controllers return 404. Registered through `WagoDiagnosticsController` in `backend/plugin.ts`, independently of the main controller.
@@ -39,6 +45,6 @@ reply: a dropped command times out like a command to an offline controller. Limi
 
 ## Explicit remaining scope
 
-Resource-detail plugin slots and event-node integration remain outside this slice. Canonical input and source-envelope consumption are implemented; producer integration and deployment verification remain separate work. Configuration and commissioning owners can embed the shared status view without editing their screens here. Producers must supply actual source timestamps for source freshness and actual hardware availability for that reported field. Full host plugin-load isolation remains the host's responsibility. Synthetic diagnostics tests and browser checks provide no physical hardware proof.
+Event-node integration remains outside this slice. Canonical input and source-envelope consumption are implemented; producer integration and deployment verification remain separate work. Configuration and commissioning owners can embed the shared status view without editing their screens here. Producers must supply actual source timestamps for source freshness and actual hardware availability for that reported field. Full host plugin-load isolation remains the host's responsibility. Synthetic diagnostics tests and browser checks provide no physical hardware proof.
 
 The base service still parses heartbeats through `parseAnnouncement`, which requires the discovery pairing field. The simulator/protocol owner is providing a separate `parseHeartbeat` correction for permanent heartbeats without discovery credentials. When integrating that correction, preserve its import/call together with this service's source-time persistence, receipt checkpoints and legacy sequence guard. A producer with only partial canonical metadata (for example timestamp/sequence without a boot UUID) is rejected, not relabelled fresh. Verify the final producer/parser/diagnostics combination before claiming the complete controller journey.

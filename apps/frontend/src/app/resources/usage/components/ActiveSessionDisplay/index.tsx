@@ -163,6 +163,7 @@ export function ActiveSessionDisplay({ resourceId, usageId, startTime }: ActiveS
         pulse
         data-cy="active-session-card"
         chipDataCy="active-session-live-chip"
+        repeatsPageStatus
       >
         <SessionTimer startTime={startTime} variant="hero" />
         {myUsage?.autoEndAt && <SessionAutoEnd resourceId={resourceId} usage={myUsage} canExtend centered />}
@@ -199,7 +200,7 @@ export function ActiveSessionDisplay({ resourceId, usageId, startTime }: ActiveS
             </DropdownTrigger>
             <DropdownPopover>
               <DropdownMenu aria-label={t('alternativeEndSessionOptionsMenu.label')}>
-                <DropdownItem key="endWithNotes" id="endWithNotes" onPress={handleOpenEndSessionModal}>
+                <DropdownItem key="endWithNotes" id="endWithNotes" onAction={handleOpenEndSessionModal}>
                   {t('alternativeEndSessionOptionsMenu.endWithNotes.label')}
                 </DropdownItem>
               </DropdownMenu>

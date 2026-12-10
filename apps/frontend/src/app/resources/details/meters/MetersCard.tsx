@@ -13,7 +13,15 @@ import { useMeterValueFormatter } from '../../../../hooks/useMeterValueFormatter
 import en from './en.json';
 import de from './de.json';
 
-export function MetersCard({ resourceId, className }: { resourceId: number; className?: string }) {
+export function MetersCard({
+  resourceId,
+  className,
+  headerless,
+}: {
+  resourceId: number;
+  className?: string;
+  headerless?: boolean;
+}) {
   const formatDateTime = useDateTimeFormatter({ showSeconds: true });
   const { t } = useTranslations({ en, de });
   const format = useMeterValueFormatter();
@@ -51,7 +59,7 @@ export function MetersCard({ resourceId, className }: { resourceId: number; clas
   };
   if (!meters.length && !manage && !isLoading && !isError) return null;
   return (
-    <FlatSection className={className} icon={<Gauge className="size-4" />} title={t('title')}>
+    <FlatSection className={className} headerless={headerless} icon={<Gauge className="size-4" />} title={t('title')}>
       <div ref={card} className="flex flex-col gap-4" data-cy="resource-meters">
         <p className="text-sm text-muted">{t('description')}</p>
         {isLoading && <Spinner size="sm" />}

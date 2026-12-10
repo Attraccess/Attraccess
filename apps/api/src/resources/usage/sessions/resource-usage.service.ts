@@ -157,8 +157,9 @@ export class ResourceUsageService implements OnModuleInit, OnModuleDestroy {
     limit = 10,
     userId?: number,
     sort: ListSort<UsageHistorySortField> = {},
+    startedAfter?: Date,
   ): Promise<{ data: UsageSession[]; total: number }> {
-    return this.records.getResourceUsageHistory(resourceId, page, limit, userId, sort);
+    return this.records.getResourceUsageHistory(resourceId, page, limit, userId, sort, startedAfter);
   }
 
   async updateSessionProject(
@@ -201,6 +202,10 @@ export class ResourceUsageService implements OnModuleInit, OnModuleDestroy {
     supervisorUserId: number | null = null,
   ): Promise<void> {
     return this.preparation.precheckStart(resourceId, user, dto, supervisorUserId);
+  }
+
+  findStartSetupRefusals(resourceId: number) {
+    return this.preparation.findSetupRefusals(resourceId);
   }
 
   async startSession(

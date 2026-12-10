@@ -93,6 +93,12 @@
     "actions": { "save": "Speichern", "cancel": "Abbrechen" },
     "alert": { "errorTitle": "Zeitplan konnte nicht gespeichert werden" }
   },
+  "progress": {
+    "minutes": "{{current}} von {{threshold}} Min.",
+    "hours": "{{current}} von {{threshold}} Std.",
+    "days": "{{current}} von {{threshold}} Tagen",
+    "sessions": "{{current}} von {{threshold}} Sitzungen"
+  },
   "configSummary": {
     "usageHoursMinutes": "{{duration}} Min. Nutzung ({{durationBasis}})",
     "usageHoursHours": "{{duration}} Std. Nutzung ({{durationBasis}})",

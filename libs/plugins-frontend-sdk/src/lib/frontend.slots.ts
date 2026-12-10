@@ -60,6 +60,78 @@ export interface ResourceActiveSessionSlotContext extends ResourceSlotContext {
   usageId: number;
 }
 
+// Where a resource overview section sits on the resource page.
+export type ResourceOverviewZone = 'action' | 'schedule' | 'reference' | 'manage';
+
+// Who sees a resource overview section. `managers` means the viewer has `resources.update`. A `manage` zone section
+// is always for `managers`, whatever its `audience`.
+export type ResourceOverviewAudience = 'everyone' | 'managers';
+
+// The one-glance content of a section's summary card.
+export interface ResourceSectionSummary {
+  value: string;
+  hint?: string;
+  // Number of open items, shown as a badge.
+  count?: number;
+  // Colours the badge, or the value when there is no count.
+  tone?: 'danger' | 'warning';
+}
+
+// One entry of the manager region's "Needs attention" list.
+export interface ResourceAttentionItem {
+  // Unique within the contribution.
+  id: string;
+  severity: 'danger' | 'warning' | 'accent';
+  title: string;
+  detail?: string;
+  // The button that fixes the problem. `href` is an in-app path.
+  action?: { label: string; href: string };
+}
+
+// The section's main link, shown in the card header and the drawer footer. `href` is an in-app path.
+export interface ResourceSectionLink {
+  label: string;
+  href: string;
+}
+
+// An entry of the facts line below the resource name.
+export interface ResourceHeaderFact {
+  label: string;
+  value: string;
+  icon?: ReactNode;
+}
+
+// What `useSection` reports about a section.
+export interface ResourceSectionState {
+  // Nothing to show: the host hides the section.
+  isEmpty?: boolean;
+  isLoading?: boolean;
+  summary?: ResourceSectionSummary;
+  attention?: ResourceAttentionItem[];
+  link?: ResourceSectionLink;
+  fact?: ResourceHeaderFact;
+}
+
+// A contribution to RESOURCE_OVERVIEW_SLOT. All members beyond the base contribution are optional: a
+// contribution with neither `zone` nor `useSection` is rendered unwrapped, without card or drawer, full width in the
+// reference area, and is always mounted while the page is shown (use it for watchers that open dialogs on their own).
+// Otherwise `render()` is the body of the section's card or drawer, mounted only while it is shown.
+export interface ResourceOverviewContribution<
+  Context extends ResourceSlotContext = ResourceSlotContext,
+> extends PluginSlotContribution<Context> {
+  // Defaults to `reference`. Bodies of `action` sections render inside the action card, without a summary card.
+  // `manage` implies the `managers` audience: viewers without `resources.update` never see the section, and its
+  // `useSection` hook does not run for them.
+  zone?: ResourceOverviewZone;
+  // Defaults to `everyone`. Ignored for the `manage` zone, which is always `managers`.
+  audience?: ResourceOverviewAudience;
+  // Icon of the summary card and drawer. `title` (see the base contribution) names the section.
+  icon?: ReactNode;
+  // A React hook. The host calls it inside one component per contribution, so the rules of hooks apply.
+  // It runs whenever the resource page is shown, also while the body is closed.
+  useSection?(context: Context): ResourceSectionState;
+}
+
 // A single contribution into a host slot. `Context` lets a plugin type its
 // `render` against the exact shape the host documents for that slot (e.g. the
 // MQTT slots' `{ mqttServerId: number }`), so no runtime casting is needed. It
@@ -74,8 +146,8 @@ export interface PluginSlotContribution<Context extends PluginSlotContext = Plug
   // to a slot the host mounts many times (e.g. once per list row) and as a
   // stable identifier for the contribution in host error logs.
   key?: string;
-  // Section title for slots the host renders as titled sections (resource.settings,
-  // user.account, admin.settings). Falls back to a generic plugin title.
+  // Section title for slots the host renders as titled sections (resource.settings, user.account,
+  // admin.settings, and resource.overview sections). Falls back to a generic plugin title.
   title?: string;
   // Render the contributed UI for one mount of the slot, given its context.
   render(context: Context): ReactNode;

@@ -4,6 +4,8 @@ import { DoorControls } from './DoorControls';
 import { MachineStartControls } from './MachineStartControls';
 import { SupervisedStartModal } from '../SupervisedStartModal/index';
 import { StartBlockedGate } from '../StartBlockedGate';
+import { StartReadinessNotice } from '../StartReadinessNotice';
+import { useStartReadiness } from '../../hooks/useStartReadiness';
 import { useCallback, useState } from 'react';
 import {
   StartUsageSessionDto,
@@ -70,6 +72,8 @@ export function StartSessionControls(
     },
   });
   const queryClient = useQueryClient();
+  const readiness = useStartReadiness(resourceId);
+  const isNotReady = readiness?.ready === false;
   const toast = useToastMessage();
   const refreshNetworkRestriction = useRefreshNetworkRestrictionOnError();
 
@@ -329,7 +333,9 @@ export function StartSessionControls(
             controls stay outside the gate. Gating here means every call site gets it, the maintenance view too. */}
         {resource?.type === 'machine' && (
           <StartBlockedGate resourceId={resourceId}>
+            {isNotReady && <StartReadinessNotice readiness={readiness} />}
             <MachineStartControls
+              isBlocked={isNotReady}
               selectedProjectId={selectedProjectId}
               onProjectChange={setSelectedProjectId}
               onStart={() => void handleStartSession()}

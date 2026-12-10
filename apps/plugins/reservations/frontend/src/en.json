@@ -5,6 +5,7 @@
     "manage": "Manage reservations"
   },
   "slots": {
+    "overview": "This week",
     "settings": "Reservations",
     "admin": "Reservations",
     "account": "Calendar feeds (iCal)"
@@ -78,8 +79,20 @@
     "FEED_NOT_FOUND": "This calendar feed does not exist or was revoked.",
     "INVALID_FEED": "Choose at least one source for the calendar feed."
   },
+  "section": {
+    "nextBooking": "Next booking",
+    "next": "Next: {{time}}",
+    "yours": "You: {{time}}",
+    "bookedUntil": "Booked until {{time}}",
+    "yoursUntil": "You: until {{time}}",
+    "today": "today {{time}}",
+    "none": "No bookings",
+    "count": {
+      "one": "{{count}} booking this week",
+      "many": "{{count}} bookings this week"
+    }
+  },
   "card": {
-    "title": "Reservations",
     "reserve": "Reserve",
     "cannotBook": "Booking is not available",
     "view": "View",

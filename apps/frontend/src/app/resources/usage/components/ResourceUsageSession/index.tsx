@@ -9,6 +9,7 @@ import { ParallelSessionsDisplay } from '../ParallelSessionsDisplay';
 import { IntroductionRequiredDisplay } from '../IntroductionRequiredDisplay';
 import { RetrainingStatusBanner } from '../RetrainingStatusBanner';
 import { StartSessionControls } from '../StartSessionControls';
+import { FramedSessionContext } from '../SessionStatusCard/framedSessionContext';
 import {
   useResourceIntroducersGetNames,
   useResourceUsageGetActiveSession,
@@ -46,12 +47,15 @@ type ResourceUsageSessionProps = Omit<HTMLAttributes<HTMLElement>, 'children' | 
   resourceId: number;
   resource: Resource;
   insufficientBalanceDesiredAmount?: number;
+  /** The resource page frames the content in its own action card. */
+  headerless?: boolean;
 };
 
 export function ResourceUsageSession({
   resourceId,
   resource,
   insufficientBalanceDesiredAmount,
+  headerless,
   ...rest
 }: ResourceUsageSessionProps) {
   const { t } = useTranslations({ en, de });
@@ -240,16 +244,23 @@ export function ResourceUsageSession({
   };
 
   return (
-    <FlatSection icon={<Clock className="w-4 h-4" />} title={t('title.' + resource.type)} {...rest}>
-      <div className="space-y-4">
-        <RetrainingStatusBanner resourceId={resourceId} />
-        {renderContent()}
-        {!isLoading && !isUnderMaintenance && (
-          <div className="flex justify-end gap-2">
-            <RequestMaintenanceButton resourceId={resourceId} />
-            <InstantMaintenanceButton resourceId={resourceId} />
-          </div>
-        )}
+    <FlatSection
+      icon={<Clock className="w-4 h-4" />}
+      title={t('title.' + resource.type)}
+      headerless={headerless}
+      {...rest}
+    >
+      <div className={headerless ? 'space-y-3' : 'space-y-4'}>
+        <FramedSessionContext.Provider value={!!headerless}>
+          <RetrainingStatusBanner resourceId={resourceId} />
+          {renderContent()}
+          {!isLoading && !isUnderMaintenance && (
+            <div className="flex justify-end gap-2">
+              <RequestMaintenanceButton resourceId={resourceId} />
+              <InstantMaintenanceButton resourceId={resourceId} />
+            </div>
+          )}
+        </FramedSessionContext.Provider>
       </div>
     </FlatSection>
   );

@@ -7,7 +7,7 @@ You can enable and configure billing individually for each resource. Billing set
 ## Setting Up Billing for a Resource
 
 1. Navigate to the [detail page](resources/resource-details.md) of the resource
-2. Scroll to the **Billing** section
+2. Open the **Prices** tile in the **Running this machine** area and choose **Edit billing**
 3. Configure the billing model (see below)
 4. Save the changes
 

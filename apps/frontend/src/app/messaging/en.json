@@ -6,7 +6,9 @@
     "empty": "You have no conversations yet.",
     "unknownUser": "Unknown user",
     "noMessages": "No messages yet",
-    "online": "Online"
+    "online": "Online",
+    "introductionTitle": "Introduction: {{resource}}",
+    "introductionFallbackTitle": "Introduction request"
   },
   "thread": {
     "selectPrompt": "Select a conversation to view messages.",

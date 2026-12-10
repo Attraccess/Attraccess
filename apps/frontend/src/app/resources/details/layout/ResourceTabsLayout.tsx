@@ -7,7 +7,6 @@ import {
   ArrowLeft,
   Settings2Icon,
   QrCodeIcon,
-  ShapesIcon,
   Trash,
   Gauge,
   History as HistoryIcon,
@@ -17,25 +16,20 @@ import {
 } from 'lucide-react';
 import { memo, ReactNode, JSX, useRef } from 'react';
 import { ResourceQrCode } from '../qrcode/index';
-import { filenameToUrl } from '../../../../api/index';
 import { ResourceHealthWarning } from '../health-state/index';
 import { ResourceTabKey, useResourceTabs } from './useResourceTabs';
 import { useAuth } from '../../../../hooks/useAuth';
 import { useToastMessage } from '../../../../components/toastProvider';
 import { useDeleteOneResource, useGetOneResourceById, useGetAllResourcesKey } from '@attraccess/react-query-client';
 import { useQueryClient } from '@tanstack/react-query';
-import {
-  PageAction,
-  PageHeader,
-  RoutedTabs,
-  StatusAlert,
-  activeRoutedTab,
-  useTranslations,
-} from '@attraccess/plugins-frontend-ui';
+import { PageAction, RoutedTabs, StatusAlert, activeRoutedTab, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { useQrCodeAction } from '../useQrCodeAction';
 import de from '../resourceDetails.de.json';
 import en from '../resourceDetails.en.json';
-import { DashboardPinTargetContext, resourcePinTarget } from '../../../dashboard/pinTarget';
+import { NeedsAttentionButton } from '../overview/components/NeedsAttentionButton';
+import { OverviewSectionsProvider } from '../overview/model/OverviewSectionsProvider';
+import { ResourceHeader } from './ResourceHeader';
+import { useResourcePinAction } from './useResourcePinAction';
 import { isForbiddenError } from '../../../../api/isForbiddenError';
 import { isNotFoundError } from '../../../../api/isNotFoundError';
 import { useLastQueryError } from '../../../../api/useLastQueryError';
@@ -51,6 +45,7 @@ export const TAB_ICONS: Record<ResourceTabKey, JSX.Element> = {
   history: <HistoryIcon className="w-4 h-4" />,
   people: <Users className="w-4 h-4" />,
   maintenance: <WrenchIcon className="w-4 h-4" />,
+  settings: <Settings2Icon className="w-4 h-4" />,
 };
 
 function ResourceTabsLayoutComponent({ children }: { children?: ReactNode }) {
@@ -97,7 +92,8 @@ function ResourceTabsLayoutInner({ resourceId, children }: { resourceId: number;
 
   const qrOpenRef = useRef<() => void>(() => undefined);
 
-  const { tabs } = useResourceTabs(resourceId);
+  const { tabs, canManageMaintenance } = useResourceTabs(resourceId);
+  const pinAction = useResourcePinAction(resourceId);
 
   const activeTabKey = activeRoutedTab(tabs, `/resources/${resourceId}`, location.pathname)?.key ?? 'overview';
 
@@ -172,6 +168,7 @@ function ResourceTabsLayoutInner({ resourceId, children }: { resourceId: number;
   }
 
   const overflowActions: PageAction[] = [
+    pinAction,
     {
       key: 'qr',
       label: t('actions.qrCode'),
@@ -179,14 +176,6 @@ function ResourceTabsLayoutInner({ resourceId, children }: { resourceId: number;
       isHidden: !canUpdateResources,
       onPress: () => qrOpenRef.current(),
       dataCy: 'qr-code-button',
-    },
-    {
-      key: 'edit',
-      label: t('actions.edit'),
-      icon: <Settings2Icon className="w-4 h-4" />,
-      isHidden: !canUpdateResources,
-      onPress: () => navigate(`/resources/${resourceId}/settings`),
-      dataCy: 'edit-resource-button',
     },
     {
       key: 'delete',
@@ -207,53 +196,52 @@ function ResourceTabsLayoutInner({ resourceId, children }: { resourceId: number;
   ];
 
   return (
-    <div className="flex flex-col h-full min-h-0">
-      <DashboardPinTargetContext.Provider value={resourcePinTarget(resourceId)}>
-        <PageHeader
-          title={resource.name}
-          icon={!resource.imageFilename && <ShapesIcon className="w-6 h-6" />}
-          thumbnailSrc={resource.imageFilename ? filenameToUrl(resource.imageFilename) : undefined}
-          thumbnailAlt={resource.name}
-          subtitle={resource.description ?? undefined}
-          backTo="/resources"
-          actions={overflowActions}
-          maxVisibleActions={0}
-          moreActionsLabel={t('actions.moreLabel')}
-          noMargin
-        />
-      </DashboardPinTargetContext.Provider>
+    // Keyed per resource, so another resource never shows this one's section states.
+    <OverviewSectionsProvider key={resourceId} resourceId={resourceId}>
+      <div className="flex flex-col h-full min-h-0">
+        <ResourceHeader resource={resource} actions={overflowActions} moreActionsLabel={t('actions.moreLabel')} />
 
-      <ResourceHealthWarning resourceId={resourceId} />
+        {/* Maintenance managers get the same entries, with their fix button, in "Needs attention". */}
+        {!canManageMaintenance && (
+          <div className="mt-4 empty:hidden">
+            <ResourceHealthWarning resourceId={resourceId} />
+          </div>
+        )}
 
-      <RoutedTabs
-        className="mt-4 mb-4"
-        items={tabs.map((tab) => ({
-          key: tab.key,
-          label: t(tab.translationKey),
-          icon: TAB_ICONS[tab.key],
-          path: tab.path,
-        }))}
-        basePath={`/resources/${resourceId}`}
-        fallbackKey="overview"
-        aria-label={t('tabs.mobilePickerLabel')}
-        data-cy="resource-tabs"
-      />
+        <div className="mt-4 mb-4 flex items-center gap-3">
+          <RoutedTabs
+            className="min-w-0 flex-1"
+            items={tabs.map((tab) => ({
+              key: tab.key,
+              label: t(tab.translationKey),
+              icon: TAB_ICONS[tab.key],
+              path: tab.path,
+            }))}
+            basePath={`/resources/${resourceId}`}
+            fallbackKey="overview"
+            aria-label={t('tabs.mobilePickerLabel')}
+            data-cy="resource-tabs"
+          />
+          <NeedsAttentionButton />
+        </div>
 
-      <div className="flex-1 min-h-0 overflow-auto">{children ?? <Outlet />}</div>
-      {confirmationDialog}
+        {/* p-px keeps the 1px outline of cards, drawn as a box shadow, from being cut at the scroll edge. */}
+        <div className="flex-1 min-h-0 overflow-auto p-px">{children ?? <Outlet />}</div>
+        {confirmationDialog}
 
-      {canUpdateResources && (
-        <ResourceQrCode
-          resourceId={resourceId}
-          renderTrigger={(onOpen) => {
-            qrOpenRef.current = onOpen;
-            return null;
-          }}
-        />
-      )}
+        {canUpdateResources && (
+          <ResourceQrCode
+            resourceId={resourceId}
+            renderTrigger={(onOpen) => {
+              qrOpenRef.current = onOpen;
+              return null;
+            }}
+          />
+        )}
 
-      {tabs.find((tab) => tab.key === activeTabKey) ? null : <Navigate to={`/resources/${resourceId}`} replace />}
-    </div>
+        {tabs.find((tab) => tab.key === activeTabKey) ? null : <Navigate to={`/resources/${resourceId}`} replace />}
+      </div>
+    </OverviewSectionsProvider>
   );
 }
 

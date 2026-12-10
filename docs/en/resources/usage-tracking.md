@@ -24,11 +24,15 @@ Each session contains:
 ## Starting a Session
 
 1. Open the [detail page](resources/resource-details.md) of the resource
-2. Click **Start Session**
+2. Click **Start Using Resource**
 3. Depending on the resource configuration, you may need to fill in a [form](forms/overview.md)
 
 > [!NOTE]
 > You must be [introduced](resources/introductions.md) to the resource (or to a group containing it) before you can start a session.
+
+### When no session can start
+
+If the setup of a resource would refuse every session, for example because a billed [meter](flows/energy-metering.md) has no flow that measures it, the detail page says so before anyone tries: the status shows **Cannot start** and the start button is disabled. People who manage the resource see the reason and a button that leads to the fix. The check uses the same rules as the start itself and updates on its own.
 
 <!-- TODO: Screenshot of starting a session -->
 
@@ -85,7 +89,7 @@ Reports show these figures separately, so that people using a shared machine at 
 
 On a machine with **Max parallel sessions** of 1, person hours and machine hours with a session are equal. The project statistics call machine hours with a session simply **Machine hours**.
 
-You find the figures in the **Operating duration** card on the resource [detail page](resources/resource-details.md), on the statistics of a [project](projects/overview.md#usage-statistics), and in the [Resource hours summary export](resources/csv-export.md#resource-hours-summary). This only changes what is reported: how running time is attributed to individual sessions, and billing, stay as described above.
+You find the figures in the **Usage** tile of the resource [detail page](resources/resource-details.md) (people who manage the resource or its maintenance), on the statistics of a [project](projects/overview.md#usage-statistics), and in the [Resource hours summary export](resources/csv-export.md#resource-hours-summary). This only changes what is reported: how running time is attributed to individual sessions, and billing, stay as described above.
 
 ## Linking Sessions to Projects
 

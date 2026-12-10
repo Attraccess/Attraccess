@@ -5,7 +5,7 @@ Each resource can have several named meters. A meter can count anything: electri
 
 ## Create and select a meter
 
-Create a meter using **Meters → Create meter** on the resource overview. Only a name is required. Every metering flow node must select a meter belonging to the resource. The node editor also has a **Create meter** button.
+Create a meter using **Create meter** in the **Meters** tile on the resource overview (people who may edit the resource). Only a name is required. Every metering flow node must select a meter belonging to the resource. The node editor also has a **Create meter** button.
 
 The overview shows each meter's **lifetime consumption**, including readings outside sessions, and consumption attributed to the **current session**. The live billing card shows each session meter and its cost.
 
@@ -57,6 +57,8 @@ Configure a price **per measured value** for each meter in the resource's billin
 Each meter's name and rate are captured when a session starts. Later name or rate changes do not change its bill. Amount = session consumption × captured rate, rounded half-up once to the currency minor unit. The user's billing factor applies as usual. Consumption outside a session increases lifetime consumption without charging a user.
 
 A billed cumulative meter must have a complete start and collection definition before a session can begin. A tracking-only meter's start failure does not block resource usage; that meter is skipped for the session. An unavailable final reading allows the session and base bill to finish, leaving that meter's charge **pending**. Operators can retry collection or waive the charge. A retry must return a stored reading with **Observed at** equal to the session's end timestamp; a current counter could include idle use and is rejected. A later session, reset, or an accepted idle increase makes the old charge unrecoverable; it can then only be waived. Successful retries create correction transactions without changing the original bill.
+
+A billed meter that no flow measures blocks the resource: its [detail page](resources/resource-details.md) shows **Cannot start**, and **Needs attention** links to the fix. It also lists a resource that has no meter yet.
 
 ## Meters on shared machines
 

@@ -24,7 +24,7 @@ export class SuggestedMessageDto {
 
 export class ContactResponseDto {
   @ApiProperty({
-    description: 'The ID of the existing or newly created 1:1 conversation',
+    description: 'The ID of the existing or newly created conversation',
     example: 1,
   })
   conversationId!: number;

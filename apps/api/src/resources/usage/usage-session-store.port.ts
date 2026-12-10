@@ -114,6 +114,7 @@ export interface UsageSessionStore {
     limit: number,
     userId?: number,
     sort?: ListSort<UsageHistorySortField>,
+    startedAfter?: Date,
   ): Promise<SessionPage>;
   findSessionForProjectChange(resourceId: number, usageId: number): Promise<UsageSession | null>;
   /** Moves an ended session to a project (or out of any) and returns it with resource, user and project. */

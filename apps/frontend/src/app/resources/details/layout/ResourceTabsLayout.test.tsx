@@ -1,4 +1,4 @@
-import { ComponentProps } from 'react';
+import { ComponentProps, ReactNode } from 'react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -17,6 +17,7 @@ const state = vi.hoisted(() => ({
   showError: vi.fn(),
   invalidate: vi.fn(),
   qr: vi.fn(),
+  pin: vi.fn(),
   refetch: vi.fn(),
   fetching: false,
   queryOptions: undefined as undefined | { refetchInterval?: (query: { state: { error: unknown } }) => number | false },
@@ -48,6 +49,18 @@ vi.mock('@attraccess/react-query-client', async (original) => ({
   useGetAllResourcesKey: 'resources',
   useResourceIntroducersIsIntroducer: () => ({ data: { isIntroducer: false } }),
   useCanManageMaintenance: () => ({ data: { canManage: state.update } }),
+}));
+// The section model has its own tests; the layout only frames it.
+vi.mock('../overview/model/OverviewSectionsProvider', () => ({
+  OverviewSectionsProvider: ({ children }: { children: ReactNode }) => children,
+}));
+vi.mock('../overview/model/useOverviewSections', () => ({ useOverviewSections: () => ({ isPhone: false }) }));
+vi.mock('../overview/components/StatusChip', () => ({ StatusChip: () => null }));
+vi.mock('../overview/components/StatusDetail', () => ({ StatusDetail: () => null }));
+vi.mock('../overview/components/FactsLine', () => ({ FactsLine: () => null }));
+vi.mock('../overview/components/NeedsAttentionButton', () => ({ NeedsAttentionButton: () => null }));
+vi.mock('./useResourcePinAction', () => ({
+  useResourcePinAction: () => ({ key: 'pin', label: 'Pin', onPress: state.pin }),
 }));
 vi.mock('../useQrCodeAction', () => ({ useQrCodeAction: () => ({ confirmationDialog: null }) }));
 vi.mock('../health-state', () => ({ ResourceHealthWarning: () => null }));
@@ -102,12 +115,15 @@ it('keeps nested tabs selected and supports tab and compact-picker navigation', 
   expect(screen.getByRole('status')).toHaveTextContent('/resources/7');
   expect(screen.getByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-selected', 'true');
 });
-it('navigates to settings, opens QR actions and confirms resource deletion with cache refresh', async () => {
-  const view = mount();
-  await action('Settings');
-  expect(screen.getByRole('status')).toHaveTextContent('/resources/7/settings');
-  view.unmount();
+it('navigates to the settings tab', () => {
   mount();
+  fireEvent.click(screen.getByRole('tab', { name: 'Settings' }));
+  expect(screen.getByRole('status')).toHaveTextContent('/resources/7/settings');
+});
+it('pins, opens QR actions and confirms resource deletion with cache refresh', async () => {
+  mount();
+  await action('Pin');
+  expect(state.pin).toHaveBeenCalledOnce();
   await action('QR Code');
   expect(state.qr).toHaveBeenCalledOnce();
   await action('Delete');
@@ -127,13 +143,14 @@ it('limits ordinary viewers to overview and history and hides management actions
   state.resource = createMockResource({ id: 7, name: 'Printer', imageFilename: null });
   mount();
   expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Overview', 'History']);
-  expect(screen.queryByRole('button', { name: 'More actions' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+  expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Pin']);
 });
 it('hides deletion from an editor without delete permission', async () => {
   state.canDelete = false;
   mount();
   fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
-  expect(await screen.findByRole('menuitem', { name: 'Settings' })).toBeTruthy();
+  expect(await screen.findByRole('menuitem', { name: 'QR Code' })).toBeTruthy();
   expect(screen.queryByRole('menuitem', { name: 'Delete' })).toBeNull();
 });
 it('shows deletion to a user with delete permission without exposing settings', async () => {
@@ -141,7 +158,8 @@ it('shows deletion to a user with delete permission without exposing settings', 
   mount();
   fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
   expect(await screen.findByRole('menuitem', { name: 'Delete' })).toBeTruthy();
-  expect(screen.queryByRole('menuitem', { name: 'Settings' })).toBeNull();
+  expect(screen.queryByRole('menuitem', { name: 'QR Code' })).toBeNull();
+  expect(screen.queryByRole('tab', { name: 'Settings' })).toBeNull();
 });
 it('redirects invalid ids and offers recovery from missing resources', () => {
   let view = mount('/resources/invalid');

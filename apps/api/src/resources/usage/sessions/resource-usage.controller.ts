@@ -24,6 +24,7 @@ import { NetworkRestrictionService } from '../../../network-restriction/network-
 import { CanControlResponseDto } from '../dtos/canControl.response.dto';
 
 import { StartBlockedResponseDto } from '../dtos/startBlocked.response.dto';
+import { StartReadinessResponseDto } from '../dtos/startReadiness.response.dto';
 
 import { GetResourceHistoryQueryDto } from '../dtos/getResourceHistoryQuery.dto';
 
@@ -244,6 +245,7 @@ export class ResourceUsageController {
       query.limit,
       query.userId,
       { sortBy: query.sortBy, sortDirection: query.sortDirection },
+      query.startedAfter,
     );
     const data = sessions
       .map((session) => this.activityVisibility.viewUsage(session, access, req.user.id))
@@ -293,6 +295,26 @@ export class ResourceUsageController {
     return view
       ? { blocked: true, reason: view.reason, ...(view.until ? { until: view.until } : {}), plugin: view.plugin }
       : { blocked: false };
+  }
+
+  @Get('readiness')
+  @Auth()
+  @ApiOperation({
+    summary: 'Ask whether the setup of the resource lets a session start at all',
+    description:
+      'Reports only refusals that depend on the setup (not on the user, the balance, maintenance or running ' +
+      'sessions). The `reasons` are listed for callers with `resources.update` only; others get an empty list.',
+    operationId: 'resourceUsageStartReadiness',
+  })
+  @ApiResponse({ status: 200, description: 'The start readiness', type: StartReadinessResponseDto })
+  @ApiResponse({ status: 404, description: 'Resource not found' })
+  async startReadiness(
+    @Param('resourceId', ParseIntPipe) resourceId: number,
+    @Req() req: AuthenticatedRequest,
+  ): Promise<StartReadinessResponseDto> {
+    const refusals = await this.resourceUsageService.findStartSetupRefusals(resourceId);
+    const explain = req.user.effectivePermissions?.has('resources.update') === true;
+    return { ready: refusals.length === 0, reasons: explain ? refusals : [] };
   }
 
   @Post('start')

@@ -3,51 +3,10 @@ import {
   PluginSlotContext,
   PluginSlotContribution,
 } from '@attraccess/plugins-frontend-sdk';
-import { Component, ErrorInfo, PropsWithChildren, ReactNode, useMemo } from 'react';
 import { PlugIcon } from 'lucide-react';
 import { FlatSection } from '../../components/flatSection';
-import { useTranslationState } from '@attraccess/plugins-frontend-ui';
-import usePluginState from './plugin.state';
-
-// Isolates a single plugin slot contribution so a throwing contribution cannot
-// crash the host page it is embedded in. Unlike a full route, an embedded slot
-// renders nothing on error (it is decoration inside a host screen, not the page
-// itself) — the failure is logged for the plugin author.
-interface PluginSlotBoundaryProps extends PropsWithChildren {
-  pluginName?: string;
-  slotId: string;
-  // Stable identifier of the specific contribution (its `key`), so a crash maps
-  // to one contribution even when a plugin mounts several into the same slot.
-  contributionKey?: string;
-}
-
-class PluginSlotBoundary extends Component<PluginSlotBoundaryProps, { hasError: boolean }> {
-  constructor(props: PluginSlotBoundaryProps) {
-    super(props);
-    this.state = { hasError: false };
-  }
-
-  static getDerivedStateFromError() {
-    return { hasError: true };
-  }
-
-  componentDidCatch(error: Error, info: ErrorInfo) {
-    console.error(
-      `Attraccess Plugin System: slot "${this.props.slotId}" contribution "${
-        this.props.contributionKey ?? 'unknown'
-      }" from plugin "${this.props.pluginName ?? 'unknown'}" crashed`,
-      error,
-      info,
-    );
-  }
-
-  render(): ReactNode {
-    if (this.state.hasError) {
-      return null;
-    }
-    return this.props.children;
-  }
-}
+import { PluginSlotBoundary } from './PluginSlotBoundary';
+import { usePluginSlotContributions } from './usePluginSlotContributions';
 
 // Runs a contribution's render() inside the boundary's subtree so a throw during
 // render is caught by the surrounding PluginSlotBoundary.
@@ -83,31 +42,7 @@ export function PluginSlot<Context extends PluginSlotContext = PluginSlotContext
   context,
   sectionTitle,
 }: PluginSlotProps<Context>) {
-  const { plugins } = usePluginState();
-  // Contribution titles follow the UI language, so they are read again when it changes.
-  const language = useTranslationState((state) => state.language);
-
-  const contributions = useMemo(() => {
-    return plugins.flatMap((manifest) => {
-      let all: PluginSlotContribution[] | undefined;
-      try {
-        all = manifest.plugin.getSlotContributions?.();
-      } catch (error) {
-        console.error(
-          `Attraccess Plugin System: getSlotContributions() of plugin "${manifest.plugin.getPluginName()}" threw`,
-          error,
-        );
-        return [];
-      }
-      return (all ?? [])
-        .filter((contribution) => contribution.slotId === slotId)
-        .map((contribution) => ({
-          contribution,
-          pluginName: manifest.plugin.getPluginName(),
-          manifestName: manifest.name,
-        }));
-    });
-  }, [plugins, slotId, language]);
+  const contributions = usePluginSlotContributions(slotId);
 
   if (contributions.length === 0) {
     return null;

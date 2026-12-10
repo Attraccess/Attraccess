@@ -74,6 +74,13 @@ export function MeterNameForm({
             event.preventDefault();
             // Enter held on the menu entry or button that opened the form keeps repeating into the field.
             if (!event.repeat) void save();
+          } else if (event.key === 'Escape') {
+            // Closes the form first; in a drawer a second Escape then closes the drawer.
+            event.preventDefault();
+            if (!pending) close();
+          } else {
+            // A key handler here stops every key from bubbling, which would also keep a drawer's shortcuts away.
+            event.continuePropagation();
           }
         }}
       >

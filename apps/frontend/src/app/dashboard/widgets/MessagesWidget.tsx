@@ -1,4 +1,5 @@
 import { Chip, Link } from '@heroui/react';
+import { UsersIcon } from 'lucide-react';
 import { formatUserDisplayName } from '@attraccess/shared';
 import type { DashboardWidgetRenderProps } from '@attraccess/plugins-frontend-sdk';
 import { useDateTimeFormatter, useTranslations } from '@attraccess/plugins-frontend-ui';
@@ -8,6 +9,7 @@ import {
   useMessagingListConversations,
 } from '@attraccess/react-query-client';
 import { useAuth } from '../../../hooks/useAuth';
+import { useConversationName } from '../../messaging/useConversationName';
 import { BigNumber, itemsPerSize, WidgetEmpty, WidgetError, WidgetList, WidgetLoading } from './widgetParts';
 import de from './de.json';
 import en from './en.json';
@@ -39,9 +41,8 @@ export function MessagesUnreadChip({ size }: Readonly<Partial<DashboardWidgetRen
 function ConversationRow({ conversation }: Readonly<{ conversation: ConversationListItemDto }>) {
   const { t } = useTranslations({ en, de });
   const formatDateTime = useDateTimeFormatter();
-  const name = conversation.otherParticipant
-    ? formatUserDisplayName(conversation.otherParticipant)
-    : t('messages.unknownUser');
+  const nameConversation = useConversationName();
+  const { title: name, members } = nameConversation(conversation);
 
   return (
     <li>
@@ -51,7 +52,7 @@ function ConversationRow({ conversation }: Readonly<{ conversation: Conversation
         data-cy="dashboard-messages-conversation"
       >
         <span className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-default text-xs font-medium uppercase">
-          <span aria-hidden>{name.charAt(0)}</span>
+          <span aria-hidden>{members === undefined ? name.charAt(0) : <UsersIcon size={14} />}</span>
           {conversation.otherParticipantOnline && (
             <span
               className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-success"
@@ -83,9 +84,11 @@ function UnreadSummary({ conversations }: Readonly<{ conversations: Conversation
   const { user } = useAuth();
   const { data: unread } = useMessagingGetUnreadCount();
   // Skips conversations where the user's own reply is the latest message.
-  const latest = conversations.find(
-    (conversation) => conversation.lastMessage && conversation.lastMessage.senderId !== user?.id,
-  )?.otherParticipant;
+  const conversation = conversations.find(
+    (candidate) => candidate.lastMessage && candidate.lastMessage.senderId !== user?.id,
+  );
+  // In a group conversation the sender of the latest message is the one who wrote.
+  const latest = conversation?.otherParticipant ?? conversation?.lastMessage?.sender;
   const latestName = latest ? formatUserDisplayName(latest) : undefined;
 
   return (

@@ -88,7 +88,7 @@ Nur die Benachrichtigungen warten. Der Zustand, die Sperre für neue Sitzungen, 
 ## Ressource bearbeiten
 
 1. Öffnen Sie die [Detailseite](resources/resource-details.md) der Ressource
-2. Klicken Sie auf **Bearbeiten**
+2. Öffnen Sie den Reiter **Einstellungen** (für Personen, die Ressourcen verwalten dürfen)
 3. Ändern Sie die gewünschten Felder
 4. Speichern Sie die Änderungen
 

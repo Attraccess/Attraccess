@@ -1,11 +1,12 @@
-// Inbox list of conversations showing the other participant and last message
+// Inbox list of conversations showing the partner or group and the last message
 // FEATURE: Messaging inbox conversation list
 import { ConversationListItemDto } from '@attraccess/react-query-client';
-import { formatUserDisplayName } from '@attraccess/shared';
 import { Chip, Skeleton, cn } from '@heroui/react';
+import { UsersIcon } from 'lucide-react';
 import { EmptyState, useDateTimeFormatter, useTranslations } from '@attraccess/plugins-frontend-ui';
 import en from './en.json';
 import de from './de.json';
+import { useConversationName } from './useConversationName';
 
 interface Props {
   conversations?: ConversationListItemDto[];
@@ -19,6 +20,7 @@ export function ConversationList(props: Props) {
   const { conversations, isLoading, selectedConversationId, onSelect } = props;
 
   const { t } = useTranslations({ en, de });
+  const nameConversation = useConversationName();
 
   if (isLoading && !conversations) {
     return (
@@ -37,9 +39,7 @@ export function ConversationList(props: Props) {
   return (
     <div className="flex flex-col">
       {conversations.map((conversation) => {
-        const username = conversation.otherParticipant
-          ? formatUserDisplayName(conversation.otherParticipant)
-          : t('conversations.unknownUser');
+        const { title, members } = nameConversation(conversation);
         const preview = conversation.lastMessage?.content ?? t('conversations.noMessages');
         const unreadCount = conversation.unreadCount ?? 0;
         const hasUnread = unreadCount > 0;
@@ -75,7 +75,7 @@ export function ConversationList(props: Props) {
               {/* zinc-300: the row's selected/hover fill is zinc-200, so a zinc-200 avatar
                   would vanish exactly when the row is active. */}
               <div className="flex h-9 w-9 items-center justify-center rounded-full bg-zinc-300 text-small font-medium uppercase text-zinc-600 dark:bg-zinc-700 dark:text-zinc-200">
-                {username.charAt(0)}
+                {members === undefined ? title.charAt(0) : <UsersIcon size={18} aria-hidden />}
               </div>
               {conversation.otherParticipantOnline && (
                 <span
@@ -88,13 +88,14 @@ export function ConversationList(props: Props) {
             <div className="min-w-0 flex-1">
               {/* The date wraps below a long display name instead of squeezing the name down to "Ad...". */}
               <div className="flex flex-wrap items-baseline justify-between gap-x-2">
-                <p className="min-w-0 max-w-full truncate font-medium">{username}</p>
+                <p className="min-w-0 max-w-full truncate font-medium">{title}</p>
                 {conversation.lastMessage && (
-                  <span className="shrink-0 text-tiny text-zinc-400">
+                  <span className="shrink-0 text-xs text-zinc-400">
                     {formatDateTime(conversation.lastMessage.createdAt)}
                   </span>
                 )}
               </div>
+              {members && <p className="truncate text-xs text-muted">{members}</p>}
               <div className="flex items-center justify-between gap-2">
                 <p className={cn('truncate text-small', hasUnread ? 'font-medium text-foreground' : 'text-zinc-500')}>
                   {preview}

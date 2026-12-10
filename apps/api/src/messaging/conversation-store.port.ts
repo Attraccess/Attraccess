@@ -6,7 +6,7 @@ import type {
   NewMessage,
 } from '@attraccess/application-models';
 
-/** Persistence of 1:1 conversations, their messages and each participant's read state. */
+/** Persistence of 1:1 and introduction group conversations, their messages and each participant's read state. */
 export const CONVERSATION_STORE = Symbol.for('attraccess.messaging.conversation-store');
 
 export interface ConversationStore {
@@ -18,17 +18,27 @@ export interface ConversationStore {
   /** Messages of others in the conversation newer than `lastReadAt` (all of them when it is null). */
   countUnread(conversationId: number, userId: number, lastReadAt: Date | null): Promise<number>;
   userExists(userId: number): Promise<boolean>;
-  /** The oldest conversation that has exactly these two participants. */
+  /** The oldest 1:1 conversation of exactly these two participants; never an introduction group conversation. */
   findOneToOneConversation(userIdA: number, userIdB: number): Promise<ConversationRecord | null>;
   /** Creates the conversation and both participant entries atomically. */
   createOneToOneConversation(userIdA: number, userIdB: number): Promise<ConversationRecord>;
+  /**
+   * The one group conversation of this asker about this resource, created if missing. Users not yet in it are added,
+   * nobody is removed. Safe against concurrent calls.
+   */
+  getOrCreateIntroductionConversation(
+    resourceId: number,
+    requesterId: number,
+    introducerIds: number[],
+  ): Promise<ConversationRecord>;
   /** The display name of a resource a message may reference, or null when it does not exist. */
   findResourceName(resourceId: number): Promise<string | null>;
   /** Stores the message and bumps the conversation's update time. */
   appendMessage(message: NewMessage): Promise<MessageRecord>;
   findLastMessage(conversationId: number): Promise<MessageRecord | null>;
   findMessageWithSender(messageId: number): Promise<MessageRecord | null>;
-  findOtherParticipant(conversationId: number, userId: number): Promise<MessagingUser | null>;
+  /** Everyone in the conversation except this user, in the order they joined. */
+  listOtherParticipants(conversationId: number, userId: number): Promise<MessagingUser[]>;
   /** One page of messages, newest first, with their senders. */
   pageMessages(conversationId: number, page: number, limit: number): Promise<{ data: MessageRecord[]; total: number }>;
   participantUserIds(conversationId: number): Promise<number[]>;

@@ -179,7 +179,7 @@ ignoriert, und jeder Beitrag läuft in einer Error Boundary. Verfügbare Slots:
 | ------------------------- | ------------------------------------------------------------------------------------------------- | ------------------------- |
 | `mqtt.server.detail`      | Detail-/Bearbeitungsansicht eines MQTT-Servers                                                    | `{ mqttServerId }`        |
 | `mqtt.server.list.row`    | MQTT-Serverliste, Badge-Bereich neben dem Servernamen                                             | `{ mqttServerId }`        |
-| `resource.overview`       | Hauptbereich der Ressourcen-Detailseite                                                           | `{ resourceId }`          |
+| `resource.overview`       | Ressourcen-Detailseite, als Abschnitt ([siehe unten](#abschnitte-der-ressourcenseite))            | `{ resourceId }`          |
 | `resource.active-session` | Panel der aktiven Nutzung, direkt nach den Flow-Bedienelementen                                   | `{ resourceId, usageId }` |
 | `resource.list.row`       | Kompakter Statusbereich einer Ressourcenzeile                                                     | `{ resourceId }`          |
 | `resource.settings`       | Einstellungsseite der Ressource, für Nutzende, die sie verwalten dürfen (`resources.update`)      | `{ resourceId }`          |
@@ -192,6 +192,59 @@ ignoriert, und jeder Beitrag läuft in einer Error Boundary. Verfügbare Slots:
 `UserSlotContext`, `AdminSettingsSlotContext`) exportiert `@attraccess/plugins-frontend-sdk`. Der Host entscheidet nur,
 **wo** ein Beitrag angezeigt wird; das Backend Ihres Plugins muss Berechtigungen an der eigenen API weiterhin selbst
 durchsetzen.
+
+### Abschnitte der Ressourcenseite
+
+Die Detailseite einer Ressource besteht aus Abschnitten: auf breiten Bildschirmen eine Karte, auf dem Smartphone und im
+Betriebsbereich eine kleine Übersichtskarte, die die Details öffnet. Ein Beitrag zu `resource.overview` beschreibt
+einen Abschnitt mit `ResourceOverviewContribution`. Alle diese Felder sind optional:
+
+| Feld         | Bedeutung                                                                                                                        |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| `zone`       | `action` (in der Aktionskarte, ohne Übersichtskarte), `schedule`, `reference` (Standard) oder `manage` (schließt `managers` ein) |
+| `audience`   | `everyone` (Standard) oder `managers` (Personen mit `resources.update`); in der Zone `manage` ohne Wirkung                       |
+| `title`      | Name der Karte und der Detailansicht                                                                                             |
+| `icon`       | Symbol der Karte und der Detailansicht                                                                                           |
+| `useSection` | Ein React-Hook, der liefert, was die Seite auch bei geschlossenem Inhalt wissen muss                                             |
+
+`render()` bleibt der Inhalt. `useSection(context)` liefert:
+
+| Feld        | Bedeutung                                                                                                                                     |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `isEmpty`   | Abschnitt ausblenden                                                                                                                          |
+| `isLoading` | Platzhalter zeigen, bis eine Zusammenfassung da ist                                                                                           |
+| `summary`   | `value`, optional `hint`, `count` (Zähler) und `tone` (`danger` oder `warning`) der Übersichtskarte                                           |
+| `attention` | Einträge für **Handlungsbedarf**: `id`, `severity` (`danger`, `warning`, `accent`), `title`, optional `detail` und `action` (`label`, `href`) |
+| `link`      | Hauptlink des Abschnitts (Kartenkopf und Fußzeile der Detailansicht)                                                                          |
+| `fact`      | Ein Eintrag in der Faktenzeile unter dem Ressourcennamen                                                                                      |
+
+Alle `href`-Werte sind Pfade innerhalb der App. Der Host ruft den Hook in einer eigenen Komponente je Beitrag auf,
+sobald die Seite angezeigt wird. Laden Sie dort nur, was die Zusammenfassung braucht, und halten Sie Dialoge, die von
+selbst erscheinen müssen, aus dem Inhalt heraus. Wirft der Hook oder der Inhalt einen Fehler, verschwindet nur dieser
+Abschnitt.
+
+Ein Abschnitt in der Zone `manage` ist immer für Verantwortliche: Personen ohne `resources.update` sehen ihn nie, und
+sein Hook läuft für sie nicht, unabhängig von `audience`.
+
+```tsx
+const section: ResourceOverviewContribution = {
+  slotId: RESOURCE_OVERVIEW_SLOT,
+  key: 'my-plugin-controller',
+  zone: 'manage',
+  audience: 'managers',
+  title: 'Controller',
+  icon: <CpuIcon />,
+  useSection: ({ resourceId }) => useControllerSection(resourceId),
+  render: ({ resourceId }) => <ControllerDetails resourceId={resourceId} />,
+};
+```
+
+> [!NOTE]
+> Ein Beitrag ohne `zone` und ohne `useSection`, also jeder, der vor diesen Feldern entstanden ist, funktioniert
+> weiter: Der Host zeigt die Ausgabe von `render()` unverändert, ohne Karte und Detailansicht, in voller Breite im
+> Referenzbereich, auf dem Smartphone unter den Übersichtskarten. Er bleibt eingebunden, solange die Seite angezeigt
+> wird, und eignet sich so für einen Beobachter, der von selbst einen Dialog öffnet. Ein Inhalt, der nichts rendert,
+> hinterlässt keine leere Karte.
 
 ## Abhängigkeiten von anderen Attraccess-Plugins
 

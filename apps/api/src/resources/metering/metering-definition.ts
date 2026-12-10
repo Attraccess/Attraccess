@@ -28,13 +28,19 @@ export type MeterProblem =
   | 'collect-trigger-missing'
   | 'report-unreachable'
   /** Several sessions share the machine, but the meter cannot be read on demand to split its consumption. */
-  | 'shared-needs-collect';
+  | 'shared-needs-collect'
+  /** The start branch only exists in a switched-off flow, so a start would never be acknowledged. */
+  | 'start-switched-off';
 
 export function meterDefinitionFromFlow(meterId: number, { allNodes, edges }: MeteringDefinitionFlow) {
   const nodes = allNodes.filter((n) => !String(n.type).includes('.metering.') || n.data?.meterId === meterId);
-  const reachable = (triggerType: ResourceFlowNodeType, sinkType: ResourceFlowNodeType): boolean => {
-    const types = new Map(nodes.map((node) => [node.id, node.type]));
-    const queue = nodes.filter((node) => node.type === triggerType).map((node) => node.id);
+  const reachableIn = (
+    scope: typeof nodes,
+    triggerType: ResourceFlowNodeType,
+    sinkType: ResourceFlowNodeType,
+  ): boolean => {
+    const types = new Map(scope.map((node) => [node.id, node.type]));
+    const queue = scope.filter((node) => node.type === triggerType).map((node) => node.id);
     const seen = new Set(queue);
     while (queue.length) {
       const id = queue.shift() as string;
@@ -48,6 +54,8 @@ export function meterDefinitionFromFlow(meterId: number, { allNodes, edges }: Me
     }
     return false;
   };
+  const reachable = (triggerType: ResourceFlowNodeType, sinkType: ResourceFlowNodeType) =>
+    reachableIn(nodes, triggerType, sinkType);
   const has = (type: ResourceFlowNodeType) => nodes.some((node) => node.type === type);
   const problems: MeterProblem[] = [];
   if (!has(ResourceFlowNodeType.INPUT_METERING_START)) problems.push('start-trigger-missing');
@@ -66,7 +74,18 @@ export function meterDefinitionFromFlow(meterId: number, { allNodes, edges }: Me
     reportNodes.every((node) => node.data?.mode === 'increment') &&
     !startNode &&
     !collectNode;
+  // A switched-off flow does not run, so a start branch that only works through its nodes is never acknowledged.
+  const startSwitchedOff =
+    !incrementOnly &&
+    problems.length === 0 &&
+    !reachableIn(
+      nodes.filter((node) => node.flowEnabled !== false),
+      ResourceFlowNodeType.INPUT_METERING_START,
+      ResourceFlowNodeType.OUTPUT_METERING_READY,
+    );
   return {
+    /** The start would not be acknowledged although the meter's nodes are connected: they sit in a switched-off flow. */
+    startSwitchedOff,
     /** Some of the meter's nodes are in a switched-off flow, where they do not run. */
     hasNodesInDisabledFlow: nodes.some(
       (node) => String(node.type).includes('.metering.') && node.flowEnabled === false,

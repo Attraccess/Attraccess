@@ -7,18 +7,15 @@ import { describeError } from '../lib/errors';
 import { useInvalidateReservations, useMyReservations, usePendingDecision } from '../lib/queries';
 import type { Reservation } from '../lib/types';
 import { useFormatters } from '../lib/useFormatters';
-
-// setTimeout takes at most a signed 32-bit delay.
-const MAX_TIMEOUT_MS = 2_147_483_647;
+import { useNowAtBoundaries } from '../lib/useNowAtBoundaries';
 
 /**
  * Whether the viewer holds a confirmed booking of this resource that runs right now, from the
- * bookings the card already loaded (the visible range and the viewer's own upcoming list).
+ * given bookings (this week's) and the viewer's own upcoming list.
  * Re-evaluates exactly when one of those bookings starts or ends.
  */
 export function useHoldsRunningBooking(resourceId: number, reservations: Reservation[]): boolean {
   const upcoming = useMyReservations('upcoming');
-  const [now, setNow] = useState(() => Date.now());
   const spans = useMemo(
     () =>
       [...reservations, ...(upcoming.data ?? [])]
@@ -26,13 +23,8 @@ export function useHoldsRunningBooking(resourceId: number, reservations: Reserva
         .map((entry) => ({ start: new Date(entry.startTime).getTime(), end: new Date(entry.endTime).getTime() })),
     [reservations, upcoming.data, resourceId],
   );
+  const now = useNowAtBoundaries(spans.flatMap((span) => [span.start, span.end]));
   const running = spans.some((span) => span.start <= now && now < span.end);
-  const nextChange = Math.min(...spans.flatMap((span) => [span.start, span.end]).filter((time) => time > now));
-  useEffect(() => {
-    if (!Number.isFinite(nextChange)) return undefined;
-    const timer = setTimeout(() => setNow(Date.now()), Math.min(nextChange - Date.now() + 50, MAX_TIMEOUT_MS));
-    return () => clearTimeout(timer);
-  }, [nextChange]);
   return running;
 }
 

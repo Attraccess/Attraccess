@@ -34,14 +34,6 @@ const availability = (extra: Record<string, unknown> = {}) => ({
   ...extra,
 });
 
-/** The viewer's own confirmed booking of resource 3 that runs right now. */
-const running = () =>
-  reservationFixture({
-    resourceId: 3,
-    startTime: new Date(Date.now() - 1_800_000).toISOString(),
-    endTime: new Date(Date.now() + 1_800_000).toISOString(),
-  });
-
 vi.setConfig({ testTimeout: 30_000 });
 
 // A Tuesday, 10:00 in Europe/Berlin: the now-relative bookings below stay inside one day and one
@@ -89,29 +81,6 @@ describe('ReservationsCard', () => {
     expect(screen.getByRole('radio', { name: 'Day' })).not.toBeChecked();
     await user.click(screen.getByRole('radio', { name: 'Day' }));
     expect(screen.getByRole('radio', { name: 'Day' })).toBeChecked();
-  });
-
-  it('does not poll for a keep-or-free question without a running booking of the viewer', async () => {
-    const calls = mockFetch({
-      'GET /resources/3/availability': availability({ reservations: [reservationFixture({ resourceId: 3 })] }),
-      'GET /resources/3/pending-decision': null,
-    });
-    renderWithProviders(<ReservationsCard resourceId={3} />);
-    await screen.findByRole('button', { name: 'Reserve' });
-    await waitFor(() => expect(calls.some((call) => call.path === '/mine')).toBe(true));
-    expect(calls.some((call) => call.path.endsWith('/pending-decision'))).toBe(false);
-  });
-
-  it('asks keep or free within about 5 s after the holder stopped', async () => {
-    let stopped = false;
-    const calls = mockFetch({
-      'GET /resources/3/availability': availability({ reservations: [running()] }),
-      'GET /resources/3/pending-decision': () => ({ body: stopped ? reservationFixture({ canEndEarly: true }) : null }),
-    });
-    renderWithProviders(<ReservationsCard resourceId={3} />);
-    await waitFor(() => expect(calls.some((call) => call.path.endsWith('/pending-decision'))).toBe(true));
-    stopped = true;
-    expect(await screen.findByRole('alertdialog', {}, { timeout: 7_000 })).toHaveTextContent(/Keep it or free/);
   });
 
   it('shows an error with Retry instead of vanishing when loading fails', async () => {
@@ -197,55 +166,6 @@ describe('ReservationsCard', () => {
     renderWithProviders(<ReservationsCard resourceId={3} />);
     expect(await screen.findByText('Reserved')).toBeInTheDocument();
     expect(screen.queryByText('Ada')).not.toBeInTheDocument();
-  });
-
-  it('asks keep or free after the session ended and frees the rest on request', async () => {
-    const user = userEvent.setup();
-    const calls = mockFetch({
-      'GET /resources/3/availability': availability({ reservations: [running()] }),
-      'GET /resources/3/pending-decision': reservationFixture({ canEndEarly: true }),
-      'POST /7/end-early': reservationFixture({ status: 'completed' }),
-    });
-    renderWithProviders(<ReservationsCard resourceId={3} />);
-    const dialog = await screen.findByRole('alertdialog');
-    expect(dialog).toHaveTextContent(/Keep it or free the rest\?/);
-    await user.click(screen.getByRole('button', { name: 'Free rest' }));
-    await waitFor(() =>
-      expect(calls.some((call) => call.method === 'POST' && call.path === '/7/end-early')).toBe(true),
-    );
-  });
-
-  it('keeps the booking when the dialog is closed with Keep', async () => {
-    const user = userEvent.setup();
-    const calls = mockFetch({
-      'GET /resources/3/availability': availability({ reservations: [running()] }),
-      'GET /resources/3/pending-decision': reservationFixture({ canEndEarly: true }),
-      'POST /7/keep': reservationFixture(),
-    });
-    renderWithProviders(<ReservationsCard resourceId={3} />);
-    await screen.findByRole('alertdialog');
-    await user.click(screen.getByRole('button', { name: 'Keep' }));
-    await waitFor(() => expect(calls.some((call) => call.method === 'POST' && call.path === '/7/keep')).toBe(true));
-  });
-
-  it('asks again when the server holds a new pending decision after an answer', async () => {
-    const user = userEvent.setup();
-    let answered = false;
-    mockFetch({
-      'GET /resources/3/availability': availability({ reservations: [running()] }),
-      'GET /resources/3/pending-decision': () => ({
-        body: reservationFixture({ id: answered ? 8 : 7, canEndEarly: true }),
-      }),
-      'POST /7/keep': () => {
-        answered = true;
-        return { body: reservationFixture() };
-      },
-    });
-    renderWithProviders(<ReservationsCard resourceId={3} />);
-    await screen.findByRole('alertdialog');
-    await user.click(screen.getByRole('button', { name: 'Keep' }));
-    await waitFor(() => expect(answered).toBe(true));
-    expect(await screen.findByRole('alertdialog')).toHaveTextContent(/Keep it or free the rest\?/);
   });
 
   it('names the resource in the booking title and resets the form after closing', async () => {

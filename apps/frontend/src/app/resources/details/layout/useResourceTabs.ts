@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useResourceIntroducersIsIntroducer, useCanManageMaintenance } from '@attraccess/react-query-client';
 import { useAuth } from '../../../../hooks/useAuth';
 
-export type ResourceTabKey = 'overview' | 'history' | 'people' | 'maintenance';
+export type ResourceTabKey = 'overview' | 'history' | 'people' | 'maintenance' | 'settings';
 
 export interface ResourceTabDescriptor {
   key: ResourceTabKey;
@@ -42,6 +42,9 @@ export function useResourceTabs(resourceId: number): {
     }
     if (canManageMaintenance) {
       list.push({ key: 'maintenance', path: 'maintenance', translationKey: 'tabs.maintenance' });
+    }
+    if (canUpdateResources) {
+      list.push({ key: 'settings', path: 'settings', translationKey: 'tabs.settings' });
     }
     return list;
   }, [isIntroducer, canManageAccess, canUpdateResources, canManageMaintenance]);

@@ -196,6 +196,11 @@ export class UsageLifecycle {
     await this.metering?.initialize(options);
   }
 
+  /** The meter setups {@link initializeMeter} refuses every start for. */
+  async findMeterStartRefusals(resourceId: number) {
+    return (await this.metering?.findStartRefusals(resourceId)) ?? [];
+  }
+
   /** Attributes operating time, settles the meter and charges an ended session; returns the charge transaction id. */
   async settleEndedSession(
     scope: TransactionScope,
