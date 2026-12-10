@@ -69,7 +69,7 @@ export function ScheduleAccordionItem(props: Props) {
       {schedule.progress && (
         // Outside the trigger: a button flattens the meter inside it for screen readers.
         <div className="px-4 pb-3">
-          <ScheduleProgressBar name={displayName} progress={schedule.progress} />
+          <ScheduleProgressBar name={displayName} progress={schedule.progress} showName={false} />
         </div>
       )}
       <AccordionPanel>

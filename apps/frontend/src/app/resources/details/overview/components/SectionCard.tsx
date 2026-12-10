@@ -12,7 +12,7 @@ export function SectionCard({ section }: Readonly<{ section: OverviewSection }>)
         <span className="text-muted">{section.icon}</span>
         <Card.Title className="flex-1">{section.title}</Card.Title>
         {!!summary?.count && (
-          <Chip size="sm" color={summary.tone === 'danger' ? 'danger' : 'warning'} variant="soft">
+          <Chip size="sm" color={summary.tone ?? 'default'} variant="soft">
             {summary.count}
           </Chip>
         )}

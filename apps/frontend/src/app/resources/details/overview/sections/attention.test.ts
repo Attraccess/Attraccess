@@ -72,3 +72,19 @@ describe('meter attention', () => {
     ]);
   });
 });
+
+describe('attention tone', () => {
+  it('colours a count by the most urgent item and leaves notes that only suggest something neutral', async () => {
+    const { attentionTone, withAttention } = await import('../model/attention');
+    const item = (severity: 'danger' | 'warning' | 'accent') => ({ id: severity, severity, title: severity });
+
+    expect(attentionTone([item('accent'), item('warning'), item('danger')])).toBe('danger');
+    expect(attentionTone([item('accent'), item('warning')])).toBe('warning');
+    expect(attentionTone([item('accent')])).toBeUndefined();
+    expect(withAttention({ summary: { value: 'x' } }, [item('accent')]).summary).toEqual({
+      value: 'x',
+      count: 1,
+      tone: undefined,
+    });
+  });
+});

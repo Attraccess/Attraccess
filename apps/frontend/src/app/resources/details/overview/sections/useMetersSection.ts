@@ -47,7 +47,7 @@ export function useMetersSection({ resourceId }: ResourceSlotContext): SectionSt
       link: { label: t('meters.link'), href: `/resources/${resourceId}/flows` },
     },
     meterAttention(
-      { meters, reasons: readiness?.reasons ?? [], status: status?.meters ?? [] },
+      { meters, reasons: readiness?.reasons ?? [], status: status?.meters ?? [], unsettled: status?.unsettled },
       { t, flowsHref: `/resources/${resourceId}/flows` },
     ),
   );

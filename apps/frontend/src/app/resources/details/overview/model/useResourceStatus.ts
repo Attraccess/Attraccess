@@ -17,6 +17,8 @@ export interface ResourceStatus {
   kind: 'available' | 'inUse' | 'mine' | 'maintenance' | 'blocked';
   /** When the state began, for "since …". */
   since?: string;
+  /** The viewer runs a session of their own here, also while maintenance or others' sessions decide the state. */
+  hasOwnSession: boolean;
 }
 
 /** The machine's state, for the header chip and the action card's accent. */
@@ -25,10 +27,14 @@ export function useResourceStatus(resourceId: number): ResourceStatus | undefine
   const queryClient = useQueryClient();
   const { data: resource } = useGetOneResourceById({ path: { id: resourceId } });
   const { data: active } = useResourceUsageGetActiveSession({ path: { resourceId } });
-  const { data: maintenances } = useFindMaintenances({
-    path: { resourceId },
-    query: { includeActive: true, includeUpcoming: true, includePast: false },
-  });
+  const { data: maintenances } = useFindMaintenances(
+    {
+      path: { resourceId },
+      query: { includeActive: true, includeUpcoming: true, includePast: false },
+    },
+    undefined,
+    { refetchInterval: 10_000 },
+  );
   const now = useMaintenanceNow(maintenances?.data);
   const readiness = useStartReadiness(resourceId);
 
@@ -44,16 +50,18 @@ export function useResourceStatus(resourceId: number): ResourceStatus | undefine
 
   if (!active) return undefined;
 
-  const maintenance = (maintenances?.data ?? []).find((entry) => isMaintenanceActive(entry, now));
-  if (maintenance) return { kind: 'maintenance', since: String(maintenance.startTime) };
-
   const sessions = active.usages ?? (active.usage ? [active.usage] : []);
   const mine = sessions.find((usage) => !!user && usage.userId === user.id);
-  if (mine) return { kind: 'mine', since: sessionStartOf(mine) };
+  const hasOwnSession = !!mine;
+
+  const maintenance = (maintenances?.data ?? []).find((entry) => isMaintenanceActive(entry, now));
+  if (maintenance) return { kind: 'maintenance', since: String(maintenance.startTime), hasOwnSession };
+
+  if (mine) return { kind: 'mine', since: sessionStartOf(mine), hasOwnSession };
 
   const limit = active.maxParallelSessions ?? resource?.maxParallelSessions ?? 1;
   if ((active.activeSessionCount ?? sessions.length) >= limit && sessions.length > 0) {
-    return { kind: 'inUse', since: sessionStartOf(sessions[0]) };
+    return { kind: 'inUse', since: sessionStartOf(sessions[0]), hasOwnSession };
   }
-  return { kind: readiness?.ready === false ? 'blocked' : 'available' };
+  return { kind: readiness?.ready === false ? 'blocked' : 'available', hasOwnSession };
 }

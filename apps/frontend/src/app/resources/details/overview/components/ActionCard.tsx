@@ -42,7 +42,8 @@ export function ActionCard() {
         data-cy="resource-usage-session"
         insufficientBalanceDesiredAmount={Math.ceil(exampleCost(billing, 10, 10)) || 10}
       />
-      {status?.kind === 'mine' && <SessionCostSummary resourceId={resourceId} />}
+      {/* Also while maintenance runs: the viewer's own session and its bill go on. Never someone else's. */}
+      {status?.hasOwnSession && <SessionCostSummary resourceId={resourceId} />}
       {sections
         .filter((section) => section.zone === 'action' && !section.isLegacy)
         .map((section) => (

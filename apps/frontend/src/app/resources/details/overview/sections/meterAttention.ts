@@ -7,6 +7,8 @@ interface MeterFacts {
   /** Why a session cannot start. */
   reasons: StartReadinessReason[];
   status: Array<{ meterId: number; name: string; problems: string[]; allocation?: string }>;
+  /** Sessions whose meter reading could not be settled into a bill yet. */
+  unsettled?: Array<{ sessionId: number | string; meterName: string; status: string }>;
 }
 
 interface Wording {
@@ -54,6 +56,16 @@ export function meterAttention(facts: MeterFacts, { t, flowsHref }: Wording): Se
     return items;
   });
 
+  // The settlement notices live in the Prices drawer; billing managers learn about them from here.
+  const unsettled: SectionAttentionItem[] = (facts.unsettled ?? []).map((session) => ({
+    id: `unsettled-${session.sessionId}`,
+    severity: session.status === 'pending' ? 'warning' : 'danger',
+    title: t(session.status === 'pending' ? 'meters.settlementPendingTitle' : 'meters.settlementFailedTitle', {
+      name: session.meterName,
+    }),
+    action: { label: t('meters.settlementReview'), section: 'prices' },
+  }));
+
   const empty: SectionAttentionItem[] =
     facts.meters && facts.meters.length === 0
       ? [
@@ -67,5 +79,5 @@ export function meterAttention(facts: MeterFacts, { t, flowsHref }: Wording): Se
         ]
       : [];
 
-  return [...blocking, ...warnings, ...empty];
+  return [...blocking, ...unsettled, ...warnings, ...empty];
 }

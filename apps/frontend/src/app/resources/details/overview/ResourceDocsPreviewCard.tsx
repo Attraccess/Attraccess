@@ -86,14 +86,17 @@ export function ResourceDocsPreviewCard({ resourceId, className, headerless }: R
       icon={<BookOpen className="w-4 h-4" />}
       title={t('title')}
       data-cy="docs-preview-card"
+      // A section card or drawer already links to the full instructions.
       actions={
-        <DocumentationModal resourceId={resourceId}>
-          {(onOpen) => (
-            <Button size="sm" variant="ghost" onPress={onOpen} data-cy="docs-preview-open">
-              {t('openFull')}
-            </Button>
-          )}
-        </DocumentationModal>
+        headerless ? undefined : (
+          <DocumentationModal resourceId={resourceId}>
+            {(onOpen) => (
+              <Button size="sm" variant="ghost" onPress={onOpen} data-cy="docs-preview-open">
+                {t('openFull')}
+              </Button>
+            )}
+          </DocumentationModal>
+        )
       }
     >
       {previewText && (

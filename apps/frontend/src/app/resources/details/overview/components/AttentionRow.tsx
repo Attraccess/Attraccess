@@ -42,7 +42,7 @@ export function AttentionRow({ item }: Readonly<{ item: AttentionEntry }>) {
       {action && (
         <Button
           size="sm"
-          variant={item.severity === 'danger' ? 'secondary' : 'ghost'}
+          variant="secondary"
           className="col-start-2 mt-2 justify-self-start @md:col-start-3 @md:mt-0"
           isPending={action.isPending}
           onPress={run}

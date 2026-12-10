@@ -45,7 +45,8 @@ export function ResourceHeader({ resource, actions, moreActionsLabel }: Readonly
     <div className="max-md:[&>div]:flex-nowrap">
       <PageHeader
         title={title}
-        icon={!resource.imageFilename && <ShapesIcon className="w-6 h-6" />}
+        // The placeholder icon only costs width on a phone, where price and next booking then share a line.
+        icon={!resource.imageFilename && !isPhone && <ShapesIcon className="w-6 h-6" />}
         thumbnailSrc={resource.imageFilename ? filenameToUrl(resource.imageFilename) : undefined}
         thumbnailAlt={resource.name}
         subtitle={subtitle}

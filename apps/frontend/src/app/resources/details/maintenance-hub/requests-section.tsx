@@ -48,11 +48,11 @@ export function RequestsSection(props: Props) {
       count={open.length}
       accent="warning"
     >
-      <div className="flex flex-col gap-3">
+      <div className="@container flex flex-col gap-3">
         {open.map((request) => (
           <div
             key={request.id}
-            className="rounded-lg border border-warning/40 bg-warning/5 p-4 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4"
+            className="rounded-lg border border-warning/40 bg-warning/5 p-4 flex flex-col @sm:flex-row @sm:items-start @sm:justify-between gap-4"
           >
             <div className="flex-1">
               <div className="font-medium mb-1">

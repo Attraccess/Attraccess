@@ -1,3 +1,4 @@
+import '@testing-library/jest-dom/vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
 import { MaintenanceScheduleProgressUnit } from '@attraccess/react-query-client';
@@ -27,4 +28,16 @@ it('fills at most the whole bar when the threshold is exceeded', () => {
   );
 
   expect(screen.getByRole('meter').getAttribute('aria-valuenow')).toBe('100');
+});
+
+it('keeps the name for screen readers only where it already stands above the bar', () => {
+  render(
+    <ScheduleProgressBar
+      name="Lens cleaning"
+      showName={false}
+      progress={{ current: 5, threshold: 20, unit: MaintenanceScheduleProgressUnit.HOURS, ratio: 0.25 }}
+    />,
+  );
+
+  expect(screen.getByText('Lens cleaning ·')).toHaveClass('sr-only');
 });

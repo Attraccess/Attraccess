@@ -1,6 +1,5 @@
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import type { ResourceSlotContext } from '@attraccess/plugins-frontend-sdk';
-import { formatDurationMs } from '@attraccess/shared';
 import { useOperatingDuration } from '../../../operatingDuration';
 import { useOperatingTrackingReadinessFromSummary } from '../../operating-readiness';
 import { useAuth } from '../../../../../hooks/useAuth';
@@ -8,6 +7,7 @@ import { withAttention } from '../model/attention';
 import type { SectionAttentionItem, SectionState } from '../model/types';
 import de from '../resourceOverview.de.json';
 import en from '../resourceOverview.en.json';
+import { formatHoursMinutes } from './formatHoursMinutes';
 import { useMonthlyUsage } from './useMonthlyUsage';
 
 const TRACKING_TITLE = {
@@ -51,7 +51,7 @@ export function useUsageSection({ resourceId }: ResourceSlotContext): SectionSta
               hint:
                 month.durationMs === undefined
                   ? undefined
-                  : t('usage.inUse', { duration: formatDurationMs(month.durationMs) }),
+                  : t('usage.inUse', { duration: formatHoursMinutes(month.durationMs) }),
             },
       link: { label: t('usage.link'), href: `/resources/${resourceId}/history` },
     },

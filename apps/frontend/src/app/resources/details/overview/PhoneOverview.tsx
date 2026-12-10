@@ -17,7 +17,7 @@ export function PhoneOverview() {
   const ordered = [...cards].sort((a, b) => rank(a) - rank(b));
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3">
       <ActionCard />
       <SummaryGrid sections={ordered} />
       <LegacySections />

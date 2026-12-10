@@ -1,7 +1,6 @@
 // Recent sessions card showing logged-in user's last 3 resource runs
 // FEATURE: ATT-386 Resource details page Overview tab
 import { useMemo } from 'react';
-import { Link } from 'react-router-dom';
 import { DateTimeDisplay, DurationDisplay, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { useAuth } from '../../../../hooks/useAuth';
 import { FlatSection } from '../../../../components/flatSection';
@@ -44,20 +43,7 @@ export function RecentSessionsCard({ resourceId, className }: RecentSessionsCard
   const sessions = useMemo(() => data?.data ?? [], [data]);
 
   return (
-    <FlatSection
-      className={className}
-      icon={<History className="w-4 h-4" />}
-      title={t('title')}
-      actions={
-        <Link
-          to={`/resources/${resourceId}/history`}
-          className="text-sm text-accent hover:underline"
-          data-cy="recent-sessions-view-all"
-        >
-          {t('viewAll')}
-        </Link>
-      }
-    >
+    <FlatSection className={className} icon={<History className="w-4 h-4" />} title={t('title')}>
       {isLoading ? (
         <div className="flex justify-center py-4">
           <Spinner size="sm" />

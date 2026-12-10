@@ -202,7 +202,11 @@ function ResourceTabsLayoutInner({ resourceId, children }: { resourceId: number;
         <ResourceHeader resource={resource} actions={overflowActions} moreActionsLabel={t('actions.moreLabel')} />
 
         {/* Maintenance managers get the same entries, with their fix button, in "Needs attention". */}
-        {!canManageMaintenance && <ResourceHealthWarning resourceId={resourceId} />}
+        {!canManageMaintenance && (
+          <div className="mt-4 empty:hidden">
+            <ResourceHealthWarning resourceId={resourceId} />
+          </div>
+        )}
 
         <div className="mt-4 mb-4 flex items-center gap-3">
           <RoutedTabs
@@ -221,7 +225,8 @@ function ResourceTabsLayoutInner({ resourceId, children }: { resourceId: number;
           <NeedsAttentionButton />
         </div>
 
-        <div className="flex-1 min-h-0 overflow-auto">{children ?? <Outlet />}</div>
+        {/* p-px keeps the 1px outline of cards, drawn as a box shadow, from being cut at the scroll edge. */}
+        <div className="flex-1 min-h-0 overflow-auto p-px">{children ?? <Outlet />}</div>
         {confirmationDialog}
 
         {canUpdateResources && (

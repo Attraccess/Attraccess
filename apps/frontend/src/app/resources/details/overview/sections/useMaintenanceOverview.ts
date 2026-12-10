@@ -4,29 +4,35 @@ import {
   useFindMaintenanceSchedules,
   useListMaintenanceRequests,
 } from '@attraccess/react-query-client';
-import { useNow } from '../../../../../hooks/useNow';
+import { useMaintenanceNow } from '../../../../../hooks/useMaintenanceNow';
 import { isMaintenanceActive, isMaintenanceUpcoming } from '../../../../../utils/maintenanceState';
 
 /** Open requests, planned maintenance and schedule progress. Shared by the Maintenance summary and body. */
 export function useMaintenanceOverview(resourceId: number) {
-  const now = useNow(60_000);
-  const { data: requests } = useListMaintenanceRequests(
+  const { data: requests, isPending: requestsPending } = useListMaintenanceRequests(
     { path: { resourceId }, query: { status: MaintenanceRequestStatus.OPEN } },
     undefined,
     { refetchInterval: 10_000 },
   );
-  const { data: maintenances } = useFindMaintenances(
+  const { data: maintenances, isPending: maintenancesPending } = useFindMaintenances(
     { path: { resourceId }, query: { includeActive: true, includeUpcoming: true, includePast: false } },
     undefined,
     { refetchInterval: 10_000 },
   );
-  const { data: schedules } = useFindMaintenanceSchedules({ path: { resourceId } }, undefined, {
-    refetchInterval: 60_000,
-  });
+  const { data: schedules, isPending: schedulesPending } = useFindMaintenanceSchedules(
+    { path: { resourceId } },
+    undefined,
+    {
+      refetchInterval: 60_000,
+    },
+  );
   const list = maintenances?.data ?? [];
+  // Moves when a planned maintenance starts, so it flips from upcoming to running at that moment.
+  const now = useMaintenanceNow(maintenances?.data);
 
   return {
-    isLoading: !requests || !maintenances || !schedules,
+    // A failed query is not loading: the section shows what it has instead of a skeleton that never ends.
+    isLoading: requestsPending || maintenancesPending || schedulesPending,
     requests: requests?.data ?? [],
     isRunning: list.some((maintenance) => isMaintenanceActive(maintenance, now)),
     upcoming: list

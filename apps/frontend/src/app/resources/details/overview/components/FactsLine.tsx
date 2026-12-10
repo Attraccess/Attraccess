@@ -34,7 +34,7 @@ export function FactsLine({ compact }: Readonly<{ compact?: boolean }>) {
 
   if (!facts.length) return null;
   return (
-    <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted" data-cy="resource-facts">
+    <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted" data-cy="resource-facts">
       {facts.map((fact) => (
         <li key={fact.key} className="inline-flex min-w-0 items-center gap-1">
           {fact.icon}

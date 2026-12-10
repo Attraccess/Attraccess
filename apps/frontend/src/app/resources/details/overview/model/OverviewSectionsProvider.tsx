@@ -83,7 +83,12 @@ export function OverviewSectionsProvider({
     [sections],
   );
 
-  const isManager = viewer.canUpdate || viewer.canManageMaintenance || viewer.isIntroducer || viewer.canManageAccess;
+  const isManager =
+    viewer.canUpdate ||
+    viewer.canManageMaintenance ||
+    viewer.isIntroducer ||
+    viewer.canManageAccess ||
+    viewer.canManageBilling;
   const hasManagerRegion = isManager && (attention.length > 0 || sections.some((section) => section.zone === 'manage'));
 
   const value = useMemo<OverviewSectionsValue>(

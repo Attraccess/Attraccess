@@ -7,6 +7,8 @@ import en from './en.json';
 interface Props {
   name: string;
   progress: MaintenanceScheduleProgress;
+  /** False where the name already stands right above: it then stays for screen readers only. */
+  showName?: boolean;
 }
 
 /** From this ratio on a schedule counts as due soon. */
@@ -20,7 +22,7 @@ function colorOf(ratio: number) {
 }
 
 /** How far a maintenance schedule is towards its threshold, e.g. "Lens cleaning · 17 of 20 h". */
-export function ScheduleProgressBar({ name, progress }: Props) {
+export function ScheduleProgressBar({ name, progress, showName = true }: Props) {
   const { t } = useTranslations({ de, en });
   const format = useNumberFormatter(VALUE_FORMAT);
   const { current, threshold, unit, ratio } = progress;
@@ -39,7 +41,8 @@ export function ScheduleProgressBar({ name, progress }: Props) {
       className="w-full"
     >
       <Label>
-        {name} · {amount}
+        <span className={showName ? undefined : 'sr-only'}>{name} · </span>
+        {amount}
       </Label>
       <Meter.Track>
         <Meter.Fill />

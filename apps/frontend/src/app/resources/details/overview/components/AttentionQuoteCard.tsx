@@ -1,6 +1,7 @@
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import { Chip, cn } from '@heroui/react';
 import { TriangleAlertIcon } from 'lucide-react';
+import { attentionTone } from '../model/attention';
 import { ATTENTION_DRAWER_KEY } from '../model/types';
 import { useOverviewSections } from '../model/useOverviewSections';
 import de from '../resourceOverview.de.json';
@@ -27,13 +28,13 @@ export function AttentionQuoteCard() {
       aria-haspopup="dialog"
       className={cn(
         'flex cursor-pointer flex-col gap-1 rounded-xl border-l-4 bg-surface p-3 text-left shadow-surface outline-accent focus-visible:outline-2',
-        first.severity === 'danger' ? 'border-l-danger' : 'border-l-warning',
+        { danger: 'border-l-danger', warning: 'border-l-warning', accent: 'border-l-accent' }[first.severity],
       )}
       data-cy="resource-attention-card"
     >
       <span className="flex items-center gap-2 text-xs font-medium text-muted">
         <TriangleAlertIcon className="size-4" /> {t('attention.title')}
-        <Chip size="sm" color="danger" variant="soft" className="ml-auto">
+        <Chip size="sm" color={attentionTone(attention) ?? 'default'} variant="soft" className="ml-auto">
           {attention.length}
         </Chip>
       </span>

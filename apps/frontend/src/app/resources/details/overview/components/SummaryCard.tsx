@@ -23,7 +23,7 @@ export function SummaryCard({ section, wide }: Readonly<{ section: OverviewSecti
         <span className="shrink-0">{section.icon}</span>
         <span className="truncate">{section.title}</span>
         {summary?.count ? (
-          <Chip size="sm" color={summary.tone === 'danger' ? 'danger' : 'warning'} variant="soft" className="ml-auto">
+          <Chip size="sm" color={summary.tone ?? 'default'} variant="soft" className="ml-auto">
             {summary.count}
           </Chip>
         ) : (

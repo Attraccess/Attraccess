@@ -55,7 +55,10 @@
     "fix": "Set up in flows",
     "disabledTitle": "{{name}} has nodes in a switched-off flow",
     "sharingTitle": "{{name}} cannot be split between sessions",
-    "check": "Check flows"
+    "check": "Check flows",
+    "settlementPendingTitle": "{{name}}: settlement pending",
+    "settlementFailedTitle": "{{name}}: settlement failed",
+    "settlementReview": "Review"
   },
   "maintenance": {
     "requests": "{{number}} open requests",

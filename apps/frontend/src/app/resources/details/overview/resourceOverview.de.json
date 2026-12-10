@@ -55,7 +55,10 @@
     "fix": "In Flows einrichten",
     "disabledTitle": "{{name}} hat Knoten in einem ausgeschalteten Flow",
     "sharingTitle": "{{name}} kann nicht zwischen Sitzungen aufgeteilt werden",
-    "check": "Flows prüfen"
+    "check": "Flows prüfen",
+    "settlementPendingTitle": "{{name}}: Abrechnung ausstehend",
+    "settlementFailedTitle": "{{name}}: Abrechnung fehlgeschlagen",
+    "settlementReview": "Prüfen"
   },
   "maintenance": {
     "requests": "{{number}} offene Meldungen",
