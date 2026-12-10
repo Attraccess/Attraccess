@@ -53,6 +53,19 @@ const PROFILES = [
     ],
     limits: { maxSessionMs: 900_000, maxNotificationQueue: 256 },
   },
+  // The test peripheral again, found by its Matter-style service data only (AD 0x16, UUID fff6).
+  {
+    id: 'matter-service-data',
+    advertisement: { serviceDataUuids: ['fff6'] },
+    services: [
+      {
+        uuid: peripheralUuid('0001'),
+        characteristics: [
+          { key: 'read', uuid: peripheralUuid('0002'), operations: ['read' as const], maxReadBytes: 512 },
+        ],
+      },
+    ],
+  },
   // PS Locks SOLO BT, from the vendor's public GATT table (API_DUAL_LOCK.pdf). Lab fixture only.
   {
     id: 'solo-bt',
@@ -218,7 +231,11 @@ export class BleLabController {
       .scan(body.readerId, body.profileId, { durationMs: body.durationMs, signal })
       .then((ads) => ({
         ok: true,
-        advertisements: ads.map((ad) => ({ ...ad, manufacturerData: ad.manufacturerData.length })),
+        advertisements: ads.map((ad) => ({
+          ...ad,
+          manufacturerData: ad.manufacturerData.length,
+          serviceData: (ad.serviceData ?? []).map((entry) => ({ uuid: entry.uuid, data: hex(entry.data) })),
+        })),
       }))
       .catch(failure);
   }

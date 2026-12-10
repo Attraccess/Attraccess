@@ -83,6 +83,18 @@ def test_ble_scan_initializes_nimble_within_the_heap_floors(ble, reader, artifac
 
 
 @needs_peripheral
+def test_ble_scan_reports_matter_service_data(ble, reader, artifacts):
+    """ATT-1008: a profile filtered on service data UUID fff6 finds the peripheral and gets its service data bytes."""
+    result = ble("scan", {"readerId": reader["id"], "profileId": "matter-service-data", "durationMs": 5000})
+    save(artifacts, "service-data", result)
+    assert result["ok"], result
+    found = {ad["address"]: ad for ad in result["advertisements"]}
+    assert PERIPHERAL in found, result
+    fff6 = [entry for entry in found[PERIPHERAL]["serviceData"] if entry["uuid"].startswith("0000fff6")]
+    assert [entry["data"] for entry in fff6] == ["00000ff1ff008000"], found[PERIPHERAL]
+
+
+@needs_peripheral
 def test_ble_rejects_outside_the_profile_before_execution(ble, peripheral, reader):
     console = reader["console"]
     mark = console.mark()

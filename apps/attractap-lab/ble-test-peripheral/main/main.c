@@ -385,6 +385,12 @@ static void advertise(void)
     response.name = (uint8_t *)name;
     response.name_len = strlen(name);
     response.name_is_complete = 1;
+    // Service data in the layout of a Matter commissionable device (UUID 0xFFF6, opcode 0, discriminator 0xF00,
+    // test vendor 0xFFF1, product 0x8000, no additional data), so the reader's service data reporting can be tested.
+    // With the 17-character name it fills the 31-byte scan response exactly.
+    static const uint8_t matter_service_data[] = {0xf6, 0xff, 0x00, 0x00, 0x0f, 0xf1, 0xff, 0x00, 0x80, 0x00};
+    response.svc_data_uuid16 = matter_service_data;
+    response.svc_data_uuid16_len = sizeof(matter_service_data);
     rc = ble_gap_adv_rsp_set_fields(&response);
     if (rc != 0) {
         ESP_LOGE(TAG, "scan response rc=%d", rc);
