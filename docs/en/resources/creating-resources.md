@@ -88,7 +88,7 @@ Only the notifications wait. The health state, the block on new sessions, the [H
 ## Editing a Resource
 
 1. Open the resource [detail page](resources/resource-details.md)
-2. Click **Edit**
+2. Open the **Settings** tab (people who may manage resources)
 3. Change the desired fields
 4. Save the changes
 

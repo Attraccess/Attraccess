@@ -5,7 +5,7 @@ Jede Ressource kann mehrere benannte Zähler haben. Ein Zähler kann beliebige W
 
 ## Zähler erstellen und auswählen
 
-Unter **Zähler → Zähler erstellen** in der Ressourcenübersicht reicht ein Name. Jeder Mess-Knoten im Flow muss einen Zähler dieser Ressource auswählen. Auch im Knoten-Editor gibt es die Schaltfläche **Zähler erstellen**.
+Mit **Zähler erstellen** in der Kachel **Zähler** der Ressourcenübersicht reicht ein Name. Jeder Mess-Knoten im Flow muss einen Zähler dieser Ressource auswählen. Auch im Knoten-Editor gibt es die Schaltfläche **Zähler erstellen**.
 
 Die Übersicht zeigt den **Gesamtverbrauch**, einschließlich Messungen außerhalb von Sitzungen, sowie den Verbrauch der **aktuellen Sitzung**. Die laufende Abrechnung zeigt die einzelnen Zähler und ihre bisherigen Kosten.
 

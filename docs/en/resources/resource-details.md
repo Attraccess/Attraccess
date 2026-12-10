@@ -21,7 +21,7 @@ The first card of the Overview tab holds everything about using the resource.
 - **Start session**, **End Session** and **Take over session** (if allowed)
 - The cost of your running session and its meter values
 - The buttons of the resource's [flows](flows/overview.md)
-- **Report a problem**, or **Start maintenance** for people who may do that
+- **Report a problem**, or **Instant maintenance** for people who may do that
 - While a maintenance is active, the maintenance instead of the start button
 
 Depending on configuration, you may need to fill in a [form](forms/overview.md) when starting, taking over or ending a session.

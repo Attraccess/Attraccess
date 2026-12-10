@@ -21,7 +21,7 @@ Die erste Karte der Übersicht enthält alles zur Nutzung der Ressource.
 - **Sitzung starten**, **Sitzung beenden** und **Sitzung übernehmen** (wenn erlaubt)
 - Die Kosten Ihrer laufenden Sitzung und ihre Zählerwerte
 - Die Schaltflächen der [Flows](flows/overview.md) der Ressource
-- **Problem melden** oder **Wartung starten** für Personen, die das dürfen
+- **Problem melden** oder **Sofort-Wartung** für Personen, die das dürfen
 - Während einer Wartung steht die Wartung anstelle der Startschaltfläche
 
 Je nach Konfiguration müssen Sie beim Starten, Übernehmen oder Beenden ein [Formular](forms/overview.md) ausfüllen.
