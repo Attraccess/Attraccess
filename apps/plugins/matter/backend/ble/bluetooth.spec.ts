@@ -312,6 +312,19 @@ describe('Matter Bluetooth commissioning in the plugin (ATT-1008)', () => {
       }
     });
 
+    it('tells the sidecar browser_gone when the tab never subscribes and stops its heartbeats', async () => {
+      jest.useFakeTimers();
+      try {
+        const { started, relayId } = await startBrowser();
+        await jest.advanceTimersByTimeAsync(RELAY_HEARTBEAT_GRACE_MS + RELAY_HEARTBEAT_MS);
+        // Before ATT-1008 QA the sidecar got no carrier at all and ended the session on its own timeout (carrier_error).
+        await expect(seam.carrier(started.id).connect()).rejects.toMatchObject({ reason: 'browser_gone' });
+        expect(h.ble.relay(relayId, ADMIN.userId).lostReason).toBe('browser_gone');
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
     it('fails a request with the cause the browser reports and ends the relay', async () => {
       const { started, relayId } = await startBrowser();
       h.ble.ready(relayId, ADMIN.userId);

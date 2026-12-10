@@ -258,16 +258,21 @@ export class MatterBleService implements OnModuleDestroy {
     const abort = new AbortController();
     const timer = setTimeout(() => abort.abort(), BROWSER_READY_TIMEOUT_MS);
     timer.unref();
+    let failure: CarrierReason | null = null;
     try {
       await relay.waitReady(abort.signal);
-    } catch {
-      relay.end('browser_gone');
-      return;
+    } catch (error) {
+      // The tab never subscribed (closed, reloaded, signed out right after the start): no heartbeat, or no ready in time.
+      failure = error instanceof CarrierFailure ? error.reason : 'browser_gone';
+      relay.end(failure);
     } finally {
       clearTimeout(timer);
     }
     const active = this.#active.get(sessionId);
-    if (active && active.carrier === relay) this.attach(sessionId, active);
+    if (!active || active.carrier !== relay) return;
+    // The sidecar is waiting for this session's carrier: it must learn the cause, not run into its own timeout.
+    if (failure) active.carrier = new FailedCarrier(failure);
+    this.attach(sessionId, active);
   }
 
   private attach(sessionId: string, active: Active): void {

@@ -39,6 +39,8 @@ export class BrowserRelay implements GattCarrier {
   #lastHeartbeat = Date.now();
   #ready = false;
   #readyResolve: (() => void) | undefined;
+  #readyReject: ((error: CarrierFailure) => void) | undefined;
+  /** Settles on `ready`, or rejects with the cause when the relay ends first (the tab never subscribed). */
   readonly #readyPromise: Promise<void>;
   readonly #heartbeat: NodeJS.Timeout;
   readonly #expiry: NodeJS.Timeout;
@@ -47,7 +49,12 @@ export class BrowserRelay implements GattCarrier {
     this.id = options.id;
     this.sessionId = options.sessionId;
     this.userId = options.userId;
-    this.#readyPromise = new Promise((resolve) => (this.#readyResolve = resolve));
+    this.#readyPromise = new Promise((resolve, reject) => {
+      this.#readyResolve = resolve;
+      this.#readyReject = reject;
+    });
+    // Nobody may be waiting when the relay ends unready; the rejection is read through waitReady only.
+    this.#readyPromise.catch(() => undefined);
     this.#heartbeat = setInterval(() => this.checkHeartbeat(), RELAY_HEARTBEAT_MS);
     this.#heartbeat.unref();
     this.#expiry = setTimeout(() => this.end('browser_gone'), RELAY_MAX_AGE_MS);
@@ -71,10 +78,16 @@ export class BrowserRelay implements GattCarrier {
     return new Promise((resolve, reject) => {
       const onAbort = () => reject(new CarrierFailure('browser_gone'));
       signal.addEventListener('abort', onAbort, { once: true });
-      void this.#readyPromise.then(() => {
-        signal.removeEventListener('abort', onAbort);
-        resolve();
-      });
+      this.#readyPromise.then(
+        () => {
+          signal.removeEventListener('abort', onAbort);
+          resolve();
+        },
+        (error: unknown) => {
+          signal.removeEventListener('abort', onAbort);
+          reject(error);
+        },
+      );
     });
   }
 
@@ -153,6 +166,7 @@ export class BrowserRelay implements GattCarrier {
       pending.reject(new CarrierFailure(reason));
     }
     this.#pending.clear();
+    if (!this.#ready) this.#readyReject?.(new CarrierFailure(reason));
     this.downstream.next({ type: 'release' });
     this.downstream.complete();
     for (const listener of this.#lost) listener(reason);
