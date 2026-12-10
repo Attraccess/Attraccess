@@ -3,6 +3,7 @@ import { Spinner } from '@heroui/react';
 import { ArrowLeftIcon } from 'lucide-react';
 import { useAuth } from '../../../hooks/useAuth';
 import { KioskLogin } from '../login/KioskLogin';
+import { OverviewSectionsProvider } from '../../resources/details/overview/model/OverviewSectionsProvider';
 import { ResourceOverviewTab } from '../../resources/details/overview/ResourceOverviewTab';
 import { useGetOneResourceById } from '@attraccess/react-query-client';
 import { Button, useTranslations } from '@attraccess/plugins-frontend-ui';
@@ -57,7 +58,9 @@ function KioskResourceContent({ resourceId }: { resourceId: number }) {
         </div>
       </div>
 
-      <ResourceOverviewTab />
+      <OverviewSectionsProvider resourceId={resourceId}>
+        <ResourceOverviewTab />
+      </OverviewSectionsProvider>
     </div>
   );
 }
