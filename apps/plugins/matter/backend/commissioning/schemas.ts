@@ -1,4 +1,7 @@
 import {
+  carrierReasonSchema,
+  MAX_BTP_INDICATION_BYTES,
+  MAX_C3_BYTES,
   MAX_NODE_LABEL_BYTES,
   SHARE_WINDOW_MAX_SEC,
   SHARE_WINDOW_MIN_SEC,
@@ -68,22 +71,40 @@ export type ScanInput = z.infer<typeof scanSchema>;
 
 export const relayIdSchema = z.uuid();
 
+/** The length of `bytes` bytes in padded base64. */
+export const base64Length = (bytes: number) => Math.ceil(bytes / 3) * 4;
+
+/**
+ * The cause the browser reports. A cause it does not know (a newer or older page) becomes `browser_failed` instead of a
+ * 400: refusing the answer would leave the sidecar's request open until it times out, with a vaguer cause.
+ */
+const relayReasonSchema = z
+  .string()
+  .max(64)
+  .transform((value) => {
+    const parsed = carrierReasonSchema.safeParse(value);
+    return parsed.success ? parsed.data : 'browser_failed';
+  });
+
 /**
  * What the browser answers on a relay request. Only GATT bytes and a cause travel: never the Wi-Fi credentials, a
  * setup code or a fabric credential.
  */
 export const relayAnswerSchema = z.discriminatedUnion('type', [
-  /** A `connect` answers with the ATT MTU, a `read` with the C3 value (base64, at most 512 bytes). */
+  /** A `connect` answers with the ATT MTU, a `read` with the C3 value (base64, at most `MAX_C3_BYTES`). */
   z.strictObject({
     type: z.literal('result'),
     id: z.int().min(1),
     mtu: z.int().min(23).max(517).optional(),
-    value: z.base64().max(684).optional(),
+    value: z.base64().max(base64Length(MAX_C3_BYTES)).optional(),
   }),
-  z.strictObject({ type: z.literal('failed'), id: z.int().min(1), reason: z.string().max(64) }),
-  /** One BTP segment from C2 (base64, at most 244 bytes). */
-  z.strictObject({ type: z.literal('indication'), value: z.base64().min(4).max(328) }),
-  z.strictObject({ type: z.literal('lost'), reason: z.string().max(64) }),
+  z.strictObject({ type: z.literal('failed'), id: z.int().min(1), reason: relayReasonSchema }),
+  /** One BTP segment from C2 (base64, at most `MAX_BTP_INDICATION_BYTES`). */
+  z.strictObject({
+    type: z.literal('indication'),
+    value: z.base64().min(4).max(base64Length(MAX_BTP_INDICATION_BYTES)),
+  }),
+  z.strictObject({ type: z.literal('lost'), reason: relayReasonSchema }),
 ]);
 export type RelayAnswer = z.infer<typeof relayAnswerSchema>;
 

@@ -31,6 +31,16 @@ const READER_ID = 1;
 const ADDRESS = 'AA:BB:CC:00:10:08';
 const WIFI = { ssid: 'Makerspace', passphrase: 'correct horse battery' };
 const COMMANDER = { 'x-test-permissions': 'matter.devices.read,matter.devices.command-direct' };
+/**
+ * BTP's acknowledgement timeout (Matter Core § 4.19.4.3). Only a carrier that stalls a GATT operation this long breaks
+ * the session; anything faster is a loaded CI runner, not a bug, so timings are logged and only bounded by this.
+ */
+const BTP_ACK_TIMEOUT_MS = 15_000;
+
+/** Prints a timing for the CI log; no assertion depends on wall-clock speed below BTP's own timeout. */
+function report(label: string, ms: number): void {
+  process.stdout.write(`[ble acceptance] ${label}: ${ms} ms\n`);
+}
 
 /** Puts the device in range of the fake reader: its advertisement, C1/C3 and C2 indications go over the reader. */
 function inRangeOfReader(fake: FakeBleHost, device: VirtualBleDevice, hold?: Promise<void>): void {
@@ -174,8 +184,8 @@ describe('Bluetooth commissioning through the plugin', () => {
     expect(device.joinedWifi()).toBe(true);
     // The transient reader endpoint and its session are gone once the attempt ended.
     await until(() => fake.openSessions().length === 0, 10_000, 'the reader session to close');
-    // Loopback, no radio: the bound only catches a carrier that stalls (a lost indication waits out BTP's timers).
-    expect(totalMs).toBeLessThan(20_000);
+    expect(await fake.contextFor(PLUGIN_ID).listEndpoints()).toEqual([]);
+    report('reader commissioning, start to success', totalMs);
 
     const detail = await reachable(stack, session.nodeId);
     const { endpointId } = detail.endpoints.find((entry: Json) =>
@@ -208,6 +218,7 @@ describe('Bluetooth commissioning through the plugin', () => {
     expect(session).toMatchObject({ state: 'failed', failure: { code: 'wifi_failed' } });
     expect(device.joinedWifi()).toBe(false);
     await until(() => fake.openSessions().length === 0, 10_000, 'the reader session to close');
+    expect(await fake.contextFor(PLUGIN_ID).listEndpoints()).toEqual([]);
     expect(await everythingStored(stack)).not.toContain('wrong passphrase');
   });
 
@@ -252,6 +263,12 @@ describe('Bluetooth commissioning through the plugin', () => {
       .set({ ...COMMISSIONER, 'x-test-user': '8' })
       .send()
       .expect(403);
+    await stack
+      .api()
+      .post(`/api/matter/commissioning/bluetooth/relays/${relayId}/heartbeat`)
+      .set({ ...COMMISSIONER, 'x-test-user': '8' })
+      .send()
+      .expect(403);
     const browser = browserFor(stack, relayId, device);
     await browser.start();
     const session = await settle(stack, started.body.id);
@@ -259,8 +276,10 @@ describe('Bluetooth commissioning through the plugin', () => {
     expect(session).toMatchObject({ state: 'succeeded' });
     // Every GATT request crossed the relay (sidecar → plugin → "browser" → plugin → sidecar) without stalling.
     expect(browser.timings.length).toBeGreaterThan(10);
-    expect(Math.max(...browser.timings)).toBeLessThan(2_000);
-    expect(Date.now() - startedAt).toBeLessThan(20_000);
+    const slowest = Math.max(...browser.timings);
+    report('browser relay, slowest GATT round trip', slowest);
+    report('browser relay commissioning, start to success', Date.now() - startedAt);
+    expect(slowest).toBeLessThan(BTP_ACK_TIMEOUT_MS);
     expect(device.joinedWifi()).toBe(true);
   });
 

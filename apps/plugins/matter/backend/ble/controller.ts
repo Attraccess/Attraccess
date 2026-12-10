@@ -70,7 +70,7 @@ export class MatterBluetoothController {
     this.ble.ready(parse(relayIdSchema, relayId, 'relayId'), request.user.id);
   }
 
-  /** The tab is still there. Missing heartbeats end the relay within 15 s. */
+  /** The tab is still there. Missing heartbeats end the relay 10 to 12.5 s after the last one. */
   @Auth(...MATTER_OPERATIONS.commissioningBluetooth)
   @Post('relays/:relayId/heartbeat')
   @HttpCode(204)

@@ -1,4 +1,4 @@
-import { carrierReasonSchema, type CarrierReason } from '@attraccess/matter-contract';
+import { BLE_ATTACH_TIMEOUT_MS, type CarrierReason } from '@attraccess/matter-contract';
 import type { PluginBleContext, PluginBleReader, PluginContext } from '@attraccess/plugins-backend-sdk';
 import {
   BadRequestException,
@@ -17,7 +17,7 @@ import type { BluetoothStartInput, RelayAnswer } from '../commissioning/schemas'
 import { PLUGIN_CONTEXT } from '../plugin-context';
 import { webSocketBleChannels, type BleChannelFactory, type BleSidecarChannel } from './channel';
 import { BrowserRelay, type RelayDownstream } from './browser-relay';
-import { CarrierFailure, carrierReasonOf, type GattCarrier } from './carrier';
+import { CarrierFailure, FailedCarrier, carrierReasonOf, type GattCarrier } from './carrier';
 import { ReaderGattCarrier } from './reader-carrier';
 import { MATTER_BLE_PROFILE, MATTER_BLE_SESSION_MS, matterDeviceOf, type MatterBleDevice } from './service-data';
 
@@ -26,34 +26,13 @@ export const MATTER_BLE_CHANNELS = Symbol('MATTER_BLE_CHANNELS');
 
 /** How long one reader scan runs. Bounded by the BLE transport's own 15 s maximum. */
 export const MATTER_SCAN_MS = 10_000;
-/** The sidecar's own attach window is 30 s; the plugin gives the browser the same time to subscribe. */
-const BROWSER_READY_TIMEOUT_MS = 30_000;
+/**
+ * How long the tab has to subscribe to its relay. Well inside the sidecar's own attach window, so a tab that never
+ * subscribes ends here and the sidecar reports `browser_gone`, not its own attach timeout (`carrier_error`).
+ */
+export const BROWSER_READY_TIMEOUT_MS = BLE_ATTACH_TIMEOUT_MS - 10_000;
 
 export type BleReaderView = { readerId: number; name: string; available: boolean };
-
-/** A carrier whose connect always fails with a known cause (the reader could not even open a session). */
-class FailedCarrier implements GattCarrier {
-  #onLost: ((reason: CarrierReason) => void)[] = [];
-  constructor(private readonly reason: CarrierReason) {}
-  connect(): Promise<{ mtu: number }> {
-    return Promise.reject(new CarrierFailure(this.reason));
-  }
-  write(): Promise<void> {
-    return Promise.reject(new CarrierFailure(this.reason));
-  }
-  read(): Promise<Uint8Array> {
-    return Promise.reject(new CarrierFailure(this.reason));
-  }
-  async disconnect(): Promise<void> {
-    // Nothing to disconnect.
-  }
-  onIndication(): void {
-    // Never any.
-  }
-  onLost(listener: (reason: CarrierReason) => void): void {
-    this.#onLost.push(listener);
-  }
-}
 
 type Active = {
   userId: number;
@@ -143,6 +122,7 @@ export class MatterBleService implements OnModuleDestroy {
     let endpointId: string | undefined;
     let carrier: GattCarrier;
     try {
+      await this.deleteLeftoverEndpoints(ble);
       const endpoint = await ble.createEndpoint({
         readerId: input.readerId,
         address: input.address.toUpperCase(),
@@ -169,7 +149,7 @@ export class MatterBleService implements OnModuleDestroy {
     this.#active.delete(sessionId);
     if (active.relay) {
       this.#relays.delete(active.relay.id);
-      active.relay.end(active.relay.lostReason ?? 'browser_gone');
+      active.relay.release();
     }
     active.channel?.close();
     if (active.endpointId) {
@@ -202,10 +182,9 @@ export class MatterBleService implements OnModuleDestroy {
         ...(answer.value === undefined ? {} : { value: answer.value }),
       });
     }
-    const reason = carrierReasonSchema.safeParse(answer.reason);
-    const cause = reason.success ? reason.data : 'browser_failed';
-    if (answer.type === 'failed') return relay.answer({ type: 'failed', id: answer.id, reason: cause });
-    relay.answer({ type: 'lost', reason: cause });
+    // The schema already turned an unknown cause into `browser_failed`.
+    if (answer.type === 'failed') return relay.answer({ type: 'failed', id: answer.id, reason: answer.reason });
+    relay.answer({ type: 'lost', reason: answer.reason });
   }
 
   /** The relay topic's downstream for one browser; `hello` comes first, so the tab knows it can answer. */
@@ -222,14 +201,38 @@ export class MatterBleService implements OnModuleDestroy {
     return relay;
   }
 
-  onModuleDestroy(): void {
-    for (const relay of this.#relays.values()) relay.end('browser_gone');
+  /** Ends every relay and channel and waits until the transient reader endpoints are deleted. */
+  async onModuleDestroy(): Promise<void> {
+    for (const relay of this.#relays.values()) relay.release();
     this.#relays.clear();
+    const endpoints: string[] = [];
     for (const active of this.#active.values()) {
       active.channel?.close();
-      if (active.endpointId) void this.#ble?.deleteEndpoint(active.endpointId).catch(() => undefined);
+      if (active.endpointId) endpoints.push(active.endpointId);
     }
     this.#active.clear();
+    const ble = this.#ble;
+    if (!ble) return;
+    await Promise.all(endpoints.map((id) => ble.deleteEndpoint(id).catch(() => undefined)));
+  }
+
+  /**
+   * Deletes this plugin's commissioning endpoints that no running session of this process holds. The host persists
+   * endpoints, so a crash or a kill between create and delete leaves one behind, and it would make every later attempt
+   * on that device fail with `endpoint_conflict`. Deleting them is safe: this runs only after the sidecar admitted this
+   * session through its global single-flight commissioning gate, and the plugin's endpoints are only ever created for a
+   * commissioning. No other commissioning runs anywhere, also not from another API instance sharing the sidecar and
+   * the endpoint store, so any endpoint not held here belongs to an attempt that already ended. A failing list or
+   * delete never stops this attempt; `createEndpoint` reports a remaining conflict.
+   */
+  private async deleteLeftoverEndpoints(ble: PluginBleContext): Promise<void> {
+    const held = new Set([...this.#active.values()].map((active) => active.endpointId));
+    const endpoints = await ble.listEndpoints().catch(() => []);
+    await Promise.all(
+      endpoints
+        .filter((endpoint) => endpoint.profileId === MATTER_BLE_PROFILE.id && !held.has(endpoint.id))
+        .map((endpoint) => ble.deleteEndpoint(endpoint.id).catch(() => undefined)),
+    );
   }
 
   private registerProfile(): void {

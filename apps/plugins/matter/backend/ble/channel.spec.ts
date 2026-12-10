@@ -217,6 +217,24 @@ describe('BleChannel', () => {
     await expect(failing).rejects.toEqual(new CarrierFailure('browser_gone'));
   });
 
+  it('answers with the real cause when the carrier is lost before the attach succeeds', async () => {
+    seam.onAttach = 'error';
+    // Its own counter: a channel of an earlier test may still end while this one runs.
+    const onEnded = jest.fn();
+    const link = channel(onEnded);
+    const opening = link.open();
+    await until(() => seam.attachAttempts >= 1);
+    // The reader session closed while the sidecar's session was not waiting yet: keep attaching.
+    carrier.lose('reader_access_denied');
+    seam.onAttach = 'attach';
+    await opening;
+    seam.request(1, { op: 'connect' });
+    const messages = await seam.waitFor(seam.attachAttempts + 1);
+    expect(messages.at(-1)).toEqual({ type: 'failed', id: 1, reason: 'reader_access_denied' });
+    expect(carrier.calls).not.toContain('connect');
+    await until(() => onEnded.mock.calls.length === 1);
+  });
+
   it('does not attach once closed, and closing is idempotent', async () => {
     const link = channel();
     link.close();

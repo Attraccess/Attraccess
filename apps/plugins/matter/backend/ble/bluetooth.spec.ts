@@ -1,14 +1,35 @@
-import { MATTER_BLE, type CarrierReason } from '@attraccess/matter-contract';
+import {
+  BLE_ATTACH_TIMEOUT_MS,
+  BLE_REQUEST_TIMEOUT_MS,
+  BTP_CLIENT_WINDOW,
+  MATTER_BLE,
+  type CarrierReason,
+} from '@attraccess/matter-contract';
 import { createFakeBleHost, PluginBleErrorCode, type FakeBleHost } from '@attraccess/plugins-backend-sdk';
 import { ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { firstValueFrom, take, toArray } from 'rxjs';
+import type { AuthenticatedRequest } from '@attraccess/plugins-backend-sdk';
+import { relayAnswerSchema } from '../commissioning/schemas';
+import { MATTER_OPERATIONS } from '../permissions';
 import { sidecarSession } from '../testing/commissioning-session.test-utils';
 import { ADMIN, createMatterHarness, type MatterHarness } from '../testing/matter-harness.test-utils';
 import type { BleChannelFactory } from './channel';
 import type { GattCarrier } from './carrier';
 import { MatterBluetoothController } from './controller';
-import { RELAY_HEARTBEAT_GRACE_MS, RELAY_HEARTBEAT_MS, type RelayDownstream } from './browser-relay';
-import { MATTER_BLE_PROFILE, matterDeviceOf, parseCommissionableServiceData } from './service-data';
+import {
+  RELAY_HEARTBEAT_CHECK_MS,
+  RELAY_HEARTBEAT_GRACE_MS,
+  RELAY_REQUEST_TIMEOUT_MS,
+  type RelayDownstream,
+} from './browser-relay';
+import { MatterBleRelayTopics } from './relay-topics';
+import { BROWSER_READY_TIMEOUT_MS } from './service';
+import {
+  MATTER_BLE_NOTIFICATION_QUEUE,
+  MATTER_BLE_PROFILE,
+  matterDeviceOf,
+  parseCommissionableServiceData,
+} from './service-data';
 
 const CODE = '34970112332';
 const DEVICE = 'C0:FF:EE:00:00:01';
@@ -41,6 +62,14 @@ class FakeSidecarSeam {
     const carrier = this.carriers.get(sessionId);
     if (!carrier) throw new Error(`no carrier attached for ${sessionId}`);
     return carrier;
+  }
+}
+
+async function until(condition: () => boolean | Promise<boolean>, timeoutMs = 5_000) {
+  const deadline = Date.now() + timeoutMs;
+  while (!(await condition())) {
+    if (Date.now() > deadline) throw new Error('timed out');
+    await new Promise((resolve) => setTimeout(resolve, 10));
   }
 }
 
@@ -121,6 +150,16 @@ describe('Matter Bluetooth commissioning in the plugin (ATT-1008)', () => {
       ]);
       expect(MATTER_BLE_PROFILE.limits?.maxSessionMs).toBeGreaterThanOrEqual(5 * 60_000 + 60_000);
       expect(h.ble.available).toBe(true);
+    });
+
+    it('queues more indications than the BTP window the sidecar offers', () => {
+      expect(MATTER_BLE_NOTIFICATION_QUEUE).toBeGreaterThan(BTP_CLIENT_WINDOW);
+      expect(MATTER_BLE_PROFILE.limits?.maxNotificationQueue).toBe(MATTER_BLE_NOTIFICATION_QUEUE);
+    });
+
+    it('times out a silent browser before the sidecar does, so it reports browser_gone', () => {
+      expect(RELAY_REQUEST_TIMEOUT_MS).toBeLessThan(BLE_REQUEST_TIMEOUT_MS);
+      expect(BROWSER_READY_TIMEOUT_MS).toBeLessThan(BLE_ATTACH_TIMEOUT_MS);
     });
   });
 
@@ -236,6 +275,89 @@ describe('Matter Bluetooth commissioning in the plugin (ATT-1008)', () => {
       expect(await host.contextFor('matter').listEndpoints()).toEqual([]);
     });
 
+    it('deletes a commissioning endpoint a previous run left behind, and the new attempt succeeds', async () => {
+      const ble = host.contextFor('matter');
+      // A crash between create and delete: the host keeps the endpoint, nothing in this run holds it.
+      const leftover = await ble.createEndpoint({
+        readerId: 1,
+        address: DEVICE,
+        addressType: 'random',
+        profileId: MATTER_BLE_PROFILE.id,
+        label: 'Matter leftover',
+      });
+      const started = await startReader();
+      await flush();
+      await expect(seam.carrier(started.id).connect()).resolves.toEqual({ mtu: 247 });
+      const endpoints = await ble.listEndpoints();
+      expect(endpoints).toHaveLength(1);
+      expect(endpoints[0].id).not.toBe(leftover.id);
+    });
+
+    it('deletes the endpoint when the sidecar ends the session on its own', async () => {
+      const started = await startReader();
+      await flush();
+      await seam.carrier(started.id).connect();
+      // The sidecar fails the session (no cancel from here): the settlement ends it on the next poll.
+      session = { ...session, state: 'failed', failure: { code: 'pase_failed' } };
+      await until(async () => (await host.contextFor('matter').listEndpoints()).length === 0);
+      expect(host.openSessions()).toEqual([]);
+      expect(h.commissioning.get(started.id, ADMIN.userId)).toMatchObject({ state: 'failed' });
+    });
+
+    it('ends the reader session silently when the sidecar asks for the disconnect', async () => {
+      const started = await startReader();
+      await flush();
+      const carrier = seam.carrier(started.id);
+      await carrier.connect();
+      await carrier.disconnect();
+      await host.advance(0);
+      await flush();
+      // A requested disconnect is no lost link.
+      expect(seam.lost).toEqual([]);
+      await expect(carrier.write(Uint8Array.of(1, 0, 0, 0))).rejects.toMatchObject({ reason: 'disconnected' });
+    });
+
+    it('deletes the endpoints and closes the reader session when the plugin stops', async () => {
+      await startReader();
+      await flush();
+      expect(host.openSessions()).toHaveLength(1);
+      await h.ble.onModuleDestroy();
+      expect(await host.contextFor('matter').listEndpoints()).toEqual([]);
+      await host.advance(0);
+      expect(host.openSessions()).toEqual([]);
+    });
+
+    it('deletes the endpoint when the session expires', async () => {
+      const expiring = createMatterHarness({
+        ble: host.contextFor('matter'),
+        bleChannels: seam.factory,
+        timing: { maxMs: 50 },
+      });
+      try {
+        expiring.fake.handlers['commissioning.start'] = () => (session = sidecarSession());
+        expiring.fake.handlers['commissioning.get'] = () => session;
+        expiring.fake.handlers['commissioning.cancel'] = () =>
+          (session = { ...session, state: 'failed', failure: { code: 'cancelled' } });
+        const started = await expiring.commissioning.start(
+          {
+            setupCode: CODE,
+            bluetooth: {
+              carrier: 'reader',
+              readerId: 1,
+              device: { address: DEVICE, addressType: 'random' },
+              wifi: { ssid: SSID, passphrase: PASSPHRASE },
+            },
+          },
+          ADMIN,
+        );
+        expect(await host.contextFor('matter').listEndpoints()).toHaveLength(1);
+        await until(async () => (await host.contextFor('matter').listEndpoints()).length === 0);
+        expect(expiring.commissioning.get(started.id, ADMIN.userId)).toMatchObject({ state: 'interrupted' });
+      } finally {
+        await expiring.close();
+      }
+    });
+
     it('reports another plugin owning the address as an endpoint conflict', async () => {
       const other = host.contextFor('other-plugin');
       other.registerProfile({ ...MATTER_BLE_PROFILE });
@@ -296,16 +418,19 @@ describe('Matter Bluetooth commissioning in the plugin (ATT-1008)', () => {
       await expect(written).resolves.toBeUndefined();
     });
 
-    it('ends the relay when the browser misses its heartbeats (closed tab, refresh, logout)', async () => {
+    it('ends the relay 10 to 15 s after the last heartbeat (closed tab, refresh, logout)', async () => {
       jest.useFakeTimers();
       try {
         const { started, relayId } = await startBrowser();
         h.ble.ready(relayId, ADMIN.userId);
-        await jest.advanceTimersByTimeAsync(RELAY_HEARTBEAT_MS);
+        await jest.advanceTimersByTimeAsync(5_000);
         h.ble.heartbeat(relayId, ADMIN.userId);
+        // The tab heartbeats every 5 s: two missed ones are not enough yet.
+        await jest.advanceTimersByTimeAsync(10_000);
         expect(seam.lost).toEqual([]);
-        await jest.advanceTimersByTimeAsync(RELAY_HEARTBEAT_GRACE_MS + RELAY_HEARTBEAT_MS);
+        await jest.advanceTimersByTimeAsync(5_000);
         expect(seam.lost).toEqual([{ sessionId: started.id, reason: 'browser_gone' }]);
+        expect(RELAY_HEARTBEAT_GRACE_MS + RELAY_HEARTBEAT_CHECK_MS).toBeLessThanOrEqual(15_000);
         expect(() => h.ble.relay(relayId, ADMIN.userId)).toThrow(NotFoundException);
       } finally {
         jest.useRealTimers();
@@ -316,7 +441,7 @@ describe('Matter Bluetooth commissioning in the plugin (ATT-1008)', () => {
       jest.useFakeTimers();
       try {
         const { started, relayId } = await startBrowser();
-        await jest.advanceTimersByTimeAsync(RELAY_HEARTBEAT_GRACE_MS + RELAY_HEARTBEAT_MS);
+        await jest.advanceTimersByTimeAsync(RELAY_HEARTBEAT_GRACE_MS + RELAY_HEARTBEAT_CHECK_MS);
         // Before ATT-1008 QA the sidecar got no carrier at all and ended the session on its own timeout (carrier_error).
         await expect(seam.carrier(started.id).connect()).rejects.toMatchObject({ reason: 'browser_gone' });
         expect(h.ble.relay(relayId, ADMIN.userId).lostReason).toBe('browser_gone');
@@ -336,11 +461,135 @@ describe('Matter Bluetooth commissioning in the plugin (ATT-1008)', () => {
       expect(seam.lost).toEqual([{ sessionId: started.id, reason: 'browser_failed' }]);
     });
 
-    it('ends the relay when the session is cancelled', async () => {
+    it('ends the relay when the session is cancelled, telling the browser to release, without a lost link', async () => {
       const { started, relayId } = await startBrowser();
+      const downstream = firstValueFrom(h.ble.downstream(relayId).topic.pipe(toArray()));
+      h.ble.ready(relayId, ADMIN.userId);
+      await flush();
+      expect(seam.carriers.has(started.id)).toBe(true);
       await h.commissioning.cancel(started.id, ADMIN.userId);
       await flush();
       expect(() => h.ble.relay(relayId, ADMIN.userId)).toThrow(NotFoundException);
+      expect(await downstream).toEqual([{ type: 'hello' }, { type: 'release' }]);
+      expect(seam.lost).toEqual([]);
+    });
+
+    it('does not report a disconnect the sidecar asked for as a lost link', async () => {
+      const { started, relayId } = await startBrowser();
+      h.ble.ready(relayId, ADMIN.userId);
+      await flush();
+      const carrier = seam.carrier(started.id);
+      const disconnected = carrier.disconnect();
+      await flush();
+      h.ble.answer(relayId, ADMIN.userId, { type: 'result', id: 1 });
+      await disconnected;
+      expect(seam.lost).toEqual([]);
+      expect(h.ble.relay(relayId, ADMIN.userId).lostReason).toBe('disconnected');
+    });
+
+    it('ends the relay when the session expires', async () => {
+      const expiring = createMatterHarness({
+        ble: host.contextFor('matter'),
+        bleChannels: seam.factory,
+        timing: { maxMs: 50 },
+      });
+      try {
+        expiring.fake.handlers['commissioning.start'] = () => (session = sidecarSession());
+        expiring.fake.handlers['commissioning.get'] = () => session;
+        expiring.fake.handlers['commissioning.cancel'] = () =>
+          (session = { ...session, state: 'failed', failure: { code: 'cancelled' } });
+        const started = await expiring.commissioning.start(
+          {
+            setupCode: CODE,
+            bluetooth: { carrier: 'browser', device: {}, wifi: { ssid: SSID, passphrase: PASSPHRASE } },
+          },
+          ADMIN,
+        );
+        const relayId = started.bluetooth?.relayId as string;
+        await until(async () => expiring.commissioning.get(started.id, ADMIN.userId).state !== 'pending');
+        expect(expiring.commissioning.get(started.id, ADMIN.userId)).toMatchObject({ state: 'interrupted' });
+        expect(() => expiring.ble.relay(relayId, ADMIN.userId)).toThrow(NotFoundException);
+      } finally {
+        await expiring.close();
+      }
+    });
+
+    it('ends every relay when the plugin stops', async () => {
+      const { relayId } = await startBrowser();
+      const downstream = firstValueFrom(h.ble.downstream(relayId).topic.pipe(toArray()));
+      await h.ble.onModuleDestroy();
+      expect(await downstream).toEqual([{ type: 'hello' }, { type: 'release' }]);
+      expect(() => h.ble.relay(relayId, ADMIN.userId)).toThrow(NotFoundException);
+    });
+
+    it('maps a cause the browser does not know to browser_failed, and refuses oversized values', () => {
+      expect(relayAnswerSchema.parse({ type: 'lost', reason: 'cosmic_rays' })).toEqual({
+        type: 'lost',
+        reason: 'browser_failed',
+      });
+      expect(relayAnswerSchema.parse({ type: 'failed', id: 1, reason: 'disconnected' })).toMatchObject({
+        reason: 'disconnected',
+      });
+      const segment = Buffer.alloc(244).toString('base64');
+      expect(relayAnswerSchema.safeParse({ type: 'indication', value: segment }).success).toBe(true);
+      // matter.js accepts indications up to 3 bytes over the segment size; the sidecar checks the exact byte count.
+      expect(
+        relayAnswerSchema.safeParse({ type: 'indication', value: Buffer.alloc(247).toString('base64') }).success,
+      ).toBe(true);
+      const tooLong = Buffer.alloc(250).toString('base64');
+      expect(relayAnswerSchema.safeParse({ type: 'indication', value: tooLong }).success).toBe(false);
+      const c3 = Buffer.alloc(512).toString('base64');
+      expect(relayAnswerSchema.safeParse({ type: 'result', id: 1, value: c3 }).success).toBe(true);
+      const c3TooLong = Buffer.alloc(514).toString('base64');
+      expect(relayAnswerSchema.safeParse({ type: 'result', id: 1, value: c3TooLong }).success).toBe(false);
+    });
+
+    it("refuses another user's heartbeat on the relay route", async () => {
+      const { relayId } = await startBrowser();
+      const controller = new MatterBluetoothController(h.ble);
+      const as = (id: number) => ({ user: { id } }) as unknown as AuthenticatedRequest;
+      expect(() => controller.heartbeat(relayId, as(OTHER_USER))).toThrow(ForbiddenException);
+      expect(() => controller.heartbeat(relayId, as(ADMIN.userId))).not.toThrow();
+    });
+
+    describe('the relay live topic', () => {
+      type Registration = { authorize: (request: { identifier?: string }, user: unknown) => void };
+      const authorizer = () => {
+        let registration: Registration | undefined;
+        const context = {
+          ...h.context,
+          liveUpdates: {
+            register: (definition: Registration) => {
+              registration = definition;
+              return () => undefined;
+            },
+          },
+        };
+        const topics = new MatterBleRelayTopics(context as never, h.ble);
+        topics.onModuleInit();
+        if (!registration) throw new Error('the relay topic was not registered');
+        return registration.authorize;
+      };
+      const user = (id: number, permissions: readonly string[] = MATTER_OPERATIONS.liveBluetoothRelay) => ({
+        id,
+        effectivePermissions: new Set(permissions),
+      });
+
+      it('admits the owner of the relay', async () => {
+        const { relayId } = await startBrowser();
+        expect(() => authorizer()({ identifier: relayId }, user(ADMIN.userId))).not.toThrow();
+      });
+
+      it('refuses another user, a missing permission and an unknown relay', async () => {
+        const { relayId } = await startBrowser();
+        const authorize = authorizer();
+        expect(() => authorize({ identifier: relayId }, user(OTHER_USER))).toThrow(ForbiddenException);
+        expect(() => authorize({ identifier: relayId }, user(ADMIN.userId, []))).toThrow(ForbiddenException);
+        expect(() => authorize({ identifier: '00000000-0000-4000-8000-000000000000' }, user(ADMIN.userId))).toThrow(
+          NotFoundException,
+        );
+        expect(() => authorize({ identifier: 'not-a-uuid' }, user(ADMIN.userId))).toThrow(NotFoundException);
+      });
     });
   });
 

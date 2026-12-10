@@ -1,4 +1,10 @@
-import { decodeGattValue, encodeGattValue, type CarrierReason, type GattRequest } from '@attraccess/matter-contract';
+import {
+  BLE_REQUEST_TIMEOUT_MS,
+  decodeGattValue,
+  encodeGattValue,
+  type CarrierReason,
+  type GattRequest,
+} from '@attraccess/matter-contract';
 import { Subject, type Observable } from 'rxjs';
 import { CarrierFailure, type GattCarrier } from './carrier';
 
@@ -12,11 +18,19 @@ type Pending = {
   timer: NodeJS.Timeout;
 };
 
-/** How long the browser has to answer one GATT request (a connect takes longest). */
-export const RELAY_REQUEST_TIMEOUT_MS = 45_000;
-/** The browser sends a heartbeat this often; the relay ends itself after twice the grace. */
-export const RELAY_HEARTBEAT_MS = 5_000;
-export const RELAY_HEARTBEAT_GRACE_MS = 15_000;
+/**
+ * How long the browser has to answer one GATT request (a connect takes longest). Strictly below the sidecar's own
+ * request timeout, so a silent tab ends here first and the sidecar reports `browser_gone`, not `carrier_error`.
+ */
+export const RELAY_REQUEST_TIMEOUT_MS = BLE_REQUEST_TIMEOUT_MS - 5_000;
+/**
+ * The browser sends a heartbeat every 5 s. The relay checks this often and ends itself once no heartbeat came for the
+ * grace period: a closed tab, a refresh or a logout ends the session 10 to 12.5 s after its last heartbeat.
+ */
+export const RELAY_HEARTBEAT_CHECK_MS = 2_500;
+export const RELAY_HEARTBEAT_GRACE_MS = 10_000;
+/** The ATT MTU when the browser does not report one: Web Bluetooth hides it, and BLE 4.2+ devices negotiate 247. */
+const DEFAULT_ATT_MTU = 247;
 /** No relay outlives a commissioning attempt, whatever the browser does. */
 export const RELAY_MAX_AGE_MS = 12 * 60_000;
 
@@ -45,7 +59,7 @@ export class BrowserRelay implements GattCarrier {
   readonly #heartbeat: NodeJS.Timeout;
   readonly #expiry: NodeJS.Timeout;
 
-  constructor(options: { id: string; sessionId: string; userId: number; now?: () => number }) {
+  constructor(options: { id: string; sessionId: string; userId: number }) {
     this.id = options.id;
     this.sessionId = options.sessionId;
     this.userId = options.userId;
@@ -55,7 +69,7 @@ export class BrowserRelay implements GattCarrier {
     });
     // Nobody may be waiting when the relay ends unready; the rejection is read through waitReady only.
     this.#readyPromise.catch(() => undefined);
-    this.#heartbeat = setInterval(() => this.checkHeartbeat(), RELAY_HEARTBEAT_MS);
+    this.#heartbeat = setInterval(() => this.checkHeartbeat(), RELAY_HEARTBEAT_CHECK_MS);
     this.#heartbeat.unref();
     this.#expiry = setTimeout(() => this.end('browser_gone'), RELAY_MAX_AGE_MS);
     this.#expiry.unref();
@@ -99,7 +113,7 @@ export class BrowserRelay implements GattCarrier {
     // Only wait when not ready yet: requests must reach the browser in call order.
     if (!this.#ready) await this.waitReady(signal ?? new AbortController().signal);
     const answer = await this.request({ op: 'connect' });
-    return { mtu: answer.mtu ?? 244 };
+    return { mtu: answer.mtu ?? DEFAULT_ATT_MTU };
   }
 
   async write(segment: Uint8Array): Promise<void> {
@@ -114,7 +128,8 @@ export class BrowserRelay implements GattCarrier {
   async disconnect(): Promise<void> {
     if (this.#lostReason) return;
     await this.request({ op: 'disconnect' }).catch(() => undefined);
-    this.end('disconnected');
+    // A requested disconnect is no loss: the carrier ends without telling its lost listeners.
+    this.finish('disconnected', false);
   }
 
   onIndication(listener: (segment: Uint8Array) => void): void {
@@ -155,8 +170,18 @@ export class BrowserRelay implements GattCarrier {
     });
   }
 
-  /** Ends the relay once: pending requests reject, the browser is told to release, the cause is reported. */
+  /** The relay lost its browser on its own: it ends once and reports the cause to its lost listeners. */
   end(reason: CarrierReason): void {
+    this.finish(reason, true);
+  }
+
+  /** The session that owns the relay ends it: the browser is told to release, nobody hears of a loss. */
+  release(): void {
+    this.finish('browser_gone', false);
+  }
+
+  /** Ends the relay once: pending requests reject, the browser is told to release, the cause is kept. */
+  private finish(reason: CarrierReason, notify: boolean): void {
     if (this.#lostReason) return;
     this.#lostReason = reason;
     clearInterval(this.#heartbeat);
@@ -169,7 +194,7 @@ export class BrowserRelay implements GattCarrier {
     if (!this.#ready) this.#readyReject?.(new CarrierFailure(reason));
     this.downstream.next({ type: 'release' });
     this.downstream.complete();
-    for (const listener of this.#lost) listener(reason);
+    if (notify) for (const listener of this.#lost) listener(reason);
   }
 
   get lostReason(): CarrierReason | undefined {

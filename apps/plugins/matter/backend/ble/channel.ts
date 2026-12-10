@@ -1,4 +1,5 @@
 import {
+  BLE_ATTACH_TIMEOUT_MS,
   BLE_CHANNEL_PATH,
   MAX_BLE_CHANNEL_MESSAGE_BYTES,
   WIRE_VERSION,
@@ -13,7 +14,7 @@ import { randomUUID } from 'node:crypto';
 import { WebSocket } from 'ws';
 import type { ChannelTarget } from '../client/connection';
 import { eventsUrl, parseEndpoint } from '../client/url';
-import { CarrierFailure, type GattCarrier } from './carrier';
+import { CarrierFailure, FailedCarrier, type GattCarrier } from './carrier';
 
 /** One session's link to the sidecar's BLE seam: open attaches the carrier, close drops it (the carrier's loss). */
 export interface BleSidecarChannel {
@@ -34,7 +35,6 @@ export const webSocketBleChannels: BleChannelFactory = ({ target, sessionId, car
 
 /** The sidecar accepts an attach only once its Bluetooth session waits for one; a start may still be racing it. */
 const ATTACH_RETRY_MS = 500;
-const ATTACH_TIMEOUT_MS = 30_000;
 
 /**
  * One plugin↔sidecar BLE channel: attaches one commissioning session and answers its GATT requests through the given
@@ -45,15 +45,25 @@ export class BleChannel implements BleSidecarChannel {
   #socket: WebSocket | undefined;
   #send: ((message: BleClientMessage) => void) | undefined;
   #closed = false;
+  #attached = false;
+  /** The carrier that answers the sidecar; replaced by a failed one when the link is lost before the attach. */
+  #carrier: GattCarrier;
 
   constructor(
     private readonly target: ChannelTarget,
     private readonly sessionId: string,
-    private readonly carrier: GattCarrier,
+    carrier: GattCarrier,
     private readonly onEnded: () => void,
   ) {
-    this.carrier.onIndication((segment) => this.#send?.({ type: 'indication', value: encodeGattValue(segment) }));
-    this.carrier.onLost((reason) => {
+    this.#carrier = carrier;
+    carrier.onIndication((segment) => this.#send?.({ type: 'indication', value: encodeGattValue(segment) }));
+    carrier.onLost((reason) => {
+      // Before the attach, the sidecar's session still waits for a carrier: keep trying to attach, and answer its
+      // first request with the real cause instead of leaving it to its attach timeout (`carrier_error`).
+      if (!this.#attached) {
+        this.#carrier = new FailedCarrier(reason);
+        return;
+      }
       this.#send?.({ type: 'lost', reason });
       this.end();
     });
@@ -61,7 +71,7 @@ export class BleChannel implements BleSidecarChannel {
 
   /** Attaches, retrying while the sidecar's session is not waiting for a carrier yet. Resolves once attached. */
   async open(signal?: AbortSignal): Promise<void> {
-    const deadline = Date.now() + ATTACH_TIMEOUT_MS;
+    const deadline = Date.now() + BLE_ATTACH_TIMEOUT_MS;
     let lastReason: CarrierReason = 'carrier_error';
     while (!this.#closed && !signal?.aborted) {
       try {
@@ -119,6 +129,7 @@ export class BleChannel implements BleSidecarChannel {
         if (!message || message.type === 'error') return fail();
         if (message.type === 'attached') {
           attached = true;
+          this.#attached = true;
           signal?.removeEventListener('abort', onAbort);
           resolve();
           return;
@@ -138,19 +149,19 @@ export class BleChannel implements BleSidecarChannel {
     try {
       switch (request.op) {
         case 'connect': {
-          const { mtu } = await this.carrier.connect();
+          const { mtu } = await this.#carrier.connect();
           send({ type: 'connected', id, mtu });
           return;
         }
         case 'write':
-          await this.carrier.write(decodeGattValue(request.value));
+          await this.#carrier.write(decodeGattValue(request.value));
           send({ type: 'done', id });
           return;
         case 'read':
-          send({ type: 'done', id, value: encodeGattValue(await this.carrier.read()) });
+          send({ type: 'done', id, value: encodeGattValue(await this.#carrier.read()) });
           return;
         case 'disconnect':
-          await this.carrier.disconnect();
+          await this.#carrier.disconnect();
           send({ type: 'done', id });
           this.end();
           return;
@@ -168,7 +179,7 @@ export class BleChannel implements BleSidecarChannel {
     this.#send = undefined;
     this.#socket?.close();
     this.#socket = undefined;
-    this.carrier.disconnect().catch(() => undefined);
+    this.#carrier.disconnect().catch(() => undefined);
     this.onEnded();
   }
 }

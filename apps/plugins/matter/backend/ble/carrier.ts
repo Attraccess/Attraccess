@@ -53,3 +53,30 @@ export class CarrierFailure extends Error {
     this.name = 'CarrierFailure';
   }
 }
+
+/**
+ * A carrier that already failed with a known cause: the reader could not open a session, the tab never subscribed, or
+ * the link was lost before the sidecar's channel attached. Every operation fails with that cause, so the sidecar
+ * reports it instead of running into its own attach or request timeout.
+ */
+export class FailedCarrier implements GattCarrier {
+  constructor(readonly reason: CarrierReason) {}
+  connect(): Promise<{ mtu: number }> {
+    return Promise.reject(new CarrierFailure(this.reason));
+  }
+  write(): Promise<void> {
+    return Promise.reject(new CarrierFailure(this.reason));
+  }
+  read(): Promise<Uint8Array> {
+    return Promise.reject(new CarrierFailure(this.reason));
+  }
+  async disconnect(): Promise<void> {
+    // Nothing to disconnect.
+  }
+  onIndication(): void {
+    // Never any.
+  }
+  onLost(): void {
+    // It has nothing left to lose: every operation already fails with its cause.
+  }
+}

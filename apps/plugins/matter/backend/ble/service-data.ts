@@ -1,10 +1,19 @@
 import type { PluginBleAdvertisement, PluginBleProfileDefinition } from '@attraccess/plugins-backend-sdk';
-import { MATTER_BLE } from '@attraccess/matter-contract';
+import {
+  BTP_CLIENT_WINDOW,
+  MATTER_BLE,
+  MAX_BTP_INDICATION_BYTES,
+  MAX_BTP_SEGMENT_BYTES,
+  MAX_C3_BYTES,
+} from '@attraccess/matter-contract';
 
 /** Bluetooth commissioning sessions can run up to the commissioning deadline (5 min) plus margin. */
 export const MATTER_BLE_SESSION_MS = 10 * 60_000;
-/** The BTP window is 4; a larger queue keeps it full while the plugin drains it. */
-export const MATTER_BLE_NOTIFICATION_QUEUE = 8;
+/**
+ * The sidecar offers the device a BTP receive window of `BTP_CLIENT_WINDOW` segments; the reader's indication queue
+ * holds twice that, so a full window never overflows it while the plugin drains it.
+ */
+export const MATTER_BLE_NOTIFICATION_QUEUE = 2 * BTP_CLIENT_WINDOW;
 
 /**
  * The Matter commissioning profile: the BTP characteristics of service FFF6 and nothing else. C1 is a write with
@@ -18,9 +27,9 @@ export const MATTER_BLE_PROFILE: PluginBleProfileDefinition = {
     {
       uuid: MATTER_BLE.serviceUuid,
       characteristics: [
-        { key: 'c1', uuid: MATTER_BLE.c1, operations: ['write'], maxWriteBytes: 244 },
-        { key: 'c2', uuid: MATTER_BLE.c2, operations: ['indicate'], maxNotificationBytes: 244 },
-        { key: 'c3', uuid: MATTER_BLE.c3, operations: ['read'], maxReadBytes: 512 },
+        { key: 'c1', uuid: MATTER_BLE.c1, operations: ['write'], maxWriteBytes: MAX_BTP_SEGMENT_BYTES },
+        { key: 'c2', uuid: MATTER_BLE.c2, operations: ['indicate'], maxNotificationBytes: MAX_BTP_INDICATION_BYTES },
+        { key: 'c3', uuid: MATTER_BLE.c3, operations: ['read'], maxReadBytes: MAX_C3_BYTES },
       ],
     },
   ],

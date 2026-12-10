@@ -16,6 +16,8 @@ export class ReaderGattCarrier implements GattCarrier {
 
   constructor(private readonly session: PluginBleSession) {
     void session.closed.then(({ reason }) => {
+      // The close this carrier asked for is no loss.
+      if (this.#ended) return;
       // The administrator turned plugin access off: that is its own actionable cause, not a plain disconnect.
       this.lose(reason === 'reader-access-revoked' ? 'reader_access_denied' : 'disconnected');
     });
@@ -51,8 +53,10 @@ export class ReaderGattCarrier implements GattCarrier {
     }
   }
 
+  /** A requested disconnect: ends silently (no lost listener hears of it), and later operations fail. */
   async disconnect(): Promise<void> {
     this.#ended = true;
+    this.#lostReason ??= 'disconnected';
     await this.#stream?.unsubscribe().catch(() => undefined);
     await this.session.close().catch(() => undefined);
   }
@@ -67,7 +71,7 @@ export class ReaderGattCarrier implements GattCarrier {
 
   /** The session is gone (its end, a failed request): report the cause once. */
   lose(reason: CarrierReason): void {
-    if (this.#lostReason) return;
+    if (this.#lostReason || this.#ended) return;
     this.#lostReason = reason;
     for (const listener of this.#lost) listener(reason);
   }
