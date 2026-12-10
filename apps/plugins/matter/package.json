@@ -40,7 +40,8 @@
       "PLUGIN_STORAGE",
       "MANAGE_SECRETS",
       "SEND_NOTIFICATIONS",
-      "READ_USERS"
+      "READ_USERS",
+      "BLE_TRANSPORT"
     ],
     "sdk": {
       "backend": "^2.0.0-0",

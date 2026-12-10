@@ -16,5 +16,5 @@
   "attraccessVersion": {
     "min": "2.0.0-0"
   },
-  "permissions": ["PLUGIN_STORAGE", "MANAGE_SECRETS", "SEND_NOTIFICATIONS", "READ_USERS"]
+  "permissions": ["PLUGIN_STORAGE", "MANAGE_SECRETS", "SEND_NOTIFICATIONS", "READ_USERS", "BLE_TRANSPORT"]
 }

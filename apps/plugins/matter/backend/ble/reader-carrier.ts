@@ -1,0 +1,92 @@
+import type { CarrierReason } from '@attraccess/matter-contract';
+import type { PluginBleNotificationStream, PluginBleSession } from '@attraccess/plugins-backend-sdk';
+import { CarrierFailure, carrierReasonOf, type GattCarrier } from './carrier';
+
+/**
+ * A carrier over the plugin BLE transport: one Attractap reader or BLE Bridge session. The session is opened before
+ * the carrier is built (the connect), so `connect` only subscribes to C2. Writes go to C1 with response, reads to C3.
+ * The first failure or session end loses the carrier with its cause; the owner closes and deletes the endpoint.
+ */
+export class ReaderGattCarrier implements GattCarrier {
+  readonly #lost = new Set<(reason: CarrierReason) => void>();
+  #indication: ((segment: Uint8Array) => void) | undefined;
+  #stream: PluginBleNotificationStream | undefined;
+  #lostReason: CarrierReason | undefined;
+  #ended = false;
+
+  constructor(private readonly session: PluginBleSession) {
+    void session.closed.then(({ reason }) => {
+      // The administrator turned plugin access off: that is its own actionable cause, not a plain disconnect.
+      this.lose(reason === 'reader-access-revoked' ? 'reader_access_denied' : 'disconnected');
+    });
+  }
+
+  async connect(signal?: AbortSignal): Promise<{ mtu: number }> {
+    if (this.#lostReason) throw new CarrierFailure(this.#lostReason);
+    try {
+      this.#stream = await this.session.subscribe('c2', signal ? { signal } : undefined);
+    } catch (error) {
+      throw this.fail(error);
+    }
+    void this.consume(this.#stream);
+    return { mtu: this.session.mtu };
+  }
+
+  async write(segment: Uint8Array): Promise<void> {
+    if (this.#lostReason) throw new CarrierFailure(this.#lostReason);
+    try {
+      // BTP C1 is a write with response: the device acknowledges each fragment at the ATT level.
+      await this.session.write('c1', segment);
+    } catch (error) {
+      throw this.fail(error);
+    }
+  }
+
+  async read(): Promise<Uint8Array> {
+    if (this.#lostReason) throw new CarrierFailure(this.#lostReason);
+    try {
+      return await this.session.read('c3');
+    } catch (error) {
+      throw this.fail(error);
+    }
+  }
+
+  async disconnect(): Promise<void> {
+    this.#ended = true;
+    await this.#stream?.unsubscribe().catch(() => undefined);
+    await this.session.close().catch(() => undefined);
+  }
+
+  onIndication(listener: (segment: Uint8Array) => void): void {
+    this.#indication = listener;
+  }
+
+  onLost(listener: (reason: CarrierReason) => void): void {
+    this.#lost.add(listener);
+  }
+
+  /** The session is gone (its end, a failed request): report the cause once. */
+  lose(reason: CarrierReason): void {
+    if (this.#lostReason) return;
+    this.#lostReason = reason;
+    for (const listener of this.#lost) listener(reason);
+  }
+
+  private async consume(stream: PluginBleNotificationStream): Promise<void> {
+    try {
+      for await (const notification of stream) {
+        if (this.#lostReason) return;
+        this.#indication?.(notification.value);
+      }
+    } catch {
+      // A broken stream is a lost link; `session.closed` reports the specific cause.
+      if (!this.#ended) this.lose('disconnected');
+    }
+  }
+
+  private fail(error: unknown): CarrierFailure {
+    const reason = carrierReasonOf(error);
+    this.lose(reason);
+    return new CarrierFailure(reason, { cause: error });
+  }
+}

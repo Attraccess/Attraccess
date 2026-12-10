@@ -1,0 +1,90 @@
+import { Auth, type AuthenticatedRequest, NotAnMcpTool } from '@attraccess/plugins-backend-sdk';
+import { PluginBleError } from '@attraccess/plugins-backend-sdk';
+import { BadRequestException, Body, Controller, Get, HttpCode, Inject, Param, Post, Req } from '@nestjs/common';
+import type { z } from 'zod';
+import { validationMessages } from '../connection/validation';
+import { relayAnswerSchema, relayIdSchema, scanSchema } from '../commissioning/schemas';
+import { conflict } from '../fabric/errors';
+import { MATTER_OPERATIONS } from '../permissions';
+import { carrierReasonOf } from './carrier';
+import { MatterBleService, PluginBleUnavailableError } from './service';
+
+function parse<S extends z.ZodType>(schema: S, value: unknown, where = 'body'): z.infer<S> {
+  const parsed = schema.safeParse(value);
+  // Messages only: GATT bytes are never echoed back.
+  if (!parsed.success) throw new BadRequestException(validationMessages(parsed.error, where));
+  return parsed.data;
+}
+
+/** A transport failure as a typed cause the page explains (busy, offline, firmware, access, range). */
+function scanFailure(error: unknown): never {
+  if (error instanceof PluginBleUnavailableError) {
+    throw conflict('ble_unavailable', 'This Attraccess host does not offer Bluetooth commissioning.');
+  }
+  if (error instanceof PluginBleError) {
+    throw conflict(`carrier_${carrierReasonOf(error)}`, 'The reader could not scan for Bluetooth devices.');
+  }
+  throw error;
+}
+
+/**
+ * Bluetooth commissioning (ATT-1008): the readers and the reader scan, and the upstream half of the browser relay. The
+ * relay's requests go down on the `ble-relay` live topic; the tab answers here. Every call checks that the relay
+ * belongs to the caller. The host's cross-site write guard refuses POSTs from websites it does not approve (Origin).
+ */
+@Controller('matter/commissioning/bluetooth')
+export class MatterBluetoothController {
+  constructor(@Inject(MatterBleService) private readonly ble: MatterBleService) {}
+
+  /** Whether this host can carry Bluetooth, and the readers open for plugins (unavailable ones stay listed). */
+  @Auth(...MATTER_OPERATIONS.commissioningBluetooth)
+  @Get('readers')
+  async readers() {
+    if (!this.ble.available) return { available: false, readers: [] };
+    try {
+      return { available: true, readers: await this.ble.listReaders() };
+    } catch (error) {
+      return scanFailure(error);
+    }
+  }
+
+  /** Scans one reader for Matter commissionable devices (at most 10 s). */
+  @Auth(...MATTER_OPERATIONS.commissioningBluetooth)
+  @Post('scan')
+  @HttpCode(200)
+  async scan(@Body() body: unknown) {
+    const { readerId } = parse(scanSchema, body);
+    try {
+      return { devices: await this.ble.scan(readerId) };
+    } catch (error) {
+      return scanFailure(error);
+    }
+  }
+
+  /** The tab subscribed to the relay topic: the sidecar may now send GATT requests. */
+  @Auth(...MATTER_OPERATIONS.commissioningBluetooth)
+  @Post('relays/:relayId/ready')
+  @HttpCode(204)
+  @NotAnMcpTool('Browser Bluetooth relay: only the tab that holds the GATT connection calls it')
+  ready(@Param('relayId') relayId: string, @Req() request: AuthenticatedRequest): void {
+    this.ble.ready(parse(relayIdSchema, relayId, 'relayId'), request.user.id);
+  }
+
+  /** The tab is still there. Missing heartbeats end the relay within 15 s. */
+  @Auth(...MATTER_OPERATIONS.commissioningBluetooth)
+  @Post('relays/:relayId/heartbeat')
+  @HttpCode(204)
+  @NotAnMcpTool('Browser Bluetooth relay: only the tab that holds the GATT connection calls it')
+  heartbeat(@Param('relayId') relayId: string, @Req() request: AuthenticatedRequest): void {
+    this.ble.heartbeat(parse(relayIdSchema, relayId, 'relayId'), request.user.id);
+  }
+
+  /** A GATT answer, an indication or the lost link. */
+  @Auth(...MATTER_OPERATIONS.commissioningBluetooth)
+  @Post('relays/:relayId/answers')
+  @HttpCode(204)
+  @NotAnMcpTool('Browser Bluetooth relay: only the tab that holds the GATT connection calls it')
+  answer(@Param('relayId') relayId: string, @Body() body: unknown, @Req() request: AuthenticatedRequest): void {
+    this.ble.answer(parse(relayIdSchema, relayId, 'relayId'), request.user.id, parse(relayAnswerSchema, body));
+  }
+}

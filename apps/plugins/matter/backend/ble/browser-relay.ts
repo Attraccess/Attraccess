@@ -1,0 +1,188 @@
+import { decodeGattValue, encodeGattValue, type CarrierReason, type GattRequest } from '@attraccess/matter-contract';
+import { Subject, type Observable } from 'rxjs';
+import { CarrierFailure, type GattCarrier } from './carrier';
+
+/** Downstream messages of a browser relay: one GATT request at a time on the live topic. */
+export type RelayDownstream =
+  { type: 'hello' } | { type: 'request'; id: number; request: GattRequest } | { type: 'release' };
+
+type Pending = {
+  resolve: (answer: { mtu?: number; value?: Uint8Array }) => void;
+  reject: (error: Error) => void;
+  timer: NodeJS.Timeout;
+};
+
+/** How long the browser has to answer one GATT request (a connect takes longest). */
+export const RELAY_REQUEST_TIMEOUT_MS = 45_000;
+/** The browser sends a heartbeat this often; the relay ends itself after twice the grace. */
+export const RELAY_HEARTBEAT_MS = 5_000;
+export const RELAY_HEARTBEAT_GRACE_MS = 15_000;
+/** No relay outlives a commissioning attempt, whatever the browser does. */
+export const RELAY_MAX_AGE_MS = 12 * 60_000;
+
+/**
+ * The sidecar's carrier on the browser path: the administrator's tab moves the GATT bytes. The relay is bound to one
+ * signed-in user, one commissioning session and an unguessable id. Missing heartbeats (a closed tab, a refresh or a
+ * logout) end it within the grace period, so the relay never keeps a session alive on its own.
+ */
+export class BrowserRelay implements GattCarrier {
+  readonly id: string;
+  readonly sessionId: string;
+  readonly userId: number;
+  readonly downstream = new Subject<RelayDownstream>();
+
+  readonly #pending = new Map<number, Pending>();
+  readonly #lost = new Set<(reason: CarrierReason) => void>();
+  #indication: ((segment: Uint8Array) => void) | undefined;
+  #lostReason: CarrierReason | undefined;
+  #nextId = 1;
+  #lastHeartbeat = Date.now();
+  #ready = false;
+  #readyResolve: (() => void) | undefined;
+  readonly #readyPromise: Promise<void>;
+  readonly #heartbeat: NodeJS.Timeout;
+  readonly #expiry: NodeJS.Timeout;
+
+  constructor(options: { id: string; sessionId: string; userId: number; now?: () => number }) {
+    this.id = options.id;
+    this.sessionId = options.sessionId;
+    this.userId = options.userId;
+    this.#readyPromise = new Promise((resolve) => (this.#readyResolve = resolve));
+    this.#heartbeat = setInterval(() => this.checkHeartbeat(), RELAY_HEARTBEAT_MS);
+    this.#heartbeat.unref();
+    this.#expiry = setTimeout(() => this.end('browser_gone'), RELAY_MAX_AGE_MS);
+    this.#expiry.unref();
+  }
+
+  /** The browser's first message after it subscribed to the relay topic: it can answer now. */
+  markReady(): void {
+    if (this.#ready) return;
+    this.#ready = true;
+    this.#readyResolve?.();
+  }
+
+  get ready(): boolean {
+    return this.#ready;
+  }
+
+  /** The browser announced its subscription; nothing is requested before it. */
+  waitReady(signal: AbortSignal): Promise<void> {
+    if (this.#ready) return Promise.resolve();
+    return new Promise((resolve, reject) => {
+      const onAbort = () => reject(new CarrierFailure('browser_gone'));
+      signal.addEventListener('abort', onAbort, { once: true });
+      void this.#readyPromise.then(() => {
+        signal.removeEventListener('abort', onAbort);
+        resolve();
+      });
+    });
+  }
+
+  touch(): void {
+    this.#lastHeartbeat = Date.now();
+  }
+
+  async connect(signal?: AbortSignal): Promise<{ mtu: number }> {
+    // Only wait when not ready yet: requests must reach the browser in call order.
+    if (!this.#ready) await this.waitReady(signal ?? new AbortController().signal);
+    const answer = await this.request({ op: 'connect' });
+    return { mtu: answer.mtu ?? 244 };
+  }
+
+  async write(segment: Uint8Array): Promise<void> {
+    await this.request({ op: 'write', value: encodeGattValue(segment) });
+  }
+
+  async read(): Promise<Uint8Array> {
+    const answer = await this.request({ op: 'read' });
+    return answer.value ?? new Uint8Array();
+  }
+
+  async disconnect(): Promise<void> {
+    if (this.#lostReason) return;
+    await this.request({ op: 'disconnect' }).catch(() => undefined);
+    this.end('disconnected');
+  }
+
+  onIndication(listener: (segment: Uint8Array) => void): void {
+    this.#indication = listener;
+  }
+
+  onLost(listener: (reason: CarrierReason) => void): void {
+    this.#lost.add(listener);
+  }
+
+  /** An answer from the browser's POST. A failure or a lost link ends the relay. */
+  answer(answer: {
+    type: 'result' | 'failed' | 'indication' | 'lost';
+    id?: number;
+    mtu?: number;
+    value?: string;
+    reason?: CarrierReason;
+  }): void {
+    if (this.#lostReason) return;
+    if (answer.type === 'indication') {
+      if (answer.value !== undefined) this.#indication?.(decodeGattValue(answer.value));
+      return;
+    }
+    if (answer.type === 'lost') return this.end(answer.reason ?? 'browser_gone');
+    const pending = answer.id === undefined ? undefined : this.#pending.get(answer.id);
+    if (!pending) return;
+    this.#pending.delete(answer.id as number);
+    clearTimeout(pending.timer);
+    if (answer.type === 'failed') {
+      const reason = answer.reason ?? 'browser_failed';
+      pending.reject(new CarrierFailure(reason));
+      this.end(reason);
+      return;
+    }
+    pending.resolve({
+      ...(answer.mtu === undefined ? {} : { mtu: answer.mtu }),
+      ...(answer.value === undefined ? {} : { value: decodeGattValue(answer.value) }),
+    });
+  }
+
+  /** Ends the relay once: pending requests reject, the browser is told to release, the cause is reported. */
+  end(reason: CarrierReason): void {
+    if (this.#lostReason) return;
+    this.#lostReason = reason;
+    clearInterval(this.#heartbeat);
+    clearTimeout(this.#expiry);
+    for (const pending of this.#pending.values()) {
+      clearTimeout(pending.timer);
+      pending.reject(new CarrierFailure(reason));
+    }
+    this.#pending.clear();
+    this.downstream.next({ type: 'release' });
+    this.downstream.complete();
+    for (const listener of this.#lost) listener(reason);
+  }
+
+  get lostReason(): CarrierReason | undefined {
+    return this.#lostReason;
+  }
+
+  get topic(): Observable<RelayDownstream> {
+    return this.downstream.asObservable();
+  }
+
+  private checkHeartbeat(): void {
+    if (Date.now() - this.#lastHeartbeat > RELAY_HEARTBEAT_GRACE_MS) this.end('browser_gone');
+  }
+
+  private request(request: GattRequest): Promise<{ mtu?: number; value?: Uint8Array }> {
+    if (this.#lostReason) return Promise.reject(new CarrierFailure(this.#lostReason));
+    const id = this.#nextId++;
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        this.#pending.delete(id);
+        const error = new CarrierFailure('browser_gone');
+        reject(error);
+        this.end('browser_gone');
+      }, RELAY_REQUEST_TIMEOUT_MS);
+      timer.unref();
+      this.#pending.set(id, { resolve, reject, timer });
+      this.downstream.next({ type: 'request', id, request });
+    });
+  }
+}

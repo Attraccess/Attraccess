@@ -13,6 +13,8 @@ import { MatterSettingsService } from './connection/settings.service';
 import { MatterCommandService } from './commands/command.service';
 import { MatterCommandsController } from './commands/controller';
 import { MatterEndpointReadService } from './commands/read.service';
+import { MatterBluetoothController } from './ble/controller';
+import { MatterBleService } from './ble/service';
 import { MatterCommissioningController } from './commissioning/controller';
 import { MatterCommissioningService } from './commissioning/commissioning.service';
 import { MatterNodeRemovalService } from './commissioning/removal.service';
@@ -93,6 +95,29 @@ const ROUTES: Route[] = [
   [MatterCommissioningController, 'remove', 'commissioningRemoveFromFabric', 'post', `/matter/nodes/${NODE}/remove`],
   [MatterCommissioningController, 'share', 'commissioningShare', 'post', `/matter/nodes/${NODE}/share`],
   [MatterCommissioningController, 'revokeShare', 'commissioningShare', 'delete', `/matter/nodes/${NODE}/share`],
+  [MatterBluetoothController, 'readers', 'commissioningBluetooth', 'get', '/matter/commissioning/bluetooth/readers'],
+  [MatterBluetoothController, 'scan', 'commissioningBluetooth', 'post', '/matter/commissioning/bluetooth/scan'],
+  [
+    MatterBluetoothController,
+    'ready',
+    'commissioningBluetooth',
+    'post',
+    `/matter/commissioning/bluetooth/relays/${ID}/ready`,
+  ],
+  [
+    MatterBluetoothController,
+    'heartbeat',
+    'commissioningBluetooth',
+    'post',
+    `/matter/commissioning/bluetooth/relays/${ID}/heartbeat`,
+  ],
+  [
+    MatterBluetoothController,
+    'answer',
+    'commissioningBluetooth',
+    'post',
+    `/matter/commissioning/bluetooth/relays/${ID}/answers`,
+  ],
 ];
 
 function guardAllows(controller: Type, handler: string, granted: string[]): boolean {
@@ -153,7 +178,7 @@ describe('Matter route permissions', () => {
   it('lists every registered controller and route handler', () => {
     const covered = new Set(ROUTES.map(([controller, handler]) => `${controller.name}.${handler}`));
     const listed = new Set(ROUTES.map(([controller]) => controller));
-    expect(REGISTERED.length).toBe(7);
+    expect(REGISTERED.length).toBe(8);
     for (const controller of REGISTERED) {
       expect(listed).toContain(controller);
       const handlers = Object.getOwnPropertyNames(controller.prototype).filter(
@@ -196,7 +221,8 @@ describe('Matter route permissions', () => {
     );
     for (const [controller, , operation] of ROUTES) {
       expect(MATTER_OPERATIONS[operation]).toHaveLength(1);
-      if (controller === MatterCommissioningController || operation === 'directCommand') continue;
+      if (controller === MatterCommissioningController || controller === MatterBluetoothController) continue;
+      if (operation === 'directCommand') continue;
       if (!read.some(([, , readOperation]) => readOperation === operation)) {
         expect(MATTER_OPERATIONS[operation]).toEqual(['matter.devices.manage']);
       }
@@ -286,6 +312,7 @@ describe('Matter routes over HTTP', () => {
       MatterHistoryService,
       MatterLabelService,
       MatterCommissioningService,
+      MatterBleService,
       MatterNodeRemovalService,
       MatterNodeSharingService,
       MatterCommandService,

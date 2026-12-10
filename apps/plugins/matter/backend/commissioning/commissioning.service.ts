@@ -17,6 +17,7 @@ import { MatterDeviceReadService } from '../devices/live.service';
 import { conflict, forbidden } from '../fabric/errors';
 import { PLUGIN_CONTEXT } from '../plugin-context';
 import { INSECURE_SETUP_CODE, startFailure } from './errors';
+import { MatterBleService, PluginBleUnavailableError } from '../ble/service';
 import { MatterOperationGate } from './operation-gate';
 import type { FinishInput, StartInput } from './schemas';
 import { isActive, sessionView, type Session, type SessionView } from './session';
@@ -55,10 +56,18 @@ export class MatterCommissioningService implements OnModuleInit, OnModuleDestroy
     @Inject(MatterOperationGate) private readonly gate: MatterOperationGate,
     @Inject(MatterDeviceReadService) reads: Pick<MatterDeviceReadService, 'node'>,
     @Inject(MatterLabelService) private readonly labels: Pick<MatterLabelService, 'write'>,
+    @Inject(MatterBleService) private readonly ble: Pick<MatterBleService, 'available' | 'begin' | 'end'>,
     @Optional() @Inject(COMMISSIONING_TIMING) timing?: CommissioningTiming,
   ) {
     const connection = () => this.connectionService.connection;
-    this.settlement = new CommissioningSettlement({ context, connection, audit, changes, reads });
+    this.settlement = new CommissioningSettlement({
+      context,
+      connection,
+      audit,
+      changes,
+      reads,
+      onEnded: (sessionId) => void this.ble.end(sessionId),
+    });
     this.tracker = new CommissioningSessionTracker({
       connection,
       settlement: this.settlement,
@@ -120,6 +129,20 @@ export class MatterCommissioningService implements OnModuleInit, OnModuleDestroy
       release();
       throw error instanceof SidecarClientError ? startFailure(error) : error;
     }
+    let bluetooth: Session['bluetooth'];
+    if (input.bluetooth) {
+      try {
+        const { relayId } = await this.ble.begin(sidecar.sessionId, principal.userId, input.bluetooth);
+        bluetooth = { carrier: input.bluetooth.carrier, relayId: relayId ?? null };
+      } catch (error) {
+        // Nothing runs: free the gate and cancel the sidecar session that waits for a carrier.
+        release();
+        void this.settlement.cancelOnSidecar(sidecar.sessionId);
+        throw error instanceof PluginBleUnavailableError
+          ? conflict('ble_unavailable', 'This Attraccess host does not offer Bluetooth commissioning.')
+          : error;
+      }
+    }
     const now = new Date().toISOString();
     const session: Session = {
       // The sidecar's own ID: a later run of the plugin finds in the audit log whether the session's end is recorded.
@@ -145,6 +168,7 @@ export class MatterCommissioningService implements OnModuleInit, OnModuleDestroy
       streamInstanceId: this.tracker.currentStreamInstanceId,
       settling: false,
       unreachable: 0,
+      ...(bluetooth ? { bluetooth } : {}),
     };
     this.settlement.holdGate(release);
     this.tracker.track(session);

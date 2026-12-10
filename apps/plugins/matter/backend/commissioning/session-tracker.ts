@@ -100,9 +100,26 @@ export class CommissioningSessionTracker {
    * (nothing resumes) and the start is tried once more. Only one of an earlier run is audited, as `plugin_restart`.
    */
   async requestStart(input: StartInput): Promise<CommissioningSession> {
+    const bluetooth = input.bluetooth;
     const body = {
       setupCode: input.setupCode,
       ...(input.attestationOverride ? { attestationOverride: input.attestationOverride } : {}),
+      ...(bluetooth
+        ? {
+            bluetooth: {
+              carrier: bluetooth.carrier,
+              // The sidecar knows only the advertisement's fields; the address belongs to the carrier, not to it.
+              device: {
+                ...(bluetooth.device.discriminator === undefined
+                  ? {}
+                  : { discriminator: bluetooth.device.discriminator }),
+                ...(bluetooth.device.vendorId === undefined ? {} : { vendorId: bluetooth.device.vendorId }),
+                ...(bluetooth.device.productId === undefined ? {} : { productId: bluetooth.device.productId }),
+              },
+              wifi: bluetooth.wifi,
+            },
+          }
+        : {}),
     };
     const connection = this.deps.connection();
     this.startsInFlight += 1;

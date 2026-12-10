@@ -1,3 +1,4 @@
+import { MatterBluetoothController } from './ble/controller';
 import { COMPATIBILITY_TABLE, minimumAttraccessVersion } from '@attraccess/matter-contract';
 import { Test } from '@nestjs/testing';
 import { readFileSync } from 'node:fs';
@@ -30,10 +31,11 @@ describe('matter plugin backend', () => {
       MatterCommandsController,
       MatterCommissioningController,
       MatterFabricController,
+      MatterBluetoothController,
       MatterBatterySettingsController,
       MatterOverviewController,
     ]);
-    expect(module.providers).toHaveLength(29);
+    expect(module.providers).toHaveLength(31);
     const nodes = typeof plugin.flowNodes === 'function' ? plugin.flowNodes({} as never) : plugin.flowNodes;
     expect(nodes?.map((definition) => definition.type)).toEqual(['plugin.matter.control']);
     expect(plugin.notificationCategories?.map((category) => category.id)).toEqual(['battery']);
@@ -67,8 +69,15 @@ describe('matter plugin backend', () => {
       'MANAGE_SECRETS',
       'SEND_NOTIFICATIONS',
       'READ_USERS',
+      'BLE_TRANSPORT',
     ]);
-    expect(manifest.permissions).toEqual(['PLUGIN_STORAGE', 'MANAGE_SECRETS', 'SEND_NOTIFICATIONS', 'READ_USERS']);
+    expect(manifest.permissions).toEqual([
+      'PLUGIN_STORAGE',
+      'MANAGE_SECRETS',
+      'SEND_NOTIFICATIONS',
+      'READ_USERS',
+      'BLE_TRANSPORT',
+    ]);
     // The host owns the tables and their migrations: no engine list, no TypeORM migrations bundle.
     expect(pkg.attraccess).not.toHaveProperty('persistence');
     expect(pkg.attraccess).not.toHaveProperty('migrations');

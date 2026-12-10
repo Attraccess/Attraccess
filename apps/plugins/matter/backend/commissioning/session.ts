@@ -52,6 +52,8 @@ export type Session = {
   settling: boolean;
   /** Polls in a row that could not reach the sidecar. */
   unreachable: number;
+  /** Set for a Bluetooth session: how it was carried, and the browser relay the tab must subscribe to. */
+  bluetooth?: { carrier: 'browser' | 'reader'; relayId: string | null };
 };
 
 export const isActive = (session: Session): boolean => session.state === 'pending' || session.state === 'running';
@@ -74,6 +76,7 @@ export function sessionView(session: Session) {
     startedAt: session.startedAt,
     updatedAt: session.updatedAt,
     finishedAt: session.finishedAt,
+    ...(session.bluetooth ? { bluetooth: session.bluetooth } : {}),
   };
 }
 export type SessionView = ReturnType<typeof sessionView>;

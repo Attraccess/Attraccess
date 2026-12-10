@@ -18,6 +18,9 @@ import { MatterCommandsController } from './commands/controller';
 import { MatterEndpointReadService } from './commands/read.service';
 import { MatterCommandRegistry } from './commands/registry';
 import { MatterCommissioningController } from './commissioning/controller';
+import { MatterBluetoothController } from './ble/controller';
+import { MatterBleRelayTopics } from './ble/relay-topics';
+import { MatterBleService } from './ble/service';
 import { MatterCommissioningService } from './commissioning/commissioning.service';
 import { MatterOperationGate } from './commissioning/operation-gate';
 import { MatterNodeRemovalService } from './commissioning/removal.service';
@@ -78,6 +81,7 @@ const plugin: PluginBackendModule = {
         MatterCommandsController,
         MatterCommissioningController,
         MatterFabricController,
+        MatterBluetoothController,
         MatterBatterySettingsController,
         MatterOverviewController,
       ],
@@ -124,6 +128,9 @@ const plugin: PluginBackendModule = {
         },
         // ATT-1002: commissioning, removal from the fabric and sharing.
         MatterOperationGate,
+        // ATT-1008: the Bluetooth carriers (browser relay and reader) of a commissioning session.
+        MatterBleService,
+        MatterBleRelayTopics,
         MatterCommissioningService,
         MatterNodeRemovalService,
         MatterNodeSharingService,

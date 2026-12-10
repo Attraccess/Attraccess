@@ -10,6 +10,9 @@ import {
   type PluginNotificationRequest,
 } from '@attraccess/plugins-backend-sdk';
 import { randomUUID } from 'node:crypto';
+import type { PluginBleContext } from '@attraccess/plugins-backend-sdk';
+import type { BleChannelFactory } from '../ble/channel';
+import { MatterBleService } from '../ble/service';
 import { MatterBatteryNotifier } from '../battery/notifier.service';
 import { MatterBatterySettingsService } from '../battery/settings.service';
 import { MatterDeviceOverviewService } from '../devices/overview.service';
@@ -167,6 +170,10 @@ export class FakeMatter {
   }
   streamCursor() {
     return null;
+  }
+  /** Where a channel (storage, Bluetooth) would connect; tests replace the channel itself. */
+  channelTarget() {
+    return { url: 'http://sidecar.test:5580', headers: () => ({}), tls: {} };
   }
 
   setState(state: ConnectionStatus['state']) {
@@ -337,7 +344,15 @@ export const FAST_TIMING: CommissioningTiming = {
  * sidecar, as after a restart of the API.
  */
 export function createMatterHarness(
-  options: { fake?: FakeMatter; shared?: ReturnType<typeof fakeContext>; timing?: Partial<CommissioningTiming> } = {},
+  options: {
+    fake?: FakeMatter;
+    shared?: ReturnType<typeof fakeContext>;
+    timing?: Partial<CommissioningTiming>;
+    /** The plugin BLE transport (a `createFakeBleHost` context); none by default, like a host without it. */
+    ble?: PluginBleContext;
+    /** Replaces the sidecar BLE channel of a Bluetooth session (default: a WebSocket to the sidecar). */
+    bleChannels?: BleChannelFactory;
+  } = {},
 ) {
   const fake = options.fake ?? new FakeMatter();
   const shared = options.shared ?? fakeContext();
@@ -381,6 +396,11 @@ export function createMatterHarness(
   const labels = new MatterLabelService(connectionService, reads, auditService, bus);
   const gate = new MatterOperationGate();
   const fabric = new MatterFabricService(connectionService, storage, gate, auditService, bus);
+  const ble = new MatterBleService(
+    options.ble ? ({ ...context, ble: options.ble } as PluginContext) : context,
+    connectionService,
+    options.bleChannels,
+  );
   const commissioning = new MatterCommissioningService(
     context,
     connectionService,
@@ -389,6 +409,7 @@ export function createMatterHarness(
     gate,
     reads,
     labels,
+    ble,
     { ...FAST_TIMING, ...options.timing },
   );
   const removal = new MatterNodeRemovalService(connectionService, reads, auditService, bus, gate, events);
@@ -425,6 +446,7 @@ export function createMatterHarness(
     gate,
     fabric,
     commissioning,
+    ble,
     removal,
     sharing,
     storageAttached: () => {
@@ -434,6 +456,7 @@ export function createMatterHarness(
       ingestion.onModuleDestroy();
       await commands.onModuleDestroy();
       await commissioning.onModuleDestroy();
+      ble.onModuleDestroy();
       sharing.onModuleDestroy();
     },
   };
