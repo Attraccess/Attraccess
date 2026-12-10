@@ -106,7 +106,7 @@ A warning appears when the URL is plain `http` to an address other than this mac
 - **Same host, loopback (recommended).** Run the sidecar next to Attraccess with the defaults. URL `http://127.0.0.1:8581`. No TLS needed: traffic never leaves the machine. With containers this needs a shared network namespace.
 - **Container network or second host.** The sidecar listens on the network and serves TLS itself:
   `MATTER_SIDECAR_BIND_HOST=0.0.0.0`, `MATTER_SIDECAR_ALLOWED_HOSTS=matter-sidecar` (the name Attraccess uses), `MATTER_SIDECAR_TLS_CERT_FILE` and `MATTER_SIDECAR_TLS_KEY_FILE`. Enter the CA in the Matter page. URL `https://matter-sidecar:8581`. Do not publish the port to the internet. Plain HTTP does not work here.
-- **Reverse proxy on the sidecar's host, with TLS and a path prefix.** The sidecar stays on loopback and the proxy terminates TLS and forwards `https://example.com/matter/…` to it. The proxy must strip the prefix, forward WebSocket upgrades (`/v1/events` and `/v1/storage`) and the `Authorization` header, and pass a `Host` name listed in `MATTER_SIDECAR_ALLOWED_HOSTS`. Allow WebSocket messages of up to 16 MiB. URL `https://example.com/matter` leads to `/matter/v1/...`. A proxy on another host needs TLS on the sidecar as well.
+- **Reverse proxy on the sidecar's host, with TLS and a path prefix.** The sidecar stays on loopback and the proxy terminates TLS and forwards `https://example.com/matter/…` to it. The proxy must strip the prefix, forward WebSocket upgrades (`/v1/events`, `/v1/storage` and `/v1/commissioning/ble`) and the `Authorization` header, and pass a `Host` name listed in `MATTER_SIDECAR_ALLOWED_HOSTS`. Allow WebSocket messages of up to 16 MiB. URL `https://example.com/matter` leads to `/matter/v1/...`. A proxy on another host needs TLS on the sidecar as well.
 
 ## Credential rotation
 
@@ -134,7 +134,7 @@ curl -H "Authorization: Bearer $MATTER_SIDECAR_AUTH_TOKEN" http://127.0.0.1:8581
 
 ## An incompatible combination
 
-A `/v1/` request, or a WebSocket upgrade to `/v1/events` or `/v1/storage`, with an unsupported release combination fails with HTTP 409:
+A `/v1/` request, or a WebSocket upgrade to `/v1/events`, `/v1/storage` or `/v1/commissioning/ble`, with an unsupported release combination fails with HTTP 409:
 
 ```json
 {
@@ -199,7 +199,8 @@ The connection settings are kept. Then:
 - Keep the default loopback bind unless the sidecar must be reached across a network. For a remote bind, use TLS (and enter the CA in the Matter page). `MATTER_SIDECAR_ALLOW_INSECURE_REMOTE=true` sends the token unencrypted and Matter does not run with it.
 - Requests with a browser `Origin` header are refused with HTTP 403, and a `Host` that is neither loopback nor in `MATTER_SIDECAR_ALLOWED_HOSTS` is refused too. The check runs before authentication.
 - Storage traffic carries the fabric secrets. The sidecar decides from its own configuration: bound to a non-loopback address without its own TLS, it refuses the storage channel with `insecure_transport` (HTTP 403). The plugin encrypts every value before it stores it.
-- Failed authentications are logged at warn level (rate-limited) and never include the token or the header value. Setup codes, Thread datasets and fabric secrets never appear in logs, events or health output.
+- Failed authentications are logged at warn level (rate-limited) and never include the token or the header value. Setup codes, Wi-Fi credentials, Thread datasets and fabric secrets never appear in logs, events or health output.
+- [Bluetooth commissioning](plugins/matter/commissioning.md#commissioning-over-bluetooth) needs no Bluetooth hardware on the sidecar's host. The admin's browser or an Attractap reader carries the Bluetooth link, and the plugin relays its bytes over one WebSocket per attempt (`/v1/commissioning/ble`). They are encrypted by the Matter pairing session (PASE).
 - Certificates and token files are read at start-up. Renew or rotate them with a restart.
 
 ## Checks and generated documents

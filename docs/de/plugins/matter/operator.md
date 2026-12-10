@@ -106,7 +106,7 @@ Eine Warnung erscheint, wenn die URL unverschlüsseltes `http` zu einer anderen 
 - **Gleicher Host, Loopback (empfohlen).** Betreiben Sie den Sidecar neben Attraccess mit den Standardwerten. URL `http://127.0.0.1:8581`. TLS ist nicht nötig: Der Verkehr verlässt den Rechner nie. Bei Containern braucht das einen gemeinsamen Netzwerk-Namensraum.
 - **Container-Netz oder zweiter Host.** Der Sidecar lauscht im Netzwerk und bietet selbst TLS an:
   `MATTER_SIDECAR_BIND_HOST=0.0.0.0`, `MATTER_SIDECAR_ALLOWED_HOSTS=matter-sidecar` (der Name, den Attraccess verwendet), `MATTER_SIDECAR_TLS_CERT_FILE` und `MATTER_SIDECAR_TLS_KEY_FILE`. Tragen Sie die CA auf der Matter-Seite ein. URL `https://matter-sidecar:8581`. Veröffentlichen Sie den Port nicht im Internet. Reines HTTP funktioniert hier nicht.
-- **Reverse-Proxy auf dem Host des Sidecars, mit TLS und Pfadpräfix.** Der Sidecar bleibt auf Loopback, der Proxy terminiert TLS und leitet `https://example.com/matter/…` an ihn weiter. Der Proxy muss das Präfix entfernen, WebSocket-Upgrades (`/v1/events` und `/v1/storage`) und den `Authorization`-Header weiterreichen und einen in `MATTER_SIDECAR_ALLOWED_HOSTS` aufgeführten `Host`-Namen übergeben. Erlauben Sie WebSocket-Nachrichten bis 16 MiB. Die URL `https://example.com/matter` führt zu `/matter/v1/...`. Ein Proxy auf einem anderen Host braucht auch TLS am Sidecar.
+- **Reverse-Proxy auf dem Host des Sidecars, mit TLS und Pfadpräfix.** Der Sidecar bleibt auf Loopback, der Proxy terminiert TLS und leitet `https://example.com/matter/…` an ihn weiter. Der Proxy muss das Präfix entfernen, WebSocket-Upgrades (`/v1/events`, `/v1/storage` und `/v1/commissioning/ble`) und den `Authorization`-Header weiterreichen und einen in `MATTER_SIDECAR_ALLOWED_HOSTS` aufgeführten `Host`-Namen übergeben. Erlauben Sie WebSocket-Nachrichten bis 16 MiB. Die URL `https://example.com/matter` führt zu `/matter/v1/...`. Ein Proxy auf einem anderen Host braucht auch TLS am Sidecar.
 
 ## Token-Rotation
 
@@ -134,7 +134,7 @@ curl -H "Authorization: Bearer $MATTER_SIDECAR_AUTH_TOKEN" http://127.0.0.1:8581
 
 ## Eine inkompatible Kombination
 
-Eine `/v1/`-Anfrage oder ein WebSocket-Upgrade auf `/v1/events` oder `/v1/storage` mit nicht unterstützter Release-Kombination scheitert mit HTTP 409:
+Eine `/v1/`-Anfrage oder ein WebSocket-Upgrade auf `/v1/events`, `/v1/storage` oder `/v1/commissioning/ble` mit nicht unterstützter Release-Kombination scheitert mit HTTP 409:
 
 ```json
 {
@@ -199,7 +199,8 @@ Die Verbindungseinstellungen bleiben erhalten. Danach:
 - Behalten Sie die Loopback-Bindung bei, solange der Sidecar nicht über ein Netzwerk erreichbar sein muss. Für eine entfernte Bindung nutzen Sie TLS (und tragen die CA auf der Matter-Seite ein). `MATTER_SIDECAR_ALLOW_INSECURE_REMOTE=true` sendet das Token unverschlüsselt, und Matter läuft damit nicht.
 - Anfragen mit Browser-`Origin`-Header werden mit HTTP 403 abgewiesen, ebenso ein `Host`, der weder Loopback noch in `MATTER_SIDECAR_ALLOWED_HOSTS` ist. Diese Prüfung läuft vor der Authentifizierung.
 - Der Speicherverkehr enthält die Geheimnisse der Fabric. Der Sidecar entscheidet anhand seiner eigenen Konfiguration: Ist er an eine Nicht-Loopback-Adresse ohne eigenes TLS gebunden, lehnt er den Speicherkanal mit `insecure_transport` (HTTP 403) ab. Das Plugin verschlüsselt jeden Wert, bevor es ihn speichert.
-- Fehlgeschlagene Authentifizierungen werden auf Warn-Ebene protokolliert (ratenbegrenzt) und enthalten nie das Token oder den Header-Wert. Setup-Codes, Thread-Datasets und Fabric-Geheimnisse erscheinen nie in Logs, Events oder Health-Ausgaben.
+- Fehlgeschlagene Authentifizierungen werden auf Warn-Ebene protokolliert (ratenbegrenzt) und enthalten nie das Token oder den Header-Wert. Setup-Codes, WLAN-Zugangsdaten, Thread-Datasets und Fabric-Geheimnisse erscheinen nie in Logs, Events oder Health-Ausgaben.
+- Die [Inbetriebnahme über Bluetooth](plugins/matter/commissioning.md#inbetriebnahme-über-bluetooth) braucht keine Bluetooth-Hardware am Host des Sidecars. Der Browser des Administrators oder ein Attractap-Reader trägt die Bluetooth-Verbindung, und das Plugin reicht ihre Bytes über einen WebSocket je Versuch weiter (`/v1/commissioning/ble`). Sie sind durch die Matter-Kopplungssitzung (PASE) verschlüsselt.
 - Zertifikate und Token-Dateien werden beim Start gelesen. Erneuern oder rotieren Sie sie mit einem Neustart.
 
 ## Prüfungen und erzeugte Dokumente
