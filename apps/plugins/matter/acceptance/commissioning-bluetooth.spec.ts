@@ -7,7 +7,10 @@ import { createFakeBleHost, type FakeBleHost } from '@attraccess/plugins-backend
 import { randomUUID } from 'node:crypto';
 import type { Subscription } from 'rxjs';
 import { freeUdpPort } from '../../../matter-sidecar/src/testing/ports';
-import { startVirtualBleDevice, type VirtualBleDevice } from '../../../matter-sidecar/src/testing/virtual-ble-device';
+import {
+  startVirtualBleDevice,
+  type VirtualBleDevice,
+} from '../../../matter-sidecar/src/testing/virtual-ble-device.test-utils';
 import { MatterBleService } from '../backend/ble/service';
 import {
   Cleanup,

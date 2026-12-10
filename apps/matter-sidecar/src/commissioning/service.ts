@@ -171,7 +171,9 @@ export class CommissioningService {
     try {
       // Throws `busy` at once when a creation, removal, share or commissioning holds the gate.
       session.run = this.options.manager
-        .beginExclusive(() => (bluetooth ? this.#runBluetooth(session, decoded, bluetooth) : this.#run(session, decoded)))
+        .beginExclusive(() =>
+          bluetooth ? this.#runBluetooth(session, decoded, bluetooth) : this.#run(session, decoded),
+        )
         .catch(() => this.#fail(session, { code: 'internal' }));
     } catch (error) {
       this.#sessions.delete(session.view.sessionId);

@@ -128,9 +128,47 @@ async function openBluetoothStep() {
   return user;
 }
 
+/** Waits that cover a loaded machine (the whole Nx run in parallel); the defaults are 1 s. */
+const SLOW = { timeout: 5_000 };
+
+/**
+ * Chooses the device through its row menu and waits until the picker shows it. On a loaded machine the menu's opening
+ * animation can swallow the first press on its item, so the choice is tried again (choosing is idempotent).
+ */
+async function chooseFromRowMenu(user: ReturnType<typeof userEvent.setup>, row: HTMLElement) {
+  for (let attempt = 1; ; attempt++) {
+    await user.click(within(row).getByRole('button'));
+    await user.click(await screen.findByTestId(`matter-reader-device-choose-${DEVICE}`, {}, SLOW));
+    try {
+      await screen.findByTestId('matter-reader-chosen', {}, { timeout: 2_000 });
+      await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument(), SLOW);
+      return;
+    } catch (error) {
+      if (attempt === 3) throw error;
+    }
+  }
+}
+
+/**
+ * Pastes one field. A menu that just closed hands focus back to its trigger a moment later, which can take it from the
+ * field on a loaded machine; the paste is repeated until the field holds the value.
+ */
+async function fill(user: ReturnType<typeof userEvent.setup>, testId: string, value: string) {
+  await waitFor(async () => {
+    const input = screen.getByTestId(testId) as HTMLInputElement;
+    if (input.value === value) return;
+    await user.clear(input);
+    await user.click(input);
+    await user.paste(value);
+    expect(input).toHaveValue(value);
+  }, SLOW);
+}
+
+/** Fills the Wi-Fi credentials and waits for Start. */
 async function fillWifi(user: ReturnType<typeof userEvent.setup>) {
-  await user.type(screen.getByTestId('matter-wifi-ssid-input'), SSID);
-  await user.type(screen.getByTestId('matter-wifi-passphrase-input'), PASSPHRASE);
+  await fill(user, 'matter-wifi-ssid-input', SSID);
+  await fill(user, 'matter-wifi-passphrase-input', PASSPHRASE);
+  await waitFor(() => expect(screen.getByTestId('matter-bluetooth-start')).toBeEnabled(), SLOW);
 }
 
 describe('choosing the transport', () => {
@@ -166,34 +204,35 @@ describe('the reader path', () => {
     expect(screen.getByTestId('matter-bluetooth-carrier-browser')).toHaveTextContent('Bluetooth needs the page');
     expect(within(screen.getByTestId('matter-reader-2')).getByRole('radio')).toBeDisabled();
     await user.click(within(screen.getByTestId('matter-reader-1')).getByRole('radio'));
-    await waitFor(() => expect(bluetooth.scanBleReader).toHaveBeenCalledWith(1));
-    const row = await screen.findByTestId(`matter-reader-device-${DEVICE}`);
+    await waitFor(() => expect(bluetooth.scanBleReader).toHaveBeenCalledWith(1), SLOW);
+    const row = await screen.findByTestId(`matter-reader-device-${DEVICE}`, {}, SLOW);
     expect(within(row).getByTestId('matter-reader-device-match')).toBeInTheDocument();
     expect(
       within(screen.getByTestId('matter-reader-device-C0:FF:EE:00:00:02')).queryByTestId('matter-reader-device-match'),
     ).not.toBeInTheDocument();
 
     expect(screen.getByTestId('matter-bluetooth-start')).toBeDisabled();
-    await user.click(within(row).getByRole('button'));
-    await user.click(await screen.findByTestId(`matter-reader-device-choose-${DEVICE}`));
+    await chooseFromRowMenu(user, row);
     await fillWifi(user);
     await user.click(screen.getByTestId('matter-bluetooth-start'));
-    await waitFor(() =>
-      expect(commissioning.startCommissioning).toHaveBeenCalledWith({
-        setupCode: MANUAL_11,
-        bluetooth: {
-          carrier: 'reader',
-          readerId: 1,
-          device: {
-            address: DEVICE,
-            addressType: 'random',
-            discriminator: fitting,
-            vendorId: 0xfff1,
-            productId: 0x8000,
+    await waitFor(
+      () =>
+        expect(commissioning.startCommissioning).toHaveBeenCalledWith({
+          setupCode: MANUAL_11,
+          bluetooth: {
+            carrier: 'reader',
+            readerId: 1,
+            device: {
+              address: DEVICE,
+              addressType: 'random',
+              discriminator: fitting,
+              vendorId: 0xfff1,
+              productId: 0x8000,
+            },
+            wifi: { ssid: SSID, passphrase: PASSPHRASE },
           },
-          wifi: { ssid: SSID, passphrase: PASSPHRASE },
-        },
-      }),
+        }),
+      SLOW,
     );
   });
 

@@ -51,7 +51,9 @@ export const wifiCredentialsSchema = z.strictObject({
   ssid: z
     .string()
     .min(1)
-    .refine((value) => utf8Length(value) <= MAX_WIFI_SSID_BYTES, { message: `must be at most ${MAX_WIFI_SSID_BYTES} bytes` }),
+    .refine((value) => utf8Length(value) <= MAX_WIFI_SSID_BYTES, {
+      message: `must be at most ${MAX_WIFI_SSID_BYTES} bytes`,
+    }),
   /** WPA passphrase (8..63 characters) or 64 hex digits; empty for an open network. */
   passphrase: z
     .string()

@@ -1,7 +1,5 @@
 import { Spinner } from '@heroui/react';
 import { useEffect, useState } from 'react';
-import { StatusAlert } from '@attraccess/plugins-frontend-ui';
-import { useMatterTranslations } from '../i18n';
 import { useMatterPermissions } from '../permissions';
 import { useMatterErrorText } from '../useMatterErrorText';
 import { isActive } from './api';
@@ -16,7 +14,9 @@ import { FailureScreen } from './FailureScreen';
 import { FinishStep } from './FinishStep';
 import { PrepareStep } from './PrepareStep';
 import { ProgressStep } from './ProgressStep';
-import { StepIndicator, type FlowStep } from './StepIndicator';
+import { flowStep } from './flowStep';
+import { ProgressRequestError } from './ProgressRequestError';
+import { StepIndicator } from './StepIndicator';
 import type { CommissioningState } from './useCommissioningState';
 import { useFocusOnChange } from './useFocusOnChange';
 
@@ -28,7 +28,6 @@ import { useFocusOnChange } from './useFocusOnChange';
  * (the sidecar restarting) without losing how a session ended.
  */
 export function CommissioningFlow({ state }: Readonly<{ state: CommissioningState }>) {
-  const { t } = useMatterTranslations();
   const errorText = useMatterErrorText();
   const { canManage, canCommission } = useMatterPermissions();
   const { session, failure } = state;
@@ -74,11 +73,7 @@ export function CommissioningFlow({ state }: Readonly<{ state: CommissioningStat
     }
   };
 
-  let step: FlowStep = prepared ? 'code' : 'prepare';
-  if (session) step = session.state === 'succeeded' ? 'finish' : 'progress';
-  let view: string = step;
-  if (session && !isActive(session) && session.state !== 'succeeded') view = `failure-${session.id}`;
-  else if (session) view = `${step}-${session.id}`;
+  const { step, view } = flowStep(session, prepared);
   const container = useFocusOnChange<HTMLDivElement>(state.loading ? null : view);
 
   const requestError = (kinds: readonly string[]) =>
@@ -147,21 +142,10 @@ export function CommissioningFlow({ state }: Readonly<{ state: CommissioningStat
     );
   }
 
-  const activeError = session && isActive(session) && failure && (failure.kind === 'poll' || failure.kind === 'cancel');
   return (
     <div ref={container} className="mt:flex mt:flex-col mt:gap-4" data-cy="matter-commissioning-flow">
       <StepIndicator current={step} />
-      {activeError && (
-        <StatusAlert
-          status={failure.kind === 'cancel' ? 'danger' : 'warning'}
-          title={t(
-            failure.kind === 'cancel' ? 'commissioning.progress.cancelFailed' : 'commissioning.progress.pollError',
-          )}
-          data-cy={failure.kind === 'cancel' ? 'matter-progress-cancel-error' : 'matter-progress-error'}
-        >
-          {errorText(failure.error)}
-        </StatusAlert>
-      )}
+      {session && isActive(session) && <ProgressRequestError failure={failure} />}
       {body}
     </div>
   );

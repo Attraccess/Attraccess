@@ -42,7 +42,10 @@ const base64 = (maxBytes: number) =>
 
 /** A BTP segment (C1 write or C2 indication). */
 export const btpSegmentSchema = base64(MAX_BTP_SEGMENT_BYTES).min(4);
-const requestIdSchema = z.int().min(1).max(2 ** 31 - 1);
+const requestIdSchema = z
+  .int()
+  .min(1)
+  .max(2 ** 31 - 1);
 
 /** GATT requests the sidecar sends the carrier. Exactly the operations Matter commissioning needs. */
 export const gattRequestSchema = z.discriminatedUnion('op', [

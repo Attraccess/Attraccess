@@ -33,7 +33,9 @@ export function deviceMismatch(device: BleDevice, code: DecodedSetupCode): boole
  */
 export function offeredServiceData(device: BleDevice, code: DecodedSetupCode): Uint8Array {
   const discriminator =
-    device.discriminator ?? code.discriminator ?? (code.shortDiscriminator !== undefined ? code.shortDiscriminator << 8 : 0);
+    device.discriminator ??
+    code.discriminator ??
+    (code.shortDiscriminator !== undefined ? code.shortDiscriminator << 8 : 0);
   return encodeCommissionableServiceData({
     discriminator,
     vendorId: device.vendorId ?? code.vendorId ?? 0,
@@ -97,11 +99,7 @@ export class BluetoothCarriers {
    * Offers the device on the carrier to matter.js. Returns the function that
    * withdraws the device and releases the carrier (its channel closes).
    */
-  offer(
-    sessionId: string,
-    carrier: SocketGattCarrier,
-    serviceData: Uint8Array,
-  ): () => Promise<void> {
+  offer(sessionId: string, carrier: SocketGattCarrier, serviceData: Uint8Array): () => Promise<void> {
     const withdraw = this.ble.offer({ address: `carrier-${sessionId}`, serviceData, carrier });
     return async () => {
       withdraw();

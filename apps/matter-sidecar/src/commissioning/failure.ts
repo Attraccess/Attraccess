@@ -113,7 +113,8 @@ function classifyBluetooth(names: string[], context: FailureContext): Commission
     return { code: 'carrier_unavailable', carrierReason: reason };
   }
   if (has(names, 'PasscodeMismatchError')) return undefined;
-  const lostLink = reason !== undefined || has(names, 'BleDisconnectedError', 'BleChannelClosedError', 'GattCarrierError');
+  const lostLink =
+    reason !== undefined || has(names, 'BleDisconnectedError', 'BleChannelClosedError', 'GattCarrierError');
   if (lostLink && !AFTER_BLUETOOTH.has(context.step ?? '')) {
     return { code: 'ble_disconnected', ...(reason ? { carrierReason: reason } : {}) };
   }

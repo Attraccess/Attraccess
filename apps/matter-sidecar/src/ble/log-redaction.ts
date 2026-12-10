@@ -12,7 +12,10 @@ export function redact(text: string): string {
 }
 
 function wrapDestinations(): void {
-  const destinations = Logger.destinations as unknown as Record<string, { write: (text: string, message: unknown) => void }>;
+  const destinations = Logger.destinations as unknown as Record<
+    string,
+    { write: (text: string, message: unknown) => void }
+  >;
   for (const name of Object.keys(destinations)) {
     const destination = destinations[name];
     if (!destination || wrapped.has(destination)) continue;

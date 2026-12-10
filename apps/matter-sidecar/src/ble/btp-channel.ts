@@ -71,7 +71,10 @@ export class BtpChannel extends BleChannel {
     const { mtu } = await this.carrier.connect(abort);
     const segmentSize = MatterBle.btpSegmentSizeFromAttMtu(mtu);
     const response = await new Promise<Uint8Array>((resolve, reject) => {
-      const timer = setTimeout(() => reject(new BleDisconnectedError('No BTP handshake response.')), handshakeTimeoutMs);
+      const timer = setTimeout(
+        () => reject(new BleDisconnectedError('No BTP handshake response.')),
+        handshakeTimeoutMs,
+      );
       timer.unref?.();
       const onAbort = () => reject(new BleDisconnectedError('The BTP handshake was aborted.'));
       abort?.addEventListener('abort', onAbort, { once: true });
