@@ -57,6 +57,18 @@ export function MessagesPage() {
   const pendingDraft =
     typeof draftState === 'string' && selectedConversationId === conversationParam ? draftState : undefined;
 
+  // Once the handed-over text went out, neither it nor the resource reference may come back on reload or Back.
+  const clearHandedOver = useCallback(() => {
+    setSearchParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        next.delete('resourceRef');
+        return next;
+      },
+      { replace: true, state: null },
+    );
+  }, [setSearchParams]);
+
   const { mutate: markConversationRead } = useMessagingMarkConversationRead();
 
   const markRead = useCallback(
@@ -138,7 +150,7 @@ export function MessagesPage() {
             />
           </div>
 
-          <div className={cn('min-h-0', selectedConversationId ? 'flex flex-col' : 'hidden lg:flex')}>
+          <div className={cn('min-h-0 min-w-0', selectedConversationId ? 'flex flex-col' : 'hidden lg:flex')}>
             {selectedConversationId && user ? (
               <div className="flex h-full min-h-0 flex-col">
                 <div className="flex items-center gap-2 border-b border-zinc-200 p-2 dark:border-zinc-700">
@@ -178,6 +190,7 @@ export function MessagesPage() {
                     currentUserId={user.id}
                     pendingResourceId={pendingResourceId}
                     pendingDraft={pendingDraft}
+                    onSent={clearHandedOver}
                     showSenderNames={isGroup}
                   />
                 </div>

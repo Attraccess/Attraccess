@@ -5,7 +5,7 @@ import { IntroductionRequiredDisplay } from '.';
 import { OverviewSectionsContext, OverviewSectionsValue } from '../../../details/overview/model/sectionsContext';
 
 const state = vi.hoisted(() => ({
-  people: [] as Array<{ userId: number; username: string; role: string }>,
+  people: [] as Array<{ userId: number; username: string; displayName: string; role: string }>,
   resource: {} as Record<string, unknown>,
   navigate: vi.fn(),
   mutate: vi.fn(),
@@ -25,7 +25,12 @@ vi.mock('@attraccess/react-query-client', () => ({
   },
 }));
 
-const person = (userId: number, username: string, role = 'introducer') => ({ userId, username, role });
+const person = (userId: number, displayName: string, role = 'introducer') => ({
+  userId,
+  username: displayName.toLowerCase(),
+  displayName,
+  role,
+});
 
 beforeEach(() => {
   vi.clearAllMocks();

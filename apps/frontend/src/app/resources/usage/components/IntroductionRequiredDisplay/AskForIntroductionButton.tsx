@@ -43,7 +43,7 @@ export function AskForIntroductionButton({ resourceId }: Readonly<{ resourceId: 
       data-cy="ask-for-introduction"
     >
       <MessageCircleIcon className="size-4" />
-      {introducers.length === 1 ? t('askOne', { name: introducers[0].username }) : t('askAll')}
+      {introducers.length === 1 ? t('askOne', { name: introducers[0].displayName }) : t('askAll')}
     </Button>
   );
 }

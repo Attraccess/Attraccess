@@ -1,6 +1,6 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { ConversationListItemDto } from '@attraccess/react-query-client';
 import { MessagesPage } from './index';
@@ -19,7 +19,7 @@ const group = {
   unreadCount: 2,
 } as unknown as ConversationListItemDto;
 
-const state = vi.hoisted(() => ({ conversations: [] as unknown[] }));
+const state = vi.hoisted(() => ({ conversations: [] as unknown[], sent: undefined as undefined | (() => void) }));
 vi.mock('../../hooks/useAuth', () => ({
   useAuth: () => ({ user: { id: 1 }, hasPermission: () => false }),
 }));
@@ -27,7 +27,10 @@ vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useMessagingListConversations: () => ({ data: state.conversations, isLoading: false }),
   useMessagingMarkConversationRead: () => ({ mutate: vi.fn() }),
-  useMessagingSendMessage: () => ({ mutate: vi.fn(), isPending: false }),
+  useMessagingSendMessage: (_key: unknown, options: { onSuccess: (created: unknown) => void }) => ({
+    mutate: () => options.onSuccess({ id: 9, senderId: 1, content: 'x', createdAt: '2026-01-04', conversationId: 7 }),
+    isPending: false,
+  }),
   useGetOneResourceById: () => ({ data: { name: 'Lathe' } }),
   useMessagingListMessages: () => ({
     isLoading: false,
@@ -46,12 +49,18 @@ afterEach(cleanup);
 
 const cy = (name: string) => document.querySelector(`[data-cy="${name}"]`) as HTMLElement | null;
 
+function LocationProbe() {
+  const location = useLocation();
+  return <output data-cy="location">{`${location.search}|${JSON.stringify(location.state)}`}</output>;
+}
+
 function mount(entry: string | { pathname: string; search: string; state: unknown }) {
   Element.prototype.scrollIntoView = vi.fn();
   return render(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter initialEntries={[entry]}>
         <MessagesPage />
+        <LocationProbe />
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -88,6 +97,20 @@ it('starts the reply with the text handed over by the caller', () => {
 
   expect(cy('message-composer-input')).toHaveValue('An introduction, please');
   expect(cy('composer-resource-reference')).toHaveTextContent('Lathe');
+});
+
+it('drops the handed-over text and resource from the address once it was sent', () => {
+  state.conversations = [group];
+  mount({
+    pathname: '/messages',
+    search: '?conversation=7&resourceRef=12',
+    state: { draft: 'An introduction, please' },
+  });
+  expect(cy('location')).toHaveTextContent('resourceRef=12');
+
+  fireEvent.click(cy('message-send-button') as HTMLElement);
+
+  expect(cy('location')).toHaveTextContent('?conversation=7|null');
 });
 
 it('has the group titles in both languages', () => {

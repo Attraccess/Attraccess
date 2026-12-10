@@ -90,12 +90,12 @@ export function ConversationList(props: Props) {
               <div className="flex flex-wrap items-baseline justify-between gap-x-2">
                 <p className="min-w-0 max-w-full truncate font-medium">{title}</p>
                 {conversation.lastMessage && (
-                  <span className="shrink-0 text-tiny text-zinc-400">
+                  <span className="shrink-0 text-xs text-zinc-400">
                     {formatDateTime(conversation.lastMessage.createdAt)}
                   </span>
                 )}
               </div>
-              {members && <p className="truncate text-tiny text-muted">{members}</p>}
+              {members && <p className="truncate text-xs text-muted">{members}</p>}
               <div className="flex items-center justify-between gap-2">
                 <p className={cn('truncate text-small', hasUnread ? 'font-medium text-foreground' : 'text-zinc-500')}>
                   {preview}
