@@ -47,10 +47,14 @@ describe('PasswordInput', () => {
     expect(input).toHaveAttribute('autocomplete', 'current-password');
     expect(input).toHaveAttribute('data-cy', 'pw');
 
-    await user.click(screen.getByRole('button', { name: 'Show password' }));
+    const toggle = screen.getByRole('button', { name: 'Show password' });
+    await user.click(toggle);
     expect(input).toHaveAttribute('type', 'text');
+    // A toggle keeps its name; aria-pressed carries the state.
+    expect(toggle).toHaveAccessibleName('Show password');
+    expect(toggle).toHaveAttribute('aria-pressed', 'true');
 
-    await user.click(screen.getByRole('button', { name: 'Hide password' }));
+    await user.click(toggle);
     expect(input).toHaveAttribute('type', 'password');
   });
 

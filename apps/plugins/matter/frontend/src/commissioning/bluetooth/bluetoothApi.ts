@@ -1,10 +1,11 @@
 // The Bluetooth half of the commissioning REST API (ATT-1008): the readers, a reader scan and the upstream calls of the
 // browser relay. Only GATT bytes (base64) and causes travel here; the Wi-Fi credentials go in the start request alone.
+import type { BleCarrier } from '@attraccess/matter-contract';
 import { matterRequest } from '../../matterApi';
 
-export type BleCarrier = 'browser' | 'reader';
+export type { BleCarrier };
 
-/** Why a carrier could not reach or lost the device (the sidecar's `carrierReason`). */
+/** Why a carrier could not reach or lost the device (the contract's `carrierReasonSchema`; constantsParity.spec). */
 export const CARRIER_REASONS = [
   'reader_busy',
   'reader_offline',
@@ -75,5 +76,5 @@ export const scanBleReader = (readerId: number) =>
   matterRequest<{ devices: ReaderScanDevice[] }>('POST', `${base}/scan`, { readerId });
 export const relayReady = (relayId: string) => matterRequest<null>('POST', `${relay(relayId)}/ready`, {});
 export const relayHeartbeat = (relayId: string) => matterRequest<null>('POST', `${relay(relayId)}/heartbeat`, {});
-export const relayAnswer = (relayId: string, answer: RelayAnswer) =>
-  matterRequest<null>('POST', `${relay(relayId)}/answers`, answer);
+export const relayAnswer = (relayId: string, answer: RelayAnswer, signal?: AbortSignal) =>
+  matterRequest<null>('POST', `${relay(relayId)}/answers`, answer, { signal });

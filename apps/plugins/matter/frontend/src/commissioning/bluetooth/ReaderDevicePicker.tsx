@@ -1,9 +1,10 @@
 import { Button, DataTable, StatusAlert, type DataTableRowProps } from '@attraccess/plugins-frontend-ui';
 import { Description, Label, Radio, RadioGroup } from '@heroui/react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { codeOf } from '../../matterApi';
 import { useMatterTranslations } from '../../i18n';
 import { scanBleReader, type BleReaderView, type ReaderScanDevice } from './bluetoothApi';
+import type { CodeDiscriminator } from '../setupCodeDiscriminator';
 import { discriminatorMatches } from './matterServiceData';
 import { useReaderDeviceColumns } from './useReaderDeviceColumns';
 
@@ -20,9 +21,17 @@ const scanErrorKey = (code: string) => {
   return SCAN_ERRORS.has(key) ? key : 'carrier_error';
 };
 
+/** A device a reader scan found, on the reader that found it. */
+export interface ReaderChoice {
+  readerId: number;
+  device: ReaderScanDevice;
+}
+
 /**
  * The reader path of the Bluetooth step: a reader open for plugins (unavailable ones disabled), a scan of up to 10 s
- * and the Matter devices it found, the one that fits the setup code marked. Choosing a row picks the device.
+ * and the Matter devices it found, the ones that fit the setup code marked. Choosing a row picks the device; when
+ * exactly one device fits and none is chosen yet, the scan chooses it. Another reader drops the choice, and only the
+ * newest scan may show its result.
  */
 export function ReaderDevicePicker({
   readers,
@@ -31,15 +40,17 @@ export function ReaderDevicePicker({
   onChoose,
 }: Readonly<{
   readers: BleReaderView[];
-  codeDiscriminator: { value: number; short: boolean } | null;
-  chosen: { readerId: number; device: ReaderScanDevice } | null;
-  onChoose: (choice: { readerId: number; device: ReaderScanDevice }) => void;
+  codeDiscriminator: CodeDiscriminator | null;
+  chosen: ReaderChoice | null;
+  onChoose: (choice: ReaderChoice | null) => void;
 }>) {
   const { t, language } = useMatterTranslations();
   const [readerId, setReaderId] = useState<number | null>(chosen?.readerId ?? null);
   const [devices, setDevices] = useState<ReaderScanDevice[] | undefined>(undefined);
   const [scanning, setScanning] = useState(false);
   const [scanError, setScanError] = useState<string | null>(null);
+  /** Counts the scans; a result whose number is not the newest is dropped. */
+  const latestScan = useRef(0);
   const matches = (device: ReaderScanDevice) =>
     codeDiscriminator !== null && discriminatorMatches(device.discriminator, codeDiscriminator);
   const columns = useReaderDeviceColumns(
@@ -48,16 +59,23 @@ export function ReaderDevicePicker({
     (device) => readerId !== null && onChoose({ readerId, device }),
   );
 
-  const scan = async (id: number) => {
+  /** Scans `id`; `preselect` lets a single device that fits the code become the choice (nothing is chosen). */
+  const scan = async (id: number, preselect: boolean) => {
+    const mine = ++latestScan.current;
     setScanning(true);
     setScanError(null);
     try {
-      setDevices((await scanBleReader(id)).devices);
+      const found = (await scanBleReader(id)).devices;
+      if (mine !== latestScan.current) return;
+      setDevices(found);
+      const fitting = found.filter(matches);
+      if (preselect && fitting.length === 1) onChoose({ readerId: id, device: fitting[0] });
     } catch (error) {
+      if (mine !== latestScan.current) return;
       setDevices([]);
       setScanError(codeOf(error) ?? 'carrier_carrier_error');
     } finally {
-      setScanning(false);
+      if (mine === latestScan.current) setScanning(false);
     }
   };
 
@@ -76,7 +94,10 @@ export function ReaderDevicePicker({
         onChange={(value) => {
           const id = Number(value);
           setReaderId(id);
-          void scan(id);
+          setDevices(undefined);
+          // A device of another reader cannot be reached through this one.
+          onChoose(null);
+          void scan(id, true);
         }}
         data-cy="matter-reader-choice"
       >
@@ -132,7 +153,7 @@ export function ReaderDevicePicker({
                 size="sm"
                 variant="secondary"
                 isPending={scanning}
-                onPress={() => void scan(readerId)}
+                onPress={() => void scan(readerId, chosen === null)}
                 data-cy="matter-reader-scan"
               >
                 {t('commissioning.bluetooth.reader.scanAgain')}

@@ -16,16 +16,17 @@ type Source = (typeof SOURCES)[number];
  * Step 2: the setup code from the camera, a picture or the keyboard. Every source ends in the same field, so every form
  * leads to the same request. The code is checked locally first (check digit, `MT:` format) and an invalid code never
  * leaves the browser. It lives in this component's state only: no storage, no URL, no cache. `error` is the translated
- * text of a refused start.
+ * text of a refused start; `initialValue` is the code the person entered before going back from the next step.
  */
 export function CodeEntryStep({
   starting,
   error,
+  initialValue = '',
   onStart,
-}: Readonly<{ starting: boolean; error: string | null; onStart: (code: string) => void }>) {
+}: Readonly<{ starting: boolean; error: string | null; initialValue?: string; onStart: (code: string) => void }>) {
   const { t } = useMatterTranslations();
   const [source, setSource] = useState<Source>('type');
-  const [value, setValue] = useState('');
+  const [value, setValue] = useState(initialValue);
   const [touched, setTouched] = useState(false);
   const parsed = parseSetupCode(value);
   const invalid = touched && !parsed.ok;

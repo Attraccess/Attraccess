@@ -80,7 +80,9 @@ export const PasswordInput: React.FC<PasswordInputProps> = ({
                 variant="ghost"
                 isIconOnly
                 onPress={() => setShowPassword((v) => !v)}
-                aria-label={showPassword ? t('hidePassword') : t('showPassword')}
+                // A toggle button keeps one name and reports its state through aria-pressed (WAI-ARIA APG, Button):
+                // a name that changed with it would read "Hide password, pressed".
+                aria-label={t('showPassword')}
                 aria-pressed={showPassword}
                 data-cy={toggleDataCy}
               >

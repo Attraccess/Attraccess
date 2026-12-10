@@ -5,6 +5,7 @@ import { TermExplanation } from '../glossary/TermExplanation';
 import { useMatterTranslations } from '../i18n';
 import { matterDevicePath, matterTabPath } from '../matterPaths';
 import type { CommissioningSessionView } from './api';
+import { CARRIER_REASONS } from './bluetooth/bluetoothApi';
 import { OverrideDialog } from './OverrideDialog';
 import { StepHeading } from './StepHeading';
 
@@ -27,18 +28,8 @@ const KNOWN = new Set([
   'wrong_device',
   'carrier_unavailable',
 ]);
-/** Carrier causes with their own advice; any other reads as a generic carrier failure. */
-const CARRIER_REASONS = new Set([
-  'reader_busy',
-  'reader_offline',
-  'reader_firmware',
-  'reader_access_denied',
-  'out_of_range',
-  'endpoint_conflict',
-  'disconnected',
-  'browser_gone',
-  'browser_failed',
-]);
+/** Carrier causes with their own advice; any other (a newer backend's) reads as a generic carrier failure. */
+const KNOWN_CARRIER_REASONS: ReadonlySet<string> = new Set(CARRIER_REASONS);
 
 /**
  * A failed or interrupted session: what happened and what to do next. Starting again always asks for the code again
@@ -86,7 +77,7 @@ export function FailureScreen({
         </span>
         {carrierReason && (
           <span className="mt:mt-1 mt:block mt:text-sm" data-cy="matter-failure-carrier" data-reason={carrierReason}>
-            {t(`commissioning.carrier.${CARRIER_REASONS.has(carrierReason) ? carrierReason : 'carrier_error'}`)}
+            {t(`commissioning.carrier.${KNOWN_CARRIER_REASONS.has(carrierReason) ? carrierReason : 'carrier_error'}`)}
           </span>
         )}
         {code === 'attestation_failed' && findings.length > 0 && (

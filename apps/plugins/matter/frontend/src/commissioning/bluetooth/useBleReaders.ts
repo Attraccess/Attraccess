@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useMatterResource } from '../../useMatterResource';
 import { listBleReaders, type BleReaderView } from './bluetoothApi';
 
 /**
@@ -6,18 +6,6 @@ import { listBleReaders, type BleReaderView } from './bluetoothApi';
  * BluetoothStep). A failed or refused read counts as "no Bluetooth": the flow then commissions on the network only.
  */
 export function useBleReaders(enabled: boolean): { available: boolean; readers: BleReaderView[]; loading: boolean } {
-  const [state, setState] = useState({ available: false, readers: [] as BleReaderView[], loading: enabled });
-  useEffect(() => {
-    if (!enabled) return;
-    let cancelled = false;
-    listBleReaders()
-      .then(
-        (answer) => !cancelled && setState({ available: answer.available, readers: answer.readers, loading: false }),
-      )
-      .catch(() => !cancelled && setState({ available: false, readers: [], loading: false }));
-    return () => {
-      cancelled = true;
-    };
-  }, [enabled]);
-  return state;
+  const { data, loading } = useMatterResource(listBleReaders, enabled);
+  return { available: data?.available ?? false, readers: data?.readers ?? [], loading };
 }

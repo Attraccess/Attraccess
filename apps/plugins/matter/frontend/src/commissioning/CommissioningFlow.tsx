@@ -35,6 +35,10 @@ export function CommissioningFlow({ state }: Readonly<{ state: CommissioningStat
   const [retained, setRetained] = useState<string | null>(null);
   /** A checked code waiting for the choice of transport; memory only, dropped on back, start and leave. */
   const [pending, setPending] = useState<string | null>(null);
+  /** A checked code submitted before the readers were read: it waits for them to decide whether to ask for the transport. */
+  const [queued, setQueued] = useState<string | null>(null);
+  /** The code back from the transport step, to show it in the field again; memory only, dropped on start and leave. */
+  const [returned, setReturned] = useState<string | null>(null);
   const [transport, setTransport] = useState<'choose' | 'bluetooth'>('choose');
   /** The Web Bluetooth device this tab carries while a browser-path session runs. */
   const [browserDevice, setBrowserDevice] = useState<MatterBluetoothDevice | null>(null);
@@ -51,7 +55,9 @@ export function CommissioningFlow({ state }: Readonly<{ state: CommissioningStat
   }, [session, attestationFailed, mayOverride]);
   useEffect(() => () => setRetained(null), []);
   useEffect(() => {
-    if (session) setPending(null);
+    if (!session) return;
+    setPending(null);
+    setReturned(null);
   }, [session]);
 
   const relayId =
@@ -72,6 +78,20 @@ export function CommissioningFlow({ state }: Readonly<{ state: CommissioningStat
       if (!override) setRetained(null);
     }
   };
+
+  /** A code entered: on a host with Bluetooth for plugins the transport is asked next, else it starts on the network. */
+  const codeEntered = (code: string) => {
+    // Without Bluetooth on this host the code starts on the network at once, as before ATT-1008.
+    if (!ble.available) return void start(code);
+    setTransport('choose');
+    setPending(code);
+  };
+  useEffect(() => {
+    if (queued === null || ble.loading) return;
+    setQueued(null);
+    codeEntered(queued);
+    // Runs once per queued code, when the readers have been read; `codeEntered` of this render sees them.
+  }, [queued, ble.loading]);
 
   const { step, view } = flowStep(
     session,
@@ -105,20 +125,19 @@ export function CommissioningFlow({ state }: Readonly<{ state: CommissioningStat
         starting={state.starting}
         onNetwork={() => void start(pending)}
         onBluetooth={() => setTransport('bluetooth')}
-        onBack={() => setPending(null)}
+        onBack={() => {
+          setReturned(pending);
+          setPending(null);
+        }}
       />
     );
   } else if (!session) {
     body = prepared ? (
       <CodeEntryStep
-        starting={state.starting}
+        starting={state.starting || queued !== null}
         error={requestError(['load', 'start'])}
-        onStart={(code) => {
-          // Without Bluetooth on this host the code starts on the network at once, as before ATT-1008.
-          if (!ble.available) return void start(code);
-          setTransport('choose');
-          setPending(code);
-        }}
+        initialValue={returned ?? ''}
+        onStart={(code) => (ble.loading ? setQueued(code) : codeEntered(code))}
       />
     ) : (
       <PrepareStep onContinue={() => setPrepared(true)} />
@@ -138,6 +157,7 @@ export function CommissioningFlow({ state }: Readonly<{ state: CommissioningStat
         onStartAgain={() => {
           setRetained(null);
           setPending(null);
+          setReturned(null);
           setBrowserDevice(null);
           state.reset();
         }}

@@ -378,7 +378,7 @@
       "notNameable": "This device does not let its name be changed."
     },
     "transport": {
-      "title": "How does the sidecar reach the device?",
+      "title": "How does Attraccess reach the device?",
       "network": "On the network",
       "networkHint": "The device is already on Ethernet or Wi-Fi and reachable from the Matter sidecar.",
       "bluetooth": "Bluetooth",
@@ -387,10 +387,10 @@
     },
     "bluetooth": {
       "title": "Commission over Bluetooth",
-      "intro": "Keep the device close to whatever carries the Bluetooth link. Pairing and the Wi-Fi credentials are protected by the device's setup code.",
+      "intro": "Keep the device close to this computer or to the reader you choose. Pairing and the Wi-Fi credentials are protected by the device's setup code.",
       "carrier": "Bluetooth through",
       "start": "Start commissioning",
-      "security": "The Bluetooth link itself is not encrypted between the reader and the device; the Matter pairing session (PASE) encrypts everything sent over it, including the Wi-Fi password. The password is not stored anywhere.",
+      "security": "The Bluetooth link to the device is not encrypted at the Bluetooth level; the Matter pairing session (PASE) encrypts everything sent over it, including the Wi-Fi password. The password is not stored anywhere.",
       "browser": {
         "label": "This browser",
         "hint": "Chrome or Edge on a computer or Android phone with Bluetooth.",
@@ -411,7 +411,7 @@
         }
       },
       "reader": {
-        "carrier": "An Attractap reader",
+        "carrier": "An Attractap reader or BLE Bridge",
         "hint": "A reader or BLE Bridge an administrator opened for plugins, near the device.",
         "label": "Reader",
         "none": "No reader is open for plugins. An administrator turns on \"Allow plugins to use Bluetooth\" on a reader first.",
@@ -436,8 +436,8 @@
       },
       "scanError": {
         "reader_busy": "The reader is busy with another Bluetooth job. Try again in a moment.",
-        "reader_offline": "The reader is offline.",
-        "reader_firmware": "The reader's firmware cannot report Bluetooth service data. Update its firmware over the air, then scan again.",
+        "reader_offline": "The reader is offline. Check its power and network, or choose another reader.",
+        "reader_firmware": "The reader's firmware cannot report Bluetooth service data. Update its firmware over the air (OTA), then scan again.",
         "reader_access_denied": "The reader is no longer open for plugins. An administrator turns \"Allow plugins to use Bluetooth\" back on.",
         "ble_unavailable": "This Attraccess server does not offer Bluetooth for plugins.",
         "carrier_error": "The reader could not scan. Try again."
@@ -447,20 +447,22 @@
         "hint": "The device joins this network after pairing. Matter devices use 2.4 GHz Wi-Fi.",
         "ssid": "Network name (SSID)",
         "passphrase": "Password",
-        "passphraseHint": "Leave empty for an open network. Sent only to the device, inside the encrypted pairing session."
+        "passphraseHint": "Leave empty for an open network. Sent only to the device, inside the encrypted pairing session.",
+        "ssidTooLong": "The network name is too long: at most 32 bytes (umlauts and emoji take more than one).",
+        "passphraseInvalid": "Use 8 to 63 characters (umlauts and emoji count as more than one) or 64 hex digits, or leave it empty for an open network."
       }
     },
     "carrier": {
       "reader_busy": "The reader was busy with another Bluetooth job. Try again in a moment; nothing is queued.",
-      "reader_offline": "The reader went offline.",
-      "reader_firmware": "The reader's firmware is too old for this. Update it over the air.",
+      "reader_offline": "The reader went offline. Check its power and network, then start again.",
+      "reader_firmware": "The reader's firmware is too old for this. Update it over the air (OTA), then start again.",
       "reader_access_denied": "The reader was closed for plugins during the attempt. An administrator turns \"Allow plugins to use Bluetooth\" back on.",
       "out_of_range": "The device could not be reached over Bluetooth. Move the reader or this computer closer and check the signal (RSSI).",
-      "endpoint_conflict": "Another plugin uses this device's Bluetooth address on that reader.",
+      "endpoint_conflict": "Another plugin uses this device's Bluetooth address on that reader. Remove the device in that plugin, then start again.",
       "disconnected": "The device dropped the Bluetooth connection.",
-      "browser_gone": "The browser tab that carried the Bluetooth link was closed, reloaded or signed out.",
-      "browser_failed": "The browser could not open the Bluetooth connection to the device.",
-      "carrier_error": "The Bluetooth link broke off. Put the device back into pairing mode, keep it close and start again."
+      "browser_gone": "The browser tab that carried the Bluetooth link was closed, reloaded or signed out. Start again and keep this tab open.",
+      "browser_failed": "The browser could not open the Bluetooth connection to the device. Check that Bluetooth is on and the device is in pairing mode, then start again.",
+      "carrier_error": "The Bluetooth link failed. Put the device back into pairing mode, keep it close and start again."
     }
   },
   "updates": {

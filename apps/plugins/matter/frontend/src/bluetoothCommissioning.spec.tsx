@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CommissioningSessionView } from './commissioning/api';
 import { status } from './test-utils/fixtures';
-import { MANUAL_11 } from './test-utils/qrPixels';
+import { MANUAL_11, QR_PAYLOAD } from './test-utils/qrPixels';
 import { ALL_KEYS, renderMatter, signIn } from './test-utils/renderMatter';
 
 const api = vi.hoisted(() => ({ getSettings: vi.fn(), getStatus: vi.fn() }));
@@ -117,11 +117,11 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function openBluetoothStep() {
+async function openBluetoothStep(code = MANUAL_11) {
   const user = userEvent.setup();
   renderMatter('/matter/commissioning');
   await user.click(await screen.findByTestId('matter-prepare-continue'));
-  await user.type(screen.getByTestId('matter-code-input'), MANUAL_11);
+  await user.type(screen.getByTestId('matter-code-input'), code);
   await user.click(screen.getByTestId('matter-code-start'));
   await user.click(await screen.findByTestId('matter-transport-bluetooth'));
   await screen.findByTestId('matter-bluetooth-step');
@@ -196,6 +196,37 @@ describe('choosing the transport', () => {
   });
 });
 
+describe('the code and transport steps', () => {
+  it('waits for the readers when the code comes first, then asks for the transport', async () => {
+    let answer: (value: unknown) => void = () => undefined;
+    bluetooth.listBleReaders.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    const user = userEvent.setup();
+    renderMatter('/matter/commissioning');
+    await user.click(await screen.findByTestId('matter-prepare-continue'));
+    await user.type(screen.getByTestId('matter-code-input'), MANUAL_11);
+    await user.click(screen.getByTestId('matter-code-start'));
+    expect(commissioning.startCommissioning).not.toHaveBeenCalled();
+    answer({ available: true, readers: [] });
+    expect(await screen.findByTestId('matter-transport-step')).toBeInTheDocument();
+    expect(commissioning.startCommissioning).not.toHaveBeenCalled();
+  });
+
+  it('names Attraccess, describes each option and keeps the code on Back', async () => {
+    const user = userEvent.setup();
+    renderMatter('/matter/commissioning');
+    await user.click(await screen.findByTestId('matter-prepare-continue'));
+    await waitFor(() => expect(bluetooth.listBleReaders).toHaveBeenCalled());
+    await user.type(screen.getByTestId('matter-code-input'), MANUAL_11);
+    await user.click(screen.getByTestId('matter-code-start'));
+    const step = await screen.findByTestId('matter-transport-step');
+    expect(step).toHaveTextContent('How does Attraccess reach the device?');
+    expect(screen.getByTestId('matter-transport-network')).toHaveAccessibleDescription(/already on Ethernet or Wi-Fi/);
+    expect(screen.getByTestId('matter-transport-bluetooth')).toHaveAccessibleDescription(/factory-new Wi-Fi device/);
+    await user.click(screen.getByTestId('matter-transport-back'));
+    expect(await screen.findByTestId('matter-code-input')).toHaveValue(MANUAL_11);
+  });
+});
+
 describe('the reader path', () => {
   it('lists the readers, scans one, marks the device that fits the code and starts with it', async () => {
     const user = await openBluetoothStep();
@@ -244,6 +275,87 @@ describe('the reader path', () => {
     expect(await screen.findByTestId('matter-reader-scan-error')).toHaveTextContent('busy with another Bluetooth job');
     await user.click(screen.getByTestId('matter-reader-scan'));
     await screen.findByTestId(`matter-reader-device-${DEVICE}`);
+  });
+
+  it('chooses the only device that fits the code, and drops the choice for another reader', async () => {
+    bluetooth.listBleReaders.mockResolvedValue({
+      available: true,
+      readers: [
+        { readerId: 1, name: 'Workshop', available: true },
+        { readerId: 3, name: 'Hall', available: true },
+      ],
+    });
+    const user = await openBluetoothStep();
+    await user.click(within(screen.getByTestId('matter-reader-1')).getByRole('radio'));
+    expect(await screen.findByTestId('matter-reader-chosen', {}, SLOW)).toHaveTextContent(DEVICE);
+    bluetooth.scanBleReader.mockResolvedValueOnce({ devices: [] });
+    await user.click(within(screen.getByTestId('matter-reader-3')).getByRole('radio'));
+    await waitFor(() => expect(bluetooth.scanBleReader).toHaveBeenCalledWith(3), SLOW);
+    expect(screen.queryByTestId('matter-reader-chosen')).not.toBeInTheDocument();
+  });
+
+  it('marks the device that fits a QR code by its full discriminator', async () => {
+    bluetooth.scanBleReader.mockResolvedValue({
+      devices: [
+        { address: DEVICE, addressType: 'random', rssi: -58, discriminator: 3840, vendorId: 1, productId: 2 },
+        // Same upper 4 bits: a manual code could not tell these apart, the QR code can.
+        {
+          address: 'C0:FF:EE:00:00:03',
+          addressType: 'random',
+          rssi: -60,
+          discriminator: 3841,
+          vendorId: 1,
+          productId: 2,
+        },
+      ],
+    });
+    const user = await openBluetoothStep(QR_PAYLOAD);
+    await user.click(within(screen.getByTestId('matter-reader-1')).getByRole('radio'));
+    const row = await screen.findByTestId(`matter-reader-device-${DEVICE}`, {}, SLOW);
+    expect(within(row).getByTestId('matter-reader-device-match')).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId('matter-reader-device-C0:FF:EE:00:00:03')).queryByTestId('matter-reader-device-match'),
+    ).not.toBeInTheDocument();
+    expect(await screen.findByTestId('matter-reader-chosen')).toHaveTextContent(DEVICE);
+  });
+
+  it('shows only the newest scan', async () => {
+    bluetooth.listBleReaders.mockResolvedValue({
+      available: true,
+      readers: [
+        { readerId: 1, name: 'Workshop', available: true },
+        { readerId: 3, name: 'Hall', available: true },
+      ],
+    });
+    let late: (value: unknown) => void = () => undefined;
+    bluetooth.scanBleReader.mockReturnValueOnce(new Promise((resolve) => (late = resolve)));
+    bluetooth.scanBleReader.mockResolvedValueOnce({ devices: [] });
+    const user = await openBluetoothStep();
+    await user.click(within(screen.getByTestId('matter-reader-1')).getByRole('radio'));
+    await user.click(within(screen.getByTestId('matter-reader-3')).getByRole('radio'));
+    await waitFor(() => expect(bluetooth.scanBleReader).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText(/No Matter device in pairing mode/, {}, SLOW)).toBeInTheDocument();
+    late({
+      devices: [
+        { address: DEVICE, addressType: 'random', rssi: -58, discriminator: fitting, vendorId: 1, productId: 2 },
+      ],
+    });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.queryByTestId(`matter-reader-device-${DEVICE}`)).not.toBeInTheDocument();
+    expect(screen.queryByTestId('matter-reader-chosen')).not.toBeInTheDocument();
+  });
+
+  it('says what is wrong with the Wi-Fi name and password', async () => {
+    const user = await openBluetoothStep();
+    await fill(user, 'matter-wifi-ssid-input', 'x'.repeat(33));
+    expect(await screen.findByTestId('matter-wifi-ssid-error')).toHaveTextContent('at most 32 bytes');
+    await fill(user, 'matter-wifi-passphrase-input', 'short');
+    await user.tab();
+    expect(await screen.findByText(/Use 8 to 63 characters .* or 64 hex digits/)).toBeInTheDocument();
+    const ssid = screen.getByTestId('matter-wifi-ssid-input');
+    expect(ssid).toHaveAttribute('data-1p-ignore');
+    expect(ssid).toHaveAttribute('data-lpignore', 'true');
+    expect(screen.getByTestId('matter-wifi-passphrase-input')).toHaveAttribute('autocomplete', 'off');
   });
 
   it('masks the Wi-Fi password until shown and never prefills it', async () => {
@@ -333,6 +445,7 @@ describe('progress and failures of a Bluetooth session', () => {
     ['carrier_unavailable', 'endpoint_conflict', 'Another plugin'],
     ['carrier_unavailable', 'browser_gone', 'closed, reloaded or signed out'],
     ['pase_failed', undefined, 'or a different device was chosen'],
+    ['carrier_unavailable', 'carrier_error', 'The Bluetooth link failed'],
   ])('explains %s (%s)', async (code, carrierReason, text) => {
     commissioning.getCurrentSession.mockResolvedValue(
       session({ state: 'failed', failure: { code, ...(carrierReason ? { carrierReason } : {}) } as never }),
