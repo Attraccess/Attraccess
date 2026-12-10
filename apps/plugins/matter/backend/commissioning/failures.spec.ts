@@ -10,6 +10,7 @@ import {
   waitFor,
   type MatterHarness,
 } from '../testing/matter-harness.test-utils';
+import { MATTER_AUDIT_DOMAIN } from '../connection/audit';
 import { auditSubjectId, nodeKey } from '../devices/subject';
 import { removalFailure, startFailure } from './errors';
 
@@ -170,6 +171,24 @@ describe('commissioning that does not go to plan', () => {
       attestationOverride: false,
     });
     expect(JSON.stringify(h.entries())).not.toContain(CODE);
+  });
+
+  it.each([
+    [{ code: 'carrier_unavailable', carrierReason: 'reader_busy' }],
+    [{ code: 'ble_disconnected', carrierReason: 'disconnected' }],
+  ] as const)('records a Bluetooth failure with fields its audit policy declares: %o', async (failure) => {
+    const first = await start();
+    session = { ...session, state: 'failed', step: 'connecting_ble', failure };
+    await waitFor(() => state(first.id) === 'failed');
+    const details = h.last('matter.commissioning_failed')?.details ?? {};
+    expect(details).toMatchObject({ failure: failure.code, carrierReason: failure.carrierReason });
+    // The host drops an entry with an undeclared field or a value outside its policy (ATT-1008 QA).
+    const policy = MATTER_AUDIT_DOMAIN.actions.find((entry) => entry.action === 'matter.commissioning_failed');
+    for (const [key, value] of Object.entries(details)) {
+      const field = policy?.details?.[key as keyof typeof policy.details] as { oneOf?: readonly string[] } | undefined;
+      expect([key, field !== undefined]).toEqual([key, true]);
+      if (field?.oneOf) expect(field.oneOf).toContain(value);
+    }
   });
 
   it('answers a removal of a device no longer in the fabric with the translated not_found code', () => {
