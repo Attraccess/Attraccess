@@ -94,10 +94,10 @@ export function BluetoothStep({
               <Radio.Indicator />
             </Radio.Control>
             <Label>{t('commissioning.bluetooth.browser.label')}</Label>
-            <Description>
-              {t(browserUsable ? 'commissioning.bluetooth.browser.hint' : `commissioning.bluetooth.browser.${support}`)}
-            </Description>
           </Radio.Content>
+          <Description>
+            {t(browserUsable ? 'commissioning.bluetooth.browser.hint' : `commissioning.bluetooth.browser.${support}`)}
+          </Description>
         </Radio>
         <Radio value="reader" data-cy="matter-bluetooth-carrier-reader">
           <Radio.Content>
@@ -105,8 +105,8 @@ export function BluetoothStep({
               <Radio.Indicator />
             </Radio.Control>
             <Label>{t('commissioning.bluetooth.reader.carrier')}</Label>
-            <Description>{t('commissioning.bluetooth.reader.hint')}</Description>
           </Radio.Content>
+          <Description>{t('commissioning.bluetooth.reader.hint')}</Description>
         </Radio>
       </RadioGroup>
       {carrier === 'browser' ? (

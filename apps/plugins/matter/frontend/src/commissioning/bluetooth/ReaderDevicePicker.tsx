@@ -42,7 +42,11 @@ export function ReaderDevicePicker({
   const [scanError, setScanError] = useState<string | null>(null);
   const matches = (device: ReaderScanDevice) =>
     codeDiscriminator !== null && discriminatorMatches(device.discriminator, codeDiscriminator);
-  const columns = useReaderDeviceColumns(matches, (device) => readerId !== null && onChoose({ readerId, device }));
+  const columns = useReaderDeviceColumns(
+    matches,
+    (device) => chosen?.device.address === device.address,
+    (device) => readerId !== null && onChoose({ readerId, device }),
+  );
 
   const scan = async (id: number) => {
     setScanning(true);
@@ -89,8 +93,8 @@ export function ReaderDevicePicker({
                 <Radio.Indicator />
               </Radio.Control>
               <Label>{reader.name}</Label>
-              {!reader.available && <Description>{t('commissioning.bluetooth.reader.unavailable')}</Description>}
             </Radio.Content>
+            {!reader.available && <Description>{t('commissioning.bluetooth.reader.unavailable')}</Description>}
           </Radio>
         ))}
       </RadioGroup>
@@ -119,8 +123,10 @@ export function ReaderDevicePicker({
             })}
             persistInUrl={false}
             defaultSort={{ column: 'rssi', direction: 'descending' }}
-            emptyMessage={t('commissioning.bluetooth.reader.empty')}
-            dependencies={[language, chosen?.device.address]}
+            emptyMessage={
+              scanError ? t('commissioning.bluetooth.reader.noResults') : t('commissioning.bluetooth.reader.empty')
+            }
+            dependencies={[language, chosen?.device.address, scanError]}
             toolbar={
               <Button
                 size="sm"

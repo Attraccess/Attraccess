@@ -331,7 +331,7 @@
       },
       "network_unsupported": {
         "title": "The device cannot join Wi-Fi",
-        "text": "This device has no Wi-Fi or Ethernet (for example a Thread-only device). Commission it on the network instead."
+        "text": "This device has no Wi-Fi or Ethernet (for example a Thread-only device). Thread devices cannot be commissioned yet."
       },
       "wifi_failed": {
         "title": "The device could not join the Wi-Fi",
@@ -422,6 +422,8 @@
         "scanAgain": "Scan again",
         "scanFailed": "The scan failed",
         "chosen": "Chosen: {{device}}",
+        "noResults": "No results.",
+        "chosenChip": "Chosen",
         "matchesCode": "fits the code",
         "unknown": "unknown",
         "choose": "Choose this device",
@@ -445,9 +447,7 @@
         "hint": "The device joins this network after pairing. Matter devices use 2.4 GHz Wi-Fi.",
         "ssid": "Network name (SSID)",
         "passphrase": "Password",
-        "passphraseHint": "Leave empty for an open network. Sent only to the device, inside the encrypted pairing session.",
-        "show": "Show password",
-        "hide": "Hide password"
+        "passphraseHint": "Leave empty for an open network. Sent only to the device, inside the encrypted pairing session."
       }
     },
     "carrier": {
@@ -460,7 +460,7 @@
       "disconnected": "The device dropped the Bluetooth connection.",
       "browser_gone": "The browser tab that carried the Bluetooth link was closed, reloaded or signed out.",
       "browser_failed": "The browser could not open the Bluetooth connection to the device.",
-      "carrier_error": "The Bluetooth link failed."
+      "carrier_error": "The Bluetooth link broke off. Put the device back into pairing mode, keep it close and start again."
     }
   },
   "updates": {

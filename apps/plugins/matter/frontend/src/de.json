@@ -273,7 +273,7 @@
       },
       "cancelFailed": "Abbrechen fehlgeschlagen",
       "current": "Aktueller Schritt: {{step}}",
-      "bluetoothHint": "Das kann einige Minuten dauern. Halten Sie das Gerät nah und lassen Sie diese Seite offen."
+      "bluetoothHint": "Das kann einige Minuten dauern. Halte das Gerät nah und lass diese Seite offen."
     },
     "failure": {
       "again": "Neu starten",
@@ -293,7 +293,7 @@
       "pase_failed": {
         "title": "Der Code wurde nicht akzeptiert",
         "text": "Das Gerät hat den Passcode nicht akzeptiert. Prüfe den Code auf Tippfehler oder öffne am Gerät ein neues Kopplungsfenster und starte neu.",
-        "bluetoothText": "Das Gerät hat den Code nicht akzeptiert, oder es wurde ein anderes Gerät gewählt. Prüfen Sie den Code, wählen Sie das richtige Gerät und starten Sie neu."
+        "bluetoothText": "Das Gerät hat den Code nicht akzeptiert, oder es wurde ein anderes Gerät gewählt. Prüfe den Code, wähle das richtige Gerät und starte neu."
       },
       "attestation_failed": {
         "title": "Das Gerät konnte nicht verifiziert werden",
@@ -331,19 +331,19 @@
       },
       "network_unsupported": {
         "title": "Das Gerät kann kein WLAN",
-        "text": "Dieses Gerät hat weder WLAN noch Ethernet (zum Beispiel ein reines Thread-Gerät). Binden Sie es stattdessen im Netzwerk ein."
+        "text": "Dieses Gerät hat weder WLAN noch Ethernet (zum Beispiel ein reines Thread-Gerät). Thread-Geräte lassen sich noch nicht einbinden."
       },
       "wifi_failed": {
         "title": "Das Gerät konnte sich nicht mit dem WLAN verbinden",
-        "text": "Prüfen Sie Netzwerkname, Passwort und dass das Netz 2,4 GHz nutzt, versetzen Sie das Gerät wieder in den Kopplungsmodus und starten Sie neu."
+        "text": "Prüfe Netzwerkname, Passwort und dass das Netz 2,4 GHz nutzt, versetze das Gerät wieder in den Kopplungsmodus und starte neu."
       },
       "ble_disconnected": {
         "title": "Die Bluetooth-Verbindung ist abgebrochen",
-        "text": "Die Verbindung zum Gerät brach ab, bevor es im WLAN war. Halten Sie das Gerät nah, versetzen Sie es wieder in den Kopplungsmodus und starten Sie neu."
+        "text": "Die Verbindung zum Gerät brach ab, bevor es im WLAN war. Halte das Gerät nah, versetze es wieder in den Kopplungsmodus und starte neu."
       },
       "wrong_device": {
         "title": "Ein anderes Gerät wurde gewählt",
-        "text": "Das gewählte Gerät gehört nicht zu diesem Einrichtungscode. Starten Sie neu und wählen Sie das Gerät, zu dem der Code gehört."
+        "text": "Das gewählte Gerät gehört nicht zu diesem Einrichtungscode. Starte neu und wähle das Gerät, zu dem der Code gehört."
       },
       "carrier_unavailable": {
         "title": "Das Gerät war per Bluetooth nicht erreichbar",
@@ -382,32 +382,32 @@
       "network": "Im Netzwerk",
       "networkHint": "Das Gerät ist schon per Ethernet oder WLAN im Netzwerk und vom Matter-Sidecar erreichbar.",
       "bluetooth": "Bluetooth",
-      "bluetoothHint": "Ein neues WLAN-Gerät: Dieser Browser oder ein Attractap-Reader koppelt es per Bluetooth und gibt ihm Ihr WLAN.",
+      "bluetoothHint": "Ein neues WLAN-Gerät: Dieser Browser oder ein Attractap-Reader koppelt es per Bluetooth und gibt ihm dein WLAN.",
       "back": "Zurück"
     },
     "bluetooth": {
       "title": "Über Bluetooth einbinden",
-      "intro": "Halten Sie das Gerät nahe an das, was die Bluetooth-Verbindung trägt. Kopplung und WLAN-Zugangsdaten schützt der Einrichtungscode des Geräts.",
+      "intro": "Halte das Gerät nahe an das, was die Bluetooth-Verbindung trägt. Kopplung und WLAN-Zugangsdaten schützt der Einrichtungscode des Geräts.",
       "carrier": "Bluetooth über",
       "start": "Einbindung starten",
       "security": "Die Bluetooth-Verbindung zwischen Reader und Gerät ist selbst nicht verschlüsselt; die Matter-Kopplungssitzung (PASE) verschlüsselt alles, was darüber geht, auch das WLAN-Passwort. Das Passwort wird nirgends gespeichert.",
       "browser": {
         "label": "Diesen Browser",
         "hint": "Chrome oder Edge auf einem Computer oder Android-Telefon mit Bluetooth.",
-        "insecure": "Nicht verfügbar: Bluetooth braucht eine über HTTPS geöffnete Seite. Nutzen Sie stattdessen einen Attractap-Reader.",
-        "unavailable": "Nicht verfügbar: Dieser Browser hat kein Web Bluetooth. Nutzen Sie Chrome oder Edge oder einen Attractap-Reader.",
+        "insecure": "Nicht verfügbar: Bluetooth braucht eine über HTTPS geöffnete Seite. Nutze stattdessen einen Attractap-Reader.",
+        "unavailable": "Nicht verfügbar: Dieser Browser hat kein Web Bluetooth. Nutze Chrome oder Edge oder einen Attractap-Reader.",
         "bestEffortTitle": "Browser nicht unterstützt",
-        "bestEffort": "Dieser Browser bietet Web Bluetooth, wird aber nicht unterstützt. Es kann klappen; wenn nicht, nutzen Sie Chrome oder Edge oder einen Attractap-Reader.",
+        "bestEffort": "Dieser Browser bietet Web Bluetooth, wird aber nicht unterstützt. Es kann klappen; wenn nicht, nutze Chrome oder Edge oder einen Attractap-Reader.",
         "choose": "Gerät wählen",
         "chooseAgain": "Anderes Gerät wählen",
         "chosen": "Gewählt: {{device}}",
         "unnamed": "ein Gerät ohne Namen",
         "mismatchTitle": "Das ist vielleicht ein anderes Gerät",
-        "mismatch": "Das Gerät meldet einen Diskriminator, der nicht zum Einrichtungscode passt. Wählen Sie das Gerät, zu dem der Code gehört.",
+        "mismatch": "Das Gerät meldet einen Diskriminator, der nicht zum Einrichtungscode passt. Wähle das Gerät, zu dem der Code gehört.",
         "problem": {
-          "cancelled": "Es wurde kein Gerät gewählt. Wählen Sie das Gerät erneut, sobald es im Kopplungsmodus ist.",
-          "denied": "Der Browser hat Bluetooth nicht erlaubt. Erlauben Sie Bluetooth für diese Seite in den Browser-Einstellungen oder nutzen Sie einen Attractap-Reader.",
-          "failed": "Der Browser konnte seine Geräteauswahl nicht öffnen. Prüfen Sie, ob Bluetooth eingeschaltet ist."
+          "cancelled": "Es wurde kein Gerät gewählt. Wähle das Gerät erneut, sobald es im Kopplungsmodus ist.",
+          "denied": "Der Browser hat Bluetooth nicht erlaubt. Erlaube Bluetooth für diese Seite in den Browser-Einstellungen oder nutze einen Attractap-Reader.",
+          "failed": "Der Browser konnte seine Geräteauswahl nicht öffnen. Prüfe, ob Bluetooth eingeschaltet ist."
         }
       },
       "reader": {
@@ -418,10 +418,12 @@
         "unavailable": "Offline, oder seine Firmware kann kein Bluetooth für Plugins",
         "table": "Matter-Geräte in der Nähe des Readers",
         "scanning": "Suche nach Matter-Geräten …",
-        "empty": "Kein Matter-Gerät im Kopplungsmodus gefunden. Bringen Sie den Reader näher an das Gerät und suchen Sie erneut.",
+        "empty": "Kein Matter-Gerät im Kopplungsmodus gefunden. Bring den Reader näher an das Gerät und suche erneut.",
         "scanAgain": "Erneut suchen",
         "scanFailed": "Die Suche ist fehlgeschlagen",
         "chosen": "Gewählt: {{device}}",
+        "noResults": "Keine Ergebnisse.",
+        "chosenChip": "Gewählt",
         "matchesCode": "passt zum Code",
         "unknown": "unbekannt",
         "choose": "Dieses Gerät wählen",
@@ -433,34 +435,32 @@
         }
       },
       "scanError": {
-        "reader_busy": "Der Reader ist mit einer anderen Bluetooth-Aufgabe beschäftigt. Versuchen Sie es gleich noch einmal.",
+        "reader_busy": "Der Reader ist mit einer anderen Bluetooth-Aufgabe beschäftigt. Versuch es gleich noch einmal.",
         "reader_offline": "Der Reader ist offline.",
-        "reader_firmware": "Die Firmware des Readers kann keine Bluetooth-Service-Daten melden. Aktualisieren Sie sie über das Netzwerk und suchen Sie erneut.",
+        "reader_firmware": "Die Firmware des Readers kann keine Bluetooth-Service-Daten melden. Aktualisiere sie über das Netzwerk und suche erneut.",
         "reader_access_denied": "Der Reader ist nicht mehr für Plugins geöffnet. Ein Administrator schaltet „Bluetooth-Nutzung durch Plugins erlauben“ wieder ein.",
         "ble_unavailable": "Dieser Attraccess-Server bietet kein Bluetooth für Plugins.",
-        "carrier_error": "Der Reader konnte nicht suchen. Versuchen Sie es erneut."
+        "carrier_error": "Der Reader konnte nicht suchen. Versuch es erneut."
       },
       "wifi": {
         "title": "WLAN für das Gerät",
         "hint": "Das Gerät verbindet sich nach der Kopplung mit diesem Netz. Matter-Geräte nutzen 2,4-GHz-WLAN.",
         "ssid": "Netzwerkname (SSID)",
         "passphrase": "Passwort",
-        "passphraseHint": "Für ein offenes Netz leer lassen. Geht nur an das Gerät, innerhalb der verschlüsselten Kopplungssitzung.",
-        "show": "Passwort anzeigen",
-        "hide": "Passwort verbergen"
+        "passphraseHint": "Für ein offenes Netz leer lassen. Geht nur an das Gerät, innerhalb der verschlüsselten Kopplungssitzung."
       }
     },
     "carrier": {
-      "reader_busy": "Der Reader war mit einer anderen Bluetooth-Aufgabe beschäftigt. Versuchen Sie es gleich noch einmal; nichts wird eingereiht.",
+      "reader_busy": "Der Reader war mit einer anderen Bluetooth-Aufgabe beschäftigt. Versuch es gleich noch einmal; nichts wird eingereiht.",
       "reader_offline": "Der Reader ist offline gegangen.",
-      "reader_firmware": "Die Firmware des Readers ist dafür zu alt. Aktualisieren Sie sie über das Netzwerk.",
+      "reader_firmware": "Die Firmware des Readers ist dafür zu alt. Aktualisiere sie über das Netzwerk.",
       "reader_access_denied": "Der Reader wurde während des Versuchs für Plugins geschlossen. Ein Administrator schaltet „Bluetooth-Nutzung durch Plugins erlauben“ wieder ein.",
-      "out_of_range": "Das Gerät war per Bluetooth nicht erreichbar. Bringen Sie den Reader oder diesen Computer näher und prüfen Sie das Signal (RSSI).",
+      "out_of_range": "Das Gerät war per Bluetooth nicht erreichbar. Bring den Reader oder diesen Computer näher und prüfe das Signal (RSSI).",
       "endpoint_conflict": "Ein anderes Plugin nutzt die Bluetooth-Adresse dieses Geräts an diesem Reader.",
       "disconnected": "Das Gerät hat die Bluetooth-Verbindung getrennt.",
       "browser_gone": "Der Browser-Tab, der die Bluetooth-Verbindung trug, wurde geschlossen, neu geladen oder abgemeldet.",
       "browser_failed": "Der Browser konnte die Bluetooth-Verbindung zum Gerät nicht öffnen.",
-      "carrier_error": "Die Bluetooth-Verbindung ist fehlgeschlagen."
+      "carrier_error": "Die Bluetooth-Verbindung ist abgebrochen. Versetze das Gerät wieder in den Kopplungsmodus, halte es nah und starte neu."
     }
   },
   "updates": {

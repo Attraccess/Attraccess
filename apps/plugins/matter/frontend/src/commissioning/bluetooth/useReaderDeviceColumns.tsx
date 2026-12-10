@@ -6,9 +6,13 @@ import type { ReaderScanDevice } from './bluetoothApi';
 
 const hex = (value: number, digits: number) => `0x${value.toString(16).toUpperCase().padStart(digits, '0')}`;
 
-/** Columns of the reader scan: device, discriminator (marked when it fits the code), vendor and product, RSSI. */
+/**
+ * Columns of the reader scan: device (marked when chosen), discriminator (marked when it fits the code), vendor and
+ * product, RSSI.
+ */
 export function useReaderDeviceColumns(
   matches: (device: ReaderScanDevice) => boolean,
+  isChosen: (device: ReaderScanDevice) => boolean,
   onChoose: (device: ReaderScanDevice) => void,
 ): DataTableColumn<ReaderScanDevice>[] {
   const { t } = useMatterTranslations();
@@ -19,7 +23,16 @@ export function useReaderDeviceColumns(
       isRowHeader: true,
       sortable: true,
       sortValue: (device) => device.name ?? device.address,
-      cell: (device) => device.name ?? device.address,
+      cell: (device) => (
+        <span className="mt:flex mt:items-center mt:gap-2">
+          {device.name ?? device.address}
+          {isChosen(device) && (
+            <Chip color="accent" variant="soft" size="sm" data-cy="matter-reader-device-chosen">
+              {t('commissioning.bluetooth.reader.chosenChip')}
+            </Chip>
+          )}
+        </span>
+      ),
     },
     {
       id: 'discriminator',
