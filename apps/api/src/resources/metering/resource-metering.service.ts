@@ -578,7 +578,7 @@ export class ResourceMeteringService implements OnModuleInit {
 
   /** Why a start would be refused for the meter setup alone; {@link initialize} applies the same rule. */
   findStartRefusals(resourceId: number): Promise<MeterStartRefusal[]> {
-    return findMeterStartRefusals(this.store, resourceId, (meterId) => this.getDefinition(resourceId, meterId));
+    return findMeterStartRefusals(this.store, resourceId);
   }
 
   /** Increment-only starts have no ready reply to invalidate older pending charges; for requested starts this is an idempotent safeguard. */

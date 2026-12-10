@@ -1,5 +1,6 @@
 import { ResourceFlowNodeType } from '@attraccess/application-models';
-import { meterStartRefusal } from './meter-start-refusals';
+import { findMeterStartRefusals, meterStartRefusal } from './meter-start-refusals';
+import type { MeteringStore } from './metering-store.port';
 import { meterDefinitionFromFlow } from './metering-definition';
 
 type Flow = Parameters<typeof meterDefinitionFromFlow>[1];
@@ -46,5 +47,33 @@ describe('meterStartRefusal', () => {
       'start-trigger-missing',
       'collect-trigger-missing',
     ]);
+  });
+});
+
+describe('findMeterStartRefusals', () => {
+  const meterRow = (id: number, creditsPerUnit: number) => ({
+    id,
+    name: `Meter ${id}`,
+    creditsPerUnit,
+    allocation: 'own',
+  });
+  const storeWith = (...meters: ReturnType<typeof meterRow>[]) =>
+    ({
+      listMeters: jest.fn().mockResolvedValue(meters),
+      findDefinitionFlow: jest.fn().mockResolvedValue(flow(false)),
+    }) as unknown as MeteringStore & { findDefinitionFlow: jest.Mock };
+
+  it('never loads the flow for meters without a rate', async () => {
+    const store = storeWith(meterRow(1, 0), meterRow(2, 0));
+    expect(await findMeterStartRefusals(store, 7)).toEqual([]);
+    expect(store.findDefinitionFlow).not.toHaveBeenCalled();
+  });
+
+  it('loads the flow once for all billed meters and skips the unpriced ones', async () => {
+    const store = storeWith(meterRow(1, 2), meterRow(2, 0), meterRow(3, 3));
+    const refusals = await findMeterStartRefusals(store, 7);
+    expect(refusals.map((refusal) => refusal.meterName)).toEqual(['Meter 1', 'Meter 3']);
+    expect(store.findDefinitionFlow).toHaveBeenCalledTimes(1);
+    expect(store.findDefinitionFlow).toHaveBeenCalledWith(7);
   });
 });

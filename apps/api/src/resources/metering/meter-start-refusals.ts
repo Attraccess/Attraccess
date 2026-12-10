@@ -1,5 +1,5 @@
 import type { UsageMeterRate } from '@attraccess/application-models';
-import type { MeterProblem, meterDefinitionFromFlow } from './metering-definition';
+import { type MeterProblem, meterDefinitionFromFlow } from './metering-definition';
 import type { MeteringStore } from './metering-store.port';
 
 /** A meter whose setup alone makes every session start fail. */
@@ -13,9 +13,14 @@ export interface MeterStartRefusal {
 type MeterDefinition = ReturnType<typeof meterDefinitionFromFlow>;
 type PricedMeter = Pick<UsageMeterRate, 'meterId' | 'name' | 'creditsPerUnit'>;
 
+/** Only a billed meter can refuse a start; a meter without a rate just tracks, whatever its flows do. */
+function isBilled(meter: PricedMeter): boolean {
+  return meter.creditsPerUnit > 0;
+}
+
 /** The one rule the start and the readiness check share: a billed meter must be defined by flows that run. */
 export function meterStartRefusal(meter: PricedMeter, definition: MeterDefinition): MeterStartRefusal | null {
-  if (meter.creditsPerUnit <= 0) return null;
+  if (!isBilled(meter)) return null;
   if (definition.configured && !definition.startSwitchedOff) return null;
   return {
     code: 'METER_NOT_CONFIGURED',
@@ -35,15 +40,14 @@ export async function listMeterRates(store: MeteringStore, resourceId: number): 
   }));
 }
 
-export async function findMeterStartRefusals(
-  store: MeteringStore,
-  resourceId: number,
-  getDefinition: (meterId: number) => Promise<MeterDefinition>,
-): Promise<MeterStartRefusal[]> {
-  const refusals: MeterStartRefusal[] = [];
-  for (const meter of await listMeterRates(store, resourceId)) {
-    const refusal = meterStartRefusal(meter, await getDefinition(meter.meterId));
-    if (refusal) refusals.push(refusal);
-  }
-  return refusals;
+/**
+ * Why a start would be refused for the meter setup alone. The readiness poll runs this often, so the resource's flow
+ * is loaded once, and only when a billed meter needs its definition. Each definition comes from
+ * {@link meterDefinitionFromFlow}, as the start's (`MeteringCatalog.getDefinition`) does.
+ */
+export async function findMeterStartRefusals(store: MeteringStore, resourceId: number): Promise<MeterStartRefusal[]> {
+  const billed = (await listMeterRates(store, resourceId)).filter(isBilled);
+  if (billed.length === 0) return [];
+  const flow = await store.findDefinitionFlow(resourceId);
+  return billed.flatMap((meter) => meterStartRefusal(meter, meterDefinitionFromFlow(meter.meterId, flow)) ?? []);
 }
