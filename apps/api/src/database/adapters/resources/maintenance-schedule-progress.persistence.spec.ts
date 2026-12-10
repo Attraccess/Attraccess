@@ -1,5 +1,11 @@
 import type { DataSource } from 'typeorm';
-import { Resource, ResourceMaintenance, ResourceUsage, User } from '@attraccess/database-entities';
+import {
+  Resource,
+  ResourceMaintenance,
+  ResourceOperatingInterval,
+  ResourceUsage,
+  User,
+} from '@attraccess/database-entities';
 import {
   MaintenanceScheduleRecord,
   ResourceMaintenanceScheduleDurationBasis,
@@ -110,4 +116,34 @@ describe('maintenance schedule progress agrees with the trigger', () => {
     expect(progress?.current).toBeCloseTo(current, 2);
     expect((progress?.ratio ?? 0) >= 1).toBe(await evaluation.shouldTrigger(stored, resourceId));
   });
+
+  it.each<[string, number, boolean]>([
+    ['reached', 2, true],
+    ['below, although the sessions alone would reach it', 3, false],
+  ])(
+    'counts operating time since the last maintenance, not session time: %s',
+    async (_name, thresholdHours, triggers) => {
+      // 10 h of operation before the maintenance 100 h ago, 2 h after it, against 6 h of sessions after it.
+      const end = Date.now();
+      const interval = (fromHoursAgo: number, toHoursAgo: number) => ({
+        resourceId,
+        startTime: new Date(end - fromHoursAgo * 3_600_000),
+        endTime: new Date(end - toHoursAgo * 3_600_000),
+      });
+      await source
+        .getRepository(ResourceOperatingInterval)
+        .save([interval(160, 150), interval(40, 39), interval(10, 9)]);
+      const stored = await schedule({
+        triggerType: USAGE_HOURS,
+        durationBasis: ResourceMaintenanceScheduleDurationBasis.ATTRIBUTABLE_OPERATING_DURATION,
+        usageHoursConfig: hours(thresholdHours) as never,
+      });
+
+      const progress = (await loadScheduleProgress(store, attribution, resourceId, [stored])).get(stored.id);
+
+      expect(progress?.current).toBeCloseTo(2, 2);
+      expect((progress?.ratio ?? 0) >= 1).toBe(triggers);
+      expect(await evaluation.shouldTrigger(stored, resourceId)).toBe(triggers);
+    },
+  );
 });
