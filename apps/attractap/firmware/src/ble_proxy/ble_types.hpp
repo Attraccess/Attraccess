@@ -47,6 +47,10 @@ namespace ble
     constexpr size_t MAX_NOTIFICATION_QUEUE = 128;
     constexpr size_t MAX_NOTIFICATION_QUEUE_BYTES = 32 * 1024;
 #endif
+    // Reports after which a scan candidate that still fails the filter is done: its advertisement and the scan
+    // response (which follows it) are in, so a full list may drop it for a newcomer. Three, not two: the controller
+    // does not ask for a scan response every time, so a second advertisement may come before it.
+    constexpr uint8_t SCAN_SETTLED_REPORTS = 3;
     constexpr size_t MAX_ALLOWLIST_ENTRIES = 16;
 #ifdef BLE_PROXY_INTERNAL_RAM
     // A queued write holds its request (about 1 KB with its value): 8 in flight is what the bridge's heap budget

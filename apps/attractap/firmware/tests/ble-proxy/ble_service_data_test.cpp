@@ -219,6 +219,94 @@ namespace bletest
                    "devices with other service data make room for a match");
         }
 
+        std::string fillerAddress(unsigned i)
+        {
+            char text[18];
+            std::snprintf(text, sizeof text, "10:00:00:00:%02X:%02X", (i >> 8) & 0xff, i & 0xff);
+            return text;
+        }
+
+        // Found in review: phones and laptops send manufacturer data only, so their own data never contradicts a
+        // service data filter. Once their scan response is in they cannot match any more and make room.
+        void devicesWithoutServiceDataMakeRoomOnceSettled()
+        {
+            Fixture f;
+            f.request("BLE_SCAN", scanWith("\"serviceDataUuids\":[\"" + std::string(FFF6) + "\"]"));
+            const uint8_t phone[] = {5, 0xff, 0x4c, 0x00, 0x10, 0x05}; // manufacturer data only
+            for (unsigned i = 0; i < MAX_SCAN_CANDIDATES + 10; i++)
+                for (unsigned report = 0; report < SCAN_SETTLED_REPORTS; report++)
+                    f.core.onAdvertisement(address(fillerAddress(i).c_str()), -80, true, phone, sizeof phone, f.now);
+            const auto matter = serviceData16(0xfff6, {2});
+            f.core.onAdvertisement(address("AA:BB:CC:DD:EE:09"), -60, true, matter.data(), matter.size(), f.now);
+            f.core.onScanComplete(f.now);
+            JsonArrayConst ads = f.sink.answer(1)["advertisements"].as<JsonArrayConst>();
+            expect(ads.size() == 1 && std::strcmp(ads[0]["address"] | "", "AA:BB:CC:DD:EE:09") == 0,
+                   "devices without service data make room for a match once they were heard out");
+        }
+
+        void newcomersKeepTheirSlotUntilTheScanResponse()
+        {
+            Fixture f;
+            f.request("BLE_SCAN", scanWith("\"namePrefix\":\"Lock\",\"serviceDataUuids\":[\"" + std::string(FFF6) +
+                                           "\"]"));
+            const uint8_t phone[] = {5, 0xff, 0x4c, 0x00, 0x10, 0x05};
+            const uint8_t named[] = {5, 0x09, 'L', 'o', 'c', 'k'};
+            f.core.onAdvertisement(address(fillerAddress(0).c_str()), -80, true, named, sizeof named, f.now);
+            for (unsigned i = 1; i < MAX_SCAN_CANDIDATES; i++)
+                f.core.onAdvertisement(address(fillerAddress(i).c_str()), -80, true, phone, sizeof phone, f.now);
+            // A crowd that comes later does not push out devices whose scan response is still to come.
+            for (unsigned i = 0; i < 10; i++)
+                for (unsigned report = 0; report < SCAN_SETTLED_REPORTS; report++)
+                    f.core.onAdvertisement(address(fillerAddress(1000 + i).c_str()), -80, true, phone, sizeof phone,
+                                           f.now);
+            // The scan response completes the match only if the advertisement before it (the name) was kept.
+            const auto response = serviceData16(0xfff6, {3});
+            f.core.onAdvertisement(address(fillerAddress(0).c_str()), -80, true, response.data(), response.size(), f.now);
+            f.core.onScanComplete(f.now);
+            JsonArrayConst ads = f.sink.answer(1)["advertisements"].as<JsonArrayConst>();
+            expect(ads.size() == 1 && std::strcmp(ads[0]["address"] | "", fillerAddress(0).c_str()) == 0,
+                   "a device heard once keeps its slot until its scan response");
+        }
+
+        void contradictingDevicesGoBeforeSettledOnes()
+        {
+            Fixture f;
+            f.request("BLE_SCAN", scanWith("\"serviceDataUuids\":[\"" + std::string(FFF6) + "\"]"));
+            const uint8_t phone[] = {5, 0xff, 0x4c, 0x00, 0x10, 0x05};
+            for (unsigned report = 0; report < SCAN_SETTLED_REPORTS; report++)
+                f.core.onAdvertisement(address("AA:BB:CC:DD:EE:01"), -70, true, phone, sizeof phone, f.now);
+            const auto other = serviceData16(0xfe2c, {1});
+            for (unsigned i = 1; i < MAX_SCAN_CANDIDATES; i++)
+                f.core.onAdvertisement(address(fillerAddress(i).c_str()), -80, true, other.data(), other.size(), f.now);
+            const auto matter = serviceData16(0xfff6, {2});
+            f.core.onAdvertisement(address("AA:BB:CC:DD:EE:09"), -60, true, matter.data(), matter.size(), f.now);
+            // Had the settled device gone first, this late service data would find no candidate.
+            f.core.onAdvertisement(address("AA:BB:CC:DD:EE:01"), -70, true, matter.data(), matter.size(), f.now);
+            f.core.onScanComplete(f.now);
+            JsonArrayConst ads = f.sink.answer(1)["advertisements"].as<JsonArrayConst>();
+            expect(ads.size() == 2 && std::strcmp(ads[0]["address"] | "", "AA:BB:CC:DD:EE:01") == 0 &&
+                       std::strcmp(ads[1]["address"] | "", "AA:BB:CC:DD:EE:09") == 0,
+                   "a device whose data contradicts the filter goes before one that only lacks it");
+        }
+
+        void matchesAreNeverEvicted()
+        {
+            Fixture f;
+            f.request("BLE_SCAN", scanWith("\"serviceDataUuids\":[\"" + std::string(FFF6) + "\"]"));
+            const auto matter = serviceData16(0xfff6, {2});
+            for (unsigned i = 0; i < MAX_SCAN_CANDIDATES; i++)
+                for (unsigned report = 0; report < SCAN_SETTLED_REPORTS; report++)
+                    f.core.onAdvertisement(address(fillerAddress(i).c_str()), -80, true, matter.data(), matter.size(),
+                                           f.now);
+            f.core.onAdvertisement(address("AA:BB:CC:DD:EE:09"), -60, true, matter.data(), matter.size(), f.now);
+            f.core.onScanComplete(f.now);
+            JsonArrayConst ads = f.sink.answer(1)["advertisements"].as<JsonArrayConst>();
+            bool late = false;
+            for (JsonObjectConst ad : ads) late = late || std::strcmp(ad["address"] | "", "AA:BB:CC:DD:EE:09") == 0;
+            expect(!ads.isNull() && ads.size() > 0 && !late && std::strcmp(ads[0]["address"] | "", fillerAddress(0).c_str()) == 0,
+                   "a full list of matches drops the newcomer, not a match");
+        }
+
         void watchReportsServiceDataChanges()
         {
             Fixture f;
@@ -278,6 +366,10 @@ namespace bletest
         filtersMatchServiceData();
         scanReportsServiceData();
         crowdedBandKeepsRoomForServiceDataMatches();
+        devicesWithoutServiceDataMakeRoomOnceSettled();
+        newcomersKeepTheirSlotUntilTheScanResponse();
+        contradictingDevicesGoBeforeSettledOnes();
+        matchesAreNeverEvicted();
         watchReportsServiceDataChanges();
         capabilityAnnouncesServiceData();
     }

@@ -41,7 +41,7 @@ namespace ble
             // The list was reserved when the scan started and never grows.
             if (scan.candidates.size() >= MAX_SCAN_CANDIDATES || scan.candidates.size() == scan.candidates.capacity())
             {
-                // A crowded band fills the list: make room by dropping a device its own data already rules out.
+                // A crowded band fills the list: make room by dropping a device that cannot match.
                 target = evictableCandidate();
                 if (!target) return;
                 *target = Advertisement();
@@ -52,6 +52,7 @@ namespace ble
                 target = &scan.candidates.back();
             }
             target->address = address;
+            scan.reports[static_cast<size_t>(target - scan.candidates.data())] = 0;
         }
         if (hasRssi)
         {
@@ -59,12 +60,15 @@ namespace ble
             target->hasRssi = true;
         }
         mergeAdvertisingData(data, length, *target);
+        uint8_t &reports = scan.reports[static_cast<size_t>(target - scan.candidates.data())];
+        if (reports < UINT8_MAX) reports++;
     }
 
     Advertisement *BleProxyCore::evictableCandidate()
     {
-        // Judged on services, manufacturers and service data only: a name may still come with the scan response.
         const Command &filter = scan.command;
+        // First a device whose services, manufacturers or service data contradict the filter. Not its name: that may
+        // still come with the scan response.
         for (Advertisement &candidate : scan.candidates)
         {
             if (!filter.filterServices.empty() && !candidate.serviceUuids.empty())
@@ -92,7 +96,20 @@ namespace ble
                 if (!any) return &candidate;
             }
         }
-        return nullptr;
+        // Then a device that lacks what the filter asks for (a phone with manufacturer data only, for a service data
+        // filter) and was heard often enough to have sent its scan response: it will not gain it any more. The most
+        // heard first; a newcomer keeps its slot until its own scan response had a chance.
+        Advertisement *settled = nullptr;
+        uint8_t mostReports = 0;
+        for (size_t i = 0; i < scan.candidates.size(); i++)
+        {
+            const uint8_t reports = scan.reports[i];
+            if (reports < SCAN_SETTLED_REPORTS || reports <= mostReports) continue;
+            if (matchesFilter(scan.candidates[i], filter)) continue;
+            settled = &scan.candidates[i];
+            mostReports = reports;
+        }
+        return settled;
     }
 
     void BleProxyCore::onScanComplete(uint32_t now)
