@@ -13,7 +13,8 @@ export function AttentionQuoteCard() {
   const { attention, openSection } = useOverviewSections();
   const [first] = attention;
   if (!first) return null;
-  const blocking = attention.filter((item) => item.severity === 'danger').length;
+  // Only problems that refuse a session start; other danger items, such as a due schedule, do not block.
+  const blocking = attention.filter((item) => item.blocking).length;
   const hint = [
     attention.length > 1 ? t('attention.others', { number: attention.length - 1 }) : null,
     blocking ? t('attention.blocking', { number: blocking }) : null,

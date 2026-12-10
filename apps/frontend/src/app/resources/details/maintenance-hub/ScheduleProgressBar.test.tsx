@@ -41,3 +41,18 @@ it('keeps the name for screen readers only where it already stands above the bar
 
   expect(screen.getByText('Lens cleaning ·')).toHaveClass('sr-only');
 });
+
+it.each([
+  [0.84, 'accent'],
+  [0.85, 'warning'],
+  [1, 'danger'],
+])('colours a schedule at %s of its interval %s', (ratio, color) => {
+  render(
+    <ScheduleProgressBar
+      name="Belt"
+      progress={{ current: ratio * 100, threshold: 100, unit: MaintenanceScheduleProgressUnit.SESSIONS, ratio }}
+    />,
+  );
+
+  expect(screen.getByRole('meter')).toHaveClass(`meter--${color}`);
+});

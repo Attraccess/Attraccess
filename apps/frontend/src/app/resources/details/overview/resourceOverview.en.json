@@ -18,7 +18,12 @@
     "others": "+{{number}} more",
     "blocking": "{{number}} blocking",
     "button": "{{number}} need attention",
-    "buttonOne": "{{number}} needs attention"
+    "buttonOne": "{{number}} needs attention",
+    "severity": {
+      "danger": "Critical",
+      "warning": "Warning",
+      "accent": "Note"
+    }
   },
   "manager": {
     "title": "Running this machine",
@@ -47,9 +52,10 @@
     "link": "Meter flows",
     "noneTitle": "No meters yet",
     "noneDetail": "Meters record energy, running hours or other values per session.",
-    "create": "Create meter",
+    "open": "Open meters",
     "unconfiguredTitle": "{{name}} is billed, but not set up",
     "unconfiguredDetail": "Sessions cannot start until a flow measures it.",
+    "switchedOffDetail": "Its start branch is only in a switched-off flow. Sessions cannot start until that flow is on.",
     "setupTitle": "Sessions cannot start",
     "setupDetail": "The setup of this resource is incomplete ({{code}}).",
     "fix": "Set up in flows",
@@ -58,17 +64,18 @@
     "check": "Check flows",
     "settlementPendingTitle": "{{name}}: settlement pending",
     "settlementFailedTitle": "{{name}}: settlement failed",
-    "settlementReview": "Review"
+    "review": "Review"
   },
   "maintenance": {
     "requests": "{{number}} open requests",
     "requestOne": "1 open request",
     "noRequests": "No open requests",
     "running": "Maintenance running",
+    "dueSoon": "{{name}} due soon",
     "service": "Service {{date}}",
     "noService": "No service planned",
     "requestTitle": "Maintenance requested",
-    "requestAction": "Resolve",
+    "requestAction": "Review",
     "upcomingTitle": "Service planned {{date}}",
     "upcomingAction": "Details",
     "dueTitle": "{{name}} is due",
@@ -115,9 +122,7 @@
   "health": {
     "title": "Unhealthy: {{identifier}}",
     "resource": "this resource",
-    "action": "Mark healthy",
-    "cleared": "Marked as healthy",
-    "failed": "Could not mark as healthy"
+    "action": "Mark as healthy"
   },
   "status": {
     "available": "Available",

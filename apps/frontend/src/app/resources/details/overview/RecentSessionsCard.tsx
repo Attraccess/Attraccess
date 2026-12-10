@@ -2,15 +2,15 @@
 // FEATURE: ATT-386 Resource details page Overview tab
 import { useMemo } from 'react';
 import { DateTimeDisplay, DurationDisplay, useTranslations } from '@attraccess/plugins-frontend-ui';
-import { useAuth } from '../../../../hooks/useAuth';
 import { FlatSection } from '../../../../components/flatSection';
 import { History, CheckCircle2, CircleDashed } from 'lucide-react';
 import { Spinner } from '@heroui/react';
-import { useResourceUsageGetHistory, UseResourceUsageGetHistoryKeyFn } from '@attraccess/react-query-client';
+import { UseResourceUsageGetHistoryKeyFn } from '@attraccess/react-query-client';
 import { useQueryClient } from '@tanstack/react-query';
 import { useLiveUpdates } from '../../../../utils/live-updates';
 import { SESSION_EVENTS } from '../../usage/sessionEvents';
 import { ContinuationLabel } from '../../usage/components/ContinuationLabel';
+import { useRecentSessions } from './useRecentSessions';
 import en from './recentSessionsCard.en.json';
 import de from './recentSessionsCard.de.json';
 
@@ -21,7 +21,6 @@ interface RecentSessionsCardProps {
 
 export function RecentSessionsCard({ resourceId, className }: RecentSessionsCardProps) {
   const { t } = useTranslations({ en, de });
-  const { user } = useAuth();
   const queryClient = useQueryClient();
 
   // A session started, ended, taken over or moved to another project elsewhere changes the listed sessions.
@@ -34,11 +33,7 @@ export function RecentSessionsCard({ resourceId, className }: RecentSessionsCard
     },
   });
 
-  const { data, isLoading } = useResourceUsageGetHistory(
-    { path: { resourceId }, query: { page: 1, limit: 3, userId: user?.id } },
-    undefined,
-    { enabled: !!user?.id },
-  );
+  const { data, isLoading } = useRecentSessions(resourceId);
 
   const sessions = useMemo(() => data?.data ?? [], [data]);
 

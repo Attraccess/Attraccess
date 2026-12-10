@@ -1,7 +1,10 @@
+import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import { Button, Chip, cn } from '@heroui/react';
 import { useNavigate } from 'react-router-dom';
 import { useOverviewSections } from '../model/useOverviewSections';
 import type { AttentionEntry } from '../model/types';
+import de from '../resourceOverview.de.json';
+import en from '../resourceOverview.en.json';
 
 const DOT: Record<AttentionEntry['severity'], string> = {
   danger: 'bg-danger',
@@ -10,6 +13,7 @@ const DOT: Record<AttentionEntry['severity'], string> = {
 };
 
 export function AttentionRow({ item }: Readonly<{ item: AttentionEntry }>) {
+  const { t } = useTranslations({ en, de });
   const navigate = useNavigate();
   const { openSection, closeSection } = useOverviewSections();
   const action = item.action;
@@ -32,6 +36,8 @@ export function AttentionRow({ item }: Readonly<{ item: AttentionEntry }>) {
       <span className={cn('mt-1.5 size-2.5 rounded-full @md:mt-0', DOT[item.severity])} aria-hidden />
       <div className="min-w-0">
         <div className="text-sm font-semibold leading-snug wrap-anywhere">
+          {/* The dot shows the severity by colour only. */}
+          <span className="sr-only">{t(`attention.severity.${item.severity}`)}: </span>
           {item.title}{' '}
           <Chip size="sm" variant="soft" className="align-middle">
             {item.source}

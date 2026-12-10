@@ -6,6 +6,7 @@ const state = vi.hoisted(() => ({
   active: undefined as unknown,
   maintenances: [] as unknown[],
   ready: true,
+  modules: ['maintenance'],
 }));
 
 vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: vi.fn() }) }));
@@ -13,7 +14,10 @@ vi.mock('@attraccess/react-query-client', () => ({
   useGetOneResourceById: () => ({ data: { maxParallelSessions: 1 } }),
   useResourceUsageGetActiveSession: () => ({ data: state.active }),
   UseResourceUsageGetActiveSessionKeyFn: () => ['active'],
-  useFindMaintenances: () => ({ data: { data: state.maintenances } }),
+  useGetLicenseInformation: () => ({ data: { modules: state.modules } }),
+  useFindMaintenances: (_options: unknown, _key: unknown, query: { enabled: boolean }) => ({
+    data: query.enabled ? { data: state.maintenances } : undefined,
+  }),
 }));
 vi.mock('../../../../../hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 1 } }) }));
 vi.mock('../../../../../utils/live-updates', () => ({ useLiveUpdates: vi.fn() }));
@@ -27,6 +31,7 @@ const maintenance = { id: 1, startTime: '2026-01-01T09:00:00Z', completedAt: nul
 beforeEach(() => {
   state.maintenances = [];
   state.ready = true;
+  state.modules = ['maintenance'];
   state.active = { usage: null, usages: [], activeSessionCount: 0 };
 });
 
@@ -39,6 +44,13 @@ describe('useResourceStatus', () => {
       kind: 'maintenance',
       hasOwnSession: true,
     });
+  });
+
+  it('asks for maintenance only with the maintenance license module', () => {
+    state.maintenances = [maintenance];
+    state.modules = [];
+
+    expect(renderHook(() => useResourceStatus(5)).result.current).toMatchObject({ kind: 'available' });
   });
 
   it("does not count someone else's session as the viewer's", () => {

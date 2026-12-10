@@ -1,10 +1,11 @@
 import { useDateTimeFormatter, useNumberFormatter, useTranslations } from '@attraccess/plugins-frontend-ui';
 import type { ResourceSlotContext } from '@attraccess/plugins-frontend-sdk';
-import { useGetBillingBalance, useResourceUsageGetHistory } from '@attraccess/react-query-client';
+import { useGetBillingBalance } from '@attraccess/react-query-client';
 import { dbCurrencyToUserCurrency } from '@attraccess/shared';
 import { useAuth } from '../../../../../hooks/useAuth';
 import { useResourceBilling } from '../../resourceBillingInfo/useResourceBilling';
 import type { SectionState } from '../model/types';
+import { useRecentSessions } from '../useRecentSessions';
 import de from '../resourceOverview.de.json';
 import en from '../resourceOverview.en.json';
 
@@ -19,11 +20,8 @@ export function useYouSection({ resourceId }: ResourceSlotContext): SectionState
   const { data: balance } = useGetBillingBalance({ path: { userId: user?.id ?? 0 } }, undefined, {
     enabled: showBalance && !!user?.id,
   });
-  const { data: history, isLoading } = useResourceUsageGetHistory(
-    { path: { resourceId }, query: { page: 1, limit: 1, userId: user?.id } },
-    undefined,
-    { enabled: !!user?.id },
-  );
+  // The same query as the recent sessions in the body, so the page asks once.
+  const { data: history, isLoading } = useRecentSessions(resourceId);
 
   const total = history?.total ?? 0;
   const last = history?.data[0]?.startTime;

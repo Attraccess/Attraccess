@@ -9,7 +9,7 @@ import { StatusChip } from './components/StatusChip';
 import { OverviewSectionsProvider } from './model/OverviewSectionsProvider';
 import { ResourceOverviewTab } from './ResourceOverviewTab';
 
-type Viewer = 'admin' | 'member' | 'newcomer' | 'maintainer' | 'introducer';
+type Viewer = 'admin' | 'member' | 'newcomer' | 'maintainer' | 'introducer' | 'billing';
 
 const state = vi.hoisted(() => ({
   viewer: 'admin' as string,
@@ -19,11 +19,19 @@ const state = vi.hoisted(() => ({
   documentation: '# Rules\n\n1. Goggles\n2. Fan on\n3. Stay\n',
   meters: [] as unknown[],
   reasons: [] as unknown[],
+  requests: [] as unknown[],
+  ratio: 1.1,
+  upcomingInDays: 2,
+  metering: {} as unknown,
 }));
 
 vi.mock('../../../../hooks/useIsDesktop', () => ({ useMediaQuery: () => state.phone }));
 vi.mock('../../../../hooks/useAuth', () => ({
-  useAuth: () => ({ user: { id: 1 }, hasPermission: () => state.viewer === 'admin' }),
+  useAuth: () => ({
+    user: { id: 1 },
+    hasPermission: (permission: string) =>
+      state.viewer === 'admin' || (state.viewer === 'billing' && permission === 'billing.manage'),
+  }),
 }));
 vi.mock('../../../../components/toastProvider', () => ({
   useToastMessage: () => ({ success: vi.fn(), error: vi.fn() }),
@@ -78,7 +86,7 @@ vi.mock('@attraccess/react-query-client', async (original) => ({
     query({ configuration: { creditsPerUsage: 100, creditsPerMinute: 25 }, additionalItems: [] }),
   useGetBillingBalance: () => query({ value: 4293 }),
   useListResourceMeters: () => query(state.meters),
-  useGetResourceMeteringStatus: () => query({ meters: [] }),
+  useGetResourceMeteringStatus: () => query(state.metering),
   useResourceUsageStartReadiness: () => query({ ready: state.reasons.length === 0, reasons: state.reasons }),
   useResourceUsageGetHistory: () => query({ total: 4, data: [{ startTime: '2026-05-01T10:00:00Z' }] }),
   useResourceUsageGetActiveSession: () =>
@@ -88,17 +96,18 @@ vi.mock('@attraccess/react-query-client', async (original) => ({
     }),
   useGetResourceHealth: () => query({ unhealthyEntries: [{ id: 3, identifier: 'Chiller', reason: 'Too warm' }] }),
   useClearResourceHealthEntry: () => ({ mutate: vi.fn(), isPending: false }),
-  useListMaintenanceRequests: () => query({ data: [{ id: 1, reason: 'Lens is dirty' }] }),
+  useListMaintenanceRequests: () => query({ data: state.requests }),
   useFindMaintenances: () =>
     query({
       data: [
-        { id: 2, startTime: new Date(Date.now() + 2 * day).toISOString(), endTime: null },
+        { id: 2, startTime: new Date(Date.now() + state.upcomingInDays * day).toISOString(), endTime: null },
         ...(state.maintenanceRunning
           ? [{ id: 3, startTime: new Date(Date.now() - day).toISOString(), endTime: null }]
           : []),
       ],
     }),
-  useFindMaintenanceSchedules: () => query([{ id: 4, name: 'Lens cleaning', enabled: true, progress: { ratio: 1.1 } }]),
+  useFindMaintenanceSchedules: () =>
+    query([{ id: 4, name: 'Lens cleaning', enabled: true, progress: { ratio: state.ratio } }]),
 }));
 
 function mount(viewer: Viewer) {
@@ -129,6 +138,10 @@ beforeEach(() => {
   state.documentation = '# Rules\n\n1. Goggles\n2. Fan on\n3. Stay\n';
   state.meters = [{ id: 1, name: 'Energy', creditsPerUnit: 35, lifetimeValue: '12' }];
   state.reasons = [];
+  state.requests = [{ id: 1, reason: 'Lens is dirty' }];
+  state.ratio = 1.1;
+  state.upcomingInDays = 2;
+  state.metering = { meters: [], unsettled: [] };
   usePluginState.setState({ plugins: [] });
   if (!Element.prototype.getAnimations)
     Object.defineProperty(Element.prototype, 'getAnimations', { configurable: true, value: () => [] });
@@ -153,6 +166,53 @@ describe('resource page per viewer', () => {
     // Blocking meter, unhealthy entry, due schedule, open request, tracking, upcoming maintenance.
     expect(items).toHaveLength(6);
     for (const item of items) expect(within(item as HTMLElement).getByRole('button')).toBeInTheDocument();
+  });
+
+  it('counts only what refuses a start as blocking on a phone', () => {
+    state.phone = true;
+    state.reasons = [{ code: 'METER_NOT_CONFIGURED', meterId: 1, meterName: 'Energy' }];
+    mount('admin');
+
+    // The meter and the unhealthy entry block; the due schedule is danger, but does not.
+    expect(cy('resource-attention-card')).toHaveTextContent('+5 more · 2 blocking');
+  });
+
+  it('gives a billing manager the prices tile with the metering problems, but no meters tile', () => {
+    state.metering = {
+      meters: [{ meterId: 1, name: 'Energy', problems: ['in-disabled-flow'], allocation: 'session' }],
+      unsettled: [{ sessionId: 8, meterName: 'Energy', status: 'pending' }],
+    };
+    mount('billing');
+
+    expect(tiles()).toEqual(['prices']);
+    const titles = attention().map((item) => item.textContent);
+    expect(titles.some((title) => title?.includes('Energy has nodes in a switched-off flow'))).toBe(true);
+    expect(titles.some((title) => title?.includes('Energy: settlement pending'))).toBe(true);
+    // Without flows access, the fix opens the Prices drawer and its notices.
+    for (const item of attention()) {
+      expect(within(item as HTMLElement).getByRole('button')).toHaveTextContent('Review');
+    }
+  });
+
+  it('turns the maintenance tile amber from 85 % of a schedule, before anything is due', () => {
+    state.requests = [];
+    state.ratio = 0.85;
+    mount('maintainer');
+
+    const tile = cy('resource-summary-maintenance') as HTMLElement;
+    expect(tile).toHaveTextContent('Lens cleaning due soon');
+    // The only item is the planned service, a note that would leave the badge neutral.
+    expect(within(tile).getByText('1').closest('.chip')).toHaveClass('chip--warning');
+  });
+
+  it('colours the maintenance value when there is no badge', () => {
+    state.requests = [];
+    state.ratio = 0.9;
+    state.upcomingInDays = 10;
+    mount('maintainer');
+
+    const tile = cy('resource-summary-maintenance') as HTMLElement;
+    expect(within(tile).getByText('Lens cleaning due soon')).toHaveClass('text-warning');
   });
 
   it('names price, next service and groups below the title', () => {

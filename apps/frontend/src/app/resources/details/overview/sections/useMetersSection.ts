@@ -1,12 +1,6 @@
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import type { ResourceSlotContext } from '@attraccess/plugins-frontend-sdk';
-import {
-  ResourceType,
-  useGetOneResourceById,
-  useGetResourceMeteringStatus,
-  useListResourceMeters,
-} from '@attraccess/react-query-client';
-import { useAuth } from '../../../../../hooks/useAuth';
+import { ResourceType, useGetOneResourceById, useListResourceMeters } from '@attraccess/react-query-client';
 import { useMeterValueFormatter } from '../../../../../hooks/useMeterValueFormatter';
 import { useStartReadiness } from '../../../usage/hooks/useStartReadiness';
 import { withAttention } from '../model/attention';
@@ -17,15 +11,10 @@ import { meterAttention } from './meterAttention';
 
 export function useMetersSection({ resourceId }: ResourceSlotContext): SectionState {
   const { t } = useTranslations({ en, de });
-  const { hasPermission } = useAuth();
   const format = useMeterValueFormatter();
   const { data: resource } = useGetOneResourceById({ path: { id: resourceId } });
   const { data: meters, isLoading } = useListResourceMeters({ path: { resourceId } }, undefined, {
     refetchInterval: 10_000,
-  });
-  const { data: status } = useGetResourceMeteringStatus({ path: { resourceId } }, undefined, {
-    enabled: hasPermission('billing.manage'),
-    refetchInterval: 15_000,
   });
   const readiness = useStartReadiness(resourceId);
 
@@ -46,9 +35,6 @@ export function useMetersSection({ resourceId }: ResourceSlotContext): SectionSt
         : undefined,
       link: { label: t('meters.link'), href: `/resources/${resourceId}/flows` },
     },
-    meterAttention(
-      { meters, reasons: readiness?.reasons ?? [], status: status?.meters ?? [], unsettled: status?.unsettled },
-      { t, flowsHref: `/resources/${resourceId}/flows` },
-    ),
+    meterAttention({ meters, reasons: readiness?.reasons ?? [] }, { t, flowsHref: `/resources/${resourceId}/flows` }),
   );
 }

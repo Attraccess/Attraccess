@@ -37,7 +37,9 @@ export function SectionDrawer() {
       <DrawerCloseTrigger />
       <DrawerHeader>
         <DrawerHeading className="flex items-center gap-2 pr-8">
-          <span className="text-muted">{isAttention ? <TriangleAlertIcon className="size-4" /> : section?.icon}</span>
+          <span className="text-muted [&_svg]:size-4">
+            {isAttention ? <TriangleAlertIcon className="size-4" /> : section?.icon}
+          </span>
           {isAttention ? t('attention.title') : section?.title}
         </DrawerHeading>
       </DrawerHeader>

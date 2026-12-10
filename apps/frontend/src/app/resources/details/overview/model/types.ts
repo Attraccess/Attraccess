@@ -18,7 +18,11 @@ export interface SectionAction {
   isPending?: boolean;
 }
 
-export type SectionAttentionItem = Omit<ResourceAttentionItem, 'action'> & { action?: SectionAction };
+export type SectionAttentionItem = Omit<ResourceAttentionItem, 'action'> & {
+  action?: SectionAction;
+  /** Host only: the problem refuses a session start. Counted as "blocking"; plugins cannot set it. */
+  blocking?: boolean;
+};
 
 export type SectionState = Omit<ResourceSectionState, 'attention'> & { attention?: SectionAttentionItem[] };
 

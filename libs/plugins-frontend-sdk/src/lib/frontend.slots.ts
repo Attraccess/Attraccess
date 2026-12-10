@@ -63,7 +63,8 @@ export interface ResourceActiveSessionSlotContext extends ResourceSlotContext {
 // Where a resource overview section sits on the resource page.
 export type ResourceOverviewZone = 'action' | 'schedule' | 'reference' | 'manage';
 
-// Who sees a resource overview section. `managers` means the viewer has `resources.update`.
+// Who sees a resource overview section. `managers` means the viewer has `resources.update`. A `manage` zone section
+// is always for `managers`, whatever its `audience`.
 export type ResourceOverviewAudience = 'everyone' | 'managers';
 
 // The one-glance content of a section's summary card.
@@ -72,6 +73,7 @@ export interface ResourceSectionSummary {
   hint?: string;
   // Number of open items, shown as a badge.
   count?: number;
+  // Colours the badge, or the value when there is no count.
   tone?: 'danger' | 'warning';
 }
 
@@ -111,13 +113,17 @@ export interface ResourceSectionState {
 }
 
 // A contribution to RESOURCE_OVERVIEW_SLOT. All members beyond the base contribution are optional: a
-// contribution with neither `zone` nor `useSection` renders its `render()` output as is, full width in the
-// reference area. Otherwise `render()` is the body of the section's card or drawer.
-export interface ResourceOverviewContribution<Context extends ResourceSlotContext = ResourceSlotContext>
-  extends PluginSlotContribution<Context> {
+// contribution with neither `zone` nor `useSection` is rendered unwrapped, without card or drawer, full width in the
+// reference area, and is always mounted while the page is shown (use it for watchers that open dialogs on their own).
+// Otherwise `render()` is the body of the section's card or drawer, mounted only while it is shown.
+export interface ResourceOverviewContribution<
+  Context extends ResourceSlotContext = ResourceSlotContext,
+> extends PluginSlotContribution<Context> {
   // Defaults to `reference`. Bodies of `action` sections render inside the action card, without a summary card.
+  // `manage` implies the `managers` audience: viewers without `resources.update` never see the section, and its
+  // `useSection` hook does not run for them.
   zone?: ResourceOverviewZone;
-  // Defaults to `everyone`.
+  // Defaults to `everyone`. Ignored for the `manage` zone, which is always `managers`.
   audience?: ResourceOverviewAudience;
   // Icon of the summary card and drawer. `title` (see the base contribution) names the section.
   icon?: ReactNode;

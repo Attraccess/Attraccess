@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import {
   AttraccessFrontendPlugin,
   RESOURCE_OVERVIEW_SLOT,
@@ -189,14 +189,15 @@ describe('resource overview sections', () => {
     expect(card.compareDocumentPosition(screen.getByText('old plugin'))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
-  it('quotes the most urgent problem on a phone', () => {
+  it('quotes the most urgent problem on a phone, and a plugin cannot call it blocking', () => {
     state.phone = true;
     install({
       zone: 'manage',
       useSection: () => ({
         attention: [
           { id: 'a', severity: 'warning', title: 'Almost full' },
-          { id: 'b', severity: 'danger', title: 'Not reachable' },
+          // Not part of the contract: only the host knows what refuses a start.
+          { id: 'b', severity: 'danger', title: 'Not reachable', blocking: true } as never,
         ],
       }),
     });
@@ -205,6 +206,71 @@ describe('resource overview sections', () => {
 
     const quote = document.querySelector('[data-cy="resource-attention-card"]');
     expect(quote).toHaveTextContent('Not reachable');
-    expect(quote).toHaveTextContent('+1 more · 1 blocking');
+    expect(quote).toHaveTextContent('+1 more');
+    expect(quote).not.toHaveTextContent('blocking');
+  });
+
+  it('keeps a manage section without an audience from viewers who may not update the resource', () => {
+    state.canUpdate = false;
+    const useSection = vi.fn(() => ({ summary: { value: 'Offline' } }));
+    install({ zone: 'manage', title: 'Controller', useSection });
+
+    mount();
+
+    expect(section('plugin:test:c0')).toBeNull();
+    expect(useSection).not.toHaveBeenCalled();
+  });
+
+  it('drops a manage tile whose body throws on a phone, and keeps the rest of the page', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    state.phone = true;
+    install(
+      {
+        zone: 'manage',
+        title: 'Broken',
+        useSection: () => ({ summary: { value: 'Looks fine' } }),
+        render: () => {
+          throw new Error('body failed');
+        },
+      },
+      {
+        zone: 'manage',
+        title: 'Controller',
+        useSection: () => ({
+          summary: { value: 'Offline' },
+          attention: [{ id: 'a', severity: 'warning', title: 'Almost full' }],
+        }),
+      },
+    );
+
+    mount();
+    fireEvent.click(section('plugin:test:c0') as HTMLElement);
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    // The drawer did render the body, which threw.
+    expect(logged).toHaveBeenCalled();
+    expect(section('plugin:test:c0')).toBeNull();
+    expect(section('plugin:test:c1')).toHaveTextContent('Offline');
+    expect(document.querySelector('[data-cy="resource-attention-card"]')).toHaveTextContent('Almost full');
+    expect(screen.getByText('Action card')).toBeInTheDocument();
+  });
+
+  it('renders old body-only plugins in the fallback area, not in the manager region', () => {
+    install(
+      { zone: 'manage', title: 'Controller', useSection: () => ({ summary: { value: 'Online' } }) },
+      { render: () => <div>old</div> },
+      { render: () => null },
+    );
+
+    mount();
+
+    const fallback = document.querySelector('[data-cy="resource-plugin-fallback"]') as HTMLElement;
+    const region = document.querySelector('[data-cy="resource-manager-region"]') as HTMLElement;
+    expect(region).toContainElement(section('plugin:test:c0') as HTMLElement);
+    expect(within(fallback).getByText('old')).toBeInTheDocument();
+    expect(within(region).queryByText('old')).toBeNull();
+    // The body that renders nothing leaves no element behind.
+    expect(fallback.children).toHaveLength(1);
+    expect(document.querySelector('[data-cy^="resource-card-"]')).toBeNull();
   });
 });

@@ -2,7 +2,7 @@ import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import {
   ActivityIcon,
   BookOpenIcon,
-  EuroIcon,
+  CoinsIcon,
   GaugeIcon,
   HeartPulseIcon,
   Settings2Icon,
@@ -101,7 +101,7 @@ export function useCoreSections(viewer: ResourceViewer): OverviewSectionDef[] {
         key: 'prices',
         zone: 'manage',
         title: t('sections.prices'),
-        icon: <EuroIcon className={ICON} />,
+        icon: <CoinsIcon className={ICON} />,
         show: (canUpdate || canManageBilling) && hasBillingModule && isMachine,
         useSection: usePricesSection,
         render: ({ resourceId }) => <ResourceBillingInfo resourceId={resourceId} view="prices" />,

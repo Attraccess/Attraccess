@@ -125,7 +125,7 @@ export default class ReservationsPlugin implements AttraccessFrontendPlugin {
       items.push({
         label: text.manage,
         path: '/reservations/manage',
-        icon: <CalendarCheckIcon className="rv:w-5 rv:h-5" />,
+        icon: <CalendarCheckIcon className="rv:size-4" />,
       });
     }
     return items;
@@ -157,7 +157,7 @@ export default class ReservationsPlugin implements AttraccessFrontendPlugin {
       zone: 'schedule',
       audience: 'everyone',
       title: text.overview,
-      icon: <CalendarCheckIcon className="rv:w-5 rv:h-5" />,
+      icon: <CalendarCheckIcon className="rv:size-4" />,
       useSection: ({ resourceId }) => useReservationsSection(resourceId),
       render: ({ resourceId }) => <ReservationsCard resourceId={resourceId} />,
     };

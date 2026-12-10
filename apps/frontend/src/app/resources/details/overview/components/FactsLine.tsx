@@ -1,5 +1,5 @@
 import { useGetOneResourceById } from '@attraccess/react-query-client';
-import { EuroIcon, FolderIcon, WrenchIcon } from 'lucide-react';
+import { CoinsIcon, FolderIcon, WrenchIcon } from 'lucide-react';
 import { ReactNode } from 'react';
 import { usePriceSummary } from '../../resourceBillingInfo/usePriceSummary';
 import { useOverviewSections } from '../model/useOverviewSections';
@@ -15,7 +15,7 @@ export function FactsLine({ compact }: Readonly<{ compact?: boolean }>) {
   const facts: Array<{ key: string; icon?: ReactNode; label?: string; value: string }> = [];
   if (price) {
     const value = compact || !price.meters ? price.short : `${price.short} ${price.meters}`;
-    facts.push({ key: 'price', icon: <EuroIcon className={ICON} />, value });
+    facts.push({ key: 'price', icon: <CoinsIcon className={ICON} />, value });
   }
   for (const section of sections) {
     const { fact } = section.state;
@@ -36,7 +36,8 @@ export function FactsLine({ compact }: Readonly<{ compact?: boolean }>) {
   return (
     <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted" data-cy="resource-facts">
       {facts.map((fact) => (
-        <li key={fact.key} className="inline-flex min-w-0 items-center gap-1">
+        // Plugin icons come in any size; the line sets one.
+        <li key={fact.key} className="inline-flex min-w-0 items-center gap-1 [&_svg]:size-3.5 [&_svg]:shrink-0">
           {fact.icon}
           <span className="wrap-anywhere">
             {fact.label} <span className="font-medium text-foreground">{fact.value}</span>

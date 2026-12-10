@@ -3,6 +3,8 @@ import { ChevronRightIcon } from 'lucide-react';
 import { useOverviewSections } from '../model/useOverviewSections';
 import type { OverviewSection } from '../model/types';
 
+const TONE_TEXT = { danger: 'text-danger', warning: 'text-warning' } as const;
+
 /** A section at a glance. Opens the full content in the drawer. */
 export function SummaryCard({ section, wide }: Readonly<{ section: OverviewSection; wide?: boolean }>) {
   const { openSection } = useOverviewSections();
@@ -20,7 +22,8 @@ export function SummaryCard({ section, wide }: Readonly<{ section: OverviewSecti
       data-cy={`resource-summary-${section.key}`}
     >
       <span className="flex items-center gap-1.5 text-xs font-medium text-muted">
-        <span className="shrink-0">{section.icon}</span>
+        {/* Plugin icons come in any size; the tile sets one. */}
+        <span className="shrink-0 [&_svg]:size-4">{section.icon}</span>
         <span className="truncate">{section.title}</span>
         {summary?.count ? (
           <Chip size="sm" color={summary.tone ?? 'default'} variant="soft" className="ml-auto">
@@ -33,7 +36,15 @@ export function SummaryCard({ section, wide }: Readonly<{ section: OverviewSecti
       {isLoading && !summary ? (
         <Skeleton className="my-1 h-4 w-2/3 rounded" />
       ) : (
-        <span className="text-sm font-semibold leading-snug wrap-anywhere">{summary?.value}</span>
+        // Without a count badge, the tone colours the value, which names the problem in words.
+        <span
+          className={cn(
+            'text-sm font-semibold leading-snug wrap-anywhere',
+            !summary?.count && summary?.tone && TONE_TEXT[summary.tone],
+          )}
+        >
+          {summary?.value}
+        </span>
       )}
       {summary?.hint && <span className="text-xs text-muted wrap-anywhere">{summary.hint}</span>}
     </button>

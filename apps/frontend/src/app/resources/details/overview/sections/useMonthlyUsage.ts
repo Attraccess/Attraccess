@@ -11,7 +11,8 @@ export function useMonthlyUsage(resourceId: number): { sessions?: number; durati
     const end = new Date(now);
     end.setMinutes(0, 0, 0);
     end.setHours(end.getHours() + 1);
-    return { start: new Date(end.getFullYear(), end.getMonth(), 1), end };
+    // From `now`, not `end`: in a month's last hour `end` is already in the next month.
+    return { start: new Date(now.getFullYear(), now.getMonth(), 1), end };
   }, [now]);
   const { data: history, isError } = useResourceUsageGetHistory({
     path: { resourceId },

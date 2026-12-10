@@ -25,5 +25,5 @@ export function useReservationsSection(resourceId: number): ResourceSectionState
   if (!availability.enabled) return { isEmpty: true };
 
   const { summary, fact } = describeBookings(spans, now, format, t);
-  return { summary, fact: fact && { ...fact, icon: <CalendarCheckIcon className="rv:size-4" /> } };
+  return { summary, fact: fact && { ...fact, icon: <CalendarCheckIcon className="rv:size-3.5" /> } };
 }

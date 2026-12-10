@@ -2,6 +2,7 @@ import type { ResourceMaintenance, ResourceMaintenanceSchedule } from '@attracce
 import { describe, expect, it } from 'vitest';
 import { maintenanceAttention, UPCOMING_WINDOW_MS } from './maintenanceAttention';
 import { meterAttention } from './meterAttention';
+import { meteringStatusAttention } from './meteringStatusAttention';
 
 const t = (key: string) => key;
 const now = new Date('2026-05-01T12:00:00Z');
@@ -37,39 +38,83 @@ describe('maintenance attention', () => {
 describe('meter attention', () => {
   const wording = { t, flowsHref: '/flows' };
 
-  it('reports every reason that blocks a start as danger with a fix', () => {
+  it('reports every reason that blocks a start as blocking danger with a fix', () => {
     const items = meterAttention(
-      { meters: [{}], reasons: [{ code: 'METER_NOT_CONFIGURED', meterId: 7, meterName: 'kWh' }], status: [] },
+      { meters: [{}], reasons: [{ code: 'METER_NOT_CONFIGURED', meterId: 7, meterName: 'kWh' }] },
       wording,
     );
 
     expect(items).toEqual([
       expect.objectContaining({
         severity: 'danger',
+        blocking: true,
         title: 'meters.unconfiguredTitle',
+        detail: 'meters.unconfiguredDetail',
         action: { label: 'meters.fix', href: '/flows' },
       }),
     ]);
   });
 
-  it('offers to create the first meter, and stays quiet while meters load', () => {
-    expect(meterAttention({ meters: [], reasons: [], status: [] }, wording)).toEqual([
-      expect.objectContaining({ id: 'none', action: { label: 'meters.create', section: 'meters' } }),
-    ]);
-    expect(meterAttention({ reasons: [], status: [] }, wording)).toEqual([]);
+  it('names a start branch that is only in a switched-off flow', () => {
+    const [item] = meterAttention(
+      {
+        meters: [{}],
+        reasons: [{ code: 'METER_NOT_CONFIGURED', meterId: 7, meterName: 'kWh', problems: ['start-switched-off'] }],
+      },
+      wording,
+    );
+
+    expect(item.detail).toBe('meters.switchedOffDetail');
   });
 
-  it('warns about disabled flows and sharing that cannot be measured', () => {
-    const status = [
-      { meterId: 1, name: 'a', problems: ['in-disabled-flow'] },
-      { meterId: 2, name: 'b', problems: ['shared-needs-collect'], allocation: 'shared' },
-      { meterId: 3, name: 'c', problems: ['shared-needs-collect'], allocation: 'session' },
-    ];
+  it('offers to open the meters, and stays quiet while meters load', () => {
+    expect(meterAttention({ meters: [], reasons: [] }, wording)).toEqual([
+      expect.objectContaining({ id: 'none', action: { label: 'meters.open', section: 'meters' } }),
+    ]);
+    expect(meterAttention({ reasons: [] }, wording)).toEqual([]);
+  });
+});
 
-    expect(meterAttention({ meters: [{}], reasons: [], status }, wording).map((item) => item.id)).toEqual([
-      'disabled-1',
+describe('metering status attention', () => {
+  const status = [
+    { meterId: 1, name: 'a', problems: ['in-disabled-flow'] },
+    { meterId: 2, name: 'b', problems: ['shared-needs-collect'], allocation: 'shared' },
+    { meterId: 3, name: 'c', problems: ['shared-needs-collect'], allocation: 'session' },
+  ];
+
+  it('warns about disabled flows and sharing that cannot be measured, none of it blocking', () => {
+    const items = meteringStatusAttention({ reasons: [], status }, { t, flowsHref: '/flows' });
+
+    expect(items.map((item) => item.id)).toEqual(['disabled-1', 'sharing-2']);
+    expect(items.every((item) => !item.blocking && item.action?.href === '/flows')).toBe(true);
+  });
+
+  it('adds no switched-off warning for a meter whose start is already refused', () => {
+    const reasons = [{ code: 'METER_NOT_CONFIGURED', meterId: 1, meterName: 'a', problems: ['start-switched-off'] }];
+
+    expect(meteringStatusAttention({ reasons, status }, { t, flowsHref: '/flows' }).map((item) => item.id)).toEqual([
       'sharing-2',
     ]);
+    // One item for one cause, across both sections.
+    const all = [
+      ...meterAttention({ meters: [{}], reasons }, { t, flowsHref: '/flows' }),
+      ...meteringStatusAttention({ reasons, status: [status[0]] }, { t, flowsHref: '/flows' }),
+    ];
+    expect(all).toHaveLength(1);
+  });
+
+  it('sends a billing manager who may not edit flows to the Prices drawer', () => {
+    const items = meteringStatusAttention(
+      { reasons: [], status, unsettled: [{ sessionId: 9, meterName: 'a', status: 'failed' }] },
+      { t },
+    );
+
+    expect(items.map((item) => [item.id, item.severity])).toEqual([
+      ['unsettled-9', 'danger'],
+      ['disabled-1', 'warning'],
+      ['sharing-2', 'warning'],
+    ]);
+    expect(items.every((item) => item.action?.section === 'prices' && !item.blocking)).toBe(true);
   });
 });
 

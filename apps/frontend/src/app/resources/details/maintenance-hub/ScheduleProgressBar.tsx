@@ -3,6 +3,7 @@ import { useNumberFormatter, useTranslations } from '@attraccess/plugins-fronten
 import type { MaintenanceScheduleProgress } from '@attraccess/react-query-client';
 import de from './de.json';
 import en from './en.json';
+import { DUE_SOON_RATIO } from './scheduleDueSoon';
 
 interface Props {
   name: string;
@@ -10,9 +11,6 @@ interface Props {
   /** False where the name already stands right above: it then stays for screen readers only. */
   showName?: boolean;
 }
-
-/** From this ratio on a schedule counts as due soon. */
-const DUE_SOON_RATIO = 0.85;
 
 const VALUE_FORMAT = { maximumFractionDigits: 1 } as const;
 

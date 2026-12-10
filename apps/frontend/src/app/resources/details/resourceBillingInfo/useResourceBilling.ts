@@ -39,10 +39,14 @@ export interface ResourceBilling {
 
 /** A resource's prices. Shared by the price card, the page header and the section summaries. */
 export function useResourceBilling(resourceId: number): ResourceBilling {
-  const { data: configuration } = useGetBillingConfiguration();
-  const { data: resourceConfiguration } = useGetResourceBillingConfiguration({ path: { resourceId } });
-  const { data: resource } = useGetOneResourceById({ path: { id: resourceId } });
   const { data: license } = useGetLicenseInformation();
+  // The billing API needs its license module: without it, nothing is asked that would only be refused.
+  const hasBilling = !!license?.modules.includes('billing');
+  const { data: configuration } = useGetBillingConfiguration(undefined, undefined, { enabled: hasBilling });
+  const { data: resourceConfiguration } = useGetResourceBillingConfiguration({ path: { resourceId } }, undefined, {
+    enabled: hasBilling,
+  });
+  const { data: resource } = useGetOneResourceById({ path: { id: resourceId } });
   const { data: meters = [] } = useListResourceMeters({ path: { resourceId } }, undefined, {
     refetchInterval: 10_000,
   });
@@ -58,7 +62,7 @@ export function useResourceBilling(resourceId: number): ResourceBilling {
     const hasMeterRates = meters.some((meter) => meter.creditsPerUnit > 0);
 
     return {
-      applies: !!license?.modules.includes('billing') && !!resourceConfiguration && resource?.type === 'machine',
+      applies: hasBilling && !!resourceConfiguration && resource?.type === 'machine',
       currency: configuration?.currency,
       minorUnit: configuration?.minorUnit ?? 2,
       perUse,
@@ -69,5 +73,5 @@ export function useResourceBilling(resourceId: number): ResourceBilling {
       isFree: !perUse && !perMinute && !perOperatingMinute && !hasMeterRates && additionalItems.length === 0,
       hasMeterSessions: meters.some((meter) => meter.session != null),
     };
-  }, [configuration, resourceConfiguration, resource, license, meters]);
+  }, [configuration, resourceConfiguration, resource, hasBilling, meters]);
 }

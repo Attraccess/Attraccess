@@ -1,5 +1,7 @@
 import { useDateTimeFormatter, useTranslations } from '@attraccess/plugins-frontend-ui';
 import type { ResourceSlotContext } from '@attraccess/plugins-frontend-sdk';
+import type { ResourceMaintenanceSchedule } from '@attraccess/react-query-client';
+import { DUE_SOON_RATIO } from '../../maintenance-hub/scheduleDueSoon';
 import { withAttention } from '../model/attention';
 import type { SectionState } from '../model/types';
 import de from '../resourceOverview.de.json';
@@ -17,14 +19,22 @@ export function useMaintenanceSection({ resourceId }: ResourceSlotContext): Sect
   const count = overview.requests.length;
   const nextDate = next ? formatDate(next.startTime) : undefined;
   const href = `/resources/${resourceId}/maintenance`;
+  // Due schedules (100 %) are attention items; from 85 % the tile turns amber, like the schedule's progress bar.
+  const ratioOf = (schedule: ResourceMaintenanceSchedule) => schedule.progress?.ratio ?? 0;
+  const [furthest] = [...overview.schedules].sort((a, b) => ratioOf(b) - ratioOf(a));
+  const dueSoon = furthest && ratioOf(furthest) >= DUE_SOON_RATIO ? furthest : undefined;
 
   const value = count
     ? t(count === 1 ? 'maintenance.requestOne' : 'maintenance.requests', { number: count })
     : overview.isRunning
       ? t('maintenance.running')
-      : t('maintenance.noRequests');
+      : dueSoon
+        ? t(ratioOf(dueSoon) >= 1 ? 'maintenance.dueTitle' : 'maintenance.dueSoon', {
+            name: dueSoon.name ?? t('maintenance.scheduleUnnamed'),
+          })
+        : t('maintenance.noRequests');
 
-  return withAttention(
+  const state = withAttention(
     {
       isLoading: overview.isLoading,
       summary: overview.isLoading
@@ -38,4 +48,6 @@ export function useMaintenanceSection({ resourceId }: ResourceSlotContext): Sect
     },
     maintenanceAttention(overview, { t, formatDate, href }),
   );
+  if (!dueSoon || !state.summary || state.summary.tone) return state;
+  return { ...state, summary: { ...state.summary, tone: 'warning' } };
 }

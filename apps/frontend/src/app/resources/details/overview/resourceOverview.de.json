@@ -18,7 +18,12 @@
     "others": "+{{number}} weitere",
     "blocking": "{{number}} blockierend",
     "button": "{{number}} offene Punkte",
-    "buttonOne": "{{number}} offener Punkt"
+    "buttonOne": "{{number}} offener Punkt",
+    "severity": {
+      "danger": "Kritisch",
+      "warning": "Warnung",
+      "accent": "Hinweis"
+    }
   },
   "manager": {
     "title": "Betrieb dieser Maschine",
@@ -29,7 +34,7 @@
     "stepOne": "1 Sicherheitsschritt",
     "instructions": "Anleitung",
     "linked": "Verlinkte Anleitung",
-    "hint": "Ganze Anleitung öffnen",
+    "hint": "Vollständige Anleitung enthalten",
     "link": "Ganze Anleitung"
   },
   "you": {
@@ -47,9 +52,10 @@
     "link": "Zähler-Flows",
     "noneTitle": "Noch keine Zähler",
     "noneDetail": "Zähler erfassen Energie, Laufzeit oder andere Werte je Sitzung.",
-    "create": "Zähler anlegen",
+    "open": "Zähler öffnen",
     "unconfiguredTitle": "{{name}} wird abgerechnet, ist aber nicht eingerichtet",
     "unconfiguredDetail": "Sitzungen können erst starten, wenn ein Flow den Zähler misst.",
+    "switchedOffDetail": "Sein Start-Zweig liegt nur in einem ausgeschalteten Flow. Sitzungen können erst starten, wenn dieser Flow eingeschaltet ist.",
     "setupTitle": "Sitzungen können nicht starten",
     "setupDetail": "Die Einrichtung dieser Ressource ist unvollständig ({{code}}).",
     "fix": "In Flows einrichten",
@@ -58,16 +64,17 @@
     "check": "Flows prüfen",
     "settlementPendingTitle": "{{name}}: Abrechnung ausstehend",
     "settlementFailedTitle": "{{name}}: Abrechnung fehlgeschlagen",
-    "settlementReview": "Prüfen"
+    "review": "Prüfen"
   },
   "maintenance": {
-    "requests": "{{number}} offene Meldungen",
-    "requestOne": "1 offene Meldung",
-    "noRequests": "Keine offenen Meldungen",
+    "requests": "{{number}} offene Wartungsanfragen",
+    "requestOne": "1 offene Wartungsanfrage",
+    "noRequests": "Keine offenen Wartungsanfragen",
     "running": "Wartung läuft",
+    "dueSoon": "{{name}} bald fällig",
     "service": "Wartung {{date}}",
     "noService": "Keine Wartung geplant",
-    "requestTitle": "Wartung angefragt",
+    "requestTitle": "Offene Wartungsanfrage",
     "requestAction": "Bearbeiten",
     "upcomingTitle": "Wartung geplant {{date}}",
     "upcomingAction": "Details",
@@ -87,11 +94,11 @@
   },
   "people": {
     "introduced": "{{number}} eingewiesen",
-    "introducers": "{{number}} Einweisende",
-    "introducerOne": "1 einweisende Person",
+    "introducers": "{{number}} Einweiser",
+    "introducerOne": "1 Einweiser",
     "introducedLabel": "Eingewiesen",
-    "introducersLabel": "Einweisende",
-    "noIntroducers": "Keine Einweisenden",
+    "introducersLabel": "Einweiser",
+    "noIntroducers": "Keine Einweiser",
     "link": "Personen verwalten"
   },
   "usage": {
@@ -113,11 +120,9 @@
     "documentation": "Dokumentation"
   },
   "health": {
-    "title": "Fehlerhaft: {{identifier}}",
+    "title": "Ungesund: {{identifier}}",
     "resource": "diese Ressource",
-    "action": "Als fehlerfrei markieren",
-    "cleared": "Als fehlerfrei markiert",
-    "failed": "Konnte nicht als fehlerfrei markiert werden"
+    "action": "Als gesund markieren"
   },
   "status": {
     "available": "Frei",

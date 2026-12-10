@@ -1,5 +1,6 @@
 import {
   useFindMaintenances,
+  useGetLicenseInformation,
   useGetOneResourceById,
   useResourceUsageGetActiveSession,
   UseResourceUsageGetActiveSessionKeyFn,
@@ -27,13 +28,15 @@ export function useResourceStatus(resourceId: number): ResourceStatus | undefine
   const queryClient = useQueryClient();
   const { data: resource } = useGetOneResourceById({ path: { id: resourceId } });
   const { data: active } = useResourceUsageGetActiveSession({ path: { resourceId } });
+  const { data: license } = useGetLicenseInformation();
+  // The maintenance API needs its license module; without it, there is no maintenance to show.
   const { data: maintenances } = useFindMaintenances(
     {
       path: { resourceId },
       query: { includeActive: true, includeUpcoming: true, includePast: false },
     },
     undefined,
-    { refetchInterval: 10_000 },
+    { refetchInterval: 10_000, enabled: !!license?.modules.includes('maintenance') },
   );
   const now = useMaintenanceNow(maintenances?.data);
   const readiness = useStartReadiness(resourceId);

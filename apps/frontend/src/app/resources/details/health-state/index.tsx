@@ -1,18 +1,10 @@
 import { Alert, AlertContent, AlertDescription, AlertTitle } from '@heroui/react';
 import { CheckCircleIcon } from 'lucide-react';
-import {
-  ResourceHealthStateDto,
-  useClearResourceHealthEntry,
-  useGetResourceHealth,
-  useGetResourceHealthKey,
-  useCanManageMaintenance,
-} from '@attraccess/react-query-client';
-import { useQueryClient } from '@tanstack/react-query';
-import { useCallback } from 'react';
+import { ResourceHealthStateDto, useGetResourceHealth, useCanManageMaintenance } from '@attraccess/react-query-client';
 import { Button, useDateTimeFormatter, useTranslations } from '@attraccess/plugins-frontend-ui';
-import { useToastMessage } from '../../../../components/toastProvider';
 import en from './en.json';
 import de from './de.json';
+import { useMarkResourceHealthy } from './useMarkResourceHealthy';
 
 interface Props {
   resourceId: number;
@@ -21,8 +13,6 @@ interface Props {
 export function ResourceHealthWarning({ resourceId }: Props) {
   const { t } = useTranslations({ en, de });
   const formatDateTime = useDateTimeFormatter({ showDate: true, showTime: true });
-  const queryClient = useQueryClient();
-  const { success, error: showError } = useToastMessage();
 
   const { data: summary } = useGetResourceHealth({ path: { resourceId } }, undefined, {
     refetchInterval: 5000,
@@ -31,22 +21,7 @@ export function ResourceHealthWarning({ resourceId }: Props) {
   const { data: maintenancePermissions } = useCanManageMaintenance({ path: { resourceId } });
   const canManage = maintenancePermissions?.canManage === true;
 
-  const clearEntry = useClearResourceHealthEntry(undefined, {
-    onSuccess: () => {
-      success({ title: t('actions.markHealthySuccess') });
-      queryClient.invalidateQueries({ queryKey: [useGetResourceHealthKey] });
-    },
-    onError: () => {
-      showError({ title: t('actions.markHealthyError') });
-    },
-  });
-
-  const handleClear = useCallback(
-    (entryId: number) => {
-      clearEntry.mutate({ path: { resourceId, entryId } });
-    },
-    [clearEntry, resourceId],
-  );
+  const { markHealthy, isPending } = useMarkResourceHealthy(resourceId);
 
   if (!summary || summary.isHealthy) {
     return null;
@@ -83,8 +58,8 @@ export function ResourceHealthWarning({ resourceId }: Props) {
                 <Button
                   className="mt-3 self-start"
                   variant="danger-soft"
-                  onPress={() => handleClear(entry.id)}
-                  isPending={clearEntry.isPending}
+                  onPress={() => markHealthy(entry.id)}
+                  isPending={isPending}
                 >
                   <CheckCircleIcon size={16} />
                   {t('actions.markHealthy')}
