@@ -106,9 +106,17 @@ export class BleChannel implements BleSidecarChannel {
 
       socket.on('open', () => send({ type: 'attach', wireVersion: WIRE_VERSION, sessionId: this.sessionId }));
       socket.on('error', () => undefined);
+      // Before the attach succeeded, a failure only ends this attempt: `open` tries again while the sidecar's session
+      // is not waiting yet. Afterwards it ends the channel, which is the carrier's loss.
+      const failAttempt = () => {
+        signal?.removeEventListener('abort', onAbort);
+        socket.terminate();
+        reject(new CarrierFailure('carrier_error'));
+      };
+      const fail = () => (attached ? this.end() : failAttempt());
       socket.on('message', (data) => {
         const message = parse(data);
-        if (!message) return this.end();
+        if (!message || message.type === 'error') return fail();
         if (message.type === 'attached') {
           attached = true;
           signal?.removeEventListener('abort', onAbort);
@@ -116,20 +124,9 @@ export class BleChannel implements BleSidecarChannel {
           return;
         }
         if (message.type === 'release') return this.end();
-        if (message.type === 'error') {
-          if (!attached) {
-            signal?.removeEventListener('abort', onAbort);
-            reject(new CarrierFailure('carrier_error'));
-          }
-          return this.end();
-        }
         if (message.type === 'request') void this.serve(message.id, message.request, send);
       });
-      socket.on('close', () => {
-        signal?.removeEventListener('abort', onAbort);
-        if (!attached) reject(new CarrierFailure('carrier_error'));
-        this.end();
-      });
+      socket.on('close', fail);
     });
   }
 
