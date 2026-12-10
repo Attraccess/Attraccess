@@ -509,25 +509,25 @@ describe('client helpers', () => {
     expect(isHostSupported('9.9.9', '1.11.0')).toBe(false);
   });
 
-  it.each(['0.5.3', '0.5.3-alpha.0', '0.5.3-nightly.1211.1', '0.5.3+abc'])(
-    'matches the published plugin version %s to the 0.5.3 table entry',
+  it.each(['0.5.4', '0.5.4-alpha.0', '0.5.4-nightly.1211.1', '0.5.4+abc'])(
+    'matches the published plugin version %s to the 0.5.4 table entry',
     (version) => {
       expect(combinationForPlugin(version)).toBe(COMPATIBILITY_TABLE[0]);
-      expect(expectedSidecarVersion(version)).toBe('0.5.3-alpha.0');
+      expect(expectedSidecarVersion(version)).toBe('0.5.4-alpha.0');
       expect(isHostSupported(version, '2.0.0')).toBe(true);
-      expect(releaseLine(version)).toBe('0.5.3');
-      expect(sameRelease(version, '0.5.3-alpha.0')).toBe(true);
+      expect(releaseLine(version)).toBe('0.5.4');
+      expect(sameRelease(version, '0.5.4-alpha.0')).toBe(true);
     },
   );
 
-  it.each(['0.5.2', '0.5.4', '0.6.0-alpha.0', '1.5.3', '0.5', 'latest', '', 'v0.5.3', ' 0.5.3', '0.5.3\n'])(
+  it.each(['0.5.3', '0.5.5', '0.6.0-alpha.0', '1.5.4', '0.5', 'latest', '', 'v0.5.4', ' 0.5.4', '0.5.4\n'])(
     'does not match another release line or an invalid version: "%s"',
     (version) => {
       expect(combinationForPlugin(version)).toBeUndefined();
       expect(expectedSidecarVersion(version)).toBeUndefined();
       expect(isHostSupported(version, '2.0.0')).toBe(false);
-      expect(sameRelease(version, '0.5.3-alpha.0')).toBe(false);
-      expect(sameRelease('0.5.3-alpha.0', version)).toBe(false);
+      expect(sameRelease(version, '0.5.4-alpha.0')).toBe(false);
+      expect(sameRelease('0.5.4-alpha.0', version)).toBe(false);
     },
   );
 

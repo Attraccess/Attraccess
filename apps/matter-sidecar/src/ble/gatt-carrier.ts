@@ -20,7 +20,10 @@ export interface GattCarrier {
   disconnect(): Promise<void>;
   /** C2 indications in arrival order. One listener. */
   onIndication(listener: (segment: Uint8Array) => void): void;
-  /** The carrier lost the link on its own (or failed a request). Fires at most once. Adds a listener. */
+  /**
+   * The carrier lost the link on its own (or failed a request). Fires at most once, and not for the loss that follows
+   * `disconnect()`. Adds a listener.
+   */
   onLost(listener: (reason: CarrierReason) => void): void;
 }
 

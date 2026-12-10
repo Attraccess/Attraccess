@@ -96,6 +96,40 @@ describe('SocketGattCarrier', () => {
     expect(sent.filter((message) => message.type === 'request' && message.request.op === 'disconnect')).toHaveLength(1);
   });
 
+  it('does not report the loss that follows its own disconnect', async () => {
+    // matter.js closes the channel itself (a PASE or exchange timeout): the plugin then reports the link down, or its
+    // socket closes. That is the disconnect asked for, not a lost link.
+    const { carrier, sent, idOf, lost } = setup();
+    const connected = carrier.connect();
+    carrier.handle({ type: 'connected', id: idOf(0), mtu: 247 });
+    await connected;
+    const disconnected = carrier.disconnect();
+    carrier.handle({ type: 'lost', reason: 'disconnected' });
+    await disconnected;
+    carrier.lose('carrier_error');
+    expect(lost).toEqual([]);
+    expect(carrier.lostReason).toBeUndefined();
+    // The link is down all the same: later requests fail.
+    await expect(carrier.write(Uint8Array.of(1, 0, 0, 0))).rejects.toEqual(new GattCarrierError('disconnected'));
+    expect(sent.filter((message) => message.type === 'request' && message.request.op === 'disconnect')).toHaveLength(1);
+  });
+
+  it('reports losses again once it connects anew after its own disconnect', async () => {
+    const { carrier, idOf, lost } = setup();
+    const first = carrier.connect();
+    carrier.handle({ type: 'connected', id: idOf(0), mtu: 247 });
+    await first;
+    const disconnected = carrier.disconnect();
+    carrier.handle({ type: 'done', id: idOf(1) });
+    await disconnected;
+    const second = carrier.connect();
+    carrier.handle({ type: 'connected', id: idOf(2), mtu: 247 });
+    await second;
+    carrier.handle({ type: 'lost', reason: 'out_of_range' });
+    expect(lost).toEqual(['out_of_range']);
+    expect(carrier.lostReason).toBe('out_of_range');
+  });
+
   it('aborts a connect when its signal fires', async () => {
     const { carrier } = setup();
     const abort = new AbortController();

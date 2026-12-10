@@ -10,6 +10,7 @@ import { Seconds } from '@matter/main';
 import { DclCertificateService, type AttestationFinding } from '@matter/main/protocol';
 import { randomUUID } from 'node:crypto';
 import { ApiError } from '../api-error';
+import { GattCarrierError } from '../ble/gatt-carrier';
 import { redactMatterLogs } from '../ble/log-redaction';
 import type { FabricManager } from '../fabric/manager';
 import type { Logger } from '../logger';
@@ -283,12 +284,20 @@ export class CommissioningService {
       await this.#run(session, code, async () => {
         const carrier = await carriers.waitFor(session.view.sessionId, session.abort.signal);
         this.#update(session, { state: 'running', step: 'connecting_ble', outcome: 'accepted' });
-        carrier.onLost((reason) => {
+        const onLost = (reason: CarrierReason) => {
           session.carrierReason ??= reason;
           // Before the device joined Wi-Fi a lost carrier ends the attempt at once; afterwards the device may leave
           // Bluetooth on its own and is reached over the network.
           if (!carrierMayLeave(session.view.step)) session.abort.abort();
-        });
+        };
+        carrier.onLost(onLost);
+        // The carrier may have been lost between its attach and this listener: matter.js would otherwise retry it
+        // until its discovery timeout.
+        const lostAlready = carrier.lostReason;
+        if (lostAlready) {
+          onLost(lostAlready);
+          throw new GattCarrierError(lostAlready);
+        }
         withdraw = carriers.offer(session.view.sessionId, carrier, offeredServiceData(bluetooth.device, code));
         return {
           discoveryCapabilities: { ble: true },

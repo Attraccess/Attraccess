@@ -52,6 +52,13 @@ const has = (names: string[], ...wanted: string[]) => wanted.some((name) => name
 /** What a Bluetooth carrier that went away throws, whoever took it down. */
 const CARRIER_ERRORS = ['CarrierUnavailableError', 'GattCarrierError', 'BleDisconnectedError', 'BleChannelClosedError'];
 
+/** What matter.js throws when the device stops answering during PASE. */
+const PASE_TIMEOUTS = [
+  'PairRetransmissionLimitReachedError',
+  'RetransmissionLimitReachedError',
+  'NoResponseTimeoutError',
+];
+
 export function existingNodeIdOf(error: unknown): string | undefined {
   if (error instanceof AlreadyCommissionedError) return error.existingNodeId || undefined;
   for (const part of parts(error)) {
@@ -75,6 +82,9 @@ export function classifyFailure(error: unknown, context: FailureContext): Commis
   // before the abort does: the person still cancelled.
   if (context.cancelRequested && context.bluetooth && has(names, ...CARRIER_ERRORS)) return { code: 'cancelled' };
   if (context.interrupted) return { code: 'interrupted' };
+  // The deadline aborts the session, and the abort takes a Bluetooth carrier down (an aborted connect loses it, a closed
+  // channel disconnects it): the loss that follows is not the cause.
+  if (context.deadlineExpired) return { code: 'timeout' };
   if (context.bluetooth) {
     const failure = classifyBluetooth(names, context);
     if (failure) return failure;
@@ -84,7 +94,7 @@ export function classifyFailure(error: unknown, context: FailureContext): Commis
   }
   if (has(names, 'MaximumCommissionedFabricsReachedError')) return { code: 'fabric_full' };
   if (has(names, 'PasscodeMismatchError')) return { code: 'pase_failed' };
-  if (context.deadlineExpired || has(names, 'CommissioningTimeoutError')) return { code: 'timeout' };
+  if (has(names, 'CommissioningTimeoutError')) return { code: 'timeout' };
   if (has(names, 'AbortedError', 'CanceledError')) return { code: context.cancelRequested ? 'cancelled' : 'timeout' };
   if (context.step === null || context.step === 'discovering') {
     // A device seen on mDNS that went away before the first message ends as an aggregate of PeerCommunicationErrors.
@@ -102,7 +112,11 @@ export function classifyFailure(error: unknown, context: FailureContext): Commis
       return { code: 'device_not_found' };
     }
   }
-  if (context.step === 'pase') return { code: 'pase_failed' };
+  // Over Bluetooth the link is up at `connecting_ble`, so a device that stops answering there failed PASE (or is another
+  // device than the code names). matter.js closes the channel itself then, which records no carrier reason.
+  if (context.step === 'pase' || (context.step === 'connecting_ble' && has(names, ...PASE_TIMEOUTS))) {
+    return { code: 'pase_failed' };
+  }
   if (has(names, 'OperativeConnectionFailedError') || context.step === 'case') return { code: 'case_failed' };
   return { code: 'internal' };
 }

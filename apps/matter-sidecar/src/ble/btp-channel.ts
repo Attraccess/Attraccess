@@ -1,13 +1,9 @@
 import { Bytes, Transport } from '@matter/main';
 import { BleChannel, BleDisconnectedError, BtpCodec, BtpSessionHandler, MatterBle } from '@matter/main/protocol';
-import type { CarrierReason } from '@attraccess/matter-contract';
+import { BTP_CLIENT_WINDOW, type CarrierReason } from '@attraccess/matter-contract';
 import type { GattCarrier } from './gatt-carrier';
 
-/**
- * The receive window this central offers: how many BTP packets the device may send before it waits for an
- * acknowledgement. The reader profile's notification queue holds more than this.
- */
-export const BTP_CLIENT_WINDOW = 8;
+export { BTP_CLIENT_WINDOW };
 
 /** The BTP versions this central offers: matter.js speaks version 4 only. */
 const OFFERED_VERSIONS = [4, 0, 0, 0, 0, 0, 0, 0];
@@ -31,9 +27,11 @@ class CarrierWriteError extends BleDisconnectedError {}
  * A Matter BLE channel over a remote GATT carrier, as a BLE central. The BTP handshake is done here; everything after
  * it (segmentation, reassembly, acknowledgements, window, timers) is matter.js's `BtpSessionHandler`.
  *
- * Writes are handed to the carrier without waiting for its answer, so `BtpSessionHandler` fills the device's receive
- * window with several segments in flight; the carrier carries them out in order. A write the carrier fails ends the
- * channel as a disconnect.
+ * Writes are handed to the carrier without waiting for its answer, so `BtpSessionHandler` can queue several segments
+ * up to the device's receive window and the sidecar never waits a round trip per segment. Whether they are in flight
+ * over the air at once is the carrier's matter: the plugin's side of the channel keeps them queued in order, but on the
+ * reader path the host's BLE session runs one GATT operation at a time, so each C1 write there still waits for the
+ * previous one's response. A write the carrier fails ends the channel as a disconnect.
  */
 export class BtpChannel extends BleChannel {
   readonly name: string;
@@ -118,7 +116,7 @@ export class BtpChannel extends BleChannel {
     };
   }
 
-  /** Hands the segment to the carrier and returns at once, so the window fills; a failed write ends the channel. */
+  /** Hands the segment to the carrier and returns at once, so segments queue up to the window; a failed write ends it. */
   async #write(segment: Bytes): Promise<void> {
     if (this.#closed) throw new CarrierWriteError('The Bluetooth channel is closed.');
     this.carrier.write(Bytes.of(segment)).catch(() => void this.close());

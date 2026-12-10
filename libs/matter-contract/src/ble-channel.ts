@@ -25,6 +25,11 @@ export const MATTER_BLE = {
 
 /** The largest BTP segment (ATT MTU 247 minus the 3-byte header). */
 export const MAX_BTP_SEGMENT_BYTES = 244;
+/**
+ * The BTP receive window the sidecar offers as a central: how many segments the device may send before it waits for an
+ * acknowledgement. A carrier that queues indications must hold more than this.
+ */
+export const BTP_CLIENT_WINDOW = 8;
 /** The largest C3 value read. */
 export const MAX_C3_BYTES = 512;
 /** One message on the channel. Holds one GATT value (at most 512 bytes, base64) and its envelope. */
@@ -34,14 +39,32 @@ export const BLE_ATTACH_TIMEOUT_MS = 30_000;
 /** How long the sidecar waits for the carrier to answer one GATT request (a connect takes longest). */
 export const BLE_REQUEST_TIMEOUT_MS = 45_000;
 
-const base64 = (maxBytes: number) =>
+/** The number of bytes a padded base64 string decodes to. */
+const decodedLength = (value: string) =>
+  (value.length / 4) * 3 - (value.endsWith('==') ? 2 : value.endsWith('=') ? 1 : 0);
+
+/** Padded base64 of `minBytes..maxBytes` bytes. The bound is on the bytes: 245 bytes take as many characters as 244. */
+const base64 = (maxBytes: number, minBytes = 0) =>
   z
     .string()
     .max(Math.ceil(maxBytes / 3) * 4)
-    .regex(/^[A-Za-z0-9+/]*={0,2}$/);
+    .regex(/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/)
+    .refine((value) => decodedLength(value) >= minBytes && decodedLength(value) <= maxBytes, {
+      message: `must be ${minBytes}..${maxBytes} bytes`,
+    });
 
-/** A BTP segment (C1 write or C2 indication). */
-export const btpSegmentSchema = base64(MAX_BTP_SEGMENT_BYTES).min(4);
+/** The smallest BTP segment: a keep-alive (flags and sequence number). */
+const MIN_BTP_SEGMENT_BYTES = 2;
+
+/** A BTP segment the commissioner writes to C1. */
+export const btpSegmentSchema = base64(MAX_BTP_SEGMENT_BYTES, MIN_BTP_SEGMENT_BYTES);
+/**
+ * The largest C2 indication accepted: matter.js tolerates segments up to 3 bytes over the agreed size, because some
+ * devices send them (`BtpSessionHandler.handleIncomingBleData`).
+ */
+export const MAX_BTP_INDICATION_BYTES = MAX_BTP_SEGMENT_BYTES + 3;
+/** A BTP segment the device indicates on C2. */
+export const btpIndicationSchema = base64(MAX_BTP_INDICATION_BYTES, MIN_BTP_SEGMENT_BYTES);
 const requestIdSchema = z
   .int()
   .min(1)
@@ -71,7 +94,7 @@ export const bleClientMessageSchema = z.discriminatedUnion('type', [
   /** The request failed. `reason` is a cause only, never data. */
   z.strictObject({ type: z.literal('failed'), id: requestIdSchema, reason: carrierReasonSchema }),
   /** One C2 indication, in arrival order. */
-  z.strictObject({ type: z.literal('indication'), value: btpSegmentSchema }),
+  z.strictObject({ type: z.literal('indication'), value: btpIndicationSchema }),
   /** The carrier lost the link (or its browser) on its own; the session ends. */
   z.strictObject({ type: z.literal('lost'), reason: carrierReasonSchema }),
 ]);

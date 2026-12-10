@@ -118,6 +118,43 @@ describe('classifyFailure over Bluetooth', () => {
     });
   });
 
+  it('reports the deadline as timeout although the deadline abort took the carrier down first', () => {
+    // The deadline aborts the session: an aborted connect loses the carrier (`carrier_error`), and after PASE the
+    // carrier closing on the abort reports `disconnected`. Neither is the cause.
+    expect(
+      classifyFailure(
+        errorOf('GattCarrierError'),
+        bluetooth({ step: 'connecting_ble', deadlineExpired: true, carrierReason: 'carrier_error' }),
+      ),
+    ).toEqual({ code: 'timeout' });
+    expect(
+      classifyFailure(errorOf('CarrierUnavailableError'), bluetooth({ step: null, deadlineExpired: true })),
+    ).toEqual({ code: 'timeout' });
+    expect(
+      classifyFailure(
+        errorOf('BleDisconnectedError'),
+        bluetooth({ step: 'attestation', deadlineExpired: true, carrierReason: 'disconnected' }),
+      ),
+    ).toEqual({ code: 'timeout' });
+    // Cancel and shutdown still win over the deadline.
+    expect(
+      classifyFailure(errorOf('AbortedError'), bluetooth({ deadlineExpired: true, cancelRequested: true })),
+    ).toEqual({ code: 'cancelled' });
+    expect(classifyFailure(errorOf('AbortedError'), bluetooth({ deadlineExpired: true, interrupted: true }))).toEqual({
+      code: 'interrupted',
+    });
+  });
+
+  it('classifies a timed-out PASE before the PASE step by its own error, not as a lost link', () => {
+    // matter.js closes the channel itself when PASE gets no answer; that deliberate close records no carrier reason.
+    expect(
+      classifyFailure(errorOf('PairRetransmissionLimitReachedError'), bluetooth({ step: 'connecting_ble' })),
+    ).toEqual({ code: 'pase_failed' });
+    expect(classifyFailure(errorOf('NoResponseTimeoutError'), bluetooth({ step: 'connecting_ble' }))).toEqual({
+      code: 'pase_failed',
+    });
+  });
+
   it('lets the device leave Bluetooth only once it may join the network', () => {
     expect(['connecting_ble', 'pase', 'attestation', null].map(carrierMayLeave)).toEqual([false, false, false, false]);
     expect(['network_setup', 'case', 'interrogating', 'completed'].map(carrierMayLeave)).toEqual([
