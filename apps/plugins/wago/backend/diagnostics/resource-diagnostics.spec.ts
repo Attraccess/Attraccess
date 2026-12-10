@@ -11,7 +11,7 @@ import { WagoDiagnosticsStore } from './store';
 import type { WagoService } from '../controllers/service';
 
 describe('resource diagnostics', () => {
-  async function setup(ids: unknown[]) {
+  async function setup(ids: unknown[], wagoExtras: Partial<WagoService> = {}) {
     // The host flow lookup: the first call lists this resource's nodes, the second the conflicting ones.
     const findNodes = jest
       .fn()
@@ -27,7 +27,7 @@ describe('resource diagnostics', () => {
     const spy = spyOnWagoStorage(storage);
     const service = new WagoDiagnosticsService(
       { ...spy.context, hostData: hostDataWithFlows(findNodes) } as unknown as PluginContext,
-      { diagnostics: runtime } as unknown as WagoService,
+      { diagnostics: runtime, ...wagoExtras } as unknown as WagoService,
     );
     return {
       findNodes,
@@ -211,6 +211,25 @@ describe('resource diagnostics', () => {
     expect((await service.get(1)).connectivity).toBe('online');
     expect((await service.get(2)).connectivity).toBe('stale');
     expect((await service.get(4)).connectivity).toBe('disconnected');
+  });
+  it('still reports a controller that is down while the server has not confirmed its runtime, as after a restart', async () => {
+    const gate = jest.fn<ReturnType<WagoService['runtimeGate']>, [number]>().mockReturnValue('runtime_check');
+    const { service, storage } = await setup([1, 2, 3], { runtimeGate: gate } as Partial<WagoService>);
+    const heard = new Date().toISOString();
+    const silent = new Date(Date.now() - 3_600_000).toISOString();
+    await storage.tables.controllers.update({ id: 1 }, { lastHeartbeatAt: heard, trustState: 'claimed' });
+    await storage.tables.controllers.update({ id: 2 }, { lastHeartbeatAt: silent, trustState: 'claimed' });
+    await storage.tables.controllers.update({ id: 3 }, { lastHeartbeatAt: silent, trustState: 'claimed' });
+    gate.mockImplementation((id) => (id === 3 ? 'runtime_update' : 'runtime_check'));
+
+    const { controllers } = await service.getResource(42);
+
+    expect(controllers.map(({ status, since }) => ({ status, since }))).toEqual([
+      { status: 'online', since: null },
+      { status: 'offline', since: silent },
+      // A runtime being replaced says nothing about reachability.
+      { status: 'unknown', since: null },
+    ]);
   });
   it('keeps both endpoints behind resources.update', () => {
     const guard = new EffectivePermissionsGuard(new Reflector());

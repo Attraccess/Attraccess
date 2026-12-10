@@ -27,13 +27,18 @@ export function observeConnection(controller: ObservedController, wago: WagoServ
 }
 
 /**
- * The same observation reduced to online/offline. A controller that is not enrolled or is being
- * updated is unknown. `since` is the last heartbeat of an offline controller, if one is known.
+ * The same observation reduced to online/offline. A controller that is not enrolled or whose runtime is
+ * being replaced is unknown. `since` is the last heartbeat of an offline controller, if one is known.
  */
 export function resourceConnection(controller: ObservedController, wago: WagoService): WagoResourceConnection {
-  const { connectivity, heartbeatAt } = observeConnection(controller, wago);
+  const { connectivity, heartbeatAt, connected } = observeConnection(controller, wago);
   if (connectivity === 'online') return { status: 'online', since: null };
   if (connectivity === 'stale' || connectivity === 'disconnected')
     return { status: 'offline', since: heartbeatAt ?? null };
+  // The server has not confirmed the controller's runtime yet, as after a restart until its first heartbeat. Commands
+  // wait for that, but whether the controller is reachable is already known: one that is down stays reported as such.
+  if (connectivity === 'runtime_check') {
+    return connected ? { status: 'online', since: null } : { status: 'offline', since: heartbeatAt ?? null };
+  }
   return { status: 'unknown', since: null };
 }
