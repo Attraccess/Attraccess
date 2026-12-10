@@ -2,9 +2,11 @@
 // of a URL, a query or a cache key. Types mirror the backend views. Removal and sharing live in devices/api.ts.
 import type { EndpointView } from '../../../shared/devices';
 import { matterRequest } from '../matterApi';
+import type { BleCarrier, BluetoothStartRequest, CarrierReason } from './bluetooth/bluetoothApi';
 
 export const SESSION_STEPS = [
   'discovering',
+  'connecting_ble',
   'pase',
   'reading_device',
   'attestation',
@@ -21,6 +23,8 @@ export interface SessionFailure {
   attestationFindings?: string[];
   /** The node the device already is in the fabric. */
   existingNodeId?: string;
+  /** Bluetooth: why the browser or reader could not reach or lost the device. */
+  carrierReason?: CarrierReason;
 }
 
 /**
@@ -45,6 +49,8 @@ export interface CommissioningSessionView {
   labelWritable: boolean;
   endpoints: SessionEndpoint[];
   finished: boolean;
+  /** A Bluetooth session: its carrier, and the relay this tab carries for the browser path. */
+  bluetooth?: { carrier: BleCarrier; relayId: string | null };
   startedAt: string;
   updatedAt: string;
   finishedAt: string | null;
@@ -56,6 +62,8 @@ export const isActive = (session: Pick<CommissioningSessionView, 'state'>): bool
 export interface StartRequest {
   setupCode: string;
   attestationOverride?: { confirmed: true };
+  /** Commission over Bluetooth. Holds the Wi-Fi credentials: this request only, never stored. */
+  bluetooth?: BluetoothStartRequest;
 }
 /** Names to write as NodeLabel: `label` is the device itself, `endpoints` the parts. Empty skips. */
 export interface FinishRequest {

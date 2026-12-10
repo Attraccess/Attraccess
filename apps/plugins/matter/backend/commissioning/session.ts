@@ -13,6 +13,8 @@ export type SessionFailure = {
   attestationFindings?: string[];
   /** The node the device already is in the fabric. */
   existingNodeId?: string;
+  /** Bluetooth only: why the carrier (browser or reader) could not reach or lost the device. A cause, never data. */
+  carrierReason?: NonNullable<CommissioningSession['failure']>['carrierReason'];
 };
 
 /**

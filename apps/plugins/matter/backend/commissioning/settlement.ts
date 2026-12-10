@@ -109,6 +109,7 @@ export class CommissioningSettlement {
       code: failure.code,
       ...(failure.attestationFindings ? { attestationFindings: failure.attestationFindings } : {}),
       ...(failure.existingNodeId ? { existingNodeId: failure.existingNodeId } : {}),
+      ...(failure.carrierReason ? { carrierReason: failure.carrierReason } : {}),
     });
   }
 
@@ -167,6 +168,7 @@ export class CommissioningSettlement {
       ...(session.step ? { step: session.step } : {}),
       ...(failure.attestationFindings ? { findings: failure.attestationFindings.join(',') } : {}),
       ...(failure.existingNodeId ? { existingNodeId: failure.existingNodeId } : {}),
+      ...(failure.carrierReason ? { carrierReason: failure.carrierReason } : {}),
     });
   }
 

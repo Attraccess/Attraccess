@@ -202,7 +202,7 @@
     },
     "prepare": {
       "title": "Prepare the device",
-      "network": "The device must already be on the network (Ethernet or Wi-Fi) and reachable from the Matter sidecar.",
+      "network": "The device is either already on the network (Ethernet or Wi-Fi) and reachable from the Matter sidecar, or a factory-new Wi-Fi device within Bluetooth range of this browser or an Attractap reader.",
       "window": "A new device is ready out of the box or after a factory reset. A device that already belongs to another ecosystem needs a sharing code from that ecosystem (\"Share\" or \"Turn on pairing mode\").",
       "code": "Keep the setup code at hand: the QR code or the 11 or 21 digit number printed on the device or its packaging.",
       "sharing": "A sharing code from Apple Home, Google Home, SmartThings or Home Assistant works like a setup code and is entered the same way.",
@@ -262,7 +262,9 @@
         "attestation": "Checking the device certificate",
         "adding_fabric": "Adding the device to the Attraccess fabric",
         "case": "Connecting securely",
-        "interrogating": "Reading the device's parts"
+        "interrogating": "Reading the device's parts",
+        "connecting_ble": "Connecting over Bluetooth",
+        "network_setup": "Joining Wi-Fi"
       },
       "state": {
         "done": "done",
@@ -270,7 +272,8 @@
         "waiting": "waiting"
       },
       "cancelFailed": "Cancelling failed",
-      "current": "Current step: {{step}}"
+      "current": "Current step: {{step}}",
+      "bluetoothHint": "This can take a few minutes. Keep the device close and this page open."
     },
     "failure": {
       "again": "Start again",
@@ -289,7 +292,8 @@
       },
       "pase_failed": {
         "title": "The code was not accepted",
-        "text": "The device did not accept the passcode. Check the code for typos, or open a new pairing window on the device, and start again."
+        "text": "The device did not accept the passcode. Check the code for typos, or open a new pairing window on the device, and start again.",
+        "bluetoothText": "The device did not accept the passcode, or a different device was chosen. Check the code, choose the right device and start again."
       },
       "attestation_failed": {
         "title": "The device could not be verified",
@@ -324,6 +328,26 @@
       "already_commissioned": {
         "title": "This device is already in the Attraccess fabric",
         "text": "It was not added a second time. Open it in Devices."
+      },
+      "network_unsupported": {
+        "title": "The device cannot join Wi-Fi",
+        "text": "This device has no Wi-Fi or Ethernet (for example a Thread-only device). Commission it on the network instead."
+      },
+      "wifi_failed": {
+        "title": "The device could not join the Wi-Fi",
+        "text": "Check the network name and password and that the network uses 2.4 GHz, put the device back into pairing mode and start again."
+      },
+      "ble_disconnected": {
+        "title": "The Bluetooth connection was lost",
+        "text": "The link to the device broke before it joined the Wi-Fi. Keep the device close, put it back into pairing mode and start again."
+      },
+      "wrong_device": {
+        "title": "A different device was chosen",
+        "text": "The chosen device does not belong to this setup code. Start again and choose the device the code belongs to."
+      },
+      "carrier_unavailable": {
+        "title": "The device could not be reached over Bluetooth",
+        "text": "The Bluetooth link to the device could not be opened."
       }
     },
     "override": {
@@ -352,6 +376,91 @@
       "another": "Add another device",
       "done": "Finish",
       "notNameable": "This device does not let its name be changed."
+    },
+    "transport": {
+      "title": "How does the sidecar reach the device?",
+      "network": "On the network",
+      "networkHint": "The device is already on Ethernet or Wi-Fi and reachable from the Matter sidecar.",
+      "bluetooth": "Bluetooth",
+      "bluetoothHint": "A factory-new Wi-Fi device: this browser or an Attractap reader pairs it over Bluetooth and gives it your Wi-Fi.",
+      "back": "Back"
+    },
+    "bluetooth": {
+      "title": "Commission over Bluetooth",
+      "intro": "Keep the device close to whatever carries the Bluetooth link. Pairing and the Wi-Fi credentials are protected by the device's setup code.",
+      "carrier": "Bluetooth through",
+      "start": "Start commissioning",
+      "security": "The Bluetooth link itself is not encrypted between the reader and the device; the Matter pairing session (PASE) encrypts everything sent over it, including the Wi-Fi password. The password is not stored anywhere.",
+      "browser": {
+        "label": "This browser",
+        "hint": "Chrome or Edge on a computer or Android phone with Bluetooth.",
+        "insecure": "Not available: Bluetooth needs the page to be opened over HTTPS. Use an Attractap reader instead.",
+        "unavailable": "Not available: this browser has no Web Bluetooth. Use Chrome or Edge, or an Attractap reader instead.",
+        "bestEffortTitle": "Browser not supported",
+        "bestEffort": "This browser offers Web Bluetooth but is not supported. It may work; if it does not, use Chrome or Edge or an Attractap reader.",
+        "choose": "Choose device",
+        "chooseAgain": "Choose another device",
+        "chosen": "Chosen: {{device}}",
+        "unnamed": "a device without a name",
+        "mismatchTitle": "This may be a different device",
+        "mismatch": "The device advertises a discriminator that does not fit the setup code. Choose the device the code belongs to.",
+        "problem": {
+          "cancelled": "No device was chosen. Choose the device again when it is in pairing mode.",
+          "denied": "The browser did not allow Bluetooth. Allow Bluetooth for this site in the browser settings, or use an Attractap reader.",
+          "failed": "The browser could not open its device chooser. Check that Bluetooth is on."
+        }
+      },
+      "reader": {
+        "carrier": "An Attractap reader",
+        "hint": "A reader or BLE Bridge an administrator opened for plugins, near the device.",
+        "label": "Reader",
+        "none": "No reader is open for plugins. An administrator turns on \"Allow plugins to use Bluetooth\" on a reader first.",
+        "unavailable": "Offline, or its firmware cannot do Bluetooth for plugins",
+        "table": "Matter devices near the reader",
+        "scanning": "Scanning for Matter devices…",
+        "empty": "No Matter device in pairing mode was found. Move the reader closer to the device and scan again.",
+        "scanAgain": "Scan again",
+        "scanFailed": "The scan failed",
+        "chosen": "Chosen: {{device}}",
+        "matchesCode": "fits the code",
+        "unknown": "unknown",
+        "choose": "Choose this device",
+        "columns": {
+          "device": "Device",
+          "discriminator": "Discriminator",
+          "vendor": "Vendor / product",
+          "rssi": "Signal (RSSI)"
+        }
+      },
+      "scanError": {
+        "reader_busy": "The reader is busy with another Bluetooth job. Try again in a moment.",
+        "reader_offline": "The reader is offline.",
+        "reader_firmware": "The reader's firmware cannot report Bluetooth service data. Update its firmware over the air, then scan again.",
+        "reader_access_denied": "The reader is no longer open for plugins. An administrator turns \"Allow plugins to use Bluetooth\" back on.",
+        "ble_unavailable": "This Attraccess server does not offer Bluetooth for plugins.",
+        "carrier_error": "The reader could not scan. Try again."
+      },
+      "wifi": {
+        "title": "Wi-Fi for the device",
+        "hint": "The device joins this network after pairing. Matter devices use 2.4 GHz Wi-Fi.",
+        "ssid": "Network name (SSID)",
+        "passphrase": "Password",
+        "passphraseHint": "Leave empty for an open network. Sent only to the device, inside the encrypted pairing session.",
+        "show": "Show password",
+        "hide": "Hide password"
+      }
+    },
+    "carrier": {
+      "reader_busy": "The reader was busy with another Bluetooth job. Try again in a moment; nothing is queued.",
+      "reader_offline": "The reader went offline.",
+      "reader_firmware": "The reader's firmware is too old for this. Update it over the air.",
+      "reader_access_denied": "The reader was closed for plugins during the attempt. An administrator turns \"Allow plugins to use Bluetooth\" back on.",
+      "out_of_range": "The device could not be reached over Bluetooth. Move the reader or this computer closer and check the signal (RSSI).",
+      "endpoint_conflict": "Another plugin uses this device's Bluetooth address on that reader.",
+      "disconnected": "The device dropped the Bluetooth connection.",
+      "browser_gone": "The browser tab that carried the Bluetooth link was closed, reloaded or signed out.",
+      "browser_failed": "The browser could not open the Bluetooth connection to the device.",
+      "carrier_error": "The Bluetooth link failed."
     }
   },
   "updates": {

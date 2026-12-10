@@ -30,6 +30,11 @@ vi.mock('./commissioning/api', async (original) => ({
   ...commissioning,
 }));
 vi.mock('./commissioning/loadImagePixels', () => image);
+// A host without the plugin BLE transport: the code starts on the network at once (the Bluetooth flow has its own spec).
+vi.mock('./commissioning/bluetooth/bluetoothApi', async (original) => ({
+  ...(await original<typeof import('./commissioning/bluetooth/bluetoothApi')>()),
+  listBleReaders: async () => ({ available: false, readers: [] }),
+}));
 vi.mock('./fabric-setup/api', () => ({ getCommissioningReadiness: async () => ({ state: 'ready' }) }));
 
 configure({ testIdAttribute: 'data-cy' });
