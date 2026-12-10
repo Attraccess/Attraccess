@@ -151,6 +151,34 @@ it('is empty without WAGO use, after a failed lookup and without permission', as
   expect(fetch).not.toHaveBeenCalled();
 });
 
+it('keeps polling after a failed first lookup, so an unreachable controller still shows up', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  try {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValueOnce(new Error('Unavailable')));
+    const { result } = mount();
+    await waitFor(() => expect(result.current).toEqual({ isEmpty: true }));
+    vi.mocked(fetch).mockResolvedValue(
+      new Response(JSON.stringify(diagnostics({ controllers: [controller({ status: 'offline' })] }))),
+    );
+    await vi.advanceTimersByTimeAsync(30_000);
+    await waitFor(() => expect(result.current.summary?.value).toBe('Offline'));
+    expect(result.current.attention?.[0]).toMatchObject({ title: 'Controller Workshop not reachable' });
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it('does not poll a resource that does not use WAGO', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  try {
+    await section(diagnostics({ controllers: [] }));
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(fetch).toHaveBeenCalledTimes(1);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 it('contributes a manager section', () => {
   const [contribution] = new WagoPlugin().getSlotContributions();
   expect(contribution).toMatchObject({ zone: 'manage', audience: 'managers', title: 'WAGO controller' });

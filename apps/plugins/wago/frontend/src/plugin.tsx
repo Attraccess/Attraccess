@@ -43,7 +43,7 @@ export default class WagoPlugin implements AttraccessFrontendPlugin {
       zone: 'manage',
       audience: 'managers',
       title: labels.section.title,
-      icon: <WagoLogoIcon />,
+      icon: <WagoLogoIcon size={16} />,
       useSection: ({ resourceId }) => useResourceDiagnosticsSection(resourceId, this.diagnosticsAccess),
       render: ({ resourceId }) => <ResourceDiagnostics resourceId={resourceId} access={this.diagnosticsAccess} />,
     };

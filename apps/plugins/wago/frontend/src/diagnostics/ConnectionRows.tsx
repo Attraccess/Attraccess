@@ -16,7 +16,7 @@ export function ConnectionRows({ controllers }: Readonly<{ controllers: Resource
           <span className="wg:min-w-0 wg:break-words">
             {t('diagnostics.section.controller', { name: controller.name })}
           </span>
-          <Chip size="sm" color={COLORS[controller.status]}>
+          <Chip size="sm" variant="soft" color={COLORS[controller.status]}>
             {t(`diagnostics.section.${controller.status}`)}
           </Chip>
           {controller.since && (
