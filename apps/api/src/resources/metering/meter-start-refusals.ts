@@ -13,14 +13,15 @@ export interface MeterStartRefusal {
 type MeterDefinition = ReturnType<typeof meterDefinitionFromFlow>;
 type PricedMeter = Pick<UsageMeterRate, 'meterId' | 'name' | 'creditsPerUnit'>;
 
-/** The one rule the start and the readiness check share: a billed meter must be defined by its flows. */
+/** The one rule the start and the readiness check share: a billed meter must be defined by flows that run. */
 export function meterStartRefusal(meter: PricedMeter, definition: MeterDefinition): MeterStartRefusal | null {
-  if (definition.configured || meter.creditsPerUnit <= 0) return null;
+  if (meter.creditsPerUnit <= 0) return null;
+  if (definition.configured && !definition.startSwitchedOff) return null;
   return {
     code: 'METER_NOT_CONFIGURED',
     meterId: meter.meterId,
     meterName: meter.name,
-    problems: definition.problems,
+    problems: definition.startSwitchedOff ? ['start-switched-off'] : definition.problems,
   };
 }
 
