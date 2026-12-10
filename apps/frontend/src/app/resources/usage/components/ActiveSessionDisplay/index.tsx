@@ -200,7 +200,7 @@ export function ActiveSessionDisplay({ resourceId, usageId, startTime }: ActiveS
             </DropdownTrigger>
             <DropdownPopover>
               <DropdownMenu aria-label={t('alternativeEndSessionOptionsMenu.label')}>
-                <DropdownItem key="endWithNotes" id="endWithNotes" onPress={handleOpenEndSessionModal}>
+                <DropdownItem key="endWithNotes" id="endWithNotes" onAction={handleOpenEndSessionModal}>
                   {t('alternativeEndSessionOptionsMenu.endWithNotes.label')}
                 </DropdownItem>
               </DropdownMenu>

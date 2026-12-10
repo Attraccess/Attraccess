@@ -23,6 +23,7 @@ const state = vi.hoisted(() => ({
   ratio: 1.1,
   upcomingInDays: 2,
   metering: {} as unknown,
+  modules: ['billing', 'maintenance'],
 }));
 
 vi.mock('../../../../hooks/useIsDesktop', () => ({ useMediaQuery: () => state.phone }));
@@ -80,7 +81,7 @@ vi.mock('@attraccess/react-query-client', async (original) => ({
   useResourceIntroducersGetNames: () => query([{ userId: 2, username: 'Alex', role: 'introducer' }]),
   useCanManageMaintenance: () => query({ canManage: ['admin', 'maintainer'].includes(state.viewer) }),
   useResourceUsageCanControl: () => query({ canControl: ['member', 'maintainer'].includes(state.viewer) }),
-  useGetLicenseInformation: () => query({ modules: ['billing', 'maintenance'] }),
+  useGetLicenseInformation: () => query({ modules: state.modules }),
   useGetBillingConfiguration: () => query({ currency: '€', minorUnit: 2 }),
   useGetResourceBillingConfiguration: () =>
     query({ configuration: { creditsPerUsage: 100, creditsPerMinute: 25 }, additionalItems: [] }),
@@ -142,6 +143,7 @@ beforeEach(() => {
   state.ratio = 1.1;
   state.upcomingInDays = 2;
   state.metering = { meters: [], unsettled: [] };
+  state.modules = ['billing', 'maintenance'];
   usePluginState.setState({ plugins: [] });
   if (!Element.prototype.getAnimations)
     Object.defineProperty(Element.prototype, 'getAnimations', { configurable: true, value: () => [] });
@@ -192,6 +194,39 @@ describe('resource page per viewer', () => {
     for (const item of attention()) {
       expect(within(item as HTMLElement).getByRole('button')).toHaveTextContent('Review');
     }
+  });
+
+  it('reports a meter in a switched-off flow from the Meters tile when billing is off', () => {
+    state.modules = ['maintenance'];
+    state.meters = [{ id: 1, name: 'Energy', creditsPerUnit: 0, lifetimeValue: '12' }];
+    state.metering = {
+      meters: [{ meterId: 1, name: 'Energy', problems: ['in-disabled-flow'], allocation: 'session' }],
+      unsettled: [],
+    };
+    mount('admin');
+
+    expect(tiles()).not.toContain('prices');
+    const switchedOff = attention().filter((item) =>
+      item.textContent?.includes('Energy has nodes in a switched-off flow'),
+    );
+    expect(switchedOff).toHaveLength(1);
+  });
+
+  it('reports a meter in a switched-off flow once when billing is on', () => {
+    // Few other items, so the card's top three include the meter's.
+    state.requests = [];
+    state.ratio = 0.5;
+    state.upcomingInDays = 30;
+    state.metering = {
+      meters: [{ meterId: 1, name: 'Energy', problems: ['in-disabled-flow'], allocation: 'session' }],
+      unsettled: [],
+    };
+    mount('admin');
+
+    const switchedOff = attention().filter((item) =>
+      item.textContent?.includes('Energy has nodes in a switched-off flow'),
+    );
+    expect(switchedOff).toHaveLength(1);
   });
 
   it('turns the maintenance tile amber from 85 % of a schedule, before anything is due', () => {
