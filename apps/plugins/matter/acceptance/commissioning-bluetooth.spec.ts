@@ -33,7 +33,8 @@ const WIFI = { ssid: 'Makerspace', passphrase: 'correct horse battery' };
 const COMMANDER = { 'x-test-permissions': 'matter.devices.read,matter.devices.command-direct' };
 
 /** Puts the device in range of the fake reader: its advertisement, C1/C3 and C2 indications go over the reader. */
-function inRangeOfReader(fake: FakeBleHost, device: VirtualBleDevice): void {
+function inRangeOfReader(fake: FakeBleHost, device: VirtualBleDevice, hold?: Promise<void>): void {
+  let writes = 0;
   let linked = false;
   fake.addPeripheral({
     readerId: READER_ID,
@@ -49,6 +50,8 @@ function inRangeOfReader(fake: FakeBleHost, device: VirtualBleDevice): void {
           // The fake reader connects without asking the peripheral; the device sees the link with the first write.
           if (!linked) device.gatt.connect(247);
           linked = true;
+          // Past the BTP handshake, a held link keeps the session in PASE.
+          if (++writes >= 3) await hold;
           await device.gatt.write(value);
         },
       },
@@ -133,7 +136,7 @@ describe('Bluetooth commissioning through the plugin', () => {
   afterAll(() => mdns.stop());
   afterEach(() => cleanup.all());
 
-  async function setUp(options: { concurrent?: boolean } = {}) {
+  async function setUp({ hold, ...options }: { concurrent?: boolean; hold?: Promise<void> } = {}) {
     const device = await startVirtualBleDevice({
       storageDir: cleanup.tmp(),
       port: await freeUdpPort(),
@@ -143,7 +146,7 @@ describe('Bluetooth commissioning through the plugin', () => {
     cleanup.add(() => device.stop());
     const fake = createFakeBleHost();
     fake.addReader({ readerId: READER_ID, name: 'Workshop door', allowPluginBle: true });
-    inRangeOfReader(fake, device);
+    inRangeOfReader(fake, device, hold);
     const stack = await cleanup.stack({ tuning: TEST_PAA }, { ble: fake.contextFor(PLUGIN_ID) });
     return { device, fake, stack };
   }
@@ -206,6 +209,20 @@ describe('Bluetooth commissioning through the plugin', () => {
     expect(device.joinedWifi()).toBe(false);
     await until(() => fake.openSessions().length === 0, 10_000, 'the reader session to close');
     expect(await everythingStored(stack)).not.toContain('wrong passphrase');
+  });
+
+  it('ends as interrupted when the sidecar stops mid-session, deletes the reader endpoint, and never resumes', async () => {
+    const { device, fake, stack } = await setUp({ hold: new Promise<void>(() => undefined) });
+    const started = await startSession(stack, device.codes.manual11, COMMISSIONER, readerStart(device));
+    expect(started.status).toBe(201);
+    await until(() => fake.openSessions().length === 1, 15_000, 'the reader session');
+
+    await stack.stopSidecar();
+    const session = await settle(stack, started.body.id);
+    expect(session).toMatchObject({ state: 'interrupted', failure: { code: 'interrupted' }, nodeId: null });
+    await until(() => fake.openSessions().length === 0, 10_000, 'the reader session to close');
+    expect(await fake.contextFor(PLUGIN_ID).listEndpoints()).toEqual([]);
+    expect(device.fabricIds()).toEqual([]);
   });
 
   it('refuses a device whose advertised discriminator does not fit the code with wrong_device', async () => {
