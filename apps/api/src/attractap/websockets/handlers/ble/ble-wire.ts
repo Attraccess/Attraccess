@@ -35,6 +35,10 @@ export const BLE_MAX_SERVER_FRAME_BYTES = 4096;
 export const BLE_MAX_PENDING_REQUESTS = 32;
 /** Advertisement data is at most 31 bytes per packet (advertisement + scan response). */
 const MAX_MANUFACTURER_DATA_BYTES = 62;
+/** A legacy advertisement carries one service data field of at most 27 bytes (AD types 0x16/0x20/0x21). */
+const MAX_SERVICE_DATA_BYTES = 27;
+/** Service data entries are reported per UUID; a legacy advertiser has room for a few. */
+const MAX_SERVICE_DATA_ENTRIES = 4;
 const MAX_DETAIL_LENGTH = 64;
 const SAFE_DETAIL = /^[A-Za-z0-9:._=<>\- ]+$/;
 
@@ -49,6 +53,8 @@ export interface BleReaderCapability {
   maxAllowlistEntries: number;
   /** GATT requests the reader queues per session; the API keeps at most this many in flight. */
   maxPendingRequests: number;
+  /** The firmware reports service data (AD types 0x16/0x20/0x21) and filters on `serviceDataUuids`. */
+  serviceData: boolean;
   /** The advertisement watch (`capabilities.ble.watch`), or why the reader has none. */
   watch: BleWatchCapabilityState;
 }
@@ -75,6 +81,7 @@ export const BLE_WATCH_MAX_EVENTS_PER_MESSAGE = 8;
 export const BLE_WATCH_MAX_FILTERS = 16;
 /** What one reader filter takes (the scan filter limits of the firmware). */
 export const BLE_FILTER_MAX_SERVICE_UUIDS = 8;
+export const BLE_FILTER_MAX_SERVICE_DATA_UUIDS = 8;
 export const BLE_FILTER_MAX_MANUFACTURER_IDS = 8;
 export const BLE_FILTER_MAX_NAME_PREFIX_BYTES = 64;
 
@@ -132,6 +139,7 @@ export function parseBleCapability(raw: unknown): BleCapabilityState {
       maxScanResults: boundedInt(ble.maxScanResults, 1, 32, 32),
       maxAllowlistEntries: boundedInt(ble.maxAllowlistEntries, 1, 64, 16),
       maxPendingRequests: boundedInt(ble.maxPendingRequests, 1, BLE_MAX_PENDING_REQUESTS, BLE_MAX_PENDING_REQUESTS),
+      serviceData: ble.serviceData === 1,
       watch: parseBleWatchCapability(ble.watch),
     },
   };
@@ -228,11 +236,20 @@ export function decodeBleAdvertisement(raw: unknown): PluginBleAdvertisement | n
     if (typeof record.companyId !== 'number' || !data) continue;
     manufacturerData.push({ companyId: record.companyId, data });
   }
+  const serviceData: PluginBleAdvertisement['serviceData'] = [];
+  for (const item of Array.isArray(entry.serviceData) ? entry.serviceData.slice(0, MAX_SERVICE_DATA_ENTRIES) : []) {
+    const record = (item ?? {}) as { uuid?: unknown; data?: unknown };
+    if (typeof record.uuid !== 'string' || record.uuid.length === 0 || record.uuid.length > 36) continue;
+    const data = decodeBleBytes(record.data, MAX_SERVICE_DATA_BYTES);
+    if (!data) continue;
+    serviceData.push({ uuid: record.uuid.toLowerCase(), data });
+  }
   const advertisement: PluginBleAdvertisement = {
     address: entry.address,
     addressType: entry.addressType,
     serviceUuids,
     manufacturerData,
+    serviceData,
   };
   if (typeof entry.rssi === 'number' && Number.isInteger(entry.rssi)) advertisement.rssi = entry.rssi;
   if (typeof entry.name === 'string' && entry.name.length <= 64) advertisement.name = entry.name;

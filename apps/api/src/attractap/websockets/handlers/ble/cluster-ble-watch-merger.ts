@@ -36,7 +36,7 @@ interface MergedReader {
 const MAX_FILTER_ID = 0xffff;
 
 const filterKey = (filter: BleWatchFilter) =>
-  JSON.stringify([filter.serviceUuids, filter.manufacturerIds, filter.namePrefix ?? null]);
+  JSON.stringify([filter.serviceUuids, filter.manufacturerIds, filter.serviceDataUuids, filter.namePrefix ?? null]);
 
 /**
  * The holder's side of the advertisement watch (ATT-1163). Every instance's watch manager sends its own filter set
@@ -123,7 +123,12 @@ export class ClusterBleWatchMerger {
         if (!entry) {
           const id = reader.idsByKey.get(key) ?? this.allocateId(reader);
           reader.idsByKey.set(key, id);
-          entry = { id, serviceUuids: [...filter.serviceUuids], manufacturerIds: [...filter.manufacturerIds] };
+          entry = {
+            id,
+            serviceUuids: [...filter.serviceUuids],
+            manufacturerIds: [...filter.manufacturerIds],
+            serviceDataUuids: [...filter.serviceDataUuids],
+          };
           if (filter.namePrefix !== undefined) entry.namePrefix = filter.namePrefix;
           merged.set(key, entry);
         }

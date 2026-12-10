@@ -39,18 +39,21 @@ export const encodeBytes = (bytes: Uint8Array): string => Buffer.from(bytes).toS
 export const decodeBytes = (value: unknown): Uint8Array =>
   typeof value === 'string' ? new Uint8Array(Buffer.from(value, 'base64')) : new Uint8Array();
 
-export interface WireAdvertisement extends Omit<PluginBleAdvertisement, 'manufacturerData'> {
+export interface WireAdvertisement extends Omit<PluginBleAdvertisement, 'manufacturerData' | 'serviceData'> {
   manufacturerData: Array<{ companyId: number; data: string }>;
+  serviceData: Array<{ uuid: string; data: string }>;
 }
 
 export const encodeAdvertisement = (advertisement: PluginBleAdvertisement): WireAdvertisement => ({
   ...advertisement,
   manufacturerData: advertisement.manufacturerData.map((entry) => ({ ...entry, data: encodeBytes(entry.data) })),
+  serviceData: advertisement.serviceData.map((entry) => ({ uuid: entry.uuid, data: encodeBytes(entry.data) })),
 });
 
 export const decodeAdvertisement = (wire: WireAdvertisement): PluginBleAdvertisement => ({
   ...wire,
   manufacturerData: wire.manufacturerData.map((entry) => ({ ...entry, data: decodeBytes(entry.data) })),
+  serviceData: (wire.serviceData ?? []).map((entry) => ({ uuid: entry.uuid, data: decodeBytes(entry.data) })),
 });
 
 export interface WireWatchEvent extends WireAdvertisement {

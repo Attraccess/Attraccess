@@ -17,16 +17,21 @@ export const FAKE_READER_BLE_CAPABILITY = {
   maxScanResults: 32,
   maxAllowlistEntries: 16,
   maxPendingRequests: 16,
+  serviceData: 1,
   watch: { version: 1, maxFilters: 8, maxDevices: 32, maxEventsPerSecond: 20 },
 };
 
 /** The same reader on firmware without the advertisement watch. */
 export const FAKE_READER_BLE_CAPABILITY_WITHOUT_WATCH = { ...FAKE_READER_BLE_CAPABILITY, watch: undefined };
 
+/** The same reader on firmware that reports no service data (AD types 0x16/0x20/0x21). */
+export const FAKE_READER_BLE_CAPABILITY_WITHOUT_SERVICE_DATA = { ...FAKE_READER_BLE_CAPABILITY, serviceData: 0 };
+
 interface WatchFilter {
   id: number;
   serviceUuids: string[];
   manufacturerIds: number[];
+  serviceDataUuids: string[];
   namePrefix?: string;
 }
 
@@ -71,6 +76,8 @@ export class FakeBleReaderFirmware {
   watchError: { code: string; detail?: string } | null = null;
   /** Per address, the payload key last reported: what the firmware keeps to send `changed`. */
   private readonly watchSeen = new Map<string, string>();
+  /** Firmware with service data support reports and filters on service data; older firmware does not. */
+  serviceData = true;
 
   constructor(
     readonly readerId: number,
@@ -111,15 +118,17 @@ export class FakeBleReaderFirmware {
 
   /** The radio sees an advertisement: reported with the ids of the watch filters it matches (any criterion). */
   advertise(advertisement: PluginBleAdvertisement, changed?: boolean): void {
-    const filters = this.watchFilters.filter((filter) => matchesBleWatchFilter(filter, advertisement));
+    const reported = { ...advertisement, serviceData: this.serviceData ? (advertisement.serviceData ?? []) : [] };
+    const filters = this.watchFilters.filter((filter) => matchesBleWatchFilter(filter, reported));
     if (filters.length === 0) return;
-    const key = bleWatchPayloadKey(advertisement);
-    const isChanged = changed ?? this.watchSeen.get(advertisement.address) !== key;
-    this.watchSeen.set(advertisement.address, key);
+    const key = bleWatchPayloadKey(reported);
+    const isChanged = changed ?? this.watchSeen.get(reported.address) !== key;
+    this.watchSeen.set(reported.address, key);
     const event = {
-      ...advertisement,
+      ...reported,
       filters: filters.map((filter) => filter.id),
-      manufacturerData: advertisement.manufacturerData.map((entry) => ({ ...entry, data: encodeBleBytes(entry.data) })),
+      manufacturerData: reported.manufacturerData.map((entry) => ({ ...entry, data: encodeBleBytes(entry.data) })),
+      serviceData: reported.serviceData.map((entry) => ({ uuid: entry.uuid, data: encodeBleBytes(entry.data) })),
       changed: isChanged,
     };
     this.answer(AttractapEventType.BLE_WATCH_EVENT, { v: 1, events: [event] }, true);
@@ -169,7 +178,12 @@ export class FakeBleReaderFirmware {
     this.scan = { sessionId: payload.sessionId as string, controller };
     this.running.set(payload.requestId as number, controller);
     try {
-      const filter = payload.filter as { serviceUuids: string[]; manufacturerIds: number[]; namePrefix?: string };
+      const filter = payload.filter as {
+        serviceUuids: string[];
+        manufacturerIds: number[];
+        serviceDataUuids: string[];
+        namePrefix?: string;
+      };
       const found = await this.radio.scan({
         readerId: this.readerId,
         filter,
@@ -181,6 +195,10 @@ export class FakeBleReaderFirmware {
       const advertisements = found.map((ad) => ({
         ...ad,
         manufacturerData: ad.manufacturerData.map((entry) => ({ ...entry, data: encodeBleBytes(entry.data) })),
+        serviceData: (this.serviceData ? (ad.serviceData ?? []) : []).map((entry) => ({
+          uuid: entry.uuid,
+          data: encodeBleBytes(entry.data),
+        })),
       }));
       this.reply(payload, { ok: true, advertisements }, AttractapEventType.BLE_SCAN_RESULT);
     } catch (error) {
@@ -362,6 +380,8 @@ export function createFakeReaderSocket(options: {
   radio: BleTestDriver;
   deliver: (socket: AuthenticatedWebSocket, eventData: AttractapEvent['data']) => void;
   capability?: unknown;
+  /** Default true; false is firmware that reports no service data. */
+  serviceData?: boolean;
 }): { socket: AuthenticatedWebSocket; firmware: FakeBleReaderFirmware } {
   const socket = {
     id: options.id,
@@ -380,5 +400,6 @@ export function createFakeReaderSocket(options: {
     firmware.receive(message.data.type, message.data.payload as Payload);
     return true;
   };
+  firmware.serviceData = options.serviceData ?? true;
   return { socket, firmware };
 }

@@ -33,6 +33,7 @@ const event = (filterIds: number[], overrides: Partial<BleWatchDriverEvent> = {}
   name: 'Dev 1',
   serviceUuids: [FFF0],
   manufacturerData: [],
+  serviceData: [],
   filterIds,
   changed: true,
   receivedAt: new Date(0),
@@ -89,8 +90,8 @@ describe('PluginBleWatchManager (host routing and cleanup)', () => {
       await watch(b, 'by-service');
       await watch(b, 'by-name');
       expect(set()?.filters).toEqual([
-        { id: 1, serviceUuids: [FFF0], manufacturerIds: [] },
-        { id: 2, serviceUuids: [], manufacturerIds: [], namePrefix: 'Dev' },
+        { id: 1, serviceUuids: [FFF0], manufacturerIds: [], serviceDataUuids: [] },
+        { id: 2, serviceUuids: [], manufacturerIds: [], serviceDataUuids: [], namePrefix: 'Dev' },
       ]);
       expect(set()?.keepaliveMs).toBe(PLUGIN_BLE_WATCH_LIMITS.keepaliveMs);
       expect(set(2)?.filters).toHaveLength(2);

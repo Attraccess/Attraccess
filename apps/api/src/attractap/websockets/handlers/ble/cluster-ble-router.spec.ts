@@ -27,8 +27,18 @@ const capture = <T>(promise: Promise<T>) =>
 
 const signal = () => new AbortController().signal;
 const ref = (characteristicUuid: string) => ({ serviceUuid: SERVICE, characteristicUuid, signal: signal() });
-const byService = (id: number): BleWatchFilter => ({ id, serviceUuids: [SERVICE], manufacturerIds: [] });
-const byMaker = (id: number, maker: number): BleWatchFilter => ({ id, serviceUuids: [], manufacturerIds: [maker] });
+const byService = (id: number): BleWatchFilter => ({
+  id,
+  serviceUuids: [SERVICE],
+  manufacturerIds: [],
+  serviceDataUuids: [],
+});
+const byMaker = (id: number, maker: number): BleWatchFilter => ({
+  id,
+  serviceUuids: [],
+  manufacturerIds: [maker],
+  serviceDataUuids: [],
+});
 const KEEPALIVE = 30_000;
 
 describe('ReaderBleDriver across API instances (ATT-1163)', () => {
@@ -289,7 +299,7 @@ describe('ReaderBleDriver across API instances (ATT-1163)', () => {
       const tooLarge = Array.from({ length: 9 }, (_, index) => `0000ff0${index}-0000-1000-8000-00805f9b34fb`);
       b.driver.setWatch({
         readerId: 1,
-        filters: [{ id: 42, serviceUuids: tooLarge, manufacturerIds: [] }],
+        filters: [{ id: 42, serviceUuids: tooLarge, manufacturerIds: [], serviceDataUuids: [] }],
         keepaliveMs: KEEPALIVE,
         listener: onB.listener,
       });

@@ -223,6 +223,7 @@ export class PluginBleWatchManager implements BleWatchListener {
         ...filter,
         serviceUuids: [...filter.serviceUuids],
         manufacturerIds: [...filter.manufacturerIds],
+        serviceDataUuids: [...filter.serviceDataUuids],
       });
       reader.byId.set(id, key);
       changed = true;

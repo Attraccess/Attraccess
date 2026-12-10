@@ -12,7 +12,13 @@ import {
   type PluginBleErrorCode,
 } from '@attraccess/plugins-backend-sdk';
 import { bleWatchPayloadKey, matchesBleWatchFilter } from '@attraccess/plugins-backend-sdk/internal';
-import type { BleDriverLink, BleReaderStatus, BleTransportDriver, BleWatchState } from '../ble-transport-driver';
+import type {
+  BleDriverLink,
+  BleReaderStatus,
+  BleTransportDriver,
+  BleWatchFilter,
+  BleWatchState,
+} from '../ble-transport-driver';
 
 /** Deterministic clock shared by the test driver and the service under test. */
 export class ManualClock {
@@ -86,6 +92,8 @@ export class BleTestDriver implements BleTransportDriver {
   mtu = FAKE_BLE_DEFAULT_MTU;
   /** Readers whose firmware has no advertisement watch, with the detail the driver reports. */
   readonly watchUnsupported = new Map<number, string>();
+  /** Readers whose firmware reports and filters no service data (AD types 0x16/0x20/0x21). */
+  readonly serviceDataUnsupported = new Set<number>();
   /** The watch set per reader, as the host last pushed it. */
   readonly watchSets = new Map<number, Parameters<NonNullable<BleTransportDriver['setWatch']>>[0]>();
   /** Per reader, the payload key last reported per address (what a reader keeps to send `changed`). */
@@ -154,7 +162,7 @@ export class BleTestDriver implements BleTransportDriver {
   setWatch(request: Parameters<NonNullable<BleTransportDriver['setWatch']>>[0]): void {
     if (request.filters.length === 0) this.watchSets.delete(request.readerId);
     else this.watchSets.set(request.readerId, request);
-    request.listener.onWatchState(request.readerId, this.watchState(request.readerId));
+    request.listener.onWatchState(request.readerId, this.watchState(request.readerId, request.filters));
   }
 
   /** Reader availability changed: a watching reader reports its new state, like the reader driver on (re)connect. */
@@ -175,21 +183,35 @@ export class BleTestDriver implements BleTransportDriver {
     this.reportWatch(readerId);
   }
 
-  private reportWatch(readerId: number): void {
-    this.watchSets.get(readerId)?.listener.onWatchState(readerId, this.watchState(readerId));
+  setServiceDataUnsupported(readerId: number, unsupported: boolean): void {
+    if (unsupported) this.serviceDataUnsupported.add(readerId);
+    else this.serviceDataUnsupported.delete(readerId);
+    this.reportWatch(readerId);
   }
 
-  private watchState(readerId: number): BleWatchState {
+  private reportWatch(readerId: number): void {
+    const filters = this.watchSets.get(readerId)?.filters ?? [];
+    this.watchSets.get(readerId)?.listener.onWatchState(readerId, this.watchState(readerId, filters));
+  }
+
+  private watchState(readerId: number, filters: readonly BleWatchFilter[]): BleWatchState {
     const status = this.readerStatus(readerId);
     if (status.status !== 'available') return status;
     const detail = this.watchUnsupported.get(readerId);
-    return detail === undefined ? { status: 'watching' } : { status: 'unsupported', detail };
+    if (detail !== undefined) return { status: 'unsupported', detail };
+    const excluded = this.serviceDataUnsupported.has(readerId)
+      ? filters
+          .filter((filter) => filter.serviceDataUuids.length > 0)
+          .map((filter) => ({ id: filter.id, detail: 'no-service-data' }))
+      : [];
+    return excluded.length > 0 ? { status: 'watching', excluded } : { status: 'watching' };
   }
 
   /** The reader sees an advertisement: it reports it with the ids of the filters it matches (any criterion). */
-  advertise(readerId: number, advertisement: PluginBleAdvertisement, changed?: boolean): void {
+  advertise(readerId: number, raw: PluginBleAdvertisement, changed?: boolean): void {
     const set = this.watchSets.get(readerId);
-    if (!set || this.watchState(readerId).status !== 'watching') return;
+    if (!set || this.watchState(readerId, set.filters).status !== 'watching') return;
+    const advertisement = this.serviceDataUnsupported.has(readerId) ? { ...raw, serviceData: [] } : raw;
     const filterIds = set.filters.filter((filter) => matchesBleWatchFilter(filter, advertisement)).map((f) => f.id);
     if (filterIds.length === 0) return;
     const seen = this.watchSeen.get(readerId) ?? new Map<string, string>();
@@ -224,6 +246,12 @@ export class BleTestDriver implements BleTransportDriver {
   }
 
   async scan(request: Parameters<BleTransportDriver['scan']>[0]): Promise<PluginBleAdvertisement[]> {
+    if (this.serviceDataUnsupported.has(request.readerId) && request.filter.serviceDataUuids.length > 0) {
+      throw new PluginBleError('READER_UNSUPPORTED', 'The reader firmware cannot filter on service data', {
+        operation: 'scan',
+        detail: 'no-service-data',
+      });
+    }
     this.record({ op: 'scan', readerId: request.readerId, durationMs: request.durationMs });
     // Deliberately unfiltered: core must apply the profile filter itself.
     return [...this.peripherals.entries()]
@@ -235,6 +263,9 @@ export class BleTestDriver implements BleTransportDriver {
         name: peripheral.advertisement.name,
         serviceUuids: peripheral.advertisement.serviceUuids ?? [],
         manufacturerData: peripheral.advertisement.manufacturerData ?? [],
+        serviceData: this.serviceDataUnsupported.has(request.readerId)
+          ? []
+          : (peripheral.advertisement.serviceData ?? []),
       }));
   }
 
