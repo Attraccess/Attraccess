@@ -156,7 +156,7 @@ Ein Bluetooth-Versuch, dessen Träger das Gerät nicht erreicht, endet als `carr
 | `endpoint_conflict`    | Ein anderes Plugin nutzt die Adresse des Geräts an diesem Reader bereits                  | Dort entfernen, dann neu starten                                              |
 | `browser_failed`       | Der Browser konnte die GATT-Verbindung zum Gerät nicht öffnen                             | Prüfen, ob Bluetooth an ist und das Gerät im Kopplungsmodus, dann neu starten |
 | `browser_gone`         | Der Tab, der die Verbindung trug, wurde geschlossen, neu geladen oder abgemeldet          | Neu starten und den Tab offen lassen                                          |
-| jeder andere           | Der Träger hat das Gerät verloren                                                         | Neu starten                                                                   |
+| jeder andere           | Der Träger hat das Gerät verloren                                                         | Gerät wieder in den Kopplungsmodus versetzen, nah halten, dann neu starten    |
 
 Ein `wrong_device`-Fehler bedeutet, dass Diskriminator, Hersteller oder Produkt des gewählten Geräts nicht zum Einrichtungscode passen. Die Browser-Auswahl zeigt keinen Diskriminator; auf dem Browser-Weg fällt das daher oft erst bei PASE auf, als `pase_failed`.
 

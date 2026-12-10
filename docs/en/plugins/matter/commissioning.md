@@ -154,7 +154,7 @@ A Bluetooth attempt whose carrier cannot reach the device fails as `carrier_unav
 | `endpoint_conflict`    | Another plugin already uses the device's address on that reader        | Remove it in that plugin, then start again                                     |
 | `browser_failed`       | The browser could not open the GATT connection to the device           | Check that Bluetooth is on and the device is in pairing mode, then start again |
 | `browser_gone`         | The tab that carried the link was closed, reloaded or signed out       | Start again and keep the tab open                                              |
-| any other              | The carrier lost the device                                            | Start again                                                                    |
+| any other              | The carrier lost the device                                            | Put the device back into pairing mode, keep it close, then start again         |
 
 A `wrong_device` failure means the chosen device's discriminator, vendor or product does not match the setup code. The browser chooser cannot show the discriminator, so on the browser path this is often only detected at PASE, as `pase_failed`.
 
