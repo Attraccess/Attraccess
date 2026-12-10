@@ -73,7 +73,11 @@ export function CommissioningFlow({ state }: Readonly<{ state: CommissioningStat
     }
   };
 
-  const { step, view } = flowStep(session, prepared);
+  const { step, view } = flowStep(
+    session,
+    prepared,
+    pending === null ? null : transport === 'bluetooth' ? 'bluetooth' : 'transport',
+  );
   const container = useFocusOnChange<HTMLDivElement>(state.loading ? null : view);
 
   const requestError = (kinds: readonly string[]) =>
