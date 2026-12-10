@@ -58,7 +58,7 @@ export function MachineStartControls({
           </DropdownTrigger>
           <DropdownPopover>
             <DropdownMenu aria-label={t('machine.alternativeStartSessionOptionsMenu.label')}>
-              <DropdownItem key="startWithNotes" id="startWithNotes" onPress={onStartWithNotes}>
+              <DropdownItem key="startWithNotes" id="startWithNotes" onAction={onStartWithNotes}>
                 {t('machine.alternativeStartSessionOptionsMenu.startWithNotes.label')}
               </DropdownItem>
             </DropdownMenu>

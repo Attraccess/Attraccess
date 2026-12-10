@@ -2,7 +2,14 @@ import { ButtonGroup, Dropdown, DropdownTrigger, DropdownMenu, DropdownItem, Dro
 import { SessionStatusCard } from '../SessionStatusCard/index';
 import { buttonVariants } from '@heroui/styles';
 import { UserX, ChevronDownIcon, MessageCircle } from 'lucide-react';
-import { AttraccessUser, Button, DateTimeDisplay, useTranslations } from '@attraccess/plugins-frontend-ui';
+import {
+  AttraccessUser,
+  Button,
+  ConfirmableButton,
+  DateTimeDisplay,
+  useTranslations,
+} from '@attraccess/plugins-frontend-ui';
+import { formatUserDisplayName } from '@attraccess/shared';
 import { SessionNotesModal, SessionModalMode } from '../SessionNotesModal/index';
 import { useState, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -237,6 +244,8 @@ export function OtherUserSessionDisplay({ resourceId }: OtherUserSessionDisplayP
     return null;
   }
 
+  const holderName = activeSession.user ? formatUserDisplayName(activeSession.user) : undefined;
+
   return (
     <>
       <SessionStatusCard
@@ -246,6 +255,7 @@ export function OtherUserSessionDisplay({ resourceId }: OtherUserSessionDisplayP
         bodyClassName="text-center"
         data-cy="other-user-session-card"
         chipDataCy="other-user-in-use-chip"
+        repeatsPageStatus
       >
         <p className="text-sm text-gray-500 dark:text-gray-400">{t('resourceInUseBy')}</p>
         <div className="flex justify-center">
@@ -314,7 +324,7 @@ export function OtherUserSessionDisplay({ resourceId }: OtherUserSessionDisplayP
                 </DropdownTrigger>
                 <DropdownPopover>
                   <DropdownMenu aria-label={t('takeover.optionsMenu.label')}>
-                    <DropdownItem key="takeoverWithNotes" id="takeoverWithNotes" onPress={handleOpenTakeoverModal}>
+                    <DropdownItem key="takeoverWithNotes" id="takeoverWithNotes" onAction={handleOpenTakeoverModal}>
                       {t('takeover.optionsMenu.takeoverWithNotes.label')}
                     </DropdownItem>
                   </DropdownMenu>
@@ -329,15 +339,30 @@ export function OtherUserSessionDisplay({ resourceId }: OtherUserSessionDisplayP
           <div className="pt-4 border-t border-gray-200 dark:border-gray-700">
             <p className="text-sm text-gray-600 dark:text-gray-300 mb-3">{t('stopOtherUserSession.available')}</p>
             <ButtonGroup className="w-full">
-              <Button
-                variant="danger"
+              {/* Ending someone else's session cannot be undone, so it asks first. The notes option asks in its modal. */}
+              <ConfirmableButton
+                label={
+                  holderName
+                    ? t('stopOtherUserSession.button', { name: holderName })
+                    : t('stopOtherUserSession.buttonUnknownUser')
+                }
+                icon={<UserX className="w-4 h-4" />}
+                status="error"
                 isPending={stopSession.isPending}
                 isDisabled={endRestricted}
-                onPress={handleImmediateStopOtherUserSession}
-              >
-                <UserX className="w-4 h-4" />
-                {t('stopOtherUserSession.button')}
-              </Button>
+                data-cy="stop-other-user-session-button"
+                confirm={{
+                  title: holderName
+                    ? t('stopOtherUserSession.confirm.title', { name: holderName })
+                    : t('stopOtherUserSession.confirm.titleUnknownUser'),
+                  message: t('stopOtherUserSession.confirm.message'),
+                  confirmLabel: t('stopOtherUserSession.confirm.confirm'),
+                  cancelLabel: t('stopOtherUserSession.confirm.cancel'),
+                  'data-cy': 'stop-other-user-session-dialog',
+                  confirmDataCy: 'stop-other-user-session-confirm',
+                }}
+                onConfirm={handleImmediateStopOtherUserSession}
+              />
               <Dropdown>
                 <DropdownTrigger
                   isDisabled={endRestricted}
@@ -350,7 +375,7 @@ export function OtherUserSessionDisplay({ resourceId }: OtherUserSessionDisplayP
                     <DropdownItem
                       key="stopOtherUserSessionWithNotes"
                       id="stopOtherUserSessionWithNotes"
-                      onPress={handleOpenStopOtherUserSessionModal}
+                      onAction={handleOpenStopOtherUserSessionModal}
                     >
                       {t('stopOtherUserSession.optionsMenu.stopOtherUserSessionWithNotes.label')}
                     </DropdownItem>

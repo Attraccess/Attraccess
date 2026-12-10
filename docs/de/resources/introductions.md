@@ -43,10 +43,10 @@ Sie benötigen die Rolle **Einweiser** oder **Ressourcenverwalter** für die jew
 
 ## Um eine Einweisung bitten
 
-Öffnen Sie die [Detailseite](resources/resource-details.md) einer Ressource, für die Sie nicht eingewiesen sind. Die Aktionskarte nennt die Einweisenden und bietet **… fragen** (eine Person) oder **Die Einweisenden fragen** (mehrere). Attraccess öffnet unter **Nachrichten** eine Unterhaltung mit einer vorbereiteten ersten Nachricht; Sie können sie vor dem Senden ändern.
+Öffnen Sie die [Detailseite](resources/resource-details.md) einer Ressource, für die Sie nicht eingewiesen sind. Die Aktionskarte nennt die Einweiser und bietet **… fragen** (ein Einweiser) oder **Die Einweiser fragen** (mehrere). Attraccess öffnet unter **Nachrichten** eine Unterhaltung mit einer vorbereiteten ersten Nachricht; Sie können sie vor dem Senden ändern.
 
-- Bei **einer einweisenden Person** ist es Ihre gewöhnliche Zweier-Unterhaltung mit ihr.
-- Bei **mehreren** ist es eine Gruppenunterhaltung mit Ihnen und allen. Sie gehört zu Ihnen und dieser Ressource: Wer erneut fragt, landet wieder dort, und inzwischen ernannte Einweisende kommen hinzu.
+- Bei **einem Einweiser** ist es Ihre gewöhnliche Zweier-Unterhaltung mit ihm.
+- Bei **mehreren** ist es eine Gruppenunterhaltung mit Ihnen und allen. Sie gehört zu Ihnen und dieser Ressource: Wer erneut fragt, landet wieder dort, und inzwischen ernannte Einweiser kommen hinzu.
 
 Nur die Teilnehmenden können eine Unterhaltung lesen. In einer Gruppe sehen alle, wer welche Nachricht geschrieben hat, und werden wie bei jeder Nachricht benachrichtigt. Andere Gruppen lassen sich nicht anlegen, verlassen oder umbenennen.
 

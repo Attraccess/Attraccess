@@ -1,5 +1,4 @@
-import { useTranslations } from '@attraccess/plugins-frontend-ui';
-import { Button } from '@heroui/react';
+import { Button, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { useGetOneResourceById } from '@attraccess/react-query-client';
 import { BookOpenIcon } from 'lucide-react';
 import { useContext } from 'react';
@@ -23,7 +22,6 @@ export function ReadSafetyRulesButton({ resourceId }: Readonly<{ resourceId: num
   return (
     <Button
       variant="ghost"
-      size="sm"
       onPress={() => (page ? page.openSection('docs') : navigate(`/resources/${resourceId}/documentation`))}
       data-cy="read-safety-rules"
     >

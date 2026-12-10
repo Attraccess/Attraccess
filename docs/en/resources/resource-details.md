@@ -18,7 +18,8 @@ The tabs are **Overview**, **History**, **People**, **Maintenance** and **Settin
 
 The first card of the Overview tab holds everything about using the resource.
 
-- **Start session**, **End Session** and **Take over session** (if allowed)
+- **Start Using Resource**, **End Session** and **Takeover Resource** (if the resource allows takeover)
+- **Stop Alex's session…** (with the name of the person using the resource) for resource managers, introducers, maintainers and the supervisor of the session; it asks before it ends that person's session
 - The cost of your running session and its meter values
 - The buttons of the resource's [flows](flows/overview.md)
 - **Report a problem**, or **Instant maintenance** for people who may do that
@@ -70,7 +71,7 @@ Needs attention lists, for example:
 
 - sessions cannot start, or a billed meter is not configured
 - the resource has no meters, or operating time tracking is not set up or still waiting for signals
-- an unhealthy [health state](resources/overview.md) entry, with **Mark healthy**
+- an **Unhealthy** [health state](resources/overview.md) entry, with **Mark as healthy**
 - open [maintenance requests](resources/maintenance.md#maintenance-requests), maintenance within the next 7 days, and maintenance schedules that are due
 - problems reported by plugins, for example an offline [WAGO controller](plugins/wago/diagnostics.md)
 

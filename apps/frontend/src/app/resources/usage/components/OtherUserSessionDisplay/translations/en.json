@@ -26,7 +26,15 @@
   },
   "stopOtherUserSession": {
     "available": "You are allowed to end the session of the other user.",
-    "button": "Stop Other User Session",
+    "button": "Stop {{name}}'s session…",
+    "buttonUnknownUser": "Stop this session…",
+    "confirm": {
+      "title": "Stop {{name}}'s session?",
+      "titleUnknownUser": "Stop this session?",
+      "message": "The session ends right away. This cannot be undone.",
+      "confirm": "Stop session",
+      "cancel": "Cancel"
+    },
     "optionsMenu": {
       "label": "Alternative stop other user session options",
       "stopOtherUserSessionWithNotes": {

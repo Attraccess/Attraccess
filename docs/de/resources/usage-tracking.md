@@ -24,7 +24,7 @@ Jede Sitzung enthält:
 ## Sitzung starten
 
 1. Öffnen Sie die [Detailseite](resources/resource-details.md) der Ressource
-2. Klicken Sie auf **Sitzung starten**
+2. Klicken Sie auf **Ressource verwenden**
 3. Je nach Konfiguration der Ressource müssen Sie möglicherweise ein [Formular](forms/overview.md) ausfüllen
 
 > [!NOTE]

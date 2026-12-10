@@ -163,6 +163,7 @@ export function ActiveSessionDisplay({ resourceId, usageId, startTime }: ActiveS
         pulse
         data-cy="active-session-card"
         chipDataCy="active-session-live-chip"
+        repeatsPageStatus
       >
         <SessionTimer startTime={startTime} variant="hero" />
         {myUsage?.autoEndAt && <SessionAutoEnd resourceId={resourceId} usage={myUsage} canExtend centered />}

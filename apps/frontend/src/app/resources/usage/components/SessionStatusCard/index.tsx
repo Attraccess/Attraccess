@@ -22,6 +22,12 @@ interface SessionStatusCardProps extends Omit<HTMLAttributes<HTMLDivElement>, 'c
   /** Extra classes for the card body (e.g. text alignment). */
   bodyClassName?: string;
   chipDataCy?: string;
+  /**
+   * The chip only repeats the status chip that every page framing the card (resource page, kiosk) shows next to the
+   * resource name, so a framed card leaves it out. A chip with its own information (e.g. parallel session counts)
+   * leaves this unset.
+   */
+  repeatsPageStatus?: boolean;
   children: ReactNode;
 }
 
@@ -32,25 +38,29 @@ export function SessionStatusCard({
   centerStatus,
   bodyClassName,
   chipDataCy,
+  repeatsPageStatus,
   children,
   ...rest
 }: SessionStatusCardProps) {
   const isFramed = useContext(FramedSessionContext);
+  const showChip = !(isFramed && repeatsPageStatus);
 
   const content = (
     <>
-      <div className={cn('flex items-center gap-2', centerStatus ? 'justify-center' : 'justify-between')}>
-        <Chip color={accent} data-cy={chipDataCy}>
-          {pulse ? (
-            <span className="flex items-center gap-1.5">
-              <span aria-hidden="true" className="inline-block h-1.5 w-1.5 rounded-full bg-current animate-pulse" />
-              {statusLabel}
-            </span>
-          ) : (
-            statusLabel
-          )}
-        </Chip>
-      </div>
+      {showChip && (
+        <div className={cn('flex items-center gap-2', centerStatus ? 'justify-center' : 'justify-between')}>
+          <Chip color={accent} data-cy={chipDataCy}>
+            {pulse ? (
+              <span className="flex items-center gap-1.5">
+                <span aria-hidden="true" className="inline-block h-1.5 w-1.5 rounded-full bg-current animate-pulse" />
+                {statusLabel}
+              </span>
+            ) : (
+              statusLabel
+            )}
+          </Chip>
+        </div>
+      )}
       {children}
     </>
   );

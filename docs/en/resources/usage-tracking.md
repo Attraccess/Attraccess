@@ -24,7 +24,7 @@ Each session contains:
 ## Starting a Session
 
 1. Open the [detail page](resources/resource-details.md) of the resource
-2. Click **Start Session**
+2. Click **Start Using Resource**
 3. Depending on the resource configuration, you may need to fill in a [form](forms/overview.md)
 
 > [!NOTE]

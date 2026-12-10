@@ -45,6 +45,7 @@ vi.mock('../resources/details/overview/model/OverviewSectionsProvider', () => ({
 vi.mock('../resources/details/overview/ResourceOverviewTab', () => ({
   ResourceOverviewTab: () => <div>Resource controls</div>,
 }));
+vi.mock('../resources/details/overview/components/StatusChip', () => ({ StatusChip: () => null }));
 vi.mock('../../components/ResourceImage', () => ({
   ResourceImage: ({ name }: { name: string }) => <span>{name} image</span>,
 }));

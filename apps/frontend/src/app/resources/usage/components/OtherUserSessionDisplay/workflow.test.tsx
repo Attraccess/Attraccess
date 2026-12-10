@@ -50,7 +50,7 @@ const state = vi.hoisted(() => ({
     { onSuccess: (data: { conversationId: number }) => void; onError?: (error: Error) => void }
   >,
 }));
-// Start readiness has its own tests; here every resource is ready.
+// Start readiness has its own tests; here every resource is ready unless a test says otherwise.
 const readiness = vi.hoisted(() => ({ current: undefined as { ready: boolean; reasons: [] } | undefined }));
 vi.mock('../../hooks/useStartReadiness', () => ({ useStartReadiness: () => readiness.current }));
 vi.mock('../../../../../hooks/useNetworkRestriction', () => ({
@@ -129,6 +129,7 @@ beforeEach(() => {
   state.allowTakeover = true;
   state.restricted = new Set();
   state.requireEstimate = false;
+  readiness.current = undefined;
   state.forms.mockReset().mockResolvedValue([{ formId: 7, data: { ack: true } }]);
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
 });
@@ -136,6 +137,12 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
 });
+const STOP_ALEX = "Stop Alex's session…";
+const STOP_UNNAMED = 'Stop this session…';
+async function stopAndConfirm() {
+  fireEvent.click(screen.getByRole('button', { name: STOP_ALEX }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Stop session' }));
+}
 function mount() {
   return render(
     <MemoryRouter>
@@ -158,7 +165,7 @@ it('shows the holder and supervisor and sends scoped takeover and stop submissio
     }),
   );
   expect(state.forms).toHaveBeenCalledWith('takeover');
-  fireEvent.click(screen.getByRole('button', { name: 'Stop Other User Session' }));
+  await stopAndConfirm();
   await waitFor(() =>
     expect(state.end).toHaveBeenCalledWith({
       path: { resourceId: 7 },
@@ -209,7 +216,7 @@ it('keeps cancelled forms from starting or stopping sessions and reports failed 
   state.forms.mockRejectedValue(new Error('user_cancelled_forms'));
   mount();
   fireEvent.click(screen.getByRole('button', { name: 'Takeover Resource' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Stop Other User Session' }));
+  await stopAndConfirm();
   await waitFor(() => expect(state.forms).toHaveBeenCalledTimes(2));
   expect(state.start).not.toHaveBeenCalled();
   expect(state.end).not.toHaveBeenCalled();
@@ -230,13 +237,13 @@ it('enforces distinct takeover and stop permissions and hides own or absent sess
   state.canControl = true;
   let view = mount();
   expect(screen.getByRole('button', { name: 'Takeover Resource' })).toBeTruthy();
-  expect(screen.queryByRole('button', { name: 'Stop Other User Session' })).toBeNull();
+  expect(screen.queryByRole('button', { name: STOP_ALEX })).toBeNull();
   view.unmount();
   state.allowTakeover = false;
   state.introducer = true;
   view = mount();
   expect(screen.queryByRole('button', { name: 'Takeover Resource' })).toBeNull();
-  expect(screen.getByRole('button', { name: 'Stop Other User Session' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: STOP_ALEX })).toBeTruthy();
   view.unmount();
   state.session = { userId: 1 };
   view = mount();
@@ -251,16 +258,16 @@ it('lets maintainers and the supervisor stop the session, like the server does',
   state.allowTakeover = false;
   state.introducer = true;
   let view = mount();
-  expect(screen.getByRole('button', { name: 'Stop Other User Session' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: STOP_ALEX })).toBeTruthy();
   view.unmount();
   state.introducer = false;
   state.session = { id: 41, userId: 2, startTime: '2026-09-01T12:00:00Z', supervisorUserId: 1 };
   view = mount();
-  expect(screen.getByRole('button', { name: 'Stop Other User Session' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: STOP_UNNAMED })).toBeTruthy();
   view.unmount();
   state.session = { id: 42, userId: 2, startTime: '2026-09-01T12:00:00Z', supervisorUserId: 3 };
   mount();
-  expect(screen.queryByRole('button', { name: 'Stop Other User Session' })).toBeNull();
+  expect(screen.queryByRole('button', { name: STOP_UNNAMED })).toBeNull();
 });
 it('shows a redacted session as in use without a holder to contact', () => {
   state.update = false;
@@ -322,14 +329,14 @@ it('keeps takeover and stop visible but disabled outside the allowed network, an
   state.restricted = new Set(['usage.takeover', 'usage.end']);
   mount();
   expect(screen.getByRole('button', { name: 'Takeover Resource' }).hasAttribute('disabled')).toBe(true);
-  expect(screen.getByRole('button', { name: 'Stop Other User Session' }).hasAttribute('disabled')).toBe(true);
+  expect(screen.getByRole('button', { name: STOP_ALEX }).hasAttribute('disabled')).toBe(true);
   const notes = screen.getAllByRole('note');
   expect(notes).toHaveLength(2);
   expect(notes[0].textContent).toBe('Only available from the local network.');
 });
 it('shows the translated refusal when stopping fails outside the network, and asks for the status again', async () => {
   mount();
-  fireEvent.click(screen.getByRole('button', { name: 'Stop Other User Session' }));
+  await stopAndConfirm();
   await waitFor(() => expect(state.end).toHaveBeenCalled());
   const refusal = { status: 403, body: { message: 'NETWORK_RESTRICTED', code: 'NETWORK_RESTRICTED' } };
   act(() => state.callbacks.end.onError?.(refusal as unknown as Error));
@@ -367,4 +374,29 @@ it('aborts the takeover when the duration estimate is cancelled', async () => {
   await waitFor(() => expect(screen.queryByText('How long will you use this machine?')).toBeNull());
   expect(state.forms).not.toHaveBeenCalled();
   expect(state.start).not.toHaveBeenCalled();
+});
+
+it('names the holder on the force-end and asks before it stops their session', async () => {
+  mount();
+  fireEvent.click(screen.getByRole('button', { name: STOP_ALEX }));
+  expect(await screen.findByRole('alertdialog', { name: "Stop Alex's session?" })).toBeTruthy();
+  expect(screen.getByText('The session ends right away. This cannot be undone.')).toBeTruthy();
+  expect(state.forms).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+  await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+  expect(state.end).not.toHaveBeenCalled();
+  await stopAndConfirm();
+  await waitFor(() => expect(state.end).toHaveBeenCalledOnce());
+  expect(state.end).toHaveBeenCalledWith(expect.objectContaining({ body: expect.objectContaining({ usageId: 40 }) }));
+});
+
+it('disables the takeover while the resource cannot start sessions, but keeps the force-end', () => {
+  readiness.current = { ready: false, reasons: [] };
+  mount();
+  expect(screen.getByRole('button', { name: 'Takeover Resource' }).hasAttribute('disabled')).toBe(true);
+  const [takeoverMenu, stopMenu] = document.querySelectorAll('button[aria-haspopup="true"]');
+  expect(takeoverMenu.hasAttribute('disabled')).toBe(true);
+  // Ending a session is not a start, so a resource that cannot start still lets it end.
+  expect(screen.getByRole('button', { name: STOP_ALEX }).hasAttribute('disabled')).toBe(false);
+  expect(stopMenu.hasAttribute('disabled')).toBe(false);
 });

@@ -18,7 +18,8 @@ Die Tabs heißen **Übersicht**, **Verlauf**, **Personen**, **Wartung** und **Ei
 
 Die erste Karte der Übersicht enthält alles zur Nutzung der Ressource.
 
-- **Sitzung starten**, **Sitzung beenden** und **Sitzung übernehmen** (wenn erlaubt)
+- **Ressource verwenden**, **Sitzung beenden** und **Ressource übernehmen** (wenn die Ressource Übernahme erlaubt)
+- **Sitzung von Alex beenden…** (mit dem Namen der Person, die die Ressource nutzt) für Ressourcenverwalter, Einweiser, Wartende und die Aufsicht der Sitzung; die Schaltfläche fragt nach, bevor sie die Sitzung dieser Person beendet
 - Die Kosten Ihrer laufenden Sitzung und ihre Zählerwerte
 - Die Schaltflächen der [Flows](flows/overview.md) der Ressource
 - **Problem melden** oder **Sofort-Wartung** für Personen, die das dürfen
@@ -28,7 +29,7 @@ Je nach Konfiguration müssen Sie beim Starten, Übernehmen oder Beenden ein [Fo
 
 ### Ohne Einweisung
 
-Die Karte sagt **Du brauchst zuerst eine Einweisung** und nennt die Einweisenden. **… fragen** öffnet eine Unterhaltung mit ihnen, die erste Nachricht ist schon vorbereitet, siehe [Um eine Einweisung bitten](resources/introductions.md#um-eine-einweisung-bitten). Hat die Ressource eine Dokumentation, öffnet **Zuerst die Sicherheitsregeln lesen** diese.
+Die Karte sagt **Du brauchst zuerst eine Einweisung** und nennt die Einweiser. **… fragen** öffnet eine Unterhaltung mit ihnen, die erste Nachricht ist schon vorbereitet, siehe [Um eine Einweisung bitten](resources/introductions.md#um-eine-einweisung-bitten). Hat die Ressource eine Dokumentation, öffnet **Zuerst die Sicherheitsregeln lesen** diese.
 
 ### Start nicht möglich
 
@@ -70,7 +71,7 @@ Dort steht zum Beispiel:
 
 - Sitzungen können nicht starten oder ein abgerechneter Zähler ist nicht eingerichtet
 - die Ressource hat keine Zähler, oder die Betriebszeiterfassung ist nicht eingerichtet oder wartet noch auf Signale
-- ein Zustandseintrag der Maschine ist fehlerhaft, mit **Als fehlerfrei markieren**
+- ein Zustandseintrag der Maschine ist **Ungesund**, mit **Als gesund markieren**
 - offene [Wartungsanfragen](resources/maintenance.md#wartungsanfragen), Wartungen in den nächsten 7 Tagen und fällige Wartungspläne
 - von Plugins gemeldete Probleme, zum Beispiel ein nicht erreichbarer [WAGO-Controller](plugins/wago/diagnostics.md)
 
@@ -81,11 +82,11 @@ Darunter liegen die Kacheln. Welche Sie sehen, hängt von Ihren Rechten ab:
 | **Zähler** | Ressourcen verwalten | Die [Zähler](flows/energy-metering.md) und ihre Stände |
 | **Wartung** | Wer Wartungen verwalten darf | Offene Anfragen, nächste geplante Wartung, Fortschritt der Wartungspläne |
 | **Preise** | Ressourcen oder Abrechnung verwalten | Der Preis einer Sitzung |
-| **Personen** | Einweisende, Zugriffs- oder Ressourcenverwaltung | Eingewiesene Personen und Einweisende |
+| **Personen** | Einweiser, Zugriffs- oder Ressourcenverwaltung | Eingewiesene Personen und Einweiser |
 | **Nutzung** | Ressourcen oder Wartung verwalten | Sitzungen und Betriebszeit in diesem Monat |
 | **Einstellungen** | Ressourcen verwalten | Alle Einstellungsseiten der Ressource, auch Dokumentation, Flows, Formulare und Gruppen |
 
-Eine einweisende Person ohne weitere Rechte sieht nur **Personen**. Ohne das Lizenzmodul für **Wartung** oder **Abrechnung** fehlen die Teile, die es brauchen.
+Ein Einweiser ohne weitere Rechte sieht nur **Personen**. Ohne das Lizenzmodul für **Wartung** oder **Abrechnung** fehlen die Teile, die es brauchen.
 
 ## Computer und Smartphone
 

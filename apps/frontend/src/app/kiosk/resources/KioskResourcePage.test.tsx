@@ -17,6 +17,9 @@ vi.mock('../../resources/details/overview/model/useResourceViewer', () => ({
 }));
 vi.mock('../../resources/details/overview/model/useCoreSections', () => ({ useCoreSections: () => [] }));
 vi.mock('../../resources/details/overview/components/ActionCard', () => ({ ActionCard: () => <div>Action card</div> }));
+vi.mock('../../resources/details/overview/components/StatusChip', () => ({
+  StatusChip: () => <span>Available</span>,
+}));
 
 afterEach(cleanup);
 
@@ -32,4 +35,6 @@ it('shows the resource overview, not a blank page', () => {
 
   expect(screen.getByRole('heading', { name: 'Laser' })).toBeInTheDocument();
   expect(screen.getByText('Action card')).toBeInTheDocument();
+  // The framed session card leaves out its chip, so the kiosk shows the status next to the name.
+  expect(screen.getByText('Available')).toBeInTheDocument();
 });
