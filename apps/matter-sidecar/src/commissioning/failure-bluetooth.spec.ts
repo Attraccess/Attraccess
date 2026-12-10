@@ -26,6 +26,22 @@ describe('classifyFailure over Bluetooth', () => {
     expect(classifyFailure(wifi, bluetooth({ step: 'network_setup' }))).toEqual({ code: 'wifi_failed' });
   });
 
+  it('reports a cancel as cancelled although the cancel took the carrier down first', () => {
+    // The plugin ends the relay or reader session on cancel; the carrier error then surfaces before the abort.
+    for (const [name, step, carrierReason] of [
+      ['GattCarrierError', 'connecting_ble', 'browser_gone'],
+      ['CarrierUnavailableError', null, undefined],
+      ['BleDisconnectedError', 'pase', 'disconnected'],
+    ] as const) {
+      expect(
+        classifyFailure(
+          errorOf(name),
+          bluetooth({ step, cancelRequested: true, ...(carrierReason ? { carrierReason } : {}) }),
+        ),
+      ).toEqual({ code: 'cancelled' });
+    }
+  });
+
   it('reports a carrier that never reached the device as carrier_unavailable, with its reason', () => {
     expect(classifyFailure(errorOf('CarrierUnavailableError'), bluetooth({ step: null }))).toEqual({
       code: 'carrier_unavailable',

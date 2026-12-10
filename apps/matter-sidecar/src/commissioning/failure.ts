@@ -49,6 +49,9 @@ export function errorNames(error: unknown): string[] {
 
 const has = (names: string[], ...wanted: string[]) => wanted.some((name) => names.includes(name));
 
+/** What a Bluetooth carrier that went away throws, whoever took it down. */
+const CARRIER_ERRORS = ['CarrierUnavailableError', 'GattCarrierError', 'BleDisconnectedError', 'BleChannelClosedError'];
+
 export function existingNodeIdOf(error: unknown): string | undefined {
   if (error instanceof AlreadyCommissionedError) return error.existingNodeId || undefined;
   for (const part of parts(error)) {
@@ -68,6 +71,9 @@ export function classifyFailure(error: unknown, context: FailureContext): Commis
   if (context.cancelRequested && has(names, 'CommissioningCancelledError', 'AbortedError', 'CanceledError')) {
     return { code: 'cancelled' };
   }
+  // A cancel ends the Bluetooth carrier (the plugin closes the relay or the reader session), so its error can surface
+  // before the abort does: the person still cancelled.
+  if (context.cancelRequested && context.bluetooth && has(names, ...CARRIER_ERRORS)) return { code: 'cancelled' };
   if (context.interrupted) return { code: 'interrupted' };
   if (context.bluetooth) {
     const failure = classifyBluetooth(names, context);
