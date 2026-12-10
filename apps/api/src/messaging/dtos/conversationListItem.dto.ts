@@ -4,10 +4,19 @@ import { UserSummaryDto } from '../../users-and-auth/users/dtos/paginatedUsersRe
 import { Message } from './message.dto';
 
 export class ConversationIntroductionDto {
-  @ApiProperty({ description: 'The resource the introduction is asked for', example: 1 })
-  resourceId!: number;
+  @ApiProperty({
+    description: 'The resource the introduction is asked for; null when the viewer may not see it',
+    type: Number,
+    nullable: true,
+    example: 1,
+  })
+  resourceId!: number | null;
 
-  @ApiProperty({ description: 'Its name; null when the resource is gone', type: String, nullable: true })
+  @ApiProperty({
+    description: 'Its name; null when the resource is gone or the viewer may not see it',
+    type: String,
+    nullable: true,
+  })
   resourceName!: string | null;
 
   @ApiProperty({ description: 'The user who asked for the introduction', type: Number, nullable: true })

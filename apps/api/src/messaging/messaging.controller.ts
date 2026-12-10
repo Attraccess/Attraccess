@@ -143,7 +143,17 @@ export class MessagingController {
   })
   @ApiResponse({ status: 200, description: 'The inbox conversations', type: [ConversationListItemDto] })
   async listConversations(@Req() req: AuthenticatedRequest): Promise<ConversationListItemDto[]> {
-    return this.messagingService.listConversations(req.user.id);
+    const items = await this.messagingService.listConversations(req.user.id);
+    // An introduction about a machine hidden from the viewer names it no more than a message reference does (ATT-843).
+    const introduced = items.flatMap((item) =>
+      item.introduction?.resourceId != null ? [item.introduction.resourceId] : [],
+    );
+    const visible = new Set(await this.listVisibility.filterVisible(req.user, introduced));
+    return items.map((item) =>
+      item.introduction?.resourceId != null && !visible.has(item.introduction.resourceId)
+        ? { ...item, introduction: { ...item.introduction, resourceId: null, resourceName: null } }
+        : item,
+    );
   }
 
   @Get('unread-count')

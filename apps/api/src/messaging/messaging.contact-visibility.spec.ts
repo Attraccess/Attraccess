@@ -111,3 +111,38 @@ describe('MessagingController.contactResourceHolder visibility', () => {
     });
   });
 });
+
+describe('MessagingController.listConversations introduction visibility', () => {
+  const req = { user: { id: 10, effectivePermissions: new Set<string>() } } as never;
+  const introduction = (resourceId: number) => ({
+    kind: 'INTRODUCTION',
+    introduction: { resourceId, resourceName: `Machine ${resourceId}`, requesterId: 3 },
+  });
+
+  it('drops the machine of an introduction the viewer may not see, like a hidden message reference', async () => {
+    const messaging = {
+      listConversations: jest.fn(async () => [
+        { id: 1, ...introduction(5) },
+        { id: 2, ...introduction(6) },
+        { id: 3, kind: 'DIRECT', introduction: null },
+      ]),
+    };
+    const listVisibility = { filterVisible: jest.fn(async () => [5]) };
+    const controller = new MessagingController(
+      messaging as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      listVisibility as never,
+    );
+
+    const items = await controller.listConversations(req);
+
+    expect(listVisibility.filterVisible).toHaveBeenCalledWith(expect.objectContaining({ id: 10 }), [5, 6]);
+    expect(items.map((item) => item.introduction)).toEqual([
+      { resourceId: 5, resourceName: 'Machine 5', requesterId: 3 },
+      { resourceId: null, resourceName: null, requesterId: 3 },
+      null,
+    ]);
+  });
+});
