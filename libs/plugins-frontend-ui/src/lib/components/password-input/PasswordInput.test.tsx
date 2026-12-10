@@ -54,6 +54,33 @@ describe('PasswordInput', () => {
     expect(input).toHaveAttribute('type', 'password');
   });
 
+  it('reports the reveal state on the toggle and can keep password managers off the field', async () => {
+    const user = userEvent.setup();
+    render(
+      <PasswordInput
+        aria-label="Wi-Fi password"
+        autoComplete="new-password"
+        ignorePasswordManagers
+        toggleDataCy="eye"
+      />,
+    );
+
+    const input = screen.getByLabelText('Wi-Fi password');
+    expect(input).toHaveAttribute('data-1p-ignore');
+    expect(input).toHaveAttribute('data-lpignore', 'true');
+    expect(input).toHaveAttribute('spellcheck', 'false');
+    const toggle = screen.getByRole('button', { name: 'Show password' });
+    expect(toggle).toHaveAttribute('data-cy', 'eye');
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('leaves password managers alone by default', () => {
+    render(<PasswordInput aria-label="Password" autoComplete="current-password" />);
+    expect(screen.getByLabelText('Password')).not.toHaveAttribute('data-1p-ignore');
+  });
+
   it('renders the description and the error message', () => {
     render(
       <PasswordInput
