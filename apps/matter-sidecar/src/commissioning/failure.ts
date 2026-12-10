@@ -112,7 +112,8 @@ function classifyBluetooth(names: string[], context: FailureContext): Commission
   if (context.step === 'connecting_ble' && reason && reason !== 'disconnected') {
     return { code: 'carrier_unavailable', carrierReason: reason };
   }
-  if (has(names, 'PasscodeMismatchError')) return undefined;
+  // A refused PASE or attestation ends the session, and the link closes after it: the cause is not the link.
+  if (has(names, 'PasscodeMismatchError', 'DeviceAttestationError') || context.attestationFailed) return undefined;
   const lostLink =
     reason !== undefined || has(names, 'BleDisconnectedError', 'BleChannelClosedError', 'GattCarrierError');
   if (lostLink && !AFTER_BLUETOOTH.has(context.step ?? '')) {

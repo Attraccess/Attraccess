@@ -65,10 +65,22 @@ describe('classifyFailure over Bluetooth', () => {
     });
   });
 
-  it('leaves a wrong passcode, and losses after the network step, to the common classification', () => {
+  it('leaves a wrong passcode, a refused attestation, and losses after the network step, to the common classification', () => {
     expect(classifyFailure(errorOf('PasscodeMismatchError'), bluetooth({ carrierReason: 'disconnected' }))).toEqual({
       code: 'pase_failed',
     });
+    // The controller closes the link after refusing the device: the loss that follows is not the cause.
+    const refused = errorOf('CommissioningError', { cause: errorOf('DeviceAttestationError') });
+    expect(classifyFailure(refused, bluetooth({ step: 'attestation', carrierReason: 'disconnected' }))).toEqual({
+      code: 'attestation_failed',
+      attestationFindings: [],
+    });
+    expect(
+      classifyFailure(
+        errorOf('BleChannelClosedError'),
+        bluetooth({ step: 'attestation', attestationFailed: true, carrierReason: 'browser_gone' }),
+      ),
+    ).toEqual({ code: 'attestation_failed', attestationFindings: [] });
     expect(
       classifyFailure(
         errorOf('OperativeConnectionFailedError'),
