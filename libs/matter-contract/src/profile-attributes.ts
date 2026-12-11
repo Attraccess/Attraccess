@@ -2,6 +2,11 @@
  * The clusters whose attribute reports the sidecar forwards as `device.state` and includes in snapshots: the clusters
  * the plugin's standard profiles read (ATT-1009, ATT-1548), the power source, reachability and who administers the
  * device. Everything else stays in the matter.js cache; events are forwarded for every cluster.
+ *
+ * The same set decides which attributes `attributes.read` may read and `attributes.write` may write (the sidecar's
+ * write guard adds its own denied clusters). Both sides depend on it: the sidecar (forwarding, reads, write guard) and
+ * the plugin's profile catalogue, whose unit test fails when a profile reads or writes anything outside it. Changing
+ * it is a contract change; it is published as `x-profile-attributes` in the OpenAPI artifact.
  */
 export const PROFILE_CLUSTERS: ReadonlyMap<number, ReadonlySet<number> | 'all'> = new Map<
   number,

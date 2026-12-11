@@ -23,6 +23,10 @@ Bedienelemente, Gruppen, Alarme und Warnungen. Die Bedienelemente auf der Gerät
 werden beide daraus erzeugt. Ein neues Profil bekommt seine Bedienelemente und Flow-Felder daher ohne weitere Arbeit,
 und beide bieten immer dieselben Befehle mit denselben Grenzen und Auswahlmöglichkeiten.
 
+Ein Profil kann nur die Attribute lesen und schreiben, die der Sidecar weiterleitet (siehe
+[Architektur](plugins/matter/architecture.md)). Ein neuer Cluster oder ein neues Attribut wird zuerst im Vertrag
+ergänzt, sonst schlägt ein Plugin-Test fehl.
+
 ## Der Katalog
 
 | Profil                | Gruppe         | Zugeordnet über                                                               | Werte (Einheit)                                                                                                                                                                                   |

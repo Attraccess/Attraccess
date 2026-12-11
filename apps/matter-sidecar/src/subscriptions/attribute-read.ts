@@ -2,6 +2,7 @@ import {
   DEFAULT_REQUEST_DEADLINE_MS,
   type AttributeReadResult,
   type DeviceStatePayload,
+  isProfileAttribute,
 } from '@attraccess/matter-contract';
 import type { ClientNode, Endpoint } from '@matter/main';
 import { NodeConnectionState } from '@matter/main/node';
@@ -10,7 +11,6 @@ import { ApiError } from '../api-error';
 import { deviceFactsOf } from '../inventory/facts';
 import { isStepTimeout, withTimeout } from '../nodes/peers';
 import { toJsonValue } from './normalize';
-import { isProfileAttribute } from './profile';
 
 /** Time kept back from the caller's deadline, so the read answers with `timeout` before the request itself expires. */
 const DEADLINE_MARGIN_MS = 500;

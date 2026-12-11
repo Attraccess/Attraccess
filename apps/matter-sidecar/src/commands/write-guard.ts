@@ -1,5 +1,5 @@
+import { isProfileAttribute } from '@attraccess/matter-contract';
 import { ApiError } from '../api-error';
-import { isProfileAttribute } from '../subscriptions/profile';
 
 /**
  * Clusters that hold who may control the device and how it joins fabrics: never written through `attributes.write`,
@@ -17,7 +17,8 @@ export const WRITE_DENIED_CLUSTERS: ReadonlySet<number> = new Set([
 
 /**
  * Refuses a write the plugin's profiles never make: an attribute outside the profile clusters the sidecar forwards
- * (`PROFILE_CLUSTERS`, the same rule as reads), and any attribute of a security or fabric cluster. Nothing is sent.
+ * (`PROFILE_CLUSTERS` in `@attraccess/matter-contract`, the same rule as reads), and any attribute of a security or
+ * fabric cluster. Nothing is sent.
  */
 export function assertWritable(target: { clusterId: number; attributeId: number }): void {
   if (WRITE_DENIED_CLUSTERS.has(target.clusterId) || !isProfileAttribute(target.clusterId, target.attributeId)) {

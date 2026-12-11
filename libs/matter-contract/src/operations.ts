@@ -166,7 +166,8 @@ const DEFINITIONS = [
     method: 'POST',
     path: '/v1/nodes/{nodeId}/attributes/read',
     versioned: true,
-    summary: 'Read attribute values from the device now, and publish them as device.state events',
+    summary:
+      'Read profile attributes (x-profile-attributes) from the device now, and publish them as device.state events',
     params: f.nodeParamsSchema,
     body: f.attributeReadRequestSchema,
     response: f.attributeReadResultSchema,
@@ -248,7 +249,8 @@ const DEFINITIONS = [
     method: 'POST',
     path: '/v1/nodes/{nodeId}/attributes/write',
     versioned: true,
-    summary: 'Write an attribute; answered and published like a command invoke',
+    summary:
+      'Write a profile attribute (x-profile-attributes, except security and fabric clusters); answered and published like a command invoke',
     params: f.nodeParamsSchema,
     body: f.attributeWriteRequestSchema,
     response: f.commandResultSchema,

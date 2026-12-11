@@ -149,6 +149,8 @@ Every error uses one envelope: `{ "error": { "code", "message", "correlationId",
 
 **Attribute reads** (`POST /v1/nodes/{nodeId}/attributes/read`, family `subscriptions`, up to 16 profile attributes of one endpoint) read fresh values from the device, not from the subscription cache, return them with `observedAt` and publish them as `device.state` events with `source: "read"`. They change nothing on the device.
 
+The attributes the sidecar forwards and the plugin may read or write are defined once in the contract (`PROFILE_CLUSTERS` in `libs/matter-contract`, published as `x-profile-attributes` in the OpenAPI document; `all` means every attribute of the cluster except the global ones from 0xFFF8). Writes also refuse the security and fabric clusters. A plugin test fails when a profile reads or writes anything outside the set.
+
 ## Fabric states
 
 `GET /v1/fabric` reports `state`, `fabricId` and `rootCertFingerprint` (the SHA-256 of the public root certificate).
@@ -214,7 +216,7 @@ The plugin starts the connection without waiting for the sidecar. **A missing, r
 
 ## Generated contract documents
 
-`pnpm nx run matter-contract:export-contracts` writes OpenAPI 3.1 and JSON Schema documents to `dist/contracts/matter/` (`openapi.json`, `json-schema.json`). The output is deterministic, ignored by Git and never committed. `pnpm nx run matter-contract:test-artifacts` validates them with example payloads.
+`pnpm nx run matter-contract:export-contracts` writes OpenAPI 3.1 and JSON Schema documents to `dist/contracts/matter/` (`openapi.json`, `json-schema.json`); `openapi.json` also carries `x-compatibility` and `x-profile-attributes`. The output is deterministic, ignored by Git and never committed. `pnpm nx run matter-contract:test-artifacts` validates them with example payloads.
 
 ## What comes later
 

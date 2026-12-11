@@ -21,6 +21,10 @@ groups, alarms and warnings. The controls on the device page and the fields of t
 it. A new profile therefore gets its controls and its flow node fields without further work, and both always offer the
 same commands with the same bounds and choices.
 
+A profile can only read and write the attributes the sidecar forwards (see
+[Architecture](plugins/matter/architecture.md)). A new cluster or attribute is added to that set in the contract first;
+otherwise a plugin test fails.
+
 ## The catalogue
 
 | Profile               | Group        | Matched from                                                            | Values (unit)                                                                                                                                                                                      |
