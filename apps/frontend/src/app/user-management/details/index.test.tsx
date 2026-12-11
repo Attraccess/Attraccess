@@ -82,6 +82,9 @@ vi.mock('./components/changeUsername', () => ({ ChangeUsernameForm: () => <div>U
 vi.mock('./components/changeName', () => ({ ChangeNameForm: () => <div>Name editor</div> }));
 vi.mock('./components/changeEmail', () => ({ ChangeEmailForm: () => <div>Email editor</div> }));
 vi.mock('./components/UserAccessSection', () => ({ UserAccessSection: () => <div>Access editor</div> }));
+vi.mock('./components/twoFactorRecovery', () => ({
+  TwoFactorRecoverySection: ({ userId }: { userId: number }) => <div>Two-factor recovery {userId}</div>,
+}));
 vi.mock('../../not-found', () => ({ NotFound: () => <div>Not found</div> }));
 function Location() {
   return <output>{useLocation().pathname}</output>;
@@ -310,6 +313,7 @@ it('shows a Disabled chip in the header of a disabled user only', () => {
   const view = show();
   expect(screen.getByText('disabledChip')).toBeTruthy();
   expect(screen.getByText('Access editor')).toBeTruthy();
+  expect(screen.getByText('Two-factor recovery 7')).toBeTruthy();
   view.unmount();
   state.user = { id: 7, username: 'Ada', authenticationDetails: [], isDisabled: false };
   show();

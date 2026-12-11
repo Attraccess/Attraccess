@@ -10,6 +10,7 @@ import { isValidEmail } from '../../utils/email';
 import { useLogin } from '../../hooks/useAuth';
 import { toApiErrorNotice } from './apiErrorNotice';
 import { LoginErrorAlert } from './LoginErrorAlert';
+import { isRecoveryCodeComplete, RecoveryCodeField } from './RecoveryCodeField';
 import en from './loginForm.en.json';
 import de from './loginForm.de.json';
 
@@ -41,6 +42,9 @@ export function LoginFormContent(props: Readonly<{ onForgotPassword: () => void 
     }
   }, [challengeCredentials, isPending]);
   const [twoFactorCode, setTwoFactorCode] = useState('');
+  // The user signs in with a recovery code instead of the authenticator code.
+  const [useRecoveryCode, setUseRecoveryCode] = useState(false);
+  const [recoveryCode, setRecoveryCode] = useState('');
   // Set when the user completes the code, so the next render submits it once without a click.
   const autoSubmitCode = useRef(false);
   const changeTwoFactorCode = useCallback(
@@ -59,6 +63,7 @@ export function LoginFormContent(props: Readonly<{ onForgotPassword: () => void 
   // Remounts the error card per attempt, so its resend field starts from the identifier just submitted.
   const [attempt, setAttempt] = useState(0);
 
+  const codeIsComplete = useRecoveryCode ? isRecoveryCodeComplete(recoveryCode) : /^\d{6}$/.test(twoFactorCode);
   const isEmailNotVerified = errorMessage === 'UserEmailNotVerifiedException';
 
   const errorNotice = useMemo(
@@ -70,6 +75,8 @@ export function LoginFormContent(props: Readonly<{ onForgotPassword: () => void 
     if (isPending || submitting.current) return;
     setChallengeCredentials(null);
     setTwoFactorCode('');
+    setRecoveryCode('');
+    setUseRecoveryCode(false);
     reset();
     formRef.current?.querySelector<HTMLInputElement>('input[name="username"]')?.focus();
   }, [isPending, reset]);
@@ -78,7 +85,7 @@ export function LoginFormContent(props: Readonly<{ onForgotPassword: () => void 
     (event) => {
       event.preventDefault();
       if (isPending || submitting.current) return;
-      if (challengeCredentials && !/^\d{6}$/.test(twoFactorCode)) return;
+      if (challengeCredentials && !codeIsComplete) return;
 
       // Read actual inputs before disabling them, including password-manager autofill.
       const formData = new FormData(event.currentTarget);
@@ -96,7 +103,7 @@ export function LoginFormContent(props: Readonly<{ onForgotPassword: () => void 
       login(
         {
           ...credentials,
-          ...(challengeCredentials ? { twoFactorCode } : {}),
+          ...(challengeCredentials ? (useRecoveryCode ? { recoveryCode } : { twoFactorCode }) : {}),
           tokenLocation: 'cookie',
         },
         {
@@ -107,6 +114,7 @@ export function LoginFormContent(props: Readonly<{ onForgotPassword: () => void 
             } else if (message === 'TwoFactorInvalidCode') {
               // Start the next code in an empty field. Other failures keep the code so the button can retry it.
               setTwoFactorCode('');
+              setRecoveryCode('');
             } else if (
               [
                 'UnkownUserOrPasswordException',
@@ -123,6 +131,8 @@ export function LoginFormContent(props: Readonly<{ onForgotPassword: () => void 
             setIdentifier('');
             setPasswordValue('');
             setTwoFactorCode('');
+            setRecoveryCode('');
+            setUseRecoveryCode(false);
           },
           onSettled: () => {
             submitting.current = false;
@@ -130,7 +140,7 @@ export function LoginFormContent(props: Readonly<{ onForgotPassword: () => void 
         },
       );
     },
-    [login, isPending, challengeCredentials, twoFactorCode],
+    [login, isPending, challengeCredentials, twoFactorCode, recoveryCode, useRecoveryCode, codeIsComplete],
   );
 
   const arrowRight = <ArrowRight className="group-hover:translate-x-1 transition-transform" />;
@@ -161,20 +171,39 @@ export function LoginFormContent(props: Readonly<{ onForgotPassword: () => void 
         autoComplete="current-password"
       />
       {challengeCredentials && (
-        <fieldset aria-label={t('twoFactorCode')} className="space-y-2">
-          <p>{t('twoFactorInstruction')}</p>
-          <OneTimeCodeInput
-            label={t('twoFactorCode')}
-            name="twoFactorCode"
-            value={twoFactorCode}
-            onChange={changeTwoFactorCode}
-            isDisabled={isPending}
-            autoFocus
-            data-cy="login-form-two-factor-input"
-          />
-          <Button variant="secondary" onPress={changeCredentials} isDisabled={isPending}>
-            {t('changeCredentials')}
-          </Button>
+        <fieldset aria-label={t(useRecoveryCode ? 'recoveryCode' : 'twoFactorCode')} className="space-y-2">
+          {useRecoveryCode ? (
+            <RecoveryCodeField value={recoveryCode} onChange={setRecoveryCode} isDisabled={isPending} />
+          ) : (
+            <>
+              <p>{t('twoFactorInstruction')}</p>
+              <OneTimeCodeInput
+                label={t('twoFactorCode')}
+                name="twoFactorCode"
+                value={twoFactorCode}
+                onChange={changeTwoFactorCode}
+                isDisabled={isPending}
+                autoFocus
+                data-cy="login-form-two-factor-input"
+              />
+            </>
+          )}
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="secondary"
+              onPress={() => {
+                setUseRecoveryCode((current) => !current);
+                reset();
+              }}
+              isDisabled={isPending}
+              data-cy="login-form-toggle-recovery-code-button"
+            >
+              {t(useRecoveryCode ? 'useAuthenticatorCode' : 'useRecoveryCode')}
+            </Button>
+            <Button variant="secondary" onPress={changeCredentials} isDisabled={isPending}>
+              {t('changeCredentials')}
+            </Button>
+          </div>
         </fieldset>
       )}
       {errorNotice && (
@@ -208,7 +237,7 @@ export function LoginFormContent(props: Readonly<{ onForgotPassword: () => void 
         type="submit"
         className="w-full"
         isPending={isPending}
-        isDisabled={isPending || (!!challengeCredentials && !/^\d{6}$/.test(twoFactorCode))}
+        isDisabled={isPending || (!!challengeCredentials && !codeIsComplete)}
         data-cy="login-form-sign-in-button"
       >
         {challengeCredentials ? t('verifyCode') : t('signInButton')}

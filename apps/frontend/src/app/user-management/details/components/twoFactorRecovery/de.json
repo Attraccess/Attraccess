@@ -1,0 +1,97 @@
+{
+  "title": "Zwei-Faktor-Anmeldung",
+  "status": {
+    "totp": "Authenticator-App",
+    "totpEnabled": "Eingerichtet",
+    "totpDisabled": "Nicht eingerichtet",
+    "codes": "Übrige Wiederherstellungscodes",
+    "activeCode": "Wiederherstellungscode von einem Administrator",
+    "activeCodeNone": "Keiner",
+    "activeCodeUntil": "Gültig bis {{date}}",
+    "recoveryPending": "Der Benutzer hat sich mit einem Wiederherstellungscode angemeldet und muss noch eine neue Authenticator-App einrichten."
+  },
+  "notes": {
+    "sso": "Dieser Benutzer meldet sich per Single Sign-On an. Hier gibt es keine Zwei-Faktor-Anmeldung wiederherzustellen.",
+    "notEnabled": "Dieser Benutzer hat keine Authenticator-App eingerichtet, daher gibt es nichts wiederherzustellen.",
+    "self": "Du kannst deine eigene Zwei-Faktor-Anmeldung nicht wiederherstellen. Bitte einen anderen Administrator.",
+    "blocked": "Die Wiederherstellung ist bis {{date}} pausiert, weil der Benutzer sein Passwort per E-Mail zurückgesetzt hat.",
+    "inPersonOnly": "Bis {{date}} ist nur die Methode Persönlich erlaubt, weil ein Administrator das Passwort dieses Benutzers gesetzt hat."
+  },
+  "actions": {
+    "recover": "Zwei-Faktor-Anmeldung wiederherstellen",
+    "approve": "Genehmigen",
+    "reject": "Ablehnen",
+    "showCode": "Wiederherstellungscode anzeigen",
+    "cancel": "Abbrechen",
+    "close": "Schließen"
+  },
+  "request": {
+    "title": "Wiederherstellungsanfrage",
+    "requestedBy": "Angefragt von {{name}} ({{method}})",
+    "reason": "Grund: {{reason}}",
+    "method": {
+      "in_person": "persönlich",
+      "card_tap": "Karte antippen"
+    },
+    "pending": "Wartet bis {{date}} auf einen zweiten Administrator.",
+    "pendingOwn": "Wartet bis {{date}} auf einen zweiten Administrator. Du hast diese Wiederherstellung angefragt, daher muss ein anderer Administrator entscheiden.",
+    "approved": "Genehmigt. Der anfragende Administrator kann den Wiederherstellungscode bis {{date}} anzeigen.",
+    "approvedOther": "Genehmigt. Nur der anfragende Administrator kann den Wiederherstellungscode anzeigen.",
+    "decision": {
+      "approveTitle": "Diese Wiederherstellungsanfrage genehmigen?",
+      "approveMessage": "Mit der Genehmigung kann der anfragende Administrator einen Wiederherstellungscode für diesen Benutzer ausstellen. Stelle sicher, dass du dem Grund vertraust.",
+      "rejectTitle": "Diese Wiederherstellungsanfrage ablehnen?",
+      "rejectMessage": "Der anfragende Administrator kann für diese Anfrage keinen Code ausstellen.",
+      "noteLabel": "Notiz",
+      "noteHelp": "Mindestens 3 Zeichen. Die Notiz wird im Audit-Log gespeichert.",
+      "approved": "Anfrage genehmigt",
+      "rejected": "Anfrage abgelehnt"
+    }
+  },
+  "modal": {
+    "title": "Zwei-Faktor-Anmeldung wiederherstellen",
+    "warning": "Stelle niemals nur wegen einer E-Mail oder Chat-Nachricht wieder her. Prüfe die Identität der Person persönlich oder mit ihrer Karte.",
+    "privileged": "Dieser Benutzer hat erweiterte Rechte. Ein zweiter Administrator muss zustimmen, bevor ein Wiederherstellungscode ausgestellt wird. Deine Wiederherstellung wird zu einer Anfrage.",
+    "noApprover": "Aktuell kann kein anderer Administrator zustimmen, daher kannst du für diesen Benutzer keine Wiederherstellung starten.",
+    "methodLabel": "Wie hast du die Identität geprüft?",
+    "method": {
+      "in_person": {
+        "label": "Persönlich",
+        "description": "Ich habe den Ausweis der Person geprüft, oder ich kenne sie persönlich."
+      },
+      "card_tap": {
+        "label": "Karte an einem Attractap",
+        "description": "Die Person hält ihre Karte an ein Lesegerät. Das belegt, dass sie die Karte besitzt."
+      }
+    },
+    "card": {
+      "readerLabel": "Lesegerät",
+      "readerPlaceholder": "Lesegerät wählen",
+      "noReaders": "Aktuell ist kein Lesegerät online.",
+      "start": "Kartenprüfung starten",
+      "cancel": "Kartenprüfung abbrechen",
+      "starting": "Wird gestartet",
+      "armed": "Warte auf die Karte. Noch {{seconds}} Sekunden.",
+      "passed": "Karte geprüft. Du kannst fortfahren.",
+      "expired": "Die Kartenprüfung ist abgelaufen. Starte eine neue.",
+      "used": "Diese Kartenprüfung wurde schon verwendet. Starte eine neue."
+    },
+    "reasonLabel": "Grund",
+    "reasonHelp": "10 bis 500 Zeichen. Der Grund wird im Audit-Log gespeichert.",
+    "submitIssue": "Wiederherstellungscode ausstellen",
+    "submitRequest": "Genehmigung anfragen",
+    "requested": "Anfrage gesendet. Ein zweiter Administrator muss sie genehmigen."
+  },
+  "reveal": {
+    "title": "Wiederherstellungscode",
+    "text": "Übergib diesen Code persönlich. Er wird nirgendwohin gesendet.",
+    "expires": "Gültig bis {{date}} (30 Minuten). Der Code wird nur jetzt angezeigt.",
+    "copy": "Code kopieren",
+    "copied": "Code kopiert",
+    "copyFailed": "Der Code konnte nicht kopiert werden",
+    "done": "Fertig"
+  },
+  "errors": {
+    "blockedUntil": "Pausiert bis {{date}}."
+  }
+}

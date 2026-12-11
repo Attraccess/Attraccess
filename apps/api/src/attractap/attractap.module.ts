@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AuthPersistenceModule } from '../database/adapters/auth/auth-persistence.module';
 import { AttractapPersistenceModule } from '../database/adapters/attractap/attractap-persistence.module';
 import { AttractapController } from './attractap.controller';
 import { ResourceAttractapsController } from './resource-attractaps.controller';
@@ -104,6 +105,7 @@ import { ResourceListVisibilityModule } from '../resources/visibility/resource-l
     ResourceListVisibilityModule,
     EventEmitterModule.forRoot(),
     AttractapPersistenceModule,
+    AuthPersistenceModule,
     UsersAndAuthModule,
     ResourcesModule,
     ResourceUsageModule,

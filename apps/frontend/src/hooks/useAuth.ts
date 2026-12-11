@@ -26,6 +26,7 @@ interface LoginCredentials {
   username: string;
   password: string;
   twoFactorCode?: string;
+  recoveryCode?: string;
   tokenLocation: 'cookie' | 'body';
 }
 
@@ -44,6 +45,7 @@ export function useLogin() {
             username: data.username,
             password: data.password,
             twoFactorCode: data.twoFactorCode,
+            recoveryCode: data.recoveryCode,
             tokenLocation: data.tokenLocation,
           },
         },
@@ -282,7 +284,9 @@ export function useAuth() {
     logoutProviderNotice: logoutText('providerNotice'),
     twoFactorStatus,
     isTwoFactorStatusLoading,
-    needsTwoFactorSetup: !!twoFactorStatus?.required && !twoFactorStatus?.enabled,
+    // A recovery in progress needs a new authenticator app even though one is enabled.
+    needsTwoFactorSetup:
+      (!!twoFactorStatus?.required && !twoFactorStatus?.enabled) || !!twoFactorStatus?.recoveryRequired,
     hasPermission: (permission: SystemPermission) => {
       const effectivePermissions: string[] = currentUser?.effectivePermissions ?? [];
       return effectivePermissions.includes(permission);

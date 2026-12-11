@@ -2,8 +2,11 @@ import { Alert, AlertContent, AlertDescription, AlertTitle, Input, Label, Skelet
 import { OneTimeCodeInput } from '../../../components/OneTimeCodeInput';
 import { QRCode } from 'react-qrcode-logo';
 import { useCallback, useMemo, useState } from 'react';
-import { Button, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { Button, StatusDialog, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { useToastMessage } from '../../../components/toastProvider';
+import { reloadPage } from '../../../utils/reloadPage';
+import { RecoveryCodesDialog } from './RecoveryCodesDialog';
+import { RecoveryCodesSection } from './RecoveryCodesSection';
 import {
   TwoFactorSetupResponseDto,
   useDisableTwoFactor,
@@ -23,6 +26,9 @@ export function TwoFactorCard() {
   const [setupData, setSetupData] = useState<TwoFactorSetupResponseDto | null>(null);
   const [setupCode, setSetupCode] = useState('');
   const [disableCode, setDisableCode] = useState('');
+  // The codes of a new authenticator app are shown once; `completed` says the setup ended an admin recovery.
+  const [issued, setIssued] = useState<{ codes: string[]; completed: boolean } | null>(null);
+  const [signInAgain, setSignInAgain] = useState(false);
 
   const { mutateAsync: startSetup, isPending: isSettingUp } = useSetupTwoFactor();
   const { mutateAsync: verifySetup, isPending: isVerifying } = useVerifyTwoFactor();
@@ -49,10 +55,15 @@ export function TwoFactorCard() {
     }
 
     try {
-      await verifySetup({ body: { code: setupCode.trim() } });
+      const result = await verifySetup({ body: { code: setupCode.trim() } });
       setSetupData(null);
       setSetupCode('');
-      await refreshStatus();
+      if (result?.recoveryCodes?.length) {
+        // The status refreshes once the codes are confirmed: the gate would unmount this card (and the codes) first.
+        setIssued({ codes: result.recoveryCodes, completed: !!result.recoveryCompleted });
+      } else {
+        await refreshStatus();
+      }
       showToast({ title: t('success.enabled'), type: 'success' });
     } catch (error) {
       console.error('Failed to verify 2FA setup', error);
@@ -77,7 +88,8 @@ export function TwoFactorCard() {
   }, [disableCode, disableTwoFactor, refreshStatus, showToast, t]);
 
   const isBusy = isSettingUp || isVerifying || isDisabling;
-  const showSetup = !status?.enabled;
+  const recoveryRequired = !!status?.recoveryRequired;
+  const showSetup = !status?.enabled || recoveryRequired;
   const shouldShowSetupDetails = showSetup && setupData;
 
   const policyWarning = useMemo(() => {
@@ -95,7 +107,9 @@ export function TwoFactorCard() {
     <div className="flex flex-col gap-4">
       <div>
         <div className="text-sm font-medium">{t('status.label')}</div>
-        <div className="text-sm text-default-500">{status?.enabled ? t('status.enabled') : t('status.disabled')}</div>
+        <div className="text-sm text-default-500">
+          {recoveryRequired ? t('status.recovery') : status?.enabled ? t('status.enabled') : t('status.disabled')}
+        </div>
       </div>
 
       {policyWarning && (
@@ -143,6 +157,7 @@ export function TwoFactorCard() {
 
       {!showSetup && (
         <div className="flex flex-col gap-4">
+          <RecoveryCodesSection remaining={status?.recoveryCodesRemaining ?? 0} onChanged={refreshStatus} />
           <OneTimeCodeInput
             label={t('disable.codeLabel')}
             value={disableCode}
@@ -160,6 +175,28 @@ export function TwoFactorCard() {
           </Button>
         </div>
       )}
+
+      {issued && (
+        <RecoveryCodesDialog
+          codes={issued.codes}
+          onConfirmed={() => {
+            setIssued(null);
+            // A completed recovery ended every session, this one too: sign in again instead of reading the status.
+            if (issued.completed) setSignInAgain(true);
+            else void refreshStatus();
+          }}
+        />
+      )}
+      <StatusDialog
+        isOpen={signInAgain}
+        onClose={reloadPage}
+        status="info"
+        title={t('recovery.completeTitle')}
+        closeLabel={t('recovery.completeButton')}
+        data-cy="two-factor-recovery-complete-dialog"
+      >
+        {t('recovery.completeMessage')}
+      </StatusDialog>
     </div>
   );
 }

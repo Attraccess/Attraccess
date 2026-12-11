@@ -1,8 +1,11 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { TwoFactorCard } from './index';
 const state = vi.hoisted(() => ({
-  status: { enabled: false, required: true },
+  status: { enabled: false, required: true } as Record<string, unknown>,
+  regenerate: vi.fn(),
+  regenerateOptions: {} as { onSuccess: (result: { recoveryCodes: string[] }) => void },
+  reload: vi.fn(),
   loading: false,
   start: vi.fn(),
   verify: vi.fn(),
@@ -15,6 +18,7 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   ...(await (() => ({ useTranslations: () => ({ t: (key: string) => key }) }))()),
 }));
 vi.mock('../../../components/toastProvider', () => ({ useToastMessage: () => ({ showToast: state.toast }) }));
+vi.mock('../../../utils/reloadPage', () => ({ reloadPage: state.reload }));
 vi.mock('react-qrcode-logo', () => ({ QRCode: ({ value }: { value: string }) => <output>{value}</output> }));
 vi.mock('@attraccess/react-query-client', () => ({
   useGetTwoFactorStatus: () => ({
@@ -25,6 +29,10 @@ vi.mock('@attraccess/react-query-client', () => ({
   useSetupTwoFactor: () => ({ mutateAsync: state.start }),
   useVerifyTwoFactor: () => ({ mutateAsync: state.verify }),
   useDisableTwoFactor: () => ({ mutateAsync: state.disable }),
+  useRegenerateTwoFactorRecoveryCodes: (_key: unknown, options: typeof state.regenerateOptions) => {
+    state.regenerateOptions = options;
+    return { mutate: state.regenerate, isPending: false };
+  },
 }));
 beforeEach(() => {
   vi.clearAllMocks();
@@ -93,4 +101,66 @@ it('does not show enrollment actions before status has loaded', () => {
   state.loading = true;
   render(<TwoFactorCard />);
   expect(screen.queryByRole('button')).toBeNull();
+});
+it('shows the recovery codes after enabling, and refreshes the status only once they are confirmed', async () => {
+  state.verify.mockResolvedValueOnce({ recoveryCodes: ['ABCDE-FGHJK'], recoveryCompleted: false });
+  render(<TwoFactorCard />);
+  fireEvent.click(screen.getByRole('button', { name: 'setup.startButton' }));
+  await screen.findByDisplayValue('TESTSECRET');
+  fireEvent.change(screen.getByLabelText('setup.codeLabel'), { target: { value: '123456' } });
+  fireEvent.click(screen.getByRole('button', { name: 'setup.verifyButton' }));
+
+  expect(await screen.findByText('ABCDE-FGHJK')).toBeTruthy();
+  expect(state.refetch).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('checkbox', { name: 'codesDialog.confirm' }));
+  fireEvent.click(screen.getByRole('button', { name: 'codesDialog.done' }));
+  await waitFor(() => expect(state.refetch).toHaveBeenCalledOnce());
+  expect(screen.queryByText('ABCDE-FGHJK')).toBeNull();
+  expect(state.reload).not.toHaveBeenCalled();
+});
+it('sends the user to sign in again after the codes of a completed recovery are confirmed', async () => {
+  state.status = { enabled: true, required: false, recoveryRequired: true, recoveryCodesRemaining: 0 };
+  state.verify.mockResolvedValueOnce({ recoveryCodes: ['ABCDE-FGHJK'], recoveryCompleted: true });
+  render(<TwoFactorCard />);
+  expect(screen.getByText('status.recovery')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'disable.button' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'setup.startButton' }));
+  await screen.findByDisplayValue('TESTSECRET');
+  fireEvent.change(screen.getByLabelText('setup.codeLabel'), { target: { value: '123456' } });
+  fireEvent.click(screen.getByRole('button', { name: 'setup.verifyButton' }));
+
+  fireEvent.click(await screen.findByRole('checkbox', { name: 'codesDialog.confirm' }));
+  fireEvent.click(screen.getByRole('button', { name: 'codesDialog.done' }));
+  expect(await screen.findByText('recovery.completeMessage')).toBeTruthy();
+  expect(state.refetch).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'recovery.completeButton' }));
+  expect(state.reload).toHaveBeenCalledOnce();
+});
+it('shows how many recovery codes are left and warns when none are', () => {
+  state.status = { enabled: true, required: false, recoveryRequired: false, recoveryCodesRemaining: 4 };
+  const view = render(<TwoFactorCard />);
+  expect(screen.getByText('codes.remaining')).toBeTruthy();
+  expect(screen.queryByText('codes.noneHint')).toBeNull();
+  view.unmount();
+
+  state.status = { enabled: true, required: false, recoveryRequired: false, recoveryCodesRemaining: 0 };
+  render(<TwoFactorCard />);
+  expect(screen.getByText('codes.remainingNone')).toBeTruthy();
+  expect(screen.getByText('codes.noneHint')).toBeTruthy();
+});
+it('generates new recovery codes with a current authenticator code and shows them in the dialog', async () => {
+  state.status = { enabled: true, required: false, recoveryRequired: false, recoveryCodesRemaining: 2 };
+  render(<TwoFactorCard />);
+  const generate = screen.getByRole('button', { name: 'codes.generateButton' });
+  expect(generate).toBeDisabled();
+  fireEvent.change(screen.getByLabelText('codes.codeLabel'), { target: { value: '654321' } });
+  fireEvent.click(generate);
+  expect(state.regenerate).toHaveBeenCalledWith({ body: { code: '654321' } });
+
+  act(() => state.regenerateOptions.onSuccess({ recoveryCodes: ['MNPQR-STUVW'] }));
+  expect(await screen.findByText('MNPQR-STUVW')).toBeTruthy();
+  fireEvent.click(screen.getByRole('checkbox', { name: 'codesDialog.confirm' }));
+  fireEvent.click(screen.getByRole('button', { name: 'codesDialog.done' }));
+  await waitFor(() => expect(state.refetch).toHaveBeenCalledOnce());
+  expect(screen.queryByText('MNPQR-STUVW')).toBeNull();
 });

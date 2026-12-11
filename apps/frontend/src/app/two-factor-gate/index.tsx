@@ -1,6 +1,7 @@
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import { TwoFactorCard } from '../account/two-factor';
 import { useTwoFactorGate } from '../../hooks/useTwoFactorGate';
+import { useAuth } from '../../hooks/useAuth';
 import en from './en.json';
 import de from './de.json';
 
@@ -11,6 +12,7 @@ interface TwoFactorGateProps {
 export function TwoFactorGate({ children }: TwoFactorGateProps) {
   const { t } = useTranslations({ en, de });
   const gate = useTwoFactorGate();
+  const { twoFactorStatus } = useAuth();
 
   if (!gate.shouldShow) {
     return <div className="contents">{children}</div>;
@@ -21,7 +23,9 @@ export function TwoFactorGate({ children }: TwoFactorGateProps) {
       <section className="my-auto mx-auto max-w-lg w-full flex flex-col gap-6">
         <header className="flex flex-col gap-2 border-b border-separator pb-4">
           <h2 className="text-2xl font-bold">{t('title')}</h2>
-          <p className="text-sm text-muted">{t('requiredDescription')}</p>
+          <p className="text-sm text-muted">
+            {t(twoFactorStatus?.recoveryRequired ? 'recoveryDescription' : 'requiredDescription')}
+          </p>
         </header>
         <TwoFactorCard />
       </section>

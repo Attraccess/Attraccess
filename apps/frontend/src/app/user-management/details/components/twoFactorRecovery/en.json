@@ -1,0 +1,97 @@
+{
+  "title": "Two-factor sign-in",
+  "status": {
+    "totp": "Authenticator app",
+    "totpEnabled": "Set up",
+    "totpDisabled": "Not set up",
+    "codes": "Recovery codes left",
+    "activeCode": "Recovery code from an administrator",
+    "activeCodeNone": "None",
+    "activeCodeUntil": "Valid until {{date}}",
+    "recoveryPending": "The user signed in with a recovery code and still has to set up a new authenticator app."
+  },
+  "notes": {
+    "sso": "This user signs in through single sign-on. There is no two-factor sign-in to recover here.",
+    "notEnabled": "This user has no authenticator app set up, so there is nothing to recover.",
+    "self": "You cannot recover your own two-factor sign-in. Ask another administrator.",
+    "blocked": "Recovery is paused until {{date}} because the user reset their password by email.",
+    "inPersonOnly": "Until {{date}} only the method In person is allowed, because an administrator set this user's password."
+  },
+  "actions": {
+    "recover": "Recover two-factor sign-in",
+    "approve": "Approve",
+    "reject": "Reject",
+    "showCode": "Show recovery code",
+    "cancel": "Cancel",
+    "close": "Close"
+  },
+  "request": {
+    "title": "Recovery request",
+    "requestedBy": "Requested by {{name}} ({{method}})",
+    "reason": "Reason: {{reason}}",
+    "method": {
+      "in_person": "in person",
+      "card_tap": "card tap"
+    },
+    "pending": "Waiting for a second administrator until {{date}}.",
+    "pendingOwn": "Waiting for a second administrator until {{date}}. You asked for this recovery, so another administrator has to decide.",
+    "approved": "Approved. The requesting administrator can show the recovery code until {{date}}.",
+    "approvedOther": "Approved. Only the requesting administrator can show the recovery code.",
+    "decision": {
+      "approveTitle": "Approve this recovery request?",
+      "approveMessage": "Approving lets the requesting administrator issue a recovery code for this user. Make sure that you trust the reason.",
+      "rejectTitle": "Reject this recovery request?",
+      "rejectMessage": "The requesting administrator cannot issue a code for this request.",
+      "noteLabel": "Note",
+      "noteHelp": "At least 3 characters. The note is kept in the audit log.",
+      "approved": "Request approved",
+      "rejected": "Request rejected"
+    }
+  },
+  "modal": {
+    "title": "Recover two-factor sign-in",
+    "warning": "Never recover on the strength of an email or chat message alone. Check the person's identity in person or with their card.",
+    "privileged": "This user has elevated permissions. A second administrator has to approve before a recovery code is issued. Your recovery becomes a request.",
+    "noApprover": "No other administrator can approve right now, so you cannot start a recovery for this user.",
+    "methodLabel": "How did you check the identity?",
+    "method": {
+      "in_person": {
+        "label": "In person",
+        "description": "I checked the person's ID, or I know them personally."
+      },
+      "card_tap": {
+        "label": "Card tap at an Attractap",
+        "description": "The person taps their card on a reader. This proves that they hold the card."
+      }
+    },
+    "card": {
+      "readerLabel": "Reader",
+      "readerPlaceholder": "Choose a reader",
+      "noReaders": "No reader is online right now.",
+      "start": "Start card check",
+      "cancel": "Cancel card check",
+      "starting": "Starting",
+      "armed": "Waiting for the card. {{seconds}} seconds left.",
+      "passed": "Card checked. You can continue.",
+      "expired": "The card check expired. Start a new one.",
+      "used": "This card check was already used. Start a new one."
+    },
+    "reasonLabel": "Reason",
+    "reasonHelp": "10 to 500 characters. The reason is kept in the audit log.",
+    "submitIssue": "Issue recovery code",
+    "submitRequest": "Request approval",
+    "requested": "Request sent. A second administrator has to approve it."
+  },
+  "reveal": {
+    "title": "Recovery code",
+    "text": "Hand this code over in person. It is not sent anywhere.",
+    "expires": "Valid until {{date}} (30 minutes). The code is shown only now.",
+    "copy": "Copy code",
+    "copied": "Code copied",
+    "copyFailed": "Could not copy the code",
+    "done": "Done"
+  },
+  "errors": {
+    "blockedUntil": "Paused until {{date}}."
+  }
+}

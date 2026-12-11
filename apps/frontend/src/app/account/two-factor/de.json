@@ -2,7 +2,8 @@
   "status": {
     "label": "Zwei-Faktor-Authentifizierung",
     "enabled": "Aktiviert",
-    "disabled": "Nicht aktiviert"
+    "disabled": "Nicht aktiviert",
+    "recovery": "Braucht eine neue Authenticator-App"
   },
   "policy": {
     "title": "2FA erforderlich",
@@ -29,5 +30,36 @@
     "setupFailed": "2FA-Setup konnte nicht gestartet werden",
     "verifyFailed": "Bestätigung fehlgeschlagen",
     "disableFailed": "2FA konnte nicht deaktiviert werden"
+  },
+  "recovery": {
+    "completeTitle": "Melde dich neu an",
+    "completeMessage": "Deine neue Authenticator-App ist eingerichtet. Alle deine Sitzungen wurden beendet. Melde dich mit der neuen App neu an.",
+    "completeButton": "Zur Anmeldung"
+  },
+  "codes": {
+    "title": "Wiederherstellungscodes",
+    "remainingNone": "Keine Wiederherstellungscodes übrig",
+    "noneHint": "Du hast keine Wiederherstellungscodes mehr. Erzeuge jetzt neue, damit du dich auch ohne deine Authenticator-App anmelden kannst.",
+    "lowHint": "Jeder Wiederherstellungscode funktioniert nur einmal. Erzeuge neue Codes, bevor sie aufgebraucht sind.",
+    "passkeyHint": "Tipp: Füge unter Passkeys einen Passkey als zweite Anmeldemöglichkeit hinzu.",
+    "generateIntro": "Wenn du neue Codes erzeugst, werden alle alten Wiederherstellungscodes ungültig.",
+    "codeLabel": "Aktueller Authenticator-Code",
+    "generateButton": "Neue Wiederherstellungscodes erzeugen",
+    "remaining": {
+      "one": "{{count}} Wiederherstellungscode übrig",
+      "many": "{{count}} Wiederherstellungscodes übrig"
+    }
+  },
+  "codesDialog": {
+    "title": "Deine Wiederherstellungscodes",
+    "description": "Bewahre diese Codes sicher auf, zum Beispiel in einem Passwortmanager. Jeder Code funktioniert nur einmal und ersetzt bei der Anmeldung den Authenticator-Code. Sie werden nur jetzt angezeigt.",
+    "copy": "Codes kopieren",
+    "copied": "Codes kopiert",
+    "copyFailed": "Die Codes konnten nicht kopiert werden",
+    "download": ".txt herunterladen",
+    "downloadFileName": "attraccess-wiederherstellungscodes.txt",
+    "downloadHeader": "Attraccess-Wiederherstellungscodes. Jeder Code funktioniert nur einmal.",
+    "confirm": "Ich habe diese Codes gespeichert",
+    "done": "Fertig"
   }
 }

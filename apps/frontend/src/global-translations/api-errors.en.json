@@ -175,6 +175,62 @@
     "title": "Two-factor not enabled",
     "description": "Two-factor authentication is not enabled for your account."
   },
+  "TwoFactorRecoverySelfNotAllowed": {
+    "title": "Not allowed for yourself",
+    "description": "You cannot recover your own two-factor sign-in. Ask another administrator."
+  },
+  "TwoFactorRecoverySsoUser": {
+    "title": "Single sign-on user",
+    "description": "This user signs in through single sign-on. Their two-factor sign-in is managed by the identity provider."
+  },
+  "TwoFactorRecoveryUserDisabled": {
+    "title": "User is disabled",
+    "description": "Enable the user before you recover their two-factor sign-in."
+  },
+  "TwoFactorRecoveryAfterPasswordReset": {
+    "title": "Recovery paused",
+    "description": "The user reset their password by email recently. Two-factor recovery is paused for a few days after that."
+  },
+  "TwoFactorRecoveryInPersonOnly": {
+    "title": "Only in person",
+    "description": "An administrator set this user's password recently. Until the pause ends, only the method \"In person\" is allowed."
+  },
+  "TwoFactorRecoveryNoApprover": {
+    "title": "No second administrator",
+    "description": "This user is privileged, so a second administrator has to approve. No other administrator can approve right now."
+  },
+  "TwoFactorRecoveryIdentityCheckMissing": {
+    "title": "Card check missing",
+    "description": "The card check did not pass or has expired. Start a new card check."
+  },
+  "TwoFactorRecoveryApprovalMissing": {
+    "title": "Not approved yet",
+    "description": "This request has not been approved, or the approval has expired."
+  },
+  "TwoFactorRecoveryApproverNotEligible": {
+    "title": "Not allowed to decide",
+    "description": "You cannot decide on this request. A different administrator than the requester has to decide."
+  },
+  "TwoFactorRecoveryRequestNotFound": {
+    "title": "Request not found",
+    "description": "This recovery request does not exist anymore."
+  },
+  "TwoFactorRecoveryRequestNotOpen": {
+    "title": "Request already decided",
+    "description": "This recovery request was already decided or has expired."
+  },
+  "TwoFactorIdentityCheckNoAesCard": {
+    "title": "No suitable card",
+    "description": "The user has no active card that can prove their identity. Use the method \"In person\"."
+  },
+  "IdentityCheckNotFound": {
+    "title": "Card check not found",
+    "description": "This card check does not exist anymore. Start a new one."
+  },
+  "PasswordResetBlockedAfterTwoFactorRecovery": {
+    "title": "Password reset paused",
+    "description": "The two-factor sign-in of this account was recovered recently. A password reset by email is paused for a few days after that."
+  },
   "DeleteAccountTokenInvalidException": {
     "title": "Invalid confirmation link",
     "description": "The delete account confirmation link is invalid or has already been used."

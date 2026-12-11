@@ -41,6 +41,7 @@ import { useLastQueryError } from '../../../api/useLastQueryError';
 import { UserNotFound } from './UserNotFound';
 import { UserLoadError } from './UserLoadError';
 import { UserAccessSection } from './components/UserAccessSection';
+import { TwoFactorRecoverySection } from './components/twoFactorRecovery';
 
 export function UserDetails({ id, roleIdToAssign }: { id: number; roleIdToAssign?: number }) {
   const { t, tExists } = useTranslations({
@@ -292,6 +293,8 @@ export function UserDetails({ id, roleIdToAssign }: { id: number; roleIdToAssign
             )}
           </div>
         </FlatSection>
+
+        <TwoFactorRecoverySection userId={user.id} />
 
         <UserAccessSection userId={user.id} />
 

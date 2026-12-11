@@ -15,5 +15,9 @@
   },
   "twoFactorInstruction": "Gib den sechsstelligen Code aus deiner Authenticator-App ein, um die Anmeldung abzuschließen.",
   "verifyCode": "Code bestätigen",
-  "changeCredentials": "E-Mail, Benutzername oder Passwort ändern"
+  "changeCredentials": "E-Mail, Benutzername oder Passwort ändern",
+  "recoveryCode": "Wiederherstellungscode",
+  "useRecoveryCode": "Stattdessen einen Wiederherstellungscode verwenden",
+  "useAuthenticatorCode": "Stattdessen den Authenticator-Code verwenden",
+  "recoveryCodeHelp": "Wiederherstellungscodes sehen so aus: XXXXX-XXXXX. Jeder Code funktioniert nur einmal."
 }

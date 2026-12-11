@@ -55,7 +55,7 @@ export class IdentityCheckController {
   @Get('options')
   @ApiOperation({
     summary: 'Whether a card-tap check is possible for the user, and at which readers',
-    operationId: 'getTwoFactorIdentityCheckOptions',
+    operationId: 'listTwoFactorIdentityCheckReaders',
   })
   @ApiParam({ name: 'userId', type: Number })
   @ApiResponse({ status: 200, type: IdentityCheckOptionsDto })

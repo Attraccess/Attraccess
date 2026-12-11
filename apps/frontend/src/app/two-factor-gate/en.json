@@ -1,4 +1,5 @@
 {
   "title": "Two-factor authentication",
-  "requiredDescription": "Two-factor authentication is required to continue. Set it up below and you can continue where you left off."
+  "requiredDescription": "Two-factor authentication is required to continue. Set it up below and you can continue where you left off.",
+  "recoveryDescription": "Set up a new authenticator app. Your old one stops working when you finish."
 }
