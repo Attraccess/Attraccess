@@ -9,7 +9,7 @@ const idsOf = (source: AttributeSource) => {
   return { clusterId: CLUSTER[source.cluster], attributeId: attributes[source.attribute] };
 };
 
-describe('the profile clusters the sidecar forwards', () => {
+describe('the sidecar write guard and the profile catalogue', () => {
   it('let every attribute a profile writes through the write guard', () => {
     const writes = PROFILE_CATALOGUE.flatMap((profile) =>
       profile.commands.flatMap((command) => (command.kind === 'writeAttribute' ? [command.write] : [])),

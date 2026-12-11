@@ -2,7 +2,7 @@ import type { DeviceEventPayload, DeviceFacts, DeviceStatePayload, NodeHealth } 
 import type { PluginContext } from '@attraccess/plugins-backend-sdk';
 import { Inject, Injectable } from '@nestjs/common';
 import type { HealthState } from '../../shared/devices';
-import { CLUSTER, LOCK_EVENTS } from '../../shared/profiles';
+import { CLUSTER, COMMISSIONED_FABRICS, LOCK_EVENTS } from '../../shared/profiles';
 import { canonicalJson } from '../commands/canonical';
 import { forgetBatteryNotices } from '../battery/notices';
 import { MatterCommandRegistry } from '../commands/registry';
@@ -59,8 +59,7 @@ export type LockChangeListener = (
   source: LockChangeSource,
   observedAt: string,
 ) => void;
-/** OperationalCredentials (0x003E) CommissionedFabrics (0x0003): how many fabrics (administrators) the device has. */
-export const COMMISSIONED_FABRICS = { clusterId: 0x003e, attributeId: 0x0003 } as const;
+/** Whether a reported attribute is `COMMISSIONED_FABRICS`, the device's fabric (administrator) count. */
 export const isCommissionedFabrics = (payload: Pick<DeviceStatePayload, 'clusterId' | 'attributeId'>) =>
   payload.clusterId === COMMISSIONED_FABRICS.clusterId && payload.attributeId === COMMISSIONED_FABRICS.attributeId;
 

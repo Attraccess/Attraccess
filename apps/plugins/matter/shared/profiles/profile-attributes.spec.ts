@@ -3,33 +3,46 @@
 // unknown. The contract is imported only here: runtime files of shared/ go into the frontend bundle, which has no alias
 // for it.
 import { isProfileAttribute, PROFILE_CLUSTERS } from '@attraccess/matter-contract';
-import { COMMISSIONED_FABRICS } from '../../backend/devices/device-events.service';
-import { ATTRIBUTE, CLUSTER, PROFILE_CATALOGUE, type AttributeSource, type ClusterName } from './index';
+import {
+  ATTRIBUTE,
+  CLUSTER,
+  COMMISSIONED_FABRICS,
+  PROFILE_CATALOGUE,
+  type AttributeSource,
+  type ClusterName,
+} from './index';
 
 const name = (source: AttributeSource) => `${source.cluster}.${source.attribute}`;
 
 const idsOf = (source: AttributeSource) => {
-  const attributes: Readonly<Record<string, number>> = ATTRIBUTE[source.cluster];
+  const attributes: Readonly<Record<string, number>> = ATTRIBUTE[source.cluster] ?? {};
   return { clusterId: CLUSTER[source.cluster], attributeId: attributes[source.attribute] };
 };
 
 type InSet = (clusterId: number, attributeId: number) => boolean;
+type ClusterInSet = (clusterId: number) => boolean;
 
-/** The sources outside the contract set (or outside `inSet`), named `cluster.attribute`. */
+/**
+ * The sources outside the contract set (or outside `inSet`), named `cluster.attribute`. A source whose name has no ID
+ * counts as outside: an `'all'` cluster would otherwise accept it.
+ */
 const outsideSet = (sources: readonly AttributeSource[], inSet: InSet = isProfileAttribute) =>
   sources
     .filter((source) => {
       const { clusterId, attributeId } = idsOf(source);
-      return !inSet(clusterId, attributeId);
+      return clusterId === undefined || attributeId === undefined || !inSet(clusterId, attributeId);
     })
     .map(name);
 
-const clustersOutsideSet = (clusters: readonly ClusterName[]) =>
-  [...new Set(clusters)].filter((cluster) => !PROFILE_CLUSTERS.has(CLUSTER[cluster]));
+const clustersOutsideSet = (
+  clusters: readonly ClusterName[],
+  inSet: ClusterInSet = (clusterId) => PROFILE_CLUSTERS.has(clusterId),
+) => [...new Set(clusters)].filter((cluster) => !inSet(CLUSTER[cluster]));
 
 describe('the profile catalogue against the contract profile attributes', () => {
   it('only needs clusters the contract set contains', () => {
     const clusters = PROFILE_CATALOGUE.flatMap((profile) => [...profile.clusters.required, ...profile.clusters.anyOf]);
+    expect(clusters.length).toBeGreaterThan(0);
     expect(clustersOutsideSet(clusters)).toEqual([]);
   });
 
@@ -65,5 +78,20 @@ describe('the profile catalogue against the contract profile attributes', () => 
       clusterId !== CLUSTER.relativeHumidityMeasurement && isProfileAttribute(clusterId, attributeId);
     expect(outsideSet([humidity])).toEqual([]);
     expect(outsideSet([humidity], withoutHumidity)).toEqual(['relativeHumidityMeasurement.measuredValue']);
+  });
+
+  it('reports a source whose attribute name has no ID, even in a cluster forwarded whole', () => {
+    expect(PROFILE_CLUSTERS.get(CLUSTER.onOff)).toBe('all');
+    const misspelt = { cluster: 'onOff', attribute: 'onOf' } as unknown as AttributeSource;
+    expect(outsideSet([misspelt])).toEqual(['onOff.onOf']);
+  });
+
+  it('reports a cluster outside the set by name', () => {
+    const withoutHumidity: ClusterInSet = (clusterId) =>
+      clusterId !== CLUSTER.relativeHumidityMeasurement && PROFILE_CLUSTERS.has(clusterId);
+    expect(clustersOutsideSet(['onOff', 'relativeHumidityMeasurement'])).toEqual([]);
+    expect(clustersOutsideSet(['onOff', 'relativeHumidityMeasurement'], withoutHumidity)).toEqual([
+      'relativeHumidityMeasurement',
+    ]);
   });
 });
