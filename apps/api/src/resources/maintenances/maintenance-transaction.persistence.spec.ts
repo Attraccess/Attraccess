@@ -83,6 +83,9 @@ describe('Maintenance transaction coordination (PostgreSQL)', () => {
           notify: boolean,
         ) => {
           expect(notify).toBe(false);
+          // Real creation takes time after the active-maintenance check; the delay makes the evaluations waiting for
+          // the lock read their clock well before this maintenance is stamped, as on a slow runner.
+          await new Promise((resolve) => setTimeout(resolve, 5));
           const created = await handle(context)
             .getRepository(ResourceMaintenance)
             .save({ resourceId, maintenanceSchedule: { id }, startTime: new Date(), endTime: null, reason });
