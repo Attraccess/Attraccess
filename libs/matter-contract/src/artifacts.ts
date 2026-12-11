@@ -11,8 +11,8 @@ import {
   nodeHealthSchema,
 } from './families';
 import { clientMessageSchema, serverMessageSchema } from './messages';
-import { PROFILE_CLUSTERS } from './profile-attributes';
 import { EVENTS_PATH, OPERATIONS, OperationDefinition } from './operations';
+import { PROFILE_CLUSTERS } from './profile-attributes';
 import { STORAGE_PATH, storageClientMessageSchema, storageServerMessageSchema } from './storage';
 
 type JsonObject = Record<string, unknown>;
@@ -156,8 +156,11 @@ function pathParamNames(path: string): JsonObject {
   return names;
 }
 
-/** `PROFILE_CLUSTERS` as plain JSON: cluster ID (`0x`, 4 hex digits) to `all` or the sorted attribute IDs. */
-export function buildProfileAttributes(): JsonObject {
+/**
+ * `PROFILE_CLUSTERS` as plain JSON: cluster ID (`0x`, 4 lowercase hex digits) to `all` or the sorted attribute IDs.
+ * `all` means every attribute below the global attributes (0xFFF8 and up), which are never profile attributes.
+ */
+function buildProfileAttributes(): JsonObject {
   const entries = [...PROFILE_CLUSTERS].sort(([a], [b]) => a - b);
   return Object.fromEntries(
     entries.map(([clusterId, attributes]) => [
