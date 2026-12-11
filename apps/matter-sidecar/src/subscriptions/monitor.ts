@@ -1,6 +1,7 @@
 import {
   MAX_EVENT_READ_EVENTS,
   MAX_SNAPSHOT_ATTRIBUTES,
+  isProfileAttribute,
   type DeviceEventPayload,
   type DeviceFacts,
   type DeviceStatePayload,
@@ -24,7 +25,6 @@ import { deviceFactsOf } from '../inventory/facts';
 import { faultOf } from './faults';
 import { NodeHealthTracker, type DeviceFault, type HealthFacts } from './health';
 import { toEventData, toJsonValue } from './normalize';
-import { isProfileAttribute } from './profile';
 
 export type MonitorPublish = {
   state(payload: DeviceStatePayload): void;

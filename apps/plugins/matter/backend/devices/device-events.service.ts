@@ -60,8 +60,9 @@ export type LockChangeListener = (
   observedAt: string,
 ) => void;
 /** OperationalCredentials (0x003E) CommissionedFabrics (0x0003): how many fabrics (administrators) the device has. */
+export const COMMISSIONED_FABRICS = { clusterId: 0x003e, attributeId: 0x0003 } as const;
 export const isCommissionedFabrics = (payload: Pick<DeviceStatePayload, 'clusterId' | 'attributeId'>) =>
-  payload.clusterId === 0x003e && payload.attributeId === 0x0003;
+  payload.clusterId === COMMISSIONED_FABRICS.clusterId && payload.attributeId === COMMISSIONED_FABRICS.attributeId;
 
 /** Something the stream delivered for this service, already validated against the contract. */
 export type DeviceStreamEvent =

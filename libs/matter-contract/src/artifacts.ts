@@ -11,6 +11,7 @@ import {
   nodeHealthSchema,
 } from './families';
 import { clientMessageSchema, serverMessageSchema } from './messages';
+import { PROFILE_CLUSTERS } from './profile-attributes';
 import { EVENTS_PATH, OPERATIONS, OperationDefinition } from './operations';
 import { STORAGE_PATH, storageClientMessageSchema, storageServerMessageSchema } from './storage';
 
@@ -155,6 +156,17 @@ function pathParamNames(path: string): JsonObject {
   return names;
 }
 
+/** `PROFILE_CLUSTERS` as plain JSON: cluster ID (`0x`, 4 hex digits) to `all` or the sorted attribute IDs. */
+export function buildProfileAttributes(): JsonObject {
+  const entries = [...PROFILE_CLUSTERS].sort(([a], [b]) => a - b);
+  return Object.fromEntries(
+    entries.map(([clusterId, attributes]) => [
+      `0x${clusterId.toString(16).padStart(4, '0')}`,
+      attributes === 'all' ? 'all' : [...attributes].sort((a, b) => a - b),
+    ]),
+  );
+}
+
 export function buildOpenApiDocument(): JsonObject {
   const paths: Record<string, JsonObject> = {};
   for (const operation of OPERATIONS) {
@@ -190,6 +202,7 @@ export function buildOpenApiDocument(): JsonObject {
     openapi: '3.1.0',
     info: { title: 'Attraccess Matter sidecar', version: String(WIRE_VERSION) },
     'x-compatibility': COMPATIBILITY_TABLE,
+    'x-profile-attributes': buildProfileAttributes(),
     security: [{ serviceToken: [] }],
     paths,
     components: {

@@ -149,6 +149,8 @@ Jeder Fehler nutzt einen Umschlag: `{ "error": { "code", "message", "correlation
 
 **Attribute lesen** (`POST /v1/nodes/{nodeId}/attributes/read`, Familie `subscriptions`, bis zu 16 Profilattribute eines Endpoints) liest frische Werte vom Gerät, nicht aus dem Abonnement-Cache, gibt sie mit `observedAt` zurück und veröffentlicht sie als `device.state`-Events mit `source: "read"`. Am Gerät ändert sich nichts.
 
+Die Attribute, die der Sidecar weiterleitet und die das Plugin lesen und schreiben darf, sind einmal im Contract definiert (`PROFILE_CLUSTERS` in `libs/matter-contract`, im OpenAPI-Dokument als `x-profile-attributes` veröffentlicht). Ein Plugin-Test schlägt fehl, wenn ein Profil etwas außerhalb davon liest oder schreibt.
+
 ## Fabric-Zustände
 
 `GET /v1/fabric` meldet `state`, `fabricId` und `rootCertFingerprint` (den SHA-256 des öffentlichen Root-Zertifikats).

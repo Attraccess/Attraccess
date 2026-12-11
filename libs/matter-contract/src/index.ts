@@ -8,4 +8,5 @@ export * from './headers';
 export * from './messages';
 export * from './operations';
 export * from './primitives';
+export * from './profile-attributes';
 export * from './storage';

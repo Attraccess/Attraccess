@@ -2,7 +2,7 @@ import Ajv2020 from 'ajv/dist/2020';
 import addFormats from 'ajv-formats';
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { OPERATIONS, STORAGE_PATH } from '../src';
+import { OPERATIONS, PROFILE_CLUSTERS, STORAGE_PATH } from '../src';
 import {
   buildJsonSchemaDocument,
   buildOpenApiDocument,
@@ -42,6 +42,23 @@ describe('exported artifacts', () => {
     expect(serializeArtifact(buildOpenApiDocument())).toBe(serializeArtifact(buildOpenApiDocument()));
     expect(serializeArtifact(buildOpenApiDocument())).toBe(readFileSync(join(dir, 'openapi.json'), 'utf8'));
     expect(serializeArtifact(buildJsonSchemaDocument())).toBe(readFileSync(join(dir, 'json-schema.json'), 'utf8'));
+  });
+
+  it('publish the profile attribute set the contract defines as x-profile-attributes', () => {
+    const expected: Record<string, 'all' | number[]> = {};
+    for (const [clusterId, attributes] of [...PROFILE_CLUSTERS].sort(([a], [b]) => a - b)) {
+      expected[`0x${clusterId.toString(16).padStart(4, '0')}`] =
+        attributes === 'all' ? 'all' : [...attributes].sort((a, b) => a - b);
+    }
+    expect(openapi['x-profile-attributes']).toEqual(expected);
+    expect(Object.keys(openapi['x-profile-attributes'])).toEqual(Object.keys(expected));
+    expect(openapi['x-profile-attributes']['0x0006']).toBe('all');
+    expect(openapi['x-profile-attributes']['0x003e']).toEqual([2, 3]);
+    for (const id of ['attributes.read', 'attributes.write']) {
+      const operation = OPERATIONS.find((candidate) => candidate.id === id);
+      const path = openapi.paths[operation?.path ?? '']?.[operation?.method.toLowerCase() ?? ''];
+      expect(path?.summary).toContain('x-profile-attributes');
+    }
   });
 
   it('describe OpenAPI 3.1 with every operation and resolvable references', () => {

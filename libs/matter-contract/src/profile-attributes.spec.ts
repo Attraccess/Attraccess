@@ -1,4 +1,4 @@
-import { PROFILE_CLUSTERS, isProfileAttribute } from './profile';
+import { PROFILE_CLUSTERS, isProfileAttribute } from './profile-attributes';
 
 describe('forwarded profile attributes', () => {
   it('forwards every attribute of the clusters the standard profiles read', () => {
