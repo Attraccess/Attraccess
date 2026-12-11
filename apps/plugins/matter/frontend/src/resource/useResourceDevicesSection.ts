@@ -3,7 +3,7 @@ import { useDateTimeFormatter } from '@attraccess/plugins-frontend-ui';
 import { useMatterTranslations } from '../i18n';
 import { useMatterPermissions } from '../permissions';
 import { describeResourceSection, withUnknownHealth } from './describeResourceSection';
-import { usesMatter, useResourceDevicesQuery } from './useResourceDevicesQuery';
+import { isAccessDenied, usesMatter, useResourceDevicesQuery } from './useResourceDevicesQuery';
 
 /**
  * What the resource page's Matter tile reports while its drawer is closed. The host shows it to resource managers;
@@ -15,7 +15,7 @@ export function useResourceDevicesSection(resourceId: number): ResourceSectionSt
   const { t } = useMatterTranslations();
   const formatDateTime = useDateTimeFormatter();
 
-  if (!canRead) return { isEmpty: true };
+  if (!canRead || isAccessDenied(query.error)) return { isEmpty: true };
   // A failed lookup is not worth cluttering the resource page; the Matter page shows details.
   if (!query.data) return query.errorUpdatedAt === 0 ? { isLoading: true } : { isEmpty: true };
   if (!usesMatter(query.data)) return { isEmpty: true };

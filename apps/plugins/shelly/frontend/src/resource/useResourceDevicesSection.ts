@@ -3,7 +3,7 @@ import { useSyncExternalStore } from 'react';
 import { useShellyTranslations } from '../i18n';
 import { describeResourceSection, withUnknownReachability } from './describeResourceSection';
 import type { ResourceAccess } from './resourceAccess';
-import { usesShelly, useResourceDevicesQuery } from './useResourceDevicesQuery';
+import { isAccessDenied, usesShelly, useResourceDevicesQuery } from './useResourceDevicesQuery';
 
 /** What the resource page's Shelly tile reports while its drawer is closed. */
 export function useResourceDevicesSection(resourceId: number, access: ResourceAccess): ResourceSectionState {
@@ -11,7 +11,7 @@ export function useResourceDevicesSection(resourceId: number, access: ResourceAc
   const query = useResourceDevicesQuery(resourceId, allowed);
   const { t } = useShellyTranslations();
 
-  if (!allowed) return { isEmpty: true };
+  if (!allowed || isAccessDenied(query.error)) return { isEmpty: true };
   // A failed lookup is not worth cluttering the resource page; the Shelly page shows details.
   if (!query.data) return query.errorUpdatedAt === 0 ? { isLoading: true } : { isEmpty: true };
   if (!usesShelly(query.data)) return { isEmpty: true };

@@ -137,6 +137,23 @@ it('names a flow once when several of its nodes use the device', async () => {
   expect(screen.getAllByRole('link', { name: 'Flow "Main"' })).toHaveLength(1);
 });
 
+it('hides the tile and stops polling once the server refuses the viewer', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  try {
+    respond(devices());
+    const { result } = mount();
+    await waitFor(() => expect(result.current.summary?.value).toBe('Online'));
+    vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify({ message: 'Forbidden' }), { status: 403 }));
+    await vi.advanceTimersByTimeAsync(10_000);
+    await waitFor(() => expect(result.current).toEqual({ isEmpty: true }));
+    const calls = vi.mocked(fetch).mock.calls.length;
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(fetch).toHaveBeenCalledTimes(calls);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 it('does not claim online while the sidecar cannot say', async () => {
   const state = await section(
     devices({ sidecarAvailable: false, devices: [device({ health: health('unknown', { lastContactAt: null }) })] }),

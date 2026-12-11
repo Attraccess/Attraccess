@@ -128,6 +128,23 @@ it('names a flow once when several of its nodes use the device', async () => {
   expect(screen.getAllByRole('link', { name: 'Flow "Main"' })).toHaveLength(1);
 });
 
+it('hides the tile and stops polling once the server refuses the viewer', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  try {
+    respond(devices());
+    const { result } = mount();
+    await waitFor(() => expect(result.current.summary?.value).toBe('Online'));
+    vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify({ message: 'Forbidden' }), { status: 403 }));
+    await vi.advanceTimersByTimeAsync(30_000);
+    await waitFor(() => expect(result.current).toEqual({ isEmpty: true }));
+    const calls = vi.mocked(fetch).mock.calls.length;
+    await vi.advanceTimersByTimeAsync(90_000);
+    expect(fetch).toHaveBeenCalledTimes(calls);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 it('names the device count when there are many', async () => {
   const many = [1, 2, 3, 4].map((id) => device({ deviceId: id, name: `S${id}` }));
   expect((await section(devices({ devices: many }))).summary?.hint).toBe('4 devices');

@@ -5,7 +5,7 @@ import { useMatterPermissions } from '../permissions';
 import { withUnknownHealth } from './describeResourceSection';
 import { FlowLinks } from './FlowLinks';
 import { ResourceDeviceRow } from './ResourceDeviceRow';
-import { usesMatter, useResourceDevicesQuery } from './useResourceDevicesQuery';
+import { isAccessDenied, usesMatter, useResourceDevicesQuery } from './useResourceDevicesQuery';
 
 /** Drawer body of the resource page's Matter tile: every device the resource's flows use, removed ones included. */
 export function ResourceDevices({ resourceId }: Readonly<{ resourceId: number }>) {
@@ -13,7 +13,7 @@ export function ResourceDevices({ resourceId }: Readonly<{ resourceId: number }>
   const query = useResourceDevicesQuery(resourceId, canRead);
   const { t } = useMatterTranslations();
   // Unmount even cached data on permission loss. The endpoint enforces the permission on its own.
-  if (!canRead || !query.data || !usesMatter(query.data)) return null;
+  if (!canRead || isAccessDenied(query.error) || !query.data || !usesMatter(query.data)) return null;
   const data = query.isError ? withUnknownHealth(query.data) : query.data;
   return (
     <div className="mt:flex mt:flex-col mt:gap-3">
