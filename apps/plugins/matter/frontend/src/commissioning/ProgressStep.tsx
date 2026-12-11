@@ -59,12 +59,14 @@ export function ProgressStep({
           );
         })}
       </ol>
-      <p className="mt:text-sm mt:text-muted">
-        {t(session.bluetooth ? 'commissioning.progress.bluetoothHint' : 'commissioning.progress.hint')}
-      </p>
-      {offerBluetooth && (
+      {/* One hint: a network attempt that may continue over Bluetooth says that instead of how long it takes. */}
+      {offerBluetooth ? (
         <p className="mt:text-sm mt:text-muted" data-cy="matter-progress-bluetooth-fallback">
           {t('commissioning.progress.bluetoothFallback')}
+        </p>
+      ) : (
+        <p className="mt:text-sm mt:text-muted">
+          {t(session.bluetooth ? 'commissioning.progress.bluetoothHint' : 'commissioning.progress.hint')}
         </p>
       )}
       <div className="mt:flex mt:flex-wrap mt:gap-2">

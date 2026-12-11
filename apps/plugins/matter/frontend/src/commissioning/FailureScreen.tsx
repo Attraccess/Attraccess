@@ -108,7 +108,7 @@ export function FailureScreen({
             {t('commissioning.failure.openDevice')}
           </Button>
         )}
-        {(code === 'interrupted' || (code === 'already_commissioned' && !existingNodeId)) && (
+        {(code === 'interrupted' || code === 'timeout' || (code === 'already_commissioned' && !existingNodeId)) && (
           <Button
             variant="secondary"
             onPress={() => navigate(matterTabPath('devices'))}

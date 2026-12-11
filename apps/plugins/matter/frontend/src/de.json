@@ -208,8 +208,9 @@
       "start": "Gerät hinzufügen",
       "problem": {
         "empty": "Gib den Einrichtungscode ein.",
-        "format": "Das ist kein Matter-Einrichtungscode. Er beginnt mit MT: oder hat 11 oder 21 Ziffern.",
-        "checksum": "Eine Ziffer stimmt nicht. Prüfe die Nummer auf einen Tippfehler."
+        "format": "Das ist kein Einrichtungscode. Prüfe ihn auf Tippfehler.",
+        "checksum": "Eine Ziffer stimmt nicht. Prüfe die Nummer auf einen Tippfehler.",
+        "qr": "Dieser QR-Code ist unvollständig. Scanne ihn erneut oder tippe die 11- oder 21-stellige Nummer ein."
       },
       "title": "Gerät hinzufügen",
       "failed": "Konnte nicht starten",
@@ -242,7 +243,7 @@
       "cancelConfirm": "Abbrechen",
       "cancelKeep": "Weitermachen",
       "cancelTitle": "Hinzufügen abbrechen?",
-      "cancelText": "Du kannst mit dem Code neu starten.",
+      "cancelText": "Du kannst es mit dem Code erneut versuchen.",
       "pollError": "Der Fortschritt konnte nicht geladen werden",
       "step": {
         "discovering": "Gerät finden",
@@ -263,11 +264,11 @@
       "cancelFailed": "Abbrechen fehlgeschlagen",
       "current": "Aktueller Schritt: {{step}}",
       "bluetoothHint": "Das kann einige Minuten dauern. Lass diese Seite offen und das Gerät in der Nähe.",
-      "bluetoothFallback": "Nach einer Minute nicht gefunden? Dann geht es über Bluetooth weiter.",
+      "bluetoothFallback": "Wird das Gerät nicht innerhalb einer Minute gefunden, geht es über Bluetooth weiter.",
       "useBluetooth": "Jetzt Bluetooth nutzen"
     },
     "failure": {
-      "again": "Neu versuchen",
+      "again": "Erneut versuchen",
       "openDevices": "Geräte öffnen",
       "unknown": {
         "title": "Hinzufügen fehlgeschlagen",
@@ -321,7 +322,7 @@
       },
       "network_unsupported": {
         "title": "Dieses Gerät kann kein WLAN",
-        "text": "Es hat weder WLAN noch einen Netzwerkanschluss, wie ein reines Thread-Gerät. Solche Geräte kann Attraccess noch nicht hinzufügen."
+        "text": "Es hat weder WLAN noch einen Netzwerkanschluss. Solche Geräte kann Attraccess noch nicht hinzufügen."
       },
       "wifi_failed": {
         "title": "Das Gerät konnte sich nicht mit dem WLAN verbinden",
@@ -347,7 +348,7 @@
       "risk": "Dieses Gerät konnte nicht verifiziert werden. Es kann gefälscht oder unsicher sein. Füge es nur auf einem Testsystem hinzu, wenn du es selbst gebaut hast oder ihm vertraust. Das wird im Audit-Log festgehalten.",
       "findings": "Befunde:",
       "acknowledge": "Ich verstehe das Risiko.",
-      "confirm": "Trotzdem hinzufügen",
+      "confirm": "Ohne Verifizierung hinzufügen",
       "failed": "Konnte nicht neu starten"
     },
     "finish": {
@@ -396,7 +397,6 @@
           "signal": "Signal"
         },
         "listFailed": "Die Reader konnten nicht geladen werden",
-        "only": "Reader: {{reader}}",
         "noneAvailable": "Gerade ist kein Reader erreichbar. Prüfe, ob er an und aktuell ist.",
         "signal": {
           "strong": "Stark",
@@ -406,12 +406,12 @@
         }
       },
       "scanError": {
-        "reader_busy": "Der Reader ist beschäftigt. Versuch es gleich noch einmal.",
+        "reader_busy": "Der Reader ist beschäftigt. Such gleich noch einmal.",
         "reader_offline": "Der Reader ist offline. Prüfe Strom und Netzwerk.",
-        "reader_firmware": "Der Reader braucht zuerst ein Firmware-Update.",
+        "reader_firmware": "Die Software des Readers ist zu alt. Bitte einen Administrator, Attraccess zu aktualisieren; der Reader aktualisiert sich dann selbst.",
         "reader_access_denied": "Dieser Reader erlaubt Plugins kein Bluetooth mehr. Ein Administrator kann es wieder einschalten.",
         "ble_unavailable": "Auf diesem Server ist Bluetooth nicht verfügbar.",
-        "carrier_error": "Der Reader konnte nicht suchen. Versuch es erneut."
+        "carrier_error": "Der Reader hat nicht geantwortet. Such erneut."
       },
       "wifi": {
         "title": "WLAN für das Gerät",
@@ -422,27 +422,28 @@
         "passphraseInvalid": "Nutze 8 bis 63 Zeichen, oder lass es für ein offenes Netz leer."
       },
       "noCarrier": {
-        "title": "Bluetooth geht hier nicht",
+        "title": "Bluetooth lässt sich hier nicht nutzen",
         "body": "Öffne diese Seite in Chrome oder Edge, oder bitte einen Administrator, an einem Reader Bluetooth für Plugins zu erlauben.",
-        "insecure": "Bluetooth im Browser braucht eine sichere Adresse (https://) für Attraccess. Frag einen Administrator oder nutze einen Reader."
+        "insecure": "Bluetooth im Browser braucht die sichere Adresse von Attraccess. Frag einen Administrator."
       },
-      "searchNetwork": "Stattdessen im Netzwerk suchen",
+      "searchNetwork": "Es ist schon in meinem Netzwerk",
       "mismatch": "Das sieht nicht nach dem Gerät aus, zu dem der Code gehört. Wähle ein anderes.",
       "notFound": "Das Gerät hat im Netzwerk nicht geantwortet, deshalb geht es über Bluetooth weiter.",
       "via": {
         "browser": "Verbindung über diesen Browser.",
-        "reader": "Verbindung über einen Attractap-Reader."
+        "reader": "Verbindung über einen Attractap-Reader.",
+        "readerNamed": "Verbindung über den Reader „{{reader}}“."
       },
       "use": {
         "browser": "Stattdessen diesen Browser nutzen",
         "reader": "Stattdessen einen Reader nutzen"
       },
-      "chooseAndStart": "Gerät wählen und starten"
+      "chooseAndStart": "Gerät wählen und hinzufügen"
     },
     "carrier": {
       "reader_busy": "Der Reader war beschäftigt. Versuch es gleich noch einmal.",
       "reader_offline": "Der Reader ist offline gegangen. Prüfe Strom und Netzwerk und versuch es erneut.",
-      "reader_firmware": "Der Reader braucht zuerst ein Firmware-Update.",
+      "reader_firmware": "Die Software des Readers ist zu alt. Bitte einen Administrator, Attraccess zu aktualisieren; der Reader aktualisiert sich dann selbst.",
       "reader_access_denied": "Dieser Reader erlaubt Plugins kein Bluetooth mehr. Ein Administrator kann es wieder einschalten.",
       "out_of_range": "Das Gerät war außer Reichweite. Bring den Reader oder diesen Computer näher und versuch es erneut.",
       "endpoint_conflict": "Ein anderes Plugin nutzt dieses Gerät an diesem Reader. Entferne es dort und versuch es erneut.",

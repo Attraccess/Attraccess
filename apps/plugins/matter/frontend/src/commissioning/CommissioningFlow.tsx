@@ -8,6 +8,7 @@ import { bluetoothCarrierUsable, browserBluetoothSupport } from './bluetooth/blu
 import { BluetoothStep, type BluetoothReason } from './bluetooth/BluetoothStep';
 import { useBleReaders } from './bluetooth/useBleReaders';
 import { useBrowserRelay } from './bluetooth/useBrowserRelay';
+import { forgetWifiName } from './bluetooth/wifiNameMemory';
 import type { MatterBluetoothDevice } from './bluetooth/webBluetoothTypes';
 import { continuesOverBluetooth, type BluetoothFallback } from './bluetoothFallback';
 import { CodeEntryStep } from './CodeEntryStep';
@@ -72,6 +73,8 @@ export function CommissioningFlow({ state }: Readonly<{ state: CommissioningStat
     if (!overridePossible || (!isActive(session) && !attestationFailed)) setRetained(null);
   }, [session, attestationFailed, mayOverride]);
   useEffect(() => () => setRetained(null), []);
+  // The remembered Wi-Fi name lives as long as this page: a sign-out leaves it, so the next person starts empty.
+  useEffect(() => forgetWifiName, []);
 
   /** A network attempt that ended so that it continues over Bluetooth; decided here so no failure frame shows. */
   const fallingBack = continuesOverBluetooth(session, fallback);

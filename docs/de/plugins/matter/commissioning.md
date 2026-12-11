@@ -41,14 +41,14 @@ Ein Einrichtungscode wird nie über unverschlüsseltes HTTP an einen anderen Rec
 
 Einen Weg müssen Sie nicht wählen: Wie ein Smartphone entscheidet Attraccess anhand des Codes.
 
-- **Ein QR-Code** sagt, wie sein Gerät zu finden ist. Nennt er nur Bluetooth, öffnet sich sofort der [Bluetooth-Schritt](#inbetriebnahme-über-bluetooth), ohne die Minute Netzwerksuche, und das Netzwerk wird nicht durchsucht, außer Sie wählen dort **Stattdessen im Netzwerk suchen** (für ein Gerät, das schon in Ihrem Netzwerk oder im Thread-Netz ist, obwohl sein Aufkleber nur Bluetooth nennt). Nennt er das IP-Netzwerk, beginnt die Inbetriebnahme im Netzwerk; nennt er zusätzlich Bluetooth, folgt Bluetooth, wenn das Gerät dort nicht gefunden wird. Ein QR-Code, der keins von beiden nennt (nur Soft-AP, Wi-Fi PAF oder NFC, oder gar nichts), wird wie ein manueller Code behandelt.
+- **Ein QR-Code** sagt, wie sein Gerät zu finden ist. Nennt er nur Bluetooth, öffnet sich sofort der [Bluetooth-Schritt](#inbetriebnahme-über-bluetooth), ohne die Minute Netzwerksuche, und das Netzwerk wird nicht durchsucht, außer Sie wählen dort **Es ist schon in meinem Netzwerk** (für ein Gerät, das schon in Ihrem Netzwerk oder im Thread-Netz ist, obwohl sein Aufkleber nur Bluetooth nennt). Nennt er das IP-Netzwerk, beginnt die Inbetriebnahme im Netzwerk; nennt er zusätzlich Bluetooth, folgt Bluetooth, wenn das Gerät dort nicht gefunden wird. Ein QR-Code, der keins von beiden nennt (nur Soft-AP, Wi-Fi PAF oder NFC, oder gar nichts), wird wie ein manueller Code behandelt.
 - **Ein manueller Code** (11 oder 21 Ziffern) sagt darüber nichts. Die Inbetriebnahme beginnt im Netzwerk. Antwortet das Gerät dort nicht (`device_not_found`, nach etwa einer Minute Suche), folgt statt des Fehlers von selbst, ohne Klick, der Bluetooth-Schritt, mit einem einzeiligen Hinweis, dass das Gerät im Netzwerk nicht geantwortet hat.
 
-Solange ein Netzwerkversuch, der über Bluetooth weitergehen kann, das Gerät noch sucht, sagt der Fortschrittsschritt „Nach einer Minute nicht gefunden? Dann geht es über Bluetooth weiter.“ und bietet **Jetzt Bluetooth nutzen** an: Das bricht den Netzwerkversuch ab und öffnet sofort den Bluetooth-Schritt, mit demselben Code.
+Solange ein Netzwerkversuch, der über Bluetooth weitergehen kann, das Gerät noch sucht, sagt der Fortschrittsschritt statt „Das kann einige Minuten dauern.“ „Wird das Gerät nicht innerhalb einer Minute gefunden, geht es über Bluetooth weiter.“ und bietet **Jetzt Bluetooth nutzen** an: Das bricht den Netzwerkversuch ab und öffnet sofort den Bluetooth-Schritt, mit demselben Code.
 
 Jeder Versuch ist eigenständig: Der Netzwerkversuch endet und wird als `device_not_found` protokolliert (oder als `cancelled` nach **Jetzt Bluetooth nutzen**), danach hat der Bluetooth-Versuch, sobald er gestartet ist, ein eigenes Zeitlimit. Jeden anderen Fehler des Netzwerkversuchs zeigt die Fehleransicht.
 
-Der Bluetooth-Weg behandelt nur WLAN-Geräte. Er wird angeboten, wenn der Server Bluetooth für Plugins hat und etwas auf der Seite es tragen kann: dieser Browser oder ein verfügbarer Reader. Sonst geht jeder Code den Netzwerkweg, und ein QR-Code, der nur Bluetooth nennt, öffnet einen Bluetooth-Schritt ohne Felder, der nur sagt, was fehlt: die Seite in Chrome oder Edge öffnen (oder, wenn die Seite nicht über HTTPS geöffnet ist, über eine sichere `https://`-Adresse), oder ein Administrator schaltet an einem Reader **Bluetooth-Nutzung durch Plugins erlauben** ein. Auch dort gibt es **Stattdessen im Netzwerk suchen**. Sind Reader eingerichtet, aber keiner erreichbar, sagt er zusätzlich „Gerade ist kein Reader erreichbar“; konnte der Server seine Readerliste nicht lesen, sagt er das, mit der Ursache.
+Der Bluetooth-Weg behandelt nur WLAN-Geräte. Er wird angeboten, wenn der Server Bluetooth für Plugins hat und etwas auf der Seite es tragen kann: dieser Browser oder ein verfügbarer Reader. Sonst geht jeder Code den Netzwerkweg, und ein QR-Code, der nur Bluetooth nennt, öffnet einen Bluetooth-Schritt ohne Felder, der nur sagt, was fehlt: die Seite in Chrome oder Edge öffnen, oder ein Administrator schaltet an einem Reader **Bluetooth-Nutzung durch Plugins erlauben** ein. Ist die Seite nicht über HTTPS geöffnet, verlangt er stattdessen die sichere Adresse von Attraccess. Auch dort gibt es **Es ist schon in meinem Netzwerk**. Sind Reader eingerichtet, aber keiner erreichbar, sagt er zusätzlich „Gerade ist kein Reader erreichbar“; konnte der Server seine Readerliste nicht lesen, sagt er das, mit der Ursache.
 
 Der Bluetooth-Ausweg lebt nur im Arbeitsspeicher der Seite. Wird die Seite während eines Netzwerkversuchs neu geladen, zeigt ein `device_not_found` die Fehleransicht; wo Bluetooth nutzbar ist, bietet sie **Bluetooth versuchen** an. Das führt zum Code-Schritt zurück: Geben Sie den Code erneut ein, geht er direkt zum Bluetooth-Schritt.
 
@@ -58,7 +58,7 @@ Setup- und Freigabecodes existieren nur im Arbeitsspeicher. Sie reisen im Body e
 
 ### Wenn etwas schiefgeht
 
-Jeder Fehler hat eine eigene Ansicht mit einem kurzen Satz, was zu tun ist. Ein Fehler des Bluetooth-Trägers zeigt an dessen Stelle seinen [Grund](#träger-nicht-verfügbar). Die Ansichten bieten **Neu versuchen**, das zum Code-Schritt zurückführt, und wo es hilft eine Schaltfläche zum Gerät oder zu **Geräte**. Befundtypen der Attestierung stehen nicht in der Ansicht; der Dialog des Entwicklungs-Overrides nennt sie.
+Jeder Fehler hat eine eigene Ansicht mit einem kurzen Satz, was zu tun ist. Ein Fehler des Bluetooth-Trägers zeigt an dessen Stelle seinen [Grund](#träger-nicht-verfügbar). Die Ansichten bieten **Erneut versuchen**, das zum Code-Schritt zurückführt, und wo es hilft eine Schaltfläche zum Gerät oder zu **Geräte**. Befundtypen der Attestierung stehen nicht in der Ansicht; der Dialog des Entwicklungs-Overrides nennt sie.
 
 | Fehlercode             | Ansicht                                            | Bedeutung                                                                                                                                                                | Was zu tun ist                                                                                                                                                                             |
 | ---------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -83,7 +83,7 @@ Es läuft immer nur eine Inbetriebnahme, Entfernung, Freigabe oder Fabric-Anlage
 
 ### Unterbrechung heißt Neustart
 
-Ein Versuch wird nie fortgesetzt. Startet der Sidecar oder das Plugin neu, bricht das Netzwerk ab oder läuft die Zeit ab, endet er als **unterbrochen** und wird im Audit-Log festgehalten. Auf dem Bluetooth-Weg beendet ihn auch der Verlust des Trägers: Schließen oder Neuladen des Tabs, der die Verbindung trägt, eine Abmeldung oder ein Reader, der wegfällt. Der Tab sendet alle 5 Sekunden ein Lebenszeichen; bleibt es etwa 10 Sekunden aus, endet der Versuch. Die Bluetooth-Sitzung des Readers und sein temporärer Endpunkt enden mit dem Versuch. Das Gerät rollt eine teilweise Einrichtung selbst zurück. Wählen Sie **Neu versuchen** und geben Sie den Code erneut ein. Ist das Gerät kurz vor der Unterbrechung noch beigetreten, steht es in der Geräteliste; sehen Sie also zuerst unter **Geräte** nach.
+Ein Versuch wird nie fortgesetzt. Startet der Sidecar oder das Plugin neu, bricht das Netzwerk ab oder läuft die Zeit ab, endet er als **unterbrochen** und wird im Audit-Log festgehalten. Auf dem Bluetooth-Weg beendet ihn auch der Verlust des Trägers: Schließen oder Neuladen des Tabs, der die Verbindung trägt, eine Abmeldung oder ein Reader, der wegfällt. Der Tab sendet alle 5 Sekunden ein Lebenszeichen; bleibt es etwa 10 Sekunden aus, endet der Versuch. Die Bluetooth-Sitzung des Readers und sein temporärer Endpunkt enden mit dem Versuch. Das Gerät rollt eine teilweise Einrichtung selbst zurück. Wählen Sie **Erneut versuchen** und geben Sie den Code erneut ein. Ist das Gerät kurz vor der Unterbrechung noch beigetreten, steht es in der Geräteliste; sehen Sie also zuerst unter **Geräte** nach.
 
 ### Das Gerät benennen
 
@@ -111,7 +111,7 @@ Der Bluetooth-Schritt mit der Überschrift **Über Bluetooth hinzufügen** ist e
 - **Dieser Browser** wird genutzt, wo Web Bluetooth funktioniert. Er verbindet sich direkt mit dem Gerät.
 - **Ein Attractap-Reader** (oder eine [BLE-Bridge](attractap/ble-bridge.md)) in der Nähe des Geräts wird sonst genutzt.
 
-Nur wenn beides geht, bietet der Schritt einen Wechsel an: **Stattdessen einen Reader nutzen** oder **Stattdessen diesen Browser nutzen**. **Zurück** führt zum Code (er bleibt im Feld), und für einen QR-Code, der nur Bluetooth nennt, gibt es **Stattdessen im Netzwerk suchen**.
+Nur wenn beides geht, bietet der Schritt einen Wechsel an: **Stattdessen einen Reader nutzen** oder **Stattdessen diesen Browser nutzen**. **Zurück** führt zum Code (er bleibt im Feld), und für einen QR-Code, der nur Bluetooth nennt, gibt es **Es ist schon in meinem Netzwerk**.
 
 Beide übertragen dieselbe verschlüsselte Matter-Sitzung; nur der Träger unterscheidet sich. Die Inbetriebnahme führt immer der Sidecar aus. Der Browser reicht die verschlüsselten Bytes weiter und sieht keine Fabric-Zugangsdaten; auch der Reader sieht sie nie.
 
@@ -125,13 +125,13 @@ Beide übertragen dieselbe verschlüsselte Matter-Sitzung; nur der Träger unter
 
 Der Browser-Weg braucht einen sicheren Kontext; öffnen Sie die Seite daher über HTTPS oder auf `localhost`. Kann der Browser kein Web Bluetooth, wird ein Reader genutzt; gibt es auch keinen, sagt der Schritt, was zu tun ist (siehe [Das Gerät erreichen](#das-gerät-erreichen)). Ein Browser mit Web Bluetooth, der nicht Chromium ist, zeigt „Dieser Browser klappt vielleicht nicht. Am besten gehen Chrome oder Edge.“
 
-Geben Sie das WLAN ein und wählen Sie **Gerät wählen und starten**. Das öffnet die Geräteauswahl des Browsers, gefiltert auf Matter-Geräte; dieser Klick ist der, den Chrome verlangt. Sobald Sie das Gerät wählen, startet die Inbetriebnahme. Kann der Browser die Werbedaten des gewählten Geräts lesen und nennen sie ein anderes Gerät als der Code, startet nichts: Der Schritt sagt, dass das Gerät nicht nach dem aussieht, zu dem der Code gehört, und dieselbe Schaltfläche wählt erneut. Eine geschlossene Auswahl oder eine blockierte Bluetooth-Berechtigung wird ebenso genannt.
+Geben Sie das WLAN ein und wählen Sie **Gerät wählen und hinzufügen**. Das öffnet die Geräteauswahl des Browsers, gefiltert auf Matter-Geräte; dieser Klick ist der, den Chrome verlangt. Sobald Sie das Gerät wählen, startet die Inbetriebnahme. Kann der Browser die Werbedaten des gewählten Geräts lesen und nennen sie ein anderes Gerät als der Code, startet nichts: Der Schritt sagt, dass das Gerät nicht nach dem aussieht, zu dem der Code gehört, und dieselbe Schaltfläche wählt erneut. Eine geschlossene Auswahl oder eine blockierte Bluetooth-Berechtigung wird ebenso genannt.
 
 ### WLAN-Zugangsdaten
 
 Der Bluetooth-Weg fragt nach dem WLAN, dem das Gerät beitreten soll: **WLAN-Name** (SSID) und **WLAN-Passwort**.
 
-- Beide bleiben nur für diesen einen Versuch im Arbeitsspeicher. Den zuletzt genutzten WLAN-Namen behält die Seite im Arbeitsspeicher und füllt ihn beim nächsten Gerät vor, bis zum Neuladen; das Passwort nie.
+- Beide bleiben nur für diesen einen Versuch im Arbeitsspeicher. Den zuletzt genutzten WLAN-Namen behält die Seite im Arbeitsspeicher und füllt ihn beim nächsten Gerät vor, bis Sie die Seite verlassen (auch durch Neuladen oder Abmelden); das Passwort nie.
 - Sie reisen nur im Body der Inbetriebnahme-Anfrage, nie in einer URL.
 - Der Sidecar nutzt sie nur innerhalb der verschlüsselten PASE-Sitzung. Er speichert sie nie, schreibt sie nie ins Audit-Log oder in Logs, und sie erscheinen in keinem Ereignis, keiner Fehlermeldung und keinem Browser-Speicher.
 - Das Passwortfeld ist maskiert und hat eine Anzeigen-Schaltfläche. Es wird nie vorausgefüllt. Die meisten Geräte brauchen ein 2,4-GHz-Netz.
@@ -141,9 +141,9 @@ Der Bluetooth-Weg fragt nach dem WLAN, dem das Gerät beitreten soll: **WLAN-Nam
 
 Nur Reader und Bridges mit **Bluetooth-Nutzung durch Plugins erlauben** werden genutzt; ist der Schalter aus, erscheint ein Reader gar nicht. Eine [Bridge](attractap/ble-bridge.md) startet mit eingeschaltetem Schalter; an einem Reader schaltet ein Administrator ihn im Reader-Editor ein. Ein aufgeführter Reader, der offline ist oder dessen Firmware überhaupt kein Bluetooth für Plugins kann, ist deaktiviert, mit dem Hinweis „Offline oder braucht ein Update“; ist kein Reader verfügbar, sagt der Schritt „Gerade ist kein Reader erreichbar“. Ein Reader, dessen Firmware Bluetooth für Plugins kann, aber zu alt ist, um BLE-Service-Daten zu melden, steht als verfügbar in der Liste: Seine Suche schlägt fehl und fordert zum Firmware-Update per OTA auf (siehe [Firmware-Anforderungen](#firmware-anforderungen)).
 
-1. Mit einem verfügbaren Reader oder einer Bridge wird dieser genutzt („Reader: Werkstatt“) und sucht sofort. Mit mehreren wählen Sie einen, und er sucht. Eine Suche dauert bis zu 10 Sekunden; **Erneut suchen** wiederholt sie.
+1. Mit einem verfügbaren Reader oder einer Bridge wird dieser genutzt, im Schritt benannt („Verbindung über den Reader „Werkstatt“.“), und sucht sofort. Mit mehreren wählen Sie einen, und er sucht. Eine Suche dauert bis zu 10 Sekunden; **Erneut suchen** wiederholt sie.
 2. Die Liste zeigt jedes Gerät und sein Signal (**Stark**, **Mittel** oder **Schwach**), das stärkste oben. Geräte, deren Diskriminator zum Einrichtungscode passt, sind mit **Passt zum Code** markiert: Ein QR-Code nennt den vollen Diskriminator, ein manueller (numerischer) Code nur dessen obere 4 Bit, daher können bei einem manuellen Code mehrere Geräte passen. Passt genau ein Gerät, wird es vorausgewählt und mit **Gewählt** markiert.
-3. Ein anderes Gerät wählen Sie, indem Sie seine Zeile drücken (oder **Dieses Gerät wählen** im Menü der Zeile). Geben Sie das WLAN ein und wählen Sie **Gerät hinzufügen**. Der Reader verbindet sich mit dem Gerät und trägt die Sitzung. Passt das gewählte Gerät nicht zum Code, sagt die Seite, dass es nicht nach dem Gerät aussieht, zu dem der Code gehört.
+3. Ein anderes Gerät wählen Sie, indem Sie seine Zeile drücken (oder **Dieses Gerät wählen** im Menü der Zeile). Geben Sie das WLAN ein und wählen Sie **Gerät hinzufügen**. Der Reader verbindet sich mit dem Gerät und trägt die Sitzung. Passt das gewählte Gerät nicht zum Code, bleibt **Gerät hinzufügen** gesperrt, und die Seite sagt, dass es nicht nach dem Gerät aussieht, zu dem der Code gehört, wie auf dem Browser-Weg.
 
 Hat der Server Bluetooth für Plugins, konnte aber seine Reader-Liste nicht lesen, bietet die Seite Bluetooth trotzdem über diesen Browser an; einen Wechsel zu einem Reader bietet sie dann nicht an.
 
@@ -159,17 +159,17 @@ Der Browser überträgt nur die BTP-Bytes derselben verschlüsselten Sitzung. Ei
 
 Ein Bluetooth-Versuch, dessen Träger das Gerät nicht erreicht, endet als `carrier_unavailable`; eine später verlorene Verbindung endet als `ble_disconnected`. Die Fehleransicht nennt den Grund:
 
-| Grund                  | Bedeutung                                                                                 | Was zu tun ist                                                                  |
-| ---------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `reader_busy`          | Der Reader führt eine Bluetooth-Aufgabe eines anderen Plugins aus; nichts wird eingereiht | Kurz warten, dann neu starten                                                   |
-| `reader_offline`       | Reader oder Bridge sind nicht mit dem Server verbunden                                    | Netzwerk prüfen, dann neu starten                                               |
-| `reader_firmware`      | Die Firmware kann keine BLE-Service-Daten melden (`no-service-data`)                      | Reader oder Bridge per OTA (über das Netzwerk) aktualisieren, dann neu starten  |
-| `reader_access_denied` | **Bluetooth-Nutzung durch Plugins erlauben** ist aus oder wurde inzwischen ausgeschaltet  | Im Reader-Editor einschalten, dann neu starten                                  |
-| `out_of_range`         | Das Gerät wurde nicht gefunden, oder die Verbindung schlug fehl                           | Reader, Bridge oder Computer näher heranrücken, Signal prüfen, dann neu starten |
-| `endpoint_conflict`    | Ein anderes Plugin nutzt die Adresse des Geräts an diesem Reader bereits                  | Dort entfernen, dann neu starten                                                |
-| `browser_failed`       | Der Browser konnte die GATT-Verbindung zum Gerät nicht öffnen                             | Prüfen, ob Bluetooth an ist und das Gerät im Kopplungsmodus, dann neu starten   |
-| `browser_gone`         | Der Tab, der die Verbindung trug, wurde geschlossen, neu geladen oder abgemeldet          | Neu starten und den Tab offen lassen                                            |
-| jeder andere           | Der Träger hat das Gerät verloren                                                         | Gerät wieder in den Kopplungsmodus versetzen, nah halten, dann neu starten      |
+| Grund                  | Bedeutung                                                                                 | Was zu tun ist                                                                           |
+| ---------------------- | ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `reader_busy`          | Der Reader führt eine Bluetooth-Aufgabe eines anderen Plugins aus; nichts wird eingereiht | Kurz warten, dann neu starten                                                            |
+| `reader_offline`       | Reader oder Bridge sind nicht mit dem Server verbunden                                    | Netzwerk prüfen, dann neu starten                                                        |
+| `reader_firmware`      | Die Firmware kann keine BLE-Service-Daten melden (`no-service-data`)                      | Attraccess aktualisieren; Reader oder Bridge aktualisieren sich dann selbst. Neu starten |
+| `reader_access_denied` | **Bluetooth-Nutzung durch Plugins erlauben** ist aus oder wurde inzwischen ausgeschaltet  | Im Reader-Editor einschalten, dann neu starten                                           |
+| `out_of_range`         | Das Gerät wurde nicht gefunden, oder die Verbindung schlug fehl                           | Reader, Bridge oder Computer näher heranrücken, Signal prüfen, dann neu starten          |
+| `endpoint_conflict`    | Ein anderes Plugin nutzt die Adresse des Geräts an diesem Reader bereits                  | Dort entfernen, dann neu starten                                                         |
+| `browser_failed`       | Der Browser konnte die GATT-Verbindung zum Gerät nicht öffnen                             | Prüfen, ob Bluetooth an ist und das Gerät im Kopplungsmodus, dann neu starten            |
+| `browser_gone`         | Der Tab, der die Verbindung trug, wurde geschlossen, neu geladen oder abgemeldet          | Neu starten und den Tab offen lassen                                                     |
+| jeder andere           | Der Träger hat das Gerät verloren                                                         | Gerät wieder in den Kopplungsmodus versetzen, nah halten, dann neu starten               |
 
 Ein `wrong_device`-Fehler bedeutet, dass Diskriminator, Hersteller oder Produkt des gewählten Geräts nicht zum Einrichtungscode passen. Die Browser-Auswahl zeigt keinen Diskriminator; auf dem Browser-Weg fällt das daher oft erst bei PASE auf, als `pase_failed`.
 
@@ -191,11 +191,11 @@ Der Sidecar bringt einen Schnappschuss der Produktions-Zertifikatswurzeln des CS
 
 Entwicklungsgeräte tragen meist Testzertifikate und scheitern an der Attestierung. Dafür kann ein Betreiber am Sidecar `MATTER_SIDECAR_ALLOW_ATTESTATION_OVERRIDE=true` setzen. Standard ist aus, und der Sidecar schreibt beim Start eine Warnung ins Log, wenn es an ist. **Lassen Sie die Variable in Produktion ungesetzt.**
 
-Bei gesetztem Flag bietet die Ansicht „Das Gerät konnte nicht verifiziert werden“ **Trotzdem hinzufügen (Entwicklungs-Override)** an. Das braucht:
+Bei gesetztem Flag bietet die Ansicht „Das Gerät konnte nicht verifiziert werden“ **Trotzdem hinzufügen (nur Entwicklung)** an. Das braucht:
 
 - das Flag am Sidecar,
 - `matter.devices.commission` **und** `matter.devices.manage`,
-- eine ausdrückliche Risikobestätigung für jeden Versuch: **Ich verstehe das Risiko und möchte dieses Gerät ohne Verifizierung hinzufügen** ankreuzen und **Trotzdem hinzufügen** wählen.
+- eine ausdrückliche Risikobestätigung für jeden Versuch: **Ich verstehe das Risiko.** ankreuzen und **Ohne Verifizierung hinzufügen** wählen.
 
 Ein fehlgeschlagener Versuch endet immer. Der Override startet einen **neuen** Versuch mit der Bestätigung. Sie geben den Code nicht erneut ein: Der Browser sendet den Code, den er vom gescheiterten Versuch noch im Arbeitsspeicher hält, erneut. Er speichert ihn nie. Das Gerät wird dann mit Attestierung **nicht verifiziert** hinzugefügt, und die Geräteseite weist auf den Override hin. Der Override wird als gefährliche Aktion mit den Befundtypen auditiert.
 

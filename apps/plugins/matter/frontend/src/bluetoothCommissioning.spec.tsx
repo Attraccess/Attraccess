@@ -296,8 +296,10 @@ describe('the transport follows from the code', () => {
     });
     const user = await enterCode(MANUAL_11);
     expect(await screen.findByTestId('matter-progress-bluetooth-fallback')).toHaveTextContent(
-      'Not found within a minute? Attraccess continues over Bluetooth.',
+      'If the device is not found within a minute, Attraccess switches to Bluetooth.',
     );
+    // One hint only: the fallback line replaces "This can take a few minutes."
+    expect(screen.getByTestId('matter-progress-step')).not.toHaveTextContent('This can take a few minutes.');
     await user.click(screen.getByTestId('matter-progress-use-bluetooth'));
     await waitFor(() => expect(commissioning.cancelSession).toHaveBeenCalled());
     // Still running: the offer stays pending instead of being offered again.
@@ -399,7 +401,8 @@ describe('the transport follows from the code', () => {
     const user = await enterCode(QR_PAYLOAD);
     const noCarrier = await screen.findByTestId('matter-bluetooth-no-carrier');
     // jsdom is no secure context: the page says what to ask for, in plain words.
-    expect(noCarrier).toHaveTextContent('secure address (https://)');
+    expect(noCarrier).toHaveTextContent('needs the secure address of Attraccess');
+    expect(noCarrier).not.toHaveTextContent('https://');
     // No reader is set up: the text above already says to use one, so no second notice repeats it.
     expect(screen.queryByTestId('matter-reader-none')).not.toBeInTheDocument();
     // Nothing that cannot work is shown: no Wi-Fi fields, no start.
@@ -470,7 +473,7 @@ describe('the reader path', () => {
     expect(screen.getByTestId('matter-bluetooth-carrier')).toHaveAttribute('data-carrier', 'reader');
     expect(screen.queryByTestId('matter-bluetooth-carrier-switch')).not.toBeInTheDocument();
     // One reader is available (the other is offline): it is used and scanned without a choice.
-    expect(screen.getByTestId('matter-reader-only')).toHaveTextContent('Reader: Workshop');
+    expect(screen.getByTestId('matter-bluetooth-carrier')).toHaveTextContent('Connects through the reader “Workshop”.');
     expect(screen.queryByTestId('matter-reader-choice')).not.toBeInTheDocument();
     await waitFor(() => expect(bluetooth.scanBleReader).toHaveBeenCalledWith(1), SLOW);
     const row = await screen.findByTestId(`matter-reader-device-${DEVICE}`, {}, SLOW);
@@ -516,7 +519,7 @@ describe('the reader path', () => {
     await screen.findByTestId(`matter-reader-device-${DEVICE}`);
   });
 
-  it('warns when the chosen device does not fit the code', async () => {
+  it('holds back a chosen device that does not fit the code, as the browser path does', async () => {
     bluetooth.scanBleReader.mockResolvedValue({
       devices: [{ address: DEVICE, addressType: 'random', rssi: -58, discriminator: 0x123, vendorId: 1, productId: 2 }],
     });
@@ -527,6 +530,12 @@ describe('the reader path', () => {
     expect(await screen.findByTestId('matter-reader-mismatch')).toHaveTextContent(
       'This does not look like the device the code belongs to.',
     );
+    await fill(user, 'matter-wifi-ssid-input', SSID);
+    await fill(user, 'matter-wifi-passphrase-input', PASSPHRASE);
+    expect(screen.getByTestId('matter-bluetooth-start')).toBeDisabled();
+    await user.keyboard('{Enter}');
+    // Only the network attempt before the Bluetooth step was started.
+    expect(commissioning.startCommissioning).toHaveBeenCalledTimes(1);
   });
 
   it('chooses the only device that fits the code, and drops the choice for another reader', async () => {
@@ -539,7 +548,7 @@ describe('the reader path', () => {
     });
     const user = await openBluetoothStep();
     // Two available readers: the person picks one; nothing is scanned before.
-    expect(screen.queryByTestId('matter-reader-only')).not.toBeInTheDocument();
+    expect(screen.getByTestId('matter-bluetooth-carrier')).toHaveTextContent('Connects through an Attractap reader.');
     expect(bluetooth.scanBleReader).not.toHaveBeenCalled();
     await user.click(within(screen.getByTestId('matter-reader-1')).getByRole('radio'));
     expect(await screen.findByTestId('matter-reader-device-chosen', {}, SLOW)).toBeInTheDocument();
@@ -636,6 +645,28 @@ describe('the reader path', () => {
 
   it('prefills the Wi-Fi name used last on this page, never the password, and keeps neither in storage', async () => {
     const setItem = vi.spyOn(Storage.prototype, 'setItem');
+    // Network attempts find nothing; the Bluetooth attempt fails. The next attempt on this page keeps the network name.
+    const wifiFailed = session({ state: 'failed', step: 'network_setup', failure: { code: 'wifi_failed' } as never });
+    commissioning.startCommissioning.mockReset();
+    commissioning.startCommissioning.mockImplementation(async (request: { bluetooth?: unknown }) =>
+      request.bluetooth ? wifiFailed : notFound(),
+    );
+    const user = await enterCode(MANUAL_11);
+    await screen.findByTestId('matter-bluetooth-step', {}, SLOW);
+    await screen.findByTestId('matter-reader-device-chosen', {}, SLOW);
+    await fillWifi(user);
+    commissioning.getSession.mockResolvedValue(wifiFailed);
+    await user.click(screen.getByTestId('matter-bluetooth-start'));
+    await user.click(await screen.findByTestId('matter-failure-again', {}, SLOW));
+    await user.type(await screen.findByTestId('matter-code-input'), MANUAL_11);
+    await user.click(screen.getByTestId('matter-code-start'));
+    await screen.findByTestId('matter-bluetooth-step', {}, SLOW);
+    expect(screen.getByTestId('matter-wifi-ssid-input')).toHaveValue(SSID);
+    expect(screen.getByTestId('matter-wifi-passphrase-input')).toHaveValue('');
+    expect(setItem.mock.calls.flat().join(' ')).not.toMatch(new RegExp(`${SSID}|${PASSPHRASE}`));
+  });
+
+  it('forgets the Wi-Fi name when the page is left, so the next person signing in on this tab starts empty', async () => {
     const user = await openBluetoothStep();
     await screen.findByTestId('matter-reader-device-chosen', {}, SLOW);
     await fillWifi(user);
@@ -643,9 +674,7 @@ describe('the reader path', () => {
     await waitFor(() => expect(commissioning.startCommissioning).toHaveBeenCalledTimes(2), SLOW);
     cleanup();
     await openBluetoothStep();
-    expect(screen.getByTestId('matter-wifi-ssid-input')).toHaveValue(SSID);
-    expect(screen.getByTestId('matter-wifi-passphrase-input')).toHaveValue('');
-    expect(setItem.mock.calls.flat().join(' ')).not.toMatch(new RegExp(`${SSID}|${PASSPHRASE}`));
+    expect(screen.getByTestId('matter-wifi-ssid-input')).toHaveValue('');
   });
 });
 
@@ -672,7 +701,7 @@ describe('the browser path', () => {
     expect(screen.getByTestId('matter-bluetooth-carrier')).toHaveTextContent('Connects through this browser.');
     expect(screen.getByTestId('matter-bluetooth-carrier-switch')).toHaveTextContent('Use a reader instead');
     const start = screen.getByTestId('matter-bluetooth-start');
-    expect(start).toHaveTextContent('Choose device and start');
+    expect(start).toHaveTextContent('Choose device and add');
     expect(start).toBeDisabled();
     await fillWifi(user);
     await user.click(start);
@@ -699,6 +728,20 @@ describe('the browser path', () => {
     await fillWifi(user);
     await user.click(screen.getByTestId('matter-bluetooth-start'));
     expect(await screen.findByTestId(`matter-browser-problem-${problem}`)).toHaveTextContent(text);
+    expect(commissioning.startCommissioning).toHaveBeenCalledTimes(1);
+  });
+
+  it('while the chooser is open, neither Back nor the network can be chosen, and leaving starts nothing', async () => {
+    let choose: (device: unknown) => void = () => undefined;
+    const device = Object.assign(new EventTarget(), { id: 'abc', name: 'WAGO switch' });
+    chromium(() => new Promise((resolve) => (choose = resolve)));
+    const user = await openBluetoothStep();
+    await fillWifi(user);
+    await user.click(screen.getByTestId('matter-bluetooth-start'));
+    expect(screen.getByTestId('matter-bluetooth-back')).toBeDisabled();
+    cleanup();
+    choose(device);
+    await new Promise((resolve) => setTimeout(resolve, 20));
     expect(commissioning.startCommissioning).toHaveBeenCalledTimes(1);
   });
 
@@ -787,7 +830,7 @@ describe('progress and failures of a Bluetooth session', () => {
     ['wrong_device', undefined, 'choose the device the code belongs to'],
     ['network_unsupported', undefined, 'neither Wi-Fi nor a network cable'],
     ['carrier_unavailable', 'reader_busy', 'The reader was busy.'],
-    ['carrier_unavailable', 'reader_firmware', 'needs a firmware update first'],
+    ['carrier_unavailable', 'reader_firmware', 'Ask an administrator to update Attraccess'],
     ['carrier_unavailable', 'reader_access_denied', 'no longer allows plugins to use Bluetooth'],
     ['carrier_unavailable', 'out_of_range', 'out of range'],
     ['carrier_unavailable', 'endpoint_conflict', 'Another plugin'],

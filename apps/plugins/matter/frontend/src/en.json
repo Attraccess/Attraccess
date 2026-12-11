@@ -208,8 +208,9 @@
       "start": "Add device",
       "problem": {
         "empty": "Enter the setup code.",
-        "format": "This is not a Matter setup code. It starts with MT: or has 11 or 21 digits.",
-        "checksum": "One digit is wrong. Check the number for a typo."
+        "format": "This is not a setup code. Check it for typos.",
+        "checksum": "One digit is wrong. Check the number for a typo.",
+        "qr": "This QR code is incomplete. Scan it again or type the 11 or 21 digit number."
       },
       "title": "Add a device",
       "failed": "Could not start",
@@ -238,11 +239,11 @@
     "progress": {
       "title": "Adding the device",
       "hint": "This can take a few minutes.",
-      "cancel": "Cancel",
+      "cancel": "Stop",
       "cancelConfirm": "Stop",
       "cancelKeep": "Keep going",
       "cancelTitle": "Stop adding the device?",
-      "cancelText": "You can start again with the code.",
+      "cancelText": "You can try again with the code.",
       "pollError": "Progress could not be loaded",
       "step": {
         "discovering": "Finding the device",
@@ -263,7 +264,7 @@
       "cancelFailed": "Could not stop",
       "current": "Current step: {{step}}",
       "bluetoothHint": "This can take a few minutes. Keep this page open and the device close.",
-      "bluetoothFallback": "Not found within a minute? Attraccess continues over Bluetooth.",
+      "bluetoothFallback": "If the device is not found within a minute, Attraccess switches to Bluetooth.",
       "useBluetooth": "Use Bluetooth now"
     },
     "failure": {
@@ -303,7 +304,7 @@
         "text": "Check Devices: if the device is not there, try again."
       },
       "cancelled": {
-        "title": "Cancelled",
+        "title": "Stopped",
         "text": "The device was not added."
       },
       "interrupted": {
@@ -321,7 +322,7 @@
       },
       "network_unsupported": {
         "title": "This device cannot use Wi-Fi",
-        "text": "It has neither Wi-Fi nor a network cable, like a Thread-only device. Attraccess cannot add those yet."
+        "text": "It has neither Wi-Fi nor a network cable. Attraccess cannot add such devices yet."
       },
       "wifi_failed": {
         "title": "The device could not join the Wi-Fi",
@@ -396,7 +397,6 @@
           "signal": "Signal"
         },
         "listFailed": "The readers could not be loaded",
-        "only": "Reader: {{reader}}",
         "noneAvailable": "No reader is reachable right now. Check that it is on and up to date.",
         "signal": {
           "strong": "Strong",
@@ -406,12 +406,12 @@
         }
       },
       "scanError": {
-        "reader_busy": "The reader is busy. Try again in a moment.",
+        "reader_busy": "The reader is busy. Search again in a moment.",
         "reader_offline": "The reader is offline. Check its power and network.",
-        "reader_firmware": "The reader needs a firmware update first.",
+        "reader_firmware": "The reader's software is too old. Ask an administrator to update Attraccess; the reader then updates itself.",
         "reader_access_denied": "This reader no longer allows plugins to use Bluetooth. An administrator can turn it back on.",
         "ble_unavailable": "Bluetooth is not available on this server.",
-        "carrier_error": "The reader could not scan. Try again."
+        "carrier_error": "The reader did not answer. Search again."
       },
       "wifi": {
         "title": "Wi-Fi for the device",
@@ -424,25 +424,26 @@
       "noCarrier": {
         "title": "Bluetooth cannot be used here",
         "body": "Open this page in Chrome or Edge, or ask an administrator to allow plugins to use Bluetooth on a reader.",
-        "insecure": "Bluetooth in the browser needs Attraccess to be opened through a secure address (https://). Ask an administrator, or use a reader."
+        "insecure": "Bluetooth in this browser needs the secure address of Attraccess. Ask an administrator."
       },
-      "searchNetwork": "Search on the network instead",
+      "searchNetwork": "It's already on my network",
       "mismatch": "This does not look like the device the code belongs to. Choose another one.",
       "notFound": "The device did not answer on the network, so Attraccess continues over Bluetooth.",
       "via": {
         "browser": "Connects through this browser.",
-        "reader": "Connects through an Attractap reader."
+        "reader": "Connects through an Attractap reader.",
+        "readerNamed": "Connects through the reader “{{reader}}”."
       },
       "use": {
         "browser": "Use this browser instead",
         "reader": "Use a reader instead"
       },
-      "chooseAndStart": "Choose device and start"
+      "chooseAndStart": "Choose device and add"
     },
     "carrier": {
       "reader_busy": "The reader was busy. Try again in a moment.",
       "reader_offline": "The reader went offline. Check its power and network, then try again.",
-      "reader_firmware": "The reader needs a firmware update first.",
+      "reader_firmware": "The reader's software is too old. Ask an administrator to update Attraccess; the reader then updates itself.",
       "reader_access_denied": "This reader no longer allows plugins to use Bluetooth. An administrator can turn it back on.",
       "out_of_range": "The device was out of range. Move the reader or this computer closer and try again.",
       "endpoint_conflict": "Another plugin uses this device on that reader. Remove it there, then try again.",

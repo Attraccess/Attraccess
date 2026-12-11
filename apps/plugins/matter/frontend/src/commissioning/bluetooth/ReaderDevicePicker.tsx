@@ -76,20 +76,18 @@ export function ReaderDevicePicker({
     }
   };
 
-  // The only reader is scanned as soon as the step shows, as if it had been chosen.
+  // The only reader is scanned as soon as the step shows, as if it had been chosen; a choice made before is kept.
   useEffect(() => {
-    if (only && readerId === only.readerId && devices === undefined && !scanning) void scan(only.readerId, true);
+    if (only && readerId === only.readerId && devices === undefined && !scanning)
+      void scan(only.readerId, chosen === null);
   }, [only?.readerId]);
 
   if (available.length === 0) return <ReaderListNotice readers={readers} readersError={readersError} />;
 
   return (
     <div className="mt:flex mt:flex-col mt:gap-3" data-cy="matter-reader-picker">
-      {only ? (
-        <p className="mt:text-sm" data-cy="matter-reader-only">
-          {t('commissioning.bluetooth.reader.only', { reader: only.name })}
-        </p>
-      ) : (
+      {/* The only reader is named in the step's carrier line (BluetoothStep); a choice is offered only for several. */}
+      {!only && (
         <RadioGroup
           value={readerId === null ? null : String(readerId)}
           onChange={(value) => {

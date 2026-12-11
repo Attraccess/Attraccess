@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { useMatterTranslations } from '../../i18n';
 import { StepHeading } from '../StepHeading';
 import { discriminatorOfCode } from '../setupCodeDiscriminator';
+import { discriminatorMatches } from './matterServiceData';
 import type { BleCarrier, BleReaderView, BluetoothStartRequest } from './bluetoothApi';
 import { bluetoothCarrierUsable, browserBluetoothSupport, browserCarrierUsable } from './bluetoothCarriers';
 import { BrowserChooserNotices } from './BrowserChooserNotices';
@@ -53,7 +54,10 @@ export function BluetoothStep({
   const { t } = useMatterTranslations();
   const support = useMemo(browserBluetoothSupport, []);
   const browserUsable = browserCarrierUsable(support);
-  const readerUsable = readers.some((reader) => reader.available);
+  const availableReaders = readers.filter((reader) => reader.available);
+  const readerUsable = availableReaders.length > 0;
+  /** The only reader that can be used: the carrier line names it, and the picker scans it without a choice. */
+  const onlyReader = availableReaders.length === 1 ? availableReaders[0] : null;
   const carrierUsable = bluetoothCarrierUsable(support, readers);
   const [carrier, setCarrier] = useState<BleCarrier>(browserUsable ? 'browser' : 'reader');
   const [readerChoice, setReaderChoice] = useState<ReaderChoice | null>(null);
@@ -70,9 +74,12 @@ export function BluetoothStep({
     send({ carrier: 'browser', device: advertisement ? { ...advertisement } : {}, wifi: { ssid, passphrase } }, device);
   const chooser = useBrowserDeviceChooser(codeDiscriminator, startWithBrowserDevice);
 
-  const ready = wifiReady && (carrier === 'browser' || readerChoice !== null);
+  // A reader device whose advertisement names another device than the code is held back, as on the browser path.
+  const readerReady =
+    readerChoice !== null && discriminatorMatches(readerChoice.device.discriminator, codeDiscriminator);
+  const ready = wifiReady && (carrier === 'browser' || readerReady);
   const start = () => {
-    if (!ready || starting) return;
+    if (!ready || starting || chooser.busy) return;
     if (carrier === 'browser') return void chooser.choose();
     if (!readerChoice) return;
     const { device } = readerChoice;
@@ -101,13 +108,13 @@ export function BluetoothStep({
         <Button
           variant="tertiary"
           onPress={onSearchNetwork}
-          isDisabled={starting}
+          isDisabled={starting || chooser.busy}
           data-cy="matter-bluetooth-search-network"
         >
           {t('commissioning.bluetooth.searchNetwork')}
         </Button>
       )}
-      <Button variant="tertiary" onPress={onBack} data-cy="matter-bluetooth-back">
+      <Button variant="tertiary" onPress={onBack} isDisabled={chooser.busy} data-cy="matter-bluetooth-back">
         {t('commissioning.bluetooth.back')}
       </Button>
     </>
@@ -153,7 +160,11 @@ export function BluetoothStep({
             data-cy="matter-bluetooth-carrier"
             data-carrier={carrier}
           >
-            <span>{t(`commissioning.bluetooth.via.${carrier}`)}</span>
+            <span>
+              {carrier === 'reader' && onlyReader
+                ? t('commissioning.bluetooth.via.readerNamed', { reader: onlyReader.name })
+                : t(`commissioning.bluetooth.via.${carrier}`)}
+            </span>
             {canSwitch && (
               <Button
                 size="sm"

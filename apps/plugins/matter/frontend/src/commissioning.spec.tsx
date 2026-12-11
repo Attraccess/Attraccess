@@ -233,7 +233,12 @@ describe('the code step: every input form leads to the same request', () => {
     await user.clear(screen.getByTestId('matter-code-input'));
     await user.type(screen.getByTestId('matter-code-input'), 'hello');
     await user.click(screen.getByTestId('matter-code-start'));
-    expect(await screen.findByTestId('matter-code-error')).toHaveTextContent('not a Matter setup code');
+    expect(await screen.findByTestId('matter-code-error')).toHaveTextContent('This is not a setup code.');
+    // A cut-off QR code is named as one, not as a wrong format.
+    await user.clear(screen.getByTestId('matter-code-input'));
+    await user.type(screen.getByTestId('matter-code-input'), 'MT:Y.K9');
+    await user.click(screen.getByTestId('matter-code-start'));
+    expect(await screen.findByTestId('matter-code-error')).toHaveTextContent('This QR code is incomplete.');
     expect(commissioning.startCommissioning).not.toHaveBeenCalled();
   });
 
@@ -343,6 +348,13 @@ describe('failure screens', () => {
     expect(el).toHaveTextContent('Check Devices: if the device is not there, try again with the code.');
     expect(screen.getByTestId('matter-failure-open-devices')).toBeInTheDocument();
     expect(commissioning.getSession).not.toHaveBeenCalled();
+  });
+
+  it('a timeout says to check Devices and offers the way there', async () => {
+    commissioning.getCurrentSession.mockResolvedValue(failed('timeout'));
+    renderMatter('/matter/commissioning');
+    expect(await screen.findByTestId('matter-failure-screen')).toHaveAttribute('data-code', 'timeout');
+    expect(screen.getByTestId('matter-failure-open-devices')).toBeInTheDocument();
   });
 
   it('already_commissioned offers to open the device that is in the fabric', async () => {
