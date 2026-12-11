@@ -146,6 +146,7 @@ jobs:
     needs: [hil]
     if: always()
     runs-on: ubuntu-latest
+    permissions: {}
     steps:
       - name: Require the HIL jobs to succeed or be skipped
         env:

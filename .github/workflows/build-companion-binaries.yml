@@ -111,6 +111,7 @@ jobs:
     needs: [build-companion-linux, build-companion-macos, build-companion-windows]
     if: always()
     runs-on: ubuntu-latest
+    permissions: {}
     steps:
       - name: Require every platform build to succeed
         env:
