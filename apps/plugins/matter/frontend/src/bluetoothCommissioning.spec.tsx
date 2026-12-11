@@ -245,6 +245,8 @@ describe('the transport follows from the code', () => {
     await waitFor(() => expect(commissioning.startCommissioning).toHaveBeenCalledWith({ setupCode: QR_PAYLOAD }));
     expect(await screen.findByTestId('matter-failure-screen')).toHaveAttribute('data-code', 'device_not_found');
     expect(commissioning.startCommissioning).toHaveBeenCalledTimes(1);
+    // Not on the network after all: the code names Bluetooth, so the way back there is offered.
+    expect(screen.getByTestId('matter-failure-try-bluetooth')).toBeInTheDocument();
   });
 
   it.each([
@@ -365,6 +367,8 @@ describe('the transport follows from the code', () => {
     await enterCode(QR_NETWORK_ONLY);
     expect(await screen.findByTestId('matter-failure-screen')).toHaveAttribute('data-code', 'device_not_found');
     expect(screen.queryByTestId('matter-bluetooth-step')).not.toBeInTheDocument();
+    // The code rules Bluetooth out: the device does not advertise there, so trying it would lead nowhere.
+    expect(screen.queryByTestId('matter-failure-try-bluetooth')).not.toBeInTheDocument();
   });
 
   it('shows any other failure of the network attempt as before', async () => {

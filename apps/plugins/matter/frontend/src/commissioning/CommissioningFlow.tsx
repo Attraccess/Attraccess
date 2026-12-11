@@ -46,6 +46,11 @@ export function CommissioningFlow({ state }: Readonly<{ state: CommissioningStat
   const [fallback, setFallback] = useState<BluetoothFallback | null>(null);
   /** The next code goes straight to the Bluetooth step: the person chose "Try over Bluetooth" on a failure. */
   const [bluetoothNext, setBluetoothNext] = useState(false);
+  /**
+   * The code of the current network attempt rules Bluetooth out (a QR code that names the IP network only), so its
+   * failure offers no "Try Bluetooth". Unknown after a reload, when the offer stays.
+   */
+  const [bluetoothRuledOut, setBluetoothRuledOut] = useState(false);
   /** A checked code submitted before the readers were read: it waits for them to decide the transport. */
   const [queued, setQueued] = useState<string | null>(null);
   /** The code back from the Bluetooth step, to show it in the field again; memory only, dropped on start and leave. */
@@ -124,12 +129,13 @@ export function CommissioningFlow({ state }: Readonly<{ state: CommissioningStat
    * host it is the network only. After "Try over Bluetooth" the code goes straight to the Bluetooth step.
    */
   const codeEntered = (code: string) => {
+    const transport = transportOfCode(code);
+    setBluetoothRuledOut(transport.first === 'network' && !transport.bluetoothFallback);
     if (!ble.available) return void start(code);
     if (bluetoothNext) {
       setBluetoothNext(false);
       return openBluetoothStep(code, 'not_found');
     }
-    const transport = transportOfCode(code);
     if (transport.first === 'bluetooth') return openBluetoothStep(code, 'qr');
     void start(code, false, undefined, transport.bluetoothFallback && bluetoothUsable);
   };
@@ -221,6 +227,7 @@ export function CommissioningFlow({ state }: Readonly<{ state: CommissioningStat
       setReturned(null);
       setBrowserDevice(null);
       setBluetoothNext(thenBluetooth);
+      setBluetoothRuledOut(false);
       state.reset();
     };
     body = (
@@ -232,7 +239,7 @@ export function CommissioningFlow({ state }: Readonly<{ state: CommissioningStat
         overrideError={requestError(['start'])}
         onStartAgain={() => startAgain(false)}
         onOverride={() => retained && void start(retained, true)}
-        onTryBluetooth={bluetoothUsable ? () => startAgain(true) : undefined}
+        onTryBluetooth={bluetoothUsable && !bluetoothRuledOut ? () => startAgain(true) : undefined}
       />
     );
   }
