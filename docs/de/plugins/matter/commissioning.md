@@ -95,7 +95,9 @@ Der letzte Schritt mit der Überschrift **Gerät hinzugefügt** ist freiwillig; 
   als 32 Buchstaben. Das Feld zeigt, wie viele Bytes der Name belegt.
 - **Namen seiner Teile (optional)**: Ein Gerät kann mehrere Teile haben, die für sich arbeiten. Nur Teile, deren Namen das
   Gerät beschreiben lässt, typischerweise überbrückte Geräte, haben ein Namensfeld. Andere Teile zeigen ihre eigene
-  Bezeichnung oder Typ und Nummer, etwa „Steckdose (Teil 1)“.
+  Bezeichnung oder Typ und Nummer, etwa „Steckdose (Teil 1)“. Jedes Namensfeld zeigt, was sein Teil ist und kann, etwa
+  „Schalter (Ein/Aus) · Steckdose“, „Leistung“ oder „Energie“, mit denselben Worten wie die Geräteseite. So lassen sich
+  die Teile eines Geräts unterscheiden, bevor Sie sie benennen.
 
 Umbenennen können Sie später auf der Geräteseite (braucht `matter.devices.manage`). Felder für Beschreibung oder Ort gibt
 es nicht. Schlägt das Schreiben eines Namens fehl, bleibt der Schritt offen, sodass Sie es erneut versuchen können.

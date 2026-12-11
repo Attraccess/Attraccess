@@ -115,6 +115,19 @@ describe('commissioning, removal and sharing', () => {
     expect(h.gate.busy).toBe(false);
   });
 
+  it('gives each part the matched profiles the device page shows for it', async () => {
+    const started = await h.commissioning.start({ setupCode: CODE }, ADMIN);
+    succeed('11');
+    await settled(h, started.id);
+    const { endpoints } = h.commissioning.get(started.id, ADMIN.userId);
+    const detail = await h.reads.detail('11');
+    expect(endpoints.map(({ endpointId, profiles }) => ({ endpointId, profiles }))).toEqual(
+      detail.endpoints.map(({ endpointId, profiles }) => ({ endpointId, profiles })),
+    );
+    // The On/Off part matches the switch profile, so the naming step can say what it is.
+    expect(endpoints.find((part) => part.endpointId === 1)?.profiles.map((profile) => profile.key)).toContain('onOff');
+  });
+
   it('writes the names of the naming step to the device, once', async () => {
     const started = await h.commissioning.start({ setupCode: CODE }, ADMIN);
     succeed('11');

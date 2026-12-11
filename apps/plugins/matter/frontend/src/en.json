@@ -357,6 +357,7 @@
       "name": "Name",
       "endpoints": "Names of its parts (optional)",
       "endpointsHint": "Saved on the device. A part without a name keeps its type.",
+      "capabilities": "Capabilities:",
       "save": "Save",
       "skip": "Skip",
       "openDevice": "Open the device",

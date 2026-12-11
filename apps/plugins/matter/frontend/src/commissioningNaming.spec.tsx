@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 // Step 4 of commissioning: naming the device and its parts (NodeLabel) where the device lets them be written.
 import '@testing-library/jest-dom/vitest';
-import { cleanup, configure, screen, waitFor } from '@testing-library/react';
+import { useTranslationState } from '@attraccess/plugins-frontend-ui';
+import { act, cleanup, configure, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CommissioningSessionView } from './commissioning/api';
@@ -56,6 +57,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  act(() => useTranslationState.setState({ language: 'en' }));
 });
 
 describe('naming and finishing', () => {
@@ -67,6 +69,7 @@ describe('naming and finishing', () => {
     labelWritable: true,
     deviceTypes: deviceTypeIds.map((deviceTypeId) => ({ deviceTypeId, revision: 1 })),
     profile: 'onOff',
+    profiles: [],
     parentEndpointId: endpointId === 0 ? null : 0,
     ...extra,
   });
@@ -287,5 +290,100 @@ describe('naming and finishing', () => {
     await waitFor(() => expect(commissioning.finishSession).toHaveBeenCalledWith(done.id, {}));
     await user.click(await screen.findByTestId('matter-finish-another'));
     expect(await screen.findByTestId('matter-code-step')).toBeInTheDocument();
+  });
+
+  describe('what each part is and can do', () => {
+    type Profile = Part['profiles'][number];
+    const matched = (key: Profile['key'], group: Profile['group'], variant: string | null = null): Profile => ({
+      key,
+      group,
+      labelKey: `profiles.${key}.label`,
+      variant,
+      variantLabelKey: variant ? `profiles.${key}.variants.${variant}` : null,
+      support: 'supported',
+      tested: 'not_tested',
+      missing: [],
+      safetyClass: 'non_safety',
+      warning: null,
+      commands: [],
+    });
+    const ELECTRICAL_SENSOR = 0x0510;
+    // A plug with energy metering: a socket that switches, and a meter part. Each also matches the node-level groups.
+    const plug = finished([
+      part(0, [ROOT], { profile: 'generic', labelWritable: false }),
+      part(1, [SOCKET], {
+        profile: 'onOff',
+        profiles: [matched('onOff', 'actuator', 'plug'), matched('reachability', 'reachability')],
+      }),
+      part(2, [ELECTRICAL_SENSOR], {
+        profile: 'electricalPower',
+        profiles: [
+          matched('electricalPower', 'energy'),
+          matched('electricalEnergy', 'energy'),
+          matched('health', 'health'),
+        ],
+      }),
+      part(3, [SOCKET], { profile: 'generic', profiles: [] }),
+    ]);
+    const capabilities = (endpointId: number) =>
+      within(screen.getByTestId(`matter-finish-endpoint-${endpointId}-details`))
+        .queryAllByTestId(`matter-finish-endpoint-${endpointId}-details-capability`)
+        .map((chip) => chip.textContent);
+
+    it('shows the capabilities in catalogue order, worded as on the device page, without the node-level ones', async () => {
+      commissioning.getCurrentSession.mockResolvedValue(plug);
+      renderMatter('/matter/commissioning');
+      await screen.findByTestId('matter-finish-endpoints');
+      expect(capabilities(1)).toEqual(['Switch (On/Off) · Plug']);
+      expect(capabilities(2)).toEqual(['Power', 'Energy']);
+      const group = screen.getByTestId('matter-finish-endpoints');
+      expect(within(group).queryByText('Reachability')).not.toBeInTheDocument();
+      expect(within(group).queryByText('Health')).not.toBeInTheDocument();
+    });
+
+    it('shows the profile chip only where it adds to the type label, as the device page does', async () => {
+      commissioning.getCurrentSession.mockResolvedValue(plug);
+      renderMatter('/matter/commissioning');
+      await screen.findByTestId('matter-finish-endpoints');
+      // "Socket" does not say it switches; "Energy meter" already says what the power profile would.
+      expect(screen.getByTestId('matter-finish-endpoint-1-details-profile')).toHaveTextContent('Switch');
+      expect(screen.queryByTestId('matter-finish-endpoint-2-details-profile')).not.toBeInTheDocument();
+      expect(screen.getByLabelText('Energy meter (part 2)')).toBeInTheDocument();
+    });
+
+    it('reads what the part is as the field description, and keeps the type label as its name', async () => {
+      commissioning.getCurrentSession.mockResolvedValue(plug);
+      renderMatter('/matter/commissioning');
+      await screen.findByTestId('matter-finish-endpoints');
+      const socket = screen.getByTestId('matter-finish-endpoint-1');
+      expect(socket).toHaveAccessibleName('Socket (part 1)');
+      expect(socket).toHaveAccessibleDescription(
+        expect.stringContaining('Switch. Capabilities: Switch (On/Off) · Plug'),
+      );
+      expect(screen.getByTestId('matter-finish-endpoint-2')).toHaveAccessibleDescription(
+        expect.stringContaining('Capabilities: Power, Energy'),
+      );
+    });
+
+    it('shows nothing extra for a part with no profile chip and no capabilities', async () => {
+      commissioning.getCurrentSession.mockResolvedValue(plug);
+      renderMatter('/matter/commissioning');
+      await screen.findByTestId('matter-finish-endpoints');
+      expect(screen.getByTestId('matter-finish-endpoint-3')).toBeInTheDocument();
+      expect(screen.queryByTestId('matter-finish-endpoint-3-details')).not.toBeInTheDocument();
+      expect(screen.getByTestId('matter-finish-endpoint-3')).not.toHaveAccessibleDescription(/Capabilities/);
+    });
+
+    it('says it in German with the catalogue labels', async () => {
+      act(() => useTranslationState.setState({ language: 'de' }));
+      commissioning.getCurrentSession.mockResolvedValue(plug);
+      renderMatter('/matter/commissioning');
+      await screen.findByTestId('matter-finish-endpoints');
+      expect(capabilities(1)).toEqual(['Schalter (Ein/Aus) · Steckdose']);
+      expect(capabilities(2)).toEqual(['Leistung', 'Energie']);
+      expect(screen.getByTestId('matter-finish-endpoint-2')).toHaveAccessibleDescription(
+        expect.stringContaining('Fähigkeiten: Leistung, Energie'),
+      );
+    });
   });
 });
