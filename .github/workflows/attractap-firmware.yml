@@ -24,3 +24,16 @@ jobs:
           path: apps/attractap/firmware/firmware_output/
           if-no-files-found: error
           retention-days: 14
+
+  # Fails unless the build job succeeded, so a cancelled or never-started build cannot read as success to the caller.
+  result:
+    needs: [build]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require the firmware build to succeed
+        env:
+          RESULT: ${{ needs.build.result }}
+        run: |
+          echo "Firmware build result: $RESULT"
+          [ "$RESULT" = success ] || { echo "::error::Firmware build did not succeed ($RESULT)"; exit 1; }

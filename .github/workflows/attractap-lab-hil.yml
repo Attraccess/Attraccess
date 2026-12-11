@@ -140,3 +140,16 @@ jobs:
           path: apps/attractap-lab/hil-artifacts/
           if-no-files-found: ignore
           retention-days: 14
+
+  # Fails when any HIL job failed or was cancelled. Skipped (HIL variable off) passes.
+  result:
+    needs: [hil]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require the HIL jobs to succeed or be skipped
+        env:
+          RESULT: ${{ needs.hil.result }}
+        run: |
+          echo "HIL result: $RESULT"
+          case "$RESULT" in success|skipped) ;; *) echo "::error::HIL did not succeed ($RESULT)"; exit 1 ;; esac
