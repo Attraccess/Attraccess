@@ -23,6 +23,8 @@ const PROFILE_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const CHARACTERISTIC_KEY = /^[a-zA-Z][a-zA-Z0-9_-]{0,31}$/;
 const ADDRESS = /^([0-9A-F]{2}:){5}[0-9A-F]{2}$/;
 const MAX_NAME_PREFIX = 64;
+/** Service data UUIDs per advertisement filter: what one reader filter takes. */
+const MAX_FILTER_SERVICE_DATA_UUIDS = 8;
 
 type ErrorCode = typeof PluginBleErrorCode.INVALID_PROFILE | typeof PluginBleErrorCode.INVALID_ARGUMENT;
 
@@ -162,18 +164,26 @@ function normalizeCharacteristic(
   return result as unknown as PluginBleCharacteristic;
 }
 
+/** A sorted, duplicate-free list of normalized UUIDs of the advertisement filter. */
+function filterUuids(raw: unknown, field: string, max = Infinity): string[] {
+  const uuids = raw === undefined ? [] : raw;
+  if (!Array.isArray(uuids)) return invalid('INVALID_PROFILE', field, 'must be an array');
+  if (uuids.length > max) return invalid('INVALID_PROFILE', field, `must list at most ${max} UUIDs`);
+  const normalized = uuids.map((uuid, index) => normalizeBleUuid(uuid, `${field}[${index}]`)).sort();
+  if (new Set(normalized).size !== normalized.length) return invalid('INVALID_PROFILE', field, 'contains a duplicate UUID');
+  return normalized;
+}
+
 function normalizeAdvertisement(raw: unknown): PluginBleProfile['advertisement'] {
   if (raw === undefined) return undefined;
   const a = raw as Record<string, unknown> | null;
   if (typeof a !== 'object' || a === null) return invalid('INVALID_PROFILE', 'advertisement', 'must be an object');
-  const uuids = a.serviceUuids === undefined ? [] : a.serviceUuids;
-  if (!Array.isArray(uuids)) return invalid('INVALID_PROFILE', 'advertisement.serviceUuids', 'must be an array');
-  const serviceUuids = uuids
-    .map((uuid, index) => normalizeBleUuid(uuid, `advertisement.serviceUuids[${index}]`))
-    .sort();
-  if (new Set(serviceUuids).size !== serviceUuids.length) {
-    return invalid('INVALID_PROFILE', 'advertisement.serviceUuids', 'contains a duplicate UUID');
-  }
+  const serviceUuids = filterUuids(a.serviceUuids, 'advertisement.serviceUuids');
+  const serviceDataUuids = filterUuids(
+    a.serviceDataUuids,
+    'advertisement.serviceDataUuids',
+    MAX_FILTER_SERVICE_DATA_UUIDS,
+  );
   const ids = a.manufacturerIds === undefined ? [] : a.manufacturerIds;
   if (!Array.isArray(ids)) return invalid('INVALID_PROFILE', 'advertisement.manufacturerIds', 'must be an array');
   const manufacturerIds = ids
@@ -190,10 +200,15 @@ function normalizeAdvertisement(raw: unknown): PluginBleProfile['advertisement']
     }
     namePrefix = rawPrefix;
   }
-  if (!serviceUuids.length && !manufacturerIds.length && namePrefix === undefined) {
-    return invalid('INVALID_PROFILE', 'advertisement', 'needs serviceUuids, manufacturerIds or namePrefix');
+  if (!serviceUuids.length && !manufacturerIds.length && !serviceDataUuids.length && namePrefix === undefined) {
+    return invalid(
+      'INVALID_PROFILE',
+      'advertisement',
+      'needs serviceUuids, manufacturerIds, serviceDataUuids or namePrefix',
+    );
   }
-  return namePrefix === undefined ? { serviceUuids, manufacturerIds } : { serviceUuids, manufacturerIds, namePrefix };
+  const filter = { serviceUuids, manufacturerIds, serviceDataUuids };
+  return namePrefix === undefined ? filter : { ...filter, namePrefix };
 }
 
 export function deepFreezeBle<T>(value: T): T {
@@ -456,8 +471,13 @@ export function validateBleEndpointId(value: unknown): string {
   return value;
 }
 
-/** Normalizes a raw advertisement coming from a driver (address, UUIDs, private byte copies). */
-export function normalizeBleAdvertisement(raw: PluginBleAdvertisement): PluginBleAdvertisement {
+/**
+ * Normalizes a raw advertisement coming from a driver (address, UUIDs, private byte copies). Missing `serviceData`
+ * (a driver or reader without it) is none.
+ */
+export function normalizeBleAdvertisement(
+  raw: Omit<PluginBleAdvertisement, 'serviceData'> & Partial<Pick<PluginBleAdvertisement, 'serviceData'>>,
+): PluginBleAdvertisement {
   const result: PluginBleAdvertisement = {
     address: normalizeBleAddress(raw.address, 'advertisement.address'),
     addressType: normalizeBleAddressType(raw.addressType, 'advertisement.addressType'),
@@ -472,6 +492,14 @@ export function normalizeBleAdvertisement(raw: PluginBleAdvertisement): PluginBl
         return invalid('INVALID_ARGUMENT', `${field}.data`, 'must be a Uint8Array of at most 512 bytes');
       }
       return { companyId: boundedInteger(entry.companyId, `${field}.companyId`, 0, 0xffff, 'INVALID_ARGUMENT'), data };
+    }),
+    serviceData: (raw.serviceData ?? []).map((entry, index) => {
+      const field = `advertisement.serviceData[${index}]`;
+      const data = copyBleBytes(entry?.data);
+      if (!data || data.byteLength > PLUGIN_BLE_LIMITS.payloadMaxBytes) {
+        return invalid('INVALID_ARGUMENT', `${field}.data`, 'must be a Uint8Array of at most 512 bytes');
+      }
+      return { uuid: normalizeBleUuid(entry.uuid, `${field}.uuid`, 'INVALID_ARGUMENT'), data };
     }),
   };
   if (raw.rssi !== undefined) {
@@ -489,7 +517,8 @@ export function normalizeBleAdvertisement(raw: PluginBleAdvertisement): PluginBl
 
 /**
  * True when the advertisement matches every criterion the profile filter sets: any of its service UUIDs, any of
- * its manufacturer ids, and the name prefix. A profile without a filter matches nothing.
+ * its manufacturer ids, any of its service data UUIDs, and the name prefix. A profile without a filter matches
+ * nothing.
  */
 export function matchesBleAdvertisement(profile: PluginBleProfile, advertisement: PluginBleAdvertisement): boolean {
   const filter = profile.advertisement;
@@ -501,6 +530,10 @@ export function matchesBleAdvertisement(profile: PluginBleProfile, advertisement
     filter.manufacturerIds.length &&
     !advertisement.manufacturerData.some((entry) => filter.manufacturerIds.includes(entry.companyId))
   ) {
+    return false;
+  }
+  const { serviceDataUuids } = filter;
+  if (serviceDataUuids.length && !advertisement.serviceData.some(({ uuid }) => serviceDataUuids.includes(uuid))) {
     return false;
   }
   if (filter.namePrefix !== undefined && !(advertisement.name ?? '').startsWith(filter.namePrefix)) return false;

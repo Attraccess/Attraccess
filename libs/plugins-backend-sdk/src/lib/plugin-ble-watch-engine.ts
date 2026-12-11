@@ -62,24 +62,33 @@ export function requireBleWatchFilter(profile: PluginBleProfile): NonNullable<Pl
 }
 
 /**
- * A lenient reader-side match of a watch filter: any listed service UUID, manufacturer id or the name prefix. Core
- * applies the profile match (every criterion the filter sets, as the reader firmware does) before delivering.
+ * A lenient reader-side match of a watch filter: any listed service UUID, manufacturer id, service data UUID or the
+ * name prefix. Core applies the profile match (every criterion the filter sets, as the reader firmware does) before
+ * delivering.
  */
 export function matchesBleWatchFilter(
-  filter: { serviceUuids: readonly string[]; manufacturerIds: readonly number[]; namePrefix?: string },
+  filter: {
+    serviceUuids: readonly string[];
+    manufacturerIds: readonly number[];
+    serviceDataUuids?: readonly string[];
+    namePrefix?: string;
+  },
   advertisement: PluginBleAdvertisement,
 ): boolean {
   if (advertisement.serviceUuids.some((uuid) => filter.serviceUuids.includes(uuid))) return true;
   if (advertisement.manufacturerData.some((entry) => filter.manufacturerIds.includes(entry.companyId))) return true;
+  const serviceData = filter.serviceDataUuids ?? [];
+  if (advertisement.serviceData.some((entry) => serviceData.includes(entry.uuid))) return true;
   return filter.namePrefix !== undefined && (advertisement.name ?? '').startsWith(filter.namePrefix);
 }
 
-/** What makes an advertising payload "changed": manufacturer data, name and service UUIDs, never the RSSI. */
+/** What makes an advertising payload "changed": name, service UUIDs, manufacturer and service data; never RSSI. */
 export function bleWatchPayloadKey(advertisement: PluginBleAdvertisement): string {
   return JSON.stringify([
     advertisement.name ?? null,
     [...advertisement.serviceUuids].sort(),
     advertisement.manufacturerData.map((entry) => [entry.companyId, Buffer.from(entry.data).toString('base64')]),
+    advertisement.serviceData.map((entry) => [entry.uuid, Buffer.from(entry.data).toString('base64')]),
   ]);
 }
 

@@ -39,12 +39,13 @@ export async function toMatterApiError(response: Response): Promise<MatterApiErr
 
 /**
  * JSON in, JSON out; an empty response resolves to null. Throws `MatterApiError` for an error response, and with the
- * code `network` when no response arrived (the server is down or the connection dropped).
+ * code `network` when no response arrived (the server is down, the connection dropped or `signal` aborted it).
  */
 export async function matterRequest<T>(
   method: 'GET' | 'POST' | 'PUT' | 'DELETE',
   path: string,
   body?: unknown,
+  { signal }: { signal?: AbortSignal } = {},
 ): Promise<T> {
   let response: Response;
   try {
@@ -52,6 +53,7 @@ export async function matterRequest<T>(
       method,
       headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
+      signal,
     });
   } catch (failure) {
     throw new MatterApiError(failure instanceof Error ? failure.message : String(failure), 0, 'network');

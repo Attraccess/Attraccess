@@ -211,6 +211,9 @@ namespace ble
             Command command;
             uint32_t deadline = 0;
             PsVector<Advertisement> candidates;
+            // Reports merged into each candidate (same index), saturating: one that still fails the filter after
+            // SCAN_SETTLED_REPORTS has had its scan response and can be dropped for a newcomer.
+            uint8_t reports[MAX_SCAN_CANDIDATES] = {};
         };
 
         IBleRadio &radio;
@@ -271,7 +274,9 @@ namespace ble
         void startCurrent(uint32_t now);
         void finishCurrent(const Error &error, const Bytes *value, uint32_t now);
         void finishScan(const Error &error, uint32_t now);
-        // A candidate whose services or manufacturers already fail the filter; null when there is none.
+        // The candidate to drop for a new device when the list is full: first one whose services, manufacturers or
+        // service data already contradict the filter, else the most heard one that still does not match after
+        // SCAN_SETTLED_REPORTS reports; null when there is none (matches are never dropped).
         Advertisement *evictableCandidate();
         // Ends the session: answers what is outstanding with `pending` (when `announce`), stops the radio and
         // releases the owner once the controller is done.

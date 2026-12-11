@@ -192,8 +192,8 @@ Plugin-Versionen. Jeder Tab sagt das, abhängig davon, was der Sidecar meldet (F
 - **Thread-Netzwerk** erklärt, dass Thread nicht eingerichtet ist, und gibt Hinweise zum gemeinsamen 2,4-GHz-Band von
   Thread, Zigbee und WLAN. Die Abschnitte für Dataset, Border-Router, Funk-Koprozessoren und SMLIGHT-Diagnose sind
   Platzhalter.
-- **Inbetriebnahme** ist ein geführter Ablauf auf eigener Seite: Gerät vorbereiten, Code eingeben oder scannen, den
-  Fortschritt beobachten, das Gerät benennen. Die Code-Eingabe erscheint erst, wenn es eine Fabric gibt: Ohne sie erklärt
+- **Inbetriebnahme** ist ein geführter Ablauf auf eigener Seite: Code eingeben oder scannen, den Fortschritt beobachten,
+  das Gerät benennen. Die Code-Eingabe erscheint erst, wenn es eine Fabric gibt: Ohne sie erklärt
   der Tab den Grund und bietet **Matter einrichten** an (oder nennt, wer das tun muss). Siehe
   [Inbetriebnahme, Teilen und Entfernen](plugins/matter/commissioning.md).
 - **Software-Updates** listet die Software, die jedes Gerät gerade ausführt. Updates suchen, freigeben und einspielen

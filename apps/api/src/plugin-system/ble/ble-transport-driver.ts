@@ -85,6 +85,8 @@ export interface BleWatchFilter {
   id: number;
   serviceUuids: string[];
   manufacturerIds: number[];
+  /** UUIDs of service data (AD types 0x16/0x20/0x21) the advertisement must carry. */
+  serviceDataUuids: string[];
   namePrefix?: string;
 }
 
@@ -116,7 +118,12 @@ export interface BleTransportDriver {
   readerStatus(readerId: number): BleReaderStatus | Promise<BleReaderStatus>;
   scan(request: {
     readerId: number;
-    filter: { serviceUuids: string[]; manufacturerIds: number[]; namePrefix?: string };
+    filter: {
+      serviceUuids: string[];
+      manufacturerIds: number[];
+      serviceDataUuids: string[];
+      namePrefix?: string;
+    };
     durationMs: number;
     signal: AbortSignal;
     context: BleCallContext;

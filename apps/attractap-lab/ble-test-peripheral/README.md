@@ -9,7 +9,9 @@ BLE peripheral does. It logs over the USB-Serial-JTAG console. The janitor erase
 ## GATT table
 
 NimBLE peripheral, one connection, no pairing or security, preferred ATT MTU 517. It advertises the service UUID
-(complete 128-bit list) and the name `AttrBLE-Test-XXXX` (last two bytes of the BT MAC) in the scan response.
+(complete 128-bit list). The scan response carries the name `AttrBLE-Test-XXXX` (last two bytes of the BT MAC) and
+service data for UUID `fff6` in the layout of a Matter commissionable device: `00 00 0f f1 ff 00 80 00` (opcode 0,
+discriminator 0xF00, vendor 0xFFF1, product 0x8000). The reader's service data reporting is tested with it.
 On boot it logs `ready address=AA:BB:CC:DD:EE:FF type=public name=...`.
 
 All UUIDs share the pattern `a7c0b1e0-XXXX-4f6e-9b3a-5c1d2e3f4a50`.

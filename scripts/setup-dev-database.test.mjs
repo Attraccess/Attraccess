@@ -7,7 +7,10 @@ import pg from 'pg';
 import {
   adminUrl,
   databaseNameFor,
+  databaseTarget,
   ensureDevDatabase,
+  envFileUpdate,
+  mayStartSharedService,
   readEnvValue,
   setEnvValue,
   withDatabase,
@@ -39,6 +42,54 @@ test('sets and reads .env values without touching other lines', () => {
   );
   assert.equal(readEnvValue('A=1\nDATABASE_URL="u"\n', 'DATABASE_URL'), 'u');
   assert.equal(readEnvValue('# DATABASE_URL=u\n', 'DATABASE_URL'), undefined);
+});
+
+test('targets attraccess_<folder> in the shared dev PostgreSQL when no DATABASE_URL is configured', () => {
+  const target = databaseTarget({
+    repoRoot: '/work/My Checkout',
+    env: { POSTGRES_PORT: '55432' },
+    envContents: 'A=1\n',
+  });
+  assert.deepEqual(target, {
+    configured: false,
+    name: 'attraccess_my_checkout',
+    url: 'postgres://attraccess:attraccess@127.0.0.1:55432/attraccess_my_checkout',
+    adminConnection: 'postgres://attraccess:attraccess@127.0.0.1:55432/postgres',
+  });
+  assert.equal(mayStartSharedService({}, target), true);
+  assert.equal(mayStartSharedService({ DEV_POSTGRES_URL: 'postgres://a:b@h:1/postgres' }, target), false);
+});
+
+test('targets a configured DATABASE_URL, from the environment before .env, through its own server', () => {
+  const fromEnv = databaseTarget({
+    repoRoot: '/work/x',
+    env: { DATABASE_URL: ' postgres://u:p@db:5432/my%20db ' },
+    envContents: 'DATABASE_URL=postgres://u:p@other:5432/other\n',
+  });
+  assert.deepEqual(fromEnv, {
+    configured: true,
+    name: 'my db',
+    url: 'postgres://u:p@db:5432/my%20db',
+    adminConnection: 'postgres://u:p@db:5432/postgres',
+  });
+  assert.equal(mayStartSharedService({}, fromEnv), false);
+  const fromFile = databaseTarget({
+    repoRoot: '/work/x',
+    env: {},
+    envContents: 'DATABASE_URL="postgres://u:p@h:1/d"\n',
+  });
+  assert.equal(fromFile.name, 'd');
+});
+
+test('writes DATABASE_URL into .env only when it has none, and reports a different one', () => {
+  assert.deepEqual(envFileUpdate('A=1\n', 'postgres://h/d'), {
+    contents: 'A=1\nDATABASE_URL=postgres://h/d\n',
+    message: '✓ Wrote DATABASE_URL to .env',
+  });
+  assert.deepEqual(envFileUpdate('DATABASE_URL=postgres://h/d\n', 'postgres://h/d'), {});
+  assert.deepEqual(envFileUpdate('DATABASE_URL=postgres://h/other\n', 'postgres://h/d'), {
+    message: '! DATABASE_URL in the environment differs from .env; .env is left unchanged',
+  });
 });
 
 const admin = process.env.TEST_DATABASE_URL;

@@ -1,7 +1,6 @@
 import { Button, StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { Description, FieldError, Input, Label, TextField } from '@heroui/react';
 import { useState } from 'react';
-import { TermExplanation } from '../glossary/TermExplanation';
 import { useMatterTranslations } from '../i18n';
 import { CameraScanner } from './CameraScanner';
 import { ImageUpload } from './ImageUpload';
@@ -13,27 +12,39 @@ const SOURCES = ['camera', 'image', 'type'] as const;
 type Source = (typeof SOURCES)[number];
 
 /**
- * Step 2: the setup code from the camera, a picture or the keyboard. Every source ends in the same field, so every form
- * leads to the same request. The code is checked locally first (check digit, `MT:` format) and an invalid code never
+ * Step 1: the setup code from the camera, a picture or the keyboard. Every source ends in the same field, so every form
+ * leads to the same request. A scanned or uploaded code that checks out starts at once, without another click. The code is checked locally first (check digit, `MT:` format) and an invalid code never
  * leaves the browser. It lives in this component's state only: no storage, no URL, no cache. `error` is the translated
- * text of a refused start.
+ * text of a refused start; `initialValue` is the code the person entered before going back from the next step.
+ * `bluetoothNext` says the code goes straight to the Bluetooth step (the person chose to try over Bluetooth).
  */
 export function CodeEntryStep({
   starting,
   error,
+  initialValue = '',
+  bluetoothNext = false,
   onStart,
-}: Readonly<{ starting: boolean; error: string | null; onStart: (code: string) => void }>) {
+}: Readonly<{
+  starting: boolean;
+  error: string | null;
+  initialValue?: string;
+  bluetoothNext?: boolean;
+  onStart: (code: string) => void;
+}>) {
   const { t } = useMatterTranslations();
   const [source, setSource] = useState<Source>('type');
-  const [value, setValue] = useState('');
+  const [value, setValue] = useState(initialValue);
   const [touched, setTouched] = useState(false);
   const parsed = parseSetupCode(value);
   const invalid = touched && !parsed.ok;
 
   const received = (text: string) => {
-    setValue(setupCodeFromScan(text));
+    const code = setupCodeFromScan(text);
+    setValue(code);
     setTouched(true);
     setSource('type');
+    const scanned = parseSetupCode(code);
+    if (scanned.ok && !starting) onStart(scanned.code);
   };
 
   const submit = () => {
@@ -53,10 +64,11 @@ export function CodeEntryStep({
       data-cy="matter-code-step"
     >
       <StepHeading>{t('commissioning.code.title')}</StepHeading>
-      <div className="mt:flex mt:flex-col mt:gap-1">
-        <TermExplanation term="setupCode" />
-        <TermExplanation term="sharingCode" />
-      </div>
+      {bluetoothNext && (
+        <StatusAlert status="accent" data-cy="matter-code-bluetooth-next">
+          {t('commissioning.code.bluetoothNext')}
+        </StatusAlert>
+      )}
       <div className="mt:flex mt:flex-wrap mt:gap-2" role="group" aria-label={t('commissioning.code.sources')}>
         {SOURCES.map((entry) => (
           <Button

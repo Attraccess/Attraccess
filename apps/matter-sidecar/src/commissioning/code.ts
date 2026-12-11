@@ -20,17 +20,17 @@ export type DecodedSetupCode = {
  * Decodes a setup code: an `MT:` QR payload or an 11- or 21-digit manual code (check digit verified), and checks that
  * the passcode is an allowed one. Returns undefined for anything else. Never throws, never logs, never keeps the code.
  */
-export function decodeSetupCode(code: string): DecodedSetupCode | undefined {
+export function decodeSetupCode(code: string, transport: 'network' | 'ble' = 'network'): DecodedSetupCode | undefined {
   try {
     if (code.startsWith('MT:')) {
       const payloads = QrPairingCodeCodec.decode(code);
-      // A device that is already on the network advertises itself over mDNS; a payload that offers only BLE cannot be used.
+      // On the network a device advertises itself over mDNS; over Bluetooth, the payload that offers BLE is the one.
       const payload =
-        payloads.find(
-          (entry) =>
-            entry.discoveryCapabilities === undefined ||
-            DiscoveryCapabilitiesSchema.decode(entry.discoveryCapabilities).onIpNetwork,
-        ) ?? payloads[0];
+        payloads.find((entry) => {
+          if (entry.discoveryCapabilities === undefined) return true;
+          const capabilities = DiscoveryCapabilitiesSchema.decode(entry.discoveryCapabilities);
+          return transport === 'ble' ? capabilities.ble : capabilities.onIpNetwork;
+        }) ?? payloads[0];
       if (!payload || !isValidPasscode(payload.passcode) || payload.discriminator === undefined) return undefined;
       return {
         passcode: payload.passcode,

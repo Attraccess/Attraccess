@@ -127,6 +127,11 @@ export const MATTER_OPERATIONS = {
   /** Normal and forced removal from the fabric through the sidecar. */
   commissioningRemoveFromFabric: [MATTER_COMMISSION],
   attestationOverride: [MATTER_COMMISSION, MATTER_MANAGE],
+  /**
+   * Bluetooth commissioning (ATT-1008): the readers open for plugins, a reader scan, and the browser relay of the
+   * caller's own session (ready, heartbeat, GATT answers and its live topic).
+   */
+  commissioningBluetooth: [MATTER_COMMISSION],
 
   // Direct commands (ATT-1011). See REQUIRES_CONFIRMATION.
   directCommand: [MATTER_COMMAND_DIRECT],
@@ -156,6 +161,8 @@ export const MATTER_OPERATIONS = {
   /** A node's health and history changed (ATT-1004). */
   liveDeviceHealth: [MATTER_READ],
   liveThread: [THREAD_READ],
+  /** The GATT requests of the caller's own Bluetooth relay (ATT-1008). */
+  liveBluetoothRelay: [MATTER_COMMISSION],
 } as const satisfies Record<string, readonly PermissionKey[]>;
 
 export type MatterOperation = keyof typeof MATTER_OPERATIONS;

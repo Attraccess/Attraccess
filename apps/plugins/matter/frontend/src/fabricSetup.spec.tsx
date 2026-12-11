@@ -46,9 +46,8 @@ function revisitBrowserTab() {
   act(() => void document.dispatchEvent(new Event('visibilitychange')));
 }
 
-/** The setup code input and the prepare step: never there while the fabric is not ready. */
+/** The setup code input: never there while the fabric is not ready. */
 function expectNoCodeInput() {
-  expect(screen.queryByTestId('matter-prepare-step')).not.toBeInTheDocument();
   expect(screen.queryByTestId('matter-code-step')).not.toBeInTheDocument();
   expect(screen.queryByTestId('matter-commissioning-flow')).not.toBeInTheDocument();
 }
@@ -119,7 +118,7 @@ describe('a fresh installation, for an administrator', () => {
     await waitFor(() => expect(screen.queryByTestId('matter-fabric-setup-dialog')).not.toBeInTheDocument());
 
     expect(screen.getByTestId('location')).toHaveTextContent('/matter/commissioning');
-    expect(await screen.findByTestId('matter-prepare-step')).toBeInTheDocument();
+    expect(await screen.findByTestId('matter-code-step')).toBeInTheDocument();
     expect(screen.queryByTestId('matter-commissioning-no-fabric')).not.toBeInTheDocument();
     expect(screen.queryByTestId('matter-fabric-setup-banner')).not.toBeInTheDocument();
   });
@@ -246,7 +245,7 @@ describe('a ready fabric', () => {
   it('shows the commissioning flow and no fabric prompt', async () => {
     readiness.getCommissioningReadiness.mockResolvedValue({ state: 'ready' });
     renderMatter('/matter/commissioning');
-    expect(await screen.findByTestId('matter-prepare-step')).toBeInTheDocument();
+    expect(await screen.findByTestId('matter-code-step')).toBeInTheDocument();
     expect(screen.queryByTestId('matter-fabric-setup-banner')).not.toBeInTheDocument();
     expect(screen.queryByTestId('matter-commissioning-no-fabric')).not.toBeInTheDocument();
   });
@@ -257,7 +256,7 @@ describe('a ready fabric', () => {
   ])('keeps a running flow mounted through %s', async (_name, next) => {
     readiness.getCommissioningReadiness.mockResolvedValue({ state: 'ready' });
     renderMatter('/matter/commissioning');
-    const prepare = await screen.findByTestId('matter-prepare-step');
+    const prepare = await screen.findByTestId('matter-code-step');
     await waitFor(() => expect(api.getStatus).toHaveBeenCalled());
     await act(async () => undefined);
     const calls = readiness.getCommissioningReadiness.mock.calls.length;
@@ -265,14 +264,14 @@ describe('a ready fabric', () => {
     revisitBrowserTab();
     await waitFor(() => expect(readiness.getCommissioningReadiness).toHaveBeenCalledTimes(calls + 1));
     await act(async () => undefined);
-    expect(screen.getByTestId('matter-prepare-step')).toBe(prepare);
+    expect(screen.getByTestId('matter-code-step')).toBe(prepare);
     expect(screen.queryByTestId('matter-commissioning-not-ready')).not.toBeInTheDocument();
   });
 
   it('brings the gate back on a definite "no fabric"', async () => {
     readiness.getCommissioningReadiness.mockResolvedValue({ state: 'ready' });
     renderMatter('/matter/commissioning');
-    await screen.findByTestId('matter-prepare-step');
+    await screen.findByTestId('matter-code-step');
     readiness.getCommissioningReadiness.mockResolvedValue({ state: 'no_fabric' });
     revisitBrowserTab();
     expect(await screen.findByTestId('matter-commissioning-no-fabric')).toBeInTheDocument();

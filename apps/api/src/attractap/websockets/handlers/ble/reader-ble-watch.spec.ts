@@ -51,7 +51,7 @@ describe('ReaderBleDriver advertisement watch (BLE_WATCH_* over the reader webso
           payload: {
             v: 1,
             requestId: expect.any(Number),
-            filters: [{ id: 1, manufacturerIds: [], serviceUuids: [FFF0] }],
+            filters: [{ id: 1, manufacturerIds: [], serviceUuids: [FFF0], serviceDataUuids: [] }],
             keepaliveMs: 30_000,
           },
         },

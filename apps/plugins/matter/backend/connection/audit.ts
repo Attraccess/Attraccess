@@ -1,4 +1,8 @@
-import { commissioningFailureCodeSchema, commissioningStepSchema } from '@attraccess/matter-contract';
+import {
+  carrierReasonSchema,
+  commissioningFailureCodeSchema,
+  commissioningStepSchema,
+} from '@attraccess/matter-contract';
 import type { PluginAuditDomainDeclaration } from '@attraccess/plugins-backend-sdk';
 import { COMMAND_REASONS, COMMAND_RESULTS, PROFILE_KEYS } from '../../shared/profiles';
 import { HEALTH_STATES } from '../../shared/devices';
@@ -218,6 +222,8 @@ const COMMISSIONING_ACTIONS = [
       step: { type: 'string', oneOf: COMMISSIONING_STEPS },
       ...FINDINGS,
       existingNodeId: DECIMAL_ID_FIELD,
+      // Why the Bluetooth carrier could not carry the attempt (`carrier_unavailable`, `ble_disconnected`).
+      carrierReason: { type: 'string', oneOf: carrierReasonSchema.options },
     },
   },
   {

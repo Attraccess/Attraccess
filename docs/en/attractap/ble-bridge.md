@@ -6,6 +6,8 @@ The Attractap BLE Bridge is a headless Attractap without NFC, display or card fe
 
 Attraccess treats the bridge as a reader with the Bluetooth capability. Plugins use it like any other reader through `context.ble`; see [Bluetooth Transport for Plugins](plugins/ble-transport.md). A bridge can never be assigned to a resource, because it cannot read cards.
 
+The Matter plugin uses a bridge or a reader to [commission Bluetooth Matter devices](plugins/matter/commissioning.md#commissioning-over-bluetooth), for example a factory-new Wi-Fi switch. That needs bridge firmware that reports Bluetooth service data.
+
 ## Supported Hardware
 
 The bridge runs on the **GL.iNet GL-S10** BLE gateway.

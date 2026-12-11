@@ -106,7 +106,7 @@ Eine Warnung erscheint, wenn die URL unverschlüsseltes `http` zu einer anderen 
 - **Gleicher Host, Loopback (empfohlen).** Betreiben Sie den Sidecar neben Attraccess mit den Standardwerten. URL `http://127.0.0.1:8581`. TLS ist nicht nötig: Der Verkehr verlässt den Rechner nie. Bei Containern braucht das einen gemeinsamen Netzwerk-Namensraum.
 - **Container-Netz oder zweiter Host.** Der Sidecar lauscht im Netzwerk und bietet selbst TLS an:
   `MATTER_SIDECAR_BIND_HOST=0.0.0.0`, `MATTER_SIDECAR_ALLOWED_HOSTS=matter-sidecar` (der Name, den Attraccess verwendet), `MATTER_SIDECAR_TLS_CERT_FILE` und `MATTER_SIDECAR_TLS_KEY_FILE`. Tragen Sie die CA auf der Matter-Seite ein. URL `https://matter-sidecar:8581`. Veröffentlichen Sie den Port nicht im Internet. Reines HTTP funktioniert hier nicht.
-- **Reverse-Proxy auf dem Host des Sidecars, mit TLS und Pfadpräfix.** Der Sidecar bleibt auf Loopback, der Proxy terminiert TLS und leitet `https://example.com/matter/…` an ihn weiter. Der Proxy muss das Präfix entfernen, WebSocket-Upgrades (`/v1/events` und `/v1/storage`) und den `Authorization`-Header weiterreichen und einen in `MATTER_SIDECAR_ALLOWED_HOSTS` aufgeführten `Host`-Namen übergeben. Erlauben Sie WebSocket-Nachrichten bis 16 MiB. Die URL `https://example.com/matter` führt zu `/matter/v1/...`. Ein Proxy auf einem anderen Host braucht auch TLS am Sidecar.
+- **Reverse-Proxy auf dem Host des Sidecars, mit TLS und Pfadpräfix.** Der Sidecar bleibt auf Loopback, der Proxy terminiert TLS und leitet `https://example.com/matter/…` an ihn weiter. Der Proxy muss das Präfix entfernen, WebSocket-Upgrades (`/v1/events`, `/v1/storage` und `/v1/commissioning/ble`) und den `Authorization`-Header weiterreichen und einen in `MATTER_SIDECAR_ALLOWED_HOSTS` aufgeführten `Host`-Namen übergeben. Erlauben Sie WebSocket-Nachrichten bis 16 MiB. Die URL `https://example.com/matter` führt zu `/matter/v1/...`. Ein Proxy auf einem anderen Host braucht auch TLS am Sidecar.
 
 ## Token-Rotation
 
@@ -134,7 +134,7 @@ curl -H "Authorization: Bearer $MATTER_SIDECAR_AUTH_TOKEN" http://127.0.0.1:8581
 
 ## Eine inkompatible Kombination
 
-Eine `/v1/`-Anfrage oder ein WebSocket-Upgrade auf `/v1/events` oder `/v1/storage` mit nicht unterstützter Release-Kombination scheitert mit HTTP 409:
+Eine `/v1/`-Anfrage oder ein WebSocket-Upgrade auf `/v1/events`, `/v1/storage` oder `/v1/commissioning/ble` mit nicht unterstützter Release-Kombination scheitert mit HTTP 409:
 
 ```json
 {
@@ -144,15 +144,15 @@ Eine `/v1/`-Anfrage oder ein WebSocket-Upgrade auf `/v1/events` oder `/v1/storag
     "correlationId": "5a1f6c0e-6f55-4a53-9a6e-2c6d6b0f5b1c",
     "retryable": false,
     "details": {
-      "received": { "wireVersion": 1, "attraccess": "1.10.0", "plugin": "0.5.3-alpha.0", "sidecar": "0.5.3-alpha.0" },
+      "received": { "wireVersion": 1, "attraccess": "1.10.0", "plugin": "0.5.4-alpha.0", "sidecar": "0.5.4-alpha.0" },
       "problems": [],
-      "running": { "sidecar": "0.5.3-alpha.0", "matterJs": "0.18.0" },
+      "running": { "sidecar": "0.5.4-alpha.0", "matterJs": "0.18.0" },
       "supported": [
         {
           "wireVersion": 1,
           "attraccess": "^2.0.0-0",
-          "plugin": "0.5.3-alpha.0",
-          "sidecar": "0.5.3-alpha.0",
+          "plugin": "0.5.4-alpha.0",
+          "sidecar": "0.5.4-alpha.0",
           "matterJs": "0.18.0"
         }
       ]
@@ -163,7 +163,7 @@ Eine `/v1/`-Anfrage oder ein WebSocket-Upgrade auf `/v1/events` oder `/v1/storag
 
 Die Fehlermeldung ist englisch, weil sie Teil des Vertrags ist. Fehlerhafte oder fehlende Release-Werte werden nie zurückgegeben; sie erscheinen als `null` in `received` und stehen in `problems` (zum Beispiel `plugin:malformed`).
 
-Plugin- und Sidecar-Versionen werden nach `major.minor.patch` verglichen; ein Prerelease- oder Nightly-Suffix wird ignoriert. Das npm-Release `0.5.3` und Nightly-Builds wie `0.5.3-nightly.<run>.<attempt>` funktionieren daher mit einem Sidecar, der `0.5.3-alpha.0` meldet. Plugin-Pakete und Sidecars, die vor Einführung dieser Regel (ATT-1374) gebaut wurden, vergleichen weiterhin die vollständige Version, sodass eine Mischung aus alt und neu als `incompatible` erscheint. Ein alter Sidecar meldet dasselbe `0.5.3-alpha.0` und ist an der Version nicht zu erkennen: Vergleichen Sie `build.commit` aus `/version` mit dem Commit des installierten Plugin-Pakets (`gitHead` oder `attraccess.publishedCommit` im npm-Paket, zum Beispiel `npm view @attraccess/plugin-matter@<version> gitHead`). Bauen Sie den Sidecar immer aus diesem Commit (`git checkout <commit>`, dann [Bauen und starten](#bauen-und-starten)).
+Plugin- und Sidecar-Versionen werden nach `major.minor.patch` verglichen; ein Prerelease- oder Nightly-Suffix wird ignoriert. Das npm-Release `0.5.4` und Nightly-Builds wie `0.5.4-nightly.<run>.<attempt>` funktionieren daher mit einem Sidecar, der `0.5.4-alpha.0` meldet. Plugin-Pakete und Sidecars, die vor Einführung dieser Regel (ATT-1374) gebaut wurden, vergleichen weiterhin die vollständige Version, sodass eine Mischung aus alt und neu als `incompatible` erscheint. Ein alter Sidecar meldet dasselbe `0.5.4-alpha.0` und ist an der Version nicht zu erkennen: Vergleichen Sie `build.commit` aus `/version` mit dem Commit des installierten Plugin-Pakets (`gitHead` oder `attraccess.publishedCommit` im npm-Paket, zum Beispiel `npm view @attraccess/plugin-matter@<version> gitHead`). Bauen Sie den Sidecar immer aus diesem Commit (`git checkout <commit>`, dann [Bauen und starten](#bauen-und-starten)).
 
 So beheben Sie es: Vergleichen Sie `received` mit `supported` und bringen Sie Attraccess, das Matter-Plugin oder den Sidecar **per Update oder Downgrade** auf einen Stand, bei dem alle drei einer unterstützten Kombination entsprechen. Mit `/version` sehen Sie, was der Sidecar ausführt. Eine falsche Wire-Version liefert HTTP 426 und nennt die unterstützte Version. Es gibt keinen Fallback auf eine andere Wire-Version: Ein nicht passender Sidecar braucht ein Update oder Downgrade.
 
@@ -199,7 +199,8 @@ Die Verbindungseinstellungen bleiben erhalten. Danach:
 - Behalten Sie die Loopback-Bindung bei, solange der Sidecar nicht über ein Netzwerk erreichbar sein muss. Für eine entfernte Bindung nutzen Sie TLS (und tragen die CA auf der Matter-Seite ein). `MATTER_SIDECAR_ALLOW_INSECURE_REMOTE=true` sendet das Token unverschlüsselt, und Matter läuft damit nicht.
 - Anfragen mit Browser-`Origin`-Header werden mit HTTP 403 abgewiesen, ebenso ein `Host`, der weder Loopback noch in `MATTER_SIDECAR_ALLOWED_HOSTS` ist. Diese Prüfung läuft vor der Authentifizierung.
 - Der Speicherverkehr enthält die Geheimnisse der Fabric. Der Sidecar entscheidet anhand seiner eigenen Konfiguration: Ist er an eine Nicht-Loopback-Adresse ohne eigenes TLS gebunden, lehnt er den Speicherkanal mit `insecure_transport` (HTTP 403) ab. Das Plugin verschlüsselt jeden Wert, bevor es ihn speichert.
-- Fehlgeschlagene Authentifizierungen werden auf Warn-Ebene protokolliert (ratenbegrenzt) und enthalten nie das Token oder den Header-Wert. Setup-Codes, Thread-Datasets und Fabric-Geheimnisse erscheinen nie in Logs, Events oder Health-Ausgaben.
+- Fehlgeschlagene Authentifizierungen werden auf Warn-Ebene protokolliert (ratenbegrenzt) und enthalten nie das Token oder den Header-Wert. Setup-Codes, WLAN-Zugangsdaten, Thread-Datasets und Fabric-Geheimnisse erscheinen nie in Logs, Events oder Health-Ausgaben.
+- Die [Inbetriebnahme über Bluetooth](plugins/matter/commissioning.md#inbetriebnahme-über-bluetooth) braucht keine Bluetooth-Hardware am Host des Sidecars. Der Browser des Administrators oder ein Attractap-Reader trägt die Bluetooth-Verbindung, und das Plugin reicht ihre Bytes über einen WebSocket je Versuch weiter (`/v1/commissioning/ble`). Sie sind durch die Matter-Kopplungssitzung (PASE) verschlüsselt.
 - Zertifikate und Token-Dateien werden beim Start gelesen. Erneuern oder rotieren Sie sie mit einem Neustart.
 
 ## Prüfungen und erzeugte Dokumente

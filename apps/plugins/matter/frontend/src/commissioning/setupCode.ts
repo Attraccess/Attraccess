@@ -35,7 +35,7 @@ export function verhoeffValid(digits: string): boolean {
   return check === 0;
 }
 
-export type SetupCodeProblem = 'empty' | 'format' | 'checksum';
+export type SetupCodeProblem = 'empty' | 'format' | 'qr' | 'checksum';
 export type SetupCodeResult =
   { ok: true; code: string; problem?: undefined } | { ok: false; problem: SetupCodeProblem };
 
@@ -51,7 +51,7 @@ export function parseSetupCode(raw: string): SetupCodeResult {
   if (text === '') return { ok: false, problem: 'empty' };
   if (/^MT:/i.test(text)) {
     const payload = `MT:${text.slice(3).toUpperCase()}`;
-    return QR_PAYLOAD.test(payload) ? { ok: true, code: payload } : { ok: false, problem: 'format' };
+    return QR_PAYLOAD.test(payload) ? { ok: true, code: payload } : { ok: false, problem: 'qr' };
   }
   const digits = text.replaceAll(/[\s-]/g, '');
   if (!/^[0-9]+$/.test(digits) || (digits.length !== 11 && digits.length !== 21)) {

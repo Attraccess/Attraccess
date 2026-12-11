@@ -105,7 +105,7 @@ describe('plugin BLE across API instances against Valkey (ATT-1163)', () => {
     const onB = watchRecorder();
     b.driver.setWatch({
       readerId: 1,
-      filters: [{ id: 11, serviceUuids: [SERVICE], manufacturerIds: [] }],
+      filters: [{ id: 11, serviceUuids: [SERVICE], manufacturerIds: [], serviceDataUuids: [] }],
       keepaliveMs: 30_000,
       listener: onB.listener,
     });

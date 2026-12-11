@@ -7,6 +7,7 @@ import {
   type DeviceStatePayload,
   type FeatureFamily,
   STORAGE_PATH,
+  BLE_CHANNEL_PATH,
 } from '@attraccess/matter-contract';
 import { createServer, type RequestListener, type Server } from 'node:http';
 import { createServer as createSecureServer } from 'node:https';
@@ -16,6 +17,7 @@ import type { SidecarConfig } from './config';
 import { EventStream } from './event-stream';
 import { correlationIdFrom, requestPath, sendError } from './http-utils';
 import type { StorageChannel } from './storage/channel';
+import { BleCarrierChannel } from './ble/carrier-channel';
 import { createLogger, type Logger } from './logger';
 import { commissioningHandlers } from './commissioning/handlers';
 import { fabricHandlers } from './fabric/handlers';
@@ -69,6 +71,7 @@ export function createSidecar(options: SidecarOptions): Sidecar {
   let server: Server | null = null;
   let hub: WebSocketHub | null = null;
   let storage: StorageChannel | null = null;
+  let bleChannel: BleCarrierChannel | null = null;
   let pruneTimer: NodeJS.Timeout | undefined;
   let stopping: Promise<void> | null = null;
   /** The startup in progress, if any. A stop() that overlaps it waits for it, so the platform is closed before stop resolves. */
@@ -196,6 +199,14 @@ export function createSidecar(options: SidecarOptions): Sidecar {
       isDraining: () => state.draining,
       platform: () => platform,
     });
+    bleChannel = new BleCarrierChannel({
+      config,
+      running,
+      logger,
+      auth,
+      isDraining: () => state.draining,
+      target: () => platform?.bluetooth ?? null,
+    });
     const onRequest: RequestListener = (req, res) => {
       req.on('error', () => undefined);
       res.on('error', () => undefined);
@@ -214,6 +225,9 @@ export function createSidecar(options: SidecarOptions): Sidecar {
     server.on('upgrade', (req, socket, head) => {
       if (requestPath(req.url) === STORAGE_PATH) {
         return storage?.handleUpgrade(req, socket, head, (socket as Socket).remoteAddress);
+      }
+      if (requestPath(req.url) === BLE_CHANNEL_PATH) {
+        return bleChannel?.handleUpgrade(req, socket, head, (socket as Socket).remoteAddress);
       }
       hub?.handleUpgrade(req, socket, head);
     });
@@ -263,6 +277,7 @@ export function createSidecar(options: SidecarOptions): Sidecar {
     ]);
     const closed = new Promise<void>((resolve) => active.close(() => resolve()));
     hub?.closeAll(CLOSE_CODES.goingAway, 'sidecar shutting down');
+    bleChannel?.closeAll(CLOSE_CODES.goingAway, 'sidecar shutting down');
     active.closeIdleConnections();
     const grace = new Promise<'timeout'>((resolve) =>
       setTimeout(() => resolve('timeout'), config.shutdownGraceMs).unref(),
@@ -270,6 +285,7 @@ export function createSidecar(options: SidecarOptions): Sidecar {
     if ((await Promise.race([closed.then(() => 'closed' as const), grace])) === 'timeout') {
       hub?.terminateAll();
       storage?.terminate();
+      bleChannel?.terminate();
       active.closeAllConnections();
       await closed;
     }

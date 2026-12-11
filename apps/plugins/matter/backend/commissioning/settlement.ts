@@ -33,6 +33,8 @@ export type SettlementDeps = {
   audit: DeviceAuditService;
   changes: MatterChangeBus;
   reads: Pick<MatterDeviceReadService, 'node'>;
+  /** Called once when a session reaches its terminal state: the Bluetooth carrier it held is released. */
+  onEnded?: (sessionId: string) => void;
 };
 
 export class CommissioningSettlement {
@@ -107,6 +109,7 @@ export class CommissioningSettlement {
       code: failure.code,
       ...(failure.attestationFindings ? { attestationFindings: failure.attestationFindings } : {}),
       ...(failure.existingNodeId ? { existingNodeId: failure.existingNodeId } : {}),
+      ...(failure.carrierReason ? { carrierReason: failure.carrierReason } : {}),
     });
   }
 
@@ -165,6 +168,7 @@ export class CommissioningSettlement {
       ...(session.step ? { step: session.step } : {}),
       ...(failure.attestationFindings ? { findings: failure.attestationFindings.join(',') } : {}),
       ...(failure.existingNodeId ? { existingNodeId: failure.existingNodeId } : {}),
+      ...(failure.carrierReason ? { carrierReason: failure.carrierReason } : {}),
     });
   }
 
@@ -227,6 +231,7 @@ export class CommissioningSettlement {
     // One session at a time: the gate it held is free again.
     this.releaseGate?.();
     this.releaseGate = null;
+    this.deps.onEnded?.(session.id);
   }
 
   /** Whether the audit log already holds how this session ended. False when it cannot be read. */

@@ -18,6 +18,7 @@ import { BleTestDriver, ManualClock } from './ble-test-driver.test-fixture';
 import {
   createFakeReaderSocket,
   FAKE_READER_BLE_CAPABILITY,
+  FAKE_READER_BLE_CAPABILITY_WITHOUT_SERVICE_DATA,
   FAKE_READER_BLE_CAPABILITY_WITHOUT_WATCH,
   type FakeBleReaderFirmware,
 } from '../../../attractap/websockets/handlers/ble/__test__/fake-ble-reader.test-fixture';
@@ -71,6 +72,9 @@ export async function createHostBleHarness(
   const capabilityOf = (readerId: number) => {
     const unsupported = driver.unsupported.get(readerId);
     if (unsupported !== undefined) return { supported: false as const, detail: unsupported };
+    if (driver.serviceDataUnsupported.has(readerId)) {
+      return parseBleCapability(FAKE_READER_BLE_CAPABILITY_WITHOUT_SERVICE_DATA);
+    }
     return parseBleCapability(
       driver.watchUnsupported.has(readerId) ? FAKE_READER_BLE_CAPABILITY_WITHOUT_WATCH : FAKE_READER_BLE_CAPABILITY,
     );
@@ -79,7 +83,10 @@ export async function createHostBleHarness(
   const announce = (readerId: number) => {
     const socket = readers.get(readerId)?.socket;
     if (!socket || !readerDriver) return;
-    socket.state.ble = capabilityOf(readerId);
+    const capability = capabilityOf(readerId);
+    socket.state.ble = capability;
+    const firmware = readers.get(readerId)?.firmware;
+    if (firmware) firmware.serviceData = 'capability' in capability && capability.capability.serviceData;
     readerDriver.readerAnnounced(socket);
   };
   const connectReader = (readerId: number) => {
@@ -89,6 +96,7 @@ export async function createHostBleHarness(
       readerId,
       radio: driver,
       deliver: (socket, eventData) => readerDriver.handleMessage(socket, eventData),
+      serviceData: !driver.serviceDataUnsupported.has(readerId),
     });
     readers.set(readerId, reader);
     websocketService.sockets.set(reader.socket.id, reader.socket);
@@ -165,6 +173,10 @@ export async function createHostBleHarness(
     },
     setReaderWatchSupported: (readerId, supported, detail = 'no-watch-capability') => {
       driver.setWatchUnsupported(readerId, supported ? undefined : detail);
+      announce(readerId);
+    },
+    setReaderServiceDataSupported: (readerId, supported) => {
+      driver.setServiceDataUnsupported(readerId, !supported);
       announce(readerId);
     },
     advertise: async (readerId, raw, advertiseOptions) => {

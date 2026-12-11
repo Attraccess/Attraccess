@@ -1,5 +1,8 @@
 import { z } from 'zod';
+import { bluetoothCommissioningSchema, carrierReasonSchema } from './bluetooth';
 import { WIRE_VERSION } from './constants';
+import { deviceFactsSchema } from './facts';
+import { endpointLabelSchema, nodeLabelSchema } from './labels';
 import {
   clusterIdSchema,
   deadlineSchema,
@@ -58,11 +61,13 @@ export const fabricCreateRequestSchema = z.strictObject({
 
 export const commissioningStepSchema = z.enum([
   'discovering',
+  /** Bluetooth commissioning: the carrier connects to the device and the BTP session starts. */
+  'connecting_ble',
   'pase',
   'reading_device',
   'attestation',
   'adding_fabric',
-  /** Not used for devices already on an IP network; reserved for Thread. */
+  /** Bluetooth commissioning: the device joins the Wi-Fi network. Not used for devices already on an IP network. */
   'network_setup',
   'case',
   'interrogating',
@@ -81,6 +86,16 @@ export const commissioningFailureCodeSchema = z.enum([
   'cancelled',
   'interrupted',
   'internal',
+  /** Bluetooth: the device is Thread-only. Thread commissioning is not available yet. */
+  'network_unsupported',
+  /** Bluetooth: the device could not join the Wi-Fi network with the given credentials. */
+  'wifi_failed',
+  /** Bluetooth: the carrier lost the link to the device. */
+  'ble_disconnected',
+  /** Bluetooth: the chosen device advertises another discriminator, vendor or product than the setup code names. */
+  'wrong_device',
+  /** Bluetooth: the carrier could not reach the device at all; `carrierReason` says why. */
+  'carrier_unavailable',
 ]);
 /** The name of an attestation finding (for example `PaaNotTrusted`). A type only: never certificate content. */
 export const attestationFindingTypeSchema = z.string().regex(/^[A-Za-z][A-Za-z0-9_]{0,63}$/);
@@ -90,6 +105,8 @@ export const commissioningFailureSchema = z.strictObject({
   attestationFindings: z.array(attestationFindingTypeSchema).max(32).optional(),
   /** Present for `already_commissioned`: the node the device already is in this fabric. */
   existingNodeId: matterId64Schema.optional(),
+  /** Present for `carrier_unavailable` and `ble_disconnected` when the carrier named the cause. */
+  carrierReason: carrierReasonSchema.optional(),
 });
 export type CommissioningFailure = z.infer<typeof commissioningFailureSchema>;
 
@@ -103,9 +120,13 @@ export const commissioningRequestSchema = z.strictObject({
    */
   attestationOverride: z.strictObject({ confirmed: z.literal(true) }).optional(),
   deadlineMs: deadlineSchema.optional(),
+  /** Commission over Bluetooth instead of the IP network. Holds the Wi-Fi credentials: a secret. */
+  bluetooth: bluetoothCommissioningSchema.optional(),
 });
 export const commissioningSessionSchema = z.strictObject({
   sessionId: uuidSchema,
+  /** How the sidecar reaches the device. Absent from sidecars before Bluetooth commissioning: `network`. */
+  transport: z.enum(['network', 'bluetooth']).optional(),
   state: z.enum(['pending', 'running', 'succeeded', 'failed']),
   step: commissioningStepSchema.nullable(),
   nodeId: matterId64Schema.nullable(),
@@ -185,25 +206,6 @@ export const endpointClusterSchema = z.strictObject({
   attributeIds: z.array(clusterIdSchema).max(512),
   acceptedCommandIds: z.array(clusterIdSchema).max(256),
 });
-/**
- * Matter limits NodeLabel (Basic Information and Bridged Device Basic Information) to 32 bytes of UTF-8, not 32
- * characters: an umlaut takes two bytes. Devices refuse a longer name with CONSTRAINT_ERROR.
- */
-export const MAX_NODE_LABEL_BYTES = 32;
-const utf8 = new TextEncoder();
-/** The length of `text` in UTF-8 bytes, as Matter counts a char_string. Works in the browser and in Node. */
-export function utf8Length(text: string): number {
-  return utf8.encode(text).length;
-}
-/** A NodeLabel to write: at most {@link MAX_NODE_LABEL_BYTES} bytes of UTF-8. */
-export const nodeLabelSchema = z
-  .string()
-  .max(MAX_NODE_LABEL_BYTES)
-  .refine((label) => utf8Length(label) <= MAX_NODE_LABEL_BYTES, {
-    message: `A name has at most ${MAX_NODE_LABEL_BYTES} bytes; umlauts and other non-ASCII letters count as two or more.`,
-  });
-/** One entry of the Fixed Label or User Label cluster of an endpoint. */
-export const endpointLabelSchema = z.strictObject({ label: z.string().max(16), value: z.string().max(16) });
 
 /** Basic information a bridge reports about the device behind one of its endpoints. */
 export const bridgedInfoSchema = z.strictObject({
@@ -284,19 +286,6 @@ export const nodeLabelResultSchema = z.strictObject({
 });
 
 // --- device facts -----------------------------------------------------------------------------
-
-/**
- * Who an observation is about, as the device described itself when the sidecar observed it. For a bridged endpoint
- * these are the bridged device's facts.
- */
-export const deviceFactsSchema = z.strictObject({
-  uniqueId: z.string().max(32).nullable(),
-  nodeLabel: z.string().max(32).nullable(),
-  vendorName: z.string().max(32).nullable(),
-  productName: z.string().max(32).nullable(),
-  serialNumber: z.string().max(32).nullable(),
-});
-export type DeviceFacts = z.infer<typeof deviceFactsSchema>;
 
 // --- commands ---------------------------------------------------------------------------------
 

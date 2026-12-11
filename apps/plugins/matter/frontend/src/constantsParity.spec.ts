@@ -2,15 +2,33 @@
 // zod. These checks fail when a copy drifts from its source, or when the shared profile catalogue names a text the
 // page does not have (it would otherwise show a raw key).
 import {
+  carrierReasonSchema,
   FEATURE_FAMILIES as CONTRACT_FAMILIES,
+  MATTER_BLE,
   MAX_NODE_LABEL_BYTES,
+  MAX_WIFI_SSID_BYTES as CONTRACT_MAX_SSID_BYTES,
   SERVICE_TOKEN_PATTERN,
   utf8Length,
+  wifiCredentialsSchema,
 } from '@attraccess/matter-contract';
 import { describe, expect, it } from 'vitest';
 import { MATTER_COPY } from './i18n';
 import { LEGACY_PRIMARY_PROFILES, PRIMARY_PROFILES, PROFILE_CATALOGUE } from '../../shared/profiles';
 import { FEATURE_FAMILIES } from './capabilities';
+import { CARRIER_REASONS } from './commissioning/bluetooth/bluetoothApi';
+import {
+  MATTER_C1,
+  MATTER_C2,
+  MATTER_C3,
+  MATTER_SERVICE,
+  MATTER_SERVICE_UUID,
+} from './commissioning/bluetooth/matterServiceData';
+import {
+  MAX_WIFI_SSID_BYTES,
+  utf8Length as wifiUtf8Length,
+  wifiPassphraseValid,
+  wifiSsidValid,
+} from './commissioning/bluetooth/WifiFields';
 import { labelBytes, MAX_LABEL_BYTES } from './devices/labelLimits';
 import { SERVICE_TOKEN } from './settingsValidation';
 
@@ -60,6 +78,58 @@ describe('frontend copies of backend and contract constants', () => {
     expect(MAX_LABEL_BYTES).toBe(MAX_NODE_LABEL_BYTES);
     for (const sample of ['', 'Workshop light', 'Küchentür Werkstatt Erdgeschoß', '工作室', 'Lamp 💡']) {
       expect(labelBytes(sample)).toBe(utf8Length(sample));
+    }
+  });
+});
+
+describe('frontend copies of the Bluetooth contract', () => {
+  it('names the Matter BLE service and characteristics like the contract', () => {
+    expect({ serviceUuid: MATTER_SERVICE_UUID, c1: MATTER_C1, c2: MATTER_C2, c3: MATTER_C3 }).toEqual(MATTER_BLE);
+    expect(MATTER_SERVICE_UUID.slice(0, 8)).toBe(MATTER_SERVICE.toString(16).padStart(8, '0'));
+  });
+
+  it('knows every carrier reason of the contract, in the same order', () => {
+    expect(CARRIER_REASONS).toEqual(carrierReasonSchema.options);
+  });
+
+  it('has a text for every carrier reason', () => {
+    for (const reason of CARRIER_REASONS) {
+      expect(typeof textAt(en, `commissioning.carrier.${reason}`), reason).toBe('string');
+      expect(typeof textAt(de, `commissioning.carrier.${reason}`), reason).toBe('string');
+    }
+  });
+
+  it('counts bytes like the contract', () => {
+    for (const sample of ['', 'Workshop-IoT', 'Küchentür', '工作室', 'Lamp 💡']) {
+      expect(wifiUtf8Length(sample)).toBe(utf8Length(sample));
+    }
+  });
+
+  it('accepts exactly the Wi-Fi credentials the contract accepts', () => {
+    expect(MAX_WIFI_SSID_BYTES).toBe(CONTRACT_MAX_SSID_BYTES);
+    const ssids = ['', 'a', 'Workshop-IoT', 'x'.repeat(32), 'x'.repeat(33), 'ü'.repeat(16), 'ü'.repeat(17)];
+    const passphrases = [
+      '',
+      'short',
+      'x'.repeat(7),
+      'x'.repeat(8),
+      'correct horse battery staple',
+      'x'.repeat(63),
+      'x'.repeat(64),
+      'a1'.repeat(32),
+      'A1'.repeat(32),
+      'g1'.repeat(32),
+      'x'.repeat(65),
+      'ü'.repeat(4),
+      'ü'.repeat(31),
+      'ü'.repeat(32),
+      'Passwort💡',
+    ];
+    for (const ssid of ssids) {
+      for (const passphrase of passphrases) {
+        const contract = wifiCredentialsSchema.safeParse({ ssid, passphrase }).success;
+        expect(wifiSsidValid(ssid) && wifiPassphraseValid(passphrase), `${ssid} / ${passphrase}`).toBe(contract);
+      }
     }
   });
 });

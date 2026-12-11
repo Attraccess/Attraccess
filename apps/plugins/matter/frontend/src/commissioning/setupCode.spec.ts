@@ -21,12 +21,12 @@ describe('setup code validation', () => {
   it('accepts a QR payload and rejects text that is not base38', () => {
     expect(parseSetupCode(QR_PAYLOAD)).toEqual({ ok: true, code: QR_PAYLOAD });
     expect(parseSetupCode(' mt:y.k9042c00ka0648g00 ')).toEqual({ ok: true, code: QR_PAYLOAD });
-    expect(parseSetupCode('MT:short')).toEqual({ ok: false, problem: 'format' });
-    expect(parseSetupCode('MT:Y.K9042C00KA064_G00')).toEqual({ ok: false, problem: 'format' });
+    expect(parseSetupCode('MT:short')).toEqual({ ok: false, problem: 'qr' });
+    expect(parseSetupCode('MT:Y.K9042C00KA064_G00')).toEqual({ ok: false, problem: 'qr' });
   });
 
   it('rejects a pasted payload that is far longer than any QR code', () => {
-    expect(parseSetupCode(`MT:${'A'.repeat(10_000)}`)).toEqual({ ok: false, problem: 'format' });
+    expect(parseSetupCode(`MT:${'A'.repeat(10_000)}`)).toEqual({ ok: false, problem: 'qr' });
     expect(parseSetupCode(`MT:${'A'.repeat(512)}`).ok).toBe(true);
     expect(parseSetupCode(`MT:${'A'.repeat(513)}`).ok).toBe(false);
   });

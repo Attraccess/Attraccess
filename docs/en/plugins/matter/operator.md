@@ -106,7 +106,7 @@ A warning appears when the URL is plain `http` to an address other than this mac
 - **Same host, loopback (recommended).** Run the sidecar next to Attraccess with the defaults. URL `http://127.0.0.1:8581`. No TLS needed: traffic never leaves the machine. With containers this needs a shared network namespace.
 - **Container network or second host.** The sidecar listens on the network and serves TLS itself:
   `MATTER_SIDECAR_BIND_HOST=0.0.0.0`, `MATTER_SIDECAR_ALLOWED_HOSTS=matter-sidecar` (the name Attraccess uses), `MATTER_SIDECAR_TLS_CERT_FILE` and `MATTER_SIDECAR_TLS_KEY_FILE`. Enter the CA in the Matter page. URL `https://matter-sidecar:8581`. Do not publish the port to the internet. Plain HTTP does not work here.
-- **Reverse proxy on the sidecar's host, with TLS and a path prefix.** The sidecar stays on loopback and the proxy terminates TLS and forwards `https://example.com/matter/…` to it. The proxy must strip the prefix, forward WebSocket upgrades (`/v1/events` and `/v1/storage`) and the `Authorization` header, and pass a `Host` name listed in `MATTER_SIDECAR_ALLOWED_HOSTS`. Allow WebSocket messages of up to 16 MiB. URL `https://example.com/matter` leads to `/matter/v1/...`. A proxy on another host needs TLS on the sidecar as well.
+- **Reverse proxy on the sidecar's host, with TLS and a path prefix.** The sidecar stays on loopback and the proxy terminates TLS and forwards `https://example.com/matter/…` to it. The proxy must strip the prefix, forward WebSocket upgrades (`/v1/events`, `/v1/storage` and `/v1/commissioning/ble`) and the `Authorization` header, and pass a `Host` name listed in `MATTER_SIDECAR_ALLOWED_HOSTS`. Allow WebSocket messages of up to 16 MiB. URL `https://example.com/matter` leads to `/matter/v1/...`. A proxy on another host needs TLS on the sidecar as well.
 
 ## Credential rotation
 
@@ -134,7 +134,7 @@ curl -H "Authorization: Bearer $MATTER_SIDECAR_AUTH_TOKEN" http://127.0.0.1:8581
 
 ## An incompatible combination
 
-A `/v1/` request, or a WebSocket upgrade to `/v1/events` or `/v1/storage`, with an unsupported release combination fails with HTTP 409:
+A `/v1/` request, or a WebSocket upgrade to `/v1/events`, `/v1/storage` or `/v1/commissioning/ble`, with an unsupported release combination fails with HTTP 409:
 
 ```json
 {
@@ -144,15 +144,15 @@ A `/v1/` request, or a WebSocket upgrade to `/v1/events` or `/v1/storage`, with 
     "correlationId": "5a1f6c0e-6f55-4a53-9a6e-2c6d6b0f5b1c",
     "retryable": false,
     "details": {
-      "received": { "wireVersion": 1, "attraccess": "1.10.0", "plugin": "0.5.3-alpha.0", "sidecar": "0.5.3-alpha.0" },
+      "received": { "wireVersion": 1, "attraccess": "1.10.0", "plugin": "0.5.4-alpha.0", "sidecar": "0.5.4-alpha.0" },
       "problems": [],
-      "running": { "sidecar": "0.5.3-alpha.0", "matterJs": "0.18.0" },
+      "running": { "sidecar": "0.5.4-alpha.0", "matterJs": "0.18.0" },
       "supported": [
         {
           "wireVersion": 1,
           "attraccess": "^2.0.0-0",
-          "plugin": "0.5.3-alpha.0",
-          "sidecar": "0.5.3-alpha.0",
+          "plugin": "0.5.4-alpha.0",
+          "sidecar": "0.5.4-alpha.0",
           "matterJs": "0.18.0"
         }
       ]
@@ -163,7 +163,7 @@ A `/v1/` request, or a WebSocket upgrade to `/v1/events` or `/v1/storage`, with 
 
 Malformed or missing release values are never echoed; they appear as `null` in `received` and are listed in `problems` (for example `plugin:malformed`).
 
-Plugin and sidecar versions are compared by `major.minor.patch`; a prerelease or nightly suffix is ignored. The npm release `0.5.3` and nightly builds such as `0.5.3-nightly.<run>.<attempt>` therefore work with a sidecar that reports `0.5.3-alpha.0`. Plugin packages and sidecars built before this rule was introduced (ATT-1374) still compare the full version, so a mix of old and new shows as `incompatible`. An old sidecar reports the same `0.5.3-alpha.0`, so its version does not tell it apart: compare `build.commit` from `/version` with the commit of the installed plugin package (`gitHead`, or `attraccess.publishedCommit`, in the npm package, for example `npm view @attraccess/plugin-matter@<version> gitHead`). Always build the sidecar from that commit (`git checkout <commit>`, then [Build and start](#build-and-start)).
+Plugin and sidecar versions are compared by `major.minor.patch`; a prerelease or nightly suffix is ignored. The npm release `0.5.4` and nightly builds such as `0.5.4-nightly.<run>.<attempt>` therefore work with a sidecar that reports `0.5.4-alpha.0`. Plugin packages and sidecars built before this rule was introduced (ATT-1374) still compare the full version, so a mix of old and new shows as `incompatible`. An old sidecar reports the same `0.5.4-alpha.0`, so its version does not tell it apart: compare `build.commit` from `/version` with the commit of the installed plugin package (`gitHead`, or `attraccess.publishedCommit`, in the npm package, for example `npm view @attraccess/plugin-matter@<version> gitHead`). Always build the sidecar from that commit (`git checkout <commit>`, then [Build and start](#build-and-start)).
 
 To fix it, compare `received` with `supported`, then **upgrade or downgrade** Attraccess, the Matter plugin or the sidecar until all three match a supported combination. Use `/version` to see what the sidecar runs. A wrong wire version answers HTTP 426 and names the supported version. There is no fallback to another wire version: a mismatched sidecar must be upgraded or downgraded.
 
@@ -199,7 +199,8 @@ The connection settings are kept. Then:
 - Keep the default loopback bind unless the sidecar must be reached across a network. For a remote bind, use TLS (and enter the CA in the Matter page). `MATTER_SIDECAR_ALLOW_INSECURE_REMOTE=true` sends the token unencrypted and Matter does not run with it.
 - Requests with a browser `Origin` header are refused with HTTP 403, and a `Host` that is neither loopback nor in `MATTER_SIDECAR_ALLOWED_HOSTS` is refused too. The check runs before authentication.
 - Storage traffic carries the fabric secrets. The sidecar decides from its own configuration: bound to a non-loopback address without its own TLS, it refuses the storage channel with `insecure_transport` (HTTP 403). The plugin encrypts every value before it stores it.
-- Failed authentications are logged at warn level (rate-limited) and never include the token or the header value. Setup codes, Thread datasets and fabric secrets never appear in logs, events or health output.
+- Failed authentications are logged at warn level (rate-limited) and never include the token or the header value. Setup codes, Wi-Fi credentials, Thread datasets and fabric secrets never appear in logs, events or health output.
+- [Bluetooth commissioning](plugins/matter/commissioning.md#commissioning-over-bluetooth) needs no Bluetooth hardware on the sidecar's host. The admin's browser or an Attractap reader carries the Bluetooth link, and the plugin relays its bytes over one WebSocket per attempt (`/v1/commissioning/ble`). They are encrypted by the Matter pairing session (PASE).
 - Certificates and token files are read at start-up. Renew or rotate them with a restart.
 
 ## Checks and generated documents

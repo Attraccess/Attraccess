@@ -1,5 +1,7 @@
 import {
   commissioningSessionSchema,
+  type BluetoothCommissioning,
+  type CarrierReason,
   type CommissioningFailure,
   type CommissioningProgressPayload,
   type CommissioningSession,
@@ -8,12 +10,15 @@ import { Seconds } from '@matter/main';
 import { DclCertificateService, type AttestationFinding } from '@matter/main/protocol';
 import { randomUUID } from 'node:crypto';
 import { ApiError } from '../api-error';
+import { GattCarrierError } from '../ble/gatt-carrier';
+import { redactMatterLogs } from '../ble/log-redaction';
 import type { FabricManager } from '../fabric/manager';
 import type { Logger } from '../logger';
 import { recordAttestation, recordNodeId } from '../storage/records';
 import { judgeAttestation } from './attestation-policy';
+import { deviceMismatch, offeredServiceData, type BluetoothCarriers } from './bluetooth';
 import { decodeSetupCode, type DecodedSetupCode } from './code';
-import { classifyFailure, errorNames } from './failure';
+import { carrierMayLeave, classifyFailure, errorNames } from './failure';
 import { CommissioningCancelledError, createCommissioningFlow, type ProgressStep } from './flow';
 import type { AttestationTrust } from './trust';
 
@@ -29,6 +34,12 @@ const DISCOVERY_TIMEOUT_MS = 60_000;
 const KEPT_SESSIONS = 20;
 /** How long `close()` waits for aborted sessions to wind down before the fabric manager takes over the wait. */
 const CLOSE_WAIT_MS = 10_000;
+
+/** What a Bluetooth session adds to the commission options: discovery over BLE only, and the Wi-Fi network. */
+type BluetoothCommissionOptions = {
+  discoveryCapabilities: { ble: true };
+  wifiNetwork: { wifiSsid: string; wifiCredentials: string };
+};
 
 /** Seams for tests. Not reachable from the environment or HTTP. */
 export type CommissioningTuning = {
@@ -49,6 +60,8 @@ export type CommissioningServiceOptions = {
   allowAttestationOverride: boolean;
   /** Publishes a `commissioning.progress` event. */
   publish: (payload: CommissioningProgressPayload) => void;
+  /** Carriers of Bluetooth commissioning. Absent: Bluetooth commissioning is refused. */
+  bluetooth?: BluetoothCarriers;
   tuning?: CommissioningTuning;
 };
 
@@ -61,6 +74,8 @@ type Running = {
   attestationFailed: boolean;
   /** The sidecar is shutting down; the session ends `interrupted`. */
   interrupted: boolean;
+  /** Why the Bluetooth carrier went away, when it did. */
+  carrierReason?: CarrierReason;
   findings: string[];
   /** The background run, while it holds the gate. */
   run?: Promise<void>;
@@ -120,8 +135,16 @@ export class CommissioningService {
     return session.view;
   }
 
-  /** Starts a session and returns it at once; the run continues in the background and reports by events. */
-  start(request: { setupCode: string; attestationOverride?: { confirmed: true } }): CommissioningSession {
+  /**
+   * Starts a session and returns it at once; the run continues in the background and reports by events. A Bluetooth
+   * session waits for the plugin to attach its carrier on the BLE channel. Its Wi-Fi credentials stay in this call's
+   * closure, go into matter.js and are dropped when the run ends: the session never holds them.
+   */
+  start(request: {
+    setupCode: string;
+    attestationOverride?: { confirmed: true };
+    bluetooth?: BluetoothCommissioning;
+  }): CommissioningSession {
     if (this.#closed) throw new ApiError('sidecar_unavailable', 'The Matter sidecar is shutting down.');
     const override = request.attestationOverride?.confirmed === true;
     if (override && !this.options.allowAttestationOverride) {
@@ -132,16 +155,26 @@ export class CommissioningService {
     }
     const status = this.options.manager.status();
     if (status.state === 'uninitialized') throw new ApiError('fabric_absent', 'There is no fabric to commission into.');
-    const session = this.#create(override);
-    const decoded = decodeSetupCode(request.setupCode);
+    const { bluetooth } = request;
+    if (bluetooth && !this.options.bluetooth) {
+      throw new ApiError('unsupported_capability', 'This sidecar does not commission over Bluetooth.');
+    }
+    const session = this.#create(override, bluetooth ? 'bluetooth' : 'network');
+    const decoded = decodeSetupCode(request.setupCode, bluetooth ? 'ble' : 'network');
     if (!decoded) {
       this.#fail(session, { code: 'invalid_code' });
+      return session.view;
+    }
+    if (bluetooth && deviceMismatch(bluetooth.device, decoded)) {
+      this.#fail(session, { code: 'wrong_device' });
       return session.view;
     }
     try {
       // Throws `busy` at once when a creation, removal, share or commissioning holds the gate.
       session.run = this.options.manager
-        .beginExclusive(() => this.#run(session, decoded))
+        .beginExclusive(() =>
+          bluetooth ? this.#runBluetooth(session, decoded, bluetooth) : this.#run(session, decoded),
+        )
         .catch(() => this.#fail(session, { code: 'internal' }));
     } catch (error) {
       this.#sessions.delete(session.view.sessionId);
@@ -168,11 +201,12 @@ export class CommissioningService {
     return session;
   }
 
-  #create(override: boolean): Running {
+  #create(override: boolean, transport: 'network' | 'bluetooth'): Running {
     const now = new Date().toISOString();
     const session: Running = {
       view: {
         sessionId: randomUUID(),
+        transport,
         state: 'pending',
         step: null,
         nodeId: null,
@@ -237,7 +271,51 @@ export class CommissioningService {
     this.options.logger('info', 'commissioning failed', { sessionId: session.view.sessionId, code: failure.code });
   }
 
-  async #run(session: Running, code: DecodedSetupCode): Promise<void> {
+  /**
+   * A Bluetooth session: waits for its carrier, offers the device to matter.js's BLE scanner and commissions it with the
+   * Wi-Fi credentials. The carrier is released and the device withdrawn whatever happens.
+   */
+  async #runBluetooth(session: Running, code: DecodedSetupCode, bluetooth: BluetoothCommissioning): Promise<void> {
+    const carriers = this.options.bluetooth;
+    if (!carriers) throw new ApiError('unsupported_capability', 'Bluetooth commissioning is not available.');
+    const forget = redactMatterLogs([bluetooth.wifi.ssid, bluetooth.wifi.passphrase]);
+    let withdraw: (() => Promise<void>) | undefined;
+    try {
+      await this.#run(session, code, async () => {
+        const carrier = await carriers.waitFor(session.view.sessionId, session.abort.signal);
+        this.#update(session, { state: 'running', step: 'connecting_ble', outcome: 'accepted' });
+        const onLost = (reason: CarrierReason) => {
+          session.carrierReason ??= reason;
+          // Before the device joined Wi-Fi a lost carrier ends the attempt at once; afterwards the device may leave
+          // Bluetooth on its own and is reached over the network.
+          if (!carrierMayLeave(session.view.step)) session.abort.abort();
+        };
+        carrier.onLost(onLost);
+        // The carrier may have been lost between its attach and this listener: matter.js would otherwise retry it
+        // until its discovery timeout.
+        const lostAlready = carrier.lostReason;
+        if (lostAlready) {
+          onLost(lostAlready);
+          throw new GattCarrierError(lostAlready);
+        }
+        withdraw = carriers.offer(session.view.sessionId, carrier, offeredServiceData(bluetooth.device, code));
+        return {
+          discoveryCapabilities: { ble: true },
+          wifiNetwork: { wifiSsid: bluetooth.wifi.ssid, wifiCredentials: bluetooth.wifi.passphrase },
+        };
+      });
+    } finally {
+      if (withdraw) await withdraw();
+      else carriers.end(session.view.sessionId);
+      forget();
+    }
+  }
+
+  async #run(
+    session: Running,
+    code: DecodedSetupCode,
+    prepare?: () => Promise<BluetoothCommissionOptions>,
+  ): Promise<void> {
     const { manager, tuning } = this.options;
     const deadlineMs = tuning?.deadlineMs ?? DEFAULT_COMMISSIONING_DEADLINE_MS;
     const startedAt = Date.now();
@@ -253,12 +331,15 @@ export class CommissioningService {
       const trust = await this.#trustService(session);
       const node = controller.serverNode;
       node.env.set(DclCertificateService, trust);
+      // Bluetooth: the carrier is attached and the device offered; the commission options say how to reach it.
+      const transportOptions: Partial<BluetoothCommissionOptions> = prepare ? await prepare() : {};
       const caseSeconds = Math.max(
         MIN_CASE_SECONDS,
         Math.min(MAX_CASE_SECONDS, Math.floor((deadlineMs - (Date.now() - startedAt)) / 1000) - 30),
       );
       const peer = await node.peers.commission({
         ...code,
+        ...transportOptions,
         timeout: Seconds(Math.ceil((tuning?.discoveryTimeoutMs ?? DISCOVERY_TIMEOUT_MS) / 1000)),
         abort: session.abort.signal,
         caseConnectionTimeout: Seconds(caseSeconds),
@@ -294,6 +375,8 @@ export class CommissioningService {
           attestationFailed: session.attestationFailed,
           interrupted: session.interrupted,
           attestationFindings: session.findings,
+          bluetooth: session.view.transport === 'bluetooth',
+          carrierReason: session.carrierReason,
         }),
       );
     } finally {

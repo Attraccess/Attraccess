@@ -88,51 +88,75 @@ function startSharedService(repoRoot) {
   return result.status === 0;
 }
 
+/**
+ * Which database this checkout uses: a configured DATABASE_URL (environment, then .env) and its database, else
+ * attraccess_<folder> in the shared dev PostgreSQL. The admin connection uses the target's host and credentials when
+ * DATABASE_URL is configured, so it does not need the shared dev admin account.
+ */
+export function databaseTarget({ repoRoot, env, envContents }) {
+  const configured = env.DATABASE_URL?.trim() || readEnvValue(envContents, 'DATABASE_URL');
+  if (configured) {
+    return {
+      configured: true,
+      name: decodeURIComponent(new URL(configured).pathname.slice(1)),
+      url: configured,
+      adminConnection: withDatabase(configured, 'postgres'),
+    };
+  }
+  const name = databaseNameFor(path.basename(repoRoot));
+  const admin = adminUrl(env);
+  return { configured: false, name, url: withDatabase(admin, name), adminConnection: admin };
+}
+
+/** Only the default shared dev PostgreSQL is started on demand, never a server someone configured. */
+export const mayStartSharedService = (env, target) => !env.DEV_POSTGRES_URL && !target.configured;
+
+/**
+ * The .env change for the target: DATABASE_URL is written when .env has none. One that differs (perhaps exported by
+ * another worktree's shell) is reported and left alone.
+ */
+export function envFileUpdate(envContents, url) {
+  const stored = readEnvValue(envContents, 'DATABASE_URL');
+  if (!stored)
+    return { contents: setEnvValue(envContents, 'DATABASE_URL', url), message: '✓ Wrote DATABASE_URL to .env' };
+  if (stored !== url) return { message: '! DATABASE_URL in the environment differs from .env; .env is left unchanged' };
+  return {};
+}
+
+async function connectAdmin(target, env, repoRoot) {
+  try {
+    return await connect(target.adminConnection);
+  } catch {
+    if (mayStartSharedService(env, target) && startSharedService(repoRoot)) {
+      return connect(target.adminConnection, { attempts: 30 });
+    }
+    throw new Error(
+      `Cannot reach PostgreSQL at ${new URL(target.adminConnection).host}. Start the dev database with "pnpm services up postgres" (set POSTGRES_PORT if 5432 is taken) or set DATABASE_URL / DEV_POSTGRES_URL.`,
+    );
+  }
+}
+
+async function createDatabaseIfMissing(client, name, log) {
+  const exists = await client.query('SELECT 1 FROM pg_database WHERE datname = $1', [name]);
+  if (exists.rowCount > 0) return log(`✓ Database ${name} exists`);
+  await client.query(`CREATE DATABASE "${name.replaceAll('"', '""')}"`);
+  log(`✓ Created database ${name}`);
+}
+
 export async function ensureDevDatabase({ repoRoot, env = process.env, log = console.log } = {}) {
   const envFile = path.join(repoRoot, '.env');
   const envContents = existsSync(envFile) ? readFileSync(envFile, 'utf8') : '';
-  const configured = env.DATABASE_URL?.trim() || readEnvValue(envContents, 'DATABASE_URL');
-  const admin = adminUrl(env);
-  const name = configured
-    ? decodeURIComponent(new URL(configured).pathname.slice(1))
-    : databaseNameFor(path.basename(repoRoot));
-  const connection = configured ?? withDatabase(admin, name);
-  // Same credentials/host as the target, so a configured DATABASE_URL does not need the shared dev admin account.
-  const adminConnection = configured ? withDatabase(configured, 'postgres') : admin;
-
-  let client;
+  const target = databaseTarget({ repoRoot, env, envContents });
+  const client = await connectAdmin(target, env, repoRoot);
   try {
-    client = await connect(adminConnection);
-  } catch {
-    if (!env.DEV_POSTGRES_URL && !configured && startSharedService(repoRoot)) {
-      client = await connect(adminConnection, { attempts: 30 });
-    } else {
-      throw new Error(
-        `Cannot reach PostgreSQL at ${new URL(adminConnection).host}. Start the dev database with "pnpm services up postgres" (set POSTGRES_PORT if 5432 is taken) or set DATABASE_URL / DEV_POSTGRES_URL.`,
-      );
-    }
-  }
-  try {
-    const exists = await client.query('SELECT 1 FROM pg_database WHERE datname = $1', [name]);
-    if (exists.rowCount === 0) {
-      await client.query(`CREATE DATABASE "${name.replaceAll('"', '""')}"`);
-      log(`✓ Created database ${name}`);
-    } else {
-      log(`✓ Database ${name} exists`);
-    }
+    await createDatabaseIfMissing(client, target.name, log);
   } finally {
     await client.end();
   }
-
-  const stored = readEnvValue(envContents, 'DATABASE_URL');
-  if (!stored) {
-    writeFileSync(envFile, setEnvValue(envContents, 'DATABASE_URL', connection));
-    log('✓ Wrote DATABASE_URL to .env');
-  } else if (stored !== connection) {
-    // A DATABASE_URL exported in the shell (perhaps another worktree's) must not replace this checkout's own.
-    log('! DATABASE_URL in the environment differs from .env; .env is left unchanged');
-  }
-  return { name, url: connection };
+  const update = envFileUpdate(envContents, target.url);
+  if (update.contents !== undefined) writeFileSync(envFile, update.contents);
+  if (update.message) log(update.message);
+  return { name: target.name, url: target.url };
 }
 
 if (import.meta.main) {

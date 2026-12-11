@@ -9,6 +9,7 @@ import {
   DualAuthGuard,
   type InMemoryPluginStorage,
   type PluginAuditDomainDeclaration,
+  type PluginBleContext,
   type PluginContext,
 } from '@attraccess/plugins-backend-sdk';
 import { COMPATIBILITY_TABLE } from '@attraccess/matter-contract';
@@ -134,6 +135,8 @@ export async function bootHost(
     /** A restart of the plugin keeps its database and the installation's audit log. */
     storage?: InMemoryPluginStorage;
     auditLog?: AuditLog;
+    /** The host's BLE transport (`context.ble`), such as a fake host's `contextFor(PLUGIN_ID)`. */
+    ble?: PluginBleContext;
   } = {},
 ): Promise<Host> {
   const plugin = loadPlugin(options.source ?? 'source');
@@ -163,6 +166,7 @@ export async function bootHost(
     audit: createPluginAuditContext(PLUGIN_ID, () => host),
     events: new EventEmitter2(),
     logger: { log: sink('log'), debug: sink('debug'), warn: sink('warn'), error: sink('error') },
+    ...(options.ble ? { ble: options.ble } : {}),
     secrets: {
       encrypt: (value: string) => encryption.encryptForPlugin(PLUGIN_ID, value),
       decrypt: (value: string) => encryption.decryptForPlugin(PLUGIN_ID, value),
@@ -179,7 +183,11 @@ export async function bootHost(
       }) => {
         const request = execution.switchToHttp().getRequest();
         const permissions = (request.headers['x-test-permissions'] ?? '').split(',').filter(Boolean);
-        request.user = { id: 7, authenticationMethod: 'session', effectivePermissions: new Set(permissions) };
+        request.user = {
+          id: Number(request.headers['x-test-user'] ?? 7),
+          authenticationMethod: 'session',
+          effectivePermissions: new Set(permissions),
+        };
         return true;
       },
     })

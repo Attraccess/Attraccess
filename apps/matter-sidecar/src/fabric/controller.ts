@@ -1,6 +1,6 @@
 import { Bytes, Logger, LogLevel, ServerNode, VendorId } from '@matter/main';
 import { ControllerBehavior } from '@matter/main/node';
-import { FabricAuthority } from '@matter/main/protocol';
+import { Ble, FabricAuthority } from '@matter/main/protocol';
 import { NodeId } from '@matter/main/types';
 import type { MatterStorageBackend } from '../storage/backend';
 import { matterEnvironment } from '../storage/environment';
@@ -20,6 +20,8 @@ export type ControllerOptions = {
    * The returned function is called when the node stops.
    */
   observe?: (node: ServerNode) => () => void;
+  /** matter.js's Bluetooth for commissioning over a remote carrier. Without it the controller has no Bluetooth. */
+  ble?: Ble;
 };
 
 /**
@@ -50,13 +52,16 @@ export class MatterController {
     if (this.#node) return;
     // Errors only: matter.js also logs development placeholder values and operational detail that an operator does not need.
     Logger.level = LogLevel.ERROR;
+    const environment = matterEnvironment(this.options.backend);
+    if (this.options.ble) environment.set(Ble, this.options.ble);
     const node = await ServerNode.create(ServerNode.RootEndpoint.with(ControllerBehavior), {
-      environment: matterEnvironment(this.options.backend),
+      environment,
       id: CONTROLLER_NODE_ID,
       network: { port: this.options.port },
       controller: {
         adminFabricLabel: 'Attraccess',
-        ble: false,
+        // Scans and connects only through the remote carrier a Bluetooth commissioning offers.
+        ble: this.options.ble !== undefined,
         nextNodeId: NodeId(BigInt(this.options.nodeIdFloor)),
       },
     });

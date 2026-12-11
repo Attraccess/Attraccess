@@ -30,6 +30,11 @@ vi.mock('./commissioning/api', async (original) => ({
   ...commissioning,
 }));
 vi.mock('./commissioning/loadImagePixels', () => image);
+// A host without the plugin BLE transport: the code starts on the network at once (the Bluetooth flow has its own spec).
+vi.mock('./commissioning/bluetooth/bluetoothApi', async (original) => ({
+  ...(await original<typeof import('./commissioning/bluetooth/bluetoothApi')>()),
+  listBleReaders: async () => ({ available: false, readers: [] }),
+}));
 vi.mock('./fabric-setup/api', () => ({ getCommissioningReadiness: async () => ({ state: 'ready' }) }));
 
 configure({ testIdAttribute: 'data-cy' });
@@ -84,24 +89,18 @@ afterEach(() => {
 async function openCodeStep() {
   const user = userEvent.setup(vi.isFakeTimers() ? { advanceTimers: vi.advanceTimersByTime } : {});
   renderMatter('/matter/commissioning');
-  await user.click(await screen.findByTestId('matter-prepare-continue'));
+  await screen.findByTestId('matter-code-step');
   return user;
 }
 
 describe('the code step: every input form leads to the same request', () => {
-  it('explains commissioning, then the setup code and the sharing code in plain words', async () => {
+  it('opens straight on the code, with one plain hint and no preparation screen to click through', async () => {
     renderMatter('/matter/commissioning');
-    await screen.findByTestId('matter-prepare-step');
-    expect(screen.getByTestId('matter-term-commissioning-short')).toHaveTextContent(
-      'Commissioning adds a Matter device',
-    );
-    const user = userEvent.setup();
-    await user.click(screen.getByTestId('matter-prepare-continue'));
     await screen.findByTestId('matter-code-step');
-    expect(screen.getByTestId('matter-term-setupCode-short')).toHaveTextContent('The setup code is the QR code');
-    expect(screen.getByTestId('matter-term-sharingCode-short')).toHaveTextContent(
-      'A sharing code is a temporary code from another Matter app',
+    expect(screen.getByTestId('matter-code-field')).toHaveTextContent(
+      'The QR code or the 11 or 21 digit number on the device or its box. A sharing code from another Matter app works too.',
     );
+    expect(screen.getByTestId('matter-flow-steps')).toHaveTextContent('1. Code2. Adding3. Name');
   });
 
   it('sends a typed 11-digit code, with spaces and hyphens removed', async () => {
@@ -136,19 +135,18 @@ describe('the code step: every input form leads to the same request', () => {
     await waitFor(() => expect(commissioning.startCommissioning).toHaveBeenCalledWith({ setupCode: QR_PAYLOAD }));
   });
 
-  it('decodes an uploaded QR image in the browser, uploads nothing, and sends the same request', async () => {
+  it('decodes an uploaded QR image in the browser, uploads nothing, and starts at once with the same request', async () => {
     image.loadImagePixels.mockResolvedValue(qrPixels(QR_PAYLOAD));
     const fetchSpy = vi.spyOn(globalThis, 'fetch');
     const user = await openCodeStep();
     await user.click(screen.getByTestId('matter-code-source-image'));
     const file = new File(['x'], 'qr.png', { type: 'image/png' });
     await user.upload(screen.getByTestId('matter-image-input'), file);
-    await waitFor(() => expect(screen.getByTestId('matter-code-input')).toHaveValue(QR_PAYLOAD));
-    // The picture went to the in-browser decoder only: no request of any kind left the page.
+    // A code that checks out starts without another click.
+    await waitFor(() => expect(commissioning.startCommissioning).toHaveBeenCalledWith({ setupCode: QR_PAYLOAD }));
+    // The picture went to the in-browser decoder only: no other request of any kind left the page.
     expect(image.loadImagePixels).toHaveBeenCalledWith(file);
     expect(fetchSpy).not.toHaveBeenCalled();
-    await user.click(screen.getByTestId('matter-code-start'));
-    await waitFor(() => expect(commissioning.startCommissioning).toHaveBeenCalledWith({ setupCode: QR_PAYLOAD }));
   });
 
   it('refuses a picture that is too large to read, and sends nothing', async () => {
@@ -156,7 +154,7 @@ describe('the code step: every input form leads to the same request', () => {
     const user = await openCodeStep();
     await user.click(screen.getByTestId('matter-code-source-image'));
     await user.upload(screen.getByTestId('matter-image-input'), new File(['x'], 'qr.png', { type: 'image/png' }));
-    expect(await screen.findByTestId('matter-image-too-large')).toHaveTextContent('up to 20 MB and 40 megapixels');
+    expect(await screen.findByTestId('matter-image-too-large')).toHaveTextContent('up to 20 MB');
     expect(screen.queryByTestId('matter-image-failed')).not.toBeInTheDocument();
     expect(commissioning.startCommissioning).not.toHaveBeenCalled();
   });
@@ -197,10 +195,10 @@ describe('the code step: every input form leads to the same request', () => {
       );
       const user = await openCodeStep();
       await user.click(screen.getByTestId('matter-code-source-camera'));
-      await waitFor(() => expect(screen.getByTestId('matter-code-input')).toHaveValue(QR_PAYLOAD), { timeout: 3_000 });
+      await waitFor(() => expect(commissioning.startCommissioning).toHaveBeenCalledWith({ setupCode: QR_PAYLOAD }), {
+        timeout: 3_000,
+      });
       expect(stop).toHaveBeenCalled();
-      await user.click(screen.getByTestId('matter-code-start'));
-      await waitFor(() => expect(commissioning.startCommissioning).toHaveBeenCalledWith({ setupCode: QR_PAYLOAD }));
     });
 
     it('falls back to decoding frames with jsQR without BarcodeDetector', async () => {
@@ -212,14 +210,18 @@ describe('the code step: every input form leads to the same request', () => {
       } as never);
       const user = await openCodeStep();
       await user.click(screen.getByTestId('matter-code-source-camera'));
-      await waitFor(() => expect(screen.getByTestId('matter-code-input')).toHaveValue(QR_PAYLOAD), { timeout: 3_000 });
+      await waitFor(() => expect(commissioning.startCommissioning).toHaveBeenCalledWith({ setupCode: QR_PAYLOAD }), {
+        timeout: 3_000,
+      });
     });
 
     it('points to upload or typing without a secure context or camera', async () => {
       Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: undefined });
       const user = await openCodeStep();
       await user.click(screen.getByTestId('matter-code-source-camera'));
-      expect(await screen.findByTestId('matter-camera-problem')).toHaveTextContent(/HTTPS or localhost/);
+      expect(await screen.findByTestId('matter-camera-problem')).toHaveTextContent(
+        'Upload a photo of the QR code or type the code instead.',
+      );
     });
   });
 
@@ -227,11 +229,16 @@ describe('the code step: every input form leads to the same request', () => {
     const user = await openCodeStep();
     await user.type(screen.getByTestId('matter-code-input'), '34970112333');
     await user.click(screen.getByTestId('matter-code-start'));
-    expect(await screen.findByTestId('matter-code-error')).toHaveTextContent('check digit');
+    expect(await screen.findByTestId('matter-code-error')).toHaveTextContent('One digit is wrong');
     await user.clear(screen.getByTestId('matter-code-input'));
     await user.type(screen.getByTestId('matter-code-input'), 'hello');
     await user.click(screen.getByTestId('matter-code-start'));
-    expect(await screen.findByTestId('matter-code-error')).toHaveTextContent('not a Matter setup code');
+    expect(await screen.findByTestId('matter-code-error')).toHaveTextContent('This is not a setup code.');
+    // A cut-off QR code is named as one, not as a wrong format.
+    await user.clear(screen.getByTestId('matter-code-input'));
+    await user.type(screen.getByTestId('matter-code-input'), 'MT:Y.K9');
+    await user.click(screen.getByTestId('matter-code-start'));
+    expect(await screen.findByTestId('matter-code-error')).toHaveTextContent('This QR code is incomplete.');
     expect(commissioning.startCommissioning).not.toHaveBeenCalled();
   });
 
@@ -311,15 +318,15 @@ describe('progress', () => {
 
 describe('failure screens', () => {
   const cases: [string, RegExp][] = [
-    ['invalid_code', /could not read this code/],
-    ['device_not_found', /closer or onto the same network/],
-    ['pase_failed', /did not accept the passcode/],
-    ['fabric_full', /no room for another administrator/],
-    ['case_failed', /connection could not be completed/],
-    ['timeout', /did not finish in time/],
+    ['invalid_code', /Check the code and enter it again/],
+    ['device_not_found', /in pairing mode, on the same network as Attraccess/],
+    ['pase_failed', /Check the code for typos/],
+    ['fabric_full', /no room for another app/],
+    ['case_failed', /stopped answering/],
+    ['timeout', /if the device is not there, try again/],
     ['cancelled', /was not added/],
-    ['internal', /unexpected error/],
-    ['mystery', /Start again with the code/],
+    ['internal', /Something unexpected went wrong/],
+    ['mystery', /Try again with the code/],
   ];
   it.each(cases)('%s explains what happened and offers to start again with a re-entered code', async (code, text) => {
     commissioning.getCurrentSession.mockResolvedValue(failed(code));
@@ -330,7 +337,7 @@ describe('failure screens', () => {
     expect(screen.queryByTestId('matter-failure-override')).not.toBeInTheDocument();
     await user.click(screen.getByTestId('matter-failure-again'));
     // Back to the first step: the code has to be entered again.
-    expect(await screen.findByTestId('matter-prepare-step')).toBeInTheDocument();
+    expect(await screen.findByTestId('matter-code-step')).toBeInTheDocument();
   });
 
   it('an interrupted session says to check Devices and never resumes', async () => {
@@ -338,10 +345,16 @@ describe('failure screens', () => {
     renderMatter('/matter/commissioning');
     const el = await screen.findByTestId('matter-failure-screen');
     expect(el).toHaveAttribute('data-code', 'interrupted');
-    expect(el).toHaveTextContent(/never resumed|is never resumed/);
-    expect(el).toHaveTextContent(/it appears in Devices/);
+    expect(el).toHaveTextContent('Check Devices: if the device is not there, try again with the code.');
     expect(screen.getByTestId('matter-failure-open-devices')).toBeInTheDocument();
     expect(commissioning.getSession).not.toHaveBeenCalled();
+  });
+
+  it('a timeout says to check Devices and offers the way there', async () => {
+    commissioning.getCurrentSession.mockResolvedValue(failed('timeout'));
+    renderMatter('/matter/commissioning');
+    expect(await screen.findByTestId('matter-failure-screen')).toHaveAttribute('data-code', 'timeout');
+    expect(screen.getByTestId('matter-failure-open-devices')).toBeInTheDocument();
   });
 
   it('already_commissioned offers to open the device that is in the fabric', async () => {
@@ -379,7 +392,11 @@ describe('the attestation override', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const user = await failAttestation(true);
     await act(async () => void (await vi.advanceTimersByTimeAsync(SESSION_POLL_MS)));
-    expect(await screen.findByTestId('matter-failure-findings')).toHaveTextContent('PaaNotTrusted');
+    // Finding types are for the development override only: the failure screen stays in plain words.
+    expect(await screen.findByTestId('matter-failure-attestation_failed')).toHaveTextContent(
+      'genuine, certified device',
+    );
+    expect(screen.getByTestId('matter-failure-screen')).not.toHaveTextContent('PaaNotTrusted');
     await user.click(screen.getByTestId('matter-failure-override'));
     const confirm = await screen.findByTestId('matter-override-confirm');
     expect(confirm).toBeDisabled();
@@ -542,9 +559,10 @@ describe('accessibility of the flow', () => {
   it('moves the focus to the heading of each new step, and announces the current step in one status line', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const user = await openCodeStep();
-    expect(screen.getByRole('heading', { name: 'Enter or scan the setup code' })).toHaveFocus();
+    // The code is the first view: opening the page leaves the focus where it is.
+    expect(screen.getByRole('heading', { name: 'Add a device' })).not.toHaveFocus();
     await user.type(screen.getByTestId('matter-code-input'), `${MANUAL_11}{Enter}`);
-    await waitFor(() => expect(screen.getByRole('heading', { name: 'Commissioning in progress' })).toHaveFocus());
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Adding the device' })).toHaveFocus());
     const current = screen.getByTestId('matter-progress-current');
     expect(current).toHaveAttribute('role', 'status');
     expect(current).toHaveTextContent('Current step: Finding the device');
@@ -557,9 +575,9 @@ describe('accessibility of the flow', () => {
   it('leaves the focus alone when the page opens on a resumed session', async () => {
     commissioning.getCurrentSession.mockResolvedValue(session({ step: 'case' }));
     renderMatter('/matter/commissioning');
-    const heading = await screen.findByRole('heading', { name: 'Commissioning in progress' });
+    const heading = await screen.findByRole('heading', { name: 'Adding the device' });
     expect(heading).not.toHaveFocus();
-    expect(screen.getByTestId('matter-progress-current')).toHaveTextContent('Current step: Connecting securely');
+    expect(screen.getByTestId('matter-progress-current')).toHaveTextContent('Current step: Connecting to the device');
   });
 });
 
@@ -587,9 +605,9 @@ describe('availability', () => {
     expect(screen.queryByTestId('matter-commissioning-flow')).not.toBeInTheDocument();
   });
 
-  it('shows the four steps of the flow', async () => {
+  it('shows the three steps of the flow', async () => {
     renderMatter('/matter/commissioning');
     const steps = await screen.findByTestId('matter-flow-steps');
-    expect(steps.textContent).toMatch(/1\. Prepare device.*2\. Enter or scan code.*3\. Progress.*4\. Name and finish/);
+    expect(steps.textContent).toBe('1. Code2. Adding3. Name');
   });
 });

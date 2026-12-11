@@ -302,6 +302,12 @@ export class ReaderBleChannel {
 
   async scan(request: Parameters<BleTransportDriver['scan']>[0]): Promise<PluginBleAdvertisement[]> {
     const capability = this.requireCapability('scan');
+    if (request.filter.serviceDataUuids.length > 0 && !capability.serviceData) {
+      throw new PluginBleError('READER_UNSUPPORTED', 'The reader firmware cannot filter on service data', {
+        operation: 'scan',
+        detail: 'no-service-data',
+      });
+    }
     const sessionId = randomBytes(16).toString('hex');
     this.claim('scan', sessionId, 'scan');
     const durationMs = Math.min(request.durationMs, capability.maxScanMs);

@@ -13,6 +13,7 @@ import { AttractapEvent, AttractapEventType, type AuthenticatedWebSocket } from 
 import {
   BLE_FILTER_MAX_MANUFACTURER_IDS,
   BLE_FILTER_MAX_NAME_PREFIX_BYTES,
+  BLE_FILTER_MAX_SERVICE_DATA_UUIDS,
   BLE_FILTER_MAX_SERVICE_UUIDS,
   BLE_MAX_SERVER_FRAME_BYTES,
   BLE_PROTOCOL_VERSION,
@@ -55,6 +56,7 @@ function wireFilter(filter: BleWatchFilter) {
     id: filter.id,
     manufacturerIds: filter.manufacturerIds,
     serviceUuids: filter.serviceUuids,
+    serviceDataUuids: filter.serviceDataUuids,
   };
   if (filter.namePrefix !== undefined) wire.namePrefix = filter.namePrefix;
   return wire;
@@ -64,6 +66,7 @@ function fitsReader(filter: BleWatchFilter): boolean {
   return (
     filter.serviceUuids.length <= BLE_FILTER_MAX_SERVICE_UUIDS &&
     filter.manufacturerIds.length <= BLE_FILTER_MAX_MANUFACTURER_IDS &&
+    filter.serviceDataUuids.length <= BLE_FILTER_MAX_SERVICE_DATA_UUIDS &&
     Buffer.byteLength(filter.namePrefix ?? '') <= BLE_FILTER_MAX_NAME_PREFIX_BYTES
   );
 }
@@ -122,7 +125,7 @@ export class ReaderBleWatch {
     if (!socket || !ble || !('capability' in ble)) return { status: 'offline' };
     const watch = ble.capability.watch;
     if ('detail' in watch) return { status: 'unsupported', detail: watch.detail };
-    const { filters, excluded } = this.fit(request, watch.capability);
+    const { filters, excluded } = this.fit(request, watch.capability, ble.capability.serviceData);
     const requestId = this.send(socket, filters, request.keepaliveMs);
     if (requestId === null) return { status: 'offline', detail: 'send-failed' };
     this.active.set(readerId, {
@@ -143,12 +146,14 @@ export class ReaderBleWatch {
   }
 
   /** The filters the reader can take: its announced count, the firmware's per-filter limits and one frame. */
-  private fit(request: WatchRequest, capability: BleWatchCapability) {
+  private fit(request: WatchRequest, capability: BleWatchCapability, serviceData: boolean) {
     const filters: BleWatchFilter[] = [];
     const excluded: Array<{ id: number; detail: string }> = [];
     for (const filter of request.filters) {
       if (!fitsReader(filter)) excluded.push({ id: filter.id, detail: 'filter-too-large' });
-      else if (filters.length >= capability.maxFilters) excluded.push({ id: filter.id, detail: 'too-many-filters' });
+      else if (!serviceData && filter.serviceDataUuids.length > 0) {
+        excluded.push({ id: filter.id, detail: 'no-service-data' });
+      } else if (filters.length >= capability.maxFilters) excluded.push({ id: filter.id, detail: 'too-many-filters' });
       else filters.push(filter);
     }
     while (filters.length > 0 && this.frameBytes(filters, request.keepaliveMs) > BLE_MAX_SERVER_FRAME_BYTES) {

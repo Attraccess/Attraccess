@@ -99,19 +99,14 @@ describe('Commissioning', () => {
     renderMatter('/matter/commissioning');
     const tab = await screen.findByTestId('matter-commissioning-tab');
     expect(within(tab).getByTestId('matter-commissioning-empty')).toHaveTextContent(
-      'Commissioning is not available yet',
+      'Adding devices is not available yet',
     );
     const steps = within(tab).getByTestId('matter-commissioning-steps');
     expect(
       within(steps)
         .getAllByRole('listitem')
         .map((step) => step.textContent),
-    ).toEqual([
-      expect.stringContaining('Prepare device'),
-      expect.stringContaining('Enter or scan code'),
-      expect.stringContaining('Progress'),
-      expect.stringContaining('Name and finish'),
-    ]);
+    ).toEqual([expect.stringContaining('Code'), expect.stringContaining('Adding'), expect.stringContaining('Name')]);
     // The same steps as the flow, nothing about claiming or about keeping the device close to the sidecar (it is on
     // the network).
     expect(steps).not.toHaveTextContent(/claim|close to the Matter sidecar/);

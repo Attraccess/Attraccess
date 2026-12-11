@@ -75,7 +75,7 @@ export const connectRequest = (signal = new AbortController().signal, sessionId 
 
 export const scanRequest = (signal = new AbortController().signal) => ({
   readerId: 1,
-  filter: { serviceUuids: [SERVICE], manufacturerIds: [] },
+  filter: { serviceUuids: [SERVICE], manufacturerIds: [], serviceDataUuids: [] },
   durationMs: 1_000,
   signal,
   context: CONTEXT,

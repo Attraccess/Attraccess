@@ -133,6 +133,13 @@ export interface PluginBleAdvertisementFilter {
   serviceUuids?: string[];
   /** Bluetooth company identifiers, 0..0xffff. */
   manufacturerIds?: number[];
+  /**
+   * UUIDs (16-, 32- or 128-bit, normalized to lowercase 128-bit) of service data the advertisement must carry (AD
+   * types 0x16/0x20/0x21), at most 8. A device that advertises a UUID only as service data (Matter: `fff6`) matches
+   * here, not in `serviceUuids`. Needs reader firmware that announces service data; other readers reject the
+   * profile with `READER_UNSUPPORTED` (`detail` `no-service-data`).
+   */
+  serviceDataUuids?: string[];
   namePrefix?: string;
 }
 
@@ -166,6 +173,7 @@ export interface PluginBleProfile {
   readonly advertisement?: {
     readonly serviceUuids: readonly string[];
     readonly manufacturerIds: readonly number[];
+    readonly serviceDataUuids: readonly string[];
     readonly namePrefix?: string;
   };
   readonly services: ReadonlyArray<{
@@ -193,6 +201,11 @@ export interface PluginBleAdvertisement {
   /** Normalized 128-bit UUIDs. */
   serviceUuids: string[];
   manufacturerData: Array<{ companyId: number; data: Uint8Array }>;
+  /**
+   * Service data per UUID (normalized 128-bit), at most 4 entries of at most 27 bytes from a reader. Empty on reader
+   * firmware without service data support.
+   */
+  serviceData: Array<{ uuid: string; data: Uint8Array }>;
 }
 
 export interface PluginBleScanOptions {
@@ -217,8 +230,9 @@ export const PLUGIN_BLE_WATCH_LIMITS = {
 export interface PluginBleWatchEvent extends PluginBleAdvertisement {
   readerId: number;
   /**
-   * True when the advertising payload (manufacturer data, name or service UUIDs) differs from the last one this
-   * reader reported for the address, or the reader reports the address for the first time. False for a keepalive.
+   * True when the advertising payload (manufacturer data, name, service UUIDs or service data) differs from the last
+   * one this reader reported for the address, or the reader reports the address for the first time. False for a
+   * keepalive.
    */
   changed: boolean;
   /** When the API received it. */

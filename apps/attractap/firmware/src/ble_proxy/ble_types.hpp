@@ -47,6 +47,10 @@ namespace ble
     constexpr size_t MAX_NOTIFICATION_QUEUE = 128;
     constexpr size_t MAX_NOTIFICATION_QUEUE_BYTES = 32 * 1024;
 #endif
+    // Reports after which a scan candidate that still fails the filter is done: its advertisement and the scan
+    // response (which follows it) are in, so a full list may drop it for a newcomer. Three, not two: the controller
+    // does not ask for a scan response every time, so a second advertisement may come before it.
+    constexpr uint8_t SCAN_SETTLED_REPORTS = 3;
     constexpr size_t MAX_ALLOWLIST_ENTRIES = 16;
 #ifdef BLE_PROXY_INTERNAL_RAM
     // A queued write holds its request (about 1 KB with its value): 8 in flight is what the bridge's heap budget
@@ -95,6 +99,13 @@ namespace ble
     constexpr uint32_t DEFAULT_WATCH_KEEPALIVE_MS = 30000;
     // A watch scan the radio refused (or lost) is tried again this often.
     constexpr uint32_t WATCH_RETRY_MS = 2000;
+
+    // Service data (AD types 0x16, 0x20 and 0x21; `capabilities.ble.serviceData`, version 1): reported per UUID and
+    // filtered on with `serviceDataUuids`. One AD structure of a legacy 31-byte packet carries at most 27 bytes after
+    // a 16-bit UUID, so the byte bound cuts nothing real; a longer entry is skipped, never truncated.
+    constexpr int SERVICE_DATA_VERSION = 1;
+    constexpr size_t MAX_SERVICE_DATA_ENTRIES = 4;
+    constexpr size_t MAX_SERVICE_DATA_BYTES = 27;
 
     enum class Code : uint8_t
     {
@@ -245,6 +256,7 @@ namespace ble
         uint16_t id = 0;
         PsVector<Uuid> services;
         PsVector<uint16_t> manufacturers;
+        PsVector<Uuid> serviceData;
         bool hasNamePrefix = false;
         char namePrefix[MAX_NAME_PREFIX + 1] = "";
     };
@@ -264,6 +276,7 @@ namespace ble
         uint8_t maxResults = MAX_SCAN_RESULTS;
         PsVector<Uuid> filterServices;
         PsVector<uint16_t> filterManufacturers;
+        PsVector<Uuid> filterServiceData;
         bool hasNamePrefix = false;
         char namePrefix[MAX_NAME_PREFIX + 1] = "";
 
@@ -314,5 +327,13 @@ namespace ble
             Bytes data;
         };
         PsVector<Manufacturer> manufacturers;
+        // Inline bytes: one allocation per advertisement, not per entry.
+        struct ServiceData
+        {
+            Uuid uuid;
+            uint8_t length = 0;
+            uint8_t data[MAX_SERVICE_DATA_BYTES] = {};
+        };
+        PsVector<ServiceData> serviceData;
     };
 }

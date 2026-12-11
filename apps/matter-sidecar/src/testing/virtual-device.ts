@@ -43,7 +43,10 @@ export type SetupCodes = {
 const TEST_VENDOR_ID = 0xfff1;
 const TEST_PRODUCT_ID = 0x8000;
 
-export function setupCodesFor({ passcode, discriminator }: Credentials): SetupCodes {
+export function setupCodesFor(
+  { passcode, discriminator }: Credentials,
+  { ble = false }: { ble?: boolean } = {},
+): SetupCodes {
   return {
     qr: QrPairingCodeCodec.encode([
       {
@@ -51,7 +54,7 @@ export function setupCodesFor({ passcode, discriminator }: Credentials): SetupCo
         vendorId: VendorId(TEST_VENDOR_ID),
         productId: TEST_PRODUCT_ID,
         flowType: 0,
-        discoveryCapabilities: DiscoveryCapabilitiesSchema.encode({ onIpNetwork: true }),
+        discoveryCapabilities: DiscoveryCapabilitiesSchema.encode(ble ? { ble: true } : { onIpNetwork: true }),
         discriminator,
         passcode,
       },

@@ -242,6 +242,7 @@ export class PluginBleService implements OnModuleDestroy {
           filter: {
             serviceUuids: [...filter.serviceUuids],
             manufacturerIds: [...filter.manufacturerIds],
+            serviceDataUuids: [...filter.serviceDataUuids],
             namePrefix: filter.namePrefix,
           },
           durationMs,

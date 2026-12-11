@@ -13,6 +13,7 @@ import {
 import { clientMessageSchema, serverMessageSchema } from './messages';
 import { EVENTS_PATH, OPERATIONS, OperationDefinition } from './operations';
 import { STORAGE_PATH, storageClientMessageSchema, storageServerMessageSchema } from './storage';
+import { BLE_CHANNEL_PATH, bleClientMessageSchema, bleServerMessageSchema } from './ble-channel';
 
 type JsonObject = Record<string, unknown>;
 
@@ -31,6 +32,8 @@ const NAMED_SCHEMAS: Record<string, z.ZodType> = {
   FabricChangedPayload: fabricChangedPayloadSchema,
   StorageClientMessage: storageClientMessageSchema,
   StorageServerMessage: storageServerMessageSchema,
+  BleClientMessage: bleClientMessageSchema,
+  BleServerMessage: bleServerMessageSchema,
 };
 
 function operationSchemaName(operation: { id: string }, part: 'Params' | 'Request' | 'Response'): string {
@@ -183,6 +186,20 @@ export function buildOpenApiDocument(): JsonObject {
       responses: {
         '101': { description: 'Switching protocols' },
         ...errorResponses({ id: 'storage.channel', family: 'health', versioned: true }),
+      },
+    },
+  };
+  paths[BLE_CHANNEL_PATH] = {
+    get: {
+      operationId: 'commissioning.bleChannel',
+      summary:
+        'WebSocket upgrade for the BLE carrier channel of one Bluetooth commissioning session. Messages: ' +
+        'BleClientMessage / BleServerMessage. Refused over plain HTTP to a non-loopback address (insecure_transport).',
+      tags: ['commissioning'],
+      parameters: COMPAT_PARAMETERS,
+      responses: {
+        '101': { description: 'Switching protocols' },
+        ...errorResponses({ id: 'commissioning.bleChannel', family: 'commissioning', versioned: true }),
       },
     },
   };

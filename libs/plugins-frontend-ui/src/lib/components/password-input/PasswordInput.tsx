@@ -6,6 +6,15 @@ import { useTranslations } from '../../i18n';
 import en from './PasswordInput.en.json';
 import de from './PasswordInput.de.json';
 
+/** The attributes the common password managers (1Password, LastPass, Bitwarden, Dashlane) honour to leave a field alone. */
+const PASSWORD_MANAGER_IGNORE = {
+  spellCheck: false,
+  'data-1p-ignore': true,
+  'data-lpignore': 'true',
+  'data-bwignore': true,
+  'data-form-type': 'other',
+} as const;
+
 export interface PasswordInputProps extends Omit<TextFieldProps, 'type' | 'children'> {
   label?: React.ReactNode;
   description?: React.ReactNode;
@@ -17,6 +26,13 @@ export interface PasswordInputProps extends Omit<TextFieldProps, 'type' | 'child
   required?: boolean;
   placeholder?: string;
   'data-cy'?: string;
+  /** `data-cy` of the show/hide button. */
+  toggleDataCy?: string;
+  /**
+   * Keeps password managers from offering or saving the value, for a secret that is not a login of this app (such as
+   * the password of a Wi-Fi network a device joins).
+   */
+  ignorePasswordManagers?: boolean;
 }
 
 export const PasswordInput: React.FC<PasswordInputProps> = ({
@@ -31,6 +47,8 @@ export const PasswordInput: React.FC<PasswordInputProps> = ({
   placeholder,
   autoComplete,
   'data-cy': dataCy,
+  toggleDataCy = 'password-input-toggle-button',
+  ignorePasswordManagers = false,
   ...fieldProps
 }) => {
   const [showPassword, setShowPassword] = useState(false);
@@ -53,20 +71,23 @@ export const PasswordInput: React.FC<PasswordInputProps> = ({
           placeholder={placeholder}
           autoComplete={autoComplete}
           data-cy={dataCy}
+          {...(ignorePasswordManagers ? PASSWORD_MANAGER_IGNORE : {})}
         />
         <InputGroup.Suffix>
+          {/* The button is the tooltip's trigger itself: a Tooltip.Trigger around it would be a second tab stop. */}
           <Tooltip>
-            <Tooltip.Trigger>
-              <Button
-                variant="ghost"
-                isIconOnly
-                onPress={() => setShowPassword((v) => !v)}
-                aria-label={showPassword ? t('hidePassword') : t('showPassword')}
-                data-cy="password-input-toggle-button"
-              >
-                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-              </Button>
-            </Tooltip.Trigger>
+            <Button
+              variant="ghost"
+              isIconOnly
+              onPress={() => setShowPassword((v) => !v)}
+              // A toggle button keeps one name and reports its state through aria-pressed (WAI-ARIA APG, Button):
+              // a name that changed with it would read "Hide password, pressed".
+              aria-label={t('showPassword')}
+              aria-pressed={showPassword}
+              data-cy={toggleDataCy}
+            >
+              {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+            </Button>
             <Tooltip.Content>{showPassword ? t('hidePassword') : t('showPassword')}</Tooltip.Content>
           </Tooltip>
         </InputGroup.Suffix>

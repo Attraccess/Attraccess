@@ -17,6 +17,12 @@ const { defineBleContractWatchSuite } = require(resolve(sdkLib, 'plugin-ble-cont
   defineBleContractWatchSuite(name: string, create: BleContractFactory): void;
 };
 
+const { defineBleContractServiceDataSuite } = require(
+  resolve(sdkLib, 'plugin-ble-contract-service-data.test-cases'),
+) as {
+  defineBleContractServiceDataSuite(name: string, create: BleContractFactory): void;
+};
+
 const fake: BleContractFactory = async (options) => ({
   host: createFakeBleHost(options),
   dispose: async () => undefined,
@@ -31,7 +37,12 @@ const readerWebsocket: BleContractFactory = async (options) => {
   return { host: harness, dispose: () => harness.dispose() };
 };
 
-for (const define of [defineBleContractSuite, defineBleContractSessionSuite, defineBleContractWatchSuite]) {
+for (const define of [
+  defineBleContractSuite,
+  defineBleContractSessionSuite,
+  defineBleContractWatchSuite,
+  defineBleContractServiceDataSuite,
+]) {
   define('SDK fake transport', fake);
   define('host service with a test driver', hostService);
   // The real reader driver, protocol v1 over a fake reader socket: what plugins get on real readers.
