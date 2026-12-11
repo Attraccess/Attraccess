@@ -112,12 +112,18 @@ export class TypeOrmResourceMaintenanceStore implements ResourceMaintenanceStore
     // Inside a unit of work the answer decides whether a maintenance is created next: the per-resource lock (held
     // until commit) makes that check-then-create exclusive, so two schedules, a cron run and an event-driven
     // evaluation cannot all create one.
-    if (context) await lockResource(manager, RESOURCE_LOCK.maintenance, filter.resourceId);
+    // The caller read `now` before waiting for the lock. A holder that created a maintenance while we waited stamped
+    // it later than that, so compare against the time the lock was granted, or its maintenance is missed.
+    let startedBy = now;
+    if (context) {
+      await lockResource(manager, RESOURCE_LOCK.maintenance, filter.resourceId);
+      startedBy = new Date(Math.max(now.getTime(), Date.now()));
+    }
     const query = manager
       .getRepository(ResourceMaintenance)
       .createQueryBuilder('maintenance')
       .where('maintenance.resourceId = :resourceId', { resourceId: filter.resourceId })
-      .andWhere('maintenance.startTime <= :now', { now })
+      .andWhere('maintenance.startTime <= :startedBy', { startedBy })
       .andWhere(UNFINISHED);
     if (filter.scheduleId) {
       query.andWhere('maintenance.maintenanceScheduleId = :scheduleId', { scheduleId: filter.scheduleId });
