@@ -149,7 +149,7 @@ Jeder Fehler nutzt einen Umschlag: `{ "error": { "code", "message", "correlation
 
 **Attribute lesen** (`POST /v1/nodes/{nodeId}/attributes/read`, Familie `subscriptions`, bis zu 16 Profilattribute eines Endpoints) liest frische Werte vom Gerät, nicht aus dem Abonnement-Cache, gibt sie mit `observedAt` zurück und veröffentlicht sie als `device.state`-Events mit `source: "read"`. Am Gerät ändert sich nichts.
 
-Die Attribute, die der Sidecar weiterleitet und die das Plugin lesen und schreiben darf, sind einmal im Contract definiert (`PROFILE_CLUSTERS` in `libs/matter-contract`, im OpenAPI-Dokument als `x-profile-attributes` veröffentlicht). Ein Plugin-Test schlägt fehl, wenn ein Profil etwas außerhalb davon liest oder schreibt.
+Die Attribute, die der Sidecar weiterleitet und die das Plugin lesen oder schreiben darf, sind genau einmal im Vertrag definiert (`PROFILE_CLUSTERS` in `libs/matter-contract`, im OpenAPI-Dokument als `x-profile-attributes` veröffentlicht; `all` heißt jedes Attribut des Clusters außer den globalen ab 0xFFF8). Schreiben verweigert zusätzlich die Sicherheits- und Fabric-Cluster. Ein Plugin-Test schlägt fehl, wenn ein Profil etwas außerhalb dieser Menge liest oder schreibt.
 
 ## Fabric-Zustände
 
@@ -216,7 +216,7 @@ Das Plugin startet die Verbindung, ohne auf den Sidecar zu warten. **Ein fehlend
 
 ## Erzeugte Vertragsdokumente
 
-`pnpm nx run matter-contract:export-contracts` schreibt OpenAPI-3.1- und JSON-Schema-Dokumente nach `dist/contracts/matter/` (`openapi.json`, `json-schema.json`). Die Ausgabe ist deterministisch, wird von Git ignoriert und nie eingecheckt. `pnpm nx run matter-contract:test-artifacts` validiert sie mit Beispiel-Payloads.
+`pnpm nx run matter-contract:export-contracts` schreibt OpenAPI-3.1- und JSON-Schema-Dokumente nach `dist/contracts/matter/` (`openapi.json`, `json-schema.json`); `openapi.json` enthält außerdem `x-compatibility` und `x-profile-attributes`. Die Ausgabe ist deterministisch, wird von Git ignoriert und nie eingecheckt. `pnpm nx run matter-contract:test-artifacts` validiert sie mit Beispiel-Payloads.
 
 ## Wie es weitergeht
 
