@@ -42,6 +42,17 @@ export class ShellyUnauthorizedError extends Error {
   }
 }
 
+/** The device answered with an HTTP error other than 401 (an unknown component, a refused call, …). */
+export class ShellyHttpStatusError extends Error {
+  constructor(
+    url: string,
+    readonly status: number,
+  ) {
+    super(`Shelly request ${redactUrl(url)} failed: HTTP ${status}`);
+    this.name = 'ShellyHttpStatusError';
+  }
+}
+
 /** A JSON reply and whether the device asked for (and accepted) credentials to give it. */
 export interface ShellyJsonResponse {
   json: unknown;
@@ -87,7 +98,7 @@ export class ShellyHttpClient {
     }
     if (!response.ok) {
       // Without the query string: a Gen1 password change carries the new password there.
-      throw new Error(`Shelly request ${redactUrl(url)} failed: HTTP ${response.status}`);
+      throw new ShellyHttpStatusError(url, response.status);
     }
     return { json: await response.json(), authenticated };
   }

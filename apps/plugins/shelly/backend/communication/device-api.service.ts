@@ -64,6 +64,12 @@ export class ShellyDeviceApiService {
     };
   }
 
+  /** The device's status read alone (Gen1 `/status`, Gen2+ `Shelly.GetStatus`): which components it has now. */
+  getStatus(target: DeviceTarget & DeviceCredentials): Promise<unknown> {
+    const path = target.generation === 1 ? '/status' : '/rpc/Shelly.GetStatus';
+    return this.http.getJson(`http://${target.ipAddress}${path}`, target);
+  }
+
   /**
    * Checks a password with one read that is protected whenever auth is on (Gen1 `/settings`, Gen2+
    * `Shelly.GetConfig`; the `/shelly` and `Shelly.GetDeviceInfo` reads stay open and prove nothing).
