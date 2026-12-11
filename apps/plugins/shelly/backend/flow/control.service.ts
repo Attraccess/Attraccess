@@ -165,7 +165,7 @@ export class ShellyFlowControlService {
       return {
         payload: {
           ...input,
-          shelly: { deviceId: device.id, component: { kind: kind.kind, id: componentId }, action, ...state },
+          shelly: { ...state, deviceId: device.id, component: { kind: kind.kind, id: componentId }, action },
         },
         outputHandle: 'output',
       };

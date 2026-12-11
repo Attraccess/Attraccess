@@ -332,6 +332,9 @@ describe('Shelly control: configuration', () => {
     expect(id.oneOf?.map((entry) => entry.const)).toEqual([0]);
     expect(id.description).toBe('The device was deleted from the registry: only the saved choice is shown.');
     expect(id.translations.de.description).toMatch(/aus der Registrierung entfernt/);
+    const device = schema.properties.deviceId as SchemaProperty;
+    expect(device.oneOf?.at(-1)).toMatchObject({ const: 99, title: '#99 (deleted)' });
+    expect(device.description).toBe('The saved device was deleted from the registry. Choose another device.');
   });
 
   it('keeps a saved output the device no longer reports, marked as such', async () => {

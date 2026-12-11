@@ -146,8 +146,9 @@ export class ShellyHttpClient {
 }
 
 /**
- * The device could not be reached at all (no answer, connection refused or reset, timeout). `timedOut` tells a request
- * that went out but got no answer in time (the device may have acted on it) apart from one that never reached it.
+ * The device could not be reached at all (no answer, connection refused or reset, timeout). `timedOut` marks a request
+ * that got no answer in time. It may have reached the device and been acted on, so callers treat it as an unconfirmed
+ * command (like the core HTTP node does), not as one that never went out.
  */
 export class ShellyNetworkError extends Error {
   readonly timedOut: boolean;

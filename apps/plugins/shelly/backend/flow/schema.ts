@@ -34,16 +34,27 @@ const titled = (title: Localized, description?: Localized) => ({
 
 const deviceTitle = (device: DeviceOption) => (device.model ? `${device.name} (${device.model})` : device.name);
 
-function deviceProperty(devices: DeviceOption[]) {
+const DEVICE_NOTES = {
+  none: { en: 'Add the device on the Shelly page first.', de: 'Füge das Gerät zuerst auf der Shelly-Seite hinzu.' },
+  deleted: {
+    en: 'The saved device was deleted from the registry. Choose another device.',
+    de: 'Das gespeicherte Gerät wurde aus der Registrierung entfernt. Wähle ein anderes Gerät.',
+  },
+} satisfies Record<string, Localized>;
+
+/** The registry's devices, plus the saved one when it was deleted, so the form still shows what the node uses. */
+function deviceProperty(input: SchemaInput) {
+  const { devices, selection } = input;
+  const options = devices.map((device) => ({ const: device.id, title: deviceTitle(device) }));
+  const deleted = input.deviceDeleted && selection.deviceId !== null ? selection.deviceId : null;
+  const note = deleted !== null ? DEVICE_NOTES.deleted : devices.length === 0 ? DEVICE_NOTES.none : undefined;
   return {
     type: 'integer',
-    ...titled(
-      { en: 'Device', de: 'Gerät' },
-      devices.length === 0
-        ? { en: 'Add the device on the Shelly page first.', de: 'Füge das Gerät zuerst auf der Shelly-Seite hinzu.' }
-        : undefined,
-    ),
-    oneOf: devices.map((device) => ({ const: device.id, title: deviceTitle(device) })),
+    ...titled({ en: 'Device', de: 'Gerät' }, note),
+    oneOf:
+      deleted === null
+        ? options
+        : [...options, option(deleted, { en: `#${deleted} (deleted)`, de: `#${deleted} (gelöscht)` })],
     refreshesSchema: true,
   };
 }
@@ -152,7 +163,7 @@ export function editorSchema(input: SchemaInput): Record<string, unknown> {
     type: 'object',
     required: ['deviceId', 'component', 'action'],
     properties: {
-      deviceId: deviceProperty(devices),
+      deviceId: deviceProperty(input),
       component: componentProperty({ ...input, selection: { ...selection, kind } }),
       action: {
         type: 'string',
