@@ -2,6 +2,7 @@
 // the sidecar like the device pages, never stored. Without a sidecar every device is `unknown`, none offline or missing.
 import type { PluginContext, PluginFlowNodeReference } from '@attraccess/plugins-backend-sdk';
 import { createMatterHarness, endpoint, health, node, type MatterHarness } from '../testing/matter-harness.test-utils';
+import { readBatteries } from './overview.service';
 import { MatterResourceDevicesService } from './resource-devices.service';
 
 const POWER_SOURCE = 0x002f;
@@ -136,5 +137,38 @@ describe('Matter resource devices', () => {
     };
     const [device] = (await service.list(4)).devices;
     expect(device).toMatchObject({ nodeId: '5', batteries: [] });
+  });
+
+  it('passes sleeping, stale and faulted devices through with their health view', async () => {
+    h.fake.nodes.push(
+      node('7', { nodeLabel: 'Sensor', endpoints: [endpoint(0, [0x0028])] }),
+      node('8', { nodeLabel: 'Lock', endpoints: [endpoint(0, [0x0028])] }),
+    );
+    h.fake.health.set('6', health('6', { state: 'sleeping', stateSince: '2030-01-01T00:00:00.000Z' }));
+    h.fake.health.set('7', health('7', { state: 'stale', lastAliveAt: '2030-01-02T00:00:00.000Z' }));
+    h.fake.health.set('8', health('8', { state: 'faulted', fault: 'lock_jammed' }));
+    nodes = ['6', '7', '8'].map((nodeId) => ref({ id: `n${nodeId}`, data: { nodeId } }));
+    const result = await service.list(4);
+    expect(result.devices.map((device) => [device.nodeId, device.health.state, device.health.fault])).toEqual([
+      ['6', 'sleeping', null],
+      ['7', 'stale', null],
+      ['8', 'faulted', { code: 'lock_jammed' }],
+    ]);
+    expect(result.devices[0].health.since).toBe('2030-01-01T00:00:00.000Z');
+    expect(result.devices[1].health.lastContactAt).toBe('2030-01-02T00:00:00.000Z');
+  });
+
+  it('reads the batteries of each node in node order, a node without a battery endpoint without asking', async () => {
+    const live = await h.reads.liveNodes();
+    const byId = (nodeId: string) => live.find((entry) => entry.node.nodeId === nodeId) as (typeof live)[number];
+    h.fake.requests.length = 0;
+    const rows = await readBatteries(h.state, [byId('6'), byId('5')]);
+    expect(rows[0]).toEqual([]);
+    expect(rows[1]).toMatchObject([
+      { nodeId: '5', endpointId: 2, percent: 5, chargeLevel: 'critical', attention: true },
+    ]);
+    expect(h.fake.sent('nodes.state.get').map((options) => JSON.stringify(options))).toEqual([
+      expect.stringContaining('"5"'),
+    ]);
   });
 });

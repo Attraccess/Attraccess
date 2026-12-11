@@ -1,7 +1,7 @@
 // Response of `GET /api/matter/resources/:id/devices` (ATT-1556), shared by the backend and the resource page tile.
 // The devices are those the resource's own flows name in a Matter control node. Nothing is stored: the fabric stays
 // the source of truth for the devices, the node config the only link to the resource (ATT-1505).
-import type { HealthState } from './devices';
+import type { BatteryOverviewRow, HealthState } from './devices';
 
 /** A flow node that names the device. */
 export interface MatterResourceFlowUse {
@@ -13,15 +13,11 @@ export interface MatterResourceFlowUse {
   href: string;
 }
 
-/** A battery of the device, as the Batteries tab reads it. */
-export interface MatterResourceBattery {
-  endpointId: number;
-  name: string;
-  percent: number | null;
-  chargeLevel: 'ok' | 'warning' | 'critical' | null;
-  /** Low, critical, to replace or a charging fault. */
-  attention: boolean;
-}
+/** A battery of the device, as the Batteries tab reads it; `attention` is low, critical, to replace or a fault. */
+export type MatterResourceBattery = Pick<
+  BatteryOverviewRow,
+  'endpointId' | 'name' | 'percent' | 'chargeLevel' | 'attention'
+>;
 
 export interface MatterResourceDevice {
   nodeId: string;

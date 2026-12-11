@@ -18,8 +18,60 @@ const PARALLEL_READS = 4;
 
 const hasAlarms = (definition: ProfileDefinition) => definition.values.some((value) => (value.alarm?.length ?? 0) > 0);
 
-/** A node and those of its endpoints the overview reads: the ones with a battery or a profile with alarms. */
-type OverviewTarget = { live: LiveNode; endpointIds: number[] };
+const isBattery = (definition: ProfileDefinition) => definition.key === 'battery';
+
+/** A node and those of its endpoints to read live (the overview: the ones with a battery or a profile with alarms). */
+export type EndpointReadTarget = { live: LiveNode; endpointIds: number[] };
+
+/** The node's endpoints with a matched profile that passes `test`. */
+export function endpointIdsWhere(live: LiveNode, test: (definition: ProfileDefinition) => boolean): number[] {
+  return live.node.endpoints
+    .filter((endpoint) => matchProfiles(matchInputOf(endpoint)).some((match) => test(match.definition)))
+    .map((endpoint) => endpoint.endpointId);
+}
+
+/**
+ * The live state of each target's endpoints, in target order and a few nodes at a time. A node's attributes are read
+ * once for all of its endpoints; a node that cannot be read has no views, an endpoint that cannot be shown is left out.
+ */
+export async function readEndpointViews(
+  states: MatterEndpointStateService,
+  targets: readonly EndpointReadTarget[],
+): Promise<EndpointStateView[][]> {
+  const result: EndpointStateView[][] = [];
+  for (let start = 0; start < targets.length; start += PARALLEL_READS) {
+    const batch = targets.slice(start, start + PARALLEL_READS);
+    const read = await Promise.allSettled(batch.map((target) => readTarget(states, target)));
+    result.push(...read.map((entry) => (entry.status === 'fulfilled' ? entry.value : [])));
+  }
+  return result;
+}
+
+async function readTarget(
+  states: MatterEndpointStateService,
+  { live, endpointIds }: EndpointReadTarget,
+): Promise<EndpointStateView[]> {
+  if (endpointIds.length === 0) return [];
+  const snapshot = await states.snapshot(live);
+  const views = await Promise.allSettled(endpointIds.map((endpointId) => states.readLive(live, endpointId, snapshot)));
+  return views.flatMap((view) => (view.status === 'fulfilled' ? [view.value] : []));
+}
+
+/** The batteries of each node, in node order (the resource page tile, ATT-1556); a node that cannot be read has none. */
+export async function readBatteries(
+  states: MatterEndpointStateService,
+  nodes: readonly LiveNode[],
+): Promise<BatteryOverviewRow[][]> {
+  const targets = nodes.map((live) => ({ live, endpointIds: endpointIdsWhere(live, isBattery) }));
+  const views = await readEndpointViews(states, targets);
+  return views.map((nodeViews, index) =>
+    nodeViews.flatMap((view) =>
+      view.capabilities
+        .filter((capability) => capability.key === 'battery')
+        .map((battery) => batteryRow(targets[index].live, view.endpointId, battery, null)),
+    ),
+  );
+}
 
 /** The battery's row, from its normalized values. */
 export function batteryRow(
@@ -75,48 +127,26 @@ export class MatterDeviceOverviewService {
     const nodes = await this.reads.liveNodes();
     const notices = await matterStorage(this.context).tables.batteryNotices.find();
     const replacedAt = new Map(notices.map((row) => [row.endpoint, row.replacedAt ?? null]));
-    const targets: OverviewTarget[] = nodes
-      .map((live) => ({
-        live,
-        endpointIds: live.node.endpoints
-          .filter((endpoint) =>
-            matchProfiles(matchInputOf(endpoint)).some(
-              (match) => match.definition.key === 'battery' || hasAlarms(match.definition),
-            ),
-          )
-          .map((endpoint) => endpoint.endpointId),
-      }))
+    const targets: EndpointReadTarget[] = nodes
+      .map((live) => ({ live, endpointIds: endpointIdsWhere(live, (def) => isBattery(def) || hasAlarms(def)) }))
       .filter((target) => target.endpointIds.length > 0);
+    const views = await readEndpointViews(this.states, targets);
     const batteries: BatteryOverviewRow[] = [];
     const alarms: AlarmOverviewRow[] = [];
-    for (let start = 0; start < targets.length; start += PARALLEL_READS) {
-      const batch = targets.slice(start, start + PARALLEL_READS);
-      const read = await Promise.allSettled(batch.map((target) => this.readTarget(target)));
-      read.forEach((result, index) => {
-        if (result.status !== 'fulfilled') return;
-        const { live } = batch[index];
-        for (const view of result.value) {
-          for (const capability of view.capabilities) {
-            if (capability.key === 'battery') {
-              const key = `${nodeKey(live.fabricId, live.node.nodeId)}:${view.endpointId}`;
-              batteries.push(batteryRow(live, view.endpointId, capability, replacedAt.get(key) ?? null));
-              continue;
-            }
-            alarms.push(...alarmRows(live, view.endpointId, capability));
+    views.forEach((nodeViews, index) => {
+      const { live } = targets[index];
+      for (const view of nodeViews) {
+        for (const capability of view.capabilities) {
+          if (capability.key === 'battery') {
+            const key = `${nodeKey(live.fabricId, live.node.nodeId)}:${view.endpointId}`;
+            batteries.push(batteryRow(live, view.endpointId, capability, replacedAt.get(key) ?? null));
+            continue;
           }
+          alarms.push(...alarmRows(live, view.endpointId, capability));
         }
-      });
-    }
+      }
+    });
     return { batteries: batteries.sort(byCharge), alarms };
-  }
-
-  /** The node's attributes are read once for all of its endpoints; an endpoint that cannot be shown is left out. */
-  private async readTarget({ live, endpointIds }: OverviewTarget): Promise<EndpointStateView[]> {
-    const snapshot = await this.states.snapshot(live);
-    const views = await Promise.allSettled(
-      endpointIds.map((endpointId) => this.states.readLive(live, endpointId, snapshot)),
-    );
-    return views.flatMap((view) => (view.status === 'fulfilled' ? [view.value] : []));
   }
 }
 

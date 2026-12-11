@@ -3,6 +3,7 @@
 // from the sidecar like the device pages do, and a device the sidecar cannot speak for is `unknown`, never offline.
 import type { PluginContext, PluginFlowNodeReference } from '@attraccess/plugins-backend-sdk';
 import { Inject, Injectable } from '@nestjs/common';
+import type { BatteryOverviewRow } from '../../shared/devices';
 import type {
   MatterResourceBattery,
   MatterResourceDevice,
@@ -11,16 +12,12 @@ import type {
 } from '../../shared/resource-devices';
 import { MATTER_CONTROL_NODE_TYPE } from '../flow/control-node';
 import { PLUGIN_CONTEXT } from '../plugin-context';
-import { matchInputOf } from '../profiles/endpoint-input';
-import { matchProfiles } from '../profiles/matching';
 import { factsOf, healthView, MatterDeviceReadService, type LiveNode } from './live.service';
-import { batteryRow } from './overview.service';
+import { readBatteries } from './overview.service';
 import { MatterEndpointStateService } from './state.service';
 
 /** Nodes read per resource; a resource with more lists the first ones. */
 export const MAX_NODES = 500;
-/** Devices whose batteries are read at once. */
-const PARALLEL_READS = 4;
 
 interface Use {
   endpointIds: Set<number>;
@@ -64,7 +61,22 @@ function unknownDevice(nodeId: string, use: Use): MatterResourceDevice {
   };
 }
 
-function liveDevice(live: LiveNode, use: Use, batteries: MatterResourceBattery[]): MatterResourceDevice {
+/** The tile's view of a battery row: what its attention item and the drawer show. */
+const resourceBattery = ({
+  endpointId,
+  name,
+  percent,
+  chargeLevel,
+  attention,
+}: BatteryOverviewRow): MatterResourceBattery => ({
+  endpointId,
+  name,
+  percent,
+  chargeLevel,
+  attention,
+});
+
+function liveDevice(live: LiveNode, use: Use, batteries: BatteryOverviewRow[]): MatterResourceDevice {
   const facts = factsOf(live.node);
   const health = healthView(live.health);
   return {
@@ -73,7 +85,7 @@ function liveDevice(live: LiveNode, use: Use, batteries: MatterResourceBattery[]
     productName: facts.productName,
     vendorName: facts.vendorName,
     health: { state: health.state, since: health.since, lastContactAt: health.lastContactAt, fault: health.fault },
-    batteries,
+    batteries: batteries.map(resourceBattery),
     endpointIds: sorted(use.endpointIds),
     flows: use.flows,
   };
@@ -106,7 +118,7 @@ export class MatterResourceDevicesService {
       return { ...empty, sidecarAvailable: false, devices };
     }
     const present = [...uses.keys()].flatMap((nodeId) => fabric.get(nodeId) ?? []);
-    const batteries = await this.batteriesOf(present);
+    const batteries = await readBatteries(this.states, present);
     return {
       ...empty,
       devices: present.map((live, index) => liveDevice(live, uses.get(live.node.nodeId) as Use, batteries[index])),
@@ -114,41 +126,5 @@ export class MatterResourceDevicesService {
         .filter(([nodeId]) => !fabric.has(nodeId))
         .map(([nodeId, use]) => ({ nodeId, flows: use.flows })),
     };
-  }
-
-  /** The batteries of each node, a few nodes at a time; a node that cannot be read has none listed. */
-  private async batteriesOf(nodes: LiveNode[]): Promise<MatterResourceBattery[][]> {
-    const result: MatterResourceBattery[][] = [];
-    for (let start = 0; start < nodes.length; start += PARALLEL_READS) {
-      const read = await Promise.allSettled(nodes.slice(start, start + PARALLEL_READS).map((live) => this.read(live)));
-      result.push(...read.map((entry) => (entry.status === 'fulfilled' ? entry.value : [])));
-    }
-    return result;
-  }
-
-  private async read(live: LiveNode): Promise<MatterResourceBattery[]> {
-    const endpointIds = live.node.endpoints
-      .filter((endpoint) => matchProfiles(matchInputOf(endpoint)).some((match) => match.definition.key === 'battery'))
-      .map((endpoint) => endpoint.endpointId);
-    if (endpointIds.length === 0) return [];
-    const snapshot = await this.states.snapshot(live);
-    const views = await Promise.allSettled(
-      endpointIds.map((endpointId) => this.states.readLive(live, endpointId, snapshot)),
-    );
-    return views.flatMap((view) => {
-      if (view.status !== 'fulfilled') return [];
-      const battery = view.value.capabilities.find((capability) => capability.key === 'battery');
-      if (!battery) return [];
-      const row = batteryRow(live, view.value.endpointId, battery, null);
-      return [
-        {
-          endpointId: row.endpointId,
-          name: row.name,
-          percent: row.percent,
-          chargeLevel: row.chargeLevel,
-          attention: row.attention,
-        },
-      ];
-    });
   }
 }
