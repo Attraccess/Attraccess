@@ -63,7 +63,10 @@ describe('durable audit (PostgreSQL)', () => {
         },
         {
           provide: TwoFactorService,
-          useValue: { getGateStatus: async () => ({ required: false, recoveryRequired: false }) },
+          useValue: {
+            getGateStatus: async () => ({ required: false, recoveryRequired: false }),
+            isRecoveryPending: async () => false,
+          },
         },
         { provide: RbacService, useValue: { getEffectivePermissions: async () => ownerPermissions } },
         {
