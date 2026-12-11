@@ -400,6 +400,8 @@ describe('the transport follows from the code', () => {
     const noCarrier = await screen.findByTestId('matter-bluetooth-no-carrier');
     // jsdom is no secure context: the page says what to ask for, in plain words.
     expect(noCarrier).toHaveTextContent('secure address (https://)');
+    // No reader is set up: the text above already says to use one, so no second notice repeats it.
+    expect(screen.queryByTestId('matter-reader-none')).not.toBeInTheDocument();
     // Nothing that cannot work is shown: no Wi-Fi fields, no start.
     expect(screen.queryByTestId('matter-wifi')).not.toBeInTheDocument();
     expect(screen.queryByTestId('matter-bluetooth-start')).not.toBeInTheDocument();
@@ -408,6 +410,27 @@ describe('the transport follows from the code', () => {
     // Without a fallback, the progress offers no switch to Bluetooth.
     await screen.findByTestId('matter-progress-step');
     expect(screen.queryByTestId('matter-progress-use-bluetooth')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [
+      'its readers are all offline',
+      { available: true, readers: [{ readerId: 2, name: 'Office', available: false }] },
+      'matter-reader-none-available',
+      'No reader is reachable right now.',
+    ],
+    [
+      'its reader list could not be read',
+      { available: true, readers: [], readersError: 'carrier_reader_offline' },
+      'matter-reader-list-error',
+      'The reader is offline.',
+    ],
+  ])('says so at a dead end when %s', async (_name, readers, testId, text) => {
+    bluetooth.listBleReaders.mockResolvedValue(readers);
+    await enterCode(QR_PAYLOAD);
+    expect(await screen.findByTestId('matter-bluetooth-no-carrier')).toBeInTheDocument();
+    expect(screen.getByTestId(testId)).toHaveTextContent(text);
+    expect(screen.queryByTestId('matter-wifi')).not.toBeInTheDocument();
   });
 
   it('starts on the network only on a host without Bluetooth for plugins', async () => {
@@ -700,7 +723,7 @@ describe('the browser path', () => {
     expect(commissioning.startCommissioning).toHaveBeenCalledTimes(1);
   });
 
-  it('still goes to Bluetooth when the reader list failed, with this browser chosen and the cause shown', async () => {
+  it('still goes to Bluetooth when the reader list failed, with this browser chosen and no switch to a reader', async () => {
     chromium(async () => undefined);
     bluetooth.listBleReaders.mockResolvedValue({
       available: true,
@@ -730,7 +753,9 @@ describe('the browser path', () => {
     await user.click(screen.getByTestId('matter-bluetooth-carrier-switch'));
     await user.click(screen.getByTestId('matter-bluetooth-carrier-switch'));
     finish({
-      devices: [{ address: DEVICE, addressType: 'random', rssi: -58, discriminator: fitting, vendorId: 1, productId: 2 }],
+      devices: [
+        { address: DEVICE, addressType: 'random', rssi: -58, discriminator: fitting, vendorId: 1, productId: 2 },
+      ],
     });
     expect(await screen.findByTestId(`matter-reader-device-${DEVICE}`, {}, SLOW)).toBeInTheDocument();
     expect(screen.queryByTestId('matter-reader-scan-error')).not.toBeInTheDocument();

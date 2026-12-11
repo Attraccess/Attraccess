@@ -7,6 +7,7 @@ import type { BleCarrier, BleReaderView, BluetoothStartRequest } from './bluetoo
 import { bluetoothCarrierUsable, browserBluetoothSupport, browserCarrierUsable } from './bluetoothCarriers';
 import { BrowserChooserNotices } from './BrowserChooserNotices';
 import { ReaderDevicePicker, type ReaderChoice } from './ReaderDevicePicker';
+import { ReaderListNotice } from './ReaderListNotice';
 import { useBrowserDeviceChooser, type BrowserChoice } from './useBrowserDeviceChooser';
 import type { MatterBluetoothDevice } from './webBluetoothTypes';
 import { WifiFields, wifiPassphraseValid, wifiSsidValid } from './WifiFields';
@@ -141,6 +142,8 @@ export function BluetoothStep({
                 : 'commissioning.bluetooth.noCarrier.body',
             )}
           </StatusAlert>
+          {/* Readers exist (all offline) or could not be listed: say so. With none, the text above covers it. */}
+          {(readers.length > 0 || readersError) && <ReaderListNotice readers={readers} readersError={readersError} />}
           <div className="mt:flex mt:flex-wrap mt:gap-2">{ways}</div>
         </>
       ) : (

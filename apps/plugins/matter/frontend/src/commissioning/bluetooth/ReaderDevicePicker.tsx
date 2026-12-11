@@ -7,25 +7,9 @@ import type { BleReaderView, ReaderScanDevice } from './bluetoothApi';
 import { scanReaderShared } from './sharedReaderScan';
 import type { CodeDiscriminator } from '../setupCodeDiscriminator';
 import { discriminatorMatches } from './matterServiceData';
+import { scanErrorKey } from './readerScanErrors';
+import { ReaderListNotice } from './ReaderListNotice';
 import { useReaderDeviceColumns } from './useReaderDeviceColumns';
-
-const SCAN_ERRORS = new Set([
-  'reader_busy',
-  'reader_offline',
-  'reader_firmware',
-  'reader_access_denied',
-  'ble_unavailable',
-]);
-/** `carrier_reader_busy` → `reader_busy`; anything else reads as a generic scan failure. */
-const scanErrorKey = (code: string) => {
-  const key = code.replace(/^carrier_/, '');
-  return SCAN_ERRORS.has(key) ? key : 'carrier_error';
-};
-/** The scan error text that also explains a failed reader list, or null when only the generic title fits. */
-const listErrorKey = (code: string) => {
-  const key = scanErrorKey(code);
-  return key === 'carrier_error' ? null : key;
-};
 
 /** A device a reader scan found, on the reader that found it. */
 export interface ReaderChoice {
@@ -97,32 +81,7 @@ export function ReaderDevicePicker({
     if (only && readerId === only.readerId && devices === undefined && !scanning) void scan(only.readerId, true);
   }, [only?.readerId]);
 
-  if (readers.length === 0 && readersError) {
-    const key = listErrorKey(readersError);
-    return (
-      <StatusAlert
-        status="danger"
-        title={t('commissioning.bluetooth.reader.listFailed')}
-        data-cy="matter-reader-list-error"
-      >
-        {key ? t(`commissioning.bluetooth.scanError.${key}`) : null}
-      </StatusAlert>
-    );
-  }
-  if (readers.length === 0) {
-    return (
-      <StatusAlert status="warning" data-cy="matter-reader-none">
-        {t('commissioning.bluetooth.reader.none')}
-      </StatusAlert>
-    );
-  }
-  if (available.length === 0) {
-    return (
-      <StatusAlert status="warning" data-cy="matter-reader-none-available">
-        {t('commissioning.bluetooth.reader.noneAvailable')}
-      </StatusAlert>
-    );
-  }
+  if (available.length === 0) return <ReaderListNotice readers={readers} readersError={readersError} />;
 
   return (
     <div className="mt:flex mt:flex-col mt:gap-3" data-cy="matter-reader-picker">
