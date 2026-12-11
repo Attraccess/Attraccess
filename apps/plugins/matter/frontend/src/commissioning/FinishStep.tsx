@@ -133,7 +133,6 @@ export function FinishStep({ session, onDone }: Readonly<{ session: Commissionin
           {parts.map((part) => {
             // What the part is and can do, so parts of the same type can be told apart before naming them.
             const details = detailsOf(part);
-            const hasDetails = details.chip !== null || details.capabilities.length > 0;
             return (
               <LabelField
                 key={part.endpointId}
@@ -142,9 +141,7 @@ export function FinishStep({ session, onDone }: Readonly<{ session: Commissionin
                 placeholder={part.nodeLabel ? undefined : (part.label ?? undefined)}
                 onChange={(next) => setPartNames((previous) => ({ ...previous, [part.endpointId]: next }))}
                 details={
-                  hasDetails ? (
-                    <PartDetails {...details} dataCy={`matter-finish-endpoint-${part.endpointId}-details`} />
-                  ) : undefined
+                  details && <PartDetails {...details} dataCy={`matter-finish-endpoint-${part.endpointId}-details`} />
                 }
                 dataCy={`matter-finish-endpoint-${part.endpointId}`}
               />

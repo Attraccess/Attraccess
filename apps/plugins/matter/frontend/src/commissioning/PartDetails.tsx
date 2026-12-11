@@ -12,7 +12,7 @@ export function PartDetails({ chip, capabilities, dataCy }: Readonly<PartDetails
   const sentence = [
     chip,
     capabilities.length > 0
-      ? `${t('commissioning.finish.capabilities')} ${capabilities.map((capability) => capability.label).join(', ')}`
+      ? t('commissioning.finish.capabilities', { list: capabilities.map((capability) => capability.label).join(', ') })
       : null,
   ]
     .filter(Boolean)

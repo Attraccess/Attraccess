@@ -7,7 +7,8 @@ import { labelBytes, labelTooLong, MAX_LABEL_BYTES } from './labelLimits';
  * One NodeLabel input, with the limit the device has. Matter counts that limit in UTF-8 bytes, so the field shows how
  * many of them the name uses. `placeholder` shows a name the part has from elsewhere (a Fixed or User Label) while it
  * has no NodeLabel of its own. `details` sits between the label and the input and joins the field's description (the
- * naming step's "what this part is"). Used by the name editors and the naming step.
+ * naming step's "what this part is"): its readable text becomes that description, so hide decorative parts from
+ * assistive technology and give it one sentence to read. Used by the name editors and the naming step.
  */
 export function LabelField({
   label,

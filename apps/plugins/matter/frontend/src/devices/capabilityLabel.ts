@@ -1,3 +1,4 @@
+import type { TFunction } from '@attraccess/plugins-frontend-ui';
 import type { MatchedProfileView } from '../../../shared/profiles';
 
 /**
@@ -6,6 +7,6 @@ import type { MatchedProfileView } from '../../../shared/profiles';
  * the same.
  */
 export const capabilityLabel = (
-  t: (key: string) => string,
+  t: TFunction,
   profile: Pick<MatchedProfileView, 'labelKey' | 'variantLabelKey'>,
 ): string => (profile.variantLabelKey ? `${t(profile.labelKey)} · ${t(profile.variantLabelKey)}` : t(profile.labelKey));

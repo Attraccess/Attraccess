@@ -324,6 +324,13 @@ describe('naming and finishing', () => {
         ],
       }),
       part(3, [SOCKET], { profile: 'generic', profiles: [] }),
+      // Only node-level profiles: nothing is left to show about the part itself.
+      part(4, [SOCKET], {
+        profile: 'generic',
+        profiles: [matched('reachability', 'reachability'), matched('health', 'health')],
+      }),
+      // A profile chip but no capability (the device page's chip rule still applies).
+      part(5, [SOCKET], { profile: 'onOff', profiles: [] }),
     ]);
     const capabilities = (endpointId: number) =>
       within(screen.getByTestId(`matter-finish-endpoint-${endpointId}-details`))
@@ -346,8 +353,14 @@ describe('naming and finishing', () => {
       renderMatter('/matter/commissioning');
       await screen.findByTestId('matter-finish-endpoints');
       // "Socket" does not say it switches; "Energy meter" already says what the power profile would.
-      expect(screen.getByTestId('matter-finish-endpoint-1-details-profile')).toHaveTextContent('Switch');
+      expect(screen.getByTestId('matter-finish-endpoint-1-details-profile')).toHaveTextContent(/^Switch$/);
       expect(screen.queryByTestId('matter-finish-endpoint-2-details-profile')).not.toBeInTheDocument();
+      expect(screen.getByTestId('matter-finish-endpoint-5-details-profile')).toHaveTextContent(/^Switch$/);
+      expect(capabilities(5)).toEqual([]);
+      expect(screen.getByTestId('matter-finish-endpoint-5')).toHaveAccessibleDescription(
+        expect.stringContaining('Switch'),
+      );
+      expect(screen.getByTestId('matter-finish-endpoint-5')).not.toHaveAccessibleDescription(/Capabilities/);
       expect(screen.getByLabelText('Energy meter (part 2)')).toBeInTheDocument();
     });
 
@@ -365,14 +378,18 @@ describe('naming and finishing', () => {
       );
     });
 
-    it('shows nothing extra for a part with no profile chip and no capabilities', async () => {
-      commissioning.getCurrentSession.mockResolvedValue(plug);
-      renderMatter('/matter/commissioning');
-      await screen.findByTestId('matter-finish-endpoints');
-      expect(screen.getByTestId('matter-finish-endpoint-3')).toBeInTheDocument();
-      expect(screen.queryByTestId('matter-finish-endpoint-3-details')).not.toBeInTheDocument();
-      expect(screen.getByTestId('matter-finish-endpoint-3')).not.toHaveAccessibleDescription(/Capabilities/);
-    });
+    it.each([3, 4])(
+      'shows nothing extra for part %i, which has no profile chip and no part-level capabilities',
+      async (endpointId) => {
+        commissioning.getCurrentSession.mockResolvedValue(plug);
+        renderMatter('/matter/commissioning');
+        await screen.findByTestId('matter-finish-endpoints');
+        const field = screen.getByTestId(`matter-finish-endpoint-${endpointId}`);
+        expect(field).toBeInTheDocument();
+        expect(screen.queryByTestId(`matter-finish-endpoint-${endpointId}-details`)).not.toBeInTheDocument();
+        expect(field).not.toHaveAccessibleDescription(/Capabilities|Switch/);
+      },
+    );
 
     it('says it in German with the catalogue labels', async () => {
       act(() => useTranslationState.setState({ language: 'de' }));
@@ -381,6 +398,10 @@ describe('naming and finishing', () => {
       await screen.findByTestId('matter-finish-endpoints');
       expect(capabilities(1)).toEqual(['Schalter (Ein/Aus) · Steckdose']);
       expect(capabilities(2)).toEqual(['Leistung', 'Energie']);
+      expect(screen.getByTestId('matter-finish-endpoint-1-details-profile')).toHaveTextContent(/^Schalter$/);
+      expect(screen.getByTestId('matter-finish-endpoint-1')).toHaveAccessibleDescription(
+        expect.stringContaining('Schalter. Fähigkeiten: Schalter (Ein/Aus) · Steckdose'),
+      );
       expect(screen.getByTestId('matter-finish-endpoint-2')).toHaveAccessibleDescription(
         expect.stringContaining('Fähigkeiten: Leistung, Energie'),
       );

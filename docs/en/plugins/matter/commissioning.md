@@ -91,11 +91,11 @@ The last step, headed **Device added**, is optional; **Skip** keeps the device a
 
 - **Name**: what people at your space call the device, for example "Laser cutter plug". Attraccess writes it to
   the device (its NodeLabel), so other controllers of the device see it too. It has at most 32 bytes: umlauts and other non-ASCII letters count as two or more, so a name with umlauts holds fewer than 32 letters. The field shows how many bytes the name uses.
-- **Names of its parts (optional)**: one device can have several parts that work on their own. Only parts whose name the device
-  allows to be written, typically bridged devices, have a name field. Other parts show their own label or their type and
-  number, such as "Socket (part 1)". Each name field shows what its part is and can do, such as "Switch (On/Off) · Plug",
-  "Power" or "Energy", in the same words as the device page, so the parts of one device can be told apart before you
-  name them.
+- **Names of its parts (optional)**: one device can have several parts that work on their own. Only parts whose name the
+  device allows to be written, typically bridged devices, have a name field. Other parts show their own label or their
+  type and number, such as "Socket (part 1)". Where it is known, a name field also shows what its part is and can do,
+  such as "Switch (On/Off) · Plug", "Power" or "Energy", in the same words as the device page, so the parts of one
+  device can be told apart before you name them.
 
 You can rename later on the device page (needs `matter.devices.manage`). There is no description or location field. If
 writing a name fails, the step stays open, so you can try again.

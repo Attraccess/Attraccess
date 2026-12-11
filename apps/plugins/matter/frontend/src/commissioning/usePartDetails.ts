@@ -14,14 +14,15 @@ export interface PartDetailsText {
 /**
  * The words that tell the parts of a new device apart in the naming step, as the device page says them: the profile
  * chip and every matched capability in catalogue order. Reachability and health describe the device, not the part, so
- * they are left out. Used by FinishStep.
+ * they are left out. `null` when there is neither, so the field shows nothing extra. Used by FinishStep.
  */
 export function usePartDetails() {
   const { t } = useMatterTranslations();
-  return (part: EndpointTypeInput & { profiles: readonly MatchedProfileView[] }): PartDetailsText => ({
-    chip: showsProfileChip(part) && part.profile ? t(profileKey(part.profile)) : null,
-    capabilities: part.profiles
+  return (part: EndpointTypeInput & { profiles: readonly MatchedProfileView[] }): PartDetailsText | null => {
+    const chip = showsProfileChip(part) && part.profile ? t(profileKey(part.profile)) : null;
+    const capabilities = part.profiles
       .filter((profile) => !NODE_LEVEL_GROUPS.includes(profile.group))
-      .map((profile) => ({ key: profile.key, label: capabilityLabel(t, profile) })),
-  });
+      .map((profile) => ({ key: profile.key, label: capabilityLabel(t, profile) }));
+    return chip === null && capabilities.length === 0 ? null : { chip, capabilities };
+  };
 }
