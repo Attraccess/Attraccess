@@ -10,7 +10,7 @@ export function createShellyControlNode(service: () => ShellyFlowControlService)
   return {
     type: SHELLY_CONTROL_NODE_TYPE,
     label: 'Shelly control',
-    description: 'Switch an output of a Shelly device on, off or over.',
+    description: 'Switch an output of a Shelly device on or off, or toggle it.',
     configSchema: { dynamic: true, type: 'object', properties: {}, preview: [] },
     inputs: ['input'],
     outputs: ['output', 'failure'],
