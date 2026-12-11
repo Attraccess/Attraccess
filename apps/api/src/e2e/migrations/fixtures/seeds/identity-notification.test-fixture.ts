@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { DataSource } from 'typeorm';
 import {
   ApiToken,
@@ -19,6 +20,11 @@ import {
   PushSubscription,
   Role,
   RoleNetworkAction,
+  TwoFactorAdminCode,
+  TwoFactorIdentityCheck,
+  TwoFactorRecoveryCode,
+  TwoFactorRecoveryRequest,
+  TwoFactorUserState,
   User,
   UserRole,
 } from '@attraccess/database-entities';
@@ -200,4 +206,48 @@ export async function migrationIdentityNotificationSeeds(dataSource: DataSource,
       action: 'usage.start',
     }));
   }
+
+  await seedTwoFactorRecovery(dataSource, seedTag, primaryUser);
+}
+
+/** One row in each table of the two-factor recovery (ATT-1471). */
+async function seedTwoFactorRecovery(dataSource: DataSource, seedTag: string, primaryUser: User) {
+  const now = new Date();
+  const later = new Date(now.getTime() + 3_600_000);
+  await ensureEntity(dataSource.getRepository(TwoFactorRecoveryCode), () => ({
+    userId: primaryUser.id,
+    codeHash: `seed-recovery-hash-${seedTag}`,
+  }));
+  await ensureEntity(dataSource.getRepository(TwoFactorAdminCode), () => ({
+    userId: primaryUser.id,
+    codeHash: `seed-admin-hash-${seedTag}`,
+    issuerId: null,
+    issuedAt: now,
+    expiresAt: later,
+    consumedAt: null,
+  }));
+  await ensureEntity(dataSource.getRepository(TwoFactorRecoveryRequest), () => ({
+    userId: primaryUser.id,
+    requesterId: primaryUser.id,
+    method: 'in_person',
+    reason: `Seed recovery ${seedTag}`,
+    status: 'pending',
+    expiresAt: later,
+  }));
+  await ensureEntity(dataSource.getRepository(TwoFactorUserState), () => ({
+    userId: primaryUser.id,
+    passwordResetByEmailAt: null,
+    passwordSetByAdminAt: null,
+    adminCodeIssuedAt: now,
+    recoveryPending: false,
+  }));
+  await ensureEntity(dataSource.getRepository(TwoFactorIdentityCheck), () => ({
+    id: randomUUID(),
+    adminId: primaryUser.id,
+    userId: primaryUser.id,
+    readerId: 1,
+    status: 'armed',
+    armedAt: now,
+    armedUntil: later,
+  }));
 }

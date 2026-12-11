@@ -5,12 +5,19 @@ import {
   PasswordHistory,
   PasswordPolicy,
   PasswordPolicyOverride,
+  TwoFactorAdminCode,
+  TwoFactorIdentityCheck,
+  TwoFactorRecoveryCode,
+  TwoFactorRecoveryRequest,
+  TwoFactorUserState,
   User,
 } from '@attraccess/database-entities';
 import { AuthenticationType } from '@attraccess/application-models';
 import { DataSource } from 'typeorm';
 import { TypeOrmCredentialStore } from '../../database/adapters/auth/typeorm-credential.store';
 import { TypeOrmPasswordPolicyStore } from '../../database/adapters/auth/typeorm-password-policy.store';
+import { TypeOrmTwoFactorRecoveryStore } from '../../database/adapters/auth/typeorm-two-factor-recovery.store';
+import { RecoveryNoticesService } from '../auth/two-factor-recovery/recovery-notices.service';
 import { unitOfWorkFor } from '../../database/adapters/shared-unit-of-work';
 import { TransactionContextResolver } from '../../database/adapters/transaction-context';
 import {
@@ -87,7 +94,23 @@ function buildStack(db: DataSource) {
     createMock<MetricsService>(),
     passwordPolicy,
   );
-  const passwords = new UserPasswordService(users, auth, emailService, tokenHash, passwordPolicy);
+  const recoveryStore = new TypeOrmTwoFactorRecoveryStore(
+    db,
+    db.getRepository(TwoFactorRecoveryCode),
+    db.getRepository(TwoFactorAdminCode),
+    db.getRepository(TwoFactorRecoveryRequest),
+    db.getRepository(TwoFactorUserState),
+    db.getRepository(TwoFactorIdentityCheck),
+  );
+  const passwords = new UserPasswordService(
+    users,
+    auth,
+    emailService,
+    tokenHash,
+    passwordPolicy,
+    recoveryStore,
+    createMock<RecoveryNoticesService>(),
+  );
   return { users, auth, passwords, emailService };
 }
 

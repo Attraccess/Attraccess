@@ -135,7 +135,9 @@ async function readSqliteRows(sqlite: DataSource, table: string, columns: readon
 /** Rows that migrations after the import add on purpose, so the SQLite file cannot have them (PostgreSQL condition). */
 const ADDED_AFTER_IMPORT: Record<string, string> = {
   // 1796200000001-session-ending-soon-email-template
-  email_templates: `"type" <> 'resource-session-ending-soon'`,
+  email_templates: `"type" NOT IN ('resource-session-ending-soon', 'security-notice')`,
+  // 1797100000000-two-factor-recovery (ATT-1471)
+  permission: `"key" <> 'users.two-factor.reset'`,
 };
 
 /**
@@ -145,8 +147,9 @@ const ADDED_AFTER_IMPORT: Record<string, string> = {
 const WRITTEN_AFTER_IMPORT: Record<string, string> = {
   // ResourceListVisibility1796300000000 (ATT-843) keeps an upgraded instance with accounts on "authenticated".
   setting: `NOT ("parent" = 'resources' AND "key" = 'list_visibility')`,
+  // TwoFactorRecovery1797100000000 (ATT-1471) also grants the administrator role the recovery permission.
   // BillingManagerReportsExport1796600000003 grants the built-in Billing Manager role the CSV export permission.
-  role_permission: `NOT ("permissionKey" = 'resources.reports.export' AND "roleId" IN (SELECT "id" FROM "role" WHERE "key" = 'billing-manager'))`,
+  role_permission: `NOT ("permissionKey" = 'resources.reports.export' AND "roleId" IN (SELECT "id" FROM "role" WHERE "key" = 'billing-manager')) AND "permissionKey" <> 'users.two-factor.reset'`,
 };
 
 /**

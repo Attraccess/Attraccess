@@ -59,6 +59,7 @@ import { AttractapMassIntroductionHandler } from './handlers/mass-introduction/m
 import { AttractapUiHandler } from './handlers/ui/ui.handler';
 import { ReaderBleDriver } from './handlers/ble/reader-ble.driver';
 import { CardSessionService } from './handlers/ui/card-session.service';
+import { IdentityCheckService } from '../identity-check/identity-check.service';
 import { UiAuditService } from './handlers/ui/ui-audit.service';
 import { UiSlotService } from './handlers/ui/ui-slot.service';
 import { ReaderActiveUsageService } from './reader-active-usage.service';
@@ -210,6 +211,10 @@ export function gatewayProviders(
       useValue: { isReaderSuspended: () => false, onCleared: jest.fn(), touchCrash: jest.fn(), raise: jest.fn() },
     },
     CardSessionService,
+    {
+      provide: IdentityCheckService,
+      useValue: { recordVerifiedTap: jest.fn(), hasArmed: jest.fn().mockResolvedValue(false) },
+    },
     UiAuditService,
     UiStepService,
     UiSlotService,

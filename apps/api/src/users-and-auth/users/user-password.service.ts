@@ -121,8 +121,10 @@ export class UserPasswordService {
       throw new ForbiddenException('Invalid token');
     }
 
-    await this.authService.changePassword(user, body.password);
+    // Recorded before the password changes: changePassword sends an email afterwards and a failed send must not
+    // leave a reset by email unrecorded, which would let an administrator recovery follow it without the 7-day wait.
     await this.recoveryStore.markPasswordResetByEmail(userId, new Date());
+    await this.authService.changePassword(user, body.password);
   }
 
   public async setUserPassword(

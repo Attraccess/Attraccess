@@ -10,14 +10,9 @@ import {
 import type { UserAccount } from '@attraccess/application-models';
 import { formatUserDisplayName } from '@attraccess/shared';
 import type { AuthenticatedUser } from '@attraccess/plugins-backend-sdk';
-import { identityAuditEvent, type IdentityAuditAction } from '../../../audit/policies/identity';
+import { identityAuditEvent } from '../../../audit/policies/identity';
 import { fitAuditText } from '../../../audit/policies/projection';
-import {
-  AUDIT_RECORDER,
-  auditActorOf,
-  type AuditOrigin,
-  type AuditRecorder,
-} from '../../../audit/recorder/audit-event';
+import { AUDIT_RECORDER, type AuditOrigin, type AuditRecorder } from '../../../audit/recorder/audit-event';
 import { RbacService } from '../../rbac/rbac.service';
 import { UsersService } from '../../users/users.service';
 import { SessionService } from '../session.service';
@@ -30,7 +25,7 @@ import {
   RECOVERY_CHAIN_BLOCK_MS,
   RECOVERY_REQUEST_TTL_MS,
 } from './recovery-constants';
-import { generateRecoveryCode, normalizeRecoveryCode } from './recovery-code';
+import { generateRecoveryCode } from './recovery-code';
 import { RecoveryCodesService } from './recovery-codes.service';
 import { RecoveryNoticesService } from './recovery-notices.service';
 import type {
@@ -135,7 +130,7 @@ export class AdminRecoveryService {
     dto: IssueRecoveryDto,
     origin: AuditOrigin,
   ): Promise<IssueRecoveryResultDto> {
-    const reason = dto.reason.trim();
+    const reason = this.cleanText(dto.reason, 10, 'TwoFactorRecoveryReasonRequired');
     const base = { method: dto.method, reason };
     const target = await this.findTargetOrRefuse(actor, targetId, base, origin);
     await this.assertRecoverable(actor, target, dto.method, base, origin);
@@ -199,6 +194,7 @@ export class AdminRecoveryService {
     note: string,
     origin: AuditOrigin,
   ): Promise<RecoveryRequestDto | null> {
+    const cleanNote = this.cleanText(note, 3, 'TwoFactorRecoveryNoteRequired');
     const request = await this.requireOpenRequest(targetId, requestId);
     if (request.status !== 'pending') {
       throw new ConflictException('TwoFactorRecoveryRequestNotOpen');
@@ -210,7 +206,7 @@ export class AdminRecoveryService {
     const decided = await this.store.decideRequest(request.id, {
       status: decision,
       deciderId: actor.id,
-      note: note.trim(),
+      note: cleanNote,
       decidedAt: now,
       approvalExpiresAt: decision === 'approved' ? new Date(now.getTime() + RECOVERY_APPROVAL_TTL_MS) : null,
     });
@@ -220,7 +216,7 @@ export class AdminRecoveryService {
         decision === 'approved' ? 'two_factor_admin_reset_approved' : 'two_factor_admin_reset_rejected',
         origin,
         { id: request.userId },
-        { note: fitAuditText(note.trim(), 600) },
+        { note: fitAuditText(cleanNote, 600) },
       ),
     );
     const updated = await this.store.findRequest(request.id);
@@ -407,6 +403,18 @@ export class AdminRecoveryService {
   private async enabledIds(ids: number[]): Promise<number[]> {
     const users = await Promise.all(ids.map((id) => this.usersService.findOne({ id })));
     return users.filter((user): user is UserAccount => !!user && !user.isDisabled).map((user) => user.id);
+  }
+
+  /**
+   * Free text of an administrator as it is stored and audited: control characters (a line break from a text area)
+   * and runs of whitespace become one space. The audit projection refuses text with control characters, which
+   * would drop the event of the very reset it describes.
+   */
+  private cleanText(text: string, minLength: number, errorKey: string): string {
+    // eslint-disable-next-line no-control-regex
+    const cleaned = text.replace(/[\u0000-\u001f\u007f\s]+/g, ' ').trim();
+    if ([...cleaned].length < minLength) throw new BadRequestException(errorKey);
+    return cleaned;
   }
 
   /** The end of a 7-day window that started at `start`, or null when it is over. */

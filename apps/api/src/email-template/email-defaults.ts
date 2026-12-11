@@ -7,6 +7,7 @@ import { maintenanceRequestCreatedTranslations } from './defaults/resources-tran
 import { messageReceivedTranslations } from './defaults/resources-translations';
 import { passwordChangedTranslations } from './defaults/accounts-translations';
 import { projectInvitationTranslations } from './defaults/accounts-translations';
+import { securityNoticeTranslations } from './defaults/accounts-translations';
 import { resetPasswordTranslations } from './defaults/accounts-translations';
 import { resourceHealthChangedTranslations } from './defaults/resources-translations';
 import { resourceSessionEndedTranslations } from './defaults/resources-translations';
@@ -406,6 +407,7 @@ export const SHIPPED_TRANSLATIONS: ShippedTranslation[] = [
   ...resourceUsageBillingTransactionSummaryTranslations,
   ...messageReceivedTranslations,
   ...accessChangeTranslations,
+  ...securityNoticeTranslations,
   ...resourceTakeoverTranslations,
   ...resourceSessionEndedTranslations,
   ...resourceSessionEndingSoonTranslations,

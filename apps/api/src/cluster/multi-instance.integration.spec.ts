@@ -36,6 +36,7 @@ import { CardOperationsService } from '../attractap/websockets/card-operations.s
 import { CardWriterPolicyService } from '../attractap/websockets/card-writer-policy.service';
 import { CardConversationService } from '../attractap/websockets/card-conversation.service';
 import { CardSessionService } from '../attractap/websockets/handlers/ui/card-session.service';
+import { IdentityCheckService } from '../attractap/identity-check/identity-check.service';
 import { ResourceListService } from '../attractap/websockets/handlers/resource-list/resource-list.service';
 import { AttractapFormsHandler } from '../attractap/websockets/handlers/forms/forms.handler';
 import { AttractapCardHandler } from '../attractap/websockets/handlers/card/card.handler';
@@ -184,6 +185,10 @@ describe('several API instances on one Valkey', () => {
         { provide: CardWriterPolicyService, useValue: { assertAllowed: async () => undefined } },
         { provide: CardConversationService, useValue: { abort: () => undefined } },
         { provide: CardSessionService, useValue: {} },
+        {
+          provide: IdentityCheckService,
+          useValue: { recordVerifiedTap: async () => undefined, hasArmed: async () => false },
+        },
         { provide: ResourceListService, useValue: {} },
         { provide: AttractapFormsHandler, useValue: {} },
       ],

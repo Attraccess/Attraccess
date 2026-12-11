@@ -60,6 +60,10 @@ export function resetTestFixture(scope: AttractapCardHandlerTestScope) {
   };
   (scope.handler as any).cardWriterPolicy = { assertAllowed: jest.fn().mockResolvedValue(undefined) };
   (scope.handler as any).cardConversations = { abort: jest.fn() };
+  (scope.handler as any).identityChecks = {
+    recordVerifiedTap: jest.fn().mockResolvedValue(undefined),
+    hasArmed: jest.fn().mockResolvedValue(false),
+  };
   // Specs written for the old request/response protocol still call this shape.
   (scope.handler as any).handleCardAuthenticationRequest = (socket: unknown, data: any) =>
     scope.handler.handleCardTap(

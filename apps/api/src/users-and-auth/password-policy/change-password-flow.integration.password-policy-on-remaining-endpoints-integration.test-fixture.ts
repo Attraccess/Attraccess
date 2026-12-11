@@ -1,4 +1,6 @@
 import { AUDIT_RECORDER } from '../../audit/recorder/audit-event';
+import { RecoveryNoticesService } from '../auth/two-factor-recovery/recovery-notices.service';
+import { TWO_FACTOR_RECOVERY_STORE } from '../auth/two-factor-recovery/two-factor-recovery-store.port';
 import { SETTINGS_ROWS } from '../../settings/settings-rows.port';
 import type { PasswordPolicyValues } from '@attraccess/application-models';
 import { Test, TestingModule } from '@nestjs/testing';
@@ -101,6 +103,15 @@ async function buildController(opts: BuildOpts = {}) {
   const module: TestingModule = await Test.createTestingModule({
     providers: [
       { provide: AUDIT_RECORDER, useValue: { record: jest.fn() } },
+      {
+        provide: TWO_FACTOR_RECOVERY_STORE,
+        useValue: {
+          getUserState: jest.fn(async () => ({ adminCodeIssuedAt: null })),
+          markPasswordResetByEmail: jest.fn(async () => undefined),
+          markPasswordSetByAdmin: jest.fn(async () => undefined),
+        },
+      },
+      { provide: RecoveryNoticesService, useValue: { passwordResetBlocked: jest.fn() } },
       UserPasswordService,
       UserRegistrationService,
       SignupDomainService,
