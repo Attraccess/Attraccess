@@ -163,7 +163,15 @@ export class AuditFixtureState {
         // Only a controller claimed without a credential epoch rotates through a network change.
         { provide: WagoNetworkChangeService, useValue: { apply: jest.fn() } },
         { provide: SessionService, useValue: { validateSession: async () => null } },
-        { provide: TwoFactorService, useValue: { getStatus: async () => ({ required: false }) } },
+        {
+          provide: TwoFactorService,
+          useValue: {
+            getStatus: async () => ({ required: false }),
+            getGateStatus: async () => ({ enabled: false, required: false, recoveryRequired: false }),
+            // API tokens are refused while an administrator's two-factor recovery is pending (ATT-1471).
+            isRecoveryPending: async () => false,
+          },
+        },
         {
           provide: RbacService,
           useValue: {
