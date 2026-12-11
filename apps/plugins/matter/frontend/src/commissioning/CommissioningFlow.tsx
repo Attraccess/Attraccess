@@ -5,16 +5,17 @@ import { useMatterErrorText } from '../useMatterErrorText';
 import { isActive } from './api';
 import type { BluetoothStartRequest } from './bluetooth/bluetoothApi';
 import { BluetoothStep } from './bluetooth/BluetoothStep';
-import { TransportStep } from './bluetooth/TransportStep';
 import { useBleReaders } from './bluetooth/useBleReaders';
 import { useBrowserRelay } from './bluetooth/useBrowserRelay';
 import type { MatterBluetoothDevice } from './bluetooth/webBluetoothTypes';
+import type { BluetoothReason } from './bluetooth/BluetoothStep';
 import { CodeEntryStep } from './CodeEntryStep';
 import { FailureScreen } from './FailureScreen';
 import { FinishStep } from './FinishStep';
 import { PrepareStep } from './PrepareStep';
 import { ProgressStep } from './ProgressStep';
 import { flowStep } from './flowStep';
+import { transportOfCode } from './setupCodeDiscriminator';
 import { ProgressRequestError } from './ProgressRequestError';
 import { StepIndicator } from './StepIndicator';
 import type { CommissioningState } from './useCommissioningState';
@@ -33,13 +34,19 @@ export function CommissioningFlow({ state }: Readonly<{ state: CommissioningStat
   const { session, failure } = state;
   const [prepared, setPrepared] = useState(false);
   const [retained, setRetained] = useState<string | null>(null);
-  /** A checked code waiting for the choice of transport; memory only, dropped on back, start and leave. */
+  /** A checked code waiting in the Bluetooth step; memory only, dropped on back, start and leave. */
   const [pending, setPending] = useState<string | null>(null);
-  /** A checked code submitted before the readers were read: it waits for them to decide whether to ask for the transport. */
+  /** Why the Bluetooth step is shown: the QR code names Bluetooth only, or the network attempt found nothing. */
+  const [bluetoothReason, setBluetoothReason] = useState<BluetoothReason>('qr');
+  /**
+   * The code of a network attempt that may continue over Bluetooth when the device is not found on the network;
+   * memory only, dropped when that attempt ends any other way, on start again and on leave.
+   */
+  const [fallback, setFallback] = useState<string | null>(null);
+  /** A checked code submitted before the readers were read: it waits for them to decide the transport. */
   const [queued, setQueued] = useState<string | null>(null);
-  /** The code back from the transport step, to show it in the field again; memory only, dropped on start and leave. */
+  /** The code back from the Bluetooth step, to show it in the field again; memory only, dropped on start and leave. */
   const [returned, setReturned] = useState<string | null>(null);
-  const [transport, setTransport] = useState<'choose' | 'bluetooth'>('choose');
   /** The Web Bluetooth device this tab carries while a browser-path session runs. */
   const [browserDevice, setBrowserDevice] = useState<MatterBluetoothDevice | null>(null);
   const ble = useBleReaders(canCommission);
@@ -59,14 +66,31 @@ export function CommissioningFlow({ state }: Readonly<{ state: CommissioningStat
     setPending(null);
     setReturned(null);
   }, [session]);
+  // A network attempt that did not find the device continues over Bluetooth, as a new session: the failed one has
+  // released the gate and is audited as device_not_found. Any other outcome drops the kept code.
+  useEffect(() => {
+    if (!session || fallback === null || isActive(session)) return;
+    setFallback(null);
+    if (session.state !== 'failed' || session.failure?.code !== 'device_not_found' || session.bluetooth) return;
+    setBluetoothReason('not_found');
+    setPending(fallback);
+    state.reset();
+  }, [session, fallback]);
+  useEffect(() => () => setFallback(null), []);
 
   const relayId =
     session && isActive(session) && session.bluetooth?.carrier === 'browser' ? session.bluetooth.relayId : null;
   useBrowserRelay(relayId, browserDevice);
 
-  const start = async (code: string, override = false, bluetooth?: BluetoothStartRequest) => {
+  const start = async (
+    code: string,
+    override = false,
+    bluetooth?: BluetoothStartRequest,
+    continueOverBluetooth = false,
+  ) => {
     // A Bluetooth retry would need the Wi-Fi credentials again: the override retry keeps the code for the network only.
     setRetained(mayOverride && !bluetooth ? code : null);
+    setFallback(continueOverBluetooth ? code : null);
     try {
       await state.start({
         setupCode: code,
@@ -76,15 +100,24 @@ export function CommissioningFlow({ state }: Readonly<{ state: CommissioningStat
     } catch {
       // A refused override retry keeps the code so it can be tried again; a refused first start keeps it in the field.
       if (!override) setRetained(null);
+      setFallback(null);
     }
   };
 
-  /** A code entered: on a host with Bluetooth for plugins the transport is asked next, else it starts on the network. */
+  /**
+   * A code entered: the code decides the transport, as phones do. A QR code that names Bluetooth only opens the
+   * Bluetooth step; any other code starts on the network and, when the device may also be found over Bluetooth,
+   * continues there if the network attempt does not find it. Without Bluetooth on this host it is the network only.
+   */
   const codeEntered = (code: string) => {
-    // Without Bluetooth on this host the code starts on the network at once, as before ATT-1008.
     if (!ble.available) return void start(code);
-    setTransport('choose');
-    setPending(code);
+    const transport = transportOfCode(code);
+    if (transport.first === 'bluetooth') {
+      setBluetoothReason('qr');
+      setPending(code);
+      return;
+    }
+    void start(code, false, undefined, transport.bluetoothFallback);
   };
   useEffect(() => {
     if (queued === null || ble.loading) return;
@@ -93,11 +126,7 @@ export function CommissioningFlow({ state }: Readonly<{ state: CommissioningStat
     // Runs once per queued code, when the readers have been read; `codeEntered` of this render sees them.
   }, [queued, ble.loading]);
 
-  const { step, view } = flowStep(
-    session,
-    prepared,
-    pending === null ? null : transport === 'bluetooth' ? 'bluetooth' : 'transport',
-  );
+  const { step, view } = flowStep(session, prepared, pending !== null);
   const container = useFocusOnChange<HTMLDivElement>(state.loading ? null : view);
 
   const requestError = (kinds: readonly string[]) =>
@@ -105,10 +134,11 @@ export function CommissioningFlow({ state }: Readonly<{ state: CommissioningStat
 
   let body;
   if (state.loading) body = <Spinner data-cy="matter-commissioning-loading" />;
-  else if (!session && pending !== null && transport === 'bluetooth') {
+  else if (!session && pending !== null) {
     body = (
       <BluetoothStep
         setupCode={pending}
+        reason={bluetoothReason}
         readers={ble.readers}
         starting={state.starting}
         error={requestError(['start'])}
@@ -116,15 +146,6 @@ export function CommissioningFlow({ state }: Readonly<{ state: CommissioningStat
           setBrowserDevice(device);
           void start(pending, false, request);
         }}
-        onBack={() => setTransport('choose')}
-      />
-    );
-  } else if (!session && pending !== null) {
-    body = (
-      <TransportStep
-        starting={state.starting}
-        onNetwork={() => void start(pending)}
-        onBluetooth={() => setTransport('bluetooth')}
         onBack={() => {
           setReturned(pending);
           setPending(null);
@@ -156,6 +177,7 @@ export function CommissioningFlow({ state }: Readonly<{ state: CommissioningStat
         overrideError={requestError(['start'])}
         onStartAgain={() => {
           setRetained(null);
+          setFallback(null);
           setPending(null);
           setReturned(null);
           setBrowserDevice(null);

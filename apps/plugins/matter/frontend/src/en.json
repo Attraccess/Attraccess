@@ -377,19 +377,22 @@
       "done": "Finish",
       "notNameable": "This device does not let its name be changed."
     },
-    "transport": {
-      "title": "How does Attraccess reach the device?",
-      "network": "On the network",
-      "networkHint": "The device is already on Ethernet or Wi-Fi and reachable from the Matter sidecar.",
-      "bluetooth": "Bluetooth",
-      "bluetoothHint": "A factory-new Wi-Fi device: this browser or an Attractap reader pairs it over Bluetooth and gives it your Wi-Fi.",
-      "back": "Back"
-    },
     "bluetooth": {
       "title": "Commission over Bluetooth",
       "intro": "Keep the device close to this computer or to the reader you choose. Pairing and the Wi-Fi credentials are protected by the device's setup code.",
+      "reason": {
+        "qr": {
+          "title": "This device pairs over Bluetooth",
+          "body": "Its QR code says it is found over Bluetooth only. This browser or an Attractap reader pairs it and gives it your Wi-Fi."
+        },
+        "not_found": {
+          "title": "Not found on the network",
+          "body": "The device did not answer on the network. A new or reset Wi-Fi device pairs over Bluetooth instead: through this browser or an Attractap reader, then it joins your Wi-Fi."
+        }
+      },
       "carrier": "Bluetooth through",
       "start": "Start commissioning",
+      "back": "Back",
       "security": "The Bluetooth link to the device is not encrypted at the Bluetooth level; the Matter pairing session (PASE) encrypts everything sent over it, including the Wi-Fi password. The password is not stored anywhere.",
       "browser": {
         "label": "This browser",

@@ -12,7 +12,7 @@ Diese Seite behandelt Geräte, die bereits in Ihrem Netzwerk sind (Ethernet oder
 Öffnen Sie **Geräte → Matter → Inbetriebnahme**. Der Tab braucht `matter.devices.commission`. Er ist eine eigene Seite mit vier Schritten:
 
 1. **Gerät vorbereiten.** Einschalten, mit dem Netzwerk verbinden und, falls es schon einmal eingerichtet war, in den Kopplungsmodus versetzen oder bei seinem anderen Controller einen Freigabecode holen.
-2. **Code eingeben oder scannen.** Nutzen Sie eine der folgenden Eingabeformen, wählen Sie dann, wie Attraccess das Gerät erreicht: **Im Netzwerk** oder **Bluetooth**, und **Inbetriebnahme starten**.
+2. **Code eingeben oder scannen.** Nutzen Sie eine der folgenden Eingabeformen und **Inbetriebnahme starten**. Attraccess erkennt am Code, wie es das Gerät erreicht (siehe [Das Gerät erreichen](#das-gerät-erreichen)); braucht es Bluetooth, fragt es danach nach dem Gerät und dem WLAN.
 3. **Fortschritt.** Jeder Protokollschritt steht mit seinem Live-Zustand in der Liste: **Gerät finden**, **Sichere Kopplung mit dem Einrichtungscode** (PASE), **Gerät auslesen**, **Gerätezertifikat prüfen** (Attestierung), **Gerät zur Attraccess-Fabric hinzufügen**, **Sicher verbinden** (CASE) und **Teile des Geräts auslesen**. Über Bluetooth kommt **Verbindung über Bluetooth** vor die Kopplung und **WLAN beitreten** vor **Sicher verbinden**. **Abbrechen** stoppt den Versuch nach einer Rückfrage.
 4. **Benennen und abschließen.** Vergeben Sie einen Namen und, wo Teile es erlauben, Namen für die Teile, dann **Speichern und abschließen**. Auch **Benennen überspringen** ist möglich; das Gerät ist bereits in der Fabric.
 
@@ -38,12 +38,14 @@ Ein Einrichtungscode wird nie über unverschlüsseltes HTTP an einen anderen Rec
 
 ### Das Gerät erreichen
 
-Nach dem Code wählen Sie, wie Attraccess zum Gerät kommt:
+Einen Weg müssen Sie nicht wählen: Wie ein Smartphone entscheidet Attraccess anhand des Codes.
 
-- **Im Netzwerk** ist der Standard. Das Gerät ist schon über Ethernet oder WLAN erreichbar, und der Sidecar findet es dort.
-- **Bluetooth** ist für ein Gerät, das noch keine Netzwerkverbindung hat. Das Einrichtungs-Bluetooth trägt die Inbetriebnahme, und das Gerät tritt dabei dem WLAN bei. Siehe [Inbetriebnahme über Bluetooth](#inbetriebnahme-über-bluetooth).
+- **Ein QR-Code** sagt, wie sein Gerät zu finden ist. Nennt er nur Bluetooth, öffnet sich sofort der [Bluetooth-Schritt](#inbetriebnahme-über-bluetooth). Nennt er das IP-Netzwerk, beginnt die Inbetriebnahme im Netzwerk; nennt er zusätzlich Bluetooth, folgt Bluetooth, wenn das Gerät dort nicht gefunden wird.
+- **Ein manueller Code** (11 oder 21 Ziffern) sagt darüber nichts. Die Inbetriebnahme beginnt im Netzwerk. Antwortet das Gerät dort nicht (`device_not_found`, nach etwa einer Minute Suche), folgt statt des Fehlers der Bluetooth-Schritt.
 
-Der Bluetooth-Weg behandelt nur WLAN-Geräte. Die Auswahl erscheint, wenn der Server Bluetooth für Plugins anbietet; sonst führt **Inbetriebnahme starten** direkt auf den Netzwerkweg.
+Jeder Versuch ist eigenständig: Der Netzwerkversuch endet und wird als `device_not_found` protokolliert, danach beginnt der Bluetooth-Versuch mit eigenem Zeitlimit. Jeden anderen Fehler des Netzwerkversuchs zeigt die Seite wie bisher.
+
+Der Bluetooth-Weg behandelt nur WLAN-Geräte. Er wird angeboten, wenn der Server Bluetooth für Plugins hat; sonst geht jeder Code den Netzwerkweg.
 
 ### Setup-Codes werden nie gespeichert
 
@@ -99,7 +101,7 @@ Ein reines Bluetooth-Gerät hat noch keine Netzwerkverbindung. Über Bluetooth s
 
 ### Den Träger wählen
 
-Nach dem Einrichtungscode wählen Sie **Bluetooth** neben **Im Netzwerk** und dann, wer den Bluetooth-Verkehr trägt:
+Verlangt der Code oder ein Netzwerkversuch Bluetooth, erklärt die Seite warum und fragt, wer den Bluetooth-Verkehr trägt. Wo Web Bluetooth funktioniert, ist **Diesen Browser** vorausgewählt, sonst die Reader-Liste; meist bestätigen Sie nur:
 
 - **Diesen Browser** verbindet den Browser per Web Bluetooth direkt mit dem Gerät.
 - **Einen Attractap-Reader oder eine BLE-Bridge** nutzt einen Reader oder eine [BLE-Bridge](attractap/ble-bridge.md) in der Nähe des Geräts.

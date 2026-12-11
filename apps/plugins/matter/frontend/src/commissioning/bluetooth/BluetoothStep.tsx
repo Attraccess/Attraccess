@@ -11,13 +11,18 @@ import { webBluetoothSupport } from './webBluetooth';
 import type { MatterBluetoothDevice } from './webBluetoothTypes';
 import { WifiFields, wifiPassphraseValid, wifiSsidValid } from './WifiFields';
 
+/** Why the flow asks for Bluetooth: the QR code names Bluetooth only, or the device was not found on the network. */
+export type BluetoothReason = 'qr' | 'not_found';
+
 /**
- * Commissioning over Bluetooth: who carries the link (this browser or an Attractap reader), which device, and the
- * Wi-Fi network it joins. The credentials stay in this component's state and leave it only in the start request.
+ * Commissioning over Bluetooth, shown only when the code or a network attempt calls for it: who carries the link (this browser or an Attractap reader), which device, and the
+ * Wi-Fi network it joins. The carrier is preselected (this browser when it can, else the readers), so a person mostly
+ * confirms. The credentials stay in this component's state and leave it only in the start request.
  * `browserDevice` is the chosen Web Bluetooth device; the flow keeps it for the relay while the session runs.
  */
 export function BluetoothStep({
   setupCode,
+  reason,
   readers,
   starting,
   error,
@@ -25,6 +30,7 @@ export function BluetoothStep({
   onBack,
 }: Readonly<{
   setupCode: string;
+  reason: BluetoothReason;
   readers: BleReaderView[];
   starting: boolean;
   error: string | null;
@@ -81,6 +87,13 @@ export function BluetoothStep({
       data-cy="matter-bluetooth-step"
     >
       <StepHeading>{t('commissioning.bluetooth.title')}</StepHeading>
+      <StatusAlert
+        status={reason === 'not_found' ? 'warning' : 'accent'}
+        title={t(`commissioning.bluetooth.reason.${reason}.title`)}
+        data-cy={`matter-bluetooth-reason-${reason}`}
+      >
+        {t(`commissioning.bluetooth.reason.${reason}.body`)}
+      </StatusAlert>
       <p className="mt:text-sm mt:text-muted">{t('commissioning.bluetooth.intro')}</p>
       <RadioGroup
         value={carrier}
@@ -137,7 +150,7 @@ export function BluetoothStep({
           {t('commissioning.bluetooth.start')}
         </Button>
         <Button variant="tertiary" onPress={onBack} data-cy="matter-bluetooth-back">
-          {t('commissioning.transport.back')}
+          {t('commissioning.bluetooth.back')}
         </Button>
       </div>
       {error && (

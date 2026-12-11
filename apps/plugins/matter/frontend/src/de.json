@@ -377,19 +377,22 @@
       "done": "Abschließen",
       "notNameable": "Der Name dieses Geräts lässt sich nicht ändern."
     },
-    "transport": {
-      "title": "Wie erreicht Attraccess das Gerät?",
-      "network": "Im Netzwerk",
-      "networkHint": "Das Gerät ist schon per Ethernet oder WLAN im Netzwerk und vom Matter-Sidecar erreichbar.",
-      "bluetooth": "Bluetooth",
-      "bluetoothHint": "Ein neues WLAN-Gerät: Dieser Browser oder ein Attractap-Reader koppelt es per Bluetooth und gibt ihm dein WLAN.",
-      "back": "Zurück"
-    },
     "bluetooth": {
       "title": "Über Bluetooth in Betrieb nehmen",
       "intro": "Halte das Gerät nah an diesen Computer oder an den gewählten Reader. Kopplung und WLAN-Zugangsdaten schützt der Einrichtungscode des Geräts.",
+      "reason": {
+        "qr": {
+          "title": "Dieses Gerät koppelt über Bluetooth",
+          "body": "Laut QR-Code ist es nur über Bluetooth zu finden. Dieser Browser oder ein Attractap-Reader koppelt es und gibt ihm dein WLAN."
+        },
+        "not_found": {
+          "title": "Im Netzwerk nicht gefunden",
+          "body": "Das Gerät hat im Netzwerk nicht geantwortet. Ein neues oder zurückgesetztes WLAN-Gerät koppelt stattdessen über Bluetooth: über diesen Browser oder einen Attractap-Reader, danach tritt es deinem WLAN bei."
+        }
+      },
       "carrier": "Bluetooth über",
       "start": "Inbetriebnahme starten",
+      "back": "Zurück",
       "security": "Die Bluetooth-Verbindung zum Gerät ist auf Bluetooth-Ebene nicht verschlüsselt; die Matter-Kopplungssitzung (PASE) verschlüsselt alles, was darüber geht, auch das WLAN-Passwort. Das Passwort wird nirgends gespeichert.",
       "browser": {
         "label": "Diesen Browser",

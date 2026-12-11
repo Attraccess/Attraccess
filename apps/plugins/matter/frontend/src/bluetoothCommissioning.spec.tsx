@@ -40,6 +40,9 @@ vi.mock('./fabric-setup/api', () => ({ getCommissioningReadiness: async () => ({
 
 configure({ testIdAttribute: 'data-cy' });
 
+/** The same device, but its QR code names the IP network only (matter.js encoding). */
+const QR_NETWORK_ONLY = 'MT:Y.K90AFN00KA0648G00';
+
 const SSID = 'Workshop-IoT';
 const PASSPHRASE = 'correct horse battery staple';
 const DEVICE = 'C0:FF:EE:00:00:01';
@@ -117,13 +120,30 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function openBluetoothStep(code = MANUAL_11) {
+/** The network attempt ends without finding the device: the flow continues over Bluetooth. */
+const notFound = () =>
+  session({
+    state: 'failed',
+    step: 'discovering',
+    failure: { code: 'device_not_found' } as never,
+    bluetooth: null,
+    finishedAt: '2026-12-10T10:01:00.000Z',
+  });
+
+async function enterCode(code: string) {
   const user = userEvent.setup();
   renderMatter('/matter/commissioning');
   await user.click(await screen.findByTestId('matter-prepare-continue'));
+  await waitFor(() => expect(bluetooth.listBleReaders).toHaveBeenCalled());
   await user.type(screen.getByTestId('matter-code-input'), code);
   await user.click(screen.getByTestId('matter-code-start'));
-  await user.click(await screen.findByTestId('matter-transport-bluetooth'));
+  return user;
+}
+
+/** A manual code: the network attempt finds nothing, and the Bluetooth step follows. */
+async function openBluetoothStep(code = MANUAL_11) {
+  commissioning.startCommissioning.mockResolvedValueOnce(notFound());
+  const user = await enterCode(code);
   await screen.findByTestId('matter-bluetooth-step');
   return user;
 }
@@ -171,59 +191,67 @@ async function fillWifi(user: ReturnType<typeof userEvent.setup>) {
   await waitFor(() => expect(screen.getByTestId('matter-bluetooth-start')).toBeEnabled(), SLOW);
 }
 
-describe('choosing the transport', () => {
-  it('asks for the transport after the code and starts on the network as before', async () => {
-    const user = userEvent.setup();
-    renderMatter('/matter/commissioning');
-    await user.click(await screen.findByTestId('matter-prepare-continue'));
-    await user.type(screen.getByTestId('matter-code-input'), MANUAL_11);
-    await user.click(screen.getByTestId('matter-code-start'));
+describe('the transport follows from the code', () => {
+  it('starts a manual code on the network, and continues over Bluetooth when the device is not found there', async () => {
+    commissioning.startCommissioning.mockResolvedValueOnce(notFound());
+    await enterCode(MANUAL_11);
+    await waitFor(() => expect(commissioning.startCommissioning).toHaveBeenCalledWith({ setupCode: MANUAL_11 }));
+    expect(await screen.findByTestId('matter-bluetooth-reason-not_found')).toHaveTextContent(
+      'The device did not answer on the network',
+    );
+    expect(screen.queryByTestId('matter-failure-screen')).not.toBeInTheDocument();
+    expect(commissioning.startCommissioning).toHaveBeenCalledTimes(1);
+  });
+
+  it('goes straight to Bluetooth for a QR code that names Bluetooth only', async () => {
+    await enterCode(QR_PAYLOAD);
+    expect(await screen.findByTestId('matter-bluetooth-reason-qr')).toHaveTextContent('found over Bluetooth only');
     expect(commissioning.startCommissioning).not.toHaveBeenCalled();
-    await user.click(await screen.findByTestId('matter-transport-network'));
-    await waitFor(() => expect(commissioning.startCommissioning).toHaveBeenCalledWith({ setupCode: MANUAL_11 }));
   });
 
-  it('skips the choice on a host without Bluetooth for plugins', async () => {
+  it('shows the failure for a QR code that names only the network, with no Bluetooth step', async () => {
+    commissioning.startCommissioning.mockResolvedValueOnce(notFound());
+    await enterCode(QR_NETWORK_ONLY);
+    expect(await screen.findByTestId('matter-failure-screen')).toHaveAttribute('data-code', 'device_not_found');
+    expect(screen.queryByTestId('matter-bluetooth-step')).not.toBeInTheDocument();
+  });
+
+  it('shows any other failure of the network attempt as before', async () => {
+    commissioning.startCommissioning.mockResolvedValueOnce(
+      session({ state: 'failed', step: 'pase', failure: { code: 'pase_failed' } as never, bluetooth: null }),
+    );
+    await enterCode(MANUAL_11);
+    expect(await screen.findByTestId('matter-failure-screen')).toHaveAttribute('data-code', 'pase_failed');
+    expect(screen.queryByTestId('matter-bluetooth-step')).not.toBeInTheDocument();
+  });
+
+  it('starts on the network only on a host without Bluetooth for plugins', async () => {
     bluetooth.listBleReaders.mockResolvedValue({ available: false, readers: [] });
-    const user = userEvent.setup();
-    renderMatter('/matter/commissioning');
-    await user.click(await screen.findByTestId('matter-prepare-continue'));
-    await waitFor(() => expect(bluetooth.listBleReaders).toHaveBeenCalled());
-    await user.type(screen.getByTestId('matter-code-input'), MANUAL_11);
-    await user.click(screen.getByTestId('matter-code-start'));
-    await waitFor(() => expect(commissioning.startCommissioning).toHaveBeenCalledWith({ setupCode: MANUAL_11 }));
-    expect(screen.queryByTestId('matter-transport-step')).not.toBeInTheDocument();
+    commissioning.startCommissioning.mockResolvedValueOnce(notFound());
+    await enterCode(QR_PAYLOAD);
+    await waitFor(() => expect(commissioning.startCommissioning).toHaveBeenCalledWith({ setupCode: QR_PAYLOAD }));
+    expect(await screen.findByTestId('matter-failure-screen')).toHaveAttribute('data-code', 'device_not_found');
+    expect(screen.queryByTestId('matter-bluetooth-step')).not.toBeInTheDocument();
   });
-});
 
-describe('the code and transport steps', () => {
-  it('waits for the readers when the code comes first, then asks for the transport', async () => {
+  it('waits for the readers when the code comes first, then decides', async () => {
     let answer: (value: unknown) => void = () => undefined;
     bluetooth.listBleReaders.mockReturnValue(new Promise((resolve) => (answer = resolve)));
     const user = userEvent.setup();
     renderMatter('/matter/commissioning');
     await user.click(await screen.findByTestId('matter-prepare-continue'));
-    await user.type(screen.getByTestId('matter-code-input'), MANUAL_11);
+    await user.type(screen.getByTestId('matter-code-input'), QR_PAYLOAD);
     await user.click(screen.getByTestId('matter-code-start'));
-    expect(commissioning.startCommissioning).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('matter-bluetooth-step')).not.toBeInTheDocument();
     answer({ available: true, readers: [] });
-    expect(await screen.findByTestId('matter-transport-step')).toBeInTheDocument();
+    expect(await screen.findByTestId('matter-bluetooth-step')).toBeInTheDocument();
     expect(commissioning.startCommissioning).not.toHaveBeenCalled();
   });
 
-  it('names Attraccess, describes each option and keeps the code on Back', async () => {
-    const user = userEvent.setup();
-    renderMatter('/matter/commissioning');
-    await user.click(await screen.findByTestId('matter-prepare-continue'));
-    await waitFor(() => expect(bluetooth.listBleReaders).toHaveBeenCalled());
-    await user.type(screen.getByTestId('matter-code-input'), MANUAL_11);
-    await user.click(screen.getByTestId('matter-code-start'));
-    const step = await screen.findByTestId('matter-transport-step');
-    expect(step).toHaveTextContent('How does Attraccess reach the device?');
-    expect(screen.getByTestId('matter-transport-network')).toHaveAccessibleDescription(/already on Ethernet or Wi-Fi/);
-    expect(screen.getByTestId('matter-transport-bluetooth')).toHaveAccessibleDescription(/factory-new Wi-Fi device/);
-    await user.click(screen.getByTestId('matter-transport-back'));
-    expect(await screen.findByTestId('matter-code-input')).toHaveValue(MANUAL_11);
+  it('keeps the code in the field on Back from the Bluetooth step', async () => {
+    const user = await enterCode(QR_PAYLOAD);
+    await user.click(await screen.findByTestId('matter-bluetooth-back'));
+    expect(await screen.findByTestId('matter-code-input')).toHaveValue(QR_PAYLOAD);
   });
 });
 

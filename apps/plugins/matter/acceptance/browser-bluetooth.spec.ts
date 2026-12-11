@@ -146,19 +146,25 @@ interface Fake {
   let context: BrowserContext;
   const devices: Array<{ device: VirtualBleDevice; dir: string }> = [];
 
+  /** One sign-in per run, shared by every test's context: the API limits sign-ins per address. */
+  let signedIn: Awaited<ReturnType<BrowserContext['storageState']>>;
+
   beforeAll(async () => {
     selectors.setTestIdAttribute('data-cy');
     browser = await chromium.launch();
+    const first = await browser.newContext({ baseURL: BASE });
+    const login = await first.request.post('/api/auth/session/local', {
+      data: { username: USER, password: PASSWORD, tokenLocation: 'cookie' },
+      headers: { Origin: BASE as string },
+    });
+    expect(login.status()).toBe(201);
+    signedIn = await first.storageState();
+    await first.close();
   });
   afterAll(() => browser?.close());
 
   beforeEach(async () => {
-    context = await browser.newContext({ baseURL: BASE });
-    const login = await context.request.post('/api/auth/session/local', {
-      data: { username: USER, password: PASSWORD, tokenLocation: 'cookie' },
-      headers: { Origin: BASE as string },
-    });
-    expect(login.ok()).toBe(true);
+    context = await browser.newContext({ baseURL: BASE, storageState: signedIn });
   });
 
   afterEach(async () => {
@@ -183,13 +189,16 @@ interface Fake {
     return device;
   }
 
-  async function openBluetoothStep(page: Page, code: string) {
+  /**
+   * Enters a code; the page picks the transport from it. The virtual device's QR code names Bluetooth only, so it
+   * opens the Bluetooth step at once. A manual code first tries the network (the dev sidecar searches for 60 s).
+   */
+  async function openBluetoothStep(page: Page, code: string, within = SLOW) {
     await page.goto('/matter/commissioning');
     await page.getByTestId('matter-prepare-continue').click(SLOW);
     await page.getByTestId('matter-code-input').fill(code);
     await page.getByTestId('matter-code-start').click();
-    await page.getByTestId('matter-transport-bluetooth').click(SLOW);
-    await page.getByTestId('matter-bluetooth-step').waitFor(SLOW);
+    await page.getByTestId('matter-bluetooth-step').waitFor(within);
   }
 
   async function startInBrowser(page: Page) {
@@ -230,7 +239,7 @@ interface Fake {
     const device = await virtualDevice();
     const link = radio();
     const page = await pageWith(device, link);
-    await openBluetoothStep(page, device.codes.manual11);
+    await openBluetoothStep(page, device.codes.qr);
     const started = Date.now();
     await startInBrowser(page);
     const result = await failure(page);
@@ -250,13 +259,14 @@ interface Fake {
     const stored = await page.evaluate(
       () => JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage }) + location.href,
     );
-    for (const secret of [device.codes.manual11, WIFI.ssid, WIFI.passphrase]) expect(stored).not.toContain(secret);
+    for (const secret of [device.codes.qr, device.codes.manual11, WIFI.ssid, WIFI.passphrase])
+      expect(stored).not.toContain(secret);
   });
 
   it('ends with ble_disconnected when the device leaves mid-session', async () => {
     const device = await virtualDevice();
     const page = await pageWith(device, radio({ loseOnWrite: true }));
-    await openBluetoothStep(page, device.codes.manual11);
+    await openBluetoothStep(page, device.codes.qr);
     await startInBrowser(page);
     expect(await failure(page)).toEqual({ code: 'ble_disconnected', carrierReason: 'disconnected' });
   });
@@ -266,7 +276,7 @@ interface Fake {
     let release = () => undefined as void;
     const link = radio({ hold: new Promise<void>((resolve) => (release = resolve)) });
     const page = await pageWith(device, link);
-    await openBluetoothStep(page, device.codes.manual11);
+    await openBluetoothStep(page, device.codes.qr);
     await startInBrowser(page);
     for (let waited = 0; link.writes < 3 && waited < 30_000; waited += 100) await page.waitForTimeout(100);
     expect(link.writes).toBeGreaterThanOrEqual(3);
@@ -283,7 +293,7 @@ interface Fake {
   ] as const)('explains a chooser that ends with %s and starts nothing', async (chooser, problem) => {
     const device = await virtualDevice();
     const page = await pageWith(device, radio({ chooser }));
-    await openBluetoothStep(page, device.codes.manual11);
+    await openBluetoothStep(page, device.codes.qr);
     await page.getByTestId('matter-browser-choose').click();
     await page.getByTestId(`matter-browser-problem-${problem}`).waitFor(SLOW);
     expect(await page.getByTestId('matter-bluetooth-start').isDisabled()).toBe(true);
@@ -292,15 +302,26 @@ interface Fake {
   it('names a chosen device whose discriminator does not fit the code', async () => {
     const device = await virtualDevice();
     const page = await pageWith(device, radio({ advertisement: otherDevice(device) }));
-    await openBluetoothStep(page, device.codes.manual11);
+    await openBluetoothStep(page, device.codes.qr);
     await page.getByTestId('matter-browser-choose').click();
     await page.getByTestId('matter-browser-mismatch').waitFor(SLOW);
+  });
+
+  it('tries a manual code on the network first and continues over Bluetooth when the device is not found', async () => {
+    const device = await virtualDevice();
+    const page = await pageWith(device, radio());
+    await openBluetoothStep(page, device.codes.manual11, { timeout: 120_000 });
+    await page.getByTestId('matter-bluetooth-reason-not_found').waitFor(SLOW);
+    // The browser carrier is preselected: the person only picks the device and gives the Wi-Fi.
+    expect(await page.getByTestId('matter-bluetooth-carrier-browser').getByRole('radio').isChecked()).toBe(true);
+    await startInBrowser(page);
+    expect((await failure(page)).code).toBe('attestation_failed');
   });
 
   it('turns the browser option off without Web Bluetooth and points to a reader', async () => {
     const device = await virtualDevice();
     const page = await pageWith(device, radio(), 'off');
-    await openBluetoothStep(page, device.codes.manual11);
+    await openBluetoothStep(page, device.codes.qr);
     const option = page.getByTestId('matter-bluetooth-carrier-browser');
     expect(await option.getByRole('radio').isDisabled()).toBe(true);
     expect(await option.textContent()).toMatch(/reader/i);

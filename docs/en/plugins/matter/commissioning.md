@@ -12,7 +12,7 @@ This page covers devices that are already on your network (Ethernet or Wi-Fi) an
 Open **Devices → Matter → Commissioning**. The tab needs `matter.devices.commission`. It is a full page with four steps:
 
 1. **Prepare device.** Power it on, connect it to the network and, if it was set up before, put it into pairing mode or get a sharing code from its other controller.
-2. **Enter or scan code.** Use one of the input forms below, then choose how Attraccess reaches the device: **On the network** or **Bluetooth**, and **Start commissioning**.
+2. **Enter or scan code.** Use one of the input forms below and **Start commissioning**. Attraccess works out from the code how to reach the device (see [Reaching the device](#reaching-the-device)); when it needs Bluetooth, it asks for the device and the Wi-Fi network next.
 3. **Progress.** Each protocol step is listed with its live state: **Finding the device**, **Secure pairing with the setup code** (PASE), **Reading the device**, **Checking the device certificate** (attestation), **Adding the device to the Attraccess fabric**, **Connecting securely** (CASE) and **Reading the device's parts**. Over Bluetooth, **Connecting over Bluetooth** comes before the pairing and **Joining Wi-Fi** before **Connecting securely**. **Cancel** stops the attempt after a confirmation.
 4. **Name and finish.** Give the device a name and, where parts allow it, names for the parts, then **Save and finish**. **Skip naming** is fine too; the device is already in the fabric.
 
@@ -38,12 +38,14 @@ A setup code is never sent over plain HTTP to another machine.
 
 ### Reaching the device
 
-After the code, choose how Attraccess gets to the device:
+There is no transport to choose: like a phone, Attraccess decides from the code.
 
-- **On the network** is the default. The device is already on Ethernet or Wi-Fi, and the sidecar finds it there.
-- **Bluetooth** is for a device that has no network connection yet. The setup Bluetooth radio carries the commissioning, and the device joins Wi-Fi during it. See [Commissioning over Bluetooth](#commissioning-over-bluetooth).
+- **A QR code** says how its device can be found. If it names Bluetooth only, the [Bluetooth step](#commissioning-over-bluetooth) opens at once. If it names the IP network, commissioning starts on the network; when it names Bluetooth too, Bluetooth follows if the device is not found there.
+- **A manual code** (11 or 21 digits) says nothing about it. Commissioning starts on the network. If the device does not answer there (`device_not_found`, after about a minute of searching), the Bluetooth step follows instead of the failure.
 
-The Bluetooth path handles Wi-Fi devices only. The choice appears when the server offers Bluetooth for plugins; otherwise **Start commissioning** goes straight to the network path.
+Each try is a separate attempt: the network attempt ends and is audited as `device_not_found`, then the Bluetooth attempt starts with its own time limit. Any other failure of the network attempt is shown as before.
+
+The Bluetooth path handles Wi-Fi devices only. It is offered when the server has Bluetooth for plugins; otherwise every code goes to the network path.
 
 ### Setup codes are never stored
 
@@ -97,7 +99,7 @@ A Bluetooth-only device has no network connection yet. Over Bluetooth, the commi
 
 ### Choosing the carrier
 
-After the setup code, choose **Bluetooth** next to **On the network**, then choose who carries the Bluetooth traffic:
+When the code or a network attempt calls for Bluetooth, the page explains why and asks who carries the Bluetooth traffic. **This browser** is preselected where Web Bluetooth works, otherwise the reader list, so usually you only confirm:
 
 - **This browser** connects the browser directly to the device with Web Bluetooth.
 - **An Attractap reader or BLE Bridge** uses a reader or [BLE Bridge](attractap/ble-bridge.md) near the device.
