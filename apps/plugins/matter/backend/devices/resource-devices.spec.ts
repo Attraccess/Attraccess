@@ -119,7 +119,7 @@ describe('Matter resource devices', () => {
 
   it('reports every device as unknown, never offline or missing, while the sidecar is not connected', async () => {
     nodes = [ref({}), ref({ id: 'gone', data: { nodeId: '99' } })];
-    h.fake.setState('disconnected');
+    h.fake.setState('degraded');
     const result = await service.list(4);
     expect(result.sidecarAvailable).toBe(false);
     expect(result.missing).toEqual([]);

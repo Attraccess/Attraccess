@@ -51,8 +51,7 @@ function gen1RelayIds(status: unknown): number[] {
   return Array.isArray(relays) ? relays.map((_, index) => index) : [];
 }
 
-const SWITCH_ACTIONS = ['on', 'off', 'toggle'] as const;
-type SwitchAction = (typeof SWITCH_ACTIONS)[number];
+type SwitchAction = 'on' | 'off' | 'toggle';
 
 async function runSwitch(
   http: ShellyHttpClient,

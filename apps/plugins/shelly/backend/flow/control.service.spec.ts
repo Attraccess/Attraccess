@@ -202,6 +202,18 @@ describe('Shelly control: failures', () => {
   });
 });
 
+interface SchemaProperty {
+  oneOf?: { const: unknown; title: string; translations?: unknown }[];
+  default?: unknown;
+  description?: string;
+  properties?: Record<string, SchemaProperty>;
+}
+const editor = async (config: Record<string, unknown>) =>
+  (await service.schema(config, 'editor')) as {
+    properties: Record<string, SchemaProperty>;
+    preview: { value: string }[];
+  };
+
 describe('Shelly control: configuration', () => {
   it('accepts a complete node', async () => {
     expect(await service.validateConfig(switchNode('toggle', { failureBehavior: 'failure-output' }).data)).toEqual([]);
@@ -227,19 +239,14 @@ describe('Shelly control: configuration', () => {
   it('offers the devices, the outputs the device reports and the actions', async () => {
     devices = [device(), device({ id: 8, name: 'Lathe', model: null, generation: 1 })];
     fetchMock.mockResolvedValueOnce(json({ 'switch:0': {}, 'switch:1': {}, 'input:0': {} }));
-    const schema = (await service.schema({ deviceId: 7 }, 'editor')) as {
-      properties: Record<string, { oneOf?: { const: unknown; title: string }[]; properties?: Record<string, any> }>;
-      preview: { value: string }[];
-    };
+    const schema = await editor({ deviceId: 7 });
     expect(fetchMock).toHaveBeenCalledWith('http://192.0.2.7/rpc/Shelly.GetStatus', expect.anything());
     expect(schema.properties.deviceId.oneOf).toEqual([
       { const: 7, title: 'Saw (SNSW-001P16EU)' },
       { const: 8, title: 'Lathe' },
     ]);
     expect(schema.properties.component.properties?.kind.default).toBe('switch');
-    expect(schema.properties.component.properties?.id.oneOf.map((entry: { const: number }) => entry.const)).toEqual([
-      0, 1,
-    ]);
+    expect(schema.properties.component.properties?.id.oneOf?.map((entry) => entry.const)).toEqual([0, 1]);
     expect(schema.properties.action.oneOf?.map((entry) => entry.const)).toEqual(['on', 'off', 'toggle']);
     expect(schema.preview.map((row) => row.value)).toEqual(['Saw', 'Not selected', 'Not selected']);
   });
@@ -247,22 +254,17 @@ describe('Shelly control: configuration', () => {
   it('lists Gen1 relays by index', async () => {
     devices = [device({ generation: 1 })];
     fetchMock.mockResolvedValueOnce(json({ relays: [{ ison: false }, { ison: true }] }));
-    const schema = (await service.schema({ deviceId: 7 }, 'editor')) as { properties: Record<string, any> };
+    const schema = await editor({ deviceId: 7 });
     expect(fetchMock).toHaveBeenCalledWith('http://192.0.2.7/status', expect.anything());
-    expect(schema.properties.component.properties.id.oneOf).toHaveLength(2);
+    expect(schema.properties.component.properties?.id.oneOf).toHaveLength(2);
   });
 
   it('keeps the saved output while the device cannot be read', async () => {
     fetchMock.mockRejectedValueOnce(new Error('fetch failed'));
-    const schema = (await service.schema(
-      switchNode('on', { component: { kind: 'switch', id: 2 } }).data,
-      'editor',
-    )) as {
-      properties: Record<string, any>;
-    };
-    const id = schema.properties.component.properties.id;
-    expect(id.oneOf).toEqual([{ const: 2, title: 'Switch 2', translations: { de: { title: 'Schalter 2' } } }]);
-    expect(id.description).toMatch(/cannot be read/);
+    const schema = await editor(switchNode('on', { component: { kind: 'switch', id: 2 } }).data);
+    const id = schema.properties.component.properties?.id;
+    expect(id?.oneOf).toEqual([{ const: 2, title: 'Switch 2', translations: { de: { title: 'Schalter 2' } } }]);
+    expect(id?.description).toMatch(/cannot be read/);
   });
 
   it('builds the canvas preview from the registry only', async () => {
