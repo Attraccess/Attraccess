@@ -28,7 +28,8 @@ const AUDIT_REASON_MAX_JSON_BYTES = 600;
 const USER_SESSIONS_PREFIX = 'user_sessions:';
 
 // REVOKE_USER_SCRIPT of apps/api/src/users-and-auth/auth/session-store/valkey-session-scripts.ts (with its common
-// part). A copy, because this folder may not import TypeScript: change both together.
+// part), character for character. A copy, because this folder may not import TypeScript: change both together
+// (src/encryption/token-hash.recovery-code.golden.spec.ts compares them).
 export const VALKEY_REVOKE_USER_SCRIPT = `
 local now = tonumber(ARGV[1])
 local function remove(token)
@@ -45,6 +46,17 @@ local function remove(token)
   for _,index in ipairs(indexes) do redis.call('ZREM', index, token) end
   return expiry > now and 1 or 0
 end
+local function index(token, values, expiry)
+  redis.call('SET', 'session_lineage:' .. (values.lineageId or token), token, 'PXAT', expiry)
+  redis.call('SADD', 'user_sessions:' .. values.userId, token)
+  redis.call('EXPIRE', 'user_sessions:' .. values.userId, 604800)
+  for _,key in ipairs(cjson.decode(values.ssoIndexes or '[]')) do
+    redis.call('ZREMRANGEBYSCORE', key, '-inf', now)
+    redis.call('ZADD', key, expiry, token)
+    redis.call('EXPIRE', key, 604800)
+  end
+end
+
 local count = 0
 for _,token in ipairs(redis.call('SMEMBERS', KEYS[1])) do count = count + remove(token) end
 redis.call('DEL', KEYS[1])
@@ -145,21 +157,37 @@ export function parseArgs(argv, env = process.env) {
   return { user: user.trim(), reason: validateReason(reason), databaseUrl: db ?? resolveDatabaseUrl(env) };
 }
 
+const MAX_USER_ID = 2_147_483_647;
+const describeUser = (user) => `"${user.username}" (id ${user.id})`;
+
+/**
+ * The active user the operator means, locked for the transaction. Usernames are unique only case-sensitively, so an
+ * exact username wins; without one, a case-insensitive match counts only when it is the only one. All-digit input is
+ * an id or a username: when it names two different users, the operator must say which. Refuses ambiguous input.
+ */
 async function findUser(db, provider, identifier) {
-  const columns = 'id, username';
-  if (/^\d+$/.test(identifier)) {
-    const byId = await provider.get(
-      db,
-      `SELECT ${columns} FROM "user" WHERE "id" = ? AND "deletedAt" IS NULL FOR UPDATE`,
-      [Number(identifier)],
+  const select = `SELECT id, username FROM "user" WHERE "deletedAt" IS NULL AND`;
+  const asId = /^\d+$/.test(identifier) ? Number(identifier) : null;
+  const byId =
+    asId !== null && asId <= MAX_USER_ID ? await provider.get(db, `${select} "id" = ? FOR UPDATE`, [asId]) : undefined;
+  const byName = await provider.get(db, `${select} "username" = ? FOR UPDATE`, [identifier]);
+  if (byId && byName && byId.id !== byName.id) {
+    throw new RecoveryRefusedError(
+      `"${identifier}" is the id of ${describeUser(byId)} and the username of ${describeUser(byName)}. ` +
+        `Use the username "${byId.username}" or the id ${byName.id} instead.`,
     );
-    if (byId) return byId;
   }
-  return provider.get(
-    db,
-    `SELECT ${columns} FROM "user" WHERE lower("username") = lower(?) AND "deletedAt" IS NULL FOR UPDATE`,
-    [identifier],
-  );
+  if (byId ?? byName) return byId ?? byName;
+  const matches = await provider.all(db, `${select} lower("username") = lower(?) ORDER BY "id" FOR UPDATE`, [
+    identifier,
+  ]);
+  if (matches.length > 1) {
+    throw new RecoveryRefusedError(
+      `"${identifier}" matches several users when case is ignored: ${matches.map(describeUser).join(', ')}. ` +
+        'Use the exact username or the numeric id.',
+    );
+  }
+  return matches[0];
 }
 
 /**

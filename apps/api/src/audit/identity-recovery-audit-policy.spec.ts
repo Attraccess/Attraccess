@@ -71,6 +71,7 @@ describe('identity audit policy of the two-factor recovery (ATT-1471)', () => {
     'identity_check_missing',
     'approver_not_eligible',
     'request_not_open',
+    'no_approver',
   ])('keeps a refusal %s as a failed event instead of dropping it', (refusal) => {
     expect(
       project(
@@ -89,6 +90,22 @@ describe('identity audit policy of the two-factor recovery (ATT-1471)', () => {
       details: { note: 'Checked in the lab' },
     });
     expect(project('two_factor_admin_reset_rejected', { note: 'Not convinced' })).not.toBeNull();
+  });
+
+  it('keeps refused approvals and rejections with their refusal', () => {
+    for (const action of ['two_factor_admin_reset_approved', 'two_factor_admin_reset_rejected']) {
+      expect(project(action, { refusal: 'approver_not_eligible', note: 'I approve myself' }, 'failed')).toMatchObject({
+        outcome: 'failed',
+        details: { refusal: 'approver_not_eligible' },
+      });
+    }
+    expect(
+      project(
+        'two_factor_admin_reset_requested',
+        { refusal: 'no_approver', method: 'in_person', recoveryReason: 'Phone broke today' },
+        'failed',
+      ),
+    ).toMatchObject({ outcome: 'failed' });
   });
 
   it('keeps the events without details', () => {

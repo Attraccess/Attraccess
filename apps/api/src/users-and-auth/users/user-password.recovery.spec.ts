@@ -118,6 +118,15 @@ describe('UserPasswordService two-factor recovery rules (ATT-1471)', () => {
       expect(recoveryStore.markPasswordResetByEmail).not.toHaveBeenCalled();
     });
 
+    it('answers a wrong token with the usual refusal during the 7 days, so recoveries cannot be probed', async () => {
+      recoveryStore.getUserState.mockResolvedValue(state(new Date(Date.now() - DAY)));
+
+      await expect(service.changePasswordViaResetToken(7, { ...body, token: 'guess' })).rejects.toThrow(
+        new ForbiddenException('Invalid token'),
+      );
+      expect(recoveryStore.getUserState).not.toHaveBeenCalled();
+    });
+
     it('records the reset by email so an administrator recovery has to wait 7 days', async () => {
       await service.changePasswordViaResetToken(7, body);
 
@@ -152,6 +161,22 @@ describe('UserPasswordService two-factor recovery rules (ATT-1471)', () => {
       await service.setUserPassword(7, body as never, admin as never);
 
       expect(recoveryStore.markPasswordSetByAdmin).toHaveBeenCalledWith(7, expect.any(Date));
+    });
+
+    it('records it even when the password-changed email fails afterwards', async () => {
+      authService.changePassword.mockRejectedValue(new Error('SMTP down'));
+
+      await expect(service.setUserPassword(7, body as never, admin as never)).rejects.toThrow('SMTP down');
+
+      expect(recoveryStore.markPasswordSetByAdmin).toHaveBeenCalledWith(7, expect.any(Date));
+    });
+
+    it('still lets an administrator set a password during the 7 days after a recovery', async () => {
+      recoveryStore.getUserState.mockResolvedValue(state(new Date(Date.now() - DAY)));
+
+      await service.setUserPassword(7, body as never, admin as never);
+
+      expect(authService.changePassword).toHaveBeenCalledWith(expect.objectContaining({ id: 7 }), body.password);
     });
 
     it('does not limit anything when users change their own password', async () => {

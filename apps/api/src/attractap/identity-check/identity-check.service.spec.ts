@@ -76,7 +76,7 @@ describe('IdentityCheckService', () => {
 
     it.each([
       ['no card at all', []],
-      ['only a UID-only card, which can be cloned', [card({ type: 'uid' })]],
+      ['only a UID-only card, which can be cloned', [card({ type: 'uid-only' })]],
       ['only an inactive card', [card({ isActive: false })]],
     ])('refuses a user with %s', async (_name, cards) => {
       attractap.getNFCCardsByUserId.mockResolvedValue(cards);
@@ -130,7 +130,7 @@ describe('IdentityCheckService', () => {
     });
 
     it.each([
-      ['a UID-only card', { type: 'uid' }],
+      ['a UID-only card', { type: 'uid-only' }],
       ['an inactive card', { isActive: false }],
       ['a card without a user', { user: null }],
     ])('does not pass the check for %s', async (_name, extra) => {

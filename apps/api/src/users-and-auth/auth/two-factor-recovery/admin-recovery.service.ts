@@ -54,7 +54,8 @@ type Refusal =
   | 'approval_missing'
   | 'identity_check_missing'
   | 'approver_not_eligible'
-  | 'request_not_open';
+  | 'request_not_open'
+  | 'no_approver';
 
 /** What a recovery is about, once the checks passed. */
 interface RecoveryCase {
@@ -140,6 +141,12 @@ export class AdminRecoveryService {
       await this.refuse(origin, target.id, 'identity_check_missing', base);
       throw new BadRequestException('TwoFactorRecoveryIdentityCheckMissing');
     }
+    // Before the card check is used up: a refused request must leave it for the next attempt.
+    const approvers = privileged ? await this.eligibleApprovers(actor.id, target.id) : [];
+    if (privileged && approvers.length === 0) {
+      await this.refuse(origin, target.id, 'no_approver', base, 'two_factor_admin_reset_requested');
+      throw new ConflictException('TwoFactorRecoveryNoApprover');
+    }
     let readerId: number | null = null;
     let cardId: number | null = null;
     if (dto.method === 'card_tap') {
@@ -160,8 +167,6 @@ export class AdminRecoveryService {
 
     if (!privileged) return this.issue(actor, target, recoveryCase, origin);
 
-    const approvers = await this.eligibleApprovers(actor.id, target.id);
-    if (approvers.length === 0) throw new ConflictException('TwoFactorRecoveryNoApprover');
     await this.store.cancelOpenRequests(target.id);
     const request = await this.store.createRequest({
       userId: target.id,
@@ -180,7 +185,7 @@ export class AdminRecoveryService {
         this.requestDetails(recoveryCase),
       ),
     );
-    await this.safely(() =>
+    this.inBackground(() =>
       this.notices.tellAdmins('approval-needed', approvers, this.actorOf(actor), target, dto.method),
     );
     return { outcome: 'approval_required', request: await this.toRequestDto(request) };
@@ -195,12 +200,22 @@ export class AdminRecoveryService {
     origin: AuditOrigin,
   ): Promise<RecoveryRequestDto | null> {
     const cleanNote = this.cleanText(note, 3, 'TwoFactorRecoveryNoteRequired');
-    const request = await this.requireOpenRequest(targetId, requestId);
+    const action = decision === 'approved' ? 'two_factor_admin_reset_approved' : 'two_factor_admin_reset_rejected';
+    const refuseDecision = async (refusal: Refusal, exception: Error): Promise<never> => {
+      await this.audit.record(
+        identityAuditEvent(action, origin, { id: targetId }, { refusal, note: fitAuditText(cleanNote, 600) }, 'failed'),
+      );
+      throw exception;
+    };
+    const request = await this.openRequest(targetId, new Date());
+    if (!request || request.id !== requestId) {
+      return refuseDecision('request_not_open', new NotFoundException('TwoFactorRecoveryRequestNotFound'));
+    }
     if (request.status !== 'pending') {
-      throw new ConflictException('TwoFactorRecoveryRequestNotOpen');
+      return refuseDecision('request_not_open', new ConflictException('TwoFactorRecoveryRequestNotOpen'));
     }
     if (actor.id === request.requesterId || actor.id === request.userId) {
-      throw new ForbiddenException('TwoFactorRecoveryApproverNotEligible');
+      return refuseDecision('approver_not_eligible', new ForbiddenException('TwoFactorRecoveryApproverNotEligible'));
     }
     const now = new Date();
     const decided = await this.store.decideRequest(request.id, {
@@ -210,14 +225,9 @@ export class AdminRecoveryService {
       decidedAt: now,
       approvalExpiresAt: decision === 'approved' ? new Date(now.getTime() + RECOVERY_APPROVAL_TTL_MS) : null,
     });
-    if (!decided) throw new ConflictException('TwoFactorRecoveryRequestNotOpen');
+    if (!decided) return refuseDecision('request_not_open', new ConflictException('TwoFactorRecoveryRequestNotOpen'));
     await this.audit.record(
-      identityAuditEvent(
-        decision === 'approved' ? 'two_factor_admin_reset_approved' : 'two_factor_admin_reset_rejected',
-        origin,
-        { id: request.userId },
-        { note: fitAuditText(cleanNote, 600) },
-      ),
+      identityAuditEvent(action, origin, { id: request.userId }, { note: fitAuditText(cleanNote, 600) }),
     );
     const updated = await this.store.findRequest(request.id);
     return updated && decision === 'approved' ? this.toRequestDto(updated) : null;
@@ -238,7 +248,13 @@ export class AdminRecoveryService {
     }
     const target = await this.findTargetOrRefuse(actor, targetId, base, origin);
     await this.assertRecoverable(actor, target, request.method, base, origin);
+    // The approver, too, has to still be an eligible administrator (enabled, holding the permission).
+    if (!(await this.eligibleApprovers(actor.id, target.id)).includes(request.deciderId)) {
+      await this.refuse(origin, target.id, 'approver_not_eligible', base);
+      throw new ForbiddenException('TwoFactorRecoveryApproverNotEligible');
+    }
     if (!(await this.store.markRequestIssued(request.id))) {
+      await this.refuse(origin, target.id, 'request_not_open', base);
       throw new ConflictException('TwoFactorRecoveryRequestNotOpen');
     }
     return this.issue(
@@ -276,17 +292,18 @@ export class AdminRecoveryService {
     await this.audit.record(
       identityAuditEvent('two_factor_admin_reset', origin, { id: target.id }, this.issueDetails(recoveryCase)),
     );
-    const adminIds = (await this.rbac.getUserIdsWithPermission(RECOVERY_PERMISSION)).filter((id) => id !== actor.id);
-    await this.safely(() => this.notices.userWasReset(target.id, this.actorOf(actor), now));
-    await this.safely(async () =>
-      this.notices.tellAdmins(
+    // Not awaited: a slow mail server must not hold back the only response that carries the code.
+    this.inBackground(() => this.notices.userWasReset(target.id, this.actorOf(actor), now));
+    this.inBackground(async () => {
+      const adminIds = (await this.rbac.getUserIdsWithPermission(RECOVERY_PERMISSION)).filter((id) => id !== actor.id);
+      await this.notices.tellAdmins(
         'reset',
         await this.enabledIds(adminIds),
         this.actorOf(actor),
         target,
         recoveryCase.method,
-      ),
-    );
+      );
+    });
     return { outcome: 'issued', code, expiresAt };
   }
 
@@ -349,10 +366,11 @@ export class AdminRecoveryService {
     targetId: number,
     refusal: Refusal,
     base: { method: string; reason: string },
+    action: 'two_factor_admin_reset' | 'two_factor_admin_reset_requested' = 'two_factor_admin_reset',
   ): Promise<void> {
     await this.audit.record(
       identityAuditEvent(
-        'two_factor_admin_reset',
+        action,
         origin,
         { id: targetId },
         {
@@ -462,12 +480,8 @@ export class AdminRecoveryService {
     };
   }
 
-  /** Notices never undo or fail a recovery that already happened. */
-  private async safely(action: () => Promise<void>): Promise<void> {
-    try {
-      await action();
-    } catch (error) {
-      this.logger.error(`A recovery notice failed: ${(error as Error).message}`);
-    }
+  /** Notices never undo, fail or hold back a recovery that already happened: they run after the response. */
+  private inBackground(action: () => Promise<void>): void {
+    void action().catch((error: Error) => this.logger.error(`A recovery notice failed: ${error.message}`));
   }
 }

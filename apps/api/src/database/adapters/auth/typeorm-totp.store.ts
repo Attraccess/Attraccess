@@ -32,7 +32,7 @@ export class TypeOrmTotpStore implements TotpStore {
     await this.details.save(detail);
   }
 
-  async savePendingSecret(credentialId: number, encryptedSecret: string): Promise<void> {
+  async savePendingSecret(credentialId: number, encryptedSecret: string | null): Promise<void> {
     await this.details.update(credentialId, { totpPendingSecret: encryptedSecret });
   }
 

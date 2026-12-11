@@ -133,7 +133,7 @@ export class TwoFactorService {
     }
 
     if (recoveryCode) {
-      await this.redeemRecoveryCode(user, recoveryCode, origin);
+      await this.redeemRecoveryCode(user, detail, recoveryCode, origin);
       return;
     }
 
@@ -145,17 +145,38 @@ export class TwoFactorService {
     if (!secret || !(await this.isCodeValid(secret, code))) {
       throw new UnauthorizedException('TwoFactorInvalidCode');
     }
+    await this.endAbandonedRecovery(user.id, detail);
   }
 
-  private async redeemRecoveryCode(user: TwoFactorUser, input: string, origin?: AuditOrigin): Promise<void> {
+  /**
+   * A sign-in with the old authenticator app or a self-service recovery code during an open administrator recovery
+   * ends that recovery: the old app stays, and every session ends, the recovery session too. Only the session the
+   * administrator's code opened may set up the new app (ATT-1471); without this a later sign-in with a single leaked
+   * recovery code could replace the authenticator app.
+   */
+  private async endAbandonedRecovery(userId: number, detail: TotpCredentialRecord): Promise<void> {
+    if (!(await this.recoveryStore.getUserState(userId)).recoveryPending) return;
+    await this.recoveryStore.setRecoveryPending(userId, false);
+    if (detail.pendingEncryptedSecret) await this.totpStore.savePendingSecret(detail.id, null);
+    await this.sessionService.revokeAllUserSessions(userId);
+    this.logger.log(`Ended the open two-factor recovery of user ${userId}: they signed in with their old factor`);
+  }
+
+  private async redeemRecoveryCode(
+    user: TwoFactorUser,
+    detail: TotpCredentialRecord,
+    input: string,
+    origin?: AuditOrigin,
+  ): Promise<void> {
     const loginOrigin: AuditOrigin = origin ?? { actor: { id: user.id, authenticationMethod: 'session' } };
     if (await this.recoveryCodes.consume(user.id, input)) {
       this.metricsService.auth2faUsageTotal.inc({ action: 'recovery_code' });
       await this.audit.record(identityAuditEvent('two_factor_recovery_code_used', loginOrigin, { id: user.id }));
+      await this.endAbandonedRecovery(user.id, detail);
       const remaining = await this.recoveryCodes.count(user.id);
-      await this.recoveryNotices.recoveryCodeUsed(user.id, remaining).catch((error: Error) => {
-        this.logger.error(`Failed to send the recovery code notice to user ${user.id}: ${error.message}`);
-      });
+      this.inBackground(`the recovery code notice to user ${user.id}`, () =>
+        this.recoveryNotices.recoveryCodeUsed(user.id, remaining),
+      );
       return;
     }
 
@@ -170,9 +191,9 @@ export class TwoFactorService {
         this.metricsService.auth2faUsageTotal.inc({ action: 'admin_recovery_code' });
         // A code the server CLI issued has no mail or push stack: the user hears about it now.
         if (adminCode.issuerId === null) {
-          await this.recoveryNotices.userWasReset(user.id, null, adminCode.issuedAt).catch((error: Error) => {
-            this.logger.error(`Failed to send the reset notice to user ${user.id}: ${error.message}`);
-          });
+          this.inBackground(`the reset notice to user ${user.id}`, () =>
+            this.recoveryNotices.userWasReset(user.id, null, adminCode.issuedAt),
+          );
         }
         return;
       }
@@ -328,11 +349,16 @@ export class TwoFactorService {
       // Every session ends, this one too: the user signs in again with the new authenticator app.
       await this.sessionService.revokeAllUserSessions(user.id);
       await this.audit.record(identityAuditEvent('two_factor_recovery_completed', origin, { id: user.id }));
-      await this.recoveryNotices.recoveryCompleted(user.id).catch((error: Error) => {
-        this.logger.error(`Failed to send the recovery completed notice to user ${user.id}: ${error.message}`);
-      });
+      this.inBackground(`the recovery completed notice to user ${user.id}`, () =>
+        this.recoveryNotices.recoveryCompleted(user.id),
+      );
     }
     return { recoveryCodes, recoveryCompleted: recovering };
+  }
+
+  /** Security notices never fail or hold back the sign-in or setup they report on: they are sent after the response. */
+  private inBackground(what: string, send: () => Promise<void>): void {
+    void send().catch((error: Error) => this.logger.error(`Failed to send ${what}: ${error.message}`));
   }
 
   /** Replaces all recovery codes; needs a current authenticator code. */

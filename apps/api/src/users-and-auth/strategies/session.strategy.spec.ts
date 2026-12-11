@@ -123,6 +123,12 @@ describe('SessionStrategy', () => {
       it('lets an API token reach the setup paths', async () => {
         await expect(strategy.validate(tokenRequest('/api/auth/two-factor'))).resolves.toBeDefined();
       });
+
+      it('refuses an API token on the own-account paths beyond reading the profile', async () => {
+        await expect(strategy.validate(tokenRequest('/api/users/me/api-tokens'))).rejects.toThrow(
+          new ForbiddenException('TwoFactorSetupRequired'),
+        );
+      });
     });
 
     // ATT-843, documented in the setup docs: the session strategy does not look at the email verification flag. An
@@ -488,6 +494,61 @@ describe('SessionStrategy', () => {
       await expect(
         strategy.validate({ ...mockRequest, path: '/api/users/5/two-factor/recovery' } as Request),
       ).rejects.toThrow(new ForbiddenException('TwoFactorSetupRequired'));
+    });
+
+    it('gives a recovery session only setup, session and profile reading, not the rest of the setup gate', async () => {
+      const mockRequest = { headers: { authorization: 'Bearer valid-token' }, cookies: {} } as Request;
+      sessionService.authenticateSession.mockResolvedValue({
+        user: mockUser,
+        session: { id: 'stable-session', ssoContext: null },
+      });
+      twoFactorService.getGateStatus.mockResolvedValue({
+        enabled: true,
+        required: false,
+        policy: TwoFactorPolicy.OPTIONAL,
+        recoveryRequired: true,
+      });
+      const at = (path: string) => strategy.validate({ ...mockRequest, path } as Request);
+
+      for (const path of [
+        '/api/auth/two-factor',
+        '/api/auth/two-factor/setup',
+        '/api/users/me',
+        '/api/users/me/locale',
+        '/api/auth/session/refresh',
+      ]) {
+        await expect(at(path)).resolves.toBeDefined();
+      }
+      for (const path of [
+        '/api/users/me/api-tokens',
+        '/api/users/me/email',
+        '/api/users/me/delete-request',
+        '/api/auth/two-factor/policy',
+        '/api/auth/two-factor/recovery-codes',
+        '/api/auth/passkey/register/options',
+      ]) {
+        await expect(at(path)).rejects.toThrow(new ForbiddenException('TwoFactorSetupRequired'));
+      }
+    });
+
+    it('keeps the wider setup gate for a user who only has to set up two-factor sign-in', async () => {
+      const mockRequest = {
+        headers: { authorization: 'Bearer valid-token' },
+        cookies: {},
+        path: '/api/users/me/api-tokens',
+      } as Request;
+      sessionService.authenticateSession.mockResolvedValue({
+        user: mockUser,
+        session: { id: 'stable-session', ssoContext: null },
+      });
+      twoFactorService.getGateStatus.mockResolvedValue({
+        enabled: false,
+        required: true,
+        policy: TwoFactorPolicy.REQUIRED_FOR_ALL,
+        recoveryRequired: false,
+      });
+
+      await expect(strategy.validate(mockRequest)).resolves.toBeDefined();
     });
 
     describe('SSO permission re-sync', () => {

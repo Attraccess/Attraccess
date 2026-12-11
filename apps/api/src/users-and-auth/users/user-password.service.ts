@@ -88,10 +88,6 @@ export class UserPasswordService {
       throw new ForbiddenException('You cannot reset the password of an SSO user');
     }
 
-    if (await this.resetBlockedUntil(userId)) {
-      throw new ForbiddenException('PasswordResetBlockedAfterTwoFactorRecovery');
-    }
-
     const expected = this.tokenHashService.hashToken(body.token);
     if (user.passwordResetToken !== expected && user.passwordResetToken !== body.token) {
       this.logger.debug(`Invalid token for user ID: ${userId}`);
@@ -101,6 +97,11 @@ export class UserPasswordService {
     if (!user.passwordResetTokenExpiresAt || user.passwordResetTokenExpiresAt < new Date()) {
       this.logger.debug(`Expired reset token for user ID: ${userId}`);
       throw new ForbiddenException('Invalid token');
+    }
+
+    // Checked only after the token: before it, the answer would tell anyone which accounts were recently recovered.
+    if (await this.resetBlockedUntil(userId)) {
+      throw new ForbiddenException('PasswordResetBlockedAfterTwoFactorRecovery');
     }
 
     const policyResult = await this.passwordPolicyService.validate(
@@ -155,10 +156,11 @@ export class UserPasswordService {
       throw new PasswordPolicyViolationException(policyResult.errors);
     }
 
-    await this.authService.changePassword(user, body.password);
     // A password an administrator set is no proof that the person is who they say (ATT-1471): for 7 days a two-factor
-    // recovery of this user needs the method in person.
+    // recovery of this user needs the method in person. Recorded before the change: changePassword sends an email
+    // afterwards, and a failed send must not leave the password changed but unrecorded.
     if (requestUser.id !== id) await this.recoveryStore.markPasswordSetByAdmin(id, new Date());
+    await this.authService.changePassword(user, body.password);
 
     this.logger.debug(`Password successfully updated for user ID: ${id}`);
   }

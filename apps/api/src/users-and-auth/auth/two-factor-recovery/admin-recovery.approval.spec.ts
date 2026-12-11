@@ -55,11 +55,15 @@ describe('AdminRecoveryService approval of a privileged recovery', () => {
         service.decide({ id: 2, username: 'user2' }, 2, 50, 'approved', 'Let me in', origin),
       ).rejects.toThrow(ForbiddenException);
       expect(store.decideRequest).not.toHaveBeenCalled();
+      expect(refusalsAudited()).toEqual(['approver_not_eligible', 'approver_not_eligible']);
+      expect(audit.record).toHaveBeenCalledWith(
+        expect.objectContaining({ action: 'identity.two_factor_admin_reset_approved', outcome: 'failed' }),
+      );
     });
 
     it('refuses a request that is decided, expired, or another one', async () => {
       store.findOpenRequest.mockResolvedValue(
-        openRequest({ status: 'approved', approvalExpiresAt: new Date(Date.now() + 1000) }),
+        openRequest({ status: 'approved', approvalExpiresAt: new Date(Date.now() + DAY) }),
       );
       await expect(service.decide(approver, 2, 50, 'approved', 'Twice', origin)).rejects.toThrow(
         new ConflictException('TwoFactorRecoveryRequestNotOpen'),
@@ -71,6 +75,7 @@ describe('AdminRecoveryService approval of a privileged recovery', () => {
       store.findOpenRequest.mockResolvedValue(openRequest());
       await expect(service.decide(approver, 2, 51, 'approved', 'Wrong id', origin)).rejects.toThrow(NotFoundException);
       expect(store.decideRequest).not.toHaveBeenCalled();
+      expect(refusalsAudited()).toEqual(['request_not_open', 'request_not_open', 'request_not_open']);
     });
 
     it('loses a race against another decision', async () => {
@@ -79,7 +84,7 @@ describe('AdminRecoveryService approval of a privileged recovery', () => {
       await expect(service.decide(approver, 2, 50, 'approved', 'Second to click', origin)).rejects.toThrow(
         new ConflictException('TwoFactorRecoveryRequestNotOpen'),
       );
-      expect(audit.record).not.toHaveBeenCalled();
+      expect(refusalsAudited()).toEqual(['request_not_open']);
     });
 
     it('needs a note that is not only whitespace', async () => {
@@ -138,6 +143,20 @@ describe('AdminRecoveryService approval of a privileged recovery', () => {
       expect(store.issueAdminCode).not.toHaveBeenCalled();
     });
 
+    it.each([
+      ['was disabled', () => accounts.set(3, account(3, { isDisabled: true }))],
+      ['lost the permission', () => rbac.getUserIdsWithPermission.mockResolvedValue([1, 4])],
+    ])('refuses when the approver %s meanwhile', async (_name, change) => {
+      change();
+
+      await expect(service.issueApproved(ADMIN, 2, 50, origin)).rejects.toThrow(
+        new ForbiddenException('TwoFactorRecoveryApproverNotEligible'),
+      );
+      expect(refusalsAudited()).toEqual(['approver_not_eligible']);
+      expect(store.markRequestIssued).not.toHaveBeenCalled();
+      expect(store.issueAdminCode).not.toHaveBeenCalled();
+    });
+
     it('refuses a request that is still pending', async () => {
       store.findOpenRequest.mockResolvedValue(openRequest());
 
@@ -185,6 +204,7 @@ describe('AdminRecoveryService approval of a privileged recovery', () => {
         new ConflictException('TwoFactorRecoveryRequestNotOpen'),
       );
       expect(store.issueAdminCode).not.toHaveBeenCalled();
+      expect(refusalsAudited()).toEqual(['request_not_open']);
     });
   });
 

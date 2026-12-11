@@ -177,8 +177,11 @@ export class AttractapCardHandler implements OnModuleInit {
       return;
     }
     const nfcCard = verified.card;
-    // An administrator may be waiting for this very card to check the identity of its owner (ATT-1471).
-    await this.identityChecks.recordVerifiedTap(socket.readerId, nfcCard);
+    // An administrator may be waiting for this very card to check the identity of its owner (ATT-1471). Not awaited:
+    // it never fails the tap (errors are logged inside) and must not slow down the reader's answer.
+    void this.identityChecks.recordVerifiedTap(socket.readerId, nfcCard).catch((error: Error) => {
+      this.logger.error(`Could not record an identity check at reader ${socket.readerId}: ${error.message}`);
+    });
     const language = await this.settingsService.resolveLanguage(nfcCard.user.locale);
 
     // No await from here to the card session: a logout, re-authentication or disconnect handled in

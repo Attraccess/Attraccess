@@ -18,8 +18,8 @@ export const identityPolicies = {
   two_factor_disabled: [],
   two_factor_admin_reset: ['method', 'recoveryReason', 'approverId', 'readerId', 'cardId', 'refusal'],
   two_factor_admin_reset_requested: ['method', 'recoveryReason', 'readerId', 'cardId', 'refusal'],
-  two_factor_admin_reset_approved: ['note'],
-  two_factor_admin_reset_rejected: ['note'],
+  two_factor_admin_reset_approved: ['note', 'refusal'],
+  two_factor_admin_reset_rejected: ['note', 'refusal'],
   two_factor_recovery_completed: [],
   two_factor_recovery_codes_generated: [],
   two_factor_recovery_code_used: [],
@@ -76,6 +76,7 @@ export const identityFields: Record<string, (value: unknown) => boolean> = {
     'identity_check_missing',
     'approver_not_eligible',
     'request_not_open',
+    'no_approver',
   ),
   // RbacService truncates normalized names after joining parts, which can leave a trailing hyphen.
   role: (value) => typeof value === 'string' && /^[a-z0-9][a-z0-9-]*$/.test(value),

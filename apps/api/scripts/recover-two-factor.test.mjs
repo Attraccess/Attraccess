@@ -11,6 +11,7 @@ import {
   hashRecoveryCode,
   normalizeCode,
   parseArgs,
+  RecoveryRefusedError,
   recoverTwoFactor,
   recoveryHashKey,
   revokeValkeySessions,
@@ -116,6 +117,15 @@ test('the recovery hash context differs from the session hash context', () => {
   assert.throws(() => hashRecoveryCode(SECRET, 'short'), TypeError);
 });
 
+test('hashes the golden code to the value the API pins (token-hash.recovery-code.golden.spec.ts)', () => {
+  // Same literals as the API spec: a change of either side's algorithm fails one of the two.
+  const GOLDEN_SECRET = 'golden-auth-session-secret-ATT-1471';
+  const GOLDEN_HASH = 'p8Nz19EGiwmPCATOmU7IbuAO6UVKveQuHIE6jd9sFYA';
+  assert.equal(hashRecoveryCode(GOLDEN_SECRET, 'ABCDEFGHJK'), GOLDEN_HASH);
+  assert.equal(hashRecoveryCode(GOLDEN_SECRET, 'abcde-fghjk'), GOLDEN_HASH);
+  assert.equal(hashRecoveryCode(GOLDEN_SECRET, ' ab cde-FGH jk '), GOLDEN_HASH);
+});
+
 test('generates codes from the readable alphabet', () => {
   for (let i = 0; i < 50; i++) assert.match(generateCode(), /^[A-HJKMN-Z2-9]{5}-[A-HJKMN-Z2-9]{5}$/);
   assert.notEqual(generateCode(), generateCode());
@@ -211,6 +221,63 @@ test('works for the only administrator, by id or case-insensitive username', opt
   await addUser(db, { username: 'Admin' });
   assert.ok((await recover(db, 'ADMIN')).code);
   assert.ok((await recover(db, '1')).code);
+});
+
+test('prefers the exact username, and refuses a case-insensitive name several users share', opts, async (t) => {
+  const { db } = await database(t);
+  const upper = await addUser(db, { username: 'Alice' });
+  const lower = await addUser(db, { username: 'alice' });
+  await addUser(db, { username: 'Carol' });
+  await addUser(db, { username: 'CAROL', deleted: true });
+
+  assert.equal((await recover(db, 'Alice')).userId, upper);
+  assert.equal((await recover(db, 'alice')).userId, lower);
+  // A deleted user does not make the name ambiguous.
+  assert.equal((await recover(db, 'carol')).username, 'Carol');
+
+  await all(db, `DELETE FROM "two_factor_admin_code"`);
+  await all(db, `DELETE FROM "audit_log"`);
+  await assert.rejects(
+    () => recover(db, 'ALICE'),
+    (error) => {
+      assert.ok(error instanceof RecoveryRefusedError);
+      assert.match(error.message, /matches several users/);
+      assert.match(error.message, new RegExp(`"Alice" \\(id ${upper}\\), "alice" \\(id ${lower}\\)`));
+      assert.match(error.message, /numeric id/);
+      return true;
+    },
+  );
+  assert.equal((await all(db, `SELECT 1 FROM "two_factor_admin_code"`)).length, 0);
+  assert.equal((await all(db, `SELECT 1 FROM "audit_log"`)).length, 0);
+});
+
+test('refuses digits that are the id of one user and the username of another', opts, async (t) => {
+  const { db } = await database(t);
+  const admin = await addUser(db, { username: 'Admin' });
+  const numeric = await addUser(db, { username: String(admin) });
+  const self = await addUser(db, { username: '3' });
+  assert.equal(self, 3);
+
+  await assert.rejects(
+    () => recover(db, String(admin)),
+    (error) => {
+      assert.ok(error instanceof RecoveryRefusedError);
+      assert.match(
+        error.message,
+        new RegExp(`id of "Admin" \\(id ${admin}\\) and the username of "${admin}" \\(id ${numeric}\\)`),
+      );
+      assert.match(error.message, new RegExp(`Use the username "Admin" or the id ${numeric}`));
+      return true;
+    },
+  );
+  assert.equal((await all(db, `SELECT 1 FROM "two_factor_admin_code"`)).length, 0);
+  // Both ways out of the refusal work.
+  assert.equal((await recover(db, 'Admin')).userId, admin);
+  assert.equal((await recover(db, String(numeric))).userId, numeric);
+  // Id and username naming the same user are not ambiguous.
+  assert.equal((await recover(db, '3')).userId, self);
+  // Digits beyond the id range are only a username, not a database error.
+  await assert.rejects(() => recover(db, '99999999999'), /No active user/);
 });
 
 test(

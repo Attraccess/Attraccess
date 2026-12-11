@@ -183,8 +183,19 @@ describe('AdminRecoveryService', () => {
       accounts.set(4, account(4, { isDisabled: true }));
 
       await service.startRecovery(ADMIN, 2, { method: 'in_person', reason: REASON }, origin);
+      // The notices go out after the response.
+      await new Promise((resolve) => setImmediate(resolve));
 
       expect(notices.tellAdmins).toHaveBeenCalledWith('reset', [3], expect.anything(), expect.anything(), 'in_person');
+    });
+
+    it('does not wait for a slow mail server before handing the code over', async () => {
+      notices.userWasReset.mockReturnValueOnce(new Promise(() => undefined));
+      notices.tellAdmins.mockReturnValueOnce(new Promise(() => undefined));
+
+      await expect(
+        service.startRecovery(ADMIN, 2, { method: 'in_person', reason: REASON }, origin),
+      ).resolves.toMatchObject({ outcome: 'issued' });
     });
 
     it('still hands the code over when a notice fails', async () => {
@@ -278,6 +289,20 @@ describe('AdminRecoveryService', () => {
         new ConflictException('TwoFactorRecoveryNoApprover'),
       );
       expect(store.createRequest).not.toHaveBeenCalled();
+      expect(refusalsAudited()).toEqual(['no_approver']);
+      expect(audit.record).toHaveBeenCalledWith(
+        expect.objectContaining({ action: 'identity.two_factor_admin_reset_requested', outcome: 'failed' }),
+      );
+    });
+
+    it('keeps a passed card check when the request is refused for lack of an approver', async () => {
+      rbac.getUserIdsWithPermission.mockResolvedValue([1, 2]);
+
+      await expect(
+        service.startRecovery(ADMIN, 2, { method: 'card_tap', reason: REASON, identityCheckId: 'check-1' }, origin),
+      ).rejects.toThrow(new ConflictException('TwoFactorRecoveryNoApprover'));
+      expect(store.consumeIdentityCheck).not.toHaveBeenCalled();
+      expect(store.cancelOpenRequests).not.toHaveBeenCalled();
     });
 
     it('does not count disabled administrators as approvers', async () => {

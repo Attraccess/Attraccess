@@ -159,6 +159,7 @@ describe('TwoFactorService enrollment and login', () => {
     await service.disable(user, '123456', origin);
     expect(totp.remove).toHaveBeenCalledWith(9);
     expect(recoveryCodes.deleteAll).toHaveBeenCalledWith(7);
+    expect(recoveryStore.setRecoveryPending).toHaveBeenCalledWith(7, false);
     expect(metrics.auth2faUsageTotal.inc).toHaveBeenCalledWith({ action: 'disable' });
   });
 
@@ -309,6 +310,51 @@ describe('TwoFactorService enrollment and login', () => {
       expect(audit.record).toHaveBeenCalledWith(
         expect.objectContaining({ action: 'identity.two_factor_recovery_completed' }),
       );
+    });
+
+    it('checks sign-ins against the old app until the new one is confirmed', async () => {
+      totp.find.mockResolvedValue(enrollment({ enabledAt: new Date(), pendingEncryptedSecret: 'encrypted:NEW' }));
+      recovering();
+      await expect(service.assertTwoFactorForLogin(user, '123456')).resolves.toBeUndefined();
+      expect(encryption.decryptIfEncrypted).toHaveBeenCalledWith('encrypted:TOTP-FIXTURE');
+      expect(encryption.decryptIfEncrypted).not.toHaveBeenCalledWith('encrypted:NEW');
+    });
+
+    it('ends an open recovery when the user signs in with the old app: old app stays, every session ends', async () => {
+      totp.find.mockResolvedValue(enrollment({ enabledAt: new Date(), pendingEncryptedSecret: 'encrypted:NEW' }));
+      recovering();
+      await service.assertTwoFactorForLogin(user, '123456');
+      expect(recoveryStore.setRecoveryPending).toHaveBeenCalledWith(7, false);
+      expect(totp.savePendingSecret).toHaveBeenCalledWith(9, null);
+      expect(sessions.revokeAllUserSessions).toHaveBeenCalledWith(7);
+      expect(totp.replaceSecret).not.toHaveBeenCalled();
+    });
+
+    it('ends an open recovery when the user signs in with a self-service recovery code', async () => {
+      totp.find.mockResolvedValue(enrollment({ enabledAt: new Date() }));
+      recovering();
+      recoveryCodes.consume.mockResolvedValueOnce(true);
+      await service.assertTwoFactorForLogin(user, undefined, 'ABCDE-FGHJK', origin);
+      expect(recoveryStore.setRecoveryPending).toHaveBeenCalledWith(7, false);
+      expect(sessions.revokeAllUserSessions).toHaveBeenCalledWith(7);
+    });
+
+    it('leaves the recovery and sessions alone on a failed or an ordinary sign-in', async () => {
+      totp.find.mockResolvedValue(enrollment({ enabledAt: new Date() }));
+      recovering();
+      otp.verify.mockResolvedValueOnce({ valid: false });
+      await expect(service.assertTwoFactorForLogin(user, '000000')).rejects.toThrow('TwoFactorInvalidCode');
+      recoveryStore.getUserState.mockResolvedValue({ recoveryPending: false });
+      await service.assertTwoFactorForLogin(user, '123456');
+      expect(recoveryStore.setRecoveryPending).not.toHaveBeenCalled();
+      expect(sessions.revokeAllUserSessions).not.toHaveBeenCalled();
+    });
+
+    it('confirms the new app even when the completion notice hangs', async () => {
+      totp.find.mockResolvedValue(enrollment({ enabledAt: new Date(), pendingEncryptedSecret: 'encrypted:NEW' }));
+      recovering();
+      notices.recoveryCompleted.mockReturnValueOnce(new Promise(() => undefined));
+      await expect(service.enable(user, '123456', origin)).resolves.toMatchObject({ recoveryCompleted: true });
     });
 
     it('leaves the old app in place when the new code is wrong', async () => {
