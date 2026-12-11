@@ -1252,26 +1252,20 @@
     "faulted": "{{name}} meldet einen Fehler",
     "stale": "{{name}} hat sich nicht rechtzeitig gemeldet",
     "battery": "Batterie von {{name}} braucht Aufmerksamkeit",
-    "batteryPercent": "Ladung: {{percent}} %",
+    "batteryPercent": "Ladung: {{percent}}",
     "batteryLevel": "Ladestand: {{level}}",
-    "lastContact": "Letzter Kontakt: {{time}}",
-    "fault": "Fehler: {{code}}",
+    "lastContact": "Letztes Lebenszeichen: {{time}}",
     "missingTitle": "Ein Flow nutzt ein Matter-Gerät, das nicht mehr in der Fabric ist",
-    "missingDetail": "Knoten {{id}} wird genutzt von {{flows}}.",
+    "missingDetail": "Matter-Node {{id}} wird von {{flows}} genutzt.",
     "openDevice": "Gerät öffnen",
     "openDevices": "Matter-Geräte öffnen",
     "openFlow": "Flow öffnen",
     "since": "Seit {{time}}",
-    "usedBy": "Genutzt von",
+    "usedBy": "Verwendet in",
     "flow": "Flow „{{name}}“",
     "flowWithoutName": "Flow #{{id}}",
-    "removed": "Knoten {{id}}: nicht mehr in der Fabric",
+    "removed": "Matter-Node {{id}}: nicht mehr in der Fabric",
     "sidecarUnavailable": "Der Matter-Sidecar ist nicht verbunden: Der Zustand der Geräte ist unbekannt.",
-    "list": "Matter-Geräte dieser Ressource",
-    "level": {
-      "ok": "OK",
-      "warning": "niedrig",
-      "critical": "kritisch"
-    }
+    "list": "Matter-Geräte dieser Ressource"
   }
 }

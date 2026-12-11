@@ -98,8 +98,25 @@ it('puts unreachable and faulted devices first, in red, with links to the device
     ['faulted-9', 'danger', 'Lock reports a fault', '/matter/devices/9'],
     ['stale-7', 'warning', 'Plug has not reported in time', '/matter/devices/7'],
   ]);
-  expect(state.attention?.[0].detail).toMatch(/^Last contact: /);
-  expect(state.attention?.[1].detail).toBe('Fault: lock_jammed');
+  expect(state.attention?.[0].detail).toMatch(/^Last sign of life: /);
+  expect(state.attention?.[1].detail).toBe('The lock is jammed.');
+});
+
+it('explains a fault like the device page, and names a fault it does not know by its code', async () => {
+  const state = await section(
+    devices({
+      devices: [
+        device({ health: health('faulted', { fault: { code: 'door_jammed' } }) }),
+        device({ nodeId: '9', name: 'Lock', health: health('faulted', { fault: { code: 'vendor_42' } }) }),
+      ],
+    }),
+  );
+  expect(state.attention?.map((item) => item.detail)).toEqual(['The door is jammed.', 'vendor_42']);
+});
+
+it('links straight to the device when the resource uses only one', async () => {
+  const state = await section(devices());
+  expect(state.link).toEqual({ label: 'Open device', href: '/matter/devices/5' });
 });
 
 it('warns about a battery and a device no longer in the fabric', async () => {
@@ -119,16 +136,20 @@ it('warns about a battery and a device no longer in the fabric', async () => {
   );
   expect(state.summary).toEqual({ value: '3 problems', hint: 'Front door', tone: 'warning', count: 3 });
   expect(state.attention?.map((item) => [item.title, item.detail, item.action?.href])).toEqual([
-    ['Battery of Front door needs attention', 'Charge: 5 %', '/matter/devices/5'],
-    ['Battery of Keypad needs attention', 'Charge level: low', '/matter/devices/5'],
-    ['A flow uses a Matter device that is no longer in the fabric', 'Node 99 is used by Flow "Main".', flow.href],
+    ['Battery of Front door needs attention', 'Charge: 5%', '/matter/devices/5'],
+    ['Battery of Keypad needs attention', 'Charge level: Low', '/matter/devices/5'],
+    [
+      'A flow uses a Matter device that is no longer in the fabric',
+      'Matter node 99 is used by Flow "Main".',
+      flow.href,
+    ],
   ]);
 });
 
 it('names a flow once when several of its nodes use the device', async () => {
   const twice = [flow, { ...flow, flowNodeId: 'n3', href: '/resources/4/flows/6?node=n3' }];
   const state = await section(devices({ devices: [], missing: [{ nodeId: '99', flows: twice }] }));
-  expect(state.attention?.[0].detail).toBe('Node 99 is used by Flow "Main".');
+  expect(state.attention?.[0].detail).toBe('Matter node 99 is used by Flow "Main".');
 
   client.clear();
   respond(devices({ devices: [device({ flows: twice })] }));
@@ -194,13 +215,23 @@ it('is empty without Matter use, after a failed lookup and without both keys', a
 it('polls every 10 s, also after a failed first lookup', async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   try {
-    vi.stubGlobal('fetch', vi.fn().mockRejectedValueOnce(new Error('Unavailable')));
+    let failedAt = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementationOnce(async () => {
+        failedAt = Date.now();
+        throw new Error('Unavailable');
+      }),
+    );
     const { result } = mount();
     await waitFor(() => expect(result.current).toEqual({ isEmpty: true }));
     vi.mocked(fetch).mockResolvedValue(
       new Response(JSON.stringify(devices({ devices: [device({ health: health('unreachable') })] }))),
     );
-    await vi.advanceTimersByTimeAsync(10_000);
+    // The interval starts once the failure is in, so nothing is asked again 9 999 ms after the failed lookup.
+    await vi.advanceTimersByTimeAsync(failedAt + 9_999 - Date.now());
+    expect(fetch).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1_000);
     await waitFor(() => expect(result.current.summary?.value).toBe('1 of 1 offline'));
   } finally {
     vi.useRealTimers();
@@ -223,7 +254,7 @@ it('lists every device with its health and flows in the drawer', async () => {
   render(<ResourceDevices resourceId={4} />, { wrapper });
   expect(await screen.findByRole('link', { name: 'Front door' })).toBeTruthy();
   expect(screen.getByText('Reachable')).toBeTruthy();
-  expect(screen.getByText('Node 99: no longer in the fabric')).toBeTruthy();
+  expect(screen.getByText('Matter node 99: no longer in the fabric')).toBeTruthy();
   expect(screen.getByText(/sidecar is not connected/)).toBeTruthy();
   expect(screen.getAllByRole('link', { name: 'Flow "Main"' })).toHaveLength(2);
 });

@@ -1,5 +1,6 @@
 import type {
   ResourceAttentionItem,
+  ResourceSectionLink,
   ResourceSectionState,
   ResourceSectionSummary,
 } from '@attraccess/plugins-frontend-sdk';
@@ -14,7 +15,10 @@ import { matterDevicePath, matterTabPath } from '../matterPaths';
 
 export interface SectionText {
   t: (key: string, data?: Record<string, unknown>) => string;
+  tExists: (key: string) => boolean;
   formatDateTime: (value: string) => string;
+  /** A battery's charge, formatted like the battery chip. */
+  formatPercent: (value: number) => string;
 }
 
 /** Health states that make a device unusable: shown in red. Sleeping and unknown are never a problem. */
@@ -39,9 +43,15 @@ export function flowLabel(flow: MatterResourceFlowUse, { t }: Pick<SectionText, 
     : t('resource.flowWithoutName', { id: flow.flowId ?? '?' });
 }
 
-function healthDetail(device: MatterResourceDevice, { t, formatDateTime }: SectionText): string | undefined {
-  if (device.health.state === 'faulted' && device.health.fault)
-    return t('resource.fault', { code: device.health.fault.code });
+/** The fault as the device page explains it, else its code. */
+function faultText({ code }: { code: string }, { t, tExists }: SectionText): string {
+  const key = `devices.health.fault.${code}`;
+  return tExists(key) ? t(key) : code;
+}
+
+function healthDetail(device: MatterResourceDevice, text: SectionText): string | undefined {
+  const { t, formatDateTime } = text;
+  if (device.health.state === 'faulted' && device.health.fault) return faultText(device.health.fault, text);
   const contact = device.health.lastContactAt;
   return contact ? t('resource.lastContact', { time: formatDateTime(contact) }) : undefined;
 }
@@ -58,9 +68,9 @@ function healthItem(device: MatterResourceDevice, text: SectionText): ResourceAt
   };
 }
 
-function batteryDetail(battery: MatterResourceBattery, { t }: SectionText): string | undefined {
-  if (battery.percent !== null) return t('resource.batteryPercent', { percent: battery.percent });
-  if (battery.chargeLevel) return t('resource.batteryLevel', { level: t(`resource.level.${battery.chargeLevel}`) });
+function batteryDetail(battery: MatterResourceBattery, { t, formatPercent }: SectionText): string | undefined {
+  if (battery.percent !== null) return t('resource.batteryPercent', { percent: formatPercent(battery.percent) });
+  if (battery.chargeLevel) return t('resource.batteryLevel', { level: t(`profiles.enum.${battery.chargeLevel}`) });
   return undefined;
 }
 
@@ -121,13 +131,20 @@ function summarize(data: MatterResourceDevices, attention: number, text: Section
   return { ...base, value: t(known ? 'resource.online' : 'resource.unknown') };
 }
 
+/** The one device's page when the resource uses exactly one, else the devices tab. */
+function sectionLink(devices: MatterResourceDevice[], { t }: SectionText): ResourceSectionLink {
+  return devices.length === 1
+    ? { label: t('resource.openDevice'), href: matterDevicePath(devices[0].nodeId) }
+    : { label: t('resource.openDevices'), href: matterTabPath('devices') };
+}
+
 /** Summary, attention entries and link of the resource page's Matter tile. */
 export function describeResourceSection(data: MatterResourceDevices, text: SectionText): ResourceSectionState {
   const attention = attentionItems(data, text);
   return {
     summary: summarize(data, attention.length, text),
     attention,
-    link: { label: text.t('resource.openDevices'), href: matterTabPath('devices') },
+    link: sectionLink(data.devices, text),
   };
 }
 

@@ -1252,12 +1252,11 @@
     "faulted": "{{name}} reports a fault",
     "stale": "{{name}} has not reported in time",
     "battery": "Battery of {{name}} needs attention",
-    "batteryPercent": "Charge: {{percent}} %",
+    "batteryPercent": "Charge: {{percent}}",
     "batteryLevel": "Charge level: {{level}}",
-    "lastContact": "Last contact: {{time}}",
-    "fault": "Fault: {{code}}",
+    "lastContact": "Last sign of life: {{time}}",
     "missingTitle": "A flow uses a Matter device that is no longer in the fabric",
-    "missingDetail": "Node {{id}} is used by {{flows}}.",
+    "missingDetail": "Matter node {{id}} is used by {{flows}}.",
     "openDevice": "Open device",
     "openDevices": "Open Matter devices",
     "openFlow": "Open flow",
@@ -1265,13 +1264,8 @@
     "usedBy": "Used by",
     "flow": "Flow \"{{name}}\"",
     "flowWithoutName": "Flow #{{id}}",
-    "removed": "Node {{id}}: no longer in the fabric",
+    "removed": "Matter node {{id}}: no longer in the fabric",
     "sidecarUnavailable": "The Matter sidecar is not connected: the state of the devices is unknown.",
-    "list": "Matter devices of this resource",
-    "level": {
-      "ok": "OK",
-      "warning": "low",
-      "critical": "critical"
-    }
+    "list": "Matter devices of this resource"
   }
 }
