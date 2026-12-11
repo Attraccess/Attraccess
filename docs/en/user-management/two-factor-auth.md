@@ -92,7 +92,7 @@ When the user confirms a code from the new app:
 - **all** sessions of the user end, including the current one, so they sign in again with the new app,
 - the audit event `two_factor_recovery_completed` is written and a security email is sent.
 
-Only the session opened with the administrator's code can set up the new app. If it ends before setup is finished, an administrator has to issue a new code, or the user signs in with the old app if they find it again. Only a new authenticator app completes recovery; a passkey alone does not. Afterwards the app suggests adding a passkey too.
+Only the session opened with the administrator's code (or a session the user opens with a passkey) can set up the new app. If it ends before setup is finished, an administrator has to issue a new code, or the user signs in with the old app if they find it again. Only a new authenticator app completes recovery; a passkey alone does not. Afterwards the app suggests adding a passkey too.
 
 While the recovery is pending, signing in with the **old** authenticator app or with a self-service recovery code **cancels** it: every session of the user ends, including the recovery session, and the old app stays. The user found their old means of sign-in, so nothing needs to be replaced.
 

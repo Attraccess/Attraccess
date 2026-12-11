@@ -150,9 +150,9 @@ export class TwoFactorService {
 
   /**
    * A sign-in with the old authenticator app or a self-service recovery code during an open administrator recovery
-   * ends that recovery: the old app stays, and every session ends, the recovery session too. Only the session the
-   * administrator's code opened may set up the new app (ATT-1471); without this a later sign-in with a single leaked
-   * recovery code could replace the authenticator app.
+   * ends that recovery: the old app stays, and every session ends, the recovery session too. So only the session the
+   * administrator's code opened (or one opened with a passkey, a strong factor of its own) may set up the new app
+   * (ATT-1471); without this a later sign-in with a single leaked recovery code could replace the authenticator app.
    */
   private async endAbandonedRecovery(userId: number, detail: TotpCredentialRecord): Promise<void> {
     if (!(await this.recoveryStore.getUserState(userId)).recoveryPending) return;

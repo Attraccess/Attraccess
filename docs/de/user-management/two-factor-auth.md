@@ -92,7 +92,7 @@ Bestätigt der Benutzer einen Code aus der neuen App:
 - enden **alle** Sitzungen des Benutzers, auch die aktuelle; er meldet sich also mit der neuen App neu an,
 - wird das Audit-Ereignis `two_factor_recovery_completed` geschrieben und eine Sicherheits-E-Mail gesendet.
 
-Nur die mit dem Admin-Code geöffnete Sitzung kann die neue App einrichten. Endet sie vor Abschluss der Einrichtung, muss ein Administrator einen neuen Code ausstellen, oder der Benutzer meldet sich mit der alten App an, falls er sie wiederfindet. Nur eine neue Authenticator-App schließt die Wiederherstellung ab; ein Passkey allein genügt nicht. Danach schlägt die App vor, zusätzlich einen Passkey hinzuzufügen.
+Nur die mit dem Admin-Code geöffnete Sitzung (oder eine Sitzung, die der Benutzer mit einem Passkey öffnet) kann die neue App einrichten. Endet sie vor Abschluss der Einrichtung, muss ein Administrator einen neuen Code ausstellen, oder der Benutzer meldet sich mit der alten App an, falls er sie wiederfindet. Nur eine neue Authenticator-App schließt die Wiederherstellung ab; ein Passkey allein genügt nicht. Danach schlägt die App vor, zusätzlich einen Passkey hinzuzufügen.
 
 Solange die Wiederherstellung offen ist, **bricht** eine Anmeldung mit der **alten** Authenticator-App oder mit einem eigenen Wiederherstellungscode sie ab: Alle Sitzungen des Benutzers enden, auch die Wiederherstellungssitzung, und die alte App bleibt gültig. Der Benutzer hat sein bisheriges Anmeldemittel wiedergefunden, also muss nichts ersetzt werden.
 

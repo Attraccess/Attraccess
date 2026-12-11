@@ -223,6 +223,9 @@ describe('AdminRecoveryService', () => {
     it('never puts the issued code into an audit event, a notice or a stored hash', async () => {
       const result = await service.startRecovery(ADMIN, 2, { method: 'in_person', reason: REASON }, origin);
       if (result.outcome !== 'issued') throw new Error('unreachable');
+      // The notices go out after the response.
+      await new Promise((resolve) => setImmediate(resolve));
+      expect(notices.tellAdmins).toHaveBeenCalled();
 
       const everythingElse = JSON.stringify([
         audit.record.mock.calls,
