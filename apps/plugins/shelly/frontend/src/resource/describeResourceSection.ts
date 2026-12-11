@@ -16,6 +16,17 @@ export interface SectionText {
 
 export const SHELLY_PATH = '/shelly';
 
+/** Each flow once, at its first node: a flow that names the device in several nodes is still one flow. */
+export function distinctFlows(flows: ShellyResourceFlowUse[]): ShellyResourceFlowUse[] {
+  const seen = new Set<string>();
+  return flows.filter((flow) => {
+    const key = flow.flowId === null ? `node-${flow.nodeId}` : `flow-${flow.flowId}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 /** The name of a flow that uses a device, by its id when it has none. */
 export function flowLabel(flow: ShellyResourceFlowUse, { t }: SectionText): string {
   return flow.flowName
@@ -48,7 +59,9 @@ function passwordItem(device: ShellyResourceDevice, problem: 'missing' | 'reject
 }
 
 function missingItem(missing: ShellyMissingDevice, text: SectionText): ResourceAttentionItem {
-  const flows = missing.flows.map((flow) => flowLabel(flow, text)).join(', ');
+  const flows = distinctFlows(missing.flows)
+    .map((flow) => flowLabel(flow, text))
+    .join(', ');
   return {
     id: `missing-${missing.deviceId}`,
     severity: 'warning',

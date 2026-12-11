@@ -116,6 +116,18 @@ it('warns about a missing password and a deleted device, linking to the flow', a
   expect(state.attention?.[1].detail).toBe('Device #12 is used by Flow "Main", Flow #9.');
 });
 
+it('names a flow once when several of its nodes use the device', async () => {
+  const twice = [flow, { ...flow, nodeId: 'n3', href: '/resources/4/flows/6?node=n3' }];
+  const state = await section(devices({ devices: [], missing: [{ deviceId: 12, flows: twice }] }));
+  expect(state.attention?.[0].detail).toBe('Device #12 is used by Flow "Main".');
+
+  client.clear();
+  respond(devices({ devices: [device({ flows: twice })] }));
+  render(<ResourceDevices resourceId={4} access={access} />, { wrapper });
+  expect(await screen.findByText('Saw')).toBeTruthy();
+  expect(screen.getAllByRole('link', { name: 'Flow "Main"' })).toHaveLength(1);
+});
+
 it('names the device count when there are many', async () => {
   const many = [1, 2, 3, 4].map((id) => device({ deviceId: id, name: `S${id}` }));
   expect((await section(devices({ devices: many }))).summary?.hint).toBe('4 devices');

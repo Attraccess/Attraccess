@@ -1,15 +1,15 @@
 import { Link } from '@heroui/react';
 import type { ShellyResourceFlowUse } from '../../../resource-devices-types';
 import { useShellyTranslations } from '../i18n';
-import { flowLabel } from './describeResourceSection';
+import { distinctFlows, flowLabel } from './describeResourceSection';
 
-/** The flows that use a device, each a link to its node in the flow editor. */
+/** The flows that use a device, each once, as a link to its node in the flow editor. */
 export function FlowLinks({ flows }: Readonly<{ flows: ShellyResourceFlowUse[] }>) {
   const { t } = useShellyTranslations();
   return (
     <span className="sh:text-muted">
       {t('resource.usedBy')}:{' '}
-      {flows.map((flow, index) => (
+      {distinctFlows(flows).map((flow, index) => (
         <span key={flow.nodeId}>
           {index > 0 && ', '}
           <Link href={flow.href}>{flowLabel(flow, { t })}</Link>

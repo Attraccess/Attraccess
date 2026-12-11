@@ -21,6 +21,17 @@ export interface SectionText {
 const OFFLINE = new Set(['unreachable', 'faulted']);
 export const isOffline = (device: MatterResourceDevice) => OFFLINE.has(device.health.state);
 
+/** Each flow once, at its first node: a flow that names the device in several nodes is still one flow. */
+export function distinctFlows(flows: MatterResourceFlowUse[]): MatterResourceFlowUse[] {
+  const seen = new Set<string>();
+  return flows.filter((flow) => {
+    const key = flow.flowId === null ? `node-${flow.flowNodeId}` : `flow-${flow.flowId}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 /** The name of a flow that uses a device, by its id when it has none. */
 export function flowLabel(flow: MatterResourceFlowUse, { t }: Pick<SectionText, 't'>): string {
   return flow.flowName
@@ -66,7 +77,9 @@ function batteryItems(device: MatterResourceDevice, text: SectionText): Resource
 }
 
 function missingItem(missing: MatterMissingDevice, text: SectionText): ResourceAttentionItem {
-  const flows = missing.flows.map((flow) => flowLabel(flow, text)).join(', ');
+  const flows = distinctFlows(missing.flows)
+    .map((flow) => flowLabel(flow, text))
+    .join(', ');
   return {
     id: `missing-${missing.nodeId}`,
     severity: 'warning',

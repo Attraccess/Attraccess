@@ -125,6 +125,18 @@ it('warns about a battery and a device no longer in the fabric', async () => {
   ]);
 });
 
+it('names a flow once when several of its nodes use the device', async () => {
+  const twice = [flow, { ...flow, flowNodeId: 'n3', href: '/resources/4/flows/6?node=n3' }];
+  const state = await section(devices({ devices: [], missing: [{ nodeId: '99', flows: twice }] }));
+  expect(state.attention?.[0].detail).toBe('Node 99 is used by Flow "Main".');
+
+  client.clear();
+  respond(devices({ devices: [device({ flows: twice })] }));
+  render(<ResourceDevices resourceId={4} />, { wrapper });
+  expect(await screen.findByRole('link', { name: 'Front door' })).toBeTruthy();
+  expect(screen.getAllByRole('link', { name: 'Flow "Main"' })).toHaveLength(1);
+});
+
 it('does not claim online while the sidecar cannot say', async () => {
   const state = await section(
     devices({ sidecarAvailable: false, devices: [device({ health: health('unknown', { lastContactAt: null }) })] }),
