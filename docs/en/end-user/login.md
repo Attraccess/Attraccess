@@ -36,6 +36,16 @@ If two-factor authentication is enabled on your account, you will be asked for a
 > [!NOTE]
 > The code changes every 30 seconds. Make sure to enter the current code. If the code is rejected, wait for the next one and try again.
 
+### Sign In with a Recovery Code
+
+If you cannot use your authenticator app, use one of your recovery codes instead.
+
+1. On the two-factor step, click **Use a recovery code instead**
+2. Enter one of your recovery codes (`XXXXX-XXXXX`; case, spaces and hyphens are ignored)
+3. Click **Verify**
+
+Each code works once. You receive a security email that shows how many codes are left. If you have no codes left, ask an administrator to recover your two-factor sign-in. They give you a one-time code in person, which you enter the same way. You are then asked to set up a new authenticator app before you can continue. See [Two-Factor Authentication](user-management/two-factor-auth.md#recovery-codes).
+
 ## Register a New Account
 
 If self-registration is enabled, you can create a new account:

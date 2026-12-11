@@ -1,4 +1,5 @@
 # My Account
+
 <!-- llms-description: How to manage your own account: profile, security, RFID cards and account deletion. -->
 
 Manage your personal account settings in Attraccess. You can access your account settings by clicking on your profile icon in the top right corner.
@@ -53,6 +54,16 @@ Two-factor authentication adds an extra layer of security to your account.
 5. Enter the **six-digit code** from the app to confirm
 6. 2FA is now active on your account
 
+### Recovery Codes
+
+When you enable 2FA, Attraccess shows 10 single-use recovery codes **once**. Use **Copy** or **Download (.txt)**, then confirm **I saved these codes**. Afterwards it suggests adding a passkey as a second credential.
+
+- **Two-Factor Authentication** shows how many recovery codes are left
+- Click **Generate new recovery codes** and enter a current authenticator code to replace all old codes with 10 new ones
+- If you enabled 2FA before recovery codes existed, you have none yet. A hint on this page asks you to generate them
+
+Use a code at sign-in with **Use a recovery code instead**, see [Logging In](end-user/login.md#sign-in-with-a-recovery-code).
+
 ### Disable Two-Factor Authentication
 
 1. Navigate to **My Account**
@@ -61,7 +72,7 @@ Two-factor authentication adds an extra layer of security to your account.
 4. Enter your current TOTP code to confirm
 
 > [!WARNING]
-> If you lose access to your authenticator app, you will need to contact your administrator to reset 2FA on your account.
+> If you lose access to your authenticator app, sign in with a recovery code. If you have no codes left, contact your administrator, who can recover your two-factor sign-in. Disabling 2FA also deletes your recovery codes.
 
 ## RFID Cards
 

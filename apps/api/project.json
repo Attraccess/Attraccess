@@ -367,6 +367,13 @@
         "command": "node apps/api/scripts/reencrypt-card-keys.mjs"
       }
     },
+    "recover-two-factor": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "node apps/api/scripts/recover-two-factor.mjs"
+      }
+    },
     "seed-dev": {
       "executor": "nx:run-commands",
       "cache": false,

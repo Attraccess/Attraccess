@@ -1,4 +1,5 @@
 # Mein Konto
+
 <!-- llms-description: So verwalten Sie Ihr eigenes Konto: Profil, Sicherheit, RFID-Karten und Konto löschen. -->
 
 Verwalten Sie Ihre persönlichen Kontoeinstellungen in Attraccess. Sie erreichen Ihre Kontoeinstellungen, indem Sie auf Ihr Profilsymbol in der oberen rechten Ecke klicken.
@@ -53,6 +54,16 @@ Die Zwei-Faktor-Authentifizierung fügt Ihrem Konto eine zusätzliche Sicherheit
 5. Geben Sie den **sechsstelligen Code** aus der App zur Bestätigung ein
 6. 2FA ist jetzt auf Ihrem Konto aktiv
 
+### Wiederherstellungscodes
+
+Wenn Sie 2FA aktivieren, zeigt Attraccess 10 Wiederherstellungscodes zur einmaligen Verwendung **einmal** an. Nutzen Sie **Kopieren** oder **Herunterladen (.txt)** und bestätigen Sie dann **Ich habe diese Codes gespeichert**. Anschließend wird vorgeschlagen, einen Passkey als zweites Anmeldemittel hinzuzufügen.
+
+- **Zwei-Faktor-Authentifizierung** zeigt, wie viele Wiederherstellungscodes noch übrig sind
+- Klicken Sie auf **Neue Wiederherstellungscodes erzeugen** und geben Sie einen aktuellen Authenticator-Code ein, um alle alten Codes durch 10 neue zu ersetzen
+- Haben Sie 2FA vor der Einführung der Wiederherstellungscodes aktiviert, haben Sie noch keine. Ein Hinweis auf dieser Seite fordert Sie auf, sie zu erzeugen
+
+Einen Code verwenden Sie bei der Anmeldung über **Stattdessen einen Wiederherstellungscode verwenden**, siehe [Anmeldung](end-user/login.md#mit-einem-wiederherstellungscode-anmelden).
+
 ### Zwei-Faktor-Authentifizierung deaktivieren
 
 1. Navigieren Sie zu **Mein Konto**
@@ -61,7 +72,7 @@ Die Zwei-Faktor-Authentifizierung fügt Ihrem Konto eine zusätzliche Sicherheit
 4. Geben Sie Ihren aktuellen TOTP-Code zur Bestätigung ein
 
 > [!WARNING]
-> Wenn Sie den Zugang zu Ihrer Authenticator-App verlieren, müssen Sie sich an Ihren Administrator wenden, um 2FA auf Ihrem Konto zurückzusetzen.
+> Wenn Sie den Zugang zu Ihrer Authenticator-App verlieren, melden Sie sich mit einem Wiederherstellungscode an. Haben Sie keine Codes mehr, wenden Sie sich an Ihren Administrator, der Ihre Zwei-Faktor-Anmeldung wiederherstellen kann. Beim Deaktivieren von 2FA werden auch Ihre Wiederherstellungscodes gelöscht.
 
 ## RFID-Karten
 

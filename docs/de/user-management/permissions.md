@@ -27,28 +27,29 @@ Diese systemverwalteten Rollen sind vorinstalliert und können nicht gelöscht w
 
 ## Berechtigungsschlüssel
 
-| Kategorie | Schlüssel                      | Beschreibung                                                                                 |
-| --------- | ------------------------------ | -------------------------------------------------------------------------------------------- |
-| resources | `resources.read`               | Ressourcen anzeigen                                                                          |
-| resources | `resources.create`             | Ressourcen anlegen                                                                           |
-| resources | `resources.update`             | Ressourcen ändern                                                                            |
-| resources | `resources.delete`             | Ressourcen löschen                                                                           |
-| resources | `resources.access.manage`      | Zugriff auf Ressourcen verwalten (Einweisungen)                                              |
-| resources | `resources.maintenance.manage` | Wartungen und Wartungsanfragen verwalten                                                     |
-| resources | `resources.reports.export`     | Berichte zu Sitzungen und Betriebsdauer exportieren                                          |
-| users     | `users.read`                   | Benutzer anzeigen                                                                            |
-| users     | `users.create`                 | Benutzer anlegen                                                                             |
-| users     | `users.update`                 | Benutzerkonten ändern                                                                        |
-| users     | `users.delete`                 | Benutzer löschen                                                                             |
-| users     | `users.roles.manage`           | Rollen zuweisen und entziehen                                                                |
-| users     | `users.api-tokens.manage`      | Persönliche API-Tokens anlegen, anzeigen, ändern und widerrufen                              |
-| users     | `users.rfid-cards.manage`      | RFID-Karten beliebiger Benutzer anzeigen, registrieren, aktivieren, deaktivieren und löschen |
-| system    | `system.settings.manage`       | Systemkonfiguration ändern                                                                   |
-| system    | `system.audit.read`            | Audit-Log lesen                                                                              |
-| system    | `system.sso.manage`            | SSO-Anbieter konfigurieren                                                                   |
-| system    | `system.plugins.manage`        | Plugins installieren und konfigurieren                                                       |
-| billing   | `billing.read`                 | Abrechnungsdaten anzeigen                                                                    |
-| billing   | `billing.manage`               | Abrechnungskonfiguration und Transaktionen verwalten                                         |
+| Kategorie | Schlüssel                      | Beschreibung                                                                                                    |
+| --------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| resources | `resources.read`               | Ressourcen anzeigen                                                                                             |
+| resources | `resources.create`             | Ressourcen anlegen                                                                                              |
+| resources | `resources.update`             | Ressourcen ändern                                                                                               |
+| resources | `resources.delete`             | Ressourcen löschen                                                                                              |
+| resources | `resources.access.manage`      | Zugriff auf Ressourcen verwalten (Einweisungen)                                                                 |
+| resources | `resources.maintenance.manage` | Wartungen und Wartungsanfragen verwalten                                                                        |
+| resources | `resources.reports.export`     | Berichte zu Sitzungen und Betriebsdauer exportieren                                                             |
+| users     | `users.read`                   | Benutzer anzeigen                                                                                               |
+| users     | `users.create`                 | Benutzer anlegen                                                                                                |
+| users     | `users.update`                 | Benutzerkonten ändern                                                                                           |
+| users     | `users.delete`                 | Benutzer löschen                                                                                                |
+| users     | `users.roles.manage`           | Rollen zuweisen und entziehen                                                                                   |
+| users     | `users.api-tokens.manage`      | Persönliche API-Tokens anlegen, anzeigen, ändern und widerrufen                                                 |
+| users     | `users.rfid-cards.manage`      | RFID-Karten beliebiger Benutzer anzeigen, registrieren, aktivieren, deaktivieren und löschen                    |
+| users     | `users.two-factor.reset`       | Zwei-Faktor-Anmeldung wiederherstellen: Admin-Wiederherstellungscodes ausstellen und solche Anfragen genehmigen |
+| system    | `system.settings.manage`       | Systemkonfiguration ändern                                                                                      |
+| system    | `system.audit.read`            | Audit-Log lesen                                                                                                 |
+| system    | `system.sso.manage`            | SSO-Anbieter konfigurieren                                                                                      |
+| system    | `system.plugins.manage`        | Plugins installieren und konfigurieren                                                                          |
+| billing   | `billing.read`                 | Abrechnungsdaten anzeigen                                                                                       |
+| billing   | `billing.manage`               | Abrechnungskonfiguration und Transaktionen verwalten                                                            |
 
 ## Plugin-Berechtigungen
 
@@ -111,6 +112,10 @@ Ohne erweiterte Rolle kann jeder angemeldete Benutzer:
 Die Berechtigung `users.rfid-cards.manage` erlaubt das Anzeigen, Registrieren, Aktivieren, Deaktivieren und Löschen von RFID-Karten für beliebige Benutzer. Die Rolle **Administrator** enthält diese Berechtigung automatisch; sie kann auch über eine eigene Rolle vergeben werden.
 
 Öffnen Sie einen Benutzer und klicken Sie auf **RFID-Karten verwalten**. Für den Zugriff auf die Benutzerdetails benötigen Sie zusätzlich `users.read`.
+
+## Zwei-Faktor-Anmeldung wiederherstellen
+
+Die Berechtigung `users.two-factor.reset` (**Zwei-Faktor-Anmeldung wiederherstellen**) erlaubt einem Administrator, einem Benutzer, der seine Authenticator-App verloren hat, einen einmaligen Wiederherstellungscode auszustellen sowie solche Anfragen anderer Administratoren zu genehmigen oder abzulehnen. Die Rolle **Administrator** enthält sie automatisch; sie kann auch über eine eigene Rolle vergeben werden. Öffnen Sie einen Benutzer und klicken Sie auf **Zwei-Faktor-Anmeldung wiederherstellen**. Für die Benutzerdetails benötigen Sie zusätzlich `users.read`. Inhaber der Berechtigung erhalten **Kontosicherheit**-Benachrichtigungen über Wiederherstellungen. Ablauf, Regeln und Freigabeschritt stehen unter [Zwei-Faktor-Authentifizierung](user-management/two-factor-auth.md#wiederherstellung-durch-administratoren).
 
 ## Siehe auch
 
