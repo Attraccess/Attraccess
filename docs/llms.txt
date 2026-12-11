@@ -131,7 +131,7 @@ The documentation pages are plain Markdown files. English pages live under https
 - [Overview](https://docs.attraccess.org/en/plugins/rabbitmq/overview.md): The RabbitMQ plugin adds status, user, connection and statistics panels for RabbitMQ brokers to an MQTT server's detail page; prerequisites and permissions.
 
 ## English: Shelly
-- [Overview](https://docs.attraccess.org/en/plugins/shelly/overview.md): The Shelly plugin manages Shelly devices on your network: discovery, Bluetooth setup, device info, admin passwords, firmware updates and MQTT settings.
+- [Overview](https://docs.attraccess.org/en/plugins/shelly/overview.md): The Shelly plugin manages Shelly devices on your network: discovery, Bluetooth setup, device info, admin passwords, firmware, MQTT, a flow node that switches them and a resource page tile.
 
 ## English: Status Wall
 - [Overview](https://docs.attraccess.org/en/plugins/status-wall/overview.md): The Status Wall plugin shows on a big screen which machines are ready, in use or under maintenance, live and without signing in.
@@ -298,7 +298,7 @@ The documentation pages are plain Markdown files. English pages live under https
 - [Überblick](https://docs.attraccess.org/de/plugins/rabbitmq/overview.md): Das Plugin RabbitMQ ergänzt die Detailseite eines MQTT-Servers um Status-, Benutzer-, Verbindungs- und Statistik-Bereiche für RabbitMQ-Broker; Voraussetzungen und Berechtigungen.
 
 ## Deutsch: Shelly
-- [Überblick](https://docs.attraccess.org/de/plugins/shelly/overview.md): Das Plugin Shelly verwaltet Shelly-Geräte im Netzwerk: Suche, Bluetooth-Einrichtung, Geräteinfos, Admin-Passwörter, Firmware-Updates und MQTT-Einstellungen.
+- [Überblick](https://docs.attraccess.org/de/plugins/shelly/overview.md): Das Plugin Shelly verwaltet Shelly-Geräte: Suche, Bluetooth-Einrichtung, Geräteinfos, Admin-Passwörter, Firmware, MQTT, ein Flow-Knoten zum Schalten und eine Kachel auf der Ressourcenseite.
 
 ## Deutsch: Status Wall
 - [Überblick](https://docs.attraccess.org/de/plugins/status-wall/overview.md): Das Statuswand-Plugin zeigt auf einem großen Bildschirm live und ohne Anmeldung, welche Maschinen frei, in Benutzung oder in Wartung sind.

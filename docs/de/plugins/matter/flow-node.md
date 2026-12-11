@@ -64,6 +64,11 @@ Türschlösser, ohne einen Matter-Schlüssel (siehe [Matter: Berechtigungen](plu
 öffnen laufen also ohne Rückfrage. Denken Sie daran bei Flows, die eine Tür ver- oder entriegeln (siehe
 [Matter: Türschlösser](plugins/matter/door-locks.md)).
 
+Der Knoten verbindet auch ein Matter-Gerät mit einer Ressource: Die [Kachel Matter-Geräte](plugins/matter/overview.md#auf-der-ressourcenseite)
+der Ressource listet die Geräte, die ihre Flows in diesem Knoten nennen. Das Plugin liest diese Knoten mit der
+Host-Berechtigung `TRIGGER_FLOWS`, die eine Administratorin oder ein Administrator beim Update auf Version 0.5.3
+bestätigt.
+
 ## Payload
 
 Der Knoten fügt der Payload ein Objekt `matter` hinzu und gibt alles andere weiter:

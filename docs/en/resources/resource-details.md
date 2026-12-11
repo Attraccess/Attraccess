@@ -73,7 +73,7 @@ Needs attention lists, for example:
 - the resource has no meters, or operating time tracking is not set up or still waiting for signals
 - an **Unhealthy** [health state](resources/overview.md) entry, with **Mark as healthy**
 - open [maintenance requests](resources/maintenance.md#maintenance-requests), maintenance within the next 7 days, and maintenance schedules that are due
-- problems reported by plugins, for example an offline [WAGO controller](plugins/wago/diagnostics.md)
+- problems reported by plugins, for example an offline [WAGO controller](plugins/wago/diagnostics.md), [Shelly](plugins/shelly/overview.md#on-the-resource-page) or [Matter](plugins/matter/overview.md#on-the-resource-page) device
 
 Below it are the tiles. Which ones you see depends on your rights:
 
@@ -85,6 +85,8 @@ Below it are the tiles. Which ones you see depends on your rights:
 | **People** | Introducers, resource access or resource management | Introduced users and introducers |
 | **Usage** | Manage resources or maintenance | Sessions and operating time this month |
 | **Settings** | Manage resources | Every settings page of the resource, including documentation, flows, forms and groups |
+
+Plugins add tiles of their own for the devices the resource's flows use: **WAGO controller**, **Shelly devices** and **Matter devices**.
 
 An introducer without other rights sees only **People**. Without the **maintenance** or **billing** license module the parts that need it are not shown.
 

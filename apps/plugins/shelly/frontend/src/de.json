@@ -348,7 +348,7 @@
     "notReachable": "Shelly {{name}} nicht erreichbar",
     "passwordMissing": "Admin-Passwort von {{name}} fehlt",
     "passwordRejected": "Admin-Passwort von {{name}} abgelehnt",
-    "passwordDetail": "Der Knoten „Shelly-Steuerung“ kann das Gerät erst schalten, wenn sein Admin-Passwort gespeichert ist.",
+    "passwordDetail": "Der Knoten „Shelly control“ kann das Gerät erst schalten, wenn sein Admin-Passwort gespeichert ist.",
     "missingTitle": "Ein Flow nutzt ein gelöschtes Shelly-Gerät",
     "missingDetail": "Gerät #{{id}} wird genutzt von {{flows}}.",
     "openShelly": "Shelly-Geräte öffnen",

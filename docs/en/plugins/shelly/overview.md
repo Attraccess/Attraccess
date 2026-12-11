@@ -1,6 +1,6 @@
 # Shelly
 
-<!-- llms-description: The Shelly plugin manages Shelly devices on your network: discovery, Bluetooth setup, device info, admin passwords, firmware updates and MQTT settings. -->
+<!-- llms-description: The Shelly plugin manages Shelly devices on your network: discovery, Bluetooth setup, device info, admin passwords, firmware, MQTT, a flow node that switches them and a resource page tile. -->
 
 > [!NOTE]
 > Only available when the **Shelly** plugin is installed. See [Installing Plugins](plugins/installing-plugins.md).
@@ -15,7 +15,9 @@ The registry does not change the devices when you add or remove an entry.
   and `MANAGE_SECRETS` to store device admin passwords encrypted. Version 0.4.0 added `MANAGE_SECRETS`: an
   administrator has to approve it when updating, because automatic updates never install a version that asks for more
   permissions. Version 0.5.0 adds `ACCESS_MQTT_SERVERS` for the [MQTT](#mqtt) settings (creating and removing
-  broker users through the Attraccess MQTT servers); it needs the same approval when updating.
+  broker users through the Attraccess MQTT servers) and `TRIGGER_FLOWS`, with which the
+  [resource page](#on-the-resource-page) finds the devices a resource's flows use; both need the same approval when
+  updating. Until an administrator approves them, the instance stays on the old version.
 - Upgrading a 1.x (SQLite) installation does not move the plugin's data: the plugin starts empty on PostgreSQL and
   has to be set up again (see [Moving from SQLite to PostgreSQL](installation/updating.md#moving-from-sqlite-to-postgresql)).
 - Shelly devices that the Attraccess server can reach over the network by IP address. A new device that is not on the
@@ -72,6 +74,63 @@ firmware checks and updates, and changing the password. You are not asked for it
 - **Configure MQTT:** point the device's own MQTT client at a broker, see [MQTT](#mqtt).
 - **Re-probe device** to refresh its generation, model and auth state, and **Delete device** to remove it from the
   registry. If Attraccess created a broker user for the device, deleting the device removes that user as well.
+
+## Flow node: Shelly control
+
+The **Shelly control** node switches an output of a Shelly from a [flow](flows/overview.md). It works in resource
+flows and in [global flows](flows/global-flows.md), for example to switch on a machine's extraction when a usage
+starts.
+
+| Setting        | What you choose                                                                                                                                                                     |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Device**     | A device of the registry. Add it on the Shelly page first.                                                                                                                          |
+| **Component**  | The kind (**Switch output**) and the output, as the device reports them (Gen1 relays, Gen2 and later `switch:N`). While the device cannot be read, the saved output stays selected. |
+| **Action**     | **On**, **Off** or **Toggle**.                                                                                                                                                      |
+| **On failure** | **Fail flow** (default), **Use failure output** or **Log and continue**.                                                                                                            |
+
+The node sends the action over HTTP to the device's address, with its stored admin password (Gen1 `/relay/<id>?turn=`,
+Gen2 and later `Switch.Set` or `Switch.Toggle`). It continues on **output** and adds a `shelly` object to the payload:
+the device id, the component, the action and `on`, the output state the device reported afterwards (`null` when it did
+not say).
+
+The node fails, and the flow does what **On failure** says, when:
+
+- the device does not answer (it is offline, or the address changed),
+- the device is protected and no admin password is stored, or the device rejects it (the device then shows
+  **Password rejected** on the Shelly page),
+- the device was deleted from the registry, or its generation is unknown (probe it again),
+- the device has no such output.
+
+An action is **never sent twice**: not on a failure, a timeout or a retry of the flow run, since a toggle sent twice
+undoes itself. The flow cannot be saved without a device, an output and an action, or with a device that is no longer
+in the registry. The node runs as the system: whoever may edit the flow (`resources.update`) can switch every device of
+the registry with it.
+
+The node is also what links a Shelly to a resource: the resource page finds a resource's devices only through it.
+Flows that drive a Shelly with the generic HTTP or MQTT nodes do not show the device there; rebuild them with the
+**Shelly control** node.
+
+## On the resource page
+
+If the flows of a resource use a **Shelly control** node, people with `resources.update` get a **Shelly devices** tile
+in the region **Running this machine** of its [detail page](resources/resource-details.md). The tile says **Online**,
+**N of M offline** in red, or how many problems there are, and names the devices.
+
+**Needs attention** lists, each with a button that leads to the fix:
+
+| Item                                            | Colour  | Button                  |
+| ----------------------------------------------- | ------- | ----------------------- |
+| **Shelly … not reachable**, with the reason     | red     | the Shelly page         |
+| **Admin password of … missing** or **rejected** | warning | the Shelly page         |
+| **A flow uses a deleted Shelly device**         | warning | the flow, node selected |
+
+The drawer lists every device with its model, **Online** or **Offline**, when it was checked, and the flows that use
+it (each a link to its node in the flow editor), and below them the deleted devices that flows still name.
+
+Only the resource's own flows count, switched-off flows included; global flows do not. Nothing links a device to a
+resource apart from the node. Whether a device is online comes from a short request to the device (`GET /shelly`, at
+most 3 seconds, at most four devices at once). The answer is kept for 30 seconds, and the tile refreshes every 30
+seconds.
 
 ## MQTT
 

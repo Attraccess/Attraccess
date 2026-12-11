@@ -1,6 +1,6 @@
 # Shelly
 
-<!-- llms-description: Das Plugin Shelly verwaltet Shelly-Geräte im Netzwerk: Suche, Bluetooth-Einrichtung, Geräteinfos, Admin-Passwörter, Firmware-Updates und MQTT-Einstellungen. -->
+<!-- llms-description: Das Plugin Shelly verwaltet Shelly-Geräte: Suche, Bluetooth-Einrichtung, Geräteinfos, Admin-Passwörter, Firmware, MQTT, ein Flow-Knoten zum Schalten und eine Kachel auf der Ressourcenseite. -->
 
 > [!NOTE]
 > Nur verfügbar, wenn das Plugin **Shelly** installiert ist. Siehe [Plugins installieren](plugins/installing-plugins.md).
@@ -16,7 +16,9 @@ Das Hinzufügen oder Entfernen eines Eintrags im Register verändert die Geräte
   hinzugefügt: Eine Administratorin oder ein Administrator muss die Berechtigung beim Update bestätigen, denn
   automatische Updates installieren nie eine Version, die mehr Berechtigungen verlangt. Version 0.5.0 fügt
   `ACCESS_MQTT_SERVERS` für die [MQTT](#mqtt)-Einstellungen hinzu (Broker-Benutzer über die MQTT-Server von Attraccess
-  anlegen und entfernen); auch diese Berechtigung muss beim Update bestätigt werden.
+  anlegen und entfernen) sowie `TRIGGER_FLOWS`, mit der die [Ressourcenseite](#auf-der-ressourcenseite) die Geräte
+  findet, die die Flows einer Ressource nutzen; auch diese Berechtigungen müssen beim Update bestätigt werden. Bis
+  dahin bleibt die Instanz auf der alten Version.
 - Das Upgrade einer 1.x-Installation (SQLite) übernimmt die Daten des Plugins nicht: Das Plugin startet auf
   PostgreSQL leer und muss neu eingerichtet werden (siehe
   [Umzug von SQLite auf PostgreSQL](installation/updating.md#umzug-von-sqlite-auf-postgresql)).
@@ -82,6 +84,63 @@ danach gefragt.
 - **Gerät erneut prüfen** aktualisiert Generation, Modell und Authentifizierungsstatus, **Gerät löschen** entfernt es aus
   dem Register. Hat Attraccess für das Gerät einen Broker-Benutzer angelegt, wird dieser beim Löschen ebenfalls
   entfernt.
+
+## Flow-Knoten: Shelly-Steuerung
+
+Der Knoten **Shelly control** schaltet einen Ausgang eines Shelly aus einem [Flow](flows/overview.md) heraus. Er
+funktioniert in Ressourcen-Flows und in [globalen Flows](flows/global-flows.md), zum Beispiel um beim Start einer
+Nutzung die Absaugung einer Maschine einzuschalten.
+
+| Einstellung    | Was Sie wählen                                                                                                                                                                       |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Gerät**      | Ein Gerät aus dem Register. Fügen Sie es zuerst auf der Shelly-Seite hinzu.                                                                                                          |
+| **Komponente** | Die Art (**Schaltausgang**) und den Ausgang, wie das Gerät sie meldet (Gen1-Relais, ab Gen2 `switch:N`). Ist das Gerät gerade nicht lesbar, bleibt der gespeicherte Ausgang gewählt. |
+| **Aktion**     | **Ein**, **Aus** oder **Umschalten**.                                                                                                                                                |
+| **Bei Fehler** | **Flow abbrechen** (Standard), **Fehlerausgang nutzen** oder **Protokollieren und weiter**.                                                                                          |
+
+Der Knoten sendet die Aktion per HTTP an die Adresse des Geräts, mit seinem gespeicherten Admin-Passwort (Gen1
+`/relay/<id>?turn=`, ab Gen2 `Switch.Set` oder `Switch.Toggle`). Er geht über **output** weiter und ergänzt die
+Payload um ein Objekt `shelly`: die Geräte-ID, die Komponente, die Aktion und `on`, den Zustand des Ausgangs, den das
+Gerät danach gemeldet hat (`null`, wenn es ihn nicht nennt).
+
+Der Knoten schlägt fehl, und der Flow tut, was **Bei Fehler** sagt, wenn:
+
+- das Gerät nicht antwortet (es ist offline, oder die Adresse hat sich geändert),
+- das Gerät geschützt ist und kein Admin-Passwort gespeichert ist oder das Gerät es ablehnt (das Gerät zeigt dann auf
+  der Shelly-Seite **Passwort abgelehnt**),
+- das Gerät aus dem Register gelöscht wurde oder seine Generation unbekannt ist (prüfen Sie es erneut),
+- das Gerät keinen solchen Ausgang hat.
+
+Eine Aktion wird **nie zweimal gesendet**: nicht bei einem Fehler, einer Zeitüberschreitung oder einer Wiederholung
+des Flow-Laufs, denn ein zweimal gesendetes Umschalten hebt sich auf. Ohne Gerät, Ausgang und Aktion oder mit einem
+Gerät, das nicht mehr im Register ist, lässt sich der Flow nicht speichern. Der Knoten läuft als System: Wer den Flow
+bearbeiten darf (`resources.update`), kann damit jedes Gerät des Registers schalten.
+
+Der Knoten verbindet auch einen Shelly mit einer Ressource: Die Ressourcenseite findet die Geräte einer Ressource nur
+über ihn. Flows, die einen Shelly über die allgemeinen HTTP- oder MQTT-Knoten steuern, zeigen das Gerät dort nicht;
+bauen Sie sie mit dem Knoten **Shelly control** neu.
+
+## Auf der Ressourcenseite
+
+Verwenden die Flows einer Ressource einen Knoten **Shelly control**, bekommen Personen mit `resources.update` im
+Bereich **Betrieb dieser Maschine** ihrer [Detailseite](resources/resource-details.md) eine Kachel **Shelly-Geräte**.
+Sie zeigt **Online**, **N von M offline** in Rot oder die Zahl der Probleme und nennt die Geräte.
+
+Unter **Handlungsbedarf** steht, jeweils mit einer Schaltfläche, die zur Lösung führt:
+
+| Eintrag                                           | Farbe   | Schaltfläche                |
+| ------------------------------------------------- | ------- | --------------------------- |
+| **Shelly … nicht erreichbar**, mit dem Grund      | rot     | die Shelly-Seite            |
+| **Admin-Passwort von … fehlt** oder **abgelehnt** | Warnung | die Shelly-Seite            |
+| **Ein Flow nutzt ein gelöschtes Shelly-Gerät**    | Warnung | der Flow, Knoten ausgewählt |
+
+Das Fenster listet jedes Gerät mit Modell, **Online** oder **Offline**, dem Zeitpunkt der Prüfung und den Flows, die
+es nutzen (jeweils ein Link zum Knoten im Flow-Editor), darunter die gelöschten Geräte, die Flows noch nennen.
+
+Es zählen nur die eigenen Flows der Ressource, auch ausgeschaltete; globale Flows nicht. Außer dem Knoten verbindet
+nichts ein Gerät mit einer Ressource. Ob ein Gerät online ist, ergibt eine kurze Anfrage an das Gerät (`GET /shelly`,
+höchstens 3 Sekunden, höchstens vier Geräte gleichzeitig). Die Antwort gilt 30 Sekunden, und die Kachel aktualisiert
+sich alle 30 Sekunden.
 
 ## MQTT
 

@@ -48,6 +48,7 @@ API-Tokens funktionieren, wenn Token und Besitzer den Schlüssel halten.
 | `GET connection/status`, `GET fabric`                                                                       | `matter.devices.read`                                       |
 | `GET nodes`, `GET nodes/:nodeId`, `…/health`, `…/history`, `…/endpoints/:endpointId/state`, `GET profiles`  | `matter.devices.read`                                       |
 | `GET overview` (alle Batterien und alle aktiven Alarme der Fabric)                                          | `matter.devices.read`                                       |
+| `GET resources/:id/devices` (die Geräte der Flows einer Ressource, für ihre Kachel)                         | `matter.devices.read`                                       |
 | `GET commands/:commandId` (Ergebnis eines Befehls), `POST …/endpoints/:endpointId/read` („Jetzt auslesen“)  | `matter.devices.read`                                       |
 | `POST …/endpoints/:endpointId/commands` (direkte Befehle)                                                   | `matter.devices.command-direct`                             |
 | `GET commissioning/readiness` (nur, ob eine Fabric bereit ist: keine Kennungen)                             | `matter.devices.commission`                                 |
@@ -112,6 +113,10 @@ Service-Token, Fabric-Schlüssel, Einrichtungscodes oder Thread-Datasets. Die
   protokolliert.
 
 ## Hinweise zum Upgrade
+
+Version 0.5.3 meldet die Host-Berechtigung `TRIGGER_FLOWS` an. Das Plugin nutzt sie nur, um zu lesen, welche
+Matter-control-Knoten die Flows einer Ressource enthalten, für die Kachel auf der Ressourcenseite; es startet keine
+Flows. Eine Administratorin oder ein Administrator muss sie beim Update des Plugins bestätigen.
 
 Bevor das Matter-Plugin eigene Schlüssel hatte, brauchten alle Matter-Funktionen `system.plugins.manage`. Nach dem
 Upgrade gilt:
