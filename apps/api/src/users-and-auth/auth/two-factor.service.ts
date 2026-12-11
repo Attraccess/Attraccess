@@ -93,6 +93,11 @@ export class TwoFactorService {
     };
   }
 
+  /** Whether an administrator's recovery code was redeemed and the new authenticator app is still to be confirmed. */
+  async isRecoveryPending(userId: number): Promise<boolean> {
+    return (await this.recoveryStore.getUserState(userId)).recoveryPending;
+  }
+
   async getStatus(user: TwoFactorUser): Promise<{
     enabled: boolean;
     required: boolean;

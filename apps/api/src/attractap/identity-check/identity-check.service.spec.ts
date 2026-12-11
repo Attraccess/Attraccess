@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import type { AttractapNfcCard } from '@attraccess/application-models';
 import {
   IDENTITY_CHECK_VALIDITY_MS,
@@ -202,10 +202,18 @@ describe('IdentityCheckService', () => {
       expect(screen.release).toHaveBeenCalledWith(5, screenOwner('identity-check', 'check-1'));
     });
 
-    it("refuses another administrator's check", async () => {
+    it("answers 404 for another administrator's check, like status", async () => {
       store.findIdentityCheck.mockResolvedValue(check({ adminId: 9 }));
 
-      await expect(service.cancel('check-1', 1)).rejects.toThrow(ForbiddenException);
+      await expect(service.cancel('check-1', 1)).rejects.toThrow(NotFoundException);
+      expect(store.cancelIdentityCheck).not.toHaveBeenCalled();
+    });
+
+    it('answers 404 when the check belongs to another user than the one in the path', async () => {
+      store.findIdentityCheck.mockResolvedValue(check());
+
+      await expect(service.cancel('check-1', 1, 999)).rejects.toThrow(NotFoundException);
+      await expect(service.status('check-1', 1, 999)).rejects.toThrow(NotFoundException);
       expect(store.cancelIdentityCheck).not.toHaveBeenCalled();
     });
   });

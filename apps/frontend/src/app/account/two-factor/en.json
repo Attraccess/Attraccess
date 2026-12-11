@@ -59,6 +59,7 @@
     "download": "Download .txt",
     "downloadFileName": "attraccess-recovery-codes.txt",
     "downloadHeader": "Attraccess recovery codes. Each code works once.",
+    "passkeyHint": "Tip: also add a passkey under Passkeys, as a second way to sign in.",
     "confirm": "I saved these codes",
     "done": "Done"
   }

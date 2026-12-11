@@ -8,9 +8,9 @@ const BODY = `<mj-section background-color="#FFFFFF" padding="32px 20px 24px 20p
   <mj-column>
     <mj-text padding="0 0 12px 0">{{t 'greeting' 'Hello {name},' name=user.displayName}}</mj-text>
     <mj-text padding="0 0 12px 0">{{notice.body}}</mj-text>
-    {{#if notice.url}}
+    <mj-raw>{{#if notice.url}}</mj-raw>
     <mj-button href="{{notice.url}}" align="center">{{t 'button' 'View Details'}}</mj-button>
-    {{/if}}
+    <mj-raw>{{/if}}</mj-raw>
   </mj-column>
 </mj-section>`;
 

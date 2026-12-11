@@ -59,6 +59,7 @@
     "download": ".txt herunterladen",
     "downloadFileName": "attraccess-wiederherstellungscodes.txt",
     "downloadHeader": "Attraccess-Wiederherstellungscodes. Jeder Code funktioniert nur einmal.",
+    "passkeyHint": "Tipp: Füge unter Passkeys zusätzlich einen Passkey hinzu, als zweite Anmeldemöglichkeit.",
     "confirm": "Ich habe diese Codes gespeichert",
     "done": "Fertig"
   }

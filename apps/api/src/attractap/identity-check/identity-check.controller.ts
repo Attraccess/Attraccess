@@ -104,9 +104,10 @@ export class IdentityCheckController {
   @ApiResponse({ status: 200, type: IdentityCheckDto })
   async get(
     @Req() request: AuthenticatedRequest,
+    @Param('userId', ParseIntPipe) userId: number,
     @Param('checkId', ParseUUIDPipe) checkId: string,
   ): Promise<IdentityCheckDto> {
-    const view = await this.checks.status(checkId, request.user.id);
+    const view = await this.checks.status(checkId, request.user.id, userId);
     return {
       id: view.id,
       readerId: view.readerId,
@@ -122,7 +123,11 @@ export class IdentityCheckController {
   @ApiOperation({ summary: 'Stop waiting for a card', operationId: 'cancelTwoFactorIdentityCheck' })
   @ApiParam({ name: 'userId', type: Number })
   @ApiParam({ name: 'checkId', type: String })
-  async cancel(@Req() request: AuthenticatedRequest, @Param('checkId', ParseUUIDPipe) checkId: string): Promise<void> {
-    await this.checks.cancel(checkId, request.user.id);
+  async cancel(
+    @Req() request: AuthenticatedRequest,
+    @Param('userId', ParseIntPipe) userId: number,
+    @Param('checkId', ParseUUIDPipe) checkId: string,
+  ): Promise<void> {
+    await this.checks.cancel(checkId, request.user.id, userId);
   }
 }

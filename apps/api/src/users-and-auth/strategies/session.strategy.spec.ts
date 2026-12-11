@@ -33,6 +33,7 @@ describe('SessionStrategy', () => {
     };
     const mockTwoFactorService = {
       getGateStatus: jest.fn(),
+      isRecoveryPending: jest.fn().mockResolvedValue(false),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -99,6 +100,29 @@ describe('SessionStrategy', () => {
       expect(result.apiTokenId).toBe(4);
       expect(rbacService.getEffectivePermissions).toHaveBeenCalledWith(mockUser.id, true);
       expect(twoFactorService.getGateStatus).not.toHaveBeenCalled();
+    });
+
+    describe('while a two-factor recovery is pending', () => {
+      const tokenRequest = (path: string) =>
+        ({ headers: { authorization: 'Bearer api-token' }, cookies: {}, path }) as Request;
+      beforeEach(() => {
+        apiTokenService.authenticate.mockResolvedValue({
+          user: mockUser,
+          apiToken: { id: 4, permissionKeys: ['resources.read'] },
+        } as never);
+        rbacService.getEffectivePermissions.mockResolvedValue(new Set(['resources.read', 'users.api-tokens.manage']));
+        twoFactorService.isRecoveryPending.mockResolvedValue(true);
+      });
+
+      it('refuses an API token like a session, so the token works again once the recovery is done', async () => {
+        await expect(strategy.validate(tokenRequest('/api/resources'))).rejects.toThrow(
+          new ForbiddenException('TwoFactorSetupRequired'),
+        );
+      });
+
+      it('lets an API token reach the setup paths', async () => {
+        await expect(strategy.validate(tokenRequest('/api/auth/two-factor'))).resolves.toBeDefined();
+      });
     });
 
     // ATT-843, documented in the setup docs: the session strategy does not look at the email verification flag. An

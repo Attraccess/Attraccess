@@ -59,6 +59,9 @@ export function RecoveryCodesDialog({ codes, onConfirmed }: Readonly<RecoveryCod
             {t('codesDialog.download')}
           </Button>
         </div>
+        <p className="text-xs text-default-400" data-cy="recovery-codes-passkey-hint">
+          {t('codesDialog.passkeyHint')}
+        </p>
         <Checkbox isSelected={saved} onChange={setSaved} data-cy="recovery-codes-saved-checkbox">
           <Checkbox.Content>
             <Checkbox.Control>

@@ -1,7 +1,6 @@
 import {
   BadRequestException,
   ConflictException,
-  ForbiddenException,
   Inject,
   Injectable,
   Logger,
@@ -127,10 +126,15 @@ export class IdentityCheckService {
     }
   }
 
-  /** The administrator's own view of a check. Others get 404, so ids cannot be probed. */
-  async status(id: string, adminId: number): Promise<IdentityCheckView> {
+  /**
+   * The administrator's own view of a check, as asked for under the user it belongs to. Everything else gets 404, so
+   * ids cannot be probed.
+   */
+  async status(id: string, adminId: number, userId?: number): Promise<IdentityCheckView> {
     const check = await this.store.findIdentityCheck(id);
-    if (!check || check.adminId !== adminId) throw new NotFoundException('IdentityCheckNotFound');
+    if (!check || check.adminId !== adminId || (userId !== undefined && check.userId !== userId)) {
+      throw new NotFoundException('IdentityCheckNotFound');
+    }
     const now = Date.now();
     let state: IdentityCheckState = check.status;
     if (check.status === 'armed' && check.armedUntil.getTime() <= now) state = 'expired';
@@ -140,9 +144,11 @@ export class IdentityCheckService {
     return { id: check.id, readerId: check.readerId, state, armedUntil: check.armedUntil, passedAt: check.passedAt };
   }
 
-  async cancel(id: string, adminId: number): Promise<IdentityCheckRecord> {
+  async cancel(id: string, adminId: number, userId?: number): Promise<IdentityCheckRecord> {
     const check = await this.store.findIdentityCheck(id);
-    if (!check || check.adminId !== adminId) throw new ForbiddenException('IdentityCheckNotFound');
+    if (!check || check.adminId !== adminId || (userId !== undefined && check.userId !== userId)) {
+      throw new NotFoundException('IdentityCheckNotFound');
+    }
     await this.store.cancelIdentityCheck(id);
     this.screen.release(check.readerId, screenOwner('identity-check', check.id));
     return check;

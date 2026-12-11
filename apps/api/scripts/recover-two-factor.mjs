@@ -287,6 +287,11 @@ async function main() {
   const valkey = await revokeValkeySessions(result.userId);
   console.log(`Two-factor recovery issued for "${result.username}" (id ${result.userId}) in ${database} on ${host}.`);
   console.log(`All sessions of the user in the database were ended.`);
+  if (valkey.skipped) {
+    console.error(
+      'NOTE: VALKEY_URL is not set, so sessions kept in Valkey were not touched. If the API runs with Valkey, they stay valid until the code is redeemed; set VALKEY_URL (the same value as the API) to end them now.',
+    );
+  }
   if (valkey.revoked !== undefined) console.log(`${valkey.revoked} session(s) in Valkey were ended.`);
   if (valkey.warning) {
     console.error(

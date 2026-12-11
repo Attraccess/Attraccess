@@ -94,6 +94,8 @@ export class SessionStrategy extends PassportStrategy(Strategy, 'session') {
         authenticatedUser.authenticationMethod = 'api-token';
         authenticatedUser.permissionScope = tokenPrincipal.apiToken.permissionKeys;
         authenticatedUser.apiTokenId = tokenPrincipal.apiToken.id;
+        // A user in recovery has only the setup paths, whatever they sign in with; the token works again afterwards.
+        await this.assertNoPendingRecovery(req, tokenPrincipal.user.id);
         this.authAuditLogger.log({
           type: 'api_token',
           outcome: 'success',
@@ -157,6 +159,14 @@ export class SessionStrategy extends PassportStrategy(Strategy, 'session') {
     principal.permissionScope = delegation.permissionKeys;
     await this.assertTwoFactorSetup(req, principal);
     return delegation.user;
+  }
+
+  private async assertNoPendingRecovery(req: Request, userId: number): Promise<void> {
+    if (this.isTwoFactorSetupAllowedPath(req)) return;
+    if (await this.twoFactorService.isRecoveryPending(userId)) {
+      this.logger.debug(`Blocked API token request for user ${userId} while their two-factor recovery is pending`);
+      throw new ForbiddenException('TwoFactorSetupRequired');
+    }
   }
 
   private async assertTwoFactorSetup(req: Request, user: AuthenticatedUser): Promise<void> {
