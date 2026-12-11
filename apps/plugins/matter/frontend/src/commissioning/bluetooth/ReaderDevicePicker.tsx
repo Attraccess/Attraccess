@@ -3,7 +3,8 @@ import { Description, Label, Radio, RadioGroup } from '@heroui/react';
 import { useEffect, useRef, useState } from 'react';
 import { codeOf } from '../../matterApi';
 import { useMatterTranslations } from '../../i18n';
-import { scanBleReader, type BleReaderView, type ReaderScanDevice } from './bluetoothApi';
+import type { BleReaderView, ReaderScanDevice } from './bluetoothApi';
+import { scanReaderShared } from './sharedReaderScan';
 import type { CodeDiscriminator } from '../setupCodeDiscriminator';
 import { discriminatorMatches } from './matterServiceData';
 import { useReaderDeviceColumns } from './useReaderDeviceColumns';
@@ -77,7 +78,7 @@ export function ReaderDevicePicker({
     setScanning(true);
     setScanError(null);
     try {
-      const found = (await scanBleReader(id)).devices;
+      const found = (await scanReaderShared(id)).devices;
       if (mine !== latestScan.current) return;
       setDevices(found);
       const fitting = found.filter(matches);

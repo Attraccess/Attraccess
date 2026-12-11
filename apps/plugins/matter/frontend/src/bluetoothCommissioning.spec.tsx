@@ -715,6 +715,28 @@ describe('the browser path', () => {
     expect(screen.queryByTestId('matter-bluetooth-carrier-switch')).not.toBeInTheDocument();
   });
 
+  it('shows the running scan, not "busy", when the reader is chosen again while it scans', async () => {
+    const { MatterApiError } = await import('./matterApi');
+    chromium(async () => undefined);
+    let finish: (value: unknown) => void = () => undefined;
+    // The reader holds one job: a second scan while the first runs is refused as busy.
+    bluetooth.scanBleReader
+      .mockReturnValueOnce(new Promise((resolve) => (finish = resolve)))
+      .mockRejectedValue(new MatterApiError('busy', 409, 'carrier_reader_busy'));
+    const user = await openBluetoothStep();
+    await user.click(screen.getByTestId('matter-bluetooth-carrier-switch'));
+    await waitFor(() => expect(bluetooth.scanBleReader).toHaveBeenCalledTimes(1), SLOW);
+    // Back to this browser and to the reader again: the picker mounts anew while its scan still runs.
+    await user.click(screen.getByTestId('matter-bluetooth-carrier-switch'));
+    await user.click(screen.getByTestId('matter-bluetooth-carrier-switch'));
+    finish({
+      devices: [{ address: DEVICE, addressType: 'random', rssi: -58, discriminator: fitting, vendorId: 1, productId: 2 }],
+    });
+    expect(await screen.findByTestId(`matter-reader-device-${DEVICE}`, {}, SLOW)).toBeInTheDocument();
+    expect(screen.queryByTestId('matter-reader-scan-error')).not.toBeInTheDocument();
+    expect(bluetooth.scanBleReader).toHaveBeenCalledTimes(1);
+  });
+
   it('warns that a non-Chromium browser with Web Bluetooth is best effort', async () => {
     chromium(async () => undefined);
     Object.defineProperty(navigator, 'userAgentData', { configurable: true, value: undefined });
