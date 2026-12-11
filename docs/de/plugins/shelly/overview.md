@@ -140,7 +140,8 @@ es nutzen (jeweils ein Link zum Knoten im Flow-Editor), darunter die gelöschten
 Es zählen nur die eigenen Flows der Ressource, auch ausgeschaltete; globale Flows nicht. Außer dem Knoten verbindet
 nichts ein Gerät mit einer Ressource. Ob ein Gerät online ist, ergibt eine kurze Anfrage an das Gerät (`GET /shelly`,
 höchstens 3 Sekunden, höchstens vier Geräte gleichzeitig). Die Antwort gilt 30 Sekunden, und die Kachel aktualisiert
-sich alle 30 Sekunden.
+sich alle 30 Sekunden. Lässt sich die Kachel nicht aktualisieren, zeigt sie für jedes Gerät **Status unbekannt** statt des
+letzten Ergebnisses; das zählt nicht als Problem.
 
 ## MQTT
 

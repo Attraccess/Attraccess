@@ -130,7 +130,8 @@ it (each a link to its node in the flow editor), and below them the deleted devi
 Only the resource's own flows count, switched-off flows included; global flows do not. Nothing links a device to a
 resource apart from the node. Whether a device is online comes from a short request to the device (`GET /shelly`, at
 most 3 seconds, at most four devices at once). The answer is kept for 30 seconds, and the tile refreshes every 30
-seconds.
+seconds. If the tile cannot be refreshed, it shows **Status unknown** for every device instead of the last
+result; that is not counted as a problem.
 
 ## MQTT
 
