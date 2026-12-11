@@ -1234,5 +1234,44 @@
     "save": "Schwellen speichern",
     "saved": "Schwellen gespeichert",
     "saveError": "Die Schwellen konnten nicht gespeichert werden"
+  },
+  "resource": {
+    "title": "Matter-Geräte",
+    "online": "Online",
+    "unknown": "Status unbekannt",
+    "offlineOf": "{{count}} von {{total}} offline",
+    "problems": {
+      "one": "{{count}} Problem",
+      "many": "{{count}} Probleme"
+    },
+    "deviceCount": {
+      "one": "{{count}} Gerät",
+      "many": "{{count}} Geräte"
+    },
+    "unreachable": "{{name}} nicht erreichbar",
+    "faulted": "{{name}} meldet einen Fehler",
+    "stale": "{{name}} hat sich nicht rechtzeitig gemeldet",
+    "battery": "Batterie von {{name}} braucht Aufmerksamkeit",
+    "batteryPercent": "Ladung: {{percent}} %",
+    "batteryLevel": "Ladestand: {{level}}",
+    "lastContact": "Letzter Kontakt: {{time}}",
+    "fault": "Fehler: {{code}}",
+    "missingTitle": "Ein Flow nutzt ein Matter-Gerät, das nicht mehr in der Fabric ist",
+    "missingDetail": "Knoten {{id}} wird genutzt von {{flows}}.",
+    "openDevice": "Gerät öffnen",
+    "openDevices": "Matter-Geräte öffnen",
+    "openFlow": "Flow öffnen",
+    "since": "Seit {{time}}",
+    "usedBy": "Genutzt von",
+    "flow": "Flow „{{name}}“",
+    "flowWithoutName": "Flow #{{id}}",
+    "removed": "Knoten {{id}}: nicht mehr in der Fabric",
+    "sidecarUnavailable": "Der Matter-Sidecar ist nicht verbunden: Der Zustand der Geräte ist unbekannt.",
+    "list": "Matter-Geräte dieser Ressource",
+    "level": {
+      "ok": "OK",
+      "warning": "niedrig",
+      "critical": "kritisch"
+    }
   }
 }
