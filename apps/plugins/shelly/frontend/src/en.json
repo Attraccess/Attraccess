@@ -349,6 +349,7 @@
     "passwordMissing": "Admin password of {{name}} missing",
     "passwordRejected": "Admin password of {{name}} rejected",
     "passwordDetail": "The Shelly control node cannot switch the device until its admin password is stored.",
+    "passwordRejectedDetail": "The device refused the stored admin password. The Shelly control node cannot switch it until the current password is stored.",
     "missingTitle": "A flow uses a deleted Shelly device",
     "missingDetail": "Device #{{id}} is used by {{flows}}.",
     "openShelly": "Open Shelly devices",

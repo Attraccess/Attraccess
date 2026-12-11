@@ -42,7 +42,7 @@ function passwordItem(device: ShellyResourceDevice, problem: 'missing' | 'reject
     id: `password-${device.deviceId}`,
     severity: 'warning',
     title: t(problem === 'missing' ? 'resource.passwordMissing' : 'resource.passwordRejected', { name: device.name }),
-    detail: t('resource.passwordDetail'),
+    detail: t(problem === 'missing' ? 'resource.passwordDetail' : 'resource.passwordRejectedDetail'),
     action: { label: t('resource.openShelly'), href: SHELLY_PATH },
   } satisfies ResourceAttentionItem;
 }

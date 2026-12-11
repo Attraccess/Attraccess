@@ -91,6 +91,8 @@ it('puts an offline device first, in red, with the probe error', async () => {
       id: 'password-8',
       severity: 'warning',
       title: 'Admin password of Lathe rejected',
+      detail:
+        'The device refused the stored admin password. The Shelly control node cannot switch it until the current password is stored.',
       action: { label: 'Open Shelly devices', href: '/shelly' },
     }),
   ]);
@@ -108,6 +110,9 @@ it('warns about a missing password and a deleted device, linking to the flow', a
     ['password-7', 'Admin password of Saw missing', '/shelly'],
     ['missing-12', 'A flow uses a deleted Shelly device', flow.href],
   ]);
+  expect(state.attention?.[0].detail).toBe(
+    'The Shelly control node cannot switch the device until its admin password is stored.',
+  );
   expect(state.attention?.[1].detail).toBe('Device #12 is used by Flow "Main", Flow #9.');
 });
 
