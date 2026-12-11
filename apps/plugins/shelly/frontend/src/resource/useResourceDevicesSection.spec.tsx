@@ -1,4 +1,9 @@
-import type { ResourceSectionState } from '@attraccess/plugins-frontend-sdk';
+import {
+  RESOURCE_OVERVIEW_SLOT,
+  type AttraccessFrontendPluginAuthData,
+  type ResourceOverviewContribution,
+  type ResourceSectionState,
+} from '@attraccess/plugins-frontend-sdk';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, renderHook, screen, waitFor } from '@testing-library/react';
 import type { PropsWithChildren } from 'react';
@@ -69,31 +74,32 @@ it('reports devices that answer as online with a link to the Shelly page', async
   expect(fetch).toHaveBeenCalledWith(expect.stringContaining('/api/shelly/resources/4/devices'), expect.anything());
 });
 
-it('puts an offline device first, in red, with the probe error', async () => {
+it('puts an offline device first, in red, with its address, linking to the device on the Shelly page', async () => {
   const state = await section(
     devices({
       devices: [
-        device({ reachability: 'offline', probeError: 'the device did not answer in time' }),
-        device({ deviceId: 8, name: 'Lathe', authState: 'required', adminPasswordState: 'rejected' }),
+        device({ reachability: 'offline', probeError: 'probe of http://192.0.2.7/shelly failed: timeout' }),
+        device({ deviceId: 8, name: 'Lathe 2', authState: 'required', adminPasswordState: 'rejected' }),
       ],
     }),
   );
-  expect(state.summary).toEqual({ value: '1 of 2 offline', hint: 'Saw, Lathe', tone: 'danger', count: 2 });
+  expect(state.summary).toEqual({ value: '1 of 2 offline', hint: 'Saw, Lathe 2', tone: 'danger', count: 2 });
   expect(state.attention).toEqual([
     {
       id: 'offline-7',
       severity: 'danger',
-      title: 'Shelly Saw not reachable',
-      detail: 'the device did not answer in time',
-      action: { label: 'Open Shelly devices', href: '/shelly' },
+      title: 'Saw not reachable',
+      // Not the probe's English error text.
+      detail: 'No answer from 192.0.2.7.',
+      action: { label: 'Open Shelly devices', href: '/shelly?devices.q=Saw' },
     },
     expect.objectContaining({
       id: 'password-8',
       severity: 'warning',
-      title: 'Admin password of Lathe rejected',
+      title: 'Admin password of Lathe 2 rejected',
       detail:
         'The device refused the stored admin password. The Shelly control node cannot switch it until the current password is stored.',
-      action: { label: 'Open Shelly devices', href: '/shelly' },
+      action: { label: 'Open Shelly devices', href: '/shelly?devices.q=Lathe%202' },
     }),
   ]);
 });
@@ -107,7 +113,7 @@ it('warns about a missing password and a deleted device, linking to the flow', a
   );
   expect(state.summary).toEqual({ value: '2 problems', hint: 'Saw', tone: 'warning', count: 2 });
   expect(state.attention?.map((item) => [item.id, item.title, item.action?.href])).toEqual([
-    ['password-7', 'Admin password of Saw missing', '/shelly'],
+    ['password-7', 'Admin password of Saw missing', '/shelly?devices.q=Saw'],
     ['missing-12', 'A flow uses a deleted Shelly device', flow.href],
   ]);
   expect(state.attention?.[0].detail).toBe(
@@ -180,14 +186,27 @@ it('is empty without Shelly use, after a failed lookup and without permission', 
 it('keeps polling every 30 s after a failed first lookup, so an offline device still shows up', async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   try {
-    vi.stubGlobal('fetch', vi.fn().mockRejectedValueOnce(new Error('Unavailable')));
+    // The fake clock also moves with real time here, so each call's time is recorded rather than counted at 29 999 ms.
+    const calledAt: number[] = [];
+    const record = () => calledAt.push(Date.now());
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementationOnce(async () => {
+        record();
+        throw new Error('Unavailable');
+      }),
+    );
     const { result } = mount();
     await waitFor(() => expect(result.current).toEqual({ isEmpty: true }));
-    vi.mocked(fetch).mockResolvedValue(
-      new Response(JSON.stringify(devices({ devices: [device({ reachability: 'offline' })] }))),
-    );
+    vi.mocked(fetch).mockImplementation(async () => {
+      record();
+      return new Response(JSON.stringify(devices({ devices: [device({ reachability: 'offline' })] })));
+    });
     await vi.advanceTimersByTimeAsync(30_000);
     await waitFor(() => expect(result.current.summary?.value).toBe('1 of 1 offline'));
+    expect(calledAt).toHaveLength(2);
+    // No refetch at 29 999 ms: the second lookup comes a full poll interval after the first.
+    expect(calledAt[1] - calledAt[0]).toBeGreaterThanOrEqual(30_000);
   } finally {
     vi.useRealTimers();
   }
@@ -207,18 +226,48 @@ it('does not poll a resource whose flows use no Shelly', async () => {
 it('lists every device with its state and flows in the drawer', async () => {
   respond(devices({ missing: [{ deviceId: 12, flows: [flow] }] }));
   render(<ResourceDevices resourceId={4} access={access} />, { wrapper });
-  expect(await screen.findByText('Saw')).toBeTruthy();
+  const link = await screen.findByRole('link', { name: 'Saw: Open on the Shelly page' });
+  expect(link.getAttribute('href')).toBe('/shelly?devices.q=Saw');
   expect(screen.getByText('Online')).toBeTruthy();
+  expect(screen.getByText(/^Last checked: .*2030/)).toBeTruthy();
   expect(screen.getByText('Deleted device #12')).toBeTruthy();
   expect(screen.getAllByRole('link', { name: 'Flow "Main"' })).toHaveLength(2);
 });
 
-it('contributes a manager section', () => {
-  const [contribution] = new ShellyPlugin().getSlotContributions?.() ?? [];
+function contributionOf(plugin: ShellyPlugin): ResourceOverviewContribution {
+  const [contribution] = plugin.getSlotContributions?.() ?? [];
+  return contribution as ResourceOverviewContribution;
+}
+
+const signedIn = (effectivePermissions: string[]) =>
+  ({ authToken: 'token', user: { id: 1 }, effectivePermissions }) as unknown as AttraccessFrontendPluginAuthData;
+
+it('contributes a manager section to the resource overview', () => {
+  const contribution = contributionOf(new ShellyPlugin());
   expect(contribution).toMatchObject({
+    slotId: RESOURCE_OVERVIEW_SLOT,
     key: 'shelly-resource-devices',
     zone: 'manage',
     audience: 'managers',
     title: 'Shelly devices',
   });
+  expect(contribution.icon).toBeTruthy();
+  expect(typeof contribution.render).toBe('function');
+});
+
+it('reads the devices only for a user who may update resources', async () => {
+  const plugin = new ShellyPlugin();
+  const contribution = contributionOf(plugin);
+  respond(devices());
+
+  plugin.onApiAuthStateChange(signedIn(['resources.read']));
+  const denied = renderHook(() => contribution.useSection?.({ resourceId: 4 }), { wrapper });
+  expect(denied.result.current).toEqual({ isEmpty: true });
+  expect(fetch).not.toHaveBeenCalled();
+  denied.unmount();
+
+  plugin.onApiAuthStateChange(signedIn(['resources.update']));
+  const allowedSection = renderHook(() => contribution.useSection?.({ resourceId: 4 }), { wrapper });
+  await waitFor(() => expect(allowedSection.result.current?.summary?.value).toBe('Online'));
+  expect(fetch).toHaveBeenCalledWith(expect.stringContaining('/api/shelly/resources/4/devices'), expect.anything());
 });

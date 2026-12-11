@@ -9,12 +9,19 @@ import type {
   ShellyResourceDevices,
   ShellyResourceFlowUse,
 } from '../../../resource-devices-types';
+import { needsAdminPassword } from '../api';
 
 export interface SectionText {
   t: (key: string, data?: Record<string, unknown>) => string;
 }
 
-export const SHELLY_PATH = '/shelly';
+const SHELLY_PATH = '/shelly';
+
+/**
+ * The Shelly page with its device table searched for one device by name (the table's search lives in `devices.q`, its
+ * `urlPrefix` being `devices`).
+ */
+export const deviceHref = (name: string) => `${SHELLY_PATH}?devices.q=${encodeURIComponent(name)}`;
 
 /** Each flow once, at its first node: a flow that names the device in several nodes is still one flow. */
 export function distinctFlows(flows: ShellyResourceFlowUse[]): ShellyResourceFlowUse[] {
@@ -34,17 +41,17 @@ export function flowLabel(flow: ShellyResourceFlowUse, { t }: SectionText): stri
     : t('resource.flowWithoutName', { id: flow.flowId ?? '?' });
 }
 
-/** A protected device the control node cannot switch: no usable admin password is stored. */
-export const passwordProblem = (device: ShellyResourceDevice): 'missing' | 'rejected' | null =>
-  device.authState === 'required' && device.adminPasswordState !== 'stored' ? device.adminPasswordState : null;
+/** A protected device the control node cannot switch, and why: no admin password stored, or a rejected one. */
+const passwordProblem = (device: ShellyResourceDevice): 'missing' | 'rejected' | null =>
+  needsAdminPassword(device) ? (device.adminPasswordState as 'missing' | 'rejected') : null;
 
 function offlineItem(device: ShellyResourceDevice, { t }: SectionText): ResourceAttentionItem {
   return {
     id: `offline-${device.deviceId}`,
     severity: 'danger',
     title: t('resource.notReachable', { name: device.name }),
-    detail: device.probeError ?? undefined,
-    action: { label: t('resource.openShelly'), href: SHELLY_PATH },
+    detail: t('resource.notReachableDetail', { ip: device.ipAddress }),
+    action: { label: t('resource.openShelly'), href: deviceHref(device.name) },
   };
 }
 
@@ -54,7 +61,7 @@ function passwordItem(device: ShellyResourceDevice, problem: 'missing' | 'reject
     severity: 'warning',
     title: t(problem === 'missing' ? 'resource.passwordMissing' : 'resource.passwordRejected', { name: device.name }),
     detail: t(problem === 'missing' ? 'resource.passwordDetail' : 'resource.passwordRejectedDetail'),
-    action: { label: t('resource.openShelly'), href: SHELLY_PATH },
+    action: { label: t('resource.openShelly'), href: deviceHref(device.name) },
   } satisfies ResourceAttentionItem;
 }
 

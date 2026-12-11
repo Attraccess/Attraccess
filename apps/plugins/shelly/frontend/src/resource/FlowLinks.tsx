@@ -8,7 +8,7 @@ export function FlowLinks({ flows }: Readonly<{ flows: ShellyResourceFlowUse[] }
   const { t } = useShellyTranslations();
   return (
     <span className="sh:text-muted">
-      {t('resource.usedBy')}:{' '}
+      {t('resource.usedBy')}{' '}
       {distinctFlows(flows).map((flow, index) => (
         <span key={flow.nodeId}>
           {index > 0 && ', '}

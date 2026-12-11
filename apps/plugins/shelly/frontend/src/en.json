@@ -345,7 +345,8 @@
       "one": "{{count}} device",
       "many": "{{count}} devices"
     },
-    "notReachable": "Shelly {{name}} not reachable",
+    "notReachable": "{{name}} not reachable",
+    "notReachableDetail": "No answer from {{ip}}.",
     "passwordMissing": "Admin password of {{name}} missing",
     "passwordRejected": "Admin password of {{name}} rejected",
     "passwordDetail": "The Shelly control node cannot switch the device until its admin password is stored.",
@@ -359,8 +360,8 @@
       "offline": "Offline",
       "unknown": "Status unknown"
     },
-    "checked": "Checked {{time}}",
-    "usedBy": "Used by",
+    "checked": "Last checked: {{time}}",
+    "usedBy": "Used by:",
     "flow": "Flow \"{{name}}\"",
     "flowWithoutName": "Flow #{{id}}",
     "deleted": "Deleted device #{{id}}",

@@ -345,13 +345,14 @@
       "one": "{{count}} Gerät",
       "many": "{{count}} Geräte"
     },
-    "notReachable": "Shelly {{name}} nicht erreichbar",
+    "notReachable": "{{name}} nicht erreichbar",
+    "notReachableDetail": "Keine Antwort von {{ip}}.",
     "passwordMissing": "Admin-Passwort von {{name}} fehlt",
     "passwordRejected": "Admin-Passwort von {{name}} abgelehnt",
     "passwordDetail": "Der Knoten „Shelly control“ kann das Gerät erst schalten, wenn sein Admin-Passwort gespeichert ist.",
     "passwordRejectedDetail": "Das Gerät lehnt das gespeicherte Admin-Passwort ab. Der Knoten „Shelly control“ kann es erst schalten, wenn das aktuelle Passwort gespeichert ist.",
     "missingTitle": "Ein Flow nutzt ein gelöschtes Shelly-Gerät",
-    "missingDetail": "Gerät #{{id}} wird genutzt von {{flows}}.",
+    "missingDetail": "Gerät #{{id}} wird von {{flows}} genutzt.",
     "openShelly": "Shelly-Geräte öffnen",
     "openFlow": "Flow öffnen",
     "state": {
@@ -359,8 +360,8 @@
       "offline": "Offline",
       "unknown": "Status unbekannt"
     },
-    "checked": "Geprüft {{time}}",
-    "usedBy": "Genutzt von",
+    "checked": "Zuletzt geprüft: {{time}}",
+    "usedBy": "Verwendet in:",
     "flow": "Flow „{{name}}“",
     "flowWithoutName": "Flow #{{id}}",
     "deleted": "Gelöschtes Gerät #{{id}}",

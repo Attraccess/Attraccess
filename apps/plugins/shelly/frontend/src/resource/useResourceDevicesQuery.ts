@@ -1,8 +1,8 @@
-import { createPluginApiClient, PluginApiError } from '@attraccess/plugins-frontend-sdk';
+import { PluginApiError } from '@attraccess/plugins-frontend-sdk';
 import { useQuery } from '@tanstack/react-query';
 import type { ShellyResourceDevices } from '../../../resource-devices-types';
+import { getResourceDevices } from '../api';
 
-const api = createPluginApiClient('/api/shelly');
 /** The server caches each device's probe for as long, so polling faster would not show anything newer. */
 export const POLL_MS = 30_000;
 
@@ -20,7 +20,7 @@ export const isAccessDenied = (error: unknown) =>
 export function useResourceDevicesQuery(resourceId: number, enabled = true) {
   return useQuery({
     queryKey: ['shelly', 'resource-devices', resourceId],
-    queryFn: ({ signal }) => api.request<ShellyResourceDevices>(`/resources/${resourceId}/devices`, { signal }),
+    queryFn: ({ signal }) => getResourceDevices(resourceId, signal),
     enabled,
     staleTime: POLL_MS,
     refetchInterval: ({ state }) => {
