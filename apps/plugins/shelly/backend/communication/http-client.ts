@@ -53,6 +53,12 @@ export class ShellyHttpStatusError extends Error {
   }
 }
 
+/** Per-call transport options. */
+export interface ShellyRequestOptions {
+  /** How long to wait for the device; the shared default otherwise. */
+  timeoutMs?: number;
+}
+
 /** A JSON reply and whether the device asked for (and accepted) credentials to give it. */
 export interface ShellyJsonResponse {
   json: unknown;
@@ -61,8 +67,8 @@ export interface ShellyJsonResponse {
 
 @Injectable()
 export class ShellyHttpClient {
-  async getJson(url: string, credentials: DeviceAuth): Promise<unknown> {
-    return (await this.request(url, { method: 'GET', credentials })).json;
+  async getJson(url: string, credentials: DeviceAuth, options: ShellyRequestOptions = {}): Promise<unknown> {
+    return (await this.request(url, { method: 'GET', credentials, timeoutMs: options.timeoutMs })).json;
   }
 
   async postJson(url: string, body: unknown, credentials: DeviceAuth): Promise<unknown> {
@@ -76,10 +82,10 @@ export class ShellyHttpClient {
 
   private async request(
     url: string,
-    options: { method: 'GET' | 'POST'; body?: unknown; credentials: DeviceAuth },
+    options: { method: 'GET' | 'POST'; body?: unknown; credentials: DeviceAuth; timeoutMs?: number },
   ): Promise<ShellyJsonResponse> {
     validateShellyUrl(url);
-    const requestOptions = this.buildFetchOptions(options.method, options.body);
+    const requestOptions = this.buildFetchOptions(options.method, options.body, options.timeoutMs);
     let response = await send(url, requestOptions);
     const authenticated = response.status === 401 && !!options.credentials.currentPassword;
 
@@ -100,10 +106,10 @@ export class ShellyHttpClient {
       // Without the query string: a Gen1 password change carries the new password there.
       throw new ShellyHttpStatusError(url, response.status);
     }
-    return { json: await response.json(), authenticated };
+    return { json: await readJson(url, response), authenticated };
   }
 
-  private buildFetchOptions(method: 'GET' | 'POST', body: unknown): RequestInit {
+  private buildFetchOptions(method: 'GET' | 'POST', body: unknown, timeoutMs = REQUEST_TIMEOUT_MS): RequestInit {
     const headers: Record<string, string> = { Accept: 'application/json' };
     if (body !== undefined) {
       headers['Content-Type'] = 'application/json';
@@ -111,7 +117,7 @@ export class ShellyHttpClient {
     return {
       method,
       redirect: 'error',
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeoutMs),
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
     };
@@ -139,11 +145,36 @@ export class ShellyHttpClient {
   }
 }
 
-/** The device could not be reached at all (no answer, connection refused or reset, timeout). */
+/**
+ * The device could not be reached at all (no answer, connection refused or reset, timeout). `timedOut` tells a request
+ * that went out but got no answer in time (the device may have acted on it) apart from one that never reached it.
+ */
 export class ShellyNetworkError extends Error {
-  constructor(message: string, options?: { cause?: unknown }) {
+  readonly timedOut: boolean;
+
+  constructor(message: string, options?: { cause?: unknown; timedOut?: boolean }) {
     super(message, options);
     this.name = 'ShellyNetworkError';
+    this.timedOut = options?.timedOut ?? false;
+  }
+}
+
+/** A DOMException, which is not always an Error instance. */
+function isTimeout(err: unknown): boolean {
+  const name = (err as { name?: unknown } | null)?.name;
+  return name === 'TimeoutError' || name === 'AbortError';
+}
+
+/** The reply body; a timeout while it arrives is the same network failure as one before the headers. */
+async function readJson(url: string, response: Response): Promise<unknown> {
+  try {
+    return await response.json();
+  } catch (err) {
+    if (!isTimeout(err)) throw err;
+    throw new ShellyNetworkError(`Shelly request ${redactUrl(url)} failed: ${networkFailureReason(err)}`, {
+      cause: err,
+      timedOut: true,
+    });
   }
 }
 
@@ -157,14 +188,13 @@ async function send(url: string, init: RequestInit): Promise<Response> {
   } catch (err) {
     throw new ShellyNetworkError(`Shelly request ${redactUrl(url)} failed: ${networkFailureReason(err)}`, {
       cause: err,
+      timedOut: isTimeout(err),
     });
   }
 }
 
 function networkFailureReason(err: unknown): string {
-  // A DOMException, which is not always an Error instance.
-  const name = (err as { name?: unknown } | null)?.name;
-  if (name === 'TimeoutError' || name === 'AbortError') {
+  if (isTimeout(err)) {
     return 'the device did not answer in time';
   }
   const cause = err instanceof Error ? (err.cause as { code?: unknown; message?: unknown } | undefined) : undefined;

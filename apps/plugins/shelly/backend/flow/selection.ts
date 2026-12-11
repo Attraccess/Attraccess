@@ -31,7 +31,8 @@ export function parseSelection(data: ControlConfig): ControlSelection {
   const component =
     data.component !== null && typeof data.component === 'object' ? (data.component as Record<string, unknown>) : {};
   const kind = controlKind(component.kind);
-  const componentId = Number.isInteger(component.id) && (component.id as number) >= 0 ? (component.id as number) : null;
+  const componentId =
+    Number.isSafeInteger(component.id) && (component.id as number) >= 0 ? (component.id as number) : null;
   const action = kind?.actions.some((candidate) => candidate.id === data.action) ? (data.action as string) : null;
   return { deviceId: deviceIdOf(data), kind, componentId, action };
 }

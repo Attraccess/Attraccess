@@ -14,6 +14,8 @@ export interface SchemaInput {
   selection: ControlSelection;
   /** The chosen device's components of the chosen kind; null when the device could not be read. */
   componentIds: number[] | null;
+  /** The saved device is no longer in the registry. */
+  deviceDeleted?: boolean;
 }
 
 const NOT_SELECTED: Localized = { en: 'Not selected', de: 'Nicht ausgewählt' };
@@ -46,31 +48,56 @@ function deviceProperty(devices: DeviceOption[]) {
   };
 }
 
-/** The component ids to offer: the device's, or only the stored one while the device cannot be read. */
-function componentIdProperty(kind: ShellyControlKind | null, selection: ControlSelection, ids: number[] | null) {
-  const offered = ids ?? (selection.componentId === null ? [] : [selection.componentId]);
-  const description: Localized | undefined =
-    ids === null
-      ? selection.deviceId === null
-        ? undefined
-        : {
-            en: 'The device cannot be read now: only the saved choice is shown.',
-            de: 'Das Gerät ist gerade nicht lesbar: Nur die gespeicherte Auswahl wird angezeigt.',
-          }
-      : ids.length === 0
-        ? { en: 'This device has no such output.', de: 'Dieses Gerät hat keinen solchen Ausgang.' }
-        : undefined;
+const COMPONENT_NOTES = {
+  deviceDeleted: {
+    en: 'The device was deleted from the registry: only the saved choice is shown.',
+    de: 'Das Gerät wurde aus der Registrierung entfernt: Nur die gespeicherte Auswahl wird angezeigt.',
+  },
+  unreadable: {
+    en: 'The device cannot be read now: only the saved choice is shown.',
+    de: 'Das Gerät ist gerade nicht lesbar: Nur die gespeicherte Auswahl wird angezeigt.',
+  },
+  outputGone: {
+    en: 'The device no longer reports this output.',
+    de: 'Das Gerät meldet diesen Ausgang nicht mehr.',
+  },
+  noOutputs: { en: 'This device has no such output.', de: 'Dieses Gerät hat keinen solchen Ausgang.' },
+} satisfies Record<string, Localized>;
+
+/** Why the output list is not simply the device's: deleted, unreadable, the saved output gone, or none at all. */
+function componentIdNote(input: SchemaInput): Localized | undefined {
+  const { selection, componentIds: ids } = input;
+  if (input.deviceDeleted) return COMPONENT_NOTES.deviceDeleted;
+  if (ids === null) return selection.deviceId === null ? undefined : COMPONENT_NOTES.unreadable;
+  if (selection.componentId !== null && !ids.includes(selection.componentId)) return COMPONENT_NOTES.outputGone;
+  return ids.length === 0 ? COMPONENT_NOTES.noOutputs : undefined;
+}
+
+/**
+ * The outputs to offer: the device's, plus the saved one when the device does not list it (only that one while the
+ * device cannot be read), so a saved choice never silently disappears from the form.
+ */
+function componentIdOptions(kind: ShellyControlKind, selection: ControlSelection, ids: number[] | null) {
+  const options = (ids ?? []).map((id) => option(id, kind.componentLabel(id)));
+  const saved = selection.componentId;
+  if (saved === null || ids?.includes(saved)) return options;
+  const label = kind.componentLabel(saved);
+  const gone = { en: `${label.en} (not on the device)`, de: `${label.de} (nicht am Gerät)` };
+  return [...options, option(saved, ids === null ? label : gone)];
+}
+
+function componentIdProperty(input: SchemaInput) {
+  const { selection, componentIds: ids } = input;
   return {
     type: 'integer',
-    ...titled({ en: 'Output', de: 'Ausgang' }, description),
-    oneOf: kind ? offered.map((id) => option(id, kind.componentLabel(id))) : [],
+    ...titled({ en: 'Output', de: 'Ausgang' }, componentIdNote(input)),
+    oneOf: selection.kind ? componentIdOptions(selection.kind, selection, ids) : [],
     ...(ids?.length === 1 ? { default: ids[0] } : {}),
     refreshesSchema: true,
   };
 }
 
 function componentProperty(input: SchemaInput) {
-  const { selection } = input;
   return {
     type: 'object',
     ...titled({ en: 'Component', de: 'Komponente' }),
@@ -83,7 +110,7 @@ function componentProperty(input: SchemaInput) {
         ...(CONTROL_KINDS.length === 1 ? { default: CONTROL_KINDS[0].kind } : {}),
         refreshesSchema: true,
       },
-      id: componentIdProperty(selection.kind, selection, input.componentIds),
+      id: componentIdProperty(input),
     },
   };
 }

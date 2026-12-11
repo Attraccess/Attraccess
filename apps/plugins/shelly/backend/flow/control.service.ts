@@ -20,6 +20,9 @@ import { FAILURE_BEHAVIORS, failureBehaviorOf, parseSelection, type ControlConfi
 
 type ReadyDevice = ShellyDevice & { generation: number };
 
+/** The editor's status read: short, so an offline device does not hold up the node's form. */
+export const EDITOR_STATUS_TIMEOUT_MS = 3000;
+
 /** The node's selection once every part is there. */
 interface CompleteSelection {
   deviceId: number;
@@ -39,7 +42,9 @@ function completeSelection(config: ControlConfig): CompleteSelection {
 /** A failure of the device call, as the node reports it. */
 function controlFailure(error: unknown): ShellyControlError | null {
   if (error instanceof ShellyControlError) return error;
-  if (error instanceof ShellyNetworkError) return new ShellyControlError('unreachable', error.message);
+  if (error instanceof ShellyNetworkError) {
+    return new ShellyControlError(error.timedOut ? 'timeout' : 'unreachable', error.message);
+  }
   if (error instanceof AdminPasswordUnavailableException) {
     const reason = error.problem === 'missing' ? 'password-missing' : 'password-rejected';
     return new ShellyControlError(reason, error.message);
@@ -57,11 +62,11 @@ export class ShellyFlowControlService {
   ) {}
 
   /** The ids of a kind's components the device has now; null when it cannot be read. */
-  async componentIds(device: ShellyDevice, kind: ShellyControlKind): Promise<number[] | null> {
+  async componentIds(device: ShellyDevice, kind: ShellyControlKind, timeoutMs?: number): Promise<number[] | null> {
     if (device.generation === null) return null;
     try {
       const status = await this.credentials.callDevice(device as ReadyDevice, (target) =>
-        this.deviceApi.getStatus(target),
+        this.deviceApi.getStatus(target, { timeoutMs }),
       );
       return kind.componentIds(device.generation, status);
     } catch {
@@ -80,11 +85,12 @@ export class ShellyFlowControlService {
     const device = devices.find((candidate) => candidate.id === selection.deviceId);
     // A lone kind is the editor's default before anything is saved.
     const kind = selection.kind ?? (CONTROL_KINDS.length === 1 ? CONTROL_KINDS[0] : null);
-    const componentIds = device && kind ? await this.componentIds(device, kind) : null;
+    const componentIds = device && kind ? await this.componentIds(device, kind, EDITOR_STATUS_TIMEOUT_MS) : null;
     return editorSchema({
       devices: devices.map(({ id, name, model }) => ({ id, name, model })),
       selection,
       componentIds,
+      deviceDeleted: selection.deviceId !== null && !device,
     });
   }
 
@@ -153,13 +159,13 @@ export class ShellyFlowControlService {
     const device = await this.requireDevice(selection.deviceId);
     const { kind, componentId, action } = selection;
     try {
-      const result = await this.credentials.callDevice(device, (target) =>
+      const state = await this.credentials.callDevice(device, (target) =>
         kind.run(this.http, target, componentId, action),
       );
       return {
         payload: {
           ...input,
-          shelly: { deviceId: device.id, component: { kind: kind.kind, id: componentId }, action, on: result.on },
+          shelly: { deviceId: device.id, component: { kind: kind.kind, id: componentId }, action, ...state },
         },
         outputHandle: 'output',
       };

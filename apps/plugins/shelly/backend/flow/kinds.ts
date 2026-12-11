@@ -14,10 +14,11 @@ export interface ControlTarget extends DeviceCredentials {
   generation: number;
 }
 
-/** What the device reported after the action: the output state, when it says. */
-export interface ControlResult {
-  on: boolean | null;
-}
+/**
+ * What the device reported after the action, in the kind's own terms; the node spreads it into `payload.shelly` next to
+ * the device, component and action (a switch reports `{ on }`).
+ */
+export type ControlState = Record<string, unknown>;
 
 export interface ShellyControlKind {
   kind: string;
@@ -28,7 +29,7 @@ export interface ShellyControlKind {
   /** The ids of this kind's components in a status read (Gen1 `/status`, Gen2+ `Shelly.GetStatus`). */
   componentIds(generation: number, status: unknown): number[];
   /** Sends one action. Never retried: a toggle is not idempotent. */
-  run(http: ShellyHttpClient, target: ControlTarget, id: number, action: string): Promise<ControlResult>;
+  run(http: ShellyHttpClient, target: ControlTarget, id: number, action: string): Promise<ControlState>;
 }
 
 const record = (value: unknown): Record<string, unknown> =>
@@ -53,12 +54,17 @@ function gen1RelayIds(status: unknown): number[] {
 
 type SwitchAction = 'on' | 'off' | 'toggle';
 
+/** A switch's state after the action: whether the output is on, null when the device does not say. */
+interface SwitchState extends ControlState {
+  on: boolean | null;
+}
+
 async function runSwitch(
   http: ShellyHttpClient,
   target: ControlTarget,
   id: number,
   action: SwitchAction,
-): Promise<ControlResult> {
+): Promise<SwitchState> {
   const base = `http://${target.ipAddress}`;
   if (target.generation === 1) {
     // Gen1 answers with the relay's state after the change.

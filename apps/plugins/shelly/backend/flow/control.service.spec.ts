@@ -5,7 +5,7 @@ import { DeviceCredentialsService } from '../devices/credentials/service';
 import type { DeviceRegistryService } from '../devices/registry/service';
 import type { ShellyDevice } from '../devices/registry/storage';
 import { createShellyControlNode } from './control-node';
-import { ShellyFlowControlService } from './control.service';
+import { EDITOR_STATUS_TIMEOUT_MS, ShellyFlowControlService } from './control.service';
 import { ShellyControlError } from './errors';
 
 const secrets = {
@@ -100,6 +100,7 @@ describe('Shelly control: switching', () => {
     devices = [device({ generation: 1 })];
     fetchMock.mockResolvedValueOnce(json({ ison: action !== 'off' }));
     const result = await service.execute(node({ deviceId: 7, component: { kind: 'switch', id: 1 }, action }), {});
+    expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock).toHaveBeenCalledWith(
       `http://192.0.2.7/relay/1?turn=${action}`,
       expect.objectContaining({ method: 'GET' }),
@@ -119,6 +120,7 @@ describe('Shelly control: switching', () => {
     expect(fetchMock.mock.calls[3][1].headers.Authorization).toBe(
       `Basic ${Buffer.from('admin:pw').toString('base64')}`,
     );
+    expect(fetchMock).toHaveBeenCalledTimes(4);
   });
 });
 
@@ -138,6 +140,15 @@ describe('Shelly control: failures', () => {
     expect(error.reason).toBe('unreachable');
     expect(service.failureKind(error)).toBe('transport-dispatch');
     // A toggle is not idempotent: never retried.
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('a request without an answer in time is an acknowledgement timeout, sent once', async () => {
+    fetchMock.mockRejectedValue(new DOMException('The operation timed out.', 'TimeoutError'));
+    const error = await failure(service.execute(switchNode('toggle'), {}));
+    expect(error.reason).toBe('timeout');
+    // The device may have switched: the run must not read this as "never sent".
+    expect(service.failureKind(error)).toBe('acknowledgement-timeout');
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
@@ -181,11 +192,47 @@ describe('Shelly control: failures', () => {
       service.execute(node({ deviceId: 7, component: { kind: 'switch', id: 3 }, action: 'on' }), {}),
     );
     expect(error).toMatchObject({ reason: 'no-such-component', message: 'Shelly device "Saw" has no Switch 3.' });
+    // The second call reads the status; the action is never sent again.
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock.mock.calls[1][0]).toBe('http://192.0.2.7/rpc/Shelly.GetStatus');
   });
 
   it('another device error keeps its message', async () => {
     fetchMock.mockResolvedValueOnce(json({}, 500)).mockResolvedValueOnce(json({ 'switch:0': {} }));
-    expect((await failure(service.execute(switchNode('on'), {}))).reason).toBe('device-error');
+    const error = await failure(service.execute(switchNode('on'), {}));
+    expect(error).toMatchObject({ reason: 'device-error', message: expect.stringContaining('HTTP 500') });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock.mock.calls[1][0]).toBe('http://192.0.2.7/rpc/Shelly.GetStatus');
+  });
+
+  describe('Gen1', () => {
+    beforeEach(() => {
+      devices = [device({ generation: 1 })];
+    });
+
+    it('an unreachable device is a transport failure, sent once', async () => {
+      fetchMock.mockRejectedValue(Object.assign(new TypeError('fetch failed'), { cause: { code: 'EHOSTUNREACH' } }));
+      const error = await failure(service.execute(switchNode('toggle'), {}));
+      expect([error.reason, service.failureKind(error)]).toEqual(['unreachable', 'transport-dispatch']);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('a protected device without a stored password fails without being called', async () => {
+      devices = [device({ generation: 1, authState: 'required' })];
+      expect((await failure(service.execute(switchNode('on'), {}))).reason).toBe('password-missing');
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('a relay the device does not have is named as such', async () => {
+      fetchMock.mockResolvedValueOnce(json({}, 404)).mockResolvedValueOnce(json({ relays: [{ ison: false }] }));
+      const error = await failure(
+        service.execute(node({ deviceId: 7, component: { kind: 'switch', id: 2 }, action: 'on' }), {}),
+      );
+      expect(error).toMatchObject({ reason: 'no-such-component', message: 'Shelly device "Saw" has no Switch 2.' });
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      expect(fetchMock.mock.calls[0][0]).toBe('http://192.0.2.7/relay/2?turn=on');
+      expect(fetchMock.mock.calls[1][0]).toBe('http://192.0.2.7/status');
+    });
   });
 
   it('an incomplete node is not configured', async () => {
@@ -265,6 +312,44 @@ describe('Shelly control: configuration', () => {
     const id = schema.properties.component.properties?.id;
     expect(id?.oneOf).toEqual([{ const: 2, title: 'Switch 2', translations: { de: { title: 'Schalter 2' } } }]);
     expect(id?.description).toMatch(/cannot be read/);
+  });
+
+  it('reads the device for the editor with a short timeout', async () => {
+    const timeout = jest.spyOn(AbortSignal, 'timeout');
+    fetchMock.mockResolvedValueOnce(json({ 'switch:0': {} }));
+    await editor({ deviceId: 7 });
+    expect(timeout).toHaveBeenCalledWith(EDITOR_STATUS_TIMEOUT_MS);
+    expect(EDITOR_STATUS_TIMEOUT_MS).toBe(3000);
+    timeout.mockRestore();
+  });
+
+  it('says so when the saved device was deleted from the registry', async () => {
+    const schema = await editor({ ...switchNode('on').data, deviceId: 99 });
+    const id = schema.properties.component.properties?.id as SchemaProperty & {
+      translations: { de: { description: string } };
+    };
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(id.oneOf?.map((entry) => entry.const)).toEqual([0]);
+    expect(id.description).toBe('The device was deleted from the registry: only the saved choice is shown.');
+    expect(id.translations.de.description).toMatch(/aus der Registrierung entfernt/);
+  });
+
+  it('keeps a saved output the device no longer reports, marked as such', async () => {
+    fetchMock.mockResolvedValueOnce(json({ 'switch:0': {} }));
+    const schema = await editor(switchNode('on', { component: { kind: 'switch', id: 2 } }).data);
+    const id = schema.properties.component.properties?.id as SchemaProperty & {
+      translations: { de: { description: string } };
+    };
+    expect(id.oneOf).toEqual([
+      { const: 0, title: 'Switch 0', translations: { de: { title: 'Schalter 0' } } },
+      {
+        const: 2,
+        title: 'Switch 2 (not on the device)',
+        translations: { de: { title: 'Schalter 2 (nicht am Gerät)' } },
+      },
+    ]);
+    expect(id.description).toBe('The device no longer reports this output.');
+    expect(id.translations.de.description).toBe('Das Gerät meldet diesen Ausgang nicht mehr.');
   });
 
   it('builds the canvas preview from the registry only', async () => {

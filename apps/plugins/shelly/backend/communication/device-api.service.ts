@@ -1,7 +1,7 @@
 // Live device calls for status/config and admin credentials. Transport (timeouts,
 // Basic/Digest auth replay) lives in ShellyHttpClient.
 import { Inject, Injectable } from '@nestjs/common';
-import { sha256, ShellyHttpClient, type DeviceCredentials } from './http-client';
+import { sha256, ShellyHttpClient, type DeviceCredentials, type ShellyRequestOptions } from './http-client';
 
 export type { DeviceCredentials } from './http-client';
 
@@ -65,9 +65,9 @@ export class ShellyDeviceApiService {
   }
 
   /** The device's status read alone (Gen1 `/status`, Gen2+ `Shelly.GetStatus`): which components it has now. */
-  getStatus(target: DeviceTarget & DeviceCredentials): Promise<unknown> {
+  getStatus(target: DeviceTarget & DeviceCredentials, options: ShellyRequestOptions = {}): Promise<unknown> {
     const path = target.generation === 1 ? '/status' : '/rpc/Shelly.GetStatus';
-    return this.http.getJson(`http://${target.ipAddress}${path}`, target);
+    return this.http.getJson(`http://${target.ipAddress}${path}`, target, options);
   }
 
   /**

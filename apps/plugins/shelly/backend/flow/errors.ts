@@ -7,6 +7,7 @@ export type ControlFailureReason =
   | 'device-deleted'
   | 'generation-unknown'
   | 'unreachable'
+  | 'timeout'
   | 'password-missing'
   | 'password-rejected'
   | 'no-such-component'
@@ -17,6 +18,8 @@ const KINDS: Record<ControlFailureReason, PluginFlowFailureKind> = {
   'device-deleted': 'node-failure',
   'generation-unknown': 'node-failure',
   unreachable: 'transport-dispatch',
+  // The request went out but no answer came in time: the device may have acted on it.
+  timeout: 'acknowledgement-timeout',
   'password-missing': 'controller-rejection',
   'password-rejected': 'controller-rejection',
   'no-such-component': 'controller-rejection',
