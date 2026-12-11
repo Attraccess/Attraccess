@@ -5,7 +5,12 @@ import {
   MATTER_BLE,
   type CarrierReason,
 } from '@attraccess/matter-contract';
-import { createFakeBleHost, PluginBleErrorCode, type FakeBleHost } from '@attraccess/plugins-backend-sdk';
+import {
+  createFakeBleHost,
+  PluginBleError,
+  PluginBleErrorCode,
+  type FakeBleHost,
+} from '@attraccess/plugins-backend-sdk';
 import { ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { firstValueFrom, take, toArray } from 'rxjs';
 import type { AuthenticatedRequest } from '@attraccess/plugins-backend-sdk';
@@ -173,6 +178,23 @@ describe('Matter Bluetooth commissioning in the plugin (ATT-1008)', () => {
           { readerId: 2, name: 'Office', available: false },
         ],
       });
+    });
+
+    it.each([
+      ['a typed transport failure', new PluginBleError(PluginBleErrorCode.READER_BUSY, 'busy'), 'carrier_reader_busy'],
+      ['an unknown failure', new Error('boom'), 'carrier_carrier_error'],
+    ])('stays available with no readers and the cause when the reader list fails (%s)', async (_label, error, code) => {
+      jest.spyOn(h.ble, 'listReaders').mockRejectedValueOnce(error);
+      const controller = new MatterBluetoothController(h.ble);
+      expect(await controller.readers()).toEqual({ available: true, readers: [], readersError: code });
+    });
+
+    it('logs an unknown reader list failure by its name only', async () => {
+      jest.spyOn(h.ble, 'listReaders').mockRejectedValueOnce(new TypeError('secret detail'));
+      await new MatterBluetoothController(h.ble).readers();
+      const warn = h.context.logger.warn as jest.Mock;
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('TypeError'));
+      expect(JSON.stringify(warn.mock.calls)).not.toContain('secret detail');
     });
 
     it('finds the device by its FFF6 service data with discriminator, vendor, product and RSSI', async () => {

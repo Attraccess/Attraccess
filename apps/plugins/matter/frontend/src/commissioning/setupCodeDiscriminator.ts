@@ -84,14 +84,17 @@ function qrPayloadBytes(code: string): Uint8Array | null {
  * - A QR payload that names Bluetooth but not the IP network: Bluetooth at once.
  * - A QR payload that names the IP network (with or without Bluetooth): the network first, Bluetooth only if it
  *   names Bluetooth too.
- * - A QR payload that names neither (Soft-AP only, or nothing): the network, as before.
+ * - A QR payload that names neither (nothing, or only Soft-AP, Wi-Fi PAF or NFC, which Attraccess cannot use): read
+ *   like a manual code, the network first, then Bluetooth.
  * - A manual code says nothing about discovery: the network first, then Bluetooth.
+ * - A QR text it cannot read (several payloads): the network only.
  */
 export function transportOfCode(code: string): { first: 'network' | 'bluetooth'; bluetoothFallback: boolean } {
   const bytes = qrPayloadBytes(code);
   if (!bytes) return { first: 'network', bluetoothFallback: !code.startsWith('MT:') };
   const capabilities = readBits(bytes, DISCOVERY_OFFSET, DISCOVERY_BITS);
   const ble = (capabilities & DISCOVERY_BLE) !== 0;
-  if (ble && (capabilities & DISCOVERY_ON_NETWORK) === 0) return { first: 'bluetooth', bluetoothFallback: false };
-  return { first: 'network', bluetoothFallback: ble };
+  const onNetwork = (capabilities & DISCOVERY_ON_NETWORK) !== 0;
+  if (onNetwork) return { first: 'network', bluetoothFallback: ble };
+  return ble ? { first: 'bluetooth', bluetoothFallback: false } : { first: 'network', bluetoothFallback: true };
 }

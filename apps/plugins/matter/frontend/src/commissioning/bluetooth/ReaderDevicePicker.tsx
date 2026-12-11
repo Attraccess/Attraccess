@@ -20,6 +20,11 @@ const scanErrorKey = (code: string) => {
   const key = code.replace(/^carrier_/, '');
   return SCAN_ERRORS.has(key) ? key : 'carrier_error';
 };
+/** The scan error text that also explains a failed reader list, or null when only the generic title fits. */
+const listErrorKey = (code: string) => {
+  const key = scanErrorKey(code);
+  return key === 'carrier_error' ? null : key;
+};
 
 /** A device a reader scan found, on the reader that found it. */
 export interface ReaderChoice {
@@ -30,16 +35,19 @@ export interface ReaderChoice {
 /**
  * The reader path of the Bluetooth step: a reader open for plugins (unavailable ones disabled), a scan of up to 10 s
  * and the Matter devices it found, the ones that fit the setup code marked. Choosing a row picks the device; when
- * exactly one device fits and none is chosen yet, the scan chooses it. Another reader drops the choice, and only the
- * newest scan may show its result.
+ * exactly one device fits and none is chosen yet, the scan chooses it; a chosen device that does not fit is named.
+ * Another reader drops the choice, and only the newest scan may show its result. `readersError` is the cause of a
+ * reader list that could not be read (useBleReaders).
  */
 export function ReaderDevicePicker({
   readers,
+  readersError,
   codeDiscriminator,
   chosen,
   onChoose,
 }: Readonly<{
   readers: BleReaderView[];
+  readersError: string | null;
   codeDiscriminator: CodeDiscriminator | null;
   chosen: ReaderChoice | null;
   onChoose: (choice: ReaderChoice | null) => void;
@@ -79,6 +87,18 @@ export function ReaderDevicePicker({
     }
   };
 
+  if (readers.length === 0 && readersError) {
+    const key = listErrorKey(readersError);
+    return (
+      <StatusAlert
+        status="danger"
+        title={t('commissioning.bluetooth.reader.listFailed')}
+        data-cy="matter-reader-list-error"
+      >
+        {key ? t(`commissioning.bluetooth.scanError.${key}`) : null}
+      </StatusAlert>
+    );
+  }
   if (readers.length === 0) {
     return (
       <StatusAlert status="warning" data-cy="matter-reader-none">
@@ -164,6 +184,15 @@ export function ReaderDevicePicker({
             <p className="mt:text-sm" data-cy="matter-reader-chosen">
               {t('commissioning.bluetooth.reader.chosen', { device: chosen.device.name ?? chosen.device.address })}
             </p>
+          )}
+          {chosen && codeDiscriminator !== null && !matches(chosen.device) && (
+            <StatusAlert
+              status="warning"
+              title={t('commissioning.bluetooth.mismatchTitle')}
+              data-cy="matter-reader-mismatch"
+            >
+              {t('commissioning.bluetooth.mismatch')}
+            </StatusAlert>
           )}
         </>
       )}

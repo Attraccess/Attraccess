@@ -78,6 +78,12 @@ export class MatterBleService implements OnModuleDestroy {
     return readers.map((reader) => this.readerView(reader));
   }
 
+  /** Logs a reader list that failed for an unexpected reason, by the error's name only: its message is not ours. */
+  warnReaderListFailed(error: unknown): void {
+    const name = error instanceof Error ? error.name : typeof error;
+    this.context.logger.warn?.(`The readers open for plugins could not be listed (${name}).`);
+  }
+
   /** Scans one reader for Matter commissionable advertisements, strongest first. */
   async scan(readerId: number): Promise<MatterBleDevice[]> {
     const found = await this.transport().scan(readerId, MATTER_BLE_PROFILE.id, { durationMs: MATTER_SCAN_MS });

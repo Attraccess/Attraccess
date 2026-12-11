@@ -31,10 +31,16 @@ const KNOWN = new Set([
 /** Carrier causes with their own advice; any other (a newer backend's) reads as a generic carrier failure. */
 const KNOWN_CARRIER_REASONS: ReadonlySet<string> = new Set(CARRIER_REASONS);
 
+/** A network attempt that did not find the device may try over Bluetooth, where the flow offers it. */
+const offersBluetooth = (code: string, session: CommissioningSessionView, onTryBluetooth?: () => void) =>
+  code === 'device_not_found' && !session.bluetooth && onTryBluetooth !== undefined;
+
 /**
  * A failed or interrupted session: what happened and what to do next. Starting again always asks for the code again
  * (only the attestation override keeps it, in memory, for that one retry). `canOverride` is the permission to override;
  * `canRetryOverride` says the code is still in memory; `overrideError` is the translated text of a refused retry.
+ * `onTryBluetooth`, given when Bluetooth can be used here, offers a network attempt that did not find the device a way
+ * to Bluetooth: the code is entered again and goes straight to the Bluetooth step.
  */
 export function FailureScreen({
   session,
@@ -44,6 +50,7 @@ export function FailureScreen({
   overrideError,
   onStartAgain,
   onOverride,
+  onTryBluetooth,
 }: Readonly<{
   session: CommissioningSessionView;
   canOverride: boolean;
@@ -52,6 +59,7 @@ export function FailureScreen({
   overrideError: string | null;
   onStartAgain: () => void;
   onOverride: () => void;
+  onTryBluetooth?: () => void;
 }>) {
   const { t } = useMatterTranslations();
   const navigate = useNavigate();
@@ -63,6 +71,7 @@ export function FailureScreen({
   const findings = session.failure?.attestationFindings ?? session.attestation?.findings ?? [];
   const status = code === 'cancelled' ? 'accent' : 'danger';
   const showOverride = code === 'attestation_failed' && session.overrideAvailable && canOverride && canRetryOverride;
+  const showBluetooth = offersBluetooth(code, session, onTryBluetooth);
 
   return (
     <div className="mt:flex mt:flex-col mt:gap-3" data-cy="matter-failure-screen" data-code={code}>
@@ -116,7 +125,16 @@ export function FailureScreen({
             {t('commissioning.override.start')}
           </Button>
         )}
-        <Button variant={existingNodeId ? 'tertiary' : 'primary'} onPress={onStartAgain} data-cy="matter-failure-again">
+        {showBluetooth && (
+          <Button variant="primary" onPress={onTryBluetooth} data-cy="matter-failure-try-bluetooth">
+            {t('commissioning.failure.tryBluetooth')}
+          </Button>
+        )}
+        <Button
+          variant={existingNodeId || showBluetooth ? 'tertiary' : 'primary'}
+          onPress={onStartAgain}
+          data-cy="matter-failure-again"
+        >
           {t('commissioning.failure.again')}
         </Button>
       </div>

@@ -42,6 +42,10 @@ configure({ testIdAttribute: 'data-cy' });
 
 /** The same device, but its QR code names the IP network only (matter.js encoding). */
 const QR_NETWORK_ONLY = 'MT:Y.K90AFN00KA0648G00';
+/** The same device, its QR code naming both Bluetooth and the IP network. */
+const QR_BOTH = 'MT:Y.K90GSY00KA0648G00';
+/** The same device, its QR code naming no discovery capability at all. */
+const QR_NOTHING = 'MT:Y.K90-Q000KA0648G00';
 
 const SSID = 'Workshop-IoT';
 const PASSPHRASE = 'correct horse battery staple';
@@ -130,6 +134,12 @@ const notFound = () =>
     finishedAt: '2026-12-10T10:01:00.000Z',
   });
 
+/** A network attempt still searching for the device. */
+const searching = () => session({ state: 'running', step: 'discovering', bluetooth: undefined });
+/** That attempt, cancelled. */
+const cancelled = () =>
+  session({ state: 'failed', step: 'discovering', failure: { code: 'cancelled' }, bluetooth: undefined });
+
 async function enterCode(code: string) {
   const user = userEvent.setup();
   renderMatter('/matter/commissioning');
@@ -138,6 +148,22 @@ async function enterCode(code: string) {
   await user.type(screen.getByTestId('matter-code-input'), code);
   await user.click(screen.getByTestId('matter-code-start'));
   return user;
+}
+
+/**
+ * Records whether the failure screen was ever added to the page, even for one frame: the added nodes are checked, as
+ * the callbacks are batched and a screen added and removed in the same task is gone by the time one runs.
+ */
+function watchFailureScreen() {
+  const seen = { failure: false };
+  const selector = '[data-cy="matter-failure-screen"]';
+  const observer = new MutationObserver((records) => {
+    for (const node of records.flatMap((record) => [...record.addedNodes])) {
+      if (node instanceof Element && (node.matches(selector) || node.querySelector(selector))) seen.failure = true;
+    }
+  });
+  observer.observe(document.body, { childList: true, subtree: true });
+  return { seen, stop: () => observer.disconnect() };
 }
 
 /** A manual code: the network attempt finds nothing, and the Bluetooth step follows. */
@@ -155,10 +181,10 @@ const SLOW = { timeout: 5_000 };
  * Chooses the device through its row menu and waits until the picker shows it. On a loaded machine the menu's opening
  * animation can swallow the first press on its item, so the choice is tried again (choosing is idempotent).
  */
-async function chooseFromRowMenu(user: ReturnType<typeof userEvent.setup>, row: HTMLElement) {
+async function chooseFromRowMenu(user: ReturnType<typeof userEvent.setup>, row: HTMLElement, address = DEVICE) {
   for (let attempt = 1; ; attempt++) {
     await user.click(within(row).getByRole('button'));
-    await user.click(await screen.findByTestId(`matter-reader-device-choose-${DEVICE}`, {}, SLOW));
+    await user.click(await screen.findByTestId(`matter-reader-device-choose-${address}`, {}, SLOW));
     try {
       await screen.findByTestId('matter-reader-chosen', {}, { timeout: 2_000 });
       await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument(), SLOW);
@@ -203,9 +229,126 @@ describe('the transport follows from the code', () => {
     expect(commissioning.startCommissioning).toHaveBeenCalledTimes(1);
   });
 
-  it('goes straight to Bluetooth for a QR code that names Bluetooth only', async () => {
-    await enterCode(QR_PAYLOAD);
-    expect(await screen.findByTestId('matter-bluetooth-reason-qr')).toHaveTextContent('found over Bluetooth only');
+  it('goes straight to Bluetooth for a QR code that names Bluetooth only, and can search the network instead', async () => {
+    commissioning.startCommissioning.mockResolvedValueOnce(notFound());
+    const user = await enterCode(QR_PAYLOAD);
+    expect(await screen.findByTestId('matter-bluetooth-reason-qr')).toHaveTextContent('reached over Bluetooth only');
+    expect(commissioning.startCommissioning).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('matter-bluetooth-no-carrier')).not.toBeInTheDocument();
+    // A device already on the network (or a Thread device) with a BLE-only sticker: the network, without a fallback.
+    await user.click(screen.getByTestId('matter-bluetooth-search-network'));
+    await waitFor(() => expect(commissioning.startCommissioning).toHaveBeenCalledWith({ setupCode: QR_PAYLOAD }));
+    expect(await screen.findByTestId('matter-failure-screen')).toHaveAttribute('data-code', 'device_not_found');
+    expect(commissioning.startCommissioning).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['names both Bluetooth and the network', QR_BOTH],
+    ['names no discovery capability', QR_NOTHING],
+  ])('continues over Bluetooth after the network for a QR code that %s', async (_name, code) => {
+    commissioning.startCommissioning.mockResolvedValueOnce(notFound());
+    await enterCode(code);
+    await waitFor(() => expect(commissioning.startCommissioning).toHaveBeenCalledWith({ setupCode: code }));
+    expect(await screen.findByTestId('matter-bluetooth-reason-not_found')).toBeInTheDocument();
+    expect(commissioning.startCommissioning).toHaveBeenCalledTimes(1);
+  });
+
+  it('continues over Bluetooth when polling finds the attempt ended, without a failure frame', async () => {
+    commissioning.startCommissioning.mockResolvedValueOnce(searching());
+    commissioning.getSession.mockResolvedValueOnce(searching()).mockResolvedValue(notFound());
+    const watch = watchFailureScreen();
+    await enterCode(MANUAL_11);
+    expect(await screen.findByTestId('matter-progress-step')).toBeInTheDocument();
+    expect(await screen.findByTestId('matter-bluetooth-reason-not_found', {}, SLOW)).toBeInTheDocument();
+    watch.stop();
+    expect(watch.seen.failure).toBe(false);
+    expect(document.activeElement).not.toBe(document.body);
+    expect(commissioning.startCommissioning).toHaveBeenCalledTimes(1);
+  });
+
+  it('ends a cancelled network attempt there, without continuing over Bluetooth', async () => {
+    commissioning.startCommissioning.mockResolvedValueOnce(searching());
+    commissioning.getSession.mockResolvedValue(searching());
+    commissioning.cancelSession.mockResolvedValue(
+      session({ state: 'failed', step: 'discovering', failure: { code: 'cancelled' }, bluetooth: undefined }),
+    );
+    const user = await enterCode(MANUAL_11);
+    await user.click(await screen.findByTestId('matter-progress-cancel'));
+    await user.click(await screen.findByTestId('matter-progress-cancel-confirm'));
+    expect(await screen.findByTestId('matter-failure-screen')).toHaveAttribute('data-code', 'cancelled');
+    expect(screen.queryByTestId('matter-bluetooth-step')).not.toBeInTheDocument();
+  });
+
+  it('switches to Bluetooth while the network is searched, keeping the code', async () => {
+    commissioning.startCommissioning.mockResolvedValueOnce(searching());
+    commissioning.getSession.mockResolvedValue(searching());
+    // The sidecar only aborts the run: the cancel answers "running", and a later read says cancelled.
+    commissioning.cancelSession.mockImplementation(async () => {
+      commissioning.getSession.mockResolvedValue(cancelled());
+      return searching();
+    });
+    const user = await enterCode(MANUAL_11);
+    expect(await screen.findByTestId('matter-progress-bluetooth-fallback')).toHaveTextContent('within about a minute');
+    await user.click(screen.getByTestId('matter-progress-use-bluetooth'));
+    await waitFor(() => expect(commissioning.cancelSession).toHaveBeenCalled());
+    // Still running: the offer stays pending instead of being offered again.
+    expect(screen.getByTestId('matter-progress-use-bluetooth')).toHaveAttribute('data-pending', 'true');
+    expect(await screen.findByTestId('matter-bluetooth-reason-chosen', {}, SLOW)).toBeInTheDocument();
+    expect(commissioning.cancelSession).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('matter-failure-screen')).not.toBeInTheDocument();
+    await user.click(screen.getByTestId('matter-bluetooth-back'));
+    expect(await screen.findByTestId('matter-code-input')).toHaveValue(MANUAL_11);
+  });
+
+  it('ends on the cancelled screen when Cancel follows a pending switch to Bluetooth', async () => {
+    commissioning.startCommissioning.mockResolvedValueOnce(searching());
+    commissioning.getSession.mockResolvedValue(searching());
+    commissioning.cancelSession.mockResolvedValueOnce(searching()).mockResolvedValueOnce(cancelled());
+    const user = await enterCode(MANUAL_11);
+    await user.click(await screen.findByTestId('matter-progress-use-bluetooth'));
+    await waitFor(() => expect(commissioning.cancelSession).toHaveBeenCalledTimes(1));
+    await user.click(screen.getByTestId('matter-progress-cancel'));
+    await user.click(await screen.findByTestId('matter-progress-cancel-confirm'));
+    expect(await screen.findByTestId('matter-failure-screen')).toHaveAttribute('data-code', 'cancelled');
+    expect(screen.queryByTestId('matter-bluetooth-step')).not.toBeInTheDocument();
+  });
+
+  it('offers the switch again when the cancellation fails, and falls back as not found later', async () => {
+    const { MatterApiError } = await import('./matterApi');
+    commissioning.startCommissioning.mockResolvedValueOnce(searching());
+    commissioning.getSession.mockResolvedValue(searching());
+    commissioning.cancelSession.mockRejectedValueOnce(new MatterApiError('', 0, 'network'));
+    const user = await enterCode(MANUAL_11);
+    await user.click(await screen.findByTestId('matter-progress-use-bluetooth'));
+    await screen.findByTestId('matter-progress-cancel-error');
+    await waitFor(() =>
+      expect(screen.getByTestId('matter-progress-use-bluetooth')).not.toHaveAttribute('data-pending', 'true'),
+    );
+    commissioning.getSession.mockResolvedValue(notFound());
+    expect(await screen.findByTestId('matter-bluetooth-reason-not_found', {}, SLOW)).toBeInTheDocument();
+  });
+
+  it('offers no switch to Bluetooth for a network attempt without a fallback', async () => {
+    commissioning.startCommissioning.mockResolvedValueOnce(searching());
+    commissioning.getSession.mockResolvedValue(searching());
+    await enterCode(QR_NETWORK_ONLY);
+    await screen.findByTestId('matter-progress-step');
+    expect(screen.queryByTestId('matter-progress-use-bluetooth')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('matter-progress-bluetooth-fallback')).not.toBeInTheDocument();
+  });
+
+  it('offers to try over Bluetooth after a reload lost the fallback; the code is entered again', async () => {
+    // The page reattaches to the running network attempt, which then ends without finding the device.
+    commissioning.getCurrentSession.mockResolvedValue(searching());
+    commissioning.getSession.mockResolvedValue(notFound());
+    const user = userEvent.setup();
+    renderMatter('/matter/commissioning');
+    await user.click(await screen.findByTestId('matter-failure-try-bluetooth', {}, SLOW));
+    expect(await screen.findByTestId('matter-code-bluetooth-next')).toBeInTheDocument();
+    expect(screen.getByTestId('matter-code-input')).toHaveValue('');
+    await user.type(screen.getByTestId('matter-code-input'), QR_NETWORK_ONLY);
+    await user.click(screen.getByTestId('matter-code-start'));
+    expect(await screen.findByTestId('matter-bluetooth-reason-not_found')).toBeInTheDocument();
     expect(commissioning.startCommissioning).not.toHaveBeenCalled();
   });
 
@@ -223,6 +366,33 @@ describe('the transport follows from the code', () => {
     await enterCode(MANUAL_11);
     expect(await screen.findByTestId('matter-failure-screen')).toHaveAttribute('data-code', 'pase_failed');
     expect(screen.queryByTestId('matter-bluetooth-step')).not.toBeInTheDocument();
+  });
+
+  it('sets up no Bluetooth fallback when nothing here can carry it', async () => {
+    bluetooth.listBleReaders.mockResolvedValue({
+      available: true,
+      readers: [{ readerId: 2, name: 'Office', available: false }],
+    });
+    commissioning.startCommissioning.mockResolvedValueOnce(notFound());
+    await enterCode(MANUAL_11);
+    expect(await screen.findByTestId('matter-failure-screen')).toHaveAttribute('data-code', 'device_not_found');
+    expect(screen.queryByTestId('matter-bluetooth-step')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('matter-failure-try-bluetooth')).not.toBeInTheDocument();
+  });
+
+  it('explains a dead end on the Bluetooth step and offers the network instead', async () => {
+    bluetooth.listBleReaders.mockResolvedValue({ available: true, readers: [] });
+    commissioning.startCommissioning.mockResolvedValueOnce(searching());
+    commissioning.getSession.mockResolvedValue(searching());
+    const user = await enterCode(QR_PAYLOAD);
+    expect(await screen.findByTestId('matter-bluetooth-no-carrier')).toHaveTextContent(
+      'Allow plugins to use Bluetooth',
+    );
+    await user.click(screen.getByTestId('matter-bluetooth-search-network'));
+    await waitFor(() => expect(commissioning.startCommissioning).toHaveBeenCalledWith({ setupCode: QR_PAYLOAD }));
+    // Without a fallback, the progress offers no switch to Bluetooth.
+    await screen.findByTestId('matter-progress-step');
+    expect(screen.queryByTestId('matter-progress-use-bluetooth')).not.toBeInTheDocument();
   });
 
   it('starts on the network only on a host without Bluetooth for plugins', async () => {
@@ -303,6 +473,18 @@ describe('the reader path', () => {
     expect(await screen.findByTestId('matter-reader-scan-error')).toHaveTextContent('busy with another Bluetooth job');
     await user.click(screen.getByTestId('matter-reader-scan'));
     await screen.findByTestId(`matter-reader-device-${DEVICE}`);
+  });
+
+  it('warns when the chosen device does not fit the code', async () => {
+    bluetooth.scanBleReader.mockResolvedValue({
+      devices: [{ address: DEVICE, addressType: 'random', rssi: -58, discriminator: 0x123, vendorId: 1, productId: 2 }],
+    });
+    const user = await openBluetoothStep();
+    await user.click(within(screen.getByTestId('matter-reader-1')).getByRole('radio'));
+    const row = await screen.findByTestId(`matter-reader-device-${DEVICE}`, {}, SLOW);
+    expect(screen.queryByTestId('matter-reader-mismatch')).not.toBeInTheDocument();
+    await chooseFromRowMenu(user, row);
+    expect(await screen.findByTestId('matter-reader-mismatch')).toHaveTextContent('does not fit the setup code');
   });
 
   it('chooses the only device that fits the code, and drops the choice for another reader', async () => {
@@ -442,6 +624,22 @@ describe('the browser path', () => {
     await user.click(screen.getByTestId('matter-browser-choose'));
     expect(await screen.findByTestId(`matter-browser-problem-${problem}`)).toHaveTextContent(text);
     expect(screen.getByTestId('matter-bluetooth-start')).toBeDisabled();
+  });
+
+  it('still goes to Bluetooth when the reader list failed, with this browser chosen and the cause shown', async () => {
+    chromium(async () => undefined);
+    bluetooth.listBleReaders.mockResolvedValue({
+      available: true,
+      readers: [],
+      readersError: 'carrier_reader_offline',
+    });
+    const user = await enterCode(QR_PAYLOAD);
+    await screen.findByTestId('matter-bluetooth-reason-qr');
+    expect(within(screen.getByTestId('matter-bluetooth-carrier-browser')).getByRole('radio')).toBeChecked();
+    expect(screen.queryByTestId('matter-bluetooth-no-carrier')).not.toBeInTheDocument();
+    await user.click(within(screen.getByTestId('matter-bluetooth-carrier-reader')).getByRole('radio'));
+    expect(await screen.findByTestId('matter-reader-list-error')).toHaveTextContent('The reader is offline');
+    expect(screen.getByText('Could not load the readers')).toBeInTheDocument();
   });
 
   it('warns that a non-Chromium browser with Web Bluetooth is best effort', async () => {

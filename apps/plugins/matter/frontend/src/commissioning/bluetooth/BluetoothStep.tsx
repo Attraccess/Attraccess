@@ -7,39 +7,50 @@ import type { BleCarrier, BleReaderView, BluetoothStartRequest } from './bluetoo
 import { BrowserDevicePicker, type BrowserChoice } from './BrowserDevicePicker';
 import { discriminatorOfCode } from '../setupCodeDiscriminator';
 import { ReaderDevicePicker, type ReaderChoice } from './ReaderDevicePicker';
-import { webBluetoothSupport } from './webBluetooth';
+import { bluetoothCarrierUsable, browserBluetoothSupport, browserCarrierUsable } from './bluetoothCarriers';
 import type { MatterBluetoothDevice } from './webBluetoothTypes';
 import { WifiFields, wifiPassphraseValid, wifiSsidValid } from './WifiFields';
 
-/** Why the flow asks for Bluetooth: the QR code names Bluetooth only, or the device was not found on the network. */
-export type BluetoothReason = 'qr' | 'not_found';
+/**
+ * Why the flow asks for Bluetooth: the QR code names Bluetooth only, the device was not found on the network, or the
+ * person chose Bluetooth while the network was being searched.
+ */
+export type BluetoothReason = 'qr' | 'not_found' | 'chosen';
 
 /**
- * Commissioning over Bluetooth, shown only when the code or a network attempt calls for it: who carries the link (this browser or an Attractap reader), which device, and the
- * Wi-Fi network it joins. The carrier is preselected (this browser when it can, else the readers), so a person mostly
- * confirms. The credentials stay in this component's state and leave it only in the start request.
- * `browserDevice` is the chosen Web Bluetooth device; the flow keeps it for the relay while the session runs.
+ * Commissioning over Bluetooth, shown only when the code, a network attempt or the person calls for it: who carries
+ * the link (this browser or an Attractap reader), which device, and the Wi-Fi network it joins. The carrier is
+ * preselected (this browser when it can, else the readers), so a person mostly confirms. When nothing here can carry
+ * the link, a warning says what is needed. For a QR code that names Bluetooth only, and in that dead end, the code
+ * can be searched for on the network instead (`onSearchNetwork`). The credentials stay in this component's state and
+ * leave it only in the start request. `browserDevice` is the chosen Web Bluetooth device; the flow keeps it for the
+ * relay while the session runs. `readersError` is the cause of a reader list that could not be read.
  */
 export function BluetoothStep({
   setupCode,
   reason,
   readers,
+  readersError,
   starting,
   error,
   onStart,
+  onSearchNetwork,
   onBack,
 }: Readonly<{
   setupCode: string;
   reason: BluetoothReason;
   readers: BleReaderView[];
+  readersError: string | null;
   starting: boolean;
   error: string | null;
   onStart: (request: BluetoothStartRequest, browserDevice: MatterBluetoothDevice | null) => void;
+  onSearchNetwork: () => void;
   onBack: () => void;
 }>) {
   const { t } = useMatterTranslations();
-  const support = useMemo(() => webBluetoothSupport({ isSecureContext: window.isSecureContext, navigator }), []);
-  const browserUsable = support === 'supported' || support === 'best_effort';
+  const support = useMemo(browserBluetoothSupport, []);
+  const browserUsable = browserCarrierUsable(support);
+  const carrierUsable = bluetoothCarrierUsable(support, readers);
   const [carrier, setCarrier] = useState<BleCarrier>(browserUsable ? 'browser' : 'reader');
   const [browserChoice, setBrowserChoice] = useState<BrowserChoice | null>(null);
   const [readerChoice, setReaderChoice] = useState<ReaderChoice | null>(null);
@@ -94,6 +105,15 @@ export function BluetoothStep({
       >
         {t(`commissioning.bluetooth.reason.${reason}.body`)}
       </StatusAlert>
+      {!carrierUsable && (
+        <StatusAlert
+          status="warning"
+          title={t('commissioning.bluetooth.noCarrier.title')}
+          data-cy="matter-bluetooth-no-carrier"
+        >
+          {t('commissioning.bluetooth.noCarrier.body')}
+        </StatusAlert>
+      )}
       <p className="mt:text-sm mt:text-muted">{t('commissioning.bluetooth.intro')}</p>
       <RadioGroup
         value={carrier}
@@ -132,6 +152,7 @@ export function BluetoothStep({
       ) : (
         <ReaderDevicePicker
           readers={readers}
+          readersError={readersError}
           codeDiscriminator={codeDiscriminator}
           chosen={readerChoice}
           onChoose={setReaderChoice}
@@ -149,6 +170,16 @@ export function BluetoothStep({
         >
           {t('commissioning.bluetooth.start')}
         </Button>
+        {(reason === 'qr' || !carrierUsable) && (
+          <Button
+            variant="secondary"
+            onPress={onSearchNetwork}
+            isDisabled={starting}
+            data-cy="matter-bluetooth-search-network"
+          >
+            {t('commissioning.bluetooth.searchNetwork')}
+          </Button>
+        )}
         <Button variant="tertiary" onPress={onBack} data-cy="matter-bluetooth-back">
           {t('commissioning.bluetooth.back')}
         </Button>

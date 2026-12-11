@@ -182,7 +182,7 @@
     "stepsTitle": "So funktioniert das Hinzufügen",
     "steps": {
       "prepare": {
-        "text": "Stelle sicher, dass das Gerät im Netzwerk ist (Ethernet oder WLAN) und gekoppelt werden kann: neu, auf Werkseinstellungen zurückgesetzt oder mit einem Kopplungsfenster, das sein anderer Controller geöffnet hat."
+        "text": "Verbinde das Gerät mit dem Netzwerk (oder halte ein neues WLAN-Gerät in Bluetooth-Reichweite) und mach es bereit zum Koppeln: neu, auf Werkseinstellungen zurückgesetzt oder mit einem Kopplungsfenster, das sein anderer Controller geöffnet hat."
       },
       "code": {
         "text": "Gib den Einrichtungscode ein oder scanne den QR-Code auf dem Gerät oder seiner Verpackung."
@@ -224,7 +224,8 @@
         "checksum": "Die Prüfziffer stimmt nicht. Prüfe die Nummer auf einen Tippfehler."
       },
       "title": "Einrichtungscode eingeben oder scannen",
-      "failed": "Die Inbetriebnahme konnte nicht starten"
+      "failed": "Die Inbetriebnahme konnte nicht starten",
+      "bluetoothNext": "Gib den Code erneut ein: Er geht dann direkt zu Bluetooth."
     },
     "camera": {
       "label": "Kameravorschau",
@@ -273,7 +274,9 @@
       },
       "cancelFailed": "Abbrechen fehlgeschlagen",
       "current": "Aktueller Schritt: {{step}}",
-      "bluetoothHint": "Das kann einige Minuten dauern. Halte das Gerät nah und lass diese Seite offen."
+      "bluetoothHint": "Das kann einige Minuten dauern. Halte das Gerät nah und lass diese Seite offen.",
+      "bluetoothFallback": "Antwortet das Gerät nicht innerhalb etwa einer Minute im Netzwerk, geht es über Bluetooth weiter.",
+      "useBluetooth": "Stattdessen Bluetooth nutzen"
     },
     "failure": {
       "again": "Neu starten",
@@ -348,7 +351,8 @@
       "carrier_unavailable": {
         "title": "Das Gerät war per Bluetooth nicht erreichbar",
         "text": "Die Bluetooth-Verbindung zum Gerät konnte nicht geöffnet werden."
-      }
+      },
+      "tryBluetooth": "Über Bluetooth versuchen"
     },
     "override": {
       "start": "Trotzdem hinzufügen (Entwicklungs-Override)",
@@ -382,12 +386,16 @@
       "intro": "Halte das Gerät nah an diesen Computer oder an den gewählten Reader. Kopplung und WLAN-Zugangsdaten schützt der Einrichtungscode des Geräts.",
       "reason": {
         "qr": {
-          "title": "Dieses Gerät koppelt über Bluetooth",
-          "body": "Laut QR-Code ist es nur über Bluetooth zu finden. Dieser Browser oder ein Attractap-Reader koppelt es und gibt ihm dein WLAN."
+          "title": "Dieses Gerät wird über Bluetooth in Betrieb genommen",
+          "body": "Laut QR-Code ist es nur über Bluetooth erreichbar. Dieser Browser oder ein Attractap-Reader verbindet sich mit ihm und gibt ihm dein WLAN."
         },
         "not_found": {
           "title": "Im Netzwerk nicht gefunden",
-          "body": "Das Gerät hat im Netzwerk nicht geantwortet. Ein neues oder zurückgesetztes WLAN-Gerät koppelt stattdessen über Bluetooth: über diesen Browser oder einen Attractap-Reader, danach tritt es deinem WLAN bei."
+          "body": "Das Gerät hat im Netzwerk nicht geantwortet. Ein neues oder zurückgesetztes WLAN-Gerät koppelt stattdessen über Bluetooth: über diesen Browser oder einen Attractap-Reader, danach tritt es deinem WLAN bei. Schon in deinem Netzwerk? Dann ist vielleicht sein Kopplungsfenster zu: öffne es erneut und geh zurück."
+        },
+        "chosen": {
+          "title": "Weiter über Bluetooth",
+          "body": "Die Suche im Netzwerk wurde beendet. Ein neues oder zurückgesetztes WLAN-Gerät koppelt über Bluetooth: über diesen Browser oder einen Attractap-Reader, danach tritt es deinem WLAN bei."
         }
       },
       "carrier": "Bluetooth über",
@@ -405,8 +413,6 @@
         "chooseAgain": "Anderes Gerät wählen",
         "chosen": "Gewählt: {{device}}",
         "unnamed": "ein Gerät ohne Namen",
-        "mismatchTitle": "Das ist vielleicht ein anderes Gerät",
-        "mismatch": "Das Gerät meldet einen Diskriminator, der nicht zum Einrichtungscode passt. Wähle das Gerät, zu dem der Code gehört.",
         "problem": {
           "cancelled": "Es wurde kein Gerät gewählt. Wähle das Gerät erneut, sobald es im Kopplungsmodus ist.",
           "denied": "Der Browser hat Bluetooth nicht erlaubt. Erlaube Bluetooth für diese Seite in den Browser-Einstellungen oder nutze einen Attractap-Reader.",
@@ -435,7 +441,8 @@
           "discriminator": "Diskriminator",
           "vendor": "Hersteller / Produkt",
           "rssi": "Signal (RSSI)"
-        }
+        },
+        "listFailed": "Die Reader konnten nicht geladen werden"
       },
       "scanError": {
         "reader_busy": "Der Reader ist mit einer anderen Bluetooth-Aufgabe beschäftigt. Versuch es gleich noch einmal.",
@@ -453,7 +460,14 @@
         "passphraseHint": "Für ein offenes Netz leer lassen. Geht nur an das Gerät, innerhalb der verschlüsselten Kopplungssitzung.",
         "ssidTooLong": "Der Netzwerkname ist zu lang: höchstens 32 Byte (Umlaute und Emoji brauchen mehr als eins).",
         "passphraseInvalid": "Nutze 8 bis 63 Zeichen (Umlaute und Emoji zählen mehrfach) oder 64 Hex-Ziffern, oder lass das Feld für ein offenes Netz leer."
-      }
+      },
+      "noCarrier": {
+        "title": "Hier kann nichts Bluetooth nutzen",
+        "body": "Öffne diese Seite in Chrome oder Edge über HTTPS, oder lass einen Administrator „Bluetooth-Nutzung durch Plugins erlauben“ an einem Reader einschalten."
+      },
+      "searchNetwork": "Stattdessen im Netzwerk suchen",
+      "mismatchTitle": "Das ist vielleicht ein anderes Gerät",
+      "mismatch": "Das Gerät meldet einen Diskriminator, der nicht zum Einrichtungscode passt. Wähle das Gerät, zu dem der Code gehört."
     },
     "carrier": {
       "reader_busy": "Der Reader war mit einer anderen Bluetooth-Aufgabe beschäftigt. Versuch es gleich noch einmal; nichts wird eingereiht.",

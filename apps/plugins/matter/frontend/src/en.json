@@ -182,7 +182,7 @@
     "stepsTitle": "How adding a device works",
     "steps": {
       "prepare": {
-        "text": "Make sure the device is on the network (Ethernet or Wi-Fi) and ready to pair: new, factory-reset, or with a pairing window opened by its other controller."
+        "text": "Connect the device to the network (or, for a new Wi-Fi device, keep it within Bluetooth range) and make it ready to pair: new, factory-reset, or with a pairing window opened by its other controller."
       },
       "code": {
         "text": "Enter the setup code or scan the QR code printed on the device or its packaging."
@@ -224,7 +224,8 @@
         "checksum": "The check digit does not match. Check the number for a typo."
       },
       "title": "Enter or scan the setup code",
-      "failed": "Commissioning could not start"
+      "failed": "Commissioning could not start",
+      "bluetoothNext": "Enter the code again: it then goes straight to Bluetooth."
     },
     "camera": {
       "label": "Camera preview",
@@ -273,7 +274,9 @@
       },
       "cancelFailed": "Cancelling failed",
       "current": "Current step: {{step}}",
-      "bluetoothHint": "This can take a few minutes. Keep the device close and this page open."
+      "bluetoothHint": "This can take a few minutes. Keep the device close and this page open.",
+      "bluetoothFallback": "If the device does not answer on the network within about a minute, Attraccess continues over Bluetooth.",
+      "useBluetooth": "Use Bluetooth instead"
     },
     "failure": {
       "again": "Start again",
@@ -348,7 +351,8 @@
       "carrier_unavailable": {
         "title": "The device could not be reached over Bluetooth",
         "text": "The Bluetooth link to the device could not be opened."
-      }
+      },
+      "tryBluetooth": "Try over Bluetooth"
     },
     "override": {
       "start": "Add anyway (development override)",
@@ -382,12 +386,16 @@
       "intro": "Keep the device close to this computer or to the reader you choose. Pairing and the Wi-Fi credentials are protected by the device's setup code.",
       "reason": {
         "qr": {
-          "title": "This device pairs over Bluetooth",
-          "body": "Its QR code says it is found over Bluetooth only. This browser or an Attractap reader pairs it and gives it your Wi-Fi."
+          "title": "This device is commissioned over Bluetooth",
+          "body": "Its QR code says it can be reached over Bluetooth only. This browser or an Attractap reader connects to it and gives it your Wi-Fi."
         },
         "not_found": {
           "title": "Not found on the network",
-          "body": "The device did not answer on the network. A new or reset Wi-Fi device pairs over Bluetooth instead: through this browser or an Attractap reader, then it joins your Wi-Fi."
+          "body": "The device did not answer on the network. A new or reset Wi-Fi device pairs over Bluetooth instead: through this browser or an Attractap reader, then it joins your Wi-Fi. Already on your network? Its pairing window may have closed: open it again and go back."
+        },
+        "chosen": {
+          "title": "Continue over Bluetooth",
+          "body": "The search on the network was stopped. A new or reset Wi-Fi device pairs over Bluetooth: through this browser or an Attractap reader, then it joins your Wi-Fi."
         }
       },
       "carrier": "Bluetooth through",
@@ -405,8 +413,6 @@
         "chooseAgain": "Choose another device",
         "chosen": "Chosen: {{device}}",
         "unnamed": "a device without a name",
-        "mismatchTitle": "This may be a different device",
-        "mismatch": "The device advertises a discriminator that does not fit the setup code. Choose the device the code belongs to.",
         "problem": {
           "cancelled": "No device was chosen. Choose the device again when it is in pairing mode.",
           "denied": "The browser did not allow Bluetooth. Allow Bluetooth for this site in the browser settings, or use an Attractap reader.",
@@ -435,7 +441,8 @@
           "discriminator": "Discriminator",
           "vendor": "Vendor / product",
           "rssi": "Signal (RSSI)"
-        }
+        },
+        "listFailed": "Could not load the readers"
       },
       "scanError": {
         "reader_busy": "The reader is busy with another Bluetooth job. Try again in a moment.",
@@ -453,7 +460,14 @@
         "passphraseHint": "Leave empty for an open network. Sent only to the device, inside the encrypted pairing session.",
         "ssidTooLong": "The network name is too long: at most 32 bytes (umlauts and emoji take more than one).",
         "passphraseInvalid": "Use 8 to 63 characters (umlauts and emoji count as more than one) or 64 hex digits, or leave it empty for an open network."
-      }
+      },
+      "noCarrier": {
+        "title": "Nothing here can use Bluetooth",
+        "body": "Open this page in Chrome or Edge over HTTPS, or have an administrator turn on \"Allow plugins to use Bluetooth\" on a reader."
+      },
+      "searchNetwork": "Search on the network instead",
+      "mismatchTitle": "This may be a different device",
+      "mismatch": "The device advertises a discriminator that does not fit the setup code. Choose the device the code belongs to."
     },
     "carrier": {
       "reader_busy": "The reader was busy with another Bluetooth job. Try again in a moment; nothing is queued.",

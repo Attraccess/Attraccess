@@ -17,13 +17,21 @@ type Source = (typeof SOURCES)[number];
  * leads to the same request. The code is checked locally first (check digit, `MT:` format) and an invalid code never
  * leaves the browser. It lives in this component's state only: no storage, no URL, no cache. `error` is the translated
  * text of a refused start; `initialValue` is the code the person entered before going back from the next step.
+ * `bluetoothNext` says the code goes straight to the Bluetooth step (the person chose to try over Bluetooth).
  */
 export function CodeEntryStep({
   starting,
   error,
   initialValue = '',
+  bluetoothNext = false,
   onStart,
-}: Readonly<{ starting: boolean; error: string | null; initialValue?: string; onStart: (code: string) => void }>) {
+}: Readonly<{
+  starting: boolean;
+  error: string | null;
+  initialValue?: string;
+  bluetoothNext?: boolean;
+  onStart: (code: string) => void;
+}>) {
   const { t } = useMatterTranslations();
   const [source, setSource] = useState<Source>('type');
   const [value, setValue] = useState(initialValue);
@@ -54,6 +62,11 @@ export function CodeEntryStep({
       data-cy="matter-code-step"
     >
       <StepHeading>{t('commissioning.code.title')}</StepHeading>
+      {bluetoothNext && (
+        <StatusAlert status="accent" data-cy="matter-code-bluetooth-next">
+          {t('commissioning.code.bluetoothNext')}
+        </StatusAlert>
+      )}
       <div className="mt:flex mt:flex-col mt:gap-1">
         <TermExplanation term="setupCode" />
         <TermExplanation term="sharingCode" />

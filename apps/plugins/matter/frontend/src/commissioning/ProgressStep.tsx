@@ -1,4 +1,4 @@
-import { ConfirmableButton } from '@attraccess/plugins-frontend-ui';
+import { Button, ConfirmableButton } from '@attraccess/plugins-frontend-ui';
 import { CheckIcon, CircleDotIcon, CircleIcon } from 'lucide-react';
 import { useMatterTranslations } from '../i18n';
 import { SESSION_STEPS, type CommissioningSessionView, type SessionStep } from './api';
@@ -11,17 +11,28 @@ const shownSteps = (bluetooth: boolean): readonly SessionStep[] =>
 
 /**
  * Step 3: each protocol step with its live state, and a way to cancel. One status line announces the current step to
- * screen readers; the list itself is not live, so a change is read once instead of the whole list.
+ * screen readers; the list itself is not live, so a change is read once instead of the whole list. `onUseBluetooth` is
+ * given while a network attempt may continue over Bluetooth: as long as the device is being searched for, the step says
+ * so and offers to switch to Bluetooth now. `switchingToBluetooth` holds the offer pending until the cancelled attempt
+ * is read back (the flow then opens the Bluetooth step), or the cancellation fails.
  */
 export function ProgressStep({
   session,
   onCancel,
-}: Readonly<{ session: CommissioningSessionView; onCancel: () => Promise<void> }>) {
+  onUseBluetooth,
+  switchingToBluetooth = false,
+}: Readonly<{
+  session: CommissioningSessionView;
+  onCancel: () => Promise<void>;
+  onUseBluetooth?: () => Promise<void>;
+  switchingToBluetooth?: boolean;
+}>) {
   const { t } = useMatterTranslations();
   const SHOWN = shownSteps(session.bluetooth !== undefined);
   const position = session.step ? SESSION_STEPS.indexOf(session.step) : -1;
   // The shown step the session is at (a hidden one counts as the shown step before it).
   const current = [...SHOWN].reverse().find((step) => SESSION_STEPS.indexOf(step) <= position) ?? SHOWN[0];
+  const offerBluetooth = onUseBluetooth !== undefined && !session.bluetooth && current === 'discovering';
   return (
     <div className="mt:flex mt:flex-col mt:gap-3" data-cy="matter-progress-step">
       <StepHeading>{t('commissioning.progress.title')}</StepHeading>
@@ -51,7 +62,22 @@ export function ProgressStep({
       <p className="mt:text-sm mt:text-muted">
         {t(session.bluetooth ? 'commissioning.progress.bluetoothHint' : 'commissioning.progress.hint')}
       </p>
-      <div>
+      {offerBluetooth && (
+        <p className="mt:text-sm mt:text-muted" data-cy="matter-progress-bluetooth-fallback">
+          {t('commissioning.progress.bluetoothFallback')}
+        </p>
+      )}
+      <div className="mt:flex mt:flex-wrap mt:gap-2">
+        {offerBluetooth && (
+          <Button
+            variant="secondary"
+            isPending={switchingToBluetooth}
+            onPress={() => void onUseBluetooth?.()}
+            data-cy="matter-progress-use-bluetooth"
+          >
+            {t('commissioning.progress.useBluetooth')}
+          </Button>
+        )}
         <ConfirmableButton
           label={t('commissioning.progress.cancel')}
           status="warning"

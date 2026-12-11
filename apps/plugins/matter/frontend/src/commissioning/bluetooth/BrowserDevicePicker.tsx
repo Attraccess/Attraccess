@@ -92,10 +92,10 @@ export function BrowserDevicePicker({
       {mismatch && (
         <StatusAlert
           status="warning"
-          title={t('commissioning.bluetooth.browser.mismatchTitle')}
+          title={t('commissioning.bluetooth.mismatchTitle')}
           data-cy="matter-browser-mismatch"
         >
-          {t('commissioning.bluetooth.browser.mismatch')}
+          {t('commissioning.bluetooth.mismatch')}
         </StatusAlert>
       )}
     </div>

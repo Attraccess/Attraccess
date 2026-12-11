@@ -70,8 +70,18 @@ export type RelayAnswer =
 const base = '/commissioning/bluetooth';
 const relay = (relayId: string) => `${base}/relays/${encodeURIComponent(relayId)}`;
 
-export const listBleReaders = () =>
-  matterRequest<{ available: boolean; readers: BleReaderView[] }>('GET', `${base}/readers`);
+/**
+ * Whether the host can carry Bluetooth and the readers open for plugins. `readersError` is the cause (a scan error
+ * code, e.g. `carrier_reader_offline`) when the host can but its reader list could not be read: the readers are then
+ * empty, and this browser may still carry the link.
+ */
+export interface BleReadersView {
+  available: boolean;
+  readers: BleReaderView[];
+  readersError?: string;
+}
+
+export const listBleReaders = () => matterRequest<BleReadersView>('GET', `${base}/readers`);
 export const scanBleReader = (readerId: number) =>
   matterRequest<{ devices: ReaderScanDevice[] }>('POST', `${base}/scan`, { readerId });
 export const relayReady = (relayId: string) => matterRequest<null>('POST', `${relay(relayId)}/ready`, {});

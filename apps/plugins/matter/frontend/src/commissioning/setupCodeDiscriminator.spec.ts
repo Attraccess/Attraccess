@@ -44,9 +44,16 @@ describe('transportOfCode', () => {
     ['BLE only', 'MT:Y.K9042C00KA0648G00', { first: 'bluetooth', bluetoothFallback: false }],
     ['the IP network only', 'MT:Y.K90AFN00KA0648G00', { first: 'network', bluetoothFallback: false }],
     ['BLE and the IP network', 'MT:Y.K90GSY00KA0648G00', { first: 'network', bluetoothFallback: true }],
-    ['nothing', 'MT:Y.K90-Q000KA0648G00', { first: 'network', bluetoothFallback: false }],
   ])('reads a QR payload naming %s', (_name, code, transport) => {
     expect(transportOfCode(code)).toEqual(transport);
+  });
+
+  it.each([
+    ['nothing', 'MT:Y.K90-Q000KA0648G00'],
+    ['Soft-AP only', 'MT:Y.K90KE600KA0648G00'],
+    ['Wi-Fi PAF only', 'MT:Y.K90M3810KA0648G00'],
+  ])('reads a QR payload naming %s like a manual code: the network, then Bluetooth', (_name, code) => {
+    expect(transportOfCode(code)).toEqual({ first: 'network', bluetoothFallback: true });
   });
 
   it('tries the network first and then Bluetooth for a manual code, which says nothing about discovery', () => {
