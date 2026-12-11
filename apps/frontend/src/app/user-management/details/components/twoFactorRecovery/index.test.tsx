@@ -14,7 +14,7 @@ const state = vi.hoisted(() => ({
   options: { eligible: false, readers: [] } as { eligible: boolean; readers: { id: number; name: string }[] },
   check: undefined as Record<string, unknown> | undefined,
   recover: vi.fn(),
-  recoverOptions: {} as { onSuccess: (result: unknown) => void },
+  recoverOptions: {} as { onSuccess: (result: unknown) => void; onError: (error: unknown) => void },
   approve: vi.fn(),
   reject: vi.fn(),
   issue: vi.fn(),
@@ -46,7 +46,7 @@ vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
   useRejectUserTwoFactorRecovery: () => ({ mutateAsync: state.reject, isPending: false }),
   useIssueApprovedUserTwoFactorRecovery: (_key: unknown, options: typeof state.issueOptions) => {
     state.issueOptions = options;
-    return { mutate: state.issue, isPending: false };
+    return { mutateAsync: state.issue, isPending: false };
   },
 }));
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => {
@@ -123,6 +123,7 @@ beforeEach(() => {
   });
   state.approve.mockResolvedValue(undefined);
   state.reject.mockResolvedValue(undefined);
+  state.issue.mockResolvedValue(undefined);
 });
 afterEach(cleanup);
 
@@ -263,6 +264,7 @@ it('lets another administrator approve or reject a pending request with a note',
   const dialog = await screen.findByRole('alertdialog');
   await userEvent.click(within(dialog).getByRole('button', { name: L('actions.approve') }));
   expect(state.approve).not.toHaveBeenCalled();
+  expect(within(dialog).getByText(L('request.decision.noteInvalid'))).toBeTruthy();
   await userEvent.type(
     within(dialog).getByRole('textbox', { name: L('request.decision.noteLabel') }),
     'Checked by phone',
@@ -292,7 +294,7 @@ it('shows no approve or reject buttons to someone who cannot decide', () => {
   expect(screen.getByText(/You asked for this recovery/)).toBeTruthy();
 });
 
-it('lets the requesting administrator show the code of an approved request', async () => {
+it('lets the requesting administrator issue the code of an approved request after a confirmation', async () => {
   state.overview = {
     ...OVERVIEW,
     privileged: true,
@@ -301,6 +303,10 @@ it('lets the requesting administrator show the code of an approved request', asy
   };
   show();
   await userEvent.click(screen.getByRole('button', { name: L('actions.showCode') }));
+  const dialog = await screen.findByRole('alertdialog');
+  expect(within(dialog).getByText(L('request.issue.message'))).toBeTruthy();
+  expect(state.issue).not.toHaveBeenCalled();
+  await userEvent.click(within(dialog).getByRole('button', { name: L('actions.showCode') }));
   expect(state.issue).toHaveBeenCalledWith({ path: { userId: 7, requestId: 5 } });
   await act(async () =>
     state.issueOptions.onSuccess({ outcome: 'issued', code: 'MNPQR-STUVW', expiresAt: '2026-12-11T10:30:00Z' }),
@@ -325,9 +331,95 @@ it.each([
   'IdentityCheckNotFound',
   'PasswordResetBlockedAfterTwoFactorRecovery',
   'TwoFactorSetupRequired',
+  'TwoFactorRecoveryReasonRequired',
+  'TwoFactorRecoveryNoteRequired',
 ])('translates the %s error in en and de', (message) => {
   for (const translations of [apiEn, apiDe] as Record<string, { title?: string; description?: string }>[]) {
     expect(translations[message]?.title).toBeTruthy();
     expect(translations[message]?.description).toBeTruthy();
   }
+});
+
+it('starts each decision with an empty note, also after a cancelled dialog', async () => {
+  state.overview = { ...OVERVIEW, privileged: true, pendingRequest: REQUEST, canDecide: true };
+  show();
+  await userEvent.click(screen.getByRole('button', { name: L('actions.approve') }));
+  const dialog = await screen.findByRole('alertdialog');
+  await userEvent.click(within(dialog).getByRole('button', { name: L('actions.approve') }));
+  await userEvent.type(within(dialog).getByRole('textbox', { name: L('request.decision.noteLabel') }), 'ab');
+  await userEvent.keyboard('{Escape}');
+  await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+
+  await userEvent.click(screen.getByRole('button', { name: L('actions.reject') }));
+  const rejectDialog = await screen.findByRole('alertdialog');
+  expect(within(rejectDialog).getByRole('textbox', { name: L('request.decision.noteLabel') })).toHaveValue('');
+  expect(within(rejectDialog).queryByText(L('request.decision.noteInvalid'))).toBeNull();
+});
+
+it('counts the reason like the server: line breaks and repeated spaces are one space', async () => {
+  show();
+  await openModal();
+  const reason = screen.getByRole('textbox', { name: L('modal.reasonLabel') });
+  await userEvent.type(reason, 'abc     {Enter}{Enter}  def');
+  expect(screen.getByRole('button', { name: L('modal.submitIssue') })).toBeDisabled();
+  await userEvent.type(reason, 'ghi');
+  await userEvent.click(screen.getByRole('button', { name: L('modal.submitIssue') }));
+  expect(state.recover).toHaveBeenCalledWith({
+    path: { userId: 7 },
+    body: { method: 'in_person', reason: 'abc defghi' },
+  });
+});
+
+it('warns that a new recovery replaces an open request or an unused code', async () => {
+  state.overview = { ...OVERVIEW, activeCode: { issuedAt: '2026-12-11T10:00:00Z', expiresAt: '2026-12-11T10:30:00Z' } };
+  const view = show();
+  await openModal();
+  expect(screen.getByText(/A new recovery replaces it, and the old code stops working/)).toBeTruthy();
+  expect(screen.getByText(/@2026-12-11T10:30:00Z\. A new recovery/)).toBeTruthy();
+  view.unmount();
+
+  state.overview = { ...OVERVIEW, pendingRequest: { ...REQUEST, requesterId: 1 } };
+  show();
+  await openModal();
+  expect(screen.getByText(/waits for approval until @2026-12-12T10:00:00Z/)).toBeTruthy();
+});
+
+it('shows how long a passed card check is valid, and lets the administrator start a new one after a refusal', async () => {
+  state.options = { eligible: true, readers: [{ id: 3, name: 'Workshop door' }] };
+  show();
+  await openModal();
+  await userEvent.click(screen.getByRole('radio', { name: en.modal.method.card_tap.label }));
+  await userEvent.type(screen.getByRole('textbox', { name: L('modal.reasonLabel') }), 'a long enough reason');
+  await userEvent.click(screen.getByRole('button', { name: L('modal.card.start') }));
+  const passedAt = new Date();
+  state.check = {
+    id: 'check-1',
+    readerId: 3,
+    state: 'passed',
+    armedUntil: passedAt.toISOString(),
+    passedAt: passedAt.toISOString(),
+  };
+  await act(async () => state.startOptions.onSuccess({ id: 'check-1' }));
+  expect(await screen.findByText(/Card checked\. You can continue until @/)).toBeTruthy();
+  const submit = screen.getByRole('button', { name: L('modal.submitIssue') });
+  await waitFor(() => expect(submit).toBeEnabled());
+  expect(screen.getByRole('button', { name: L('modal.card.start') })).toBeDisabled();
+
+  // The server no longer accepts the check (used, or passed over 10 minutes ago).
+  state.check = undefined;
+  await act(async () =>
+    state.recoverOptions.onError({ status: 400, body: { message: 'TwoFactorRecoveryIdentityCheckMissing' } }),
+  );
+  await waitFor(() => expect(screen.getByRole('button', { name: L('modal.submitIssue') })).toBeDisabled());
+  expect(screen.queryByText(/Card checked/)).toBeNull();
+  expect(screen.getByRole('button', { name: L('modal.card.start') })).toBeEnabled();
+});
+
+it('words a refusal because two-factor is off for the recovered user, not for the administrator', async () => {
+  state.recoverError = { status: 400, body: { message: 'TwoFactorNotEnabled' } };
+  show();
+  await openModal();
+  const alert = document.querySelector('[data-cy="two-factor-recovery-error"]') as HTMLElement;
+  expect(alert.textContent).toContain(en.errors.notEnabled.description);
+  expect(alert.textContent).not.toContain(apiEn.TwoFactorNotEnabled.description);
 });

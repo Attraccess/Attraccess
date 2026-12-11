@@ -7,6 +7,7 @@ import {
   AlertIndicator,
   AlertTitle,
   Description,
+  FieldError,
   Label,
   ModalBody,
   ModalFooter,
@@ -15,18 +16,23 @@ import {
   Radio,
   RadioGroup,
   TextArea,
+  TextField,
 } from '@heroui/react';
 import {
+  type ApiError,
   type IssueRecoveryResultDto,
   type RecoveryOverviewDto,
   TwoFactorRecoveryMethod,
+  TwoFactorRecoveryRequestStatus,
   useListTwoFactorIdentityCheckReaders,
   useRecoverUserTwoFactor,
 } from '@attraccess/react-query-client';
 import { Button, StandardModal, useDateTimeFormatter, useTranslations } from '@attraccess/plugins-frontend-ui';
 import API_ERROR_TRANSLATIONS_EN from '../../../../../global-translations/api-errors.en.json';
 import API_ERROR_TRANSLATIONS_DE from '../../../../../global-translations/api-errors.de.json';
+import { getApiErrorCode, getApiErrorMessage } from '../../../../../utils/apiError';
 import { IdentityCardCheck } from './IdentityCardCheck';
+import { normalizeRecoveryText } from './normalizeRecoveryText';
 import { recoveryErrorNotice } from './recoveryErrorNotice';
 import { useInvalidateRecoveryOverview } from './useInvalidateRecoveryOverview';
 import en from './en.json';
@@ -53,7 +59,10 @@ export function RecoverTwoFactorModal({ userId, overview, onClose, onResult }: R
   const invalidate = useInvalidateRecoveryOverview();
   const [method, setMethod] = useState<TwoFactorRecoveryMethod>(TwoFactorRecoveryMethod.IN_PERSON);
   const [reason, setReason] = useState('');
+  const [reasonTouched, setReasonTouched] = useState(false);
   const [identityCheckId, setIdentityCheckId] = useState<string | null>(null);
+  // Remounting the card check clears a check the server no longer accepts (used, or passed over 10 minutes ago).
+  const [cardCheckKey, setCardCheckKey] = useState(0);
 
   const inPersonOnly = !!overview.inPersonOnlyUntil;
   const { data: options } = useListTwoFactorIdentityCheckReaders({ path: { userId } }, undefined, { retry: false });
@@ -70,13 +79,29 @@ export function RecoverTwoFactorModal({ userId, overview, onClose, onResult }: R
       void invalidate();
       onResult(result);
     },
+    onError: (refusal) => {
+      const apiError = refusal as ApiError;
+      const missing = 'TwoFactorRecoveryIdentityCheckMissing';
+      if (getApiErrorCode(apiError) === missing || getApiErrorMessage(apiError) === missing) {
+        setIdentityCheckId(null);
+        setCardCheckKey((key) => key + 1);
+      }
+    },
   });
 
-  const trimmedReason = reason.trim();
+  const cleanReason = normalizeRecoveryText(reason);
+  const reasonValid = cleanReason.length >= MIN_REASON && cleanReason.length <= MAX_REASON;
   const noApprover = overview.privileged && overview.eligibleApproverCount === 0;
+  // A new recovery replaces an open request or an unused code of an administrator.
+  const replaces = overview.pendingRequest
+    ? overview.pendingRequest.status === TwoFactorRecoveryRequestStatus.APPROVED
+      ? t('modal.replaces.approvedRequest', { date: String(formatDateTime(overview.pendingRequest.approvalExpiresAt)) })
+      : t('modal.replaces.pendingRequest', { date: String(formatDateTime(overview.pendingRequest.expiresAt)) })
+    : overview.activeCode
+      ? t('modal.replaces.activeCode', { date: String(formatDateTime(overview.activeCode.expiresAt)) })
+      : null;
   const canSubmit =
-    trimmedReason.length >= MIN_REASON &&
-    trimmedReason.length <= MAX_REASON &&
+    reasonValid &&
     (method === TwoFactorRecoveryMethod.IN_PERSON || identityCheckId !== null) &&
     !noApprover &&
     !overview.blockedUntil;
@@ -105,6 +130,16 @@ export function RecoverTwoFactorModal({ userId, overview, onClose, onResult }: R
             <AlertDescription>{t('modal.warning')}</AlertDescription>
           </AlertContent>
         </Alert>
+        {replaces && (
+          <Alert status="warning" data-cy="two-factor-recovery-replaces-note">
+            <AlertIndicator>
+              <AlertTriangleIcon size={16} />
+            </AlertIndicator>
+            <AlertContent>
+              <AlertDescription>{replaces}</AlertDescription>
+            </AlertContent>
+          </Alert>
+        )}
         {overview.privileged && (
           <Alert status={noApprover ? 'danger' : 'accent'} data-cy="two-factor-recovery-privileged-note">
             <AlertIndicator>{noApprover ? <AlertTriangleIcon size={16} /> : <InfoIcon size={16} />}</AlertIndicator>
@@ -146,21 +181,26 @@ export function RecoverTwoFactorModal({ userId, overview, onClose, onResult }: R
         </RadioGroup>
 
         {method === TwoFactorRecoveryMethod.CARD_TAP && (
-          <IdentityCardCheck userId={userId} readers={options?.readers ?? []} onPassedChange={setIdentityCheckId} />
+          <IdentityCardCheck
+            key={cardCheckKey}
+            userId={userId}
+            readers={options?.readers ?? []}
+            onPassedChange={setIdentityCheckId}
+          />
         )}
 
-        <div className="flex flex-col gap-1">
-          <Label htmlFor="two-factor-recovery-reason">{t('modal.reasonLabel')}</Label>
-          <TextArea
-            id="two-factor-recovery-reason"
-            value={reason}
-            onChange={(event) => setReason(event.target.value)}
-            maxLength={MAX_REASON}
-            rows={3}
-            data-cy="two-factor-recovery-reason-input"
-          />
+        <TextField
+          value={reason}
+          onChange={setReason}
+          onBlur={() => setReasonTouched(true)}
+          isInvalid={reasonTouched && !reasonValid}
+          isRequired
+        >
+          <Label>{t('modal.reasonLabel')}</Label>
+          <TextArea maxLength={MAX_REASON} rows={3} data-cy="two-factor-recovery-reason-input" />
           <Description>{t('modal.reasonHelp')}</Description>
-        </div>
+          <FieldError>{t('modal.reasonInvalid', { count: cleanReason.length })}</FieldError>
+        </TextField>
 
         {notice && (
           <Alert status="danger" data-cy="two-factor-recovery-error">
@@ -187,7 +227,7 @@ export function RecoverTwoFactorModal({ userId, overview, onClose, onResult }: R
               path: { userId },
               body: {
                 method,
-                reason: trimmedReason,
+                reason: cleanReason.text,
                 ...(method === TwoFactorRecoveryMethod.CARD_TAP && identityCheckId ? { identityCheckId } : {}),
               },
             })

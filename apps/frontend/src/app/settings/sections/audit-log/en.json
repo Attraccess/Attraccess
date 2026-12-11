@@ -432,7 +432,7 @@
     "configuration.clientSecretConfigured": "Client secret configured",
     "provider": "Identity provider",
     "changes": "Applied changes",
-    "method": "Approval method",
+    "method": "Method",
     "mode": "Pairing mode",
     "count": "Count",
     "plugin": "Plugin",
@@ -503,6 +503,7 @@
     "ok": "Passed",
     "failedChecks": "Failed checks",
     "recoveryReason": "Reason given",
+    "note": "Note",
     "approverId": "Approving administrator ID",
     "refusal": "Refused because"
   },
@@ -541,7 +542,8 @@
       "approval_missing": "No approval yet",
       "identity_check_missing": "No card check yet",
       "approver_not_eligible": "Approver not eligible",
-      "request_not_open": "Request not open"
+      "request_not_open": "Request not open",
+      "no_approver": "No eligible second administrator"
     }
   },
   "eventType": "Event type",

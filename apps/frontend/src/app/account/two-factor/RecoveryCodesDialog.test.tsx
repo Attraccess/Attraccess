@@ -3,13 +3,15 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { RecoveryCodesDialog } from './RecoveryCodesDialog';
 
-const state = vi.hoisted(() => ({ toast: vi.fn(), download: vi.fn() }));
+const state = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), download: vi.fn() }));
 
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/plugins-frontend-ui')>()),
   useTranslations: () => ({ t: (key: string) => key }),
 }));
-vi.mock('../../../components/toastProvider', () => ({ useToastMessage: () => ({ showToast: state.toast }) }));
+vi.mock('../../../components/toastProvider', () => ({
+  useToastMessage: () => ({ success: state.success, error: state.error }),
+}));
 vi.mock('../../../utils/download', () => ({ triggerDownload: state.download }));
 
 const CODES = ['ABCDE-FGHJK', 'MNPQR-STUVW'];
@@ -43,7 +45,12 @@ it('copies the codes and downloads them as a text file', async () => {
 
   await userEvent.click(await screen.findByRole('button', { name: 'codesDialog.copy' }));
   expect(writeText).toHaveBeenCalledWith('ABCDE-FGHJK\nMNPQR-STUVW');
-  await waitFor(() => expect(state.toast).toHaveBeenCalledWith({ title: 'codesDialog.copied', type: 'success' }));
+  await waitFor(() =>
+    expect(state.success).toHaveBeenCalledWith({
+      title: 'codesDialog.copied',
+      description: 'codesDialog.copiedDescription',
+    }),
+  );
 
   await userEvent.click(screen.getByRole('button', { name: 'codesDialog.download' }));
   expect(state.download).toHaveBeenCalledWith(

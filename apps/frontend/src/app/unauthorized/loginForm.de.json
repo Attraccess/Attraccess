@@ -17,7 +17,7 @@
   "verifyCode": "Code bestätigen",
   "changeCredentials": "E-Mail, Benutzername oder Passwort ändern",
   "recoveryCode": "Wiederherstellungscode",
-  "useRecoveryCode": "Stattdessen einen Wiederherstellungscode verwenden",
-  "useAuthenticatorCode": "Stattdessen den Authenticator-Code verwenden",
+  "useRecoveryCode": "Wiederherstellungscode verwenden",
+  "useAuthenticatorCode": "Authenticator-Code verwenden",
   "recoveryCodeHelp": "Wiederherstellungscodes sehen so aus: XXXXX-XXXXX. Jeder Code funktioniert nur einmal."
 }

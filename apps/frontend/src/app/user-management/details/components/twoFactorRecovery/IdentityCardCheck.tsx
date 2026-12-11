@@ -6,7 +6,7 @@ import {
   useStartTwoFactorIdentityCheck,
   type ApiError,
 } from '@attraccess/react-query-client';
-import { Button, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { Button, useDateTimeFormatter, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { Select } from '../../../../../components/select';
 import { useToastMessage } from '../../../../../components/toastProvider';
 import API_ERROR_TRANSLATIONS_EN from '../../../../../global-translations/api-errors.en.json';
@@ -15,6 +15,8 @@ import en from './en.json';
 import de from './de.json';
 
 const POLL_INTERVAL_MS = 2000;
+/** How long a passed check can be used for a recovery (the server's IDENTITY_CHECK_VALIDITY_MS). */
+export const PASSED_CHECK_VALIDITY_MS = 10 * 60 * 1000;
 
 interface IdentityCardCheckProps {
   userId: number;
@@ -23,13 +25,18 @@ interface IdentityCardCheckProps {
   onPassedChange: (checkId: string | null) => void;
 }
 
-/** Arms a reader for a card tap and polls the check every 2 seconds until it passed or expired. */
+/**
+ * Arms a reader for a card tap and polls the check every 2 seconds until it passed or expired. A passed check is valid
+ * for 10 minutes; after that it counts as expired here too. The parent remounts it (`key`) when the server refused the
+ * check, so the administrator can start a new one.
+ */
 export function IdentityCardCheck({ userId, readers, onPassedChange }: Readonly<IdentityCardCheckProps>) {
   const { t, tExists } = useTranslations({
     en: { ...en, api: API_ERROR_TRANSLATIONS_EN },
     de: { ...de, api: API_ERROR_TRANSLATIONS_DE },
   });
   const toast = useToastMessage();
+  const formatTime = useDateTimeFormatter({ showDate: false });
   const [readerId, setReaderId] = useState<string | undefined>(
     readers.length === 1 ? String(readers[0].id) : undefined,
   );
@@ -49,12 +56,23 @@ export function IdentityCardCheck({ userId, readers, onPassedChange }: Readonly<
 
   const armedUntil = check ? new Date(check.armedUntil).getTime() : 0;
   const secondsLeft = Math.max(0, Math.ceil((armedUntil - now) / 1000));
-  const state =
-    check?.state === IdentityCheckState.ARMED && secondsLeft === 0 ? IdentityCheckState.EXPIRED : check?.state;
+  // Polling stops at PASSED, so the end of a passed check's validity is worked out here.
+  const validUntil = check?.passedAt ? new Date(check.passedAt).getTime() + PASSED_CHECK_VALIDITY_MS : null;
+  const outdated =
+    (check?.state === IdentityCheckState.ARMED && secondsLeft === 0) ||
+    (check?.state === IdentityCheckState.PASSED && validUntil !== null && validUntil <= now);
+  const state = outdated ? IdentityCheckState.EXPIRED : check?.state;
+  const passedCheckId = state === IdentityCheckState.PASSED ? (check?.id ?? null) : null;
 
   useEffect(() => {
-    onPassedChange(check?.state === IdentityCheckState.PASSED ? check.id : null);
-  }, [check?.state, check?.id, onPassedChange]);
+    onPassedChange(passedCheckId);
+  }, [passedCheckId, onPassedChange]);
+
+  useEffect(() => {
+    if (state !== IdentityCheckState.PASSED || validUntil === null) return;
+    const timer = setTimeout(() => setNow(Date.now()), Math.max(0, validUntil - Date.now()));
+    return () => clearTimeout(timer);
+  }, [state, validUntil]);
 
   useEffect(() => {
     if (state !== IdentityCheckState.ARMED) return;
@@ -103,7 +121,9 @@ export function IdentityCardCheck({ userId, readers, onPassedChange }: Readonly<
       )}
       {state === IdentityCheckState.PASSED && (
         <p className="text-sm text-success" role="status">
-          {t('modal.card.passed')}
+          {validUntil === null
+            ? t('modal.card.passed')
+            : t('modal.card.passedUntil', { time: String(formatTime(validUntil)) })}
         </p>
       )}
       {state === IdentityCheckState.EXPIRED && (

@@ -16,7 +16,9 @@
     "secretLabel": "Manueller Schlüssel",
     "secretHint": "Nutze diesen Schlüssel, wenn der QR-Code nicht funktioniert.",
     "codeLabel": "Bestätigungscode",
-    "verifyButton": "Bestätigen & aktivieren"
+    "verifyButton": "Bestätigen & aktivieren",
+    "recoveryStartButton": "Neue Authenticator-App einrichten",
+    "recoveryVerifyButton": "Bestätigen & ersetzen"
   },
   "disable": {
     "codeLabel": "Authenticator-Code",
@@ -24,7 +26,8 @@
   },
   "success": {
     "enabled": "Zwei-Faktor-Authentifizierung aktiviert",
-    "disabled": "Zwei-Faktor-Authentifizierung deaktiviert"
+    "disabled": "Zwei-Faktor-Authentifizierung deaktiviert",
+    "recoveryCompleted": "Neue Authenticator-App eingerichtet"
   },
   "errors": {
     "setupFailed": "2FA-Setup konnte nicht gestartet werden",
@@ -55,7 +58,9 @@
     "description": "Bewahre diese Codes sicher auf, zum Beispiel in einem Passwortmanager. Jeder Code funktioniert nur einmal und ersetzt bei der Anmeldung den Authenticator-Code. Sie werden nur jetzt angezeigt.",
     "copy": "Codes kopieren",
     "copied": "Codes kopiert",
+    "copiedDescription": "Die Codes sind in der Zwischenablage. Füge sie an einem sicheren Ort ein.",
     "copyFailed": "Die Codes konnten nicht kopiert werden",
+    "copyFailedDescription": "Lade die Codes stattdessen herunter oder schreibe sie auf.",
     "download": ".txt herunterladen",
     "downloadFileName": "attraccess-wiederherstellungscodes.txt",
     "downloadHeader": "Attraccess-Wiederherstellungscodes. Jeder Code funktioniert nur einmal.",

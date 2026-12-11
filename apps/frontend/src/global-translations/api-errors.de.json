@@ -219,6 +219,14 @@
     "title": "Anfrage bereits entschieden",
     "description": "Diese Wiederherstellungsanfrage wurde bereits entschieden oder ist abgelaufen."
   },
+  "TwoFactorRecoveryReasonRequired": {
+    "title": "Grund zu kurz",
+    "description": "Gib einen Grund mit mindestens 10 Zeichen ein. Zeilenumbrüche und mehrere Leerzeichen zählen als ein Leerzeichen."
+  },
+  "TwoFactorRecoveryNoteRequired": {
+    "title": "Notiz zu kurz",
+    "description": "Gib eine Notiz mit mindestens 3 Zeichen ein. Zeilenumbrüche und mehrere Leerzeichen zählen als ein Leerzeichen."
+  },
   "TwoFactorIdentityCheckNoAesCard": {
     "title": "Keine passende Karte",
     "description": "Der Benutzer hat keine aktive Karte, die seine Identität belegen kann. Nutze die Methode \"Persönlich\"."

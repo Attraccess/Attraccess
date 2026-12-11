@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Description, Input, Label, TextField } from '@heroui/react';
+import { Description, FieldError, Input, Label, TextField } from '@heroui/react';
 import {
   type ApiError,
   type IssueRecoveryResultDto,
@@ -9,11 +9,18 @@ import {
   useIssueApprovedUserTwoFactorRecovery,
   useRejectUserTwoFactorRecovery,
 } from '@attraccess/react-query-client';
-import { Button, ConfirmableButton, useDateTimeFormatter, useTranslations } from '@attraccess/plugins-frontend-ui';
+import {
+  Button,
+  type ConfirmableActivatorProps,
+  ConfirmableButton,
+  useDateTimeFormatter,
+  useTranslations,
+} from '@attraccess/plugins-frontend-ui';
 import { useToastMessage } from '../../../../../components/toastProvider';
 import { useAuth } from '../../../../../hooks/useAuth';
 import API_ERROR_TRANSLATIONS_EN from '../../../../../global-translations/api-errors.en.json';
 import API_ERROR_TRANSLATIONS_DE from '../../../../../global-translations/api-errors.de.json';
+import { normalizeRecoveryText } from './normalizeRecoveryText';
 import { useInvalidateRecoveryOverview } from './useInvalidateRecoveryOverview';
 import en from './en.json';
 import de from './de.json';
@@ -27,7 +34,7 @@ interface PendingRecoveryRequestProps {
   onIssued: (result: IssueRecoveryResultDto) => void;
 }
 
-/** The open recovery request of a user: who asked, why, and approve / reject / show the code for those who may. */
+/** The open recovery request of a user: who asked, why, and approve / reject / issue the code for those who may. */
 export function PendingRecoveryRequest({ userId, overview, onIssued }: Readonly<PendingRecoveryRequestProps>) {
   const { t, tExists } = useTranslations({
     en: { ...en, api: API_ERROR_TRANSLATIONS_EN },
@@ -55,24 +62,38 @@ export function PendingRecoveryRequest({ userId, overview, onIssued }: Readonly<
   const request = overview.pendingRequest;
   if (!request) return null;
 
+  const resetNote = () => {
+    setNote('');
+    setNoteInvalid(false);
+  };
+
   const decide = (decision: 'approved' | 'rejected') => async () => {
-    if (note.trim().length < MIN_NOTE) {
+    const cleanNote = normalizeRecoveryText(note);
+    if (cleanNote.length < MIN_NOTE) {
       setNoteInvalid(true);
       throw new Error('NoteTooShort');
     }
     const mutation = decision === 'approved' ? approve : reject;
-    await mutation.mutateAsync({ path: { userId, requestId: request.id }, body: { note: note.trim() } });
-    setNote('');
-    setNoteInvalid(false);
+    await mutation.mutateAsync({ path: { userId, requestId: request.id }, body: { note: cleanNote.text } });
+    resetNote();
     toast.success({ title: t(`request.decision.${decision}`) });
     await invalidate();
   };
 
   const noteField = (
-    <TextField value={note} onChange={setNote} isInvalid={noteInvalid} autoFocus>
+    <TextField
+      value={note}
+      onChange={(value) => {
+        setNote(value);
+        setNoteInvalid(false);
+      }}
+      isInvalid={noteInvalid}
+      autoFocus
+    >
       <Label>{t('request.decision.noteLabel')}</Label>
-      <Input data-cy="two-factor-recovery-decision-note" />
+      <Input maxLength={500} data-cy="two-factor-recovery-decision-note" />
       <Description>{t('request.decision.noteHelp')}</Description>
+      <FieldError>{t('request.decision.noteInvalid')}</FieldError>
     </TextField>
   );
   const message = (key: string) => (
@@ -80,6 +101,22 @@ export function PendingRecoveryRequest({ userId, overview, onIssued }: Readonly<
       <p>{t(key)}</p>
       {noteField}
     </div>
+  );
+
+  // Each decision dialog starts with an empty note, also after the other one was cancelled.
+  const activator = (variant: 'primary' | 'secondary') => (open: () => void, props: ConfirmableActivatorProps) => (
+    <Button
+      variant={variant}
+      onPress={() => {
+        resetNote();
+        open();
+      }}
+      isDisabled={props.isDisabled}
+      isPending={props.isPending}
+      data-cy={props['data-cy']}
+    >
+      {props.label}
+    </Button>
   );
 
   const isOwn = me?.id === request.requesterId;
@@ -111,13 +148,14 @@ export function PendingRecoveryRequest({ userId, overview, onIssued }: Readonly<
               isPending={reject.isPending}
               confirm={{ title: t('request.decision.rejectTitle'), message: message('request.decision.rejectMessage') }}
               onConfirm={decide('rejected')}
+              renderActivator={activator('secondary')}
               data-cy="two-factor-recovery-reject-button"
             />
             <ConfirmableButton
               label={t('actions.approve')}
               status="info"
               isPending={approve.isPending}
-              buttonProps={{ variant: 'primary' }}
+              renderActivator={activator('primary')}
               confirm={{
                 title: t('request.decision.approveTitle'),
                 message: message('request.decision.approveMessage'),
@@ -128,14 +166,15 @@ export function PendingRecoveryRequest({ userId, overview, onIssued }: Readonly<
           </>
         )}
         {request.status === TwoFactorRecoveryRequestStatus.APPROVED && overview.canIssueApproved && (
-          <Button
-            variant="primary"
+          <ConfirmableButton
+            label={t('actions.showCode')}
+            status="warning"
             isPending={issue.isPending}
-            onPress={() => issue.mutate({ path: { userId, requestId: request.id } })}
+            buttonProps={{ variant: 'primary' }}
+            confirm={{ title: t('request.issue.title'), message: t('request.issue.message') }}
+            onConfirm={() => issue.mutateAsync({ path: { userId, requestId: request.id } })}
             data-cy="two-factor-recovery-show-code-button"
-          >
-            {t('actions.showCode')}
-          </Button>
+          />
         )}
       </div>
     </div>

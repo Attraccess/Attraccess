@@ -42,9 +42,9 @@ If you cannot use your authenticator app, use one of your recovery codes instead
 
 1. On the two-factor step, click **Use a recovery code instead**
 2. Enter one of your recovery codes (`XXXXX-XXXXX`; case, spaces and hyphens are ignored)
-3. Click **Verify**
+3. Click **Verify code**
 
-Each code works once. You receive a security email that shows how many codes are left. If you have no codes left, ask an administrator to recover your two-factor sign-in. They give you a one-time code in person, which you enter the same way. You are then asked to set up a new authenticator app before you can continue. See [Two-Factor Authentication](user-management/two-factor-auth.md#recovery-codes).
+Each code works once. You receive a security email that shows how many codes are left. If you have no codes left, ask an administrator to recover your two-factor sign-in. They give you a one-time code in person, which you enter the same way. You are then asked to set up a new authenticator app before you can continue. Finish this in the same session: if it ends first, ask for a new code. Signing in with your old authenticator app or one of your own recovery codes in the meantime cancels the recovery, ends all your sessions and keeps the old app. See [Two-Factor Authentication](user-management/two-factor-auth.md#recovery-codes).
 
 ## Register a New Account
 

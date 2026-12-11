@@ -432,7 +432,7 @@
     "configuration.clientSecretConfigured": "Client-Secret konfiguriert",
     "provider": "Identitätsanbieter",
     "changes": "Angewendete Änderungen",
-    "method": "Freigabeart",
+    "method": "Methode",
     "mode": "Kopplungsart",
     "count": "Anzahl",
     "plugin": "Plugin",
@@ -503,7 +503,8 @@
     "ok": "Bestanden",
     "failedChecks": "Fehlgeschlagene Prüfungen",
     "recoveryReason": "Angegebener Grund",
-    "approverId": "ID der freigebenden Administration",
+    "note": "Notiz",
+    "approverId": "ID der freigebenden Person",
     "refusal": "Abgelehnt, weil"
   },
   "fieldValues": {
@@ -527,7 +528,7 @@
     },
     "method": {
       "in_person": "Persönlich",
-      "card_tap": "Karte angetippt",
+      "card_tap": "Karte an einem Attractap",
       "server_cli": "Server-Skript"
     },
     "refusal": {
@@ -541,7 +542,8 @@
       "approval_missing": "Noch keine Freigabe",
       "identity_check_missing": "Noch keine Kartenprüfung",
       "approver_not_eligible": "Freigebende Person nicht berechtigt",
-      "request_not_open": "Anfrage nicht offen"
+      "request_not_open": "Anfrage nicht offen",
+      "no_approver": "Kein berechtigter zweiter Administrator"
     }
   },
   "eventType": "Ereignistyp",

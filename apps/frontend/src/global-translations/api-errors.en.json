@@ -219,6 +219,14 @@
     "title": "Request already decided",
     "description": "This recovery request was already decided or has expired."
   },
+  "TwoFactorRecoveryReasonRequired": {
+    "title": "Reason too short",
+    "description": "Enter a reason of at least 10 characters. Line breaks and repeated spaces count as one space."
+  },
+  "TwoFactorRecoveryNoteRequired": {
+    "title": "Note too short",
+    "description": "Enter a note of at least 3 characters. Line breaks and repeated spaces count as one space."
+  },
   "TwoFactorIdentityCheckNoAesCard": {
     "title": "No suitable card",
     "description": "The user has no active card that can prove their identity. Use the method \"In person\"."

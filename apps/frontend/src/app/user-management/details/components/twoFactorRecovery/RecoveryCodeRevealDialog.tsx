@@ -1,6 +1,6 @@
 import { ModalBody, ModalFooter, ModalHeader, ModalHeading } from '@heroui/react';
 import { Button, StandardModal, useDateTimeFormatter, useTranslations } from '@attraccess/plugins-frontend-ui';
-import { useToastMessage } from '../../../../../components/toastProvider';
+import { useCopyToClipboard } from '../../../../../hooks/useCopyToClipboard';
 import en from './en.json';
 import de from './de.json';
 
@@ -14,17 +14,13 @@ interface RecoveryCodeRevealDialogProps {
 /** Shows the one-time recovery code once. It exists only in the response that issued it. */
 export function RecoveryCodeRevealDialog({ code, expiresAt, onClose }: Readonly<RecoveryCodeRevealDialogProps>) {
   const { t } = useTranslations({ en, de });
-  const { showToast } = useToastMessage();
   const formatDateTime = useDateTimeFormatter();
+  const copyToClipboard = useCopyToClipboard({
+    title: t('reveal.copyFailed'),
+    description: t('reveal.copyFailedDescription'),
+  });
 
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(code);
-      showToast({ title: t('reveal.copied'), type: 'success' });
-    } catch {
-      showToast({ title: t('reveal.copyFailed'), type: 'error' });
-    }
-  };
+  const copy = () => copyToClipboard(code, { title: t('reveal.copied'), description: t('reveal.copiedDescription') });
 
   return (
     <StandardModal

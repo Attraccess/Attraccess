@@ -16,7 +16,9 @@
     "secretLabel": "Manual setup key",
     "secretHint": "Use this key if you cannot scan the QR code.",
     "codeLabel": "Verification code",
-    "verifyButton": "Verify & enable"
+    "verifyButton": "Verify & enable",
+    "recoveryStartButton": "Set up new authenticator app",
+    "recoveryVerifyButton": "Verify & replace"
   },
   "disable": {
     "codeLabel": "Authenticator code",
@@ -24,7 +26,8 @@
   },
   "success": {
     "enabled": "Two-factor authentication enabled",
-    "disabled": "Two-factor authentication disabled"
+    "disabled": "Two-factor authentication disabled",
+    "recoveryCompleted": "New authenticator app set up"
   },
   "errors": {
     "setupFailed": "Could not start 2FA setup",
@@ -55,7 +58,9 @@
     "description": "Keep these codes in a safe place, for example in a password manager. Each code works once and replaces the authenticator code when you sign in. They are shown only now.",
     "copy": "Copy codes",
     "copied": "Codes copied",
+    "copiedDescription": "The codes are on your clipboard. Paste them into a safe place.",
     "copyFailed": "Could not copy the codes",
+    "copyFailedDescription": "Download the codes instead, or write them down.",
     "download": "Download .txt",
     "downloadFileName": "attraccess-recovery-codes.txt",
     "downloadHeader": "Attraccess recovery codes. Each code works once.",

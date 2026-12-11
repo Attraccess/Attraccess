@@ -1,7 +1,7 @@
 import { Checkbox, ModalBody, ModalFooter, ModalHeader, ModalHeading } from '@heroui/react';
 import { Button, StandardModal, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { useState } from 'react';
-import { useToastMessage } from '../../../components/toastProvider';
+import { useCopyToClipboard } from '../../../hooks/useCopyToClipboard';
 import { triggerDownload } from '../../../utils/download';
 import en from './en.json';
 import de from './de.json';
@@ -15,17 +15,17 @@ interface RecoveryCodesDialogProps {
 /** Shows freshly generated recovery codes once, with copy and download, and closes only after "I saved these codes". */
 export function RecoveryCodesDialog({ codes, onConfirmed }: Readonly<RecoveryCodesDialogProps>) {
   const { t } = useTranslations({ en, de });
-  const { showToast } = useToastMessage();
   const [saved, setSaved] = useState(false);
+  const copyToClipboard = useCopyToClipboard({
+    title: t('codesDialog.copyFailed'),
+    description: t('codesDialog.copyFailedDescription'),
+  });
 
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(codes.join('\n'));
-      showToast({ title: t('codesDialog.copied'), type: 'success' });
-    } catch {
-      showToast({ title: t('codesDialog.copyFailed'), type: 'error' });
-    }
-  };
+  const copy = () =>
+    copyToClipboard(codes.join('\n'), {
+      title: t('codesDialog.copied'),
+      description: t('codesDialog.copiedDescription'),
+    });
 
   const download = () =>
     triggerDownload(
