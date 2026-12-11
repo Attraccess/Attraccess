@@ -86,7 +86,7 @@ Eine passende Wire-Version genügt nicht. Attraccess, das Matter-Plugin und der 
 | Komponente     | Unterstützt                                                           |
 | -------------- | --------------------------------------------------------------------- |
 | Wire-Version   | `1`                                                                   |
-| Attraccess     | `^2.0.0-0` (Vorabversionen einer passenden Version werden akzeptiert) |
+| Attraccess     | `^2.0.0-beta.2` (Vorabversionen einer passenden Version werden akzeptiert) |
 | Matter-Plugin  | `0.5.3`, mit oder ohne Suffix (Vorabversion oder Build)               |
 | Matter-Sidecar | `0.5.3`, mit oder ohne Suffix (Vorabversion oder Build)               |
 | matter.js      | genau `0.18.0` (Plugin und Sidecar teilen sich ein Release)           |

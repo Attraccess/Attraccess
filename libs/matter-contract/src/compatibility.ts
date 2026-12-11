@@ -34,14 +34,14 @@ export type SupportedCombination = z.infer<typeof supportedCombinationSchema>;
 export const COMPATIBILITY_TABLE: readonly SupportedCombination[] = [
   {
     wireVersion: WIRE_VERSION,
-    attraccess: '^2.0.0-0',
+    attraccess: '^2.0.0-beta.2',
     plugin: '0.5.4-alpha.0',
     sidecar: '0.5.4-alpha.0',
     matterJs: '0.18.0',
   },
 ];
 
-/** Minimum Attraccess version implied by the table's range (`^2.0.0-0` -> `2.0.0-0`). */
+/** Minimum Attraccess version implied by the table's range (`^2.0.0-beta.2` -> `2.0.0-beta.2`). */
 export function minimumAttraccessVersion(combination: SupportedCombination = COMPATIBILITY_TABLE[0]): string {
   const minimum = validRange(combination.attraccess) ? minVersion(combination.attraccess) : null;
   if (!minimum) throw new Error(`Unsupported Attraccess range in compatibility table: ${combination.attraccess}`);

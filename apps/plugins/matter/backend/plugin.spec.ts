@@ -1,5 +1,7 @@
 import { MatterBluetoothController } from './ble/controller';
 import { COMPATIBILITY_TABLE, minimumAttraccessVersion } from '@attraccess/matter-contract';
+import { PLUGIN_RESOURCE_VISIBILITY_HOST } from '@attraccess/plugins-backend-sdk';
+import { Global, Module } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -8,6 +10,7 @@ import { MATTER_AUDIT_DOMAIN } from './connection/audit';
 import { MatterConnectionController } from './connection/controller';
 import { MatterBatterySettingsController } from './battery/controller';
 import { MatterOverviewController } from './devices/overview.controller';
+import { MatterResourceDevicesController } from './devices/resource-devices.controller';
 import { MatterFabricController } from './fabric/controller';
 import { MatterChangeBus } from './devices/change-bus';
 import { MatterCommandsController } from './commands/controller';
@@ -19,6 +22,14 @@ import { MatterLiveUpdatesService } from './devices/live-updates.service';
 import { MatterFabricService } from './fabric/fabric.service';
 import { MATTER_STORAGE } from './plugin-storage/tables';
 import { fakeContext } from './testing/matter-harness.test-utils';
+
+// The host provides what @ResourceVisible() needs; a global stand-in lets the plugin module compile alone.
+@Global()
+@Module({
+  providers: [{ provide: PLUGIN_RESOURCE_VISIBILITY_HOST, useValue: { canSee: async () => true } }],
+  exports: [PLUGIN_RESOURCE_VISIBILITY_HOST],
+})
+class HostModule {}
 
 const read = (name: string) => JSON.parse(readFileSync(join(__dirname, '..', name), 'utf8'));
 
@@ -34,8 +45,9 @@ describe('matter plugin backend', () => {
       MatterBluetoothController,
       MatterBatterySettingsController,
       MatterOverviewController,
+      MatterResourceDevicesController,
     ]);
-    expect(module.providers).toHaveLength(31);
+    expect(module.providers).toHaveLength(32);
     const nodes = typeof plugin.flowNodes === 'function' ? plugin.flowNodes({} as never) : plugin.flowNodes;
     expect(nodes?.map((definition) => definition.type)).toEqual(['plugin.matter.control']);
     expect(plugin.notificationCategories?.map((category) => category.id)).toEqual(['battery']);
@@ -52,7 +64,7 @@ describe('matter plugin backend', () => {
   it('wires one change bus into every service that announces changes and into the live topics', async () => {
     const { context } = fakeContext();
     // Compiling builds the providers without running their lifecycle hooks: no sidecar, no timers.
-    const moduleRef = await Test.createTestingModule({ imports: [plugin.register(context)] }).compile();
+    const moduleRef = await Test.createTestingModule({ imports: [HostModule, plugin.register(context)] }).compile();
     const bus = moduleRef.get(MatterChangeBus);
     const busOf = (service: object, field: string) => (service as Record<string, unknown>)[field];
     expect(busOf(moduleRef.get(MatterCommandService), 'bus')).toBe(bus);
@@ -70,6 +82,7 @@ describe('matter plugin backend', () => {
       'SEND_NOTIFICATIONS',
       'READ_USERS',
       'BLE_TRANSPORT',
+      'TRIGGER_FLOWS',
     ]);
     expect(manifest.permissions).toEqual([
       'PLUGIN_STORAGE',
@@ -77,6 +90,7 @@ describe('matter plugin backend', () => {
       'SEND_NOTIFICATIONS',
       'READ_USERS',
       'BLE_TRANSPORT',
+      'TRIGGER_FLOWS',
     ]);
     // The host owns the tables and their migrations: no engine list, no TypeORM migrations bundle.
     expect(pkg.attraccess).not.toHaveProperty('persistence');

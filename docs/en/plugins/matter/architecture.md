@@ -86,7 +86,7 @@ A matching wire version is not enough. Attraccess, the Matter plugin and the sid
 | Component      | Supported                                                   |
 | -------------- | ----------------------------------------------------------- |
 | Wire version   | `1`                                                         |
-| Attraccess     | `^2.0.0-0` (prereleases of a matching version are accepted) |
+| Attraccess     | `^2.0.0-beta.2` (prereleases of a matching version are accepted) |
 | Matter plugin  | `0.5.3`, with or without a prerelease or build suffix       |
 | Matter sidecar | `0.5.3`, with or without a prerelease or build suffix       |
 | matter.js      | exactly `0.18.0` (plugin and sidecar share one release)     |

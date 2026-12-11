@@ -150,7 +150,7 @@ Eine `/v1/`-Anfrage oder ein WebSocket-Upgrade auf `/v1/events`, `/v1/storage` o
       "supported": [
         {
           "wireVersion": 1,
-          "attraccess": "^2.0.0-0",
+          "attraccess": "^2.0.0-beta.2",
           "plugin": "0.5.4-alpha.0",
           "sidecar": "0.5.4-alpha.0",
           "matterJs": "0.18.0"

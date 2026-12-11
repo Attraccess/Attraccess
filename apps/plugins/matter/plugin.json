@@ -14,7 +14,7 @@
     }
   },
   "attraccessVersion": {
-    "min": "2.0.0-0"
+    "min": "2.0.0-beta.2"
   },
   "permissions": ["PLUGIN_STORAGE", "MANAGE_SECRETS", "SEND_NOTIFICATIONS", "READ_USERS", "BLE_TRANSPORT", "TRIGGER_FLOWS"]
 }
