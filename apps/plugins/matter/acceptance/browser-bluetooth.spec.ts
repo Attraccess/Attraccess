@@ -195,18 +195,27 @@ interface Fake {
    */
   async function openBluetoothStep(page: Page, code: string, within = SLOW) {
     await page.goto('/matter/commissioning');
-    await page.getByTestId('matter-prepare-continue').click(SLOW);
-    await page.getByTestId('matter-code-input').fill(code);
+    // The page opens on the code: there is no preparation screen to click through.
+    await page.getByTestId('matter-code-input').fill(code, SLOW);
     await page.getByTestId('matter-code-start').click();
     await page.getByTestId('matter-bluetooth-step').waitFor(within);
   }
 
-  async function startInBrowser(page: Page) {
-    await page.getByTestId('matter-browser-choose').click();
-    await page.getByTestId('matter-browser-chosen').waitFor(SLOW);
+  async function fillWifi(page: Page) {
     await page.getByTestId('matter-wifi-ssid-input').fill(WIFI.ssid);
     await page.getByTestId('matter-wifi-passphrase-input').fill(WIFI.passphrase);
+  }
+
+  /** The Wi-Fi, then one click: it opens the browser's device chooser, and choosing the device starts. */
+  async function startInBrowser(page: Page) {
+    await fillWifi(page);
     await page.getByTestId('matter-bluetooth-start').click();
+  }
+
+  /** Still on the Bluetooth step, with no session started. */
+  async function nothingStarted(page: Page) {
+    expect(await page.getByTestId('matter-bluetooth-step').isVisible()).toBe(true);
+    expect(await page.getByTestId('matter-progress-step').count()).toBe(0);
   }
 
   async function failure(page: Page) {
@@ -294,17 +303,18 @@ interface Fake {
     const device = await virtualDevice();
     const page = await pageWith(device, radio({ chooser }));
     await openBluetoothStep(page, device.codes.qr);
-    await page.getByTestId('matter-browser-choose').click();
+    await startInBrowser(page);
     await page.getByTestId(`matter-browser-problem-${problem}`).waitFor(SLOW);
-    expect(await page.getByTestId('matter-bluetooth-start').isDisabled()).toBe(true);
+    await nothingStarted(page);
   });
 
   it('names a chosen device whose discriminator does not fit the code', async () => {
     const device = await virtualDevice();
     const page = await pageWith(device, radio({ advertisement: otherDevice(device) }));
     await openBluetoothStep(page, device.codes.qr);
-    await page.getByTestId('matter-browser-choose').click();
+    await startInBrowser(page);
     await page.getByTestId('matter-browser-mismatch').waitFor(SLOW);
+    await nothingStarted(page);
   });
 
   it('tries a manual code on the network first and continues over Bluetooth when the device is not found', async () => {
@@ -312,18 +322,24 @@ interface Fake {
     const page = await pageWith(device, radio());
     await openBluetoothStep(page, device.codes.manual11, { timeout: 120_000 });
     await page.getByTestId('matter-bluetooth-reason-not_found').waitFor(SLOW);
-    // The browser carrier is preselected: the person only picks the device and gives the Wi-Fi.
-    expect(await page.getByTestId('matter-bluetooth-carrier-browser').getByRole('radio').isChecked()).toBe(true);
+    // No click in between: the step follows on its own, with this browser as the carrier.
+    expect(await page.getByTestId('matter-bluetooth-carrier').getAttribute('data-carrier')).toBe('browser');
     await startInBrowser(page);
     expect((await failure(page)).code).toBe('attestation_failed');
   });
 
-  it('turns the browser option off without Web Bluetooth and points to a reader', async () => {
+  it('never uses this browser without Web Bluetooth: a reader carries the link, or the page says what to do', async () => {
     const device = await virtualDevice();
     const page = await pageWith(device, radio(), 'off');
     await openBluetoothStep(page, device.codes.qr);
-    const option = page.getByTestId('matter-bluetooth-carrier-browser');
-    expect(await option.getByRole('radio').isDisabled()).toBe(true);
-    expect(await option.textContent()).toMatch(/reader/i);
+    const noCarrier = page.getByTestId('matter-bluetooth-no-carrier');
+    if (await noCarrier.count()) {
+      // No reader on this dev stack: plain advice, the network as a way out, and no fields that cannot work.
+      expect(await noCarrier.textContent()).toContain('Open this page in Chrome or Edge');
+      expect(await page.getByTestId('matter-bluetooth-search-network').isVisible()).toBe(true);
+      expect(await page.getByTestId('matter-wifi').count()).toBe(0);
+    } else {
+      expect(await page.getByTestId('matter-bluetooth-carrier').getAttribute('data-carrier')).toBe('reader');
+    }
   });
 });

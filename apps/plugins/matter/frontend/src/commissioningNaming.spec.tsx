@@ -92,11 +92,11 @@ describe('naming and finishing', () => {
       expect.stringContaining('The name the device itself carries, for example "Laser cutter plug".'),
     );
     expect(screen.queryByTestId('matter-finish-location')).not.toBeInTheDocument();
-    expect(screen.getByRole('group', { name: 'Name the parts (optional)' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Names of its parts (optional)' })).toBeInTheDocument();
     expect(screen.getByTestId('matter-finish-endpoints-intro')).toHaveTextContent(
-      'for example the two sockets of a power strip. Names are saved on the device.',
+      'Saved on the device. A part without a name keeps its type.',
     );
-    expect(screen.getByTestId('matter-finish-overridden')).toHaveTextContent('Attestation checks the device');
+    expect(screen.getByTestId('matter-finish-overridden')).toHaveTextContent('Added without verification');
   });
 
   it('labels two parts of the same type by type and distinct numbers, and leaves out the root part', async () => {
@@ -286,6 +286,6 @@ describe('naming and finishing', () => {
     await user.click(await screen.findByTestId('matter-finish-skip'));
     await waitFor(() => expect(commissioning.finishSession).toHaveBeenCalledWith(done.id, {}));
     await user.click(await screen.findByTestId('matter-finish-another'));
-    expect(await screen.findByTestId('matter-prepare-step')).toBeInTheDocument();
+    expect(await screen.findByTestId('matter-code-step')).toBeInTheDocument();
   });
 });

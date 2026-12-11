@@ -1,6 +1,6 @@
 import { Button, DataTable, StatusAlert, type DataTableRowProps } from '@attraccess/plugins-frontend-ui';
 import { Description, Label, Radio, RadioGroup } from '@heroui/react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { codeOf } from '../../matterApi';
 import { useMatterTranslations } from '../../i18n';
 import { scanBleReader, type BleReaderView, type ReaderScanDevice } from './bluetoothApi';
@@ -33,11 +33,12 @@ export interface ReaderChoice {
 }
 
 /**
- * The reader path of the Bluetooth step: a reader open for plugins (unavailable ones disabled), a scan of up to 10 s
- * and the Matter devices it found, the ones that fit the setup code marked. Choosing a row picks the device; when
- * exactly one device fits and none is chosen yet, the scan chooses it; a chosen device that does not fit is named.
- * Another reader drops the choice, and only the newest scan may show its result. `readersError` is the cause of a
- * reader list that could not be read (useBleReaders).
+ * The reader path of the Bluetooth step: a reader open for plugins, a scan of up to 10 s and the Matter devices it
+ * found, the ones that fit the setup code marked. A single available reader is used and scanned at once, without a
+ * choice; with several, the person picks one (unavailable ones disabled). Pressing a row picks its device; when exactly
+ * one device fits and none is chosen yet, the scan chooses it; a chosen device that does not fit is named. Another
+ * reader drops the choice, and only the newest scan may show its result. `readersError` is the cause of a reader list
+ * that could not be read (useBleReaders).
  */
 export function ReaderDevicePicker({
   readers,
@@ -53,7 +54,10 @@ export function ReaderDevicePicker({
   onChoose: (choice: ReaderChoice | null) => void;
 }>) {
   const { t, language } = useMatterTranslations();
-  const [readerId, setReaderId] = useState<number | null>(chosen?.readerId ?? null);
+  const available = readers.filter((reader) => reader.available);
+  /** The only reader that can be used: no choice to make. */
+  const only = available.length === 1 ? available[0] : null;
+  const [readerId, setReaderId] = useState<number | null>(chosen?.readerId ?? only?.readerId ?? null);
   const [devices, setDevices] = useState<ReaderScanDevice[] | undefined>(undefined);
   const [scanning, setScanning] = useState(false);
   const [scanError, setScanError] = useState<string | null>(null);
@@ -87,6 +91,11 @@ export function ReaderDevicePicker({
     }
   };
 
+  // The only reader is scanned as soon as the step shows, as if it had been chosen.
+  useEffect(() => {
+    if (only && readerId === only.readerId && devices === undefined && !scanning) void scan(only.readerId, true);
+  }, [only?.readerId]);
+
   if (readers.length === 0 && readersError) {
     const key = listErrorKey(readersError);
     return (
@@ -106,39 +115,52 @@ export function ReaderDevicePicker({
       </StatusAlert>
     );
   }
+  if (available.length === 0) {
+    return (
+      <StatusAlert status="warning" data-cy="matter-reader-none-available">
+        {t('commissioning.bluetooth.reader.noneAvailable')}
+      </StatusAlert>
+    );
+  }
 
   return (
     <div className="mt:flex mt:flex-col mt:gap-3" data-cy="matter-reader-picker">
-      <RadioGroup
-        value={readerId === null ? null : String(readerId)}
-        onChange={(value) => {
-          const id = Number(value);
-          setReaderId(id);
-          setDevices(undefined);
-          // A device of another reader cannot be reached through this one.
-          onChoose(null);
-          void scan(id, true);
-        }}
-        data-cy="matter-reader-choice"
-      >
-        <Label>{t('commissioning.bluetooth.reader.label')}</Label>
-        {readers.map((reader) => (
-          <Radio
-            key={reader.readerId}
-            value={String(reader.readerId)}
-            isDisabled={!reader.available}
-            data-cy={`matter-reader-${reader.readerId}`}
-          >
-            <Radio.Content>
-              <Radio.Control>
-                <Radio.Indicator />
-              </Radio.Control>
-              <Label>{reader.name}</Label>
-            </Radio.Content>
-            {!reader.available && <Description>{t('commissioning.bluetooth.reader.unavailable')}</Description>}
-          </Radio>
-        ))}
-      </RadioGroup>
+      {only ? (
+        <p className="mt:text-sm" data-cy="matter-reader-only">
+          {t('commissioning.bluetooth.reader.only', { reader: only.name })}
+        </p>
+      ) : (
+        <RadioGroup
+          value={readerId === null ? null : String(readerId)}
+          onChange={(value) => {
+            const id = Number(value);
+            setReaderId(id);
+            setDevices(undefined);
+            // A device of another reader cannot be reached through this one.
+            onChoose(null);
+            void scan(id, true);
+          }}
+          data-cy="matter-reader-choice"
+        >
+          <Label>{t('commissioning.bluetooth.reader.label')}</Label>
+          {readers.map((reader) => (
+            <Radio
+              key={reader.readerId}
+              value={String(reader.readerId)}
+              isDisabled={!reader.available}
+              data-cy={`matter-reader-${reader.readerId}`}
+            >
+              <Radio.Content>
+                <Radio.Control>
+                  <Radio.Indicator />
+                </Radio.Control>
+                <Label>{reader.name}</Label>
+              </Radio.Content>
+              {!reader.available && <Description>{t('commissioning.bluetooth.reader.unavailable')}</Description>}
+            </Radio>
+          ))}
+        </RadioGroup>
+      )}
       {readerId !== null && (
         <>
           {scanError && (
@@ -159,6 +181,7 @@ export function ReaderDevicePicker({
             loadingLabel={t('commissioning.bluetooth.reader.scanning')}
             getRowId={(device) => device.address}
             rowProps={(device): DataTableRowProps => ({
+              onAction: () => onChoose({ readerId, device }),
               'data-cy': `matter-reader-device-${device.address}`,
               ...(chosen?.device.address === device.address ? { 'data-chosen': 'true' } : {}),
             })}
@@ -180,17 +203,8 @@ export function ReaderDevicePicker({
               </Button>
             }
           />
-          {chosen && (
-            <p className="mt:text-sm" data-cy="matter-reader-chosen">
-              {t('commissioning.bluetooth.reader.chosen', { device: chosen.device.name ?? chosen.device.address })}
-            </p>
-          )}
           {chosen && codeDiscriminator !== null && !matches(chosen.device) && (
-            <StatusAlert
-              status="warning"
-              title={t('commissioning.bluetooth.mismatchTitle')}
-              data-cy="matter-reader-mismatch"
-            >
+            <StatusAlert status="warning" data-cy="matter-reader-mismatch">
               {t('commissioning.bluetooth.mismatch')}
             </StatusAlert>
           )}

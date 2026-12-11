@@ -9,14 +9,15 @@ This page covers devices that are already on your network (Ethernet or Wi-Fi) an
 
 ## Commissioning a device
 
-Open **Devices → Matter → Commissioning**. The tab needs `matter.devices.commission`. It is a full page with four steps:
+Before you start, power the device on. A new or factory-reset device is ready to pair; a device that another app already controls needs a sharing code from that app (see [Multi-admin](#multi-admin)). A new Wi-Fi device must be within Bluetooth range of the browser or a reader.
 
-1. **Prepare device.** Power it on, connect it to the network (or, for a new Wi-Fi device, keep it within Bluetooth range) and, if it was set up before, put it into pairing mode or get a sharing code from its other controller.
-2. **Enter or scan code.** Use one of the input forms below and **Start commissioning**. Attraccess works out from the code how to reach the device (see [Reaching the device](#reaching-the-device)); when it needs Bluetooth, it asks for the device and the Wi-Fi network next.
-3. **Progress.** Each protocol step is listed with its live state: **Finding the device**, **Secure pairing with the setup code** (PASE), **Reading the device**, **Checking the device certificate** (attestation), **Adding the device to the Attraccess fabric**, **Connecting securely** (CASE) and **Reading the device's parts**. Over Bluetooth, **Connecting over Bluetooth** comes before the pairing and **Joining Wi-Fi** before **Connecting securely**. **Cancel** stops the attempt after a confirmation.
-4. **Name and finish.** Give the device a name and, where parts allow it, names for the parts, then **Save and finish**. **Skip naming** is fine too; the device is already in the fabric.
+Open **Devices → Matter → Commissioning**. The tab needs `matter.devices.commission`. It opens straight on the code and has three steps:
 
-After a successful commissioning the device is in the device list. There is no separate step to add it. A user with only `matter.devices.commission` can still name the device in step 4.
+1. **Code.** Scan, upload or type the code (see [Input forms](#input-forms)). A scanned or uploaded code starts at once; a typed one starts with **Add device**. Attraccess works out from the code how to reach the device (see [Reaching the device](#reaching-the-device)); when it needs Bluetooth, the [Bluetooth step](#commissioning-over-bluetooth) follows on its own.
+2. **Adding.** Each step is listed with its live state: **Finding the device**, **Checking the setup code** (PASE), **Reading the device**, **Checking that the device is genuine** (attestation), **Adding it to Attraccess** (the fabric), **Connecting to the device** (CASE) and **Reading its parts**. Over Bluetooth, **Connecting over Bluetooth** comes before the code check and **Connecting it to Wi-Fi** before **Connecting to the device**. **Cancel** stops the attempt after a confirmation.
+3. **Name.** The heading says **Device added**. Give the device a name and, where parts allow it, names for the parts, then **Save**. **Skip** is fine too; the device is already in the fabric.
+
+After a successful commissioning the device is in the device list. There is no separate step to add it. A user with only `matter.devices.commission` can still name the device in step 3.
 
 ### First: a fabric
 
@@ -24,11 +25,11 @@ Commissioning adds the device to Attraccess's Matter **fabric**, so one has to e
 
 ### Input forms
 
-The code step offers three tabs. All of them lead to the same request:
+The code step offers three ways in. All of them lead to the same request:
 
-- **Scan with camera.** The browser decodes the QR code. Browsers allow the camera only in a secure context, that is over HTTPS or on `localhost`. Over plain HTTP the tab says the camera is not available; use one of the other tabs.
-- **Upload image.** Pick a picture of the QR code. It is decoded in your browser and never uploaded.
-- **Type or paste.** Paste the QR payload (`MT:…`) or type the manual code: 11 or 21 digits. Spaces and hyphens are ignored.
+- **Scan.** The browser decodes the QR code, and commissioning starts as soon as the code checks out. Browsers allow the camera only in a secure context, that is over HTTPS or on `localhost`. Elsewhere the page says the camera cannot be used here; upload a photo or type the code instead.
+- **Upload a photo.** Pick a photo of the QR code (up to 20 MB). It is decoded in your browser, never uploaded, and starts like a scan.
+- **Type.** Paste the QR payload (`MT:…`) or type the manual code: 11 or 21 digits. Spaces and hyphens are ignored. **Add device** (or Enter) starts.
 
 A **sharing code** from another ecosystem (see [Multi-admin](#multi-admin)) is entered the same way as a setup code: scanned, uploaded or typed.
 
@@ -40,16 +41,16 @@ A setup code is never sent over plain HTTP to another machine.
 
 There is no transport to choose: like a phone, Attraccess decides from the code.
 
-- **A QR code** says how its device can be found. If it names Bluetooth only, the [Bluetooth step](#commissioning-over-bluetooth) opens at once, and the network is not searched unless you choose **Search on the network instead** there (for a device that is already on your network or on Thread, even though its sticker names Bluetooth only). If it names the IP network, commissioning starts on the network; when it names Bluetooth too, Bluetooth follows if the device is not found there. A QR code that names neither (only Soft-AP, Wi-Fi PAF or NFC, or nothing) is treated like a manual code.
-- **A manual code** (11 or 21 digits) says nothing about it. Commissioning starts on the network. If the device does not answer there (`device_not_found`, after about a minute of searching), the Bluetooth step follows instead of the failure.
+- **A QR code** says how its device can be found. If it names Bluetooth only, the [Bluetooth step](#commissioning-over-bluetooth) opens at once, without the minute of searching the network, and the network is not searched unless you choose **Search on the network instead** there (for a device that is already on your network or on Thread, even though its sticker names Bluetooth only). If it names the IP network, commissioning starts on the network; when it names Bluetooth too, Bluetooth follows if the device is not found there. A QR code that names neither (only Soft-AP, Wi-Fi PAF or NFC, or nothing) is treated like a manual code.
+- **A manual code** (11 or 21 digits) says nothing about it. Commissioning starts on the network. If the device does not answer there (`device_not_found`, after about a minute of searching), the Bluetooth step follows on its own, without a click, with a one-line note that the device did not answer on the network.
 
-While a network attempt that can continue over Bluetooth is still searching for the device, the progress step says that Attraccess continues over Bluetooth if the device does not answer within about a minute, and offers **Use Bluetooth instead**: it cancels the network attempt and opens the Bluetooth step at once, with the same code.
+While a network attempt that can continue over Bluetooth is still searching for the device, the progress step says "Not found within a minute? Attraccess continues over Bluetooth." and offers **Use Bluetooth now**: it cancels the network attempt and opens the Bluetooth step at once, with the same code.
 
-Each try is a separate attempt: the network attempt ends and is audited as `device_not_found` (or `cancelled` after **Use Bluetooth instead**), then the Bluetooth attempt, once started, has its own time limit. Any other failure of the network attempt is shown on the failure screen.
+Each try is a separate attempt: the network attempt ends and is audited as `device_not_found` (or `cancelled` after **Use Bluetooth now**), then the Bluetooth attempt, once started, has its own time limit. Any other failure of the network attempt is shown on the failure screen.
 
-The Bluetooth path handles Wi-Fi devices only. It is offered when the server has Bluetooth for plugins and something on the page can carry it: this browser, or a reader that is available. Otherwise every code goes to the network path, and a QR code that names Bluetooth only opens a Bluetooth step that says what is needed: open the page in Chrome or Edge over HTTPS, or turn on **Allow plugins to use Bluetooth** on a reader. **Search on the network instead** is offered there too.
+The Bluetooth path handles Wi-Fi devices only. It is offered when the server has Bluetooth for plugins and something on the page can carry it: this browser, or a reader that is available. Otherwise every code goes to the network path, and a QR code that names Bluetooth only opens a Bluetooth step that shows no fields, only what is needed: open the page in Chrome or Edge (or, when the page is not opened over HTTPS, a secure `https://` address), or have an administrator turn on **Allow plugins to use Bluetooth** on a reader. **Search on the network instead** is offered there too.
 
-The Bluetooth fallback lives in the page's memory only. If the page is reloaded during a network attempt, a `device_not_found` failure shows the failure screen; where Bluetooth can be used, it offers **Try over Bluetooth**, which goes back to the code step: enter the code again and it goes straight to the Bluetooth step.
+The Bluetooth fallback lives in the page's memory only. If the page is reloaded during a network attempt, a `device_not_found` failure shows the failure screen; where Bluetooth can be used, it offers **Try Bluetooth**, which goes back to the code step: enter the code again and it goes straight to the Bluetooth step.
 
 ### Setup codes are never stored
 
@@ -57,40 +58,40 @@ Setup and sharing codes exist only in memory. They travel in the body of a reque
 
 ### When something goes wrong
 
-Each failure has its own screen with what to do next. The screens offer **Start again**, which goes back to the code step, and where it helps a button to the device or to **Devices**.
+Each failure has its own screen with one short sentence on what to do next. A Bluetooth carrier failure shows its [reason](#carrier-unavailable) in place of that sentence. The screens offer **Try again**, which goes back to the code step, and where it helps a button to the device or to **Devices**. Attestation finding types are not shown on the screen; the development override dialog lists them.
 
-| Failure code           | Screen                                           | What it means                                                                                                                                        | What to do                                                                                                                                                                          |
-| ---------------------- | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `invalid_code`         | The setup code is not valid                      | The sidecar could not read the code                                                                                                                  | Check the code and enter it again                                                                                                                                                   |
-| `network_unsupported`  | The device cannot join Wi-Fi                     | The device has neither Wi-Fi nor Ethernet, for example a Thread-only device                                                                          | Commission it on the network once it is there; Attraccess does not commission Thread devices                                                                                        |
-| `device_not_found`     | The device was not found                         | Nothing answered on the network                                                                                                                      | Bring the device onto the same network as the sidecar, check that its pairing window is open, start again; for a new Wi-Fi device choose **Try over Bluetooth** where it is offered |
-| `wifi_failed`          | The device could not join the Wi-Fi              | Wrong password, the SSID was not found, or the device sees only a 5 GHz network, as far as it reports it                                             | Check the SSID and password, use a 2.4 GHz network if the device needs one, start again                                                                                             |
-| `ble_disconnected`     | The Bluetooth connection was lost                | The link dropped before the device joined Wi-Fi: the device went out of range, or the browser tab that carried it was closed, reloaded or signed out | Move the reader or bridge closer, check the RSSI, start again                                                                                                                       |
-| `wrong_device`         | A different device was chosen                    | The chosen device's discriminator, vendor or product does not match the code                                                                         | Choose the device that matches the setup code and start again. The browser chooser shows no discriminator, so this often appears as `pase_failed`                                   |
-| `pase_failed`          | The code was not accepted                        | The device refused the passcode, or a different device was chosen                                                                                    | Check the code for typos, or open a new pairing window on the device; a used or expired sharing code needs a new one                                                                |
-| `carrier_unavailable`  | The device could not be reached over Bluetooth   | The browser or reader could not open or keep the link; the screen names the reason                                                                   | See [the carrier reasons](#carrier-unavailable), then start again                                                                                                                   |
-| `attestation_failed`   | The device could not be verified                 | The device could not be proven genuine; the screen lists the finding types                                                                           | See [Attestation](#attestation). Nothing was changed on the device                                                                                                                  |
-| `already_commissioned` | This device is already in the Attraccess fabric  | The device already holds the Attraccess fabric                                                                                                       | Open the existing device from the screen. If it is not in the list, factory-reset the device and add it again                                                                       |
-| `fabric_full`          | The device has no room for another administrator | The device cannot hold another fabric                                                                                                                | Remove the device from one of its other controllers, or factory-reset it, and start again                                                                                           |
-| `case_failed`          | The secure connection failed                     | The device joined, but the secure reconnect (CASE) could not be completed                                                                            | Check that the device is on the network and start again                                                                                                                             |
-| `timeout`              | Commissioning took too long                      | The device did not finish in time                                                                                                                    | Start again                                                                                                                                                                         |
-| `cancelled`            | Commissioning was cancelled                      | You cancelled                                                                                                                                        | Start again                                                                                                                                                                         |
-| `interrupted`          | Commissioning was interrupted                    | The sidecar or the plugin restarted, or the connection dropped (see below)                                                                           | Start again with the code. If the device had already joined, it is in the device list                                                                                               |
-| `internal`             | Commissioning failed                             | An unexpected error stopped the attempt                                                                                                              | Check **Devices** first: the device may have joined. Otherwise start again                                                                                                          |
+| Failure code           | Screen                                 | What it means                                                                                                                                        | What to do                                                                                                                                                                     |
+| ---------------------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `invalid_code`         | The setup code is not valid            | The sidecar could not read the code                                                                                                                  | Check the code and enter it again                                                                                                                                              |
+| `network_unsupported`  | This device cannot use Wi-Fi           | The device has neither Wi-Fi nor Ethernet, for example a Thread-only device                                                                          | Commission it on the network once it is there; Attraccess does not commission Thread devices                                                                                   |
+| `device_not_found`     | The device was not found               | Nothing answered on the network                                                                                                                      | Bring the device onto the same network as the sidecar, check that its pairing window is open, start again; for a new Wi-Fi device choose **Try Bluetooth** where it is offered |
+| `wifi_failed`          | The device could not join the Wi-Fi    | Wrong password, the SSID was not found, or the device sees only a 5 GHz network, as far as it reports it                                             | Check the SSID and password, use a 2.4 GHz network if the device needs one, start again                                                                                        |
+| `ble_disconnected`     | The Bluetooth connection dropped       | The link dropped before the device joined Wi-Fi: the device went out of range, or the browser tab that carried it was closed, reloaded or signed out | Move the reader or bridge closer, check the signal, start again                                                                                                                |
+| `wrong_device`         | That was a different device            | The chosen device's discriminator, vendor or product does not match the code                                                                         | Choose the device that matches the setup code and start again. The browser chooser shows no discriminator, so this often appears as `pase_failed`                              |
+| `pase_failed`          | The code was not accepted              | The device refused the passcode, or a different device was chosen                                                                                    | Check the code for typos, or open a new pairing window on the device; a used or expired sharing code needs a new one                                                           |
+| `carrier_unavailable`  | Could not connect over Bluetooth       | The browser or reader could not open or keep the link; the screen names the reason                                                                   | See [the carrier reasons](#carrier-unavailable), then start again                                                                                                              |
+| `attestation_failed`   | The device could not be verified       | The device could not be proven genuine; the override dialog lists the finding types                                                                  | See [Attestation](#attestation). Nothing was changed on the device                                                                                                             |
+| `already_commissioned` | This device is already added           | The device already holds the Attraccess fabric                                                                                                       | Open the existing device from the screen. If it is not in the list, factory-reset the device and add it again                                                                  |
+| `fabric_full`          | The device has no room for another app | The device cannot hold another fabric                                                                                                                | Remove the device from one of its other controllers, or factory-reset it, and start again                                                                                      |
+| `case_failed`          | The device stopped answering           | The device joined, but the secure reconnect (CASE) could not be completed                                                                            | Check that the device is on the network and start again                                                                                                                        |
+| `timeout`              | This took too long                     | The device did not finish in time                                                                                                                    | Start again                                                                                                                                                                    |
+| `cancelled`            | Cancelled                              | You cancelled                                                                                                                                        | Start again                                                                                                                                                                    |
+| `interrupted`          | Adding was interrupted                 | The sidecar or the plugin restarted, or the connection dropped (see below)                                                                           | Start again with the code. If the device had already joined, it is in the device list                                                                                          |
+| `internal`             | Adding the device failed               | An unexpected error stopped the attempt                                                                                                              | Check **Devices** first: the device may have joined. Otherwise start again                                                                                                     |
 
 Only one commissioning, removal, share or fabric creation runs at a time. A second start answers **busy**. While there is no fabric, or Matter is paused, nothing can be commissioned.
 
 ### Interruption means restart
 
-A commissioning attempt is never resumed. If the sidecar restarts, the plugin restarts, the network drops or the attempt times out, it ends as **interrupted** and is audited. On the Bluetooth path, losing the carrier also ends it: closing or refreshing the tab that carries the link, logging out, or a reader that goes away. The tab sends a heartbeat every 5 seconds; about 10 seconds without one end the attempt. The reader's Bluetooth session and its temporary endpoint end with the attempt. The device rolls back a partial setup by itself. Choose **Start again** and enter the code again. If the device joined just before the interruption, it is in the device list, so check **Devices** first.
+A commissioning attempt is never resumed. If the sidecar restarts, the plugin restarts, the network drops or the attempt times out, it ends as **interrupted** and is audited. On the Bluetooth path, losing the carrier also ends it: closing or refreshing the tab that carries the link, logging out, or a reader that goes away. The tab sends a heartbeat every 5 seconds; about 10 seconds without one end the attempt. The reader's Bluetooth session and its temporary endpoint end with the attempt. The device rolls back a partial setup by itself. Choose **Try again** and enter the code again. If the device joined just before the interruption, it is in the device list, so check **Devices** first.
 
 ### Naming the device
 
-The last step, **Name the device**, is optional; **Skip naming** keeps the device as it is.
+The last step, headed **Device added**, is optional; **Skip** keeps the device as it is.
 
-- **Device name**: what people at your space call the device, for example "Laser cutter plug". Attraccess writes it to
+- **Name**: what people at your space call the device, for example "Laser cutter plug". Attraccess writes it to
   the device (its NodeLabel), so other controllers of the device see it too. It has at most 32 bytes: umlauts and other non-ASCII letters count as two or more, so a name with umlauts holds fewer than 32 letters. The field shows how many bytes the name uses.
-- **Name the parts (optional)**: one device can have several parts that work on their own. Only parts whose name the device
+- **Names of its parts (optional)**: one device can have several parts that work on their own. Only parts whose name the device
   allows to be written, typically bridged devices, have a name field. Other parts show their own label or their type and
   number, such as "Socket (part 1)".
 
@@ -101,12 +102,14 @@ writing a name fails, the step stays open, so you can try again.
 
 A Bluetooth-only device has no network connection yet. Over Bluetooth, the commissioning page talks to the device through its setup Bluetooth radio, and the device joins Wi-Fi during commissioning. The path handles Wi-Fi devices only; a device without Wi-Fi or Ethernet ends with `network_unsupported`.
 
-### Choosing the carrier
+### One screen
 
-When the code, a network attempt or you call for Bluetooth, the page explains why and asks who carries the Bluetooth traffic. **This browser** is preselected where Web Bluetooth works, otherwise the reader list, so usually you only confirm:
+The Bluetooth step, headed **Add over Bluetooth**, is one screen: the Wi-Fi network the device joins, then one button. Attraccess picks who carries the Bluetooth traffic and names it ("Connects through this browser." or "Connects through an Attractap reader."):
 
-- **This browser** connects the browser directly to the device with Web Bluetooth.
-- **An Attractap reader or BLE Bridge** uses a reader or [BLE Bridge](attractap/ble-bridge.md) near the device.
+- **This browser** is used where Web Bluetooth works. It connects the browser directly to the device.
+- **An Attractap reader** (or [BLE Bridge](attractap/ble-bridge.md)) near the device is used otherwise.
+
+Only when both can be used does the step offer a switch, **Use a reader instead** or **Use this browser instead**. **Back** returns to the code (it stays in the field), and for a QR code that names Bluetooth only **Search on the network instead** is offered.
 
 Both carry the same encrypted Matter session; only the carrier differs. The sidecar always runs the commissioning. The browser forwards the encrypted bytes and never sees fabric credentials; the reader never sees them either.
 
@@ -116,31 +119,33 @@ Both carry the same encrypted Matter session; only the carrier differs. The side
 | ------------------------------------------------------------------------------------ | --------------------------------------------- |
 | Chromium: Chrome or Edge on desktop, Chrome on Android                               | Official, supported                           |
 | A browser with `navigator.bluetooth` that is not Chromium, for example Bluefy on iOS | Best effort, not supported; it may still work |
-| Without `navigator.bluetooth`, or outside a secure context                           | Disabled, with an explanation                 |
+| Without `navigator.bluetooth`, or outside a secure context                           | Not used; a reader carries the link instead   |
 
-The browser option needs a secure context, so open the page over HTTPS or on `localhost`. Where the browser cannot do Web Bluetooth, the option is disabled, the page explains why, and it points to the reader or bridge option.
+The browser path needs a secure context, so open the page over HTTPS or on `localhost`. Where the browser cannot do Web Bluetooth, a reader is used; without one either, the step says what to do (see [Reaching the device](#reaching-the-device)). A browser that is not Chromium but has Web Bluetooth shows "This browser may not work. Chrome or Edge work best."
+
+Enter the Wi-Fi network, then choose **Choose device and start**. It opens the browser's device chooser, filtered to Matter devices; that click is the one Chrome requires. As soon as you choose the device, commissioning starts. Where the browser can read the chosen device's advertisement and it names a different device than the code, nothing starts: the step says the device does not look like the one the code belongs to, and the same button chooses again. A closed chooser or a blocked Bluetooth permission is named the same way.
 
 ### Wi-Fi credentials
 
-The Bluetooth path asks for the Wi-Fi network the device should join: the **SSID** and the **password**.
+The Bluetooth path asks for the Wi-Fi network the device should join: the **Wi-Fi name** (SSID) and the **Wi-Fi password**.
 
-- Both stay in memory only for that one attempt.
+- Both stay in memory only for that one attempt. The Wi-Fi name used last is kept in the page's memory and prefilled for the next device, until the page is reloaded; the password never is.
 - They travel only in the body of the commissioning request, never in a URL.
 - The sidecar uses them only inside the encrypted PASE session. It never stores them, never writes them to the audit log or logs, and they appear in no event, error message or browser storage.
-- The password field is masked and has a show toggle. It is never prefilled.
+- The password field is masked and has a show toggle. It is never prefilled. Most devices need a 2.4 GHz network.
 - Leave the password empty for an open network.
 
 ### Attractap reader or BLE Bridge
 
-Only readers and bridges with **Allow plugins to use Bluetooth** are listed; with the switch off, a reader does not appear at all. A [bridge](attractap/ble-bridge.md) starts with the switch on; on a reader an administrator turns it on in the reader editor. A listed reader that is offline, or whose firmware cannot do Bluetooth for plugins at all, is disabled with the note "Offline, or its firmware cannot do Bluetooth for plugins". A reader whose firmware does Bluetooth for plugins but is too old to report BLE service data is listed as available: its scan fails and says to update the firmware over the air (see [Firmware requirements](#firmware-requirements)).
+Only readers and bridges with **Allow plugins to use Bluetooth** are used; with the switch off, a reader does not appear at all. A [bridge](attractap/ble-bridge.md) starts with the switch on; on a reader an administrator turns it on in the reader editor. A listed reader that is offline, or whose firmware cannot do Bluetooth for plugins at all, is disabled with the note "Offline or needs an update"; if no reader is available, the step says "No reader is reachable right now". A reader whose firmware does Bluetooth for plugins but is too old to report BLE service data is listed as available: its scan fails and says to update the firmware over the air (see [Firmware requirements](#firmware-requirements)).
 
-1. Choose the reader or bridge. It scans for up to 10 seconds; **Scan again** repeats the scan.
-2. The list shows each device's discriminator, vendor id, product id and RSSI, strongest signal first. You can sort the columns. The devices whose discriminator fits the setup code are marked **fits the code**: a QR code names the full discriminator, a manual (numeric) code only its upper 4 bits, so with a manual code several devices can fit. When exactly one device fits, it is chosen for you.
-3. Choose the device in its row menu, enter the Wi-Fi network and start. The reader connects to the device and carries the session. If the chosen device's discriminator does not fit the code, the page warns that it may be a different device.
+1. With one available reader or bridge, it is used ("Reader: Workshop") and scans right away. With several, choose one and it scans. A scan takes up to 10 seconds; **Search again** repeats it.
+2. The list shows each device and its signal (**Strong**, **Medium** or **Weak**), strongest first. The devices whose discriminator fits the setup code are marked **Matches the code**: a QR code names the full discriminator, a manual (numeric) code only its upper 4 bits, so with a manual code several devices can fit. When exactly one device fits, it is chosen for you and marked **Chosen**.
+3. To choose another device, press its row (or **Choose this device** in its row menu). Enter the Wi-Fi network and choose **Add device**. The reader connects to the device and carries the session. If the chosen device does not fit the code, the page says it does not look like the device the code belongs to.
 
-If the server has Bluetooth for plugins but could not read its reader list, the page still offers Bluetooth through this browser; the reader option shows **Could not load the readers** with the cause, such as an offline reader.
+If the server has Bluetooth for plugins but could not read its reader list, the page still offers Bluetooth through this browser; no switch to a reader is offered.
 
-Placement matters. Move the reader or bridge closer to the device and check the RSSI; a weak signal loses the link in the middle of commissioning. A reader holds one Bluetooth job at a time: while your commissioning session uses it, other plugins cannot scan or connect through it. The block ends with the session.
+Placement matters. Move the reader or bridge closer to the device and check its signal in the list; a weak signal loses the link in the middle of commissioning. A reader holds one Bluetooth job at a time: while your commissioning session uses it, other plugins cannot scan or connect through it. The block ends with the session.
 
 ### Security
 
@@ -158,7 +163,7 @@ A Bluetooth attempt whose carrier cannot reach the device fails as `carrier_unav
 | `reader_offline`       | The reader or bridge is not connected to the server                    | Check its network, then start again                                            |
 | `reader_firmware`      | The firmware cannot report BLE service data (`no-service-data`)        | Update the reader or bridge over the air, then start again                     |
 | `reader_access_denied` | **Allow plugins to use Bluetooth** is off, or was turned off meanwhile | Turn it on in the reader editor, then start again                              |
-| `out_of_range`         | The device was not found, or the connection failed                     | Move the reader, bridge or computer closer, check the RSSI, then start again   |
+| `out_of_range`         | The device was not found, or the connection failed                     | Move the reader, bridge or computer closer, check the signal, then start again |
 | `endpoint_conflict`    | Another plugin already uses the device's address on that reader        | Remove it in that plugin, then start again                                     |
 | `browser_failed`       | The browser could not open the GATT connection to the device           | Check that Bluetooth is on and the device is in pairing mode, then start again |
 | `browser_gone`         | The tab that carried the link was closed, reloaded or signed out       | Start again and keep the tab open                                              |

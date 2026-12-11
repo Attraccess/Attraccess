@@ -7,13 +7,9 @@ import type { FlowStep } from './StepIndicator';
  */
 export function flowStep(
   session: Pick<CommissioningSessionView, 'id' | 'state'> | null,
-  prepared: boolean,
   bluetooth = false,
 ): { step: FlowStep; view: string } {
-  if (!session) {
-    const step: FlowStep = prepared ? 'code' : 'prepare';
-    return { step, view: prepared && bluetooth ? 'bluetooth' : step };
-  }
+  if (!session) return { step: 'code', view: bluetooth ? 'bluetooth' : 'code' };
   const step: FlowStep = session.state === 'succeeded' ? 'finish' : 'progress';
   const failed = !isActive(session) && session.state !== 'succeeded';
   return { step, view: failed ? `failure-${session.id}` : `${step}-${session.id}` };

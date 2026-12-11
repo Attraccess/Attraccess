@@ -13,7 +13,6 @@ import { continuesOverBluetooth, type BluetoothFallback } from './bluetoothFallb
 import { CodeEntryStep } from './CodeEntryStep';
 import { FailureScreen } from './FailureScreen';
 import { FinishStep } from './FinishStep';
-import { PrepareStep } from './PrepareStep';
 import { ProgressStep } from './ProgressStep';
 import { flowStep } from './flowStep';
 import { transportOfCode } from './setupCodeDiscriminator';
@@ -23,7 +22,7 @@ import type { CommissioningState } from './useCommissioningState';
 import { useFocusOnChange } from './useFocusOnChange';
 
 /**
- * The guided flow as a full page: prepare, enter or scan the code, the Bluetooth step when the code or the network
+ * The guided flow as a full page: enter or scan the code, the Bluetooth step when the code or the network
  * attempt calls for it, progress, name and finish. The setup code is kept in this component's memory only, never in
  * the URL or storage: while a retry with the attestation override is possible (the sidecar allows it and the person may
  * commission and manage), while the Bluetooth step waits for it, and while a network attempt may continue over
@@ -35,7 +34,6 @@ export function CommissioningFlow({ state }: Readonly<{ state: CommissioningStat
   const errorText = useMatterErrorText();
   const { canManage, canCommission } = useMatterPermissions();
   const { session, failure } = state;
-  const [prepared, setPrepared] = useState(false);
   const [retained, setRetained] = useState<string | null>(null);
   /** A checked code waiting in the Bluetooth step; memory only, dropped on back, start and leave. */
   const [pending, setPending] = useState<string | null>(null);
@@ -164,7 +162,7 @@ export function CommissioningFlow({ state }: Readonly<{ state: CommissioningStat
   }, [failure]);
 
   // While falling back, the flow is already on the Bluetooth step: no failure frame, focus goes to its heading.
-  const { step, view } = flowStep(fallingBack ? null : session, prepared, pending !== null || fallingBack);
+  const { step, view } = flowStep(fallingBack ? null : session, pending !== null || fallingBack);
   const container = useFocusOnChange<HTMLDivElement>(state.loading ? null : view);
 
   const requestError = (kinds: readonly string[]) =>
@@ -195,7 +193,7 @@ export function CommissioningFlow({ state }: Readonly<{ state: CommissioningStat
   else if (fallingBack && fallback) body = bluetoothStep(fallback.code, fallback.chosen ? 'chosen' : 'not_found');
   else if (!session && pending !== null) body = bluetoothStep(pending, bluetoothReason);
   else if (!session) {
-    body = prepared ? (
+    body = (
       <CodeEntryStep
         starting={state.starting || queued !== null}
         error={requestError(['load', 'start'])}
@@ -203,8 +201,6 @@ export function CommissioningFlow({ state }: Readonly<{ state: CommissioningStat
         bluetoothNext={bluetoothNext}
         onStart={(code) => (ble.loading ? setQueued(code) : codeEntered(code))}
       />
-    ) : (
-      <PrepareStep onContinue={() => setPrepared(true)} />
     );
   } else if (isActive(session)) {
     body = (
@@ -225,8 +221,6 @@ export function CommissioningFlow({ state }: Readonly<{ state: CommissioningStat
       setReturned(null);
       setBrowserDevice(null);
       setBluetoothNext(thenBluetooth);
-      // Straight to the code: the device was prepared for the attempt that did not find it.
-      if (thenBluetooth) setPrepared(true);
       state.reset();
     };
     body = (

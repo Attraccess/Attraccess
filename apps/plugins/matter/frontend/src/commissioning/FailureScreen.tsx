@@ -1,7 +1,7 @@
 import { Button, StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { TermExplanation } from '../glossary/TermExplanation';
+import { MatterTerm } from '../glossary/MatterTerm';
 import { useMatterTranslations } from '../i18n';
 import { matterDevicePath, matterTabPath } from '../matterPaths';
 import type { CommissioningSessionView } from './api';
@@ -77,24 +77,21 @@ export function FailureScreen({
     <div className="mt:flex mt:flex-col mt:gap-3" data-cy="matter-failure-screen" data-code={code}>
       <StepHeading>{t(`commissioning.failure.${key}.title`)}</StepHeading>
       <StatusAlert status={status} data-cy={`matter-failure-${key}`}>
-        <span className="mt:block">
-          {t(
-            key === 'pase_failed' && session.bluetooth
-              ? 'commissioning.failure.pase_failed.bluetoothText'
-              : `commissioning.failure.${key}.text`,
-          )}
-        </span>
-        {carrierReason && (
-          <span className="mt:mt-1 mt:block mt:text-sm" data-cy="matter-failure-carrier" data-reason={carrierReason}>
+        {carrierReason ? (
+          // The cause says what to do; the generic text would only repeat the title.
+          <span className="mt:block" data-cy="matter-failure-carrier" data-reason={carrierReason}>
             {t(`commissioning.carrier.${KNOWN_CARRIER_REASONS.has(carrierReason) ? carrierReason : 'carrier_error'}`)}
           </span>
-        )}
-        {code === 'attestation_failed' && findings.length > 0 && (
-          <span className="mt:mt-1 mt:block mt:text-sm" data-cy="matter-failure-findings">
-            {t('commissioning.failure.attestation_failed.findings', { findings: findings.join(', ') })}
+        ) : (
+          <span className="mt:block">
+            {t(
+              key === 'pase_failed' && session.bluetooth
+                ? 'commissioning.failure.pase_failed.bluetoothText'
+                : `commissioning.failure.${key}.text`,
+            )}
           </span>
         )}
-        {code === 'attestation_failed' && <TermExplanation term="attestation" className="mt:mt-1" />}
+        {code === 'attestation_failed' && <MatterTerm term="attestation" />}
       </StatusAlert>
       {overrideError && (
         <StatusAlert status="danger" title={t('commissioning.override.failed')} data-cy="matter-override-error">

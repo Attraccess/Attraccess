@@ -177,95 +177,83 @@
     }
   },
   "commissioning": {
-    "emptyTitle": "Inbetriebnahme ist noch nicht verfügbar",
-    "emptyText": "Zum Hinzufügen von Geräten braucht es einen Sidecar, der die Inbetriebnahme unterstützt. Bis dahin sammelt und sendet diese Seite keinen Einrichtungscode.",
+    "emptyTitle": "Geräte hinzufügen ist noch nicht verfügbar",
+    "emptyText": "Der Matter-Dienst von Attraccess kann noch keine Geräte hinzufügen. Bitte einen Administrator, ihn zu aktualisieren.",
     "stepsTitle": "So funktioniert das Hinzufügen",
     "steps": {
-      "prepare": {
-        "text": "Verbinde das Gerät mit dem Netzwerk (oder halte ein neues WLAN-Gerät in Bluetooth-Reichweite) und mach es bereit zum Koppeln: neu, auf Werkseinstellungen zurückgesetzt oder mit einem Kopplungsfenster, das sein anderer Controller geöffnet hat."
-      },
       "code": {
-        "text": "Gib den Einrichtungscode ein oder scanne den QR-Code auf dem Gerät oder seiner Verpackung."
+        "text": "Scanne oder tippe den Code vom Gerät oder seiner Verpackung."
       },
       "progress": {
-        "text": "Attraccess zeigt jeden Schritt der Inbetriebnahme und sagt dir, was du bei einem Fehler tun kannst."
+        "text": "Attraccess fügt das Gerät hinzu und sagt dir, was zu tun ist, wenn etwas schiefgeht."
       },
       "finish": {
-        "text": "Gib dem neuen Gerät einen Namen, der auf dem Gerät selbst gespeichert wird."
+        "text": "Gib dem Gerät einen Namen."
       }
     },
     "flow": {
-      "prepare": "Gerät vorbereiten",
-      "code": "Code eingeben oder scannen",
-      "progress": "Fortschritt",
-      "finish": "Benennen und abschließen"
-    },
-    "prepare": {
-      "title": "Gerät vorbereiten",
-      "network": "Das Gerät ist entweder schon im Netzwerk (Ethernet oder WLAN) und vom Matter-Sidecar erreichbar, oder ein neues WLAN-Gerät in Bluetooth-Reichweite dieses Browsers oder eines Attractap-Readers.",
-      "window": "Ein neues Gerät ist ab Werk oder nach einem Werksreset bereit. Ein Gerät, das schon zu einem anderen Ökosystem gehört, braucht einen Freigabecode aus diesem Ökosystem („Teilen“ oder „Kopplungsmodus aktivieren“).",
-      "code": "Halte den Einrichtungscode bereit: den QR-Code oder die 11- oder 21-stellige Nummer auf dem Gerät oder der Verpackung.",
-      "sharing": "Ein Freigabecode aus Apple Home, Google Home, SmartThings oder Home Assistant funktioniert wie ein Einrichtungscode und wird genauso eingegeben.",
-      "continue": "Weiter"
+      "code": "Code",
+      "progress": "Hinzufügen",
+      "finish": "Benennen"
     },
     "code": {
       "sources": "Woher der Code kommt",
       "source": {
-        "camera": "Mit Kamera scannen",
-        "image": "Bild hochladen",
-        "type": "Eingeben oder einfügen"
+        "camera": "Scannen",
+        "image": "Foto hochladen",
+        "type": "Eingeben"
       },
-      "label": "Einrichtungs- oder Freigabecode",
-      "hint": "Füge den QR-Text (MT:…) ein oder tippe die 11- oder 21-stellige Nummer. Leerzeichen und Bindestriche werden ignoriert. Der Code wird hier geprüft und nie gespeichert.",
-      "start": "Inbetriebnahme starten",
+      "label": "Einrichtungscode",
+      "hint": "Der QR-Code oder die 11- oder 21-stellige Nummer auf dem Gerät oder der Verpackung. Ein Freigabecode aus einer anderen Matter-App geht auch.",
+      "start": "Gerät hinzufügen",
       "problem": {
-        "empty": "Gib einen Einrichtungscode ein.",
-        "format": "Das ist kein Matter-Einrichtungscode. Verwende den QR-Text mit MT: am Anfang oder die 11- oder 21-stellige Nummer.",
-        "checksum": "Die Prüfziffer stimmt nicht. Prüfe die Nummer auf einen Tippfehler."
+        "empty": "Gib den Einrichtungscode ein.",
+        "format": "Das ist kein Matter-Einrichtungscode. Er beginnt mit MT: oder hat 11 oder 21 Ziffern.",
+        "checksum": "Eine Ziffer stimmt nicht. Prüfe die Nummer auf einen Tippfehler."
       },
-      "title": "Einrichtungscode eingeben oder scannen",
-      "failed": "Die Inbetriebnahme konnte nicht starten",
-      "bluetoothNext": "Gib den Code erneut ein: Er geht dann direkt zu Bluetooth."
+      "title": "Gerät hinzufügen",
+      "failed": "Konnte nicht starten",
+      "bluetoothNext": "Gib den Code erneut ein, um über Bluetooth weiterzumachen."
     },
     "camera": {
       "label": "Kameravorschau",
       "insecure": {
-        "title": "Die Kamera ist nicht verfügbar",
-        "text": "Browser erlauben die Kamera nur über HTTPS oder localhost. Lade stattdessen ein Bild des QR-Codes hoch oder tippe den Code ein."
+        "title": "Die Kamera kann hier nicht genutzt werden",
+        "text": "Lade stattdessen ein Foto des QR-Codes hoch oder tippe den Code ein."
       },
       "denied": {
-        "title": "Die Kamera konnte nicht geöffnet werden",
-        "text": "Erlaube den Kamerazugriff für diese Seite, oder lade ein Bild des QR-Codes hoch oder tippe den Code ein."
+        "title": "Die Kamera ist blockiert",
+        "text": "Erlaube die Kamera für diese Seite, oder lade ein Foto hoch oder tippe den Code ein."
       }
     },
     "image": {
-      "label": "Bild des QR-Codes",
-      "pick": "Bild auswählen",
-      "hint": "Das Bild wird in diesem Browser gelesen. Es wird weder hochgeladen noch gespeichert.",
+      "label": "Foto des QR-Codes",
+      "pick": "Foto auswählen",
+      "hint": "Das Foto bleibt in diesem Browser.",
       "failed": "Kein QR-Code gefunden",
-      "failedText": "Das Bild konnte nicht als QR-Code gelesen werden. Versuche ein schärferes, näheres Bild oder tippe den Code ein.",
-      "tooLarge": "Das Bild ist zu groß",
-      "tooLargeText": "Hier werden Bilder bis 20 MB und 40 Megapixel gelesen. Verwende ein kleineres oder zugeschnittenes Bild des QR-Codes oder tippe den Code ein."
+      "failedText": "Versuch ein schärferes, näheres Foto oder tippe den Code ein.",
+      "tooLarge": "Das Foto ist zu groß",
+      "tooLargeText": "Nimm ein kleineres oder zugeschnittenes Foto (bis 20 MB)."
     },
     "progress": {
-      "title": "Inbetriebnahme läuft",
-      "hint": "Das kann einige Minuten dauern. Lass das Gerät eingeschaltet und nah am Netzwerk.",
+      "title": "Gerät wird hinzugefügt",
+      "hint": "Das kann einige Minuten dauern.",
       "cancel": "Abbrechen",
-      "cancelConfirm": "Inbetriebnahme abbrechen",
+      "cancelConfirm": "Abbrechen",
       "cancelKeep": "Weitermachen",
-      "cancelTitle": "Inbetriebnahme abbrechen?",
-      "cancelText": "Das Gerät wird nicht hinzugefügt. Du kannst mit dem Code neu starten.",
-      "pollError": "Der Fortschritt konnte nicht gelesen werden",
+      "cancelTitle": "Hinzufügen abbrechen?",
+      "cancelText": "Du kannst mit dem Code neu starten.",
+      "pollError": "Der Fortschritt konnte nicht geladen werden",
       "step": {
         "discovering": "Gerät finden",
-        "pase": "Sichere Kopplung mit dem Einrichtungscode",
+        "pase": "Einrichtungscode prüfen",
         "reading_device": "Gerät auslesen",
-        "attestation": "Gerätezertifikat prüfen",
-        "adding_fabric": "Gerät zur Attraccess-Fabric hinzufügen",
-        "case": "Sicher verbinden",
-        "interrogating": "Teile des Geräts auslesen",
+        "attestation": "Prüfen, ob das Gerät echt ist",
+        "adding_fabric": "Zu Attraccess hinzufügen",
+        "case": "Mit dem Gerät verbinden",
+        "interrogating": "Seine Teile auslesen",
         "connecting_ble": "Verbindung über Bluetooth",
-        "network_setup": "WLAN beitreten"
+        "network_setup": "Mit dem WLAN verbinden"
       },
       "state": {
         "done": "erledigt",
@@ -274,212 +262,194 @@
       },
       "cancelFailed": "Abbrechen fehlgeschlagen",
       "current": "Aktueller Schritt: {{step}}",
-      "bluetoothHint": "Das kann einige Minuten dauern. Halte das Gerät nah und lass diese Seite offen.",
-      "bluetoothFallback": "Antwortet das Gerät nicht innerhalb etwa einer Minute im Netzwerk, geht es über Bluetooth weiter.",
-      "useBluetooth": "Stattdessen Bluetooth nutzen"
+      "bluetoothHint": "Das kann einige Minuten dauern. Lass diese Seite offen und das Gerät in der Nähe.",
+      "bluetoothFallback": "Nach einer Minute nicht gefunden? Dann geht es über Bluetooth weiter.",
+      "useBluetooth": "Jetzt Bluetooth nutzen"
     },
     "failure": {
-      "again": "Neu starten",
+      "again": "Neu versuchen",
       "openDevices": "Geräte öffnen",
       "unknown": {
-        "title": "Inbetriebnahme fehlgeschlagen",
-        "text": "Das Gerät wurde nicht hinzugefügt. Starte mit dem Code neu."
+        "title": "Hinzufügen fehlgeschlagen",
+        "text": "Versuch es mit dem Code erneut."
       },
       "invalid_code": {
         "title": "Der Einrichtungscode ist ungültig",
-        "text": "Der Sidecar konnte diesen Code nicht lesen. Prüfe ihn und gib ihn erneut ein."
+        "text": "Prüfe den Code und gib ihn erneut ein."
       },
       "device_not_found": {
         "title": "Das Gerät wurde nicht gefunden",
-        "text": "Bringe das Gerät näher oder ins gleiche Netzwerk wie den Matter-Sidecar, stelle sicher, dass sein Kopplungsfenster offen ist, und starte neu."
+        "text": "Prüfe, ob es eingeschaltet, im Kopplungsmodus und im selben Netzwerk wie Attraccess ist, und versuch es erneut."
       },
       "pase_failed": {
         "title": "Der Code wurde nicht akzeptiert",
-        "text": "Das Gerät hat den Passcode nicht akzeptiert. Prüfe den Code auf Tippfehler oder öffne am Gerät ein neues Kopplungsfenster und starte neu.",
-        "bluetoothText": "Das Gerät hat den Code nicht akzeptiert, oder es wurde ein anderes Gerät gewählt. Prüfe den Code, wähle das richtige Gerät und starte neu."
+        "text": "Prüfe den Code auf Tippfehler. Ein Freigabecode aus einer anderen App ist vielleicht abgelaufen: hol dir einen neuen.",
+        "bluetoothText": "Prüfe den Code und ob du das richtige Gerät gewählt hast."
       },
       "attestation_failed": {
         "title": "Das Gerät konnte nicht verifiziert werden",
-        "text": "Das Gerätezertifikat wird nicht als vertrauenswürdig anerkannt, deshalb wurde das Gerät nicht hinzugefügt. Am Gerät wurde nichts geändert.",
-        "findings": "Befunde: {{findings}}"
+        "text": "Es konnte nicht als echtes, zertifiziertes Gerät bestätigt werden und wurde deshalb nicht hinzugefügt."
       },
       "fabric_full": {
-        "title": "Das Gerät hat keinen Platz für einen weiteren Administrator",
-        "text": "Das Gerät kann keiner weiteren Fabric beitreten. Entferne es von einem seiner anderen Controller oder setze es auf Werkseinstellungen zurück und starte neu."
+        "title": "Das Gerät hat keinen Platz für eine weitere App",
+        "text": "Entferne es aus einer seiner anderen Apps oder setz es zurück und versuch es erneut."
       },
       "case_failed": {
-        "title": "Die sichere Verbindung ist fehlgeschlagen",
-        "text": "Das Gerät ist beigetreten, aber die Verbindung konnte nicht abgeschlossen werden. Prüfe, ob das Gerät im Netzwerk ist, und starte neu."
+        "title": "Das Gerät antwortet nicht mehr",
+        "text": "Prüfe, ob es im Netzwerk ist, und versuch es erneut."
       },
       "timeout": {
-        "title": "Die Inbetriebnahme hat zu lange gedauert",
-        "text": "Das Gerät wurde nicht rechtzeitig fertig. Prüfe „Geräte“ und starte neu, falls es dort nicht aufgeführt ist."
+        "title": "Das hat zu lange gedauert",
+        "text": "Sieh unter „Geräte“ nach: Fehlt das Gerät dort, versuch es erneut."
       },
       "cancelled": {
-        "title": "Die Inbetriebnahme wurde abgebrochen",
+        "title": "Abgebrochen",
         "text": "Das Gerät wurde nicht hinzugefügt."
       },
       "interrupted": {
-        "title": "Die Inbetriebnahme wurde unterbrochen",
-        "text": "Der Matter-Sidecar oder das Plugin wurde neu gestartet, oder die Verbindung ist abgebrochen. Eine Sitzung wird nie fortgesetzt. Falls das Gerät schon beigetreten war, erscheint es unter „Geräte“. Sonst starte mit dem Code neu."
+        "title": "Das Hinzufügen wurde unterbrochen",
+        "text": "Die Verbindung ist abgebrochen. Sieh unter „Geräte“ nach: Fehlt das Gerät dort, versuch es mit dem Code erneut."
       },
       "internal": {
-        "title": "Inbetriebnahme fehlgeschlagen",
-        "text": "Ein unerwarteter Fehler hat die Inbetriebnahme gestoppt. Starte neu."
+        "title": "Hinzufügen fehlgeschlagen",
+        "text": "Etwas Unerwartetes ist schiefgegangen. Versuch es erneut."
       },
       "openDevice": "Gerät öffnen",
       "already_commissioned": {
-        "title": "Dieses Gerät ist schon in der Attraccess-Fabric",
-        "text": "Es wurde nicht ein zweites Mal hinzugefügt. Öffne es unter „Geräte“."
+        "title": "Dieses Gerät ist schon hinzugefügt",
+        "text": "Öffne es unter „Geräte“."
       },
       "network_unsupported": {
-        "title": "Das Gerät kann kein WLAN",
-        "text": "Dieses Gerät hat weder WLAN noch Ethernet (zum Beispiel ein reines Thread-Gerät). Thread-Geräte lassen sich noch nicht in Betrieb nehmen."
+        "title": "Dieses Gerät kann kein WLAN",
+        "text": "Es hat weder WLAN noch einen Netzwerkanschluss, wie ein reines Thread-Gerät. Solche Geräte kann Attraccess noch nicht hinzufügen."
       },
       "wifi_failed": {
         "title": "Das Gerät konnte sich nicht mit dem WLAN verbinden",
-        "text": "Prüfe Netzwerkname, Passwort und dass das Netz 2,4 GHz nutzt, versetze das Gerät wieder in den Kopplungsmodus und starte neu."
+        "text": "Prüfe WLAN-Name und Passwort; die meisten Geräte brauchen ein 2,4-GHz-Netz. Versetze das Gerät wieder in den Kopplungsmodus und versuch es erneut."
       },
       "ble_disconnected": {
         "title": "Die Bluetooth-Verbindung ist abgebrochen",
-        "text": "Die Verbindung zum Gerät brach ab, bevor es im WLAN war. Halte das Gerät nah, versetze es wieder in den Kopplungsmodus und starte neu."
+        "text": "Halte das Gerät nah, versetze es wieder in den Kopplungsmodus und versuch es erneut."
       },
       "wrong_device": {
-        "title": "Ein anderes Gerät wurde gewählt",
-        "text": "Das gewählte Gerät gehört nicht zu diesem Einrichtungscode. Starte neu und wähle das Gerät, zu dem der Code gehört."
+        "title": "Das war ein anderes Gerät",
+        "text": "Versuch es erneut und wähle das Gerät, zu dem der Code gehört."
       },
       "carrier_unavailable": {
-        "title": "Das Gerät war per Bluetooth nicht erreichbar",
-        "text": "Die Bluetooth-Verbindung zum Gerät konnte nicht geöffnet werden."
+        "title": "Bluetooth-Verbindung nicht möglich",
+        "text": "Versetze das Gerät in den Kopplungsmodus, halte es nah und versuch es erneut."
       },
-      "tryBluetooth": "Über Bluetooth versuchen"
+      "tryBluetooth": "Bluetooth versuchen"
     },
     "override": {
-      "start": "Trotzdem hinzufügen (Entwicklungs-Override)",
+      "start": "Trotzdem hinzufügen (nur Entwicklung)",
       "title": "Gerät ohne Verifizierung hinzufügen?",
-      "risk": "Dieses Gerät hat die Attestierung nicht bestanden: Sein Zertifikat wird nicht als vertrauenswürdig anerkannt. Wenn du es trotzdem hinzufügst, gelangt ein nicht verifiziertes oder gefälschtes Gerät in deine Fabric. Tu das nur für ein Gerät, das du selbst gebaut hast oder dem du vertraust, auf einem Entwicklungssystem. Der Versuch wird im Audit-Log festgehalten.",
+      "risk": "Dieses Gerät konnte nicht verifiziert werden. Es kann gefälscht oder unsicher sein. Füge es nur auf einem Testsystem hinzu, wenn du es selbst gebaut hast oder ihm vertraust. Das wird im Audit-Log festgehalten.",
       "findings": "Befunde:",
-      "acknowledge": "Ich verstehe das Risiko und möchte dieses Gerät ohne Verifizierung hinzufügen.",
+      "acknowledge": "Ich verstehe das Risiko.",
       "confirm": "Trotzdem hinzufügen",
-      "failed": "Der neue Versuch konnte nicht starten"
+      "failed": "Konnte nicht neu starten"
     },
     "finish": {
-      "addedTitle": "Das Gerät wurde hinzugefügt",
-      "addedText": "Es ist in der Attraccess-Fabric.",
-      "overridden": "Die Attestierung wurde übergangen: Das Gerät wird als nicht verifiziert angezeigt.",
-      "title": "Gerät benennen",
-      "name": "Gerätename",
-      "endpoints": "Teile benennen (optional)",
-      "endpointsHint": "Namen werden auf dem Gerät gespeichert. Ein Teil ohne Namen behält seine Typbezeichnung.",
-      "save": "Speichern und abschließen",
-      "skip": "Benennen überspringen",
+      "overridden": "Ohne Verifizierung hinzugefügt: Das Gerät wird als nicht verifiziert angezeigt.",
+      "title": "Gerät hinzugefügt",
+      "name": "Name",
+      "endpoints": "Namen seiner Teile (optional)",
+      "endpointsHint": "Werden auf dem Gerät gespeichert. Ein Teil ohne Namen behält seinen Typ.",
+      "save": "Speichern",
+      "skip": "Überspringen",
       "openDevice": "Gerät öffnen",
       "failed": "Die Namen konnten nicht gespeichert werden",
       "doneTitle": "Fertig",
-      "doneText": "Das Gerät erscheint unter „Geräte“.",
+      "doneText": "Das Gerät ist jetzt unter „Geräte“.",
       "another": "Weiteres Gerät hinzufügen",
-      "done": "Abschließen",
-      "notNameable": "Der Name dieses Geräts lässt sich nicht ändern."
+      "done": "Fertig",
+      "notNameable": "Bei diesem Gerät lässt sich der Name nicht ändern."
     },
     "bluetooth": {
-      "title": "Über Bluetooth in Betrieb nehmen",
-      "intro": "Halte das Gerät nah an diesen Computer oder an den gewählten Reader. Kopplung und WLAN-Zugangsdaten schützt der Einrichtungscode des Geräts.",
-      "reason": {
-        "qr": {
-          "title": "Dieses Gerät wird über Bluetooth in Betrieb genommen",
-          "body": "Laut QR-Code ist es nur über Bluetooth erreichbar. Dieser Browser oder ein Attractap-Reader verbindet sich mit ihm und gibt ihm dein WLAN."
-        },
-        "not_found": {
-          "title": "Im Netzwerk nicht gefunden",
-          "body": "Das Gerät hat im Netzwerk nicht geantwortet. Ein neues oder zurückgesetztes WLAN-Gerät koppelt stattdessen über Bluetooth: über diesen Browser oder einen Attractap-Reader, danach tritt es deinem WLAN bei. Schon in deinem Netzwerk? Dann ist vielleicht sein Kopplungsfenster zu: öffne es erneut und geh zurück."
-        },
-        "chosen": {
-          "title": "Weiter über Bluetooth",
-          "body": "Die Suche im Netzwerk wurde beendet. Ein neues oder zurückgesetztes WLAN-Gerät koppelt über Bluetooth: über diesen Browser oder einen Attractap-Reader, danach tritt es deinem WLAN bei."
-        }
-      },
-      "carrier": "Bluetooth über",
-      "start": "Inbetriebnahme starten",
+      "title": "Über Bluetooth hinzufügen",
+      "start": "Gerät hinzufügen",
       "back": "Zurück",
-      "security": "Die Bluetooth-Verbindung zum Gerät ist auf Bluetooth-Ebene nicht verschlüsselt; die Matter-Kopplungssitzung (PASE) verschlüsselt alles, was darüber geht, auch das WLAN-Passwort. Das Passwort wird nirgends gespeichert.",
       "browser": {
-        "label": "Diesen Browser",
-        "hint": "Chrome oder Edge auf einem Computer oder Android-Telefon mit Bluetooth.",
-        "insecure": "Nicht verfügbar: Bluetooth braucht eine über HTTPS geöffnete Seite. Nutze stattdessen einen Attractap-Reader.",
-        "unavailable": "Nicht verfügbar: Dieser Browser hat kein Web Bluetooth. Nutze Chrome oder Edge oder einen Attractap-Reader.",
-        "bestEffortTitle": "Browser nicht unterstützt",
-        "bestEffort": "Dieser Browser bietet Web Bluetooth, wird aber nicht unterstützt. Es kann klappen; wenn nicht, nutze Chrome oder Edge oder einen Attractap-Reader.",
-        "choose": "Gerät wählen",
-        "chooseAgain": "Anderes Gerät wählen",
-        "chosen": "Gewählt: {{device}}",
-        "unnamed": "ein Gerät ohne Namen",
+        "bestEffort": "Dieser Browser klappt vielleicht nicht. Am besten gehen Chrome oder Edge.",
         "problem": {
-          "cancelled": "Es wurde kein Gerät gewählt. Wähle das Gerät erneut, sobald es im Kopplungsmodus ist.",
-          "denied": "Der Browser hat Bluetooth nicht erlaubt. Erlaube Bluetooth für diese Seite in den Browser-Einstellungen oder nutze einen Attractap-Reader.",
-          "failed": "Der Browser konnte seine Geräteauswahl nicht öffnen. Prüfe, ob Bluetooth eingeschaltet ist."
+          "cancelled": "Es wurde kein Gerät gewählt.",
+          "denied": "Bluetooth ist für diese Seite blockiert. Erlaube es in den Browser-Einstellungen.",
+          "failed": "Die Geräteliste ließ sich nicht öffnen. Prüfe, ob Bluetooth an ist."
         }
       },
       "reader": {
-        "carrier": "Einen Attractap-Reader oder eine BLE-Bridge",
-        "hint": "Ein Reader oder eine BLE-Bridge, die ein Administrator für Plugins geöffnet hat, in der Nähe des Geräts.",
         "label": "Reader",
-        "none": "Kein Reader ist für Plugins geöffnet. Ein Administrator schaltet zuerst „Bluetooth-Nutzung durch Plugins erlauben“ an einem Reader ein.",
-        "unavailable": "Offline, oder seine Firmware kann kein Bluetooth für Plugins",
-        "table": "Matter-Geräte in der Nähe des Readers",
-        "scanning": "Suche nach Matter-Geräten …",
-        "empty": "Kein Matter-Gerät im Kopplungsmodus gefunden. Bring den Reader näher an das Gerät und suche erneut.",
+        "none": "Dafür ist kein Reader eingerichtet. Ein Administrator kann an einem Reader „Bluetooth-Nutzung durch Plugins erlauben“ einschalten.",
+        "unavailable": "Offline oder braucht ein Update",
+        "table": "Geräte in der Nähe des Readers",
+        "scanning": "Suche nach Geräten …",
+        "empty": "Kein Gerät im Kopplungsmodus gefunden. Bring den Reader näher und such erneut.",
         "scanAgain": "Erneut suchen",
-        "scanFailed": "Die Suche ist fehlgeschlagen",
-        "chosen": "Gewählt: {{device}}",
+        "scanFailed": "Suche fehlgeschlagen",
         "noResults": "Keine Ergebnisse.",
         "chosenChip": "Gewählt",
-        "matchesCode": "passt zum Code",
-        "unknown": "unbekannt",
+        "matchesCode": "Passt zum Code",
         "choose": "Dieses Gerät wählen",
         "columns": {
           "device": "Gerät",
-          "discriminator": "Diskriminator",
-          "vendor": "Hersteller / Produkt",
-          "rssi": "Signal (RSSI)"
+          "signal": "Signal"
         },
-        "listFailed": "Die Reader konnten nicht geladen werden"
+        "listFailed": "Die Reader konnten nicht geladen werden",
+        "only": "Reader: {{reader}}",
+        "noneAvailable": "Gerade ist kein Reader erreichbar. Prüfe, ob er an und aktuell ist.",
+        "signal": {
+          "strong": "Stark",
+          "medium": "Mittel",
+          "weak": "Schwach",
+          "unknown": "Unbekannt"
+        }
       },
       "scanError": {
-        "reader_busy": "Der Reader ist mit einer anderen Bluetooth-Aufgabe beschäftigt. Versuch es gleich noch einmal.",
-        "reader_offline": "Der Reader ist offline. Prüfe seine Stromversorgung und sein Netzwerk oder wähle einen anderen Reader.",
-        "reader_firmware": "Die Firmware des Readers kann keine Bluetooth-Service-Daten melden. Aktualisiere sie per OTA (über das Netzwerk) und suche erneut.",
-        "reader_access_denied": "Der Reader ist nicht mehr für Plugins geöffnet. Ein Administrator schaltet „Bluetooth-Nutzung durch Plugins erlauben“ wieder ein.",
-        "ble_unavailable": "Dieser Attraccess-Server bietet kein Bluetooth für Plugins.",
+        "reader_busy": "Der Reader ist beschäftigt. Versuch es gleich noch einmal.",
+        "reader_offline": "Der Reader ist offline. Prüfe Strom und Netzwerk.",
+        "reader_firmware": "Der Reader braucht zuerst ein Firmware-Update.",
+        "reader_access_denied": "Dieser Reader erlaubt Plugins kein Bluetooth mehr. Ein Administrator kann es wieder einschalten.",
+        "ble_unavailable": "Auf diesem Server ist Bluetooth nicht verfügbar.",
         "carrier_error": "Der Reader konnte nicht suchen. Versuch es erneut."
       },
       "wifi": {
         "title": "WLAN für das Gerät",
-        "hint": "Das Gerät verbindet sich nach der Kopplung mit diesem Netz. Matter-Geräte nutzen 2,4-GHz-WLAN.",
-        "ssid": "Netzwerkname (SSID)",
-        "passphrase": "Passwort",
-        "passphraseHint": "Für ein offenes Netz leer lassen. Geht nur an das Gerät, innerhalb der verschlüsselten Kopplungssitzung.",
-        "ssidTooLong": "Der Netzwerkname ist zu lang: höchstens 32 Byte (Umlaute und Emoji brauchen mehr als eins).",
-        "passphraseInvalid": "Nutze 8 bis 63 Zeichen (Umlaute und Emoji zählen mehrfach) oder 64 Hex-Ziffern, oder lass das Feld für ein offenes Netz leer."
+        "ssid": "WLAN-Name",
+        "passphrase": "WLAN-Passwort",
+        "passphraseHint": "Für ein offenes Netz leer lassen.",
+        "ssidTooLong": "Der Name ist zu lang.",
+        "passphraseInvalid": "Nutze 8 bis 63 Zeichen, oder lass es für ein offenes Netz leer."
       },
       "noCarrier": {
-        "title": "Hier kann nichts Bluetooth nutzen",
-        "body": "Öffne diese Seite in Chrome oder Edge über HTTPS, oder lass einen Administrator „Bluetooth-Nutzung durch Plugins erlauben“ an einem Reader einschalten."
+        "title": "Bluetooth geht hier nicht",
+        "body": "Öffne diese Seite in Chrome oder Edge, oder bitte einen Administrator, an einem Reader Bluetooth für Plugins zu erlauben.",
+        "insecure": "Bluetooth im Browser braucht eine sichere Adresse (https://) für Attraccess. Frag einen Administrator oder nutze einen Reader."
       },
       "searchNetwork": "Stattdessen im Netzwerk suchen",
-      "mismatchTitle": "Das ist vielleicht ein anderes Gerät",
-      "mismatch": "Das Gerät meldet einen Diskriminator, der nicht zum Einrichtungscode passt. Wähle das Gerät, zu dem der Code gehört."
+      "mismatch": "Das sieht nicht nach dem Gerät aus, zu dem der Code gehört. Wähle ein anderes.",
+      "notFound": "Das Gerät hat im Netzwerk nicht geantwortet, deshalb geht es über Bluetooth weiter.",
+      "via": {
+        "browser": "Verbindung über diesen Browser.",
+        "reader": "Verbindung über einen Attractap-Reader."
+      },
+      "use": {
+        "browser": "Stattdessen diesen Browser nutzen",
+        "reader": "Stattdessen einen Reader nutzen"
+      },
+      "chooseAndStart": "Gerät wählen und starten"
     },
     "carrier": {
-      "reader_busy": "Der Reader war mit einer anderen Bluetooth-Aufgabe beschäftigt. Versuch es gleich noch einmal; nichts wird eingereiht.",
-      "reader_offline": "Der Reader ist offline gegangen. Prüfe seine Stromversorgung und sein Netzwerk und starte dann neu.",
-      "reader_firmware": "Die Firmware des Readers ist dafür zu alt. Aktualisiere sie per OTA (über das Netzwerk) und starte dann neu.",
-      "reader_access_denied": "Der Reader wurde während des Versuchs für Plugins geschlossen. Ein Administrator schaltet „Bluetooth-Nutzung durch Plugins erlauben“ wieder ein.",
-      "out_of_range": "Das Gerät war per Bluetooth nicht erreichbar. Bring den Reader oder diesen Computer näher und prüfe das Signal (RSSI).",
-      "endpoint_conflict": "Ein anderes Plugin nutzt die Bluetooth-Adresse dieses Geräts an diesem Reader. Entferne das Gerät in diesem Plugin und starte dann neu.",
-      "disconnected": "Das Gerät hat die Bluetooth-Verbindung getrennt.",
-      "browser_gone": "Der Browser-Tab, der die Bluetooth-Verbindung trug, wurde geschlossen, neu geladen oder abgemeldet. Starte neu und lass diesen Tab offen.",
-      "browser_failed": "Der Browser konnte die Bluetooth-Verbindung zum Gerät nicht öffnen. Prüfe, ob Bluetooth eingeschaltet und das Gerät im Kopplungsmodus ist, und starte dann neu.",
-      "carrier_error": "Die Bluetooth-Verbindung ist fehlgeschlagen. Versetze das Gerät wieder in den Kopplungsmodus, halte es nah und starte neu."
+      "reader_busy": "Der Reader war beschäftigt. Versuch es gleich noch einmal.",
+      "reader_offline": "Der Reader ist offline gegangen. Prüfe Strom und Netzwerk und versuch es erneut.",
+      "reader_firmware": "Der Reader braucht zuerst ein Firmware-Update.",
+      "reader_access_denied": "Dieser Reader erlaubt Plugins kein Bluetooth mehr. Ein Administrator kann es wieder einschalten.",
+      "out_of_range": "Das Gerät war außer Reichweite. Bring den Reader oder diesen Computer näher und versuch es erneut.",
+      "endpoint_conflict": "Ein anderes Plugin nutzt dieses Gerät an diesem Reader. Entferne es dort und versuch es erneut.",
+      "disconnected": "Das Gerät hat die Bluetooth-Verbindung beendet. Versetze es wieder in den Kopplungsmodus und versuch es erneut.",
+      "browser_gone": "Dieser Tab wurde geschlossen oder neu geladen. Versuch es erneut und lass ihn offen, bis das Gerät hinzugefügt ist.",
+      "browser_failed": "Der Browser konnte sich nicht verbinden. Prüfe, ob Bluetooth an und das Gerät im Kopplungsmodus ist.",
+      "carrier_error": "Versetze das Gerät wieder in den Kopplungsmodus, halte es nah und versuch es erneut."
     }
   },
   "updates": {

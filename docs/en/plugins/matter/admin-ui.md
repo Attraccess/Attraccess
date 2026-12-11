@@ -179,8 +179,7 @@ plugin versions. Each says so, based on what the sidecar reports (feature famili
 - **Thread Network** explains that Thread is not set up and gives guidance for sharing the 2.4 GHz band between Thread,
   Zigbee and Wi-Fi. Sections for the dataset, Border Routers, radio co-processors and SMLIGHT diagnostics are
   placeholders.
-- **Commissioning** is a guided flow on its own page: prepare the device, enter or scan the code, watch the progress, name
-  the device. The code input appears only once a fabric exists: without one, the tab explains why and offers **Set up
+- **Commissioning** is a guided flow on its own page: enter or scan the code, watch the progress, name the device. The code input appears only once a fabric exists: without one, the tab explains why and offers **Set up
   Matter** (or names who has to do it). See [Commissioning, Sharing and Removal](plugins/matter/commissioning.md).
 - **Software Updates** lists the software each device runs now. Finding, approving and applying updates comes with OTA
   support.

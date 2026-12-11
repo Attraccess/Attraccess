@@ -1,9 +1,9 @@
 import { useMatterTranslations } from '../i18n';
 
-export const FLOW_STEPS = ['prepare', 'code', 'progress', 'finish'] as const;
+export const FLOW_STEPS = ['code', 'progress', 'finish'] as const;
 export type FlowStep = (typeof FLOW_STEPS)[number];
 
-/** The four steps of the flow with the current one marked. */
+/** The three steps of the flow with the current one marked. */
 export function StepIndicator({ current }: Readonly<{ current: FlowStep }>) {
   const { t } = useMatterTranslations();
   const index = FLOW_STEPS.indexOf(current);

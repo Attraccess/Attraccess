@@ -29,8 +29,9 @@ const PASSWORD_MANAGER_IGNORE = {
 } as const;
 
 /**
- * The Wi-Fi network the device joins. Never prefilled and never stored: the values live in the Bluetooth step's state
- * until the start request carries them, and reach the device only inside the encrypted pairing session. A password
+ * The Wi-Fi network the device joins. The name may be prefilled with the one last used on this page (wifiNameMemory);
+ * the password never is, and neither is stored: the values live in the Bluetooth step's state until the start request
+ * carries them, and reach the device only inside the encrypted pairing session. A password
  * that breaks the rule shows why once the field is left (or as soon as it is too long).
  */
 export function WifiFields({
@@ -51,7 +52,6 @@ export function WifiFields({
   return (
     <fieldset className="mt:flex mt:flex-col mt:gap-3" data-cy="matter-wifi">
       <legend className="mt:font-medium">{t('commissioning.bluetooth.wifi.title')}</legend>
-      <p className="mt:text-sm mt:text-muted">{t('commissioning.bluetooth.wifi.hint')}</p>
       <TextField
         value={ssid}
         onChange={onSsid}

@@ -6,7 +6,6 @@ import { LabelField } from '../devices/LabelField';
 import { labelTooLong } from '../devices/labelLimits';
 import { useEndpointLabel } from '../devices/useEndpointLabel';
 import { MatterTerm } from '../glossary/MatterTerm';
-import { TermExplanation } from '../glossary/TermExplanation';
 import { useMatterTranslations } from '../i18n';
 import { matterDevicePath } from '../matterPaths';
 import { useMatterErrorText } from '../useMatterErrorText';
@@ -15,7 +14,7 @@ import { StepHeading } from './StepHeading';
 import { useFocusOnChange } from './useFocusOnChange';
 
 /**
- * Step 4: the device is in the fabric. Name it and its parts (written to the device as NodeLabel, where it can be
+ * Step 3: the device is added. Name it and its parts (written to the device as NodeLabel, where it can be
  * written), or skip: the device stays as it is. `onDone` runs when the page should return to the start of the flow.
  * Parts that only serve the device (root, bridge, power source, software updates) are not offered.
  */
@@ -102,15 +101,11 @@ export function FinishStep({ session, onDone }: Readonly<{ session: Commissionin
   return (
     <div ref={container} className="mt:flex mt:flex-col mt:gap-4" data-cy="matter-finish-step">
       <StepHeading>{t('commissioning.finish.title')}</StepHeading>
-      <StatusAlert status="success" title={t('commissioning.finish.addedTitle')}>
-        {t('commissioning.finish.addedText')}
-        {session.attestation?.status === 'overridden' && (
-          <span className="mt:mt-1 mt:block" data-cy="matter-finish-overridden">
-            {t('commissioning.finish.overridden')}
-            <TermExplanation term="attestation" className="mt:mt-1" />
-          </span>
-        )}
-      </StatusAlert>
+      {session.attestation?.status === 'overridden' && (
+        <StatusAlert status="warning" data-cy="matter-finish-overridden">
+          {t('commissioning.finish.overridden')} <MatterTerm term="attestation" />
+        </StatusAlert>
+      )}
       {!nameable && (
         <p className="mt:text-sm" data-cy="matter-finish-not-nameable">
           {t('commissioning.finish.notNameable')}
@@ -130,7 +125,7 @@ export function FinishStep({ session, onDone }: Readonly<{ session: Commissionin
           {/* The "?" sits in the intro, not the legend, so the group's accessible name stays the heading alone. */}
           <legend className="mt:font-medium">{t('commissioning.finish.endpoints')}</legend>
           <p className="mt:text-sm" data-cy="matter-finish-endpoints-intro">
-            {t('glossary.endpoint.short')} {t('commissioning.finish.endpointsHint')} <MatterTerm term="endpoint" />
+            {t('commissioning.finish.endpointsHint')} <MatterTerm term="endpoint" />
           </p>
           {parts.map((part) => (
             <LabelField
