@@ -163,7 +163,9 @@ it('warns about verifying the identity, and issues a code in person with a reaso
   await openModal();
   const submit = screen.getByRole('button', { name: L('modal.submitIssue') });
   expect(submit).toBeDisabled();
-  expect(screen.queryByText(en.modal.method.card_tap.label)).toBeNull();
+  // Card tap stays visible but disabled, and says why (this user has no card with encryption).
+  expect(screen.getByRole('radio', { name: en.modal.method.card_tap.label })).toBeDisabled();
+  expect(screen.getByText(en.modal.method.card_tap.noAesCard)).toBeTruthy();
   expect(screen.getByRole('radio', { name: en.modal.method.in_person.label })).toBeChecked();
 
   await userEvent.type(screen.getByRole('textbox', { name: L('modal.reasonLabel') }), 'too short');

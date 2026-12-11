@@ -52,7 +52,7 @@
     "title": "Recover two-factor sign-in",
     "warning": "Never recover on the strength of an email or chat message alone. Check the person's identity in person or with their card.",
     "privileged": "This user has elevated permissions. A second administrator has to approve before a recovery code is issued. Your recovery becomes a request.",
-    "noApprover": "No other administrator can approve right now, so you cannot start a recovery for this user.",
+    "noApprover": "No other administrator can approve right now, so you cannot start a recovery for this user here. Someone with access to the server can issue a code with the recovery script (recover-two-factor.mjs); the two-factor docs explain how.",
     "methodLabel": "How did you check the identity?",
     "method": {
       "in_person": {
@@ -61,7 +61,9 @@
       },
       "card_tap": {
         "label": "Card tap at an Attractap",
-        "description": "The person taps their card on a reader. This proves that they hold the card."
+        "description": "The person taps their card on a reader. This proves that they hold the card.",
+        "noAesCard": "Not available: the user needs an active card with encryption. Cards that only send their number (UID-only) are not accepted, because a number can be copied.",
+        "inPersonOnly": "Not available right now: an administrator set this user's password recently, so only In person is allowed."
       }
     },
     "card": {

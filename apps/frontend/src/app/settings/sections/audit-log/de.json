@@ -501,7 +501,10 @@
     "digest0": "Digest des Signaturschlüssels",
     "digest1": "Digest des Wiederherstellungsschlüssels",
     "ok": "Bestanden",
-    "failedChecks": "Fehlgeschlagene Prüfungen"
+    "failedChecks": "Fehlgeschlagene Prüfungen",
+    "recoveryReason": "Angegebener Grund",
+    "approverId": "ID der freigebenden Administration",
+    "refusal": "Abgelehnt, weil"
   },
   "fieldValues": {
     "source": {
@@ -521,6 +524,24 @@
       "migration": "Datenbankmigration",
       "module-init": "onModuleInit",
       "application-bootstrap": "onApplicationBootstrap"
+    },
+    "method": {
+      "in_person": "Persönlich",
+      "card_tap": "Karte angetippt",
+      "server_cli": "Server-Skript"
+    },
+    "refusal": {
+      "self": "Eigenes Konto",
+      "sso_user": "Single-Sign-on-Konto",
+      "two_factor_not_enabled": "Zwei-Faktor nicht aktiv",
+      "user_disabled": "Konto deaktiviert",
+      "after_password_reset": "Gesperrt nach Passwort-Zurücksetzung",
+      "in_person_only": "Nur persönlich",
+      "user_not_found": "Person nicht gefunden",
+      "approval_missing": "Noch keine Freigabe",
+      "identity_check_missing": "Noch keine Kartenprüfung",
+      "approver_not_eligible": "Freigebende Person nicht berechtigt",
+      "request_not_open": "Anfrage nicht offen"
     }
   },
   "eventType": "Ereignistyp",

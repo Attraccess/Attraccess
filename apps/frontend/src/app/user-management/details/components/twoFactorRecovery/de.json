@@ -52,7 +52,7 @@
     "title": "Zwei-Faktor-Anmeldung wiederherstellen",
     "warning": "Stelle niemals nur wegen einer E-Mail oder Chat-Nachricht wieder her. Prüfe die Identität der Person persönlich oder mit ihrer Karte.",
     "privileged": "Dieser Benutzer hat erweiterte Rechte. Ein zweiter Administrator muss zustimmen, bevor ein Wiederherstellungscode ausgestellt wird. Deine Wiederherstellung wird zu einer Anfrage.",
-    "noApprover": "Aktuell kann kein anderer Administrator zustimmen, daher kannst du für diesen Benutzer keine Wiederherstellung starten.",
+    "noApprover": "Aktuell kann kein anderer Administrator zustimmen, daher kannst du hier für diesen Benutzer keine Wiederherstellung starten. Wer Zugriff auf den Server hat, kann mit dem Wiederherstellungs-Skript (recover-two-factor.mjs) einen Code ausstellen; die Zwei-Faktor-Doku erklärt, wie.",
     "methodLabel": "Wie hast du die Identität geprüft?",
     "method": {
       "in_person": {
@@ -61,7 +61,9 @@
       },
       "card_tap": {
         "label": "Karte an einem Attractap",
-        "description": "Die Person hält ihre Karte an ein Lesegerät. Das belegt, dass sie die Karte besitzt."
+        "description": "Die Person hält ihre Karte an ein Lesegerät. Das belegt, dass sie die Karte besitzt.",
+        "noAesCard": "Nicht verfügbar: Der Benutzer braucht eine aktive verschlüsselte Karte. Karten, die nur ihre Nummer senden (UID-only), werden nicht akzeptiert, weil sich eine Nummer kopieren lässt.",
+        "inPersonOnly": "Aktuell nicht verfügbar: Ein Administrator hat das Passwort dieses Benutzers kürzlich gesetzt, daher ist nur Persönlich erlaubt."
       }
     },
     "card": {

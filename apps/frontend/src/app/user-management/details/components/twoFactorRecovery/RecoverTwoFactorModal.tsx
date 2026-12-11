@@ -1,8 +1,10 @@
+import { AlertTriangleIcon, InfoIcon } from 'lucide-react';
 import { useState } from 'react';
 import {
   Alert,
   AlertContent,
   AlertDescription,
+  AlertIndicator,
   AlertTitle,
   Description,
   Label,
@@ -55,7 +57,9 @@ export function RecoverTwoFactorModal({ userId, overview, onClose, onResult }: R
 
   const inPersonOnly = !!overview.inPersonOnlyUntil;
   const { data: options } = useListTwoFactorIdentityCheckReaders({ path: { userId } }, undefined, { retry: false });
-  const cardAvailable = !inPersonOnly && !!options?.eligible;
+  // Card tap stays visible when it cannot be used, with the reason, so an administrator knows why it is not offered.
+  const cardUnavailableReason = inPersonOnly ? 'inPersonOnly' : options && !options.eligible ? 'noAesCard' : null;
+  const cardAvailable = !cardUnavailableReason && !!options?.eligible;
 
   const {
     mutate: recover,
@@ -92,13 +96,18 @@ export function RecoverTwoFactorModal({ userId, overview, onClose, onResult }: R
         <ModalHeading>{t('modal.title')}</ModalHeading>
       </ModalHeader>
       <ModalBody className="flex flex-col gap-4">
-        <Alert status="warning">
+        <Alert status="warning" data-cy="two-factor-recovery-warning">
+          {/* status only colours the indicator and title, so the indicator is what makes this read as a warning. */}
+          <AlertIndicator>
+            <AlertTriangleIcon size={16} />
+          </AlertIndicator>
           <AlertContent>
             <AlertDescription>{t('modal.warning')}</AlertDescription>
           </AlertContent>
         </Alert>
         {overview.privileged && (
           <Alert status={noApprover ? 'danger' : 'accent'} data-cy="two-factor-recovery-privileged-note">
+            <AlertIndicator>{noApprover ? <AlertTriangleIcon size={16} /> : <InfoIcon size={16} />}</AlertIndicator>
             <AlertContent>
               <AlertDescription>{t(noApprover ? 'modal.noApprover' : 'modal.privileged')}</AlertDescription>
             </AlertContent>
@@ -114,18 +123,24 @@ export function RecoverTwoFactorModal({ userId, overview, onClose, onResult }: R
           data-cy="two-factor-recovery-method"
         >
           <Label>{t('modal.methodLabel')}</Label>
-          {(cardAvailable
-            ? [TwoFactorRecoveryMethod.IN_PERSON, TwoFactorRecoveryMethod.CARD_TAP]
-            : [TwoFactorRecoveryMethod.IN_PERSON]
-          ).map((option) => (
-            <Radio key={option} value={option} data-cy={`two-factor-recovery-method-${option}`}>
+          {[TwoFactorRecoveryMethod.IN_PERSON, TwoFactorRecoveryMethod.CARD_TAP].map((option) => (
+            <Radio
+              key={option}
+              value={option}
+              isDisabled={option === TwoFactorRecoveryMethod.CARD_TAP && !cardAvailable}
+              data-cy={`two-factor-recovery-method-${option}`}
+            >
               <Radio.Content>
                 <Radio.Control>
                   <Radio.Indicator />
                 </Radio.Control>
                 <Label>{t(`modal.method.${option}.label`)}</Label>
               </Radio.Content>
-              <Description>{t(`modal.method.${option}.description`)}</Description>
+              <Description>
+                {option === TwoFactorRecoveryMethod.CARD_TAP && cardUnavailableReason
+                  ? t(`modal.method.card_tap.${cardUnavailableReason}`)
+                  : t(`modal.method.${option}.description`)}
+              </Description>
             </Radio>
           ))}
         </RadioGroup>
@@ -149,6 +164,9 @@ export function RecoverTwoFactorModal({ userId, overview, onClose, onResult }: R
 
         {notice && (
           <Alert status="danger" data-cy="two-factor-recovery-error">
+            <AlertIndicator>
+              <AlertTriangleIcon size={16} />
+            </AlertIndicator>
             <AlertContent>
               <AlertTitle>{notice.title}</AlertTitle>
               <AlertDescription>{notice.description}</AlertDescription>
