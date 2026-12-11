@@ -1,7 +1,5 @@
 import { MatterBluetoothController } from './ble/controller';
 import { COMPATIBILITY_TABLE, minimumAttraccessVersion } from '@attraccess/matter-contract';
-import { PLUGIN_RESOURCE_VISIBILITY_HOST } from '@attraccess/plugins-backend-sdk';
-import { Global, Module } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -21,15 +19,8 @@ import { MatterIngestionService } from './devices/ingestion.service';
 import { MatterLiveUpdatesService } from './devices/live-updates.service';
 import { MatterFabricService } from './fabric/fabric.service';
 import { MATTER_STORAGE } from './plugin-storage/tables';
+import { HostModule } from './testing/host-module.test-utils';
 import { fakeContext } from './testing/matter-harness.test-utils';
-
-// The host provides what @ResourceVisible() needs; a global stand-in lets the plugin module compile alone.
-@Global()
-@Module({
-  providers: [{ provide: PLUGIN_RESOURCE_VISIBILITY_HOST, useValue: { canSee: async () => true } }],
-  exports: [PLUGIN_RESOURCE_VISIBILITY_HOST],
-})
-class HostModule {}
 
 const read = (name: string) => JSON.parse(readFileSync(join(__dirname, '..', name), 'utf8'));
 
