@@ -81,17 +81,17 @@ The **Shelly control** node switches an output of a Shelly from a [flow](flows/o
 flows and in [global flows](flows/global-flows.md), for example to switch on a machine's extraction when a usage
 starts.
 
-| Setting        | What you choose                                                                                                                                                                     |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Device**     | A device of the registry. Add it on the Shelly page first.                                                                                                                          |
-| **Component**  | The kind (**Switch output**) and the output, as the device reports them (Gen1 relays, Gen2 and later `switch:N`). While the device cannot be read, the saved output stays selected. |
-| **Action**     | **On**, **Off** or **Toggle**.                                                                                                                                                      |
-| **On failure** | **Fail flow** (default), **Use failure output** or **Log and continue**.                                                                                                            |
+| Setting        | What you choose                                                                                                                                                                                                                                         |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Device**     | A device of the registry. Add it on the Shelly page first.                                                                                                                                                                                              |
+| **Component**  | The kind (**Switch output**) and the output, as the device reports them (Gen1 relays, Gen2 and later `switch:N`). While the device cannot be read, the saved output stays selected; one the device no longer reports is marked **(not on the device)**. |
+| **Action**     | **On**, **Off** or **Toggle**.                                                                                                                                                                                                                          |
+| **On failure** | **Fail flow** (default), **Use failure output** or **Log and continue**.                                                                                                                                                                                |
 
 The node sends the action over HTTP to the device's address, with its stored admin password (Gen1 `/relay/<id>?turn=`,
 Gen2 and later `Switch.Set` or `Switch.Toggle`). It continues on **output** and adds a `shelly` object to the payload:
 the device id, the component, the action and `on`, the output state the device reported afterwards (`null` when it did
-not say).
+not say). Gen1 devices get the admin password as HTTP Basic authentication, which anyone on the local network can read.
 
 The node fails, and the flow does what **On failure** says, when:
 
@@ -118,14 +118,15 @@ in the region **Running this machine** of its [detail page](resources/resource-d
 
 **Needs attention** lists, each with a button that leads to the fix:
 
-| Item                                            | Colour  | Button                  |
-| ----------------------------------------------- | ------- | ----------------------- |
-| **Shelly … not reachable**, with the reason     | red     | the Shelly page         |
-| **Admin password of … missing** or **rejected** | warning | the Shelly page         |
-| **A flow uses a deleted Shelly device**         | warning | the flow, node selected |
+| Item                                            | Colour | Button                          |
+| ----------------------------------------------- | ------ | ------------------------------- |
+| **… not reachable**, with the device's address  | red    | the Shelly page, filtered to it |
+| **Admin password of … missing** or **rejected** | yellow | the Shelly page, filtered to it |
+| **A flow uses a deleted Shelly device**         | yellow | the flow, node selected         |
 
-The drawer lists every device with its model, **Online** or **Offline**, when it was checked, and the flows that use
-it (each a link to its node in the flow editor), and below them the deleted devices that flows still name.
+The drawer lists every device with its model, **Online** or **Offline**, **Last checked** with the time, and the flows
+that use it (each a link to its node in the flow editor), and below them the deleted devices that flows still name. A
+device's name opens the Shelly page with the device table searched for that device.
 
 Only the resource's own flows count, switched-off flows included; global flows do not. Nothing links a device to a
 resource apart from the node. Whether a device is online comes from a short request to the device (`GET /shelly`, at

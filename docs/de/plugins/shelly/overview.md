@@ -91,17 +91,18 @@ Der Knoten **Shelly control** schaltet einen Ausgang eines Shelly aus einem [Flo
 funktioniert in Ressourcen-Flows und in [globalen Flows](flows/global-flows.md), zum Beispiel um beim Start einer
 Nutzung die Absaugung einer Maschine einzuschalten.
 
-| Einstellung    | Was Sie wählen                                                                                                                                                                       |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Gerät**      | Ein Gerät aus dem Register. Fügen Sie es zuerst auf der Shelly-Seite hinzu.                                                                                                          |
-| **Komponente** | Die Art (**Schaltausgang**) und den Ausgang, wie das Gerät sie meldet (Gen1-Relais, ab Gen2 `switch:N`). Ist das Gerät gerade nicht lesbar, bleibt der gespeicherte Ausgang gewählt. |
-| **Aktion**     | **Ein**, **Aus** oder **Umschalten**.                                                                                                                                                |
-| **Bei Fehler** | **Flow abbrechen** (Standard), **Fehlerausgang nutzen** oder **Protokollieren und weiter**.                                                                                          |
+| Einstellung    | Was Sie wählen                                                                                                                                                                                                                                                                  |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Gerät**      | Ein Gerät aus dem Register. Fügen Sie es zuerst auf der Shelly-Seite hinzu.                                                                                                                                                                                                     |
+| **Komponente** | Die Art (**Schaltausgang**) und den Ausgang, wie das Gerät sie meldet (Gen1-Relais, ab Gen2 `switch:N`). Ist das Gerät gerade nicht lesbar, bleibt der gespeicherte Ausgang gewählt; ein Ausgang, den das Gerät nicht mehr meldet, ist mit **(nicht am Gerät)** gekennzeichnet. |
+| **Aktion**     | **Ein**, **Aus** oder **Umschalten**.                                                                                                                                                                                                                                           |
+| **Bei Fehler** | **Flow abbrechen** (Standard), **Fehlerausgang nutzen** oder **Protokollieren und weiter**.                                                                                                                                                                                     |
 
 Der Knoten sendet die Aktion per HTTP an die Adresse des Geräts, mit seinem gespeicherten Admin-Passwort (Gen1
 `/relay/<id>?turn=`, ab Gen2 `Switch.Set` oder `Switch.Toggle`). Er geht über **output** weiter und ergänzt die
 Payload um ein Objekt `shelly`: die Geräte-ID, die Komponente, die Aktion und `on`, den Zustand des Ausgangs, den das
-Gerät danach gemeldet hat (`null`, wenn es ihn nicht nennt).
+Gerät danach gemeldet hat (`null`, wenn es ihn nicht nennt). Gen1-Geräte bekommen das Admin-Passwort per
+HTTP-Basic-Authentifizierung, die jeder im lokalen Netz mitlesen kann.
 
 Der Knoten schlägt fehl, und der Flow tut, was **Bei Fehler** sagt, wenn:
 
@@ -128,14 +129,15 @@ Sie zeigt **Online**, **N von M offline** in Rot oder die Zahl der Probleme und 
 
 Unter **Handlungsbedarf** steht, jeweils mit einer Schaltfläche, die zur Lösung führt:
 
-| Eintrag                                           | Farbe   | Schaltfläche                |
-| ------------------------------------------------- | ------- | --------------------------- |
-| **Shelly … nicht erreichbar**, mit dem Grund      | rot     | die Shelly-Seite            |
-| **Admin-Passwort von … fehlt** oder **abgelehnt** | Warnung | die Shelly-Seite            |
-| **Ein Flow nutzt ein gelöschtes Shelly-Gerät**    | Warnung | der Flow, Knoten ausgewählt |
+| Eintrag                                            | Farbe | Schaltfläche                              |
+| -------------------------------------------------- | ----- | ----------------------------------------- |
+| **… nicht erreichbar**, mit der Adresse des Geräts | rot   | die Shelly-Seite, auf das Gerät gefiltert |
+| **Admin-Passwort von … fehlt** oder **abgelehnt**  | gelb  | die Shelly-Seite, auf das Gerät gefiltert |
+| **Ein Flow nutzt ein gelöschtes Shelly-Gerät**     | gelb  | der Flow, Knoten ausgewählt               |
 
-Das Fenster listet jedes Gerät mit Modell, **Online** oder **Offline**, dem Zeitpunkt der Prüfung und den Flows, die
-es nutzen (jeweils ein Link zum Knoten im Flow-Editor), darunter die gelöschten Geräte, die Flows noch nennen.
+Die Detailansicht listet jedes Gerät mit Modell, **Online** oder **Offline**, **Zuletzt geprüft** mit der Uhrzeit und
+den Flows, die es nutzen (jeweils ein Link zum Knoten im Flow-Editor), darunter die gelöschten Geräte, die Flows noch
+nennen. Der Name eines Geräts öffnet die Shelly-Seite mit der Gerätetabelle, nach diesem Gerät durchsucht.
 
 Es zählen nur die eigenen Flows der Ressource, auch ausgeschaltete; globale Flows nicht. Außer dem Knoten verbindet
 nichts ein Gerät mit einer Ressource. Ob ein Gerät online ist, ergibt eine kurze Anfrage an das Gerät (`GET /shelly`,
