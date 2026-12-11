@@ -1,10 +1,10 @@
 // The Matter and Thread permissions (ATT-1003): the keys this plugin declares, and the minimum key(s) of every
 // operation. Every route, the frontend page and the tests read the map below, so a route never names a key itself.
 //
-// Each operation lists the keys it requires; a user needs ALL of them. Only the resource page tile adds a host key. Operations without a route yet (Thread, OTA,
-// development overrides) are listed so the tickets that add them (ATT-1012, ATT-1015) apply these keys instead of
-// choosing new ones. Commissioning, sharing and removal from
-// the fabric (ATT-1002) have their routes in ./commissioning/controller.
+// Each operation lists the keys it requires; a user needs ALL of them. Only the resource page tile adds a host key.
+// Operations without a route yet (Thread, OTA, development overrides) are listed so the tickets that add them
+// (ATT-1012, ATT-1015) apply these keys instead of choosing new ones. Commissioning, sharing and removal from the
+// fabric (ATT-1002) have their routes in ./commissioning/controller.
 //
 // Commands that flows execute are not listed: they stay under the normal flow authorization. Only
 // direct commands from the admin UI or API need `matter.devices.command-direct`.
