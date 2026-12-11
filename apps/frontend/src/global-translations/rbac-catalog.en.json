@@ -38,6 +38,12 @@
           "description": "Allows viewing, enrolling, activating, deactivating, and deleting RFID cards for any user"
         }
       },
+      "two-factor": {
+        "reset": {
+          "label": "Recover Two-Factor Sign-In",
+          "description": "Allows issuing a recovery code to a user who lost their authenticator app, and approving such requests"
+        }
+      },
       "roles": {
         "manage": { "label": "Manage User Roles", "description": "Allows assigning and revoking roles for users" }
       }

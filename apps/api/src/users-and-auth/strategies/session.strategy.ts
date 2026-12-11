@@ -161,8 +161,8 @@ export class SessionStrategy extends PassportStrategy(Strategy, 'session') {
 
   private async assertTwoFactorSetup(req: Request, user: AuthenticatedUser): Promise<void> {
     if (this.isTwoFactorSetupAllowedPath(req)) return;
-    const status = await this.twoFactorService.getStatus(user);
-    if (status.required && !status.enabled) {
+    const status = await this.twoFactorService.getGateStatus(user);
+    if ((status.required && !status.enabled) || status.recoveryRequired) {
       this.logger.debug(`Blocked request for user ${user.id} due to missing 2FA setup`);
       throw new ForbiddenException('TwoFactorSetupRequired');
     }

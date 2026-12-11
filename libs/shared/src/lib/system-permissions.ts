@@ -17,6 +17,7 @@ export const SYSTEM_PERMISSIONS = [
   'users.roles.manage',
   'users.api-tokens.manage',
   'users.rfid-cards.manage',
+  'users.two-factor.reset',
   'system.settings.manage',
   'system.audit.read',
   'system.sso.manage',

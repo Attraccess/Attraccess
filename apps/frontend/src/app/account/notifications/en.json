@@ -56,6 +56,10 @@
       "label": "RFID cards",
       "description": "When one of your RFID cards is registered, activated, deactivated, or deleted."
     },
+    "account_security": {
+      "label": "Account security",
+      "description": "When an administrator resets the two-factor sign-in of a user, or asks you to approve such a reset."
+    },
     "project_invitations": {
       "label": "Project invitations",
       "description": "Invitations to join projects."

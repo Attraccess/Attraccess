@@ -5,7 +5,7 @@ import { WebsocketService } from './websocket.service';
 import type { AuthenticatedWebSocket } from './websocket.types';
 
 /** The flows that own a reader's screen or card flow; one at a time per reader, cluster-wide. */
-export type ReaderScreenFlow = 'mass-introduction' | 'supervision' | 'enrollment' | 'reset';
+export type ReaderScreenFlow = 'mass-introduction' | 'supervision' | 'enrollment' | 'reset' | 'identity-check';
 
 /** The claim value: names the flow, so any instance that knows the flow can release it. */
 export function screenOwner(flow: ReaderScreenFlow, flowId: string): string {

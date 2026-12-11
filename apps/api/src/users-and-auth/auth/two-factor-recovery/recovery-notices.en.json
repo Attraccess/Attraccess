@@ -1,0 +1,18 @@
+{
+  "userResetTitle": "Your two-factor sign-in was reset",
+  "userResetBody": "Your two-factor sign-in was reset by administrator {admin} on {date}. If this wasn't you or you didn't ask for it, contact another administrator right away.",
+  "userResetServerBody": "Your two-factor sign-in was reset by an administrator with access to the server on {date}. If this wasn't you or you didn't ask for it, contact another administrator right away.",
+  "adminResetTitle": "Two-factor sign-in reset",
+  "adminResetBody": "{admin} reset the two-factor sign-in of {user} (method: {method}).",
+  "approvalNeededTitle": "Approval needed",
+  "approvalNeededBody": "{admin} asks to reset the two-factor sign-in of {user}. Open the user to approve or reject the request.",
+  "codeUsedTitle": "A recovery code was used to sign in",
+  "codeUsedBody": "A recovery code was used to sign in to your account. {remaining} recovery codes are left. If this wasn't you, change your password and contact an administrator.",
+  "recoveryCompletedTitle": "A new authenticator app was set up",
+  "recoveryCompletedBody": "A new authenticator app was set up for your account and your old one stopped working. If this wasn't you, contact an administrator right away.",
+  "resetBlockedTitle": "Password reset by email is unavailable",
+  "resetBlockedBody": "Password reset by email is unavailable until {date} because your two-factor sign-in was reset by an administrator. Contact an administrator.",
+  "method_in_person": "in person",
+  "method_card_tap": "card tap",
+  "method_server_cli": "server command line"
+}

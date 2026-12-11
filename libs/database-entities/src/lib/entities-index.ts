@@ -44,6 +44,13 @@ export { NotificationPreference } from './entities/notification-preference.entit
 export { DashboardPin } from './entities/dashboard-pin.entity';
 export { Passkey, PasskeyChallenge } from './entities/passkey.entity';
 export { PasswordHistory } from './entities/password-history.entity';
+export {
+  TwoFactorAdminCode,
+  TwoFactorIdentityCheck,
+  TwoFactorRecoveryCode,
+  TwoFactorRecoveryRequest,
+  TwoFactorUserState,
+} from './entities/two-factor-recovery.entity';
 export { PASSWORD_POLICY_ROLES, PasswordPolicyOverride } from './entities/password-policy-override.entity';
 export { PasswordPolicy } from './entities/password-policy.entity';
 export { Permission } from './entities/permission.entity';
@@ -177,6 +184,13 @@ import { NotificationPreference } from './entities/notification-preference.entit
 import { DashboardPin } from './entities/dashboard-pin.entity';
 import { Passkey, PasskeyChallenge } from './entities/passkey.entity';
 import { PasswordHistory } from './entities/password-history.entity';
+import {
+  TwoFactorAdminCode,
+  TwoFactorIdentityCheck,
+  TwoFactorRecoveryCode,
+  TwoFactorRecoveryRequest,
+  TwoFactorUserState,
+} from './entities/two-factor-recovery.entity';
 import { PasswordPolicyOverride } from './entities/password-policy-override.entity';
 import { PasswordPolicy } from './entities/password-policy.entity';
 import { Permission } from './entities/permission.entity';
@@ -281,6 +295,11 @@ export const entities = {
   ResourceFlowVariable,
   PasswordPolicy,
   PasswordHistory,
+  TwoFactorAdminCode,
+  TwoFactorIdentityCheck,
+  TwoFactorRecoveryCode,
+  TwoFactorRecoveryRequest,
+  TwoFactorUserState,
   PasswordPolicyOverride,
   Conversation,
   ConversationParticipant,

@@ -9,6 +9,7 @@ export enum NotificationCategory {
   PROJECT_INVITATIONS = 'project_invitations',
   ACCESS_CHANGES = 'access_changes',
   NFC_CARDS = 'nfc_cards',
+  ACCOUNT_SECURITY = 'account_security',
 }
 
 /** A core category, or a plugin-declared one namespaced as `plugin.<pluginName>.<id>`. */
@@ -42,4 +43,5 @@ export const DEFAULT_NOTIFICATION_CHANNELS: NotificationCategoryPreferences = {
   [NotificationCategory.PROJECT_INVITATIONS]: { email: true, push: true, toast: true },
   [NotificationCategory.ACCESS_CHANGES]: { email: true, push: true, toast: true },
   [NotificationCategory.NFC_CARDS]: { email: true, push: true, toast: true },
+  [NotificationCategory.ACCOUNT_SECURITY]: { email: true, push: true, toast: true },
 };

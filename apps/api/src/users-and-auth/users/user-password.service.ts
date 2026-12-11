@@ -1,4 +1,4 @@
-import { ForbiddenException, Injectable, Logger } from '@nestjs/common';
+import { ForbiddenException, Inject, Injectable, Logger } from '@nestjs/common';
 import type { UserRecord } from '@attraccess/application-models';
 import { AuthenticatedUser } from '@attraccess/plugins-backend-sdk';
 import { UsersService } from './users.service';
@@ -10,6 +10,12 @@ import { PasswordPolicyViolationException } from '../password-policy/password-po
 import { UserNotFoundException } from '../../exceptions/user.notFound.exception';
 import { ChangePasswordDto } from './dtos/changePassword.dto';
 import { SetUserPasswordDto } from './dtos/setUserPassword.dto';
+import { RecoveryNoticesService } from '../auth/two-factor-recovery/recovery-notices.service';
+import { RECOVERY_CHAIN_BLOCK_MS } from '../auth/two-factor-recovery/recovery-constants';
+import {
+  TWO_FACTOR_RECOVERY_STORE,
+  type TwoFactorRecoveryStore,
+} from '../auth/two-factor-recovery/two-factor-recovery-store.port';
 
 /**
  * Password reset request, reset-token redemption and admin/self password set.
@@ -24,19 +30,37 @@ export class UserPasswordService {
     private readonly emailService: EmailService,
     private readonly tokenHashService: TokenHashService,
     private readonly passwordPolicyService: PasswordPolicyService,
+    @Inject(TWO_FACTOR_RECOVERY_STORE) private readonly recoveryStore: TwoFactorRecoveryStore,
+    private readonly recoveryNotices: RecoveryNoticesService,
   ) {}
+
+  /** The end of the 7 days after an administrator recovered the user's two-factor sign-in, or null. */
+  private async resetBlockedUntil(userId: number): Promise<Date | null> {
+    const { adminCodeIssuedAt } = await this.recoveryStore.getUserState(userId);
+    if (!adminCodeIssuedAt) return null;
+    const until = new Date(adminCodeIssuedAt.getTime() + RECOVERY_CHAIN_BLOCK_MS);
+    return until > new Date() ? until : null;
+  }
 
   public async requestPasswordReset(email: string): Promise<void> {
     this.logger.debug(`Resetting password for: ${email}`);
 
-    const token = await this.authService.generatePasswordResetToken(email);
-    if (!token) {
+    const user = await this.usersService.findOne({ email });
+    if (!user) {
       this.logger.debug(`No user found with email: ${email}`);
       return;
     }
 
-    const user = await this.usersService.findOne({ email });
-    if (!user) {
+    // Email must not undo what an administrator just did: for 7 days after a two-factor recovery no reset link is
+    // sent. The answer to the request stays the same, so it reveals nothing about the account.
+    const blockedUntil = await this.resetBlockedUntil(user.id);
+    if (blockedUntil && !(await this.usersService.isSSOUser(user.id))) {
+      await this.recoveryNotices.passwordResetBlocked(user, blockedUntil);
+      return;
+    }
+
+    const token = await this.authService.generatePasswordResetToken(email);
+    if (!token) {
       this.logger.debug(`No user found with email: ${email}`);
       return;
     }
@@ -62,6 +86,10 @@ export class UserPasswordService {
     const isSSOUser = await this.usersService.isSSOUser(userId);
     if (isSSOUser) {
       throw new ForbiddenException('You cannot reset the password of an SSO user');
+    }
+
+    if (await this.resetBlockedUntil(userId)) {
+      throw new ForbiddenException('PasswordResetBlockedAfterTwoFactorRecovery');
     }
 
     const expected = this.tokenHashService.hashToken(body.token);
@@ -94,6 +122,7 @@ export class UserPasswordService {
     }
 
     await this.authService.changePassword(user, body.password);
+    await this.recoveryStore.markPasswordResetByEmail(userId, new Date());
   }
 
   public async setUserPassword(
@@ -125,6 +154,9 @@ export class UserPasswordService {
     }
 
     await this.authService.changePassword(user, body.password);
+    // A password an administrator set is no proof that the person is who they say (ATT-1471): for 7 days a two-factor
+    // recovery of this user needs the method in person.
+    if (requestUser.id !== id) await this.recoveryStore.markPasswordSetByAdmin(id, new Date());
 
     this.logger.debug(`Password successfully updated for user ID: ${id}`);
   }

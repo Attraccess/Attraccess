@@ -1,0 +1,18 @@
+{
+  "userResetTitle": "Deine Zwei-Faktor-Anmeldung wurde zurückgesetzt",
+  "userResetBody": "Deine Zwei-Faktor-Anmeldung wurde am {date} von {admin} (Administrator) zurückgesetzt. Wenn du das nicht warst oder nicht darum gebeten hast, wende dich sofort an eine andere Administratorin oder einen anderen Administrator.",
+  "userResetServerBody": "Deine Zwei-Faktor-Anmeldung wurde am {date} von jemandem mit Zugriff auf den Server zurückgesetzt. Wenn du das nicht warst oder nicht darum gebeten hast, wende dich sofort an eine andere Administratorin oder einen anderen Administrator.",
+  "adminResetTitle": "Zwei-Faktor-Anmeldung zurückgesetzt",
+  "adminResetBody": "{admin} hat die Zwei-Faktor-Anmeldung von {user} zurückgesetzt (Methode: {method}).",
+  "approvalNeededTitle": "Zustimmung erforderlich",
+  "approvalNeededBody": "{admin} bittet darum, die Zwei-Faktor-Anmeldung von {user} zurückzusetzen. Öffne den Benutzer, um die Anfrage zu genehmigen oder abzulehnen.",
+  "codeUsedTitle": "Ein Wiederherstellungscode wurde zur Anmeldung verwendet",
+  "codeUsedBody": "Mit einem Wiederherstellungscode hat sich jemand in deinem Konto angemeldet. Es bleiben {remaining} Wiederherstellungscodes. Wenn du das nicht warst, ändere dein Passwort und wende dich an eine Administratorin oder einen Administrator.",
+  "recoveryCompletedTitle": "Eine neue Authenticator-App wurde eingerichtet",
+  "recoveryCompletedBody": "Für dein Konto wurde eine neue Authenticator-App eingerichtet, die alte funktioniert nicht mehr. Wenn du das nicht warst, wende dich sofort an eine Administratorin oder einen Administrator.",
+  "resetBlockedTitle": "Passwort-Zurücksetzen per E-Mail nicht verfügbar",
+  "resetBlockedBody": "Das Zurücksetzen des Passworts per E-Mail ist bis {date} nicht verfügbar, weil deine Zwei-Faktor-Anmeldung von einer Administratorin oder einem Administrator zurückgesetzt wurde. Wende dich an eine Administratorin oder einen Administrator.",
+  "method_in_person": "persönlich",
+  "method_card_tap": "Kartenabgleich",
+  "method_server_cli": "Server-Kommandozeile"
+}

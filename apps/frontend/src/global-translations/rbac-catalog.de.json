@@ -41,6 +41,12 @@
           "description": "Erlaubt das Anzeigen, Registrieren, Aktivieren, Deaktivieren und Löschen von RFID-Karten für beliebige Benutzer"
         }
       },
+      "two-factor": {
+        "reset": {
+          "label": "Zwei-Faktor-Anmeldung wiederherstellen",
+          "description": "Erlaubt, einer Person, die ihre Authenticator-App verloren hat, einen Wiederherstellungscode auszustellen und solche Anfragen zu genehmigen"
+        }
+      },
       "roles": {
         "manage": {
           "label": "Benutzerrollen verwalten",

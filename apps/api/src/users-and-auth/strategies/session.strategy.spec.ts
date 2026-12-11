@@ -32,7 +32,7 @@ describe('SessionStrategy', () => {
       authenticateSession: jest.fn(),
     };
     const mockTwoFactorService = {
-      getStatus: jest.fn(),
+      getGateStatus: jest.fn(),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -67,7 +67,7 @@ describe('SessionStrategy', () => {
     twoFactorService = module.get(TwoFactorService);
     apiTokenService = module.get(ApiTokenService);
     rbacService = module.get(RbacService);
-    twoFactorService.getStatus.mockResolvedValue({
+    twoFactorService.getGateStatus.mockResolvedValue({
       enabled: true,
       required: false,
       policy: TwoFactorPolicy.OPTIONAL,
@@ -98,7 +98,7 @@ describe('SessionStrategy', () => {
       expect(result.authenticationMethod).toBe('api-token');
       expect(result.apiTokenId).toBe(4);
       expect(rbacService.getEffectivePermissions).toHaveBeenCalledWith(mockUser.id, true);
-      expect(twoFactorService.getStatus).not.toHaveBeenCalled();
+      expect(twoFactorService.getGateStatus).not.toHaveBeenCalled();
     });
 
     // ATT-843, documented in the setup docs: the session strategy does not look at the email verification flag. An
@@ -431,13 +431,39 @@ describe('SessionStrategy', () => {
         user: mockUser,
         session: { id: 'stable-session', ssoContext: null },
       });
-      twoFactorService.getStatus.mockResolvedValue({
+      twoFactorService.getGateStatus.mockResolvedValue({
         enabled: false,
         required: true,
         policy: TwoFactorPolicy.REQUIRED_FOR_ALL,
       });
 
       await expect(strategy.validate(mockRequest)).rejects.toThrow(new ForbiddenException('TwoFactorSetupRequired'));
+    });
+
+    it('blocks a recovery session everywhere except the two-factor setup paths', async () => {
+      const mockRequest = {
+        headers: { authorization: 'Bearer valid-token' },
+        cookies: {},
+        path: '/api/resources',
+      } as Request;
+      sessionService.authenticateSession.mockResolvedValue({
+        user: mockUser,
+        session: { id: 'stable-session', ssoContext: null },
+      });
+      twoFactorService.getGateStatus.mockResolvedValue({
+        enabled: true,
+        required: false,
+        policy: TwoFactorPolicy.OPTIONAL,
+        recoveryRequired: true,
+      });
+
+      await expect(strategy.validate(mockRequest)).rejects.toThrow(new ForbiddenException('TwoFactorSetupRequired'));
+      await expect(
+        strategy.validate({ ...mockRequest, path: '/api/auth/two-factor/verify' } as Request),
+      ).resolves.toBeDefined();
+      await expect(
+        strategy.validate({ ...mockRequest, path: '/api/users/5/two-factor/recovery' } as Request),
+      ).rejects.toThrow(new ForbiddenException('TwoFactorSetupRequired'));
     });
 
     describe('SSO permission re-sync', () => {
@@ -467,7 +493,7 @@ describe('SessionStrategy', () => {
           new UnauthorizedException('Session was ended by the identity provider'),
         );
         expect(rbacService.getEffectivePermissions).not.toHaveBeenCalled();
-        expect(twoFactorService.getStatus).not.toHaveBeenCalled();
+        expect(twoFactorService.getGateStatus).not.toHaveBeenCalled();
       });
 
       it.each(['updated', 'unchanged', 'skipped', 'failed'])(
@@ -523,7 +549,7 @@ describe('SessionStrategy', () => {
     });
 
     it('still blocks a user whose required two-factor setup is missing', async () => {
-      twoFactorService.getStatus.mockResolvedValue({
+      twoFactorService.getGateStatus.mockResolvedValue({
         enabled: false,
         required: true,
         policy: TwoFactorPolicy.REQUIRED,
@@ -533,7 +559,7 @@ describe('SessionStrategy', () => {
     });
 
     it('lets the two-factor setup pages through', async () => {
-      twoFactorService.getStatus.mockResolvedValue({
+      twoFactorService.getGateStatus.mockResolvedValue({
         enabled: false,
         required: true,
         policy: TwoFactorPolicy.REQUIRED,

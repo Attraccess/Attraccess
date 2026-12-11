@@ -88,6 +88,14 @@ export class AuthenticationDetail {
   })
   totpEnabledAt?: Date | null;
 
+  @Column({ type: 'text', nullable: true })
+  @Exclude()
+  @ApiProperty({
+    description: 'The secret of a new authenticator app that replaces the enabled one once confirmed (recovery)',
+    required: false,
+  })
+  totpPendingSecret?: string | null;
+
   @ManyToOne(() => User, (user) => user.authenticationDetails, {
     onDelete: 'CASCADE',
   })

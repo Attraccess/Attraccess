@@ -1,8 +1,9 @@
-import { Body, Controller, Get, Post, Req } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Post, Req } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { AuthenticatedRequest, SessionAuth } from '@attraccess/plugins-backend-sdk';
 import { TwoFactorService } from './two-factor.service';
 import { TwoFactorCodeDto, TwoFactorPolicyDto, TwoFactorSetupResponseDto, TwoFactorStatusDto } from './two-factor.dto';
+import { RecoveryCodesDto, TwoFactorEnabledDto } from './two-factor-recovery/two-factor-recovery.dto';
 import { auditOriginOf } from '../../audit/recorder/audit-event';
 
 @ApiTags('Two-Factor Authentication')
@@ -39,12 +40,36 @@ export class TwoFactorController {
   @ApiOperation({ summary: 'Verify and enable 2FA for the current user', operationId: 'verifyTwoFactor' })
   @ApiResponse({
     status: 200,
-    description: '2FA status after verification',
-    type: TwoFactorStatusDto,
+    description: '2FA status after verification, with the recovery codes (shown once)',
+    type: TwoFactorEnabledDto,
   })
-  async verify(@Req() request: AuthenticatedRequest, @Body() body: TwoFactorCodeDto): Promise<TwoFactorStatusDto> {
-    await this.twoFactorService.enable(request.user, body.code, auditOriginOf(request));
-    return this.twoFactorService.getStatus(request.user);
+  async verify(@Req() request: AuthenticatedRequest, @Body() body: TwoFactorCodeDto): Promise<TwoFactorEnabledDto> {
+    const { recoveryCodes, recoveryCompleted } = await this.twoFactorService.enable(
+      request.user,
+      body.code,
+      auditOriginOf(request),
+    );
+    return { ...(await this.twoFactorService.getStatus(request.user)), recoveryCodes, recoveryCompleted };
+  }
+
+  @SessionAuth()
+  @Post('recovery-codes')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Replace all recovery codes of the current user; needs a current authenticator code',
+    operationId: 'regenerateTwoFactorRecoveryCodes',
+  })
+  @ApiResponse({ status: 200, description: 'The new recovery codes, shown only once', type: RecoveryCodesDto })
+  async regenerateRecoveryCodes(
+    @Req() request: AuthenticatedRequest,
+    @Body() body: TwoFactorCodeDto,
+  ): Promise<RecoveryCodesDto> {
+    const recoveryCodes = await this.twoFactorService.regenerateRecoveryCodes(
+      request.user,
+      body.code,
+      auditOriginOf(request),
+    );
+    return { recoveryCodes };
   }
 
   @SessionAuth()

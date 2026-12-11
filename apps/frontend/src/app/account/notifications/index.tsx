@@ -65,7 +65,7 @@ export function NotificationPreferencesForm() {
       },
       {
         id: 'admins',
-        categories: [NotificationCategory.ACCESS_CHANGES],
+        categories: [NotificationCategory.ACCESS_CHANGES, NotificationCategory.ACCOUNT_SECURITY],
       },
     ],
     [hasMaintenance],

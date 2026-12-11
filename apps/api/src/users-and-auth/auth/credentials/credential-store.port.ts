@@ -45,6 +45,10 @@ export interface TotpStore {
   find(userId: number): Promise<TotpCredentialRecord | null>;
   /** Stores a new (not yet enabled) secret, replacing a previous enrollment of the user. */
   saveSetup(userId: number, encryptedSecret: string): Promise<void>;
+  /** Stores the secret of a new authenticator app next to the enabled one, which keeps working until it is confirmed. */
+  savePendingSecret(credentialId: number, encryptedSecret: string): Promise<void>;
+  /** Makes the given secret the enabled one and drops the pending secret. */
+  replaceSecret(credentialId: number, encryptedSecret: string, enabledAt: Date): Promise<void>;
   markEnabled(credentialId: number, enabledAt: Date): Promise<void>;
   remove(credentialId: number): Promise<void>;
 }

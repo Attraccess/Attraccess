@@ -334,6 +334,23 @@ export const emailResourceDefaults = {
     ],
   },
 
+  [EmailTemplateType.SECURITY_NOTICE]: {
+    subject: '{{notice.subject}}',
+    variables: [
+      'user.username',
+      'user.firstName',
+      'user.lastName',
+      'user.displayName',
+      'user.email',
+      'user.id',
+      'host.frontend',
+      'host.backend',
+      'notice.subject',
+      'notice.body',
+      'notice.url',
+    ],
+  },
+
   [EmailTemplateType.MAINTENANCE_REQUEST_CREATED]: {
     subject: '{{t "subject" "Maintenance requested: {resource}" resource=resource.name}}',
     variables: [

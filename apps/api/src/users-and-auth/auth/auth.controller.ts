@@ -48,7 +48,7 @@ export class AuthController {
   @ApiResponse({
     status: 401,
     description:
-      'Invalid credentials, or TwoFactorRequired after valid credentials when an authenticator code is needed',
+      'Invalid credentials, or TwoFactorRequired after valid credentials when an authenticator or recovery code is needed',
   })
   @ApiResponse({
     status: 403,
@@ -61,6 +61,10 @@ export class AuthController {
         username: { type: 'string', description: 'Email address or username' },
         password: { type: 'string' },
         twoFactorCode: { type: 'string' },
+        recoveryCode: {
+          type: 'string',
+          description: 'A recovery code (self-service or issued by an administrator) instead of the authenticator code',
+        },
         tokenLocation: { type: 'string', enum: ['cookie', 'body'] },
       },
     },

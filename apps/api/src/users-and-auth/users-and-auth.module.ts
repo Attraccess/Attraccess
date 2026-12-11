@@ -108,6 +108,10 @@ import { SSO_CONTROLLER_SERVICES } from './auth/sso/sso-controller.services';
 import { SSOService } from './auth/sso/sso.service';
 
 import { TwoFactorService } from './auth/two-factor.service';
+import { RecoveryCodesService } from './auth/two-factor-recovery/recovery-codes.service';
+import { RecoveryNoticesService } from './auth/two-factor-recovery/recovery-notices.service';
+import { AdminRecoveryService } from './auth/two-factor-recovery/admin-recovery.service';
+import { AdminRecoveryController } from './auth/two-factor-recovery/admin-recovery.controller';
 
 import { PasswordPolicyModule } from './password-policy/password-policy.module';
 
@@ -134,6 +138,7 @@ import {
 import { UsersPersistenceModule } from '../database/adapters/users/users-persistence.module';
 import { AuthPersistenceModule } from '../database/adapters/auth/auth-persistence.module';
 import { SettingsPersistenceModule } from '../database/adapters/settings/settings-persistence.module';
+import { EmailPersistenceModule } from '../database/adapters/email/email-persistence.module';
 import { SsoPersistenceModule } from '../database/adapters/sso/sso-persistence.module';
 import { PasskeysPersistenceModule } from '../database/adapters/passkeys/passkeys-persistence.module';
 import { RateLimitingPersistenceModule } from '../database/adapters/rate-limiting/rate-limiting-persistence.module';
@@ -168,6 +173,7 @@ export const sessionStoreProvider = {
     SsoPersistenceModule,
     PasskeysPersistenceModule,
     RateLimitingPersistenceModule,
+    EmailPersistenceModule,
     PassportModule,
     EmailModule,
     EncryptionModule,
@@ -192,6 +198,9 @@ export const sessionStoreProvider = {
     AuthService,
     SessionService,
     TwoFactorService,
+    RecoveryCodesService,
+    RecoveryNoticesService,
+    AdminRecoveryService,
     PasskeyService,
     ApiTokenService,
     ApiTokenRequestRateLimitService,
@@ -261,6 +270,7 @@ export const sessionStoreProvider = {
     UserPermissionsController,
     AuthController,
     TwoFactorController,
+    AdminRecoveryController,
     PasskeyController,
     ApiTokenController,
     SSOController,
