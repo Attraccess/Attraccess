@@ -80,6 +80,21 @@ describe('PasswordInput', () => {
     expect(toggle).toHaveAttribute('aria-pressed', 'true');
   });
 
+  it('reaches the reveal toggle in one tab stop after the field', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <PasswordInput aria-label="Password" autoComplete="current-password" />
+        <button type="button">After</button>
+      </>,
+    );
+    await user.click(screen.getByLabelText('Password'));
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Show password' })).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
+  });
+
   it('leaves password managers alone by default', () => {
     render(<PasswordInput aria-label="Password" autoComplete="current-password" />);
     expect(screen.getByLabelText('Password')).not.toHaveAttribute('data-1p-ignore');

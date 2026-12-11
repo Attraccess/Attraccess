@@ -74,21 +74,20 @@ export const PasswordInput: React.FC<PasswordInputProps> = ({
           {...(ignorePasswordManagers ? PASSWORD_MANAGER_IGNORE : {})}
         />
         <InputGroup.Suffix>
+          {/* The button is the tooltip's trigger itself: a Tooltip.Trigger around it would be a second tab stop. */}
           <Tooltip>
-            <Tooltip.Trigger>
-              <Button
-                variant="ghost"
-                isIconOnly
-                onPress={() => setShowPassword((v) => !v)}
-                // A toggle button keeps one name and reports its state through aria-pressed (WAI-ARIA APG, Button):
-                // a name that changed with it would read "Hide password, pressed".
-                aria-label={t('showPassword')}
-                aria-pressed={showPassword}
-                data-cy={toggleDataCy}
-              >
-                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-              </Button>
-            </Tooltip.Trigger>
+            <Button
+              variant="ghost"
+              isIconOnly
+              onPress={() => setShowPassword((v) => !v)}
+              // A toggle button keeps one name and reports its state through aria-pressed (WAI-ARIA APG, Button):
+              // a name that changed with it would read "Hide password, pressed".
+              aria-label={t('showPassword')}
+              aria-pressed={showPassword}
+              data-cy={toggleDataCy}
+            >
+              {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+            </Button>
             <Tooltip.Content>{showPassword ? t('hidePassword') : t('showPassword')}</Tooltip.Content>
           </Tooltip>
         </InputGroup.Suffix>
