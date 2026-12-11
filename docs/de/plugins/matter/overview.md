@@ -50,24 +50,25 @@ Eine Admin-Seite unter **Geräte → Matter** in der Seitenleiste mit Tabs für 
 Verwenden die Flows einer Ressource einen Knoten [Matter control](plugins/matter/flow-node.md), bekommen Personen mit
 `resources.update` **und** `matter.devices.read` im Bereich **Betrieb dieser Maschine** ihrer
 [Detailseite](resources/resource-details.md) eine Kachel **Matter-Geräte**. Sie zeigt **Online**, **N von M offline**
-in Rot oder die Zahl der Probleme und nennt die Geräte.
+in Rot oder die Zahl der Probleme und nennt die Geräte. Ihr Link öffnet die Geräteseite, wenn die Ressource ein Gerät
+verwendet, sonst den Reiter **Geräte**.
 
 Unter **Handlungsbedarf** steht, jeweils mit einer Schaltfläche, die zur Lösung führt:
 
-| Eintrag                                                                        | Farbe   | Schaltfläche                |
-| ------------------------------------------------------------------------------ | ------- | --------------------------- |
-| **… nicht erreichbar** (letzter Kontakt) oder **… meldet einen Fehler** (Code) | rot     | die Geräteseite             |
-| **… hat sich nicht rechtzeitig gemeldet** (veraltet)                           | Warnung | die Geräteseite             |
-| **Batterie von … braucht Aufmerksamkeit** (Ladung)                             | Warnung | die Geräteseite             |
-| **Ein Flow nutzt ein Matter-Gerät, das nicht mehr in der Fabric ist**          | Warnung | der Flow, Knoten ausgewählt |
+| Eintrag                                                                                     | Farbe | Schaltfläche                |
+| ------------------------------------------------------------------------------------------- | ----- | --------------------------- |
+| **… nicht erreichbar** (letztes Lebenszeichen) oder **… meldet einen Fehler** (die Störung) | rot   | die Geräteseite             |
+| **… hat sich nicht rechtzeitig gemeldet** (veraltet)                                        | gelb  | die Geräteseite             |
+| **Batterie von … braucht Aufmerksamkeit** (Ladung)                                          | gelb  | die Geräteseite             |
+| **Ein Flow nutzt ein Matter-Gerät, das nicht mehr in der Fabric ist**                       | gelb  | der Flow, Knoten ausgewählt |
 
 Ein schlafendes Gerät (eines, das Strom spart und selten meldet) gilt als in Ordnung, und ein Gerät mit unbekanntem
 Zustand ist ebenfalls kein Problem. Solange der Sidecar nicht verbunden ist, zeigt jedes Gerät **Zustand unbekannt**,
-nie offline, und das Fenster nennt den Grund.
+nie offline, und die Detailansicht nennt den Grund.
 
-Das Fenster listet jedes Gerät mit Produkt, Zustand und letztem Kontakt, den Flows, die es nutzen (jeweils ein Link zum
-Knoten im Flow-Editor), und die Geräte, die Flows noch nennen, die aber die Fabric verlassen haben. Die Kachel
-aktualisiert sich alle 10 Sekunden.
+Die Detailansicht listet jedes Gerät mit Produkt, Zustand und letztem Lebenszeichen, den Flows, die es nutzen (jeweils
+ein Link zum Knoten im Flow-Editor), und die Geräte, die Flows noch nennen, die aber die Fabric verlassen haben. Die
+Kachel aktualisiert sich alle 10 Sekunden.
 
 Es zählen nur die eigenen Flows der Ressource, auch ausgeschaltete; globale Flows nicht. Dafür wird nichts gespeichert:
 Die Fabric bleibt die einzige Quelle der Geräte, und die Einstellungen des Knotens sind die einzige Verbindung zur

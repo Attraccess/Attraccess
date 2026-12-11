@@ -46,22 +46,23 @@ settings and the fabric), Thread network, commissioning, health and software upd
 If the flows of a resource use a [Matter control](plugins/matter/flow-node.md) node, people with `resources.update`
 **and** `matter.devices.read` get a **Matter devices** tile in the region **Running this machine** of its
 [detail page](resources/resource-details.md). The tile says **Online**, **N of M offline** in red, or how many problems
-there are, and names the devices.
+there are, and names the devices. Its link opens the device page when the resource uses one device, otherwise the
+**Devices** tab.
 
 **Needs attention** lists, each with a button that leads to the fix:
 
-| Item                                                               | Colour  | Button                  |
-| ------------------------------------------------------------------ | ------- | ----------------------- |
-| **… not reachable** (last contact) or **… reports a fault** (code) | red     | the device page         |
-| **… has not reported in time** (stale)                             | warning | the device page         |
-| **Battery of … needs attention** (charge)                          | warning | the device page         |
-| **A flow uses a Matter device that is no longer in the fabric**    | warning | the flow, node selected |
+| Item                                                                         | Colour | Button                  |
+| ---------------------------------------------------------------------------- | ------ | ----------------------- |
+| **… not reachable** (last sign of life) or **… reports a fault** (the fault) | red    | the device page         |
+| **… has not reported in time** (stale)                                       | yellow | the device page         |
+| **Battery of … needs attention** (charge)                                    | yellow | the device page         |
+| **A flow uses a Matter device that is no longer in the fabric**              | yellow | the flow, node selected |
 
 A sleeping device (one that saves power and reports rarely) counts as fine, and a device whose health is unknown is
 not a problem either. While the sidecar is not connected, every device shows **Health unknown**, never offline, and the
 drawer says why.
 
-The drawer lists every device with its product, its health and the last contact, the flows that use it (each a link
+The drawer lists every device with its product, its health and its last sign of life, the flows that use it (each a link
 to its node in the flow editor), and the devices that flows still name but that left the fabric. The tile refreshes
 every 10 seconds.
 
