@@ -46,7 +46,7 @@ its owner hold the key.
 | `GET connection/status`, `GET fabric`                                                                      | `matter.devices.read`                                       |
 | `GET nodes`, `GET nodes/:nodeId`, `…/health`, `…/history`, `…/endpoints/:endpointId/state`, `GET profiles` | `matter.devices.read`                                       |
 | `GET overview` (every battery and every active alarm in the fabric)                                        | `matter.devices.read`                                       |
-| `GET resources/:id/devices` (the devices a resource's flows use, for its resource page tile)               | `matter.devices.read`                                       |
+| `GET resources/:id/devices` (the devices a resource's flows use, for its resource page tile)               | `resources.update` **and** `matter.devices.read`            |
 | `GET commands/:commandId` (the outcome of a command), `POST …/endpoints/:endpointId/read` ("Read now")     | `matter.devices.read`                                       |
 | `POST …/endpoints/:endpointId/commands` (direct commands)                                                  | `matter.devices.command-direct`                             |
 | `GET commissioning/readiness` (only whether a fabric is ready: no identifiers)                             | `matter.devices.commission`                                 |

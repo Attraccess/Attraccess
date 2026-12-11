@@ -29,7 +29,8 @@ export default class MatterPlugin implements AttraccessFrontendPlugin {
 
   getSlotContributions(): PluginSlotContribution[] {
     const labels = useTranslationState.getState().language === 'de' ? de : en;
-    // The host shows a `manage` section to resource managers only; the hook also asks for `matter.devices.read`.
+    // The host shows a `manage` section to resource managers only; the hook also asks for `resources.update`
+    // together with `matter.devices.read`, like the API.
     const contribution: ResourceOverviewContribution = {
       slotId: RESOURCE_OVERVIEW_SLOT,
       key: 'matter-resource-devices',

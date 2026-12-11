@@ -48,7 +48,7 @@ API-Tokens funktionieren, wenn Token und Besitzer den Schlüssel halten.
 | `GET connection/status`, `GET fabric`                                                                       | `matter.devices.read`                                       |
 | `GET nodes`, `GET nodes/:nodeId`, `…/health`, `…/history`, `…/endpoints/:endpointId/state`, `GET profiles`  | `matter.devices.read`                                       |
 | `GET overview` (alle Batterien und alle aktiven Alarme der Fabric)                                          | `matter.devices.read`                                       |
-| `GET resources/:id/devices` (die Geräte der Flows einer Ressource, für ihre Kachel)                         | `matter.devices.read`                                       |
+| `GET resources/:id/devices` (die Geräte der Flows einer Ressource, für ihre Kachel)                         | `resources.update` **und** `matter.devices.read`            |
 | `GET commands/:commandId` (Ergebnis eines Befehls), `POST …/endpoints/:endpointId/read` („Jetzt auslesen“)  | `matter.devices.read`                                       |
 | `POST …/endpoints/:endpointId/commands` (direkte Befehle)                                                   | `matter.devices.command-direct`                             |
 | `GET commissioning/readiness` (nur, ob eine Fabric bereit ist: keine Kennungen)                             | `matter.devices.commission`                                 |

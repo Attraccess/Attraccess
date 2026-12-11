@@ -7,10 +7,10 @@ import { isAccessDenied, usesMatter, useResourceDevicesQuery } from './useResour
 
 /**
  * What the resource page's Matter tile reports while its drawer is closed. The host shows it to resource managers;
- * it also needs `matter.devices.read`, like the device pages its links open.
+ * it needs `resources.update` and `matter.devices.read` together, like the API (and the device pages its links open).
  */
 export function useResourceDevicesSection(resourceId: number): ResourceSectionState {
-  const { canRead } = useMatterPermissions();
+  const { canReadResourceDevices: canRead } = useMatterPermissions();
   const query = useResourceDevicesQuery(resourceId, canRead);
   const { t } = useMatterTranslations();
   const formatDateTime = useDateTimeFormatter();

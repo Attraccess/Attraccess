@@ -171,7 +171,7 @@ it('stops claiming online when polling fails', async () => {
   await waitFor(() => expect(result.current.summary?.value).toBe('Status unknown'));
 });
 
-it('is empty without Matter use, after a failed lookup and without matter.devices.read', async () => {
+it('is empty without Matter use, after a failed lookup and without both keys', async () => {
   expect(await section(devices({ devices: [] }))).toEqual({ isEmpty: true });
   client.clear();
   vi.stubGlobal(
@@ -182,10 +182,12 @@ it('is empty without Matter use, after a failed lookup and without matter.device
   );
   const failed = mount();
   await waitFor(() => expect(failed.result.current).toEqual({ isEmpty: true }));
-  signIn('resources.update');
   vi.mocked(fetch).mockClear();
-  client.clear();
-  expect(mount().result.current).toEqual({ isEmpty: true });
+  for (const keys of [['resources.update'], ['matter.devices.read']]) {
+    signIn(...keys);
+    client.clear();
+    expect(mount().result.current).toEqual({ isEmpty: true });
+  }
   expect(fetch).not.toHaveBeenCalled();
 });
 

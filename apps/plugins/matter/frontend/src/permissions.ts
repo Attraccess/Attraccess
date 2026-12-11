@@ -44,6 +44,8 @@ export interface MatterPermissions {
   canReadThread: boolean;
   /** Thread manage actions (`thread.network.manage`), with `canReadThread`. None exist yet. */
   canManageThread: boolean;
+  /** The resource page's Matter tile: `resources.update` (the host's) together with `canRead`, as the API requires. */
+  canReadResourceDevices: boolean;
 }
 
 export function useMatterPermissions(): MatterPermissions {
@@ -61,6 +63,7 @@ export function useMatterPermissions(): MatterPermissions {
       canCommandDirect: has(MATTER_DEVICES_COMMAND_DIRECT),
       canReadThread,
       canManageThread: canReadThread && has(THREAD_NETWORK_MANAGE),
+      canReadResourceDevices: canRead && has('resources.update'),
     };
   }, [current]);
 }

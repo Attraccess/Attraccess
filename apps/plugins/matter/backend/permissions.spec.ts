@@ -36,6 +36,7 @@ import { MatterFabricService } from './fabric/fabric.service';
 import { MatterOperationGate } from './commissioning/operation-gate';
 import { MATTER_PAGE_PERMISSIONS } from './permission-keys';
 import {
+  HOST_KEYS,
   MATTER_OPERATIONS,
   MATTER_PERMISSIONS,
   REQUIRES_CONFIRMATION,
@@ -159,8 +160,11 @@ describe('Matter permission declaration', () => {
   it('maps every operation only to declared keys, and records the future operations and the confirmation list', () => {
     for (const keys of Object.values(MATTER_OPERATIONS)) {
       expect(keys.length).toBeGreaterThan(0);
-      for (const key of keys) expect(ALL_KEYS).toContain(key);
+      for (const key of keys) expect([...ALL_KEYS, ...HOST_KEYS]).toContain(key);
     }
+    expect(HOST_KEYS).toEqual(['resources.update']);
+    // ATT-1556 decision 4: the resource page tile needs the resource key and read, never read alone.
+    expect(MATTER_OPERATIONS.resourceDevices).toEqual(['resources.update', 'matter.devices.read']);
     expect(MATTER_OPERATIONS.attestationOverride).toEqual(['matter.devices.commission', 'matter.devices.manage']);
     expect(MATTER_OPERATIONS.directCommand).toEqual(['matter.devices.command-direct']);
     expect(MATTER_OPERATIONS.commissioningShare).toEqual(['matter.devices.commission']);
@@ -206,8 +210,20 @@ describe('Matter route permissions', () => {
     expect(guardAllows(controller, handler, [PLUGINS_MANAGE, 'resources.update'])).toBe(false);
   });
 
+  it('opens the resource devices only with resources.update and matter.devices.read together', () => {
+    const allows = (granted: string[]) => guardAllows(MatterResourceDevicesController, 'list', granted);
+    expect(allows(['resources.update', 'matter.devices.read'])).toBe(true);
+    expect(allows(['matter.devices.read'])).toBe(false);
+    expect(allows(['resources.update'])).toBe(false);
+    expect(
+      Reflect.getMetadata('attraccess:plugin-resource-id-param', MatterResourceDevicesController.prototype.list),
+    ).toBe('id');
+  });
+
   it('keeps status views on read and everything else on manage (D4)', () => {
-    const read = ROUTES.filter(([, , operation]) => MATTER_OPERATIONS[operation][0] === 'matter.devices.read');
+    const read = ROUTES.filter(([, , operation]) =>
+      MATTER_OPERATIONS[operation].some((key) => key === 'matter.devices.read'),
+    );
     expect(read.map(([, , operation]) => operation).sort()).toEqual(
       [
         'commandStatus',
@@ -225,6 +241,7 @@ describe('Matter route permissions', () => {
       ].sort(),
     );
     for (const [controller, , operation] of ROUTES) {
+      if (operation === 'resourceDevices') continue;
       expect(MATTER_OPERATIONS[operation]).toHaveLength(1);
       if (controller === MatterCommissioningController || controller === MatterBluetoothController) continue;
       if (operation === 'directCommand') continue;
@@ -287,12 +304,16 @@ const PRINCIPALS: Principal[] = [
   {
     label: 'API token with the key',
     allowed: true,
-    headers: (required) => ({ token: 'yes', owner: ALL_KEYS.join(','), scope: required.join(',') }),
+    headers: (required) => ({ token: 'yes', owner: [...ALL_KEYS, ...HOST_KEYS].join(','), scope: required.join(',') }),
   },
   {
     label: 'API token without the key',
     allowed: false,
-    headers: (required) => ({ token: 'yes', owner: ALL_KEYS.join(','), scope: without(required).join(',') }),
+    headers: (required) => ({
+      token: 'yes',
+      owner: [...ALL_KEYS, ...HOST_KEYS].join(','),
+      scope: without(required).join(','),
+    }),
   },
   {
     label: 'API token whose owner lost the key',

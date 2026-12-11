@@ -9,7 +9,7 @@ import { isAccessDenied, usesMatter, useResourceDevicesQuery } from './useResour
 
 /** Drawer body of the resource page's Matter tile: every device the resource's flows use, removed ones included. */
 export function ResourceDevices({ resourceId }: Readonly<{ resourceId: number }>) {
-  const { canRead } = useMatterPermissions();
+  const { canReadResourceDevices: canRead } = useMatterPermissions();
   const query = useResourceDevicesQuery(resourceId, canRead);
   const { t } = useMatterTranslations();
   // Unmount even cached data on permission loss. The endpoint enforces the permission on its own.

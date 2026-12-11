@@ -1,7 +1,7 @@
 // The Matter and Thread permissions (ATT-1003): the keys this plugin declares, and the minimum key(s) of every
 // operation. Every route, the frontend page and the tests read the map below, so a route never names a key itself.
 //
-// Each operation lists the keys it requires; a user needs ALL of them. Operations without a route yet (Thread, OTA,
+// Each operation lists the keys it requires; a user needs ALL of them. Only the resource page tile adds a host key. Operations without a route yet (Thread, OTA,
 // development overrides) are listed so the tickets that add them (ATT-1012, ATT-1015) apply these keys instead of
 // choosing new ones. Commissioning, sharing and removal from
 // the fabric (ATT-1002) have their routes in ./commissioning/controller.
@@ -89,6 +89,10 @@ export const MATTER_COMMISSION = KEYS[MATTER_DEVICES_COMMISSION];
 export const MATTER_COMMAND_DIRECT = KEYS[MATTER_DEVICES_COMMAND_DIRECT];
 export const THREAD_READ = KEYS[THREAD_NETWORK_READ];
 export const THREAD_MANAGE = KEYS[THREAD_NETWORK_MANAGE];
+/** The host's key to edit a resource and its flows; Matter declares no key of its own for it. */
+export const RESOURCES_UPDATE = 'resources.update' satisfies PermissionKey;
+/** Host keys an operation may require next to the Matter keys. */
+export const HOST_KEYS: readonly PermissionKey[] = [RESOURCES_UPDATE];
 
 /** Operation → the keys it requires (all of them). Apply with `@Auth(...MATTER_OPERATIONS.x)`. */
 export const MATTER_OPERATIONS = {
@@ -104,8 +108,11 @@ export const MATTER_OPERATIONS = {
   /** A node's health and its history (ATT-1004). */
   nodeHealth: [MATTER_READ],
   nodeHistory: [MATTER_READ],
-  /** The devices a resource's flows use, for the resource page tile (ATT-1556); its fix links open the device pages. */
-  resourceDevices: [MATTER_READ],
+  /**
+   * The devices a resource's flows use, for the resource page tile (ATT-1556): the host's `resources.update` (it names
+   * the resource's flows) together with read, as its fix links open the device pages.
+   */
+  resourceDevices: [RESOURCES_UPDATE, MATTER_READ],
 
   // Settings, fabric creation and names (D4).
   /** The settings form (URL and CA). The credential is never returned. */
