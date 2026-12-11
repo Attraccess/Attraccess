@@ -41,7 +41,8 @@
       "MANAGE_SECRETS",
       "SEND_NOTIFICATIONS",
       "READ_USERS",
-      "BLE_TRANSPORT"
+      "BLE_TRANSPORT",
+      "TRIGGER_FLOWS"
     ],
     "sdk": {
       "backend": "^2.0.0-0",

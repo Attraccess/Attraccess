@@ -16,5 +16,5 @@
   "attraccessVersion": {
     "min": "2.0.0-beta.2"
   },
-  "permissions": ["PLUGIN_STORAGE", "MANAGE_SECRETS", "ACCESS_MQTT_SERVERS"]
+  "permissions": ["PLUGIN_STORAGE", "MANAGE_SECRETS", "ACCESS_MQTT_SERVERS", "TRIGGER_FLOWS"]
 }

@@ -104,6 +104,8 @@ export const MATTER_OPERATIONS = {
   /** A node's health and its history (ATT-1004). */
   nodeHealth: [MATTER_READ],
   nodeHistory: [MATTER_READ],
+  /** The devices a resource's flows use, for the resource page tile (ATT-1556); its fix links open the device pages. */
+  resourceDevices: [MATTER_READ],
 
   // Settings, fabric creation and names (D4).
   /** The settings form (URL and CA). The credential is never returned. */

@@ -1,6 +1,7 @@
 import {
   DualAuthGuard,
   EffectivePermissionsGuard,
+  PLUGIN_RESOURCE_VISIBILITY_HOST,
   validatePluginPermissionsDeclaration,
 } from '@attraccess/plugins-backend-sdk';
 import { ForbiddenException, Logger, type ExecutionContext, type INestApplication, type Type } from '@nestjs/common';
@@ -28,6 +29,8 @@ import { MatterBatterySettingsController } from './battery/controller';
 import { MatterBatterySettingsService } from './battery/settings.service';
 import { MatterOverviewController } from './devices/overview.controller';
 import { MatterDeviceOverviewService } from './devices/overview.service';
+import { MatterResourceDevicesController } from './devices/resource-devices.controller';
+import { MatterResourceDevicesService } from './devices/resource-devices.service';
 import { MatterFabricController } from './fabric/controller';
 import { MatterFabricService } from './fabric/fabric.service';
 import { MatterOperationGate } from './commissioning/operation-gate';
@@ -71,6 +74,7 @@ const ROUTES: Route[] = [
   [MatterFabricController, 'create', 'fabricCreate', 'post', '/matter/fabric/create'],
   [MatterDevicesController, 'listNodes', 'nodeList', 'get', '/matter/nodes'],
   [MatterOverviewController, 'overview', 'deviceOverview', 'get', '/matter/overview'],
+  [MatterResourceDevicesController, 'list', 'resourceDevices', 'get', '/matter/resources/4/devices'],
   [MatterDevicesController, 'getNode', 'nodeGet', 'get', `/matter/nodes/${NODE}`],
   [MatterDevicesController, 'nodeHealth', 'nodeHealth', 'get', `/matter/nodes/${NODE}/health`],
   [MatterDevicesController, 'nodeHistory', 'nodeHistory', 'get', `/matter/nodes/${NODE}/history`],
@@ -217,6 +221,7 @@ describe('Matter route permissions', () => {
         'nodeHistory',
         'nodeList',
         'profileCatalogue',
+        'resourceDevices',
       ].sort(),
     );
     for (const [controller, , operation] of ROUTES) {
@@ -319,11 +324,14 @@ describe('Matter routes over HTTP', () => {
       MatterEndpointReadService,
       MatterBatterySettingsService,
       MatterDeviceOverviewService,
+      MatterResourceDevicesService,
     ];
     const moduleRef = await Test.createTestingModule({
       controllers: REGISTERED,
       providers: [
         ...services.map((service) => ({ provide: service, useValue: stub(service.name, calls) })),
+        // Every resource is visible: only the permission keys decide here.
+        { provide: PLUGIN_RESOURCE_VISIBILITY_HOST, useValue: { canSee: async () => true } },
         // In memory only (no sidecar, no database): the real gate, idle.
         { provide: MatterOperationGate, useValue: new MatterOperationGate() },
       ],

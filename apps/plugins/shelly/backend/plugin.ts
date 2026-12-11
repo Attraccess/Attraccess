@@ -13,7 +13,9 @@
 // (see devices/registry/storage.ts) is created and migrated by the host, and the
 // registry service reads and writes it through the record port (`context.storage`).
 //
-// ATT-1556: the `plugin.shelly.control` flow node switches a device's output.
+// ATT-1556: the `plugin.shelly.control` flow node switches a device's output, and its device id is what links a Shelly to
+// the resource whose flow holds it. The resource page tile lists those devices through the host's flow node lookup
+// (TRIGGER_FLOWS); nothing else links a device to a resource.
 import type { PluginBackendModule, PluginContext } from '@attraccess/plugins-backend-sdk';
 import { DynamicModule } from '@nestjs/common';
 import { DeviceRegistryService } from './devices/registry/service';
@@ -30,6 +32,9 @@ import { ShellyMqttApiService } from './communication/mqtt-api.service';
 import { ShellyMqttService } from './devices/mqtt/service';
 import { createShellyControlNode } from './flow/control-node';
 import { ShellyFlowControlService } from './flow/control.service';
+import { ShellyResourceDevicesController } from './resources/controller';
+import { ShellyReachabilityService } from './resources/reachability.service';
+import { ShellyResourceDevicesService } from './resources/service';
 
 // The host hands each plugin its PluginContext under this token. Recreate it
 // locally (do not import the value) so the artifact has no runtime dependency on
@@ -55,7 +60,7 @@ const plugin: PluginBackendModule = {
   register(context: PluginContext): DynamicModule {
     return {
       module: ShellyPluginModule,
-      controllers: [ShellyController],
+      controllers: [ShellyController, ShellyResourceDevicesController],
       providers: [
         { provide: PLUGIN_CONTEXT, useValue: context },
         DeviceRegistryService,
@@ -81,6 +86,8 @@ const plugin: PluginBackendModule = {
             };
           },
         },
+        ShellyReachabilityService,
+        ShellyResourceDevicesService,
       ],
     };
   },

@@ -3,7 +3,7 @@
 // Who owns what (ATT-1505, docs/en/plugins/matter/architecture.md): the sidecar runs Matter and keeps nothing; this
 // plugin holds the one store of every Matter fact (the sidecar's matter.js storage, encrypted, in the plugin's table),
 // serves the devices live from the sidecar and writes self-contained history to the audit log. Matter knows nothing of
-// resources. The sidecar being absent, restarting or incompatible never stops this plugin from loading.
+// resources: a resource's devices are found only through its flows' control nodes (ATT-1556). The sidecar being absent, restarting or incompatible never stops this plugin from loading.
 import type { PluginBackendModule, PluginContext } from '@attraccess/plugins-backend-sdk';
 import type { DynamicModule } from '@nestjs/common';
 import { MatterBatterySettingsController } from './battery/controller';
@@ -40,6 +40,8 @@ import { MatterDeviceReadService } from './devices/live.service';
 import { MatterLiveUpdatesService } from './devices/live-updates.service';
 import { MatterObservedValues } from './devices/observed.service';
 import { MatterRecoveryService } from './devices/recovery.service';
+import { MatterResourceDevicesController } from './devices/resource-devices.controller';
+import { MatterResourceDevicesService } from './devices/resource-devices.service';
 import { MatterEndpointStateService } from './devices/state.service';
 import { createMatterControlNode } from './flow/control-node';
 import { MatterFlowControlService } from './flow/control.service';
@@ -84,6 +86,7 @@ const plugin: PluginBackendModule = {
         MatterBluetoothController,
         MatterBatterySettingsController,
         MatterOverviewController,
+        MatterResourceDevicesController,
       ],
       providers: [
         { provide: PLUGIN_CONTEXT, useValue: context },
@@ -113,6 +116,8 @@ const plugin: PluginBackendModule = {
         MatterBatterySettingsService,
         MatterBatteryNotifier,
         MatterDeviceOverviewService,
+        // ATT-1556: the devices a resource's flows use, for the resource page tile (TRIGGER_FLOWS).
+        MatterResourceDevicesService,
         MatterFlowControlService,
         {
           provide: 'matter-flow-services',
