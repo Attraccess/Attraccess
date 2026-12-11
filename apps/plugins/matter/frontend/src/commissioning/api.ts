@@ -33,7 +33,7 @@ export interface SessionFailure {
  */
 export type SessionEndpoint = Pick<
   EndpointView,
-  'endpointId' | 'parentEndpointId' | 'deviceTypes' | 'profile' | 'label' | 'labelWritable'
+  'endpointId' | 'parentEndpointId' | 'deviceTypes' | 'profile' | 'profiles' | 'label' | 'labelWritable'
 > & { nodeLabel: string | null };
 
 export interface CommissioningSessionView {

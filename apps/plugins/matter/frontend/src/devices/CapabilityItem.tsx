@@ -3,6 +3,7 @@ import { Chip } from '@heroui/react';
 import type { ProfileWarning } from '../../../shared/profiles';
 import { useMatterTranslations } from '../i18n';
 import type { CapabilityState } from './api';
+import { capabilityLabel } from './capabilityLabel';
 import { CapabilityValueRow } from './CapabilityValueRow';
 import { ProfileControls } from './controls/ProfileControls';
 import type { TestControlsAccess } from './EndpointTreeProps';
@@ -40,8 +41,7 @@ export function CapabilityItem({
     <li className="mt:flex mt:flex-col mt:gap-1" data-cy="matter-capability" data-profile={capability.key}>
       <div className="mt:flex mt:flex-wrap mt:items-center mt:gap-2">
         <span className="mt:font-semibold" data-cy="matter-capability-label">
-          {t(capability.labelKey)}
-          {capability.variantLabelKey && ` · ${t(capability.variantLabelKey)}`}
+          {capabilityLabel(t, capability)}
         </span>
         <Chip size="sm" variant="soft" color={SUPPORT_COLOR[capability.support]} data-cy="matter-capability-support">
           {t(`devices.capabilities.support.${capability.support}`)}

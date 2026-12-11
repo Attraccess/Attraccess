@@ -357,6 +357,7 @@
       "name": "Name",
       "endpoints": "Namen seiner Teile (optional)",
       "endpointsHint": "Werden auf dem Gerät gespeichert. Ein Teil ohne Namen behält seinen Typ.",
+      "capabilities": "Fähigkeiten: {{list}}",
       "save": "Speichern",
       "skip": "Überspringen",
       "openDevice": "Gerät öffnen",

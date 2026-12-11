@@ -10,7 +10,9 @@ import { useMatterTranslations } from '../i18n';
 import { matterDevicePath } from '../matterPaths';
 import { useMatterErrorText } from '../useMatterErrorText';
 import { finishSession, type CommissioningSessionView } from './api';
+import { PartDetails } from './PartDetails';
 import { StepHeading } from './StepHeading';
+import { usePartDetails } from './usePartDetails';
 import { useFocusOnChange } from './useFocusOnChange';
 
 /**
@@ -22,6 +24,7 @@ export function FinishStep({ session, onDone }: Readonly<{ session: Commissionin
   const { t } = useMatterTranslations();
   const errorText = useMatterErrorText();
   const { numbered } = useEndpointLabel();
+  const detailsOf = usePartDetails();
   const navigate = useNavigate();
   const [name, setName] = useState(session.nodeLabel ?? '');
   const [partNames, setPartNames] = useState<Record<number, string>>({});
@@ -127,16 +130,23 @@ export function FinishStep({ session, onDone }: Readonly<{ session: Commissionin
           <p className="mt:text-sm" data-cy="matter-finish-endpoints-intro">
             {t('commissioning.finish.endpointsHint')} <MatterTerm term="endpoint" />
           </p>
-          {parts.map((part) => (
-            <LabelField
-              key={part.endpointId}
-              label={numbered(part)}
-              value={partNames[part.endpointId] ?? part.nodeLabel ?? ''}
-              placeholder={part.nodeLabel ? undefined : (part.label ?? undefined)}
-              onChange={(next) => setPartNames((previous) => ({ ...previous, [part.endpointId]: next }))}
-              dataCy={`matter-finish-endpoint-${part.endpointId}`}
-            />
-          ))}
+          {parts.map((part) => {
+            // What the part is and can do, so parts of the same type can be told apart before naming them.
+            const details = detailsOf(part);
+            return (
+              <LabelField
+                key={part.endpointId}
+                label={numbered(part)}
+                value={partNames[part.endpointId] ?? part.nodeLabel ?? ''}
+                placeholder={part.nodeLabel ? undefined : (part.label ?? undefined)}
+                onChange={(next) => setPartNames((previous) => ({ ...previous, [part.endpointId]: next }))}
+                details={
+                  details && <PartDetails {...details} dataCy={`matter-finish-endpoint-${part.endpointId}-details`} />
+                }
+                dataCy={`matter-finish-endpoint-${part.endpointId}`}
+              />
+            );
+          })}
         </fieldset>
       )}
       {error !== null && (
