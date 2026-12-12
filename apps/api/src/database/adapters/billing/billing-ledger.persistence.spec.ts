@@ -211,6 +211,27 @@ describe('TypeOrmBillingLedgerStore on real PostgreSQL', () => {
       expect(await balanceOf(user.id)).toBe(2000);
     });
 
+    it('takes only the bill of a session that still runs for a running one, not a top-up that is not paid yet', async () => {
+      const { user, resource } = await db.seed(db.primary, 'running-bill');
+      const { Pending } = BillingTransactionStatus;
+      await main.ledger.insertTransaction({
+        userId: user.id,
+        amount: 2000,
+        status: Pending,
+        externalReference: 'sumup_topup_transaction:open',
+      });
+      const ended = await db.seedUsage(db.primary, user.id, resource.id);
+      await main.ledger.insertTransaction({ userId: user.id, amount: 0, status: Pending, resourceUsageId: ended.id });
+      expect(await main.ledger.hasRunningUsageBill(user.id)).toBe(false);
+
+      const running = await db.seedUsage(db.primary, user.id, resource.id, {
+        endTime: null,
+        lifecyclePending: true,
+      });
+      await main.ledger.insertTransaction({ userId: user.id, amount: 0, status: Pending, resourceUsageId: running.id });
+      expect(await main.ledger.hasRunningUsageBill(user.id)).toBe(true);
+    });
+
     it('reports an absent user as null', async () => {
       expect(await main.ledger.getBalance(987654)).toBeNull();
     });

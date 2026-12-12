@@ -12,7 +12,7 @@ import {
 import { BillingTransaction, BillingTransactionItem, ResourceUsage, User } from '@attraccess/database-entities';
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { EntityManager, IsNull, Repository } from 'typeorm';
+import { EntityManager, IsNull, Not, Repository } from 'typeorm';
 import { AUDIT_RECORDER, type AuditRecorder } from '../../../audit/recorder/audit-event';
 import {
   BillingAuditFactory,
@@ -331,6 +331,8 @@ export class TypeOrmBillingLedgerStore implements BillingLedgerStore {
     return this.transactions.existsBy({
       userId,
       status: BillingTransactionStatus.Pending,
+      // A pending top-up has no usage, so its end time is null as well.
+      resourceUsageId: Not(IsNull()),
       resourceUsage: { endTime: IsNull() },
     });
   }
