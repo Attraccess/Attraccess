@@ -68,13 +68,14 @@ lv_obj_t *SessionPage::addRow(int32_t height)
     return row;
 }
 
-lv_obj_t *SessionPage::addTexts(lv_obj_t *row, const std::string &name)
+lv_obj_t *SessionPage::addTexts(lv_obj_t *row, const std::string &name, int32_t padRight)
 {
     lv_obj_t *texts = lv_obj_create(row);
     lv_obj_remove_style_all(texts);
     lv_obj_set_size(texts, 0, LV_SIZE_CONTENT);
     lv_obj_set_flex_grow(texts, 1);
-    lv_obj_set_style_pad_hor(texts, 12, 0);
+    lv_obj_set_style_pad_left(texts, 12, 0);
+    lv_obj_set_style_pad_right(texts, padRight, 0);
     lv_obj_remove_flag(texts, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_set_flex_flow(texts, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_style_pad_row(texts, 4, 0);

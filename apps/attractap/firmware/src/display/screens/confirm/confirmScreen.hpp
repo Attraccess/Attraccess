@@ -32,6 +32,9 @@ public:
 
     void configure(Config config);
 
+    // Whether the title is complete on its two lines, in every language of the reader.
+    static bool titleFits(const FirmwareI18n::Text &title);
+
 private:
     lv_obj_t *screen = nullptr;
     Config config;

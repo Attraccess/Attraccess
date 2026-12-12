@@ -87,6 +87,8 @@ void OtherSessionsScreen::buildTop(lv_obj_t *parent)
 
 void OtherSessionsScreen::refreshNotice()
 {
+    // Its time starts when it can be read: not behind the progress of a refresh.
+    if (isBusy()) noticeShownAt = millis();
     if (!noticeText.empty() && millis() - noticeShownAt >= NoticeMs) noticeText.clear();
     if (!notice) return;
     if (!noticeText.empty()) setLabelTextIfChanged(noticeLabel, noticeText);
@@ -102,7 +104,8 @@ void OtherSessionsScreen::buildRows()
         lv_obj_t *row = addRow(72);
         lv_obj_set_style_pad_right(row, 10, 0);
         lv_obj_set_style_pad_column(row, 8, 0);
-        Row entry{addTexts(row, session.shownName()), nullptr};
+        // "Stoppt 00:00 (Maximum)" needs the width.
+        Row entry{addTexts(row, session.shownName(), 0), nullptr};
         if (session.deadline.hasAutoEnd)
             entry.extendButton = addButton(row, session.id, Action::Extend, FirmwareI18n::Message::ExtendSession, 116, 50,
                                            DisplayTheme::primary(), DisplayTheme::onPrimary());
@@ -156,6 +159,8 @@ void OtherSessionsScreen::refreshRows()
 
 void OtherSessionsScreen::onAction(uint32_t usageId, Action action)
 {
+    noticeText.clear(); // about the action before this one
+    refreshNotice();
     const auto &callback = action == Action::Extend ? onExtend : onEnd;
     if (callback) callback(usageId);
 }

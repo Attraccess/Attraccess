@@ -52,11 +52,12 @@ protected:
     void rebuildRows();
     lv_obj_t *addRow(int32_t height);
     // The name and the second line at the left of a row.
-    lv_obj_t *addTexts(lv_obj_t *row, const std::string &name);
+    lv_obj_t *addTexts(lv_obj_t *row, const std::string &name, int32_t padRight = 12);
     lv_obj_t *addButton(lv_obj_t *row, uint32_t usageId, Action action, const FirmwareI18n::Text &caption, int32_t width,
                         int32_t height, lv_color_t bg, lv_color_t fg);
     // A centred, muted line instead of (or after) the rows.
     void addNote(const FirmwareI18n::Text &text, const lv_font_t *font);
+    bool isBusy() const { return busy; }
     static void showSecondLine(lv_obj_t *line, const FirmwareI18n::Text &text, lv_color_t color);
 
     lv_obj_t *screen = nullptr;

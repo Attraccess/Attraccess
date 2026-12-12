@@ -120,6 +120,31 @@ void ReaderWorkflow::testOtherSessions()
     hostAdvanceMillis(7000); pump();
     assert(!shown("Sitzung von Kim ist schon beendet"));
 
+    // "No connection" waits for the progress of the refresh to go: nobody can read it behind that.
+    push(full);
+    endKim();
+    hostAdvanceMillis(61000); pump();
+    assert(shown("Status wird geladen"));
+    hostAdvanceMillis(20000); pump();
+    push(full);
+    assert(onPage() && !shown("Status wird geladen") && shown("Keine Verbindung. Bitte erneut versuchen."));
+    display.capture(output, "others-05b-no-connection");
+    // It is about that attempt, so the next one takes it away.
+    clickInRow("Kim", "Beenden");
+    click("Abbrechen");
+    assert(onPage() && !shown("Keine Verbindung. Bitte erneut versuchen."));
+
+    // The widest clock time at the maximum is complete, and a long name leaves the question its verb.
+    push(bench({own, {86, "Maximiliane-Charlotte von Hohenzollern-Sigmaringen", 7 * 3600 + 44 * 60, 0, true}}));
+    const auto *line = requireLabel(lv_screen_active(), "Stoppt 20:44 (Maximum)");
+    lv_point_t width{};
+    lv_text_get_size(&width, "Stoppt 20:44 (Maximum)", lv_obj_get_style_text_font(line, LV_PART_MAIN), 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+    assert(width.x <= lv_obj_get_content_width(line));
+    click("Beenden");
+    assert(shown("Sitzung von Maximiliane-Charlotte von H... beenden?"));
+    display.capture(output, "others-05c-long-name");
+    click("Abbrechen");
+
     push(bench({own}));
     assert(shown("Keine anderen Sitzungen"));
     display.capture(output, "others-06-empty");

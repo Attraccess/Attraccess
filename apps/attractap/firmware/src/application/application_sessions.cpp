@@ -12,6 +12,13 @@ namespace {
 FirmwareI18n::Text nameText(const std::string &name) {
   return FirmwareI18n::Text::literal(name) /* i18n-data: Server-supplied resource or user name; preserve exact contents. */;
 }
+
+// The question of a confirmation. A long name is cut, so the question keeps its verb on the two lines of the title.
+FirmwareI18n::Text questionAbout(FirmwareI18n::Message question, const std::string &name) {
+  return SessionText::fitted(
+      name, [question](const FirmwareI18n::Text &shown) { return FirmwareI18n::Text::format(question, {shown}); },
+      &ConfirmScreen::titleFits);
+}
 } // namespace
 
 SessionPage *Application::activeSessionPage() const {
@@ -232,7 +239,7 @@ void Application::confirmStopElsewhere(uint32_t usageId) {
   const auto *session = this->sessionElsewhere(usageId);
   if (!session || !this->pendingUiAction.empty() || this->waitingForResourceRefresh) return;
   ConfirmScreen::Config config;
-  config.title = FirmwareI18n::Text::format(FirmwareI18n::Message::ElsewhereEndTitle, {nameText(session->resourceName)});
+  config.title = questionAbout(FirmwareI18n::Message::ElsewhereEndTitle, session->resourceName);
   config.message = FirmwareI18n::Message::ElsewhereEndHint;
   config.confirmLabel = FirmwareI18n::Message::EndNow;
   config.onConfirm = [this, usageId] {
@@ -251,7 +258,7 @@ void Application::confirmStopElsewhere(uint32_t usageId) {
 
 void Application::confirmEndOther(const std::string &person, const std::string &machine, std::function<void()> end) {
   ConfirmScreen::Config config;
-  config.title = FirmwareI18n::Text::format(FirmwareI18n::Message::EndOtherTitle, {nameText(person)});
+  config.title = questionAbout(FirmwareI18n::Message::EndOtherTitle, person);
   config.message = FirmwareI18n::Text::format(FirmwareI18n::Message::EndOtherHint, {nameText(machine)});
   config.confirmLabel = FirmwareI18n::Message::EndNow;
   config.warning = true;
