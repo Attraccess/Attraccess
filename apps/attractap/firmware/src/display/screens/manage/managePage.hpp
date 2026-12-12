@@ -43,6 +43,10 @@ protected:
     virtual void goBack() = 0;
     // After a change of what the page shows; no-op while the page is not loaded.
     void rebuild();
+    // What a page shows instead of its content: a request running, a failed one with "Try again", nothing there.
+    void buildLoading(const FirmwareI18n::Text &text);
+    void buildFailure(const FirmwareI18n::Text &text, lv_event_cb_t onRetry, void *userData);
+    void buildEmpty(const FirmwareI18n::Text &text);
 
     lv_obj_t *content = nullptr;
     ButtonError error;
@@ -66,4 +70,6 @@ private:
     uint32_t shownDeadline = 0;
 
     void syncHeader(bool force);
+    // A centred mark with a text below, in the upper half of the page.
+    void buildNotice(lv_obj_t *mark, const FirmwareI18n::Text &text, lv_color_t color);
 };

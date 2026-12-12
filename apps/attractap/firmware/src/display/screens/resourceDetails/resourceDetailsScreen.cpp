@@ -81,6 +81,7 @@ void ResourceDetailsScreen::loop()
    this->updateElapsedTimeDisplay();
    this->updateSessionTimeoutIndicator();
    this->updateAutoEnd();
+   this->updateStatusCards(); // a maintenance becomes overdue
 }
 lv_obj_t *ResourceDetailsScreen::getScreen()
 {
@@ -168,7 +169,7 @@ void ResourceDetailsScreen::destroy()
    this->uiSlotHeader = nullptr;
    this->uiSlotBody = nullptr;
    this->uiSlotSession = nullptr;
-   this->manageButton = this->manageCountBadge = nullptr;
+   this->manageButton = this->manageCountBadge = this->statusCards = nullptr;
    this->resourceName = nullptr;
    this->resourceDescription = nullptr;
    this->sessionStartTimeLabel = nullptr;
@@ -405,13 +406,14 @@ void ResourceDetailsScreen::refreshAccessState()
 
    if (this->maintenancePanel)
    {
-      lv_obj_set_flag(this->maintenancePanel, LV_OBJ_FLAG_HIDDEN, !underMaintenance);
+      lv_obj_set_flag(this->maintenancePanel, LV_OBJ_FLAG_HIDDEN, !underMaintenance || this->showsMaintenanceCard());
    }
 
    if (this->healthPanel)
    {
-      lv_obj_set_flag(this->healthPanel, LV_OBJ_FLAG_HIDDEN, !isUnhealthy);
+      lv_obj_set_flag(this->healthPanel, LV_OBJ_FLAG_HIDDEN, !isUnhealthy || this->showsFaultCards());
    }
+   this->updateStatusCards();
 
    if (!this->userDetailsInitialized)
    {

@@ -275,6 +275,7 @@ void ResourceDetailsScreen::createSessionControls()
 
 void ResourceDetailsScreen::createSessionDetails()
 {
+   this->createStatusCards();
    this->sessionDetailsContainer = lv_obj_create(this->body);
    lv_obj_remove_style_all(this->sessionDetailsContainer);
    lv_obj_set_width(this->sessionDetailsContainer, lv_pct(100));

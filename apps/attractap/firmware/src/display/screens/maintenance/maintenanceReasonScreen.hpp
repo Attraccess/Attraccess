@@ -24,6 +24,10 @@ public:
         std::function<void()> onCancel;
         // What the text area starts with: a reason that could not be sent before.
         std::string initialText;
+        // The reason of a maintenance somebody starts here uses its own texts and may be short or empty (ATT-1567).
+        FirmwareI18n::Text title = FirmwareI18n::Message::MaintenanceReasonTitle;
+        FirmwareI18n::Text placeholder = FirmwareI18n::Message::MaintenanceReasonPlaceholder;
+        uint32_t minCharacters = MinCharacters;
     };
 
     void init() override;

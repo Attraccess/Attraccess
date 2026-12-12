@@ -1,6 +1,8 @@
 #include "managePage.hpp"
 
 #include "../../fonts/attractap_fonts.hpp"
+#include "../../shared/maintenanceCard.hpp"
+#include "../../shared/resultLayout.hpp"
 #include "../../shared/screenChrome.hpp"
 
 ManagePage::Login ManagePage::login;
@@ -51,6 +53,7 @@ void ManagePage::rebuild()
     error.clear();
     forget();
     lv_obj_clean(content);
+    lv_obj_set_flex_align(content, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
     FirmwareI18n::setLabel(titleLabel, title());
     const FirmwareI18n::Text second = subtitle();
     FirmwareI18n::setLabel(subtitleLabel, second);
@@ -58,6 +61,44 @@ void ManagePage::rebuild()
     build();
     // Size the texts now: their dot truncation needs the laid-out height.
     lv_obj_update_layout(screen);
+}
+
+void ManagePage::buildNotice(lv_obj_t *mark, const FirmwareI18n::Text &text, lv_color_t color)
+{
+    lv_obj_set_flex_align(content, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    lv_obj_set_style_margin_top(mark, 48, LV_PART_MAIN);
+    ResultLayout::createText(content, text, &attractap_font_montserrat_latin1_18, color, 2, ContentWidth);
+}
+
+void ManagePage::buildLoading(const FirmwareI18n::Text &text)
+{
+    lv_obj_t *spinner = lv_spinner_create(content);
+    lv_obj_set_size(spinner, 44, 44);
+    lv_obj_set_style_arc_color(spinner, DisplayTheme::primary(), LV_PART_INDICATOR);
+    buildNotice(spinner, text, DisplayTheme::muted());
+}
+
+void ManagePage::buildEmpty(const FirmwareI18n::Text &text)
+{
+    lv_obj_t *check = lv_label_create(content);
+    lv_obj_set_style_text_font(check, &lv_font_montserrat_32, LV_PART_MAIN);
+    lv_obj_set_style_text_color(check, DisplayTheme::success(), LV_PART_MAIN);
+    FirmwareI18n::setLabel(check, FirmwareI18n::Text::literal(LV_SYMBOL_OK) /* i18n-data: Language-neutral LVGL icon glyph. */);
+    buildNotice(check, text, DisplayTheme::text());
+}
+
+void ManagePage::buildFailure(const FirmwareI18n::Text &text, lv_event_cb_t onRetry, void *userData)
+{
+    lv_obj_t *card = MaintenanceCard::createFrame(content, DisplayTheme::dangerSoft(), DisplayTheme::danger());
+    MaintenanceCard::createText(card, text, DisplayTheme::danger(), 3);
+    lv_obj_t *retry = lv_button_create(content);
+    DisplayTheme::secondaryButton(retry);
+    lv_obj_set_size(retry, lv_pct(100), 50);
+    lv_obj_t *label = lv_label_create(retry);
+    lv_obj_set_style_text_font(label, &attractap_font_montserrat_latin1_18, LV_PART_MAIN);
+    FirmwareI18n::setLabel(label, FirmwareI18n::Message::TryAgain);
+    lv_obj_center(label);
+    lv_obj_add_event_cb(retry, onRetry, LV_EVENT_CLICKED, userData);
 }
 
 void ManagePage::syncHeader(bool force)

@@ -26,6 +26,9 @@ enum button_click_type_t
         BUTTON_CLICK_TYPE_SWITCH_PROJECT,
         // "Manage" beside the resource name (ATT-1567).
         BUTTON_CLICK_TYPE_MANAGE,
+        // The maintenance card, and "Mark as healthy" in the card of a fault (ATT-1567).
+        BUTTON_CLICK_TYPE_SHOW_REASON,
+        BUTTON_CLICK_TYPE_CLEAR_FAULT,
     };
 
 struct UserDetails
@@ -47,6 +50,8 @@ struct ButtonClickEventData
         ResourceDetailsScreen *self;
         button_click_type_t buttonClickType;
         char flowButtonId[API::MAX_FLOW_BUTTON_ID_LEN]; // valid when buttonClickType == BUTTON_CLICK_TYPE_FLOW_BUTTON
-        uint32_t usageId = 0; // BUTTON_CLICK_TYPE_STOP_SESSION: 0 ends the card holder's own session, else force-stops this one
+        // BUTTON_CLICK_TYPE_STOP_SESSION: 0 ends the card holder's own session, else force-stops this one.
+        // BUTTON_CLICK_TYPE_CLEAR_FAULT: the fault.
+        uint32_t usageId = 0;
     };
 };

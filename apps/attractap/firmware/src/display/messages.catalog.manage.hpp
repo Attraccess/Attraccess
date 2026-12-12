@@ -84,7 +84,6 @@ inline constexpr Entry manageCatalog[] = {
     {Message::UsedByYou, "Sie nutzen sie gerade. Ihre Sitzung läuft weiter.", "You are using it. Your session keeps running."},
     {Message::StartingMaintenance, "Wartung wird gestartet", "Starting maintenance"},
     {Message::MaintenanceStarted, "Wartung gestartet", "Maintenance started"},
-    {Message::FailedTapAgain, "Fehlgeschlagen – erneut tippen", "Failed – tap again"},
     {Message::AlreadyInMaintenance, "Schon in Wartung", "Already in maintenance"},
     {Message::SomebodyStartedMaintenance, "Jemand anderes hat gerade eine Wartung gestartet.", "Somebody else has just started a maintenance."},
     // Finishing a maintenance.
@@ -124,6 +123,7 @@ inline constexpr Entry manageCatalog[] = {
     {Message::NoOpenReports, "Keine offenen Meldungen", "No open reports"},
     {Message::MaintenanceAlreadyRunning, "Es läuft schon eine Wartung.", "A maintenance is already running."},
     {Message::LoadingReports, "Meldungen werden geladen", "Loading reports"},
+    {Message::CouldNotBeLoaded, "Konnte nicht geladen werden.", "It could not be loaded."},
     {Message::ReportsNotLoaded, "Meldungen konnten nicht geladen werden.", "The reports could not be loaded."},
     {Message::AlreadyDone, "Schon erledigt", "Already done"},
     {Message::SomebodyHandledReport, "Jemand anderes hat diese Meldung bearbeitet.", "Somebody else has handled this report."},
@@ -136,8 +136,8 @@ inline constexpr Entry manageCatalog[] = {
     {Message::FaultIsFixed, "Ist in Ordnung", "It works"},
     {Message::RemovingFault, "Störung wird entfernt", "Removing fault"},
     {Message::FaultRemoved, "Störung entfernt", "Fault removed"},
-    {Message::OneMoreFault, "Noch 1 Störung: {0}", "1 more fault: {0}"},
-    {Message::MoreFaults, "Noch {0} Störungen: {1}", "{0} more faults: {1}"},
+    {Message::OneMoreFault, "Noch 1 Störung: {0}.", "1 more fault: {0}."},
+    {Message::MoreFaults, "Noch {0} Störungen: {1}.", "{0} more faults: {1}."},
     {Message::FaultNoLongerReported, "Diese Störung ist nicht mehr gemeldet.", "This fault is no longer reported."},
 };
 static_assert(sizeof(catalog) / sizeof(Entry) + sizeof(cardRelayCatalog) / sizeof(Entry) +
