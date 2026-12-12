@@ -78,11 +78,11 @@ export class ReservationService implements OnModuleDestroy {
   /**
    * Open resource pages ask the host again whether a start is blocked, and Attractap readers re-read the
    * reservation slots. Called after every change that can decide either answer; never throws (the page
-   * also refreshes on its own and the slots expire at their next state boundary). `readers: false` is for
-   * changes readers cannot see (an unconfirmed booking), `startBlocked: false` for changes that cannot
-   * decide a start (keeping a booking, a booking entering the reader horizon).
+   * also refreshes on its own and the slots expire at their next state boundary). Readers also list the person's
+   * own pending bookings. `startBlocked: false` is for changes that cannot decide a start (keeping a booking, a
+   * booking entering the reader horizon).
    */
-  invalidateViews(resourceId: number, { startBlocked = true, readers = true } = {}): void {
+  invalidateViews(resourceId: number, { startBlocked = true } = {}): void {
     const attempt = (what: string, invalidate: () => void) => {
       try {
         invalidate();
@@ -91,7 +91,7 @@ export class ReservationService implements OnModuleDestroy {
       }
     };
     if (startBlocked) attempt('start-blocked', () => this.context.startBlocked.invalidate({ resourceId }));
-    if (readers) attempt('reader-ui', () => this.context.readerUi?.invalidate({ resourceId }));
+    attempt('reader-ui', () => this.context.readerUi?.invalidate({ resourceId }));
   }
 
   /** Audit writer shared with the settings, feed, event and scheduler code (override_start, no_show, ...). */
@@ -189,7 +189,7 @@ export class ReservationService implements OnModuleDestroy {
     );
     if (created.status === 'pending') this.notices.send('onPending', () => this.notifier.onPending(created));
     else this.notices.send('onConfirmed', () => this.notifier.onConfirmed(created, { viaApproval: false }));
-    this.invalidateViews(created.resourceId, { readers: created.status === 'confirmed' });
+    this.invalidateViews(created.resourceId);
     return created;
   }
 

@@ -670,18 +670,18 @@ describe('ReservationService', () => {
     it('covers approval, rejection and the scheduler transitions', async () => {
       await h.enable(1, { approvalRequired: true });
       const pending = await book(alice, [8, 9]);
-      expect(readers()).toEqual([]); // an unconfirmed booking changes nothing on a reader
+      expect(readers()).toEqual([{ resourceId: 1 }]); // the holder sees the waiting booking on the reader
       await h.reservations.approve(manager, pending.id);
-      expect(readers()).toHaveLength(1);
+      expect(readers()).toHaveLength(2);
       const other = await book(bob, [10, 11]);
       await h.reservations.reject(manager, other.id);
-      expect(readers()).toHaveLength(2);
+      expect(readers()).toHaveLength(4);
       const third = await book(bob, [12, 13]);
       h.setNow('2026-06-02T12:15:00Z');
       await h.reservations.markExpired(third.id);
-      expect(readers()).toHaveLength(3);
+      expect(readers()).toHaveLength(6);
       await h.reservations.markNoShow(pending.id);
-      expect(readers()).toHaveLength(4);
+      expect(readers()).toHaveLength(7);
     });
 
     it('covers settings changes, disabling with cancellation, and a timezone change', async () => {
