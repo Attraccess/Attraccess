@@ -4,13 +4,17 @@ import {
   Attractap,
   NFCCard,
   Resource,
+  ResourceBillingConfiguration,
   ResourceIntroduction,
   ResourceIntroductionHistoryItem,
   ResourceUsage,
   User,
 } from '@attraccess/database-entities';
-import { IntroductionHistoryAction, ResourceType } from '@attraccess/application-models';
+import { BillingTransactionStatus, IntroductionHistoryAction, ResourceType } from '@attraccess/application-models';
 import type { NoScreenPolicy } from '@attraccess/plugins-backend-sdk';
+import { BillingService } from '../billing/charges/billing.service';
+import { SumUpService } from '../billing/sumup/sumup.service';
+import type { SumUpReaderDto } from '../billing/dto/sumup/sumup-reader.dto';
 import { SettingsService } from '../settings/settings.service';
 import { AttractapGateway } from '../attractap/websockets/websocket.gateway';
 import { WebsocketService } from '../attractap/websockets/websocket.service';
@@ -388,5 +392,57 @@ describe('reader UI against an isolated real API and the desktop simulator', () 
     const shown = slotSends.mock.calls.filter((call) => (call as unknown[])[2] !== null);
     slotSends.mockRestore();
     expect(shown).toHaveLength(0);
+  }, 180_000);
+
+  // ATT-1570: the server's own messages and the reader's own parser. The payment terminal is replaced; nothing reaches SumUp.
+  it('shows prices, balance and the running cost, and follows a top-up to its result', async () => {
+    const billing = app.get(BillingService);
+    const sumUp = app.get(SumUpService);
+    await signedIn('reader-billing', async () => {
+      await db
+        .getRepository(ResourceBillingConfiguration)
+        .save({ resourceId: resource.id, creditsPerUsage: 100, creditsPerMinute: 25 });
+      await billing.createManualTransaction(operator.id, admin.id, 2450);
+    });
+    const terminal = { id: 'terminal', name: 'Werkstatt', status: 'paired' } as SumUpReaderDto;
+    const startPayment = jest
+      .spyOn(sumUp, 'topUpWithReader')
+      .mockImplementation((userId, _terminal, amount) => billing.createManualTransaction(userId, admin.id, amount));
+    const mocks = [
+      startPayment,
+      jest.spyOn(sumUp, 'getIsEnabled').mockResolvedValue(true),
+      jest.spyOn(sumUp, 'getReaders').mockResolvedValue([terminal]),
+      jest.spyOn(sumUp, 'hasLinkedReaders').mockResolvedValue(true),
+      jest.spyOn(sumUp, 'checkTopUp').mockResolvedValue(BillingTransactionStatus.Completed),
+    ];
+    try {
+      await desktop().text('1,00 EUR + 0,25 EUR/Min.');
+      await desktop().click('Preis');
+      await desktop().text('Pro Nutzung');
+      await desktop().text('0,25 EUR');
+      await desktop().click('\u20ac');
+      await desktop().text('24,50 EUR');
+      await desktop().snapshot('balance');
+      await desktop().click('Guthaben aufladen');
+      await desktop().text('Guthaben: 24,50 EUR');
+      await desktop().click('20 EUR');
+      await desktop().text('Bitte am Terminal bezahlen');
+      await desktop().text('20,00 EUR sind auf Ihrem Konto.\nNeues Guthaben: 44,50 EUR');
+      expect(startPayment).toHaveBeenCalledTimes(1);
+      expect(startPayment).toHaveBeenCalledWith(operator.id, 'terminal', 2000);
+      await desktop().click('OK');
+      await desktop().screen('details');
+
+      await desktop().click('Ressource verwenden');
+      await waitFor(async () => (await usages()) === 1, 'usage start');
+      await desktop().screen('details');
+      // The fee per use and the first started minute.
+      await desktop().text('ca. 1,25 EUR');
+      await desktop().click('Kosten bisher');
+      await desktop().text('1 Min. \u00d7 0,25 EUR');
+      await desktop().snapshot('running-cost');
+    } finally {
+      for (const mock of mocks) mock.mockRestore();
+    }
   }, 180_000);
 });
