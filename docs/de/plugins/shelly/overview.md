@@ -1,6 +1,6 @@
 # Shelly
 
-<!-- llms-description: Das Plugin Shelly verwaltet Shelly-Geräte: Suche, Bluetooth-Einrichtung, Geräteinfos, Admin-Passwörter, Firmware, MQTT, ein Flow-Knoten zum Schalten und eine Kachel auf der Ressourcenseite. -->
+<!-- llms-description: Das Plugin Shelly verwaltet Shelly-Geräte: Suche, Bluetooth-Einrichtung, Geräteinfos, Admin-Passwörter, Firmware, MQTT, Flow-Knoten zum Schalten und Reagieren und eine Kachel auf der Ressourcenseite. -->
 
 > [!NOTE]
 > Nur verfügbar, wenn das Plugin **Shelly** installiert ist. Siehe [Plugins installieren](plugins/installing-plugins.md).
@@ -17,7 +17,8 @@ Das Hinzufügen oder Entfernen eines Eintrags im Register verändert die Geräte
   automatische Updates installieren nie eine Version, die mehr Berechtigungen verlangt. Version 0.5.0 fügt
   `ACCESS_MQTT_SERVERS` für die [MQTT](#mqtt)-Einstellungen hinzu (Broker-Benutzer über die MQTT-Server von Attraccess
   anlegen und entfernen) sowie `TRIGGER_FLOWS`, mit der die [Ressourcenseite](#auf-der-ressourcenseite) die Geräte
-  findet, die die Flows einer Ressource nutzen; auch diese Berechtigungen müssen beim Update bestätigt werden. Bis
+  findet, die die Flows einer Ressource nutzen, und der Knoten
+  [Shelly state changed](plugins/shelly/flow-nodes.md#shelly-state-changed) Flows startet; auch diese Berechtigungen müssen beim Update bestätigt werden. Bis
   dahin bleibt die Instanz auf der alten Version.
 - Das Upgrade einer 1.x-Installation (SQLite) übernimmt die Daten des Plugins nicht: Das Plugin startet auf
   PostgreSQL leer und muss neu eingerichtet werden (siehe
@@ -37,7 +38,7 @@ Admin-Passwort hat: **Passwort hinterlegt**, **Passwort fehlt** oder **Passwort 
 ## Admin-Passwörter
 
 Attraccess speichert das Admin-Passwort eines geschützten Geräts einmal und verwendet es für jeden Aufruf, der es
-braucht: Geräteinformationen, Firmware-Prüfung und -Update sowie das Ändern des Passworts. Sie werden nicht erneut
+braucht: Geräteinformationen, Firmware-Prüfung und -Update, das Ändern des Passworts und die Flow-Knoten. Sie werden nicht erneut
 danach gefragt.
 
 - Das Passwort wird vor dem Speichern am Gerät geprüft. Ein falsches Passwort wird abgelehnt; ein nicht erreichbares
@@ -58,6 +59,8 @@ danach gefragt.
 - Das hinterlegte Passwort wird nur so gesendet, wie es die Generation des Geräts erwartet (Gen1 Basic, ab Gen2
   Digest). Findet eine Prüfung unter der Adresse ein Gerät einer anderen Generation, verwirft Attraccess das
   hinterlegte Passwort ebenfalls.
+- Ein Knoten [Shelly state changed](plugins/shelly/flow-nodes.md#wie-attraccess-das-gerät-beobachtet) sendet das
+  Passwort an ein geschütztes Gen1-Gerät alle 5 Sekunden, für jeden im lokalen Netz lesbar.
 - Über **Suchen** gefundene Geräte werden ohne Passwort hinzugefügt. Hinterlegen Sie es über das Menü des Geräts.
 
 ## Was Sie tun können
@@ -117,13 +120,20 @@ des Flow-Laufs, denn ein zweimal gesendetes Umschalten hebt sich auf. Ohne Gerä
 Gerät, das nicht mehr im Register ist, lässt sich der Flow nicht speichern. Der Knoten läuft als System: Wer den Flow
 bearbeiten darf (`resources.update`), kann damit jedes Gerät des Registers schalten.
 
-Der Knoten verbindet auch einen Shelly mit einer Ressource: Die Ressourcenseite findet die Geräte einer Ressource nur
-über ihn. Flows, die einen Shelly über die allgemeinen HTTP- oder MQTT-Knoten steuern, zeigen das Gerät dort nicht;
-bauen Sie sie mit dem Knoten **Shelly control** neu.
+Die Shelly-Knoten verbinden auch einen Shelly mit einer Ressource: Die Ressourcenseite findet die Geräte einer Ressource
+nur über sie. Flows, die einen Shelly über die allgemeinen HTTP- oder MQTT-Knoten nutzen, zeigen das Gerät dort nicht;
+bauen Sie sie mit den Shelly-Knoten neu.
+
+## Flow-Knoten: Shelly state changed und Shelly read state
+
+**Shelly state changed** startet einen Flow, wenn ein Ausgang schaltet oder die Leistung eine Grenze überschreitet.
+**Shelly read state** liest einen Ausgang, seine Leistung oder seinen Energiezähler, etwa um eine Sitzung abzurechnen.
+Siehe [Shelly: Zustands-Flow-Knoten](plugins/shelly/flow-nodes.md).
 
 ## Auf der Ressourcenseite
 
-Verwenden die Flows einer Ressource einen Knoten **Shelly control**, bekommen Personen mit `resources.update` im
+Verwenden die Flows einer Ressource einen Shelly-Knoten (**Shelly control**, **Shelly state changed** oder
+**Shelly read state**), bekommen Personen mit `resources.update` im
 Bereich **Betrieb dieser Maschine** ihrer [Detailseite](resources/resource-details.md) eine Kachel **Shelly-Geräte**.
 Sie zeigt **Online**, **N von M offline** in Rot oder die Zahl der Probleme und nennt die Geräte.
 
@@ -139,7 +149,7 @@ Die Detailansicht listet jedes Gerät mit Modell, **Online** oder **Offline**, *
 den Flows, die es nutzen (jeweils ein Link zum Knoten im Flow-Editor), darunter die gelöschten Geräte, die Flows noch
 nennen. Der Name eines Geräts öffnet die Shelly-Seite mit der Gerätetabelle, nach diesem Gerät durchsucht.
 
-Es zählen nur die eigenen Flows der Ressource, auch ausgeschaltete; globale Flows nicht. Außer dem Knoten verbindet
+Es zählen nur die eigenen Flows der Ressource, auch ausgeschaltete; globale Flows nicht. Außer diesen Knoten verbindet
 nichts ein Gerät mit einer Ressource. Ob ein Gerät online ist, ergibt eine kurze Anfrage an das Gerät (`GET /shelly`,
 höchstens 3 Sekunden, höchstens vier Geräte gleichzeitig). Die Antwort gilt 30 Sekunden, und die Kachel aktualisiert
 sich alle 30 Sekunden. Lässt sich die Kachel nicht aktualisieren, zeigt sie für jedes Gerät **Status unbekannt** statt des
@@ -239,5 +249,6 @@ einsatzbereit ist.
 
 ## Siehe auch
 
+- [Shelly: Zustands-Flow-Knoten](plugins/shelly/flow-nodes.md)
 - [Plugins installieren](plugins/installing-plugins.md)
 - [Plugins entwickeln](plugins/developing-plugins.md)

@@ -120,6 +120,7 @@
     - [Overview](plugins/rabbitmq/overview.md)
   - **Shelly**
     - [Overview](plugins/shelly/overview.md)
+    - [Shelly: State Flow Nodes](plugins/shelly/flow-nodes.md)
   - **Status Wall**
     - [Overview](plugins/status-wall/overview.md)
 

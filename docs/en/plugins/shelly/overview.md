@@ -1,6 +1,6 @@
 # Shelly
 
-<!-- llms-description: The Shelly plugin manages Shelly devices on your network: discovery, Bluetooth setup, device info, admin passwords, firmware, MQTT, a flow node that switches them and a resource page tile. -->
+<!-- llms-description: The Shelly plugin manages Shelly devices on your network: discovery, Bluetooth setup, device info, admin passwords, firmware, MQTT, flow nodes and a resource page tile. -->
 
 > [!NOTE]
 > Only available when the **Shelly** plugin is installed. See [Installing Plugins](plugins/installing-plugins.md).
@@ -16,7 +16,8 @@ The registry does not change the devices when you add or remove an entry.
   administrator has to approve it when updating, because automatic updates never install a version that asks for more
   permissions. Version 0.5.0 adds `ACCESS_MQTT_SERVERS` for the [MQTT](#mqtt) settings (creating and removing
   broker users through the Attraccess MQTT servers) and `TRIGGER_FLOWS`, with which the
-  [resource page](#on-the-resource-page) finds the devices a resource's flows use; both need the same approval when
+  [resource page](#on-the-resource-page) finds the devices a resource's flows use and the
+  [state changed node](plugins/shelly/flow-nodes.md#shelly-state-changed) starts flows; both need the same approval when
   updating. Until an administrator approves them, the instance stays on the old version.
 - Upgrading a 1.x (SQLite) installation does not move the plugin's data: the plugin starts empty on PostgreSQL and
   has to be set up again (see [Moving from SQLite to PostgreSQL](installation/updating.md#moving-from-sqlite-to-postgresql)).
@@ -35,7 +36,7 @@ firmware. For a device with authentication, the auth column shows whether Attrac
 ## Admin passwords
 
 Attraccess stores each protected device's admin password once and uses it for every call that needs it: device info,
-firmware checks and updates, and changing the password. You are not asked for it again.
+firmware checks and updates, changing the password, and the flow nodes. You are not asked for it again.
 
 - The password is checked against the device before it is stored. A wrong password is refused, and an unreachable
   device cannot be unlocked until it answers again.
@@ -52,6 +53,8 @@ firmware checks and updates, and changing the password. You are not asked for it
   password. If the device gets a password again, it shows **Password missing** until you store the new one.
 - The stored password is only sent the way its device generation expects it (Gen1 Basic, Gen2 and later Digest). If a
   probe finds a device of another generation at the address, Attraccess forgets the stored password as well.
+- A [Shelly state changed](plugins/shelly/flow-nodes.md#how-attraccess-observes-the-device) node on a protected Gen1
+  device sends the password every 5 seconds, readable for anyone on the local network.
 - Devices found by **Discover** are added without a password. Store it from the device's menu.
 
 ## What you can do
@@ -106,13 +109,19 @@ undoes itself. The flow cannot be saved without a device, an output and an actio
 in the registry. The node runs as the system: whoever may edit the flow (`resources.update`) can switch every device of
 the registry with it.
 
-The node is also what links a Shelly to a resource: the resource page finds a resource's devices only through it.
-Flows that drive a Shelly with the generic HTTP or MQTT nodes do not show the device there; rebuild them with the
-**Shelly control** node.
+The Shelly nodes are also what links a Shelly to a resource: the resource page finds a resource's devices only through
+them. Flows that use a Shelly with the generic HTTP or MQTT nodes do not show the device there; rebuild them with the
+Shelly nodes.
+
+## Flow nodes: Shelly state changed and Shelly read state
+
+**Shelly state changed** starts a flow when an output switches or when the power crosses a limit. **Shelly read state**
+reads an output, its power or its energy counter, for example to bill a session. See
+[Shelly: State Flow Nodes](plugins/shelly/flow-nodes.md).
 
 ## On the resource page
 
-If the flows of a resource use a **Shelly control** node, people with `resources.update` get a **Shelly devices** tile
+If the flows of a resource use a Shelly node (**Shelly control**, **Shelly state changed** or **Shelly read state**), people with `resources.update` get a **Shelly devices** tile
 in the region **Running this machine** of its [detail page](resources/resource-details.md). The tile says **Online**,
 **N of M offline** in red, or how many problems there are, and names the devices.
 
@@ -129,7 +138,7 @@ that use it (each a link to its node in the flow editor), and below them the del
 device's name opens the Shelly page with the device table searched for that device.
 
 Only the resource's own flows count, switched-off flows included; global flows do not. Nothing links a device to a
-resource apart from the node. Whether a device is online comes from a short request to the device (`GET /shelly`, at
+resource apart from these nodes. Whether a device is online comes from a short request to the device (`GET /shelly`, at
 most 3 seconds, at most four devices at once). The answer is kept for 30 seconds, and the tile refreshes every 30
 seconds. If the tile cannot be refreshed, it shows **Status unknown** for every device instead of the last
 result; that is not counted as a problem.
@@ -218,5 +227,6 @@ admin password, so the device is ready to use without another prompt.
 
 ## See also
 
+- [Shelly: State Flow Nodes](plugins/shelly/flow-nodes.md)
 - [Installing Plugins](plugins/installing-plugins.md)
 - [Developing Plugins](plugins/developing-plugins.md)

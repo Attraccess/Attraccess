@@ -44,7 +44,7 @@ Metering start → read or reset the counter → Metering ready
 Metering collection → read the counter → Report meter
 ```
 
-For a Matter device with an energy counter, the **Matter read state** node reads the counter: see [Bill a session from an energy counter](plugins/matter/flow-node.md#bill-a-session-from-an-energy-counter).
+For a Matter device with an energy counter, the **Matter read state** node reads the counter: see [Bill a session from an energy counter](plugins/matter/flow-node.md#bill-a-session-from-an-energy-counter). For a Shelly with power metering, use the **Shelly read state** node: see [Bill a session from a Shelly](plugins/shelly/flow-nodes.md#bill-a-session-from-a-shelly).
 
 Select the same meter in all four nodes. In **Metering ready**, supply the counter's **Baseline value** when using a lifetime counter. Leave it empty only if your start branch resets the physical counter to zero. Reinitializing a baseline after a physical reset preserves the previously recorded lifetime consumption.
 

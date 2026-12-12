@@ -119,6 +119,7 @@
     - [Überblick](plugins/rabbitmq/overview.md)
   - **Shelly**
     - [Überblick](plugins/shelly/overview.md)
+    - [Shelly: Zustands-Flow-Knoten](plugins/shelly/flow-nodes.md)
   - **Status Wall**
     - [Überblick](plugins/status-wall/overview.md)
 
