@@ -72,7 +72,7 @@ describe('NpmPluginService', () => {
     if (!options?.lookup) throw new Error('Expected metadata request to pin DNS lookup');
     const callback = jest.fn();
     options.lookup('registry.npmjs.org', {}, callback);
-    expect(callback).toHaveBeenCalledWith(null, [{ address: '1.1.1.1', family: 4 }]);
+    expect(callback).toHaveBeenCalledWith(null, '1.1.1.1', 4);
   });
 
   it('returns invalid search candidates with an actionable incompatibility reason', async () => {
