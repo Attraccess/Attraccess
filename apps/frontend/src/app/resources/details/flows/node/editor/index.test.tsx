@@ -382,4 +382,37 @@ describe('dynamic node editor', () => {
     submit();
     expect(mocks.update).not.toHaveBeenCalled();
   });
+
+  it('gives up a choice the new selection withdraws and asks again for what its default offers', async () => {
+    mocks.current = { data: { command: 'first', part: 3 } };
+    const withParts = (parts: number[], extra: object = {}): ResourceFlowNodeSchemaDto => ({
+      ...base,
+      configSchema: {
+        dynamic: true,
+        properties: {
+          ...baseProperties,
+          part: {
+            type: 'integer',
+            title: 'Part',
+            oneOf: parts.map((part) => ({ const: part, title: `Part ${part}` })),
+            refreshesSchema: true,
+            ...(parts.length === 1 ? { default: parts[0] } : {}),
+          },
+          ...extra,
+        },
+      },
+    });
+    render(editor());
+    fireEvent.click(screen.getByText('Open'));
+    await respond(0, withParts([1, 3]));
+    fireEvent.change(screen.getByLabelText('Command'), { target: { value: 'second' } });
+    await act(async () => vi.advanceTimersByTime(300));
+    await respond(1, withParts([1]));
+    expect(mocks.resolveNodeSchema).toHaveBeenCalledTimes(3);
+    submit();
+    expect(mocks.update).not.toHaveBeenCalled();
+    await respond(2, withParts([1], { level: { type: 'integer', title: 'Level', default: 7 } }));
+    submit();
+    expect(mocks.update).toHaveBeenCalledWith('node', { command: 'second', part: 1, level: 7 });
+  });
 });

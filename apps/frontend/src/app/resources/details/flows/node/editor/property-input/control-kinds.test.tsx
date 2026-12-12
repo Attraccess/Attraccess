@@ -150,6 +150,16 @@ describe('control kinds', () => {
     expect(field).toHaveValue('5');
   });
 
+  it('keeps a duration within its limits when the unit changes', async () => {
+    const user = userEvent.setup();
+    const schema = { type: 'integer', title: 'Timeout', controlKind: 'duration', minimum: 1, maximum: 86_400 } as const;
+    render(<Editor schema={schema} initial={30} />);
+    await user.click(screen.getByRole('button', { name: /nodes.genericConfig.duration.unit/ }));
+    await user.click(await screen.findByRole('option', { name: 'nodes.genericConfig.duration.hours' }));
+    expect(saved()).toHaveTextContent(/^86400$/);
+    expect(screen.getByRole('textbox', { name: 'Timeout' })).toHaveValue('24');
+  });
+
   it('renders a notice as an alert that holds no value and never blocks saving', () => {
     const schema: Property<unknown> = {
       type: 'string',
