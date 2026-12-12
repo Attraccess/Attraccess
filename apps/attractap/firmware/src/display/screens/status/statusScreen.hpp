@@ -16,6 +16,7 @@ public:
     {
         Error,   // sign-in failed and similar: red cross, OK, 6 s
         Success, // usage started / ended: green check, resource name, tap anywhere, 2.5 s
+        Done,    // a payment arrived: green check with a message, OK
         Billing, // session total: amount, OK, 8 s
         Warning, // status unavailable, no payment possible: "!", OK, 6 s
         Info,    // a step continues elsewhere (payment terminal): blue check, 6 s
@@ -40,7 +41,14 @@ public:
         FirmwareI18n::Text detail;  // Billing: the amount. Generic: the error code
         FirmwareI18n::Text buttonLabel;
         bool button = true;
+        int32_t buttonWidth = 200;
+        // A second, primary button to the right of the (then secondary) first one; empty for none.
+        FirmwareI18n::Text alternativeLabel;
+        std::function<void()> onAlternative;
         uint32_t autoReturnMs = 0; // 0: only the button leaves
+        bool countdown = true;     // show the time left of autoReturnMs
+        // Called instead of onDismiss when autoReturnMs is over; unset: the same.
+        std::function<void()> onTimeout;
         // Called when the screen is done; set by Display to return to the origin.
         std::function<void()> onDismiss;
     };
@@ -77,4 +85,5 @@ private:
 
     void build();
     void dismiss();
+    void finish(const std::function<void()> &callback);
 };

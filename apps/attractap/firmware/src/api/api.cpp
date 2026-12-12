@@ -464,6 +464,9 @@ void API::processIncomingMessage(const char *buf, size_t len)
         return;
     }
 
+    // Balance, prices and top-up (ATT-1570) carry their own errors.
+    if (this->onBillingEvent(eventType, inboundDoc["data"]["payload"].as<JsonObjectConst>())) return;
+
     const bool isActionResponse = strcmp(eventType, "START_RESOURCE_USAGE_SESSION") == 0 ||
         strcmp(eventType, "STOP_RESOURCE_USAGE_SESSION") == 0 || strcmp(eventType, "EXTEND_RESOURCE_USAGE_SESSION") == 0 ||
         strcmp(eventType, "SWITCH_SESSION_PROJECT") == 0 || strcmp(eventType, "LOCK_DOOR") == 0 ||

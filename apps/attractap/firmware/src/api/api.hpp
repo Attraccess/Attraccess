@@ -51,6 +51,12 @@ protected:
     uint32_t nextRequestId = 0;
     std::atomic<uint32_t> usageStatsRequestId{0};
     std::function<void(const UsageStats &)> usageStatsCallback;
+    std::atomic<uint32_t> balanceRequestId{0};
+    std::atomic<uint32_t> pricesRequestId{0};
+    std::function<void(const BalanceResult &)> balanceCallback;
+    std::function<void(const PricesResult &)> pricesCallback;
+    std::function<void(const TopUpStartResult &)> topUpStartCallback;
+    std::function<void(const TopUpOutcome &)> topUpOutcomeCallback;
     std::atomic<uint32_t> activeActionRequestId{0};
     ResourceList resourceListScratch;
     StaticJsonDocument<6144> inboundDoc;
@@ -217,7 +223,20 @@ public:
     void unlatchDoor(uint32_t resourceId);
     void triggerFlowButton(uint32_t resourceId, const char *buttonId);
 
+    // Older servers only: they answer with "started" and never report the payment.
     void requestBillingTopup(uint32_t amountCents);
+
+    // Balance, prices and top-up of the signed-in person (handlers/billing.cpp). The server knows who that is.
+    // An answer reaches its callback only while it belongs to the latest request (cancelBillingRequests forgets them).
+    void requestBalance();
+    void requestPrices(uint32_t resourceId);
+    // `amount` in whole units of the currency. Returns the request id its answer carries.
+    uint32_t startTopUp(uint32_t amount);
+    void cancelBillingRequests();
+    void setBalanceCallback(std::function<void(const BalanceResult &)> callback) { balanceCallback = std::move(callback); }
+    void setPricesCallback(std::function<void(const PricesResult &)> callback) { pricesCallback = std::move(callback); }
+    void setTopUpStartCallback(std::function<void(const TopUpStartResult &)> callback) { topUpStartCallback = std::move(callback); }
+    void setTopUpOutcomeCallback(std::function<void(const TopUpOutcome &)> callback) { topUpOutcomeCallback = std::move(callback); }
 
     void onDeviceName(std::function<void(std::string)> callback);
     uint32_t authenticationGeneration() const { return authenticationCount; }
@@ -285,6 +304,10 @@ private:
     void onUiStepCancel(JsonObject data);
 
     void onUsageStats(JsonObject data);
+    // Acknowledges and handles the billing events, their errors included; false for every other event.
+    bool onBillingEvent(const char *eventType, JsonObjectConst payload);
+    static void readResourcePrice(JsonVariantConst price, ResourcePrice &out);
+    static void readSessionCost(JsonVariantConst cost, SessionCost &out);
 
     void sendResourceAction(const char *type, JsonObject payload);
 

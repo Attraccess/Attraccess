@@ -258,8 +258,7 @@ void Application::logoutReader() {
   this->sessionSummaryDismissRequested = false;
   Display::sessionSummaryScreen.clearSummary();
   this->billingSummaryShown = false;
-  // A top-up answer that arrives later belongs to the user who just left.
-  this->topUpPending = false;
+  this->resetBilling(true);
   this->handleFormsCancel();
   this->finishCardAuthentication(false);
   this->unlocked = false;
@@ -289,8 +288,7 @@ void Application::finishCardAuthentication(bool success) {
   if (success) {
     this->restartSessionTimeout();
     this->selectedResourceChanged = true;
-    this->topUpPending = false; // nothing of an earlier user's top-up reaches this one
-
+    this->resetBilling(false); // nothing of an earlier user's top-up reaches this one
   } else {
     State::setUserLanguage(false);
     this->externalState = EXTERNAL_STATE_NONE;
@@ -300,7 +298,8 @@ void Application::finishCardAuthentication(bool success) {
 }
 void Application::pollUsageStats() {
   const API::ResourceBrief *resource = nullptr;
-  if (this->unlocked && this->resourceIsSelected && this->state == APPLICATION_STATE_UNLOCKED &&
+  if (this->unlocked && this->resourceIsSelected &&
+      (this->state == APPLICATION_STATE_UNLOCKED || this->billing.page == BillingFlow::Page::Cost) &&
       this->cardAuthenticationData.username == this->resourceList.authenticatedUsername) {
     for (uint16_t i = 0; i < this->resourceList.count; ++i)
       if (this->resourceList.items[i].id == this->selectedResourceId) resource = &this->resourceList.items[i];

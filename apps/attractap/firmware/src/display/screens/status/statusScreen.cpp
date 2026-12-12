@@ -165,6 +165,11 @@ void StatusScreen::build()
         createText(column, config.title, titleFont, DisplayTheme::text(), 2);
         createText(column, config.message, bodyFont, DisplayTheme::muted(), 3);
         break;
+    case Variant::Done:
+        StatusGlyph::create(column, StatusGlyph::Kind::Check, DisplayTheme::success());
+        createText(column, config.title, titleFont, DisplayTheme::text(), 2);
+        createText(column, config.message, bodyFont, DisplayTheme::muted(), 3);
+        break;
     case Variant::Info:
         StatusGlyph::create(column, StatusGlyph::Kind::Check, DisplayTheme::primary());
         createText(column, config.title, titleFont, DisplayTheme::text(), 2);
@@ -220,10 +225,16 @@ void StatusScreen::build()
 
     if (config.button)
     {
-        ResultLayout::createButton(column, config.buttonLabel, DisplayTheme::primary(), false, [](lv_event_t *e)
-                                   { static_cast<StatusScreen *>(lv_event_get_user_data(e))->dismiss(); }, this);
+        const bool alternative = !config.alternativeLabel.empty();
+        lv_obj_t *row = alternative ? ResultLayout::createButtonRow(column) : column;
+        ResultLayout::createButton(row, config.buttonLabel, DisplayTheme::primary(), alternative, [](lv_event_t *e)
+                                   { static_cast<StatusScreen *>(lv_event_get_user_data(e))->dismiss(); }, this, config.buttonWidth);
+        if (alternative)
+            ResultLayout::createButton(row, config.alternativeLabel, DisplayTheme::primary(), false, [](lv_event_t *e)
+                                       { auto *self = static_cast<StatusScreen *>(lv_event_get_user_data(e));
+                                         self->finish(self->config.onAlternative); }, this, config.buttonWidth);
     }
-    if (config.autoReturnMs)
+    if (config.autoReturnMs && config.countdown)
     {
         bar = ResultLayout::createCountdown(column);
     }
@@ -233,14 +244,21 @@ void StatusScreen::build()
 
 void StatusScreen::dismiss()
 {
+    finish(config.onDismiss);
+}
+
+void StatusScreen::finish(const std::function<void()> &callback)
+{
     if (dismissed)
     {
         return;
     }
     dismissed = true;
-    if (config.onDismiss)
+    // A copy: the callback may configure this screen anew.
+    const std::function<void()> run = callback;
+    if (run)
     {
-        config.onDismiss();
+        run();
     }
 }
 
@@ -258,7 +276,7 @@ void StatusScreen::loop()
     const uint32_t elapsed = millis() - shownAt;
     if (elapsed >= config.autoReturnMs)
     {
-        dismiss();
+        finish(config.onTimeout ? config.onTimeout : config.onDismiss);
         return;
     }
     // The countdown bar moves in coarse steps; no animation on the software renderer.

@@ -208,6 +208,7 @@ void API::onUsageStats(JsonObject data)
             stats.meters.push_back(std::move(reading));
         }
     }
+    readSessionCost(usage["cost"], stats.cost);
     usageStatsCallback(stats);
 }
 
@@ -435,9 +436,11 @@ void API::onResourceList(JsonObject data)
             dst.flowButtonCount = fbIdx;
         }
 
+        readResourcePrice(resource["price"], dst.price);
         count++;
     }
 
+    result.billingCurrency = data["payload"]["billing"]["currency"] | "";
     result.count = count;
     this->resourceListUpdateCallback(result);
 }

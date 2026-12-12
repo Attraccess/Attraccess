@@ -34,7 +34,7 @@ void ResourceDetailsScreen::init()
    }, [this] {
       if (!this->actionInProgress && this->buttonClickCallback)
          this->buttonClickCallback({this, BUTTON_CLICK_TYPE_BACK, {}});
-   });
+   }, [this] { if (!this->actionInProgress && this->billingCallbacks.onOpenBalance) this->billingCallbacks.onOpenBalance(); });
    sessionHeader.setUser(this->loginDisplayNameCache.empty() ? this->loginUsernameCache : this->loginDisplayNameCache);
 
    // Detail panels can exceed the display height, especially with many tutors: they scroll in the body.
@@ -139,6 +139,7 @@ void ResourceDetailsScreen::setUserDetails(UserDetails userDetails)
    this->userDetailsInitialized = true;
 
    sessionHeader.setUser(userDetails.displayName.empty() ? userDetails.username : userDetails.displayName);
+   sessionHeader.setCurrency(userDetails.billingCurrency);
 
    this->refreshAccessState();
    this->updateUsageStatsDisplay();
@@ -173,6 +174,7 @@ void ResourceDetailsScreen::destroy()
    this->sessionStartTimeLabel = nullptr;
    this->currentUser = nullptr;
    this->sessionControls = nullptr;
+   billingLine.detach();
    this->projectSelectionRow = nullptr;
    this->projectsButton = nullptr;
    this->projectsButtonLabel = nullptr;
@@ -535,6 +537,7 @@ void ResourceDetailsScreen::refreshAccessState()
    // The countdown and Extend follow who may stop the session (the own one, or a manager's force-stop).
    this->updateAutoEnd();
    this->updateProjectSwitch();
+   this->updateBillingLine();
    // Last: it follows which controls show.
    this->updateReportProblemButton();
    // A failure waiting for this refresh goes back on its button, if it still means the same.

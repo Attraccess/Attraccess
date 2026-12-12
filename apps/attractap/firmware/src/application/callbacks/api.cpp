@@ -17,6 +17,7 @@ void Application::setupApiCallbacks()
 {
 #ifdef HAS_LVGL_DISPLAY
   this->supervision.setup();
+  this->setupBillingCallbacks();
   this->api.onDeviceName(
       [this](std::string deviceName) {
 #ifdef DEMO_MODE

@@ -169,6 +169,7 @@ void ResourceDetailsScreen::createSessionControls()
    lv_obj_set_style_pad_row(this->sessionControls, 10, LV_PART_MAIN | LV_STATE_DEFAULT);
    lv_obj_set_style_pad_column(this->sessionControls, 10, LV_PART_MAIN | LV_STATE_DEFAULT);
 
+   this->createBillingLine();
    this->projectSelectionRow = lv_obj_create(this->sessionControls);
    lv_obj_remove_style_all(this->projectSelectionRow);
    lv_obj_set_width(this->projectSelectionRow, lv_pct(100));

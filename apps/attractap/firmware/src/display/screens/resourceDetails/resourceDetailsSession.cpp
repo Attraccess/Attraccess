@@ -40,12 +40,13 @@ void ResourceDetailsScreen::setUsageStats(const API::UsageStats &stats)
 
 void ResourceDetailsScreen::updateUsageStatsDisplay()
 {
+   if (this->ownsActiveUsage()) this->updateBillingLine();
    if (!this->usageStatsContainer) return;
    const bool visible = this->resourceCacheValid && this->resourceCache.hasActiveUsage &&
        this->resourceCache.activeUsageId && this->ownsActiveUsage();
    lv_obj_set_flag(this->usageStatsContainer, LV_OBJ_FLAG_HIDDEN, !visible);
    if (!visible) return;
-   const bool fresh = this->usageStatsValid && millis() - this->usageStatsReceivedAt < 25000;
+   const bool fresh = this->usageStatsValid && millis() - this->usageStatsReceivedAt < UsageStatsFreshMs;
    FirmwareI18n::Text consumption;
    if (fresh) {
       for (const auto &meter : this->usageStats.meters) {

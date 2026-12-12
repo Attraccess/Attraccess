@@ -33,6 +33,10 @@
 #include "screens/maintenance/maintenanceReasonScreen.hpp"
 #include "screens/networkStatus/networkStatusScreen.hpp"
 #include "screens/topUp/topUpScreen.hpp"
+#include "screens/topUp/topUpAmountsScreen.hpp"
+#include "screens/topUp/paymentWaitScreen.hpp"
+#include "screens/balance/balanceScreen.hpp"
+#include "screens/billingTable/billingTableScreen.hpp"
 #include "screens/forms/formsScreen.hpp"
 #include "screens/projectSelect/projectSelectScreen.hpp"
 #include "screens/projectChange/projectChangeModeScreen.hpp"
@@ -86,6 +90,10 @@ public:
     static MaintenanceReasonScreen maintenanceReasonScreen;
     static NetworkStatusScreen networkStatusScreen;
     static TopUpScreen topUpScreen;
+    static TopUpAmountsScreen topUpAmountsScreen;
+    static PaymentWaitScreen paymentWaitScreen;
+    static BalanceScreen balanceScreen;
+    static BillingTableScreen billingTableScreen;
     static FormsScreen formsScreen;
     static ProjectSelectScreen projectSelectScreen;
     static ProjectChangeModeScreen projectChangeModeScreen;

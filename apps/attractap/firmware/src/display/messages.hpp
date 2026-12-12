@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 #include "../state/language.hpp"
-#include "messages.catalog.project-switch.hpp"
+#include "messages.catalog.billing.hpp"
 
 // Firmware-owned text is identified independently of its displayed wording.
 namespace FirmwareI18n {
@@ -24,6 +24,7 @@ inline const char *messageText(Message id, const std::string &locale) {
     constexpr size_t formImagesEnd = sessionDurationEnd + sizeof(formImagesCatalog) / sizeof(formImagesCatalog[0]);
     constexpr size_t secureConversionEnd = formImagesEnd + sizeof(secureConversionCatalog) / sizeof(secureConversionCatalog[0]);
     constexpr size_t maintenanceEnd = secureConversionEnd + sizeof(maintenanceCatalog) / sizeof(maintenanceCatalog[0]);
+    constexpr size_t projectSwitchEnd = maintenanceEnd + sizeof(projectSwitchCatalog) / sizeof(projectSwitchCatalog[0]);
     const auto &entry = index < mainEntries        ? catalog[index]
                         : index < cardRelayEnd     ? cardRelayCatalog[index - mainEntries]
                         : index < networkStatusEnd ? networkStatusCatalog[index - cardRelayEnd]
@@ -33,7 +34,8 @@ inline const char *messageText(Message id, const std::string &locale) {
                         : index < formImagesEnd    ? formImagesCatalog[index - sessionDurationEnd]
                                                    : index < secureConversionEnd ? secureConversionCatalog[index - formImagesEnd]
                                                     : index < maintenanceEnd ? maintenanceCatalog[index - secureConversionEnd]
-                                                    : projectSwitchCatalog[index - maintenanceEnd];
+                                                    : index < projectSwitchEnd ? projectSwitchCatalog[index - maintenanceEnd]
+                                                    : billingCatalog[index - projectSwitchEnd];
     return Language::text(entry.en, entry.de, locale);
 }
 
@@ -112,6 +114,9 @@ inline Text knownReaderError(const std::string &code) {
     if (code == "INVALID_AMOUNT") return Message::ErrorInvalidAmount;
     if (code == "NO_SUMUP_TERMINALS_AVAILABLE") return Message::ErrorNoSumupTerminalsAvailable;
     if (code == "SUMUP_TOPUP_FAILED") return Message::ErrorSumupTopupFailed;
+    if (code == "TOPUP_IN_PROGRESS") return Message::ErrorTopUpInProgress;
+    if (code == "BILLING_NOT_LICENSED") return Message::ErrorSumupNotEnabled;
+    if (code == "BILLING_UNAVAILABLE") return Message::NotAvailable;
     if (code == "CARD_MISMATCH") return Message::ErrorCardMismatch;
     if (code == "NO_MASS_INTRODUCTION_IN_PROGRESS") return Message::ErrorNoMassIntroductionInProgress;
     if (code == "MASS_INTRODUCTION_FAILED") return Message::ErrorMassIntroductionFailed;

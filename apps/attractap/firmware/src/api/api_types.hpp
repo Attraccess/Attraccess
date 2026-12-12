@@ -6,7 +6,9 @@
 #include <cstddef>
 #include <cstring>
 
-struct ApiResources
+#include "billing_types.hpp"
+
+struct ApiResources : public ApiBillingTypes
 {
     static constexpr size_t MAX_RESOURCES = 10;
     static constexpr size_t MAX_LISTED_SESSIONS = 16;
@@ -159,6 +161,8 @@ struct ResourceBrief
         std::vector<std::string> introducerDisplayNames;
         uint8_t flowButtonCount;
         FlowButton flowButtons[MAX_FLOW_BUTTONS];
+        // What it costs the signed-in person; unknown for free resources and while signed out.
+        ResourcePrice price;
     };
 
 // What screens show as the resource's status. Screens never rank the facts themselves.
@@ -197,7 +201,16 @@ struct ResourceList
         uint16_t count;
         char authenticatedUsername[MAX_USERNAME_LEN] = {};
         char authenticatedDisplayName[MAX_DISPLAY_NAME_LEN] = {};
+        // The currency code ("EUR") when the signed-in person gets balance, prices and top-up here; empty without the
+        // billing license, with an older server and while signed out.
+        std::string billingCurrency;
         ResourceBrief items[MAX_RESOURCES];
+        // Drops what only the signed-in person may see of their money.
+        void forgetBilling()
+        {
+            billingCurrency.clear();
+            for (ResourceBrief &item : items) item.price = {};
+        }
     };
 
 struct Project
@@ -231,6 +244,7 @@ struct UsageStats
             std::string formattedRate;
         };
         std::vector<MeterValue> meters;
+        SessionCost cost;
     };
 
 struct ActionResult {

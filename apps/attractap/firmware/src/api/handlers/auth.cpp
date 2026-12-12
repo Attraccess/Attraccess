@@ -65,6 +65,8 @@ void API::sendFirmwareInfo()
     if (traits.hasNfc) event["data"]["payload"]["capabilities"]["sessionDuration"] = true;
     // "Change project" on the running session (ATT-1421): the touch readers.
     if (traits.hasNfc) event["data"]["payload"]["capabilities"]["projectSwitch"] = true;
+    // Balance, prices, running cost and top-up with its result (ATT-1570): the touch readers.
+    if (traits.hasNfc) event["data"]["payload"]["capabilities"]["billing"] = true;
     // This reader renders image form fields as a QR code for the phone (ATT-879). Readers without a display never get them.
     event["data"]["payload"]["capabilities"]["formImages"] = true;
 #endif

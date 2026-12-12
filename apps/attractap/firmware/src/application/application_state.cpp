@@ -454,8 +454,11 @@ void Application::renderResourceState()
   // changes (logout, timeout, ...). The session timeout above keeps running meanwhile.
   if (this->statusHeld && !Display::transientActive()) this->statusHeld = false;
   if (this->statusHeld && this->routingKey() == this->statusHoldKey) return;
-  // The top-up screen owns the reader while someone is signed in.
-  if (this->state == APPLICATION_STATE_TOP_UP && this->unlocked) return;
+  // The balance, price, cost and top-up pages own the reader while someone is signed in.
+  if (this->state == APPLICATION_STATE_TOP_UP && this->unlocked) {
+    this->tickBilling();
+    return;
+  }
   // A status screen left without a screen to return to: show what the state dictates.
   const bool reroute = this->rerouteRequested;
   this->rerouteRequested = false;

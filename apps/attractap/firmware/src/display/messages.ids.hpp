@@ -310,6 +310,16 @@ enum class Message {
     SinceLastSplitGoesToNoProject, TimeSoFarStaysOn, TimeSoFarStaysWithoutProject,
     ErrorSessionChangeInProgress, ErrorSessionChangeInterrupted, ErrorSessionNotActive, ErrorNotAllowedToEndSession,
     ErrorSwitchSessionChanged,
+    MyBalance, CurrentBalance, TopUpBalance, BalanceIsNegative, RunningSessionsNotDeducted, NoTopUpAtThisReader,
+    Price, PricePerMinuteShort, PricePerOperatingMinuteShort, PriceJoin, PriceAndMore, PriceByMeter,
+    PriceByExtraItems, PriceSeeDetails, PriceWithFactor, Prices, PricePerUse, PricePerMinute, PricePerOperatingMinute,
+    PricePerMeterUnit, ExtraItem, MoreRows, FactorOnPrices, StartedMinutesCountInFull, KnownDuringUseOnly, CostSoFar,
+    CostAbout, CostMinutes, CostMeter, CostMeterShare, CostFactor, CostEstimated, CostIsAnEstimate, CostNotIncluded,
+    CostOperatingTime, ListJoin, CostMoreParts, CostShareProvisional, CostNamedShareProvisional, CostAfterUse,
+    CostSinceSplit, CostEarlierPartsCharged, Sentences, BalanceLine, OtherAmount, OtherAmountHint, SendingTopUp,
+    TopUpToContinue, ErrorTopUpInProgress, PayAtTheTerminal, AmountAtNamedTerminal, AmountAtTerminal,
+    WaitingForPayment, ToppedUp, AmountIsOnYourAccount, NewBalance, NotPaid, PaymentCancelledOrDeclined, Again,
+    PaymentStillOpen, PaymentWillAppear,
     Count
 };
 struct Entry { Message id; const char *de; const char *en; };
