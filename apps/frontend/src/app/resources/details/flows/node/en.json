@@ -24,6 +24,9 @@
     "genericConfig": {
       "overridableByInput": "Overridable by input: {{fieldName}}",
       "selectAvailableOption": "Select an available option.",
+      "refreshing": "Refreshing the settings…",
+      "refreshFailed": "The settings could not be refreshed. Please try again.",
+      "retry": "Try again",
       "createMqttServer": "Create MQTT server",
       "duration": {
         "unit": "Unit",

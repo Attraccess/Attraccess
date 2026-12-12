@@ -17,7 +17,7 @@ export const configProperty = (schema: ResourceFlowNodeSchemaDto) => {
   return { ...configSchema, type: 'object' } as Property<unknown>;
 };
 
-/** Dropping a choice can withdraw the ones below it: device, part, value, condition. */
+/** Dropping a choice can withdraw the ones below it, level by level; the bound only stops a schema that never settles. */
 const MAX_SCHEMA_PASSES = 5;
 
 export interface Props {
@@ -38,7 +38,7 @@ export function NodeEditor(props: Props) {
 
   const [data, setData] = useState<Record<string, unknown>>(currentData?.data ?? {});
   const [resolvedSchema, setResolvedSchema] = useState(schema);
-  const [schemaError, setSchemaError] = useState<string>();
+  const [hasSchemaError, setHasSchemaError] = useState(false);
   const [isResolvingSchema, setIsResolvingSchema] = useState(false);
   const resolveNodeSchema = useResolveFlowNodeSchema(owner);
   const schemaRequest = useRef(0);
@@ -82,7 +82,7 @@ export function NodeEditor(props: Props) {
       canSave.current = false;
       const request = ++schemaRequest.current;
       setIsResolvingSchema(true);
-      setSchemaError(undefined);
+      setHasSchemaError(false);
 
       try {
         for (let pass = 1, nextConfig = config; pass <= MAX_SCHEMA_PASSES; pass += 1) {
@@ -105,7 +105,7 @@ export function NodeEditor(props: Props) {
         canSave.current = true;
       } catch {
         if (request === schemaRequest.current) {
-          setSchemaError('Unable to refresh this plugin configuration. Please try again.');
+          setHasSchemaError(true);
         }
       } finally {
         if (request === schemaRequest.current) setIsResolvingSchema(false);
@@ -118,7 +118,7 @@ export function NodeEditor(props: Props) {
     (config: Record<string, unknown>) => {
       invalidateRequest();
       setIsResolvingSchema(true);
-      setSchemaError(undefined);
+      setHasSchemaError(false);
       schemaResolutionTimeout.current = setTimeout(() => {
         schemaResolutionTimeout.current = undefined;
         void resolveSchema(config);
@@ -135,7 +135,7 @@ export function NodeEditor(props: Props) {
       offeredRef.current = {};
       setData(initial);
       setResolvedSchema(schema);
-      setSchemaError(undefined);
+      setHasSchemaError(false);
       setIsResolvingSchema(schema.configSchema.dynamic === true);
       if (schema.configSchema.dynamic === true) void resolveSchema(initial);
       else canSave.current = true;
@@ -181,17 +181,21 @@ export function NodeEditor(props: Props) {
 
         <DrawerBody className="flex flex-col gap-2">
           <Form onSubmit={onFormSubmit} ref={formRef} className="flex flex-col gap-4">
-            {schemaError ? (
+            {hasSchemaError ? (
               <p role="alert" className="text-sm text-danger">
-                {schemaError}
+                {t('nodes.genericConfig.refreshFailed')}
               </p>
             ) : null}
-            {schemaError ? (
+            {hasSchemaError ? (
               <Button type="button" variant="secondary" onPress={() => void resolveSchema(dataRef.current)}>
-                Retry
+                {t('nodes.genericConfig.retry')}
               </Button>
             ) : null}
-            {isResolvingSchema ? <p className="text-sm text-default-500">Refreshing configuration...</p> : null}
+            {isResolvingSchema ? (
+              <p role="status" className="text-sm text-default-500">
+                {t('nodes.genericConfig.refreshing')}
+              </p>
+            ) : null}
             {resourceId !== undefined && resolvedSchema.type.includes('.resource.metering.') && (
               <MeterSelector
                 resourceId={resourceId}
@@ -234,7 +238,7 @@ export function NodeEditor(props: Props) {
             onPress={onSave}
             isDisabled={
               isResolvingSchema ||
-              !!schemaError ||
+              hasSchemaError ||
               !isValueValid(configProperty(resolvedSchema), data, true) ||
               (isLinkOut && linkOutIncomplete(data as LinkOutData))
             }
