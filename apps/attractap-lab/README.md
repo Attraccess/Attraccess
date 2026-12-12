@@ -568,6 +568,11 @@ stack, so the other floors hold with and without `HIL_BLE` (numbers in
 `heap_floors.py`). The OTA download measures the same marks in `ota-update.json`. `HIL_RAM_ITERATIONS` scales the loops (default
 20). Results of every run are in `ram-<workload>.json` and `reader-heap.jsonl`.
 
+**Billing (`test_z_billing.py`).** Prices, balance, three top-ups and the running
+cost by touch, with a screenshot of each screen (`billing-<name>.png`) and a heap
+window (`ram-billing.json`). The API's SumUp is replaced in every run
+(`hil/fake-sumup.cjs`, loaded by `run.sh`): no lab run can start a real payment.
+
 `test_touch_controller_answers` (`test_hardware.py`) checks that the GT911 answers
 its polling (register reads grow, none fail).
 

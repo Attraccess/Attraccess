@@ -20,6 +20,7 @@
 # The API runs with the real-cards/wiretap.cjs preload (NODE_OPTIONS); WIRETAP_FILE
 # (hil-artifacts/wiretap.jsonl, started fresh per run) holds the plaintext reader conversation
 # the wire fixture reads. It records card APDUs in full: lab evidence only, never commit it.
+# The same way fake-sumup.cjs answers every request to SumUp: no lab run can start a real payment.
 #
 # READER_PROFILE=secure-lab runs on the Secure Boot lab reader (default place
 # attractap-touch-v2-secure-1; README "Secure lab reader"): the reader image is
@@ -294,7 +295,7 @@ fi
 # Own process group, so the trap stops pnpm and the API it spawned. NODE_OPTIONS reaches the API
 # process through pnpm serve and nx (the preload also loads, harmlessly, into those tools).
 set -m
-(cd "$ROOT" && PORT="$API_PORT" NODE_OPTIONS="--require $WIRETAP_PRELOAD" \
+(cd "$ROOT" && PORT="$API_PORT" NODE_OPTIONS="--require $WIRETAP_PRELOAD --require $HERE/fake-sumup.cjs" \
   exec pnpm serve --only=api >"$WORK/api.log" 2>&1) &
 api_pid=$!
 set +m

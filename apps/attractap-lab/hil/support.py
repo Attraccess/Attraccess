@@ -178,7 +178,8 @@ class Api:
         try:
             with urllib.request.urlopen(request, timeout=timeout) as response:
                 text = response.read().decode()
-                return response.status, json.loads(text) if text else None
+                is_json = "json" in response.headers.get("Content-Type", "")
+                return response.status, json.loads(text) if text and is_json else text or None
         except urllib.error.HTTPError as error:
             text = error.read().decode()
             try:
