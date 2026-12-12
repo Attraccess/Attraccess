@@ -2,7 +2,6 @@
 // its storage to it and creates the fabric, virtual devices and a second controller. Everything runs over loopback
 // mDNS with random credentials and its own ports and directories, so the specs are parallel-safe. The setup codes only
 // ever travel in request bodies.
-import type { PluginBleContext } from '@attraccess/plugins-backend-sdk';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -18,7 +17,7 @@ import {
 import { matterStorage } from '../backend/plugin-storage/access';
 import { MATTER_TABLES } from '../backend/plugin-storage/tables';
 import { MatterStorageService } from '../backend/storage/service';
-import { bootHost, type Host } from './host.test-utils';
+import { bootHost, type Host, type HostOptions } from './host.test-utils';
 import { freeTcpPort, startRig, type SidecarOptions, type SidecarRig } from './sidecar.test-utils';
 
 /** A user who may commission, share and remove, but not manage the plugin. */
@@ -122,7 +121,7 @@ export class Cleanup {
   }
 
   /** The plugin host attached to a real sidecar, with the fabric created through the plugin. */
-  async stack(options: SidecarOptions = {}, hostOptions: { ble?: PluginBleContext } = {}): Promise<Stack> {
+  async stack(options: SidecarOptions = {}, hostOptions: Pick<HostOptions, 'ble' | 'flows'> = {}): Promise<Stack> {
     const port = await freeTcpPort();
     let rig = await startRig(port, options);
     let host = await bootHost(hostOptions);
