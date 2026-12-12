@@ -87,7 +87,8 @@ export class Planner {
 
   /** Whether a booking (or the changed one) may take [start, start + minutes). */
   fits(start: Date, minutes: number): boolean {
-    const { old, now } = this.data;
+    const { old, now, settings } = this.data;
+    if (!settings.enabled) return false;
     const keepsStart = old?.startTime.getTime() === start.getTime();
     if (old?.running && (!keepsStart || start.getTime() + minutes * MINUTE_MS <= now.getTime())) return false;
     if (!keepsStart && (start.getTime() < this.earliest || start.getTime() > this.latest)) return false;

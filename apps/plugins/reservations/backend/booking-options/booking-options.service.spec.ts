@@ -74,6 +74,23 @@ describe('BookingOptionsService', () => {
       expect(await suggestions(30)).toContain('laterToday 06-01 19:30');
     });
 
+    it('never offers two times that overlap, also across midnight', async () => {
+      h.setNow(local('2026-06-01T17:30'));
+      expect(await suggestions()).toEqual([
+        'next 06-01 17:30',
+        'laterToday 06-01 18:30',
+        'tomorrow 06-01 00:00',
+        'tomorrow 06-02 12:00',
+      ]);
+      h.setNow(local('2026-06-01T23:30'));
+      expect(await suggestions()).toEqual([
+        'next 06-01 23:30',
+        'tomorrow 06-01 00:30',
+        'tomorrow 06-02 12:00',
+        'later 06-03 13:00',
+      ]);
+    });
+
     it('looks up to the last bookable day, however far that is', async () => {
       await h.enable(1, { maxAdvanceDays: 365, bookableHours: { sat: [{ start: '10:00', end: '11:00' }] } });
       await book(bob, '2026-06-06T10:00', '2026-06-06T11:00');
@@ -196,6 +213,13 @@ describe('BookingOptionsService', () => {
     });
   });
 
+  it('offers nothing while reservations are switched off', async () => {
+    await h.enable(1, { enabled: false });
+    expect((await dayPlan('2026-06-02')).starts).toEqual([]);
+    const { days } = await h.bookingOptions.month(alice, 1, { year: 2026, month: 6, durationMinutes: 60 });
+    expect(new Set(days.map(({ mark }) => mark))).toEqual(new Set(['none']));
+  });
+
   describe('month', () => {
     const marks = async (month: number, durationMinutes = 60) => {
       const plan = await h.bookingOptions.month(alice, 1, { year: 2026, month, durationMinutes });
@@ -305,6 +329,22 @@ describe('BookingOptionsService', () => {
         code: 'OVERLAP',
         nearestFree: { startTime: local('2026-06-02T19:00').toISOString() },
       });
+    });
+
+    it('is the closest one even when that is on the day before or after', async () => {
+      const nearest = (start: string) =>
+        h.bookingOptions.nearest(alice, 1, { start: local(start), durationMinutes: 60 });
+      await book(bob, '2026-06-02T20:00', '2026-06-03T00:00');
+      expect(await nearest('2026-06-02T23:00')).toEqual(local('2026-06-03T00:00'));
+      await book(bob, '2026-06-05T00:00', '2026-06-05T03:00');
+      expect(await nearest('2026-06-05T00:00')).toEqual(local('2026-06-04T23:00'));
+    });
+
+    it('is never the time the booking has already', async () => {
+      const mine = await book(alice, '2026-06-02T10:00', '2026-06-02T11:00');
+      await book(bob, '2026-06-02T11:00', '2026-06-02T12:00');
+      const query = { start: local('2026-06-02T10:30'), durationMinutes: 60, reservationId: mine.id };
+      expect(await h.bookingOptions.nearest(alice, 1, query)).toEqual(local('2026-06-02T09:45'));
     });
 
     it('goes to the closest other day when the day is full', async () => {

@@ -111,7 +111,7 @@ export class BookingOptionsService {
   private async suggest(subject: Subject, minutes: number): Promise<Suggestion[]> {
     const today = localDateOf(subject.now, subject.timeZone);
     const lastDay = lastDayOf(subject);
-    const collector = new SuggestionCollector(today, subject.timeZone);
+    const collector = new SuggestionCollector(today, subject.timeZone, minutes);
     let day = today;
     for (let size = FIRST_CHUNK_DAYS; compareLocalDates(day, lastDay) <= 0; size = CHUNK_DAYS) {
       const planner = await this.planner(subject, day, addLocalDays(day, size - 1));
@@ -159,7 +159,10 @@ export class BookingOptionsService {
     });
   }
 
-  /** The free start closest to a time that just turned out to be taken; null when there is none around. */
+  /**
+   * The free start closest to a time that just turned out to be taken, also across midnight; null when there is none
+   * around. The booking's own current time is no answer: the person asked for another one.
+   */
   async nearest(
     actor: ReservationActor,
     resourceId: number,
@@ -168,15 +171,28 @@ export class BookingOptionsService {
     const subject = await this.subject(actor, resourceId, query.reservationId);
     if (!subject.settings.enabled) return null;
     const { start, durationMinutes } = query;
+    const { old, timeZone } = subject;
+    const unchanged = (free: Date) =>
+      old !== undefined &&
+      free.getTime() === old.startTime.getTime() &&
+      durationMinutes * 60_000 === old.endTime.getTime() - old.startTime.getTime();
+    const away = (from: Date) => Math.abs(from.getTime() - start.getTime());
     const centre = localDateOf(start, subject.timeZone);
     for (const radius of NEAREST_RINGS) {
       const planner = await this.planner(subject, addLocalDays(centre, -radius), addLocalDays(centre, radius));
-      for (let away = 0; away <= radius; away += 1) {
-        const days = away === 0 ? [centre] : [addLocalDays(centre, away), addLocalDays(centre, -away)];
+      let best: Date | null = null;
+      for (let days = 0; days <= radius; days += 1) {
+        const seen = days === 0 ? [centre] : [addLocalDays(centre, days), addLocalDays(centre, -days)];
+        const free = seen.flatMap((day) => planner.freeStarts(day, durationMinutes)).filter((at) => !unchanged(at));
         // Of two starts equally far away the later one: "taken, next free" reads forward.
-        const found = closest(days.flatMap((day) => planner.freeStarts(day, durationMinutes)).reverse(), start);
-        if (found) return found;
+        const latestFirst = [...free, ...(best ? [best] : [])].sort((a, b) => b.getTime() - a.getTime());
+        best = closest(latestFirst, start);
+        const first = dayBounds(addLocalDays(centre, -days), timeZone).start;
+        const next = dayBounds(addLocalDays(centre, days + 1), timeZone).start;
+        // Enough once no start of a day not looked at yet can be closer.
+        if (best && away(best) < Math.min(away(first), away(next))) return best;
       }
+      if (best) return best;
     }
     return null;
   }
