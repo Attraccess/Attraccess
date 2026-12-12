@@ -26,9 +26,9 @@ namespace UiSelftest
         {
             return R"({"screenId":"selftestselftestselfte","revision":1,"resourceId":1,"owner":"selftest","serverNowMs":1,)"
                    R"("title":"Lasercutter reservieren","back":"close","body":{"t":"col","c":[{"t":"row","c":[)"
-                   R"({"t":"button","id":"a","icon":"previous","w":56,"variant":"secondary"},)"
+                   R"({"t":"button","id":"a","icon":"previous","text":"","w":56,"variant":"secondary"},)"
                    R"({"t":"button","id":"b","icon":"calendar","text":"Mi 15. Dez.","variant":"secondary"},)"
-                   R"({"t":"button","id":"c","icon":"next","w":56,"variant":"secondary"},)"
+                   R"({"t":"button","id":"c","icon":"next","text":"","w":56,"variant":"secondary"},)"
                    R"({"t":"button","id":"d","text":"Heute","w":76,"variant":"secondary"}]},)" +
                    widget + "]}}";
         }
