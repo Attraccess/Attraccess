@@ -188,15 +188,18 @@ describe('AttractapGateway reader UI messaging', () => {
       }
     });
 
-    it('drops reserved phase 7 types without a handler or an error', async () => {
+    it('hands taps and closed screens to the UI handler, and takes screens from nobody', async () => {
       const socket = fixture.createMockSocket({ id: 'ui-3', readerId: 1 });
-      for (const type of [
-        AttractapEventType.UI_ACTION,
-        AttractapEventType.UI_SCREEN_DISMISSED,
-        AttractapEventType.UI_SCREEN_OPEN,
-      ]) {
-        await expect(fixture.gateway.onClientEvent(new AttractapEvent(type, {}).data, socket)).resolves.toBeUndefined();
-      }
+      const send = (type: AttractapEventType) =>
+        fixture.gateway.onClientEvent(new AttractapEvent(type, {}).data, socket);
+      const action = jest.spyOn(gateway().uiHandler, 'handleAction');
+      const dismissed = jest.spyOn(gateway().uiHandler, 'handleScreenDismissed');
+      await expect(send(AttractapEventType.UI_ACTION)).resolves.toBeUndefined();
+      await expect(send(AttractapEventType.UI_SCREEN_DISMISSED)).resolves.toBeUndefined();
+      expect(action).toHaveBeenCalledTimes(1);
+      expect(dismissed).toHaveBeenCalledTimes(1);
+      await expect(send(AttractapEventType.UI_SCREEN_OPEN)).rejects.toThrow();
+      await expect(send(AttractapEventType.UI_SCREEN_CLOSE)).rejects.toThrow();
     });
   });
 
