@@ -344,6 +344,8 @@ void Application::setupDisplayCallbacks()
         this->handleResourceDetailsButtonClick(evt);
       });
 
+  ManagePage::setLogoutCallback([this] { this->logoutReader(); });
+
   Display::resourceDetailsScreen.setProjectSelectionCallback(
       [this](uint32_t projectId, const std::string &projectName) {
         this->handleProjectSelection(projectId, projectName);

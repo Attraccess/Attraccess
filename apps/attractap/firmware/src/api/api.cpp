@@ -464,6 +464,8 @@ void API::processIncomingMessage(const char *buf, size_t len)
         return;
     }
 
+    if (this->handleMaintenanceEvent(eventType)) return;
+
     const bool isActionResponse = strcmp(eventType, "START_RESOURCE_USAGE_SESSION") == 0 ||
         strcmp(eventType, "STOP_RESOURCE_USAGE_SESSION") == 0 || strcmp(eventType, "EXTEND_RESOURCE_USAGE_SESSION") == 0 ||
         strcmp(eventType, "SWITCH_SESSION_PROJECT") == 0 || strcmp(eventType, "LOCK_DOOR") == 0 ||

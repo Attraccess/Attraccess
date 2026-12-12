@@ -168,6 +168,7 @@ void ResourceDetailsScreen::destroy()
    this->uiSlotHeader = nullptr;
    this->uiSlotBody = nullptr;
    this->uiSlotSession = nullptr;
+   this->manageButton = this->manageCountBadge = nullptr;
    this->resourceName = nullptr;
    this->resourceDescription = nullptr;
    this->sessionStartTimeLabel = nullptr;
