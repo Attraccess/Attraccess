@@ -5,6 +5,12 @@
 #include "../../shared/maintenanceCard.hpp"
 #include "../../shared/screenChrome.hpp"
 
+namespace
+{
+    // Of 440 px, beside the wider main button.
+    constexpr int32_t SecondaryWidth = 180;
+}
+
 void ManageTextScreen::show(Config next, Shown what)
 {
     config = std::move(next);
@@ -87,8 +93,8 @@ void ManageTextScreen::buildButtons()
         if (primary) DisplayTheme::button(object);
         else DisplayTheme::secondaryButton(object);
         ReaderHeader::keepButtonInBounds(object);
-        lv_obj_set_size(object, 0, 50);
-        lv_obj_set_flex_grow(object, primary ? 4 : 3);
+        lv_obj_set_size(object, primary ? 0 : SecondaryWidth, 50);
+        if (primary || config.primary.label.empty()) lv_obj_set_flex_grow(object, 1);
         lv_obj_t *label = lv_label_create(object);
         lv_obj_set_style_text_font(label, &attractap_font_montserrat_latin1_18, LV_PART_MAIN);
         FirmwareI18n::setLabel(label, button.label);
