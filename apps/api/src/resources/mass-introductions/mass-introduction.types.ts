@@ -43,6 +43,25 @@ export interface MassIntroductionReader {
   state: MassIntroductionReaderState;
 }
 
+/** Who joined, as a reader shows it. */
+export type MassIntroductionReaderParticipant = Pick<MassIntroductionParticipant, 'displayName' | 'alreadyIntroduced'>;
+
+/** What a reader needs to admit people by phone too, for a session that was started at it. */
+export interface MassIntroductionReaderStart {
+  /** The reader's own number for its request, so it recognizes the start it asked for. */
+  requestId?: number;
+  /** Null without a configured public address: then only cards can join. */
+  joinUrl: string | null;
+  codes: string[];
+  firstCodeEndsAt: number;
+}
+
+/** How a session started at the reader went, for the reader's summary. */
+export interface MassIntroductionReaderSummary {
+  participantCount: number;
+  participants: MassIntroductionReaderParticipant[];
+}
+
 /**
  * Port for showing a mass-introduction scan screen on an Attractap reader.
  *
@@ -64,8 +83,19 @@ export interface MassIntroductionReaderPort {
     introducerUsername: string;
     introducerDisplayName: string;
     expiresAt: Date;
+    atReader?: MassIntroductionReaderStart;
   }): Promise<{ readerName: string }>;
 
+  /** Somebody joined by phone a session started at this reader. Never throws. */
+  joined(
+    params: { readerId: number; sessionId: string; participantCount: number } & MassIntroductionReaderParticipant,
+  ): void;
+
   /** Returns the reader to its normal screen. Never throws. */
-  disarm(params: { readerId: number; sessionId: string; reason: MassIntroductionEndReason }): void;
+  disarm(params: {
+    readerId: number;
+    sessionId: string;
+    reason: MassIntroductionEndReason;
+    summary?: MassIntroductionReaderSummary;
+  }): void;
 }

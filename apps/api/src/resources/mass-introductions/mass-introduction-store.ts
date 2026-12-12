@@ -15,8 +15,16 @@ export interface StoredMassIntroduction {
   target: MassIntroductionTarget;
   introducer: MassIntroductionIntroducer;
   reader: MassIntroductionReader | null;
+  /** Started at the reader itself: nobody else has the QR code, so the session ends with the reader. */
+  startedAtReader?: boolean;
   createdAt: number;
   expiresAt: number;
+}
+
+/** A removed session with everybody who had joined it. */
+export interface EndedMassIntroduction {
+  session: StoredMassIntroduction;
+  participants: MassIntroductionParticipant[];
 }
 
 /**
@@ -32,8 +40,11 @@ export interface MassIntroductionStore {
     introducerId: number,
     target: Pick<MassIntroductionTarget, 'type' | 'id'>,
   ): Promise<StoredMassIntroduction[]>;
-  /** Removes the session; only the one caller that removed it gets it back, so a session ends exactly once. */
-  remove(sessionId: string): Promise<StoredMassIntroduction | null>;
+  /**
+   * Removes the session with its participants; only the one caller that removed it gets them back, so a session ends
+   * exactly once.
+   */
+  remove(sessionId: string): Promise<EndedMassIntroduction | null>;
   /** Binds the armed reader; false when the session ended meanwhile. */
   attachReader(sessionId: string, reader: MassIntroductionReader): Promise<boolean>;
   /** Marks the reader DETACHED; the session when it changed, null when it was not attached (or is gone). */
@@ -97,14 +108,15 @@ export class InMemoryMassIntroductionStore implements MassIntroductionStore {
     );
   }
 
-  async remove(sessionId: string): Promise<StoredMassIntroduction | null> {
+  async remove(sessionId: string): Promise<EndedMassIntroduction | null> {
     const session = this.sessions.get(sessionId);
     if (!session) return null;
+    const participants = Array.from(this.participantsBySession.get(sessionId)?.values() ?? []);
     this.sessions.delete(sessionId);
     this.idsByPublicId.delete(session.publicId);
     this.participantsBySession.delete(sessionId);
     for (const key of this.wrongCodes.keys()) if (key.startsWith(`${sessionId}|`)) this.wrongCodes.delete(key);
-    return session;
+    return { session, participants };
   }
 
   async attachReader(sessionId: string, reader: MassIntroductionReader): Promise<boolean> {

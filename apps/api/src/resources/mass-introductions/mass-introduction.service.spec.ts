@@ -23,7 +23,7 @@ describe('MassIntroductionService', () => {
   let groupIntroductions: { hasValidIntroduction: jest.Mock; grant: jest.Mock };
   let groupIntroducers: { isIntroducer: jest.Mock };
   let live: { emitToIntroducer: jest.Mock };
-  let readerPort: { arm: jest.Mock; disarm: jest.Mock };
+  let readerPort: { arm: jest.Mock; joined: jest.Mock; disarm: jest.Mock };
 
   const introducer = {
     id: 1,
@@ -64,7 +64,11 @@ describe('MassIntroductionService', () => {
     };
     groupIntroducers = { isIntroducer: jest.fn().mockResolvedValue(true) };
     live = { emitToIntroducer: jest.fn() };
-    readerPort = { arm: jest.fn().mockResolvedValue({ readerName: 'Entrance' }), disarm: jest.fn() };
+    readerPort = {
+      arm: jest.fn().mockResolvedValue({ readerName: 'Entrance' }),
+      joined: jest.fn(),
+      disarm: jest.fn(),
+    };
 
     const module = await Test.createTestingModule({
       providers: [
@@ -93,6 +97,84 @@ describe('MassIntroductionService', () => {
 
   afterEach(() => {
     jest.useRealTimers();
+  });
+
+  describe('started at the reader', () => {
+    const startAtReader = (dto: { resourceId?: number; resourceGroupId?: number } = { resourceId: 5 }) =>
+      service.start(introducer, { ...dto, readerId: 3 }, { appUrl: 'https://example.test', requestId: 8 });
+
+    it('gives the reader the address of the QR code and every code in order', async () => {
+      jest.useFakeTimers({ now: new Date('2026-01-01T12:00:04Z'), doNotFake: ['nextTick', 'setImmediate'] });
+      const session = await startAtReader();
+
+      const { atReader } = readerPort.arm.mock.calls[0][0];
+      expect(atReader.requestId).toBe(8);
+      expect(atReader.joinUrl).toBe(`https://example.test/resources/5?massIntroduction=${session.publicId}`);
+      expect(atReader.firstCodeEndsAt).toBe(session.codeRefreshAt.getTime());
+      for (const minutes of [0, 7, 14.9]) {
+        const at = Date.now() + minutes * 60_000;
+        const index = Math.floor((at - (atReader.firstCodeEndsAt - 15_000)) / 15_000);
+        await expect(
+          service.redeem(session.publicId, atReader.codes[index], { id: 100 + minutes, username: 'x' }, at),
+        ).resolves.toMatchObject({ alreadyIntroduced: false });
+      }
+    });
+
+    it('points a group at the resource overview, and has no address without a public one', async () => {
+      const group = await startAtReader({ resourceGroupId: 3 });
+      expect(readerPort.arm.mock.calls[0][0].atReader.joinUrl).toBe(
+        `https://example.test/resources?massIntroduction=${group.publicId}`,
+      );
+      await service.start(introducer, { resourceId: 6, readerId: 4 }, { appUrl: null });
+      expect(readerPort.arm.mock.calls[1][0].atReader.joinUrl).toBeNull();
+    });
+
+    it('tells the reader who joined by phone, but not who tapped a card there', async () => {
+      const session = await startAtReader();
+      await service.redeemCard(session.id, 3, bob);
+      expect(readerPort.joined).not.toHaveBeenCalled();
+
+      await scan(session, alice);
+      expect(readerPort.joined).toHaveBeenCalledWith({
+        readerId: 3,
+        sessionId: session.id,
+        displayName: 'alice',
+        alreadyIntroduced: false,
+        participantCount: 2,
+      });
+    });
+
+    it('ends for everybody with a summary when somebody ends it at the reader', async () => {
+      const session = await startAtReader();
+      await scan(session, alice);
+
+      await service.finishAtReader(session.id, 3);
+
+      expect(readerPort.disarm).toHaveBeenCalledWith({
+        readerId: 3,
+        sessionId: session.id,
+        reason: MassIntroductionEndReason.CANCELLED,
+        summary: { participantCount: 1, participants: [{ displayName: 'alice', alreadyIntroduced: false }] },
+      });
+      await expect(scan(session, bob)).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('ends when the reader is lost: nobody else has its QR code', async () => {
+      const session = await startAtReader();
+      await service.detachReader(session.id, 3);
+      await expect(scan(session, bob)).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('only takes the reader out of a session that was started on the web', async () => {
+      const session = await service.start(introducer, { resourceId: 5, readerId: 3 });
+      expect(readerPort.arm.mock.calls[0][0].atReader).toBeUndefined();
+
+      await service.finishAtReader(session.id, 3);
+
+      expect(readerPort.disarm).not.toHaveBeenCalled();
+      await scan(session, alice);
+      expect(readerPort.joined).not.toHaveBeenCalled();
+    });
   });
 
   it('requires exactly one target', async () => {
