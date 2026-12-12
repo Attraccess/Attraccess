@@ -76,6 +76,17 @@ describe('Matter trigger nodes', () => {
       });
     });
 
+    it('adds up small changes to the minimum change, whatever the device says about its health in between', async () => {
+      setPower(100);
+      save(MATTER_STATE_CHANGED_NODE_TYPE, { ...POWER, startWhen: 'any', minimumChange: 10 });
+      await boot();
+      for (const watts of [105, 109, 110]) {
+        await stream.watts(watts);
+        await stream.health('12', 'reachable');
+      }
+      expect(matterOf()).toMatchObject([{ value: 110, previousValue: 100, observation: 'live' }]);
+    });
+
     it('asks the sidecar for nothing per report', async () => {
       save(MATTER_STATE_CHANGED_NODE_TYPE, ABOVE);
       await boot();

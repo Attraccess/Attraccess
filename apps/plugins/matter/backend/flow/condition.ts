@@ -58,6 +58,9 @@ export function judge(
   const observation: Observation = live && memory ? 'live' : 'current';
   const allowed = observation === 'live' || startOnCurrent;
   if (rule.kind === 'any') {
+    // The known value once more (a device that answers again, a renewed subscription): changes are still measured from
+    // where they were, or a value that drifts slowly would never start anything.
+    if (memory && !live && value === memory.last) return { memory, start: null };
     // A first value has nothing it could differ from.
     const starts = memory !== null && allowed && changed(rule, memory.reference, value);
     const keeps = memory !== null && allowed && !starts && value !== null;
