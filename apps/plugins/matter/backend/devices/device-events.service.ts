@@ -58,6 +58,8 @@ export type LockChangeListener = (
   at: { fabricId?: string; nodeId: string; endpointId: number },
   source: LockChangeSource,
   observedAt: string,
+  /** By the sidecar's clock; `observedAt` may be the lock's own. */
+  receivedAt: string,
 ) => void;
 /** Whether a reported attribute is `COMMISSIONED_FABRICS`, the device's fabric (administrator) count. */
 export const isCommissionedFabrics = (payload: Pick<DeviceStatePayload, 'clusterId' | 'attributeId'>) =>
@@ -181,7 +183,8 @@ export class MatterDeviceEventService {
     );
     // Already applied.
     if (auditable === null) return;
-    this.bus.deviceEvent({ id: deviceEventId(payload), observation, event: payload });
+    const missed = auditable && observation !== 'live';
+    this.bus.deviceEvent({ id: deviceEventId(payload), observation, missed, event: payload });
     if (!auditable) return;
     // Only now, for an event that is history: a duplicate or priming event never waits for a device read.
     const facts = await this.originFacts(payload, key, receivedAt);
@@ -212,6 +215,7 @@ export class MatterDeviceEventService {
 
   /** The sidecar's report of a node's health: marks broken observation and records the health edges. */
   async ingestHealth(report: NodeHealth, receivedAt: string): Promise<void> {
+    this.bus.healthReport(report);
     const key = nodeKey(report.fabricId, report.nodeId);
     const wasActive = this.subscribed.get(key) === true;
     this.subscribed.set(key, report.subscriptionActive);
@@ -451,7 +455,8 @@ export class MatterDeviceEventService {
       CONCLUSIVE_ORIGINS.has(origin) || (origin === 'external_fabric' && facts.ownFabricIndex !== null);
     if (!conclusive) return;
     const source: LockChangeSource = origin === 'attraccess_command' ? 'attraccess' : 'external';
-    for (const listener of this.lockChangeListeners) listener(payload, source, payload.deviceTimestamp ?? receivedAt);
+    const observedAt = payload.deviceTimestamp ?? receivedAt;
+    for (const listener of this.lockChangeListeners) listener(payload, source, observedAt, payload.receivedAt);
   }
 
   /** Attraccess's own fabric index on the node, read once and kept; null (not kept) while it cannot be read. */

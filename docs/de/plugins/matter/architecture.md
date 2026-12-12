@@ -5,7 +5,7 @@
 > [!NOTE]
 > Nur verfügbar, wenn das Plugin **Matter** installiert ist. Siehe [Plugins installieren](plugins/installing-plugins.md).
 
-> **Was es gibt.** Einen versionierten Vertrag (Contract), einen eigenständigen Sidecar und ein Plugin, das sich sicher mit ihm verbindet, die Matter-Fabric in der Attraccess-Datenbank verwahrt, Geräte in Betrieb nimmt, sie [live](plugins/matter/data-model.md) anzeigt, ihren Verlauf ins Audit-Log schreibt und [direkte Befehle](plugins/matter/data-model.md#direkte-befehle) sendet. Flow-Nodes, Thread und Firmware-Updates folgen später (siehe [Wie es weitergeht](#wie-es-weitergeht)). Matter-Ein/Aus ist keine Maschinensicherheitssteuerung.
+> **Was es gibt.** Einen versionierten Vertrag (Contract), einen eigenständigen Sidecar und ein Plugin, das sich sicher mit ihm verbindet, die Matter-Fabric in der Attraccess-Datenbank verwahrt, Geräte in Betrieb nimmt, sie [live](plugins/matter/data-model.md) anzeigt, ihren Verlauf ins Audit-Log schreibt und [direkte Befehle](plugins/matter/data-model.md#direkte-befehle) sendet. [Flow-Knoten](plugins/matter/flow-node.md) steuern Geräte, starten Flows durch sie, lesen ihre Werte und warten auf sie. Thread und Firmware-Updates folgen später (siehe [Wie es weitergeht](#wie-es-weitergeht)). Matter-Ein/Aus ist keine Maschinensicherheitssteuerung.
 
 ## Plugin plus Sidecar
 
@@ -45,7 +45,7 @@ Weil der Sidecar ein getrennter Prozess ist, kann ein Absturz, Neustart oder Ver
 - Befehle werden nur im Arbeitsspeicher gehalten. Jedes Ergebnis geht ins Audit-Log. Ein Befehl wird nie automatisch wiederholt.
 - Audit-Einträge sind Momentaufnahmen, die für sich allein lesbar sind. Der [Verlauf](plugins/matter/data-model.md#verlauf) wird nur aus dem Audit-Log gelesen, auch für Geräte, die nicht mehr da sind.
 
-**Flows.** Matter-Geräte sind nicht mit Ressourcen verknüpft. Matter-Flow-Nodes, mit denen ein Flow ein Gerät verwenden kann, kommen in einem späteren Release; noch gibt es keine. Ein Flow-Node wird ein Gerät über seine Matter Unique ID (bei einem überbrückten Gerät über dessen Unique ID) und die Endpoint-Nummer bezeichnen, ersatzweise über die Node-ID.
+**Flows.** Matter-Geräte sind nicht mit Ressourcen verknüpft. Die einzige Verbindung sind die Einstellungen der [Matter-Flow-Knoten](plugins/matter/flow-node.md): Ein Knoten bezeichnet ein Gerät mit seiner Matter-Node-ID und ein Teil mit seiner Endpoint-Nummer, auch bei einem überbrückten Gerät, und wechselt nie von selbst zu einem anderen. Was ein Auslöser zuletzt bewertet hat und worauf gerade gewartet wird, steht nur im Arbeitsspeicher. Die Geräte, die Flows nennen, werden über den Ereignisstrom des Sidecars beobachtet; eine Meldung löst nie ein Auslesen aus.
 
 **Bewusst nirgends gespeichert:**
 
@@ -221,6 +221,6 @@ Das Plugin startet die Verbindung, ohne auf den Sidecar zu warten. **Ein fehlend
 ## Wie es weitergeht
 
 - [ATT-1000](https://linear.app/attraccess/issue/ATT-1000): Produktives Packaging und Deployment.
-- Spätere Matter-Feature-Tickets: die Matter-Flow-Nodes, das Türschloss-Profil, das Bridge-Modell, Thread und OTA. Für Thread und OTA antwortet der Sidecar weiterhin mit `unsupported_capability`.
+- Spätere Matter-Feature-Tickets: das Bridge-Modell, Thread und OTA. Für Thread und OTA antwortet der Sidecar weiterhin mit `unsupported_capability`.
 
 Siehe auch die [Betriebsanleitung](plugins/matter/operator.md).

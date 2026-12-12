@@ -1,8 +1,9 @@
-import type { CapabilityValueState } from './api';
+import type { Unit } from './types';
 
-/** How the UCUM-style unit codes of the catalogue read after the number (percent goes through `PERCENT`). */
-export const UNIT_SYMBOL: Record<Exclude<NonNullable<CapabilityValueState['unit']>, '%'>, string> = {
+/** How the UCUM-style unit codes of the catalogue read after a number. */
+export const UNIT_SYMBOL: Readonly<Record<Unit, string>> = {
   Cel: '°C',
+  '%': '%',
   W: 'W',
   V: 'V',
   mV: 'mV',

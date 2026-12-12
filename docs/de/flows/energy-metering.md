@@ -44,6 +44,8 @@ Messung starten → Zähler lesen oder zurücksetzen → Messung bereit
 Messwert abfragen → Zähler lesen → Zähler melden
 ```
 
+Bei einem Matter-Gerät mit Energiezähler liest der Knoten **Matter read state** den Zählerstand: siehe [Eine Sitzung nach einem Energiezähler abrechnen](plugins/matter/flow-node.md#eine-sitzung-nach-einem-energiezähler-abrechnen).
+
 In allen vier Knoten denselben Zähler auswählen. Bei einem Gesamtzähler muss **Messung bereit** den aktuellen **Basiswert** erhalten. Nur wenn der Start-Zweig den physischen Zähler auf null zurücksetzt, bleibt der Basiswert leer. Ein neuer Basiswert nach einem physischen Reset erhält den bereits erfassten Gesamtverbrauch.
 
 **Messwert abfragen** läuft regelmäßig, auch außerhalb von Sitzungen, und liest beim Sitzungsende den finalen Wert. Das Intervall `0` deaktiviert regelmäßige Abfragen. Zeitlimit, finale Versuche und Wiederholungsverzögerung steuern Fehlerfälle.
