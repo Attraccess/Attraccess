@@ -187,12 +187,13 @@ export const timeoutErrors = (config: Config): Errors =>
 
 // --- canvas preview --------------------------------------------------------------------------------
 
-/** A number as the language writes it, with its unit. */
+/** A number as the language writes it, with its unit: never split across two lines of the canvas. */
 function amount(value: unknown, unit: Unit | null): Text {
   const number = numberOf(value);
   if (number === null) return { en: '?', de: '?' };
   const text = (lang: string) =>
-    new Intl.NumberFormat(lang, { maximumFractionDigits: 6 }).format(number) + (unit ? ` ${UNIT_SYMBOL[unit]}` : '');
+    new Intl.NumberFormat(lang, { maximumFractionDigits: 6 }).format(number) +
+    (unit ? `\u00a0${UNIT_SYMBOL[unit]}` : '');
   return { en: text('en'), de: text('de') };
 }
 
@@ -220,8 +221,8 @@ export function startText(config: Config, offered: ValueRef | null): Text {
 }
 
 function secondsText(seconds: number): Text {
-  if (seconds % 3600 === 0) return sameText(`${seconds / 3600} h`);
-  return sameText(seconds % 60 === 0 ? `${seconds / 60} min` : `${seconds} s`);
+  if (seconds % 3600 === 0) return sameText(`${seconds / 3600}\u00a0h`);
+  return sameText(seconds % 60 === 0 ? `${seconds / 60}\u00a0min` : `${seconds}\u00a0s`);
 }
 
 export function waitText(config: Config, offered: ValueRef | null): Text {

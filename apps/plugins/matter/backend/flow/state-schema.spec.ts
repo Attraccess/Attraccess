@@ -166,14 +166,15 @@ describe('settings of the Matter state and event nodes', () => {
     }
   });
 
+  // A number stays on one line with its unit: the canvas rows are narrow.
   it('shows what was chosen on the canvas, also while only the chosen device is asked for', async () => {
     const rows = async (kind: MatterNodeKind, config: Record<string, unknown>) =>
       (await schema(kind, config, 'preview')).preview.map(({ value, translations }) => [value, translations.de.value]);
     expect((await rows('changed', { ...POWER, startWhen: 'above', limit: 1500.5 })).slice(3)).toEqual([
-      ['Rises above 1,500.5 W', 'Steigt über 1.500,5 W'],
+      ['Rises above 1,500.5\u00a0W', 'Steigt über 1.500,5\u00a0W'],
     ]);
     expect((await rows('wait', { ...POWER, value: 'onOff.on', equals: 'true', timeout: 120 }))[3][0]).toMatch(
-      /^Equals .*, up to 2 min$/,
+      /^Equals .*, up to 2\u00a0min$/,
     );
     expect((await rows('read', POWER))[3]).toEqual(['Device, now', 'Gerät, jetzt']);
     expect(await rows('health', { nodeId: '12' })).toEqual([
