@@ -74,13 +74,13 @@ These operations do not exist yet. Their keys are fixed now, so you can prepare 
 | Development overrides                           | `matter.devices.manage`                                   |
 | Live updates of the Thread network              | `thread.network.read`                                     |
 
-A command that the [Matter control flow node](plugins/matter/flow-node.md) sends needs no Matter key: the flow
-permissions apply. Sending the same command directly needs `matter.devices.command-direct`.
+What the [Matter flow nodes](plugins/matter/flow-node.md) do, sending a command or reading a value, needs no Matter key:
+the flow permissions apply. Sending the same command directly needs `matter.devices.command-direct`.
 
 > [!WARNING]
 > Flows are guarded by `resources.update` alone, like the WAGO plugin. Anyone who may edit a resource's flows or the
-> global flows can add the Matter control node. In its settings they see every Matter device of the fabric, and they
-> can make a flow lock or unlock any door lock without holding a Matter key. Grant `resources.update` only to people you
+> global flows can add the Matter nodes. In their settings they see every Matter device of the fabric, they can read
+> the values of every device through a flow, and they can make a flow lock or unlock any door lock without holding a Matter key. Grant `resources.update` only to people you
 > would also trust with the doors.
 
 ### Confirmation for direct commands
@@ -109,8 +109,9 @@ setup codes or Thread datasets. The [list of actions](plugins/matter/data-model.
 
 ## Upgrade notes
 
-Version 0.5.3 declares the host permission `TRIGGER_FLOWS`. The plugin uses it only to read which Matter control nodes
-the flows of a resource contain, for the resource page tile; it starts no flows. An administrator has to approve it
+Version 0.5.3 declares the host permission `TRIGGER_FLOWS`. The plugin uses it to find the Matter nodes in
+flows, for the resource page tile and to know which devices to watch, and to start the flows that begin with a Matter
+node. An administrator has to approve it
 when updating the plugin.
 
 Before the Matter plugin had its own keys, all Matter features needed `system.plugins.manage`. After the upgrade:

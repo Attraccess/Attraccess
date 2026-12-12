@@ -11,8 +11,9 @@ in der Datenbank von Attraccess. In Betrieb genommene Geräte werden live mit ih
 [Standard-Fähigkeitsprofilen](plugins/matter/profiles.md) (Schalter, Sensoren, Batterie, Energie) und normalisierten
 Werten aufgelistet. Benutzer mit `matter.devices.command-direct` können **Testbefehle** (Ein, Aus, Umschalten,
 Dimmstufe) von der Geräteseite oder über die API an ein Gerät senden; siehe
-[Direkte Befehle](plugins/matter/data-model.md#direkte-befehle). Flows steuern Geräte mit dem
-Knoten [Matter control](plugins/matter/flow-node.md). Ein/Aus ist keine Maschinensicherheitssteuerung.
+[Direkte Befehle](plugins/matter/data-model.md#direkte-befehle). Mit den
+[Matter-Flow-Knoten](plugins/matter/flow-node.md) steuern Flows Geräte, starten durch sie, lesen ihre Werte und warten
+auf sie, zum Beispiel um eine Sitzung nach einem Energiezähler abzurechnen. Ein/Aus ist keine Maschinensicherheitssteuerung.
 
 > [!WARNING]
 > **Das Löschen der Plugin-Daten löscht die Matter-Fabric endgültig.** Das Deinstallieren behält die Daten des Plugins
@@ -27,8 +28,8 @@ Knoten [Matter control](plugins/matter/flow-node.md). Ein/Aus ist keine Maschine
 
 - Attraccess 2.0 oder neuer und das Plugin `matter`, installiert wie unter
   [Plugins installieren](plugins/installing-plugins.md) beschrieben. Es benötigt die Berechtigungen `PLUGIN_STORAGE`
-  und `MANAGE_SECRETS`, `SEND_NOTIFICATIONS` und `READ_USERS` für Batteriehinweise sowie `TRIGGER_FLOWS`, mit der die
-  [Ressourcenseite](#auf-der-ressourcenseite) die Geräte findet, die die Flows einer Ressource nutzen. Version 0.5.3
+  und `MANAGE_SECRETS`, `SEND_NOTIFICATIONS` und `READ_USERS` für Batteriehinweise sowie `TRIGGER_FLOWS`, mit der
+  Geräte Flows starten und die [Ressourcenseite](#auf-der-ressourcenseite) die Geräte findet, die die Flows einer Ressource nutzen. Version 0.5.3
   fügt die letzten drei hinzu: Eine Administratorin oder ein Administrator muss sie beim Update bestätigen, denn
   automatische Updates installieren nie eine Version, die mehr Berechtigungen verlangt. Bis dahin bleibt die Instanz
   auf der alten Version.
@@ -47,7 +48,7 @@ Eine Admin-Seite unter **Geräte → Matter** in der Seitenleiste mit Tabs für 
 
 ## Auf der Ressourcenseite
 
-Verwenden die Flows einer Ressource einen Knoten [Matter control](plugins/matter/flow-node.md), bekommen Personen mit
+Verwenden die Flows einer Ressource einen [Matter-Flow-Knoten](plugins/matter/flow-node.md), bekommen Personen mit
 `resources.update` **und** `matter.devices.read` im Bereich **Betrieb dieser Maschine** ihrer
 [Detailseite](resources/resource-details.md) eine Kachel **Matter-Geräte**. Sie zeigt **Online**, **N von M offline**
 in Rot oder die Zahl der Probleme und nennt die Geräte. Ihr Link öffnet die Geräteseite, wenn die Ressource ein Gerät
