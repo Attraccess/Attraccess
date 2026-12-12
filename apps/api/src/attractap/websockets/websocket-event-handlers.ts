@@ -4,8 +4,10 @@ import type { CardConversationFailure, CardConversationService } from './card-co
 import type { CardDetectedRouter } from './card-detected.router';
 import type { AttractapCardHandler } from './handlers/card/card.handler';
 import type { AttractapCrashReportHandler } from './handlers/crash-report/crash-report.handler';
+import type { AttractapDocumentationHandler } from './handlers/documentation/documentation.handler';
 import type { AttractapFirmwareHandler } from './handlers/firmware/firmware.handler';
 import type { AttractapFormsHandler } from './handlers/forms/forms.handler';
+import type { AttractapIntroductionHandlers } from './handlers/introductions/introduction.handlers';
 import type { AttractapMaintenanceRequestHandler } from './handlers/maintenance/maintenance-request.handler';
 import type { AttractapMassIntroductionHandler } from './handlers/mass-introduction/mass-introduction.handler';
 import type { AttractapProjectSwitchHandler } from './handlers/session/project-switch.handler';
@@ -29,6 +31,8 @@ export interface EventHandlerDeps {
   sessionHandler: AttractapSessionHandler;
   projectSwitchHandler: AttractapProjectSwitchHandler;
   maintenanceRequestHandler: AttractapMaintenanceRequestHandler;
+  documentationHandler: AttractapDocumentationHandler;
+  introductionHandlers: AttractapIntroductionHandlers;
   billingHandler: AttractapBillingHandler;
   projectsHandler: AttractapProjectsHandler;
   supervisionHandler: AttractapSupervisionHandler;
@@ -110,6 +114,18 @@ export function buildEventHandlers(d: EventHandlerDeps): Record<AttractapEventTy
       d.sessionHandler.handleTriggerFlowButton(socket, eventData),
     [AttractapEventType.CREATE_MAINTENANCE_REQUEST]: (socket, eventData) =>
       d.maintenanceRequestHandler.handleCreateMaintenanceRequest(socket, eventData),
+    [AttractapEventType.GET_DOCUMENTATION]: (socket, eventData) =>
+      d.documentationHandler.handleGetDocumentation(socket, eventData),
+    [AttractapEventType.GET_DOCUMENTATION_IMAGE]: (socket, eventData) =>
+      d.documentationHandler.handleGetDocumentationImage(socket, eventData),
+    [AttractapEventType.REQUEST_INTRODUCTION]: (socket, eventData) =>
+      d.introductionHandlers.request.handleRequestIntroduction(socket, eventData),
+    [AttractapEventType.CONFIRM_INTRODUCTION_GRANT]: (socket, eventData) =>
+      d.introductionHandlers.grant.handleConfirm(socket, eventData),
+    [AttractapEventType.START_MASS_INTRODUCTION]: (socket, eventData) =>
+      d.introductionHandlers.massStart.handleStart(socket, eventData),
+    [AttractapEventType.MASS_INTRODUCTION_FINISH]: (socket, eventData) =>
+      d.massIntroductionHandler.handleFinish(socket, eventData),
     [AttractapEventType.BILLING_REQUEST_TOPUP]: (socket, eventData) =>
       d.billingHandler.handleBillingRequestTopup(socket, eventData),
     [AttractapEventType.FIRMWARE_REQUEST_CHUNK]: (socket, eventData) =>
@@ -144,6 +160,8 @@ export function buildEventHandlers(d: EventHandlerDeps): Record<AttractapEventTy
     [AttractapEventType.MASS_INTRODUCTION_CARD_AUTHENTICATION_DATA]: (socket, eventData) =>
       d.rejectServerEvent(socket, eventData),
     [AttractapEventType.MASS_INTRODUCTION_RESULT]: (socket, eventData) => d.rejectServerEvent(socket, eventData),
+    [AttractapEventType.MASS_INTRODUCTION_UPDATE]: (socket, eventData) => d.rejectServerEvent(socket, eventData),
+    [AttractapEventType.INTRODUCTION_GRANT_CARD]: (socket, eventData) => d.rejectServerEvent(socket, eventData),
     [AttractapEventType.MASS_INTRODUCTION_END]: (socket, eventData) => d.rejectServerEvent(socket, eventData),
     [AttractapEventType.ENROLL_NEW_CARD_GET_AVAILABLE_KEY_NO]: (socket, eventData) =>
       d.rejectServerEvent(socket, eventData),

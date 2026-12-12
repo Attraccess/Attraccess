@@ -14,8 +14,12 @@ describe('AttractapMassIntroductionHandler', () => {
   let attractapService: { findReaderById: jest.Mock };
   let cardOperations: { verifyCard: jest.Mock };
   let websocketService: { sockets: Map<string, AuthenticatedWebSocket> };
-  let resourceUsageService: { getActiveSession: jest.Mock };
-  let massIntroductionService: { setReaderPort: jest.Mock; redeemCard: jest.Mock; detachReader: jest.Mock };
+  let massIntroductionService: {
+    setReaderPort: jest.Mock;
+    redeemCard: jest.Mock;
+    detachReader: jest.Mock;
+    finishAtReader: jest.Mock;
+  };
 
   const makeSocket = (state: Partial<SocketState> = {}, id = 'socket-1'): AuthenticatedWebSocket =>
     ({
@@ -40,8 +44,9 @@ describe('AttractapMassIntroductionHandler', () => {
     }));
 
   const port = () => massIntroductionService.setReaderPort.mock.calls[0][0];
-  const arm = () =>
+  const arm = (atReader?: Record<string, unknown>) =>
     port().arm({
+      ...(atReader ? { atReader } : {}),
       readerId: READER_ID,
       allowedResourceIds: [42],
       sessionId: SESSION_ID,
@@ -70,7 +75,6 @@ describe('AttractapMassIntroductionHandler', () => {
       }),
     };
     websocketService = { sockets: new Map() };
-    resourceUsageService = { getActiveSession: jest.fn().mockResolvedValue(null) };
     massIntroductionService = {
       setReaderPort: jest.fn(),
       redeemCard: jest.fn().mockResolvedValue({
@@ -78,6 +82,7 @@ describe('AttractapMassIntroductionHandler', () => {
         participantCount: 1,
       }),
       detachReader: jest.fn(),
+      finishAtReader: jest.fn(),
     };
 
     handler = new AttractapMassIntroductionHandler();
@@ -85,7 +90,6 @@ describe('AttractapMassIntroductionHandler', () => {
       attractapService,
       cardOperations,
       websocketService,
-      resourceUsageService,
       massIntroductionService,
     });
     handler.onModuleInit();
@@ -184,11 +188,45 @@ describe('AttractapMassIntroductionHandler', () => {
       await expect(arm()).rejects.toBeInstanceOf(ConflictException);
     });
 
-    it('refuses a reader with a usage session in progress', async () => {
-      websocketService.sockets.set('a', makeSocket());
-      resourceUsageService.getActiveSession.mockResolvedValue({ id: 1 });
+    it('tells a reader that started it how people join by phone', async () => {
+      const socket = makeSocket();
+      websocketService.sockets.set('a', socket);
 
-      await expect(arm()).rejects.toBeInstanceOf(ConflictException);
+      await arm({
+        requestId: 12,
+        joinUrl: 'https://example.test/resources/42?massIntroduction=abc',
+        codes: ['111111', '222222'],
+        firstCodeEndsAt: Date.now() + 9_000,
+      });
+
+      const { payload } = sent(socket)[0];
+      expect(payload).toMatchObject({
+        startedAtReader: true,
+        requestId: 12,
+        joinUrl: 'https://example.test/resources/42?massIntroduction=abc',
+        codes: ['111111', '222222'],
+      });
+      expect(payload.codeChangesInMs).toBeGreaterThan(8_000);
+      expect(payload.codeChangesInMs).toBeLessThanOrEqual(9_000);
+    });
+
+    it('shows who joined by phone on the reader that shows the session', async () => {
+      const socket = makeSocket();
+      const other = makeSocket({}, 'socket-2');
+      websocketService.sockets.set('a', socket);
+      await arm();
+      websocketService.sockets.set('b', other);
+
+      const joined = {
+        sessionId: SESSION_ID,
+        displayName: 'Alex Novak',
+        alreadyIntroduced: false,
+        participantCount: 3,
+      };
+      port().joined({ readerId: READER_ID, ...joined });
+
+      expect(sent(socket).at(-1)).toEqual({ type: AttractapEventType.MASS_INTRODUCTION_UPDATE, payload: joined });
+      expect(sent(other)).toEqual([]);
     });
 
     it('releases the reader when it never acknowledges the start', async () => {
@@ -223,6 +261,51 @@ describe('AttractapMassIntroductionHandler', () => {
         type: AttractapEventType.MASS_INTRODUCTION_END,
         payload: { sessionId: SESSION_ID, reason: MassIntroductionEndReason.EXPIRED },
       });
+    });
+  });
+
+  describe('ending at the reader', () => {
+    const finish = (socket: AuthenticatedWebSocket, sessionId = SESSION_ID) =>
+      handler.handleFinish(socket, { type: AttractapEventType.MASS_INTRODUCTION_FINISH, payload: { sessionId } });
+
+    it('ends the session, whose summary reaches the reader once', async () => {
+      const socket = makeSocket();
+      websocketService.sockets.set('a', socket);
+      await arm();
+      const summary = { participantCount: 1, participants: [{ displayName: 'Alex Novak', alreadyIntroduced: false }] };
+      massIntroductionService.finishAtReader.mockImplementation(async () =>
+        port().disarm({
+          readerId: READER_ID,
+          sessionId: SESSION_ID,
+          reason: MassIntroductionEndReason.CANCELLED,
+          summary,
+        }),
+      );
+
+      await finish(socket);
+
+      expect(massIntroductionService.finishAtReader).toHaveBeenCalledWith(SESSION_ID, READER_ID);
+      expect(sent(socket).filter(({ type }) => type === AttractapEventType.MASS_INTRODUCTION_END)).toEqual([
+        {
+          type: AttractapEventType.MASS_INTRODUCTION_END,
+          payload: { sessionId: SESSION_ID, reason: MassIntroductionEndReason.CANCELLED, ...summary },
+        },
+      ]);
+    });
+
+    it('answers for a session that is gone without touching the one shown now', async () => {
+      const socket = makeSocket({ massIntroductionFlow: { sessionId: 'newer' } });
+
+      await finish(socket);
+
+      expect(massIntroductionService.finishAtReader).not.toHaveBeenCalled();
+      expect(socket.state.massIntroductionFlow).toEqual({ sessionId: 'newer' });
+      expect(sent(socket)).toEqual([
+        {
+          type: AttractapEventType.MASS_INTRODUCTION_END,
+          payload: { sessionId: SESSION_ID, reason: MassIntroductionEndReason.CANCELLED },
+        },
+      ]);
     });
   });
 

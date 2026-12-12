@@ -505,3 +505,27 @@ describe('card UIDs', () => {
     expect(isRandomUid(uid)).toBe(expected);
   });
 });
+
+describe('a card checked a moment ago', () => {
+  it('counts only while it is the same active card of the same enabled person and its kind is allowed', async () => {
+    const { operations, cards, settings, user } = setup();
+    const uid = NTAG213_UID;
+    const recheck = () => operations.recheckCard(uid, user.id);
+    await expect(recheck()).resolves.toEqual({ ok: false, error: 'CARD_NOT_FOUND' });
+
+    const card = { id: 1, uid, type: 'uid-only', key: null, keyNo: null, isActive: true, user: { ...user } };
+    cards.push(card as unknown as (typeof cards)[number]);
+    await expect(recheck()).resolves.toEqual({ ok: true });
+    settings.uidOnlyAllowed = false;
+    await expect(recheck()).resolves.toEqual({ ok: false, error: 'UID_ONLY_CARDS_DISABLED' });
+    settings.uidOnlyAllowed = true;
+
+    cards[0].isActive = false;
+    await expect(recheck()).resolves.toEqual({ ok: false, error: 'CARD_NOT_ACTIVE' });
+    cards[0].isActive = true;
+    cards[0].user = { ...user, isDisabled: true } as (typeof cards)[number]['user'];
+    await expect(recheck()).resolves.toEqual({ ok: false, error: 'CARD_NOT_ACTIVE' });
+    cards[0].user = { ...user, id: user.id + 1 };
+    await expect(recheck()).resolves.toEqual({ ok: false, error: 'CARD_NOT_FOUND' });
+  });
+});

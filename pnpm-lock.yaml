@@ -475,6 +475,9 @@ importers:
       lucide-react:
         specifier: ^1.73.0
         version: 1.73.0(@types/react@19.3.0)(react@19.3.1)
+      marked:
+        specifier: ^15.0.12
+        version: 15.0.12
       mjml:
         specifier: ^5.4.1
         version: 5.4.1(svgo@4.1.0)(terser@5.51.4)(typescript@7.0.2(patch_hash=fce7f0c87c92a81d33e044239497e3c1c78d2bf2400d5511ab8711f7f94cc084))
@@ -11246,6 +11249,11 @@ packages:
 
   marked@14.0.0:
     resolution: {integrity: sha512-uIj4+faQ+MgHgwUW1l2PsPglZLOLOT1uErt06dAPtx2kjteLAkbsd/0FiYg/MGS+i7ZKLb7w2WClxHkzOOuryQ==}
+    engines: {node: '>= 18'}
+    hasBin: true
+
+  marked@15.0.12:
+    resolution: {integrity: sha512-8dD6FusOQSrpv9Z1rdNMdlSgQOIP880DHqnohobOmYLElGEqAL/JvxvuxZO16r4HtjTlfPRDC1hbvxC9dPN2nA==}
     engines: {node: '>= 18'}
     hasBin: true
 
@@ -27599,6 +27607,8 @@ snapshots:
   markdown-table@3.1.0: {}
 
   marked@14.0.0: {}
+
+  marked@15.0.12: {}
 
   marked@18.2.1: {}
 
