@@ -227,6 +227,8 @@ If you are not introduced to a resource, its details name the introducers and of
 2. Tap **Einweisung anfragen**. A message is already written; tap it to change it (up to 500 characters).
 3. Tap **Anfrage senden** (Send request).
 
+![Details of a machine with the introducers and the button that asks for an introduction](../../_media/attractap/introduction-request.png)
+
 Your message goes to all introducers of the resource, into the same conversation that [asking in the web app](resources/introductions.md#asking-for-an-introduction) uses. They are notified, and you find their answers in Attraccess under **Messages**. The details then show when you last asked, and the button changes to **Erneut anfragen** (Ask again).
 
 If the request was not sent, the reader says so and keeps your text for **Nochmal** (Try again). After several requests in a short time, wait about a minute. If the resource has no introducer, the details say so; please contact the team.
@@ -239,6 +241,8 @@ If a resource has [documentation](resources/documentation.md), its details show 
 - Pictures appear in the text once they are loaded. Tap a picture, or the description of one the reader cannot show, to open the documentation on your phone.
 - **Aufs Handy** (On the phone) shows a QR code for the page in Attraccess. Tapping a link in the text shows a QR code for that link. If the resource has a link instead of a text, you always get its QR code.
 - A very long text ends with **Auf dem Handy weiterlesen** (Keep reading on the phone).
+
+![A chapter of the documentation with a safety note and the buttons Contents and Next](../../_media/attractap/documentation-chapter.png)
 
 While you read you stay signed in for **2 minutes** after the last touch. The reader warns you 15 seconds before it signs you out.
 
@@ -253,6 +257,8 @@ While you read you stay signed in for **2 minutes** after the last touch. The re
 3. Check the name on the screen and choose what the introduction is for: only this resource, or one of its groups.
 4. Tap **Einweisung geben**.
 
+![The person's name and the choice between the machine and its group](../../_media/attractap/introduction-give.png)
+
 The reader confirms with **Eingewiesen** (Introduced). Tap **Nächste Person** (Next person) to go on. Until you confirm, nothing is saved; **Andere Karte** (Other card) starts over. Without a card, the screen closes after 60 seconds.
 
 The reader refuses an unknown or blocked card and your own card. A [UID-only card](attractap/rfid-cards.md#uid-only-cards-insecure) works only while an administrator allows such cards. If the person is already introduced, the reader says so and changes nothing.
@@ -265,6 +271,8 @@ A mass introduction lets everybody who taps their card, or scans a QR code with 
 2. Choose the resource or one of its groups and tap **Starten** (Start). **You are signed out**, so nobody can use the reader in your name.
 3. Everybody taps their card, one after the other. The reader names each person it introduced. With the phone, people scan the QR code and confirm in Attraccess. The six-digit number beside the code changes every 15 seconds and is for people who have to type it.
 4. Tap **Beenden** (End). This ends the mass introduction everywhere, also for the QR code. The reader lists who took part; the list closes after 30 seconds.
+
+![The running mass introduction with QR code, six-digit number and the last card](../../_media/attractap/mass-introduction.png)
 
 > [!WARNING]
 > Anybody who taps a card or scans the code while the mass introduction runs is introduced without a further question. Stay at the reader, and end it when everybody is done.

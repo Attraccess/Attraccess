@@ -227,6 +227,8 @@ Sind Sie für eine Ressource nicht eingewiesen, nennen ihre Details die Einweise
 2. Tippen Sie auf **Einweisung anfragen**. Eine Nachricht ist schon vorbereitet; tippen Sie darauf, um sie zu ändern (höchstens 500 Zeichen).
 3. Tippen Sie auf **Anfrage senden**.
 
+![Details einer Maschine mit den Einweisern und der Schaltfläche Einweisung anfragen](../../_media/attractap/introduction-request.png)
+
 Ihre Nachricht geht an alle Einweiser der Ressource, in dieselbe Unterhaltung wie beim [Anfragen in der Web-App](resources/introductions.md#um-eine-einweisung-bitten). Die Einweiser werden benachrichtigt; ihre Antworten finden Sie in Attraccess unter **Nachrichten**. Die Details zeigen danach, wann Sie zuletzt gefragt haben, und die Schaltfläche heißt **Erneut anfragen**.
 
 Wurde die Anfrage nicht gesendet, sagt der Leser das und behält Ihren Text für **Nochmal**. Nach mehreren Anfragen in kurzer Zeit warten Sie bitte etwa eine Minute. Hat die Ressource keinen Einweiser, steht das in den Details; wenden Sie sich dann an das Team.
@@ -239,6 +241,8 @@ Hat eine Ressource eine [Dokumentation](resources/documentation.md), zeigen ihre
 - Bilder erscheinen im Text, sobald sie geladen sind. Tippen Sie auf ein Bild oder auf die Beschreibung eines Bildes, das der Leser nicht zeigen kann, um die Anleitung auf dem Handy zu öffnen.
 - **Aufs Handy** zeigt einen QR-Code für die Seite in Attraccess. Tippen Sie im Text auf einen Link, erscheint ein QR-Code für diesen Link. Ist bei der Ressource statt eines Textes ein Link hinterlegt, sehen Sie immer dessen QR-Code.
 - Ein sehr langer Text endet mit **Auf dem Handy weiterlesen**.
+
+![Ein Kapitel der Anleitung mit Sicherheitshinweis und den Schaltflächen Inhalt und Weiter](../../_media/attractap/documentation-chapter.png)
 
 Beim Lesen bleiben Sie nach der letzten Berührung **2 Minuten** angemeldet. 15 Sekunden vor der Abmeldung warnt der Leser.
 
@@ -253,6 +257,8 @@ Beim Lesen bleiben Sie nach der letzten Berührung **2 Minuten** angemeldet. 15 
 3. Prüfen Sie den Namen auf dem Bildschirm und wählen Sie, wofür die Einweisung gilt: nur diese Ressource oder eine ihrer Gruppen.
 4. Tippen Sie auf **Einweisung geben**.
 
+![Der Name der Person und die Wahl zwischen der Maschine und ihrer Gruppe](../../_media/attractap/introduction-give.png)
+
 Der Leser bestätigt mit **Eingewiesen**. Mit **Nächste Person** machen Sie weiter. Bis zur Bestätigung wird nichts gespeichert; **Andere Karte** beginnt von vorn. Ohne Karte schließt sich der Bildschirm nach 60 Sekunden.
 
 Eine unbekannte oder gesperrte Karte und Ihre eigene Karte lehnt der Leser ab. Eine [UID-only-Karte](attractap/rfid-cards.md#uid-only-karten-unsicher) funktioniert nur, solange ein Administrator solche Karten erlaubt. Ist die Person schon eingewiesen, sagt der Leser das und ändert nichts.
@@ -265,6 +271,8 @@ Bei einer Sammeleinweisung erhält 15 Minuten lang jede Person die Einweisung, d
 2. Wählen Sie die Ressource oder eine ihrer Gruppen und tippen Sie auf **Starten**. **Sie werden dabei abgemeldet**, damit niemand den Leser in Ihrem Namen benutzt.
 3. Alle legen nacheinander ihre Karte auf. Der Leser nennt jede Person, die er eingewiesen hat. Mit dem Handy scannt man den QR-Code und bestätigt in Attraccess. Die sechsstellige Zahl neben dem Code wechselt alle 15 Sekunden und ist für alle, die sie eintippen müssen.
 4. Tippen Sie auf **Beenden**. Damit endet die Sammeleinweisung überall, auch für den QR-Code. Der Leser zeigt, wer dabei war; die Liste schließt sich nach 30 Sekunden.
+
+![Die laufende Sammeleinweisung mit QR-Code, sechsstelliger Zahl und der letzten Karte](../../_media/attractap/mass-introduction.png)
 
 > [!WARNING]
 > Wer während der Sammeleinweisung eine Karte auflegt oder den Code scannt, wird ohne weitere Nachfrage eingewiesen. Bleiben Sie am Leser und beenden Sie sie, sobald alle fertig sind.
