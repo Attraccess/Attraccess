@@ -21,9 +21,6 @@ export type Reading = {
   lastKnown: { value: Value; observedAt: string | null } | null;
 };
 
-/** The `matter` object of the state changed, read and wait nodes: the contract other state nodes follow. */
-export type StateOutput = Reading & { capability: string; nodeId: string; endpointId: number; deviceName: string };
-
 const FRESHNESS: Record<HealthState, Freshness> = {
   reachable: 'fresh',
   sleeping: 'fresh',
@@ -33,46 +30,50 @@ const FRESHNESS: Record<HealthState, Freshness> = {
   unknown: 'unknown',
 };
 
+type Context = {
+  health: HealthState;
+  /** A bridge says it cannot reach the part: what it still answers for it is from its own memory. */
+  partUnreachable?: boolean;
+  /** The value itself was just reported or read, so it is fresh. */
+  confirmed?: boolean;
+  /** When the value's attribute was observed, null when nobody knows; by default the node's last report. */
+  observedAt?: string | null;
+  source?: ReadingSource;
+};
+
 function freshnessOf(
   offered: OfferedValue,
   state: CapabilityValueState,
-  health: HealthState,
-  confirmed: boolean,
+  { health, confirmed, partUnreachable }: Context,
 ): Freshness {
+  if (partUnreachable && !isComputed(offered.value)) return 'stale';
   // A value that just arrived is current, whatever the node's health said before it.
   if (confirmed) return 'fresh';
   if (offered.value.derive === 'reachable') return health === 'unreachable' ? 'fresh' : FRESHNESS[health];
   return isComputed(offered.value) ? state.freshness : FRESHNESS[health];
 }
 
-function reasonOf(state: CapabilityValueState, freshness: Freshness, health: HealthState): UnavailableReason | null {
+function reasonOf(
+  state: CapabilityValueState,
+  freshness: Freshness,
+  { health, partUnreachable }: Context,
+): UnavailableReason | null {
   if (state.value === null) return state.unknownReason ?? 'not_reported';
   if (freshness === 'fresh') return null;
-  return health === 'unreachable' ? 'device_unreachable' : 'stale';
+  return partUnreachable || health === 'unreachable' ? 'device_unreachable' : 'stale';
 }
 
-export function readingOf(
-  offered: OfferedValue,
-  state: CapabilityValueState,
-  context: {
-    health: HealthState;
-    /** The value itself was just reported or read, so it is fresh. */
-    confirmed?: boolean;
-    /** When the value's attribute was observed, when that is known better than from the node's last report. */
-    observedAt?: string | null;
-    source?: ReadingSource;
-  },
-): Reading {
-  const freshness = freshnessOf(offered, state, context.health, context.confirmed === true);
-  const reason = reasonOf(state, freshness, context.health);
-  const observedAt = context.observedAt ?? state.observedAt;
+export function readingOf(offered: OfferedValue, state: CapabilityValueState, context: Context): Reading {
+  const freshness = freshnessOf(offered, state, context);
+  const reason = reasonOf(state, freshness, context);
+  const observedAt = (context.observedAt === undefined ? state.observedAt : context.observedAt) || null;
   return {
     available: reason === null,
     value: reason === null ? state.value : null,
     unit: state.unit,
     observedAt,
     freshness,
-    stale: freshness === 'stale',
+    stale: freshness === 'stale' || reason === 'stale',
     quality: state.quality ?? (reason === null ? 'good' : null),
     source: isComputed(offered.value) ? 'derived' : (context.source ?? 'subscription'),
     reason,

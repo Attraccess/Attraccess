@@ -58,6 +58,8 @@ export type LockChangeListener = (
   at: { fabricId?: string; nodeId: string; endpointId: number },
   source: LockChangeSource,
   observedAt: string,
+  /** By the sidecar's clock; `observedAt` may be the lock's own. */
+  receivedAt: string,
 ) => void;
 /** Whether a reported attribute is `COMMISSIONED_FABRICS`, the device's fabric (administrator) count. */
 export const isCommissionedFabrics = (payload: Pick<DeviceStatePayload, 'clusterId' | 'attributeId'>) =>
@@ -453,7 +455,8 @@ export class MatterDeviceEventService {
       CONCLUSIVE_ORIGINS.has(origin) || (origin === 'external_fabric' && facts.ownFabricIndex !== null);
     if (!conclusive) return;
     const source: LockChangeSource = origin === 'attraccess_command' ? 'attraccess' : 'external';
-    for (const listener of this.lockChangeListeners) listener(payload, source, payload.deviceTimestamp ?? receivedAt);
+    const observedAt = payload.deviceTimestamp ?? receivedAt;
+    for (const listener of this.lockChangeListeners) listener(payload, source, observedAt, payload.receivedAt);
   }
 
   /** Attraccess's own fabric index on the node, read once and kept; null (not kept) while it cannot be read. */

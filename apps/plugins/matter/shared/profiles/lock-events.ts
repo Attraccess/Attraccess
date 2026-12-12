@@ -120,9 +120,6 @@ export const lockEventRef = (definition: Pick<LockEventDefinition, 'key'>): stri
 export const lockEventOf = (ref: unknown): LockEventDefinition | null =>
   LOCK_EVENT_DEFINITIONS.find((definition) => lockEventRef(definition) === ref) ?? null;
 
-export const lockEventById = (eventId: number): LockEventDefinition | null =>
-  LOCK_EVENT_DEFINITIONS.find((definition) => definition.id === eventId) ?? null;
-
 /** The readable fields of an event's data. A field the device left out, or a number without a known name, is null. */
 export function decodeLockEvent(
   definition: LockEventDefinition,

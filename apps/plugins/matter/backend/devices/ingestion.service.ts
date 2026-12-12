@@ -48,6 +48,8 @@ export class MatterIngestionService implements OnModuleInit, OnModuleDestroy {
   private missed: DeviceEventPayload[] = [];
   private warnedFull = false;
   private dropped = false;
+  /** A value or a health report was dropped: unlike an event, only a new snapshot brings it back. */
+  private lostReports = false;
 
   constructor(
     @Inject(PLUGIN_CONTEXT) private readonly context: PluginContext,
@@ -86,8 +88,8 @@ export class MatterIngestionService implements OnModuleInit, OnModuleDestroy {
       }),
       this.events.onRecoveryNeeded((nodes) => void this.recovery.recover(nodes)),
       // A LockOperation event that says who operated the lock gives its last change too.
-      this.events.onLockChange((at, source, observedAt) =>
-        this.observed.noteLockChange(at, source, observedAt, 'event'),
+      this.events.onLockChange((at, source, observedAt, receivedAt) =>
+        this.observed.noteLockChange(at, source, observedAt, 'event', receivedAt),
       ),
       connection.onEvent((event) => this.enqueue(event)),
     );
@@ -107,6 +109,7 @@ export class MatterIngestionService implements OnModuleInit, OnModuleDestroy {
     if (this.pending.length >= MAX_PENDING_EVENTS) {
       this.dropped = true;
       if (item.kind === 'history' && item.event.type === 'device.event') this.missed.push(item.event.payload);
+      else this.lostReports = true;
       if (!this.warnedFull) {
         this.warnedFull = true;
         this.context.logger.warn?.('Matter events arrive faster than they can be stored; some were dropped.');
@@ -183,6 +186,8 @@ export class MatterIngestionService implements OnModuleInit, OnModuleDestroy {
     } catch {
       this.context.logger.warn?.('Matter nodes could not be marked for event recovery.');
     }
+    if (this.lostReports) this.bus.reportsWereLost();
+    this.lostReports = false;
     void this.recovery.recover();
   }
 

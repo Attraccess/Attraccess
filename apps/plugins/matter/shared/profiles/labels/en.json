@@ -304,10 +304,10 @@
       "lockUserChange": "Lock user changed"
     },
     "eventFilters": {
-      "alarm": "Only this alarm",
-      "doorStateChange": "Only this door state",
-      "lockOperation": "Only this operation",
-      "lockOperationError": "Only this error"
+      "alarm": "Which alarm",
+      "doorStateChange": "Which door state",
+      "lockOperation": "Which operation",
+      "lockOperationError": "Which error"
     },
     "operationTypes": {
       "lock": "Lock",

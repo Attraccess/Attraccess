@@ -8,11 +8,12 @@ import { READ_DEADLINE_MS } from '../commands/read.service';
 import { MatterConnectionService } from '../connection/connection.service';
 import { MatterDeviceReadService, type LiveNode } from '../devices/live.service';
 import { MatterEndpointStateService } from '../devices/state.service';
-import { DEVICE_GONE, isGone } from './common-fields';
+import { DEVICE_GONE, hasLeft } from './common-fields';
 import { attributeKey, DeviceModel } from './device-model';
 import { DeviceReads, ReadTimeoutError } from './device-reads';
 import { isComputed, PART_GONE, VALUE_GONE, type OfferedValue } from './offers';
-import { unavailable, type Reading, type StateOutput, type UnavailableReason } from './reading';
+import { stateOutput, type StateOutput } from './output';
+import { unavailable, type Reading, type UnavailableReason } from './reading';
 import { targetOf, type Config, type Target } from './state-config';
 
 /** Why the device gave no answer. */
@@ -41,8 +42,10 @@ export class MatterStateReadService {
   async read(config: Config): Promise<StateOutput> {
     const target = targetOf(config);
     if (!target) throw new Error('The Matter read state node is not configured.');
+    // Looking the device up counts as well: it can take seconds when the device is slow.
+    const deadline = Date.now() + READ_DEADLINE_MS;
     const live = await this.nodeOf(target);
-    if (!live) return this.output(target, unavailable(null, 'sidecar_unavailable', target.offered.value.unit), null);
+    if (!live) return stateOutput(target, unavailable(null, 'sidecar_unavailable', target.offered.value.unit), null);
     const snapshot = await this.snapshotOf(live);
     const model = new DeviceModel(this.states, live, snapshot ?? emptySnapshot(live), '');
     const offered = model.offered(target.endpointId, target.ref);
@@ -52,16 +55,16 @@ export class MatterStateReadService {
     }
     const asksDevice = config.readFrom !== 'last' && !isComputed(offered.value);
     const reading = asksDevice
-      ? await this.fromDevice(target, offered, model)
+      ? await this.fromDevice(target, offered, model, deadline)
       : this.lastKnown(target, model, snapshot);
-    return this.output(target, reading, model);
+    return stateOutput(target, reading, model);
   }
 
   private async nodeOf(target: Target): Promise<LiveNode | null> {
     try {
       return await this.reads.node(target.nodeId);
     } catch (error) {
-      if (isGone(error)) throw new Error(DEVICE_GONE, { cause: error });
+      if (hasLeft(error)) throw new Error(DEVICE_GONE, { cause: error });
       if (error instanceof HttpException) return null;
       throw error;
     }
@@ -76,13 +79,19 @@ export class MatterStateReadService {
     return reading && snapshot ? reading : unavailable(reading, 'sidecar_unavailable');
   }
 
-  private async fromDevice({ nodeId, endpointId, ref }: Target, offered: OfferedValue, model: DeviceModel) {
+  private async fromDevice(
+    { nodeId, endpointId, ref }: Target,
+    offered: OfferedValue,
+    model: DeviceModel,
+    deadline: number,
+  ) {
     const before = model.reading(endpointId, ref);
     const missing = (reason: UnavailableReason) => ({ ...unavailable(before, reason), source: 'device_read' as const });
     const { clusterId, attributeId } = offered as { clusterId: number; attributeId: number };
+    const limitMs = Math.max(1, deadline - Date.now());
     let answer: AttributeReadResult;
     try {
-      answer = await this.deviceReads.read(nodeId, endpointId, { clusterId, attributeId }, READ_DEADLINE_MS);
+      answer = await this.deviceReads.read(nodeId, endpointId, { clusterId, attributeId }, limitMs);
     } catch (error) {
       return missing(failureReason(error));
     }
@@ -95,11 +104,6 @@ export class MatterStateReadService {
     if (reading?.available) return reading;
     // The device answered, but with nothing usable: say so, and what was known before.
     return { ...missing(reading?.reason ?? 'not_reported'), observedAt };
-  }
-
-  private output({ ref, nodeId, endpointId }: Target, reading: Reading, model: DeviceModel | null): StateOutput {
-    const deviceName = model?.nameOf(endpointId) ?? `Matter ${nodeId}`;
-    return { ...reading, capability: ref, nodeId, endpointId, deviceName };
   }
 }
 

@@ -1,9 +1,9 @@
 // Door lock events decoded for flows: stable keys in place of the wire's numbers, and nothing that was not asked for.
 import { localized, LOCK_EVENT_DEFINITIONS } from './index';
-import { decodeLockEvent, lockEventById, lockEventOf, lockEventRef } from './lock-events';
+import { decodeLockEvent, lockEventOf, lockEventRef } from './lock-events';
 
 const decode = (eventId: number, data: Record<string, unknown> | null) => {
-  const definition = lockEventById(eventId);
+  const definition = LOCK_EVENT_DEFINITIONS.find(({ id }) => id === eventId);
   return definition && decodeLockEvent(definition, data);
 };
 
@@ -24,7 +24,6 @@ describe('door lock events', () => {
       userIndex: 1,
       fabricIndex: null,
     });
-    expect(lockEventById(99)).toBeNull();
   });
 
   it('gives null for what the device left out or a number without a name', () => {

@@ -10,7 +10,7 @@ import { MatterDeviceReadService, type LiveNode } from '../devices/live.service'
 import { MatterObservedValues, type ActivityChange } from '../devices/observed.service';
 import { MatterEndpointStateService } from '../devices/state.service';
 import { PLUGIN_CONTEXT } from '../plugin-context';
-import { isGone } from './common-fields';
+import { hasLeft } from './common-fields';
 import { attributeKey, DeviceModel, type Arrival } from './device-model';
 
 /** Items held while a device's first snapshot is read, or while the trigger nodes are looked up. */
@@ -23,13 +23,15 @@ const AGGREGATOR = 0x000e;
 
 /** What a watcher is told after the model changed. `live`: the change was seen happening. */
 export type DeviceUpdate =
-  | { kind: 'loaded'; first: boolean }
+  /** The device was read as a whole. Reports that arrived meanwhile follow, then `verified`. */
+  | { kind: 'loaded' }
+  /** Every value is what the sidecar holds since the last (re)connect. */
+  | { kind: 'verified' }
   | { kind: 'report'; endpointId: number; arrival: Arrival; live: boolean }
   | { kind: 'activity'; endpointId: number; live: boolean }
   | { kind: 'health'; report: NodeHealth }
   | { kind: 'event'; event: MatterDeviceEvent }
-  | { kind: 'structure' }
-  | { kind: 'connection' };
+  | { kind: 'structure' };
 export type UpdateListener = (model: DeviceModel, update: DeviceUpdate) => void;
 
 type StreamItem =
@@ -39,7 +41,8 @@ type StreamItem =
   | { kind: 'event'; nodeId: string; event: MatterDeviceEvent };
 type Item =
   | StreamItem
-  | { kind: 'loaded'; nodeId: string; watched: Watched; live: LiveNode; snapshot: NodeStateSnapshot }
+  | { kind: 'loaded'; nodeId: string; watched: Watched; live: LiveNode; snapshot: NodeStateSnapshot; epoch: number }
+  | { kind: 'verified'; watched: Watched; epoch: number }
   | { kind: 'gone'; nodeId: string; watched: Watched }
   | { kind: 'reload' }
   | { kind: 'connection' }
@@ -55,10 +58,25 @@ type Watched = {
   again: boolean;
   waiting: StreamItem[];
   watchedSince: string | null;
+  /** The connection its values were last read over; older ones say nothing about what happened since. */
+  verified: number | null;
+  /** The attributes it had when last looked at, to notice a part a bridge dropped or added; null: not looked at yet. */
+  shape: string | null;
 };
+
+const shapeOf = ({ attributes }: NodeStateSnapshot): string => attributes.map(attributeKey).sort().join();
 
 const isStreamItem = (item: Item): item is StreamItem =>
   item.kind === 'report' || item.kind === 'health' || item.kind === 'activity' || item.kind === 'event';
+
+/** What a later snapshot makes up for. */
+const isReport = (item: Item): boolean => isStreamItem(item) && item.kind !== 'event';
+
+const isBridge = (model: DeviceModel | null): boolean =>
+  model?.node.endpoints.some(
+    ({ bridged, deviceTypes }) =>
+      bridged !== null || deviceTypes.some(({ deviceTypeId }) => deviceTypeId === AGGREGATOR),
+  ) ?? false;
 
 @Injectable()
 export class MatterDeviceWatchService implements OnModuleInit, OnModuleDestroy {
@@ -70,6 +88,8 @@ export class MatterDeviceWatchService implements OnModuleInit, OnModuleDestroy {
   private closed = false;
   private structureTimer: NodeJS.Timeout | undefined;
   private structureDirty = false;
+  /** Counts the connections to the sidecar, and the times the stream lost its place. */
+  private epoch = 0;
   /** Called before a stream item is applied; the trigger nodes are then known as they are saved now. */
   private gate: (() => Promise<void> | undefined) | undefined;
 
@@ -88,6 +108,7 @@ export class MatterDeviceWatchService implements OnModuleInit, OnModuleDestroy {
       this.bus.stateReports.subscribe((payload) => this.push({ kind: 'report', nodeId: payload.nodeId, payload })),
       this.bus.healthReports.subscribe((report) => this.push({ kind: 'health', nodeId: report.nodeId, report })),
       this.bus.deviceEvents.subscribe((event) => this.push({ kind: 'event', nodeId: event.event.nodeId, event })),
+      this.bus.reportsLost.subscribe(() => this.reload()),
       this.bus.changes.subscribe((change) => {
         if (change.kind === 'inventory') this.scheduleStructure();
       }),
@@ -97,9 +118,10 @@ export class MatterDeviceWatchService implements OnModuleInit, OnModuleDestroy {
     this.stops.push(
       ...subscriptions.map((subscription) => () => subscription.unsubscribe()),
       this.observed.onActivity((change) => this.push({ kind: 'activity', nodeId: change.nodeId, change })),
-      connection.onReconciliationRequired(() => this.push({ kind: 'reload' })),
+      connection.onReconciliationRequired(() => this.reload()),
+      // What the stream replays follows on its own; nothing says when that is complete, so everything is read again.
       connection.onStateChange((status) => {
-        if (status.state === 'connected') this.push({ kind: 'connection' });
+        if (status.state === 'connected') this.reload();
       }),
       () => clearInterval(retry),
     );
@@ -118,12 +140,17 @@ export class MatterDeviceWatchService implements OnModuleInit, OnModuleDestroy {
     return this.connectionService.connection.status().state === 'connected';
   }
 
+  /** Whether the model holds what the sidecar holds now, rather than what was known before an outage. */
+  isVerified(nodeId: string): boolean {
+    return this.connected && this.devices.get(nodeId)?.verified === this.epoch;
+  }
+
   onUpdate(listener: UpdateListener): () => void {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
   }
 
-  /** Runs `gate` before each stream item is applied. */
+  /** Runs `gate` before each stream item is applied, and waits for what it returns. */
   setGate(gate: () => Promise<void> | undefined): void {
     this.gate = gate;
   }
@@ -132,7 +159,17 @@ export class MatterDeviceWatchService implements OnModuleInit, OnModuleDestroy {
   watch(nodeId: string): () => void {
     let watched = this.devices.get(nodeId);
     if (!watched) {
-      watched = { nodeId, users: 0, model: null, loading: false, again: false, waiting: [], watchedSince: null };
+      watched = {
+        nodeId,
+        users: 0,
+        model: null,
+        loading: false,
+        again: false,
+        waiting: [],
+        watchedSince: null,
+        verified: null,
+        shape: null,
+      };
       this.devices.set(nodeId, watched);
       this.load(watched);
     }
@@ -154,11 +191,18 @@ export class MatterDeviceWatchService implements OnModuleInit, OnModuleDestroy {
 
   // --- the queue ---------------------------------------------------------------------------------
 
+  private reload(): void {
+    this.epoch += 1;
+    this.push({ kind: 'reload' });
+  }
+
   private push(item: Item): void {
     if (this.closed) return;
-    if (isStreamItem(item) && this.queue.length >= MAX_WAITING_ITEMS) {
+    if (isReport(item) && this.queue.length >= MAX_WAITING_ITEMS) {
       this.context.logger.warn?.('Matter reports arrive faster than flows can judge them; the values are read again.');
-      this.queue = [...this.queue.filter((waiting) => !isStreamItem(waiting)), { kind: 'reload' }];
+      // A value can be read again, an event cannot: those stay.
+      this.queue = this.queue.filter((waiting) => !isReport(waiting));
+      this.reload();
       return;
     }
     this.queue.push(item);
@@ -191,17 +235,15 @@ export class MatterDeviceWatchService implements OnModuleInit, OnModuleDestroy {
       const watched = this.devices.get(item.nodeId);
       if (!watched) return;
       if (watched.model && !watched.loading) return this.applyStream(watched.model, item);
-      if (watched.waiting.length < MAX_WAITING_ITEMS) watched.waiting.push(item);
+      if (item.kind === 'event' || watched.waiting.length < MAX_WAITING_ITEMS) watched.waiting.push(item);
       else watched.again = true;
       return;
     }
     if (item.kind === 'loaded') return this.finishLoad(item);
     if (item.kind === 'gone') return this.depart(item.watched);
     if (item.kind === 'structure') return this.restructure(item.nodes);
-    for (const watched of this.devices.values()) {
-      if (item.kind === 'reload' || !watched.model) this.load(watched);
-      if (item.kind === 'connection' && watched.model) this.notify(watched.model, { kind: 'connection' });
-    }
+    if (item.kind === 'verified') return this.verify(item.watched, item.epoch);
+    for (const watched of this.devices.values()) this.load(watched);
   }
 
   private notify(model: DeviceModel, update: DeviceUpdate): void {
@@ -241,13 +283,14 @@ export class MatterDeviceWatchService implements OnModuleInit, OnModuleDestroy {
       return;
     }
     watched.loading = true;
+    const { epoch } = this;
     void (async () => {
       try {
         const live = await this.reads.node(watched.nodeId);
         const snapshot = await this.states.snapshot(live);
-        this.push({ kind: 'loaded', nodeId: watched.nodeId, watched, live, snapshot });
+        this.push({ kind: 'loaded', nodeId: watched.nodeId, watched, live, snapshot, epoch });
       } catch (error) {
-        if (isGone(error)) this.push({ kind: 'gone', nodeId: watched.nodeId, watched });
+        if (hasLeft(error)) this.push({ kind: 'gone', nodeId: watched.nodeId, watched });
         else {
           watched.loading = false;
           // Nobody could say: the known values stand, and the retry asks again.
@@ -258,10 +301,10 @@ export class MatterDeviceWatchService implements OnModuleInit, OnModuleDestroy {
     })();
   }
 
-  private finishLoad({ watched, live, snapshot }: Extract<Item, { kind: 'loaded' }>): void {
+  private finishLoad({ watched, live, snapshot, epoch }: Extract<Item, { kind: 'loaded' }>): void {
     if (this.devices.get(watched.nodeId) !== watched) return;
     watched.loading = false;
-    const first = watched.model === null;
+    watched.shape = null;
     watched.watchedSince ??= snapshot.takenAt;
     const later = [...watched.waiting, ...this.queue.filter((item) => isStreamItem(item))].filter(
       (item): item is StreamItem => isStreamItem(item) && item.nodeId === watched.nodeId,
@@ -279,12 +322,20 @@ export class MatterDeviceWatchService implements OnModuleInit, OnModuleDestroy {
           : this.observed.activity(live.fabricId, watched.nodeId, endpointId);
       watched.model.setActivity(endpointId, activity);
     }
-    this.notify(watched.model, { kind: 'loaded', first });
+    this.notify(watched.model, { kind: 'loaded' });
     this.release(watched);
+    // Behind the reports that still wait in the queue: only they make the values complete.
+    this.push({ kind: 'verified', watched, epoch });
     if (watched.again) {
       watched.again = false;
       this.load(watched);
     }
+  }
+
+  private verify(watched: Watched, epoch: number): void {
+    if (this.devices.get(watched.nodeId) !== watched || !watched.model) return;
+    watched.verified = epoch;
+    if (this.isVerified(watched.nodeId)) this.notify(watched.model, { kind: 'verified' });
   }
 
   /** Applies what arrived while the snapshot was read. */
@@ -319,17 +370,25 @@ export class MatterDeviceWatchService implements OnModuleInit, OnModuleDestroy {
       watched.again = false;
       this.load(watched);
     }
-    if (this.structureDirty || this.watchesBridge()) this.scheduleStructure();
+    if (this.structureDirty) this.scheduleStructure();
+    for (const watched of this.devices.values()) if (isBridge(watched.model)) void this.lookAtParts(watched);
   }
 
-  /** A bridge drops and adds parts without the sidecar announcing it, so its parts are looked up on every retry. */
-  private watchesBridge(): boolean {
-    return [...this.devices.values()].some(({ model }) =>
-      model?.node.endpoints.some(
-        ({ bridged, deviceTypes }) =>
-          bridged !== null || deviceTypes.some(({ deviceTypeId }) => deviceTypeId === AGGREGATOR),
-      ),
-    );
+  /**
+   * A bridge drops and adds parts without the sidecar announcing it. Only the bridge's values are asked for, which the
+   * sidecar has at hand; the device list would have it ask every device who administers it.
+   */
+  private async lookAtParts(watched: Watched): Promise<void> {
+    if (watched.loading || !watched.model || watched.model.gone) return;
+    try {
+      const snapshot = await this.states.snapshot(watched.model);
+      const shape = shapeOf(snapshot);
+      if (shape === watched.shape && !snapshot.truncated) return;
+      watched.shape = shape;
+      this.scheduleStructure();
+    } catch {
+      // Not now: the next retry asks again, and a device that left is announced.
+    }
   }
 
   // --- structure ---------------------------------------------------------------------------------

@@ -61,6 +61,32 @@ describe('Matter state and event node definitions', () => {
     expect(wait.getFailureBehavior({ failureBehavior: 'failure-output' })).toBe('failure-output');
   });
 
+  it.each([
+    ['plugin.matter.read-state', services.reads.read],
+    ['plugin.matter.wait-for-state', services.waits.wait],
+  ])('passes on no earlier value when %s fails with Log and continue', async (type, run) => {
+    run.mockRejectedValue(new Error('The Matter device is no longer in the fabric.'));
+    const node = nodeOf(type) as unknown as Executing;
+    const data = {
+      nodeId: '12',
+      endpointId: 1,
+      value: 'electricalEnergy.importedCumulative',
+      failureBehavior: 'log-and-continue',
+    };
+    const input = { resource: 3, matter: { value: 150, unit: 'W' } };
+    expect(await node.execute({ data }, input, {})).toEqual({
+      payload: {
+        resource: 3,
+        matter: expect.objectContaining({ available: false, value: null, unit: 'kWh', nodeId: '12', lastKnown: null }),
+        flowError: { kind: 'node-failure', message: 'The Matter device is no longer in the fabric.' },
+      },
+      outputHandle: 'output',
+    });
+    for (const failureBehavior of ['fail-flow', 'failure-output']) {
+      await expect(node.execute({ data: { ...data, failureBehavior } }, input, {})).rejects.toThrow('no longer');
+    }
+  });
+
   it('takes a saved trigger node into account soon after it was checked', async () => {
     await nodeOf('plugin.matter.event').validateConfig?.({} as never, {} as never);
     expect(services.triggers.nodesChanging).toHaveBeenCalledTimes(1);

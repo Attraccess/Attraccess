@@ -1,7 +1,7 @@
 // What a device offers the state and event nodes: its parts, and the values of each, from the profiles its endpoints
 // match. A value is named `<profileKey>.<valueKey>`, a part by its endpoint number; nothing else refers to them.
+import { matterId64Schema } from '@attraccess/matter-contract';
 import {
-  CLUSTER,
   isProfileKey,
   localized,
   NODE_LEVEL_GROUPS,
@@ -85,7 +85,6 @@ export function partsOf(node: SidecarNode, purpose: ValuePurpose): Part[] {
 }
 
 const sendsLockEvents = (endpoint: SidecarEndpoint) => serverClusters(matchInputOf(endpoint).clusters).has('doorLock');
-export const DOOR_LOCK_CLUSTER = CLUSTER.doorLock;
 
 /** The parts of a device that send events a flow can start from: door locks. */
 export const eventPartsOf = (node: SidecarNode): Part[] =>
@@ -125,7 +124,7 @@ export const endpointIdOf = (config: { endpointId?: unknown }): number | null =>
     : null;
 
 export const nodeIdOf = (config: { nodeId?: unknown }): string | null =>
-  typeof config.nodeId === 'string' && config.nodeId !== '' ? config.nodeId : null;
+  matterId64Schema.safeParse(config.nodeId).data ?? null;
 
 export const PART_GONE = 'This part of the device no longer exists.';
 export const VALUE_GONE = 'This part of the device no longer offers this value.';
