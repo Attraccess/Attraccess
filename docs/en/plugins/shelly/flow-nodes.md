@@ -130,17 +130,17 @@ as `{{shelly.value}}`.
 | `value`      | A number in `unit`, or true or false. **`null` whenever `available` is false, never 0** |
 | `unit`       | `kWh`, `W` or `null`                                                                    |
 | `capability` | `output`, `power` or `energy`                                                           |
-| `observedAt` | When Attraccess got the value, by its own clock; `null` when the device gave no answer  |
+| `observedAt` | When Attraccess got the value, by its own clock; `null` when the device gave no status  |
 | `source`     | `device_read` (Attraccess asked the device) or `subscription` (the device reported it)  |
 | `reason`     | Why there is no value: see below                                                        |
 
-| `reason`                                                                           | Meaning                                                           |
-| ---------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| `device_unreachable`, `timeout`                                                    | The device is offline, has another address, or answers too slowly |
-| `password_missing`, `password_rejected`                                            | The device is protected; store its current admin password         |
-| `generation_unknown`                                                               | Probe the device again on the Shelly page                         |
-| `device_error`                                                                     | The device answered with an error                                 |
-| `not_reported`, `null_from_device`, `malformed`, `out_of_range`, `invalid_reading` | The device answered, but not with a usable value for this part    |
+| `reason`                                                                           | Meaning                                                                                                                                                                                             |
+| ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `device_unreachable`, `timeout`                                                    | The device is offline, has another address, or answers too slowly. Also after **Log and continue** when the node itself failed, for example because the device was deleted: see `flowError.message` |
+| `password_missing`, `password_rejected`                                            | The device is protected; store its current admin password                                                                                                                                           |
+| `generation_unknown`                                                               | Probe the device again on the Shelly page                                                                                                                                                           |
+| `device_error`                                                                     | The device answered with an error                                                                                                                                                                   |
+| `not_reported`, `null_from_device`, `malformed`, `out_of_range`, `invalid_reading` | The device answered, but not with a usable value for this part                                                                                                                                      |
 
 **Shelly state changed** adds `previousValue` (with **Any change**, the value the change is measured from) and
 `observation`: `live` or `current`.
@@ -154,7 +154,7 @@ connect two branches:
 
 ```
 Metering start      → Shelly read state → Metering ready   (Baseline value: {{shelly.value}})
-Metering collection → Shelly read state → Report meter     (mode total, value: {{shelly.value}})
+Metering collection → Shelly read state → Report meter     (Cumulative total, value: {{shelly.value}})
 ```
 
 1. In both **Shelly read state** nodes, select the device, its part and **Energy counter (kWh)**.

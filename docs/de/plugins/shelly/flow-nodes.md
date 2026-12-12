@@ -130,23 +130,23 @@ Sie es zum Beispiel als `{{shelly.value}}`.
 }
 ```
 
-| Feld         | Bedeutung                                                                                                 |
-| ------------ | --------------------------------------------------------------------------------------------------------- |
-| `available`  | Ob es einen brauchbaren Wert gibt                                                                         |
-| `value`      | Eine Zahl in `unit` oder true oder false. **`null`, wann immer `available` false ist, nie 0**             |
-| `unit`       | `kWh`, `W` oder `null`                                                                                    |
-| `capability` | `output`, `power` oder `energy`                                                                           |
-| `observedAt` | Wann Attraccess den Wert bekommen hat, nach der eigenen Uhr; `null`, wenn das Gerät nicht geantwortet hat |
-| `source`     | `device_read` (Attraccess hat das Gerät gefragt) oder `subscription` (das Gerät hat ihn gemeldet)         |
-| `reason`     | Warum es keinen Wert gibt: siehe unten                                                                    |
+| Feld         | Bedeutung                                                                                                       |
+| ------------ | --------------------------------------------------------------------------------------------------------------- |
+| `available`  | Ob es einen brauchbaren Wert gibt                                                                               |
+| `value`      | Eine Zahl in `unit` oder true oder false. **`null`, wann immer `available` false ist, nie 0**                   |
+| `unit`       | `kWh`, `W` oder `null`                                                                                          |
+| `capability` | `output`, `power` oder `energy`                                                                                 |
+| `observedAt` | Wann Attraccess den Wert bekommen hat, nach der eigenen Uhr; `null`, wenn das Gerät keinen Status geliefert hat |
+| `source`     | `device_read` (Attraccess hat das Gerät gefragt) oder `subscription` (das Gerät hat ihn gemeldet)               |
+| `reason`     | Warum es keinen Wert gibt: siehe unten                                                                          |
 
-| `reason`                                                                           | Bedeutung                                                                |
-| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `device_unreachable`, `timeout`                                                    | Das Gerät ist offline, hat eine andere Adresse oder antwortet zu langsam |
-| `password_missing`, `password_rejected`                                            | Das Gerät ist geschützt; hinterlegen Sie das aktuelle Admin-Passwort     |
-| `generation_unknown`                                                               | Prüfen Sie das Gerät auf der Shelly-Seite erneut                         |
-| `device_error`                                                                     | Das Gerät hat mit einem Fehler geantwortet                               |
-| `not_reported`, `null_from_device`, `malformed`, `out_of_range`, `invalid_reading` | Das Gerät hat geantwortet, aber ohne brauchbaren Wert für dieses Teil    |
+| `reason`                                                                           | Bedeutung                                                                                                                                                                                                                   |
+| ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `device_unreachable`, `timeout`                                                    | Das Gerät ist offline, hat eine andere Adresse oder antwortet zu langsam. Auch nach **Protokollieren und weiter**, wenn der Knoten selbst fehlgeschlagen ist, etwa weil das Gerät gelöscht wurde: siehe `flowError.message` |
+| `password_missing`, `password_rejected`                                            | Das Gerät ist geschützt; hinterlegen Sie das aktuelle Admin-Passwort                                                                                                                                                        |
+| `generation_unknown`                                                               | Prüfen Sie das Gerät auf der Shelly-Seite erneut                                                                                                                                                                            |
+| `device_error`                                                                     | Das Gerät hat mit einem Fehler geantwortet                                                                                                                                                                                  |
+| `not_reported`, `null_from_device`, `malformed`, `out_of_range`, `invalid_reading` | Das Gerät hat geantwortet, aber ohne brauchbaren Wert für dieses Teil                                                                                                                                                       |
 
 **Shelly state changed** ergänzt `previousValue` (bei **Jede Änderung** der Wert, ab dem die Änderung gemessen wird) und
 `observation`: `live` oder `current`.
@@ -159,8 +159,8 @@ Ein Shelly mit Leistungsmessung kann die Quelle eines [Zählers](flows/energy-me
 Ressource zwei Zweige:
 
 ```
-Messung starten   → Shelly read state → Messung bereit   (Basiswert: {{shelly.value}})
-Messwert abfragen → Shelly read state → Zähler melden    (Modus total, Wert: {{shelly.value}})
+Messung starten   → Shelly read state → Messung bereit   (Baseline-Wert: {{shelly.value}})
+Messwert abfragen → Shelly read state → Zähler melden    (Kumulativer Zählerstand, Wert: {{shelly.value}})
 ```
 
 1. Wählen Sie in beiden Knoten **Shelly read state** das Gerät, sein Teil und **Energiezähler (kWh)**.
