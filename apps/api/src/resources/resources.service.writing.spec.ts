@@ -402,6 +402,7 @@ describe('ResourcesService', () => {
         updateResourceScope.resourceRepository.save.mockImplementation(async (value) => value as never);
         const emit = (updateResourceScope.service as any).eventEmitter.emit as jest.Mock;
         emit.mockClear();
+        updateResourceScope.mockResourceImageService.deleteImage.mockClear();
 
         await updateResourceScope.service.updateResource(
           1,
