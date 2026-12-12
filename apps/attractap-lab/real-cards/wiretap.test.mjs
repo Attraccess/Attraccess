@@ -257,7 +257,7 @@ test('lets go of a listener that is taken off, as an HTTPS client does with a co
     const listener = () => undefined;
     socket.on('data', listener);
     socket.removeListener('data', listener);
-    console.log(socket.listenerCount('data'));`;
+    console.log(String(socket.listenerCount('data')));`;
   const env = { ...process.env, WIRETAP_FILE: join(tempDir(t), 'wiretap.jsonl') };
   const run = spawnSync(process.execPath, ['-e', script], { env, encoding: 'utf8' });
   assert.equal(run.stdout.trim(), '0', run.stderr);
