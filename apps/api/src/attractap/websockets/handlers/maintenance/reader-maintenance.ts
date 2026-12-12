@@ -8,15 +8,15 @@ export const MAX_LISTED_REASON_CHARS = 160;
 /** Reasons can be of any length on the web. The reader scrolls up to this much. */
 export const MAX_READER_TEXT_CHARS = 2000;
 
-/** `text` with at most `max` characters, never cutting a surrogate pair. */
+/** `text` with at most `max` characters, never cutting a surrogate pair. Three dots: the reader fonts lack "\u2026". */
 export function shorten(text: string, max: number): string {
   const characters = Array.from(text);
   return characters.length <= max
     ? text
     : `${characters
-        .slice(0, max - 1)
+        .slice(0, max - 3)
         .join('')
-        .trimEnd()}…`;
+        .trimEnd()}...`;
 }
 
 /** An instant as the reader needs it: without a tz database it renders local time from the offset of that instant. */
