@@ -140,6 +140,9 @@
 /*QR code of the enrollment link on the pending-approval screen (ATT-1170).*/
 #define LV_USE_QRCODE 1
 
+/*JPEG decoder for the pictures of a resource's documentation (ATT-1568).*/
+#define LV_USE_TJPGD 1
+
 /*--END OF LV_CONF_H--*/
 
 #endif /*LV_CONF_H*/

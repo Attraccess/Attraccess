@@ -41,6 +41,8 @@ inline void bind(lv_obj_t *object, WidgetText kind, const Text &text) {
 }
 inline void setLabel(lv_obj_t *object, const Text &text) { bind(object, WidgetText::Label, text); }
 inline void setDynamicLabel(lv_obj_t *object, const char *text) { setLabel(object, Text::literal(text ? text : "")); }
+// Supplied text that outlives the label (a documentation chapter): the label shows it in place, without a copy.
+inline void setStaticLabel(lv_obj_t *object, const char *text) { bindings.erase(object); lv_label_set_text_static(object, text ? text : ""); }
 inline void setDropdownOptions(lv_obj_t *object, const Text &text) { bind(object, WidgetText::Dropdown, text); }
 inline void setDynamicDropdownOptions(lv_obj_t *object, const char *text) { setDropdownOptions(object, Text::literal(text ? text : "")); }
 inline void setPlaceholder(lv_obj_t *object, const Text &text) { bind(object, WidgetText::Placeholder, text); }

@@ -405,6 +405,8 @@ void API::onResourceList(JsonObject data)
         dst.introducerDisplayNames = parseIntroducerDisplayNames(resource["introducers"].as<JsonArrayConst>(),
                                                                  resource["introducerDisplayNames"].as<JsonArrayConst>());
 
+        parseResourceIntroductionInfo(resource, dst);
+
         // Parse flowButtons: array of { id, label }
         dst.flowButtonCount = 0;
         JsonArray flowButtons = resource["flowButtons"].as<JsonArray>();

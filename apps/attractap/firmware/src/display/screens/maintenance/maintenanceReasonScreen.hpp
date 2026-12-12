@@ -7,7 +7,8 @@
 #include "../../i18n.hpp"
 
 // The reason of a maintenance request: a text area with the on-screen keyboard, Cancel and a confirm button that is
-// enabled from three characters on. Used by "Report a problem" and by the check before a session ends.
+// enabled from three characters on. Used by "Report a problem" and by the check before a session ends, and with its
+// own title for the message of an introduction request.
 class MaintenanceReasonScreen : public IScreen
 {
 public:
@@ -24,6 +25,9 @@ public:
         std::function<void()> onCancel;
         // What the text area starts with: a reason that could not be sent before.
         std::string initialText;
+        FirmwareI18n::Text title = FirmwareI18n::Message::MaintenanceReasonTitle;
+        FirmwareI18n::Text placeholder = FirmwareI18n::Message::MaintenanceReasonPlaceholder;
+        uint32_t minCharacters = MinCharacters;
     };
 
     void init() override;

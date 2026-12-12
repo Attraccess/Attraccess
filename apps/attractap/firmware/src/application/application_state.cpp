@@ -422,12 +422,16 @@ void Application::renderResourceState()
     config.purpose = StatusScreen::Purpose::StatusUnavailable;
     this->showStatus(std::move(config), true);
   }
+  if (this->unlocked) this->tickReaderFlows(now);
   if (this->unlocked) {
+    now = millis(); // a flow may have restarted the countdown
     uint32_t effectivePause = this->accumulatedPauseMs;
     if (this->actionInProgressCount > 0) effectivePause += now - this->pauseStartMs;
     uint32_t elapsed = now - this->timeOfUnlockedMs;
     elapsed = elapsed > effectivePause ? elapsed - effectivePause : 0;
-    if (elapsed > this->UNLOCKED_TIMEOUT_MS) this->logoutReader();
+    const uint32_t timeout = this->sessionTimeoutMs();
+    if (elapsed > timeout) this->logoutReader();
+    else this->documentation.onSignOutIn(timeout - elapsed);
   }
   if (this->selectedResourceChanged) {
     this->updateSelectedResourceDetails();

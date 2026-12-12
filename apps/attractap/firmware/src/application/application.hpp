@@ -4,6 +4,9 @@
 #include "project_switch_row.hpp"
 
 class Application : protected ApplicationFormsState
+#ifdef HAS_LVGL_DISPLAY
+    , private ReaderFlowHost
+#endif
 {
 public:
     Application(INfc &nfc, API &api) : nfc(nfc), logger("Application"), api(api) {}
@@ -55,6 +58,24 @@ private:
 #ifdef HAS_LVGL_DISPLAY
     SupervisionFlow supervision{api, nfc, beeper, logger, Display::supervisionScreen};
     MassIntroductionFlow massIntroduction{api, nfc, beeper, logger, Display::massIntroductionScreen};
+    IntroductionFlow introduction{api, nfc, beeper, logger, *this};
+    DocumentationFlow documentation{api, logger, *this};
+
+    // The flows above the resource details (application_reader_flows.cpp).
+    void setupReaderFlowCallbacks();
+    void tickReaderFlows(uint32_t now);
+    void resetReaderFlows();
+    // How long a signed-in person may do nothing on the screen they see.
+    uint32_t sessionTimeoutMs() const;
+    const API::ResourceBrief *flowResource(uint32_t resourceId) const override;
+    const std::string &flowUsername() const override;
+    void pauseSignOut() override;
+    void resumeSignOut() override;
+    void restartSignOut() override;
+    void refreshResources() override;
+    void showFlowStatus(StatusScreen::Config config) override;
+    void leaveFlow() override;
+    void dropCardConversation() override;
 #endif
 
 #ifdef HAS_WS2812_LED

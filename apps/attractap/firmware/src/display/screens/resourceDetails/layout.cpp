@@ -408,34 +408,7 @@ void ResourceDetailsScreen::createStatusPanels()
    this->operatingValue = createStat(FirmwareI18n::Message::OperatingTime);
    lv_obj_add_flag(this->usageStatsContainer, LV_OBJ_FLAG_HIDDEN);
 
-   this->noIntroductionPanel = lv_obj_create(this->body);
-   lv_obj_set_width(this->noIntroductionPanel, lv_pct(100));
-   lv_obj_set_height(this->noIntroductionPanel, LV_SIZE_CONTENT);
-   lv_obj_set_align(this->noIntroductionPanel, LV_ALIGN_CENTER);
-   lv_obj_set_flex_flow(this->noIntroductionPanel, LV_FLEX_FLOW_COLUMN);
-   lv_obj_set_flex_align(this->noIntroductionPanel, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
-   lv_obj_remove_flag(this->noIntroductionPanel, LV_OBJ_FLAG_SCROLLABLE);
-   DisplayTheme::applySurface(this->noIntroductionPanel);
-   lv_obj_set_style_bg_color(this->noIntroductionPanel, DisplayTheme::warningSoft(), LV_PART_MAIN | LV_STATE_DEFAULT);
-   lv_obj_set_style_border_color(this->noIntroductionPanel, DisplayTheme::warning(), LV_PART_MAIN | LV_STATE_DEFAULT);
-   lv_obj_set_style_text_color(this->noIntroductionPanel, DisplayTheme::warning(), LV_PART_MAIN | LV_STATE_DEFAULT);
-
-   lv_obj_t *noIntroductionInfoLabel = lv_label_create(this->noIntroductionPanel);
-   lv_obj_set_width(noIntroductionInfoLabel, lv_pct(100));
-   lv_obj_set_height(noIntroductionInfoLabel, LV_SIZE_CONTENT);
-   lv_obj_set_align(noIntroductionInfoLabel, LV_ALIGN_CENTER);
-   FirmwareI18n::setLabel(noIntroductionInfoLabel, FirmwareI18n::Message::YouNeedAnIntroductionBeforeUsingThisResourcePleaseContactOneOfTheIntroducersList);
-   lv_obj_set_style_text_font(noIntroductionInfoLabel, &attractap_font_montserrat_latin1_18, LV_PART_MAIN);
-   lv_obj_set_style_text_color(noIntroductionInfoLabel, DisplayTheme::warning(), LV_PART_MAIN | LV_STATE_DEFAULT);
-   lv_obj_set_style_text_opa(noIntroductionInfoLabel, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
-
-   this->introducersListLabel = lv_label_create(this->noIntroductionPanel);
-   lv_obj_set_width(this->introducersListLabel, lv_pct(100));
-   lv_label_set_long_mode(this->introducersListLabel, LV_LABEL_LONG_WRAP);
-   lv_obj_set_height(this->introducersListLabel, LV_SIZE_CONTENT);
-    lv_obj_set_align(this->introducersListLabel, LV_ALIGN_CENTER);
-    FirmwareI18n::setLabel(this->introducersListLabel, FirmwareI18n::Text::literal("???") /* i18n-data: Language-neutral numeric placeholder or close-control mark. */);
-    lv_obj_set_style_text_font(this->introducersListLabel, &attractap_font_montserrat_latin1_18, LV_PART_MAIN | LV_STATE_DEFAULT);
+   this->createIntroductionPanel();
 
    this->maintenancePanel = lv_obj_create(this->body);
    lv_obj_set_width(this->maintenancePanel, lv_pct(100));

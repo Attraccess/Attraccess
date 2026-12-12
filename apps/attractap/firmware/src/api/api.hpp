@@ -14,9 +14,11 @@
 #include <mutex>
 #include <ArduinoJson.h>
 #include "mass_introduction_types.hpp"
+#include "introductions_types.hpp"
+#include "documentation_types.hpp"
 #include "ui_state.hpp"
 
-struct ApiState : public ApiCards, public ApiMassIntroduction, public ApiUiState
+struct ApiState : public ApiCards, public ApiMassIntroduction, public ApiIntroductions, public ApiDocumentation, public ApiUiState
 {
 protected:
     bool loopIsEnabled = false;
@@ -33,6 +35,7 @@ protected:
     std::function<void(const MassIntroductionStartCommand &)> massIntroductionStartCallback;
     std::function<void(const MassIntroductionResult &)> massIntroductionResultCallback;
     std::function<void(const MassIntroductionEnd &)> massIntroductionEndCallback;
+    std::function<void(const MassIntroductionUpdate &)> massIntroductionUpdateCallback;
     std::function<void(std::string)> deviceNameCallback;
     std::function<void(uint8_t)> ledBrightnessChangedCallback;
     // Written by the LVGL task's page requests, read when responses arrive.
@@ -53,7 +56,8 @@ protected:
     std::function<void(const UsageStats &)> usageStatsCallback;
     std::atomic<uint32_t> activeActionRequestId{0};
     ResourceList resourceListScratch;
-    StaticJsonDocument<6144> inboundDoc;
+    // In PSRAM: a documentation chapter or a picture piece is far larger than any other message.
+    JsonDocument inboundDoc{PsramJsonAllocator::instance()};
     ProjectsOfUserResponse projectsOfUserResponseScratch;
     ResourceUsageFormRequest resourceFormsRequestScratch;
     ResourceUsageFormFieldsPage resourceFormFieldsScratch;
@@ -122,10 +126,12 @@ public:
     // The server runs all card crypto. The reader announces a card and then relays one complete
     // APDU at a time: CARD_APDU in, CARD_APDU_RESPONSE out, until CARD_CONVERSATION_END. CARD_DETECTED
     // carries the card relay's detectionId; the server echoes it in CARD_APDU and CARD_CONVERSATION_END.
-    // purpose: "tap", "enroll", "reset", "supervisor" or "mass-introduction".
+    // purpose: "tap", "enroll", "reset", "supervisor", "mass-introduction" or "introduction-grant".
+    // detectionId: receives the id of this card, which its result repeats.
     // false: not sent; the conversation opened for this card is closed again.
     bool sendCardDetected(const char *purpose, const uint8_t *uid, uint8_t uidLength, uint32_t resourceId = 0,
-                          const char *sessionId = nullptr);
+                          const char *sessionId = nullptr, const char *cardSessionId = nullptr,
+                          uint32_t *detectionId = nullptr);
     void sendCardApduResponse(const char *conversationId, uint32_t seq, const uint8_t *response, uint8_t length);
     void sendCardRemoved(const char *conversationId);
     // The reader's login ended (logout or timeout): the server forgets the verified user.
@@ -168,6 +174,32 @@ public:
     void setMassIntroductionStartCallback(std::function<void(const MassIntroductionStartCommand &)> callback);
     void setMassIntroductionResultCallback(std::function<void(const MassIntroductionResult &)> callback);
     void setMassIntroductionEndCallback(std::function<void(const MassIntroductionEnd &)> callback);
+    void setMassIntroductionUpdateCallback(std::function<void(const MassIntroductionUpdate &)> callback);
+    // Ends a session started at this reader for everybody, also for the phones that joined.
+    void finishMassIntroduction(const char *sessionId);
+
+    // --- Introductions and documentation at the reader (ATT-1568) --------------------------------
+    // Every request returns its requestId (0: not sent); its one reply repeats it. The callbacks run on the
+    // websocket task. Only offered for what RESOURCE_LIST allows, so an older server never sees these messages.
+    uint32_t requestIntroduction(uint32_t resourceId, const std::string &message);
+    // The card of the person to introduce. Returns the detectionId that INTRODUCTION_GRANT_CARD repeats, 0: not sent.
+    uint32_t sendIntroductionGrantCard(uint32_t resourceId, const uint8_t *uid, uint8_t uidLength);
+    // groupId 0: only this resource.
+    uint32_t confirmIntroductionGrant(uint32_t resourceId, uint32_t groupId, const std::string &grantId);
+    uint32_t startMassIntroduction(uint32_t resourceId, uint32_t groupId);
+    void setIntroductionReplyCallback(std::function<void(const IntroductionReply &)> callback)
+    {
+        introductionReplyCallback = std::move(callback);
+    }
+    // page -1: the contents. `version` keeps the pages of one reading together; empty for the first request.
+    uint32_t requestDocumentation(uint32_t resourceId, int page, const std::string &version);
+    uint32_t requestDocumentationImage(uint32_t resourceId, const std::string &version, uint32_t image, uint32_t offset);
+    void setDocumentationCallbacks(std::function<void(std::shared_ptr<const DocumentationReply>)> onReply,
+                                   std::function<void(std::shared_ptr<const DocumentationImageChunk>)> onImage)
+    {
+        documentationReplyCallback = std::move(onReply);
+        documentationImageCallback = std::move(onImage);
+    }
 
     void setEnrollNewCardGetAvailableKeyNoCallback(std::function<void(std::string username, std::string displayName)> callback);
     void setEnrollNewCardSucceededCallback(std::function<void()> callback);
@@ -271,6 +303,14 @@ private:
     void onMassIntroductionStart(JsonObject data);
     void onMassIntroductionResult(JsonObject data);
     void onMassIntroductionEnd(JsonObject data);
+    void onMassIntroductionUpdate(JsonObject data);
+    void dispatchMassIntroduction(const char *eventType, JsonObject data);
+
+    uint32_t sendFlowRequest(const char *type, JsonObject payload);
+    static bool isFlowReply(const char *eventType);
+    void onFlowReply(const char *eventType, JsonObjectConst payload);
+    void onDocumentation(JsonObjectConst payload);
+    void onDocumentationImage(JsonObjectConst payload);
 
     uint32_t authenticationCount = 0;
 
