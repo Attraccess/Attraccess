@@ -8,6 +8,7 @@ import { parseJson, canonicalJson } from '../commands/canonical';
 import { MatterCommandRegistry, type CommandRecord } from '../commands/registry';
 import { MatterConnectionService } from '../connection/connection.service';
 import { capabilityStates, reachableFrom, BRIDGED_REACHABLE_STATE_KEY } from '../profiles/capabilities';
+import type { EndpointActivity } from '../profiles/normalize';
 import { matchInputOf } from '../profiles/endpoint-input';
 import { matchProfiles } from '../profiles/matching';
 import { liveReadError, MatterDeviceReadService, type LiveNode } from './live.service';
@@ -53,6 +54,12 @@ function entryOf(
   };
 }
 
+function endpointOf(live: LiveNode, endpointId: number) {
+  const endpoint = live.node.endpoints.find((candidate) => candidate.endpointId === endpointId);
+  if (!endpoint) throw new NotFoundException('The device has no such endpoint.');
+  return endpoint;
+}
+
 @Injectable()
 export class MatterEndpointStateService {
   constructor(
@@ -75,7 +82,10 @@ export class MatterEndpointStateService {
 
   /** The attributes of one endpoint as the sidecar holds them now, or as in `snapshot` when one was read already. */
   async entries(live: LiveNode, endpointId: number, snapshot?: NodeStateSnapshot): Promise<StateEntryView[]> {
-    snapshot ??= await this.snapshot(live);
+    return this.entriesOf(live, endpointId, snapshot ?? (await this.snapshot(live)));
+  }
+
+  private entriesOf(live: LiveNode, endpointId: number, snapshot: NodeStateSnapshot): StateEntryView[] {
     const health = live.health?.state ?? 'unknown';
     const observedAt = snapshot.health.lastReportAt ?? snapshot.takenAt;
     // The newest command of each state key.
@@ -100,10 +110,20 @@ export class MatterEndpointStateService {
 
   /** The same, for a node already read from the sidecar (and its attributes, when `snapshot` is given). */
   async readLive(live: LiveNode, endpointId: number, snapshot?: NodeStateSnapshot): Promise<EndpointStateView> {
+    endpointOf(live, endpointId);
+    return this.view(live, endpointId, snapshot ?? (await this.snapshot(live)));
+  }
+
+  /** The state of an endpoint from attributes already read. `activity`: what the plugin observed there, by default now. */
+  view(
+    live: LiveNode,
+    endpointId: number,
+    snapshot: NodeStateSnapshot,
+    activity: EndpointActivity | null = this.observed.activity(live.fabricId, live.node.nodeId, endpointId),
+  ): EndpointStateView {
     const nodeId = live.node.nodeId;
-    const endpoint = live.node.endpoints.find((candidate) => candidate.endpointId === endpointId);
-    if (!endpoint) throw new NotFoundException('The device has no such endpoint.');
-    const states = await this.entries(live, endpointId, snapshot);
+    const endpoint = endpointOf(live, endpointId);
+    const states = this.entriesOf(live, endpointId, snapshot);
     const reachable = states.find((entry) => entry.stateKey === BRIDGED_REACHABLE_STATE_KEY)?.reported.value;
     const capabilities = capabilityStates(
       matchProfiles(matchInputOf(endpoint)),
@@ -120,7 +140,7 @@ export class MatterEndpointStateService {
         productId: live.node.productId,
         health: live.health ? { state: live.health.state, since: live.health.stateSince } : null,
         endpointReachable: reachableFrom(reachable) ?? endpoint.bridged?.reachable ?? null,
-        activity: this.observed.activity(live.fabricId, nodeId, endpointId),
+        activity,
       },
     );
     return { nodeId, endpointId, states, capabilities };

@@ -38,6 +38,11 @@ import { MatterDeviceReadService, type SidecarEndpoint, type SidecarNode } from 
 import { MatterObservedValues } from '../devices/observed.service';
 import { MatterRecoveryService } from '../devices/recovery.service';
 import { MatterEndpointStateService } from '../devices/state.service';
+import { MatterDeviceWatchService } from '../flow/device-watch.service';
+import { MatterStateReadService } from '../flow/state-read.service';
+import { MatterStateSchemaService } from '../flow/state-schema.service';
+import { MatterFlowTriggerService } from '../flow/trigger.service';
+import { MatterStateWaitService } from '../flow/wait.service';
 import { MatterFabricService } from '../fabric/fabric.service';
 import { matterStorage } from '../plugin-storage/access';
 import { MATTER_STORAGE } from '../plugin-storage/tables';
@@ -168,6 +173,10 @@ export class FakeMatter {
     this.reconciles.add(handler);
     return () => this.reconciles.delete(handler);
   }
+  /** The stream cannot resume: what is known must be read again. */
+  loseStream() {
+    for (const handler of this.reconciles) handler('gap');
+  }
   streamCursor() {
     return null;
   }
@@ -296,6 +305,29 @@ export function fakeAudit() {
   };
 }
 
+/** The flows of the host: the saved trigger nodes of enabled flows, and what the plugin started. */
+export function fakeFlows() {
+  const nodes = new Map<string, { type: string; config: Record<string, unknown> }>();
+  const started: { id: string; payload: { matter: Record<string, unknown> } }[] = [];
+  return {
+    nodes,
+    started,
+    /** What a started flow does; the trigger call resolves only once it is done, like the host's. */
+    run: async (): Promise<void> => undefined,
+    async trigger(
+      type: string,
+      matches: (config: Record<string, unknown>, id: string) => boolean,
+      payload: object,
+    ): Promise<void> {
+      for (const [id, node] of [...nodes]) {
+        if (node.type !== type || !matches(node.config, id)) continue;
+        started.push({ id, payload: payload as { matter: Record<string, unknown> } });
+        await this.run();
+      }
+    },
+  };
+}
+
 /** What the battery notifier sends, and who may receive it. */
 export function fakeNotifications() {
   const sent: PluginNotificationRequest[] = [];
@@ -313,6 +345,7 @@ export function fakeContext(
   storage = createInMemoryPluginStorage(MATTER_STORAGE),
   audit = fakeAudit(),
   notifications = fakeNotifications(),
+  flows = fakeFlows(),
 ) {
   const context = {
     hostVersion: '2.0.0',
@@ -323,13 +356,14 @@ export function fakeContext(
     audit,
     // A reversible stand-in for the host's encryption, visibly not plaintext.
     notifications: { dispatch: notifications.dispatch },
+    flows,
     hostData: { users: { listIdsWithAnyPermission: notifications.recipients, getLocales: notifications.locales } },
     secrets: {
       encrypt: (text: string) => `enc:${Buffer.from(text).toString('base64')}`,
       decrypt: (text: string) => Buffer.from(text.slice(4), 'base64').toString(),
     },
   } as unknown as PluginContext;
-  return { context, audit, storage, notifications };
+  return { context, audit, storage, notifications, flows };
 }
 
 export const FAST_TIMING: CommissioningTiming = {
@@ -414,9 +448,15 @@ export function createMatterHarness(
   );
   const removal = new MatterNodeRemovalService(connectionService, reads, auditService, bus, gate, events);
   const sharing = new MatterNodeSharingService(connectionService, reads, auditService, gate);
+  const watch = new MatterDeviceWatchService(context, connectionService, reads, state, observed, bus);
+  const triggers = new MatterFlowTriggerService(context, watch, bus);
+  const schemas = new MatterStateSchemaService(reads, state);
+  const stateReads = new MatterStateReadService(connectionService, reads, state);
+  const waits = new MatterStateWaitService(watch);
   commands.onModuleInit();
   commissioning.onModuleInit();
   ingestion.onModuleInit();
+  watch.onModuleInit();
 
   return {
     context,
@@ -434,6 +474,12 @@ export function createMatterHarness(
     observed,
     battery,
     batterySettings,
+    flows: shared.flows,
+    watch,
+    triggers,
+    schemas,
+    stateReads,
+    waits,
     overview,
     notifications: shared.notifications,
     commands,
@@ -453,6 +499,9 @@ export function createMatterHarness(
       for (const listener of storageListeners) listener(storageStatus);
     },
     async close() {
+      waits.onModuleDestroy();
+      triggers.onModuleDestroy();
+      watch.onModuleDestroy();
       ingestion.onModuleDestroy();
       await commands.onModuleDestroy();
       await commissioning.onModuleDestroy();

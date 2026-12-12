@@ -1,8 +1,7 @@
 import type { PluginFlowExecutionNodeDefinition } from '@attraccess/plugins-backend-sdk';
 import type { MatterFlowControlService } from './control.service';
+import { MATTER_CONTROL_NODE_TYPE } from './node-types';
 import { FLOW_OUTCOMES } from './outcome';
-
-export const MATTER_CONTROL_NODE_TYPE = 'plugin.matter.control';
 
 export function createMatterControlNode(service: () => MatterFlowControlService): PluginFlowExecutionNodeDefinition {
   return {

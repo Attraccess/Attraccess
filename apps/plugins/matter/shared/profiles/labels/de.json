@@ -266,7 +266,9 @@
         "true": "Ja: Attraccess kann es nicht entriegeln",
         "false": "Nein"
       }
-    }
+    },
+    "yes": "Ja",
+    "no": "Nein"
   },
   "doorLock": {
     "label": "Türschloss",
@@ -293,7 +295,27 @@
     "outcome": {
       "blocked": "Blockiert: Das Schloss hat abgelehnt oder konnte sich nicht bewegen"
     },
-    "unboltNotSupported": "Dieses Schloss kann die Tür nicht öffnen."
+    "unboltNotSupported": "Dieses Schloss kann die Tür nicht öffnen.",
+    "events": {
+      "alarm": "Alarm",
+      "doorStateChange": "Türzustand geändert",
+      "lockOperation": "Ver- oder entriegelt",
+      "lockOperationError": "Vorgang fehlgeschlagen",
+      "lockUserChange": "Schlossbenutzer geändert"
+    },
+    "eventFilters": {
+      "alarm": "Nur dieser Alarm",
+      "doorStateChange": "Nur dieser Türzustand",
+      "lockOperation": "Nur dieser Vorgang",
+      "lockOperationError": "Nur dieser Fehler"
+    },
+    "operationTypes": {
+      "lock": "Verriegeln",
+      "unlock": "Entriegeln",
+      "nonAccessUserEvent": "Benutzer ohne Zutritt",
+      "forcedUserEvent": "Bedrohungscode",
+      "unlatch": "Falle ziehen"
+    }
   },
   "windowCovering": {
     "label": "Jalousien und Rollläden",

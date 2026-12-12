@@ -10,6 +10,7 @@ import {
   startVirtualFlowSensor,
   startVirtualLeakDetector,
   startVirtualLightSensor,
+  startVirtualPowerMeter,
   startVirtualPressureSensor,
   startVirtualSmokeCoAlarm,
   startVirtualValve,
@@ -74,6 +75,7 @@ describe('virtual test devices', () => {
     ['a light sensor', startVirtualLightSensor, 'illuminanceMeasurement', {}],
     ['a pressure sensor', startVirtualPressureSensor, 'pressureMeasurement', { measuredValue: 1_013 }],
     ['a flow sensor', startVirtualFlowSensor, 'flowMeasurement', {}],
+    ['a metering plug', startVirtualPowerMeter, 'electricalPowerMeasurement', { activePower: 0 }],
   ])('starts %s', async (_case, startDevice, behavior, expected) => {
     const device = await started(startDevice);
     try {

@@ -76,13 +76,13 @@ Diese Aktionen gibt es noch nicht. Ihre Schlüssel stehen schon fest, sodass Sie
 | Entwicklungs-Overrides                             | `matter.devices.manage`                                             |
 | Live-Updates zum Thread-Netzwerk                   | `thread.network.read`                                               |
 
-Ein Befehl, den der [Flow-Knoten **Matter control**](plugins/matter/flow-node.md) sendet, braucht keinen
-Matter-Schlüssel: Es gelten die Flow-Berechtigungen. Denselben Befehl direkt zu senden, erfordert `matter.devices.command-direct`.
+Was die [Matter-Flow-Knoten](plugins/matter/flow-node.md) tun, also einen Befehl senden oder einen Wert lesen, braucht
+keinen Matter-Schlüssel: Es gelten die Flow-Berechtigungen. Denselben Befehl direkt zu senden, erfordert `matter.devices.command-direct`.
 
 > [!WARNING]
 > Flows schützt allein `resources.update`, wie beim WAGO-Plugin. Wer die Flows einer Ressource oder die globalen Flows
-> bearbeiten darf, kann den Knoten **Matter control** einfügen. In seinen Einstellungen sieht er alle Matter-Geräte der
-> Fabric, und er kann einen Flow jedes Türschloss ver- oder entriegeln lassen, ohne einen Matter-Schlüssel zu haben.
+> bearbeiten darf, kann die Matter-Knoten einfügen. In deren Einstellungen sieht er alle Matter-Geräte der Fabric, er kann
+> die Werte jedes Geräts über einen Flow lesen, und er kann einen Flow jedes Türschloss ver- oder entriegeln lassen, ohne einen Matter-Schlüssel zu haben.
 > Vergeben Sie `resources.update` nur an Personen, denen Sie auch die Türen anvertrauen würden.
 
 ### Bestätigung für direkte Befehle
@@ -114,9 +114,9 @@ Service-Token, Fabric-Schlüssel, Einrichtungscodes oder Thread-Datasets. Die
 
 ## Hinweise zum Upgrade
 
-Version 0.5.3 meldet die Host-Berechtigung `TRIGGER_FLOWS` an. Das Plugin nutzt sie nur, um zu lesen, welche
-Matter-control-Knoten die Flows einer Ressource enthalten, für die Kachel auf der Ressourcenseite; es startet keine
-Flows. Eine Administratorin oder ein Administrator muss sie beim Update des Plugins bestätigen.
+Version 0.5.3 meldet die Host-Berechtigung `TRIGGER_FLOWS` an. Das Plugin findet damit die Matter-Knoten in
+Flows, für die Kachel auf der Ressourcenseite und um zu wissen, welche Geräte es beobachten muss, und startet die Flows,
+die mit einem Matter-Knoten beginnen. Eine Administratorin oder ein Administrator muss sie beim Update des Plugins bestätigen.
 
 Bevor das Matter-Plugin eigene Schlüssel hatte, brauchten alle Matter-Funktionen `system.plugins.manage`. Nach dem
 Upgrade gilt:

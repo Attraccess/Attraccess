@@ -10,8 +10,9 @@ The **Matter** plugin is the foundation for Matter smart-home device support in 
 Attraccess database. Commissioned devices are listed live with their
 [standard capability profiles](plugins/matter/profiles.md) (switches, sensors, battery, energy) and normalized values.
 Users with `matter.devices.command-direct` can send **test commands** (On, Off, Toggle, dimmer level) to a device from
-its page or the API; see [Direct commands](plugins/matter/data-model.md#direct-commands). Flows control devices with
-the [Matter control](plugins/matter/flow-node.md) node. On/Off is not a machine-safety control.
+its page or the API; see [Direct commands](plugins/matter/data-model.md#direct-commands). Flows control devices,
+start from them, read their values and wait for them with the [Matter flow nodes](plugins/matter/flow-node.md), for
+example to bill a session from an energy counter. On/Off is not a machine-safety control.
 
 > [!WARNING]
 > **Deleting the plugin's data deletes the Matter fabric for good.** Uninstalling the plugin keeps its data, and so the
@@ -25,8 +26,8 @@ the [Matter control](plugins/matter/flow-node.md) node. On/Off is not a machine-
 
 - Attraccess 2.0 or newer and the `matter` plugin, installed as described in
   [Installing Plugins](plugins/installing-plugins.md). It needs the `PLUGIN_STORAGE` and `MANAGE_SECRETS`
-  permissions, `SEND_NOTIFICATIONS` and `READ_USERS` for battery notices, and `TRIGGER_FLOWS`, with which the
-  [resource page](#on-the-resource-page) finds the devices a resource's flows use. Version 0.5.3 adds the last three:
+  permissions, `SEND_NOTIFICATIONS` and `READ_USERS` for battery notices, and `TRIGGER_FLOWS`, with which
+  devices start flows and the [resource page](#on-the-resource-page) finds the devices a resource's flows use. Version 0.5.3 adds the last three:
   an administrator has to approve them when updating, because automatic updates never install a version that asks for
   more permissions. Until then, the instance stays on the old version.
 - Upgrading a 1.x (SQLite) installation does not move the plugin's data: the plugin starts empty on PostgreSQL and
@@ -43,7 +44,7 @@ settings and the fabric), Thread network, commissioning, health and software upd
 
 ## On the resource page
 
-If the flows of a resource use a [Matter control](plugins/matter/flow-node.md) node, people with `resources.update`
+If the flows of a resource use a [Matter flow node](plugins/matter/flow-node.md), people with `resources.update`
 **and** `matter.devices.read` get a **Matter devices** tile in the region **Running this machine** of its
 [detail page](resources/resource-details.md). The tile says **Online**, **N of M offline** in red, or how many problems
 there are, and names the devices. Its link opens the device page when the resource uses one device, otherwise the

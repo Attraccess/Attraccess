@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { initializeValue, isValueValid } from './schema-values';
+import { dropWithdrawnChoices, initializeValue, isValueValid } from './schema-values';
 import type { Property } from './index';
 
 describe('schema values', () => {
@@ -77,5 +77,36 @@ describe('schema values', () => {
     expect(isValueValid(schema, [{}])).toBe(false);
     expect(isValueValid(schema, [{ choice: 'removed' }])).toBe(false);
     expect(isValueValid(schema, [{ choice: 'yes' }])).toBe(true);
+  });
+});
+
+describe('choices a refreshed schema no longer offers', () => {
+  const choice = (values: unknown[], extra: object = { default: values[0] }) =>
+    ({ type: 'string', oneOf: values.map((value) => ({ const: value, title: String(value) })), ...extra }) as Property<unknown>;
+  const list = (...values: number[]) => ({ type: 'array', items: choice(values), default: [1] }) as Property<unknown>;
+  const decisive = { refreshesSchema: true, default: 1 };
+
+  it('gives way to the default, and says when the schema depends on it', () => {
+    expect(
+      dropWithdrawnChoices({ only: choice(['any', 'jammed']) }, { only: choice(['any', 'open']) }, { only: 'jammed' }),
+    ).toEqual({ data: {}, refresh: false });
+    expect(dropWithdrawnChoices({ part: choice([1, 3]) }, { part: choice([1], decisive) }, { part: 3 })).toEqual({
+      data: {},
+      refresh: true,
+    });
+    expect(dropWithdrawnChoices({ parts: list(1, 3) }, { parts: list(1) }, { parts: [1, 3] }).data).toEqual({});
+  });
+
+  it.each([
+    ['is still offered', choice([1, 3]), choice([1])],
+    ['was not offered before either', choice([2]), choice([2])],
+    ['was never offered', undefined, choice([2])],
+    ['has no default to give way to', choice([1]), choice([2], {})],
+    ['cannot be listed now', choice([1]), choice([], { default: 1 })],
+  ])('keeps a choice that %s', (_case, before, next) => {
+    expect(dropWithdrawnChoices(before ? { part: before } : {}, { part: next }, { part: 1 })).toEqual({
+      data: { part: 1 },
+      refresh: false,
+    });
   });
 });

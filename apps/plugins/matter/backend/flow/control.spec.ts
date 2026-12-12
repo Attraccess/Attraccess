@@ -4,7 +4,8 @@ import type { ConnectionStatus } from '../client/connection';
 import { SidecarTimeoutError } from '../client/errors';
 import { createMatterHarness, endpoint, health, node, type MatterHarness } from '../testing/matter-harness.test-utils';
 import { flowCommandId, flowCorrelationId } from './command-id';
-import { createMatterControlNode, MATTER_CONTROL_NODE_TYPE } from './control-node';
+import { createMatterControlNode } from './control-node';
+import { MATTER_CONTROL_NODE_TYPE } from './node-types';
 import { MatterFlowControlService } from './control.service';
 
 const ON_OFF = 0x0006;

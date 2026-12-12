@@ -1,7 +1,7 @@
 import { MeterSelector } from '../../../meters/MeterSelector';
 import { Button, DrawerBody, DrawerFooter, DrawerHeader, DrawerHeading, Form, useOverlayState } from '@heroui/react';
 import { Property, PropertyInput } from './property-input/index';
-import { isValueValid, initializeValue } from './property-input/schema-values';
+import { dropWithdrawnChoices, isValueValid, initializeValue } from './property-input/schema-values';
 import { ResourceFlowNodeSchemaDto, ResourceFlowNodeType } from '@attraccess/react-query-client';
 import { LinkOutEditor } from './link-out/LinkOutEditor';
 import { linkOutIncomplete, type LinkOutData } from './link-out/linkReceivers';
@@ -16,6 +16,9 @@ export const configProperty = (schema: ResourceFlowNodeSchemaDto) => {
   delete configSchema.preview;
   return { ...configSchema, type: 'object' } as Property<unknown>;
 };
+
+/** Dropping a choice can withdraw the ones below it: device, part, value, condition. */
+const MAX_SCHEMA_PASSES = 5;
 
 export interface Props {
   schema: ResourceFlowNodeSchemaDto;
@@ -41,6 +44,7 @@ export function NodeEditor(props: Props) {
   const schemaRequest = useRef(0);
   const schemaResolutionTimeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const dataRef = useRef(data);
+  const offeredRef = useRef<Record<string, Property<unknown>>>({});
 
   const canSave = useRef(false);
   const invalidateRequest = useCallback(() => {
@@ -81,17 +85,23 @@ export function NodeEditor(props: Props) {
       setSchemaError(undefined);
 
       try {
-        const nextSchema = await resolveNodeSchema(schema.type, config);
-        if (request !== schemaRequest.current) return;
+        for (let pass = 1, nextConfig = config; pass <= MAX_SCHEMA_PASSES; pass += 1) {
+          const nextSchema = await resolveNodeSchema(schema.type, nextConfig);
+          if (request !== schemaRequest.current) return;
 
-        setResolvedSchema(nextSchema);
-        const properties = configProperty(nextSchema).properties ?? {};
-        const retainedData = Object.fromEntries(
-          Object.entries(dataRef.current).filter(([name]) => Object.hasOwn(properties, name)),
-        );
-        const nextData = initializeValue(configProperty(nextSchema), retainedData, true) as Record<string, unknown>;
-        dataRef.current = nextData;
-        setData(nextData);
+          setResolvedSchema(nextSchema);
+          const properties = configProperty(nextSchema).properties ?? {};
+          const retainedData = Object.fromEntries(
+            Object.entries(dataRef.current).filter(([name]) => Object.hasOwn(properties, name)),
+          );
+          const offered = dropWithdrawnChoices(offeredRef.current, properties, retainedData);
+          const nextData = initializeValue(configProperty(nextSchema), offered.data, true) as Record<string, unknown>;
+          offeredRef.current = properties;
+          dataRef.current = nextData;
+          setData(nextData);
+          if (!offered.refresh) break;
+          nextConfig = nextData;
+        }
         canSave.current = true;
       } catch {
         if (request === schemaRequest.current) {
@@ -122,6 +132,7 @@ export function NodeEditor(props: Props) {
     if (isOpen) {
       const initial = initializeValue(configProperty(schema), currentData?.data ?? {}, true) as Record<string, unknown>;
       dataRef.current = initial;
+      offeredRef.current = {};
       setData(initial);
       setResolvedSchema(schema);
       setSchemaError(undefined);

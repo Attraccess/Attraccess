@@ -58,15 +58,27 @@ describe('Matter resource devices', () => {
   });
   afterEach(() => h.close());
 
-  it("asks only for the resource's Matter control nodes and reads nothing without them", async () => {
+  it("asks only for the resource's Matter nodes and reads nothing without them", async () => {
     expect(await service.list(4)).toEqual({ resourceId: 4, sidecarAvailable: true, devices: [], missing: [] });
     expect(findNodes).toHaveBeenCalledWith({
-      type: 'plugin.matter.control',
+      typePrefix: 'plugin.matter.',
       resourceId: 4,
       orderById: true,
       limit: 500,
     });
     expect(h.fake.requests).toEqual([]);
+  });
+
+  it('counts the one part of a state node and the lack of one of a health node', async () => {
+    nodes = [
+      ref({ id: 'a' }),
+      ref({ id: 'b', type: 'plugin.matter.read-state', data: { nodeId: '5', endpointId: 3, value: 'onOff.on' } }),
+      ref({ id: 'c', type: 'plugin.matter.health-changed', data: { nodeId: '5', startWhen: 'any' } }),
+    ];
+    const { devices } = await service.list(4);
+    expect(devices.map((device) => [device.nodeId, device.endpointIds, device.flows.length])).toEqual([
+      ['5', [1, 3], 3],
+    ]);
   });
 
   it('groups the nodes by device with their endpoints, health, batteries and flows', async () => {

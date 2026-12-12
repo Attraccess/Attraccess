@@ -22,6 +22,20 @@ const MAX_VALUES = 20_000;
  */
 export const LOCK_EVENT_PRECEDENCE_MS = 10_000;
 
+/**
+ * What the plugin knows about an endpoint besides its attributes changed. `at` is when it happened; `live` is false when
+ * the plugin was only told about it afterwards (a priming report, a recovery read, what the last run stored).
+ */
+export type ActivityChange = {
+  fabricId: string;
+  nodeId: string;
+  endpointId: number;
+  before: EndpointActivity | null;
+  after: EndpointActivity;
+  at: string | null;
+  live: boolean;
+};
+
 export type Observation = { stateKey: string; previous: unknown };
 
 const codeOf = (names: readonly (string | undefined)[], value: unknown): string | undefined =>
@@ -45,6 +59,13 @@ export class MatterObservedValues {
   private readonly activities = new Map<string, EndpointActivity>();
   /** When (the plugin's clock) a lock event last gave an endpoint's last change. */
   private readonly lockEventChanges = new Map<string, number>();
+  private readonly activityListeners = new Set<(change: ActivityChange) => void>();
+
+  /** Told of every change of an endpoint's activity, in order. */
+  onActivity(listener: (change: ActivityChange) => void): () => void {
+    this.activityListeners.add(listener);
+    return () => this.activityListeners.delete(listener);
+  }
 
   /**
    * Remembers a reported value. Returns the previous one when a live report changed it; null for a first value, an
@@ -81,9 +102,13 @@ export class MatterObservedValues {
     if (code === undefined) return;
     // `systemTimestampMs` counts from the device's boot, not a wall clock: without a device time, when it arrived.
     const at = event.deviceTimestamp ?? event.receivedAt;
-    this.update(event.fabricId ?? '', event.nodeId, event.endpointId, {
-      lockAlarm: code === null ? null : { code, at },
-    });
+    this.update(
+      event.fabricId ?? '',
+      event.nodeId,
+      event.endpointId,
+      { lockAlarm: code === null ? null : { code, at } },
+      { at: event.receivedAt, live: event.source === 'subscription' && !event.priming },
+    );
   }
 
   /**
@@ -106,13 +131,19 @@ export class MatterObservedValues {
         this.lockEventChanges.delete(this.lockEventChanges.keys().next().value as string);
       }
     }
-    this.update(at.fabricId ?? '', at.nodeId, at.endpointId, { lockLastChange: { source, at: observedAt } });
+    this.update(
+      at.fabricId ?? '',
+      at.nodeId,
+      at.endpointId,
+      { lockLastChange: { source, at: observedAt } },
+      { at: observedAt, live: true },
+    );
   }
 
   /** When the battery notifier last detected a replacement or recharge (it keeps the stored value). */
   noteBatteryReplaced(fabricId: string, nodeId: string, endpointId: number, at: string | null): void {
     if (at === null && !this.activities.has(this.key(fabricId, nodeId, endpointId, ''))) return;
-    this.update(fabricId, nodeId, endpointId, { batteryReplacedAt: at });
+    this.update(fabricId, nodeId, endpointId, { batteryReplacedAt: at }, { at, live: true });
   }
 
   /** What the plugin saw happen on an endpoint, for its derived values. */
@@ -120,12 +151,22 @@ export class MatterObservedValues {
     return this.activities.get(this.key(fabricId, nodeId, endpointId, '')) ?? null;
   }
 
-  private update(fabricId: string, nodeId: string, endpointId: number, change: EndpointActivity) {
+  private update(
+    fabricId: string,
+    nodeId: string,
+    endpointId: number,
+    change: EndpointActivity,
+    when: Pick<ActivityChange, 'at' | 'live'>,
+  ) {
     const key = this.key(fabricId, nodeId, endpointId, '');
-    const next = { ...this.activities.get(key), ...change };
+    const before = this.activities.get(key) ?? null;
+    const next = { ...before, ...change };
     this.activities.delete(key);
     this.activities.set(key, next);
     if (this.activities.size > MAX_VALUES) this.activities.delete(this.activities.keys().next().value as string);
+    for (const listener of this.activityListeners) {
+      listener({ fabricId, nodeId, endpointId, before, after: next, ...when });
+    }
   }
 
   private key(fabricId: string, nodeId: string, endpointId: number, stateKey: string) {

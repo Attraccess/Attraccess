@@ -1,4 +1,4 @@
-// The Matter devices a resource uses (ATT-1556): the nodes its own flows name in a `plugin.matter.control` node, found
+// The Matter devices a resource uses (ATT-1556): the nodes its own flows name in a Matter node (`plugin.matter.*`), found
 // through the host's flow node lookup (TRIGGER_FLOWS). Nothing is stored (ATT-1505): health and batteries are read live
 // from the sidecar like the device pages do, and a device the sidecar cannot speak for is `unknown`, never offline.
 import type { PluginContext, PluginFlowNodeReference } from '@attraccess/plugins-backend-sdk';
@@ -10,7 +10,7 @@ import type {
   MatterResourceDevices,
   MatterResourceFlowUse,
 } from '../../shared/resource-devices';
-import { MATTER_CONTROL_NODE_TYPE } from '../flow/control-node';
+import { MATTER_NODE_TYPE_PREFIX } from '../flow/node-types';
 import { PLUGIN_CONTEXT } from '../plugin-context';
 import { factsOf, healthView, MatterDeviceReadService, type LiveNode } from './live.service';
 import { readBatteries } from './overview.service';
@@ -30,15 +30,16 @@ export function flowHref(node: Pick<PluginFlowNodeReference, 'id' | 'resourceId'
   return `/resources/${node.resourceId}/flows${flow}?node=${encodeURIComponent(node.id)}`;
 }
 
-/** The resource's control nodes grouped by the Matter node ID they name, in node order. */
+/** The resource's Matter flow nodes grouped by the Matter node ID they name, in node order. */
 export function usesByNode(nodes: readonly PluginFlowNodeReference[]): Map<string, Use> {
   const uses = new Map<string, Use>();
   for (const node of nodes) {
     const nodeId = node.data.nodeId;
     if (typeof nodeId !== 'string' || nodeId === '') continue;
     const use = uses.get(nodeId) ?? { endpointIds: new Set<number>(), flows: [] };
-    const endpointIds = Array.isArray(node.data.endpointIds) ? node.data.endpointIds : [];
-    for (const id of endpointIds) if (Number.isInteger(id)) use.endpointIds.add(id as number);
+    // The control node names several parts, the state and event nodes one, the health node none.
+    const parts = Array.isArray(node.data.endpointIds) ? node.data.endpointIds : [node.data.endpointId];
+    for (const id of parts) if (Number.isInteger(id)) use.endpointIds.add(id as number);
     use.flows.push({ flowNodeId: node.id, flowId: node.flowId, flowName: node.flowName, href: flowHref(node) });
     uses.set(nodeId, use);
   }
@@ -101,7 +102,7 @@ export class MatterResourceDevicesService {
 
   async list(resourceId: number): Promise<MatterResourceDevices> {
     const nodes = await this.context.hostData.flows.findNodes({
-      type: MATTER_CONTROL_NODE_TYPE,
+      typePrefix: MATTER_NODE_TYPE_PREFIX,
       resourceId,
       orderById: true,
       limit: MAX_NODES,

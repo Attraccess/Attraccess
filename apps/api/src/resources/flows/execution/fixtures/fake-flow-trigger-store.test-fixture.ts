@@ -97,6 +97,7 @@ export function createFakeFlowTriggerStore(world: FakeFlowWorld) {
       id: resourceId,
       name: `Resource ${resourceId}`,
       type: ResourceType.Machine,
+      accessOnly: false,
       metadata: { zone: 'A' } as Record<string, unknown> | null,
     })),
   } satisfies FlowTriggerStore;

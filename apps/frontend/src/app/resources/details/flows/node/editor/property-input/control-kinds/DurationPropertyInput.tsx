@@ -37,7 +37,8 @@ export function DurationPropertyInput<TValue>(props: PropertyViewProps<TValue>) 
 
   const toSeconds = (nextAmount: number, nextFactor: number) => {
     const seconds = nextAmount * nextFactor;
-    return schema.type === 'integer' ? Math.round(seconds) : seconds;
+    const limited = Math.min(Math.max(seconds, schema.minimum ?? 0), schema.maximum ?? Infinity);
+    return schema.type === 'integer' ? Math.round(limited) : limited;
   };
 
   return (
@@ -74,7 +75,7 @@ export function DurationPropertyInput<TValue>(props: PropertyViewProps<TValue>) 
           onChange={(key) => {
             const nextUnit = key as DurationUnit;
             setUnit(nextUnit);
-            // The number stays as typed and now counts in the new unit.
+            // The number stays as typed and now counts in the new unit, as far as the limits allow.
             if (Number.isFinite(amount)) onChange(toSeconds(amount, factorOf(nextUnit)) as TValue);
           }}
           items={DURATION_UNITS.map((candidate) => ({

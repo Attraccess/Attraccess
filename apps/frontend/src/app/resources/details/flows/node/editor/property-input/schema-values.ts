@@ -66,3 +66,33 @@ function isNumericValueValid(schema: Property<unknown>, value: unknown): boolean
   if (schema.exclusiveMinimum !== undefined && numeric <= schema.exclusiveMinimum) return false;
   return true;
 }
+
+const choicesOf = (schema?: Property<unknown>): string[] | undefined =>
+  (schema?.oneOf?.map((item) => item.const) ?? schema?.enum)?.map(String);
+
+/**
+ * Drops the choices that the previous schema offered and the next one no longer does where the field has a default, which
+ * then applies again. Without one the choice stays and is marked: it has to be replaced by hand. A choice that was not
+ * offered before either (its device is gone) stays as it was saved, and so does every choice while there is nothing to
+ * choose from (devices cannot be listed now). `refresh`: a dropped choice decides what the schema offers, so it has to
+ * be resolved once more.
+ */
+export function dropWithdrawnChoices(
+  previous: Record<string, Property<unknown>>,
+  next: Record<string, Property<unknown>>,
+  data: Record<string, unknown>,
+): { data: Record<string, unknown>; refresh: boolean } {
+  const kept = { ...data };
+  let refresh = false;
+  for (const [name, property] of Object.entries(next)) {
+    const isList = property.type === 'array';
+    const before = choicesOf(isList ? previous[name]?.items : previous[name]);
+    const now = choicesOf(isList ? property.items : property);
+    if (property.default === undefined || !before || !now?.length) continue;
+    const chosen = [data[name]].flat().map(String);
+    if (!chosen.some((value) => before.includes(value) && !now.includes(value))) continue;
+    delete kept[name];
+    refresh ||= property.refreshesSchema === true;
+  }
+  return { data: kept, refresh };
+}
