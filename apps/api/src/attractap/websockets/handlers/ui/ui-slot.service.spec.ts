@@ -422,6 +422,32 @@ describe('UiSlotService', () => {
       expect(slow).toHaveBeenCalledTimes(1);
     });
 
+    it('shows what a slow provider has to say once it answers after all', async () => {
+      const answers: (() => void)[] = [];
+      let slow = true;
+      const provider = jest.fn(() =>
+        slow ? new Promise<any[]>((resolve) => answers.push(() => resolve([header('S')]))) : [header('S')],
+      );
+      const { service, socket } = setup(provider);
+      const syncing = service.onFirmwareInfo(socket, TOUCH_UI);
+      await jest.advanceTimersByTimeAsync(1500);
+      await syncing;
+      expect(updates(socket)).toHaveLength(0);
+      slow = false;
+      answers[0]();
+      await jest.advanceTimersByTimeAsync(0);
+      expect(shapes(socket)).toEqual(['state@1:S']);
+      expect(provider).toHaveBeenCalledTimes(2);
+    });
+
+    it('does not ask a provider that is always too slow again and again', async () => {
+      const provider = jest.fn(() => new Promise<any[]>((resolve) => setTimeout(() => resolve([header('S')]), 2000)));
+      const { service, socket } = setup(provider);
+      void service.onFirmwareInfo(socket, TOUCH_UI);
+      await jest.advanceTimersByTimeAsync(20_000);
+      expect(provider).toHaveBeenCalledTimes(2);
+    });
+
     it('keeps the provider-error status while a timed-out call is still pending', async () => {
       let hang = false;
       const { service, socket } = setup(() => (hang ? new Promise(() => undefined) : [header('A')]));

@@ -255,6 +255,21 @@ export class UiSlotService implements OnModuleInit {
   async sync(socket: AuthenticatedWebSocket): Promise<void> {
     const state = socket.state?.uiSlots;
     if (!state || socket.readerId == null) return;
+    state.lateSyncAllowed = true;
+    await this.run(socket, state);
+  }
+
+  /**
+   * Providers a sync did not wait for have answered: without another sync their content, such as the buttons of the
+   * person who just signed in, would stay away until something else changes.
+   */
+  private syncLate(socket: AuthenticatedWebSocket, state: UiSlotsState): void {
+    if (!state.lateSyncAllowed || socket.state?.uiSlots !== state) return;
+    state.lateSyncAllowed = false;
+    void this.run(socket, state);
+  }
+
+  private async run(socket: AuthenticatedWebSocket, state: UiSlotsState): Promise<void> {
     if (state.syncing) {
       state.resync = true;
       return;
@@ -312,6 +327,8 @@ export class UiSlotService implements OnModuleInit {
       contributions: new Map(),
       resourceIds: null,
       pendingProviders: new Set(),
+      missedProviders: new Set(),
+      lateSyncAllowed: true,
       limiter: new UiSlotRateLimiter(READER_UI_TIMING.slotUpdateMinIntervalMs),
       timers: new Map(),
       flushTimer: null,
@@ -387,6 +404,8 @@ export class UiSlotService implements OnModuleInit {
       language: card?.language ?? (await this.publicLanguage()),
       enabled: (resourceId, plugin) => widgets.readerEnabled && !widgets.disabled.has(`${resourceId}|${plugin}`),
       pending: state.pendingProviders,
+      missed: state.missedProviders,
+      onMissedSettled: () => this.syncLate(socket, state),
       warn: (message) => this.logger.warn(message),
     });
   }

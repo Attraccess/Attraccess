@@ -71,6 +71,10 @@ export interface UiSlotsState {
   resourceIds: number[] | null;
   /** `plugin|resourceId` of provider calls that have not settled yet (even after their timeout). */
   pendingProviders: Set<string>;
+  /** Those of them whose answer a sync went on without. When the last one settles, the slots sync once more. */
+  missedProviders: Set<string>;
+  /** A late answer may start one sync; only a sync with another cause allows the next. Stops slow providers looping. */
+  lateSyncAllowed: boolean;
   /** Rate limit windows of this connection only. */
   limiter: UiSlotLimiter;
   timers: Map<string, NodeJS.Timeout>;

@@ -35,6 +35,10 @@ export interface CollectInput {
   enabled: (resourceId: number, plugin: string) => boolean;
   /** Provider calls still running from an earlier sync; shared per reader connection. */
   pending: Set<string>;
+  /** Provider calls a sync went on without (timed out or still busy); shared like `pending`. */
+  missed: Set<string>;
+  /** The last missed provider call has settled: what it answers can be shown now. */
+  onMissedSettled: () => void;
   warn: (message: string) => void;
 }
 
@@ -106,7 +110,10 @@ async function callProvider(
   const { resourceId, plugin, provider } = call;
   if (!input.enabled(resourceId, plugin)) return { kind: 'disabled' };
   const key = pendingKey(plugin, resourceId);
-  if (input.pending.has(key)) return { kind: 'pending' };
+  if (input.pending.has(key)) {
+    input.missed.add(key);
+    return { kind: 'pending' };
+  }
   input.pending.add(key);
   const work = Promise.resolve().then(() =>
     provider.getSlotContributions({
@@ -119,11 +126,17 @@ async function callProvider(
     }),
   );
   // The provider counts as busy until it really settles, even when the host stopped waiting for it.
-  void work.then(
-    () => input.pending.delete(key),
-    () => input.pending.delete(key),
-  );
-  return { kind: 'list', list: await withTimeout(work, READER_UI_TIMING.hookDefaultTimeoutMs) };
+  const settled = () => {
+    input.pending.delete(key);
+    if (input.missed.delete(key) && input.missed.size === 0) input.onMissedSettled();
+  };
+  void work.then(settled, settled);
+  try {
+    return { kind: 'list', list: await withTimeout(work, READER_UI_TIMING.hookDefaultTimeoutMs) };
+  } catch (error) {
+    if (input.pending.has(key)) input.missed.add(key);
+    throw error;
+  }
 }
 
 /** One broken contribution (null, cyclic tree, bad fallback, ...) only skips itself. */
