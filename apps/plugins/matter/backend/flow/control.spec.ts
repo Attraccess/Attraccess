@@ -144,7 +144,7 @@ describe('Matter control flow node', () => {
     expect(schema.properties.command).toBeUndefined();
   });
 
-  it('generates the arguments of the chosen command and the profile warning from the manifest', async () => {
+  it('generates the arguments of the chosen command from the manifest, without the safety notes of the device page', async () => {
     const dimmer = (await service.schema(
       { nodeId: '5', endpointIds: [1], command: 'dimmable.moveToLevelWithOnOff' },
       'editor',
@@ -155,17 +155,13 @@ describe('Matter control flow node', () => {
       default: expect.any(Number),
     });
     expect(dimmer.required).toContain('arg_level');
-    expect(dimmer.properties.warning).toMatchObject({ controlKind: 'notice', noticeStatus: 'info', readOnly: true });
+    expect(dimmer.properties).not.toHaveProperty('warning');
 
     const lock = (await service.schema(
       { nodeId: '5', endpointIds: [3], command: 'doorLock.unlock' },
       'editor',
     )) as Schema;
-    expect(lock.properties.warning).toMatchObject({
-      noticeStatus: 'warning',
-      title: 'Physical security',
-      translations: { de: { title: 'Physische Sicherheit' } },
-    });
+    expect(lock.properties).not.toHaveProperty('warning');
     // No unbolting feature: Unbolt is not offered.
     const commands = (await service.schema({ nodeId: '5', endpointIds: [3] }, 'editor')) as Schema;
     expect(constsOf(commands.properties.command.oneOf)).toEqual(['doorLock.lock', 'doorLock.unlock']);

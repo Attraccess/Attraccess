@@ -1,13 +1,6 @@
 import type { SectionAttentionItem } from '../model/types';
 import type { StartReadinessReason } from '../../../usage/hooks/useStartReadiness';
 
-interface MeterFacts {
-  /** Undefined while loading. */
-  meters?: unknown[];
-  /** Why a session cannot start. */
-  reasons: StartReadinessReason[];
-}
-
 interface Wording {
   t: (key: string, params?: Record<string, string | number>) => string;
   flowsHref: string;
@@ -21,11 +14,12 @@ function blockingDetail(reason: StartReadinessReason, t: Wording['t']): string {
 }
 
 /**
- * The Meters section's items: every reason that refuses a session start (blocking), and no meters at all. The other
- * metering problems are the Prices section's (see `meteringStatusAttention`), so billing managers see them too.
+ * The Meters section's items: every reason that refuses a session start (blocking). Meters are optional, so having none
+ * is no item. The other metering problems are the Prices section's (see `meteringStatusAttention`), so billing managers
+ * see them too.
  */
-export function meterAttention(facts: MeterFacts, { t, flowsHref }: Wording): SectionAttentionItem[] {
-  const blocking: SectionAttentionItem[] = facts.reasons.map((reason, index) => ({
+export function meterAttention(reasons: StartReadinessReason[], { t, flowsHref }: Wording): SectionAttentionItem[] {
+  return reasons.map((reason, index) => ({
     id: `blocked-${reason.meterId ?? reason.code}-${index}`,
     severity: 'danger',
     blocking: true,
@@ -36,19 +30,4 @@ export function meterAttention(facts: MeterFacts, { t, flowsHref }: Wording): Se
     detail: blockingDetail(reason, t),
     action: { label: t('meters.fix'), href: flowsHref },
   }));
-
-  const empty: SectionAttentionItem[] =
-    facts.meters && facts.meters.length === 0
-      ? [
-          {
-            id: 'none',
-            severity: 'accent',
-            title: t('meters.noneTitle'),
-            detail: t('meters.noneDetail'),
-            action: { label: t('meters.open'), section: 'meters' },
-          },
-        ]
-      : [];
-
-  return [...blocking, ...empty];
 }

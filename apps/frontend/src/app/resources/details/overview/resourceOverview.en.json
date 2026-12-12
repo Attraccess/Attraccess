@@ -50,9 +50,6 @@
     "countOne": "1 meter",
     "none": "No meters",
     "link": "Meter flows",
-    "noneTitle": "No meters yet",
-    "noneDetail": "Meters record energy, running hours or other values per session.",
-    "open": "Open meters",
     "unconfiguredTitle": "{{name}} is billed, but not set up",
     "unconfiguredDetail": "Sessions cannot start until a flow measures it.",
     "switchedOffDetail": "Its start branch is only in a switched-off flow. Sessions cannot start until that flow is on.",
@@ -106,11 +103,9 @@
     "sessionOne": "1 session",
     "inUse": "{{duration}} h in use",
     "thisMonth": "Sessions this month",
-    "trackingMissingTitle": "Operating time is not tracked",
-    "trackingUnavailableTitle": "No operating data",
     "trackingWaitingTitle": "Waiting for operating signals",
     "trackingDetail": "Running and idle time cannot be shown.",
-    "trackingAction": "Set up operating/idle signals",
+    "trackingAction": "Check the flows",
     "link": "History"
   },
   "settings": {

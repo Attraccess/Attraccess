@@ -20,6 +20,22 @@ const commissioning = vi.hoisted(() => ({
   finishSession: vi.fn(),
 }));
 const image = vi.hoisted(() => ({ loadImagePixels: vi.fn() }));
+interface ScannerProps {
+  findProblem: (text: string) => string | null;
+  fallbackHint: string;
+  onScan: (text: string) => void;
+}
+const scanner = vi.hoisted(() => ({ props: undefined as ScannerProps | undefined, inHost: true }));
+vi.mock('@attraccess/plugins-frontend-ui', async (original) => ({
+  ...(await original<object>()),
+  get QrScanner() {
+    if (!scanner.inHost) return undefined;
+    return (props: ScannerProps) => {
+      scanner.props = props;
+      return <p data-cy="matter-camera">{props.fallbackHint}</p>;
+    };
+  },
+}));
 vi.mock('./api', () => api);
 vi.mock('./devices/api', async (original) => ({
   ...(await original<typeof import('./devices/api')>()),
@@ -173,55 +189,37 @@ describe('the code step: every input form leads to the same request', () => {
   });
 
   describe('camera', () => {
-    const stop = vi.fn();
-    const stream = { getTracks: () => [{ stop }] };
-    beforeEach(() => {
-      vi.stubGlobal('isSecureContext', true);
-      Object.defineProperty(navigator, 'mediaDevices', {
-        configurable: true,
-        value: { getUserMedia: vi.fn().mockResolvedValue(stream) },
-      });
-      Object.defineProperty(HTMLVideoElement.prototype, 'readyState', { configurable: true, get: () => 4 });
-      Object.defineProperty(HTMLVideoElement.prototype, 'videoWidth', { configurable: true, get: () => 100 });
-      HTMLMediaElement.prototype.play = vi.fn().mockResolvedValue(undefined);
+    afterEach(() => {
+      scanner.inHost = true;
     });
 
-    it('scans with the native BarcodeDetector and stops the camera', async () => {
-      vi.stubGlobal(
-        'BarcodeDetector',
-        class {
-          detect = async () => [{ rawValue: QR_PAYLOAD }];
-        },
-      );
-      const user = await openCodeStep();
-      await user.click(screen.getByTestId('matter-code-source-camera'));
-      await waitFor(() => expect(commissioning.startCommissioning).toHaveBeenCalledWith({ setupCode: QR_PAYLOAD }), {
-        timeout: 3_000,
-      });
-      expect(stop).toHaveBeenCalled();
+    it('offers only a photo and typing in a host without the scanner', async () => {
+      scanner.inHost = false;
+      await openCodeStep();
+      expect(screen.queryByTestId('matter-code-source-camera')).toBeNull();
+      expect(screen.getByTestId('matter-code-source-image')).toBeInTheDocument();
     });
 
-    it('falls back to decoding frames with jsQR without BarcodeDetector', async () => {
-      vi.stubGlobal('BarcodeDetector', undefined);
-      const pixels = qrPixels(QR_PAYLOAD);
-      vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
-        drawImage: vi.fn(),
-        getImageData: () => pixels,
-      } as never);
+    const openCamera = async () => {
       const user = await openCodeStep();
       await user.click(screen.getByTestId('matter-code-source-camera'));
-      await waitFor(() => expect(commissioning.startCommissioning).toHaveBeenCalledWith({ setupCode: QR_PAYLOAD }), {
-        timeout: 3_000,
-      });
+      expect(screen.getByTestId('matter-camera')).toHaveTextContent('Upload a photo of the QR code or type the code');
+      if (!scanner.props) throw new Error('The scanner is not open');
+      return scanner.props;
+    };
+
+    it('starts with a scanned setup code and closes the scanner', async () => {
+      const { findProblem, onScan } = await openCamera();
+      expect(findProblem(QR_PAYLOAD)).toBeNull();
+      act(() => onScan(QR_PAYLOAD));
+      expect(commissioning.startCommissioning).toHaveBeenCalledWith({ setupCode: QR_PAYLOAD });
+      expect(screen.queryByTestId('matter-camera')).toBeNull();
     });
 
-    it('points to upload or typing without a secure context or camera', async () => {
-      Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: undefined });
-      const user = await openCodeStep();
-      await user.click(screen.getByTestId('matter-code-source-camera'));
-      expect(await screen.findByTestId('matter-camera-problem')).toHaveTextContent(
-        'Upload a photo of the QR code or type the code instead.',
-      );
+    it('refuses codes that are no setup codes while scanning', async () => {
+      const { findProblem } = await openCamera();
+      expect(findProblem('https://example.com')).toBe('Not a Matter setup code');
+      expect(findProblem('MT:Y.K9')).toBe('Not a Matter setup code');
     });
   });
 

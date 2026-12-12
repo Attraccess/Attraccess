@@ -38,10 +38,12 @@ You set the node up from top to bottom. Each choice narrows the next:
 | Arguments      | The command's arguments, if it has any: the same fields, ranges and choices as on the [device page](plugins/matter/admin-ui.md#controls).                |
 | **On failure** | What happens when the node itself fails: **Fail flow** (default), **Use failure output** or **Log and continue**.                                        |
 
-The node shows the device, the parts and the command on the canvas. With the command it shows the warning its profile
-names, the same one the device page shows: a lock command the physical-security warning (the flow grants access to a
-door, so check who can trigger it and its conditions), a switch, light or other actuator the note that it is not a
-safety function.
+The node shows the device, the parts and the command on the canvas.
+
+> [!WARNING]
+> Switches, lights and other actuators are convenience controls, **not a safety function**: a flow must never be what
+> keeps a person or a machine safe. A lock command grants access to a door: check who can trigger the flow, and its
+> conditions. The node itself does not repeat this.
 
 The flow cannot be saved while the device, a part or the command is missing. It also reports a device that left the
 fabric, a part that no longer exists and a part that no longer offers the command. While the sidecar is unreachable,

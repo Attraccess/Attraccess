@@ -69,10 +69,10 @@ values with units and constraints, commands with their arguments, confirmation r
 ### Actuators are never safety functions
 
 Switches, lights, coverings, valves and fans are convenience controls. Their safety class is `non_safety`: switching a
-plug on is never a machine-safety authorization. The device page and the **Matter control** node say so on every one of them.
+plug on is never a machine-safety authorization. The device page says so on every one of them.
 
 A door lock is different: its safety class is `physical_security`. Whoever can run Unlock opens a door. The device page
-shows a physical-security warning on every lock, and the **Matter control** node shows it as soon as a lock command is chosen.
+shows a physical-security warning on every lock.
 
 ## Matching
 

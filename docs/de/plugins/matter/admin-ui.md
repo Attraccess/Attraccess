@@ -94,8 +94,8 @@ zeigt
   Einheiten, **Unterstützt** oder **Teilweise unterstützt**, **Von Attraccess getestet** oder **Nicht von Attraccess
   getestet** (nur zur Information) und den Grund für unbekannte Werte. Ein nicht gemeldeter Wert heißt „unbekannt“, nie 0.
   Ein Alarm (Rauch, Wasser, ein verklemmtes Schloss) ist ein roter Chip, ein Wert, der Aufmerksamkeit braucht (schwache
-  Batterie, angelehnte Tür), ein gelber. Jede Fähigkeit zeigt den Warnhinweis, den ihr Profil nennt, denselben wie der
-  Flow-Knoten: jedes Schloss allen, die das Gerät sehen, einen **Warnhinweis zur physischen Sicherheit** (wer es
+  Batterie, angelehnte Tür), ein gelber. Jede Fähigkeit zeigt den Warnhinweis, den ihr Profil nennt:
+  jedes Schloss allen, die das Gerät sehen, einen **Warnhinweis zur physischen Sicherheit** (wer es
   entriegeln kann, öffnet eine Tür), Schalter, Leuchten und andere Aktoren den Hinweis, dass sie **keine
   Sicherheitsfunktion** sind. Ein Teil hinter einer Bridge zeigt auch deren Sicht darauf,
 - **Zustand**: den Zustand und seit wann, das letzte Lebenszeichen, das Meldeintervall, den Energiesparmodus und eine
