@@ -134,4 +134,21 @@ describe('ReaderCostService', () => {
     expect(cost).toMatchObject({ total: '12,00 EUR', omitted: 2 });
     expect(cost?.rows).toHaveLength(10);
   });
+
+  it('keeps the largest cost well below the 4096 byte buffer of the reader', async () => {
+    const largest = { latestValue: '999999999.123456789', creditsPerUnit: 999_999_999, chargeCredits: 999_999_999 };
+    const live = Array.from({ length: 30 }, (_, index) => ({
+      ...meter({ ...largest, meterName: `Zähler ${index} ${'ä'.repeat(80)}`, shared: true, provisional: true }),
+      id: index + 1,
+    }));
+    const items = Array.from({ length: 30 }, (_, index) => ({ name: `Posten ${index} ${'ü'.repeat(80)}`, credits: 1 }));
+    prices.additionalItems.mockResolvedValue(new Map([[10, items]]));
+    const cost = await costOf(
+      session({ creditsPerUsage: 999_999_999, operatingDurationCreditsPerMinute: 1, billingFactor: 33 }),
+      live,
+    );
+
+    expect(cost).toMatchObject({ state: 'amount', omitted: 20, missing: { moreItems: 25 } });
+    expect(Buffer.byteLength(JSON.stringify(cost))).toBeLessThan(2500);
+  });
 });
