@@ -8,6 +8,9 @@ export const MAX_LISTED_REASON_CHARS = 160;
 /** Reasons can be of any length on the web. The reader scrolls up to this much. */
 export const MAX_READER_TEXT_CHARS = 2000;
 
+/** The ids are 32 bit integers in the database, which refuses a larger one with an error. */
+export const MAX_DATABASE_ID = 2 ** 31 - 1;
+
 /** `text` with at most `max` characters, never cutting a surrogate pair. Three dots: the reader fonts lack "\u2026". */
 export function shorten(text: string, max: number): string {
   const characters = Array.from(text);
@@ -84,9 +87,12 @@ export function detailedMaintenance(maintenance: ResourceMaintenanceRecord, cloc
   };
 }
 
-/** The same "name: reason" text the resource list shows for a fault. */
-export function faultText(fault: Pick<ResourceHealthRecord, 'identifier' | 'reason'>): string {
-  const reason = (fault.reason ?? '').trim() || 'Unhealthy';
+/** The "name: reason" text of a fault. Readers without capabilities.maintenance get the English fallback. */
+export function faultText(
+  fault: Pick<ResourceHealthRecord, 'identifier' | 'reason'>,
+  language: ReaderClock['language'] = 'en',
+): string {
+  const reason = (fault.reason ?? '').trim() || (language === 'de' ? 'Störung' : 'Unhealthy');
   const identifier = (fault.identifier ?? '').trim();
   return identifier ? `${identifier}: ${reason}` : reason;
 }
@@ -96,7 +102,7 @@ export function detailedFault(fault: ResourceHealthRecord, clock: ReaderClock) {
   const reportedAt = new Date(fault.lastReportedAt);
   return {
     id: fault.id,
-    text: shorten(faultText(fault), 300),
+    text: shorten(faultText(fault, clock.language), 300),
     name: shorten((fault.identifier ?? '').trim(), 80),
     reportedAt: reportedAt.toISOString(),
     reportedAtUtcOffsetMinutes: clock.offsetMinutes(reportedAt),
