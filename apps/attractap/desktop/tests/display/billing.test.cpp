@@ -208,6 +208,19 @@ namespace
             page(runningCost(), "cost-stale", false);
             hasNot("ca. 7,09 EUR", "approx. 7,09 EUR");
 
+            // The label wraps, but not within the value: "12340," / "678 × 1,20 EUR" reads like another one.
+            Cost wrapped = runningCost();
+            wrapped.rows.push_back({CostRow::Kind::Meter, "Druckluft aus der Zen...", "12340,678", "1,20 EUR", "14.808,81 EUR", false});
+            page(wrapped, "cost-wrapped-meter");
+            lv_obj_t *meterRow = findLabel(lv_screen_active(), "Druckluft aus der Zen...: 12340,678 × 1,20 EUR");
+            assert(meterRow);
+            const std::string meterText = lv_label_get_text(meterRow);
+            lv_point_t first, last;
+            lv_label_get_letter_pos(meterRow, meterText.find("12340"), &first);
+            lv_label_get_letter_pos(meterRow, meterText.find("12340") + 8, &last);
+            assert(lv_obj_get_height(meterRow) > lv_font_get_line_height(lv_obj_get_style_text_font(meterRow, LV_PART_MAIN)));
+            assert(first.y == last.y);
+
             Cost longest = shared;
             for (auto &row : longest.rows) row.amount = "12.345.678,90 EUR";
             for (int i = 0; i < 6; ++i)

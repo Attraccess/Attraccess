@@ -108,8 +108,10 @@
 /*LVGL's default break characters without ':' and ')': those split times ("14:" / "25") and put a closing
  *parenthesis on a line of its own in plugin texts (ATT-1188). Hyphens, dots and underscores stay breaks, so
  *hyphenated names, "first.last" user names and host names wrap there instead of mid-word; the plugins keep
- *each time range in a clause that fits one line. Words longer than a line still break by force.*/
-#define LV_TXT_BREAK_CHARS " ,.;-_]}"
+ *each time range in a clause that fits one line. The comma is out too: in a sentence a space follows it, and in a
+ *German number it split the value ("12340," / "678 x 1,20 EUR", ATT-1570). Words longer than a line still break by
+ *force.*/
+#define LV_TXT_BREAK_CHARS " .;-_]}"
 
 /*==================
  *   FONT USAGE

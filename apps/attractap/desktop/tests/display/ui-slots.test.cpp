@@ -209,7 +209,9 @@ void testReaderUiTextWrapping()
             }
 
     assert(!lv_text_is_break_char(':') && !lv_text_is_break_char(')'));
-    assert(lv_text_is_break_char('-') && lv_text_is_break_char(' ') && lv_text_is_break_char(','));
+    // A comma in a sentence has a space after it; in a German number it has none and must not split the value.
+    assert(!lv_text_is_break_char(','));
+    assert(lv_text_is_break_char('-') && lv_text_is_break_char(' '));
     assert(lv_text_is_break_char('.') && lv_text_is_break_char('_'));
     std::cout << "PASS reader UI texts wrap at spaces and punctuation, never inside a time" << std::endl;
 }
