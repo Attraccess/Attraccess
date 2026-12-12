@@ -1,6 +1,6 @@
 {
   "alert": {
-    "title": "Resource aufgrund von Wartungsarbeiten nicht verfügbar",
+    "title": "Ressource aufgrund von Wartungsarbeiten nicht verfügbar",
     "since": "Seit",
     "expectedEnd": "Erwartetes Ende",
     "overdue": "Überfällig",
@@ -8,7 +8,7 @@
       "label": "Begründung",
       "noReason": "Keine Begründung"
     },
-    "markDone": "Wartung als erledigt markieren"
+    "markDone": "Als erledigt markieren"
   },
   "maintainers": "Benutzer, die Wartungsarbeiten durchführen dürfen"
 }

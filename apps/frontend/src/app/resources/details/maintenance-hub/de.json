@@ -47,7 +47,16 @@
       "reportedBy": "Gemeldet von {{name}}",
       "someone": "einem Nutzer",
       "convert": "Wartung starten",
-      "dismiss": "Ablehnen"
+      "dismiss": "Ablehnen",
+      "alreadyHandled": {
+        "title": "Schon erledigt",
+        "description": "Jemand anderes hat diese Meldung bearbeitet."
+      },
+      "error": {
+        "title": "Nicht gespeichert",
+        "offline": "Der Server ist nicht erreichbar. Bitte Verbindung prüfen und erneut versuchen.",
+        "failed": "Die Meldung konnte nicht bearbeitet werden. Bitte erneut versuchen."
+      }
     },
     "live": {
       "label": "Läuft gerade",
@@ -109,6 +118,8 @@
     "timeIntervalDays": "Alle {{duration}} Tage"
   },
   "errors": {
+    "loadFailed": "Die Wartungen konnten nicht geladen werden.",
+    "retry": "Erneut versuchen",
     "forbidden": "Du hast keine Berechtigung zur Wartungs-Verwaltung dieser Ressource.",
     "resourceNotFound": "Ressource nicht gefunden.",
     "backToResources": "Zurück zur Übersicht"
