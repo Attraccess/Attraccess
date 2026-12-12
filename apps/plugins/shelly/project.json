@@ -28,6 +28,26 @@
         "command": "eslint apps/plugins/shelly/backend apps/plugins/shelly/frontend/src apps/plugins/shelly/acceptance --max-warnings=0 && prettier --check apps/plugins/shelly/backend apps/plugins/shelly/frontend/src apps/plugins/shelly/acceptance"
       }
     },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "{projectRoot}/*.ts",
+        "{projectRoot}/backend/**/*",
+        "{projectRoot}/acceptance/**/*",
+        "{projectRoot}/tsconfig.spec.json",
+        "{workspaceRoot}/tsconfig.base.json",
+        "{workspaceRoot}/libs/plugins-backend-sdk/src/**/*",
+        "{workspaceRoot}/apps/api/src/**/*",
+        {
+          "externalDependencies": ["typescript"]
+        }
+      ],
+      "outputs": [],
+      "options": {
+        "command": "tsc --noEmit -p apps/plugins/shelly/tsconfig.spec.json --module esnext --moduleResolution bundler"
+      }
+    },
     "test-frontend": {
       "executor": "nx:run-commands",
       "cache": true,

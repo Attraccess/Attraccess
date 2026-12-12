@@ -15,7 +15,7 @@ test('staged TypeScript files map to the project that owns them', () => {
   assert.equal(projectFor('apps/frontend/src/vite-env.d.ts'), null);
   assert.equal(projectFor('apps/frontend/src/style.css'), null);
   assert.equal(projectFor('libs/react-query-client/src/lib/queries/index.ts'), null);
-  assert.equal(projectFor('apps/plugins/shelly/backend/plugin.ts'), null);
+  assert.equal(projectFor('apps/plugins/rabbitmq/backend/plugin.ts'), null);
   assert.equal(projectFor('apps/frontendx/src/main.ts'), null);
 });
 
