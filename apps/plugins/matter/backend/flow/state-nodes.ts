@@ -26,11 +26,12 @@ export type StateNodeServices = {
   triggers: Pick<MatterFlowTriggerService, 'nodesChanging'>;
   reads: Pick<MatterStateReadService, 'read'>;
   waits: Pick<MatterStateWaitService, 'wait'>;
-  logger: Pick<PluginContext['logger'], 'warn'>;
 };
 
 const configSchema = { dynamic: true, type: 'object', properties: {}, preview: [] };
 const flowScopes = ['resource', 'global'] as const;
+
+type Logger = Pick<PluginContext['logger'], 'warn'>;
 
 /** What **Log and continue** passes on: no value, and what went wrong as on the failure output. */
 type Nothing = { matter: StateOutput | null; flowError: { kind: 'node-failure'; message: string } };
@@ -41,7 +42,7 @@ type Nothing = { matter: StateOutput | null; flowError: { kind: 'node-failure'; 
  */
 async function orNothing<T extends object>(
   config: Config,
-  logger: StateNodeServices['logger'],
+  logger: Logger,
   run: () => Promise<T>,
 ): Promise<T | Nothing> {
   try {
@@ -59,7 +60,7 @@ async function orNothing<T extends object>(
   }
 }
 
-export function createMatterStateNodes(services: () => StateNodeServices): PluginFlowNodeDefinition[] {
+export function createMatterStateNodes(services: () => StateNodeServices, logger: Logger): PluginFlowNodeDefinition[] {
   const trigger = (
     kind: MatterNodeKind,
     texts: Pick<PluginFlowTriggerNodeDefinition, 'type' | 'label' | 'description'>,
@@ -111,7 +112,7 @@ export function createMatterStateNodes(services: () => StateNodeServices): Plugi
       description: 'Read a value of a Matter device, for example its energy counter for a meter.',
       outputs: ['output', 'unavailable', 'failure'],
       execute: async (node, input) => {
-        const matter = await orNothing(node.data, services().logger, () => services().reads.read(node.data));
+        const matter = await orNothing(node.data, logger, () => services().reads.read(node.data));
         if ('flowError' in matter) return { payload: { ...input, ...matter }, outputHandle: 'output' };
         return { payload: { ...input, matter }, outputHandle: matter.available ? 'output' : 'unavailable' };
       },
@@ -122,7 +123,7 @@ export function createMatterStateNodes(services: () => StateNodeServices): Plugi
       description: 'Wait until a value of a Matter device meets a condition, then continue.',
       outputs: ['output', 'timeout', 'detached', 'failure'],
       execute: async (node, input) => {
-        const matter = await orNothing(node.data, services().logger, () => services().waits.wait(node.data));
+        const matter = await orNothing(node.data, logger, () => services().waits.wait(node.data));
         if ('flowError' in matter) return { payload: { ...input, ...matter }, outputHandle: 'output' };
         return {
           payload: { ...input, matter },

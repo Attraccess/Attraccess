@@ -304,6 +304,11 @@ export class MatterDeviceWatchService implements OnModuleInit, OnModuleDestroy {
           // Nobody could say: the known values stand, and the retry asks again.
           if (watched.model) this.release(watched);
           watched.again = true;
+          // Asked too early, such as before Matter ran again: no need to wait for the retry.
+          if (epoch !== this.epoch && this.devices.get(watched.nodeId) === watched) {
+            watched.again = false;
+            this.load(watched);
+          }
         }
       }
     })();

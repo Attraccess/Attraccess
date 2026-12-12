@@ -172,7 +172,8 @@ export class DeviceModel {
       arrival.attributeId === attributeId;
     const source: ReadingSource = confirmed && arrival.source === 'read' ? 'device_read' : 'subscription';
     return readingOf(offered, state, {
-      health: this.healthState,
+      // A fault outlives a pause of Matter, the values do not: until the device is heard, nobody knows if they still hold.
+      health: this.healthState === 'faulted' && this.live.health?.lastAliveAt === null ? 'unknown' : this.healthState,
       partUnreachable: this.partUnreachable(endpointId),
       confirmed,
       observedAt: stored?.observedAt,

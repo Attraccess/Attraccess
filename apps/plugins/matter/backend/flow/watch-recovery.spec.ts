@@ -153,6 +153,32 @@ describe('devices watched by flows, with gaps', () => {
       expect(wait.result).toMatchObject({ outcome: 'matched', value: 700 });
     });
 
+    it('trusts no value of a faulted device before it is heard again', async () => {
+      setLock(1);
+      h.fake.health.set('30', health('30', { state: 'faulted', lastAliveAt: null }));
+      const wait = waiting({ ...LOCK, value: 'doorLock.lockState', equals: 'locked' });
+      await waitFor(() => h.watch.isVerified('30'));
+      expect(wait.result).toBeUndefined();
+      await stream.state('30', 1, CLUSTERS.lock, 0, 1);
+      expect(wait.result?.outcome).toBe('matched');
+    });
+
+    it('reads again at once when Matter runs while a read that came too early still fails', async () => {
+      save(MATTER_STATE_CHANGED_NODE_TYPE, ABOVE);
+      await boot();
+      let fail: () => void = () => undefined;
+      h.fake.handlers['fabric.get'] = () =>
+        new Promise(
+          (_resolve, reject) =>
+            (fail = () => reject(new SidecarRequestError('Paused.', { code: 'storage_unavailable' }))),
+        );
+      h.fake.loseStream();
+      h.setStorage('attached');
+      delete h.fake.handlers['fabric.get'];
+      fail();
+      await waitFor(() => h.watch.isVerified('12'), 1_000);
+    });
+
     it('keeps what was read over an older report that arrives meanwhile', async () => {
       save(MATTER_STATE_CHANGED_NODE_TYPE, { ...POWER, startWhen: 'any' });
       await boot();
