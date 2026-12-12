@@ -161,6 +161,64 @@ Sie können jederzeit ein Problem melden, egal ob eine Sitzung läuft, und auch 
 
 Der Leser bestätigt mit **Wartungsteam benachrichtigt** oder zeigt **Meldung nicht gesendet** auf der Schaltfläche, damit Sie es erneut versuchen können. Dürfen Sie dort nichts mehr melden, etwa weil die Ressource jetzt für Sie ausgeblendet ist, sagt der Leser das auf einem eigenen Bildschirm. Ihr Text bleibt für Sie erhalten: Er wird beim nächsten Öffnen der Problemmeldung oder des Grunds nach **Wartung nötig** an derselben Ressource wieder angeboten, bis er gesendet ist, Sie auf diesem Textbildschirm **Abbrechen** tippen oder Sie Ihre eigene Sitzung dort ohne Wartungsanfrage beenden. Die Taste zum Ausblenden der Tastatur blendet nur die Tastatur aus; tippen Sie auf das Textfeld, um sie wieder einzublenden. Die Schaltfläche erscheint nur mit dem Lizenzmodul maintenance, nur bei Ressourcen, die Sie sehen dürfen, und nur, wenn Sie die Wartung der Ressource nicht selbst verwalten dürfen. Attractap-Lite-Reader haben keinen Bildschirm und bieten weder die Schaltfläche noch die Frage.
 
+## Wartung am Leser
+
+Touch-Leser mit Firmware 2.20.0 oder neuer zeigen, warum eine Maschine gewartet wird und bis wann. Wer die Wartung der Maschine verwalten darf, erledigt auch die alltäglichen Schritte dort, ohne Computer. Ältere Firmware oder ein Server, der das noch nicht unterstützt, zeigt weiterhin nur den kurzen Hinweis **In Wartung**.
+
+### Sehen, warum eine Maschine gewartet wird
+
+Die Details zeigen eine gelbe Karte **In Wartung** mit Grund, **Seit** und **Voraussichtlich bis**. Die Listen zeigen es in einer Zeile, zum Beispiel **In Wartung bis 16:00**, und der Sperrbildschirm der Maschine zeigt dieselbe Karte. Zum Lesen muss sich also niemand anmelden.
+
+![Maschinendetails mit der gelben Wartungskarte: Grund, Beginn und voraussichtliches Ende](../../_media/attractap/maintenance-card.png)
+
+- Ein langer Grund wird nach drei Zeilen gekürzt. Tippen Sie auf die Karte, um ihn ganz zu lesen.
+- Ist das voraussichtliche Ende vorbei, steht **Überfällig** auf der Karte. Eine Wartung endet nie von selbst; jemand muss sie beenden.
+- Ohne Grund oder Ende steht dort **Kein Grund angegeben** oder **Noch offen**.
+- Bei mehreren Wartungen zugleich zeigt die Karte alle Gründe und das späteste voraussichtliche Ende.
+- Eine Störung, die ein Gerät meldet, steht in einer eigenen roten Karte **Außer Betrieb**.
+
+> [!IMPORTANT]
+> Den Grund kann jeder am Leser lesen, auch ohne Anmeldung. Schreiben Sie keine Namen oder vertraulichen Angaben hinein.
+
+### Eine Maschine verwalten
+
+Dürfen Sie die Wartung einer Maschine verwalten, steht in ihren Details neben dem Namen **Verwalten**. Die Zahl darauf zählt die offenen Problemmeldungen. Das funktioniert mit jeder Karte, mit der Sie sich anmelden können. Starten, Beenden und Problemmeldungen benötigen das Lizenzmodul für Wartung.
+
+![Der Bildschirm Verwalten mit den Kacheln Wartung starten und Gemeldete Probleme](../../_media/attractap/manage.png)
+
+**Eine Wartung starten**
+
+1. Tippen Sie auf **Verwalten**, dann auf **Wartung starten**.
+2. Wählen Sie einen Grund oder tippen Sie auf das Textfeld, um einen eigenen zu schreiben (bis zu 500 Zeichen). Wählen Sie, wann Sie voraussichtlich fertig sind. Beides ist freiwillig.
+3. Tippen Sie auf **Jetzt starten**.
+
+Die Maschine ist sofort für andere gesperrt. Eine laufende Sitzung wird nicht beendet; nutzt gerade jemand die Maschine, steht das im Formular.
+
+![Das Formular zum Starten einer Wartung mit Schnellauswahl für Grund und Dauer](../../_media/attractap/maintenance-start.png)
+
+**Eine Wartung beenden**
+
+Tippen Sie auf **Verwalten**, dann auf **Wartung beenden**, und bestätigen Sie. Laufen mehrere Wartungen, wählen Sie zuerst eine aus. Die Frage weist darauf hin, wenn noch Problemmeldungen offen sind oder eine Störung die Maschine weiter sperrt.
+
+**Gemeldete Probleme bearbeiten**
+
+Tippen Sie auf **Verwalten**, dann auf **Gemeldete Probleme**. Die neueste Meldung steht oben; eine einzelne öffnet sich direkt. In einer Meldung können Sie:
+
+- auf **Wartung starten** tippen, um daraus eine Wartung zu machen. Der Text wird zum Grund, und Sie können ihn ändern.
+- auf **Ablehnen** tippen, um sie zu entfernen. Das lässt sich nicht rückgängig machen.
+
+Solange eine Wartung läuft, können Sie eine Meldung nur ablehnen. Auch die Ressourcenliste zeigt Ihnen die Zahl der offenen Meldungen, zum Beispiel **3 gemeldete Probleme**.
+
+![Eine Problemmeldung mit den Schaltflächen Ablehnen und Wartung starten](../../_media/attractap/maintenance-report.png)
+
+### Eine Maschine als gesund markieren
+
+Dürfen Sie die Wartung verwalten, hat die rote Karte einer Störung die Schaltfläche **Als gesund markieren**. Prüfen Sie erst die Maschine und bestätigen Sie dann mit **Ist in Ordnung**. Bei mehreren Störungen hat jede ihre eigene Karte und Schaltfläche. Meldet das Gerät die Störung erneut, wird die Maschine wieder gesperrt. Das Lizenzmodul für Wartung ist dafür nicht nötig.
+
+![Die rote Störungskarte mit der Schaltfläche Als gesund markieren](../../_media/attractap/fault-card.png)
+
+War jemand anderes schneller, etwa beim Beenden derselben Wartung, sagt der Leser das und zeigt den aktuellen Stand.
+
 ## Eine Einweisung anfragen
 
 Sind Sie für eine Ressource nicht eingewiesen, nennen ihre Details die Einweiser und bieten **Einweisung anfragen** an. Dafür braucht es einen Touch-Leser mit Firmware 2.22.0 oder neuer.
