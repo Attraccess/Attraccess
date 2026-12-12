@@ -16,6 +16,7 @@ import {
   validateRegistryDestination,
   zodRegistries,
 } from './package-models';
+import { downloadPinned, PublicDownloadError } from '../../common/net/public-download';
 import { SettingsStoreService } from '../../settings/settings-store.service';
 
 /** The configured npm registries and the requests to them. */
@@ -128,26 +129,18 @@ export class NpmRegistryAccess {
   }
 
   async download(url: string, registry: Registry): Promise<Buffer> {
-    let target = new URL(url);
-    for (let redirects = 0; redirects <= 5; redirects += 1) {
-      const addresses = await validateRegistryDestination(target, registry);
-      const response = await axios.get<ArrayBuffer>(target.toString(), {
-        responseType: 'arraybuffer',
-        timeout: 30_000,
-        maxContentLength: MAX_ARCHIVE_BYTES,
-        maxRedirects: 0,
-        validateStatus: (status) => status >= 200 && status < 400,
+    try {
+      return await downloadPinned(url, {
+        maxBytes: MAX_ARCHIVE_BYTES,
+        timeoutMs: 30_000,
+        maxRedirects: 5,
         headers: registry.token ? { authorization: `Bearer ${registry.token}` } : undefined,
-        lookup: (hostname, _options, callback) => {
-          if (hostname !== target.hostname) return callback(new Error('Unexpected tarball host'), '', 4);
-          callback(null, addresses[0].address, addresses[0].family);
-        },
+        resolve: (target) => validateRegistryDestination(target, registry),
       });
-      if (response.status < 300) return Buffer.from(response.data);
-      const location = response.headers.location;
-      if (!location) throw new BadRequestException('Tarball redirect has no destination');
-      target = new URL(location, target);
+    } catch (error) {
+      if (error instanceof PublicDownloadError)
+        throw new BadRequestException(`Tarball download failed: ${error.message}`);
+      throw error;
     }
-    throw new BadRequestException('Tarball exceeded the redirect limit');
   }
 }
