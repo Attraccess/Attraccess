@@ -110,7 +110,7 @@ Die Ressourcenliste sagt der angemeldeten Karte je Ressource, ob das angeboten w
 
 ## Attractap-WebSocket: Wartung, Problemmeldungen und Störungen
 
-Ein Server, der das unterstützt, meldet `capabilities.maintenance: true` in `READER_AUTHENTICATED`; ein Leser meldet dasselbe in `READER_FIRMWARE_INFO`. Nur solche Leser erhalten die folgenden Listenfelder. Alle Anfragen brauchen eine angemeldete Karte und enthalten `resourceId`, `requestId` und `cardSessionId`; die Antwort hat denselben Ereignistyp, wiederholt `requestId` und `resourceId` und enthält entweder `success: true` oder `error`. Der Server prüft Berechtigung, Sichtbarkeit und Lizenz bei jeder Anfrage erneut: Starten, Beenden und Meldungen brauchen das Lizenzmodul für Wartung und das Recht, die Wartung der Ressource zu verwalten, das Entfernen einer Störung nur dieses Recht.
+Ein Server, der das unterstützt, meldet `capabilities.maintenance: true` in `READER_AUTHENTICATED`; ein Leser meldet dasselbe in `READER_FIRMWARE_INFO`. Nur solche Leser erhalten die folgenden Listenfelder. Alle Anfragen brauchen eine angemeldete Karte und enthalten `resourceId`, `requestId` und `cardSessionId`; die Antwort hat denselben Ereignistyp, wiederholt `requestId` und enthält entweder `success: true` oder `error`. Sie wiederholt auch `resourceId`, außer bei den allgemeinen Ablehnungen jeder Leseraktion, zum Beispiel `USER_NOT_AUTHENTICATED`. Der Server prüft Berechtigung, Sichtbarkeit und Lizenz bei jeder Anfrage erneut: Starten, Beenden und Meldungen brauchen das Lizenzmodul für Wartung und das Recht, die Wartung der Ressource zu verwalten, das Entfernen einer Störung nur dieses Recht.
 
 `RESOURCE_LIST` enthält je Ressource zusätzlich:
 
@@ -129,7 +129,7 @@ Ein Server, der das unterstützt, meldet `capabilities.maintenance: true` in `RE
 | `DISMISS_MAINTENANCE_REPORT` | `reportId`                                         | `openReports`                                                                                                                      |
 | `CLEAR_RESOURCE_FAULT`       | `faultId`                                          | wie `FINISH_MAINTENANCE`                                                                                                           |
 
-Fehlercodes: `MAINTENANCE_NOT_LICENSED`, `MAINTENANCE_NOT_ALLOWED`, `RESOURCE_NOT_FOUND`, `MAINTENANCE_ALREADY_ACTIVE`, `MAINTENANCE_ALREADY_FINISHED`, `MAINTENANCE_REPORT_RESOLVED`, `FAULT_NOT_FOUND`, `INVALID_REASON`, `INVALID_PARAMS`, `REQUEST_FAILED` und die Codes der anderen Leseraktionen. Wer die eigene Aktion innerhalb von zwei Minuten wiederholt, weil die Antwort verloren ging, erhält `success: true`; nichts geschieht doppelt.
+Fehlercodes: `MAINTENANCE_NOT_LICENSED`, `MAINTENANCE_NOT_ALLOWED`, `RESOURCE_NOT_FOUND`, `MAINTENANCE_ALREADY_ACTIVE`, `MAINTENANCE_ALREADY_FINISHED`, `MAINTENANCE_REPORT_RESOLVED`, `FAULT_NOT_FOUND`, `INVALID_REASON`, `INVALID_PARAMS`, `REQUEST_FAILED` und die Codes der anderen Leseraktionen. Wer die eigene Aktion innerhalb von zwei Minuten wiederholt, weil die Antwort verloren ging, erhält `success: true`; nichts geschieht doppelt. Nur ein wiederholtes `CLEAR_RESOURCE_FAULT` erhält `FAULT_NOT_FOUND`: Die Störung ist dann schon entfernt.
 
 ## Sitzungsdauer und Verlängerung
 

@@ -5,7 +5,7 @@ Attraccess helps you keep track of maintenance for your resources. You can creat
 
 ## Permissions
 
-You need the **Manage Resources** permission to create and manage maintenance records and schedules.
+You can manage the maintenance of a resource if you have the **Manage Resource Maintenance** permission (`resources.maintenance.manage`), or if you are an [introducer or maintainer](resources/introductions.md) of the resource or of one of its groups.
 
 ## Manual Maintenance
 

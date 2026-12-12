@@ -5,7 +5,7 @@ Attraccess hilft Ihnen, die Wartung Ihrer Ressourcen im Blick zu behalten. Sie k
 
 ## Berechtigungen
 
-Sie benötigen die Berechtigung **Ressourcen verwalten**, um Wartungseinträge und -pläne zu erstellen und zu verwalten.
+Sie können die Wartung einer Ressource verwalten, wenn Sie die Berechtigung `resources.maintenance.manage` haben oder [Einweiser oder Wartender](resources/introductions.md) der Ressource oder einer ihrer Gruppen sind.
 
 ## Manuelle Wartung
 
