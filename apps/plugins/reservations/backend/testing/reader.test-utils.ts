@@ -34,13 +34,13 @@ export function expectHostAccepts(nodes: ReaderUiNode[], maxNodes: number): void
   );
   for (const node of all) {
     if (node.t === 'text' || node.t === 'badge') {
-      expect(node.text).toMatch(/^[ -~ -ÿ]+$/);
+      expect(node.text).toMatch(/^[\x20-\x7e\xa0-\xff]+$/);
       expect(node.text.length).toBeLessThanOrEqual(READER_UI_SCREEN_LIMITS.maxTextChars);
     }
     if (node.t === 'button') {
       expect(node.id).toMatch(READER_UI_LIMITS.idPattern);
       expect(node.text || node.icon).toBeTruthy();
-      expect(`${node.text}${node.caption ?? ''}`).toMatch(/^[ -~ -ÿ]*$/);
+      expect(`${node.text}${node.caption ?? ''}`).toMatch(/^[\x20-\x7e\xa0-\xff]*$/);
       expect(node.text.length).toBeLessThanOrEqual(READER_UI_SCREEN_LIMITS.maxButtonChars);
       expect(node.value ?? 0).toBeLessThanOrEqual(READER_UI_SCREEN_LIMITS.maxValue);
     }
