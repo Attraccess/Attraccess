@@ -3,6 +3,8 @@ import { Label, TextArea, TextField } from '@heroui/react';
 import { useMutation } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { reservationAction, type ReservationAction } from '../api';
+import type { ChangeOutcome } from '../booking/ChangeBookingForm';
+import { ChangeBookingModal } from '../booking/ChangeBookingModal';
 import { useReservationsTranslations } from '../i18n';
 import { describeError } from '../lib/errors';
 import { useInvalidateReservations } from '../lib/queries';
@@ -14,27 +16,49 @@ interface Pending {
   reservation: Reservation;
 }
 
-const WITH_REASON = new Set<ReservationAction>(['approve', 'reject']);
+interface Changed {
+  reservation: Reservation;
+  outcome: ChangeOutcome;
+}
+
+const WITH_REASON = new Set<ReservationAction>(['approve', 'reject', 'approve-change', 'reject-change']);
+/** Mails show the text of an approval as a comment; everything else is a reason. */
+const WITH_COMMENT = new Set<ReservationAction>(['approve', 'approve-change']);
+
+const STATUS: Record<ReservationAction, 'info' | 'warning' | 'error'> = {
+  keep: 'info',
+  approve: 'info',
+  'approve-change': 'info',
+  reject: 'warning',
+  'reject-change': 'warning',
+  'withdraw-change': 'warning',
+  'end-early': 'warning',
+  cancel: 'error',
+};
 
 /**
- * Confirmation flow for every state-changing reservation action. Nothing is sent before the
- * user confirms in a StatusDialog; failures show a localised error dialog.
+ * Confirmation flow for every state-changing reservation action, and the dialog to change a booking. Nothing is sent
+ * before the user confirms in a StatusDialog; failures show a localised error dialog.
  */
-export function useReservationActions(options: { timezone?: string | null; onDone?: () => void } = {}) {
+export function useReservationActions(
+  options: { timezone?: string | null; onDone?: (action: ReservationAction) => void } = {},
+) {
   const { t } = useReservationsTranslations();
   const format = useFormatters(options.timezone);
   const invalidate = useInvalidateReservations();
   const [pending, setPending] = useState<Pending | null>(null);
   const [reason, setReason] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [changing, setChanging] = useState<Reservation | null>(null);
+  const [changed, setChanged] = useState<Changed | null>(null);
 
   const mutation = useMutation({
-    mutationFn: ({ action, reservation }: Pending) => reservationAction(reservation.id, action, reason.trim()),
-    onSuccess: async () => {
+    mutationFn: ({ action, reservation }: Pending) => reservationAction(reservation, action, reason.trim()),
+    onSuccess: async (_, { action }) => {
       setPending(null);
       setReason('');
       await invalidate();
-      options.onDone?.();
+      options.onDone?.(action);
     },
     onError: (failure) => {
       setPending(null);
@@ -56,21 +80,27 @@ export function useReservationActions(options: { timezone?: string | null; onDon
   const reasonAllowed = (current: Pending) =>
     WITH_REASON.has(current.action) || (current.action === 'cancel' && !current.reservation.mine);
 
-  const status = pending?.action === 'keep' || pending?.action === 'approve' ? 'info' : 'warning';
+  const describeChange = ({ reservation, outcome }: Changed) => {
+    const time = reservation.change ?? reservation;
+    return t(`change.result.${outcome}.body`, {
+      range: format.range(time.startTime, time.endTime),
+      current: format.range(reservation.startTime, reservation.endTime),
+    });
+  };
 
   const dialogs: ReactNode = (
     <>
       <StatusDialog
         isOpen={pending !== null}
         onClose={close}
-        status={status}
+        status={pending ? STATUS[pending.action] : 'info'}
         title={pending ? t(`actions.${pending.action}.title`) : ''}
         action={{
           label: pending ? t(`actions.${pending.action}.confirm`) : '',
           onPress: () => pending && mutation.mutate(pending),
           isPending: mutation.isPending,
         }}
-        closeLabel={t('common.back')}
+        closeLabel={t(pending?.action === 'cancel' ? 'actions.cancel.back' : 'common.back')}
         data-cy="reservations-action-dialog"
       >
         {pending && (
@@ -79,13 +109,15 @@ export function useReservationActions(options: { timezone?: string | null; onDon
               {t(`actions.${pending.action}.body`, {
                 resource: pending.reservation.resourceName ?? '',
                 range: format.range(pending.reservation.startTime, pending.reservation.endTime),
-                until: format.time(pending.reservation.endTime),
+                until: format.end(pending.reservation.startTime, pending.reservation.endTime),
+                requested: pending.reservation.change
+                  ? format.range(pending.reservation.change.startTime, pending.reservation.change.endTime)
+                  : '',
               })}
             </p>
             {reasonAllowed(pending) && (
               <TextField value={reason} onChange={setReason}>
-                {/* Mails show an approval's text as a comment; everything else is a reason. */}
-                <Label>{t(pending.action === 'approve' ? 'actions.commentLabel' : 'actions.reasonLabel')}</Label>
+                <Label>{t(WITH_COMMENT.has(pending.action) ? 'actions.commentLabel' : 'actions.reasonLabel')}</Label>
                 <TextArea maxLength={500} rows={2} />
               </TextField>
             )}
@@ -101,8 +133,22 @@ export function useReservationActions(options: { timezone?: string | null; onDon
       >
         {error ?? ''}
       </StatusDialog>
+      <ChangeBookingModal
+        reservation={changing}
+        onClose={() => setChanging(null)}
+        onChanged={(reservation, outcome) => setChanged({ reservation, outcome })}
+      />
+      <StatusDialog
+        isOpen={changed !== null}
+        onClose={() => setChanged(null)}
+        status={changed?.outcome === 'waiting' || changed?.outcome === 'stillPending' ? 'info' : 'success'}
+        title={changed ? t(`change.result.${changed.outcome}.title`) : ''}
+        data-cy="reservations-changed-dialog"
+      >
+        {changed ? describeChange(changed) : ''}
+      </StatusDialog>
     </>
   );
 
-  return { ask, dialogs, isPending: mutation.isPending };
+  return { ask, change: setChanging, dialogs, isPending: mutation.isPending };
 }

@@ -5,6 +5,9 @@
 import { createPluginApiClient } from '@attraccess/plugins-frontend-sdk';
 import type {
   Availability,
+  BookingDay,
+  BookingMonth,
+  BookingOptions,
   IcalFeed,
   IcalFeedSecret,
   IcalSelection,
@@ -14,6 +17,7 @@ import type {
   ReservationStatus,
   ResourceSettings,
   ResourceSettingsValues,
+  TimeSpan,
 } from './lib/types';
 
 export const api = createPluginApiClient('/api/reservations');
@@ -26,6 +30,8 @@ export class ReservationsApiError extends Error {
     readonly code?: string,
     readonly count?: number,
     readonly fieldErrors?: { field: string; message: string }[],
+    /** When the time is taken: the nearest free time of the same length, null when there is none around. */
+    readonly nearestFree?: TimeSpan | null,
   ) {
     super(message);
     this.name = 'ReservationsApiError';
@@ -69,6 +75,7 @@ async function call<T>(client: ReturnType<typeof createPluginApiClient>, path: s
       message?: string | string[];
       count?: number;
       errors?: { field: string; message: string }[];
+      nearestFree?: TimeSpan | null;
     };
     const message = Array.isArray(body.message) ? body.message.join(', ') : body.message;
     throw new ReservationsApiError(
@@ -77,6 +84,7 @@ async function call<T>(client: ReturnType<typeof createPluginApiClient>, path: s
       body.code,
       body.count,
       body.errors,
+      body.nearestFree,
     );
   }
   return parsed as T;
@@ -89,6 +97,32 @@ export const getAvailability = (resourceId: number, from: Date, to: Date, signal
     query: { from: from.toISOString(), to: to.toISOString() },
     signal,
   });
+
+export const getBookingOptions = (resourceId: number, durationMinutes?: number, signal?: AbortSignal) =>
+  request<BookingOptions>(`/resources/${resourceId}/booking/options`, { query: { durationMinutes }, signal });
+
+/** `reservationId` is set to change that booking: its own time then counts as free. */
+export interface BookingMonthQuery {
+  resourceId: number;
+  month: string;
+  durationMinutes: number;
+  reservationId?: number;
+}
+
+export const getBookingMonth = ({ resourceId, ...query }: BookingMonthQuery, signal?: AbortSignal) =>
+  request<BookingMonth>(`/resources/${resourceId}/booking/month`, { query, signal });
+
+export interface BookingDayQuery {
+  resourceId: number;
+  date: string;
+  durationMinutes: number;
+  /** Wanted local start, `HH:mm`. */
+  near?: string;
+  reservationId?: number;
+}
+
+export const getBookingDay = ({ resourceId, ...query }: BookingDayQuery, signal?: AbortSignal) =>
+  request<BookingDay>(`/resources/${resourceId}/booking/day`, { query: { ...query }, signal });
 
 export const listMine = (scope: 'upcoming' | 'past', status?: ReservationStatus) =>
   request<Reservation[]>('/mine', { query: { scope, status } });
@@ -134,13 +168,37 @@ export interface CreateReservationInput {
 export const createReservation = (input: CreateReservationInput) =>
   request<Reservation>('', { method: 'POST', body: input });
 
-export type ReservationAction = 'cancel' | 'end-early' | 'keep' | 'approve' | 'reject';
+/** What is left out stays as it is. */
+export interface ChangeReservationInput {
+  startTime?: string;
+  durationMinutes?: number;
+  note?: string;
+}
 
-export const reservationAction = (id: number, action: ReservationAction, reason?: string) =>
-  request<Reservation>(`/${id}/${action}`, {
+export const changeReservation = (id: number, input: ChangeReservationInput) =>
+  request<Reservation>(`/${id}`, { method: 'PATCH', body: input });
+
+export type ReservationAction =
+  'cancel' | 'end-early' | 'keep' | 'approve' | 'reject' | 'approve-change' | 'reject-change' | 'withdraw-change';
+
+type Actionable = Pick<Reservation, 'id' | 'changeCount' | 'change'>;
+
+/** Path and body per action. Decisions say which version was looked at, so a newer one is never decided unseen. */
+const ACTIONS: Record<ReservationAction, { path: string; body?: (on: Actionable, reason?: string) => unknown }> = {
+  cancel: { path: 'cancel', body: (_, reason) => ({ reason }) },
+  'end-early': { path: 'end-early' },
+  keep: { path: 'keep' },
+  approve: { path: 'approve', body: (on, reason) => ({ reason, changeCount: on.changeCount }) },
+  reject: { path: 'reject', body: (on, reason) => ({ reason, changeCount: on.changeCount }) },
+  'approve-change': { path: 'change/approve', body: (on, reason) => ({ reason, changeId: on.change?.id }) },
+  'reject-change': { path: 'change/reject', body: (on, reason) => ({ reason, changeId: on.change?.id }) },
+  'withdraw-change': { path: 'change/withdraw', body: (on) => ({ changeId: on.change?.id }) },
+};
+
+export const reservationAction = (reservation: Actionable, action: ReservationAction, reason?: string) =>
+  request<Reservation>(`/${reservation.id}/${ACTIONS[action].path}`, {
     method: 'POST',
-    body:
-      action === 'cancel' || action === 'approve' || action === 'reject' ? { reason: reason || undefined } : undefined,
+    body: ACTIONS[action].body?.(reservation, reason || undefined),
   });
 
 export const getPendingDecision = (resourceId: number, signal?: AbortSignal) =>

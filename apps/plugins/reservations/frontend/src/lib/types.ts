@@ -4,6 +4,18 @@ export type ReservationStatus =
   'pending' | 'confirmed' | 'rejected' | 'cancelled' | 'expired' | 'no_show' | 'completed';
 export type WhoCanBook = 'can-start' | 'managers-only' | 'any-user';
 
+/** A span of time, as ISO 8601 instants. */
+export interface TimeSpan {
+  startTime: string;
+  endTime: string;
+}
+
+/** The new time a holder asked for; taken like the booking itself until a manager decides. */
+export interface ReservationChange extends TimeSpan {
+  id: number;
+  requestedAt: string | null;
+}
+
 export interface Reservation {
   id: number;
   resourceId: number;
@@ -29,6 +41,70 @@ export interface Reservation {
   canEndEarly: boolean;
   canKeep: boolean;
   canDecide: boolean;
+  canChange: boolean;
+  /** The booking is running: only its end can change. */
+  endOnly: boolean;
+  /** Raised with every change; sent back with a decision, so nobody approves a time they did not see. */
+  changeCount: number;
+  change: ReservationChange | null;
+  canDecideChange: boolean;
+  canWithdrawChange: boolean;
+}
+
+export interface BookingSuggestion extends TimeSpan {
+  kind: 'next' | 'laterToday' | 'tomorrow' | 'later';
+}
+
+/** First step of booking: durations, suggested free times and the caller's own bookings. Days are `YYYY-MM-DD`. */
+export interface BookingOptions {
+  enabled: boolean;
+  timezone: string;
+  now: string;
+  today: string;
+  lastDay: string;
+  canBook: { allowed: boolean; reason: string | null };
+  approvalRequired: boolean;
+  maxActiveBookingsPerUser: number;
+  ownBookings: Reservation[];
+  presetMinutes: number[];
+  minDurationMinutes: number;
+  maxDurationMinutes: number;
+  timeStepMinutes: number;
+  durationMinutes: number;
+  suggestions: BookingSuggestion[];
+  preselected: number;
+}
+
+export type DayMark = 'none' | 'some' | 'mostly';
+
+export interface BookingMonth {
+  today: string;
+  lastDay: string;
+  days: { date: string; mark: DayMark }[];
+}
+
+export type SegmentKind = 'free' | 'reserved' | 'maintenance' | 'unavailable' | 'own';
+
+export interface DaySegment extends TimeSpan {
+  kind: SegmentKind;
+}
+
+/** One day as a bar of free and taken times, with every free start for a duration. */
+export interface BookingDay {
+  date: string;
+  today: string;
+  lastDay: string;
+  previousDay: string | null;
+  nextDay: string | null;
+  barStart: string;
+  barEnd: string;
+  segments: DaySegment[];
+  durationMinutes: number;
+  starts: string[];
+  startTime: string | null;
+  shorterMinutes: number | null;
+  longerMinutes: number | null;
+  longestMinutes: number | null;
 }
 
 export interface BookingRules {

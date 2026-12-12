@@ -3,6 +3,9 @@ import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-quer
 import { useCallback, useMemo } from 'react';
 import {
   getAvailability,
+  getBookingDay,
+  getBookingMonth,
+  getBookingOptions,
   getGlobalSettings,
   getManageAccess,
   getManagerAccess,
@@ -11,6 +14,8 @@ import {
   listFeeds,
   listManaged,
   listMine,
+  type BookingDayQuery,
+  type BookingMonthQuery,
   type ManageFilter,
 } from '../api';
 import { browserTimeZone } from './time';
@@ -20,6 +25,14 @@ export const ROOT_KEY = 'reservations';
 
 export const keys = {
   availability: (resourceId: number, from: string, to: string) => [ROOT_KEY, 'availability', resourceId, from, to],
+  bookingOptions: (resourceId: number, durationMinutes?: number) => [
+    ROOT_KEY,
+    'booking-options',
+    resourceId,
+    durationMinutes ?? 'default',
+  ],
+  bookingMonth: (query: BookingMonthQuery) => [ROOT_KEY, 'booking-month', query],
+  bookingDay: (query: BookingDayQuery | null) => [ROOT_KEY, 'booking-day', query],
   pending: (resourceId: number) => [ROOT_KEY, 'pending-decision', resourceId],
   mine: (scope: string, status?: string) => [ROOT_KEY, 'mine', scope, status ?? 'all'],
   managed: (filter: ManageFilter) => [ROOT_KEY, 'managed', filter],
@@ -45,6 +58,36 @@ export function useAvailability(resourceId: number, from: Date, to: Date, enable
     retry: false,
     enabled,
     placeholderData: keepPrevious ? keepPreviousData : undefined,
+  });
+}
+
+/** Suggested free times, presets and own bookings; the last answer stays visible while another duration loads. */
+export function useBookingOptions(resourceId: number, durationMinutes?: number) {
+  return useQuery({
+    queryKey: keys.bookingOptions(resourceId, durationMinutes),
+    queryFn: ({ signal }) => getBookingOptions(resourceId, durationMinutes, signal),
+    retry: false,
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useBookingMonth(query: BookingMonthQuery) {
+  return useQuery({
+    queryKey: keys.bookingMonth(query),
+    queryFn: ({ signal }) => getBookingMonth(query, signal),
+    staleTime: 15_000,
+    retry: false,
+  });
+}
+
+/** One day of the time picker; null while no day is shown. The last day stays visible while the next one loads. */
+export function useBookingDay(query: BookingDayQuery | null) {
+  return useQuery({
+    queryKey: keys.bookingDay(query),
+    queryFn: ({ signal }) => getBookingDay(query as BookingDayQuery, signal),
+    enabled: query !== null,
+    retry: false,
+    placeholderData: keepPreviousData,
   });
 }
 

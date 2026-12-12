@@ -73,7 +73,7 @@ describe('AvailabilityTimeline', () => {
     expect(chips().map((chip) => chip.textContent)).toEqual(['2 of 2 slots reserved', '2 of 2 slots reserved']);
   });
 
-  it('counts the buffers like the booking picker', () => {
+  it('counts the buffers like the server', () => {
     render(2, [booking(1, 10, 11, { bufferAfterMinutes: 30 }), booking(2, 11, 12), booking(3, 13, 14)]);
     expect(chips().map((chip) => chip.textContent)).toEqual([
       '2 of 2 slots reserved',
@@ -86,5 +86,37 @@ describe('AvailabilityTimeline', () => {
     render(1, [booking(1, 10, 12)]);
     expect(screen.getByText('Reserved')).toBeInTheDocument();
     expect(chips()).toHaveLength(0);
+  });
+
+  describe('with a requested new time', () => {
+    const change = { id: 1, requestedAt: null, startTime: at(14), endTime: at(15) };
+
+    it('shows it as taken without naming anybody the API did not name', () => {
+      render(1, [booking(1, 10, 12, { change })]);
+      expect(screen.getByText('Reserved')).toBeInTheDocument();
+      expect(screen.getByText('Reserved (requested new time)')).toBeInTheDocument();
+    });
+
+    it.each([
+      ['Your booking', { mine: true }],
+      ['Grace', { userName: 'Grace' }],
+    ])('labels both times of %s', (name, extra) => {
+      render(1, [booking(1, 10, 12, { change, ...extra })]);
+      expect(screen.getAllByText(name)).toHaveLength(2);
+      expect(screen.getByText('Requested new time')).toBeInTheDocument();
+    });
+
+    it('shows only the requested time when the booking itself is on another day', () => {
+      const other = { startTime: '2030-06-10T08:00:00.000Z', endTime: '2030-06-10T09:00:00.000Z' };
+      render(1, [booking(1, 10, 12, { change, ...other })]);
+      expect(screen.queryByText('Reserved')).not.toBeInTheDocument();
+      expect(screen.getByText('Reserved (requested new time)')).toBeInTheDocument();
+    });
+
+    it('counts a booking once where its old and new time overlap', () => {
+      const longer = { ...change, startTime: at(11), endTime: at(13) };
+      render(2, [booking(1, 10, 12, { change: longer })]);
+      expect(chips().map((chip) => chip.textContent)).toEqual(['1 of 2 slots reserved', '1 of 2 slots reserved']);
+    });
   });
 });

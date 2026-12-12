@@ -77,7 +77,10 @@
     "RESOURCE_NOT_FOUND": "This resource does not exist.",
     "FEED_LIMIT": "You have reached the maximum number of calendar feeds. Revoke one you no longer use first.",
     "FEED_NOT_FOUND": "This calendar feed does not exist or was revoked.",
-    "INVALID_FEED": "Choose at least one source for the calendar feed."
+    "INVALID_FEED": "Choose at least one source for the calendar feed.",
+    "NOT_CHANGEABLE": "This booking can no longer be changed.",
+    "CHANGED_MEANWHILE": "This booking changed in the meantime. Please look at it again.",
+    "NO_OPEN_CHANGE": "There is no requested new time any more."
   },
   "section": {
     "nextBooking": "Next booking",
@@ -97,7 +100,6 @@
     "cannotBook": "Booking is not available",
     "view": "View",
     "managerHint": "As a manager you see the holder, notes and reasons of every booking.",
-    "next": "Your next booking",
     "current": "Current booking",
     "loadFailed": "Reservations could not be loaded",
     "day": "Day",
@@ -111,27 +113,111 @@
     "slotsBooked": "{{booked}} of {{total}} slots reserved",
     "yours": "Your booking",
     "maintenance": "Maintenance",
-    "openEnd": "open end"
+    "openEnd": "open end",
+    "ownBookings": "Your bookings",
+    "reservedChange": "Reserved (requested new time)",
+    "requestedChange": "Requested new time"
   },
   "booking": {
     "title": "Reserve {{resource}}",
     "titleGeneric": "Reserve resource",
-    "date": "Date",
-    "timezoneHint": "Times are in {{timezone}}",
     "start": "Start",
     "duration": "Duration",
-    "durationHint": "In steps of {{step}} min, from {{min}} to {{max}}",
     "note": "Note (optional)",
-    "noSlots": "No free start times on this day.",
     "approvalNeeded": "A manager has to approve this booking before it becomes valid.",
     "instantNote": "Your booking is confirmed immediately.",
     "submit": "Reserve",
     "requestSubmit": "Request reservation",
     "failedTitle": "Reservation failed",
-    "bookedTitle": "Reservation confirmed",
+    "bookedTitle": "Reserved for you",
     "bookedBody": "Your booking for {{range}} is confirmed.",
-    "requestedTitle": "Reservation requested",
-    "requestedBody": "Your request for {{range}} is waiting for approval."
+    "requestedTitle": "Waiting for approval",
+    "requestedBody": "Your request for {{range}} is waiting for a manager. You get a message as soon as they have decided.",
+    "loadFailed": "Free times could not be loaded",
+    "dayFailed": "This day could not be loaded",
+    "howLong": "How long?",
+    "when": "When?",
+    "end": "End",
+    "suggestion": {
+      "next": "Next free",
+      "nextOn": "Next free, {{day}}",
+      "laterToday": "Later today",
+      "tomorrow": "Tomorrow, {{day}}"
+    },
+    "otherTime": "Other time",
+    "suggestedTimes": "Back to the suggested times",
+    "nothingFree": "Nothing is free for {{duration}} until {{day}}. Try a shorter time.",
+    "dayFull": "Nothing is free on this day for {{duration}}. Choose another day or a shorter time.",
+    "today": "Today",
+    "todayOn": "Today, {{day}}",
+    "dayButton": "{{day}}, choose another day",
+    "previousDay": "Previous open day",
+    "nextDay": "Next open day",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "previousYear": "Previous year",
+    "nextYear": "Next year",
+    "pickDayTitle": "Pick a day",
+    "pickDay": "Pick a day for {{duration}}",
+    "pickMonth": "Pick a month",
+    "monthButton": "{{month}}, choose another month",
+    "bookUntil": "You can book until {{day}}",
+    "mark": {
+      "mostly": "Mostly free",
+      "some": "Some left",
+      "none": "Grey: unavailable"
+    },
+    "timelineLabel": "Times of the day: {{segments}}",
+    "segment": {
+      "free": "Free",
+      "reserved": "Reserved",
+      "maintenance": "Maintenance",
+      "unavailable": "Not bookable",
+      "own": "Your booking",
+      "selected": "Selected",
+      "currentTime": "Current time"
+    },
+    "justTaken": "{{time}} was just taken.",
+    "endTaken": "The time until {{time}} was just taken.",
+    "nearestFree": "Nearest free time: {{span}}. It is selected for you.",
+    "noneNear": "Nothing else is free around it. Please choose a different time.",
+    "limitTitle": {
+      "one": "You already have {{count}} booking",
+      "many": "You already have {{count}} bookings"
+    },
+    "limitBody": "That is the most for this resource. Cancel or change one to make room.",
+    "submitAt": "Reserve {{time}}",
+    "requestSubmitAt": "Request {{time}}"
+  },
+  "change": {
+    "title": "Change booking of {{resource}}",
+    "titleGeneric": "Change booking",
+    "currentTime": "Current time: {{range}}",
+    "requestedTime": "New time: {{range}}",
+    "running": "This booking is running, so only its end can change.",
+    "approvalNeeded": "A manager has to approve the new time. Until then you keep the current one.",
+    "byManager": "This is somebody else's booking. The change applies right away and the holder is notified.",
+    "save": "Save new time",
+    "request": "Request new time",
+    "failedTitle": "The booking was not changed",
+    "result": {
+      "saved": {
+        "title": "New time saved",
+        "body": "The booking is now {{range}}."
+      },
+      "waiting": {
+        "title": "Waiting for approval",
+        "body": "A manager decides about {{range}}. Until then you keep {{current}}."
+      },
+      "stillPending": {
+        "title": "Waiting for approval",
+        "body": "The request is now for {{range}} and still waits for a manager."
+      },
+      "noteSaved": {
+        "title": "Note saved",
+        "body": "The time of the booking stays {{current}}."
+      }
+    }
   },
   "checkIn": {
     "required": "Check in by starting the resource: from {{early}} min before the start until {{grace}} min after it. Without check-in the booking is released.",
@@ -149,16 +235,17 @@
     "commentLabel": "Comment (optional)",
     "failedTitle": "Action failed",
     "cancel": {
-      "label": "Cancel",
+      "label": "Cancel booking",
       "title": "Cancel this booking?",
-      "body": "The booking {{range}} for {{resource}} will be cancelled and the slot freed.",
-      "confirm": "Cancel booking"
+      "body": "{{resource}}, {{range}}. The time becomes free for everyone right away. This can't be undone.",
+      "confirm": "Cancel booking",
+      "back": "Keep booking"
     },
     "end-early": {
-      "label": "End early",
-      "title": "End this booking early?",
-      "body": "The booking for {{resource}} ends now and the rest of the slot (until {{until}}) is freed.",
-      "confirm": "End booking"
+      "label": "End now and free the rest",
+      "title": "End this booking now?",
+      "body": "The rest of the time for {{resource}} (until {{until}}) becomes free for everyone. This can't be undone.",
+      "confirm": "End now"
     },
     "keep": {
       "label": "Keep",
@@ -177,6 +264,28 @@
       "title": "Reject this booking?",
       "body": "The booking {{range}} for {{resource}} will be rejected and the holder notified.",
       "confirm": "Reject"
+    },
+    "change": {
+      "label": "Change time",
+      "endLabel": "Change end time"
+    },
+    "approve-change": {
+      "label": "Approve new time",
+      "title": "Approve the new time?",
+      "body": "The booking for {{resource}} moves from {{range}} to {{requested}}.",
+      "confirm": "Approve new time"
+    },
+    "reject-change": {
+      "label": "Reject new time",
+      "title": "Reject the new time?",
+      "body": "The booking for {{resource}} stays {{range}} and the time {{requested}} becomes free. The holder is notified.",
+      "confirm": "Reject new time"
+    },
+    "withdraw-change": {
+      "label": "Withdraw change",
+      "title": "Withdraw the requested change?",
+      "body": "The time {{requested}} becomes free. Your booking for {{resource}} stays {{range}}.",
+      "confirm": "Withdraw change"
     }
   },
   "table": {
@@ -196,7 +305,7 @@
     "title": "Manage reservations",
     "subtitle": "Approve requests and oversee all bookings of your resources",
     "pending": "Waiting for approval",
-    "pendingHint": "Approve or reject requests; the holder is notified.",
+    "pendingHint": "Approve or reject new bookings and requested new times; the holder is notified.",
     "all": "All bookings",
     "filters": {
       "resource": "Resource",

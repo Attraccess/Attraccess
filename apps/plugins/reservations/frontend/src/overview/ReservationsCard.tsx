@@ -1,19 +1,20 @@
-import { Button, StatusAlert, StatusDialog } from '@attraccess/plugins-frontend-ui';
+import { Button, StatusDialog } from '@attraccess/plugins-frontend-ui';
 import { Chip, ToggleButton, ToggleButtonGroup } from '@heroui/react';
 import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useReservationsTranslations } from '../i18n';
-import { describeCode, describeError } from '../lib/errors';
-import { useAvailability, useResourceName } from '../lib/queries';
+import { describeCode } from '../lib/errors';
+import { useAvailability, useMyReservations, useResourceName } from '../lib/queries';
 import { addLocalDays, localDateOf, startOfLocalDay, type LocalDate } from '../lib/time';
 import type { Availability, Reservation } from '../lib/types';
 import { useAvailabilityZone } from '../lib/useAvailabilityZone';
 import { useFormatters } from '../lib/useFormatters';
+import { LoadError } from '../shared/LoadError';
+import { OwnBookings } from '../shared/OwnBookings';
 import { TimezoneHint } from '../shared/TimezoneHint';
 import { useReservationActions } from '../shared/useReservationActions';
 import { AvailabilityTimeline } from './AvailabilityTimeline';
 import { BookingModal } from './BookingModal';
-import { NextBooking } from './NextBooking';
 
 type View = 'day' | 'week';
 
@@ -63,6 +64,12 @@ export function ReservationsCard({ resourceId }: Readonly<{ resourceId: number }
     if (reportedZone) learnZone(reportedZone);
   }, [reportedZone, learnZone]);
 
+  // Live bookings of every resource, nearest first, whatever range the timeline shows.
+  const mine = useMyReservations('upcoming');
+  const ownBookings = useMemo(
+    () => (mine.data ?? []).filter((reservation) => reservation.resourceId === resourceId),
+    [mine.data, resourceId],
+  );
   const resourceName = useResourceName(resourceId);
   const actions = useReservationActions({ timezone: availability?.timezone });
   const format = useFormatters(availability?.timezone);
@@ -70,14 +77,12 @@ export function ReservationsCard({ resourceId }: Readonly<{ resourceId: number }
   if (availability?.enabled === false) return null;
 
   const failure = query.isError ? (
-    <div className="rv:flex rv:flex-col rv:items-start rv:gap-2" data-cy="reservations-load-error">
-      <StatusAlert status="danger" title={t('card.loadFailed')}>
-        {describeError(query.error, t)}
-      </StatusAlert>
-      <Button size="sm" variant="secondary" onPress={() => void query.refetch()} data-cy="reservations-retry">
-        {t('common.retry')}
-      </Button>
-    </div>
+    <LoadError
+      title={t('card.loadFailed')}
+      error={query.error}
+      onRetry={() => void query.refetch()}
+      data-cy="reservations-load-error"
+    />
   ) : null;
 
   if (!availability) {
@@ -85,16 +90,20 @@ export function ReservationsCard({ resourceId }: Readonly<{ resourceId: number }
     return failure ? <Body>{failure}</Body> : null;
   }
 
+  // At the limit the dialog still opens: it lists the bookings to cancel or change.
+  const { allowed, reason } = availability.canBook;
+  const canOpenBooking = allowed || reason === 'USER_BOOKING_LIMIT';
+
   return (
     <Body
       actions={
-        availability.canBook.allowed ? (
+        canOpenBooking ? (
           <Button variant="primary" onPress={() => setBookingOpen(true)} data-cy="reservations-reserve">
             {t('card.reserve')}
           </Button>
         ) : (
           <Chip size="sm" data-cy="reservations-cannot-book">
-            {availability.canBook.reason ? describeCode(availability.canBook.reason, t) : t('card.cannotBook')}
+            {reason ? describeCode(reason, t) : t('card.cannotBook')}
           </Chip>
         )
       }
@@ -102,7 +111,17 @@ export function ReservationsCard({ resourceId }: Readonly<{ resourceId: number }
       <div className="rv:flex rv:flex-col rv:gap-4">
         <TimezoneHint timezone={availability.timezone} />
         {availability.isManager && <p className="rv:text-xs rv:text-muted">{t('card.managerHint')}</p>}
-        <NextBooking resourceId={resourceId} timezone={availability.timezone} onAsk={actions.ask} />
+        {ownBookings.length > 0 && (
+          <section className="rv:flex rv:flex-col rv:gap-1">
+            <h4 className="rv:text-sm rv:font-semibold">{t('card.ownBookings')}</h4>
+            <OwnBookings
+              bookings={ownBookings}
+              timezone={availability.timezone}
+              onAction={actions.ask}
+              onChange={actions.change}
+            />
+          </section>
+        )}
         <div className="rv:flex rv:flex-wrap rv:items-center rv:gap-2">
           <ToggleButtonGroup
             aria-label={t('card.view')}
@@ -155,6 +174,8 @@ export function ReservationsCard({ resourceId }: Readonly<{ resourceId: number }
         isOpen={bookingOpen}
         onOpenChange={setBookingOpen}
         onBooked={setBooked}
+        onAction={actions.ask}
+        onChange={actions.change}
       />
       <StatusDialog
         isOpen={booked !== null}
