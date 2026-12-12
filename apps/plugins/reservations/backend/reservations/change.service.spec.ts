@@ -288,6 +288,18 @@ describe('ReservationChangeService', () => {
       expect(audited('change_withdrawn')).toHaveLength(2);
     });
 
+    it('refuses the request, and says so, when a manager picks the current time again', async () => {
+      await move(alice, id, 14, 16);
+      await move(manager, id, 10, 12);
+      expect(await h.tables.changeRequests.findOne({ where: { reservationId: id } })).toMatchObject({
+        status: 'rejected',
+        decidedBy: 99,
+      });
+      expect(audited('change_withdrawn')).toHaveLength(0);
+      await h.reservations.flushNotifications();
+      expect(h.notifier.onChangeRejected).toHaveBeenCalledTimes(1);
+    });
+
     it('only lets managers decide', async () => {
       await move(alice, id, 14, 16);
       expect(await codeOf(h.changes.approve(alice, id))).toBe('FORBIDDEN');
@@ -385,6 +397,25 @@ describe('ReservationChangeService', () => {
       await move(alice, id, 14, 16);
       await h.admin.update(manager, 1, { enabled: false, cancelFutureBookings: true });
       expect(await open(id)).toBeNull();
+    });
+
+    it('tells the holder of a running booking that its extension ended when reservations are switched off', async () => {
+      h.setNow(june2(11));
+      await h.changes.change(alice, id, { endTime: june2(13) });
+      await h.admin.update(manager, 1, { enabled: false, cancelFutureBookings: true });
+      expect((await h.reservation(id)).status).toBe('confirmed');
+      expect(await open(id)).toBeNull();
+      await h.reservations.flushNotifications();
+      expect(h.notifier.onChangeClosed).toHaveBeenCalledWith(expect.objectContaining({ id }), expect.anything(), {
+        cause: 'disabled',
+      });
+      expect(audited('change_closed')[0].details).toMatchObject({ reason: 'reservations disabled' });
+    });
+
+    it('stays open when reservations are switched off and the bookings are kept', async () => {
+      await move(alice, id, 14, 16);
+      await h.admin.update(manager, 1, { enabled: false, cancelFutureBookings: false });
+      expect(await h.changes.approve(manager, id)).toMatchObject({ startTime: june2(14) });
     });
 
     it('gives way before any booking when the machine loses slots', async () => {

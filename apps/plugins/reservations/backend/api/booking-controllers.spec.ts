@@ -122,6 +122,22 @@ describe('booking controllers', () => {
     await expect(changes.approve(id, undefined, request(99))).rejects.toMatchObject({ status: 409 });
   });
 
+  it('counts null as left out and refuses an end that contradicts the duration', async () => {
+    const { id } = await book(10, 8, 9);
+    const nothing = { startTime: null, endTime: null, durationMinutes: null } as never;
+    expect(await changes.change(id, nothing, request(10))).toMatchObject({ startTime: at(8), endTime: at(9) });
+    const contradiction = { endTime: at(11), durationMinutes: 60 };
+    await expect(changes.change(id, contradiction, request(10))).rejects.toMatchObject({ status: 400 });
+    const agreed = { startTime: at(10), endTime: at(11), durationMinutes: 60 };
+    expect(await changes.change(id, agreed, request(10))).toMatchObject({ startTime: at(10), endTime: at(11) });
+  });
+
+  it('removes control characters from a note and keeps its line breaks', async () => {
+    const { id } = await book(10, 8, 9);
+    const changed = await changes.change(id, { note: 'PLA\u0000\u0007\nred' }, request(10));
+    expect(changed.note).toBe('PLA\nred');
+  });
+
   it('validates the body of a change', async () => {
     const run = (value: unknown) =>
       validated(ChangeReservationBody).transform(value, { type: 'body', metatype: Object });

@@ -43,9 +43,10 @@ export class ReservationChangesController {
     @Req() request: AuthenticatedRequest,
   ): Promise<ReservationDto> {
     const actor = principalOf(request);
-    const startTime = body.startTime === undefined ? undefined : new Date(body.startTime);
-    const endTime = body.endTime === undefined ? undefined : new Date(body.endTime);
-    const { durationMinutes, note } = body;
+    const startTime = dateOf(body.startTime);
+    const endTime = dateOf(body.endTime);
+    const { note } = body;
+    const durationMinutes = body.durationMinutes ?? undefined;
     const work = () => this.changes.change(actor, id, { startTime, endTime, durationMinutes, note });
     return this.present(
       actor,
@@ -117,6 +118,9 @@ export class ReservationChangesController {
     return (await this.queries.present(actor, [row]))[0];
   }
 }
+
+/** Like every optional field, null counts as left out. */
+const dateOf = (text: string | null | undefined) => (text ? new Date(text) : undefined);
 
 const minutesOf = ({ startTime, endTime }: { startTime: Date; endTime: Date }) =>
   Math.max(1, Math.round((endTime.getTime() - startTime.getTime()) / 60_000));

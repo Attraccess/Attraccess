@@ -1,6 +1,7 @@
 import type { PluginContext } from '@attraccess/plugins-backend-sdk';
 import { Inject, Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import { CAPACITY_REDUCED_REASON, Clock, PLUGIN_CONTEXT, RESERVATION_CLOCK, RESERVATION_NOTIFIER } from '../constants';
+import type { ChangeRequestRow } from '../storage/change-request-table';
 import { ReservationRow, ReservationStatus } from '../storage/reservation-table';
 import { VisibilityService } from '../ical/visibility.service';
 import { ResourceSettingsService } from '../settings/resource-settings.service';
@@ -39,7 +40,10 @@ export interface Decision {
 }
 
 export function cleanText(value: string | null | undefined): string | null {
-  const trimmed = (value ?? '').trim().slice(0, MAX_TEXT_LENGTH);
+  // Control characters (PostgreSQL refuses NUL) never belong in a note; tabs and line breaks stay.
+  // eslint-disable-next-line no-control-regex
+  const printable = (value ?? '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '');
+  const trimmed = printable.trim().slice(0, MAX_TEXT_LENGTH);
   return trimmed.length > 0 ? trimmed : null;
 }
 
@@ -379,15 +383,21 @@ export class ReservationService implements OnModuleDestroy {
   /**
    * Cancels every future pending/confirmed booking of the resource (reason `reservations disabled`) in
    * one serialized write, audits each and notifies the holders in the background. Callers that disable
-   * the resource hold `withResourceLock` around this. Open change requests of the resource end with it, also
-   * those of a running booking.
+   * the resource hold `withResourceLock` around this. Open change requests of the resource end with it; the holder
+   * of a running booking, which stays, is told that the new time did not come about.
    */
   async cancelFutureBookings(actor: ReservationActor, resourceId: number): Promise<number> {
+    const open = await this.changeRequests.findOpenOverlapping(resourceId, new Date(0), null, this.clock());
     const cancelled = await this.store.cancelFutureLive(resourceId, this.clock(), {
       status: 'cancelled',
       cancelledBy: actor.userId,
       cancelReason: DISABLED_REASON,
     });
+    const gone = new Set(cancelled.map((reservation) => reservation.id));
+    for (const request of open) {
+      const booking = gone.has(request.reservationId) ? null : await this.store.findById(request.reservationId);
+      if (booking) await this.closeRequest(booking, request, 'disabled', actor);
+    }
     await this.changeRequests.close({ resourceId }, 'cancelled');
     for (const reservation of cancelled) {
       await this.audit.record(
@@ -450,15 +460,30 @@ export class ReservationService implements OnModuleDestroy {
   ): Promise<void> {
     const request = await this.changeRequests.findOpen(booking.id, this.clock());
     if (!request || request.id !== changeRequestId) return;
-    const decision = { decisionReason: CAPACITY_REDUCED_REASON };
-    if ((await this.changeRequests.close({ id: request.id }, 'cancelled', decision)) !== 1) return;
+    await this.closeRequest(
+      booking,
+      request,
+      'capacity',
+      ReservationAudit.systemPrincipal(actorUserId ?? booking.userId),
+    );
+  }
+
+  /** Ends a change request while its booking stays, audits it and tells the holder. */
+  private async closeRequest(
+    booking: ReservationRow,
+    request: ChangeRequestRow,
+    cause: 'capacity' | 'disabled',
+    actor: ReservationActor,
+  ): Promise<void> {
+    const reason = cause === 'capacity' ? CAPACITY_REDUCED_REASON : DISABLED_REASON;
+    if ((await this.changeRequests.close({ id: request.id }, 'cancelled', { decisionReason: reason })) !== 1) return;
     await this.audit.record(
       'change_closed',
-      ReservationAudit.systemPrincipal(actorUserId ?? booking.userId),
+      actor,
       { type: 'reservation', id: booking.id },
-      { ...changeTimes(request), ...auditSubjectOf(booking), reason: CAPACITY_REDUCED_REASON, bulk: true },
+      { ...changeTimes(request), ...auditSubjectOf(booking), reason, bulk: true },
     );
-    this.notices.send('onChangeClosed', () => this.notifier.onChangeClosed(booking, request, { cause: 'capacity' }));
+    this.notices.send('onChangeClosed', () => this.notifier.onChangeClosed(booking, request, { cause }));
     this.invalidateViews(booking.resourceId, { startBlocked: false });
   }
 

@@ -149,13 +149,12 @@ export class ReservationsController {
     @Req() request: AuthenticatedRequest,
   ): Promise<ReservationDto> {
     const startTime = new Date(body.startTime);
-    const endTime =
-      body.endTime !== undefined
-        ? new Date(body.endTime)
-        : body.durationMinutes !== undefined
-          ? new Date(startTime.getTime() + body.durationMinutes * 60_000)
-          : null;
+    const byDuration = body.durationMinutes ? new Date(startTime.getTime() + body.durationMinutes * 60_000) : null;
+    const endTime = body.endTime ? new Date(body.endTime) : byDuration;
     if (!endTime) throw new ReservationError('INVALID_RANGE', 'Provide endTime or durationMinutes');
+    if (byDuration && byDuration.getTime() !== endTime.getTime()) {
+      throw new ReservationError('INVALID_RANGE', 'endTime and durationMinutes contradict each other');
+    }
     const actor = principalOf(request);
     const { resourceId, note } = body;
     const created = await withNearestFree(

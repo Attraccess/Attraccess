@@ -2,6 +2,7 @@ import plugin from '../plugin';
 import { Harness, createHarness } from '../testing/harness.test-utils';
 import { BackgroundServices, createBackgroundServices } from '../testing/background-services.test-utils';
 import { renderEmail } from '../testing/email-render.test-utils';
+import { formatRange } from './format';
 import { NOTIFICATION_CATEGORIES } from './notifier.service';
 
 type Request = {
@@ -71,6 +72,13 @@ describe('ReservationNotifications', () => {
       const booking = await p.book(11, 1, '2026-01-12T12:00:00', '2026-01-12T13:00:00');
       await p.notifications.onPending(await load(booking.id));
       expect(calls()[0].body).toContain('13:00 CET – 14:00');
+    });
+
+    it('names both zones when the clocks change during the booking', () => {
+      const time = { lang: 'en', timeZone: 'Europe/Berlin' } as const;
+      const range = (from: string, to: string) => formatRange(new Date(from), new Date(to), time);
+      expect(range('2027-10-31T00:00:00Z', '2027-10-31T01:00:00Z')).toBe('Sun, 31 Oct 2027, 02:00 CEST – 02:00 CET');
+      expect(range('2027-10-30T08:00:00Z', '2027-10-30T09:00:00Z')).toBe('Sat, 30 Oct 2027, 10:00 CEST – 11:00');
     });
   });
 

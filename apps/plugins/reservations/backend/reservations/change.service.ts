@@ -90,17 +90,24 @@ export class ReservationChangeService {
       if (asked && !sameTimes(before, asked)) {
         await this.applyTimes(actor, { before, asked, note, isHolder, now });
       } else {
-        if (asked) await this.keepCurrentTime(actor, before, now);
+        if (asked) await this.keepCurrentTime(actor, before, now, isHolder);
         if (note !== before.note) await this.store.transition(id, [before.status], { note });
       }
       return this.reservations.load(id);
     });
   }
 
-  /** Choosing the current time again takes an open request back. */
-  private async keepCurrentTime(actor: ReservationActor, booking: ReservationRow, now: Date): Promise<void> {
+  /** Choosing the current time again takes the holder's open request back; by a manager it is a refusal. */
+  private async keepCurrentTime(
+    actor: ReservationActor,
+    booking: ReservationRow,
+    now: Date,
+    isHolder: boolean,
+  ): Promise<void> {
     const open = await this.requests.findOpen(booking.id, now);
-    if (open) await this.closeWithdrawn(actor, booking, open);
+    if (!open) return;
+    if (isHolder) await this.closeWithdrawn(actor, booking, open);
+    else await this.closeRejected(actor, booking, open, null);
   }
 
   private async applyTimes(
@@ -251,17 +258,26 @@ export class ReservationChangeService {
 
   /** A manager refuses the requested time: the booking stays as it is. */
   async reject(actor: ReservationActor, id: number, decision: ChangeDecision = {}): Promise<ReservationRow> {
-    const { resourceId } = await this.reservations.loadForDecision(actor, id);
-    const { before, request, now } = await this.loadOpen(id, decision.changeId);
-    const reason = cleanText(decision.reason);
-    const decided = { decidedBy: actor.userId, decidedAt: now, decisionReason: reason };
-    if ((await this.requests.close({ id: request.id }, 'rejected', decided)) !== 1) throw noOpenChange();
-    await this.record('change_rejected', actor, before, { ...changeTimes(request), reason });
-    this.reservations.notices.send('onChangeRejected', () =>
-      this.notifier.onChangeRejected(before, request, { reason }),
-    );
-    this.reservations.invalidateViews(resourceId, { startBlocked: false });
+    await this.reservations.loadForDecision(actor, id);
+    const { before, request } = await this.loadOpen(id, decision.changeId);
+    if (!(await this.closeRejected(actor, before, request, cleanText(decision.reason)))) throw noOpenChange();
     return before;
+  }
+
+  private async closeRejected(
+    actor: ReservationActor,
+    booking: ReservationRow,
+    request: ChangeRequestRow,
+    reason: string | null,
+  ): Promise<boolean> {
+    const decided = { decidedBy: actor.userId, decidedAt: this.clock(), decisionReason: reason };
+    if ((await this.requests.close({ id: request.id }, 'rejected', decided)) !== 1) return false;
+    await this.record('change_rejected', actor, booking, { ...changeTimes(request), reason });
+    this.reservations.notices.send('onChangeRejected', () =>
+      this.notifier.onChangeRejected(booking, request, { reason }),
+    );
+    this.reservations.invalidateViews(booking.resourceId, { startBlocked: false });
+    return true;
   }
 
   /** The holder takes the request back: the booking stays as it is. */
@@ -342,7 +358,12 @@ function requestedTimes(before: TimeSpan, input: ChangeReservationInput): TimeSp
     input.durationMinutes !== undefined
       ? input.durationMinutes * MINUTE_MS
       : before.endTime.getTime() - before.startTime.getTime();
-  return { startTime, endTime: input.endTime ?? new Date(startTime.getTime() + durationMs) };
+  const endTime = new Date(startTime.getTime() + durationMs);
+  if (!input.endTime) return { startTime, endTime };
+  if (input.durationMinutes !== undefined && input.endTime.getTime() !== endTime.getTime()) {
+    throw new ReservationError('INVALID_RANGE', 'endTime and durationMinutes contradict each other');
+  }
+  return { startTime, endTime: input.endTime };
 }
 
 function movedFields(before: ReservationRow, target: Target, now: Date): Partial<ReservationRow> {

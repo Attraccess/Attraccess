@@ -7,6 +7,8 @@ export interface Viewer {
   userId: number;
   /** Whether the viewer manages the reservation's resource. */
   isManager: (resourceId: number) => boolean;
+  /** Whether the viewer may see the resource. Asked only for their own bookings of resources they do not manage. */
+  seesResource: (resourceId: number) => boolean;
   /** Whether core lets the viewer see who uses the resource; they then also see who holds a booking. */
   seesHolderName: (resourceId: number) => boolean;
 }
@@ -48,7 +50,12 @@ const NOTHING_PRIVATE: { [K in keyof ReturnType<typeof presentPrivate>]: null } 
 };
 
 /** What the viewer may do with the booking right now. */
-function presentActions(reservation: ReservationRow, mine: boolean, manager: boolean, now: Date, enabled: boolean) {
+function presentActions(
+  reservation: ReservationRow,
+  { mine, manager, seesResource }: { mine: boolean; manager: boolean; seesResource: boolean },
+  now: Date,
+  enabled: boolean,
+) {
   const pending = reservation.status === 'pending';
   const started = reservation.startTime.getTime() <= now.getTime();
   const open = (pending || reservation.status === 'confirmed') && reservation.endTime.getTime() > now.getTime();
@@ -59,7 +66,8 @@ function presentActions(reservation: ReservationRow, mine: boolean, manager: boo
     canEndEarly: full && running,
     canKeep: mine && open && !reservation.keptAt,
     canDecide: manager && pending && !started,
-    canChange: full && open && enabled && !(pending && started),
+    // Free times are only shown of machines the person sees, so on a hidden one the booking cannot be changed.
+    canChange: full && seesResource && open && enabled && !(pending && started),
     endOnly: isRunning(reservation, now),
   };
 }
@@ -99,7 +107,12 @@ export function presentReservation(
     mine,
     ...(full ? presentPrivate(reservation) : NOTHING_PRIVATE),
     userName: full || viewer.seesHolderName(reservation.resourceId) ? context.userName : null,
-    ...presentActions(reservation, mine, manager, context.now, context.enabled),
+    ...presentActions(
+      reservation,
+      { mine, manager, seesResource: manager || viewer.seesResource(reservation.resourceId) },
+      context.now,
+      context.enabled,
+    ),
     changeCount: reservation.changeCount,
     change: change && presentChange(change, full),
     canDecideChange: manager && change !== null,

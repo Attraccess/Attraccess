@@ -183,10 +183,7 @@ export class ReservationEventHandlers implements OnModuleInit, OnModuleDestroy {
    */
   async onMaintenance(event: SystemEventPayload[SystemEvent.MAINTENANCE_CHANGED]): Promise<void> {
     if (event.action === 'finished') return;
-    const overlapping = [
-      ...(await this.store.findLiveOverlapping(event.resourceId, event.startTime, event.endTime)),
-      ...(await this.requestedInto(event)),
-    ];
+    const overlapping = await this.store.findLiveOverlapping(event.resourceId, event.startTime, event.endTime);
     const refKey = String(event.maintenanceId);
     const notices = await this.store.findNotices(
       overlapping.map((r) => r.id),
@@ -203,24 +200,31 @@ export class ReservationEventHandlers implements OnModuleInit, OnModuleDestroy {
     for (const bookings of byHolder.values()) {
       await this.notifications.notifyMaintenance(bookings, window, event.maintenanceId);
     }
+    await this.tellRequestedInto(event);
   }
 
   /**
-   * Bookings whose holder asked for a new time inside the maintenance window, shown with that requested time. A
-   * manager can no longer approve such a change, so the holder should know.
+   * Tells the holders who asked for a new time inside the maintenance window, once per request and maintenance: a
+   * manager can no longer approve such a change. Their booking may lie outside the window and stays as it is.
    */
-  private async requestedInto(event: SystemEventPayload[SystemEvent.MAINTENANCE_CHANGED]): Promise<ReservationRow[]> {
-    const { resourceId, startTime, endTime } = event;
+  private async tellRequestedInto(event: SystemEventPayload[SystemEvent.MAINTENANCE_CHANGED]): Promise<void> {
+    const { resourceId, startTime, endTime, maintenanceId } = event;
     const requests = await this.changeRequests.findOpenOverlapping(resourceId, startTime, endTime, this.clock());
-    const bookings = await this.store.findLiveByIds(requests.map((request) => request.reservationId));
-    const wanted = new Map(requests.map((request) => [request.reservationId, request]));
-    return bookings
-      .filter((r) => r.endTime <= startTime || (endTime !== null && r.startTime >= endTime))
-      .map((r) => ({
-        ...r,
-        startTime: wanted.get(r.id)?.startTime ?? r.startTime,
-        endTime: wanted.get(r.id)?.endTime ?? r.endTime,
-      }));
+    const bookings = new Map(
+      (await this.store.findLiveByIds(requests.map((request) => request.reservationId))).map((r) => [r.id, r]),
+    );
+    for (const request of requests) {
+      const booking = bookings.get(request.reservationId);
+      if (!booking) continue;
+      await this.once(booking, 'maintenance_request', `${maintenanceId}:${request.id}`, () =>
+        this.notifications.notifyMaintenanceInRequest(
+          booking,
+          request,
+          { startTime, endTime, reason: null },
+          maintenanceId,
+        ),
+      );
+    }
   }
 
   // ------------------------------------------------------------------ health

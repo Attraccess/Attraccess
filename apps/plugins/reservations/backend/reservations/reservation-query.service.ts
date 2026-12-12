@@ -41,7 +41,8 @@ export class ReservationQueryService {
 
   /**
    * Maps entities to DTOs with names and manager flags resolved in bulk: one managed-resources lookup and one
-   * visibility filter (only when `knownManaged` does not cover every resource) and 2 name queries.
+   * visibility filter (only when `knownManaged` does not cover every resource), another one for the caller's own
+   * bookings elsewhere, and 2 name queries.
    */
   async present(
     actor: ReservationActor,
@@ -60,9 +61,14 @@ export class ReservationQueryService {
       actor,
       rows.filter((row) => row.userId !== actor.userId && !isManager(row.resourceId)).map((row) => row.resourceId),
     );
+    const ownUnmanaged = rows.filter((row) => row.userId === actor.userId && !isManager(row.resourceId));
+    const seen = new Set(
+      await this.visibility.filterVisible(actor, [...new Set(ownUnmanaged.map((row) => row.resourceId))]),
+    );
     const viewer: Viewer = {
       userId: actor.userId,
       isManager,
+      seesResource: (resourceId) => seen.has(resourceId),
       seesHolderName: (resourceId) => attributed.has(resourceId),
     };
     const visibleUserIds = rows

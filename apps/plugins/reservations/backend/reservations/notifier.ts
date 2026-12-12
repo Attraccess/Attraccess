@@ -41,10 +41,13 @@ export interface ReservationNotifier {
     change: ChangeRequestRow,
     context: { reason: string | null },
   ): Promise<void> | void;
-  /** Nobody decided in time (`expired`), or the machine lost the slot for the requested time (`capacity`). */
+  /**
+   * Nobody decided in time (`expired`), the machine lost the slot for the requested time (`capacity`), or
+   * reservations were switched off for the resource (`disabled`).
+   */
   onChangeClosed(
     reservation: ReservationRow,
     change: ChangeRequestRow,
-    context: { cause: 'expired' | 'capacity' },
+    context: { cause: 'expired' | 'capacity' | 'disabled' },
   ): Promise<void> | void;
 }

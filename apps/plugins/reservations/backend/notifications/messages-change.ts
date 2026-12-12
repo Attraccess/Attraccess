@@ -2,8 +2,9 @@ import type { ChangeRequestRow } from '../storage/change-request-table';
 import type { ReservationRow } from '../storage/reservation-table';
 import type { TimeSpan } from '../reservations/notifier';
 import { bookingVariables } from './email/variables';
-import { type NoticeText, ROUTES, formatRange, formatTime, pick } from './format';
+import { type NoticeText, ROUTES, formatDateTime, formatRange, formatTime, pick } from './format';
 import type { MessageContext } from './messages';
+import type { MaintenanceSpan } from './messages-ops';
 
 const when = (m: MessageContext, r: TimeSpan) => formatRange(r.startTime, r.endTime, m);
 
@@ -87,7 +88,7 @@ export function changeRequested(
   };
 }
 
-export type ChangeRefusal = 'rejected' | 'expired' | 'capacity';
+export type ChangeRefusal = 'rejected' | 'expired' | 'capacity' | 'disabled';
 
 /** Holder: the requested new time did not come about; the booking keeps its time. */
 export function changeRefused(
@@ -114,6 +115,11 @@ export function changeRefused(
       `${resourceName} now allows fewer parallel bookings, so the new time you asked for (${when(m, change)}) is no longer free.`,
       `Für ${resourceName} sind jetzt weniger parallele Buchungen möglich, daher ist die gewünschte neue Zeit (${when(m, change)}) nicht mehr frei.`,
     ),
+    disabled: pick(
+      lang,
+      `Reservations were switched off for ${resourceName}, so the new time you asked for (${when(m, change)}) is no longer possible.`,
+      `Reservierungen wurden für ${resourceName} abgeschaltet, daher ist die gewünschte neue Zeit (${when(m, change)}) nicht mehr möglich.`,
+    ),
   };
   return {
     email: {
@@ -125,6 +131,7 @@ export function changeRefused(
           rejected: cause === 'rejected',
           expired: cause === 'expired',
           capacity: cause === 'capacity',
+          disabled: cause === 'disabled',
           reason: reason ?? '',
         },
       },
@@ -133,6 +140,50 @@ export function changeRefused(
     lines: [
       texts[cause],
       ...(reason ? [pick(lang, `Reason: ${reason}`, `Grund: ${reason}`)] : []),
+      pick(
+        lang,
+        `Your booking stays as it was: ${when(m, r)}.`,
+        `Deine Reservierung bleibt wie sie war: ${when(m, r)}.`,
+      ),
+    ],
+    path: ROUTES.reservation(r.id),
+    severity: 'warning',
+  };
+}
+
+/** Holder: maintenance was planned for the requested new time, so it can no longer be approved as it is. */
+export function maintenanceInRequest(
+  m: MessageContext,
+  r: ReservationRow,
+  change: ChangeRequestRow,
+  window: MaintenanceSpan,
+): NoticeText {
+  const { lang, resourceName } = m;
+  const start = formatDateTime(window.startTime, m);
+  const end = window.endTime ? formatDateTime(window.endTime, m) : '';
+  const until = end
+    ? pick(lang, ` until ${end}`, ` bis ${end}`)
+    : pick(lang, ' (no end announced yet)', ' (noch ohne angekündigtes Ende)');
+  return {
+    email: {
+      template: 'maintenance-change-request',
+      variables: {
+        ...bookingVariables(m, r),
+        change: { when: when(m, change) },
+        maintenance: { start, end, hasEnd: !!end },
+      },
+    },
+    title: pick(
+      lang,
+      `Maintenance at the requested time: ${resourceName}`,
+      `Wartung zur gewünschten neuen Zeit: ${resourceName}`,
+    ),
+    lines: [
+      pick(
+        lang,
+        `${resourceName} is in maintenance from ${start}${until}. The new time you asked for (${when(m, change)}) overlaps it and cannot be approved. Please choose another time.`,
+        `${resourceName} befindet sich ab ${start}${until} in Wartung. Die gewünschte neue Zeit (${when(m, change)}) überschneidet sich damit und kann nicht genehmigt werden. Bitte wähle eine andere Zeit.`,
+      ),
       pick(
         lang,
         `Your booking stays as it was: ${when(m, r)}.`,

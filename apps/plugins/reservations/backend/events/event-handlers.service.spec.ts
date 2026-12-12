@@ -301,7 +301,11 @@ describe('ReservationEventHandlers', () => {
       const event = maintenance(5, '2026-06-05T00:00:00', '2026-06-06T00:00:00');
       await h.emit(SystemEvent.MAINTENANCE_CHANGED, event);
       await h.emit(SystemEvent.MAINTENANCE_CHANGED, event);
-      expect(sent('maintenance').map((m) => m.recipients)).toEqual([[10]]);
+      expect(sent('maintenance:')).toEqual([]); // the booking itself is not affected
+      const mails = sent('maintenance-request');
+      expect(mails.map((m) => m.recipients)).toEqual([[10]]);
+      expect(mails[0].body).toContain('The new time you asked for (Fri, 5 Jun 2026, 10:00 CEST – 11:00)');
+      expect(mails[0].body).toContain('Your booking stays as it was: Tue, 2 Jun 2026, 10:00 CEST – 11:00');
     });
 
     it('sends one mail per holder listing all of their affected bookings, and later only the newly affected ones', async () => {

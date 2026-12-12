@@ -192,7 +192,7 @@ export class ReservationNotifications implements ReservationNotifier {
   async onChangeClosed(
     r: ReservationRow,
     change: ChangeRequestRow,
-    { cause }: { cause: 'expired' | 'capacity' },
+    { cause }: { cause: 'expired' | 'capacity' | 'disabled' },
   ): Promise<void> {
     await this.send('approvals', r.resourceId, [r.userId], `reservations:change-closed:${change.id}`, (m) =>
       changes.changeRefused(m, r, change, cause, null),
@@ -232,6 +232,19 @@ export class ReservationNotifications implements ReservationNotifier {
       [first.userId],
       `reservations:maintenance:${first.id}:${maintenanceId}`,
       (m) => ops.maintenanceAffected(m, bookings, window),
+    );
+  }
+
+  /** The time a holder asked for lies in maintenance; the booking itself does not. */
+  notifyMaintenanceInRequest(
+    r: ReservationRow,
+    change: ChangeRequestRow,
+    window: MaintenanceSpan,
+    maintenanceId: number,
+  ): Promise<boolean> {
+    const key = `reservations:maintenance-request:${change.id}:${maintenanceId}`;
+    return this.send('availability', r.resourceId, [r.userId], key, (m) =>
+      changes.maintenanceInRequest(m, r, change, window),
     );
   }
 

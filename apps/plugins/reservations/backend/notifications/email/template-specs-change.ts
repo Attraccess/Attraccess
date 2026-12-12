@@ -83,7 +83,46 @@ export const CHANGE_TEMPLATE_SPECS = [
         'Für <strong>{resource}</strong> sind jetzt weniger parallele Buchungen möglich, daher ist die gewünschte neue Zeit ({newwhen}) nicht mehr frei.',
         'if:change.capacity',
       ],
+      [
+        'body_disabled',
+        'Reservations were switched off for <strong>{resource}</strong>, so the new time you asked for ({newwhen}) is no longer possible.',
+        'Reservierungen wurden für <strong>{resource}</strong> abgeschaltet, daher ist die gewünschte neue Zeit ({newwhen}) nicht mehr möglich.',
+        'if:change.disabled',
+      ],
       ['reason', 'Reason: {creason}', 'Grund: {creason}', 'if:change.reason'],
+      [
+        'unchanged',
+        'Your booking stays as it was: <strong>{when}</strong>.',
+        'Deine Reservierung bleibt wie sie war: <strong>{when}</strong>.',
+      ],
+    ],
+    buttons: [OPEN],
+  },
+  {
+    id: 'maintenance-change-request',
+    label: { en: 'Maintenance affects a requested new time', de: 'Wartung betrifft eine gewünschte neue Zeit' },
+    subject: {
+      en: 'Maintenance at the requested time: {resource}',
+      de: 'Wartung zur gewünschten neuen Zeit: {resource}',
+    },
+    paragraphs: [
+      [
+        'body_until',
+        '<strong>{resource}</strong> is in maintenance from {mstart} until {mend}.',
+        '<strong>{resource}</strong> befindet sich ab {mstart} bis {mend} in Wartung.',
+        'if:maintenance.hasEnd',
+      ],
+      [
+        'body_open_end',
+        '<strong>{resource}</strong> is in maintenance from {mstart} (no end announced yet).',
+        '<strong>{resource}</strong> befindet sich ab {mstart} (noch ohne angekündigtes Ende) in Wartung.',
+        'unless:maintenance.hasEnd',
+      ],
+      [
+        'requested',
+        'The new time you asked for ({newwhen}) overlaps it and cannot be approved. Please choose another time.',
+        'Die gewünschte neue Zeit ({newwhen}) überschneidet sich damit und kann nicht genehmigt werden. Bitte wähle eine andere Zeit.',
+      ],
       [
         'unchanged',
         'Your booking stays as it was: <strong>{when}</strong>.',
