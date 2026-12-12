@@ -25,6 +25,13 @@ void DemoWebsocket::addSessionJson(JsonObject target, const DemoSession &session
     target["user"]["displayName"] = session.user;
     target["startTime"] = toIso8601(session.startEpoch);
     target["startTimeUtcOffsetMinutes"] = DemoClock::utcOffsetMinutes(session.startEpoch);
+    // Like the server: only sent for sessions of other people the card holder may extend and end.
+    if (_currentCanManage && !_currentUser.empty() && !isOwnSession(session)) target["canManage"] = true;
+    addDeadlineJson(target, session);
+}
+
+void DemoWebsocket::addDeadlineJson(JsonObject target, const DemoSession &session) const
+{
     if (session.autoEndEpoch != 0)
     {
         // Relative seconds, like the real server: the reader counts down without a wall clock.
@@ -143,19 +150,32 @@ void DemoWebsocket::handleExtendSession(JsonObjectConst payload)
     const uint32_t resourceId = payload["resourceId"] | 0u;
     const uint32_t extendByMinutes = payload["extendByMinutes"] | 0u;
     const bool toMax = payload["toMax"] | false;
+    // Names another person's session; without it the card holder's own one is extended.
+    const uint32_t usageId = payload["usageId"] | 0u;
     int idx = sessionIndexForResource(resourceId);
-    DemoSession *own = nullptr;
+    DemoSession *target = nullptr;
     if (idx >= 0)
         for (DemoSession &session : _sessions[idx])
-            if (isOwnSession(session))
-                own = &session;
-    if (!own || own->autoEndEpoch == 0)
+            if (usageId != 0 ? session.id == usageId : isOwnSession(session))
+                target = &session;
+    if (usageId != 0 && !target)
+    {
+        respondActionError("EXTEND_RESOURCE_USAGE_SESSION", "SESSION_NOT_ACTIVE");
+        respondResourceList();
+        return;
+    }
+    if (target && !isOwnSession(*target) && !_currentCanManage)
+    {
+        respondActionError("EXTEND_RESOURCE_USAGE_SESSION", "NOT_ALLOWED_TO_END_SESSION");
+        return;
+    }
+    if (!target || target->autoEndEpoch == 0)
     {
         respondActionError("EXTEND_RESOURCE_USAGE_SESSION", "SESSION_EXTENSION_NOT_POSSIBLE");
         return;
     }
-    const time_t cap = own->maxEndEpoch != 0 ? own->maxEndEpoch : own->startEpoch + 30 * 24 * 3600;
-    time_t next = own->autoEndEpoch + static_cast<time_t>(extendByMinutes) * 60;
+    const time_t cap = target->maxEndEpoch != 0 ? target->maxEndEpoch : target->startEpoch + 30 * 24 * 3600;
+    time_t next = target->autoEndEpoch + static_cast<time_t>(extendByMinutes) * 60;
     if (toMax)
         next = cap;
     else if (extendByMinutes != 60 && extendByMinutes != 120 && extendByMinutes != 240 && extendByMinutes != 360 &&
@@ -164,12 +184,12 @@ void DemoWebsocket::handleExtendSession(JsonObjectConst payload)
         respondActionError("EXTEND_RESOURCE_USAGE_SESSION", "SESSION_EXTENSION_INVALID");
         return;
     }
-    if (next > cap || next <= own->autoEndEpoch)
+    if (next > cap || next <= target->autoEndEpoch)
     {
         respondActionError("EXTEND_RESOURCE_USAGE_SESSION", "SESSION_EXTENSION_EXCEEDS_MAXIMUM");
         return;
     }
-    own->autoEndEpoch = next;
+    target->autoEndEpoch = next;
     respondActionSuccess("EXTEND_RESOURCE_USAGE_SESSION");
     respondResourceList();
 }
@@ -190,6 +210,11 @@ bool DemoWebsocket::isOwnEndedSession(uint32_t usageId) const
 
 void DemoWebsocket::handleStopSession(uint32_t resourceId, uint32_t usageId, bool maintenanceRequested)
 {
+    if (resourceId == ELSEWHERE_RESOURCE_ID)
+    {
+        stopElsewhereSession(usageId);
+        return;
+    }
     int idx = sessionIndexForResource(resourceId);
     std::vector<DemoSession> *sessions = idx >= 0 ? &_sessions[idx] : nullptr;
     auto target = sessions ? sessions->end() : std::vector<DemoSession>::iterator();
@@ -229,18 +254,24 @@ void DemoWebsocket::handleStopSession(uint32_t resourceId, uint32_t usageId, boo
         return;
     }
 
+    const DemoSession ended = *target;
+    sessions->erase(target);
+    respondStopped(ended, maintenanceRequested);
+}
+
+void DemoWebsocket::respondStopped(const DemoSession &session, bool maintenanceRequested)
+{
     JsonDocument doc;
     doc["event"] = "EVENT";
     doc["data"]["type"] = "STOP_RESOURCE_USAGE_SESSION";
     auto payload = doc["data"]["payload"].to<JsonObject>();
     payload["success"] = true;
     payload["requestId"] = _actionRequestId;
-    payload["endedOwnSession"] = isOwnSession(*target);
+    payload["endedOwnSession"] = isOwnSession(session);
     if (maintenanceRequested) payload["maintenanceRequestFiled"] = true;
-    const auto elapsed = time(nullptr) - target->startEpoch;
+    const auto elapsed = time(nullptr) - session.startEpoch;
     payload["durationSeconds"] = elapsed > 0 ? elapsed : 0;
-    rememberEnded(*target);
-    sessions->erase(target);
+    rememberEnded(session);
     std::string response;
     serializeJson(doc, response);
     enqueue(response);

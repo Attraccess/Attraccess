@@ -68,6 +68,7 @@ private:
     bool multiSession = false;
     uint16_t occupancyActiveCount = 0;
     uint16_t occupancyLimit = 1;
+    // Every listed session, also of a machine for one person: the automatic stop comes with it.
     std::vector<API::ActiveSession> occupancySessions;
 
     // The reservation (or other plugin) status of the resource, shown in place of "Available". Only ever a
@@ -82,6 +83,12 @@ private:
     void storeUsage(bool hasActiveUsage, const char *username, API::ResourceStatus status);
 
     void updateUsageInfo();
+    // The session that stops by itself within 15 minutes takes the place of the clock (lockscreenStopPanel.cpp).
+    uint32_t stoppingUsageId = 0; // 0 while none does
+    lv_obj_t *stopPanel = nullptr, *stopCountdown = nullptr, *stopClock = nullptr, *stopMaximum = nullptr, *cardPromptText = nullptr;
+    void createStopPanel();
+    const API::ActiveSession *stoppingSession() const;
+    void updateStopPanel();
     void initWallClock();
     void updateWallClock();
 };

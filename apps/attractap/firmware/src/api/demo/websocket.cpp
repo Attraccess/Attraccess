@@ -251,6 +251,9 @@ void DemoWebsocket::respondResourceList(uint32_t requestId, const char *language
     if (introducers.empty())
         introducers.push_back("Demo Admin");
 
+    if (!_currentUser.empty())
+        addSessionsElsewhere(doc["data"]["payload"].as<JsonObject>(), english);
+
     JsonArray resources = doc["data"]["payload"]["resources"].to<JsonArray>();
     for (uint8_t i = 0; i < DemoStore::getResourceCount(); i++)
     {
@@ -268,6 +271,7 @@ void DemoWebsocket::respondResourceList(uint32_t requestId, const char *language
             obj["isIntroducer"] = _currentCanManage;
             // Mirrors handleStopSession: only managers may end another person's session.
             obj["canEndOtherSessions"] = _currentCanManage;
+            obj["canManageSessions"] = _currentCanManage;
             obj["canManageMaintenance"] = _currentCanManage;
             // Like the server: whoever cannot manage maintenance reports problems and is asked before ending.
             obj["canRequestMaintenance"] = !_currentCanManage;
@@ -343,6 +347,7 @@ void DemoWebsocket::respondCardAuth(const std::string &uidHex, uint32_t resource
     _currentUser = DemoStore::displayName(card);
     _currentCanManage = (card.role == DemoStore::UserRole::ADMIN);
     _currentHasIntroduction = (card.role != DemoStore::UserRole::NO_PERMISSION);
+    rememberElsewhereSession();
     // Demo cardholders use English; publish examples in that locale before the API applies it.
     respondResourceList(0, "en");
 

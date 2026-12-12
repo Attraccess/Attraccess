@@ -59,7 +59,7 @@ void Application::handleFormsRequest(
     Display::resourceListScreen.hideActionProgress();
     Display::transitionToScreen(&Display::resourceDetailsScreen);
   }
-  Display::resourceDetailsScreen.hideActionProgress();
+  this->hideReaderActionProgress();
   Display::formsScreen.showForm(this->pendingFormRequest);
   Display::transitionToScreen(&Display::formsScreen);
   this->requestCurrentFormField();
@@ -450,7 +450,7 @@ void Application::handleFormsCancel() {
   this->finishReaderAction(false);
   this->leaveForms();
   if (!this->waitingForResourceRefresh) {
-    Display::resourceDetailsScreen.hideActionProgress();
+    this->hideReaderActionProgress();
     this->endActionPause();
   }
 }

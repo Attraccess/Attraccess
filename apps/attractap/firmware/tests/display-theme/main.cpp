@@ -259,7 +259,7 @@ int main(int argc, char **argv)
         test("screen/parallel-sessions-details", [&] { testParallelSessionDetails(renderer); });
         test("screen/parallel-sessions-single-unchanged", [&] { testSingleSessionDetailsUnchanged(); });
         test("screen/parallel-sessions-lowered-limit", [&] { testLoweredLimitDetails(renderer); });
-        test("screen/parallel-sessions-can-end-other-sessions", [&] { testPickerForCanEndOtherSessions(); });
+        test("screen/foreign-session-controls", [&] { testForeignControlsFollowTheServer(); });
         test("screen/parallel-sessions-ownership", [&] { testDetailsOwnershipFromOwnSession(); });
         test("screen/parallel-sessions-lockscreen", [&] { testParallelSessionLockscreen(renderer); });
         test("session-duration/rules", [] { testSessionDurationRules(); });

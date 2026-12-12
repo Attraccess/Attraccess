@@ -38,11 +38,16 @@ public:
     void successBeep() { log("success"); }
     void singleBeep() { log("single"); }
     void indicateBeep() { log("indicate"); }
+    void stopWarningBeep() { log("stop-warning"); }
+    void lastStopWarningBeep() { log("last-stop-warning"); }
 #else
     void errorBeep();
     void successBeep();
     void singleBeep();
     void indicateBeep();
+    // A session stops by itself in 15 minutes (two long beeps), or in 5 (three).
+    void stopWarningBeep();
+    void lastStopWarningBeep();
 #endif
 
 private:

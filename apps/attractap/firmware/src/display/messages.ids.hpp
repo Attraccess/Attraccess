@@ -280,8 +280,6 @@ enum class Message {
     ErrorResourceInUse,
     ErrorResourceFull,
     ErrorAlreadyHasActiveSession,
-    EndNamedSession,
-    EndOtherSessionsTitle,
     ErrorNoOwnActiveSession,
     ErrorCardAuthenticationFailed, ErrorCardNotSupported, ErrorServerBusy, ErrorCardRemoved, ErrorCardTimeout,
     ErrorEnrollNotConfirmed, ErrorNoFreeKeySlot, ErrorCardNotFactory, ErrorResetNotConfirmed, ErrorWrongCard,
@@ -310,6 +308,13 @@ enum class Message {
     SinceLastSplitGoesToNoProject, TimeSoFarStaysOn, TimeSoFarStaysWithoutProject,
     ErrorSessionChangeInProgress, ErrorSessionChangeInterrupted, ErrorSessionNotActive, ErrorNotAllowedToEndSession,
     ErrorSwitchSessionChanged,
+    ElsewhereRunning, ElsewhereCount, ElsewhereStopsIn, ElsewhereTitle, ElsewhereSince, StopsAutomaticallyAt, ElsewhereMore,
+    ElsewhereNone, ElsewhereEndTitle, ElsewhereEndHint, EndNow, MachineIsBusy,
+    RowStopsIn, RowSharedStopsIn, StopsAutomaticallyInFull, StopsAutomaticallyIn, SeveralStopAutomatically, AtClock,
+    AtClockBy, MachineOf, TapCardToExtend, TapCard, CannotExtendMaximum, HideWarning,
+    EndOtherTitle, EndOtherHint,
+    OtherSessionsTitle, OtherSessionsNone, OtherStopsIn, OtherStopsAtMaximum, OtherNoAutoEnd, OtherExtendedUntil,
+    OtherAlreadyEnded, NoConnectionTryAgain, NoLongerPossible, OtherSessionsNotAllowed,
     Count
 };
 struct Entry { Message id; const char *de; const char *en; };

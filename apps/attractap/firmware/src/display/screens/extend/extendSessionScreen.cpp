@@ -12,41 +12,30 @@ namespace
     constexpr int32_t StepHeight = 48;
 }
 
-void ExtendSessionScreen::configure(const API::ResourceBrief &resource, std::function<void(uint32_t, bool)> extendCallback,
-                                    std::function<void()> backCallback, const char *ownerName)
+void ExtendSessionScreen::configure(const SessionDeadline &value, std::function<void(uint32_t, bool)> extendCallback,
+                                    std::function<void()> backCallback, const std::string &ownerName, const std::string &machineName)
 {
     onExtend = std::move(extendCallback);
     onBack = std::move(backCallback);
-    owner = ownerName ? ownerName : "";
+    owner = ownerName;
+    machine = machineName;
     lastRemaining = UINT32_MAX;
-    update(resource);
+    update(value);
     if (screen) build();
 }
 
-void ExtendSessionScreen::update(const API::ResourceBrief &resource)
+void ExtendSessionScreen::update(const SessionDeadline &value)
 {
-    hasAutoEnd = resource.hasAutoEnd;
-    hasMaxSessionTime = resource.hasMaxSessionTime;
-    autoEndInSeconds = resource.autoEndInSeconds;
-    extendLimitInSeconds = resource.extendLimitInSeconds;
-    receivedMs = resource.autoEndReceivedMs;
-    autoEndEpoch = resource.autoEndEpoch;
-    utcOffsetMinutes = resource.autoEndUtcOffsetMinutes;
+    deadline = value;
     refresh(true);
 }
 
 bool ExtendSessionScreen::stepEnabled(uint8_t index, uint32_t nowMs) const
 {
-    return hasAutoEnd && index < SessionDuration::EXTEND_STEP_COUNT &&
-           SessionDuration::canExtendBy(autoEndInSeconds, extendLimitInSeconds, receivedMs, nowMs,
-                                        SessionDuration::EXTEND_STEPS_MINUTES[index]);
+    return index < SessionDuration::EXTEND_STEP_COUNT && deadline.canExtendBy(SessionDuration::EXTEND_STEPS_MINUTES[index], nowMs);
 }
 
-bool ExtendSessionScreen::toMaxEnabled(uint32_t nowMs) const
-{
-    return hasAutoEnd && SessionDuration::canExtendToMax(hasMaxSessionTime, autoEndInSeconds, extendLimitInSeconds,
-                                                         receivedMs, nowMs);
-}
+bool ExtendSessionScreen::toMaxEnabled(uint32_t nowMs) const { return deadline.canExtendToMax(nowMs); }
 
 void ExtendSessionScreen::extendBy(uint8_t index)
 {
@@ -77,13 +66,17 @@ void ExtendSessionScreen::build()
 {
     lv_obj_clean(screen);
     lv_obj_t *column = ResultLayout::createColumn(screen);
-    lv_obj_set_style_pad_row(column, 8, 0);
+    // The owner and machine lines need room next to the "maximum reached" note.
+    lv_obj_set_style_pad_row(column, machine.empty() ? 8 : 5, 0);
 
     ResultLayout::createText(column, FirmwareI18n::Message::ExtendSession, &attractap_font_montserrat_latin1_28,
                              DisplayTheme::text(), 1);
     if (!owner.empty())
         ResultLayout::createText(column, FirmwareI18n::Text::literal(owner) /* i18n-data: Server-supplied resource/user/introducer name, description, health reason or flow caption; preserve exact contents. */,
                                  &attractap_font_montserrat_latin1_18, DisplayTheme::warning(), 1);
+    if (!machine.empty())
+        ResultLayout::createText(column, FirmwareI18n::Text::literal(machine) /* i18n-data: Server-supplied resource name; preserve exact contents. */,
+                                 &attractap_font_montserrat_latin1_16, DisplayTheme::muted(), 1);
     remainingLabel = ResultLayout::createText(column, FirmwareI18n::Text(), &attractap_font_montserrat_latin1_36,
                                               DisplayTheme::primary(), 1);
     stopsAtLabel = ResultLayout::createText(column, FirmwareI18n::Text(), &attractap_font_montserrat_latin1_18,
@@ -136,12 +129,12 @@ void ExtendSessionScreen::refresh(bool force)
 {
     if (!screen || !remainingLabel) return;
     const uint32_t now = millis();
-    const uint32_t remaining = SessionDuration::remainingSeconds(autoEndInSeconds, receivedMs, now);
+    const uint32_t remaining = deadline.remaining(now);
     if (!force && remaining == lastRemaining) return;
     lastRemaining = remaining;
 
-    setDynamicLabelTextIfChanged(remainingLabel, hasAutoEnd ? DurationText::countdown(remaining).c_str() : "--:--") /* i18n-data: Supplied number, address, timestamp, duration or numeric progress; the enclosing UI message owns its caption. */;
-    const std::string clock = SessionDuration::clockString(autoEndEpoch, utcOffsetMinutes);
+    setDynamicLabelTextIfChanged(remainingLabel, deadline.hasAutoEnd ? DurationText::countdown(remaining).c_str() : "--:--") /* i18n-data: Supplied number, address, timestamp, duration or numeric progress; the enclosing UI message owns its caption. */;
+    const std::string clock = deadline.clock();
     setLabelTextIfChanged(stopsAtLabel, clock.empty() ? FirmwareI18n::Text()
         : FirmwareI18n::Text::format(FirmwareI18n::Message::ExtendStopsAt, {FirmwareI18n::Text::literal(clock) /* i18n-data: Supplied number, address, timestamp, duration or numeric progress; the enclosing UI message owns its caption. */}));
 
@@ -156,10 +149,10 @@ void ExtendSessionScreen::refresh(bool force)
     const bool toMax = toMaxEnabled(now);
     any = any || toMax;
     // "To maximum" only exists for a machine with a maximum.
-    lv_obj_set_flag(toMaxButton, LV_OBJ_FLAG_HIDDEN, !hasMaxSessionTime);
+    lv_obj_set_flag(toMaxButton, LV_OBJ_FLAG_HIDDEN, !deadline.hasMaxSessionTime);
     if (toMax) lv_obj_remove_state(toMaxButton, LV_STATE_DISABLED);
     else lv_obj_add_state(toMaxButton, LV_STATE_DISABLED);
-    const bool maxReached = !any && hasMaxSessionTime;
+    const bool maxReached = !any && deadline.hasMaxSessionTime;
     lv_obj_set_flag(noteLabel, LV_OBJ_FLAG_HIDDEN, !maxReached);
     setLabelTextIfChanged(noteLabel, maxReached ? FirmwareI18n::Text(FirmwareI18n::Message::ExtendMaxReached) : FirmwareI18n::Text());
 }

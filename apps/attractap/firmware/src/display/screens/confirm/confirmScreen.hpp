@@ -15,6 +15,8 @@ public:
         FirmwareI18n::Text title;
         FirmwareI18n::Text message;
         FirmwareI18n::Text confirmLabel;
+        // The warning triangle instead of the red power sign: what ends is somebody else's, not just powered off.
+        bool warning = false;
         std::function<void()> onConfirm;
         // Called for Cancel; set by Display to return to the origin.
         std::function<void()> onCancel;

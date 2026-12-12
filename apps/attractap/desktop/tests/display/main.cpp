@@ -35,6 +35,7 @@ int main(int argc, char **argv)
     testTopUpScreen(display, screenshots);
     testPendingApproval(display, screenshots);
     testGallery(display, screenshots);
+    testSessionScreens(display, screenshots);
     testReaderUiFixtures(display, screenshots);
     testReaderUiTextWrapping();
     testReaderUiStepModal(display, screenshots);

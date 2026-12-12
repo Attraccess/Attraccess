@@ -179,7 +179,10 @@ void Application::finishReaderAction(bool success) {
   this->pendingUiStartedAt = millis();
   if (this->returnToListAfterAction) this->resourceIsSelected = false;
   this->leaveForms();
-  this->actionCompletionMessage = success
+  // The row on the page of other sessions says it in place, once the refreshed list is here.
+  const bool extendedOnPage = success && type == "EXTEND_RESOURCE_USAGE_SESSION" && this->state == APPLICATION_STATE_OTHER_SESSIONS;
+  this->extendedOtherUsageId = extendedOnPage ? this->extendUsageId : 0;
+  this->actionCompletionMessage = success && !extendedOnPage
       ? FirmwareI18n::Text(type == "START_RESOURCE_USAGE_SESSION" ? FirmwareI18n::Message::UsageStarted
       : type == "STOP_RESOURCE_USAGE_SESSION" ? FirmwareI18n::Message::UsageEnded
       : type == "SWITCH_SESSION_PROJECT" ? FirmwareI18n::Message::ProjectChanged
@@ -193,6 +196,15 @@ void Application::finishReaderAction(bool success) {
 }
 
 void Application::beginSessionSummary(const API::ActionResult &result) {
+  this->sessionSummaryReturnsToPage = this->state == APPLICATION_STATE_SESSIONS_ELSEWHERE;
+  if (this->sessionSummaryReturnsToPage) {
+    // The page must not show the ended session until the next list comes.
+    auto &elsewhere = this->resourceList.sessionsElsewhere;
+    const auto before = elsewhere.size();
+    std::erase_if(elsewhere, [this](const API::SessionElsewhere &session) { return session.id == this->pendingActionUsageId; });
+    this->resourceList.sessionsElsewhereTotal -= before - elsewhere.size();
+    this->resourceListUpdated = true;
+  }
   this->onActionResult(result.type);
   this->clearFormPageCache();
   this->pendingFormFieldsReady = false;
@@ -211,8 +223,7 @@ void Application::beginSessionSummary(const API::ActionResult &result) {
   this->billingSummaryShown = false;
   this->api.cancelResourceAction();
   this->resetPauseAccounting();
-  Display::resourceListScreen.hideActionProgress();
-  Display::resourceDetailsScreen.hideActionProgress();
+  this->hideReaderActionProgress();
   this->sessionSummaryActive = true;
   this->sessionSummaryVisible = false;
   this->sessionSummaryDismissRequested = false;
@@ -231,7 +242,20 @@ void Application::beginSessionSummary(const API::ActionResult &result) {
 
 void Application::dismissSessionSummary() {
   if (!this->sessionSummaryActive) return;
-  this->logoutReader();
+  if (!this->sessionSummaryReturnsToPage || !this->unlocked) {
+    this->logoutReader();
+    return;
+  }
+  this->sessionSummaryReturnsToPage = false;
+  this->sessionSummaryActive = false;
+  this->sessionSummaryVisible = false;
+  this->sessionSummaryDismissRequested = false;
+  Display::sessionSummaryScreen.clearSummary();
+  this->state = APPLICATION_STATE_SESSIONS_ELSEWHERE;
+  this->restartSessionTimeout();
+  this->updateSessionPages();
+  Display::transitionToScreen(&Display::sessionsElsewhereScreen);
+  this->api.requestResourceList();
 }
 
 void Application::endReaderLogin() {
@@ -271,13 +295,13 @@ void Application::logoutReader() {
   this->waitingForResourceRefresh = false;
   this->actionCompletionMessage.clear();
   this->actionCompletionIsWarning = false;
-  Display::resourceDetailsScreen.hideActionProgress();
+  this->hideReaderActionProgress();
+  this->warnedResourceIds.clear();
   this->currentProjectsUser.clear();
   this->cardAuthenticationData = {};
   this->clearProjectSelection();
   this->resetPauseAccounting();
   Display::resourceListScreen.setAuthenticatedUser("");
-  Display::resourceListScreen.hideActionProgress();
   this->nfc.enableCardDetection();
 }
 
@@ -292,6 +316,7 @@ void Application::finishCardAuthentication(bool success) {
     this->topUpPending = false; // nothing of an earlier user's top-up reaches this one
 
   } else {
+    this->warnedResourceIds.clear();
     State::setUserLanguage(false);
     this->externalState = EXTERNAL_STATE_NONE;
     this->state = APPLICATION_STATE_INIT;

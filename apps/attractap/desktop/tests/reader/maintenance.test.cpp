@@ -293,12 +293,14 @@ void ReaderWorkflow::testMaintenance()
     assert(Display::maintenanceReasonScreen.reason().empty()); // filed, so no longer kept
     click("Abbrechen");
 
-    // Force-stopping somebody else's session never asks, whatever the flag says.
+    // Force-stopping somebody else's session never asks about the machine, whatever the flag says.
     Scenario foreign; foreign.otherUser = "robin"; foreign.manager = true;
     maintenanceList(foreign);
     if (lv_screen_active() != Display::resourceDetailsScreen.getScreen()) click("Laser");
     const auto beforeForeign = server.count(stop);
     click("Fremde Sitzung beenden");
+    assert(server.count(stop) == beforeForeign);
+    click("Beenden"); // the confirmation
     assert(!asking() && server.count(stop) == beforeForeign + 1);
     assert(server.last(stop)["data"]["payload"]["usageId"].as<int>() == 9);
     assert(server.last(stop)["data"]["payload"]["maintenanceRequest"].isNull());
@@ -309,6 +311,7 @@ void ReaderWorkflow::testMaintenance()
     // its own, not an in-place error that would vanish unseen.
     if (lv_screen_active() != Display::resourceDetailsScreen.getScreen()) click("Laser");
     click("Fremde Sitzung beenden");
+    click("Beenden");
     assert(server.count(stop) == beforeForeign + 2);
     actionReply(stop, R"("error":"SESSION_NOT_ACTIVE")");
     Scenario goneForeign; goneForeign.manager = true;

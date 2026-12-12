@@ -6,6 +6,7 @@
 #include "../../shared/headerButton.hpp"
 #include "../../shared/wallClockText.hpp"
 #include "../../shared/sessionOccupancy.hpp"
+#include "../../shared/sessionText.hpp"
 #include "../../images/lockscreen_background_image.hpp"
 #include "../../ui/ui_builder.hpp"
 #include "../../ui/ui_slots.hpp"
@@ -102,6 +103,7 @@ void Lockscreen::init()
     // Refresh at activation so the first rendered frame has the current time.
     lv_obj_add_event_cb(this->screen, [](lv_event_t *event) {
         static_cast<Lockscreen *>(lv_event_get_user_data(event))->updateWallClock();
+        static_cast<Lockscreen *>(lv_event_get_user_data(event))->updateStopPanel();
     }, LV_EVENT_SCREEN_LOAD_START, this);
 
     lv_obj_update_layout(this->screen);
@@ -131,31 +133,11 @@ void Lockscreen::initWallClock()
     lv_obj_set_style_text_font(this->clockDateLabel, &attractap_font_montserrat_latin1_20, 0);
     lv_obj_set_style_text_color(this->clockDateLabel, DisplayTheme::muted(), 0);
 
-    this->cardPrompt = lv_obj_create(this->screen);
-    lv_obj_remove_style_all(this->cardPrompt);
-    lv_obj_set_size(this->cardPrompt, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
+    this->cardPrompt = SessionText::createCardPrompt(this->screen, FirmwareI18n::Message::TapRfidCard);
+    this->cardPromptText = lv_obj_get_child(this->cardPrompt, 1);
     lv_obj_align(this->cardPrompt, LV_ALIGN_BOTTOM_MID, 0, -14);
-    lv_obj_set_flex_flow(this->cardPrompt, LV_FLEX_FLOW_ROW);
-    lv_obj_set_flex_align(this->cardPrompt, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-    lv_obj_set_style_pad_column(this->cardPrompt, 10, 0);
-    lv_obj_set_style_pad_ver(this->cardPrompt, 12, 0);
-    lv_obj_set_style_pad_hor(this->cardPrompt, 18, 0);
-    lv_obj_set_style_radius(this->cardPrompt, DisplayTheme::Radius, 0);
-    lv_obj_set_style_bg_color(this->cardPrompt, DisplayTheme::surface(), 0);
-    lv_obj_set_style_bg_opa(this->cardPrompt, LV_OPA_90, 0);
-    lv_obj_remove_flag(this->cardPrompt, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_remove_flag(this->cardPrompt, LV_OBJ_FLAG_SCROLLABLE);
 
-    lv_obj_t *arrow = lv_label_create(this->cardPrompt);
-    FirmwareI18n::setLabel(arrow, FirmwareI18n::Text::literal(LV_SYMBOL_RIGHT) /* i18n-data: Language-neutral arrow icon. */);
-    lv_obj_set_style_text_font(arrow, &lv_font_montserrat_20, 0);
-    lv_obj_set_style_text_color(arrow, DisplayTheme::primary(), 0);
-
-    lv_obj_t *promptText = lv_label_create(this->cardPrompt);
-    FirmwareI18n::setLabel(promptText, FirmwareI18n::Message::TapRfidCard);
-    lv_obj_set_style_text_font(promptText, &attractap_font_montserrat_latin1_20, 0);
-    lv_obj_set_style_text_color(promptText, DisplayTheme::text(), 0);
-
+    this->createStopPanel();
     this->shownClockMinute = -2;
 }
 
@@ -173,9 +155,10 @@ void Lockscreen::updateWallClock()
     }
     this->shownClockMinute = minute;
 
-    lv_obj_set_flag(this->signInPromptLabel, LV_OBJ_FLAG_HIDDEN, now.valid);
-    lv_obj_set_flag(this->clockContainer, LV_OBJ_FLAG_HIDDEN, !now.valid);
-    lv_obj_set_flag(this->cardPrompt, LV_OBJ_FLAG_HIDDEN, !now.valid);
+    const bool stopping = this->stoppingUsageId != 0;
+    lv_obj_set_flag(this->signInPromptLabel, LV_OBJ_FLAG_HIDDEN, now.valid || stopping);
+    lv_obj_set_flag(this->clockContainer, LV_OBJ_FLAG_HIDDEN, !now.valid || stopping);
+    lv_obj_set_flag(this->cardPrompt, LV_OBJ_FLAG_HIDDEN, !now.valid && !stopping);
     if (!now.valid)
     {
         return;
@@ -204,6 +187,7 @@ void Lockscreen::loop()
         this->updateUsageInfo();
     }
     this->updateWallClock();
+    this->updateStopPanel();
     const uint32_t now = millis();
     if (now - this->pluginPolledAt >= 500)
     {
@@ -239,6 +223,7 @@ void Lockscreen::setUsageInfo(bool hasActiveUsage, const char *username, bool is
 {
     this->storeUsage(hasActiveUsage, username, API::deriveResourceStatus(isUnderMaintenance, !isHealthy, hasActiveUsage));
     this->multiSession = false;
+    this->occupancySessions.clear();
 
     this->updateUsageInfo();
     // Resource details are applied before navigating to this cached screen.
@@ -258,10 +243,11 @@ void Lockscreen::setUsageInfo(const API::ResourceBrief &resource)
     {
         this->occupancyActiveCount = resource.activeSessionCount;
         this->occupancyLimit = resource.maxParallelSessions;
-        this->occupancySessions = resource.activeSessions;
     }
+    this->occupancySessions = resource.activeSessions;
     this->updateUsageInfo();
     this->updateWallClock();
+    this->updateStopPanel();
 }
 
 void Lockscreen::updateUsageInfo()
@@ -307,7 +293,8 @@ void Lockscreen::updateUsageInfo()
     {
         const auto usageText = FirmwareI18n::Text::format(FirmwareI18n::Message::InUseBy, {FirmwareI18n::Text::literal(this->username) /* i18n-data: Supplied cardholder or resource name (including the neutral empty-name display); preserve exact contents. */});
         FirmwareI18n::setLabel(this->usageInfoLabel, usageText);
-        lv_obj_set_style_text_color(this->usageInfoLabel, DisplayTheme::danger(), LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_set_style_text_color(this->usageInfoLabel, this->stoppingUsageId ? DisplayTheme::warning() : DisplayTheme::danger(),
+                                    LV_PART_MAIN | LV_STATE_DEFAULT);
     }
     else
     {
@@ -370,7 +357,9 @@ void Lockscreen::destroy()
     this->clockContainer = nullptr;
     this->clockTimeLabel = nullptr;
     this->clockDateLabel = nullptr;
-    this->cardPrompt = nullptr;
+    this->cardPrompt = this->cardPromptText = nullptr;
+    this->stopPanel = this->stopCountdown = this->stopClock = this->stopMaximum = nullptr;
+    this->stoppingUsageId = 0;
     this->pluginStatus = nullptr;
     this->pluginStamp = 0;
 }

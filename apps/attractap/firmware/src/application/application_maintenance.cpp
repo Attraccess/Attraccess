@@ -50,8 +50,8 @@ bool Application::asksMaintenanceCheck(uint32_t usageId) const {
   return resource && resource->askMaintenanceCheckOnEnd;
 }
 
-void Application::openMaintenanceCheck(uint32_t usageId) {
-  this->maintenanceResourceId = this->selectedResourceId;
+void Application::openMaintenanceCheck(uint32_t resourceId, uint32_t usageId) {
+  this->maintenanceResourceId = resourceId;
   this->maintenanceStopUsageId = usageId;
   Display::maintenanceCheckScreen.configure(
       this->resourceNameOf(this->maintenanceResourceId),
@@ -113,6 +113,16 @@ void Application::cancelMaintenanceInput() {
 void Application::continueStopAfterCheck(const std::string &reason) {
   // Back to the screen the stop came from, then the interrupted stop runs with the answer.
   Display::returnFromTransient();
+  if (this->state == APPLICATION_STATE_SESSIONS_ELSEWHERE) {
+    if (!this->unlocked) return;
+    if (!this->sessionElsewhere(this->maintenanceStopUsageId)) {
+      this->showSessionAlreadyEnded(!reason.empty());
+      return;
+    }
+    this->pendingActionMaintenanceReason = reason;
+    this->sendStop(this->maintenanceResourceId, this->maintenanceStopUsageId);
+    return;
+  }
   // Only the session counts here: a setting or license that changed while the question was open must not swallow the
   // stop. Any own session lets it through: the reader cannot tell the continuation of a project switch from a newer
   // session, so the stop names the session of the tap and the server decides (ATT-1450).

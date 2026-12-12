@@ -28,7 +28,8 @@ void ConfirmScreen::build()
 {
     lv_obj_clean(screen);
     lv_obj_t *column = ResultLayout::createColumn(screen);
-    StatusGlyph::create(column, StatusGlyph::Kind::Power, DisplayTheme::danger());
+    if (config.warning) StatusGlyph::create(column, StatusGlyph::Kind::Triangle, DisplayTheme::warning());
+    else StatusGlyph::create(column, StatusGlyph::Kind::Power, DisplayTheme::danger());
     ResultLayout::createText(column, config.title, &attractap_font_montserrat_latin1_28, DisplayTheme::text(), 2);
     ResultLayout::createText(column, config.message, &attractap_font_montserrat_latin1_18, DisplayTheme::muted(), 3);
     // Two equal buttons side by side: Cancel, then the drastic action.

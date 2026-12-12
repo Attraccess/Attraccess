@@ -38,6 +38,9 @@
 #include "screens/projectChange/projectChangeModeScreen.hpp"
 #include "screens/duration/durationInputScreen.hpp"
 #include "screens/extend/extendSessionScreen.hpp"
+#include "screens/sessionsElsewhere/sessionsElsewhereScreen.hpp"
+#include "screens/otherSessions/otherSessionsScreen.hpp"
+#include "screens/stopWarning/stopWarningScreen.hpp"
 #ifdef DEMO_MODE
 #include "screens/demoSettings/demoSettingsScreen.hpp"
 #endif
@@ -91,6 +94,9 @@ public:
     static ProjectChangeModeScreen projectChangeModeScreen;
     static DurationInputScreen durationInputScreen;
     static ExtendSessionScreen extendSessionScreen;
+    static SessionsElsewhereScreen sessionsElsewhereScreen;
+    static OtherSessionsScreen otherSessionsScreen;
+    static StopWarningScreen stopWarningScreen;
 #ifdef DEMO_MODE
     static DemoSettingsScreen demoSettingsScreen;
 #endif

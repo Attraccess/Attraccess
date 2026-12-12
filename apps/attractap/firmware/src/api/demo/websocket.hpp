@@ -57,6 +57,8 @@ private:
         time_t maxEndEpoch = 0;
         // The project the session is booked to; 0: none.
         uint32_t projectId = 0;
+        // Stopped (only kept for the session elsewhere, which must not start again).
+        bool ended = false;
         // Whether this record continues a split.
         bool continuation = false;
         // The records a split continued; a stop naming one of them ends this one (ATT-1450).
@@ -67,6 +69,13 @@ private:
     // own ended sessions gets SESSION_ALREADY_ENDED like from the server.
     std::vector<std::pair<uint32_t, std::string>> _endedSessions;
     void rememberEnded(const DemoSession &session);
+    // A running session of every card holder on a machine that is not at this reader (ATT-1569): what the notice line
+    // and its page show. It starts with the first sign-in and ends for good when it is stopped here.
+    std::vector<DemoSession> _elsewhereSessions;
+    void rememberElsewhereSession();
+    void addSessionsElsewhere(JsonObject payload, bool english) const;
+    void stopElsewhereSession(uint32_t usageId);
+    void respondStopped(const DemoSession &session, bool maintenanceRequested);
     bool isOwnEndedSession(uint32_t usageId) const;
     uint32_t _nextSessionId = 1;
     static uint16_t maxParallelSessionsFor(uint32_t resourceId);
@@ -76,6 +85,7 @@ private:
     static bool requiresEstimateFor(uint32_t resourceId) { return maxSessionMinutesFor(resourceId) != 0; }
     bool isOwnSession(const DemoSession &session) const { return session.user == _currentUser; }
     void addSessionJson(JsonObject target, const DemoSession &session) const;
+    void addDeadlineJson(JsonObject target, const DemoSession &session) const;
 
     // Context of the most recently authenticated card, so START/STOP can be
     // attributed to "the current user".

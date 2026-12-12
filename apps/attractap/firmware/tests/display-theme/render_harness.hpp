@@ -262,7 +262,7 @@ void testParallelSessionUserEdges(Renderer &renderer);
 void testParallelSessionDetails(Renderer &renderer);
 void testSingleSessionDetailsUnchanged();
 void testLoweredLimitDetails(Renderer &renderer);
-void testPickerForCanEndOtherSessions();
+void testForeignControlsFollowTheServer();
 void testDetailsOwnershipFromOwnSession();
 void testParallelSessionLockscreen(Renderer &renderer);
 

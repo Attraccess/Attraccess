@@ -16,6 +16,9 @@ namespace
     constexpr uint32_t CNC_RESOURCE_ID = 1;
     constexpr uint32_t CNC_FORM_ID = 10;
 
+    // The machine of another reader on which every demo card holder has a session running (ATT-1569).
+    constexpr uint32_t ELSEWHERE_RESOURCE_ID = 900;
+
     struct CncField
     {
         uint32_t id;
