@@ -23,7 +23,7 @@ const MAX_VALUES = 20_000;
 export const LOCK_EVENT_PRECEDENCE_MS = 10_000;
 
 /**
- * What the plugin knows about an endpoint besides its attributes changed. `at` is when it happened; `live` is false when
+ * What the plugin knows about an endpoint besides its attributes changed. `at` is when the plugin heard of it; `live` is false when
  * the plugin was only told about it afterwards (a priming report, a recovery read, what the last run stored).
  */
 export type ActivityChange = {
@@ -120,6 +120,8 @@ export class MatterObservedValues {
     source: 'attraccess' | 'external',
     observedAt: string,
     by: 'event' | 'report',
+    /** When it was heard of, by the sidecar's clock: a lock's own clock may be off. */
+    receivedAt = observedAt,
   ): void {
     const key = this.key(at.fabricId ?? '', at.nodeId, at.endpointId, '');
     const now = Date.now();
@@ -136,7 +138,7 @@ export class MatterObservedValues {
       at.nodeId,
       at.endpointId,
       { lockLastChange: { source, at: observedAt } },
-      { at: observedAt, live: true },
+      { at: receivedAt, live: true },
     );
   }
 

@@ -135,8 +135,11 @@ Only a change Attraccess saw happen:
 - The **first known value** is the baseline and starts nothing: after Attraccess or the plugin starts, after the node is
   added or its settings change, and after the flow is switched on again. A newly saved or enabled node is noticed within
   a few seconds (at most about ten).
-- A value that arrives because the connection to the device was renewed updates the baseline and starts nothing.
+- A value that arrives because the connection to the device or the sidecar was renewed updates the baseline and starts
+  nothing.
 - An unknown, stale or invalid value is ignored. It is never treated as 0 and never as a crossing.
+- A part of a bridge that the bridge itself cannot reach has no usable value. The first value after it is reachable again
+  is the baseline.
 - A value that Attraccess reads from the device counts like one the device reports, so a change is not lost when a
   **Matter read state** node sees it first.
 
@@ -144,17 +147,25 @@ Turn on **Also check the current value after (re)connecting** to also start the 
 start or reconnect meets the condition and the node did not know that already. The output then says
 `"observation": "current"`. Because the node's memory does not survive a restart, **a restart of Attraccess while the
 condition holds starts the flow once more**. With **Any change**, this only applies to a value that differs from an
-earlier known one.
+earlier known one, so not after a restart.
+
+> [!WARNING]
+> Do not let **Any change** start a flow that reads the same value with **Matter read state** and **Device, now**. The
+> reading is usually a little different, counts as the next change and starts the flow again, without end. Set a
+> **Minimum change**, use a limit, or use the value the trigger already passes on.
+
+When a flow does not keep up, at most 1,000 unfinished runs per node are kept. Further starts are dropped, with a warning
+in the server log, until half of them have finished.
 
 ## Matter event
 
 Starts a flow when a door lock sends an event. Other devices send no events that can start a flow; the node says so.
 
-| Setting                                               | Meaning                                                                                                                                                      |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Event**                                             | **Alarm**, **Door state changed**, **Locked or unlocked**, **Operation failed** or **Lock user changed**                                                     |
-| **Only this alarm** (or door state, operation, error) | **Any** by default. **Lock user changed** has no such filter                                                                                                 |
-| **Also start for events missed while disconnected**   | Off by default. On: also starts once for every event that happened while Attraccess was disconnected, possibly much later, with `"observation": "recovered"` |
+| Setting                                             | Meaning                                                                                                                                                      |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Event**                                           | **Alarm**, **Door state changed**, **Locked or unlocked**, **Operation failed** or **Lock user changed**                                                     |
+| **Which alarm** (or door state, operation, error)   | **Any** by default. **Lock user changed** has no such filter                                                                                                 |
+| **Also start for events missed while disconnected** | Off by default. On: also starts once for every event that happened while Attraccess was disconnected, possibly much later, with `"observation": "recovered"` |
 
 Every event starts the flow at most once, also when the lock sends it again. Events from before Attraccess first watched
 the lock never start a flow.
@@ -165,7 +176,8 @@ Starts a flow when the health of a device changes: on **Any change**, or when it
 (**Reachable**, **Sleeping**, **Stale**, **Unreachable**, **Faulted**).
 
 It starts on a change between two known states. "Unknown" never starts a flow and is skipped when comparing. Nothing
-starts when the sidecar is disconnected or when the device is removed through Attraccess.
+starts when the sidecar is disconnected or when the device is removed through Attraccess. When the health turns out to
+be different after the sidecar is connected again, the flow starts once, with the state from before as `previousState`.
 
 ## Matter read state
 
@@ -183,7 +195,12 @@ Reads one value and passes it on.
   billing.
 
 A value that Attraccess computes itself, such as the device's health or a lock's condition, has no **Read from** setting.
-Any number of flows can read the same device at once.
+Any number of flows can read the same device at once. A part that its bridge cannot reach has no usable value, with the
+reason `device_unreachable`, also when the bridge still answers with the last one.
+
+With **Log and continue**, a **Matter read state** or **Matter wait for state** node that fails itself continues on
+**output** without a value: `matter.available` is false, `matter.value` is `null` and `flowError.message` says why. Do not
+use it for billing.
 
 | Output          | When                                                                |
 | --------------- | ------------------------------------------------------------------- |
@@ -201,12 +218,12 @@ Waits until a value meets a condition, then continues.
 | **Timeout**    | From 1 second to 24 hours, 30 seconds by default                                                           |
 | **On failure** | What happens when the node itself fails                                                                    |
 
-| Output       | When                                                                                                                  |
-| ------------ | --------------------------------------------------------------------------------------------------------------------- |
-| **output**   | The value met the condition: at once when it already does and is not stale, otherwise with the first report that does |
-| **timeout**  | It did not in time, also when the device was offline the whole time                                                   |
-| **detached** | The device has left the fabric, or the part or value no longer exists, before or during the wait                      |
-| **failure**  | The node itself failed and **On failure** is **Use failure output**                                                   |
+| Output       | When                                                                                                                                                                                 |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **output**   | The value met the condition: at once when it already does and is not stale, otherwise with the first report that does. After an outage of the sidecar, the value is read again first |
+| **timeout**  | It did not in time, also when the device was offline the whole time                                                                                                                  |
+| **detached** | The device has left the fabric, or the part or value no longer exists, before or during the wait                                                                                     |
+| **failure**  | The node itself failed and **On failure** is **Use failure output**                                                                                                                  |
 
 > [!IMPORTANT]
 > A wait holds up whatever started the flow. In a flow that starts or ends a session or opens a door, that action waits
@@ -341,8 +358,9 @@ text `{{matter.deviceName}} has been unreachable since {{matter.since}}`.
 
 The Matter nodes need no Matter permission. They run as the system: whoever may edit the flow decides what they do, under the
 [flow permissions](flows/overview.md). Those are `resources.update`, as for the WAGO plugin: a user with it sees every
-Matter device of the fabric in the nodes' settings, can read their values and can control any of them, door locks
-included, without a Matter key (see [Matter: Permissions](plugins/matter/permissions.md)). There is no confirmation step, so Unlock and Unbolt run without asking. Keep
+Matter device of the fabric in the nodes' settings, can read their values, can see in a flow's runs who or what
+operated a lock (the source and the user's number in the lock) and can control any of them, door locks included, without
+a Matter key (see [Matter: Permissions](plugins/matter/permissions.md)). There is no confirmation step, so Unlock and Unbolt run without asking. Keep
 this in mind for flows that lock or unlock a door (see [Matter: Door Locks](plugins/matter/door-locks.md)).
 
 The nodes are also what links a Matter device to a resource: the resource's [Matter devices tile](plugins/matter/overview.md#on-the-resource-page)

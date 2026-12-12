@@ -304,10 +304,10 @@
       "lockUserChange": "Schlossbenutzer geändert"
     },
     "eventFilters": {
-      "alarm": "Nur dieser Alarm",
-      "doorStateChange": "Nur dieser Türzustand",
-      "lockOperation": "Nur dieser Vorgang",
-      "lockOperationError": "Nur dieser Fehler"
+      "alarm": "Welcher Alarm",
+      "doorStateChange": "Welcher Türzustand",
+      "lockOperation": "Welcher Vorgang",
+      "lockOperationError": "Welcher Fehler"
     },
     "operationTypes": {
       "lock": "Verriegeln",

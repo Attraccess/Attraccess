@@ -51,6 +51,8 @@ export function isValueValid(schema: Property<unknown>, value: unknown, required
     );
   }
   if (schema.type === 'array' && !Array.isArray(value)) return false;
+  if (schema.type === 'array' && schema.minItems !== undefined && (value as unknown[]).length < schema.minItems)
+    return false;
   if (schema.type === 'array' && schema.items && Array.isArray(value)) {
     return value.every((item) => isValueValid(schema.items as Property<unknown>, item, true));
   }

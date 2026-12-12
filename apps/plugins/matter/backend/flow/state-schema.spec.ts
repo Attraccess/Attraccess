@@ -1,9 +1,11 @@
 // The settings of the event, state changed, read, wait and health nodes: what each offers for a device, in both
 // languages, and what saving refuses.
-import { PROFILE_CATALOGUE } from '../../shared/profiles';
+import { LOCK_EVENT_DEFINITIONS, PROFILE_CATALOGUE, profileLabel } from '../../shared/profiles';
 import { bridge, doorLock, meterPlug } from '../testing/flow-devices.test-utils';
 import { createMatterHarness, endpoint, node, type MatterHarness } from '../testing/matter-harness.test-utils';
-import { valueRef } from './offers';
+import { matchInputOf } from '../profiles/endpoint-input';
+import { matchProfiles } from '../profiles/matching';
+import { valueRef, valuesOf } from './offers';
 import type { MatterNodeKind } from './state-schema.service';
 
 type Option = { const: unknown; title: string; translations?: { de: { title: string } } };
@@ -71,6 +73,14 @@ describe('settings of the Matter state and event nodes', () => {
     for (const value of constraints) {
       expect(await errorsOf('read', { ...POWER, value })).toEqual(['value']);
     }
+    // A temperature sensor has some: the range it can measure.
+    h.fake.nodes = [node('12', { endpoints: [endpoint(0, [0x28]), endpoint(1, [0x0402])] })];
+    const matched = valuesOf(h.fake.nodes[0].endpoints[1], 'read').map(({ ref }) => ref);
+    const all = matchProfiles(matchInputOf(h.fake.nodes[0].endpoints[1])).flatMap((match) =>
+      match.values.map(({ definition }) => valueRef({ profile: match.definition, value: definition })),
+    );
+    expect(all.some((value) => constraints.includes(value))).toBe(true);
+    expect(matched.filter((value) => constraints.includes(value))).toEqual([]);
   });
 
   it('asks for what a start needs, by the type of the value', async () => {
@@ -137,7 +147,7 @@ describe('settings of the Matter state and event nodes', () => {
       { ...POWER, startWhen: 'above' },
       { ...POWER, value: 'onOff.on', startWhen: 'becomes' },
       { ...LOCK, value: 'doorLock.lockState', startWhen: 'becomes', event: 'doorLock.lockOperation' },
-      { nodeId: '20', endpointId: 3, value: 'contact.contact' },
+      { nodeId: '20', endpointId: 3, value: 'contact.closed' },
     ];
     const texts = (value: unknown): Record<string, unknown>[] => {
       if (Array.isArray(value)) return value.flatMap(texts);
@@ -164,6 +174,42 @@ describe('settings of the Matter state and event nodes', () => {
         }
       }
     }
+  });
+
+  // `localized` falls back to English and then to the key, so a missing text is only seen in the catalogue itself.
+  it('has every text of a value, a choice and an event in both languages', () => {
+    const keys = [
+      ...PROFILE_CATALOGUE.flatMap((profile) => [
+        profile.labelKey,
+        ...profile.values.flatMap((value) => [
+          value.labelKey,
+          ...(value.type === 'enum' ? (value.constraints?.enum ?? []).filter(Boolean) : []).map((choice) => {
+            const own = `profiles.${profile.key}.enum.${choice}`;
+            return profileLabel(own) === undefined ? `profiles.enum.${choice}` : own;
+          }),
+        ]),
+      ]),
+      'profiles.booleans.yes',
+      'profiles.booleans.no',
+      ...LOCK_EVENT_DEFINITIONS.flatMap(({ labelKey, filter }) => [
+        labelKey,
+        ...(filter ? [filter.titleKey, ...filter.options.map(filter.optionKey)] : []),
+      ]),
+    ];
+    const missing = keys.flatMap((key) =>
+      (['en', 'de'] as const).filter((lang) => !profileLabel(key, lang)).map((lang) => `${key} (${lang})`),
+    );
+    expect(missing).toEqual([]);
+  });
+
+  it('asks for the settings again after every choice that decides about the next', async () => {
+    const decisive = async (kind: MatterNodeKind, config: Record<string, unknown>) =>
+      Object.entries((await schema(kind, config)).properties)
+        .filter(([, field]) => field.refreshesSchema === true)
+        .map(([name]) => name);
+    expect(await decisive('changed', POWER)).toEqual(['nodeId', 'endpointId', 'value', 'startWhen']);
+    expect(await decisive('event', LOCK)).toEqual(['nodeId', 'endpointId', 'event']);
+    expect(await decisive('health', { nodeId: '12' })).toEqual(['nodeId', 'startWhen']);
   });
 
   // A number stays on one line with its unit: the canvas rows are narrow.
@@ -219,6 +265,7 @@ describe('settings of the Matter state and event nodes', () => {
 
     it('refuses a device, part or value that is gone, on its own field', async () => {
       expect(await errorsOf('read', { ...POWER, nodeId: '99' })).toEqual(['nodeId']);
+      expect(await errorsOf('read', { ...POWER, nodeId: 'abc' })).toEqual(['nodeId']);
       expect(await errorsOf('health', { nodeId: '99' })).toEqual(['nodeId']);
       expect(await errorsOf('read', { ...POWER, endpointId: 7 })).toEqual(['endpointId']);
       expect(await errorsOf('event', { nodeId: '12', endpointId: 1, event: 'doorLock.alarm' })).toEqual(['endpointId']);

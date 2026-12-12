@@ -47,6 +47,7 @@ export interface Property<TValue> {
   minimum?: number;
   maximum?: number;
   multipleOf?: number;
+  minItems?: number;
   unit?: string;
   title?: string;
   description?: string;
@@ -128,6 +129,7 @@ function selectDescription<TValue>(
   { description, tNodeTranslations: t }: PropertyViewProps<TValue>,
   isSettled: boolean,
 ): React.ReactNode {
+  if (!description && isSettled) return undefined;
   return (
     <span className="whitespace-pre-wrap">
       {description}
@@ -199,6 +201,8 @@ export function StringPropertyInput<TValue>(
   );
 }
 
+const NUMBER_FORMAT: Intl.NumberFormatOptions = { maximumFractionDigits: 6 };
+
 export function NumberPropertyInput<TValue>(
   props: PropertyViewProps<TValue> & {
     enumLabel: (item: EnumValue) => string;
@@ -251,6 +255,8 @@ export function NumberPropertyInput<TValue>(
       minValue={getNumberFieldMinimum(schema)}
       maxValue={schema.maximum}
       step={schema.multipleOf}
+      // Without it a value is rounded to three decimals, on display and when the field is left.
+      formatOptions={NUMBER_FORMAT}
     >
       {!hideLabel && <Label>{label}</Label>}
       {description && <Description className="block whitespace-pre-wrap">{description}</Description>}

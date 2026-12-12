@@ -1,6 +1,6 @@
 // The Matter read state node: what the device answers now, or what it last reported, and never one passed off as the
 // other.
-import { SidecarTimeoutError } from '../client/errors';
+import { SidecarRequestError, SidecarTimeoutError, SidecarUnavailableError } from '../client/errors';
 import {
   ACTIVE_POWER,
   bridge,
@@ -98,18 +98,24 @@ describe('Matter read state node', () => {
       },
     ],
     [
+      'the device cannot be reached',
+      'device_unreachable',
+      () => {
+        throw new SidecarRequestError('no session', { code: 'device_unreachable' });
+      },
+    ],
+    [
       'the sidecar is gone',
       'sidecar_unavailable',
       () => {
-        h.fake.setState('degraded');
-        throw new SidecarTimeoutError('late');
+        throw new SidecarUnavailableError('gone');
       },
     ],
   ])('is unavailable when %s, and keeps the old value apart', async (_, reason, answer) => {
     h.fake.handlers['attributes.read'] = answer;
     const result = await h.stateReads.read(ENERGY);
     expect(result).toMatchObject({ available: false, value: null, unit: 'kWh', source: 'device_read' });
-    expect(['timeout', reason]).toContain(result.reason);
+    expect(result.reason).toBe(reason);
     expect(result.lastKnown).toEqual({ value: 1, observedAt: OLD });
   });
 
@@ -151,9 +157,107 @@ describe('Matter read state node', () => {
     );
     expect(results.every(({ available }) => available)).toBe(true);
     expect(new Set(results.map(({ value }) => value))).toEqual(new Set([42, 12.345678]));
-    // One at a time per device, so the sidecar never refuses one.
+    // One at a time per part; what is asked meanwhile goes out together.
     expect(most).toBe(1);
     expect(h.fake.sent('attributes.read').length).toBeLessThan(20);
+  });
+
+  describe('with several parts', () => {
+    const parts = (count: number) => Array.from({ length: count }, (_, index) => index + 1);
+    const readAll = (endpointIds: number[]) =>
+      Promise.all(endpointIds.map((endpointId) => h.stateReads.read({ ...POWER, endpointId })));
+
+    beforeEach(() => {
+      const [root, socket] = meterPlug().endpoints;
+      h.fake.nodes = [{ ...meterPlug(), endpoints: [root, ...parts(6).map((id) => ({ ...socket, endpointId: id }))] }];
+      h.fake.handlers['attributes.read'] = async ({ params, body }) => {
+        const { endpointId, attributes } = body as unknown as ReadBody;
+        await new Promise((resolve) => setTimeout(resolve, endpointId === 1 ? 300 : 5));
+        const values = attributes.map((address) => ({ ...address, value: endpointId * 1_000 }));
+        return {
+          fabricId: FABRIC_ID,
+          nodeId: params?.nodeId,
+          endpointId,
+          observedAt: new Date().toISOString(),
+          values,
+          errors: [],
+        };
+      };
+    });
+
+    it('gives each its own value', async () => {
+      expect((await readAll(parts(6))).map(({ value }) => value)).toEqual(parts(6));
+    });
+
+    it('answers the others while one part is slow', async () => {
+      const slow = h.stateReads.read({ ...POWER, endpointId: 1 });
+      const first = await Promise.race([slow.then(() => 'slow'), readAll([2, 3, 4, 5, 6]).then(() => 'others')]);
+      expect(first).toBe('others');
+      expect((await slow).value).toBe(1);
+    });
+  });
+
+  it('still reads for those who asked behind a read that failed', async () => {
+    const answer = h.fake.handlers['attributes.read'];
+    let reads = 0;
+    h.fake.handlers['attributes.read'] = async (options) => {
+      reads += 1;
+      const failing = reads === 1;
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      if (failing) throw new SidecarRequestError('no session', { code: 'device_unreachable' });
+      return answer(options);
+    };
+    const first = h.stateReads.read(POWER);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    const second = h.stateReads.read(POWER);
+    expect(await first).toMatchObject({ available: false, reason: 'device_unreachable' });
+    expect(await second).toMatchObject({ available: true, value: 42 });
+  });
+
+  it('passes on no binary noise of a counter', async () => {
+    device[`${CLUSTERS.energy}.${ENERGY_IMPORTED}`] = { energy: 5_907_467 };
+    expect(String((await h.stateReads.read(ENERGY)).value)).toBe('5.907467');
+  });
+
+  it('says that nobody knows when a value was observed, rather than nothing at all', async () => {
+    h.fake.health.set('12', health('12', { lastReportAt: null }));
+    expect(await h.stateReads.read({ ...POWER, ...LAST })).toMatchObject({ value: 5, observedAt: null });
+  });
+
+  it('calls a value whose freshness is unknown stale, in both fields', async () => {
+    h.fake.health.set('12', health('12', { state: 'unknown' }));
+    expect(await h.stateReads.read({ ...POWER, ...LAST })).toMatchObject({
+      available: false,
+      stale: true,
+      reason: 'stale',
+    });
+  });
+
+  it('counts looking up the device against its time', async () => {
+    const limits: number[] = [];
+    const answer = h.fake.handlers['attributes.read'];
+    h.fake.handlers['attributes.read'] = (options) => {
+      limits.push((options.body as { deadlineMs: number }).deadlineMs);
+      return answer(options);
+    };
+    h.fake.handlers['inventory.get'] = async () => {
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      return h.fake.nodes[0];
+    };
+    expect(await h.stateReads.read(POWER)).toMatchObject({ value: 42 });
+    expect(limits[0]).toBeLessThanOrEqual(4_810);
+  });
+
+  it('gives up after its time when not even the device can be looked up', async () => {
+    jest.useFakeTimers({ doNotFake: ['setImmediate', 'nextTick', 'queueMicrotask'] });
+    try {
+      h.fake.handlers['inventory.get'] = () => new Promise(() => undefined);
+      const read = h.stateReads.read(POWER);
+      await jest.advanceTimersByTimeAsync(5_000);
+      expect(await read).toMatchObject({ available: false, value: null, reason: 'sidecar_unavailable' });
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('gives up after its time although the device is still being asked', async () => {

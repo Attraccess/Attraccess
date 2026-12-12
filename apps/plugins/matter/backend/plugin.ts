@@ -82,7 +82,7 @@ const plugin: PluginBackendModule = {
   // ATT-1010: and five start a flow from a device, read a value or wait for one.
   flowNodes: (context) => [
     createMatterControlNode(() => flowServicesOf(context).control),
-    ...createMatterStateNodes(() => flowServicesOf(context)),
+    ...createMatterStateNodes(() => flowServicesOf(context), context.logger),
   ],
   emailTemplates: EMAIL_TEMPLATES,
   register(context: PluginContext): DynamicModule {

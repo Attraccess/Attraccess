@@ -80,7 +80,8 @@ the flow permissions apply. Sending the same command directly needs `matter.devi
 > [!WARNING]
 > Flows are guarded by `resources.update` alone, like the WAGO plugin. Anyone who may edit a resource's flows or the
 > global flows can add the Matter nodes. In their settings they see every Matter device of the fabric, they can read
-> the values of every device through a flow, and they can make a flow lock or unlock any door lock without holding a Matter key. Grant `resources.update` only to people you
+> the values of every device through a flow, they can see through a **Matter event** node who or what operated a lock (the
+> source and the user's number in the lock), and they can make a flow lock or unlock any door lock without holding a Matter key. Grant `resources.update` only to people you
 > would also trust with the doors.
 
 ### Confirmation for direct commands

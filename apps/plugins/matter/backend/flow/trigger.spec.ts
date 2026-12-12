@@ -29,6 +29,7 @@ describe('Matter trigger nodes', () => {
   const values = () => matterOf().map((matter) => matter.value);
   /** Starts the plugin's flow side and waits until the devices are read. */
   const boot = async () => {
+    h.triggers.onModuleInit();
     h.triggers.onApplicationBootstrap();
     await h.triggers.refresh();
     const nodeIds = [...h.flows.nodes.values()].map((node) => node.config.nodeId as string);

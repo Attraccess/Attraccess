@@ -4,11 +4,9 @@ import { Inject, Injectable, type OnModuleDestroy } from '@nestjs/common';
 import { meets, type WaitCondition } from './condition';
 import type { DeviceModel } from './device-model';
 import { MatterDeviceWatchService, type DeviceUpdate } from './device-watch.service';
-import { unavailable, type Reading, type StateOutput } from './reading';
+import { stateOutput, type WaitOutcome, type WaitOutput } from './output';
+import { unavailable, type Reading } from './reading';
 import { targetOf, waitConditionOf, waitSecondsOf, type Config, type Target } from './state-config';
-
-export type WaitOutcome = 'matched' | 'timeout' | 'detached';
-export type WaitOutput = StateOutput & { outcome: WaitOutcome };
 
 export const WAIT_CANCELLED = 'The wait for a Matter device was cancelled: the Matter plugin stopped.';
 
@@ -55,7 +53,7 @@ export class MatterStateWaitService implements OnModuleDestroy {
       const finish = (outcome: WaitOutcome, reading: Reading) => {
         const model = this.devices.model(target.nodeId);
         cleanUp();
-        resolve(outputOf(target, outcome, reading, model));
+        resolve({ ...stateOutput(target, reading, model), outcome });
       };
       const cancel = () => {
         cleanUp();
@@ -63,12 +61,13 @@ export class MatterStateWaitService implements OnModuleDestroy {
       };
       const check = (model: DeviceModel, update?: DeviceUpdate) => {
         const { endpointId, ref, offered } = target;
+        if (update && !concerns(model, update, endpointId)) return;
         const reading = model.gone
           ? null
           : model.reading(endpointId, ref, update?.kind === 'report' ? update.arrival : undefined);
         if (!reading) return finish('detached', unavailable(null, 'device_unreachable', offered.value.unit));
-        // Without the sidecar nobody vouches for the last value.
-        if (!this.devices.connected || !reading.available || reading.value === null) return;
+        // Without the sidecar, and until its values were read again after an outage, nobody vouches for the last one.
+        if (!this.devices.isVerified(target.nodeId) || !reading.available || reading.value === null) return;
         if (meets(condition, reading.value)) finish('matched', reading);
       };
       const timer = setTimeout(() => {
@@ -82,11 +81,11 @@ export class MatterStateWaitService implements OnModuleDestroy {
   }
 }
 
-const outputOf = (target: Target, outcome: WaitOutcome, reading: Reading, model: DeviceModel | null): WaitOutput => ({
-  ...reading,
-  capability: target.ref,
-  nodeId: target.nodeId,
-  endpointId: target.endpointId,
-  deviceName: model?.nameOf(target.endpointId) ?? `Matter ${target.nodeId}`,
-  outcome,
-});
+/** Reports of other parts say nothing about the awaited value, unless they tell whether its part can be reached. */
+const concerns = (model: DeviceModel, update: DeviceUpdate, endpointId: number): boolean => {
+  if (update.kind === 'event') return false;
+  if (update.kind !== 'report' && update.kind !== 'activity') return true;
+  return (
+    update.endpointId === endpointId || (update.kind === 'report' && model.decidesReach(update.arrival, endpointId))
+  );
+};

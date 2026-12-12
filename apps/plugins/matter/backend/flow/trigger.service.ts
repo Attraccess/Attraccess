@@ -1,17 +1,31 @@
 // Starts flows from Matter devices: a value that changed or crossed a limit, a door lock event, a health change. Every
 // trigger node keeps its own memory of what it last judged, in this process only (ATT-1505: no table of last values).
 // The nodes are judged in report order; the flows they start run on their own, so a long one holds up nothing.
+import type { NodeHealth } from '@attraccess/matter-contract';
 import type { PluginContext } from '@attraccess/plugins-backend-sdk';
-import { Inject, Injectable, type OnApplicationBootstrap, type OnModuleDestroy } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  type OnApplicationBootstrap,
+  type OnModuleDestroy,
+  type OnModuleInit,
+} from '@nestjs/common';
 import type { HealthState } from '../../shared/devices';
-import { decodeLockEvent, lockEventRef, type LockEventDefinition } from '../../shared/profiles';
+import {
+  CLUSTER,
+  decodeLockEvent,
+  lockEventRef,
+  type Derivation,
+  type LockEventDefinition,
+} from '../../shared/profiles';
 import { MatterChangeBus, type MatterDeviceEvent } from '../devices/change-bus';
 import { PLUGIN_CONTEXT } from '../plugin-context';
 import { judge, type Memory, type StartRule } from './condition';
 import type { DeviceModel } from './device-model';
 import { MatterDeviceWatchService, type DeviceUpdate } from './device-watch.service';
 import { MATTER_EVENT_NODE_TYPE, MATTER_HEALTH_CHANGED_NODE_TYPE, MATTER_STATE_CHANGED_NODE_TYPE } from './node-types';
-import { DOOR_LOCK_CLUSTER, endpointIdOf, isComputed, nodeIdOf } from './offers';
+import { endpointIdOf, isComputed, nodeIdOf } from './offers';
+import { stateOutput, type EventOutput, type HealthOutput, type StateChangedOutput } from './output';
 import type { Reading } from './reading';
 import {
   eventOf,
@@ -28,10 +42,20 @@ import {
 export const NODES_FRESH_MS = 2_000;
 /** And this often without any report, so a new node's device is read before something happens to it. */
 const REFRESH_EVERY_MS = 10_000;
+/** A node starts no more flows while this many of its runs are unfinished, so waiting runs cannot pile up for ever. */
+export const MAX_UNFINISHED_RUNS = 1_000;
 /** Saving a flow validates its nodes first: they are stored moments later. */
 const AFTER_SAVE_MS = 1_000;
 
-type Common = { id: string; type: string; signature: string; nodeId: string; startup: boolean };
+type Common = {
+  id: string;
+  type: string;
+  signature: string;
+  nodeId: string;
+  startup: boolean;
+  runs: number;
+  full: boolean;
+};
 type StateTrigger = Common & {
   kind: 'state';
   target: Target;
@@ -55,7 +79,7 @@ const TYPES = [MATTER_STATE_CHANGED_NODE_TYPE, MATTER_EVENT_NODE_TYPE, MATTER_HE
 function triggerOf(type: string, id: string, config: Config, startup: boolean): Trigger | null {
   const nodeId = nodeIdOf(config);
   if (!nodeId) return null;
-  const common = { id, type, signature: JSON.stringify(config), nodeId, startup };
+  const common = { id, type, signature: JSON.stringify(config), nodeId, startup, runs: 0, full: false };
   if (type === MATTER_STATE_CHANGED_NODE_TYPE) {
     const target = targetOf(config);
     const rule = target && startRuleOf(config, target.offered);
@@ -73,10 +97,14 @@ function triggerOf(type: string, id: string, config: Config, startup: boolean): 
 }
 
 /** What the plugin only learns by watching (a lock's alarm, its last change): nothing reported yet is known, not unknown. */
-const WATCHED_ONLY = new Set(['lockAlarm', 'lockLastChange', 'batteryLastReplaced']);
+const WATCHED_ONLY: ReadonlySet<Derivation> = new Set<Derivation>([
+  'lockAlarm',
+  'lockLastChange',
+  'batteryLastReplaced',
+]);
 
 @Injectable()
-export class MatterFlowTriggerService implements OnApplicationBootstrap, OnModuleDestroy {
+export class MatterFlowTriggerService implements OnModuleInit, OnApplicationBootstrap, OnModuleDestroy {
   private triggers = new Map<string, Trigger>();
   private readonly releases = new Map<string, () => void>();
   private readonly stops: (() => void)[] = [];
@@ -86,6 +114,8 @@ export class MatterFlowTriggerService implements OnApplicationBootstrap, OnModul
   /** Whether the saved nodes were read once: the nodes of that first time were there before the plugin started. */
   private started = false;
   private closed = false;
+  private markStarted: () => void = () => undefined;
+  private readonly firstRead = new Promise<void>((resolve) => (this.markStarted = resolve));
 
   constructor(
     @Inject(PLUGIN_CONTEXT) private readonly context: PluginContext,
@@ -93,10 +123,21 @@ export class MatterFlowTriggerService implements OnApplicationBootstrap, OnModul
     @Inject(MatterChangeBus) private readonly bus: Pick<MatterChangeBus, 'isDeparting'>,
   ) {}
 
-  onApplicationBootstrap(): void {
+  /** The sidecar can connect long before the host lets flows start: what it sends until then waits. */
+  onModuleInit(): void {
     if (!this.context.flows) return;
     this.stops.push(this.devices.onUpdate((model, update) => this.judgeUpdate(model, update)));
-    this.devices.setGate(() => (Date.now() - this.refreshedAt < NODES_FRESH_MS ? undefined : this.refresh()));
+    this.devices.setGate(() => {
+      if (!this.started) return this.firstRead;
+      // Only a flow being saved holds up the reports: the lookup shares the host's queue with every flow start.
+      if (this.refreshedAt === -Infinity) return this.refresh();
+      if (Date.now() - this.refreshedAt >= NODES_FRESH_MS) void this.refresh();
+      return undefined;
+    });
+  }
+
+  onApplicationBootstrap(): void {
+    if (!this.context.flows) return;
     const timer = setInterval(() => void this.refresh(), REFRESH_EVERY_MS);
     timer.unref();
     this.stops.push(() => clearInterval(timer));
@@ -105,6 +146,7 @@ export class MatterFlowTriggerService implements OnApplicationBootstrap, OnModul
 
   onModuleDestroy(): void {
     this.closed = true;
+    this.markStarted();
     for (const stop of this.stops.splice(0)) stop();
     for (const timer of this.timers) clearTimeout(timer);
     for (const release of this.releases.values()) release();
@@ -158,6 +200,7 @@ export class MatterFlowTriggerService implements OnApplicationBootstrap, OnModul
     this.started = true;
     const added = [...next.values()].filter((trigger) => this.triggers.get(trigger.id) !== trigger);
     this.triggers = next;
+    this.markStarted();
     const nodeIds = new Set([...next.values()].map((trigger) => trigger.nodeId));
     for (const nodeId of nodeIds) {
       if (!this.releases.has(nodeId)) this.releases.set(nodeId, this.devices.watch(nodeId));
@@ -177,21 +220,25 @@ export class MatterFlowTriggerService implements OnApplicationBootstrap, OnModul
   // --- judging -----------------------------------------------------------------------------------
 
   private judgeUpdate(model: DeviceModel, update: DeviceUpdate): void {
-    if (update.kind === 'structure' || update.kind === 'connection') return;
+    if (update.kind === 'structure' || update.kind === 'verified') return;
     if (model.gone || this.bus.isDeparting(model.nodeId)) return;
     for (const trigger of this.triggers.values()) {
       if (trigger.nodeId !== model.nodeId) continue;
       if (update.kind === 'loaded') this.baseline(trigger, model);
       else if (trigger.kind === 'event') this.judgeEvent(trigger, model, update);
-      else if (trigger.kind === 'health') this.judgeHealth(trigger, model, update);
-      else this.judgeState(trigger, model, update);
+      else if (trigger.kind === 'health') {
+        if (update.kind === 'health') this.judgeHealth(trigger, model, update.report);
+      } else this.judgeState(trigger, model, update);
     }
   }
 
-  /** The device was read as a whole: what it shows now was not seen changing. */
+  /**
+   * The device was read as a whole: its values were not seen changing. Its health is the sidecar's own finding, so a
+   * state that differs from the known one did change; a first one is only known from now on.
+   */
   private baseline(trigger: Trigger, model: DeviceModel): void {
     if (model.gone) return;
-    if (trigger.kind === 'health' && model.healthState !== 'unknown') trigger.known = model.healthState;
+    if (trigger.kind === 'health' && model.health) this.judgeHealth(trigger, model, model.health);
     if (trigger.kind === 'state') this.judgeReading(trigger, model, this.read(trigger, model), false);
   }
 
@@ -203,8 +250,11 @@ export class MatterFlowTriggerService implements OnApplicationBootstrap, OnModul
   private judgeState(trigger: StateTrigger, model: DeviceModel, update: DeviceUpdate): void {
     const computed = isComputed(trigger.target.offered.value);
     if (update.kind === 'report' || update.kind === 'activity') {
-      if (update.endpointId !== trigger.target.endpointId) return;
-      this.judgeReading(trigger, model, this.read(trigger, model, update), update.live);
+      const { endpointId } = trigger.target;
+      const reach = update.kind === 'report' && model.decidesReach(update.arrival, endpointId);
+      if (!reach && update.endpointId !== endpointId) return;
+      // As below: a bridge that reaches the part again does not make its value a change seen happening.
+      this.judgeReading(trigger, model, this.read(trigger, model, update), update.live && (computed || !reach));
     } else if (update.kind === 'health') {
       // A reported value that counts again only because the device is back was not seen changing.
       this.judgeReading(trigger, model, this.read(trigger, model), computed);
@@ -221,20 +271,10 @@ export class MatterFlowTriggerService implements OnApplicationBootstrap, OnModul
     const { memory, start } = judge(trigger.rule, trigger.memory, reading.value, { live, startOnCurrent });
     trigger.memory = memory;
     if (!start) return;
-    const { endpointId, ref } = trigger.target;
-    this.start(trigger, {
-      ...reading,
-      capability: ref,
-      nodeId: model.nodeId,
-      endpointId,
-      deviceName: model.nameOf(endpointId),
-      ...start,
-    });
+    this.start(trigger, { ...stateOutput(trigger.target, reading, model), ...start });
   }
 
-  private judgeHealth(trigger: HealthTrigger, model: DeviceModel, update: DeviceUpdate): void {
-    if (update.kind !== 'health') return;
-    const { report } = update;
+  private judgeHealth(trigger: HealthTrigger, model: DeviceModel, report: NodeHealth): void {
     // `unknown` is the sidecar not knowing, not a state of the device.
     if (report.state === 'unknown' || report.state === trigger.known) return;
     const previousState = trigger.known;
@@ -258,7 +298,7 @@ export class MatterFlowTriggerService implements OnApplicationBootstrap, OnModul
     if (observation === null || (observation === 'recovered' && !trigger.includeMissed)) return;
     const { id, event } = update.event;
     const { endpointId, clusterId, eventId } = event;
-    if (endpointId !== trigger.endpointId || clusterId !== DOOR_LOCK_CLUSTER || eventId !== trigger.event.id) return;
+    if (endpointId !== trigger.endpointId || clusterId !== CLUSTER.doorLock || eventId !== trigger.event.id) return;
     const data = decodeLockEvent(trigger.event, event.data);
     if (trigger.only !== undefined && trigger.event.filter && data[trigger.event.filter.field] !== trigger.only) return;
     this.start(trigger, {
@@ -283,11 +323,25 @@ export class MatterFlowTriggerService implements OnApplicationBootstrap, OnModul
   }
 
   /** Starts the node's flow on its own, only while the node is still saved the way it was judged. Never awaited. */
-  private start(trigger: Trigger, matter: Record<string, unknown>): void {
+  private start(trigger: Trigger, matter: StateChangedOutput | EventOutput | HealthOutput): void {
+    if (trigger.runs >= MAX_UNFINISHED_RUNS) {
+      if (!trigger.full) {
+        this.context.logger.warn?.(
+          `The Matter trigger node ${trigger.id} starts no more flows until some of its ${MAX_UNFINISHED_RUNS} runs end.`,
+        );
+      }
+      trigger.full = true;
+      return;
+    }
+    trigger.runs += 1;
     this.context.flows
       .trigger(trigger.type, (config, id) => id === trigger.id && JSON.stringify(config) === trigger.signature, {
         matter,
       })
-      .catch((error) => this.context.logger.warn?.(`A flow could not be started by Matter: ${String(error)}`));
+      .catch((error) => this.context.logger.warn?.(`A flow could not be started by Matter: ${String(error)}`))
+      .finally(() => {
+        trigger.runs -= 1;
+        if (trigger.runs < MAX_UNFINISHED_RUNS / 2) trigger.full = false;
+      });
   }
 }

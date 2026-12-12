@@ -22,7 +22,8 @@ describe('Matter state and event node definitions', () => {
     reads: { read: jest.fn() },
     waits: { wait: jest.fn() },
   };
-  const nodes = createMatterStateNodes(() => services as unknown as StateNodeServices);
+  const logger = { warn: jest.fn() };
+  const nodes = createMatterStateNodes(() => services as unknown as StateNodeServices, logger);
   const nodeOf = (type: string) => nodes.find((node) => node.type === type) as (typeof nodes)[number];
 
   it('keeps type IDs, labels, outputs and scopes', () => {
@@ -59,6 +60,33 @@ describe('Matter state and event node definitions', () => {
     expect((await wait.execute({ data: {} }, {}, {})).outputHandle).toBe(handle);
     expect(wait.getFailureBehavior({})).toBe('fail-flow');
     expect(wait.getFailureBehavior({ failureBehavior: 'failure-output' })).toBe('failure-output');
+  });
+
+  it.each([
+    ['plugin.matter.read-state', services.reads.read],
+    ['plugin.matter.wait-for-state', services.waits.wait],
+  ])('passes on no earlier value when %s fails with Log and continue', async (type, run) => {
+    run.mockRejectedValue(new Error('The Matter device is no longer in the fabric.'));
+    const node = nodeOf(type) as unknown as Executing;
+    const data = {
+      nodeId: '12',
+      endpointId: 1,
+      value: 'electricalEnergy.importedCumulative',
+      failureBehavior: 'log-and-continue',
+    };
+    const input = { resource: 3, matter: { value: 150, unit: 'W' } };
+    expect(await node.execute({ data }, input, {})).toEqual({
+      payload: {
+        resource: 3,
+        matter: expect.objectContaining({ available: false, value: null, unit: 'kWh', nodeId: '12', lastKnown: null }),
+        flowError: { kind: 'node-failure', message: 'The Matter device is no longer in the fabric.' },
+      },
+      outputHandle: 'output',
+    });
+    expect(logger.warn).toHaveBeenLastCalledWith(expect.stringContaining('no longer in the fabric'));
+    for (const failureBehavior of ['fail-flow', 'failure-output']) {
+      await expect(node.execute({ data: { ...data, failureBehavior } }, input, {})).rejects.toThrow('no longer');
+    }
   });
 
   it('takes a saved trigger node into account soon after it was checked', async () => {

@@ -4,7 +4,13 @@ import type { Property } from './index';
 
 describe('schema values', () => {
   it('rejects unresolved required fields even when they are not yet exposed as controls', () => {
-    expect(isValueValid({ type: 'object', properties: { controllerId: { type: 'number' } }, required: ['controllerId', 'channelId'] }, { controllerId: 1 }, true)).toBe(false);
+    expect(
+      isValueValid(
+        { type: 'object', properties: { controllerId: { type: 'number' } }, required: ['controllerId', 'channelId'] },
+        { controllerId: 1 },
+        true,
+      ),
+    ).toBe(false);
   });
 
   it('rejects invalid read-only numeric values and wrong primitive types', () => {
@@ -82,7 +88,11 @@ describe('schema values', () => {
 
 describe('choices a refreshed schema no longer offers', () => {
   const choice = (values: unknown[], extra: object = { default: values[0] }) =>
-    ({ type: 'string', oneOf: values.map((value) => ({ const: value, title: String(value) })), ...extra }) as Property<unknown>;
+    ({
+      type: 'string',
+      oneOf: values.map((value) => ({ const: value, title: String(value) })),
+      ...extra,
+    }) as Property<unknown>;
   const list = (...values: number[]) => ({ type: 'array', items: choice(values), default: [1] }) as Property<unknown>;
   const decisive = { refreshesSchema: true, default: 1 };
 
@@ -109,4 +119,12 @@ describe('choices a refreshed schema no longer offers', () => {
       refresh: false,
     });
   });
+});
+
+it('refuses a list with fewer entries than the schema asks for', () => {
+  const schema = (minItems?: number) =>
+    ({ type: 'array', items: { type: 'string', enum: ['a', 'b'] }, minItems }) as Property<unknown>;
+  expect(isValueValid(schema(1), [], true)).toBe(false);
+  expect(isValueValid(schema(1), ['a'], true)).toBe(true);
+  expect(isValueValid(schema(), [], true)).toBe(true);
 });

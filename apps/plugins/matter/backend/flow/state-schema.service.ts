@@ -24,7 +24,7 @@ import {
   deviceProperty,
   failureBehaviorError,
   failureBehaviorProperty,
-  isGone,
+  hasLeft,
   NOT_SELECTED,
   previewRow,
   sameText,
@@ -76,7 +76,7 @@ const READ_FROM = {
   device: { en: 'Device, now', de: 'Gerät, jetzt' },
   last: { en: 'Last reported value', de: 'Zuletzt gemeldeter Wert' },
 } as const;
-const ANY: Text = { en: 'Any', de: 'Alle' };
+const ANY: Text = { en: 'Any', de: 'Beliebig' };
 
 const PART_TEXTS = {
   state: {
@@ -183,7 +183,7 @@ export class MatterStateSchemaService {
     try {
       live = await this.reads.node(nodeId);
     } catch (error) {
-      return isGone(error) ? [{ field: 'nodeId', message: DEVICE_GONE }, ...errors] : errors;
+      return hasLeft(error) ? [{ field: 'nodeId', message: DEVICE_GONE }, ...errors] : errors;
     }
     if (kind === 'health') return errors;
     const endpointId = endpointIdOf(config);
@@ -386,7 +386,7 @@ function preview(
     const event = eventOf(config);
     const only = onlyText(config, event);
     const rows = [device, part, previewRow(EVENT_TITLE, event ? textOf(localized(event.labelKey)) : NOT_SELECTED)];
-    return only ? [...rows, previewRow({ en: 'Only for', de: 'Nur für' }, only)] : rows;
+    return only ? [...rows, previewRow(textOf(localized(event?.filter?.titleKey ?? '')), only)] : rows;
   }
   const offered = parseValueRef(config.value);
   const rows = [device, part, previewRow(VALUE_TITLE, refText(offered))];

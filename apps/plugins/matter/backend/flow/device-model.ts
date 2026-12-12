@@ -2,7 +2,8 @@
 // Its values go through the same normalizers as the device page, without asking the sidecar again.
 import type { DeviceStatePayload, NodeHealth, NodeStateSnapshot } from '@attraccess/matter-contract';
 import type { HealthState } from '../../shared/devices';
-import { factsOf, type LiveNode } from '../devices/live.service';
+import { CLUSTER } from '../../shared/profiles';
+import { factsOf, type LiveNode, type SidecarEndpoint } from '../devices/live.service';
 import type { MatterEndpointStateService } from '../devices/state.service';
 import type { EndpointActivity } from '../profiles/normalize';
 import { titleOf } from './common-fields';
@@ -13,6 +14,8 @@ type Attribute = { endpointId: number; clusterId: number; attributeId: number };
 type Stored = NodeStateSnapshot['attributes'][number] & { observedAt: string | null; notBefore: string };
 
 const keyOf = ({ endpointId, clusterId, attributeId }: Attribute) => `${endpointId}.${clusterId}.${attributeId}`;
+/** `Reachable` of Bridged Device Basic Information: whether the bridge reaches the device behind a part. */
+const BRIDGED_REACHABLE = { clusterId: CLUSTER.bridgedDeviceBasicInformation, attributeId: 0x0011 };
 const before = (a: string, b: string) => Date.parse(a) < Date.parse(b);
 
 /** The report a reading follows from: the values of its attribute are current. */
@@ -92,9 +95,11 @@ export class DeviceModel {
     this.attributes.set(keyOf(attribute), { ...attribute, observedAt, notBefore: observedAt });
   }
 
-  /** Applies a health report; false when it is older than the known one. */
+  /** Applies a health report; false when it is older than the known one. Silence moves only `stateSince`. */
   applyHealth(report: NodeHealth): boolean {
-    if (this.live.health && before(report.changedAt, this.live.health.changedAt)) return false;
+    const known = this.live.health;
+    if (known && (before(report.changedAt, known.changedAt) || before(report.stateSince, known.stateSince)))
+      return false;
     this.live = { ...this.live, health: report };
     return true;
   }
@@ -107,6 +112,35 @@ export class DeviceModel {
   offered(endpointId: number, ref: string): OfferedValue | null {
     const endpoint = this.live.node.endpoints.find((candidate) => candidate.endpointId === endpointId);
     return (endpoint && valuesOf(endpoint, 'read').find((value) => value.ref === ref)) ?? null;
+  }
+
+  /** The endpoint and those it is a part of. */
+  private withParents(endpointId: number): SidecarEndpoint[] {
+    const chain: SidecarEndpoint[] = [];
+    let next: number | null = endpointId;
+    while (next !== null) {
+      const found = this.live.node.endpoints.find((endpoint) => endpoint.endpointId === next);
+      if (!found || chain.includes(found)) break;
+      chain.push(found);
+      next = found.parentEndpointId;
+    }
+    return chain;
+  }
+
+  /** Whether the bridge says it cannot reach the device `endpointId` belongs to. */
+  private partUnreachable(endpointId: number): boolean {
+    return this.withParents(endpointId).some((endpoint) => {
+      if (!endpoint.bridged) return false;
+      const reported = this.attributes.get(keyOf({ endpointId: endpoint.endpointId, ...BRIDGED_REACHABLE }))?.value;
+      return (typeof reported === 'boolean' ? reported : endpoint.bridged.reachable) === false;
+    });
+  }
+
+  /** Whether a report says if the device behind `endpointId` can be reached, which decides for all of its values. */
+  decidesReach(arrival: Arrival, endpointId: number): boolean {
+    const { clusterId, attributeId } = arrival;
+    if (clusterId !== BRIDGED_REACHABLE.clusterId || attributeId !== BRIDGED_REACHABLE.attributeId) return false;
+    return this.withParents(endpointId).some((part) => part.endpointId === arrival.endpointId);
   }
 
   /** The value now; null when it is gone (see {@link offered}). `arrival` marks the report being judged. */
@@ -137,7 +171,14 @@ export class DeviceModel {
       arrival.clusterId === clusterId &&
       arrival.attributeId === attributeId;
     const source: ReadingSource = confirmed && arrival.source === 'read' ? 'device_read' : 'subscription';
-    return readingOf(offered, state, { health: this.healthState, confirmed, observedAt: stored?.observedAt, source });
+    return readingOf(offered, state, {
+      // A fault outlives a pause of Matter, the values do not: until the device is heard, nobody knows if they still hold.
+      health: this.healthState === 'faulted' && this.live.health?.lastAliveAt === null ? 'unknown' : this.healthState,
+      partUnreachable: this.partUnreachable(endpointId),
+      confirmed,
+      observedAt: stored?.observedAt,
+      source,
+    });
   }
 }
 

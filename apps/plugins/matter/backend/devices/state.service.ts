@@ -70,7 +70,7 @@ export class MatterEndpointStateService {
   ) {}
 
   /** Every attribute of a node as the sidecar holds it now, read once for several of its endpoints. */
-  async snapshot(live: LiveNode): Promise<NodeStateSnapshot> {
+  async snapshot(live: { node: Pick<LiveNode['node'], 'nodeId'> }): Promise<NodeStateSnapshot> {
     try {
       return await this.connectionService.connection.request('nodes.state.get', {
         params: { nodeId: live.node.nodeId },

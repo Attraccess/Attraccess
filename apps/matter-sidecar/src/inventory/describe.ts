@@ -70,14 +70,18 @@ function bridgedInfo(endpoint: EndpointLike, serverIds: number[]): InventoryEndp
   };
 }
 
-/** The endpoint that lists `endpointId` in its parts, preferring a non-root one; the root lists everything on a flat node. */
+/**
+ * The endpoint `endpointId` is a direct part of. The root and an aggregator list all their descendants, so of those that
+ * list it the one with the fewest parts is the innermost; the root only counts when nobody else does.
+ */
 function parentOf(endpointId: number, endpoints: EndpointLike[]): number | null {
   if (endpointId === 0) return null;
   const parents = endpoints
     .filter((candidate) => candidate.number !== endpointId)
-    .filter((candidate) => list(candidate.state[DESCRIPTOR]?.partsList, 65_535).includes(endpointId))
-    .map((candidate) => candidate.number);
-  return parents.find((id) => id !== 0) ?? parents[0] ?? null;
+    .map((candidate) => ({ id: candidate.number, parts: list(candidate.state[DESCRIPTOR]?.partsList, 65_535) }))
+    .filter(({ parts }) => parts.includes(endpointId))
+    .sort((a, b) => Number(a.id === 0) - Number(b.id === 0) || a.parts.length - b.parts.length);
+  return parents[0]?.id ?? null;
 }
 
 /** The entries of the User Label and Fixed Label clusters; the user's own come first. */

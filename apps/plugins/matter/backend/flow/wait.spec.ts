@@ -8,7 +8,8 @@ import {
   waitFor,
   type MatterHarness,
 } from '../testing/matter-harness.test-utils';
-import { WAIT_CANCELLED, type WaitOutput } from './wait.service';
+import type { WaitOutput } from './output';
+import { WAIT_CANCELLED } from './wait.service';
 
 const ABOVE = { nodeId: '12', endpointId: 1, value: 'electricalPower.activePower', condition: 'above', limit: 100 };
 
@@ -125,14 +126,29 @@ describe('Matter wait for state node', () => {
   });
 
   it('is detached within seconds when a bridge drops the part, which nothing announces', async () => {
+    h.close();
+    jest.useFakeTimers({ doNotFake: ['setImmediate', 'nextTick', 'queueMicrotask', 'Date'] });
+    h = createMatterHarness();
     h.fake.nodes = [bridge()];
+    const contact = (endpointId: number) => ({ endpointId, clusterId: CLUSTERS.contact, attributeId: 0 });
+    h.fake.attributes.set(
+      '20',
+      [3, 4].map((endpointId) => ({ ...contact(endpointId), value: false as never })),
+    );
     const wait = waiting({ nodeId: '20', endpointId: 4, value: 'contact.closed', equals: 'true' });
-    await waitFor(() => h.watch.model('20') !== null);
     const [root, window] = bridge().endpoints;
-    h.fake.nodes = [{ ...bridge(), endpoints: [root, window] }];
-    await waitFor(() => wait.result !== undefined, 9_000);
+    try {
+      // The device list has the sidecar ask every device something: it is looked at once, not on every round.
+      for (let round = 0; round < 4; round += 1) await jest.advanceTimersByTimeAsync(5_500);
+      expect(h.fake.sent('inventory.list')).toHaveLength(1);
+      h.fake.nodes = [{ ...bridge(), endpoints: [root, window] }];
+      h.fake.attributes.set('20', [{ ...contact(3), value: false as never }]);
+      await jest.advanceTimersByTimeAsync(5_500);
+    } finally {
+      jest.useRealTimers();
+    }
     expect(wait.result).toMatchObject({ outcome: 'detached', available: false });
-  }, 15_000);
+  });
 
   it('ends with an error when the plugin stops, and leaves nothing behind', async () => {
     const wait = waiting({ ...ABOVE, timeout: 86_400 });
@@ -141,6 +157,7 @@ describe('Matter wait for state node', () => {
     await stream.settle();
     expect(wait.error?.message).toBe(WAIT_CANCELLED);
     expect(h.waits.running).toBe(0);
+    expect(h.watch.model('12')).toBeNull();
     await expect(h.waits.wait(ABOVE)).rejects.toThrow('cancelled');
   });
 

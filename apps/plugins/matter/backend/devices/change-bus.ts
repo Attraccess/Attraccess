@@ -50,6 +50,7 @@ export class MatterChangeBus {
   private readonly healthSubject = new Subject<MatterHealthChange>();
   private readonly stateReportSubject = new Subject<DeviceStatePayload>();
   private readonly healthReportSubject = new Subject<NodeHealth>();
+  private readonly reportsLostSubject = new Subject<void>();
   private readonly departing = new Map<string, number>();
 
   readonly changes: Observable<MatterChange> = this.subject.asObservable();
@@ -60,6 +61,13 @@ export class MatterChangeBus {
   readonly stateReports: Observable<DeviceStatePayload> = this.stateReportSubject.asObservable();
   /** Every health report of a node, in stream order, whether its state changed or not. For flows. */
   readonly healthReports: Observable<NodeHealth> = this.healthReportSubject.asObservable();
+
+  /** Reports were dropped because they arrived too fast: what was built from them has to be read again. For flows. */
+  readonly reportsLost: Observable<void> = this.reportsLostSubject.asObservable();
+
+  reportsWereLost(): void {
+    this.reportsLostSubject.next();
+  }
 
   /** The devices in the fabric changed: commissioned, removed, renamed, or the sidecar came or went. */
   inventoryChanged(): void {

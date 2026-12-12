@@ -1,5 +1,6 @@
 // What every Matter flow node's settings share: the device list, the names of devices, and what happens on a failure.
 import type { PluginFlowFailureBehavior, PluginFlowNodePreviewRow } from '@attraccess/plugins-backend-sdk';
+import { HttpException } from '@nestjs/common';
 import type { MatterDeviceReadService } from '../devices/live.service';
 
 /** A text in both languages. */
@@ -82,3 +83,8 @@ export const DEVICE_GONE = 'The Matter device is no longer in the fabric.';
 
 /** Whether a live read failed because the node is not in the fabric, rather than because nobody could say. */
 export const isGone = (error: unknown): boolean => (error as { getStatus?: () => number }).getStatus?.() === 404;
+
+/** The same, or the whole fabric is gone, and every device with it. */
+export const hasLeft = (error: unknown): boolean =>
+  isGone(error) ||
+  (error instanceof HttpException && (error.getResponse() as { code?: string }).code === 'fabric_absent');

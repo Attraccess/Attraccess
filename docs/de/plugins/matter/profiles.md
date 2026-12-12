@@ -72,11 +72,11 @@ Werte mit Einheiten und Grenzen, Befehle mit ihren Argumenten, ihrer Bestätigun
 
 Schalter, Leuchten, Beschattungen, Ventile und Lüfter sind Komfortfunktionen. Ihre Sicherheitsklasse ist `non_safety`:
 Eine eingeschaltete Steckdose ist nie eine Freigabe im Sinne der Maschinensicherheit. Die Geräteseite und der
-Flow-Knoten sagen das bei jedem von ihnen.
+Knoten **Matter control** sagen das bei jedem von ihnen.
 
 Ein Türschloss ist anders: Seine Sicherheitsklasse ist `physical_security`. Wer Entriegeln ausführen kann, öffnet eine
-Tür. Die Geräteseite zeigt bei jedem Schloss einen Warnhinweis zur physischen Sicherheit, der Flow-Knoten zeigt ihn,
-sobald ein Schlossbefehl gewählt ist.
+Tür. Die Geräteseite zeigt bei jedem Schloss einen Warnhinweis zur physischen Sicherheit, der Knoten **Matter control**
+zeigt ihn, sobald ein Schlossbefehl gewählt ist.
 
 ## Zuordnung
 

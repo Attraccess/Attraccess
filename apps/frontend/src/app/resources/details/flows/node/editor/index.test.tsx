@@ -266,7 +266,7 @@ describe('dynamic node editor', () => {
     await respond(1, base, false);
     submit();
     expect(mocks.update).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByText('Retry'));
+    fireEvent.click(screen.getByText('nodes.genericConfig.retry'));
     expect(mocks.resolveNodeSchema.mock.calls[2][0].body).toEqual({ config: { command: 'second' } });
     await respond(2);
     submit();

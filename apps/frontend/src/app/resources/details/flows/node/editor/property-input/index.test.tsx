@@ -153,3 +153,22 @@ it('falls back to the generic add and empty texts when a node has none of its ow
   await user.click(screen.getByRole('button', { name: 'Add item' }));
   expect(screen.queryByText(/!!!/)).toBeNull();
 });
+
+it('keeps six decimals of a number', async () => {
+  const user = userEvent.setup();
+  render(<Editor schema={{ type: 'number', title: 'Limit' }} initial={12.345678} />);
+  const limit = screen.getByRole('textbox');
+  expect(limit).toHaveValue('12.345678');
+  await user.clear(limit);
+  await user.type(limit, '0.000125');
+  await user.tab();
+  expect(screen.getByLabelText('Saved value')).toHaveTextContent('0.000125');
+});
+
+it('leaves no empty description below a choice that has none', () => {
+  const choice = { type: 'string' as const, title: 'Mode', enum: ['a', 'b'] };
+  const { container, rerender } = render(<Editor schema={choice} initial="a" />);
+  expect(container.querySelector('.whitespace-pre-wrap')).toBeNull();
+  rerender(<Editor key="other" schema={choice} initial="gone" />);
+  expect(screen.getByText('nodes.genericConfig.selectAvailableOption')).toBeInTheDocument();
+});

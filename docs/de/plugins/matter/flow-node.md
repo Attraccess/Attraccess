@@ -121,7 +121,7 @@ Startet einen Flow, wenn sich ein Wert ändert.
 | Einstellung                                                      | Bedeutung                                                                                                                                                          |
 | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Starten bei**: **Jede Änderung**                               | Jeder neue Wert. Bei Zahlen lässt die **Mindeständerung** (Standard 0) kleinere Änderungen aus, gemessen ab dem Wert, der den Flow zuletzt gestartet hat           |
-| **Starten bei**: **Wird zu**                                     | Für Ein/Aus- und Auswahlwerte: Der Wert wird zum gewählten                                                                                                         |
+| **Starten bei**: **Wechselt zu**                                 | Für Ein/Aus- und Auswahlwerte: Der Wert wechselt zum gewählten                                                                                                     |
 | **Starten bei**: **Steigt über Grenze** / **Fällt unter Grenze** | Für Zahlen: Der Wert überschreitet oder unterschreitet die **Grenze**, in der angezeigten Einheit. Ein Wert genau auf der Grenze liegt weder darüber noch darunter |
 | **Hysterese**                                                    | Wie weit der Wert hinter die Grenze zurückgehen muss, bevor der Flow erneut starten kann (Standard 0)                                                              |
 | **Auch den aktuellen Wert nach dem (Neu-)Verbinden prüfen**      | Standardmäßig aus. Siehe [Was als Änderung zählt](#was-als-Änderung-zählt)                                                                                         |
@@ -137,8 +137,11 @@ Nur eine Änderung, die Attraccess miterlebt hat:
 - Der **erste bekannte Wert** ist der Ausgangswert und startet nichts: nach dem Start von Attraccess oder des Plugins,
   nach dem Hinzufügen des Knotens oder einer Änderung seiner Einstellungen und nach dem Wiedereinschalten des Flows. Ein
   neu gespeicherter oder eingeschalteter Knoten wird nach wenigen Sekunden berücksichtigt (höchstens etwa zehn).
-- Ein Wert, der eintrifft, weil die Verbindung zum Gerät erneuert wurde, setzt den Ausgangswert neu und startet nichts.
+- Ein Wert, der eintrifft, weil die Verbindung zum Gerät oder zum Sidecar erneuert wurde, setzt den Ausgangswert neu und
+  startet nichts.
 - Ein unbekannter, veralteter oder ungültiger Wert wird übergangen. Er gilt nie als 0 und nie als Überschreitung.
+- Ein Teil einer Bridge, das die Bridge selbst nicht erreicht, hat keinen brauchbaren Wert. Der erste Wert, nachdem es
+  wieder erreichbar ist, ist der Ausgangswert.
 - Ein Wert, den Attraccess vom Gerät liest, zählt wie ein gemeldeter. Eine Änderung geht also nicht verloren, wenn ein
   Knoten **Matter read state** sie zuerst sieht.
 
@@ -146,7 +149,15 @@ Schalten Sie **Auch den aktuellen Wert nach dem (Neu-)Verbinden prüfen** ein, d
 der erste Wert nach einem Start oder einer Neuverbindung die Bedingung erfüllt und der Knoten das noch nicht wusste. In
 der Ausgabe steht dann `"observation": "current"`. Das Gedächtnis des Knotens übersteht keinen Neustart. Deshalb
 **startet ein Neustart von Attraccess den Flow noch einmal, solange die Bedingung erfüllt ist**. Bei **Jede Änderung**
-gilt das nur für einen Wert, der von einem früher bekannten abweicht.
+gilt das nur für einen Wert, der von einem früher bekannten abweicht, also nicht nach einem Neustart.
+
+> [!WARNING]
+> Lassen Sie **Jede Änderung** keinen Flow starten, der denselben Wert mit **Matter read state** und **Gerät, jetzt** liest.
+> Der gelesene Wert weicht meist etwas ab, zählt als nächste Änderung und startet den Flow erneut, ohne Ende. Setzen Sie
+> eine **Mindeständerung**, nutzen Sie eine Grenze oder nehmen Sie den Wert, den der Auslöser schon weitergibt.
+
+Kommt ein Flow nicht hinterher, behält Attraccess je Knoten höchstens 1.000 nicht abgeschlossene Durchläufe. Weitere
+Starts entfallen, mit einer Warnung im Server-Log, bis die Hälfte davon abgeschlossen ist.
 
 ## Matter event
 
@@ -156,7 +167,7 @@ starten können; der Knoten sagt das.
 | Einstellung                                                                  | Bedeutung                                                                                                                                                                  |
 | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Ereignis**                                                                 | **Alarm**, **Türzustand geändert**, **Ver- oder entriegelt**, **Vorgang fehlgeschlagen** oder **Schlossbenutzer geändert**                                                 |
-| **Nur dieser Alarm** (oder Türzustand, Vorgang, Fehler)                      | Standardmäßig **Alle**. **Schlossbenutzer geändert** hat keinen solchen Filter                                                                                             |
+| **Welcher Alarm** (oder Türzustand, Vorgang, Fehler)                         | Standardmäßig **Beliebig**. **Schlossbenutzer geändert** hat keinen solchen Filter                                                                                         |
 | **Auch bei Ereignissen starten, die während einer Trennung verpasst wurden** | Standardmäßig aus. Ein: startet auch einmal für jedes Ereignis, das geschah, während Attraccess getrennt war, möglicherweise viel später, mit `"observation": "recovered"` |
 
 Jedes Ereignis startet den Flow höchstens einmal, auch wenn das Schloss es noch einmal sendet. Ereignisse aus der Zeit,
@@ -164,11 +175,13 @@ bevor Attraccess das Schloss zum ersten Mal beobachtet hat, starten nie einen Fl
 
 ## Matter device health changed
 
-Startet einen Flow, wenn sich der Zustand eines Geräts ändert: bei **Jede Änderung** oder wenn er **zu einem von**
-den gewählten Zuständen wechselt (**Erreichbar**, **Schläft**, **Veraltet**, **Nicht erreichbar**, **Störung**).
+Startet einen Flow, wenn sich der Zustand eines Geräts ändert: bei **Jede Änderung** oder bei **Wechselt zu einem von**
+den gewählten Zuständen (**Erreichbar**, **Schläft**, **Veraltet**, **Nicht erreichbar**, **Störung**).
 
 Er startet bei einem Wechsel zwischen zwei bekannten Zuständen. „Unbekannt“ startet nie einen Flow und wird beim
 Vergleich übersprungen. Nichts startet, wenn der Sidecar getrennt ist oder das Gerät über Attraccess entfernt wird.
+Ist der Zustand ein anderer, nachdem der Sidecar wieder verbunden ist, startet der Flow einmal, mit dem Zustand von vorher
+als `previousState`.
 
 ## Matter read state
 
@@ -186,7 +199,13 @@ Liest einen Wert und gibt ihn weiter.
   für sie diese Einstellung, aber nicht für die Abrechnung.
 
 Ein Wert, den Attraccess selbst berechnet, etwa der Zustand des Geräts oder eines Schlosses, hat die Einstellung
-**Lesen von** nicht. Beliebig viele Flows können dasselbe Gerät gleichzeitig lesen.
+**Lesen von** nicht. Beliebig viele Flows können dasselbe Gerät gleichzeitig lesen. Ein Teil, das seine
+Bridge nicht erreicht, hat keinen brauchbaren Wert, mit dem Grund `device_unreachable`, auch wenn die Bridge noch mit dem
+letzten antwortet.
+
+Mit **Protokollieren und weiter** macht ein Knoten **Matter read state** oder **Matter wait for state**, der selbst
+scheitert, am Ausgang **output** ohne Wert weiter: `matter.available` ist false, `matter.value` ist `null` und
+`flowError.message` nennt den Grund. Nutzen Sie das nicht für die Abrechnung.
 
 | Ausgang         | Wann                                                                                    |
 | --------------- | --------------------------------------------------------------------------------------- |
@@ -204,12 +223,12 @@ Wartet, bis ein Wert eine Bedingung erfüllt, und macht dann weiter.
 | **Zeitlimit**  | Von 1 Sekunde bis 24 Stunden, standardmäßig 30 Sekunden                                                                       |
 | **Bei Fehler** | Was passiert, wenn der Knoten selbst scheitert                                                                                |
 
-| Ausgang      | Wann                                                                                                                              |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------- |
-| **output**   | Der Wert hat die Bedingung erfüllt: sofort, wenn er es schon tut und nicht veraltet ist, sonst mit der ersten Meldung, die es tut |
-| **timeout**  | Er hat es nicht rechtzeitig getan, auch wenn das Gerät die ganze Zeit offline war                                                 |
-| **detached** | Das Gerät hat die Fabric verlassen, oder es gibt das Teil oder den Wert nicht mehr, vor oder während des Wartens                  |
-| **failure**  | Der Knoten selbst ist gescheitert und **Bei Fehler** steht auf **Fehlerausgang nutzen**                                           |
+| Ausgang      | Wann                                                                                                                                                                                                |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **output**   | Der Wert hat die Bedingung erfüllt: sofort, wenn er es schon tut und nicht veraltet ist, sonst mit der ersten Meldung, die es tut. Nach einem Ausfall des Sidecars wird der Wert zuerst neu gelesen |
+| **timeout**  | Er hat es nicht rechtzeitig getan, auch wenn das Gerät die ganze Zeit offline war                                                                                                                   |
+| **detached** | Das Gerät hat die Fabric verlassen, oder es gibt das Teil oder den Wert nicht mehr, vor oder während des Wartens                                                                                    |
+| **failure**  | Der Knoten selbst ist gescheitert und **Bei Fehler** steht auf **Fehlerausgang nutzen**                                                                                                             |
 
 > [!IMPORTANT]
 > Ein Warten hält auf, was den Flow gestartet hat. In einem Flow, der eine Sitzung startet oder beendet oder eine Tür
@@ -347,8 +366,9 @@ Beispiel mit dem Text `{{matter.deviceName}} ist seit {{matter.since}} nicht err
 
 Die Matter-Knoten brauchen keine Matter-Berechtigung. Sie laufen als System: Wer den Flow bearbeiten darf, entscheidet,
 was sie tun; es gelten die [Flow-Berechtigungen](flows/overview.md). Das ist `resources.update`, wie beim WAGO-Plugin: Wer
-sie hat, sieht in den Einstellungen der Knoten alle Matter-Geräte der Fabric, kann ihre Werte lesen und jedes davon steuern,
-auch Türschlösser, ohne einen Matter-Schlüssel (siehe [Matter: Berechtigungen](plugins/matter/permissions.md)). Es gibt keinen Bestätigungsschritt, Entriegeln und Tür
+sie hat, sieht in den Einstellungen der Knoten alle Matter-Geräte der Fabric, kann ihre Werte lesen, sieht
+in den Durchläufen eines Flows, wer oder was ein Schloss bedient hat (die Quelle und die Nummer des Benutzers im Schloss),
+und kann jedes davon steuern, auch Türschlösser, ohne einen Matter-Schlüssel (siehe [Matter: Berechtigungen](plugins/matter/permissions.md)). Es gibt keinen Bestätigungsschritt, Entriegeln und Tür
 öffnen laufen also ohne Rückfrage. Denken Sie daran bei Flows, die eine Tür ver- oder entriegeln (siehe
 [Matter: Türschlösser](plugins/matter/door-locks.md)).
 
