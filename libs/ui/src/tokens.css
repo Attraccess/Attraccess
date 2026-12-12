@@ -91,7 +91,7 @@
   }
 }
 
-/* Easing shared by the motion layer (libs/plugins-frontend-ui/src/motion.css). */
+/* Easing shared by the motion layer (apps/frontend/src/motion.css). */
 @layer base {
   :root {
     --ease-out-quart: cubic-bezier(0.165, 0.84, 0.44, 1);

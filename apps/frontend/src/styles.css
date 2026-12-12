@@ -1,7 +1,7 @@
 @import '@heroui/styles';
 @import '../../../libs/ui/src/tokens.css';
 @import '../../../libs/ui/src/win98/index.css';
-@import '../../../libs/plugins-frontend-ui/src/motion.css';
+@import './motion.css';
 @source '../../../libs/plugins-frontend-ui/src';
 @plugin "@tailwindcss/typography";
 @custom-variant dark (&:where(.dark, .dark *));

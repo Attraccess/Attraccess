@@ -6,7 +6,7 @@
    - Spatial animation needs full or calm.
    - Continuous (ambient) animation needs full.
    - Colour transitions run at every level, including off.
-   Imported once by the app (apps/frontend/src/styles.css). */
+   Imported once by the app (apps/frontend/src/styles.css); the shared components (LiveDot, RollingNumber, ...) rely on it. */
 
 /* Colour crossfades: every level. */
 .motion-chip {
