@@ -67,6 +67,7 @@ export function toPublicDevice(row: ShellyDeviceRow): ShellyDevice {
 @Injectable()
 export class DeviceRegistryService {
   private tables: PluginStorageTablesApi<typeof shellyStorage.tables> | null = null;
+  private readonly changeListeners = new Set<(id: number) => void>();
 
   constructor(@Inject(PLUGIN_CONTEXT) private readonly context: PluginContext) {}
 
@@ -77,6 +78,16 @@ export class DeviceRegistryService {
       this.tables = this.context.storage.open(shellyStorage);
     }
     return this.tables.devices;
+  }
+
+  /** Called after a device was deleted, or how to reach it or its password may have changed. Returns how to stop. */
+  onChange(listener: (id: number) => void): () => void {
+    this.changeListeners.add(listener);
+    return () => void this.changeListeners.delete(listener);
+  }
+
+  private changed(id: number): void {
+    for (const listener of this.changeListeners) listener(id);
   }
 
   async list(): Promise<ShellyDevice[]> {
@@ -148,6 +159,7 @@ export class DeviceRegistryService {
         updatedAt: new Date().toISOString(),
       },
     );
+    this.changed(id);
   }
 
   async updateAuthState(id: number, authState: AuthState): Promise<void> {
@@ -155,6 +167,7 @@ export class DeviceRegistryService {
       { id },
       { authState, ...clearedPasswordWhenOpen(authState), updatedAt: new Date().toISOString() },
     );
+    this.changed(id);
   }
 
   /** Stores a verified, encrypted admin password; the device is known to require it. */
@@ -169,6 +182,7 @@ export class DeviceRegistryService {
         updatedAt: new Date().toISOString(),
       },
     );
+    this.changed(id);
   }
 
   /**
@@ -180,6 +194,7 @@ export class DeviceRegistryService {
       { id, adminPasswordEncrypted: encrypted },
       { adminPasswordEncrypted: null, adminPasswordStatus: 'rejected', updatedAt: new Date().toISOString() },
     );
+    this.changed(id);
   }
 
   /** The broker user Attraccess created for the device, or null when it uses none. */
@@ -217,5 +232,6 @@ export class DeviceRegistryService {
 
   async delete(id: number): Promise<void> {
     await this.devices.delete({ id });
+    this.changed(id);
   }
 }
