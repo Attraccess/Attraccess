@@ -79,6 +79,11 @@ private:
     uint32_t pluginPolledAt = 0;
     bool coreStatusShown = true;
     bool pluginStatusHeld = false;
+    // The maintenance of the resource as a card between the clock and the card prompt (ATT-1567).
+    API::ListedMaintenance maintenance;
+    lv_obj_t *maintenanceCard = nullptr;
+    std::string maintenanceCardShown;
+    void updateMaintenanceCard();
     void patchPluginStatus();
     void storeUsage(bool hasActiveUsage, const char *username, API::ResourceStatus status);
 

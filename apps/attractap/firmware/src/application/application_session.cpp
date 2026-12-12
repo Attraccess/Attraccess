@@ -150,6 +150,7 @@ void Application::resetSessionOnDisconnect() {
   this->sessionSummaryVisible = false;
   this->sessionSummaryDismissRequested = false;
   Display::sessionSummaryScreen.clearSummary();
+  this->forgetManage();
   this->logger.info("Connectivity lost; resetting session state");
 
   // Ensure any in-progress UI overlays are dismissed
@@ -421,6 +422,12 @@ void Application::handleResourceDetailsButtonClick(
     break;
   case ResourceDetailsScreen::BUTTON_CLICK_TYPE_MANAGE:
     this->openManage();
+    break;
+  case ResourceDetailsScreen::BUTTON_CLICK_TYPE_SHOW_REASON:
+    this->openMaintenanceReasonText();
+    break;
+  case ResourceDetailsScreen::BUTTON_CLICK_TYPE_CLEAR_FAULT:
+    this->openClearFault(evt.usageId);
     break;
   }
 }

@@ -75,6 +75,7 @@ private:
     bool applyActionError();
     void createClockHeader();
     void updateClockHeader();
+    void refreshMaintenanceLines();
     void addResourceListItem(const API::ResourceBrief &resource, uint16_t index);
     struct EventData { ResourceListScreen *self; uint32_t id; bool action; };
     static void onClicked(lv_event_t *event);

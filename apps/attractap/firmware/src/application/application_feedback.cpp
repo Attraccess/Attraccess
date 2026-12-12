@@ -10,9 +10,10 @@ Application::RoutingKey Application::routingKey() const {
   return {this->state, this->unlocked, this->resourceIsSelected, this->selectedResourceId};
 }
 
-void Application::showStatus(StatusScreen::Config config, bool resumeRouting) {
-  config.onDismiss = [this, resumeRouting] {
+void Application::showStatus(StatusScreen::Config config, bool resumeRouting, std::function<void()> next) {
+  config.onDismiss = [this, resumeRouting, next = std::move(next)] {
     this->statusHeld = false;
+    if (next) return next();
     if (resumeRouting || !Display::returnFromTransient()) this->rerouteRequested = true;
   };
   this->statusHeld = true;

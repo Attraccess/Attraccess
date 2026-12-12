@@ -31,9 +31,7 @@
       "title": "Als erledigt markieren",
       "modal": {
         "title": "Wartung als erledigt markieren",
-        "notesLabel": "Notizen",
-        "notesPlaceholder": "Optionale Abschlussnotizen (z. B. was erledigt wurde)",
-        "notesOptional": "Optional",
+        "message": "Die Wartung endet jetzt. Das erwartete Ende wird durch den aktuellen Zeitpunkt ersetzt.",
         "cancel": "Abbrechen",
         "confirm": "Als erledigt markieren"
       }

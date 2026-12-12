@@ -248,6 +248,12 @@ struct ReaderWorkflow
     void testOtherSessions();
     void testMaintenance();
     void testManage();
+    void testMaintenanceCard();
+    void testMaintenanceStart();
+    void testMaintenanceFinish();
+    void testReports();
+    void testFaults();
+    void testManageSessions();
     void testProjectSwitch();
     void testWallClock();
     void testTimeouts();

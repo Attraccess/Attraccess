@@ -124,6 +124,12 @@ void testSessionScreens(SdlDisplay &display, const std::filesystem::path &screen
             const std::string name = "lock-" + std::to_string(i + 1);
             show(&Display::lockscreen, name.c_str());
         }
+        // In maintenance too: the countdown stands where the maintenance card would be.
+        auto maintained = list.items[1];
+        maintained.isUnderMaintenance = true;
+        maintained.maintenance.count = 1;
+        Display::lockscreen.setUsageInfo(maintained);
+        shot("lock-in-maintenance");
         list.sessionsElsewhere = {elsewhere(1, longResource, stopsIn(660)), elsewhere(2, "Tischkreissäge")};
         list.sessionsElsewhereTotal = 2;
         Display::resourceListScreen.setResourceList(list);
