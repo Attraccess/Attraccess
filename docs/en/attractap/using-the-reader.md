@@ -122,6 +122,22 @@ _The back arrow returns to the resource list. You remain signed in when you move
 > [!IMPORTANT]
 > **Abmelden** (Sign out) ends your sign-in on the reader. It does **not** stop machine usage. Use **Stop** or **Sitzung beenden** when you have finished using a machine.
 
+### Your sessions on other machines
+
+When you sign in while you have a session running on a machine that is **not** at this reader, a line under your name says so, for example **Läuft noch: Tischkreissäge · 1 h 48 min** (Still running: …). With several sessions it shows how many there are. It turns yellow when one of them stops automatically within 15 minutes. The line is on the list and on the details, and it disappears when nothing of yours runs elsewhere anymore.
+
+Tap the line to see your sessions and to stop one:
+
+![Page with the signed-in person's running sessions on other machines and a Stop button for each](../../_media/attractap/sessions-elsewhere.png)
+
+1. Tap **Stop** next to the machine.
+2. Confirm with **Beenden** (End). The reader always asks, because the machine is out of sight: it can lose power at once, even in the middle of work.
+3. Answer the machine check and fill in the end form, if the machine has them. You then see the same summary as for a machine at the reader and return to the page.
+
+If stopping fails, the button shows the reason for a few seconds; tap it to try again. The page lists up to 10 sessions. You can only see and stop **your own** sessions there. To extend one, use the reader at that machine or the web app.
+
+This needs a Touch reader with firmware 2.20.0 or newer and a server of the same release.
+
 ### “Is the machine OK?”
 
 With the maintenance license module, the reader asks **Ist die Maschine in Ordnung?** (Is the machine OK?) before it ends your own session, unless your administrator turned the [question off for the resource](resources/maintenance.md#is-the-machine-ok-when-a-session-ends) or you can manage its maintenance yourself.
@@ -144,7 +160,7 @@ After you successfully stop your own machine session, the reader shows **Danke, 
 
 The summary stays visible for about **3.5 seconds** (about **6 seconds** when it also says what became of a maintenance request), then signs you out. Tap anywhere or present a card again to dismiss it sooner. A finger or card already held when the summary opens does not dismiss it. The dismissing card is consumed; remove it and scan again to sign in. Other running machine sessions continue.
 
-Stopping from the list, details or after submitting a required end form produces the same summary. A failed stop does not show it. If you end another person's session as a resource manager, introducer or maintainer, you keep the existing confirmation and remain signed in. Readers using an older server without summary metadata keep the previous confirmation behavior.
+Stopping from the list, details or after submitting a required end form produces the same summary. A failed stop does not show it. If you end another person's session as a resource manager, introducer or maintainer, the reader asks for confirmation first, and you remain signed in. Readers using an older server without summary metadata keep the previous confirmation behavior.
 
 The device currently uses German labels, including **Bis bald!**. Future English equivalents are **Thanks, {name}!**, **Duration**, **Charged**, and **See you soon!**.
 
@@ -156,7 +172,7 @@ You can report a problem at any time, whether or not a session is running and ev
 2. Tap **Problem melden** (Report a problem). Where it is depends on what you can do:
    - On a machine with a session you can end, it is next to **Sitzung beenden** (End session), or next to the button that ends another person's session.
    - On a door, it is directly below the door buttons.
-   - Otherwise, for example when there is no session to end or you cannot use the resource, it is at the bottom of the details. On a machine shared by several people, the buttons that end one named person's session have no report button beside them: without a session of your own, it is at the bottom, below them.
+   - Otherwise, for example when there is no session to end or you cannot use the resource, it is at the bottom of the details.
 3. Describe the problem (3 to 500 characters) and tap **Senden** (Send).
 
 The reader confirms with **Wartungsteam benachrichtigt** (Maintainers have been notified), or shows **Meldung nicht gesendet** (Report not sent) on the button so you can try again. If you can no longer report there, for example because the resource is now hidden from you, the reader says so on a screen of its own. The text you typed is kept for you: it is offered again the next time you open the problem report or the reason after **Wartung nötig** on the same resource, until it was sent, you tap **Abbrechen** (Cancel) on that text screen, or you end your own session there without a maintenance request. The keyboard's hide key only hides the keyboard; tap the text field to bring it back. The button appears only with the maintenance license module, only on resources you can see, and only if you cannot manage the resource's maintenance yourself. Attractap Lite readers have no screen, so they have neither the button nor the question.
@@ -165,12 +181,25 @@ The reader confirms with **Wartungsteam benachrichtigt** (Maintainers have been 
 
 On a machine that [requires a duration estimate](resources/creating-resources.md#max-session-time-and-duration-estimate), touch readers with firmware that supports it (the capability **sessionDuration**) open a full-screen input after the project selection and before the start request, so before any forms. Set hours and minutes with the steppers or use a quick pick. The screen shows the max session time, if the machine has one, and does not accept more. It also says that the machine stops automatically after this time at the latest. **Cancel** aborts the start. The same applies to takeover and to a supervised start.
 
-While you use the machine, the details show the remaining time and the time it stops automatically, with **+1 h**, **+2 h**, **+4 h**, **+6 h**, **+12 h**, **+24 h** and **Extend to maximum**. Buttons that would pass the max session time are disabled. You need the same card identity as for stopping: the session owner, or a manager who may end that session (where the reader offers to stop someone else's session, it also offers to extend it). On a machine shared by several people, the reader only extends your own session; managers extend other sessions in the web app. Extensions made in the web app update the reader live.
+While you use the machine, the details show the remaining time and the time it stops automatically, with **+1 h**, **+2 h**, **+4 h**, **+6 h**, **+12 h**, **+24 h** and **Extend to maximum**. Buttons that would pass the max session time are disabled. You need the same card identity as for stopping: the session owner, or a manager who may end that session (where the reader offers to stop someone else's session, it also offers to extend it). On a machine shared by several people, the details extend your own session; other sessions are extended on the page [Other sessions](#manage-other-peoples-sessions). Extensions made in the web app update the reader live.
 
 Readers that cannot ask never refuse a start for a missing estimate: Attractap Lite Ethernet, the GL-S10 bridge, plugin readers and touch readers with older firmware. Your session starts normally and ends at the max session time. Without a max, it ends at the machine's default estimate (60 minutes if the admin did not set one). Extend it in the web app.
 
 > [!WARNING]
-> At the end time the server stops the machine itself, even without a reader and even in the middle of a job such as a 3D print. Flows run, so power may be cut. You get a warning 15 and 5 minutes before (in the app, as push or by email, not on the reader).
+> At the end time the server stops the machine itself, even without a reader and even in the middle of a job such as a 3D print. Flows run, so power may be cut. You get a warning 15 and 5 minutes before: in the app, as push or by email, and on a Touch reader with firmware 2.20.0 or newer (see below).
+
+### Warnings before an automatic stop
+
+The Touch reader at the machine warns everybody nearby:
+
+- **15 minutes before**, it beeps twice (long beeps), and the machine's row turns yellow, for example **Stoppt in 15 min · Alex** (Stops in 15 min). The row stays yellow until the session stops or is extended.
+- **5 minutes before**, it beeps three times. If nobody is signed in, a full-screen warning counts down. **Ausblenden** (Hide) closes it; it also closes after a minute, or when the session is extended or ended somewhere else. While somebody is signed in, their screen is not covered.
+
+![Full-screen warning with the machine, a countdown, the stop time, the person and the request to hold a card against the reader to extend](../../_media/attractap/stop-warning.png)
+
+Hold your card against the reader while the warning is shown. If it is your session, the extension screen opens at once. If you may manage the session of that person, the machine's details open. The lock screen of the machine shows the countdown too, during the last 15 minutes.
+
+When the max session time is reached, the warning says that extending is not possible. The reader does not beep when its beeper is switched off. A warning whose time had already passed when the session started, or when the reader restarted or reconnected, does not beep. Extending a session arms the warnings again.
 
 ## Shared machines
 
@@ -178,11 +207,28 @@ Some machines allow several people to work at the same time (see [Using Resource
 
 - The list shows who is using the machine, for example **Alex, Sam · 2/3**: your own session first (as **Du** (You), for example **Du, Sam · 2/3**), then the others, then how many places are taken. Names that no longer fit are summed up as **+N** (**Alex, Sam +2 · 4/6**); a single name too long for the line is cut with **...**. When no place is left, **Voll** (Full) replaces the count (**Alex, Sam, Robin · Voll**). With an older server that sends no names, the list shows **In Verwendung k/N** (In use k/N). The details show **In Verwendung k/N** (In use k/N) while other people are using it. A **Start** action stays available in the list (**Ressource verwenden** in the details) as long as there is room for another person and you have no session of your own. When as many people as allowed are using it, the details and the action button show **Voll** (Full).
 - If you have a session on the machine, the list names you (**Du**, You) and offers **Stop**; the details show **Von dir verwendet** (In use by you) and **Sitzung beenden** (End session). Live stats on the details screen are for your own session.
-- Resource managers, introducers and maintainers get a list **Andere Sitzung beenden:** (End another session:) on the details screen with one button per other session, to end that specific session. The reader lists at most 16 sessions; end further sessions on the [detail page](resources/resource-details.md) in the web interface.
+- Resource managers, introducers, maintainers and supervisors extend and end other people's sessions on a page of their own (see [below](#manage-other-peoples-sessions)).
 - The lock screen shows who is using the machine and the count (**Alex, Sam · 2/3**), or **Voll** (Full) instead of the count when no place is left.
 - While the machine is under maintenance or reports a problem, the list and the lock screen show **In Wartung** (In Maintenance) or **Außer Betrieb** (Out of Order) instead of the names and count, even while sessions are running. Maintenance comes first. Your own **Stop** stays available. Readers on firmware older than 2.18.0 still show the names.
 
-On machines with a limit of 1, the reader works as described in the sections above, including takeover and ending another person's session. If the limit was lowered to 1 while several sessions are running, the reader lists them like on a shared machine, so each one can be ended.
+On machines with a limit of 1, the reader works as described in the sections above, including takeover and ending another person's session. If the limit was lowered to 1 while several sessions are running, the reader treats it like a shared machine, so each one can be ended.
+
+### Manage other people's sessions
+
+On a shared machine, open its details, tap **Verwalten** (Manage) and then **Andere Sitzungen** (Other sessions). With firmware 2.20.0 or newer, this page replaces the list **Andere Sitzung beenden:** that was on the details before.
+
+![Page with the other people's sessions of a shared machine, when each one stops, and the buttons Verlängern and Beenden](../../_media/attractap/other-sessions.png)
+
+The page lists each session you may manage, the one that stops next first. Your own session is not on it.
+
+- **Verlängern** (Extend) opens the extension screen for that person's session, with the same steps and limits as for your own. It is greyed out at the max session time and missing when the session has no automatic stop.
+- **Beenden** (End) always asks for confirmation.
+
+Resource managers, introducers and maintainers see every other session. If you supervise a session, you see the sessions you supervise. Nobody else has this entry. The reader lists at most 16 sessions; manage further sessions on the [detail page](resources/resource-details.md) in the web interface.
+
+On a machine for one person at a time, the buttons **Verlängern** and **Fremde Sitzung beenden** (End another person's session) stay on the details. Ending also asks for confirmation there.
+
+### Attractap Lite readers
 
 On Attractap Lite readers (without a display), a short tap of your card starts your session. To stop your own session, hold the card against the reader until the reader signals the long tap (about 1.5 seconds, with a beep and an LED flash), then remove it. On a shared machine, a long tap never ends someone else's session. On a machine with a limit of 1, a long tap also ends another person's running session if you are a resource manager, introducer, maintainer or that session's supervisor and have no session there yourself. If the machine is full or you already have a session, the reader plays the error beep.
 

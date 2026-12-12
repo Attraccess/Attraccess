@@ -122,6 +122,22 @@ _Mit dem Zurück-Pfeil gelangen Sie wieder zur Ressourcenliste. Beim Wechsel zwi
 > [!IMPORTANT]
 > **Abmelden** beendet Ihre Anmeldung am Leser. Eine laufende Maschinennutzung wird dadurch **nicht** beendet. Nutzen Sie **Stop** oder **Sitzung beenden**, wenn Sie mit der Maschine fertig sind.
 
+### Ihre Sitzungen an anderen Maschinen
+
+Läuft bei der Anmeldung noch eine Sitzung von Ihnen an einer Maschine, die **nicht** an diesem Leser ist, steht das in einer Zeile unter Ihrem Namen, zum Beispiel **Läuft noch: Tischkreissäge · 1 h 48 min**. Bei mehreren Sitzungen zeigt sie deren Anzahl. Sie wird gelb, wenn eine davon innerhalb von 15 Minuten automatisch stoppt. Die Zeile steht auf der Liste und in den Details und verschwindet, wenn woanders nichts mehr von Ihnen läuft.
+
+Tippen Sie auf die Zeile, um Ihre Sitzungen zu sehen und eine davon zu beenden:
+
+![Seite mit den laufenden Sitzungen der angemeldeten Person an anderen Maschinen, jeweils mit der Schaltfläche Stop](../../_media/attractap/sessions-elsewhere.png)
+
+1. Tippen Sie neben der Maschine auf **Stop**.
+2. Bestätigen Sie mit **Beenden**. Der Leser fragt immer nach, weil Sie die Maschine nicht sehen: Sie kann sofort stromlos werden, auch mitten in der Arbeit.
+3. Beantworten Sie die Maschinenprüfung und füllen Sie das Formular zum Nutzungsende aus, falls die Maschine beides hat. Danach sehen Sie dieselbe Zusammenfassung wie bei einer Maschine am Leser und kommen zur Seite zurück.
+
+Schlägt das Beenden fehl, zeigt die Schaltfläche einige Sekunden lang den Grund. Tippen Sie darauf, um es erneut zu versuchen. Die Seite zeigt bis zu 10 Sitzungen. Sie sehen und beenden dort nur **Ihre eigenen** Sitzungen. Verlängern können Sie sie am Leser der jeweiligen Maschine oder in der Web-App.
+
+Dafür brauchen Sie einen Touch-Leser mit Firmware 2.20.0 oder neuer und einen Server derselben Version.
+
 ### „Ist die Maschine in Ordnung?“
 
 Mit dem Lizenzmodul maintenance fragt der Leser **Ist die Maschine in Ordnung?**, bevor er Ihre eigene Sitzung beendet, außer Ihre Administration hat die [Frage für die Ressource abgeschaltet](resources/maintenance.md#ist-die-maschine-in-ordnung-beim-sitzungsende) oder Sie dürfen ihre Wartung selbst verwalten.
@@ -144,7 +160,7 @@ Nach dem erfolgreichen Beenden Ihrer eigenen Maschinennutzung zeigt der Leser **
 
 Die Zusammenfassung bleibt etwa **3,5 Sekunden** sichtbar (etwa **6 Sekunden**, wenn sie auch das Ergebnis einer Wartungsanfrage nennt) und meldet Sie danach ab. Tippen Sie auf eine beliebige Stelle oder legen Sie erneut eine Karte auf, um sie früher zu schließen. Ein bereits gehaltener Finger oder eine bereits aufliegende Karte schließt sie nicht. Die Karte zum Schließen wird nicht zur Anmeldung verwendet; nehmen Sie sie weg und legen Sie sie zur Anmeldung erneut auf. Andere laufende Maschinennutzungen bleiben aktiv.
 
-Das Beenden aus der Liste, aus den Details oder nach dem Absenden eines Pflichtformulars zeigt dieselbe Zusammenfassung. Bei einem fehlgeschlagenen Stop erscheint sie nicht. Wenn Sie als Ressourcenverwalter, Einweiser oder Wartender die Sitzung einer anderen Person beenden, bleibt die bisherige Bestätigung erhalten und Sie bleiben angemeldet. Mit einem älteren Server ohne Zusammenfassungsdaten bleibt die bisherige Bestätigung erhalten.
+Das Beenden aus der Liste, aus den Details oder nach dem Absenden eines Pflichtformulars zeigt dieselbe Zusammenfassung. Bei einem fehlgeschlagenen Stop erscheint sie nicht. Wenn Sie als Ressourcenverwalter, Einweiser oder Wartender die Sitzung einer anderen Person beenden, fragt der Leser vorher nach, und Sie bleiben angemeldet. Mit einem älteren Server ohne Zusammenfassungsdaten bleibt die bisherige Bestätigung erhalten.
 
 Die Gerätebeschriftungen bleiben vorerst deutsch, einschließlich **Bis bald!**. Vorgesehene englische Entsprechungen: **Thanks, {name}!**, **Duration**, **Charged**, **See you soon!**.
 
@@ -156,7 +172,7 @@ Sie können jederzeit ein Problem melden, egal ob eine Sitzung läuft, und auch 
 2. Tippen Sie auf **Problem melden**. Wo die Schaltfläche steht, hängt davon ab, was Sie tun können:
    - Bei einer Maschine mit einer Sitzung, die Sie beenden können, steht sie neben **Sitzung beenden** beziehungsweise neben der Schaltfläche zum Beenden einer fremden Sitzung.
    - Bei einer Tür steht sie direkt unter den Tür-Schaltflächen.
-   - Sonst, etwa ohne Sitzung zum Beenden oder ohne Zugang zur Ressource, steht sie unten in den Details. Bei einer gemeinsam genutzten Maschine steht neben den Schaltflächen, die die Sitzung einer bestimmten Person beenden, keine Meldeschaltfläche: Ohne eigene Sitzung steht sie unten, darunter.
+   - Sonst, etwa ohne Sitzung zum Beenden oder ohne Zugang zur Ressource, steht sie unten in den Details.
 3. Beschreiben Sie das Problem (3 bis 500 Zeichen) und tippen Sie auf **Senden**.
 
 Der Leser bestätigt mit **Wartungsteam benachrichtigt** oder zeigt **Meldung nicht gesendet** auf der Schaltfläche, damit Sie es erneut versuchen können. Dürfen Sie dort nichts mehr melden, etwa weil die Ressource jetzt für Sie ausgeblendet ist, sagt der Leser das auf einem eigenen Bildschirm. Ihr Text bleibt für Sie erhalten: Er wird beim nächsten Öffnen der Problemmeldung oder des Grunds nach **Wartung nötig** an derselben Ressource wieder angeboten, bis er gesendet ist, Sie auf diesem Textbildschirm **Abbrechen** tippen oder Sie Ihre eigene Sitzung dort ohne Wartungsanfrage beenden. Die Taste zum Ausblenden der Tastatur blendet nur die Tastatur aus; tippen Sie auf das Textfeld, um sie wieder einzublenden. Die Schaltfläche erscheint nur mit dem Lizenzmodul maintenance, nur bei Ressourcen, die Sie sehen dürfen, und nur, wenn Sie die Wartung der Ressource nicht selbst verwalten dürfen. Attractap-Lite-Reader haben keinen Bildschirm und bieten weder die Schaltfläche noch die Frage.
@@ -165,12 +181,25 @@ Der Leser bestätigt mit **Wartungsteam benachrichtigt** oder zeigt **Meldung ni
 
 Bei einer Maschine, die [eine Dauerschätzung verlangt](resources/creating-resources.md#maximale-sitzungsdauer-und-dauerschätzung), öffnen Touch-Leser mit Firmware, die das unterstützt (Fähigkeit **sessionDuration**), nach der Projektauswahl und vor der Startanfrage, also vor allen Formularen, eine Vollbild-Eingabe. Stellen Sie Stunden und Minuten mit den Schaltflächen ein oder nutzen Sie eine Schnellauswahl. Der Bildschirm zeigt die maximale Sitzungsdauer an, falls die Maschine eine hat, und lässt keine längere Zeit zu. Er weist außerdem darauf hin, dass die Maschine spätestens nach dieser Zeit automatisch stoppt. **Abbrechen** bricht den Start ab. Das gilt auch für die Übernahme und für einen beaufsichtigten Start.
 
-Während Sie die Maschine nutzen, zeigen die Details die verbleibende Zeit und die Uhrzeit des automatischen Stopps, mit **+1 h**, **+2 h**, **+4 h**, **+6 h**, **+12 h**, **+24 h** und **Auf Maximum verlängern**. Schaltflächen, die über die maximale Sitzungsdauer hinausgehen würden, sind deaktiviert. Es gelten dieselben Kartenregeln wie beim Beenden: der Sitzungsbesitzer oder ein Manager, der die Sitzung beenden darf (wo der Leser anbietet, die Sitzung einer anderen Person zu beenden, bietet er auch das Verlängern an). Bei einer Maschine, die mehrere Personen gleichzeitig nutzen, verlängert der Leser nur Ihre eigene Sitzung; Manager verlängern andere Sitzungen in der Web-App. Verlängerungen aus der Web-App erscheinen live am Leser.
+Während Sie die Maschine nutzen, zeigen die Details die verbleibende Zeit und die Uhrzeit des automatischen Stopps, mit **+1 h**, **+2 h**, **+4 h**, **+6 h**, **+12 h**, **+24 h** und **Auf Maximum verlängern**. Schaltflächen, die über die maximale Sitzungsdauer hinausgehen würden, sind deaktiviert. Es gelten dieselben Kartenregeln wie beim Beenden: der Sitzungsbesitzer oder ein Manager, der die Sitzung beenden darf (wo der Leser anbietet, die Sitzung einer anderen Person zu beenden, bietet er auch das Verlängern an). Bei einer Maschine, die mehrere Personen gleichzeitig nutzen, verlängern Sie in den Details Ihre eigene Sitzung; andere Sitzungen verlängern Sie auf der Seite [Andere Sitzungen](#sitzungen-anderer-personen-verwalten). Verlängerungen aus der Web-App erscheinen live am Leser.
 
 Leser, die nicht fragen können, lehnen einen Start nie wegen einer fehlenden Schätzung ab: Attractap Lite Ethernet, die GL-S10-Bridge, Plugin-Leser und Touch-Leser mit älterer Firmware. Ihre Sitzung startet normal und endet bei der maximalen Sitzungsdauer. Ohne Maximum endet sie bei der Standardschätzung der Maschine (60 Minuten, wenn der Admin keine gesetzt hat). Verlängern Sie sie in der Web-App.
 
 > [!WARNING]
-> Zum Endzeitpunkt stoppt der Server die Maschine selbst, auch ohne Leser und auch mitten in einem Auftrag wie einem 3D-Druck. Flows laufen, der Strom kann also abgeschaltet werden. 15 und 5 Minuten vorher erhalten Sie eine Warnung (in der App, als Push oder per E-Mail, nicht am Leser).
+> Zum Endzeitpunkt stoppt der Server die Maschine selbst, auch ohne Leser und auch mitten in einem Auftrag wie einem 3D-Druck. Flows laufen, der Strom kann also abgeschaltet werden. 15 und 5 Minuten vorher erhalten Sie eine Warnung: in der App, als Push oder per E-Mail und an einem Touch-Leser mit Firmware 2.20.0 oder neuer (siehe unten).
+
+### Warnungen vor dem automatischen Stopp
+
+Der Touch-Leser an der Maschine warnt alle in der Nähe:
+
+- **15 Minuten vorher** piept er zweimal lang, und die Zeile der Maschine wird gelb, zum Beispiel **Stoppt in 15 min · Alex**. Sie bleibt gelb, bis die Sitzung stoppt oder verlängert wird.
+- **5 Minuten vorher** piept er dreimal lang. Ist niemand angemeldet, zeigt eine Warnung auf dem ganzen Bildschirm den Countdown. **Ausblenden** schließt sie. Sie schließt sich auch nach einer Minute oder wenn die Sitzung woanders verlängert oder beendet wird. Ist jemand angemeldet, wird dessen Bildschirm nicht verdeckt.
+
+![Warnung auf dem ganzen Bildschirm mit Maschine, Countdown, Uhrzeit des Stopps, Person und der Aufforderung, zum Verlängern eine Karte aufzulegen](../../_media/attractap/stop-warning.png)
+
+Halten Sie Ihre Karte an den Leser, solange die Warnung zu sehen ist. Bei Ihrer eigenen Sitzung öffnet sich sofort der Bildschirm zum Verlängern. Dürfen Sie die Sitzung dieser Person verwalten, öffnen sich die Details der Maschine. Auch der Sperrbildschirm der Maschine zeigt in den letzten 15 Minuten den Countdown.
+
+Ist die maximale Sitzungsdauer erreicht, weist die Warnung darauf hin, dass Verlängern nicht möglich ist. Ist der Piepser des Lesers ausgeschaltet, piept er nicht. Eine Warnung, deren Zeitpunkt beim Start der Sitzung oder nach einem Neustart oder einer neuen Verbindung des Lesers schon vorbei war, piept nicht. Nach einer Verlängerung warnt der Leser erneut.
 
 ## Gemeinsam genutzte Maschinen
 
@@ -178,11 +207,28 @@ Manche Maschinen erlauben es, dass mehrere Personen gleichzeitig arbeiten (siehe
 
 - Die Liste zeigt, wer die Maschine nutzt, zum Beispiel **Alex, Sam · 2/3**: zuerst Ihre eigene Sitzung (als **Du**, zum Beispiel **Du, Sam · 2/3**), dann die anderen, dann die Zahl der belegten Plätze. Namen, die nicht mehr passen, werden als **+N** zusammengefasst (**Alex, Sam +2 · 4/6**); ein einzelner Name, der zu lang für die Zeile ist, wird mit **...** gekürzt. Ist kein Platz mehr frei, steht **Voll** statt der Zahl (**Alex, Sam, Robin · Voll**). Mit einem älteren Server, der keine Namen sendet, zeigt die Liste **In Verwendung k/N**. Die Details zeigen **In Verwendung k/N**, solange einige Plätze belegt sind. Die Aktion **Start** bleibt in der Liste (in den Details **Ressource verwenden**) verfügbar, solange ein Platz frei ist und Sie keine eigene Sitzung haben. Sind alle Plätze belegt, zeigen die Details und die Aktionsschaltfläche **Voll**.
 - Haben Sie eine Sitzung an der Maschine, nennt die Liste Sie (**Du**) und bietet **Stop** an; die Details zeigen **Von dir verwendet** und **Sitzung beenden**. Die Live-Statistiken auf dem Detailbildschirm gelten für Ihre eigene Sitzung.
-- Ressourcenverwalter, Einweiser und Wartende erhalten auf dem Detailbildschirm die Liste **Andere Sitzung beenden:** mit einer Schaltfläche je weiterer Sitzung, um genau diese Sitzung zu beenden. Der Leser listet höchstens 16 Sitzungen auf; weitere Sitzungen beenden Sie auf der [Detailseite](resources/resource-details.md) in der Weboberfläche.
+- Ressourcenverwalter, Einweiser, Wartende und Aufsichten verlängern und beenden die Sitzungen anderer Personen auf einer eigenen Seite (siehe [unten](#sitzungen-anderer-personen-verwalten)).
 - Der Sperrbildschirm zeigt, wer die Maschine nutzt, und die Zahl der belegten Plätze (**Alex, Sam · 2/3**), bei voller Maschine **Voll** statt der Zahl.
 - Ist die Maschine in Wartung oder meldet sie ein Problem, zeigen die Liste und der Sperrbildschirm **In Wartung** oder **Außer Betrieb** statt der Namen und der Zahl, auch während Sitzungen laufen. Wartung hat Vorrang. Ihr eigenes **Stop** bleibt verfügbar. Leser mit einer Firmware vor 2.18.0 zeigen weiterhin die Namen.
 
-An Maschinen mit einem Limit von 1 arbeitet der Leser wie in den Abschnitten oben beschrieben, einschließlich Übernahme und Beenden der Sitzung einer anderen Person. Wurde das Limit auf 1 gesenkt, während mehrere Sitzungen laufen, listet der Leser sie wie an einer gemeinsam genutzten Maschine auf, damit jede beendet werden kann.
+An Maschinen mit einem Limit von 1 arbeitet der Leser wie in den Abschnitten oben beschrieben, einschließlich Übernahme und Beenden der Sitzung einer anderen Person. Wurde das Limit auf 1 gesenkt, während mehrere Sitzungen laufen, behandelt der Leser sie wie eine gemeinsam genutzte Maschine, damit jede Sitzung beendet werden kann.
+
+### Sitzungen anderer Personen verwalten
+
+Öffnen Sie an einer gemeinsam genutzten Maschine die Details, tippen Sie auf **Verwalten** und dann auf **Andere Sitzungen**. Ab Firmware 2.20.0 ersetzt diese Seite die Liste **Andere Sitzung beenden:**, die vorher in den Details stand.
+
+![Seite mit den Sitzungen anderer Personen an einer gemeinsam genutzten Maschine, dem jeweiligen Stopp und den Schaltflächen Verlängern und Beenden](../../_media/attractap/other-sessions.png)
+
+Die Seite zeigt jede Sitzung, die Sie verwalten dürfen; die nächste, die stoppt, steht oben. Ihre eigene Sitzung steht nicht dabei.
+
+- **Verlängern** öffnet den Bildschirm zum Verlängern für die Sitzung dieser Person, mit denselben Schritten und Grenzen wie bei Ihrer eigenen. Die Schaltfläche ist ausgegraut, wenn die maximale Sitzungsdauer erreicht ist, und fehlt, wenn die Sitzung keinen automatischen Stopp hat.
+- **Beenden** fragt immer nach.
+
+Ressourcenverwalter, Einweiser und Wartende sehen alle anderen Sitzungen. Wenn Sie Aufsicht führen, sehen Sie die Sitzungen, die Sie beaufsichtigen. Alle anderen haben diesen Eintrag nicht. Der Leser listet höchstens 16 Sitzungen auf; weitere verwalten Sie auf der [Detailseite](resources/resource-details.md) in der Weboberfläche.
+
+An einer Maschine für eine Person bleiben die Schaltflächen **Verlängern** und **Fremde Sitzung beenden** in den Details. Auch dort fragt der Leser vor dem Beenden nach.
+
+### Attractap-Lite-Leser
 
 An Attractap-Lite-Lesern (ohne Display) startet ein kurzes Auflegen Ihrer Karte Ihre Sitzung. Um Ihre eigene Sitzung zu beenden, halten Sie die Karte an den Leser, bis dieser das lange Auflegen signalisiert (nach etwa 1,5 Sekunden mit einem Signalton und einem LED-Blitz), und nehmen Sie sie dann weg. An einer gemeinsam genutzten Maschine beendet ein langes Auflegen nie die Sitzung einer anderen Person. An einer Maschine mit einem Limit von 1 beendet ein langes Auflegen auch die laufende Sitzung einer anderen Person, wenn Sie Ressourcenverwalter, Einweiser, Wartender oder die Aufsicht dieser Sitzung sind und dort selbst keine Sitzung haben. Ist die Maschine voll oder haben Sie bereits eine Sitzung, gibt der Leser den Fehlerton aus.
 
