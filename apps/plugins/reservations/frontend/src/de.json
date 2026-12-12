@@ -77,7 +77,10 @@
     "RESOURCE_NOT_FOUND": "Diese Ressource existiert nicht.",
     "FEED_LIMIT": "Du hast die maximale Anzahl an Kalender-Feeds erreicht. Widerrufe zuerst einen nicht mehr genutzten Feed.",
     "FEED_NOT_FOUND": "Dieser Kalender-Feed existiert nicht oder wurde widerrufen.",
-    "INVALID_FEED": "Wähle mindestens eine Quelle für den Kalender-Feed."
+    "INVALID_FEED": "Wähle mindestens eine Quelle für den Kalender-Feed.",
+    "NOT_CHANGEABLE": "Diese Buchung kann nicht mehr geändert werden.",
+    "CHANGED_MEANWHILE": "Diese Buchung hat sich inzwischen geändert. Bitte sieh sie dir noch einmal an.",
+    "NO_OPEN_CHANGE": "Es gibt keine angefragte neue Zeit mehr."
   },
   "section": {
     "nextBooking": "Nächste Buchung",
@@ -97,7 +100,6 @@
     "cannotBook": "Buchen ist nicht möglich",
     "view": "Ansicht",
     "managerHint": "Als verwaltende Person siehst du bei jeder Buchung, wer sie hält, und ihre Notizen und Gründe.",
-    "next": "Deine nächste Buchung",
     "current": "Aktuelle Buchung",
     "loadFailed": "Reservierungen konnten nicht geladen werden",
     "day": "Tag",
@@ -111,27 +113,111 @@
     "slotsBooked": "{{booked}} von {{total}} Plätzen reserviert",
     "yours": "Deine Buchung",
     "maintenance": "Wartung",
-    "openEnd": "offenes Ende"
+    "openEnd": "offenes Ende",
+    "ownBookings": "Deine Buchungen",
+    "reservedChange": "Reserviert (angefragte neue Zeit)",
+    "requestedChange": "Angefragte neue Zeit"
   },
   "booking": {
     "title": "{{resource}} reservieren",
     "titleGeneric": "Ressource reservieren",
-    "date": "Datum",
-    "timezoneHint": "Zeiten in {{timezone}}",
     "start": "Beginn",
     "duration": "Dauer",
-    "durationHint": "In Schritten von {{step}} Min., von {{min}} bis {{max}}",
     "note": "Notiz (optional)",
-    "noSlots": "An diesem Tag gibt es keine freien Startzeiten.",
     "approvalNeeded": "Eine verwaltende Person muss diese Buchung genehmigen, bevor sie gültig wird.",
     "instantNote": "Deine Buchung wird sofort bestätigt.",
     "submit": "Reservieren",
     "requestSubmit": "Reservierung anfragen",
     "failedTitle": "Reservierung fehlgeschlagen",
-    "bookedTitle": "Reservierung bestätigt",
+    "bookedTitle": "Für dich reserviert",
     "bookedBody": "Deine Buchung für {{range}} ist bestätigt.",
-    "requestedTitle": "Reservierung angefragt",
-    "requestedBody": "Deine Anfrage für {{range}} wartet auf Genehmigung."
+    "requestedTitle": "Wartet auf Genehmigung",
+    "requestedBody": "Deine Anfrage für {{range}} wartet auf eine verwaltende Person. Du bekommst eine Nachricht, sobald sie entschieden ist.",
+    "loadFailed": "Freie Zeiten konnten nicht geladen werden",
+    "dayFailed": "Dieser Tag konnte nicht geladen werden",
+    "howLong": "Wie lange?",
+    "when": "Wann?",
+    "end": "Ende",
+    "suggestion": {
+      "next": "Nächster freier Termin",
+      "nextOn": "Nächster freier Termin, {{day}}",
+      "laterToday": "Heute später",
+      "tomorrow": "Morgen, {{day}}"
+    },
+    "otherTime": "Andere Zeit",
+    "suggestedTimes": "Zurück zu den Vorschlägen",
+    "nothingFree": "Bis {{day}} ist für {{duration}} nichts frei. Versuche es mit einer kürzeren Dauer.",
+    "dayFull": "An diesem Tag ist für {{duration}} nichts frei. Wähle einen anderen Tag oder eine kürzere Dauer.",
+    "today": "Heute",
+    "todayOn": "Heute, {{day}}",
+    "dayButton": "{{day}}, anderen Tag wählen",
+    "previousDay": "Vorheriger offener Tag",
+    "nextDay": "Nächster offener Tag",
+    "previousMonth": "Vorheriger Monat",
+    "nextMonth": "Nächster Monat",
+    "previousYear": "Vorheriges Jahr",
+    "nextYear": "Nächstes Jahr",
+    "pickDayTitle": "Tag wählen",
+    "pickDay": "Tag für {{duration}} wählen",
+    "pickMonth": "Monat wählen",
+    "monthButton": "{{month}}, anderen Monat wählen",
+    "bookUntil": "Buchbar bis {{day}}",
+    "mark": {
+      "mostly": "Meist frei",
+      "some": "Wenig frei",
+      "none": "Grau: nicht buchbar"
+    },
+    "timelineLabel": "Zeiten des Tages: {{segments}}",
+    "segment": {
+      "free": "Frei",
+      "reserved": "Reserviert",
+      "maintenance": "Wartung",
+      "unavailable": "Nicht buchbar",
+      "own": "Deine Buchung",
+      "selected": "Ausgewählt",
+      "currentTime": "Bisherige Zeit"
+    },
+    "justTaken": "{{time}} wurde gerade vergeben.",
+    "endTaken": "Die Zeit bis {{time}} wurde gerade vergeben.",
+    "nearestFree": "Nächste freie Zeit: {{span}}. Sie ist schon ausgewählt.",
+    "noneNear": "In der Nähe ist sonst nichts frei. Bitte wähle eine andere Zeit.",
+    "limitTitle": {
+      "one": "Du hast schon {{count}} Buchung",
+      "many": "Du hast schon {{count}} Buchungen"
+    },
+    "limitBody": "Mehr sind für diese Ressource nicht möglich. Storniere oder ändere eine davon.",
+    "submitAt": "{{time}} reservieren",
+    "requestSubmitAt": "{{time}} anfragen"
+  },
+  "change": {
+    "title": "Buchung für {{resource}} ändern",
+    "titleGeneric": "Buchung ändern",
+    "currentTime": "Bisherige Zeit: {{range}}",
+    "requestedTime": "Neue Zeit: {{range}}",
+    "running": "Diese Buchung läuft schon, deshalb lässt sich nur das Ende ändern.",
+    "approvalNeeded": "Eine verwaltende Person muss die neue Zeit genehmigen. Bis dahin behältst du die bisherige.",
+    "byManager": "Das ist die Buchung einer anderen Person. Die Änderung gilt sofort und die buchende Person wird benachrichtigt.",
+    "save": "Neue Zeit speichern",
+    "request": "Neue Zeit anfragen",
+    "failedTitle": "Die Buchung wurde nicht geändert",
+    "result": {
+      "saved": {
+        "title": "Neue Zeit gespeichert",
+        "body": "Die Buchung ist jetzt {{range}}."
+      },
+      "waiting": {
+        "title": "Wartet auf Genehmigung",
+        "body": "Eine verwaltende Person entscheidet über {{range}}. Bis dahin behältst du {{current}}."
+      },
+      "stillPending": {
+        "title": "Wartet auf Genehmigung",
+        "body": "Die Anfrage gilt jetzt für {{range}} und wartet weiter auf eine verwaltende Person."
+      },
+      "noteSaved": {
+        "title": "Notiz gespeichert",
+        "body": "Die Zeit der Buchung bleibt {{current}}."
+      }
+    }
   },
   "checkIn": {
     "required": "Einchecken durch Starten der Ressource: ab {{early}} Min. vor Beginn bis {{grace}} Min. nach Beginn. Ohne Check-in wird die Buchung freigegeben.",
@@ -149,16 +235,17 @@
     "commentLabel": "Kommentar (optional)",
     "failedTitle": "Aktion fehlgeschlagen",
     "cancel": {
-      "label": "Stornieren",
+      "label": "Buchung stornieren",
       "title": "Diese Buchung stornieren?",
-      "body": "Die Buchung {{range}} für {{resource}} wird storniert und der Zeitraum freigegeben.",
-      "confirm": "Buchung stornieren"
+      "body": "{{resource}}, {{range}}. Die Zeit wird sofort für alle frei. Das lässt sich nicht rückgängig machen.",
+      "confirm": "Buchung stornieren",
+      "back": "Buchung behalten"
     },
     "end-early": {
-      "label": "Vorzeitig beenden",
-      "title": "Diese Buchung vorzeitig beenden?",
-      "body": "Die Buchung für {{resource}} endet jetzt und der Rest (bis {{until}}) wird freigegeben.",
-      "confirm": "Buchung beenden"
+      "label": "Jetzt beenden und Rest freigeben",
+      "title": "Diese Buchung jetzt beenden?",
+      "body": "Die restliche Zeit für {{resource}} (bis {{until}}) wird für alle frei. Das lässt sich nicht rückgängig machen.",
+      "confirm": "Jetzt beenden"
     },
     "keep": {
       "label": "Behalten",
@@ -177,6 +264,28 @@
       "title": "Diese Buchung ablehnen?",
       "body": "Die Buchung {{range}} für {{resource}} wird abgelehnt und der Inhaber benachrichtigt.",
       "confirm": "Ablehnen"
+    },
+    "change": {
+      "label": "Zeit ändern",
+      "endLabel": "Ende ändern"
+    },
+    "approve-change": {
+      "label": "Neue Zeit genehmigen",
+      "title": "Die neue Zeit genehmigen?",
+      "body": "Die Buchung für {{resource}} wird von {{range}} auf {{requested}} verlegt.",
+      "confirm": "Neue Zeit genehmigen"
+    },
+    "reject-change": {
+      "label": "Neue Zeit ablehnen",
+      "title": "Die neue Zeit ablehnen?",
+      "body": "Die Buchung für {{resource}} bleibt {{range}} und die Zeit {{requested}} wird frei. Die buchende Person wird benachrichtigt.",
+      "confirm": "Neue Zeit ablehnen"
+    },
+    "withdraw-change": {
+      "label": "Änderung zurückziehen",
+      "title": "Die angefragte Änderung zurückziehen?",
+      "body": "Die Zeit {{requested}} wird frei. Deine Buchung für {{resource}} bleibt {{range}}.",
+      "confirm": "Änderung zurückziehen"
     }
   },
   "table": {
@@ -196,7 +305,7 @@
     "title": "Reservierungen verwalten",
     "subtitle": "Anfragen genehmigen und alle Buchungen deiner Ressourcen im Blick behalten",
     "pending": "Wartet auf Genehmigung",
-    "pendingHint": "Anfragen genehmigen oder ablehnen; die buchende Person wird benachrichtigt.",
+    "pendingHint": "Neue Buchungen und angefragte neue Zeiten genehmigen oder ablehnen; die buchende Person wird benachrichtigt.",
     "all": "Alle Buchungen",
     "filters": {
       "resource": "Ressource",

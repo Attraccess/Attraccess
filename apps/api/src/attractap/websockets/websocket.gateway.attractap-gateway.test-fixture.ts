@@ -61,6 +61,7 @@ import { ReaderBleDriver } from './handlers/ble/reader-ble.driver';
 import { CardSessionService } from './handlers/ui/card-session.service';
 import { IdentityCheckService } from '../identity-check/identity-check.service';
 import { UiAuditService } from './handlers/ui/ui-audit.service';
+import { UiScreenService } from './handlers/ui/ui-screen.service';
 import { UiSlotService } from './handlers/ui/ui-slot.service';
 import { ReaderActiveUsageService } from './reader-active-usage.service';
 import { UiStepService } from './handlers/ui/ui-step.service';
@@ -218,6 +219,7 @@ export function gatewayProviders(
     UiAuditService,
     UiStepService,
     UiSlotService,
+    UiScreenService,
     { provide: ReaderActiveUsageService, useValue: { activeResourceIds: jest.fn(async () => new Set<number>()) } },
     AttractapUiHandler,
     ReaderStartGate,

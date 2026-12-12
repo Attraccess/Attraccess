@@ -88,6 +88,7 @@ export function ManagePage() {
             {...listState(pending, timezone)}
             showUser
             onAction={actions.ask}
+            onChange={actions.change}
           />
         </Card.Content>
       </Card>
@@ -117,6 +118,7 @@ export function ManagePage() {
           {...listState(list, timezone)}
           showUser
           onAction={actions.ask}
+          onChange={actions.change}
         />
         <PagePagination page={page} total={totalPages} onChange={setPage} />
       </section>

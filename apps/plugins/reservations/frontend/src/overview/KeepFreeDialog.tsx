@@ -43,7 +43,9 @@ export function KeepFreeDialog(props: Readonly<{ resourceId: number; timezone: s
   const reservation = holdsRunning ? (decision.data ?? null) : null;
 
   const answer = useMutation({
-    mutationFn: (action: 'keep' | 'end-early') => reservationAction(reservation?.id ?? 0, action),
+    mutationFn: async (action: 'keep' | 'end-early') => {
+      if (reservation) await reservationAction(reservation, action);
+    },
     onSettled: () => invalidate(),
     onError: (failure) => setError(describeError(failure, t)),
   });

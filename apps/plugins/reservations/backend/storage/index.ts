@@ -9,10 +9,11 @@ import {
   type PluginContext,
   type PluginStorageTablesApi,
 } from '@attraccess/plugins-backend-sdk';
+import { changeRequestTable } from './change-request-table';
 import { globalSettingsTable } from './global-settings-table';
 import { icalFeedTable } from './ical-feed-table';
 import { noticeTable } from './notice-table';
-import { reservationTable } from './reservation-table';
+import { RESERVATION_CHANGE_FIELDS, reservationBaselineTable, reservationTable } from './reservation-table';
 import { resourceSettingsTable } from './resource-settings-table';
 
 /** Class names of every TypeORM migration the 1.x plugin shipped (adoption of existing installations). */
@@ -21,13 +22,16 @@ export const RESERVATIONS_LEGACY_MIGRATIONS = [
   'AddReservationStatusIndexes1790000000001',
 ] as const;
 
-const tables = {
-  reservations: reservationTable,
+/** The tables as version 1 creates them. Later changes go into later migrations, never in here. */
+export const RESERVATIONS_BASELINE_TABLES = {
+  reservations: reservationBaselineTable,
   resourceSettings: resourceSettingsTable,
   globalSettings: globalSettingsTable,
   icalFeeds: icalFeedTable,
   notices: noticeTable,
 };
+
+const tables = { ...RESERVATIONS_BASELINE_TABLES, reservations: reservationTable, changeRequests: changeRequestTable };
 
 export const reservationsStorage = definePluginStorage({
   tables,
@@ -35,7 +39,19 @@ export const reservationsStorage = definePluginStorage({
     {
       version: 1,
       name: 'baseline',
-      steps: Object.entries(tables).map(([name, definition]) => step.createTable(name, definition)),
+      steps: Object.entries(RESERVATIONS_BASELINE_TABLES).map(([name, definition]) =>
+        step.createTable(name, definition),
+      ),
+    },
+    {
+      version: 2,
+      name: 'booking-changes',
+      steps: [
+        ...Object.entries(RESERVATION_CHANGE_FIELDS).map(([name, field]) =>
+          step.addColumn('reservations', name, field),
+        ),
+        step.createTable('changeRequests', changeRequestTable),
+      ],
     },
   ],
   adoption: { legacyMigrations: RESERVATIONS_LEGACY_MIGRATIONS, namespace: 'reservations' },

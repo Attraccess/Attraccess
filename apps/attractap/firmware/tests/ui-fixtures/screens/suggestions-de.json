@@ -1,0 +1,115 @@
+{
+  "name": "suggestions-de",
+  "kind": "screen",
+  "verdict": "accept",
+  "note": "",
+  "payload": {
+    "screenId": "scrAAAAAAAAAAAAAAAAAAA",
+    "revision": 1,
+    "resourceId": 1,
+    "owner": "reservations",
+    "cardSessionId": "cs-1",
+    "serverNowMs": 1797340320000,
+    "title": "Lasercutter reservieren",
+    "back": "close",
+    "body": {
+      "t": "col",
+      "c": [
+        {
+          "t": "text",
+          "text": "Wie lange?",
+          "style": "small"
+        },
+        {
+          "t": "row",
+          "c": [
+            {
+              "t": "button",
+              "id": "d30",
+              "text": "30 min",
+              "variant": "secondary"
+            },
+            {
+              "t": "button",
+              "id": "d60",
+              "text": "1 Std.",
+              "variant": "secondary",
+              "selected": true
+            },
+            {
+              "t": "button",
+              "id": "d120",
+              "text": "2 Std.",
+              "variant": "secondary"
+            },
+            {
+              "t": "button",
+              "id": "d240",
+              "text": "4 Std.",
+              "variant": "secondary"
+            }
+          ]
+        },
+        {
+          "t": "text",
+          "text": "Wann?",
+          "style": "small"
+        },
+        {
+          "t": "row",
+          "c": [
+            {
+              "t": "button",
+              "id": "s0",
+              "text": "14:45-15:45",
+              "variant": "secondary",
+              "caption": "Nächster freier Termin"
+            },
+            {
+              "t": "button",
+              "id": "s1",
+              "text": "18:00-19:00",
+              "variant": "secondary",
+              "caption": "Heute später",
+              "selected": true
+            }
+          ]
+        },
+        {
+          "t": "row",
+          "c": [
+            {
+              "t": "button",
+              "id": "s2",
+              "text": "08:00-09:00",
+              "variant": "secondary",
+              "caption": "Morgen, Mi 16. Dez."
+            },
+            {
+              "t": "button",
+              "id": "s3",
+              "text": "12:00-13:00",
+              "variant": "secondary",
+              "caption": "Morgen, Mi 16. Dez."
+            }
+          ]
+        }
+      ]
+    },
+    "actions": [
+      {
+        "t": "button",
+        "id": "other",
+        "text": "Andere Zeit",
+        "variant": "secondary",
+        "grow": 1
+      },
+      {
+        "t": "button",
+        "id": "reserve",
+        "text": "18:00 reservieren",
+        "grow": 2
+      }
+    ]
+  }
+}

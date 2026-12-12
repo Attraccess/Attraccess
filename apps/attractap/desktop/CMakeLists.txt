@@ -251,9 +251,11 @@ set_tests_properties(attractap-real-api-controls-tests PROPERTIES
 file(GLOB ATTRACTAP_READER_TEST_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/tests/reader/*.cpp")
 add_executable(attractap-reader-workflow-tests ${ATTRACTAP_READER_TEST_SOURCES} tests/controlled-clock.cpp)
 target_link_libraries(attractap-reader-workflow-tests PRIVATE attractap-desktop-runtime)
+target_compile_definitions(attractap-reader-workflow-tests PRIVATE ATTRACTAP_UI_FIXTURES="${FIRMWARE_DIR}/tests/ui-fixtures")
 target_compile_options(attractap-reader-workflow-tests PRIVATE -Wall -Wextra -Wpedantic -UNDEBUG)
 add_test(NAME attractap-reader-workflow-tests COMMAND attractap-reader-workflow-tests)
 add_test(NAME attractap-reader-ui-tests COMMAND attractap-reader-workflow-tests --ui)
+add_test(NAME attractap-reader-plugin-screen-tests COMMAND attractap-reader-workflow-tests --plugin-screens)
 add_test(NAME attractap-reader-clock-journey-tests COMMAND attractap-reader-workflow-tests --with-clock)
 add_test(NAME attractap-reader-refused-card-tests COMMAND attractap-reader-workflow-tests --refused-card)
 add_test(NAME attractap-reader-display-name-tests COMMAND attractap-reader-workflow-tests --display-names)
@@ -284,6 +286,7 @@ set_property(TEST
     attractap-reader-workflow-tests
     attractap-reader-clock-journey-tests
     attractap-reader-ui-tests
+    attractap-reader-plugin-screen-tests
     attractap-reader-refused-card-tests
     attractap-reader-display-name-tests
     attractap-ota-interrupt-enrollment

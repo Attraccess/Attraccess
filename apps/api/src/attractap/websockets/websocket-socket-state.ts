@@ -3,7 +3,7 @@ import { ResourceFormAction } from '@attraccess/application-models';
 import type { SessionSecurityState } from '../security/session-security-state';
 import type { CardConversation } from './card-conversation.service';
 import type { BleCapabilityState } from './handlers/ble/ble-wire';
-import type { CardSessionState, UiSlotsState, UiStepState } from './handlers/ui/ui-socket-state';
+import type { CardSessionState, UiScreenState, UiSlotsState, UiStepState } from './handlers/ui/ui-socket-state';
 import type { AuditAuthenticationMethod as AuthenticationMethod } from '@attraccess/application-models';
 
 export interface AttractapMessageBaseData<TPayload = unknown> {
@@ -112,10 +112,15 @@ export enum AttractapEventType {
   UI_STEP_CANCEL = 'UI_STEP_CANCEL',
   UI_RENDER_REPORT = 'UI_RENDER_REPORT',
   CARD_SESSION_ENDED = 'CARD_SESSION_ENDED',
-  // Reserved for phase 7 (custom screens); no handlers, reader messages of these types are dropped.
+  // Plugin screens (ATT-1572), only for readers with capabilities.ui.screens. UI_SCREEN_OPEN is the answer to a tap: a
+  // new screenId opens a screen, a higher revision of the open one replaces its content in place.
+  /** Server → reader: { screenId, revision, owner, resourceId, cardSessionId, serverNowMs, title, back, body, actions? } */
   UI_SCREEN_OPEN = 'UI_SCREEN_OPEN',
+  /** Server → reader: { screenId | null, reason, notice? }; null answers a button of the resource page. */
   UI_SCREEN_CLOSE = 'UI_SCREEN_CLOSE',
+  /** Reader → server: { screenId, reason }; the reader closed the screen itself. */
   UI_SCREEN_DISMISSED = 'UI_SCREEN_DISMISSED',
+  /** Reader → server: { cardSessionId, seq, actionId, value?, screenId + revision | slot }; `seq` counts per connection. */
   UI_ACTION = 'UI_ACTION',
 
   // Plugin BLE transport (ATT-1033/ATT-1036). Wire contract, protocol v1 (handlers/ble/ble-wire.ts): only on the
@@ -411,5 +416,7 @@ export interface AuthenticatedWebSocket extends Omit<WebSocket, 'send'> {
     /** Open reader UI steps by stepId; discarded when the socket closes. */
     uiSteps?: Map<string, UiStepState>;
     uiSlots?: UiSlotsState;
+    /** The plugin screen on the reader and the tap being handled (ATT-1572). */
+    uiScreen?: UiScreenState;
   };
 }

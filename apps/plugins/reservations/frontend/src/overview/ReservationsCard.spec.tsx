@@ -1,8 +1,8 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { mockFetch, renderWithProviders, reservationFixture } from '../test-utils';
+import { berlin, bookingRoutes, mockFetch, renderWithProviders, reservationFixture } from '../test-utils';
 import { ReservationsCard } from './ReservationsCard';
 
 const rules = {
@@ -125,17 +125,95 @@ describe('ReservationsCard', () => {
     });
     renderWithProviders(<ReservationsCard resourceId={3} />);
     expect(await screen.findByText('Current booking')).toBeInTheDocument();
-    expect(screen.queryByText('Your next booking')).not.toBeInTheDocument();
+    expect(document.querySelectorAll('[data-cy^="reservations-own-booking-"]')).toHaveLength(1);
   });
 
-  it('labels a later booking as the next one', async () => {
-    mockFetch({
+  it('lists every own booking of the resource with its actions, nearest first', async () => {
+    const user = userEvent.setup();
+    const running = { startTime: berlin(9), endTime: berlin(11), endOnly: true, canEndEarly: true, canCancel: false };
+    const change = { id: 4, requestedAt: null, startTime: berlin(9, 18), endTime: berlin(10, 18) };
+    const calls = mockFetch({
+      ...bookingRoutes(),
       'GET /resources/3/availability': availability(),
-      'GET /resources/3/pending-decision': null,
-      'GET /mine': [reservationFixture({ resourceId: 3 })],
+      'GET /mine': [
+        reservationFixture({ id: 7, ...running }),
+        reservationFixture({
+          id: 8,
+          startTime: berlin(9, 17),
+          endTime: berlin(10, 17),
+          change,
+          canWithdrawChange: true,
+        }),
+      ],
+      'POST /7/end-early': reservationFixture(),
+      'POST /8/change/withdraw': reservationFixture(),
     });
     renderWithProviders(<ReservationsCard resourceId={3} />);
-    expect(await screen.findByText('Your next booking')).toBeInTheDocument();
+    const list = await screen.findByRole('list', { name: 'Your bookings' });
+    const [first, second] = within(list).getAllByRole('listitem');
+    expect(first).toHaveTextContent('Current booking');
+    expect(within(first).getByRole('button', { name: 'Change end time' })).toBeInTheDocument();
+    expect(second).not.toHaveTextContent('Current booking');
+    expect(second).toHaveTextContent('New time:');
+    expect(within(second).getByRole('button', { name: 'Change time' })).toBeInTheDocument();
+
+    await user.click(within(first).getByRole('button', { name: 'End now and free the rest' }));
+    expect(await screen.findByRole('alertdialog')).toHaveTextContent('End this booking now?');
+    await user.click(screen.getByRole('button', { name: 'End now' }));
+    await waitFor(() => expect(calls.some((call) => call.path === '/7/end-early')).toBe(true));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+
+    await user.click(within(list).getByRole('button', { name: 'Withdraw change' }));
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Withdraw change' }));
+    await waitFor(() =>
+      expect(calls.find((call) => call.path === '/8/change/withdraw')?.body).toEqual({ changeId: 4 }),
+    );
+  });
+
+  it('asks before cancelling, with the safe answer first', async () => {
+    const user = userEvent.setup();
+    const calls = mockFetch({
+      'GET /resources/3/availability': availability(),
+      'GET /mine': [reservationFixture({ startTime: berlin(9, 17), endTime: berlin(10, 17) })],
+    });
+    renderWithProviders(<ReservationsCard resourceId={3} />);
+    await user.click(await screen.findByRole('button', { name: 'Cancel booking' }));
+    const dialog = await screen.findByRole('alertdialog');
+    expect(dialog).toHaveTextContent("The time becomes free for everyone right away. This can't be undone.");
+    const [keep, cancel] = within(dialog).getAllByRole('button');
+    expect(keep).toHaveTextContent('Keep booking');
+    expect(cancel).toHaveTextContent('Cancel booking');
+    expect(cancel.className).toContain('danger');
+    await user.click(keep);
+    expect(calls.some((call) => call.method === 'POST')).toBe(false);
+  });
+
+  it('opens the change dialog for an own booking', async () => {
+    const user = userEvent.setup();
+    mockFetch({
+      ...bookingRoutes(),
+      'GET /resources/3/availability': availability(),
+      'GET /mine': [reservationFixture({ startTime: berlin(9, 17), endTime: berlin(10, 17) })],
+    });
+    renderWithProviders(<ReservationsCard resourceId={3} />);
+    await user.click(await screen.findByRole('button', { name: 'Change time' }));
+    expect(await screen.findByRole('dialog', { name: 'Change booking of Laser' })).toBeInTheDocument();
+  });
+
+  it('still opens the dialog at the booking limit, to make room there', async () => {
+    const user = userEvent.setup();
+    const canBook = { allowed: false, reason: 'USER_BOOKING_LIMIT' };
+    const own = reservationFixture({ startTime: berlin(9, 17), endTime: berlin(10, 17) });
+    mockFetch({
+      ...bookingRoutes({ canBook, ownBookings: [own] as never }),
+      'GET /resources/3/availability': availability({ canBook }),
+    });
+    renderWithProviders(<ReservationsCard resourceId={3} />);
+    await user.click(await screen.findByRole('button', { name: 'Reserve' }));
+    expect(await screen.findByText('You already have 1 booking')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Change time' }));
+    expect(await screen.findByRole('dialog', { name: 'Change booking of Laser' })).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText('You already have 1 booking')).not.toBeInTheDocument());
   });
 
   it('offers the Reserve button when booking is allowed', async () => {
@@ -171,6 +249,7 @@ describe('ReservationsCard', () => {
   it('names the resource in the booking title and resets the form after closing', async () => {
     const user = userEvent.setup();
     mockFetch({
+      ...bookingRoutes(),
       'GET /resources/3/availability': availability(),
       'GET /resources/3/pending-decision': null,
       'GET /api/resources/3': { id: 3, name: 'Laser' },
@@ -179,40 +258,42 @@ describe('ReservationsCard', () => {
     await user.click(await screen.findByRole('button', { name: 'Reserve' }));
     const dialog = await screen.findByRole('dialog');
     await waitFor(() => expect(dialog).toHaveTextContent('Reserve Laser'));
-    expect(dialog).toHaveTextContent('Your booking is confirmed immediately.');
+    expect(await screen.findByText('Your booking is confirmed immediately.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
-    const date = () => document.querySelector<HTMLInputElement>('[data-cy="reservations-booking-date"]');
-    const initial = date()?.value;
-    fireEvent.change(date() as HTMLInputElement, { target: { value: '2031-01-01' } });
-    expect(date()?.value).toBe('2031-01-01');
+    await user.click(screen.getByRole('radio', { name: /^Later today/ }));
+    await user.type(screen.getByRole('textbox', { name: 'Note (optional)' }), 'Signs');
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     await user.click(screen.getByRole('button', { name: 'Reserve' }));
-    await screen.findByRole('dialog');
-    expect(date()?.value).toBe(initial);
+    expect(await screen.findByRole('radio', { name: /^Next free/ })).toBeChecked();
+    expect(screen.getByRole('textbox', { name: 'Note (optional)' })).toHaveValue('');
   });
 
   it('opens the booking form with check-in rules and the approval notice', async () => {
     const user = userEvent.setup();
     mockFetch({
+      ...bookingRoutes({ approvalRequired: true }),
       'GET /resources/3/availability': availability({ rules: { ...rules, approvalRequired: true } }),
       'GET /resources/3/pending-decision': null,
     });
     renderWithProviders(<ReservationsCard resourceId={3} />);
     await user.click(await screen.findByRole('button', { name: 'Reserve' }));
     const dialog = await screen.findByRole('dialog');
-    expect(dialog).toHaveTextContent('A manager has to approve this booking');
+    expect(await screen.findByText(/A manager has to approve this booking/)).toBeInTheDocument();
     expect(dialog).toHaveTextContent('15 min before the start until 15 min after it');
-    expect(screen.getByRole('button', { name: 'Request reservation' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /^Request 11:00/ })).toBeEnabled();
   });
 
   it('words the check-in window without "0 min before" when early check-in is off', async () => {
     const user = userEvent.setup();
-    mockFetch({ 'GET /resources/3/availability': availability({ rules: { ...rules, earlyCheckInMinutes: 0 } }) });
+    mockFetch({
+      ...bookingRoutes(),
+      'GET /resources/3/availability': availability({ rules: { ...rules, earlyCheckInMinutes: 0 } }),
+    });
     renderWithProviders(<ReservationsCard resourceId={3} />);
     await user.click(await screen.findByRole('button', { name: 'Reserve' }));
     const dialog = await screen.findByRole('dialog');
-    expect(dialog).toHaveTextContent('from the start until 15 min after it');
+    await waitFor(() => expect(dialog).toHaveTextContent('from the start until 15 min after it'));
     expect(dialog).not.toHaveTextContent('0 min before');
   });
 });

@@ -28,6 +28,11 @@ technischen Vertrag für Plugin-Entwickler finden Sie unter
   Liste ohne Anmeldung). Die Sitzungszusammenfassung nach einem Stopp zeigt keine Fußleiste und damit keine Uhr,
   außer solange eine Frage des Plugins (zum Beispiel behalten oder freigeben) darüber offen ist. So lässt sich
   „Check-in bis 21:20“ auf jetzt beziehen. Kennt der Reader die Zeit noch nicht, zeigt er keine Uhr.
+- **Schaltflächen und Bildschirme:** Ein Plugin kann auf der Ressourcenseite unter Start und Stopp Schaltflächen
+  anbieten und eigene Bildschirme öffnen, zum Beispiel um
+  [eine Maschine zu reservieren](attractap/using-the-reader.md#eine-maschine-reservieren). Sie erscheinen nur, solange
+  eine Karte angemeldet ist. Der Server bestimmt jeden Bildschirm und prüft jeden Tipp; ein veralteter Bildschirm kann
+  daher nichts auslösen, was nicht mehr erlaubt ist. Beim Abmelden schließt er sich.
 - **Bestätigung vor dem Start:** Der Reader zeigt die Frage des Plugins, zum Beispiel „Diese Maschine ist um 14:00
   reserviert. Trotzdem starten?“, mit **Abbrechen** und **Start**. Abbrechen oder Warten, bis die Frage
   verschwindet (nach etwa einer Minute), startet nichts; der Reader kehrt zur Ressource zurück. In der Web-App
@@ -67,11 +72,11 @@ keine Zeit.
 
 ## Welche Reader was anzeigen können
 
-| Reader                             | Hinweise auf dem Bildschirm | Uhr in der Fußleiste und Status auf dem Sperrbildschirm | Bestätigung vor dem Start                 | Abgelehnter Start             | Frage nach dem Stopp   |
-| ---------------------------------- | --------------------------- | ------------------------------------------------------- | ----------------------------------------- | ----------------------------- | ---------------------- |
-| Attractap Touch, aktuelle Firmware | ja                          | ja                                                      | auf dem Bildschirm                        | Begründung auf dem Bildschirm | ja                     |
-| Attractap Lite (nur LEDs)          | nein                        | nein                                                    | zweites Auflegen der Karte, falls erlaubt | rotes Blinken                 | nein (Standardantwort) |
-| Attractap Touch, ältere Firmware   | nein                        | nein                                                    | nein (siehe unten)                        | allgemeiner Fehler            | nein (Standardantwort) |
+| Reader                             | Hinweise auf dem Bildschirm | Schaltflächen und Bildschirme | Uhr in der Fußleiste und Status auf dem Sperrbildschirm | Bestätigung vor dem Start                 | Abgelehnter Start             | Frage nach dem Stopp   |
+| ---------------------------------- | --------------------------- | ----------------------------- | ------------------------------------------------------- | ----------------------------------------- | ----------------------------- | ---------------------- |
+| Attractap Touch, aktuelle Firmware | ja                          | ja, ab 2.20.0                 | ja                                                      | auf dem Bildschirm                        | Begründung auf dem Bildschirm | ja                     |
+| Attractap Lite (nur LEDs)          | nein                        | nein                          | nein                                                    | zweites Auflegen der Karte, falls erlaubt | rotes Blinken                 | nein (Standardantwort) |
+| Attractap Touch, ältere Firmware   | nein                        | nein                          | nein                                                    | nein (siehe unten)                        | allgemeiner Fehler            | nein (Standardantwort) |
 
 Die Uhr in der Fußleiste und den Status auf dem Sperrbildschirm zeigt nur der Attractap Touch mit aktueller
 Firmware; Lite hat keinen Bildschirm, und ältere Firmware zeigt beides nicht.
@@ -101,12 +106,12 @@ Plugins können LEDs und Töne nicht direkt steuern.
 
 - **Ressourceneinstellungen → Reader-Anzeige:**
   - **Reader ohne Bildschirm**, siehe oben.
-  - Pro Plugin: **Widgets auf Readern anzeigen** (die Hinweise des Plugins zu dieser Ressource) und **Wenn die
+  - Pro Plugin: **Widgets auf Readern anzeigen** (Hinweise, Schaltflächen und Bildschirme des Plugins zu dieser Ressource) und **Wenn die
     Prüfung des Plugins fehlschlägt**. „Start blockieren“ (empfohlen) hält die Maschine geschlossen, solange das
     Plugin einen Start nicht prüfen kann. „Start erlauben“ lässt trotzdem starten; jeder solche Start wird im
     Audit-Log festgehalten.
-- **Reader-Editor → Tab „Reader-Anzeige“:** **Plugin-Widgets auf diesem Reader anzeigen**. Hinweise erscheinen
-  nur, wenn dieser Schalter und der Schalter der Ressource an sind. Dieser Tab speichert sofort, nicht mit dem
+- **Reader-Editor → Tab „Reader-Anzeige“:** **Plugin-Widgets auf diesem Reader anzeigen**. Hinweise,
+  Schaltflächen und Bildschirme erscheinen nur, wenn dieser Schalter und der Schalter der Ressource an sind. Dieser Tab speichert sofort, nicht mit dem
   Speichern-Button des Editors.
 - Derselbe Tab listet, **was Plugins auf diesem Reader anzeigen**, pro Plugin und Ressource: **Angezeigt**, **Als
   einfacher Text angezeigt** (der Reader kann das Layout des Plugins nicht darstellen und zeigt stattdessen dessen

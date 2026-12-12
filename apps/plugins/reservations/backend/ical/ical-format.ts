@@ -55,6 +55,8 @@ export interface IcalEvent {
   summary: string;
   description?: string;
   status: 'CONFIRMED' | 'TENTATIVE';
+  /** Raised with every change of the booking, so calendar apps replace the entry they know. */
+  sequence?: number;
 }
 
 export interface IcalCalendar {
@@ -83,6 +85,7 @@ export function buildCalendar(calendar: IcalCalendar): string {
       `DTSTAMP:${formatUtc(event.stamp)}`,
       `DTSTART:${formatUtc(event.start)}`,
       `DTEND:${formatUtc(event.end)}`,
+      ...(event.sequence ? [`SEQUENCE:${event.sequence}`] : []),
       `SUMMARY:${escapeText(event.summary)}`,
       ...(event.description ? [`DESCRIPTION:${escapeText(event.description)}`] : []),
       `STATUS:${event.status}`,

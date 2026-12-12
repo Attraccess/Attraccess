@@ -198,6 +198,11 @@ public:
     void setUiStepCancelCallback(std::function<void(const std::string &)> callback) { uiStepCancelCallback = callback; }
     void setUiSlotsChangedCallback(std::function<void()> callback) { uiSlotsChangedCallback = callback; }
     void sendUiStepResult(const char *stepId, const char *action);
+    void setUiScreenOpenCallback(std::function<void(ui::ScreenRecord *)> callback) { uiScreenOpenCallback = callback; }
+    void setUiScreenCloseCallback(std::function<void(const UiScreenClose &)> callback) { uiScreenCloseCallback = callback; }
+    void setUiScreenResetCallback(std::function<void()> callback) { uiScreenResetCallback = callback; }
+    bool sendUiAction(const ui::PluginTap &tap); // false when it could not be sent
+    void sendUiScreenDismissed(const char *screenId, const char *reason);
     void reportUiSkip(JsonObjectConst payload, const char *reason); // UI_SLOT_UPDATE contribution skipped, paced
     void clearUiSlots(); // drops all plugin slot content (disconnect, reconnect)
     void endCardSession(); // tells the server the card session is over (sign-out or timeout)
@@ -283,6 +288,7 @@ private:
     void onUiSlotUpdate(JsonObject data);
     void onUiStepRequest(JsonObject data);
     void onUiStepCancel(JsonObject data);
+    void onUiScreenEvent(const char *type, JsonObjectConst payload);
 
     void onUsageStats(JsonObject data);
 

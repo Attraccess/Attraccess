@@ -401,8 +401,7 @@ void API::dispatchIncomingEvent(const char *eventType, uint32_t requestId)
     }
     else if (strncmp(eventType, "UI_", 3) == 0)
     {
-        // Reserved phase 7 types (custom screens) and anything newer: acked, otherwise ignored.
-        logger.debug("Ignoring unsupported UI event");
+        this->onUiScreenEvent(eventType, inboundDoc["data"]["payload"].as<JsonObjectConst>());
     }
     else
     {

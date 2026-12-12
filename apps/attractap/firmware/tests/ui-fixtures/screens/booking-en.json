@@ -1,0 +1,63 @@
+{
+  "name": "booking-en",
+  "kind": "screen",
+  "verdict": "accept",
+  "note": "",
+  "payload": {
+    "screenId": "scrAAAAAAAAAAAAAAAAAAA",
+    "revision": 1,
+    "resourceId": 1,
+    "owner": "reservations",
+    "cardSessionId": "cs-1",
+    "serverNowMs": 1797340320000,
+    "title": "Your booking",
+    "back": "close",
+    "body": {
+      "t": "col",
+      "c": [
+        {
+          "t": "text",
+          "text": "Laser cutter",
+          "style": "small"
+        },
+        {
+          "t": "text",
+          "text": "14:00-15:00",
+          "style": "display"
+        },
+        {
+          "t": "text",
+          "text": "Thu 17 Dec (1 h)",
+          "style": "large"
+        },
+        {
+          "t": "badge",
+          "text": "Confirmed",
+          "tone": "success"
+        },
+        {
+          "t": "text",
+          "text": "Check in from 13:45 to 14:15 by starting the machine.",
+          "style": "small"
+        },
+        {
+          "t": "spacer",
+          "fill": true
+        },
+        {
+          "t": "button",
+          "id": "change",
+          "text": "Change time"
+        }
+      ]
+    },
+    "actions": [
+      {
+        "t": "button",
+        "id": "cancel",
+        "text": "Cancel booking",
+        "variant": "secondary"
+      }
+    ]
+  }
+}

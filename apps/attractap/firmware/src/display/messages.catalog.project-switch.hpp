@@ -3,7 +3,7 @@
 #include "messages.catalog.maintenance.hpp"
 
 // Texts for switching the project of a running session (ATT-1421). They follow the maintenance request texts in the
-// Message enum, in this order, and close it; the stop refusal texts of ATT-1459 come last.
+// Message enum, in this order; the stop refusal texts of ATT-1459 come last.
 namespace FirmwareI18n {
 inline constexpr Entry projectSwitchCatalog[] = {
     {Message::ChangeProject, "Projekt wechseln", "Change project"},
@@ -38,11 +38,4 @@ inline constexpr Entry projectSwitchCatalog[] = {
     // A project switch whose session was changed elsewhere before its forms were sent.
     {Message::ErrorSwitchSessionChanged, "Ihre Sitzung wurde inzwischen geändert.", "Your session was changed meanwhile."},
 };
-static_assert(sizeof(catalog) / sizeof(Entry) + sizeof(cardRelayCatalog) / sizeof(Entry) +
-                      sizeof(networkStatusCatalog) / sizeof(Entry) + sizeof(sessionUsersCatalog) / sizeof(Entry) +
-                      sizeof(btSetupCatalog) / sizeof(Entry) + sizeof(sessionDurationCatalog) / sizeof(Entry) +
-                      sizeof(formImagesCatalog) / sizeof(Entry) + sizeof(secureConversionCatalog) / sizeof(Entry) +
-                      sizeof(maintenanceCatalog) / sizeof(Entry) + sizeof(projectSwitchCatalog) / sizeof(Entry) ==
-                  static_cast<size_t>(Message::Count),
-              "every firmware message needs a catalog entry, in enum order");
 } // namespace FirmwareI18n

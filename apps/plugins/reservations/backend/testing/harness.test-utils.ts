@@ -8,14 +8,19 @@ import {
 } from '@attraccess/plugins-backend-sdk';
 import { reservationsStorage, tablesOf } from '../storage';
 import type { ReservationRow, ReservationWhere } from '../storage/reservation-table';
+import { BookingOptionsService } from '../booking-options/booking-options.service';
 import { AccessService } from '../reservations/access.service';
 import type { ReservationActor } from '../reservations/actor';
 import { VisibilityService } from '../ical/visibility.service';
+import { ReservationChangeService } from '../reservations/change.service';
+import { ChangeRequestStore } from '../reservations/change-request.store';
 import type { DirectoryService } from '../reservations/directory.service';
 import type { ReservationNotifier } from '../reservations/notifier';
+import { OccupancyService } from '../reservations/occupancy';
 import { ReservationQueryService } from '../reservations/reservation-query.service';
 import { ReservationService } from '../reservations/reservation.service';
 import { ReservationStore } from '../reservations/reservation.store';
+import { SlotCheckService } from '../reservations/slot-check.service';
 import { GlobalSettingsService } from '../settings/global-settings.service';
 import { ResourceSettingsService } from '../settings/resource-settings.service';
 import { SettingsAdminService } from '../settings/settings-admin.service';
@@ -104,6 +109,10 @@ export async function createHarness(options: { share?: { memory: InMemoryPluginS
     onCancelled: jest.fn(),
     onEndedEarly: jest.fn(),
     onRemoved: jest.fn(),
+    onChanged: jest.fn(),
+    onChangeRequested: jest.fn(),
+    onChangeRejected: jest.fn(),
+    onChangeClosed: jest.fn(),
   } satisfies ReservationNotifier;
 
   // Like the host: a principal with effectivePermissions (a request's user) only uses the permissions inside that
@@ -176,7 +185,7 @@ export async function createHarness(options: { share?: { memory: InMemoryPluginS
   } as unknown as PluginContext;
 
   const directory = {
-    getResource: async (id: number) => (knownResources.has(id) ? { id, name: `Resource ${id}` } : null),
+    getResource: async (id: number) => (knownResources.has(id) ? { id, name: `Resource ${id}`, isDoor: false } : null),
     getResourceNames: async (ids: number[]) => new Map(ids.map((id) => [id, `Resource ${id}`])),
     // Like the real lookup: an unknown (deleted) resource reads as limit 1, or as null where the caller asks.
     getSessionLimit: async (id: number) => (knownResources.has(id) ? (state.limits.get(id) ?? 1) : 1),
@@ -193,6 +202,9 @@ export async function createHarness(options: { share?: { memory: InMemoryPluginS
 
   const clock = () => now;
   const store = new ReservationStore(context);
+  const changeRequests = new ChangeRequestStore(context);
+  const occupancy = new OccupancyService(store, changeRequests);
+  const slots = new SlotCheckService(context, occupancy, directory);
   const settings = new ResourceSettingsService(context);
   const globalSettings = new GlobalSettingsService(context);
   const access = new AccessService(context);
@@ -206,6 +218,22 @@ export async function createHarness(options: { share?: { memory: InMemoryPluginS
     visibility,
     notifier,
     clock,
+    changeRequests,
+    occupancy,
+    slots,
+  );
+  const changes = new ReservationChangeService(
+    context,
+    reservations,
+    store,
+    changeRequests,
+    settings,
+    globalSettings,
+    access,
+    visibility,
+    slots,
+    notifier,
+    clock,
   );
   const queries = new ReservationQueryService(
     context,
@@ -217,6 +245,20 @@ export async function createHarness(options: { share?: { memory: InMemoryPluginS
     reservations,
     clock,
     visibility,
+    changeRequests,
+    occupancy,
+  );
+  const bookingOptions = new BookingOptionsService(
+    context,
+    settings,
+    globalSettings,
+    directory,
+    occupancy,
+    store,
+    reservations,
+    queries,
+    access,
+    clock,
   );
   const admin = new SettingsAdminService(settings, globalSettings, reservations, access, directory);
   await globalSettings.setTimezone('Europe/Berlin');
@@ -253,7 +295,11 @@ export async function createHarness(options: { share?: { memory: InMemoryPluginS
     globalSettings,
     access,
     reservations,
+    changes,
+    changeRequests,
+    occupancy,
     queries,
+    bookingOptions,
     admin,
     directory,
     visibility,

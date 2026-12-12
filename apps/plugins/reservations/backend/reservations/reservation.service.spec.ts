@@ -249,7 +249,7 @@ describe('ReservationService', () => {
       const pending = await book();
       expect(pending.status).toBe('pending');
       expect(h.notifier.onPending).toHaveBeenCalledTimes(1);
-      const approved = await h.reservations.approve(manager, pending.id, 'ok');
+      const approved = await h.reservations.approve(manager, pending.id, { reason: 'ok' });
       expect(approved).toMatchObject({ status: 'confirmed', decidedBy: 99, decisionReason: 'ok' });
       expect(approved.decidedAt).toBeInstanceOf(Date);
       expect(h.notifier.onConfirmed).toHaveBeenCalledWith(expect.anything(), { viaApproval: true });
@@ -258,7 +258,7 @@ describe('ReservationService', () => {
 
     it('rejects with reason and notifies the holder', async () => {
       const pending = await book();
-      const rejected = await h.reservations.reject(manager, pending.id, 'no');
+      const rejected = await h.reservations.reject(manager, pending.id, { reason: 'no' });
       expect(rejected).toMatchObject({ status: 'rejected', decisionReason: 'no' });
       expect(h.notifier.onRejected).toHaveBeenCalled();
       expect(await codeOf(h.reservations.approve(manager, pending.id))).toBe('NOT_PENDING');
@@ -277,7 +277,9 @@ describe('ReservationService', () => {
       const text = (char: string) => char.repeat(MAX_TEXT_LENGTH);
       const pending = await book(alice, [8, 9], 1, `${text('n')}cut`);
       expect(pending.note).toBe(text('n'));
-      expect(await h.reservations.reject(manager, pending.id, text('r'))).toMatchObject({ decisionReason: text('r') });
+      expect(await h.reservations.reject(manager, pending.id, { reason: text('r') })).toMatchObject({
+        decisionReason: text('r'),
+      });
       const other = await book(alice, [10, 11]);
       expect(await h.reservations.cancel(alice, other.id, text('c'))).toMatchObject({ cancelReason: text('c') });
       expect((await h.store.findById(pending.id))?.note).toBe(text('n'));
@@ -430,6 +432,8 @@ describe('ReservationService', () => {
     it('transitions exactly once', async () => {
       await h.enable(1, { approvalRequired: true });
       const pending = await book();
+      expect(await h.reservations.markExpired(pending.id)).toBe(false); // not started yet, or moved meanwhile
+      h.setNow('2026-06-02T08:00:00Z');
       expect(await h.reservations.markExpired(pending.id)).toBe(true);
       expect(await h.reservations.markExpired(pending.id)).toBe(false);
       await h.enable(1, { approvalRequired: false });
@@ -437,6 +441,8 @@ describe('ReservationService', () => {
       expect(await h.reservations.markCheckedIn(confirmed.id, 5, at('2026-06-02T10:00:00'))).toBe(true);
       expect(await h.reservations.markCheckedIn(confirmed.id, 6, at('2026-06-02T10:01:00'))).toBe(false);
       const unchecked = await book(alice, [12, 13]);
+      expect(await h.reservations.markNoShow(unchecked.id)).toBe(false);
+      h.setNow('2026-06-02T12:15:00Z');
       expect(await h.reservations.markNoShow(unchecked.id)).toBe(true);
       expect(await h.reservations.markNoShow(unchecked.id)).toBe(false);
       expect(h.audit.record).toHaveBeenCalledWith(expect.objectContaining({ action: 'reservations.expired' }));
@@ -598,6 +604,7 @@ describe('ReservationService', () => {
     it('tells the host when the scheduler moves a booking (no-show)', async () => {
       await h.enable(2);
       const booking = await book(alice, [8, 9], 2);
+      h.setNow('2026-06-02T08:15:00Z');
       expect(await invalidatedBy(() => h.reservations.markNoShow(booking.id))).toEqual([{ resourceId: 2 }]);
       expect(await invalidatedBy(() => h.reservations.markNoShow(booking.id))).toEqual([]);
     });
@@ -670,6 +677,7 @@ describe('ReservationService', () => {
       await h.reservations.reject(manager, other.id);
       expect(readers()).toHaveLength(2);
       const third = await book(bob, [12, 13]);
+      h.setNow('2026-06-02T12:15:00Z');
       await h.reservations.markExpired(third.id);
       expect(readers()).toHaveLength(3);
       await h.reservations.markNoShow(pending.id);

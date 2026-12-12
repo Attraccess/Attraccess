@@ -409,6 +409,43 @@ time.
 Compatibility: an older reader never announces the capability and gets none of the list fields; an older server sends
 none of them, so the reader offers no switch. `mode` has no default; the payload without it was never released.
 
+## Plugin screens and buttons (2.20.0)
+
+Server plugins can put buttons on the resource page and show screens of their own on the Touch and Touch V2 readers
+(ATT-1572). The server sends what to show, the reader draws it and reports taps; it decides nothing itself. The
+contract is `libs/plugins-backend-sdk/src/lib/reader-ui-screen.ts`, mirrored in `src/display/ui/ui_screen_schema.hpp`.
+The reader announces it with `capabilities.ui.screens: {"version": 1}` and the slot `resource.details.actions`. Lite
+and the BLE bridge announce neither.
+
+| Message               | Direction        | Payload                                                                                                                                                                                  |
+| --------------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `UI_SCREEN_OPEN`      | server to reader | `screenId`, `revision`, `resourceId`, `owner`, `cardSessionId`, `serverNowMs`, `title`, `back` (`action` or `close`), `body`, optional `actions` (at most 2 buttons)                         |
+| `UI_SCREEN_CLOSE`     | server to reader | `screenId` (`null`: the answer to a button on the resource page), `reason`, optional `notice` (`text`, `tone`)                                                                           |
+| `UI_ACTION`           | reader to server | `cardSessionId`, `seq`, `actionId`, optional `value`, and `screenId` with `revision` or `slot` (`resourceId`, `slot`, `owner`, `key`, `revision`)                                             |
+| `UI_SCREEN_DISMISSED` | reader to server | `screenId`, `reason`: `back`, `replaced`, `timeout`, `signed-out`, `unrenderable` or `no-answer`                                                                                         |
+
+The reader acknowledges the messages of the server with `ACK_<TYPE>` and the same `messageId`, also when it ignores them.
+
+- **Opening.** A screen is only ever the answer to a tap by the user who is signed in now. One for another card session
+  is ignored, one nobody waits for any more is answered with `UI_SCREEN_DISMISSED`. The same `screenId` with a higher
+  `revision` replaces the content in place; a lower or equal one changes nothing.
+- **Taps.** One at a time: the tapped control looks busy and the page is locked until the next revision or the close
+  arrives. `seq` counts from 1 on every connection. Without an answer for 6 seconds the reader closes the screen, says
+  so and reports `no-answer`.
+- **Back** belongs to the reader. With `back: "action"` it sends the action `_back`, otherwise it closes the screen.
+  While an answer is awaited it always closes.
+- **Sign-in.** Every touch restarts the 30 s countdown as on other pages. The screen closes when the sign-in ends and
+  when the connection is lost. Firmware updates, questions of other plugins (`UI_STEP_REQUEST`) and every other page of
+  the reader win over a plugin screen, which is then reported as `replaced`.
+- **Memory.** The calendar and the timeline are one LVGL object each that draws itself. A page is only built while the
+  LVGL pool keeps its 32 KB reserve (`ui::poolHasRoomForScreen`); otherwise the user gets a message and the server
+  `unrenderable`. `tests/lvgl-memory` measures the pages.
+
+`src/display/ui/ui_screen_flow.hpp` holds the rules for taps and answers, `ui_screen_record.cpp` the parser,
+`ui_screen_builder.cpp` the drawing and `src/application/application_plugin_screen.cpp` connects them. The payloads in
+`tests/ui-fixtures/screens` are drawn by `tests/display-theme/plugin_screens.cpp`; with a directory as argument it writes
+every page as a 480 x 480 RGBA file.
+
 ## Ending a session (ATT-1450)
 
 A display reader names the session a stop is meant for. For the card holder's own session that is `ownUsageId` at the
@@ -1088,7 +1125,7 @@ pixels (480 x 480, origin top left as shown on screen).
 
 | Topic                     | Payload (besides `authCode`)                                                                          | Reply                                                                                                 |
 | ------------------------- | ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `ui.widgets.get`          | —                                                                                                     | `{"screen","width","height","widgets":[...]}`                                                         |
+| `ui.widgets.get`          | —                                                                                                     | `{"screen","width","height","widgets":[...],"pluginScreen"}`                                          |
 | `ui.widgets.tap`          | `text`, optional `match` (`exact`/`contains`), `index` (default 0), `holdMs` (default 60)             | `{"success":true,"widget":{...}}`                                                                     |
 | `ui.touch.tap`            | `x`, `y`, optional `holdMs` (1-60000, default 60)                                                     | `{"success":true}`                                                                                    |
 | `ui.touch.press`          | `x`, `y`, optional `holdMs`; without it the finger stays down until `ui.touch.release` (at most 60 s) | `{"success":true}` once pressed or, with `holdMs`, released                                           |
@@ -1147,6 +1184,11 @@ widget whose text matches: `exact` (default) means one label text or the joined
 text equals `text`, also after removing LVGL symbol icons (Unicode private-use
 glyphs, so `Reboot` matches `"\uf011 Reboot"`; icon-only keys such as backspace
 `"\uf55a"` match their glyph); `contains` searches the joined text.
+
+While a plugin screen shows, `pluginScreen` names it: `{"screenId","revision","owner","title","waiting"}`, where
+`waiting` is true until the answer to a tap arrives. `calendar` and `timeline` give the area (`x`, `y`, `w`, `h`) of
+these two, whose days and minutes are no widgets; tap them with `ui.touch.tap`. Signed-in users' plugin buttons on the
+resource page are ordinary widgets.
 
 ```text
 CMND ui.widgets.tap {"authCode":"4711","text":"Start"}

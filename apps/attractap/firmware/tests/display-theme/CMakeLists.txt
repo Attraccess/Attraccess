@@ -93,7 +93,13 @@ add_executable(display-theme-host
     "${FIRMWARE_DIR}/src/display/screens/forms/editor.cpp"
     "${FIRMWARE_DIR}/src/display/screens/forms/imageField.cpp"
     "${FIRMWARE_DIR}/src/display/screens/resourceDetails/resourceDetailsUiSlots.cpp"
+    "${FIRMWARE_DIR}/src/display/screens/resourceDetails/resourceDetailsPluginActions.cpp"
     "${FIRMWARE_DIR}/src/display/ui/ui_builder.cpp"
+    "${FIRMWARE_DIR}/src/display/ui/ui_calendar.cpp"
+    "${FIRMWARE_DIR}/src/display/ui/ui_plugin_button.cpp"
+    "${FIRMWARE_DIR}/src/display/ui/ui_screen_builder.cpp"
+    "${FIRMWARE_DIR}/src/display/ui/ui_screen_draw.cpp"
+    "${FIRMWARE_DIR}/src/display/ui/ui_timeline.cpp"
     "${FIRMWARE_DIR}/src/display/ui/ui_slot_cache.cpp"
     "${FIRMWARE_DIR}/src/display/ui/ui_slots.cpp"
     ${ATTRACTAP_LATIN1_FONTS}
@@ -135,3 +141,30 @@ add_executable(resource-introducers-parser resource_introducers_test.cpp "${FIRM
 target_include_directories(resource-introducers-parser PRIVATE "${FIRMWARE_DIR}/src")
 target_link_libraries(resource-introducers-parser PRIVATE ArduinoJson)
 add_test(NAME resource-introducers-parser COMMAND resource-introducers-parser)
+
+# Plugin screens from the shared JSON fixtures (ATT-1572), with the production parser and real ArduinoJson.
+add_executable(plugin-screens-host plugin_screens.cpp
+    "${FIRMWARE_DIR}/src/display/theme.cpp"
+    "${FIRMWARE_DIR}/src/display/screens/pluginScreen/pluginScreen.cpp"
+    "${FIRMWARE_DIR}/src/display/ui/ui_builder.cpp"
+    "${FIRMWARE_DIR}/src/display/ui/ui_calendar.cpp"
+    "${FIRMWARE_DIR}/src/display/ui/ui_plugin_button.cpp"
+    "${FIRMWARE_DIR}/src/display/ui/ui_record.cpp"
+    "${FIRMWARE_DIR}/src/display/ui/ui_screen_builder.cpp"
+    "${FIRMWARE_DIR}/src/display/ui/ui_screen_draw.cpp"
+    "${FIRMWARE_DIR}/src/display/ui/ui_screen_record.cpp"
+    "${FIRMWARE_DIR}/src/display/ui/ui_slot_cache.cpp"
+    "${FIRMWARE_DIR}/src/display/ui/ui_slots.cpp"
+    "${FIRMWARE_DIR}/src/display/ui/ui_timeline.cpp"
+    ${ATTRACTAP_LATIN1_FONTS})
+# ArduinoJson before `shims`, which has a stand-in of the same name.
+target_include_directories(plugin-screens-host BEFORE PRIVATE "${arduinojson_SOURCE_DIR}/src" shims "${FIRMWARE_DIR}/src")
+target_compile_definitions(plugin-screens-host PRIVATE
+    UI_SCREEN_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../ui-fixtures/screens")
+target_compile_options(plugin-screens-host PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:-Wall;-Wextra>")
+target_link_libraries(plugin-screens-host PRIVATE lvgl::lvgl)
+# Both renderers compile the generated fonts: generate them once, not in each target at the same time.
+add_custom_target(latin1-fonts DEPENDS ${ATTRACTAP_LATIN1_FONTS})
+add_dependencies(display-theme-host latin1-fonts)
+add_dependencies(plugin-screens-host latin1-fonts)
+add_test(NAME plugin-screens-host COMMAND plugin-screens-host)

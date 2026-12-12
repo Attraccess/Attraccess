@@ -11,6 +11,7 @@ export * from './lib/plugin-storage';
 export * from './lib/plugin-host-data';
 export * from './lib/semver';
 export * from './lib/reader-ui';
+export * from './lib/reader-ui-screen';
 export * from './lib/plugin-notifications';
 export * from './lib/plugin-resource-access';
 export * from './lib/plugin-resource-visibility';

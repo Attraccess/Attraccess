@@ -26,6 +26,7 @@ import { WebsocketService } from '../../websocket.service';
 import { ReaderActiveUsageService } from '../../reader-active-usage.service';
 import { CardSessionService } from './card-session.service';
 import { UiSlotRateLimiter } from './ui-rate-limiter';
+import { isScreenMessageSuperseded } from './ui-screen-retries';
 import { collectContributions, pendingKey, skipProvider, type Collected, type Desired } from './ui-slot-contributions';
 import { contributionKey, type UiContributionRecord, type UiSlotsState } from './ui-socket-state';
 
@@ -58,6 +59,7 @@ export class UiSlotService implements OnModuleInit {
   private readonly logger = new Logger(UiSlotService.name);
   /** Public slots use the reader language (D18); null until read or changed. */
   private defaultLanguage: 'en' | 'de' | null = null;
+  private readonly synced: ((socket: AuthenticatedWebSocket) => void)[] = [];
 
   constructor(
     private readonly registry: ReaderUiRegistry,
@@ -82,6 +84,34 @@ export class UiSlotService implements OnModuleInit {
     this.cleanup(socket);
     socket.state.uiSlots = this.freshState(validateReaderUiCapabilities(rawUi));
     await this.sync(socket);
+  }
+
+  /** Runs after every sync: rights, switches or plugins may have changed. */
+  onSynced(listener: (socket: AuthenticatedWebSocket) => void): void {
+    this.synced.push(listener);
+  }
+
+  /** Whether a plugin may show anything for a resource on this reader right now. */
+  async mayShow(socket: AuthenticatedWebSocket, plugin: string, resourceId: number): Promise<boolean> {
+    const state = socket.state?.uiSlots;
+    if (!state || socket.readerId == null || this.readerSkipReason(state.capabilities, socket.readerId)) return false;
+    if (!(await this.resourceIdsOf(socket.readerId, state)).includes(resourceId)) return false;
+    const widgets = await this.settings.widgetToggles(socket.readerId, [resourceId]);
+    return widgets.readerEnabled && !widgets.disabled.has(`${resourceId}|${plugin}`);
+  }
+
+  /** The plugin buttons on a resource page that a tap names, while they show for this card session. */
+  actionSlot(socket: AuthenticatedWebSocket, raw: unknown, cardSessionId: string): UiContributionRecord | null {
+    const named = (raw ?? {}) as Record<string, unknown>;
+    if (named['slot'] !== READER_UI_SLOTS.RESOURCE_DETAILS_ACTIONS) return null;
+    const ckey = contributionKey(
+      Number(named['resourceId']),
+      READER_UI_SLOTS.RESOURCE_DETAILS_ACTIONS,
+      String(named['owner']),
+      String(named['key']),
+    );
+    const record = socket.state?.uiSlots?.contributions.get(ckey);
+    return record?.sent && record.cardSessionId === cardSessionId ? record : null;
   }
 
   cleanup(socket: AuthenticatedWebSocket): void {
@@ -235,6 +265,7 @@ export class UiSlotService implements OnModuleInit {
         state.resync = false;
         await this.syncOnce(socket, state);
       } while (state.resync);
+      this.synced.forEach((listener) => listener(socket));
     } catch (error) {
       this.logger.warn(`Slot sync failed for reader ${socket.readerId}: ${(error as Error).message}`);
     } finally {
@@ -469,12 +500,12 @@ export class UiSlotService implements OnModuleInit {
   }
 }
 
-/** Gateway retry loop: a pending UI_SLOT_UPDATE retry is dropped once a newer revision of the same contribution exists. */
+/** Gateway retry loop: a pending retry is dropped once newer content for the same contribution or screen exists. */
 export function isUiMessageSuperseded(
   socket: AuthenticatedWebSocket,
   message: { data: { type: string; payload?: Record<string, unknown> } },
 ): boolean {
-  if (message.data.type !== AttractapEventType.UI_SLOT_UPDATE) return false;
+  if (message.data.type !== AttractapEventType.UI_SLOT_UPDATE) return isScreenMessageSuperseded(socket, message.data);
   const p = message.data.payload ?? {};
   const latest = socket.state?.uiSlots?.inflight.get(
     contributionKey(Number(p['resourceId']), String(p['slot']), String(p['owner']), String(p['key'])),

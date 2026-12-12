@@ -12,6 +12,8 @@ export interface CapacityBooking {
   createdAt: Date;
   /** Set once the holder checked in (also early, before the start): the booking runs from then on. */
   checkedInAt?: Date | null;
+  /** Set for a requested new time of booking `id`; it goes together with its booking. */
+  changeRequestId?: number;
 }
 
 /** Effective number of parallel sessions of a resource (core's `sessionLimitOf`): machines only, minimum 1. */
@@ -81,7 +83,8 @@ export function heldBookings<T extends CapacityBooking>(args: {
  * bookings than slots, the most recently created booking that has not started yet and covers that instant goes first
  * (ties by id, highest first). Running bookings (started, or checked in early) count but are never picked; an instant
  * that only running bookings overfill stays as it is. An overlap that is already over cancels nothing. `occupying` is
- * every pending/confirmed booking whose span can still matter at `now`.
+ * every pending/confirmed booking whose span can still matter at `now`, plus requested new times; those go first
+ * (they count as created last) and disappear with their booking.
  */
 export function selectExcessBookings<T extends CapacityBooking>(occupying: T[], limit: number, now: Date): T[] {
   const nowMs = now.getTime();
@@ -93,8 +96,14 @@ export function selectExcessBookings<T extends CapacityBooking>(occupying: T[], 
   // One pass in time order: removing a booking never overfills an earlier instant, so each instant is settled once.
   for (const t of instants) {
     for (let victim = excessAt(remaining, t, limit, nowMs); victim; victim = excessAt(remaining, t, limit, nowMs)) {
-      remaining.delete(victim);
       cancelled.push(victim.booking);
+      const { id, changeRequestId } = victim.booking;
+      // A removed booking takes its requested time along; a removed request loses all of its parts.
+      for (const span of remaining) {
+        const { booking } = span;
+        if (booking.id === id && (changeRequestId === undefined || booking.changeRequestId === changeRequestId))
+          remaining.delete(span);
+      }
     }
   }
   return cancelled;

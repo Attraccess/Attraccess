@@ -13,6 +13,7 @@
 
 void Application::setupUiCallbacks()
 {
+  this->setupPluginScreenCallbacks();
   // Slot changes arrive on the inbound-dispatch task; rebuilding happens on LvglTask. One queued refresh
   // covers any number of updates that land before it runs.
   this->api.setUiSlotsChangedCallback([] {

@@ -1,0 +1,42 @@
+{
+  "name": "err-too-many-actions",
+  "kind": "screen",
+  "verdict": "reject:too-many-nodes",
+  "note": "",
+  "payload": {
+    "screenId": "scrAAAAAAAAAAAAAAAAAAA",
+    "revision": 1,
+    "resourceId": 1,
+    "owner": "reservations",
+    "cardSessionId": "cs-1",
+    "serverNowMs": 1797340320000,
+    "title": "Title",
+    "back": "close",
+    "body": {
+      "t": "col",
+      "c": [
+        {
+          "t": "text",
+          "text": "x"
+        }
+      ]
+    },
+    "actions": [
+      {
+        "t": "button",
+        "id": "a",
+        "text": "A"
+      },
+      {
+        "t": "button",
+        "id": "a",
+        "text": "A"
+      },
+      {
+        "t": "button",
+        "id": "a",
+        "text": "A"
+      }
+    ]
+  }
+}

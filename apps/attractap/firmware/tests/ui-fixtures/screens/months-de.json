@@ -1,0 +1,155 @@
+{
+  "name": "months-de",
+  "kind": "screen",
+  "verdict": "accept",
+  "note": "",
+  "payload": {
+    "screenId": "scrAAAAAAAAAAAAAAAAAAA",
+    "revision": 1,
+    "resourceId": 1,
+    "owner": "reservations",
+    "cardSessionId": "cs-1",
+    "serverNowMs": 1797340320000,
+    "title": "Monat wählen",
+    "back": "action",
+    "body": {
+      "t": "col",
+      "gap": 11,
+      "c": [
+        {
+          "t": "row",
+          "c": [
+            {
+              "t": "button",
+              "id": "prev-year",
+              "text": "",
+              "variant": "secondary",
+              "icon": "previous",
+              "w": 56
+            },
+            {
+              "t": "text",
+              "text": "2027",
+              "style": "large",
+              "align": "center",
+              "fill": true
+            },
+            {
+              "t": "button",
+              "id": "next-year",
+              "text": "",
+              "variant": "secondary",
+              "icon": "next",
+              "w": 56,
+              "disabled": true
+            },
+            {
+              "t": "button",
+              "id": "today",
+              "text": "Heute",
+              "variant": "secondary",
+              "w": 76
+            }
+          ]
+        },
+        {
+          "t": "row",
+          "c": [
+            {
+              "t": "button",
+              "id": "m1",
+              "text": "Jan"
+            },
+            {
+              "t": "button",
+              "id": "m2",
+              "text": "Feb",
+              "variant": "secondary"
+            },
+            {
+              "t": "button",
+              "id": "m3",
+              "text": "März",
+              "variant": "secondary"
+            }
+          ]
+        },
+        {
+          "t": "row",
+          "c": [
+            {
+              "t": "button",
+              "id": "m4",
+              "text": "Apr",
+              "variant": "secondary"
+            },
+            {
+              "t": "button",
+              "id": "m5",
+              "text": "Mai",
+              "variant": "secondary"
+            },
+            {
+              "t": "button",
+              "id": "m6",
+              "text": "Juni",
+              "variant": "secondary"
+            }
+          ]
+        },
+        {
+          "t": "row",
+          "c": [
+            {
+              "t": "button",
+              "id": "m7",
+              "text": "Juli",
+              "variant": "secondary"
+            },
+            {
+              "t": "button",
+              "id": "m8",
+              "text": "Aug",
+              "variant": "secondary"
+            },
+            {
+              "t": "button",
+              "id": "m9",
+              "text": "Sept",
+              "variant": "secondary"
+            }
+          ]
+        },
+        {
+          "t": "row",
+          "c": [
+            {
+              "t": "button",
+              "id": "m10",
+              "text": "Okt",
+              "variant": "secondary"
+            },
+            {
+              "t": "button",
+              "id": "m11",
+              "text": "Nov",
+              "variant": "secondary"
+            },
+            {
+              "t": "button",
+              "id": "m12",
+              "text": "Dez",
+              "variant": "secondary",
+              "disabled": true
+            }
+          ]
+        },
+        {
+          "t": "text",
+          "text": "Buchbar bis Mi 15. Dez. 2027",
+          "style": "small"
+        }
+      ]
+    }
+  }
+}

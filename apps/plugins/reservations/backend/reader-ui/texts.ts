@@ -32,9 +32,12 @@ const HOST_REPLACEMENTS: Array<[RegExp, string]> = [
  * outside Latin-1 lose their accents like the host's sanitizer does ("Łukasz Šimek" → "Lukasz Simek");
  * anything else becomes "?". Doing it here keeps the length the plugin truncated to.
  */
-export function readerName(name: string): string {
+export const readerName = (name: string): string => fit(readerText(name), READER_NAME_MAX);
+
+/** {@link readerName} without the length limit. */
+export function readerText(name: string): string {
   const replaced = HOST_REPLACEMENTS.reduce((text, [pattern, to]) => text.replace(pattern, to), name.normalize('NFC'));
-  const latin1 = Array.from(replaced)
+  return Array.from(replaced)
     .map((char) => {
       if (/^[\u0020-\u007e\u00a0-\u00ff]$/.test(char)) return char;
       if (/^\s$/.test(char)) return ' ';
@@ -44,7 +47,6 @@ export function readerName(name: string): string {
     .join('')
     .replace(/\s+/g, ' ')
     .trim();
-  return fit(latin1, READER_NAME_MAX);
 }
 
 /** What the reader needs to write a time: language, plugin timezone and "now" (for the weekday rule). */

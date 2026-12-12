@@ -1118,6 +1118,7 @@ host validates, sanitizes and renders it. Admins configure this under **Reader d
 | What                | Declared as                                                               | Permission     |
 | ------------------- | ------------------------------------------------------------------------- | -------------- |
 | Slot widgets        | `readerUi` (provider or `(context) => provider`)                          | `READER_UI`    |
+| Buttons and screens | `onAction` on the `readerUi` provider                                     | `READER_UI`    |
 | Pre-start hook      | `preStartHook`                                                            | `ACCESS_HOOKS` |
 | Advisory after-stop | `sessionEndHook`                                                          | `ACCESS_HOOKS` |
 | Start-blocked state | `startBlockedQuery` and `context.startBlocked.invalidate({ resourceId })` | `ACCESS_HOOKS` |
@@ -1130,12 +1131,13 @@ See `examples/plugin-reader-ui` for a working example.
 
 ### Slots
 
-| Slot id                    | Where                                                                 | Node budget                                                                                                                                                                                                                                                            |
-| -------------------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `resourceList.row.status`  | status line of a resource list row and of the lock screen             | 1 `text` or `badge`, at most 24 characters. Shown only when no core status (in use, maintenance, unavailable, introduction required) applies. The lock screen shows while nobody is signed in, so only what you contributed without a card session ever appears there. |
-| `resource.details.header`  | below the description on resource details                             | 6 nodes                                                                                                                                                                                                                                                                |
-| `resource.details.body`    | resource details body                                                 | 8 nodes                                                                                                                                                                                                                                                                |
-| `resource.details.session` | only while a usage is active (`ctx.sessionActive`); card session only | 6 nodes                                                                                                                                                                                                                                                                |
+| Slot id                    | Where                                                                                                                    | Node budget                                                                                                                                                                                                                                                            |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `resourceList.row.status`  | status line of a resource list row and of the lock screen                                                                | 1 `text` or `badge`, at most 24 characters. Shown only when no core status (in use, maintenance, unavailable, introduction required) applies. The lock screen shows while nobody is signed in, so only what you contributed without a card session ever appears there. |
+| `resource.details.header`  | below the description on resource details                                                                                | 6 nodes                                                                                                                                                                                                                                                                |
+| `resource.details.body`    | resource details body                                                                                                    | 8 nodes                                                                                                                                                                                                                                                                |
+| `resource.details.session` | only while a usage is active (`ctx.sessionActive`); card session only                                                    | 6 nodes                                                                                                                                                                                                                                                                |
+| `resource.details.actions` | below Start and Stop on resource details; card session only, readers with `supportsReaderScreens(ctx.capabilities)` only | 8 nodes, the only slot with `button` (see [Plugin screens and buttons](#plugin-screens-and-buttons))                                                                                                                                                                   |
 
 `ctx.sessionActive` (optional boolean) tells you whether the resource has an active usage visible on this reader.
 The reader shows `resource.details.session` only while that is `true`, so put a fact in that slot when it is `true`
@@ -1144,7 +1146,7 @@ screen. The host calls your provider again when a usage starts, ends or is taken
 2 s per reader and slot still applies. A host that does not send the field leaves it unset; treat that as `false`.
 
 Components: `col`, `row`, `text`, `badge`, `icon` (`ok`, `warning`, `bell`, `lock`, `clock`), `progress`,
-`countdown`, `spacer`. Slot trees must not contain `button`. Tones are `primary`, `success`, `warning`, `danger`;
+`countdown`, `spacer`. Only `resource.details.actions` may contain `button`. Tones are `primary`, `success`, `warning`, `danger`;
 `danger` cannot be combined with the `lock` icon.
 
 ```ts
@@ -1168,6 +1170,85 @@ const readerUi: ReaderUiProvider = {
   },
 };
 ```
+
+### Plugin screens and buttons
+
+On touch readers with current firmware a plugin can put buttons on the resource page and open its own full screens,
+for example to pick a time. The server decides what a screen shows; the reader draws it and reports taps. Attraccess
+2.1.0 introduced this, so declare that as your minimum (`attraccess.host` and `attraccessVersion.min`). Older
+readers and readers without a display do not report the capability: check `supportsReaderScreens(ctx.capabilities)`
+and offer the button only there.
+
+```ts
+import { READER_UI_BACK_ACTION, supportsReaderScreens, type ReaderUiProvider } from '@attraccess/plugins-backend-sdk';
+
+const readerUi: ReaderUiProvider = {
+  getSlotContributions(ctx) {
+    if (ctx.userId === undefined || !supportsReaderScreens(ctx.capabilities)) return [];
+    return [
+      {
+        slotId: 'resource.details.actions',
+        key: 'material',
+        tree: { t: 'button', id: 'material', text: 'Take material', variant: 'auto' },
+        fallback: { text: 'Take material' },
+      },
+    ];
+  },
+  async onAction(ctx) {
+    if (ctx.actionId === READER_UI_BACK_ACTION) return { close: true };
+    if (ctx.actionId === 'take') {
+      // Check rights and ownership here: the screen may be older than your data.
+      await takeMaterial(ctx.userId, ctx.resourceId, ctx.value);
+      return { close: true, notice: { text: 'Booked on your account.', tone: 'success' } };
+    }
+    return {
+      screen: {
+        key: 'amount',
+        title: 'Take material',
+        body: {
+          t: 'row',
+          c: [
+            { t: 'button', id: 'take', value: 1, text: '1 sheet', variant: 'secondary' },
+            { t: 'button', id: 'take', value: 5, text: '5 sheets', variant: 'secondary' },
+          ],
+        },
+      },
+    };
+  },
+};
+```
+
+Every tap calls `onAction` with the signed-in `userId`, the `resourceId`, the `actionId` of the button and its
+`value`. Answer with `{ screen }` to show or replace your screen, or with `{ close: true, notice? }` to return to the
+resource page. The host draws the header with **Back**, your title and the remaining sign-in time.
+
+- **Back** closes the screen. With `back: 'action'` it calls `onAction` with `READER_UI_BACK_ACTION` instead, so you
+  can show your previous screen.
+- **State:** `screen.state` is plain JSON that the host keeps and passes back as `ctx.screen.state` with the next tap.
+  It never goes to the reader and is gone when the screen closes.
+- **Components** for screens, on top of those for slots: `button`, `calendar` (one month; a tap sends the day as
+  `value`) and `timeline` (one day as a bar; a tap sends the minute from its start). Texts also have the styles
+  `large` and `display`, an alignment and a tone. `actions` is a row of up to two buttons at the bottom.
+- **Button variants:** `primary`, `secondary`, `danger` and, on the resource page, `auto`: primary while the page has no
+  start or stop button of its own. Buttons can also have a `caption`, an `icon` (`previous`, `next`, `calendar`), a
+  `chevron`, and be `selected`, `current` or `disabled`.
+
+**What the host checks** before it calls you: the card is still signed in, the resource belongs to the reader, your
+plugin may show widgets there, that exact button (id and value) is on the current screen and enabled, and the tap was
+not handled before. At most one call runs per reader. **What you must check** on every call: the user's permissions, the
+ownership of your own records, and whether the data changed since the screen was drawn.
+
+If `onAction` takes longer than 4 s, throws or returns an invalid screen, the reader shows a notice and closes the
+screen. A timed-out action may still finish in your plugin, so make repeated actions safe. The screen also closes when the
+user signs out or the plugin is switched off for the resource or the reader.
+
+| Screen limit                          | Value                                               |
+| ------------------------------------- | --------------------------------------------------- |
+| Nodes (body and actions) / UI payload | 32 / 3072 bytes UTF-8                               |
+| Title / text / button text            | 40 / 160 / 48 characters                            |
+| Timeline                              | 1500 minutes, 288 slices, 7 ticks, 5 legend entries |
+| `state`                               | 4096 bytes as JSON                                  |
+| Taps                                  | 40 per 10 s and reader; more are ignored            |
 
 ### Time zone on readers
 

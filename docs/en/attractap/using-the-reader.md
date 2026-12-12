@@ -186,6 +186,27 @@ On machines with a limit of 1, the reader works as described in the sections abo
 
 On Attractap Lite readers (without a display), a short tap of your card starts your session. To stop your own session, hold the card against the reader until the reader signals the long tap (about 1.5 seconds, with a beep and an LED flash), then remove it. On a shared machine, a long tap never ends someone else's session. On a machine with a limit of 1, a long tap also ends another person's running session if you are a resource manager, introducer, maintainer or that session's supervisor and have no session there yourself. If the machine is full or you already have a session, the reader plays the error beep.
 
+## Reserve a machine
+
+With the [Reservations](plugins/reservations/overview.md) plugin, a Touch reader with firmware 2.20.0 or newer lets you book a resource, change your booking and cancel it. Reservations must be switched on for the resource.
+
+1. Sign in with your card and tap the resource's name to open its details. Tap **Reservieren** (Reserve) below Start.
+2. Choose how long you need it and one of the suggested times. The button at the bottom names the time it books, for example **18:00 reservieren** (Reserve 18:00).
+3. For any other time, tap **Andere Zeit** (Other time). Change the start and the duration with **-** and **+**, tap the bar to jump to a time of the day, or tap the date to pick a day in the calendar. Only free times can be chosen.
+4. The reader confirms the booking and says by when you have to start the machine. If the resource needs approval, it says that a manager decides first.
+
+![Durations and four suggested times, with a button that books the chosen one](../../_media/attractap/reserve-suggestions-en.png)
+
+![The day as a bar of free and reserved times, with start and duration below](../../_media/attractap/reserve-time-en.png)
+
+**Your bookings** for this resource are listed below the button. Tap one to see it, then tap **Zeit ändern** (Change time) or **Buchung stornieren** (Cancel booking). While a booking is running, you can change its end or end it and free the rest. Cancelling and ending always ask first.
+
+![A booking with its time, check-in note and the buttons to change or cancel it](../../_media/attractap/reserve-booking-en.png)
+
+If somebody else takes the time while you choose, nothing is booked: the reader says so and moves to the nearest free time. You receive a notification when you change, cancel or end a booking. If you did not do that yourself, somebody may be using your card; tell the people who run your workshop.
+
+The reader uses your language. For the rules, approval and check-in, see [Using Reservations](plugins/reservations/using-reservations.md). Attractap Lite and Touch readers with older firmware do not offer this; book in the web app.
+
 ## Complete a required form
 
 Your organization may ask for information before a machine starts or stops, such as a condition check or material used.

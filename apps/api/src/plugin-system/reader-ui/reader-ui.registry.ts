@@ -71,6 +71,10 @@ export class ReaderUiRegistry {
       .sort((a, b) => a.plugin.localeCompare(b.plugin));
   }
 
+  provider(pluginName: string): ReaderUiProvider | undefined {
+    return this.entries.get(pluginName)?.readerUi;
+  }
+
   preStartHooks(): { plugin: string; hook: PreStartHook }[] {
     return [...this.entries]
       .filter(([, entry]) => entry.preStartHook)

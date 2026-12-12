@@ -1,6 +1,8 @@
 import type {
   PreStartContext,
   ReaderSlotContribution,
+  ReaderUiActionContext,
+  ReaderUiActionResult,
   ReaderUiContext,
   ReaderUiProvider,
   PreStartResult,
@@ -25,6 +27,11 @@ export interface HookServices {
   readerUi: {
     getSlotContributions(ctx: ReaderUiContext, deadline?: number): Promise<ReaderSlotContribution[]>;
     getTimeZone(ctx: { readerId: number; resourceId: number }, deadline?: number): Promise<string | undefined>;
+  };
+  /** Screens and buttons on readers; optional like `startCapacity`. */
+  readerScreens?: {
+    getActions(ctx: ReaderUiContext): Promise<ReaderSlotContribution | null>;
+    onAction(ctx: ReaderUiActionContext): Promise<ReaderUiActionResult>;
   };
 }
 
@@ -121,10 +128,19 @@ export const startCapacityHook: StartCapacityHook = async (ctx) => {
 export const readerUiProvider: ReaderUiProvider = {
   async getSlotContributions(ctx: ReaderUiContext): Promise<ReaderSlotContribution[]> {
     const deadline = hookDeadline();
-    return (await resolveHookServices(deadline)).readerUi.getSlotContributions(ctx, deadline);
+    const { readerUi, readerScreens } = await resolveHookServices(deadline);
+    const [texts, actions] = await Promise.all([
+      readerUi.getSlotContributions(ctx, deadline),
+      readerScreens?.getActions(ctx) ?? null,
+    ]);
+    return actions ? [...texts, actions] : texts;
   },
   async getTimeZone(ctx: { readerId: number; resourceId: number }): Promise<string | undefined> {
     const deadline = hookDeadline();
     return (await resolveHookServices(deadline)).readerUi.getTimeZone(ctx, deadline);
+  },
+  async onAction(ctx: ReaderUiActionContext): Promise<ReaderUiActionResult> {
+    const { readerScreens } = await resolveHookServices();
+    return readerScreens ? readerScreens.onAction(ctx) : { close: true };
   },
 };

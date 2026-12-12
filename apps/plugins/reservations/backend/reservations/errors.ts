@@ -26,6 +26,9 @@ export const STATE_CONFLICT_CODES = [
   'ALREADY_STARTED',
   'ALREADY_FINISHED',
   'FUTURE_BOOKINGS_EXIST',
+  'NOT_CHANGEABLE',
+  'CHANGED_MEANWHILE',
+  'NO_OPEN_CHANGE',
 ] as const;
 export type StateConflictCode = (typeof STATE_CONFLICT_CODES)[number];
 

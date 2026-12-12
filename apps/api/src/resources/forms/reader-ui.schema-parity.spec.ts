@@ -1,7 +1,18 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import {
+  READER_UI_BACK_ACTION,
+  READER_UI_BUTTON_ICONS,
+  READER_UI_BUTTON_VARIANTS,
+  READER_UI_CALENDAR_MARKS,
   READER_UI_COMPONENTS,
+  READER_UI_SCREEN_DISMISS_REASONS,
+  READER_UI_SCREEN_LIMITS,
+  READER_UI_SCREEN_TEXT_STYLES,
+  READER_UI_SCREEN_TIMING,
+  READER_UI_SCREEN_VERSION,
+  READER_UI_TIMELINE_CELLS,
+  READER_UI_TIMELINE_LEGEND,
   READER_UI_ICONS,
   READER_UI_LIMITS,
   READER_UI_RESERVED_STATUS_STRINGS,
@@ -18,6 +29,8 @@ const firmwareUi = (file: string) =>
   readFileSync(join(__dirname, '../../../../../apps/attractap/firmware/src/display/ui', file), 'utf8');
 const header = firmwareUi('ui_schema.hpp');
 const record = firmwareUi('ui_record.cpp');
+const screenHeader = firmwareUi('ui_screen_schema.hpp');
+const screenRecord = firmwareUi('ui_screen_record.cpp');
 const stepParse = firmwareUi('ui_step_parse.hpp');
 
 /** Source between two markers, so a string compare is attributed to the right parser. */
@@ -46,14 +59,14 @@ function cStringArray(source: string, name: string): string[] {
 
 const sorted = (values: readonly string[]) => [...values].sort();
 
-function constant(name: string): number {
-  const match = new RegExp(`constexpr\\s+(?:int|size_t)\\s+${name}\\s*=\\s*(\\d+);`).exec(header);
+function constant(name: string, source = header): number {
+  const match = new RegExp(`constexpr\\s+(?:int|size_t)\\s+${name}\\s*=\\s*(\\d+);`).exec(source);
   if (!match) throw new Error(`ui_schema.hpp is missing ${name}`);
   return Number(match[1]);
 }
 
-function str(name: string): string {
-  const match = new RegExp(`constexpr\\s+const\\s+char\\s*\\*\\s*${name}\\s*=\\s*"([^"]+)";`).exec(header);
+function str(name: string, source = header): string {
+  const match = new RegExp(`constexpr\\s+const\\s+char\\s*\\*\\s*${name}\\s*=\\s*"([^"]+)";`).exec(source);
   if (!match) throw new Error(`ui_schema.hpp is missing ${name}`);
   return match[1];
 }
@@ -91,6 +104,9 @@ describe('ui_schema.hpp parity with the SDK', () => {
     expect(constant('SLOT_BUDGET_DETAILS_SESSION')).toBe(
       READER_UI_SLOT_NODE_BUDGET[READER_UI_SLOTS.RESOURCE_DETAILS_SESSION],
     );
+    expect(constant('SLOT_BUDGET_DETAILS_ACTIONS')).toBe(
+      READER_UI_SLOT_NODE_BUDGET[READER_UI_SLOTS.RESOURCE_DETAILS_ACTIONS],
+    );
   });
 
   it('matches slot ids', () => {
@@ -98,6 +114,7 @@ describe('ui_schema.hpp parity with the SDK', () => {
     expect(str('SLOT_DETAILS_HEADER')).toBe(READER_UI_SLOTS.RESOURCE_DETAILS_HEADER);
     expect(str('SLOT_DETAILS_BODY')).toBe(READER_UI_SLOTS.RESOURCE_DETAILS_BODY);
     expect(str('SLOT_DETAILS_SESSION')).toBe(READER_UI_SLOTS.RESOURCE_DETAILS_SESSION);
+    expect(str('SLOT_DETAILS_ACTIONS')).toBe(READER_UI_SLOTS.RESOURCE_DETAILS_ACTIONS);
   });
 
   describe('ui_record.cpp and ui_step_parse.hpp parity with the SDK', () => {
@@ -120,6 +137,47 @@ describe('ui_schema.hpp parity with the SDK', () => {
 
     it('reserves exactly the SDK core status strings', () => {
       expect(sorted(cStringArray(record, 'RESERVED'))).toEqual(sorted(READER_UI_RESERVED_STATUS_STRINGS));
+    });
+  });
+
+  describe('plugin screens', () => {
+    const limit = (name: string) => constant(name, screenHeader);
+
+    it('matches the version, the limits and the answer timeout', () => {
+      expect(limit('SCREEN_VERSION')).toBe(READER_UI_SCREEN_VERSION);
+      expect(limit('MAX_SCREEN_NODES')).toBe(READER_UI_SCREEN_LIMITS.maxNodes);
+      expect(limit('MAX_SCREEN_ACTIONS')).toBe(READER_UI_SCREEN_LIMITS.maxActions);
+      expect(limit('MAX_SCREEN_TITLE_CHARS')).toBe(READER_UI_SCREEN_LIMITS.maxTitleChars);
+      expect(limit('MAX_SCREEN_TEXT_CHARS')).toBe(READER_UI_SCREEN_LIMITS.maxTextChars);
+      expect(limit('MAX_SCREEN_BUTTON_CHARS')).toBe(READER_UI_SCREEN_LIMITS.maxButtonChars);
+      expect(limit('MAX_TICK_CHARS')).toBe(READER_UI_SCREEN_LIMITS.maxTickChars);
+      expect(limit('MAX_TIMELINE_CELLS')).toBe(READER_UI_SCREEN_LIMITS.maxTimelineCells);
+      expect(limit('MAX_TIMELINE_MINUTES')).toBe(READER_UI_SCREEN_LIMITS.maxTimelineMinutes);
+      expect(limit('MAX_TIMELINE_TICKS')).toBe(READER_UI_SCREEN_LIMITS.maxTimelineTicks);
+      expect(limit('MAX_TIMELINE_LEGEND')).toBe(READER_UI_SCREEN_LIMITS.maxTimelineLegend);
+      expect(limit('READER_ANSWER_TIMEOUT_MS')).toBe(READER_UI_SCREEN_TIMING.readerAnswerTimeoutMs);
+      expect(str('BACK_ACTION', screenHeader)).toBe(READER_UI_BACK_ACTION);
+    });
+
+    it('knows exactly the SDK button looks, text styles, legend kinds, cells and marks', () => {
+      expect(compared(screenRecord, 'variant')).toEqual(sorted(READER_UI_BUTTON_VARIANTS));
+      expect(compared(screenRecord, 'icon')).toEqual(sorted(READER_UI_BUTTON_ICONS));
+      expect(compared(screenRecord, 'ss')).toEqual(sorted(READER_UI_SCREEN_TEXT_STYLES));
+      expect(compared(screenRecord, 'lk')).toEqual(sorted(READER_UI_TIMELINE_LEGEND));
+      expect(screenRecord).toContain(`"${Object.values(READER_UI_TIMELINE_CELLS).join('')}"`);
+      expect(screenRecord).toContain(`"${READER_UI_CALENDAR_MARKS}"`);
+    });
+
+    it('answers the plugin before the reader gives up waiting', () => {
+      expect(READER_UI_SCREEN_TIMING.actionTimeoutMs).toBeLessThan(READER_UI_SCREEN_TIMING.readerAnswerTimeoutMs);
+    });
+
+    it('reports closed screens with exactly the SDK reasons', () => {
+      const flow = firmwareUi('ui_screen_flow.hpp');
+      const names = [...section(flow, 'dismissName', 'class ScreenFlow').matchAll(/return "([^"]+)"/g)].map(
+        (m) => m[1],
+      );
+      expect(sorted([...new Set(names)])).toEqual(sorted(READER_UI_SCREEN_DISMISS_REASONS));
     });
   });
 });

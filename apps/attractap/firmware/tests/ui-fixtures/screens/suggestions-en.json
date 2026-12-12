@@ -1,0 +1,115 @@
+{
+  "name": "suggestions-en",
+  "kind": "screen",
+  "verdict": "accept",
+  "note": "",
+  "payload": {
+    "screenId": "scrAAAAAAAAAAAAAAAAAAA",
+    "revision": 1,
+    "resourceId": 1,
+    "owner": "reservations",
+    "cardSessionId": "cs-1",
+    "serverNowMs": 1797340320000,
+    "title": "Reserve Laser cutter",
+    "back": "close",
+    "body": {
+      "t": "col",
+      "c": [
+        {
+          "t": "text",
+          "text": "How long?",
+          "style": "small"
+        },
+        {
+          "t": "row",
+          "c": [
+            {
+              "t": "button",
+              "id": "d30",
+              "text": "30 min",
+              "variant": "secondary"
+            },
+            {
+              "t": "button",
+              "id": "d60",
+              "text": "1 h",
+              "variant": "secondary",
+              "selected": true
+            },
+            {
+              "t": "button",
+              "id": "d120",
+              "text": "2 h",
+              "variant": "secondary"
+            },
+            {
+              "t": "button",
+              "id": "d240",
+              "text": "4 h",
+              "variant": "secondary"
+            }
+          ]
+        },
+        {
+          "t": "text",
+          "text": "When?",
+          "style": "small"
+        },
+        {
+          "t": "row",
+          "c": [
+            {
+              "t": "button",
+              "id": "s0",
+              "text": "14:45-15:45",
+              "variant": "secondary",
+              "caption": "Next free"
+            },
+            {
+              "t": "button",
+              "id": "s1",
+              "text": "18:00-19:00",
+              "variant": "secondary",
+              "caption": "Later today",
+              "selected": true
+            }
+          ]
+        },
+        {
+          "t": "row",
+          "c": [
+            {
+              "t": "button",
+              "id": "s2",
+              "text": "08:00-09:00",
+              "variant": "secondary",
+              "caption": "Tomorrow, Wed 16 Dec"
+            },
+            {
+              "t": "button",
+              "id": "s3",
+              "text": "12:00-13:00",
+              "variant": "secondary",
+              "caption": "Tomorrow, Wed 16 Dec"
+            }
+          ]
+        }
+      ]
+    },
+    "actions": [
+      {
+        "t": "button",
+        "id": "other",
+        "text": "Other time",
+        "variant": "secondary",
+        "grow": 1
+      },
+      {
+        "t": "button",
+        "id": "reserve",
+        "text": "Reserve 18:00",
+        "grow": 2
+      }
+    ]
+  }
+}

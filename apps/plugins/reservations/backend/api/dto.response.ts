@@ -18,6 +18,14 @@ const ALL_ERROR_CODES = [
   'RESOURCE_NOT_FOUND',
 ];
 
+export class NearestFreeDto {
+  @ApiProperty({ type: String, format: 'date-time', description: 'UTC' })
+  startTime!: string;
+
+  @ApiProperty({ type: String, format: 'date-time', description: 'UTC' })
+  endTime!: string;
+}
+
 /** Body of every error response of this plugin (409 for booking/state conflicts). */
 export class ReservationErrorDto {
   @ApiProperty({ enum: ALL_ERROR_CODES, description: 'Stable machine-readable code' })
@@ -28,6 +36,28 @@ export class ReservationErrorDto {
 
   @ApiPropertyOptional({ type: Number, description: 'FUTURE_BOOKINGS_EXIST: how many bookings would be cancelled' })
   count?: number;
+
+  @ApiPropertyOptional({
+    type: () => NearestFreeDto,
+    nullable: true,
+    description: 'When the time is taken: the nearest free time of the same length, null when there is none around',
+  })
+  nearestFree?: NearestFreeDto | null;
+}
+
+/** A new time the holder asked for. It is taken like the booking itself until a manager decides. */
+export class ReservationChangeDto {
+  @ApiProperty({ type: Number })
+  id!: number;
+
+  @ApiProperty({ type: String, format: 'date-time', description: 'UTC' })
+  startTime!: string;
+
+  @ApiProperty({ type: String, format: 'date-time', description: 'UTC' })
+  endTime!: string;
+
+  @ApiProperty({ type: String, format: 'date-time', nullable: true, description: 'null unless holder or manager' })
+  requestedAt!: string | null;
 }
 
 /**
@@ -112,6 +142,28 @@ export class ReservationDto {
 
   @ApiProperty({ type: Boolean, description: 'Manager may approve or reject' })
   canDecide!: boolean;
+
+  @ApiProperty({ type: Boolean, description: 'Holder or manager may change the time' })
+  canChange!: boolean;
+
+  @ApiProperty({ type: Boolean, description: 'The booking is running: only its end can change' })
+  endOnly!: boolean;
+
+  @ApiProperty({ type: Number, description: 'Raised with every change; pass it back when deciding on a request' })
+  changeCount!: number;
+
+  @ApiProperty({
+    type: () => ReservationChangeDto,
+    nullable: true,
+    description: 'The requested new time of a confirmed booking that waits for approval',
+  })
+  change!: ReservationChangeDto | null;
+
+  @ApiProperty({ type: Boolean, description: 'Manager may approve or reject the requested new time' })
+  canDecideChange!: boolean;
+
+  @ApiProperty({ type: Boolean, description: 'Holder may take the requested new time back' })
+  canWithdrawChange!: boolean;
 }
 
 export class ManagedReservationListDto {

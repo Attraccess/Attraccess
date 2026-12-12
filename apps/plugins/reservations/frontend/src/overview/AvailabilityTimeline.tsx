@@ -2,17 +2,20 @@
 // entries listed underneath. Others' bookings read "Reserved"; names only appear when the API sent them.
 import { Chip } from '@heroui/react';
 import { useReservationsTranslations } from '../i18n';
-import { blockedSpanOf, peakConcurrency } from '../lib/slots';
+import { blockedSpansOf, peakConcurrency, type Span } from '../lib/occupancy';
 import { addLocalDays, formatDayHeading, startOfLocalDay, type LocalDate } from '../lib/time';
 import type { Availability, Reservation } from '../lib/types';
 import { useFormatters } from '../lib/useFormatters';
 import { StatusChip } from '../shared/StatusChip';
 
+const MINUTE_MS = 60_000;
+
 interface Entry {
   key: string;
   start: number;
   end: number;
-  kind: 'mine' | 'other' | 'pending' | 'maintenance';
+  /** `requested` is the new time of a booking that waits for a manager; its own time is another entry. */
+  kind: 'mine' | 'other' | 'pending' | 'requested' | 'maintenance';
   reservation?: Reservation;
 }
 
@@ -20,6 +23,7 @@ const BAR_CLASS: Record<Entry['kind'], string> = {
   mine: 'rv:bg-accent',
   other: 'rv:bg-muted',
   pending: 'rv:bg-warning',
+  requested: 'rv:bg-warning',
   maintenance: 'rv:bg-danger',
 };
 
@@ -33,30 +37,48 @@ function entriesOf(availability: Availability): Entry[] {
     kind: reservation.status === 'pending' ? 'pending' : reservation.mine ? 'mine' : 'other',
     reservation,
   }));
+  const requested = availability.reservations.filter(visible).flatMap<Entry>(({ change, ...reservation }) =>
+    change
+      ? [
+          {
+            key: `c${reservation.id}`,
+            start: new Date(change.startTime).getTime(),
+            end: new Date(change.endTime).getTime(),
+            kind: 'requested',
+            reservation: { ...reservation, change },
+          },
+        ]
+      : [],
+  );
   const maintenance = availability.maintenance.map<Entry>((span, index) => ({
     key: `m${index}`,
     start: new Date(span.startTime).getTime(),
     end: span.endTime ? new Date(span.endTime).getTime() : Number.MAX_SAFE_INTEGER,
     kind: 'maintenance',
   }));
-  return [...reservations, ...maintenance].sort((a, b) => a.start - b.start);
+  return [...reservations, ...requested, ...maintenance].sort((a, b) => a.start - b.start);
 }
 
 /**
  * Peak number of occupying bookings (incl. this one) per reservation entry, swept over the entry's buffered span
- * with the buffered spans the booking picker uses. That window is what a new booking at the same time has to fit
- * into, so "N of N" means the picker refuses that time, even when the overlap only starts later in the period.
+ * with the buffered spans the server plans with. That window is what a new booking at the same time has to fit
+ * into, so "N of N" means the server refuses that time, even when the overlap only starts later in the period.
  */
-function bookedCounts(entries: Entry[]): Map<string, number> {
-  const spans = entries.flatMap((entry) => (entry.reservation ? [blockedSpanOf(entry.reservation)] : []));
+function bookedCounts(reservations: Reservation[], entries: Entry[]): Map<string, number> {
+  const spans = reservations.filter(visible).flatMap(blockedSpansOf);
   return new Map(
     entries.flatMap((entry) => {
       if (!entry.reservation) return [];
-      const own = blockedSpanOf(entry.reservation);
+      const own = bufferedSpanOf(entry, entry.reservation);
       return [[entry.key, peakConcurrency(spans, own.start, own.end)] as const];
     }),
   );
 }
+
+const bufferedSpanOf = (entry: Entry, reservation: Reservation): Span => ({
+  start: entry.start - reservation.bufferBeforeMinutes * MINUTE_MS,
+  end: entry.end + reservation.bufferAfterMinutes * MINUTE_MS,
+});
 
 export function AvailabilityTimeline(props: Readonly<{ availability: Availability; days: LocalDate[] }>) {
   const { availability, days } = props;
@@ -65,7 +87,7 @@ export function AvailabilityTimeline(props: Readonly<{ availability: Availabilit
   const zone = availability.timezone;
   const entries = entriesOf(availability);
   const slots = availability.slots ?? 1;
-  const booked = slots > 1 ? bookedCounts(entries) : new Map<string, number>();
+  const booked = slots > 1 ? bookedCounts(availability.reservations, entries) : new Map<string, number>();
 
   return (
     <div className="rv:flex rv:flex-col rv:gap-4" data-cy="reservations-timeline">
@@ -108,13 +130,8 @@ export function AvailabilityTimeline(props: Readonly<{ availability: Availabilit
                       <Chip size="sm" color="danger">
                         {t('card.maintenance')}
                       </Chip>
-                    ) : entry.reservation && (entry.reservation.mine || entry.reservation.userName) ? (
-                      <>
-                        <span>{entry.reservation.mine ? t('card.yours') : entry.reservation.userName}</span>
-                        <StatusChip status={entry.reservation.status} />
-                      </>
                     ) : (
-                      <span>{entry.kind === 'pending' ? t('card.reservedPending') : t('card.reserved')}</span>
+                      <BookingLabel entry={entry} />
                     )}
                     {booked.has(entry.key) && <SlotsChip booked={booked.get(entry.key) ?? 0} total={slots} />}
                   </li>
@@ -125,6 +142,28 @@ export function AvailabilityTimeline(props: Readonly<{ availability: Availabilit
         );
       })}
     </div>
+  );
+}
+
+/** Who has the time, as far as the API says, and whether it still waits for a manager. */
+function BookingLabel({ entry: { kind, reservation } }: Readonly<{ entry: Entry }>) {
+  const { t } = useReservationsTranslations();
+  const name = reservation?.mine ? t('card.yours') : reservation?.userName;
+  if (!reservation || !name) {
+    if (kind === 'requested') return <span>{t('card.reservedChange')}</span>;
+    return <span>{kind === 'pending' ? t('card.reservedPending') : t('card.reserved')}</span>;
+  }
+  return (
+    <>
+      <span>{name}</span>
+      {kind === 'requested' ? (
+        <Chip size="sm" color="warning" className="rv:whitespace-nowrap">
+          {t('card.requestedChange')}
+        </Chip>
+      ) : (
+        <StatusChip status={reservation.status} />
+      )}
+    </>
   );
 }
 

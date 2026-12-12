@@ -1,4 +1,5 @@
 import type { PluginChoice, PluginConfirmation, ReaderUiCapabilities } from '@attraccess/plugins-backend-sdk';
+import type { UiTapTarget } from './ui-tap-targets';
 
 /** One card authentication on a reader. Steps and user-scoped slots are bound to it. */
 export interface CardSessionState {
@@ -50,6 +51,8 @@ export interface UiContributionRecord {
   userScoped: boolean;
   /** The card session a user-scoped record was sent under. */
   cardSessionId?: string;
+  /** What can be tapped in it (`resource.details.actions` only). */
+  targets?: UiTapTarget[];
 }
 
 /** Minimal limiter surface, so this file does not depend on the limiter implementation. */
@@ -79,6 +82,32 @@ export interface UiSlotsState {
   resync: boolean;
   /** The next sync replaces or removes user-scoped content without waiting for the rate limit (sign-in/out). */
   privacyFlush: boolean;
+}
+
+/** A plugin screen the reader shows. */
+export interface UiOpenScreen {
+  screenId: string;
+  revision: number;
+  plugin: string;
+  resourceId: number;
+  cardSessionId: string;
+  key: string;
+  back: 'action' | 'close';
+  /** The plugin's state as JSON; it never goes to the reader. */
+  state: string;
+  targets: UiTapTarget[];
+}
+
+export interface UiScreenState {
+  open: UiOpenScreen | null;
+  /** The tap being handled, at most one. Replaced or cleared when its answer is not wanted any more. */
+  turn: { session: CardSessionState } | null;
+  /** Number of the last accepted tap; the reader counts up per connection. */
+  lastSeq: number;
+  /** Flood protection. */
+  window: { since: number; taps: number };
+  /** The last screen message, so a pending retry of an earlier one is dropped. */
+  latest: Record<string, unknown> | null;
 }
 
 export function contributionKey(resourceId: number, slot: string, plugin: string, key: string): string {

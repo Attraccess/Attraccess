@@ -1,7 +1,9 @@
+import type { ChangeRequestRow } from '../../storage/change-request-table';
 import type { ReservationRow } from '../../storage/reservation-table';
 import { DEFAULT_SETTINGS } from '../../settings/settings.model';
 import { renderEmail } from '../../testing/email-render.test-utils';
 import * as lifecycle from '../messages';
+import * as changes from '../messages-change';
 import * as ops from '../messages-ops';
 import { EMAIL_TEMPLATES, PLACEHOLDERS } from './build';
 
@@ -30,6 +32,9 @@ const r2 = {
 } as ReservationRow;
 const settings = { ...DEFAULT_SETTINGS, resourceId: 1, enabled: true };
 
+const change = { ...r2, id: 5 } as unknown as ChangeRequestRow;
+const pending = { ...r, status: 'pending' } as ReservationRow;
+
 /** One call per message builder: the emails the notifier can send. */
 const notices = [
   lifecycle.pendingForManagers(m, r, 'Ada'),
@@ -52,6 +57,15 @@ const notices = [
   ops.overrunForUser(m, r),
   ops.overrideForHolder(m, r, 'Bob'),
   ops.overrideForManagers(m, r, 'Bob', 'Ada'),
+  changes.changed(m, r, r2, 'manager'),
+  changes.changed(m, r, r2, 'approved'),
+  changes.changed(m, pending, r2, 'holder'),
+  changes.changeRequested(m, r, change, 'Ada'),
+  changes.changeRefused(m, r, change, 'rejected', 'Too long'),
+  changes.changeRefused(m, r, change, 'expired', null),
+  changes.changeRefused(m, r, change, 'capacity', null),
+  changes.cancelledByHolder(m, r),
+  changes.endedByHolder(m, r),
   ops.maintenanceAffected(m, [r, r2], { startTime: r.startTime, endTime: r2.endTime, reason: null }),
 ];
 
@@ -134,6 +148,23 @@ describe('reservation email templates', () => {
     expect(text(12)).toContain('no end announced yet');
     expect(text(12)).not.toContain('Reason:');
     expect(text(2, 'de')).toContain('wurde genehmigt');
+  });
+
+  it('names old and new time and who changed the booking', () => {
+    const [first] = [notices.findIndex((notice) => notice.email.template === 'changed')];
+    const text = (index: number, lang: 'en' | 'de' = 'en') => renderEmail(notices[first + index].email, lang).text;
+    expect(text(0)).toContain('A manager changed your booking');
+    expect(text(0)).toContain('New time: Mon, 1 Jun 2026, 14:00 CEST – 15:00');
+    expect(text(0)).toContain('Before: Tue, 2 Jun 2026, 10:00 CEST – 11:00');
+    expect(text(0)).not.toContain('waits for approval');
+    expect(text(1)).toContain('was approved');
+    expect(text(1)).toContain('Comment: Fine');
+    expect(text(2, 'de')).toContain('Du hast deine Reservierung');
+    expect(text(2, 'de')).toContain('wartet weiterhin auf Genehmigung');
+    expect(text(3)).toContain('Requested time: Tue, 2 Jun 2026');
+    expect(text(4)).toContain('Reason: Too long');
+    expect(text(5)).toContain('Your booking stays as it was: Mon, 1 Jun 2026');
+    expect(text(6)).toContain('fewer parallel bookings');
   });
 
   it('lists every affected booking of the holder in the maintenance mail, in the plugin timezone', () => {

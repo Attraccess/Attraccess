@@ -1,0 +1,66 @@
+{
+  "name": "result-de",
+  "kind": "screen",
+  "verdict": "accept",
+  "note": "",
+  "payload": {
+    "screenId": "scrAAAAAAAAAAAAAAAAAAA",
+    "revision": 1,
+    "resourceId": 1,
+    "owner": "reservations",
+    "cardSessionId": "cs-1",
+    "serverNowMs": 1797340320000,
+    "title": "",
+    "back": "close",
+    "body": {
+      "t": "col",
+      "c": [
+        {
+          "t": "icon",
+          "name": "ok",
+          "tone": "success",
+          "large": true
+        },
+        {
+          "t": "text",
+          "text": "Für dich reserviert",
+          "style": "large",
+          "align": "center"
+        },
+        {
+          "t": "text",
+          "text": "10:00-12:00",
+          "style": "display",
+          "align": "center",
+          "tone": "primary"
+        },
+        {
+          "t": "text",
+          "text": "Fr 16. Apr., Lasercutter",
+          "align": "center"
+        },
+        {
+          "t": "text",
+          "text": "Starte die Maschine bis 10:15 Uhr, sonst wird die Buchung wieder freigegeben.",
+          "style": "small",
+          "align": "center"
+        }
+      ]
+    },
+    "actions": [
+      {
+        "t": "button",
+        "id": "change",
+        "text": "Ändern",
+        "variant": "secondary",
+        "grow": 1
+      },
+      {
+        "t": "button",
+        "id": "done",
+        "text": "Fertig",
+        "grow": 2
+      }
+    ]
+  }
+}

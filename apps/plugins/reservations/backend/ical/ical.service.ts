@@ -6,6 +6,7 @@ import { Clock, PLUGIN_CONTEXT, RESERVATION_CLOCK } from '../constants';
 import { HostInfoService } from '../notifications/host-info.service';
 import { pick } from '../notifications/format';
 import { AccessService } from '../reservations/access.service';
+import { ChangeRequestStore } from '../reservations/change-request.store';
 import { mapWithConcurrency } from '../reservations/concurrency';
 import { DirectoryService } from '../reservations/directory.service';
 import { ReservationError } from '../reservations/errors';
@@ -75,6 +76,7 @@ export class IcalService {
     @Inject(VisibilityService) private readonly visibility: VisibilityService,
     @Inject(HostInfoService) private readonly hostInfo: HostInfoService,
     @Inject(RESERVATION_CLOCK) private readonly clock: Clock,
+    @Inject(ChangeRequestStore) private readonly changeRequests: ChangeRequestStore,
   ) {
     this.audit = new ReservationAudit(context.audit);
   }
@@ -318,25 +320,50 @@ export class IcalService {
       this.directory.getResourceNames(inRange.map((r) => r.resourceId)),
       this.directory.getUserNames(inRange.filter(seesName).map((r) => r.userId)),
     ]);
-    const events: IcalEvent[] = inRange.map((r) => {
+    const open = await this.changeRequests.openByReservation(
+      inRange.map((r) => r.id),
+      now,
+    );
+    const events = inRange.flatMap((r): IcalEvent[] => {
       const resource = resourceNames.get(r.resourceId) ?? `#${r.resourceId}`;
       const full = seesHolder(r);
       // The `#id` fallback (user row gone) only for viewers who may see the holder's id.
       const name = seesName(r) ? (userNames.get(r.userId) ?? (full ? `#${r.userId}` : null)) : null;
       const holder = name ?? pick(lang, 'Reserved', 'Reserviert');
+      const note = full && r.note ? [r.note] : [];
       const lines = [
         ...(r.status === 'pending' ? [pick(lang, 'Waiting for approval', 'Wartet auf Genehmigung')] : []),
-        ...(full && r.note ? [r.note] : []),
+        ...note,
       ];
-      return {
+      const summary = `${resource} – ${holder}`;
+      const booking: IcalEvent = {
         uid: `reservation-${r.id}@attraccess`,
         start: r.startTime,
         end: r.endTime,
         stamp: now,
-        summary: `${resource} – ${holder}`,
+        summary,
         description: lines.length ? lines.join('\n') : undefined,
         status: r.status === 'pending' ? 'TENTATIVE' : 'CONFIRMED',
+        sequence: r.changeCount,
       };
+      const request = open.get(r.id);
+      if (!request || r.status !== 'confirmed') return [booking];
+      const waiting = pick(
+        lang,
+        'Requested new time, waiting for approval',
+        'Gewünschte neue Zeit, wartet auf Genehmigung',
+      );
+      // The requested time is taken as well, so it is an entry of its own until somebody decides.
+      const requested: IcalEvent = {
+        uid: `reservation-${r.id}-change-${request.id}@attraccess`,
+        start: request.startTime,
+        end: request.endTime,
+        stamp: now,
+        summary,
+        description: [waiting, ...note].join('\n'),
+        status: 'TENTATIVE',
+      };
+      return [booking, requested];
     });
     return buildCalendar({ name: feed.name, timeZone, events });
   }

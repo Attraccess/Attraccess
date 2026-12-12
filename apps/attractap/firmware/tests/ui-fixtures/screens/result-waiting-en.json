@@ -1,0 +1,66 @@
+{
+  "name": "result-waiting-en",
+  "kind": "screen",
+  "verdict": "accept",
+  "note": "",
+  "payload": {
+    "screenId": "scrAAAAAAAAAAAAAAAAAAA",
+    "revision": 1,
+    "resourceId": 1,
+    "owner": "reservations",
+    "cardSessionId": "cs-1",
+    "serverNowMs": 1797340320000,
+    "title": "",
+    "back": "close",
+    "body": {
+      "t": "col",
+      "c": [
+        {
+          "t": "icon",
+          "name": "clock",
+          "tone": "warning",
+          "large": true
+        },
+        {
+          "t": "text",
+          "text": "Waiting for approval",
+          "style": "large",
+          "align": "center"
+        },
+        {
+          "t": "text",
+          "text": "12:00-13:00",
+          "style": "display",
+          "align": "center",
+          "tone": "primary"
+        },
+        {
+          "t": "text",
+          "text": "Wed 16 Dec, Laser cutter",
+          "align": "center"
+        },
+        {
+          "t": "text",
+          "text": "A manager decides. You get a message as soon as they have.",
+          "style": "small",
+          "align": "center"
+        }
+      ]
+    },
+    "actions": [
+      {
+        "t": "button",
+        "id": "change",
+        "text": "Change",
+        "variant": "secondary",
+        "grow": 1
+      },
+      {
+        "t": "button",
+        "id": "done",
+        "text": "Done",
+        "grow": 2
+      }
+    ]
+  }
+}

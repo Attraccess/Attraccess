@@ -820,6 +820,7 @@ siehe [Reader-Anzeige](attractap/reader-ui.md).
 | Was                            | Deklaration                                                               | Berechtigung   |
 | ------------------------------ | ------------------------------------------------------------------------- | -------------- |
 | Slot-Widgets                   | `readerUi` (Provider oder `(context) => provider`)                        | `READER_UI`    |
+| Schaltflächen und Bildschirme  | `onAction` am `readerUi`-Provider                                         | `READER_UI`    |
 | Pre-Start-Hook                 | `preStartHook`                                                            | `ACCESS_HOOKS` |
 | Beratende Frage nach dem Stopp | `sessionEndHook`                                                          | `ACCESS_HOOKS` |
 | Start-blockiert-Zustand        | `startBlockedQuery` und `context.startBlocked.invalidate({ resourceId })` | `ACCESS_HOOKS` |
@@ -831,12 +832,13 @@ unter Quarantäne gestellt. Das Erstanbieter-Plugin [Reservierungen](plugins/res
 
 ### Slots
 
-| Slot-ID                    | Ort                                                                         | Knotenbudget                                                                                                                                                                                                                                                                                   |
-| -------------------------- | --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `resourceList.row.status`  | Statuszeile einer Ressourcenzeile und des Sperrbildschirms                  | 1 `text` oder `badge`, höchstens 24 Zeichen. Nur sichtbar, wenn kein Kernstatus (in Benutzung, Wartung, nicht verfügbar, Einweisung erforderlich) gilt. Der Sperrbildschirm erscheint, solange niemand angemeldet ist; dort erscheint daher nur, was Sie ohne Kartensitzung beigetragen haben. |
-| `resource.details.header`  | unter der Beschreibung in den Ressourcendetails                             | 6 Knoten                                                                                                                                                                                                                                                                                       |
-| `resource.details.body`    | Hauptbereich der Ressourcendetails                                          | 8 Knoten                                                                                                                                                                                                                                                                                       |
-| `resource.details.session` | nur solange eine Nutzung aktiv ist (`ctx.sessionActive`); nur Kartensitzung | 6 Knoten                                                                                                                                                                                                                                                                                       |
+| Slot-ID                    | Ort                                                                                                                            | Knotenbudget                                                                                                                                                                                                                                                                                   |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `resourceList.row.status`  | Statuszeile einer Ressourcenzeile und des Sperrbildschirms                                                                     | 1 `text` oder `badge`, höchstens 24 Zeichen. Nur sichtbar, wenn kein Kernstatus (in Benutzung, Wartung, nicht verfügbar, Einweisung erforderlich) gilt. Der Sperrbildschirm erscheint, solange niemand angemeldet ist; dort erscheint daher nur, was Sie ohne Kartensitzung beigetragen haben. |
+| `resource.details.header`  | unter der Beschreibung in den Ressourcendetails                                                                                | 6 Knoten                                                                                                                                                                                                                                                                                       |
+| `resource.details.body`    | Hauptbereich der Ressourcendetails                                                                                             | 8 Knoten                                                                                                                                                                                                                                                                                       |
+| `resource.details.session` | nur solange eine Nutzung aktiv ist (`ctx.sessionActive`); nur Kartensitzung                                                    | 6 Knoten                                                                                                                                                                                                                                                                                       |
+| `resource.details.actions` | unter Start und Stopp in den Ressourcendetails; nur Kartensitzung und nur Reader mit `supportsReaderScreens(ctx.capabilities)` | 8 Knoten, als einziger Slot mit `button` (siehe [Plugin-Bildschirme und Schaltflächen](#plugin-bildschirme-und-schaltflächen))                                                                                                                                                                 |
 
 `ctx.sessionActive` (optionaler Boolean) sagt Ihnen, ob die Ressource eine aktive Nutzung hat, die auf diesem Reader
 sichtbar ist. Der Reader zeigt `resource.details.session` nur, solange das `true` ist. Legen Sie einen Sachverhalt
@@ -846,7 +848,7 @@ Nutzung beginnt, endet oder übernommen wird; das Update-Limit von einmal pro 2 
 Sendet ein Host das Feld nicht, bleibt es ungesetzt; behandeln Sie das als `false`.
 
 Komponenten: `col`, `row`, `text`, `badge`, `icon` (`ok`, `warning`, `bell`, `lock`, `clock`), `progress`,
-`countdown`, `spacer`. Slot-Bäume dürfen kein `button` enthalten. Töne: `primary`, `success`, `warning`, `danger`;
+`countdown`, `spacer`. Nur `resource.details.actions` darf `button` enthalten. Töne: `primary`, `success`, `warning`, `danger`;
 `danger` darf nicht mit dem Symbol `lock` kombiniert werden.
 
 ```ts
@@ -887,6 +889,89 @@ const readerUi: ReaderUiProvider = {
 Ungültige Beiträge lehnt der Host ab und protokolliert sie mit dem Plugin-Namen; sie erreichen den Reader nie. Der
 Reader-Editor zeigt sie als **Übersprungen** mit „ungültiger Inhalt“. Texte, die einem Kernstatus entsprechen
 („Wartung“, „Zugriff gewährt“, ...), werden abgelehnt, damit Plugins keine Host-Meldungen nachahmen.
+
+### Plugin-Bildschirme und Schaltflächen
+
+Auf Touch-Readern mit aktueller Firmware kann ein Plugin Schaltflächen auf der Ressourcenseite anbieten und eigene
+ganze Bildschirme öffnen, zum Beispiel um eine Zeit zu wählen. Der Server bestimmt, was ein Bildschirm zeigt; der
+Reader zeichnet ihn und meldet Tipps. Das gibt es seit Attraccess 2.1.0; geben Sie diese Version als Minimum an
+(`attraccess.host` und `attraccessVersion.min`). Ältere Reader und Reader ohne Display melden die Fähigkeit nicht:
+Prüfen Sie `supportsReaderScreens(ctx.capabilities)` und bieten Sie die Schaltfläche nur dort an.
+
+```ts
+import { READER_UI_BACK_ACTION, supportsReaderScreens, type ReaderUiProvider } from '@attraccess/plugins-backend-sdk';
+
+const readerUi: ReaderUiProvider = {
+  getSlotContributions(ctx) {
+    if (ctx.userId === undefined || !supportsReaderScreens(ctx.capabilities)) return [];
+    return [
+      {
+        slotId: 'resource.details.actions',
+        key: 'material',
+        tree: { t: 'button', id: 'material', text: 'Material entnehmen', variant: 'auto' },
+        fallback: { text: 'Material entnehmen' },
+      },
+    ];
+  },
+  async onAction(ctx) {
+    if (ctx.actionId === READER_UI_BACK_ACTION) return { close: true };
+    if (ctx.actionId === 'take') {
+      // Rechte und Zugehörigkeit hier prüfen: Der Bildschirm kann älter sein als Ihre Daten.
+      await takeMaterial(ctx.userId, ctx.resourceId, ctx.value);
+      return { close: true, notice: { text: 'Auf Ihr Konto gebucht.', tone: 'success' } };
+    }
+    return {
+      screen: {
+        key: 'amount',
+        title: 'Material entnehmen',
+        body: {
+          t: 'row',
+          c: [
+            { t: 'button', id: 'take', value: 1, text: '1 Platte', variant: 'secondary' },
+            { t: 'button', id: 'take', value: 5, text: '5 Platten', variant: 'secondary' },
+          ],
+        },
+      },
+    };
+  },
+};
+```
+
+Jeder Tipp ruft `onAction` mit der angemeldeten `userId`, der `resourceId`, der `actionId` der Schaltfläche und ihrem
+`value` auf. Antworten Sie mit `{ screen }`, um Ihren Bildschirm zu zeigen oder zu ersetzen, oder mit
+`{ close: true, notice? }`, um zur Ressourcenseite zurückzukehren. Der Host zeichnet die Kopfzeile mit **Zurück**,
+Ihrem Titel und der restlichen Anmeldezeit.
+
+- **Zurück** schließt den Bildschirm. Mit `back: 'action'` ruft es stattdessen `onAction` mit `READER_UI_BACK_ACTION`
+  auf, sodass Sie Ihren vorherigen Bildschirm zeigen können.
+- **Zustand:** `screen.state` ist einfaches JSON, das der Host aufbewahrt und beim nächsten Tipp als `ctx.screen.state`
+  zurückgibt. Es geht nie an den Reader und ist weg, sobald der Bildschirm schließt.
+- **Komponenten** für Bildschirme, zusätzlich zu denen für Slots: `button`, `calendar` (ein Monat; ein Tipp sendet den
+  Tag als `value`) und `timeline` (ein Tag als Balken; ein Tipp sendet die Minute ab seinem Beginn). Texte haben
+  zusätzlich die Stile `large` und `display`, eine Ausrichtung und einen Ton. `actions` ist eine Zeile mit bis zu zwei
+  Schaltflächen am unteren Rand.
+- **Varianten von Schaltflächen:** `primary`, `secondary`, `danger` und auf der Ressourcenseite `auto`: hervorgehoben,
+  solange die Seite selbst keine Start- oder Stopp-Schaltfläche hat. Schaltflächen können außerdem eine `caption`, ein
+  `icon` (`previous`, `next`, `calendar`) und ein `chevron` haben und `selected`, `current` oder `disabled` sein.
+
+**Was der Host prüft**, bevor er Sie aufruft: Die Karte ist noch angemeldet, die Ressource gehört zum Reader, Ihr Plugin
+darf dort Widgets zeigen, genau diese Schaltfläche (ID und Wert) ist auf dem aktuellen Bildschirm und aktiv, und der
+Tipp wurde noch nicht verarbeitet. Pro Reader läuft höchstens ein Aufruf. **Was Sie bei jedem Aufruf prüfen müssen:**
+die Berechtigungen der Person, ob Ihre Datensätze ihr gehören, und ob sich die Daten seit dem Zeichnen des Bildschirms
+geändert haben.
+
+Braucht `onAction` länger als 4 s, wirft es einen Fehler oder liefert es einen ungültigen Bildschirm, zeigt der Reader
+einen Hinweis und schließt den Bildschirm. Eine abgelaufene Aktion kann in Ihrem Plugin trotzdem noch fertig werden;
+machen Sie wiederholte Aktionen daher unschädlich. Der Bildschirm schließt auch, wenn sich die Person abmeldet oder das
+Plugin für die Ressource oder den Reader abgeschaltet wird.
+
+| Grenze für Bildschirme                   | Wert                                                       |
+| ---------------------------------------- | ---------------------------------------------------------- |
+| Knoten (Inhalt und `actions`) / UI-Daten | 32 / 3072 Bytes UTF-8                                      |
+| Titel / Text / Text einer Schaltfläche   | 40 / 160 / 48 Zeichen                                      |
+| Zeitleiste                               | 1500 Minuten, 288 Abschnitte, 7 Marken, 5 Legendeneinträge |
+| `state`                                  | 4096 Bytes als JSON                                        |
+| Tipps                                    | 40 pro 10 s und Reader; weitere werden ignoriert           |
 
 ### Zeitzone auf Readern
 

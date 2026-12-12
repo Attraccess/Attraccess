@@ -160,11 +160,11 @@ export function buildEventHandlers(d: EventHandlerDeps): Record<AttractapEventTy
       // The reader signed the verified user out itself: the same as READER_SESSION_ENDED.
       if (d.uiHandler.handleCardSessionEnded(socket, eventData)) d.onReaderSessionEnded(socket);
     },
-    // Phase 7 (custom screens) is not implemented: messages of these types are dropped.
-    [AttractapEventType.UI_SCREEN_OPEN]: () => undefined,
-    [AttractapEventType.UI_SCREEN_CLOSE]: () => undefined,
-    [AttractapEventType.UI_SCREEN_DISMISSED]: () => undefined,
-    [AttractapEventType.UI_ACTION]: () => undefined,
+    [AttractapEventType.UI_SCREEN_OPEN]: (socket, eventData) => d.rejectServerEvent(socket, eventData),
+    [AttractapEventType.UI_SCREEN_CLOSE]: (socket, eventData) => d.rejectServerEvent(socket, eventData),
+    [AttractapEventType.UI_SCREEN_DISMISSED]: (socket, eventData) =>
+      d.uiHandler.handleScreenDismissed(socket, eventData),
+    [AttractapEventType.UI_ACTION]: (socket, eventData) => d.uiHandler.handleAction(socket, eventData),
     // Plugin BLE (ATT-1033/ATT-1036): answers of the reader go to the driver, requests are server-only.
     [AttractapEventType.BLE_RESULT]: (socket, eventData) => d.readerBleDriver.handleMessage(socket, eventData),
     [AttractapEventType.BLE_SCAN_RESULT]: (socket, eventData) => d.readerBleDriver.handleMessage(socket, eventData),

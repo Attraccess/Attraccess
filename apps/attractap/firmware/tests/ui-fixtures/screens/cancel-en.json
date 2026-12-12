@@ -1,0 +1,56 @@
+{
+  "name": "cancel-en",
+  "kind": "screen",
+  "verdict": "accept",
+  "note": "",
+  "payload": {
+    "screenId": "scrAAAAAAAAAAAAAAAAAAA",
+    "revision": 1,
+    "resourceId": 1,
+    "owner": "reservations",
+    "cardSessionId": "cs-1",
+    "serverNowMs": 1797340320000,
+    "title": "Cancel this booking?",
+    "back": "action",
+    "body": {
+      "t": "col",
+      "gap": 16,
+      "c": [
+        {
+          "t": "col",
+          "tone": "primary",
+          "gap": 4,
+          "c": [
+            {
+              "t": "text",
+              "text": "14:00-15:00",
+              "style": "large"
+            },
+            {
+              "t": "text",
+              "text": "Thu 17 Dec, Laser cutter"
+            }
+          ]
+        },
+        {
+          "t": "text",
+          "text": "The time becomes free for everyone right away. This can't be undone."
+        }
+      ]
+    },
+    "actions": [
+      {
+        "t": "button",
+        "id": "keep",
+        "text": "Keep booking",
+        "variant": "secondary"
+      },
+      {
+        "t": "button",
+        "id": "cancel",
+        "text": "Cancel booking",
+        "variant": "danger"
+      }
+    ]
+  }
+}

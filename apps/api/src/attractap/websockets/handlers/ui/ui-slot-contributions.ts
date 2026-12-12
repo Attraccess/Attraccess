@@ -5,10 +5,13 @@ import {
   type ReaderSlotContribution,
   type ReaderUiCapabilities,
   type ReaderUiProvider,
+  type ReaderUiWireNode,
+  supportsReaderScreens,
 } from '@attraccess/plugins-backend-sdk';
 import { validateSlotUpdate } from '../../../../resources/forms/reader-ui.validation';
 import { fallbackTree, readerCanRender, toWireTree, treeHash } from './ui-slot-builder';
 import { contributionKey, type UiContributionRecord } from './ui-socket-state';
+import { tapTargets } from './ui-tap-targets';
 
 export type DesiredRecord = Omit<UiContributionRecord, 'revision' | 'sent'>;
 
@@ -47,6 +50,7 @@ const DETAILS_SLOTS: string[] = [
   READER_UI_SLOTS.RESOURCE_DETAILS_HEADER,
   READER_UI_SLOTS.RESOURCE_DETAILS_BODY,
   READER_UI_SLOTS.RESOURCE_DETAILS_SESSION,
+  READER_UI_SLOTS.RESOURCE_DETAILS_ACTIONS,
 ];
 
 export const pendingKey = (plugin: string, resourceId: number) => `${plugin}|${resourceId}`;
@@ -157,6 +161,10 @@ function prepare(
   const expiresAtMs = c.expiresAt ? new Date(c.expiresAt).getTime() : undefined;
   if (overLimit) return skip('too-many-contributions');
   if (expiresAtMs !== undefined && !(expiresAtMs > Date.now())) return skip('expired');
+  const actions = base.slot === READER_UI_SLOTS.RESOURCE_DETAILS_ACTIONS;
+  // Buttons act for the signed-in user, and only firmware that can show the answer gets them.
+  if (actions && !supportsReaderScreens(input.caps)) return skip('unsupported');
+  if (actions && !userScoped) return skip('signed-out');
   let tree: unknown = toWireTree(c.tree);
   let status: 'rendered' | 'degraded' = 'rendered';
   if (!readerCanRender(input.caps, base.slot, tree)) {
@@ -179,10 +187,18 @@ function prepare(
     return skip(`invalid-${checked.reason}`);
   }
   const wireTree = checked.value.payload['tree'];
+  const targets = actions ? { targets: tapTargets([wireTree as ReaderUiWireNode]) } : {};
   desired.set(ckey, {
     ckey,
     tree: wireTree,
-    record: { ...base, hash: treeHash(wireTree, expiresAtMs), nodes: checked.value.nodes, status, expiresAtMs },
+    record: {
+      ...base,
+      hash: treeHash(wireTree, expiresAtMs),
+      nodes: checked.value.nodes,
+      status,
+      expiresAtMs,
+      ...targets,
+    },
   });
 }
 

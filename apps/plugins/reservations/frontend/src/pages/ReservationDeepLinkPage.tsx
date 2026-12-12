@@ -1,4 +1,4 @@
-import { Button, PageHeader, StatusAlert, TableDataLoadingIndicator } from '@attraccess/plugins-frontend-ui';
+import { PageHeader, StatusAlert, TableDataLoadingIndicator } from '@attraccess/plugins-frontend-ui';
 import { Card } from '@heroui/react';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -6,6 +6,8 @@ import { useReservationsTranslations } from '../i18n';
 import { describeError } from '../lib/errors';
 import { useReservation, usePluginTimezone } from '../lib/queries';
 import { useFormatters } from '../lib/useFormatters';
+import { ChangeRequestInfo } from '../shared/ChangeRequestInfo';
+import { ReservationActionButtons } from '../shared/ReservationActionButtons';
 import { StatusChip } from '../shared/StatusChip';
 import { TimezoneHint } from '../shared/TimezoneHint';
 import { useReservationActions } from '../shared/useReservationActions';
@@ -27,7 +29,13 @@ export function ReservationDeepLinkPage() {
   const timezone = usePluginTimezone();
   const format = useFormatters(timezone);
   const query = useReservation(id);
-  const actions = useReservationActions({ timezone, onDone: () => navigate('/reservations') });
+  const actions = useReservationActions({
+    timezone,
+    // The answer to a mail ends here; after anything else the booking stays worth looking at.
+    onDone: (action) => {
+      if (action === 'keep' || action === 'cancel') navigate('/reservations');
+    },
+  });
   const [prompted, setPrompted] = useState(false);
 
   const reservation = query.data;
@@ -58,6 +66,7 @@ export function ReservationDeepLinkPage() {
           </Card.Header>
           <Card.Content className="rv:flex rv:flex-col rv:gap-3">
             <StatusChip status={reservation.status} />
+            {reservation.change && <ChangeRequestInfo change={reservation.change} timezone={timezone} />}
             {reservation.userName && <p className="rv:text-sm">{t('detail.holder', { name: reservation.userName })}</p>}
             {reservation.note && <p className="rv:text-sm">{reservation.note}</p>}
             {/* Once the dialog was offered, a later change (e.g. after confirming) is no reason to warn. */}
@@ -66,18 +75,12 @@ export function ReservationDeepLinkPage() {
                 {requested === 'keep' ? t('detail.cannotKeep') : t('detail.cannotCancel')}
               </StatusAlert>
             )}
-            <div className="rv:flex rv:flex-wrap rv:gap-2">
-              {reservation.canKeep && (
-                <Button variant="secondary" onPress={() => actions.ask('keep', reservation)}>
-                  {t('actions.keep.label')}
-                </Button>
-              )}
-              {reservation.canCancel && (
-                <Button variant="secondary" onPress={() => actions.ask('cancel', reservation)}>
-                  {t('actions.cancel.label')}
-                </Button>
-              )}
-            </div>
+            <ReservationActionButtons
+              reservation={reservation}
+              onAction={actions.ask}
+              onChange={actions.change}
+              showKeep
+            />
           </Card.Content>
         </Card>
       )}

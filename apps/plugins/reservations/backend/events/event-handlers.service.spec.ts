@@ -293,6 +293,17 @@ describe('ReservationEventHandlers', () => {
       expect(sent('maintenance')).toHaveLength(4);
     });
 
+    it('tells a holder whose requested new time falls into the maintenance', async () => {
+      const holder = { userId: 10, authenticationMethod: 'session' as const };
+      const { id } = await p.book(10, 1, '2026-06-02T08:00:00', '2026-06-02T09:00:00');
+      await h.settings.update(1, { approvalRequired: true });
+      await h.changes.change(holder, id, { startTime: new Date('2026-06-05T08:00:00Z') });
+      const event = maintenance(5, '2026-06-05T00:00:00', '2026-06-06T00:00:00');
+      await h.emit(SystemEvent.MAINTENANCE_CHANGED, event);
+      await h.emit(SystemEvent.MAINTENANCE_CHANGED, event);
+      expect(sent('maintenance').map((m) => m.recipients)).toEqual([[10]]);
+    });
+
     it('sends one mail per holder listing all of their affected bookings, and later only the newly affected ones', async () => {
       const first = await p.book(10, 1, '2026-06-02T08:00:00', '2026-06-02T09:00:00');
       await p.book(10, 1, '2026-06-03T10:00:00', '2026-06-03T11:00:00');

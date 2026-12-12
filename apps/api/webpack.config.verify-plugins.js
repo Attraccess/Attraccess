@@ -5,8 +5,10 @@ const semver = require('semver');
 const apiPkg = require('./package.json');
 
 // The host under test is this checkout, which ships as the next release: a plugin that needs something added since the
-// last release declares that version as its minimum, before the release has raised package.json.
-const upcomingVersion = semver.inc(apiPkg.version || '0.0.0', 'prerelease');
+// last release declares that version as its minimum, before the release has raised package.json. New features never ship in
+// a patch release, so after a stable release that is the next minor version.
+const currentVersion = apiPkg.version || '0.0.0';
+const upcomingVersion = semver.inc(currentVersion, semver.prerelease(currentVersion) ? 'prerelease' : 'preminor');
 
 module.exports = {
   output: {

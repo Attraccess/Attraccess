@@ -51,6 +51,13 @@ int main(int argc, char **argv)
         std::cout << "PASS ATT-1187 plugin UI journeys\n";
         return 0;
     }
+    if (argc > 1 && std::string(argv[1]) == "--plugin-screens") {
+        ReaderWorkflow workflow(argc > 2 ? argv[2] : "");
+        workflow.testPluginScreens();
+        std::filesystem::remove_all(workflow.storage);
+        std::cout << "PASS ATT-1572 plugin screens\n";
+        return 0;
+    }
     if (argc > 1 && std::string(argv[1]) == "--refused-card") {
         // ATT-882 variants on the test clock: no real waits for the 2000 ms window or the 30 s sign-in timeout.
         ReaderWorkflow workflow(argc > 2 ? argv[2] : "");

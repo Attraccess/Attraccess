@@ -1,4 +1,10 @@
+import type { ChangeRequestRow } from '../storage/change-request-table';
 import type { ReservationRow } from '../storage/reservation-table';
+
+export interface TimeSpan {
+  startTime: Date;
+  endTime: Date;
+}
 
 /**
  * Event sink for reservation state changes. Called by ReservationService in the background AFTER the
@@ -20,4 +26,25 @@ export interface ReservationNotifier {
    * machine lost slots (reason `machine capacity reduced`, `byUserId` null when no user changed the limit).
    */
   onRemoved(reservation: ReservationRow, context: { byUserId: number | null; reason: string }): Promise<void> | void;
+  /**
+   * The times of a booking changed: by the holder, by a manager (`byHolder` false), or because a manager approved the
+   * holder's change request (`viaApproval`). Always tells the holder.
+   */
+  onChanged(
+    reservation: ReservationRow,
+    context: { previous: TimeSpan; byHolder: boolean; viaApproval?: boolean },
+  ): Promise<void> | void;
+  /** The holder asks for a new time: notify the managers. The booking keeps its time until they decide. */
+  onChangeRequested(reservation: ReservationRow, change: ChangeRequestRow): Promise<void> | void;
+  onChangeRejected(
+    reservation: ReservationRow,
+    change: ChangeRequestRow,
+    context: { reason: string | null },
+  ): Promise<void> | void;
+  /** Nobody decided in time (`expired`), or the machine lost the slot for the requested time (`capacity`). */
+  onChangeClosed(
+    reservation: ReservationRow,
+    change: ChangeRequestRow,
+    context: { cause: 'expired' | 'capacity' },
+  ): Promise<void> | void;
 }

@@ -38,6 +38,7 @@
 #include "screens/projectChange/projectChangeModeScreen.hpp"
 #include "screens/duration/durationInputScreen.hpp"
 #include "screens/extend/extendSessionScreen.hpp"
+#include "screens/pluginScreen/pluginScreen.hpp"
 #ifdef DEMO_MODE
 #include "screens/demoSettings/demoSettingsScreen.hpp"
 #endif
@@ -91,6 +92,7 @@ public:
     static ProjectChangeModeScreen projectChangeModeScreen;
     static DurationInputScreen durationInputScreen;
     static ExtendSessionScreen extendSessionScreen;
+    static PluginScreen pluginScreen; // described by a plugin (ATT-1572)
 #ifdef DEMO_MODE
     static DemoSettingsScreen demoSettingsScreen;
 #endif

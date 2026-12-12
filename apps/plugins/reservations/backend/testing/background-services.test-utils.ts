@@ -1,6 +1,7 @@
 import type { HostInfoService, Lang } from '../notifications/host-info.service';
 import { ReservationNotifications } from '../notifications/notifier.service';
 import { PendingDecisionStore } from '../hooks/pending-decisions';
+import { BookingFlowService } from '../reader-screens/booking-flow.service';
 import { ReaderUiService } from '../reader-ui/reader-ui.service';
 import { PreStartService } from '../hooks/pre-start.service';
 import { StartCapacityService } from '../hooks/start-capacity.service';
@@ -46,7 +47,16 @@ export function createBackgroundServices(h: Harness) {
     h.clock,
   );
   const newScheduler = () =>
-    new ReservationScheduler(h.context, h.store, h.reservations, h.settings, notifications, h.clock, h.directory);
+    new ReservationScheduler(
+      h.context,
+      h.store,
+      h.reservations,
+      h.settings,
+      notifications,
+      h.clock,
+      h.directory,
+      h.changes,
+    );
   const newEvents = () =>
     new ReservationEventHandlers(
       h.context,
@@ -59,6 +69,7 @@ export function createBackgroundServices(h: Harness) {
       decisions,
       h.clock,
       h.directory,
+      h.changeRequests,
     );
   return {
     info,
@@ -73,6 +84,20 @@ export function createBackgroundServices(h: Harness) {
     startCapacity: new StartCapacityService(h.context, h.settings, h.store, preStart),
     sessionEnd: new SessionEndService(h.settings, h.globalSettings, h.store, h.reservations, decisions, h.clock),
     readerUi: new ReaderUiService(h.settings, h.globalSettings, h.store, h.access, h.directory, h.clock),
+    readerScreens: new BookingFlowService(
+      h.bookingOptions,
+      h.reservations,
+      h.changes,
+      h.queries,
+      h.store,
+      h.changeRequests,
+      h.settings,
+      h.globalSettings,
+      h.access,
+      h.visibility,
+      h.directory,
+      h.clock,
+    ),
     /** Creates a confirmed booking directly through the service. */
     async book(userId: number, resourceId: number, start: string, end: string) {
       return h.reservations.create(

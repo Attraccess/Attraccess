@@ -1,6 +1,9 @@
 #pragma once
 #include "../dependencies.hpp"
 #include "session.hpp"
+#ifdef HAS_LVGL_DISPLAY
+#include "../../display/ui/ui_screen_flow.hpp"
+#endif
 #if defined(HAS_WS2812_LED) && !defined(HAS_LVGL_DISPLAY)
 #include "../lite_step.hpp"
 #endif
@@ -182,6 +185,13 @@ bool uiStepPostStop = false;
 ui::StepRequest uiStep;
 // Last step this reader showed; a server retry of the same step must not reopen it.
 std::string lastUiStepId;
+#endif
+
+// Plugin screens and buttons (ATT-1572).
+#if defined(HAS_LVGL_DISPLAY)
+ui::ScreenFlow pluginFlow;
+// A page that waits for the resource page to be freed, because the LVGL pool does not hold both.
+ui::ScreenRecord *deferredPluginScreen = nullptr;
 #endif
 
 // Lite card-confirm: a second short tap by the same user confirms (no screen, LED ring drains).
