@@ -4,6 +4,8 @@ import {
   SessionDurationEstimateRequiredException,
   SessionExtensionExceedsMaximumException,
 } from '../../../../resources/usage/session-duration/session-duration.errors';
+import { MachineBusyError } from '../../../../resources/usage/errors/machine-busy.error';
+import { NotAllowedToEndSessionError } from '../../../../resources/usage/errors/not-allowed-to-end-session.error';
 import { AttractapEventType } from '../../websocket.types';
 import { CardSessionService } from '../ui/card-session.service';
 import { AttractapSessionHandler } from './session.handler';
@@ -148,6 +150,19 @@ describe('AttractapSessionHandler and session durations', () => {
     await handler.handleExtendResourceUsageSession(socket, extend({ toMax: true }));
     expect(replies(AttractapEventType.EXTEND_RESOURCE_USAGE_SESSION)).toEqual([
       expect.objectContaining({ payload: { error: 'SESSION_EXTENSION_EXCEEDS_MAXIMUM', requestId: 6 } }),
+    ]);
+  });
+
+  it.each([
+    ['NOT_ALLOWED_TO_END_SESSION', new NotAllowedToEndSessionError()],
+    ['MachineBusyError', new MachineBusyError()],
+    ['boom', new Error('boom')],
+  ])('answers an extension refused without a code of its own with %s', async (code, refusal) => {
+    const { handler, usage, socket, replies } = setup();
+    usage.extendSession.mockRejectedValueOnce(refusal);
+    await handler.handleExtendResourceUsageSession(socket, extend({ extendByMinutes: 60 }));
+    expect(replies(AttractapEventType.EXTEND_RESOURCE_USAGE_SESSION)).toEqual([
+      expect.objectContaining({ payload: { error: code, requestId: 6 } }),
     ]);
   });
 });
