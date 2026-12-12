@@ -13,6 +13,8 @@ import { BillingService } from '../../../../billing/charges/billing.service';
 import { ResourceListService } from '../resource-list/resource-list.service';
 import { AttractapEvent, AttractapEventType } from '../../websocket.types';
 import { SupervisionService } from '../../../../resources/supervision/supervision.service';
+import { LicenseService } from '../../../../license/license.service';
+import { ReaderCostService } from '../billing/reader-cost.service';
 import { ResourceMeteringService } from '../../../../resources/metering/resource-metering.service';
 import { ResourceOperatingAttributionService } from '../../../../resources/operating-intervals/resource-operating-attribution.service';
 import { ReaderStartGate } from './reader-start-gate.service';
@@ -52,6 +54,8 @@ describe('AttractapSessionHandler stop on a machine shared by several people', (
         },
         { provide: CardSessionService, useValue: new CardSessionService() },
         { provide: ResourceMeteringService, useValue: {} },
+        { provide: ReaderCostService, useValue: {} },
+        { provide: LicenseService, useValue: {} },
         { provide: ResourceOperatingAttributionService, useValue: {} },
       ],
     }).compile();

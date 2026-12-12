@@ -19,6 +19,7 @@ import { ResourceHealthService } from '../../resources/health/resource-health.se
 import { ResourceIntroducersService } from '../../resources/introducers/resourceIntroducers.service';
 import { ResourceIntroductionsService } from '../../resources/introductions/resouceIntroductions.service';
 import { ResourceMaintenanceService } from '../../resources/maintenances/maintenance.service';
+import { MeterPrices } from '../../resources/metering/meter-prices';
 import { ResourceMeteringService } from '../../resources/metering/resource-metering.service';
 import { ResourceOperatingAttributionService } from '../../resources/operating-intervals/resource-operating-attribution.service';
 import { SupervisionService } from '../../resources/supervision/supervision.service';
@@ -200,6 +201,7 @@ export function gatewayProviders(
       useValue: { canSee: jest.fn().mockResolvedValue(true), filterVisible: jest.fn(async (_viewer, ids) => ids) },
     },
     { provide: ResourceMeteringService, useValue: { getLive: jest.fn() } },
+    { provide: MeterPrices, useValue: { list: jest.fn().mockResolvedValue([]) } },
     { provide: ResourceOperatingAttributionService, useValue: { getForResource: jest.fn() } },
     AttractapBillingHandler,
     ReaderCostService,
