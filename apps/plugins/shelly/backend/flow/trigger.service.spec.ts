@@ -123,6 +123,23 @@ describe('Shelly state changed: what starts a flow', () => {
     ]);
   });
 
+  it('judges a node by its own device, and starts each of two equal nodes once', async () => {
+    await start(node('a', RUNNING), node('copy', RUNNING), node('other', { ...RUNNING, deviceId: 8 }));
+    power(10, 150);
+    expect(started.map(({ nodeId }) => nodeId)).toEqual(['a', 'copy']);
+  });
+
+  it('keeps to the hysteresis and the minimum change of the node', async () => {
+    await start(node('limit', { ...RUNNING, hysteresis: 10 }), node('any', { ...POWER, minimumChange: 60 }));
+    power(50, 101, 95, 102, 90, 103);
+    expect(started.map(({ nodeId, shelly }) => [nodeId, shelly.value])).toEqual([
+      ['limit', 101],
+      ['limit', 103],
+    ]);
+    power(110);
+    expect(started.at(-1)).toMatchObject({ nodeId: 'any', shelly: { previousValue: 50, value: 110 } });
+  });
+
   it('also starts on the first value when the node asks for it, once', async () => {
     await start(node('a', { ...RUNNING, checkCurrent: true }));
     power(150);
@@ -208,6 +225,14 @@ describe('Shelly state changed: the saved nodes', () => {
     power(120);
     // Known from the status the device already gave, so the first change counts.
     expect(started.map(({ nodeId }) => nodeId)).toEqual(['a', 'new']);
+  });
+
+  it('takes a condition that holds already as known when a node is added', async () => {
+    await start();
+    latest = { device: DEVICE, observation: observed({ apower: 150 }) };
+    nodes = [node('new', { ...RUNNING, checkCurrent: true })];
+    await service.refresh();
+    expect(started).toEqual([]);
   });
 
   it('never starts the flow of a node that was changed in the meantime', async () => {
