@@ -30,6 +30,10 @@ interface Trigger {
   interrupted: boolean;
 }
 
+/** A deleted resource keeps its flows, and the host still finds their nodes, but names no resource for them. */
+const isOfDeletedResource = ({ resourceId, resourceName }: PluginFlowNodeReference) =>
+  resourceId !== null && resourceName === null;
+
 function triggerOf({ id, data }: PluginFlowNodeReference, startup: boolean): Trigger | null {
   const target = targetOf(data);
   const rule = target && startRuleOf(data, target.value);
@@ -100,6 +104,7 @@ export class ShellyFlowTriggerService implements OnApplicationBootstrap, OnModul
     const next = new Map<string, Trigger>();
     const added: Trigger[] = [];
     for (const node of nodes) {
+      if (isOfDeletedResource(node)) continue;
       const known = this.triggers.get(node.id);
       const same = known?.signature === JSON.stringify(node.data) ? known : null;
       const trigger = same ?? triggerOf(node, startup);

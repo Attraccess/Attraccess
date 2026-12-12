@@ -173,6 +173,15 @@ describe('Shelly state changed: the saved nodes', () => {
     expect(watch).toHaveBeenLastCalledWith(new Set());
   });
 
+  it('watches no device for a deleted resource, but for global flows', async () => {
+    const other = { ...RUNNING, deviceId: 8 };
+    await start(
+      { ...node('global', RUNNING), resourceId: null, resourceName: null },
+      { ...node('deleted', other), resourceId: 3, resourceName: null },
+    );
+    expect(watch).toHaveBeenLastCalledWith(new Set([7]));
+  });
+
   it('keeps what a node knows while it is unchanged, and starts over when it is edited', async () => {
     await start(node('a', RUNNING));
     power(10);
