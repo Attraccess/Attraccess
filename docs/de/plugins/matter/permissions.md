@@ -82,7 +82,8 @@ keinen Matter-Schlüssel: Es gelten die Flow-Berechtigungen. Denselben Befehl di
 > [!WARNING]
 > Flows schützt allein `resources.update`, wie beim WAGO-Plugin. Wer die Flows einer Ressource oder die globalen Flows
 > bearbeiten darf, kann die Matter-Knoten einfügen. In deren Einstellungen sieht er alle Matter-Geräte der Fabric, er kann
-> die Werte jedes Geräts über einen Flow lesen, und er kann einen Flow jedes Türschloss ver- oder entriegeln lassen, ohne einen Matter-Schlüssel zu haben.
+> die Werte jedes Geräts über einen Flow lesen, er sieht über einen Knoten **Matter event**, wer oder was ein Schloss bedient
+> hat (die Quelle und die Nummer des Benutzers im Schloss), und er kann einen Flow jedes Türschloss ver- oder entriegeln lassen, ohne einen Matter-Schlüssel zu haben.
 > Vergeben Sie `resources.update` nur an Personen, denen Sie auch die Türen anvertrauen würden.
 
 ### Bestätigung für direkte Befehle
