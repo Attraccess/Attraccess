@@ -17,7 +17,7 @@ void ReaderWorkflow::testIntroductionGrant()
     };
     const auto tap = [&](int which) { nfc.setPresent(which, true); pump(); nfc.setPresent(which, false); pump(); };
     const auto open = [&] {
-        click("CNC Fräse"); click("Verwalten"); click("Einweisung geben");
+        click("CNC Fräse"); click("Verwalten"); clickButton(*this, "Einweisung geben");
         assert(onTap());
     };
     const std::string sam = R"("grantId":"grant-1","displayName":"Sam Okoye")";
@@ -38,7 +38,7 @@ void ReaderWorkflow::testIntroductionGrant()
     click("Verwalten");
     assert(shown("Einweisung geben") && shown("Sammeleinweisung"));
     display.capture(output, "grant-02-manage");
-    click("Einweisung geben");
+    clickButton(*this, "Einweisung geben");
     assert(onTap() && shown("Karte auflegen"));
     display.capture(output, "grant-03-tap");
 
@@ -71,7 +71,7 @@ void ReaderWorkflow::testIntroductionGrant()
     cardAnswer(sam);
 
     // No answer: "again" repeats the same grant, so it cannot count twice.
-    click("Einweisung geben");
+    clickButton(*this, "Einweisung geben");
     assert(server.count(confirm) == 1 && field(confirm, "grantId") == "grant-1" && field(confirm, "groupId").isNull());
     pump(20100);
     assert(shown("Nicht gespeichert"));
@@ -89,7 +89,7 @@ void ReaderWorkflow::testIntroductionGrant()
     cardAnswer(R"("grantId":"grant-2","displayName":"Maximilian Alexander von Hohenstein-Waldburg")");
     click("Gruppe Holzwerkstatt");
     display.capture(output, "grant-09-confirm-group-long-name");
-    click("Einweisung geben");
+    clickButton(*this, "Einweisung geben");
     assert(field(confirm, "groupId") == 4 && field(confirm, "grantId") == "grant-2");
     answer(*this, confirm, R"("success":true,"alreadyIntroduced":true)");
     assert(shown("Bereits eingewiesen"));
@@ -116,7 +116,7 @@ void ReaderWorkflow::testIntroductionGrant()
     cardAnswer(sam);
     assert(shown("CNC Fräse") && !shown("Nur CNC Fräse"));
     display.capture(output, "grant-12-confirm-no-group");
-    click("Einweisung geben");
+    clickButton(*this, "Einweisung geben");
     answer(*this, confirm, R"("error":"GRANT_EXPIRED")");
     assert(onTap() && shown("Bitte die Karte noch einmal auflegen."));
 
@@ -132,7 +132,7 @@ void ReaderWorkflow::testIntroductionGrant()
     assert(onScreen(Display::resourceDetailsScreen));
     State::setUserLanguage(true, "en"); pump();
     click("Manage"); display.capture(output, "grant-13-manage-english");
-    click("Grant introduction"); tap(1); cardAnswer(sam);
+    clickButton(*this, "Give introduction"); tap(1); cardAnswer(sam);
     display.capture(output, "grant-14-confirm-english");
     State::setUserLanguage(true, "de"); pump();
     click("Abbrechen");

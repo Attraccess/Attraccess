@@ -3,6 +3,7 @@
 
 #include "../api.hpp"
 #include "resource-introducers.hpp"
+#include "resource-introductions.hpp"
 #include "../../text/utf8_copy.hpp"
 #include "../../platform.hpp"
 #include <functional>

@@ -52,7 +52,7 @@ inline constexpr Entry introductionsCatalog[] = {
     {Message::SignOutTapToKeepReading, "Abmeldung in {0} s. Zum Weiterlesen tippen.", "Signing out in {0} s. Tap to keep reading."},
     // Introducing somebody by card.
     {Message::GrantIntroduction, "Einweisung geben", "Give introduction"},
-    {Message::GrantIntroductionHint, "Eine Person mit ihrer Karte einweisen", "Introduce one person by their card"},
+    {Message::GrantIntroductionHint, "Eine Person per Karte", "One person, by card"},
     {Message::TapCard, "Karte auflegen", "Tap the card"},
     {Message::CardOfIntroducedPerson, "Karte der Person, die Sie\neingewiesen haben", "The card of the person\nyou introduced"},
     {Message::PersonToIntroduce, "Einzuweisende Person", "Person to introduce"},
@@ -77,7 +77,7 @@ inline constexpr Entry introductionsCatalog[] = {
     {Message::IntroductionNotSaved, "Nicht gespeichert", "Not saved"},
     {Message::MayNotIntroduceTo, "Sie dürfen für {0} keine Einweisungen geben.", "You may not give introductions for {0}."},
     // A mass introduction started at the reader.
-    {Message::MassIntroductionHint, "Mehrere Personen nacheinander", "Several people, one after the other"},
+    {Message::MassIntroductionHint, "Mehrere nacheinander", "Several in a row"},
     {Message::MassIntroductionSubtitle, "Mehrere Personen nacheinander einweisen", "Introduce several people, one after the other"},
     {Message::MassIntroductionNote, "15 Minuten lang wird jede Person, die ihre Karte auflegt, sofort eingewiesen. Sie werden dabei abgemeldet.", "For 15 minutes, everyone who taps their card is introduced right away. You will be signed out."},
     {Message::StartMassIntroduction, "Starten", "Start"},

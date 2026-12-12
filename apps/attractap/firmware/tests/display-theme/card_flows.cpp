@@ -229,6 +229,65 @@ void testMassIntroduction(Renderer &renderer)
     expect(canceled == 1, "Mass introduction accepts a deliberate cancel press after guard");
 }
 
+// Started at this reader (ATT-1568): the code for phones, the changing number, and who took part.
+void testMassIntroductionStartedHere(Renderer &renderer)
+{
+    MassIntroductionScreen scan;
+    auto start = std::make_shared<ApiMassIntroduction::MassIntroductionStartCommand>();
+    start->startedAtReader = true;
+    start->joinUrl = "https://werkstatt.example.org/mass-introduction/3f1c2b7e-7a51-4f0e-9d1c-2f6f3a1b9c55";
+    start->codes = {"482913", "207655"};
+    start->codeChangesInMs = 5000;
+    MassIntroductionScreen::View view;
+    view.deadlineMs = Fixtures::nowMs + 900000;
+    view.durationMs = 900000;
+    view.receivedAtMs = Fixtures::nowMs;
+    view.targetName = "Holzwerkstatt Formatkreissäge und Abrichthobel";
+    view.startedHere = start;
+    scan.render(view);
+    scan.init();
+    ScreenGuard screen(scan.getScreen(), &scan);
+    requireObject(screen.root, &lv_label_class, "482 913");
+    requireObject(screen.root, &lv_qrcode_class);
+    auto *end = lv_obj_get_parent(requireObject(screen.root, &lv_label_class, "Beenden"));
+    view.status = MassIntroductionScreen::STATUS_ALREADY_INTRODUCED;
+    view.participantName = "Maximilian Alexander von Hohenstein-Waldburg";
+    scan.render(view);
+    lv_obj_update_layout(screen.root);
+    lv_area_t bounds;
+    lv_obj_get_coords(end, &bounds);
+    expect(bounds.y2 <= 452, "Mass introduction by phone fits long names");
+    renderer.capture("mass-introduction-here-long-names");
+    Fixtures::nowMs += 5000;
+    scan.loop();
+    requireObject(screen.root, &lv_label_class, "207 655");
+    // The last number stays: the reader has every number of the session.
+    Fixtures::nowMs += 60000;
+    scan.loop();
+    requireObject(screen.root, &lv_label_class, "207 655");
+    FirmwareI18n::refreshTree(screen.root, "en");
+    renderer.capture("mass-introduction-here-english");
+
+    MassIntroductionScreen::Summary summary;
+    summary.title = FirmwareI18n::Message::MassIntroductionEnded;
+    summary.line = FirmwareI18n::Text::format(FirmwareI18n::Message::MassSummaryPeople, {FirmwareI18n::Text::literal("CNC"), FirmwareI18n::Text::literal("12")});
+    for (int i = 0; i < 8; ++i) summary.names.push_back({view.participantName, i % 2 == 0});
+    summary.count = 12;
+    scan.showSummary(summary);
+    requireObject(screen.root, &lv_label_class, "und 8 weitere");
+    lv_obj_get_coords(lv_obj_get_parent(requireObject(screen.root, &lv_label_class, "Fertig")), &bounds);
+    expect(bounds.y2 <= 452, "Mass introduction summary fits many long names");
+    renderer.capture("mass-introduction-here-summary");
+
+    // No address for phones: cards only, and the button still ends it.
+    auto cards = std::make_shared<ApiMassIntroduction::MassIntroductionStartCommand>(*start);
+    cards->joinUrl.clear();
+    view.startedHere = cards;
+    scan.render(view);
+    requireObject(screen.root, &lv_label_class, "Beenden");
+    expect(!findObject(screen.root, &lv_qrcode_class), "Without an address there is no code to scan");
+}
+
 void testPin(Renderer &renderer)
 {
     PinInputPage pin;

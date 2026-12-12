@@ -74,3 +74,17 @@ inline void answer(ReaderWorkflow &reader, const char *type, const std::string &
     reader.server.push(type, "{\"requestId\":" + std::to_string(reader.requestIdOf(type)) + "," + body + "}");
     reader.pump();
 }
+// For a button whose text is also a title on its screen: click() would take the title.
+inline void clickButton(ReaderWorkflow &reader, const char *text)
+{
+    const std::function<lv_obj_t *(lv_obj_t *)> find = [&](lv_obj_t *root) -> lv_obj_t * {
+        if (lv_obj_check_type(root, &lv_button_class) && label(root, text)) return root;
+        for (uint32_t i = 0; i < lv_obj_get_child_count(root); ++i)
+            if (auto *found = find(lv_obj_get_child(root, i))) return found;
+        return nullptr;
+    };
+    lv_obj_t *button = find(lv_screen_active());
+    if (!button) throw std::runtime_error(std::string("Missing button: ") + text);
+    lv_obj_send_event(button, LV_EVENT_CLICKED, nullptr);
+    reader.pump();
+}
