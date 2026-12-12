@@ -52,11 +52,11 @@ function setup(nodes: PluginFlowNodeReference[], devices: ShellyDevice[]) {
 }
 
 describe('Shelly resource devices', () => {
-  it("asks only for the resource's Shelly control nodes", async () => {
+  it("asks for all of the resource's Shelly nodes", async () => {
     const { service, findNodes, check } = setup([], [device(7)]);
     expect(await service.list(4)).toEqual({ resourceId: 4, devices: [], missing: [] });
     expect(findNodes).toHaveBeenCalledWith({
-      type: 'plugin.shelly.control',
+      typePrefix: 'plugin.shelly.',
       resourceId: 4,
       orderById: true,
       limit: 500,
@@ -88,6 +88,20 @@ describe('Shelly resource devices', () => {
       probeError: 'the device did not answer in time',
       ipAddress: '192.0.2.8',
     });
+  });
+
+  it('lists a device that only a state node names', async () => {
+    const { service } = setup(
+      [
+        ref({ id: 'a', type: 'plugin.shelly.state-changed' }),
+        ref({ id: 'b', type: 'plugin.shelly.read-state', data: { deviceId: 8 } }),
+        ref({ id: 'c', type: 'plugin.shelly.read-state', data: { deviceId: 12 } }),
+      ],
+      [device(7), device(8)],
+    );
+    const result = await service.list(4);
+    expect(result.devices.map((entry) => entry.deviceId)).toEqual([7, 8]);
+    expect(result.missing.map((entry) => entry.deviceId)).toEqual([12]);
   });
 
   it('never counts a node of another resource or of a global flow', async () => {

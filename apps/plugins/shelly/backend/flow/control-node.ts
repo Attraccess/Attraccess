@@ -1,6 +1,6 @@
 import type { PluginFlowExecutionNodeDefinition } from '@attraccess/plugins-backend-sdk';
 import type { ShellyFlowControlService } from './control.service';
-import { SHELLY_CONTROL_NODE_TYPE } from './selection';
+import { SHELLY_CONTROL_NODE_TYPE } from './node-types';
 
 /**
  * `plugin.shelly.control`: one action on one output of a Shelly. Its `deviceId` is also what links the device to the

@@ -1,5 +1,5 @@
 // Response of `GET /api/shelly/resources/:id/devices` (ATT-1556), shared by the backend and the resource page tile.
-// The devices are those the resource's own flows name in a Shelly control node; no link is stored.
+// The devices are those the resource's own flows name in a Shelly node; no link is stored.
 
 /** A flow node that names the device. */
 export interface ShellyResourceFlowUse {

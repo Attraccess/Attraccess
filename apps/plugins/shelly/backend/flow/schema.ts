@@ -18,15 +18,15 @@ export interface SchemaInput {
   deviceDeleted?: boolean;
 }
 
-const NOT_SELECTED: Localized = { en: 'Not selected', de: 'Nicht ausgewählt' };
+export const NOT_SELECTED: Localized = { en: 'Not selected', de: 'Nicht ausgewählt' };
 
-const option = (value: string | number, label: Localized) => ({
+export const option = (value: string | number, label: Localized) => ({
   const: value,
   title: label.en,
   translations: { de: { title: label.de } },
 });
 
-const titled = (title: Localized, description?: Localized) => ({
+export const titled = (title: Localized, description?: Localized) => ({
   title: title.en,
   ...(description ? { description: description.en } : {}),
   translations: { de: { title: title.de, ...(description ? { description: description.de } : {}) } },
@@ -43,10 +43,9 @@ const DEVICE_NOTES = {
 } satisfies Record<string, Localized>;
 
 /** The registry's devices, plus the saved one when it was deleted, so the form still shows what the node uses. */
-function deviceProperty(input: SchemaInput) {
-  const { devices, selection } = input;
+export function deviceProperty(devices: DeviceOption[], deviceId: number | null, deviceDeleted = false) {
   const options = devices.map((device) => ({ const: device.id, title: deviceTitle(device) }));
-  const deleted = input.deviceDeleted && selection.deviceId !== null ? selection.deviceId : null;
+  const deleted = deviceDeleted ? deviceId : null;
   const note = deleted !== null ? DEVICE_NOTES.deleted : devices.length === 0 ? DEVICE_NOTES.none : undefined;
   return {
     type: 'integer',
@@ -126,7 +125,7 @@ function componentProperty(input: SchemaInput) {
   };
 }
 
-const FAILURE_BEHAVIOR_PROPERTY = {
+export const FAILURE_BEHAVIOR_PROPERTY = {
   type: 'string',
   ...titled({ en: 'On failure', de: 'Bei Fehler' }),
   oneOf: [
@@ -137,20 +136,24 @@ const FAILURE_BEHAVIOR_PROPERTY = {
   default: 'fail-flow',
 };
 
+export const previewRow = (label: Localized, value: Localized) => ({
+  label: label.en,
+  value: value.en,
+  translations: { de: { label: label.de, value: value.de } },
+});
+
+export const deviceRow = (name: string | null) =>
+  previewRow({ en: 'Device', de: 'Gerät' }, name ? { en: name, de: name } : NOT_SELECTED);
+
 /** At most three plain rows for the canvas: device, output and action. */
 export function previewRows(deviceName: string | null, selection: ControlSelection) {
   const { kind, componentId, action } = selection;
   const component = kind && componentId !== null ? kind.componentLabel(componentId) : NOT_SELECTED;
   const actionLabel = kind?.actions.find((candidate) => candidate.id === action)?.label ?? NOT_SELECTED;
-  const row = (label: Localized, value: Localized) => ({
-    label: label.en,
-    value: value.en,
-    translations: { de: { label: label.de, value: value.de } },
-  });
   return [
-    row({ en: 'Device', de: 'Gerät' }, deviceName ? { en: deviceName, de: deviceName } : NOT_SELECTED),
-    row({ en: 'Output', de: 'Ausgang' }, component),
-    row({ en: 'Action', de: 'Aktion' }, actionLabel),
+    deviceRow(deviceName),
+    previewRow({ en: 'Output', de: 'Ausgang' }, component),
+    previewRow({ en: 'Action', de: 'Aktion' }, actionLabel),
   ];
 }
 
@@ -163,7 +166,7 @@ export function editorSchema(input: SchemaInput): Record<string, unknown> {
     type: 'object',
     required: ['deviceId', 'component', 'action'],
     properties: {
-      deviceId: deviceProperty(input),
+      deviceId: deviceProperty(devices, selection.deviceId, input.deviceDeleted),
       component: componentProperty({ ...input, selection: { ...selection, kind } }),
       action: {
         type: 'string',

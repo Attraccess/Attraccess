@@ -1,12 +1,13 @@
-// The Shelly devices a resource uses (ATT-1556): the devices its own flows name in a Shelly control node, found through
-// the host's flow node lookup (TRIGGER_FLOWS). Nothing links a device to a resource; a global flow's nodes do not
+// The Shelly devices a resource uses (ATT-1556): the devices its own flows name in a Shelly node (`plugin.shelly.*`),
+// found through the host's flow node lookup (TRIGGER_FLOWS). Nothing links a device to a resource; a global flow's nodes do not
 // count, a switched-off flow's do.
 import type { PluginContext, PluginFlowNodeReference } from '@attraccess/plugins-backend-sdk';
 import { Inject, Injectable } from '@nestjs/common';
 import type { ShellyResourceDevice, ShellyResourceDevices, ShellyResourceFlowUse } from '../../resource-devices-types';
 import { DeviceRegistryService } from '../devices/registry/service';
 import type { ShellyDevice } from '../devices/registry/storage';
-import { deviceIdOf, SHELLY_CONTROL_NODE_TYPE } from '../flow/selection';
+import { SHELLY_NODE_TYPE_PREFIX } from '../flow/node-types';
+import { deviceIdOf } from '../flow/selection';
 import { ShellyReachabilityService, type ReachabilityResult } from './reachability.service';
 
 const PLUGIN_CONTEXT = Symbol.for('attraccess.plugin.context');
@@ -63,7 +64,7 @@ export class ShellyResourceDevicesService {
 
   async list(resourceId: number): Promise<ShellyResourceDevices> {
     const nodes = await this.context.hostData.flows.findNodes({
-      type: SHELLY_CONTROL_NODE_TYPE,
+      typePrefix: SHELLY_NODE_TYPE_PREFIX,
       resourceId,
       orderById: true,
       limit: MAX_NODES,

@@ -2,8 +2,6 @@
 import type { PluginFlowFailureBehavior } from '@attraccess/plugins-backend-sdk';
 import { controlKind, type ShellyControlKind } from './kinds';
 
-export const SHELLY_CONTROL_NODE_TYPE = 'plugin.shelly.control';
-
 export const FAILURE_BEHAVIORS: readonly PluginFlowFailureBehavior[] = [
   'fail-flow',
   'failure-output',

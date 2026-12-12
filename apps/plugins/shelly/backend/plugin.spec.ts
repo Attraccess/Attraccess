@@ -23,9 +23,14 @@ function controlNode(context: PluginContext): PluginFlowExecutionNodeDefinition 
 }
 
 describe('shelly plugin backend', () => {
-  it('contributes the Shelly control flow node', () => {
+  it('contributes the Shelly flow nodes', () => {
     const nodes = typeof plugin.flowNodes === 'function' ? plugin.flowNodes(fakeContext()) : plugin.flowNodes;
-    expect(nodes?.map((definition) => definition.type)).toEqual(['plugin.shelly.control']);
+    expect(nodes?.map((definition) => definition.type)).toEqual([
+      'plugin.shelly.control',
+      'plugin.shelly.state-changed',
+      'plugin.shelly.read-state',
+    ]);
+    expect(nodes?.map((definition) => definition.flowScopes)).toEqual(Array(3).fill(['resource', 'global']));
   });
 
   it('compiles with the host module that backs @ResourceVisible', async () => {
