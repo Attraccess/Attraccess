@@ -30,14 +30,14 @@ export interface PinnedDownloadOptions {
 }
 
 /**
- * Downloads a URL without trusting DNS twice: every hop is resolved and checked once, and the connection goes to the
- * address that was checked. The time limit covers the whole download, redirects included.
+ * Downloads a URL without trusting DNS twice: every hop is resolved and checked once, and the connection goes to one of the
+ * addresses that were checked. The time limit covers the whole download, redirects included.
  */
 export async function downloadPinned(url: string, options: PinnedDownloadOptions): Promise<Buffer> {
   const signal = AbortSignal.timeout(options.timeoutMs);
   let target = new URL(url);
   for (let redirects = 0; redirects <= options.maxRedirects; redirects += 1) {
-    const [pinned] = await options.resolve(target);
+    const pinned = await options.resolve(target);
     signal.throwIfAborted();
     const response: AxiosResponse<ArrayBuffer> = await axios.get<ArrayBuffer>(target.toString(), {
       responseType: 'arraybuffer',
@@ -51,7 +51,8 @@ export async function downloadPinned(url: string, options: PinnedDownloadOptions
       headers: options.headers,
       lookup: (hostname, _options, callback) => {
         if (hostname !== target.hostname) return callback(new PublicDownloadError('Unexpected host'), '', 4);
-        callback(null, pinned.address, pinned.family);
+        // All of them: Node goes on to the next one when a server cannot reach the first, e.g. without IPv6.
+        callback(null, pinned);
       },
     });
     if (response.status < 300) return Buffer.from(response.data);

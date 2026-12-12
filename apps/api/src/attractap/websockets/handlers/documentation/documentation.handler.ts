@@ -5,7 +5,7 @@ import { ResourceListVisibilityService } from '../../../../resources/visibility/
 import { SettingsService } from '../../../../settings/settings.service';
 import { RbacService } from '../../../../users-and-auth/rbac/rbac.service';
 import { AttractapService } from '../../../attractap.service';
-import { AttractapEvent, AttractapEventType, AuthenticatedWebSocket } from '../../websocket.types';
+import { AttractapEvent, AuthenticatedWebSocket } from '../../websocket.types';
 import { ResourceActionGuard } from '../resource-action.guard';
 import { CardSessionService } from '../ui/card-session.service';
 import type { CompiledDocumentation, DocumentationBlock, DocumentationPage } from './documentation-blocks';

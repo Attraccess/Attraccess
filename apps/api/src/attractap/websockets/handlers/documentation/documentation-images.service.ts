@@ -85,7 +85,8 @@ export class DocumentationImagesService {
       const file = await downloadSlot(() => downloadFromPublicInternet(url, DOWNLOAD_LIMITS));
       return await processingSlot(() => toReaderImage(file));
     } catch (error) {
-      this.logger.debug(`Documentation picture not available: ${(error as Error).message}`);
+      // Without the query, which may carry a key.
+      this.logger.warn(`Documentation picture ${url.split('?')[0]} not available: ${(error as Error).message}`);
       return null;
     }
   }

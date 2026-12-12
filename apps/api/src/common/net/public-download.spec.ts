@@ -80,6 +80,11 @@ describe('public downloads', () => {
       expect(lookup).not.toHaveBeenCalled();
     });
 
+    it('goes on to the next checked address when one cannot be reached', async () => {
+      const resolve = async () => [{ address: '::1', family: 6 as const }, ...(await loopback())];
+      expect((await get('/ok', resolve)).toString()).toBe('picture');
+    });
+
     it('checks every redirect target before it connects', async () => {
       const resolve = jest.fn(async (url: URL) => {
         if (url.hostname === 'second.test') throw new Error('private');
