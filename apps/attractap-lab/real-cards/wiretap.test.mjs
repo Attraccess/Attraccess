@@ -250,6 +250,19 @@ test('records BLE messages with the length of their bytes instead of the bytes',
   );
 });
 
+test('lets go of a listener that is taken off, as an HTTPS client does with a connection it keeps', (t) => {
+  const script = `
+    require(${JSON.stringify(wiretap)});
+    const socket = new (require('node:tls').TLSSocket)(new (require('node:net').Socket)());
+    const listener = () => undefined;
+    socket.on('data', listener);
+    socket.removeListener('data', listener);
+    console.log(socket.listenerCount('data'));`;
+  const env = { ...process.env, WIRETAP_FILE: join(tempDir(t), 'wiretap.jsonl') };
+  const run = spawnSync(process.execPath, ['-e', script], { env, encoding: 'utf8' });
+  assert.equal(run.stdout.trim(), '0', run.stderr);
+});
+
 test('refuses to load without an output file', () => {
   const env = { ...process.env };
   delete env.WIRETAP_FILE;
