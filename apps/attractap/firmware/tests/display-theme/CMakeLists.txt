@@ -87,6 +87,8 @@ add_executable(display-theme-host
     "${FIRMWARE_DIR}/src/display/screens/resourceDetails/resourceDetailsMaintenance.cpp"
     "${FIRMWARE_DIR}/src/display/screens/resourceDetails/resourceDetailsIntroductions.cpp"
     "${FIRMWARE_DIR}/src/display/screens/resourceDetails/resourceDetailsManage.cpp"
+    "${FIRMWARE_DIR}/src/display/screens/resourceDetails/resourceDetailsCards.cpp"
+    "${FIRMWARE_DIR}/src/display/shared/maintenanceCard.cpp"
     "${FIRMWARE_DIR}/src/display/screens/manage/managePage.cpp"
     "${FIRMWARE_DIR}/src/display/screens/manage/manageScreen.cpp"
     "${FIRMWARE_DIR}/src/display/screens/topUp/topUpScreen.cpp"
