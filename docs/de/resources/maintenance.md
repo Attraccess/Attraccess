@@ -40,6 +40,8 @@ Eine Wartung sperrt die Ressource ab ihrem Start, bis jemand sie abschließt, un
 3. Klicken Sie auf **Als erledigt markieren**
 4. Abschlusszeit und abschließender Benutzer werden automatisch erfasst. Die Endzeit wird zur Abschlusszeit und ersetzt das erwartete Ende
 
+An einem Attractap-Touch-Leser können Sie eine Wartung direkt an der Maschine [starten und beenden](attractap/using-the-reader.md#wartung-am-leser).
+
 Eine aktive Wartung können Sie vor oder nach ihrem erwarteten Ende abschließen. Eine Wartung, die noch nicht begonnen hat, kann nicht abgeschlossen werden.
 
 ### Details eines Wartungseintrags
@@ -64,6 +66,8 @@ Wer ein Problem bemerkt, kann eine Wartung anfragen. Eine Anfrage benachrichtigt
 
 - **In der Web-App:** Öffnen Sie die Detailseite der Ressource, klicken Sie auf **Problem melden**, beschreiben Sie das Problem (mindestens 3 Zeichen) und senden Sie die Anfrage. Während eine Wartung läuft, zeigt die Web-App diese Schaltfläche nicht.
 - **An einem Attractap-Touch-Reader:** Melden Sie sich mit Ihrer Karte an, öffnen Sie die Ressource und tippen Sie auf [Problem melden](attractap/using-the-reader.md#ein-problem-melden).
+
+Wer die Wartung verwalten darf, bearbeitet diese Anfragen in der Web-App oder [am Touch-Leser](attractap/using-the-reader.md#eine-maschine-verwalten). Den Grund einer Wartung kann jeder am Leser lesen, auch ohne Anmeldung; das gilt auch für den Text einer Anfrage, aus der Sie eine Wartung machen.
 
 ### „Ist die Maschine in Ordnung?“ beim Sitzungsende
 

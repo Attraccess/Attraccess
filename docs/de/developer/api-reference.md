@@ -108,6 +108,29 @@ Der Leser sendet `data.type: "CREATE_MAINTENANCE_REQUEST"` mit `data.payload: { 
 
 Die Ressourcenliste sagt der angemeldeten Karte je Ressource, ob das angeboten wird: `canRequestMaintenance` (Lizenzmodul für Wartung, die Person darf die Ressource sehen und kann ihre Wartung nicht selbst verwalten) und `askMaintenanceCheckOnEnd` (`canRequestMaintenance` und die Ressourceneinstellung `askMaintenanceCheckOnSessionEnd`).
 
+## Attractap-WebSocket: Wartung, Problemmeldungen und Störungen
+
+Ein Server, der das unterstützt, meldet `capabilities.maintenance: true` in `READER_AUTHENTICATED`; ein Leser meldet dasselbe in `READER_FIRMWARE_INFO`. Nur solche Leser erhalten die folgenden Listenfelder. Alle Anfragen brauchen eine angemeldete Karte und enthalten `resourceId`, `requestId` und `cardSessionId`; die Antwort hat denselben Ereignistyp, wiederholt `requestId` und `resourceId` und enthält entweder `success: true` oder `error`. Der Server prüft Berechtigung, Sichtbarkeit und Lizenz bei jeder Anfrage erneut: Starten, Beenden und Meldungen brauchen das Lizenzmodul für Wartung und das Recht, die Wartung der Ressource zu verwalten, das Entfernen einer Störung nur dieses Recht.
+
+`RESOURCE_LIST` enthält je Ressource zusätzlich:
+
+| Feld                    | Für wen                                            | Inhalt                                                                                                                                                                                                                       |
+| ----------------------- | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `maintenance`           | alle, während einer Wartung                        | `count`, `reason` (höchstens 160 Zeichen; mehrere Gründe durch Zeilenumbrüche getrennt; leer ohne Grund), `reasonShortened`, `startTime`, `endTime` (ISO, `null` wenn offen), jeweils mit `…UtcOffsetMinutes`, und `overdue` |
+| `maintenanceManagement` | die angemeldete Person, die Wartung verwalten darf | `licensed`, `openReports` und `newestReportAgeSeconds` (oder `null`)                                                                                                                                                         |
+
+| Ereignis                     | Anfrage                                            | Antwort                                                                                                                            |
+| ---------------------------- | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `MAINTENANCE_DETAILS`        | –                                                  | `maintenances` (`id`, ganzer `reason`, Zeiten, `overdue`) und `faults` (`id`, `name`, `text`, `reportedAt`); für alle Angemeldeten |
+| `START_MAINTENANCE`          | `reason?`, `expectedDurationMinutes?`, `reportId?` | `success`. Mit `reportId` wird die Meldung zur Wartung; ohne `reason` ist ihr ganzer Text der Grund                                |
+| `FINISH_MAINTENANCE`         | `maintenanceId`                                    | `activeMaintenances`, `remainingFaults`, `firstFault?`                                                                             |
+| `MAINTENANCE_REPORTS`        | `page?`                                            | `page`, `limit`, `total` und `reports` (`id`, gekürzter `text`, `reporter`, `createdAt`)                                           |
+| `MAINTENANCE_REPORT`         | `reportId`                                         | `report` mit dem ganzen `text`                                                                                                     |
+| `DISMISS_MAINTENANCE_REPORT` | `reportId`                                         | `openReports`                                                                                                                      |
+| `CLEAR_RESOURCE_FAULT`       | `faultId`                                          | wie `FINISH_MAINTENANCE`                                                                                                           |
+
+Fehlercodes: `MAINTENANCE_NOT_LICENSED`, `MAINTENANCE_NOT_ALLOWED`, `RESOURCE_NOT_FOUND`, `MAINTENANCE_ALREADY_ACTIVE`, `MAINTENANCE_ALREADY_FINISHED`, `MAINTENANCE_REPORT_RESOLVED`, `FAULT_NOT_FOUND`, `INVALID_REASON`, `INVALID_PARAMS`, `REQUEST_FAILED` und die Codes der anderen Leseraktionen. Wer die eigene Aktion innerhalb von zwei Minuten wiederholt, weil die Antwort verloren ging, erhält `success: true`; nichts geschieht doppelt.
+
 ## Sitzungsdauer und Verlängerung
 
 Maschinen können eine **maximale Sitzungsdauer** haben und eine **Dauerschätzung verlangen** (Ressourcenfelder `maxSessionDurationMinutes`, `requireSessionDurationEstimate` und `defaultSessionDurationEstimateMinutes`; nur Maschinen, Türen ignorieren sie). Eine Sitzung speichert ihr Ende beim Start: `autoEndAt` (wann der Server sie beendet), `maxAutoEndAt` (das späteste Ende, auf das verlängert werden kann; `null` ohne maximale Sitzungsdauer, dann gilt die Grenze von 30 Tagen) und `estimatedDurationMinutes`. Spätere Änderungen der Ressourceneinstellungen ändern laufende Sitzungen nicht.

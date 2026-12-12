@@ -20,7 +20,7 @@ all of this is called **Reader display**. Plugin developers find the technical c
 - **Status on the lock screen:** the screen of a resource nobody is signed in to shows the same public status as
   the list, for example "Reserved until 16:00", in place of "Available". In use, maintenance and the other core
   statuses win and hide it. It never shows a name, and what a card holder saw while signed in is gone as soon as
-  they sign out.
+  they sign out. During a maintenance it also shows [the reason and the expected end](attractap/using-the-reader.md#see-why-a-machine-is-under-maintenance).
 - **The time:** a clock in the footer bar, between the device name and the firmware version, shows the current
   time as HH:MM on every screen except those that already show the big clock (the lock screen and the signed-out
   list). The session summary after a stop shows no footer, and so no clock, except while a plugin's question

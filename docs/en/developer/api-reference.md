@@ -110,6 +110,29 @@ The reader sends `data.type: "CREATE_MAINTENANCE_REQUEST"` with `data.payload: {
 
 The resource list tells the signed-in card holder per resource whether to offer this: `canRequestMaintenance` (maintenance license module, the user may see the resource and cannot manage its maintenance) and `askMaintenanceCheckOnEnd` (`canRequestMaintenance` and the resource setting `askMaintenanceCheckOnSessionEnd`).
 
+## Attractap WebSocket: maintenance, problem reports and faults
+
+A server that supports this announces `capabilities.maintenance: true` in `READER_AUTHENTICATED`; a reader announces the same in `READER_FIRMWARE_INFO`. Only such readers get the list fields below. All requests need a signed-in card and carry `resourceId`, `requestId` and `cardSessionId`; the answer has the same event type, echoes `requestId` and `resourceId`, and carries either `success: true` or `error`. The server checks permission, visibility and license again for every request: starting, finishing and reports need the maintenance license module and the right to manage the resource's maintenance, clearing a fault only the latter.
+
+`RESOURCE_LIST` adds per resource:
+
+| Field                   | For whom                                   | Content                                                                                                                                                                                                                  |
+| ----------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `maintenance`           | everybody, during a maintenance            | `count`, `reason` (at most 160 characters; several reasons separated by line breaks; empty without one), `reasonShortened`, `startTime`, `endTime` (ISO, `null` when open), each with `…UtcOffsetMinutes`, and `overdue` |
+| `maintenanceManagement` | the card holder who may manage maintenance | `licensed`, `openReports` and `newestReportAgeSeconds` (or `null`)                                                                                                                                                       |
+
+| Event                        | Request                                            | Answer                                                                                                                            |
+| ---------------------------- | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `MAINTENANCE_DETAILS`        | –                                                  | `maintenances` (`id`, full `reason`, times, `overdue`) and `faults` (`id`, `name`, `text`, `reportedAt`); for everybody signed in |
+| `START_MAINTENANCE`          | `reason?`, `expectedDurationMinutes?`, `reportId?` | `success`. With `reportId` the report becomes the maintenance; without `reason` its full text is the reason                       |
+| `FINISH_MAINTENANCE`         | `maintenanceId`                                    | `activeMaintenances`, `remainingFaults`, `firstFault?`                                                                            |
+| `MAINTENANCE_REPORTS`        | `page?`                                            | `page`, `limit`, `total` and `reports` (`id`, shortened `text`, `reporter`, `createdAt`)                                          |
+| `MAINTENANCE_REPORT`         | `reportId`                                         | `report` with the full `text`                                                                                                     |
+| `DISMISS_MAINTENANCE_REPORT` | `reportId`                                         | `openReports`                                                                                                                     |
+| `CLEAR_RESOURCE_FAULT`       | `faultId`                                          | like `FINISH_MAINTENANCE`                                                                                                         |
+
+Error codes: `MAINTENANCE_NOT_LICENSED`, `MAINTENANCE_NOT_ALLOWED`, `RESOURCE_NOT_FOUND`, `MAINTENANCE_ALREADY_ACTIVE`, `MAINTENANCE_ALREADY_FINISHED`, `MAINTENANCE_REPORT_RESOLVED`, `FAULT_NOT_FOUND`, `INVALID_REASON`, `INVALID_PARAMS`, `REQUEST_FAILED` and the codes of the other reader actions. Somebody who repeats their own action within two minutes, because its answer was lost, gets `success: true` and changes nothing twice.
+
 ## Session duration and extension
 
 Machines can have a **max session time** and can **require a duration estimate** (resource fields `maxSessionDurationMinutes`, `requireSessionDurationEstimate` and `defaultSessionDurationEstimateMinutes`; machines only, doors ignore them). A session stores its deadline when it starts: `autoEndAt` (when the server ends it), `maxAutoEndAt` (the latest the end can be extended to; `null` without a max session time, then the 30 day limit applies) and `estimatedDurationMinutes`. Changing the resource settings later does not change running sessions.
