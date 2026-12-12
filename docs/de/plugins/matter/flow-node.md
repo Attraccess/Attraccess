@@ -22,10 +22,12 @@ Sie richten den Knoten von oben nach unten ein. Jede Wahl schränkt die nächste
 | Argumente      | Die Argumente des Befehls, falls er welche hat: dieselben Felder, Bereiche und Auswahlmöglichkeiten wie auf der [Geräteseite](plugins/matter/admin-ui.md#bedienung). |
 | **Bei Fehler** | Was passiert, wenn der Knoten selbst scheitert: **Flow abbrechen** (Standard), **Fehlerausgang nutzen** oder **Protokollieren und weiter**.                          |
 
-Der Knoten zeigt Gerät, Teile und Befehl auf der Arbeitsfläche. Mit dem Befehl zeigt er den Warnhinweis, den dessen
-Profil nennt, denselben wie die Geräteseite: bei einem Schlossbefehl den Warnhinweis zur physischen Sicherheit (der Flow
-gewährt Zutritt zu einer Tür, also prüfen Sie, wer ihn auslösen kann, und seine Bedingungen), bei einem Schalter, einer
-Leuchte oder einem anderen Aktor den Hinweis, dass er keine Sicherheitsfunktion ist.
+Der Knoten zeigt Gerät, Teile und Befehl auf der Arbeitsfläche.
+
+> [!WARNING]
+> Schalter, Leuchten und andere Aktoren sind Komfortfunktionen, **keine Sicherheitsfunktion**: Die Sicherheit von
+> Personen oder Maschinen darf nie von einem Flow abhängen. Ein Schlossbefehl gewährt Zutritt zu einer Tür: Prüfen Sie,
+> wer den Flow auslösen kann, und seine Bedingungen. Der Knoten selbst wiederholt diesen Hinweis nicht.
 
 Der Flow lässt sich nicht speichern, solange Gerät, ein Teil oder der Befehl fehlen. Er meldet auch ein Gerät, das die
 Fabric verlassen hat, ein Teil, das es nicht mehr gibt, und ein Teil, das den Befehl nicht mehr anbietet. Ist der

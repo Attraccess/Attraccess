@@ -3,8 +3,8 @@
 import type { ArgumentAvailability } from './capability-state';
 import { argumentControl, COLOR_INPUT, editableArguments } from './controls';
 import { argumentToDisplay } from './converters';
-import { localized, profileLabel } from './labels';
-import type { CommandArgument, CommandDefinition, ControlKind, ProfileDefinition, ProfileWarning } from './types';
+import { localized } from './labels';
+import type { CommandArgument, CommandDefinition, ControlKind, ProfileDefinition } from './types';
 
 /** Config fields of the command's arguments are named `arg_<name>`; a `color` command's picked colour `arg_color`. */
 export const ARG_PREFIX = 'arg_';
@@ -159,22 +159,6 @@ export function shownArguments(config: Readonly<Record<string, unknown>>): Recor
       .filter(([key]) => key.startsWith(ARG_PREFIX))
       .map(([key, value]) => [key.slice(ARG_PREFIX.length), value]),
   );
-}
-
-/** The read-only notice a profile's warning shows in the node. */
-export function warningProperty(warning: ProfileWarning): Record<string, unknown> {
-  const key = `profiles.warnings.${warning}`;
-  return {
-    type: 'string',
-    readOnly: true,
-    controlKind: 'notice',
-    noticeStatus: warning === 'physicalSecurity' ? 'warning' : 'info',
-    title: profileLabel(`${key}.title`, 'en'),
-    description: profileLabel(`${key}.description`, 'en'),
-    translations: {
-      de: { title: profileLabel(`${key}.title`, 'de'), description: profileLabel(`${key}.description`, 'de') },
-    },
-  };
 }
 
 /** `<profile>.<command>`: how the node stores its command. */

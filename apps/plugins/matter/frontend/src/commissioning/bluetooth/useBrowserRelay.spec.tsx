@@ -34,17 +34,21 @@ class FakeCharacteristic extends EventTarget {
   value?: DataView;
   written: number[][] = [];
   failWrite = false;
+  /** GATT operations across the device, in order. */
+  order: string[] = [];
   constructor(private readonly readBytes = Uint8Array.of(0x15, 0x18)) {
     super();
   }
   async writeValueWithResponse(value: BufferSource) {
     if (this.failWrite) throw new Error('GATT operation failed');
+    this.order.push('write');
     this.written.push([...new Uint8Array(value as ArrayBuffer)]);
   }
   async readValue() {
     return new DataView(this.readBytes.buffer);
   }
   async startNotifications() {
+    this.order.push('subscribe');
     return this;
   }
   async stopNotifications() {
@@ -60,6 +64,7 @@ function fakeDevice(options: { failConnect?: boolean } = {}) {
   const c1 = new FakeCharacteristic();
   const c2 = new FakeCharacteristic();
   const c3 = new FakeCharacteristic();
+  c2.order = c1.order;
   const device = new EventTarget() as EventTarget & MatterBluetoothDevice & { gatt: { connected: boolean } };
   const characteristics: Record<string, FakeCharacteristic> = { [MATTER_C1]: c1, [MATTER_C2]: c2, [MATTER_C3]: c3 };
   const gatt = {
@@ -131,6 +136,18 @@ describe('useBrowserRelay', () => {
       { type: 'result', id: 4 },
     ]);
     expect(c1.written).toEqual([[0x65, 1, 2, 3]]);
+  });
+
+  it('subscribes to C2 only after the first write, once: a device ignores an earlier subscription', async () => {
+    const { device, c1 } = fakeDevice();
+    renderHook(() => useBrowserRelay('relay-1', device));
+    downstream(request(1, 'connect'));
+    await waitFor(() => expect(api.answers).toHaveLength(1));
+    expect(c1.order).toEqual([]);
+    downstream(request(2, 'write'));
+    downstream(request(3, 'write'));
+    await waitFor(() => expect(api.answers).toHaveLength(3));
+    expect(c1.order).toEqual(['write', 'subscribe', 'write']);
   });
 
   it('answers a failed step with its cause', async () => {

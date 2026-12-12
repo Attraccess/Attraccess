@@ -13,13 +13,14 @@ import {
 } from '@attraccess/plugins-backend-sdk';
 import { ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { firstValueFrom, take, toArray } from 'rxjs';
-import type { AuthenticatedRequest } from '@attraccess/plugins-backend-sdk';
+import type { AuthenticatedRequest, PluginBleSession } from '@attraccess/plugins-backend-sdk';
 import { relayAnswerSchema } from '../commissioning/schemas';
 import { MATTER_OPERATIONS } from '../permissions';
 import { sidecarSession } from '../testing/commissioning-session.test-utils';
 import { ADMIN, createMatterHarness, type MatterHarness } from '../testing/matter-harness.test-utils';
 import type { BleChannelFactory } from './channel';
 import type { GattCarrier } from './carrier';
+import { ReaderGattCarrier } from './reader-carrier';
 import { MatterBluetoothController } from './controller';
 import {
   RELAY_HEARTBEAT_CHECK_MS,
@@ -266,6 +267,25 @@ describe('Matter Bluetooth commissioning in the plugin (ATT-1008)', () => {
       await flush();
       expect(await ble.listEndpoints()).toEqual([]);
       expect(host.openSessions()).toEqual([]);
+    });
+
+    it('subscribes to C2 only after the first write, once: a device ignores an earlier subscription', async () => {
+      const order: string[] = [];
+      const carrier = new ReaderGattCarrier({
+        mtu: 247,
+        closed: new Promise(() => undefined),
+        write: async () => void order.push('write'),
+        subscribe: async () => {
+          order.push('subscribe');
+          return { [Symbol.asyncIterator]: () => ({ next: () => new Promise(() => undefined) }) };
+        },
+      } as unknown as PluginBleSession);
+
+      await carrier.connect();
+      expect(order).toEqual([]);
+      await carrier.write(Uint8Array.of(0x65));
+      await carrier.write(Uint8Array.of(0x05));
+      expect(order).toEqual(['write', 'subscribe', 'write']);
     });
 
     it.each<[string, (host: FakeBleHost) => Promise<void> | void, CarrierReason]>([

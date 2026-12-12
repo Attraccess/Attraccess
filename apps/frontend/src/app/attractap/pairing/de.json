@@ -44,6 +44,7 @@
     "typeBridgeCode": "Gib den Code ein, den die Einrichtungsseite der Bridge gerade im Tab „Server“ zeigt.",
     "scan": "Scannen",
     "scanTitle": "QR-Code am Reader scannen",
+    "scanWrong": "Kein Reader-Code",
     "find": "Weiter",
     "approve": "Freigeben",
     "paired": "Reader gekoppelt",

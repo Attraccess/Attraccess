@@ -57,16 +57,23 @@ export function OperatingDurationCard({ resourceId, className, headerless }: Ope
             <dt className="text-foreground-500">{t('person')}</dt>
             <dd className="font-medium">{formatDuration(data.personDurationMs, t('unavailable'))}</dd>
           </div>
-          <div>
-            <dt className="text-foreground-500">{t('operating')}</dt>
-            <dd className="font-medium">{formatDuration(data.operatingDurationMs, t('unavailable'))}</dd>
-          </div>
-          <div>
-            <dt className="text-foreground-500">{t('unattributedOperating')}</dt>
-            <dd className="font-medium">{formatDuration(data.unattributedOperatingDurationMs, t('unavailable'))}</dd>
-          </div>
+          {/* Tracking is optional: nothing about it when nobody set it up. */}
+          {(data.operatingDataAvailable || trackingReadiness === 'waiting') && (
+            <>
+              <div>
+                <dt className="text-foreground-500">{t('operating')}</dt>
+                <dd className="font-medium">{formatDuration(data.operatingDurationMs, t('unavailable'))}</dd>
+              </div>
+              <div>
+                <dt className="text-foreground-500">{t('unattributedOperating')}</dt>
+                <dd className="font-medium">
+                  {formatDuration(data.unattributedOperatingDurationMs, t('unavailable'))}
+                </dd>
+              </div>
+            </>
+          )}
           {data.isProvisional && <div className="col-span-2 text-warning">{t('provisional')}</div>}
-          {!data.operatingDataAvailable && (
+          {trackingReadiness === 'waiting' && (
             <div className="col-span-2">
               <OperatingTrackingNotice resourceId={resourceId} readiness={trackingReadiness} />
             </div>

@@ -217,15 +217,8 @@
       "bluetoothNext": "Gib den Code erneut ein, um über Bluetooth weiterzumachen."
     },
     "camera": {
-      "label": "Kameravorschau",
-      "insecure": {
-        "title": "Die Kamera kann hier nicht genutzt werden",
-        "text": "Lade stattdessen ein Foto des QR-Codes hoch oder tippe den Code ein."
-      },
-      "denied": {
-        "title": "Die Kamera ist blockiert",
-        "text": "Erlaube die Kamera für diese Seite, oder lade ein Foto hoch oder tippe den Code ein."
-      }
+      "wrong": "Kein Matter-Einrichtungscode",
+      "fallback": "Lade stattdessen ein Foto des QR-Codes hoch oder tippe den Code ein."
     },
     "image": {
       "label": "Foto des QR-Codes",
