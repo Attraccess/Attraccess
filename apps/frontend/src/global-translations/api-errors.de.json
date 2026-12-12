@@ -175,6 +175,70 @@
     "title": "Zwei-Faktor nicht aktiviert",
     "description": "Die Zwei-Faktor-Authentifizierung ist für dein Konto nicht aktiviert."
   },
+  "TwoFactorRecoverySelfNotAllowed": {
+    "title": "Für dich selbst nicht erlaubt",
+    "description": "Du kannst deine eigene Zwei-Faktor-Anmeldung nicht wiederherstellen. Bitte eine andere Administratorin oder einen anderen Administrator."
+  },
+  "TwoFactorRecoverySsoUser": {
+    "title": "Single-Sign-On-Benutzer",
+    "description": "Dieser Benutzer meldet sich per Single Sign-On an. Seine Zwei-Faktor-Anmeldung wird vom Identitätsanbieter verwaltet."
+  },
+  "TwoFactorRecoveryUserDisabled": {
+    "title": "Benutzer ist deaktiviert",
+    "description": "Aktiviere den Benutzer, bevor du seine Zwei-Faktor-Anmeldung wiederherstellst."
+  },
+  "TwoFactorRecoveryAfterPasswordReset": {
+    "title": "Wiederherstellung pausiert",
+    "description": "Der Benutzer hat sein Passwort kürzlich per E-Mail zurückgesetzt. Danach ist die Wiederherstellung der Zwei-Faktor-Anmeldung einige Tage pausiert."
+  },
+  "TwoFactorRecoveryInPersonOnly": {
+    "title": "Nur persönlich",
+    "description": "Ein Administrator hat das Passwort dieses Benutzers kürzlich gesetzt. Bis die Pause endet, ist nur die Methode \"Persönlich\" erlaubt."
+  },
+  "TwoFactorRecoveryNoApprover": {
+    "title": "Kein zweiter Administrator",
+    "description": "Dieser Benutzer hat erweiterte Rechte, daher muss ein zweiter Administrator zustimmen. Aktuell kann kein anderer Administrator zustimmen."
+  },
+  "TwoFactorRecoveryIdentityCheckMissing": {
+    "title": "Kartenprüfung fehlt",
+    "description": "Die Kartenprüfung wurde nicht bestanden oder ist abgelaufen. Starte eine neue Kartenprüfung."
+  },
+  "TwoFactorRecoveryApprovalMissing": {
+    "title": "Noch nicht genehmigt",
+    "description": "Diese Anfrage wurde nicht genehmigt, oder die Genehmigung ist abgelaufen."
+  },
+  "TwoFactorRecoveryApproverNotEligible": {
+    "title": "Entscheidung nicht erlaubt",
+    "description": "Du kannst über diese Anfrage nicht entscheiden. Es muss ein anderer Administrator als der Antragsteller entscheiden."
+  },
+  "TwoFactorRecoveryRequestNotFound": {
+    "title": "Anfrage nicht gefunden",
+    "description": "Diese Wiederherstellungsanfrage gibt es nicht mehr."
+  },
+  "TwoFactorRecoveryRequestNotOpen": {
+    "title": "Anfrage bereits entschieden",
+    "description": "Diese Wiederherstellungsanfrage wurde bereits entschieden oder ist abgelaufen."
+  },
+  "TwoFactorRecoveryReasonRequired": {
+    "title": "Grund zu kurz",
+    "description": "Gib einen Grund mit mindestens 10 Zeichen ein. Zeilenumbrüche und mehrere Leerzeichen zählen als ein Leerzeichen."
+  },
+  "TwoFactorRecoveryNoteRequired": {
+    "title": "Notiz zu kurz",
+    "description": "Gib eine Notiz mit mindestens 3 Zeichen ein. Zeilenumbrüche und mehrere Leerzeichen zählen als ein Leerzeichen."
+  },
+  "TwoFactorIdentityCheckNoAesCard": {
+    "title": "Keine passende Karte",
+    "description": "Der Benutzer hat keine aktive Karte, die seine Identität belegen kann. Nutze die Methode \"Persönlich\"."
+  },
+  "IdentityCheckNotFound": {
+    "title": "Kartenprüfung nicht gefunden",
+    "description": "Diese Kartenprüfung gibt es nicht mehr. Starte eine neue."
+  },
+  "PasswordResetBlockedAfterTwoFactorRecovery": {
+    "title": "Passwort-Zurücksetzen pausiert",
+    "description": "Die Zwei-Faktor-Anmeldung dieses Kontos wurde kürzlich wiederhergestellt. Danach ist das Zurücksetzen des Passworts per E-Mail einige Tage pausiert."
+  },
   "DeleteAccountTokenInvalidException": {
     "title": "Ungültiger Bestätigungslink",
     "description": "Der Bestätigungslink zum Löschen des Kontos ist ungültig oder wurde bereits verwendet."

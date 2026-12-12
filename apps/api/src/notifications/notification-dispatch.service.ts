@@ -2,6 +2,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { NotificationRecipient, ResourceHealthStatus } from '@attraccess/application-models';
 import { PushService } from '../push/push.service';
 import { EmailService } from '../email/email.service';
+import { SecurityNoticeEmailService } from '../email/security-notice-email.service';
 import { SessionEndingSoonEmailService } from '../email/session-ending-soon-email.service';
 import { NotificationPreferenceService } from './notification-preference.service';
 import { NotificationLiveService } from './notification-live.service';
@@ -34,6 +35,7 @@ export class NotificationDispatchService {
     private readonly liveService: NotificationLiveService,
     private readonly emailService: EmailService,
     private readonly endingSoonEmail: SessionEndingSoonEmailService,
+    private readonly securityNoticeEmail: SecurityNoticeEmailService,
     private readonly settingsService: SettingsService,
     @Inject(EMAIL_RECIPIENT_DIRECTORY) private readonly recipientDirectory: EmailRecipientDirectory,
   ) {}
@@ -140,6 +142,33 @@ export class NotificationDispatchService {
       url: request.url,
       severity: request.severity ?? 'info',
     });
+  }
+
+  /**
+   * Tells a user about a security event on their own account (ATT-1471): an email and a push to their devices,
+   * whatever their notification preferences say. A failed channel is logged and does not stop the other.
+   */
+  public async sendSecurityNotice(
+    recipient: NotificationRecipient,
+    notice: { title: string; body: string; url?: string; dedupeKey?: string },
+  ): Promise<void> {
+    await Promise.all([
+      this.securityNoticeEmail
+        .send(recipient, { subject: notice.title, body: notice.body, url: notice.url })
+        .catch((error: Error) =>
+          this.logger.error(`Failed to send a security notice email to user ${recipient.id}: ${error.message}`),
+        ),
+      this.pushService
+        .sendToUser(recipient.id, {
+          title: notice.title,
+          body: notice.body,
+          url: notice.url,
+          tag: notice.dedupeKey ?? NotificationCategory.ACCOUNT_SECURITY,
+        })
+        .catch((error: Error) =>
+          this.logger.error(`Failed to send a security notice push to user ${recipient.id}: ${error.message}`),
+        ),
+    ]);
   }
 
   public async sendEmailTemplate(

@@ -2,7 +2,8 @@
   "status": {
     "label": "Two-factor authentication",
     "enabled": "Enabled",
-    "disabled": "Not enabled"
+    "disabled": "Not enabled",
+    "recovery": "Needs a new authenticator app"
   },
   "policy": {
     "title": "2FA required",
@@ -15,7 +16,9 @@
     "secretLabel": "Manual setup key",
     "secretHint": "Use this key if you cannot scan the QR code.",
     "codeLabel": "Verification code",
-    "verifyButton": "Verify & enable"
+    "verifyButton": "Verify & enable",
+    "recoveryStartButton": "Set up new authenticator app",
+    "recoveryVerifyButton": "Verify & replace"
   },
   "disable": {
     "codeLabel": "Authenticator code",
@@ -23,11 +26,46 @@
   },
   "success": {
     "enabled": "Two-factor authentication enabled",
-    "disabled": "Two-factor authentication disabled"
+    "disabled": "Two-factor authentication disabled",
+    "recoveryCompleted": "New authenticator app set up"
   },
   "errors": {
     "setupFailed": "Could not start 2FA setup",
     "verifyFailed": "Verification failed",
     "disableFailed": "Could not disable 2FA"
+  },
+  "recovery": {
+    "completeTitle": "Sign in again",
+    "completeMessage": "Your new authenticator app is set up. All your sessions ended. Sign in again with the new app.",
+    "completeButton": "Go to sign-in"
+  },
+  "codes": {
+    "title": "Recovery codes",
+    "remainingNone": "No recovery codes left",
+    "noneHint": "You have no recovery codes left. Generate new ones now, so you can still sign in if you lose your authenticator app.",
+    "lowHint": "Each recovery code works once. Generate new codes before they run out.",
+    "passkeyHint": "Tip: add a passkey under Passkeys as a second way to sign in.",
+    "generateIntro": "Generating new codes makes all your old recovery codes invalid.",
+    "codeLabel": "Current authenticator code",
+    "generateButton": "Generate new recovery codes",
+    "remaining": {
+      "one": "{{count}} recovery code left",
+      "many": "{{count}} recovery codes left"
+    }
+  },
+  "codesDialog": {
+    "title": "Your recovery codes",
+    "description": "Keep these codes in a safe place, for example in a password manager. Each code works once and replaces the authenticator code when you sign in. They are shown only now.",
+    "copy": "Copy codes",
+    "copied": "Codes copied",
+    "copiedDescription": "The codes are on your clipboard. Paste them into a safe place.",
+    "copyFailed": "Could not copy the codes",
+    "copyFailedDescription": "Download the codes instead, or write them down.",
+    "download": "Download .txt",
+    "downloadFileName": "attraccess-recovery-codes.txt",
+    "downloadHeader": "Attraccess recovery codes. Each code works once.",
+    "passkeyHint": "Tip: also add a passkey under Passkeys, as a second way to sign in.",
+    "confirm": "I saved these codes",
+    "done": "Done"
   }
 }

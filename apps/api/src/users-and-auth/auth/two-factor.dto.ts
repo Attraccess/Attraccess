@@ -26,6 +26,16 @@ export class TwoFactorStatusDto {
     enumName: 'TwoFactorPolicy',
   })
   policy: TwoFactorPolicy;
+
+  @ApiProperty({
+    description:
+      'Whether the user signed in with an administrator-issued recovery code and has to set up a new authenticator app',
+    example: false,
+  })
+  recoveryRequired: boolean;
+
+  @ApiProperty({ description: 'How many unused recovery codes the user has left', example: 10 })
+  recoveryCodesRemaining: number;
 }
 
 export class TwoFactorSetupResponseDto {

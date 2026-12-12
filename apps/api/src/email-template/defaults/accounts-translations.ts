@@ -180,3 +180,8 @@ export const projectInvitationTranslations: ShippedTranslation[] = [
     value: 'Du wurdest zu {project} eingeladen',
   },
 ];
+
+export const securityNoticeTranslations: ShippedTranslation[] = [
+  { templateType: EmailTemplateType.SECURITY_NOTICE, locale: 'de', key: 'greeting', value: 'Hallo {name},' },
+  { templateType: EmailTemplateType.SECURITY_NOTICE, locale: 'de', key: 'button', value: 'Details ansehen' },
+];

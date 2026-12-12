@@ -61,7 +61,13 @@ describe('durable audit (PostgreSQL)', () => {
               token === 'session' ? { user: { id: 42 }, session: { id: 'audit-fixture', ssoContext: null } } : null,
           },
         },
-        { provide: TwoFactorService, useValue: { getStatus: async () => ({ required: false }) } },
+        {
+          provide: TwoFactorService,
+          useValue: {
+            getGateStatus: async () => ({ required: false, recoveryRequired: false }),
+            isRecoveryPending: async () => false,
+          },
+        },
         { provide: RbacService, useValue: { getEffectivePermissions: async () => ownerPermissions } },
         {
           provide: ApiTokenService,

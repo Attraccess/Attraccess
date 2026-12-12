@@ -143,6 +143,13 @@
     "identity.two_factor_setup_started": "Two-factor setup started",
     "identity.two_factor_enabled": "Two-factor authentication enabled",
     "identity.two_factor_disabled": "Two-factor authentication disabled",
+    "identity.two_factor_admin_reset": "Two-factor sign-in reset by an administrator",
+    "identity.two_factor_admin_reset_requested": "Two-factor reset requested",
+    "identity.two_factor_admin_reset_approved": "Two-factor reset approved",
+    "identity.two_factor_admin_reset_rejected": "Two-factor reset rejected",
+    "identity.two_factor_recovery_completed": "Two-factor recovery completed",
+    "identity.two_factor_recovery_codes_generated": "Recovery codes generated",
+    "identity.two_factor_recovery_code_used": "Recovery code used",
     "identity.passkey_created": "Passkey created",
     "identity.passkey_renamed": "Passkey renamed",
     "identity.passkey_deleted": "Passkey deleted",
@@ -425,7 +432,7 @@
     "configuration.clientSecretConfigured": "Client secret configured",
     "provider": "Identity provider",
     "changes": "Applied changes",
-    "method": "Approval method",
+    "method": "Method",
     "mode": "Pairing mode",
     "count": "Count",
     "plugin": "Plugin",
@@ -494,7 +501,11 @@
     "digest0": "Signing key digest",
     "digest1": "Recovery key digest",
     "ok": "Passed",
-    "failedChecks": "Failed checks"
+    "failedChecks": "Failed checks",
+    "recoveryReason": "Reason given",
+    "note": "Note",
+    "approverId": "Approving administrator ID",
+    "refusal": "Refused because"
   },
   "fieldValues": {
     "source": {
@@ -514,6 +525,25 @@
       "migration": "Database migration",
       "module-init": "onModuleInit",
       "application-bootstrap": "onApplicationBootstrap"
+    },
+    "method": {
+      "in_person": "In person",
+      "card_tap": "Card tap",
+      "server_cli": "Server script"
+    },
+    "refusal": {
+      "self": "Own account",
+      "sso_user": "Single sign-on account",
+      "two_factor_not_enabled": "Two-factor not enabled",
+      "user_disabled": "Account disabled",
+      "after_password_reset": "Blocked after a password reset",
+      "in_person_only": "In person only",
+      "user_not_found": "User not found",
+      "approval_missing": "No approval yet",
+      "identity_check_missing": "No card check yet",
+      "approver_not_eligible": "Approver not eligible",
+      "request_not_open": "Request not open",
+      "no_approver": "No eligible second administrator"
     }
   },
   "eventType": "Event type",

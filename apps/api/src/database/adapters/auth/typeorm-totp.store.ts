@@ -17,6 +17,7 @@ export class TypeOrmTotpStore implements TotpStore {
       userId: detail.userId,
       encryptedSecret: detail.totpSecret ?? null,
       enabledAt: detail.totpEnabledAt ?? null,
+      pendingEncryptedSecret: detail.totpPendingSecret ?? null,
     };
   }
 
@@ -27,7 +28,20 @@ export class TypeOrmTotpStore implements TotpStore {
     detail.type = AuthenticationType.TOTP;
     detail.totpSecret = encryptedSecret;
     detail.totpEnabledAt = null;
+    detail.totpPendingSecret = null;
     await this.details.save(detail);
+  }
+
+  async savePendingSecret(credentialId: number, encryptedSecret: string | null): Promise<void> {
+    await this.details.update(credentialId, { totpPendingSecret: encryptedSecret });
+  }
+
+  async replaceSecret(credentialId: number, encryptedSecret: string, enabledAt: Date): Promise<void> {
+    await this.details.update(credentialId, {
+      totpSecret: encryptedSecret,
+      totpEnabledAt: enabledAt,
+      totpPendingSecret: null,
+    });
   }
 
   async markEnabled(credentialId: number, enabledAt: Date): Promise<void> {

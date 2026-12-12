@@ -14,6 +14,7 @@ export enum EmailTemplateType {
   RESOURCE_USAGE_NOTE_ADDED = 'resource-usage-note-added',
   RESOURCE_TAKEOVER = 'resource-takeover',
   ACCESS_CHANGE = 'access-change',
+  SECURITY_NOTICE = 'security-notice',
   RESOURCE_SESSION_ENDED = 'resource-session-ended',
   RESOURCE_SESSION_ENDING_SOON = 'resource-session-ending-soon',
 }

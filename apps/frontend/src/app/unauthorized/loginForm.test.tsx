@@ -485,6 +485,42 @@ describe('LoginForm credential and authenticator steps', () => {
     expect(loginMock).toHaveBeenCalledTimes(3);
   });
 
+  it('signs in with a recovery code instead of the authenticator code, and can switch back', async () => {
+    loginMock.mockRejectedValueOnce(apiFailure('TwoFactorRequired')).mockResolvedValueOnce({});
+    const user = userEvent.setup();
+    renderLogin();
+    await submitCredentials(user);
+    await user.click(screen.getByRole('button', { name: 'Use a recovery code instead' }));
+    expect(screen.queryByRole('textbox', { name: 'Authenticator code' })).not.toBeInTheDocument();
+    expect(screen.getByText(/XXXXX-XXXXX/, { selector: '[data-slot="description"]' })).toBeInTheDocument();
+    const field = screen.getByRole('textbox', { name: 'Recovery code' });
+    expect(field).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Verify code' })).toBeDisabled();
+
+    await user.type(field, 'abcde-fghjk');
+    await user.click(screen.getByRole('button', { name: 'Verify code' }));
+    await waitFor(() =>
+      expect(loginMock).toHaveBeenLastCalledWith({
+        username: 'alice@example.com',
+        password: ' password ',
+        recoveryCode: 'abcde-fghjk',
+        tokenLocation: 'cookie',
+      }),
+    );
+    expect(loginMock.mock.lastCall?.[0].twoFactorCode).toBeUndefined();
+  });
+
+  it('goes back to the authenticator code from the recovery code field', async () => {
+    loginMock.mockRejectedValueOnce(apiFailure('TwoFactorRequired'));
+    const user = userEvent.setup();
+    renderLogin();
+    await submitCredentials(user);
+    await user.click(screen.getByRole('button', { name: 'Use a recovery code instead' }));
+    await user.click(screen.getByRole('button', { name: 'Use the authenticator code instead' }));
+    expect(screen.getByRole('textbox', { name: 'Authenticator code' })).toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: 'Recovery code' })).not.toBeInTheDocument();
+  });
+
   it('verifies the code as soon as the last digit is typed, and the button retries the same code', async () => {
     loginMock
       .mockRejectedValueOnce(apiFailure('TwoFactorRequired'))

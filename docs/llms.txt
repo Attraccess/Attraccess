@@ -33,7 +33,7 @@ The documentation pages are plain Markdown files. English pages live under https
 - [SSO Overview](https://docs.attraccess.org/en/user-management/sso-overview.md): Overview of Single Sign-On with OIDC and SAML: prerequisites, providers, auto-discovery, permission mapping and account linking.
 - [OIDC Setup](https://docs.attraccess.org/en/user-management/sso-oidc.md): How to create and configure an OpenID Connect SSO provider, including the callback URL and testing the login.
 - [SAML Setup](https://docs.attraccess.org/en/user-management/sso-saml.md): How to create and configure a SAML SSO provider, including service provider metadata and testing the login.
-- [Two-Factor Authentication](https://docs.attraccess.org/en/user-management/two-factor-auth.md): How TOTP-based two-factor authentication works and how to enable, use and disable it in Attraccess.
+- [Two-Factor Authentication](https://docs.attraccess.org/en/user-management/two-factor-auth.md): How TOTP two-factor authentication works in Attraccess, including recovery codes and administrator recovery of a locked-out user.
 
 ## English: Resources
 - [Overview](https://docs.attraccess.org/en/resources/overview.md): Introduces resources, the core of Attraccess: machines, tools and equipment whose access and usage you manage, and their types.
@@ -201,7 +201,7 @@ The documentation pages are plain Markdown files. English pages live under https
 - [SSO Überblick](https://docs.attraccess.org/de/user-management/sso-overview.md): Überblick über Single Sign-On mit OIDC und SAML: Voraussetzungen, Anbieter, automatische Erkennung, Berechtigungszuordnung und Kontoverknüpfung.
 - [OIDC einrichten](https://docs.attraccess.org/de/user-management/sso-oidc.md): So legen Sie einen OpenID-Connect-SSO-Anbieter an und konfigurieren ihn, inklusive Callback-URL und Test der Anmeldung.
 - [SAML einrichten](https://docs.attraccess.org/de/user-management/sso-saml.md): So legen Sie einen SAML-SSO-Anbieter an und konfigurieren ihn, inklusive Service-Provider-Metadaten und Test der Anmeldung.
-- [Zwei-Faktor-Authentifizierung](https://docs.attraccess.org/de/user-management/two-factor-auth.md): Wie die TOTP-basierte Zwei-Faktor-Authentifizierung funktioniert und wie Sie sie in Attraccess aktivieren, nutzen und deaktivieren.
+- [Zwei-Faktor-Authentifizierung](https://docs.attraccess.org/de/user-management/two-factor-auth.md): Wie TOTP-Zwei-Faktor-Authentifizierung in Attraccess funktioniert, inklusive Wiederherstellungscodes und Wiederherstellung durch Administratoren.
 
 ## Deutsch: Ressourcen
 - [Überblick](https://docs.attraccess.org/de/resources/overview.md): Stellt Ressourcen als Kern von Attraccess vor: Maschinen, Geräte und Werkzeuge, deren Zugang und Nutzung Sie verwalten, und ihre Typen.

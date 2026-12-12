@@ -1,0 +1,114 @@
+{
+  "title": "Two-factor sign-in",
+  "status": {
+    "totpEnabled": "Set up",
+    "totpDisabled": "Not set up",
+    "codes": "Recovery codes left",
+    "activeCode": "Recovery code from an administrator",
+    "activeCodeNone": "None",
+    "activeCodeUntil": "Valid until {{date}}",
+    "recoveryPending": "The user signed in with a recovery code and still has to set up a new authenticator app."
+  },
+  "notes": {
+    "sso": "This user signs in through single sign-on. There is no two-factor sign-in to recover here.",
+    "notEnabled": "This user has no authenticator app set up, so there is nothing to recover.",
+    "self": "You cannot recover your own two-factor sign-in. Ask another administrator.",
+    "blocked": "Recovery is paused until {{date}} because the user reset their password by email.",
+    "inPersonOnly": "Until {{date}} only the method In person is allowed, because an administrator set this user's password."
+  },
+  "actions": {
+    "recover": "Recover two-factor sign-in",
+    "approve": "Approve",
+    "reject": "Reject",
+    "showCode": "Issue recovery code",
+    "cancel": "Cancel"
+  },
+  "request": {
+    "title": "Recovery request",
+    "requestedBy": "Requested by {{name}} ({{method}})",
+    "reason": "Reason: {{reason}}",
+    "method": {
+      "in_person": "in person",
+      "card_tap": "card tap"
+    },
+    "pending": "Waiting for a second administrator until {{date}}.",
+    "pendingOwn": "Waiting for a second administrator until {{date}}. You asked for this recovery, so another administrator has to decide.",
+    "approved": "Approved. The requesting administrator can issue the recovery code until {{date}}.",
+    "approvedOther": "Approved. Only the requesting administrator can issue the recovery code.",
+    "decision": {
+      "approveTitle": "Approve this recovery request?",
+      "approveMessage": "Approving lets the requesting administrator issue a recovery code for this user. Make sure that you trust the reason.",
+      "rejectTitle": "Reject this recovery request?",
+      "rejectMessage": "The requesting administrator cannot issue a code for this request.",
+      "noteLabel": "Note",
+      "noteHelp": "At least 3 characters. The note is kept in the audit log.",
+      "noteInvalid": "Enter at least 3 characters. Line breaks and repeated spaces count as one space.",
+      "approved": "Request approved",
+      "rejected": "Request rejected"
+    },
+    "issue": {
+      "title": "Issue the recovery code now?",
+      "message": "Issuing the code ends all sessions of this user, pauses password reset by email for 7 days and notifies the user and the other administrators. The code is shown only once and is valid for 30 minutes."
+    }
+  },
+  "modal": {
+    "title": "Recover two-factor sign-in",
+    "warning": "Never act on an email or chat request alone. Check the person's identity in person or with a card tap.",
+    "replaces": {
+      "pendingRequest": "This user has a recovery request that waits for approval until {{date}}. A new recovery replaces it.",
+      "approvedRequest": "This user has an approved recovery request; its code can be issued until {{date}}. A new recovery replaces it.",
+      "activeCode": "This user has an unused recovery code from an administrator, valid until {{date}}. A new recovery replaces it, and the old code stops working."
+    },
+    "privileged": "This user has elevated permissions. A second administrator has to approve before a recovery code is issued. Your recovery becomes a request.",
+    "noApprover": "No other administrator can approve right now, so you cannot start a recovery for this user here. Someone with access to the server can issue a code with the recovery script (recover-two-factor.mjs); the two-factor docs explain how.",
+    "methodLabel": "How did you check the identity?",
+    "method": {
+      "in_person": {
+        "label": "In person",
+        "description": "I checked the person's ID, or I know them personally."
+      },
+      "card_tap": {
+        "label": "Card tap at an Attractap",
+        "description": "The person taps their card on a reader. This proves that they hold the card.",
+        "noAesCard": "Not available: the user needs an active card with encryption. Cards that only send their number (UID-only) are not accepted, because a number can be copied.",
+        "inPersonOnly": "Not available right now: an administrator set this user's password recently, so only In person is allowed."
+      }
+    },
+    "card": {
+      "readerLabel": "Reader",
+      "readerPlaceholder": "Choose a reader",
+      "noReaders": "No reader is online right now.",
+      "start": "Start card check",
+      "cancel": "Cancel card check",
+      "armed": "Waiting for the card. {{seconds}} seconds left.",
+      "passed": "Card checked. You can continue.",
+      "passedUntil": "Card checked. You can continue until {{time}}.",
+      "expired": "The card check expired. Start a new one.",
+      "used": "This card check was already used. Start a new one."
+    },
+    "reasonLabel": "Reason",
+    "reasonHelp": "10 to 500 characters. The reason is kept in the audit log.",
+    "reasonInvalid": "Enter 10 to 500 characters (now {{count}}). Line breaks and repeated spaces count as one space.",
+    "submitIssue": "Issue recovery code",
+    "submitRequest": "Request approval",
+    "requested": "Request sent. A second administrator has to approve it."
+  },
+  "reveal": {
+    "title": "Recovery code",
+    "text": "Hand this code over in person. It is not sent anywhere.",
+    "expires": "Valid until {{date}} (30 minutes). The code is shown only now.",
+    "copy": "Copy code",
+    "copied": "Code copied",
+    "copiedDescription": "The code is on your clipboard.",
+    "copyFailed": "Could not copy the code",
+    "copyFailedDescription": "Read the code from the screen instead.",
+    "done": "Done"
+  },
+  "errors": {
+    "blockedUntil": "Paused until {{date}}.",
+    "notEnabled": {
+      "title": "No authenticator app",
+      "description": "This user has no authenticator app set up, so there is nothing to recover."
+    }
+  }
+}

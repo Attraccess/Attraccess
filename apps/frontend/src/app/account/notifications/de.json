@@ -56,6 +56,10 @@
       "label": "RFID-Karten",
       "description": "Wenn eine deiner RFID-Karten registriert, aktiviert, deaktiviert oder gelöscht wird."
     },
+    "account_security": {
+      "label": "Kontosicherheit",
+      "description": "Wenn eine Administratorin oder ein Administrator die Zwei-Faktor-Anmeldung eines Benutzers zurücksetzt oder dich um Zustimmung zu einem solchen Zurücksetzen bittet."
+    },
     "project_invitations": {
       "label": "Projekteinladungen",
       "description": "Einladungen zu Projekten."

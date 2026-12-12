@@ -30,6 +30,7 @@
     "resource-takeover": "Resource Takeover",
     "access-change": "Access Change",
     "resource-session-ended": "Resource Session Ended",
+    "security-notice": "Security Notice",
     "resource-session-ending-soon": "Resource Session Ending Soon"
   },
   "pluginChip": "Plugin: {{plugin}}"

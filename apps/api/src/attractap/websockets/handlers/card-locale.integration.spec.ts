@@ -84,6 +84,7 @@ describe('persisted web UI locale at card authentication', () => {
         }),
       },
       cardSessions: new CardSessionService(),
+      identityChecks: { recordVerifiedTap: jest.fn().mockResolvedValue(undefined), hasArmed: jest.fn() },
       formsHandler: { endReaderForms: jest.fn() },
     });
     const sendMessage = jest.fn().mockResolvedValue(true);

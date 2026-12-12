@@ -43,6 +43,7 @@ import { AttractapEvent, AttractapEventType, AuthenticatedWebSocket, CardDetecti
 import { ResourceListService } from '../resource-list/resource-list.service';
 import { AttractapSupervisionHandler } from '../supervision/supervision.handler';
 import { AttractapFormsHandler } from '../forms/forms.handler';
+import { IdentityCheckService } from '../../../identity-check/identity-check.service';
 import { CardSessionService } from '../ui/card-session.service';
 import { CARD_WRITE_START_ERRORS, assertReaderRelaysCards } from './card-write-errors';
 import type { EnrollPayload, ResetPayload } from './card-arm-payloads';
@@ -98,6 +99,9 @@ export class AttractapCardHandler implements OnModuleInit {
 
   @Inject(CardConversationService)
   protected cardConversations: CardConversationService;
+
+  @Inject(IdentityCheckService)
+  protected identityChecks: IdentityCheckService;
 
   @Inject(CardSessionService)
   private cardSessions: CardSessionService;
@@ -173,6 +177,11 @@ export class AttractapCardHandler implements OnModuleInit {
       return;
     }
     const nfcCard = verified.card;
+    // An administrator may be waiting for this very card to check the identity of its owner (ATT-1471). Not awaited:
+    // it never fails the tap (errors are logged inside) and must not slow down the reader's answer.
+    void this.identityChecks.recordVerifiedTap(socket.readerId, nfcCard).catch((error: Error) => {
+      this.logger.error(`Could not record an identity check at reader ${socket.readerId}: ${error.message}`);
+    });
     const language = await this.settingsService.resolveLanguage(nfcCard.user.locale);
 
     // No await from here to the card session: a logout, re-authentication or disconnect handled in
@@ -262,6 +271,11 @@ export class AttractapCardHandler implements OnModuleInit {
     socket.state.verifiedCardUid = null;
   }
 
+  /** Whether a card flow of this instance's connections of the reader keeps it busy. */
+  public isReaderBusy(readerId: number): boolean {
+    return this.router.localSockets(readerId).some((socket) => this.isBusyWithCardFlow(socket));
+  }
+
   public async startResetOfNfcCard(data: {
     readerId: number;
     userId: number;
@@ -298,6 +312,9 @@ export class AttractapCardHandler implements OnModuleInit {
       throw new BadRequestException(CARD_WRITE_START_ERRORS.CARD_IS_UID_ONLY);
     }
 
+    if (await this.identityChecks.hasArmed(data.readerId)) {
+      throw new ConflictException(CARD_WRITE_START_ERRORS.READER_BUSY);
+    }
     const screenClaim = screenOwner('reset', randomUUID());
     if (!(await this.screen.claim(data.readerId, screenClaim, ARMED_CARD_OPERATION_TTL_MS))) {
       throw new ConflictException(CARD_WRITE_START_ERRORS.READER_BUSY);
@@ -438,6 +455,9 @@ export class AttractapCardHandler implements OnModuleInit {
     const local = this.router.localSockets(data.readerId);
     if (local.length > 0) assertReaderRelaysCards(local);
 
+    if (await this.identityChecks.hasArmed(data.readerId)) {
+      throw new ConflictException(CARD_WRITE_START_ERRORS.READER_BUSY);
+    }
     const screenClaim = screenOwner('enrollment', randomUUID());
     if (!(await this.screen.claim(data.readerId, screenClaim, ARMED_CARD_OPERATION_TTL_MS))) {
       throw new ConflictException(CARD_WRITE_START_ERRORS.READER_BUSY);

@@ -13,8 +13,18 @@ import { SettingsService } from '../../settings/settings.service';
 import { SETTINGS_ROWS, SettingsRows } from '../../settings/settings-rows.port';
 
 import { TOTP_STORE, TotpStore } from './credentials/credential-store.port';
+import { normalizeRecoveryCode } from './two-factor-recovery/recovery-code';
 
 import { TwoFactorPolicy } from './two-factor.dto';
+
+import { isPrivilegedPermissionSet } from './privileged-permissions';
+import { RecoveryCodesService } from './two-factor-recovery/recovery-codes.service';
+import { RecoveryNoticesService } from './two-factor-recovery/recovery-notices.service';
+import {
+  TWO_FACTOR_RECOVERY_STORE,
+  type TwoFactorRecoveryStore,
+} from './two-factor-recovery/two-factor-recovery-store.port';
+import { SessionService } from './session.service';
 
 import { AuthenticatedUser } from '@attraccess/plugins-backend-sdk';
 
@@ -34,6 +44,10 @@ export class TwoFactorService {
     protected readonly encryptionService: EncryptionService,
     protected readonly metricsService: MetricsService,
     @Inject(AUDIT_RECORDER) protected readonly audit: AuditRecorder,
+    @Inject(TWO_FACTOR_RECOVERY_STORE) protected readonly recoveryStore: TwoFactorRecoveryStore,
+    protected readonly recoveryCodes: RecoveryCodesService,
+    protected readonly recoveryNotices: RecoveryNoticesService,
+    protected readonly sessionService: SessionService,
   ) {}
 
   protected readonly logger = new Logger(TwoFactorService.name);
@@ -59,24 +73,67 @@ export class TwoFactorService {
     }
   }
 
-  async getStatus(user: TwoFactorUser): Promise<{ enabled: boolean; required: boolean; policy: TwoFactorPolicy }> {
-    const [policy, detail] = await Promise.all([this.getPolicy(), this.getTwoFactorDetail(user.id)]);
+  /** What the session gate needs on every request: a required setup, or an open recovery. */
+  async getGateStatus(
+    user: TwoFactorUser,
+  ): Promise<{ enabled: boolean; required: boolean; policy: TwoFactorPolicy; recoveryRequired: boolean }> {
+    const [policy, detail, state] = await Promise.all([
+      this.getPolicy(),
+      this.getTwoFactorDetail(user.id),
+      this.recoveryStore.getUserState(user.id),
+    ]);
     const enabled = !!detail?.enabledAt;
 
     return {
       enabled,
       policy,
       required: this.isPolicyRequiredForUser(policy, user),
+      // An administrator's recovery code was redeemed: only a new authenticator app ends the restriction.
+      recoveryRequired: enabled && state.recoveryPending,
     };
   }
 
-  async assertTwoFactorForLogin(user: TwoFactorUser, code: string | undefined): Promise<void> {
+  /** Whether an administrator's recovery code was redeemed and the new authenticator app is still to be confirmed. */
+  async isRecoveryPending(userId: number): Promise<boolean> {
+    return (await this.recoveryStore.getUserState(userId)).recoveryPending;
+  }
+
+  async getStatus(user: TwoFactorUser): Promise<{
+    enabled: boolean;
+    required: boolean;
+    policy: TwoFactorPolicy;
+    recoveryRequired: boolean;
+    recoveryCodesRemaining: number;
+  }> {
+    const [gate, recoveryCodesRemaining] = await Promise.all([
+      this.getGateStatus(user),
+      this.recoveryCodes.count(user.id),
+    ]);
+    return { ...gate, recoveryCodesRemaining };
+  }
+
+  /**
+   * Checks the second factor of a password sign-in: the authenticator code, or a recovery code. A self-service code
+   * is spent and the user is told; an admin-issued code is spent, ends every session of the user and leaves the
+   * account in recovery until a new authenticator app is confirmed.
+   */
+  async assertTwoFactorForLogin(
+    user: TwoFactorUser,
+    code: string | undefined,
+    recoveryCode?: string,
+    origin?: AuditOrigin,
+  ): Promise<void> {
     // Only validate a code if the user has already enabled 2FA.
     // Policy enforcement for users without 2FA happens at the session layer.
     const detail = await this.getTwoFactorDetail(user.id);
     const enabled = !!detail?.enabledAt && !!detail?.encryptedSecret;
 
     if (!enabled) {
+      return;
+    }
+
+    if (recoveryCode) {
+      await this.redeemRecoveryCode(user, detail, recoveryCode, origin);
       return;
     }
 
@@ -88,6 +145,60 @@ export class TwoFactorService {
     if (!secret || !(await this.isCodeValid(secret, code))) {
       throw new UnauthorizedException('TwoFactorInvalidCode');
     }
+    await this.endAbandonedRecovery(user.id, detail);
+  }
+
+  /**
+   * A sign-in with the old authenticator app or a self-service recovery code during an open administrator recovery
+   * ends that recovery: the old app stays, and every session ends, the recovery session too. So only the session the
+   * administrator's code opened (or one opened with a passkey, a strong factor of its own) may set up the new app
+   * (ATT-1471); without this a later sign-in with a single leaked recovery code could replace the authenticator app.
+   */
+  private async endAbandonedRecovery(userId: number, detail: TotpCredentialRecord): Promise<void> {
+    if (!(await this.recoveryStore.getUserState(userId)).recoveryPending) return;
+    await this.recoveryStore.setRecoveryPending(userId, false);
+    if (detail.pendingEncryptedSecret) await this.totpStore.savePendingSecret(detail.id, null);
+    await this.sessionService.revokeAllUserSessions(userId);
+    this.logger.log(`Ended the open two-factor recovery of user ${userId}: they signed in with their old factor`);
+  }
+
+  private async redeemRecoveryCode(
+    user: TwoFactorUser,
+    detail: TotpCredentialRecord,
+    input: string,
+    origin?: AuditOrigin,
+  ): Promise<void> {
+    const loginOrigin: AuditOrigin = origin ?? { actor: { id: user.id, authenticationMethod: 'session' } };
+    if (await this.recoveryCodes.consume(user.id, input)) {
+      this.metricsService.auth2faUsageTotal.inc({ action: 'recovery_code' });
+      await this.audit.record(identityAuditEvent('two_factor_recovery_code_used', loginOrigin, { id: user.id }));
+      await this.endAbandonedRecovery(user.id, detail);
+      const remaining = await this.recoveryCodes.count(user.id);
+      this.inBackground(`the recovery code notice to user ${user.id}`, () =>
+        this.recoveryNotices.recoveryCodeUsed(user.id, remaining),
+      );
+      return;
+    }
+
+    const normalized = normalizeRecoveryCode(input);
+    if (normalized) {
+      const hash = this.recoveryCodes.hash(normalized);
+      const adminCode = await this.recoveryStore.findActiveAdminCode(user.id, new Date());
+      if (adminCode && (await this.recoveryStore.consumeAdminCode(user.id, hash, new Date()))) {
+        await this.recoveryStore.setRecoveryPending(user.id, true);
+        // Whatever signed in before this moment must not survive into the recovery.
+        await this.sessionService.revokeAllUserSessions(user.id);
+        this.metricsService.auth2faUsageTotal.inc({ action: 'admin_recovery_code' });
+        // A code the server CLI issued has no mail or push stack: the user hears about it now.
+        if (adminCode.issuerId === null) {
+          this.inBackground(`the reset notice to user ${user.id}`, () =>
+            this.recoveryNotices.userWasReset(user.id, null, adminCode.issuedAt),
+          );
+        }
+        return;
+      }
+    }
+    throw new UnauthorizedException('TwoFactorInvalidCode');
   }
 
   protected async getTwoFactorDetail(userId: number): Promise<TotpCredentialRecord | null> {
@@ -162,15 +273,15 @@ export class TwoFactorService {
       );
       return false;
     }
-    if (effectivePerms.size === 0) return false;
     // privileged = holds any permission outside the basic resources.* namespace
     // (avoids coupling to seed-data assumptions about which permissions the default role carries)
-    return [...effectivePerms].some((p) => !p.startsWith('resources.'));
+    return isPrivilegedPermissionSet(effectivePerms);
   }
 
   async createSetup(user: TwoFactorUser, origin: AuditOrigin): Promise<{ secret: string; otpauthUrl: string }> {
     const existing = await this.getTwoFactorDetail(user.id);
-    if (existing?.enabledAt) {
+    const recovering = !!existing?.enabledAt && (await this.recoveryStore.getUserState(user.id)).recoveryPending;
+    if (existing?.enabledAt && !recovering) {
       throw new BadRequestException('TwoFactorAlreadyEnabled');
     }
 
@@ -186,30 +297,83 @@ export class TwoFactorService {
       strategy: 'totp',
     });
 
-    await this.totpStore.saveSetup(user.id, encryptedSecret);
+    if (recovering && existing) {
+      // The old authenticator app keeps working until the new one is confirmed.
+      await this.totpStore.savePendingSecret(existing.id, encryptedSecret);
+    } else {
+      await this.totpStore.saveSetup(user.id, encryptedSecret);
+    }
 
     this.metricsService.auth2faUsageTotal.inc({ action: 'setup' });
     await this.audit.record(identityAuditEvent('two_factor_setup_started', origin, { id: user.id }));
     return { secret, otpauthUrl };
   }
 
-  async enable(user: TwoFactorUser, code: string, origin: AuditOrigin): Promise<void> {
+  /** Confirms the pending authenticator app. Returns the recovery codes, shown once, and whether this ended a recovery. */
+  async enable(
+    user: TwoFactorUser,
+    code: string,
+    origin: AuditOrigin,
+  ): Promise<{ recoveryCodes: string[]; recoveryCompleted: boolean }> {
     const detail = await this.getTwoFactorDetail(user.id);
     if (!detail?.encryptedSecret) {
       throw new BadRequestException('TwoFactorNotInitialized');
     }
-    if (detail.enabledAt) {
+    const recovering = !!detail.enabledAt && (await this.recoveryStore.getUserState(user.id)).recoveryPending;
+    if (detail.enabledAt && !recovering) {
       throw new BadRequestException('TwoFactorAlreadyEnabled');
     }
+    if (recovering && !detail.pendingEncryptedSecret) {
+      throw new BadRequestException('TwoFactorNotInitialized');
+    }
 
-    const secret = this.resolveTotpSecret(detail);
+    const stored = recovering ? (detail.pendingEncryptedSecret as string) : detail.encryptedSecret;
+    const secret = this.encryptionService.decryptIfEncrypted(stored) ?? stored;
     if (!secret || !(await this.isCodeValid(secret, code))) {
       throw new UnauthorizedException('TwoFactorInvalidCode');
     }
 
-    await this.totpStore.markEnabled(detail.id, new Date());
+    if (recovering) {
+      await this.totpStore.replaceSecret(detail.id, stored, new Date());
+    } else {
+      await this.totpStore.markEnabled(detail.id, new Date());
+    }
     this.metricsService.auth2faUsageTotal.inc({ action: 'enable' });
     await this.audit.record(identityAuditEvent('two_factor_enabled', origin, { id: user.id }));
+    // A new authenticator app comes with a fresh set of recovery codes; the old ones belonged to the old app.
+    const recoveryCodes = await this.recoveryCodes.generate(user.id);
+    await this.audit.record(identityAuditEvent('two_factor_recovery_codes_generated', origin, { id: user.id }));
+
+    if (recovering) {
+      await this.recoveryStore.setRecoveryPending(user.id, false);
+      // Every session ends, this one too: the user signs in again with the new authenticator app.
+      await this.sessionService.revokeAllUserSessions(user.id);
+      await this.audit.record(identityAuditEvent('two_factor_recovery_completed', origin, { id: user.id }));
+      this.inBackground(`the recovery completed notice to user ${user.id}`, () =>
+        this.recoveryNotices.recoveryCompleted(user.id),
+      );
+    }
+    return { recoveryCodes, recoveryCompleted: recovering };
+  }
+
+  /** Security notices never fail or hold back the sign-in or setup they report on: they are sent after the response. */
+  private inBackground(what: string, send: () => Promise<void>): void {
+    void send().catch((error: Error) => this.logger.error(`Failed to send ${what}: ${error.message}`));
+  }
+
+  /** Replaces all recovery codes; needs a current authenticator code. */
+  async regenerateRecoveryCodes(user: TwoFactorUser, code: string, origin: AuditOrigin): Promise<string[]> {
+    const detail = await this.getTwoFactorDetail(user.id);
+    if (!detail?.encryptedSecret || !detail.enabledAt) {
+      throw new BadRequestException('TwoFactorNotEnabled');
+    }
+    const secret = this.resolveTotpSecret(detail);
+    if (!secret || !(await this.isCodeValid(secret, code))) {
+      throw new UnauthorizedException('TwoFactorInvalidCode');
+    }
+    const recoveryCodes = await this.recoveryCodes.generate(user.id);
+    await this.audit.record(identityAuditEvent('two_factor_recovery_codes_generated', origin, { id: user.id }));
+    return recoveryCodes;
   }
 
   async disable(user: TwoFactorUser, code: string, origin: AuditOrigin): Promise<void> {
@@ -224,6 +388,8 @@ export class TwoFactorService {
     }
 
     await this.totpStore.remove(detail.id);
+    await this.recoveryCodes.deleteAll(user.id);
+    await this.recoveryStore.setRecoveryPending(user.id, false);
     this.metricsService.auth2faUsageTotal.inc({ action: 'disable' });
     await this.audit.record(identityAuditEvent('two_factor_disabled', origin, { id: user.id }));
   }

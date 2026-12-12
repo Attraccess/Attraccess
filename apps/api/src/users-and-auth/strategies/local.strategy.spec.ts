@@ -45,7 +45,7 @@ describe('LocalStrategy', () => {
 
     const result = await localStrategy.validate({ body: {} } as Request, 'testuser', 'password2');
     expect(result).toEqual(user);
-    expect(twoFactorService.assertTwoFactorForLogin).toHaveBeenCalledWith(user, undefined);
+    expect(twoFactorService.assertTwoFactorForLogin).toHaveBeenCalledWith(user, undefined, undefined, expect.anything());
   });
 
   it('refuses a disabled user before any two-factor prompt', async () => {
@@ -80,7 +80,7 @@ describe('LocalStrategy', () => {
         type: AuthenticationType.LOCAL_PASSWORD,
         details: { password: ' password ' },
       });
-      expect(twoFactorService.assertTwoFactorForLogin).toHaveBeenCalledWith(user, '012345');
+      expect(twoFactorService.assertTwoFactorForLogin).toHaveBeenCalledWith(user, '012345', undefined, expect.objectContaining({ actor: { id: 7, authenticationMethod: 'session' } }));
     },
   );
   it('returns the user after a valid code', async () => {
@@ -89,6 +89,6 @@ describe('LocalStrategy', () => {
     await expect(
       localStrategy.validate({ body: { twoFactorCode: '012345' } } as Request, 'user', 'password'),
     ).resolves.toBe(user);
-    expect(twoFactorService.assertTwoFactorForLogin).toHaveBeenCalledWith(user, '012345');
+    expect(twoFactorService.assertTwoFactorForLogin).toHaveBeenCalledWith(user, '012345', undefined, expect.objectContaining({ actor: { id: 7, authenticationMethod: 'session' } }));
   });
 });

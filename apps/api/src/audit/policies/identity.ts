@@ -1,7 +1,7 @@
 import { isIP } from 'node:net';
 import { randomUUID } from 'node:crypto';
 import type { AuditDetails, AuditEvent, AuditOrigin } from '../recorder/audit-event';
-import { dataFields, positive, uuid, oneOf, isAuthenticationMethod } from './projection';
+import { dataFields, positive, uuid, oneOf, isAuthenticationMethod, printable } from './projection';
 import type { AuthenticationMethod } from '@attraccess/application-models';
 
 export const identityPolicies = {
@@ -16,6 +16,13 @@ export const identityPolicies = {
   two_factor_setup_started: [],
   two_factor_enabled: [],
   two_factor_disabled: [],
+  two_factor_admin_reset: ['method', 'recoveryReason', 'approverId', 'readerId', 'cardId', 'refusal'],
+  two_factor_admin_reset_requested: ['method', 'recoveryReason', 'readerId', 'cardId', 'refusal'],
+  two_factor_admin_reset_approved: ['note', 'refusal'],
+  two_factor_admin_reset_rejected: ['note', 'refusal'],
+  two_factor_recovery_completed: [],
+  two_factor_recovery_codes_generated: [],
+  two_factor_recovery_code_used: [],
   passkey_created: [],
   passkey_renamed: [],
   passkey_deleted: [],
@@ -50,6 +57,27 @@ export const identityFields: Record<string, (value: unknown) => boolean> = {
     'dependency_failure',
   ),
   providerId: positive,
+  method: oneOf('in_person', 'card_tap', 'server_cli'),
+  // Free text of the administrator, fitted to the details limit by the caller (`fitAuditText`).
+  recoveryReason: (value) => printable(value, 600),
+  note: (value) => printable(value, 600),
+  approverId: positive,
+  readerId: positive,
+  cardId: positive,
+  refusal: oneOf(
+    'self',
+    'sso_user',
+    'two_factor_not_enabled',
+    'user_disabled',
+    'after_password_reset',
+    'in_person_only',
+    'user_not_found',
+    'approval_missing',
+    'identity_check_missing',
+    'approver_not_eligible',
+    'request_not_open',
+    'no_approver',
+  ),
   // RbacService truncates normalized names after joining parts, which can leave a trailing hyphen.
   role: (value) => typeof value === 'string' && /^[a-z0-9][a-z0-9-]*$/.test(value),
   field: oneOf(

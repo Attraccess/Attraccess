@@ -4,6 +4,8 @@ import { QRCode } from 'react-qrcode-logo';
 import { useCallback, useMemo, useState } from 'react';
 import { Button, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { useToastMessage } from '../../../components/toastProvider';
+import { RecoveryCodesSection } from './RecoveryCodesSection';
+import { useIssuedRecoveryCodesStore } from './useIssuedRecoveryCodesStore';
 import {
   TwoFactorSetupResponseDto,
   useDisableTwoFactor,
@@ -23,6 +25,11 @@ export function TwoFactorCard() {
   const [setupData, setSetupData] = useState<TwoFactorSetupResponseDto | null>(null);
   const [setupCode, setSetupCode] = useState('');
   const [disableCode, setDisableCode] = useState('');
+  // The codes of a new authenticator app are shown once, by IssuedRecoveryCodesHost at the app root.
+  const showIssuedCodes = useIssuedRecoveryCodesStore((state) => state.show);
+
+  // A recovery session: the user replaces a lost authenticator app instead of turning two-factor on.
+  const recoveryRequired = !!status?.recoveryRequired;
 
   const { mutateAsync: startSetup, isPending: isSettingUp } = useSetupTwoFactor();
   const { mutateAsync: verifySetup, isPending: isVerifying } = useVerifyTwoFactor();
@@ -49,16 +56,26 @@ export function TwoFactorCard() {
     }
 
     try {
-      await verifySetup({ body: { code: setupCode.trim() } });
+      const result = await verifySetup({ body: { code: setupCode.trim() } });
+      const completed = !!result?.recoveryCompleted;
       setSetupData(null);
       setSetupCode('');
-      await refreshStatus();
-      showToast({ title: t('success.enabled'), type: 'success' });
+      if (result?.recoveryCodes?.length) {
+        // The status refreshes once the codes are confirmed: the gate would unmount this card first. A completed
+        // recovery also ends this session, so the codes live outside this card.
+        showIssuedCodes({ codes: result.recoveryCodes, completed });
+      } else {
+        await refreshStatus();
+      }
+      showToast({
+        title: t(completed || recoveryRequired ? 'success.recoveryCompleted' : 'success.enabled'),
+        type: 'success',
+      });
     } catch (error) {
       console.error('Failed to verify 2FA setup', error);
       showToast({ title: t('errors.verifyFailed'), type: 'error' });
     }
-  }, [refreshStatus, setupCode, showToast, t, verifySetup]);
+  }, [recoveryRequired, refreshStatus, setupCode, showIssuedCodes, showToast, t, verifySetup]);
 
   const handleDisable = useCallback(async () => {
     if (!disableCode.trim()) {
@@ -77,7 +94,7 @@ export function TwoFactorCard() {
   }, [disableCode, disableTwoFactor, refreshStatus, showToast, t]);
 
   const isBusy = isSettingUp || isVerifying || isDisabling;
-  const showSetup = !status?.enabled;
+  const showSetup = !status?.enabled || recoveryRequired;
   const shouldShowSetupDetails = showSetup && setupData;
 
   const policyWarning = useMemo(() => {
@@ -95,7 +112,9 @@ export function TwoFactorCard() {
     <div className="flex flex-col gap-4">
       <div>
         <div className="text-sm font-medium">{t('status.label')}</div>
-        <div className="text-sm text-default-500">{status?.enabled ? t('status.enabled') : t('status.disabled')}</div>
+        <div className="text-sm text-default-500">
+          {recoveryRequired ? t('status.recovery') : status?.enabled ? t('status.enabled') : t('status.disabled')}
+        </div>
       </div>
 
       {policyWarning && (
@@ -110,7 +129,9 @@ export function TwoFactorCard() {
       {showSetup && (
         <div className="flex flex-col gap-4">
           <Button onPress={handleStartSetup} isPending={isSettingUp} isDisabled={isBusy}>
-            {setupData ? t('setup.regenerateButton') : t('setup.startButton')}
+            {setupData
+              ? t('setup.regenerateButton')
+              : t(recoveryRequired ? 'setup.recoveryStartButton' : 'setup.startButton')}
           </Button>
 
           {shouldShowSetupDetails && (
@@ -134,7 +155,7 @@ export function TwoFactorCard() {
               />
 
               <Button onPress={handleVerify} isPending={isVerifying} isDisabled={isBusy || !setupCode.trim()}>
-                {t('setup.verifyButton')}
+                {t(recoveryRequired ? 'setup.recoveryVerifyButton' : 'setup.verifyButton')}
               </Button>
             </div>
           )}
@@ -143,6 +164,7 @@ export function TwoFactorCard() {
 
       {!showSetup && (
         <div className="flex flex-col gap-4">
+          <RecoveryCodesSection remaining={status?.recoveryCodesRemaining ?? 0} onChanged={refreshStatus} />
           <OneTimeCodeInput
             label={t('disable.codeLabel')}
             value={disableCode}

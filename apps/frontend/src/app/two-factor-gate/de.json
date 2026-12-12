@@ -1,4 +1,5 @@
 {
   "title": "Zwei-Faktor-Authentifizierung",
-  "requiredDescription": "Zwei-Faktor-Authentifizierung ist erforderlich, um fortzufahren. Richte sie unten ein, danach kannst du weiterarbeiten."
+  "requiredDescription": "Zwei-Faktor-Authentifizierung ist erforderlich, um fortzufahren. Richte sie unten ein, danach kannst du weiterarbeiten.",
+  "recoveryDescription": "Richte eine neue Authenticator-App ein. Deine alte App funktioniert nicht mehr, sobald du fertig bist."
 }

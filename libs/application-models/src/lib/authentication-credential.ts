@@ -26,4 +26,6 @@ export interface TotpCredentialRecord {
   userId: number;
   encryptedSecret: string | null;
   enabledAt: Date | null;
+  /** The secret of a new authenticator app that is not confirmed yet (admin recovery). */
+  pendingEncryptedSecret: string | null;
 }

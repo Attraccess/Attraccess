@@ -36,6 +36,16 @@ Wenn die Zwei-Faktor-Authentifizierung für Ihr Konto aktiviert ist, werden Sie 
 > [!NOTE]
 > Der Code ändert sich alle 30 Sekunden. Stellen Sie sicher, dass Sie den aktuellen Code eingeben. Wenn der Code abgelehnt wird, warten Sie auf den nächsten und versuchen Sie es erneut.
 
+### Mit einem Wiederherstellungscode anmelden
+
+Wenn Sie Ihre Authenticator-App nicht verwenden können, nutzen Sie stattdessen einen Ihrer Wiederherstellungscodes.
+
+1. Klicken Sie im Zwei-Faktor-Schritt auf **Wiederherstellungscode verwenden**
+2. Geben Sie einen Ihrer Wiederherstellungscodes ein (`XXXXX-XXXXX`; Groß- und Kleinschreibung, Leerzeichen und Bindestriche werden ignoriert)
+3. Klicken Sie auf **Code bestätigen**
+
+Jeder Code funktioniert nur einmal. Sie erhalten eine Sicherheits-E-Mail, die zeigt, wie viele Codes noch übrig sind. Haben Sie keine Codes mehr, bitten Sie einen Administrator, Ihre Zwei-Faktor-Anmeldung wiederherzustellen. Sie erhalten persönlich einen einmaligen Code, den Sie genauso eingeben. Danach werden Sie aufgefordert, eine neue Authenticator-App einzurichten, bevor Sie fortfahren können. Schließen Sie das in derselben Sitzung ab: Endet sie vorher, bitten Sie um einen neuen Code. Melden Sie sich in der Zwischenzeit mit Ihrer alten Authenticator-App oder einem Ihrer eigenen Wiederherstellungscodes an, wird die Wiederherstellung abgebrochen, alle Ihre Sitzungen enden und die alte App bleibt gültig. Siehe [Zwei-Faktor-Authentifizierung](user-management/two-factor-auth.md#wiederherstellungscodes).
+
 ## Neues Konto registrieren
 
 Wenn die Selbstregistrierung aktiviert ist, können Sie ein neues Konto erstellen:

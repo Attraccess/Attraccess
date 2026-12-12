@@ -9,11 +9,13 @@ import { NotificationLiveService } from './notification-live.service';
 import { NotificationCategory, NotificationChannel } from './notification-types';
 import { PushService } from '../push/push.service';
 import { EmailService } from '../email/email.service';
+import { SecurityNoticeEmailService } from '../email/security-notice-email.service';
 import { SessionEndingSoonEmailService } from '../email/session-ending-soon-email.service';
 import { EMAIL_RECIPIENT_DIRECTORY } from '../email/email-recipient-directory.port';
 
 describe('NotificationDispatchService', () => {
   let service: NotificationDispatchService;
+  let securityEmail: { send: jest.Mock };
   const settings = { resolveLanguage: jest.fn(async (locale: string | undefined) => locale?.trim() || 'en') };
   let preferences: { isChannelEnabled: jest.Mock };
   let directory: { findById: jest.Mock };
@@ -41,6 +43,7 @@ describe('NotificationDispatchService', () => {
       sendResourceSessionEndedEmail: jest.fn(),
     };
 
+    securityEmail = { send: jest.fn().mockResolvedValue(undefined) };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         NotificationDispatchService,
@@ -50,6 +53,7 @@ describe('NotificationDispatchService', () => {
         { provide: NotificationLiveService, useValue: live },
         { provide: EmailService, useValue: email },
         { provide: SessionEndingSoonEmailService, useValue: { send: jest.fn() } },
+        { provide: SecurityNoticeEmailService, useValue: securityEmail },
         { provide: EMAIL_RECIPIENT_DIRECTORY, useValue: directory },
       ],
     }).compile();
@@ -346,5 +350,35 @@ describe('NotificationDispatchService', () => {
       { id: 4, name: 'Laser cutter' },
       { id: 10, endedAt: new Date('2026-01-01T12:00:00.000Z'), endedBy: 'alice' },
     );
+  });
+
+  describe('sendSecurityNotice', () => {
+    it('sends the email and the push whatever the notification preferences say', async () => {
+      preferences.isChannelEnabled.mockResolvedValue(false);
+
+      await service.sendSecurityNotice(recipient, { title: 'Notice', body: 'Body', url: '/account' });
+
+      expect(securityEmail.send).toHaveBeenCalledWith(recipient, { subject: 'Notice', body: 'Body', url: '/account' });
+      expect(push.sendToUser).toHaveBeenCalledWith(
+        recipient.id,
+        expect.objectContaining({ title: 'Notice', body: 'Body', url: '/account' }),
+      );
+    });
+
+    it('still sends the push when the email fails', async () => {
+      securityEmail.send.mockRejectedValue(new Error('smtp down'));
+
+      await expect(service.sendSecurityNotice(recipient, { title: 'Notice', body: 'Body' })).resolves.toBeUndefined();
+
+      expect(push.sendToUser).toHaveBeenCalledTimes(1);
+    });
+
+    it('still sends the email when the push fails', async () => {
+      push.sendToUser.mockRejectedValue(new Error('push down'));
+
+      await expect(service.sendSecurityNotice(recipient, { title: 'Notice', body: 'Body' })).resolves.toBeUndefined();
+
+      expect(securityEmail.send).toHaveBeenCalledTimes(1);
+    });
   });
 });

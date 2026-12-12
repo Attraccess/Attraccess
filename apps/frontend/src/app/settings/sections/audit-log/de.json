@@ -143,6 +143,13 @@
     "identity.two_factor_setup_started": "Zwei-Faktor-Einrichtung gestartet",
     "identity.two_factor_enabled": "Zwei-Faktor-Authentifizierung aktiviert",
     "identity.two_factor_disabled": "Zwei-Faktor-Authentifizierung deaktiviert",
+    "identity.two_factor_admin_reset": "Zwei-Faktor-Anmeldung von Administrator zurückgesetzt",
+    "identity.two_factor_admin_reset_requested": "Zurücksetzen der Zwei-Faktor-Anmeldung beantragt",
+    "identity.two_factor_admin_reset_approved": "Zurücksetzen der Zwei-Faktor-Anmeldung genehmigt",
+    "identity.two_factor_admin_reset_rejected": "Zurücksetzen der Zwei-Faktor-Anmeldung abgelehnt",
+    "identity.two_factor_recovery_completed": "Zwei-Faktor-Wiederherstellung abgeschlossen",
+    "identity.two_factor_recovery_codes_generated": "Wiederherstellungscodes erzeugt",
+    "identity.two_factor_recovery_code_used": "Wiederherstellungscode verwendet",
     "identity.passkey_created": "Passkey erstellt",
     "identity.passkey_renamed": "Passkey umbenannt",
     "identity.passkey_deleted": "Passkey gelöscht",
@@ -425,7 +432,7 @@
     "configuration.clientSecretConfigured": "Client-Secret konfiguriert",
     "provider": "Identitätsanbieter",
     "changes": "Angewendete Änderungen",
-    "method": "Freigabeart",
+    "method": "Methode",
     "mode": "Kopplungsart",
     "count": "Anzahl",
     "plugin": "Plugin",
@@ -494,7 +501,11 @@
     "digest0": "Digest des Signaturschlüssels",
     "digest1": "Digest des Wiederherstellungsschlüssels",
     "ok": "Bestanden",
-    "failedChecks": "Fehlgeschlagene Prüfungen"
+    "failedChecks": "Fehlgeschlagene Prüfungen",
+    "recoveryReason": "Angegebener Grund",
+    "note": "Notiz",
+    "approverId": "ID der freigebenden Person",
+    "refusal": "Abgelehnt, weil"
   },
   "fieldValues": {
     "source": {
@@ -514,6 +525,25 @@
       "migration": "Datenbankmigration",
       "module-init": "onModuleInit",
       "application-bootstrap": "onApplicationBootstrap"
+    },
+    "method": {
+      "in_person": "Persönlich",
+      "card_tap": "Karte an einem Attractap",
+      "server_cli": "Server-Skript"
+    },
+    "refusal": {
+      "self": "Eigenes Konto",
+      "sso_user": "Single-Sign-on-Konto",
+      "two_factor_not_enabled": "Zwei-Faktor nicht aktiv",
+      "user_disabled": "Konto deaktiviert",
+      "after_password_reset": "Gesperrt nach Passwort-Zurücksetzung",
+      "in_person_only": "Nur persönlich",
+      "user_not_found": "Person nicht gefunden",
+      "approval_missing": "Noch keine Freigabe",
+      "identity_check_missing": "Noch keine Kartenprüfung",
+      "approver_not_eligible": "Freigebende Person nicht berechtigt",
+      "request_not_open": "Anfrage nicht offen",
+      "no_approver": "Kein berechtigter zweiter Administrator"
     }
   },
   "eventType": "Ereignistyp",

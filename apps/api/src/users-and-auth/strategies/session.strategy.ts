@@ -18,6 +18,20 @@ import { getMcpDelegation, McpDelegation } from './mcp-delegation';
 import { formatUserDisplayName } from '@attraccess/shared';
 
 const TWO_FACTOR_SETUP_ALLOWED_PREFIXES = ['/auth/two-factor', '/auth/session', '/users/me'];
+/**
+ * What a session opened with an administrator's recovery code may do until the new authenticator app is confirmed
+ * (ATT-1471): set it up, manage the session and read its own account. Narrower than the setup gate above: no API
+ * tokens, no email or name changes, no account deletion, no 2FA policy.
+ */
+const TWO_FACTOR_RECOVERY_ALLOWED_PATHS = new Set([
+  '/auth/two-factor',
+  '/auth/two-factor/setup',
+  '/auth/two-factor/verify',
+  '/users/me',
+  '/users/me/locale',
+  '/users/me/date-time-preferences',
+]);
+const TWO_FACTOR_RECOVERY_ALLOWED_PREFIXES = ['/auth/session'];
 
 // ponytail: Set serializes as {} over JSON; this subclass emits an array so plugins/responses are safe
 class SerializablePermissionSet extends Set<string> {
@@ -84,7 +98,11 @@ export class SessionStrategy extends PassportStrategy(Strategy, 'session') {
       if (tokenPrincipal) {
         const authenticatedUser = tokenPrincipal.user as AuthenticatedUser;
         // Tokens must reflect owner permission removals immediately, including after a role change on another replica.
-        const ownerPermissions = await this.rbacService.getEffectivePermissions(tokenPrincipal.user.id, true);
+        // A user in recovery has only the setup paths, whatever they sign in with; the token works again afterwards.
+        const [ownerPermissions] = await Promise.all([
+          this.rbacService.getEffectivePermissions(tokenPrincipal.user.id, true),
+          this.assertNoPendingRecovery(req, tokenPrincipal.user.id),
+        ]);
         if (!ownerPermissions.has('users.api-tokens.manage')) {
           throw new UnauthorizedException('API token permission revoked');
         }
@@ -159,10 +177,19 @@ export class SessionStrategy extends PassportStrategy(Strategy, 'session') {
     return delegation.user;
   }
 
+  private async assertNoPendingRecovery(req: Request, userId: number): Promise<void> {
+    if (this.isTwoFactorRecoveryAllowedPath(req)) return;
+    if (await this.twoFactorService.isRecoveryPending(userId)) {
+      this.logger.debug(`Blocked API token request for user ${userId} while their two-factor recovery is pending`);
+      throw new ForbiddenException('TwoFactorSetupRequired');
+    }
+  }
+
   private async assertTwoFactorSetup(req: Request, user: AuthenticatedUser): Promise<void> {
-    if (this.isTwoFactorSetupAllowedPath(req)) return;
-    const status = await this.twoFactorService.getStatus(user);
-    if (status.required && !status.enabled) {
+    const setupAllowed = this.isTwoFactorSetupAllowedPath(req);
+    if (setupAllowed && this.isTwoFactorRecoveryAllowedPath(req)) return;
+    const status = await this.twoFactorService.getGateStatus(user);
+    if ((!setupAllowed && status.required && !status.enabled) || status.recoveryRequired) {
       this.logger.debug(`Blocked request for user ${user.id} due to missing 2FA setup`);
       throw new ForbiddenException('TwoFactorSetupRequired');
     }
@@ -203,6 +230,15 @@ export class SessionStrategy extends PassportStrategy(Strategy, 'session') {
 
     return TWO_FACTOR_SETUP_ALLOWED_PREFIXES.some(
       (prefix) => normalizedPath === prefix || normalizedPath.startsWith(`${prefix}/`),
+    );
+  }
+
+  private isTwoFactorRecoveryAllowedPath(req: Request): boolean {
+    const path = this.normalizePath(req.path || req.originalUrl || '');
+    if (!path) return false;
+    return (
+      TWO_FACTOR_RECOVERY_ALLOWED_PATHS.has(path) ||
+      TWO_FACTOR_RECOVERY_ALLOWED_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`))
     );
   }
 

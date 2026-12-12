@@ -16,6 +16,7 @@ import { AttraccessUserActionsBridge } from '../components/attraccessUserActions
 import { SupervisorApprovalListener } from '../components/supervisorApproval/SupervisorApprovalListener';
 import { EnrollLinkDialog } from './attractap/pairing/EnrollLinkDialog';
 import { MassIntroductionRedeemModal } from './mass-introduction/MassIntroductionRedeemModal';
+import { IssuedRecoveryCodesHost } from './account/two-factor/IssuedRecoveryCodesHost';
 import { PwaUpdateIndicator } from '../pwa-update/PwaUpdateIndicator';
 import { ThemeToggle } from '../components/themeToggle';
 import { PullToRefresh } from '../components/pullToRefresh';
@@ -247,6 +248,8 @@ export function AppLayout(props: PropsWithChildren) {
           <ReactFlowProvider>
             <AttraccessUserActionsBridge>
               {props.children}
+              {/* New recovery codes outlive the sign-out that a completed two-factor recovery causes (ATT-1471). */}
+              <IssuedRecoveryCodesHost />
               {/* Mass-introduction QR codes: claimed before sign-in, redeemed after (ATT-1151). */}
               <MassIntroductionRedeemModal canRedeem={isAuthenticated && !needsTwoFactorSetup} />
               {/* A touch reader's QR code links here; the admin approves with the code (not a global enroll button). */}

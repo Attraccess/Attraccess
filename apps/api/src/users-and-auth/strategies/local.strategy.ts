@@ -33,7 +33,11 @@ export class LocalStrategy extends PassportStrategy(Strategy) {
       throw new UnknownUserOrPasswordException();
     }
 
-    await this.twoFactorService.assertTwoFactorForLogin(user, request?.body?.twoFactorCode);
+    const userAgent = request?.headers?.['user-agent'];
+    await this.twoFactorService.assertTwoFactorForLogin(user, request?.body?.twoFactorCode, request?.body?.recoveryCode, {
+      actor: { id: user.id, authenticationMethod: 'session' },
+      request: { ipAddress: request?.ip, userAgent: typeof userAgent === 'string' ? userAgent : undefined },
+    });
 
     return user;
   }

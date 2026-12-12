@@ -29,6 +29,8 @@ import { PluginDataRecords1796750000000 } from './1796750000000-plugin-data-reco
 import { ResourceFlows1796800000000 } from './1796800000000-resource-flows';
 import { FlowVariables1796900000000 } from './1796900000000-flow-variables';
 import { IntroductionConversations1797000000000 } from './1797000000000-introduction-conversations';
+import { TwoFactorRecovery1797100000000 } from './1797100000000-two-factor-recovery';
+import { SecurityNoticeEmailTemplate1797100000001 } from './1797100000001-security-notice-email-template';
 
 /** The released PostgreSQL migration track, in order. Later schema changes are appended here as new migrations. */
 export const postgresMigrations = [
@@ -63,4 +65,6 @@ export const postgresMigrations = [
   ResourceFlows1796800000000,
   FlowVariables1796900000000,
   IntroductionConversations1797000000000,
+  TwoFactorRecovery1797100000000,
+  SecurityNoticeEmailTemplate1797100000001,
 ];

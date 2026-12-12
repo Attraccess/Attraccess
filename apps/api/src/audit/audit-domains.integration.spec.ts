@@ -99,7 +99,13 @@ describe('audit domains through migrated storage and the admin HTTP API', () => 
           useValue: settings,
         },
         { provide: SessionService, useValue: { authenticateSession: async () => null } },
-        { provide: TwoFactorService, useValue: { getStatus: async () => ({ required: false }) } },
+        {
+          provide: TwoFactorService,
+          useValue: {
+            getGateStatus: async () => ({ required: false, recoveryRequired: false }),
+            isRecoveryPending: async () => false,
+          },
+        },
         { provide: RbacService, useValue: { getEffectivePermissions: async () => ownerPermissions } },
         {
           provide: ApiTokenService,

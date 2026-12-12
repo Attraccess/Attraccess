@@ -18,6 +18,7 @@ const enrollment = (overrides: Partial<TotpCredentialRecord> = {}): TotpCredenti
   userId: 7,
   encryptedSecret: 'encrypted:TOTP-FIXTURE',
   enabledAt: null,
+  pendingEncryptedSecret: null,
   ...overrides,
 });
 
@@ -25,6 +26,8 @@ describe('TwoFactorService enrollment and login', () => {
   const totp = {
     find: jest.fn(),
     saveSetup: jest.fn(),
+    savePendingSecret: jest.fn(),
+    replaceSecret: jest.fn(),
     markEnabled: jest.fn(),
     remove: jest.fn(),
   } satisfies Record<keyof TotpStore, jest.Mock>;
@@ -41,9 +44,34 @@ describe('TwoFactorService enrollment and login', () => {
   const user = { id: 7, username: 'fixture', email: 'user@example.test' };
   const audit = { record: jest.fn().mockResolvedValue({ status: 'recorded' }) };
   const origin = { actor: { id: 7, authenticationMethod: 'session' as const }, request: { ipAddress: '127.0.0.1' } };
+  const recoveryStore = {
+    getUserState: jest.fn(),
+    setRecoveryPending: jest.fn(),
+    findActiveAdminCode: jest.fn(),
+    consumeAdminCode: jest.fn(),
+  };
+  const recoveryCodes = {
+    generate: jest.fn(),
+    count: jest.fn(),
+    deleteAll: jest.fn(),
+    consume: jest.fn(),
+    hash: jest.fn((code: string) => `hash:${code}`),
+  };
+  const notices = {
+    recoveryCodeUsed: jest.fn().mockResolvedValue(undefined),
+    recoveryCompleted: jest.fn().mockResolvedValue(undefined),
+    userWasReset: jest.fn().mockResolvedValue(undefined),
+  };
+  const sessions = { revokeAllUserSessions: jest.fn().mockResolvedValue(undefined) };
+  const NEW_CODES = ['AAAAA-BBBBB', 'CCCCC-DDDDD'];
   let service: TwoFactorService;
   beforeEach(() => {
     jest.clearAllMocks();
+    recoveryStore.getUserState.mockResolvedValue({ recoveryPending: false });
+    recoveryCodes.generate.mockResolvedValue(NEW_CODES);
+    recoveryCodes.count.mockResolvedValue(3);
+    recoveryCodes.consume.mockResolvedValue(false);
+    recoveryStore.findActiveAdminCode.mockResolvedValue(null);
     totp.find.mockReset();
     settingRows.findValue.mockReset();
     otp.verify.mockResolvedValue({ valid: true });
@@ -54,6 +82,10 @@ describe('TwoFactorService enrollment and login', () => {
       encryption as unknown as EncryptionService,
       metrics as unknown as MetricsService,
       audit as never,
+      recoveryStore as never,
+      recoveryCodes as never,
+      notices as never,
+      sessions as never,
     );
   });
 
@@ -86,7 +118,10 @@ describe('TwoFactorService enrollment and login', () => {
     otp.verify.mockResolvedValueOnce({ valid: false });
     await expect(service.enable(user, '000000', origin)).rejects.toThrow('TwoFactorInvalidCode');
     expect(totp.markEnabled).not.toHaveBeenCalled();
-    await service.enable(user, '123 456', origin);
+    await expect(service.enable(user, '123 456', origin)).resolves.toEqual({
+      recoveryCodes: NEW_CODES,
+      recoveryCompleted: false,
+    });
     expect(otp.verify).toHaveBeenLastCalledWith({
       secret: 'TOTP-FIXTURE',
       token: '123456',
@@ -123,6 +158,8 @@ describe('TwoFactorService enrollment and login', () => {
     expect(totp.remove).not.toHaveBeenCalled();
     await service.disable(user, '123456', origin);
     expect(totp.remove).toHaveBeenCalledWith(9);
+    expect(recoveryCodes.deleteAll).toHaveBeenCalledWith(7);
+    expect(recoveryStore.setRecoveryPending).toHaveBeenCalledWith(7, false);
     expect(metrics.auth2faUsageTotal.inc).toHaveBeenCalledWith({ action: 'disable' });
   });
 
@@ -133,6 +170,8 @@ describe('TwoFactorService enrollment and login', () => {
       enabled: false,
       required: true,
       policy: TwoFactorPolicy.REQUIRED_FOR_ALL,
+      recoveryRequired: false,
+      recoveryCodesRemaining: 3,
     });
     expect(settingRows.findValue).toHaveBeenCalledWith('auth', 'two_factor_policy');
     settingRows.findValue.mockResolvedValueOnce('nonsense');
@@ -146,7 +185,13 @@ describe('TwoFactorService enrollment and login', () => {
     settingRows.findValue.mockResolvedValue(null);
     const status = await service.getStatus(user);
     expect(JSON.stringify(status)).not.toContain('TOTP-FIXTURE');
-    expect(status).toEqual({ enabled: true, required: false, policy: TwoFactorPolicy.OPTIONAL });
+    expect(status).toEqual({
+      enabled: true,
+      required: false,
+      policy: TwoFactorPolicy.OPTIONAL,
+      recoveryRequired: false,
+      recoveryCodesRemaining: 3,
+    });
   });
 
   it.each([
@@ -159,5 +204,166 @@ describe('TwoFactorService enrollment and login', () => {
       isPolicyRequiredForUser(policy: TwoFactorPolicy, user: TwoFactorUser): boolean;
     };
     expect(policyCheck.isPolicyRequiredForUser(TwoFactorPolicy.REQUIRED_FOR_PRIVILEGED, holder)).toBe(privileged);
+  });
+  describe('recovery codes', () => {
+    beforeEach(() => totp.find.mockResolvedValue(enrollment({ enabledAt: new Date() })));
+
+    it('spends a self-service code at sign-in, audits it and tells the user how many are left', async () => {
+      recoveryCodes.consume.mockResolvedValueOnce(true);
+      await expect(service.assertTwoFactorForLogin(user, undefined, 'abcde-fghjk', origin)).resolves.toBeUndefined();
+      expect(recoveryCodes.consume).toHaveBeenCalledWith(7, 'abcde-fghjk');
+      expect(recoveryCodes.count).toHaveBeenCalledWith(7);
+      expect(notices.recoveryCodeUsed).toHaveBeenCalledWith(7, 3);
+      expect(audit.record).toHaveBeenCalledWith(
+        expect.objectContaining({ action: 'identity.two_factor_recovery_code_used' }),
+      );
+      expect(otp.verify).not.toHaveBeenCalled();
+    });
+
+    it('refuses an unknown, malformed or already used recovery code', async () => {
+      await expect(service.assertTwoFactorForLogin(user, undefined, 'ABCDE-FGHJK', origin)).rejects.toThrow(
+        'TwoFactorInvalidCode',
+      );
+      await expect(service.assertTwoFactorForLogin(user, undefined, 'short', origin)).rejects.toThrow(
+        'TwoFactorInvalidCode',
+      );
+      expect(sessions.revokeAllUserSessions).not.toHaveBeenCalled();
+    });
+
+    it('redeems an admin code once: ends all sessions and leaves the account in recovery', async () => {
+      recoveryStore.findActiveAdminCode.mockResolvedValue({
+        userId: 7,
+        issuerId: 3,
+        issuedAt: new Date(),
+        expiresAt: new Date(),
+      });
+      recoveryStore.consumeAdminCode.mockResolvedValue(true);
+      await expect(service.assertTwoFactorForLogin(user, undefined, 'ABCDE-FGHJK', origin)).resolves.toBeUndefined();
+      expect(recoveryStore.consumeAdminCode).toHaveBeenCalledWith(7, 'hash:ABCDEFGHJK', expect.any(Date));
+      expect(recoveryStore.setRecoveryPending).toHaveBeenCalledWith(7, true);
+      expect(sessions.revokeAllUserSessions).toHaveBeenCalledWith(7);
+      expect(notices.userWasReset).not.toHaveBeenCalled();
+    });
+
+    it('tells the user about a reset by the server CLI when its code is redeemed', async () => {
+      const issuedAt = new Date();
+      recoveryStore.findActiveAdminCode.mockResolvedValue({ userId: 7, issuerId: null, issuedAt, expiresAt: issuedAt });
+      recoveryStore.consumeAdminCode.mockResolvedValue(true);
+      await service.assertTwoFactorForLogin(user, undefined, 'ABCDE-FGHJK', origin);
+      expect(notices.userWasReset).toHaveBeenCalledWith(7, null, issuedAt);
+    });
+
+    it('refuses an admin code that was spent meanwhile', async () => {
+      recoveryStore.findActiveAdminCode.mockResolvedValue({
+        userId: 7,
+        issuerId: 3,
+        issuedAt: new Date(),
+        expiresAt: new Date(),
+      });
+      recoveryStore.consumeAdminCode.mockResolvedValue(false);
+      await expect(service.assertTwoFactorForLogin(user, undefined, 'ABCDE-FGHJK', origin)).rejects.toThrow(
+        'TwoFactorInvalidCode',
+      );
+      expect(recoveryStore.setRecoveryPending).not.toHaveBeenCalled();
+    });
+
+    it('regenerates the codes only after a valid authenticator code', async () => {
+      otp.verify.mockResolvedValueOnce({ valid: false });
+      await expect(service.regenerateRecoveryCodes(user, '000000', origin)).rejects.toThrow('TwoFactorInvalidCode');
+      expect(recoveryCodes.generate).not.toHaveBeenCalled();
+      await expect(service.regenerateRecoveryCodes(user, '123456', origin)).resolves.toEqual(NEW_CODES);
+      expect(audit.record).toHaveBeenCalledWith(
+        expect.objectContaining({ action: 'identity.two_factor_recovery_codes_generated' }),
+      );
+    });
+  });
+
+  describe('recovery session', () => {
+    const recovering = () => recoveryStore.getUserState.mockResolvedValue({ recoveryPending: true });
+
+    it('gates the account until a new authenticator app is confirmed', async () => {
+      totp.find.mockResolvedValue(enrollment({ enabledAt: new Date() }));
+      settingRows.findValue.mockResolvedValue(undefined);
+      recovering();
+      await expect(service.getGateStatus(user)).resolves.toMatchObject({ enabled: true, recoveryRequired: true });
+    });
+
+    it('keeps the old authenticator app and stores the new secret next to it', async () => {
+      totp.find.mockResolvedValue(enrollment({ enabledAt: new Date() }));
+      recovering();
+      await service.createSetup(user, origin);
+      expect(totp.savePendingSecret).toHaveBeenCalledWith(9, 'encrypted:TOTP-FIXTURE');
+      expect(totp.saveSetup).not.toHaveBeenCalled();
+    });
+
+    it('replaces the old app, issues new codes, ends all sessions and clears the gate when the new app is confirmed', async () => {
+      totp.find.mockResolvedValue(enrollment({ enabledAt: new Date(), pendingEncryptedSecret: 'encrypted:NEW' }));
+      recovering();
+      await expect(service.enable(user, '123456', origin)).resolves.toEqual({
+        recoveryCodes: NEW_CODES,
+        recoveryCompleted: true,
+      });
+      expect(totp.replaceSecret).toHaveBeenCalledWith(9, 'encrypted:NEW', expect.any(Date));
+      expect(recoveryStore.setRecoveryPending).toHaveBeenCalledWith(7, false);
+      expect(sessions.revokeAllUserSessions).toHaveBeenCalledWith(7);
+      expect(notices.recoveryCompleted).toHaveBeenCalledWith(7);
+      expect(audit.record).toHaveBeenCalledWith(
+        expect.objectContaining({ action: 'identity.two_factor_recovery_completed' }),
+      );
+    });
+
+    it('checks sign-ins against the old app until the new one is confirmed', async () => {
+      totp.find.mockResolvedValue(enrollment({ enabledAt: new Date(), pendingEncryptedSecret: 'encrypted:NEW' }));
+      recovering();
+      await expect(service.assertTwoFactorForLogin(user, '123456')).resolves.toBeUndefined();
+      expect(encryption.decryptIfEncrypted).toHaveBeenCalledWith('encrypted:TOTP-FIXTURE');
+      expect(encryption.decryptIfEncrypted).not.toHaveBeenCalledWith('encrypted:NEW');
+    });
+
+    it('ends an open recovery when the user signs in with the old app: old app stays, every session ends', async () => {
+      totp.find.mockResolvedValue(enrollment({ enabledAt: new Date(), pendingEncryptedSecret: 'encrypted:NEW' }));
+      recovering();
+      await service.assertTwoFactorForLogin(user, '123456');
+      expect(recoveryStore.setRecoveryPending).toHaveBeenCalledWith(7, false);
+      expect(totp.savePendingSecret).toHaveBeenCalledWith(9, null);
+      expect(sessions.revokeAllUserSessions).toHaveBeenCalledWith(7);
+      expect(totp.replaceSecret).not.toHaveBeenCalled();
+    });
+
+    it('ends an open recovery when the user signs in with a self-service recovery code', async () => {
+      totp.find.mockResolvedValue(enrollment({ enabledAt: new Date() }));
+      recovering();
+      recoveryCodes.consume.mockResolvedValueOnce(true);
+      await service.assertTwoFactorForLogin(user, undefined, 'ABCDE-FGHJK', origin);
+      expect(recoveryStore.setRecoveryPending).toHaveBeenCalledWith(7, false);
+      expect(sessions.revokeAllUserSessions).toHaveBeenCalledWith(7);
+    });
+
+    it('leaves the recovery and sessions alone on a failed or an ordinary sign-in', async () => {
+      totp.find.mockResolvedValue(enrollment({ enabledAt: new Date() }));
+      recovering();
+      otp.verify.mockResolvedValueOnce({ valid: false });
+      await expect(service.assertTwoFactorForLogin(user, '000000')).rejects.toThrow('TwoFactorInvalidCode');
+      recoveryStore.getUserState.mockResolvedValue({ recoveryPending: false });
+      await service.assertTwoFactorForLogin(user, '123456');
+      expect(recoveryStore.setRecoveryPending).not.toHaveBeenCalled();
+      expect(sessions.revokeAllUserSessions).not.toHaveBeenCalled();
+    });
+
+    it('confirms the new app even when the completion notice hangs', async () => {
+      totp.find.mockResolvedValue(enrollment({ enabledAt: new Date(), pendingEncryptedSecret: 'encrypted:NEW' }));
+      recovering();
+      notices.recoveryCompleted.mockReturnValueOnce(new Promise(() => undefined));
+      await expect(service.enable(user, '123456', origin)).resolves.toMatchObject({ recoveryCompleted: true });
+    });
+
+    it('leaves the old app in place when the new code is wrong', async () => {
+      totp.find.mockResolvedValue(enrollment({ enabledAt: new Date(), pendingEncryptedSecret: 'encrypted:NEW' }));
+      recovering();
+      otp.verify.mockResolvedValueOnce({ valid: false });
+      await expect(service.enable(user, '000000', origin)).rejects.toThrow('TwoFactorInvalidCode');
+      expect(totp.replaceSecret).not.toHaveBeenCalled();
+      expect(recoveryStore.setRecoveryPending).not.toHaveBeenCalled();
+    });
   });
 });

@@ -1,0 +1,196 @@
+import { ForbiddenException } from '@nestjs/common';
+import { RECOVERY_CHAIN_BLOCK_MS } from '../auth/two-factor-recovery/recovery-constants';
+import { UserPasswordService } from './user-password.service';
+
+const DAY = 24 * 3_600_000;
+const user = {
+  id: 7,
+  username: 'sam',
+  email: 'sam@example.test',
+  passwordResetToken: 'hashed-raw-token',
+  passwordResetTokenExpiresAt: new Date(Date.now() + 3_600_000),
+};
+
+describe('UserPasswordService two-factor recovery rules (ATT-1471)', () => {
+  const usersService = {
+    findOne: jest.fn(),
+    isSSOUser: jest.fn(),
+    consumePasswordResetToken: jest.fn(),
+  };
+  const authService = { generatePasswordResetToken: jest.fn(), changePassword: jest.fn() };
+  const emailService = { sendPasswordResetEmail: jest.fn() };
+  const tokenHash = { hashToken: jest.fn((token: string) => `hashed-${token}`) };
+  const policy = { validate: jest.fn(), resolveRole: jest.fn() };
+  const recoveryStore = {
+    getUserState: jest.fn(),
+    markPasswordResetByEmail: jest.fn().mockResolvedValue(undefined),
+    markPasswordSetByAdmin: jest.fn().mockResolvedValue(undefined),
+  };
+  const notices = { passwordResetBlocked: jest.fn().mockResolvedValue(undefined) };
+  const service = new UserPasswordService(
+    usersService as never,
+    authService as never,
+    emailService as never,
+    tokenHash as never,
+    policy as never,
+    recoveryStore as never,
+    notices as never,
+  );
+  const state = (adminCodeIssuedAt: Date | null) => ({
+    passwordResetByEmailAt: null,
+    passwordSetByAdminAt: null,
+    adminCodeIssuedAt,
+    recoveryPending: false,
+  });
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    usersService.findOne.mockResolvedValue({ ...user, passwordResetToken: 'hashed-raw-token' });
+    usersService.isSSOUser.mockResolvedValue(false);
+    usersService.consumePasswordResetToken.mockResolvedValue(true);
+    authService.generatePasswordResetToken.mockResolvedValue('raw-token');
+    authService.changePassword.mockResolvedValue(undefined);
+    tokenHash.hashToken.mockImplementation((token: string) => `hashed-${token}`);
+    policy.validate.mockResolvedValue({ ok: true });
+    recoveryStore.getUserState.mockResolvedValue(state(null));
+  });
+
+  describe('requesting a reset link', () => {
+    it('sends the link when no administrator recovery is recent', async () => {
+      await service.requestPasswordReset('sam@example.test');
+
+      expect(emailService.sendPasswordResetEmail).toHaveBeenCalledWith(expect.objectContaining({ id: 7 }), 'raw-token');
+      expect(notices.passwordResetBlocked).not.toHaveBeenCalled();
+    });
+
+    it('sends the link again once the 7 days are over', async () => {
+      recoveryStore.getUserState.mockResolvedValue(state(new Date(Date.now() - RECOVERY_CHAIN_BLOCK_MS - 1000)));
+
+      await service.requestPasswordReset('sam@example.test');
+
+      expect(emailService.sendPasswordResetEmail).toHaveBeenCalled();
+    });
+
+    it('answers like any other request for 7 days after a recovery: no link, no token, a notice instead', async () => {
+      const issuedAt = new Date(Date.now() - 2 * DAY);
+      recoveryStore.getUserState.mockResolvedValue(state(issuedAt));
+
+      await expect(service.requestPasswordReset('sam@example.test')).resolves.toBeUndefined();
+
+      expect(authService.generatePasswordResetToken).not.toHaveBeenCalled();
+      expect(emailService.sendPasswordResetEmail).not.toHaveBeenCalled();
+      expect(notices.passwordResetBlocked).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 7 }),
+        new Date(issuedAt.getTime() + RECOVERY_CHAIN_BLOCK_MS),
+      );
+    });
+
+    it('answers the same for an unknown address, without asking about recoveries', async () => {
+      usersService.findOne.mockResolvedValue(null);
+
+      await expect(service.requestPasswordReset('nobody@example.test')).resolves.toBeUndefined();
+
+      expect(recoveryStore.getUserState).not.toHaveBeenCalled();
+      expect(notices.passwordResetBlocked).not.toHaveBeenCalled();
+    });
+
+    it('leaves an SSO user to the usual refusal instead of the blocked notice', async () => {
+      recoveryStore.getUserState.mockResolvedValue(state(new Date()));
+      usersService.isSSOUser.mockResolvedValue(true);
+
+      await expect(service.requestPasswordReset('sam@example.test')).rejects.toThrow(ForbiddenException);
+      expect(notices.passwordResetBlocked).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('redeeming a reset token', () => {
+    const body = { token: 'raw-token', password: 'Correct-Horse-9!battery' };
+
+    it('refuses a token that was valid when issued, while the 7 days run, and changes nothing', async () => {
+      recoveryStore.getUserState.mockResolvedValue(state(new Date(Date.now() - DAY)));
+
+      await expect(service.changePasswordViaResetToken(7, body)).rejects.toThrow(
+        new ForbiddenException('PasswordResetBlockedAfterTwoFactorRecovery'),
+      );
+
+      expect(usersService.consumePasswordResetToken).not.toHaveBeenCalled();
+      expect(authService.changePassword).not.toHaveBeenCalled();
+      expect(recoveryStore.markPasswordResetByEmail).not.toHaveBeenCalled();
+    });
+
+    it('answers a wrong token with the usual refusal during the 7 days, so recoveries cannot be probed', async () => {
+      recoveryStore.getUserState.mockResolvedValue(state(new Date(Date.now() - DAY)));
+
+      await expect(service.changePasswordViaResetToken(7, { ...body, token: 'guess' })).rejects.toThrow(
+        new ForbiddenException('Invalid token'),
+      );
+      expect(recoveryStore.getUserState).not.toHaveBeenCalled();
+    });
+
+    it('records the reset by email so an administrator recovery has to wait 7 days', async () => {
+      await service.changePasswordViaResetToken(7, body);
+
+      expect(authService.changePassword).toHaveBeenCalledWith(expect.objectContaining({ id: 7 }), body.password);
+      expect(recoveryStore.markPasswordResetByEmail).toHaveBeenCalledWith(7, expect.any(Date));
+    });
+
+    it('records it even when the password-changed email fails afterwards', async () => {
+      authService.changePassword.mockRejectedValue(new Error('SMTP down'));
+
+      await expect(service.changePasswordViaResetToken(7, body)).rejects.toThrow('SMTP down');
+
+      expect(recoveryStore.markPasswordResetByEmail).toHaveBeenCalledWith(7, expect.any(Date));
+    });
+
+    it('records nothing when the token is wrong or already spent', async () => {
+      await expect(service.changePasswordViaResetToken(7, { ...body, token: 'wrong' })).rejects.toThrow(
+        'Invalid token',
+      );
+      usersService.consumePasswordResetToken.mockResolvedValue(false);
+      await expect(service.changePasswordViaResetToken(7, body)).rejects.toThrow('Invalid token');
+
+      expect(recoveryStore.markPasswordResetByEmail).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('setting a password', () => {
+    const body = { password: 'Correct-Horse-9!battery' };
+    const admin = { id: 1, effectivePermissions: new Set(['users.update']) };
+
+    it('limits a recovery to the method in person for 7 days after an administrator set the password', async () => {
+      await service.setUserPassword(7, body as never, admin as never);
+
+      expect(recoveryStore.markPasswordSetByAdmin).toHaveBeenCalledWith(7, expect.any(Date));
+    });
+
+    it('records it even when the password-changed email fails afterwards', async () => {
+      authService.changePassword.mockRejectedValue(new Error('SMTP down'));
+
+      await expect(service.setUserPassword(7, body as never, admin as never)).rejects.toThrow('SMTP down');
+
+      expect(recoveryStore.markPasswordSetByAdmin).toHaveBeenCalledWith(7, expect.any(Date));
+    });
+
+    it('still lets an administrator set a password during the 7 days after a recovery', async () => {
+      recoveryStore.getUserState.mockResolvedValue(state(new Date(Date.now() - DAY)));
+
+      await service.setUserPassword(7, body as never, admin as never);
+
+      expect(authService.changePassword).toHaveBeenCalledWith(expect.objectContaining({ id: 7 }), body.password);
+    });
+
+    it('does not limit anything when users change their own password', async () => {
+      await service.setUserPassword(7, body as never, { id: 7 } as never);
+
+      expect(recoveryStore.markPasswordSetByAdmin).not.toHaveBeenCalled();
+    });
+
+    it('does not record a password that was not set', async () => {
+      policy.validate.mockResolvedValue({ ok: false, errors: [] });
+
+      await expect(service.setUserPassword(7, body as never, admin as never)).rejects.toThrow();
+
+      expect(recoveryStore.markPasswordSetByAdmin).not.toHaveBeenCalled();
+    });
+  });
+});
