@@ -1,4 +1,5 @@
 #include "resourceDetailsScreen.hpp"
+#include "../../shared/resourcePicture.hpp"
 #include "../../shared/screenChrome.hpp"
 #include "../../shared/sessionOccupancy.hpp"
 #include "../../fonts/attractap_fonts.hpp"
@@ -28,6 +29,7 @@ void ResourceDetailsScreen::init()
    // The body scrolls above the device footer on the top layer, never under it.
    lv_obj_set_style_pad_bottom(this->screen, ScreenChrome::Bottom, LV_PART_MAIN | LV_STATE_DEFAULT);
 
+   this->createBanner();
    sessionHeader.create(this->screen, [this] {
       if (!this->actionInProgress && this->buttonClickCallback)
          this->buttonClickCallback({this, BUTTON_CLICK_TYPE_LOGOUT, {}});
@@ -82,6 +84,7 @@ void ResourceDetailsScreen::init()
 }
 void ResourceDetailsScreen::loop()
 {
+   if (ResourcePicture::generation() != this->shownPictures) this->refreshBanner();
    this->updateUsageStatsDisplay();
    this->updateElapsedTimeDisplay();
    this->updateSessionTimeoutIndicator();
@@ -168,7 +171,7 @@ void ResourceDetailsScreen::destroy()
    this->uiSlotBody = nullptr;
    this->uiSlotSession = this->pluginActions = nullptr;
    this->manageButton = this->manageCountBadge = this->statusCards = nullptr;
-   this->resourceName = nullptr;
+   this->resourceName = this->banner = this->statusChip = this->statusChipLabel = nullptr; this->bannerShades[0] = this->bannerShades[1] = this->bannerShades[2] = nullptr;
    this->resourceDescription = nullptr;
    this->sessionStartTimeLabel = nullptr;
    this->currentUser = nullptr;
@@ -242,6 +245,9 @@ void ResourceDetailsScreen::setResourceAndUsageDetails(const API::ResourceBrief 
    {
       return;
    }
+   ResourcePicture::want(resource.id, ResourcePicture::Variant::Banner);
+   ResourcePicture::want(resource.id, ResourcePicture::Variant::Badge); // for the result after the start
+   this->refreshBanner();
    FirmwareI18n::setDynamicLabel(this->resourceName, resource.name) /* i18n-data: Server-supplied resource/user/introducer name, description, health reason or flow caption; preserve exact contents. */;
    FirmwareI18n::setDynamicLabel(this->resourceDescription, resource.description.c_str()) /* i18n-data: Server-supplied resource/user/introducer name, description, health reason or flow caption; preserve exact contents. */;
 

@@ -375,6 +375,7 @@ void API::onResourceList(JsonObject data)
             dst.name[0] = '\0';
         }
         dst.description = desc ? desc : "";
+        dst.imageVersion = resource["imageVersion"] | "";
 
         dst.isUnderMaintenance = resource["isUnderMaintenance"].is<bool>() ? resource["isUnderMaintenance"].as<bool>() : false;
 

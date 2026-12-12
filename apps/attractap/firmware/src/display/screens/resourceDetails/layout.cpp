@@ -128,6 +128,7 @@ void ResourceDetailsScreen::createResourceHeader()
    lv_obj_remove_flag(resouceDetails, LV_OBJ_FLAG_CLICKABLE);
    lv_obj_remove_flag(resouceDetails, LV_OBJ_FLAG_SCROLLABLE);
 
+   this->createStatusChip(resouceDetails);
    lv_obj_t *nameRow = this->createNameRow(resouceDetails);
    this->resourceName = lv_label_create(nameRow);
    lv_obj_set_width(this->resourceName, 0);

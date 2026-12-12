@@ -41,6 +41,7 @@ private:
     lv_obj_t *screen = nullptr, *logo = nullptr, *loginContainer = nullptr, *resourceContainer = nullptr, *footer = nullptr;
     lv_obj_t *clockHeader = nullptr, *clockTime = nullptr, *clockWeekday = nullptr, *clockDate = nullptr;
     int64_t shownClockMinute = -2;
+    uint32_t shownPictures = 0;
     SessionHeader sessionHeader;
     SessionsElsewhereNotice sessionsElsewhere;
     ActionOverlay overlay;

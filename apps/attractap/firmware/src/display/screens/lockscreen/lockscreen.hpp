@@ -74,6 +74,12 @@ private:
     // The reservation (or other plugin) status of the resource, shown in place of "Available". Only ever a
     // contribution built without a card session: the firmware drops row contributions when a card session ends.
     uint32_t resourceId = 0;
+    // The picture of the resource behind the screen, once downloaded (ATT-1574); the built-in background otherwise.
+    lv_obj_t *picture = nullptr;
+    lv_obj_t *pictureShades[4] = {};
+    uint32_t shownPictures = 0;
+    bool pictureShown = false;
+    void refreshPicture();
     lv_obj_t *pluginStatus = nullptr;
     uint32_t pluginStamp = 0;
     uint32_t pluginPolledAt = 0;

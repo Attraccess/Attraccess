@@ -1,6 +1,7 @@
 #include "state/state.hpp"
 #include "display/i18n.hpp"
 #include "lockscreen.hpp"
+#include "../../shared/resourcePicture.hpp"
 #include "../../fonts/attractap_fonts.hpp"
 #include "../../theme.hpp"
 #include "../../shared/headerButton.hpp"
@@ -29,6 +30,10 @@ void Lockscreen::init()
     DisplayTheme::applyScreen(this->screen);
     lv_obj_set_style_pad_all(this->screen, 20, 0);
     lv_obj_set_style_bg_image_src(this->screen, &lockscreen_background_image, LV_PART_MAIN);
+    // First children, so everything made later is drawn over the picture and its shade.
+    this->picture = ResourcePicture::createBackdrop(this->screen, -20, -20);
+    ResourcePicture::createLockShades(this->screen, 20, this->pictureShades);
+    for (auto *band : this->pictureShades) lv_obj_add_flag(band, LV_OBJ_FLAG_HIDDEN);
 
     lv_obj_t *label = lv_label_create(this->screen);
     this->signInPromptLabel = label;
@@ -177,8 +182,28 @@ lv_obj_t *Lockscreen::getScreen()
 }
 
 
+// The picture of the resource replaces the background only when there is one and it is downloaded.
+void Lockscreen::refreshPicture()
+{
+    if (!this->screen || !this->picture) return;
+    this->shownPictures = ResourcePicture::generation();
+    const lv_image_dsc_t *image = this->resourceId ? ResourcePicture::get(this->resourceId, ResourcePicture::Variant::Background) : nullptr;
+    if (image)
+    {
+        lv_image_set_src(this->picture, image);
+        lv_obj_remove_flag(this->picture, LV_OBJ_FLAG_HIDDEN);
+    }
+    else lv_obj_add_flag(this->picture, LV_OBJ_FLAG_HIDDEN);
+    for (auto *band : this->pictureShades) lv_obj_set_flag(band, LV_OBJ_FLAG_HIDDEN, !image);
+    // The built-in background stays exactly as it was when there is no picture.
+    lv_obj_set_style_bg_image_opa(this->screen, image ? LV_OPA_TRANSP : LV_OPA_COVER, LV_PART_MAIN);
+    this->pictureShown = image != nullptr;
+}
+
 void Lockscreen::loop()
 {
+    if (this->resourceId) ResourcePicture::want(this->resourceId, ResourcePicture::Variant::Background);
+    if (ResourcePicture::generation() != this->shownPictures) this->refreshPicture();
     const std::string language = State::getActiveLanguage();
     if (this->signInPromptLabel && language != this->renderedLanguage)
     {
@@ -239,6 +264,8 @@ void Lockscreen::setUsageInfo(const API::ResourceBrief &resource)
 {
     if (resource.id != this->resourceId) this->pluginStamp = 0;
     this->resourceId = resource.id;
+    ResourcePicture::want(resource.id, ResourcePicture::Variant::Background);
+    this->refreshPicture();
     this->storeUsage(resource.hasActiveUsage,
                     resource.activeUserDisplayName[0] != '\0' ? resource.activeUserDisplayName : resource.activeUser,
                     API::statusOf(resource));
@@ -377,6 +404,9 @@ void Lockscreen::destroy()
     lv_obj_del(this->screen);
     this->screen = nullptr;
     overlay.detach();
+    this->picture = nullptr;
+    for (auto *&band : this->pictureShades) band = nullptr;
+    this->pictureShown = false;
     this->resourceNameLabel = nullptr;
     this->usageInfoLabel = nullptr;
     this->signInPromptLabel = nullptr;

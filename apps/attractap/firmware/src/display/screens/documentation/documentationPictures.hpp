@@ -7,7 +7,7 @@
 #include <vector>
 #include <lvgl.h>
 
-#include "jpegPicture.hpp"
+#include "../../shared/jpegPicture.hpp"
 
 // The pictures of the chapter on screen. The text is there at once with a box per picture; the pictures near the
 // visible part are loaded and decoded one after the other, the ones far away are given back.

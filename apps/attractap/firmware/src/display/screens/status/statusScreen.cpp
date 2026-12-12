@@ -186,7 +186,8 @@ void StatusScreen::build()
         createText(column, config.message, bodyFont, DisplayTheme::muted(), 3);
         break;
     case Variant::Success:
-        StatusGlyph::create(column, StatusGlyph::Kind::Check, DisplayTheme::success());
+        if (!config.pictureResourceId || !ResultLayout::createPictureBadge(column, config.pictureResourceId))
+            StatusGlyph::create(column, StatusGlyph::Kind::Check, DisplayTheme::success());
         if (config.button)
         {
             // A result the user answers: room for a sentence.

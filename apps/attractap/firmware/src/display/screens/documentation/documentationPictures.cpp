@@ -64,7 +64,7 @@ void DocumentationPictures::add(lv_obj_t *parent, uint32_t image, const char *de
     Slot slot;
     slot.image = image;
     slot.description = description;
-    slot.box = createBox(parent, height > 0 ? std::min<int32_t>(height, JpegPicture::MaxHeight) : PlaceholderHeight);
+    slot.box = createBox(parent, height > 0 ? std::min<int32_t>(height, JpegPicture::Documentation.height) : PlaceholderHeight);
     showPlaceholder(slot);
     if (*description)
     {

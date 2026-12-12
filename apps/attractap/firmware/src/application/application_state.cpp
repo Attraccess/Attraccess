@@ -435,6 +435,7 @@ void Application::renderResourceState()
     config.purpose = StatusScreen::Purpose::StatusUnavailable;
     this->showStatus(std::move(config), true);
   }
+  this->resourcePictures.tick(now);
   if (this->unlocked) this->tickReaderFlows(now);
   if (this->unlocked) {
     now = millis(); // a flow may have restarted the countdown

@@ -5,6 +5,7 @@
 #include <functional>
 #include <memory>
 #include <string>
+#include "image_chunk.hpp"
 #include "psram_json.hpp"
 #include "../ble_proxy/ble_types.hpp"
 
@@ -19,14 +20,7 @@ struct ApiDocumentation
         JsonDocument payload{PsramJsonAllocator::instance()};
     };
     // GET_DOCUMENTATION_IMAGE: one piece of a picture (baseline JPEG).
-    struct DocumentationImageChunk
-    {
-        uint32_t requestId = 0;
-        std::string error;
-        uint32_t offset = 0;
-        uint32_t size = 0; // of the whole file
-        ble::Bytes data;
-    };
+    using DocumentationImageChunk = ImageChunk;
 
 protected:
     std::function<void(std::shared_ptr<const DocumentationReply>)> documentationReplyCallback;

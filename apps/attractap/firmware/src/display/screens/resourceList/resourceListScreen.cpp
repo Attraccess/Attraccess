@@ -8,6 +8,7 @@
 #include "../../shared/maintenanceText.hpp"
 #include "../../shared/wallClockText.hpp"
 #include "../../shared/sessionOccupancy.hpp"
+#include "../../shared/resourcePicture.hpp"
 
 namespace {
 lv_obj_t *text(lv_obj_t *parent, const FirmwareI18n::Text &value, const lv_font_t *font, lv_color_t color) {
@@ -109,6 +110,18 @@ void ResourceListScreen::addResourceListItem(const API::ResourceBrief &resource,
     lv_obj_set_style_clip_corner(row, true, 0);
     lv_obj_remove_flag(row, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
+    // The picture of the resource, or its initials on the status colour; greyed while it is in maintenance.
+    {
+        using SessionOccupancy::Level;
+        const API::ResourceStatus shownStatus = API::statusOf(resource);
+        const bool inMaintenance = shownStatus == API::ResourceStatus::Maintenance;
+        const Level level = resource.isMultiSession() ? SessionOccupancy::level(resource) : resource.hasActiveUsage ? Level::Full : Level::Free;
+        const lv_color_t tileColor = inMaintenance ? DisplayTheme::warning()
+            : shownStatus == API::ResourceStatus::OutOfOrder ? DisplayTheme::danger() : SessionOccupancy::color(level);
+        auto *thumb = ResourcePicture::createSquare(row, resource.id, resource.name.c_str(), ResourcePicture::Variant::Thumb,
+                                                    ResourcePicture::ThumbSize, tileColor, inMaintenance);
+        lv_obj_set_flex_grow(thumb, 0);
+    }
     auto makeButton = [&](bool action, lv_color_t color) {
         auto *button = lv_button_create(row);
         DisplayTheme::button(button, color, DisplayTheme::text());
@@ -331,6 +344,11 @@ void ResourceListScreen::refreshMaintenanceLines() {
 }
 
 void ResourceListScreen::loop() {
+    // A picture arrived, changed or went: the rows are drawn again.
+    if (const uint32_t generation = ResourcePicture::generation(); generation != shownPictures) {
+        shownPictures = generation;
+        renderRows();
+    }
     sessionHeader.update();
     updateClockHeader();
     sessionsElsewhere.update();
