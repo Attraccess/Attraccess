@@ -19,6 +19,7 @@ void ManageListScreen::configure(Config next)
     rows.clear();
     page = pages = 1;
     rebuild();
+    if (content) lv_obj_scroll_to_y(content, 0, LV_ANIM_OFF);
 }
 
 void ManageListScreen::showRows(std::vector<Row> next, uint32_t shownPage, uint32_t pageCount)
@@ -48,6 +49,12 @@ void ManageListScreen::goBack()
 
 void ManageListScreen::build()
 {
+    // More maintenances than fit can be running at once.
+    lv_obj_add_flag(content, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_scroll_dir(content, LV_DIR_VER);
+    lv_obj_set_scrollbar_mode(content, LV_SCROLLBAR_MODE_AUTO);
+    // Four rows and the pager fit without scrolling.
+    lv_obj_set_style_pad_row(content, 7, LV_PART_MAIN);
     if (shown == Shown::Loading) return buildLoading(config.loading);
     if (shown == Shown::Failure)
         return buildFailure(config.failure, [](lv_event_t *e) {

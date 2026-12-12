@@ -7,7 +7,7 @@ import { ResourceIntroducersService } from '../../../../resources/introducers/re
 import { ResourceMaintenanceService } from '../../../../resources/maintenances/maintenance.service';
 import { MaintenanceRequestService } from '../../../../resources/maintenances/maintenance-request.service';
 import { SettingsService } from '../../../../settings/settings.service';
-import { faultText } from '../maintenance/reader-maintenance';
+import { faultText, type ReaderClock } from '../maintenance/reader-maintenance';
 import { ResourceUsageService } from '../../../../resources/usage/sessions/resource-usage.service';
 import { RbacService } from '../../../../users-and-auth/rbac/rbac.service';
 import { LicenseService } from '../../../../license/license.service';
@@ -251,8 +251,11 @@ export class ResourceListService implements OnModuleInit {
     );
   }
 
-  private buildHealthReason(unhealthyEntries: { identifier: string; reason: string | null }[]): string {
-    return unhealthyEntries.map(faultText).join('\n');
+  private buildHealthReason(
+    unhealthyEntries: { identifier: string; reason: string | null }[],
+    language?: ReaderClock['language'],
+  ): string {
+    return unhealthyEntries.map((entry) => faultText(entry, language)).join('\n');
   }
 
   /** The language a reader shows: the card holder's, or the reader default while nobody is signed in. */

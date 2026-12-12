@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { ResourceHealthStatus } from '@attraccess/application-models';
 import { LicenseError } from '../../../../license/license.service';
 import { registerResourceListServiceFixture } from './service.test-fixture';
 
@@ -101,6 +102,18 @@ describe('resource list payload: maintenance', () => {
     }
     expect(fixture.resourceMaintenanceService.getActiveMaintenances).not.toHaveBeenCalled();
     expect(fixture.maintenanceRequestService.getOpenRequests).not.toHaveBeenCalled();
+  });
+
+  it('names a fault without a reason in the language of the reader', async () => {
+    fixture.resourceHealthService.listForResources.mockResolvedValue(
+      new Map([[10, [{ identifier: 'Extraction', reason: null, status: ResourceHealthStatus.UNHEALTHY }]]]),
+    );
+    (fixture.service as any).settingsService.resolveLanguage.mockResolvedValue('de');
+    for (const state of [{}, { verifiedUserId: 1 }]) {
+      expect((await list({ maintenance: true, ...state }))[0].healthReason).toBe('Extraction: Störung');
+      // Older firmware keeps its list as it was.
+      expect((await list(state))[0].healthReason).toBe('Extraction: Unhealthy');
+    }
   });
 
   it('counts open reports for maintainers of the machine only', async () => {

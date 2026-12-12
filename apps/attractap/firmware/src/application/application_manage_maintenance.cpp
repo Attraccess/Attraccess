@@ -135,6 +135,7 @@ void Application::sendMaintenanceStart() {
 }
 
 void Application::openMaintenanceFinish() {
+  this->manageReportsPage = 0; // the same list screen now shows maintenances
   if (this->currentManageDetails()) return this->pickMaintenanceToFinish();
   const auto *resource = this->selectedResourceBrief();
   if (!resource) return;

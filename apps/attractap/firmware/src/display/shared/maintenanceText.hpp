@@ -3,6 +3,7 @@
 #include "../../api/maintenance_types.hpp"
 #include "../../clock/wall_clock.hpp"
 #include "../../platform.hpp"
+#include "../i18n.hpp"
 #include "../messages.hpp"
 #include "wallClockText.hpp"
 
@@ -60,7 +61,7 @@ namespace MaintenanceText
     }
 
     // "Fr 11.12."
-    inline Text date(const ReaderTime &time)
+    inline Text date(const ReaderTime &time, Message form = Message::ShortDate)
     {
         static constexpr Message weekdays[] = {Message::ShortSunday, Message::ShortMonday, Message::ShortTuesday,
             Message::ShortWednesday, Message::ShortThursday, Message::ShortFriday, Message::ShortSaturday};
@@ -68,7 +69,7 @@ namespace MaintenanceText
             Message::ShortApril, Message::ShortMay, Message::ShortJune, Message::ShortJuly, Message::ShortAugust,
             Message::ShortSeptember, Message::ShortOctober, Message::ShortNovember, Message::ShortDecember};
         const auto local = localTime(time);
-        return Text::format(Message::ShortDate,
+        return Text::format(form,
             {weekdays[local.weekday % 7], Text::literal(std::to_string(local.day)) /* i18n-data: Calendar day number within a localized date caption. */, months[(local.month + 11) % 12]});
     }
 
@@ -106,12 +107,23 @@ namespace MaintenanceText
     }
 
     // "In Wartung bis 16:00", "In Wartung · überfällig", "In Wartung · Ende offen"; `compact` leaves out the time of an
-    // end on another day.
+    // end on another day, so the line fits the half-width row of the signed-in list.
     inline Text statusLine(const ApiMaintenance::ListedMaintenance &maintenance, bool compact = false)
     {
         if (!maintenance.end.known()) return Message::InMaintenanceEndOpen;
         if (isOverdue(maintenance.overdue, maintenance.end)) return Message::InMaintenanceOverdue;
-        return Text::format(Message::InMaintenanceUntil, {compact ? timeOrDay(maintenance.end) : timeOrDate(maintenance.end)});
+        return Text::format(Message::InMaintenanceUntil, {isToday(maintenance.end) ? clock(maintenance.end)
+            : compact ? date(maintenance.end, Message::NarrowDate) : timeOrDate(maintenance.end)});
+    }
+
+    // The compact line when it fits `label` in the language on screen, else only that the machine is in maintenance.
+    inline Text statusLineFor(const ApiMaintenance::ListedMaintenance &maintenance, lv_obj_t *label)
+    {
+        const Text line = statusLine(maintenance, true);
+        lv_point_t size{};
+        lv_text_get_size(&size, line.render(State::getActiveLanguage()).c_str(), lv_obj_get_style_text_font(label, LV_PART_MAIN),
+                         lv_obj_get_style_text_letter_space(label, LV_PART_MAIN), 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+        return size.x <= lv_obj_get_content_width(label) ? line : Text(Message::UnderMaintenance);
     }
 
     inline Text number(uint32_t value)

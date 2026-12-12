@@ -40,7 +40,8 @@ void ManagePage::init()
     lv_obj_remove_style_all(content);
     lv_obj_set_size(content, lv_pct(100), 0);
     lv_obj_set_flex_grow(content, 1);
-    lv_obj_set_style_margin_top(content, 10, LV_PART_MAIN);
+    // Padding, not a margin: flex grow ignores margins, so the content would reach into the device footer.
+    lv_obj_set_style_pad_top(content, 10, LV_PART_MAIN);
     lv_obj_set_style_pad_row(content, 10, LV_PART_MAIN);
     lv_obj_set_flex_flow(content, LV_FLEX_FLOW_COLUMN);
     lv_obj_remove_flag(content, LV_OBJ_FLAG_SCROLLABLE);

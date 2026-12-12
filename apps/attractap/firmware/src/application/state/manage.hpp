@@ -7,7 +7,7 @@ struct ApplicationManageState : protected ApplicationFormsState
 protected:
 #if defined(HAS_LVGL_DISPLAY)
 // Without an answer for this long a request counts as failed. Repeating it is safe: the server answers a repetition of
-// the same person's finished action with success.
+// the same person's finished action with success, and a repeated clearing of a fault with FAULT_NOT_FOUND.
 static constexpr uint32_t MANAGE_REQUEST_TIMEOUT_MS = 20000;
 
 // The one request a screen waits for; id 0: none. `onAnswer` gets an answer with the error REQUEST_FAILED on a timeout.
@@ -37,6 +37,10 @@ ManageDetails manageDetails;
 API::MaintenanceReport manageReport;
 std::function<void()> manageReportBack;
 bool manageReportInMaintenance = false;
+
+// The page of problem reports on screen (0: none), and how many were open when it was loaded.
+uint32_t manageReportsPage = 0;
+uint32_t manageReportsOpen = 0;
 
 // "Manage" was opened by somebody who may manage the maintenance here.
 bool manageOpenedAsMaintainer = false;

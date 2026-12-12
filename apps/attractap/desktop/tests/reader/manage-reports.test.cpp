@@ -90,11 +90,24 @@ void ReaderWorkflow::testReports()
     std::vector<ManageFixture::Report> many;
     for (uint32_t i = 0; i < 4; ++i) many.push_back({60 + i, "Meldung " + std::to_string(i + 1), "Kim Sommer", machine.at(12, 40)});
     machine.answerReports(many, 1, 6);
+    // Four rows and the pager need no scrolling.
+    lv_obj_t *page = lv_obj_get_parent(lv_obj_get_parent(requireLabel(lv_screen_active(), "Meldung 4")));
+    lv_obj_update_layout(page);
+    assert(lv_obj_get_scroll_bottom(page) <= 0);
     display.capture(output, "reports-11-pages");
     click("Weiter");
     assert(machine.sent("MAINTENANCE_REPORTS")["data"]["payload"]["page"] == 2);
     machine.answerReports({{70, "Meldung 5", "Kim Sommer", machine.at(12, 40)}, {71, "Meldung 6", "", machine.at(12, 40)}}, 2, 6);
     assert(machine.shows("Unbekannt · Heute, 12:40"));
+    // A report handled or added elsewhere updates the open page; its rows stay until the new ones are here.
+    const auto requests = server.count("MAINTENANCE_REPORTS");
+    machine.list();
+    assert(server.count("MAINTENANCE_REPORTS") == requests);
+    machine.openReports = 5; machine.list();
+    assert(server.count("MAINTENANCE_REPORTS") == requests + 1 && machine.sent("MAINTENANCE_REPORTS")["data"]["payload"]["page"] == 2);
+    assert(machine.shows("Meldung 6"));
+    machine.answerReports({{70, "Meldung 5", "Kim Sommer", machine.at(12, 40)}}, 2, 5);
+    assert(machine.shows("Meldung 5") && !machine.shows("Meldung 6"));
     click("Meldung 5");
     // Somebody else was faster.
     machine.refuse("MAINTENANCE_REPORT", "MAINTENANCE_REPORT_RESOLVED");

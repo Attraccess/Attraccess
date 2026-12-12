@@ -34,6 +34,14 @@
         "message": "The maintenance ends now. The current time replaces its expected end.",
         "cancel": "Cancel",
         "confirm": "Mark as done"
+      },
+      "alreadyFinished": {
+        "title": "Already finished",
+        "description": "Somebody else finished the maintenance."
+      },
+      "error": {
+        "offline": "The server cannot be reached. Please check the connection and try again.",
+        "failed": "The maintenance could not be finished. Please try again."
       }
     }
   },

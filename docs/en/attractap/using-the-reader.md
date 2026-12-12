@@ -167,14 +167,14 @@ Touch readers with firmware 2.20.0 or later show why a machine is under maintena
 
 ### See why a machine is under maintenance
 
-The details show an amber card **In Wartung** (In Maintenance) with the reason, **Seit** (Since) and **Voraussichtlich bis** (Expected end). The lists show it in one line, for example **In Wartung bis 16:00** (In maintenance until 16:00), and the lock screen of the machine shows the same card, so nobody has to sign in to read it.
+The details show an amber card **In Wartung** (In Maintenance) with the reason, **Seit** (Since) and **Voraussichtlich bis** (Expected end). The lists show it in one line, for example **In Wartung bis 16:00** (Maintenance until 16:00), and the lock screen of the machine shows the same card, so nobody has to sign in to read it.
 
 ![Machine details with the amber maintenance card: reason, start and expected end](../../_media/attractap/maintenance-card.png)
 
 - A long reason is cut after three lines. Tap the card to read all of it.
 - Once the expected end has passed, the card says **Überfällig** (Overdue). A maintenance never ends by itself; somebody has to finish it.
-- Without a reason or an expected end, the card says **Kein Grund angegeben** (No reason given) or **Noch offen** (Still open).
-- With several maintenances at once, the card shows all reasons and the latest expected end.
+- Without a reason or an expected end, the card says **Kein Grund angegeben** (No reason given) or **Noch offen** (Not known yet).
+- With several maintenances at once, the card shows all reasons and the latest expected end, or **Noch offen** if one of them has no expected end.
 - A fault reported by a device is a separate red card, **Außer Betrieb** (Out of Order).
 
 > [!IMPORTANT]
@@ -182,7 +182,7 @@ The details show an amber card **In Wartung** (In Maintenance) with the reason, 
 
 ### Manage a machine
 
-If you may manage the maintenance of a machine, its details show **Verwalten** (Manage) next to the name. The number on it counts the open problem reports. It works with every card that signs you in. Starting, finishing and problem reports need the maintenance license module.
+With the maintenance license module, the details of a machine whose maintenance [you may manage](resources/maintenance.md#permissions) show **Verwalten** (Manage) next to the name. The number on it counts the open problem reports. It works with every card that signs you in.
 
 ![The Manage screen with the tiles for starting a maintenance and for reported problems](../../_media/attractap/manage.png)
 
@@ -300,7 +300,7 @@ Some machines allow several people to work at the same time (see [Using Resource
 - If you have a session on the machine, the list names you (**Du**, You) and offers **Stop**; the details show **Von dir verwendet** (In use by you) and **Sitzung beenden** (End session). Live stats on the details screen are for your own session.
 - Resource managers, introducers and maintainers get a list **Andere Sitzung beenden:** (End another session:) on the details screen with one button per other session, to end that specific session. The reader lists at most 16 sessions; end further sessions on the [detail page](resources/resource-details.md) in the web interface.
 - The lock screen shows who is using the machine and the count (**Alex, Sam · 2/3**), or **Voll** (Full) instead of the count when no place is left.
-- While the machine is under maintenance or reports a problem, the list and the lock screen show **In Wartung** (In Maintenance) or **Außer Betrieb** (Out of Order) instead of the names and count, even while sessions are running. Maintenance comes first. Your own **Stop** stays available. Readers on firmware older than 2.18.0 still show the names.
+- While the machine is under maintenance or reports a problem, the list and the lock screen show **In Wartung** (In Maintenance, with the expected end) or **Außer Betrieb** (Out of Order) instead of the names and count, even while sessions are running. Maintenance comes first. Your own **Stop** stays available. Readers on firmware older than 2.18.0 still show the names.
 
 On machines with a limit of 1, the reader works as described in the sections above, including takeover and ending another person's session. If the limit was lowered to 1 while several sessions are running, the reader lists them like on a shared machine, so each one can be ended.
 

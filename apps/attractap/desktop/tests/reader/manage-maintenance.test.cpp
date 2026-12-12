@@ -23,6 +23,23 @@ void ReaderWorkflow::testMaintenanceCard()
     assert(!machine.shows("In Wartung"));
     machine.maintenances = maintenance; machine.list(false);
     assert(machine.shows("In Wartung"));
+    // An end on another day fits the header line: without weekday and time, which the card has.
+    machine.maintenances[0].end = machine.at(18, 0, 1); machine.list(false);
+    const time_t tomorrow = machine.at(18, 0, 1) + machine.utcOffsetMinutes * 60;
+    const tm *day = gmtime(&tomorrow);
+    const std::string untilTomorrow = std::string("In Wartung bis ") + std::to_string(day->tm_mday) + "." + std::to_string(day->tm_mon + 1) + ".";
+    assert(machine.shows(untilTomorrow.c_str()));
+    display.capture(output, "card-02b-lock-screen-other-day");
+    server.push("READER_LANGUAGE", R"({"language":"en"})"); pump();
+    static constexpr const char *months[] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+    const std::string english = "Maintenance until " + std::to_string(day->tm_mday) + " " + months[day->tm_mon];
+    lv_obj_t *header = requireLabel(lv_screen_active(), english.c_str());
+    lv_point_t size;
+    lv_text_get_size(&size, english.c_str(), lv_obj_get_style_text_font(header, LV_PART_MAIN), 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+    assert(size.x <= lv_obj_get_content_width(header));
+    display.capture(output, "card-02c-lock-screen-english");
+    server.push("READER_LANGUAGE", R"({"language":"de"})"); pump();
+    machine.maintenances = maintenance; machine.list(false);
     click(LV_SYMBOL_LEFT);
 
     // A worker: the card, who maintains the machine, and "Report a problem".
@@ -212,5 +229,22 @@ void ReaderWorkflow::testMaintenanceFinish()
     assert(machine.shows("Schon beendet"));
     display.capture(output, "finish-07-already");
     click("OK");
+
+    // More than fit: the list scrolls to the last one.
+    machine.faults.clear(); machine.maintenances.clear();
+    for (uint32_t i = 0; i < 8; ++i) machine.maintenances.push_back({40 + i, "Wartung " + std::to_string(i + 1), machine.at(13, 10), 0});
+    machine.list(); machine.answerDetails();
+    click("Verwalten"); click("Wartung beenden");
+    lv_obj_update_layout(lv_screen_active());
+    lv_obj_t *lastRow = lv_obj_get_parent(requireLabel(lv_screen_active(), "Wartung 8"));
+    lv_obj_t *rows = lv_obj_get_parent(lastRow);
+    assert(lv_obj_has_flag(rows, LV_OBJ_FLAG_SCROLLABLE) && lv_obj_get_scroll_bottom(rows) > 0);
+    lv_obj_scroll_to_view(lastRow, LV_ANIM_OFF);
+    assert(lv_obj_get_scroll_bottom(rows) <= 0 && machine.visible("Wartung 8"));
+    display.capture(output, "finish-08-many");
+    click("Wartung 8");
+    assert(machine.shows("Wartung beenden?"));
+    click("Abbrechen");
+    assert(machine.visible("Wartung 1"));
     machine.signOut();
 }
