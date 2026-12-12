@@ -33,6 +33,7 @@ const registry = {
 };
 const fetchMock = jest.fn();
 const nodesChanging = jest.fn();
+const warn = jest.fn();
 let changed: ReturnType<typeof createShellyStateNodes>[0];
 let read: ReturnType<typeof createShellyStateNodes>[1];
 
@@ -58,7 +59,7 @@ beforeEach(() => {
   const schemas = new ShellyStateSchemaService(typed, credentials, api);
   schemas.clock = () => now;
   const reads = new ShellyStateReadService(typed, credentials, api);
-  [changed, read] = createShellyStateNodes(() => ({ schemas, reads, triggers: { nodesChanging } }));
+  [changed, read] = createShellyStateNodes(() => ({ schemas, reads, triggers: { nodesChanging } }), { warn });
 });
 
 const SWITCH = { kind: 'switch', id: 0 };
@@ -215,9 +216,9 @@ describe('the settings of the Shelly state nodes', () => {
     expect(await start({ startWhen: 'below' })).toEqual(['Falls below ?', 'Fällt unter ?']);
     expect(await start({ value: 'output', startWhen: 'becomes', equals: 'true' })).toEqual([
       'Becomes On',
-      'Wird zu Ein',
+      'Wechselt zu Ein',
     ]);
-    expect(await start({ value: 'output', startWhen: 'becomes' })).toEqual(['Becomes ?', 'Wird zu ?']);
+    expect(await start({ value: 'output', startWhen: 'becomes' })).toEqual(['Becomes ?', 'Wechselt zu ?']);
     expect((await rows(changed, {})).map(([value]) => value)).toEqual(Array(4).fill('Not selected'));
     expect((await rows(read, { deviceId: 9 }))[0][0]).toBe('#9');
     expect(fetchMock).not.toHaveBeenCalled();
@@ -291,6 +292,20 @@ describe('Shelly read state', () => {
     devices = [device({ generation: 1 })];
     status = { relays: [{ ison: true }], meters: [{ power: 0, total: 0, is_valid: false }] };
     expect((await run(POWER)).payload.shelly).toMatchObject({ available: false, reason: 'invalid_reading' });
+  });
+
+  it('never passes on the value of an earlier node when it fails and the flow continues', async () => {
+    devices = [];
+    const earlier = { shelly: { available: true, value: 99 }, user: 1 };
+    const { outputHandle, payload } = await run({ ...POWER, failureBehavior: 'log-and-continue' }, earlier);
+    expect(outputHandle).toBe('output');
+    expect(payload).toMatchObject({
+      user: 1,
+      shelly: { available: false, value: null, reason: 'device_unreachable', deviceId: 7 },
+      flowError: { kind: 'node-failure', message: expect.stringContaining('no longer exists') },
+    });
+    expect((await run({ failureBehavior: 'log-and-continue' }, earlier)).payload.shelly).toBeNull();
+    expect(warn).toHaveBeenCalled();
   });
 
   it('fails when the device was deleted, the node is not configured or the registry cannot be read', async () => {

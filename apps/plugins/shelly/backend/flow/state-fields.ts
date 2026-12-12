@@ -21,7 +21,7 @@ export interface Fields {
 
 const START_WHEN: Record<StartWhen, Localized> = {
   any: { en: 'Any change', de: 'Jede Änderung' },
-  becomes: { en: 'Becomes', de: 'Wird zu' },
+  becomes: { en: 'Becomes', de: 'Wechselt zu' },
   above: { en: 'Rises above limit', de: 'Steigt über Grenze' },
   below: { en: 'Falls below limit', de: 'Fällt unter Grenze' },
 };
@@ -79,7 +79,7 @@ const hysteresisProperty = (value: ValueDefinition) =>
     },
   );
 
-const checkCurrentProperty = () => ({
+const checkCurrentProperty = (when: StartWhen | null) => ({
   type: 'boolean',
   default: false,
   ...titled(
@@ -87,10 +87,15 @@ const checkCurrentProperty = () => ({
       en: 'Also check the current value after (re)connecting',
       de: 'Auch den aktuellen Wert nach dem (Neu-)Verbinden prüfen',
     },
-    {
-      en: 'Starts the flow once when the first value after a start of Attraccess or a reconnect meets the condition. Off: only a change seen as it happens starts the flow.',
-      de: 'Startet den Flow einmal, wenn der erste Wert nach einem Start von Attraccess oder einer Neuverbindung die Bedingung erfüllt. Aus: Nur eine beobachtete Änderung startet den Flow.',
-    },
+    when === 'any'
+      ? {
+          en: 'Starts the flow once when the first value after a reconnect differs from the last known one. Not after a restart of Attraccess: the earlier value is no longer known then.',
+          de: 'Startet den Flow einmal, wenn der erste Wert nach einer Neuverbindung vom zuletzt bekannten abweicht. Nicht nach einem Neustart von Attraccess: Der frühere Wert ist dann nicht mehr bekannt.',
+        }
+      : {
+          en: 'Starts the flow once when the first value after a start of Attraccess or a reconnect meets the condition. Off: only a change seen as it happens starts the flow.',
+          de: 'Startet den Flow einmal, wenn der erste Wert nach einem Start von Attraccess oder einer Neuverbindung die Bedingung erfüllt. Aus: Nur eine beobachtete Änderung startet den Flow.',
+        },
   ),
 });
 
@@ -107,7 +112,8 @@ function conditionFields(when: StartWhen | null, value: ValueDefinition): Fields
 }
 
 export function startFields(config: Config, value: ValueDefinition): Fields {
-  const condition = conditionFields(startWhenOf(config, value), value);
+  const when = startWhenOf(config, value);
+  const condition = conditionFields(when, value);
   return {
     properties: {
       startWhen: {
@@ -118,7 +124,7 @@ export function startFields(config: Config, value: ValueDefinition): Fields {
         refreshesSchema: true,
       },
       ...condition.properties,
-      checkCurrent: checkCurrentProperty(),
+      checkCurrent: checkCurrentProperty(when),
     },
     required: ['startWhen', ...condition.required],
   };

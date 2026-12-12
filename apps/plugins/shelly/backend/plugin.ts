@@ -70,7 +70,7 @@ const plugin: PluginBackendModule = {
   storage: shellyStorage,
   flowNodes: (context) => [
     createShellyControlNode(() => servicesOf(context).control),
-    ...createShellyStateNodes(() => servicesOf(context)),
+    ...createShellyStateNodes(() => servicesOf(context), context.logger),
   ],
   register(context: PluginContext): DynamicModule {
     return {

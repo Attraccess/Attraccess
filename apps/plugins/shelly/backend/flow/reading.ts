@@ -30,7 +30,9 @@ export interface Reading {
   deviceName: string;
 }
 
-const base = (device: Pick<ShellyDevice, 'id' | 'name'>, { component, value }: Target) => ({
+type Named = Pick<ShellyDevice, 'id' | 'name'>;
+
+const base = (device: Named, { component, value }: Target) => ({
   unit: value.unit,
   capability: value.key,
   deviceId: device.id,
@@ -49,6 +51,6 @@ export function readingOf(
 }
 
 /** The device gave no status at all. */
-export function noReading(device: ShellyDevice, target: Target, reason: UnavailableReason): Reading {
+export function noReading(device: Named, target: Target, reason: UnavailableReason): Reading {
   return { available: false, value: null, reason, observedAt: null, source: 'device_read', ...base(device, target) };
 }

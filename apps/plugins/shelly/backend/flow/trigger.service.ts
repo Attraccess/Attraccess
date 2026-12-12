@@ -16,6 +16,8 @@ const PLUGIN_CONTEXT = Symbol.for('attraccess.plugin.context');
 export const REFRESH_EVERY_MS = 30_000;
 /** Saving a flow validates its nodes first: they are stored moments later. */
 export const AFTER_SAVE_MS = 1000;
+/** A node starts no more flows while this many of its runs are unfinished, so waiting runs cannot pile up for ever. */
+export const MAX_UNFINISHED_RUNS = 1000;
 
 interface Trigger {
   id: string;
@@ -28,6 +30,9 @@ interface Trigger {
   memory: Memory | null;
   /** The value was not known since it was last judged: what comes next was not seen changing. */
   interrupted: boolean;
+  /** Runs that did not finish yet, and whether there were too many: it starts again once half of them ended. */
+  runs: number;
+  full: boolean;
 }
 
 /** A deleted resource keeps its flows, and the host still finds their nodes, but names no resource for them. */
@@ -39,7 +44,9 @@ function triggerOf({ id, data }: PluginFlowNodeReference, startup: boolean): Tri
   const rule = target && startRuleOf(data, target.value);
   if (!target || !rule) return null;
   const checkCurrent = data.checkCurrent === true;
-  return { id, signature: JSON.stringify(data), target, rule, checkCurrent, startup, memory: null, interrupted: true };
+  const signature = JSON.stringify(data);
+  const fresh = { memory: null, interrupted: true, runs: 0, full: false };
+  return { id, signature, target, rule, checkCurrent, startup, ...fresh };
 }
 
 @Injectable()
@@ -141,13 +148,27 @@ export class ShellyFlowTriggerService implements OnApplicationBootstrap, OnModul
   }
 
   /** Starts the node's flow, only while the node is still saved the way it was judged. Never awaited. */
-  private start({ id, signature }: Trigger, shelly: Record<string, unknown>): void {
+  private start(trigger: Trigger, shelly: Record<string, unknown>): void {
+    const { id, signature } = trigger;
+    if (trigger.full) return;
+    if (trigger.runs >= MAX_UNFINISHED_RUNS) {
+      trigger.full = true;
+      this.context.logger.warn?.(
+        `The Shelly trigger node ${id} starts no more flows until half of its ${MAX_UNFINISHED_RUNS} runs end.`,
+      );
+      return;
+    }
+    trigger.runs++;
     this.context.flows
       .trigger(
         SHELLY_STATE_CHANGED_NODE_TYPE,
         (config: Config, nodeId) => nodeId === id && JSON.stringify(config) === signature,
         { shelly },
       )
-      .catch((error) => this.context.logger.warn?.(`A flow could not be started by a Shelly: ${String(error)}`));
+      .catch((error) => this.context.logger.warn?.(`A flow could not be started by a Shelly: ${String(error)}`))
+      .finally(() => {
+        trigger.runs--;
+        if (trigger.runs < MAX_UNFINISHED_RUNS / 2) trigger.full = false;
+      });
   }
 }

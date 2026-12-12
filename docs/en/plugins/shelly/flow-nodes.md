@@ -65,7 +65,10 @@ Turn on **Also check the current value after (re)connecting** to also start the 
 start or reconnect meets the condition and the node did not know that already. The output then says
 `"observation": "current"`. Because the node's memory does not survive a restart, **a restart of Attraccess while the
 condition holds starts the flow once more**. With **Any change**, this only applies to a value that differs from an
-earlier known one.
+earlier known one, so not after a restart.
+
+When a flow does not keep up, at most 1,000 unfinished runs per node are kept. Further starts are dropped, with a warning
+in the server log, until half of them have finished.
 
 ### How Attraccess observes the device
 
@@ -93,6 +96,8 @@ passes on an older value instead.
 | **failure**     | The node itself failed, for example because the device was deleted from the registry, and **On failure** is **Use failure output** |
 
 **On failure** has the same choices as in [Shelly control](plugins/shelly/overview.md#flow-node-shelly-control).
+With **Log and continue**, a node that fails itself continues on **output** without a value: `shelly.available` is false,
+`shelly.value` is `null` and `flowError.message` says why. Do not use it for billing.
 
 ## Output of these nodes
 

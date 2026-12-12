@@ -40,7 +40,7 @@ Startet einen Flow, wenn sich ein Wert ändert.
 | Einstellung                                                      | Bedeutung                                                                                                                                                          |
 | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Starten bei**: **Jede Änderung**                               | Jeder neue Wert. Bei Zahlen lässt die **Mindeständerung** (Standard 0) kleinere Änderungen aus, gemessen ab dem Wert, der den Flow zuletzt gestartet hat           |
-| **Starten bei**: **Wird zu**                                     | Für **Ausgang**: Er wird zu **Ein** oder **Aus**                                                                                                                   |
+| **Starten bei**: **Wechselt zu**                                 | Für **Ausgang**: Er wechselt zu **Ein** oder **Aus**                                                                                                               |
 | **Starten bei**: **Steigt über Grenze** / **Fällt unter Grenze** | Für Zahlen: Der Wert überschreitet oder unterschreitet die **Grenze**, in der angezeigten Einheit. Ein Wert genau auf der Grenze liegt weder darüber noch darunter |
 | **Hysterese**                                                    | Wie weit der Wert hinter die Grenze zurückgehen muss, bevor der Flow erneut starten kann (Standard 0)                                                              |
 | **Auch den aktuellen Wert nach dem (Neu-)Verbinden prüfen**      | Standardmäßig aus. Siehe [Was als Änderung zählt](#was-als-Änderung-zählt)                                                                                         |
@@ -51,7 +51,7 @@ Der Flow startet **einmal pro Überschreitung**. Bei einer Grenze von 100 W und 
 - **Jede Änderung** des Energiezählers oder der Leistung einer laufenden Maschine startet den Flow sehr oft. Legen Sie
   eine **Mindeständerung** fest oder nutzen Sie eine Grenze.
 - Ein Flow, der denselben Shelly schaltet, der ihn startet, kann sich immer wieder selbst starten. Nutzen Sie
-  **Wird zu** statt **Jede Änderung** und schalten Sie nie auf den Wert zurück, der den Flow startet.
+  **Wechselt zu** statt **Jede Änderung** und schalten Sie nie auf den Wert zurück, der den Flow startet.
 
 ### Was als Änderung zählt
 
@@ -67,7 +67,10 @@ Schalten Sie **Auch den aktuellen Wert nach dem (Neu-)Verbinden prüfen** ein, d
 der erste Wert nach einem Start oder einer Neuverbindung die Bedingung erfüllt und der Knoten das noch nicht wusste. In
 der Ausgabe steht dann `"observation": "current"`. Das Gedächtnis des Knotens übersteht keinen Neustart. Deshalb
 **startet ein Neustart von Attraccess den Flow noch einmal, solange die Bedingung erfüllt ist**. Bei **Jede Änderung**
-gilt das nur für einen Wert, der von einem früher bekannten abweicht.
+gilt das nur für einen Wert, der von einem früher bekannten abweicht, also nicht nach einem Neustart.
+
+Kommt ein Flow nicht hinterher, behält Attraccess höchstens 1.000 unfertige Läufe pro Knoten. Weitere Starts entfallen,
+mit einer Warnung im Server-Log, bis die Hälfte davon beendet ist.
 
 ### Wie Attraccess das Gerät beobachtet
 
@@ -97,7 +100,9 @@ gibt stattdessen **nie** einen älteren Wert aus.
 | **failure**     | Der Knoten selbst ist gescheitert, etwa weil das Gerät aus dem Register gelöscht wurde, und **Bei Fehler** steht auf **Fehlerausgang nutzen** |
 
 **Bei Fehler** bietet dieselbe Auswahl wie bei
-[Shelly control](plugins/shelly/overview.md#flow-knoten-shelly-steuerung).
+[Shelly control](plugins/shelly/overview.md#flow-knoten-shelly-steuerung). Mit **Protokollieren und weiter** macht ein
+Knoten, der selbst scheitert, am Ausgang **output** ohne Wert weiter: `shelly.available` ist false, `shelly.value` ist
+`null`, und `flowError.message` nennt den Grund. Nutzen Sie das nicht für die Abrechnung.
 
 ## Ausgabe dieser Knoten
 

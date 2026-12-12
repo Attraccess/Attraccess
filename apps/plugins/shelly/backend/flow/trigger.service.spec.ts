@@ -1,7 +1,7 @@
 import type { PluginContext, PluginFlowNodeReference } from '@attraccess/plugins-backend-sdk';
 import type { WatchedDevice } from '../watch/device-watcher';
 import type { ShellyDeviceWatchService, WatchListener } from '../watch/watch.service';
-import { AFTER_SAVE_MS, REFRESH_EVERY_MS, ShellyFlowTriggerService } from './trigger.service';
+import { AFTER_SAVE_MS, MAX_UNFINISHED_RUNS, REFRESH_EVERY_MS, ShellyFlowTriggerService } from './trigger.service';
 
 const DEVICE = { id: 7, name: 'Saw', generation: 2 } as WatchedDevice;
 const POWER = { deviceId: 7, component: { kind: 'switch', id: 0 }, value: 'power' };
@@ -19,15 +19,14 @@ const watch = jest.fn(async (_ids: ReadonlySet<number>) => undefined);
 const warn = jest.fn();
 const findNodes = jest.fn(async () => nodes);
 /** The host's trigger call: asks about every saved node, then runs the matching flows. */
-const trigger = jest.fn(
-  async (
-    _type: string,
-    matches: (config: Record<string, unknown>, id: string) => boolean,
-    payload: { shelly: Record<string, unknown> },
-  ): Promise<void> => {
-    for (const node of nodes) if (matches(node.data, node.id)) started.push({ nodeId: node.id, ...payload });
-  },
-);
+const runMatching = async (
+  _type: string,
+  matches: (config: Record<string, unknown>, id: string) => boolean,
+  payload: { shelly: Record<string, unknown> },
+): Promise<void> => {
+  for (const node of nodes) if (matches(node.data, node.id)) started.push({ nodeId: node.id, ...payload });
+};
+const trigger = jest.fn(runMatching);
 
 const node = (id: string, data: Record<string, unknown>) => ({ id, data }) as PluginFlowNodeReference;
 const observed = (fields: object) => ({
@@ -146,6 +145,21 @@ describe('Shelly state changed: what starts a flow', () => {
       [1, 2],
       [2, 3],
     ]);
+  });
+
+  it('starts no more flows while too many are unfinished', async () => {
+    await start(node('a', POWER));
+    const ends: (() => void)[] = [];
+    trigger.mockImplementation(() => new Promise<void>((resolve) => ends.push(resolve)));
+    const count = (from: number, many: number) => power(...Array.from({ length: many }, (_, i) => from + i));
+    count(0, MAX_UNFINISHED_RUNS + 10);
+    expect(trigger).toHaveBeenCalledTimes(MAX_UNFINISHED_RUNS);
+    expect(warn).toHaveBeenCalledTimes(1);
+    for (const end of ends) end();
+    await new Promise((resolve) => setImmediate(resolve));
+    count(5000, 1);
+    expect(trigger).toHaveBeenCalledTimes(MAX_UNFINISHED_RUNS + 1);
+    trigger.mockImplementation(runMatching);
   });
 
   it('logs a flow that cannot be started', async () => {
