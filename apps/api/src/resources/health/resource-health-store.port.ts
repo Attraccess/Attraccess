@@ -22,9 +22,11 @@ export interface ResourceHealthStore {
   resourceExists(resourceId: number): Promise<boolean>;
 
   /** Stores the report as the entry of (resource, identifier); `previousStatus` is null for a new entry. */
-  upsertReport(
-    report: HealthReport,
-  ): Promise<{ record: ResourceHealthRecord; previousStatus: ResourceHealthStatus | null }>;
+  upsertReport(report: HealthReport): Promise<{
+    record: ResourceHealthRecord;
+    previousStatus: ResourceHealthStatus | null;
+    previousReason: string | null;
+  }>;
 
   /** Entries ordered by identifier. */
   listForResource(resourceId: number): Promise<ResourceHealthRecord[]>;

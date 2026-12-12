@@ -2,7 +2,7 @@
 // Introductions and documentation at the reader (ATT-1568): asking for an introduction, reading the documentation,
 // introducing somebody by card and starting a mass introduction. Every message keeps its German and English wording
 // in one row, in enum order.
-#include "messages.catalog.project-switch.hpp"
+#include "messages.catalog.manage.hpp"
 
 namespace FirmwareI18n {
 inline constexpr Entry introductionsCatalog[] = {
@@ -20,7 +20,6 @@ inline constexpr Entry introductionsCatalog[] = {
     // The same first message as on the web.
     {Message::IntroductionMessageDefault, "Hallo, ich hätte gern eine Einweisung für {0}. Wann passt es?", "Hi, I would like an introduction for {0}. When would you have time?"},
     {Message::SendIntroductionRequest, "Anfrage senden", "Send request"},
-    {Message::ApplyText, "Übernehmen", "Apply"},
     {Message::SendingIntroductionRequest, "Anfrage wird gesendet", "Sending request"},
     {Message::IntroductionRequestSent, "Anfrage gesendet", "Request sent"},
     {Message::IntroductionRequestSentHint, "Die Einweiser wurden benachrichtigt.\nAntworten finden Sie in Attraccess\nunter \"Nachrichten\".", "The introducers have been notified.\nYou will find replies in Attraccess\nunder \"Messages\"."},
@@ -52,7 +51,6 @@ inline constexpr Entry introductionsCatalog[] = {
     {Message::TapToSeeOnThePhone, "Antippen: auf dem Handy ansehen", "Tap to see it on your phone"},
     {Message::SignOutTapToKeepReading, "Abmeldung in {0} s. Zum Weiterlesen tippen.", "Signing out in {0} s. Tap to keep reading."},
     // Introducing somebody by card.
-    {Message::ManageResource, "Verwalten", "Manage"},
     {Message::GrantIntroduction, "Einweisung geben", "Give introduction"},
     {Message::GrantIntroductionHint, "Eine Person mit ihrer Karte einweisen", "Introduce one person by their card"},
     {Message::TapCard, "Karte auflegen", "Tap the card"},
@@ -96,6 +94,9 @@ inline constexpr Entry introductionsCatalog[] = {
     {Message::MassIntroductionTimeUp, "Zeit abgelaufen", "Time is up"},
     {Message::MassSummaryPeople, "{0} · {1} Personen", "{0} · {1} people"},
     {Message::MassSummaryOnePerson, "{0} · 1 Person", "{0} · 1 person"},
+    // After the 15 minutes.
+    {Message::MassSummaryIntroduced, "{0} · {1} Personen eingewiesen", "{0} · {1} people introduced"},
+    {Message::MassSummaryOneIntroduced, "{0} · 1 Person eingewiesen", "{0} · 1 person introduced"},
     {Message::WasAlreadyIntroduced, "war schon eingewiesen", "already introduced"},
     {Message::AndMorePeople, "und {0} weitere", "and {0} more"},
     {Message::NobodyWasIntroduced, "Es wurde niemand eingewiesen.", "Nobody was introduced."},
@@ -106,6 +107,7 @@ static_assert(sizeof(catalog) / sizeof(Entry) + sizeof(cardRelayCatalog) / sizeo
                       sizeof(btSetupCatalog) / sizeof(Entry) + sizeof(sessionDurationCatalog) / sizeof(Entry) +
                       sizeof(formImagesCatalog) / sizeof(Entry) + sizeof(secureConversionCatalog) / sizeof(Entry) +
                       sizeof(maintenanceCatalog) / sizeof(Entry) + sizeof(projectSwitchCatalog) / sizeof(Entry) +
+                      sizeof(manageCatalog) / sizeof(Entry) +
                       sizeof(introductionsCatalog) / sizeof(Entry) ==
                   static_cast<size_t>(Message::Count),
               "every firmware message needs a catalog entry, in enum order");

@@ -3,7 +3,7 @@
 #include "messages.catalog.maintenance.hpp"
 
 // Texts for switching the project of a running session (ATT-1421). They follow the maintenance request texts in the
-// Message enum, in this order, and close it; the stop refusal texts of ATT-1459 come last.
+// Message enum, in this order,; the stop refusal texts of ATT-1459 come last.
 namespace FirmwareI18n {
 inline constexpr Entry projectSwitchCatalog[] = {
     {Message::ChangeProject, "Projekt wechseln", "Change project"},

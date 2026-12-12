@@ -24,6 +24,8 @@ enum button_click_type_t
         BUTTON_CLICK_TYPE_REPORT_PROBLEM,
         // "Change project" of the card holder's own running session (ATT-1421).
         BUTTON_CLICK_TYPE_SWITCH_PROJECT,
+        // "Manage" beside the resource name (ATT-1567).
+        BUTTON_CLICK_TYPE_MANAGE,
         // Introductions and documentation (ATT-1568).
         BUTTON_CLICK_TYPE_REQUEST_INTRODUCTION,
         BUTTON_CLICK_TYPE_DOCUMENTATION,

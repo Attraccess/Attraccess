@@ -91,7 +91,9 @@ export class MaintenanceRequestController {
     @Req() request: AuthenticatedRequest,
   ): Promise<ResourceMaintenanceRequest> {
     return toMaintenanceRequestDto(
-      await this.requestService.resolveRequest(resourceId, requestId, request.user.id, dto.action, dto.reason),
+      await this.requestService.resolveRequest(resourceId, requestId, request.user.id, dto.action, {
+        reason: dto.reason,
+      }),
     );
   }
 }

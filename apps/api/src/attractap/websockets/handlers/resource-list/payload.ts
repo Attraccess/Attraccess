@@ -13,6 +13,7 @@ import { extensionCap } from '../../../../resources/usage/session-duration/sessi
 import { isMaintenanceLicensed } from '../../../../resources/maintenances/maintenance-license';
 import { deriveResourceStatus } from '../../../../resources/status/resource-status';
 import { hasReaderDocumentation } from '../documentation/documentation.handler';
+import { listedMaintenance, listedManagement, type ReaderClock } from '../maintenance/reader-maintenance';
 import type { ResourceListService } from './resource-list.service';
 
 interface ResourceListServiceResourceListPayloadContext {
@@ -30,6 +31,8 @@ interface ResourceListServiceResourceListPayloadContext {
   projectsService: ResourceListService['projectsService'];
   licenseService: ResourceListService['licenseService'];
   listVisibility: ResourceListService['listVisibility'];
+  maintenanceRequestService: ResourceListService['maintenanceRequestService'];
+  readerLanguage: ResourceListService['readerLanguage'];
   readerIntroductions: ResourceListService['readerIntroductions'];
   logger: ResourceListService['logger'];
 }
@@ -137,6 +140,7 @@ interface ReaderOffers {
   projectSwitch: boolean;
   documentation: boolean;
   introductions: boolean;
+  maintenance: boolean;
 }
 
 function readerOffers({ state }: AuthenticatedWebSocket): ReaderOffers {
@@ -144,6 +148,7 @@ function readerOffers({ state }: AuthenticatedWebSocket): ReaderOffers {
     projectSwitch: state.projectSwitch === true,
     documentation: state.documentation === true,
     introductions: state.introductions === true,
+    maintenance: state.maintenance === true,
   };
 }
 
@@ -263,9 +268,25 @@ export async function sendResourceListToSockets(
       };
     }),
   };
+  // Only for readers that show it (capabilities.maintenance); older firmware keeps its list as it was. Everybody at
+  // the reader sees the reason and the expected end, like the status itself.
+  const anyShowsMaintenance = sockets.some((socket) => socket.state.maintenance === true);
+  const activeMaintenances = anyShowsMaintenance
+    ? await context.resourceMaintenanceService.getActiveMaintenances([...activeMaintenanceIds])
+    : [];
+  const withMaintenance = <T extends { id: number }>(listed: T[], language: ReaderClock['language']) => {
+    const clock = { now: new Date(), offsetMinutes, language };
+    return listed.map((resource) => {
+      const maintenance = listedMaintenance(
+        activeMaintenances.filter((entry) => entry.resourceId === resource.id),
+        clock,
+      );
+      return maintenance ? { ...resource, maintenance } : resource;
+    });
+  };
   // Share the expensive list queries, but never share one user's access with
   // another socket. Reuse the existing authorization cache/retraining rules.
-  // Keyed by the user and what their reader offers.
+  // Keyed by the user and by what their reader can do.
   const payloadsByUser = new Map<
     string,
     Promise<typeof resourceListPayload & { authenticatedUsername: string; authenticatedDisplayName: string }>
@@ -288,6 +309,13 @@ export async function sendResourceListToSockets(
       maintenanceLicensed || offers.documentation || offers.introductions
         ? new Set(await context.listVisibility.filterVisible(viewer, resourceIds))
         : new Set<number>();
+    const managedVisibleIds =
+      maintenanceLicensed && offers.maintenance
+        ? resourceIds.filter((id) => maintenanceManagedResourceIds.has(id) && visibleIds.has(id))
+        : [];
+    const openReports = managedVisibleIds.length
+      ? await context.maintenanceRequestService.getOpenRequests(managedVisibleIds)
+      : new Map();
     const personalized = await Promise.all(
       resources.map(async (resource, index) => {
         const hasIntroduction = await context.resourceUsageService.canControllResource(resource.id, user);
@@ -320,6 +348,15 @@ export async function sendResourceListToSockets(
           hasIntroduction,
           canManageMaintenance,
           canRequestMaintenance,
+          ...(offers.maintenance && canManageMaintenance
+            ? {
+                maintenanceManagement: listedManagement(
+                  maintenanceLicensed && visible,
+                  openReports.get(resource.id),
+                  new Date(),
+                ),
+              }
+            : {}),
           // Ask "Is the machine OK?" before the card holder ends their own session.
           askMaintenanceCheckOnEnd: canRequestMaintenance && resources[index].askMaintenanceCheckOnSessionEnd,
           isIntroducer: (introducersByResourceId.get(resource.id) ?? []).some((role) => role.userId === userId),
@@ -340,16 +377,25 @@ export async function sendResourceListToSockets(
       ...resourceListPayload,
       authenticatedUsername: user.username,
       authenticatedDisplayName: formatUserDisplayName(user),
-      resources: personalized,
+      resources: offers.maintenance
+        ? withMaintenance(personalized, await context.readerLanguage(user.locale))
+        : personalized,
     };
   };
+  const signedOutPayload = async (showsMaintenance: boolean) =>
+    showsMaintenance && activeMaintenances.length > 0
+      ? {
+          ...resourceListPayload,
+          resources: withMaintenance(resourceListPayload.resources, await context.readerLanguage()),
+        }
+      : resourceListPayload;
   await Promise.all(
     sockets.map(async (socket) => {
       const userId = socket.state.verifiedUserId;
       const offers = readerOffers(socket);
       const key = `${userId}:${JSON.stringify(offers)}`;
       if (userId != null && !payloadsByUser.has(key)) payloadsByUser.set(key, forUser(userId, offers));
-      const payload = userId == null ? resourceListPayload : await payloadsByUser.get(key);
+      const payload = userId == null ? await signedOutPayload(offers.maintenance) : await payloadsByUser.get(key);
       // A different card may have been presented while the queries were pending.
       if (socket.state.verifiedUserId !== userId) return;
       const resourceListResponse = new AttractapEvent(AttractapEventType.RESOURCE_LIST, payload);

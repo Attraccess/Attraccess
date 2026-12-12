@@ -3,6 +3,7 @@ import type {
   ResourceMaintenanceRequestRecord,
   ResourceNotificationRecipient,
 } from '@attraccess/application-models';
+import type { ResourcePersistenceContext } from '../resource-persistence-context';
 
 export const MAINTENANCE_REQUEST_STORE = Symbol.for('attraccess.resources.maintenance-request-store');
 
@@ -12,6 +13,12 @@ export interface MaintenanceRequestResolution {
   resolvedAt: Date;
   /** Set when the request was converted into a maintenance. */
   resultingMaintenanceId?: number;
+}
+
+/** How many requests of a resource are open, and when the newest of them was filed. */
+export interface OpenMaintenanceRequests {
+  count: number;
+  newestAt: Date;
 }
 
 /** Requests that users file to report a resource as needing maintenance. */
@@ -28,9 +35,17 @@ export interface MaintenanceRequestStore {
     take: number,
   ): Promise<{ data: ResourceMaintenanceRequestRecord[]; total: number }>;
 
-  findById(requestId: number): Promise<ResourceMaintenanceRequestRecord | null>;
+  /** The resources of the list with open requests. */
+  openOf(resourceIds: number[]): Promise<Map<number, OpenMaintenanceRequests>>;
 
-  resolve(requestId: number, resolution: MaintenanceRequestResolution): Promise<ResourceMaintenanceRequestRecord>;
+  findById(requestId: number, context?: ResourcePersistenceContext): Promise<ResourceMaintenanceRequestRecord | null>;
+
+  /** Resolves a still open request. Null when it is no longer open, e.g. after a concurrent resolution. */
+  resolve(
+    requestId: number,
+    resolution: MaintenanceRequestResolution,
+    context?: ResourcePersistenceContext,
+  ): Promise<ResourceMaintenanceRequestRecord | null>;
 }
 
 export const MAINTENANCE_NOTIFICATION_STORE = Symbol.for('attraccess.resources.maintenance-notification-store');

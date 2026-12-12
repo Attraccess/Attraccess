@@ -52,6 +52,9 @@ protected:
     uint32_t resourceListMessageCounter = 0;
     uint32_t resourceListRevision = 0;
     uint32_t nextRequestId = 0;
+    // READER_AUTHENTICATED capabilities.maintenance (ATT-1567).
+    bool serverSupportsMaintenance = false;
+    std::function<void(const MaintenanceAnswer &)> maintenanceAnswerCallback;
     std::atomic<uint32_t> usageStatsRequestId{0};
     std::function<void(const UsageStats &)> usageStatsCallback;
     std::atomic<uint32_t> activeActionRequestId{0};
@@ -241,6 +244,18 @@ public:
     void stopResourceUsageSession(uint32_t resourceId, uint32_t usageId = 0, const char *maintenanceReason = nullptr);
     // "Report a problem"
     void createMaintenanceRequest(uint32_t resourceId, const char *reason);
+    // Maintenance, problem reports and faults (ATT-1567), handlers/maintenance.cpp. Each returns its request id; the
+    // answer arrives through the callback with the same id.
+    uint32_t requestMaintenanceDetails(uint32_t resourceId);
+    // An empty reason, a duration of 0 (open end) and a reportId of 0 are left out. With a report and no reason the
+    // server takes the full text of the report.
+    uint32_t startMaintenance(uint32_t resourceId, const std::string &reason, uint32_t expectedDurationMinutes, uint32_t reportId = 0);
+    uint32_t finishMaintenance(uint32_t resourceId, uint32_t maintenanceId);
+    uint32_t requestMaintenanceReports(uint32_t resourceId, uint32_t page);
+    uint32_t requestMaintenanceReport(uint32_t resourceId, uint32_t reportId);
+    uint32_t dismissMaintenanceReport(uint32_t resourceId, uint32_t reportId);
+    uint32_t clearResourceFault(uint32_t resourceId, uint32_t faultId);
+    void setMaintenanceAnswerCallback(std::function<void(const MaintenanceAnswer &)> callback) { maintenanceAnswerCallback = std::move(callback); }
     void requestFormFields(uint32_t resourceId, ResourceUsageFormActionType action, uint32_t formId, uint32_t offset, uint32_t limit);
     void submitFormPage(uint32_t resourceId, ResourceUsageFormActionType action, const FormPageSubmission &page);
     void cancelForm(uint32_t resourceId, ResourceUsageFormActionType action);
@@ -333,6 +348,11 @@ private:
     void onReaderAuthenticated(JsonObject data);
     void onServerTime(JsonVariantConst serverTime);
     void sendFirmwareInfo();
+
+    // Acknowledges and handles the answers of handlers/maintenance.cpp; false for any other event.
+    bool handleMaintenanceEvent(const char *type);
+    uint32_t sendMaintenanceRequest(const char *type, uint32_t resourceId, JsonObject payload);
+    void readListedMaintenance(JsonObjectConst resource, ResourceBrief &out);
 
     void onResourceList(JsonObject data);
     void onProjectsOfUserResponse(JsonObject data);

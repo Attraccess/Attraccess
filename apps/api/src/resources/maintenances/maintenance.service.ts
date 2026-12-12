@@ -20,6 +20,14 @@ import { RESOURCE_MAINTENANCE_STORE, type ResourceMaintenanceStore } from './mai
 
 import type { ResourcePersistenceContext } from '../resource-persistence-context';
 
+import { UNIT_OF_WORK, type UnitOfWork } from '../../database/unit-of-work';
+
+import { expectedEnd } from './expected-end';
+
+import { MaintenanceAlreadyActiveError } from './errors/maintenance-already-active.error';
+
+import { MaintenanceAlreadyFinishedError } from './errors/maintenance-already-finished.error';
+
 @Injectable()
 export class ResourceMaintenanceService {
   constructor(
@@ -29,6 +37,8 @@ export class ResourceMaintenanceService {
     protected readonly eventEmitter: EventEmitter2,
     protected readonly metricsService: MetricsService,
     protected readonly rbacService: RbacService,
+    @Inject(UNIT_OF_WORK)
+    protected readonly unitOfWork: UnitOfWork,
   ) {}
 
   protected readonly logger = new Logger(ResourceMaintenanceService.name);
@@ -113,6 +123,11 @@ export class ResourceMaintenanceService {
     return this.store.activeResourceIds(resourceIds, new Date());
   }
 
+  /** The active maintenances of the resources, earliest start first, with the users that created them. */
+  async getActiveMaintenances(resourceIds: number[]): Promise<ResourceMaintenanceRecord[]> {
+    return this.store.activeOf(resourceIds, new Date());
+  }
+
   /**
    * Return every resource from a list whose maintenance a user may manage.
    * One query covers both direct resource roles and roles inherited from groups.
@@ -172,13 +187,15 @@ export class ResourceMaintenanceService {
    * Create a maintenance for a given resource.
    * When called from the API (manual create), pass userId to record the creating user.
    * System-created maintenances (schedule evaluator) omit userId so createdByUser stays null.
+   * With a context it joins that transaction, and its side effects wait for the commit.
    */
   async createMaintenance(
     resourceId: number,
     dto: CreateMaintenanceDto,
     userId?: number,
+    context?: ResourcePersistenceContext,
   ): Promise<ResourceMaintenanceRecord> {
-    if (!(await this.store.resourceExists(resourceId))) {
+    if (!(await this.store.resourceExists(resourceId, context))) {
       throw new NotFoundException(`Resource with ID ${resourceId} not found`);
     }
 
@@ -192,19 +209,53 @@ export class ResourceMaintenanceService {
       }
     }
 
-    const savedMaintenance = await this.store.createManual({
-      resourceId,
-      startTime,
-      endTime: dto.endTime ? new Date(dto.endTime) : null,
-      reason: dto.reason || null,
-      createdByUserId: userId,
-    });
-    this.eventEmitter.emit(
-      ResourceMaintenanceChangedEvent.EVENT_NAME,
-      new ResourceMaintenanceChangedEvent(resourceId, savedMaintenance.id, 'created'),
+    const savedMaintenance = await this.store.createManual(
+      {
+        resourceId,
+        startTime,
+        endTime: dto.endTime ? new Date(dto.endTime) : null,
+        reason: dto.reason || null,
+        createdByUserId: userId,
+      },
+      context,
     );
-    this.metricsService.resourceMaintenanceTotal.inc({ type: 'manual' });
+    const announce = () => {
+      this.eventEmitter.emit(
+        ResourceMaintenanceChangedEvent.EVENT_NAME,
+        new ResourceMaintenanceChangedEvent(resourceId, savedMaintenance.id, 'created'),
+      );
+      this.metricsService.resourceMaintenanceTotal.inc({ type: 'manual' });
+    };
+    if (context) context.afterCommit(announce);
+    else announce();
     return savedMaintenance;
+  }
+
+  /**
+   * Start a maintenance now, unless the resource already has an active one ({@link MaintenanceAlreadyActiveError}).
+   * The check and the insert hold the resource's maintenance lock, so simultaneous starts create one maintenance.
+   */
+  async startMaintenanceNow(
+    resourceId: number,
+    input: { reason?: string | null; expectedDurationMinutes?: number | null },
+    userId: number,
+    context?: ResourcePersistenceContext,
+  ): Promise<ResourceMaintenanceRecord> {
+    const start = async (scope: ResourcePersistenceContext) => {
+      if (await this.hasActiveMaintenance(resourceId, scope)) throw new MaintenanceAlreadyActiveError();
+      const startTime = new Date();
+      return this.createMaintenance(
+        resourceId,
+        {
+          startTime: startTime.toISOString(),
+          endTime: expectedEnd(startTime, input.expectedDurationMinutes),
+          reason: input.reason ?? undefined,
+        },
+        userId,
+        scope,
+      );
+    };
+    return context ? start(context) : this.unitOfWork.run(start);
   }
 
   /**
@@ -243,10 +294,7 @@ export class ResourceMaintenanceService {
    * Finish an active maintenance: completedAt and endTime become now (the actual end replaces the estimate) and
    * completedBy the calling user, when given. Only this ends a maintenance; its estimated endTime never does.
    */
-  async finishMaintenance(
-    maintenanceId: number,
-    options?: { userId?: number; notes?: string },
-  ): Promise<ResourceMaintenanceRecord> {
+  async finishMaintenance(maintenanceId: number, options?: { userId?: number }): Promise<ResourceMaintenanceRecord> {
     const maintenance = await this.store.findById(maintenanceId);
 
     if (!maintenance) {
@@ -254,7 +302,7 @@ export class ResourceMaintenanceService {
     }
 
     if (maintenance.completedAt) {
-      throw new BadRequestException('Maintenance is already finished');
+      throw new MaintenanceAlreadyFinishedError();
     }
 
     // endTime is only an estimate: an active maintenance can be finished before or after it. One that has not
@@ -267,7 +315,7 @@ export class ResourceMaintenanceService {
     // The store finishes only a still unfinished maintenance, so of two concurrent finishes only one succeeds.
     const savedMaintenance = await this.store.markFinished(maintenanceId, now, options?.userId);
     if (!savedMaintenance) {
-      throw new BadRequestException('Maintenance is already finished');
+      throw new MaintenanceAlreadyFinishedError();
     }
     this.eventEmitter.emit(
       ResourceMaintenanceChangedEvent.EVENT_NAME,

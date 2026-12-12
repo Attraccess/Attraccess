@@ -456,6 +456,7 @@ void API::processIncomingMessage(const char *buf, size_t len)
         return;
     }
 
+    if (this->handleMaintenanceEvent(eventType)) return;
     // Answers for the introduction and documentation screens: their errors belong to the screen that asked.
     if (isFlowReply(eventType))
     {

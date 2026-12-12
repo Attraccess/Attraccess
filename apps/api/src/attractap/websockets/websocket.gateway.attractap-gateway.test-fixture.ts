@@ -48,8 +48,8 @@ import { ResourceActionGuard } from './handlers/resource-action.guard';
 import { ResourceListService } from './handlers/resource-list/resource-list.service';
 import { AttractapSessionHandler } from './handlers/session/session.handler';
 import { AttractapProjectSwitchHandler } from './handlers/session/project-switch.handler';
+import { AttractapMaintenanceHandler } from './handlers/maintenance/maintenance.handler';
 import { AttractapMaintenanceRequestHandler } from './handlers/maintenance/maintenance-request.handler';
-import { AttractapDocumentationHandler } from './handlers/documentation/documentation.handler';
 import { AttractapIntroductionGrantHandler } from './handlers/introductions/introduction-grant.handler';
 import { AttractapIntroductionHandlers } from './handlers/introductions/introduction.handlers';
 import { ReaderIntroductionsService } from './handlers/introductions/reader-introductions.service';
@@ -195,7 +195,7 @@ export function gatewayProviders(
     AttractapProjectSwitchHandler,
     { provide: SessionEndMaintenanceRequests, useValue: { fileAfterEnd: jest.fn() } },
     AttractapMaintenanceRequestHandler,
-    { provide: AttractapDocumentationHandler, useValue: {} },
+    { provide: AttractapMaintenanceHandler, useValue: {} },
     { provide: AttractapIntroductionHandlers, useValue: {} },
     { provide: AttractapIntroductionGrantHandler, useValue: {} },
     { provide: ReaderIntroductionsService, useValue: {} },

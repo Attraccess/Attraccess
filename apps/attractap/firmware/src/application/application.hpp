@@ -1,9 +1,9 @@
 #pragma once
-#include "state/forms.hpp"
+#include "state/manage.hpp"
 #include "refused_card_guard.hpp"
 #include "project_switch_row.hpp"
 
-class Application : protected ApplicationFormsState
+class Application : protected ApplicationManageState
 #ifdef HAS_LVGL_DISPLAY
     , private ReaderFlowHost
 #endif
@@ -215,6 +215,15 @@ private:
     void cancelMaintenanceInput();
     void continueStopAfterCheck(const std::string &reason);
     void sendProblemReport(const std::string &reason);
+    // "Manage" (ATT-1567), application_manage.cpp
+    std::vector<ManageTile> manageTiles(const API::ResourceBrief &resource);
+    void addMaintenanceTiles(const API::ResourceBrief &resource, std::vector<ManageTile> &tiles);
+    void addIntroductionTiles(const API::ResourceBrief &resource, std::vector<ManageTile> &tiles);
+    // Whether the list was made for the person who is signed in, so its permissions are theirs.
+    bool selectedListIsPersonal() const;
+    void refreshManage();
+    void openManage();
+    void tickManage();
     // Whether the kept reason is the signed-in card holder's, for the resource of the open maintenance screens.
     bool maintenanceReasonDraftFits() const;
     void clearMaintenanceReasonDraft();

@@ -25,6 +25,7 @@ inline const char *messageText(Message id, const std::string &locale) {
     constexpr size_t secureConversionEnd = formImagesEnd + sizeof(secureConversionCatalog) / sizeof(secureConversionCatalog[0]);
     constexpr size_t maintenanceEnd = secureConversionEnd + sizeof(maintenanceCatalog) / sizeof(maintenanceCatalog[0]);
     constexpr size_t projectSwitchEnd = maintenanceEnd + sizeof(projectSwitchCatalog) / sizeof(projectSwitchCatalog[0]);
+    constexpr size_t manageEnd = projectSwitchEnd + sizeof(manageCatalog) / sizeof(manageCatalog[0]);
     const auto &entry = index < mainEntries        ? catalog[index]
                         : index < cardRelayEnd     ? cardRelayCatalog[index - mainEntries]
                         : index < networkStatusEnd ? networkStatusCatalog[index - cardRelayEnd]
@@ -35,7 +36,8 @@ inline const char *messageText(Message id, const std::string &locale) {
                                                    : index < secureConversionEnd ? secureConversionCatalog[index - formImagesEnd]
                                                     : index < maintenanceEnd ? maintenanceCatalog[index - secureConversionEnd]
                                                     : index < projectSwitchEnd ? projectSwitchCatalog[index - maintenanceEnd]
-                                                    : introductionsCatalog[index - projectSwitchEnd];
+                                                    : index < manageEnd ? manageCatalog[index - projectSwitchEnd]
+                                                    : introductionsCatalog[index - manageEnd];
     return Language::text(entry.en, entry.de, locale);
 }
 

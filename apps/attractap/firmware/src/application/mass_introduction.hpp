@@ -11,12 +11,15 @@
 #include "freertos/FreeRTOS.h"
 
 #ifdef HAS_LVGL_DISPLAY
+#include "mass_introduction_here.hpp"
 #include "../display/screens/massIntroduction/massIntroductionScreen.hpp"
 
 // Owns the reader side of one mass introduction session (ATT-1151). Websocket, NFC and touch
 // callbacks only enqueue events here; NFC and UI work is performed on the main loop by
 // takePendingStart() and tick(). Cards are handled one at a time: announce the card, let the
 // server verify it through the card relay, show the server's result briefly, wait for the next card.
+// A session somebody started at this reader (ATT-1568) also admits people by phone, and ending it here ends it for
+// everybody and shows who took part.
 class MassIntroductionFlow {
 public:
     enum class Outcome { None, ReturnToRouting };
@@ -26,13 +29,18 @@ public:
 
     void onStart(const API::MassIntroductionStartCommand &command);
     void onResult(const API::MassIntroductionResult &result);
+    void onUpdate(const API::MassIntroductionUpdate &update);
     void onEnd(const API::MassIntroductionEnd &end);
     void onCardDetected(const uint8_t *uid, uint8_t uidLength);
+    // The button of the scan screen: out of a session from the web, the end of one started here.
     void requestCancel();
 
+    // Whether the queued start is the one this reader asked for with `requestId`.
+    bool startArrived(uint32_t now, uint32_t requestId);
     // Enters the scan screen for a queued start. A busy reader refuses it with
-    // MASS_INTRODUCTION_CANCEL so the server detaches it instead of waiting.
-    bool takePendingStart(uint32_t now, bool readerBusy);
+    // MASS_INTRODUCTION_CANCEL so the server detaches it instead of waiting; so does a reader whose
+    // introducer no longer waits for it (`requestId` is what the reader asked for last, 0: nothing).
+    bool takePendingStart(uint32_t now, bool readerBusy, uint32_t requestId);
     Outcome tick(uint32_t now);
     // A firmware update takes over the reader: leave (or refuse) and tell the server.
     void preempt(uint32_t now);
@@ -41,8 +49,9 @@ public:
     bool active() const { return phase != Phase::Idle; }
 
 private:
-    enum class Phase { Idle, WaitingForCard, AwaitingResult, ShowingResult };
-    enum class EventType : uint8_t { Start, CardDetected, Result, End, Cancel };
+    // Finishing and Summary: only for a session started here.
+    enum class Phase { Idle, WaitingForCard, AwaitingResult, ShowingResult, Finishing, Summary };
+    enum class EventType : uint8_t { Start, CardDetected, Result, Update, End, Cancel };
     // Session ids are UUIDs (36 characters).
     static constexpr size_t SESSION_ID_LEN = 48;
     static constexpr size_t NAME_LEN = 96;
@@ -67,6 +76,10 @@ private:
     Beeper &beeper;
     Logger &logger;
     MassIntroductionScreen &screen;
+    MassIntroductionHere here;
+    std::shared_ptr<const API::MassIntroductionStartCommand> startedHere; // null: started on the web
+    std::shared_ptr<const API::MassIntroductionStartCommand> pendingStartedHere;
+    bool timeUp = false;
 
     // Fixed ring buffer rather than a FreeRTOS queue: producers run on the websocket, LVGL and main
     // tasks, and only the main loop consumes. Events are rare, so a short critical section suffices.
@@ -105,6 +118,8 @@ private:
     static constexpr uint32_t RESULT_DWELL_MS = 3000;
     static constexpr uint32_t RESPONSE_TIMEOUT_MS = 10000;
     static constexpr uint32_t REPEAT_GUARD_MS = 3000;
+    static constexpr uint32_t END_WAIT_MS = 5000;
+    static constexpr uint32_t SUMMARY_MS = 30000;
 
     void enqueue(const Event &event);
     bool dequeue(Event &event);
@@ -118,6 +133,10 @@ private:
     void enter(uint32_t now);
     void leave(const char *reason, bool notifyServer);
     void beginCard(uint32_t now);
+    void handleUpdate(const Event &event, uint32_t now);
+    void finish(uint32_t now, bool askServer);
+    void showSummary(const char *reason, uint32_t now);
+    void showSummaryStatus(const FirmwareI18n::Text &title, const FirmwareI18n::Text &message, bool failure);
     void showResult(MassIntroductionScreen::Status result, const FirmwareI18n::Text &message, uint32_t now);
     void render(MassIntroductionScreen::Status status);
 };

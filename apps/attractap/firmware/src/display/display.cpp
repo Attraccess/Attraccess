@@ -89,6 +89,7 @@ TopUpScreen Display::topUpScreen;
 FormsScreen Display::formsScreen;
 ProjectSelectScreen Display::projectSelectScreen;
 ProjectChangeModeScreen Display::projectChangeModeScreen;
+ManageScreen Display::manageScreen;
 DurationInputScreen Display::durationInputScreen;
 ExtendSessionScreen Display::extendSessionScreen;
 #ifdef DEMO_MODE

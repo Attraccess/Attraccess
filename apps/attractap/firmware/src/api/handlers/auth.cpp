@@ -65,6 +65,8 @@ void API::sendFirmwareInfo()
     if (traits.hasNfc) event["data"]["payload"]["capabilities"]["sessionDuration"] = true;
     // "Change project" on the running session (ATT-1421): the touch readers.
     if (traits.hasNfc) event["data"]["payload"]["capabilities"]["projectSwitch"] = true;
+    // Maintenance, problem reports and faults at the reader (ATT-1567): the touch readers.
+    if (traits.hasNfc) event["data"]["payload"]["capabilities"]["maintenance"] = true;
     // Documentation, and introductions asked for, granted and started here (ATT-1568): the touch readers.
     if (traits.hasNfc)
     {
@@ -115,6 +117,7 @@ void API::onReaderAuthenticated(JsonObject data)
     std::string deviceName = data["payload"]["name"].as<std::string>();
     const char *language = data["payload"]["language"].as<const char *>();
     this->onServerTime(data["payload"]["serverTime"]);
+    serverSupportsMaintenance = data["payload"]["capabilities"]["maintenance"] | false;
 
     State::setApiState(true, deviceName, Language::supported(language ? language : "en"));
     // A new authentication is a new connection for the server: no BLE session carries over.

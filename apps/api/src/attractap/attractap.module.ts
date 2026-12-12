@@ -28,6 +28,7 @@ import { AttractapFormsHandler } from './websockets/handlers/forms/forms.handler
 import { ReaderFormImages } from './websockets/handlers/forms/reader-form-images.service';
 import { AttractapSessionHandler } from './websockets/handlers/session/session.handler';
 import { AttractapProjectSwitchHandler } from './websockets/handlers/session/project-switch.handler';
+import { AttractapMaintenanceHandler } from './websockets/handlers/maintenance/maintenance.handler';
 import { AttractapDocumentationHandler } from './websockets/handlers/documentation/documentation.handler';
 import { DocumentationImagesService } from './websockets/handlers/documentation/documentation-images.service';
 import { AttractapIntroductionGrantHandler } from './websockets/handlers/introductions/introduction-grant.handler';
@@ -191,6 +192,7 @@ import { ResourceListVisibilityModule } from '../resources/visibility/resource-l
     AttractapSessionHandler,
     AttractapProjectSwitchHandler,
     AttractapMaintenanceRequestHandler,
+    AttractapMaintenanceHandler,
     AttractapDocumentationHandler,
     DocumentationImagesService,
     ReaderIntroductionsService,

@@ -70,4 +70,23 @@ void Application::leaveFlow() {
   if (this->unlocked) this->restartSessionTimeout();
   if (!Display::returnFromTransient()) this->rerouteRequested = true;
 }
+
+// Introducing somebody by card, and a mass introduction: in "Manage" (ATT-1567) of whoever may introduce here.
+void Application::addIntroductionTiles(const API::ResourceBrief &resource, std::vector<ManageTile> &tiles) {
+  if (!resource.introductionManagement.allowed) return;
+  using FirmwareI18n::Message;
+  const uint32_t id = resource.id;
+
+  ManageTile grant;
+  grant.title = Message::GrantIntroduction;
+  grant.context = Message::GrantIntroductionHint;
+  grant.onTap = [this, id] { this->introduction.openGrant(id); };
+  tiles.push_back(std::move(grant));
+
+  ManageTile mass;
+  mass.title = Message::MassIntroduction;
+  mass.context = Message::MassIntroductionHint;
+  mass.onTap = [this, id] { this->introduction.openMassStart(id); };
+  tiles.push_back(std::move(mass));
+}
 #endif

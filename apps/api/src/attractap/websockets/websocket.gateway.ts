@@ -29,7 +29,7 @@ import { AttractapProjectsHandler } from './handlers/projects/projects.handler';
 import { ResourceListService } from './handlers/resource-list/resource-list.service';
 import { AttractapSessionHandler } from './handlers/session/session.handler';
 import { AttractapProjectSwitchHandler } from './handlers/session/project-switch.handler';
-import { AttractapDocumentationHandler } from './handlers/documentation/documentation.handler';
+import { AttractapMaintenanceHandler } from './handlers/maintenance/maintenance.handler';
 import { AttractapIntroductionHandlers } from './handlers/introductions/introduction.handlers';
 import { AttractapMaintenanceRequestHandler } from './handlers/maintenance/maintenance-request.handler';
 import { AttractapSupervisionHandler } from './handlers/supervision/supervision.handler';
@@ -123,11 +123,11 @@ export class AttractapGateway implements OnGatewayConnection, OnGatewayDisconnec
   @Inject(AttractapProjectSwitchHandler)
   protected projectSwitchHandler: AttractapProjectSwitchHandler;
 
+  @Inject(AttractapMaintenanceHandler)
+  protected maintenanceHandler: AttractapMaintenanceHandler;
+
   @Inject(AttractapMaintenanceRequestHandler)
   protected maintenanceRequestHandler: AttractapMaintenanceRequestHandler;
-
-  @Inject(AttractapDocumentationHandler)
-  protected documentationHandler: AttractapDocumentationHandler;
 
   @Inject(AttractapIntroductionHandlers)
   protected introductionHandlers: AttractapIntroductionHandlers;

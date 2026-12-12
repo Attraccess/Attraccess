@@ -14,6 +14,9 @@ import {
 import { ResourceChangedEvent } from '../../resources/events/resource-changed.event';
 import { ResourceMaintenanceChangedEvent } from '../../resources/maintenances/events/resource-maintenance-changed.event';
 import { ResourceMaintenanceStartedEvent } from '../../resources/maintenances/events/resource-maintenance-started.event';
+import { ResourceMaintenanceRequestCreatedEvent } from '../../resources/maintenances/events/maintenance-request-created.event';
+import { ResourceMaintenanceRequestResolvedEvent } from '../../resources/maintenances/events/maintenance-request-resolved.event';
+import { ResourceHealthReasonChangedEvent } from '../../resources/health/events/resource-health-reason-changed.event';
 import { ResourceHealthChangedEvent } from '../../resources/health/events/resource-health-changed.event';
 import { ResourceIntroducerChangedEvent } from '../../resources/introducers/events/resource-introducer-changed.event';
 import { ResourceHealthStatus } from '@attraccess/application-models';
@@ -183,6 +186,25 @@ describe('WebSocketEventService', () => {
       expect(gateway.sendResourceListToLocalReadersWithResources).toHaveBeenCalledWith([40, 41]);
       expect(gateway.sendResourceListToReadersWithResources).not.toHaveBeenCalled();
     });
+  });
+
+  it.each([
+    ['a problem report was filed', new ResourceMaintenanceRequestCreatedEvent(45, 1)],
+    ['a problem report was resolved', new ResourceMaintenanceRequestResolvedEvent(45, 1)],
+    ['a fault has another reason', new ResourceHealthReasonChangedEvent(45)],
+  ])('sends a new list when %s', async (_case, event) => {
+    const app = await Test.createTestingModule({
+      imports: [EventEmitterModule.forRoot()],
+      providers: [
+        WebSocketEventService,
+        { provide: AttractapGateway, useValue: gateway },
+        { provide: ResourceGroupsService, useValue: resourceGroupsService },
+      ],
+    }).compile();
+    await app.init();
+    app.get(EventEmitter2).emit((event.constructor as unknown as { EVENT_NAME: string }).EVENT_NAME, event);
+    expect(gateway.sendResourceListToReadersWithResources.mock.calls).toEqual([[[45]]]);
+    await app.close();
   });
 
   describe('onResourceHealthChanged', () => {

@@ -72,6 +72,15 @@ int main(int argc, char **argv)
         std::cout << "PASS ATT-1385 display names\n";
         return 0;
     }
+    if (argc > 1 && std::string(argv[1]) == "--manage") {
+        // ATT-1567: maintenance, problem reports and faults at the reader.
+        ReaderWorkflow workflow(argc > 2 ? argv[2] : "");
+        workflow.boot();
+        workflow.testManage();
+        std::filesystem::remove_all(workflow.storage);
+        std::cout << "PASS ATT-1567 maintenance at the reader\n";
+        return 0;
+    }
     if (argc > 1 && std::string(argv[1]) == "--introductions") {
         // ATT-1568 on the test clock: no real waits for the sign-out, the minute for a card or the running countdown.
         ReaderWorkflow workflow(argc > 2 ? argv[2] : "");
@@ -81,6 +90,8 @@ int main(int argc, char **argv)
         WallClock::onServerTime(1797085800000, 60);
         workflow.testIntroductionRequest();
         workflow.testDocumentation();
+        workflow.testIntroductionGrant();
+        workflow.testReaderMassIntroduction();
         std::filesystem::remove_all(workflow.storage);
         std::cout << "PASS ATT-1568 introductions and documentation\n";
         return 0;

@@ -14,8 +14,11 @@ import {
 import { ResourceChangedEvent } from '../../resources/events/resource-changed.event';
 import { ResourceMaintenanceChangedEvent } from '../../resources/maintenances/events/resource-maintenance-changed.event';
 import { ResourceMaintenanceStartedEvent } from '../../resources/maintenances/events/resource-maintenance-started.event';
+import { ResourceMaintenanceRequestCreatedEvent } from '../../resources/maintenances/events/maintenance-request-created.event';
+import { ResourceMaintenanceRequestResolvedEvent } from '../../resources/maintenances/events/maintenance-request-resolved.event';
 import { ResourceFlowChangedEvent } from '../../resources/flows/events/resource-flow-changed.event';
 import { ResourceHealthChangedEvent } from '../../resources/health/events/resource-health-changed.event';
+import { ResourceHealthReasonChangedEvent } from '../../resources/health/events/resource-health-reason-changed.event';
 import { ResourceIntroducerChangedEvent } from '../../resources/introducers/events/resource-introducer-changed.event';
 import { ResourceGroupIntroducerChangedEvent } from '../../resources/groups/introducers/events/resource-group-introducer-changed.event';
 import { ResourceGroupIntroductionChangedEvent } from '../../resources/groups/introductions/events/resource-group-introduction-changed.event';
@@ -106,6 +109,19 @@ export class WebSocketEventService {
   public onResourceMaintenanceStarted(event: ResourceMaintenanceStartedEvent) {
     this.logger.debug({ resourceIds: event.resourceIds }, 'Got resource maintenance started event');
     this.attractapGateway.sendResourceListToLocalReadersWithResources(event.resourceIds);
+  }
+
+  /** Maintainers at a reader see the number of open problem reports. */
+  @OnEvent(ResourceMaintenanceRequestCreatedEvent.EVENT_NAME)
+  @OnEvent(ResourceMaintenanceRequestResolvedEvent.EVENT_NAME)
+  public onMaintenanceRequestsChanged(event: { resourceId: number }) {
+    this.attractapGateway.sendResourceListToReadersWithResources([event.resourceId]);
+  }
+
+  /** The status stays, but the reader shows the reason. */
+  @OnEvent(ResourceHealthReasonChangedEvent.EVENT_NAME)
+  public onResourceHealthReasonChanged(event: ResourceHealthReasonChangedEvent) {
+    this.attractapGateway.sendResourceListToReadersWithResources([event.resourceId]);
   }
 
   @OnEvent(ResourceHealthChangedEvent.EVENT_NAME)

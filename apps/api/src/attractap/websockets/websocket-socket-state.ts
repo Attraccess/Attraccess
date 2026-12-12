@@ -63,6 +63,20 @@ export enum AttractapEventType {
   SWITCH_SESSION_PROJECT = 'SWITCH_SESSION_PROJECT',
   /** Reader → server: the card holder reports a problem ({ resourceId, reason }); answered with success or error. */
   CREATE_MAINTENANCE_REQUEST = 'CREATE_MAINTENANCE_REQUEST',
+  /** Reader → server (capabilities.maintenance): the full reasons of the active maintenances, and the faults. */
+  MAINTENANCE_DETAILS = 'MAINTENANCE_DETAILS',
+  /** Reader → server: start a maintenance now, optionally from a problem report. Refused while one is active. */
+  START_MAINTENANCE = 'START_MAINTENANCE',
+  /** Reader → server: finish one active maintenance. */
+  FINISH_MAINTENANCE = 'FINISH_MAINTENANCE',
+  /** Reader → server: one page of the open problem reports, newest first. */
+  MAINTENANCE_REPORTS = 'MAINTENANCE_REPORTS',
+  /** Reader → server: one open problem report with its full text. */
+  MAINTENANCE_REPORT = 'MAINTENANCE_REPORT',
+  /** Reader → server: dismiss a problem report. */
+  DISMISS_MAINTENANCE_REPORT = 'DISMISS_MAINTENANCE_REPORT',
+  /** Reader → server: clear one fault ("mark as healthy"). */
+  CLEAR_RESOURCE_FAULT = 'CLEAR_RESOURCE_FAULT',
   /** Reader → server (capabilities.documentation): the chapter list and one page ({ resourceId, page?, version? }). */
   GET_DOCUMENTATION = 'GET_DOCUMENTATION',
   /** Reader → server: a piece of a picture of the documentation ({ resourceId, version, image, offset }). */
@@ -336,6 +350,11 @@ export interface AuthenticatedWebSocket extends Omit<WebSocket, 'send'> {
     sessionDuration?: boolean;
     /** The reader can switch the project of a running session (capabilities.projectSwitch): only it is offered to. */
     projectSwitch?: boolean;
+    /**
+     * The reader shows maintenance details and has the maintenance screens (capabilities.maintenance). Only it gets
+     * the maintenance data in its resource list.
+     */
+    maintenance?: boolean;
     /** The reader can show documentation (capabilities.documentation). */
     documentation?: boolean;
     /** The reader can ask for and grant introductions and start mass introductions (capabilities.introductions). */

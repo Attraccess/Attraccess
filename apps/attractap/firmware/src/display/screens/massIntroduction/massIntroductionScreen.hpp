@@ -2,10 +2,13 @@
 
 #include <cstdint>
 #include <functional>
-
+#include <memory>
 #include <string>
+#include <vector>
 
 #include "../IScreen.hpp"
+#include "../../shared/actionOverlay.hpp"
+#include "../../../api/mass_introduction_types.hpp"
 #include "../../../logger/logger.hpp"
 #include "../../../utils.hpp"
 
@@ -14,6 +17,8 @@
 // supervision screen: countdown bar, muted title, prominent target name, a running "N introduced"
 // counter with the remaining time, a phase-driven status line, a hint and a cancel button. Each
 // card result stays visible briefly before the screen returns to waiting for the next card.
+// A mass introduction started at this reader (ATT-1568) also shows a QR code and a changing number for phones, when
+// the server knows its public address, and ends with a summary (massIntroductionHere.cpp).
 class MassIntroductionScreen : public IScreen
 {
 public:
@@ -45,9 +50,26 @@ public:
         uint32_t participantCount = 0;
         FirmwareI18n::Text statusMessage;
         Status status = STATUS_WAITING;
+        // Set for a session started at this reader; its codes count from `receivedAtMs`.
+        std::shared_ptr<const ApiMassIntroduction::MassIntroductionStartCommand> startedHere;
+        uint32_t receivedAtMs = 0;
+    };
+
+    // Who took part in a session started here; `count` is all of them, `names` the first few.
+    struct Summary
+    {
+        struct Person { std::string name; bool alreadyIntroduced; };
+        FirmwareI18n::Text title;
+        FirmwareI18n::Text line;
+        std::vector<Person> names;
+        uint32_t count = 0;
     };
 
     void render(const View &view);
+    // "End" was pressed or the time is up: waiting for the server's summary.
+    void showEnding();
+    void showSummary(Summary summary);
+    // The button: cancel, end, or close the summary.
     void setOnCancelCallback(std::function<void()> callback);
     // Call right before showing the screen. The server opens it without warning, so a finger may
     // already be on the panel; a click whose press began before the screen is never a cancel
@@ -66,6 +88,25 @@ private:
     lv_obj_t *hintLabel = nullptr;
     lv_obj_t *cancelButton = nullptr;
     View view;
+
+    // Cards only (and every session from the web), phones and cards, or the summary.
+    enum class Layout : uint8_t { Scan, Join, Summary };
+    Layout layout = Layout::Scan;
+    Summary summary;
+    ActionOverlay overlay;
+    lv_obj_t *codeLabel = nullptr;
+    size_t shownCode = SIZE_MAX;
+    static bool canJoinByPhone(const View &view);
+    void build();
+    void forgetWidgets();
+    void buildScanLayout();
+    void buildJoinLayout();
+    void buildSummary();
+    void createBar();
+    void createCancelButton(const FirmwareI18n::Text &text);
+    void updateCode();
+    void updateView();
+    FirmwareI18n::Text target() const;
 
     std::function<void()> onCancelCallback;
     static void onCancelButtonEvent(lv_event_t *e);

@@ -100,6 +100,10 @@ void Application::setupCardCallbacks()
       [this](const API::MassIntroductionResult &result) {
         this->massIntroduction.onResult(result);
       });
+  this->api.setMassIntroductionUpdateCallback(
+      [this](const API::MassIntroductionUpdate &update) {
+        this->massIntroduction.onUpdate(update);
+      });
   this->api.setMassIntroductionEndCallback(
       [this](const API::MassIntroductionEnd &end) {
         this->massIntroduction.onEnd(end);
