@@ -123,6 +123,19 @@ export interface PropertyViewProps<TValue> extends Props<TValue> {
   description: React.ReactNode;
 }
 
+/** The description of a choice, which says so when the saved value is none of the options. */
+function selectDescription<TValue>(
+  { description, tNodeTranslations: t }: PropertyViewProps<TValue>,
+  isSettled: boolean,
+): React.ReactNode {
+  return (
+    <span className="whitespace-pre-wrap">
+      {description}
+      {isSettled ? null : <span> {t('nodes.genericConfig.selectAvailableOption')}</span>}
+    </span>
+  );
+}
+
 export type EnumValue = {
   const: string | number;
   title?: string;
@@ -145,12 +158,7 @@ export function StringPropertyInput<TValue>(
         aria-label={label}
         value={isCompatible ? String(value) : ''}
         onChange={(newValue) => onChange(newValue as TValue)}
-        description={
-          <span className="whitespace-pre-wrap">
-            {description}
-            {value !== undefined && !isCompatible ? <span> Select an available option.</span> : null}
-          </span>
-        }
+        description={selectDescription(props, value === undefined || isCompatible || enumValues.length === 0)}
         items={enumValues.map((enumValue) => ({
           key: String(enumValue.const),
           label: enumLabel(enumValue),
@@ -185,7 +193,7 @@ export function StringPropertyInput<TValue>(
       onChange={(newValue) => onChange(newValue as TValue)}
     >
       {!hideLabel && <Label>{label}</Label>}
-      {description && <Description className="whitespace-pre-wrap">{description}</Description>}
+      {description && <Description className="block whitespace-pre-wrap">{description}</Description>}
       <Input type="text" placeholder={hideLabel ? label : undefined} />
     </TextField>
   );
@@ -222,12 +230,7 @@ export function NumberPropertyInput<TValue>(
           if (newValue == null) return;
           setValue(Number(newValue) as TValue);
         }}
-        description={
-          <span className="whitespace-pre-wrap">
-            {description}
-            {value !== undefined && !isCompatible ? <span> Select an available option.</span> : null}
-          </span>
-        }
+        description={selectDescription(props, value === undefined || isCompatible || enumValues.length === 0)}
         items={enumValues.map((enumValue) => ({
           key: String(enumValue.const),
           label: enumLabel(enumValue),
@@ -250,7 +253,7 @@ export function NumberPropertyInput<TValue>(
       step={schema.multipleOf}
     >
       {!hideLabel && <Label>{label}</Label>}
-      {description && <Description className="whitespace-pre-wrap">{description}</Description>}
+      {description && <Description className="block whitespace-pre-wrap">{description}</Description>}
       <NumberFieldGroup>
         <NumberFieldDecrementButton>-</NumberFieldDecrementButton>
         <NumberFieldInput />

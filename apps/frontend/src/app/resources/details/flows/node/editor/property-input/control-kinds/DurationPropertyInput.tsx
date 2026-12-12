@@ -84,7 +84,7 @@ export function DurationPropertyInput<TValue>(props: PropertyViewProps<TValue>) 
           }))}
         />
       </div>
-      {description && <Description className="whitespace-pre-wrap">{description}</Description>}
+      {description && <Description className="block whitespace-pre-wrap">{description}</Description>}
     </div>
   );
 }

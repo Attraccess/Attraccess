@@ -92,7 +92,8 @@ export function Select({
       data-cy={dataCy}
     >
       {label && <Label>{label}</Label>}
-      {description && <Description>{description}</Description>}
+      {/* HeroUI hides the description of an invalid field in favour of its error: without one it stays. */}
+      {description && <Description className={errorMessage ? undefined : 'block'}>{description}</Description>}
       <SelectTrigger>
         <SelectValue className={valueClassName} />
         <SelectIndicator />

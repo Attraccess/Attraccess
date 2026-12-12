@@ -165,7 +165,7 @@ describe('dynamic node editor', () => {
 
     expect(await select('Channel', 'Set-only output', 5)).toMatchObject({ channel: 'set-output', operation: 'pulse' });
     await respond(4, commandSchema(true, ['set'], undefined, 'new-revision'));
-    expect(screen.getByText('Select an available option.')).toBeInTheDocument();
+    expect(screen.getByText('nodes.genericConfig.selectAvailableOption')).toBeInTheDocument();
     expect(screen.getByText('editor.buttons.save')).toBeDisabled();
     submit();
     expect(mocks.update).not.toHaveBeenCalled();
@@ -175,7 +175,7 @@ describe('dynamic node editor', () => {
     expect(screen.getByRole('switch', { name: 'Value' })).not.toBeChecked();
     expect(screen.getByLabelText('Revision')).toHaveAttribute('readonly');
     expect(screen.getByLabelText('Revision')).toHaveValue('new-revision');
-    expect(screen.queryByText('Select an available option.')).not.toBeInTheDocument();
+    expect(screen.queryByText('nodes.genericConfig.selectAvailableOption')).not.toBeInTheDocument();
     await user.click(screen.getByText('editor.buttons.save'));
     expect(mocks.update).toHaveBeenCalledExactlyOnceWith('node', {
       command: 'first',
@@ -378,7 +378,9 @@ describe('dynamic node editor', () => {
     };
     render(editor(schema));
     fireEvent.click(screen.getByText('Open'));
-    expect(screen.getByText('Select an available option.')).toBeInTheDocument();
+    const hint = screen.getByText('nodes.genericConfig.selectAvailableOption');
+    // HeroUI's styles hide the description of an invalid field unless it asks to be shown.
+    expect(hint.closest('[data-slot="description"]')).toHaveClass('block');
     submit();
     expect(mocks.update).not.toHaveBeenCalled();
   });

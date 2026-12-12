@@ -23,6 +23,7 @@
     "unsupportedInGlobalFlow": "not available in global flows",
     "genericConfig": {
       "overridableByInput": "Overridable by input: {{fieldName}}",
+      "selectAvailableOption": "Select an available option.",
       "createMqttServer": "Create MQTT server",
       "duration": {
         "unit": "Unit",
