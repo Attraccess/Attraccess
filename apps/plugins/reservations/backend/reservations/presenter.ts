@@ -20,6 +20,50 @@ const presentChange = (change: ChangeRequestRow, full: boolean): ReservationChan
   requestedAt: full ? iso(change.createdAt) : null,
 });
 
+/** What only the holder and the managers of the resource get. */
+const presentPrivate = (reservation: ReservationRow) => ({
+  userId: reservation.userId,
+  note: reservation.note,
+  createdAt: iso(reservation.createdAt),
+  endedEarlyAt: iso(reservation.endedEarlyAt),
+  cancelledBy: reservation.cancelledBy,
+  cancelReason: reservation.cancelReason,
+  decidedBy: reservation.decidedBy,
+  decisionReason: reservation.decisionReason,
+  decidedAt: iso(reservation.decidedAt),
+  checkedInAt: iso(reservation.checkedInAt),
+});
+
+const NOTHING_PRIVATE: { [K in keyof ReturnType<typeof presentPrivate>]: null } = {
+  userId: null,
+  note: null,
+  createdAt: null,
+  endedEarlyAt: null,
+  cancelledBy: null,
+  cancelReason: null,
+  decidedBy: null,
+  decisionReason: null,
+  decidedAt: null,
+  checkedInAt: null,
+};
+
+/** What the viewer may do with the booking right now. */
+function presentActions(reservation: ReservationRow, mine: boolean, manager: boolean, now: Date, enabled: boolean) {
+  const pending = reservation.status === 'pending';
+  const started = reservation.startTime.getTime() <= now.getTime();
+  const open = (pending || reservation.status === 'confirmed') && reservation.endTime.getTime() > now.getTime();
+  const running = open && !pending && started;
+  const full = mine || manager;
+  return {
+    canCancel: full && open && !running,
+    canEndEarly: full && running,
+    canKeep: mine && open && !reservation.keptAt,
+    canDecide: manager && pending && !started,
+    canChange: full && open && enabled && !(pending && started),
+    endOnly: isRunning(reservation, now),
+  };
+}
+
 /**
  * Maps a reservation to its API shape. Note and decision/cancel details leave this function ONLY for the holder
  * and managers of the resource. The holder's NAME also goes to viewers who may see the current user's name of
@@ -42,11 +86,6 @@ export function presentReservation(
   const mine = reservation.userId === viewer.userId;
   const manager = viewer.isManager(reservation.resourceId);
   const full = mine || manager;
-  const now = context.now.getTime();
-  const live = reservation.status === 'pending' || reservation.status === 'confirmed';
-  const future = reservation.endTime.getTime() > now;
-  const started = reservation.startTime.getTime() <= now;
-  const running = reservation.status === 'confirmed' && started && future;
   const change = reservation.status === 'confirmed' ? context.change : null;
   return {
     id: reservation.id,
@@ -58,23 +97,9 @@ export function presentReservation(
     bufferAfterMinutes: reservation.bufferAfterMinutes,
     status: reservation.status,
     mine,
-    userId: full ? reservation.userId : null,
+    ...(full ? presentPrivate(reservation) : NOTHING_PRIVATE),
     userName: full || viewer.seesHolderName(reservation.resourceId) ? context.userName : null,
-    note: full ? reservation.note : null,
-    createdAt: full ? iso(reservation.createdAt) : null,
-    endedEarlyAt: full ? iso(reservation.endedEarlyAt) : null,
-    cancelledBy: full ? reservation.cancelledBy : null,
-    cancelReason: full ? reservation.cancelReason : null,
-    decidedBy: full ? reservation.decidedBy : null,
-    decisionReason: full ? reservation.decisionReason : null,
-    decidedAt: full ? iso(reservation.decidedAt) : null,
-    checkedInAt: full ? iso(reservation.checkedInAt) : null,
-    canCancel: full && live && future && !running,
-    canEndEarly: full && running,
-    canKeep: mine && live && future && !reservation.keptAt,
-    canDecide: manager && reservation.status === 'pending' && !started,
-    canChange: full && live && future && context.enabled && !(reservation.status === 'pending' && started),
-    endOnly: isRunning(reservation, context.now),
+    ...presentActions(reservation, mine, manager, context.now, context.enabled),
     changeCount: reservation.changeCount,
     change: change && presentChange(change, full),
     canDecideChange: manager && change !== null,

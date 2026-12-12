@@ -4,7 +4,6 @@
 // limits and renders it on every reader that can show it. Readers without a screen fall back to the
 // host's no-screen policy for the confirm step and never get the button.
 import {
-  READER_UI_BACK_ACTION,
   supportsReaderScreens,
   type PluginBackendModule,
   type PreStartContext,
@@ -66,14 +65,24 @@ const readerUi: ReaderUiProvider = {
   onAction,
 };
 
-/** Every tap on the button or the screen ends up here; the answer is what the reader shows next. */
+/**
+ * Every tap on the button or the screen ends up here; the answer is what the reader shows next. Back closes the screen
+ * without asking the plugin.
+ */
 function onAction(ctx: ReaderUiActionContext): ReaderUiActionResult {
   const text = TEXT[ctx.language] ?? TEXT.en;
-  if (ctx.actionId === READER_UI_BACK_ACTION) return { close: true };
   if (ctx.actionId === 'finish') return { close: true, notice: { text: text.thanks, tone: 'success' } };
-  // The host keeps `state` while the screen is open. It never goes to the reader.
+  return checklistScreen(text, doneItems(ctx));
+}
+
+/** The ticked items. The host keeps `state` while the screen is open; it never goes to the reader. */
+function doneItems(ctx: ReaderUiActionContext): Set<number> {
   const done = new Set((ctx.screen?.state as number[] | undefined) ?? []);
-  if (ctx.actionId === 'toggle' && ctx.value !== undefined && !done.delete(ctx.value)) done.add(ctx.value);
+  if (ctx.value !== undefined && !done.delete(ctx.value)) done.add(ctx.value);
+  return done;
+}
+
+function checklistScreen(text: (typeof TEXT)[keyof typeof TEXT], done: Set<number>): ReaderUiActionResult {
   return {
     screen: {
       key: 'checklist',
