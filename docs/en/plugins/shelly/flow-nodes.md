@@ -26,7 +26,8 @@ Both nodes work with one value of one device. From top to bottom:
 | **Part**   | **Kind** (for example **Switch output**, a light, a cover or a meter) and **Which one**, as the device reports them. If there is only one, it is preselected. A 3-phase meter offers its total and each phase |
 | **Value**  | **Output** (on or off), **Power (W)** or **Energy counter (kWh)**: only what the part reports. A Shelly without power metering offers no power and no energy                                                  |
 
-Energy is always in kWh and power in W, whatever the device itself counts in.
+Energy is always in kWh and power in W, whatever the device itself counts in. A few Shellys without a meter, such as the
+Gen1 Shelly 1, still report a power: the fixed value entered in their own settings, not a measurement.
 
 The settings of a node can only be saved when all of them are set and valid and the device has the chosen part and value.
 While the device cannot be read, the saved choice stands and can be saved.
@@ -61,8 +62,9 @@ Only a change Attraccess saw happen:
 
 - The **first known value** is the baseline and starts nothing: after Attraccess or the plugin starts, and after the
   node is added or its settings change. A newly saved node is noticed within a few seconds, at most about 30.
-- The first value after the device was offline updates the baseline and starts nothing.
-- A value the device does not give is ignored. It is never treated as 0 or off and never as a crossing.
+- The first value after a gap updates the baseline and starts nothing. A gap is every time without a value: the device was
+  offline, did not answer a poll, or gave no usable value.
+- A missing value is never treated as 0 or off and never as a crossing.
 
 Turn on **Also check the current value after (re)connecting** to also start the flow once when the first value after a
 start or reconnect meets the condition and the node did not know that already. The output then says
@@ -167,12 +169,14 @@ meter's charge stays **pending**; it is never billed as 0. Because a later readi
 use, a pending charge cannot be collected afterwards; it can only be waived.
 
 **Never reset the energy counter of a Shelly that is billed**, neither in its app nor in its web interface. A counter
-that went back is refused, and the charge of the running session stays pending too.
+below the last reading is refused, and the charge of the running session stays pending too. Once the counter has passed
+that reading again, Attraccess cannot notice the reset, and **too little is billed**.
 
 > [!WARNING]
-> Gen1 relays and plugs with power metering (for example Shelly 1PM, 1L and Plug S) start their counter at 0 again
-> after every restart or power cut. A restart during a session leaves its charge pending. Gen1 energy meters (EM, 3EM)
-> keep their totals.
+> Gen1 relays, plugs and lights with power metering (for example Shelly 1PM, 1L and Plug S) start their counter at 0
+> again after every restart or power cut. A restart during a session therefore leaves its charge pending or, if the
+> counter has passed the last reading again by the next one, bills too little. Use a device that keeps its counter where
+> power cuts are likely. Gen1 energy meters (EM, 3EM) keep their totals.
 
 ### React to a power limit
 

@@ -27,7 +27,9 @@ Beide Knoten arbeiten mit einem Wert eines Geräts. Von oben nach unten:
 | **Teil**    | **Art** (zum Beispiel **Schaltausgang**, ein Licht, ein Rollladen oder ein Zähler) und **Welches**, wie das Gerät sie meldet. Gibt es nur eines, ist es vorausgewählt. Ein Dreiphasenzähler bietet die Summe und jede Phase an |
 | **Wert**    | **Ausgang** (ein oder aus), **Leistung (W)** oder **Energiezähler (kWh)**: nur, was das Teil meldet. Ein Shelly ohne Leistungsmessung bietet weder Leistung noch Energie an                                                    |
 
-Energie ist immer in kWh und Leistung in W, egal in welcher Einheit das Gerät selbst zählt.
+Energie ist immer in kWh und Leistung in W, egal in welcher Einheit das Gerät selbst zählt. Einige Shellys ohne
+Messung, etwa der Gen1 Shelly 1, melden trotzdem eine Leistung: den festen Wert aus ihren eigenen Einstellungen, keine
+Messung.
 
 Die Einstellungen eines Knotens lassen sich nur speichern, wenn alle gesetzt und gültig sind und das Gerät das gewählte
 Teil und den gewählten Wert hat. Ist das Gerät gerade nicht lesbar, bleibt die gespeicherte Wahl stehen und lässt sich
@@ -64,8 +66,9 @@ Nur eine Änderung, die Attraccess miterlebt hat:
 - Der **erste bekannte Wert** ist der Ausgangswert und startet nichts: nach dem Start von Attraccess oder des Plugins
   und nach dem Hinzufügen des Knotens oder einer Änderung seiner Einstellungen. Ein neu gespeicherter Knoten wird nach
   wenigen Sekunden berücksichtigt, spätestens nach etwa 30.
-- Der erste Wert, nachdem das Gerät offline war, setzt den Ausgangswert neu und startet nichts.
-- Ein Wert, den das Gerät nicht liefert, wird übergangen. Er gilt nie als 0 oder aus und nie als Überschreitung.
+- Der erste Wert nach einer Lücke setzt den Ausgangswert neu und startet nichts. Eine Lücke ist jede Zeit ohne Wert: Das
+  Gerät war offline, hat eine Abfrage nicht beantwortet oder keinen brauchbaren Wert geliefert.
+- Ein fehlender Wert gilt nie als 0 oder aus und nie als Überschreitung.
 
 Schalten Sie **Auch den aktuellen Wert nach dem (Neu-)Verbinden prüfen** ein, damit der Flow auch einmal startet, wenn
 der erste Wert nach einem Start oder einer Neuverbindung die Bedingung erfüllt und der Knoten das noch nicht wusste. In
@@ -173,12 +176,15 @@ und die Kosten des Zählers bleiben **ausstehend**; sie werden nie mit 0 abgerec
 andere Nutzung enthalten kann, lassen sich ausstehende Kosten danach nicht mehr erheben, sondern nur noch erlassen.
 
 **Setzen Sie den Energiezähler eines Shelly, nach dem abgerechnet wird, nie zurück**, weder in seiner App noch in seiner
-Weboberfläche. Ein gesunkener Zählerstand wird abgelehnt, und auch dann bleiben die Kosten der laufenden Sitzung
-ausstehend.
+Weboberfläche. Ein Zählerstand unter der letzten Messung wird abgelehnt, und auch dann bleiben die Kosten der laufenden
+Sitzung ausstehend. Hat der Zähler diese Messung wieder überholt, kann Attraccess das Zurücksetzen nicht erkennen, und es
+wird **zu wenig abgerechnet**.
 
 > [!WARNING]
-> Gen1-Relais und -Steckdosen mit Leistungsmessung (zum Beispiel Shelly 1PM, 1L und Plug S) zählen nach jedem Neustart
-> und jedem Stromausfall wieder ab 0. Nach einem Neustart während einer Sitzung bleiben deren Kosten ausstehend.
+> Gen1-Relais, -Steckdosen und -Lichter mit Leistungsmessung (zum Beispiel Shelly 1PM, 1L und Plug S) zählen nach jedem
+> Neustart und jedem Stromausfall wieder ab 0. Nach einem Neustart während einer Sitzung bleiben deren Kosten deshalb
+> ausstehend, oder es wird zu wenig abgerechnet, falls der Zähler die letzte Messung bis zur nächsten wieder überholt
+> hat. Nutzen Sie dort, wo Stromausfälle wahrscheinlich sind, ein Gerät, das seinen Zählerstand behält.
 > Gen1-Energiezähler (EM, 3EM) behalten ihre Summen.
 
 ### Auf eine Leistungsgrenze reagieren
