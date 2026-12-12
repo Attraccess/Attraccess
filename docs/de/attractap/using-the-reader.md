@@ -186,6 +186,27 @@ An Maschinen mit einem Limit von 1 arbeitet der Leser wie in den Abschnitten obe
 
 An Attractap-Lite-Lesern (ohne Display) startet ein kurzes Auflegen Ihrer Karte Ihre Sitzung. Um Ihre eigene Sitzung zu beenden, halten Sie die Karte an den Leser, bis dieser das lange Auflegen signalisiert (nach etwa 1,5 Sekunden mit einem Signalton und einem LED-Blitz), und nehmen Sie sie dann weg. An einer gemeinsam genutzten Maschine beendet ein langes Auflegen nie die Sitzung einer anderen Person. An einer Maschine mit einem Limit von 1 beendet ein langes Auflegen auch die laufende Sitzung einer anderen Person, wenn Sie Ressourcenverwalter, Einweiser, Wartender oder die Aufsicht dieser Sitzung sind und dort selbst keine Sitzung haben. Ist die Maschine voll oder haben Sie bereits eine Sitzung, gibt der Leser den Fehlerton aus.
 
+## Eine Maschine reservieren
+
+Mit dem Plugin [Reservierungen](plugins/reservations/overview.md) können Sie an einem Touchleser ab Firmware 2.20.0 eine Ressource buchen, Ihre Buchung ändern und sie stornieren. Reservierungen müssen für die Ressource eingeschaltet sein.
+
+1. Melden Sie sich mit Ihrer Karte an und tippen Sie auf den Namen der Ressource, um die Details zu öffnen. Tippen Sie unter Start auf **Reservieren**.
+2. Wählen Sie, wie lange Sie sie brauchen, und eine der vorgeschlagenen Zeiten. Die Schaltfläche unten nennt die Zeit, die sie bucht, zum Beispiel **18:00 reservieren**.
+3. Für eine andere Zeit tippen Sie auf **Andere Zeit**. Ändern Sie Beginn und Dauer mit **-** und **+**, tippen Sie auf den Balken, um zu einer Uhrzeit zu springen, oder auf das Datum, um einen Tag im Kalender zu wählen. Wählbar sind nur freie Zeiten.
+4. Der Leser bestätigt die Buchung und sagt, bis wann Sie die Maschine starten müssen. Braucht die Ressource eine Genehmigung, sagt er, dass zuerst jemand darüber entscheidet.
+
+![Dauern und vier vorgeschlagene Zeiten, darunter die Schaltfläche, die die gewählte Zeit bucht](../../_media/attractap/reserve-suggestions-de.png)
+
+![Der Tag als Balken mit freien und reservierten Zeiten, darunter Beginn und Dauer](../../_media/attractap/reserve-time-de.png)
+
+**Deine Buchungen** für diese Ressource stehen unter der Schaltfläche. Tippen Sie auf eine, um sie zu öffnen, und dann auf **Zeit ändern** oder **Buchung stornieren**. Während eine Buchung läuft, können Sie ihr Ende ändern oder sie beenden und den Rest freigeben. Vor dem Stornieren und Beenden fragt der Leser immer nach.
+
+![Eine Buchung mit ihrer Zeit, dem Hinweis zum Einchecken und den Schaltflächen zum Ändern und Stornieren](../../_media/attractap/reserve-booking-de.png)
+
+Nimmt jemand anderes die Zeit, während Sie noch wählen, wird nichts gebucht: Der Leser sagt es und springt zur nächstgelegenen freien Zeit. Wenn Sie eine Buchung ändern, stornieren oder beenden, erhalten Sie eine Benachrichtigung. Waren Sie das nicht selbst, nutzt möglicherweise jemand Ihre Karte; melden Sie sich dann bei den Verantwortlichen Ihrer Werkstatt.
+
+Der Leser verwendet Ihre Sprache. Regeln, Genehmigung und Check-in beschreibt [Reservierungen nutzen](plugins/reservations/using-reservations.md). Attractap Lite und Touchleser mit älterer Firmware bieten das nicht an; buchen Sie dort in der Web-App.
+
 ## Ein erforderliches Formular ausfüllen
 
 Ihre Organisation kann vor dem Start oder Ende einer Nutzung Angaben abfragen, zum Beispiel zum Zustand der Maschine oder zum verwendeten Material.

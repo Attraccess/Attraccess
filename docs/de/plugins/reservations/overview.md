@@ -26,7 +26,7 @@ Ressource aktiviert. Bei Ressourcen ohne aktivierte Reservierungen ändert sich 
   startet Attraccess neu und lädt das Plugin. Siehe
   [Plugins installieren](plugins/installing-plugins.md#lizenz-fehlt). Lizenzen:
   [contact@attraccess.org](mailto:contact@attraccess.org).
-- Attraccess 2.0 oder neuer.
+- Attraccess 2.1 oder neuer für Version 0.3 des Plugins.
 - Das Upgrade einer 1.x-Installation (SQLite) übernimmt die Daten des Plugins nicht: Das Plugin startet auf
   PostgreSQL leer und muss neu eingerichtet werden (siehe
   [Umzug von SQLite auf PostgreSQL](installation/updating.md#umzug-von-sqlite-auf-postgresql)).
@@ -43,14 +43,15 @@ Ressource aktiviert. Bei Ressourcen ohne aktivierte Reservierungen ändert sich 
 - Ein Bereich **Reservierungen** in den Ressourceneinstellungen und in den Systemeinstellungen (Zeitzone) für
   Administratoren.
 - Attractap-Reader mit Bildschirm, die Buchungshinweise zeigen und Rückfragen stellen (siehe
-  [Reader-Anzeige](attractap/reader-ui.md)).
+  [Reader-Anzeige](attractap/reader-ui.md)). An einem Attractap Touch ab Firmware 2.20.0 können Mitglieder dort auch
+  [buchen, ändern und stornieren](attractap/using-the-reader.md#eine-maschine-reservieren).
 - **Kalender-Feeds (iCal)** auf der Kontoseite des Benutzers, dazu Benachrichtigungen und Links in E-Mails.
 
 ## In diesem Bereich
 
 | Seite                                                                   | Für             | Inhalt                                                                          |
 | ----------------------------------------------------------------------- | --------------- | ------------------------------------------------------------------------------- |
-| [Reservierungen nutzen](plugins/reservations/using-reservations.md)     | Mitglieder      | Buchen, Check-in, Genehmigung, Startschutz, Reader, Feeds                       |
+| [Reservierungen nutzen](plugins/reservations/using-reservations.md)     | Mitglieder      | Buchen, Ändern, Check-in, Genehmigung, Startschutz, Reader, Feeds               |
 | [Reservierungen administrieren](plugins/reservations/administration.md) | Administratoren | Installation, Einstellungen pro Ressource, Zeitzone, E-Mail-Vorlagen, Audit-Log |
 | [Reservierungs-API](plugins/reservations/api.md)                        | Integratoren    | REST-Endpunkte und Fehlercodes                                                  |
 

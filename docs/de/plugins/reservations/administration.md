@@ -25,9 +25,11 @@
 | `READ_USERS`         | Namen und Sprachen von Buchenden und Verwaltenden.                                                    |
 | `READ_SETTINGS`      | Die öffentliche Anwendungs-URL für Kalender-Feed-Links und die Standardsprache.                       |
 | `SEND_NOTIFICATIONS` | Benachrichtigungen in der App, per Push und per E-Mail.                                               |
-| `READER_UI`          | Buchungshinweise und Rückfragen auf den Bildschirmen der Attractap-Reader.                            |
+| `READER_UI`          | Buchungshinweise, Rückfragen und die Buchungsbildschirme auf den Attractap-Readern.                   |
 
-3. Das Plugin benötigt Attraccess 2.0 oder neuer.
+3. Version 0.3 des Plugins benötigt Attraccess 2.1 oder neuer; ein älterer Server lehnt die Installation ab.
+   Aktualisieren Sie zuerst den Server. Zum Buchen am Reader braucht ein Attractap Touch außerdem Firmware 2.20.0 oder
+   neuer.
 
 E-Mail-Hinweise benötigen eine funktionierende [SMTP-Konfiguration](setup/smtp-email.md). Ohne sie funktionieren
 Benachrichtigungen in der App und per Push weiterhin.
@@ -38,26 +40,26 @@ Benachrichtigungen in der App und per Push weiterhin.
 **Ressourcen verwalten** angezeigt (die API erlaubt es auch den Wartenden der Ressource). Reservierungen sind
 standardmäßig **deaktiviert**.
 
-| Einstellung                       | Standard    | Erlaubte Werte / Bedeutung                                                                                                              |
-| --------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Reservierungen aktiviert          | aus         | Schaltet die Funktion für diese Ressource ein.                                                                                          |
-| Genehmigung erforderlich          | aus         | Neue Buchungen sind ausstehend, bis eine verwaltende Person entscheidet. Gilt auch für Buchungen von Verwaltenden.                      |
-| Zeitraster (Minuten)              | 15          | 5 bis 240, muss 1440 teilen. Beginn und Dauer rasten auf dieses Raster ein.                                                             |
-| Mindestdauer (Minuten)            | 15          | 1 bis 1440, ein Vielfaches des Zeitrasters.                                                                                             |
-| Höchstdauer (Minuten)             | 240         | 1 bis 10080, ein Vielfaches des Zeitrasters, nicht unter der Mindestdauer.                                                              |
-| Maximaler Vorlauf (Tage)          | 30          | 1 bis 730. Wie weit im Voraus gebucht werden kann.                                                                                      |
-| Mindestvorlauf (Minuten)          | 0           | 0 bis 10080. Der späteste Zeitpunkt vor dem Beginn, zu dem noch gebucht werden kann. 0 heißt bis zum Beginn (nie in der Vergangenheit). |
-| Puffer vorher / nachher (Minuten) | 0 / 0       | je 0 bis 1440. Bleibt um eine Buchung frei und zählt bei Überschneidungen.                                                              |
-| Aktive Buchungen pro Person       | 3           | 0 bis 100 (ausstehend und bestätigt mit künftigem Ende). 0 heißt unbegrenzt.                                                            |
-| Wer buchen darf                   | `can-start` | `can-start`, `managers-only` oder `any-user`.                                                                                           |
-| Bestätigungsfenster (Minuten)     | 60          | 0 bis 1440. Ein Start so kurz vor der Buchung einer anderen Person verlangt eine Bestätigung. 0 heißt nie fragen.                       |
-| Check-in aktiviert                | an          | Buchungen brauchen einen Sitzungsstart, um nicht als „Nicht erschienen“ zu enden.                                                       |
-| Check-in-Karenz (Minuten)         | 15          | 1 bis 240. Zeit nach dem Beginn, bis eine Buchung ohne Check-in zu „Nicht erschienen“ wird.                                             |
-| Frühes Einchecken (Minuten)       | 15          | 0 bis 240. Wie lange vor dem Beginn ein Check-in zählt.                                                                                 |
-| Übergabe-Erinnerung (Minuten)     | 15          | 0 bis 1440. Benachrichtigt Personen mit laufender Sitzung so lange vor Beginn einer Reservierung.                                       |
-| Buchbare Zeiten                   | leer (24/7) | Pro Wochentag null oder mehr Bereiche `HH:mm-HH:mm`.                                                                                    |
+| Einstellung                       | Standard    | Erlaubte Werte / Bedeutung                                                                                                                                                                                  |
+| --------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Reservierungen aktiviert          | aus         | Schaltet die Funktion für diese Ressource ein.                                                                                                                                                              |
+| Genehmigung erforderlich          | aus         | Neue Buchungen sind ausstehend, bis eine verwaltende Person entscheidet. Auch das Verschieben oder Verlängern einer genehmigten Buchung braucht eine Genehmigung. Gilt auch für Buchungen von Verwaltenden. |
+| Zeitraster (Minuten)              | 15          | 5 bis 240, muss 1440 teilen. Beginn und Dauer rasten auf dieses Raster ein.                                                                                                                                 |
+| Mindestdauer (Minuten)            | 15          | 1 bis 1440, ein Vielfaches des Zeitrasters.                                                                                                                                                                 |
+| Höchstdauer (Minuten)             | 240         | 1 bis 10080, ein Vielfaches des Zeitrasters, nicht unter der Mindestdauer.                                                                                                                                  |
+| Maximaler Vorlauf (Tage)          | 30          | 1 bis 730. Wie weit im Voraus gebucht werden kann.                                                                                                                                                          |
+| Mindestvorlauf (Minuten)          | 0           | 0 bis 10080. Der späteste Zeitpunkt vor dem Beginn, zu dem noch gebucht werden kann. 0 heißt bis zum Beginn (nie in der Vergangenheit).                                                                     |
+| Puffer vorher / nachher (Minuten) | 0 / 0       | je 0 bis 1440. Bleibt um eine Buchung frei und zählt bei Überschneidungen.                                                                                                                                  |
+| Aktive Buchungen pro Person       | 3           | 0 bis 100 (ausstehend und bestätigt mit künftigem Ende). 0 heißt unbegrenzt.                                                                                                                                |
+| Wer buchen darf                   | `can-start` | `can-start`, `managers-only` oder `any-user`.                                                                                                                                                               |
+| Bestätigungsfenster (Minuten)     | 60          | 0 bis 1440. Ein Start so kurz vor der Buchung einer anderen Person verlangt eine Bestätigung. 0 heißt nie fragen.                                                                                           |
+| Check-in aktiviert                | an          | Buchungen brauchen einen Sitzungsstart, um nicht als „Nicht erschienen“ zu enden.                                                                                                                           |
+| Check-in-Karenz (Minuten)         | 15          | 1 bis 240. Zeit nach dem Beginn, bis eine Buchung ohne Check-in zu „Nicht erschienen“ wird.                                                                                                                 |
+| Frühes Einchecken (Minuten)       | 15          | 0 bis 240. Wie lange vor dem Beginn ein Check-in zählt.                                                                                                                                                     |
+| Übergabe-Erinnerung (Minuten)     | 15          | 0 bis 1440. Benachrichtigt Personen mit laufender Sitzung so lange vor Beginn einer Reservierung.                                                                                                           |
+| Buchbare Zeiten                   | leer (24/7) | Pro Wochentag null oder mehr Bereiche `HH:mm-HH:mm`.                                                                                                                                                        |
 
-Änderungen betreffen nur **neue** Buchungen; bestehende bleiben erhalten. Bestätigungsfenster und Check-in-Regeln
+Änderungen betreffen nur **neue** Buchungen und das Ändern von Buchungen; bestehende bleiben erhalten. Bestätigungsfenster und Check-in-Regeln
 verwenden immer die aktuellen Werte.
 
 **Verwaltende Rollen.** Verwaltende einer Ressource sind Nutzende mit der Berechtigung **Ressourcen verwalten** sowie
@@ -95,14 +97,14 @@ werden in UTC gespeichert, die Sommerzeit wird berücksichtigt.
 Benachrichtigungen nutzen diese Kategorien, die jede Person pro Kanal (App, Push, E-Mail) in ihren
 Benachrichtigungseinstellungen unter dem Namen des Plugins einstellen kann:
 
-| Kategorie                                 | Enthält                                                                         |
-| ----------------------------------------- | ------------------------------------------------------------------------------- |
-| Reservierungen: meine Buchungen           | Bestätigungen, Stornierungen, vorzeitige Enden, Nichterscheinen.                |
-| Reservierungen: Genehmigungen             | Neue ausstehende Buchungen (Verwaltende), Entscheidungen und Ablauf (Buchende). |
-| Reservierungen: Erinnerungen              | Die 48-Stunden-Frage und die 24-Stunden-Erinnerung.                             |
-| Reservierungen: Verfügbarkeit             | Wartung überschneidet eine Buchung, Ressource gestört oder erholt.              |
-| Reservierungen: Übergabe                  | Übergabe-Erinnerungen und Hinweise bei Überschreitung.                          |
-| Reservierungen: Starts trotz Reservierung | Wartende oder Verwaltende haben während einer Buchung gestartet.                |
+| Kategorie                                 | Enthält                                                                                                    |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Reservierungen: meine Buchungen           | Bestätigungen, Änderungen, Stornierungen, vorzeitige Enden, Nichterscheinen.                               |
+| Reservierungen: Genehmigungen             | Neue ausstehende Buchungen und gewünschte neue Zeiten (Verwaltende), Entscheidungen und Ablauf (Buchende). |
+| Reservierungen: Erinnerungen              | Die 48-Stunden-Frage und die 24-Stunden-Erinnerung.                                                        |
+| Reservierungen: Verfügbarkeit             | Wartung überschneidet eine Buchung, Ressource gestört oder erholt.                                         |
+| Reservierungen: Übergabe                  | Übergabe-Erinnerungen und Hinweise bei Überschreitung.                                                     |
+| Reservierungen: Starts trotz Reservierung | Wartende oder Verwaltende haben während einer Buchung gestartet.                                           |
 
 ## E-Mail-Vorlagen
 
@@ -110,17 +112,21 @@ Jede E-Mail des Plugins ist eine **E-Mail-Vorlage**, die Sie wie die E-Mails des
 **Einstellungen → E-Mail → Vorlagen**. Die Vorlagen des Plugins stehen nach den Systemvorlagen und sind mit „Plugin:
 reservations“ gekennzeichnet:
 
-| Vorlage                                                                                                                                                             | Gesendet, wenn                                                                                                                   |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| Reservierungsanfrage wartet auf Genehmigung                                                                                                                         | Eine Buchung wartet auf Genehmigung (an die Verwaltenden).                                                                       |
-| Reservierung bestätigt                                                                                                                                              | Eine Buchung bestätigt oder genehmigt wurde, mit den Check-in-Regeln.                                                            |
-| Reservierung abgelehnt / Reservierungsanfrage abgelaufen                                                                                                            | Eine Anfrage abgelehnt wurde oder bis zu ihrem Beginn niemand entschied.                                                         |
-| Reservierung von Verwaltung storniert / Laufende Reservierung vorzeitig beendet / Reservierung entfernt (Reservierungen deaktiviert oder Maschinenplätze reduziert) | Verwaltende eine Buchung geändert oder entfernt haben, Reservierungen deaktiviert wurden oder eine Maschine Plätze verloren hat. |
-| Nicht eingecheckt, Reservierung verfallen                                                                                                                           | Eine Buchung als Nichterscheinen freigegeben wurde.                                                                              |
-| Erinnerung 48 Std. vorher: noch benötigt? / Erinnerung 24 Std. vorher                                                                                               | Die Erinnerungen vor einer Buchung.                                                                                              |
-| Wartung betrifft eine Reservierung / Ressource hat ein Problem / Ressource funktioniert wieder                                                                      | Wartung oder der Zustand der Ressource eine Buchung betrifft.                                                                    |
-| Bald reserviert (an die aktuelle Person) / Reservierung begonnen, Ressource noch belegt / Reservierung begonnen, bitte beenden                                      | Übergabe- und Überschreitungshinweise.                                                                                           |
-| Start trotz Reservierung (an die Buchenden / an die Verwaltung)                                                                                                     | Verwaltende während einer Buchung gestartet haben.                                                                               |
+| Vorlage                                                                                                                                                             | Gesendet, wenn                                                                                                                        |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Reservierungsanfrage wartet auf Genehmigung                                                                                                                         | Eine Buchung wartet auf Genehmigung (an die Verwaltenden).                                                                            |
+| Reservierung bestätigt                                                                                                                                              | Eine Buchung bestätigt oder genehmigt wurde, mit den Check-in-Regeln.                                                                 |
+| Reservierung abgelehnt / Reservierungsanfrage abgelaufen                                                                                                            | Eine Anfrage abgelehnt wurde oder bis zu ihrem Beginn niemand entschied.                                                              |
+| Reservierung von Verwaltung storniert / Laufende Reservierung vorzeitig beendet / Reservierung entfernt (Reservierungen deaktiviert oder Maschinenplätze reduziert) | Verwaltende eine Buchung geändert oder entfernt haben, Reservierungen deaktiviert wurden oder eine Maschine Plätze verloren hat.      |
+| Reservierung geändert                                                                                                                                               | Die Zeit einer Buchung hat sich geändert, durch die buchende Person, durch Verwaltende oder durch eine Genehmigung.                   |
+| Änderungsanfrage wartet auf Genehmigung                                                                                                                             | Jemand möchte eine genehmigte Buchung verschieben oder verlängern (an die Verwaltenden).                                              |
+| Gewünschte neue Zeit nicht übernommen                                                                                                                               | Die neue Zeit wurde abgelehnt, niemand entschied rechtzeitig, oder die Maschine hat Plätze verloren. Die Buchung bleibt, wie sie war. |
+| Reservierung selbst storniert / Laufende Reservierung selbst beendet                                                                                                | Die buchende Person hat die Buchung storniert oder beendet, in der Weboberfläche oder am Reader.                                      |
+| Nicht eingecheckt, Reservierung verfallen                                                                                                                           | Eine Buchung als Nichterscheinen freigegeben wurde.                                                                                   |
+| Erinnerung 48 Std. vorher: noch benötigt? / Erinnerung 24 Std. vorher                                                                                               | Die Erinnerungen vor einer Buchung.                                                                                                   |
+| Wartung betrifft eine Reservierung / Ressource hat ein Problem / Ressource funktioniert wieder                                                                      | Wartung oder der Zustand der Ressource eine Buchung betrifft.                                                                         |
+| Bald reserviert (an die aktuelle Person) / Reservierung begonnen, Ressource noch belegt / Reservierung begonnen, bitte beenden                                      | Übergabe- und Überschreitungshinweise.                                                                                                |
+| Start trotz Reservierung (an die Buchenden / an die Verwaltung)                                                                                                     | Verwaltende während einer Buchung gestartet haben.                                                                                    |
 
 - Bearbeiten Sie Betreff und Text im visuellen Editor und die deutschen und englischen Texte im Dialog
   **Übersetzungen**. **Variablen** zeigt, was Sie verwenden können, etwa `{{reservation.when}}` oder
@@ -166,7 +172,8 @@ Start, der normalerweise eine Bestätigung verlangt, wird auf diesem Weg daher a
 ## Audit-Log
 
 Das Plugin schreibt die Audit-Domäne **reservations**: `created`, `approved`, `rejected`, `cancelled`,
-`ended_early`, `no_show`, `expired`, `override_start`, `settings_changed`, `feed_created` und `feed_revoked`. Siehe
+`ended_early`, `no_show`, `expired`, `changed`, `change_requested`, `change_approved`,
+`change_rejected`, `change_withdrawn`, `change_closed`, `override_start`, `settings_changed`, `feed_created` und `feed_revoked`. Siehe
 [Audit-Log](settings/audit-log.md).
 
 ## Betrieb mit einer Instanz

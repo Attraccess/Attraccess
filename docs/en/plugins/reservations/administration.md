@@ -16,18 +16,19 @@
    [Installing Plugins](plugins/installing-plugins.md).
 2. Review and trust the requested permissions:
 
-| Permission           | Used for                                                                           |
-| -------------------- | ---------------------------------------------------------------------------------- |
-| `PLUGIN_STORAGE`     | Its own tables for bookings, settings, calendar feeds and sent notices.            |
-| `ACCESS_HOOKS`       | The pre-start check (block or confirm) and the "keep or free the rest?" question.  |
-| `LISTEN_EVENTS`      | Session start/end, maintenance and health changes (check-in, notices).             |
-| `ACCESS_RESOURCES`   | Read-only checks of who may start or maintain a resource, and maintenance windows. |
-| `READ_USERS`         | Names and languages of holders and managers.                                       |
-| `READ_SETTINGS`      | The public application URL for calendar feed links, and the default language.      |
-| `SEND_NOTIFICATIONS` | In-app, push and email notifications.                                              |
-| `READER_UI`          | Booking notes and follow-up questions on Attractap reader displays.                |
+| Permission           | Used for                                                                                 |
+| -------------------- | ---------------------------------------------------------------------------------------- |
+| `PLUGIN_STORAGE`     | Its own tables for bookings, settings, calendar feeds and sent notices.                  |
+| `ACCESS_HOOKS`       | The pre-start check (block or confirm) and the "keep or free the rest?" question.        |
+| `LISTEN_EVENTS`      | Session start/end, maintenance and health changes (check-in, notices).                   |
+| `ACCESS_RESOURCES`   | Read-only checks of who may start or maintain a resource, and maintenance windows.       |
+| `READ_USERS`         | Names and languages of holders and managers.                                             |
+| `READ_SETTINGS`      | The public application URL for calendar feed links, and the default language.            |
+| `SEND_NOTIFICATIONS` | In-app, push and email notifications.                                                    |
+| `READER_UI`          | Booking notes, follow-up questions and the booking screens on Attractap reader displays. |
 
-3. The plugin needs Attraccess 2.0 or newer.
+3. Version 0.3 of the plugin needs Attraccess 2.1 or newer; an older server refuses to install it. Update the server
+   first. Booking at a reader also needs firmware 2.20.0 or newer on an Attractap Touch.
 
 Email notices need a working [SMTP configuration](setup/smtp-email.md). Without it, in-app and push notifications
 still work.
@@ -37,26 +38,26 @@ still work.
 Open the resource's settings page. The **Reservations** section is shown to users with the **Manage Resources**
 permission (the API also allows the resource's maintainers). Reservations are **disabled** by default.
 
-| Setting                         | Default      | Allowed values / meaning                                                                                    |
-| ------------------------------- | ------------ | ----------------------------------------------------------------------------------------------------------- |
-| Reservations enabled            | off          | Turns the feature on for this resource.                                                                     |
-| Approval required               | off          | New bookings are pending until a manager decides. Applies to managers' own bookings, too.                   |
-| Time step (minutes)             | 15           | 5 to 240, must divide 1440. Start and duration snap to this grid.                                           |
-| Minimum duration (minutes)      | 15           | 1 to 1440, a multiple of the time step.                                                                     |
-| Maximum duration (minutes)      | 240          | 1 to 10080, a multiple of the time step, not below the minimum.                                             |
-| Maximum advance (days)          | 30           | 1 to 730. How far ahead bookings are possible.                                                              |
-| Minimum lead time (minutes)     | 0            | 0 to 10080. The latest a booking can be made before its start. 0 means up to the start (never in the past). |
-| Buffer before / after (minutes) | 0 / 0        | 0 to 1440 each. Kept free around a booking and counted for overlaps.                                        |
-| Active bookings per user        | 3            | 0 to 100 (pending and confirmed with a future end). 0 means unlimited.                                      |
-| Who can book                    | `can-start`  | `can-start`, `managers-only` or `any-user`.                                                                 |
-| Confirmation window (minutes)   | 60           | 0 to 1440. Starting this close before someone else's booking asks for confirmation. 0 means never ask.      |
-| Check-in enabled                | on           | Bookings need a session start to avoid becoming a no show.                                                  |
-| Check-in grace (minutes)        | 15           | 1 to 240. Time after the start until a booking without check-in becomes a no show.                          |
-| Early check-in (minutes)        | 15           | 0 to 240. How long before the start a check-in counts.                                                      |
-| Handover reminder (minutes)     | 15           | 0 to 1440. Notifies users with a running session this long before a reservation starts.                     |
-| Bookable hours                  | empty (24/7) | Per weekday, zero or more ranges `HH:mm-HH:mm`.                                                             |
+| Setting                         | Default      | Allowed values / meaning                                                                                                                                  |
+| ------------------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Reservations enabled            | off          | Turns the feature on for this resource.                                                                                                                   |
+| Approval required               | off          | New bookings are pending until a manager decides. Moving or extending an approved booking needs approval, too. Applies to managers' own bookings as well. |
+| Time step (minutes)             | 15           | 5 to 240, must divide 1440. Start and duration snap to this grid.                                                                                         |
+| Minimum duration (minutes)      | 15           | 1 to 1440, a multiple of the time step.                                                                                                                   |
+| Maximum duration (minutes)      | 240          | 1 to 10080, a multiple of the time step, not below the minimum.                                                                                           |
+| Maximum advance (days)          | 30           | 1 to 730. How far ahead bookings are possible.                                                                                                            |
+| Minimum lead time (minutes)     | 0            | 0 to 10080. The latest a booking can be made before its start. 0 means up to the start (never in the past).                                               |
+| Buffer before / after (minutes) | 0 / 0        | 0 to 1440 each. Kept free around a booking and counted for overlaps.                                                                                      |
+| Active bookings per user        | 3            | 0 to 100 (pending and confirmed with a future end). 0 means unlimited.                                                                                    |
+| Who can book                    | `can-start`  | `can-start`, `managers-only` or `any-user`.                                                                                                               |
+| Confirmation window (minutes)   | 60           | 0 to 1440. Starting this close before someone else's booking asks for confirmation. 0 means never ask.                                                    |
+| Check-in enabled                | on           | Bookings need a session start to avoid becoming a no show.                                                                                                |
+| Check-in grace (minutes)        | 15           | 1 to 240. Time after the start until a booking without check-in becomes a no show.                                                                        |
+| Early check-in (minutes)        | 15           | 0 to 240. How long before the start a check-in counts.                                                                                                    |
+| Handover reminder (minutes)     | 15           | 0 to 1440. Notifies users with a running session this long before a reservation starts.                                                                   |
+| Bookable hours                  | empty (24/7) | Per weekday, zero or more ranges `HH:mm-HH:mm`.                                                                                                           |
 
-Changes affect only **new** bookings; existing bookings are kept. The confirmation window and the check-in rules
+Changes affect only **new** bookings and changes to bookings; existing bookings are kept. The confirmation window and the check-in rules
 always use the current values.
 
 **Manager roles.** Managers of a resource are users with the **Manage Resources** permission plus the maintainers
@@ -93,14 +94,14 @@ saving time is handled.
 Notifications use these categories, which every user can set per channel (in-app, push, email) in their
 notification preferences under the plugin's name:
 
-| Category                   | Contains                                                            |
-| -------------------------- | ------------------------------------------------------------------- |
-| Reservations: my bookings  | Confirmations, cancellations, early ends, no shows.                 |
-| Reservations: approvals    | New pending bookings (managers), decisions and expiry (holders).    |
-| Reservations: reminders    | The 48 hour question and the 24 hour reminder.                      |
-| Reservations: availability | Maintenance overlapping a booking, resource unhealthy or recovered. |
-| Reservations: handover     | Handover reminders and overrun notices.                             |
-| Reservations: overrides    | A maintainer or manager started during a booking.                   |
+| Category                   | Contains                                                                                 |
+| -------------------------- | ---------------------------------------------------------------------------------------- |
+| Reservations: my bookings  | Confirmations, changes, cancellations, early ends, no shows.                             |
+| Reservations: approvals    | New pending bookings and requested new times (managers), decisions and expiry (holders). |
+| Reservations: reminders    | The 48 hour question and the 24 hour reminder.                                           |
+| Reservations: availability | Maintenance overlapping a booking, resource unhealthy or recovered.                      |
+| Reservations: handover     | Handover reminders and overrun notices.                                                  |
+| Reservations: overrides    | A maintainer or manager started during a booking.                                        |
 
 ## Email templates
 
@@ -108,17 +109,21 @@ Every email of the plugin is an **email template** that you edit like the system
 **Settings → Email → Templates**. The plugin's templates are listed after the system templates, marked "Plugin:
 reservations":
 
-| Template                                                                                                                               | Sent when                                                                                        |
-| -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| Booking request awaiting approval                                                                                                      | A booking waits for approval (to the managers).                                                  |
-| Booking confirmed                                                                                                                      | A booking is confirmed or approved, with the check-in rules.                                     |
-| Booking rejected / Booking request expired                                                                                             | A request was rejected, or nobody decided before its start.                                      |
-| Booking cancelled by a manager / Running booking ended early / Booking removed (reservations switched off or machine capacity reduced) | A manager changed or removed a booking, reservations were switched off, or a machine lost slots. |
-| Not checked in, booking released                                                                                                       | A booking was released as a no-show.                                                             |
-| Reminder 48 h before: still needed? / Reminder 24 h before                                                                             | The reminders before a booking.                                                                  |
-| Maintenance affects a booking / Resource has a problem / Resource works again                                                          | Maintenance or the health of the resource affects a booking.                                     |
-| Reserved soon (to the current user) / Booking started, resource still in use / Booking started, please finish                          | Handover and overrun notices.                                                                    |
-| Started during a booking (to the holder / to the managers)                                                                             | A manager started during a booking.                                                              |
+| Template                                                                                                                               | Sent when                                                                                                  |
+| -------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Booking request awaiting approval                                                                                                      | A booking waits for approval (to the managers).                                                            |
+| Booking confirmed                                                                                                                      | A booking is confirmed or approved, with the check-in rules.                                               |
+| Booking rejected / Booking request expired                                                                                             | A request was rejected, or nobody decided before its start.                                                |
+| Booking cancelled by a manager / Running booking ended early / Booking removed (reservations switched off or machine capacity reduced) | A manager changed or removed a booking, reservations were switched off, or a machine lost slots.           |
+| Booking changed                                                                                                                        | The time of a booking changed, by the holder, by a manager or by an approval.                              |
+| Change request awaiting approval                                                                                                       | Somebody wants to move or extend an approved booking (to the managers).                                    |
+| Requested new time not accepted                                                                                                        | The new time was rejected, nobody decided in time, or the machine lost slots. The booking stays as it was. |
+| Booking cancelled by the holder / Running booking ended by the holder                                                                  | The holder cancelled or ended the booking, on the web or at a reader.                                      |
+| Not checked in, booking released                                                                                                       | A booking was released as a no-show.                                                                       |
+| Reminder 48 h before: still needed? / Reminder 24 h before                                                                             | The reminders before a booking.                                                                            |
+| Maintenance affects a booking / Resource has a problem / Resource works again                                                          | Maintenance or the health of the resource affects a booking.                                               |
+| Reserved soon (to the current user) / Booking started, resource still in use / Booking started, please finish                          | Handover and overrun notices.                                                                              |
+| Started during a booking (to the holder / to the managers)                                                                             | A manager started during a booking.                                                                        |
 
 - Edit the subject and the body in the visual editor, and the German and English texts in the **Translations**
   dialog. **Variables** lists what you can use, for example `{{reservation.when}}` or `{{resource.name}}`.
@@ -160,7 +165,8 @@ normally ask for a confirmation is therefore refused on that path.
 ## Audit log
 
 The plugin records the audit domain **reservations**: `created`, `approved`, `rejected`, `cancelled`,
-`ended_early`, `no_show`, `expired`, `override_start`, `settings_changed`, `feed_created` and `feed_revoked`. See
+`ended_early`, `no_show`, `expired`, `changed`, `change_requested`, `change_approved`,
+`change_rejected`, `change_withdrawn`, `change_closed`, `override_start`, `settings_changed`, `feed_created` and `feed_revoked`. See
 [Audit log](settings/audit-log.md).
 
 ## Single-instance operation

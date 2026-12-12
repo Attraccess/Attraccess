@@ -24,7 +24,7 @@ are not enabled, nothing changes.
   module, Attraccess restarts and loads the plugin. See
   [Installing Plugins](plugins/installing-plugins.md#license-missing). Licenses:
   [contact@attraccess.org](mailto:contact@attraccess.org).
-- Attraccess 2.0 or newer.
+- Attraccess 2.1 or newer for version 0.3 of the plugin.
 - Upgrading a 1.x (SQLite) installation does not move the plugin's data: the plugin starts empty on PostgreSQL and
   has to be set up again (see [Moving from SQLite to PostgreSQL](installation/updating.md#moving-from-sqlite-to-postgresql)).
 - The `reservations` plugin, installed as described in [Installing Plugins](plugins/installing-plugins.md). The
@@ -38,14 +38,15 @@ are not enabled, nothing changes.
 - A **Manage reservations** page in the sidebar for resource managers (approvals and all bookings).
 - A **Reservations** section in the resource settings and in the system settings (timezone) for administrators.
 - Attractap readers with a display, which show booking notes and ask follow-up questions (see
-  [Reader Display](attractap/reader-ui.md)).
+  [Reader Display](attractap/reader-ui.md)). On an Attractap Touch with firmware 2.20.0 or newer, members also
+  [book, change and cancel](attractap/using-the-reader.md#reserve-a-machine) there.
 - **Calendar feeds (iCal)** on the user's account page, plus notifications and email links.
 
 ## In this section
 
 | Page                                                                 | For            | Covers                                                                    |
 | -------------------------------------------------------------------- | -------------- | ------------------------------------------------------------------------- |
-| [Using Reservations](plugins/reservations/using-reservations.md)     | Members        | Booking, check-in, approval, start protection, readers, feeds             |
+| [Using Reservations](plugins/reservations/using-reservations.md)     | Members        | Booking, changing, check-in, approval, start protection, readers, feeds   |
 | [Administering Reservations](plugins/reservations/administration.md) | Administrators | Installation, per-resource settings, timezone, email templates, audit log |
 | [Reservations API](plugins/reservations/api.md)                      | Integrators    | REST endpoints and error codes                                            |
 

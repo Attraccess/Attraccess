@@ -26,6 +26,10 @@ all of this is called **Reader display**. Plugin developers find the technical c
   list). The session summary after a stop shows no footer, and so no clock, except while a plugin's question
   (for example keep or free) is open over it. It lets members relate "check in by 21:20" to now. A reader that
   does not know the time yet shows no clock.
+- **Buttons and screens:** a plugin can put buttons on the resource page, below Start and Stop, and open its own
+  screens, for example to [reserve a machine](attractap/using-the-reader.md#reserve-a-machine). They appear only while
+  a card is signed in. The server draws every screen and checks every tap, so a screen that is out of date cannot do
+  anything that is no longer allowed. Signing out closes it.
 - **Confirmation before a start:** the reader shows the plugin's question, for example "This machine is reserved
   at 14:00. Start anyway?", with **Cancel** and **Start**. Cancelling, or waiting until the question disappears
   (after about a minute), starts nothing; the reader returns to the resource. On the web app the same question
@@ -62,11 +66,11 @@ limit still wins over a faster one ranked lower. The alert **Conflicting reader 
 
 ## Which readers can show what
 
-| Reader                            | Notes on screen | Footer clock and lock-screen status | Confirmation before a start             | Refused start    | Question after a stop |
-| --------------------------------- | --------------- | ----------------------------------- | --------------------------------------- | ---------------- | --------------------- |
-| Attractap Touch, current firmware | yes             | yes                                 | on screen                               | reason on screen | yes                   |
-| Attractap Lite (LEDs only)        | no              | no                                  | second card tap, if allowed (see below) | red flash        | no (default answer)   |
-| Attractap Touch, older firmware   | no              | no                                  | no (see below)                          | generic error    | no (default answer)   |
+| Reader                            | Notes on screen | Buttons and screens | Footer clock and lock-screen status | Confirmation before a start             | Refused start    | Question after a stop |
+| --------------------------------- | --------------- | ------------------- | ----------------------------------- | --------------------------------------- | ---------------- | --------------------- |
+| Attractap Touch, current firmware | yes             | yes, from 2.20.0    | yes                                 | on screen                               | reason on screen | yes                   |
+| Attractap Lite (LEDs only)        | no              | no                  | no                                  | second card tap, if allowed (see below) | red flash        | no (default answer)   |
+| Attractap Touch, older firmware   | no              | no                  | no                                  | no (see below)                          | generic error    | no (default answer)   |
 
 The footer clock and the lock-screen status need an Attractap Touch with current firmware. Lite has no screen, and
 older firmware shows neither.
@@ -95,11 +99,11 @@ cannot control LEDs or sounds directly.
 
 - **Resource settings → Reader display:**
   - **Readers without a screen**, see above.
-  - Per plugin: **Show widgets on readers** (the plugin's notes on this resource) and **If the plugin's check
+  - Per plugin: **Show widgets on readers** (the plugin's notes, buttons and screens on this resource) and **If the plugin's check
     fails**. "Block the start" (recommended) keeps the machine closed while the plugin cannot check a start.
     "Allow the start" lets people start anyway; every such start is written to the audit log.
-- **Reader editor → Reader display tab:** **Show plugin widgets on this reader**. Notes appear only when both this
-  switch and the resource's switch are on. This tab saves immediately, not with the editor's Save button.
+- **Reader editor → Reader display tab:** **Show plugin widgets on this reader**. Notes, buttons and
+  screens appear only when both this switch and the resource's switch are on. This tab saves immediately, not with the editor's Save button.
 - The same tab lists **what plugins show on this reader**, per plugin and resource: **Shown**, **Shown as plain
   text** (the reader cannot show the plugin's layout and shows its text instead) or **Not shown** with the reason,
   for example "no room left on the reader's screen" or "the reader rejected it".

@@ -1,8 +1,8 @@
 {
   "name": "@attraccess-example/plugin-reader-ui",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
-  "description": "Working Attraccess npm plugin example: a reader slot widget and a start confirmation step.",
+  "description": "Working Attraccess npm plugin example: a reader slot widget, a button with its own reader screen and a start confirmation step.",
   "license": "AGPL-3.0-only",
   "repository": {
     "type": "git",
@@ -12,7 +12,7 @@
   "homepage": "https://attraccess.org",
   "scripts": {
     "build": "node build.mjs",
-    "pack-test": "pnpm --dir=../.. exec nx run plugins-backend-sdk:build && npm run build && ATTRACCESS_PLUGIN_TEST_HOST_VERSION=2.0.0 node ../../apps/plugins/scripts/verify-packed-plugin.mjs package package.json dist/index.js"
+    "pack-test": "pnpm --dir=../.. exec nx run plugins-backend-sdk:build && npm run build && ATTRACCESS_PLUGIN_TEST_HOST_VERSION=2.1.0 node ../../apps/plugins/scripts/verify-packed-plugin.mjs package package.json dist/index.js"
   },
   "keywords": [
     "attraccess-plugin",
@@ -28,8 +28,8 @@
   },
   "attraccess": {
     "displayName": "Reader UI example",
-    "description": "Example: reader slot widget and start confirmation.",
-    "host": "^2.0.0-0",
+    "description": "Example: reader slot widget, button with its own screen and start confirmation.",
+    "host": "^2.1.0-0",
     "backend": "dist/index.js",
     "permissions": [
       "READER_UI",
