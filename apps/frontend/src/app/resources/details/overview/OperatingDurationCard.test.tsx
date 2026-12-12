@@ -35,12 +35,12 @@ describe('OperatingDurationCard', () => {
     });
   });
 
-  it('shows no notice when tracking is not set up, as it is optional, and keeps a real zero session duration', () => {
+  it('says nothing about tracking that is not set up, as it is optional, and keeps a real zero session duration', () => {
     render(<OperatingDurationCard resourceId={11} />);
     expect(screen.queryByText(/Configure operating and idle signals in Flows/)).not.toBeInTheDocument();
     expect(screen.queryByText('Tracking not configured')).not.toBeInTheDocument();
     expect(useOperatingDuration).toHaveBeenCalledTimes(1);
-    expect(screen.getAllByText('Unavailable')).toHaveLength(2);
+    expect(screen.queryByText('Unavailable')).not.toBeInTheDocument();
     // machine hours with a session and person hours
     expect(screen.getAllByText('0:00:00')).toHaveLength(2);
     expect(screen.queryByRole('link')).not.toBeInTheDocument();

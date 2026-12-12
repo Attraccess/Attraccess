@@ -20,6 +20,8 @@ export function QrScannerModal({ isOpen, onOpenChange, title, onScan, ...scanner
         <QrScanner
           {...scanner}
           onScan={(text) => {
+            // Dismissed in the moment a code was found, while the dialog still fades out.
+            if (!isOpen) return;
             onOpenChange(false);
             onScan(text);
           }}

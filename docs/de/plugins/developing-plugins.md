@@ -1721,7 +1721,8 @@ QR-Codes scannst du mit `QrScannerModal` (oder `QrScanner` innerhalb einer Seite
 Er zeigt die Kamera, lässt den Benutzer eine auswählen und umrandet jeden Code im
 Bild. `findProblem` gibt null für einen brauchbaren Code zurück (grüner Rahmen, dann
 `onScan`), sonst in wenigen Worten den Grund (roter Rahmen mit diesem Text; das
-Scannen geht weiter).
+Scannen geht weiter). Attraccess 2.0.0 bis 2.0.2 haben den Scanner nicht: Verlange
+ein späteres Release, oder prüfe `typeof QrScanner` und biete dort einen anderen Weg an.
 
 ```tsx
 <QrScannerModal
@@ -1890,7 +1891,7 @@ Die Exporte `StandardModal` und `StandardDrawer` aus
 Komponenten); importiere sie aus `@attraccess/plugins-frontend-ui`.
 
 Jeder Host ab Attraccess 2.0 und `@attraccess/plugins-frontend-ui` 2.0 enthalten
-diese Komponenten; das Minimum `2.0.0-0`, das ein Plugin mit SDK 2.0 ohnehin
+diese Komponenten, sofern oben nichts anderes steht; das Minimum `2.0.0-0`, das ein Plugin mit SDK 2.0 ohnehin
 deklariert, genügt also. Für Komponenten aus einem späteren Release hebe
 `attraccess.host`, `attraccessVersion.min` und die Peer-Abhängigkeit entsprechend an.
 

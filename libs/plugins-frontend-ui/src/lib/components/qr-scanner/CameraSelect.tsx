@@ -12,7 +12,13 @@ export function CameraSelect({
   cameras,
   selectedId,
   onSelect,
-}: Readonly<{ cameras: Camera[]; selectedId: string | null; onSelect: (id: string) => void }>) {
+  isDisabled,
+}: Readonly<{
+  cameras: Camera[];
+  selectedId: string | null;
+  onSelect: (id: string) => void;
+  isDisabled: boolean;
+}>) {
   const { t } = useTranslations({ en, de });
   if (cameras.length < 2) return null;
   const named = cameras.map(({ id, label }, index) => ({
@@ -23,6 +29,7 @@ export function CameraSelect({
     <Select
       value={selectedId}
       onChange={(id) => id !== null && onSelect(String(id))}
+      isDisabled={isDisabled}
       className="w-full"
       data-cy="qr-scanner-camera"
     >

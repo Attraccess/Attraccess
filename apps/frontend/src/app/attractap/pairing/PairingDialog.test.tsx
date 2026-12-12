@@ -100,6 +100,7 @@ vi.mock('../../../components/select', () => ({
     return null;
   },
 }));
+
 function setSecureContext(value: boolean) {
   Object.defineProperty(window, 'isSecureContext', { value, configurable: true });
 }

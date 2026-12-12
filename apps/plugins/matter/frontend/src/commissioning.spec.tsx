@@ -25,12 +25,15 @@ interface ScannerProps {
   fallbackHint: string;
   onScan: (text: string) => void;
 }
-const scanner = vi.hoisted(() => ({ props: undefined as ScannerProps | undefined }));
+const scanner = vi.hoisted(() => ({ props: undefined as ScannerProps | undefined, inHost: true }));
 vi.mock('@attraccess/plugins-frontend-ui', async (original) => ({
   ...(await original<object>()),
-  QrScanner: (props: ScannerProps) => {
-    scanner.props = props;
-    return <p data-cy="matter-camera">{props.fallbackHint}</p>;
+  get QrScanner() {
+    if (!scanner.inHost) return undefined;
+    return (props: ScannerProps) => {
+      scanner.props = props;
+      return <p data-cy="matter-camera">{props.fallbackHint}</p>;
+    };
   },
 }));
 vi.mock('./api', () => api);
@@ -186,6 +189,17 @@ describe('the code step: every input form leads to the same request', () => {
   });
 
   describe('camera', () => {
+    afterEach(() => {
+      scanner.inHost = true;
+    });
+
+    it('offers only a photo and typing in a host without the scanner', async () => {
+      scanner.inHost = false;
+      await openCodeStep();
+      expect(screen.queryByTestId('matter-code-source-camera')).toBeNull();
+      expect(screen.getByTestId('matter-code-source-image')).toBeInTheDocument();
+    });
+
     const openCamera = async () => {
       const user = await openCodeStep();
       await user.click(screen.getByTestId('matter-code-source-camera'));

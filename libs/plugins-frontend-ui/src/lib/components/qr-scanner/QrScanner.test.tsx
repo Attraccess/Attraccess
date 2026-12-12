@@ -5,7 +5,7 @@ import { QrScanner } from './QrScanner';
 import { QrScannerModal } from './QrScannerModal';
 import type { FoundCode } from './types';
 
-const decoder = vi.hoisted(() => ({ decodeFrame: vi.fn() }));
+const decoder = vi.hoisted(() => ({ decodeFrame: vi.fn(), prepareDecoder: vi.fn() }));
 vi.mock('./decodeFrame', () => decoder);
 
 const REMEMBERED = 'attraccess.qr-scanner.camera';
@@ -40,6 +40,7 @@ beforeEach(() => {
   ];
   getUserMedia.mockImplementation(async () => cameraStream({ deviceId: 'front' }));
   decoder.decodeFrame.mockResolvedValue([]);
+  decoder.prepareDecoder.mockResolvedValue(undefined);
   vi.stubGlobal('isSecureContext', true);
   Object.defineProperty(navigator, 'mediaDevices', {
     configurable: true,
@@ -187,7 +188,9 @@ describe('QrScanner', () => {
   ])('explains %s, offers the fallback and can try again', async (name, title) => {
     getUserMedia.mockRejectedValueOnce(Object.assign(new Error('x'), { name }));
     render(<QrScanner onScan={vi.fn()} fallbackHint="Type the code instead." />);
-    expect(await screen.findByText(title)).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(title));
+    // Once for everybody, once for screen readers.
+    expect(screen.getAllByText(title)).toHaveLength(2);
     expect(screen.getByText(/Type the code instead\.$/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
@@ -198,7 +201,7 @@ describe('QrScanner', () => {
   it('says so without a secure context, where trying again cannot help', async () => {
     vi.stubGlobal('isSecureContext', false);
     render(<QrScanner onScan={vi.fn()} />);
-    expect(await screen.findByText('The camera cannot be used here')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('The camera cannot be used here'));
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
     expect(getUserMedia).not.toHaveBeenCalled();
   });
@@ -207,11 +210,28 @@ describe('QrScanner', () => {
     render(<QrScanner onScan={vi.fn()} />);
     await waitFor(() => expect(decoder.decodeFrame).toHaveBeenCalled());
     act(() => void track.dispatchEvent(new Event('ended')));
-    expect(await screen.findByText('Camera not available')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Camera not available'));
 
-    decoder.decodeFrame.mockRejectedValue(new Error('offline'));
+    decoder.prepareDecoder.mockRejectedValue(new Error('offline'));
+    stop.mockClear();
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
-    expect(await screen.findByText('The scanner could not be loaded')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('The scanner could not be loaded'));
+    // Nobody looks at the picture any more: the camera light must go out.
+    expect(stop).toHaveBeenCalled();
+  });
+
+  it('goes on after a frame that cannot be decoded, and gives up when none can', async () => {
+    decoder.decodeFrame.mockRejectedValueOnce(new Error('bad frame')).mockResolvedValue([code('yes')]);
+    const onScan = vi.fn();
+    const { unmount } = render(<QrScanner onScan={onScan} />);
+    await waitFor(() => expect(onScan).toHaveBeenCalledWith('yes'));
+    unmount();
+
+    decoder.decodeFrame.mockRejectedValue(new Error('broken'));
+    render(<QrScanner onScan={vi.fn()} />);
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('The scanner could not be loaded'), {
+      timeout: 4000,
+    });
   });
 
   it('switches the camera off when it closes, also while it is still starting', async () => {
@@ -237,5 +257,15 @@ describe('QrScannerModal', () => {
     expect(screen.getByRole('dialog', { name: 'Scan it' })).toBeInTheDocument();
     await waitFor(() => expect(onScan).toHaveBeenCalledWith('yes'));
     expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it('drops a code that was found in the moment the person closed it', async () => {
+    decoder.decodeFrame.mockResolvedValue([code('yes')]);
+    const onScan = vi.fn();
+    const { rerender } = render(<QrScannerModal isOpen title="Scan it" onOpenChange={vi.fn()} onScan={onScan} />);
+    await waitFor(() => expect(usable()).toHaveLength(1));
+    rerender(<QrScannerModal isOpen={false} title="Scan it" onOpenChange={vi.fn()} onScan={onScan} />);
+    await new Promise((resolve) => setTimeout(resolve, 800));
+    expect(onScan).not.toHaveBeenCalled();
   });
 });

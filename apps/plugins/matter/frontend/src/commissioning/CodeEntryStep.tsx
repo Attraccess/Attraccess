@@ -10,6 +10,9 @@ import { StepHeading } from './StepHeading';
 const SOURCES = ['camera', 'image', 'type'] as const;
 type Source = (typeof SOURCES)[number];
 
+/** The scanner comes from the host, and Attraccess 2.0.0 to 2.0.2 do not have it: there a photo or typing must do. */
+const isOffered = (source: Source) => source !== 'camera' || typeof QrScanner === 'function';
+
 /**
  * Step 1: the setup code from the camera, a picture or the keyboard. Every source ends in the same field, so every form
  * leads to the same request. A scanned or uploaded code that checks out starts at once, without another click. The code is checked locally first (check digit, `MT:` format) and an invalid code never
@@ -69,7 +72,7 @@ export function CodeEntryStep({
         </StatusAlert>
       )}
       <div className="mt:flex mt:flex-wrap mt:gap-2" role="group" aria-label={t('commissioning.code.sources')}>
-        {SOURCES.map((entry) => (
+        {SOURCES.filter(isOffered).map((entry) => (
           <Button
             key={entry}
             size="sm"

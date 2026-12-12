@@ -21,13 +21,19 @@ async function loadDecoder(): Promise<Decoder> {
   return reader;
 }
 
-/** Every readable QR code in a picture. Runs in memory: nothing is recorded or sent. Rejects when ZXing cannot load. */
-export async function decodeFrame(image: ImageData): Promise<FoundCode[]> {
+/** Loads ZXing once. Rejects when it cannot load; the next call then tries again. */
+export function prepareDecoder(): Promise<Decoder> {
   decoder ??= loadDecoder().catch((error: unknown) => {
     decoder = undefined;
     throw error;
   });
-  const results = await (await decoder).readBarcodes(image, { formats: ['QRCode'] });
+  return decoder;
+}
+
+/** Every readable QR code in a picture. Runs in memory: nothing is recorded or sent. */
+export async function decodeFrame(image: ImageData): Promise<FoundCode[]> {
+  const { readBarcodes } = await prepareDecoder();
+  const results = await readBarcodes(image, { formats: ['QRCode'] });
   return results
     .filter((result) => result.isValid && result.text !== '')
     .map(({ text, position }) => ({

@@ -38,13 +38,13 @@ const distanceToCenter = ({ corners }: FoundCode, { width, height }: FrameSize) 
  */
 export function QrScanner({ onScan, findProblem, fallbackHint }: Readonly<QrScannerProps>) {
   const { t } = useTranslations({ en, de });
-  const camera = useCamera();
   const video = useRef<HTMLVideoElement>(null);
   const lastSeen = useRef(0);
   const [frame, setFrame] = useState<FrameSize>({ width: 4, height: 3 });
   const [codes, setCodes] = useState<JudgedCode[]>([]);
   const [accepted, setAccepted] = useState<string | null>(null);
   const [decoderFailed, setDecoderFailed] = useState(false);
+  const camera = useCamera(!decoderFailed);
 
   const problem = decoderFailed ? 'decoder' : camera.problem;
   const playing = camera.stream !== null && problem === null;
@@ -89,6 +89,7 @@ export function QrScanner({ onScan, findProblem, fallbackHint }: Readonly<QrScan
   }, [accepted]);
 
   const reason = codes.find((code) => code.problem !== null)?.problem ?? '';
+  const status = accepted === null ? reason : t('found');
 
   return (
     <div className="flex w-full flex-col gap-3" data-cy="qr-scanner">
@@ -143,9 +144,14 @@ export function QrScanner({ onScan, findProblem, fallbackHint }: Readonly<QrScan
         </>
       )}
       <p role="status" className="sr-only">
-        {accepted === null ? reason : t('found')}
+        {problem ? t(`problem.${problem}.title`) : status}
       </p>
-      <CameraSelect cameras={camera.cameras} selectedId={camera.cameraId} onSelect={camera.choose} />
+      <CameraSelect
+        cameras={camera.cameras}
+        selectedId={camera.cameraId}
+        onSelect={camera.choose}
+        isDisabled={accepted !== null || decoderFailed}
+      />
     </div>
   );
 }

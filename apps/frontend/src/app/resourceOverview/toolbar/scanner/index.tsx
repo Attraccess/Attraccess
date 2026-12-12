@@ -5,6 +5,15 @@ import { useNavigate } from 'react-router-dom';
 import de from './de.json';
 import en from './en.json';
 
+/** Null when the text is no address. Not `URL.canParse`, which Safari 16 does not have. */
+function originOf(text: string): string | null {
+  try {
+    return new URL(text).origin;
+  } catch {
+    return null;
+  }
+}
+
 interface Props {
   children: (open: () => void) => ReactNode;
 }
@@ -16,8 +25,9 @@ export function ResourceScanner({ children }: Readonly<Props>) {
   const { t } = useTranslations({ de, en });
 
   const findProblem = (text: string) => {
-    if (!URL.canParse(text)) return t('problem.unknown');
-    return new URL(text).origin === window.location.origin ? null : t('problem.otherAddress');
+    const origin = originOf(text);
+    if (origin === null) return t('problem.unknown');
+    return origin === window.location.origin ? null : t('problem.otherAddress');
   };
 
   return (

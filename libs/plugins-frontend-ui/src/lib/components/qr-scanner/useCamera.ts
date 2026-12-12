@@ -52,10 +52,10 @@ function constraintsFor(cameraId: string | null): MediaStreamConstraints {
 const stopAll = (stream: MediaStream | null) => stream?.getTracks().forEach((track) => track.stop());
 
 /**
- * Opens a camera while mounted and lists the others. Starts with the camera the person chose last in this browser,
- * otherwise with the one facing away from them. The camera is switched off on unmount and before another one opens.
+ * Opens a camera while `enabled` and lists the others. Starts with the camera the person chose last in this browser,
+ * otherwise with the one facing away from them. The camera is switched off on unmount, when no longer enabled, and before another one opens.
  */
-export function useCamera() {
+export function useCamera(enabled: boolean) {
   const [wanted, setWanted] = useState(rememberedCamera);
   const [attempt, setAttempt] = useState(0);
   const [stream, setStream] = useState<MediaStream | null>(null);
@@ -63,6 +63,7 @@ export function useCamera() {
   const [problem, setProblem] = useState<CameraProblem | null>(null);
 
   useEffect(() => {
+    if (!enabled) return;
     const media = navigator.mediaDevices as MediaDevices | undefined;
     if (!globalThis.isSecureContext || !media) {
       setProblem('insecure');
@@ -115,7 +116,7 @@ export function useCamera() {
       stopAll(opened);
       setStream(null);
     };
-  }, [wanted, attempt]);
+  }, [enabled, wanted, attempt]);
 
   const settings = stream?.getVideoTracks()[0]?.getSettings();
   return {
