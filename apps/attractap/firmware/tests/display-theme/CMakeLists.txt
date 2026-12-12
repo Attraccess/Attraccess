@@ -85,6 +85,8 @@ add_executable(display-theme-host
     "${FIRMWARE_DIR}/src/display/screens/maintenance/maintenanceReasonScreen.cpp"
     "${FIRMWARE_DIR}/src/display/screens/resourceDetails/resourceDetailsMaintenance.cpp"
     "${FIRMWARE_DIR}/src/display/screens/topUp/topUpScreen.cpp"
+    "${FIRMWARE_DIR}/src/display/screens/resourceDetails/resourceDetailsBilling.cpp"
+    "${FIRMWARE_DIR}/src/display/shared/billingText.cpp"
     "${FIRMWARE_DIR}/src/display/shared/buttonError.cpp"
     "${FIRMWARE_DIR}/src/bt_setup/bt_setup.cpp"
     "${FIRMWARE_DIR}/src/display/screens/resourceDetails/resourceDetailsActionFeedback.cpp"
