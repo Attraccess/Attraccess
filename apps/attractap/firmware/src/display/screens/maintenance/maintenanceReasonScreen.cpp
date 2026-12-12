@@ -43,9 +43,11 @@ void MaintenanceReasonScreen::build()
     lv_obj_set_style_text_color(resource, DisplayTheme::muted(), LV_PART_MAIN);
 
     textArea = TextEditor::createTextArea(screen);
-    lv_textarea_set_max_length(textArea, MaxCharacters);
     FirmwareI18n::setPlaceholder(textArea, config.placeholder);
+    // The limit comes after the text: with a limit LVGL inserts a text character by character, which froze the reader
+    // for seconds with a long problem report. The callers keep the initial text within the limit.
     lv_textarea_set_text(textArea, config.initialText.c_str());
+    lv_textarea_set_max_length(textArea, MaxCharacters);
     lv_obj_add_event_cb(textArea, [](lv_event_t *e) {
         static_cast<MaintenanceReasonScreen *>(lv_event_get_user_data(e))->refresh();
     }, LV_EVENT_VALUE_CHANGED, this);

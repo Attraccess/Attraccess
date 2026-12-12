@@ -190,7 +190,7 @@ Die Details zeigen eine gelbe Karte **In Wartung** mit Grund, **Seit** und **Vor
 - Ein langer Grund wird nach drei Zeilen gekürzt. Tippen Sie auf die Karte, um ihn ganz zu lesen.
 - Ist das voraussichtliche Ende vorbei, steht **Überfällig** auf der Karte. Eine Wartung endet nie von selbst; jemand muss sie beenden.
 - Ohne Grund oder Ende steht dort **Kein Grund angegeben** oder **Noch offen**.
-- Bei mehreren Wartungen zugleich zeigt die Karte alle Gründe und das späteste voraussichtliche Ende.
+- Bei mehreren Wartungen zugleich zeigt die Karte alle Gründe und das späteste voraussichtliche Ende oder **Noch offen**, wenn eine davon kein Ende hat.
 - Eine Störung, die ein Gerät meldet, steht in einer eigenen roten Karte **Außer Betrieb**.
 
 > [!IMPORTANT]
@@ -198,7 +198,7 @@ Die Details zeigen eine gelbe Karte **In Wartung** mit Grund, **Seit** und **Vor
 
 ### Eine Maschine verwalten
 
-Dürfen Sie die Wartung einer Maschine verwalten, steht in ihren Details neben dem Namen **Verwalten**. Die Zahl darauf zählt die offenen Problemmeldungen. Das funktioniert mit jeder Karte, mit der Sie sich anmelden können. Starten, Beenden und Problemmeldungen benötigen das Lizenzmodul für Wartung.
+Mit dem Lizenzmodul für Wartung steht in den Details einer Maschine, deren Wartung [Sie verwalten dürfen](resources/maintenance.md#berechtigungen), neben dem Namen **Verwalten**. Die Zahl darauf zählt die offenen Problemmeldungen. Das funktioniert mit jeder Karte, mit der Sie sich anmelden können.
 
 ![Der Bildschirm Verwalten mit den Kacheln Wartung starten und Gemeldete Probleme](../../_media/attractap/manage.png)
 
@@ -267,7 +267,7 @@ Manche Maschinen erlauben es, dass mehrere Personen gleichzeitig arbeiten (siehe
 - Haben Sie eine Sitzung an der Maschine, nennt die Liste Sie (**Du**) und bietet **Stop** an; die Details zeigen **Von dir verwendet** und **Sitzung beenden**. Die Live-Statistiken auf dem Detailbildschirm gelten für Ihre eigene Sitzung.
 - Ressourcenverwalter, Einweiser, Wartende und Aufsichten verlängern und beenden die Sitzungen anderer Personen auf einer eigenen Seite (siehe [unten](#sitzungen-anderer-personen-verwalten)).
 - Der Sperrbildschirm zeigt, wer die Maschine nutzt, und die Zahl der belegten Plätze (**Alex, Sam · 2/3**), bei voller Maschine **Voll** statt der Zahl.
-- Ist die Maschine in Wartung oder meldet sie ein Problem, zeigen die Liste und der Sperrbildschirm **In Wartung** oder **Außer Betrieb** statt der Namen und der Zahl, auch während Sitzungen laufen. Wartung hat Vorrang. Ihr eigenes **Stop** bleibt verfügbar. Leser mit einer Firmware vor 2.18.0 zeigen weiterhin die Namen.
+- Ist die Maschine in Wartung oder meldet sie ein Problem, zeigen die Liste und der Sperrbildschirm **In Wartung** (mit dem voraussichtlichen Ende) oder **Außer Betrieb** statt der Namen und der Zahl, auch während Sitzungen laufen. Wartung hat Vorrang. Ihr eigenes **Stop** bleibt verfügbar. Leser mit einer Firmware vor 2.18.0 zeigen weiterhin die Namen.
 
 An Maschinen mit einem Limit von 1 arbeitet der Leser wie in den Abschnitten oben beschrieben, einschließlich Übernahme und Beenden der Sitzung einer anderen Person. Wurde das Limit auf 1 gesenkt, während mehrere Sitzungen laufen, behandelt der Leser sie wie eine gemeinsam genutzte Maschine, damit jede Sitzung beendet werden kann.
 

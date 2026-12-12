@@ -242,7 +242,23 @@ describe('AttractapMaintenanceHandler', () => {
       expect(await ask('handleStart', { reportId: 3 })).toMatchObject({ error: 'MAINTENANCE_REPORT_RESOLVED' });
       converted.resolvedByUser.id = MANAGER;
       expect(await ask('handleStart', { reportId: 3 })).toMatchObject({ success: true });
+      // The repetition can also meet the maintenance before the report.
+      requests.resolveRequest.mockRejectedValue(new MaintenanceAlreadyActiveError());
+      expect(await ask('handleStart', { reportId: 3 })).toMatchObject({ success: true });
+      requests.getRequestById.mockResolvedValue(report());
+      expect(await ask('handleStart', { reportId: 3 })).toMatchObject({ error: 'MAINTENANCE_ALREADY_ACTIVE' });
     });
+  });
+
+  it.each<[keyof AttractapMaintenanceHandler, string]>([
+    ['handleStart', 'reportId'],
+    ['handleFinish', 'maintenanceId'],
+    ['handleReport', 'reportId'],
+    ['handleDismissReport', 'reportId'],
+    ['handleClearFault', 'faultId'],
+  ])('%s refuses an id the database cannot hold', async (method, key) => {
+    expect(await ask(method, { [key]: 2 ** 31 })).toMatchObject({ error: 'INVALID_PARAMS' });
+    changes().forEach((change) => expect(change).not.toHaveBeenCalled());
   });
 
   describe('finish', () => {
@@ -333,6 +349,14 @@ describe('AttractapMaintenanceHandler', () => {
       health.listForResource.mockResolvedValueOnce([fault(1), fault(2)]).mockResolvedValue([fault(2)]);
       expect(await ask('handleClearFault', { faultId: 1 })).toMatchObject({ success: true, remainingFaults: 1 });
       expect(health.clearEntry).toHaveBeenCalledWith(RESOURCE, 1, { id: MANAGER, authenticationMethod: null });
+    });
+
+    it('names a fault without a reason in the language of the person', async () => {
+      health.listForResource.mockResolvedValue([fault(1, { reason: null }), fault(2)]);
+      expect(await ask('handleDetails')).toMatchObject({ faults: [{ text: 'Extraction: Störung' }, {}] });
+      expect(await ask('handleClearFault', { faultId: 2 })).toMatchObject({ firstFault: 'Extraction: Störung' });
+      user.locale = 'en';
+      expect(await ask('handleDetails')).toMatchObject({ faults: [{ text: 'Extraction: Unhealthy' }, {}] });
     });
 
     it.each([

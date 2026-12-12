@@ -259,6 +259,7 @@ private:
     void sendMaintenanceFinish(uint32_t maintenanceId);
     // Problem reports and faults, application_manage_reports.cpp
     void openReports(uint32_t page = 1);
+    void loadReports(uint32_t page, bool refresh);
     void openReport(uint32_t reportId, std::function<void()> onBack);
     void showReport();
     void askToDismissReport();

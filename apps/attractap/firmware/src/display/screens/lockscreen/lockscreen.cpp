@@ -280,7 +280,7 @@ void Lockscreen::updateUsageInfo()
     if (this->status == API::ResourceStatus::Maintenance)
     {
         FirmwareI18n::setLabel(this->usageInfoLabel, this->maintenance.count
-                                                           ? MaintenanceText::statusLine(this->maintenance)
+                                                           ? MaintenanceText::statusLineFor(this->maintenance, this->usageInfoLabel)
                                                            : FirmwareI18n::Text(FirmwareI18n::Message::UnderMaintenance));
         lv_obj_set_style_text_color(this->usageInfoLabel, DisplayTheme::warning(), LV_PART_MAIN | LV_STATE_DEFAULT);
     }

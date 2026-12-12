@@ -185,11 +185,16 @@ export async function sendResourceListToSockets(
   const activeMaintenances = anyShowsMaintenance
     ? await context.resourceMaintenanceService.getActiveMaintenances([...activeMaintenanceIds])
     : [];
-  const withMaintenance = <T extends { id: number }>(listed: T[], language: ReaderClock['language']) => {
+  const withMaintenance = <T extends { id: number; healthReason: string }>(
+    listed: T[],
+    language: ReaderClock['language'],
+  ) => {
     const clock = { now: new Date(), offsetMinutes, language };
-    return listed.map((resource) => {
+    return listed.map((entry) => {
+      const faults = (healthMap.get(entry.id) ?? []).filter((fault) => fault.status === ResourceHealthStatus.UNHEALTHY);
+      const resource = { ...entry, healthReason: context.buildHealthReason(faults, language) };
       const maintenance = listedMaintenance(
-        activeMaintenances.filter((entry) => entry.resourceId === resource.id),
+        activeMaintenances.filter((active) => active.resourceId === entry.id),
         clock,
       );
       return maintenance ? { ...resource, maintenance } : resource;
@@ -307,7 +312,7 @@ export async function sendResourceListToSockets(
     };
   };
   const signedOutPayload = async (showsMaintenance: boolean) =>
-    showsMaintenance && activeMaintenances.length > 0
+    showsMaintenance
       ? {
           ...resourceListPayload,
           resources: withMaintenance(resourceListPayload.resources, await context.readerLanguage()),

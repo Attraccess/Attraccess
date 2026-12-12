@@ -65,6 +65,9 @@ void Application::refreshManage() {
   if (resource && Display::isActive(&Display::manageTextScreen) && this->manageReport.id != 0 && this->manageRequest.id == 0 &&
       this->manageReportInMaintenance != resource->isUnderMaintenance)
     this->showReport();
+  if (resource && this->manageReportsPage != 0 && this->manageRequest.id == 0 && Display::isActive(&Display::manageListScreen) &&
+      maintains(resource) && resource->maintenanceManagement.openReports != this->manageReportsOpen)
+    this->loadReports(this->manageReportsPage, true);
   if (!Display::isActive(&Display::manageScreen)) return;
   if (this->manageOpenedAsMaintainer && !maintains(resource)) {
     this->beeper.errorBeep();
@@ -115,6 +118,7 @@ void Application::forgetManage() {
   this->manageDetails = {};
   this->manageReport = {};
   this->manageReportBack = nullptr;
+  this->manageReportsPage = 0;
   Display::resourceDetailsScreen.setFaults(0, {});
 }
 

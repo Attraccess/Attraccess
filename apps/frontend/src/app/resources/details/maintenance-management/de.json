@@ -34,6 +34,14 @@
         "message": "Die Wartung endet jetzt. Das erwartete Ende wird durch den aktuellen Zeitpunkt ersetzt.",
         "cancel": "Abbrechen",
         "confirm": "Als erledigt markieren"
+      },
+      "alreadyFinished": {
+        "title": "Schon beendet",
+        "description": "Jemand anderes hat die Wartung beendet."
+      },
+      "error": {
+        "offline": "Der Server ist nicht erreichbar. Bitte Verbindung prüfen und erneut versuchen.",
+        "failed": "Die Wartung konnte nicht beendet werden. Bitte erneut versuchen."
       }
     }
   },

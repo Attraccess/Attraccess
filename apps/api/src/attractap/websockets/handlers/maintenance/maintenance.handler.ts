@@ -26,6 +26,7 @@ import { ResourceActionGuard } from '../resource-action.guard';
 import { CardSessionService } from '../ui/card-session.service';
 import { StartReaderMaintenanceDto } from './start-reader-maintenance.dto';
 import {
+  MAX_DATABASE_ID,
   MAX_READER_TEXT_CHARS,
   detailedFault,
   detailedMaintenance,
@@ -50,7 +51,9 @@ export const REPEATED_ACTION_WINDOW_MS = 2 * 60_000;
 const isRecent = (at: Date | string | null | undefined): boolean =>
   at != null && Date.now() - new Date(at).getTime() <= REPEATED_ACTION_WINDOW_MS;
 
-const isId = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) > 0;
+const isPositiveInteger = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) > 0;
+
+const isId = (value: unknown): value is number => isPositiveInteger(value) && value <= MAX_DATABASE_ID;
 
 /** An error answer of the reader protocol. */
 class Refusal extends Error {}
@@ -158,7 +161,8 @@ export class AttractapMaintenanceHandler {
 
   public handleFinish(socket: AuthenticatedWebSocket, data: AttractapEvent['data']) {
     const type = AttractapEventType.FINISH_MAINTENANCE;
-    return this.handle(socket, data, type, { manage: true, license: true }, async ({ resourceId, userId, payload }) => {
+    return this.handle(socket, data, type, { manage: true, license: true }, async (request) => {
+      const { resourceId, userId, payload } = request;
       const { maintenanceId } = payload;
       if (!isId(maintenanceId)) throw new Refusal('INVALID_PARAMS');
       const maintenance = await this.maintenances.getMaintenanceById(maintenanceId);
@@ -170,7 +174,7 @@ export class AttractapMaintenanceHandler {
         const finished = await this.maintenances.getMaintenanceById(maintenanceId);
         if (finished.completedByUser?.id !== userId || !isRecent(finished.completedAt)) throw error;
       }
-      return this.stillBlocking(resourceId);
+      return this.stillBlocking(request);
     });
   }
 
@@ -220,25 +224,20 @@ export class AttractapMaintenanceHandler {
   /** Needs no license, as on the web. */
   public handleClearFault(socket: AuthenticatedWebSocket, data: AttractapEvent['data']) {
     const type = AttractapEventType.CLEAR_RESOURCE_FAULT;
-    return this.handle(
-      socket,
-      data,
-      type,
-      { manage: true, license: false },
-      async ({ resourceId, userId, payload }) => {
-        const { faultId } = payload;
-        if (!isId(faultId)) throw new Refusal('INVALID_PARAMS');
-        // A subsystem that reported itself healthy again keeps its entry: that is no fault any more.
-        if (!(await this.faultsOf(resourceId)).some((fault) => fault.id === faultId))
-          throw new Refusal('FAULT_NOT_FOUND');
-        try {
-          await this.health.clearEntry(resourceId, faultId, { id: userId, authenticationMethod: null });
-        } catch (error) {
-          throw error instanceof NotFoundException ? new Refusal('FAULT_NOT_FOUND') : error;
-        }
-        return this.stillBlocking(resourceId);
-      },
-    );
+    return this.handle(socket, data, type, { manage: true, license: false }, async (request) => {
+      const { resourceId, userId, payload } = request;
+      const { faultId } = payload;
+      if (!isId(faultId)) throw new Refusal('INVALID_PARAMS');
+      // A subsystem that reported itself healthy again keeps its entry: that is no fault any more.
+      if (!(await this.faultsOf(resourceId)).some((fault) => fault.id === faultId))
+        throw new Refusal('FAULT_NOT_FOUND');
+      try {
+        await this.health.clearEntry(resourceId, faultId, { id: userId, authenticationMethod: null });
+      } catch (error) {
+        throw error instanceof NotFoundException ? new Refusal('FAULT_NOT_FOUND') : error;
+      }
+      return this.stillBlocking(request);
+    });
   }
 
   /** Checks who asks for what, runs the action and answers its result or an error code; both echo the request id. */
@@ -269,7 +268,9 @@ export class AttractapMaintenanceHandler {
     if (socket.state.verifiedUserId !== userId && result.success) {
       result = { success: true, resourceId };
     }
-    await socket.sendMessage(new AttractapEvent(type, { ...result, ...(isId(requestId) ? { requestId } : {}) }));
+    await socket.sendMessage(
+      new AttractapEvent(type, { ...result, ...(isPositiveInteger(requestId) ? { requestId } : {}) }),
+    );
   }
 
   private async requireManager(userId: number, resourceId: number, license: boolean): Promise<void> {
@@ -309,7 +310,10 @@ export class AttractapMaintenanceHandler {
     reportId: number | null | undefined,
   ): Promise<boolean> {
     if (reportId != null) {
-      if (!(error instanceof MaintenanceRequestAlreadyResolvedError)) return false;
+      // The maintenance is found first while the report of the first request is still being resolved.
+      const started =
+        error instanceof MaintenanceRequestAlreadyResolvedError || error instanceof MaintenanceAlreadyActiveError;
+      if (!started) return false;
       const report = await this.requests.getRequestById(reportId);
       return !!report.resultingMaintenance && report.resolvedByUser?.id === userId && isRecent(report.resolvedAt);
     }
@@ -322,7 +326,7 @@ export class AttractapMaintenanceHandler {
   }
 
   /** What keeps the machine blocked after an action, for the success screen. */
-  private async stillBlocking(resourceId: number) {
+  private async stillBlocking({ resourceId, userId }: Request) {
     const [active, faults] = await Promise.all([
       this.maintenances.getActiveMaintenances([resourceId]),
       this.faultsOf(resourceId),
@@ -330,7 +334,7 @@ export class AttractapMaintenanceHandler {
     return {
       activeMaintenances: active.length,
       remainingFaults: faults.length,
-      ...(faults.length > 0 ? { firstFault: shorten(faultText(faults[0]), 120) } : {}),
+      ...(faults.length > 0 ? { firstFault: shorten(faultText(faults[0], await this.languageOf(userId)), 120) } : {}),
     };
   }
 
@@ -349,12 +353,16 @@ export class AttractapMaintenanceHandler {
     };
   }
 
-  private async clockFor({ socket, userId }: Request): Promise<ReaderClock> {
+  private async languageOf(userId: number): Promise<ReaderClock['language']> {
     const user = await this.usersService.findOne({ id: userId });
+    return this.settingsService.resolveLanguage(user?.locale);
+  }
+
+  private async clockFor({ socket, userId }: Request): Promise<ReaderClock> {
     return {
       now: new Date(),
       offsetMinutes: (at) => this.readerTimeZone.readerUtcOffsetMinutes(socket.readerId, at),
-      language: await this.settingsService.resolveLanguage(user?.locale),
+      language: await this.languageOf(userId),
     };
   }
 }

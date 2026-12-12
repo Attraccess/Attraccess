@@ -310,7 +310,7 @@ enum class Message {
     ErrorSwitchSessionChanged,
     Manage, ManageStartMaintenance, ManageStartMaintenanceHint, ManageFinishMaintenance, ManageRunningSince,
     ReportedProblems, NewestReport, NoneOpen, AgeNow, AgeMinutes, AgeHours, AgeOneDay, AgeDays, NoLongerPossible,
-    NoLongerAllowedToManage, TimeOfDay, DayAndTime, ShortDate, Today, Yesterday, TodayInText, YesterdayInText,
+    NoLongerAllowedToManage, TimeOfDay, DayAndTime, ShortDate, NarrowDate, Today, Yesterday, TodayInText, YesterdayInText,
     ShortSunday, ShortMonday, ShortTuesday, ShortWednesday, ShortThursday, ShortFriday, ShortSaturday, ShortJanuary,
     ShortFebruary, ShortMarch, ShortApril, ShortMay, ShortJune, ShortJuly, ShortAugust, ShortSeptember, ShortOctober,
     ShortNovember, ShortDecember, MaintenanceOverdue, MaintenanceSince, MaintenanceExpectedEnd, MaintenanceEndOpen,

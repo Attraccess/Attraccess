@@ -44,12 +44,23 @@ void Application::openReports(uint32_t page) {
   config.onPage = [this](uint32_t next) { this->openReports(next); };
   Display::manageListScreen.configure(std::move(config));
   if (!Display::isActive(&Display::manageListScreen)) Display::transitionToScreen(&Display::manageListScreen);
-  this->awaitManageAnswer(this->api.requestMaintenanceReports(this->selectedResourceId, page), [this, page](const API::MaintenanceAnswer &answer) {
+  this->loadReports(page, false);
+}
+
+// `refresh`: the page is on screen and a report came or was handled. Its rows stay until the new ones are here.
+void Application::loadReports(uint32_t page, bool refresh) {
+  const auto *resource = this->selectedResourceBrief();
+  this->manageReportsPage = page;
+  this->manageReportsOpen = resource ? resource->maintenanceManagement.openReports : 0;
+  this->awaitManageAnswer(this->api.requestMaintenanceReports(this->selectedResourceId, page), [this, page, refresh](const API::MaintenanceAnswer &answer) {
     if (this->manageRefused(answer)) return;
-    if (!answer.success()) return Display::manageListScreen.showFailure();
+    if (!answer.success()) {
+      if (!refresh) Display::manageListScreen.showFailure();
+      return;
+    }
     // Others were faster and emptied this page.
     if (answer.reports.empty() && page > 1) return this->openReports(1);
-    if (answer.total == 1 && answer.reports.size() == 1)
+    if (!refresh && answer.total == 1 && answer.reports.size() == 1)
       return this->openReport(answer.reports.front().id, [this] { this->openManage(); });
     std::vector<ManageListScreen::Row> rows;
     for (const auto &report : answer.reports) {

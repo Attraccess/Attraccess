@@ -112,7 +112,7 @@ The resource list tells the signed-in card holder per resource whether to offer 
 
 ## Attractap WebSocket: maintenance, problem reports and faults
 
-A server that supports this announces `capabilities.maintenance: true` in `READER_AUTHENTICATED`; a reader announces the same in `READER_FIRMWARE_INFO`. Only such readers get the list fields below. All requests need a signed-in card and carry `resourceId`, `requestId` and `cardSessionId`; the answer has the same event type, echoes `requestId` and `resourceId`, and carries either `success: true` or `error`. The server checks permission, visibility and license again for every request: starting, finishing and reports need the maintenance license module and the right to manage the resource's maintenance, clearing a fault only the latter.
+A server that supports this announces `capabilities.maintenance: true` in `READER_AUTHENTICATED`; a reader announces the same in `READER_FIRMWARE_INFO`. Only such readers get the list fields below. All requests need a signed-in card and carry `resourceId`, `requestId` and `cardSessionId`; the answer has the same event type, echoes `requestId`, and carries either `success: true` or `error`. It also echoes `resourceId`, except in the general refusals of every reader action, for example `USER_NOT_AUTHENTICATED`. The server checks permission, visibility and license again for every request: starting, finishing and reports need the maintenance license module and the right to manage the resource's maintenance, clearing a fault only the latter.
 
 `RESOURCE_LIST` adds per resource:
 
@@ -131,7 +131,7 @@ A server that supports this announces `capabilities.maintenance: true` in `READE
 | `DISMISS_MAINTENANCE_REPORT` | `reportId`                                         | `openReports`                                                                                                                     |
 | `CLEAR_RESOURCE_FAULT`       | `faultId`                                          | like `FINISH_MAINTENANCE`                                                                                                         |
 
-Error codes: `MAINTENANCE_NOT_LICENSED`, `MAINTENANCE_NOT_ALLOWED`, `RESOURCE_NOT_FOUND`, `MAINTENANCE_ALREADY_ACTIVE`, `MAINTENANCE_ALREADY_FINISHED`, `MAINTENANCE_REPORT_RESOLVED`, `FAULT_NOT_FOUND`, `INVALID_REASON`, `INVALID_PARAMS`, `REQUEST_FAILED` and the codes of the other reader actions. Somebody who repeats their own action within two minutes, because its answer was lost, gets `success: true` and changes nothing twice.
+Error codes: `MAINTENANCE_NOT_LICENSED`, `MAINTENANCE_NOT_ALLOWED`, `RESOURCE_NOT_FOUND`, `MAINTENANCE_ALREADY_ACTIVE`, `MAINTENANCE_ALREADY_FINISHED`, `MAINTENANCE_REPORT_RESOLVED`, `FAULT_NOT_FOUND`, `INVALID_REASON`, `INVALID_PARAMS`, `REQUEST_FAILED` and the codes of the other reader actions. Somebody who repeats their own action within two minutes, because its answer was lost, gets `success: true` and changes nothing twice. Only a repeated `CLEAR_RESOURCE_FAULT` answers `FAULT_NOT_FOUND`: the fault is gone already.
 
 ## Session duration and extension
 
