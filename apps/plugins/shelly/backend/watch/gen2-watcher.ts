@@ -55,7 +55,8 @@ export class Gen2Watcher extends DeviceWatcher {
         },
         onClose: () => {
           closed = true;
-          this.interrupt();
+          // Given up here already: waking the watcher would cut its pause before the next try short.
+          if (this.socket === opening) this.interrupt();
         },
       });
       this.socket = opening;
@@ -64,6 +65,7 @@ export class Gen2Watcher extends DeviceWatcher {
         apply(statusOf(await opening.call('Shelly.GetStatus')));
         return opening;
       } catch (error) {
+        this.socket = null;
         opening.close();
         throw error;
       }

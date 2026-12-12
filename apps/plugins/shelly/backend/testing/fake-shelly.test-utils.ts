@@ -13,6 +13,8 @@ export class FakeShelly {
   password: string | null = null;
   /** Answers no request at all, like a device that hangs. */
   silent = false;
+  /** Accepts the RPC connection but fails every request on it. */
+  answersError = false;
   nonce = 1000;
   /** The frames the device got, oldest first. */
   readonly frames: { method: string; src?: string; auth?: Fields }[] = [];
@@ -80,6 +82,10 @@ export class FakeShelly {
       const { id, src, method, auth } = JSON.parse(data.toString());
       this.frames.push({ method, src, auth });
       if (this.silent) return;
+      if (this.answersError) {
+        socket.send(JSON.stringify({ id, error: { code: 503, message: 'busy' } }));
+        return;
+      }
       const reply = this.allows(auth) ? { result: this.status } : { error: { code: 401, message: this.challenge() } };
       socket.send(JSON.stringify({ id, src: 'shelly', dst: src, ...reply }));
     });

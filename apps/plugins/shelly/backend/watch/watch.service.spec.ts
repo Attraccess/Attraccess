@@ -120,6 +120,18 @@ describe('watching a Gen2+ device', () => {
     await until(() => statuses.length > 1, 'the new baseline');
   });
 
+  it('waits longer after each try that gets no status, also when the device accepts the connection', async () => {
+    const device = await setup(2);
+    fake.answersError = true;
+    await watcher(device.id, 'gen2');
+    await until(() => fake.connections === 2, 'the second try');
+    // With pauses of at least 7.5, 15, 30, 60 and 120 ms there is no room for more than a few tries.
+    await settle(100);
+    expect(fake.connections).toBeLessThanOrEqual(5);
+    fake.answersError = false;
+    await until(() => statuses.length, 'the baseline');
+  });
+
   it('works with the stored password, and stops when the device rejects it', async () => {
     const device = await setup(2);
     fake.password = 'secret';
