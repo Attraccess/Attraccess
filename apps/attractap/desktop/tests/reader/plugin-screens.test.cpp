@@ -100,6 +100,20 @@ void ReaderWorkflow::testPluginScreens()
 
     // --- Taps -----------------------------------------------------------------------------------------------------
     openDetails("de");
+    // A text in the body slot scrolls with the page below the own bookings; it never squeezes them.
+    server.push("UI_SLOT_UPDATE", R"({"resourceId":1,"slot":"resource.details.body","revision":1,"owner":"reservations","key":"res",)"
+        R"("serverNowMs":1000000,"tree":{"t":"col","c":[{"t":"text","text":"Frei bis 18:00,"},{"t":"text","text":"dann reserviert bis 19:00"}]}})", 69);
+    pump(300);
+    {
+        display.capture(output, "plugin-00-details-with-text-de");
+        lv_obj_t *row = buttonOf(lv_screen_active(), "Do 17. Dez., 14:00-15:00");
+        lv_area_t whole, shown, text;
+        lv_obj_get_coords(row, &whole);
+        shown = whole;
+        assert(lv_obj_area_is_visible(row, &shown) && lv_area_get_height(&shown) == lv_area_get_height(&whole));
+        lv_obj_get_coords(label(lv_screen_active(), "Frei bis 18:00,"), &text);
+        assert(text.y1 > whole.y2);
+    }
     auto taps = server.count("UI_ACTION");
     touchCentre(buttonOf(lv_screen_active(), "Fr 18. Dez., 15:00-17:00"));
     assert(server.count("UI_ACTION") == taps + 1);
