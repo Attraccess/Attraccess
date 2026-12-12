@@ -303,7 +303,7 @@ describe('BookingOptionsService', () => {
       }).catch((e) => e);
       expect(error.getResponse()).toMatchObject({
         code: 'OVERLAP',
-        nearestFree: { startTime: local('2026-06-02T17:00').toISOString() },
+        nearestFree: { startTime: local('2026-06-02T19:00').toISOString() },
       });
     });
 

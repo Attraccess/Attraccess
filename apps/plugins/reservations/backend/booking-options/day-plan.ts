@@ -17,6 +17,8 @@ export interface PlannedDayQuery {
   durationMinutes: number;
   /** Wanted local start in minutes since midnight; the closest free start is chosen. */
   nearMinutes?: number;
+  /** The exact wanted start instead of `nearMinutes`; tells the two passes of a repeated hour apart. */
+  nearStart?: Date;
   /** Set to change this booking instead of making a new one. */
   reservationId?: number;
 }
@@ -55,8 +57,8 @@ export function planDay(planner: Planner, query: PlannedDayQuery & { today: Loca
   const starts = running
     ? [running].filter((start) => planner.fits(start, durationMinutes))
     : planner.freeStarts(day, durationMinutes);
-  const start =
-    running ?? closest(starts, localTime(day, query.nearMinutes ?? DEFAULT_NEAR_MINUTES, planner.data.timeZone));
+  const wanted = query.nearStart ?? localTime(day, query.nearMinutes ?? DEFAULT_NEAR_MINUTES, planner.data.timeZone);
+  const start = running ?? closest(starts, wanted);
   const fits = (minutes: number) =>
     start ? planner.fits(start, minutes) : planner.freeStarts(day, minutes).length > 0;
   return {

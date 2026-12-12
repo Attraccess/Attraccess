@@ -38,7 +38,7 @@ export interface BookingTimes {
 }
 
 /** Both ends stay inside the old time: such a change only frees time. */
-export function isShortening(old: BookingTimes, start: Date, end: Date): boolean {
+export function isShortening(old: Pick<BookingTimes, 'startTime' | 'endTime'>, start: Date, end: Date): boolean {
   return start.getTime() >= old.startTime.getTime() && end.getTime() <= old.endTime.getTime();
 }
 

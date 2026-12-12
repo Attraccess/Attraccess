@@ -71,6 +71,26 @@ describe('hook runtime', () => {
     expect(getSlotContributions).toHaveBeenCalledWith({ resourceId: 1 }, expect.any(Number));
   });
 
+  it('adds the plugin buttons to the texts and hands taps to the booking screens', async () => {
+    const texts = { slotId: 'resource.details.body', key: 'body', tree: { t: 'col' } } as const;
+    const actions = { slotId: 'resource.details.actions', key: 'actions', tree: { t: 'col' } } as const;
+    const services = {
+      preStart: { evaluate: async () => ({ decision: 'allow' as const }), evaluateStartBlocked: async () => null },
+      sessionEnd: { evaluate: async () => ({ decision: 'none' as const }) },
+      readerUi: { getSlotContributions: async () => [texts], getTimeZone: async () => undefined },
+    };
+    const getActions = jest.fn(async () => actions);
+    const onAction = jest.fn(async () => ({ close: true as const, notice: { text: 'done' } }));
+    publishHookServices({ ...services, readerScreens: { getActions, onAction } });
+    await expect(readerUiProvider.getSlotContributions({} as never)).resolves.toEqual([texts, actions]);
+    await expect(readerUiProvider.onAction?.({ actionId: 'reserve' } as never)).resolves.toEqual({
+      close: true,
+      notice: { text: 'done' },
+    });
+    publishHookServices(services);
+    await expect(readerUiProvider.getSlotContributions({} as never)).resolves.toEqual([texts]);
+  });
+
   it('hands the reader time zone over to the reader UI service with the shared deadline', async () => {
     const getTimeZone = jest.fn(async () => 'Europe/Berlin');
     const pending = readerUiProvider.getTimeZone?.({ readerId: 1, resourceId: 1 });

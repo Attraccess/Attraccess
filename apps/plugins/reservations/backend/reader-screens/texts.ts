@@ -1,0 +1,170 @@
+import { pick } from '../notifications/format';
+import type { ReaderClock } from '../reader-ui/texts';
+
+const text = (en: string, de: string) => (c: ReaderClock) => pick(c.lang, en, de);
+
+/** Every fixed text of the reader's booking screens (Latin-1 only; German uses the informal address). */
+export const screenTexts = {
+  reserveButton: text('Reserve', 'Reservieren'),
+  yourBookings: text('Your bookings', 'Deine Buchungen'),
+  allBookings: (count: number, c: ReaderClock) => pick(c.lang, `All ${count} bookings`, `Alle ${count} Buchungen`),
+  running: text('Running', 'Läuft'),
+  confirmed: text('Confirmed', 'Bestätigt'),
+  waiting: text('Waiting for approval', 'Wartet auf Freigabe'),
+  newTimeWaiting: text('New time waiting for approval', 'Neue Zeit wartet auf Freigabe'),
+
+  reserveTitle: (name: string, c: ReaderClock) => pick(c.lang, `Reserve ${name}`, `${name} reservieren`),
+  howLong: text('How long?', 'Wie lange?'),
+  when: text('When?', 'Wann?'),
+  nextFree: text('Next free', 'Nächster freier Termin'),
+  laterToday: text('Later today', 'Heute später'),
+  otherTime: text('Other time', 'Andere Zeit'),
+  reserveAt: (time: string, c: ReaderClock) => pick(c.lang, `Reserve ${time}`, `${time} reservieren`),
+  nothingFree: (duration: string, until: string, c: ReaderClock) =>
+    pick(c.lang, `Nothing is free for ${duration} until ${until}.`, `Bis ${until} ist für ${duration} nichts frei.`),
+  tryShorter: text('Try a shorter time.', 'Versuche es mit einer kürzeren Dauer.'),
+
+  today: text('Today', 'Heute'),
+  start: text('Start', 'Beginn'),
+  duration: text('Duration', 'Dauer'),
+  cancelEntry: text('Cancel', 'Abbrechen'),
+  saveNewTime: text('Save new time', 'Neue Zeit speichern'),
+  changeTitle: text('Change booking', 'Buchung ändern'),
+  changeEndTitle: text('Change end time', 'Ende ändern'),
+  nothingFreeOnDay: (duration: string, c: ReaderClock) =>
+    pick(c.lang, `Nothing free on this day for ${duration}.`, `An diesem Tag ist für ${duration} nichts frei.`),
+  needsApproval: text('A manager has to approve the new time.', 'Die neue Zeit muss noch freigegeben werden.'),
+  justTaken: (time: string, next: string | null, c: ReaderClock) =>
+    next === null
+      ? pick(
+          c.lang,
+          `${time} was just taken. Nothing else is free.`,
+          `${time} wurde gerade vergeben. Sonst ist nichts frei.`,
+        )
+      : pick(
+          c.lang,
+          `${time} was just taken. Next free: ${next}.`,
+          `${time} wurde gerade vergeben. Wieder frei: ${next}.`,
+        ),
+  notPossible: (time: string, next: string | null, c: ReaderClock) =>
+    next === null
+      ? pick(c.lang, `${time} is no longer possible.`, `${time} ist nicht mehr möglich.`)
+      : pick(
+          c.lang,
+          `${time} is no longer possible. Next free: ${next}.`,
+          `${time} ist nicht mehr möglich. Wieder frei: ${next}.`,
+        ),
+  endTaken: (latest: string | null, c: ReaderClock) =>
+    latest === null
+      ? pick(c.lang, 'This end is not possible.', 'Dieses Ende ist nicht möglich.')
+      : pick(c.lang, `Somebody else has the time after ${latest}.`, `Ab ${latest} ist schon vergeben.`),
+
+  legendFree: text('Free', 'Frei'),
+  legendReserved: text('Reserved', 'Reserviert'),
+  legendMaintenance: text('Maintenance', 'Wartung'),
+  legendOwn: text('Your booking', 'Deine Buchung'),
+  legendSelected: text('You', 'Du'),
+  legendPrevious: text('Current', 'Bisher'),
+
+  pickDay: (duration: string, c: ReaderClock) =>
+    pick(c.lang, `Pick a day for ${duration}`, `Tag für ${duration} wählen`),
+  mostlyFree: text('Mostly free', 'Meist frei'),
+  someLeft: text('Some left', 'Wenig frei'),
+  unavailable: text('Grey: unavailable', 'Grau: nicht buchbar'),
+  weekdays: (c: ReaderClock): string[] =>
+    c.lang === 'de' ? ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'] : ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'],
+  pickMonth: text('Pick a month', 'Monat wählen'),
+  bookableUntil: (day: string, c: ReaderClock) => pick(c.lang, `You can book until ${day}`, `Buchbar bis ${day}`),
+
+  bookingTitle: text('Your booking', 'Deine Buchung'),
+  changeTime: text('Change time', 'Zeit ändern'),
+  changeEnd: text('Change end time', 'Ende ändern'),
+  cancelBooking: text('Cancel booking', 'Buchung stornieren'),
+  endNow: text('End now and free the rest', 'Jetzt beenden und Rest freigeben'),
+  withdraw: text('Withdraw change', 'Änderung zurückziehen'),
+  requestedTime: (range: string, c: ReaderClock) =>
+    pick(c.lang, `New time waiting for approval: ${range}`, `Neue Zeit wartet auf Freigabe: ${range}`),
+  checkInFrom: (from: string, until: string, door: boolean, c: ReaderClock) =>
+    door
+      ? pick(
+          c.lang,
+          `Check in from ${from} to ${until} by opening the door.`,
+          `Einchecken von ${from} bis ${until} Uhr: einfach die Tür öffnen.`,
+        )
+      : pick(
+          c.lang,
+          `Check in from ${from} to ${until} by starting the machine.`,
+          `Einchecken von ${from} bis ${until} Uhr: einfach die Maschine starten.`,
+        ),
+  checkedInAt: (time: string, c: ReaderClock) =>
+    pick(c.lang, `You checked in at ${time}.`, `Du hast um ${time} Uhr eingecheckt.`),
+  managerDecides: text(
+    'A manager decides. You get a message as soon as they have.',
+    'Das entscheidet ein Manager. Du bekommst dann eine Nachricht.',
+  ),
+
+  cancelTitle: text('Cancel this booking?', 'Buchung stornieren?'),
+  cancelBody: text(
+    "The time becomes free for everyone right away. This can't be undone.",
+    'Die Zeit wird sofort für alle frei. Das lässt sich nicht rückgängig machen.',
+  ),
+  keepBooking: text('Keep booking', 'Behalten'),
+  confirmCancel: text('Cancel booking', 'Stornieren'),
+  endTitle: text('End this booking now?', 'Buchung jetzt beenden?'),
+  endBody: text(
+    "The rest of the time becomes free for everyone. This can't be undone.",
+    'Die restliche Zeit wird für alle frei. Das lässt sich nicht rückgängig machen.',
+  ),
+  confirmEnd: text('End now', 'Jetzt beenden'),
+
+  reserved: text('Reserved for you', 'Für dich reserviert'),
+  newTimeSaved: text('New time saved', 'Neue Zeit gespeichert'),
+  cancelled: text('Booking cancelled', 'Buchung storniert'),
+  ended: text('Booking ended', 'Buchung beendet'),
+  oldTimeStays: (range: string, c: ReaderClock) =>
+    pick(
+      c.lang,
+      `A manager decides. Until then you keep ${range}.`,
+      `Das entscheidet ein Manager. Bis dahin behältst du ${range}.`,
+    ),
+  startBy: (time: string, door: boolean, c: ReaderClock) =>
+    door
+      ? pick(
+          c.lang,
+          `Open the door by ${time} to check in, or the booking is released.`,
+          `Öffne die Tür bis ${time} Uhr, sonst wird die Buchung wieder freigegeben.`,
+        )
+      : pick(
+          c.lang,
+          `Start the machine by ${time} to check in, or the booking is released.`,
+          `Starte die Maschine bis ${time} Uhr, sonst wird die Buchung wieder freigegeben.`,
+        ),
+  change: text('Change', 'Ändern'),
+  done: text('Done', 'Fertig'),
+
+  limitTitle: (count: number, c: ReaderClock) =>
+    count === 1
+      ? pick(c.lang, 'You already have 1 booking', 'Du hast schon 1 Buchung')
+      : pick(c.lang, `You already have ${count} bookings`, `Du hast schon ${count} Buchungen`),
+  limitBody: (door: boolean, c: ReaderClock) =>
+    door
+      ? pick(
+          c.lang,
+          'That is the most for this door. Cancel or change one to make room.',
+          'Mehr sind für diese Tür nicht möglich. Storniere oder ändere eine davon.',
+        )
+      : pick(
+          c.lang,
+          'That is the most for this machine. Cancel or change one to make room.',
+          'Mehr sind für diese Maschine nicht möglich. Storniere oder ändere eine davon.',
+        ),
+  more: text('More bookings', 'Weitere Buchungen'),
+  noBookings: text('You have no bookings here.', 'Du hast hier keine Buchungen.'),
+
+  disabled: text('Reservations are switched off here.', 'Reservierungen sind hier ausgeschaltet.'),
+  notAllowed: text('You are not allowed to book here.', 'Du darfst hier nicht reservieren.'),
+  changedMeanwhile: text(
+    'Your booking changed in the meantime. Please look at it again.',
+    'Deine Buchung hat sich inzwischen geändert. Bitte sieh sie dir noch einmal an.',
+  ),
+};

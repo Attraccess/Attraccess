@@ -185,7 +185,7 @@ export async function createHarness(options: { share?: { memory: InMemoryPluginS
   } as unknown as PluginContext;
 
   const directory = {
-    getResource: async (id: number) => (knownResources.has(id) ? { id, name: `Resource ${id}` } : null),
+    getResource: async (id: number) => (knownResources.has(id) ? { id, name: `Resource ${id}`, isDoor: false } : null),
     getResourceNames: async (ids: number[]) => new Map(ids.map((id) => [id, `Resource ${id}`])),
     // Like the real lookup: an unknown (deleted) resource reads as limit 1, or as null where the caller asks.
     getSessionLimit: async (id: number) => (knownResources.has(id) ? (state.limits.get(id) ?? 1) : 1),

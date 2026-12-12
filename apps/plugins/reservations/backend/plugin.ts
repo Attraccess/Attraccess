@@ -14,6 +14,7 @@ import { PreStartService } from './hooks/pre-start.service';
 import { HookServicePublisher } from './hooks/publisher';
 import { preStartHook, readerUiProvider, sessionEndHook, startBlockedQuery, startCapacityHook } from './hooks/runtime';
 import { StartCapacityService } from './hooks/start-capacity.service';
+import { BookingFlowService } from './reader-screens/booking-flow.service';
 import { ReaderUiService } from './reader-ui/reader-ui.service';
 import { SessionEndService } from './hooks/session-end.service';
 import { IcalFeedsController, IcalPublicController } from './ical/ical.controller';
@@ -94,6 +95,7 @@ const plugin: PluginBackendModule = {
         StartCapacityService,
         SessionEndService,
         ReaderUiService,
+        BookingFlowService,
         HookServicePublisher,
         ReservationEventHandlers,
         ReservationScheduler,

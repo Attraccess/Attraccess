@@ -173,10 +173,8 @@ export class BookingOptionsService {
       const planner = await this.planner(subject, addLocalDays(centre, -radius), addLocalDays(centre, radius));
       for (let away = 0; away <= radius; away += 1) {
         const days = away === 0 ? [centre] : [addLocalDays(centre, away), addLocalDays(centre, -away)];
-        const found = closest(
-          days.flatMap((day) => planner.freeStarts(day, durationMinutes)),
-          start,
-        );
+        // Of two starts equally far away the later one: "taken, next free" reads forward.
+        const found = closest(days.flatMap((day) => planner.freeStarts(day, durationMinutes)).reverse(), start);
         if (found) return found;
       }
     }

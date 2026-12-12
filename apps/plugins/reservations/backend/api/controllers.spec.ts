@@ -80,7 +80,7 @@ describe('controllers', () => {
     expect(error.getResponse()).toEqual({
       code: 'OVERLAP',
       message: expect.any(String),
-      nearestFree: { startTime: '2026-06-02T07:00:00.000Z', endTime: '2026-06-02T08:00:00.000Z' },
+      nearestFree: { startTime: '2026-06-02T09:00:00.000Z', endTime: '2026-06-02T10:00:00.000Z' },
     });
   });
 
