@@ -59,9 +59,16 @@ def mill(api, admin, resource):
     return resource
 
 
+def give_user_role(api, user):
+    """The suite's users have no role; asking for an introduction needs what every member may: read resources."""
+    api.sql('INSERT INTO user_role ("userId", "roleId", source) SELECT ?::int, id, \'manual\' FROM role '
+            "WHERE key = 'user' AND NOT EXISTS (SELECT 1 FROM user_role WHERE \"userId\" = ?::int)", user, user)
+
+
 @pytest.fixture(scope="module")
 def cards(api, admin, reader, emulator, users, resource):
     for user, profile in (("alice", "alice"), ("bob", "bob")):
+        give_user_role(api, users[user])
         status, owned = api.call("GET", f"/attractap/cards?userId={users[user]}", token=admin)
         assert status == 200, owned
         uid = emulator.command("profiles.get", {"id": profile})["uid"]
@@ -73,13 +80,16 @@ def introduced(api, admin, resource, user):
     status, body = api.call("GET", f"/resources/{resource}/introductions", token=admin)
     assert status == 200, body
     entries = body["data"] if isinstance(body, dict) else body
-    return any(entry["receiverUserId"] == user for entry in entries)
+    # A withdrawn introduction stays in the list, with its history.
+    return any(entry["receiverUserId"] == user and
+               max(entry["history"], key=lambda item: item["id"])["action"] == "grant" for entry in entries)
 
 
 def revoke(api, admin, resource, user):
     if introduced(api, admin, resource, user):
         status, body = api.call("DELETE", f"/resources/{resource}/introductions/{user}/revoke", {}, token=admin)
         assert status in (200, 204), body
+        assert not introduced(api, admin, resource, user)
 
 
 def open_details(hooks):
@@ -103,12 +113,13 @@ def wait_for_pictures(hooks, timeout=40):
 
 def pictures_sent(wire, mark):
     """The pictures the reader fetched to their last byte."""
-    sent = {}
+    complete = set()
     for message in wire.messages(mark, "GET_DOCUMENTATION_IMAGE", "s2r"):
         piece = message["payload"]
         if piece.get("data"):
-            sent[piece["image"]] = piece["size"], piece["offset"] + len(base64.b64decode(piece["data"]))
-    return [image for image, (size, end) in sent.items() if end >= size]
+            if piece["offset"] + len(base64.b64decode(piece["data"])) >= piece["size"]:
+                complete.add(piece["image"])
+    return sorted(complete)
 
 
 def test_documentation_memory(reader, mill, cards, emulator, hooks, wire, artifacts):
@@ -120,11 +131,15 @@ def test_documentation_memory(reader, mill, cards, emulator, hooks, wire, artifa
             if not signed_in(hooks):
                 login(reader, emulator, hooks)
             open_details(hooks)
+            scroll(hooks, 2)  # below the request for an introduction
             hooks.tap_text("Documentation", timeout=10)
             mark = wire.mark()
             hooks.tap_text("Bilder", "contains", timeout=25)
             hooks.wait_for(screen=DOCUMENTATION, timeout=20)
             time.sleep(2)
+            wait_for_pictures(hooks)
+            if index == 0:
+                hooks.screenshot().save(artifacts / "documentation-picture.png")
             for _ in range(8):  # through all pictures and back up
                 wait_for_pictures(hooks)
                 assert not find(hooks.widgets(), "Picture: ", "contains"), "a picture fell back to its description"
@@ -132,14 +147,16 @@ def test_documentation_memory(reader, mill, cards, emulator, hooks, wire, artifa
             scroll(hooks, 6, down=False)
             wait_for_pictures(hooks)
             shown = pictures_sent(wire, mark)
-            if index == 0:
-                hooks.screenshot().save(artifacts / "documentation-picture.png")
             assert len(shown) == len(PICTURES), f"only the pictures {shown} arrived"
             reading = read_heap(console)
             hooks.tap_text("Back", timeout=5)
             time.sleep(1)
             hooks.tap_text("Kapitel 1", "contains", timeout=10)
             time.sleep(2)
+            if index == 0:
+                hooks.screenshot().save(artifacts / "documentation-text.png")
+                scroll(hooks, 2)
+                hooks.screenshot().save(artifacts / "documentation-table.png")
             while hooks.screen() == DOCUMENTATION:
                 hooks.tap_text("Back", timeout=5)
                 time.sleep(1)
@@ -162,9 +179,9 @@ def test_ask_for_an_introduction(api, admin, reader, mill, cards, emulator, user
     hooks.wait_for("Send request", timeout=10)
     hooks.screenshot().save(artifacts / "introduction-request.png")
     hooks.tap_text("Send request")
-    hooks.wait_for("Done", timeout=20)
+    hooks.wait_for("OK", timeout=20)
     hooks.screenshot().save(artifacts / "introduction-request-sent.png")
-    hooks.tap_text("Done")
+    hooks.tap_text("OK")
     hooks.wait_for("Ask again", timeout=15)
     found, _ = api.sql("SELECT count(*) FROM message WHERE \"senderId\" = ?", users["alice"])
     assert int(found[0][0]) >= 1
@@ -193,10 +210,10 @@ def test_give_an_introduction_by_card(api, admin, reader, mill, cards, emulator,
     hooks.tap_text("Manage", timeout=10)
     hooks.tap_text("Give introduction", "contains", timeout=10)
     time.sleep(2)
-    tap_card_until(emulator, hooks, "alice", lambda: bool(find(hooks.widgets(), "Introduce")))
+    tap_card_until(emulator, hooks, "alice", lambda: bool(find(hooks.widgets(), "Other card")))
     assert not introduced(api, admin, mill, users["alice"]), "nothing may be saved before the confirmation"
     hooks.screenshot().save(artifacts / "introduction-confirm.png")
-    hooks.tap_text("Introduce")
+    hooks.tap_text("Give introduction")
     hooks.wait_for("Next person", timeout=20)
     hooks.screenshot().save(artifacts / "introduction-saved.png")
     assert introduced(api, admin, mill, users["alice"])
@@ -221,26 +238,30 @@ def test_mass_introduction_at_the_reader(api, admin, reader, mill, cards, emulat
         hooks.wait_for(screen="MassIntroductionScreen", timeout=20)
         assert not signed_in(hooks), "the introducer is signed out"
         hooks.screenshot().save(artifacts / "mass-introduction-running.png")
-        start = wire.wait_for(mark, "MASS_INTRODUCTION_START", "s2r")["payload"]
+        started = wire.wait_for(mark, "MASS_INTRODUCTION_START", "s2r")
+        start = started["payload"]
         tap_card_until(emulator, hooks, "alice", lambda: introduced(api, admin, mill, users["alice"]))
-        # The number on the screen, as the web page sends it.
-        code = next(text.replace(" ", "") for text in
-                    (text for widget in hooks.widgets()["widgets"] for text in [widget["text"], *widget.get("texts", [])])
-                    if text and text.replace(" ", "").isdigit() and len(text.replace(" ", "")) == 6)
+        # The number the reader shows now; each is valid for 15 s, the first one for what was left of its own.
+        elapsed = (time.time() - started["t"]) * 1000 - start["codeChangesInMs"]
+        code = start["codes"][0 if elapsed < 0 else 1 + int(elapsed // 15_000)]
         public_id = start["joinUrl"].split("massIntroduction=")[1]
         status, body = api.call("POST", "/mass-introductions/redeem", {"publicId": public_id, "code": code},
                                 token=api.login("carol"))
         assert status == 200, body
         assert introduced(api, admin, mill, carol)
-        hooks.tap_text("End", timeout=10)
-        hooks.wait_for("Done", timeout=15)
+        # Nobody is signed in any more, so the reader speaks its own language (German).
+        hooks.tap_text("Beenden", timeout=10)
+        hooks.wait_for("Fertig", timeout=15)
         hooks.screenshot().save(artifacts / "mass-introduction-summary.png")
+        joined = [message["payload"] for kind in ("MASS_INTRODUCTION_RESULT", "MASS_INTRODUCTION_UPDATE")
+                  for message in wire.messages(mark, kind, "s2r")]
+        assert {"alice", "carol"} <= {person.get("displayName") for person in joined}, joined
         status, _ = api.call("POST", "/mass-introductions/redeem", {"publicId": public_id, "code": code},
                              token=api.login("carol"))
         assert status == 404, "ending at the reader ends it everywhere"
         status, active = api.call("GET", f"/resources/{mill}/usage/active", token=admin)
         assert active["usage"], "the machine session goes on"
-        hooks.tap_text("Done")
+        hooks.tap_text("Fertig")
     finally:
         emulator.command("remove")
         status, body = api.call("PUT", f"/resources/{mill}/usage/end", {}, token=admin)
