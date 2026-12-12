@@ -23,15 +23,22 @@ import { HostInfoService } from './notifications/host-info.service';
 import { EMAIL_TEMPLATES } from './notifications/email/build';
 import { NOTIFICATION_CATEGORIES, ReservationNotifications } from './notifications/notifier.service';
 import { ReservationScheduler } from './scheduler/scheduler.service';
+import { ReservationChangesController } from './api/reservation-changes.controller';
+import { BookingOptionsController } from './api/booking-options.controller';
 import { ReservationsController } from './api/reservations.controller';
+import { BookingOptionsService } from './booking-options/booking-options.service';
 import { PLUGIN_CONTEXT, RESERVATION_CLOCK, RESERVATION_NOTIFIER } from './constants';
 import { reservationsStorage } from './storage';
 import { AccessService } from './reservations/access.service';
 import { RESERVATIONS_AUDIT_DOMAIN } from './reservations/audit';
+import { ReservationChangeService } from './reservations/change.service';
+import { ChangeRequestStore } from './reservations/change-request.store';
 import { DirectoryService } from './reservations/directory.service';
+import { OccupancyService } from './reservations/occupancy';
 import { ReservationQueryService } from './reservations/reservation-query.service';
 import { ReservationService } from './reservations/reservation.service';
 import { ReservationStore } from './reservations/reservation.store';
+import { SlotCheckService } from './reservations/slot-check.service';
 import { GlobalSettingsService } from './settings/global-settings.service';
 import { ResourceSettingsService } from './settings/resource-settings.service';
 import { SettingsAdminService } from './settings/settings-admin.service';
@@ -52,7 +59,14 @@ const plugin: PluginBackendModule = {
   register(context: PluginContext): DynamicModule {
     return {
       module: ReservationsPluginModule,
-      controllers: [ReservationSettingsController, ReservationsController, IcalFeedsController, IcalPublicController],
+      controllers: [
+        ReservationSettingsController,
+        BookingOptionsController,
+        ReservationChangesController,
+        ReservationsController,
+        IcalFeedsController,
+        IcalPublicController,
+      ],
       providers: [
         { provide: PLUGIN_CONTEXT, useValue: context },
         { provide: RESERVATION_CLOCK, useValue: () => new Date() },
@@ -64,8 +78,13 @@ const plugin: PluginBackendModule = {
         ReservationStore,
         GlobalSettingsService,
         ResourceSettingsService,
+        ChangeRequestStore,
+        OccupancyService,
+        SlotCheckService,
         ReservationService,
+        ReservationChangeService,
         ReservationQueryService,
+        BookingOptionsService,
         SettingsAdminService,
         VisibilityService,
         IcalService,

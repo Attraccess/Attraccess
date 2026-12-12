@@ -1,5 +1,6 @@
 import type { PluginEmailTemplate } from '@attraccess/plugins-backend-sdk';
 import { Condition, Paragraph, TEMPLATE_SPECS, TemplateSpec } from './template-specs';
+import { CHANGE_TEMPLATE_SPECS } from './template-specs-change';
 
 /** `{name}` placeholders of the texts and the template variable each is filled from. */
 export const PLACEHOLDERS: Readonly<Record<string, string>> = {
@@ -19,6 +20,9 @@ export const PLACEHOLDERS: Readonly<Record<string, string>> = {
   mreason: 'maintenance.reason',
   bookings: 'maintenance.bookings',
   details: 'health.reason',
+  oldwhen: 'change.previousWhen',
+  newwhen: 'change.when',
+  creason: 'change.reason',
 };
 
 const GREETING = { en: 'Hello {name},', de: 'Hallo {name},' };
@@ -87,6 +91,6 @@ function toTemplate(spec: TemplateSpec): PluginEmailTemplate {
 }
 
 /** The `PluginBackendModule.emailTemplates` declaration. */
-export const EMAIL_TEMPLATES: PluginEmailTemplate[] = TEMPLATE_SPECS.map(toTemplate);
+export const EMAIL_TEMPLATES: PluginEmailTemplate[] = [...TEMPLATE_SPECS, ...CHANGE_TEMPLATE_SPECS].map(toTemplate);
 /** The declared ids, so a typo at a call site fails the typecheck. */
-export type EmailTemplateId = (typeof TEMPLATE_SPECS)[number]['id'];
+export type EmailTemplateId = (typeof TEMPLATE_SPECS | typeof CHANGE_TEMPLATE_SPECS)[number]['id'];

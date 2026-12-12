@@ -125,12 +125,31 @@ describe('ReservationNotifications', () => {
     for (const request of requests) expect(request.recipients).toEqual([10]);
   });
 
-  it('stays quiet about the holder’s own actions', async () => {
+  it('confirms the holder’s own cancelling and ending to them, in words that name them as the actor', async () => {
     const booking = await load((await p.book(10, 1, '2026-06-01T12:00:00', '2026-06-01T13:00:00')).id);
     await p.notifications.onCancelled(booking, { byUserId: 10, byHolder: true });
     await p.notifications.onEndedEarly(booking, { byUserId: 10 });
+    expect(calls().map((call) => [call.recipients, call.email.template])).toEqual([
+      [[10], 'cancelled-by-holder'],
+      [[10], 'ended-by-holder'],
+    ]);
+    // Switching reservations off themselves needs no message.
     await p.notifications.onRemoved(booking, { byUserId: 10 });
-    expect(calls()).toHaveLength(0);
+    expect(calls()).toHaveLength(2);
+  });
+
+  it('gives each version of a booking its own dedupe keys', async () => {
+    const booking = await load((await p.book(10, 1, '2026-06-01T12:00:00', '2026-06-01T13:00:00')).id);
+    const previous = { startTime: booking.startTime, endTime: booking.endTime };
+    await p.notifications.notifyReminder24h(booking);
+    for (const changeCount of [1, 2]) {
+      const changed = { ...booking, changeCount };
+      await p.notifications.onChanged(changed, { previous, byHolder: true });
+      await p.notifications.notifyReminder24h(changed);
+    }
+    const keys = calls().map((call) => call.dedupeKey);
+    expect(new Set(keys).size).toBe(5);
+    expect(keys[0]).toBe(`reservations:reminder-24h:${booking.id}`);
   });
 
   it('never throws when the host fails to dispatch (at-most-once, reported as false)', async () => {

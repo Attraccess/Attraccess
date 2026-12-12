@@ -8,6 +8,8 @@ import type { PluginAccessPrincipal, PluginAuditPrincipal } from '@attraccess/pl
  */
 export interface ReservationActor extends PluginAuditPrincipal {
   effectivePermissions?: ReadonlySet<string>;
+  /** The person acted at an Attractap reader, signed in with their card. */
+  viaReader?: boolean;
 }
 
 /** Subject of an access check: a request actor (scope applies) or a plain user id (full permissions). */

@@ -4,6 +4,7 @@ import { Clock, PLUGIN_CONTEXT, READER_HORIZON_MS, RESERVATION_CLOCK } from '../
 import type { ReservationRow } from '../storage/reservation-table';
 import { ReservationNotifications } from '../notifications/notifier.service';
 import { heldBookings } from '../reservations/capacity';
+import { ReservationChangeService } from '../reservations/change.service';
 import { DirectoryService } from '../reservations/directory.service';
 import { ReservationService } from '../reservations/reservation.service';
 import { ReservationStore } from '../reservations/reservation.store';
@@ -27,8 +28,9 @@ export const NO_SHOW_NOTICE_WINDOW_MS = 5 * TICK_INTERVAL_MS;
 /** How often the scheduler re-checks every resource against its session limit. */
 export const CAPACITY_RECONCILE_MS = HOUR_MS;
 
-/** When the booking became confirmed: the approval of a request, otherwise its creation. */
-const confirmedAt = (r: ReservationRow): number => (r.decidedAt ?? r.createdAt).getTime();
+/** When the holder last learned about the booking's time: its creation, its approval, or its last change. */
+const confirmedAt = (r: ReservationRow): number =>
+  Math.max((r.decidedAt ?? r.createdAt).getTime(), r.changedAt?.getTime() ?? 0);
 
 /**
  * The plugin's minute loop: expiry, no-show, completion, reminders, handover and overrun notices.
@@ -69,6 +71,7 @@ export class ReservationScheduler implements OnModuleInit, OnModuleDestroy {
     @Inject(ReservationNotifications) private readonly notifications: ReservationNotifications,
     @Inject(RESERVATION_CLOCK) private readonly clock: Clock,
     @Inject(DirectoryService) private readonly directory: DirectoryService,
+    @Inject(ReservationChangeService) private readonly changes: ReservationChangeService,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -109,6 +112,7 @@ export class ReservationScheduler implements OnModuleInit, OnModuleDestroy {
     const steps: [string, (at: Date) => Promise<void>][] = [
       ['reconcile capacity', (at) => this.reconcileCapacity(at)],
       ['expire pending', (at) => this.expirePending(at)],
+      ['expire change requests', (at) => this.changes.expireLapsed(at)],
       ['no-show', (at) => this.markNoShows(at)],
       ['announce starts', (at) => this.announceStarts(at)],
       ['announce reader horizon', (at) => this.announceReaderHorizon(at)],

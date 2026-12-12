@@ -1,15 +1,17 @@
 import type { PluginContext } from '@attraccess/plugins-backend-sdk';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { CAPACITY_REDUCED_REASON, Clock, PLUGIN_CONTEXT, RESERVATION_CLOCK } from '../constants';
+import type { ChangeRequestRow } from '../storage/change-request-table';
 import type { ReservationRow } from '../storage/reservation-table';
 import { DirectoryService } from '../reservations/directory.service';
-import type { ReservationNotifier } from '../reservations/notifier';
+import type { ReservationNotifier, TimeSpan } from '../reservations/notifier';
 import { ReservationStore } from '../reservations/reservation.store';
 import { GlobalSettingsService } from '../settings/global-settings.service';
 import { ResourceSettingsService } from '../settings/resource-settings.service';
 import { NoticeText, renderNotice } from './format';
 import { HostInfoService } from './host-info.service';
 import * as lifecycle from './messages';
+import * as changes from './messages-change';
 import * as ops from './messages-ops';
 import type { MessageContext } from './messages';
 import type { MaintenanceSpan } from './messages-ops';
@@ -24,6 +26,10 @@ export const NOTIFICATION_CATEGORIES = [
   { id: 'overrides', label: { en: 'Reservations: overrides', de: 'Reservierungen: Starts trotz Reservierung' } },
 ] as const;
 export type NotificationCategoryId = (typeof NOTIFICATION_CATEGORIES)[number]['id'];
+
+/** One key per notice and version of the booking: a changed booking is reminded and reported again. */
+const noticeKey = (kind: string, r: ReservationRow): string =>
+  `reservations:${kind}:${r.id}${r.changeCount > 0 ? `:${r.changeCount}` : ''}`;
 
 /**
  * Sends every notification of the plugin through `context.notifications.dispatch`. Texts are built per
@@ -106,7 +112,7 @@ export class ReservationNotifications implements ReservationNotifier {
       this.managersExcept(r.resourceId, r.userId),
       this.holderName(r.userId),
     ]);
-    await this.send('approvals', r.resourceId, managers, `reservations:pending:${r.id}`, (m) =>
+    await this.send('approvals', r.resourceId, managers, noticeKey('pending', r), (m) =>
       lifecycle.pendingForManagers(m, r, holder),
     );
   }
@@ -119,28 +125,24 @@ export class ReservationNotifications implements ReservationNotifier {
       context.viaApproval ? 'approvals' : 'bookings',
       r.resourceId,
       [r.userId],
-      `reservations:confirmed:${r.id}`,
+      noticeKey('confirmed', r),
       (m) => lifecycle.confirmed(m, r, settings, context.viaApproval),
     );
   }
 
   async onRejected(r: ReservationRow): Promise<void> {
-    await this.send('approvals', r.resourceId, [r.userId], `reservations:rejected:${r.id}`, (m) =>
-      lifecycle.rejected(m, r),
-    );
+    await this.send('approvals', r.resourceId, [r.userId], noticeKey('rejected', r), (m) => lifecycle.rejected(m, r));
   }
 
   async onCancelled(r: ReservationRow, context: { byUserId: number; byHolder: boolean }): Promise<void> {
-    if (context.byHolder) return;
-    await this.send('bookings', r.resourceId, [r.userId], `reservations:cancelled:${r.id}`, (m) =>
-      lifecycle.cancelledByManager(m, r),
+    await this.send('bookings', r.resourceId, [r.userId], noticeKey('cancelled', r), (m) =>
+      context.byHolder ? changes.cancelledByHolder(m, r) : lifecycle.cancelledByManager(m, r),
     );
   }
 
   async onEndedEarly(r: ReservationRow, context: { byUserId: number }): Promise<void> {
-    if (context.byUserId === r.userId) return;
-    await this.send('bookings', r.resourceId, [r.userId], `reservations:ended:${r.id}`, (m) =>
-      lifecycle.endedEarlyByManager(m, r),
+    await this.send('bookings', r.resourceId, [r.userId], noticeKey('ended', r), (m) =>
+      context.byUserId === r.userId ? changes.endedByHolder(m, r) : lifecycle.endedEarlyByManager(m, r),
     );
   }
 
@@ -148,35 +150,75 @@ export class ReservationNotifications implements ReservationNotifier {
     // A holder who switched reservations off themselves knows; a capacity cut always tells the holder.
     const capacityReduced = context.reason === CAPACITY_REDUCED_REASON;
     if (!capacityReduced && context.byUserId === r.userId) return;
-    await this.send('bookings', r.resourceId, [r.userId], `reservations:removed:${r.id}`, (m) =>
+    await this.send('bookings', r.resourceId, [r.userId], noticeKey('removed', r), (m) =>
       lifecycle.removed(m, r, capacityReduced),
+    );
+  }
+
+  async onChanged(
+    r: ReservationRow,
+    context: { previous: TimeSpan; byHolder: boolean; viaApproval?: boolean },
+  ): Promise<void> {
+    const by = context.viaApproval ? 'approved' : context.byHolder ? 'holder' : 'manager';
+    await this.send(
+      by === 'approved' ? 'approvals' : 'bookings',
+      r.resourceId,
+      [r.userId],
+      noticeKey('changed', r),
+      (m) => changes.changed(m, r, context.previous, by),
+    );
+  }
+
+  async onChangeRequested(r: ReservationRow, change: ChangeRequestRow): Promise<void> {
+    const [managers, holder] = await Promise.all([
+      this.managersExcept(r.resourceId, r.userId),
+      this.holderName(r.userId),
+    ]);
+    await this.send('approvals', r.resourceId, managers, `reservations:change-requested:${change.id}`, (m) =>
+      changes.changeRequested(m, r, change, holder),
+    );
+  }
+
+  async onChangeRejected(
+    r: ReservationRow,
+    change: ChangeRequestRow,
+    { reason }: { reason: string | null },
+  ): Promise<void> {
+    await this.send('approvals', r.resourceId, [r.userId], `reservations:change-rejected:${change.id}`, (m) =>
+      changes.changeRefused(m, r, change, 'rejected', reason),
+    );
+  }
+
+  async onChangeClosed(
+    r: ReservationRow,
+    change: ChangeRequestRow,
+    { cause }: { cause: 'expired' | 'capacity' },
+  ): Promise<void> {
+    await this.send('approvals', r.resourceId, [r.userId], `reservations:change-closed:${change.id}`, (m) =>
+      changes.changeRefused(m, r, change, cause, null),
     );
   }
 
   // ------------------------------------- scheduler / event notifications
 
   notifyExpired(r: ReservationRow): Promise<boolean> {
-    return this.send('approvals', r.resourceId, [r.userId], `reservations:expired:${r.id}`, (m) =>
-      lifecycle.expired(m, r),
-    );
+    return this.send('approvals', r.resourceId, [r.userId], noticeKey('expired', r), (m) => lifecycle.expired(m, r));
   }
 
   notifyNoShow(r: ReservationRow): Promise<boolean> {
     const settings = this.settings.getCachedSettings(r.resourceId);
-    return this.send('bookings', r.resourceId, [r.userId], `reservations:no-show:${r.id}`, (m) =>
+    return this.send('bookings', r.resourceId, [r.userId], noticeKey('no-show', r), (m) =>
       lifecycle.noShow(m, r, settings),
     );
   }
 
   notifyStillNeeded(r: ReservationRow): Promise<boolean> {
-    return this.send('reminders', r.resourceId, [r.userId], `reservations:still-needed:${r.id}`, (m) =>
-      ops.stillNeeded(m, r),
-    );
+    return this.send('reminders', r.resourceId, [r.userId], noticeKey('still-needed', r), (m) => ops.stillNeeded(m, r));
   }
 
   notifyReminder24h(r: ReservationRow): Promise<boolean> {
     const settings = this.settings.getCachedSettings(r.resourceId);
-    return this.send('reminders', r.resourceId, [r.userId], `reservations:reminder-24h:${r.id}`, (m) =>
+    return this.send('reminders', r.resourceId, [r.userId], noticeKey('reminder-24h', r), (m) =>
       ops.reminder24h(m, r, settings),
     );
   }
@@ -194,23 +236,21 @@ export class ReservationNotifications implements ReservationNotifier {
   }
 
   notifyHealth(r: ReservationRow, kind: 'unhealthy' | 'recovered', reason: string | null): Promise<boolean> {
-    return this.send('availability', r.resourceId, [r.userId], `reservations:health-${kind}:${r.id}`, (m) =>
+    return this.send('availability', r.resourceId, [r.userId], noticeKey(`health-${kind}`, r), (m) =>
       kind === 'unhealthy' ? ops.healthUnhealthy(m, r, reason) : ops.healthRecovered(m, r),
     );
   }
 
   notifyHandover(r: ReservationRow, sessionUserIds: number[]): Promise<boolean> {
-    return this.send('handover', r.resourceId, sessionUserIds, `reservations:handover:${r.id}`, (m) =>
-      ops.handover(m, r),
-    );
+    return this.send('handover', r.resourceId, sessionUserIds, noticeKey('handover', r), (m) => ops.handover(m, r));
   }
 
   /** Overrun: tells the holder and the user whose session still runs. Never touches the session. */
   async notifyOverrun(r: ReservationRow, sessionUserIds: number[]): Promise<boolean> {
-    const holder = await this.send('handover', r.resourceId, [r.userId], `reservations:overrun:${r.id}`, (m) =>
+    const holder = await this.send('handover', r.resourceId, [r.userId], noticeKey('overrun', r), (m) =>
       ops.overrunForHolder(m, r),
     );
-    const user = await this.send('handover', r.resourceId, sessionUserIds, `reservations:overrun-user:${r.id}`, (m) =>
+    const user = await this.send('handover', r.resourceId, sessionUserIds, noticeKey('overrun-user', r), (m) =>
       ops.overrunForUser(m, r),
     );
     return holder || user;
@@ -224,10 +264,10 @@ export class ReservationNotifications implements ReservationNotifier {
     ]);
     const starter = names.get(starterId) ?? `#${starterId}`;
     const holder = names.get(r.userId) ?? `#${r.userId}`;
-    const toHolder = await this.send('overrides', r.resourceId, [r.userId], `reservations:override:${r.id}`, (m) =>
+    const toHolder = await this.send('overrides', r.resourceId, [r.userId], noticeKey('override', r), (m) =>
       ops.overrideForHolder(m, r, starter),
     );
-    const toManagers = await this.send('overrides', r.resourceId, managers, `reservations:override-mgr:${r.id}`, (m) =>
+    const toManagers = await this.send('overrides', r.resourceId, managers, noticeKey('override-mgr', r), (m) =>
       ops.overrideForManagers(m, r, starter, holder),
     );
     return toHolder || toManagers;

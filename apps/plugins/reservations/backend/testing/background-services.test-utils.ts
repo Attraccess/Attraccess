@@ -46,7 +46,16 @@ export function createBackgroundServices(h: Harness) {
     h.clock,
   );
   const newScheduler = () =>
-    new ReservationScheduler(h.context, h.store, h.reservations, h.settings, notifications, h.clock, h.directory);
+    new ReservationScheduler(
+      h.context,
+      h.store,
+      h.reservations,
+      h.settings,
+      notifications,
+      h.clock,
+      h.directory,
+      h.changes,
+    );
   const newEvents = () =>
     new ReservationEventHandlers(
       h.context,
@@ -59,6 +68,7 @@ export function createBackgroundServices(h: Harness) {
       decisions,
       h.clock,
       h.directory,
+      h.changeRequests,
     );
   return {
     info,

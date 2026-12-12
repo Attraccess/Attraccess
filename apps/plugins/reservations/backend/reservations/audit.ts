@@ -5,7 +5,7 @@ import type {
   PluginAuditPrincipal,
 } from '@attraccess/plugins-backend-sdk';
 import { randomUUID } from 'node:crypto';
-import { auditPrincipal } from './actor';
+import { type ReservationActor, auditPrincipal } from './actor';
 
 export type ReservationAuditAction =
   | 'created'
@@ -13,6 +13,12 @@ export type ReservationAuditAction =
   | 'rejected'
   | 'cancelled'
   | 'ended_early'
+  | 'changed'
+  | 'change_requested'
+  | 'change_approved'
+  | 'change_rejected'
+  | 'change_withdrawn'
+  | 'change_closed'
   | 'no_show'
   | 'expired'
   | 'override_start'
@@ -31,12 +37,39 @@ const reservationDetails = {
   byManager: { type: 'boolean' },
   reason: { type: 'string', maxLength: 500 },
   bulk: { type: 'boolean' },
+  /** Done at an Attractap reader. */
+  viaReader: { type: 'boolean' },
+} as const;
+
+const utcTime = { type: 'string', maxLength: 30 } as const;
+/** Changes also record both times (ISO 8601, UTC). */
+const changeDetails = {
+  ...reservationDetails,
+  oldStart: utcTime,
+  oldEnd: utcTime,
+  newStart: utcTime,
+  newEnd: utcTime,
 } as const;
 
 const reservationAction = (action: ReservationAuditAction) => ({
   action: `reservations.${action}`,
   subjectTypes: ['reservations.reservation'],
   details: reservationDetails,
+});
+
+const changeAction = (action: ReservationAuditAction) => ({ ...reservationAction(action), details: changeDetails });
+
+export const auditSubjectOf = (booking: { resourceId: number; userId: number }) => ({
+  resourceId: booking.resourceId,
+  holderUserId: booking.userId,
+});
+
+/** Old and new time of a change request, for the audit log. */
+export const changeTimes = (request: { oldStartTime: Date; oldEndTime: Date; startTime: Date; endTime: Date }) => ({
+  oldStart: request.oldStartTime.toISOString(),
+  oldEnd: request.oldEndTime.toISOString(),
+  newStart: request.startTime.toISOString(),
+  newEnd: request.endTime.toISOString(),
 });
 
 /** Registered through `PluginBackendModule.auditDomains`; the host rejects anything not declared here. */
@@ -49,6 +82,12 @@ export const RESERVATIONS_AUDIT_DOMAIN: PluginAuditDomainDeclaration = {
     reservationAction('rejected'),
     reservationAction('cancelled'),
     reservationAction('ended_early'),
+    changeAction('changed'),
+    changeAction('change_requested'),
+    changeAction('change_approved'),
+    changeAction('change_rejected'),
+    changeAction('change_withdrawn'),
+    changeAction('change_closed'),
     reservationAction('no_show'),
     reservationAction('expired'),
     reservationAction('override_start'),
@@ -88,7 +127,7 @@ export class ReservationAudit {
 
   async record(
     action: ReservationAuditAction,
-    principal: PluginAuditPrincipal,
+    principal: PluginAuditPrincipal | ReservationActor,
     subject: { type: AuditSubject; id: number },
     details: AuditDetails = {},
   ): Promise<void> {
@@ -99,6 +138,7 @@ export class ReservationAudit {
     const present = Object.fromEntries(
       Object.entries(details).filter(([, value]) => value !== null && value !== undefined),
     );
+    if (subject.type === 'reservation' && 'viaReader' in principal && principal.viaReader) present.viaReader = true;
     try {
       // The host's audit store gives up after a few milliseconds when the database is busy and answers `unavailable`:
       // that is transient, so try again a few times before giving up.

@@ -7,28 +7,35 @@ import { ResourceSettingsService } from '../settings/resource-settings.service';
 import { GlobalSettingsService } from '../settings/global-settings.service';
 import { AccessService } from './access.service';
 import type { ReservationActor } from './actor';
-import { ReservationAudit } from './audit';
+import { ReservationAudit, auditSubjectOf, changeTimes } from './audit';
 import { DirectoryService } from './directory.service';
 import { ReservationError } from './errors';
 import { KeyedMutex } from './mutex';
 import type { ReservationNotifier } from './notifier';
-import { ReservationStore } from './reservation.store';
+import { ReservationStore, type TransitionGuards } from './reservation.store';
 import { tablesOf } from '../storage';
-import { exceedsCapacity, selectExcessBookings } from './capacity';
-import { blockedSpan, checkBookingRules, spansOverlap } from './rules';
+import { selectExcessBookings } from './capacity';
+import { ChangeRequestStore } from './change-request.store';
+import { NoticeQueue } from './notice-queue';
+import { type Occupant, OccupancyService } from './occupancy';
+import { blockedSpan, checkBookingRules } from './rules';
+import { SlotCheckService } from './slot-check.service';
 
 export const MAX_TEXT_LENGTH = 500;
 export const DISABLED_REASON = 'reservations disabled';
-/** How many "booking removed" notices a bulk cancellation sends in parallel (keeps SMTP load modest). */
-export const BULK_NOTICE_CONCURRENCY = 4;
-/** How long shutdown waits for background notifications still in flight. */
-const SHUTDOWN_FLUSH_MS = 10_000;
 
 export interface CreateReservationInput {
   resourceId: number;
   startTime: Date;
   endTime: Date;
   note?: string | null;
+}
+
+/** A manager's answer to a booking request. */
+export interface Decision {
+  reason?: string | null;
+  /** The version the manager looked at: refuses the decision when the request was changed since. */
+  changeCount?: number;
 }
 
 export function cleanText(value: string | null | undefined): string | null {
@@ -48,7 +55,8 @@ export class ReservationService implements OnModuleDestroy {
   private readonly logger = new Logger('Reservations');
   private readonly mutex = new KeyedMutex();
   private readonly audit: ReservationAudit;
-  private readonly pendingNotices = new Set<Promise<void>>();
+  /** Background notifications, shared with the change service. */
+  readonly notices = new NoticeQueue(this.logger);
 
   constructor(
     @Inject(PLUGIN_CONTEXT) private readonly context: PluginContext,
@@ -60,6 +68,9 @@ export class ReservationService implements OnModuleDestroy {
     @Inject(VisibilityService) private readonly visibility: VisibilityService,
     @Inject(RESERVATION_NOTIFIER) private readonly notifier: ReservationNotifier,
     @Inject(RESERVATION_CLOCK) private readonly clock: Clock,
+    @Inject(ChangeRequestStore) private readonly changeRequests: ChangeRequestStore,
+    @Inject(OccupancyService) private readonly occupancy: OccupancyService,
+    @Inject(SlotCheckService) private readonly slots: SlotCheckService,
   ) {
     this.audit = new ReservationAudit(context.audit, this.logger);
   }
@@ -89,19 +100,13 @@ export class ReservationService implements OnModuleDestroy {
   }
 
   /** Lets background notifications finish (bounded) before the host closes the database. */
-  async onModuleDestroy(): Promise<void> {
-    let timer: NodeJS.Timeout | undefined;
-    const limit = new Promise<void>((resolve) => {
-      timer = setTimeout(resolve, SHUTDOWN_FLUSH_MS);
-      timer.unref();
-    });
-    await Promise.race([this.flushNotifications(), limit]);
-    clearTimeout(timer);
+  onModuleDestroy(): Promise<void> {
+    return this.notices.flushBounded();
   }
 
-  /** Resolves once every background notification started so far has settled (shutdown and tests). */
-  async flushNotifications(): Promise<void> {
-    while (this.pendingNotices.size > 0) await Promise.all([...this.pendingNotices]);
+  /** Resolves once every background notification started so far has settled (tests). */
+  flushNotifications(): Promise<void> {
+    return this.notices.flush();
   }
 
   /**
@@ -111,38 +116,6 @@ export class ReservationService implements OnModuleDestroy {
    */
   withResourceLock<T>(resourceId: number, work: () => Promise<T>): Promise<T> {
     return this.mutex.run(resourceId, work);
-  }
-
-  private async deliver(label: string, send: () => Promise<void> | void): Promise<void> {
-    try {
-      await send();
-    } catch (error) {
-      this.logger.warn(`notifier ${label} failed: ${error instanceof Error ? error.message : String(error)}`);
-    }
-  }
-
-  private track(task: Promise<void>): void {
-    this.pendingNotices.add(task);
-    void task.finally(() => this.pendingNotices.delete(task));
-  }
-
-  /** Fire-and-forget: never awaited by the request, never rejects (errors are logged in `deliver`). */
-  private notify(label: string, send: () => Promise<void> | void): void {
-    this.track(this.deliver(label, send));
-  }
-
-  /** Background notices for many bookings, at most BULK_NOTICE_CONCURRENCY at a time. */
-  private notifyEach<T>(label: string, items: T[], send: (item: T) => Promise<void> | void): void {
-    if (items.length === 0) return;
-    const queue = [...items];
-    const worker = async () => {
-      for (let item = queue.shift(); item !== undefined; item = queue.shift()) {
-        const current = item;
-        await this.deliver(label, () => send(current));
-      }
-    };
-    const workers = Array.from({ length: Math.min(BULK_NOTICE_CONCURRENCY, queue.length) }, worker);
-    this.track(Promise.all(workers).then(() => undefined));
   }
 
   // ---------------------------------------------------------------- create
@@ -177,14 +150,7 @@ export class ReservationService implements OnModuleDestroy {
         bufferBeforeMinutes: settings.bufferBeforeMinutes,
         bufferAfterMinutes: settings.bufferAfterMinutes,
       });
-      const maintenance = await this.context.resourceAccess.getMaintenanceWindows(
-        input.resourceId,
-        span.start,
-        span.end,
-      );
-      if (maintenance.length > 0) {
-        throw new ReservationError('MAINTENANCE', 'The resource is in maintenance during this time');
-      }
+      await this.slots.assertNoMaintenance(input.resourceId, span);
       return this.context.persistence.transaction(async (scope) => {
         if (settings.maxActiveBookingsPerUser > 0) {
           const live = await this.store.countLiveForUser(scope, actor.userId, input.resourceId, now);
@@ -195,21 +161,7 @@ export class ReservationService implements OnModuleDestroy {
             );
           }
         }
-        const candidates = await this.store.findOverlapCandidates(scope, input.resourceId, span.start, span.end);
-        const overlapping = candidates.filter((other) => spansOverlap(span, blockedSpan(other)));
-        // Read inside the serialized transaction (and under the resource mutex), so concurrent creates and a
-        // concurrent limit change cannot exceed the limit.
-        const limit = await this.directory.getSessionLimit(input.resourceId, scope);
-        if (limit <= 1) {
-          if (overlapping.length > 0) throw new ReservationError('OVERLAP', 'The time is already reserved');
-        } else {
-          if (overlapping.some((other) => other.userId === actor.userId)) {
-            throw new ReservationError('OWN_OVERLAP', 'You already have a booking for this resource at that time');
-          }
-          if (exceedsCapacity(overlapping.map(blockedSpan), span, limit)) {
-            throw new ReservationError('OVERLAP', 'All slots are booked at that time');
-          }
-        }
+        await this.slots.assertFree(scope, { resourceId: input.resourceId, userId: actor.userId, span, now });
         return (await tablesOf(this.context).reservations.insert(
           {
             resourceId: input.resourceId,
@@ -235,15 +187,15 @@ export class ReservationService implements OnModuleDestroy {
         holderUserId: created.userId,
       },
     );
-    if (created.status === 'pending') this.notify('onPending', () => this.notifier.onPending(created));
-    else this.notify('onConfirmed', () => this.notifier.onConfirmed(created, { viaApproval: false }));
+    if (created.status === 'pending') this.notices.send('onPending', () => this.notifier.onPending(created));
+    else this.notices.send('onConfirmed', () => this.notifier.onConfirmed(created, { viaApproval: false }));
     this.invalidateViews(created.resourceId, { readers: created.status === 'confirmed' });
     return created;
   }
 
   // ----------------------------------------------------- holder / manager
 
-  private async load(id: number): Promise<ReservationRow> {
+  async load(id: number): Promise<ReservationRow> {
     const reservation = await this.store.findById(id);
     if (!reservation) throw new ReservationError('RESERVATION_NOT_FOUND', 'Reservation not found');
     return reservation;
@@ -290,6 +242,7 @@ export class ReservationService implements OnModuleDestroy {
       cancelReason: cleaned,
     });
     if (!changed) throw new ReservationError('NOT_CANCELLABLE', 'This reservation can no longer be cancelled');
+    await this.changeRequests.close({ reservationId: id }, 'cancelled');
     const updated = await this.load(id);
     await this.audit.record(
       'cancelled',
@@ -302,7 +255,7 @@ export class ReservationService implements OnModuleDestroy {
         reason: cleaned,
       },
     );
-    this.notify('onCancelled', () =>
+    this.notices.send('onCancelled', () =>
       this.notifier.onCancelled(updated, { byUserId: actor.userId, byHolder: isHolder }),
     );
     this.invalidateViews(updated.resourceId);
@@ -324,6 +277,7 @@ export class ReservationService implements OnModuleDestroy {
       endedEarlyAt: now,
     });
     if (!changed) throw new ReservationError('NOT_ACTIVE', 'Only a running reservation can be ended early');
+    await this.changeRequests.close({ reservationId: id }, 'cancelled');
     const updated = await this.load(id);
     await this.audit.record(
       'ended_early',
@@ -335,7 +289,7 @@ export class ReservationService implements OnModuleDestroy {
         byManager: !isHolder && isManager,
       },
     );
-    this.notify('onEndedEarly', () => this.notifier.onEndedEarly(updated, { byUserId: actor.userId }));
+    this.notices.send('onEndedEarly', () => this.notifier.onEndedEarly(updated, { byUserId: actor.userId }));
     this.invalidateViews(updated.resourceId);
     return updated;
   }
@@ -356,41 +310,47 @@ export class ReservationService implements OnModuleDestroy {
 
   // -------------------------------------------------------------- approval
 
-  async approve(actor: ReservationActor, id: number, reason?: string | null): Promise<ReservationRow> {
-    return this.decide(actor, id, 'confirmed', reason);
+  approve(actor: ReservationActor, id: number, decision: Decision = {}): Promise<ReservationRow> {
+    return this.decide(actor, id, 'confirmed', decision);
   }
 
-  async reject(actor: ReservationActor, id: number, reason?: string | null): Promise<ReservationRow> {
-    return this.decide(actor, id, 'rejected', reason);
+  reject(actor: ReservationActor, id: number, decision: Decision = {}): Promise<ReservationRow> {
+    return this.decide(actor, id, 'rejected', decision);
+  }
+
+  /** The booking, for someone who may decide on it; throws like an unknown booking for everyone else. */
+  async loadForDecision(actor: ReservationActor, id: number): Promise<ReservationRow> {
+    const reservation = await this.load(id);
+    if (await this.managesVisible(actor, reservation.resourceId)) return reservation;
+    // Like everywhere else, a booking the caller may not see does not exist for them. Only the holder,
+    // who knows their own request, learns that deciding is not theirs to do.
+    if (reservation.userId !== actor.userId) {
+      throw new ReservationError('RESERVATION_NOT_FOUND', 'Reservation not found');
+    }
+    throw new ReservationError('FORBIDDEN', 'Only managers of this resource can decide on bookings');
   }
 
   private async decide(
     actor: ReservationActor,
     id: number,
     target: 'confirmed' | 'rejected',
-    reason?: string | null,
+    { reason, changeCount }: Decision,
   ): Promise<ReservationRow> {
-    const reservation = await this.load(id);
-    if (!(await this.managesVisible(actor, reservation.resourceId))) {
-      // Like everywhere else, a booking the caller may not see does not exist for them. Only the holder,
-      // who knows their own request, learns that deciding is not theirs to do.
-      if (reservation.userId !== actor.userId) {
-        throw new ReservationError('RESERVATION_NOT_FOUND', 'Reservation not found');
-      }
-      throw new ReservationError('FORBIDDEN', 'Only managers of this resource can decide on bookings');
-    }
+    const reservation = await this.loadForDecision(actor, id);
     if (reservation.status !== 'pending')
       throw new ReservationError('NOT_PENDING', 'The reservation is not waiting for approval');
     if (reservation.startTime.getTime() <= this.clock().getTime()) {
       throw new ReservationError('ALREADY_STARTED', 'The reservation already started and can no longer be decided');
     }
+    if (changeCount !== undefined && changeCount !== reservation.changeCount) {
+      throw new ReservationError('CHANGED_MEANWHILE', 'The booking request was changed; please look at it again');
+    }
     const cleaned = cleanText(reason);
-    const changed = await this.store.transition(id, ['pending'], {
-      status: target,
-      decidedBy: actor.userId,
-      decisionReason: cleaned,
-      decidedAt: this.clock(),
-    });
+    const decision = { status: target, decidedBy: actor.userId, decisionReason: cleaned, decidedAt: this.clock() };
+    // Also refuses a request whose times the holder changed since it was read.
+    const changed = await this.context.persistence.transaction((scope) =>
+      this.store.updateUnchanged(reservation, decision, scope),
+    );
     if (!changed) throw new ReservationError('NOT_PENDING', 'The reservation is not waiting for approval');
     const updated = await this.load(id);
     await this.audit.record(
@@ -404,8 +364,8 @@ export class ReservationService implements OnModuleDestroy {
       },
     );
     if (target === 'confirmed')
-      this.notify('onConfirmed', () => this.notifier.onConfirmed(updated, { viaApproval: true }));
-    else this.notify('onRejected', () => this.notifier.onRejected(updated));
+      this.notices.send('onConfirmed', () => this.notifier.onConfirmed(updated, { viaApproval: true }));
+    else this.notices.send('onRejected', () => this.notifier.onRejected(updated));
     this.invalidateViews(updated.resourceId);
     return updated;
   }
@@ -419,7 +379,8 @@ export class ReservationService implements OnModuleDestroy {
   /**
    * Cancels every future pending/confirmed booking of the resource (reason `reservations disabled`) in
    * one serialized write, audits each and notifies the holders in the background. Callers that disable
-   * the resource hold `withResourceLock` around this.
+   * the resource hold `withResourceLock` around this. Open change requests of the resource end with it, also
+   * those of a running booking.
    */
   async cancelFutureBookings(actor: ReservationActor, resourceId: number): Promise<number> {
     const cancelled = await this.store.cancelFutureLive(resourceId, this.clock(), {
@@ -427,6 +388,7 @@ export class ReservationService implements OnModuleDestroy {
       cancelledBy: actor.userId,
       cancelReason: DISABLED_REASON,
     });
+    await this.changeRequests.close({ resourceId }, 'cancelled');
     for (const reservation of cancelled) {
       await this.audit.record(
         'cancelled',
@@ -441,7 +403,7 @@ export class ReservationService implements OnModuleDestroy {
         },
       );
     }
-    this.notifyEach('onRemoved', cancelled, (reservation) =>
+    this.notices.sendEach('onRemoved', cancelled, (reservation) =>
       this.notifier.onRemoved(reservation, { byUserId: actor.userId, reason: DISABLED_REASON }),
     );
     if (cancelled.length > 0) this.invalidateViews(resourceId);
@@ -452,7 +414,7 @@ export class ReservationService implements OnModuleDestroy {
 
   /**
    * Cancels the bookings a lowered session limit left without a slot: the newest-created not-yet-started ones first,
-   * until every instant fits (see `selectExcessBookings`). Running bookings are never touched. Takes the resource lock;
+   * until every instant fits (see `selectExcessBookings`). Requested new times give way before any booking. Running bookings are never touched. Takes the resource lock;
    * idempotent, so it also serves the start-up and scheduler reconciliation. A higher limit cancels nothing, and so
    * does a resource that no longer exists (deleted: its bookings are not over capacity).
    * `actorUserId` null = no user (system): the audit then attributes each cancellation to its holder.
@@ -462,19 +424,42 @@ export class ReservationService implements OnModuleDestroy {
       const now = this.clock();
       const limit = await this.directory.findSessionLimit(resourceId);
       if (limit === null) return 0;
-      const occupying = await this.store.findOccupyingFrom(resourceId, now);
+      const occupying = await this.occupancy.find({ resourceId, from: now, to: null, now });
       // Fast exit: with fewer bookings than slots nothing can overlap beyond the limit.
       if (occupying.length <= limit) return 0;
       const cancelled: ReservationRow[] = [];
-      for (const booking of selectExcessBookings(occupying, limit, now)) {
-        if (await this.cancelForCapacity(booking, actorUserId)) cancelled.push(booking);
+      for (const victim of selectExcessBookings(occupying, limit, now)) {
+        const booking = await this.store.findById(victim.id);
+        if (!booking) continue;
+        if (victim.changeRequestId !== undefined) await this.closeForCapacity(booking, victim, actorUserId);
+        else if (await this.cancelForCapacity(booking, actorUserId)) cancelled.push(booking);
       }
-      this.notifyEach('onRemoved', cancelled, (booking) =>
+      this.notices.sendEach('onRemoved', cancelled, (booking) =>
         this.notifier.onRemoved(booking, { byUserId: null, reason: CAPACITY_REDUCED_REASON }),
       );
       if (cancelled.length > 0) this.invalidateViews(resourceId);
       return cancelled.length;
     });
+  }
+
+  /** Ends a change request whose requested time lost its slot; the booking keeps its current time. */
+  private async closeForCapacity(
+    booking: ReservationRow,
+    { changeRequestId }: Occupant,
+    actorUserId: number | null,
+  ): Promise<void> {
+    const request = await this.changeRequests.findOpen(booking.id, this.clock());
+    if (!request || request.id !== changeRequestId) return;
+    const decision = { decisionReason: CAPACITY_REDUCED_REASON };
+    if ((await this.changeRequests.close({ id: request.id }, 'cancelled', decision)) !== 1) return;
+    await this.audit.record(
+      'change_closed',
+      ReservationAudit.systemPrincipal(actorUserId ?? booking.userId),
+      { type: 'reservation', id: booking.id },
+      { ...changeTimes(request), ...auditSubjectOf(booking), reason: CAPACITY_REDUCED_REASON, bulk: true },
+    );
+    this.notices.send('onChangeClosed', () => this.notifier.onChangeClosed(booking, request, { cause: 'capacity' }));
+    this.invalidateViews(booking.resourceId, { startBlocked: false });
   }
 
   /** Cancels one booking that lost its slot and audits it; false when it changed meanwhile. */
@@ -483,6 +468,7 @@ export class ReservationService implements OnModuleDestroy {
     // A check-in after the selection makes it a running booking: it keeps its slot.
     if (!(await this.store.transition(booking.id, [booking.status], patch, { notCheckedIn: true }))) return false;
     Object.assign(booking, patch);
+    await this.changeRequests.close({ reservationId: booking.id }, 'cancelled');
     await this.audit.record(
       'cancelled',
       // The user who lowered the limit; without one, the holder (system principal).
@@ -506,10 +492,11 @@ export class ReservationService implements OnModuleDestroy {
     from: ReservationStatus[],
     changes: Partial<ReservationRow>,
     action: 'no_show' | 'expired' | null,
-    options: { notCheckedIn?: boolean } = {},
+    guards: TransitionGuards,
   ): Promise<boolean> {
-    const changed = await this.store.transition(id, from, changes, options);
+    const changed = await this.store.transition(id, from, changes, guards);
     if (changed) {
+      await this.changeRequests.close({ reservationId: id }, 'cancelled');
       const updated = await this.load(id);
       this.invalidateViews(updated.resourceId);
       if (action)
@@ -528,20 +515,22 @@ export class ReservationService implements OnModuleDestroy {
 
   /**
    * confirmed -> no_show, only while the booking still has no check-in. True only for the call that made
-   * the transition (send the holder email then).
+   * the transition (send the holder email then). Like the other two, it does nothing when the booking was moved
+   * after the scheduler read it.
    */
   markNoShow(id: number): Promise<boolean> {
-    return this.system(id, ['confirmed'], { status: 'no_show' }, 'no_show', { notCheckedIn: true });
+    const guards = { notCheckedIn: true, startedBy: this.clock() };
+    return this.system(id, ['confirmed'], { status: 'no_show' }, 'no_show', guards);
   }
 
   /** pending -> expired (still pending at start). True only for the call that made the transition. */
   markExpired(id: number): Promise<boolean> {
-    return this.system(id, ['pending'], { status: 'expired' }, 'expired');
+    return this.system(id, ['pending'], { status: 'expired' }, 'expired', { startedBy: this.clock() });
   }
 
   /** confirmed -> completed after the end time passed. */
   markCompleted(id: number): Promise<boolean> {
-    return this.system(id, ['confirmed'], { status: 'completed' }, null);
+    return this.system(id, ['confirmed'], { status: 'completed' }, null, { endedBy: this.clock() });
   }
 
   /** Holder started a session inside the check-in window. True when this call recorded the check-in. */

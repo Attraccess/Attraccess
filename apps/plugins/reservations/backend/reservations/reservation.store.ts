@@ -22,10 +22,18 @@ export interface ManagedListFilter {
   /** `null` = all resources, otherwise restrict to these ids. */
   resourceIds: number[] | null;
   status?: ReservationStatus;
+  /** Bookings listed in addition to those of `status` (with `pending`: confirmed ones with an open change request). */
+  alsoIds?: number[];
   from?: Date;
   to?: Date;
   skip: number;
   take: number;
+}
+
+export interface TransitionGuards {
+  notCheckedIn?: boolean;
+  startedBy?: Date;
+  endedBy?: Date;
 }
 
 /**
@@ -56,8 +64,8 @@ export class ReservationStore {
     ) as Promise<ReservationRow[]>;
   }
 
-  async findById(id: number): Promise<ReservationRow | null> {
-    return (await this.reservations.get(id)) as ReservationRow | null;
+  async findById(id: number, scope?: PluginTransactionScope): Promise<ReservationRow | null> {
+    return (await this.reservations.get(id, { scope })) as ReservationRow | null;
   }
 
   /** Confirmed bookings of the resource that end after `from` and start before `to` (hook hot path). */
@@ -128,47 +136,30 @@ export class ReservationStore {
   }
 
   /** Pending + confirmed bookings of the resource overlapping [from, to) (maintenance/health notices). */
-  findLiveOverlapping(resourceId: number, from: Date, to: Date | null): Promise<ReservationRow[]> {
-    return this.find({
-      resourceId,
-      status: { in: LIVE },
-      endTime: { gt: from },
-      ...(to ? { startTime: { lt: to } } : {}),
-    });
-  }
-
-  /**
-   * Candidates for buffer-aware overlap checks (pending + confirmed), exact filtering is done by the caller. Read
-   * through the scope of the booking transaction.
-   */
-  findOverlapCandidates(
-    scope: PluginTransactionScope | undefined,
+  findLiveOverlapping(
     resourceId: number,
     from: Date,
-    to: Date,
+    to: Date | null,
+    scope?: PluginTransactionScope,
   ): Promise<ReservationRow[]> {
     return this.find(
-      {
-        resourceId,
-        status: { in: LIVE },
-        startTime: { lt: new Date(to.getTime() + MAX_BUFFER_MINUTES * 60_000) },
-        endTime: { gt: new Date(from.getTime() - MAX_BUFFER_MINUTES * 60_000) },
-      },
+      { resourceId, status: { in: LIVE }, endTime: { gt: from }, ...(to ? { startTime: { lt: to } } : {}) },
       { scope },
     );
+  }
+
+  async findLiveByIds(ids: number[], scope?: PluginTransactionScope): Promise<ReservationRow[]> {
+    return ids.length === 0 ? [] : this.find({ id: { in: ids }, status: { in: LIVE } }, { scope });
+  }
+
+  /** The user's bookings of the resource that are not over, nearest first. */
+  findLiveForUser(userId: number, resourceId: number, now: Date): Promise<ReservationRow[]> {
+    return this.find({ userId, resourceId, status: { in: LIVE }, endTime: { gt: now } });
   }
 
   /** Confirmed bookings running at `now` ([start, end)), read through the host's start transaction (capacity hook). */
   findRunningConfirmed(scope: PluginTransactionScope, resourceId: number, now: Date): Promise<ReservationRow[]> {
     return this.find({ resourceId, status: 'confirmed', startTime: { lte: now }, endTime: { gt: now } }, { scope });
-  }
-
-  /**
-   * Pending + confirmed bookings of the resource whose buffer-aware span can still matter at or after `now`
-   * (the capacity reconciliation after a lowered limit).
-   */
-  findOccupyingFrom(resourceId: number, now: Date): Promise<ReservationRow[]> {
-    return this.findLiveOverlapping(resourceId, new Date(now.getTime() - MAX_BUFFER_MINUTES * 60_000), null);
   }
 
   countLiveForUser(
@@ -214,11 +205,6 @@ export class ReservationStore {
     );
   }
 
-  /** Occupying bookings (pending + confirmed) overlapping [from, to) for availability views. */
-  findOccupying(resourceId: number, from: Date, to: Date): Promise<ReservationRow[]> {
-    return this.findLiveOverlapping(resourceId, from, to);
-  }
-
   listForUser(
     userId: number,
     scope: 'upcoming' | 'past',
@@ -234,11 +220,17 @@ export class ReservationStore {
 
   async listManaged(filter: ManagedListFilter): Promise<{ items: ReservationRow[]; total: number }> {
     if (filter.resourceIds && filter.resourceIds.length === 0) return { items: [], total: 0 };
+    const status: ReservationWhere[] = filter.status ? [{ status: filter.status }] : [];
+    if (status.length > 0 && filter.alsoIds?.length) status.push({ id: { in: filter.alsoIds } });
     const where: ReservationWhere = {
-      ...(filter.resourceIds ? { resourceId: { in: filter.resourceIds } } : {}),
-      ...(filter.status ? { status: filter.status } : {}),
-      ...(filter.from ? { endTime: { gt: filter.from } } : {}),
-      ...(filter.to ? { startTime: { lt: filter.to } } : {}),
+      and: [
+        {
+          ...(filter.resourceIds ? { resourceId: { in: filter.resourceIds } } : {}),
+          ...(filter.from ? { endTime: { gt: filter.from } } : {}),
+          ...(filter.to ? { startTime: { lt: filter.to } } : {}),
+        },
+        ...(status.length > 0 ? [{ or: status }] : []),
+      ],
     };
     const [items, total] = await Promise.all([
       this.reservations.find({
@@ -255,18 +247,41 @@ export class ReservationStore {
   /**
    * Conditional status transition; true when this call moved the row out of one of `from`. With
    * `notCheckedIn` the row must also still lack a check-in (no-show must lose against a check-in that
-   * was saved after the scheduler loaded the row).
+   * was saved after the scheduler loaded the row). `startedBy` / `endedBy` hold the transition to a booking that has
+   * started or ended by then: it loses against a change of the times saved after the row was loaded.
    */
   async transition(
     id: number,
     from: ReservationStatus[],
     changes: Partial<ReservationRow>,
-    options: { notCheckedIn?: boolean } = {},
+    options: TransitionGuards = {},
   ): Promise<boolean> {
     const affected = await this.reservations.update(
-      { id, status: { in: from }, ...(options.notCheckedIn ? { checkedInAt: null } : {}) },
+      {
+        id,
+        status: { in: from },
+        ...(options.notCheckedIn ? { checkedInAt: null } : {}),
+        ...(options.startedBy ? { startTime: { lte: options.startedBy } } : {}),
+        ...(options.endedBy ? { endTime: { lte: options.endedBy } } : {}),
+      },
       changes,
     );
+    return affected === 1;
+  }
+
+  /**
+   * Writes `changes` only if the booking is still exactly as `before` was read: same status, times and check-in. It
+   * also locks the row for the rest of the transaction, so a concurrent cancellation waits and then sees the change.
+   */
+  async updateUnchanged(
+    before: ReservationRow,
+    changes: Partial<ReservationRow>,
+    scope: PluginTransactionScope,
+  ): Promise<boolean> {
+    const { id, status, startTime, endTime, checkedInAt } = before;
+    const affected = await this.reservations.update({ id, status, startTime, endTime, checkedInAt }, changes, {
+      scope,
+    });
     return affected === 1;
   }
 

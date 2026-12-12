@@ -2,7 +2,7 @@ import { validatePluginAuditDomainDeclaration } from '@attraccess/plugins-backen
 import { RESERVATIONS_AUDIT_DOMAIN, ReservationAudit } from './audit';
 
 describe('reservations audit domain', () => {
-  it('is a valid host declaration with the eleven actions', () => {
+  it('is a valid host declaration with every action', () => {
     expect(() => validatePluginAuditDomainDeclaration(RESERVATIONS_AUDIT_DOMAIN)).not.toThrow();
     expect(RESERVATIONS_AUDIT_DOMAIN.actions.map((a) => a.action)).toEqual(
       [
@@ -11,6 +11,12 @@ describe('reservations audit domain', () => {
         'rejected',
         'cancelled',
         'ended_early',
+        'changed',
+        'change_requested',
+        'change_approved',
+        'change_rejected',
+        'change_withdrawn',
+        'change_closed',
         'no_show',
         'expired',
         'override_start',
