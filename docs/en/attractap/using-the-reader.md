@@ -94,13 +94,61 @@ The same applies to usage forms: if the server cannot take a page, the reason ap
 
 ![Something went wrong, with the error code and a Back button](../../_media/attractap/generic-error.png)
 
-If an action fails because your balance is too low and the reader has a payment terminal, the reader opens the **Unzureichendes Guthaben** (Insufficient balance) screen. Type the amount in whole euros on the number pad, tap **Aufladen** (Top up) and continue at the payment terminal when **Aufladung gestartet** (Top-up started) appears. A missing amount, or a top-up the server refuses, shows on **Aufladen** in the same way as a failed button; the amount you typed stays. **Abbrechen** (Cancel) returns you to where you were. Usage forms and the project selection are screens of their own as well. If the reader signs you out meanwhile, whichever screen is open is replaced like any other.
-
-![The top-up screen with its number pad](../../_media/attractap/top-up.png)
+If an action fails because your balance is too low and there is a payment terminal, the reader opens **Unzureichendes Guthaben** (Insufficient balance) on its own, with the amounts to [top up](#top-up-your-balance). **Abbrechen** (Cancel) takes you back. After topping up, start the action again yourself. Usage forms and the project selection are screens of their own as well. If the reader signs you out meanwhile, whichever screen is open is replaced like any other.
 
 Rebooting from the maintenance drawer and powering the reader off (on devices with a power button) ask for confirmation on a full screen with **Abbrechen** and the action next to each other.
 
 ![Reboot confirmation with Abbrechen and Neustart side by side](../../_media/attractap/reboot-confirm.png)
+
+## Balance, prices and cost
+
+If your organization charges for machine usage, the reader shows your balance, the prices and the cost of your running session after you sign in. All amounts come from the server and are the same as in the web app. While nobody is signed in, the reader shows none of this.
+
+The reader and the server need a version with this feature (reader firmware 2.21.0 or later), and Attraccess needs a license with billing. Otherwise the **€** button and the prices are missing.
+
+### My balance
+
+Tap **€** at the top. **Mein Guthaben** (My balance) shows your current balance; a negative one is red. The cost of running sessions is not deducted yet. The arrow takes you back.
+
+![The Mein Guthaben page with the current balance and the Guthaben aufladen button](../../_media/attractap/balance.png)
+
+### Prices before you start
+
+In the list, the price is below **Start**, for example `1,00 EUR + 0,25 EUR/Min.` If not everything fits, it ends with **+ weitere** (+ more). Machines without a price are free.
+
+In the details, tap the **Preis** (Price) line to see every price: per use, per minute, per operating minute, per meter unit, and extra items. Started minutes count in full. If a billing factor makes you pay a different share, it follows the price (`· 50 %`) and is named on the page; the prices themselves are the full prices.
+
+![The Preise page with each price of a machine](../../_media/attractap/prices.png)
+
+### Cost of the running session
+
+In the details of your own session, **Kosten bisher** (Cost so far) shows the estimated amount. It refreshes every 10 seconds. Tap it to see how it adds up. You are charged only when you end the session.
+
+![The Kosten bisher page with each part and the estimated amount](../../_media/attractap/running-cost.png)
+
+| Display                                    | Meaning                                                                |
+| ------------------------------------------ | ---------------------------------------------------------------------- |
+| **Warte auf Messwert** (Waiting)           | A meter you are charged by has not sent a reading yet.                 |
+| **Erst nach der Nutzung** (Only after use) | Every cost is known only at the end, for example the operating time.   |
+| **Nicht verfügbar** (Not available)        | The reader got no amount for 25 seconds. It does not show old amounts. |
+
+Parts that are known only at the end are listed under **Noch nicht enthalten** (Not included yet). On a shared machine, only your share of the consumption counts. If the session was split between projects, the reader shows the cost since the last split; the parts before it are already charged.
+
+### Top up your balance
+
+1. Tap **€**, then **Guthaben aufladen** (Top up balance). If the button is missing, there is no payment terminal; contact the administration.
+2. Tap **10**, **20**, **50** or **100**. The amount goes to the payment terminal right away. For other whole amounts, tap **Anderer Betrag** (Other amount).
+3. Pay at the terminal named on the screen. The reader waits for up to two minutes and does not sign you out meanwhile.
+
+![The amounts to top up](../../_media/attractap/top-up.png)
+
+Then you see the result:
+
+- **Aufgeladen** (Topped up): the amount is on your account, with your new balance.
+- **Nicht bezahlt** (Not paid): the payment was cancelled or declined. **Nochmal** (Again) takes you back to the amounts.
+- **Zahlung noch offen** (Payment still open): there is no result after two minutes. Once the payment is confirmed, it appears in your balance.
+
+**Zurück** (Back) and **Abmelden** (Sign out) do not cancel the payment; only the terminal does. A confirmed payment is credited to you even if you have already left the reader. If the server cannot start a top-up, the reason appears on the button you tapped.
 
 ## View live usage stats
 
