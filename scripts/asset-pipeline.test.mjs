@@ -388,9 +388,14 @@ test('deliverable workflows avoid overlapping automatic PR builds and require do
   }
   const companion = workflow('build-companion-binaries');
   assert.ok(companion.jobs['build-companion-linux'].steps.some((step) => /test,test-renderer/.test(step.run ?? '')));
-  for (const job of Object.values(companion.jobs)) {
+  const platformJobs = Object.entries(companion.jobs).filter(([name]) => name.startsWith('build-companion-'));
+  assert.equal(platformJobs.length, 3);
+  for (const [, job] of platformJobs) {
     assert.equal(job.steps.filter((step) => step.run === 'pnpm nx run companion:build').length, 1);
   }
+  // A cancelled or never-started platform build must fail the reusable workflow for its caller.
+  assert.deepEqual(companion.jobs.result.needs, platformJobs.map(([name]) => name));
+  assert.equal(companion.jobs.result.if, 'always()');
   for (const step of action('download-companion').runs.steps) {
     assert.notEqual(step['continue-on-error'], true);
   }

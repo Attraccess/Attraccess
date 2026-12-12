@@ -104,3 +104,18 @@ jobs:
           name: companion-windows-${{ github.run_id }}
           path: apps/companion/dist/companion_win_x64.exe
           if-no-files-found: error
+
+  # A platform job that never ran (for example no runner was acquired and GitHub cancelled it) must not leave the
+  # caller looking successful: publishing jobs depend on every platform binary existing.
+  result:
+    needs: [build-companion-linux, build-companion-macos, build-companion-windows]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Require every platform build to succeed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Platform build results: $RESULTS"
+          for r in $RESULTS; do [ "$r" = success ] || { echo "::error::A companion platform build did not succeed ($r)"; exit 1; }; done
