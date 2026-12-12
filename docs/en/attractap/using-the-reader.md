@@ -193,7 +193,7 @@ While you read you stay signed in for **2 minutes** after the last touch. The re
 1. Tap **Verwalten**, then **Einweisung geben** (Give introduction).
 2. Have the person tap their card. You stay signed in.
 3. Check the name on the screen and choose what the introduction is for: only this resource, or one of its groups.
-4. Tap **Einweisen** (Introduce).
+4. Tap **Einweisung geben**.
 
 The reader confirms with **Eingewiesen** (Introduced). Tap **Nächste Person** (Next person) to go on. Until you confirm, nothing is saved; **Andere Karte** (Other card) starts over. Without a card, the screen closes after 60 seconds.
 

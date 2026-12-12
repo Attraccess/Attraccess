@@ -193,7 +193,7 @@ Beim Lesen bleiben Sie nach der letzten Berührung **2 Minuten** angemeldet. 15 
 1. Tippen Sie auf **Verwalten** und dann auf **Einweisung geben**.
 2. Lassen Sie die Person ihre Karte auflegen. Sie selbst bleiben angemeldet.
 3. Prüfen Sie den Namen auf dem Bildschirm und wählen Sie, wofür die Einweisung gilt: nur diese Ressource oder eine ihrer Gruppen.
-4. Tippen Sie auf **Einweisen**.
+4. Tippen Sie auf **Einweisung geben**.
 
 Der Leser bestätigt mit **Eingewiesen**. Mit **Nächste Person** machen Sie weiter. Bis zur Bestätigung wird nichts gespeichert; **Andere Karte** beginnt von vorn. Ohne Karte schließt sich der Bildschirm nach 60 Sekunden.
 
