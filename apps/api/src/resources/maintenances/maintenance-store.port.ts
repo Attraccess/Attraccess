@@ -34,7 +34,7 @@ export interface CreateScheduledMaintenanceInput {
 
 /** Maintenance records of resources and the introducer relations that decide who may manage them. */
 export interface ResourceMaintenanceStore {
-  resourceExists(resourceId: number): Promise<boolean>;
+  resourceExists(resourceId: number, context?: ResourcePersistenceContext): Promise<boolean>;
 
   /** Maintenances of a resource, soonest start first unless sorted, with the users that created and completed them. */
   page(
@@ -64,6 +64,9 @@ export interface ResourceMaintenanceStore {
   /** The resources of the list that have an active maintenance (started and not finished). */
   activeResourceIds(resourceIds: number[], now: Date): Promise<Set<number>>;
 
+  /** The active maintenances (started and not finished) of the resources, earliest start first. */
+  activeOf(resourceIds: number[], now: Date): Promise<ResourceMaintenanceRecord[]>;
+
   /** Distinct resources with an unfinished maintenance whose start lies in (after, until]. */
   resourceIdsStartedBetween(after: Date, until: Date): Promise<number[]>;
 
@@ -81,7 +84,10 @@ export interface ResourceMaintenanceStore {
     context?: ResourcePersistenceContext,
   ): Promise<MaintenanceAccessLookup>;
 
-  createManual(input: CreateManualMaintenanceInput): Promise<ResourceMaintenanceRecord>;
+  createManual(
+    input: CreateManualMaintenanceInput,
+    context?: ResourcePersistenceContext,
+  ): Promise<ResourceMaintenanceRecord>;
 
   /** Null when the resource does not exist. */
   createFromSchedule(

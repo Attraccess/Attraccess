@@ -41,8 +41,12 @@ export class TypeOrmResourceMaintenanceStore implements ResourceMaintenanceStore
     return managerFor(context, this.dataSource.manager, this.unitOfWork);
   }
 
-  async resourceExists(resourceId: number): Promise<boolean> {
-    return (await this.dataSource.getRepository(Resource).findOne({ where: { id: resourceId } })) !== null;
+  async resourceExists(resourceId: number, context?: ResourcePersistenceContext): Promise<boolean> {
+    return (
+      (await this.manager(context)
+        .getRepository(Resource)
+        .findOne({ where: { id: resourceId } })) !== null
+    );
   }
 
   async page(
@@ -143,6 +147,21 @@ export class TypeOrmResourceMaintenanceStore implements ResourceMaintenanceStore
     return new Set(active.map((row) => Number(row.resourceId)));
   }
 
+  async activeOf(resourceIds: number[], now: Date): Promise<ResourceMaintenanceRecord[]> {
+    if (resourceIds.length === 0) return [];
+    const rows = await this.dataSource
+      .getRepository(ResourceMaintenance)
+      .createQueryBuilder('maintenance')
+      .leftJoinAndSelect('maintenance.createdByUser', 'createdByUser')
+      .where('maintenance.resourceId IN (:...resourceIds)', { resourceIds })
+      .andWhere('maintenance.startTime <= :now', { now })
+      .andWhere(UNFINISHED)
+      .orderBy('maintenance.startTime', 'ASC')
+      .addOrderBy('maintenance.id', 'ASC')
+      .getMany();
+    return rows.map(toMaintenanceRecord);
+  }
+
   async resourceIdsStartedBetween(after: Date, until: Date): Promise<number[]> {
     const rows = await this.dataSource
       .getRepository(ResourceMaintenance)
@@ -202,8 +221,12 @@ export class TypeOrmResourceMaintenanceStore implements ResourceMaintenanceStore
     return group ? 'group' : 'none';
   }
 
-  async createManual(input: CreateManualMaintenanceInput): Promise<ResourceMaintenanceRecord> {
-    const repository = this.dataSource.getRepository(ResourceMaintenance);
+  async createManual(
+    input: CreateManualMaintenanceInput,
+    context?: ResourcePersistenceContext,
+  ): Promise<ResourceMaintenanceRecord> {
+    const manager = this.manager(context);
+    const repository = manager.getRepository(ResourceMaintenance);
     const saved = await repository.save(
       repository.create({
         resource: { id: input.resourceId } as Resource,
@@ -213,7 +236,7 @@ export class TypeOrmResourceMaintenanceStore implements ResourceMaintenanceStore
         createdByUser: input.createdByUserId != null ? ({ id: input.createdByUserId } as User) : undefined,
       }),
     );
-    return this.reload(saved.id);
+    return this.reload(saved.id, manager);
   }
 
   async createFromSchedule(
@@ -259,8 +282,11 @@ export class TypeOrmResourceMaintenanceStore implements ResourceMaintenanceStore
     return this.reload(maintenanceId);
   }
 
-  private async reload(maintenanceId: number): Promise<ResourceMaintenanceRecord> {
-    const entity = await this.dataSource
+  private async reload(
+    maintenanceId: number,
+    manager: EntityManager = this.dataSource.manager,
+  ): Promise<ResourceMaintenanceRecord> {
+    const entity = await manager
       .getRepository(ResourceMaintenance)
       .findOneOrFail({ where: { id: maintenanceId }, relations: findRelations(AUDIT_USERS) });
     return toMaintenanceRecord(entity);

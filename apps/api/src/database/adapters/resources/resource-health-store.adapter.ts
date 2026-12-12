@@ -37,17 +37,20 @@ export class TypeOrmResourceHealthStore implements ResourceHealthStore {
     return (await this.dataSource.getRepository(Resource).findOne({ where: { id: resourceId } })) !== null;
   }
 
-  async upsertReport(
-    report: HealthReport,
-  ): Promise<{ record: ResourceHealthRecord; previousStatus: ResourceHealthStatus | null }> {
+  async upsertReport(report: HealthReport): Promise<{
+    record: ResourceHealthRecord;
+    previousStatus: ResourceHealthStatus | null;
+    previousReason: string | null;
+  }> {
     const existing = await this.repository.findOne({
       where: { resourceId: report.resourceId, identifier: report.identifier },
     });
     const previousStatus = existing?.status ?? null;
+    const previousReason = existing?.reason ?? null;
     const saved = existing
       ? await this.repository.save(Object.assign(existing, report))
       : await this.repository.save(this.repository.create(report));
-    return { record: toRecord(saved), previousStatus };
+    return { record: toRecord(saved), previousStatus, previousReason };
   }
 
   async listForResource(resourceId: number): Promise<ResourceHealthRecord[]> {

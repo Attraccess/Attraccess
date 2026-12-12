@@ -5,6 +5,9 @@ import { ResourceFlowsService } from '../../../../resources/flows/resource-flows
 import { ResourceHealthService } from '../../../../resources/health/resource-health.service';
 import { ResourceIntroducersService } from '../../../../resources/introducers/resourceIntroducers.service';
 import { ResourceMaintenanceService } from '../../../../resources/maintenances/maintenance.service';
+import { MaintenanceRequestService } from '../../../../resources/maintenances/maintenance-request.service';
+import { SettingsService } from '../../../../settings/settings.service';
+import { faultText } from '../maintenance/reader-maintenance';
 import { ResourceUsageService } from '../../../../resources/usage/sessions/resource-usage.service';
 import { RbacService } from '../../../../users-and-auth/rbac/rbac.service';
 import { LicenseService } from '../../../../license/license.service';
@@ -60,6 +63,12 @@ export class ResourceListService implements OnModuleInit {
 
   @Inject(ReaderTimeZoneService)
   private readerTimeZone: ReaderTimeZoneService;
+
+  @Inject(MaintenanceRequestService)
+  private maintenanceRequestService: MaintenanceRequestService;
+
+  @Inject(SettingsService)
+  private settingsService: SettingsService;
 
   @Optional()
   @Inject(ReaderRouter)
@@ -224,6 +233,10 @@ export class ResourceListService implements OnModuleInit {
         get listVisibility() {
           return getContextOwner().listVisibility;
         },
+        get maintenanceRequestService() {
+          return getContextOwner().maintenanceRequestService;
+        },
+        readerLanguage: getContextOwner().readerLanguage.bind(getContextOwner()),
         logger: getContextOwner().logger,
       },
       sockets,
@@ -232,12 +245,11 @@ export class ResourceListService implements OnModuleInit {
   }
 
   private buildHealthReason(unhealthyEntries: { identifier: string; reason: string | null }[]): string {
-    return unhealthyEntries
-      .map((entry) => {
-        const reason = (entry.reason ?? '').trim() || 'Unhealthy';
-        const identifier = (entry.identifier ?? '').trim();
-        return identifier ? `${identifier}: ${reason}` : reason;
-      })
-      .join('\n');
+    return unhealthyEntries.map(faultText).join('\n');
+  }
+
+  /** The language a reader shows: the card holder's, or the reader default while nobody is signed in. */
+  private async readerLanguage(locale?: string | null): Promise<'en' | 'de'> {
+    return this.settingsService.resolveLanguage(locale);
   }
 }

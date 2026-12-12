@@ -1,12 +1,40 @@
-import { Injectable, BadRequestException, NotFoundException, Inject } from '@nestjs/common';
-import { MaintenanceRequestStatus, type ResourceMaintenanceRequestRecord } from '@attraccess/application-models';
+import { Injectable, NotFoundException, Inject } from '@nestjs/common';
+import {
+  MaintenanceRequestStatus,
+  type ResourceMaintenanceRecord,
+  type ResourceMaintenanceRequestRecord,
+} from '@attraccess/application-models';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { ResourceMaintenanceService } from './maintenance.service';
 import { ResourceMaintenanceRequestCreatedEvent } from './events/maintenance-request-created.event';
 import { ListMaintenanceRequestsDto } from './dtos/list-maintenance-requests.dto';
 import { ResolveMaintenanceRequestAction } from './dtos/resolve-maintenance-request.dto';
-import { MAINTENANCE_REQUEST_STORE, type MaintenanceRequestStore } from './maintenance-request-store.port';
+import {
+  MAINTENANCE_REQUEST_STORE,
+  type MaintenanceRequestStore,
+  type OpenMaintenanceRequests,
+} from './maintenance-request-store.port';
+import { expectedEnd } from './expected-end';
+import { MaintenanceRequestAlreadyResolvedError } from './errors/maintenance-request-already-resolved.error';
+import { ResourceMaintenanceRequestResolvedEvent } from './events/maintenance-request-resolved.event';
+import { UNIT_OF_WORK, type UnitOfWork } from '../../database/unit-of-work';
 import { ResourceDataChangedEvent } from '../events/resource-data-changed.event';
+import type { ResourcePersistenceContext } from '../resource-persistence-context';
+
+export interface ConvertMaintenanceRequestOptions {
+  /** Replaces the text of the request as the reason of the maintenance. */
+  reason?: string;
+  /** How long the maintenance is expected to take, from now. */
+  expectedDurationMinutes?: number | null;
+  /** Refuse with MaintenanceAlreadyActiveError while the resource is in maintenance (readers; the web allows it). */
+  onlyWithoutActiveMaintenance?: boolean;
+}
+
+/** Throws inside the transaction, so a conversion that lost against another resolution is rolled back. */
+function requireResolved(request: ResourceMaintenanceRequestRecord | null): ResourceMaintenanceRequestRecord {
+  if (!request) throw new MaintenanceRequestAlreadyResolvedError();
+  return request;
+}
 
 @Injectable()
 export class MaintenanceRequestService {
@@ -16,6 +44,8 @@ export class MaintenanceRequestService {
     @Inject(EventEmitter2)
     private readonly eventEmitter: EventEmitter2,
     private readonly maintenanceService: ResourceMaintenanceService,
+    @Inject(UNIT_OF_WORK)
+    private readonly unitOfWork: UnitOfWork,
   ) {}
 
   /**
@@ -53,6 +83,11 @@ export class MaintenanceRequestService {
     return { data, total, page, limit };
   }
 
+  /** The resources of the list with open requests: how many, and when the newest was filed. */
+  async getOpenRequests(resourceIds: number[]): Promise<Map<number, OpenMaintenanceRequests>> {
+    return this.store.openOf(resourceIds);
+  }
+
   /**
    * Get a single request by ID with audit relations.
    */
@@ -66,14 +101,15 @@ export class MaintenanceRequestService {
 
   /**
    * Resolve an open request. 'convert' starts an instant maintenance from it; 'dismiss' closes it.
-   * Only maintenance users reach this (guarded at the controller).
+   * Only maintenance users reach this (guarded at the controller and in the reader handler).
+   * Converting is one transaction: a request somebody else resolved meanwhile leaves no maintenance behind.
    */
   async resolveRequest(
     resourceId: number,
     requestId: number,
     userId: number,
     action: ResolveMaintenanceRequestAction,
-    reasonOverride?: string,
+    options: ConvertMaintenanceRequestOptions = {},
   ): Promise<ResourceMaintenanceRequestRecord> {
     const request = await this.getRequestById(requestId);
 
@@ -82,25 +118,64 @@ export class MaintenanceRequestService {
     }
 
     if (request.status !== MaintenanceRequestStatus.OPEN) {
-      throw new BadRequestException('Maintenance request is already resolved');
+      throw new MaintenanceRequestAlreadyResolvedError();
     }
 
-    const converting = action === ResolveMaintenanceRequestAction.CONVERT;
-    const maintenance = converting
-      ? await this.maintenanceService.createMaintenance(
-          resourceId,
-          { startTime: new Date().toISOString(), reason: reasonOverride ?? request.reason },
-          userId,
-        )
-      : undefined;
-
-    const resolved = await this.store.resolve(requestId, {
-      status: converting ? MaintenanceRequestStatus.RESOLVED : MaintenanceRequestStatus.DISMISSED,
-      resolvedByUserId: userId,
-      resolvedAt: new Date(),
-      resultingMaintenanceId: maintenance?.id,
-    });
+    const resolved =
+      action === ResolveMaintenanceRequestAction.CONVERT
+        ? await this.unitOfWork.run(async (scope) => {
+            const maintenance = await this.startMaintenanceFor(request, userId, options, scope);
+            const resolution = {
+              status: MaintenanceRequestStatus.RESOLVED,
+              resolvedByUserId: userId,
+              resolvedAt: new Date(),
+              resultingMaintenanceId: maintenance.id,
+            };
+            return requireResolved(await this.store.resolve(requestId, resolution, scope));
+          })
+        : requireResolved(
+            await this.store.resolve(requestId, {
+              status: MaintenanceRequestStatus.DISMISSED,
+              resolvedByUserId: userId,
+              resolvedAt: new Date(),
+            }),
+          );
+    this.eventEmitter.emit(
+      ResourceMaintenanceRequestResolvedEvent.EVENT_NAME,
+      new ResourceMaintenanceRequestResolvedEvent(resourceId, requestId),
+    );
     this.eventEmitter.emit(ResourceDataChangedEvent.EVENT_NAME, new ResourceDataChangedEvent(resourceId));
     return resolved;
+  }
+
+  private startMaintenanceFor(
+    request: ResourceMaintenanceRequestRecord,
+    userId: number,
+    {
+      reason = request.reason,
+      expectedDurationMinutes,
+      onlyWithoutActiveMaintenance,
+    }: ConvertMaintenanceRequestOptions,
+    scope: ResourcePersistenceContext,
+  ): Promise<ResourceMaintenanceRecord> {
+    if (onlyWithoutActiveMaintenance) {
+      return this.maintenanceService.startMaintenanceNow(
+        request.resourceId,
+        { reason, expectedDurationMinutes },
+        userId,
+        scope,
+      );
+    }
+    const startTime = new Date();
+    return this.maintenanceService.createMaintenance(
+      request.resourceId,
+      {
+        startTime: startTime.toISOString(),
+        endTime: expectedEnd(startTime, expectedDurationMinutes),
+        reason,
+      },
+      userId,
+      scope,
+    );
   }
 }

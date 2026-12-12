@@ -49,6 +49,7 @@ describe('plugin resourceAccess', () => {
       null as never,
       null as never,
       scope.rbac as never,
+      null as never,
     );
     maintenance = {
       canManageMaintenance: jest.fn((target, resourceId) =>

@@ -14,7 +14,7 @@ import { MetricWriter, type ScadaPublishOptions } from './metric-writer';
 import { addPluginMetrics, publishedPluginMetrics } from './plugin-metrics';
 import type { ScadaResourceRow } from './scada-snapshot-store.port';
 import type { MetricSet } from './scada-snapshot.types';
-import { readableMaintenanceReason } from './maintenance-reason';
+import { readableMaintenanceReason } from '../../resources/maintenances/maintenance-reason-text';
 import { deriveResourceStatus } from '../../resources/status/resource-status';
 
 export interface ResourceMetricsInput {
