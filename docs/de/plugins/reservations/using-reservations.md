@@ -12,11 +12,20 @@
    Karte **Diese Woche**). Die nächste Buchung steht außerdem unter dem Namen der Ressource. Ihre eigenen Buchungen sind
    hervorgehoben, Buchungen anderer erscheinen als **Reserviert**.
 2. Klicken Sie auf **Reservieren**.
-3. Wählen Sie Datum, Beginn und Dauer. Beginn und Dauer folgen dem Zeitraster der Ressource (zum Beispiel 15
-   Minuten); nur gültige Zeitfenster sind auswählbar. Der Dialog zeigt außerdem die Check-in-Regeln und ob die
+3. Wählen Sie, wie lange Sie die Ressource brauchen, und eine der vorgeschlagenen Zeiten: den nächsten freien Termin,
+   später am selben Tag oder an einem der folgenden Tage. Die Schaltfläche nennt die Zeit, die sie bucht, zum Beispiel
+   **18:00 reservieren**.
+4. Für eine andere Zeit wählen Sie **Andere Zeit**. Wählen Sie Tag, Beginn und Dauer. Ein Balken zeigt die freien und
+   belegten Zeiten des Tages, und der Kalender markiert passend zu Ihrer Dauer, welche Tage meist frei sind und an welchen
+   nur noch wenig frei ist. Beginn und Dauer folgen dem Zeitraster der Ressource (zum Beispiel 15 Minuten); nur freie
+   Zeiten sind auswählbar. Sie können eine Notiz hinzufügen. Der Dialog zeigt außerdem die Check-in-Regeln und ob die
    Buchung genehmigt werden muss.
-4. Bestätigen Sie. Die Buchung ist sofort **bestätigt**, oder **ausstehend**, wenn die Ressource eine Genehmigung
+5. Bestätigen Sie. Die Buchung ist sofort **bestätigt**, oder **ausstehend**, wenn die Ressource eine Genehmigung
    verlangt.
+
+Nimmt jemand anderes die Zeit, während Sie noch wählen, wird nichts gebucht: Der Dialog sagt es und wählt die
+nächstgelegene freie Zeit aus. An einem Attractap Touch gelten dieselben Vorschläge und Regeln, siehe
+[Am Reader buchen](#am-reader-buchen).
 
 Alle Zeiten werden in der konfigurierten [Zeitzone](plugins/reservations/administration.md#zeitzone) des Plugins angezeigt.
 
@@ -34,7 +43,8 @@ Wer buchen darf, hängt von der Ressource ab:
 Eine Buchung wird (mit Begründung) abgelehnt, wenn sie eine andere Buchung samt Puffern überschneidet, ein
 [Wartungsfenster](resources/maintenance.md) überschneidet, außerhalb der buchbaren Zeiten liegt, zu kurz, zu lang,
 zu weit in der Zukunft, zu spät oder in der Vergangenheit liegt oder wenn Sie bereits die Höchstzahl aktiver
-Buchungen für diese Ressource haben.
+Buchungen für diese Ressource haben. In diesem letzten Fall zeigt der Dialog Ihre Buchungen, damit Sie eine ändern oder
+stornieren können.
 
 #### Maschinen mit mehreren parallelen Sitzungen
 
@@ -66,23 +76,48 @@ Maschinen mit Limit 1 und Türen funktionieren wie oben beschrieben.
 
 Der Seitenleisten-Eintrag **Meine Reservierungen** listet Ihre kommenden und vergangenen Buchungen mit Status.
 
-| Status                 | Bedeutung                                                                        |
-| ---------------------- | -------------------------------------------------------------------------------- |
-| Wartet auf Genehmigung | Wartet auf die Entscheidung einer verwaltenden Person. Blockiert noch niemanden. |
-| Bestätigt              | Genehmigt oder ohne Genehmigung gebucht. Blockiert das Zeitfenster.              |
-| Abgelehnt              | Eine verwaltende Person hat die Buchung abgelehnt.                               |
-| Storniert              | Von Ihnen oder einer verwaltenden Person storniert.                              |
-| Abgelaufen             | Beim Beginn noch nicht entschieden.                                              |
-| Nicht erschienen       | Bis zum Ende der Karenzzeit gab es keinen Check-in.                              |
-| Abgeschlossen          | Die Buchung ist vorbei (oder wurde vorzeitig beendet).                           |
+| Status                 | Bedeutung                                                                                                                                |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Wartet auf Genehmigung | Wartet auf die Entscheidung einer verwaltenden Person. Die Zeit ist für andere Buchungen belegt, ein Start bleibt aber für alle möglich. |
+| Bestätigt              | Genehmigt oder ohne Genehmigung gebucht. Blockiert das Zeitfenster.                                                                      |
+| Abgelehnt              | Eine verwaltende Person hat die Buchung abgelehnt.                                                                                       |
+| Storniert              | Von Ihnen oder einer verwaltenden Person storniert.                                                                                      |
+| Abgelaufen             | Beim Beginn noch nicht entschieden.                                                                                                      |
+| Nicht erschienen       | Bis zum Ende der Karenzzeit gab es keinen Check-in.                                                                                      |
+| Abgeschlossen          | Die Buchung ist vorbei (oder wurde vorzeitig beendet).                                                                                   |
 
-Dort können Sie ausstehende und kommende Buchungen stornieren, eine laufende Buchung vorzeitig beenden und zu Ihren
+Dort können Sie ausstehende und kommende Buchungen [ändern](#eine-buchung-ändern) und stornieren, eine laufende Buchung vorzeitig beenden und zu Ihren
 [Kalender-Feeds](#kalender-feeds-ical) wechseln.
 
 Wird eine Maschine für Sie verborgen (siehe
 [Wer die Maschinenliste sehen darf](settings/overview.md#sichtbarkeit-der-maschinenliste)), bleiben Ihre eigenen
 Buchungen darauf in der Liste und lassen sich weiter öffnen, stornieren, behalten oder vorzeitig beenden. Alles
 andere zu dieser Maschine, etwa ihre Verfügbarkeit oder Buchungen anderer, wird mit „nicht gefunden“ beantwortet.
+
+## Eine Buchung ändern
+
+Wählen Sie bei einer Buchung **Zeit ändern**, auf der Ressourcenseite, unter **Meine Reservierungen** oder auf der Seite
+der Buchung. Verwaltende finden es auch unter **Reservierungen verwalten**. An einem Attractap Touch tippen Sie auf der
+Ressourcenseite auf die Buchung.
+
+- Es bleibt dieselbe Buchung: Sie behält ihren Platz in Ihren Listen und in den Kalender-Feeds, und Sie verlieren die
+  alte Zeit nie, bevor Ihnen die neue sicher ist. Ist die neue Zeit belegt, ändert sich nichts, und Sie bekommen die
+  nächstgelegene freie angeboten.
+- Für die neue Zeit gelten die Regeln einer neuen Buchung. Mit einem neuen Beginn beginnen auch Check-in und Erinnerungen
+  neu.
+- Bei einer **laufenden** Buchung lässt sich nur das Ende ändern. Sie können sie verkürzen oder verlängern, solange die
+  Zeit danach frei ist.
+- Im Web können Sie auch die Notiz ändern.
+
+**Verlangt die Ressource eine Genehmigung**, braucht sie auch das Verschieben oder Verlängern einer bestätigten Buchung.
+Bis eine verwaltende Person entscheidet, behalten Sie die alte Zeit, und die gewünschte wird ebenfalls für Sie
+freigehalten. Beide zählen als eine Buchung. Sie können eine andere Zeit anfragen, die die Anfrage ersetzt, oder
+**Änderung zurückziehen** wählen. Wird die Anfrage abgelehnt oder entscheidet niemand vor dem früheren der beiden
+Anfänge (bei einer laufenden Buchung vor ihrem Ende), bleibt die Buchung, wie sie war, und Sie erfahren es. Verkürzen braucht nie eine Genehmigung, und eine Buchung,
+die selbst noch aussteht, wird einfach verschoben.
+
+**Verwaltende** können die Buchungen anderer ändern. Das gilt sofort, ohne Genehmigung, und die buchende Person wird
+benachrichtigt.
 
 ## Genehmigung
 
@@ -170,6 +205,19 @@ Zeiten. Welche Regel gilt, legt die Einstellung
 
 ## Attractap-Reader
 
+### Am Reader buchen
+
+An einem Attractap Touch ab Firmware 2.20.0 können Sie ohne Smartphone oder Computer buchen, ändern und stornieren: Melden
+Sie sich mit Ihrer Karte an, öffnen Sie die Ressource und tippen Sie auf **Reservieren** oder auf eine Ihrer Buchungen
+unter **Deine Buchungen**. Der Reader bietet dieselben Zeiten an, markiert im Kalender dieselben Tage und folgt denselben
+Regeln wie das Web. Eine Notiz lässt sich nur im Web hinzufügen, und der Reader zeigt auch Verwaltenden nur die eigenen
+Buchungen. Die Bildschirme zeigt [Eine Maschine reservieren](attractap/using-the-reader.md#eine-maschine-reservieren).
+
+Dafür genügt jede Karte, mit der Sie sich anmelden können, wie beim Starten einer Maschine. Jede Änderung, jede
+Stornierung und jedes vorzeitige Ende wird Ihnen gemeldet, sodass Sie merken, wenn jemand anderes Ihre Karte benutzt hat.
+
+### Hinweise am Reader
+
 Auf einem Attractap-Touch-Reader mit aktueller Firmware zeigt das Plugin Reservierungsinformationen auf dem
 Bildschirm an, fragt vor einem Start nach, der mit einer Buchung kollidiert, und wertet einen Start am Reader als
 Check-in. Für die Reader-Widgets braucht das Plugin die Berechtigung, Widgets auf Attractap-Reader-Bildschirmen anzuzeigen, die eine
@@ -240,7 +288,8 @@ Kartensitzung, kehrt der Reader zu den Texten oben zurück.
 | Sie starten innerhalb Ihrer Buchung oder im Fenster für frühes Einchecken | Keine Frage. Der Start checkt die Buchung ein und der Bildschirm aktualisiert sich.                                                                                                        |
 | Sie beenden eine Sitzung innerhalb Ihrer eigenen laufenden Buchung        | Fragt „Behalten oder den Rest freigeben?“. **Rest freigeben** beendet die Buchung vorzeitig. Ohne Antwort innerhalb von 15 Sekunden bleibt die Buchung bestehen.                           |
 
-Eine Buchung ohne Sitzung freizugeben ist nur in der Weboberfläche möglich. Buchen selbst ist am Reader nicht möglich.
+Um eine laufende Buchung ohne Sitzung freizugeben, öffnen Sie sie unter **Deine Buchungen** und tippen Sie auf **Jetzt
+beenden und Rest freigeben**.
 
 **Reader ohne Bildschirm.** Attractap-Lite-Reader, Touch-Reader mit älterer Firmware und Reader, deren
 Plugin-Hinweise nach Abstürzen pausiert sind, können nichts davon anzeigen:
@@ -269,6 +318,8 @@ gesendet. Die Texte nutzen Ihre Sprache, sofern bekannt, sonst die Standardsprac
 | Buchung bestätigt oder genehmigt                           | Bestätigung inklusive Check-in-Regeln.                                                                                                                                                                                                                                           |
 | 48 Stunden vor Beginn                                      | „Brauchen Sie die Buchung noch?“ mit **Behalten** und **Stornieren**. Nur, wenn die Buchung mindestens 48 Stunden im Voraus bestätigt wurde (bei genehmigungspflichtigen Buchungen: genehmigt) und Sie nicht schon **Behalten** gewählt haben. Keine Antwort behält die Buchung. |
 | 24 Stunden vor Beginn                                      | Erinnerung inklusive Check-in-Regeln. Entfällt für Buchungen, die weniger als 24 Stunden im Voraus bestätigt (gebucht oder genehmigt) wurden: Ihre Bestätigungs-E-Mail enthält die Regeln bereits.                                                                               |
+| Buchung geändert, storniert oder vorzeitig beendet         | Was passiert ist, auch wenn Sie es selbst waren, im Web oder an einem Reader.                                                                                                                                                                                                    |
+| Gewünschte neue Zeit abgelehnt oder abgelaufen             | Dass die Buchung bleibt, wie sie war, und warum.                                                                                                                                                                                                                                 |
 | Buchung abgelehnt, abgelaufen, storniert, nicht erschienen | Information, was passiert ist und warum.                                                                                                                                                                                                                                         |
 | Wartung überschneidet Ihre Buchung                         | Ein Hinweis pro Wartung, der alle Ihre betroffenen Buchungen aufführt. Buchungen werden nicht automatisch storniert.                                                                                                                                                             |
 | Ressource wird gestört / erholt sich                       | Für Buchungen, die laufen oder innerhalb von 24 Stunden beginnen.                                                                                                                                                                                                                |

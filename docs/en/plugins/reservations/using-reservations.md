@@ -12,10 +12,18 @@
    booking also appears below the resource name. Your own bookings are highlighted; other people's bookings
    appear as **Reserved**.
 2. Click **Reserve**.
-3. Choose the date, the start time and the duration. Start and duration follow the resource's time step (for
-   example 15 minutes), and only valid slots can be selected. The dialog also shows the check-in rules and whether
-   a manager has to approve the booking.
-4. Confirm. The booking is **confirmed** right away, or **pending** if the resource requires approval.
+3. Choose how long you need the resource and one of the suggested times: the next free one, later today, or on one of
+   the following days. The button names the time it books, for example **Reserve 18:00**.
+4. For any other time, choose **Other time**. Pick a day, the start and the duration. A bar shows the free and taken
+   times of the day, and the calendar marks for your duration which days are mostly free and which have only some times
+   left. Start and duration follow the resource's time step (for example 15 minutes), and only free times can be
+   selected. You can add a note. The dialog also shows the check-in rules and whether a manager has to approve the
+   booking.
+5. Confirm. The booking is **confirmed** right away, or **pending** if the resource requires approval.
+
+If somebody else takes the time while you choose, nothing is booked: the dialog says so and selects the nearest free
+time. On an Attractap Touch reader you get the same suggestions and the same rules, see
+[Booking at the reader](#booking-at-the-reader).
 
 All times are shown in the plugin's configured [timezone](plugins/reservations/administration.md#timezone).
 
@@ -32,7 +40,8 @@ Who may book depends on the resource:
 
 A booking is refused (with a reason) if it overlaps another booking including its buffers, overlaps a
 [maintenance](resources/maintenance.md) window, lies outside the bookable hours, is too short, too long, too far
-ahead, too late or in the past, or if you already have the maximum number of active bookings on that resource.
+ahead, too late or in the past, or if you already have the maximum number of active bookings on that resource. In that
+last case the dialog lists your bookings, so you can change or cancel one to make room.
 
 #### Machines with several parallel sessions
 
@@ -62,22 +71,43 @@ and doors work as described above.
 
 The sidebar entry **My reservations** lists your upcoming and past bookings with their status. Statuses:
 
-| Status           | Meaning                                                      |
-| ---------------- | ------------------------------------------------------------ |
-| Pending approval | Waiting for a manager's decision. Does not block anyone yet. |
-| Confirmed        | Approved or booked without approval. Blocks the slot.        |
-| Rejected         | A manager declined the booking.                              |
-| Cancelled        | Cancelled by you or by a manager.                            |
-| Expired          | Still pending when its start time passed.                    |
-| No show          | Nobody checked in before the end of the grace period.        |
-| Completed        | The booking is over (or was ended early).                    |
+| Status           | Meaning                                                                                                   |
+| ---------------- | --------------------------------------------------------------------------------------------------------- |
+| Pending approval | Waiting for a manager's decision. The slot is taken for other bookings, but nobody is kept from starting. |
+| Confirmed        | Approved or booked without approval. Blocks the slot.                                                     |
+| Rejected         | A manager declined the booking.                                                                           |
+| Cancelled        | Cancelled by you or by a manager.                                                                         |
+| Expired          | Still pending when its start time passed.                                                                 |
+| No show          | Nobody checked in before the end of the grace period.                                                     |
+| Completed        | The booking is over (or was ended early).                                                                 |
 
-You can cancel pending and upcoming bookings there, end a running booking early and follow the link to your
+You can [change](#changing-a-booking) and cancel pending and upcoming bookings there, end a running booking early and follow the link to your
 [calendar feeds](#calendar-feeds-ical).
 
 If a machine becomes hidden from you (see [Who can see the machine list](settings/overview.md#machine-list-visibility)),
 your own bookings on it stay in the list and you can still open, cancel, keep or end them early. Everything else about the machine, such as its
 availability or other people's bookings, answers "not found".
+
+## Changing a booking
+
+Choose **Change time** for a booking on the resource page, on **My reservations** or on the page of the booking. Managers
+find it on **Manage reservations**, too. At an Attractap Touch reader, tap the booking on the resource page.
+
+- The booking stays the same booking: it keeps its place in your lists and in the calendar feeds, and you never lose the
+  old time unless the new one is yours. If the new time is taken, nothing changes and you are offered the nearest free
+  one.
+- The new time follows the rules of a new booking. A new start also means a new check-in and new reminders.
+- Of a **running** booking only the end can change. You can shorten it, or extend it as long as the time after it is
+  free.
+- On the web you can also change the note.
+
+**If the resource requires approval**, moving or extending a confirmed booking needs approval, too. Until a manager
+decides, you keep the old time, and the requested time is held for you as well. Both count as one booking. You can ask
+for another time, which replaces the request, or choose **Withdraw change**. If the request is rejected, or nobody
+decides before the earlier of the two start times (for a running booking: before it ends), the booking stays as it was and you are told. Shortening never needs
+approval, and a booking that is itself still pending simply moves.
+
+**Managers** can change other people's bookings. That applies at once, without approval, and the holder is notified.
 
 ## Approval
 
@@ -155,6 +185,19 @@ name of the current user of a resource may also see who holds a booking on it. E
 
 ## Attractap readers
 
+### Booking at the reader
+
+On an Attractap Touch with firmware 2.20.0 or newer you can book, change and cancel without a phone or computer: sign in
+with your card, open the resource and tap **Reserve** or one of **Your bookings**. The reader offers the same suggested
+times, marks the same days in the calendar and follows the same rules as the web. The note can only be added on the web,
+and the reader shows only your own bookings, also to managers. [Reserve a machine](attractap/using-the-reader.md#reserve-a-machine)
+shows the screens.
+
+Any card that can sign you in is enough for this, as it is for starting a machine. Every change, cancellation and early
+end is reported to you, so you notice if somebody else used your card.
+
+### Notes on the reader
+
 On an Attractap Touch reader with current firmware the plugin adds reservation information to the screen, asks
 before a start that would collide with a booking, and treats a start on the reader as the check-in. The plugin
 needs the permission to show widgets on Attractap reader screens, which an administrator approves when
@@ -220,7 +263,7 @@ returns to the texts above.
 | You start within your booking or its early check-in window     | No question. The start checks the booking in and the screen updates.                                                                                            |
 | You stop a session inside your own running booking             | Asks "Keep it or free the rest?". **Free rest** ends the booking early. No answer within 15 seconds keeps the booking.                                          |
 
-Freeing a booking without a session is only possible in the web UI. Booking itself is not possible on the reader.
+To free a running booking without a session, open it under **Your bookings** and tap **End now and free the rest**.
 
 **Readers without a screen.** Attractap Lite readers, Touch readers with older firmware and readers whose plugin
 notes are paused after crashes cannot show anything of the above:
@@ -249,6 +292,8 @@ language when it is known, otherwise the default language of the installation. T
 | Booking confirmed or approved                   | Confirmation including the check-in rules.                                                                                                                                                                                                   |
 | 48 hours before the start                       | "Do you still need this booking?" with **Keep** and **Cancel**. Only if the booking was confirmed at least 48 hours ahead (for bookings that need approval: approved) and you have not already chosen **Keep**. No answer keeps the booking. |
 | 24 hours before the start                       | Reminder including the check-in rules. Skipped for bookings confirmed (made or approved) less than 24 hours ahead: their confirmation email already carries the rules.                                                                       |
+| Booking changed, cancelled or ended early       | What happened, also when you did it yourself, on the web or at a reader.                                                                                                                                                                     |
+| Requested new time rejected or expired          | That the booking stays as it was, and why.                                                                                                                                                                                                   |
 | Booking rejected, expired, cancelled or no show | Information about what happened and why.                                                                                                                                                                                                     |
 | Maintenance overlaps your booking               | One notice per maintenance listing all your affected bookings. Bookings are not cancelled automatically.                                                                                                                                     |
 | Resource becomes unhealthy / recovers           | For bookings that are running or start within 24 hours.                                                                                                                                                                                      |
