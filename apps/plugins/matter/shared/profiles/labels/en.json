@@ -266,7 +266,9 @@
         "true": "Yes: Attraccess cannot unlock it",
         "false": "No"
       }
-    }
+    },
+    "yes": "Yes",
+    "no": "No"
   },
   "doorLock": {
     "label": "Door lock",
@@ -293,7 +295,27 @@
     "outcome": {
       "blocked": "Blocked: the lock refused or could not move"
     },
-    "unboltNotSupported": "This lock cannot unbolt."
+    "unboltNotSupported": "This lock cannot unbolt.",
+    "events": {
+      "alarm": "Alarm",
+      "doorStateChange": "Door state changed",
+      "lockOperation": "Locked or unlocked",
+      "lockOperationError": "Operation failed",
+      "lockUserChange": "Lock user changed"
+    },
+    "eventFilters": {
+      "alarm": "Only this alarm",
+      "doorStateChange": "Only this door state",
+      "lockOperation": "Only this operation",
+      "lockOperationError": "Only this error"
+    },
+    "operationTypes": {
+      "lock": "Lock",
+      "unlock": "Unlock",
+      "nonAccessUserEvent": "Non-access user",
+      "forcedUserEvent": "Forced user (duress)",
+      "unlatch": "Unbolt"
+    }
   },
   "windowCovering": {
     "label": "Blinds and shutters",

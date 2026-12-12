@@ -5,7 +5,8 @@ import { known, reported, scaledInteger, toInteger, unknown, type Normalized, ty
 
 export const milliToUnit: ValueNormalizer = reported((raw) => scaledInteger(raw, 1000));
 
-const MWH_PER_KWH = 1_000_000;
+/** 1 kWh is 10^6 mWh. */
+const KWH_DECIMALS = 6;
 
 type EnergyStruct = {
   energy?: unknown;
@@ -35,10 +36,14 @@ export function energyMilliwattHours(raw: unknown): bigint | null {
   return toInteger((raw as EnergyStruct).energy);
 }
 
-/** mWh as kWh: whole kWh and the remainder apart, so a counter beyond 2^53 mWh keeps its fraction. */
+/**
+ * mWh as kWh, built from its digits: the number nearest to the exact value, so it prints with at most six decimals and a
+ * meter or a template never sees 5.9074670000000005. A counter beyond 2^53 mWh keeps its fraction.
+ */
 export const toKilowattHours = (milliwattHours: bigint): number => {
-  const per = BigInt(MWH_PER_KWH);
-  return Number(milliwattHours / per) + Number(milliwattHours % per) / MWH_PER_KWH;
+  const sign = milliwattHours < 0n ? '-' : '';
+  const digits = (milliwattHours < 0n ? -milliwattHours : milliwattHours).toString().padStart(KWH_DECIMALS + 1, '0');
+  return Number(`${sign}${digits.slice(0, -KWH_DECIMALS)}.${digits.slice(-KWH_DECIMALS)}`);
 };
 
 /** The Energy Measurement struct's `energy` range: 0 to 2^62 mWh. */

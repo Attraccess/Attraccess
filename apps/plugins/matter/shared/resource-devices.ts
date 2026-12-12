@@ -1,5 +1,5 @@
 // Response of `GET /api/matter/resources/:id/devices` (ATT-1556), shared by the backend and the resource page tile.
-// The devices are those the resource's own flows name in a Matter control node. Nothing is stored: the fabric stays
+// The devices are those the resource's own flows name in a Matter node. Nothing is stored: the fabric stays
 // the source of truth for the devices, the node config the only link to the resource (ATT-1505).
 import type { BatteryOverviewRow, HealthState } from './devices';
 
