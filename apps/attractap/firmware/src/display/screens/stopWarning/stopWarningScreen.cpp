@@ -7,6 +7,9 @@
 namespace
 {
     constexpr int32_t Border = 6;
+    // The room of a machine's name: the whole line, or what the countdown leaves in a row of several.
+    constexpr int32_t SingleTitleWidth = ScreenChrome::ContentWidth;
+    constexpr int32_t RowTitleWidth = 280;
 
     void onTap(lv_obj_t *object, std::function<void()> *callback)
     {
@@ -35,6 +38,13 @@ FirmwareI18n::Text StopWarningScreen::when(const Machine &machine)
 void StopWarningScreen::configure(std::vector<Machine> value)
 {
     machines = std::move(value);
+    // "Machine: person" that is too long would lose the person, so they move to the line below.
+    const bool single = machines.size() == 1;
+    for (auto &machine : machines)
+        machine.shared = machine.shared &&
+                         SessionOccupancy::detail::fitsWidth(title(machine),
+                                                             single ? &attractap_font_montserrat_latin1_28 : &attractap_font_montserrat_latin1_24,
+                                                             single ? SingleTitleWidth : RowTitleWidth, 0);
     if (screen) build();
 }
 

@@ -16,7 +16,7 @@ public:
     {
         std::string name;
         std::string user;
-        bool shared = false; // several people use it: the user belongs to the machine's name
+        bool shared = false; // several people use it: the user belongs to the machine's name, if both fit its line
         SessionDeadline deadline;
     };
 

@@ -107,6 +107,14 @@ void ReaderWorkflow::testStopWarnings()
     display.capture(output, "warning-03-several");
     click("Ausblenden");
     assert(shown("Kim: stoppt in 5 min · 2/3"));
+    // With a long machine name the person moves to the second line instead of being cut off.
+    const ListedMachine mill{4, "CNC-Portalfräsmaschine mit Absaugung und Werkzeugwechsler", 3, {{76, "Kim", 301}}};
+    raise({mill, free});
+    assert(shown("um 13:05 · Kim"));
+    raise({saw(304), mill, free});
+    assert(shown("um 13:05 · Kim") && shown("um 13:05 · Alex"));
+    display.capture(output, "warning-03b-long-name");
+    click("Ausblenden");
 
     // The maximum is reached: no invitation to extend.
     raise({saw(305, 0), free});
