@@ -27,12 +27,13 @@ Maschine nutzt.
 | `POST /`                                                              | Buchen (`resourceId`, `startTime` und `endTime` oder `durationMinutes`, optional `note`).                       |
 | `GET /mine?scope=upcoming\|past&status=`                              | Ihre Buchungen.                                                                                                 |
 | `GET /manage?resourceId=&status=&from=&to=&page=`                     | Buchungen der Ressourcen, die Sie verwalten (25 pro Seite); 403, wenn Sie keine verwalten.                      |
+| `GET /manage/access`                                                  | Ob Sie irgendeine Ressource verwalten.                                                                          |
 | `GET /:id`                                                            | Eine Buchung (Buchende oder Verwaltende).                                                                       |
 | `PATCH /:id`                                                          | Zeit oder Notiz ändern (Buchende oder Verwaltende; `startTime` sowie `endTime` oder `durationMinutes`, `note`). |
 | `POST /:id/cancel`                                                    | Stornieren (Body: optionaler `reason`, für Verwaltende).                                                        |
 | `POST /:id/end-early`                                                 | Eine laufende Buchung jetzt beenden.                                                                            |
 | `POST /:id/keep`                                                      | Die Buchung behalten (nur Buchende).                                                                            |
-| `POST /:id/approve`, `POST /:id/reject`                               | Ausstehende Buchung entscheiden (Verwaltende, optionaler `reason`).                                             |
+| `POST /:id/approve`, `POST /:id/reject`                               | Ausstehende Buchung entscheiden (Verwaltende, optional `reason` und `changeCount`).                             |
 | `POST /:id/change/approve`, `POST /:id/change/reject`                 | Eine gewünschte neue Zeit entscheiden (Verwaltende, optional `reason` und `changeId`).                          |
 | `POST /:id/change/withdraw`                                           | Die eigene gewünschte neue Zeit zurückziehen (nur Buchende, optional `changeId`).                               |
 | `GET /resources/:resourceId/manager-access`                           | Ob Sie die Ressource verwalten.                                                                                 |
@@ -55,16 +56,18 @@ curl -X POST https://your-attraccess-instance/api/reservations \
 
 Das Deaktivieren über `PUT /resources/:resourceId/settings` mit `"enabled": false` antwortet mit
 `409 FUTURE_BOOKINGS_EXIST`, solange künftige Buchungen existieren, es sei denn, die Anfrage sendet zusätzlich
-`"cancelFutureBookings": true`.
+`"cancelFutureBookings": true` (storniert sie) oder `false` (behält sie).
 
 ### Eine Buchung ändern
 
-`PATCH /:id` behält die Buchung und ihre ID; weggelassene Felder bleiben, wie sie sind. Für die neue Zeit gelten die
+`PATCH /:id` behält die Buchung und ihre ID; weggelassene Felder bleiben, wie sie sind, und eine
+neue `startTime` allein behält die Dauer. Senden Sie `endTime` und `durationMinutes` zusammen, müssen sie zueinander
+passen. Für die neue Zeit gelten die
 Regeln einer neuen Buchung; bei einer laufenden Buchung lässt sich nur das Ende ändern. Die Antwort ist die Buchung, wie
 sie danach ist. Braucht die Ressource eine Genehmigung und verschiebt oder verlängert die buchende Person eine
 genehmigte Buchung, bleiben `startTime` und `endTime` unverändert, und `change` enthält die gewünschte Zeit, bis eine
 verwaltende Person entscheidet. Bis dahin sind beide Zeiten belegt, und die Buchung zählt einmal. Wer die aktuelle Zeit
-sendet, zieht die Anfrage zurück. Ändern Verwaltende die Buchung einer anderen Person, gilt das sofort.
+sendet, zieht die Anfrage zurück; senden Verwaltende sie, lehnen sie die Anfrage damit ab. Ändern Verwaltende die Buchung einer anderen Person, gilt das sofort.
 
 Übergeben Sie beim Ändern einer Buchung `reservationId` an `booking/month` und `booking/day`, damit ihre eigene Zeit als
 frei zählt.
@@ -75,6 +78,10 @@ curl -X PATCH https://your-attraccess-instance/api/reservations/42 \
   -H "Content-Type: application/json" \
   -d '{ "startTime": "2026-12-01T16:00:00Z", "durationMinutes": 90 }'
 ```
+
+Damit Sie nur über das entscheiden, was Sie gesehen haben, senden Sie bei `approve` und `reject` den `changeCount` der
+Buchung mit, bei `change/approve` und `change/reject` die ID aus `change` als `changeId`. Hat sich seitdem etwas
+geändert, lautet die Antwort `CHANGED_MEANWHILE`.
 
 ## Fehlercodes
 

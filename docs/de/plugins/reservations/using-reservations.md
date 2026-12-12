@@ -91,7 +91,8 @@ Dort können Sie ausstehende und kommende Buchungen [ändern](#eine-buchung-änd
 
 Wird eine Maschine für Sie verborgen (siehe
 [Wer die Maschinenliste sehen darf](settings/overview.md#sichtbarkeit-der-maschinenliste)), bleiben Ihre eigenen
-Buchungen darauf in der Liste und lassen sich weiter öffnen, stornieren, behalten oder vorzeitig beenden. Alles
+Buchungen darauf in der Liste und lassen sich weiter öffnen, stornieren, behalten oder vorzeitig beenden, aber nicht
+verschieben. Alles
 andere zu dieser Maschine, etwa ihre Verfügbarkeit oder Buchungen anderer, wird mit „nicht gefunden“ beantwortet.
 
 ## Eine Buchung ändern
@@ -140,7 +141,8 @@ Haben Sie bis zum Beginn plus Karenzzeit nicht eingecheckt, wird die Buchung zu 
 Zeitfenster wird für andere frei und Sie erhalten eine E-Mail. Ist die Karenzzeit so lang wie die Buchung oder
 länger, wird eine ungenutzte Buchung an ihrem Ende zu **Nicht erschienen**. Es gelten die aktuellen
 Check-in-Einstellungen der Ressource, auch für Buchungen von vor einer Änderung. Ist der Check-in deaktiviert, bleibt
-die Buchung einfach bis zu ihrem Ende bestehen. Bestätigungs- und Erinnerungs-E-Mails nennen die Check-in-Regeln der Ressource.
+die Buchung einfach bis zu ihrem Ende bestehen. Eine Tür zu öffnen ist keine Sitzung; schalten Sie den Check-in für
+buchbare Türen daher aus. Bestätigungs- und Erinnerungs-E-Mails nennen die Check-in-Regeln der Ressource.
 
 ## Vorzeitig beenden: behalten oder Rest freigeben
 
@@ -321,7 +323,7 @@ gesendet. Die Texte nutzen Ihre Sprache, sofern bekannt, sonst die Standardsprac
 | Buchung geändert, storniert oder vorzeitig beendet         | Was passiert ist, auch wenn Sie es selbst waren, im Web oder an einem Reader.                                                                                                                                                                                                    |
 | Gewünschte neue Zeit abgelehnt oder abgelaufen             | Dass die Buchung bleibt, wie sie war, und warum.                                                                                                                                                                                                                                 |
 | Buchung abgelehnt, abgelaufen, storniert, nicht erschienen | Information, was passiert ist und warum.                                                                                                                                                                                                                                         |
-| Wartung überschneidet Ihre Buchung                         | Ein Hinweis pro Wartung, der alle Ihre betroffenen Buchungen aufführt. Buchungen werden nicht automatisch storniert.                                                                                                                                                             |
+| Wartung überschneidet Ihre Buchung                         | Ein Hinweis pro Wartung, der alle Ihre betroffenen Buchungen aufführt. Buchungen werden nicht automatisch storniert. Für eine gewünschte neue Zeit im Wartungsfenster kommt ein eigener Hinweis.                                                                                 |
 | Ressource wird gestört / erholt sich                       | Für Buchungen, die laufen oder innerhalb von 24 Stunden beginnen.                                                                                                                                                                                                                |
 | Vor dem Beginn einer fremden Buchung                       | Bei laufender Sitzung: „Die Ressource ist ab 14:00 reserviert. Bitte beende deine Sitzung rechtzeitig.“                                                                                                                                                                          |
 | Fremde Sitzung läuft bei Ihrem Beginn noch                 | Sie und die andere Person werden informiert (geprüft in den ersten fünf Minuten Ihrer Buchung). Die Sitzung wird nicht beendet.                                                                                                                                                  |
@@ -360,8 +362,8 @@ Auf Ihrer Kontoseite können Sie im Abschnitt **Kalender-Feeds (iCal)** Buchunge
 - Ein Feed, der eine bestimmte, für Sie nicht sichtbare Maschine auswählt, lässt sich nicht speichern, auch nicht zum
   Umbenennen. Das gilt auch für früher Ausgewähltes. Der Dialog führt eine solche Maschine nicht auf: Wählen Sie
   **Auswahl leeren**, wählen Sie die Maschinen neu aus und speichern Sie dann. Der Feed behält seinen Link.
-- Bestätigte Buchungen erscheinen als Termine, ausstehende als **vorläufige** Termine. Stornierte Buchungen
-  verschwinden. Der Feed deckt die letzten 30 Tage bis zum Buchungshorizont der jeweiligen Ressource ab.
+- Bestätigte Buchungen erscheinen als Termine, ausstehende als **vorläufige** Termine. Eine gewünschte neue
+  Zeit, die noch auf Genehmigung wartet, ist ein zusätzlicher vorläufiger Termin. Stornierte Buchungen verschwinden. Der Feed deckt die letzten 30 Tage bis zum Buchungshorizont der jeweiligen Ressource ab.
 - Der Titel lautet „Ressource – Name“ bei Ihren eigenen Buchungen, bei Ressourcen, die Sie verwalten, und bei
   Ressourcen, bei denen Sie sehen dürfen, wer die Maschine nutzt
   ([Regel](#wer-den-namen-der-buchenden-person-sieht)); sonst „Ressource – Reserviert“.

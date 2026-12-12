@@ -82,6 +82,10 @@ disabled" and their holders are notified (in the background, so saving returns r
 creates at the same moment is either cancelled with the others or refused. After disabling, every start is allowed
 again.
 
+A running booking stays. Requested new times that still wait for approval end together with the cancelled bookings, and
+the holder of a running booking is told that it keeps its time. If you keep the future bookings instead (through the
+API), their open requests stay, too, and managers can still decide on them.
+
 ## Timezone
 
 The plugin's timezone is a global setting in the **Reservations** section of the system settings (visible to users
@@ -109,21 +113,22 @@ Every email of the plugin is an **email template** that you edit like the system
 **Settings → Email → Templates**. The plugin's templates are listed after the system templates, marked "Plugin:
 reservations":
 
-| Template                                                                                                                               | Sent when                                                                                                  |
-| -------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| Booking request awaiting approval                                                                                                      | A booking waits for approval (to the managers).                                                            |
-| Booking confirmed                                                                                                                      | A booking is confirmed or approved, with the check-in rules.                                               |
-| Booking rejected / Booking request expired                                                                                             | A request was rejected, or nobody decided before its start.                                                |
-| Booking cancelled by a manager / Running booking ended early / Booking removed (reservations switched off or machine capacity reduced) | A manager changed or removed a booking, reservations were switched off, or a machine lost slots.           |
-| Booking changed                                                                                                                        | The time of a booking changed, by the holder, by a manager or by an approval.                              |
-| Change request awaiting approval                                                                                                       | Somebody wants to move or extend an approved booking (to the managers).                                    |
-| Requested new time not accepted                                                                                                        | The new time was rejected, nobody decided in time, or the machine lost slots. The booking stays as it was. |
-| Booking cancelled by the holder / Running booking ended by the holder                                                                  | The holder cancelled or ended the booking, on the web or at a reader.                                      |
-| Not checked in, booking released                                                                                                       | A booking was released as a no-show.                                                                       |
-| Reminder 48 h before: still needed? / Reminder 24 h before                                                                             | The reminders before a booking.                                                                            |
-| Maintenance affects a booking / Resource has a problem / Resource works again                                                          | Maintenance or the health of the resource affects a booking.                                               |
-| Reserved soon (to the current user) / Booking started, resource still in use / Booking started, please finish                          | Handover and overrun notices.                                                                              |
-| Started during a booking (to the holder / to the managers)                                                                             | A manager started during a booking.                                                                        |
+| Template                                                                                                                               | Sent when                                                                                                                                  |
+| -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Booking request awaiting approval                                                                                                      | A booking waits for approval (to the managers).                                                                                            |
+| Booking confirmed                                                                                                                      | A booking is confirmed or approved, with the check-in rules.                                                                               |
+| Booking rejected / Booking request expired                                                                                             | A request was rejected, or nobody decided before its start.                                                                                |
+| Booking cancelled by a manager / Running booking ended early / Booking removed (reservations switched off or machine capacity reduced) | A manager changed or removed a booking, reservations were switched off, or a machine lost slots.                                           |
+| Booking changed                                                                                                                        | The time of a booking changed, by the holder, by a manager or by an approval.                                                              |
+| Change request awaiting approval                                                                                                       | Somebody wants to move or extend an approved booking (to the managers).                                                                    |
+| Requested new time not accepted                                                                                                        | The new time was rejected, nobody decided in time, the machine lost slots, or reservations were switched off. The booking stays as it was. |
+| Booking cancelled by the holder / Running booking ended by the holder                                                                  | The holder cancelled or ended the booking, on the web or at a reader.                                                                      |
+| Not checked in, booking released                                                                                                       | A booking was released as a no-show.                                                                                                       |
+| Reminder 48 h before: still needed? / Reminder 24 h before                                                                             | The reminders before a booking.                                                                                                            |
+| Maintenance affects a requested new time                                                                                               | Maintenance was planned for a new time that waits for approval.                                                                            |
+| Maintenance affects a booking / Resource has a problem / Resource works again                                                          | Maintenance or the health of the resource affects a booking.                                                                               |
+| Reserved soon (to the current user) / Booking started, resource still in use / Booking started, please finish                          | Handover and overrun notices.                                                                                                              |
+| Started during a booking (to the holder / to the managers)                                                                             | A manager started during a booking.                                                                                                        |
 
 - Edit the subject and the body in the visual editor, and the German and English texts in the **Translations**
   dialog. **Variables** lists what you can use, for example `{{reservation.when}}` or `{{resource.name}}`.
@@ -159,6 +164,7 @@ normally ask for a confirmation is therefore refused on that path.
 - When maintenance is created or changed and overlaps existing bookings, each holder gets **one** notice that lists
   all of their affected bookings. If a change later affects more of their bookings, they get one more notice that
   lists only the newly affected ones. Bookings are **not** cancelled automatically; managers decide.
+  A holder whose requested new time overlaps the maintenance is told that it cannot be approved.
 - When a resource becomes unhealthy, holders of bookings running or starting within 24 hours are told, and again
   once it recovers.
 

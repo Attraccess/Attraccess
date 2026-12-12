@@ -85,7 +85,8 @@ You can [change](#changing-a-booking) and cancel pending and upcoming bookings t
 [calendar feeds](#calendar-feeds-ical).
 
 If a machine becomes hidden from you (see [Who can see the machine list](settings/overview.md#machine-list-visibility)),
-your own bookings on it stay in the list and you can still open, cancel, keep or end them early. Everything else about the machine, such as its
+your own bookings on it stay in the list and you can still open, cancel, keep or end them early, but not
+change their time. Everything else about the machine, such as its
 availability or other people's bookings, answers "not found".
 
 ## Changing a booking
@@ -128,7 +129,8 @@ session is recognised at the end of the grace period and checks you in then.
 If you have not checked in by the start time plus the grace period, the booking becomes a **no show**, the slot
 is freed for others and you receive an email. When the grace period is as long as the booking or longer, an unused
 booking becomes a no show at its end. The current check-in settings of the resource apply, also to bookings made
-before a change. If check-in is disabled for the resource, the booking simply stays until its end. Your confirmation and reminder emails state the check-in rules for that resource.
+before a change. If check-in is disabled for the resource, the booking simply stays until its end. Opening a door is not a session, so switch check-in off
+for doors that can be booked. Your confirmation and reminder emails state the check-in rules for that resource.
 
 ## Ending early: keep or free the rest
 
@@ -295,7 +297,7 @@ language when it is known, otherwise the default language of the installation. T
 | Booking changed, cancelled or ended early       | What happened, also when you did it yourself, on the web or at a reader.                                                                                                                                                                     |
 | Requested new time rejected or expired          | That the booking stays as it was, and why.                                                                                                                                                                                                   |
 | Booking rejected, expired, cancelled or no show | Information about what happened and why.                                                                                                                                                                                                     |
-| Maintenance overlaps your booking               | One notice per maintenance listing all your affected bookings. Bookings are not cancelled automatically.                                                                                                                                     |
+| Maintenance overlaps your booking               | One notice per maintenance listing all your affected bookings. Bookings are not cancelled automatically. A requested new time inside the maintenance gets its own notice.                                                                    |
 | Resource becomes unhealthy / recovers           | For bookings that are running or start within 24 hours.                                                                                                                                                                                      |
 | Before someone else's booking starts            | If you have a running session: "The resource is reserved from 14:00. Please end your session in time."                                                                                                                                       |
 | Someone else's session still runs at your start | You and the other user are informed (checked during the first five minutes of your booking). The session is not ended.                                                                                                                       |
@@ -331,7 +333,8 @@ On your account page, the section **Calendar feeds (iCal)** lets you subscribe t
 - You cannot save a feed that selects a specific machine you may not see, not even to rename it, and this also applies
   to a machine you selected earlier. The dialog does not list such a machine: choose **Clear selection**, select the
   machines again, then save. The feed keeps its link.
-- Confirmed bookings appear as events, pending bookings as **tentative** events. Cancelled bookings disappear. The
+- Confirmed bookings appear as events, pending bookings as **tentative** events. A requested new time that
+  waits for approval is an additional tentative event. Cancelled bookings disappear. The
   feed covers the last 30 days up to the booking horizon of each resource.
 - The title is "Resource – Name" for your own bookings, for resources you manage and for resources where you may see
   who is using the machine ([rule](#who-sees-the-name-of-the-holder)); otherwise it is "Resource – Reserved".

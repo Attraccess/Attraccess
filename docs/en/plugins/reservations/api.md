@@ -27,12 +27,13 @@ machine.
 | `POST /`                                                              | Book (`resourceId`, `startTime`, and `endTime` or `durationMinutes`, optional `note`).                    |
 | `GET /mine?scope=upcoming\|past&status=`                              | Your bookings.                                                                                            |
 | `GET /manage?resourceId=&status=&from=&to=&page=`                     | Bookings of the resources you manage (25 per page); 403 if you manage none.                               |
+| `GET /manage/access`                                                  | Whether you manage any resource.                                                                          |
 | `GET /:id`                                                            | One booking (holder or manager).                                                                          |
 | `PATCH /:id`                                                          | Change the time or the note (holder or manager; `startTime`, and `endTime` or `durationMinutes`, `note`). |
 | `POST /:id/cancel`                                                    | Cancel (body: optional `reason`, used by managers).                                                       |
 | `POST /:id/end-early`                                                 | End a running booking now.                                                                                |
 | `POST /:id/keep`                                                      | Keep the booking (holder only).                                                                           |
-| `POST /:id/approve`, `POST /:id/reject`                               | Decide a pending booking (managers, optional `reason`).                                                   |
+| `POST /:id/approve`, `POST /:id/reject`                               | Decide a pending booking (managers, optional `reason` and `changeCount`).                                 |
 | `POST /:id/change/approve`, `POST /:id/change/reject`                 | Decide a requested new time (managers, optional `reason` and `changeId`).                                 |
 | `POST /:id/change/withdraw`                                           | Take your requested new time back (holder only, optional `changeId`).                                     |
 | `GET /resources/:resourceId/manager-access`                           | Whether you manage the resource.                                                                          |
@@ -55,15 +56,16 @@ curl -X POST https://your-attraccess-instance/api/reservations \
 
 Disabling reservations through `PUT /resources/:resourceId/settings` with `"enabled": false` answers
 `409 FUTURE_BOOKINGS_EXIST` while future bookings exist, unless the request also sends
-`"cancelFutureBookings": true`.
+`"cancelFutureBookings": true` (cancels them) or `false` (keeps them).
 
 ### Changing a booking
 
-`PATCH /:id` keeps the booking and its id; omitted fields stay as they are. The new time follows the rules of a new
+`PATCH /:id` keeps the booking and its id; omitted fields stay as they are, and a new
+`startTime` alone keeps the duration. If you send both `endTime` and `durationMinutes`, they must agree. The new time follows the rules of a new
 booking; of a running booking only the end can change. The answer is the booking as it is afterwards. If the resource
 needs approval and the holder moves or extends an approved booking, `startTime` and `endTime` stay unchanged and
 `change` holds the requested time until a manager decides. Until then both times are taken, and the booking counts
-once. Sending the current time takes the request back. A manager's change of somebody else's booking applies at once.
+once. Sending the current time takes the request back; from a manager it rejects the request. A manager's change of somebody else's booking applies at once.
 
 While changing a booking, pass `reservationId` to `booking/month` and `booking/day`, so its own time counts as free.
 
@@ -73,6 +75,10 @@ curl -X PATCH https://your-attraccess-instance/api/reservations/42 \
   -H "Content-Type: application/json" \
   -d '{ "startTime": "2026-12-01T16:00:00Z", "durationMinutes": 90 }'
 ```
+
+To decide only on what you have seen, send the `changeCount` of the booking with `approve` and `reject`, and the id of
+`change` as `changeId` with `change/approve` and `change/reject`. If something changed since, the answer is
+`CHANGED_MEANWHILE`.
 
 ## Error codes
 
