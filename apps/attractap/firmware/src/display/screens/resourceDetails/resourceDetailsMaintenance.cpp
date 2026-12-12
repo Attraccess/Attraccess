@@ -44,6 +44,7 @@ void ResourceDetailsScreen::updateReportProblemButton()
                       this->resourceCacheValid && this->resourceCache.canRequestMaintenance;
    lv_obj_set_flag(this->reportProblemButton, LV_OBJ_FLAG_HIDDEN, !shown);
    this->placeReportProblemButton(stopShown);
+   this->updatePluginActions();
 }
 
 // A door: directly below its action buttons. A machine whose stop button shows: beside it, in one row. Otherwise (no

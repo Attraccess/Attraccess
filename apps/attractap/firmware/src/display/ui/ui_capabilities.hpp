@@ -7,6 +7,7 @@
 #include <stdio.h>
 
 #include "ui_schema.hpp"
+#include "ui_screen_schema.hpp"
 
 namespace ui
 {
@@ -25,21 +26,25 @@ namespace ui
     };
 
     // Rendered as text, then spliced in as raw JSON: ArduinoJson's per-field template code cost ~2.5 KB of flash.
-    // `scratch` must outlive the serialization of `caps`; 640 B covers the Touch payload.
-    constexpr size_t CAPABILITIES_UI_SCRATCH = 640;
+    // `scratch` must outlive the serialization of `caps`; 720 B covers the Touch payload.
+    constexpr size_t CAPABILITIES_UI_SCRATCH = 720;
 
     inline void fillCapabilitiesUi(JsonObject caps, const VariantTraits &v, char *scratch, size_t n)
     {
         char display[64] = "null";
         char slots[160] = "";
+        char screens[32] = "";
         const char *components = "";
         const char *steps = v.cardConfirm ? "\"card-confirm\"" : "";
         if (v.hasDisplay)
         {
             snprintf(display, sizeof display, "{\"w\":%d,\"h\":%d,\"touch\":%s}", v.displayWidth, v.displayHeight,
                      v.touch ? "true" : "false");
-            snprintf(slots, sizeof slots, "\"%s\",\"%s\",\"%s\",\"%s\"", SLOT_LIST_ROW_STATUS, SLOT_DETAILS_HEADER,
-                     SLOT_DETAILS_BODY, SLOT_DETAILS_SESSION);
+            // Plugin screens and buttons (ATT-1572) need a touch display.
+            snprintf(slots, sizeof slots, "\"%s\",\"%s\",\"%s\",\"%s\"%s%s%s", SLOT_LIST_ROW_STATUS, SLOT_DETAILS_HEADER,
+                     SLOT_DETAILS_BODY, SLOT_DETAILS_SESSION, v.touch ? ",\"" : "", v.touch ? SLOT_DETAILS_ACTIONS : "",
+                     v.touch ? "\"" : "");
+            if (v.touch) snprintf(screens, sizeof screens, ",\"screens\":{\"version\":%d}", SCREEN_VERSION);
             components = "\"col\",\"row\",\"text\",\"badge\",\"icon\",\"button\",\"progress\",\"countdown\",\"spacer\"";
             steps = "\"confirm\",\"choose\",\"info\"";
         }
@@ -48,11 +53,11 @@ namespace ui
                  "{\"schemaVersion\":%d,\"components\":[%s],\"slots\":[%s],\"steps\":[%s],"
                  "\"maxPayloadBytes\":%u,\"maxNodes\":%d,\"maxDepth\":%d,\"maxLiveNodes\":%d,\"display\":%s,"
                  "\"input\":{\"touch\":%s,\"buttons\":0,\"cardHold\":%s},"
-                 "\"feedback\":{\"leds\":%s,\"beeper\":%s},\"charset\":\"latin1\",\"images\":false}",
+                 "\"feedback\":{\"leds\":%s,\"beeper\":%s},\"charset\":\"latin1\",\"images\":false%s}",
                  SCHEMA_VERSION, components, slots, steps, payload, v.hasDisplay ? MAX_NODES : 0,
                  v.hasDisplay ? MAX_DEPTH : 0, v.hasDisplay ? MAX_LIVE_NODES : 0, display,
                  v.hasDisplay && v.touch ? "true" : "false", v.hasNfc ? "true" : "false", v.hasLeds ? "true" : "false",
-                 v.hasBeeper ? "true" : "false");
+                 v.hasBeeper ? "true" : "false", screens);
         caps["ui"] = serialized(scratch);
     }
 

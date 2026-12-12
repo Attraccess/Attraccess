@@ -1,0 +1,201 @@
+{
+  "name": "time-de",
+  "kind": "screen",
+  "verdict": "accept",
+  "note": "",
+  "payload": {
+    "screenId": "scrAAAAAAAAAAAAAAAAAAA",
+    "revision": 1,
+    "resourceId": 1,
+    "owner": "reservations",
+    "cardSessionId": "cs-1",
+    "serverNowMs": 1797340320000,
+    "title": "Lasercutter reservieren",
+    "back": "action",
+    "body": {
+      "t": "col",
+      "c": [
+        {
+          "t": "row",
+          "c": [
+            {
+              "t": "button",
+              "id": "prev-day",
+              "text": "",
+              "variant": "secondary",
+              "icon": "previous",
+              "w": 56,
+              "disabled": true
+            },
+            {
+              "t": "button",
+              "id": "days",
+              "text": "Heute, 15. Dez.",
+              "variant": "secondary",
+              "icon": "calendar"
+            },
+            {
+              "t": "button",
+              "id": "next-day",
+              "text": "",
+              "variant": "secondary",
+              "icon": "next",
+              "w": 56
+            },
+            {
+              "t": "button",
+              "id": "today",
+              "text": "Heute",
+              "variant": "secondary",
+              "w": 76,
+              "disabled": true
+            }
+          ]
+        },
+        {
+          "t": "timeline",
+          "id": "bar",
+          "spanMinutes": 720,
+          "cells": "xxxxxxxxxxxxxxxxxxxxxxxxxxffffffrrrrrrrrffffffff",
+          "ticks": [
+            {
+              "at": 0,
+              "label": "08:00"
+            },
+            {
+              "at": 180,
+              "label": "11:00"
+            },
+            {
+              "at": 360,
+              "label": "14:00"
+            },
+            {
+              "at": 540,
+              "label": "17:00"
+            },
+            {
+              "at": 720,
+              "label": "20:00"
+            }
+          ],
+          "legend": [
+            {
+              "kind": "free",
+              "label": "Frei"
+            },
+            {
+              "kind": "reserved",
+              "label": "Reserviert"
+            },
+            {
+              "kind": "selected",
+              "label": "Du"
+            }
+          ],
+          "selected": [
+            600,
+            660
+          ]
+        },
+        {
+          "t": "row",
+          "c": [
+            {
+              "t": "text",
+              "text": "Beginn",
+              "style": "small",
+              "align": "center",
+              "fill": true
+            },
+            {
+              "t": "text",
+              "text": "Dauer",
+              "style": "small",
+              "align": "center",
+              "fill": true
+            }
+          ]
+        },
+        {
+          "t": "row",
+          "gap": 24,
+          "c": [
+            {
+              "t": "row",
+              "c": [
+                {
+                  "t": "button",
+                  "id": "start-minus",
+                  "text": "-",
+                  "variant": "secondary",
+                  "w": 64
+                },
+                {
+                  "t": "text",
+                  "text": "18:00",
+                  "style": "title",
+                  "align": "center",
+                  "fill": true
+                },
+                {
+                  "t": "button",
+                  "id": "start-plus",
+                  "text": "+",
+                  "variant": "secondary",
+                  "w": 64
+                }
+              ]
+            },
+            {
+              "t": "row",
+              "c": [
+                {
+                  "t": "button",
+                  "id": "duration-minus",
+                  "text": "-",
+                  "variant": "secondary",
+                  "w": 64
+                },
+                {
+                  "t": "text",
+                  "text": "1 Std.",
+                  "style": "title",
+                  "align": "center",
+                  "fill": true
+                },
+                {
+                  "t": "button",
+                  "id": "duration-plus",
+                  "text": "+",
+                  "variant": "secondary",
+                  "w": 64
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "t": "text",
+          "text": "Di 15. Dez., 18:00-19:00",
+          "align": "center"
+        }
+      ]
+    },
+    "actions": [
+      {
+        "t": "button",
+        "id": "cancel",
+        "text": "Abbrechen",
+        "variant": "secondary",
+        "grow": 1
+      },
+      {
+        "t": "button",
+        "id": "reserve",
+        "text": "Reservieren",
+        "grow": 2
+      }
+    ]
+  }
+}

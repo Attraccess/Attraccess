@@ -59,7 +59,7 @@ void ResourceDetailsScreen::init()
    this->createSessionControls();
 
    this->createDoorControls();
-
+   this->createPluginActions();
    this->createStatusPanels();
    this->createReportProblemButton();
    this->createUiSlotContainer(UiSlotKind::Body);
@@ -167,7 +167,7 @@ void ResourceDetailsScreen::destroy()
    this->sessionDetailsContainer = nullptr;
    this->uiSlotHeader = nullptr;
    this->uiSlotBody = nullptr;
-   this->uiSlotSession = nullptr;
+   this->uiSlotSession = this->pluginActions = nullptr;
    this->resourceName = nullptr;
    this->resourceDescription = nullptr;
    this->sessionStartTimeLabel = nullptr;

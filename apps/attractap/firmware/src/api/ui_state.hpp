@@ -12,11 +12,28 @@
 
 #include "freertos/FreeRTOS.h"
 
+#include "../display/ui/ui_plugin_tap.hpp"
+#include "../display/ui/ui_screen_record.hpp"
 #include "../display/ui/ui_step.hpp"
 
 struct ApiUiState
 {
+    // UI_SCREEN_CLOSE: a plugin screen ends, or a tap on a plugin button is answered without one.
+    struct UiScreenClose
+    {
+        bool hasScreen = false;
+        std::string screenId;
+        bool failed = false; // reason "error"
+        std::string notice;
+        int noticeChars = 0;
+        ui::Tone tone = ui::Tone::None;
+    };
+
 protected:
+    // Plugin screens (ATT-1572). The record belongs to the callback.
+    std::function<void(ui::ScreenRecord *)> uiScreenOpenCallback;
+    std::function<void(const UiScreenClose &)> uiScreenCloseCallback;
+    std::function<void()> uiScreenResetCallback; // the connection is new or gone
     // Step callbacks run on the inbound-dispatch task; the application hands over to LvglTask.
     std::function<void(const ui::StepRequest &)> uiStepRequestCallback;
     std::function<void(const std::string &stepId)> uiStepCancelCallback;

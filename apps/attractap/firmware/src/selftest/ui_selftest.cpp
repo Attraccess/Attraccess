@@ -182,6 +182,8 @@ namespace UiSelftest
             vTaskDelay(pdMS_TO_TICKS(1500));
             const unsigned dropped = hostile - ((unsigned)ui::slotCache().count() - beforeHostile);
 
+            runPluginScreens();
+
             // Pool exhaustion: keep building 8-node blocks until the pre-check refuses; nothing may hang or assert.
             lv_lock();
             lv_obj_t *holder = lv_obj_create(lv_layer_top());

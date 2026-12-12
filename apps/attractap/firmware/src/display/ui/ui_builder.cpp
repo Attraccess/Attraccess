@@ -67,19 +67,6 @@ namespace ui
             }
         }
 
-        const char *symbolFor(Icon icon)
-        {
-            switch (icon)
-            {
-            case Icon::Ok: return LV_SYMBOL_OK;
-            case Icon::Warning: return LV_SYMBOL_WARNING;
-            case Icon::Bell: return LV_SYMBOL_BELL;
-            case Icon::Lock: return LV_SYMBOL_EYE_CLOSE; // LVGL has no padlock glyph
-            case Icon::Clock: return LV_SYMBOL_REFRESH;  // nor a clock; closest built-in glyph
-            }
-            return LV_SYMBOL_OK;
-        }
-
         void styleContainer(lv_obj_t *obj, const Node &node)
         {
             lv_obj_remove_style_all(obj);
@@ -169,16 +156,9 @@ namespace ui
                 return l;
             }
             case NodeType::Button:
-            {
-                // Buttons are only allowed in steps; slots never contain them (the parser rejects them).
-                lv_obj_t *b = lv_button_create(parent);
-                lv_obj_t *l = lv_label_create(b);
-                FirmwareI18n::setDynamicLabel(l, rec.text(node)) /* i18n-data: Plugin button label, localized by the plugin. */;
-                lv_obj_center(l);
-                if (node.secondary) DisplayTheme::secondaryButton(b);
-                else DisplayTheme::button(b);
-                return b;
-            }
+            case NodeType::Calendar:
+            case NodeType::Timeline:
+                break; // not part of a text slot: the actions slot and screens have builders of their own
             case NodeType::Progress:
             {
                 lv_obj_t *bar = lv_bar_create(parent);
@@ -210,6 +190,24 @@ namespace ui
             }
             return nullptr;
         }
+    }
+
+    const char *symbolFor(Icon icon)
+    {
+        switch (icon)
+        {
+        case Icon::Ok: return LV_SYMBOL_OK;
+        case Icon::Warning: return LV_SYMBOL_WARNING;
+        case Icon::Bell: return LV_SYMBOL_BELL;
+        case Icon::Lock: return LV_SYMBOL_EYE_CLOSE; // LVGL has no padlock glyph
+        case Icon::Clock: return LV_SYMBOL_REFRESH;  // nor a clock; closest built-in glyph
+        }
+        return LV_SYMBOL_OK;
+    }
+
+    lv_obj_t *buildBasicNode(lv_obj_t *parent, const SlotRecord &rec, const Node &node, uint32_t nowMillis)
+    {
+        return buildNode(parent, rec, node, nowMillis);
     }
 
     lv_color_t toneColor(Tone tone)

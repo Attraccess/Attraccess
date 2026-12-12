@@ -1,0 +1,24 @@
+{
+  "name": "err-no-revision",
+  "kind": "screen",
+  "verdict": "reject:invalid-shape",
+  "note": "",
+  "payload": {
+    "screenId": "scrAAAAAAAAAAAAAAAAAAA",
+    "resourceId": 1,
+    "owner": "reservations",
+    "cardSessionId": "cs-1",
+    "serverNowMs": 1797340320000,
+    "title": "Title",
+    "back": "close",
+    "body": {
+      "t": "col",
+      "c": [
+        {
+          "t": "text",
+          "text": "x"
+        }
+      ]
+    }
+  }
+}

@@ -102,6 +102,7 @@ void Application::restartSessionTimeout() {
   uint32_t now = millis();
   Display::resourceDetailsScreen.setSessionTimeoutTime(now + this->UNLOCKED_TIMEOUT_MS);
   Display::resourceListScreen.setSessionTimeoutTime(now + this->UNLOCKED_TIMEOUT_MS);
+  Display::pluginScreen.setSessionTimeoutTime(now + this->UNLOCKED_TIMEOUT_MS);
   this->timeOfUnlockedMs = now;
   this->resetPauseAccounting();
 }
@@ -273,6 +274,7 @@ void Application::handleResourceDetailsButtonClick(
 
   if (evt.buttonClickType != ResourceDetailsScreen::BUTTON_CLICK_TYPE_BACK &&
       evt.buttonClickType != ResourceDetailsScreen::BUTTON_CLICK_TYPE_LOGOUT) {
+    if (this->pluginFlow.isPending()) return; // a plugin button waits for its answer
     this->pendingUiResourceId = this->selectedResourceId;
     this->pendingUiStartedAt = millis();
   }

@@ -1,0 +1,63 @@
+{
+  "name": "booking-de",
+  "kind": "screen",
+  "verdict": "accept",
+  "note": "",
+  "payload": {
+    "screenId": "scrAAAAAAAAAAAAAAAAAAA",
+    "revision": 1,
+    "resourceId": 1,
+    "owner": "reservations",
+    "cardSessionId": "cs-1",
+    "serverNowMs": 1797340320000,
+    "title": "Deine Buchung",
+    "back": "close",
+    "body": {
+      "t": "col",
+      "c": [
+        {
+          "t": "text",
+          "text": "Lasercutter",
+          "style": "small"
+        },
+        {
+          "t": "text",
+          "text": "14:00-15:00",
+          "style": "display"
+        },
+        {
+          "t": "text",
+          "text": "Do 17. Dez. (1 Std.)",
+          "style": "large"
+        },
+        {
+          "t": "badge",
+          "text": "Bestätigt",
+          "tone": "success"
+        },
+        {
+          "t": "text",
+          "text": "Einchecken von 13:45 bis 14:15 Uhr: einfach die Maschine starten.",
+          "style": "small"
+        },
+        {
+          "t": "spacer",
+          "fill": true
+        },
+        {
+          "t": "button",
+          "id": "change",
+          "text": "Zeit ändern"
+        }
+      ]
+    },
+    "actions": [
+      {
+        "t": "button",
+        "id": "cancel",
+        "text": "Buchung stornieren",
+        "variant": "secondary"
+      }
+    ]
+  }
+}

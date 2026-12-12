@@ -87,6 +87,7 @@ ProjectSelectScreen Display::projectSelectScreen;
 ProjectChangeModeScreen Display::projectChangeModeScreen;
 DurationInputScreen Display::durationInputScreen;
 ExtendSessionScreen Display::extendSessionScreen;
+PluginScreen Display::pluginScreen;
 #ifdef DEMO_MODE
 DemoSettingsScreen Display::demoSettingsScreen;
 #endif

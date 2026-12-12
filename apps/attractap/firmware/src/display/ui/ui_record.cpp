@@ -1,4 +1,5 @@
 #include "ui_record.hpp"
+#include "ui_record_parse.hpp"
 #include "ui_json.hpp"
 #include "ui_text.hpp"
 
@@ -16,26 +17,12 @@ namespace ui
             "zugriff gew\xC3\xA4hrt", "zugriff verweigert", "einweisung erforderlich", "notaus",
         };
 
-        bool idValid(const char *s, size_t maxLen)
-        {
-            if (!s) return false;
-            const size_t n = strlen(s);
-            if (n == 0 || n > maxLen) return false;
-            for (size_t i = 0; i < n; i++)
-            {
-                const char c = s[i];
-                if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_' || c == '-')) return false;
-            }
-            return true;
-        }
-
         char lowerAscii(char c) { return (c >= 'A' && c <= 'Z') ? static_cast<char>(c + 32) : c; }
 
         struct Ctx
         {
             SlotRecord &rec;
             bool allowButtons;
-            Verdict verdict;
         };
 
         bool toneFrom(JsonVariantConst v, Tone &out, Verdict &err)
@@ -62,23 +49,9 @@ namespace ui
             return true;
         }
 
-        // Copies sanitized text into the pool.
         bool takeText(SlotRecord &rec, JsonVariantConst v, int maxChars, Node &node, Verdict &err)
         {
-            const char *s = v.is<const char *>() ? v.as<const char *>() : nullptr;
-            if (!s || !*s) { err = Verdict::InvalidShape; return false; }
-            const size_t cap = POOL_BYTES - rec.poolUsed;
-            const size_t inLen = strlen(s);
-            if (inLen + 1 > cap) { err = Verdict::PayloadTooLarge; return false; }
-            char *dst = rec.pool + rec.poolUsed;
-            const int chars = sanitizeLatin1(s, dst, cap);
-            if (chars < 0) { err = Verdict::PayloadTooLarge; return false; }
-            if (chars > maxChars) { err = Verdict::TextTooLong; return false; }
-            if (isCoreStatusString(dst)) { err = Verdict::CoreStringSpoof; return false; }
-            node.textOffset = rec.poolUsed;
-            node.textLen = static_cast<uint16_t>(strlen(dst));
-            rec.poolUsed = static_cast<uint16_t>(rec.poolUsed + node.textLen + 1);
-            return true;
+            return parse::takeString(rec, v, {maxChars}, node.textOffset, node.textLen, err);
         }
 
         struct Frame
@@ -141,12 +114,7 @@ namespace ui
             else if (!strcmp(t, "button"))
             {
                 if (!ctx.allowButtons) return Verdict::ButtonInSlot;
-                node.type = NodeType::Button;
-                if (!idValid(cstr(field(o, "id"), nullptr), MAX_ID_CHARS))
-                    return Verdict::BadId;
-                const char *v = cstr(field(o, "variant"), nullptr);
-                node.secondary = v && !strcmp(v, "secondary");
-                if (!takeText(rec, field(o, "text"), MAX_LABEL_BYTES, node, err)) return err;
+                return parse::fillButton(rec, o, node, true);
             }
             else if (!strcmp(t, "progress"))
             {
@@ -175,9 +143,8 @@ namespace ui
         }
 
         // Pre-order walk with an explicit parent stack: no recursion, depth bounded by MAX_DEPTH.
-        Verdict flatten(Ctx &ctx, JsonObjectConst root)
+        Verdict flatten(SlotRecord &rec, JsonObjectConst root, parse::NodeFiller fill, void *context)
         {
-            SlotRecord &rec = ctx.rec;
             Frame stack[MAX_DEPTH + 1];
             // Pending children: iterate arrays lazily with per-depth cursors.
             JsonArrayConst arrays[MAX_DEPTH + 1];
@@ -186,7 +153,7 @@ namespace ui
                 if (depth > MAX_DEPTH) return Verdict::TooDeep;
                 if (rec.nodeCount >= MAX_NODES) return Verdict::TooManyNodes;
                 Node &n = rec.nodes[rec.nodeCount];
-                const Verdict v = fillNode(ctx, obj, n);
+                const Verdict v = fill(context, rec, obj, n);
                 if (v != Verdict::Accept) return v;
                 n.parent = parent;
                 const uint8_t idx = rec.nodeCount++;
@@ -223,6 +190,63 @@ namespace ui
         }
     }
 
+    namespace parse
+    {
+        bool idValid(const char *s, size_t maxLen)
+        {
+            if (!s) return false;
+            const size_t n = strlen(s);
+            if (n == 0 || n > maxLen) return false;
+            for (size_t i = 0; i < n; i++)
+            {
+                const char c = s[i];
+                if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_' || c == '-')) return false;
+            }
+            return true;
+        }
+
+        bool toneOf(JsonVariantConst v, Tone &out, Verdict &err) { return toneFrom(v, out, err); }
+
+        bool takeBool(JsonVariantConst v, bool &out, Verdict &err)
+        {
+            out = false;
+            if (v.isNull()) return true;
+            if (!v.is<bool>()) { err = Verdict::InvalidShape; return false; }
+            out = v.as<bool>();
+            return true;
+        }
+
+        bool takeString(SlotRecord &rec, JsonVariantConst v, const TextRule &rule, uint16_t &offset, uint16_t &len,
+                        Verdict &err)
+        {
+            const char *s = v.is<const char *>() ? v.as<const char *>() : nullptr;
+            if (!s || (!*s && !rule.allowEmpty)) { err = Verdict::InvalidShape; return false; }
+            const size_t cap = POOL_BYTES - rec.poolUsed;
+            const size_t inLen = strlen(s);
+            if (inLen + 1 > cap) { err = Verdict::PayloadTooLarge; return false; }
+            char *dst = rec.pool + rec.poolUsed;
+            const int chars = sanitizeLatin1(s, dst, cap);
+            if (chars < 0) { err = Verdict::PayloadTooLarge; return false; }
+            if (chars > rule.maxChars) { err = Verdict::TextTooLong; return false; }
+            if (rule.rejectCoreStrings && isCoreStatusString(dst)) { err = Verdict::CoreStringSpoof; return false; }
+            offset = rec.poolUsed;
+            len = static_cast<uint16_t>(strlen(dst));
+            rec.poolUsed = static_cast<uint16_t>(rec.poolUsed + len + 1);
+            return true;
+        }
+
+        Verdict fillSlotNode(SlotRecord &rec, bool allowButtons, JsonObjectConst o, Node &node)
+        {
+            Ctx ctx{rec, allowButtons};
+            return fillNode(ctx, o, node);
+        }
+
+        Verdict flattenWith(SlotRecord &rec, JsonObjectConst root, NodeFiller fill, void *context)
+        {
+            return flatten(rec, root, fill, context);
+        }
+    }
+
     const char *verdictName(Verdict v)
     {
         switch (v)
@@ -253,6 +277,7 @@ namespace ui
         if (!strcmp(name, SLOT_DETAILS_HEADER)) return SlotId::DetailsHeader;
         if (!strcmp(name, SLOT_DETAILS_BODY)) return SlotId::DetailsBody;
         if (!strcmp(name, SLOT_DETAILS_SESSION)) return SlotId::DetailsSession;
+        if (!strcmp(name, SLOT_DETAILS_ACTIONS)) return SlotId::DetailsActions;
         return SlotId::Unknown;
     }
 
@@ -264,6 +289,7 @@ namespace ui
         case SlotId::DetailsHeader: return SLOT_BUDGET_DETAILS_HEADER;
         case SlotId::DetailsBody: return SLOT_BUDGET_DETAILS_BODY;
         case SlotId::DetailsSession: return SLOT_BUDGET_DETAILS_SESSION;
+        case SlotId::DetailsActions: return SLOT_BUDGET_DETAILS_ACTIONS;
         default: return 0;
         }
     }
@@ -297,13 +323,15 @@ namespace ui
             return Verdict::InvalidShape;
         const char *owner = cstr(field(payload, "owner"), nullptr);
         const char *key = cstr(field(payload, "key"), nullptr);
-        if (!owner || !*owner || strlen(owner) > 64 || !idValid(key, MAX_ID_CHARS)) return Verdict::InvalidShape;
+        if (!owner || !*owner || strlen(owner) > MAX_OWNER_CHARS || !parse::idValid(key, MAX_ID_CHARS)) return Verdict::InvalidShape;
         out.slot = slotFromName(slotName);
         if (out.slot == SlotId::Unknown) return Verdict::UnknownSlot;
         out.resourceId = field(payload, "resourceId").as<uint32_t>();
         out.revision = field(payload, "revision").as<uint32_t>();
         out.ownerHash = 2166136261u;
         for (const char *c = owner; *c; c++) out.ownerHash = (out.ownerHash ^ static_cast<uint8_t>(*c)) * 16777619u;
+        strncpy(out.owner, owner, MAX_OWNER_CHARS);
+        out.owner[MAX_OWNER_CHARS] = '\0';
         out.serverNowMs = field(payload, "serverNowMs").as<int64_t>();
         out.expiresAtMs = field(payload, "expiresAtMs").is<int64_t>() ? field(payload, "expiresAtMs").as<int64_t>() : 0;
         strncpy(out.key, key, MAX_ID_CHARS);
@@ -318,8 +346,13 @@ namespace ui
         }
         if (!tree.is<JsonObjectConst>()) return Verdict::InvalidShape;
 
-        Ctx ctx{out, false, Verdict::Accept};
-        Verdict v = flatten(ctx, tree.as<JsonObjectConst>());
+        // Only the actions slot may hold buttons: it sits below the host's own.
+        bool allowButtons = out.slot == SlotId::DetailsActions;
+        const parse::NodeFiller fill = [](void *context, SlotRecord &rec, JsonObjectConst o, Node &node) {
+            Ctx ctx{rec, *static_cast<bool *>(context)};
+            return fillNode(ctx, o, node);
+        };
+        Verdict v = flatten(out, tree.as<JsonObjectConst>(), fill, &allowButtons);
         if (v != Verdict::Accept) return v;
         if (out.nodeCount > slotNodeBudget(out.slot)) return Verdict::SlotBudget;
         if (out.slot == SlotId::ListRowStatus)

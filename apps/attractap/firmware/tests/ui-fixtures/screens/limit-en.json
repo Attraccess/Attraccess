@@ -1,0 +1,77 @@
+{
+  "name": "limit-en",
+  "kind": "screen",
+  "verdict": "accept",
+  "note": "",
+  "payload": {
+    "screenId": "scrAAAAAAAAAAAAAAAAAAA",
+    "revision": 1,
+    "resourceId": 1,
+    "owner": "reservations",
+    "cardSessionId": "cs-1",
+    "serverNowMs": 1797340320000,
+    "title": "Reserve Laser cutter",
+    "back": "close",
+    "body": {
+      "t": "col",
+      "c": [
+        {
+          "t": "col",
+          "tone": "warning",
+          "gap": 4,
+          "c": [
+            {
+              "t": "text",
+              "text": "You already have 5 bookings",
+              "style": "large"
+            },
+            {
+              "t": "text",
+              "text": "That is the most for this machine. Cancel or change one to make room."
+            }
+          ]
+        },
+        {
+          "t": "button",
+          "id": "b",
+          "text": "Wed 16 Dec, 12:00-13:00",
+          "variant": "secondary",
+          "value": 1,
+          "chevron": true
+        },
+        {
+          "t": "button",
+          "id": "b",
+          "text": "Thu 17 Dec, 14:00-15:00",
+          "variant": "secondary",
+          "value": 2,
+          "chevron": true
+        },
+        {
+          "t": "button",
+          "id": "b",
+          "text": "Fri 18 Dec, 15:00-17:00",
+          "variant": "secondary",
+          "value": 3,
+          "chevron": true
+        },
+        {
+          "t": "button",
+          "id": "b",
+          "text": "Mon 21 Dec, 08:00-09:00",
+          "variant": "secondary",
+          "value": 4,
+          "chevron": true
+        },
+        {
+          "t": "button",
+          "id": "b",
+          "text": "Tue 22 Dec, 19:00-20:00",
+          "variant": "secondary",
+          "value": 5,
+          "chevron": true
+        }
+      ]
+    }
+  }
+}

@@ -310,6 +310,8 @@ enum class Message {
     SinceLastSplitGoesToNoProject, TimeSoFarStaysOn, TimeSoFarStaysWithoutProject,
     ErrorSessionChangeInProgress, ErrorSessionChangeInterrupted, ErrorSessionNotActive, ErrorNotAllowedToEndSession,
     ErrorSwitchSessionChanged,
+    PluginActionFailed, PluginNoAnswer, PluginNoAnswerHint, PluginScreenUnavailable, PluginScreenUnavailableHint,
+    PluginNoticeDone, PluginNotice,
     Count
 };
 struct Entry { Message id; const char *de; const char *en; };

@@ -1,0 +1,78 @@
+{
+  "name": "calendar-today-selected-de",
+  "kind": "screen",
+  "verdict": "accept",
+  "note": "",
+  "payload": {
+    "screenId": "scrAAAAAAAAAAAAAAAAAAA",
+    "revision": 1,
+    "resourceId": 1,
+    "owner": "reservations",
+    "cardSessionId": "cs-1",
+    "serverNowMs": 1797340320000,
+    "title": "Tag für 1 Std. wählen",
+    "back": "action",
+    "body": {
+      "t": "col",
+      "c": [
+        {
+          "t": "row",
+          "c": [
+            {
+              "t": "button",
+              "id": "prev-month",
+              "text": "",
+              "variant": "secondary",
+              "icon": "previous",
+              "w": 56
+            },
+            {
+              "t": "button",
+              "id": "months",
+              "text": "August 2027",
+              "variant": "secondary"
+            },
+            {
+              "t": "button",
+              "id": "next-month",
+              "text": "",
+              "variant": "secondary",
+              "icon": "next",
+              "w": 56
+            },
+            {
+              "t": "button",
+              "id": "today",
+              "text": "Heute",
+              "variant": "secondary",
+              "w": 76
+            }
+          ]
+        },
+        {
+          "t": "calendar",
+          "id": "day",
+          "lead": 6,
+          "days": "-mmmmms-mmmsmm-mmmmmm-mmmmmm-sm",
+          "today": 2,
+          "selected": 2,
+          "weekdays": [
+            "Mo",
+            "Di",
+            "Mi",
+            "Do",
+            "Fr",
+            "Sa",
+            "So"
+          ],
+          "legend": {
+            "mostly": "Meist frei",
+            "some": "Wenig frei",
+            "today": "Heute",
+            "unavailable": "Grau: nicht buchbar"
+          }
+        }
+      ]
+    }
+  }
+}

@@ -214,16 +214,44 @@ namespace TestHooks
             out["checked"] = widget.checked;
         }
 
+        // The open plugin screen (ATT-1572): which page shows, and where its calendar and timeline are. Their days and
+        // minutes are no widgets of their own.
+        void pluginScreenJson(JsonDocument &doc)
+        {
+            const PluginScreen &plugin = Display::pluginScreen;
+            const ui::ScreenRecord *record = plugin.record();
+            if (!record || !Display::isActive(&Display::pluginScreen)) return;
+            JsonObject out = doc["pluginScreen"].to<JsonObject>();
+            out["screenId"] = record->screenId;
+            out["revision"] = record->revision;
+            out["owner"] = record->owner;
+            out["title"] = record->title();
+            out["waiting"] = plugin.isWaiting();
+            const auto area = [&out](const char *name, const lv_obj_t *obj) {
+                if (!obj) return;
+                lv_area_t at;
+                lv_obj_get_coords(obj, &at);
+                JsonObject box = out[name].to<JsonObject>();
+                box["x"] = at.x1;
+                box["y"] = at.y1;
+                box["w"] = lv_area_get_width(&at);
+                box["h"] = lv_area_get_height(&at);
+            };
+            area("calendar", plugin.calendar());
+            area("timeline", plugin.timeline());
+        }
+
         void handleWidgetsGet(const std::string &topic)
         {
+            JsonDocument doc;
             lv_lock();
+            pluginScreenJson(doc);
             std::vector<WidgetFinder::Widget> widgets = WidgetFinder::collect(display());
             std::string screen = Display::activeScreenName();
             int32_t width = lv_display_get_horizontal_resolution(display());
             int32_t height = lv_display_get_vertical_resolution(display());
             lv_unlock();
 
-            JsonDocument doc;
             doc["screen"] = screen;
             doc["width"] = width;
             doc["height"] = height;

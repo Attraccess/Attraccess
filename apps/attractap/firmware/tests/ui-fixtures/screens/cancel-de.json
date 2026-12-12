@@ -1,0 +1,56 @@
+{
+  "name": "cancel-de",
+  "kind": "screen",
+  "verdict": "accept",
+  "note": "",
+  "payload": {
+    "screenId": "scrAAAAAAAAAAAAAAAAAAA",
+    "revision": 1,
+    "resourceId": 1,
+    "owner": "reservations",
+    "cardSessionId": "cs-1",
+    "serverNowMs": 1797340320000,
+    "title": "Buchung stornieren?",
+    "back": "action",
+    "body": {
+      "t": "col",
+      "gap": 16,
+      "c": [
+        {
+          "t": "col",
+          "tone": "primary",
+          "gap": 4,
+          "c": [
+            {
+              "t": "text",
+              "text": "14:00-15:00",
+              "style": "large"
+            },
+            {
+              "t": "text",
+              "text": "Do 17. Dez., Lasercutter"
+            }
+          ]
+        },
+        {
+          "t": "text",
+          "text": "Die Zeit wird sofort für alle frei. Das lässt sich nicht rückgängig machen."
+        }
+      ]
+    },
+    "actions": [
+      {
+        "t": "button",
+        "id": "keep",
+        "text": "Behalten",
+        "variant": "secondary"
+      },
+      {
+        "t": "button",
+        "id": "cancel",
+        "text": "Stornieren",
+        "variant": "danger"
+      }
+    ]
+  }
+}

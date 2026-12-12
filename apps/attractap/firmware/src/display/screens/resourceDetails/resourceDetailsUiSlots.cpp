@@ -136,6 +136,7 @@ void ResourceDetailsScreen::refreshUiSlots(bool defer)
     this->uiBuiltActive = active;
     this->uiBuiltStamp = ui::slotCache().stamp();
     this->uiBuildGeneration++;
+    this->rebuildPluginActions();
     if (defer)
     {
         // Clear now, fill one contribution per tick.

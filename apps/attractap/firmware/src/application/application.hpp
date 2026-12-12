@@ -249,6 +249,22 @@ private:
     void closeUiStep();
     void tickUiStep();
     void clearPendingStartLocally();
+
+    // Plugin screens and buttons (ATT-1572), application_plugin_screen.cpp
+    void setupPluginScreenCallbacks();
+    bool sendPluginTap(ui::PluginTap tap);
+    bool pluginScreenMayOpen(uint32_t resourceId) const;
+    void handlePluginScreenOpen(ui::ScreenRecord *record);
+    void handlePluginScreenClose(const API::UiScreenClose &close);
+    void handlePluginScreenBack();
+    void leavePluginScreen();
+    void showPluginStatus(StatusScreen::Config config, bool wasOpen);
+    void showPluginNotice(const API::UiScreenClose &close, bool wasOpen);
+    void failPluginScreen();
+    void dismissPluginScreen(ui::ScreenDismiss reason);
+    void releasePluginTap();
+    void resetPluginScreen();
+    void tickPluginScreen();
 #endif
 #if defined(HAS_WS2812_LED) && !defined(HAS_LVGL_DISPLAY)
     void handleLiteStepRequest(const ui::StepRequest &step);
