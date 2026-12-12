@@ -10,11 +10,11 @@ import {
 import { Time, parseDate, toCalendarDate, toCalendarDateTime, toZoned } from '@internationalized/date';
 import { useId, useMemo, useState } from 'react';
 import { useReservationsTranslations } from '../i18n';
-import { describeError } from '../lib/errors';
 import { addMonths, formatMonth, monthOf } from '../lib/months';
 import { useBookingMonth } from '../lib/queries';
 import type { DayMark } from '../lib/types';
 import { useFormatters } from '../lib/useFormatters';
+import { LoadError } from '../shared/LoadError';
 import { CalendarDay } from './CalendarDay';
 import { CalendarLegend } from './CalendarLegend';
 import { DateNavigation } from './DateNavigation';
@@ -106,9 +106,7 @@ export function BookingCalendar(props: Readonly<Props>) {
         </Calendar>
       </I18nProvider>
       {query.isError && (
-        <p className="rv:text-sm rv:text-danger" role="alert">
-          {describeError(query.error, t)}
-        </p>
+        <LoadError title={t('booking.monthFailed')} error={query.error} onRetry={() => void query.refetch()} />
       )}
       <CalendarLegend id={legendId} />
     </div>

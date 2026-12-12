@@ -80,14 +80,15 @@ curl -X PATCH https://your-attraccess-instance/api/reservations/42 \
 ```
 
 Damit Sie nur über das entscheiden, was Sie gesehen haben, senden Sie bei `approve` und `reject` den `changeCount` der
-Buchung mit, bei `change/approve` und `change/reject` die ID aus `change` als `changeId`. Hat sich seitdem etwas
-geändert, lautet die Antwort `CHANGED_MEANWHILE`.
+Buchung mit, bei `change/approve` und `change/reject` die ID aus `change` als `changeId`. Auch eine Änderung (`PATCH`)
+nimmt `changeCount` an. Hat sich seitdem etwas geändert, lautet die Antwort `CHANGED_MEANWHILE`.
 
 ## Fehlercodes
 
 Regelverstöße antworten mit `{ "code": "...", "message": "..." }`. Ist die gewünschte Zeit einer neuen oder geänderten
 Buchung nicht möglich, kann die Antwort zusätzlich `nearestFree` mit `startTime` und `endTime` der nächstgelegenen
-freien Zeit enthalten. Gebucht wird dann nichts.
+freien Zeit enthalten. Bei einer laufenden Buchung, deren Beginn feststeht, ist das ihr spätestes noch mögliches Ende.
+Gebucht wird dann nichts.
 
 | Code                                                                                       | Status | Bedeutung                                                                                          |
 | ------------------------------------------------------------------------------------------ | ------ | -------------------------------------------------------------------------------------------------- |

@@ -10,8 +10,8 @@ export const screenTexts = {
   allBookings: (count: number, c: ReaderClock) => pick(c.lang, `All ${count} bookings`, `Alle ${count} Buchungen`),
   running: text('Running', 'Läuft'),
   confirmed: text('Confirmed', 'Bestätigt'),
-  waiting: text('Waiting for approval', 'Wartet auf Freigabe'),
-  newTimeWaiting: text('New time waiting for approval', 'Neue Zeit wartet auf Freigabe'),
+  waiting: text('Waiting for approval', 'Wartet auf Genehmigung'),
+  newTimeWaiting: text('New time waiting for approval', 'Neue Zeit wartet auf Genehmigung'),
 
   reserveTitle: (name: string, c: ReaderClock) => pick(c.lang, `Reserve ${name}`, `${name} reservieren`),
   howLong: text('How long?', 'Wie lange?'),
@@ -20,6 +20,7 @@ export const screenTexts = {
   laterToday: text('Later today', 'Heute später'),
   otherTime: text('Other time', 'Andere Zeit'),
   reserveAt: (time: string, c: ReaderClock) => pick(c.lang, `Reserve ${time}`, `${time} reservieren`),
+  requestAt: (time: string, c: ReaderClock) => pick(c.lang, `Request ${time}`, `${time} anfragen`),
   nothingFree: (duration: string, until: string, c: ReaderClock) =>
     pick(c.lang, `Nothing is free for ${duration} until ${until}.`, `Bis ${until} ist für ${duration} nichts frei.`),
   tryShorter: text('Try a shorter time.', 'Versuche es mit einer kürzeren Dauer.'),
@@ -33,7 +34,15 @@ export const screenTexts = {
   changeEndTitle: text('Change end time', 'Ende ändern'),
   nothingFreeOnDay: (duration: string, c: ReaderClock) =>
     pick(c.lang, `Nothing free on this day for ${duration}.`, `An diesem Tag ist für ${duration} nichts frei.`),
-  needsApproval: text('A manager has to approve the new time.', 'Die neue Zeit muss noch freigegeben werden.'),
+  requestNewTime: text('Request new time', 'Neue Zeit anfragen'),
+  bookingNeedsApproval: text(
+    'A manager has to approve this booking.',
+    'Eine verwaltende Person muss diese Buchung genehmigen.',
+  ),
+  needsApproval: text(
+    'A manager has to approve the new time.',
+    'Eine verwaltende Person muss die neue Zeit genehmigen.',
+  ),
   justTaken: (time: string, next: string | null, c: ReaderClock) =>
     next === null
       ? pick(
@@ -43,16 +52,16 @@ export const screenTexts = {
         )
       : pick(
           c.lang,
-          `${time} was just taken. Next free: ${next}.`,
-          `${time} wurde gerade vergeben. Wieder frei: ${next}.`,
+          `${time} was just taken. Nearest free time: ${next}.`,
+          `${time} wurde gerade vergeben. Nächste freie Zeit: ${next}.`,
         ),
   notPossible: (time: string, next: string | null, c: ReaderClock) =>
     next === null
       ? pick(c.lang, `${time} is no longer possible.`, `${time} ist nicht mehr möglich.`)
       : pick(
           c.lang,
-          `${time} is no longer possible. Next free: ${next}.`,
-          `${time} ist nicht mehr möglich. Wieder frei: ${next}.`,
+          `${time} is no longer possible. Nearest free time: ${next}.`,
+          `${time} ist nicht mehr möglich. Nächste freie Zeit: ${next}.`,
         ),
   endTaken: (latest: string | null, c: ReaderClock) =>
     latest === null
@@ -83,7 +92,7 @@ export const screenTexts = {
   endNow: text('End now and free the rest', 'Jetzt beenden und Rest freigeben'),
   withdraw: text('Withdraw change', 'Änderung zurückziehen'),
   requestedTime: (range: string, c: ReaderClock) =>
-    pick(c.lang, `New time waiting for approval: ${range}`, `Neue Zeit wartet auf Freigabe: ${range}`),
+    pick(c.lang, `New time waiting for approval: ${range}`, `Neue Zeit wartet auf Genehmigung: ${range}`),
   checkInFrom: (from: string, until: string, door: boolean, c: ReaderClock) =>
     door
       ? pick(
@@ -100,17 +109,17 @@ export const screenTexts = {
     pick(c.lang, `You checked in at ${time}.`, `Du hast um ${time} Uhr eingecheckt.`),
   managerDecides: text(
     'A manager decides. You get a message as soon as they have.',
-    'Das entscheidet ein Manager. Du bekommst dann eine Nachricht.',
+    'Eine verwaltende Person entscheidet. Du bekommst dann eine Nachricht.',
   ),
 
-  cancelTitle: text('Cancel this booking?', 'Buchung stornieren?'),
+  cancelTitle: text('Cancel this booking?', 'Diese Buchung stornieren?'),
   cancelBody: text(
     "The time becomes free for everyone right away. This can't be undone.",
     'Die Zeit wird sofort für alle frei. Das lässt sich nicht rückgängig machen.',
   ),
-  keepBooking: text('Keep booking', 'Behalten'),
-  confirmCancel: text('Cancel booking', 'Stornieren'),
-  endTitle: text('End this booking now?', 'Buchung jetzt beenden?'),
+  keepBooking: text('Keep booking', 'Buchung behalten'),
+  confirmCancel: text('Cancel booking', 'Buchung stornieren'),
+  endTitle: text('End this booking now?', 'Diese Buchung jetzt beenden?'),
   endBody: text(
     "The rest of the time becomes free for everyone. This can't be undone.",
     'Die restliche Zeit wird für alle frei. Das lässt sich nicht rückgängig machen.',
@@ -125,7 +134,7 @@ export const screenTexts = {
     pick(
       c.lang,
       `A manager decides. Until then you keep ${range}.`,
-      `Das entscheidet ein Manager. Bis dahin behältst du ${range}.`,
+      `Eine verwaltende Person entscheidet. Bis dahin behältst du ${range}.`,
     ),
   startBy: (time: string, door: boolean, c: ReaderClock) =>
     door

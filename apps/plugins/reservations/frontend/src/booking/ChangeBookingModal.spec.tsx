@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup, screen, waitFor } from '@testing-library/react';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BookingOptions, Reservation } from '../lib/types';
@@ -79,7 +79,7 @@ describe('changing a booking', () => {
     const result = await screen.findByRole('alertdialog');
     expect(result).toHaveTextContent('New time saved');
     expect(result).toHaveTextContent(/The booking is now .*09:00/);
-    expect(sent(calls)).toEqual([{ startTime: berlin(9, 16), durationMinutes: 60 }]);
+    expect(sent(calls)).toEqual([{ startTime: berlin(9, 16), durationMinutes: 60, changeCount: 0 }]);
   });
 
   it('says before and after that a manager has to approve the new time', async () => {
@@ -116,7 +116,7 @@ describe('changing a booking', () => {
     await user.type(screen.getByRole('textbox', { name: 'Note (optional)' }), 'Two sheets');
     await user.click(submit());
     expect(await screen.findByRole('alertdialog')).toHaveTextContent('Note saved');
-    expect(sent(calls)).toEqual([{ note: 'Two sheets' }]);
+    expect(sent(calls)).toEqual([{ note: 'Two sheets', changeCount: 0 }]);
   });
 
   it('starts from the requested time while a change is open', async () => {
@@ -148,7 +148,7 @@ describe('changing a booking', () => {
     await user.click(ends[3]);
     await user.click(submit());
     expect(await screen.findByRole('alertdialog')).toHaveTextContent('New time saved');
-    expect(sent(calls)).toEqual([{ durationMinutes: 180 }]);
+    expect(sent(calls)).toEqual([{ durationMinutes: 180, changeCount: 0 }]);
   });
 
   it('offers the nearest free time when somebody was faster', async () => {
@@ -163,7 +163,71 @@ describe('changing a booking', () => {
     await waitFor(() => expect(byCy('reservations-booking-chosen')).toHaveTextContent(/Wed.*08:00/));
     await user.click(submit());
     await waitFor(() => expect(sent(calls)).toHaveLength(2));
-    expect(sent(calls)[1]).toEqual({ startTime: berlin(8, 16), durationMinutes: 60 });
+    expect(sent(calls)[1]).toEqual({ startTime: berlin(8, 16), durationMinutes: 60, changeCount: 0 });
+  });
+
+  it('offers the latest possible end when the end of a running booking was just taken', async () => {
+    const running = booked({ startTime: berlin(9), endTime: berlin(11), endOnly: true });
+    let longestMinutes = 180;
+    const refuse = () => {
+      longestMinutes = 150;
+      const nearestFree = { startTime: berlin(9), endTime: berlin(11, 15, 30) };
+      return { status: 409, body: { code: 'OVERLAP', nearestFree } };
+    };
+    const { user } = await open(
+      running,
+      refuse,
+      {},
+      {
+        'GET /resources/3/booking/day': ({ query }: Call) => ({
+          body: bookingDayFixture(query, [9], { previousDay: null, nextDay: null, longestMinutes }),
+        }),
+      },
+    );
+    await waitFor(() => expect(byCy('reservations-booking-timeline')).toBeInTheDocument());
+    const ends = await openSelect(user, 'reservations-booking-end');
+    await user.click(ends[3]);
+    await user.click(submit());
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(/The time until 12:00.* was just taken/);
+    expect(alert).toHaveTextContent(/Latest possible end: 11:30/);
+    expect(alert).toHaveFocus();
+    await waitFor(() => expect(byCy('reservations-booking-end')).toHaveTextContent(/11:30/));
+  });
+
+  it('closes after the explanation when the booking was changed elsewhere', async () => {
+    const { user } = await open(booked({ changeCount: 2 }), () => ({
+      status: 409,
+      body: { code: 'CHANGED_MEANWHILE' },
+    }));
+    await user.click(screen.getByRole('radio', { name: '30 min' }));
+    await waitFor(() => expect(submit()).toBeEnabled());
+    await user.click(submit());
+    const error = await screen.findByRole('alertdialog');
+    expect(error).toHaveTextContent('This booking changed in the meantime.');
+    await user.click(within(error).getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(byCy('reservations-change-modal')).not.toBeInTheDocument());
+  });
+
+  it('only shortens for somebody who may not book the resource any more', async () => {
+    const { user } = await open(booked(), booked(), {
+      canBook: { allowed: false, reason: 'NOT_ALLOWED_TO_BOOK' },
+    });
+    expect(screen.getByText(/you can only shorten or cancel this booking/)).toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: '2 hr' }));
+    await waitFor(() => expect(byCy('reservations-booking-chosen')).not.toBeEmptyDOMElement());
+    expect(submit()).toBeDisabled();
+    await user.click(screen.getByRole('radio', { name: '30 min' }));
+    await waitFor(() => expect(submit()).toBeEnabled());
+  });
+
+  it('says that a booking that waits for approval keeps waiting', async () => {
+    const { user } = await open(booked({ status: 'pending' }), booked({ status: 'pending' }), {
+      approvalRequired: true,
+    });
+    expect(screen.queryByText(/still waiting for approval/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: '30 min' }));
+    expect(await screen.findByText(/still waiting for approval, also with the new time/)).toBeInTheDocument();
   });
 
   it('explains any other refusal', async () => {

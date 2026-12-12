@@ -92,6 +92,15 @@ export class ChangeReservationBody {
   @IsString()
   @MaxLength(500)
   note?: string;
+
+  @ApiPropertyOptional({
+    type: Number,
+    description: '`changeCount` of the booking the change starts from: answers CHANGED_MEANWHILE when it changed since',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  changeCount?: number;
 }
 
 export class WithdrawChangeBody {

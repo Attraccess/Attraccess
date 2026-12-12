@@ -23,6 +23,8 @@ export interface FlowState {
   month?: number;
   /** The booking this is about; on the date screens the one being changed. */
   booking?: number;
+  /** `changeCount` of that booking when the change began, so a newer change is never overwritten unseen. */
+  seen?: number;
   /** Set when the booking was opened from the list: the list's first entry. */
   list?: number;
 }

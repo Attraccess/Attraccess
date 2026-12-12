@@ -77,14 +77,14 @@ curl -X PATCH https://your-attraccess-instance/api/reservations/42 \
 ```
 
 To decide only on what you have seen, send the `changeCount` of the booking with `approve` and `reject`, and the id of
-`change` as `changeId` with `change/approve` and `change/reject`. If something changed since, the answer is
-`CHANGED_MEANWHILE`.
+`change` as `changeId` with `change/approve` and `change/reject`. A change (`PATCH`) takes `changeCount` too. If
+something changed since, the answer is `CHANGED_MEANWHILE`.
 
 ## Error codes
 
 Rule violations answer with `{ "code": "...", "message": "..." }`. When the requested time of a new or changed booking
 is not possible, the answer can also contain `nearestFree` with the `startTime` and `endTime` of the closest free time.
-Nothing is booked in that case.
+For a running booking, whose start is fixed, that is the latest end it can still have. Nothing is booked in that case.
 
 | Code                                                                                       | Status | Meaning                                                                                |
 | ------------------------------------------------------------------------------------------ | ------ | -------------------------------------------------------------------------------------- |

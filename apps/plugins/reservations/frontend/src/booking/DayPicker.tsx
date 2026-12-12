@@ -21,6 +21,8 @@ interface Props {
   /** The open days before and after; null at the ends, left out until they are known. */
   previousDay?: string | null;
   nextDay?: string | null;
+  /** The open days around still belong to the day before: the arrows wait, but keep the keyboard focus. */
+  isLoading?: boolean;
   onChange: (date: string) => void;
 }
 
@@ -39,7 +41,12 @@ export function DayPicker(props: Readonly<Props>) {
     setPicksMonth(false);
     setMonth(monthOf(value));
   };
-  const goTo = (date: string | null | undefined) => (date ? () => onChange(date) : undefined);
+  const goTo = (date: string | null | undefined) =>
+    date
+      ? () => {
+          if (!props.isLoading) onChange(date);
+        }
+      : undefined;
   const label = value === today ? t('booking.todayOn', { day: format.dayKey(value) }) : format.dayKey(value);
 
   return (
@@ -61,7 +68,7 @@ export function DayPicker(props: Readonly<Props>) {
           <CalendarIcon className="rv:hidden rv:size-4 rv:sm:block" />
           {label}
         </Button>
-        <PopoverContent placement="bottom">
+        <PopoverContent placement="bottom" className="rv:max-w-[calc(100vw-1rem)] rv:overflow-y-auto">
           <PopoverDialog
             className="rv:w-78 rv:max-w-full rv:p-3"
             aria-label={picksMonth ? t('booking.pickMonth') : t('booking.pickDayTitle')}

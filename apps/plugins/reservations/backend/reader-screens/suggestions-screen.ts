@@ -22,13 +22,19 @@ export function suggestionsScreen(ctx: FlowContext, options: BookingOptions): Re
   const { durationMinutes, presets, preselected, lastDay } = options;
   const offers = options.suggestions.map(({ kind, start }) => ({ kind, start: toMinutes(start) }));
   const state: FlowState = { minutes: durationMinutes, offers, pick: Math.max(0, preselected) };
-  return offersScreen(ctx, state, { presets, nothingUntil: dayText(lastDay, ctx.clock) });
+  return offersScreen(ctx, state, {
+    presets,
+    nothingUntil: dayText(lastDay, ctx.clock),
+    needsApproval: options.settings.approvalRequired,
+  });
 }
 
 /** What the screen shows besides its state; kept in the state, so choosing another time needs no new search. */
 interface OffersData {
   presets: number[];
   nothingUntil: string;
+  /** A manager has to approve a booking here. */
+  needsApproval: boolean;
 }
 
 type OffersState = FlowState & { data?: OffersData };
@@ -50,11 +56,13 @@ function offersScreen(ctx: FlowContext, state: FlowState, data: OffersData): Rea
     const buttons = offers.map((offer, index) => offerButton(ctx, offer, minutes, index, index === pick));
     body.push(line(t.when(clock), { style: 'small' }));
     for (let i = 0; i < buttons.length; i += 2) body.push(row(buttons.slice(i, i + 2)));
+    if (data.needsApproval) body.push(line(t.bookingNeedsApproval(clock), { style: 'small' }));
   } else {
     const lines = [line(t.nothingFree(durationText(minutes, clock), data.nothingUntil, clock))];
     if (minutes > Math.min(...data.presets)) lines.push(line(t.tryShorter(clock)));
     body.push(panel('warning', lines));
   }
+  const submit = data.needsApproval ? t.requestAt : t.reserveAt;
   const saved: OffersState = { ...state, data };
   return {
     key: 'suggestions',
@@ -63,7 +71,7 @@ function offersScreen(ctx: FlowContext, state: FlowState, data: OffersData): Rea
     ...(chosen && {
       actions: [
         button('other', t.otherTime(clock), { grow: 1 }),
-        primary('reserve', t.reserveAt(formatTime(fromMinutes(chosen.start), clock), clock), { grow: 2 }),
+        primary('reserve', submit(formatTime(fromMinutes(chosen.start), clock), clock), { grow: 2 }),
       ],
     }),
     state: saved,

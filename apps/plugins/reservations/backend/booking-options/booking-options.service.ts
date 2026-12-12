@@ -197,6 +197,26 @@ export class BookingOptionsService {
     return null;
   }
 
+  /**
+   * What to offer when a change of a booking is refused because the time is taken. A running booking keeps its start, so
+   * for it this is the latest end it can have; any other one moves to the closest free start.
+   */
+  async nearestChange(
+    actor: ReservationActor,
+    booking: ReservationRow,
+    wanted: { start: Date; durationMinutes: number },
+  ): Promise<{ startTime: Date; durationMinutes: number } | null> {
+    const { id: reservationId, resourceId, startTime } = booking;
+    const { start, durationMinutes } = wanted;
+    if (isRunning(booking, this.clock())) {
+      const day = localDateOf(startTime, await this.globalSettings.getTimezone());
+      const { longestMinutes } = await this.day(actor, resourceId, { day, durationMinutes, reservationId });
+      return longestMinutes ? { startTime, durationMinutes: longestMinutes } : null;
+    }
+    const nearest = await this.nearest(actor, resourceId, { start, durationMinutes, reservationId });
+    return nearest && { startTime: nearest, durationMinutes };
+  }
+
   /** Reads the rules once per request. Throws like an unknown booking when the caller may not change `reservationId`. */
   private async subject(actor: ReservationActor, resourceId: number, reservationId?: number): Promise<Subject> {
     const old =

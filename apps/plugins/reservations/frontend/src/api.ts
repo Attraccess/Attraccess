@@ -173,6 +173,8 @@ export interface ChangeReservationInput {
   startTime?: string;
   durationMinutes?: number;
   note?: string;
+  /** `changeCount` of the booking on screen: a newer change is answered with CHANGED_MEANWHILE instead of overwritten. */
+  changeCount?: number;
 }
 
 export const changeReservation = (id: number, input: ChangeReservationInput) =>

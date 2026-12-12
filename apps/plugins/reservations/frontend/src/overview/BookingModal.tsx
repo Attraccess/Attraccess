@@ -23,7 +23,7 @@ export function BookingModal(props: Readonly<Props>) {
   return (
     <StandardModal isOpen={isOpen} onOpenChange={onOpenChange} size="md" data-cy="reservations-booking-modal">
       <ModalCloseTrigger aria-label={t('common.close')} />
-      <ModalHeader>
+      <ModalHeader className="rv:pe-8">
         <ModalHeading>
           {resourceName ? t('booking.title', { resource: resourceName }) : t('booking.titleGeneric')}
         </ModalHeading>

@@ -4,6 +4,7 @@ import { useReservationsTranslations } from '../i18n';
 import { formatMonth, formatMonthShort, monthOf } from '../lib/months';
 import { useFormatters } from '../lib/useFormatters';
 import { DateNavigation } from './DateNavigation';
+import { TodayInFill } from './TodayInFill';
 
 const TODAY_RING = 'rv:ring-2 rv:ring-accent rv:ring-inset';
 
@@ -44,7 +45,7 @@ export function MonthPicker({ month, today, lastDay, timezone, onSelect }: Reado
             key={entry}
             size="sm"
             variant={entry === month ? 'primary' : 'tertiary'}
-            className={`rv:w-full ${entry === first ? TODAY_RING : ''} ${entry === first && entry === month ? 'rv:ring-accent-foreground' : ''}`}
+            className={`rv:w-full ${entry === first ? TODAY_RING : ''}`}
             aria-label={formatMonth(entry, format.locale)}
             aria-current={entry === first ? 'date' : undefined}
             aria-pressed={entry === month}
@@ -53,6 +54,7 @@ export function MonthPicker({ month, today, lastDay, timezone, onSelect }: Reado
             onPress={() => onSelect(entry)}
           >
             {formatMonthShort(entry, format.locale)}
+            {entry === first && entry === month && <TodayInFill />}
           </Button>
         ))}
       </div>

@@ -102,6 +102,25 @@ describe('booking controllers', () => {
     });
   });
 
+  it('answers a taken end of a running booking with the latest end it can have', async () => {
+    const { id } = await book(10, 8, 9);
+    h.setNow(new Date(at(8)).toISOString());
+    await book(11, 10, 11);
+    const error = await changes.change(id, { durationMinutes: 180 }, request(10)).catch((e) => e);
+    expect(error.getResponse()).toMatchObject({
+      code: 'OVERLAP',
+      nearestFree: { startTime: at(8), endTime: at(10) },
+    });
+  });
+
+  it('refuses a change that starts from an older version of the booking', async () => {
+    const { id } = await book(10, 8, 9);
+    await changes.change(id, { startTime: at(14), changeCount: 0 }, request(10));
+    const stale = changes.change(id, { startTime: at(16), changeCount: 0 }, request(10));
+    await expect(stale).rejects.toMatchObject({ code: 'CHANGED_MEANWHILE' });
+    expect((await h.reservation(id))?.startTime).toEqual(new Date(at(14)));
+  });
+
   it('asks for approval of a new time, and lets managers decide and the holder withdraw', async () => {
     await h.enable(1, { approvalRequired: true });
     const { id } = await book(10, 8, 9);

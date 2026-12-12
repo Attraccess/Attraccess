@@ -1,6 +1,7 @@
 import { CalendarCell, CalendarCellIndicator } from '@heroui/react';
 import type { CalendarDate } from '@internationalized/date';
 import type { DayMark } from '../lib/types';
+import { TodayInFill } from './TodayInFill';
 
 const MARK_CLASS: Record<DayMark, string> = {
   none: 'rv:hidden',
@@ -8,8 +9,8 @@ const MARK_CLASS: Record<DayMark, string> = {
   mostly: 'rv:bg-success',
 };
 
-/** Today has a ring and the chosen day is filled; on the same day the ring shows inside the fill. */
-const TODAY_CLASS = 'rv:ring-2 rv:ring-accent rv:ring-inset rv:data-[selected=true]:ring-accent-foreground';
+/** Today has a ring and the chosen day is filled; on the same day `TodayInFill` shows both. */
+const TODAY_CLASS = 'rv:ring-2 rv:ring-accent rv:ring-inset';
 
 interface Props {
   date: CalendarDate;
@@ -31,9 +32,10 @@ export function CalendarDay({ date, mark, isToday, legendId }: Readonly<Props>) 
         return <div {...cell} aria-describedby={described.filter(Boolean).join(' ') || undefined} />;
       }}
     >
-      {({ formattedDate }) => (
+      {({ formattedDate, isSelected }) => (
         <>
           {formattedDate}
+          {isToday && isSelected && <TodayInFill />}
           <CalendarCellIndicator className={`rv:w-4 ${MARK_CLASS[mark]}`} data-mark={mark} />
         </>
       )}

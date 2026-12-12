@@ -1,7 +1,7 @@
 import { Button, StatusAlert, StatusDialog, TableDataLoadingIndicator } from '@attraccess/plugins-frontend-ui';
 import { ModalBody, ModalFooter } from '@heroui/react';
 import { useMutation } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { createReservation, ReservationsApiError, type ReservationAction } from '../api';
 import { useReservationsTranslations } from '../i18n';
 import { wantedAt, type WantedTime } from '../lib/bookingTime';
@@ -45,6 +45,13 @@ export function BookingForm(props: Readonly<Props>) {
   const [note, setNote] = useState('');
   const [taken, setTaken] = useState<TakenTime | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const step = useRef<HTMLDivElement>(null);
+  /** The button that switches the step goes away with it, so the step takes the keyboard focus. */
+  const showStep = (next: WantedTime | null) => {
+    setWanted(next);
+    setTaken(null);
+    step.current?.focus();
+  };
 
   const query = useBookingOptions(resourceId, duration);
   const options = query.data;
@@ -121,67 +128,73 @@ export function BookingForm(props: Readonly<Props>) {
             setTaken(null);
           }}
         />
-        {wanted ? (
-          <>
-            <TimePicker
-              resourceId={resourceId}
-              durationMinutes={durationMinutes}
-              timezone={options.timezone}
-              today={options.today}
-              lastDay={options.lastDay}
-              wanted={wanted}
-              chosen={chosen}
-              span={span}
-              onChange={(next) => {
-                setWanted(next);
-                setTaken(null);
-              }}
-            />
-            <Button
-              size="sm"
-              variant="tertiary"
-              className="rv:shrink-0"
-              onPress={() => {
-                setWanted(null);
-                setTaken(null);
-              }}
-              data-cy="reservations-booking-back-to-suggestions"
-            >
-              {t('booking.suggestedTimes')}
-            </Button>
-          </>
-        ) : (
-          <div
-            className={`rv:flex rv:flex-col rv:gap-3 ${query.isPlaceholderData ? 'rv:pointer-events-none rv:opacity-50' : ''}`}
-            aria-busy={query.isPlaceholderData}
-          >
-            {suggestions.length > 0 ? (
-              <SuggestionPicker
-                suggestions={suggestions}
+        <div
+          ref={step}
+          role="group"
+          aria-label={t('booking.when')}
+          tabIndex={-1}
+          className="rv:flex rv:flex-col rv:gap-4 rv:outline-none"
+          data-cy="reservations-booking-step"
+        >
+          {wanted ? (
+            <>
+              <TimePicker
+                resourceId={resourceId}
+                durationMinutes={durationMinutes}
                 timezone={options.timezone}
                 today={options.today}
-                value={suggestion?.startTime ?? null}
-                onChange={setSuggested}
+                lastDay={options.lastDay}
+                wanted={wanted}
+                chosen={chosen}
+                span={span}
+                onChange={(next) => {
+                  setWanted(next);
+                  setTaken(null);
+                }}
               />
-            ) : (
-              <StatusAlert status="warning">
-                {t('booking.nothingFree', {
-                  duration: format.duration(durationMinutes),
-                  day: format.dayKey(options.lastDay),
-                })}
-              </StatusAlert>
-            )}
-            <Button
-              variant="secondary"
-              onPress={() =>
-                setWanted(suggestion ? wantedAt(suggestion.startTime, options.timezone) : { date: options.today })
-              }
-              data-cy="reservations-booking-other-time"
+              <Button
+                size="sm"
+                variant="tertiary"
+                className="rv:shrink-0"
+                onPress={() => showStep(null)}
+                data-cy="reservations-booking-back-to-suggestions"
+              >
+                {t('booking.suggestedTimes')}
+              </Button>
+            </>
+          ) : (
+            <div
+              className={`rv:flex rv:flex-col rv:gap-3 ${query.isPlaceholderData ? 'rv:pointer-events-none rv:opacity-50' : ''}`}
+              aria-busy={query.isPlaceholderData}
             >
-              {t('booking.otherTime')}
-            </Button>
-          </div>
-        )}
+              {suggestions.length > 0 ? (
+                <SuggestionPicker
+                  suggestions={suggestions}
+                  timezone={options.timezone}
+                  today={options.today}
+                  value={suggestion?.startTime ?? null}
+                  onChange={setSuggested}
+                />
+              ) : (
+                <StatusAlert status="warning">
+                  {t('booking.nothingFree', {
+                    duration: format.duration(durationMinutes),
+                    day: format.dayKey(options.lastDay),
+                  })}
+                </StatusAlert>
+              )}
+              <Button
+                variant="secondary"
+                onPress={() =>
+                  showStep(suggestion ? wantedAt(suggestion.startTime, options.timezone) : { date: options.today })
+                }
+                data-cy="reservations-booking-other-time"
+              >
+                {t('booking.otherTime')}
+              </Button>
+            </div>
+          )}
+        </div>
         <NoteField value={note} onChange={setNote} />
         {options.approvalRequired ? (
           <StatusAlert status="accent">{t('booking.approvalNeeded')}</StatusAlert>
@@ -204,14 +217,14 @@ export function BookingForm(props: Readonly<Props>) {
   return (
     <>
       <ModalBody className="rv:flex rv:flex-col rv:gap-4 rv:p-1">{body()}</ModalBody>
-      <ModalFooter>
+      <ModalFooter className="rv:flex-wrap">
         <Button variant="tertiary" onPress={onClose}>
           {t(options && !options.canBook.allowed ? 'common.close' : 'common.cancel')}
         </Button>
         {options?.canBook.allowed !== false && (
           <Button
             variant="primary"
-            isDisabled={!span || mutation.isPending}
+            isDisabled={!span}
             isPending={mutation.isPending}
             onPress={() => span && mutation.mutate(span)}
             data-cy="reservations-booking-submit"

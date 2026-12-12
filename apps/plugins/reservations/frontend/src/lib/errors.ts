@@ -51,7 +51,7 @@ export function describeCode(code: string, t: Translate, hints?: ErrorHints): st
   return KNOWN_CODES.has(code) ? t(keyOf(code, hints), { count: 0 }) : code;
 }
 
-/** Localised text for an API failure: a typed code wins, then the HTTP status, then the raw message. */
+/** Localised text for an API failure: a typed code wins, then the HTTP status. Never the raw English message. */
 export function describeError(error: unknown, t: Translate, hints?: ErrorHints): string {
   if (error instanceof ReservationsApiError) {
     if (error.code && KNOWN_CODES.has(error.code)) {
@@ -59,7 +59,6 @@ export function describeError(error: unknown, t: Translate, hints?: ErrorHints):
     }
     if (error.status === 403) return t('errors.FORBIDDEN');
     if (error.status === 404) return t('errors.NOT_FOUND');
-    return error.message || t('errors.generic');
   }
-  return error instanceof Error && error.message ? error.message : t('errors.generic');
+  return t('errors.generic');
 }

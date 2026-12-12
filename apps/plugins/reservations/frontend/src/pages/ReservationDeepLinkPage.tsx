@@ -68,7 +68,7 @@ export function ReservationDeepLinkPage() {
             <StatusChip status={reservation.status} />
             {reservation.change && <ChangeRequestInfo change={reservation.change} timezone={timezone} />}
             {reservation.userName && <p className="rv:text-sm">{t('detail.holder', { name: reservation.userName })}</p>}
-            {reservation.note && <p className="rv:text-sm">{reservation.note}</p>}
+            {reservation.note && <p className="rv:text-sm rv:wrap-anywhere">{reservation.note}</p>}
             {/* Once the dialog was offered, a later change (e.g. after confirming) is no reason to warn. */}
             {requested && !possible && !prompted && (
               <StatusAlert status="warning">

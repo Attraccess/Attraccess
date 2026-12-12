@@ -49,8 +49,9 @@ export function TimePicker(props: Readonly<Props>) {
         today={day?.today ?? props.today}
         lastDay={day?.lastDay ?? props.lastDay}
         value={wanted.date}
-        previousDay={isLoading ? undefined : day?.previousDay}
-        nextDay={isLoading ? undefined : day?.nextDay}
+        previousDay={day?.previousDay}
+        nextDay={day?.nextDay}
+        isLoading={isLoading}
         onChange={(date) => onChange({ date, near: wanted.near })}
       />
       {chosen.error !== undefined ? (

@@ -90,6 +90,15 @@ describe('DayPicker', () => {
     expect(day(16).closest('[role="gridcell"]')).toHaveAttribute('aria-selected', 'true');
   });
 
+  it('shows both when the chosen day is today', async () => {
+    const user = userEvent.setup();
+    mount('2030-01-15');
+    await openCalendar(user);
+    const ring = day(15).querySelector('[data-cy="reservations-today-in-fill"]');
+    expect(ring).toBeInTheDocument();
+    expect(document.querySelectorAll('[data-cy="reservations-today-in-fill"]')).toHaveLength(1);
+  });
+
   it('takes "today" from the plugin timezone, not from the browser', async () => {
     // Berlin is already on the 16th at this moment, the plugin's zone is not.
     const user = userEvent.setup();

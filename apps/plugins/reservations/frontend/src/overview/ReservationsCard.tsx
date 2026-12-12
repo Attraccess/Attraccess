@@ -180,7 +180,7 @@ export function ReservationsCard({ resourceId }: Readonly<{ resourceId: number }
       <StatusDialog
         isOpen={booked !== null}
         onClose={() => setBooked(null)}
-        status="success"
+        status={booked?.status === 'pending' ? 'info' : 'success'}
         title={booked?.status === 'pending' ? t('booking.requestedTitle') : t('booking.bookedTitle')}
         data-cy="reservations-booked-dialog"
       >

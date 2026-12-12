@@ -2,7 +2,7 @@ import { Button, StatusAlert, StatusDialog, TableDataLoadingIndicator } from '@a
 import { ModalBody, ModalFooter } from '@heroui/react';
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
-import { changeReservation, type ChangeReservationInput } from '../api';
+import { changeReservation, ReservationsApiError, type ChangeReservationInput } from '../api';
 import { useReservationsTranslations } from '../i18n';
 import { isInside, isSameSpan, minutesOf, spanFrom, wantedAt, type WantedTime } from '../lib/bookingTime';
 import { describeError } from '../lib/errors';
@@ -62,6 +62,8 @@ function LoadedForm(props: Readonly<Props & { options: BookingOptions }>) {
   const [note, setNote] = useState(reservation.note ?? '');
   const [taken, setTaken] = useState<TakenTime | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // The booking is not what this dialog shows any more: it closes with the explanation.
+  const [outdated, setOutdated] = useState(false);
 
   const chosen = useChosenTime({ resourceId, reservationId, durationMinutes, wanted });
   const span = !touched ? initial : endOnly ? spanFrom(reservation.startTime, durationMinutes) : chosen.span;
@@ -74,9 +76,13 @@ function LoadedForm(props: Readonly<Props & { options: BookingOptions }>) {
     reservation.status === 'confirmed' &&
     !isInside(span, reservation);
 
+  // Somebody who may not book here any more can still give time back, but not move or extend.
+  const onlyShorter = reservation.mine && !options.canBook.allowed && options.canBook.reason !== 'USER_BOOKING_LIMIT';
+  const notShorter = onlyShorter && timeChanged && !isInside(span, reservation);
+
   const mutation = useMutation({
     mutationFn: (time: TimeSpan) => {
-      const input: ChangeReservationInput = {};
+      const input: ChangeReservationInput = { changeCount: reservation.changeCount };
       if (timeChanged) input.durationMinutes = minutesOf(time);
       if (timeChanged && !endOnly) input.startTime = time.startTime;
       if (noteChanged) input.note = note.trim();
@@ -91,8 +97,9 @@ function LoadedForm(props: Readonly<Props & { options: BookingOptions }>) {
       const nowTaken = takenTimeOf(failure, time);
       setTaken(nowTaken);
       if (nowTaken?.nearest && !endOnly) setWanted(wantedAt(nowTaken.nearest.startTime, timezone));
-      if (nowTaken?.nearest && endOnly) setDurationMinutes(minutesOf(nowTaken.nearest));
+      if (nowTaken && endOnly) setDurationMinutes(minutesOf(nowTaken.nearest ?? reservation));
       if (!nowTaken) setError(describeError(failure, t));
+      setOutdated(failure instanceof ReservationsApiError && failure.code === 'CHANGED_MEANWHILE');
       void invalidate();
     },
   });
@@ -110,6 +117,14 @@ function LoadedForm(props: Readonly<Props & { options: BookingOptions }>) {
         <p className="rv:text-sm" data-cy="reservations-change-current">
           {t('change.currentTime', { range: format.span(reservation.startTime, reservation.endTime) })}
         </p>
+        {onlyShorter && <StatusAlert status="warning">{t('change.onlyShorter')}</StatusAlert>}
+        {reservation.mine && reservation.change && (
+          <StatusAlert status="accent">
+            {t('change.alreadyRequested', {
+              range: format.span(reservation.change.startTime, reservation.change.endTime),
+            })}
+          </StatusAlert>
+        )}
         {taken && <TakenTimeAlert taken={taken} timezone={timezone} endOnly={endOnly} />}
         {endOnly ? (
           <>
@@ -154,15 +169,18 @@ function LoadedForm(props: Readonly<Props & { options: BookingOptions }>) {
         )}
         <NoteField value={note} onChange={setNote} />
         {waits && <StatusAlert status="accent">{t('change.approvalNeeded')}</StatusAlert>}
+        {timeChanged && reservation.mine && reservation.status === 'pending' && (
+          <StatusAlert status="accent">{t('change.stillWaits')}</StatusAlert>
+        )}
         {!reservation.mine && <StatusAlert status="accent">{t('change.byManager')}</StatusAlert>}
       </ModalBody>
-      <ModalFooter>
+      <ModalFooter className="rv:flex-wrap">
         <Button variant="tertiary" onPress={onClose}>
           {t('common.cancel')}
         </Button>
         <Button
           variant="primary"
-          isDisabled={!span || (!timeChanged && !noteChanged) || mutation.isPending}
+          isDisabled={!span || (!timeChanged && !noteChanged) || notShorter}
           isPending={mutation.isPending}
           onPress={() => span && mutation.mutate(span)}
           data-cy="reservations-change-submit"
@@ -172,7 +190,10 @@ function LoadedForm(props: Readonly<Props & { options: BookingOptions }>) {
       </ModalFooter>
       <StatusDialog
         isOpen={error !== null}
-        onClose={() => setError(null)}
+        onClose={() => {
+          setError(null);
+          if (outdated) onClose();
+        }}
         status="error"
         title={t('change.failedTitle')}
         data-cy="reservations-change-error"

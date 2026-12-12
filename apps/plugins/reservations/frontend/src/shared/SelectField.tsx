@@ -45,8 +45,9 @@ export function SelectField(props: {
         <SelectIndicator />
       </SelectTrigger>
       {description && <Description>{description}</Description>}
-      <SelectPopover>
-        <ListBox>
+      {/* The list itself scrolls: it opens at the chosen entry only when it is the scrolling element. */}
+      <SelectPopover className="rv:flex rv:flex-col rv:overflow-hidden">
+        <ListBox className="rv:min-h-0 rv:overflow-y-auto">
           {options.map((option) => (
             <ListBoxItem key={option.key} id={option.key} textValue={option.label}>
               {option.label}

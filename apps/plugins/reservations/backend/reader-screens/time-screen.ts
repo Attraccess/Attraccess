@@ -28,10 +28,10 @@ export function timeScreen(
   ctx: FlowContext,
   state: FlowState,
   plan: DayPlan,
-  extra: { old?: ChangedBooking; notice?: string } = {},
+  extra: { old?: ChangedBooking; notice?: string; approvalRequired?: boolean } = {},
 ): ReaderUiScreen {
   const { clock } = ctx;
-  const { old, notice } = extra;
+  const { old, notice, approvalRequired = false } = extra;
   const { durationMinutes, start } = plan;
   // A running booking always has its start, also when the wanted end is not possible.
   const possible = start !== null && plan.starts.some((free) => free.getTime() === start.getTime());
@@ -39,21 +39,22 @@ export function timeScreen(
   const selected = start && end && possible ? { start, end } : null;
   const unchanged = !!old && !!selected && +selected.start === +old.startTime && +selected.end === +old.endTime;
   const shortening = !!old && !!selected && isShortening(old, selected.start, selected.end);
-  const needsApproval = !!old?.needsApproval && !shortening;
+  const needsApproval = old ? old.needsApproval && !unchanged && !shortening : approvalRequired;
+  const approvalNote = needsApproval ? (old ? t.needsApproval(clock) : t.bookingNeedsApproval(clock)) : null;
   const previous = old && !unchanged ? { start: old.startTime, end: old.endTime } : null;
   const body: ReaderUiNode[] = [
     old?.running ? line(dayOrToday(plan.day, clock), { align: 'center' }) : dayRow(ctx, plan),
     timelineNode(plan, { selected, previous }, clock),
     row([line(t.start(clock), LABEL), line(t.duration(clock), LABEL)]),
     row([startSteps(ctx, plan, old?.running === true), durationSteps(ctx, plan)], 24),
-    footer(ctx, { selected, minutes: durationMinutes, notice, needsApproval }),
+    footer(ctx, { selected, minutes: durationMinutes, notice, approvalNote }),
   ];
   return {
     key: 'time',
     title: old ? (old.running ? t.changeEndTitle(clock) : t.changeTitle(clock)) : reserveTitle(ctx),
     back: 'action',
     body: column(body),
-    actions: actionsOf(ctx, !!old, selected !== null && !unchanged),
+    actions: actionsOf(ctx, { changing: !!old, needsApproval, start: unchanged ? undefined : selected?.start }),
     state: {
       ...state,
       minutes: durationMinutes,
@@ -97,19 +98,28 @@ const durationSteps = ({ clock }: FlowContext, plan: DayPlan): ReaderUiNode =>
 
 function footer(
   { clock }: FlowContext,
-  shown: { selected: { start: Date; end: Date } | null; minutes: number; notice?: string; needsApproval: boolean },
+  shown: { selected: { start: Date; end: Date } | null; minutes: number; notice?: string; approvalNote: string | null },
 ): ReaderUiNode {
-  const { selected, minutes, notice, needsApproval } = shown;
+  const { selected, minutes, notice, approvalNote } = shown;
   if (notice) return panel('warning', [line(notice)]);
   if (!selected) return line(t.nothingFreeOnDay(durationText(minutes, clock), clock), { align: 'center' });
   const range = line(fullRange(selected.start, selected.end, clock), { align: 'center' });
-  return needsApproval ? column([range, line(t.needsApproval(clock), { style: 'small', align: 'center' })], 2) : range;
+  return approvalNote ? column([range, line(approvalNote, { style: 'small', align: 'center' })], 2) : range;
 }
 
-function actionsOf({ clock }: FlowContext, changing: boolean, ready: boolean): ReaderUiButtonNode[] {
-  if (changing) return [primary('save', t.saveNewTime(clock), { disabled: !ready })];
+/** `start` is left out while there is nothing to save. */
+function actionsOf(
+  { clock }: FlowContext,
+  { changing, needsApproval, start }: { changing: boolean; needsApproval: boolean; start?: Date },
+): ReaderUiButtonNode[] {
+  const disabled = !start;
+  if (changing) return [primary('save', needsApproval ? t.requestNewTime(clock) : t.saveNewTime(clock), { disabled })];
+  const atStart = needsApproval ? t.requestAt : t.reserveAt;
   return [
     button('close', t.cancelEntry(clock), { grow: 1 }),
-    primary('reserve', t.reserveButton(clock), { grow: 2, disabled: !ready }),
+    primary('reserve', start ? atStart(formatTime(start, clock), clock) : t.reserveButton(clock), {
+      grow: 2,
+      disabled,
+    }),
   ];
 }

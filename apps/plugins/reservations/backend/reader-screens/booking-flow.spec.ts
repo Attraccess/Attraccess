@@ -118,6 +118,19 @@ describe('booking at a reader', () => {
       }
     });
 
+    it('says before a booking that a manager has to approve it', async () => {
+      await h.enable(1, { approvalRequired: true });
+      const r = await reader().tapPage('reserve');
+      expect(r.texts()).toContain('A manager has to approve this booking.');
+      expect(r.buttons().map((b) => b.text)).toContain('Request 18:00');
+      await r.tap('offer', 1);
+      expect(r.texts()).toContain('A manager has to approve this booking.');
+      await r.tap('other');
+      expect(r.texts()).toContain('A manager has to approve this booking.');
+      const submit = r.buttons().find((b) => b.id === 'reserve');
+      expect(submit?.text).toMatch(/^Request \d\d:\d\d$/);
+    });
+
     it('chooses another offer without a new search', async () => {
       const r = await reader().tapPage('reserve');
       h.storageCalls.length = 0;
@@ -307,7 +320,7 @@ describe('booking at a reader', () => {
         durationMinutes: 60,
       });
       expect(nearest).toEqual(local('2026-06-01T19:00'));
-      expect(r.texts()).toContain('18:00 was just taken. Next free: 19:00.');
+      expect(r.texts()).toContain('18:00 was just taken. Nearest free time: 19:00.');
       expect(await live()).toEqual([]);
       await r.tap('reserve');
       expect(await times()).toEqual(['06-01T17:00 60']);
@@ -325,7 +338,7 @@ describe('booking at a reader', () => {
       await r.tap('offer', 0);
       h.setNow('2026-06-01T08:20:00Z');
       await r.tap('reserve');
-      expect(r.texts()).toContain('10:00 is no longer possible. Next free: 10:30.');
+      expect(r.texts()).toContain('10:00 is no longer possible. Nearest free time: 10:30.');
     });
   });
 
@@ -364,7 +377,7 @@ describe('booking at a reader', () => {
       await r.send('bar', 16 * 60);
       await book(BOB, '2026-06-02T16:00', '2026-06-02T17:00');
       await r.tap('save');
-      expect(r.texts()).toContain('16:00 was just taken. Next free: 17:00.');
+      expect(r.texts()).toContain('16:00 was just taken. Nearest free time: 17:00.');
       expect(await times()).toEqual(['06-02T12:00 60']);
     });
 
@@ -391,6 +404,16 @@ describe('booking at a reader', () => {
       expect(await h.changeRequests.findOpen(id, h.clock())).toBeNull();
     });
 
+    it('does not overwrite a change somebody made in the meantime', async () => {
+      const { id } = await book(ALICE, '2026-06-02T14:00', '2026-06-02T15:00');
+      const r = await (await reader().tapPage('booking', id)).tap('change');
+      await r.send('bar', 16 * 60);
+      await h.changes.change(principal(ALICE), id, { startTime: new Date('2026-06-02T07:00:00Z') });
+      await r.tap('save');
+      expect(r.notice).toBe('Your booking changed in the meantime. Please look at it again.');
+      expect(await times()).toEqual(['06-02T07:00 60']);
+    });
+
     it('shortening needs no approval', async () => {
       const { id } = await book(ALICE, '2026-06-02T14:00', '2026-06-02T15:00');
       await h.enable(1, { approvalRequired: true });
@@ -404,10 +427,10 @@ describe('booking at a reader', () => {
     it('always asks before it cancels', async () => {
       const { id } = await book(ALICE, '2026-06-02T14:00', '2026-06-02T15:00');
       const r = await (await reader(ALICE, 'de').tapPage('booking', id)).tap('cancel');
-      expect(r.screen?.title).toBe('Buchung stornieren?');
+      expect(r.screen?.title).toBe('Diese Buchung stornieren?');
       expect(r.buttons().map((b) => [b.text, b.variant])).toEqual([
-        ['Behalten', 'secondary'],
-        ['Stornieren', 'danger'],
+        ['Buchung behalten', 'secondary'],
+        ['Buchung stornieren', 'danger'],
       ]);
       await r.tap('keep');
       expect(r.screen?.key).toBe('booking');

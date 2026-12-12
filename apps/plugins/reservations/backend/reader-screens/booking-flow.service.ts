@@ -265,8 +265,11 @@ export class BookingFlowService {
 
   private async openTime(ctx: FlowContext, state: FlowState, notice?: string): Promise<Answer> {
     const old = state.booking === undefined ? undefined : await this.changedBooking(ctx, state.booking);
-    const plan = await this.options.day(ctx.actor, ctx.resourceId, queryOf(state));
-    return timeScreen(ctx, state, plan, { old, notice });
+    const [plan, { approvalRequired }] = await Promise.all([
+      this.options.day(ctx.actor, ctx.resourceId, queryOf(state)),
+      this.settings.get(ctx.resourceId),
+    ]);
+    return timeScreen(ctx, state, plan, { old, notice, approvalRequired });
   }
 
   /** The time screen for an existing booking, at its time or at the one that was asked for last. */
@@ -276,7 +279,11 @@ export class BookingFlowService {
     const minutes = minutesBetween(startTime, endTime);
     return this.openTime(
       ctx,
-      this.withStart(ctx, { booking: booking.id, list: state.list, minutes }, toMinutes(startTime)),
+      this.withStart(
+        ctx,
+        { booking: booking.id, seen: booking.changeCount, list: state.list, minutes },
+        toMinutes(startTime),
+      ),
     );
   }
 
@@ -357,12 +364,13 @@ export class BookingFlowService {
   }
 
   private async save(ctx: FlowContext, state: FlowState): Promise<Answer> {
-    const { start, minutes } = state;
+    const { start, minutes, seen: changeCount } = state;
     const { booking } = await this.ownBooking(ctx, state.booking);
     if (start === undefined || !minutes) return this.openTime(ctx, state);
     const startTime = fromMinutes(start);
     try {
-      await this.changes.change(ctx.actor, booking.id, { startTime, endTime: plusMinutes(startTime, minutes) });
+      const endTime = plusMinutes(startTime, minutes);
+      await this.changes.change(ctx.actor, booking.id, { startTime, endTime, changeCount });
       return await this.result(ctx, booking.id, 'changed');
     } catch (error) {
       if (isRunning(booking, ctx.clock.now) && isTimeProblem(error)) return this.offerLatestEnd(ctx, state);

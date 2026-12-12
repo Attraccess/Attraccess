@@ -207,6 +207,32 @@ describe('BookingModal', () => {
       expect(submit()).toBeDisabled();
     });
 
+    it('keeps the keyboard focus on the arrow, on the day at the end, and on the step that opens', async () => {
+      const user = userEvent.setup();
+      mockFetch(bookingRoutes());
+      mount();
+      (await screen.findByRole('button', { name: 'Other time' })).focus();
+      await user.keyboard('{Enter}');
+      expect(byCy('reservations-booking-step')).toHaveFocus();
+      const next = () => screen.getByRole('button', { name: 'Next open day' });
+      await waitFor(() => expect(next()).toBeEnabled());
+      next().focus();
+      await user.keyboard('{Enter}');
+      const shown = (name: RegExp) => screen.findByRole('button', { name });
+      await shown(/^Wed.*16.*another day/);
+      expect(next()).toHaveFocus();
+      const previous = screen.getByRole('button', { name: 'Previous open day' });
+      await waitFor(() => expect(previous).toBeEnabled());
+      previous.focus();
+      await user.keyboard('{Enter}');
+      const today = await shown(/^Today.*another day/);
+      await waitFor(() => expect(previous).toBeDisabled());
+      await waitFor(() => expect(today).toHaveFocus());
+      screen.getByRole('button', { name: 'Back to the suggested times' }).focus();
+      await user.keyboard('{Enter}');
+      expect(byCy('reservations-booking-step')).toHaveFocus();
+    });
+
     it('describes the day for screen readers and sets the start with a click', async () => {
       const user = userEvent.setup();
       mockFetch(bookingRoutes());
@@ -267,6 +293,7 @@ describe('BookingModal', () => {
       const alert = await screen.findByRole('alert');
       expect(alert).toHaveTextContent(/11:00.* was just taken\./);
       expect(alert).toHaveTextContent(/Nearest free time: Tue.*03:00 PM/);
+      expect(alert).toHaveFocus();
       await user.click(await screen.findByRole('button', { name: /^Reserve 03:00 PM/ }));
       await waitFor(() => expect(onBooked).toHaveBeenCalled());
       expect(posted(calls)[1]).toMatchObject({ startTime: berlin(15) });

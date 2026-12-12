@@ -27,6 +27,8 @@ export interface ChangeReservationInput {
   endTime?: Date;
   durationMinutes?: number;
   note?: string | null;
+  /** `changeCount` of the booking the caller saw: refuses the change when the booking changed since. */
+  changeCount?: number | null;
 }
 
 /** The answer of a manager to a change request. */
@@ -85,6 +87,9 @@ export class ReservationChangeService {
       const before = await this.reservations.load(id);
       const now = this.clock();
       assertStillOpen(before, now);
+      if (input.changeCount != null && input.changeCount !== before.changeCount) {
+        throw new ReservationError('CHANGED_MEANWHILE', 'The booking was changed; please look at it again');
+      }
       const asked = requestedTimes(before, input);
       const note = input.note === undefined ? before.note : cleanText(input.note);
       if (asked && !sameTimes(before, asked)) {

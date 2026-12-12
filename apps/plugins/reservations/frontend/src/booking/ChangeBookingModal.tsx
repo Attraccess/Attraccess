@@ -24,7 +24,7 @@ export function ChangeBookingModal({ reservation, onClose, onChanged }: Readonly
       data-cy="reservations-change-modal"
     >
       <ModalCloseTrigger aria-label={t('common.close')} />
-      <ModalHeader>
+      <ModalHeader className="rv:pe-8">
         <ModalHeading>
           {reservation?.resourceName
             ? t('change.title', { resource: reservation.resourceName })

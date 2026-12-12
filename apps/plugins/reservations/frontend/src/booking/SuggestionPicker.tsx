@@ -50,7 +50,7 @@ export function SuggestionPicker({ suggestions, timezone, today, value, onChange
           <ToggleButton
             key={suggestion.startTime}
             id={suggestion.startTime}
-            className="rv:h-auto rv:w-full rv:min-w-0 rv:flex-col rv:items-start rv:gap-0 rv:rounded-xl rv:py-2 rv:text-start rv:whitespace-normal"
+            className="rv:h-full rv:w-full rv:min-w-0 rv:flex-col rv:items-start rv:gap-0 rv:rounded-xl rv:py-2 rv:text-start rv:whitespace-normal"
           >
             <span className="rv:text-xs rv:font-normal">{caption(suggestion)}</span>{' '}
             <span className="rv:tabular-nums">{format.times(suggestion.startTime, suggestion.endTime)}</span>

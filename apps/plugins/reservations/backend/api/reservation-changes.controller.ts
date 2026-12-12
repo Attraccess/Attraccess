@@ -45,19 +45,17 @@ export class ReservationChangesController {
     const actor = principalOf(request);
     const startTime = dateOf(body.startTime);
     const endTime = dateOf(body.endTime);
-    const { note } = body;
+    const { note, changeCount } = body;
     const durationMinutes = body.durationMinutes ?? undefined;
-    const work = () => this.changes.change(actor, id, { startTime, endTime, durationMinutes, note });
+    const work = () => this.changes.change(actor, id, { startTime, endTime, durationMinutes, note, changeCount });
     return this.present(
       actor,
       await withNearestFree(work, async () => {
         const { reservation } = await this.reservations.getForActor(actor, id);
         const start = startTime ?? reservation.startTime;
         const end = endTime ?? new Date(start.getTime() + (durationMinutes ?? minutesOf(reservation)) * 60_000);
-        const minutes = minutesOf({ startTime: start, endTime: end });
-        const query = { start, durationMinutes: minutes, reservationId: id };
-        const nearest = await this.options.nearest(actor, reservation.resourceId, query);
-        return nearest && { startTime: nearest, durationMinutes: minutes };
+        const wanted = { start, durationMinutes: minutesOf({ startTime: start, endTime: end }) };
+        return this.options.nearestChange(actor, reservation, wanted);
       }),
     );
   }
