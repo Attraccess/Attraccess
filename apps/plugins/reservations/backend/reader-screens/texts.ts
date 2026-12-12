@@ -35,10 +35,7 @@ export const screenTexts = {
   nothingFreeOnDay: (duration: string, c: ReaderClock) =>
     pick(c.lang, `Nothing free on this day for ${duration}.`, `An diesem Tag ist für ${duration} nichts frei.`),
   requestNewTime: text('Request new time', 'Neue Zeit anfragen'),
-  bookingNeedsApproval: text(
-    'A manager has to approve this booking.',
-    'Eine verwaltende Person muss diese Buchung genehmigen.',
-  ),
+  bookingNeedsApproval: text('A manager has to approve this booking.', 'Eine verwaltende Person muss das genehmigen.'),
   needsApproval: text(
     'A manager has to approve the new time.',
     'Eine verwaltende Person muss die neue Zeit genehmigen.',
