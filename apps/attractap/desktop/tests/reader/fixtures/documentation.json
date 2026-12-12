@@ -1,0 +1,238 @@
+{
+  "pages": [
+    {
+      "title": "Sicherheit",
+      "chapter": 1,
+      "part": 1,
+      "blocks": [
+        {
+          "t": "q",
+          "r": ["Nie in die laufende Maschine greifen. Not-Aus: roter Pilzknopf rechts vorne und am Bedienpult."]
+        },
+        {
+          "t": "h",
+          "x": "Persönliche Schutzausrüstung"
+        },
+        {
+          "t": "li",
+          "d": 0,
+          "m": "",
+          "r": ["Schutzbrille und Gehörschutz"]
+        },
+        {
+          "t": "li",
+          "d": 0,
+          "m": "",
+          "r": [
+            "Eng anliegende Kleidung, ",
+            {
+              "x": "keine Handschuhe",
+              "b": 1
+            }
+          ]
+        },
+        {
+          "t": "li",
+          "d": 0,
+          "m": "",
+          "r": ["Lange Haare zusammenbinden, Schmuck ablegen"]
+        },
+        {
+          "t": "h",
+          "x": "Verboten"
+        },
+        {
+          "t": "li",
+          "d": 0,
+          "m": "",
+          "r": ["Metall, Glas, MDF ohne Absaugung"]
+        },
+        {
+          "t": "li",
+          "d": 0,
+          "m": "",
+          "r": ["Maschine unbeaufsichtigt laufen lassen"]
+        },
+        {
+          "t": "p",
+          "r": [
+            "Beim Fräsen entsteht Staub. Die Absaugung muss laufen, bevor die Spindel startet. Filterstand am Manometer prüfen: ab 2,5 kPa den Beutel wechseln."
+          ]
+        }
+      ],
+      "links": []
+    },
+    {
+      "title": "Vor dem Start",
+      "chapter": 2,
+      "part": 1,
+      "blocks": [
+        {
+          "t": "li",
+          "d": 0,
+          "m": "1.",
+          "r": ["Sichtprüfung: Kabel, Spannzange, Fräser"]
+        },
+        {
+          "t": "li",
+          "d": 0,
+          "m": "2.",
+          "r": ["Opferplatte reinigen und Werkstück spannen"]
+        },
+        {
+          "t": "li",
+          "d": 1,
+          "m": "",
+          "r": ["mindestens 4 Spannpratzen"]
+        },
+        {
+          "t": "li",
+          "d": 1,
+          "m": "",
+          "r": ["keine Pratze im Fahrweg"]
+        },
+        {
+          "t": "li",
+          "d": 0,
+          "m": "3.",
+          "r": ["Absaugung einschalten"]
+        },
+        {
+          "t": "li",
+          "d": 0,
+          "m": "4.",
+          "r": ["Nullpunkt setzen (X, Y, dann Z mit Taster)"]
+        },
+        {
+          "t": "i",
+          "n": 0,
+          "a": "Nullpunkt-Taster auf dem Werkstück"
+        },
+        {
+          "t": "p",
+          "r": [
+            "Programm mit ",
+            {
+              "x": "Luftfahrt",
+              "b": 1
+            },
+            " prüfen: Z um 50 mm anheben und einmal ohne Material durchlaufen lassen."
+          ]
+        },
+        {
+          "t": "x",
+          "a": "Schaltplan"
+        }
+      ],
+      "links": []
+    },
+    {
+      "title": "Bedienung",
+      "chapter": 3,
+      "part": 1,
+      "blocks": [
+        {
+          "t": "p",
+          "r": [
+            "Datei per USB-Stick laden. Erlaubt sind ",
+            {
+              "x": ".nc",
+              "b": 1
+            },
+            " und ",
+            {
+              "x": ".tap",
+              "b": 1
+            },
+            "."
+          ]
+        },
+        {
+          "t": "c",
+          "x": "G21 (mm)\nG90\nM3 S18000\nG0 X0 Y0 Z5"
+        },
+        {
+          "t": "p",
+          "r": [
+            "Vorschub am Drehknopf zwischen 50 und 120 % anpassen. Mehr dazu in der ",
+            {
+              "x": "Anleitung des Herstellers",
+              "l": 0
+            },
+            "."
+          ]
+        }
+      ],
+      "links": [
+        {
+          "url": "https://www.hersteller.example.com/downloads/cnc-1325/betriebsanleitung-de.pdf",
+          "title": "Anleitung des Herstellers"
+        }
+      ]
+    },
+    {
+      "title": "Material und Drehzahlen",
+      "chapter": 4,
+      "part": 1,
+      "blocks": [
+        {
+          "t": "p",
+          "r": ["Richtwerte für Zweischneider. Im Zweifel langsamer beginnen."]
+        },
+        {
+          "t": "t",
+          "rows": [
+            ["Material", "Ø", "U/min", "mm/min"],
+            ["Multiplex", "6 mm", "18 000", "2 400"],
+            ["Eiche", "6 mm", "16 000", "1 800"],
+            ["Plexiglas", "3 mm", "12 000", "900"],
+            ["POM", "4 mm", "14 000", "1 500"]
+          ]
+        },
+        {
+          "t": "h",
+          "x": "Fräser"
+        },
+        {
+          "t": "g",
+          "rows": [
+            ["Fräser", "Planfräser 22 mm"],
+            ["Schaft", "8 mm"],
+            ["Zustellung", "max. 1 mm"],
+            ["Eintauchen", "nur Rampe"],
+            ["Kühlung", "Luft"]
+          ]
+        }
+      ],
+      "links": []
+    },
+    {
+      "title": "Störungen",
+      "chapter": 5,
+      "part": 1,
+      "blocks": [
+        {
+          "t": "h",
+          "x": "Spindel startet nicht"
+        },
+        {
+          "t": "p",
+          "r": ["Not-Aus gelöst? Haube geschlossen? Danach am Pult quittieren."]
+        },
+        {
+          "t": "h",
+          "x": "Maße stimmen nicht"
+        },
+        {
+          "t": "p",
+          "r": [
+            "Nullpunkt neu setzen, Spannung des Werkstücks prüfen. Abweichung > 0,3 mm bitte über \"Problem melden\" melden."
+          ]
+        }
+      ],
+      "links": []
+    }
+  ],
+  "images": ["https://werkstatt.example.org/taster.jpg"],
+  "truncated": false
+}

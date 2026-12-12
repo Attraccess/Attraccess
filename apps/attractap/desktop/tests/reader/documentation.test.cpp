@@ -1,0 +1,220 @@
+#include "introduction-fixtures.hpp"
+
+#include "mbedtls/base64.h"
+
+namespace
+{
+std::string fixture(const char *name)
+{
+    std::ifstream file(std::filesystem::path(__FILE__).parent_path() / "fixtures" / name, std::ios::binary);
+    if (!file) throw std::runtime_error(std::string("Missing fixture ") + name);
+    return {std::istreambuf_iterator<char>(file), {}};
+}
+
+std::string base64(const std::string &bytes)
+{
+    size_t length = 0;
+    std::string text((bytes.size() + 2) / 3 * 4 + 1, '\0');
+    mbedtls_base64_encode(reinterpret_cast<unsigned char *>(text.data()), text.size(), &length,
+                          reinterpret_cast<const unsigned char *>(bytes.data()), bytes.size());
+    text.resize(length);
+    return text;
+}
+}
+
+// Reading the documentation (ATT-1568) with what the server makes of a real document
+// (documentation-compiler.spec.ts checks that documentation.json is the server's output).
+void ReaderWorkflow::testDocumentation()
+{
+    const char *type = "GET_DOCUMENTATION", *image = "GET_DOCUMENTATION_IMAGE";
+    const std::string web = "https://werkstatt.example.org/resources/12/documentation";
+    JsonDocument document;
+    assert(!deserializeJson(document, fixture("documentation.json")));
+    const auto onDetails = [] { return onScreen(Display::resourceDetailsScreen); };
+    const auto reading = [] { return onScreen(Display::documentationScreen); };
+    JsonDocument sent; // owns what requested() refers to
+    const auto requested = [&](const char *field) -> JsonVariantConst { sent = server.last(type); return sent["data"]["payload"][field]; };
+    const auto reply = [&](const std::string &body) { answer(*this, type, body); };
+    // The server's answer to the request on its way; `version` like the server's.
+    const auto serve = [&](bool truncated = false, bool withWeb = true) {
+        const JsonDocument last = server.last(type);
+        const JsonObjectConst request = last["data"]["payload"];
+        JsonDocument body;
+        body["requestId"] = request["requestId"];
+        body["kind"] = "markdown"; body["version"] = "v1"; body["truncated"] = truncated;
+        if (withWeb) body["webUrl"] = web; else body["webUrl"] = nullptr;
+        if (request["page"].isNull()) {
+            for (JsonObject page : document["pages"].as<JsonArray>()) {
+                auto entry = body["pages"].add<JsonObject>();
+                entry["title"] = page["title"]; entry["chapter"] = page["chapter"]; entry["part"] = page["part"];
+            }
+        } else {
+            const JsonObject page = document["pages"][request["page"].as<int>()];
+            body["page"] = request["page"]; body["blocks"] = page["blocks"];
+            auto links = body["links"].to<JsonArray>();
+            for (JsonObject link : page["links"].as<JsonArray>()) {
+                auto entry = links.add<JsonObject>();
+                entry["url"] = link["url"]; entry["title"] = link["title"]; entry["qrUrl"] = link["url"];
+            }
+        }
+        std::string text; serializeJson(body, text); server.push(type, text); pump();
+    };
+    const auto scrollDown = [&] { lv_obj_scroll_by_bounded(lv_obj_get_child(lv_screen_active(), 2), 0, -2000, LV_ANIM_OFF); pump(); };
+
+    // The button: with a session, without an introduction and under maintenance; alone or beside "Problem melden".
+    login(false);
+    IntroductionScenario scenario; scenario.introduced = true;
+    pushIntroductionList(*this, scenario);
+    click("CNC Fräse");
+    const auto left = areaOf(buttonOf(lv_screen_active(), "Anleitung")), right = areaOf(buttonOf(lv_screen_active(), "Problem melden"));
+    assert(left.y1 == right.y1 && left.x2 < right.x1 && std::abs(lv_area_get_width(&left) - lv_area_get_width(&right)) <= 1);
+    display.capture(output, "docs-01-details");
+    for (int state = 0; state < 3; ++state) {
+        IntroductionScenario other; other.introduced = state != 0; other.underMaintenance = state == 1; other.ownSession = state == 2;
+        pushIntroductionList(*this, other);
+        assert(label(lv_screen_active(), "Anleitung") && !lv_obj_has_flag(buttonOf(lv_screen_active(), "Anleitung"), LV_OBJ_FLAG_HIDDEN));
+        if (state == 2) display.capture(output, "docs-02-own-session");
+    }
+    scenario.documentation = false;
+    pushIntroductionList(*this, scenario);
+    assert(!shown("Anleitung"));
+    scenario.documentation = true;
+    pushIntroductionList(*this, scenario);
+
+    // Nothing comes: the error, and Back.
+    click("Anleitung");
+    assert(reading() && shown("Anleitung wird geladen") && requested("resourceId").as<int>() == 12 && requested("page").isNull());
+    display.capture(output, "docs-03-loading");
+    pump(20100);
+    assert(shown("Anleitung nicht geladen"));
+    display.capture(output, "docs-04-not-loaded");
+    click("Nochmal");
+    assert(reading() && server.count(type) == 2);
+    serve();
+
+    // The chapters.
+    assert(shown("Sicherheit") && shown("Vor dem Start") && shown("Störungen"));
+    display.capture(output, "docs-05-contents");
+    click("Sicherheit");
+    assert(requested("page").as<int>() == 0 && requested("version").as<std::string>() == "v1");
+    serve();
+    assert(shown("1. Sicherheit") && shown("Verboten"));
+    display.capture(output, "docs-06-chapter");
+    scrollDown();
+    display.capture(output, "docs-07-chapter-end");
+
+    // The picture: its place is reserved, it comes in pieces, and a tap leads to the phone.
+    click("Weiter");
+    serve();
+    assert(shown("2. Vor dem Start"));
+    scrollDown();
+    assert(label(lv_screen_active(), "Bild wird geladen"));
+    display.capture(output, "docs-08-picture-loading");
+    const std::string jpeg = fixture("picture.jpg");
+    for (size_t offset = 0; offset < jpeg.size(); offset += 4000) {
+        assert(server.last(image)["data"]["payload"]["offset"].as<size_t>() == offset);
+        assert(server.last(image)["data"]["payload"]["image"].as<int>() == 0);
+        answer(*this, image, "\"image\":0,\"offset\":" + std::to_string(offset) + ",\"size\":" + std::to_string(jpeg.size()) +
+                                 ",\"width\":440,\"height\":239,\"data\":\"" + base64(jpeg.substr(offset, 4000)) + "\"");
+    }
+    pump(500);
+    assert(Display::documentationScreen.pictureCount() == 1);
+    scrollDown();
+    display.capture(output, "docs-09-picture");
+    assert(label(lv_screen_active(), "Bild: Schaltplan"));
+    click("Bild: Schaltplan");
+    assert(shown("Anleitung auf dem Handy") && shown("werkstatt.example.org/resources/12/documentation"));
+    display.capture(output, "docs-10-phone");
+    click("Zurück");
+    assert(shown("2. Vor dem Start"));
+
+    // Code, and a link that opens its own code.
+    click("Weiter");
+    serve();
+    display.capture(output, "docs-11-code-and-link");
+    {
+        lv_obj_t *link = nullptr;
+        const std::function<void(lv_obj_t *)> find = [&](lv_obj_t *object) {
+            if (lv_obj_check_type(object, &lv_spangroup_class) && lv_obj_has_flag(object, LV_OBJ_FLAG_CLICKABLE)) link = object;
+            for (uint32_t i = 0; i < lv_obj_get_child_count(object); ++i) find(lv_obj_get_child(object, i));
+        };
+        find(lv_screen_active());
+        assert(link);
+        // The linked words are in the last line.
+        const auto area = areaOf(link);
+        display.touch = {static_cast<int16_t>(area.x1 + 50), static_cast<int16_t>(area.y2 - 10), true}; pump();
+        display.touch.pressed = false; pump();
+    }
+    assert(shown("Anleitung des Herstellers") && shown("Link aus der Anleitung"));
+    display.capture(output, "docs-12-link");
+    click("Zurück");
+
+    // Tables, and the last page with the end of a document that is too long.
+    click("Weiter");
+    serve();
+    display.capture(output, "docs-13-tables");
+    scrollDown();
+    display.capture(output, "docs-14-wide-table");
+    click("Weiter");
+    serve(true);
+    assert(shown("5. Störungen") && shown("Fertig"));
+    scrollDown();
+    display.capture(output, "docs-15-too-long");
+    click("Auf dem Handy weiterlesen");
+    assert(shown("Anleitung auf dem Handy"));
+    click("Zurück");
+    click("Inhalt");
+    assert(shown("Vor dem Start"));
+
+    // Edited while it is read: the new document from its beginning.
+    click("Bedienung");
+    reply(R"("error":"DOCUMENTATION_CHANGED")");
+    assert(requested("page").isNull() && requested("version").isNull());
+    serve(false, false);
+    assert(shown("Sicherheit") && !shown("Aufs Handy")); // without a public address there is nothing to scan
+
+    // Two minutes to read; the last 15 seconds are announced and a touch starts the time again.
+    click("Sicherheit");
+    serve(false, false);
+    pump(100000);
+    assert(reading() && !label(lv_screen_active(), "Abmeldung in 15 s. Zum Weiterlesen tippen."));
+    pump(8000);
+    assert(shown("Abmeldung in 12 s. Zum Weiterlesen tippen.") && !shown("Weiter"));
+    display.capture(output, "docs-16-sign-out-warning");
+    display.touch = {240, 250, true}; pump(); display.touch.pressed = false; pump();
+    assert(shown("Weiter"));
+    pump(121000);
+    assert(!State::getApiState().userAuthenticated && onScreen(Display::resourceListScreen));
+
+    // Elsewhere it is still half a minute.
+    login(false);
+    pushIntroductionList(*this, scenario);
+    click("CNC Fräse"); click("Anleitung");
+    reply("\"kind\":\"url\",\"url\":\"https://www.hersteller.example.com/cnc.pdf\",\"webUrl\":\"" + web + "\",\"qrUrl\":\"https://www.hersteller.example.com/cnc.pdf\"");
+    assert(shown("Anleitung") && shown("www.hersteller.example.com/cnc.pdf"));
+    display.capture(output, "docs-17-url");
+    click("Zurück");
+    assert(onDetails());
+    pump(30500);
+    assert(!State::getApiState().userAuthenticated);
+
+    // A document of one page opens right away and has nothing to leaf through.
+    login(false);
+    pushIntroductionList(*this, scenario);
+    click("CNC Fräse"); click("Anleitung");
+    reply("\"kind\":\"markdown\",\"version\":\"v2\",\"webUrl\":\"" + web +
+          R"(","truncated":false,"pages":[{"title":"","chapter":1,"part":1}],"page":0,"blocks":[{"t":"p","r":["Nur ein Satz."]}],"links":[])");
+    assert(shown("Nur ein Satz.") && shown("Anleitung") && !shown("Inhalt") && !shown("Fertig"));
+    display.capture(output, "docs-18-single-page");
+    click("Zurück");
+    assert(onDetails());
+
+    // Gone meanwhile.
+    click("Anleitung");
+    reply(R"("error":"NO_DOCUMENTATION")");
+    assert(shown("Die Anleitung ist hier nicht mehr verfügbar."));
+    click("OK");
+    assert(onDetails());
+    click(LV_SYMBOL_LEFT); click("Abmelden");
+    std::cout << "PASS reading the documentation" << std::endl;
+}

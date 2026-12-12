@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { compileDocumentation, MAX_DOCUMENTATION_BYTES } from './documentation-compiler';
 import type { DocumentationBlock } from './documentation-blocks';
 
@@ -152,5 +154,15 @@ describe('compileDocumentation', () => {
   it('survives an empty document and one long word', () => {
     expect(compile('').pages).toEqual([]);
     expect(compile('ä'.repeat(MAX_DOCUMENTATION_BYTES)).truncated).toBe(true);
+  });
+
+  // The reader's own tests draw documentation.json, so both sides agree on the format.
+  it('makes exactly what the reader tests draw', () => {
+    const fixtures = join(__dirname, '../../../../../../attractap/desktop/tests/reader/fixtures');
+    const markdown = readFileSync(join(fixtures, 'documentation.md'), 'utf8');
+    const drawn = JSON.parse(readFileSync(join(fixtures, 'documentation.json'), 'utf8'));
+    expect(compileDocumentation(markdown, { appUrl: 'https://werkstatt.example.org', untitled: 'Info' })).toEqual(
+      drawn,
+    );
   });
 });

@@ -1,0 +1,76 @@
+#pragma once
+#include "workflow.hpp"
+
+// A signed-in person's list with one machine the way the server describes introductions and documentation (ATT-1568).
+struct IntroductionScenario
+{
+    const char *name = "CNC Fräse";
+    bool introduced = false;
+    const char *request = "allowed"; // introductionRequest.state; empty: an older server
+    std::vector<std::string> receivers{"Jana Beck", "Sam Okoye", "Ute Lindqvist"};
+    unsigned receiverCount = 3;
+    const char *requestedAt = nullptr;
+    bool documentation = true;
+    bool canRequestMaintenance = true;
+    bool underMaintenance = false;
+    bool ownSession = false;
+    bool mayIntroduce = false;
+    std::vector<std::pair<int, std::string>> groups;
+};
+
+inline void pushIntroductionList(ReaderWorkflow &reader, const IntroductionScenario &scenario)
+{
+    JsonDocument doc;
+    doc["messageId"] = ++reader.listVersion;
+    doc["revision"] = reader.listVersion;
+    if (reader.server.count("REQUEST_RESOURCE_LIST")) doc["requestId"] = reader.requestIdOf("REQUEST_RESOURCE_LIST");
+    doc["authenticatedUsername"] = reader.username;
+    auto resources = doc["resources"].to<JsonArray>();
+    auto r = resources.add<JsonObject>();
+    r["id"] = 12; r["name"] = scenario.name; r["description"] = "Halle 2 · Holz und Kunststoff"; r["type"] = "machine";
+    r["isHealthy"] = true; r["hasIntroduction"] = scenario.introduced; r["requiresSupervisor"] = false;
+    r["isUnderMaintenance"] = scenario.underMaintenance;
+    r["canRequestMaintenance"] = scenario.canRequestMaintenance;
+    r["maxParallelSessions"] = 1; r["canStart"] = !scenario.ownSession; r["activeSessionCount"] = scenario.ownSession ? 1 : 0;
+    r["introducers"].add("jana");
+    r["introducerDisplayNames"].add("Jana Beck");
+    if (scenario.ownSession) {
+        auto session = r["ownUsageSession"].to<JsonObject>();
+        session["id"] = 9; session["user"]["username"] = reader.username; session["startTime"] = "2026-12-12T13:00:00Z";
+        r["activeUsageSession"] = session;
+        r["activeUsageSessions"].add(session);
+    }
+    if (scenario.documentation) r["hasDocumentation"] = true;
+    if (!scenario.introduced && scenario.request[0]) {
+        auto request = r["introductionRequest"].to<JsonObject>();
+        request["state"] = scenario.request;
+        auto receivers = request["receivers"].to<JsonArray>();
+        for (const auto &name : scenario.receivers) receivers.add(name);
+        request["receiverCount"] = scenario.receiverCount;
+        if (scenario.requestedAt) { request["requestedAt"] = scenario.requestedAt; request["requestedAtUtcOffsetMinutes"] = 60; }
+    }
+    if (scenario.mayIntroduce) {
+        auto groups = r["introductionManagement"]["groups"].to<JsonArray>();
+        for (const auto &group : scenario.groups) {
+            auto entry = groups.add<JsonObject>();
+            entry["id"] = group.first; entry["name"] = group.second; entry["resourceCount"] = 8;
+        }
+    }
+    // A second row keeps the reader on its list instead of opening the only resource.
+    auto other = resources.add<JsonObject>();
+    other["id"] = 2; other["name"] = "Tür"; other["type"] = "door"; other["isHealthy"] = true; other["hasIntroduction"] = true;
+    std::string payload; serializeJson(doc, payload); reader.server.push("RESOURCE_LIST", payload);
+    reader.pump();
+}
+
+inline bool onScreen(IScreen &screen) { return lv_screen_active() == screen.getScreen(); }
+inline lv_obj_t *shown(const std::string &text)
+{
+    auto *found = label(lv_screen_active(), text.c_str());
+    return found && lv_obj_is_visible(found) ? found : nullptr;
+}
+inline void answer(ReaderWorkflow &reader, const char *type, const std::string &body)
+{
+    reader.server.push(type, "{\"requestId\":" + std::to_string(reader.requestIdOf(type)) + "," + body + "}");
+    reader.pump();
+}
