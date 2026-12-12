@@ -8,6 +8,7 @@ import { MATTER_AUDIT_DOMAIN } from './connection/audit';
 import { MatterConnectionController } from './connection/controller';
 import { MatterBatterySettingsController } from './battery/controller';
 import { MatterOverviewController } from './devices/overview.controller';
+import { MatterResourceDevicesController } from './devices/resource-devices.controller';
 import { MatterFabricController } from './fabric/controller';
 import { MatterChangeBus } from './devices/change-bus';
 import { MatterCommandsController } from './commands/controller';
@@ -18,6 +19,7 @@ import { MatterIngestionService } from './devices/ingestion.service';
 import { MatterLiveUpdatesService } from './devices/live-updates.service';
 import { MatterFabricService } from './fabric/fabric.service';
 import { MATTER_STORAGE } from './plugin-storage/tables';
+import { HostModule } from './testing/host-module.test-utils';
 import { fakeContext } from './testing/matter-harness.test-utils';
 
 const read = (name: string) => JSON.parse(readFileSync(join(__dirname, '..', name), 'utf8'));
@@ -34,8 +36,9 @@ describe('matter plugin backend', () => {
       MatterBluetoothController,
       MatterBatterySettingsController,
       MatterOverviewController,
+      MatterResourceDevicesController,
     ]);
-    expect(module.providers).toHaveLength(31);
+    expect(module.providers).toHaveLength(32);
     const nodes = typeof plugin.flowNodes === 'function' ? plugin.flowNodes({} as never) : plugin.flowNodes;
     expect(nodes?.map((definition) => definition.type)).toEqual(['plugin.matter.control']);
     expect(plugin.notificationCategories?.map((category) => category.id)).toEqual(['battery']);
@@ -52,7 +55,7 @@ describe('matter plugin backend', () => {
   it('wires one change bus into every service that announces changes and into the live topics', async () => {
     const { context } = fakeContext();
     // Compiling builds the providers without running their lifecycle hooks: no sidecar, no timers.
-    const moduleRef = await Test.createTestingModule({ imports: [plugin.register(context)] }).compile();
+    const moduleRef = await Test.createTestingModule({ imports: [HostModule, plugin.register(context)] }).compile();
     const bus = moduleRef.get(MatterChangeBus);
     const busOf = (service: object, field: string) => (service as Record<string, unknown>)[field];
     expect(busOf(moduleRef.get(MatterCommandService), 'bus')).toBe(bus);
@@ -70,6 +73,7 @@ describe('matter plugin backend', () => {
       'SEND_NOTIFICATIONS',
       'READ_USERS',
       'BLE_TRANSPORT',
+      'TRIGGER_FLOWS',
     ]);
     expect(manifest.permissions).toEqual([
       'PLUGIN_STORAGE',
@@ -77,6 +81,7 @@ describe('matter plugin backend', () => {
       'SEND_NOTIFICATIONS',
       'READ_USERS',
       'BLE_TRANSPORT',
+      'TRIGGER_FLOWS',
     ]);
     // The host owns the tables and their migrations: no engine list, no TypeORM migrations bundle.
     expect(pkg.attraccess).not.toHaveProperty('persistence');

@@ -62,6 +62,10 @@ Matter device of the fabric in the node's settings and can control any of them, 
 key (see [Matter: Permissions](plugins/matter/permissions.md)). There is no confirmation step, so Unlock and Unbolt run without asking. Keep
 this in mind for flows that lock or unlock a door (see [Matter: Door Locks](plugins/matter/door-locks.md)).
 
+The node is also what links a Matter device to a resource: the resource's [Matter devices tile](plugins/matter/overview.md#on-the-resource-page)
+lists the devices its flows name in this node. The plugin reads those nodes with the host permission `TRIGGER_FLOWS`,
+which an administrator approves when updating to version 0.5.3.
+
 ## Payload
 
 The node adds a `matter` object to the payload and passes everything else on:

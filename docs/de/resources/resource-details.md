@@ -73,7 +73,7 @@ Dort steht zum Beispiel:
 - die Ressource hat keine Zähler, oder die Betriebszeiterfassung ist nicht eingerichtet oder wartet noch auf Signale
 - ein Zustandseintrag der Maschine ist **Ungesund**, mit **Als gesund markieren**
 - offene [Wartungsanfragen](resources/maintenance.md#wartungsanfragen), Wartungen in den nächsten 7 Tagen und fällige Wartungspläne
-- von Plugins gemeldete Probleme, zum Beispiel ein nicht erreichbarer [WAGO-Controller](plugins/wago/diagnostics.md)
+- von Plugins gemeldete Probleme, zum Beispiel ein nicht erreichbarer [WAGO-Controller](plugins/wago/diagnostics.md) oder ein nicht erreichbares [Shelly-](plugins/shelly/overview.md#auf-der-ressourcenseite) oder [Matter-Gerät](plugins/matter/overview.md#auf-der-ressourcenseite)
 
 Darunter liegen die Kacheln. Welche Sie sehen, hängt von Ihren Rechten ab:
 
@@ -85,6 +85,8 @@ Darunter liegen die Kacheln. Welche Sie sehen, hängt von Ihren Rechten ab:
 | **Personen** | Einweiser, Zugriffs- oder Ressourcenverwaltung | Eingewiesene Personen und Einweiser |
 | **Nutzung** | Ressourcen oder Wartung verwalten | Sitzungen und Betriebszeit in diesem Monat |
 | **Einstellungen** | Ressourcen verwalten | Alle Einstellungsseiten der Ressource, auch Dokumentation, Flows, Formulare und Gruppen |
+
+Plugins ergänzen eigene Kacheln für die Geräte, die die Flows der Ressource nutzen: **WAGO-Steuerung**, **Shelly-Geräte** und **Matter-Geräte**.
 
 Ein Einweiser ohne weitere Rechte sieht nur **Personen**. Ohne das Lizenzmodul für **Wartung** oder **Abrechnung** fehlen die Teile, die es brauchen.
 

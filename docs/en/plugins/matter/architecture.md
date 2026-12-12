@@ -83,13 +83,13 @@ There is exactly **one** wire-protocol version: `1`. There are no previous-versi
 
 A matching wire version is not enough. Attraccess, the Matter plugin and the sidecar must form a **supported combination**. The single authoritative table is `COMPATIBILITY_TABLE` in `libs/matter-contract/src/compatibility.ts`:
 
-| Component      | Supported                                                   |
-| -------------- | ----------------------------------------------------------- |
-| Wire version   | `1`                                                         |
-| Attraccess     | `^2.0.0-0` (prereleases of a matching version are accepted) |
-| Matter plugin  | `0.5.3`, with or without a prerelease or build suffix       |
-| Matter sidecar | `0.5.3`, with or without a prerelease or build suffix       |
-| matter.js      | exactly `0.18.0` (plugin and sidecar share one release)     |
+| Component      | Supported                                                        |
+| -------------- | ---------------------------------------------------------------- |
+| Wire version   | `1`                                                              |
+| Attraccess     | `^2.0.0-beta.2` (prereleases of a matching version are accepted) |
+| Matter plugin  | `0.5.3`, with or without a prerelease or build suffix            |
+| Matter sidecar | `0.5.3`, with or without a prerelease or build suffix            |
+| matter.js      | exactly `0.18.0` (plugin and sidecar share one release)          |
 
 The plugin's `attraccess.host` (`package.json`) and `attraccessVersion.min` (`plugin.json`) are derived from the same table, and a test checks that they match. Plugin and sidecar versions match on `major.minor.patch`, because publishing changes the suffix (see the [operator guide](plugins/matter/operator.md#an-incompatible-combination)). Every new `major.minor.patch` of the plugin or sidecar needs a table update; otherwise the sidecar rejects it. An incompatible change therefore needs at least a new patch number, never only a new suffix. The Attraccess range is deliberately a range, so a new Attraccess 2.x release does not by itself require a sidecar release.
 

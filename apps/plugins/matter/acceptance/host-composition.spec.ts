@@ -3,6 +3,7 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { MatterConnectionService } from '../backend/connection/connection.service';
 import plugin from '../backend/plugin';
+import { HostModule } from '../backend/testing/host-module.test-utils';
 import { FakeSidecar, TOKEN } from '../backend/testing/fake-sidecar.test-utils';
 import { ADMIN, auditRows, bootHost, connectionRows, type Host } from './host.test-utils';
 
@@ -117,7 +118,7 @@ describe('Matter plugin composed with the host', () => {
 
 /** A second load of the plugin against the same database, like a restart of Attraccess. */
 async function bootHostSharingDatabase(first: Host): Promise<Host> {
-  const moduleRef = await Test.createTestingModule({ imports: [plugin.register(first.context) as never] })
+  const moduleRef = await Test.createTestingModule({ imports: [HostModule, plugin.register(first.context) as never] })
     .overrideGuard(DualAuthGuard)
     .useValue({ canActivate: () => true })
     .compile();

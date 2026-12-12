@@ -2,6 +2,7 @@
 // SDK's preconfigured client — it supplies the host's API origin, the session
 // cookie and JSON/error handling.
 import { createPluginApiClient } from '@attraccess/plugins-frontend-sdk';
+import type { ShellyResourceDevices } from '../../resource-devices-types';
 
 export type AuthState = 'unknown' | 'none' | 'required';
 
@@ -34,6 +35,11 @@ export interface ShellyDeviceInfo {
 }
 
 const api = createPluginApiClient('/api/shelly');
+
+/** The Shelly devices a resource's flows use, for the resource page's tile. */
+export function getResourceDevices(resourceId: number, signal?: AbortSignal): Promise<ShellyResourceDevices> {
+  return api.request<ShellyResourceDevices>(`/resources/${resourceId}/devices`, { signal });
+}
 
 export function listDevices(): Promise<ShellyDevice[]> {
   return api.request<ShellyDevice[]>('/devices');

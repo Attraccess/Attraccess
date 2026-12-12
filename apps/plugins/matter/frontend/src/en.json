@@ -1234,5 +1234,38 @@
     "save": "Save levels",
     "saved": "Levels saved",
     "saveError": "The levels could not be saved"
+  },
+  "resource": {
+    "title": "Matter devices",
+    "online": "Online",
+    "unknown": "Status unknown",
+    "offlineOf": "{{count}} of {{total}} offline",
+    "problems": {
+      "one": "{{count}} problem",
+      "many": "{{count}} problems"
+    },
+    "deviceCount": {
+      "one": "{{count}} device",
+      "many": "{{count}} devices"
+    },
+    "unreachable": "{{name}} not reachable",
+    "faulted": "{{name}} reports a fault",
+    "stale": "{{name}} has not reported in time",
+    "battery": "Battery of {{name}} needs attention",
+    "batteryPercent": "Charge: {{percent}}",
+    "batteryLevel": "Charge level: {{level}}",
+    "lastContact": "Last sign of life: {{time}}",
+    "missingTitle": "A flow uses a Matter device that is no longer in the fabric",
+    "missingDetail": "Matter node {{id}} is used by {{flows}}.",
+    "openDevice": "Open device",
+    "openDevices": "Open Matter devices",
+    "openFlow": "Open flow",
+    "since": "Since {{time}}",
+    "usedBy": "Used by",
+    "flow": "Flow \"{{name}}\"",
+    "flowWithoutName": "Flow #{{id}}",
+    "removed": "Matter node {{id}}: no longer in the fabric",
+    "sidecarUnavailable": "The Matter sidecar is not connected: the state of the devices is unknown.",
+    "list": "Matter devices of this resource"
   }
 }

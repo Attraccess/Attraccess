@@ -31,6 +31,7 @@ import type { SettingsStoreService } from '../../../api/src/settings/settings-st
 import { MatterConnectionService } from '../backend/connection/connection.service';
 import sourcePlugin from '../backend/plugin';
 import { matterStorage } from '../backend/plugin-storage/access';
+import { HostModule } from '../backend/testing/host-module.test-utils';
 
 export const PLUGIN_ID = 'MatterAcceptance21chr';
 export const HOST_VERSION = '2.0.0';
@@ -173,7 +174,7 @@ export async function bootHost(
     },
   } as unknown as PluginContext;
   const moduleRef = await Test.createTestingModule({
-    imports: [plugin.register(context) as never],
+    imports: [HostModule, plugin.register(context) as never],
     controllers: [UnrelatedController, OtherPluginController],
   })
     .overrideGuard(DualAuthGuard)

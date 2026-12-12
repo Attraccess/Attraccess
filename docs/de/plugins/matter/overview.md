@@ -11,8 +11,8 @@ in der Datenbank von Attraccess. In Betrieb genommene Geräte werden live mit ih
 [Standard-Fähigkeitsprofilen](plugins/matter/profiles.md) (Schalter, Sensoren, Batterie, Energie) und normalisierten
 Werten aufgelistet. Benutzer mit `matter.devices.command-direct` können **Testbefehle** (Ein, Aus, Umschalten,
 Dimmstufe) von der Geräteseite oder über die API an ein Gerät senden; siehe
-[Direkte Befehle](plugins/matter/data-model.md#direkte-befehle). Matter-Flow-Nodes kommen in einem späteren Release.
-Ein/Aus ist keine Maschinensicherheitssteuerung.
+[Direkte Befehle](plugins/matter/data-model.md#direkte-befehle). Flows steuern Geräte mit dem
+Knoten [Matter control](plugins/matter/flow-node.md). Ein/Aus ist keine Maschinensicherheitssteuerung.
 
 > [!WARNING]
 > **Das Löschen der Plugin-Daten löscht die Matter-Fabric endgültig.** Das Deinstallieren behält die Daten des Plugins
@@ -27,7 +27,11 @@ Ein/Aus ist keine Maschinensicherheitssteuerung.
 
 - Attraccess 2.0 oder neuer und das Plugin `matter`, installiert wie unter
   [Plugins installieren](plugins/installing-plugins.md) beschrieben. Es benötigt die Berechtigungen `PLUGIN_STORAGE`
-  und `MANAGE_SECRETS`.
+  und `MANAGE_SECRETS`, `SEND_NOTIFICATIONS` und `READ_USERS` für Batteriehinweise sowie `TRIGGER_FLOWS`, mit der die
+  [Ressourcenseite](#auf-der-ressourcenseite) die Geräte findet, die die Flows einer Ressource nutzen. Version 0.5.3
+  fügt die letzten drei hinzu: Eine Administratorin oder ein Administrator muss sie beim Update bestätigen, denn
+  automatische Updates installieren nie eine Version, die mehr Berechtigungen verlangt. Bis dahin bleibt die Instanz
+  auf der alten Version.
 - Das Upgrade einer 1.x-Installation (SQLite) übernimmt die Daten des Plugins nicht: Das Plugin startet auf
   PostgreSQL leer und muss neu eingerichtet werden (siehe
   [Umzug von SQLite auf PostgreSQL](installation/updating.md#umzug-von-sqlite-auf-postgresql)).
@@ -40,6 +44,35 @@ Ein/Aus ist keine Maschinensicherheitssteuerung.
 
 Eine Admin-Seite unter **Geräte → Matter** in der Seitenleiste mit Tabs für Geräte, Infrastruktur
 (Verbindungseinstellungen zum Sidecar und Fabric), Thread-Netzwerk, Inbetriebnahme, Systemzustand und Software-Updates.
+
+## Auf der Ressourcenseite
+
+Verwenden die Flows einer Ressource einen Knoten [Matter control](plugins/matter/flow-node.md), bekommen Personen mit
+`resources.update` **und** `matter.devices.read` im Bereich **Betrieb dieser Maschine** ihrer
+[Detailseite](resources/resource-details.md) eine Kachel **Matter-Geräte**. Sie zeigt **Online**, **N von M offline**
+in Rot oder die Zahl der Probleme und nennt die Geräte. Ihr Link öffnet die Geräteseite, wenn die Ressource ein Gerät
+verwendet, sonst den Reiter **Geräte**.
+
+Unter **Handlungsbedarf** steht, jeweils mit einer Schaltfläche, die zur Lösung führt:
+
+| Eintrag                                                                                     | Farbe | Schaltfläche                |
+| ------------------------------------------------------------------------------------------- | ----- | --------------------------- |
+| **… nicht erreichbar** (letztes Lebenszeichen) oder **… meldet einen Fehler** (die Störung) | rot   | die Geräteseite             |
+| **… hat sich nicht rechtzeitig gemeldet** (veraltet)                                        | gelb  | die Geräteseite             |
+| **Batterie von … braucht Aufmerksamkeit** (Ladung)                                          | gelb  | die Geräteseite             |
+| **Ein Flow nutzt ein Matter-Gerät, das nicht mehr in der Fabric ist**                       | gelb  | der Flow, Knoten ausgewählt |
+
+Ein schlafendes Gerät (eines, das Strom spart und selten meldet) gilt als in Ordnung, und ein Gerät mit unbekanntem
+Zustand ist ebenfalls kein Problem. Solange der Sidecar nicht verbunden ist, zeigt jedes Gerät **Zustand unbekannt**,
+nie offline, und die Detailansicht nennt den Grund.
+
+Die Detailansicht listet jedes Gerät mit Produkt, Zustand und letztem Lebenszeichen, den Flows, die es nutzen (jeweils
+ein Link zum Knoten im Flow-Editor), und die Geräte, die Flows noch nennen, die aber die Fabric verlassen haben. Die
+Kachel aktualisiert sich alle 10 Sekunden.
+
+Es zählen nur die eigenen Flows der Ressource, auch ausgeschaltete; globale Flows nicht. Dafür wird nichts gespeichert:
+Die Fabric bleibt die einzige Quelle der Geräte, und die Einstellungen des Knotens sind die einzige Verbindung zur
+Ressource.
 
 ## Matter-Begriffe in einfachen Worten
 

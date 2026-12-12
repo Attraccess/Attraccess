@@ -331,5 +331,41 @@
     },
     "restartUnconfirmedTitle": "Neustart nicht bestätigt",
     "restartUnconfirmed": "Die Einstellungen wurden gespeichert, aber das Gerät hat seinen Neustart nicht bestätigt. Verbindet es sich nicht, starte es von Hand neu."
+  },
+  "resource": {
+    "title": "Shelly-Geräte",
+    "online": "Online",
+    "unknown": "Status unbekannt",
+    "offlineOf": "{{count}} von {{total}} offline",
+    "problems": {
+      "one": "{{count}} Problem",
+      "many": "{{count}} Probleme"
+    },
+    "deviceCount": {
+      "one": "{{count}} Gerät",
+      "many": "{{count}} Geräte"
+    },
+    "notReachable": "{{name}} nicht erreichbar",
+    "notReachableDetail": "Keine Antwort von {{ip}}.",
+    "passwordMissing": "Admin-Passwort von {{name}} fehlt",
+    "passwordRejected": "Admin-Passwort von {{name}} abgelehnt",
+    "passwordDetail": "Der Knoten „Shelly control“ kann das Gerät erst schalten, wenn sein Admin-Passwort gespeichert ist.",
+    "passwordRejectedDetail": "Das Gerät lehnt das gespeicherte Admin-Passwort ab. Der Knoten „Shelly control“ kann es erst schalten, wenn das aktuelle Passwort gespeichert ist.",
+    "missingTitle": "Ein Flow nutzt ein gelöschtes Shelly-Gerät",
+    "missingDetail": "Gerät #{{id}} wird von {{flows}} genutzt.",
+    "openShelly": "Shelly-Geräte öffnen",
+    "openFlow": "Flow öffnen",
+    "state": {
+      "online": "Online",
+      "offline": "Offline",
+      "unknown": "Status unbekannt"
+    },
+    "checked": "Zuletzt geprüft: {{time}}",
+    "usedBy": "Verwendet in:",
+    "flow": "Flow „{{name}}“",
+    "flowWithoutName": "Flow #{{id}}",
+    "deleted": "Gelöschtes Gerät #{{id}}",
+    "openDevice": "Auf der Shelly-Seite öffnen",
+    "list": "Shelly-Geräte dieser Ressource"
   }
 }

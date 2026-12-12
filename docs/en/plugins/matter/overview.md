@@ -10,8 +10,8 @@ The **Matter** plugin is the foundation for Matter smart-home device support in 
 Attraccess database. Commissioned devices are listed live with their
 [standard capability profiles](plugins/matter/profiles.md) (switches, sensors, battery, energy) and normalized values.
 Users with `matter.devices.command-direct` can send **test commands** (On, Off, Toggle, dimmer level) to a device from
-its page or the API; see [Direct commands](plugins/matter/data-model.md#direct-commands). Matter flow nodes come in a
-later release. On/Off is not a machine-safety control.
+its page or the API; see [Direct commands](plugins/matter/data-model.md#direct-commands). Flows control devices with
+the [Matter control](plugins/matter/flow-node.md) node. On/Off is not a machine-safety control.
 
 > [!WARNING]
 > **Deleting the plugin's data deletes the Matter fabric for good.** Uninstalling the plugin keeps its data, and so the
@@ -25,7 +25,10 @@ later release. On/Off is not a machine-safety control.
 
 - Attraccess 2.0 or newer and the `matter` plugin, installed as described in
   [Installing Plugins](plugins/installing-plugins.md). It needs the `PLUGIN_STORAGE` and `MANAGE_SECRETS`
-  permissions.
+  permissions, `SEND_NOTIFICATIONS` and `READ_USERS` for battery notices, and `TRIGGER_FLOWS`, with which the
+  [resource page](#on-the-resource-page) finds the devices a resource's flows use. Version 0.5.3 adds the last three:
+  an administrator has to approve them when updating, because automatic updates never install a version that asks for
+  more permissions. Until then, the instance stays on the old version.
 - Upgrading a 1.x (SQLite) installation does not move the plugin's data: the plugin starts empty on PostgreSQL and
   has to be set up again (see [Moving from SQLite to PostgreSQL](installation/updating.md#moving-from-sqlite-to-postgresql)).
 - The **Matter sidecar**, a separate Node.js process or container (Node.js `>=26.13.0 <27`) that you build, secure
@@ -37,6 +40,34 @@ later release. On/Off is not a machine-safety control.
 
 An admin page under **Devices → Matter** in the sidebar, with tabs for devices, infrastructure (the sidecar connection
 settings and the fabric), Thread network, commissioning, health and software updates.
+
+## On the resource page
+
+If the flows of a resource use a [Matter control](plugins/matter/flow-node.md) node, people with `resources.update`
+**and** `matter.devices.read` get a **Matter devices** tile in the region **Running this machine** of its
+[detail page](resources/resource-details.md). The tile says **Online**, **N of M offline** in red, or how many problems
+there are, and names the devices. Its link opens the device page when the resource uses one device, otherwise the
+**Devices** tab.
+
+**Needs attention** lists, each with a button that leads to the fix:
+
+| Item                                                                         | Colour | Button                  |
+| ---------------------------------------------------------------------------- | ------ | ----------------------- |
+| **… not reachable** (last sign of life) or **… reports a fault** (the fault) | red    | the device page         |
+| **… has not reported in time** (stale)                                       | yellow | the device page         |
+| **Battery of … needs attention** (charge)                                    | yellow | the device page         |
+| **A flow uses a Matter device that is no longer in the fabric**              | yellow | the flow, node selected |
+
+A sleeping device (one that saves power and reports rarely) counts as fine, and a device whose health is unknown is
+not a problem either. While the sidecar is not connected, every device shows **Health unknown**, never offline, and the
+drawer says why.
+
+The drawer lists every device with its product, its health and its last sign of life, the flows that use it (each a link
+to its node in the flow editor), and the devices that flows still name but that left the fabric. The tile refreshes
+every 10 seconds.
+
+Only the resource's own flows count, switched-off flows included; global flows do not. Nothing is stored for this: the
+fabric remains the only record of the devices, and the node's settings are the only link to the resource.
 
 ## Matter terms in plain words
 

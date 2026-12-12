@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { ShellyHttpClient, ShellyUnauthorizedError } from './http-client';
+import { ShellyHttpClient, ShellyNetworkError, ShellyUnauthorizedError } from './http-client';
 import { ShellyProbeService } from '../devices/discovery/probe.service';
 
 describe('Shelly HTTP authentication', () => {
@@ -172,9 +172,45 @@ describe('Shelly network failures', () => {
   it('reports a timeout as no answer in time', async () => {
     jest.spyOn(globalThis, 'fetch').mockRejectedValue(new DOMException('The operation timed out.', 'TimeoutError'));
 
-    await expect(client.getJson('http://192.0.2.1/shelly', { currentPassword: null })).rejects.toThrow(
-      'Shelly request http://192.0.2.1/shelly failed: the device did not answer in time',
-    );
+    const error = await client.getJson('http://192.0.2.1/shelly', { currentPassword: null }).catch((e) => e);
+    expect(error).toBeInstanceOf(ShellyNetworkError);
+    expect(error).toMatchObject({
+      message: 'Shelly request http://192.0.2.1/shelly failed: the device did not answer in time',
+      timedOut: true,
+    });
+  });
+
+  it('tells a refused connection apart from a timeout', async () => {
+    jest.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('fetch failed'));
+    const error = await client.getJson('http://192.0.2.1/shelly', { currentPassword: null }).catch((e) => e);
+    expect(error).toMatchObject({ name: 'ShellyNetworkError', timedOut: false });
+  });
+
+  it('reports a timeout while the body arrives as the same timeout', async () => {
+    const body = jest.fn().mockRejectedValue(new DOMException('The operation was aborted.', 'AbortError'));
+    jest.spyOn(globalThis, 'fetch').mockResolvedValue({ ok: true, status: 200, json: body } as unknown as Response);
+    const error = await client.getJson('http://192.0.2.1/shelly', { currentPassword: null }).catch((e) => e);
+    expect(error).toBeInstanceOf(ShellyNetworkError);
+    expect(error).toMatchObject({ timedOut: true, message: expect.stringContaining('did not answer in time') });
+  });
+
+  it('lets a malformed body fail as it is', async () => {
+    jest.spyOn(globalThis, 'fetch').mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => {
+        throw new SyntaxError('Unexpected token');
+      },
+    } as unknown as Response);
+    await expect(client.getJson('http://192.0.2.1/shelly', { currentPassword: null })).rejects.toThrow(SyntaxError);
+  });
+
+  it('waits as long as the caller asks', async () => {
+    const timeout = jest.spyOn(AbortSignal, 'timeout');
+    jest.spyOn(globalThis, 'fetch').mockResolvedValue({ ok: true, status: 200, json: async () => ({}) } as Response);
+    await client.getJson('http://192.0.2.1/shelly', { currentPassword: null }, { timeoutMs: 3000 });
+    await client.getJson('http://192.0.2.1/shelly', { currentPassword: null });
+    expect(timeout.mock.calls).toEqual([[3000], [8000]]);
   });
 });
 

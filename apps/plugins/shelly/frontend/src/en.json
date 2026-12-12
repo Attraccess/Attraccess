@@ -331,5 +331,41 @@
     },
     "restartUnconfirmedTitle": "Restart not confirmed",
     "restartUnconfirmed": "The settings were saved, but the device did not confirm its restart. If it does not connect, restart it by hand."
+  },
+  "resource": {
+    "title": "Shelly devices",
+    "online": "Online",
+    "unknown": "Status unknown",
+    "offlineOf": "{{count}} of {{total}} offline",
+    "problems": {
+      "one": "{{count}} problem",
+      "many": "{{count}} problems"
+    },
+    "deviceCount": {
+      "one": "{{count}} device",
+      "many": "{{count}} devices"
+    },
+    "notReachable": "{{name}} not reachable",
+    "notReachableDetail": "No answer from {{ip}}.",
+    "passwordMissing": "Admin password of {{name}} missing",
+    "passwordRejected": "Admin password of {{name}} rejected",
+    "passwordDetail": "The Shelly control node cannot switch the device until its admin password is stored.",
+    "passwordRejectedDetail": "The device refused the stored admin password. The Shelly control node cannot switch it until the current password is stored.",
+    "missingTitle": "A flow uses a deleted Shelly device",
+    "missingDetail": "Device #{{id}} is used by {{flows}}.",
+    "openShelly": "Open Shelly devices",
+    "openFlow": "Open flow",
+    "state": {
+      "online": "Online",
+      "offline": "Offline",
+      "unknown": "Status unknown"
+    },
+    "checked": "Last checked: {{time}}",
+    "usedBy": "Used by:",
+    "flow": "Flow \"{{name}}\"",
+    "flowWithoutName": "Flow #{{id}}",
+    "deleted": "Deleted device #{{id}}",
+    "openDevice": "Open on the Shelly page",
+    "list": "Shelly devices of this resource"
   }
 }

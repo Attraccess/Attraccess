@@ -14,6 +14,7 @@ const commissioner: MatterPermissions = {
   canCommandDirect: false,
   canReadThread: true,
   canManageThread: false,
+  canReadResourceDevices: false,
 };
 
 describe('useFabricReadiness', () => {

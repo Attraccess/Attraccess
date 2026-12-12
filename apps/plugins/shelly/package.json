@@ -39,7 +39,8 @@
     "permissions": [
       "PLUGIN_STORAGE",
       "MANAGE_SECRETS",
-      "ACCESS_MQTT_SERVERS"
+      "ACCESS_MQTT_SERVERS",
+      "TRIGGER_FLOWS"
     ],
     "sdk": {
       "backend": "^2.0.0-0",

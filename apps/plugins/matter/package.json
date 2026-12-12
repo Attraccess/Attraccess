@@ -29,7 +29,7 @@
   "attraccess": {
     "displayName": "Matter",
     "description": "Matter device support for Attraccess. Secure connection to the Matter sidecar; device features follow.",
-    "host": "^2.0.0-0",
+    "host": "^2.0.0-beta.2",
     "backend": "dist/index.js",
     "frontend": "frontend/remoteEntry.js",
     "styles": "frontend/style.css",
@@ -41,7 +41,8 @@
       "MANAGE_SECRETS",
       "SEND_NOTIFICATIONS",
       "READ_USERS",
-      "BLE_TRANSPORT"
+      "BLE_TRANSPORT",
+      "TRIGGER_FLOWS"
     ],
     "sdk": {
       "backend": "^2.0.0-0",

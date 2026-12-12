@@ -46,6 +46,7 @@ its owner hold the key.
 | `GET connection/status`, `GET fabric`                                                                      | `matter.devices.read`                                       |
 | `GET nodes`, `GET nodes/:nodeId`, `…/health`, `…/history`, `…/endpoints/:endpointId/state`, `GET profiles` | `matter.devices.read`                                       |
 | `GET overview` (every battery and every active alarm in the fabric)                                        | `matter.devices.read`                                       |
+| `GET resources/:id/devices` (the devices a resource's flows use, for its resource page tile)               | `resources.update` **and** `matter.devices.read`            |
 | `GET commands/:commandId` (the outcome of a command), `POST …/endpoints/:endpointId/read` ("Read now")     | `matter.devices.read`                                       |
 | `POST …/endpoints/:endpointId/commands` (direct commands)                                                  | `matter.devices.command-direct`                             |
 | `GET commissioning/readiness` (only whether a fabric is ready: no identifiers)                             | `matter.devices.commission`                                 |
@@ -107,6 +108,10 @@ setup codes or Thread datasets. The [list of actions](plugins/matter/data-model.
 - Denied attempts (`403`) and commands refused before anything was sent are not recorded.
 
 ## Upgrade notes
+
+Version 0.5.3 declares the host permission `TRIGGER_FLOWS`. The plugin uses it only to read which Matter control nodes
+the flows of a resource contain, for the resource page tile; it starts no flows. An administrator has to approve it
+when updating the plugin.
 
 Before the Matter plugin had its own keys, all Matter features needed `system.plugins.manage`. After the upgrade:
 
