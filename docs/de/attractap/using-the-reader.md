@@ -161,6 +161,60 @@ Sie können jederzeit ein Problem melden, egal ob eine Sitzung läuft, und auch 
 
 Der Leser bestätigt mit **Wartungsteam benachrichtigt** oder zeigt **Meldung nicht gesendet** auf der Schaltfläche, damit Sie es erneut versuchen können. Dürfen Sie dort nichts mehr melden, etwa weil die Ressource jetzt für Sie ausgeblendet ist, sagt der Leser das auf einem eigenen Bildschirm. Ihr Text bleibt für Sie erhalten: Er wird beim nächsten Öffnen der Problemmeldung oder des Grunds nach **Wartung nötig** an derselben Ressource wieder angeboten, bis er gesendet ist, Sie auf diesem Textbildschirm **Abbrechen** tippen oder Sie Ihre eigene Sitzung dort ohne Wartungsanfrage beenden. Die Taste zum Ausblenden der Tastatur blendet nur die Tastatur aus; tippen Sie auf das Textfeld, um sie wieder einzublenden. Die Schaltfläche erscheint nur mit dem Lizenzmodul maintenance, nur bei Ressourcen, die Sie sehen dürfen, und nur, wenn Sie die Wartung der Ressource nicht selbst verwalten dürfen. Attractap-Lite-Reader haben keinen Bildschirm und bieten weder die Schaltfläche noch die Frage.
 
+## Eine Einweisung anfragen
+
+Sind Sie für eine Ressource nicht eingewiesen, nennen ihre Details die Einweiser und bieten **Einweisung anfragen** an. Dafür braucht es einen Touch-Leser mit Firmware 2.22.0 oder neuer.
+
+1. Melden Sie sich mit Ihrer Karte an und tippen Sie auf den Namen der Ressource, um ihre Details zu öffnen.
+2. Tippen Sie auf **Einweisung anfragen**. Eine Nachricht ist schon vorbereitet; tippen Sie darauf, um sie zu ändern (höchstens 500 Zeichen).
+3. Tippen Sie auf **Anfrage senden**.
+
+Ihre Nachricht geht an alle Einweiser der Ressource, in dieselbe Unterhaltung wie beim [Anfragen in der Web-App](resources/introductions.md#um-eine-einweisung-bitten). Die Einweiser werden benachrichtigt; ihre Antworten finden Sie in Attraccess unter **Nachrichten**. Die Details zeigen danach, wann Sie zuletzt gefragt haben, und die Schaltfläche heißt **Erneut anfragen**.
+
+Wurde die Anfrage nicht gesendet, sagt der Leser das und behält Ihren Text für **Nochmal**. Nach mehreren Anfragen in kurzer Zeit warten Sie bitte etwa eine Minute. Hat die Ressource keinen Einweiser, steht das in den Details; wenden Sie sich dann an das Team.
+
+## Die Anleitung lesen
+
+Hat eine Ressource eine [Dokumentation](resources/documentation.md), zeigen ihre Details neben **Problem melden** die Schaltfläche **Anleitung**, auch ohne Einweisung, während einer Wartung und während einer laufenden Sitzung.
+
+- Die Anleitung ist an ihren Überschriften in Kapitel geteilt. Wählen Sie eines unter **Inhalt** oder lesen Sie am Ende eines Kapitels mit **Weiter** weiter.
+- Bilder erscheinen im Text, sobald sie geladen sind. Tippen Sie auf ein Bild oder auf die Beschreibung eines Bildes, das der Leser nicht zeigen kann, um die Anleitung auf dem Handy zu öffnen.
+- **Aufs Handy** zeigt einen QR-Code für die Seite in Attraccess. Tippen Sie im Text auf einen Link, erscheint ein QR-Code für diesen Link. Ist bei der Ressource statt eines Textes ein Link hinterlegt, sehen Sie immer dessen QR-Code.
+- Ein sehr langer Text endet mit **Auf dem Handy weiterlesen**.
+
+Beim Lesen bleiben Sie nach der letzten Berührung **2 Minuten** angemeldet. 15 Sekunden vor der Abmeldung warnt der Leser.
+
+## Am Leser einweisen
+
+[Einweiser](resources/introductions.md#rollen) einer Ressource oder einer ihrer Gruppen sowie Benutzer mit **Ressourcen-Zugriff verwalten** finden in den Details einer Ressource unter **Verwalten** zwei Kacheln. Angeboten werden nur Ressourcen und Gruppen, für die Sie einweisen dürfen. Dafür braucht es Firmware 2.22.0 oder neuer.
+
+### Eine Person per Karte einweisen
+
+1. Tippen Sie auf **Verwalten** und dann auf **Einweisung geben**.
+2. Lassen Sie die Person ihre Karte auflegen. Sie selbst bleiben angemeldet.
+3. Prüfen Sie den Namen auf dem Bildschirm und wählen Sie, wofür die Einweisung gilt: nur diese Ressource oder eine ihrer Gruppen.
+4. Tippen Sie auf **Einweisen**.
+
+Der Leser bestätigt mit **Eingewiesen**. Mit **Nächste Person** machen Sie weiter. Bis zur Bestätigung wird nichts gespeichert; **Andere Karte** beginnt von vorn. Ohne Karte schließt sich der Bildschirm nach 60 Sekunden.
+
+Eine unbekannte oder gesperrte Karte und Ihre eigene Karte lehnt der Leser ab. Eine [UID-only-Karte](attractap/rfid-cards.md#uid-only-karten-unsicher) funktioniert nur, solange ein Administrator solche Karten erlaubt. Ist die Person schon eingewiesen, sagt der Leser das und ändert nichts.
+
+### Mehrere Personen nacheinander einweisen
+
+Bei einer Sammeleinweisung erhält 15 Minuten lang jede Person die Einweisung, die ihre Karte auflegt oder mit dem Handy einen QR-Code scannt.
+
+1. Tippen Sie auf **Verwalten** und dann auf **Sammeleinweisung**.
+2. Wählen Sie die Ressource oder eine ihrer Gruppen und tippen Sie auf **Starten**. **Sie werden dabei abgemeldet**, damit niemand den Leser in Ihrem Namen benutzt.
+3. Alle legen nacheinander ihre Karte auf. Der Leser nennt jede Person, die er eingewiesen hat. Mit dem Handy scannt man den QR-Code und bestätigt in Attraccess. Die sechsstellige Zahl neben dem Code wechselt alle 15 Sekunden und ist für alle, die sie eintippen müssen.
+4. Tippen Sie auf **Beenden**. Damit endet die Sammeleinweisung überall, auch für den QR-Code. Der Leser zeigt, wer dabei war; die Liste schließt sich nach 30 Sekunden.
+
+> [!WARNING]
+> Wer während der Sammeleinweisung eine Karte auflegt oder den Code scannt, wird ohne weitere Nachfrage eingewiesen. Bleiben Sie am Leser und beenden Sie sie, sobald alle fertig sind.
+
+Eine gleichzeitig laufende Maschinensitzung läuft weiter und lässt sich danach wie gewohnt beenden. Die Sammeleinweisung endet auch nach 15 Minuten, wenn Sie keine Einweisungen mehr geben dürfen und wenn der Leser die Verbindung zum Server verliert. Wer für dieselbe Ressource oder Gruppe eine neue startet, ersetzt die laufende.
+
+Zeigt der Bildschirm keinen QR-Code, kennt Attraccess seine eigene Webadresse nicht; ein Administrator trägt sie als **Anwendungs-URL** in den [Einstellungen](settings/overview.md) ein. Karten funktionieren auch ohne sie.
+
 ## Sitzungsdauer und Verlängern
 
 Bei einer Maschine, die [eine Dauerschätzung verlangt](resources/creating-resources.md#maximale-sitzungsdauer-und-dauerschätzung), öffnen Touch-Leser mit Firmware, die das unterstützt (Fähigkeit **sessionDuration**), nach der Projektauswahl und vor der Startanfrage, also vor allen Formularen, eine Vollbild-Eingabe. Stellen Sie Stunden und Minuten mit den Schaltflächen ein oder nutzen Sie eine Schnellauswahl. Der Bildschirm zeigt die maximale Sitzungsdauer an, falls die Maschine eine hat, und lässt keine längere Zeit zu. Er weist außerdem darauf hin, dass die Maschine spätestens nach dieser Zeit automatisch stoppt. **Abbrechen** bricht den Start ab. Das gilt auch für die Übernahme und für einen beaufsichtigten Start.
@@ -224,7 +278,7 @@ Welche Aktion verfügbar ist, hängt von Ihren Berechtigungen und dem aktuellen 
 
 | Anzeige        | Was Sie tun können                                                                                                                                                             |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Einweisung** | Sie benötigen eine Einweisung, bevor Sie diese Ressource nutzen können. Öffnen Sie die Details für weitere Hinweise und wenden Sie sich an einen berechtigten Einweiser.       |
+| **Einweisung** | Sie benötigen eine Einweisung, bevor Sie diese Ressource nutzen können. Öffnen Sie die Details, um [eine anzufragen](#eine-einweisung-anfragen).                               |
 | **Belegt**     | Eine andere Person nutzt die Maschine. Warten Sie, bis diese ihre Nutzung beendet hat.                                                                                         |
 | **Übernehmen** | Die Übernahme der laufenden Nutzung ist erlaubt. Tippen Sie auf die Schaltfläche, um die Details zu öffnen, und wählen Sie dort die Übernahme aus.                             |
 | **Gesperrt**   | Die Ressource ist wegen einer Wartung oder eines gemeldeten Problems für Sie nicht verfügbar. Wenden Sie sich an einen Wartenden oder Ressourcenverwalter für diese Ressource. |

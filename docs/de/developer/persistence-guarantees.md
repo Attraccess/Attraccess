@@ -153,7 +153,9 @@ des einen Prozesses, wie bisher.
   gestarteter Ablauf dann.
 - **Masseneinweisungen**: Sitzungen, Teilnehmende und Zähler falscher Codes liegen mit nativen TTLs in Valkey. Jede
   Person wird je Sitzung höchstens einmal eingewiesen (atomare Beitritts-Sperre; ein gleichzeitiger Beitritt wartet auf
-  den Gewinner), fünf falsche Codes je Minute zählen über alle Instanzen, und eine Sitzung endet genau einmal.
+  den Gewinner), fünf falsche Codes je Minute zählen über alle Instanzen, und eine Sitzung endet genau einmal. Eine am
+  Leser selbst gestartete Sitzung endet mit der Verbindung dieses Lesers; eine im Web gestartete verliert nur den Leser,
+  und ihr QR-Code gilt weiter.
 - **Aufsichtsanfragen**: Offene Anfragen liegen in Valkey. Genehmigen, Ablehnen, Ablauf, Abbruch durch die anfragende
   Person, Abbruch am Leser und Abschluss per Karte nehmen die Anfrage in einem atomaren Schritt aus den offenen, sodass
   eine Anfrage höchstens einmal endet und höchstens eine Sitzung startet. Eine Leser-Anfrage je Person ist eine atomare

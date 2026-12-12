@@ -46,6 +46,18 @@ Sie benötigen die Berechtigung **Ressourcen verwalten**, um Dokumentationen hin
 
 Jeder Benutzer kann die Dokumentation einer Ressource einsehen, indem er die [Detailseite](resources/resource-details.md) öffnet und in der Aktionsleiste auf **Dokumentation** klickt.
 
+### An einem Attractap-Touch-Leser
+
+Touch-Leser mit Firmware 2.22.0 oder neuer bieten die Dokumentation in den Details einer Ressource an, siehe [Die Anleitung lesen](attractap/using-the-reader.md#die-anleitung-lesen). Damit ein Markdown-Text auf dem kleinen Bildschirm gut lesbar ist:
+
+- **Überschriften** werden zu Kapiteln. Beginnen Sie mit den Sicherheitshinweisen.
+- **Bilder** (JPEG, PNG, WebP) lädt und verkleinert Ihr Server, je Bild bis 8 MB und 40 Megapixel. Er lädt sie nur von öffentlichen Internetadressen; ein Bild aus Ihrem internen Netz, ein SVG oder eine Animation erscheint als Beschreibung. Schreiben Sie deshalb immer eine.
+- **Tabellen** mit bis zu vier Spalten bleiben Tabellen, breitere werden zeilenweise gezeigt.
+- Etwa **60 KB** Text werden gezeigt. Den Rest bietet der Leser auf dem Handy an.
+- **URL**-Dokumentation wird als QR-Code angeboten; Webseiten und PDFs zeigt der Leser nicht.
+
+Die QR-Codes brauchen die **Anwendungs-URL** aus den [Einstellungen](settings/overview.md).
+
 ## Siehe auch
 
 - [Detailseite](resources/resource-details.md)
