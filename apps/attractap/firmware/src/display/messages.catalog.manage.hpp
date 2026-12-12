@@ -28,6 +28,8 @@ inline constexpr Entry manageCatalog[] = {
     {Message::TimeOfDay, "{0} Uhr", "{0}"},
     {Message::DayAndTime, "{0}, {1}", "{0}, {1}"},
     {Message::ShortDate, "{0} {1}.{2}", "{0} {1} {2}"},
+    // The same date in a narrow line: the English one leaves out the weekday.
+    {Message::NarrowDate, "{0} {1}.{2}", "{1} {2}"},
     {Message::Today, "Heute", "Today"},
     {Message::Yesterday, "Gestern", "Yesterday"},
     {Message::TodayInText, "heute", "today"},
@@ -60,9 +62,9 @@ inline constexpr Entry manageCatalog[] = {
     {Message::ShowMore, "Mehr anzeigen", "Show more"},
     {Message::MaintenanceReasonHeading, "Grund der Wartung", "Reason for the maintenance"},
     {Message::MaintenanceTeam, "Wartungsteam: {0}", "Maintenance team: {0}"},
-    {Message::InMaintenanceUntil, "In Wartung bis {0}", "In maintenance until {0}"},
-    {Message::InMaintenanceOverdue, "In Wartung · überfällig", "In maintenance · overdue"},
-    {Message::InMaintenanceEndOpen, "In Wartung · Ende offen", "In maintenance · end open"},
+    {Message::InMaintenanceUntil, "In Wartung bis {0}", "Maintenance until {0}"},
+    {Message::InMaintenanceOverdue, "In Wartung · überfällig", "Maintenance · overdue"},
+    {Message::InMaintenanceEndOpen, "In Wartung · Ende offen", "Maintenance · end open"},
     {Message::ReportCountOne, "1 gemeldetes Problem", "1 reported problem"},
     {Message::ReportCount, "{0} gemeldete Probleme", "{0} reported problems"},
     // Starting a maintenance.
