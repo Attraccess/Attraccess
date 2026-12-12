@@ -274,7 +274,11 @@ describe('SumUpService', () => {
 
       await callPrivate('tx1');
 
-      expect(fixture.ledgerStore.updateTransactionStatus).toHaveBeenCalledWith(10, BillingTransactionStatus.Completed);
+      expect(fixture.ledgerStore.updateTransactionStatus).toHaveBeenCalledWith(
+        10,
+        BillingTransactionStatus.Pending,
+        BillingTransactionStatus.Completed,
+      );
       expect(fixture.liveNotificationsService.notifyTransactionUpdate).toHaveBeenCalledWith(completed);
       expect(fixture.mockAuditService.record).toHaveBeenCalledWith(
         billingTransactionAuditEvent({
@@ -302,7 +306,11 @@ describe('SumUpService', () => {
       });
 
       await callPrivate('tx2');
-      expect(fixture.ledgerStore.updateTransactionStatus).toHaveBeenCalledWith(11, BillingTransactionStatus.Failed);
+      expect(fixture.ledgerStore.updateTransactionStatus).toHaveBeenCalledWith(
+        11,
+        BillingTransactionStatus.Pending,
+        BillingTransactionStatus.Failed,
+      );
     });
 
     it('keeps a transaction whose status SumUp reports unchanged', async () => {
@@ -316,6 +324,81 @@ describe('SumUpService', () => {
 
       expect(fixture.ledgerStore.updateTransactionStatus).not.toHaveBeenCalled();
       expect(fixture.liveNotificationsService.notifyTransactionUpdate).not.toHaveBeenCalled();
+    });
+  });
+
+  it('publishes nothing when another result was stored first', async () => {
+    fixture.withApiKey();
+    fixture.ledgerStore.findTransactionByExternalReference.mockResolvedValue({
+      id: 13,
+      status: BillingTransactionStatus.Pending,
+    });
+    fixture.mockTransactionsGet.mockResolvedValue({ status: 'SUCCESSFUL' });
+    fixture.ledgerStore.updateTransactionStatus.mockResolvedValue(null);
+
+    await fixture.service.handleTransactionCallback({
+      event_type: 'solo.transaction.updated' as SumupTransactionEventType,
+      payload: { client_transaction_id: 'tx13' },
+    });
+
+    expect(fixture.liveNotificationsService.notifyTransactionUpdate).not.toHaveBeenCalled();
+    expect(fixture.mockAuditService.record).not.toHaveBeenCalled();
+  });
+
+  describe('checkTopUp', () => {
+    const transaction = (status: BillingTransactionStatus) => ({
+      id: 20,
+      userId: 42,
+      amount: 2000,
+      externalReference: `${SUMUP_TOPUP_TRANSACTION_PREFIX}:tx20`,
+      status,
+    });
+
+    it('answers a stored result without asking SumUp', async () => {
+      fixture.ledgerStore.findTransactionRecord.mockResolvedValue(transaction(BillingTransactionStatus.Completed));
+      await expect(fixture.service.checkTopUp(20)).resolves.toBe(BillingTransactionStatus.Completed);
+      expect(fixture.mockTransactionsGet).not.toHaveBeenCalled();
+    });
+
+    it('asks SumUp while the top-up is pending and answers what was stored', async () => {
+      fixture.withApiKey();
+      const pending = transaction(BillingTransactionStatus.Pending);
+      const completed = transaction(BillingTransactionStatus.Completed);
+      fixture.ledgerStore.findTransactionRecord.mockResolvedValueOnce(pending).mockResolvedValueOnce(completed);
+      fixture.ledgerStore.findTransactionByExternalReference.mockResolvedValue(pending);
+      fixture.ledgerStore.updateTransactionStatus.mockResolvedValue(completed);
+      fixture.mockTransactionsGet.mockResolvedValue({ status: 'SUCCESSFUL' });
+      await expect(fixture.service.checkTopUp(20)).resolves.toBe(BillingTransactionStatus.Completed);
+    });
+
+    it('answers null for an unknown transaction', async () => {
+      fixture.ledgerStore.findTransactionRecord.mockResolvedValue(null);
+      await expect(fixture.service.checkTopUp(99)).resolves.toBeNull();
+    });
+  });
+
+  describe('hasLinkedReaders', () => {
+    it('is false without SumUp', async () => {
+      await expect(fixture.service.hasLinkedReaders()).resolves.toBe(false);
+      expect(fixture.mockReadersList).not.toHaveBeenCalled();
+    });
+
+    it('asks SumUp once a minute, and again after a pairing', async () => {
+      fixture.withApiKey();
+      fixture.mockReadersList.mockResolvedValue({ items: [] });
+      await expect(fixture.service.hasLinkedReaders()).resolves.toBe(false);
+      await expect(fixture.service.hasLinkedReaders()).resolves.toBe(false);
+      expect(fixture.mockReadersList).toHaveBeenCalledTimes(1);
+
+      await fixture.service.pairReader('abc', 'Werkstatt');
+      fixture.mockReadersList.mockResolvedValue({ items: [{ id: 'r1' }] });
+      await expect(fixture.service.hasLinkedReaders()).resolves.toBe(true);
+    });
+
+    it('takes the terminals as linked when SumUp does not answer', async () => {
+      fixture.withApiKey();
+      fixture.mockReadersList.mockRejectedValue(new Error('timeout'));
+      await expect(fixture.service.hasLinkedReaders()).resolves.toBe(true);
     });
   });
 
@@ -337,15 +420,21 @@ describe('SumUpService', () => {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         .spyOn<any, any>(fixture.service as any, 'updateTransactionStatusBySumupServer')
         .mockResolvedValue(undefined);
-      fixture.ledgerStore.updateTransactionStatus.mockImplementation(async (id: number, status: string) => ({
-        id,
-        status,
-      }));
+      fixture.ledgerStore.updateTransactionStatus.mockImplementation(
+        async (id: number, _from: string, status: string) => ({
+          id,
+          status,
+        }),
+      );
 
       await fixture.service.processPendingTransactions();
 
       expect(fixture.ledgerStore.updateTransactionStatus).toHaveBeenCalledTimes(1);
-      expect(fixture.ledgerStore.updateTransactionStatus).toHaveBeenCalledWith(1, BillingTransactionStatus.Failed);
+      expect(fixture.ledgerStore.updateTransactionStatus).toHaveBeenCalledWith(
+        1,
+        BillingTransactionStatus.Pending,
+        BillingTransactionStatus.Failed,
+      );
       expect(spyUpdate).toHaveBeenCalledWith('abc');
       expect(spyUpdate).toHaveBeenCalledTimes(1);
     });

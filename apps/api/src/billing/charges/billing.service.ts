@@ -382,6 +382,11 @@ export class BillingService {
     return this.ledger.getBalance(userId, context);
   }
 
+  /** Whether a session of the user runs whose cost is not in the balance yet. */
+  async hasRunningSession(userId: number): Promise<boolean> {
+    return this.ledgerStore.hasRunningUsageBill(userId);
+  }
+
   async getTransactionIdForUsage(usageId: number, userId: number): Promise<number | null> {
     return this.ledger.getTransactionIdForUsage(usageId, userId);
   }

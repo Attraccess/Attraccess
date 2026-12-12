@@ -241,8 +241,25 @@ export class FakeBillingLedgerStore implements BillingLedgerStore {
     return Promise.resolve(this.transactions.filter((t) => t.status === BillingTransactionStatus.Pending));
   }
 
-  updateTransactionStatus(transactionId: number, status: BillingTransactionStatus): Promise<BillingTransactionRecord> {
+  hasRunningUsageBill(userId: number): Promise<boolean> {
+    return Promise.resolve(
+      this.transactions.some(
+        (t) => t.userId === userId && t.status === BillingTransactionStatus.Pending && t.resourceUsageId != null,
+      ),
+    );
+  }
+
+  findTransactionRecord(transactionId: number): Promise<BillingTransactionRecord | null> {
+    return Promise.resolve(this.transactions.find((t) => t.id === transactionId) ?? null);
+  }
+
+  updateTransactionStatus(
+    transactionId: number,
+    from: BillingTransactionStatus,
+    status: BillingTransactionStatus,
+  ): Promise<BillingTransactionRecord | null> {
     const record = this.transactions.find((t) => t.id === transactionId) as BillingTransactionRecord;
+    if (record.status !== from) return Promise.resolve(null);
     record.status = status;
     this.applyBalance(record);
     return Promise.resolve(record);

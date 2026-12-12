@@ -34,6 +34,7 @@ import { SUMUP_CREDENTIAL_STORE, SumUpCredentialStore } from '../ports/sumup-cre
 type DeepPartial<T> = { [K in keyof T]?: T[K] extends object ? DeepPartial<T[K]> : T[K] };
 
 export const SUMUP_TOPUP_TRANSACTION_PREFIX = 'sumup_topup_transaction';
+const LINKED_READERS_TTL_MS = 60_000;
 
 @Injectable()
 export class SumUpService {
@@ -130,10 +131,30 @@ export class SumUpService {
     return response.items as unknown as SumUpReaderDto[];
   }
 
+  private linkedReaders: { hasReaders: boolean; until: number } | null = null;
+
+  /**
+   * Whether a top-up could be started at a terminal. The list comes from SumUp, so the answer is kept for a minute.
+   * When SumUp does not answer, the terminals are taken as linked: the top-up itself then reports the failure.
+   */
+  async hasLinkedReaders(): Promise<boolean> {
+    if (!(await this.getIsEnabled())) return false;
+    if (this.linkedReaders && this.linkedReaders.until > Date.now()) return this.linkedReaders.hasReaders;
+    try {
+      const hasReaders = ((await this.getReaders()) ?? []).length > 0;
+      this.linkedReaders = { hasReaders, until: Date.now() + LINKED_READERS_TTL_MS };
+      return hasReaders;
+    } catch (error) {
+      this.logger.warn(`Could not list the SumUp readers: ${(error as Error).message}`);
+      return true;
+    }
+  }
+
   async pairReader(pairingCode: string, name: string): Promise<SumUpReaderDto> {
     const sumUp = await this.getSumUp();
     const merchantCode = await this.getMerchantCode();
 
+    this.linkedReaders = null;
     try {
       return (await this.externalCallTimer.time('sumup', 'readers_create', () =>
         sumUp.readers.create(merchantCode, { pairing_code: pairingCode.toUpperCase(), name }),
@@ -148,6 +169,7 @@ export class SumUpService {
     const sumUp = await this.getSumUp();
     const merchantCode = await this.getMerchantCode();
 
+    this.linkedReaders = null;
     await this.externalCallTimer.time('sumup', 'readers_delete', async () => {
       try {
         return await sumUp.readers.delete(merchantCode, readerId);
@@ -206,27 +228,46 @@ export class SumUpService {
     this.logger.debug(
       `updateTransactionStatusBySumupServer: Updating transaction status of ${sumupTransactionId} to ${nextStatus}`,
     );
-    const updatedTransaction = await this.ledgerStore.updateTransactionStatus(transaction.id, nextStatus);
-    this.hasPendingTransactions = true;
-    bestEffortPush(
-      this.liveNotificationsService.notifyTransactionUpdate(updatedTransaction),
-      this.logger,
-      `transaction ${updatedTransaction.id}`,
-    );
-    void this.auditService.record(
-      billingTransactionAuditEvent({
-        transactionId: updatedTransaction.id,
-        userId: updatedTransaction.userId,
-        amount: updatedTransaction.amount,
-        status: updatedTransaction.status,
-        previousStatus,
-        source: 'sumup-topup',
-      }),
-    );
+    await this.moveTopUp(transaction.id, previousStatus, nextStatus);
 
     this.logger.debug(
       `updateTransactionStatusBySumupServer: Transaction status updated of ${sumupTransactionId} to ${nextStatus}`,
     );
+  }
+
+  /** Stores and publishes a new status; the webhook or poll that comes second finds it changed and does nothing. */
+  private async moveTopUp(transactionId: number, from: BillingTransactionStatus, to: BillingTransactionStatus) {
+    const updated = await this.ledgerStore.updateTransactionStatus(transactionId, from, to);
+    if (!updated) return;
+    this.hasPendingTransactions = true;
+    bestEffortPush(
+      this.liveNotificationsService.notifyTransactionUpdate(updated),
+      this.logger,
+      `transaction ${updated.id}`,
+    );
+    void this.auditService.record(
+      billingTransactionAuditEvent({
+        transactionId: updated.id,
+        userId: updated.userId,
+        amount: updated.amount,
+        status: updated.status,
+        previousStatus: from,
+        source: 'sumup-topup',
+      }),
+    );
+  }
+
+  /**
+   * The current status of a top-up somebody waits for. Reads the database first, where the webhook or a poll of
+   * another API instance may have stored it, and asks SumUp while it is still pending.
+   */
+  async checkTopUp(transactionId: number): Promise<BillingTransactionStatus | null> {
+    const transaction = await this.ledgerStore.findTransactionRecord(transactionId);
+    if (!transaction) return null;
+    const reference = transaction.externalReference?.split(':')[1];
+    if (transaction.status !== BillingTransactionStatus.Pending || !reference) return transaction.status;
+    await this.updateTransactionStatusBySumupServer(reference);
+    return (await this.ledgerStore.findTransactionRecord(transactionId))?.status ?? null;
   }
 
   @Cron(CronExpression.EVERY_30_SECONDS)
@@ -252,25 +293,7 @@ export class SumUpService {
         const transactionId = transaction.externalReference.split(':')[1];
         if (!transactionId) {
           this.logger.error(`Stored sumup transaction ID is invalid, ${transaction.externalReference}`);
-          const updatedTransaction = await this.ledgerStore.updateTransactionStatus(
-            transaction.id,
-            BillingTransactionStatus.Failed,
-          );
-          bestEffortPush(
-            this.liveNotificationsService.notifyTransactionUpdate(updatedTransaction),
-            this.logger,
-            `transaction ${updatedTransaction.id}`,
-          );
-          void this.auditService.record(
-            billingTransactionAuditEvent({
-              transactionId: updatedTransaction.id,
-              userId: updatedTransaction.userId,
-              amount: updatedTransaction.amount,
-              status: updatedTransaction.status,
-              previousStatus: BillingTransactionStatus.Pending,
-              source: 'sumup-topup',
-            }),
-          );
+          await this.moveTopUp(transaction.id, BillingTransactionStatus.Pending, BillingTransactionStatus.Failed);
           continue;
         }
 
@@ -337,7 +360,7 @@ export class SumUpService {
 
       return transaction;
     } catch (error) {
-      if (error.error.errors.detail === 'Not Found' && error.status === 404) {
+      if (error.error?.errors?.detail === 'Not Found' && error.status === 404) {
         throw new BadRequestException('READER_NOT_FOUND');
       }
 

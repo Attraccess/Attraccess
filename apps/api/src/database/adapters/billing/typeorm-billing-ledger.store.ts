@@ -327,11 +327,26 @@ export class TypeOrmBillingLedgerStore implements BillingLedgerStore {
     return rows.map(toTransactionRecord);
   }
 
+  async hasRunningUsageBill(userId: number): Promise<boolean> {
+    return this.transactions.existsBy({
+      userId,
+      status: BillingTransactionStatus.Pending,
+      resourceUsage: { endTime: IsNull() },
+    });
+  }
+
+  async findTransactionRecord(transactionId: number): Promise<BillingTransactionRecord | null> {
+    const row = await this.transactions.findOneBy({ id: transactionId });
+    return row ? toTransactionRecord(row) : null;
+  }
+
   async updateTransactionStatus(
     transactionId: number,
+    from: BillingTransactionStatus,
     status: BillingTransactionStatus,
-  ): Promise<BillingTransactionRecord> {
-    await this.transactions.update(transactionId, { status });
+  ): Promise<BillingTransactionRecord | null> {
+    const { affected } = await this.transactions.update({ id: transactionId, status: from }, { status });
+    if (!affected) return null;
     return toTransactionRecord(await this.transactions.findOneByOrFail({ id: transactionId }));
   }
 
