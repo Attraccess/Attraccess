@@ -209,6 +209,14 @@ export class InMemoryUsageSessionStore implements UsageSessionStore {
     );
   }
 
+  async findActiveSessionsOfUser(userId: number): Promise<UsageSession[]> {
+    const resourceIds = new Set(this.sessions.map((stored) => stored.resourceId));
+    return [...resourceIds]
+      .flatMap((id) => this.published(id))
+      .filter((stored) => stored.userId === userId)
+      .map((stored) => this.withRelations(stored));
+  }
+
   async countActiveSessions(resourceId: number, _context?: TransactionScope): Promise<number> {
     return this.published(resourceId).length;
   }

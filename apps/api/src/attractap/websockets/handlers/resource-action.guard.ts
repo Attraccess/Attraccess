@@ -1,6 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
+import type { UsageSessionResource } from '@attraccess/application-models';
 import { AttractapService } from '../../attractap.service';
 import { UsersService } from '../../../users-and-auth/users/users.service';
+import { ResourceUsageService } from '../../../resources/usage/sessions/resource-usage.service';
 import { AuthenticatedWebSocket, AttractapEvent, AttractapEventType } from '../websocket.types';
 import {
   ReaderAction,
@@ -29,6 +31,15 @@ const RELEASING_EVENTS: ReadonlySet<AttractapEventType> = new Set([
   AttractapEventType.LOCK_DOOR,
 ]);
 
+/**
+ * Allows the action on a machine that is not attached to the reader when the card holder's own session runs there
+ * (ATT-1569). Only ending that session accepts it: a STOP names it in `usageId`; the pages of its end forms name no
+ * session and pass 'any'.
+ */
+export interface OwnSessionElsewhere {
+  usageId: unknown;
+}
+
 @Injectable()
 export class ResourceActionGuard {
   @Inject(AttractapService)
@@ -37,11 +48,15 @@ export class ResourceActionGuard {
   @Inject(UsersService)
   private usersService: UsersService;
 
+  @Inject(ResourceUsageService)
+  private resourceUsageService: ResourceUsageService;
+
   public async validateResourceAction(
     socket: AuthenticatedWebSocket,
     resourceId: number,
     eventType: AttractapEventType,
     requestId?: number,
+    ownSessionElsewhere?: OwnSessionElsewhere | 'any',
   ): Promise<boolean> {
     const correlation = Number.isSafeInteger(requestId) && requestId > 0 ? { requestId } : {};
     // Read before any await: a READER_SESSION_ENDED arriving meanwhile must not change whom this action checks.
@@ -57,7 +72,9 @@ export class ResourceActionGuard {
       return false;
     }
 
-    const resource = reader.resources.find((resource) => resource.id === resourceId);
+    const resource =
+      reader.resources.find((resource) => resource.id === resourceId) ??
+      (await this.machineOfOwnSession(resourceId, eventType, verifiedUserId, ownSessionElsewhere));
     if (!resource) {
       await socket.sendMessage(
         new AttractapEvent(eventType, {
@@ -88,5 +105,24 @@ export class ResourceActionGuard {
     }
 
     return true;
+  }
+
+  /** The unattached machine, if this action ends the card holder's own session on it; otherwise nothing. */
+  private async machineOfOwnSession(
+    resourceId: number,
+    eventType: AttractapEventType,
+    userId: number | null,
+    elsewhere?: OwnSessionElsewhere | 'any',
+  ): Promise<UsageSessionResource | undefined> {
+    if (!elsewhere || userId == null || eventType !== AttractapEventType.STOP_RESOURCE_USAGE_SESSION) return undefined;
+    const own = (await this.resourceUsageService.getActiveSessionsForResource(resourceId)).filter(
+      (session) => session.userId === userId,
+    );
+    if (own.length === 0) return undefined;
+    if (elsewhere === 'any') return own[0].resource;
+    if (!Number.isInteger(elsewhere.usageId)) return undefined;
+    // A project switch continues the session under a new id; the reader may still name the part before it.
+    const usageId = await this.resourceUsageService.findLatestPartId(elsewhere.usageId as number);
+    return own.find((session) => session.id === usageId)?.resource;
   }
 }

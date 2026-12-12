@@ -13,7 +13,11 @@ export function registerResourceListServiceFixture() {
 
   let attractapService: { findReaderById: jest.Mock };
 
-  let resourceUsageService: { getActiveSessions: jest.Mock; canControllResource: jest.Mock };
+  let resourceUsageService: {
+    getActiveSessions: jest.Mock;
+    getActiveSessionsOfUser: jest.Mock;
+    canControllResource: jest.Mock;
+  };
 
   let resourceMaintenanceService: {
     getActiveMaintenanceResourceIds: jest.Mock;
@@ -75,6 +79,7 @@ export function registerResourceListServiceFixture() {
     resourceUsageService = {
       canControllResource: jest.fn().mockResolvedValue(false),
       getActiveSessions: jest.fn().mockResolvedValue(new Map([[10, []]])),
+      getActiveSessionsOfUser: jest.fn().mockResolvedValue([]),
     };
     resourceMaintenanceService = {
       getActiveMaintenanceResourceIds: jest.fn().mockResolvedValue(new Set()),

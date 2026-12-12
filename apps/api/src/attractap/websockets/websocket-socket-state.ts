@@ -318,6 +318,13 @@ export interface AuthenticatedWebSocket extends Omit<WebSocket, 'send'> {
     sessionDuration?: boolean;
     /** The reader can switch the project of a running session (capabilities.projectSwitch): only it is offered to. */
     projectSwitch?: boolean;
+    /**
+     * The reader shows the card holder's sessions on machines elsewhere and lists every session they may manage
+     * (capabilities.sessionOverview, 2.20.0+). Other readers get neither.
+     */
+    sessionOverview?: boolean;
+    /** The machines whose sessions elsewhere the last list for the signed-in user named: a change there resends it. */
+    sessionsElsewhereOn?: { userId: number; resourceIds: number[] };
     /** False for the BLE Bridge (capabilities.nfc): it gets no resource list. Undefined until READER_FIRMWARE_INFO. */
     nfc?: boolean;
     /**

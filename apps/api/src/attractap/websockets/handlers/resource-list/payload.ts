@@ -4,17 +4,17 @@ import {
   ResourceIntroducerType,
   ResourceType,
   SupervisionMode,
-  sessionStartOf,
 } from '@attraccess/application-models';
 import { formatUserDisplayName } from '@attraccess/shared';
 import { AttractapEvent, AttractapEventType, AuthenticatedWebSocket } from '../../websocket.types';
 import { getSessionCapacity } from '../../../../resources/usage/sessions/active-usage';
-import { extensionCap } from '../../../../resources/usage/session-duration/session-duration.rules';
 import { isMaintenanceLicensed } from '../../../../resources/maintenances/maintenance-license';
 import { deriveResourceStatus } from '../../../../resources/status/resource-status';
 import type { ResourceListService } from './resource-list.service';
+import { OwnSessionsElsewhere } from './own-sessions-elsewhere';
+import { ReaderSessionSource, toReaderSession } from './reader-session';
 
-interface ResourceListServiceResourceListPayloadContext {
+export interface ResourceListServiceResourceListPayloadContext {
   resourceListRevision: ResourceListService['resourceListRevision'];
   attractapService: ResourceListService['attractapService'];
   resourceIntroducersService: ResourceListService['resourceIntroducersService'];
@@ -31,71 +31,7 @@ interface ResourceListServiceResourceListPayloadContext {
   listVisibility: ResourceListService['listVisibility'];
   logger: ResourceListService['logger'];
 }
-/** What the reader's session list reads of a running usage session. */
-interface ReaderSessionSource {
-  id: number;
-  userId: number;
-  startTime: Date;
-  sessionStartTime?: Date | null;
-  projectId?: number | null;
-  project?: { name: string } | null;
-  previousUsageId?: number | null;
-  autoEndAt?: Date | null;
-  maxAutoEndAt?: Date | null;
-  /** Always loaded for the active sessions the reader lists. */
-  user?: { username: string; firstName?: string | null; lastName?: string | null } | null;
-  supervisorUser?: { username: string; firstName?: string | null; lastName?: string | null } | null;
-}
-
-/**
- * The automatic end as the reader needs it (capabilities.sessionDuration). The seconds are relative to the moment the
- * list is built, so a reader without a wall clock still counts down; `autoEndAt` with its zone offset gives the
- * local "stops at" time. `extendLimitInSeconds` is how far the end can be pushed: the machine's maximum, or the
- * 30 day limit when it has none (`hasMaxSessionTime` tells which).
- */
-function readerAutoEnd(session: ReaderSessionSource, offsetMinutes: (at: Date) => number, now: Date) {
-  if (!session.autoEndAt) return {};
-  const seconds = (at: Date) => Math.max(0, Math.floor((at.getTime() - now.getTime()) / 1000));
-  return {
-    autoEndAt: session.autoEndAt.toISOString(),
-    autoEndUtcOffsetMinutes: offsetMinutes(session.autoEndAt),
-    autoEndInSeconds: seconds(session.autoEndAt),
-    hasMaxSessionTime: session.maxAutoEndAt != null,
-    extendLimitInSeconds: seconds(
-      extensionCap({
-        startTime: session.startTime,
-        sessionStartTime: session.sessionStartTime,
-        maxAutoEndAt: session.maxAutoEndAt ?? null,
-      }),
-    ),
-  };
-}
-
-function toReaderSession(session: ReaderSessionSource, offsetMinutes: (at: Date) => number, now = new Date()) {
-  // After a project switch the reader keeps showing since when the machine has been in use.
-  const startedAt = sessionStartOf(session);
-  return {
-    id: session.id,
-    user: {
-      username: session.user.username,
-      displayName: formatUserDisplayName(session.user),
-    },
-    startTime: startedAt.toISOString(),
-    // Offset (minutes east of UTC) of the reader's time zone for this
-    // specific instant, so the reader can render local wall-clock time without
-    // a tz database. Computed per-timestamp, so it stays DST-correct.
-    startTimeUtcOffsetMinutes: offsetMinutes(startedAt),
-    ...(session.supervisorUser
-      ? {
-          supervisorUsername: session.supervisorUser.username,
-          supervisorDisplayName: formatUserDisplayName(session.supervisorUser),
-        }
-      : {}),
-    ...readerAutoEnd(session, offsetMinutes, now),
-  };
-}
-
-type ReaderSession = ReturnType<typeof toReaderSession>;
+type ReaderSession = ReturnType<typeof toReaderSession> & { canManage?: boolean };
 
 /** Readers list at most this many sessions (firmware MAX_LISTED_SESSIONS); activeSessionCount stays exact. */
 export const MAX_LISTED_READER_SESSIONS = 16;
@@ -105,9 +41,13 @@ function listedReaderSessions(
   sessions: ReaderSessionSource[],
   offsetMinutes: (at: Date) => number,
   own?: ReaderSessionSource,
+  mayManage?: (session: ReaderSessionSource) => boolean,
 ): ReaderSession[] {
   const ordered = own ? [own, ...sessions.filter((session) => session !== own)] : sessions;
-  return ordered.slice(0, MAX_LISTED_READER_SESSIONS).map((session) => toReaderSession(session, offsetMinutes));
+  return ordered.slice(0, MAX_LISTED_READER_SESSIONS).map((session) => ({
+    ...toReaderSession(session, offsetMinutes),
+    ...(mayManage?.(session) ? { canManage: true } : {}),
+  }));
 }
 
 /**
@@ -151,11 +91,19 @@ export async function sendResourceListToSockets(
 
   const attachedResources = [...reader.resources].sort((a, b) => a.name.localeCompare(b.name));
 
+  const elsewhere = new OwnSessionsElsewhere(
+    context,
+    new Set(attachedResources.map((resource) => resource.id)),
+    offsetMinutes,
+  );
+
   // Matched against every attached resource: a rename can move a resource into or out of the listed ones.
   const resourceIdsToMatch = onlyIfResourceMatches?.resourceIds;
   if (resourceIdsToMatch?.size) {
     if (!attachedResources.some((resource) => resourceIdsToMatch.has(resource.id))) {
-      return;
+      // A machine elsewhere only concerns the connections whose card holder uses or used it.
+      sockets = await elsewhere.affectedSockets(sockets, resourceIdsToMatch);
+      if (sockets.length === 0) return;
     }
   }
 
@@ -230,14 +178,14 @@ export async function sendResourceListToSockets(
   };
   // Share the expensive list queries, but never share one user's access with
   // another socket. Reuse the existing authorization cache/retraining rules.
-  // Keyed by the user and whether their reader can switch projects: only such a reader is offered the switch.
+  // Keyed by the user and what their reader can do: only a reader that offers a function gets the fields for it.
   const payloadsByUser = new Map<
     string,
     Promise<typeof resourceListPayload & { authenticatedUsername: string; authenticatedDisplayName: string }>
   >();
   // Asked once per list, and only when somebody is signed in. A changed license reaches readers with their next list.
   let maintenanceLicense: Promise<boolean> | undefined;
-  const forUser = async (userId: number, offersProjectSwitch: boolean) => {
+  const forUser = async (userId: number, offersProjectSwitch: boolean, showsOverview: boolean) => {
     const user = await context.usersService.findOne({ id: userId });
     if (!user) return { ...resourceListPayload, authenticatedUsername: '', authenticatedDisplayName: '' };
     const permissions = await context.rbacService.getEffectivePermissions(userId);
@@ -262,6 +210,20 @@ export async function sendResourceListToSockets(
         const ownUsageSession = own ? toReaderSession(own, offsetMinutes) : null;
         const canManageResource = permissions.has('resources.update');
         const canManageMaintenance = maintenanceManagedResourceIds.has(resource.id);
+        const othersUseIt = activeSessions.some((session) => session.userId !== userId);
+        // The "Other sessions" entry of a shared machine stays visible while nobody uses it.
+        const isShared = showsOverview && getSessionCapacity(resource, activeSessions.length).maxParallelSessions > 1;
+        // Same rule endSession applies to ending somebody else's chosen session. Only looked up where it matters, so
+        // idle single-session resources cost no extra query per card.
+        const maintains =
+          canManageResource ||
+          ((othersUseIt || isShared) &&
+            (await context.resourceIntroducersService.canMaintain(resource.id, userId, true)));
+        // Per session, because the supervisor of a supervised session may end that one and no other.
+        const mayManage = showsOverview
+          ? (session: ReaderSessionSource) =>
+              session.userId !== userId && (maintains || session.supervisorUserId === userId)
+          : undefined;
         // The web's "Report a problem" rule: licensed, the machine visible, and not somebody who manages the
         // maintenance anyway.
         const canRequestMaintenance = visibleIds.has(resource.id) && !canManageMaintenance;
@@ -273,9 +235,10 @@ export async function sendResourceListToSockets(
           // At limit 1 this is today's single session; with several sessions the caller's own comes first.
           activeUsageSession: ownUsageSession ?? base.activeUsageSession,
           ownUsageSession,
-          activeUsageSessions: own
-            ? listedReaderSessions(activeSessions, offsetMinutes, own)
-            : base.activeUsageSessions,
+          activeUsageSessions:
+            own || mayManage
+              ? listedReaderSessions(activeSessions, offsetMinutes, own, mayManage)
+              : base.activeUsageSessions,
           canStart: base.canStart && !own,
           hasIntroduction,
           canManageMaintenance,
@@ -284,12 +247,8 @@ export async function sendResourceListToSockets(
           askMaintenanceCheckOnEnd: canRequestMaintenance && resources[index].askMaintenanceCheckOnSessionEnd,
           isIntroducer: (introducersByResourceId.get(resource.id) ?? []).some((role) => role.userId === userId),
           canManageResource,
-          // Same rule endSession applies to ending somebody else's chosen session. Only looked up while
-          // someone else's session runs, so idle resources cost no extra query per card.
-          canEndOtherSessions:
-            canManageResource ||
-            (activeSessions.some((session) => session.userId !== userId) &&
-              (await context.resourceIntroducersService.canMaintain(resource.id, userId, true))),
+          canEndOtherSessions: canManageResource || (othersUseIt && maintains),
+          ...(showsOverview ? { canManageSessions: maintains } : {}),
           requiresSupervisor:
             resource.supervisionMode === SupervisionMode.SUPERVISION_REQUIRED ||
             (resource.supervisionMode === SupervisionMode.SUPERVISION_ALLOWED && !hasIntroduction),
@@ -300,6 +259,9 @@ export async function sendResourceListToSockets(
       ...resourceListPayload,
       authenticatedUsername: user.username,
       authenticatedDisplayName: formatUserDisplayName(user),
+      ...(showsOverview
+        ? { sessionsElsewhere: await elsewhere.payloadFor(user, permissions, maintenanceLicensed) }
+        : {}),
       resources: personalized,
     };
   };
@@ -307,11 +269,15 @@ export async function sendResourceListToSockets(
     sockets.map(async (socket) => {
       const userId = socket.state.verifiedUserId;
       const offersProjectSwitch = socket.state.projectSwitch === true;
-      const key = `${userId}:${offersProjectSwitch}`;
-      if (userId != null && !payloadsByUser.has(key)) payloadsByUser.set(key, forUser(userId, offersProjectSwitch));
+      const showsOverview = socket.state.sessionOverview === true;
+      const key = `${userId}:${offersProjectSwitch}:${showsOverview}`;
+      if (userId != null && !payloadsByUser.has(key)) {
+        payloadsByUser.set(key, forUser(userId, offersProjectSwitch, showsOverview));
+      }
       const payload = userId == null ? resourceListPayload : await payloadsByUser.get(key);
       // A different card may have been presented while the queries were pending.
       if (socket.state.verifiedUserId !== userId) return;
+      if (userId != null && showsOverview) await elsewhere.remember(socket, userId);
       const resourceListResponse = new AttractapEvent(AttractapEventType.RESOURCE_LIST, payload);
       // Counts only: the payload names the logged-in user and every resource.
       const { revision, resources } = payload;

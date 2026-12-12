@@ -522,6 +522,7 @@ export class AttractapSessionHandler {
         resourceId,
         AttractapEventType.STOP_RESOURCE_USAGE_SESSION,
         data.payload?.requestId,
+        { usageId },
       ))
     ) {
       return;

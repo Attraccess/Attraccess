@@ -32,6 +32,7 @@ export interface UsageSessionResource {
   maxSessionDurationMinutes?: number | null;
   requireSessionDurationEstimate?: boolean;
   defaultSessionDurationEstimateMinutes?: number | null;
+  askMaintenanceCheckOnSessionEnd?: boolean;
   allowTakeOver?: boolean;
   supervisionMode?: SupervisionMode;
   separateUnlockAndUnlatch?: boolean | null;

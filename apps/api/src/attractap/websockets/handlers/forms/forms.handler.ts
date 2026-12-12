@@ -3,6 +3,7 @@ import { FormFieldType, ResourceFormAction } from '@attraccess/application-model
 import { AttractapService } from '../../../attractap.service';
 import { ResourceFormsService } from '../../../../resources/forms/forms.service';
 import { FormSubmissionRequestDto } from '../../../../resources/forms/dto/form-submission-request.dto';
+import { ResourceUsageService } from '../../../../resources/usage/sessions/resource-usage.service';
 import { ResourceActionGuard } from '../resource-action.guard';
 import { ReaderFormImages } from './reader-form-images.service';
 import { hostReason } from '../../../../plugin-system/reader-ui/host-texts';
@@ -46,8 +47,23 @@ export class AttractapFormsHandler {
   @Inject(ResourceActionGuard)
   private resourceActionGuard: ResourceActionGuard;
 
+  @Inject(ResourceUsageService)
+  private resourceUsageService: ResourceUsageService;
+
   @Inject(ReaderFormImages)
   private readerImages: ReaderFormImages;
+
+  /** End forms may also belong to the card holder's own session on a machine elsewhere (ATT-1569). */
+  private mayFillForm(socket: AuthenticatedWebSocket, resourceId: number, action: ResourceFormAction) {
+    const elsewhere = action === ResourceFormAction.END ? 'any' : undefined;
+    return this.resourceActionGuard.validateResourceAction(
+      socket,
+      resourceId,
+      formGateEvent(action),
+      undefined,
+      elsewhere,
+    );
+  }
 
   private formDraftKey(resourceId: number, action: ResourceFormAction): string {
     return `${resourceId}:${action}`;
@@ -159,8 +175,10 @@ export class AttractapFormsHandler {
     let resourceName: string | undefined;
     try {
       const reader = socket.readerId ? await this.attractapService.findReaderById(socket.readerId) : null;
-      const resource = reader?.resources?.find((item) => item.id === resourceId);
-      resourceName = resource?.name;
+      const attached = reader?.resources?.find((item) => item.id === resourceId);
+      // An end form of the card holder's own session on a machine elsewhere.
+      resourceName =
+        attached?.name ?? (await this.resourceUsageService.getActiveSession(resourceId))?.resource?.name ?? undefined;
     } catch (error) {
       this.logger.debug(`Failed to resolve resource name for form request: ${(error as Error).message}`);
     }
@@ -180,11 +198,7 @@ export class AttractapFormsHandler {
   public async handleResourceUsageFormGetFields(socket: AuthenticatedWebSocket, data: AttractapEvent['data']) {
     const { resourceId, action, formId, offset, limit } = data.payload as ResourceUsageFormGetFieldsPayload;
 
-    if (
-      !(await this.resourceActionGuard.validateResourceAction(socket, resourceId, formGateEvent(action)))
-    ) {
-      return;
-    }
+    if (!(await this.mayFillForm(socket, resourceId, action))) return;
 
     const imageFields = await this.readerImages.supports(socket);
     const { totalFieldCount, fields } = await this.resourceFormsService.getFieldsWindow(
@@ -227,11 +241,7 @@ export class AttractapFormsHandler {
     // Answers belong to the user who gave them: a new login while they are checked must not inherit them.
     const userId = socket.state.verifiedUserId;
 
-    if (
-      !(await this.resourceActionGuard.validateResourceAction(socket, resourceId, formGateEvent(action)))
-    ) {
-      return;
-    }
+    if (!(await this.mayFillForm(socket, resourceId, action))) return;
 
     const where = { resourceId, action, formId };
     const form = (await this.resourceFormsService.getFormsForAction(resourceId, action)).find(
