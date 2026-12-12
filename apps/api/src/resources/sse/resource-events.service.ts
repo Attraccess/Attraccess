@@ -139,6 +139,11 @@ export class ResourceEventsService implements OnModuleInit, OnModuleDestroy {
     this.emitQueues.set(resourceId, next);
   }
 
+  /** Hands an event to the viewers of a resource as it is; nothing to read, nobody to wait for. */
+  publishToResource(resourceId: number, data: object): void {
+    this.emitToResource(resourceId, data);
+  }
+
   private emitToResource(resourceId: number, data: object): void {
     const subject = this.resourceSubjects.get(resourceId);
     if (!subject) return;

@@ -186,6 +186,54 @@ describe('ResourceActivityVisibilityService', () => {
     });
   });
 
+  describe('a card a reader refused', () => {
+    const denied = {
+      data: {
+        eventType: 'release_denied',
+        resourceId: MACHINE,
+        reason: 'no_introduction',
+        origin: 'reader',
+        userId: 10,
+        userName: 'Ada Lovelace',
+        at: '2026-12-12T10:00:00.000Z',
+      },
+    };
+
+    it('shows full access the user and the name', () => {
+      const { service } = setup('introduced');
+      expect(service.viewLiveEvent(denied, 'full', 77)).toBe(denied);
+    });
+
+    it('shows anonymous viewers why and where, never whom', () => {
+      const { service } = setup('introduced');
+      expect(service.viewLiveEvent(denied, 'anonymous', 77)).toEqual({
+        data: {
+          eventType: 'release_denied',
+          resourceId: MACHINE,
+          reason: 'no_introduction',
+          origin: 'reader',
+          at: '2026-12-12T10:00:00.000Z',
+        },
+      });
+    });
+
+    it('shows nothing to viewers without access, except the person whose card it was', () => {
+      const { service } = setup('introduced');
+      expect(service.viewLiveEvent(denied, 'none', 77)).toBeNull();
+      expect(service.viewLiveEvent(denied, 'none', 10)).toBe(denied);
+      expect(service.viewLiveEvent(denied, 'anonymous', 10)).toBe(denied);
+    });
+
+    it('shows an unknown card without any user', () => {
+      const { service } = setup('introduced');
+      const unknown = {
+        data: { eventType: 'release_denied', resourceId: MACHINE, reason: 'unknown_card', origin: 'reader', at: 'x' },
+      };
+      expect(service.viewLiveEvent(unknown, 'anonymous', 77)?.data).toEqual(unknown.data);
+      expect(service.viewLiveEvent(unknown, 'none', 77)).toBeNull();
+    });
+  });
+
   describe('events about a session ending or changing hands', () => {
     const ended = { data: { eventType: 'ended', resourceId: MACHINE, inUse: false, ownerUserId: 10 } };
     const takenOver = { data: { eventType: 'taken_over', resourceId: MACHINE, inUse: true, ownerUserId: 10 } };

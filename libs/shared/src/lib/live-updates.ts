@@ -4,7 +4,7 @@ export type LiveSubscription =
   /** The logs of all flows of a resource. */
   | { topic: 'flow-logs'; resourceId: number }
   | {
-      topic: 'billing' | 'messaging' | 'notifications' | 'supervision' | 'mass-introduction';
+      topic: 'billing' | 'messaging' | 'notifications' | 'supervision' | 'mass-introduction' | 'resources-status';
       resourceId?: never;
       identifier?: never;
     }

@@ -21,7 +21,13 @@ const LIVE_EVENT_ANONYMOUS_KEYS = new Set([
   'status',
   'previousStatus',
   'reason',
+  // A denied card: why and where, never whom (`userId` and `userName` stay with full access and the person themselves).
+  'origin',
+  'at',
 ]);
+
+/** The live event type of a card a reader refused. */
+export const RELEASE_DENIED_LIVE_EVENT_TYPE = 'release_denied';
 
 /**
  * - `full`: may see who uses the machine and the session details.
@@ -161,6 +167,8 @@ export class ResourceActivityVisibilityService {
     const data = event.data as { usage?: UsageSession; keepalive?: unknown; [key: string]: unknown };
     if ('keepalive' in data) return event;
     if (access === 'full' || (data.usage && data.usage.userId === viewerId)) return event;
+    // A refused card belongs to the person who held it: they hear it, with their own name, whatever they may see.
+    if (data['eventType'] === RELEASE_DENIED_LIVE_EVENT_TYPE && data['userId'] === viewerId) return event;
     // Ended and taken-over events carry no usage, only the session owner's id: that owner still hears the change.
     if (access === 'none' && data['ownerUserId'] !== viewerId) return null;
     const resourceId = data.usage?.resourceId ?? data['resourceId'];
