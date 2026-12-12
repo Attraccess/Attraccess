@@ -61,7 +61,7 @@ export class MatterStateReadService {
     try {
       return await this.reads.node(target.nodeId);
     } catch (error) {
-      if (isGone(error)) throw new Error(DEVICE_GONE);
+      if (isGone(error)) throw new Error(DEVICE_GONE, { cause: error });
       if (error instanceof HttpException) return null;
       throw error;
     }
