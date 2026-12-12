@@ -198,6 +198,9 @@ describe('reader UI against an isolated real API and the desktop simulator', () 
     const current = await db.getRepository(Attractap).findOneByOrFail({ id: reader.id });
     current.firmware.capabilities.ui = ui;
     await db.getRepository(Attractap).save(current);
+    // The connected reader's own report wins over the stored one.
+    const slots = socket().state.uiSlots;
+    if (slots) slots.capabilities = ui as typeof slots.capabilities;
   };
 
   it('allow starts the session with no extra step', async () => {
