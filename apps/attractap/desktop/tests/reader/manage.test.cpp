@@ -48,6 +48,9 @@ void ReaderWorkflow::testManage()
     click("Verwalten");
     // A permission that goes away takes the screen and the button away.
     machine.manager = false; machine.list();
+    assert(machine.shows("Nicht mehr möglich"));
+    display.capture(output, "manage-05-no-longer-allowed");
+    click("OK");
     assert(Display::isActive(&Display::resourceDetailsScreen) && !machine.visible("Verwalten"));
     machine.manager = true; machine.maintenances.clear(); machine.list();
 

@@ -90,6 +90,10 @@ FormsScreen Display::formsScreen;
 ProjectSelectScreen Display::projectSelectScreen;
 ProjectChangeModeScreen Display::projectChangeModeScreen;
 ManageScreen Display::manageScreen;
+ManageListScreen Display::manageListScreen;
+ManageTextScreen Display::manageTextScreen;
+ManageQuestionScreen Display::manageQuestionScreen;
+MaintenanceStartScreen Display::maintenanceStartScreen;
 DurationInputScreen Display::durationInputScreen;
 ExtendSessionScreen Display::extendSessionScreen;
 #ifdef DEMO_MODE

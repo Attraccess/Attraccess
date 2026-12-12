@@ -1,0 +1,216 @@
+#include "manage-fixture.hpp"
+
+// The reason and expected end of a maintenance, starting and finishing one at the reader (ATT-1567).
+
+void ReaderWorkflow::testMaintenanceCard()
+{
+    ManageFixture machine(*this);
+    machine.authenticate();
+    machine.manager = false;
+    machine.maintenances = {{7, "Spindellager defekt, Ersatzteil ist bestellt.", machine.at(13, 10), machine.at(16, 0)}};
+
+    // Signed out: the list and the lock screen of the machine.
+    machine.list(false);
+    assert(machine.shows("In Wartung bis 16:00"));
+    display.capture(output, "card-01-list-signed-out");
+    click("CNC-Fräse");
+    assert(Display::isActive(&Display::lockscreen));
+    assert(machine.shows("In Wartung bis 16:00") && machine.shows("In Wartung") && machine.shows("16:00 Uhr"));
+    display.capture(output, "card-02-lock-screen");
+    // A card on the lock screen leaves with the maintenance.
+    const auto maintenance = machine.maintenances;
+    machine.maintenances.clear(); machine.list(false);
+    assert(!machine.shows("In Wartung"));
+    machine.maintenances = maintenance; machine.list(false);
+    assert(machine.shows("In Wartung"));
+    click(LV_SYMBOL_LEFT);
+
+    // A worker: the card, who maintains the machine, and "Report a problem".
+    login(false); machine.list();
+    assert(machine.shows("In Wartung bis 16:00") && machine.shows("Gesperrt"));
+    display.capture(output, "card-03-list-worker");
+    click("CNC-Fräse");
+    assert(machine.visible("Spindellager defekt, Ersatzteil ist bestellt.") && machine.visible("13:10"));
+    assert(machine.visible("Wartungsteam: Anna Beispiel, Bernd Beispiel") && machine.visible("Problem melden"));
+    assert(!machine.visible("Ressource verwenden"));
+    display.capture(output, "card-04-worker");
+    machine.answerDetails();
+
+    // Somebody who maintains it keeps the buttons to use it and needs no names.
+    machine.manager = true; machine.list();
+    assert(machine.visible("Ressource verwenden") && !machine.shows("Wartungsteam: Anna Beispiel, Bernd Beispiel"));
+    display.capture(output, "card-05-maintainer");
+    machine.manager = false;
+
+    // It never ends on its own: past the expected end it is overdue.
+    machine.maintenances = {{8, "Spindellager defekt, Ersatzteil ist bestellt.", machine.at(9, 0, -2), machine.at(18, 0, -1)}};
+    machine.list();
+    assert(machine.visible("Überfällig"));
+    display.capture(output, "card-06-overdue");
+    machine.answerDetails();
+
+    machine.maintenances = {{9, "", machine.at(13, 10), 0}};
+    machine.list();
+    assert(machine.visible("Kein Grund angegeben") && machine.visible("Noch offen") && !machine.shows("Mehr anzeigen"));
+    display.capture(output, "card-07-nothing-given");
+    machine.answerDetails();
+
+    const std::string full = "Spindellager defekt: starkes Schleifgeräusch ab 8.000 U/min, Werkstück löst sich. Ersatzteil ist bestellt "
+                             "und kommt voraussichtlich am Dienstag. Bitte die Maschine nicht einschalten und die Haube geschlossen "
+                             "lassen. Fragen gerne an Anna.";
+    machine.maintenances = {{10, full, machine.at(13, 10), machine.at(12, 0, 3)}};
+    machine.list();
+    assert(machine.visible("Mehr anzeigen"));
+    display.capture(output, "card-08-long-reason");
+    // The details are still loading: the full text follows.
+    click("Mehr anzeigen");
+    assert(Display::isActive(&Display::manageTextScreen) && !machine.shows(full.c_str()));
+    machine.answerDetails();
+    assert(machine.shows("Grund der Wartung") && machine.shows(full.c_str()));
+    display.capture(output, "card-09-full-reason");
+    click(LV_SYMBOL_LEFT);
+    assert(Display::isActive(&Display::resourceDetailsScreen));
+
+    // Two maintenances read as one; together with a fault there are two cards.
+    machine.maintenances = {{11, "Spindellager defekt", machine.at(13, 10), machine.at(16, 0)}, {12, "Filterwechsel", machine.at(8, 0), machine.at(18, 0)}};
+    machine.faults = {{5, "Absaugung", "Kein Signal seit 12:40", machine.at(12, 40)}};
+    machine.list();
+    assert(machine.visible("Spindellager defekt\nFilterwechsel") && machine.visible("08:00") && machine.visible("18:00 Uhr"));
+    assert(machine.visible("Außer Betrieb") && machine.visible("Absaugung: Kein Signal seit 12:40") && !machine.shows("Als gesund markieren"));
+    display.capture(output, "card-10-two-and-a-fault");
+    machine.answerDetails();
+    assert(!machine.shows("Als gesund markieren"));
+
+    // An older server sends neither reason nor end: today's red text.
+    machine.supported = false; machine.authenticate(); machine.list();
+    assert(!machine.shows("Voraussichtlich bis"));
+    display.capture(output, "card-11-older-server");
+    machine.supported = true; machine.authenticate();
+    machine.signOut();
+}
+
+void ReaderWorkflow::testMaintenanceStart()
+{
+    ManageFixture machine(*this);
+    machine.openMachine();
+    const auto open = [&] { click("Verwalten"); click("Wartung starten"); };
+    open();
+    assert(Display::isActive(&Display::maintenanceStartScreen) && machine.shows("Eigener Text"));
+    display.capture(output, "start-01-empty");
+    click("Abbrechen");
+    assert(Display::isActive(&Display::manageScreen));
+
+    // A pick fills the field; a second tap empties it.
+    click("Wartung starten");
+    click("Defekt");
+    assert(Display::maintenanceStartScreen.reason() == "Defekt");
+    display.capture(output, "start-02-picked");
+    click("Defekt");
+    assert(Display::maintenanceStartScreen.reason().empty());
+    click(LV_SYMBOL_KEYBOARD);
+    assert(Display::isActive(&Display::maintenanceReasonScreen) && machine.shows("Grund der Wartung"));
+    Display::maintenanceReasonScreen.setText("Spindellager defekt");
+    display.capture(output, "start-03-typing");
+    click("Übernehmen");
+    click("4 Std.");
+    display.capture(output, "start-04-filled");
+
+    // A lost answer: the input stays, and the retry sends the same again.
+    const auto before = server.count("START_MAINTENANCE");
+    click("Jetzt starten");
+    assert(server.count("START_MAINTENANCE") == before + 1 && machine.shows("Wartung wird gestartet"));
+    display.capture(output, "start-05-sending");
+    hostAdvanceMillis(21000); pump();
+    assert(machine.shows(LV_SYMBOL_WARNING " Fehlgeschlagen – erneut tippen") && Display::maintenanceStartScreen.reason() == "Spindellager defekt");
+    display.capture(output, "start-06-failed");
+    click("Jetzt starten");
+    JsonDocument payload(machine.sent("START_MAINTENANCE")["data"]["payload"]);
+    assert(payload["reason"] == "Spindellager defekt" && payload["expectedDurationMinutes"] == 240 && !payload["reportId"].is<uint32_t>());
+    machine.answer("START_MAINTENANCE", "\"success\":true");
+    display.capture(output, "start-07-started");
+    assert(machine.shows("Wartung gestartet") && machine.shows("CNC-Fräse"));
+    machine.maintenances = {{20, "Spindellager defekt", machine.at(14, 32), machine.at(18, 30)}};
+    machine.list();
+    clearStatus();
+    assert(Display::isActive(&Display::resourceDetailsScreen) && machine.visible("18:30 Uhr"));
+    machine.answerDetails();
+
+    // Without any input, while somebody uses the machine.
+    machine.maintenances.clear(); machine.otherUser = "Kim Sommer"; machine.list();
+    open();
+    assert(machine.shows("Kim Sommer nutzt sie gerade. Sitzung läuft weiter."));
+    display.capture(output, "start-08-in-use");
+    click("Jetzt starten");
+    payload = machine.sent("START_MAINTENANCE")["data"]["payload"];
+    assert(payload["reason"].isNull() && payload["expectedDurationMinutes"].isNull());
+    // Somebody was faster.
+    machine.refuse("START_MAINTENANCE", "MAINTENANCE_ALREADY_ACTIVE");
+    assert(machine.shows("Schon in Wartung"));
+    display.capture(output, "start-09-already");
+    click("OK");
+    assert(Display::isActive(&Display::resourceDetailsScreen));
+    open();
+    click("Jetzt starten");
+    machine.refuse("START_MAINTENANCE", "MAINTENANCE_NOT_ALLOWED");
+    assert(machine.shows("Nicht mehr möglich"));
+    click("OK");
+
+    // Signing out while the request runs: a late answer changes nothing.
+    open();
+    click("Jetzt starten");
+    machine.answer("START_MAINTENANCE", "\"success\":true");
+    clearStatus();
+    machine.signOut();
+}
+
+void ReaderWorkflow::testMaintenanceFinish()
+{
+    ManageFixture machine(*this);
+    machine.maintenances = {{30, "Spindellager defekt", machine.at(14, 32), machine.at(18, 30)}};
+    machine.openMachine();
+    // The tile before the details are here: they are loaded first.
+    click("Verwalten"); click("Wartung beenden");
+    assert(Display::isActive(&Display::manageListScreen));
+    machine.answerDetails();
+    assert(machine.shows("Wartung beenden?") && machine.shows("Spindellager defekt") && machine.shows("Danach können alle die Maschine wieder nutzen."));
+    display.capture(output, "finish-01-question");
+    click("Abbrechen");
+    assert(Display::isActive(&Display::manageScreen));
+    machine.openReports = 2; machine.list();
+    click("Wartung beenden");
+    if (Display::isActive(&Display::manageListScreen)) machine.answerDetails();
+    assert(machine.shows("2 gemeldete Probleme sind noch offen."));
+    display.capture(output, "finish-02-open-reports");
+    click("Beenden");
+    assert(machine.sent("FINISH_MAINTENANCE")["data"]["payload"]["maintenanceId"] == 30);
+    machine.refuse("FINISH_MAINTENANCE", "REQUEST_FAILED");
+    assert(machine.shows(LV_SYMBOL_WARNING " Erneut tippen"));
+    display.capture(output, "finish-03-failed");
+    click("Beenden");
+    machine.answer("FINISH_MAINTENANCE", "\"success\":true,\"activeMaintenances\":0,\"remainingFaults\":0");
+    assert(machine.shows("Wartung beendet") && machine.shows("CNC-Fräse ist wieder frei."));
+    display.capture(output, "finish-04-finished");
+    machine.maintenances.clear(); machine.openReports = 0; machine.list();
+    clearStatus();
+
+    // Two active: pick one. A fault keeps the machine blocked.
+    machine.maintenances = {{31, "Spindellager defekt", machine.at(14, 32), machine.at(18, 30)}, {32, "Filterwechsel alle 100 Std.", machine.at(13, 10), 0}};
+    machine.faults = {{5, "Absaugung", "Kein Signal", machine.at(12, 40)}};
+    machine.list(); machine.answerDetails();
+    click("Verwalten"); click("Wartung beenden");
+    assert(machine.shows("Welche Wartung beenden?") && machine.shows("Seit 14:32 · bis 18:30") && machine.shows("Seit 13:10 · Ende offen"));
+    display.capture(output, "finish-05-pick");
+    click("Filterwechsel alle 100 Std.");
+    assert(machine.shows("Die Maschine bleibt gesperrt: Absaugung meldet eine Störung."));
+    display.capture(output, "finish-06-fault");
+    click("Abbrechen");
+    assert(machine.shows("Welche Wartung beenden?"));
+    click("Filterwechsel alle 100 Std.");
+    click("Beenden");
+    assert(machine.sent("FINISH_MAINTENANCE")["data"]["payload"]["maintenanceId"] == 32);
+    machine.refuse("FINISH_MAINTENANCE", "MAINTENANCE_ALREADY_FINISHED");
+    assert(machine.shows("Schon beendet"));
+    display.capture(output, "finish-07-already");
+    click("OK");
+    machine.signOut();
+}

@@ -77,6 +77,12 @@ int main(int argc, char **argv)
         ReaderWorkflow workflow(argc > 2 ? argv[2] : "");
         workflow.boot();
         workflow.testManage();
+        workflow.testMaintenanceCard();
+        workflow.testMaintenanceStart();
+        workflow.testMaintenanceFinish();
+        workflow.testReports();
+        workflow.testFaults();
+        workflow.testManageSessions();
         std::filesystem::remove_all(workflow.storage);
         std::cout << "PASS ATT-1567 maintenance at the reader\n";
         return 0;

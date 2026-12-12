@@ -158,5 +158,67 @@ struct ManageFixture
     JsonDocument sent(const char *type) const { return reader.server.last(type); }
     bool shows(const char *text) const { return label(lv_screen_active(), text) != nullptr; }
     bool visible(const char *text) const { auto *found = label(lv_screen_active(), text); return found && lv_obj_is_visible(found); }
+    // A row is tapped through its second line: LVGL writes its dots into a first line that is too long.
+    void tapRow(const char *secondLine)
+    {
+        lv_obj_t *row = requireLabel(lv_screen_active(), secondLine);
+        while (row && !lv_obj_has_flag(row, LV_OBJ_FLAG_CLICKABLE)) row = lv_obj_get_parent(row);
+        assert(row && row != lv_screen_active());
+        lv_obj_send_event(row, LV_EVENT_CLICKED, nullptr);
+        reader.pump();
+    }
     void capture(const char *picture) { reader.display.capture(reader.output, picture); }
+
+    // The loaded maintenances and faults, as the server answers them.
+    void answerDetails()
+    {
+        JsonDocument doc;
+        doc["resourceId"] = 1;
+        doc["requestId"] = reader.requestIdOf("MAINTENANCE_DETAILS");
+        doc["success"] = true;
+        auto active = doc["maintenances"].to<JsonArray>();
+        for (const auto &entry : maintenances) {
+            auto item = active.add<JsonObject>();
+            item["id"] = entry.id; item["reason"] = entry.reason;
+            item["startTime"] = iso(entry.start); item["startTimeUtcOffsetMinutes"] = utcOffsetMinutes;
+            if (entry.end) { item["endTime"] = iso(entry.end); item["endTimeUtcOffsetMinutes"] = utcOffsetMinutes; }
+            item["overdue"] = entry.end != 0 && entry.end <= time(nullptr);
+        }
+        auto list = doc["faults"].to<JsonArray>();
+        for (const auto &fault : faults) {
+            auto item = list.add<JsonObject>();
+            item["id"] = fault.id; item["text"] = fault.text(); item["name"] = fault.name;
+            item["reportedAt"] = iso(fault.reportedAt); item["reportedAtUtcOffsetMinutes"] = utcOffsetMinutes;
+        }
+        std::string payload; serializeJson(doc, payload);
+        reader.server.push("MAINTENANCE_DETAILS", payload);
+        reader.pump();
+    }
+
+    struct Report { uint32_t id; std::string text, reporter; time_t createdAt; };
+    std::string json(const Report &report) const
+    {
+        JsonDocument doc;
+        doc["id"] = report.id; doc["text"] = report.text; doc["reporter"] = report.reporter;
+        doc["createdAt"] = iso(report.createdAt); doc["createdAtUtcOffsetMinutes"] = utcOffsetMinutes;
+        std::string text; serializeJson(doc, text); return text;
+    }
+    void answerReports(const std::vector<Report> &reports, uint32_t page = 1, uint32_t total = 0)
+    {
+        std::string rows;
+        for (const auto &report : reports) rows += (rows.empty() ? "" : ",") + json(report);
+        answer("MAINTENANCE_REPORTS", "\"success\":true,\"page\":" + std::to_string(page) + ",\"limit\":4,\"total\":" +
+                                          std::to_string(total ? total : reports.size()) + ",\"reports\":[" + rows + "]");
+    }
+    void answerReport(const Report &report) { answer("MAINTENANCE_REPORT", "\"success\":true,\"report\":" + json(report)); }
+
+    // Ends the login and forgets the machine's state, for the next journey.
+    void signOut()
+    {
+        reader.clearStatus();
+        reader.click("Abmelden");
+        maintenances.clear(); faults.clear(); openReports = 0; manager = licensed = supported = true;
+        ownSession = false; otherUser.clear(); activeSessions = 1; doorFirst = true;
+        list(false);
+    }
 };

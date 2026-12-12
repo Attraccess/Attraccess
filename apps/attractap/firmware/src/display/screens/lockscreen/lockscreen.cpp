@@ -4,6 +4,8 @@
 #include "../../fonts/attractap_fonts.hpp"
 #include "../../theme.hpp"
 #include "../../shared/headerButton.hpp"
+#include "../../shared/maintenanceCard.hpp"
+#include "../../shared/maintenanceText.hpp"
 #include "../../shared/wallClockText.hpp"
 #include "../../shared/sessionOccupancy.hpp"
 #include "../../images/lockscreen_background_image.hpp"
@@ -176,6 +178,7 @@ void Lockscreen::updateWallClock()
     lv_obj_set_flag(this->signInPromptLabel, LV_OBJ_FLAG_HIDDEN, now.valid);
     lv_obj_set_flag(this->clockContainer, LV_OBJ_FLAG_HIDDEN, !now.valid);
     lv_obj_set_flag(this->cardPrompt, LV_OBJ_FLAG_HIDDEN, !now.valid);
+    this->updateUsageInfo(); // a maintenance becomes overdue
     if (!now.valid)
     {
         return;
@@ -239,6 +242,7 @@ void Lockscreen::setUsageInfo(bool hasActiveUsage, const char *username, bool is
 {
     this->storeUsage(hasActiveUsage, username, API::deriveResourceStatus(isUnderMaintenance, !isHealthy, hasActiveUsage));
     this->multiSession = false;
+    this->maintenance = {};
 
     this->updateUsageInfo();
     // Resource details are applied before navigating to this cached screen.
@@ -253,6 +257,7 @@ void Lockscreen::setUsageInfo(const API::ResourceBrief &resource)
     this->storeUsage(resource.hasActiveUsage,
                     resource.activeUserDisplayName[0] != '\0' ? resource.activeUserDisplayName : resource.activeUser,
                     API::statusOf(resource));
+    this->maintenance = resource.maintenance;
     this->multiSession = resource.isMultiSession();
     if (this->multiSession)
     {
@@ -288,7 +293,9 @@ void Lockscreen::updateUsageInfo()
     }
     if (this->status == API::ResourceStatus::Maintenance)
     {
-        FirmwareI18n::setLabel(this->usageInfoLabel, FirmwareI18n::Message::UnderMaintenance);
+        FirmwareI18n::setLabel(this->usageInfoLabel, this->maintenance.count
+                                                           ? MaintenanceText::statusLine(this->maintenance)
+                                                           : FirmwareI18n::Text(FirmwareI18n::Message::UnderMaintenance));
         lv_obj_set_style_text_color(this->usageInfoLabel, DisplayTheme::warning(), LV_PART_MAIN | LV_STATE_DEFAULT);
     }
     else if (this->status == API::ResourceStatus::OutOfOrder)
@@ -314,9 +321,27 @@ void Lockscreen::updateUsageInfo()
         FirmwareI18n::setLabel(this->usageInfoLabel, FirmwareI18n::Message::Available);
         lv_obj_set_style_text_color(this->usageInfoLabel, DisplayTheme::success(), LV_PART_MAIN | LV_STATE_DEFAULT);
     }
+    this->updateMaintenanceCard();
     // Core status always wins: a plugin only replaces "Available". An unchanged plugin status stays as built.
     this->coreStatusShown = blocked || !occupancyText.empty() || (!this->multiSession && this->hasActiveUsage);
     this->patchPluginStatus();
+}
+
+void Lockscreen::updateMaintenanceCard()
+{
+    const bool shown = this->status == API::ResourceStatus::Maintenance && this->maintenance.count > 0;
+    const std::string contents = shown ? MaintenanceCard::contents(this->maintenance) : std::string();
+    if (contents != this->maintenanceCardShown)
+    {
+        if (this->maintenanceCard) lv_obj_delete(this->maintenanceCard);
+        this->maintenanceCard = shown ? MaintenanceCard::create(this->screen, this->maintenance, 2, false) : nullptr;
+        this->maintenanceCardShown = contents;
+        // The progress of a card check covers it too.
+        if (this->maintenanceCard) lv_obj_move_to_index(this->maintenanceCard, 0);
+    }
+    // Below the clock, or below the sign-in sentence that stands there while the time is unknown.
+    if (this->maintenanceCard)
+        lv_obj_align(this->maintenanceCard, LV_ALIGN_TOP_MID, 0, (WallClock::now().valid ? 212 : 260) - lv_obj_get_style_pad_top(this->screen, LV_PART_MAIN));
 }
 
 // Same rule as the resource list row: one text or badge from the plugin replaces the core line "Available"; it
@@ -371,6 +396,8 @@ void Lockscreen::destroy()
     this->clockTimeLabel = nullptr;
     this->clockDateLabel = nullptr;
     this->cardPrompt = nullptr;
+    this->maintenanceCard = nullptr;
+    this->maintenanceCardShown.clear();
     this->pluginStatus = nullptr;
     this->pluginStamp = 0;
 }

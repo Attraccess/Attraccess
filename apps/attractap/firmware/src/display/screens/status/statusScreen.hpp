@@ -45,6 +45,7 @@ public:
         std::function<void()> onButton;
         FirmwareI18n::Text secondaryLabel;
         std::function<void()> onSecondary;
+        int32_t messageLines = 1; // Success only: the other kinds have room for three
         uint32_t autoReturnMs = 0; // 0: only the button leaves
         // Called when the screen is done; set by Display to return to the origin.
         std::function<void()> onDismiss;

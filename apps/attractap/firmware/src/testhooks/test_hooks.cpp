@@ -437,6 +437,13 @@ namespace TestHooks
             doc["windowMinFree"] = windowMinFree.load();
             doc["windowMinLargest"] = windowMinLargest.load();
             doc["psramFree"] = heap_caps_get_free_size(MALLOC_CAP_SPIRAM);
+            lv_lock();
+            lv_mem_monitor_t pool;
+            lv_mem_monitor(&pool);
+            lv_unlock();
+            doc["lvglFree"] = pool.free_size;
+            doc["lvglLargest"] = pool.free_biggest_size;
+            doc["lvglMaxUsed"] = pool.max_used;
             if (topic == "system.heap.reset")
             {
                 windowMinFree = UINT32_MAX;

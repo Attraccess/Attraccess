@@ -5,6 +5,7 @@
 #include "../../ui/ui_slots.hpp"
 #include "../../images/logo_40h.hpp"
 #include "../../images/lockscreen_background_image.hpp"
+#include "../../shared/maintenanceText.hpp"
 #include "../../shared/wallClockText.hpp"
 #include "../../shared/sessionOccupancy.hpp"
 
@@ -85,9 +86,9 @@ void ResourceListScreen::renderRows() {
     shownClockMinute = -2;
     updateClockHeader();
     const auto scroll = lv_obj_get_scroll_y(resourceContainer);
+    rowStatusCount = 0;
     lv_obj_clean(resourceContainer);
     actionButtons.clear();
-    rowStatusCount = 0;
     for (uint16_t i = 0; i < cachedResourceList.count; ++i) addResourceListItem(cachedResourceList.items[i]);
     lv_obj_update_layout(resourceContainer);
     lv_obj_scroll_to_y(resourceContainer, scroll, LV_ANIM_OFF);
@@ -123,6 +124,7 @@ void ResourceListScreen::addResourceListItem(const API::ResourceBrief &resource)
     lv_obj_set_height(name, 26);
     lv_obj_align(name, LV_ALIGN_TOP_LEFT, 0, 0);
     FirmwareI18n::Text status = FirmwareI18n::Text::literal(resource.description) /* i18n-data: Server-supplied resource/user/introducer name, description, health reason or flow caption; preserve exact contents. */;
+    bool openReports = false;
     const bool multi = resource.isMultiSession();
     const bool accessMatches = username == cachedResourceList.authenticatedUsername;
     const bool ownsUsage = signedIn && resource.isOwnedBy(username, accessMatches && resource.accessKnown);
@@ -130,15 +132,22 @@ void ResourceListScreen::addResourceListItem(const API::ResourceBrief &resource)
     const API::ResourceStatus coreStatus = API::statusOf(resource);
     const bool blocked = coreStatus == API::ResourceStatus::Maintenance || coreStatus == API::ResourceStatus::OutOfOrder;
     const auto occupancy = multi && !blocked ? SessionOccupancy::caption(resource, ownsUsage) : FirmwareI18n::Text();
-    if (coreStatus == API::ResourceStatus::Maintenance) status = FirmwareI18n::Message::UnderMaintenance;
+    if (coreStatus == API::ResourceStatus::Maintenance) status = resource.maintenance.count
+        ? MaintenanceText::statusLine(resource.maintenance, signedIn)
+        : FirmwareI18n::Text(FirmwareI18n::Message::UnderMaintenance);
     else if (coreStatus == API::ResourceStatus::OutOfOrder) status = FirmwareI18n::Message::OutOfOrder;
     else if (!occupancy.empty()) status = occupancy;
     else if (!multi && resource.hasActiveUsage) status = ownsUsage
         ? FirmwareI18n::Text(FirmwareI18n::Message::InUseByYou)
         : FirmwareI18n::Text::format(FirmwareI18n::Message::InUseBy, {FirmwareI18n::Text::literal(resource.activeUser) /* i18n-data: Server-supplied resource/user/introducer name, description, health reason or flow caption; preserve exact contents. */});
     else if (signedIn && resource.accessKnown && !resource.hasIntroduction && !resource.requiresSupervisor && !resource.isIntroducer && !resource.canManageResource) status = FirmwareI18n::Message::IntroductionRequired;
+    // Only for somebody who may handle them (ATT-1567); they take the place of the description or "Available".
+    else if (signedIn && accessMatches && resource.maintenanceManagement.licensed && resource.maintenanceManagement.openReports > 0) {
+        status = MaintenanceText::reportCount(resource.maintenanceManagement.openReports);
+        openReports = true;
+    }
     else if (status.empty()) status = FirmwareI18n::Message::Available;
-    auto *description = text(details, status, &attractap_font_montserrat_latin1_14, DisplayTheme::muted());
+    auto *description = text(details, status, &attractap_font_montserrat_latin1_14, openReports ? DisplayTheme::warning() : DisplayTheme::muted());
     lv_obj_set_height(description, 18);
     lv_obj_align(description, LV_ALIGN_BOTTOM_LEFT, 0, 0);
     // The users of a parallel machine, cut to whole names that fit the line. Call it once the row has its final
@@ -154,7 +163,7 @@ void ResourceListScreen::addResourceListItem(const API::ResourceBrief &resource)
         // Core status always wins; a plugin only gets the line that would show the description or "Available".
         RowStatus &row = rowStatus[rowStatusCount++];
         row = RowStatus{resource.id, details, description, nullptr,
-            resource.hasActiveUsage || coreStatus != API::ResourceStatus::Free ||
+            openReports || resource.hasActiveUsage || coreStatus != API::ResourceStatus::Free ||
             (signedIn && resource.accessKnown && !resource.hasIntroduction && !resource.requiresSupervisor && !resource.isIntroducer && !resource.canManageResource), 0};
         patchRowStatus(row);
     }
@@ -287,6 +296,7 @@ void ResourceListScreen::updateClockHeader() {
     const auto minute = WallClockText::minuteKey(now);
     if (minute == shownClockMinute) return;
     shownClockMinute = minute;
+    refreshMaintenanceLines();
     const bool showClock = username.empty() && now.valid;
     lv_obj_set_flag(logo, LV_OBJ_FLAG_HIDDEN, !username.empty() || showClock);
     lv_obj_set_flag(clockHeader, LV_OBJ_FLAG_HIDDEN, !showClock);
@@ -294,6 +304,17 @@ void ResourceListScreen::updateClockHeader() {
     FirmwareI18n::setDynamicLabel(clockTime, WallClockText::clock(now).c_str()) /* i18n-data: Numeric wall-clock time; date words use catalog messages. */;
     FirmwareI18n::setLabel(clockWeekday, WallClockText::weekday(now));
     FirmwareI18n::setLabel(clockDate, WallClockText::date(now, true));
+}
+
+// A maintenance becomes overdue, and "until 16:00" becomes a date, without a new list.
+void ResourceListScreen::refreshMaintenanceLines() {
+    for (uint16_t i = 0; i < cachedResourceList.count; ++i) {
+        const auto &resource = cachedResourceList.items[i];
+        if (!resource.maintenance.count || API::statusOf(resource) != API::ResourceStatus::Maintenance) continue;
+        for (uint16_t row = 0; row < rowStatusCount; ++row)
+            if (rowStatus[row].id == resource.id)
+                FirmwareI18n::setLabel(rowStatus[row].description, MaintenanceText::statusLine(resource.maintenance, !username.empty()));
+    }
 }
 
 void ResourceListScreen::loop() {
@@ -309,6 +330,7 @@ void ResourceListScreen::destroy() {
     if (screen) lv_obj_delete(screen);
     screen = logo = loginContainer = resourceContainer = footer = nullptr;
     clockHeader = clockTime = clockWeekday = clockDate = nullptr;
+    rowStatusCount = 0;
     sessionHeader.detach();
     overlay.detach();
 }

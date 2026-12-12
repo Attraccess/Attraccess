@@ -225,6 +225,15 @@ void Application::setupErrorCallbacks()
 void Application::setupActionCallbacks()
 {
 #ifdef HAS_LVGL_DISPLAY
+  this->api.setMaintenanceAnswerCallback([this](const API::MaintenanceAnswer &answer) {
+    struct Payload { Application *self; API::MaintenanceAnswer answer; };
+    Display::asyncCall([](void *data) {
+      auto *payload = static_cast<Payload *>(data);
+      payload->self->handleMaintenanceAnswer(payload->answer);
+      delete payload;
+    }, new Payload{this, answer});
+  });
+
   // Action results: the completion, billing or failure screen, or the error on the button.
   this->api.setActionResultCallback([this](const API::ActionResult &result) {
     struct Payload { Application *self; API::ActionResult result; };

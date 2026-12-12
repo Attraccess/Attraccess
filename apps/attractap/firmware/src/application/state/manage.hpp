@@ -19,6 +19,28 @@ struct ManageRequest
 };
 ManageRequest manageRequest;
 
+// Maintenances and faults of the selected resource one by one; the list only has them as one text. Loaded in the
+// background for a signed-in person.
+struct ManageDetails
+{
+    uint32_t resourceId = 0;
+    std::string basis; // the list entry they belong to
+    bool loaded = false;
+    uint32_t requestId = 0; // 0: none is running
+    uint32_t requestedAt = 0;
+    std::vector<API::ActiveMaintenance> maintenances;
+    std::vector<API::ResourceFault> faults;
+};
+ManageDetails manageDetails;
+
+// The problem report on screen, also while a maintenance is started from it; id 0: none.
+API::MaintenanceReport manageReport;
+std::function<void()> manageReportBack;
+bool manageReportInMaintenance = false;
+
+// "Manage" was opened by somebody who may manage the maintenance here.
+bool manageOpenedAsMaintainer = false;
+
 // The tiles show ages, which change without a new list.
 uint32_t manageTilesRefreshedAt = 0;
 #endif
