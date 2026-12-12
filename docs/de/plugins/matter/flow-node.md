@@ -165,7 +165,7 @@ bevor Attraccess das Schloss zum ersten Mal beobachtet hat, starten nie einen Fl
 ## Matter device health changed
 
 Startet einen Flow, wenn sich der Zustand eines Geräts ändert: bei **Jede Änderung** oder wenn er **zu einem von**
-den gewählten Zuständen wird (**Erreichbar**, **Schläft**, **Veraltet**, **Nicht erreichbar**, **Störung**).
+den gewählten Zuständen wechselt (**Erreichbar**, **Schläft**, **Veraltet**, **Nicht erreichbar**, **Störung**).
 
 Er startet bei einem Wechsel zwischen zwei bekannten Zuständen. „Unbekannt“ startet nie einen Flow und wird beim
 Vergleich übersprungen. Nichts startet, wenn der Sidecar getrennt ist oder das Gerät über Attraccess entfernt wird.
@@ -340,7 +340,7 @@ Wählen Sie die Grenzen zwischen der Leistung, die die Maschine im Leerlauf zieh
 
 ### Benachrichtigen, wenn ein Gerät nicht erreichbar ist
 
-**Matter device health changed** mit **Wird zu einem von**: **Nicht erreichbar** → ein Knoten, der benachrichtigt, zum
+**Matter device health changed** mit **Wechselt zu einem von**: **Nicht erreichbar** → ein Knoten, der benachrichtigt, zum
 Beispiel mit dem Text `{{matter.deviceName}} ist seit {{matter.since}} nicht erreichbar`.
 
 ## Berechtigungen

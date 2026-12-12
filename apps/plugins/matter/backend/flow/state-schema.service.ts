@@ -132,7 +132,13 @@ export class MatterStateSchemaService {
 
   private async addPart(kind: Exclude<MatterNodeKind, 'health'>, draft: Draft, config: Config, live: LiveNode) {
     const parts = offeredParts(kind, live);
-    draft.properties.endpointId = partProperty(parts, kind === 'event' ? PART_TEXTS.event : PART_TEXTS.state);
+    const texts = kind === 'event' ? PART_TEXTS.event : PART_TEXTS.state;
+    if (parts.length === 0) {
+      // Said at the device, the choice to change: there is no part to choose.
+      Object.assign(draft.properties.nodeId as object, described(DEVICE, texts.none));
+      return;
+    }
+    draft.properties.endpointId = partProperty(parts, texts.description);
     // The editor fills in a preselected part without asking for the schema again: count it as chosen, so its values
     // show at once.
     const endpointId = endpointIdOf(config) ?? defaultPart(parts)?.endpointId;
@@ -281,7 +287,7 @@ function addHealthFields(draft: Draft, config: Config): void {
     ...titled(START_WHEN_TITLE),
     oneOf: [
       { const: 'any', ...titled(ANY_CHANGE) },
-      { const: 'becomes', ...titled({ en: 'Becomes one of', de: 'Wird zu einem von' }) },
+      { const: 'becomes', ...titled({ en: 'Becomes one of', de: 'Wechselt zu einem von' }) },
     ],
     default: 'any',
     refreshesSchema: true,

@@ -94,7 +94,10 @@ export function startFields(config: Config, offered: ValueRef, unit: Unit | null
       offered,
       unit,
       { en: 'Limit', de: 'Grenze' },
-      { en: 'The flow starts once per crossing.', de: 'Der Flow startet einmal pro Überschreitung der Grenze.' },
+      {
+        en: 'The flow starts once per crossing.',
+        de: `Der Flow startet einmal pro ${when === 'above' ? 'Überschreitung' : 'Unterschreitung'} der Grenze.`,
+      },
     );
     required.push('limit');
     properties.hysteresis = {
@@ -139,7 +142,7 @@ export function waitFields(config: Config, offered: ValueRef, unit: Unit | null)
       default: conditionChoices(offered)[0],
     },
     ...(isNumber
-      ? { limit: limitProperty(offered, unit, { en: 'Value', de: 'Wert' }, { en: '', de: '' }) }
+      ? { limit: limitProperty(offered, unit, { en: 'Compare with', de: 'Vergleichswert' }, { en: '', de: '' }) }
       : { equals: equalsProperty(offered) }),
   };
   return { properties, required: ['condition', isNumber ? 'limit' : 'equals'] };

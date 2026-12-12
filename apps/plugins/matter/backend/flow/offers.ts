@@ -106,12 +106,8 @@ export function defaultPart(parts: readonly Part[]): Part | null {
   return parts.length === 1 ? parts[0] : null;
 }
 
-export const partProperty = (
-  parts: readonly Part[],
-  texts: { description: Text; none: Text },
-): Record<string, unknown> => {
+export const partProperty = (parts: readonly Part[], description: Text): Record<string, unknown> => {
   const fallback = defaultPart(parts);
-  const description = parts.length === 0 ? texts.none : texts.description;
   return {
     type: 'integer',
     title: PART.en,

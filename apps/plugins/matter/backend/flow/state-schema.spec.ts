@@ -119,9 +119,10 @@ describe('settings of the Matter state and event nodes', () => {
     ]);
     expect(consts(properties.only)).toEqual(expect.arrayContaining(['any', 'lockJammed']));
     expect(await fieldsOf('event', { ...LOCK, event: 'doorLock.lockUserChange' })).not.toContain('only');
-    const none = (await schema('event', { nodeId: '12' })).properties.endpointId;
-    expect(none.oneOf).toEqual([]);
-    expect(none.description).toContain('no events');
+    // A device without any says so itself: there is no part to choose, also not one left over from another device.
+    const none = (await schema('event', { nodeId: '12', endpointId: 1 })).properties;
+    expect(Object.keys(none)).toEqual(['nodeId']);
+    expect(none.nodeId.description).toContain('no events');
   });
 
   it('asks a health node for a device and its states only', async () => {
