@@ -1698,6 +1698,7 @@ Plugins wie der Kern aussehen und sich verhalten, statt eigene Kopien mitzubring
 | `HelpPopover`                                           | „?“-Button mit optionalen Details; die wesentliche Hilfe steht sichtbar daneben   |
 | `LabeledSwitch`, `PasswordInput`                        | Schalter mit Beschriftung, Passwortfeld mit Anzeigen/Verbergen                    |
 | `EmptyState`, `TableDataLoadingIndicator`, `PageHeader` | Leere Listen, zentrierte Ladeanzeige, Seitenkopf mit Aktionen                     |
+| `QrScanner`, `QrScannerModal`                           | Einen QR-Code mit der Kamera scannen, in der Seite oder in einem Dialog           |
 | `DateTimeDisplay`, `useDateTimeFormatter`               | Datum und Uhrzeit nach den Einstellungen des Benutzers                            |
 | `ModuleNotLicensed`                                     | Seite oder Bereich ohne Lizenzmodul: was fehlt und was zu tun ist                 |
 
@@ -1715,6 +1716,23 @@ setze `data-title-text` auf sein Kind mit dem Namen
 (`<span><span data-title-text>{name}</span><Chip/></span>`): Die Leiste kürzt dann
 nur den Namen und lässt den Chip sichtbar. Halte außerdem Seitenleisten-Beschriftungen kurz: Auf dem Handy
 zeigt das Menü **Mehr** sie unter einer Kachel in höchstens zwei Zeilen.
+
+QR-Codes scannst du mit `QrScannerModal` (oder `QrScanner` innerhalb einer Seite).
+Er zeigt die Kamera, lässt den Benutzer eine auswählen und umrandet jeden Code im
+Bild. `findProblem` gibt null für einen brauchbaren Code zurück (grüner Rahmen, dann
+`onScan`), sonst in wenigen Worten den Grund (roter Rahmen mit diesem Text; das
+Scannen geht weiter).
+
+```tsx
+<QrScannerModal
+  isOpen={isOpen}
+  onOpenChange={setOpen}
+  title={t('scan.title')}
+  findProblem={(text) => (isSetupCode(text) ? null : t('scan.wrongCode'))}
+  fallbackHint={t('scan.typeInstead')}
+  onScan={(text) => setCode(text)}
+/>
+```
 
 Verwende `StatusDialog` für kurze Hinweise und Bestätigungen. Nur `error` zeigt
 eine rote (Danger-)Aktionsschaltfläche, alle anderen Status eine primäre. Escape

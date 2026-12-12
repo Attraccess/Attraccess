@@ -70,10 +70,12 @@ Wer die Maschine betreut, bekommt einen zweiten Bereich. Er beginnt mit **Handlu
 Dort steht zum Beispiel:
 
 - Sitzungen können nicht starten oder ein abgerechneter Zähler ist nicht eingerichtet
-- die Ressource hat keine Zähler, oder die Betriebszeiterfassung ist nicht eingerichtet oder wartet noch auf Signale
+- die Betriebszeiterfassung ist eingerichtet, wartet aber noch auf ihr erstes Signal
 - ein Zustandseintrag der Maschine ist **Ungesund**, mit **Als gesund markieren**
 - offene [Wartungsanfragen](resources/maintenance.md#wartungsanfragen), Wartungen in den nächsten 7 Tagen und fällige Wartungspläne
 - von Plugins gemeldete Probleme, zum Beispiel ein nicht erreichbarer [WAGO-Controller](plugins/wago/diagnostics.md) oder ein nicht erreichbares [Shelly-](plugins/shelly/overview.md#auf-der-ressourcenseite) oder [Matter-Gerät](plugins/matter/overview.md#auf-der-ressourcenseite)
+
+Zähler und Betriebszeiterfassung sind optional. Fehlen sie, erscheint hier kein Eintrag.
 
 Darunter liegen die Kacheln. Welche Sie sehen, hängt von Ihren Rechten ab:
 

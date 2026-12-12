@@ -54,7 +54,7 @@ export function useMetersSection({ resourceId }: ResourceSlotContext): SectionSt
       link: { label: t('meters.link'), href: flowsHref },
     },
     [
-      ...meterAttention({ meters, reasons }, { t, flowsHref }),
+      ...meterAttention(reasons, { t, flowsHref }),
       ...(reportsStatus ? meteringStatusAttention({ reasons, status: status?.meters ?? [] }, { t, flowsHref }) : []),
     ],
   );

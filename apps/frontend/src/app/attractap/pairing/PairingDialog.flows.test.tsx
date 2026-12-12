@@ -27,16 +27,12 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => {
     useTranslations: () => ({ t }),
     useDateTimeFormatter: () => (value: string) => `at ${value}`,
     AlertStatusIcon: () => null,
+    QrScannerModal: () => null,
     StandardModal: ({ children, isOpen }: { children: () => React.ReactNode; isOpen: boolean }) =>
       isOpen ? <div>{children()}</div> : null,
   };
 });
 vi.mock('../../../components/toastProvider', () => ({ useToastMessage: () => ({ success: vi.fn(), error: vi.fn() }) }));
-vi.mock('../../resourceOverview/toolbar/scanner', () => ({
-  ResourceScanner: ({ children }: { children: (open: () => void) => React.ReactNode }) => (
-    <>{children(() => undefined)}</>
-  ),
-}));
 
 const waiting = {
   id: 'p1',

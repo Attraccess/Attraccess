@@ -1,8 +1,7 @@
-import { Button, StatusAlert } from '@attraccess/plugins-frontend-ui';
+import { Button, QrScanner, StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { Description, FieldError, Input, Label, TextField } from '@heroui/react';
 import { useState } from 'react';
 import { useMatterTranslations } from '../i18n';
-import { CameraScanner } from './CameraScanner';
 import { ImageUpload } from './ImageUpload';
 import { setupCodeFromScan } from './qrDecode';
 import { parseSetupCode } from './setupCode';
@@ -83,7 +82,13 @@ export function CodeEntryStep({
           </Button>
         ))}
       </div>
-      {source === 'camera' && <CameraScanner onScan={received} />}
+      {source === 'camera' && (
+        <QrScanner
+          onScan={received}
+          findProblem={(text) => (parseSetupCode(setupCodeFromScan(text)).ok ? null : t('commissioning.camera.wrong'))}
+          fallbackHint={t('commissioning.camera.fallback')}
+        />
+      )}
       {source === 'image' && <ImageUpload onScan={received} />}
       <TextField
         value={value}

@@ -38,7 +38,10 @@ const mocks = vi.hoisted(() => ({
   resolve: vi.fn(),
   resolveOptions: { current: undefined as undefined | Record<string, (value: unknown) => unknown> },
   toast: { success: vi.fn(), error: vi.fn() },
-  onDetected: { current: undefined as undefined | ((raw: string) => boolean) },
+  scanner: {
+    current: undefined as
+      undefined | { isOpen: boolean; findProblem: (raw: string) => string | null; onScan: (raw: string) => void },
+  },
   pairingOptions: { current: undefined as unknown },
   invalidateQueries: vi.fn(() => Promise.resolve()),
   readers: { current: [] as unknown[] },
@@ -82,6 +85,10 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => {
     useTranslations: () => ({ t }),
     useDateTimeFormatter: () => (value: string) => `at ${value}`,
     AlertStatusIcon: () => null,
+    QrScannerModal: (props: NonNullable<typeof mocks.scanner.current>) => {
+      mocks.scanner.current = props;
+      return null;
+    },
     StandardModal: ({ children, isOpen }: { children: () => React.ReactNode; isOpen: boolean }) =>
       isOpen ? <div>{children()}</div> : null,
   };
@@ -93,19 +100,6 @@ vi.mock('../../../components/select', () => ({
     return null;
   },
 }));
-vi.mock('../../resourceOverview/toolbar/scanner', () => ({
-  ResourceScanner: ({
-    children,
-    onDetected,
-  }: {
-    children: (open: () => void) => React.ReactNode;
-    onDetected: (raw: string) => boolean;
-  }) => {
-    mocks.onDetected.current = onDetected;
-    return <>{children(() => undefined)}</>;
-  },
-}));
-
 function setSecureContext(value: boolean) {
   Object.defineProperty(window, 'isSecureContext', { value, configurable: true });
 }
@@ -185,17 +179,14 @@ describe('PairingDialog', () => {
 
     it('fills the code from a scanned link', () => {
       open({ pairingId: 'p1' });
-      let handled = false;
-      act(() => {
-        handled = mocks.onDetected.current?.('https://att.example/?enroll=K7P3XQ') ?? false;
-      });
-      expect(handled).toBe(true);
+      expect(mocks.scanner.current?.isOpen).toBe(false);
+      fireEvent.click(screen.getByRole('button', { name: /scan/i }));
+      expect(mocks.scanner.current?.isOpen).toBe(true);
+      expect(mocks.scanner.current?.findProblem('https://att.example/resources')).toBe('Not a reader code');
+      const link = 'https://att.example/?enroll=K7P3XQ';
+      expect(mocks.scanner.current?.findProblem(link)).toBeNull();
+      act(() => mocks.scanner.current?.onScan(link));
       expect(document.querySelector('[data-cy="attractap-pairing-code-input"]')).toHaveValue('K7P-3XQ');
-      let other = true;
-      act(() => {
-        other = mocks.onDetected.current?.('https://att.example/resources') ?? true;
-      });
-      expect(other).toBe(false);
     });
   });
 

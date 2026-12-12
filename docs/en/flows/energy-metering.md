@@ -58,7 +58,7 @@ Each meter's name and rate are captured when a session starts. Later name or rat
 
 A billed cumulative meter must have a complete start and collection definition before a session can begin. A tracking-only meter's start failure does not block resource usage; that meter is skipped for the session. An unavailable final reading allows the session and base bill to finish, leaving that meter's charge **pending**. Operators can retry collection or waive the charge. A retry must return a stored reading with **Observed at** equal to the session's end timestamp; a current counter could include idle use and is rejected. A later session, reset, or an accepted idle increase makes the old charge unrecoverable; it can then only be waived. Successful retries create correction transactions without changing the original bill.
 
-A billed meter that no flow measures blocks the resource: its [detail page](resources/resource-details.md) shows **Cannot start**, and **Needs attention** links to the fix. It also lists a resource that has no meter yet.
+A billed meter that no flow measures blocks the resource: its [detail page](resources/resource-details.md) shows **Cannot start**, and **Needs attention** links to the fix.
 
 ## Meters on shared machines
 

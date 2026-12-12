@@ -35,15 +35,15 @@ describe('OperatingDurationCard', () => {
     });
   });
 
-  it('explains unavailable operating data once, while retaining a real zero session duration', () => {
+  it('shows no notice when tracking is not set up, as it is optional, and keeps a real zero session duration', () => {
     render(<OperatingDurationCard resourceId={11} />);
-    expect(screen.getAllByText(/Configure operating and idle signals in Flows/)).toHaveLength(1);
-    expect(screen.getByText('Tracking not configured')).toBeInTheDocument();
+    expect(screen.queryByText(/Configure operating and idle signals in Flows/)).not.toBeInTheDocument();
+    expect(screen.queryByText('Tracking not configured')).not.toBeInTheDocument();
     expect(useOperatingDuration).toHaveBeenCalledTimes(1);
     expect(screen.getAllByText('Unavailable')).toHaveLength(2);
     // machine hours with a session and person hours
     expect(screen.getAllByText('0:00:00')).toHaveLength(2);
-    expect(screen.getByRole('link')).toHaveAttribute('href', '/resources/11/flows');
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
 
   it('distinguishes configured signals awaiting their first interval from missing setup', () => {
@@ -51,16 +51,17 @@ describe('OperatingDurationCard', () => {
     render(<OperatingDurationCard resourceId={11} />);
     expect(screen.getByText('Waiting for operating signals')).toBeInTheDocument();
     expect(screen.getByText(/check that the signals reach these actions/)).toBeInTheDocument();
+    expect(screen.getByRole('link')).toHaveAttribute('href', '/resources/11/flows');
     expect(screen.queryByText('Tracking not configured')).not.toBeInTheDocument();
     expect(screen.getAllByText('Unavailable')).toHaveLength(2);
   });
 
-  it('keeps generic unavailable guidance for maintenance users without configuration permission', () => {
+  it('shows no notice to maintenance users without configuration permission', () => {
     canConfigure.mockReturnValue(false);
     // Cached administrative data must not expose a configuration-specific state.
     getDataQuality.mockReturnValue({ data: { trackingConfigured: false } });
     render(<OperatingDurationCard resourceId={11} />);
-    expect(screen.getByText('Operating data unavailable')).toBeInTheDocument();
+    expect(screen.queryByText('Operating data unavailable')).not.toBeInTheDocument();
     expect(screen.queryByText('Tracking not configured')).not.toBeInTheDocument();
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
     expect(getDataQuality).toHaveBeenCalledWith({ path: { resourceId: 11 } }, undefined, { enabled: false });

@@ -66,7 +66,8 @@ export function OperatingDurationCard({ resourceId, className, headerless }: Ope
             <dd className="font-medium">{formatDuration(data.unattributedOperatingDurationMs, t('unavailable'))}</dd>
           </div>
           {data.isProvisional && <div className="col-span-2 text-warning">{t('provisional')}</div>}
-          {!data.operatingDataAvailable && (
+          {/* Tracking is optional: no notice when nobody set it up. */}
+          {trackingReadiness === 'waiting' && (
             <div className="col-span-2">
               <OperatingTrackingNotice resourceId={resourceId} readiness={trackingReadiness} />
             </div>

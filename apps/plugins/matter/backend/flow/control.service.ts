@@ -20,7 +20,6 @@ import {
   profileDefinition,
   shownArguments,
   toWireArguments,
-  warningProperty,
   type ArgumentAvailability,
   type CapabilityState,
   type CommandDefinition,
@@ -278,7 +277,6 @@ export class MatterFlowControlService {
         const fields = commandProperties(selection.command as CommandDefinition, availability);
         Object.assign(properties, fields.properties);
         required.push(...fields.required);
-        if (selection.profile?.warning) properties.warning = warningProperty(selection.profile.warning);
       }
     }
     properties.failureBehavior = {
