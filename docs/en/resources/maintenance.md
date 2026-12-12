@@ -40,6 +40,8 @@ A maintenance blocks the resource from its start until someone completes it, wha
 3. Click **Mark as done**
 4. The completion time and completing user are recorded automatically. The end time becomes the completion time, replacing the expected end
 
+On an Attractap Touch reader, you can [start and finish a maintenance](attractap/using-the-reader.md#maintenance-at-the-reader) directly at the machine.
+
 You can complete an active maintenance before or after its expected end. A maintenance that has not started yet cannot be completed.
 
 ### Maintenance Record Details
@@ -64,6 +66,8 @@ Anyone who notices a problem can ask for maintenance. A request notifies the peo
 
 - **In the web app:** open the resource's detail page, click **Report a problem**, describe what is wrong (at least 3 characters) and send the request. The web app does not show this button while a maintenance is active.
 - **On an Attractap Touch reader:** sign in with your card, open the resource and tap [Report a problem](attractap/using-the-reader.md#report-a-problem).
+
+People who may manage the maintenance handle these requests in the web app or [at the Touch reader](attractap/using-the-reader.md#manage-a-machine). The reason of a maintenance is visible to everybody at the reader, also without signing in; that includes the text of a request you turn into a maintenance.
 
 ### “Is the machine OK?” when a session ends
 
