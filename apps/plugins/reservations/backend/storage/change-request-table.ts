@@ -43,11 +43,10 @@ export const changeRequestTable = table(
     decidedAt: f.timestamp().optional(),
   },
   {
-    physicalName: 'reservations_change_request',
     indexes: [
-      { name: 'IDX_reservations_change_request_slot', fields: ['resourceId', 'status', 'startTime', 'endTime'] },
-      { name: 'IDX_reservations_change_request_booking', fields: ['reservationId', 'status'] },
-      { name: 'IDX_reservations_change_request_expiry', fields: ['status', 'expiresAt'] },
+      { fields: ['resourceId', 'status', 'startTime', 'endTime'] },
+      { fields: ['reservationId', 'status'] },
+      { fields: ['status', 'expiresAt'] },
     ],
   },
 );
