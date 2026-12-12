@@ -1,3 +1,5 @@
+// Plugins compile this source too, some without these types for the `?url` import.
+/// <reference types="vite/client" />
 import type { FoundCode } from './types';
 
 type Decoder = Pick<typeof import('zxing-wasm/reader'), 'readBarcodes'>;
