@@ -145,6 +145,7 @@ void testFormScreens(SdlDisplay &display, const std::filesystem::path &screensho
 void testTopUpScreen(SdlDisplay &display, const std::filesystem::path &screenshots);
 void testScreenLayouts(SdlDisplay &display, const std::filesystem::path &screenshots);
 void testGallery(SdlDisplay &display, const std::filesystem::path &screenshots);
+void testBillingScreens(SdlDisplay &display, const std::filesystem::path &screenshots);
 void testStatusScreens(SdlDisplay &display, const std::filesystem::path &screenshots);
 void testConfirmScreen(SdlDisplay &display, const std::filesystem::path &screenshots);
 void testPendingApproval(SdlDisplay &display, const std::filesystem::path &screenshots);

@@ -196,7 +196,7 @@ target_compile_options(attractap-demo-session-clock-tests PRIVATE -Wall -Wextra 
 target_link_libraries(attractap-demo-session-clock-tests PRIVATE attractap-production-host)
 add_test(NAME attractap-demo-session-clock-tests COMMAND attractap-demo-session-clock-tests)
 
-add_executable(attractap-desktop-display-tests tests/display/main.cpp tests/display/form-screens.test.cpp tests/display/screens.test.cpp tests/display/pending-approval.test.cpp tests/display/layouts.test.cpp tests/display/gallery.test.cpp tests/display/ui-slots.test.cpp)
+add_executable(attractap-desktop-display-tests tests/display/main.cpp tests/display/form-screens.test.cpp tests/display/screens.test.cpp tests/display/pending-approval.test.cpp tests/display/layouts.test.cpp tests/display/gallery.test.cpp tests/display/billing.test.cpp tests/display/ui-slots.test.cpp)
 target_compile_definitions(attractap-desktop-display-tests PRIVATE ATTRACTAP_UI_FIXTURES="${FIRMWARE_DIR}/tests/ui-fixtures")
 target_link_libraries(attractap-desktop-display-tests PRIVATE attractap-desktop-runtime)
 target_compile_options(attractap-desktop-display-tests PRIVATE -Wall -Wextra -Wpedantic -UNDEBUG)
@@ -259,6 +259,9 @@ add_test(NAME attractap-reader-refused-card-tests COMMAND attractap-reader-workf
 add_test(NAME attractap-reader-display-name-tests COMMAND attractap-reader-workflow-tests --display-names)
 # The ATT-882 journeys run on the test clock: seconds, no real waits.
 set_tests_properties(attractap-reader-refused-card-tests PROPERTIES TIMEOUT 120)
+add_test(NAME attractap-reader-billing-tests COMMAND attractap-reader-workflow-tests --billing)
+# Runs on the test clock: minutes of countdown pass in seconds.
+set_tests_properties(attractap-reader-billing-tests PROPERTIES TIMEOUT 240)
 add_test(NAME attractap-ota-interrupt-enrollment COMMAND attractap-reader-workflow-tests --ota-enrollment)
 add_test(NAME attractap-ota-interrupt-reset COMMAND attractap-reader-workflow-tests --ota-reset)
 set_tests_properties(attractap-ota-interrupt-enrollment attractap-ota-interrupt-reset PROPERTIES TIMEOUT 20)
@@ -286,6 +289,7 @@ set_property(TEST
     attractap-reader-ui-tests
     attractap-reader-refused-card-tests
     attractap-reader-display-name-tests
+    attractap-reader-billing-tests
     attractap-ota-interrupt-enrollment
     attractap-ota-interrupt-reset
     attractap-reader-timeout-tests

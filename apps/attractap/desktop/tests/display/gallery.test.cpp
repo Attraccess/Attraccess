@@ -301,12 +301,14 @@ void testGallery(SdlDisplay &display, const std::filesystem::path &screenshots)
             picker.resetProjectsSearch();
         }
 
-        // Top-up: empty, an amount, a missing amount and a refused request in place on "Aufladen".
+        // Top-up with an older server: empty, an amount, a missing amount and a refused request in place on "Aufladen".
         {
             auto &topUp = Display::topUpScreen;
             Display::transitionToScreen(&Display::resourceListScreen);
             Display::loop();
             topUp.reset();
+            topUp.configure({FirmwareI18n::Message::InsufficientBalance,
+                             FirmwareI18n::Message::YourBalanceIsTooLowForThisActionPleaseTopUpYourBalance, "\xE2\x82\xAC"});
             topUp.setCallbacks([](uint32_t) {}, [] {});
             show(&topUp, "top-up");
             pressButtonOf(topUp.getScreen(), german ? "Aufladen" : "Top up");

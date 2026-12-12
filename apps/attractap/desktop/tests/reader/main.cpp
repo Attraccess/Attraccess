@@ -71,6 +71,18 @@ int main(int argc, char **argv)
         std::cout << "PASS ATT-1385 display names\n";
         return 0;
     }
+    if (argc > 1 && std::string(argv[1]) == "--billing") {
+        // ATT-1570 on the test clock: no real waits for the sign-out countdown or the two minutes of a payment.
+        ReaderWorkflow workflow(argc > 2 ? argv[2] : "");
+        hostFreezeMillis();
+        workflow.boot();
+        workflow.testBilling();
+        workflow.testRunningCost();
+        workflow.testTopUp();
+        std::filesystem::remove_all(workflow.storage);
+        std::cout << "PASS ATT-1570 balance, prices, running cost and top-up\n";
+        return 0;
+    }
     if (argc > 1 && std::string(argv[1]) == "--with-clock") {
         // The same journeys on a reader that knows the time: the footer clock is on every screen and every
         // capture checks that it collides with no hint line, keyboard or button.
