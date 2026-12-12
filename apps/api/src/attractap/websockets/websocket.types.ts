@@ -1,3 +1,4 @@
+import type { ReaderSessionCost } from './handlers/billing/reader-cost.service';
 // Firmware update related types
 export { AttractapEvent, AttractapEventType, AttractapMessage } from './websocket-socket-state';
 export {
@@ -44,6 +45,8 @@ export interface ResourceUsageStatsPayload {
       /** Decimal quantities stay strings to preserve their full precision. */
       value: string | null;
     }[];
+    /** Only for a reader with capabilities.billing, on a licensed server, when the session costs something. */
+    cost?: ReaderSessionCost;
   } | null;
 }
 

@@ -30,6 +30,9 @@ import { AttractapSessionHandler } from './websockets/handlers/session/session.h
 import { AttractapProjectSwitchHandler } from './websockets/handlers/session/project-switch.handler';
 import { AttractapMaintenanceRequestHandler } from './websockets/handlers/maintenance/maintenance-request.handler';
 import { AttractapBillingHandler } from './websockets/handlers/billing/billing.handler';
+import { ReaderCostService } from './websockets/handlers/billing/reader-cost.service';
+import { ReaderPricesService } from './websockets/handlers/billing/reader-prices.service';
+import { ReaderTopUpsService } from './websockets/handlers/billing/reader-top-ups.service';
 import { AttractapProjectsHandler } from './websockets/handlers/projects/projects.handler';
 import { AttractapSupervisionHandler } from './websockets/handlers/supervision/supervision.handler';
 import { EventEmitterModule } from '@nestjs/event-emitter';
@@ -179,6 +182,9 @@ import { ResourceListVisibilityModule } from '../resources/visibility/resource-l
     AttractapProjectSwitchHandler,
     AttractapMaintenanceRequestHandler,
     AttractapBillingHandler,
+    ReaderCostService,
+    ReaderPricesService,
+    ReaderTopUpsService,
     AttractapProjectsHandler,
     AttractapSupervisionHandler,
     AttractapMassIntroductionHandler,

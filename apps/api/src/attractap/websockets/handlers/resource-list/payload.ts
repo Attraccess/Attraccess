@@ -10,8 +10,10 @@ import { formatUserDisplayName } from '@attraccess/shared';
 import { AttractapEvent, AttractapEventType, AuthenticatedWebSocket } from '../../websocket.types';
 import { getSessionCapacity } from '../../../../resources/usage/sessions/active-usage';
 import { extensionCap } from '../../../../resources/usage/session-duration/session-duration.rules';
+import { isBillingLicensed } from '../../../../billing/billing-license';
 import { isMaintenanceLicensed } from '../../../../resources/maintenances/maintenance-license';
 import { deriveResourceStatus } from '../../../../resources/status/resource-status';
+import { readerListPrice } from '../billing/reader-prices.service';
 import type { ResourceListService } from './resource-list.service';
 
 interface ResourceListServiceResourceListPayloadContext {
@@ -29,6 +31,7 @@ interface ResourceListServiceResourceListPayloadContext {
   projectsService: ResourceListService['projectsService'];
   licenseService: ResourceListService['licenseService'];
   listVisibility: ResourceListService['listVisibility'];
+  prices: ResourceListService['prices'];
   logger: ResourceListService['logger'];
 }
 /** What the reader's session list reads of a running usage session. */
@@ -128,6 +131,16 @@ async function projectSwitchOffer(
     // The running record continues a split: moving it as a whole leaves the earlier parts where they are.
     ownSessionContinued: own.previousUsageId != null,
   };
+}
+
+/** The prices of the listed machines, or null when billing is not licensed. */
+async function loadBilling(
+  context: Pick<ResourceListServiceResourceListPayloadContext, 'licenseService' | 'prices'>,
+  resources: { id: number; type: ResourceType }[],
+) {
+  if (!(await isBillingLicensed(context.licenseService))) return null;
+  const [currency, prices] = await Promise.all([context.prices.currency(), context.prices.pricesOf(resources)]);
+  return { currency, prices };
 }
 
 /**
@@ -230,14 +243,15 @@ export async function sendResourceListToSockets(
   };
   // Share the expensive list queries, but never share one user's access with
   // another socket. Reuse the existing authorization cache/retraining rules.
-  // Keyed by the user and whether their reader can switch projects: only such a reader is offered the switch.
+  // Keyed by the user and what their reader can do: only a capable reader is offered the project switch and prices.
   const payloadsByUser = new Map<
     string,
     Promise<typeof resourceListPayload & { authenticatedUsername: string; authenticatedDisplayName: string }>
   >();
   // Asked once per list, and only when somebody is signed in. A changed license reaches readers with their next list.
   let maintenanceLicense: Promise<boolean> | undefined;
-  const forUser = async (userId: number, offersProjectSwitch: boolean) => {
+  let billing: ReturnType<typeof loadBilling> | undefined;
+  const forUser = async (userId: number, offersProjectSwitch: boolean, showsBilling: boolean) => {
     const user = await context.usersService.findOne({ id: userId });
     if (!user) return { ...resourceListPayload, authenticatedUsername: '', authenticatedDisplayName: '' };
     const permissions = await context.rbacService.getEffectivePermissions(userId);
@@ -247,12 +261,14 @@ export async function sendResourceListToSockets(
       permissions,
     );
     const maintenanceLicensed = await (maintenanceLicense ??= isMaintenanceLicensed(context.licenseService));
-    // Like the web: only who may see the machine may report a problem with it.
-    const visibleIds = maintenanceLicensed
-      ? new Set(
-          await context.listVisibility.filterVisible({ id: userId, effectivePermissions: permissions }, resourceIds),
-        )
-      : new Set<number>();
+    const billed = showsBilling ? await (billing ??= loadBilling(context, resources)) : null;
+    // Like the web: only who may see the machine may report a problem with it or read its price.
+    const visibleIds =
+      maintenanceLicensed || billed
+        ? new Set(
+            await context.listVisibility.filterVisible({ id: userId, effectivePermissions: permissions }, resourceIds),
+          )
+        : new Set<number>();
     const personalized = await Promise.all(
       resources.map(async (resource, index) => {
         const hasIntroduction = await context.resourceUsageService.canControllResource(resource.id, user);
@@ -264,9 +280,11 @@ export async function sendResourceListToSockets(
         const canManageMaintenance = maintenanceManagedResourceIds.has(resource.id);
         // The web's "Report a problem" rule: licensed, the machine visible, and not somebody who manages the
         // maintenance anyway.
-        const canRequestMaintenance = visibleIds.has(resource.id) && !canManageMaintenance;
+        const canRequestMaintenance = maintenanceLicensed && visibleIds.has(resource.id) && !canManageMaintenance;
+        const prices = visibleIds.has(resource.id) ? billed?.prices.get(resource.id) : undefined;
         return {
           ...base,
+          ...(prices ? { price: readerListPrice(prices, billed.currency, user.billingFactor) } : {}),
           ...(offersProjectSwitch && own && resource.type === ResourceType.Machine
             ? await projectSwitchOffer(context, userId, own)
             : {}),
@@ -300,6 +318,8 @@ export async function sendResourceListToSockets(
       ...resourceListPayload,
       authenticatedUsername: user.username,
       authenticatedDisplayName: formatUserDisplayName(user),
+      // Tells the reader that it may ask for balance, prices, cost and top-ups.
+      ...(billed ? { billing: { currency: billed.currency.currency } } : {}),
       resources: personalized,
     };
   };
@@ -307,8 +327,10 @@ export async function sendResourceListToSockets(
     sockets.map(async (socket) => {
       const userId = socket.state.verifiedUserId;
       const offersProjectSwitch = socket.state.projectSwitch === true;
-      const key = `${userId}:${offersProjectSwitch}`;
-      if (userId != null && !payloadsByUser.has(key)) payloadsByUser.set(key, forUser(userId, offersProjectSwitch));
+      const showsBilling = socket.state.billing === true;
+      const key = `${userId}:${offersProjectSwitch}:${showsBilling}`;
+      if (userId != null && !payloadsByUser.has(key))
+        payloadsByUser.set(key, forUser(userId, offersProjectSwitch, showsBilling));
       const payload = userId == null ? resourceListPayload : await payloadsByUser.get(key);
       // A different card may have been presented while the queries were pending.
       if (socket.state.verifiedUserId !== userId) return;

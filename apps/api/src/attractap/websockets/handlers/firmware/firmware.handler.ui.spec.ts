@@ -28,6 +28,15 @@ describe('AttractapFirmwareHandler reader UI capabilities', () => {
     expect(stored.capabilities.resetReason).toBe('PANIC');
   });
 
+  it.each([
+    [{ billing: true }, true],
+    [{}, false],
+    [undefined, false],
+  ])('knows from %j whether the reader shows billing', async (capabilities, billing) => {
+    await fixture.handler.handleFirmwareInfo(fixture.socket, info(capabilities));
+    expect(fixture.socket.state.billing).toBe(billing);
+  });
+
   it('keeps Lite without display and screen steps', async () => {
     await fixture.handler.handleFirmwareInfo(fixture.socket, info({ ui: fixtureUi('caps-lite') }));
     const ui = fixture.mockAttractapService.updateReaderFirmware.mock.calls[0][1].capabilities.ui;

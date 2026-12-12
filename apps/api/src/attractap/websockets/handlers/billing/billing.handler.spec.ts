@@ -11,6 +11,7 @@ describe('AttractapBillingHandler', () => {
     sendMessage: jest.Mock;
     sendBinaryData: jest.Mock;
   };
+  let licenseService: { verifyLicense: jest.Mock };
   let mockSumUpService: {
     getIsEnabled: jest.Mock;
     getReaders: jest.Mock;
@@ -44,6 +45,8 @@ describe('AttractapBillingHandler', () => {
     };
 
     (handler as any).sumUpService = mockSumUpService;
+    licenseService = { verifyLicense: jest.fn().mockResolvedValue({}) };
+    (handler as any).licenseService = licenseService;
 
     mockSocket = {
       id: 'test-id',
@@ -56,6 +59,15 @@ describe('AttractapBillingHandler', () => {
 
   const callHandler = (payload: unknown) =>
     (handler as any).handleBillingRequestTopup(mockSocket, { payload } as AttractapEvent['data']);
+
+  it('refuses a top-up without the billing license', async () => {
+    licenseService.verifyLicense.mockRejectedValue(new Error('no billing module'));
+
+    await callHandler({ amountCents: 1000 });
+
+    expectErrorResponse('BILLING_NOT_LICENSED');
+    expect(mockSumUpService.topUpWithReader).not.toHaveBeenCalled();
+  });
 
   describe('SumUp disabled', () => {
     it('sends SUMUP_NOT_ENABLED and does not proceed', async () => {

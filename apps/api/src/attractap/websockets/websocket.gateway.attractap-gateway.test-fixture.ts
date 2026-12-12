@@ -30,6 +30,9 @@ import { ATTRACTAP_RESOURCE_READS } from '../reader-resource-reads.port';
 import { AttractapFirmwareService } from '../firmware.service';
 import { AttractapAuthHandler } from './handlers/auth/auth.handler';
 import { AttractapBillingHandler } from './handlers/billing/billing.handler';
+import { ReaderCostService } from './handlers/billing/reader-cost.service';
+import { ReaderPricesService } from './handlers/billing/reader-prices.service';
+import { ReaderTopUpsService } from './handlers/billing/reader-top-ups.service';
 import { CardConversationService } from './card-conversation.service';
 import { CardDetectedRouter } from './card-detected.router';
 import { CardOperationsService } from './card-operations.service';
@@ -199,6 +202,9 @@ export function gatewayProviders(
     { provide: ResourceMeteringService, useValue: { getLive: jest.fn() } },
     { provide: ResourceOperatingAttributionService, useValue: { getForResource: jest.fn() } },
     AttractapBillingHandler,
+    ReaderCostService,
+    ReaderPricesService,
+    ReaderTopUpsService,
     AttractapProjectsHandler,
     AttractapSupervisionHandler,
     AttractapMassIntroductionHandler,

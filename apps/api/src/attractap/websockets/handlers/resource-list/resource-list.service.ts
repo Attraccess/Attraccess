@@ -10,6 +10,7 @@ import { RbacService } from '../../../../users-and-auth/rbac/rbac.service';
 import { LicenseService } from '../../../../license/license.service';
 import { UsersService } from '../../../../users-and-auth/users/users.service';
 import { ResourceListVisibilityService } from '../../../../resources/visibility/resource-list-visibility.service';
+import { ReaderPricesService } from '../billing/reader-prices.service';
 import { AttractapService } from '../../../attractap.service';
 import { ReaderTimeZoneService } from '../../reader-time-zone.service';
 import { WebsocketService } from '../../websocket.service';
@@ -57,6 +58,9 @@ export class ResourceListService implements OnModuleInit {
 
   @Inject(ResourceListVisibilityService)
   private listVisibility: ResourceListVisibilityService;
+
+  @Inject(ReaderPricesService)
+  private prices: ReaderPricesService;
 
   @Inject(ReaderTimeZoneService)
   private readerTimeZone: ReaderTimeZoneService;
@@ -223,6 +227,9 @@ export class ResourceListService implements OnModuleInit {
         },
         get listVisibility() {
           return getContextOwner().listVisibility;
+        },
+        get prices() {
+          return getContextOwner().prices;
         },
         logger: getContextOwner().logger,
       },

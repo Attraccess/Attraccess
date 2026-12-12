@@ -28,6 +28,10 @@ import {
   StopResourceUsageSessionPayload,
 } from '../../websocket.types';
 
+import { isBillingLicensed } from '../../../../billing/billing-license';
+import { LicenseService } from '../../../../license/license.service';
+import { ReaderCostService } from '../billing/reader-cost.service';
+import { formatReaderMoney } from '../billing/reader-money';
 import { AttractapFormsHandler } from '../forms/forms.handler';
 
 import { ReaderStartGate } from './reader-start-gate.service';
@@ -41,7 +45,6 @@ import { ResourceActionGuard } from '../resource-action.guard';
 import { ResourceListService } from '../resource-list/resource-list.service';
 
 import { SessionEndMaintenanceRequests } from '../../../../resources/usage/sessions/session-end-maintenance-requests';
-import { formatMeterRate } from './format-meter-rate';
 import { startSupervisionFlow } from './start-supervision-flow';
 
 import { ResourceFormAction } from '@attraccess/application-models';
@@ -103,6 +106,12 @@ export class AttractapSessionHandler {
   @Inject(ResourceOperatingAttributionService)
   protected operatingAttributionService: ResourceOperatingAttributionService;
 
+  @Inject(ReaderCostService)
+  protected costs: ReaderCostService;
+
+  @Inject(LicenseService)
+  protected licenseService: LicenseService;
+
   @Inject(SessionEndMaintenanceRequests)
   protected endMaintenanceRequests: SessionEndMaintenanceRequests;
 
@@ -132,6 +141,8 @@ export class AttractapSessionHandler {
         this.operatingAttributionService.getForResource(resourceId, asOf, usage.startTime),
         this.billingService.getConfiguration(),
       ]);
+      const showsCost = socket.state.billing === true && (await isBillingLicensed(this.licenseService));
+      const cost = showsCost ? await this.costs.costOf(usage, meter.meters, billingConfiguration) : undefined;
       if (socket.state.verifiedUserId !== userId) return;
       await this.reply(socket, data, AttractapEventType.RESOURCE_USAGE_STATS, {
         resourceId,
@@ -154,12 +165,13 @@ export class AttractapSessionHandler {
                     id: entry.id,
                     name: own.meterName,
                     creditsPerUnit: own.creditsPerUnit,
-                    formattedRate: formatMeterRate(own.creditsPerUnit, billingConfiguration),
+                    formattedRate: formatReaderMoney(own.creditsPerUnit, billingConfiguration),
                     value: own.latestValue,
                   },
                 ]
               : [];
           }),
+          ...(cost ? { cost } : {}),
         },
       } satisfies ResourceUsageStatsPayload);
     } catch (error) {
