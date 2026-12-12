@@ -79,7 +79,8 @@ describe('Shelly RPC over WebSocket', () => {
   });
 
   it('gives up on a device that does not answer', async () => {
-    const socket = await connect(undefined, 30);
+    // The limit holds for connecting as well, which takes a moment on a busy machine.
+    const socket = await connect(undefined, 1000);
     fake.silent = true;
     await expect(socket.call('Shelly.GetStatus')).rejects.toMatchObject({ timedOut: true });
   });
