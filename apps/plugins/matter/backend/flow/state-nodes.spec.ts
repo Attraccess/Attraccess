@@ -21,6 +21,7 @@ describe('Matter state and event node definitions', () => {
     triggers: { nodesChanging: jest.fn() },
     reads: { read: jest.fn() },
     waits: { wait: jest.fn() },
+    logger: { warn: jest.fn() },
   };
   const nodes = createMatterStateNodes(() => services as unknown as StateNodeServices);
   const nodeOf = (type: string) => nodes.find((node) => node.type === type) as (typeof nodes)[number];
@@ -82,6 +83,7 @@ describe('Matter state and event node definitions', () => {
       },
       outputHandle: 'output',
     });
+    expect(services.logger.warn).toHaveBeenLastCalledWith(expect.stringContaining('no longer in the fabric'));
     for (const failureBehavior of ['fail-flow', 'failure-output']) {
       await expect(node.execute({ data: { ...data, failureBehavior } }, input, {})).rejects.toThrow('no longer');
     }

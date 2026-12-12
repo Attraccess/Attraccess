@@ -392,7 +392,7 @@ export function createMatterHarness(
   const shared = options.shared ?? fakeContext();
   const { context, audit } = shared;
   const connectionService = { connection: fake } as unknown as MatterConnectionService;
-  const storageStatus: StorageStatus = { state: 'attached', since: new Date().toISOString() };
+  let storageStatus: StorageStatus = { state: 'attached', since: new Date().toISOString() };
   const storageListeners = new Set<(status: StorageStatus) => void>();
   const storage = {
     status: () => storageStatus,
@@ -401,6 +401,12 @@ export function createMatterHarness(
       return () => storageListeners.delete(listener);
     },
   } as unknown as MatterStorageService;
+  const setStorage = (state: StorageStatus['state']) => {
+    storageStatus = { state, since: new Date().toISOString() };
+    for (const listener of storageListeners) listener(storageStatus);
+  };
+  // The storage follows the connection.
+  fake.onStateChange(({ state }) => setStorage(state === 'connected' ? 'attached' : 'detached'));
   const bus = new MatterChangeBus();
   const reads = new MatterDeviceReadService(connectionService);
   const history = new MatterHistoryService(context);
@@ -448,7 +454,7 @@ export function createMatterHarness(
   );
   const removal = new MatterNodeRemovalService(connectionService, reads, auditService, bus, gate, events);
   const sharing = new MatterNodeSharingService(connectionService, reads, auditService, gate);
-  const watch = new MatterDeviceWatchService(context, connectionService, reads, state, observed, bus);
+  const watch = new MatterDeviceWatchService(context, connectionService, reads, state, observed, bus, storage);
   const triggers = new MatterFlowTriggerService(context, watch, bus);
   const schemas = new MatterStateSchemaService(reads, state);
   const stateReads = new MatterStateReadService(connectionService, reads, state);
@@ -495,9 +501,8 @@ export function createMatterHarness(
     ble,
     removal,
     sharing,
-    storageAttached: () => {
-      for (const listener of storageListeners) listener(storageStatus);
-    },
+    storageAttached: () => setStorage('attached'),
+    setStorage,
     async close() {
       waits.onModuleDestroy();
       triggers.onModuleDestroy();

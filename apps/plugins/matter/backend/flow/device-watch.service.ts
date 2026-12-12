@@ -10,6 +10,7 @@ import { MatterDeviceReadService, type LiveNode } from '../devices/live.service'
 import { MatterObservedValues, type ActivityChange } from '../devices/observed.service';
 import { MatterEndpointStateService } from '../devices/state.service';
 import { PLUGIN_CONTEXT } from '../plugin-context';
+import { MatterStorageService } from '../storage/service';
 import { hasLeft } from './common-fields';
 import { attributeKey, DeviceModel, type Arrival } from './device-model';
 
@@ -18,6 +19,8 @@ export const MAX_WAITING_ITEMS = 5_000;
 const RETRY_MS = 5_000;
 /** Structure changes come in bursts (a commissioning reports its progress). */
 const STRUCTURE_DELAY_MS = 300;
+/** How often the parts of a bridge are listed whose values do not all fit in a snapshot, so a change may not show. */
+const TRUNCATED_LOOK_MS = 60_000;
 /** The device type of a bridge's part that holds its bridged devices. */
 const AGGREGATOR = 0x000e;
 
@@ -62,6 +65,7 @@ type Watched = {
   verified: number | null;
   /** The attributes it had when last looked at, to notice a part a bridge dropped or added; null: not looked at yet. */
   shape: string | null;
+  lookedAt: number;
 };
 
 const shapeOf = ({ attributes }: NodeStateSnapshot): string => attributes.map(attributeKey).sort().join();
@@ -88,7 +92,7 @@ export class MatterDeviceWatchService implements OnModuleInit, OnModuleDestroy {
   private closed = false;
   private structureTimer: NodeJS.Timeout | undefined;
   private structureDirty = false;
-  /** Counts the connections to the sidecar, and the times the stream lost its place. */
+  /** Counts the times Matter started to run again, and those the stream lost its place. */
   private epoch = 0;
   /** Called before a stream item is applied; the trigger nodes are then known as they are saved now. */
   private gate: (() => Promise<void> | undefined) | undefined;
@@ -100,6 +104,7 @@ export class MatterDeviceWatchService implements OnModuleInit, OnModuleDestroy {
     @Inject(MatterEndpointStateService) private readonly states: Pick<MatterEndpointStateService, 'snapshot' | 'view'>,
     @Inject(MatterObservedValues) private readonly observed: Pick<MatterObservedValues, 'onActivity' | 'activity'>,
     @Inject(MatterChangeBus) private readonly bus: MatterChangeBus,
+    @Inject(MatterStorageService) private readonly storage: Pick<MatterStorageService, 'status' | 'onStatusChange'>,
   ) {}
 
   onModuleInit(): void {
@@ -119,9 +124,10 @@ export class MatterDeviceWatchService implements OnModuleInit, OnModuleDestroy {
       ...subscriptions.map((subscription) => () => subscription.unsubscribe()),
       this.observed.onActivity((change) => this.push({ kind: 'activity', nodeId: change.nodeId, change })),
       connection.onReconciliationRequired(() => this.reload()),
-      // What the stream replays follows on its own; nothing says when that is complete, so everything is read again.
-      connection.onStateChange((status) => {
-        if (status.state === 'connected') this.reload();
+      // Matter only runs, and answers, while the storage is attached, which follows each connection. Nothing says when the
+      // stream has caught up after that, so everything is read again.
+      this.storage.onStatusChange(({ state }) => {
+        if (state === 'attached') this.reload();
       }),
       () => clearInterval(retry),
     );
@@ -142,7 +148,8 @@ export class MatterDeviceWatchService implements OnModuleInit, OnModuleDestroy {
 
   /** Whether the model holds what the sidecar holds now, rather than what was known before an outage. */
   isVerified(nodeId: string): boolean {
-    return this.connected && this.devices.get(nodeId)?.verified === this.epoch;
+    const running = this.connected && this.storage.status().state === 'attached';
+    return running && this.devices.get(nodeId)?.verified === this.epoch;
   }
 
   onUpdate(listener: UpdateListener): () => void {
@@ -169,6 +176,7 @@ export class MatterDeviceWatchService implements OnModuleInit, OnModuleDestroy {
         watchedSince: null,
         verified: null,
         shape: null,
+        lookedAt: 0,
       };
       this.devices.set(nodeId, watched);
       this.load(watched);
@@ -309,7 +317,14 @@ export class MatterDeviceWatchService implements OnModuleInit, OnModuleDestroy {
     const later = [...watched.waiting, ...this.queue.filter((item) => isStreamItem(item))].filter(
       (item): item is StreamItem => isStreamItem(item) && item.nodeId === watched.nodeId,
     );
-    const pending = new Set(later.flatMap((item) => (item.kind === 'report' ? [attributeKey(item.payload)] : [])));
+    // Only a report newer than the snapshot: an older one would bring back a value that has changed since.
+    const pending = new Set(
+      later.flatMap((item) =>
+        item.kind === 'report' && Date.parse(item.payload.observedAt) >= Date.parse(snapshot.takenAt)
+          ? [attributeKey(item.payload)]
+          : [],
+      ),
+    );
     // A device that was absent before starts over.
     if (watched.model?.watchedSince) watched.model.replace(live, snapshot, pending);
     else watched.model = new DeviceModel(this.states, live, snapshot, watched.watchedSince);
@@ -324,12 +339,13 @@ export class MatterDeviceWatchService implements OnModuleInit, OnModuleDestroy {
     }
     this.notify(watched.model, { kind: 'loaded' });
     this.release(watched);
-    // Behind the reports that still wait in the queue: only they make the values complete.
-    this.push({ kind: 'verified', watched, epoch });
     if (watched.again) {
       watched.again = false;
       this.load(watched);
+      return;
     }
+    // Behind the reports that still wait in the queue: only they make the values complete.
+    this.push({ kind: 'verified', watched, epoch });
   }
 
   private verify(watched: Watched, epoch: number): void {
@@ -383,8 +399,10 @@ export class MatterDeviceWatchService implements OnModuleInit, OnModuleDestroy {
     try {
       const snapshot = await this.states.snapshot(watched.model);
       const shape = shapeOf(snapshot);
-      if (shape === watched.shape && !snapshot.truncated) return;
+      const due = snapshot.truncated && Date.now() - watched.lookedAt >= TRUNCATED_LOOK_MS;
+      if (shape === watched.shape && !due) return;
       watched.shape = shape;
+      watched.lookedAt = Date.now();
       this.scheduleStructure();
     } catch {
       // Not now: the next retry asks again, and a device that left is announced.

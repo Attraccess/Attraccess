@@ -16,6 +16,19 @@ import { stateOutput, type StateOutput } from './output';
 import { unavailable, type Reading, type UnavailableReason } from './reading';
 import { targetOf, type Config, type Target } from './state-config';
 
+/** What `work` gives before `deadline`, else null. */
+async function within<T>(deadline: number, work: Promise<T>): Promise<T | null> {
+  let timer: NodeJS.Timeout | undefined;
+  const late = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), Math.max(0, deadline - Date.now()));
+  });
+  try {
+    return await Promise.race([work, late]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** Why the device gave no answer. */
 function failureReason(error: unknown): UnavailableReason {
   if (error instanceof ReadTimeoutError) return 'timeout';
@@ -44,9 +57,9 @@ export class MatterStateReadService {
     if (!target) throw new Error('The Matter read state node is not configured.');
     // Looking the device up counts as well: it can take seconds when the device is slow.
     const deadline = Date.now() + READ_DEADLINE_MS;
-    const live = await this.nodeOf(target);
+    const live = await within(deadline, this.nodeOf(target));
     if (!live) return stateOutput(target, unavailable(null, 'sidecar_unavailable', target.offered.value.unit), null);
-    const snapshot = await this.snapshotOf(live);
+    const snapshot = await within(deadline, this.snapshotOf(live));
     const model = new DeviceModel(this.states, live, snapshot ?? emptySnapshot(live), '');
     const offered = model.offered(target.endpointId, target.ref);
     if (!offered) {

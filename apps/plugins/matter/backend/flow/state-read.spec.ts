@@ -248,6 +248,18 @@ describe('Matter read state node', () => {
     expect(limits[0]).toBeLessThanOrEqual(4_810);
   });
 
+  it('gives up after its time when not even the device can be looked up', async () => {
+    jest.useFakeTimers({ doNotFake: ['setImmediate', 'nextTick', 'queueMicrotask'] });
+    try {
+      h.fake.handlers['inventory.get'] = () => new Promise(() => undefined);
+      const read = h.stateReads.read(POWER);
+      await jest.advanceTimersByTimeAsync(5_000);
+      expect(await read).toMatchObject({ available: false, value: null, reason: 'sidecar_unavailable' });
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it('gives up after its time although the device is still being asked', async () => {
     jest.useFakeTimers({ doNotFake: ['setImmediate', 'nextTick'] });
     try {

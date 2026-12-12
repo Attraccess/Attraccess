@@ -152,7 +152,7 @@ const plugin: PluginBackendModule = {
             reads: MatterStateReadService,
             waits: MatterStateWaitService,
           ) => {
-            const services = { control, schemas, triggers, reads, waits };
+            const services = { control, schemas, triggers, reads, waits, logger: context.logger };
             flowServices.set(context, services);
             return {
               onModuleDestroy: () => {

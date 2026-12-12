@@ -139,6 +139,33 @@ describe('devices watched by flows, with gaps', () => {
       expect([wait.result?.outcome, second.result?.outcome]).toEqual(['matched', 'matched']);
     });
 
+    it('trusts no value while Matter is paused, and reads again when it runs', async () => {
+      setPower(500);
+      save(MATTER_STATE_CHANGED_NODE_TYPE, ABOVE);
+      await boot();
+      h.setStorage('failed');
+      const wait = waiting({ ...POWER, condition: 'above', limit: 100 });
+      await stream.settle();
+      expect(wait.result).toBeUndefined();
+      setPower(700);
+      h.setStorage('attached');
+      await waitFor(() => wait.result !== undefined);
+      expect(wait.result).toMatchObject({ outcome: 'matched', value: 700 });
+    });
+
+    it('keeps what was read over an older report that arrives meanwhile', async () => {
+      save(MATTER_STATE_CHANGED_NODE_TYPE, { ...POWER, startWhen: 'any' });
+      await boot();
+      const answer = holdReads();
+      setPower(500);
+      h.fake.loseStream();
+      await stream.watts(20, { observedAt: at(-1) });
+      answer();
+      await waitFor(() => h.watch.isVerified('12'));
+      expect(h.watch.model('12')?.reading(1, POWER.value)?.value).toBe(500);
+      expect(values()).toEqual([]);
+    });
+
     it('lets a wait match what became true meanwhile, as soon as it is read again', async () => {
       save(MATTER_STATE_CHANGED_NODE_TYPE, ABOVE);
       await boot();
