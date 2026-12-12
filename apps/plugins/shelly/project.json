@@ -17,10 +17,15 @@
     "lint": {
       "executor": "nx:run-commands",
       "cache": true,
-      "inputs": ["{projectRoot}/backend/**/*", "{projectRoot}/frontend/src/**/*", "{workspaceRoot}/eslint.config.cjs"],
+      "inputs": [
+        "{projectRoot}/backend/**/*",
+        "{projectRoot}/frontend/src/**/*",
+        "{projectRoot}/acceptance/**/*",
+        "{workspaceRoot}/eslint.config.cjs"
+      ],
       "outputs": [],
       "options": {
-        "command": "eslint apps/plugins/shelly/backend apps/plugins/shelly/frontend/src --max-warnings=0 && prettier --check apps/plugins/shelly/backend apps/plugins/shelly/frontend/src"
+        "command": "eslint apps/plugins/shelly/backend apps/plugins/shelly/frontend/src apps/plugins/shelly/acceptance --max-warnings=0 && prettier --check apps/plugins/shelly/backend apps/plugins/shelly/frontend/src apps/plugins/shelly/acceptance"
       }
     },
     "test-frontend": {
@@ -38,9 +43,32 @@
       }
     },
     "test": {
-      "dependsOn": ["test-frontend"],
+      "dependsOn": ["test-frontend", "test-acceptance"],
       "options": {
         "passWithNoTests": true
+      }
+    },
+    "test-acceptance": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "default",
+        "^production",
+        "{workspaceRoot}/jest.preset.js",
+        "{workspaceRoot}/apps/api/src/plugin-system/flows/**/*",
+        "{workspaceRoot}/apps/api/src/resources/flows/**/*",
+        {
+          "externalDependencies": ["jest"]
+        }
+      ],
+      "outputs": [],
+      "options": {
+        "command": "jest --config ./apps/plugins/shelly/jest.acceptance.config.ts",
+        "cwd": ".",
+        "env": {
+          "TS_NODE_COMPILER_OPTIONS": "{\"moduleResolution\":\"node10\",\"module\":\"commonjs\",\"customConditions\":null}",
+          "NODE_OPTIONS": "--experimental-vm-modules"
+        }
       }
     },
     "build-backend": {
