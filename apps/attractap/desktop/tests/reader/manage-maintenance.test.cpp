@@ -23,12 +23,11 @@ void ReaderWorkflow::testMaintenanceCard()
     assert(!machine.shows("In Wartung"));
     machine.maintenances = maintenance; machine.list(false);
     assert(machine.shows("In Wartung"));
-    // An end on another day fits the header line: without its time, which the card has.
+    // An end on another day fits the header line: without weekday and time, which the card has.
     machine.maintenances[0].end = machine.at(18, 0, 1); machine.list(false);
     const time_t tomorrow = machine.at(18, 0, 1) + machine.utcOffsetMinutes * 60;
     const tm *day = gmtime(&tomorrow);
-    static constexpr const char *weekdays[] = {"So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"};
-    const std::string untilTomorrow = std::string("In Wartung bis ") + weekdays[day->tm_wday] + " " + std::to_string(day->tm_mday) + "." + std::to_string(day->tm_mon + 1) + ".";
+    const std::string untilTomorrow = std::string("In Wartung bis ") + std::to_string(day->tm_mday) + "." + std::to_string(day->tm_mon + 1) + ".";
     assert(machine.shows(untilTomorrow.c_str()));
     display.capture(output, "card-02b-lock-screen-other-day");
     server.push("READER_LANGUAGE", R"({"language":"en"})"); pump();

@@ -28,8 +28,8 @@ inline constexpr Entry manageCatalog[] = {
     {Message::TimeOfDay, "{0} Uhr", "{0}"},
     {Message::DayAndTime, "{0}, {1}", "{0}, {1}"},
     {Message::ShortDate, "{0} {1}.{2}", "{0} {1} {2}"},
-    // The same date in a narrow line: the English one leaves out the weekday.
-    {Message::NarrowDate, "{0} {1}.{2}", "{1} {2}"},
+    // The same date in a narrow line, without the weekday.
+    {Message::NarrowDate, "{1}.{2}", "{1} {2}"},
     {Message::Today, "Heute", "Today"},
     {Message::Yesterday, "Gestern", "Yesterday"},
     {Message::TodayInText, "heute", "today"},
