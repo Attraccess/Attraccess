@@ -1,6 +1,6 @@
 // The Matter wait for state node: continues at once, later, on a timeout, when the device is gone, and not at all once
 // the plugin stops.
-import { ACTIVE_POWER, CLUSTERS, doorLock, meterPlug, streamOf } from '../testing/flow-devices.test-utils';
+import { ACTIVE_POWER, bridge, CLUSTERS, doorLock, meterPlug, streamOf } from '../testing/flow-devices.test-utils';
 import {
   createMatterHarness,
   endpoint,
@@ -123,6 +123,16 @@ describe('Matter wait for state node', () => {
     await waitFor(() => device.result !== undefined);
     expect(device.result).toMatchObject({ outcome: 'detached', available: false });
   });
+
+  it('is detached within seconds when a bridge drops the part, which nothing announces', async () => {
+    h.fake.nodes = [bridge()];
+    const wait = waiting({ nodeId: '20', endpointId: 4, value: 'contact.closed', equals: 'true' });
+    await waitFor(() => h.watch.model('20') !== null);
+    const [root, window] = bridge().endpoints;
+    h.fake.nodes = [{ ...bridge(), endpoints: [root, window] }];
+    await waitFor(() => wait.result !== undefined, 9_000);
+    expect(wait.result).toMatchObject({ outcome: 'detached', available: false });
+  }, 15_000);
 
   it('ends with an error when the plugin stops, and leaves nothing behind', async () => {
     const wait = waiting({ ...ABOVE, timeout: 86_400 });

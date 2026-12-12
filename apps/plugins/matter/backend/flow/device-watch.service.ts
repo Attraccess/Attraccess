@@ -18,6 +18,8 @@ export const MAX_WAITING_ITEMS = 5_000;
 const RETRY_MS = 5_000;
 /** Structure changes come in bursts (a commissioning reports its progress). */
 const STRUCTURE_DELAY_MS = 300;
+/** The device type of a bridge's part that holds its bridged devices. */
+const AGGREGATOR = 0x000e;
 
 /** What a watcher is told after the model changed. `live`: the change was seen happening. */
 export type DeviceUpdate =
@@ -317,7 +319,17 @@ export class MatterDeviceWatchService implements OnModuleInit, OnModuleDestroy {
       watched.again = false;
       this.load(watched);
     }
-    if (this.structureDirty) this.scheduleStructure();
+    if (this.structureDirty || this.watchesBridge()) this.scheduleStructure();
+  }
+
+  /** A bridge drops and adds parts without the sidecar announcing it, so its parts are looked up on every retry. */
+  private watchesBridge(): boolean {
+    return [...this.devices.values()].some(({ model }) =>
+      model?.node.endpoints.some(
+        ({ bridged, deviceTypes }) =>
+          bridged !== null || deviceTypes.some(({ deviceTypeId }) => deviceTypeId === AGGREGATOR),
+      ),
+    );
   }
 
   // --- structure ---------------------------------------------------------------------------------
