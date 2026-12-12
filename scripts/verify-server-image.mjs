@@ -117,6 +117,25 @@ export function missingCommands(commands, searchPath = process.env.PATH ?? '') {
   );
 }
 
+/**
+ * What onnxruntime-node (the model that finds the main object of a resource picture) ships beyond the core library of
+ * this platform: every other operating system and architecture. The Dockerfile deletes them; this finds what is left.
+ */
+export function onnxruntimeLeftovers(binDirectory, platform = process.platform, arch = process.arch) {
+  if (!fs.existsSync(binDirectory)) return [];
+  const found = [];
+  for (const entry of fs.readdirSync(binDirectory)) {
+    if (entry !== platform) {
+      found.push(path.join(binDirectory, entry));
+      continue;
+    }
+    for (const other of fs.readdirSync(path.join(binDirectory, entry))) {
+      if (other !== arch) found.push(path.join(binDirectory, entry, other));
+    }
+  }
+  return found;
+}
+
 function assertNone(problem, found) {
   if (found.length) throw new Error(`${problem}: ${found.join(', ')}`);
 }
@@ -130,6 +149,27 @@ function loadNativeAddons(apiDirectory) {
   // A dependency of the mailer, so load the copy the mailer resolves.
   const mailer = fs.realpathSync(apiRequire.resolve('@nestjs-modules/mailer'));
   createRequire(mailer)('@css-inline/css-inline').inline('<p>probe</p>');
+  loadOnnxruntime(apiDirectory, apiRequire);
+}
+
+/** Pruned to this platform, and able to load the bundled model: a child process, as the session is created async. */
+function loadOnnxruntime(apiDirectory, apiRequire) {
+  const bin = path.join(
+    path.dirname(fs.realpathSync(apiRequire.resolve('onnxruntime-node/package.json'))),
+    'bin',
+    'napi-v6',
+  );
+  assertNone('onnxruntime-node ships more than this platform needs', onnxruntimeLeftovers(bin));
+  const model = path.join(apiDirectory, 'assets', 'models', 'u2netp', 'u2netp.onnx');
+  execFileSync(
+    process.execPath,
+    [
+      '-e',
+      'require("onnxruntime-node").InferenceSession.create(process.argv[1]).catch((error) => { console.error(error); process.exit(1); })',
+      model,
+    ],
+    { cwd: apiDirectory, stdio: ['ignore', 'ignore', 'inherit'] },
+  );
 }
 
 export function main(apiDirectory = '/app/dist/apps/api') {

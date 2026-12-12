@@ -9,6 +9,7 @@ import {
   devOnlyPackages,
   installedDevOnlyPackages,
   missingCommands,
+  onnxruntimeLeftovers,
   requiredPackages,
   shippedLeftovers,
   transitiveOnlyPackages,
@@ -108,4 +109,14 @@ test('runs the checks when started through a symlink', () => {
   const run = spawnSync(process.execPath, [link], { encoding: 'utf8' });
   assert.notEqual(run.status, 0);
   assert.match(run.stderr, /main\.js/);
+});
+
+test('finds the onnxruntime builds of other platforms and architectures', () => {
+  for (const build of ['darwin/arm64', 'win32/x64', 'linux/arm64', 'linux/x64']) write(`bin/napi-v6/${build}/lib`);
+  assert.deepEqual(onnxruntimeLeftovers(join(directory, 'bin/napi-v6'), 'linux', 'x64').sort(), [
+    join(directory, 'bin/napi-v6/darwin'),
+    join(directory, 'bin/napi-v6/linux/arm64'),
+    join(directory, 'bin/napi-v6/win32'),
+  ]);
+  assert.deepEqual(onnxruntimeLeftovers(join(directory, 'missing')), []);
 });

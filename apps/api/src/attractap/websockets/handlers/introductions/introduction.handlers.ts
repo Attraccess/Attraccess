@@ -1,14 +1,18 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { AttractapDocumentationHandler } from '../documentation/documentation.handler';
+import { AttractapResourceImageHandler } from '../resource-images/resource-image.handler';
 import { AttractapIntroductionGrantHandler } from './introduction-grant.handler';
 import { AttractapIntroductionRequestHandler } from './introduction-request.handler';
 import { AttractapMassIntroductionStartHandler } from './mass-introduction-start.handler';
 
-/** Documentation and introductions at the reader (ATT-1568), as one dependency of the gateway. */
+/** Documentation and introductions at the reader (ATT-1568), and the pictures of resources (ATT-1574): one dependency of the gateway. */
 @Injectable()
 export class AttractapIntroductionHandlers {
   @Inject(AttractapDocumentationHandler)
   public readonly documentation: AttractapDocumentationHandler;
+
+  @Inject(AttractapResourceImageHandler)
+  public readonly resourceImage: AttractapResourceImageHandler;
 
   @Inject(AttractapIntroductionRequestHandler)
   public readonly request: AttractapIntroductionRequestHandler;

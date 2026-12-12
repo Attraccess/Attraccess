@@ -1,14 +1,13 @@
 import { Injectable, Logger } from '@nestjs/common';
-import sharp from 'sharp';
 import { downloadFromPublicInternet } from '../../../../common/net/public-download';
 import { limitConcurrency } from '../../../../resources/forms/images/form-image-processor';
+import { toReaderJpeg, type ReaderJpeg } from '../../../reader-images/reader-jpeg';
 
 /** Width of the text column on the reader, in pixels. */
 export const DOCUMENTATION_IMAGE_WIDTH = 440;
 /** A taller picture is scaled down further: the reader keeps it unpacked in memory. */
 export const DOCUMENTATION_IMAGE_MAX_HEIGHT = 660;
 
-const ACCEPTED_FORMATS = new Set(['jpeg', 'png', 'webp']);
 const DOWNLOAD_LIMITS = { maxBytes: 8 * 1024 * 1024, timeoutMs: 10_000, maxRedirects: 3 };
 const MAX_INPUT_PIXELS = 40_000_000;
 /** What one picture may take on the way to the reader. */
@@ -18,12 +17,7 @@ const CACHE_TTL_MS = 10 * 60_000;
 /** A picture that failed is tried again after this, so a reader cannot make the server hammer a dead address. */
 const FAILURE_TTL_MS = 60_000;
 
-export interface DocumentationImage {
-  /** Baseline JPEG, the only kind the reader decodes. */
-  jpeg: Buffer;
-  width: number;
-  height: number;
-}
+export type DocumentationImage = ReaderJpeg;
 
 interface CacheEntry {
   image: Promise<DocumentationImage | null>;
@@ -99,27 +93,10 @@ function loggableAddress(address: string): string {
 }
 
 /** Scales a JPEG, PNG or WebP picture to the reader's width. Throws for everything else, also for animations. */
-export async function toReaderImage(file: Buffer): Promise<DocumentationImage> {
-  const source = sharp(file, { failOn: 'error', limitInputPixels: MAX_INPUT_PIXELS });
-  const { format, pages } = await source.metadata();
-  if (!format || !ACCEPTED_FORMATS.has(format)) throw new Error('not a JPEG, PNG or WebP picture');
-  if ((pages ?? 1) > 1) throw new Error('an animated picture');
-  const scaled = source
-    .rotate()
-    .resize({
-      width: DOCUMENTATION_IMAGE_WIDTH,
-      height: DOCUMENTATION_IMAGE_MAX_HEIGHT,
-      fit: 'inside',
-      withoutEnlargement: true,
-    })
-    .flatten({ background: '#ffffff' })
-    .toColourspace('srgb');
-  for (const quality of [82, 60, 35]) {
-    const { data, info } = await scaled
-      .clone()
-      .jpeg({ quality, progressive: false, chromaSubsampling: '4:2:0' })
-      .toBuffer({ resolveWithObject: true });
-    if (data.length <= MAX_OUTPUT_BYTES) return { jpeg: data, width: info.width, height: info.height };
-  }
-  throw new Error('too large');
+export function toReaderImage(file: Buffer): Promise<DocumentationImage> {
+  return toReaderJpeg(
+    file,
+    { kind: 'inside', width: DOCUMENTATION_IMAGE_WIDTH, height: DOCUMENTATION_IMAGE_MAX_HEIGHT },
+    { maxInputPixels: MAX_INPUT_PIXELS, maxBytes: MAX_OUTPUT_BYTES },
+  );
 }
