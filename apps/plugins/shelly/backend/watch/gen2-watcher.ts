@@ -1,6 +1,6 @@
 // Gen2 and later: one WebSocket per device. `Shelly.GetStatus` gives the baseline and makes the device send what changes;
 // asked again every minute, it finds a dead connection and corrects a missed update.
-import { ShellyRpcSocket } from '../communication/rpc-socket';
+import { ShellyRpcSocket, type RpcSocketHandlers } from '../communication/rpc-socket';
 import { mergeStatus } from '../state/merge-status';
 import { DeviceWatcher, type WatcherContext } from './device-watcher';
 
@@ -19,6 +19,8 @@ function statusOf(reply: unknown): Fields {
 export interface Gen2Timing {
   heartbeatMs: number;
   retryMinMs: number;
+  /** How long a request may take; the socket's own limit when left out. */
+  requestTimeoutMs?: number;
 }
 
 export class Gen2Watcher extends DeviceWatcher {
@@ -40,25 +42,26 @@ export class Gen2Watcher extends DeviceWatcher {
   protected async observe(settled: () => void): Promise<void> {
     /** Null until the baseline is there: what the device sends before it is part of it. */
     let status: Fields | null = null;
-    let closed = false;
+    let closed = null as Error | null;
     const apply = (next: Fields) => {
       status = next;
       this.report(next, 'subscription');
     };
     const socket = await this.context.credentials.withCredentials(this.context.device, async (credentials) => {
       if (this.isStopped) throw new Error('no longer watched');
-      const opening = new ShellyRpcSocket(this.url, credentials, {
+      const handlers: RpcSocketHandlers = {
         onNotification: (method, params) => {
           if (status === null) return;
           if (method === 'NotifyStatus') apply(mergeStatus(status, params));
           if (method === 'NotifyFullStatus') apply(params);
         },
-        onClose: () => {
-          closed = true;
+        onClose: (error) => {
+          closed = error;
           // Given up here already: waking the watcher would cut its pause before the next try short.
           if (this.socket === opening) this.interrupt();
         },
-      });
+      };
+      const opening = new ShellyRpcSocket(this.url, credentials, handlers, this.timing.requestTimeoutMs);
       this.socket = opening;
       try {
         await opening.connect();
@@ -74,7 +77,7 @@ export class Gen2Watcher extends DeviceWatcher {
       for (;;) {
         if (!closed) await this.sleep(this.timing.heartbeatMs);
         if (this.isStopped) return;
-        if (closed) throw new Error('the device closed the connection');
+        if (closed) throw closed;
         apply(statusOf(await socket.call('Shelly.GetStatus')));
         settled();
       }

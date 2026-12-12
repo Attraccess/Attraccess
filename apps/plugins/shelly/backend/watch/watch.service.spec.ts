@@ -6,7 +6,7 @@ import { DeviceRegistryService } from '../devices/registry/service';
 import { shellyStorage } from '../devices/registry/storage';
 import { FakeShelly, fetchVia, until } from '../testing/fake-shelly.test-utils';
 import { Gen1Watcher } from './gen1-watcher';
-import { Gen2Watcher } from './gen2-watcher';
+import { Gen2Watcher, type Gen2Timing } from './gen2-watcher';
 import { ShellyDeviceWatchService } from './watch.service';
 
 const FAST = { heartbeatMs: 40, retryMinMs: 10 };
@@ -60,7 +60,7 @@ afterEach(async () => {
 });
 
 /** A watcher of the device with short waits. */
-async function watcher(id: number, kind: 'gen1' | 'gen2') {
+async function watcher(id: number, kind: 'gen1' | 'gen2', timing: Partial<Gen2Timing> = {}) {
   const device = await registry.findById(id);
   if (!device) throw new Error('no device');
   const context = {
@@ -70,11 +70,15 @@ async function watcher(id: number, kind: 'gen1' | 'gen2') {
     log: jest.fn(),
   };
   const created =
-    kind === 'gen1' ? new Gen1Watcher(context, deviceApi, 10) : new Gen2Watcher(context, fake.rpcUrl, FAST);
+    kind === 'gen1'
+      ? new Gen1Watcher(context, deviceApi, 10)
+      : new Gen2Watcher(context, fake.rpcUrl, { ...FAST, ...timing });
   stops.push(() => created.stop());
   created.start();
-  return context;
+  return { ...context, stop: () => created.stop() };
 }
+
+const powers = () => (statuses as { 'switch:0': { apower: number } }[]).map((status) => status['switch:0'].apower);
 
 const settle = (ms = 60) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -110,6 +114,47 @@ describe('watching a Gen2+ device', () => {
     expect(fake.connections).toBe(1);
   });
 
+  it('keeps a change that arrives together with the answer to a heartbeat', async () => {
+    const device = await setup(2);
+    fake.status = { 'switch:0': { apower: 10 } };
+    await watcher(device.id, 'gen2');
+    await until(() => statuses.length === 1, 'the baseline');
+    fake.changeAfterReply = { 'switch:0': { apower: 150 } };
+    await until(() => powers().includes(150), 'the change');
+    await settle();
+    expect(powers().filter((power, index, all) => power !== all[index - 1])).toEqual([10, 150]);
+  });
+
+  it('takes what the device reports before its full status as part of the baseline', async () => {
+    const device = await setup(2);
+    fake.silent = true;
+    await watcher(device.id, 'gen2');
+    await until(() => fake.frames.length, 'the request');
+    fake.notify({ 'switch:0': { apower: 5 } });
+    await settle();
+    expect(statuses).toEqual([]);
+  });
+
+  it('finds out that a connection is dead, and connects again', async () => {
+    const device = await setup(2);
+    await watcher(device.id, 'gen2', { requestTimeoutMs: 1000 });
+    await until(() => statuses.length === 1, 'the baseline');
+    fake.silent = true;
+    await until(() => onUnavailable.mock.calls.length, 'the missing answer');
+    fake.silent = false;
+    await until(() => fake.connections >= 2 && statuses.length > 1, 'the new baseline');
+  });
+
+  it('ends for good when it is stopped', async () => {
+    const device = await setup(2);
+    const { stop } = await watcher(device.id, 'gen2');
+    await until(() => statuses.length === 1, 'the baseline');
+    stop();
+    await until(() => fake.openConnections === 0, 'the connection to end');
+    await settle();
+    expect(fake.connections).toBe(1);
+  });
+
   it('is unavailable while the connection is lost, and connects again', async () => {
     const device = await setup(2);
     await watcher(device.id, 'gen2');
@@ -123,11 +168,12 @@ describe('watching a Gen2+ device', () => {
   it('waits longer after each try that gets no status, also when the device accepts the connection', async () => {
     const device = await setup(2);
     fake.answersError = true;
-    await watcher(device.id, 'gen2');
+    const { log } = await watcher(device.id, 'gen2');
     await until(() => fake.connections === 2, 'the second try');
     // With pauses of at least 7.5, 15, 30, 60 and 120 ms there is no room for more than a few tries.
     await settle(100);
     expect(fake.connections).toBeLessThanOrEqual(5);
+    expect(log).toHaveBeenCalledTimes(1);
     fake.answersError = false;
     await until(() => statuses.length, 'the baseline');
   });
@@ -157,7 +203,7 @@ describe('watching a Gen2+ device', () => {
   it('does not try without a password once the device asked for one', async () => {
     const device = await setup(2);
     fake.password = 'secret';
-    await watch.watch(new Set([device.id]));
+    await watcher(device.id, 'gen2');
     await until(() => fake.frames.length === 1 && fake.openConnections === 0, 'the refusal');
     await settle();
     expect(fake.frames).toHaveLength(1);
@@ -166,7 +212,22 @@ describe('watching a Gen2+ device', () => {
 });
 
 describe('watching a Gen1 device', () => {
-  it('polls one request at a time, and starts over after a failure', async () => {
+  it('asks nothing more while a request is open, nor after it is stopped', async () => {
+    const device = await setup(1);
+    const { stop } = await watcher(device.id, 'gen1');
+    await until(() => statuses.length, 'a poll');
+    fake.silent = true;
+    const polls = fake.httpRequests.length;
+    await until(() => fake.httpRequests.length > polls, 'the open request');
+    await settle();
+    expect(fake.httpRequests).toHaveLength(polls + 1);
+    stop();
+    fake.releaseHttp();
+    await settle();
+    expect(fake.httpRequests).toHaveLength(polls + 1);
+  });
+
+  it('polls, and starts over after a failure', async () => {
     const device = await setup(1);
     fake.status = { relays: [{ ison: true }] };
     await watcher(device.id, 'gen1');
@@ -229,7 +290,10 @@ describe('which devices are watched', () => {
     await registry.updateProbe(device.id, { ...probe, generation: 2 });
     await settle(20);
     expect([fake.connections, fake.openConnections]).toEqual([1, 1]);
+    expect(onUnavailable).not.toHaveBeenCalled();
     await registry.updateProbe(device.id, { ...probe, generation: 1 });
+    // The first status from the new way of asking is a baseline again.
+    await until(() => onUnavailable.mock.calls.length, 'the old connection to be given up');
     await until(() => fake.openConnections === 0 && fake.httpRequests.length, 'the first poll');
     await registry.updateProbe(device.id, { ...probe, generation: null });
     await until(() => watch.latest(device.id) === null, 'the poll to end');

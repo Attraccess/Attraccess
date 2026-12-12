@@ -35,7 +35,7 @@ export interface RpcSocketHandlers {
   /** A notification, such as `NotifyStatus` with the changed fields. */
   onNotification(method: string, params: Fields): void;
   /** The connection ended, after it was open. Called once, also after `close()`. */
-  onClose(): void;
+  onClose(error: Error): void;
 }
 
 function parseFrame(data: RawData): Frame | null {
@@ -87,6 +87,9 @@ export class ShellyRpcSocket {
         maxPayload: MAX_FRAME_BYTES,
         perMessageDeflate: false,
         followRedirects: false,
+        // Frames that arrive together are handled one after the other: a reply resolves a promise, so a notification
+        // sent after it would otherwise be applied first and then be overwritten by the older reply.
+        allowSynchronousEvents: false,
       });
       this.socket = socket;
       let opened = false;
@@ -95,14 +98,22 @@ export class ShellyRpcSocket {
         opened = true;
         resolve();
       });
-      socket.on('message', (data) => this.receive(data));
+      socket.on('message', (data) => {
+        try {
+          this.receive(data);
+        } catch (error) {
+          // Thrown out of an event listener it would end the whole process: it costs this connection only.
+          cause = error;
+          socket.terminate();
+        }
+      });
       // `close` always follows and ends the connection.
       socket.on('error', (error) => (cause = error));
       socket.on('close', () => {
         const detail = cause instanceof Error ? ` (${cause.message})` : '';
         const error = new ShellyNetworkError(`Shelly connection ${this.url} closed${detail}`, { cause });
         this.failPending(error);
-        if (opened) this.handlers.onClose();
+        if (opened) this.handlers.onClose(error);
         else reject(error);
       });
     });
@@ -124,7 +135,9 @@ export class ShellyRpcSocket {
       const frame = await this.exchange(method, auth);
       if (!frame.error) return frame.result;
       if (frame.error.code !== 401) {
-        throw new Error(`Shelly ${method} failed: error ${String(frame.error.code)}`);
+        // Goes into the log, so no text of the device's choosing.
+        const code = typeof frame.error.code === 'number' ? ` ${frame.error.code}` : '';
+        throw new Error(`Shelly ${method} failed: error${code}`);
       }
       if (!this.credentials.currentPassword) throw new ShellyUnauthorizedError(this.url, false);
       if (answersNewChallenge) throw new ShellyUnauthorizedError(this.url, true);

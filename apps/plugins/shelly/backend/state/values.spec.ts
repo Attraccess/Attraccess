@@ -128,4 +128,9 @@ describe('partial status', () => {
     expect(known['switch:0'].apower).toBe(5);
     expect(read(2, mergeStatus(known, { 'switch:0': null }), 'switch', 0, 'output').reason).toBe('not_reported');
   });
+
+  it('takes a status of any depth', () => {
+    const deep = () => JSON.parse('{"a":'.repeat(50_000) + '1' + '}'.repeat(50_000));
+    expect(() => mergeStatus(deep(), deep())).not.toThrow();
+  });
 });

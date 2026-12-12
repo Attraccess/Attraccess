@@ -2,7 +2,7 @@
 // status reads over HTTP. `fetchVia` sends the plugin's requests for a device address to it, since the plugin itself
 // refuses loopback addresses.
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
-import type { AddressInfo } from 'node:net';
+import type { AddressInfo, Socket } from 'node:net';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { sha256 } from '../communication/http-client';
 
@@ -15,12 +15,15 @@ export class FakeShelly {
   silent = false;
   /** Accepts the RPC connection but fails every request on it. */
   answersError = false;
+  /** A change it reports right after the next reply, both in one network packet. */
+  changeAfterReply: Fields | null = null;
   nonce = 1000;
   /** The frames the device got, oldest first. */
   readonly frames: { method: string; src?: string; auth?: Fields }[] = [];
   readonly httpRequests: string[] = [];
   connections = 0;
   private readonly sockets = new Set<WebSocket>();
+  private readonly unanswered: ServerResponse[] = [];
 
   private constructor(
     private readonly server: Server,
@@ -33,7 +36,7 @@ export class FakeShelly {
     const wss = new WebSocketServer({ server, path: '/rpc' });
     const fake = new FakeShelly(server, wss, generation);
     server.on('request', (request, response) => fake.answerHttp(request, response));
-    wss.on('connection', (socket) => fake.accept(socket));
+    wss.on('connection', (socket, request) => fake.accept(socket, request.socket));
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
     return fake;
   }
@@ -63,6 +66,11 @@ export class FakeShelly {
     for (const socket of this.sockets) socket.send(frame);
   }
 
+  /** Answers the HTTP requests left open while it was silent. */
+  releaseHttp(): void {
+    for (const response of this.unanswered.splice(0)) response.end(JSON.stringify(this.status));
+  }
+
   disconnectAll(): void {
     for (const socket of this.sockets) socket.terminate();
   }
@@ -74,7 +82,7 @@ export class FakeShelly {
     await new Promise<void>((resolve) => this.server.close(() => resolve()));
   }
 
-  private accept(socket: WebSocket): void {
+  private accept(socket: WebSocket, connection: Socket): void {
     this.connections++;
     this.sockets.add(socket);
     socket.on('close', () => this.sockets.delete(socket));
@@ -87,7 +95,12 @@ export class FakeShelly {
         return;
       }
       const reply = this.allows(auth) ? { result: this.status } : { error: { code: 401, message: this.challenge() } };
+      connection.cork();
       socket.send(JSON.stringify({ id, src: 'shelly', dst: src, ...reply }));
+      const change = this.changeAfterReply;
+      this.changeAfterReply = null;
+      if (change) this.notify(change);
+      connection.uncork();
     });
   }
 
@@ -105,7 +118,10 @@ export class FakeShelly {
 
   private answerHttp(request: IncomingMessage, response: ServerResponse): void {
     this.httpRequests.push(request.url ?? '');
-    if (this.silent) return;
+    if (this.silent) {
+      this.unanswered.push(response);
+      return;
+    }
     const basic = `Basic ${Buffer.from(`admin:${this.password}`).toString('base64')}`;
     if (this.password !== null && request.headers.authorization !== basic) {
       response.writeHead(401, { 'WWW-Authenticate': 'Basic realm="shelly"' }).end('{}');

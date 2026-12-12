@@ -96,6 +96,16 @@ describe('Shelly RPC over WebSocket', () => {
     await expect(socket.call('Shelly.GetStatus')).rejects.toBeInstanceOf(ShellyNetworkError);
   });
 
+  it('ends only the connection when a notification cannot be handled', async () => {
+    await connect();
+    onNotification.mockImplementation(() => {
+      throw new RangeError('too deep');
+    });
+    fake.notify({ 'switch:0': { output: false } });
+    await until(() => onClose.mock.calls.length, 'the end of the connection');
+    expect(onClose).toHaveBeenCalledWith(expect.objectContaining({ message: expect.stringContaining('too deep') }));
+  });
+
   it('reports a device that cannot be reached', async () => {
     const url = fake.rpcUrl;
     await fake.stop();
