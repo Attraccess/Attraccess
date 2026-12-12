@@ -7,7 +7,7 @@ import type { DeviceRegistryService } from '../devices/registry/service';
 import type { ShellyDevice } from '../devices/registry/storage';
 import { createShellyStateNodes } from './state-nodes';
 import { ShellyStateReadService } from './state-read.service';
-import { ShellyStateSchemaService, STATUS_CACHE_MS } from './state-schema.service';
+import { ShellyStateSchemaService, OFFER_CACHE_MS } from './state-schema.service';
 
 const device = (overrides: Partial<ShellyDevice> = {}) =>
   ({
@@ -51,6 +51,7 @@ beforeEach(() => {
     'pm1:0': { apower: 5 },
   };
   now = 0;
+  saving = new Map();
   fetchMock.mockReset().mockImplementation(async () => answer(status));
   const api = new ShellyDeviceApiService(new ShellyHttpClient());
   const typed = registry as unknown as DeviceRegistryService;
@@ -83,8 +84,10 @@ type Schema = {
 const schemaOf = async (definition: typeof changed | typeof read, config: object, purpose?: 'editor' | 'preview') =>
   (await definition.resolveConfigSchema?.({ ...config }, { purpose } as never)) as unknown as Schema;
 const titles = (property: Property) => property.oneOf.map(({ title }) => title);
+/** What the host shares between the nodes of one save. */
+let saving: Map<string, unknown>;
 const errorsOf = async (definition: typeof changed | typeof read, config: object) =>
-  ((await definition.validateConfig?.({ ...config }, new Map())) ?? []).map(({ field }) => field);
+  ((await definition.validateConfig?.({ ...config }, saving)) ?? []).map(({ field }) => field);
 
 describe('the settings of the Shelly state nodes', () => {
   it('narrows from the device to a part and to its values', async () => {
@@ -137,6 +140,7 @@ describe('the settings of the Shelly state nodes', () => {
     offline();
     const { component, value } = (await schemaOf(read, POWER)).properties;
     expect(component.description).toContain('cannot be read now');
+    expect(component.description).toContain('Try again');
     expect(titles(component.properties.kind)).toEqual(['Switch output']);
     expect(titles(component.properties.id)).toEqual(['Switch 0']);
     expect(titles(value)).toEqual(['Power (W)']);
@@ -166,10 +170,29 @@ describe('the settings of the Shelly state nodes', () => {
     expect(await errorsOf(read, config)).toEqual(['component']);
   });
 
-  it('marks a deleted device, keeps the saved choice and refuses it', async () => {
-    devices = [];
+  it.each<[string, Partial<ShellyDevice>, string]>([
+    ['without a password', { authState: 'required' }, 'admin password'],
+    ['whose password was rejected', { authState: 'required', adminPasswordState: 'rejected' }, 'admin password'],
+    ['of an unknown generation', { generation: null }, 're-probe'],
+  ])('says what to do about a device %s', async (_name, state, note) => {
+    devices = [device(state)];
+    expect((await schemaOf(read, { deviceId: 7 })).properties.component.description).toContain(note);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('says that a device has nothing to read, also when another one was set up before', async () => {
+    status = { sys: {} };
+    for (const config of [{ deviceId: 7 }, POWER]) {
+      const { component } = (await schemaOf(read, config)).properties;
+      expect(component.description).toBe('This device has no part with such values.');
+    }
+  });
+
+  it('offers no deleted device, names it, keeps the rest of the choice and refuses it', async () => {
+    devices = [device({ id: 8, name: 'Lathe' })];
     const gone = (await schemaOf(read, POWER)).properties;
-    expect(titles(gone.deviceId)).toEqual(['#7 (deleted)']);
+    expect(titles(gone.deviceId)).toEqual(['Lathe (SNSW-001P16EU)']);
+    expect(gone.deviceId.description).toContain('Device #7 was deleted');
     expect(gone.component.description).toContain('deleted');
     expect(titles(gone.value)).toEqual(['Power (W)']);
     expect(await errorsOf(read, POWER)).toEqual(['deviceId']);
@@ -200,8 +223,33 @@ describe('the settings of the Shelly state nodes', () => {
   it('asks a device once for all nodes that are saved together', async () => {
     await Promise.all([errorsOf(read, POWER), errorsOf(changed, POWER), schemaOf(read, POWER)]);
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    now += STATUS_CACHE_MS;
+    now += OFFER_CACHE_MS;
+    saving = new Map();
     await errorsOf(read, POWER);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('asks each device once per save, however long the others take to fail', async () => {
+    devices = [device(), device({ id: 8, ipAddress: '192.0.2.8' })];
+    fetchMock.mockImplementation(async () => {
+      now += OFFER_CACHE_MS;
+      throw new TypeError('fetch failed');
+    });
+    for (const deviceId of [7, 8, 7, 8]) await errorsOf(read, { ...POWER, deviceId });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('counts how long an answer holds from when it came', async () => {
+    fetchMock.mockImplementation(async () => {
+      now += OFFER_CACHE_MS;
+      return answer(status);
+    });
+    await schemaOf(read, POWER);
+    now += OFFER_CACHE_MS - 1;
+    await schemaOf(read, POWER);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    now += 1;
+    await schemaOf(read, POWER);
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 

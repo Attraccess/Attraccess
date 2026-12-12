@@ -125,8 +125,8 @@ function gen2Kind(kind: string, label: Localized, name: Localized): PartKind {
 
 const EM1: PartKind = {
   kind: 'em1',
-  label: { en: 'Energy meter', de: 'Energiezähler' },
-  partLabel: numbered('Energy meter', 'Energiezähler'),
+  label: { en: 'Energy meter', de: 'Energiemesser' },
+  partLabel: numbered('Energy meter', 'Energiemesser'),
   ids: (status) => componentIds(status, 'em1'),
   // The counter is a component of its own.
   sources: (status, id) => [
@@ -218,8 +218,8 @@ const GEN1_KINDS: readonly PartKind[] = [
   },
   {
     kind: 'emeter',
-    label: { en: 'Energy meter', de: 'Energiezähler' },
-    partLabel: numbered('Energy meter', 'Energiezähler'),
+    label: { en: 'Energy meter', de: 'Energiemesser' },
+    partLabel: numbered('Energy meter', 'Energiemesser'),
     ids: (status) => indexes(status.emeters),
     sources: (status, id) => meterSources(record(list(status.emeters)[id]), fromWattHours),
   },

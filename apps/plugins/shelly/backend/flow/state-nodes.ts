@@ -53,9 +53,9 @@ export function createShellyStateNodes(
       outputs: ['output'],
       flowScopes: ['resource', 'global'],
       resolveConfigSchema: (config, context) => services().schemas.schema('changed', config, context.purpose),
-      validateConfig: (config) => {
+      validateConfig: (config, context) => {
         services().triggers.nodesChanging();
-        return services().schemas.validate('changed', config);
+        return services().schemas.validate('changed', config, context);
       },
     },
     {
@@ -67,7 +67,7 @@ export function createShellyStateNodes(
       outputs: ['output', 'unavailable', 'failure'],
       flowScopes: ['resource', 'global'],
       resolveConfigSchema: (config, context) => services().schemas.schema('read', config, context.purpose),
-      validateConfig: (config) => services().schemas.validate('read', config),
+      validateConfig: (config, context) => services().schemas.validate('read', config, context),
       getFailureBehavior: (config) => failureBehaviorOf(config),
       getFailureKind: () => 'node-failure',
       execute: async (node, input) => {

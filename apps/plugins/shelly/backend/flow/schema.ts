@@ -42,6 +42,8 @@ const DEVICE_NOTES = {
   },
 } satisfies Record<string, Localized>;
 
+export const DEVICE_TITLE: Localized = { en: 'Device', de: 'Gerät' };
+
 /** The registry's devices, plus the saved one when it was deleted, so the form still shows what the node uses. */
 export function deviceProperty(devices: DeviceOption[], deviceId: number | null, deviceDeleted = false) {
   const options = devices.map((device) => ({ const: device.id, title: deviceTitle(device) }));
@@ -49,7 +51,7 @@ export function deviceProperty(devices: DeviceOption[], deviceId: number | null,
   const note = deleted !== null ? DEVICE_NOTES.deleted : devices.length === 0 ? DEVICE_NOTES.none : undefined;
   return {
     type: 'integer',
-    ...titled({ en: 'Device', de: 'Gerät' }, note),
+    ...titled(DEVICE_TITLE, note),
     oneOf:
       deleted === null
         ? options
@@ -143,7 +145,7 @@ export const previewRow = (label: Localized, value: Localized) => ({
 });
 
 export const deviceRow = (name: string | null) =>
-  previewRow({ en: 'Device', de: 'Gerät' }, name ? { en: name, de: name } : NOT_SELECTED);
+  previewRow(DEVICE_TITLE, name ? { en: name, de: name } : NOT_SELECTED);
 
 /** At most three plain rows for the canvas: device, output and action. */
 export function previewRows(deviceName: string | null, selection: ControlSelection) {

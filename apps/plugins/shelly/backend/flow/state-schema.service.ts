@@ -3,11 +3,13 @@
 import type {
   PluginFlowNodePreviewRow,
   PluginFlowNodeSchemaContext,
+  PluginFlowNodeValidationContext,
   PluginFlowNodeValidationError,
 } from '@attraccess/plugins-backend-sdk';
 import { Inject, Injectable } from '@nestjs/common';
 import { ShellyDeviceApiService } from '../communication/device-api.service';
 import { DeviceCredentialsService } from '../devices/credentials/service';
+import { AdminPasswordUnavailableException } from '../devices/device-errors';
 import { DeviceRegistryService } from '../devices/registry/service';
 import type { ShellyDevice } from '../devices/registry/storage';
 import {
@@ -22,6 +24,7 @@ import {
 import { EDITOR_STATUS_TIMEOUT_MS } from './control.service';
 import type { Localized } from './kinds';
 import {
+  DEVICE_TITLE,
   deviceProperty,
   deviceRow,
   FAILURE_BEHAVIOR_PROPERTY,
@@ -37,11 +40,8 @@ import { START_WHEN_TITLE, startErrors, startFields, startText } from './state-f
 export type StateNodeKind = 'changed' | 'read';
 type Errors = PluginFlowNodeValidationError[];
 
-/**
- * A status read answers for this long: every choice in the editor asks again, and saving a flow asks for each node. Short
- * enough that nobody notices, and an offline device holds up a flow with many nodes only once.
- */
-export const STATUS_CACHE_MS = 5000;
+/** The answer of a device, or that it gave none, holds for this long: every choice in the editor asks again. */
+export const OFFER_CACHE_MS = 5000;
 
 const PART_TITLE: Localized = { en: 'Part', de: 'Teil' };
 const VALUE_TITLE: Localized = { en: 'Value', de: 'Wert' };
@@ -53,8 +53,16 @@ const PART_NOTES = {
     de: 'Das Gerät wurde aus der Registrierung entfernt: Nur die gespeicherte Auswahl wird angezeigt.',
   },
   unreadable: {
-    en: 'The device cannot be read now: only the saved choice is shown.',
-    de: 'Das Gerät ist gerade nicht lesbar: Nur die gespeicherte Auswahl wird angezeigt.',
+    en: 'The device cannot be read now: only a saved choice is shown. Try again when the device is online.',
+    de: 'Das Gerät ist gerade nicht lesbar: Nur eine gespeicherte Auswahl wird angezeigt. Versuche es erneut, wenn das Gerät online ist.',
+  },
+  password: {
+    en: 'The device needs its admin password: store the current one on the Shelly page first.',
+    de: 'Das Gerät verlangt sein Admin-Passwort: Hinterlege zuerst das aktuelle auf der Shelly-Seite.',
+  },
+  generation: {
+    en: 'The type of this device is not known yet: re-probe it on the Shelly page first.',
+    de: 'Der Typ dieses Geräts ist noch nicht bekannt: Prüfe das Gerät zuerst auf der Shelly-Seite erneut.',
   },
   nothing: { en: 'This device has no part with such values.', de: 'Dieses Gerät hat kein Teil mit solchen Werten.' },
 } satisfies Record<string, Localized>;
@@ -76,7 +84,11 @@ function choices<T extends string | number>(
   return values.map((value) => option(value, label(value)));
 }
 
-/** Names the saved choice the device does not have, since the field itself shows none. */
+/** Names the saved choice that is gone, since the field itself shows none. */
+const DEVICE_GONE = (deviceId: number): Localized => ({
+  en: `Device #${deviceId} was deleted from the registry. Choose another device.`,
+  de: `Gerät #${deviceId} wurde aus der Registrierung entfernt. Wähle ein anderes Gerät.`,
+});
 const PART_GONE = (part: Localized): Localized => ({
   en: `${part.en} is not on this device.`,
   de: `${part.de} gibt es an diesem Gerät nicht.`,
@@ -103,7 +115,7 @@ function partProperty(config: Config, { parts, note }: Offer) {
   const isGone = isKnown && component !== null && !parts.some((part) => samePart(component, part));
   const property = {
     type: 'object',
-    ...titled(PART_TITLE, isGone ? PART_GONE(partLabel(component)) : note),
+    ...titled(PART_TITLE, isGone && parts.length > 0 ? PART_GONE(partLabel(component)) : note),
     required: ['kind', 'id'],
     properties: {
       kind: {
@@ -142,15 +154,16 @@ function valueProperty(config: Config, offered: readonly string[], isKnown: bool
 const samePart = (component: Part['component'], { component: other }: Part) =>
   component.kind === other.kind && component.id === other.id;
 
-interface CachedStatus {
+interface CachedOffer {
   device: string;
+  /** Counted from the answer: a device that is offline takes seconds to give none. */
   until: number;
-  parts: Promise<Part[] | null>;
+  offer: Promise<Offer>;
 }
 
 @Injectable()
 export class ShellyStateSchemaService {
-  private readonly statuses = new Map<number, CachedStatus>();
+  private readonly offers = new Map<number, CachedOffer>();
   /** The clock; replaceable in tests. */
   clock: () => number = () => Date.now();
 
@@ -175,15 +188,18 @@ export class ShellyStateSchemaService {
     const devices = await this.registry.list();
     const device = devices.find((candidate) => candidate.id === deviceId) ?? null;
     const properties: Record<string, unknown> = {
-      deviceId: deviceProperty(
-        devices.map(({ id, name, model }) => ({ id, name, model })),
-        deviceId,
-        deviceId !== null && !device,
-      ),
+      deviceId: {
+        ...deviceProperty(
+          devices.map(({ id, name, model }) => ({ id, name, model })),
+          deviceId,
+        ),
+        // Not offered any more, like a part that is gone: another one has to be chosen before the settings can be saved.
+        ...(deviceId !== null && !device ? titled(DEVICE_TITLE, DEVICE_GONE(deviceId)) : {}),
+      },
     };
     const required = ['deviceId', 'component', 'value'];
     if (deviceId !== null) {
-      const { parts, note } = await this.offerOf(device);
+      const { parts, note } = device ? await this.offerOf(device) : { parts: null, note: PART_NOTES.deleted };
       const { property, component } = partProperty(config, { parts, note });
       properties.component = property;
       if (component) {
@@ -205,15 +221,20 @@ export class ShellyStateSchemaService {
    * A node with a missing or invalid setting is refused, and so is one whose device is not in the registry or whose part
    * or value the device does not have. While the device cannot be read, the saved choice stands.
    */
-  async validate(kind: StateNodeKind, config: Config): Promise<Errors> {
+  async validate(kind: StateNodeKind, config: Config, saving: PluginFlowNodeValidationContext): Promise<Errors> {
     const errors = settingErrors(kind, config);
     const deviceId = deviceIdOf(config);
     if (deviceId === null) return errors;
     const device = await this.registry.findById(deviceId);
     if (!device) return [{ field: 'deviceId', message: 'The Shelly device no longer exists.' }, ...errors];
     const component = componentOf(config);
-    const parts = component && (await this.partsOf(device));
-    if (!component || !parts) return errors;
+    if (!component) return errors;
+    // The host checks the nodes of a flow one after the other: each device is asked once, however long the others take.
+    const key = `shelly-offer:${device.id}`;
+    const offer = (saving.get(key) as Promise<Offer> | undefined) ?? this.offerOf(device);
+    saving.set(key, offer);
+    const { parts } = await offer;
+    if (!parts) return errors;
     const part = parts.find((candidate) => samePart(component, candidate));
     if (!part) return [...errors, { field: 'component', message: 'The device does not have this part.' }];
     const value = valueDefinition(config.value);
@@ -223,35 +244,32 @@ export class ShellyStateSchemaService {
     return errors;
   }
 
-  private async offerOf(device: ShellyDevice | null): Promise<Offer> {
-    if (!device) return { parts: null, note: PART_NOTES.deleted };
-    const parts = await this.partsOf(device);
-    if (!parts) return { parts, note: PART_NOTES.unreadable };
-    return { parts, note: parts.length === 0 ? PART_NOTES.nothing : PART_NOTES.default };
-  }
-
-  /** What the device offers now; null when it cannot be read. */
-  private partsOf(device: ShellyDevice): Promise<Part[] | null> {
+  /** What the device offers now; its parts are null when it cannot be read. */
+  private offerOf(device: ShellyDevice): Promise<Offer> {
     const key = JSON.stringify([device.ipAddress, device.generation, device.authState, device.adminPasswordState]);
     const now = this.clock();
-    for (const [id, entry] of this.statuses) if (entry.until <= now) this.statuses.delete(id);
-    const cached = this.statuses.get(device.id);
-    if (cached?.device === key) return cached.parts;
-    const parts = this.readParts(device);
-    this.statuses.set(device.id, { device: key, until: now + STATUS_CACHE_MS, parts });
-    return parts;
+    for (const [id, entry] of this.offers) if (entry.until <= now) this.offers.delete(id);
+    const cached = this.offers.get(device.id);
+    if (cached?.device === key) return cached.offer;
+    const entry: CachedOffer = { device: key, until: Infinity, offer: this.readOffer(device) };
+    void entry.offer.then(() => (entry.until = this.clock() + OFFER_CACHE_MS));
+    this.offers.set(device.id, entry);
+    return entry.offer;
   }
 
-  private async readParts(device: ShellyDevice): Promise<Part[] | null> {
+  /** Never rejects. */
+  private async readOffer(device: ShellyDevice): Promise<Offer> {
     const { generation } = device;
-    if (generation === null) return null;
+    if (generation === null) return { parts: null, note: PART_NOTES.generation };
     try {
       const status = await this.credentials.callDevice({ ...device, generation }, (target) =>
         this.deviceApi.getStatus(target, { timeoutMs: EDITOR_STATUS_TIMEOUT_MS }),
       );
-      return partsOf(generation, status);
-    } catch {
-      return null;
+      const parts = partsOf(generation, status);
+      return { parts, note: parts.length === 0 ? PART_NOTES.nothing : PART_NOTES.default };
+    } catch (error) {
+      const needsPassword = error instanceof AdminPasswordUnavailableException;
+      return { parts: null, note: needsPassword ? PART_NOTES.password : PART_NOTES.unreadable };
     }
   }
 }
