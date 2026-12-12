@@ -125,6 +125,18 @@ describe('watching a Gen2+ device', () => {
     expect(powers().filter((power, index, all) => power !== all[index - 1])).toEqual([10, 150]);
   });
 
+  it('reports nothing more from a connection it has given up', async () => {
+    const device = await setup(2);
+    fake.status = { 'switch:0': { apower: 10 } };
+    await watcher(device.id, 'gen2');
+    await until(() => statuses.length === 1, 'the baseline');
+    fake.changeAfterReply = { 'switch:0': { apower: 150 } };
+    fake.answersError = true;
+    await until(() => onUnavailable.mock.calls.length, 'the failed heartbeat');
+    await settle();
+    expect(powers()).not.toContain(150);
+  });
+
   it('takes what the device reports before its full status as part of the baseline', async () => {
     const device = await setup(2);
     fake.silent = true;

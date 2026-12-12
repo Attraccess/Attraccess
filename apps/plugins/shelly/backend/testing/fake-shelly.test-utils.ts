@@ -90,11 +90,11 @@ export class FakeShelly {
       const { id, src, method, auth } = JSON.parse(data.toString());
       this.frames.push({ method, src, auth });
       if (this.silent) return;
-      if (this.answersError) {
-        socket.send(JSON.stringify({ id, error: { code: 503, message: 'busy' } }));
-        return;
-      }
-      const reply = this.allows(auth) ? { result: this.status } : { error: { code: 401, message: this.challenge() } };
+      const reply = this.answersError
+        ? { error: { code: 503, message: 'busy' } }
+        : this.allows(auth)
+          ? { result: this.status }
+          : { error: { code: 401, message: this.challenge() } };
       connection.cork();
       socket.send(JSON.stringify({ id, src: 'shelly', dst: src, ...reply }));
       const change = this.changeAfterReply;

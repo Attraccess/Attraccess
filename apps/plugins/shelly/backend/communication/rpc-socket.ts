@@ -67,6 +67,8 @@ function challengeOf(message: unknown): Challenge {
 
 export class ShellyRpcSocket {
   private socket: WebSocket | null = null;
+  /** Given up here: frames of it that were read already are still delivered, and mean nothing any more. */
+  private ended = false;
   private nextId = 1;
   private readonly pending = new Map<number, PendingCall>();
   private challenge: Challenge | null = null;
@@ -104,7 +106,7 @@ export class ShellyRpcSocket {
         } catch (error) {
           // Thrown out of an event listener it would end the whole process: it costs this connection only.
           cause = error;
-          socket.terminate();
+          this.close();
         }
       });
       // `close` always follows and ends the connection.
@@ -121,6 +123,7 @@ export class ShellyRpcSocket {
 
   /** Ends the connection at once, without waiting for the device. */
   close(): void {
+    this.ended = true;
     this.socket?.terminate();
   }
 
@@ -179,6 +182,7 @@ export class ShellyRpcSocket {
   }
 
   private receive(data: RawData): void {
+    if (this.ended) return;
     const frame = parseFrame(data);
     if (!frame) return;
     if (typeof frame.method === 'string') {
