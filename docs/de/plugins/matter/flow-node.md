@@ -124,7 +124,7 @@ Startet einen Flow, wenn sich ein Wert ändert.
 | **Starten bei**: **Wird zu**                                     | Für Ein/Aus- und Auswahlwerte: Der Wert wird zum gewählten                                                                                                         |
 | **Starten bei**: **Steigt über Grenze** / **Fällt unter Grenze** | Für Zahlen: Der Wert überschreitet oder unterschreitet die **Grenze**, in der angezeigten Einheit. Ein Wert genau auf der Grenze liegt weder darüber noch darunter |
 | **Hysterese**                                                    | Wie weit der Wert hinter die Grenze zurückgehen muss, bevor der Flow erneut starten kann (Standard 0)                                                              |
-| **Auch den aktuellen Wert nach dem (Neu-)Verbinden prüfen**      | Standardmäßig aus. Siehe [Was als Änderung zählt](#was-als-änderung-zählt)                                                                                         |
+| **Auch den aktuellen Wert nach dem (Neu-)Verbinden prüfen**      | Standardmäßig aus. Siehe [Was als Änderung zählt](#was-als-Änderung-zählt)                                                                                         |
 
 Der Flow startet **einmal pro Überschreitung**. Bei einer Grenze von 100 W und einer Hysterese von 10 W startet
 **Steigt über Grenze** bei 101 W und erst dann wieder, wenn die Leistung zwischendurch bei 90 W oder weniger lag. Ohne
