@@ -36,6 +36,7 @@
 #include "screens/forms/formsScreen.hpp"
 #include "screens/projectSelect/projectSelectScreen.hpp"
 #include "screens/projectChange/projectChangeModeScreen.hpp"
+#include "screens/manage/manageScreen.hpp"
 #include "screens/duration/durationInputScreen.hpp"
 #include "screens/extend/extendSessionScreen.hpp"
 #include "screens/sessionsElsewhere/sessionsElsewhereScreen.hpp"
@@ -92,6 +93,7 @@ public:
     static FormsScreen formsScreen;
     static ProjectSelectScreen projectSelectScreen;
     static ProjectChangeModeScreen projectChangeModeScreen;
+    static ManageScreen manageScreen;
     static DurationInputScreen durationInputScreen;
     static ExtendSessionScreen extendSessionScreen;
     static SessionsElsewhereScreen sessionsElsewhereScreen;

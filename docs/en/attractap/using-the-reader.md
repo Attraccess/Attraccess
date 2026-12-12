@@ -136,7 +136,7 @@ Tap the line to see your sessions and to stop one:
 
 If stopping fails, the button shows the reason for a few seconds; tap it to try again. The page lists up to 10 sessions. You can only see and stop **your own** sessions there. To extend one, use the reader at that machine or the web app.
 
-This needs a Touch reader with firmware 2.20.0 or newer and a server of the same release.
+This needs a Touch reader with firmware 2.21.0 or newer and a server of the same release.
 
 ### “Is the machine OK?”
 
@@ -181,12 +181,12 @@ The reader confirms with **Wartungsteam benachrichtigt** (Maintainers have been 
 
 On a machine that [requires a duration estimate](resources/creating-resources.md#max-session-time-and-duration-estimate), touch readers with firmware that supports it (the capability **sessionDuration**) open a full-screen input after the project selection and before the start request, so before any forms. Set hours and minutes with the steppers or use a quick pick. The screen shows the max session time, if the machine has one, and does not accept more. It also says that the machine stops automatically after this time at the latest. **Cancel** aborts the start. The same applies to takeover and to a supervised start.
 
-While you use the machine, the details show the remaining time and the time it stops automatically, with **+1 h**, **+2 h**, **+4 h**, **+6 h**, **+12 h**, **+24 h** and **Extend to maximum**. Buttons that would pass the max session time are disabled. You need the same card identity as for stopping: the session owner, or a manager who may end that session (where the reader offers to stop someone else's session, it also offers to extend it). On a machine shared by several people, the details extend your own session; other sessions are extended on the page [Other sessions](#manage-other-peoples-sessions). Extensions made in the web app update the reader live.
+While you use the machine, the details show the remaining time and the time it stops automatically, with **+1 h**, **+2 h**, **+4 h**, **+6 h**, **+12 h**, **+24 h** and **Extend to maximum**. Buttons that would pass the max session time are disabled. You need the same card identity as for stopping: the session owner, or a manager who may end that session (where the reader offers to stop someone else's session, it also offers to extend it). On a machine shared by several people, the details extend your own session; other sessions are extended on the page [Other sessions](#manage-the-sessions-of-other-people). Extensions made in the web app update the reader live.
 
 Readers that cannot ask never refuse a start for a missing estimate: Attractap Lite Ethernet, the GL-S10 bridge, plugin readers and touch readers with older firmware. Your session starts normally and ends at the max session time. Without a max, it ends at the machine's default estimate (60 minutes if the admin did not set one). Extend it in the web app.
 
 > [!WARNING]
-> At the end time the server stops the machine itself, even without a reader and even in the middle of a job such as a 3D print. Flows run, so power may be cut. You get a warning 15 and 5 minutes before: in the app, as push or by email, and on a Touch reader with firmware 2.20.0 or newer (see below).
+> At the end time the server stops the machine itself, even without a reader and even in the middle of a job such as a 3D print. Flows run, so power may be cut. You get a warning 15 and 5 minutes before: in the app, as push or by email, and on a Touch reader with firmware 2.21.0 or newer (see below).
 
 ### Warnings before an automatic stop
 
@@ -207,15 +207,15 @@ Some machines allow several people to work at the same time (see [Using Resource
 
 - The list shows who is using the machine, for example **Alex, Sam · 2/3**: your own session first (as **Du** (You), for example **Du, Sam · 2/3**), then the others, then how many places are taken. Names that no longer fit are summed up as **+N** (**Alex, Sam +2 · 4/6**); a single name too long for the line is cut with **...**. When no place is left, **Voll** (Full) replaces the count (**Alex, Sam, Robin · Voll**). With an older server that sends no names, the list shows **In Verwendung k/N** (In use k/N). The details show **In Verwendung k/N** (In use k/N) while other people are using it. A **Start** action stays available in the list (**Ressource verwenden** in the details) as long as there is room for another person and you have no session of your own. When as many people as allowed are using it, the details and the action button show **Voll** (Full).
 - If you have a session on the machine, the list names you (**Du**, You) and offers **Stop**; the details show **Von dir verwendet** (In use by you) and **Sitzung beenden** (End session). Live stats on the details screen are for your own session.
-- Resource managers, introducers, maintainers and supervisors extend and end other people's sessions on a page of their own (see [below](#manage-other-peoples-sessions)).
+- Resource managers, introducers, maintainers and supervisors extend and end other people's sessions on a page of their own (see [below](#manage-the-sessions-of-other-people)).
 - The lock screen shows who is using the machine and the count (**Alex, Sam · 2/3**), or **Voll** (Full) instead of the count when no place is left.
 - While the machine is under maintenance or reports a problem, the list and the lock screen show **In Wartung** (In Maintenance) or **Außer Betrieb** (Out of Order) instead of the names and count, even while sessions are running. Maintenance comes first. Your own **Stop** stays available. Readers on firmware older than 2.18.0 still show the names.
 
 On machines with a limit of 1, the reader works as described in the sections above, including takeover and ending another person's session. If the limit was lowered to 1 while several sessions are running, the reader treats it like a shared machine, so each one can be ended.
 
-### Manage other people's sessions
+### Manage the sessions of other people
 
-On a shared machine, open its details, tap **Verwalten** (Manage) and then **Andere Sitzungen** (Other sessions). With firmware 2.20.0 or newer, this page replaces the list **Andere Sitzung beenden:** that was on the details before.
+On a shared machine, open its details, tap **Verwalten** (Manage) and then **Andere Sitzungen** (Other sessions). With firmware 2.21.0 or newer, this page replaces the list **Andere Sitzung beenden:** that was on the details before.
 
 ![Page with the other people's sessions of a shared machine, when each one stops, and the buttons Verlängern and Beenden](../../_media/attractap/other-sessions.png)
 

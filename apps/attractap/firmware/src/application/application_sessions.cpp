@@ -5,6 +5,7 @@
 
 #include "application.hpp"
 #include "../platform.hpp"
+#include "../display/shared/sessionText.hpp"
 
 #ifdef HAS_LVGL_DISPLAY
 namespace {
@@ -71,9 +72,47 @@ void Application::openOtherSessions() {
   Display::transitionToScreen(&Display::otherSessionsScreen);
 }
 
+// The tile of a shared machine on "Manage". Who may manage every session there keeps it while nobody else uses the
+// machine; a supervisor has it only as long as a session they supervise runs.
+void Application::addOtherSessionsTile(const API::ResourceBrief &resource, std::vector<ManageTile> &tiles) {
+  if (!resource.isMultiSession()) return;
+  const uint32_t now = millis();
+  const API::ActiveSession *soonest = nullptr;
+  size_t count = 0;
+  for (const auto &session : resource.activeSessions) {
+    if (!session.canManage) continue;
+    ++count;
+    if (!soonest || session.deadline.before(soonest->deadline, now)) soonest = &session;
+  }
+  if (count == 0 && !resource.canManageSessions) return;
+  using FirmwareI18n::Message;
+  using FirmwareI18n::Text;
+  ManageTile tile;
+  tile.title = Message::OtherSessionsTitle;
+  if (soonest && soonest->deadline.isDue(now)) {
+    tile.contextHighlighted = true;
+    const uint32_t minutes = soonest->deadline.remainingMinutes(now);
+    tile.context = SessionText::fitted(
+        soonest->shownName(),
+        [minutes](const Text &name) { return Text::format(Message::OtherTileStopsIn, {name, DurationText::minutes(minutes)}); },
+        [](const Text &text) {
+          return SessionOccupancy::detail::fitsWidth(text, &attractap_font_montserrat_latin1_14, ManageScreen::ContextWidth);
+        });
+  } else {
+    tile.context = count == 0   ? Text(Message::OtherTileNone)
+                   : count == 1 ? Text(Message::OtherTileOne)
+                                : Text::format(Message::OtherTileCount, {DurationText::number(count)});
+  }
+  tile.onTap = [this] { this->openOtherSessions(); };
+  tiles.push_back(std::move(tile));
+}
+
 void Application::leaveSessionPage() {
   if (!this->activeSessionPage() || !this->pendingUiAction.empty() || this->waitingForResourceRefresh) return;
+  const bool openedFromManage = this->state == APPLICATION_STATE_OTHER_SESSIONS;
   this->showSignedInOrigin();
+  // "Manage" shows over the details.
+  if (openedFromManage) this->openManage();
 }
 
 // The details of the selected resource, or the list: where a routed page over them returns to.

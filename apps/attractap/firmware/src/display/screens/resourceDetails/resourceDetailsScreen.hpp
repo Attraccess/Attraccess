@@ -55,6 +55,9 @@ public:
     void setSessionsElsewhere(const std::vector<API::SessionElsewhere> &sessions, uint16_t total) { this->sessionsElsewhere.set(sessions, total); }
     void setSessionsElsewhereCallback(std::function<void()> callback) { this->openSessionsElsewhereCallback = std::move(callback); }
 
+    // "Manage" beside the resource name; `count` is its amber number (0: none).
+    void setManageButton(bool shown, uint32_t count);
+
     // UI helpers for async actions
     void showActionProgress(const FirmwareI18n::Text &text);
     void hideActionProgress();
@@ -92,6 +95,13 @@ private:
     lv_obj_t *uiSlotBody = nullptr;
     lv_obj_t *uiSlotSession = nullptr;
     void createResourceHeader();
+    lv_obj_t *createNameRow(lv_obj_t *parent); // resourceDetailsManage.cpp
+    void createManageButton(lv_obj_t *row);
+    void applyManageButton();
+    lv_obj_t *manageButton = nullptr;
+    lv_obj_t *manageCountBadge = nullptr;
+    bool manageShown = false;
+    uint32_t manageCount = 0;
     void createSessionDetails();
     void createSessionControls();
     void createDoorControls();

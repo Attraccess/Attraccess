@@ -78,7 +78,8 @@ void ReaderWorkflow::testParallelSessions()
     assert(lv_screen_active() == Display::resourceDetailsScreen.getScreen());
     assert(!label(lv_screen_active(), "Andere Sitzung beenden:"));
     display.capture(output, "parallel-03-details");
-    application.openOtherSessions(); pump();
+    click("Verwalten");
+    click("Andere Sitzungen");
     assert(lv_screen_active() == Display::otherSessionsScreen.getScreen());
     for (const char *person : {"Robin", "Sam", "Kim"}) assert(rowButton(person, "Beenden"));
     const auto stops = server.count("STOP_RESOURCE_USAGE_SESSION");
@@ -98,6 +99,7 @@ void ReaderWorkflow::testParallelSessions()
     clearStatus(); // the stop success screen
     assert(lv_screen_active() == Display::otherSessionsScreen.getScreen());
     assert(!label(lv_screen_active(), "Sam"));
+    click(LV_SYMBOL_LEFT); // "Manage"
     click(LV_SYMBOL_LEFT);
     assert(lv_screen_active() == Display::resourceDetailsScreen.getScreen());
 
@@ -117,7 +119,8 @@ void ReaderWorkflow::testParallelSessions()
     Scenario crowded{20, false, false, {}};
     for (int i = 0; i < 18; ++i) crowded.others.push_back({100 + i, crowdNames[i].c_str()});
     parallelList(crowded);
-    application.openOtherSessions(); pump();
+    click("Verwalten");
+    click("Andere Sitzungen");
     assert(label(lv_screen_active(), "U1") && label(lv_screen_active(), "U16"));
     assert(!label(lv_screen_active(), "U17") && !label(lv_screen_active(), "U18"));
 
@@ -129,14 +132,17 @@ void ReaderWorkflow::testParallelSessions()
     parallelList(threeOthers);
     pump();
     assert(label(lv_screen_active(), "Sitzung wird geändert. Gleich erneut versuchen.") && rowButton("Kim", "Beenden"));
-    click(LV_SYMBOL_LEFT);
+    click(LV_SYMBOL_LEFT); // "Manage"
+    click(LV_SYMBOL_LEFT); // the details
 
     // Ownership follows the own session the server names, even when another session is shown.
     parallelList({3, true, false, {{7, "Robin"}, {10, "Kim"}}, true, false, false});
     assert(lv_obj_is_visible(requireLabel(lv_screen_active(), "Sitzung beenden")));
-    application.openOtherSessions(); pump();
+    click("Verwalten");
+    click("Andere Sitzungen");
     assert(label(lv_screen_active(), "Robin") && label(lv_screen_active(), "Kim"));
     assert(!rowButton("Robin", username.c_str())); // the own session is never a row
+    click(LV_SYMBOL_LEFT);
     click(LV_SYMBOL_LEFT);
     click("Sitzung beenden");
     assert(server.last("STOP_RESOURCE_USAGE_SESSION")["data"]["payload"]["usageId"].as<int>() == 9);
@@ -147,7 +153,8 @@ void ReaderWorkflow::testParallelSessions()
     Scenario endsOthers = threeOthers;
     endsOthers.manager = false; endsOthers.canEndOthers = true;
     parallelList(endsOthers);
-    application.openOtherSessions(); pump();
+    click("Verwalten");
+    click("Andere Sitzungen");
     endOther("Lee");
     assert(server.last("STOP_RESOURCE_USAGE_SESSION")["data"]["payload"]["usageId"].as<int>() == 11);
     actionReply("STOP_RESOURCE_USAGE_SESSION", R"("error":"MachineBusyError")");
@@ -165,7 +172,8 @@ void ReaderWorkflow::testParallelSessions()
     assert(!label(lv_screen_active(), "Fremde Sitzung beenden") ||
            !lv_obj_is_visible(requireLabel(lv_screen_active(), "Fremde Sitzung beenden")));
     display.capture(output, "parallel-05-details-lowered-limit");
-    application.openOtherSessions(); pump();
+    click("Verwalten");
+    click("Andere Sitzungen");
     endOther("Robin");
     assert(server.last("STOP_RESOURCE_USAGE_SESSION")["data"]["payload"]["usageId"].as<int>() == 7);
     actionReply("STOP_RESOURCE_USAGE_SESSION", R"("success":true,"endedOwnSession":false)");

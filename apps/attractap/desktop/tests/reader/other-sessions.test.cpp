@@ -20,7 +20,14 @@ void ReaderWorkflow::testOtherSessions()
         return found && lv_obj_is_visible(found);
     };
     const auto onPage = [&] { return lv_screen_active() == Display::otherSessionsScreen.getScreen(); };
-    const auto open = [&] { application.openOtherSessions(); pump(); assert(onPage()); };
+    const auto onDetails = [&] { return Display::isActive(&Display::resourceDetailsScreen); };
+    const auto onManage = [&] { return Display::isActive(&Display::manageScreen); };
+    const auto open = [&] {
+        if (!onManage()) click("Verwalten");
+        assert(onManage());
+        click("Andere Sitzungen");
+        assert(onPage());
+    };
     const auto yOf = [&](const char *text) { return areaOf(requireLabel(lv_screen_active(), text)).y1; };
     const auto bench = [](std::vector<ListedSession> sessions, bool all = true) {
         return ListedMachine{1, "Lötplatz", 6, std::move(sessions), all};
@@ -35,6 +42,20 @@ void ReaderWorkflow::testOtherSessions()
     push(full);
     click("Lötplatz");
     assert(!label(lv_screen_active(), "Andere Sitzung beenden:"));
+
+    // The tile on "Manage" says how many run, or who stops soon: the name is cut, never the time.
+    const auto tileSays = [&](const ListedMachine &machine, const char *text) {
+        push(machine);
+        if (!onManage()) click("Verwalten");
+        assert(shown("Andere Sitzungen") && shown(text));
+    };
+    tileSays(bench({own}), "Keine laufen");
+    tileSays(bench({own, kim}), "1 läuft");
+    tileSays(bench({own, kim, sam, robin}), "3 laufen");
+    display.capture(output, "others-00-tile");
+    tileSays(bench({{85, "Maximiliane-Charlotte von Hohenzollern", 11 * 60, 4 * 3600, true}, kim}), "Maximiliane...: noch 11 min");
+    tileSays(full, "Alex: noch 11 min");
+    display.capture(output, "others-00-tile-soon");
     open();
     assert(shown("Andere Sitzungen") && shown("Lötplatz"));
     assert(!rowButton("Alex", "Dana"));
@@ -102,6 +123,12 @@ void ReaderWorkflow::testOtherSessions()
     push(bench({own}));
     assert(shown("Keine anderen Sitzungen"));
     display.capture(output, "others-06-empty");
+    // Back leads to the tiles, and from there to the details.
+    click(LV_SYMBOL_LEFT);
+    assert(onManage() && shown("Keine laufen"));
+    click(LV_SYMBOL_LEFT);
+    assert(onDetails());
+    open();
 
     // The right was taken away while the page was open.
     push(full);
@@ -110,6 +137,9 @@ void ReaderWorkflow::testOtherSessions()
     display.capture(output, "others-07-forbidden");
     click("OK");
     assert(lv_screen_active() == Display::resourceDetailsScreen.getScreen());
+
+    // Somebody who may manage no session here sees no trace of it.
+    assert(!shown("Verwalten"));
 
     // A supervisor sees only the session they supervise.
     push(bench({{81, "Alex", 11 * 60}, {82, "Kim", 7200, 4 * 3600, true}}, false));
@@ -121,13 +151,14 @@ void ReaderWorkflow::testOtherSessions()
     push(bench({{81, "Alex", 11 * 60}, {82, "Kim", 7200}}, false));
     assert(shown("Nicht mehr möglich"));
     click("OK");
+    assert(onDetails() && !shown("Verwalten"));
     click(LV_SYMBOL_LEFT);
 
     // A machine for one person: a maintainer (who only has canManage) and a supervisor get the direct buttons.
     for (const bool all : {true, false}) {
         push({1, "Tischkreissäge", 1, {{90, "Alex", 3600, 4 * 3600, true}}, all});
         if (lv_screen_active() != Display::resourceDetailsScreen.getScreen()) click("Tischkreissäge");
-        assert(shown("Verlängern") && shown("Fremde Sitzung beenden"));
+        assert(shown("Verlängern") && shown("Fremde Sitzung beenden") && !shown("Verwalten"));
         const auto before = server.count(Stop);
         click("Fremde Sitzung beenden");
         assert(shown("Sitzung von Alex beenden?") && server.count(Stop) == before);
@@ -145,7 +176,6 @@ void ReaderWorkflow::testOtherSessions()
     if (lv_screen_active() != Display::resourceDetailsScreen.getScreen()) click("Lötplatz");
     open();
     assert(rowButton("Alex", "Verlängern") && rowButton("Kim", "Beenden"));
-    click(LV_SYMBOL_LEFT);
     click("Abmelden");
     username = signedIn;
 }

@@ -84,6 +84,8 @@ export class AttractapAuthHandler {
         name: reader.name,
         language,
         serverTime: this.readerTimeZone.serverTimeFor(reader.id),
+        // The reader shows maintenance and faults in the new way only with a server that answers its events.
+        capabilities: { maintenance: true },
       }),
     );
     if (!isCurrentAttempt()) return false;

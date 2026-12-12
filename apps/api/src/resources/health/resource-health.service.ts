@@ -14,6 +14,8 @@ import { ResourceHealthSummaryDto } from './dtos/resource-health-state.dto';
 
 import { ResourceHealthChangedEvent } from './events/resource-health-changed.event';
 
+import { ResourceHealthReasonChangedEvent } from './events/resource-health-reason-changed.event';
+
 import { clearEntry as clearEntryImplementation } from './resource-health-clear';
 
 import { RESOURCE_HEALTH_STORE, type ResourceHealthStore } from './resource-health-store.port';
@@ -73,7 +75,11 @@ export class ResourceHealthService {
     const reason = this.normalizeReason(input.status, input.reason);
     const reportedAt = input.reportedAt ?? new Date();
 
-    const { record: saved, previousStatus } = await this.store.upsertReport({
+    const {
+      record: saved,
+      previousStatus,
+      previousReason,
+    } = await this.store.upsertReport({
       resourceId: input.resourceId,
       identifier,
       status: input.status,
@@ -106,6 +112,12 @@ export class ResourceHealthService {
     } else if (input.status === ResourceHealthStatus.UNHEALTHY) {
       // Notifies nobody, but the reason may differ from before.
       this.eventEmitter.emit(ResourceDataChangedEvent.EVENT_NAME, new ResourceDataChangedEvent(input.resourceId));
+      if (previousReason !== reason) {
+        this.eventEmitter.emit(
+          ResourceHealthReasonChangedEvent.EVENT_NAME,
+          new ResourceHealthReasonChangedEvent(input.resourceId),
+        );
+      }
     }
 
     return saved;

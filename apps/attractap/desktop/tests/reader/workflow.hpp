@@ -247,6 +247,7 @@ struct ReaderWorkflow
     void testStopWarnings();
     void testOtherSessions();
     void testMaintenance();
+    void testManage();
     void testProjectSwitch();
     void testWallClock();
     void testTimeouts();

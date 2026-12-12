@@ -1,9 +1,9 @@
 #pragma once
 
-#include "messages.catalog.project-switch.hpp"
+#include "messages.catalog.manage.hpp"
 
 // Texts for sessions at the reader (ATT-1569): the card holder's sessions on other machines, the warnings before a
-// session stops by itself, and managing other people's sessions of a machine. They follow the project switch texts in
+// session stops by itself, and managing other people's sessions of a machine. They follow the "Manage" texts in
 // the Message enum, in this order, and close it.
 namespace FirmwareI18n {
 inline constexpr Entry sessionsCatalog[] = {
@@ -41,6 +41,11 @@ inline constexpr Entry sessionsCatalog[] = {
     // Ending somebody else's session. {0}: the person, {1}: the machine.
     {Message::EndOtherTitle, "Sitzung von {0} beenden?", "End the session of {0}?"},
     {Message::EndOtherHint, "Sie beenden die laufende Sitzung einer anderen Person an \"{0}\".", "You are ending the running session of another person on \"{0}\"."},
+    // The context line of their tile on "Manage". {0}: how many, or who; {1}: minutes ("11 min").
+    {Message::OtherTileCount, "{0} laufen", "{0} running"},
+    {Message::OtherTileOne, "1 läuft", "1 running"},
+    {Message::OtherTileNone, "Keine laufen", "None running"},
+    {Message::OtherTileStopsIn, "{0}: noch {1}", "{0}: {1} left"},
     // The page with the other people's sessions of one machine.
     {Message::OtherSessionsTitle, "Andere Sitzungen", "Other sessions"},
     {Message::OtherSessionsNone, "Keine anderen Sitzungen", "No other sessions"},
@@ -51,7 +56,6 @@ inline constexpr Entry sessionsCatalog[] = {
     {Message::OtherExtendedUntil, "Verlängert bis {0}", "Extended until {0}"},
     {Message::OtherAlreadyEnded, "Sitzung von {0} ist schon beendet", "The session of {0} has already ended"},
     {Message::NoConnectionTryAgain, "Keine Verbindung. Bitte erneut versuchen.", "No connection. Please try again."},
-    {Message::NoLongerPossible, "Nicht mehr möglich", "No longer possible"},
     {Message::OtherSessionsNotAllowed, "Sie dürfen andere Sitzungen an dieser Ressource nicht mehr verwalten.", "You may no longer manage other sessions on this resource."},
 };
 static_assert(sizeof(catalog) / sizeof(Entry) + sizeof(cardRelayCatalog) / sizeof(Entry) +
@@ -59,7 +63,7 @@ static_assert(sizeof(catalog) / sizeof(Entry) + sizeof(cardRelayCatalog) / sizeo
                       sizeof(btSetupCatalog) / sizeof(Entry) + sizeof(sessionDurationCatalog) / sizeof(Entry) +
                       sizeof(formImagesCatalog) / sizeof(Entry) + sizeof(secureConversionCatalog) / sizeof(Entry) +
                       sizeof(maintenanceCatalog) / sizeof(Entry) + sizeof(projectSwitchCatalog) / sizeof(Entry) +
-                      sizeof(sessionsCatalog) / sizeof(Entry) ==
+                      sizeof(manageCatalog) / sizeof(Entry) + sizeof(sessionsCatalog) / sizeof(Entry) ==
                   static_cast<size_t>(Message::Count),
               "every firmware message needs a catalog entry, in enum order");
 } // namespace FirmwareI18n

@@ -1,20 +1,15 @@
 #pragma once
-#include "state/forms.hpp"
+#include "state/manage.hpp"
 #include "refused_card_guard.hpp"
 #include "project_switch_row.hpp"
 
-class Application : protected ApplicationFormsState
+class Application : protected ApplicationManageState
 {
 public:
     Application(INfc &nfc, API &api) : nfc(nfc), logger("Application"), api(api) {}
 
     void setup();
     void loop();
-
-#ifdef HAS_LVGL_DISPLAY
-    // The page with the other people's sessions of the selected machine.
-    void openOtherSessions();
-#endif
 
 private:
     bool processConfigurationState();
@@ -229,6 +224,15 @@ private:
     void cancelMaintenanceInput();
     void continueStopAfterCheck(const std::string &reason);
     void sendProblemReport(const std::string &reason);
+    // "Manage" (ATT-1567), application_manage.cpp
+    std::vector<ManageTile> manageTiles(const API::ResourceBrief &resource);
+    void addMaintenanceTiles(const API::ResourceBrief &resource, std::vector<ManageTile> &tiles);
+    void addOtherSessionsTile(const API::ResourceBrief &resource, std::vector<ManageTile> &tiles);
+    // The page behind that tile: the other people's sessions of the selected machine.
+    void openOtherSessions();
+    void refreshManage();
+    void openManage();
+    void tickManage();
     // Whether the kept reason is the signed-in card holder's, for the resource of the open maintenance screens.
     bool maintenanceReasonDraftFits() const;
     void clearMaintenanceReasonDraft();

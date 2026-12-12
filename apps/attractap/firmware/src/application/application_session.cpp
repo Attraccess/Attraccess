@@ -106,6 +106,7 @@ void Application::restartSessionTimeout() {
   Display::resourceListScreen.setSessionTimeoutTime(now + this->UNLOCKED_TIMEOUT_MS);
   Display::sessionsElsewhereScreen.setSessionTimeoutTime(now + this->UNLOCKED_TIMEOUT_MS);
   Display::otherSessionsScreen.setSessionTimeoutTime(now + this->UNLOCKED_TIMEOUT_MS);
+  ManagePage::setDeadline(now + this->UNLOCKED_TIMEOUT_MS);
   this->timeOfUnlockedMs = now;
   this->resetPauseAccounting();
 }
@@ -129,6 +130,7 @@ void Application::showSessionTimeoutPaused(bool paused) {
   Display::resourceListScreen.setSessionTimeoutPaused(paused);
   Display::sessionsElsewhereScreen.setSessionTimeoutPaused(paused);
   Display::otherSessionsScreen.setSessionTimeoutPaused(paused);
+  ManagePage::setPaused(paused);
 }
 
 void Application::resetSessionOnDisconnect() {
@@ -216,6 +218,7 @@ void Application::updateSelectedResourceDetails() {
         personal ? this->resourceList.sessionsElsewhereTotal : 0);
     this->updateExtendScreen(resource);
     this->closeStaleProjectSwitch(resource);
+    this->refreshManage();
     const bool personalized = resource.accessKnown && this->cardAuthenticationData.username == this->resourceList.authenticatedUsername;
     const bool legacy = !resource.accessKnown && this->authenticationResourceId == resource.id;
     Display::resourceDetailsScreen.setUserDetails({
@@ -416,6 +419,9 @@ void Application::handleResourceDetailsButtonClick(
   case ResourceDetailsScreen::BUTTON_CLICK_TYPE_SWITCH_PROJECT:
     this->openProjectSwitch();
     break;
+  case ResourceDetailsScreen::BUTTON_CLICK_TYPE_MANAGE:
+    this->openManage();
+    break;
   }
 }
 
@@ -447,6 +453,7 @@ void Application::endActionPause() {
     Display::resourceListScreen.extendSessionTimeoutBy(delta);
     Display::sessionsElsewhereScreen.extendSessionTimeoutBy(delta);
     Display::otherSessionsScreen.extendSessionTimeoutBy(delta);
+    ManagePage::extendDeadline(delta);
     this->showSessionTimeoutPaused(false);
   }
 }

@@ -372,6 +372,8 @@ void API::onResourceList(JsonObject data)
 
         dst.isUnderMaintenance = resource["isUnderMaintenance"].is<bool>() ? resource["isUnderMaintenance"].as<bool>() : false;
 
+        this->readListedMaintenance(resource, dst);
+
         // Health state: default to healthy when the field is absent (backwards compatible)
         dst.isHealthy = resource["isHealthy"].is<bool>() ? resource["isHealthy"].as<bool>() : true;
         const char *healthReason = resource["healthReason"].as<const char *>();

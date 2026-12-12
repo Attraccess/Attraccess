@@ -22,7 +22,10 @@ export function registerResourceListServiceFixture() {
   let resourceMaintenanceService: {
     getActiveMaintenanceResourceIds: jest.Mock;
     getMaintenanceManagedResourceIds: jest.Mock;
+    getActiveMaintenances: jest.Mock;
   };
+
+  let maintenanceRequestService: { getOpenRequests: jest.Mock };
 
   let resourceHealthService: { listForResources: jest.Mock };
 
@@ -84,7 +87,9 @@ export function registerResourceListServiceFixture() {
     resourceMaintenanceService = {
       getActiveMaintenanceResourceIds: jest.fn().mockResolvedValue(new Set()),
       getMaintenanceManagedResourceIds: jest.fn().mockResolvedValue(new Set()),
+      getActiveMaintenances: jest.fn().mockResolvedValue([]),
     };
+    maintenanceRequestService = { getOpenRequests: jest.fn().mockResolvedValue(new Map()) };
     resourceHealthService = { listForResources: jest.fn().mockResolvedValue(new Map([[10, []]])) };
     resourceFlowsService = { getNodesForResources: jest.fn().mockResolvedValue(new Map([[10, []]])) };
     resourceIntroducersService = {
@@ -111,6 +116,10 @@ export function registerResourceListServiceFixture() {
     listVisibility = { filterVisible: jest.fn(async (_viewer, resourceIds: number[]) => resourceIds) };
     (service as any).listVisibility = listVisibility;
     (service as any).rbacService = { getEffectivePermissions: jest.fn().mockResolvedValue(new Set()) };
+    (service as any).maintenanceRequestService = maintenanceRequestService;
+    (service as any).settingsService = {
+      resolveLanguage: jest.fn(async (locale?: string) => (locale === 'de' ? 'de' : 'en')),
+    };
     (service as any).websocketService = websocketService;
     (service as any).attractapService = attractapService;
     (service as any).resourceUsageService = resourceUsageService;
@@ -144,6 +153,9 @@ export function registerResourceListServiceFixture() {
     },
     get resourceMaintenanceService() {
       return resourceMaintenanceService;
+    },
+    get maintenanceRequestService() {
+      return maintenanceRequestService;
     },
     get resourceHealthService() {
       return resourceHealthService;

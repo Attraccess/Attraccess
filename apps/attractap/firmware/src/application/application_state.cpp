@@ -406,6 +406,7 @@ void Application::renderResourceState()
 #ifdef HAS_LVGL_DISPLAY
   uint32_t now = millis();
   this->tickUiStep();
+  this->tickManage();
   // An open plugin step is exempt from the watchdog like a pending form request: the user is deciding.
   if (!this->pendingUiAction.empty() && !this->hasPendingFormRequest && !this->uiStepOpen &&
       now - this->pendingUiStartedAt > 60000) {

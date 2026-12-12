@@ -48,13 +48,10 @@ namespace SessionOccupancy
             return FirmwareI18n::Text::format(message, std::move(arguments));
         }
 
-        // Whether `text` fits one line of `label`, in its font, in both firmware languages (the Text is rendered
-        // again on a language switch, so the fit must hold for either wording).
-        inline bool fitsLine(const FirmwareI18n::Text &text, lv_obj_t *label)
+        // Whether `text` fits one line of `width` in both firmware languages (the Text is rendered again on a
+        // language switch, so the fit must hold for either wording).
+        inline bool fitsWidth(const FirmwareI18n::Text &text, const lv_font_t *font, int32_t width, int32_t letterSpace = 0)
         {
-            const lv_font_t *font = lv_obj_get_style_text_font(label, LV_PART_MAIN);
-            const int32_t letterSpace = lv_obj_get_style_text_letter_space(label, LV_PART_MAIN);
-            const int32_t width = lv_obj_get_content_width(label);
             for (const char *locale : {"de", "en"})
             {
                 lv_point_t size{};
@@ -62,6 +59,13 @@ namespace SessionOccupancy
                 if (size.x > width) return false;
             }
             return true;
+        }
+
+        // The same for one line of `label`, in its font.
+        inline bool fitsLine(const FirmwareI18n::Text &text, lv_obj_t *label)
+        {
+            return fitsWidth(text, lv_obj_get_style_text_font(label, LV_PART_MAIN), lv_obj_get_content_width(label),
+                             lv_obj_get_style_text_letter_space(label, LV_PART_MAIN));
         }
 
         // A user name as one line: control characters (a newline would hide the rest of the caption) become single

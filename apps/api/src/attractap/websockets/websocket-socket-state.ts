@@ -62,6 +62,20 @@ export enum AttractapEventType {
   SWITCH_SESSION_PROJECT = 'SWITCH_SESSION_PROJECT',
   /** Reader → server: the card holder reports a problem ({ resourceId, reason }); answered with success or error. */
   CREATE_MAINTENANCE_REQUEST = 'CREATE_MAINTENANCE_REQUEST',
+  /** Reader → server (capabilities.maintenance): the full reasons of the active maintenances, and the faults. */
+  MAINTENANCE_DETAILS = 'MAINTENANCE_DETAILS',
+  /** Reader → server: start a maintenance now, optionally from a problem report. Refused while one is active. */
+  START_MAINTENANCE = 'START_MAINTENANCE',
+  /** Reader → server: finish one active maintenance. */
+  FINISH_MAINTENANCE = 'FINISH_MAINTENANCE',
+  /** Reader → server: one page of the open problem reports, newest first. */
+  MAINTENANCE_REPORTS = 'MAINTENANCE_REPORTS',
+  /** Reader → server: one open problem report with its full text. */
+  MAINTENANCE_REPORT = 'MAINTENANCE_REPORT',
+  /** Reader → server: dismiss a problem report. */
+  DISMISS_MAINTENANCE_REPORT = 'DISMISS_MAINTENANCE_REPORT',
+  /** Reader → server: clear one fault ("mark as healthy"). */
+  CLEAR_RESOURCE_FAULT = 'CLEAR_RESOURCE_FAULT',
   /** Reader → server (capabilities.sessionDuration): move the automatic end of the card holder's session later. */
   EXTEND_RESOURCE_USAGE_SESSION = 'EXTEND_RESOURCE_USAGE_SESSION',
   LOCK_DOOR = 'LOCK_DOOR',
@@ -320,11 +334,16 @@ export interface AuthenticatedWebSocket extends Omit<WebSocket, 'send'> {
     projectSwitch?: boolean;
     /**
      * The reader shows the card holder's sessions on machines elsewhere and lists every session they may manage
-     * (capabilities.sessionOverview, 2.20.0+). Other readers get neither.
+     * (capabilities.sessionOverview, 2.21.0+). Other readers get neither.
      */
     sessionOverview?: boolean;
     /** The machines whose sessions elsewhere the last list for the signed-in user named: a change there resends it. */
     sessionsElsewhereOn?: { userId: number; resourceIds: number[] };
+    /**
+     * The reader shows maintenance details and has the maintenance screens (capabilities.maintenance). Only it gets
+     * the maintenance data in its resource list.
+     */
+    maintenance?: boolean;
     /** False for the BLE Bridge (capabilities.nfc): it gets no resource list. Undefined until READER_FIRMWARE_INFO. */
     nfc?: boolean;
     /**

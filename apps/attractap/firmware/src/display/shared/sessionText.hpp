@@ -23,15 +23,14 @@ namespace SessionText
         return FirmwareI18n::Text::literal(deadline.clock()) /* i18n-data: Supplied clock time; the enclosing UI message owns its caption. */;
     }
 
-    // Writes `make(name)` on one line of `label`. A name that is too long is cut (whole characters, then "...") so the
-    // rest of the sentence stays readable, in either language. The label needs its final width.
-    template <typename Make> void setFitted(lv_obj_t *label, const std::string &value, Make make)
+    // `make(name)` as one line. A name that is too long is cut (whole characters, then "...") so the rest of the
+    // sentence stays readable, in either language. `fits` tells whether a text fits the line.
+    template <typename Make, typename Fits> FirmwareI18n::Text fitted(const std::string &value, Make make, Fits fits)
     {
-        lv_obj_update_layout(label);
         const std::string full = SessionOccupancy::detail::oneLine(value.c_str());
         FirmwareI18n::Text text = make(name(full));
         std::string cut = full;
-        while (!SessionOccupancy::detail::fitsLine(text, label))
+        while (!fits(text))
         {
             while (!cut.empty() && (static_cast<unsigned char>(cut.back()) & 0xC0) == 0x80) cut.pop_back();
             if (!cut.empty()) cut.pop_back();
@@ -39,7 +38,16 @@ namespace SessionText
             if (cut.empty()) break;
             text = make(name(cut + "..."));
         }
-        setLabelTextIfChanged(label, text);
+        return text;
+    }
+
+    // The same on `label`, which needs its final width.
+    template <typename Make> void setFitted(lv_obj_t *label, const std::string &value, Make make)
+    {
+        lv_obj_update_layout(label);
+        setLabelTextIfChanged(label, fitted(value, make, [label](const FirmwareI18n::Text &text) {
+            return SessionOccupancy::detail::fitsLine(text, label);
+        }));
     }
 
     // "5:00", "14:59", "1:02:03": a countdown without a leading zero.

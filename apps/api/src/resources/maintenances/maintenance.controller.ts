@@ -16,7 +16,6 @@ import {
   ListMaintenancesDto,
   PaginatedMaintenanceResponse,
   CreateMaintenanceDto,
-  FinishMaintenanceDto,
 } from './dtos/index';
 
 import { ResourceMaintenanceService } from './maintenance.service';
@@ -262,7 +261,6 @@ export class ResourceMaintenanceController {
   async finishMaintenance(
     @Param('resourceId', ParseIntPipe) resourceId: number,
     @Param('maintenanceId', ParseIntPipe) maintenanceId: number,
-    @Body() dto: FinishMaintenanceDto,
     @Req() request: AuthenticatedRequest,
   ): Promise<ResourceMaintenance> {
     const maintenance = await this.maintenanceService.getMaintenanceById(maintenanceId);
@@ -272,10 +270,7 @@ export class ResourceMaintenanceController {
     }
 
     return toMaintenanceDto(
-      await this.maintenanceService.finishMaintenance(maintenanceId, {
-        userId: request.user?.id,
-        notes: dto?.notes,
-      }),
+      await this.maintenanceService.finishMaintenance(maintenanceId, { userId: request.user?.id }),
     );
   }
 }

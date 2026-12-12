@@ -124,11 +124,11 @@ describe('ResourceMaintenanceController', () => {
       jest.spyOn(service, 'getMaintenanceById').mockResolvedValue(mockMaintenance);
       jest.spyOn(service, 'finishMaintenance').mockResolvedValue(finishedMaintenance);
 
-      const result = await controller.finishMaintenance(1, 1, { notes: 'Done' }, mockRequest as AuthenticatedRequest);
+      const result = await controller.finishMaintenance(1, 1, mockRequest as AuthenticatedRequest);
 
       expect(result).toEqual(expectedDto(finishedMaintenance));
       expect(service.getMaintenanceById).toHaveBeenCalledWith(1);
-      expect(service.finishMaintenance).toHaveBeenCalledWith(1, { userId: 42, notes: 'Done' });
+      expect(service.finishMaintenance).toHaveBeenCalledWith(1, { userId: 42 });
     });
   });
 

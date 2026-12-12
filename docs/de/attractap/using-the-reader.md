@@ -136,7 +136,7 @@ Tippen Sie auf die Zeile, um Ihre Sitzungen zu sehen und eine davon zu beenden:
 
 Schlägt das Beenden fehl, zeigt die Schaltfläche einige Sekunden lang den Grund. Tippen Sie darauf, um es erneut zu versuchen. Die Seite zeigt bis zu 10 Sitzungen. Sie sehen und beenden dort nur **Ihre eigenen** Sitzungen. Verlängern können Sie sie am Leser der jeweiligen Maschine oder in der Web-App.
 
-Dafür brauchen Sie einen Touch-Leser mit Firmware 2.20.0 oder neuer und einen Server derselben Version.
+Dafür brauchen Sie einen Touch-Leser mit Firmware 2.21.0 oder neuer und einen Server derselben Version.
 
 ### „Ist die Maschine in Ordnung?“
 
@@ -186,7 +186,7 @@ Während Sie die Maschine nutzen, zeigen die Details die verbleibende Zeit und d
 Leser, die nicht fragen können, lehnen einen Start nie wegen einer fehlenden Schätzung ab: Attractap Lite Ethernet, die GL-S10-Bridge, Plugin-Leser und Touch-Leser mit älterer Firmware. Ihre Sitzung startet normal und endet bei der maximalen Sitzungsdauer. Ohne Maximum endet sie bei der Standardschätzung der Maschine (60 Minuten, wenn der Admin keine gesetzt hat). Verlängern Sie sie in der Web-App.
 
 > [!WARNING]
-> Zum Endzeitpunkt stoppt der Server die Maschine selbst, auch ohne Leser und auch mitten in einem Auftrag wie einem 3D-Druck. Flows laufen, der Strom kann also abgeschaltet werden. 15 und 5 Minuten vorher erhalten Sie eine Warnung: in der App, als Push oder per E-Mail und an einem Touch-Leser mit Firmware 2.20.0 oder neuer (siehe unten).
+> Zum Endzeitpunkt stoppt der Server die Maschine selbst, auch ohne Leser und auch mitten in einem Auftrag wie einem 3D-Druck. Flows laufen, der Strom kann also abgeschaltet werden. 15 und 5 Minuten vorher erhalten Sie eine Warnung: in der App, als Push oder per E-Mail und an einem Touch-Leser mit Firmware 2.21.0 oder neuer (siehe unten).
 
 ### Warnungen vor dem automatischen Stopp
 
@@ -215,7 +215,7 @@ An Maschinen mit einem Limit von 1 arbeitet der Leser wie in den Abschnitten obe
 
 ### Sitzungen anderer Personen verwalten
 
-Öffnen Sie an einer gemeinsam genutzten Maschine die Details, tippen Sie auf **Verwalten** und dann auf **Andere Sitzungen**. Ab Firmware 2.20.0 ersetzt diese Seite die Liste **Andere Sitzung beenden:**, die vorher in den Details stand.
+Öffnen Sie an einer gemeinsam genutzten Maschine die Details, tippen Sie auf **Verwalten** und dann auf **Andere Sitzungen**. Ab Firmware 2.21.0 ersetzt diese Seite die Liste **Andere Sitzung beenden:**, die vorher in den Details stand.
 
 ![Seite mit den Sitzungen anderer Personen an einer gemeinsam genutzten Maschine, dem jeweiligen Stopp und den Schaltflächen Verlängern und Beenden](../../_media/attractap/other-sessions.png)
 

@@ -67,6 +67,8 @@ void API::sendFirmwareInfo()
     if (traits.hasNfc) event["data"]["payload"]["capabilities"]["projectSwitch"] = true;
     // The card holder's sessions on other machines, and who may manage which session of a shared one (ATT-1569).
     if (traits.hasNfc) event["data"]["payload"]["capabilities"]["sessionOverview"] = true;
+    // Maintenance, problem reports and faults at the reader (ATT-1567): the touch readers.
+    if (traits.hasNfc) event["data"]["payload"]["capabilities"]["maintenance"] = true;
     // This reader renders image form fields as a QR code for the phone (ATT-879). Readers without a display never get them.
     event["data"]["payload"]["capabilities"]["formImages"] = true;
 #endif
@@ -111,6 +113,7 @@ void API::onReaderAuthenticated(JsonObject data)
     std::string deviceName = data["payload"]["name"].as<std::string>();
     const char *language = data["payload"]["language"].as<const char *>();
     this->onServerTime(data["payload"]["serverTime"]);
+    serverSupportsMaintenance = data["payload"]["capabilities"]["maintenance"] | false;
 
     State::setApiState(true, deviceName, Language::supported(language ? language : "en"));
     // A new authentication is a new connection for the server: no BLE session carries over.
