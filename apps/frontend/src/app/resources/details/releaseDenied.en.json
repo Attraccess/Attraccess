@@ -1,0 +1,20 @@
+{
+  "title": "Card denied at {{resource}}",
+  "anonymousName": "This person",
+  "reasons": {
+    "no_introduction": "{{name}} has no introduction for this resource.",
+    "retraining_required": "{{name}} needs a refresher introduction first.",
+    "not_permitted": "{{name}} may not use this resource.",
+    "maintenance": "The resource is under maintenance.",
+    "out_of_order": "The resource is out of order.",
+    "in_use": "The resource is in use.",
+    "plugin_blocked": "A plugin blocked the start.",
+    "unknown_card": "This card is not registered.",
+    "other": "The start was refused."
+  },
+  "ownReasons": {
+    "no_introduction": "You have no introduction for this resource.",
+    "retraining_required": "You need a refresher introduction first.",
+    "not_permitted": "You may not use this resource."
+  }
+}

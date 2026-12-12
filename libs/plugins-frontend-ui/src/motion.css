@@ -1,0 +1,257 @@
+/* The calm motion layer (ATT-1573). Motion always stands for something real: a status change, a running session or
+   the clock.
+
+   <html data-motion="full|calm|off"> is the resolved motion setting (see lib/motion). It is the only switch: the OS
+   reduce-motion media query only feeds the "System" setting, so an explicit choice in the app wins over it.
+   - Spatial animation needs full or calm.
+   - Continuous (ambient) animation needs full.
+   - Colour transitions run at every level, including off.
+   Imported once by the app (apps/frontend/src/styles.css). */
+
+/* Colour crossfades: every level. */
+.motion-chip {
+  transition:
+    background-color 0.35s ease,
+    color 0.35s ease;
+}
+
+.motion-border {
+  transition: border-color 0.45s ease;
+}
+
+/* One emphasis when a status just changed. The component alternates data-pulse between a and b, which restarts the
+   animation without remounting. */
+:is([data-motion='full'], [data-motion='calm']) .motion-pop[data-pulse='a'] {
+  animation: motion-pop-a 0.5s var(--ease-out-quart) 1;
+}
+:is([data-motion='full'], [data-motion='calm']) .motion-pop[data-pulse='b'] {
+  animation: motion-pop-b 0.5s var(--ease-out-quart) 1;
+}
+@keyframes motion-pop-a {
+  40% {
+    scale: 1.08;
+  }
+}
+@keyframes motion-pop-b {
+  40% {
+    scale: 1.08;
+  }
+}
+
+/* The wash: a background flash in the new status colour (--wash). */
+:is([data-motion='full'], [data-motion='calm']) .motion-wash[data-pulse='a'] {
+  animation: motion-wash-a 1.6s var(--ease-out-quart) 1;
+}
+:is([data-motion='full'], [data-motion='calm']) .motion-wash[data-pulse='b'] {
+  animation: motion-wash-b 1.6s var(--ease-out-quart) 1;
+}
+@keyframes motion-wash-a {
+  from {
+    background-color: color-mix(in oklab, var(--wash, var(--accent)) 14%, transparent);
+  }
+}
+@keyframes motion-wash-b {
+  from {
+    background-color: color-mix(in oklab, var(--wash, var(--accent)) 14%, transparent);
+  }
+}
+
+/* New content fades in (card body after a status change, resource page once loaded). */
+:is([data-motion='full'], [data-motion='calm']) .motion-fade-in {
+  animation: motion-fade-in-a 0.3s ease-out 1;
+}
+:is([data-motion='full'], [data-motion='calm']) .motion-fade-in[data-pulse='b'] {
+  animation-name: motion-fade-in-b;
+}
+@keyframes motion-fade-in-a {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes motion-fade-in-b {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Running dot: the ring breathes at full only (calm and off keep the static dot). */
+.motion-live-dot {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+[data-motion='full'] .motion-live-dot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: currentColor;
+  animation: motion-breathe 2.6s ease-in-out infinite;
+}
+@keyframes motion-breathe {
+  0%,
+  100% {
+    opacity: 0;
+    scale: 1;
+  }
+  50% {
+    opacity: 0.35;
+    scale: 2.4;
+  }
+}
+
+/* Rolling digits: one strip per digit. */
+.motion-roll-strip {
+  display: flex;
+  flex-direction: column;
+  position: absolute;
+  inset: 0 0 auto 0;
+}
+:is([data-motion='full'], [data-motion='calm']) .motion-roll-strip {
+  transition: translate 0.6s var(--ease-out-quart);
+}
+
+/* Rows grow in and collapse out with 0fr -> 1fr (no measuring). */
+.motion-grow {
+  display: grid;
+  grid-template-rows: 1fr;
+}
+.motion-grow > * {
+  min-height: 0;
+  overflow: hidden;
+}
+:is([data-motion='full'], [data-motion='calm']) .motion-grow {
+  transition:
+    grid-template-rows 0.4s var(--ease-out-quart),
+    opacity 0.35s ease;
+  @starting-style {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+}
+.motion-grow[data-leaving='true'] {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+
+/* Mobile tab bar: one shared pill slides to the active slot; the icon presses in. */
+.motion-tab-pill {
+  position: absolute;
+  z-index: 0;
+  /* Centred on the icon of a slot: (3.5rem - icon 28px - gap 2px - label 13.125px) / 2. */
+  top: 6.4375px;
+  left: env(safe-area-inset-left, 0px);
+  width: calc((100% - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) / 5);
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+:is([data-motion='full'], [data-motion='calm']) .motion-tab-pill {
+  transition: translate 0.35s var(--ease-out-quart);
+}
+.motion-tab-icon {
+  transition: scale 0.15s ease;
+}
+:is([data-motion='full'], [data-motion='calm']) [data-mobile-tab-bar] :is(a, button):active .motion-tab-icon,
+:is([data-motion='full'], [data-motion='calm']) [data-mobile-tab-bar] [data-pressed='true'] .motion-tab-icon {
+  scale: 0.9;
+}
+[data-motion='off'] .motion-tab-icon {
+  transition: none;
+}
+
+/* Continuous creep: values update every second and ease linearly so they never tick. */
+[data-motion='full'] .motion-creep {
+  transition:
+    width 1s linear,
+    left 1s linear;
+}
+
+/* ATT-1573 experimental sheen: remove after live review */
+[data-motion='full'] [data-sheen='true']::before {
+  content: '';
+  position: absolute;
+  left: -4px;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  pointer-events: none;
+  background: linear-gradient(to bottom, transparent, rgb(255 255 255 / 70%), transparent) 0 -60% / 100% 45% no-repeat;
+  animation: motion-sheen 10s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+@keyframes motion-sheen {
+  0% {
+    background-position: 0 -60%;
+  }
+  45%,
+  100% {
+    background-position: 0 160%;
+  }
+}
+/* end of the experimental sheen */
+
+/* Page transitions (View Transitions API; see useViewTransitionNavigate). The attribute is only set while a
+   transition runs, and only at full and calm. */
+::view-transition-group(*) {
+  animation-duration: 0.36s;
+  animation-timing-function: var(--ease-out-quart);
+}
+html[data-vt='forward']::view-transition-old(page) {
+  animation: 0.3s cubic-bezier(0.32, 0.72, 0, 1) both motion-slide-out-left;
+}
+html[data-vt='forward']::view-transition-new(page) {
+  animation: 0.3s cubic-bezier(0.32, 0.72, 0, 1) both motion-slide-in-right;
+}
+html[data-vt='back']::view-transition-old(page) {
+  animation: 0.3s cubic-bezier(0.32, 0.72, 0, 1) both motion-slide-out-right;
+}
+html[data-vt='back']::view-transition-new(page) {
+  animation: 0.3s cubic-bezier(0.32, 0.72, 0, 1) both motion-slide-in-left;
+}
+@keyframes motion-slide-in-right {
+  from {
+    translate: 30% 0;
+    opacity: 0;
+  }
+}
+@keyframes motion-slide-out-left {
+  to {
+    translate: -12% 0;
+    opacity: 0;
+  }
+}
+@keyframes motion-slide-in-left {
+  from {
+    translate: -12% 0;
+    opacity: 0;
+  }
+}
+@keyframes motion-slide-out-right {
+  to {
+    translate: 30% 0;
+    opacity: 0;
+  }
+}
+/* The app bar and the tab bar stay where they are while the page slides. */
+[data-mobile-app-bar] {
+  view-transition-name: motion-app-bar;
+}
+[data-mobile-tab-bar] {
+  view-transition-name: motion-tab-bar;
+}
+/* On a phone the main content is the page that slides; on desktop only the named thumbnail and title morph. */
+@media (max-width: 47.99rem) {
+  [data-vt-page] {
+    view-transition-name: page;
+  }
+}
+
+/* Off: no spatial motion for toasts either; they just appear (sonner's slide-in and stacking transitions). */
+[data-motion='off'] [data-sonner-toast] {
+  transition: none !important;
+  animation: none !important;
+}

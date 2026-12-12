@@ -122,4 +122,30 @@ describe('StatusChip', () => {
     render(<StatusChip resourceId={1} />);
     expect(screen.getByText('Full')).toBeInTheDocument();
   });
+
+  it('shows the live dot only while a machine runs, in every in-use variant', () => {
+    for (const [count, max] of [
+      [1, 1],
+      [2, 3],
+      [3, 3],
+    ]) {
+      answer('in_use', count, max);
+      const { container, unmount } = render(<StatusChip resourceId={1} />);
+      expect(container.querySelector('.motion-live-dot')).not.toBeNull();
+      expect(container.querySelector('.animate-pulse')).toBeNull();
+      unmount();
+    }
+    answer('free');
+    const { container } = render(<StatusChip resourceId={1} />);
+    expect(container.querySelector('.motion-live-dot')).toBeNull();
+  });
+
+  it('pulses once when the displayed status changes, never on first render', () => {
+    answer('free');
+    const view = render(<StatusChip resourceId={1} />);
+    expect(screen.getByText('Available')).not.toHaveAttribute('data-pulse');
+    answer('in_use', 1, 1);
+    view.rerender(<StatusChip resourceId={1} />);
+    expect(screen.getByText('In Use').closest('[data-pulse]')).toHaveAttribute('data-pulse', 'a');
+  });
 });

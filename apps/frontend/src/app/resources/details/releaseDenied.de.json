@@ -1,0 +1,20 @@
+{
+  "title": "Karte an {{resource}} abgelehnt",
+  "anonymousName": "Diese Person",
+  "reasons": {
+    "no_introduction": "{{name}} hat keine Einweisung für diese Ressource.",
+    "retraining_required": "{{name}} braucht zuerst eine Auffrischung der Einweisung.",
+    "not_permitted": "{{name}} darf diese Ressource nicht nutzen.",
+    "maintenance": "Die Ressource ist in Wartung.",
+    "out_of_order": "Die Ressource ist außer Betrieb.",
+    "in_use": "Die Ressource ist belegt.",
+    "plugin_blocked": "Ein Plugin hat den Start verhindert.",
+    "unknown_card": "Diese Karte ist nicht registriert.",
+    "other": "Der Start wurde abgelehnt."
+  },
+  "ownReasons": {
+    "no_introduction": "Du hast keine Einweisung für diese Ressource.",
+    "retraining_required": "Du brauchst zuerst eine Auffrischung der Einweisung.",
+    "not_permitted": "Du darfst diese Ressource nicht nutzen."
+  }
+}

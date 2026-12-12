@@ -1,0 +1,91 @@
+import { act, render } from '@testing-library/react';
+import { MemoryRouter, useNavigate } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { isSamePage, useFocusPageHeading } from './useFocusPageHeading';
+
+let go: (to: string) => void;
+
+function Page() {
+  useFocusPageHeading();
+  go = useNavigate();
+  return (
+    <main>
+      <h1>Title</h1>
+      <button>other</button>
+    </main>
+  );
+}
+
+const heading = () => document.querySelector('h1') as HTMLElement;
+
+beforeEach(() => vi.useFakeTimers());
+afterEach(() => vi.useRealTimers());
+
+async function navigateTo(to: string) {
+  await act(async () => {
+    go(to);
+    await vi.advanceTimersByTimeAsync(300);
+  });
+}
+
+describe('useFocusPageHeading', () => {
+  it('leaves focus alone on the first page load', async () => {
+    render(
+      <MemoryRouter initialEntries={['/dashboard']}>
+        <Page />
+      </MemoryRouter>,
+    );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(300);
+    });
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it('focuses the main heading after a route change, without a ring', async () => {
+    render(
+      <MemoryRouter initialEntries={['/dashboard']}>
+        <Page />
+      </MemoryRouter>,
+    );
+    await navigateTo('/resources');
+    expect(document.activeElement).toBe(heading());
+    expect(heading()).toHaveAttribute('tabindex', '-1');
+    expect(heading().classList.contains('outline-none')).toBe(true);
+  });
+
+  it('ignores query-string changes and the tabs of one resource page', async () => {
+    render(
+      <MemoryRouter initialEntries={['/resources/4']}>
+        <Page />
+      </MemoryRouter>,
+    );
+    await navigateTo('/resources/4?sort=name');
+    await navigateTo('/resources/4/history');
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it('does not steal focus the user already moved elsewhere', async () => {
+    render(
+      <MemoryRouter initialEntries={['/dashboard']}>
+        <Page />
+      </MemoryRouter>,
+    );
+    // A running page transition delays the focus; the user tabs somewhere else meanwhile.
+    document.documentElement.dataset.vt = 'forward';
+    await act(async () => {
+      go('/resources');
+      await vi.advanceTimersByTimeAsync(10);
+    });
+    document.querySelector('button')?.focus();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(600);
+    });
+    delete document.documentElement.dataset.vt;
+    expect(document.activeElement?.tagName).toBe('BUTTON');
+  });
+
+  it('knows which paths are the same page', () => {
+    expect(isSamePage('/resources/4', '/resources/4/people')).toBe(true);
+    expect(isSamePage('/resources/4', '/resources/5')).toBe(false);
+  });
+});

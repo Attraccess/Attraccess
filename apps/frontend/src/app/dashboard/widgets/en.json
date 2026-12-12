@@ -56,7 +56,8 @@
     "stopLabel": "Stop {{name}}",
     "confirmTitle": "Stop your session?",
     "confirmDescription": "Your session at {{name}} ends now.",
-    "stopped": "Your session at {{name}} was stopped."
+    "stopped": "Your session at {{name}} was stopped.",
+    "autoEndProgress": "Time until automatic stop"
   },
   "billing-balance": {
     "title": "Balance",

@@ -56,7 +56,8 @@
     "stopLabel": "{{name}} beenden",
     "confirmTitle": "Sitzung beenden?",
     "confirmDescription": "Ihre Sitzung an {{name}} endet jetzt.",
-    "stopped": "Ihre Sitzung an {{name}} wurde beendet."
+    "stopped": "Ihre Sitzung an {{name}} wurde beendet.",
+    "autoEndProgress": "Zeit bis zum automatischen Stopp"
   },
   "billing-balance": {
     "title": "Guthaben",

@@ -41,7 +41,18 @@ export interface LivePayloads {
     activeSessionCount?: number;
     maxParallelSessions?: number;
     timestamp?: string;
+    /** `release_denied`: why a card was refused at a reader (also set on health events). */
+    reason?: string | null;
+    /** `release_denied`: the reader kind. Web, API and supervision denials are never forwarded. */
+    origin?: 'reader' | 'plugin_reader';
+    /** `release_denied`: absent for viewers without full activity access (unless it is their own denial) and for unknown cards. */
+    userId?: number;
+    userName?: string;
+    /** `release_denied`: when it happened (ISO). */
+    at?: string;
   };
+  /** Which resource changed, nothing more: the status chips refetch through the redacting status endpoint. */
+  'resources-status': { resourceId: number; eventType: string; timestamp: string };
   'flow-logs': ResourceFlowLog;
   billing: BillingTransaction;
   messaging: Message;

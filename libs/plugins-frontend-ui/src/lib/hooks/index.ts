@@ -6,3 +6,4 @@ export * from './useUrlQuery';
 export * from './useFormatNumber';
 export * from './useDateTimeLocale';
 export * from './useDateTimePreferences';
+export * from './useNow';

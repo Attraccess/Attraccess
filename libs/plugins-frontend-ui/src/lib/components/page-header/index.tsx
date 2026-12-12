@@ -31,6 +31,9 @@ interface PageHeaderProps {
   noMargin?: boolean;
   thumbnailSrc?: string;
   thumbnailAlt?: string;
+  /** `view-transition-name` of the thumbnail or icon and of the title, for a page transition that morphs them. */
+  thumbnailTransitionName?: string;
+  titleTransitionName?: string;
 }
 
 export function PageHeader({
@@ -45,6 +48,8 @@ export function PageHeader({
   noMargin,
   thumbnailSrc,
   thumbnailAlt,
+  thumbnailTransitionName,
+  titleTransitionName,
 }: Readonly<PageHeaderProps>) {
   const navigate = useNavigate();
   const headerRef = useRef<HTMLDivElement>(null);
@@ -88,7 +93,7 @@ export function PageHeader({
         )}
         <div className="flex-shrink flex flex-col">
           {(icon || thumbnailSrc) && (
-            <div className="mr-2">
+            <div className="mr-2" style={{ viewTransitionName: thumbnailTransitionName }}>
               {icon}
               {thumbnailSrc && (
                 <img
@@ -105,7 +110,12 @@ export function PageHeader({
 
         <div className="min-w-0">
           <div className="flex items-start gap-2 ">
-            <h1 className={cn('text-2xl font-semibold tracking-tight wrap-anywhere', isInTitleBar && 'max-md:sr-only')}>
+            <h1
+              className={cn('text-2xl font-semibold tracking-tight wrap-anywhere', isInTitleBar && 'max-md:sr-only')}
+              style={
+                titleTransitionName ? { viewTransitionName: titleTransitionName, width: 'fit-content' } : undefined
+              }
+            >
               {title}
             </h1>
           </div>

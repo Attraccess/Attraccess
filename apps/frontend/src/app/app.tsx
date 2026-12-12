@@ -44,6 +44,7 @@ import { RouteConfig } from '@attraccess/plugins-frontend-sdk';
 import { hasRequiredPermissions } from './routes/routeAccess';
 import { AccessDenied } from './unauthorized/accessDenied';
 import usePluginState from './plugins/plugin.state';
+import { useFocusPageHeading } from '../utils/page-transitions/useFocusPageHeading';
 
 export function useIsTouchDevice() {
   const [isTouch, setIsTouch] = useState(() =>
@@ -192,6 +193,8 @@ export function AppRoutes() {
 }
 
 export function AppContent() {
+  // After every route change the new page's heading takes focus.
+  useFocusPageHeading();
   return (
     <TwoFactorGate>
       <KioskGuard />

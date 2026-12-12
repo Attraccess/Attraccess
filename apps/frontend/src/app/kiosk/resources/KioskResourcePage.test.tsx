@@ -4,6 +4,9 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, expect, it, vi } from 'vitest';
 import { KioskResourcePage } from './KioskResourcePage';
 
+vi.mock('../../resources/details/overview/components/TodayStrip', () => ({ TodayStrip: () => null }));
+vi.mock('../../resources/details/ReleaseDeniedToaster', () => ({ ReleaseDeniedToaster: () => null }));
+vi.mock('../../resources/details/layout/useCachedListResource', () => ({ useCachedListResource: () => undefined }));
 vi.mock('../../../hooks/useAuth', () => ({ useAuth: () => ({ isAuthenticated: true, isInitialized: true }) }));
 vi.mock('../../../hooks/useIsDesktop', () => ({ useMediaQuery: () => false }));
 vi.mock('../login/KioskLogin', () => ({ KioskLogin: () => null }));

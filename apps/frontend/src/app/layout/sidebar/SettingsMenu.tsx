@@ -12,12 +12,13 @@ import {
 import { buttonVariants } from '@heroui/styles';
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useTranslations } from '@attraccess/plugins-frontend-ui';
+import { nextMotionSetting, useMotionLevel, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { useAppTheme } from '@attraccess/ui';
 import { useAuth } from '../../../hooks/useAuth';
 import { useInstallApp } from '../../../pwa-install';
 import { nextTheme } from '../nextTheme';
 import { themeIcons } from '../themeIcons';
+import { motionIcons } from '../motionIcons';
 import de from '../sidebar.de.json';
 import en from '../sidebar.en.json';
 
@@ -42,12 +43,22 @@ export function SettingsMenu({ isCollapsed }: SettingsMenuProps) {
   const navigate = useNavigate();
   const { theme, setTheme, win98Unlocked } = useAppTheme();
   const ThemeIcon = themeIcons[theme];
+  const { setting: motion, setSetting: setMotion } = useMotionLevel();
+  const MotionIcon = motionIcons[motion];
   const [isSettingsMenuOpen, setIsSettingsMenuOpen] = useState(false);
   const keepSettingsMenuOpen = useRef(false);
 
   const cycleTheme = () => {
     keepSettingsMenuOpen.current = true;
     setTheme(nextTheme(theme, win98Unlocked));
+    window.requestAnimationFrame(() => {
+      keepSettingsMenuOpen.current = false;
+    });
+  };
+
+  const cycleMotion = () => {
+    keepSettingsMenuOpen.current = true;
+    setMotion(nextMotionSetting(motion));
     window.requestAnimationFrame(() => {
       keepSettingsMenuOpen.current = false;
     });
@@ -118,6 +129,10 @@ export function SettingsMenu({ isCollapsed }: SettingsMenuProps) {
                 <DropdownItem key="theme" id="theme" onPress={cycleTheme} data-cy="sidebar-theme-toggle">
                   <ThemeIcon className="h-4 w-4" />
                   {t('design', { variant: t(`designVariants.${theme}`) })}
+                </DropdownItem>
+                <DropdownItem key="motion" id="motion" onAction={cycleMotion} data-cy="sidebar-motion-toggle">
+                  <MotionIcon className="h-4 w-4" />
+                  {t('motion', { variant: t(`motionVariants.${motion}`) })}
                 </DropdownItem>
                 {installApp.mode && (
                   <DropdownItem
