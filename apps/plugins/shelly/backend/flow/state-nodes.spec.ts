@@ -143,22 +143,35 @@ describe('the settings of the Shelly state nodes', () => {
     expect(await errorsOf(read, POWER)).toEqual([]);
   });
 
-  it('marks a device, part or value that is gone, and refuses to save it', async () => {
+  it('offers no value the part does not have, names the saved one and refuses it', async () => {
     status = { 'switch:0': { output: true } };
-    const value = (await schemaOf(read, POWER)).properties.value;
-    expect(titles(value)).toEqual(['Output', 'Power (W) (not on the device)']);
+    const { properties } = await schemaOf(changed, { ...POWER, startWhen: 'above', limit: 100 });
+    expect(titles(properties.value)).toEqual(['Output']);
+    expect(properties.value.description).toBe('This part does not offer Power (W).');
+    expect(properties).not.toHaveProperty('limit');
     expect(await errorsOf(read, POWER)).toEqual(['value']);
+  });
 
-    const config = { ...POWER, component: { kind: 'cover', id: 2 } };
-    const { component } = (await schemaOf(read, config)).properties;
-    expect(titles(component.properties.kind)).toEqual(['Switch output', 'Cover (not on the device)']);
-    expect(titles(component.properties.id)).toEqual(['Cover 2 (not on the device)']);
+  it.each([
+    [{ kind: 'cover', id: 2 }, [], 'Cover 2 is not on this device.'],
+    [{ kind: 'switch', id: 2 }, ['Switch 0'], 'Switch 2 is not on this device.'],
+  ])('offers no part the device does not have, names the saved one and refuses it: %j', async (saved, ids, note) => {
+    status = { 'switch:0': { output: true } };
+    const config = { ...POWER, component: saved };
+    const { properties } = await schemaOf(read, config);
+    expect(titles(properties.component.properties.kind)).toEqual(['Switch output']);
+    expect(titles(properties.component.properties.id)).toEqual(ids);
+    expect(properties.component.description).toBe(note);
+    expect(properties).not.toHaveProperty('value');
     expect(await errorsOf(read, config)).toEqual(['component']);
+  });
 
+  it('marks a deleted device, keeps the saved choice and refuses it', async () => {
     devices = [];
     const gone = (await schemaOf(read, POWER)).properties;
     expect(titles(gone.deviceId)).toEqual(['#7 (deleted)']);
     expect(gone.component.description).toContain('deleted');
+    expect(titles(gone.value)).toEqual(['Power (W)']);
     expect(await errorsOf(read, POWER)).toEqual(['deviceId']);
   });
 

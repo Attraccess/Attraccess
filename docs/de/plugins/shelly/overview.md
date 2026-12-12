@@ -115,10 +115,11 @@ Der Knoten schlägt fehl, und der Flow tut, was **Bei Fehler** sagt, wenn:
 - das Gerät aus dem Register gelöscht wurde oder seine Generation unbekannt ist (prüfen Sie es erneut),
 - das Gerät keinen solchen Ausgang hat.
 
-Eine Aktion wird **nie zweimal gesendet**: nicht bei einem Fehler, einer Zeitüberschreitung oder einer Wiederholung
-des Flow-Laufs, denn ein zweimal gesendetes Umschalten hebt sich auf. Ohne Gerät, Ausgang und Aktion oder mit einem
-Gerät, das nicht mehr im Register ist, lässt sich der Flow nicht speichern. Der Knoten läuft als System: Wer den Flow
-bearbeiten darf (`resources.update`), kann damit jedes Gerät des Registers schalten.
+Eine Aktion wird **nie zweimal gesendet**: nicht bei einem Fehler, einer Zeitüberschreitung oder einer Wiederholung des
+Flow-Laufs, denn ein zweimal gesendetes Umschalten hebt sich auf. Ein Knoten ohne Gerät, Ausgang und Aktion oder mit
+einem Gerät, das nicht mehr im Register ist, wird beim Speichern des Flows mit einem Fehler markiert und schaltet
+nichts. Der Knoten läuft als System: Wer den Flow bearbeiten darf (`resources.update`), kann damit jedes Gerät des
+Registers schalten.
 
 Die Shelly-Knoten verbinden auch einen Shelly mit einer Ressource: Die Ressourcenseite findet die Geräte einer Ressource
 nur über sie. Flows, die einen Shelly über die allgemeinen HTTP- oder MQTT-Knoten nutzen, zeigen das Gerät dort nicht;

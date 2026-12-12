@@ -29,9 +29,13 @@ Beide Knoten arbeiten mit einem Wert eines Geräts. Von oben nach unten:
 
 Energie ist immer in kWh und Leistung in W, egal in welcher Einheit das Gerät selbst zählt.
 
-Der Flow lässt sich nicht speichern, solange eine Einstellung fehlt oder ungültig ist, wenn das Gerät aus dem Register
-gelöscht wurde oder wenn das Gerät das Teil oder den Wert nicht hat. Ist das Gerät gerade nicht lesbar, bleibt die
-gespeicherte Wahl stehen, und der Flow lässt sich speichern.
+Die Einstellungen eines Knotens lassen sich nur speichern, wenn alle gesetzt und gültig sind und das Gerät das gewählte
+Teil und den gewählten Wert hat. Ist das Gerät gerade nicht lesbar, bleibt die gespeicherte Wahl stehen und lässt sich
+speichern.
+
+Wird das Gerät später aus dem Register gelöscht oder verliert es das Teil, markiert das Speichern des Flows den Knoten
+mit einem Fehler und nennt den Grund. Ein solcher Flow wird trotzdem gespeichert: Bis Sie den Knoten korrigieren, startet
+**Shelly state changed** nichts, und **Shelly read state** liefert keinen Wert.
 
 ## Shelly state changed
 

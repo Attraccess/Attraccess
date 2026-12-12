@@ -105,9 +105,9 @@ The node fails, and the flow does what **On failure** says, when:
 - the device has no such output.
 
 An action is **never sent twice**: not on a failure, a timeout or a retry of the flow run, since a toggle sent twice
-undoes itself. The flow cannot be saved without a device, an output and an action, or with a device that is no longer
-in the registry. The node runs as the system: whoever may edit the flow (`resources.update`) can switch every device of
-the registry with it.
+undoes itself. A node without a device, an output and an action, or with a device that is no longer in the registry, is
+marked with an error when the flow is saved, and switches nothing. The node runs as the system: whoever may edit the
+flow (`resources.update`) can switch every device of the registry with it.
 
 The Shelly nodes are also what links a Shelly to a resource: the resource page finds a resource's devices only through
 them. Flows that use a Shelly with the generic HTTP or MQTT nodes do not show the device there; rebuild them with the

@@ -28,9 +28,12 @@ Both nodes work with one value of one device. From top to bottom:
 
 Energy is always in kWh and power in W, whatever the device itself counts in.
 
-The flow cannot be saved while a setting is missing or invalid, when the device was deleted from the registry, or when
-the device has no such part or value. While the device cannot be read, the saved choice stands and the flow can be
-saved.
+The settings of a node can only be saved when all of them are set and valid and the device has the chosen part and value.
+While the device cannot be read, the saved choice stands and can be saved.
+
+When the device is deleted from the registry or loses the part later, saving the flow marks the node with an error and
+says what is wrong. Such a flow is stored all the same: until you correct the node, **Shelly state changed** starts
+nothing and **Shelly read state** gives no value.
 
 ## Shelly state changed
 

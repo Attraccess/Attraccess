@@ -62,22 +62,29 @@ const PART_NOTES = {
 /** A device's parts as far as the editor knows them: null when the device cannot be read now. */
 type Offer = { parts: Part[] | null; note: Localized };
 
-const gone = (label: Localized): Localized => ({
-  en: `${label.en} (not on the device)`,
-  de: `${label.de} (nicht am Gerät)`,
-});
-
-/** The offered choices, plus the saved one, marked when the device is known not to have it. */
+/**
+ * The offered choices, plus the saved one while the device cannot be read. A choice the device is known not to have is not
+ * offered: the editor then marks the field and asks for another one before the settings can be saved.
+ */
 function choices<T extends string | number>(
   offered: readonly T[],
   saved: T | null,
   label: (value: T) => Localized,
   isKnown: boolean,
 ) {
-  const options = offered.map((value) => option(value, label(value)));
-  if (saved === null || offered.includes(saved)) return options;
-  return [...options, option(saved, isKnown ? gone(label(saved)) : label(saved))];
+  const values = isKnown || saved === null || offered.includes(saved) ? offered : [...offered, saved];
+  return values.map((value) => option(value, label(value)));
 }
+
+/** Names the saved choice the device does not have, since the field itself shows none. */
+const PART_GONE = (part: Localized): Localized => ({
+  en: `${part.en} is not on this device.`,
+  de: `${part.de} gibt es an diesem Gerät nicht.`,
+});
+const VALUE_GONE = (value: Localized): Localized => ({
+  en: `This part does not offer ${value.en}.`,
+  de: `Dieses Teil bietet ${value.de} nicht an.`,
+});
 
 const only = <T>(values: readonly T[]): T | null => (values.length === 1 ? values[0] : null);
 const defaultTo = (value: unknown) => (value === null ? {} : { default: value });
@@ -92,9 +99,11 @@ function partProperty(config: Config, { parts, note }: Offer) {
   const ids = (parts ?? []).filter(({ component }) => component.kind === kind).map(({ component }) => component.id);
   const id = partIdOf(config) ?? only(ids);
   const isKnown = parts !== null;
+  const component = kind !== null && id !== null ? { kind, id } : null;
+  const isGone = isKnown && component !== null && !parts.some((part) => samePart(component, part));
   const property = {
     type: 'object',
-    ...titled(PART_TITLE, note),
+    ...titled(PART_TITLE, isGone ? PART_GONE(partLabel(component)) : note),
     required: ['kind', 'id'],
     properties: {
       kind: {
@@ -113,18 +122,21 @@ function partProperty(config: Config, { parts, note }: Offer) {
       },
     },
   };
-  return { property, component: kind !== null && id !== null ? { kind, id } : null };
+  // What can be read depends on the part: nothing more is asked until there is one.
+  return { property, component: isGone ? null : component };
 }
 
 function valueProperty(config: Config, offered: readonly string[], isKnown: boolean) {
   const saved = valueDefinition(config.value);
   const label = (key: string) => valueTitle(VALUES.find((value) => value.key === key) as ValueDefinition);
-  return {
+  const isGone = isKnown && saved !== null && !offered.includes(saved.key);
+  const property = {
     type: 'string',
-    ...titled(VALUE_TITLE),
+    ...titled(VALUE_TITLE, isGone ? VALUE_GONE(valueTitle(saved)) : undefined),
     oneOf: choices(offered, saved?.key ?? null, label, isKnown),
     refreshesSchema: true,
   };
+  return { property, value: isGone ? null : saved };
 }
 
 const samePart = (component: Part['component'], { component: other }: Part) =>
@@ -176,13 +188,13 @@ export class ShellyStateSchemaService {
       properties.component = property;
       if (component) {
         const offered = parts?.find((part) => samePart(component, part))?.values ?? [];
-        properties.value = valueProperty(config, offered, parts !== null);
-      }
-      const value = valueDefinition(config.value);
-      if (kind === 'changed' && component && value) {
-        const fields = startFields(config, value);
-        Object.assign(properties, fields.properties);
-        required.push(...fields.required);
+        const { property: valueField, value } = valueProperty(config, offered, parts !== null);
+        properties.value = valueField;
+        if (kind === 'changed' && value) {
+          const fields = startFields(config, value);
+          Object.assign(properties, fields.properties);
+          required.push(...fields.required);
+        }
       }
     }
     if (kind === 'read') properties.failureBehavior = FAILURE_BEHAVIOR_PROPERTY;
@@ -203,7 +215,7 @@ export class ShellyStateSchemaService {
     const parts = component && (await this.partsOf(device));
     if (!component || !parts) return errors;
     const part = parts.find((candidate) => samePart(component, candidate));
-    if (!part) return [...errors, { field: 'component', message: 'The device does not have this part any more.' }];
+    if (!part) return [...errors, { field: 'component', message: 'The device does not have this part.' }];
     const value = valueDefinition(config.value);
     if (value && !part.values.includes(value.key)) {
       errors.push({ field: 'value', message: 'This part of the device does not offer this value.' });
