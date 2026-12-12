@@ -146,7 +146,15 @@ export class MatterIngestionService implements OnModuleInit, OnModuleDestroy {
       return;
     }
     if (item.kind !== 'state') return;
-    const { payload, receivedAt } = item;
+    try {
+      await this.applyState(item.payload, item.receivedAt);
+    } finally {
+      // After the values derived from it are known, and even when recording it failed.
+      this.bus.stateReport(item.payload);
+    }
+  }
+
+  private async applyState(payload: DeviceStatePayload, receivedAt: string): Promise<void> {
     this.bus.stateChanged(payload.nodeId, payload.endpointId, payload.clusterId);
     // A bridged device that comes or goes changes the device itself, not only its values.
     if (

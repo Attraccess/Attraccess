@@ -181,7 +181,8 @@ export class MatterDeviceEventService {
     );
     // Already applied.
     if (auditable === null) return;
-    this.bus.deviceEvent({ id: deviceEventId(payload), observation, event: payload });
+    const missed = auditable && observation !== 'live';
+    this.bus.deviceEvent({ id: deviceEventId(payload), observation, missed, event: payload });
     if (!auditable) return;
     // Only now, for an event that is history: a duplicate or priming event never waits for a device read.
     const facts = await this.originFacts(payload, key, receivedAt);
@@ -212,6 +213,7 @@ export class MatterDeviceEventService {
 
   /** The sidecar's report of a node's health: marks broken observation and records the health edges. */
   async ingestHealth(report: NodeHealth, receivedAt: string): Promise<void> {
+    this.bus.healthReport(report);
     const key = nodeKey(report.fabricId, report.nodeId);
     const wasActive = this.subscribed.get(key) === true;
     this.subscribed.set(key, report.subscriptionActive);

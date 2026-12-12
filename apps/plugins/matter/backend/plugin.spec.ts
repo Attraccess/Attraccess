@@ -38,9 +38,16 @@ describe('matter plugin backend', () => {
       MatterOverviewController,
       MatterResourceDevicesController,
     ]);
-    expect(module.providers).toHaveLength(32);
+    expect(module.providers).toHaveLength(37);
     const nodes = typeof plugin.flowNodes === 'function' ? plugin.flowNodes({} as never) : plugin.flowNodes;
-    expect(nodes?.map((definition) => definition.type)).toEqual(['plugin.matter.control']);
+    expect(nodes?.map((definition) => definition.type)).toEqual([
+      'plugin.matter.control',
+      'plugin.matter.event',
+      'plugin.matter.state-changed',
+      'plugin.matter.health-changed',
+      'plugin.matter.read-state',
+      'plugin.matter.wait-for-state',
+    ]);
     expect(plugin.notificationCategories?.map((category) => category.id)).toEqual(['battery']);
     expect(plugin.emailTemplates?.map((template) => template.id)).toEqual([
       'battery-warning',

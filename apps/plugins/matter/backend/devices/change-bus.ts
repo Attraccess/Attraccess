@@ -1,4 +1,4 @@
-import type { DeviceEventPayload } from '@attraccess/matter-contract';
+import type { DeviceEventPayload, DeviceStatePayload, NodeHealth } from '@attraccess/matter-contract';
 import { Injectable } from '@nestjs/common';
 import { Subject, type Observable } from 'rxjs';
 import type { HealthState } from '../../shared/devices';
@@ -23,6 +23,11 @@ export type EventObservation = 'live' | 'priming' | 'recovered';
 export type MatterDeviceEvent = {
   id: string;
   observation: EventObservation;
+  /**
+   * Not watched as it happened, but inside the range the plugin had been watching and lost: it happened while the plugin
+   * was disconnected. False for a live event and for one from before the plugin first watched the device.
+   */
+  missed: boolean;
   event: DeviceEventPayload;
 };
 
@@ -43,12 +48,18 @@ export class MatterChangeBus {
   private readonly subject = new Subject<MatterChange>();
   private readonly eventSubject = new Subject<MatterDeviceEvent>();
   private readonly healthSubject = new Subject<MatterHealthChange>();
+  private readonly stateReportSubject = new Subject<DeviceStatePayload>();
+  private readonly healthReportSubject = new Subject<NodeHealth>();
   private readonly departing = new Map<string, number>();
 
   readonly changes: Observable<MatterChange> = this.subject.asObservable();
   /** Deduplicated device events, live and recovered alike; `observation` tells them apart. */
   readonly deviceEvents: Observable<MatterDeviceEvent> = this.eventSubject.asObservable();
   readonly healthChanges: Observable<MatterHealthChange> = this.healthSubject.asObservable();
+  /** Every reported or read attribute value, in stream order, once the plugin's own services know it. For flows. */
+  readonly stateReports: Observable<DeviceStatePayload> = this.stateReportSubject.asObservable();
+  /** Every health report of a node, in stream order, whether its state changed or not. For flows. */
+  readonly healthReports: Observable<NodeHealth> = this.healthReportSubject.asObservable();
 
   /** The devices in the fabric changed: commissioned, removed, renamed, or the sidecar came or went. */
   inventoryChanged(): void {
@@ -58,6 +69,14 @@ export class MatterChangeBus {
   /** A value of an endpoint changed; `clusterId` says of which cluster, when the caller knows it. */
   stateChanged(nodeId: string, endpointId: number, clusterId?: number): void {
     this.subject.next({ kind: 'state', nodeId, endpointId, ...(clusterId === undefined ? {} : { clusterId }) });
+  }
+
+  stateReport(payload: DeviceStatePayload): void {
+    this.stateReportSubject.next(payload);
+  }
+
+  healthReport(report: NodeHealth): void {
+    this.healthReportSubject.next(report);
   }
 
   healthChanged(change: MatterHealthChange): void {

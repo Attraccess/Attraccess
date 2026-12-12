@@ -33,6 +33,16 @@ import { MatterDeviceReadService, type LiveNode } from '../devices/live.service'
 import { MatterEndpointStateService } from '../devices/state.service';
 import { matchInputOf } from '../profiles/endpoint-input';
 import { matchProfiles } from '../profiles/matching';
+import {
+  DEVICE_GONE,
+  deviceChoices,
+  deviceProperty,
+  failureBehaviorError,
+  failureBehaviorOf,
+  failureBehaviorProperty,
+  isGone,
+  titleOf,
+} from './common-fields';
 import { flowCommandId, flowCorrelationId } from './command-id';
 import { aggregateOutcome, flowOutcomeOf, type FlowOutcome } from './outcome';
 
@@ -43,8 +53,6 @@ export type ControlConfig = {
   failureBehavior?: unknown;
   [key: string]: unknown;
 };
-
-const FAILURE_BEHAVIORS: readonly PluginFlowFailureBehavior[] = ['fail-flow', 'failure-output', 'log-and-continue'];
 
 /**
  * A command the device offers on an endpoint, whatever its reachability or a fault now (a jammed lock): a flow is set up
@@ -61,10 +69,6 @@ type EndpointCommands = {
 type CommandOffer = { profile: ProfileDefinition; command: CommandDefinition; arguments: ArgumentAvailability[] };
 
 const text = (key: string, lang: 'en' | 'de', fallback: string) => profileLabel(key, lang) ?? fallback;
-
-/** A device's name: its label, else its product, else its node ID. */
-const titleOf = (node: { nodeId: string; nodeLabel: string | null; productName: string | null }) =>
-  node.nodeLabel || node.productName || `Matter ${node.nodeId}`;
 
 /** The node's selections, as far as they have the right shape. */
 export type ControlSelection = {
@@ -171,37 +175,12 @@ export class MatterFlowControlService {
       const name = live ? titleOf(live.node) : selection.nodeId;
       return { dynamic: true, type: 'object', properties: {}, preview: this.preview(name, selection) };
     }
-    let unavailable = false;
-    let nodes: { nodeId: string; title: string }[] = [];
-    try {
-      nodes = (await this.reads.list()).nodes.map((node) => ({
-        nodeId: node.nodeId,
-        title: titleOf({ nodeId: node.nodeId, nodeLabel: node.nodeLabel, productName: node.identity.productName }),
-      }));
-    } catch {
-      unavailable = true;
-    }
+    const devices = await deviceChoices(this.reads);
+    const { nodes, unavailable } = devices;
     const deviceName = nodes.find((node) => node.nodeId === selection.nodeId)?.title ?? selection.nodeId;
     const preview = this.preview(deviceName, selection);
 
-    properties.nodeId = {
-      type: 'string',
-      title: 'Device',
-      translations: { de: { title: 'Gerät' } },
-      oneOf: nodes.map((node) => ({ const: node.nodeId, title: node.title })),
-      refreshesSchema: true,
-      ...(unavailable
-        ? {
-            description: 'The Matter sidecar is not reachable: devices cannot be listed now.',
-            translations: {
-              de: {
-                title: 'Gerät',
-                description: 'Der Matter-Sidecar ist nicht erreichbar: Geräte können gerade nicht aufgelistet werden.',
-              },
-            },
-          }
-        : {}),
-    };
+    properties.nodeId = deviceProperty(devices);
     const live = selection.nodeId && !unavailable ? await this.reads.node(selection.nodeId).catch(() => null) : null;
     const read = live ? await this.endpointsOf(live) : null;
     const endpoints = read ?? [];
@@ -281,25 +260,7 @@ export class MatterFlowControlService {
         if (selection.profile?.warning) properties.warning = warningProperty(selection.profile.warning);
       }
     }
-    properties.failureBehavior = {
-      type: 'string',
-      title: 'On failure',
-      translations: { de: { title: 'Bei Fehler' } },
-      oneOf: [
-        { const: 'fail-flow', title: 'Fail flow', translations: { de: { title: 'Flow abbrechen' } } },
-        {
-          const: 'failure-output',
-          title: 'Use failure output',
-          translations: { de: { title: 'Fehlerausgang nutzen' } },
-        },
-        {
-          const: 'log-and-continue',
-          title: 'Log and continue',
-          translations: { de: { title: 'Protokollieren und weiter' } },
-        },
-      ],
-      default: 'fail-flow',
-    };
+    properties.failureBehavior = failureBehaviorProperty();
     return { dynamic: true, type: 'object', properties, required, preview };
   }
 
@@ -334,19 +295,13 @@ export class MatterFlowControlService {
     if (!selection.nodeId) errors.push({ field: 'nodeId', message: 'Select a Matter device.' });
     if (selection.endpointIds.length === 0) errors.push({ field: 'endpointIds', message: 'Select at least one part.' });
     if (!selection.command) errors.push({ field: 'command', message: 'Select a command.' });
-    if (
-      config.failureBehavior !== undefined &&
-      !FAILURE_BEHAVIORS.includes(config.failureBehavior as PluginFlowFailureBehavior)
-    ) {
-      errors.push({ field: 'failureBehavior', message: 'Select what happens on a failure.' });
-    }
+    errors.push(...failureBehaviorError(config));
     if (errors.length > 0 || !selection.nodeId) return errors;
     let live: LiveNode;
     try {
       live = await this.reads.node(selection.nodeId);
     } catch (error) {
-      const status = (error as { getStatus?: () => number }).getStatus?.();
-      return status === 404 ? [{ field: 'nodeId', message: 'The Matter device is no longer in the fabric.' }] : [];
+      return isGone(error) ? [{ field: 'nodeId', message: DEVICE_GONE }] : [];
     }
     const endpoints = await this.endpointsOf(live);
     // The sidecar cannot say what the device offers now: the saved choice stands, as when the node cannot be read.
@@ -363,9 +318,7 @@ export class MatterFlowControlService {
   }
 
   failureBehavior(config: ControlConfig): PluginFlowFailureBehavior {
-    return FAILURE_BEHAVIORS.includes(config.failureBehavior as PluginFlowFailureBehavior)
-      ? (config.failureBehavior as PluginFlowFailureBehavior)
-      : 'fail-flow';
+    return failureBehaviorOf(config);
   }
 
   /** A refusal never fails the node (it is the `refused` output): what fails it is a node that is not configured. */
