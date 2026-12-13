@@ -85,7 +85,7 @@ export enum AttractapEventType {
   BILLING_GET_PRICES = 'BILLING_GET_PRICES',
   /** Starts a top-up of { amount } whole major units: { topUpId, amount, terminal }, or { error }. */
   BILLING_TOPUP_START = 'BILLING_TOPUP_START',
-  /** Server → reader: how the top-up the reader waits for ended: { topUpId, status: 'paid' | 'failed', balance }. */
+  /** Server → reader: how the top-up the reader waits for ended: { topUpId, status: 'paid' | 'failed', amount, balance (paid only) }. */
   BILLING_TOPUP_RESULT = 'BILLING_TOPUP_RESULT',
   PROJECTS_OF_USER = 'PROJECTS_OF_USER',
   RESOURCE_USAGE_FORM_REQUEST = 'RESOURCE_USAGE_FORM_REQUEST',

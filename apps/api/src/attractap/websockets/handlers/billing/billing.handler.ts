@@ -46,8 +46,14 @@ export class AttractapBillingHandler {
   @Inject(ReaderTopUpsService)
   private topUps: ReaderTopUpsService;
 
-  /** Connections that start a top-up right now, with the request: a second tap must not start a second payment. */
-  private readonly startingTopUps = new WeakMap<AuthenticatedWebSocket, unknown>();
+  /**
+   * Connections that start a top-up right now, with the person and the request: a second tap must not start a second
+   * payment. It does not hold up the next person, however long the terminal takes to answer.
+   */
+  private readonly startingTopUps = new WeakMap<
+    AuthenticatedWebSocket,
+    { userId: number | null; requestId: unknown }
+  >();
 
   /** The signed-in person's own balance. The reader never names a user. */
   public async handleGetBalance(socket: AuthenticatedWebSocket, data: AttractapEvent['data']) {
@@ -62,7 +68,6 @@ export class AttractapBillingHandler {
       return {
         balance: formatReaderMoney(balance, currency),
         negative: balance < 0,
-        currency: currency.currency,
         topUpAvailable,
         runningSession,
       };
@@ -89,14 +94,17 @@ export class AttractapBillingHandler {
   public async handleStartTopUp(socket: AuthenticatedWebSocket, data: AttractapEvent['data']) {
     const type = AttractapEventType.BILLING_TOPUP_START;
     const requestId = data.payload?.requestId;
-    if (this.startingTopUps.has(socket)) {
+    const userId = socket.state.verifiedUserId;
+    const running = this.startingTopUps.get(socket);
+    if (running && running.userId === userId) {
       this.logger.warn(`Refusing a second top-up request of client ${socket.id}`);
       // The same request again is answered once, by the payment it started.
-      if (this.startingTopUps.get(socket) !== requestId)
+      if (running.requestId !== requestId)
         await this.answer(socket, data, type, async () => ({ error: 'TOPUP_IN_PROGRESS' }));
       return;
     }
-    this.startingTopUps.set(socket, requestId);
+    const starting = { userId, requestId };
+    this.startingTopUps.set(socket, starting);
     try {
       let started: { id: number; userId: number; amount: number } | undefined;
       await this.answer(socket, data, type, async (user) => {
@@ -117,7 +125,7 @@ export class AttractapBillingHandler {
       if (started && socket.state.verifiedUserId === started.userId)
         this.topUps.watch(socket, started, data.payload?.cardSessionId);
     } finally {
-      this.startingTopUps.delete(socket);
+      if (this.startingTopUps.get(socket) === starting) this.startingTopUps.delete(socket);
     }
   }
 

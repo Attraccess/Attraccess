@@ -97,7 +97,6 @@ describe('AttractapBillingHandler for readers with capabilities.billing', () => 
           requestId: 5,
           balance: '24,50 EUR',
           negative: false,
-          currency: 'EUR',
           topUpAvailable: true,
           runningSession: false,
         },
@@ -226,6 +225,57 @@ describe('AttractapBillingHandler for readers with capabilities.billing', () => 
       expect(answers()).toHaveLength(2);
     });
 
+    it.each([
+      ['a refusal', () => sumUp.topUpWithReader.mockRejectedValueOnce(new Error('busy'))],
+      ['a payment', () => undefined],
+    ])('starts the next top-up after %s', async (_case, arrange) => {
+      arrange();
+      await start();
+      await start({ requestId: 6 });
+
+      expect(sumUp.topUpWithReader).toHaveBeenCalledTimes(2);
+      expect(answers().at(-1)).toMatchObject({ requestId: 6, topUpId: 77 });
+    });
+
+    it.each([
+      ['signs out', signOut],
+      ['makes room for somebody else', () => (socket.state.verifiedUserId = 8)],
+    ])('asks for no money when the person %s before the terminal is chosen', async (_case, leave) => {
+      const terminals = await sumUp.getReaders();
+      sumUp.getReaders.mockImplementation(async () => {
+        leave();
+        return terminals;
+      });
+      await start();
+
+      expect(sumUp.topUpWithReader).not.toHaveBeenCalled();
+      expect(answers()).toEqual([]);
+    });
+
+    it('does not hold up the next person while a terminal leaves the one before without an answer', async () => {
+      let answerFirst: (transaction: { id: number }) => void = () => undefined;
+      sumUp.topUpWithReader.mockImplementationOnce(() => new Promise((resolve) => (answerFirst = resolve)));
+      const first = start();
+      await jest.advanceTimersByTimeAsync(0);
+      socket.state.verifiedUserId = 8;
+      let answerSecond: (transaction: { id: number }) => void = () => undefined;
+      sumUp.topUpWithReader.mockImplementationOnce(() => new Promise((resolve) => (answerSecond = resolve)));
+      const second = start({ requestId: 6 });
+      await jest.advanceTimersByTimeAsync(0);
+      // The end of the first start leaves the lock of the second one alone.
+      answerFirst({ id: 70 });
+      await first;
+      await start({ requestId: 7 });
+      answerSecond({ id: 71 });
+      await second;
+
+      expect(sumUp.topUpWithReader).toHaveBeenCalledTimes(2);
+      expect(answers()).toEqual([
+        { requestId: 7, error: 'TOPUP_IN_PROGRESS' },
+        expect.objectContaining({ requestId: 6, topUpId: 71 }),
+      ]);
+    });
+
     it('tells the reader once that the payment arrived, with the new balance', async () => {
       await start();
       await jest.advanceTimersByTimeAsync(TOP_UP_CHECK_INTERVAL_MS);
@@ -257,6 +307,15 @@ describe('AttractapBillingHandler for readers with capabilities.billing', () => 
       await jest.advanceTimersByTimeAsync(TOP_UP_WATCH_MS);
       expect(sumUp.checkTopUp).toHaveBeenCalledTimes(checks);
       expect(results()).toEqual([]);
+    });
+
+    it('still tells a payment that arrives as the two minutes of the reader end', async () => {
+      await start();
+      await jest.advanceTimersByTimeAsync(120_000);
+      sumUp.checkTopUp.mockResolvedValue(BillingTransactionStatus.Completed);
+      await jest.advanceTimersByTimeAsync(TOP_UP_CHECK_INTERVAL_MS);
+
+      expect(results()).toMatchObject([{ topUpId: 77, status: 'paid' }]);
     });
 
     it.each([
