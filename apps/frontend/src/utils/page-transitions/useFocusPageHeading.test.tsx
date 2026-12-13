@@ -3,7 +3,7 @@ import { MemoryRouter, useNavigate } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { isSamePage, useFocusPageHeading } from './useFocusPageHeading';
 
-let go: (to: string) => void;
+let go: (to: string, options?: { replace?: boolean }) => void;
 
 function Page() {
   useFocusPageHeading();
@@ -21,9 +21,9 @@ const heading = () => document.querySelector('h1') as HTMLElement;
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 
-async function navigateTo(to: string) {
+async function navigateTo(to: string, options?: { replace?: boolean }) {
   await act(async () => {
-    go(to);
+    go(to, options);
     await vi.advanceTimersByTimeAsync(300);
   });
 }
@@ -39,6 +39,21 @@ describe('useFocusPageHeading', () => {
       await vi.advanceTimersByTimeAsync(300);
     });
     expect(document.activeElement).toBe(document.body);
+  });
+
+  it('treats a redirect while the app starts as the first load, but not a replace after a navigation', async () => {
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <Page />
+      </MemoryRouter>,
+    );
+    await navigateTo('/resources', { replace: true });
+    expect(document.activeElement).toBe(document.body);
+
+    await navigateTo('/projects');
+    (document.activeElement as HTMLElement).blur();
+    await navigateTo('/dashboard', { replace: true });
+    expect(document.activeElement).toBe(heading());
   });
 
   it('focuses the main heading after a route change, without a ring', async () => {

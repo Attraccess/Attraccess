@@ -67,7 +67,9 @@ function guardStartViewTransition() {
     ignoreRejection(transition.ready);
     ignoreRejection(transition.updateCallbackDone);
     ignoreRejection(transition.finished);
-    if (!motionAllowsTransitions()) {
+    // Not allowed at this level, or not planned here: React Router replays a transition on back for any path it once
+    // animated (a tab change inside one resource page, say), which would crossfade where nothing should move.
+    if (!motionAllowsTransitions() || !document.documentElement.dataset.vt) {
       transition.skipTransition();
       return transition;
     }
@@ -92,8 +94,18 @@ function guardStartViewTransition() {
 export function installViewTransitions(router: AppRouter) {
   guardStartViewTransition();
   const navigate = router.navigate.bind(router);
+  // A redirect while the app starts (`/` → `/resources`) replaces the URL before anyone navigated: still the first load.
+  let userNavigated = false;
   router.navigate = ((to: Parameters<AppRouter['navigate']>[0], options?: Parameters<AppRouter['navigate']>[1]) => {
-    if (typeof to === 'number' || to == null || options?.viewTransition !== undefined || !motionAllowsTransitions()) {
+    const isStartupRedirect = options?.replace === true && !userNavigated;
+    if (!options?.replace) userNavigated = true;
+    if (
+      typeof to === 'number' ||
+      to == null ||
+      isStartupRedirect ||
+      options?.viewTransition !== undefined ||
+      !motionAllowsTransitions()
+    ) {
       return navigate(to as never, options);
     }
     const from = router.state.location.pathname;
@@ -115,6 +127,7 @@ export function installViewTransitions(router: AppRouter) {
     const previousPath = currentPath;
     currentPath = state.location.pathname;
     if (state.historyAction !== 'POP') return;
+    if (previousPath !== currentPath) userNavigated = true;
     if (!motionAllowsTransitions()) {
       // React Router starts its replay later (guardStartViewTransition skips it); this ends one still running.
       (document as Document & { activeViewTransition?: ViewTransition | null }).activeViewTransition?.skipTransition();

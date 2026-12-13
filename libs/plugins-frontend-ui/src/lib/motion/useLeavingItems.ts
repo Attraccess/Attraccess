@@ -25,9 +25,13 @@ interface Snapshot<T> {
   present: Map<Key, T>;
   leaving: Map<Key, T>;
   entering: ReadonlySet<Key>;
-  /** A non-empty list has been shown, so rows added from now on grow in. */
+  /** The list has loaded (empty or not), so rows added from now on grow in. */
   primed: boolean;
 }
+
+const NO_ITEMS: readonly unknown[] = [];
+
+const signatureOf = (keys: readonly Key[], loaded: boolean) => (loaded ? JSON.stringify(keys) : 'loading');
 
 /** Places the current keys in order, each leaving key just before the key that followed it last time. */
 function mergeOrder(previous: readonly Key[], current: readonly Key[], leaving: ReadonlyMap<Key, unknown>): Key[] {
@@ -48,7 +52,13 @@ function mergeOrder(previous: readonly Key[], current: readonly Key[], leaving: 
   return [...order, ...pending];
 }
 
-function advance<T>(previous: Snapshot<T>, keys: Key[], items: readonly T[], animate: boolean): Snapshot<T> {
+function advance<T>(
+  previous: Snapshot<T>,
+  keys: Key[],
+  items: readonly T[],
+  animate: boolean,
+  loaded: boolean,
+): Snapshot<T> {
   const present = new Map(keys.map((key, index) => [key, items[index]] as const));
   const leaving = new Map<Key, T>();
   if (animate) {
@@ -66,13 +76,13 @@ function advance<T>(previous: Snapshot<T>, keys: Key[], items: readonly T[], ani
     }
   }
   return {
-    signature: JSON.stringify(keys),
+    signature: signatureOf(keys, loaded),
     animate,
     order: mergeOrder(previous.order, keys, leaving),
     present,
     leaving,
     entering,
-    primed: previous.primed || keys.length > 0,
+    primed: previous.primed || loaded,
   };
 }
 
@@ -111,21 +121,24 @@ function syncTimers(timers: Map<Key, ReturnType<typeof setTimeout>>, keys: Itera
 
 /**
  * The rows to render: the current items, plus those that just disappeared for `LEAVE_MS` (flagged `leaving`, at the
- * place they had), so a row can collapse before it unmounts. Rows added after the list first showed rows are flagged
- * `entering` while they grow in. Keyed on `keyOf`, so a new array with the same keys changes nothing. At Off rows come
+ * place they had), so a row can collapse before it unmounts. `undefined` means the list is still loading: rows added
+ * after it loaded (also to an empty list) are flagged `entering` while they grow in, the first rows are not. Keyed on `keyOf`, so a new array with the same keys changes nothing. At Off rows come
  * and go at once.
  */
-export function useLeavingItems<T>(items: readonly T[], keyOf: (item: T) => Key): LeavingItem<T>[] {
+export function useLeavingItems<T>(loadedItems: readonly T[] | undefined, keyOf: (item: T) => Key): LeavingItem<T>[] {
   const { level } = useMotionLevel();
   const animate = level !== 'off';
+  const loaded = loadedItems !== undefined;
+  const items = loadedItems ?? (NO_ITEMS as readonly T[]);
   const keys = items.map(keyOf);
-  const signature = JSON.stringify(keys);
+  const signature = signatureOf(keys, loaded);
   const [snapshot, setSnapshot] = useState<Snapshot<T>>(() =>
     advance(
       { signature: '', animate, order: [], present: new Map(), leaving: new Map(), entering: new Set(), primed: false },
       keys,
       items,
       animate,
+      loaded,
     ),
   );
 
@@ -133,7 +146,7 @@ export function useLeavingItems<T>(items: readonly T[], keyOf: (item: T) => Key)
   // so its collapse can run.
   let current = snapshot;
   if (snapshot.signature !== signature || snapshot.animate !== animate) {
-    current = advance(snapshot, keys, items, animate);
+    current = advance(snapshot, keys, items, animate, loaded);
     setSnapshot(current);
   }
 

@@ -92,7 +92,7 @@ export function ResourcesInUseWidget({ size, isPreview }: Readonly<DashboardWidg
   });
 
   const limit = itemsPerSize(size, ROWS_PER_SIZE);
-  const visible = useMemo(() => data?.slice(0, limit) ?? [], [data, limit]);
+  const visible = useMemo(() => data?.slice(0, limit), [data, limit]);
   const shown = useLeavingItems(visible, (resource) => resource.id);
 
   if (isPending) return <WidgetLoading />;
@@ -109,7 +109,7 @@ export function ResourcesInUseWidget({ size, isPreview }: Readonly<DashboardWidg
           <InUseRow key={key} resource={item} leaving={leaving} entering={entering} />
         ))}
       </WidgetList>
-      {size === 'large' && <MoreLink count={data.length - visible.length} href="/resources" />}
+      {size === 'large' && <MoreLink count={data.length - (visible?.length ?? 0)} href="/resources" />}
     </div>
   );
 }

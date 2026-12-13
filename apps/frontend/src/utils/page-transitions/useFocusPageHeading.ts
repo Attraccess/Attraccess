@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigationType } from 'react-router-dom';
 import { isOverlayOpen } from '../../components/isOverlayOpen';
 import { RESOURCE_PAGE } from './transitionPlan';
 
@@ -86,16 +86,21 @@ export async function focusPageHeading(startedFrom: Element | null, isCancelled:
  */
 export function useFocusPageHeading() {
   const { pathname } = useLocation();
+  const navigationType = useNavigationType();
   const previous = useRef<string | null>(null);
+  const userNavigated = useRef(false);
 
   useEffect(() => {
     const before = previous.current;
     previous.current = pathname;
     if (before === null || isSamePage(before, pathname)) return;
+    // A redirect before anyone navigated (`/` → `/resources`) is still the first load.
+    if (navigationType === 'REPLACE' && !userNavigated.current) return;
+    userNavigated.current = true;
     let cancelled = false;
     void focusPageHeading(document.activeElement, () => cancelled);
     return () => {
       cancelled = true;
     };
-  }, [pathname]);
+  }, [pathname, navigationType]);
 }

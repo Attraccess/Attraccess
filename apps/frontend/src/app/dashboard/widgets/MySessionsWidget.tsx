@@ -148,7 +148,7 @@ export function MySessionsWidget({ size, isPreview }: Readonly<DashboardWidgetRe
   const { t } = useTranslations({ en, de });
   const { data, isPending, isError } = useGetAllResources(MY_SESSIONS_QUERY);
   const limit = itemsPerSize(size, SESSIONS_PER_SIZE);
-  const visible = useMemo(() => data?.data.slice(0, limit) ?? [], [data, limit]);
+  const visible = useMemo(() => data?.data.slice(0, limit), [data, limit]);
   const rows = useLeavingItems(visible, (resource) => resource.id);
 
   if (isPending) return <WidgetLoading />;
@@ -180,7 +180,9 @@ export function MySessionsWidget({ size, isPreview }: Readonly<DashboardWidgetRe
       </WidgetList>
       <NetworkRestrictedHint actions={NetworkRestrictedAction.UsageEnd} />
       {/* A medium tile has room for its three rows only; its header links to the resources. */}
-      {size !== 'medium' && <MoreLink count={(data.total ?? data.data.length) - visible.length} href="/resources" />}
+      {size !== 'medium' && (
+        <MoreLink count={(data.total ?? data.data.length) - (visible?.length ?? 0)} href="/resources" />
+      )}
     </div>
   );
 }

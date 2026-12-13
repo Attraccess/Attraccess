@@ -97,6 +97,24 @@ describe('installViewTransitions', () => {
     expect(replay?.skipTransition).toHaveBeenCalled();
   });
 
+  it('does not animate a redirect while the app starts, only replaces after someone navigated', async () => {
+    setDesktop(false);
+    const router = makeRouter('/');
+    await router.navigate('/resources', { replace: true });
+    expect(document.documentElement.dataset.vt).toBeUndefined();
+    await router.navigate('/resources/4');
+    expect(document.documentElement.dataset.vt).toBe('forward');
+    delete document.documentElement.dataset.vt;
+    await router.navigate('/projects/2', { replace: true });
+    expect(document.documentElement.dataset.vt).toBe('forward');
+  });
+
+  it('skips a transition nobody planned, such as React Router replaying one on back', () => {
+    makeRouter();
+    const replay = doc.startViewTransition?.(() => undefined);
+    expect(replay?.skipTransition).toHaveBeenCalled();
+  });
+
   it('navigates without a transition where the browser has none', async () => {
     delete doc.startViewTransition;
     const router = makeRouter();

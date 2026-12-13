@@ -7,19 +7,21 @@ type Item = { id: string };
 const list = (...ids: string[]): Item[] => ids.map((id) => ({ id }));
 
 /** Rows as `id`, `id:leaving` or `id:entering`. */
-function useRows(items: readonly Item[], fresh: boolean) {
+function useRows(items: readonly Item[] | undefined, fresh: boolean) {
   'use no memo';
   // `fresh` passes a new array on every render, as a caller slicing query data inline does.
-  const rows = useLeavingItems(fresh ? items.slice() : items, (item) => item.id);
+  const rows = useLeavingItems(fresh ? items?.slice() : items, (item) => item.id);
   return rows.map(({ item, leaving, entering }) => {
     if (leaving) return `${item.id}:leaving`;
     return entering ? `${item.id}:entering` : item.id;
   });
 }
 
-function setup(initial: readonly Item[], { fresh = true, motion = 'calm' as MotionSetting } = {}) {
+function setup(initial: readonly Item[] | undefined, { fresh = true, motion = 'calm' as MotionSetting } = {}) {
   localStorage.setItem('attraccess-motion', motion);
-  return renderHook(({ items }) => useRows(items, fresh), { initialProps: { items: initial } });
+  return renderHook(({ items }: { items: readonly Item[] | undefined }) => useRows(items, fresh), {
+    initialProps: { items: initial },
+  });
 }
 
 const advance = (ms: number) => act(() => void vi.advanceTimersByTime(ms));
@@ -105,8 +107,9 @@ describe('useLeavingItems', () => {
     expect(result.current).toEqual(['a', 'b:leaving', 'c', 'd:entering']);
   });
 
-  it('flags only rows added after the list first showed rows as entering, while they grow in', () => {
-    const { result, rerender } = setup([]);
+  it('flags only rows added after the list loaded as entering, while they grow in', () => {
+    const { result, rerender } = setup(undefined);
+    expect(result.current).toEqual([]);
     rerender({ items: list('a', 'b') });
     expect(result.current).toEqual(['a', 'b']);
 
@@ -114,6 +117,15 @@ describe('useLeavingItems', () => {
     expect(result.current).toEqual(['a', 'b', 'c:entering']);
     advance(LEAVE_MS);
     expect(result.current).toEqual(['a', 'b', 'c']);
+  });
+
+  it('grows in the first row added to a list that loaded empty', () => {
+    const { result, rerender } = setup(undefined);
+    rerender({ items: [] });
+    rerender({ items: list('a') });
+    expect(result.current).toEqual(['a:entering']);
+    advance(LEAVE_MS);
+    expect(result.current).toEqual(['a']);
   });
 
   it('does not flag the rows of the first render as entering, nor any row at Off', () => {
