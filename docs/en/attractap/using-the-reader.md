@@ -32,7 +32,7 @@ The signed-out card prompt keeps showing the clock when the selected resource is
 
 ## Pictures of resources
 
-If a resource has a [picture](resources/creating-resources.md#pictures-at-the-reader) in Attraccess, a Touch reader with firmware 2.23.0 or later shows it:
+If a resource has a [picture](resources/creating-resources.md#pictures-at-the-reader) in Attraccess, a Touch reader with firmware 2.25.0 or later shows it:
 
 - In the **list**, as a square at the left of each row. A resource without a picture shows its initials on its status colour instead. A resource under maintenance is greyed.
 - Behind the **card prompt** of a resource, under the clock.

@@ -66,7 +66,7 @@ limit still wins over a faster one ranked lower. The alert **Conflicting reader 
 
 ## Pictures of resources
 
-An Attractap Touch with firmware 2.23.0 or later shows the picture of a resource in its list, on the lock screen and in the
+An Attractap Touch with firmware 2.25.0 or later shows the picture of a resource in its list, on the lock screen and in the
 details (see [Pictures of resources](attractap/using-the-reader.md#pictures-of-resources)). The server makes four sizes
 of each picture for the reader, so the reader never decodes more than it shows: 72 x 72 for the list, 136 x 136 for the
 result of a start, 480 x 190 for the header of the details and 480 x 480 behind the lock screen. The reader loads the

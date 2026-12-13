@@ -28,7 +28,7 @@ Sie benötigen die Berechtigung **Ressourcen verwalten**, um neue Ressourcen anz
 
 ### Bilder am Leser
 
-Das **Bild** einer Ressource zeigt auch ein [Attractap Touch Leser](attractap/using-the-reader.md#bilder-von-ressourcen) mit Firmware 2.23.0 oder neuer. Der Server bereitet es für den kleinen Bildschirm auf und schneidet es um das Hauptobjekt herum: Ein Salienz-Modell (U²-Netp, Apache-2.0-Lizenz) sucht auf dem Foto, was hervorsticht, und jede Größe des Bildes wird mit etwas Rand darum zugeschnitten. Findet es nichts, wird aus der Mitte geschnitten. Nichts verlässt Ihren Server; das Modell läuft auf dessen CPU.
+Das **Bild** einer Ressource zeigt auch ein [Attractap Touch Leser](attractap/using-the-reader.md#bilder-von-ressourcen) mit Firmware 2.25.0 oder neuer. Der Server bereitet es für den kleinen Bildschirm auf und schneidet es um das Hauptobjekt herum: Ein Salienz-Modell (U²-Netp, Apache-2.0-Lizenz) sucht auf dem Foto, was hervorsticht, und jede Größe des Bildes wird mit etwas Rand darum zugeschnitten. Findet es nichts, wird aus der Mitte geschnitten. Nichts verlässt Ihren Server; das Modell läuft auf dessen CPU.
 
 - Fotografieren Sie die **Maschine oder Tür selbst**, möglichst bildfüllend, bei gutem Licht und **ohne Personen** im Bild: Das Modell wählt, was hervorsticht, und eine Person vor der Maschine kann deren Platz einnehmen.
 - Nehmen Sie ein Foto im Querformat oder quadratisch mit mindestens 480 x 480 Pixeln. JPEG, PNG und WebP funktionieren, bis 50 Megapixel.

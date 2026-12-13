@@ -73,7 +73,7 @@ keine Zeit.
 
 ## Bilder von Ressourcen
 
-Ein Attractap Touch mit Firmware 2.23.0 oder neuer zeigt das Bild einer Ressource in der Liste, auf dem Sperrbildschirm
+Ein Attractap Touch mit Firmware 2.25.0 oder neuer zeigt das Bild einer Ressource in der Liste, auf dem Sperrbildschirm
 und in den Details (siehe [Bilder von Ressourcen](attractap/using-the-reader.md#bilder-von-ressourcen)). Der Server
 erzeugt für den Reader vier Größen jedes Bildes, damit der Reader nie mehr dekodiert, als er zeigt: 72 x 72 für die
 Liste, 136 x 136 für das Ergebnis eines Starts, 480 x 190 für den Kopf der Details und 480 x 480 hinter dem
