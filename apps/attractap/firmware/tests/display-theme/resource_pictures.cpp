@@ -13,7 +13,7 @@ struct MadePicture
 
     MadePicture(uint32_t width, uint32_t height, uint8_t tint)
     {
-        pixels.resize(width * height);
+        pixels.resize(static_cast<size_t>(width) * static_cast<size_t>(height));
         for (uint32_t y = 0; y < height; ++y)
             for (uint32_t x = 0; x < width; ++x)
             {
@@ -23,7 +23,7 @@ struct MadePicture
                 const lv_color_t color = window ? lv_color_make(30, 40, 50)
                     : machine ? lv_color_make(190 - tint, 50 + tint, 40)
                               : lv_color_make(shade, static_cast<uint8_t>(shade + 20), static_cast<uint8_t>(shade + 30));
-                pixels[y * width + x] = lv_color_to_u16(color);
+                pixels[static_cast<size_t>(y) * static_cast<size_t>(width) + static_cast<size_t>(x)] = lv_color_to_u16(color);
             }
         descriptor.header.magic = LV_IMAGE_HEADER_MAGIC;
         descriptor.header.cf = LV_COLOR_FORMAT_RGB565;
