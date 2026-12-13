@@ -52,7 +52,7 @@ void BillingTableScreen::addRow(lv_obj_t *panel, const BillingText::Row &row, co
     lv_obj_remove_flag(line, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_set_size(line, lv_pct(100), LV_SIZE_CONTENT);
     lv_obj_set_flex_flow(line, LV_FLEX_FLOW_ROW);
-    lv_obj_set_style_pad_column(line, 10, 0);
+    lv_obj_set_style_pad_column(line, BillingText::RowGap, 0);
     const auto addText = [&](const FirmwareI18n::Text &text, lv_color_t color) {
         lv_obj_t *label = lv_label_create(line);
         lv_obj_set_style_text_font(label, font, 0);
@@ -74,7 +74,7 @@ void BillingTableScreen::build()
     FirmwareI18n::setDynamicLabel(resourceName, table.resourceName.c_str()) /* i18n-data: Server-supplied resource name; preserve exact contents. */;
     const int32_t scroll = lv_obj_get_scroll_y(content);
     lv_obj_clean(content);
-    const lv_font_t *rowFont = &attractap_font_montserrat_latin1_18;
+    const lv_font_t *rowFont = BillingText::rowFont();
 
     if (!table.placeholder.empty())
     {

@@ -208,18 +208,31 @@ namespace
             page(runningCost(), "cost-stale", false);
             hasNot("ca. 7,09 EUR", "approx. 7,09 EUR");
 
-            // The label wraps, but not within the value: "12340," / "678 × 1,20 EUR" reads like another one.
+            // A long label breaks between its parts, never within a value: "12340," / "678" reads like another one.
             Cost wrapped = runningCost();
             wrapped.rows.push_back({CostRow::Kind::Meter, "Druckluft aus der Zen...", "12340,678", "1,20 EUR", "14.808,81 EUR", false});
+            wrapped.rows.push_back({CostRow::Kind::Meter, "Druckluft", "12,5", "12.345,67 EUR", "154.320,88 EUR", false});
+            wrapped.rows.push_back({CostRow::Kind::Meter, "Druckluft aus der Zen...", "12340,678", "", "14.808,81 EUR", true});
             page(wrapped, "cost-wrapped-meter");
-            lv_obj_t *meterRow = findLabel(lv_screen_active(), "Druckluft aus der Zen...: 12340,678 × 1,20 EUR");
-            assert(meterRow);
-            const std::string meterText = lv_label_get_text(meterRow);
-            lv_point_t first, last;
-            lv_label_get_letter_pos(meterRow, meterText.find("12340"), &first);
-            lv_label_get_letter_pos(meterRow, meterText.find("12340") + 8, &last);
-            assert(lv_obj_get_height(meterRow) > lv_font_get_line_height(lv_obj_get_style_text_font(meterRow, LV_PART_MAIN)));
-            assert(first.y == last.y);
+            has("Druckluft aus der Zen...:\n12340,678 × 1,20 EUR", "Druckluft aus der Zen...:\n12340,678 × 1,20 EUR");
+            has("Druckluft: 12,5\n× 12.345,67 EUR", "Druckluft: 12,5\n× 12.345,67 EUR");
+            for (const std::string number : {"12340,678 ×", "12.345,67 EUR", "12340,678"})
+            {
+                lv_obj_t *row = findLabelContaining(lv_screen_active(), number);
+                assert(row);
+                const std::string text = lv_label_get_text(row);
+                // LVGL counts characters: every byte that does not continue one.
+                const auto letter = [&](size_t bytes) { return static_cast<uint32_t>(std::count_if(text.begin(), text.begin() + bytes, [](char c) { return (c & 0xC0) != 0x80; })); };
+                lv_point_t first, last;
+                lv_label_get_letter_pos(row, letter(text.find(number)), &first);
+                lv_label_get_letter_pos(row, letter(text.find(number) + number.size()) - 1, &last);
+                assert(first.y == last.y);
+            }
+
+            screen.showTable(BillingText::costTable("CNC-Fräse", {}, false, true));
+            shot("cost-loading");
+            has("Laden ...", "Loading ...");
+            hasNot("Nicht verfügbar", "Not available");
 
             Cost longest = shared;
             for (auto &row : longest.rows) row.amount = "12.345.678,90 EUR";
@@ -353,6 +366,32 @@ namespace
             list.setResourceList(resources({price("", "", "", true), price("1,00 EUR", "0,25 EUR", "", true, false, 50), price("", "0,25 EUR", "", false, false, 50)}));
             shot("list-prices-meter-factor");
             has("Preis nach Zähler", "Metered price");
+            // A third price part alone makes it "+ more"; with neither amounts nor meters the extra items are the price.
+            list.setResourceList(resources({price("1,00 EUR", "0,25 EUR", "0,10 EUR"), price("", "", "", false, true), price("", "", "", true, true)}));
+            shot("list-prices-more");
+            assert(findLabelContaining(list.getScreen(), pick(" + weitere", " + more")));
+            has("Preis nach Zusatzposten", "Price by extra items");
+            // Only a button that starts a session of one's own shows what it costs.
+            for (const auto &[action, shows] : {std::pair{ResourceListAction::Takeover, true}, {ResourceListAction::Supervision, true},
+                                                {ResourceListAction::Stop, false}, {ResourceListAction::None, false}})
+            {
+                auto one = resources({price("1,00 EUR", "")});
+                auto &item = one.items[0];
+                if (action == ResourceListAction::Takeover || action == ResourceListAction::Stop)
+                {
+                    item.hasActiveUsage = true;
+                    item.hasOwnUsage = action == ResourceListAction::Stop;
+                    std::snprintf(item.activeUser, sizeof(item.activeUser), "%s", action == ResourceListAction::Stop ? "Alex" : "Kim");
+                    item.allowTakeOver = true;
+                }
+                else if (action == ResourceListAction::Supervision) { item.hasIntroduction = false; item.requiresSupervisor = true; }
+                else item.isUnderMaintenance = true;
+                assert(resourceListAction(item, "Alex") == action);
+                list.setResourceList(one);
+                Display::loop();
+                assert((findLabel(list.getScreen(), "1,00 EUR") != nullptr) == shows);
+            }
+            list.setResourceList(resources({price("1,00 EUR", "0,25 EUR"), {}, {}}));
             list.setAuthenticatedUser("Alex", longName);
             shot("list-prices-long-name");
             list.setAuthenticatedUser("");

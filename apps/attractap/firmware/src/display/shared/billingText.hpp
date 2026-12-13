@@ -21,6 +21,11 @@ namespace BillingText
     FirmwareI18n::Text costSummary(const ApiBillingTypes::SessionCost &cost, bool fresh);
     lv_color_t costColor(const ApiBillingTypes::SessionCost &cost, bool fresh);
 
+    // The rows of a table: their font, and the room the label and the value share.
+    const lv_font_t *rowFont();
+    constexpr int32_t RowWidth = 412;
+    constexpr int32_t RowGap = 10;
+
     struct Row
     {
         FirmwareI18n::Text label;
@@ -50,5 +55,6 @@ namespace BillingText
     };
 
     Table priceTable(const std::string &resourceName, const ApiBillingTypes::PricesResult &prices);
-    Table costTable(const std::string &resourceName, const ApiBillingTypes::SessionCost &cost, bool fresh);
+    // `pending`: the first answer for this session is still out.
+    Table costTable(const std::string &resourceName, const ApiBillingTypes::SessionCost &cost, bool fresh, bool pending = false);
 }

@@ -39,9 +39,10 @@ inline constexpr Entry billingCatalog[] = {
     // The running cost
     {Message::CostSoFar, "Kosten bisher", "Cost so far"},
     {Message::CostAbout, "ca. {0}", "approx. {0}"},
-    {Message::CostMinutes, "{0} Min. \u00d7 {1}", "{0} min \u00d7 {1}"},
-    {Message::CostMeter, "{0}: {1} \u00d7 {2}", "{0}: {1} \u00d7 {2}"},
-    {Message::CostMeterShare, "{0}: Ihr Anteil {1}", "{0}: your share {1}"},
+    // Parts of a row's label: "21 Min. \u00d7 0,25 EUR", "Strom: 2,4 \u00d7 0,35 EUR", "Strom: Ihr Anteil 1,2".
+    {Message::CostMinutes, "{0} Min.", "{0} min"},
+    {Message::CostRate, "\u00d7 {0}", "\u00d7 {0}"},
+    {Message::CostMeterShare, "Ihr Anteil {0}", "your share {0}"},
     {Message::CostFactor, "Zahlungsfaktor {0} %", "Billing factor {0}%"},
     {Message::CostEstimated, "Geschätzt", "Estimated"},
     {Message::CostIsAnEstimate, "Schätzung. Abgerechnet wird beim Beenden.", "Estimate. You are charged when you end the session."},

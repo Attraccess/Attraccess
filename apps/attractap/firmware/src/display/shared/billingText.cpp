@@ -1,5 +1,6 @@
 #include "billingText.hpp"
 
+#include "../fonts/attractap_fonts.hpp"
 #include "../theme.hpp"
 
 namespace
@@ -25,10 +26,26 @@ namespace
         return Text::format(Message::PriceWithFactor, {price, BillingText::amount(std::to_string(percent))});
     }
 
-    bool fits(const Text &text, const lv_font_t *font, int32_t width)
+    int32_t widthOf(const Text &text, const lv_font_t *font)
     {
         const std::string shown = text.render(State::getActiveLanguage());
-        return lv_text_get_width(shown.c_str(), shown.size(), font, 0) <= width;
+        return lv_text_get_width(shown.c_str(), shown.size(), font, 0);
+    }
+    bool fits(const Text &text, const lv_font_t *font, int32_t width) { return widthOf(text, font) <= width; }
+
+    // The parts of a row's label one after another, with a new line before a part that has no room. Left to itself,
+    // the label breaks after the comma or dot inside a number, and "12340," / "678" reads like another value.
+    Text keptWhole(const std::vector<Text> &parts, int32_t width)
+    {
+        Text joined, line;
+        for (const Text &part : parts)
+        {
+            const Text extended = line.empty() ? part : Text::format(Message::Sentences, {line, part});
+            const bool wraps = !line.empty() && !fits(extended, BillingText::rowFont(), width);
+            joined = joined.empty() ? part : Text::format(wraps ? Message::Lines : Message::Sentences, {joined, part});
+            line = wraps ? part : extended;
+        }
+        return joined;
     }
 
     // "Stromanteil" only works with a plain word; other names ("Zähler 1", "kWh/L1") get the general sentence.
@@ -49,12 +66,14 @@ namespace
 
     Text costLabel(const Api::CostRow &row)
     {
-        const auto name = BillingText::amount(row.name), quantity = BillingText::amount(row.quantity), rate = BillingText::amount(row.rate);
+        const auto name = BillingText::amount(row.name + ":"), quantity = BillingText::amount(row.quantity);
+        const Text rate = Text::format(Message::CostRate, {BillingText::amount(row.rate)});
+        const int32_t width = BillingText::RowWidth - BillingText::RowGap - widthOf(BillingText::amount(row.amount), BillingText::rowFont());
         switch (row.kind)
         {
-        case Api::CostRow::Kind::Minutes: return Text::format(Message::CostMinutes, {quantity, rate});
+        case Api::CostRow::Kind::Minutes: return keptWhole({Text::format(Message::CostMinutes, {quantity}), rate}, width);
         case Api::CostRow::Kind::Meter:
-            return row.shared ? Text::format(Message::CostMeterShare, {name, quantity}) : Text::format(Message::CostMeter, {name, quantity, rate});
+            return row.shared ? keptWhole({name, Text::format(Message::CostMeterShare, {quantity})}, width) : keptWhole({name, quantity, rate}, width);
         case Api::CostRow::Kind::Factor: return Text::format(Message::CostFactor, {quantity});
         default: return Message::PricePerUse;
         }
@@ -72,6 +91,8 @@ namespace
 
 namespace BillingText
 {
+    const lv_font_t *rowFont() { return &attractap_font_montserrat_latin1_18; }
+
     Text amount(const std::string &value)
     {
         return Text::literal(value) /* i18n-data: Server-formatted amount, number, or meter and item name; preserve exact contents. */;
@@ -149,11 +170,16 @@ namespace BillingText
         return table;
     }
 
-    Table costTable(const std::string &resourceName, const Api::SessionCost &cost, bool fresh)
+    Table costTable(const std::string &resourceName, const Api::SessionCost &cost, bool fresh, bool pending)
     {
         Table table;
         table.title = Message::CostSoFar;
         table.resourceName = resourceName;
+        if (pending)
+        {
+            table.placeholder = Message::LoadingAlt;
+            return table;
+        }
         const bool hasAmount = fresh && cost.state == Api::SessionCost::State::Amount;
         // After a split the earlier parts are charged already: the page shows the one amount since then.
         if (hasAmount && !cost.split)

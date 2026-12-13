@@ -314,7 +314,7 @@ enum class Message {
     Price, PricePerMinuteShort, PricePerOperatingMinuteShort, PriceJoin, PriceAndMore, PriceByMeter,
     PriceByExtraItems, PriceSeeDetails, PriceWithFactor, Prices, PricePerUse, PricePerMinute, PricePerOperatingMinute,
     PricePerMeterUnit, ExtraItem, MoreRows, FactorOnPrices, StartedMinutesCountInFull, KnownDuringUseOnly, CostSoFar,
-    CostAbout, CostMinutes, CostMeter, CostMeterShare, CostFactor, CostEstimated, CostIsAnEstimate, CostNotIncluded,
+    CostAbout, CostMinutes, CostRate, CostMeterShare, CostFactor, CostEstimated, CostIsAnEstimate, CostNotIncluded,
     CostOperatingTime, ListJoin, CostMoreParts, CostShareProvisional, CostNamedShareProvisional, CostAfterUse,
     CostSinceSplit, CostEarlierPartsCharged, Sentences, BalanceLine, OtherAmount, OtherAmountHint, SendingTopUp,
     TopUpToContinue, ErrorTopUpInProgress, PayAtTheTerminal, AmountAtNamedTerminal, AmountAtTerminal,
