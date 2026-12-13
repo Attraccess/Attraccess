@@ -252,6 +252,20 @@ describe('AttractapFormsHandler', () => {
       );
     });
 
+    it('names a machine elsewhere after the session whose end form it shows', async () => {
+      fixture.mockResourceFormsService.getFormsForAction.mockResolvedValue([
+        { id: 7, name: 'Form A', fields: [{ id: 1, isRequired: true }] },
+      ]);
+      fixture.mockAttractapService.findReaderById.mockResolvedValue({ id: 42, resources: [{ id: 99, name: 'Other' }] });
+      fixture.mockResourceUsageService.getActiveSession.mockResolvedValue({ id: 6, resource: { name: 'Table saw' } });
+      const socket = fixture.createMockSocket();
+
+      await fixture.handler.ensureFormsSatisfied({ socket, resourceId: 10, action: ResourceFormAction.END });
+
+      expect(fixture.mockResourceUsageService.getActiveSession).toHaveBeenCalledWith(10);
+      expect(socket.sendMessage.mock.calls[0][0].data.payload.resourceName).toBe('Table saw');
+    });
+
     it('leaves resourceName undefined when reader has no matching resource', async () => {
       fixture.mockResourceFormsService.getFormsForAction.mockResolvedValue([
         { id: 7, name: 'Form A', fields: [{ id: 1, isRequired: true }] },
@@ -336,6 +350,8 @@ describe('AttractapFormsHandler', () => {
         socket,
         10,
         AttractapEventType.START_RESOURCE_USAGE_SESSION,
+        undefined,
+        undefined,
       );
       expect(fixture.mockResourceFormsService.getFieldsWindow).not.toHaveBeenCalled();
       expect(socket.sendMessage).not.toHaveBeenCalled();
@@ -352,6 +368,8 @@ describe('AttractapFormsHandler', () => {
         socket,
         10,
         AttractapEventType.STOP_RESOURCE_USAGE_SESSION,
+        undefined,
+        'any', // its own session may run on a machine elsewhere
       );
     });
 
@@ -450,6 +468,8 @@ describe('AttractapFormsHandler', () => {
         socket,
         10,
         AttractapEventType.START_RESOURCE_USAGE_SESSION,
+        undefined,
+        undefined,
       );
       expect(fixture.mockResourceFormsService.validatePageAnswers).not.toHaveBeenCalled();
       expect(socket.sendMessage).not.toHaveBeenCalled();

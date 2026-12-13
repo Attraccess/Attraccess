@@ -48,6 +48,9 @@ void ResourceListScreen::init() {
         if (!busy && balanceCallback) balanceCallback();
     });
     sessionHeader.setUser(displayName.empty() ? username : displayName);
+    sessionsElsewhere.create(screen, [this] {
+        if (!busy && sessionsElsewhereCallback) sessionsElsewhereCallback();
+    });
     resourceContainer = lv_obj_create(screen);
     lv_obj_remove_style_all(resourceContainer);
     lv_obj_set_size(resourceContainer, lv_pct(100), 0);
@@ -88,19 +91,21 @@ void ResourceListScreen::renderRows() {
     lv_obj_set_flag(loginContainer, LV_OBJ_FLAG_HIDDEN, username.empty());
     // Balance and prices only with a list made for the signed-in person.
     sessionHeader.setCurrency(!username.empty() && username == cachedResourceList.authenticatedUsername ? cachedResourceList.billingCurrency : "");
+    showSessionsElsewhere();
     shownClockMinute = -2;
     updateClockHeader();
     const auto scroll = lv_obj_get_scroll_y(resourceContainer);
     rowStatusCount = 0;
     lv_obj_clean(resourceContainer);
     actionButtons.clear();
-    for (uint16_t i = 0; i < cachedResourceList.count; ++i) addResourceListItem(cachedResourceList.items[i]);
+    stopLines.clear();
+    for (uint16_t i = 0; i < cachedResourceList.count; ++i) addResourceListItem(cachedResourceList.items[i], i);
     lv_obj_update_layout(resourceContainer);
     lv_obj_scroll_to_y(resourceContainer, scroll, LV_ANIM_OFF);
     applyActionError();
 }
 
-void ResourceListScreen::addResourceListItem(const API::ResourceBrief &resource) {
+void ResourceListScreen::addResourceListItem(const API::ResourceBrief &resource, uint16_t index) {
     const bool signedIn = !username.empty();
     auto *row = lv_obj_create(resourceContainer);
     lv_obj_remove_style_all(row);
@@ -164,6 +169,12 @@ void ResourceListScreen::addResourceListItem(const API::ResourceBrief &resource)
             resource.maxParallelSessions, ownsUsage ? resource.activeUsageId : 0, description);
         if (!users.empty()) FirmwareI18n::setLabel(description, users);
     };
+    // Last, over the stripe and the users: a session that is about to stop takes the line.
+    auto watchStop = [&] {
+        if (blocked || resource.type != 0 || resource.activeSessions.empty()) return;
+        stopLines.push_back({index, details, description, 0});
+        showStopLine(stopLines.back());
+    };
     if (rowStatusCount < API::MAX_RESOURCES) {
         // Core status always wins; a plugin only gets the line that would show the description or "Available".
         RowStatus &row = rowStatus[rowStatusCount++];
@@ -184,6 +195,7 @@ void ResourceListScreen::addResourceListItem(const API::ResourceBrief &resource)
             coreStatus == API::ResourceStatus::Maintenance ? DisplayTheme::warning()
             : coreStatus == API::ResourceStatus::OutOfOrder ? DisplayTheme::danger()
             : SessionOccupancy::color(level), 0);
+        watchStop();
         return;
     }
     const auto action = accessMatches ? resourceListAction(resource, username) : ResourceListAction::None;
@@ -210,6 +222,7 @@ void ResourceListScreen::addResourceListItem(const API::ResourceBrief &resource)
     if (action == ResourceListAction::Start || action == ResourceListAction::Supervision || action == ResourceListAction::Takeover)
         showPrice(primary, actionLabel, resource);
     showUsers();
+    watchStop();
     if (action == ResourceListAction::None) {
         // This half explains availability; the adjacent details half remains usable.
         lv_obj_remove_flag(primary, LV_OBJ_FLAG_CLICKABLE);
@@ -340,6 +353,8 @@ void ResourceListScreen::refreshMaintenanceLines() {
 void ResourceListScreen::loop() {
     sessionHeader.update();
     updateClockHeader();
+    sessionsElsewhere.update();
+    updateStopLines();
     if (!footer) return;
     setLabelTextIfChanged(footer, username.empty() ? FirmwareI18n::Message::TapNfcCardOrOpenAResource : FirmwareI18n::Message::ResourceOnTheLeftDetailsActionOnTheRight);
 }
@@ -347,11 +362,13 @@ void ResourceListScreen::onScreenLeave() { overlay.hide(); rowError.clear(); err
 void ResourceListScreen::destroy() {
     rowError.clear();
     actionButtons.clear();
+    stopLines.clear();
     if (screen) lv_obj_delete(screen);
     screen = logo = loginContainer = resourceContainer = footer = nullptr;
     clockHeader = clockTime = clockWeekday = clockDate = nullptr;
     rowStatusCount = 0;
     sessionHeader.detach();
+    sessionsElsewhere.detach();
     overlay.detach();
 }
 

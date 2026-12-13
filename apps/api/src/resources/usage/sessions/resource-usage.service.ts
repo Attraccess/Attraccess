@@ -123,6 +123,11 @@ export class ResourceUsageService implements OnModuleInit, OnModuleDestroy {
     return this.records.getActiveSessions(resourceIds);
   }
 
+  /** The user's running sessions on every machine, earliest started first. */
+  public async getActiveSessionsOfUser(userId: number): Promise<UsageSession[]> {
+    return this.records.getActiveSessionsOfUser(userId);
+  }
+
   public async getActiveSessionOverview(
     resourceId: number,
     userId: number,

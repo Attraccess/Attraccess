@@ -47,6 +47,9 @@ void Application::processState() {
 
   if (processConfigurationState()) return;
   if (processConnectionState()) return;
+#ifdef HAS_LVGL_DISPLAY
+  this->tickStopWarnings();
+#endif
   if (processCardFlowState()) return;
   if (processAuthenticationState()) return;
   renderResourceState();
@@ -221,6 +224,7 @@ bool Application::processCardFlowState()
       this->externalState = EXTERNAL_STATE_NONE;
     if (this->externalState != EXTERNAL_STATE_NONE) {
       const auto interrupt = this->externalState;
+      this->sessionSummaryReturnsToPage = false;
       this->dismissSessionSummary();
       this->externalState = interrupt;
     } else {
@@ -451,10 +455,12 @@ void Application::renderResourceState()
     Display::resourceDetailsScreen.setSelectedProject(this->selectedProjectId, this->selectedProjectName.c_str());
     this->projectsOfUserResponseUpdated = false;
   }
+  const bool listChanged = this->resourceListUpdated;
   if (this->resourceListUpdated) {
     Display::resourceListScreen.setResourceList(this->resourceList);
     this->resourceListUpdated = false;
   }
+  if (this->unlocked) this->openWarnedResource();
   if (this->resourceCount == 0) {
     if (this->state != APPLICATION_STATE_NO_RESOURCES) {
       this->logoutReader();
@@ -463,6 +469,7 @@ void Application::renderResourceState()
     }
     return;
   }
+  if (this->showStopWarning(listChanged)) return;
   // A status screen the application raised holds its place until the state it was raised in
   // changes (logout, timeout, ...). The session timeout above keeps running meanwhile.
   if (this->statusHeld && !Display::transientActive()) this->statusHeld = false;
@@ -477,6 +484,12 @@ void Application::renderResourceState()
   // A status screen left without a screen to return to: show what the state dictates.
   const bool reroute = this->rerouteRequested;
   this->rerouteRequested = false;
+  // The pages about other sessions stay until Back; the one of a shared machine goes with its resource.
+  SessionPage *page = this->unlocked ? this->activeSessionPage() : nullptr;
+  if (page && (this->state == APPLICATION_STATE_SESSIONS_ELSEWHERE || this->resourceIsSelected)) {
+    if (reroute) Display::transitionToScreen(page);
+    return;
+  }
   if (!this->resourceIsSelected) {
     Display::resourceListScreen.setAuthenticatedUser(this->unlocked ? this->cardAuthenticationData.username : "", this->unlocked ? this->cardAuthenticationData.displayName : "");
     const auto target = this->unlocked ? APPLICATION_STATE_RESOURCE_LIST_AUTHENTICATED : APPLICATION_STATE_RESOURCE_LIST;

@@ -61,7 +61,11 @@ export class AttractapIntroductionGrantHandler {
     socket.state.introductionGrant = null;
     this.cardSessions.resume(socket, cardSessionId, introducerUserId);
     const echo = { resourceId, detectionId: detection.detectionId };
-    if (!(await this.resourceActionGuard.validateResourceAction(socket, resourceId, type, undefined, echo))) return;
+    if (
+      !(await this.resourceActionGuard.validateResourceAction(socket, resourceId, type, undefined, undefined, echo))
+    ) {
+      return;
+    }
 
     try {
       if (!(await this.mayIntroduce(introducerUserId, { resourceId }))) {

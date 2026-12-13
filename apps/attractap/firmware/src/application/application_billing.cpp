@@ -227,14 +227,7 @@ void Application::leaveTopUp() {
   this->endPaymentWait();
   this->billing.page = BillingFlow::Page::None;
   this->billing.sendingAmount = this->billing.firstRequestId = this->billing.lastRequestId = 0;
-  if (this->resourceIsSelected) {
-    this->state = APPLICATION_STATE_UNLOCKED;
-    Display::transitionToScreen(&Display::resourceDetailsScreen);
-  } else {
-    this->state = APPLICATION_STATE_RESOURCE_LIST_AUTHENTICATED;
-    Display::resourceListScreen.setAuthenticatedUser(this->cardAuthenticationData.username, this->cardAuthenticationData.displayName);
-    Display::transitionToScreen(&Display::resourceListScreen);
-  }
+  this->showSignedInOrigin();
 }
 
 void Application::openTopUpAmounts(bool afterRefusedStart) {

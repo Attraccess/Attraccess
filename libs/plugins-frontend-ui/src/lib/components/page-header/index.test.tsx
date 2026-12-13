@@ -1,7 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { PageHeader, PageHeaderAccessoryProvider } from './index';
 
@@ -9,12 +9,17 @@ vi.mock('../../i18n', () => ({
   useTranslations: () => ({ t: (key: string) => (key === 'more' ? 'More actions' : key), language: 'en' }),
 }));
 
+function PreviousPage() {
+  const { state } = useLocation();
+  return <p data-state={JSON.stringify(state)}>Previous page</p>;
+}
+
 function renderAt(ui: React.ReactElement) {
   return render(
     <MemoryRouter initialEntries={['/current']}>
       <Routes>
         <Route path="/current" element={ui} />
-        <Route path="/previous" element={<p>Previous page</p>} />
+        <Route path="/previous" element={<PreviousPage />} />
       </Routes>
     </MemoryRouter>,
   );
@@ -53,6 +58,8 @@ describe('PageHeader', () => {
     await user.click(screen.getByRole('button', { name: 'Go back' }));
 
     expect(screen.getByText('Previous page')).toBeInTheDocument();
+    // Marks the navigation as a back navigation for the host's page transitions.
+    expect(screen.getByText('Previous page')).toHaveAttribute('data-state', JSON.stringify({ vtBack: true }));
   });
 
   it('calls onBack when there is no backTo', async () => {

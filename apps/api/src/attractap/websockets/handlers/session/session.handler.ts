@@ -58,7 +58,7 @@ import { ResourceFullError } from '../../../../resources/usage/errors/resource-f
 import { SessionChangeInterruptedError } from '../../../../resources/usage/errors/session-change-interrupted.error';
 import { MachineBusyError } from '../../../../resources/usage/errors/machine-busy.error';
 import { AlreadyHasActiveSessionError } from '../../../../resources/usage/errors/already-has-active-session.error';
-import { StopRefusalCode, stopRefusal } from './stop-refusal-code';
+import { StopRefusalCode, extensionRefusal, stopRefusal } from './stop-refusal-code';
 
 /** How long a reader stop of an own session waits for a pending project switch; the reader gives up after 60 s. */
 export const READER_SWITCH_WAIT_MS = 10_000;
@@ -508,9 +508,7 @@ export class AttractapSessionHandler {
       );
       await this.reply(socket, data, type, { success: true, usageId: session.id });
     } catch (error) {
-      // The refusal code (SESSION_EXTENSION_EXCEEDS_MAXIMUM, ...) lets the reader say why.
-      const code = (error?.getResponse?.() as { code?: string } | undefined)?.code;
-      await this.reply(socket, data, type, { error: code ?? error.message });
+      await this.reply(socket, data, type, { error: extensionRefusal(error) });
     }
     // The reader's list carries the new deadline (an extension also publishes it to every reader of the machine).
     await this.resourceListService.sendResourceListToSocket(socket, { resourceIds: new Set([resourceId]) });
@@ -534,6 +532,7 @@ export class AttractapSessionHandler {
         resourceId,
         AttractapEventType.STOP_RESOURCE_USAGE_SESSION,
         data.payload?.requestId,
+        { usageId },
       ))
     ) {
       return;

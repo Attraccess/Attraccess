@@ -112,6 +112,7 @@ export class AttractapFirmwareHandler {
     socket.state.cardRelay = data.payload?.capabilities?.cardRelay === true;
     socket.state.sessionDuration = data.payload?.capabilities?.sessionDuration === true;
     socket.state.projectSwitch = data.payload?.capabilities?.projectSwitch === true;
+    socket.state.sessionOverview = data.payload?.capabilities?.sessionOverview === true;
     socket.state.maintenance = data.payload?.capabilities?.maintenance === true;
     socket.state.documentation = data.payload?.capabilities?.documentation === true;
     socket.state.introductions = data.payload?.capabilities?.introductions === true;

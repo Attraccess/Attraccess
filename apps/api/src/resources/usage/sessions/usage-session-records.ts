@@ -65,6 +65,10 @@ export class UsageSessionRecords {
     return this.sessionStore.findActiveSessionsByResource(resourceIds);
   }
 
+  public async getActiveSessionsOfUser(userId: number): Promise<UsageSession[]> {
+    return this.sessionStore.findActiveSessionsOfUser(userId);
+  }
+
   public async getActiveSessionOverview(
     resourceId: number,
     userId: number,

@@ -280,8 +280,6 @@ enum class Message {
     ErrorResourceInUse,
     ErrorResourceFull,
     ErrorAlreadyHasActiveSession,
-    EndNamedSession,
-    EndOtherSessionsTitle,
     ErrorNoOwnActiveSession,
     ErrorCardAuthenticationFailed, ErrorCardNotSupported, ErrorServerBusy, ErrorCardRemoved, ErrorCardTimeout,
     ErrorEnrollNotConfirmed, ErrorNoFreeKeySlot, ErrorCardNotFactory, ErrorResetNotConfirmed, ErrorWrongCard,
@@ -361,6 +359,13 @@ enum class Message {
     PaymentStillOpen, PaymentWillAppear,
     PluginActionFailed, PluginNoAnswer, PluginNoAnswerHint, PluginScreenUnavailable, PluginScreenUnavailableHint,
     PluginNoticeDone, PluginNotice,
+    ElsewhereRunning, ElsewhereCount, ElsewhereStopsIn, ElsewhereTitle, ElsewhereSince, StopsAutomaticallyAt, StopsAutomaticallyOn, ElsewhereMore,
+    ElsewhereNone, ElsewhereEndTitle, ElsewhereEndHint, EndNow, MachineIsBusy,
+    RowStopsIn, RowSharedStopsIn, StopsAutomaticallyInFull, StopsAutomaticallyIn, SeveralStopAutomatically, AtClock,
+    AtClockBy, MachineOf, TapCardToExtend, TapNfcCard, CannotExtendMaximum, HideWarning,
+    EndOtherTitle, EndOtherHint,
+    OtherTileCount, OtherTileOne, OtherTileNone, OtherTileStopsIn, OtherSessionsTitle, OtherSessionsNone, OtherStopsIn, OtherStopsOn, OtherStopsAtMaximum, OtherNoAutoEnd, OtherExtendedUntil,
+    OtherAlreadyEnded, NoConnectionTryAgain, OtherSessionsNotAllowed,
     Count
 };
 struct Entry { Message id; const char *de; const char *en; };

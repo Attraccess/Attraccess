@@ -52,6 +52,16 @@ bool labelFits(lv_obj_t *line)
     return size.x <= lv_obj_get_content_width(line) && !cutByLabel;
 }
 
+// A visible label with `part` in its text.
+lv_obj_t *labelWith(lv_obj_t *root, const std::string &part)
+{
+    if (lv_obj_check_type(root, &lv_label_class) && !hidden(root) && std::string(lv_label_get_text(root)).find(part) != std::string::npos)
+        return root;
+    for (uint32_t i = 0; i < lv_obj_get_child_count(root); ++i)
+        if (auto *found = labelWith(lv_obj_get_child(root, i), part)) return found;
+    return nullptr;
+}
+
 // The first label whose text ends in `tail`.
 lv_obj_t *labelEndingWith(lv_obj_t *root, const std::string &tail)
 {
@@ -177,16 +187,10 @@ void testParallelSessionDetails(Renderer &renderer)
     settle();
     requireObject(guard.root, &lv_label_class, "In Verwendung 2/3");
     expect(!hidden(requireObject(guard.root, &lv_label_class, "Ressource verwenden")), "A free slot shows Start");
-    auto *endRobin = requireObject(guard.root, &lv_label_class, "Sitzung von Robin beenden");
-    requireObject(guard.root, &lv_label_class, "Sitzung von Sam beenden");
-    expect(!hidden(endRobin), "Introducers see the session picker");
-    renderer.capture("parallel-sessions-details-picker");
-    lv_obj_send_event(lv_obj_get_parent(endRobin), LV_EVENT_CLICKED, nullptr);
-    expect(clicks == 1 && clicked.buttonClickType == ResourceDetailsScreen::BUTTON_CLICK_TYPE_STOP_SESSION && clicked.usageId == 7,
-           "Picker force-stops exactly the chosen session");
-    details.hideActionProgress();
+    expect(!labelWith(guard.root, "Robin"), "Other people's sessions are not listed on the details");
+    renderer.capture("parallel-sessions-details");
 
-    // Ordinary users get no picker and cannot start on a full machine.
+    // Ordinary users cannot start on a full machine.
     resource.activeSessionCount = 3;
     resource.canStart = false;
     addSession(resource, 9, "Kim", false);
@@ -195,9 +199,6 @@ void testParallelSessionDetails(Renderer &renderer)
     settle();
     requireObject(guard.root, &lv_label_class, "Voll");
     expect(hidden(requireObject(guard.root, &lv_label_class, "Ressource verwenden")), "A full machine hides Start");
-    expect(!findObject(guard.root, &lv_label_class, "Sitzung von Robin beenden") ||
-               hidden(findObject(guard.root, &lv_label_class, "Sitzung von Robin beenden")),
-           "Ordinary users get no session picker");
     expect(!findObject(guard.root, &lv_label_class, "Fremde Sitzung beenden") ||
                hidden(findObject(guard.root, &lv_label_class, "Fremde Sitzung beenden")),
            "Parallel machines have no single force-stop button");
@@ -215,7 +216,7 @@ void testParallelSessionDetails(Renderer &renderer)
     expect(!hidden(end), "Own session shows Stop");
     expect(hidden(requireObject(guard.root, &lv_label_class, "Ressource verwenden")), "Own session hides Start");
     lv_obj_send_event(lv_obj_get_parent(end), LV_EVENT_CLICKED, nullptr);
-    expect(clicks == 2 && clicked.usageId == 0, "Stopping oneself never names a session");
+    expect(clicks == 1 && clicked.usageId == 0, "Stopping oneself never names a session");
     details.hideActionProgress();
     renderer.capture("parallel-sessions-details-own");
 }
@@ -277,34 +278,32 @@ void testLoweredLimitDetails(Renderer &renderer)
     expect(!findObject(guard.root, &lv_label_class, "Fremde Sitzung beenden") ||
                hidden(findObject(guard.root, &lv_label_class, "Fremde Sitzung beenden")),
            "No single force-stop that could hit the wrong session");
-    requireObject(guard.root, &lv_label_class, "Andere Sitzung beenden:");
-    requireObject(guard.root, &lv_label_class, "Sitzung von Robin beenden");
-    auto *endSam = requireObject(guard.root, &lv_label_class, "Sitzung von Sam beenden");
     renderer.capture("parallel-sessions-lowered-limit");
-    lv_obj_send_event(lv_obj_get_parent(endSam), LV_EVENT_CLICKED, nullptr);
-    expect(clicks == 1 && clicked.buttonClickType == ResourceDetailsScreen::BUTTON_CLICK_TYPE_STOP_SESSION && clicked.usageId == 6,
-           "Each session can be ended by its usageId");
 }
 
-void testPickerForCanEndOtherSessions()
+void testForeignControlsFollowTheServer()
 {
-    API::ResourceBrief resource = machine("Printer", 3, 2);
+    // One person at a time: a maintainer (neither introducer nor manager) and the supervisor of this very session may
+    // extend and end it; nobody else sees the buttons, not even while the machine is in maintenance.
+    API::ResourceBrief resource = machine("Mill", 1, 1);
     addSession(resource, 7, "Robin", false);
-    addSession(resource, 8, "Sam", false);
+    resource.canStart = false;
     ResourceDetailsScreen details;
     details.setResourceAndUsageDetails(resource);
-    // Neither introducer nor resource manager, but the server lets this card end other sessions.
-    details.setUserDetails({"Alex", false, true, false, false, true, true});
+    details.setUserDetails({"Alex", false, false, false, false, true, true});
     details.init();
     ScreenGuard guard(details.getScreen(), &details);
     settle();
-    expect(!hidden(requireObject(guard.root, &lv_label_class, "Sitzung von Robin beenden")),
-           "canEndOtherSessions alone shows the picker");
+    auto *end = requireObject(guard.root, &lv_label_class, "Fremde Sitzung beenden");
+    expect(!hidden(end), "A maintainer may end another person's session");
     details.setUserDetails({"Alex", false, true, false, false, false, true});
     settle();
-    expect(!findObject(guard.root, &lv_label_class, "Sitzung von Robin beenden") ||
-               hidden(findObject(guard.root, &lv_label_class, "Sitzung von Robin beenden")),
-           "Without the permission there is no picker");
+    expect(!labelWith(guard.root, "Fremde Sitzung beenden"), "Without the permission there is no button");
+    resource.activeSessions[0].canManage = true;
+    resource.isUnderMaintenance = true;
+    details.setResourceAndUsageDetails(resource);
+    settle();
+    expect(labelWith(guard.root, "Fremde Sitzung beenden"), "The supervisor of the session may end it");
 }
 
 void testDetailsOwnershipFromOwnSession()

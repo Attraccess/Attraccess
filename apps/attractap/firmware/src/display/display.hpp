@@ -52,6 +52,9 @@
 #include "screens/duration/durationInputScreen.hpp"
 #include "screens/extend/extendSessionScreen.hpp"
 #include "screens/pluginScreen/pluginScreen.hpp"
+#include "screens/sessionsElsewhere/sessionsElsewhereScreen.hpp"
+#include "screens/otherSessions/otherSessionsScreen.hpp"
+#include "screens/stopWarning/stopWarningScreen.hpp"
 #ifdef DEMO_MODE
 #include "screens/demoSettings/demoSettingsScreen.hpp"
 #endif
@@ -119,6 +122,9 @@ public:
     static DurationInputScreen durationInputScreen;
     static ExtendSessionScreen extendSessionScreen;
     static PluginScreen pluginScreen; // described by a plugin (ATT-1572)
+    static SessionsElsewhereScreen sessionsElsewhereScreen;
+    static OtherSessionsScreen otherSessionsScreen;
+    static StopWarningScreen stopWarningScreen;
 #ifdef DEMO_MODE
     static DemoSettingsScreen demoSettingsScreen;
 #endif

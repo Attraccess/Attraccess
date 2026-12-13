@@ -14,6 +14,7 @@ import { arrayMove, rectSortingStrategy, SortableContext, sortableKeyboardCoordi
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import { DashboardPinItemType, DashboardPinOperationKind, DashboardPinSize } from '@attraccess/react-query-client';
 import { useToastMessage } from '../../components/toastProvider';
+import { useResourcesStatusLive } from '../../utils/live-updates/useResourcesStatusLive';
 import {
   DashboardPin,
   DashboardPinItem,
@@ -131,6 +132,8 @@ export function DashboardGrid({
   const resize = usePinResize(pins);
   const { pages, titleOf, isReady } = usePinnablePages();
   const widgets = useDashboardWidgets();
+  // One list subscription for the whole grid keeps the status chips of all resource tiles live.
+  useResourcesStatusLive({ enabled: pins.some((pin) => pin.itemType === DashboardPinItemType.RESOURCE) });
   // The sensors stay the same in both modes: DndContext uses them as effect dependencies, so their number must not
   // change. Outside edit mode the cards are disabled sortables without a handle, so no sensor can pick one up.
   const sensors = useSensors(

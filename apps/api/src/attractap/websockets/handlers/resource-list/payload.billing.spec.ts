@@ -59,6 +59,25 @@ describe('resource list payload: billing', () => {
     expect(payload.resources[0]).toMatchObject({ canRequestMaintenance: false, price: { use: '1,00 EUR' } });
   });
 
+  it('sends prices and the sessions elsewhere to a reader that shows both', async () => {
+    fixture.resourceUsageService.getActiveSessionsOfUser.mockResolvedValue([
+      {
+        id: 41,
+        userId: 1,
+        user: { username: 'active-user' },
+        resourceId: 99,
+        resource: { id: 99, name: 'Table saw', askMaintenanceCheckOnSessionEnd: false },
+        startTime: new Date(),
+      },
+    ]);
+
+    const payload = await send({ ...capable, sessionOverview: true });
+
+    expect(payload.billing).toEqual({ currency: 'EUR' });
+    expect(payload.resources[0].price).toEqual({ use: '1,00 EUR', min: '0,25 EUR' });
+    expect(payload.sessionsElsewhere).toMatchObject({ total: 1, sessions: [{ id: 41, resourceName: 'Table saw' }] });
+  });
+
   it('hides the price of a machine the person may not see', async () => {
     fixture.listVisibility.filterVisible.mockResolvedValue([]);
 

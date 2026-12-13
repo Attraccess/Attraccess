@@ -6,8 +6,7 @@
 #include <string>
 
 #include "../IScreen.hpp"
-#include "../../../api/api.hpp"
-#include "../../../api/session_duration.hpp"
+#include "../../../api/session_deadline.hpp"
 
 // Extension of a running session (ATT-43), reached from the session area of the resource details: the card holder's
 // own, or another person's where the card holder may end it (the owner's name then shows under the title). It shows
@@ -25,11 +24,11 @@ public:
     bool parksOrigin() const override { return true; }
 
     // `onExtend(minutes, toMax)`: minutes is 0 for toMax. `onBack` leaves the screen. `ownerName`: the display name of
-    // another person whose session this is; empty for the card holder's own.
-    void configure(const API::ResourceBrief &resource, std::function<void(uint32_t, bool)> onExtend,
-                   std::function<void()> onBack, const char *ownerName = "");
+    // another person whose session this is, with the machine's name below; both empty for the card holder's own.
+    void configure(const SessionDeadline &deadline, std::function<void(uint32_t, bool)> onExtend, std::function<void()> onBack,
+                   const std::string &ownerName = "", const std::string &machineName = "");
     // A fresher list arrived while the screen is open.
-    void update(const API::ResourceBrief &resource);
+    void update(const SessionDeadline &deadline);
 
     // Whether the control is enabled now (host tests); `index` counts the steps, `toMax` asks for "to maximum".
     bool stepEnabled(uint8_t index, uint32_t nowMs) const;
@@ -45,17 +44,10 @@ private:
     };
 
     lv_obj_t *screen = nullptr;
-    // What the controls need of the session; see API::ResourceBrief.
-    bool hasAutoEnd = false;
-    bool hasMaxSessionTime = false;
-    uint32_t autoEndInSeconds = 0;
-    uint32_t extendLimitInSeconds = 0;
-    uint32_t receivedMs = 0;
-    uint32_t autoEndEpoch = 0;
-    int16_t utcOffsetMinutes = 0;
+    SessionDeadline deadline;
     std::function<void(uint32_t, bool)> onExtend;
     std::function<void()> onBack;
-    std::string owner;
+    std::string owner, machine;
 
     std::array<Action, SessionDuration::EXTEND_STEP_COUNT> actions{};
     lv_obj_t *remainingLabel = nullptr;

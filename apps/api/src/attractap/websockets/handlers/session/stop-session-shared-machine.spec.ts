@@ -27,9 +27,11 @@ describe('AttractapSessionHandler stop on a machine shared by several people', (
   let handler: AttractapSessionHandler;
   let endSession: jest.Mock;
   let getResourceUsageCharge: jest.Mock;
+  let validateResourceAction: jest.Mock;
 
   beforeEach(async () => {
     endSession = jest.fn();
+    validateResourceAction = jest.fn().mockResolvedValue(true);
     getResourceUsageCharge = jest.fn().mockResolvedValue(null);
     const moduleRef = await Test.createTestingModule({
       providers: [
@@ -38,7 +40,7 @@ describe('AttractapSessionHandler stop on a machine shared by several people', (
           provide: AttractapFormsHandler,
           useValue: { ensureFormsSatisfied: jest.fn().mockResolvedValue([]), clearFormDraft: jest.fn() },
         },
-        { provide: ResourceActionGuard, useValue: { validateResourceAction: jest.fn().mockResolvedValue(true) } },
+        { provide: ResourceActionGuard, useValue: { validateResourceAction } },
         { provide: AttractapService, useValue: {} },
         { provide: UsersService, useValue: { findOne: jest.fn().mockResolvedValue({ id: 7, username: 'holder' }) } },
         { provide: ResourceUsageService, useValue: { endSession } },
@@ -106,5 +108,17 @@ describe('AttractapSessionHandler stop on a machine shared by several people', (
     expect(reply(socket).data.payload).toMatchObject({ success: true, endedOwnSession: false, durationSeconds: 60 });
     expect(reply(socket).data.payload).not.toHaveProperty('billingSummary');
     expect(getResourceUsageCharge).not.toHaveBeenCalled();
+  });
+
+  it('lets the guard check the session the reader names, which may run on a machine elsewhere', async () => {
+    validateResourceAction.mockResolvedValue(false);
+    const socket = makeSocket();
+
+    await stop(socket, { usageId: 6 });
+
+    expect(validateResourceAction).toHaveBeenCalledWith(socket, 10, AttractapEventType.STOP_RESOURCE_USAGE_SESSION, 3, {
+      usageId: 6,
+    });
+    expect(endSession).not.toHaveBeenCalled();
   });
 });

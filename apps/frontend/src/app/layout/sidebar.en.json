@@ -15,6 +15,13 @@
     "system": "System",
     "win98": "Windows 98"
   },
+  "motion": "Motion ({{variant}})",
+  "motionVariants": {
+    "system": "System",
+    "full": "Full",
+    "calm": "Calm",
+    "off": "Off"
+  },
   "installApp": "Install app",
   "userMenu": "User menu",
   "more": "More",

@@ -42,6 +42,16 @@ export interface LivePayloads {
     maxParallelSessions?: number;
     timestamp?: string;
   };
+  /** The viewer's own card, refused at a reader of this machine. Only its owner receives it. */
+  'release-denied': {
+    resourceId: number;
+    eventType: 'release_denied';
+    reason: string | null;
+    origin: 'reader' | 'plugin_reader';
+    at: string;
+  };
+  /** Which resource changed, nothing more: the status chips refetch through the redacting status endpoint. */
+  'resources-status': { resourceId: number; eventType: string; timestamp: string };
   'flow-logs': ResourceFlowLog;
   billing: BillingTransaction;
   messaging: Message;

@@ -1,4 +1,5 @@
 import { ActionCard } from './components/ActionCard';
+import { TodayStrip } from './components/TodayStrip';
 import { LegacySections } from './components/LegacySections';
 import { ManagerRegion } from './components/ManagerRegion';
 import { SummaryGrid } from './components/SummaryGrid';
@@ -9,7 +10,7 @@ const GRID_ZONES: SectionZone[] = ['schedule', 'reference', 'you'];
 
 /** Phone layout: the action card at full size, everything else as summary cards that open bottom sheets. */
 export function PhoneOverview() {
-  const { sections } = useOverviewSections();
+  const { sections, resourceId } = useOverviewSections();
   const cards = sections.filter((section) => !section.isLegacy && GRID_ZONES.includes(section.zone));
   // This week, Before you start, You, then what plugins add.
   const rank = (section: (typeof cards)[number]) =>
@@ -19,6 +20,7 @@ export function PhoneOverview() {
   return (
     <div className="flex flex-col gap-3">
       <ActionCard />
+      <TodayStrip resourceId={resourceId} />
       <SummaryGrid sections={ordered} />
       <LegacySections />
       <ManagerRegion />

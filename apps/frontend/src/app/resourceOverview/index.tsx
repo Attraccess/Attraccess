@@ -13,6 +13,7 @@ import { useDebounce } from '@attraccess/plugins-frontend-ui';
 import { NoResourcesFound } from './noResourcesFound';
 import { ActiveUsageSessionsBanner } from './activeUsageSessionsBanner';
 import { CreateResourceDrawer } from './createResourceDrawer';
+import { useResourcesStatusLive } from '../../utils/live-updates/useResourcesStatusLive';
 
 enum PersistedFilterProps {
   onlyInUseByMe = 'onlyInUseByMe',
@@ -41,6 +42,8 @@ function persistFilter(filter: PersistedFilterProps, value: boolean) {
 }
 
 export function ResourceOverview() {
+  // One subscription for every chip on the page; each event refetches that resource's status.
+  useResourcesStatusLive();
   const [createOpen, setCreateOpen] = useState(false);
   const { data: groups } = useResourceGroupsGetMany();
 

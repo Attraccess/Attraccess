@@ -129,6 +129,57 @@ describe('ResourceActivityVisibilityService', () => {
     });
   });
 
+  describe('many viewers of one machine', () => {
+    const viewers = [
+      { id: 10, effectivePermissions: new Set(['resources.read']) },
+      { id: 11, effectivePermissions: new Set(['resources.read']) },
+      { id: 12, effectivePermissions: new Set<string>() },
+      { id: 13, effectivePermissions: new Set(['resources.update']) },
+    ] as unknown as AuthenticatedUser[];
+
+    function many(mode: ResourceActivityVisibility, supervision: SupervisionMode) {
+      const settings = { getResourceActivityVisibility: jest.fn().mockResolvedValue(mode) };
+      const sessions = {
+        findSupervisionModes: jest.fn(async (ids: number[]) => new Map(ids.map((id) => [id, supervision]))),
+      };
+      // Viewer 11 is introduced; nobody else is.
+      const usage = { canControllResource: jest.fn(async (_id: number, user: { id: number }) => user.id === 11) };
+      const service = new ResourceActivityVisibilityService(settings as never, sessions as never, usage as never);
+      return { service, sessions, usage };
+    }
+
+    it('gives each viewer what resolve gives them, in order, reading the supervision mode once', async () => {
+      const { service, sessions } = many('introduced', SupervisionMode.SUPERVISION_ALLOWED);
+      expect(await service.resolveViewers(viewers, MACHINE)).toEqual(['anonymous', 'full', 'none', 'full']);
+      expect(sessions.findSupervisionModes).toHaveBeenCalledTimes(1);
+      expect(sessions.findSupervisionModes).toHaveBeenCalledWith([MACHINE]);
+      for (const [index, viewer] of viewers.entries()) {
+        expect(await service.resolve(viewer, MACHINE)).toBe(['anonymous', 'full', 'none', 'full'][index]);
+      }
+    });
+
+    it('hides the machine from viewers who may not use it when it needs an introduction', async () => {
+      const { service } = many('introduced', SupervisionMode.INTRODUCTION_REQUIRED);
+      expect(await service.resolveViewers(viewers, MACHINE)).toEqual(['none', 'full', 'none', 'full']);
+    });
+
+    it('gives a viewer whose check fails nothing, without costing the others their answer', async () => {
+      const { service, usage } = many('introduced', SupervisionMode.SUPERVISION_ALLOWED);
+      usage.canControllResource.mockImplementation(async (_id: number, user: { id: number }) => {
+        if (user.id === 10) throw new Error('db down');
+        return user.id === 11;
+      });
+      expect(await service.resolveViewers(viewers, MACHINE)).toEqual(['none', 'full', 'none', 'full']);
+    });
+
+    it('reads no supervision mode when every viewer is decided without it', async () => {
+      const { service, sessions } = many('all', SupervisionMode.SUPERVISION_ALLOWED);
+      expect(await service.resolveViewers(viewers, MACHINE)).toEqual(['full', 'full', 'none', 'full']);
+      expect(await service.resolveViewers([], MACHINE)).toEqual([]);
+      expect(sessions.findSupervisionModes).not.toHaveBeenCalled();
+    });
+  });
+
   describe('what a viewer gets to see of a session', () => {
     const session = {
       id: 5,
@@ -183,6 +234,25 @@ describe('ResourceActivityVisibilityService', () => {
       const event = { data: { eventType: 'started', inUse: true, usage: session } };
       expect(service.viewLiveEvent(event, 'none', 10)).toBeNull();
       expect(service.viewLiveEvent(event, 'none', 77)).toBe(event);
+    });
+  });
+
+  describe('a card a reader refused', () => {
+    it('has no special case: it is not part of the per-machine stream, so it is reduced like any other event', () => {
+      const { service } = setup('introduced');
+      const denied = {
+        data: {
+          eventType: 'release_denied',
+          resourceId: MACHINE,
+          reason: 'no_introduction',
+          origin: 'reader',
+          userId: 10,
+          at: 'x',
+        },
+      };
+      expect(service.viewLiveEvent(denied, 'anonymous', 10)?.data).not.toHaveProperty('origin');
+      expect(service.viewLiveEvent(denied, 'anonymous', 10)?.data).not.toHaveProperty('userId');
+      expect(service.viewLiveEvent(denied, 'none', 10)).toBeNull();
     });
   });
 

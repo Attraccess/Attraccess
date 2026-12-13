@@ -2,7 +2,7 @@
 // FEATURE: ATT-386 Resource details page full redesign tabbed hub layout
 
 import { useParams, Outlet, Navigate, useNavigate, useLocation } from 'react-router-dom';
-import { Button, Spinner } from '@heroui/react';
+import { Button, cn } from '@heroui/react';
 import {
   ArrowLeft,
   Settings2Icon,
@@ -14,7 +14,7 @@ import {
   WrenchIcon,
   RotateCwIcon,
 } from 'lucide-react';
-import { memo, ReactNode, JSX, useRef } from 'react';
+import { memo, ReactNode, JSX, useRef, useState } from 'react';
 import { ResourceQrCode } from '../qrcode/index';
 import { ResourceHealthWarning } from '../health-state/index';
 import { ResourceTabKey, useResourceTabs } from './useResourceTabs';
@@ -28,7 +28,10 @@ import de from '../resourceDetails.de.json';
 import en from '../resourceDetails.en.json';
 import { NeedsAttentionButton } from '../overview/components/NeedsAttentionButton';
 import { OverviewSectionsProvider } from '../overview/model/OverviewSectionsProvider';
+import { ReleaseDeniedToaster } from '../ReleaseDeniedToaster';
 import { ResourceHeader } from './ResourceHeader';
+import { ResourceLoadingSkeleton } from './ResourceLoadingSkeleton';
+import { useCachedListResource } from './useCachedListResource';
 import { useResourcePinAction } from './useResourcePinAction';
 import { isForbiddenError } from '../../../../api/isForbiddenError';
 import { isNotFoundError } from '../../../../api/isNotFoundError';
@@ -116,13 +119,15 @@ function ResourceTabsLayoutInner({ resourceId, children }: { resourceId: number;
     }
   };
 
+  const seed = useCachedListResource(resourceId);
+  // Once the page has shown its skeleton, the content fades in when the data arrives (Calm and Full).
+  const [sawSkeleton, setSawSkeleton] = useState(false);
   // `isPending`, not `isLoading`: an offline browser pauses the query (pending, not fetching).
-  if (isPendingResource && !loadError) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <Spinner color="accent" data-cy="resource-details-loading-spinner" />
-      </div>
-    );
+  const isLoadingSkeleton = isPendingResource && !loadError;
+  if (isLoadingSkeleton && !sawSkeleton) setSawSkeleton(true);
+
+  if (isLoadingSkeleton) {
+    return <ResourceLoadingSkeleton resourceId={resourceId} seed={seed} />;
   }
 
   // A failed background refetch keeps the loaded page; only an unloaded resource shows the load error.
@@ -199,35 +204,39 @@ function ResourceTabsLayoutInner({ resourceId, children }: { resourceId: number;
     // Keyed per resource, so another resource never shows this one's section states.
     <OverviewSectionsProvider key={resourceId} resourceId={resourceId}>
       <div className="flex flex-col h-full min-h-0">
+        {/* The header is already on screen (from the list cache) while loading, so it stays; only the body fades in. */}
         <ResourceHeader resource={resource} actions={overflowActions} moreActionsLabel={t('actions.moreLabel')} />
 
-        {/* Maintenance managers get the same entries, with their fix button, in "Needs attention". */}
-        {!canManageMaintenance && (
-          <div className="mt-4 empty:hidden">
-            <ResourceHealthWarning resourceId={resourceId} />
+        <div className={cn('flex flex-col flex-1 min-h-0', sawSkeleton && 'motion-fade-in')}>
+          {/* Maintenance managers get the same entries, with their fix button, in "Needs attention". */}
+          {!canManageMaintenance && (
+            <div className="mt-4 empty:hidden">
+              <ResourceHealthWarning resourceId={resourceId} />
+            </div>
+          )}
+
+          <div className="mt-4 mb-4 flex items-center gap-3">
+            <RoutedTabs
+              className="min-w-0 flex-1"
+              items={tabs.map((tab) => ({
+                key: tab.key,
+                label: t(tab.translationKey),
+                icon: TAB_ICONS[tab.key],
+                path: tab.path,
+              }))}
+              basePath={`/resources/${resourceId}`}
+              fallbackKey="overview"
+              aria-label={t('tabs.mobilePickerLabel')}
+              data-cy="resource-tabs"
+            />
+            <NeedsAttentionButton />
           </div>
-        )}
 
-        <div className="mt-4 mb-4 flex items-center gap-3">
-          <RoutedTabs
-            className="min-w-0 flex-1"
-            items={tabs.map((tab) => ({
-              key: tab.key,
-              label: t(tab.translationKey),
-              icon: TAB_ICONS[tab.key],
-              path: tab.path,
-            }))}
-            basePath={`/resources/${resourceId}`}
-            fallbackKey="overview"
-            aria-label={t('tabs.mobilePickerLabel')}
-            data-cy="resource-tabs"
-          />
-          <NeedsAttentionButton />
+          {/* p-px keeps the 1px outline of cards, drawn as a box shadow, from being cut at the scroll edge. */}
+          <div className="flex-1 min-h-0 overflow-auto p-px">{children ?? <Outlet />}</div>
         </div>
-
-        {/* p-px keeps the 1px outline of cards, drawn as a box shadow, from being cut at the scroll edge. */}
-        <div className="flex-1 min-h-0 overflow-auto p-px">{children ?? <Outlet />}</div>
         {confirmationDialog}
+        <ReleaseDeniedToaster resourceId={resourceId} resourceName={resource.name} />
 
         {canUpdateResources && (
           <ResourceQrCode

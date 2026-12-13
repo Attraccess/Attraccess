@@ -54,12 +54,14 @@ void Application::handleResourceListUpdate(
   if (resourceList.authenticatedUsername != this->cardAuthenticationData.username) this->resourceList.forgetBilling();
   this->resourceCount = resourceList.count;
   this->resourceListUpdated = true;
-  if (this->waitingForResourceRefresh && resourceList.requestId == this->resourceRefreshRequestId &&
-      this->cardAuthenticationData.username == resourceList.authenticatedUsername) {
-    this->waitingForResourceRefresh = false;
+  this->stopWarnings.update(this->resourceList, millis());
+  const bool refreshed = this->waitingForResourceRefresh && resourceList.requestId == this->resourceRefreshRequestId &&
+      this->cardAuthenticationData.username == resourceList.authenticatedUsername;
+  if (refreshed) this->waitingForResourceRefresh = false;
+  this->updateSessionPages();
+  if (refreshed) {
     this->endActionPause();
-    Display::resourceListScreen.hideActionProgress();
-    Display::resourceDetailsScreen.hideActionProgress();
+    this->hideReaderActionProgress();
     if (!this->actionCompletionMessage.empty() && !this->billingSummaryShown) {
       // Back on the list when the action was started there; routing does that once the screen is done.
       if (this->actionCompletionIsWarning)
@@ -105,6 +107,8 @@ void Application::restartSessionTimeout() {
   const uint32_t timeout = this->sessionTimeoutMs();
   Display::resourceDetailsScreen.setSessionTimeoutTime(now + timeout);
   Display::resourceListScreen.setSessionTimeoutTime(now + timeout);
+  Display::sessionsElsewhereScreen.setSessionTimeoutTime(now + timeout);
+  Display::otherSessionsScreen.setSessionTimeoutTime(now + timeout);
   ManagePage::setDeadline(now + timeout);
   Display::pluginScreen.setSessionTimeoutTime(now + timeout);
   this->timeOfUnlockedMs = now;
@@ -127,12 +131,19 @@ void Application::resetPauseAccounting() {
   this->accumulatedPauseMs = 0;
   this->actionInProgressCount = 0;
   // Ensure not paused visually
-  Display::resourceDetailsScreen.setSessionTimeoutPaused(false);
-  Display::resourceListScreen.setSessionTimeoutPaused(false);
-  ManagePage::setPaused(false);
+  this->showSessionTimeoutPaused(false);
+}
+
+void Application::showSessionTimeoutPaused(bool paused) {
+  Display::resourceDetailsScreen.setSessionTimeoutPaused(paused);
+  Display::resourceListScreen.setSessionTimeoutPaused(paused);
+  Display::sessionsElsewhereScreen.setSessionTimeoutPaused(paused);
+  Display::otherSessionsScreen.setSessionTimeoutPaused(paused);
+  ManagePage::setPaused(paused);
 }
 
 void Application::resetSessionOnDisconnect() {
+  this->clearStopWarnings();
   bool sessionActive = this->unlocked || this->resourceIsSelected || this->cardAuthenticationPending ||
                        this->pendingActionType != PENDING_ACTION_NONE ||
                        this->hasPendingFormRequest ||
@@ -153,8 +164,7 @@ void Application::resetSessionOnDisconnect() {
   this->logger.info("Connectivity lost; resetting session state");
 
   // Ensure any in-progress UI overlays are dismissed
-  Display::resourceDetailsScreen.hideActionProgress();
-  Display::resourceListScreen.hideActionProgress();
+  this->hideReaderActionProgress();
   Display::resourceListScreen.setAuthenticatedUser("");
   Display::lockscreen.hideActionProgress();
   Display::lockscreen.holdPluginStatus(false); // the slot cache was cleared with the connection
@@ -213,11 +223,11 @@ void Application::updateSelectedResourceDetails() {
     Display::lockscreen.setResourceName(resource.name);
     Display::lockscreen.setUsageInfo(resource);
     Display::resourceDetailsScreen.setResourceAndUsageDetails(resource);
-    if (Display::isActive(&Display::extendSessionScreen)) {
-      // Live update (an extension from the web or another reader); the screen closes when there is nothing to extend.
-      if (this->extendTargets(resource)) Display::extendSessionScreen.update(resource);
-      else Display::returnFromTransient();
-    }
+    const bool personal = this->listIsPersonal();
+    Display::resourceDetailsScreen.setSessionsElsewhere(
+        personal ? this->resourceList.sessionsElsewhere : std::vector<API::SessionElsewhere>(),
+        personal ? this->resourceList.sessionsElsewhereTotal : 0);
+    this->updateExtendScreen(resource);
     this->closeStaleProjectSwitch(resource);
     this->refreshManage();
     const bool personalized = resource.accessKnown && this->cardAuthenticationData.username == this->resourceList.authenticatedUsername;
@@ -262,7 +272,9 @@ void Application::handleResourceListAction(const API::ResourceBrief &resource, R
 }
 
 void Application::showReaderActionProgress(const FirmwareI18n::Text &title) {
-  if (this->returnToListAfterAction && !this->resourceIsSelected) {
+  if (SessionPage *page = this->activeSessionPage()) {
+    page->showActionProgress(title, FirmwareI18n::Text::literal(this->resourceNameOf(this->pendingUiResourceId)) /* i18n-data: Server-supplied resource name; preserve exact contents. */);
+  } else if (this->returnToListAfterAction && !this->resourceIsSelected) {
     const char *name = "";
     for (uint16_t i = 0; i < this->resourceList.count; ++i)
       if (this->resourceList.items[i].id == this->pendingUiResourceId) name = this->resourceList.items[i].name;
@@ -364,22 +376,16 @@ void Application::handleResourceDetailsButtonClick(
     if (!usageId) this->logger.warnf("Stop without a session id on resource %u", (unsigned)this->selectedResourceId);
     if (!this->maintenanceCheckAnswered) {
       this->pendingActionMaintenanceReason.clear();
+      if (evt.usageId && evt.usageId != this->ownUsageIdOfSelected()) {
+        this->confirmForeignStop(usageId);
+        break;
+      }
       if (this->asksMaintenanceCheck(usageId)) {
-        this->openMaintenanceCheck(usageId);
+        this->openMaintenanceCheck(this->selectedResourceId, usageId);
         break;
       }
     }
-    this->pendingUiAction = "STOP_RESOURCE_USAGE_SESSION";
-    this->showReaderActionProgress(FirmwareI18n::Message::EndingUsage);
-    this->beginActionPause();
-    this->pendingActionType = PENDING_ACTION_STOP_SESSION;
-    this->pendingActionResourceId = this->selectedResourceId;
-    this->pendingActionProjectId = 0;
-    this->pendingActionIsTakeover = false;
-    this->pendingActionUsageId = usageId;
-    this->hasPendingFormRequest = false;
-    this->formFlowSubmitted = false;
-    this->api.stopResourceUsageSession(this->selectedResourceId, usageId, this->pendingActionMaintenanceReason.c_str());
+    this->sendStop(this->selectedResourceId, usageId);
     break;
   }
   case ResourceDetailsScreen::BUTTON_CLICK_TYPE_LOCK_DOOR:
@@ -454,9 +460,7 @@ void Application::beginActionPause() {
   if (this->actionInProgressCount == 1) {
     this->pauseStartMs = millis();
     // Freeze the UI indicator
-    Display::resourceDetailsScreen.setSessionTimeoutPaused(true);
-    Display::resourceListScreen.setSessionTimeoutPaused(true);
-    ManagePage::setPaused(true);
+    this->showSessionTimeoutPaused(true);
   }
 }
 
@@ -472,10 +476,10 @@ void Application::endActionPause() {
     // Extend the UI deadline by the same delta and unfreeze
     Display::resourceDetailsScreen.extendSessionTimeoutBy(delta);
     Display::resourceListScreen.extendSessionTimeoutBy(delta);
+    Display::sessionsElsewhereScreen.extendSessionTimeoutBy(delta);
+    Display::otherSessionsScreen.extendSessionTimeoutBy(delta);
     ManagePage::extendDeadline(delta);
-    Display::resourceDetailsScreen.setSessionTimeoutPaused(false);
-    Display::resourceListScreen.setSessionTimeoutPaused(false);
-    ManagePage::setPaused(false);
+    this->showSessionTimeoutPaused(false);
   }
 }
 
@@ -486,7 +490,7 @@ void Application::leaveForms() {
   Display::formsScreen.resetForm();
   this->formPageSubmitPending = false;
   if (!Display::isActive(&Display::formsScreen)) return;
-  if (this->resourceIsSelected) {
+  if (this->resourceIsSelected || this->activeSessionPage()) {
     Display::returnFromTransient();
     return;
   }
@@ -526,42 +530,6 @@ void Application::openDurationInput(uint32_t maxMinutes) {
         Display::returnFromTransient();
       });
   Display::transitionToScreen(&Display::durationInputScreen);
-}
-
-// usageId 0 extends the card holder's own session; otherwise the other person's session the details offer to stop
-// (the server checks the rule of ending a session).
-void Application::openExtendScreen(uint32_t usageId) {
-  this->extendUsageId = usageId;
-  for (uint16_t i = 0; i < this->resourceList.count; ++i) {
-    const auto &resource = this->resourceList.items[i];
-    if (resource.id != this->selectedResourceId || !this->extendTargets(resource)) continue;
-    Display::extendSessionScreen.configure(
-        resource, [this](uint32_t minutes, bool toMax) { this->handleExtend(minutes, toMax); },
-        []() { Display::returnFromTransient(); }, usageId != 0 ? resource.activeUserDisplayName : "");
-    Display::transitionToScreen(&Display::extendSessionScreen);
-    return;
-  }
-}
-
-bool Application::extendTargets(const API::ResourceBrief &resource) const {
-  if (!resource.hasAutoEnd || !resource.hasActiveUsage) return false;
-  return this->extendUsageId == 0 ? resource.hasOwnUsage
-                                  : !resource.hasOwnUsage && resource.activeUsageId == this->extendUsageId;
-}
-
-void Application::handleExtend(uint32_t minutes, bool toMax) {
-  if (!this->unlocked || !this->pendingUiAction.empty() || this->waitingForResourceRefresh) return;
-  // The request is answered on the details, where the progress shows and the refreshed deadline appears.
-  Display::returnFromTransient();
-  this->pendingUiAction = "EXTEND_RESOURCE_USAGE_SESSION";
-  this->pendingUiResourceId = this->selectedResourceId;
-  this->pendingUiStartedAt = millis();
-  Display::resourceDetailsScreen.forgetLastAction();
-  this->showReaderActionProgress(FirmwareI18n::Message::ExtendingSession);
-  this->beginActionPause();
-  this->hasPendingFormRequest = false;
-  this->formFlowSubmitted = false;
-  this->api.extendResourceUsageSession(this->selectedResourceId, this->extendUsageId, minutes, toMax);
 }
 
 #endif

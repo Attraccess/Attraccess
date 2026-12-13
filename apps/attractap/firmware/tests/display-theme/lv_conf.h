@@ -17,5 +17,12 @@
 #define LV_USE_MEM_MONITOR 0
 #undef LV_FONT_MONTSERRAT_18
 #define LV_FONT_MONTSERRAT_18 1
+// Icon glyphs of the session notice, the card prompt and the stop warning.
+#undef LV_FONT_MONTSERRAT_16
+#define LV_FONT_MONTSERRAT_16 1
+#undef LV_FONT_MONTSERRAT_20
+#define LV_FONT_MONTSERRAT_20 1
+#undef LV_FONT_MONTSERRAT_48
+#define LV_FONT_MONTSERRAT_48 1
 #undef LV_FONT_DEFAULT
 #define LV_FONT_DEFAULT &lv_font_montserrat_18

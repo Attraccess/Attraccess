@@ -61,6 +61,9 @@ export interface ResourceStore {
   /** Which of the ids are machines the user may see under "permitted-only" (ATT-843). Deleted machines are never. */
   permittedIds(userId: number, ids: number[]): Promise<number[]>;
 
+  /** Which of the users may see the machine under "permitted-only": one query for every viewer of a live event. */
+  permittedUserIds(resourceId: number, userIds: number[]): Promise<number[]>;
+
   count(): Promise<number>;
 
   create(resource: NewResource): Promise<ResourceRecord>;

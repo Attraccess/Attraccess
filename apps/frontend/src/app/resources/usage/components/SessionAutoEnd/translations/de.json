@@ -11,5 +11,6 @@
   "extendToMax": "Auf Maximum verlängern",
   "maxReached": "Die maximale Sitzungsdauer ist erreicht, die Sitzung kann nicht weiter verlängert werden.",
   "extended": "Sitzung verlängert",
-  "extendedDescription": "Die Sitzung endet jetzt automatisch {{deadline}}."
+  "extendedDescription": "Die Sitzung endet jetzt automatisch {{deadline}}.",
+  "progressLabel": "Zeit bis zum automatischen Stopp"
 }

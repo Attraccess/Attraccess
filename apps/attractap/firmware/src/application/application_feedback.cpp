@@ -40,11 +40,14 @@ bool Application::dismissSignedOutStatus() {
 std::string Application::resourceNameOf(uint32_t resourceId) const {
   for (uint16_t i = 0; i < this->resourceList.count; ++i)
     if (this->resourceList.items[i].id == resourceId) return this->resourceList.items[i].name;
+  for (const auto &session : this->resourceList.sessionsElsewhere)
+    if (session.resourceId == resourceId) return session.resourceName;
   return std::string();
 }
 
 void Application::showActionFailure(uint32_t resourceId, const std::string &errorCode, const FirmwareI18n::Text &preferred,
                                     bool returnToList) {
+  if (this->reportSessionPageFailure(errorCode, false)) return;
   // The raw server error is for the log; the screen only shows text the reader can localize.
   this->logger.errorf("Action failed: %s", errorCode.c_str());
   this->beeper.errorBeep();
@@ -68,12 +71,20 @@ void Application::showActionFailure(uint32_t resourceId, const std::string &erro
     });
   } else if (Display::isActive(&Display::resourceListScreen)) {
     shown = Display::resourceListScreen.showActionError(resourceId, text);
+  } else if (this->state == APPLICATION_STATE_OTHER_SESSIONS) {
+    // Its buttons are too narrow for a reason; the page has a line for it.
+    Display::otherSessionsScreen.showNotice(text);
+    shown = true;
+  } else if (SessionPage *page = this->activeSessionPage()) {
+    if (errorCode == "MachineBusyError" || errorCode == "SESSION_CHANGE_IN_PROGRESS") text = FirmwareI18n::Message::MachineIsBusy;
+    shown = page->showActionError(text);
   }
   if (!shown) showFullScreen();
 }
 
 void Application::reportActionFailure(const API::ActionResult &result, uint32_t resourceId, bool returnToList,
                                       bool stopCarriedReason) {
+  if (this->activeSessionPage() && this->reportSessionPageFailure(result.error, stopCarriedReason)) return;
   if (result.type == "STOP_RESOURCE_USAGE_SESSION" && result.error == "SESSION_ALREADY_ENDED") {
     // The session of the tap is gone and nothing was ended; the refreshed list shows what runs now (ATT-1450).
     this->logger.errorf("Action failed: %s", result.error.c_str());
@@ -127,7 +138,9 @@ void Application::reportActionFailure(const API::ActionResult &result, uint32_t 
 // no request id, for start and stop forms alike (the forms handler's resource-action guard).
 void Application::handleFormFlowError(const API::ActionResult &result) {
   this->logger.errorf("Usage form refused: %s", result.error.c_str());
-  if (this->formPageSubmitPending && Display::isActive(&Display::formsScreen)) {
+  // A session elsewhere that has ended takes its form along: no retry can send it.
+  const bool endedElsewhere = this->state == APPLICATION_STATE_SESSIONS_ELSEWHERE && result.error == "RESOURCE_NOT_ASSOCIATED_WITH_READER";
+  if (this->formPageSubmitPending && !endedElsewhere && Display::isActive(&Display::formsScreen)) {
     // The page could not be taken: stay on the form, in place on Next/Submit.
     this->formPageSubmitPending = false;
     this->beeper.errorBeep();

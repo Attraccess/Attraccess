@@ -83,6 +83,16 @@ describe('TypeOrmUsageSessionStore reads and ends', () => {
       ]);
     });
 
+    it('can be listed for one user across machines, without pending, ended and door records', async () => {
+      const sessions = await a.store.findActiveSessionsOfUser(1);
+
+      expect(sessions.map((session) => [session.id, session.resource?.name])).toEqual([
+        [1, 'Printer'],
+        [6, 'Saw'],
+      ]);
+      expect(await a.store.findActiveSessionsOfUser(3)).toEqual([]);
+    });
+
     it('count in the slots a start may take together with pending starts, never with ended ones', async () => {
       expect(await a.store.countOccupiedSlots(1)).toBe(3);
       expect([...(await a.store.findOccupyingUserIds(1))].sort()).toEqual([1, 2, 3]);
