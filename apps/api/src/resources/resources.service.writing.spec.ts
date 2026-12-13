@@ -414,6 +414,13 @@ describe('ResourcesService', () => {
         expect(updateResourceScope.mockResourceImageService.deleteImage).toHaveBeenCalledTimes(
           before.imageFilename ? 1 : 0,
         );
+        // The old picture (and its focus file) goes, never the new one.
+        if (before.imageFilename) {
+          expect(updateResourceScope.mockResourceImageService.deleteImage).toHaveBeenCalledWith(
+            1,
+            before.imageFilename,
+          );
+        }
       },
     );
 

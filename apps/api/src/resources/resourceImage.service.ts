@@ -1,4 +1,5 @@
-import { Injectable } from '@nestjs/common';
+import { randomUUID } from 'crypto';
+import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { FileStorageService } from '../common/services/file-storage.service';
 import { FileUpload } from '../common/types/file-upload.types';
@@ -12,6 +13,8 @@ const FOCUS_SIDECAR_SUFFIX = '.focus.json';
 
 @Injectable()
 export class ResourceImageService {
+  private readonly logger = new Logger(ResourceImageService.name);
+
   constructor(private readonly fileStorageService: FileStorageService, private readonly configService: ConfigService) {
     const storageConfig = this.configService.get<StorageConfigType>('storage');
     if (!storageConfig) {
@@ -31,7 +34,14 @@ export class ResourceImageService {
   async deleteImage(resourceId: number, filename: string): Promise<void> {
     const subDirectory = this.getResourceSubDirectory(resourceId);
     await this.fileStorageService.deleteFile(subDirectory, filename);
-    await this.fileStorageService.deleteFile(subDirectory, filename + FOCUS_SIDECAR_SUFFIX);
+    // The image is gone already: a sidecar left behind must not fail what removed or replaced it.
+    try {
+      await this.fileStorageService.deleteFile(subDirectory, filename + FOCUS_SIDECAR_SUFFIX);
+    } catch (error) {
+      this.logger.warn(
+        `Focus file of image ${filename} of resource ${resourceId} not removed: ${(error as Error).message}`,
+      );
+    }
   }
 
   /** The small file kept next to an image; null when there is none. */
@@ -43,12 +53,26 @@ export class ResourceImageService {
     }
   }
 
-  /** Written whole or not at all, and only while the image still exists. */
+  /**
+   * Written whole or not at all, and only while the image still exists. The temporary name is unique also between
+   * servers on shared storage (in containers, every server is process 1).
+   */
   async writeSidecar(resourceId: number, filename: string, content: string): Promise<void> {
-    const target = await this.sidecarPath(resourceId, filename);
-    const temporary = `${target}.${process.pid}.tmp`;
-    await fs.writeFile(temporary, content, { mode: 0o644 });
-    await fs.rename(temporary, target);
+    const image = await this.getImagePath(resourceId, filename);
+    const target = image + FOCUS_SIDECAR_SUFFIX;
+    const temporary = `${target}.${randomUUID()}.tmp`;
+    try {
+      await fs.writeFile(temporary, content, { mode: 0o644 });
+      await fs.rename(temporary, target);
+    } catch (error) {
+      await fs.rm(temporary, { force: true });
+      throw error;
+    }
+    // Replaced or removed while the box was found: its deleteImage may have run before the rename.
+    if (!(await exists(image))) {
+      await fs.rm(target, { force: true });
+      throw new Error(`image ${filename} of resource ${resourceId} was removed`);
+    }
   }
 
   private async sidecarPath(resourceId: number, filename: string): Promise<string> {
@@ -66,5 +90,14 @@ export class ResourceImageService {
     }
     const subDirectory = this.getResourceSubDirectory(resourceId);
     return this.fileStorageService.getPublicPath(subDirectory, filename);
+  }
+}
+
+async function exists(file: string): Promise<boolean> {
+  try {
+    await fs.access(file);
+    return true;
+  } catch {
+    return false;
   }
 }
