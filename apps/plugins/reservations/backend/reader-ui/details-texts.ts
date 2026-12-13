@@ -1,0 +1,95 @@
+import type { ReaderUiCapabilities } from '@attraccess/plugins-backend-sdk';
+import { pick } from '../notifications/format';
+import type { ReservationRow } from '../storage/reservation-table';
+import { fit, readerTime, type ReaderClock } from './texts';
+
+/**
+ * Whether the reader takes a text in its status line and one on its card, and shows plugin buttons as tiles. Same rule
+ * as the SDK's `supportsReaderDetailsTexts`, which a server older than this plugin does not have yet.
+ */
+export const takesDetailsTexts = (capabilities: ReaderUiCapabilities | null): boolean =>
+  (capabilities?.details?.version ?? 0) >= 1;
+
+const SHORT_NAME_MAX = 12;
+
+/** "Kim" of "Kim Sommer". An initial or a title ("K.", "Dr.") keeps the word after it. */
+export function shortName(name: string): string {
+  const words = name.split(' ');
+  const last = words.findIndex((word) => !word.endsWith('.'));
+  const short = words.slice(0, last < 0 ? words.length : last + 1).join(' ');
+  return short.length <= SHORT_NAME_MAX ? short : `${fit(short, SHORT_NAME_MAX - 3)}...`;
+}
+
+/** What the resource page says about the bookings in its own places: the status line and the card. */
+export interface DetailsTexts {
+  /** Continues the reader's "Available, …"; at most 24 characters. */
+  status?: string;
+  card: string;
+}
+
+interface Facts {
+  /** The booking the page is about; none on a shared machine with enough free slots. */
+  subject?: ReservationRow;
+  isOwn: boolean;
+  /** Until when the subject has to be checked in, while that is open. */
+  checkInBy?: Date;
+  /** The next booking of someone else that a running session has to make room for. */
+  next?: ReservationRow;
+  sessionActive: boolean;
+  nameOf: (booking: ReservationRow) => Promise<string | undefined>;
+  clock: ReaderClock;
+}
+
+/** While somebody uses the resource the card is about that session: one short fact beside it. */
+async function duringSession({ subject, isOwn, next, nameOf, clock }: Facts): Promise<string | undefined> {
+  const begun = (booking: ReservationRow) => booking.startTime.getTime() <= clock.now.getTime();
+  const until = (booking: ReservationRow) => readerTime(booking.endTime, clock);
+  if (subject && !isOwn && begun(subject)) {
+    return pick(clock.lang, `Reserved until ${until(subject)}`, `Reserviert bis ${until(subject)}`);
+  }
+  const coming = next ?? (isOwn ? undefined : subject);
+  if (coming) {
+    const holder = await nameOf(coming);
+    const start = readerTime(coming.startTime, clock);
+    if (!holder) return pick(clock.lang, `Reserved from ${start}`, `Reserviert ab ${start}`);
+    return pick(clock.lang, `${shortName(holder)} from ${start}`, `${shortName(holder)} ab ${start}`);
+  }
+  return subject && pick(clock.lang, `Booked until ${until(subject)}`, `Gebucht bis ${until(subject)}`);
+}
+
+async function whileFree({ subject, isOwn, checkInBy, nameOf, clock }: Facts): Promise<DetailsTexts | undefined> {
+  if (!subject) return undefined;
+  const { lang } = clock;
+  const start = readerTime(subject.startTime, clock);
+  const end = readerTime(subject.endTime, clock);
+  const checkIn = checkInBy && readerTime(checkInBy, clock);
+  if (isOwn) {
+    return {
+      status: pick(lang, `yours until ${end}`, `für dich bis ${end}`),
+      card: checkIn
+        ? pick(lang, `Your booking, check in by ${checkIn}`, `Deine Buchung, Check-in bis ${checkIn}`)
+        : pick(lang, `Your booking ${start}-${end}`, `Deine Buchung ${start}-${end}`),
+    };
+  }
+  const holder = await nameOf(subject);
+  const by = holder ? pick(lang, ` by ${shortName(holder)}`, ` von ${shortName(holder)}`) : '';
+  if (subject.startTime.getTime() > clock.now.getTime()) {
+    return {
+      status: pick(lang, `free until ${start}`, `frei bis ${start}`),
+      card: pick(lang, `Then reserved${by} until ${end}`, `Dann reserviert${by} bis ${end}`),
+    };
+  }
+  return {
+    status: pick(lang, `reserved until ${end}`, `reserviert bis ${end}`),
+    card: checkIn
+      ? pick(lang, `Reserved${by}, check in by ${checkIn}`, `Reserviert${by}, Check-in bis ${checkIn}`)
+      : pick(lang, `Reserved${by} ${start}-${end}`, `Reserviert${by} ${start}-${end}`),
+  };
+}
+
+/** The texts for the page, or undefined when a count of reserved slots is all there is to say. */
+export async function detailsTexts(facts: Facts): Promise<DetailsTexts | undefined> {
+  if (!facts.sessionActive) return whileFree(facts);
+  const card = await duringSession(facts);
+  return card === undefined ? undefined : { card };
+}

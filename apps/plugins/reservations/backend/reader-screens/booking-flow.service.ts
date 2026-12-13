@@ -28,6 +28,7 @@ import { GlobalSettingsService } from '../settings/global-settings.service';
 import { ResourceSettingsService } from '../settings/resource-settings.service';
 import type { ResourceSettings } from '../settings/settings.model';
 import { compareLocalDates, localDateOf, localMinutesOfDay } from '../time/zone';
+import { takesDetailsTexts } from '../reader-ui/details-texts';
 import { actionsSlot } from './actions-slot';
 import {
   type ConfirmKind,
@@ -114,7 +115,7 @@ export class BookingFlowService {
     await this.settings.whenReady();
     const ctx = await this.contextFor({ userId, resourceId, language: reader.language });
     const [mayReserve, bookings] = await Promise.all([this.mayReserve(ctx), this.ownBookings(ctx)]);
-    return actionsSlot(ctx, mayReserve, bookings);
+    return actionsSlot(ctx, { mayReserve, bookings, tiles: takesDetailsTexts(reader.capabilities) });
   }
 
   refresh(resourceId: number): void {
@@ -232,6 +233,7 @@ export class BookingFlowService {
     const offset = state.list ?? 0;
     if (actionId === 'booking') return this.openBooking(ctx, { booking: value, list: offset });
     if (actionId === 'page') return this.openList(ctx, value);
+    if (actionId === 'reserve') return this.openSuggestions(ctx);
     return offset > 0 ? this.openList(ctx, offset - LIST_PAGE) : CLOSE;
   }
 
@@ -317,8 +319,13 @@ export class BookingFlowService {
   }
 
   private async openList(ctx: FlowContext, offset: number): Promise<Answer> {
-    const [bookings, canBook] = await Promise.all([this.ownBookings(ctx), this.canBook(ctx)]);
-    return listScreen(ctx, bookings, offset, canBook.reason === 'USER_BOOKING_LIMIT');
+    const [bookings, { allowed, reason }, visible] = await Promise.all([
+      this.ownBookings(ctx),
+      this.canBook(ctx),
+      this.visibility.canSee(ctx.actor, ctx.resourceId),
+    ]);
+    const more = reason === 'USER_BOOKING_LIMIT' ? 'limit' : allowed && visible ? 'allowed' : 'no';
+    return listScreen(ctx, bookings, offset, more);
   }
 
   private async openBooking(ctx: FlowContext, state: FlowState): Promise<Answer> {

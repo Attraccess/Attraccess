@@ -6,6 +6,7 @@ import { overrideStepKey, reservationStepKey } from './hooks/pre-start.service';
 import { ReservationError } from './reservations/errors';
 import { BackgroundServices, createBackgroundServices } from './testing/background-services.test-utils';
 import { Harness, at, createHarness, principal } from './testing/harness.test-utils';
+import { TILE_READER } from './testing/reader.test-utils';
 
 /** ATT-1197: a booking holds one slot of a machine with several parallel sessions. */
 describe('shared machine reservations', () => {
@@ -650,6 +651,15 @@ describe('shared machine reservations', () => {
       const list = await p.readerUi.getSlotContributions(ctx({ userId: 10, sessionActive: true }));
       expect(list.find((c) => c.slotId === 'resource.details.session')).toBeDefined();
       expect(await p.preStart.evaluate(gate(10))).toMatchObject({ decision: 'confirm' });
+    });
+
+    it('puts the count on the card of a reader that has one', async () => {
+      const list = await p.readerUi.getSlotContributions(
+        ctx({ userId: 10, language: 'de', capabilities: TILE_READER }),
+      );
+      expect(list.filter((c) => c.slotId.startsWith('resource.details.')).map((c) => [c.slotId, c.tree])).toEqual([
+        ['resource.details.card', { t: 'text', text: '1 von 3 Plätzen reserviert' }],
+      ]);
     });
 
     it('keeps the count text German and Latin-1 within the row limit', async () => {
