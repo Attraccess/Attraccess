@@ -223,6 +223,8 @@ If somebody else was faster, for example by finishing the same maintenance, the 
 
 If you are not introduced to a resource, its details name the introducers and offer **Einweisung anfragen** (Request introduction). You need a Touch reader with firmware 2.22.0 or later.
 
+> **No button?** With the [machine list visibility](settings/overview.md#machine-list-visibility) **Only people introduced to a machine** (the default of new installations), the reader offers people without an introduction neither **Einweisung anfragen** nor the documentation, as on the web. With **Everyone with Read Resources** both appear.
+
 1. Sign in with your card and tap the resource's name to open its details.
 2. Tap **Einweisung anfragen**. A message is already written; tap it to change it (up to 500 characters).
 3. Tap **Anfrage senden** (Send request).
@@ -239,7 +241,7 @@ If a resource has [documentation](resources/documentation.md), its details show 
 
 - The documentation is split into chapters at its headings. Pick one under **Inhalt** (Contents), or read on with **Weiter** (Next) at the end of a chapter.
 - Pictures appear in the text once they are loaded. Tap a picture, or the description of one the reader cannot show, to open the documentation on your phone.
-- **Aufs Handy** (On the phone) shows a QR code for the page in Attraccess. Tapping a link in the text shows a QR code for that link. If the resource has a link instead of a text, you always get its QR code.
+- **Aufs Handy** (On the phone) shows a QR code for the page in Attraccess. Tapping a link in the text shows a QR code for that link. If the resource has a link instead of a text, you always get its QR code (for addresses over 200 characters, the one of the page in Attraccess).
 - A very long text ends with **Auf dem Handy weiterlesen** (Keep reading on the phone).
 
 ![A chapter of the documentation with a safety note and the buttons Contents and Next](../../_media/attractap/documentation-chapter.png)
@@ -254,7 +256,7 @@ While you read you stay signed in for **2 minutes** after the last touch. The re
 
 1. Tap **Verwalten**, then **Einweisung geben** (Give introduction).
 2. Have the person tap their card. You stay signed in.
-3. Check the name on the screen and choose what the introduction is for: only this resource, or one of its groups.
+3. Check the name on the screen and choose what the introduction is for: only this resource, or one of its groups (the reader offers up to 8).
 4. Tap **Einweisung geben**.
 
 ![The person's name and the choice between the machine and its group](../../_media/attractap/introduction-give.png)
@@ -265,19 +267,19 @@ The reader refuses an unknown or blocked card and your own card. A [UID-only car
 
 ### Introduce several people one after the other
 
-A mass introduction lets everybody who taps their card, or scans a QR code with their phone, receive the introduction for the next 15 minutes.
+A mass introduction gives the introduction to everybody who taps their card or joins with their phone during the next 15 minutes.
 
 1. Tap **Verwalten**, then **Sammeleinweisung** (Mass introduction).
 2. Choose the resource or one of its groups and tap **Starten** (Start). **You are signed out**, so nobody can use the reader in your name.
-3. Everybody taps their card, one after the other. The reader names each person it introduced. With the phone, people scan the QR code and confirm in Attraccess. The six-digit number beside the code changes every 15 seconds and is for people who have to type it.
+3. Everybody taps their card, one after the other. The reader names each person it introduced. With the phone, people scan the QR code, sign in to Attraccess and enter the six-digit number beside the code; it changes every 15 seconds.
 4. Tap **Beenden** (End). This ends the mass introduction everywhere, also for the QR code. The reader lists who took part; the list closes after 30 seconds.
 
-![The running mass introduction with QR code, six-digit number and the last card](../../_media/attractap/mass-introduction.png)
+![The running mass introduction with QR code, six-digit number and the prompt for the next card](../../_media/attractap/mass-introduction.png)
 
 > [!WARNING]
-> Anybody who taps a card or scans the code while the mass introduction runs is introduced without a further question. Stay at the reader, and end it when everybody is done.
+> Anybody who taps a card while the mass introduction runs is introduced without a further question, and so is anybody who scans the code and enters the number from the screen. Stay at the reader, and end it when everybody is done.
 
-A machine session that is running at the same time goes on, and its user can end it as usual afterwards. The mass introduction also ends after 15 minutes, when you are no longer allowed to give introductions, and when the reader loses its connection to the server. Starting another one for the same resource or group replaces the running one.
+A machine session that is running at the same time goes on, and its user can end it as usual afterwards. The mass introduction also ends after 15 minutes, when you are no longer allowed to give introductions, and when the reader loses its connection to the server. If you start another one for the same resource or group yourself, it replaces your running one; another introducer's goes on.
 
 If the screen shows no QR code, Attraccess does not know its own web address; an administrator enters it as the **Application URL** in the [settings](settings/overview.md). Cards work without it.
 
