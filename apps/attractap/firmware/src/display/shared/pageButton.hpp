@@ -32,8 +32,8 @@ public:
 
     struct Face
     {
-        FirmwareI18n::Text title;
-        FirmwareI18n::Text second; // tiles only
+        FirmwareI18n::Text title{};
+        FirmwareI18n::Text second{}; // tiles only
         Look look = Look::Plain;
         bool disabled = false;
         // An LVGL icon in place of the title.

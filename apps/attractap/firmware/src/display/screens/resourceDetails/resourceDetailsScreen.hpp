@@ -176,13 +176,13 @@ private:
     // Tiles and main buttons (resourceDetailsButtons.cpp lists them, resourceDetailsItems.cpp draws them).
     struct Item
     {
-        std::string key; // what a tap does: a button keeps its object as long as it does the same
+        std::string key{}; // what a tap does: a button keeps its object as long as it does the same
         button_click_type_t type = BUTTON_CLICK_TYPE_BACK;
-        std::string flowId;
+        std::string flowId{};
         // A plugin's button, or (without a node) what its contribution shows besides buttons.
         uint32_t stamp = 0;
         int node = -1;
-        PageButton::Face face;
+        PageButton::Face face{};
         bool isContent() const { return type == BUTTON_CLICK_TYPE_PLUGIN && node < 0; }
     };
     struct ShownItem
