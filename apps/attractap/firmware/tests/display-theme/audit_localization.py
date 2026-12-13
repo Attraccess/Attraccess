@@ -17,7 +17,7 @@ RAW_WRITE = re.compile(
     r"lv_dropdown_(?:set_options|add_option|set_text)|lv_roller_set_options|"
     r"lv_tabview_(?:add_tab|rename_tab)|lv_(?:buttonmatrix|keyboard)_set_map)\s*\("
 )
-LITERAL = re.compile(r"\b(?:FirmwareI18n::(?:setDynamic(?:Label|DropdownOptions|Placeholder)|Text::literal)|setDynamicLabelTextIfChanged)\s*\(")
+LITERAL = re.compile(r"\b(?:FirmwareI18n::(?:setDynamic(?:Label|DropdownOptions|Placeholder)|setStaticLabel|Text::literal)|setDynamicLabelTextIfChanged)\s*\(")
 MESSAGE = re.compile(r"FirmwareI18n::Message::(\w+)")
 OWNERSHIP = re.compile(r"\s*/\*\s*i18n-data:\s*(.*?)\*/", re.S)
 
@@ -69,7 +69,8 @@ def main() -> int:
                       ROOT / "messages.catalog.session-users.hpp", ROOT / "messages.catalog.bt-setup.hpp",
                       ROOT / "messages.catalog.session-duration.hpp", ROOT / "messages.catalog.form-images.hpp",
                       ROOT / "messages.catalog.secure-conversion.hpp", ROOT / "messages.catalog.maintenance.hpp",
-                      ROOT / "messages.catalog.project-switch.hpp", ROOT / "messages.catalog.manage.hpp"]
+                      ROOT / "messages.catalog.project-switch.hpp", ROOT / "messages.catalog.manage.hpp",
+                      ROOT / "messages.catalog.introductions.hpp"]
     entries_source = catalog + "".join(path.read_text() for path in extra_catalogs if path.exists())
     entries = re.findall(r'\{Message::(\w+), ("(?:[^"\\]|\\.)*"), ("(?:[^"\\]|\\.)*")\}', entries_source)
     ids = [entry[0] for entry in entries]

@@ -12,7 +12,10 @@ import {
 } from '@nestjs/common';
 import { MassIntroductionService } from '../../../../resources/mass-introductions/mass-introduction.service';
 import { MassIntroductionEndReason } from '../../../../resources/mass-introductions/dtos/massIntroductionLiveEvent.dto';
-import { ResourceUsageService } from '../../../../resources/usage/sessions/resource-usage.service';
+import type {
+  MassIntroductionReaderPort,
+  MassIntroductionReaderStart,
+} from '../../../../resources/mass-introductions/mass-introduction.types';
 import { AttractapService } from '../../../attractap.service';
 import { assertReaderPaired } from '../../../reader-pairing';
 import { CardOperationsService } from '../../card-operations.service';
@@ -37,9 +40,6 @@ export class AttractapMassIntroductionHandler implements OnModuleInit {
 
   @Inject(WebsocketService)
   protected websocketService: WebsocketService;
-
-  @Inject(ResourceUsageService)
-  protected resourceUsageService: ResourceUsageService;
 
   @Inject(CardOperationsService)
   protected cardOperations: CardOperationsService;
@@ -67,10 +67,12 @@ export class AttractapMassIntroductionHandler implements OnModuleInit {
   public onModuleInit(): void {
     this.massIntroductionService.setReaderPort({
       arm: (params) => this.armReader(params),
+      joined: (params) => this.showJoined(params),
       disarm: (params) => this.disarmReader(params),
     });
     // Other instances reach the sockets of readers this instance holds through these.
     this.router.handle(ARM, (payload: ArmPayload) => this.armLocalSockets(payload));
+    this.router.handle(JOINED, (payload: JoinedPayload) => this.showJoinedLocally(payload));
     this.router.handle(DISARM, (payload: DisarmPayload) => this.disarmLocalSockets(payload));
     this.router.handle(
       SHOWING,
@@ -143,6 +145,24 @@ export class AttractapMassIntroductionHandler implements OnModuleInit {
     this.cancelForSocket(socket);
   }
 
+  /** "End" on a scan screen this reader started: the session ends for everybody, and the reader gets its summary. */
+  public async handleFinish(socket: AuthenticatedWebSocket, data: AttractapEvent['data']) {
+    const { sessionId } = (data?.payload ?? {}) as { sessionId?: string };
+    if (typeof sessionId !== 'string' || socket.readerId == null) return;
+    if (sessionId === socket.state.massIntroductionFlow?.sessionId) {
+      await this.massIntroductionService.finishAtReader(sessionId, socket.readerId);
+      if (socket.state.massIntroductionFlow?.sessionId !== sessionId) return;
+      // Ended elsewhere, or a session from the web that only lost this reader: nobody else tells the reader.
+      socket.state.massIntroductionFlow = null;
+    }
+    await socket.sendMessage(
+      new AttractapEvent(AttractapEventType.MASS_INTRODUCTION_END, {
+        sessionId,
+        reason: MassIntroductionEndReason.CANCELLED,
+      }),
+    );
+  }
+
   /** Also used on disconnect, which clears `socket.readerId` first and passes the old id. */
   public cancelForSocket(socket: AuthenticatedWebSocket, readerId: number | null = socket.readerId): void {
     const flow = socket.state.massIntroductionFlow;
@@ -193,6 +213,7 @@ export class AttractapMassIntroductionHandler implements OnModuleInit {
     introducerUsername: string;
     introducerDisplayName?: string;
     expiresAt: Date;
+    atReader?: MassIntroductionReaderStart;
   }): Promise<{ readerName: string }> {
     const { readerId, sessionId } = params;
 
@@ -220,14 +241,6 @@ export class AttractapMassIntroductionHandler implements OnModuleInit {
     const local = this.router.localSockets(readerId);
     if (local.length > 0) assertReaderRelaysCards(local);
 
-    // Checked before the socket state below: an await between the busy check and the claim would
-    // let two concurrent arms both pass (see the supervision handler).
-    for (const linkedResource of reader.resources ?? []) {
-      if (await this.resourceUsageService.getActiveSession(linkedResource.id)) {
-        throw new ConflictException('The selected reader has a session in progress');
-      }
-    }
-
     // One flow per reader screen across all instances; released when the session ends or the reader leaves.
     const owner = screenOwner('mass-introduction', sessionId);
     const ttlMs = Math.max(0, params.expiresAt.getTime() - Date.now()) + CLAIM_GRACE_MS;
@@ -242,6 +255,7 @@ export class AttractapMassIntroductionHandler implements OnModuleInit {
       introducerUsername: params.introducerUsername,
       introducerDisplayName: params.introducerDisplayName ?? params.introducerUsername,
       expiresAt: params.expiresAt.getTime(),
+      atReader: params.atReader,
     };
     const outcomes = await this.router.onHolders(holders, {
       type: ARM,
@@ -287,6 +301,7 @@ export class AttractapMassIntroductionHandler implements OnModuleInit {
       introducerUsername: payload.introducerUsername,
       introducerDisplayName: payload.introducerDisplayName,
       remainingMs: Math.max(0, payload.expiresAt - Date.now()),
+      ...(payload.atReader ? readerStartPayload(payload.atReader) : {}),
     });
     const acknowledged = await Promise.all(
       sockets.map((socket) =>
@@ -319,16 +334,35 @@ export class AttractapMassIntroductionHandler implements OnModuleInit {
   protected disarmReader(params: DisarmPayload): void {
     this.screen.release(params.readerId, screenOwner('mass-introduction', params.sessionId));
     this.disarmLocalSockets(params);
+    this.onOtherHolders(DISARM, params);
+  }
+
+  protected showJoined(params: JoinedPayload): void {
+    this.showJoinedLocally(params);
+    this.onOtherHolders(JOINED, params);
+  }
+
+  private showJoinedLocally({ readerId, ...payload }: JoinedPayload): void {
+    for (const socket of this.localSocketsShowing(readerId, payload.sessionId)) {
+      void socket
+        .sendMessage(new AttractapEvent(AttractapEventType.MASS_INTRODUCTION_UPDATE, payload))
+        .catch(() => false);
+    }
+  }
+
+  /** Repeats an action on the other instances that hold a connection of the reader. */
+  private onOtherHolders(type: string, payload: DisarmPayload | JoinedPayload): void {
     if (!this.router.cluster.enabled) return;
+    const { readerId } = payload;
     void this.router
-      .holders(params.readerId)
+      .holders(readerId)
       .then((holders) =>
         this.router.onHolders(
           holders.filter((id) => id !== this.router.instanceId),
-          { type: DISARM, payload: params, local: async () => undefined, timeoutMs: ROUTE_TIMEOUT_MS },
+          { type, payload, local: async () => undefined, timeoutMs: ROUTE_TIMEOUT_MS },
         ),
       )
-      .catch((error: Error) => this.logger.warn(`Could not disarm reader ${params.readerId}: ${error.message}`));
+      .catch((error: Error) => this.logger.warn(`${type} failed for reader ${readerId}: ${error.message}`));
   }
 
   protected disarmLocalSockets(params: DisarmPayload): void {
@@ -342,6 +376,7 @@ export class AttractapMassIntroductionHandler implements OnModuleInit {
           new AttractapEvent(AttractapEventType.MASS_INTRODUCTION_END, {
             sessionId: params.sessionId,
             reason: params.reason,
+            ...params.summary,
           }),
         )
         .catch(() => false);
@@ -350,6 +385,7 @@ export class AttractapMassIntroductionHandler implements OnModuleInit {
 }
 
 const ARM = 'mass-introduction.arm';
+const JOINED = 'mass-introduction.joined';
 const DISARM = 'mass-introduction.disarm';
 const SHOWING = 'mass-introduction.showing';
 /** Arming waits for the reader's ACK (with retries) on the holding instance. */
@@ -364,10 +400,14 @@ interface ArmPayload {
   introducerUsername: string;
   introducerDisplayName: string;
   expiresAt: number;
+  atReader?: MassIntroductionReaderStart;
 }
 
-interface DisarmPayload {
-  readerId: number;
-  sessionId: string;
-  reason: MassIntroductionEndReason;
+type JoinedPayload = Parameters<MassIntroductionReaderPort['joined']>[0];
+
+type DisarmPayload = Parameters<MassIntroductionReaderPort['disarm']>[0];
+
+/** Times go out relative to now: the reader's clock does not have to match. */
+function readerStartPayload({ firstCodeEndsAt, ...start }: MassIntroductionReaderStart) {
+  return { startedAtReader: true, ...start, codeChangesInMs: Math.max(0, firstCodeEndsAt - Date.now()) };
 }

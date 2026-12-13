@@ -41,12 +41,16 @@ You need the **Introducer** or **Resource Manager** role for the resource.
 
 <!-- TODO: Screenshot of granting an introduction -->
 
+At an Attractap Touch reader you can also [introduce a person by card, or several people one after the other](attractap/using-the-reader.md#give-introductions-at-the-reader).
+
 ## Asking for an introduction
 
 Open the [detail page](resources/resource-details.md) of a resource you are not introduced to. The action card lists the introducers and offers **Ask …** (one introducer) or **Ask the introducers** (several). Attraccess opens a conversation under **Messages** with a first message ready; you can change it before sending.
 
 - With **one introducer** it is your ordinary one-to-one conversation with that person.
 - With **several** it is a group conversation with you and all of them. It belongs to you and this resource: asking again reuses it, and introducers appointed since are added.
+
+You can also [ask at an Attractap Touch reader](attractap/using-the-reader.md#ask-for-an-introduction). The message always goes to all introducers and lands in the same conversation.
 
 Only the participants can read a conversation. Everyone in a group sees who wrote each message and is notified like for any other message. You cannot create other groups, leave one or rename it.
 

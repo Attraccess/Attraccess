@@ -10,6 +10,7 @@ import type {
 import { MassIntroductionReaderState } from './dtos/massIntroductionSession.dto';
 import {
   WRONG_CODE_WINDOW_MS,
+  type EndedMassIntroduction,
   type MassIntroductionStore,
   type StoredMassIntroduction,
 } from './mass-introduction-store';
@@ -32,9 +33,10 @@ const JOIN_POLL_MS = 100;
 export const REMOVE_SESSION_SCRIPT = `local v = redis.call('get', KEYS[1])
 if not v then return false end
 local s = cjson.decode(v)
+local participants = redis.call('hvals', KEYS[2])
 redis.call('del', KEYS[1], KEYS[2], ARGV[1] .. 'public:' .. s.publicId)
 redis.call('srem', ARGV[1] .. 'introducer:' .. tostring(s.introducer.id), s.id)
-return v`;
+return {v, participants}`;
 
 export const ATTACH_READER_SCRIPT = `local v = redis.call('get', KEYS[1])
 if not v then return 0 end
@@ -86,6 +88,11 @@ function parseParticipant(raw: string): MassIntroductionParticipant {
   return { ...participant, joinedAt: new Date(participant.joinedAt) };
 }
 
+/** In the order they joined; the hash has no order. */
+function parseParticipants(raw: string[]): MassIntroductionParticipant[] {
+  return raw.map(parseParticipant).sort((a, b) => a.joinedAt.getTime() - b.joinedAt.getTime());
+}
+
 /** Several API instances (ATT-1163): sessions, participants, join claims and wrong-code counters in Valkey. */
 export class ValkeyMassIntroductionStore implements MassIntroductionStore {
   constructor(
@@ -127,11 +134,12 @@ export class ValkeyMassIntroductionStore implements MassIntroductionStore {
       );
   }
 
-  async remove(sessionId: string): Promise<StoredMassIntroduction | null> {
-    const raw = await this.call(() =>
+  async remove(sessionId: string): Promise<EndedMassIntroduction | null> {
+    const raw = (await this.call(() =>
       this.client.eval(REMOVE_SESSION_SCRIPT, 2, sessionKey(sessionId), participantsKey(sessionId), PREFIX),
-    );
-    return parseSession((raw as string | null) ?? null);
+    )) as [string, string[]] | null;
+    const session = parseSession(raw?.[0] ?? null);
+    return raw && session ? { session, participants: parseParticipants(raw[1]) } : null;
   }
 
   async attachReader(sessionId: string, reader: MassIntroductionReader): Promise<boolean> {
@@ -156,9 +164,7 @@ export class ValkeyMassIntroductionStore implements MassIntroductionStore {
 
   async participants(sessionId: string): Promise<MassIntroductionParticipant[]> {
     const all = await this.call(() => this.client.hgetall(participantsKey(sessionId)));
-    return Object.values(all)
-      .map(parseParticipant)
-      .sort((a, b) => a.joinedAt.getTime() - b.joinedAt.getTime());
+    return parseParticipants(Object.values(all));
   }
 
   async participant(sessionId: string, userId: number): Promise<MassIntroductionParticipant | null> {

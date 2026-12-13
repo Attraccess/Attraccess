@@ -3,6 +3,8 @@ import { IntroductionsPersistenceModule } from '../../database/adapters/resource
 import { ResourceIntroductionsModule } from '../introductions/resourceIntroductions.module';
 import { ResourceIntroducersModule } from '../introducers/resourceIntroducers.module';
 import { ResourceGroupsModule } from '../groups/resourceGroups.module';
+import { ResourceRetrainingModule } from '../retraining/resourceRetraining.module';
+import { RbacModule } from '../../users-and-auth/rbac/rbac.module';
 import { LiveTopicsModule } from '../../live-updates/live-topics.module';
 import { MassIntroductionController } from './mass-introduction.controller';
 import { MassIntroductionService } from './mass-introduction.service';
@@ -19,6 +21,8 @@ import { MassIntroductionLiveTopicsProvider } from './mass-introduction-live-top
     ResourceIntroductionsModule,
     ResourceIntroducersModule,
     ResourceGroupsModule,
+    ResourceRetrainingModule,
+    RbacModule,
     LiveTopicsModule,
   ],
   controllers: [MassIntroductionController],

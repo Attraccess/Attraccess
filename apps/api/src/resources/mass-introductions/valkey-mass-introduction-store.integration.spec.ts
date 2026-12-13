@@ -75,8 +75,14 @@ describe('shared mass-introduction and supervision stores against Valkey', () =>
     expect(await b.findForIntroducer(1, { type: MassIntroductionTargetType.RESOURCE, id: 5 })).toHaveLength(1);
     expect(await b.findForIntroducer(1, { type: MassIntroductionTargetType.GROUP, id: 5 })).toHaveLength(0);
 
+    await a.joinOnce('s1', 7, async () => participant(7));
     const removals = await Promise.all([a.remove('s1'), b.remove('s1'), a.remove('s1')]);
-    expect(removals.filter(Boolean)).toHaveLength(1);
+    const ended = removals.filter(Boolean);
+    expect(ended).toHaveLength(1);
+    expect(ended[0]).toEqual({
+      session: expect.objectContaining({ id: 's1' }),
+      participants: [expect.objectContaining({ userId: 7, joinedAt: expect.any(Date) })],
+    });
     expect(await b.get('s1')).toBeNull();
     expect(await b.getByPublicId('public-s1')).toBeNull();
     expect(await clientA.smembers('attraccess:mass-introduction:introducer:1')).toEqual([]);

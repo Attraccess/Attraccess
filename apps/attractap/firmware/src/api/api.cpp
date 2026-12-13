@@ -283,17 +283,9 @@ void API::dispatchIncomingEvent(const char *eventType, uint32_t requestId)
     {
         this->onSupervisionResolved(inboundDoc["data"].as<JsonObject>());
     }
-    else if (strcmp(eventType, "MASS_INTRODUCTION_START") == 0)
+    else if (strncmp(eventType, "MASS_INTRODUCTION_", 18) == 0)
     {
-        this->onMassIntroductionStart(inboundDoc["data"].as<JsonObject>());
-    }
-    else if (strcmp(eventType, "MASS_INTRODUCTION_RESULT") == 0)
-    {
-        this->onMassIntroductionResult(inboundDoc["data"].as<JsonObject>());
-    }
-    else if (strcmp(eventType, "MASS_INTRODUCTION_END") == 0)
-    {
-        this->onMassIntroductionEnd(inboundDoc["data"].as<JsonObject>());
+        this->dispatchMassIntroduction(eventType, inboundDoc["data"].as<JsonObject>());
     }
     else if (strcmp(eventType, "ENROLL_NEW_CARD_GET_AVAILABLE_KEY_NO") == 0)
     {
@@ -465,6 +457,13 @@ void API::processIncomingMessage(const char *buf, size_t len)
     }
 
     if (this->handleMaintenanceEvent(eventType)) return;
+    // Answers for the introduction and documentation screens: their errors belong to the screen that asked.
+    if (isFlowReply(eventType))
+    {
+        this->sendAck(eventType);
+        this->onFlowReply(eventType, inboundDoc["data"]["payload"].as<JsonObjectConst>());
+        return;
+    }
 
     const bool isActionResponse = strcmp(eventType, "START_RESOURCE_USAGE_SESSION") == 0 ||
         strcmp(eventType, "STOP_RESOURCE_USAGE_SESSION") == 0 || strcmp(eventType, "EXTEND_RESOURCE_USAGE_SESSION") == 0 ||
@@ -509,9 +508,7 @@ void API::processIncomingMessage(const char *buf, size_t len)
 
     // Mass introduction errors (e.g. CARD_NOT_FOUND, CARD_MISMATCH) concern one tapped card; the
     // scan screen shows them and keeps waiting for the next card (ATT-1151).
-    bool isMassIntroductionEvent = strcmp(eventType, "MASS_INTRODUCTION_START") == 0 ||
-                                   strcmp(eventType, "MASS_INTRODUCTION_RESULT") == 0 ||
-                                   strcmp(eventType, "MASS_INTRODUCTION_END") == 0;
+    bool isMassIntroductionEvent = strncmp(eventType, "MASS_INTRODUCTION_", 18) == 0;
 
     // Early error handling: if payload.error is present and non-empty, raise error callback and stop
     // Background stats failures must not interrupt start/stop controls with an error.

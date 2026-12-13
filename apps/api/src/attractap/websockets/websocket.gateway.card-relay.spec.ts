@@ -138,12 +138,15 @@ describe('AttractapGateway card relay rules', () => {
   describe('forgetting the verified user', () => {
     it('READER_SESSION_ENDED forgets the user and aborts the card conversation, but keeps admin-armed flows', async () => {
       const socket = loggedInReader();
+      socket.state.introductionGrant = { id: 'grant-1' } as typeof socket.state.introductionGrant;
 
       await send(socket, AttractapEventType.READER_SESSION_ENDED);
 
       expect(abort).toHaveBeenCalledWith(socket, 'READER_SESSION_ENDED');
       expect(socket.state.verifiedUserId).toBeNull();
       expect(socket.state.verifiedCardUid).toBeNull();
+      // A card checked before cannot be confirmed after signing in again.
+      expect(socket.state.introductionGrant).toBeNull();
       expect(socket.state.formDrafts).toBeUndefined();
       expect(socket.state.formsPresented).toBeUndefined();
       // Web-started supervision, mass introduction, enrollment and reset do not belong to the login.

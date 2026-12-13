@@ -1,4 +1,4 @@
-import { formatUserDisplayName } from '@attraccess/shared';
+import { formatUserDisplayName, massIntroductionPath } from '@attraccess/shared';
 import {
   BadRequestException,
   ForbiddenException,
@@ -22,12 +22,15 @@ import {
   MASS_INTRODUCTION_TARGET_STORE,
   type MassIntroductionTargetStore,
 } from './mass-introduction-target-store.port';
+import { ResourceRetrainingService } from '../retraining/resourceRetraining.service';
+import { RbacService } from '../../users-and-auth/rbac/rbac.service';
 import { MassIntroductionLiveService } from './mass-introduction-live.service';
 import { ClusterService } from '../../cluster/cluster.service';
 import { orServiceUnavailable } from '../../cluster/valkey-call';
 import {
   MassIntroductionParticipant,
   MassIntroductionReaderPort,
+  MassIntroductionReaderSummary,
   MassIntroductionTarget,
 } from './mass-introduction.types';
 import {
@@ -48,7 +51,9 @@ import { RedeemMassIntroductionResponseDto } from './dtos/redeemMassIntroduction
 import {
   currentMassIntroductionCode,
   isValidMassIntroductionCode,
+  MASS_INTRODUCTION_CODE_PERIOD_SECONDS,
   newMassIntroductionCodeSecret,
+  upcomingMassIntroductionCodes,
 } from './mass-introduction-codes';
 
 /**
@@ -62,7 +67,13 @@ import {
 /** The user as the service needs it; the names are optional so callers with only a username keep working. */
 type MassIntroductionUser = { id: number; username: string; firstName?: string | null; lastName?: string | null };
 
+/** A start at the reader itself, instead of on the web for a reader. */
+type StartAtReader = { appUrl: string | null; requestId?: number };
+
 const EXPIRY_QUEUE = 'mass-introduction';
+
+/** The reader's summary has room for few names; the count stays exact. */
+const MAX_SUMMARY_PARTICIPANTS = 8;
 
 @Injectable()
 export class MassIntroductionService {
@@ -78,6 +89,12 @@ export class MassIntroductionService {
   protected readonly cluster: ClusterService;
 
   protected readerPort: MassIntroductionReaderPort | null = null;
+
+  @Inject(RbacService)
+  protected readonly rbac: RbacService;
+
+  @Inject(ResourceRetrainingService)
+  protected readonly retraining: ResourceRetrainingService;
 
   constructor(
     protected readonly resourceIntroductions: ResourceIntroductionsService,
@@ -101,9 +118,13 @@ export class MassIntroductionService {
     this.readerPort = port;
   }
 
-  public async start(user: AuthenticatedUser, dto: StartMassIntroductionDto): Promise<MassIntroductionSessionDto> {
+  public async start(
+    user: AuthenticatedUser,
+    dto: StartMassIntroductionDto,
+    atReader?: StartAtReader,
+  ): Promise<MassIntroductionSessionDto> {
     const { target, viaPermission } = await this.authorizeTarget(user, dto);
-    return orServiceUnavailable(this.startFor(user, dto, target, viaPermission));
+    return orServiceUnavailable(this.startFor(user, dto, target, viaPermission, atReader));
   }
 
   protected async startFor(
@@ -111,6 +132,7 @@ export class MassIntroductionService {
     dto: StartMassIntroductionDto,
     target: MassIntroductionTarget,
     viaPermission: boolean,
+    atReader?: StartAtReader,
   ): Promise<MassIntroductionSessionDto> {
     // One session per introducer and target: starting again replaces the old QR code — but only once
     // the replacement works, so a start that fails (offline or busy reader) keeps the running one.
@@ -137,6 +159,7 @@ export class MassIntroductionService {
         viaPermission,
       },
       reader: null,
+      startedAtReader: atReader !== undefined,
       createdAt: now,
       expiresAt: now + MassIntroductionService.TTL_MS,
     };
@@ -144,7 +167,7 @@ export class MassIntroductionService {
     await this.cluster.deadlines.schedule(EXPIRY_QUEUE, session.id, session.expiresAt);
 
     if (dto.readerId != null) {
-      await this.attachReader(session, user, dto.readerId);
+      await this.attachReader(session, user, dto.readerId, atReader);
     }
 
     // Looked up again: a start running at the same time (another tab, another instance) may have created one since.
@@ -167,7 +190,12 @@ export class MassIntroductionService {
     return this.toDto(session);
   }
 
-  protected async attachReader(session: StoredMassIntroduction, user: AuthenticatedUser, readerId: number) {
+  protected async attachReader(
+    session: StoredMassIntroduction,
+    user: AuthenticatedUser,
+    readerId: number,
+    atReader?: StartAtReader,
+  ) {
     if (!this.readerPort) {
       await this.end(session.id, MassIntroductionEndReason.CANCELLED, { silent: true });
       throw new ServiceUnavailableException('Reader integration is not available');
@@ -182,6 +210,7 @@ export class MassIntroductionService {
         introducerUsername: user.username,
         introducerDisplayName: formatUserDisplayName(user),
         expiresAt: new Date(session.expiresAt),
+        ...(atReader ? { atReader: this.readerStart(session, atReader) } : {}),
       }));
     } catch (error) {
       await this.end(session.id, MassIntroductionEndReason.CANCELLED, { silent: true });
@@ -204,6 +233,22 @@ export class MassIntroductionService {
       throw new GoneException('The mass introduction was replaced while starting');
     }
     session.reader = reader;
+  }
+
+  protected readerStart(session: StoredMassIntroduction, { appUrl, requestId }: StartAtReader) {
+    const { codes, firstEndsAt } = upcomingMassIntroductionCodes(session.codeSecret, Date.now(), session.expiresAt);
+    return {
+      requestId,
+      joinUrl: appUrl
+        ? `${appUrl}${massIntroductionPath(
+            session.target.type === MassIntroductionTargetType.RESOURCE ? session.target.id : null,
+            session.publicId,
+          )}`
+        : null,
+      codes,
+      firstCodeEndsAt: firstEndsAt,
+      codePeriodMs: MASS_INTRODUCTION_CODE_PERIOD_SECONDS * 1000,
+    };
   }
 
   public async get(sessionId: string, userId: number): Promise<MassIntroductionSessionDto> {
@@ -283,7 +328,17 @@ export class MassIntroductionService {
   /** The reader left the session (cancel button, disconnect, its instance died); the QR code keeps working. */
   public async detachReader(sessionId: string, readerId: number): Promise<void> {
     const session = await this.store.detachReader(sessionId, readerId);
-    if (session) await this.emitUpdated(session);
+    if (!session) return;
+    if (session.startedAtReader) await this.end(session.id, MassIntroductionEndReason.CANCELLED);
+    else await this.emitUpdated(session);
+  }
+
+  /** "End" on the reader. A session started there ends for everybody; one from the web only loses the reader. */
+  public async finishAtReader(sessionId: string, readerId: number): Promise<void> {
+    const session = await this.store.get(sessionId);
+    if (session?.startedAtReader && session.reader?.id === readerId) {
+      await this.end(session.id, MassIntroductionEndReason.CANCELLED);
+    } else await this.detachReader(sessionId, readerId);
   }
 
   protected async join(
@@ -301,9 +356,27 @@ export class MassIntroductionService {
     );
     if (added) {
       const current = await this.store.get(session.id);
-      if (current) await this.emitUpdated(current);
+      if (current) {
+        await this.emitUpdated(current);
+        if (method === MassIntroductionMethod.QR) await this.tellReader(current, participant);
+      }
     }
     return participant;
+  }
+
+  /** A tapped card is answered at the reader anyway; a phone is not. */
+  protected async tellReader(
+    session: StoredMassIntroduction,
+    { displayName, alreadyIntroduced }: MassIntroductionParticipant,
+  ): Promise<void> {
+    if (!session.startedAtReader || session.reader?.state !== MassIntroductionReaderState.ACTIVE) return;
+    this.readerPort?.joined({
+      readerId: session.reader.id,
+      sessionId: session.id,
+      displayName,
+      alreadyIntroduced,
+      participantCount: (await this.store.participants(session.id)).length,
+    });
   }
 
   protected async grant(
@@ -313,15 +386,12 @@ export class MassIntroductionService {
   ): Promise<MassIntroductionParticipant> {
     const { target, introducer } = session;
 
-    if (!introducer.viaPermission && !(await this.isIntroducer(target, introducer.id))) {
+    if (!(await this.mayStillIntroduce(session))) {
       await this.end(session.id, MassIntroductionEndReason.REVOKED);
       throw new ForbiddenException('The introducer can no longer introduce to this target');
     }
 
-    const alreadyIntroduced =
-      target.type === MassIntroductionTargetType.RESOURCE
-        ? await this.resourceIntroductions.hasValidIntroduction(target.id, user.id)
-        : await this.groupIntroductions.hasValidIntroduction({ groupId: target.id, userId: user.id });
+    const alreadyIntroduced = await this.isIntroduced(target, user.id);
 
     if (!alreadyIntroduced) {
       const options = {
@@ -347,6 +417,24 @@ export class MassIntroductionService {
       alreadyIntroduced,
       joinedAt: new Date(),
     };
+  }
+
+  /** The introducer may have lost the role or the permission since the start. */
+  protected async mayStillIntroduce({ target, introducer }: StoredMassIntroduction): Promise<boolean> {
+    if (introducer.viaPermission) {
+      const permissions = await this.rbac.getEffectivePermissions(introducer.id);
+      if (permissions.has('resources.access.manage')) return true;
+    }
+    return this.isIntroducer(target, introducer.id);
+  }
+
+  /** Introduced to the target itself with nothing left to do: whoever is due for retraining is introduced again. */
+  protected async isIntroduced({ type, id }: MassIntroductionTarget, userId: number): Promise<boolean> {
+    if (type === MassIntroductionTargetType.RESOURCE) {
+      return this.retraining.hasCurrentResourceIntroduction(id, userId);
+    }
+    const { hasIntroduction, isDue } = await this.retraining.getGroupRetrainingStatus(id, userId);
+    return hasIntroduction && !isDue;
   }
 
   protected async authorizeTarget(
@@ -415,14 +503,20 @@ export class MassIntroductionService {
     reason: MassIntroductionEndReason,
     options: { silent?: boolean } = {},
   ): Promise<void> {
-    const session = await this.store.remove(sessionId);
-    if (!session) {
+    const ended = await this.store.remove(sessionId);
+    if (!ended) {
       return;
     }
+    const { session, participants } = ended;
     void this.cluster.deadlines.cancel(EXPIRY_QUEUE, session.id).catch(() => undefined);
 
     if (session.reader?.state === MassIntroductionReaderState.ACTIVE) {
-      this.readerPort?.disarm({ readerId: session.reader.id, sessionId: session.id, reason });
+      this.readerPort?.disarm({
+        readerId: session.reader.id,
+        sessionId: session.id,
+        reason,
+        ...(session.startedAtReader ? { summary: this.readerSummary(participants) } : {}),
+      });
     }
     if (!options.silent) {
       this.live.emitToIntroducer(session.introducer.id, {
@@ -433,6 +527,15 @@ export class MassIntroductionService {
       });
     }
     this.logger.log(`Mass introduction ${session.id} ended (${reason})`);
+  }
+
+  protected readerSummary(participants: MassIntroductionParticipant[]): MassIntroductionReaderSummary {
+    return {
+      participantCount: participants.length,
+      participants: participants
+        .slice(0, MAX_SUMMARY_PARTICIPANTS)
+        .map(({ displayName, alreadyIntroduced }) => ({ displayName, alreadyIntroduced })),
+    };
   }
 
   protected async emitUpdated(session: StoredMassIntroduction): Promise<void> {

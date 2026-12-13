@@ -117,6 +117,11 @@ private:
     void createReportProblemButton(); // resourceDetailsMaintenance.cpp
     void updateReportProblemButton();
     void placeReportProblemButton(bool stopShown);
+    // "Documentation", beside "Report a problem" while that is not beside the stop button
+    // (resourceDetailsIntroductions.cpp).
+    lv_obj_t *helpRow = nullptr;
+    lv_obj_t *documentationButton = nullptr;
+    void createHelpRow();
     lv_obj_t *createStopSessionRow();
     lv_obj_t *stopSessionRow = nullptr;
     lv_obj_t *reportProblemButton = nullptr;
@@ -195,7 +200,13 @@ private:
     static void onClearProjectSelectionClick(lv_event_t *e);
 
     lv_obj_t *noIntroductionPanel = nullptr;
+    lv_obj_t *introductionNeededLabel = nullptr;
     lv_obj_t *introducersListLabel = nullptr;
+    lv_obj_t *introductionRequestedLabel = nullptr;
+    lv_obj_t *requestIntroductionButton = nullptr;
+    lv_obj_t *requestIntroductionLabel = nullptr;
+    void createIntroductionPanel(); // resourceDetailsIntroductions.cpp
+    void updateIntroductionPanel(bool blocked);
     lv_obj_t *maintenancePanel = nullptr;
     lv_obj_t *maintenanceIntroducersLabel = nullptr;
     lv_obj_t *healthPanel = nullptr;

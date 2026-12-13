@@ -219,6 +219,70 @@ If you may manage the maintenance, the red card of a fault has the button **Als 
 
 If somebody else was faster, for example by finishing the same maintenance, the reader says so and shows the current status.
 
+## Ask for an introduction
+
+If you are not introduced to a resource, its details name the introducers and offer **Einweisung anfragen** (Request introduction). You need a Touch reader with firmware 2.22.0 or later.
+
+> **No button?** With the [machine list visibility](settings/overview.md#machine-list-visibility) **Only people introduced to a machine** (the default of new installations), the reader offers people without an introduction neither **Einweisung anfragen** nor the documentation, as on the web. With **Everyone with Read Resources** both appear.
+
+1. Sign in with your card and tap the resource's name to open its details.
+2. Tap **Einweisung anfragen**. A message is already written; tap it to change it (up to 500 characters).
+3. Tap **Anfrage senden** (Send request).
+
+![Details of a machine with the introducers and the button that asks for an introduction](../../_media/attractap/introduction-request.png)
+
+Your message goes to all introducers of the resource, into the same conversation that [asking in the web app](resources/introductions.md#asking-for-an-introduction) uses. They are notified, and you find their answers in Attraccess under **Messages**. The details then show when you last asked, and the button changes to **Erneut anfragen** (Ask again).
+
+If the request was not sent, the reader says so and keeps your text for **Nochmal** (Try again). After several requests in a short time, wait about a minute. If the resource has no introducer, the details say so; please contact the team.
+
+## Read the documentation
+
+If a resource has [documentation](resources/documentation.md), its details show **Anleitung** (Documentation) beside **Problem melden**, also without an introduction, during maintenance and while a session runs.
+
+- The documentation is split into chapters at its headings. Pick one under **Inhalt** (Contents), or read on with **Weiter** (Next) at the end of a chapter.
+- Pictures appear in the text once they are loaded. Tap a picture, or the description of one the reader cannot show, to open the documentation on your phone.
+- **Aufs Handy** (On the phone) shows a QR code for the page in Attraccess. Tapping a link in the text shows a QR code for that link. If the resource has a link instead of a text, you always get its QR code (for addresses over 200 characters, the one of the page in Attraccess).
+- A very long text ends with **Auf dem Handy weiterlesen** (Keep reading on the phone).
+
+![A chapter of the documentation with a safety note and the buttons Contents and Next](../../_media/attractap/documentation-chapter.png)
+
+While you read you stay signed in for **2 minutes** after the last touch. The reader warns you 15 seconds before it signs you out.
+
+## Give introductions at the reader
+
+[Introducers](resources/introductions.md#roles) of a resource or of one of its groups, and users with **Manage Resource Access**, find two tiles under **Verwalten** (Manage) in the details of a resource. They are offered on resources and on groups you may give introductions for, and they need firmware 2.22.0 or later.
+
+### Introduce one person by card
+
+1. Tap **Verwalten**, then **Einweisung geben** (Give introduction).
+2. Have the person tap their card. You stay signed in.
+3. Check the name on the screen and choose what the introduction is for: only this resource, or one of its groups (the reader offers up to 8).
+4. Tap **Einweisung geben**.
+
+![The person's name and the choice between the machine and its group](../../_media/attractap/introduction-give.png)
+
+The reader confirms with **Eingewiesen** (Introduced). Tap **Nächste Person** (Next person) to go on. Until you confirm, nothing is saved; **Andere Karte** (Other card) starts over. Without a card, the screen closes after 60 seconds.
+
+The reader refuses an unknown or blocked card and your own card. A [UID-only card](attractap/rfid-cards.md#uid-only-cards-insecure) works only while an administrator allows such cards. If the person is already introduced, the reader says so and changes nothing.
+
+### Introduce several people one after the other
+
+A mass introduction gives the introduction to everybody who taps their card or joins with their phone during the next 15 minutes.
+
+1. Tap **Verwalten**, then **Sammeleinweisung** (Mass introduction).
+2. Choose the resource or one of its groups and tap **Starten** (Start). **You are signed out**, so nobody can use the reader in your name.
+3. Everybody taps their card, one after the other. The reader names each person it introduced. With the phone, people scan the QR code, sign in to Attraccess and enter the six-digit number beside the code; it changes every 15 seconds.
+4. Tap **Beenden** (End). This ends the mass introduction everywhere, also for the QR code. The reader lists who took part; the list closes after 30 seconds.
+
+![The running mass introduction with QR code, six-digit number and the prompt for the next card](../../_media/attractap/mass-introduction.png)
+
+> [!WARNING]
+> Anybody who taps a card while the mass introduction runs is introduced without a further question, and so is anybody who scans the code and enters the number from the screen. Stay at the reader, and end it when everybody is done.
+
+A machine session that is running at the same time goes on, and its user can end it as usual afterwards. The mass introduction also ends after 15 minutes, when you are no longer allowed to give introductions, and when the reader loses its connection to the server. If you start another one for the same resource or group yourself, it replaces your running one; another introducer's goes on.
+
+If the screen shows no QR code, Attraccess does not know its own web address; an administrator enters it as the **Application URL** in the [settings](settings/overview.md). Cards work without it.
+
 ## Session duration and extending
 
 On a machine that [requires a duration estimate](resources/creating-resources.md#max-session-time-and-duration-estimate), touch readers with firmware that supports it (the capability **sessionDuration**) open a full-screen input after the project selection and before the start request, so before any forms. Set hours and minutes with the steppers or use a quick pick. The screen shows the max session time, if the machine has one, and does not accept more. It also says that the machine stops automatically after this time at the latest. **Cancel** aborts the start. The same applies to takeover and to a supervised start.
@@ -282,7 +346,7 @@ The available action depends on your access and the resource's current status. Y
 
 | Display label                 | What to do                                                                                                                                     |
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Einweisung** (Introduction) | You need an introduction before you can use this resource. Open its details for guidance and contact an authorized introducer.                 |
+| **Einweisung** (Introduction) | You need an introduction before you can use this resource. Open its details to [ask for one](#ask-for-an-introduction).                        |
 | **Belegt** (Occupied)         | Someone else is using the machine. Wait until they finish.                                                                                     |
 | **Übernehmen** (Take over)    | Taking over the current usage is allowed. Tap to open the details, then choose the takeover action there.                                      |
 | **Gesperrt** (Blocked)        | The resource is unavailable to you because of maintenance or a reported problem. Contact the resource maintainer or resource manager for help. |

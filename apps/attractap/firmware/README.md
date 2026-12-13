@@ -1106,20 +1106,22 @@ maintenance drawer and touch timeouts behave as with a finger. Touch commands
 reply after LVGL has processed the whole gesture. Coordinates are display
 pixels (480 x 480, origin top left as shown on screen).
 
-| Topic                     | Payload (besides `authCode`)                                                                          | Reply                                                                                                 |
-| ------------------------- | ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `ui.widgets.get`          | —                                                                                                     | `{"screen","width","height","widgets":[...]}`                                                         |
-| `ui.widgets.tap`          | `text`, optional `match` (`exact`/`contains`), `index` (default 0), `holdMs` (default 60)             | `{"success":true,"widget":{...}}`                                                                     |
-| `ui.touch.tap`            | `x`, `y`, optional `holdMs` (1-60000, default 60)                                                     | `{"success":true}`                                                                                    |
-| `ui.touch.press`          | `x`, `y`, optional `holdMs`; without it the finger stays down until `ui.touch.release` (at most 60 s) | `{"success":true}` once pressed or, with `holdMs`, released                                           |
-| `ui.touch.release`        | —                                                                                                     | `{"success":true}`                                                                                    |
-| `ui.touch.swipe`          | `x1`, `y1`, `x2`, `y2`, optional `durationMs` (1-10000, default 300)                                  | `{"success":true}`                                                                                    |
-| `ui.screenshot.get`       | —                                                                                                     | header, data lines and end line (below)                                                               |
-| `system.heap.get`         | —                                                                                                     | `{"internalFree","internalLargest","internalMinFree","windowMinFree","windowMinLargest","psramFree"}` |
-| `system.heap.reset`       | —                                                                                                     | same as `system.heap.get`, then restarts the `window*` high-water marks                               |
-| `ui.touch.controller.get` | — (GT911 displays only)                                                                               | `{"reads","failures"}`: GT911 register reads since boot                                               |
+| Topic                     | Payload (besides `authCode`)                                                                          | Reply                                                                                                                                        |
+| ------------------------- | ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ui.widgets.get`          | —                                                                                                     | `{"screen","width","height","widgets":[...]}`                                                                                                |
+| `ui.widgets.tap`          | `text`, optional `match` (`exact`/`contains`), `index` (default 0), `holdMs` (default 60)             | `{"success":true,"widget":{...}}`                                                                                                            |
+| `ui.touch.tap`            | `x`, `y`, optional `holdMs` (1-60000, default 60)                                                     | `{"success":true}`                                                                                                                           |
+| `ui.touch.press`          | `x`, `y`, optional `holdMs`; without it the finger stays down until `ui.touch.release` (at most 60 s) | `{"success":true}` once pressed or, with `holdMs`, released                                                                                  |
+| `ui.touch.release`        | —                                                                                                     | `{"success":true}`                                                                                                                           |
+| `ui.touch.swipe`          | `x1`, `y1`, `x2`, `y2`, optional `durationMs` (1-10000, default 300)                                  | `{"success":true}`                                                                                                                           |
+| `ui.screenshot.get`       | —                                                                                                     | header, data lines and end line (below)                                                                                                      |
+| `system.heap.get`         | —                                                                                                     | `{"internalFree","internalLargest","internalMinFree","windowMinFree","windowMinLargest","psramFree","lvglFree","lvglLargest","lvglMaxUsed"}` |
+| `system.heap.reset`       | —                                                                                                     | same as `system.heap.get`, then restarts the `window*` high-water marks                                                                      |
+| `ui.touch.controller.get` | — (GT911 displays only)                                                                               | `{"reads","failures"}`: GT911 register reads since boot                                                                                      |
 
-`system.heap.*` report the internal (8-bit capable) heap in bytes.
+`system.heap.*` report the internal (8-bit capable) heap in bytes, the free PSRAM
+(`psramFree`), and LVGL's own memory pool: free bytes, the largest free block and
+the most ever used (`lvglFree`, `lvglLargest`, `lvglMaxUsed`).
 `internalMinFree` is ESP-IDF's lowest free size since boot. ESP-IDF keeps no
 minimum for the largest free block, so a 50 ms sampler task (started by the
 first `system.heap.*` command) tracks `windowMinFree` and `windowMinLargest`

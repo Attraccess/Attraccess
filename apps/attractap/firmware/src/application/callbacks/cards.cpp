@@ -100,6 +100,10 @@ void Application::setupCardCallbacks()
       [this](const API::MassIntroductionResult &result) {
         this->massIntroduction.onResult(result);
       });
+  this->api.setMassIntroductionUpdateCallback(
+      [this](const API::MassIntroductionUpdate &update) {
+        this->massIntroduction.onUpdate(update);
+      });
   this->api.setMassIntroductionEndCallback(
       [this](const API::MassIntroductionEnd &end) {
         this->massIntroduction.onEnd(end);
@@ -190,6 +194,11 @@ void Application::setupNfcCallbacks()
 #endif
 
 #ifdef HAS_LVGL_DISPLAY
+    // The introducer stays signed in while somebody else's card is tapped.
+    if (this->introduction.wantsCard()) {
+      this->introduction.onCard(uid, uidLength);
+      return;
+    }
     if (this->state == APPLICATION_STATE_LOCKED || this->state == APPLICATION_STATE_RESOURCE_LIST)
 #else
     if (this->state == APPLICATION_STATE_WAIT_FOR_CARD)

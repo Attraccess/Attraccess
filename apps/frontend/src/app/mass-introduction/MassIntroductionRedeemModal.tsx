@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { Description } from '@heroui/react';
+import { MASS_INTRODUCTION_PARAM, massIntroductionPath } from '@attraccess/shared';
 import { StatusDialog, useTranslations } from '@attraccess/plugins-frontend-ui';
 import {
   ApiError,
@@ -17,21 +18,12 @@ import { getApiErrorMessage } from '../../utils/apiError';
 import en from './en.json';
 import de from './de.json';
 
-/** Query parameter naming the session in the QR code. Not a secret: joining needs the shown code. */
-export const MASS_INTRODUCTION_PARAM = 'massIntroduction';
-
 const CODE_LENGTH = 6;
 
-/**
- * Where a session's QR code points: the resource's details page, or the resource overview for a
- * group (its page is an editor for managers). Signed-out participants log in there first.
- */
+/** Where a session's QR code points. Signed-out participants log in there first. */
 export function massIntroductionUrl(session: Pick<MassIntroductionSessionDto, 'publicId' | 'target'>): string {
-  const url = new URL(window.location.origin);
-  url.pathname =
-    session.target.type === MassIntroductionTargetType.RESOURCE ? `/resources/${session.target.id}` : '/resources';
-  url.searchParams.set(MASS_INTRODUCTION_PARAM, session.publicId);
-  return url.toString();
+  const resourceId = session.target.type === MassIntroductionTargetType.RESOURCE ? session.target.id : null;
+  return `${window.location.origin}${massIntroductionPath(resourceId, session.publicId)}`;
 }
 
 type DialogState =
