@@ -41,7 +41,9 @@ export function LicenseServer() {
   const formatDate = useDateTimeFormatter({ showTime: true });
   /** The translated reason of the last error; the API's English detail is only shown next to it. */
   const errorText = (next: LicenseServerStatusDto) =>
-    next.lastErrorCode ? t(`errorCode.${next.lastErrorCode}`) : (next.lastError ?? undefined);
+    next.lastErrorCode && next.lastErrorCode in en.errorCode
+      ? t(`errorCode.${next.lastErrorCode}`)
+      : (next.lastError ?? undefined);
   const {
     data: status,
     isLoading,
@@ -121,7 +123,7 @@ export function LicenseServer() {
                 title={status.lastErrorAt ? t('lastErrorAt', { date: formatDate(status.lastErrorAt) }) : t('lastError')}
               >
                 {errorText(status)}
-                {status.lastErrorCode && (
+                {status.lastErrorCode && status.lastErrorCode in en.errorCode && (
                   <span className="mt-1 block break-all font-mono text-xs text-muted">{status.lastError}</span>
                 )}
               </StatusAlert>

@@ -105,7 +105,14 @@ export function syncHarness() {
     });
     const service = new LicenseServerSyncService(
       config,
-      { getUrl: async () => appUrl.value, getManagedLicenseKeyState: async () => managed.state } as never,
+      {
+        // Another API node may have just saved the URL: the sync must read it past this node's settings cache.
+        getUrl: async () => {
+          throw new Error('The sync must read the URL with getStoredUrl');
+        },
+        getStoredUrl: async () => appUrl.value,
+        getManagedLicenseKeyState: async () => managed.state,
+      } as never,
       client as never,
       new LicenseServerStateService(store as never),
       managedKeys as never,

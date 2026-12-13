@@ -37,6 +37,18 @@ describe('LicenseExpiryService', () => {
     expect(events.emit).toHaveBeenCalledWith(LICENSE_KEY_CHANGED_EVENT, 'expired');
   });
 
+  it('does not announce an expiry while Licenso still accepts the key, when its timer fires early', async () => {
+    keys = [{ expiresAt: at(60_000) }];
+    // The wall clock is slewed back by 600 ms during the wait: the timer fires inside the key's last accepted second.
+    let lag = 0;
+    await service.schedule(() => Date.now() - lag);
+    lag = 600;
+    await jest.advanceTimersByTimeAsync(61_000);
+    expect(events.emit).not.toHaveBeenCalled();
+    await jest.advanceTimersByTimeAsync(600);
+    expect(events.emit).toHaveBeenCalledTimes(1);
+  });
+
   it('reschedules after a key change and drops the old timer', async () => {
     keys = [{ expiresAt: at(60_000) }];
     await service.schedule();
@@ -58,7 +70,8 @@ describe('LicenseExpiryService', () => {
   });
 
   it('schedules nothing without a future expiry, and nothing after shutdown', async () => {
-    keys = [{ expiresAt: at(-5) }, {}];
+    // Expired more than a second ago: Licenso refuses it already, so there is nothing left to announce.
+    keys = [{ expiresAt: at(-1_500) }, {}];
     await service.schedule();
     expect(jest.getTimerCount()).toBe(0);
     keys = [{ expiresAt: at(1_000) }];

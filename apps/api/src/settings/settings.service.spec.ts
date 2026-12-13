@@ -34,6 +34,7 @@ describe('SettingsService', () => {
     getSecretSetting: jest.Mock;
     setPlainSetting: jest.Mock;
     setSecretSetting: jest.Mock;
+    forget: jest.Mock;
   };
   let smtpSettings: { getSettings: jest.Mock };
   let accounts: { countAccounts: jest.Mock; countVerifiedAccounts: jest.Mock };
@@ -46,6 +47,7 @@ describe('SettingsService', () => {
       getSecretSetting: jest.fn().mockResolvedValue({ configured: false, value: null }),
       setPlainSetting: jest.fn().mockResolvedValue(undefined),
       setSecretSetting: jest.fn().mockResolvedValue(undefined),
+      forget: jest.fn(),
     };
     smtpSettings = { getSettings: jest.fn() };
     accounts = { countAccounts: jest.fn(), countVerifiedAccounts: jest.fn() };
@@ -75,6 +77,14 @@ describe('SettingsService', () => {
     expect(store.setPlainSetting).toHaveBeenCalledWith(APP_PARENT, APP_KEYS.publicInternetUrl, null);
     expect(store.setSecretSetting).toHaveBeenCalledWith(APP_PARENT, APP_KEYS.licenseKey, null);
     expect(store.setSecretSetting).toHaveBeenCalledWith(APP_PARENT, APP_KEYS.licenseKeys, null);
+  });
+
+  it('reads the stored URL past the cache, so a URL another API node saved is seen at once', async () => {
+    store.getPlainSetting.mockImplementation(async (_parent, key) =>
+      key === APP_KEYS.url && store.forget.mock.calls.length > 0 ? 'https://new.example' : 'https://cached.example',
+    );
+    await expect(service.getStoredUrl()).resolves.toBe('https://new.example');
+    expect(store.forget).toHaveBeenCalledWith(APP_PARENT, APP_KEYS.url);
   });
 
   it('announces a changed application URL, and nothing when the URL stays the same', async () => {

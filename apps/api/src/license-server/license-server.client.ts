@@ -136,7 +136,10 @@ export class LicenseServerClient {
     }).catch((error: unknown) => {
       throw signal.aborted ? error : unreachable(error);
     });
-    if (!response.ok) throw new LicenseServerHttpError(response.status, `HTTP ${response.status}`);
+    if (!response.ok) {
+      await response.body?.cancel().catch(() => undefined);
+      throw new LicenseServerHttpError(response.status, `HTTP ${response.status}`);
+    }
     const contentType = response.headers.get('content-type') ?? '';
     if (!response.body || !/^text\/event-stream\b/i.test(contentType.trim())) {
       // A proxy's error page or a captive portal, not the license server.

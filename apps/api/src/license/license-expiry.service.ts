@@ -62,7 +62,7 @@ export class LicenseExpiryService implements OnApplicationBootstrap, OnApplicati
     }
     // A newer schedule (or the shutdown) took over while the keys were read.
     if (this.stopped || generation !== this.generation) return;
-    const upcoming = expiries.filter((time) => time > now());
+    const upcoming = expiries.filter((time) => time + EXPIRY_GRACE_MS > now());
     if (upcoming.length === 0) return;
     const earliest = Math.min(...upcoming);
     const wait = Math.min(earliest - now() + EXPIRY_GRACE_MS, MAX_EXPIRY_TIMER_MS);
@@ -72,7 +72,8 @@ export class LicenseExpiryService implements OnApplicationBootstrap, OnApplicati
 
   private fire(earliest: number, now: () => number): void {
     this.timer = null;
-    if (now() >= earliest) {
+    // Licenso refuses a key only once its expiry second is over; a timer that fired early must not report it yet.
+    if (now() >= earliest + EXPIRY_GRACE_MS) {
       this.logger.log('A license key expired; re-evaluating the license.');
       // The listeners (this one included) reschedule for the next expiry. Every API node notices the expiry itself, so
       // it is not passed on to the others.

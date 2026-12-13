@@ -370,7 +370,7 @@ export class LicenseServerSyncService implements OnApplicationBootstrap, OnAppli
 
   private async register(serverUrl: string, stillLeading: () => void): Promise<LicenseServerCredentials> {
     const response = await this.client.register(serverUrl, {
-      url: (await this.settings.getUrl()) || null,
+      url: (await this.settings.getStoredUrl()) || null,
       version: resolveAppVersion(),
       protocolVersion: LICENSE_SERVER_PROTOCOL_VERSION,
     });
@@ -385,7 +385,7 @@ export class LicenseServerSyncService implements OnApplicationBootstrap, OnAppli
   /** Fetches and applies the key list. Returns why a list was refused, or null. */
   private async sync(serverUrl: string, credentials: LicenseServerCredentials, term: number): Promise<string | null> {
     const response = await this.client.sync(serverUrl, credentials, {
-      url: (await this.settings.getUrl()) || null,
+      url: (await this.settings.getStoredUrl()) || null,
       version: resolveAppVersion(),
       knownKeyListVersion: await this.managedKeys.knownVersion(credentials.instanceId),
     });

@@ -147,6 +147,12 @@ export class SettingsService {
     return this.settingsStore.getPlainSetting(APP_PARENT, APP_KEYS.url);
   }
 
+  /** The URL as stored now, past this node's cache: another API node may have changed it a moment ago. */
+  async getStoredUrl(): Promise<string | null> {
+    this.settingsStore.forget(APP_PARENT, APP_KEYS.url);
+    return this.getUrl();
+  }
+
   async getPublicInternetUrl(): Promise<string | null> {
     return this.settingsStore.getPlainSetting(APP_PARENT, APP_KEYS.publicInternetUrl);
   }
