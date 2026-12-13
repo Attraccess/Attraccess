@@ -4,7 +4,7 @@ import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import { FlowRepairProblemCode as Code, type FlowRepairProblemDto } from '@attraccess/react-query-client';
 import de from './de.json';
 import en from './en.json';
-import { repairProblemText } from './repairProblemText';
+import { problemMessage, repairProblemText } from './repairProblemText';
 
 const DETAILS: Record<Code, FlowRepairProblemDto['details'][]> = {
   [Code.AMBIGUOUS_NAME]: [
@@ -21,9 +21,14 @@ const DETAILS: Record<Code, FlowRepairProblemDto['details'][]> = {
   [Code.OLD_NODE_TYPE]: [{ replacement: 'output.device.control' }, { replacement: null }],
   [Code.UNKNOWN_NODE_TYPE]: [{}],
   [Code.WRONG_FLOW_KIND]: [{ scope: 'global' }, { scope: 'resource' }],
-  [Code.UNKNOWN_DEVICE]: [{ provider: 'matter', deviceId: 'lamp' }],
+  [Code.UNKNOWN_DEVICE]: [{ provider: 'matter', providerName: 'Matter', deviceId: 'lamp' }],
   [Code.OLD_FILE_VERSION]: [{ version: 1 }, { version: null }],
-  [Code.NOT_A_FLOW]: [{ message: 'The text is not valid JSON' }],
+  [Code.NOT_A_FLOW]: [
+    { message: 'edges: expected array' },
+    { message: 'x', reason: 'not_json' },
+    { message: 'x', reason: 'no_nodes' },
+    { message: 'x', reason: 'newer_version' },
+  ],
   [Code.BROKEN_CONNECTION]: [{ edgeId: 'e', source: 'a', sourceHandle: 'x', target: 'b', targetHandle: null }],
 };
 
@@ -41,6 +46,7 @@ function texts(language: object, code: Code, details: FlowRepairProblemDto['deta
   const { result } = renderHook(() => useTranslations({ en: language, de: language } as never));
   return repairProblemText(problem(code, details), {
     t: result.current.t,
+    language: 'en',
     nodeTypeName: (type) => `name of ${type}`,
     nodeName: (id) => (id === 'a' ? 'Scale' : null),
   });
@@ -67,6 +73,17 @@ describe('repairProblemText', () => {
     expect(texts(en, Code.AMBIGUOUS_NAME, { name: 'temperature', first: '3:a', second: null }).why).toBe(
       '"temperature" can come from the node Scale (a) or from what started the flow, depending on the path the run took.',
     );
+  });
+
+  it('keeps what a program says in English out of the sentence, and takes a translation where there is one', () => {
+    const english = { message: 'Parse error on line 1' };
+    expect(texts(de, Code.BROKEN_TEMPLATE, english)).toMatchObject({ message: english.message });
+    expect(texts(de, Code.BROKEN_TEMPLATE, english).why).not.toContain('Parse');
+    const both = { details: { message: 'Select a device.', messageDe: 'Ein Gerät auswählen.' } } as never;
+    expect([problemMessage(both, 'en'), problemMessage(both, 'de')]).toEqual([
+      'Select a device.',
+      'Ein Gerät auswählen.',
+    ]);
   });
 
   it('names the node that replaces an old one', () => {

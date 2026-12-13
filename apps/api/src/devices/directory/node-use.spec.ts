@@ -6,6 +6,7 @@ const flow = {
   id: 1,
   name: 'Main flow',
   enabled: true,
+  stopped: false,
   scope: 'resource' as const,
   resourceId: 1,
   resourceName: 'Laser',

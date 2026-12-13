@@ -15,11 +15,13 @@
   "loadError": "The stopped flow could not be loaded.",
   "problems": {
     "title": "Problems",
+    "titleChecked": "Problems in the checked text",
     "none": "No problems found.",
     "general": "Whole flow",
     "id": "ID: {{id}}",
     "field": "Setting",
     "value": "Value",
+    "message": "Message",
     "showInJson": "Show in JSON",
     "fixLabel": "What to do:",
     "valueName": "a value",
@@ -79,7 +81,7 @@
       "fix": "Name each value the expression needs."
     },
     "broken_template": {
-      "why": "The expression cannot be read: {{message}}",
+      "why": "The expression cannot be read. Often a closing bracket or the end of a block is missing.",
       "fix": "Correct the expression."
     },
     "missing_mqtt_server": {
@@ -91,7 +93,7 @@
       "fix": "Use another PC, or remove the node."
     },
     "invalid_setting": {
-      "why": "A setting is missing or does not fit: {{message}}",
+      "why": "A setting is missing or does not fit.",
       "fix": "Correct the setting."
     },
     "old_node_type": {
@@ -115,7 +117,7 @@
       "fix": "Use another node, or build this part in a global flow."
     },
     "unknown_device": {
-      "why": "The device “{{deviceId}}” of “{{provider}}” is not known here.",
+      "why": "The device “{{deviceId}}” of “{{providerName}}” is not known here.",
       "fix": "Choose one of the devices of this Attraccess."
     },
     "old_file_version": {
@@ -127,8 +129,20 @@
       "fix": "Let an AI convert it. A flow in today’s form starts with \"version\": 2."
     },
     "not_a_flow": {
-      "why": "The text is not a flow: {{message}}",
+      "why": "The text is not a complete flow.",
       "fix": "Use a flow file exported from Attraccess, or the complete answer of the AI."
+    },
+    "not_a_flow_not_json": {
+      "why": "The text is not valid JSON. It may be cut off, or words of the AI stand inside it.",
+      "fix": "Use a flow file exported from Attraccess, or the complete answer of the AI."
+    },
+    "not_a_flow_no_nodes": {
+      "why": "The text has no list of nodes and connections.",
+      "fix": "Use a flow file exported from Attraccess, or the complete answer of the AI."
+    },
+    "not_a_flow_newer_version": {
+      "why": "The flow was written by a later version of Attraccess than this one.",
+      "fix": "Update Attraccess, or let an AI rewrite the flow for this version."
     },
     "broken_connection": {
       "why": "The connection from {{source}} to {{target}} does not fit: a node, an output or an input is missing.",
@@ -139,7 +153,8 @@
     "title": "Flow as JSON",
     "copy": "Copy JSON",
     "copied": "JSON copied",
-    "copiedDescription": "The flow is in the clipboard."
+    "copiedDescription": "The flow is in the clipboard.",
+    "masked": "Passwords and other login data are shown as [redacted]. Enter them again before you use the text."
   },
   "copyFailed": {
     "title": "Not copied",
@@ -179,7 +194,13 @@
   "banner": {
     "title": "This flow is stopped until you save",
     "description": "The repaired flow on the canvas is not saved yet.",
-    "back": "Back to the repair"
+    "back": "Back to the repair",
+    "confirm": {
+      "title": "Go back to the repair?",
+      "message": "The changes made on the canvas are lost. The pasted text stays.",
+      "confirm": "Go back",
+      "cancel": "Keep editing"
+    }
   },
   "discard": {
     "label": "Discard and start empty",

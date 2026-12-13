@@ -104,16 +104,22 @@ describe('StoppedFlowRepair', () => {
 
   it('shows a repaired flow on the canvas with its node IDs', async () => {
     const user = show();
-    await checkAnswer(user, { canvas, problems: [] });
+    await checkAnswer(user, { canvas, document, problems: [] });
     await waitFor(() => expect(onShowOnCanvas).toHaveBeenCalledOnce());
     expect(onShowOnCanvas.mock.lastCall?.[0]).toMatchObject({ canvas, problems: [] });
   });
 
   it('lists what is still wrong in the answer, and goes back to the original', async () => {
     const user = show();
-    await checkAnswer(user, { canvas, problems: [problem({ code: 'unknown_node_type', details: {} } as never)] });
+    await checkAnswer(user, {
+      canvas,
+      document,
+      problems: [problem({ code: 'unknown_node_type', details: {} } as never)],
+    });
     expect(await screen.findByText(/1 problem is left/)).toBeInTheDocument();
-    expect(screen.getByText(/does not know this type of node/)).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Problems in the checked text' })).toHaveTextContent(
+      'does not know this type of node',
+    );
     expect(screen.queryByRole('button', { name: 'Show on the canvas' })).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Show the original again' }));
     expect(screen.queryByText(/does not know this type of node/)).toBeNull();
@@ -122,7 +128,7 @@ describe('StoppedFlowRepair', () => {
   it('opens an answer with an unknown device on request, to choose another one there', async () => {
     const user = show();
     const details = { provider: 'matter', deviceId: 'lamp' };
-    await checkAnswer(user, { canvas, problems: [problem({ code: 'unknown_device', details } as never)] });
+    await checkAnswer(user, { canvas, document, problems: [problem({ code: 'unknown_device', details } as never)] });
     await user.click(await screen.findByRole('button', { name: 'Show on the canvas' }));
     expect(onShowOnCanvas).toHaveBeenCalledOnce();
   });

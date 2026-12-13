@@ -3,6 +3,7 @@ import type { FlowRepairProblemDto } from '@attraccess/react-query-client';
 
 interface Options {
   t: TFunction;
+  language: string;
   /** The name of a node type in the user's language. */
   nodeTypeName: (type: string) => string;
   /** The name of a node of the flow, null when it has none. */
@@ -17,6 +18,7 @@ function textKey({ code, details }: FlowRepairProblemDto): string {
   if (code === 'old_file_version' && details.version === null) return 'old_file_versionMissing';
   if (code === 'wrong_flow_kind')
     return details.scope === 'global' ? 'wrong_flow_kindGlobal' : 'wrong_flow_kindResource';
+  if (code === 'not_a_flow' && details.reason) return `not_a_flow_${details.reason}`;
   return code;
 }
 
@@ -57,9 +59,28 @@ function gapsOf({ code, details }: FlowRepairProblemDto, options: Options): Reco
 
 const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
+/** What the parser said about broken JSON helps to find the place; the other reasons say it all. */
+const hasOwnWords = ({ details }: FlowRepairProblemDto) => Boolean(details.reason) && details.reason !== 'not_json';
+
+export function problemMessage({ details }: FlowRepairProblemDto, language: string): string | null {
+  const message = (language === 'de' && details.messageDe) || details.message;
+  return message ? String(message) : null;
+}
+
+export interface RepairProblemText {
+  why: string;
+  fix: string;
+  /** What exactly is wrong, in English when there is no translation; null when `why` says it all. */
+  message: string | null;
+}
+
 /** Why the node is a problem and what would solve it, in the user's language. */
-export function repairProblemText(problem: FlowRepairProblemDto, options: Options): { why: string; fix: string } {
+export function repairProblemText(problem: FlowRepairProblemDto, options: Options): RepairProblemText {
   const key = `codes.${textKey(problem)}`;
   const gaps = gapsOf(problem, options);
-  return { why: capitalized(options.t(`${key}.why`, gaps)), fix: options.t(`${key}.fix`, gaps) };
+  return {
+    why: capitalized(options.t(`${key}.why`, gaps)),
+    fix: options.t(`${key}.fix`, gaps),
+    message: hasOwnWords(problem) ? null : problemMessage(problem, options.language),
+  };
 }

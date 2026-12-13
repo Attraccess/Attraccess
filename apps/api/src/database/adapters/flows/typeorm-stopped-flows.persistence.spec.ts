@@ -10,6 +10,7 @@ const stopped: StoppedFlowRecord = {
     { nodeId: 'a', nodeName: null, nodeType: 'x', field: null, expression: null, code: 'old_node_type', details: {} },
   ],
   receivers: [{ nodeId: 'in', name: ' Power off ' }],
+  deviceNodes: [],
 };
 const summary = { stoppedAt: stopped.stoppedAt, problemCount: 1 };
 

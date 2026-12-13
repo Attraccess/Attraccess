@@ -6,6 +6,7 @@ import { EncryptionService } from '../../../../encryption/encryption.service';
 import type { Conversion, FlowResult, World } from './convert-flows';
 import type { Encrypt } from './device-builder';
 import { LINK_IN, type Flow, type FlowEdge, type FlowNode } from './flows';
+import { deviceNodesOf } from './stopped-device-nodes';
 
 const logger = new Logger('DevicesInCore');
 
@@ -91,7 +92,7 @@ async function removeNodes(runner: QueryRunner, { old, removed }: FlowResult): P
   await runner.query(`DELETE FROM "resource_flow_node" WHERE "flowId" = $1 AND "id" = ANY($2)`, [old.id, nodeIds]);
 }
 
-async function stop(runner: QueryRunner, { old, problems }: FlowResult, encrypt: Encrypt): Promise<void> {
+async function stop(runner: QueryRunner, { old, nodes, problems }: FlowResult, encrypt: Encrypt): Promise<void> {
   const stopped: StoppedFlowRecord = {
     stoppedAt: new Date().toISOString(),
     canvas: encrypt(JSON.stringify({ nodes: old.nodes, edges: old.edges })),
@@ -99,6 +100,7 @@ async function stop(runner: QueryRunner, { old, problems }: FlowResult, encrypt:
     receivers: old.nodes
       .filter(({ type }) => type === LINK_IN)
       .map(({ id, data }) => ({ nodeId: id, name: String(data.name ?? '').trim() })),
+    deviceNodes: deviceNodesOf(nodes),
   };
   await runner.query(`UPDATE "flow" SET "stopped" = $1 WHERE "id" = $2`, [JSON.stringify(stopped), old.id]);
   await runner.query(`DELETE FROM "resource_flow_edge" WHERE "flowId" = $1`, [old.id]);

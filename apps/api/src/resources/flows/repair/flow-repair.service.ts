@@ -10,6 +10,7 @@ import { NamedFlowsService } from '../named-flows.service';
 import { ResourceFlowsService } from '../resource-flows.service';
 import { deviceEntry, type DeviceEntry } from './device-catalogue';
 import { textsOf } from './data-texts';
+import { formatted, maskedDocument } from './masked-document';
 import { nodeCatalogue } from './node-catalogue';
 import { repairPrompt } from './repair-prompt';
 
@@ -22,17 +23,6 @@ export interface FlowRepair {
   stoppedAt: string;
   document: string;
   problems: FlowRepairProblem[];
-}
-
-const formatted = (value: unknown) => JSON.stringify(value, null, 2);
-
-/** The text with every login masked; also for a text that is no JSON. */
-function maskedDocument(text: string): string {
-  try {
-    return formatted(redactFlowData(JSON.parse(text)));
-  } catch {
-    return redactFlowData(text) as string;
-  }
 }
 
 /** Shows what the update could not convert, and helps to write it anew. */

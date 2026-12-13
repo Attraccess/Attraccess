@@ -41,6 +41,9 @@ export class DeviceFlowDto {
   @ApiProperty()
   enabled!: boolean;
 
+  @ApiProperty({ description: 'It was stopped by an update and does not run until it is repaired' })
+  stopped!: boolean;
+
   @ApiProperty({ enum: ['resource', 'global'] })
   scope!: FlowScope;
 

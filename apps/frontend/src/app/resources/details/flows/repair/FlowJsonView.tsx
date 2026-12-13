@@ -5,6 +5,9 @@ import { useCopyToClipboard } from '../../../../../hooks/useCopyToClipboard';
 import { linesOfEntry } from './jsonLines';
 import { useFlowRepairTranslations } from './useFlowRepairTranslations';
 
+/** What the API puts in the place of login data. */
+const REDACTED = '[redacted]';
+
 interface Props {
   /** Formatted JSON, or a text that is none. */
   document: string;
@@ -46,6 +49,7 @@ export function FlowJsonView({ document, selectedNodeId }: Readonly<Props>) {
           {t('json.copy')}
         </Button>
       </div>
+      {document.includes(REDACTED) && <p className="text-sm text-muted">{t('json.masked')}</p>}
       <pre
         ref={boxRef}
         // The text scrolls, so the keyboard has to reach it.

@@ -15,11 +15,13 @@
   "loadError": "Der gestoppte Flow konnte nicht geladen werden.",
   "problems": {
     "title": "Probleme",
+    "titleChecked": "Probleme im geprüften Text",
     "none": "Keine Probleme gefunden.",
     "general": "Ganzer Flow",
     "id": "ID: {{id}}",
     "field": "Einstellung",
     "value": "Wert",
+    "message": "Meldung",
     "showInJson": "Im JSON zeigen",
     "fixLabel": "Was zu tun ist:",
     "valueName": "ein Wert",
@@ -79,7 +81,7 @@
       "fix": "Jeden Wert nennen, den der Ausdruck braucht."
     },
     "broken_template": {
-      "why": "Der Ausdruck ist nicht lesbar: {{message}}",
+      "why": "Der Ausdruck ist nicht lesbar. Oft fehlt eine schließende Klammer oder das Ende eines Blocks.",
       "fix": "Den Ausdruck korrigieren."
     },
     "missing_mqtt_server": {
@@ -91,7 +93,7 @@
       "fix": "Einen anderen PC nutzen oder den Knoten entfernen."
     },
     "invalid_setting": {
-      "why": "Eine Einstellung fehlt oder passt nicht: {{message}}",
+      "why": "Eine Einstellung fehlt oder passt nicht.",
       "fix": "Die Einstellung korrigieren."
     },
     "old_node_type": {
@@ -115,7 +117,7 @@
       "fix": "Einen anderen Knoten nutzen oder diesen Teil in einem globalen Flow bauen."
     },
     "unknown_device": {
-      "why": "Das Gerät „{{deviceId}}“ von „{{provider}}“ ist hier nicht bekannt.",
+      "why": "Das Gerät „{{deviceId}}“ von „{{providerName}}“ ist hier nicht bekannt.",
       "fix": "Eines der Geräte dieses Attraccess auswählen."
     },
     "old_file_version": {
@@ -127,8 +129,20 @@
       "fix": "Den Flow von einer KI umwandeln lassen. Ein Flow in heutiger Form beginnt mit \"version\": 2."
     },
     "not_a_flow": {
-      "why": "Der Text ist kein Flow: {{message}}",
+      "why": "Der Text ist kein vollständiger Flow.",
       "fix": "Eine aus Attraccess exportierte Flow-Datei oder die vollständige Antwort der KI nutzen."
+    },
+    "not_a_flow_not_json": {
+      "why": "Der Text ist kein gültiges JSON. Vielleicht ist er abgeschnitten, oder Worte der KI stehen darin.",
+      "fix": "Eine aus Attraccess exportierte Flow-Datei oder die vollständige Antwort der KI nutzen."
+    },
+    "not_a_flow_no_nodes": {
+      "why": "Im Text fehlt die Liste der Knoten und Verbindungen.",
+      "fix": "Eine aus Attraccess exportierte Flow-Datei oder die vollständige Antwort der KI nutzen."
+    },
+    "not_a_flow_newer_version": {
+      "why": "Der Flow stammt aus einer neueren Version von Attraccess als dieser.",
+      "fix": "Attraccess aktualisieren oder den Flow von einer KI für diese Version umschreiben lassen."
     },
     "broken_connection": {
       "why": "Die Verbindung von {{source}} zu {{target}} passt nicht: Ein Knoten, ein Ausgang oder ein Eingang fehlt.",
@@ -139,7 +153,8 @@
     "title": "Flow als JSON",
     "copy": "JSON kopieren",
     "copied": "JSON kopiert",
-    "copiedDescription": "Der Flow ist in der Zwischenablage."
+    "copiedDescription": "Der Flow ist in der Zwischenablage.",
+    "masked": "Passwörter und andere Zugangsdaten stehen hier als [redacted]. Tragen Sie sie wieder ein, bevor Sie den Text nutzen."
   },
   "copyFailed": {
     "title": "Nicht kopiert",
@@ -179,7 +194,13 @@
   "banner": {
     "title": "Dieser Flow ist gestoppt, bis er gespeichert wird",
     "description": "Der reparierte Flow auf der Arbeitsfläche ist noch nicht gespeichert.",
-    "back": "Zurück zur Reparatur"
+    "back": "Zurück zur Reparatur",
+    "confirm": {
+      "title": "Zurück zur Reparatur?",
+      "message": "Die Änderungen auf der Arbeitsfläche gehen verloren. Der eingefügte Text bleibt.",
+      "confirm": "Zurückgehen",
+      "cancel": "Weiter bearbeiten"
+    }
   },
   "discard": {
     "label": "Verwerfen und leer beginnen",

@@ -20,7 +20,9 @@ export class ResourceDevicesService {
   ) {}
 
   async list(resourceId: number): Promise<ResourceDevicesDto> {
-    const uses = (await this.flows.findDeviceNodes({ resourceId })).map(useOf);
+    // A stopped flow does nothing with its devices; the page says that it is stopped.
+    const nodes = (await this.flows.findDeviceNodes({ resourceId })).filter(({ flow }) => !flow.stopped);
+    const uses = nodes.map(useOf);
     const used = await Promise.all(
       usesByDevice(uses).map(async (entry) => ({ ...entry, found: await this.lookup.find(entry.device) })),
     );

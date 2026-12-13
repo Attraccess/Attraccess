@@ -55,7 +55,11 @@ describe('readFlowDocument', () => {
 
   it('does not guess what a later version means', () => {
     expect(codes({ version: 3, nodes: [], edges: [] })).toEqual([
-      { code: 'not_a_flow', message: 'This file has version 3. This Attraccess only knows version 2.' },
+      {
+        code: 'not_a_flow',
+        message: 'This file has version 3. This Attraccess only knows version 2.',
+        reason: 'newer_version',
+      },
     ]);
   });
 
@@ -68,7 +72,10 @@ describe('readFlowDocument', () => {
     const { canvas, problems } = read(text);
     expect(canvas).toBeNull();
     expect(problems).toEqual([
-      expect.objectContaining({ code: 'not_a_flow', details: { message: expect.stringMatching(message) } }),
+      expect.objectContaining({
+        code: 'not_a_flow',
+        details: { message: expect.stringMatching(message), reason: expect.any(String) },
+      }),
     ]);
   });
 

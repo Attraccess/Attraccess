@@ -102,6 +102,7 @@ vi.mock('@attraccess/react-query-client', () => ({
   UseGetResourceFlowKeyFn: ({ path }: { path: { flowId: number } }) => ['flow-details', path.flowId],
   useCustomDevicesGetAll: () => ({ data: state.customDevices, isLoading: false }),
   ResourceFlowNodeType: { LINK_OUT: 'link.out' },
+  FlowRepairProblemCode: { BROKEN_TEMPLATE: 'broken_template' },
   useSaveResourceFlowCanvas: (_mutationKey: unknown, options: typeof state.options) => {
     state.options = options;
     return { mutate: state.save };
@@ -596,8 +597,11 @@ it('repairs a stopped flow before it shows the canvas, keeps its node IDs and ca
   fireEvent.click(saveButton());
   expect(state.save).toHaveBeenCalledOnce();
 
+  // Kept, with what was pasted into it.
+  expect(screen.getByText('Show repaired flow')).not.toBeVisible();
   fireEvent.click(screen.getByText('banner.back'));
-  expect(screen.getByText('Show repaired flow')).toBeTruthy();
+  expect(screen.getByText('Show repaired flow')).toBeVisible();
+  expect(screen.queryByTestId('canvas')).toBeNull();
 });
 
 it('opens the repair for a rejected file, and loads the repaired file with IDs of its own', () => {

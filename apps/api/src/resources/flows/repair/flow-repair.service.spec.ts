@@ -43,6 +43,7 @@ const stopped: StoppedFlowRecord = {
     },
   ],
   receivers: [],
+  deviceNodes: [],
 };
 
 describe('FlowRepairService', () => {

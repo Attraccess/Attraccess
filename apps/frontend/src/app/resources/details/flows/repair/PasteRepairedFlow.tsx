@@ -4,7 +4,7 @@ import { Button, StatusAlert } from '@attraccess/plugins-frontend-ui';
 import type { ApiError } from '@attraccess/react-query-client';
 import { useToastMessage } from '../../../../../components/toastProvider';
 import type { FlowOwner } from '../flowOwner';
-import { canOpenOnCanvas, checkedDocument, type CheckedDocument } from './flowDocument';
+import { canOpenOnCanvas, type CheckedDocument } from './flowDocument';
 import { useCheckFlowDocument } from './flowRepairApi';
 import { useFlowRepairTranslations } from './useFlowRepairTranslations';
 
@@ -27,7 +27,7 @@ export function PasteRepairedFlow({ owner, checked, onChecked, onShowOnCanvas }:
   const check = async () => {
     setIsPending(true);
     try {
-      const result = checkedDocument(text, await checkDocument(text));
+      const result = await checkDocument(text);
       if (result.canvas && result.problems.length === 0) onShowOnCanvas(result);
       else onChecked(result);
     } catch (error) {

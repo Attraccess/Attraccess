@@ -1,36 +1,18 @@
-import {
-  FlowRepairProblemCode,
-  type FlowDocumentCanvasDto,
-  type FlowDocumentValidationDto,
-  type FlowRepairProblemDto,
-} from '@attraccess/react-query-client';
-import { FLOW_EXPORT_VERSION } from '../flowFile';
+import { FlowRepairProblemCode, type FlowDocumentValidationDto } from '@attraccess/react-query-client';
 
-/** A flow as text, and what is wrong with it. */
-export interface CheckedDocument {
-  document: string;
-  problems: FlowRepairProblemDto[];
-  /** The nodes and connections of the text; null when the text is not a flow. */
-  canvas: FlowDocumentCanvasDto | null;
-}
-
-const formatted = (value: unknown) => JSON.stringify(value, null, 2);
+/**
+ * A flow as text, what the API found wrong with it, and its nodes and connections; null when the text is not a flow.
+ * Login data is in the canvas only: the text is to be shown and copied.
+ */
+export type CheckedDocument = FlowDocumentValidationDto;
 
 /** Indented JSON, so each node starts on a line of its own; a text that is not JSON stays as it is. */
 export function formatDocument(text: string): string {
   try {
-    return formatted(JSON.parse(text));
+    return JSON.stringify(JSON.parse(text), null, 2);
   } catch {
     return text;
   }
-}
-
-/** The text a validation was made for, as the repair screen shows it: without the words an AI writes around the JSON. */
-export function checkedDocument(text: string, { canvas, problems }: FlowDocumentValidationDto): CheckedDocument {
-  if (!canvas) return { document: formatDocument(text), problems, canvas };
-  const isOld = problems.some(({ code }) => code === FlowRepairProblemCode.OLD_FILE_VERSION);
-  const document = formatted(isOld ? canvas : { version: FLOW_EXPORT_VERSION, ...canvas });
-  return { document, problems, canvas };
 }
 
 /** What can be put right in the editor of a node; everything else has to be solved in the text. */

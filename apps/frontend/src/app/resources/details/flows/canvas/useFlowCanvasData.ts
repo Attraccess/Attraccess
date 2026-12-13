@@ -2,12 +2,13 @@ import { useCallback, useEffect, useMemo } from 'react';
 import type { Edge, Node } from '@xyflow/react';
 import {
   FlowDocumentCanvasDto,
+  FlowRepairProblemCode,
   FlowRepairProblemDto,
   ResourceFlowEdgeDto,
   ResourceFlowNodeDto,
   useGetResourceFlow,
 } from '@attraccess/react-query-client';
-import { useTranslations, type TFunction } from '@attraccess/plugins-frontend-ui';
+import { useTranslations, useTranslationState, type TFunction } from '@attraccess/plugins-frontend-ui';
 import { usePtrStore } from '../../../../../stores/ptr.store';
 import { useToastMessage } from '../../../../../components/toastProvider';
 import { useFlowContext } from '../context/index';
@@ -24,13 +25,17 @@ import { connectedEdges } from './connectedEdges';
 import { withNewIds } from '../importFlowDocument';
 import type { CheckedDocument } from '../repair/flowDocument';
 import { useCheckFlowDocument } from '../repair/flowRepairApi';
+import { problemMessage } from '../repair/repairProblemText';
 import { useFlowRepairTranslations } from '../repair/useFlowRepairTranslations';
 
 /** A problem that is solved in the editor of its node, as the canvas marks it. */
-const nodeErrorOf = ({ nodeId, field, details, code }: FlowRepairProblemDto, t: TFunction) => ({
-  nodeId: nodeId ?? '',
-  field: field ?? 'data',
-  message: details.message ? String(details.message) : t(`codes.${code}.why`, details),
+const nodeErrorOf = (problem: FlowRepairProblemDto, t: TFunction, language: string) => ({
+  nodeId: problem.nodeId ?? '',
+  field: problem.field ?? 'data',
+  // A template is read by a program that speaks English only.
+  message:
+    (problem.code !== FlowRepairProblemCode.BROKEN_TEMPLATE && problemMessage(problem, language)) ||
+    t(`codes.${problem.code}.why`, problem.details),
 });
 
 /**
@@ -48,6 +53,7 @@ export function useFlowCanvasData({ onFileRejected }: { onFileRejected: (file: C
     en: nodesEnTranslations,
   });
   const { t: tRepair } = useFlowRepairTranslations();
+  const language = useTranslationState((state) => state.language);
   const { setPullToRefreshIsEnabled } = usePtrStore();
   const toast = useToastMessage();
 
@@ -106,7 +112,7 @@ export function useFlowCanvasData({ onFileRejected }: { onFileRejected: (file: C
     (canvas: FlowDocumentCanvasDto, problems: readonly FlowRepairProblemDto[]) => {
       setNodes(canvas.nodes as Node[]);
       setEdges(canvas.edges as Edge[]);
-      setValidationErrors(problems.map((problem) => nodeErrorOf(problem, tRepair)));
+      setValidationErrors(problems.map((problem) => nodeErrorOf(problem, tRepair, language)));
       const hasProblems = problems.length > 0;
       const show = hasProblems ? toast.warning : toast.success;
       show({
@@ -114,7 +120,7 @@ export function useFlowCanvasData({ onFileRejected }: { onFileRejected: (file: C
         description: tRepair(hasProblems ? 'shown.problems' : 'shown.description'),
       });
     },
-    [setNodes, setEdges, setValidationErrors, toast, tRepair],
+    [setNodes, setEdges, setValidationErrors, toast, tRepair, language],
   );
   const importCanvas = useCallback(
     (file: CheckedDocument) => {

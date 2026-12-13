@@ -112,7 +112,7 @@ describe('DevicesInCore1797200000000 (persistence)', () => {
     );
   const stoppedOf = async (flowId: number) =>
     (
-      await q<{ stopped: { canvas: string; problems: Row[]; receivers: Row[] } | null }>(
+      await q<{ stopped: { canvas: string; problems: Row[]; receivers: Row[]; deviceNodes: Row[] } | null }>(
         `SELECT "stopped" FROM "flow" WHERE "id" = $1`,
         [flowId],
       )
@@ -286,6 +286,13 @@ describe('DevicesInCore1797200000000 (persistence)', () => {
       },
     ]);
     expect(stopped?.receivers).toEqual([{ nodeId: 'in', name: 'Start' }]);
+    // The device it would use now, so nobody deletes it as unused. `bad` has an action, too.
+    const uses = { provider: 'custom', deviceId: (await devices())[0].id, parts: ['main'], label: expect.any(String) };
+    const type = 'output.device.control';
+    expect(stopped?.deviceNodes).toEqual([
+      { nodeId: 'ok', type, data: { ...uses, action: 'Publish_ON_to_a' } },
+      { nodeId: 'bad', type, data: { ...uses, action: 'POST_h_x' } },
+    ]);
     expect(JSON.parse(encryption.decrypt(stopped?.canvas ?? ''))).toEqual({
       nodes: nodes.map(([id, type, data], index) => ({ id, type, data, position: { x: index * 100, y: 1.5 } })),
       edges: [

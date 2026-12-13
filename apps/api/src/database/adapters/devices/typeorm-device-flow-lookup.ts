@@ -1,19 +1,35 @@
-import { ResourceFlowNode } from '@attraccess/database-entities';
+import { Flow, ResourceFlowNode } from '@attraccess/database-entities';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import type { Repository } from 'typeorm';
+import { IsNull, Not, type Repository } from 'typeorm';
 import { DEVICE_NODE_TYPES } from '../../../devices/flow/device-node-kind';
 import type { DeviceFlowLookup, SavedDeviceNode } from '../../../devices/directory/device-flow-lookup.port';
 
+type Query = Parameters<DeviceFlowLookup['findDeviceNodes']>[0];
+
+const flowOf = (flow: Flow, stopped: boolean): SavedDeviceNode['flow'] => ({
+  id: flow.id,
+  name: flow.name,
+  enabled: flow.enabled,
+  stopped,
+  scope: flow.scope,
+  resourceId: flow.resourceId,
+  resourceName: flow.resource?.name ?? null,
+});
+
 @Injectable()
 export class TypeOrmDeviceFlowLookup implements DeviceFlowLookup {
-  constructor(@InjectRepository(ResourceFlowNode) private readonly nodes: Repository<ResourceFlowNode>) {}
+  constructor(
+    @InjectRepository(ResourceFlowNode) private readonly nodes: Repository<ResourceFlowNode>,
+    @InjectRepository(Flow) private readonly flows: Repository<Flow>,
+  ) {}
 
-  async findDeviceNodes({
-    provider,
-    deviceId,
-    resourceId,
-  }: Parameters<DeviceFlowLookup['findDeviceNodes']>[0]): Promise<SavedDeviceNode[]> {
+  async findDeviceNodes(query: Query): Promise<SavedDeviceNode[]> {
+    const [saved, stopped] = await Promise.all([this.savedNodes(query), this.nodesOfStoppedFlows(query)]);
+    return [...saved, ...stopped].sort((a, b) => a.flow.id - b.flow.id);
+  }
+
+  private async savedNodes({ provider, deviceId, resourceId }: Query): Promise<SavedDeviceNode[]> {
     const query = this.nodes
       .createQueryBuilder('node')
       .innerJoin('node.flow', 'flow')
@@ -30,14 +46,22 @@ export class TypeOrmDeviceFlowLookup implements DeviceFlowLookup {
       id,
       type,
       data: data ?? {},
-      flow: {
-        id: flow.id,
-        name: flow.name,
-        enabled: flow.enabled,
-        scope: flow.scope,
-        resourceId: flow.resourceId,
-        resourceName: flow.resource?.name ?? null,
-      },
+      flow: flowOf(flow, false),
     }));
+  }
+
+  /** The rows of their nodes are gone; the flow still knows what it uses. */
+  private async nodesOfStoppedFlows({ provider, deviceId, resourceId }: Query): Promise<SavedDeviceNode[]> {
+    const flows = await this.flows.find({
+      where: { stopped: Not(IsNull()), ...(resourceId === undefined ? {} : { resourceId }) },
+      relations: { resource: true },
+    });
+    const isAsked = (data: Record<string, unknown>) =>
+      (provider === undefined || data.provider === provider) && (deviceId === undefined || data.deviceId === deviceId);
+    return flows.flatMap((flow) =>
+      (flow.stopped?.deviceNodes ?? [])
+        .filter(({ data }) => isAsked(data))
+        .map(({ nodeId, type, data }) => ({ id: nodeId, type, data, flow: flowOf(flow, true) })),
+    );
   }
 }

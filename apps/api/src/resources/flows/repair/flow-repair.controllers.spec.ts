@@ -28,7 +28,7 @@ describe('flow repair routes', () => {
     discard: jest.fn().mockResolvedValue(undefined),
     prompt: jest.fn().mockResolvedValue('Repair this'),
   };
-  const validator = { validate: jest.fn().mockResolvedValue({ canvas: null, problems: [] }) };
+  const validator = { validate: jest.fn().mockResolvedValue({ canvas: null, document: '', problems: [] }) };
   const visibility = {
     canSee: jest.fn().mockResolvedValue(false),
     filterVisible: jest.fn(async (_user: unknown, ids: number[]) => ids),

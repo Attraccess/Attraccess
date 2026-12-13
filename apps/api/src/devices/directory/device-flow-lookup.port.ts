@@ -9,6 +9,8 @@ export interface SavedDeviceNode {
     id: number;
     name: string;
     enabled: boolean;
+    /** It waits for its repair and does not run. */
+    stopped: boolean;
     scope: FlowScope;
     resourceId: number | null;
     resourceName: string | null;
@@ -17,7 +19,7 @@ export interface SavedDeviceNode {
 
 export interface DeviceFlowLookup {
   /**
-   * The device nodes of every flow that match, oldest flow first. Switched-off flows count; global ones count unless
+   * The device nodes of every flow that match, oldest flow first. Switched-off and stopped flows count; global ones count unless
    * `resourceId` narrows it down to the flows of one resource.
    */
   findDeviceNodes(query: { provider?: string; deviceId?: string; resourceId?: number }): Promise<SavedDeviceNode[]>;

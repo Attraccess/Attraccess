@@ -15,9 +15,9 @@ describe('TypeOrmDeviceFlowLookup (PostgreSQL)', () => {
   beforeAll(async () => {
     source = await createTestDataSource();
     const nodes = source.getRepository(ResourceFlowNode);
-    lookup = new TypeOrmDeviceFlowLookup(nodes);
-    const resources = source.getRepository(Resource);
     const flows = source.getRepository(Flow);
+    lookup = new TypeOrmDeviceFlowLookup(nodes, flows);
+    const resources = source.getRepository(Resource);
     const [laser, drill] = await resources.save([
       resources.create({ name: 'Laser', type: ResourceType.Machine }),
       resources.create({ name: 'Drill', type: ResourceType.Machine }),
@@ -71,6 +71,7 @@ describe('TypeOrmDeviceFlowLookup (PostgreSQL)', () => {
         id: laserFlowId,
         name: 'Main flow',
         enabled: true,
+        stopped: false,
         scope: 'resource',
         resourceId: laserId,
         resourceName: 'Laser',
@@ -80,5 +81,32 @@ describe('TypeOrmDeviceFlowLookup (PostgreSQL)', () => {
     expect(nodes[2].flow).toMatchObject({ scope: 'global', resourceId: null, resourceName: null });
     const [unset] = (await lookup.findDeviceNodes({ resourceId: laserId })).filter(({ id }) => id === 'new');
     expect(unset.data).toEqual({});
+  });
+
+  it('finds what a stopped flow used, until it is repaired', async () => {
+    const flows = source.getRepository(Flow);
+    const data = { provider: 'companion', deviceId: '7', parts: ['main'], action: 'lock' };
+    const stopped = { stoppedAt: '2026-12-01T10:00:00.000Z', canvas: '', problems: [], receivers: [] };
+    const { id } = await flows.save(
+      flows.create({
+        name: 'Night',
+        scope: 'resource',
+        resourceId: laserId,
+        stopped: { ...stopped, deviceNodes: [{ nodeId: 'old', type: control, data }] },
+      }),
+    );
+    const query = { provider: 'companion', deviceId: '7' };
+    expect((await lookup.findDeviceNodes(query)).at(-1)).toMatchObject({
+      id: 'old',
+      type: control,
+      data,
+      flow: { id, name: 'Night', stopped: true, resourceName: 'Laser' },
+    });
+    expect(await ids({ resourceId: laserId })).toContain('old');
+    expect(await ids({ provider: 'companion', deviceId: '8' })).toEqual(['drill']);
+
+    await flows.update({ id }, { stopped: null });
+    expect(await ids(query)).not.toContain('old');
+    await flows.delete({ id });
   });
 });

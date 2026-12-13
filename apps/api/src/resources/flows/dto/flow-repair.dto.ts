@@ -92,6 +92,9 @@ export class FlowDocumentValidationDto {
   })
   canvas: FlowDocumentCanvasDto | null;
 
+  @ApiProperty({ description: 'The text to show and copy, as formatted JSON when it is JSON, with secrets masked' })
+  document: string;
+
   @ApiProperty({ description: 'Empty when the flow can be used', type: FlowRepairProblemDto, isArray: true })
   problems: FlowRepairProblemDto[];
 }

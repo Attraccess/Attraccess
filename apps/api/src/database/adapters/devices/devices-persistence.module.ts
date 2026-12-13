@@ -1,4 +1,4 @@
-import { CustomDevice, ResourceFlowNode } from '@attraccess/database-entities';
+import { CustomDevice, Flow, ResourceFlowNode } from '@attraccess/database-entities';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { CUSTOM_DEVICE_STORE } from '../../../devices/custom/custom-device-store.port';
@@ -9,7 +9,7 @@ import { TypeOrmCustomDeviceStore } from './typeorm-custom-device.store';
 import { TypeOrmDeviceFlowLookup } from './typeorm-device-flow-lookup';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([ResourceFlowNode, CustomDevice])],
+  imports: [TypeOrmModule.forFeature([ResourceFlowNode, Flow, CustomDevice])],
   providers: [
     { provide: DEVICE_EVALUATION_LOCK, useClass: PostgresDeviceEvaluationLock },
     { provide: CUSTOM_DEVICE_STORE, useClass: TypeOrmCustomDeviceStore },

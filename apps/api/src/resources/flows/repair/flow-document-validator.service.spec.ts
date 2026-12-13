@@ -73,8 +73,20 @@ describe('FlowDocumentValidatorService', () => {
       canvas: null,
       problems: [{ code: 'not_a_flow' }],
     });
+    expect((await validator.validate('"token": "geheim"', target)).document).not.toContain('geheim');
     const old = await validator.validate('{"nodes":[],"edges":[]}', target);
     expect(old).toMatchObject({ canvas: { nodes: [] }, problems: [{ code: 'old_file_version' }] });
+  });
+
+  it('gives the text to show without login data, and the canvas as it is', async () => {
+    const data = { url: 'http://me:geheim@h/x', headers: { 'X-Key': 'geheim' } };
+    const text = JSON.stringify({ version: 1, nodes: [node('a', 'output.http.sendRequest', data)], edges: [] });
+    const { canvas, document } = await validator.validate(text, { owner: GLOBAL_FLOWS, canSeeResource });
+    expect(document).not.toContain('geheim');
+    expect(JSON.parse(document)).toMatchObject({ nodes: [{ id: 'a' }], edges: [] });
+    expect(canvas?.nodes[0].data).toEqual(data);
+    const today = await validate([node('b', 'input.button')]);
+    expect(JSON.parse(today.document).version).toBe(2);
   });
 
   it('names each old or unknown node once, with what replaced it', async () => {
@@ -108,9 +120,13 @@ describe('FlowDocumentValidatorService', () => {
           nodeName: 'plug',
           field: 'deviceId',
           code: 'unknown_device',
-          details: { provider: 'fake', deviceId: 'elsewhere' },
+          details: { provider: 'fake', providerName: expect.any(String), deviceId: 'elsewhere' },
         }),
-        problem({ nodeId: 'd', code: 'unknown_device', details: { provider: 'missing-plugin', deviceId: 'plug' } }),
+        problem({
+          nodeId: 'd',
+          code: 'unknown_device',
+          details: { provider: 'missing-plugin', providerName: 'missing-plugin', deviceId: 'plug' },
+        }),
         problem({ nodeId: 'e', field: 'arg_level', expression: 'loud', code: 'invalid_setting' }),
         problem({ nodeId: 'e', field: 'label', expression: '9', code: 'invalid_setting' }),
         problem({ nodeId: 'f', field: 'path', code: 'invalid_setting' }),

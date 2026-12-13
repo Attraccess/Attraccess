@@ -6,6 +6,7 @@ import { FlowJsonView } from './FlowJsonView';
 import { nodeNamesOf } from './nodeNamesOf';
 import { PasteRepairedFlow } from './PasteRepairedFlow';
 import { RepairProblemList } from './RepairProblemList';
+import { useFlowRepairTranslations } from './useFlowRepairTranslations';
 
 interface Props {
   owner: FlowOwner;
@@ -20,6 +21,7 @@ interface Props {
 
 /** Shown instead of the canvas for a flow that cannot run: what is wrong, its JSON, and the ways to repair it. */
 export function FlowRepairScreen({ owner, source, notice, actions, onShowOnCanvas }: Readonly<Props>) {
+  const { t } = useFlowRepairTranslations();
   const [pasted, setPasted] = useState<CheckedDocument | null>(null);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const current = pasted ?? source;
@@ -32,6 +34,7 @@ export function FlowRepairScreen({ owner, source, notice, actions, onShowOnCanva
       <div className="flex flex-wrap gap-2">{actions}</div>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <RepairProblemList
+          title={t(pasted ? 'problems.titleChecked' : 'problems.title')}
           problems={current.problems}
           nodeName={(nodeId) => nodeNames.get(nodeId) ?? null}
           selectedNodeId={selectedNodeId}

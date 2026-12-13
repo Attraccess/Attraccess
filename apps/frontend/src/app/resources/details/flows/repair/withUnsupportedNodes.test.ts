@@ -37,7 +37,7 @@ describe('withUnsupportedNodes', () => {
   it('adds nothing without node types or without a flow', () => {
     const owner = { kind: 'resource', resourceId: 1, flowId: 2 } as const;
     expect(withUnsupportedNodes(validation, undefined, owner)).toBe(validation);
-    const none = { canvas: null, problems: [] };
+    const none = { canvas: null, document: '', problems: [] };
     expect(withUnsupportedNodes(none, schemas, owner)).toBe(none);
   });
 });

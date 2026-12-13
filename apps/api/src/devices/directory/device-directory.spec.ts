@@ -32,6 +32,7 @@ describe('the device directory', () => {
     id: 1,
     name: 'Main flow',
     enabled: true,
+    stopped: false,
     scope: 'resource',
     resourceId: 1,
     resourceName: 'Laser',
@@ -41,6 +42,7 @@ describe('the device directory', () => {
     id: 3,
     name: 'Everywhere',
     enabled: true,
+    stopped: false,
     scope: 'global',
     resourceId: null,
     resourceName: null,
@@ -143,6 +145,8 @@ describe('the device directory', () => {
       add('c', health, { deviceId: 'removed' });
       const answer = directory.getAll();
       await jest.advanceTimersByTimeAsync(PROVIDER_LIMIT_MS);
+      // The plug did not report all of its values, which get a moment.
+      await jest.advanceTimersByTimeAsync(500);
       const { providers, devices } = await answer;
       expect(providers).toMatchObject([
         { key: 'fake', status: 'ready' },
@@ -267,6 +271,13 @@ describe('the device directory', () => {
       ]);
       expect(devices[0].nodes.map(({ missing }) => missing)).toEqual([null, 'state_missing']);
       expect(devices[1].values).toEqual([]);
+    });
+
+    it('leaves out what only a stopped flow uses, which the device itself still names', async () => {
+      add('a', 'output.device.control', { parts: ['main'], action: 'on' }, { ...laser, stopped: true });
+      expect((await tile.getAll(1)).devices).toEqual([]);
+      const { flows } = await directory.getFlows('fake', 'plug', { action: 'on' });
+      expect(flows).toMatchObject([{ id: laser.id, stopped: true }]);
     });
 
     it('is empty without device nodes', async () => {

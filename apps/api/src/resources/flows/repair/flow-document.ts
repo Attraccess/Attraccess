@@ -59,7 +59,11 @@ export const documentProblem = (
   details,
 });
 
-const notAFlow = (message: string) => documentProblem('not_a_flow', { message });
+/** What the user interface has its own words for. */
+type Reason = 'not_json' | 'no_nodes' | 'newer_version';
+
+const notAFlow = (message: string, reason?: Reason) =>
+  documentProblem('not_a_flow', { message, ...(reason && { reason }) });
 
 /** The JSON in the text. An AI often wraps its answer in a code block with words around it. */
 function parseJson(text: string): unknown {
@@ -77,7 +81,8 @@ function versionProblem(raw: object): FlowRepairProblem[] {
   const { version } = raw as { version?: unknown };
   if (version === FLOW_FILE_VERSION) return [];
   if (typeof version === 'number' && version > FLOW_FILE_VERSION) {
-    return [notAFlow(`This file has version ${version}. This Attraccess only knows version ${FLOW_FILE_VERSION}.`)];
+    const message = `This file has version ${version}. This Attraccess only knows version ${FLOW_FILE_VERSION}.`;
+    return [notAFlow(message, 'newer_version')];
   }
   const known = typeof version === 'number' || typeof version === 'string' ? version : null;
   return [documentProblem('old_file_version', { version: known })];
@@ -96,10 +101,15 @@ export function readFlowDocument(text: string): FlowDocument {
   try {
     raw = parseJson(text);
   } catch (error) {
-    return { canvas: null, problems: [notAFlow(`The text is not valid JSON: ${(error as Error).message}`)] };
+    const message = `The text is not valid JSON: ${(error as Error).message}`;
+    return { canvas: null, problems: [notAFlow(message, 'not_json')] };
   }
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
-    return { canvas: null, problems: [notAFlow('The text has to be one JSON object with "nodes" and "edges".')] };
+    const message = 'The text has to be one JSON object with "nodes" and "edges".';
+    return { canvas: null, problems: [notAFlow(message, 'no_nodes')] };
+  }
+  if (!('nodes' in raw) && !('edges' in raw)) {
+    return { canvas: null, problems: [notAFlow('The text has no "nodes" and no "edges".', 'no_nodes')] };
   }
   const parsed = FlowDocumentSchema.safeParse(raw);
   if (!parsed.success) {

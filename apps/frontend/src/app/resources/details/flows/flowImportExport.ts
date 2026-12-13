@@ -8,7 +8,7 @@ import type {
 } from '@attraccess/react-query-client';
 import { FLOW_EXPORT_VERSION } from './flowFile';
 import { pointLinksAtFlow } from './importFlowDocument';
-import { canOpenOnCanvas, checkedDocument, type CheckedDocument } from './repair/flowDocument';
+import { canOpenOnCanvas, type CheckedDocument } from './repair/flowDocument';
 
 export type FlowExportPayload = {
   version: number;
@@ -154,7 +154,7 @@ export function useFlowImportExport({
 
       try {
         const text = pointLinksAtFlow(await file.text(), flowId);
-        const checked = checkedDocument(text, await checkDocument(text));
+        const checked = await checkDocument(text);
         if (canOpenOnCanvas(checked)) onImport(checked);
         else onReject(checked);
       } catch (error) {

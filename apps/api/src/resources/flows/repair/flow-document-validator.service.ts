@@ -11,10 +11,12 @@ import { brokenConnections, withNamedHandles, type PortsOf } from './connection-
 import { textsOf } from './data-texts';
 import {
   documentProblem,
+  FLOW_FILE_VERSION,
   readFlowDocument,
   type FlowDocumentCanvas,
   type FlowDocumentNode as Node,
 } from './flow-document';
+import { formatted, maskedDocument } from './masked-document';
 import { replacementOf } from './old-node-types';
 
 type NodeProblem = Pick<FlowRepairProblem, 'code' | 'details'> &
@@ -23,6 +25,8 @@ type NodeProblem = Pick<FlowRepairProblem, 'code' | 'details'> &
 export interface FlowValidation {
   /** The flow as it can be shown and saved; null when the text is not a flow. */
   canvas: FlowDocumentCanvas | null;
+  /** The text to show and copy: without login data, and without the words an AI writes around the JSON. */
+  document: string;
   problems: FlowRepairProblem[];
 }
 
@@ -47,6 +51,11 @@ const at = (node: Node, { field = null, expression = null, ...rest }: NodeProble
   ...rest,
 });
 
+function shownDocument({ nodes, edges }: FlowDocumentCanvas, isOld: boolean): string {
+  const version = isOld ? {} : { version: FLOW_FILE_VERSION };
+  return formatted({ ...version, nodes: redactFlowData(nodes), edges });
+}
+
 const repeated = (ids: string[]): string[] => [...new Set(ids.filter((id, index) => ids.indexOf(id) !== index))];
 
 /** The texts of a 400 or 403 without the node they name: the problem names it already. */
@@ -68,7 +77,7 @@ export class FlowDocumentValidatorService {
 
   async validate(text: string, target: FlowDocumentTarget): Promise<FlowValidation> {
     const document = readFlowDocument(text);
-    if (!document.canvas) return document;
+    if (!document.canvas) return { ...document, canvas: null, document: maskedDocument(text) };
     const portsOf = await this.ports();
     const canvas = withNamedHandles(document.canvas, portsOf);
     const problems = [...document.problems, ...this.repeatedIds(canvas)];
@@ -78,7 +87,12 @@ export class FlowDocumentValidatorService {
       const found = await this.nodeProblems(node, canvas, target, context);
       problems.push(...found.map((problem) => at(node, problem)));
     }
-    return { canvas, problems: [...problems, ...brokenConnections(canvas, portsOf, nameOf)] };
+    const isOld = document.problems.some(({ code }) => code === 'old_file_version');
+    return {
+      canvas,
+      document: shownDocument(canvas, isOld),
+      problems: [...problems, ...brokenConnections(canvas, portsOf, nameOf)],
+    };
   }
 
   private async ports(): Promise<PortsOf> {
@@ -135,18 +149,19 @@ export class FlowDocumentValidatorService {
       if (!(error instanceof DeviceProviderUnavailableError)) throw error;
       if (error.reason !== 'provider_missing') return [];
     }
-    return [{ code: 'unknown_device', field: 'deviceId', details: { ...ref } }];
+    const providerName = this.devices.get(ref.provider)?.provider.name ?? ref.provider;
+    return [{ code: 'unknown_device', field: 'deviceId', details: { ...ref, providerName } }];
   }
 
   private settingProblems(node: Node, errors: ValidationError[], deviceIsUnknown: boolean): NodeProblem[] {
     const texts = new Map(textsOf(node.data).map(({ field, text }) => [field, text]));
     return errors
       .filter(({ field }) => !(deviceIsUnknown && field === 'deviceId'))
-      .map(({ field, message }) => ({
+      .map(({ field, message, translations }) => ({
         code: 'invalid_setting',
         field: field === 'data' ? null : field,
         expression: texts.get(field) ?? null,
-        details: { message },
+        details: { message, ...(translations && { messageDe: translations.de }) },
       }));
   }
 
