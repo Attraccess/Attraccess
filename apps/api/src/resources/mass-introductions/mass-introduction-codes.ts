@@ -24,6 +24,25 @@ export function currentMassIntroductionCode(secret: string, nowMs = Date.now()):
   };
 }
 
+/**
+ * Every code of a session in order, for a reader that shows them without asking again: one message cannot be late
+ * 60 times. The first one is valid now, until `firstEndsAt`.
+ */
+export function upcomingMassIntroductionCodes(
+  secret: string,
+  fromMs: number,
+  untilMs: number,
+): { codes: string[]; firstEndsAt: number } {
+  const firstEndsAt = currentMassIntroductionCode(secret, fromMs).refreshAt.getTime();
+  const codes: string[] = [];
+  for (let at = fromMs; at < untilMs; at += MASS_INTRODUCTION_CODE_PERIOD_SECONDS * 1000) {
+    codes.push(currentMassIntroductionCode(secret, at).code);
+  }
+  // Steps counted from `fromMs` miss the period the session ends in.
+  codes.push(currentMassIntroductionCode(secret, untilMs).code);
+  return { codes, firstEndsAt };
+}
+
 /** Accepts the current and the previous code, so typing it just before it changes still works. */
 export function isValidMassIntroductionCode(secret: string, code: string, nowMs = Date.now()): boolean {
   if (code.length !== MASS_INTRODUCTION_CODE_DIGITS || !/^\d+$/.test(code)) {

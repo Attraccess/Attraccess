@@ -574,6 +574,15 @@ problem report into one and marks a machine as healthy. Each step is checked on 
 The pictures (`manage-*.png`) show every screen, including the lock screen, whose plain text
 `ui.widgets.get` does not list; `ram-maintenance.json` has the heap marks.
 
+**Documentation and introductions (`test_introductions.py`).** The documentation
+test opens a long document with four pictures again and again
+(`HIL_DOCUMENTATION_ROUNDS`, default 8) and checks the internal heap like the RAM
+tests, and that PSRAM and LVGL's own pool come back (`documentation-memory.json`).
+The API fetches the pictures from the internet (`HIL_PICTURES` names others), as it
+never opens addresses of the lab's own network. The other tests ask for an
+introduction, give one by card, and run a mass introduction with a card and the
+number on the screen while a machine session goes on.
+
 **Sessions test (`test_sessions.py`).** A full reader (ten machines, eight sessions on one of
 them): the pages for sessions on other machines and for other people's sessions are opened
 `HIL_RAM_ITERATIONS` times without a restart or a leak, sessions are extended and ended by

@@ -17,6 +17,7 @@
 #include "../../shared/sessionsElsewhereNotice.hpp"
 #include "../../../utils.hpp"
 #include "../../../api/api.hpp"
+#include "../../ui/ui_plugin_tap.hpp"
 
 class ResourceDetailsScreen : public ResourceDetailsTypes, public IScreen, protected ResourceDetailsUsageState
 {
@@ -85,7 +86,21 @@ public:
     uint32_t uiBuildMaxStepUs = 0;
     void buildUiSlotStep(uint32_t generation, uint8_t slotIndex, uint16_t item); // async chain, see refreshUiSlots
 
+    // A tap on a plugin button; returns whether it was sent. The button looks busy until releasePluginActions().
+    void setPluginActionCallback(std::function<bool(const ui::PluginTap &)> callback) { this->pluginActionCallback = std::move(callback); }
+    void releasePluginActions();
+
 private:
+    // Plugin buttons below the host's own (slot resource.details.actions), resourceDetailsPluginActions.cpp.
+    lv_obj_t *pluginActions = nullptr;
+    bool pluginActionsPrimary = false; // the page offers nothing itself: buttons with the variant `auto` stand out
+    std::function<bool(const ui::PluginTap &)> pluginActionCallback;
+    void createPluginActions();
+    void rebuildPluginActions();
+    void updatePluginActions();
+    bool showsOwnAction() const;
+    static void onPluginAction(lv_event_t *e);
+
     enum class UiSlotKind { Header, Body, Session };
     void createUiSlotContainer(UiSlotKind kind);
     uint32_t uiBuildGeneration = 0;
@@ -122,6 +137,11 @@ private:
     void createReportProblemButton(); // resourceDetailsMaintenance.cpp
     void updateReportProblemButton();
     void placeReportProblemButton(bool stopShown);
+    // "Documentation", beside "Report a problem" while that is not beside the stop button
+    // (resourceDetailsIntroductions.cpp).
+    lv_obj_t *helpRow = nullptr;
+    lv_obj_t *documentationButton = nullptr;
+    void createHelpRow();
     lv_obj_t *createStopSessionRow();
     lv_obj_t *stopSessionRow = nullptr;
     lv_obj_t *reportProblemButton = nullptr;
@@ -202,7 +222,13 @@ private:
     static void onClearProjectSelectionClick(lv_event_t *e);
 
     lv_obj_t *noIntroductionPanel = nullptr;
+    lv_obj_t *introductionNeededLabel = nullptr;
     lv_obj_t *introducersListLabel = nullptr;
+    lv_obj_t *introductionRequestedLabel = nullptr;
+    lv_obj_t *requestIntroductionButton = nullptr;
+    lv_obj_t *requestIntroductionLabel = nullptr;
+    void createIntroductionPanel(); // resourceDetailsIntroductions.cpp
+    void updateIntroductionPanel(bool blocked);
     lv_obj_t *maintenancePanel = nullptr;
     lv_obj_t *maintenanceIntroducersLabel = nullptr;
     lv_obj_t *healthPanel = nullptr;

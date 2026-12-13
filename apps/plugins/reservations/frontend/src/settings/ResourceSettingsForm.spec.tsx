@@ -7,6 +7,7 @@ import { ResourceSettingsForm } from './ResourceSettingsForm';
 
 const settings = {
   resourceId: 3,
+  isDoor: false,
   enabled: true,
   approvalRequired: false,
   timeStepMinutes: 15,
@@ -79,6 +80,15 @@ describe('ResourceSettingsForm', () => {
     expect(await screen.findByText('Settings saved')).toBeInTheDocument();
     const put = calls.find((call) => call.method === 'PUT');
     expect((put?.body as Record<string, unknown>).cancelFutureBookings).toBeUndefined();
+  });
+
+  it('offers no check-in settings for a door and says why', async () => {
+    mockFetch({ 'GET /resources/3/settings': { ...settings, isDoor: true, checkInEnabled: false } });
+    renderWithProviders(<ResourceSettingsForm resourceId={3} />);
+    expect(await screen.findByText(/Bookings of a door need no check-in/)).toBeInTheDocument();
+    expect(screen.queryByRole('switch', { name: /Require check-in/ })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Check-in grace/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
   });
 
   it('adds and removes a bookable-hours range for a weekday', async () => {

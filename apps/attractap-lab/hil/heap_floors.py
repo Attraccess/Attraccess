@@ -42,6 +42,10 @@ a plugin BLE exchange, and the BLE stack takes about 24 KB while it is up. Every
 other window starts once the reader has released the stack, so its floor holds with
 and without ``HIL_BLE``.
 
+``documentation`` (test_introductions.py) reads a long document with four pictures eight
+times. It was measured 2026-12-12 on firmware 2.22.0, on secure-lab only: 79,963 / 31,744.
+The pictures themselves are in PSRAM, which came back to the byte after every round.
+
 Over ``wss://`` (``HIL_WSS=1``, measured 2026-11-20) the plain reader stays within
 about 1 KB of the table above (busy-day 100,103 / 31,744) and keeps its floors. On
 secure-lab the outer TLS session takes another 10 to 15 KB, so it has its own floors
@@ -75,6 +79,7 @@ FLOORS = {
         "ota": {"min_free": 72_000, "min_largest": 22_000},
         "busy-day": {"min_free": 67_000, "min_largest": 22_000},
         "busy-day-ble": {"min_free": 50_000, "min_largest": 21_000},
+        "documentation": {"min_free": 55_000, "min_largest": 22_000},
     },
 }
 # With HIL_WSS=1 these replace the profile's floors above.

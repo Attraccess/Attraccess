@@ -1,0 +1,46 @@
+{
+  "name": "slot-actions-de",
+  "kind": "slot-update",
+  "verdict": "accept",
+  "note": "",
+  "payload": {
+    "resourceId": 1,
+    "slot": "resource.details.actions",
+    "revision": 1,
+    "owner": "reservations",
+    "key": "actions",
+    "serverNowMs": 1797340320000,
+    "tree": {
+      "t": "col",
+      "c": [
+        {
+          "t": "button",
+          "id": "reserve",
+          "text": "Reservieren",
+          "variant": "auto"
+        },
+        {
+          "t": "text",
+          "text": "Deine Buchungen",
+          "style": "small"
+        },
+        {
+          "t": "button",
+          "id": "booking",
+          "text": "Do 17. Dez., 14:00-15:00",
+          "variant": "secondary",
+          "value": 41,
+          "chevron": true
+        },
+        {
+          "t": "button",
+          "id": "booking",
+          "text": "Fr 18. Dez., 15:00-17:00",
+          "variant": "secondary",
+          "value": 42,
+          "chevron": true
+        }
+      ]
+    }
+  }
+}

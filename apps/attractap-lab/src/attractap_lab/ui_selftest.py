@@ -10,6 +10,8 @@ keyboard, then runs the hostile fixtures, and prints these lines on the UART:
     UI_DETAILS_INIT us=<n>            (resource details init with full slots: slots are built one per lv_async_call)
     UI_DETAILS_STEP_MAX us=<n>        (longest single slot build inside the lock)
     UI_DETAILS_REFRESH_SYNC us=<n>    (a synchronous full rebuild, for reference)
+    UI_SCREEN name=<calendar|timeline> shown=<0|1> us=<n> pool=<n> pool_free=<n> growth=<n> heap_free=<n>
+                                      (a plugin screen with the widest content, drawn once and then 50 times more)
     UI_SELFTEST done dropped=<n> expected_dropped=<n>
 """
 
@@ -20,6 +22,24 @@ MIN_STACK_FREE = 3 * 1024
 MIN_STACK_FREE_RATIO = 0.25
 MAX_STEP_US = 25_000
 LINE = re.compile(r"\b(UI_[A-Z_]+)((?: [a-z_]+=-?\d+)+|\s+done(?: [a-z_]+=-?\d+)*)")
+
+SCREEN = re.compile(r"\bUI_SCREEN name=(\w+) shown=(\d) .*?\bgrowth=(-?\d+)")
+
+
+def screen_problems(log):
+    """What is wrong with the two plugin screens the self-test draws."""
+    found = {name: (shown == "1", int(growth)) for name, shown, growth in SCREEN.findall(log)}
+    problems = []
+    for name in ("calendar", "timeline"):
+        if name not in found:
+            problems.append(f"missing UI_SCREEN line for {name}")
+            continue
+        shown, growth = found[name]
+        if not shown:
+            problems.append(f"the plugin screen {name} was not drawn")
+        if growth > 0:
+            problems.append(f"drawing the plugin screen {name} again costs {growth} B of the pool")
+    return problems
 
 
 def parse(log):
@@ -59,6 +79,7 @@ def check(log):
     step = values.get("UI_DETAILS_STEP_MAX")
     if step is not None and step["us"] > MAX_STEP_US:
         problems.append(f"a slot build holds the LVGL lock for {step['us']} us (limit {MAX_STEP_US})")
+    problems += screen_problems(log)
     if problems:
         raise AssertionError("; ".join(problems))
     return values

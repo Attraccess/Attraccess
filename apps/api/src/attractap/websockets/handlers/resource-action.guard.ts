@@ -62,8 +62,10 @@ export class ResourceActionGuard {
     eventType: AttractapEventType,
     requestId?: number,
     ownSessionElsewhere?: OwnSessionElsewhere | 'any',
+    /** What else the reader recognizes the answer by. */
+    echo: Record<string, unknown> = {},
   ): Promise<boolean> {
-    const correlation = Number.isSafeInteger(requestId) && requestId > 0 ? { requestId } : {};
+    const correlation = { ...echo, ...(Number.isSafeInteger(requestId) && requestId > 0 ? { requestId } : {}) };
     // Read before any await: a READER_SESSION_ENDED arriving meanwhile must not change whom this action checks.
     const verifiedUserId = socket.state.verifiedUserId;
     if (!resourceId) {

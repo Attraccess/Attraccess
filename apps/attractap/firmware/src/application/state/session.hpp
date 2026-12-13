@@ -47,6 +47,9 @@ uint32_t timeOfUnlockedMs;
 
 #if defined(HAS_LVGL_DISPLAY)
 const uint32_t UNLOCKED_TIMEOUT_MS = 30000;
+// Longer than the flow itself waits for the card, so its own end comes first.
+const uint32_t INTRODUCTION_CARD_TIMEOUT_MS = 65000;
+const uint32_t DOCUMENTATION_TIMEOUT_MS = 120000;
 #endif
 
 #if defined(HAS_LVGL_DISPLAY)

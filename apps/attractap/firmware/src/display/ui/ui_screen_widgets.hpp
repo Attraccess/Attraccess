@@ -1,0 +1,42 @@
+#pragma once
+
+// Calendar and timeline of a plugin screen (ATT-1572). Each is one LVGL object that draws itself and finds the
+// touched day or minute with ui_screen_geometry.hpp: an object per day would cost about 30 KB of the LVGL pool.
+
+#include <lvgl.h>
+
+#include <functional>
+
+#include "ui_screen_record.hpp"
+
+namespace ui
+{
+    // One plugin screen on display. Outlives the widgets, which point to it.
+    struct ScreenView
+    {
+        const ScreenRecord *record = nullptr;
+        // A tap on a button, a day (`value` = day of the month) or the timeline (`value` = minute). Returns false when
+        // the tap does not count (one is under way already).
+        std::function<bool(const char *id, bool hasValue, int32_t value)> onTap;
+        // What was tapped last, highlighted until the answer arrives; -1 = none.
+        int busyDay = -1;
+        int busyMinute = -1;
+        lv_obj_t *calendar = nullptr;
+        lv_obj_t *timeline = nullptr;
+    };
+
+    // `width` is the width the widget gets; the calendar takes the free height of its column.
+    lv_obj_t *createCalendar(lv_obj_t *parent, ScreenView *view);
+    lv_obj_t *createTimeline(lv_obj_t *parent, ScreenView *view, int32_t width);
+
+    namespace draw
+    {
+        void rect(lv_layer_t *layer, int32_t x, int32_t y, int32_t w, int32_t h, lv_color_t color, int32_t radius = 0);
+        void border(lv_layer_t *layer, int32_t x, int32_t y, int32_t w, int32_t h, lv_color_t color, int32_t width,
+                    int32_t radius);
+        // One line; `text` must outlive the frame. `y` is the top of the line.
+        void text(lv_layer_t *layer, int32_t x, int32_t y, int32_t w, const char *text, const lv_font_t *font,
+                  lv_color_t color, lv_text_align_t align);
+        int32_t textWidth(const char *text, const lv_font_t *font);
+    }
+}

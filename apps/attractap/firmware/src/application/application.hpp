@@ -4,6 +4,9 @@
 #include "project_switch_row.hpp"
 
 class Application : protected ApplicationManageState
+#ifdef HAS_LVGL_DISPLAY
+    , private ReaderFlowHost
+#endif
 {
 public:
     Application(INfc &nfc, API &api) : nfc(nfc), logger("Application"), api(api) {}
@@ -55,6 +58,25 @@ private:
 #ifdef HAS_LVGL_DISPLAY
     SupervisionFlow supervision{api, nfc, beeper, logger, Display::supervisionScreen};
     MassIntroductionFlow massIntroduction{api, nfc, beeper, logger, Display::massIntroductionScreen};
+    IntroductionFlow introduction{api, nfc, beeper, logger, *this};
+    DocumentationFlow documentation{api, beeper, logger, *this};
+
+    // The flows above the resource details (application_reader_flows.cpp).
+    void setupReaderFlowCallbacks();
+    void tickReaderFlows(uint32_t now);
+    void resetReaderFlows();
+    // How long a signed-in person may do nothing on the screen they see.
+    uint32_t sessionTimeoutMs() const;
+    const API::ResourceBrief *flowResource(uint32_t resourceId) const override;
+    const std::string &flowUsername() const override;
+    void pauseSignOut() override;
+    void resumeSignOut() override;
+    void restartSignOut() override;
+    void refreshResources() override;
+    void showFlowStatus(StatusScreen::Config config) override;
+    void leaveFlow() override;
+    void leaveFlowToManage() override;
+    void dropCardConversation() override;
 #endif
 
 #ifdef HAS_WS2812_LED
@@ -229,6 +251,7 @@ private:
     // "Manage" (ATT-1567), application_manage.cpp
     std::vector<ManageTile> manageTiles(const API::ResourceBrief &resource);
     void addMaintenanceTiles(const API::ResourceBrief &resource, std::vector<ManageTile> &tiles);
+    void addIntroductionTiles(const API::ResourceBrief &resource, std::vector<ManageTile> &tiles);
     void addOtherSessionsTile(const API::ResourceBrief &resource, std::vector<ManageTile> &tiles);
     // The page behind that tile: the other people's sessions of the selected machine.
     void openOtherSessions();
@@ -323,6 +346,22 @@ private:
     void closeUiStep();
     void tickUiStep();
     void clearPendingStartLocally();
+
+    // Plugin screens and buttons (ATT-1572), application_plugin_screen.cpp
+    void setupPluginScreenCallbacks();
+    bool sendPluginTap(ui::PluginTap tap);
+    bool pluginScreenMayOpen(uint32_t resourceId) const;
+    void handlePluginScreenOpen(ui::ScreenRecord *record);
+    void handlePluginScreenClose(const API::UiScreenClose &close);
+    void handlePluginScreenBack();
+    void leavePluginScreen();
+    void showPluginStatus(StatusScreen::Config config, bool wasOpen);
+    void showPluginNotice(const API::UiScreenClose &close, bool wasOpen);
+    void failPluginScreen();
+    void dismissPluginScreen(ui::ScreenDismiss reason);
+    void releasePluginTap();
+    void resetPluginScreen();
+    void tickPluginScreen();
 #endif
 #if defined(HAS_WS2812_LED) && !defined(HAS_LVGL_DISPLAY)
     void handleLiteStepRequest(const ui::StepRequest &step);

@@ -3,7 +3,8 @@ import { ResourceFormAction } from '@attraccess/application-models';
 import type { SessionSecurityState } from '../security/session-security-state';
 import type { CardConversation } from './card-conversation.service';
 import type { BleCapabilityState } from './handlers/ble/ble-wire';
-import type { CardSessionState, UiSlotsState, UiStepState } from './handlers/ui/ui-socket-state';
+import type { PendingIntroductionGrant } from './handlers/introductions/introduction-grant.handler';
+import type { CardSessionState, UiScreenState, UiSlotsState, UiStepState } from './handlers/ui/ui-socket-state';
 import type { AuditAuthenticationMethod as AuthenticationMethod } from '@attraccess/application-models';
 
 export interface AttractapMessageBaseData<TPayload = unknown> {
@@ -76,6 +77,19 @@ export enum AttractapEventType {
   DISMISS_MAINTENANCE_REPORT = 'DISMISS_MAINTENANCE_REPORT',
   /** Reader → server: clear one fault ("mark as healthy"). */
   CLEAR_RESOURCE_FAULT = 'CLEAR_RESOURCE_FAULT',
+  /** Reader → server (capabilities.documentation): the chapter list and one page ({ resourceId, page?, version? }). */
+  GET_DOCUMENTATION = 'GET_DOCUMENTATION',
+  /** Reader → server: a piece of a picture of the documentation ({ resourceId, version, image, offset }). */
+  GET_DOCUMENTATION_IMAGE = 'GET_DOCUMENTATION_IMAGE',
+  // Introductions at the reader (capabilities.introductions).
+  /** Reader → server: the card holder asks the machine's introducers for an introduction ({ resourceId, message }). */
+  REQUEST_INTRODUCTION = 'REQUEST_INTRODUCTION',
+  /** Server → reader: answer to CARD_DETECTED with purpose `introduction-grant`: `{ grantId, displayName }` or error. */
+  INTRODUCTION_GRANT_CARD = 'INTRODUCTION_GRANT_CARD',
+  /** Reader → server: the introducer confirmed ({ resourceId, groupId?, grantId }). Sending it again is harmless. */
+  CONFIRM_INTRODUCTION_GRANT = 'CONFIRM_INTRODUCTION_GRANT',
+  /** Reader → server: start a mass introduction here ({ resourceId, groupId? }); MASS_INTRODUCTION_START follows. */
+  START_MASS_INTRODUCTION = 'START_MASS_INTRODUCTION',
   /** Reader → server (capabilities.sessionDuration): move the automatic end of the card holder's session later. */
   EXTEND_RESOURCE_USAGE_SESSION = 'EXTEND_RESOURCE_USAGE_SESSION',
   LOCK_DOOR = 'LOCK_DOOR',
@@ -108,6 +122,10 @@ export enum AttractapEventType {
   MASS_INTRODUCTION_RESULT = 'MASS_INTRODUCTION_RESULT',
   /** Reader left the session (cancel button); the QR code keeps working. */
   MASS_INTRODUCTION_CANCEL = 'MASS_INTRODUCTION_CANCEL',
+  /** Server → reader: somebody joined by phone a session started at the reader. */
+  MASS_INTRODUCTION_UPDATE = 'MASS_INTRODUCTION_UPDATE',
+  /** Reader → server: end a session started at the reader for everybody; MASS_INTRODUCTION_END brings the summary. */
+  MASS_INTRODUCTION_FINISH = 'MASS_INTRODUCTION_FINISH',
   /** Server ended the session (expired, cancelled by the introducer). */
   MASS_INTRODUCTION_END = 'MASS_INTRODUCTION_END',
 
@@ -126,10 +144,15 @@ export enum AttractapEventType {
   UI_STEP_CANCEL = 'UI_STEP_CANCEL',
   UI_RENDER_REPORT = 'UI_RENDER_REPORT',
   CARD_SESSION_ENDED = 'CARD_SESSION_ENDED',
-  // Reserved for phase 7 (custom screens); no handlers, reader messages of these types are dropped.
+  // Plugin screens (ATT-1572), only for readers with capabilities.ui.screens. UI_SCREEN_OPEN is the answer to a tap: a
+  // new screenId opens a screen, a higher revision of the open one replaces its content in place.
+  /** Server → reader: { screenId, revision, owner, resourceId, cardSessionId, serverNowMs, title, back, body, actions? } */
   UI_SCREEN_OPEN = 'UI_SCREEN_OPEN',
+  /** Server → reader: { screenId | null, reason, notice? }; null answers a button of the resource page. */
   UI_SCREEN_CLOSE = 'UI_SCREEN_CLOSE',
+  /** Reader → server: { screenId, reason }; the reader closed the screen itself. */
   UI_SCREEN_DISMISSED = 'UI_SCREEN_DISMISSED',
+  /** Reader → server: { cardSessionId, seq, actionId, value?, screenId + revision | slot }; `seq` counts per connection. */
   UI_ACTION = 'UI_ACTION',
 
   // Plugin BLE transport (ATT-1033/ATT-1036). Wire contract, protocol v1 (handlers/ble/ble-wire.ts): only on the
@@ -344,6 +367,10 @@ export interface AuthenticatedWebSocket extends Omit<WebSocket, 'send'> {
      * the maintenance data in its resource list.
      */
     maintenance?: boolean;
+    /** The reader can show documentation (capabilities.documentation). */
+    documentation?: boolean;
+    /** The reader can ask for and grant introductions and start mass introductions (capabilities.introductions). */
+    introductions?: boolean;
     /** False for the BLE Bridge (capabilities.nfc): it gets no resource list. Undefined until READER_FIRMWARE_INFO. */
     nfc?: boolean;
     /**
@@ -410,6 +437,8 @@ export interface AuthenticatedWebSocket extends Omit<WebSocket, 'send'> {
        */
       webInitiated?: boolean;
     } | null;
+    /** A card checked for an introduction, waiting for the introducer's confirmation. Ends with their login. */
+    introductionGrant?: PendingIntroductionGrant | null;
     /** Present while the reader shows a mass-introduction scan screen (ATT-1151). */
     massIntroductionFlow?: {
       sessionId: string;
@@ -437,5 +466,7 @@ export interface AuthenticatedWebSocket extends Omit<WebSocket, 'send'> {
     /** Open reader UI steps by stepId; discarded when the socket closes. */
     uiSteps?: Map<string, UiStepState>;
     uiSlots?: UiSlotsState;
+    /** The plugin screen on the reader and the tap being handled (ATT-1572). */
+    uiScreen?: UiScreenState;
   };
 }

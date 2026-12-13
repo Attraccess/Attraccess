@@ -127,6 +127,7 @@ void API::clearUiSlots()
 #ifdef HAS_LVGL_DISPLAY
     ui::slotCache().clear();
     if (uiSlotsChangedCallback) uiSlotsChangedCallback();
+    if (uiScreenResetCallback) uiScreenResetCallback();
 #endif
 }
 

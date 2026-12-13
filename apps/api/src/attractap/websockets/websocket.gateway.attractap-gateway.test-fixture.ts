@@ -50,6 +50,9 @@ import { AttractapSessionHandler } from './handlers/session/session.handler';
 import { AttractapProjectSwitchHandler } from './handlers/session/project-switch.handler';
 import { AttractapMaintenanceHandler } from './handlers/maintenance/maintenance.handler';
 import { AttractapMaintenanceRequestHandler } from './handlers/maintenance/maintenance-request.handler';
+import { AttractapIntroductionGrantHandler } from './handlers/introductions/introduction-grant.handler';
+import { AttractapIntroductionHandlers } from './handlers/introductions/introduction.handlers';
+import { ReaderIntroductionsService } from './handlers/introductions/reader-introductions.service';
 import { SessionEndMaintenanceRequests } from '../../resources/usage/sessions/session-end-maintenance-requests';
 import { MaintenanceRequestService } from '../../resources/maintenances/maintenance-request.service';
 import { ResourceListVisibilityService } from '../../resources/visibility/resource-list-visibility.service';
@@ -62,6 +65,7 @@ import { ReaderBleDriver } from './handlers/ble/reader-ble.driver';
 import { CardSessionService } from './handlers/ui/card-session.service';
 import { IdentityCheckService } from '../identity-check/identity-check.service';
 import { UiAuditService } from './handlers/ui/ui-audit.service';
+import { UiScreenService } from './handlers/ui/ui-screen.service';
 import { UiSlotService } from './handlers/ui/ui-slot.service';
 import { ReaderActiveUsageService } from './reader-active-usage.service';
 import { UiStepService } from './handlers/ui/ui-step.service';
@@ -193,6 +197,9 @@ export function gatewayProviders(
     { provide: SessionEndMaintenanceRequests, useValue: { fileAfterEnd: jest.fn() } },
     AttractapMaintenanceRequestHandler,
     { provide: AttractapMaintenanceHandler, useValue: {} },
+    { provide: AttractapIntroductionHandlers, useValue: {} },
+    { provide: AttractapIntroductionGrantHandler, useValue: {} },
+    { provide: ReaderIntroductionsService, useValue: {} },
     { provide: MaintenanceRequestService, useValue: { createRequest: jest.fn() } },
     {
       provide: ResourceListVisibilityService,
@@ -220,6 +227,7 @@ export function gatewayProviders(
     UiAuditService,
     UiStepService,
     UiSlotService,
+    UiScreenService,
     { provide: ReaderActiveUsageService, useValue: { activeResourceIds: jest.fn(async () => new Set<number>()) } },
     AttractapUiHandler,
     ReaderStartGate,

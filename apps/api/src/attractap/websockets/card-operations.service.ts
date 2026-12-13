@@ -129,7 +129,7 @@ export class CardOperationsService {
    */
   async verifyCard(
     socket: AuthenticatedWebSocket,
-    purpose: 'tap' | 'supervisor' | 'mass-introduction',
+    purpose: 'tap' | 'supervisor' | 'mass-introduction' | 'introduction-grant',
     detection: CardDetection,
   ): Promise<CardOutcome<{ card: AttractapNfcCard }>> {
     const verification = await this.prepareVerification(detection.uid, { readerId: socket.readerId }, detection.sak);
@@ -144,6 +144,20 @@ export class CardOperationsService {
     );
     if (!result.ok) return { ok: false, error: conversationError(result.reason) };
     return refuseDisabledOwner(result.value);
+  }
+
+  /**
+   * Whether a card checked a moment ago still counts: same owner, still active, its kind still allowed. The card
+   * itself is gone by now, so this only reads the records.
+   */
+  async recheckCard(uid: string, ownerId: number): Promise<{ ok: boolean; error?: string }> {
+    const card = await this.attractapService.getNFCCardByUID(uid);
+    if (card?.user?.id !== ownerId) return { ok: false, error: 'CARD_NOT_FOUND' };
+    if (!card.isActive || card.user.isDisabled) return { ok: false, error: 'CARD_NOT_ACTIVE' };
+    if (card.type === 'uid-only' && !(await this.policy.isUidOnlyAllowed())) {
+      return { ok: false, error: 'UID_ONLY_CARDS_DISABLED' };
+    }
+    return { ok: true };
   }
 
   /**

@@ -17,6 +17,7 @@ import { AttractapService } from '../../../attractap.service';
 import { ReaderTimeZoneService } from '../../reader-time-zone.service';
 import { WebsocketService } from '../../websocket.service';
 import { AuthenticatedWebSocket } from '../../websocket.types';
+import { ReaderIntroductionsService } from '../introductions/reader-introductions.service';
 import { sendResourceListToSockets as sendResourceListToSocketsImplementation } from './payload';
 export const DEBOUNCE_MS = 200;
 const RESOURCES_CHANGED = 'resource-list.resources-changed';
@@ -60,6 +61,9 @@ export class ResourceListService implements OnModuleInit {
 
   @Inject(ResourceListVisibilityService)
   private listVisibility: ResourceListVisibilityService;
+
+  @Inject(ReaderIntroductionsService)
+  private readerIntroductions: ReaderIntroductionsService;
 
   @Inject(ReaderTimeZoneService)
   private readerTimeZone: ReaderTimeZoneService;
@@ -237,6 +241,9 @@ export class ResourceListService implements OnModuleInit {
           return getContextOwner().maintenanceRequestService;
         },
         readerLanguage: getContextOwner().readerLanguage.bind(getContextOwner()),
+        get readerIntroductions() {
+          return getContextOwner().readerIntroductions;
+        },
         logger: getContextOwner().logger,
       },
       sockets,

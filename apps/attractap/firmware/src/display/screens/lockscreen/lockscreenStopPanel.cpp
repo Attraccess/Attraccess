@@ -76,7 +76,7 @@ void Lockscreen::updateStopPanel()
     const bool maximum = session && session->deadline.maximumReached(now);
     if (lv_obj_has_flag(this->stopMaximum, LV_OBJ_FLAG_HIDDEN) == maximum) lv_obj_set_flag(this->stopMaximum, LV_OBJ_FLAG_HIDDEN, !maximum);
     setLabelTextIfChanged(this->cardPromptText, !session  ? FirmwareI18n::Message::TapRfidCard
-                                                : maximum ? FirmwareI18n::Message::TapCard
+                                                : maximum ? FirmwareI18n::Message::TapNfcCard
                                                           : FirmwareI18n::Message::TapCardToExtend);
     if (!session) return;
     SessionText::setCountdown(this->stopCountdown, session->deadline.remaining(now));

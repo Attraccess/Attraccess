@@ -2,7 +2,13 @@
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { Conversation, ConversationParticipant, Message, Resource, User } from '@attraccess/database-entities';
-import { ConversationKind, MessageRecord, ResourceIntroducerType, ResourceType } from '@attraccess/application-models';
+import {
+  ConversationKind,
+  MessageRecord,
+  MessageReferenceType,
+  ResourceIntroducerType,
+  ResourceType,
+} from '@attraccess/application-models';
 import { closeTestDataSource, createTestDataSource } from '../../../test-utils/test-database';
 import { TypeOrmConversationStore } from './typeorm-conversation-store';
 import { TypeOrmMessageNotificationStore } from './typeorm-message-notification-store';
@@ -110,6 +116,40 @@ describe('introduction conversations (real PostgreSQL)', () => {
 
     expect(conversation.id).toBe(id);
     expect(await members(id)).toEqual([asker.id, ada.id, bea.id, cem.id]);
+  });
+
+  describe('asking without a chat', () => {
+    it('sends the request about the resource and remembers when', async () => {
+      const { asker, ada, bea, resource, id } = await scenario();
+      const receivers = [ada.id, bea.id];
+      expect(await service.lastIntroductionRequestAt(resource.id, asker.id, receivers)).toBeNull();
+
+      const message = await service.sendIntroductionRequest(resource.id, asker.id, 'Wann passt es?');
+
+      expect(message).toMatchObject({ conversationId: id, senderId: asker.id, referenceId: resource.id });
+      expect(rateLimit.assertWithinLimit.mock.calls.map(([scope]) => scope)).toEqual([
+        'contact',
+        'contact',
+        'send_message',
+      ]);
+      expect(await service.lastIntroductionRequestAt(resource.id, asker.id, receivers)).toEqual(message.createdAt);
+      // Somebody else, and the same person at another machine, did not ask.
+      expect(await service.lastIntroductionRequestAt(resource.id, ada.id, receivers)).toBeNull();
+      expect(await service.lastIntroductionRequestAt((await addResource()).id, asker.id, receivers)).toBeNull();
+    });
+
+    it('finds the request in the 1:1 conversation with the only introducer, not in one with anybody else', async () => {
+      const [asker, ada, other] = [await addUser('asker'), await addUser('ada'), await addUser('other')];
+      const resource = await addResource();
+      introducers = [introducer(ada)];
+      const reference = { referenceType: MessageReferenceType.RESOURCE, referenceId: resource.id };
+      const unrelated = await service.getOrCreateConversation(asker.id, other.id);
+      await service.sendMessage(unrelated.id, asker.id, 'Bist du fertig?', reference);
+      expect(await service.lastIntroductionRequestAt(resource.id, asker.id, [ada.id])).toBeNull();
+
+      const { createdAt } = await service.sendIntroductionRequest(resource.id, asker.id, 'Hallo');
+      expect(await service.lastIntroductionRequestAt(resource.id, asker.id, [ada.id])).toEqual(createdAt);
+    });
   });
 
   it('creates one conversation under concurrent requests', async () => {

@@ -80,6 +80,7 @@ enum applicationState_t
         APPLICATION_STATE_SUPERVISION,
         APPLICATION_STATE_MASS_INTRODUCTION,
         APPLICATION_STATE_TOP_UP,
+        APPLICATION_STATE_PLUGIN_SCREEN,
         // The card holder's sessions on machines of other readers, and other people's on a shared machine.
         APPLICATION_STATE_SESSIONS_ELSEWHERE,
         APPLICATION_STATE_OTHER_SESSIONS,

@@ -46,6 +46,7 @@ describe('controllers', () => {
       h.reservations,
       h.queries as ReservationQueryService,
       new PendingDecisionService(new PendingDecisionStore(), h.store, h.queries, () => new Date()),
+      h.bookingOptions,
     );
     settings = new ReservationSettingsController(h.admin, h.access, h.directory);
   });
@@ -76,7 +77,11 @@ describe('controllers', () => {
     await reservations.create(body, request(10));
     const error = await reservations.create(body, request(11)).catch((e) => e);
     expect(error.getStatus()).toBe(409);
-    expect(error.getResponse()).toEqual({ code: 'OVERLAP', message: expect.any(String) });
+    expect(error.getResponse()).toEqual({
+      code: 'OVERLAP',
+      message: expect.any(String),
+      nearestFree: { startTime: '2026-06-02T09:00:00.000Z', endTime: '2026-06-02T10:00:00.000Z' },
+    });
   });
 
   it('requires endTime or durationMinutes', async () => {
@@ -94,7 +99,7 @@ describe('controllers', () => {
     expect((await reservations.listMine(request(10))).map((r) => r.id)).toEqual([created.id]);
     expect(await reservations.keep(created.id, request(10))).toMatchObject({ id: created.id });
     h.setNow('2026-06-02T08:30:00Z');
-    expect(await reservations.endEarly(created.id, request(10))).toMatchObject({ status: 'completed' });
+    expect(await reservations.endEarly(created.id, undefined, request(10))).toMatchObject({ status: 'completed' });
     expect((await reservations.listManaged(request(99))).items).toHaveLength(1);
   });
 

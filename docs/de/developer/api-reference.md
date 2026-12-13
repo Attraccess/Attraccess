@@ -131,6 +131,34 @@ Ein Server, der das unterstützt, meldet `capabilities.maintenance: true` in `RE
 
 Fehlercodes: `MAINTENANCE_NOT_LICENSED`, `MAINTENANCE_NOT_ALLOWED`, `RESOURCE_NOT_FOUND`, `MAINTENANCE_ALREADY_ACTIVE`, `MAINTENANCE_ALREADY_FINISHED`, `MAINTENANCE_REPORT_RESOLVED`, `FAULT_NOT_FOUND`, `INVALID_REASON`, `INVALID_PARAMS`, `REQUEST_FAILED` und die Codes der anderen Leseraktionen. Wer die eigene Aktion innerhalb von zwei Minuten wiederholt, weil die Antwort verloren ging, erhält `success: true`; nichts geschieht doppelt (ein Start gilt nur mit demselben Grund und derselben Dauer als Wiederholung). Nur ein wiederholtes `CLEAR_RESOURCE_FAULT` erhält `FAULT_NOT_FOUND`: Die Störung ist dann schon entfernt.
 
+## Attractap-WebSocket: Einweisungen und Anleitung
+
+Ein Leser meldet `introductions: true` und `documentation: true` in den Fähigkeiten von `READER_FIRMWARE_INFO`. Nur solche Leser erhalten die folgenden Listenfelder; ein Leser bietet eine Aktion nur an, wenn ihr Feld vorhanden ist. Alle Anfragen brauchen eine angemeldete Karte und enthalten `resourceId`, `requestId` und `cardSessionId`; die Antwort hat denselben Ereignistyp, wiederholt `requestId` und enthält `resourceId` mit dem Ergebnis oder `error`. Ein Fehler der ersten Prüfungen (Ressource an diesem Leser, angemeldete Person) kann ohne `resourceId` kommen. Der Server prüft Berechtigung, Sichtbarkeit und Ziel bei jeder Anfrage erneut.
+
+`RESOURCE_LIST` enthält je Ressource zusätzlich:
+
+| Feld                     | Für wen                                              | Inhalt                                                                                                                                                                        |
+| ------------------------ | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `introductionRequest`    | die angemeldete Person ohne Einweisung               | `state` (`allowed`, `nobody` ohne Einweiser, `denied`), `receivers` (höchstens 8 Namen), `receiverCount`, `requestedAt` und `requestedAtUtcOffsetMinutes` der letzten Anfrage |
+| `introductionManagement` | die angemeldete Person, die einweisen darf           | `groups` (`id`, `name`, `resourceCount`), für die sie einweisen darf                                                                                                          |
+| `hasDocumentation`       | die angemeldete Person, die die Ressource sehen darf | `true`, wenn ein Text oder ein Link hinterlegt ist                                                                                                                            |
+
+| Ereignis                     | Anfrage                      | Antwort                                                                                                                                                                           |
+| ---------------------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `REQUEST_INTRODUCTION`       | `message`, `attempt?`        | `success`, `requestedAt`, `requestedAtUtcOffsetMinutes`                                                                                                                           |
+| `CONFIRM_INTRODUCTION_GRANT` | `grantId`, `groupId?`        | `success`, `alreadyIntroduced`                                                                                                                                                    |
+| `START_MASS_INTRODUCTION`    | `groupId?`                   | `success`; der Scan-Bildschirm selbst kommt als `MASS_INTRODUCTION_START`                                                                                                         |
+| `GET_DOCUMENTATION`          | `page?`, `version?`          | `kind: "url"` mit `url` und `qrUrl` oder `kind: "markdown"` mit `version`, `truncated`, `pages` (nur ohne `page`), `page`, `blocks` und `links`; beide mit `webUrl` (oder `null`) |
+| `GET_DOCUMENTATION_IMAGE`    | `version`, `image`, `offset` | `image`, `offset`, `size`, `width`, `height` und `data`: bis zu 12 KB eines Baseline-JPEG als Base64. `image` ist eine Nummer aus dem Text, nie eine Adresse                      |
+
+Die Karte der anderen Person ist ein gewöhnliches `CARD_DETECTED` mit `purpose: "introduction-grant"`, `resourceId` und `cardSessionId`. Der Server prüft die Karte und antwortet mit `INTRODUCTION_GRANT_CARD`, das `grantId` und `displayName` oder `error` enthält. Bis `CONFIRM_INTRODUCTION_GRANT` wird nichts gespeichert; eine `grantId` gilt fünf Minuten, nur auf dieser Verbindung und nur für diesen Einweiser.
+
+Bei einer am Leser gestarteten Sammeleinweisung enthält `MASS_INTRODUCTION_START` zusätzlich `startedAtReader: true` und alles für die Teilnahme mit dem Handy (`joinUrl`, `codes`, `codeChangesInMs` für den ersten und `codePeriodMs` für jeden weiteren Code). `MASS_INTRODUCTION_UPDATE` meldet Personen, die mit dem Handy teilnehmen, und `MASS_INTRODUCTION_FINISH` mit `sessionId` beendet sie überall. `MASS_INTRODUCTION_END` enthält dann die Zusammenfassung: `participantCount` und `participants` (höchstens 8, jeweils mit `displayName` und `alreadyIntroduced`).
+
+Ein Leser, der auf `REQUEST_INTRODUCTION` keine Antwort bekam, wiederholt die Anfrage mit derselben Nummer in `attempt`, damit die Nachricht nur einmal gesendet wird. `qrUrl`, auch in jedem Eintrag von `links`, ist die Adresse für den QR-Code: die Adresse selbst oder `webUrl`, wenn sie dafür zu lang ist. Text, der für einen Leser zu groß oder zu aufwendig ist, wird wie ein Link auf `webUrl` beantwortet.
+
+Fehlercodes: `NO_INTRODUCER`, `INVALID_MESSAGE`, `RATE_LIMITED`, `NOT_AUTHORIZED`, `OWN_CARD`, `CARD_NOT_FOUND`, `CARD_NOT_ACTIVE`, `UID_ONLY_CARDS_DISABLED`, `GRANT_EXPIRED`, `READER_BUSY`, `NO_DOCUMENTATION`, `DOCUMENTATION_CHANGED` (ohne `version` neu beginnen), `PAGE_NOT_FOUND`, `IMAGE_NOT_AVAILABLE`, `RESOURCE_NOT_FOUND`, `INVALID_PARAMS`, `REQUEST_FAILED` und die Codes der anderen Leseraktionen.
+
 ## Sitzungsdauer und Verlängerung
 
 Maschinen können eine **maximale Sitzungsdauer** haben und eine **Dauerschätzung verlangen** (Ressourcenfelder `maxSessionDurationMinutes`, `requireSessionDurationEstimate` und `defaultSessionDurationEstimateMinutes`; nur Maschinen, Türen ignorieren sie). Eine Sitzung speichert ihr Ende beim Start: `autoEndAt` (wann der Server sie beendet), `maxAutoEndAt` (das späteste Ende, auf das verlängert werden kann; `null` ohne maximale Sitzungsdauer, dann gilt die Grenze von 30 Tagen) und `estimatedDurationMinutes`. Spätere Änderungen der Ressourceneinstellungen ändern laufende Sitzungen nicht.

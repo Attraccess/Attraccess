@@ -248,6 +248,7 @@ int main(int argc, char **argv)
         test("screen/reset", [&] { testCard<ResetScreen>(renderer, "reset", "Karte zurücksetzen...\nbitte nicht bewegen", "Karte zurückgesetzt!"); });
         test("screen/supervision", [&] { testSupervision(renderer); });
         test("screen/mass-introduction", [&] { testMassIntroduction(renderer); });
+        test("screen/mass-introduction-started-here", [&] { testMassIntroductionStartedHere(renderer); });
         test("screen/introducer-details", [&] { testIntroducerDetails(renderer); });
         test("screen/access-only-door", [&] { testAccessOnlyDoorDetails(renderer); });
         test("screen/door-unlatch-visibility", [&] { testDoorUnlatchVisibility(renderer); });

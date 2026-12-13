@@ -194,6 +194,9 @@ describe('reader UI against an isolated real API and the desktop simulator', () 
     const current = await db.getRepository(Attractap).findOneByOrFail({ id: reader.id });
     current.firmware.capabilities.ui = ui;
     await db.getRepository(Attractap).save(current);
+    // The server decides on what the open connection announced; the stored copy only covers the time before that.
+    const live = socket().state.uiSlots;
+    if (live) live.capabilities = ui as typeof live.capabilities;
   };
 
   it('allow starts the session with no extra step', async () => {
@@ -344,6 +347,50 @@ describe('reader UI against an isolated real API and the desktop simulator', () 
       }, 120_000);
     },
   );
+
+  it('a plugin button opens a screen, a tap there reaches the plugin, and closing shows its notice', async () => {
+    await signedIn('reader-ui-plugin-screen');
+    const taps: unknown[] = [];
+    useHook({
+      readerUi: {
+        getSlotContributions: (ctx) =>
+          ctx.userId === undefined
+            ? []
+            : [
+                {
+                  slotId: 'resource.details.actions',
+                  key: 'material',
+                  tree: { t: 'button', id: 'material', text: 'Material nehmen', variant: 'auto' },
+                },
+              ],
+        onAction: (ctx) => {
+          taps.push([ctx.userId, ctx.resourceId, ctx.actionId, ctx.value, ctx.screen?.state]);
+          if (ctx.actionId === 'take')
+            return { close: true, notice: { text: 'Auf dein Konto gebucht', tone: 'success' } };
+          return {
+            screen: {
+              key: 'amount',
+              title: 'Wie viel?',
+              body: { t: 'row', c: [{ t: 'button', id: 'take', value: 5, text: '5 Platten', variant: 'secondary' }] },
+              state: { step: 1 },
+            },
+          };
+        },
+      },
+    });
+    app.get(ReaderUiRegistry).invalidate('test-hooks', { readerId: reader.id });
+    await desktop().text('Material nehmen');
+    await desktop().click('Material nehmen');
+    await desktop().text('Wie viel?');
+    await desktop().snapshot('plugin-screen');
+    await desktop().click('5 Platten');
+    await desktop().text('Auf dein Konto gebucht');
+    await desktop().text('Ressource verwenden');
+    expect(taps).toEqual([
+      [operator.id, resource.id, 'material', undefined, undefined],
+      [operator.id, resource.id, 'take', 5, { step: 1 }],
+    ]);
+  }, 120_000);
 
   it('does not bring back a slot that expired while the reader was disconnected', async () => {
     await signedIn('reader-ui-slot-expiry');

@@ -70,6 +70,15 @@ describe('ReservationScheduler', () => {
       expect(query).toHaveBeenCalledTimes(1);
     });
 
+    it('leaves the booking of a door alone: opening it is no session to check in with', async () => {
+      h.state.doors.add(1);
+      await h.enable(1);
+      const booking = await p.book(10, 1, '2026-06-01T12:00:00', '2026-06-01T14:00:00');
+      h.setNow('2026-06-01T12:20:00Z');
+      await p.scheduler.tick();
+      expect(await status(booking.id)).toBe('confirmed');
+    });
+
     it('isolates failing steps', async () => {
       const booking = await p.book(10, 1, '2026-06-01T12:00:00', '2026-06-01T14:00:00');
       jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
@@ -112,6 +121,27 @@ describe('ReservationScheduler', () => {
     expect(sent('expired')).toHaveLength(1);
     expect(sent('expired')[0].recipients).toEqual([10]);
     expect(h.audit.record).toHaveBeenCalledWith(expect.objectContaining({ action: 'reservations.expired' }));
+  });
+
+  it('tells the holder that nobody decided about the extension, before it completes the booking', async () => {
+    const booking = await p.book(10, 1, '2026-06-01T12:00:00', '2026-06-01T13:00:00');
+    await h.reservations.markCheckedIn(booking.id, 5, new Date('2026-06-01T12:00:00Z'));
+    await h.settings.update(1, { approvalRequired: true });
+    h.setNow('2026-06-01T12:30:00Z');
+    await h.changes.change(holder, booking.id, { endTime: new Date('2026-06-01T14:00:00Z') });
+    const closed = () =>
+      (h.audit.record.mock.calls as unknown as [{ action: string }][]).filter(
+        ([entry]) => entry.action === 'reservations.change_closed',
+      );
+    h.setNow('2026-06-01T12:59:00Z');
+    await p.scheduler.tick();
+    expect(closed()).toHaveLength(0);
+    h.setNow('2026-06-01T13:00:00Z');
+    await p.scheduler.tick();
+    await p.scheduler.tick();
+    expect(await status(booking.id)).toBe('completed');
+    expect((await row(booking.id)).endTime).toEqual(new Date('2026-06-01T13:00:00Z'));
+    expect(closed()).toHaveLength(1);
   });
 
   describe('no-show', () => {

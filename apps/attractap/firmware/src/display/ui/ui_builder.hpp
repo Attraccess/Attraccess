@@ -31,6 +31,11 @@ namespace ui
                                 uint32_t nowMillis);
     size_t countdownLabelCount();
 
+    // One badge, progress bar or countdown (the parts slots and plugin screens draw alike) under `parent`.
+    lv_obj_t *buildBasicNode(lv_obj_t *parent, const SlotRecord &rec, const Node &node, uint32_t nowMillis);
+    // LVGL glyph of a schema icon.
+    const char *symbolFor(Icon icon);
+
     // Colors by tone (Tone::None = neutral text color).
     lv_color_t toneColor(Tone tone);
     lv_color_t toneSoftColor(Tone tone);

@@ -368,6 +368,15 @@ describe('UiSlotService', () => {
     expect(service.contributionsOf(5).filter((c) => c.reason === 'node-budget')).toHaveLength(3);
   });
 
+  it('counts the node budget per resource on readers that can show plugin screens', async () => {
+    const tree = { t: 'col', c: Array.from({ length: 7 }, (_, i) => ({ t: 'text', text: `t${i}` })) };
+    const { service, socket } = setup(() => [{ slotId: READER_UI_SLOTS.RESOURCE_DETAILS_BODY, key: 'b', tree }], {
+      resources: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+    });
+    await service.onFirmwareInfo(socket, { ...TOUCH_UI, screens: { version: 1 } } as never);
+    expect(updates(socket)).toHaveLength(10);
+  });
+
   describe('providers', () => {
     it('runs the providers of a resource concurrently and clears the timeout timer', async () => {
       const started: string[] = [];
@@ -420,6 +429,32 @@ describe('UiSlotService', () => {
       );
       await service.sync(socket);
       expect(slow).toHaveBeenCalledTimes(1);
+    });
+
+    it('shows what a slow provider has to say once it answers after all', async () => {
+      const answers: (() => void)[] = [];
+      let slow = true;
+      const provider = jest.fn(() =>
+        slow ? new Promise<any[]>((resolve) => answers.push(() => resolve([header('S')]))) : [header('S')],
+      );
+      const { service, socket } = setup(provider);
+      const syncing = service.onFirmwareInfo(socket, TOUCH_UI);
+      await jest.advanceTimersByTimeAsync(1500);
+      await syncing;
+      expect(updates(socket)).toHaveLength(0);
+      slow = false;
+      answers[0]();
+      await jest.advanceTimersByTimeAsync(0);
+      expect(shapes(socket)).toEqual(['state@1:S']);
+      expect(provider).toHaveBeenCalledTimes(2);
+    });
+
+    it('does not ask a provider that is always too slow again and again', async () => {
+      const provider = jest.fn(() => new Promise<any[]>((resolve) => setTimeout(() => resolve([header('S')]), 2000)));
+      const { service, socket } = setup(provider);
+      void service.onFirmwareInfo(socket, TOUCH_UI);
+      await jest.advanceTimersByTimeAsync(20_000);
+      expect(provider).toHaveBeenCalledTimes(2);
     });
 
     it('keeps the provider-error status while a timed-out call is still pending', async () => {

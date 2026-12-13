@@ -26,6 +26,8 @@ inline const char *messageText(Message id, const std::string &locale) {
     constexpr size_t maintenanceEnd = secureConversionEnd + sizeof(maintenanceCatalog) / sizeof(maintenanceCatalog[0]);
     constexpr size_t projectSwitchEnd = maintenanceEnd + sizeof(projectSwitchCatalog) / sizeof(projectSwitchCatalog[0]);
     constexpr size_t manageEnd = projectSwitchEnd + sizeof(manageCatalog) / sizeof(manageCatalog[0]);
+    constexpr size_t introductionsEnd = manageEnd + sizeof(introductionsCatalog) / sizeof(introductionsCatalog[0]);
+    constexpr size_t pluginScreensEnd = introductionsEnd + sizeof(pluginScreensCatalog) / sizeof(pluginScreensCatalog[0]);
     const auto &entry = index < mainEntries        ? catalog[index]
                         : index < cardRelayEnd     ? cardRelayCatalog[index - mainEntries]
                         : index < networkStatusEnd ? networkStatusCatalog[index - cardRelayEnd]
@@ -37,7 +39,9 @@ inline const char *messageText(Message id, const std::string &locale) {
                                                     : index < maintenanceEnd ? maintenanceCatalog[index - secureConversionEnd]
                                                     : index < projectSwitchEnd ? projectSwitchCatalog[index - maintenanceEnd]
                                                     : index < manageEnd ? manageCatalog[index - projectSwitchEnd]
-                                                    : sessionsCatalog[index - manageEnd];
+                                                    : index < introductionsEnd ? introductionsCatalog[index - manageEnd]
+                                                    : index < pluginScreensEnd ? pluginScreensCatalog[index - introductionsEnd]
+                                                    : sessionsCatalog[index - pluginScreensEnd];
     return Language::text(entry.en, entry.de, locale);
 }
 
@@ -142,6 +146,16 @@ inline Text knownReaderError(const std::string &code) {
     if (code == "METER_SWITCH_FAILED") return Message::ErrorMeterSwitchFailed;
     if (code == "ENROLLMENT_EXPIRED" || code == "RESET_EXPIRED") return Message::ErrorCardOperationExpired;
     return Text();
+}
+// Why a card cannot be used to introduce somebody, in words that help the introducer.
+inline Text cardRefusal(const std::string &code) {
+    if (code == "CARD_NOT_FOUND" || code == "CARD_AUTHENTICATION_FAILED") return Message::CardUnknownTapAnother;
+    if (code == "CARD_NOT_ACTIVE") return Message::CardBlocked;
+    if (code == "OWN_CARD") return Message::OwnCardTapped;
+    if (code == "UID_ONLY_CARDS_DISABLED") return Message::CardNotSecureEnoughUseBrowser;
+    if (code == "GRANT_EXPIRED") return Message::CardCheckExpired;
+    const Text known = knownReaderError(code);
+    return known.empty() ? Text(Message::PleaseTryAgain) : known;
 }
 inline Text readerError(const std::string &code) {
     const Text known = knownReaderError(code);

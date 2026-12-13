@@ -10,8 +10,7 @@ import { npmPluginDirectory } from '../runtime/plugin-identity';
 import { PluginService } from '../plugin.service';
 import { NpmPluginPackage } from './contract-validation';
 import * as tar from 'tar';
-import { lookup } from 'dns/promises';
-import ipaddr from 'ipaddr.js';
+import { PublicDownloadError, resolvePublicAddresses, type ResolvedAddress } from '../../common/net/public-download';
 
 export const STATE_FILE = '.npm-plugin-state.json';
 
@@ -171,10 +170,7 @@ export function zodRegistries(value: unknown): StoredRegistry[] {
   });
 }
 
-export async function validateRegistryDestination(
-  url: URL,
-  registry: Registry,
-): Promise<Array<{ address: string; family: 4 | 6 }>> {
+export async function validateRegistryDestination(url: URL, registry: Registry): Promise<ResolvedAddress[]> {
   if (
     url.protocol !== new URL(registry.url).protocol ||
     url.host !== new URL(registry.url).host ||
@@ -182,10 +178,11 @@ export async function validateRegistryDestination(
     url.password
   )
     throw new BadRequestException('Tarball URL must use the configured registry origin');
-  const addresses = await lookup(url.hostname, { all: true, verbatim: true });
-  if (addresses.length === 0 || addresses.some(({ address }) => ipaddr.parse(address).range() !== 'unicast'))
-    throw new BadRequestException('Tarball URL must resolve only to public addresses');
-  return addresses.map(({ address, family }) => ({ address, family: family as 4 | 6 }));
+  return resolvePublicAddresses(url.hostname).catch((error: unknown) => {
+    if (error instanceof PublicDownloadError)
+      throw new BadRequestException('Tarball URL must resolve only to public addresses');
+    throw error;
+  });
 }
 
 export const MAX_ARCHIVE_BYTES = 50 * 1024 * 1024;

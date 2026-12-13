@@ -11,6 +11,7 @@
 std::vector<ManageTile> Application::manageTiles(const API::ResourceBrief &resource) {
   std::vector<ManageTile> tiles;
   this->addMaintenanceTiles(resource, tiles);
+  this->addIntroductionTiles(resource, tiles);
   this->addOtherSessionsTile(resource, tiles);
   return tiles;
 }

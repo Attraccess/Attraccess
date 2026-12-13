@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <cstddef>
 #include <cstring>
+#include "introductions_types.hpp"
 
 #include "maintenance_types.hpp"
 #include "session_deadline.hpp"
@@ -211,6 +212,10 @@ struct ResourceBrief
         std::vector<std::string> introducers;
         // Same order as `introducers`; empty (an older server) or a different length means show the usernames.
         std::vector<std::string> introducerDisplayNames;
+        // Introductions and documentation at the reader (ATT-1568). An older server sends none of it.
+        bool hasDocumentation = false;
+        IntroductionRequestInfo introductionRequest;
+        IntroductionManagementInfo introductionManagement;
         uint8_t flowButtonCount;
         FlowButton flowButtons[MAX_FLOW_BUTTONS];
     };

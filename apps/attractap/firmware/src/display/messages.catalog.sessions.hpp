@@ -1,9 +1,9 @@
 #pragma once
 
-#include "messages.catalog.manage.hpp"
+#include "messages.catalog.plugin-screens.hpp"
 
 // Texts for sessions at the reader (ATT-1569): the card holder's sessions on other machines, the warnings before a
-// session stops by itself, and managing other people's sessions of a machine. They follow the "Manage" texts in
+// session stops by itself, and managing other people's sessions of a machine. They follow the plugin screen texts in
 // the Message enum, in this order, and close it.
 namespace FirmwareI18n {
 inline constexpr Entry sessionsCatalog[] = {
@@ -37,7 +37,7 @@ inline constexpr Entry sessionsCatalog[] = {
     {Message::AtClockBy, "um {0} · {1}", "at {0} · {1}"},
     {Message::MachineOf, "{0}: {1}", "{0}: {1}"},
     {Message::TapCardToExtend, "NFC-Karte auflegen zum Verlängern", "Tap your NFC card to extend"},
-    {Message::TapCard, "NFC-Karte auflegen", "Tap your NFC card"},
+    {Message::TapNfcCard, "NFC-Karte auflegen", "Tap your NFC card"},
     {Message::CannotExtendMaximum, "Verlängern nicht möglich: maximale Sitzungsdauer erreicht", "Cannot extend: maximum session time reached"},
     {Message::HideWarning, "Ausblenden", "Hide"},
     // Ending somebody else's session. {0}: the person, {1}: the machine.
@@ -68,7 +68,8 @@ static_assert(sizeof(catalog) / sizeof(Entry) + sizeof(cardRelayCatalog) / sizeo
                       sizeof(btSetupCatalog) / sizeof(Entry) + sizeof(sessionDurationCatalog) / sizeof(Entry) +
                       sizeof(formImagesCatalog) / sizeof(Entry) + sizeof(secureConversionCatalog) / sizeof(Entry) +
                       sizeof(maintenanceCatalog) / sizeof(Entry) + sizeof(projectSwitchCatalog) / sizeof(Entry) +
-                      sizeof(manageCatalog) / sizeof(Entry) + sizeof(sessionsCatalog) / sizeof(Entry) ==
+                      sizeof(manageCatalog) / sizeof(Entry) + sizeof(introductionsCatalog) / sizeof(Entry) +
+                      sizeof(pluginScreensCatalog) / sizeof(Entry) + sizeof(sessionsCatalog) / sizeof(Entry) ==
                   static_cast<size_t>(Message::Count),
               "every firmware message needs a catalog entry, in enum order");
 } // namespace FirmwareI18n

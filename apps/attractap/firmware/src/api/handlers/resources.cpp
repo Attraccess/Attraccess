@@ -3,6 +3,7 @@
 
 #include "../api.hpp"
 #include "resource-introducers.hpp"
+#include "resource-introductions.hpp"
 #include "../../text/utf8_copy.hpp"
 #include "../../platform.hpp"
 #include <algorithm>
@@ -480,6 +481,8 @@ void API::onResourceList(JsonObject data)
         dst.introducers = parseResourceIntroducers(resource["introducers"].as<JsonArrayConst>());
         dst.introducerDisplayNames = parseIntroducerDisplayNames(resource["introducers"].as<JsonArrayConst>(),
                                                                  resource["introducerDisplayNames"].as<JsonArrayConst>());
+
+        parseResourceIntroductionInfo(resource, dst);
 
         // Parse flowButtons: array of { id, label }
         dst.flowButtonCount = 0;

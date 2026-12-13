@@ -118,6 +118,23 @@ export function addLocalDays(date: LocalDate, days: number): LocalDate {
   return { year: moved.getUTCFullYear(), month: moved.getUTCMonth() + 1, day: moved.getUTCDate() };
 }
 
+/** `2026-06-01` */
+export function localDateText({ year, month, day }: LocalDate): string {
+  return `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
+/** Reads `2026-06-01`; null for anything that is not a real calendar day. */
+export function parseLocalDate(text: string): LocalDate | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
+  if (!match) return null;
+  const date = { year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) };
+  return localDateText(addLocalDays(date, 0)) === text ? date : null;
+}
+
+export function compareLocalDates(a: LocalDate, b: LocalDate): number {
+  return a.year - b.year || a.month - b.month || a.day - b.day;
+}
+
 /** 0 = Sunday ... 6 = Saturday. */
 export function weekdayOf(date: LocalDate): number {
   return new Date(Date.UTC(date.year, date.month - 1, date.day)).getUTCDay();
@@ -128,8 +145,7 @@ export function startOfLocalDay(date: Date, timeZone: string): Date {
 }
 
 export function localDateKey(date: Date, timeZone: string): string {
-  const { year, month, day } = localDateOf(date, timeZone);
-  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+  return localDateText(localDateOf(date, timeZone));
 }
 
 /** Wall-clock minutes since local midnight (what a user reads off the clock). */

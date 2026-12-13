@@ -6,6 +6,21 @@ const valid = (patch: Partial<ResourceSettingsValues> = {}): ResourceSettingsVal
   ...patch,
 });
 
+describe('settings of a door', () => {
+  it('never need a check-in, whatever is stored, and need it again once it is a machine', async () => {
+    const h = await createHarness();
+    h.state.doors.add(1);
+    const { after } = await h.settings.update(1, { enabled: true, checkInEnabled: true });
+    expect(after).toMatchObject({ isDoor: true, checkInEnabled: false });
+    await h.settings.warmUp();
+    expect(h.settings.getCachedSettings(1)).toMatchObject({ isDoor: true, checkInEnabled: false });
+    h.state.doors.clear();
+    expect(await h.settings.get(1)).toMatchObject({ isDoor: false, checkInEnabled: true });
+    expect(h.settings.getCachedSettings(1).checkInEnabled).toBe(true);
+    await h.close();
+  });
+});
+
 describe('settings validation', () => {
   it('ships the defaults the requirements define', () => {
     expect(DEFAULT_SETTINGS).toEqual({

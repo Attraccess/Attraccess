@@ -269,6 +269,7 @@ export class AttractapCardHandler implements OnModuleInit {
   public clearVerifiedUser(socket: AuthenticatedWebSocket) {
     socket.state.verifiedUserId = null;
     socket.state.verifiedCardUid = null;
+    socket.state.introductionGrant = null;
   }
 
   /** Whether a card flow of this instance's connections of the reader keeps it busy. */
