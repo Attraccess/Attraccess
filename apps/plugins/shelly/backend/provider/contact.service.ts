@@ -5,6 +5,7 @@ import { Inject, Injectable, type OnApplicationBootstrap, type OnModuleDestroy }
 import type { PluginContext } from '@attraccess/plugins-backend-sdk';
 import { ShellySessionService } from '../communication/session.service';
 import { DeviceCredentialsService } from '../devices/credentials/service';
+import { AddressClaims } from '../devices/discovery/address-claims';
 import { ShellyProbeService } from '../devices/discovery/probe.service';
 import { isUnknownAddress, OtherDeviceError } from '../devices/identity';
 import { DeviceRegistryService, type IdentifiedDevice } from '../devices/registry/service';
@@ -41,6 +42,7 @@ export class ShellyContactService implements OnApplicationBootstrap, OnModuleDes
     @Inject(DeviceCredentialsService) private readonly credentials: DeviceCredentialsService,
     @Inject(ShellySessionService) private readonly sessions: ShellySessionService,
     @Inject(ShellyHealthBook) private readonly health: ShellyHealthBook,
+    @Inject(AddressClaims) private readonly claims: AddressClaims,
   ) {
     // Something else changed the record, such as a stored password: what was found out before says little now.
     this.stopListening = registry.onChange((id) => {
@@ -97,8 +99,16 @@ export class ShellyContactService implements OnApplicationBootstrap, OnModuleDes
   private async talkTo(device: ShellyDevice): Promise<void> {
     if (isUnknownAddress(device.ipAddress)) throw new OtherDeviceError(device.ipAddress);
     const probe = await this.probe.probe(device.ipAddress, PROBE_TIMEOUT_MS);
+    if (device.hardwareId === null) {
+      // Recording who it is may merge another record into this one, which gives that device this address.
+      const known = await this.claims.contradicts({ ipAddress: device.ipAddress, result: probe });
+      if (known) {
+        await this.claims.report(known, device.ipAddress, device);
+        return;
+      }
+    }
     const id = differs(device, probe) ? await this.record(device, probe) : device.id;
-    const found = (await this.registry.listIdentified()).find((candidate) => candidate.id === id);
+    const found = await this.registry.findIdentified(id);
     if (!found) return;
     const status = await this.credentials.withCredentials(found, (credentials) =>
       this.sessions.use(found, credentials, (session) => session.status()),

@@ -5,28 +5,33 @@ import type { ShellyDeviceRow } from './storage';
 export interface RecordMerge {
   keep: number;
   drop: number;
+  /** The record the password comes from. */
+  passwordFrom: ShellyDeviceRow;
   fields: DeviceFields;
 }
 
 /**
- * The older record stays, with its name. The address is that of `answering`, the record the device was just reached
- * with. No credential is lost: a password or broker user only one record has goes with the one that stays.
+ * The older record stays. The address is that of `answering`, the record the device was just reached with. Everything
+ * else is that of `identified`, which is known to be this device: whatever held the address before may have been
+ * another one, so it only fills the gaps.
  */
-export function mergeRecords(answering: ShellyDeviceRow, other: ShellyDeviceRow): RecordMerge {
-  const [kept, dropped] = answering.id < other.id ? [answering, other] : [other, answering];
-  const password = [answering, other].find((row) => adminPasswordStateOf(row) === 'stored') ?? answering;
-  const broker = [answering, other].find((row) => row.mqttProvisionedUsername) ?? answering;
+export function mergeRecords(answering: ShellyDeviceRow, identified: ShellyDeviceRow): RecordMerge {
+  const [kept, dropped] = answering.id < identified.id ? [answering, identified] : [identified, answering];
+  const password = [identified, answering].find((row) => adminPasswordStateOf(row) === 'stored') ?? identified;
+  const broker = [identified, answering].find((row) => row.mqttProvisionedUsername) ?? identified;
   return {
     keep: kept.id,
     drop: dropped.id,
+    passwordFrom: password,
     fields: {
+      name: identified.name,
       ipAddress: answering.ipAddress,
       adminPasswordEncrypted: password.adminPasswordEncrypted,
       adminUsername: password.adminUsername,
       adminPasswordStatus: password.adminPasswordStatus,
       mqttProvisionedServerId: broker.mqttProvisionedServerId,
       mqttProvisionedUsername: broker.mqttProvisionedUsername,
-      components: answering.components ?? other.components,
+      components: identified.components ?? answering.components,
     },
   };
 }

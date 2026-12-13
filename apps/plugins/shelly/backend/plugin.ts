@@ -27,6 +27,7 @@ import { ShellyFirmwareService } from './firmware/service.service';
 import { ShellyHttpClient } from './communication/http-client';
 import { ShellyLiveUpdatesService } from './firmware/live-updates.service';
 import { DeviceCredentialsService } from './devices/credentials/service';
+import { AddressClaims } from './devices/discovery/address-claims';
 import { ShellyMqttApiService } from './communication/mqtt-api.service';
 import { ShellyMqttService } from './devices/mqtt/service';
 import { ShellySessionService } from './communication/session.service';
@@ -55,6 +56,7 @@ const plugin: PluginBackendModule = {
         { provide: PLUGIN_CONTEXT, useValue: context },
         DeviceRegistryService,
         ShellyProbeService,
+        AddressClaims,
         DiscoveryService,
         ShellyHttpClient,
         ShellyDeviceApiService,

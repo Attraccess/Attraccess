@@ -49,14 +49,21 @@ export interface StoredAdminPassword {
   username: string;
 }
 
+const NO_PASSWORD: DeviceFields = { adminPasswordEncrypted: null, adminUsername: null, adminPasswordStatus: null };
+
 /**
  * A device seen without auth (factory reset, auth switched off) has no password, so a stored one is stale: drop it.
  * Otherwise a device that turns auth on again would show "Password stored" and keep its actions while every call fails.
  */
-function clearedPasswordWhenOpen(
-  authState: AuthState,
-): Partial<Pick<ShellyDeviceRow, 'adminPasswordEncrypted' | 'adminUsername' | 'adminPasswordStatus'>> {
-  return authState === 'none' ? { adminPasswordEncrypted: null, adminUsername: null, adminPasswordStatus: null } : {};
+const clearedPasswordWhenOpen = (authState: AuthState): DeviceFields => (authState === 'none' ? NO_PASSWORD : {});
+
+/** What an answer from `ipAddress` means for the password of `row`. */
+function clearedPasswordAfter(probe: DeviceProbeFields, row: ShellyDeviceRow, ipAddress: string): DeviceFields {
+  // A different generation is another device: the password is not ours to send there.
+  const otherDevice = row.generation !== null && probe.generation !== null && row.generation !== probe.generation;
+  if (otherDevice) return NO_PASSWORD;
+  // Anybody can say at a new address that they are this device and need no password.
+  return row.ipAddress === ipAddress ? clearedPasswordWhenOpen(probe.authState) : {};
 }
 
 /** The broker user Attraccess created for a device (storage v3). Non-secret; the password is never stored. */
@@ -151,6 +158,12 @@ export class DeviceRegistryService {
 
   async findByHardwareId(hardwareId: string): Promise<IdentifiedDevice | null> {
     const row = await this.findRowBy({ hardwareId });
+    return row ? (identified(row)[0] ?? null) : null;
+  }
+
+  /** A device flows can name, by the ID of its record. */
+  async findIdentified(id: number): Promise<IdentifiedDevice | null> {
+    const row = await this.findRow(id);
     return row ? (identified(row)[0] ?? null) : null;
   }
 
@@ -259,6 +272,12 @@ export class DeviceRegistryService {
     return kept;
   }
 
+  /** Shows a problem with a device on its record, until the next contact. */
+  async noteProblem(id: number, problem: string): Promise<void> {
+    await this.write(id, { lastProbeError: problem });
+    this.changed(id);
+  }
+
   /** Writes a device's answer to its record, after merging another record of the same hardware into it. */
   private async settle(
     target: ShellyDeviceRow,
@@ -270,10 +289,7 @@ export class DeviceRegistryService {
     const merge = twin && mergeRecords(target, twin);
     if (merge) await this.devices.delete({ id: merge.drop }, { scope });
     const id = merge?.keep ?? target.id;
-    // Without a hardware ID, a different generation on the same address is another device: its password is not ours
-    // to send there.
-    const otherDevice =
-      target.generation !== null && probe.generation !== null && target.generation !== probe.generation;
+    const ipAddress = fields.ipAddress ?? target.ipAddress;
     await this.write(
       id,
       {
@@ -284,7 +300,7 @@ export class DeviceRegistryService {
         authState: probe.authState,
         lastProbeAt: probe.lastProbeAt,
         lastProbeError: probe.lastProbeError,
-        ...clearedPasswordWhenOpen(otherDevice ? 'none' : probe.authState),
+        ...clearedPasswordAfter(probe, merge?.passwordFrom ?? target, ipAddress),
         ...fields,
       },
       scope,

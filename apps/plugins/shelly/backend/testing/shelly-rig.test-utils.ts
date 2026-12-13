@@ -5,6 +5,7 @@ import { ShellyDeviceApiService } from '../communication/device-api.service';
 import { ShellyHttpClient } from '../communication/http-client';
 import { ShellySessionService } from '../communication/session.service';
 import { DeviceCredentialsService } from '../devices/credentials/service';
+import { AddressClaims } from '../devices/discovery/address-claims';
 import { ShellyProbeService } from '../devices/discovery/probe.service';
 import { DeviceRegistryService } from '../devices/registry/service';
 import { shellyStorage } from '../devices/registry/storage';
@@ -48,13 +49,16 @@ export class ShellyRig {
   readonly credentials = new DeviceCredentialsService(this.context, this.registry, this.deviceApi);
   readonly sessions = new ShellySessionService(this.http);
   readonly health = new ShellyHealthBook();
+  readonly probe = new ShellyProbeService();
+  readonly claims = new AddressClaims(this.context, this.registry, this.probe);
   readonly contacts = new ShellyContactService(
     this.context,
     this.registry,
-    new ShellyProbeService(),
+    this.probe,
     this.credentials,
     this.sessions,
     this.health,
+    this.claims,
   );
   readonly watchers = new ShellyWatcherFactory(this.context, this.credentials, this.sessions, this.deviceApi);
   readonly actions = new ShellyActionService(this.registry, this.credentials, this.sessions);

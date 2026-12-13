@@ -58,6 +58,38 @@ describe('the list', () => {
     expect(fake.httpRequests).toHaveLength(requests);
   });
 
+  it('does not contact a device that is heard through an observation', async () => {
+    const device = await rig.add(fake);
+    const observer = { snapshot: jest.fn(), readings: jest.fn(), health: jest.fn(), settled: jest.fn() };
+    const observation = rig.provider.observe(fake.mac, {
+      ...observer,
+      event: jest.fn(),
+      device: jest.fn(),
+      interrupted: jest.fn(),
+    });
+    await until(() => observer.snapshot.mock.calls.length > 0, 'the snapshot');
+    const contact = jest.spyOn(rig.contacts, 'contact');
+    // Any change of the record makes the last contact count as old.
+    await rig.registry.saveComponents(device.id, []);
+    const list = jest.spyOn(rig.registry, 'list');
+    await rig.provider.list();
+    await until(() => list.mock.calls.length > 0, 'the look at the registry');
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(contact).not.toHaveBeenCalled();
+
+    observation.release();
+    await rig.provider.list();
+    await until(() => contact.mock.calls.length > 0, 'the contact');
+  });
+
+  it('looks up only the device it talks to', async () => {
+    const device = await rig.add(fake, { contact: false });
+    const all = jest.spyOn(rig.registry, 'listIdentified');
+    await rig.contacts.contact(device);
+    expect(all).not.toHaveBeenCalled();
+    expect(rig.health.of(fake.mac).state).toBe('reachable');
+  });
+
   it('leaves a device out until it said who it is, which is found out by itself', async () => {
     const { id } = await rig.registry.create({ name: 'Old', ipAddress: ADDRESS, ...PROBED });
     expect(await rig.provider.list()).toEqual([]);

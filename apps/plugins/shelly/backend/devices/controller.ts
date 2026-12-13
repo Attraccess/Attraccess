@@ -23,6 +23,7 @@ import { ShellyDeviceApiService } from '../communication/device-api.service';
 import type { ShellyDevice } from './registry/storage';
 import type { FirmwareStage, FirmwareStatus } from '../firmware/service.service';
 import { ShellyFirmwareService } from '../firmware/service.service';
+import { AddressClaims } from './discovery/address-claims';
 import { ShellyProbeService } from './discovery/probe.service';
 import type { ProbeResult } from './types';
 import { DeviceCredentialsService } from './credentials/service';
@@ -93,6 +94,9 @@ function requirePassword(value: unknown, field: string, { trim }: { trim: boolea
   return trim ? value.trim() : value;
 }
 
+const addressTaken = (ipAddress: string): ConflictException =>
+  new ConflictException(`a device with IP ${ipAddress} already exists`);
+
 @Auth('resources.update')
 @Controller('shelly')
 export class ShellyController {
@@ -118,17 +122,23 @@ export class ShellyController {
     if (!probed.result) {
       throw new BadRequestException(`device generation is unknown; probe failed: ${probed.error}`);
     }
-    const updated = await this.recordProbe(id, probed.result, probed.at);
+    const updated = await this.recordProbe(device, probed.result, probed.at);
     if (!updated.generation) {
       throw new NotFoundException(`device ${id} not found`);
     }
     return updated as ShellyDevice & { generation: number };
   }
 
-  /** Writes what the device said about itself and returns its record, which may be an older one of the same device. */
-  protected async recordProbe(id: number, result: ProbeResult, at: string): Promise<ShellyDevice> {
+  /**
+   * Writes what the device said about itself and returns its record, which may be an older one of the same device. That
+   * one takes the address along, so a device that still answers elsewhere must not be merged (see `AddressClaims`).
+   */
+  protected async recordProbe(device: ShellyDevice, result: ProbeResult, at: string): Promise<ShellyDevice> {
+    const { ipAddress } = device;
+    const known = device.hardwareId === null ? await this.claims.contradicts({ ipAddress, result }) : null;
+    if (known) throw new ConflictException(await this.claims.report(known, ipAddress, device));
     const { hardwareId, generation, model, authState } = result;
-    const kept = await this.registry.updateProbe(id, {
+    const kept = await this.registry.updateProbe(device.id, {
       hardwareId,
       generation,
       model,
@@ -218,8 +228,9 @@ export class ShellyController {
     // Encrypted before the device changes, so a host that cannot encrypt never leaves a password nobody knows.
     const encrypted = this.credentials.encrypt(password);
     await this.callDevice(device, (current) => this.deviceApi.setAdminPassword({ ...current, password }));
-    await this.credentials.store(id, encrypted);
-    return this.requireDevice(id);
+    // Not `id`: finding out the generation may have merged that record into another one.
+    await this.credentials.store(device.id, encrypted);
+    return this.requireDevice(device.id);
   }
 
   @Post('devices/:id/credentials')
@@ -238,7 +249,7 @@ export class ShellyController {
     if (device.hardwareId && probed.result.hardwareId !== device.hardwareId) {
       throw new ConflictException(new OtherDeviceError(device.ipAddress).message);
     }
-    const known = await this.recordProbe(id, probed.result, probed.at);
+    const known = await this.recordProbe(device, probed.result, probed.at);
     if (probed.result.authState === 'required') {
       const verified = await this.credentials.verify(
         { ipAddress: device.ipAddress, generation: probed.result.generation },
@@ -260,7 +271,7 @@ export class ShellyController {
     const { authChallenged, ...info } = await this.callDevice(device, (target) => this.deviceApi.getDeviceInfo(target));
     if (device.authState === 'required' && authChallenged === false) {
       // Auth was turned off outside Attraccess: the protected read went through without a challenge.
-      await this.registry.updateAuthState(id, 'none');
+      await this.registry.updateAuthState(device.id, 'none');
     }
     return info;
   }
@@ -269,7 +280,7 @@ export class ShellyController {
   async reprobe(@Param('id', ParseIntPipe) id: number): Promise<ShellyDevice> {
     const device = await this.requireDevice(id);
     const probed = await this.tryProbe(device.ipAddress);
-    if (probed.result) return this.recordProbe(id, probed.result, probed.at);
+    if (probed.result) return this.recordProbe(device, probed.result, probed.at);
     // On a failed re-probe keep the previously-known values rather than
     // wiping them; only the error + timestamp are refreshed.
     const { generation, model, authState } = device;
@@ -336,9 +347,8 @@ export class ShellyController {
       throw new BadRequestException('ipAddress is required');
     }
     validateShellyAddress(ipAddress);
-    if (await this.registry.findByIp(ipAddress)) {
-      throw new ConflictException(`a device with IP ${ipAddress} already exists`);
-    }
+    const holder = await this.registry.findByIp(ipAddress);
+    if (holder?.hardwareId) throw addressTaken(ipAddress);
     const name = (body?.name ?? '').trim() || ipAddress;
     const adminPassword =
       body?.adminPassword === undefined ? '' : requirePassword(body.adminPassword, 'adminPassword', { trim: false });
@@ -347,6 +357,10 @@ export class ShellyController {
     // persisted (with the probe error recorded) so the operator can re-probe
     // it later instead of losing the entry.
     const probed = await this.tryProbe(ipAddress);
+    // A record nobody could identify gives way only to a known device that is added at its new address.
+    if (holder && !(probed.result?.hardwareId && (await this.registry.findByHardwareId(probed.result.hardwareId)))) {
+      throw addressTaken(ipAddress);
+    }
     const verified = adminPassword ? await this.verifyNewDevicePassword(ipAddress, probed, adminPassword) : null;
     try {
       // A device that is known already, reached at another address before, keeps its record and gets this address.
@@ -367,7 +381,7 @@ export class ShellyController {
     } catch (error) {
       // A concurrent add of the same address passed the check above and lost the unique key.
       if (error instanceof PluginStorageUniqueViolation) {
-        throw new ConflictException(`a device with IP ${ipAddress} already exists`);
+        throw addressTaken(ipAddress);
       }
       throw error;
     }
@@ -402,5 +416,6 @@ export class ShellyController {
     @Inject(ShellyFirmwareService) protected readonly firmware: ShellyFirmwareService,
     @Inject(DeviceCredentialsService) protected readonly credentials: DeviceCredentialsService,
     @Inject(ShellyMqttService) protected readonly mqtt: ShellyMqttService,
+    @Inject(AddressClaims) protected readonly claims: AddressClaims,
   ) {}
 }

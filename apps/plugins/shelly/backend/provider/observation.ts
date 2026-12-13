@@ -58,6 +58,11 @@ export class ShellyObservation {
     this.sync();
   }
 
+  /** The hardware ID of the device while it is heard. */
+  get heardId(): string | null {
+    return this.status === null ? null : this.hardwareId;
+  }
+
   release(): void {
     this.released = true;
     this.stopListening();

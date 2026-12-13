@@ -381,6 +381,79 @@ describe('DeviceRegistryService', () => {
       expect(await registry.list()).toHaveLength(1);
     });
 
+    describe('when both records have credentials', () => {
+      const locked = { authState: 'required' as const };
+
+      async function twoRecords({ identifiedFirst = true, oldGeneration = 2 } = {}) {
+        const { registry } = setup();
+        const addSaw = async () => (await registry.register({ ...found('10.0.3.1', locked), name: 'Saw' })).device.id;
+        const addOld = async () =>
+          (
+            await registry.create({
+              name: 'Old',
+              ipAddress: '10.0.3.2',
+              ...probe({ ...locked, generation: oldGeneration }),
+            })
+          ).id;
+        const [saw, old] = identifiedFirst
+          ? [await addSaw(), await addOld()]
+          : [await addOld(), await addSaw()].reverse();
+        await registry.saveAdminPassword(old, password('of the old record'));
+        await registry.saveMqttProvisioning(old, { mqttServerId: 4, username: 'old' });
+        return { registry, saw, old };
+      }
+
+      it.each([true, false])('keeps those of the identified one (it is the older one: %s)', async (identifiedFirst) => {
+        const { registry, saw, old } = await twoRecords({ identifiedFirst });
+        await registry.saveAdminPassword(saw, password('of the saw'));
+        await registry.saveMqttProvisioning(saw, { mqttServerId: 3, username: 'saw' });
+
+        const kept = await registry.updateProbe(old, probe({ ...locked, hardwareId: MAC }));
+        expect(kept).toBe(Math.min(saw, old));
+        expect(await registry.list()).toEqual([
+          expect.objectContaining({ id: kept, name: 'Saw', ipAddress: '10.0.3.2', hardwareId: MAC }),
+        ]);
+        expect(await registry.findAdminPassword(kept)).toEqual(password('of the saw'));
+        expect(await registry.findMqttProvisioning(kept)).toEqual({ mqttServerId: 3, username: 'saw' });
+      });
+
+      it('takes the password of the other one when that of the identified one was rejected', async () => {
+        const { registry, saw, old } = await twoRecords();
+        await registry.saveAdminPassword(saw, password('wrong'));
+        await registry.markAdminPasswordRejected(saw, 'wrong');
+        await registry.updateProbe(old, probe({ ...locked, hardwareId: MAC }));
+        expect(await registry.findAdminPassword(saw)).toEqual(password('of the old record'));
+      });
+
+      it('keeps the password of the identified one also when the other one was of another generation', async () => {
+        const { registry, saw } = await twoRecords({ oldGeneration: 1 });
+        await registry.saveAdminPassword(saw, password('of the saw'));
+        await registry.register(found('10.0.3.2', locked));
+        expect(await registry.findAdminPassword(saw)).toEqual(password('of the saw'));
+      });
+
+      it('never takes the password of a record of another generation', async () => {
+        const { registry, saw, old } = await twoRecords({ oldGeneration: 1 });
+        await registry.updateProbe(old, probe({ ...locked, hardwareId: MAC }));
+        expect(await registry.findById(saw)).toMatchObject({ generation: 2, adminPasswordState: 'missing' });
+      });
+    });
+
+    it('keeps the password of a device that moves, also when it says it needs none', async () => {
+      const { registry } = setup();
+      const { device } = await registry.register(found('10.0.3.1', { authState: 'required' }));
+      await registry.saveAdminPassword(device.id, password('c1'));
+      await registry.register(found('10.0.3.2', { authState: 'none' }));
+      expect(await registry.findById(device.id)).toMatchObject({ ipAddress: '10.0.3.2', authState: 'none' });
+      expect(await registry.findAdminPassword(device.id)).toEqual(password('c1'));
+
+      // The same through a record without a hardware ID at the new address.
+      const { id } = await registry.create({ name: 'Old', ipAddress: '10.0.3.3', ...probe() });
+      await registry.updateProbe(id, probe({ hardwareId: MAC, authState: 'none' }));
+      expect(await registry.findById(device.id)).toMatchObject({ ipAddress: '10.0.3.3' });
+      expect(await registry.findAdminPassword(device.id)).toEqual(password('c1'));
+    });
+
     it('takes nothing but the problem from the answer of another device', async () => {
       const { registry } = setup();
       const { device } = await registry.register(found('10.0.3.1', { authState: 'required' }));

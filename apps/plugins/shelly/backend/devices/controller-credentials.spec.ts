@@ -10,6 +10,7 @@ import { createInMemoryPluginStorage, type PluginContext } from '@attraccess/plu
 import { ShellyUnauthorizedError } from '../communication/http-client';
 import { ShellyController } from './controller';
 import { DeviceCredentialsService } from './credentials/service';
+import { AddressClaims } from './discovery/address-claims';
 import { DeviceRegistryService } from './registry/service';
 import { shellyStorage } from './registry/storage';
 
@@ -39,6 +40,7 @@ function setup() {
     firmware as never,
     credentials,
     {} as never,
+    new AddressClaims(context, registry, probe as never),
   );
   const rows = () => fake.rows('devices');
   return { controller, registry, probe, deviceApi, firmware, rows, secrets };

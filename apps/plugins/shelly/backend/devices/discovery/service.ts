@@ -10,13 +10,14 @@
 // Every candidate from either source is confirmed by the same `GET /shelly`
 // probe used for manual adds, so a device only lands in the registry if it
 // really is a Shelly. A known device is refreshed, also at a new address, rather than
-// duplicated.
+// duplicated, unless it still answers at the old one (see ./address-claims.ts).
 //
 // Both sources are IP-based, so this only ever finds WiFi devices. Zigbee-only
 // Shellys have no IP of their own and are discovered through zigbee2mqtt's
 // `bridge/devices` topic instead — out of scope here, see ATT-789.
 import { Inject, Injectable } from '@nestjs/common';
 import { DeviceRegistryService } from '../registry/service';
+import { AddressClaims, type Answers } from './address-claims';
 import { discoverViaMdns } from './mdns';
 import { expandCidr, isPrivateIpv4, localScanTargets } from './network-scan';
 import { SCAN_PROBE_TIMEOUT_MS, ShellyProbeService } from './probe.service';
@@ -65,6 +66,7 @@ export class DiscoveryService {
   constructor(
     @Inject(DeviceRegistryService) private readonly registry: DeviceRegistryService,
     @Inject(ShellyProbeService) private readonly probe: ShellyProbeService,
+    @Inject(AddressClaims) private readonly claims: AddressClaims,
   ) {}
 
   /**
@@ -107,11 +109,17 @@ export class DiscoveryService {
       })
     ).filter((hit): hit is NonNullable<typeof hit> => hit !== null);
 
+    // Asks the old addresses of devices found at a new one, all at once: each may take the whole timeout.
+    const answers: Answers = new Map(hits.map(({ ipAddress, result }) => [ipAddress, result]));
+    await mapWithConcurrency(hits, SCAN_CONCURRENCY, (hit) => this.claims.contradicts(hit, answers));
+
     const devices: DiscoveredDevice[] = [];
     // Registry writes are sequential: a scan turns up a handful of devices at
     // most, and serialising keeps the find-then-create check race-free.
     for (const hit of hits) {
-      devices.push(await this.persist(hit.ipAddress, hit.source, hit.result));
+      const known = await this.claims.contradicts(hit, answers);
+      if (known) await this.claims.report(known, hit.ipAddress);
+      else devices.push(await this.persist(hit.ipAddress, hit.source, hit.result));
     }
 
     return { subnets, probed: candidates.length, devices };

@@ -1,6 +1,7 @@
 import { DiscoveryService } from './service';
 import type { DeviceRegistryService } from '../registry/service';
 import type { ShellyProbeService } from './probe.service';
+import { AddressClaims } from './address-claims';
 import { discoverViaMdns } from './mdns';
 
 jest.mock('./mdns', () => ({ discoverViaMdns: jest.fn().mockResolvedValue([]) }));
@@ -11,6 +12,7 @@ function makeRegistry(existing: { id: number; name: string; ipAddress: string }[
   const rows = [...existing];
   let nextId = rows.reduce((max, row) => Math.max(max, row.id), 0) + 1;
   return {
+    findByHardwareId: jest.fn(async () => null),
     register: jest.fn(async (input: { name: string; ipAddress: string }) => {
       const known = rows.find((row) => row.ipAddress === input.ipAddress);
       const device = known ?? { id: nextId++, name: input.name, ipAddress: input.ipAddress };
@@ -31,7 +33,8 @@ function makeProbe(reachable: Record<string, { generation: number; model: string
 }
 
 function build(registry: ReturnType<typeof makeRegistry>, probe: ReturnType<typeof makeProbe>) {
-  return new DiscoveryService(registry as unknown as DeviceRegistryService, probe as unknown as ShellyProbeService);
+  const services = [registry as unknown as DeviceRegistryService, probe as unknown as ShellyProbeService] as const;
+  return new DiscoveryService(...services, new AddressClaims({} as never, ...services));
 }
 
 describe('DiscoveryService', () => {

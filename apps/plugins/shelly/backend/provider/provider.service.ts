@@ -79,10 +79,11 @@ export class ShellyDeviceProvider implements DeviceProvider, OnModuleInit, OnApp
     return describeDevice(device, this.health.of(device.hardwareId));
   }
 
-  /** Answers with what is known, and finds out in the background how old answers turned out. */
+  /** Answers with what is known, and asks in the background the devices that were not heard for a while. */
   async list(): Promise<DeviceDescription[]> {
     const devices = await this.registry.listIdentified();
-    void this.contacts.refresh();
+    const heard = new Set([...this.observations].map((observation) => observation.heardId));
+    void this.contacts.refresh(({ hardwareId }) => hardwareId === null || !heard.has(hardwareId));
     return devices.map((device) => this.describeRecord(device));
   }
 
