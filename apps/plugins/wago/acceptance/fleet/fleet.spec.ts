@@ -77,7 +77,7 @@ describe('production fleet acceptance — RabbitMQ / packed-register / Modbus TC
       storage: state.storage.storage,
       persistence: state.storage.persistence,
       hostData: hostDataWithFlows(async () => []),
-      logger: { warn: (message: string) => state.warnings.push(message) },
+      logger: { log: () => undefined, warn: (message: string) => state.warnings.push(message) },
       mqtt: {
         publish: async (_server, topic, payload, options) => {
           await state.backendClient.publishAsync(topic, payload, options);

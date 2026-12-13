@@ -211,7 +211,7 @@ export class SimulatorFixture {
         encrypt: (value: string) => Buffer.from(value).toString('base64'),
         decrypt: (value: string) => Buffer.from(value, 'base64').toString(),
       },
-      logger: { warn: () => undefined },
+      logger: { log: () => undefined, warn: () => undefined },
     } as unknown as PluginContext;
     this.service = new WagoService(this.context);
     await this.service.onApplicationBootstrap();
