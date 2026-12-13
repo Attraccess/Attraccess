@@ -338,6 +338,26 @@ describe('redactFlowData in texts and header lists', () => {
     });
   });
 
+  it.each([
+    ['https://T0KEN@host/x', 'https://[redacted]@host/x'],
+    ['https://T0KEN:@host/x', 'https://[redacted]@host/x'],
+    ['https://:S3CRET@host', 'https://:[redacted]@host'],
+    ['http://me:p@ss:w@rd@host/a@b?mail=a@b', 'http://me:[redacted]@host/a@b?mail=a@b'],
+    ['see http://h/x and mqtt://a:S3CRET@b, mail me@h', 'see http://h/x and mqtt://a:[redacted]@b, mail me@h'],
+    ['https://host/@scope/x', 'https://host/@scope/x'],
+  ])('masks the login of %s', (url, masked) => {
+    expect(redactFlowData({ url })).toEqual({ url: masked });
+  });
+
+  it('masks action arguments named after a header that carries a login, and keeps the others', () => {
+    const secret = { arg_Cookie: 'S', 'arg_X-Key': 'S', arg_X_Key: 'S', arg_Set_Cookie: 'S', arg_Authorization: 'S' };
+    const plain = { arg_payload: 'on', arg_level: 5, action: 'key', cookie: 'not an argument' };
+    expect(redactFlowData({ ...secret, ...plain })).toEqual({
+      ...Object.fromEntries(Object.keys(secret).map((key) => [key, '[redacted]'])),
+      ...plain,
+    });
+  });
+
   it('masks every string inside an array under headers', () => {
     expect(
       redactFlowData({
@@ -351,7 +371,7 @@ describe('redactFlowData in texts and header lists', () => {
   });
 
   it('scans long texts in linear time', () => {
-    const texts = ['a-'.repeat(50_000), 'a.'.repeat(50_000), '?'.repeat(100_000), '?a'.repeat(50_000)];
+    const texts = ['a-', 'a.', '??', '?a', '://', '://a', '://a:'].map((part) => part.repeat(50_000));
     const started = Date.now();
     for (const text of texts) expect(redactFlowData({ text })).toEqual({ text });
     // Quadratic scans took tens of seconds on these texts.

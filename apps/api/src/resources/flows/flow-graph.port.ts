@@ -57,8 +57,11 @@ export class FlowCanvasIdConflictError extends Error {
   }
 }
 
-/** Builds the audit event of a write from the canvas it replaced; undefined records nothing. */
-export type CanvasAuditFactory = (previous: FlowCanvas) => AuditEvent | undefined;
+/**
+ * Builds the audit event of a write from the canvas it replaced; undefined records nothing. `stopped` is what a stopped
+ * flow held, whose canvas is empty.
+ */
+export type CanvasAuditFactory = (previous: FlowCanvas, stopped: StoppedFlowRecord | null) => AuditEvent | undefined;
 
 /**
  * Flow definitions: the named flows of resources and the global flows. Replacing or deleting a canvas is atomic: the
@@ -121,5 +124,8 @@ export interface FlowGraphStore {
    * Deletes a flow with its canvas. The canvas is read in the same transaction, so the audit row holds exactly what
    * was deleted. Returns false (recording nothing) when a concurrent delete got there first.
    */
-  deleteFlow(flowId: number, audit: (canvas: FlowCanvas) => AuditEvent): Promise<boolean>;
+  deleteFlow(
+    flowId: number,
+    audit: (canvas: FlowCanvas, stopped: StoppedFlowRecord | null) => AuditEvent,
+  ): Promise<boolean>;
 }

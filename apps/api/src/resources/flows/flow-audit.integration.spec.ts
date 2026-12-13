@@ -79,7 +79,14 @@ describe('flow audit rows in migrated storage', () => {
     const graph = new TypeOrmFlowGraphStore(source, unitOfWorkFor(source), audit);
     const resourceDirectory = new TypeOrmFlowResourceDirectory(source);
     resourceFlows = new ResourceFlowsService(graph, resourceDirectory, new DeviceFlowRig().schemas);
-    namedFlows = new NamedFlowsService(graph, resourceFlows, audit, resourceDirectory, new EventEmitter2());
+    namedFlows = new NamedFlowsService(
+      graph,
+      resourceFlows,
+      audit,
+      resourceDirectory,
+      new EventEmitter2(),
+      {} as never,
+    );
     variables = new ResourceFlowVariablesService(new TypeOrmFlowVariableStore(source), new EventEmitter2(), audit);
   });
 

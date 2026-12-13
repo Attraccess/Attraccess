@@ -32,6 +32,9 @@ import { ResourceFlowNodeSchemaDto } from './dto/resource-flow-node-schemas-resp
 
 import { getNodeFlowScopes } from './schemas/node-flow-scopes';
 
+import { replacementOf } from './repair/old-node-types';
+import { FlowSaveRefusal } from './flow-save-refusal';
+
 import type { TransactionScope } from '../../database/unit-of-work';
 
 import { z, ZodError } from 'zod';
@@ -65,6 +68,10 @@ const LooseLinkOutSchema = z
     targets: z.array(z.unknown()).catch([]),
   })
   .catch({ mode: 'fixed', targets: [] });
+
+const isCoreNodeType = (type: string): boolean =>
+  Object.values(ResourceFlowNodeType).includes(type as ResourceFlowNodeType);
+const isKnownNodeType = (type: string): boolean => isCoreNodeType(type) || getPluginFlowNode(type) !== undefined;
 
 @Injectable()
 export class ResourceFlowsService {
@@ -116,17 +123,42 @@ export class ResourceFlowsService {
       // Unknown types are reported by the regular node validation.
       return scopes !== undefined && !scopes.includes(scope);
     });
-    if (unsupported.length > 0) {
-      throw new BadRequestException({
-        message: unsupported.map(
-          (node) =>
-            `Node ${node.id} (${node.type}) cannot be used in ${scope === 'global' ? 'global' : 'resource'} flows`,
-        ),
-        error: 'Bad Request',
-        statusCode: 400,
-        nodes: unsupported.map((node) => ({ nodeId: node.id, nodeType: node.type })),
-      });
-    }
+    this.rejectNodeTypes(unsupported, ({ id, type }) => `Node ${id} (${type}) cannot be used in ${scope} flows`);
+  }
+
+  private rejectNodeTypes(
+    nodes: { id: string; type: string }[],
+    message: (node: { id: string; type: string }) => string,
+    code?: FlowSaveRefusal,
+  ) {
+    if (nodes.length === 0) return;
+    throw new BadRequestException({
+      message: nodes.map(message),
+      error: 'Bad Request',
+      statusCode: 400,
+      nodes: nodes.map((node) => ({ nodeId: node.id, nodeType: node.type })),
+      ...(code && { code }),
+    });
+  }
+
+  /** Rejects node types of version 1: they come from a page or script that is older than the update and never run. */
+  public assertNoReplacedNodes(nodes: { id: string; type: string }[]): void {
+    this.rejectNodeTypes(
+      nodes.filter(({ type }) => replacementOf(type)),
+      ({ id, type }) =>
+        `Node ${id} (${type}) is from an earlier version of Attraccess: use ${replacementOf(type)} instead. ` +
+        'If you did not change the node, reload the page: the update has already converted the saved flow.',
+      FlowSaveRefusal.NodesReplaced,
+    );
+  }
+
+  /** Rejects node types nobody offers; for a repair, which must not trade one flow that cannot run for another. */
+  public assertKnownNodeTypes(nodes: { id: string; type: string }[]): void {
+    this.rejectNodeTypes(
+      nodes.filter(({ type }) => !isKnownNodeType(type)),
+      ({ id, type }) => `Node ${id} has the unknown type ${type}`,
+      FlowSaveRefusal.NodesUnknown,
+    );
   }
 
   /** Rejects a canvas that uses a node id or an edge id twice; the database cannot hold both. */
@@ -349,8 +381,8 @@ export class ResourceFlowsService {
     const errors: ValidationError[] = [];
 
     // Non-core types must belong to a registered plugin; reject unknown types at save time.
-    if (!Object.values(ResourceFlowNodeType).includes(nodeData.type as ResourceFlowNodeType)) {
-      if (!getPluginFlowNode(nodeData.type)) {
+    if (!isCoreNodeType(nodeData.type)) {
+      if (!isKnownNodeType(nodeData.type)) {
         errors.push({
           nodeId: nodeData.id,
           nodeType: nodeData.type,

@@ -58,7 +58,14 @@ describe('NamedFlowsService with global flows', () => {
   const audit = { record: jest.fn().mockResolvedValue({ status: 'recorded' }) };
   const resourceFlows = new ResourceFlowsService({} as never, {} as never, new DeviceFlowRig().schemas);
   const emit = jest.fn();
-  const service = new NamedFlowsService(graph as never, resourceFlows, audit as never, {} as never, { emit } as never);
+  const service = new NamedFlowsService(
+    graph as never,
+    resourceFlows,
+    audit as never,
+    {} as never,
+    { emit } as never,
+    {} as never,
+  );
 
   const position = { x: 0, y: 0 };
 

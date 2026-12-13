@@ -1,5 +1,5 @@
-import { FlowRecord } from '@attraccess/application-models';
-import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { FlowRecord, type StoppedFlowRecord } from '@attraccess/application-models';
+import { BadRequestException, ConflictException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { ResourceFlowResponseDto, ResourceFlowSaveDto } from './dto/index';
 import {
@@ -10,7 +10,7 @@ import {
   FlowSummary,
 } from './flow-graph.port';
 import { FLOW_RESOURCE_DIRECTORY, FlowResourceDirectory } from './flow-resource-directory.port';
-import { AUDIT_RECORDER, AuditActor, AuditRecorder } from '../../audit/recorder/audit-event';
+import { AUDIT_RECORDER, AuditActor, AuditEvent, AuditRecorder } from '../../audit/recorder/audit-event';
 import { fitAuditText, fitAuditTexts } from '../../audit/policies/projection';
 import { type AuditCanvas, FLOW_NAME_BYTES, canvasDetails, canvasSaveDetails, diffCanvas } from './flow-audit';
 import { ResourceNotFoundException } from '../../exceptions/resource.notFound.exception';
@@ -18,6 +18,9 @@ import { FlowDefinitionsChangedEvent } from './events/flow-definitions-changed.e
 import { ResourceFlowChangedEvent } from './events/resource-flow-changed.event';
 import { ResourceFlowNodeSchemaDto } from './dto/resource-flow-node-schemas-response.dto';
 import { LinkReceiverDto } from './dto/link-receiver.dto';
+import { EncryptionService } from '../../encryption/encryption.service';
+import { FlowSaveRefusal } from './flow-save-refusal';
+import { stoppedCanvas } from './repair/stopped-canvas';
 import { ResourceFlowResponse, ResourceFlowsService, ValidationError } from './resource-flows.service';
 
 export const GLOBAL_FLOWS: FlowOwnerRef = { scope: 'global' };
@@ -63,13 +66,30 @@ function requireName(name: unknown): string {
  */
 @Injectable()
 export class NamedFlowsService {
+  private readonly logger = new Logger(NamedFlowsService.name);
+
   constructor(
     @Inject(FLOW_GRAPH_STORE) private readonly graph: FlowGraphStore,
     private readonly canvasRules: ResourceFlowsService,
     @Inject(AUDIT_RECORDER) private readonly audit: AuditRecorder,
     @Inject(FLOW_RESOURCE_DIRECTORY) private readonly resources: FlowResourceDirectory,
     private readonly eventEmitter: EventEmitter2,
+    private readonly encryption: EncryptionService,
   ) {}
+
+  /**
+   * What a flow held before a write, for its audit row: after that a stopped flow's old canvas is nowhere else. A canvas
+   * that cannot be read any more does not keep anybody from repairing or deleting the flow.
+   */
+  private heldBefore(flowId: number, canvas: AuditCanvas, stopped: StoppedFlowRecord | null): AuditCanvas {
+    if (!stopped) return canvas;
+    try {
+      return stoppedCanvas(this.encryption, stopped);
+    } catch (error) {
+      this.logger.warn(`The old canvas of flow ${flowId} cannot be read and is not in the audit log: ${error}`);
+      return canvas;
+    }
+  }
 
   private async requireOwner(owner: FlowOwnerRef): Promise<void> {
     if (owner.scope === 'resource' && !(await this.resources.find(owner.resourceId))) {
@@ -197,7 +217,7 @@ export class NamedFlowsService {
    */
   public async delete(owner: FlowOwnerRef, flowId: number, actor: AuditActor): Promise<void> {
     const flow = await this.get(owner, flowId);
-    await this.graph.deleteFlow(flowId, (canvas) =>
+    await this.graph.deleteFlow(flowId, (canvas, stopped) =>
       this.auditEvent(
         owner,
         'deleted',
@@ -209,7 +229,7 @@ export class NamedFlowsService {
             'before.name': fitAuditText(flow.name, FLOW_NAME_BYTES),
             'before.enabled': flow.enabled ? 1 : 0,
           },
-          canvas,
+          this.heldBefore(flowId, canvas, stopped),
         ) as Record<string, string | number>,
       ),
     );
@@ -281,6 +301,7 @@ export class NamedFlowsService {
     canSeeResource: (resourceId: number) => Promise<boolean> = async () => false,
   ): Promise<ResourceFlowResponseDto> {
     const flow = await this.get(owner, flowId);
+    this.assertMayReplace(flow, flowData);
     this.canvasRules.assertNodesSupportScope(flowData.nodes, owner.scope);
     this.canvasRules.assertUniqueIds(flowData.nodes, flowData.edges);
     this.canvasRules.assertEdgesReferenceNodes(flowData.nodes, flowData.edges);
@@ -295,20 +316,9 @@ export class NamedFlowsService {
     // The canvas is replaced atomically, together with its audit row.
     let result: Awaited<ReturnType<FlowGraphStore['replaceCanvas']>>;
     try {
-      result = await this.graph.replaceCanvas(flowId, flowData, (previous) => {
-        const diff = diffCanvas(previous, flowData);
-        return diff
-          ? this.auditEvent(owner, 'canvas', actor, flowId, {
-              ...(canvasSaveDetails(
-                previous,
-                flowData,
-                diff,
-                flow.name,
-                owner.scope === 'resource' ? flowId : undefined,
-              ) as Record<string, string | number>),
-            })
-          : undefined;
-      });
+      result = await this.graph.replaceCanvas(flowId, flowData, (canvas, stopped) =>
+        this.canvasEvent(owner, flow, actor, this.heldBefore(flowId, canvas, stopped), flowData),
+      );
     } catch (error) {
       if (error instanceof FlowCanvasIdConflictError) throw this.canvasRules.canvasIdConflict(error);
       throw error;
@@ -325,24 +335,42 @@ export class NamedFlowsService {
     };
   }
 
-  /** Leaves a stopped flow empty. `old` is what it held: the audit row keeps it, as nothing else does after this. */
-  public async discardStopped(owner: FlowOwnerRef, flowId: number, old: AuditCanvas, actor: AuditActor): Promise<void> {
+  /** The only copy of a stopped flow's old canvas goes with a save, so the save must say that it is the repair. */
+  private assertMayReplace({ id, stopped }: FlowRecord, { nodes, repairsStoppedFlow }: ResourceFlowSaveDto): void {
+    if (stopped && !repairsStoppedFlow) {
+      throw new ConflictException({
+        message:
+          `Flow ${id} was stopped by an update and waits for its repair. Nothing was saved, as that would delete what it ` +
+          'held. Reload the page to repair the flow, or send repairsStoppedFlow: true to replace it.',
+        error: 'Conflict',
+        statusCode: 409,
+        code: FlowSaveRefusal.Stopped,
+      });
+    }
+    this.canvasRules.assertNoReplacedNodes(nodes);
+    if (stopped) this.canvasRules.assertKnownNodeTypes(nodes);
+  }
+
+  /** Undefined when nothing changed. */
+  private canvasEvent(
+    owner: FlowOwnerRef,
+    { id, name }: FlowRecord,
+    actor: AuditActor,
+    before: AuditCanvas,
+    after: AuditCanvas,
+  ): AuditEvent | undefined {
+    const diff = diffCanvas(before, after);
+    if (!diff) return undefined;
+    const details = canvasSaveDetails(before, after, diff, name, owner.scope === 'resource' ? id : undefined);
+    return this.auditEvent(owner, 'canvas', actor, id, details as Record<string, string | number>);
+  }
+
+  /** Leaves a stopped flow empty. The audit row keeps what it held, as nothing else does after this. */
+  public async discardStopped(owner: FlowOwnerRef, flowId: number, actor: AuditActor): Promise<void> {
     const flow = await this.get(owner, flowId);
     const empty = { nodes: [], edges: [] };
-    const diff = diffCanvas(old, empty);
-    await this.graph.replaceCanvas(flowId, empty, () =>
-      diff
-        ? this.auditEvent(
-            owner,
-            'canvas',
-            actor,
-            flowId,
-            canvasSaveDetails(old, empty, diff, flow.name, owner.scope === 'resource' ? flowId : undefined) as Record<
-              string,
-              string | number
-            >,
-          )
-        : undefined,
+    await this.graph.replaceCanvas(flowId, empty, (canvas, stopped) =>
+      this.canvasEvent(owner, flow, actor, this.heldBefore(flowId, canvas, stopped), empty),
     );
     this.flowsChanged(owner);
   }

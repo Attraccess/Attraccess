@@ -61,7 +61,14 @@ describe('FlowRepairService', () => {
     graph.addFlow({ name: 'Fine', scope: 'resource', resourceId: 1 });
     rig = new DeviceFlowRig();
     const rules = new ResourceFlowsService(graph, directory, rig.schemas);
-    const flows = new NamedFlowsService(graph, rules, { record: jest.fn() } as never, directory, new EventEmitter2());
+    const flows = new NamedFlowsService(
+      graph,
+      rules,
+      { record: jest.fn() } as never,
+      directory,
+      new EventEmitter2(),
+      encryption,
+    );
     repairs = new FlowRepairService(flows, rules, graph, encryption, rig.registry);
   });
   afterEach(() => rig.stop());
@@ -139,6 +146,18 @@ describe('FlowRepairService', () => {
       expect(prompt).toContain('broken "token": "[redacted]"');
       expect(prompt).toContain('None known.');
       expect(prompt).toContain('## Available devices\n\nNone.');
+    });
+
+    it('holds no login from the names of an action either', async () => {
+      const plug = plugDescription();
+      const [main, ...others] = plug.parts;
+      const action = { ...main.actions[0], key: 'call', name: { en: 'GET http://me:geheim@h/x', de: 'x' } };
+      const argument = { key: 'body', name: { en: '{"password": "geheim"}', de: 'x' }, type: 'text' as const };
+      const actions = [...main.actions, { ...action, arguments: [argument] }];
+      rig.offer('fake', new FakeDeviceProvider({ ...plug, parts: [{ ...main, actions }, ...others] }));
+      const prompt = await repairs.prompt(owner, request);
+      expect(prompt).toContain('GET http://me:[redacted]@h/x');
+      expect(prompt).not.toContain('geheim');
     });
 
     it('lists the devices the flow names first, and says how many are left out', async () => {

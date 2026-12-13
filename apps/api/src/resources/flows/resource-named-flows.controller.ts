@@ -126,6 +126,7 @@ export class ResourceNamedFlowsController {
   @ApiParam({ name: 'flowId', type: 'integer' })
   @ApiResponse({ status: 200, type: ResourceFlowResponseDto })
   @ApiResponse({ status: 400, description: 'Invalid request data, unsupported node, or ids used by another flow' })
+  @ApiResponse({ status: 409, description: 'The flow is stopped and the body does not say that it repairs it' })
   saveCanvas(
     @Param('resourceId', ParseIntPipe) resourceId: number,
     @Param('flowId', ParseIntPipe) flowId: number,

@@ -4,7 +4,7 @@ import type { AuditActor } from '../../../audit/recorder/audit-event';
 import { within } from '../../../devices/model/deadline';
 import { DeviceProviderRegistry } from '../../../devices/provider-registry.service';
 import { EncryptionService } from '../../../encryption/encryption.service';
-import { redactFlowData, type AuditCanvas } from '../flow-audit';
+import { redactFlowData } from '../flow-audit';
 import { FLOW_GRAPH_STORE, type FlowGraphStore, type FlowOwnerRef } from '../flow-graph.port';
 import { NamedFlowsService } from '../named-flows.service';
 import { ResourceFlowsService } from '../resource-flows.service';
@@ -13,6 +13,7 @@ import { textsOf } from './data-texts';
 import { formatted, maskedDocument } from './masked-document';
 import { nodeCatalogue } from './node-catalogue';
 import { repairPrompt } from './repair-prompt';
+import { stoppedCanvas } from './stopped-canvas';
 
 /** How long a provider may take to list its devices for a prompt. */
 const LIST_MS = 5_000;
@@ -43,13 +44,9 @@ export class FlowRepairService {
     return stopped;
   }
 
-  private canvasOf({ canvas }: StoppedFlowRecord): AuditCanvas {
-    return JSON.parse(this.encryption.decrypt(canvas)) as AuditCanvas;
-  }
-
   async get(owner: FlowOwnerRef, flowId: number): Promise<FlowRepair> {
     const stopped = await this.stopped(owner, flowId);
-    const { nodes, edges } = this.canvasOf(stopped);
+    const { nodes, edges } = stoppedCanvas(this.encryption, stopped);
     return {
       stoppedAt: stopped.stoppedAt,
       // Without a version: it is not one of today's flow files.
@@ -60,8 +57,8 @@ export class FlowRepairService {
 
   /** Throws the old canvas away: the flow is empty after it and can be built anew. */
   async discard(owner: FlowOwnerRef, flowId: number, actor: AuditActor): Promise<void> {
-    const stopped = await this.stopped(owner, flowId);
-    await this.flows.discardStopped(owner, flowId, this.canvasOf(stopped), actor);
+    await this.stopped(owner, flowId);
+    await this.flows.discardStopped(owner, flowId, actor);
   }
 
   async prompt(

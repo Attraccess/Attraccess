@@ -6,6 +6,7 @@ import supertest from 'supertest';
 import { AUDIT_RECORDER } from '../../audit/recorder/audit-event';
 import { ResourceListVisibilityService } from '../visibility/resource-list-visibility.service';
 import { ResourceFlowsExecutorService } from './execution/resource-flows-executor.service';
+import { EncryptionService } from '../../encryption/encryption.service';
 import { FakeFlowGraphStore, FakeFlowResourceDirectory } from './fixtures/fake-flow-graph-store.test-fixture';
 import { FLOW_GRAPH_STORE } from './flow-graph.port';
 import { FLOW_RESOURCE_DIRECTORY } from './flow-resource-directory.port';
@@ -57,6 +58,7 @@ describe('resource flow routes', () => {
         { provide: FLOW_RESOURCE_DIRECTORY, useValue: resources },
         { provide: AUDIT_RECORDER, useValue: { record: jest.fn().mockResolvedValue({}) } },
         { provide: EventEmitter2, useValue: new EventEmitter2() },
+        { provide: EncryptionService, useValue: {} },
         { provide: ResourceFlowsExecutorService, useValue: {} },
         { provide: ResourceListVisibilityService, useValue: { canSee: jest.fn(async () => true) } },
       ],

@@ -135,7 +135,7 @@ Types of the form `plugin.<plugin>.<node>` come from plugins.
 
 An update that replaces node types converts every saved flow it can convert without changing what the flow does. It stops the others: the flow keeps its old nodes and edges in `flow.stopped`, its canvas is empty and nothing in it runs. Other flows that send to it fail with an error. The flow lists carry `stopped: { stoppedAt, problemCount } | null`.
 
-Saving a canvas ends the stop. `GET .../repair` returns the old canvas as JSON with secrets replaced by `[redacted]`, and each problem with its node, field and code. `POST .../validate` saves nothing: it answers with `canvas` (null when the text is not a flow) and all `problems`, for pasted JSON and for flow files.
+Saving a canvas with `repairsStoppedFlow: true` ends the stop. Without it the API answers 409 with the code `FLOW_STOPPED` and saves nothing, so a script or an old browser tab cannot delete what the flow held. Every save with a node type the update replaced is refused with 400 and the code `FLOW_NODES_REPLACED`; a repair with an unknown node type with `FLOW_NODES_UNKNOWN`. `GET .../repair` returns the old canvas as JSON with secrets replaced by `[redacted]`, and each problem with its node, field and code. `POST .../validate` saves nothing: it answers with `canvas` (null when the text is not a flow) and all `problems`, for pasted JSON and for flow files.
 
 A flow file is `{ "version": 2, "nodes": [{ "id", "type", "position", "data" }], "edges": [{ "id", "source", "sourceHandle", "target", "targetHandle" }] }`. A file with a lower version or none gets the problem `old_file_version`, and each node of a replaced type `old_node_type`.
 

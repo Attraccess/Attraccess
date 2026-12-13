@@ -37,6 +37,13 @@ describe('SetPayloadExecutor', () => {
     jest.restoreAllMocks();
   });
 
+  it('replaces a field with dots in its name where a later If finds it', async () => {
+    const ctx = makeCtx({ compileTemplate: jest.fn(() => 'new') });
+    const input = { data: { 'ENERGY.Power': 5 } };
+    const node = makeNode({ entries: [{ key: 'data.ENERGY.Power', value: 'tpl' }] });
+    expect((await executor.execute(node, input, ctx)).payload).toEqual({ data: { 'ENERGY.Power': 'new' } });
+  });
+
   it('sets a top-level key using the compiled template value', async () => {
     const ctx = makeCtx({ compileTemplate: jest.fn(() => 'compiled-value') });
     const node = makeNode({ entries: [{ key: 'greeting', value: 'tpl' }] });

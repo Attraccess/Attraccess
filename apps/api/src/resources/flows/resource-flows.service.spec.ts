@@ -18,7 +18,7 @@ const newService = (
   audit = { record: jest.fn().mockResolvedValue({}) },
 ) => {
   const service = new ResourceFlowsService(graph, resources, new DeviceFlowRig().schemas);
-  const flows = new NamedFlowsService(graph, service, audit as never, resources, events);
+  const flows = new NamedFlowsService(graph, service, audit as never, resources, events, {} as never);
   const owner = flowsOfResource(1);
   return {
     graph,

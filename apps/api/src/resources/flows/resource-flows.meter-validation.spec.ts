@@ -41,6 +41,7 @@ describe('resource flow meter validation', () => {
       { record: jest.fn().mockResolvedValue({}) } as never,
       directory,
       new EventEmitter2(),
+      {} as never,
     );
     const flowId = graph.resourceFlow(resourceId).id;
     const owner = flowsOfResource(resourceId);
