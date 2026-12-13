@@ -37,6 +37,8 @@ test('every listed page has its own URL, one H1, a description and a canonical U
     assert.match(html, /<meta name="description" content="[^"]{20,}"/, url);
     assert.ok(html.includes(`<link rel="canonical" href="https://docs.attraccess.org${url}" />`), `${url}: canonical`);
     assert.ok(html.includes(`<html lang="${url.slice(1, 3)}"`), `${url}: language`);
+    for (const [, file] of html.matchAll(/rel="preload" as="fetch" crossorigin href="([^"]+)"/g))
+      assert.equal(served(file), file, `${url}: preload`);
     const title = html.match(/<title>([^<]+)<\/title>/)[1];
     assert.equal(titles.get(title), undefined, `${url} and ${titles.get(title)} share the title "${title}"`);
     titles.set(title, url);

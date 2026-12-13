@@ -97,8 +97,15 @@ function lastChanges(root) {
 }
 
 /** The docs/index.html everybody edits, with root-relative assets and one page's head and content. */
-export function fillTemplate(template, { language, title, description, baseUrl, url, alternates, sidebar, content }) {
+export function fillTemplate(
+  template,
+  { language, page, title, description, baseUrl, url, alternates, sidebar, content },
+) {
   const head = [
+    // Docsify loads both again. Preloaded, they are there when it clears the page, which then doesn't go blank.
+    ...[`${page}.md`, '_sidebar.md'].map(
+      (file) => `<link rel="preload" as="fetch" crossorigin href="/${language}/${file}" />`,
+    ),
     `<link rel="canonical" href="${baseUrl}${url}" />`,
     ...Object.entries(alternates).map(
       ([code, href]) => `<link rel="alternate" hreflang="${code}" href="${baseUrl}${href}" />`,
@@ -188,6 +195,7 @@ function buildLanguage({ docsDir, outDir, baseUrl, template, language, pages, al
     });
     const html = fillTemplate(template, {
       language,
+      page,
       title: page === 'home' ? HOME_TITLES[language] : `${title} | ${TITLE_ENDINGS[language]}`,
       description: findDescriptions(markdown)[0] ?? firstSentences(markdown),
       baseUrl,

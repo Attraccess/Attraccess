@@ -15,6 +15,7 @@ var storage = (function () {
         return null;
       },
       setItem: function () {},
+      removeItem: function () {},
     };
   }
 })();
@@ -29,6 +30,20 @@ var currentLang = (function () {
   return browserLang.startsWith('de') ? 'de' : 'en';
 })();
 storage.setItem('attraccess-docs-lang', currentLang);
+
+// ===== Search index: one takes almost 2 MB, and browsers only store a few MB per site =====
+// When it doesn't fit, Docsify keeps its expiry date without an index, and then finds nothing until that date. So only
+// the index of this language stays: not the other one, and not those of the old "#/" site.
+if (sitePages) {
+  ['attraccess-docs-de', 'attraccess-docs-en', 'attraccess-docs-pages-' + (currentLang === 'de' ? 'en' : 'de')].forEach(
+    function (namespace) {
+      storage.removeItem('docsify.search.index/' + namespace);
+      storage.removeItem('docsify.search.expires/' + namespace);
+    },
+  );
+  if (!storage.getItem('docsify.search.index/attraccess-docs-pages-' + currentLang))
+    storage.removeItem('docsify.search.expires/attraccess-docs-pages-' + currentLang);
+}
 
 // Strip language prefix from hash if present (basePath handles language routing)
 (function () {
@@ -116,11 +131,15 @@ window.$docsify = {
   routerMode: sitePages ? 'history' : 'hash',
   plugins: [
     function (hook, vm) {
-      hook.init(dropSearchTerm);
+      hook.init(function () {
+        dropSearchTerm();
+        rememberScroll();
+      });
       hook.afterEach(wrapTables);
       hook.doneEach(function () {
         updateLangSwitcher();
         updatePageHead();
+        restoreScroll();
       });
     },
   ],
@@ -166,6 +185,16 @@ function updatePageHead() {
   if (window.location.pathname === loadedPage.path) document.title = loadedPage.title;
   else if (heading)
     document.title = heading.textContent.trim() + (currentLang === 'de' ? ' | Attraccess Doku' : ' | Attraccess Docs');
+}
+
+// Docsify empties the built page before it shows its own version, which loses the reader's place.
+var readingAt = 0;
+function rememberScroll() {
+  if (sitePages && !/[?&]id=/.test(window.location.search)) readingAt = window.scrollY;
+}
+function restoreScroll() {
+  if (readingAt) window.scrollTo({ top: readingAt, behavior: 'instant' });
+  readingAt = 0;
 }
 
 // Returns true when the language changes (the page then reloads after delayMs).

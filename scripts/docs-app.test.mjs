@@ -72,6 +72,7 @@ function loadApp({
       return {
         getItem: (key) => (key in storage ? storage[key] : null),
         setItem: (key, value) => (storage[key] = String(value)),
+        removeItem: (key) => delete storage[key],
       };
     },
   });
@@ -263,6 +264,41 @@ test('a search term in the URL never reaches Docsify', () => {
   init();
   assert.equal(docker.calls.replaceState.at(-1), '/docs/#/home?');
   assert.deepEqual(loadApp({ pathname: '/docs/', hash: '#/flows?id=steps=1' }).calls.replaceState, []);
+});
+
+test('a built page only keeps the search index of its language, and no expiry date without an index', () => {
+  const stored = {};
+  for (const namespace of ['attraccess-docs-de', 'attraccess-docs-en', 'attraccess-docs-pages-de']) {
+    stored[`docsify.search.index/${namespace}`] = '{}';
+    stored[`docsify.search.expires/${namespace}`] = '1';
+  }
+  const keys = (app) => Object.keys(app.storage).filter((key) => key.startsWith('docsify'));
+  const own = ['docsify.search.index/attraccess-docs-pages-de', 'docsify.search.expires/attraccess-docs-pages-de'];
+  assert.deepEqual(keys(loadApp({ pages: PAGES, pathname: '/de/', stored })), own);
+  const { [own[0]]: _index, ...broken } = stored;
+  assert.deepEqual(keys(loadApp({ pages: PAGES, pathname: '/de/', stored: broken })), []);
+  assert.equal(keys(loadApp({ pathname: '/docs/', stored })).length, 6, 'the copy in the Docker image is not touched');
+});
+
+test('the reader keeps their place when Docsify replaces the built page, once', () => {
+  const start = (search) => {
+    const app = loadApp({ pages: PAGES, pathname: '/en/flows/overview', search });
+    const scrolled = [];
+    const hooks = {};
+    app.window.scrollY = 900;
+    app.window.scrollTo = ({ top }) => scrolled.push(top);
+    app.window.$docsify.plugins[0]({
+      init: (callback) => (hooks.init = callback),
+      afterEach: () => {},
+      doneEach: (callback) => (hooks.doneEach = callback),
+    });
+    hooks.init();
+    hooks.doneEach();
+    hooks.doneEach();
+    return scrolled;
+  };
+  assert.deepEqual(start(''), [900]);
+  assert.deepEqual(start('?id=nodes'), [], 'Docsify scrolls to the heading itself');
 });
 
 test('the language switcher leaves clicks that open a new tab to the browser', () => {
