@@ -35,6 +35,7 @@ function element(attributes = {}) {
 function loadApp({
   stored = {},
   hash = '',
+  search = '',
   pathname = '/',
   browserLanguage = 'en-US',
   pages,
@@ -49,6 +50,7 @@ function loadApp({
   const root = element();
   const location = {
     hash,
+    search,
     pathname,
     origin: 'https://docs.example',
     replace: (url) => calls.replace.push(url),
@@ -235,6 +237,10 @@ test('a built page takes its language from the URL and lets Docsify route by pat
   assert.equal(app.api.docsBase, '/');
   const { routerMode, basePath, homepage, nameLink, search } = app.window.$docsify;
   assert.deepEqual([routerMode, basePath, homepage, nameLink], ['history', '/', 'de/home.md', '/de/']);
+  const { alias, coverpage } = app.window.$docsify;
+  const sidebarOf = (route) => route.replace(new RegExp('^/(de|en)/.*_sidebar.md$'), alias['/(de|en)/.*_sidebar.md']);
+  assert.equal(sidebarOf('/de/flows/_sidebar.md'), '/de/_sidebar.md');
+  assert.deepEqual(Object.keys(coverpage), ['/de/', '/en/']);
   assert.equal(search.namespace, 'attraccess-docs-pages-de', 'never reads the index of the old "#/" site');
   assert.equal(loadApp().window.$docsify.routerMode, 'hash');
 });
@@ -243,6 +249,29 @@ test('an anchor on a built page becomes the "?id=" Docsify scrolls to', () => {
   const app = loadApp({ pages: PAGES, pathname: '/en/flows/overview', hash: '#nodes' });
   assert.deepEqual(app.calls.replaceState, ['/en/flows/overview?id=nodes']);
   assert.deepEqual(loadApp({ pages: PAGES, pathname: '/en/' }).calls.replaceState, []);
+});
+
+test('a search term in the URL never reaches Docsify', () => {
+  const attack = 's=%22%3E%3Cimg%20src%3Dx%20onerror%3Dalert(1)%3E';
+  const built = loadApp({ pages: PAGES, pathname: '/en/', search: `?id=a&${attack}` });
+  assert.deepEqual(built.calls.replaceState, ['/en/?id=a&']);
+  const docker = loadApp({ pathname: '/docs/', hash: `#/flows/overview?${attack}&id=a` });
+  assert.deepEqual(docker.calls.replaceState, ['/docs/#/flows/overview?&id=a']);
+  assert.deepEqual(loadApp({ pathname: '/docs/', hash: '#/flows?id=steps=1' }).calls.replaceState, []);
+});
+
+test('the language switcher leaves clicks that open a new tab to the browser', () => {
+  const app = loadApp({ pages: PAGES, pathname: '/en/' });
+  let prevented = 0;
+  let stopped = 0;
+  app.switcher.listeners.click({
+    metaKey: true,
+    preventDefault: () => (prevented += 1),
+    stopPropagation: () => (stopped += 1),
+    target: app.links[0],
+  });
+  app.runTimers();
+  assert.deepEqual([prevented, stopped, app.calls.assign], [0, 1, []]);
 });
 
 test('the language switcher opens the counterpart of a built page, or the home page without one', () => {

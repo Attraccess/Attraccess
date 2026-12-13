@@ -47,6 +47,13 @@ storage.setItem('attraccess-docs-lang', currentLang);
   }
 })();
 
+// Docsify fills its search box from "?s=" without escaping it. Nothing here links to a search, so the parameter is dropped.
+(function () {
+  var parts = (window.location.search || '') + (window.location.hash || '');
+  var clean = parts.replace(/([?&#])s=[^&#]*/g, '$1');
+  if (clean !== parts) window.history.replaceState(null, '', window.location.pathname + clean);
+})();
+
 // ===== Dark Mode — set on html element so :root CSS variables work =====
 var savedTheme = storage.getItem('attraccess-docs-theme');
 var theme = savedTheme === 'dark' ? 'dark' : 'light';
@@ -212,8 +219,9 @@ function updateLangSwitcher() {
 updateLangSwitcher();
 
 document.getElementById('langSwitcher').addEventListener('click', function (e) {
-  e.preventDefault();
   if (sitePages) e.stopPropagation(); // Docsify would open the link itself, with the settings of this language.
+  if (sitePages && (e.ctrlKey || e.metaKey || e.shiftKey)) return; // The link opens in a new tab or window.
+  e.preventDefault();
   var langEl = e.target.closest ? e.target.closest('a[data-lang]') : e.target;
   var lang = langEl ? langEl.getAttribute('data-lang') : null;
   if (!lang) return;

@@ -10,7 +10,8 @@ const PATH_DESCRIPTION =
   'Docs page path such as "en/getting-started/overview.md" (language prefix "en/" or "de/", .md file)';
 const EN_SIDEBAR =
   '- [Home](home.md)\n\n- **Guides**\n  - [Setup Guide](guides/setup.md)\n  - [Docs](https://example.org/a.md)\n';
-const DE_SIDEBAR = '- [Startseite](home.md)\n\n- **Anleitungen**\n  - [Einrichtung](guides/setup.md)\n';
+const DE_SIDEBAR =
+  '- [Startseite](home.md)\n\n- **Anleitungen**\n  - [Einrichtung](guides/setup.md)\n  - [Start](guide/start.md)\n';
 const PAGES = {
   'en/_sidebar.md': EN_SIDEBAR,
   'de/_sidebar.md': DE_SIDEBAR,
@@ -218,6 +219,7 @@ for (const docsBase of ['/', '/docs/']) {
     assert.equal(de.language, 'de');
     assert.equal(de.pages[1].title, 'Einrichtung');
     assert.equal(de.pages[1].section, 'Anleitungen');
+    assert.equal(de.pages[2].path, 'de/guide/start.md', '"de/" inside a folder name stays');
   });
 }
 
