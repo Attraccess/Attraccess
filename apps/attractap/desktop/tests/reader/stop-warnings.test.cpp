@@ -83,6 +83,16 @@ void ReaderWorkflow::testStopWarnings()
     expectBeeps(before, 0, 0);
     assert(!onWarning());
 
+    // The same for a mark that passed while the reader was offline.
+    out({saw(20 * 60), free});
+    State::setWebsocketState(false, "reader.test", 80, false); pump();
+    wait(8 * 60);
+    State::setWebsocketState(true, "reader.test", 80, false); State::setApiState(true, "Test reader", "de"); pump();
+    before = beeps();
+    out({saw(12 * 60 - 1), free});
+    wait(2);
+    expectBeeps(before, 0, 0);
+
     // Extended or ended somewhere else while the warning is up: it closes.
     const auto raise = [&](const std::vector<ListedMachine> &machines) {
         out({free});
@@ -105,6 +115,10 @@ void ReaderWorkflow::testStopWarnings()
     assert(shown("Stoppen automatisch") && shown("Lötplatz: Kim") && shown("Tischkreissäge") && shown("um 13:05 · Alex"));
     assert(areaOf(label(lv_screen_active(), "Lötplatz: Kim")).y1 < areaOf(label(lv_screen_active(), "Tischkreissäge")).y1);
     display.capture(output, "warning-03-several");
+    // A fresh list about the same stops, still at 13:05, leaves the screen as it is, with what somebody scrolled to.
+    auto *const row = label(lv_screen_active(), "Lötplatz: Kim");
+    out({{3, "Lötplatz", 3, {{73, "Kim", 300}, {74, "Robin", 8000}}}, saw(300), free});
+    assert(onWarning() && label(lv_screen_active(), "Lötplatz: Kim") == row);
     click("Ausblenden");
     assert(shown("Kim: stoppt in 5 min · 2/3"));
     // With a long machine name the person moves to the second line instead of being cut off.
@@ -120,6 +134,10 @@ void ReaderWorkflow::testStopWarnings()
     raise({saw(305, 0), free});
     assert(shown("Verlängern nicht möglich: maximale Sitzungsdauer erreicht") && !shown("NFC-Karte auflegen zum Verlängern"));
     display.capture(output, "warning-04-maximum");
+    raise({saw(305, 0), {3, "Lötplatz", 3, {{73, "Kim", 303, 0}}}, free});
+    assert(shown("Verlängern nicht möglich: maximale Sitzungsdauer erreicht") && !shown("NFC-Karte auflegen zum Verlängern"));
+    raise({saw(305, 0), {3, "Lötplatz", 3, {{73, "Kim", 303}}}, free});
+    assert(shown("NFC-Karte auflegen zum Verlängern"));
 
     // The owner's card goes straight to extending.
     raise({saw(305), free});
@@ -134,6 +152,40 @@ void ReaderWorkflow::testStopWarnings()
     pushSessionList(*this, "Alex", {saw(4200), free}, &none);
     clearStatus();
     signOut({saw(4200), free});
+
+    // The card wobbles and is read again before the list of its holder is here: it still leads to extending.
+    raise({saw(305), free});
+    username = "Alex";
+    login(false);
+    nfc.setPresent(0, false); pump(); nfc.setPresent(0, true); pump(); nfc.setPresent(0, false); pump();
+    pushSessionList(*this, "Alex", {saw(297), free}, &none);
+    assert(lv_screen_active() == Display::extendSessionScreen.getScreen());
+    click("Zurück");
+    signOut({free});
+
+    // The mark passes while a card is being checked: the sign-in goes on, uncovered.
+    out({saw(5 * 60 + 2), free});
+    nfc.setPresent(0, false); pump(); nfc.setPresent(0, true); pump();
+    wait(3);
+    assert(!onWarning());
+    server.push("CARD_AUTHENTICATION_DATA", R"({"username":"Alex","language":"de","hasIntroduction":true})"); pump(250);
+    nfc.setPresent(0, false);
+    pushSessionList(*this, "Alex", {saw(290), free}, &none);
+    assert(!onWarning() && shown("Abmelden"));
+    signOut({free});
+    // It passes while somebody is signed in: no full screen later, when they have signed out.
+    signIn("Uli", {saw(5 * 60 + 2), free});
+    wait(3);
+    signOut({saw(5 * 60 - 5), free});
+    wait(1);
+    assert(!onWarning());
+
+    // Somebody who may manage the sessions of several machines that stop: the normal list.
+    const auto kims = [](int stopsIn) { return ListedMachine{3, "Lötplatz", 1, {{73, "Kim", stopsIn, 3600, true}}, true}; };
+    raise({saw(304), kims(303), free});
+    signIn("Dana", {saw(290, 3600, true), kims(289), free});
+    assert(lv_screen_active() == Display::resourceListScreen.getScreen());
+    signOut({free});
 
     // Somebody who may manage the session: the details with both buttons. Everybody else: the normal list.
     raise({saw(305), free});

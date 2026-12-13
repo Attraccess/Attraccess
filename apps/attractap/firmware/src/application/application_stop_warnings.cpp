@@ -79,6 +79,7 @@ void Application::closeStopWarning() {
 // A card was held against a warning: the full screen, or the lock screen of a machine that stops soon. Remembers the
 // machines it was about; the warning gives way to the list, where the sign-in shows.
 void Application::noteCardOnWarning() {
+  if (this->unlocked) return; // the same card read again before the card holder's list came: the first one counts
   this->warnedResourceIds.clear();
   if (this->state == APPLICATION_STATE_STOP_WARNING) {
     for (const auto &due : StopWarnings::due(this->resourceList, millis(), SessionDeadline::LastWarnSeconds))

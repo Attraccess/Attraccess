@@ -1,5 +1,7 @@
 #include "stopWarningScreen.hpp"
 
+#include <algorithm>
+
 #include "../../../platform.hpp"
 #include "../../shared/resultLayout.hpp"
 #include "../../shared/sessionText.hpp"
@@ -37,15 +39,23 @@ FirmwareI18n::Text StopWarningScreen::when(const Machine &machine)
 
 void StopWarningScreen::configure(std::vector<Machine> value)
 {
-    machines = std::move(value);
     // "Machine: person" that is too long would lose the person, so they move to the line below.
-    const bool single = machines.size() == 1;
-    for (auto &machine : machines)
+    const bool single = value.size() == 1;
+    for (auto &machine : value)
         machine.shared = machine.shared &&
                          SessionOccupancy::detail::fitsWidth(title(machine),
                                                              single ? &attractap_font_montserrat_latin1_28 : &attractap_font_montserrat_latin1_24,
                                                              single ? SingleTitleWidth : RowTitleWidth, 0);
-    if (screen) build();
+    // A fresh list about the same stops only corrects the countdowns: the scroll position and a tap that has begun stay.
+    const uint32_t now = millis();
+    const bool same = std::equal(machines.begin(), machines.end(), value.begin(), value.end(), [now](const Machine &a, const Machine &b) {
+        return a.name == b.name && a.user == b.user && a.shared == b.shared && a.deadline.clock() == b.deadline.clock() &&
+               a.deadline.maximumReached(now) == b.deadline.maximumReached(now);
+    });
+    machines = std::move(value);
+    if (!screen) return;
+    if (same) refresh();
+    else build();
 }
 
 void StopWarningScreen::init()
@@ -94,7 +104,14 @@ void StopWarningScreen::buildSingle(lv_obj_t *column)
     lv_obj_set_style_text_color(countdown, DisplayTheme::text(), 0);
     countdowns.push_back(countdown);
     ResultLayout::createText(column, when(machine), &attractap_font_montserrat_latin1_20, DisplayTheme::warning(), 1);
-    if (machine.deadline.maximumReached(millis()))
+    buildPrompt(column);
+}
+
+// The invitation to extend, unless every machine on the screen is at its maximum.
+void StopWarningScreen::buildPrompt(lv_obj_t *column)
+{
+    const uint32_t now = millis();
+    if (std::all_of(machines.begin(), machines.end(), [now](const Machine &machine) { return machine.deadline.maximumReached(now); }))
         ResultLayout::createText(column, FirmwareI18n::Message::CannotExtendMaximum, &attractap_font_montserrat_latin1_16,
                                  DisplayTheme::text(), 2);
     else SessionText::createCardPrompt(column, FirmwareI18n::Message::TapCardToExtend);
@@ -149,7 +166,7 @@ void StopWarningScreen::buildSeveral(lv_obj_t *column)
         line(title(machine), &attractap_font_montserrat_latin1_24, DisplayTheme::text());
         line(when(machine), &attractap_font_montserrat_latin1_16, DisplayTheme::warning());
     }
-    SessionText::createCardPrompt(column, FirmwareI18n::Message::TapCardToExtend);
+    buildPrompt(column);
 }
 
 void StopWarningScreen::refresh()

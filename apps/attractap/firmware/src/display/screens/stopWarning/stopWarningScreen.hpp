@@ -40,6 +40,7 @@ private:
     void build();
     void buildSingle(lv_obj_t *column);
     void buildSeveral(lv_obj_t *column);
+    void buildPrompt(lv_obj_t *column);
     void refresh();
     static FirmwareI18n::Text title(const Machine &machine);
     static FirmwareI18n::Text when(const Machine &machine);
