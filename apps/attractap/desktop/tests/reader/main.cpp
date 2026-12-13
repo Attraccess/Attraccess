@@ -1,4 +1,5 @@
 #include "workflow.hpp"
+#include "../controlled-clock.hpp"
 
 namespace
 {
@@ -71,6 +72,36 @@ int main(int argc, char **argv)
         std::cout << "PASS ATT-1385 display names\n";
         return 0;
     }
+    if (argc > 1 && std::string(argv[1]) == "--manage") {
+        // ATT-1567: maintenance, problem reports and faults at the reader.
+        ReaderWorkflow workflow(argc > 2 ? argv[2] : "");
+        workflow.boot();
+        workflow.testManage();
+        workflow.testMaintenanceCard();
+        workflow.testMaintenanceStart();
+        workflow.testMaintenanceFinish();
+        workflow.testReports();
+        workflow.testFaults();
+        workflow.testManageSessions();
+        std::filesystem::remove_all(workflow.storage);
+        std::cout << "PASS ATT-1567 maintenance at the reader\n";
+        return 0;
+    }
+    if (argc > 1 && std::string(argv[1]) == "--introductions") {
+        // ATT-1568 on the test clock: no real waits for the sign-out, the minute for a card or the running countdown.
+        ReaderWorkflow workflow(argc > 2 ? argv[2] : "");
+        hostFreezeMillis();
+        workflow.boot();
+        TestClock::set(1797085800); // 2026-12-12 15:30 at the reader
+        WallClock::onServerTime(1797085800000, 60);
+        workflow.testIntroductionRequest();
+        workflow.testDocumentation();
+        workflow.testIntroductionGrant();
+        workflow.testReaderMassIntroduction();
+        std::filesystem::remove_all(workflow.storage);
+        std::cout << "PASS ATT-1568 introductions and documentation\n";
+        return 0;
+    }
     if (argc > 1 && std::string(argv[1]) == "--billing") {
         // ATT-1570 on the test clock: no real waits for the sign-out countdown or the two minutes of a payment.
         ReaderWorkflow workflow(argc > 2 ? argv[2] : "");
@@ -79,6 +110,7 @@ int main(int argc, char **argv)
         workflow.testBilling();
         workflow.testRunningCost();
         workflow.testTopUp();
+        workflow.testBillingBesideOtherOffers();
         workflow.testTopUpDuringFirmwareUpdate();
         std::filesystem::remove_all(workflow.storage);
         std::cout << "PASS ATT-1570 balance, prices, running cost and top-up\n";

@@ -314,7 +314,7 @@ namespace
             shot("topup-8-waiting-unnamed");
 
             StatusScreen::Config paid;
-            paid.variant = StatusScreen::Variant::Done;
+            paid.variant = StatusScreen::Variant::Success;
             paid.title = Message::ToppedUp;
             paid.message = Text::format(Message::Lines, {Text::format(Message::AmountIsOnYourAccount, {BillingText::amount("20,00 EUR")}),
                                                          Text::format(Message::NewBalance, {BillingText::amount("44,50 EUR")})});
@@ -326,9 +326,9 @@ namespace
             declined.variant = StatusScreen::Variant::Error;
             declined.title = Message::NotPaid;
             declined.message = Message::PaymentCancelledOrDeclined;
-            declined.buttonLabel = Message::Ok;
+            declined.secondaryLabel = Message::Ok;
+            declined.buttonLabel = Message::Again;
             declined.buttonWidth = 145;
-            declined.alternativeLabel = Message::Again;
             Display::showStatus(declined);
             shot("topup-10-not-paid");
             StatusScreen::Config open = StatusScreen::warning(Message::PaymentStillOpen, Message::PaymentWillAppear);

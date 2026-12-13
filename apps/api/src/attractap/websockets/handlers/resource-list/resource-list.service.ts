@@ -5,6 +5,9 @@ import { ResourceFlowsService } from '../../../../resources/flows/resource-flows
 import { ResourceHealthService } from '../../../../resources/health/resource-health.service';
 import { ResourceIntroducersService } from '../../../../resources/introducers/resourceIntroducers.service';
 import { ResourceMaintenanceService } from '../../../../resources/maintenances/maintenance.service';
+import { MaintenanceRequestService } from '../../../../resources/maintenances/maintenance-request.service';
+import { SettingsService } from '../../../../settings/settings.service';
+import { faultText, type ReaderClock } from '../maintenance/reader-maintenance';
 import { ResourceUsageService } from '../../../../resources/usage/sessions/resource-usage.service';
 import { RbacService } from '../../../../users-and-auth/rbac/rbac.service';
 import { LicenseService } from '../../../../license/license.service';
@@ -15,6 +18,7 @@ import { AttractapService } from '../../../attractap.service';
 import { ReaderTimeZoneService } from '../../reader-time-zone.service';
 import { WebsocketService } from '../../websocket.service';
 import { AuthenticatedWebSocket } from '../../websocket.types';
+import { ReaderIntroductionsService } from '../introductions/reader-introductions.service';
 import { sendResourceListToSockets as sendResourceListToSocketsImplementation } from './payload';
 export const DEBOUNCE_MS = 200;
 const RESOURCES_CHANGED = 'resource-list.resources-changed';
@@ -59,11 +63,20 @@ export class ResourceListService implements OnModuleInit {
   @Inject(ResourceListVisibilityService)
   private listVisibility: ResourceListVisibilityService;
 
+  @Inject(ReaderIntroductionsService)
+  private readerIntroductions: ReaderIntroductionsService;
+
   @Inject(ReaderPricesService)
   private prices: ReaderPricesService;
 
   @Inject(ReaderTimeZoneService)
   private readerTimeZone: ReaderTimeZoneService;
+
+  @Inject(MaintenanceRequestService)
+  private maintenanceRequestService: MaintenanceRequestService;
+
+  @Inject(SettingsService)
+  private settingsService: SettingsService;
 
   @Optional()
   @Inject(ReaderRouter)
@@ -228,6 +241,13 @@ export class ResourceListService implements OnModuleInit {
         get listVisibility() {
           return getContextOwner().listVisibility;
         },
+        get maintenanceRequestService() {
+          return getContextOwner().maintenanceRequestService;
+        },
+        readerLanguage: getContextOwner().readerLanguage.bind(getContextOwner()),
+        get readerIntroductions() {
+          return getContextOwner().readerIntroductions;
+        },
         get prices() {
           return getContextOwner().prices;
         },
@@ -238,13 +258,15 @@ export class ResourceListService implements OnModuleInit {
     );
   }
 
-  private buildHealthReason(unhealthyEntries: { identifier: string; reason: string | null }[]): string {
-    return unhealthyEntries
-      .map((entry) => {
-        const reason = (entry.reason ?? '').trim() || 'Unhealthy';
-        const identifier = (entry.identifier ?? '').trim();
-        return identifier ? `${identifier}: ${reason}` : reason;
-      })
-      .join('\n');
+  private buildHealthReason(
+    unhealthyEntries: { identifier: string; reason: string | null }[],
+    language?: ReaderClock['language'],
+  ): string {
+    return unhealthyEntries.map((entry) => faultText(entry, language)).join('\n');
+  }
+
+  /** The language a reader shows: the card holder's, or the reader default while nobody is signed in. */
+  private async readerLanguage(locale?: string | null): Promise<'en' | 'de'> {
+    return this.settingsService.resolveLanguage(locale);
   }
 }

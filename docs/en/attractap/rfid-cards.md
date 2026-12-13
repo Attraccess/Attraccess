@@ -82,6 +82,7 @@ How it works:
 - **The card record decides how a tap is checked.** A secure card always has to prove its key, whatever the setting says, so copying its UID onto a cheap card does not work. A UID-only card is accepted on its UID alone, and only while the setting is on.
 - **Cards with a random UID are refused.** A card that changes its UID on every tap cannot be recognised again, so the reader shows "Card with a random UID is not supported".
 - **Turning the setting off.** Existing UID-only cards stay in the card lists, marked **UID only, disabled**, but readers refuse them ("UID-only cards are disabled") and plugin devices refuse them as not supported until the setting is turned on again. They do not have to be enrolled again.
+- **Introductions at the reader.** The same rule applies when an introducer [introduces somebody by card](attractap/using-the-reader.md#give-introductions-at-the-reader) or runs a mass introduction: a UID-only card counts only while the setting is on.
 - **Card lists.** UID-only cards carry a **UID only** chip.
 
 > [!NOTE]

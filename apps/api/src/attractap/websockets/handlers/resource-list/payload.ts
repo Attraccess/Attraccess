@@ -14,6 +14,9 @@ import { isBillingLicensed } from '../../../../billing/billing-license';
 import { isMaintenanceLicensed } from '../../../../resources/maintenances/maintenance-license';
 import { deriveResourceStatus } from '../../../../resources/status/resource-status';
 import { readerListPrice } from '../billing/reader-prices.service';
+import { hasReaderDocumentation } from '../documentation/documentation.handler';
+import { listedMaintenance, listedManagement, type ReaderClock } from '../maintenance/reader-maintenance';
+import type { KnownGroups } from '../introductions/reader-introductions.service';
 import type { ResourceListService } from './resource-list.service';
 
 interface ResourceListServiceResourceListPayloadContext {
@@ -31,6 +34,9 @@ interface ResourceListServiceResourceListPayloadContext {
   projectsService: ResourceListService['projectsService'];
   licenseService: ResourceListService['licenseService'];
   listVisibility: ResourceListService['listVisibility'];
+  maintenanceRequestService: ResourceListService['maintenanceRequestService'];
+  readerLanguage: ResourceListService['readerLanguage'];
+  readerIntroductions: ResourceListService['readerIntroductions'];
   prices: ResourceListService['prices'];
   logger: ResourceListService['logger'];
 }
@@ -143,6 +149,43 @@ async function loadBilling(
   return { currency, prices };
 }
 
+/** What a reader offers beyond the basics; a list carries the fields of an offer only for a reader that has it. */
+interface ReaderOffers {
+  projectSwitch: boolean;
+  documentation: boolean;
+  introductions: boolean;
+  maintenance: boolean;
+  billing: boolean;
+}
+
+function readerOffers({ state }: AuthenticatedWebSocket): ReaderOffers {
+  return {
+    projectSwitch: state.projectSwitch === true,
+    documentation: state.documentation === true,
+    introductions: state.introductions === true,
+    maintenance: state.maintenance === true,
+    billing: state.billing === true,
+  };
+}
+
+/** Asking for an introduction for whoever has none, granting them for whoever may. */
+async function introductionOffer(
+  { readerIntroductions }: ResourceListServiceResourceListPayloadContext,
+  readerId: number,
+  user: { id: number; effectivePermissions: Set<string> },
+  resourceId: number,
+  { visible, hasIntroduction, knownGroups }: { visible: boolean; hasIntroduction: boolean; knownGroups: KnownGroups },
+) {
+  const [introductionRequest, introductionManagement] = await Promise.all([
+    hasIntroduction ? null : readerIntroductions.requestInfo(readerId, user, resourceId, visible),
+    readerIntroductions.managementInfo(user, resourceId, knownGroups),
+  ]);
+  return {
+    ...(introductionRequest ? { introductionRequest } : {}),
+    ...(introductionManagement ? { introductionManagement } : {}),
+  };
+}
+
 /**
  * Readers keep only the first this many resources of the list (firmware API::MAX_RESOURCES in
  * src/api/api_types.hpp) and drop the rest, so the surplus is never sent.
@@ -241,9 +284,30 @@ export async function sendResourceListToSockets(
       };
     }),
   };
+  // Only for readers that show it (capabilities.maintenance); older firmware keeps its list as it was. Everybody at
+  // the reader sees the reason and the expected end, like the status itself.
+  const anyShowsMaintenance = sockets.some((socket) => socket.state.maintenance === true);
+  const activeMaintenances = anyShowsMaintenance
+    ? await context.resourceMaintenanceService.getActiveMaintenances([...activeMaintenanceIds])
+    : [];
+  const withMaintenance = <T extends { id: number; healthReason: string }>(
+    listed: T[],
+    language: ReaderClock['language'],
+  ) => {
+    const clock = { now: new Date(), offsetMinutes, language };
+    return listed.map((entry) => {
+      const faults = (healthMap.get(entry.id) ?? []).filter((fault) => fault.status === ResourceHealthStatus.UNHEALTHY);
+      const resource = { ...entry, healthReason: context.buildHealthReason(faults, language) };
+      const maintenance = listedMaintenance(
+        activeMaintenances.filter((active) => active.resourceId === entry.id),
+        clock,
+      );
+      return maintenance ? { ...resource, maintenance } : resource;
+    });
+  };
   // Share the expensive list queries, but never share one user's access with
   // another socket. Reuse the existing authorization cache/retraining rules.
-  // Keyed by the user and what their reader can do: only a capable reader is offered the project switch and prices.
+  // Keyed by the user and by what their reader can do.
   const payloadsByUser = new Map<
     string,
     Promise<typeof resourceListPayload & { authenticatedUsername: string; authenticatedDisplayName: string }>
@@ -251,7 +315,7 @@ export async function sendResourceListToSockets(
   // Asked once per list, and only when somebody is signed in. A changed license reaches readers with their next list.
   let maintenanceLicense: Promise<boolean> | undefined;
   let billing: ReturnType<typeof loadBilling> | undefined;
-  const forUser = async (userId: number, offersProjectSwitch: boolean, showsBilling: boolean) => {
+  const forUser = async (userId: number, offers: ReaderOffers) => {
     const user = await context.usersService.findOne({ id: userId });
     if (!user) return { ...resourceListPayload, authenticatedUsername: '', authenticatedDisplayName: '' };
     const permissions = await context.rbacService.getEffectivePermissions(userId);
@@ -261,14 +325,22 @@ export async function sendResourceListToSockets(
       permissions,
     );
     const maintenanceLicensed = await (maintenanceLicense ??= isMaintenanceLicensed(context.licenseService));
-    const billed = showsBilling ? await (billing ??= loadBilling(context, resources)) : null;
-    // Like the web: only who may see the machine may report a problem with it or read its price.
+    const billed = offers.billing ? await (billing ??= loadBilling(context, resources)) : null;
+    const viewer = { id: userId, effectivePermissions: permissions };
+    // Like the web: only who may see the machine may report a problem with it, manage its maintenance, read about it,
+    // ask for it or read its price.
     const visibleIds =
-      maintenanceLicensed || billed
-        ? new Set(
-            await context.listVisibility.filterVisible({ id: userId, effectivePermissions: permissions }, resourceIds),
-          )
+      maintenanceLicensed || offers.maintenance || offers.documentation || offers.introductions || billed
+        ? new Set(await context.listVisibility.filterVisible(viewer, resourceIds))
         : new Set<number>();
+    const managedVisibleIds =
+      maintenanceLicensed && offers.maintenance
+        ? resourceIds.filter((id) => maintenanceManagedResourceIds.has(id) && visibleIds.has(id))
+        : [];
+    const openReports = managedVisibleIds.length
+      ? await context.maintenanceRequestService.getOpenRequests(managedVisibleIds)
+      : new Map();
+    const knownGroups: KnownGroups = new Map();
     const personalized = await Promise.all(
       resources.map(async (resource, index) => {
         const hasIntroduction = await context.resourceUsageService.canControllResource(resource.id, user);
@@ -280,13 +352,22 @@ export async function sendResourceListToSockets(
         const canManageMaintenance = maintenanceManagedResourceIds.has(resource.id);
         // The web's "Report a problem" rule: licensed, the machine visible, and not somebody who manages the
         // maintenance anyway.
-        const canRequestMaintenance = maintenanceLicensed && visibleIds.has(resource.id) && !canManageMaintenance;
-        const prices = visibleIds.has(resource.id) ? billed?.prices.get(resource.id) : undefined;
+        const visible = visibleIds.has(resource.id);
+        const canRequestMaintenance = maintenanceLicensed && visible && !canManageMaintenance;
+        const prices = visible ? billed?.prices.get(resource.id) : undefined;
         return {
           ...base,
           ...(prices ? { price: readerListPrice(prices, billed.currency, user.billingFactor) } : {}),
-          ...(offersProjectSwitch && own && resource.type === ResourceType.Machine
+          ...(offers.projectSwitch && own && resource.type === ResourceType.Machine
             ? await projectSwitchOffer(context, userId, own)
+            : {}),
+          ...(offers.documentation && visible && hasReaderDocumentation(resource) ? { hasDocumentation: true } : {}),
+          ...(offers.introductions
+            ? await introductionOffer(context, readerId, viewer, resource.id, {
+                visible,
+                hasIntroduction,
+                knownGroups,
+              })
             : {}),
           // At limit 1 this is today's single session; with several sessions the caller's own comes first.
           activeUsageSession: ownUsageSession ?? base.activeUsageSession,
@@ -298,6 +379,11 @@ export async function sendResourceListToSockets(
           hasIntroduction,
           canManageMaintenance,
           canRequestMaintenance,
+          ...(offers.maintenance && canManageMaintenance && visible
+            ? {
+                maintenanceManagement: listedManagement(maintenanceLicensed, openReports.get(resource.id), new Date()),
+              }
+            : {}),
           // Ask "Is the machine OK?" before the card holder ends their own session.
           askMaintenanceCheckOnEnd: canRequestMaintenance && resources[index].askMaintenanceCheckOnSessionEnd,
           isIntroducer: (introducersByResourceId.get(resource.id) ?? []).some((role) => role.userId === userId),
@@ -320,18 +406,25 @@ export async function sendResourceListToSockets(
       authenticatedDisplayName: formatUserDisplayName(user),
       // Tells the reader that it may ask for balance, prices, cost and top-ups.
       ...(billed ? { billing: { currency: billed.currency.currency } } : {}),
-      resources: personalized,
+      resources: offers.maintenance
+        ? withMaintenance(personalized, await context.readerLanguage(user.locale))
+        : personalized,
     };
   };
+  const signedOutPayload = async (showsMaintenance: boolean) =>
+    showsMaintenance
+      ? {
+          ...resourceListPayload,
+          resources: withMaintenance(resourceListPayload.resources, await context.readerLanguage()),
+        }
+      : resourceListPayload;
   await Promise.all(
     sockets.map(async (socket) => {
       const userId = socket.state.verifiedUserId;
-      const offersProjectSwitch = socket.state.projectSwitch === true;
-      const showsBilling = socket.state.billing === true;
-      const key = `${userId}:${offersProjectSwitch}:${showsBilling}`;
-      if (userId != null && !payloadsByUser.has(key))
-        payloadsByUser.set(key, forUser(userId, offersProjectSwitch, showsBilling));
-      const payload = userId == null ? resourceListPayload : await payloadsByUser.get(key);
+      const offers = readerOffers(socket);
+      const key = `${userId}:${JSON.stringify(offers)}`;
+      if (userId != null && !payloadsByUser.has(key)) payloadsByUser.set(key, forUser(userId, offers));
+      const payload = userId == null ? await signedOutPayload(offers.maintenance) : await payloadsByUser.get(key);
       // A different card may have been presented while the queries were pending.
       if (socket.state.verifiedUserId !== userId) return;
       const resourceListResponse = new AttractapEvent(AttractapEventType.RESOURCE_LIST, payload);

@@ -240,6 +240,13 @@ struct ReaderWorkflow
     void testParallelSessions();
     void testSessionDuration();
     void testMaintenance();
+    void testManage();
+    void testMaintenanceCard();
+    void testMaintenanceStart();
+    void testMaintenanceFinish();
+    void testReports();
+    void testFaults();
+    void testManageSessions();
     void testProjectSwitch();
     void testWallClock();
     void testTimeouts();
@@ -247,9 +254,15 @@ struct ReaderWorkflow
     void testFooterClockAndLockscreenStatus();
     void testFirmwareUpdate(bool reset);
     void testDisplayNames();
+    // Introductions and documentation (ATT-1568).
+    void testIntroductionRequest();
+    void testDocumentation();
+    void testIntroductionGrant();
+    void testReaderMassIntroduction();
     void testBilling();
     void testRunningCost();
     void testTopUp();
+    void testBillingBesideOtherOffers();
     void testTopUpDuringFirmwareUpdate();
 };
 

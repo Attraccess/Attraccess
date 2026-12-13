@@ -6,7 +6,9 @@ import type { AttractapCardHandler } from './handlers/card/card.handler';
 import type { AttractapCrashReportHandler } from './handlers/crash-report/crash-report.handler';
 import type { AttractapFirmwareHandler } from './handlers/firmware/firmware.handler';
 import type { AttractapFormsHandler } from './handlers/forms/forms.handler';
+import type { AttractapIntroductionHandlers } from './handlers/introductions/introduction.handlers';
 import type { AttractapMaintenanceRequestHandler } from './handlers/maintenance/maintenance-request.handler';
+import type { AttractapMaintenanceHandler } from './handlers/maintenance/maintenance.handler';
 import type { AttractapMassIntroductionHandler } from './handlers/mass-introduction/mass-introduction.handler';
 import type { AttractapProjectSwitchHandler } from './handlers/session/project-switch.handler';
 import type { AttractapProjectsHandler } from './handlers/projects/projects.handler';
@@ -29,6 +31,8 @@ export interface EventHandlerDeps {
   sessionHandler: AttractapSessionHandler;
   projectSwitchHandler: AttractapProjectSwitchHandler;
   maintenanceRequestHandler: AttractapMaintenanceRequestHandler;
+  maintenanceHandler: AttractapMaintenanceHandler;
+  introductionHandlers: AttractapIntroductionHandlers;
   billingHandler: AttractapBillingHandler;
   projectsHandler: AttractapProjectsHandler;
   supervisionHandler: AttractapSupervisionHandler;
@@ -57,6 +61,8 @@ export function buildEventHandlers(d: EventHandlerDeps): Record<AttractapEventTy
       const handled = d.firmwareHandler.handleFirmwareInfo(socket, eventData);
       // capabilities.ble is stored before the handler's first await: the watch set goes to the new connection now.
       d.readerBleDriver.readerAnnounced(socket);
+      // So is capabilities.maintenance: the list sent at sign-in came before it and lacks the maintenance data.
+      if (socket.state.maintenance) void d.resourceListService.sendResourceListToSocket(socket).catch(() => undefined);
       return handled;
     },
     [AttractapEventType.READER_CRASH_REPORT]: (socket, eventData) =>
@@ -110,6 +116,31 @@ export function buildEventHandlers(d: EventHandlerDeps): Record<AttractapEventTy
       d.sessionHandler.handleTriggerFlowButton(socket, eventData),
     [AttractapEventType.CREATE_MAINTENANCE_REQUEST]: (socket, eventData) =>
       d.maintenanceRequestHandler.handleCreateMaintenanceRequest(socket, eventData),
+    [AttractapEventType.MAINTENANCE_DETAILS]: (socket, eventData) =>
+      d.maintenanceHandler.handleDetails(socket, eventData),
+    [AttractapEventType.START_MAINTENANCE]: (socket, eventData) => d.maintenanceHandler.handleStart(socket, eventData),
+    [AttractapEventType.FINISH_MAINTENANCE]: (socket, eventData) =>
+      d.maintenanceHandler.handleFinish(socket, eventData),
+    [AttractapEventType.MAINTENANCE_REPORTS]: (socket, eventData) =>
+      d.maintenanceHandler.handleReports(socket, eventData),
+    [AttractapEventType.MAINTENANCE_REPORT]: (socket, eventData) =>
+      d.maintenanceHandler.handleReport(socket, eventData),
+    [AttractapEventType.DISMISS_MAINTENANCE_REPORT]: (socket, eventData) =>
+      d.maintenanceHandler.handleDismissReport(socket, eventData),
+    [AttractapEventType.CLEAR_RESOURCE_FAULT]: (socket, eventData) =>
+      d.maintenanceHandler.handleClearFault(socket, eventData),
+    [AttractapEventType.GET_DOCUMENTATION]: (socket, eventData) =>
+      d.introductionHandlers.documentation.handleGetDocumentation(socket, eventData),
+    [AttractapEventType.GET_DOCUMENTATION_IMAGE]: (socket, eventData) =>
+      d.introductionHandlers.documentation.handleGetDocumentationImage(socket, eventData),
+    [AttractapEventType.REQUEST_INTRODUCTION]: (socket, eventData) =>
+      d.introductionHandlers.request.handleRequestIntroduction(socket, eventData),
+    [AttractapEventType.CONFIRM_INTRODUCTION_GRANT]: (socket, eventData) =>
+      d.introductionHandlers.grant.handleConfirm(socket, eventData),
+    [AttractapEventType.START_MASS_INTRODUCTION]: (socket, eventData) =>
+      d.introductionHandlers.massStart.handleStart(socket, eventData),
+    [AttractapEventType.MASS_INTRODUCTION_FINISH]: (socket, eventData) =>
+      d.massIntroductionHandler.handleFinish(socket, eventData),
     [AttractapEventType.BILLING_REQUEST_TOPUP]: (socket, eventData) =>
       d.billingHandler.handleBillingRequestTopup(socket, eventData),
     [AttractapEventType.BILLING_GET_BALANCE]: (socket, eventData) =>
@@ -150,6 +181,8 @@ export function buildEventHandlers(d: EventHandlerDeps): Record<AttractapEventTy
     [AttractapEventType.MASS_INTRODUCTION_CARD_AUTHENTICATION_DATA]: (socket, eventData) =>
       d.rejectServerEvent(socket, eventData),
     [AttractapEventType.MASS_INTRODUCTION_RESULT]: (socket, eventData) => d.rejectServerEvent(socket, eventData),
+    [AttractapEventType.MASS_INTRODUCTION_UPDATE]: (socket, eventData) => d.rejectServerEvent(socket, eventData),
+    [AttractapEventType.INTRODUCTION_GRANT_CARD]: (socket, eventData) => d.rejectServerEvent(socket, eventData),
     [AttractapEventType.MASS_INTRODUCTION_END]: (socket, eventData) => d.rejectServerEvent(socket, eventData),
     [AttractapEventType.ENROLL_NEW_CARD_GET_AVAILABLE_KEY_NO]: (socket, eventData) =>
       d.rejectServerEvent(socket, eventData),

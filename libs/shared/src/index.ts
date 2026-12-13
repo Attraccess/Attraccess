@@ -15,3 +15,4 @@ export * from './lib/enrollment-code';
 export * from './lib/mqtt-explorer';
 export * from './lib/mcp-tool-access';
 export * from './lib/plugin-update-schedule';
+export * from './lib/mass-introduction-link';

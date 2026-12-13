@@ -31,6 +31,10 @@
 #include "screens/confirm/confirmScreen.hpp"
 #include "screens/maintenance/maintenanceCheckScreen.hpp"
 #include "screens/maintenance/maintenanceReasonScreen.hpp"
+#include "screens/introduction/introductionRequestScreen.hpp"
+#include "screens/introduction/introductionTapScreen.hpp"
+#include "screens/introduction/introductionTargetScreen.hpp"
+#include "screens/documentation/documentationScreen.hpp"
 #include "screens/networkStatus/networkStatusScreen.hpp"
 #include "screens/topUp/topUpScreen.hpp"
 #include "screens/topUp/topUpAmountsScreen.hpp"
@@ -40,6 +44,11 @@
 #include "screens/forms/formsScreen.hpp"
 #include "screens/projectSelect/projectSelectScreen.hpp"
 #include "screens/projectChange/projectChangeModeScreen.hpp"
+#include "screens/maintenance/maintenanceStartScreen.hpp"
+#include "screens/manage/manageListScreen.hpp"
+#include "screens/manage/manageQuestionScreen.hpp"
+#include "screens/manage/manageScreen.hpp"
+#include "screens/manage/manageTextScreen.hpp"
 #include "screens/duration/durationInputScreen.hpp"
 #include "screens/extend/extendSessionScreen.hpp"
 #ifdef DEMO_MODE
@@ -88,6 +97,10 @@ public:
     static ConfirmScreen confirmScreen;
     static MaintenanceCheckScreen maintenanceCheckScreen;
     static MaintenanceReasonScreen maintenanceReasonScreen;
+    static IntroductionRequestScreen introductionRequestScreen;
+    static IntroductionTapScreen introductionTapScreen;
+    static IntroductionTargetScreen introductionTargetScreen;
+    static DocumentationScreen documentationScreen;
     static NetworkStatusScreen networkStatusScreen;
     static TopUpScreen topUpScreen;
     static TopUpAmountsScreen topUpAmountsScreen;
@@ -97,6 +110,11 @@ public:
     static FormsScreen formsScreen;
     static ProjectSelectScreen projectSelectScreen;
     static ProjectChangeModeScreen projectChangeModeScreen;
+    static ManageScreen manageScreen;
+    static ManageListScreen manageListScreen;
+    static ManageTextScreen manageTextScreen;
+    static ManageQuestionScreen manageQuestionScreen;
+    static MaintenanceStartScreen maintenanceStartScreen;
     static DurationInputScreen durationInputScreen;
     static ExtendSessionScreen extendSessionScreen;
 #ifdef DEMO_MODE

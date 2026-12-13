@@ -61,6 +61,7 @@ void ResourceDetailsScreen::init()
    this->createDoorControls();
 
    this->createStatusPanels();
+   this->createHelpRow();
    this->createReportProblemButton();
    this->createUiSlotContainer(UiSlotKind::Body);
 
@@ -81,6 +82,7 @@ void ResourceDetailsScreen::loop()
    this->updateElapsedTimeDisplay();
    this->updateSessionTimeoutIndicator();
    this->updateAutoEnd();
+   this->tickStatusCards();
 }
 lv_obj_t *ResourceDetailsScreen::getScreen()
 {
@@ -169,6 +171,7 @@ void ResourceDetailsScreen::destroy()
    this->uiSlotHeader = nullptr;
    this->uiSlotBody = nullptr;
    this->uiSlotSession = nullptr;
+   this->manageButton = this->manageCountBadge = this->statusCards = nullptr;
    this->resourceName = nullptr;
    this->resourceDescription = nullptr;
    this->sessionStartTimeLabel = nullptr;
@@ -195,8 +198,9 @@ void ResourceDetailsScreen::destroy()
    this->meterValue = nullptr;
    this->operatingValue = nullptr;
 
-   this->noIntroductionPanel = nullptr;
-   this->introducersListLabel = nullptr;
+   this->noIntroductionPanel = this->introductionNeededLabel = this->introducersListLabel = nullptr;
+   this->introductionRequestedLabel = this->requestIntroductionButton = this->requestIntroductionLabel = nullptr;
+   this->helpRow = this->documentationButton = nullptr;
    this->maintenancePanel = nullptr;
    this->maintenanceIntroducersLabel = nullptr;
    this->healthPanel = nullptr;
@@ -247,13 +251,8 @@ void ResourceDetailsScreen::setResourceAndUsageDetails(const API::ResourceBrief 
    FirmwareI18n::setDynamicLabel(this->resourceName, resource.name) /* i18n-data: Server-supplied resource/user/introducer name, description, health reason or flow caption; preserve exact contents. */;
    FirmwareI18n::setDynamicLabel(this->resourceDescription, resource.description.c_str()) /* i18n-data: Server-supplied resource/user/introducer name, description, health reason or flow caption; preserve exact contents. */;
 
-   // Update introducer/maintainer panel lists (same set of allowed users)
+   // Update maintainer list of the maintenance panel (the introducers)
    std::string introducersText = this->buildIntroducersText(resource);
-   if (this->introducersListLabel)
-   {
-      if (resource.introducers.empty()) FirmwareI18n::setLabel(this->introducersListLabel, FirmwareI18n::Message::NoIntroducerAvailable);
-      else FirmwareI18n::setDynamicLabel(this->introducersListLabel, introducersText.c_str()) /* i18n-data: Server-supplied resource/user/introducer name, description, health reason or flow caption; preserve exact contents. */;
-   }
    if (this->maintenanceIntroducersLabel)
    {
       if (resource.introducers.empty()) FirmwareI18n::setLabel(this->maintenanceIntroducersLabel, FirmwareI18n::Message::NoIntroducerAvailable);
@@ -406,13 +405,14 @@ void ResourceDetailsScreen::refreshAccessState()
 
    if (this->maintenancePanel)
    {
-      lv_obj_set_flag(this->maintenancePanel, LV_OBJ_FLAG_HIDDEN, !underMaintenance);
+      lv_obj_set_flag(this->maintenancePanel, LV_OBJ_FLAG_HIDDEN, !underMaintenance || this->showsMaintenanceCard());
    }
 
    if (this->healthPanel)
    {
-      lv_obj_set_flag(this->healthPanel, LV_OBJ_FLAG_HIDDEN, !isUnhealthy);
+      lv_obj_set_flag(this->healthPanel, LV_OBJ_FLAG_HIDDEN, !isUnhealthy || this->showsFaultCards());
    }
+   this->updateStatusCards();
 
    if (!this->userDetailsInitialized)
    {
@@ -430,12 +430,8 @@ void ResourceDetailsScreen::refreshAccessState()
    const bool multi = this->resourceCacheValid && this->resourceCache.isMultiSession();
    bool supervisedStartAvailable = user.requiresSupervisor && this->resourceCacheValid &&
                                    (multi ? this->resourceCache.canStart : !this->resourceCache.hasActiveUsage);
-   // Keep the introduction guidance visible alongside any available session action.
-   if (this->noIntroductionPanel)
-   {
-      lv_obj_set_flag(this->noIntroductionPanel, LV_OBJ_FLAG_HIDDEN,
-                       user.hasIntroduction || blocked);
-   }
+   // The introduction guidance stays visible alongside any available session action.
+   this->updateIntroductionPanel(blocked);
 
    // Session controls require access, an available supervised start, or ownership of the active
    // supervised session; while blocked only maintainers may use the resource.

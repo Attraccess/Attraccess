@@ -69,6 +69,16 @@ StatusScreen::Config StatusScreen::warning(const FirmwareI18n::Text &title, cons
     return config;
 }
 
+StatusScreen::Config StatusScreen::failure(const FirmwareI18n::Text &title, const FirmwareI18n::Text &message)
+{
+    Config config;
+    config.variant = Variant::Failure;
+    config.title = title;
+    config.message = message;
+    config.buttonLabel = FirmwareI18n::Message::Ok;
+    return config;
+}
+
 StatusScreen::Config StatusScreen::info(const FirmwareI18n::Text &title, const FirmwareI18n::Text &message)
 {
     Config config;
@@ -152,8 +162,8 @@ void StatusScreen::build()
         createText(column, config.title, titleFont, DisplayTheme::text(), 2);
         createText(column, config.message, bodyFont, DisplayTheme::muted(), 3);
         break;
-    case Variant::Done:
-        StatusGlyph::create(column, StatusGlyph::Kind::Check, DisplayTheme::success());
+    case Variant::Failure:
+        StatusGlyph::create(column, StatusGlyph::Kind::Exclamation, DisplayTheme::danger());
         createText(column, config.title, titleFont, DisplayTheme::text(), 2);
         createText(column, config.message, bodyFont, DisplayTheme::muted(), 3);
         break;
@@ -164,8 +174,15 @@ void StatusScreen::build()
         break;
     case Variant::Success:
         StatusGlyph::create(column, StatusGlyph::Kind::Check, DisplayTheme::success());
+        if (config.button)
+        {
+            // A result the user answers: room for a sentence.
+            createText(column, config.title, titleFont, DisplayTheme::text(), 2);
+            createText(column, config.message, bodyFont, DisplayTheme::muted(), 3);
+            break;
+        }
         createText(column, config.title, &attractap_font_montserrat_latin1_32, DisplayTheme::text(), 2);
-        createText(column, config.message, bodyFont, DisplayTheme::muted(), 1);
+        createText(column, config.message, bodyFont, DisplayTheme::muted(), config.messageLines);
         // Nothing to press: a tap anywhere returns.
         lv_obj_add_flag(screen, LV_OBJ_FLAG_CLICKABLE);
         lv_obj_add_event_cb(screen, [](lv_event_t *e)
@@ -212,14 +229,17 @@ void StatusScreen::build()
 
     if (config.button)
     {
-        const bool alternative = !config.alternativeLabel.empty();
-        lv_obj_t *row = alternative ? ResultLayout::createButtonRow(column) : column;
-        ResultLayout::createButton(row, config.buttonLabel, DisplayTheme::primary(), alternative, [](lv_event_t *e)
-                                   { static_cast<StatusScreen *>(lv_event_get_user_data(e))->dismiss(); }, this, config.buttonWidth);
-        if (alternative)
-            ResultLayout::createButton(row, config.alternativeLabel, DisplayTheme::primary(), false, [](lv_event_t *e)
+        lv_obj_t *parent = column;
+        if (!config.secondaryLabel.empty())
+        {
+            parent = ResultLayout::createButtonRow(column);
+            ResultLayout::createButton(parent, config.secondaryLabel, DisplayTheme::primary(), true, [](lv_event_t *e)
                                        { auto *self = static_cast<StatusScreen *>(lv_event_get_user_data(e));
-                                         self->finish(self->config.onAlternative); }, this, config.buttonWidth);
+                                         self->press(self->config.onSecondary); }, this, config.buttonWidth);
+        }
+        ResultLayout::createButton(parent, config.buttonLabel, DisplayTheme::primary(), false, [](lv_event_t *e)
+                                   { auto *self = static_cast<StatusScreen *>(lv_event_get_user_data(e));
+                                     self->press(self->config.onButton); }, this, config.buttonWidth);
     }
     if (config.autoReturnMs && config.countdown)
     {
@@ -247,6 +267,11 @@ void StatusScreen::finish(const std::function<void()> &callback)
     {
         run();
     }
+}
+
+void StatusScreen::press(const std::function<void()> &action)
+{
+    finish(action ? action : config.onDismiss);
 }
 
 lv_obj_t *StatusScreen::getScreen()

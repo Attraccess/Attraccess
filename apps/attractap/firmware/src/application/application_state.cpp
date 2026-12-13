@@ -273,11 +273,16 @@ bool Application::processCardFlowState()
 
   // Mass introduction is server-armed as well (ATT-1151). A signed-in user or another flow owns the
   // reader, so refuse at once: the server then detaches this reader instead of listing it as armed.
+  // Somebody signed in who asked for it here (ATT-1568) is signed out first.
+  const uint32_t massStartRequest = this->introduction.pendingMassStart();
+  if (this->state != APPLICATION_STATE_MASS_INTRODUCTION && this->massIntroduction.startArrived(millis(), massStartRequest))
+    this->logoutReader();
   if (this->state != APPLICATION_STATE_MASS_INTRODUCTION &&
       this->massIntroduction.takePendingStart(
           millis(), this->state == APPLICATION_STATE_SUPERVISION ||
                          this->cardAuthenticationPending || this->unlocked ||
-                         this->state == APPLICATION_STATE_AUTHENTICATE_CARD)) {
+                         this->state == APPLICATION_STATE_AUTHENTICATE_CARD,
+          massStartRequest)) {
     this->state = APPLICATION_STATE_MASS_INTRODUCTION;
     this->externalState = EXTERNAL_STATE_NONE;
     return true;
@@ -402,6 +407,7 @@ void Application::renderResourceState()
 #ifdef HAS_LVGL_DISPLAY
   uint32_t now = millis();
   this->tickUiStep();
+  this->tickManage();
   // An open plugin step is exempt from the watchdog like a pending form request: the user is deciding.
   if (!this->pendingUiAction.empty() && !this->hasPendingFormRequest && !this->uiStepOpen &&
       now - this->pendingUiStartedAt > 60000) {
@@ -422,7 +428,13 @@ void Application::renderResourceState()
     config.purpose = StatusScreen::Purpose::StatusUnavailable;
     this->showStatus(std::move(config), true);
   }
-  if (this->unlocked && static_cast<int32_t>(now - this->sessionDeadline(now)) > 0) this->logoutReader();
+  if (this->unlocked) this->tickReaderFlows(now);
+  if (this->unlocked) {
+    now = millis(); // a flow may have restarted the countdown
+    const int32_t left = static_cast<int32_t>(this->sessionDeadline(now) - now);
+    if (left < 0) this->logoutReader();
+    else this->documentation.onSignOutIn(left);
+  }
   if (this->selectedResourceChanged) {
     this->updateSelectedResourceDetails();
     this->selectedResourceChanged = false;

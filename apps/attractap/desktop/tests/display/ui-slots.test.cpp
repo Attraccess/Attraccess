@@ -208,10 +208,10 @@ void testReaderUiTextWrapping()
                 assert(atBreak);
             }
 
-    assert(!lv_text_is_break_char(':') && !lv_text_is_break_char(')'));
-    assert(lv_text_is_break_char('-') && lv_text_is_break_char(' ') && lv_text_is_break_char(','));
+    assert(!lv_text_is_break_char(':') && !lv_text_is_break_char(')') && !lv_text_is_break_char(','));
+    assert(lv_text_is_break_char('-') && lv_text_is_break_char(' '));
     assert(lv_text_is_break_char('.') && lv_text_is_break_char('_'));
-    std::cout << "PASS reader UI texts wrap at spaces and punctuation, never inside a time" << std::endl;
+    std::cout << "PASS reader UI texts wrap at spaces and punctuation, never inside a time or a decimal" << std::endl;
 }
 
 void testReaderUiStepModal(SdlDisplay &display, const std::filesystem::path &screenshots)

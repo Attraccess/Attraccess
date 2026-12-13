@@ -14,13 +14,13 @@ function createInMemoryHealthStore(
     upsertReport: async (report) => {
       const existing = records.find((r) => r.resourceId === report.resourceId && r.identifier === report.identifier);
       if (existing) {
-        const previousStatus = existing.status;
+        const { status: previousStatus, reason: previousReason } = existing;
         Object.assign(existing, report);
-        return { record: existing, previousStatus };
+        return { record: existing, previousStatus, previousReason };
       }
       const record = { id: Math.max(0, ...records.map((r) => r.id)) + 1, ...report };
       records.push(record);
-      return { record, previousStatus: null };
+      return { record, previousStatus: null, previousReason: null };
     },
     listForResource: async (resourceId) => records.filter((r) => r.resourceId === resourceId),
     listForResources: async (resourceIds) => records.filter((r) => resourceIds.includes(r.resourceId)),
@@ -39,6 +39,7 @@ function createInMemoryHealthStore(
     removeEntry: async (entryId) => {
       const index = records.findIndex((r) => r.id === entryId);
       if (index >= 0) records.splice(index, 1);
+      return index >= 0;
     },
   };
 }

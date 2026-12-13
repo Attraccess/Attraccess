@@ -1,10 +1,13 @@
 #pragma once
-#include "state/forms.hpp"
+#include "state/manage.hpp"
 #include "state/billing.hpp"
 #include "refused_card_guard.hpp"
 #include "project_switch_row.hpp"
 
-class Application : protected ApplicationFormsState
+class Application : protected ApplicationManageState
+#ifdef HAS_LVGL_DISPLAY
+    , private ReaderFlowHost
+#endif
 {
 public:
     Application(INfc &nfc, API &api) : nfc(nfc), logger("Application"), api(api) {}
@@ -56,6 +59,25 @@ private:
 #ifdef HAS_LVGL_DISPLAY
     SupervisionFlow supervision{api, nfc, beeper, logger, Display::supervisionScreen};
     MassIntroductionFlow massIntroduction{api, nfc, beeper, logger, Display::massIntroductionScreen};
+    IntroductionFlow introduction{api, nfc, beeper, logger, *this};
+    DocumentationFlow documentation{api, beeper, logger, *this};
+
+    // The flows above the resource details (application_reader_flows.cpp).
+    void setupReaderFlowCallbacks();
+    void tickReaderFlows(uint32_t now);
+    void resetReaderFlows();
+    // How long a signed-in person may do nothing on the screen they see.
+    uint32_t sessionTimeoutMs() const;
+    const API::ResourceBrief *flowResource(uint32_t resourceId) const override;
+    const std::string &flowUsername() const override;
+    void pauseSignOut() override;
+    void resumeSignOut() override;
+    void restartSignOut() override;
+    void refreshResources() override;
+    void showFlowStatus(StatusScreen::Config config) override;
+    void leaveFlow() override;
+    void leaveFlowToManage() override;
+    void dropCardConversation() override;
 #endif
 
 #ifdef HAS_WS2812_LED
@@ -132,7 +154,8 @@ private:
     void dismissSessionSummary();
     // Full-screen result over the current screen. `resumeRouting`: leaving it lets the application
     // route from its state (e.g. to the lockscreen after a logout) instead of returning to the origin.
-    void showStatus(StatusScreen::Config config, bool resumeRouting = false);
+    // Leaving the status returns to the screen it was raised over, or runs `next`.
+    void showStatus(StatusScreen::Config config, bool resumeRouting = false, std::function<void()> next = nullptr);
     std::string resourceNameOf(uint32_t resourceId) const;
     // An action failed: in place on the button that started it, or a full-screen error when that is gone.
     void showActionFailure(uint32_t resourceId, const std::string &errorCode,
@@ -228,6 +251,48 @@ private:
     void cancelMaintenanceInput();
     void continueStopAfterCheck(const std::string &reason);
     void sendProblemReport(const std::string &reason);
+    // "Manage" (ATT-1567), application_manage.cpp
+    std::vector<ManageTile> manageTiles(const API::ResourceBrief &resource);
+    void addMaintenanceTiles(const API::ResourceBrief &resource, std::vector<ManageTile> &tiles);
+    void addIntroductionTiles(const API::ResourceBrief &resource, std::vector<ManageTile> &tiles);
+    // Whether the list was made for the person who is signed in, so its permissions are theirs.
+    bool selectedListIsPersonal() const;
+    void refreshManage();
+    void openManage();
+    void tickManage();
+    void forgetManage(); // the person signed out
+    std::string selectedResourceName() const { return this->resourceNameOf(this->selectedResourceId); }
+    void handleMaintenanceAnswer(const API::MaintenanceAnswer &answer);
+    // Calls `onAnswer` with the answer to the request `requestId`, or with REQUEST_FAILED when none comes. The
+    // sign-out countdown stands still meanwhile.
+    void awaitManageAnswer(uint32_t requestId, std::function<void(const API::MaintenanceAnswer &)> onAnswer);
+    void cancelManageRequest();
+    // True when the answer means that the person may not manage this resource (any more): the reader said so.
+    bool manageRefused(const API::MaintenanceAnswer &answer);
+    void showManageResult(StatusScreen::Config config, std::function<void()> next = nullptr);
+    void loadManageDetails(const API::ResourceBrief &resource);
+    void storeManageDetails(const API::MaintenanceAnswer &answer);
+    // The maintenances and faults of the selected resource, when they fit its current list entry.
+    const ManageDetails *currentManageDetails() const;
+    // Maintenance, application_manage_maintenance.cpp
+    void openMaintenanceReasonText();
+    void openMaintenanceStart();
+    void openMaintenanceStartText();
+    void sendMaintenanceStart();
+    void openMaintenanceFinish();
+    void pickMaintenanceToFinish();
+    void askToFinishMaintenance(const API::ActiveMaintenance &maintenance);
+    void sendMaintenanceFinish(uint32_t maintenanceId);
+    // Problem reports and faults, application_manage_reports.cpp
+    void openReports(uint32_t page = 1);
+    void loadReports(uint32_t page, bool refresh);
+    void openReport(uint32_t reportId, std::function<void()> onBack);
+    void showReport();
+    void askToDismissReport();
+    void sendReportDismissal();
+    void showReportHandled();
+    void openClearFault(uint32_t faultId);
+    void sendClearFault(uint32_t faultId);
     // Whether the kept reason is the signed-in card holder's, for the resource of the open maintenance screens.
     bool maintenanceReasonDraftFits() const;
     void clearMaintenanceReasonDraft();

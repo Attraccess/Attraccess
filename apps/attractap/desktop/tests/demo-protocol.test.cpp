@@ -289,6 +289,36 @@ int main(int argc, char **argv)
     assert(stopError() == "SESSION_NOT_ACTIVE");
     stopPrinter(cidNewer);
     assert(stopReply["data"]["payload"]["success"] == true);
+    // ATT-1567: maintenance and problem reports. Only a demo admin manages them; everybody sees the reason and the end.
+    assert(authenticated["data"]["payload"]["capabilities"]["maintenance"] == true);
+    const auto cnc = [&]() { return resourceList["data"]["payload"]["resources"][0]; };
+    // The answer comes after the list that shows its effect.
+    const auto maintain = [&](const char *type, const std::string &body) {
+        exchange((std::string(R"({"data":{"type":")") + type + R"(","payload":{"resourceId":1,"requestId":77)" + body + "}}}").c_str());
+        assert(received["data"]["type"] == type && received["data"]["payload"]["requestId"] == 77);
+        return received["data"]["payload"].as<JsonObjectConst>();
+    };
+    tap("A1A1A1A1");
+    assert(cnc()["maintenanceManagement"].isNull());
+    assert(maintain("MAINTENANCE_REPORTS", "")["error"] == "MAINTENANCE_NOT_ALLOWED");
+    maintain("CREATE_MAINTENANCE_REQUEST", R"(,"reason":"Emergency stop is stuck")");
+    tap("D4D4D4D4");
+    assert(cnc()["maintenanceManagement"]["openReports"] == 2);
+    assert(maintain("MAINTENANCE_REPORTS", R"(,"page":1)")["reports"][0]["text"] == "Emergency stop is stuck");
+    const auto newestReport = std::to_string(received["data"]["payload"]["reports"][0]["id"].as<uint32_t>());
+    const auto olderReport = std::to_string(received["data"]["payload"]["reports"][1]["id"].as<uint32_t>());
+    assert(maintain("DISMISS_MAINTENANCE_REPORT", ",\"reportId\":" + olderReport)["openReports"] == 1);
+    assert(maintain("MAINTENANCE_REPORT", ",\"reportId\":" + olderReport)["error"] == "MAINTENANCE_REPORT_RESOLVED");
+    assert(maintain("START_MAINTENANCE", R"(,"expectedDurationMinutes":60,"reportId":)" + newestReport)["success"] == true);
+    assert(maintain("START_MAINTENANCE", "")["error"] == "MAINTENANCE_ALREADY_ACTIVE");
+    assert(cnc()["maintenance"]["reason"] == "Emergency stop is stuck" && cnc()["maintenanceManagement"]["openReports"] == 0);
+    tap("A1A1A1A1");
+    assert(cnc()["status"] == "maintenance" && cnc()["canStart"] == false && cnc()["maintenance"]["count"] == 1);
+    tap("D4D4D4D4");
+    const auto maintenanceId = std::to_string(maintain("MAINTENANCE_DETAILS", "")["maintenances"][0]["id"].as<uint32_t>());
+    assert(maintain("FINISH_MAINTENANCE", ",\"maintenanceId\":" + maintenanceId)["success"] == true);
+    assert(maintain("FINISH_MAINTENANCE", ",\"maintenanceId\":" + maintenanceId)["error"] == "MAINTENANCE_ALREADY_FINISHED");
+    assert(cnc()["isUnderMaintenance"] == false && cnc()["status"] == "free");
     State::setDefaultLanguage("de");
     Display::setDeviceName("Operator Gerät");
     State::setDefaultLanguage("de"); Display::loop(); lv_timer_handler();

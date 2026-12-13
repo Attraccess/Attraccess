@@ -104,7 +104,7 @@ Der Neustart aus dem Wartungsmenü und das Ausschalten des Lesers (bei Geräten 
 
 Rechnet Ihre Organisation die Nutzung von Maschinen ab, zeigt der Leser nach der Anmeldung Ihr Guthaben, die Preise und die Kosten Ihrer laufenden Sitzung. Alle Beträge kommen vom Server und sind dieselben wie in der Web-App. Abgemeldet zeigt der Leser nichts davon.
 
-Das können Leser mit Touch-Display. Attractap Lite, BLE Bridge und Plugin-Leser zeigen nichts davon. Dafür brauchen Leser und Server eine Version mit dieser Funktion (Leser-Firmware ab 2.21.0) und Attraccess eine Lizenz mit Abrechnung. Sonst fehlen die Schaltfläche **€** und die Preise. Bei einer anderen Währung steht ihr Kürzel auf der Schaltfläche, zum Beispiel **CHF**.
+Das können Leser mit Touch-Display. Attractap Lite, BLE Bridge und Plugin-Leser zeigen nichts davon. Dafür brauchen Leser und Server eine Version mit dieser Funktion (Leser-Firmware ab 2.23.0) und Attraccess eine Lizenz mit Abrechnung. Sonst fehlen die Schaltfläche **€** und die Preise. Bei einer anderen Währung steht ihr Kürzel auf der Schaltfläche, zum Beispiel **CHF**.
 
 ### Mein Guthaben
 
@@ -209,6 +209,128 @@ Sie können jederzeit ein Problem melden, egal ob eine Sitzung läuft, und auch 
 
 Der Leser bestätigt mit **Wartungsteam benachrichtigt** oder zeigt **Meldung nicht gesendet** auf der Schaltfläche, damit Sie es erneut versuchen können. Dürfen Sie dort nichts mehr melden, etwa weil die Ressource jetzt für Sie ausgeblendet ist, sagt der Leser das auf einem eigenen Bildschirm. Ihr Text bleibt für Sie erhalten: Er wird beim nächsten Öffnen der Problemmeldung oder des Grunds nach **Wartung nötig** an derselben Ressource wieder angeboten, bis er gesendet ist, Sie auf diesem Textbildschirm **Abbrechen** tippen oder Sie Ihre eigene Sitzung dort ohne Wartungsanfrage beenden. Die Taste zum Ausblenden der Tastatur blendet nur die Tastatur aus; tippen Sie auf das Textfeld, um sie wieder einzublenden. Die Schaltfläche erscheint nur mit dem Lizenzmodul maintenance, nur bei Ressourcen, die Sie sehen dürfen, und nur, wenn Sie die Wartung der Ressource nicht selbst verwalten dürfen. Attractap-Lite-Reader haben keinen Bildschirm und bieten weder die Schaltfläche noch die Frage.
 
+## Wartung am Leser
+
+Touch-Leser mit Firmware 2.20.0 oder neuer zeigen, warum eine Maschine gewartet wird und bis wann. Wer die Wartung der Maschine verwalten darf, erledigt auch die alltäglichen Schritte dort, ohne Computer. Ältere Firmware oder ein Server, der das noch nicht unterstützt, zeigt weiterhin nur den kurzen Hinweis **In Wartung**.
+
+### Sehen, warum eine Maschine gewartet wird
+
+Die Details zeigen eine gelbe Karte **In Wartung** mit Grund, **Seit** und **Voraussichtlich bis**. Die Listen zeigen es in einer Zeile, zum Beispiel **In Wartung bis 16:00**, und der Sperrbildschirm der Maschine zeigt dieselbe Karte. Zum Lesen muss sich also niemand anmelden.
+
+![Maschinendetails mit der gelben Wartungskarte: Grund, Beginn und voraussichtliches Ende](../../_media/attractap/maintenance-card.png)
+
+- Ein langer Grund wird nach drei Zeilen gekürzt. Tippen Sie auf die Karte, um ihn ganz zu lesen.
+- Ist das voraussichtliche Ende vorbei, steht **Überfällig** auf der Karte. Eine Wartung endet nie von selbst; jemand muss sie beenden.
+- Ohne Grund oder Ende steht dort **Kein Grund angegeben** oder **Noch offen**.
+- Bei mehreren Wartungen zugleich zeigt die Karte alle Gründe und das späteste voraussichtliche Ende oder **Noch offen**, wenn eine davon kein Ende hat.
+- Eine Störung, die ein Gerät meldet, steht in einer eigenen roten Karte **Außer Betrieb**.
+
+> [!IMPORTANT]
+> Den Grund kann jeder am Leser lesen, auch ohne Anmeldung. Schreiben Sie keine Namen oder vertraulichen Angaben hinein.
+
+### Eine Maschine verwalten
+
+Mit dem Lizenzmodul für Wartung steht in den Details einer Maschine, deren Wartung [Sie verwalten dürfen](resources/maintenance.md#berechtigungen), neben dem Namen **Verwalten**. Die Zahl darauf zählt die offenen Problemmeldungen. Das funktioniert mit jeder Karte, mit der Sie sich anmelden können.
+
+![Der Bildschirm Verwalten mit den Kacheln Wartung starten und Gemeldete Probleme](../../_media/attractap/manage.png)
+
+**Eine Wartung starten**
+
+1. Tippen Sie auf **Verwalten**, dann auf **Wartung starten**.
+2. Wählen Sie einen Grund oder tippen Sie auf das Textfeld, um einen eigenen zu schreiben (bis zu 500 Zeichen). Wählen Sie, wann Sie voraussichtlich fertig sind. Beides ist freiwillig.
+3. Tippen Sie auf **Jetzt starten**.
+
+Die Maschine ist sofort für andere gesperrt. Eine laufende Sitzung wird nicht beendet; nutzt gerade jemand die Maschine, steht das im Formular.
+
+![Das Formular zum Starten einer Wartung mit Schnellauswahl für Grund und Dauer](../../_media/attractap/maintenance-start.png)
+
+**Eine Wartung beenden**
+
+Tippen Sie auf **Verwalten**, dann auf **Wartung beenden**, und bestätigen Sie. Laufen mehrere Wartungen, wählen Sie zuerst eine aus. Die Frage weist darauf hin, wenn noch Problemmeldungen offen sind oder eine Störung die Maschine weiter sperrt.
+
+**Gemeldete Probleme bearbeiten**
+
+Tippen Sie auf **Verwalten**, dann auf **Gemeldete Probleme**. Die neueste Meldung steht oben; eine einzelne öffnet sich direkt. In einer Meldung können Sie:
+
+- auf **Wartung starten** tippen, um daraus eine Wartung zu machen. Der Text wird zum Grund, und Sie können ihn ändern.
+- auf **Ablehnen** tippen, um sie zu entfernen. Das lässt sich nicht rückgängig machen.
+
+Solange eine Wartung läuft, können Sie eine Meldung nur ablehnen. Auch die Ressourcenliste zeigt Ihnen die Zahl der offenen Meldungen, zum Beispiel **3 gemeldete Probleme**.
+
+![Eine Problemmeldung mit den Schaltflächen Ablehnen und Wartung starten](../../_media/attractap/maintenance-report.png)
+
+### Eine Maschine als gesund markieren
+
+Dürfen Sie die Wartung verwalten, hat die rote Karte einer Störung die Schaltfläche **Als gesund markieren**. Prüfen Sie erst die Maschine und bestätigen Sie dann mit **Ist in Ordnung**. Bei mehreren Störungen hat jede ihre eigene Karte und Schaltfläche. Meldet das Gerät die Störung erneut, wird die Maschine wieder gesperrt. Das Lizenzmodul für Wartung ist dafür nicht nötig.
+
+![Die rote Störungskarte mit der Schaltfläche Als gesund markieren](../../_media/attractap/fault-card.png)
+
+War jemand anderes schneller, etwa beim Beenden derselben Wartung, sagt der Leser das und zeigt den aktuellen Stand.
+
+## Eine Einweisung anfragen
+
+Sind Sie für eine Ressource nicht eingewiesen, nennen ihre Details die Einweiser und bieten **Einweisung anfragen** an. Dafür braucht es einen Touch-Leser mit Firmware 2.22.0 oder neuer.
+
+> **Keine Schaltfläche?** Gilt bei der [Sichtbarkeit der Maschinenliste](settings/overview.md#sichtbarkeit-der-maschinenliste) **Nur in eine Maschine eingewiesene Personen** (bei neuen Installationen voreingestellt), bietet der Leser Nicht-Eingewiesenen weder **Einweisung anfragen** noch die **Anleitung** an, wie im Web. Mit **Alle mit „Ressourcen lesen“** erscheinen beide.
+
+1. Melden Sie sich mit Ihrer Karte an und tippen Sie auf den Namen der Ressource, um ihre Details zu öffnen.
+2. Tippen Sie auf **Einweisung anfragen**. Eine Nachricht ist schon vorbereitet; tippen Sie darauf, um sie zu ändern (höchstens 500 Zeichen).
+3. Tippen Sie auf **Anfrage senden**.
+
+![Details einer Maschine mit den Einweisern und der Schaltfläche Einweisung anfragen](../../_media/attractap/introduction-request.png)
+
+Ihre Nachricht geht an alle Einweiser der Ressource, in dieselbe Unterhaltung wie beim [Anfragen in der Web-App](resources/introductions.md#um-eine-einweisung-bitten). Die Einweiser werden benachrichtigt; ihre Antworten finden Sie in Attraccess unter **Nachrichten**. Die Details zeigen danach, wann Sie zuletzt gefragt haben, und die Schaltfläche heißt **Erneut anfragen**.
+
+Wurde die Anfrage nicht gesendet, sagt der Leser das und behält Ihren Text für **Nochmal**. Nach mehreren Anfragen in kurzer Zeit warten Sie bitte etwa eine Minute. Hat die Ressource keinen Einweiser, steht das in den Details; wenden Sie sich dann an das Team.
+
+## Die Anleitung lesen
+
+Hat eine Ressource eine [Dokumentation](resources/documentation.md), zeigen ihre Details neben **Problem melden** die Schaltfläche **Anleitung**, auch ohne Einweisung, während einer Wartung und während einer laufenden Sitzung.
+
+- Die Anleitung ist an ihren Überschriften in Kapitel geteilt. Wählen Sie eines unter **Inhalt** oder lesen Sie am Ende eines Kapitels mit **Weiter** weiter.
+- Bilder erscheinen im Text, sobald sie geladen sind. Tippen Sie auf ein Bild oder auf die Beschreibung eines Bildes, das der Leser nicht zeigen kann, um die Anleitung auf dem Handy zu öffnen.
+- **Aufs Handy** zeigt einen QR-Code für die Seite in Attraccess. Tippen Sie im Text auf einen Link, erscheint ein QR-Code für diesen Link. Ist bei der Ressource statt eines Textes ein Link hinterlegt, sehen Sie immer dessen QR-Code (bei Adressen über 200 Zeichen den der Seite in Attraccess).
+- Ein sehr langer Text endet mit **Auf dem Handy weiterlesen**.
+
+![Ein Kapitel der Anleitung mit Sicherheitshinweis und den Schaltflächen Inhalt und Weiter](../../_media/attractap/documentation-chapter.png)
+
+Beim Lesen bleiben Sie nach der letzten Berührung **2 Minuten** angemeldet. 15 Sekunden vor der Abmeldung warnt der Leser.
+
+## Am Leser einweisen
+
+[Einweiser](resources/introductions.md#rollen) einer Ressource oder einer ihrer Gruppen sowie Benutzer mit **Ressourcen-Zugriff verwalten** finden in den Details einer Ressource unter **Verwalten** zwei Kacheln. Angeboten werden nur Ressourcen und Gruppen, für die Sie einweisen dürfen. Dafür braucht es Firmware 2.22.0 oder neuer.
+
+### Eine Person per Karte einweisen
+
+1. Tippen Sie auf **Verwalten** und dann auf **Einweisung geben**.
+2. Lassen Sie die Person ihre Karte auflegen. Sie selbst bleiben angemeldet.
+3. Prüfen Sie den Namen auf dem Bildschirm und wählen Sie, wofür die Einweisung gilt: nur diese Ressource oder eine ihrer Gruppen (der Leser bietet höchstens 8 an).
+4. Tippen Sie auf **Einweisung geben**.
+
+![Der Name der Person und die Wahl zwischen der Maschine und ihrer Gruppe](../../_media/attractap/introduction-give.png)
+
+Der Leser bestätigt mit **Eingewiesen**. Mit **Nächste Person** machen Sie weiter. Bis zur Bestätigung wird nichts gespeichert; **Andere Karte** beginnt von vorn. Ohne Karte schließt sich der Bildschirm nach 60 Sekunden.
+
+Eine unbekannte oder gesperrte Karte und Ihre eigene Karte lehnt der Leser ab. Eine [UID-only-Karte](attractap/rfid-cards.md#uid-only-karten-unsicher) funktioniert nur, solange ein Administrator solche Karten erlaubt. Ist die Person schon eingewiesen, sagt der Leser das und ändert nichts.
+
+### Mehrere Personen nacheinander einweisen
+
+Bei einer Sammeleinweisung erhält 15 Minuten lang jede Person die Einweisung, die ihre Karte auflegt oder mit dem Handy teilnimmt.
+
+1. Tippen Sie auf **Verwalten** und dann auf **Sammeleinweisung**.
+2. Wählen Sie die Ressource oder eine ihrer Gruppen und tippen Sie auf **Starten**. **Sie werden dabei abgemeldet**, damit niemand den Leser in Ihrem Namen benutzt.
+3. Alle legen nacheinander ihre Karte auf. Der Leser nennt jede Person, die er eingewiesen hat. Mit dem Handy scannt man den QR-Code, meldet sich in Attraccess an und gibt die sechsstellige Zahl neben dem Code ein; sie wechselt alle 15 Sekunden.
+4. Tippen Sie auf **Beenden**. Damit endet die Sammeleinweisung überall, auch für den QR-Code. Der Leser zeigt, wer dabei war; die Liste schließt sich nach 30 Sekunden.
+
+![Die laufende Sammeleinweisung mit QR-Code, sechsstelliger Zahl und dem Hinweis für die nächste Karte](../../_media/attractap/mass-introduction.png)
+
+> [!WARNING]
+> Wer während der Sammeleinweisung eine Karte auflegt, wird ohne weitere Nachfrage eingewiesen, und wer den Code scannt und die Zahl vom Bildschirm eingibt, ebenso. Bleiben Sie am Leser und beenden Sie sie, sobald alle fertig sind.
+
+Eine gleichzeitig laufende Maschinensitzung läuft weiter und lässt sich danach wie gewohnt beenden. Die Sammeleinweisung endet auch nach 15 Minuten, wenn Sie keine Einweisungen mehr geben dürfen und wenn der Leser die Verbindung zum Server verliert. Starten Sie selbst für dieselbe Ressource oder Gruppe eine neue, ersetzt sie Ihre laufende; die eines anderen Einweisers läuft weiter.
+
+Zeigt der Bildschirm keinen QR-Code, kennt Attraccess seine eigene Webadresse nicht; ein Administrator trägt sie als **Anwendungs-URL** in den [Einstellungen](settings/overview.md) ein. Karten funktionieren auch ohne sie.
+
 ## Sitzungsdauer und Verlängern
 
 Bei einer Maschine, die [eine Dauerschätzung verlangt](resources/creating-resources.md#maximale-sitzungsdauer-und-dauerschätzung), öffnen Touch-Leser mit Firmware, die das unterstützt (Fähigkeit **sessionDuration**), nach der Projektauswahl und vor der Startanfrage, also vor allen Formularen, eine Vollbild-Eingabe. Stellen Sie Stunden und Minuten mit den Schaltflächen ein oder nutzen Sie eine Schnellauswahl. Der Bildschirm zeigt die maximale Sitzungsdauer an, falls die Maschine eine hat, und lässt keine längere Zeit zu. Er weist außerdem darauf hin, dass die Maschine spätestens nach dieser Zeit automatisch stoppt. **Abbrechen** bricht den Start ab. Das gilt auch für die Übernahme und für einen beaufsichtigten Start.
@@ -228,7 +350,7 @@ Manche Maschinen erlauben es, dass mehrere Personen gleichzeitig arbeiten (siehe
 - Haben Sie eine Sitzung an der Maschine, nennt die Liste Sie (**Du**) und bietet **Stop** an; die Details zeigen **Von dir verwendet** und **Sitzung beenden**. Die Live-Statistiken auf dem Detailbildschirm gelten für Ihre eigene Sitzung.
 - Ressourcenverwalter, Einweiser und Wartende erhalten auf dem Detailbildschirm die Liste **Andere Sitzung beenden:** mit einer Schaltfläche je weiterer Sitzung, um genau diese Sitzung zu beenden. Der Leser listet höchstens 16 Sitzungen auf; weitere Sitzungen beenden Sie auf der [Detailseite](resources/resource-details.md) in der Weboberfläche.
 - Der Sperrbildschirm zeigt, wer die Maschine nutzt, und die Zahl der belegten Plätze (**Alex, Sam · 2/3**), bei voller Maschine **Voll** statt der Zahl.
-- Ist die Maschine in Wartung oder meldet sie ein Problem, zeigen die Liste und der Sperrbildschirm **In Wartung** oder **Außer Betrieb** statt der Namen und der Zahl, auch während Sitzungen laufen. Wartung hat Vorrang. Ihr eigenes **Stop** bleibt verfügbar. Leser mit einer Firmware vor 2.18.0 zeigen weiterhin die Namen.
+- Ist die Maschine in Wartung oder meldet sie ein Problem, zeigen die Liste und der Sperrbildschirm **In Wartung** (mit dem voraussichtlichen Ende) oder **Außer Betrieb** statt der Namen und der Zahl, auch während Sitzungen laufen. Wartung hat Vorrang. Ihr eigenes **Stop** bleibt verfügbar. Leser mit einer Firmware vor 2.18.0 zeigen weiterhin die Namen.
 
 An Maschinen mit einem Limit von 1 arbeitet der Leser wie in den Abschnitten oben beschrieben, einschließlich Übernahme und Beenden der Sitzung einer anderen Person. Wurde das Limit auf 1 gesenkt, während mehrere Sitzungen laufen, listet der Leser sie wie an einer gemeinsam genutzten Maschine auf, damit jede beendet werden kann.
 
@@ -272,7 +394,7 @@ Welche Aktion verfügbar ist, hängt von Ihren Berechtigungen und dem aktuellen 
 
 | Anzeige        | Was Sie tun können                                                                                                                                                             |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Einweisung** | Sie benötigen eine Einweisung, bevor Sie diese Ressource nutzen können. Öffnen Sie die Details für weitere Hinweise und wenden Sie sich an einen berechtigten Einweiser.       |
+| **Einweisung** | Sie benötigen eine Einweisung, bevor Sie diese Ressource nutzen können. Öffnen Sie die Details, um [eine anzufragen](#eine-einweisung-anfragen).                               |
 | **Belegt**     | Eine andere Person nutzt die Maschine. Warten Sie, bis diese ihre Nutzung beendet hat.                                                                                         |
 | **Übernehmen** | Die Übernahme der laufenden Nutzung ist erlaubt. Tippen Sie auf die Schaltfläche, um die Details zu öffnen, und wählen Sie dort die Übernahme aus.                             |
 | **Gesperrt**   | Die Ressource ist wegen einer Wartung oder eines gemeldeten Problems für Sie nicht verfügbar. Wenden Sie sich an einen Wartenden oder Ressourcenverwalter für diese Ressource. |

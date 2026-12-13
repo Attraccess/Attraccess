@@ -568,6 +568,21 @@ stack, so the other floors hold with and without `HIL_BLE` (numbers in
 `heap_floors.py`). The OTA download measures the same marks in `ota-update.json`. `HIL_RAM_ITERATIONS` scales the loops (default
 20). Results of every run are in `ram-<workload>.json` and `reader-heap.jsonl`.
 
+**Maintenance test (`test_maintenance.py`).** An administrator signs in with a card and
+works behind "Manage" by touch: types a reason, starts and finishes a maintenance, turns a
+problem report into one and marks a machine as healthy. Each step is checked on the server.
+The pictures (`manage-*.png`) show every screen, including the lock screen, whose plain text
+`ui.widgets.get` does not list; `ram-maintenance.json` has the heap marks.
+
+**Documentation and introductions (`test_introductions.py`).** The documentation
+test opens a long document with four pictures again and again
+(`HIL_DOCUMENTATION_ROUNDS`, default 8) and checks the internal heap like the RAM
+tests, and that PSRAM and LVGL's own pool come back (`documentation-memory.json`).
+The API fetches the pictures from the internet (`HIL_PICTURES` names others), as it
+never opens addresses of the lab's own network. The other tests ask for an
+introduction, give one by card, and run a mass introduction with a card and the
+number on the screen while a machine session goes on.
+
 **Billing (`test_z_billing.py`).** Prices, balance, three top-ups and the running
 cost by touch, with a screenshot of each screen (`billing-<name>.png`) and a heap
 window (`ram-billing.json`). The API's SumUp is replaced in every run

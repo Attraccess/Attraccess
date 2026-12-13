@@ -46,6 +46,18 @@ You need the **Manage Resources** permission to add or edit documentation.
 
 Any user can view the documentation of a resource by opening its [detail page](resources/resource-details.md) and clicking **Documentation** in the action bar.
 
+### At an Attractap Touch reader
+
+Touch readers with firmware 2.22.0 or later offer the documentation in the details of a resource, see [Read the documentation](attractap/using-the-reader.md#read-the-documentation). A few things make a Markdown text work well on the small screen:
+
+- **Headings** become chapters. Start with the safety notes.
+- **Pictures** (JPEG, PNG, WebP) are fetched by your server and scaled down, up to 8 MB and 40 megapixels each. The server fetches them only from public internet addresses; a picture on your internal network, an SVG or an animation shows up as its description, so always write one.
+- **Tables** with up to four columns stay tables; wider ones are shown row by row.
+- About **60 KB** of text are shown. After that, the reader offers the rest on the phone.
+- **URL** documentation is offered as a QR code; the reader shows no web pages or PDFs.
+
+The QR codes need the **Application URL** from the [settings](settings/overview.md).
+
 ## See Also
 
 - [Detail Page](resources/resource-details.md)

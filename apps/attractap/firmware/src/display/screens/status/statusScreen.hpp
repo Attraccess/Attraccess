@@ -15,11 +15,11 @@ public:
     enum class Variant
     {
         Error,   // sign-in failed and similar: red cross, OK, 6 s
-        Success, // usage started / ended: green check, resource name, tap anywhere, 2.5 s
-        Done,    // a payment arrived: green check with a message, OK
+        Success, // usage started / ended: green check, resource name, tap anywhere, 2.5 s; with a button: a sentence
         Billing, // session total: amount, OK, 8 s
         Warning, // status unavailable, no payment possible: "!", OK, 6 s
         Info,    // a step continues elsewhere (payment terminal): blue check, 6 s
+        Failure, // not sent, not saved and similar: red "!", usually Cancel and Try again
         Generic  // something went wrong: triangle, code chip, Back
     };
 
@@ -42,9 +42,11 @@ public:
         FirmwareI18n::Text buttonLabel;
         bool button = true;
         int32_t buttonWidth = 200;
-        // A second, primary button to the right of the (then secondary) first one; empty for none.
-        FirmwareI18n::Text alternativeLabel;
-        std::function<void()> onAlternative;
+        // What the button does; empty: like leaving the screen. A second button appears on its left with a label.
+        std::function<void()> onButton;
+        FirmwareI18n::Text secondaryLabel;
+        std::function<void()> onSecondary;
+        int32_t messageLines = 1; // Success only: the other kinds have room for three
         uint32_t autoReturnMs = 0; // 0: only the button leaves
         bool countdown = true;     // show the time left of autoReturnMs
         // Called instead of onDismiss when autoReturnMs is over; unset: the same.
@@ -57,6 +59,8 @@ public:
     static Config success(const FirmwareI18n::Text &title, const FirmwareI18n::Text &resourceName);
     static Config billing(const FirmwareI18n::Text &amount, const FirmwareI18n::Text &resourceName);
     static Config warning(const FirmwareI18n::Text &title, const FirmwareI18n::Text &message, bool button = true);
+    // Stays until one of the two buttons is pressed.
+    static Config failure(const FirmwareI18n::Text &title, const FirmwareI18n::Text &message);
     static Config info(const FirmwareI18n::Text &title, const FirmwareI18n::Text &message);
     // `code` is shown as "Code: …" only when it is a token (isShowableErrorCode); a server sentence goes to the log only.
     static Config generic(const FirmwareI18n::Text &message, const std::string &code);
@@ -86,4 +90,5 @@ private:
     void build();
     void dismiss();
     void finish(const std::function<void()> &callback);
+    void press(const std::function<void()> &action);
 };

@@ -14,9 +14,11 @@
 #include <mutex>
 #include <ArduinoJson.h>
 #include "mass_introduction_types.hpp"
+#include "introductions_types.hpp"
+#include "documentation_types.hpp"
 #include "ui_state.hpp"
 
-struct ApiState : public ApiCards, public ApiMassIntroduction, public ApiUiState
+struct ApiState : public ApiCards, public ApiMassIntroduction, public ApiIntroductions, public ApiDocumentation, public ApiUiState
 {
 protected:
     bool loopIsEnabled = false;
@@ -33,6 +35,7 @@ protected:
     std::function<void(const MassIntroductionStartCommand &)> massIntroductionStartCallback;
     std::function<void(const MassIntroductionResult &)> massIntroductionResultCallback;
     std::function<void(const MassIntroductionEnd &)> massIntroductionEndCallback;
+    std::function<void(const MassIntroductionUpdate &)> massIntroductionUpdateCallback;
     std::function<void(std::string)> deviceNameCallback;
     std::function<void(uint8_t)> ledBrightnessChangedCallback;
     // Written by the LVGL task's page requests, read when responses arrive.
@@ -49,6 +52,9 @@ protected:
     uint32_t resourceListMessageCounter = 0;
     uint32_t resourceListRevision = 0;
     uint32_t nextRequestId = 0;
+    // READER_AUTHENTICATED capabilities.maintenance (ATT-1567).
+    bool serverSupportsMaintenance = false;
+    std::function<void(const MaintenanceAnswer &)> maintenanceAnswerCallback;
     std::atomic<uint32_t> usageStatsRequestId{0};
     std::function<void(const UsageStats &)> usageStatsCallback;
     std::atomic<uint32_t> balanceRequestId{0};
@@ -59,7 +65,8 @@ protected:
     std::function<void(const TopUpOutcome &)> topUpOutcomeCallback;
     std::atomic<uint32_t> activeActionRequestId{0};
     ResourceList resourceListScratch;
-    StaticJsonDocument<6144> inboundDoc;
+    // In PSRAM: a documentation chapter or a picture piece is far larger than any other message.
+    JsonDocument inboundDoc{PsramJsonAllocator::instance()};
     ProjectsOfUserResponse projectsOfUserResponseScratch;
     ResourceUsageFormRequest resourceFormsRequestScratch;
     ResourceUsageFormFieldsPage resourceFormFieldsScratch;
@@ -128,10 +135,12 @@ public:
     // The server runs all card crypto. The reader announces a card and then relays one complete
     // APDU at a time: CARD_APDU in, CARD_APDU_RESPONSE out, until CARD_CONVERSATION_END. CARD_DETECTED
     // carries the card relay's detectionId; the server echoes it in CARD_APDU and CARD_CONVERSATION_END.
-    // purpose: "tap", "enroll", "reset", "supervisor" or "mass-introduction".
+    // purpose: "tap", "enroll", "reset", "supervisor", "mass-introduction" or "introduction-grant".
+    // detectionId: receives the id of this card, which its result repeats.
     // false: not sent; the conversation opened for this card is closed again.
     bool sendCardDetected(const char *purpose, const uint8_t *uid, uint8_t uidLength, uint32_t resourceId = 0,
-                          const char *sessionId = nullptr);
+                          const char *sessionId = nullptr, const char *cardSessionId = nullptr,
+                          uint32_t *detectionId = nullptr);
     void sendCardApduResponse(const char *conversationId, uint32_t seq, const uint8_t *response, uint8_t length);
     void sendCardRemoved(const char *conversationId);
     // The reader's login ended (logout or timeout): the server forgets the verified user.
@@ -174,6 +183,33 @@ public:
     void setMassIntroductionStartCallback(std::function<void(const MassIntroductionStartCommand &)> callback);
     void setMassIntroductionResultCallback(std::function<void(const MassIntroductionResult &)> callback);
     void setMassIntroductionEndCallback(std::function<void(const MassIntroductionEnd &)> callback);
+    void setMassIntroductionUpdateCallback(std::function<void(const MassIntroductionUpdate &)> callback);
+    // Ends a session started at this reader for everybody, also for the phones that joined.
+    void finishMassIntroduction(const char *sessionId);
+
+    // --- Introductions and documentation at the reader (ATT-1568) --------------------------------
+    // Every request returns its requestId (0: not sent); its one reply repeats it. The callbacks run on the
+    // websocket task. Only offered for what RESOURCE_LIST allows, so an older server never sees these messages.
+    // `attempt` is 0 for a new request and comes back set; with it the same message is never sent twice.
+    uint32_t requestIntroduction(uint32_t resourceId, const std::string &message, uint32_t &attempt);
+    // The card of the person to introduce. Returns the detectionId that INTRODUCTION_GRANT_CARD repeats, 0: not sent.
+    uint32_t sendIntroductionGrantCard(uint32_t resourceId, const uint8_t *uid, uint8_t uidLength);
+    // groupId 0: only this resource.
+    uint32_t confirmIntroductionGrant(uint32_t resourceId, uint32_t groupId, const std::string &grantId);
+    uint32_t startMassIntroduction(uint32_t resourceId, uint32_t groupId);
+    void setIntroductionReplyCallback(std::function<void(const IntroductionReply &)> callback)
+    {
+        introductionReplyCallback = std::move(callback);
+    }
+    // page -1: the contents. `version` keeps the pages of one reading together; empty for the first request.
+    uint32_t requestDocumentation(uint32_t resourceId, int page, const std::string &version);
+    uint32_t requestDocumentationImage(uint32_t resourceId, const std::string &version, uint32_t image, uint32_t offset);
+    void setDocumentationCallbacks(std::function<void(std::shared_ptr<const DocumentationReply>)> onReply,
+                                   std::function<void(std::shared_ptr<const DocumentationImageChunk>)> onImage)
+    {
+        documentationReplyCallback = std::move(onReply);
+        documentationImageCallback = std::move(onImage);
+    }
 
     void setEnrollNewCardGetAvailableKeyNoCallback(std::function<void(std::string username, std::string displayName)> callback);
     void setEnrollNewCardSucceededCallback(std::function<void()> callback);
@@ -215,6 +251,18 @@ public:
     void stopResourceUsageSession(uint32_t resourceId, uint32_t usageId = 0, const char *maintenanceReason = nullptr);
     // "Report a problem"
     void createMaintenanceRequest(uint32_t resourceId, const char *reason);
+    // Maintenance, problem reports and faults (ATT-1567), handlers/maintenance.cpp. Each returns its request id; the
+    // answer arrives through the callback with the same id.
+    uint32_t requestMaintenanceDetails(uint32_t resourceId);
+    // An empty reason, a duration of 0 (open end) and a reportId of 0 are left out. With a report and no reason the
+    // server takes the full text of the report.
+    uint32_t startMaintenance(uint32_t resourceId, const std::string &reason, uint32_t expectedDurationMinutes, uint32_t reportId = 0);
+    uint32_t finishMaintenance(uint32_t resourceId, uint32_t maintenanceId);
+    uint32_t requestMaintenanceReports(uint32_t resourceId, uint32_t page);
+    uint32_t requestMaintenanceReport(uint32_t resourceId, uint32_t reportId);
+    uint32_t dismissMaintenanceReport(uint32_t resourceId, uint32_t reportId);
+    uint32_t clearResourceFault(uint32_t resourceId, uint32_t faultId);
+    void setMaintenanceAnswerCallback(std::function<void(const MaintenanceAnswer &)> callback) { maintenanceAnswerCallback = std::move(callback); }
     void requestFormFields(uint32_t resourceId, ResourceUsageFormActionType action, uint32_t formId, uint32_t offset, uint32_t limit);
     void submitFormPage(uint32_t resourceId, ResourceUsageFormActionType action, const FormPageSubmission &page);
     void cancelForm(uint32_t resourceId, ResourceUsageFormActionType action);
@@ -290,6 +338,14 @@ private:
     void onMassIntroductionStart(JsonObject data);
     void onMassIntroductionResult(JsonObject data);
     void onMassIntroductionEnd(JsonObject data);
+    void onMassIntroductionUpdate(JsonObject data);
+    void dispatchMassIntroduction(const char *eventType, JsonObject data);
+
+    uint32_t sendFlowRequest(const char *type, JsonObject payload);
+    static bool isFlowReply(const char *eventType);
+    void onFlowReply(const char *eventType, JsonObjectConst payload);
+    void onDocumentation(JsonObjectConst payload);
+    void onDocumentationImage(JsonObjectConst payload);
 
     uint32_t authenticationCount = 0;
 
@@ -316,6 +372,11 @@ private:
     void onReaderAuthenticated(JsonObject data);
     void onServerTime(JsonVariantConst serverTime);
     void sendFirmwareInfo();
+
+    // Acknowledges and handles the answers of handlers/maintenance.cpp; false for any other event.
+    bool handleMaintenanceEvent(const char *type);
+    uint32_t sendMaintenanceRequest(const char *type, uint32_t resourceId, JsonObject payload);
+    void readListedMaintenance(JsonObjectConst resource, ResourceBrief &out);
 
     void onResourceList(JsonObject data);
     void onProjectsOfUserResponse(JsonObject data);

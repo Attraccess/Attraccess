@@ -246,6 +246,7 @@ template <typename CardScreen>
 void testCardLongName(const std::string &name);
 void testSupervision(Renderer &renderer);
 void testMassIntroduction(Renderer &renderer);
+void testMassIntroductionStartedHere(Renderer &renderer);
 void testPin(Renderer &renderer);
 void testBackgroundScreens(Renderer &renderer);
 void testWallClock(Renderer &renderer);

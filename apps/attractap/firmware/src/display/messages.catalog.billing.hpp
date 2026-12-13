@@ -1,8 +1,8 @@
 #pragma once
 
-#include "messages.catalog.project-switch.hpp"
+#include "messages.catalog.introductions.hpp"
 
-// Balance, prices, running cost and top-up (ATT-1570). They follow the project switch texts in the Message enum, in
+// Balance, prices, running cost and top-up (ATT-1570). They follow the introduction texts in the Message enum, in
 // this order, and close it. Amounts ({0}) come formatted from the server; the words match the web app's.
 namespace FirmwareI18n {
 inline constexpr Entry billingCatalog[] = {
@@ -83,6 +83,7 @@ static_assert(sizeof(catalog) / sizeof(Entry) + sizeof(cardRelayCatalog) / sizeo
                       sizeof(btSetupCatalog) / sizeof(Entry) + sizeof(sessionDurationCatalog) / sizeof(Entry) +
                       sizeof(formImagesCatalog) / sizeof(Entry) + sizeof(secureConversionCatalog) / sizeof(Entry) +
                       sizeof(maintenanceCatalog) / sizeof(Entry) + sizeof(projectSwitchCatalog) / sizeof(Entry) +
+                      sizeof(manageCatalog) / sizeof(Entry) + sizeof(introductionsCatalog) / sizeof(Entry) +
                       sizeof(billingCatalog) / sizeof(Entry) ==
                   static_cast<size_t>(Message::Count),
               "every firmware message needs a catalog entry, in enum order");

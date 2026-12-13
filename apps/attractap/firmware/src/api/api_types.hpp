@@ -5,10 +5,12 @@
 #include <cstdint>
 #include <cstddef>
 #include <cstring>
+#include "introductions_types.hpp"
 
+#include "maintenance_types.hpp"
 #include "billing_types.hpp"
 
-struct ApiResources : public ApiBillingTypes
+struct ApiResources : public ApiMaintenance, public ApiBillingTypes
 {
     static constexpr size_t MAX_RESOURCES = 10;
     static constexpr size_t MAX_LISTED_SESSIONS = 16;
@@ -147,8 +149,13 @@ struct ResourceBrief
             return hasActiveUsage && username == activeUser;
         }
         bool isUnderMaintenance = false;
+        // ATT-1567. Not supported (an older server): the reader shows its earlier texts and no management.
+        bool maintenanceSupported = false;
+        ListedMaintenance maintenance;
+        MaintenanceManagement maintenanceManagement;
         bool isHealthy = true;
         char healthReason[MAX_HEALTH_REASON_LEN];
+        size_t healthReasonHash = 0; // of the whole text, which may be longer
         // The server's `status`; absent (an older server) or unknown leaves it unset and statusOf() derives it.
         bool hasServerStatus = false;
         ResourceStatus serverStatus = ResourceStatus::Free;
@@ -159,6 +166,10 @@ struct ResourceBrief
         std::vector<std::string> introducers;
         // Same order as `introducers`; empty (an older server) or a different length means show the usernames.
         std::vector<std::string> introducerDisplayNames;
+        // Introductions and documentation at the reader (ATT-1568). An older server sends none of it.
+        bool hasDocumentation = false;
+        IntroductionRequestInfo introductionRequest;
+        IntroductionManagementInfo introductionManagement;
         uint8_t flowButtonCount;
         FlowButton flowButtons[MAX_FLOW_BUTTONS];
         // What it costs the signed-in person; unknown for free resources and while signed out.

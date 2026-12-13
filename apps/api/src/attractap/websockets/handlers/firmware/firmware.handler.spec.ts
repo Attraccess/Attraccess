@@ -356,6 +356,41 @@ describe('AttractapFirmwareHandler', () => {
     });
 
     it.each([
+      ['a touch reader with it', { version: '2.20.0', capabilities: { maintenance: true } }, true],
+      ['an older firmware without capabilities', { version: '2.16.0' }, false],
+      ['firmware that does not report it', { version: '2.19.0', capabilities: { projectSwitch: true } }, false],
+      ['a non-boolean capability', { version: '2.20.0', capabilities: { maintenance: 'true' } }, false],
+    ])('sets maintenance from FIRMWARE_INFO: %s', async (_name, info, expected) => {
+      fixture.mockFirmwareService.getFirmwareDefinition.mockResolvedValue(null);
+      // A reconnecting reader that downgraded must not keep a previous connection's capability.
+      fixture.socket.state.maintenance = !expected;
+
+      await fixture.handler.handleFirmwareInfo(fixture.socket, {
+        payload: { name: 'attractap', variant: 'touch', ...info },
+      } as AttractapEvent['data']);
+
+      expect(fixture.socket.state.maintenance).toBe(expected);
+    });
+
+    describe.each(['documentation', 'introductions'] as const)('%s', (capability) => {
+      it.each([
+        ['a touch reader with it', { version: '2.22.0', capabilities: { [capability]: true } }, true],
+        ['an older firmware without capabilities', { version: '2.16.0' }, false],
+        ['firmware that does not report it', { version: '2.20.0', capabilities: { maintenance: true } }, false],
+        ['a non-boolean capability', { version: '2.22.0', capabilities: { [capability]: 'true' } }, false],
+      ])('is set from FIRMWARE_INFO: %s', async (_name, info, expected) => {
+        fixture.mockFirmwareService.getFirmwareDefinition.mockResolvedValue(null);
+        fixture.socket.state[capability] = !expected;
+
+        await fixture.handler.handleFirmwareInfo(fixture.socket, {
+          payload: { name: 'attractap', variant: 'touch', ...info },
+        } as AttractapEvent['data']);
+
+        expect(fixture.socket.state[capability]).toBe(expected);
+      });
+    });
+
+    it.each([
       ['the BLE Bridge', { capabilities: { nfc: false } }, false],
       ['2.10.0 with NFC', { capabilities: { nfc: true } }, true],
       ['firmware that does not report nfc', { capabilities: {} }, true],

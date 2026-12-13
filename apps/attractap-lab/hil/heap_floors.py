@@ -34,10 +34,16 @@ plugin BLE 23,619 and 5,971:
     busy-day        100,847 / 31,744     96,547 / 31,744
     busy-day-ble     74,727 / 31,744     72,439 / 30,720
 
+``maintenance`` (test_maintenance.py) was measured on 2026-12-12 on firmware 2.20.0, plain only: 83,387 / 27,648.
+
 ``busy-day-ble`` is the busy day of a run with ``HIL_BLE=1``: each session also does
 a plugin BLE exchange, and the BLE stack takes about 24 KB while it is up. Every
 other window starts once the reader has released the stack, so its floor holds with
 and without ``HIL_BLE``.
+
+``documentation`` (test_introductions.py) reads a long document with four pictures eight
+times. It was measured 2026-12-12 on firmware 2.22.0, on secure-lab only: 79,963 / 31,744.
+The pictures themselves are in PSRAM, which came back to the byte after every round.
 
 Over ``wss://`` (``HIL_WSS=1``, measured 2026-11-20) the plain reader stays within
 about 1 KB of the table above (busy-day 100,103 / 31,744) and keeps its floors. On
@@ -62,6 +68,7 @@ FLOORS = {
         "ota": {"min_free": 77_000, "min_largest": 25_000},
         "busy-day": {"min_free": 70_000, "min_largest": 22_000},
         "busy-day-ble": {"min_free": 52_000, "min_largest": 22_000},
+        "maintenance": {"min_free": 58_000, "min_largest": 19_000},
     },
     "secure-lab": {
         "card-reads": {"min_free": 73_000, "min_largest": 22_000},
@@ -70,6 +77,7 @@ FLOORS = {
         "ota": {"min_free": 72_000, "min_largest": 22_000},
         "busy-day": {"min_free": 67_000, "min_largest": 22_000},
         "busy-day-ble": {"min_free": 50_000, "min_largest": 21_000},
+        "documentation": {"min_free": 55_000, "min_largest": 22_000},
     },
 }
 # With HIL_WSS=1 these replace the profile's floors above.

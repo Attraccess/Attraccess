@@ -28,6 +28,14 @@ import { AttractapFormsHandler } from './websockets/handlers/forms/forms.handler
 import { ReaderFormImages } from './websockets/handlers/forms/reader-form-images.service';
 import { AttractapSessionHandler } from './websockets/handlers/session/session.handler';
 import { AttractapProjectSwitchHandler } from './websockets/handlers/session/project-switch.handler';
+import { AttractapMaintenanceHandler } from './websockets/handlers/maintenance/maintenance.handler';
+import { AttractapDocumentationHandler } from './websockets/handlers/documentation/documentation.handler';
+import { DocumentationImagesService } from './websockets/handlers/documentation/documentation-images.service';
+import { AttractapIntroductionGrantHandler } from './websockets/handlers/introductions/introduction-grant.handler';
+import { AttractapIntroductionRequestHandler } from './websockets/handlers/introductions/introduction-request.handler';
+import { AttractapMassIntroductionStartHandler } from './websockets/handlers/introductions/mass-introduction-start.handler';
+import { AttractapIntroductionHandlers } from './websockets/handlers/introductions/introduction.handlers';
+import { ReaderIntroductionsService } from './websockets/handlers/introductions/reader-introductions.service';
 import { AttractapMaintenanceRequestHandler } from './websockets/handlers/maintenance/maintenance-request.handler';
 import { AttractapBillingHandler } from './websockets/handlers/billing/billing.handler';
 import { ReaderCostService } from './websockets/handlers/billing/reader-cost.service';
@@ -78,6 +86,9 @@ import { ResourceFormsModule } from '../resources/forms/forms.module';
 import { SupervisionModule } from '../resources/supervision/supervision.module';
 import { AttractapMassIntroductionHandler } from './websockets/handlers/mass-introduction/mass-introduction.handler';
 import { MassIntroductionModule } from '../resources/mass-introductions/mass-introduction.module';
+import { ResourceRetrainingModule } from '../resources/retraining/resourceRetraining.module';
+import { IntroductionsPersistenceModule } from '../database/adapters/resources/introductions-persistence.module';
+import { MessagingModule } from '../messaging/messaging.module';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { ResourceMeteringModule } from '../resources/metering/resource-metering.module';
 import { ResourceOperatingAttributionModule } from '../resources/operating-intervals/resource-operating-attribution.module';
@@ -124,6 +135,9 @@ import { ResourceListVisibilityModule } from '../resources/visibility/resource-l
     ResourceFormsModule,
     SupervisionModule,
     MassIntroductionModule,
+    IntroductionsPersistenceModule,
+    ResourceRetrainingModule,
+    MessagingModule,
     NotificationsModule,
     DeviceEnrollmentModule,
     SettingsModule,
@@ -181,6 +195,14 @@ import { ResourceListVisibilityModule } from '../resources/visibility/resource-l
     AttractapSessionHandler,
     AttractapProjectSwitchHandler,
     AttractapMaintenanceRequestHandler,
+    AttractapMaintenanceHandler,
+    AttractapDocumentationHandler,
+    DocumentationImagesService,
+    ReaderIntroductionsService,
+    AttractapIntroductionRequestHandler,
+    AttractapIntroductionGrantHandler,
+    AttractapMassIntroductionStartHandler,
+    AttractapIntroductionHandlers,
     AttractapBillingHandler,
     ReaderCostService,
     ReaderPricesService,

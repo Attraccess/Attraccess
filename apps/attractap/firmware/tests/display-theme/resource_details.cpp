@@ -339,8 +339,9 @@ void testReaderUiClauseLines()
     expectOneLinePerClause("session/short-name-de", ui::SlotId::DetailsSession,
                            {"Reserviert von Anna Mueller Mo 13:55-14:25"});
 
-    // ':' and ')' never end a line; names still wrap at hyphens, dots and underscores.
-    expect(!lv_text_is_break_char(':') && !lv_text_is_break_char(')'), "':' and ')' are not break characters");
-    for (const char c : {' ', ',', '-', '.', '_'})
+    // Nothing breaks after ':', ')' or ',' alone (times, decimals); names still wrap at hyphens, dots and underscores.
+    for (const char c : {':', ')', ','})
+        expect(!lv_text_is_break_char(c), std::string("'") + c + "' is not a break character");
+    for (const char c : {' ', '-', '.', '_'})
         expect(lv_text_is_break_char(c), std::string("'") + c + "' is a break character");
 }

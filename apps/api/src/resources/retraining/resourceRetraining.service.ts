@@ -71,7 +71,8 @@ export class ResourceRetrainingService {
     }
 
     if (policy.retrainingMaxInactivityDays != null) {
-      const inactivityBase = lastUsedAt ?? trainedAt;
+      // A new introduction starts the time anew, however long ago the last use was.
+      const inactivityBase = lastUsedAt && lastUsedAt > trainedAt ? lastUsedAt : trainedAt;
       candidates.push({
         dueAt: this.addDays(inactivityBase, policy.retrainingMaxInactivityDays),
         reason: 'inactivity',
@@ -127,6 +128,12 @@ export class ResourceRetrainingService {
   public async getGroupRetrainingStatus(groupId: number, userId: number): Promise<ResourceRetrainingStatus> {
     const evaluation = await this.evaluateGroupIntroduction(groupId, userId, new Date());
     return evaluation ? { ...evaluation, hasIntroduction: true } : { ...EMPTY_EVALUATION, hasIntroduction: false };
+  }
+
+  /** Introduced to the resource itself, not through a group, and not due for retraining. */
+  public async hasCurrentResourceIntroduction(resourceId: number, userId: number): Promise<boolean> {
+    const evaluation = await this.evaluateResourceIntroduction(resourceId, userId, new Date());
+    return evaluation !== null && !evaluation.isDue;
   }
 
   public async isResourceIntroductionBlocked(

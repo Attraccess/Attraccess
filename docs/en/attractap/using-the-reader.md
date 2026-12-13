@@ -104,7 +104,7 @@ Rebooting from the maintenance drawer and powering the reader off (on devices wi
 
 If your organization charges for machine usage, the reader shows your balance, the prices and the cost of your running session after you sign in. All amounts come from the server and are the same as in the web app. While nobody is signed in, the reader shows none of this.
 
-This works on readers with a touch display. Attractap Lite, BLE Bridge and plugin readers show none of it. The reader and the server need a version with this feature (reader firmware 2.21.0 or later), and Attraccess needs a license with billing. Otherwise the **€** button and the prices are missing. With another currency, the button shows its code, for example **CHF**.
+This works on readers with a touch display. Attractap Lite, BLE Bridge and plugin readers show none of it. The reader and the server need a version with this feature (reader firmware 2.23.0 or later), and Attraccess needs a license with billing. Otherwise the **€** button and the prices are missing. With another currency, the button shows its code, for example **CHF**.
 
 ### My balance
 
@@ -209,6 +209,128 @@ You can report a problem at any time, whether or not a session is running and ev
 
 The reader confirms with **Wartungsteam benachrichtigt** (Maintainers have been notified), or shows **Meldung nicht gesendet** (Report not sent) on the button so you can try again. If you can no longer report there, for example because the resource is now hidden from you, the reader says so on a screen of its own. The text you typed is kept for you: it is offered again the next time you open the problem report or the reason after **Wartung nötig** on the same resource, until it was sent, you tap **Abbrechen** (Cancel) on that text screen, or you end your own session there without a maintenance request. The keyboard's hide key only hides the keyboard; tap the text field to bring it back. The button appears only with the maintenance license module, only on resources you can see, and only if you cannot manage the resource's maintenance yourself. Attractap Lite readers have no screen, so they have neither the button nor the question.
 
+## Maintenance at the reader
+
+Touch readers with firmware 2.20.0 or later show why a machine is under maintenance and until when. People who may manage the machine's maintenance also do the everyday work there, without a computer. Older firmware, or a server that does not support it yet, keeps the short **In Wartung** (In Maintenance) notice.
+
+### See why a machine is under maintenance
+
+The details show an amber card **In Wartung** (In Maintenance) with the reason, **Seit** (Since) and **Voraussichtlich bis** (Expected end). The lists show it in one line, for example **In Wartung bis 16:00** (Maintenance until 16:00), and the lock screen of the machine shows the same card, so nobody has to sign in to read it.
+
+![Machine details with the amber maintenance card: reason, start and expected end](../../_media/attractap/maintenance-card.png)
+
+- A long reason is cut after three lines. Tap the card to read all of it.
+- Once the expected end has passed, the card says **Überfällig** (Overdue). A maintenance never ends by itself; somebody has to finish it.
+- Without a reason or an expected end, the card says **Kein Grund angegeben** (No reason given) or **Noch offen** (Not known yet).
+- With several maintenances at once, the card shows all reasons and the latest expected end, or **Noch offen** if one of them has no expected end.
+- A fault reported by a device is a separate red card, **Außer Betrieb** (Out of Order).
+
+> [!IMPORTANT]
+> Everybody at the reader can read the reason, also without signing in. Do not write names or confidential details into it.
+
+### Manage a machine
+
+With the maintenance license module, the details of a machine whose maintenance [you may manage](resources/maintenance.md#permissions) show **Verwalten** (Manage) next to the name. The number on it counts the open problem reports. It works with every card that signs you in.
+
+![The Manage screen with the tiles for starting a maintenance and for reported problems](../../_media/attractap/manage.png)
+
+**Start a maintenance**
+
+1. Tap **Verwalten**, then **Wartung starten** (Start maintenance).
+2. Pick a reason or tap the text field to write your own (up to 500 characters). Pick when you expect to be done. Both are optional.
+3. Tap **Jetzt starten** (Start now).
+
+The machine is blocked for others at once. A running session is not ended; the form says so when somebody is using the machine.
+
+![The form for starting a maintenance with quick picks for reason and duration](../../_media/attractap/maintenance-start.png)
+
+**Finish a maintenance**
+
+Tap **Verwalten**, then **Wartung beenden** (Finish maintenance), and confirm. If several maintenances are active, pick one first. The question tells you when problem reports are still open or a fault keeps the machine blocked.
+
+**Handle reported problems**
+
+Tap **Verwalten**, then **Gemeldete Probleme** (Reported problems). The newest report comes first; a single one opens directly. In a report you can:
+
+- tap **Wartung starten** to turn it into a maintenance. Its text becomes the reason, and you can change it.
+- tap **Ablehnen** (Dismiss) to remove it. This cannot be undone.
+
+While a maintenance is running, a report can only be dismissed. The resource list also shows you the number of open reports, for example **3 gemeldete Probleme** (3 reported problems).
+
+![A problem report with the buttons to dismiss it or start a maintenance](../../_media/attractap/maintenance-report.png)
+
+### Mark a machine as healthy
+
+If you may manage the maintenance, the red card of a fault has the button **Als gesund markieren** (Mark as healthy). Check the machine first, then confirm with **Ist in Ordnung** (It works). With several faults, each has its own card and button. If the device reports the fault again, the machine is blocked again. This does not need the maintenance license module.
+
+![The red fault card with the button to mark the machine as healthy](../../_media/attractap/fault-card.png)
+
+If somebody else was faster, for example by finishing the same maintenance, the reader says so and shows the current status.
+
+## Ask for an introduction
+
+If you are not introduced to a resource, its details name the introducers and offer **Einweisung anfragen** (Request introduction). You need a Touch reader with firmware 2.22.0 or later.
+
+> **No button?** With the [machine list visibility](settings/overview.md#machine-list-visibility) **Only people introduced to a machine** (the default of new installations), the reader offers people without an introduction neither **Einweisung anfragen** nor the documentation, as on the web. With **Everyone with Read Resources** both appear.
+
+1. Sign in with your card and tap the resource's name to open its details.
+2. Tap **Einweisung anfragen**. A message is already written; tap it to change it (up to 500 characters).
+3. Tap **Anfrage senden** (Send request).
+
+![Details of a machine with the introducers and the button that asks for an introduction](../../_media/attractap/introduction-request.png)
+
+Your message goes to all introducers of the resource, into the same conversation that [asking in the web app](resources/introductions.md#asking-for-an-introduction) uses. They are notified, and you find their answers in Attraccess under **Messages**. The details then show when you last asked, and the button changes to **Erneut anfragen** (Ask again).
+
+If the request was not sent, the reader says so and keeps your text for **Nochmal** (Try again). After several requests in a short time, wait about a minute. If the resource has no introducer, the details say so; please contact the team.
+
+## Read the documentation
+
+If a resource has [documentation](resources/documentation.md), its details show **Anleitung** (Documentation) beside **Problem melden**, also without an introduction, during maintenance and while a session runs.
+
+- The documentation is split into chapters at its headings. Pick one under **Inhalt** (Contents), or read on with **Weiter** (Next) at the end of a chapter.
+- Pictures appear in the text once they are loaded. Tap a picture, or the description of one the reader cannot show, to open the documentation on your phone.
+- **Aufs Handy** (On the phone) shows a QR code for the page in Attraccess. Tapping a link in the text shows a QR code for that link. If the resource has a link instead of a text, you always get its QR code (for addresses over 200 characters, the one of the page in Attraccess).
+- A very long text ends with **Auf dem Handy weiterlesen** (Keep reading on the phone).
+
+![A chapter of the documentation with a safety note and the buttons Contents and Next](../../_media/attractap/documentation-chapter.png)
+
+While you read you stay signed in for **2 minutes** after the last touch. The reader warns you 15 seconds before it signs you out.
+
+## Give introductions at the reader
+
+[Introducers](resources/introductions.md#roles) of a resource or of one of its groups, and users with **Manage Resource Access**, find two tiles under **Verwalten** (Manage) in the details of a resource. They are offered on resources and on groups you may give introductions for, and they need firmware 2.22.0 or later.
+
+### Introduce one person by card
+
+1. Tap **Verwalten**, then **Einweisung geben** (Give introduction).
+2. Have the person tap their card. You stay signed in.
+3. Check the name on the screen and choose what the introduction is for: only this resource, or one of its groups (the reader offers up to 8).
+4. Tap **Einweisung geben**.
+
+![The person's name and the choice between the machine and its group](../../_media/attractap/introduction-give.png)
+
+The reader confirms with **Eingewiesen** (Introduced). Tap **Nächste Person** (Next person) to go on. Until you confirm, nothing is saved; **Andere Karte** (Other card) starts over. Without a card, the screen closes after 60 seconds.
+
+The reader refuses an unknown or blocked card and your own card. A [UID-only card](attractap/rfid-cards.md#uid-only-cards-insecure) works only while an administrator allows such cards. If the person is already introduced, the reader says so and changes nothing.
+
+### Introduce several people one after the other
+
+A mass introduction gives the introduction to everybody who taps their card or joins with their phone during the next 15 minutes.
+
+1. Tap **Verwalten**, then **Sammeleinweisung** (Mass introduction).
+2. Choose the resource or one of its groups and tap **Starten** (Start). **You are signed out**, so nobody can use the reader in your name.
+3. Everybody taps their card, one after the other. The reader names each person it introduced. With the phone, people scan the QR code, sign in to Attraccess and enter the six-digit number beside the code; it changes every 15 seconds.
+4. Tap **Beenden** (End). This ends the mass introduction everywhere, also for the QR code. The reader lists who took part; the list closes after 30 seconds.
+
+![The running mass introduction with QR code, six-digit number and the prompt for the next card](../../_media/attractap/mass-introduction.png)
+
+> [!WARNING]
+> Anybody who taps a card while the mass introduction runs is introduced without a further question, and so is anybody who scans the code and enters the number from the screen. Stay at the reader, and end it when everybody is done.
+
+A machine session that is running at the same time goes on, and its user can end it as usual afterwards. The mass introduction also ends after 15 minutes, when you are no longer allowed to give introductions, and when the reader loses its connection to the server. If you start another one for the same resource or group yourself, it replaces your running one; another introducer's goes on.
+
+If the screen shows no QR code, Attraccess does not know its own web address; an administrator enters it as the **Application URL** in the [settings](settings/overview.md). Cards work without it.
+
 ## Session duration and extending
 
 On a machine that [requires a duration estimate](resources/creating-resources.md#max-session-time-and-duration-estimate), touch readers with firmware that supports it (the capability **sessionDuration**) open a full-screen input after the project selection and before the start request, so before any forms. Set hours and minutes with the steppers or use a quick pick. The screen shows the max session time, if the machine has one, and does not accept more. It also says that the machine stops automatically after this time at the latest. **Cancel** aborts the start. The same applies to takeover and to a supervised start.
@@ -228,7 +350,7 @@ Some machines allow several people to work at the same time (see [Using Resource
 - If you have a session on the machine, the list names you (**Du**, You) and offers **Stop**; the details show **Von dir verwendet** (In use by you) and **Sitzung beenden** (End session). Live stats on the details screen are for your own session.
 - Resource managers, introducers and maintainers get a list **Andere Sitzung beenden:** (End another session:) on the details screen with one button per other session, to end that specific session. The reader lists at most 16 sessions; end further sessions on the [detail page](resources/resource-details.md) in the web interface.
 - The lock screen shows who is using the machine and the count (**Alex, Sam · 2/3**), or **Voll** (Full) instead of the count when no place is left.
-- While the machine is under maintenance or reports a problem, the list and the lock screen show **In Wartung** (In Maintenance) or **Außer Betrieb** (Out of Order) instead of the names and count, even while sessions are running. Maintenance comes first. Your own **Stop** stays available. Readers on firmware older than 2.18.0 still show the names.
+- While the machine is under maintenance or reports a problem, the list and the lock screen show **In Wartung** (In Maintenance, with the expected end) or **Außer Betrieb** (Out of Order) instead of the names and count, even while sessions are running. Maintenance comes first. Your own **Stop** stays available. Readers on firmware older than 2.18.0 still show the names.
 
 On machines with a limit of 1, the reader works as described in the sections above, including takeover and ending another person's session. If the limit was lowered to 1 while several sessions are running, the reader lists them like on a shared machine, so each one can be ended.
 
@@ -272,7 +394,7 @@ The available action depends on your access and the resource's current status. Y
 
 | Display label                 | What to do                                                                                                                                     |
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Einweisung** (Introduction) | You need an introduction before you can use this resource. Open its details for guidance and contact an authorized introducer.                 |
+| **Einweisung** (Introduction) | You need an introduction before you can use this resource. Open its details to [ask for one](#ask-for-an-introduction).                        |
 | **Belegt** (Occupied)         | Someone else is using the machine. Wait until they finish.                                                                                     |
 | **Übernehmen** (Take over)    | Taking over the current usage is allowed. Tap to open the details, then choose the takeover action there.                                      |
 | **Gesperrt** (Blocked)        | The resource is unavailable to you because of maintenance or a reported problem. Contact the resource maintainer or resource manager for help. |

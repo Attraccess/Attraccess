@@ -22,9 +22,11 @@ export interface ResourceHealthStore {
   resourceExists(resourceId: number): Promise<boolean>;
 
   /** Stores the report as the entry of (resource, identifier); `previousStatus` is null for a new entry. */
-  upsertReport(
-    report: HealthReport,
-  ): Promise<{ record: ResourceHealthRecord; previousStatus: ResourceHealthStatus | null }>;
+  upsertReport(report: HealthReport): Promise<{
+    record: ResourceHealthRecord;
+    previousStatus: ResourceHealthStatus | null;
+    previousReason: string | null;
+  }>;
 
   /** Entries ordered by identifier. */
   listForResource(resourceId: number): Promise<ResourceHealthRecord[]>;
@@ -43,7 +45,8 @@ export interface ResourceHealthStore {
 
   findEntry(resourceId: number, entryId: number): Promise<ResourceHealthRecord | null>;
 
-  removeEntry(entryId: number): Promise<void>;
+  /** Whether the entry was still there: of two simultaneous removals only one gets true. */
+  removeEntry(entryId: number): Promise<boolean>;
 }
 
 export const RESOURCE_RECIPIENT_STORE = Symbol.for('attraccess.resources.recipient-store');

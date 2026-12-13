@@ -307,7 +307,7 @@ void Application::handleTopUpOutcome(const API::TopUpOutcome &outcome) {
   config.onDismiss = [this] { this->leaveTopUp(); };
   if (outcome.paid) {
     const Text credited = Text::format(Message::AmountIsOnYourAccount, {BillingText::amount(outcome.amount)});
-    config.variant = StatusScreen::Variant::Done;
+    config.variant = StatusScreen::Variant::Success;
     config.title = Message::ToppedUp;
     config.message = outcome.balance.empty()
                          ? credited
@@ -322,8 +322,9 @@ void Application::handleTopUpOutcome(const API::TopUpOutcome &outcome) {
     config.title = Message::NotPaid;
     config.message = Message::PaymentCancelledOrDeclined;
     config.buttonWidth = 145;
-    config.alternativeLabel = Message::Again;
-    config.onAlternative = [this] { this->openTopUpAmounts(this->billing.afterRefusedStart); };
+    config.secondaryLabel = Message::Ok;
+    config.buttonLabel = Message::Again;
+    config.onButton = [this] { this->openTopUpAmounts(this->billing.afterRefusedStart); };
   }
   this->showPaymentResult(std::move(config));
 }

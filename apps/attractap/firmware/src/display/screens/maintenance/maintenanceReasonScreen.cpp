@@ -36,16 +36,18 @@ void MaintenanceReasonScreen::build()
     lv_obj_set_style_pad_row(screen, 10, LV_PART_MAIN);
 
     lv_obj_t *title = ScreenChrome::createOneLineLabel(screen, ScreenChrome::ContentWidth, &attractap_font_montserrat_latin1_20);
-    FirmwareI18n::setLabel(title, FirmwareI18n::Message::MaintenanceReasonTitle);
+    FirmwareI18n::setLabel(title, config.title);
     lv_obj_set_style_text_color(title, DisplayTheme::text(), LV_PART_MAIN);
     lv_obj_t *resource = ScreenChrome::createOneLineLabel(screen, ScreenChrome::ContentWidth, &attractap_font_montserrat_latin1_16);
     FirmwareI18n::setDynamicLabel(resource, config.resourceName.c_str()) /* i18n-data: Server-supplied resource name; preserve exact contents. */;
     lv_obj_set_style_text_color(resource, DisplayTheme::muted(), LV_PART_MAIN);
 
     textArea = TextEditor::createTextArea(screen);
-    lv_textarea_set_max_length(textArea, MaxCharacters);
-    FirmwareI18n::setPlaceholder(textArea, FirmwareI18n::Message::MaintenanceReasonPlaceholder);
+    FirmwareI18n::setPlaceholder(textArea, config.placeholder);
+    // The limit comes after the text: with a limit LVGL inserts a text character by character, which froze the reader
+    // for seconds with a long problem report. The callers keep the initial text within the limit.
     lv_textarea_set_text(textArea, config.initialText.c_str());
+    lv_textarea_set_max_length(textArea, MaxCharacters);
     lv_obj_add_event_cb(textArea, [](lv_event_t *e) {
         static_cast<MaintenanceReasonScreen *>(lv_event_get_user_data(e))->refresh();
     }, LV_EVENT_VALUE_CHANGED, this);
@@ -89,14 +91,17 @@ void MaintenanceReasonScreen::setText(const std::string &text)
 
 std::string MaintenanceReasonScreen::reason() const
 {
-    if (!textArea) return std::string();
-    const std::string text = lv_textarea_get_text(textArea);
+    return textArea ? trimmed(lv_textarea_get_text(textArea)) : std::string();
+}
+
+std::string MaintenanceReasonScreen::trimmed(const std::string &text)
+{
     const size_t first = text.find_first_not_of(" \t\r\n");
     if (first == std::string::npos) return std::string();
     return text.substr(first, text.find_last_not_of(" \t\r\n") - first + 1);
 }
 
-bool MaintenanceReasonScreen::canConfirm() const { return characterCount(reason()) >= MinCharacters; }
+bool MaintenanceReasonScreen::canConfirm() const { return characterCount(reason()) >= config.minCharacters; }
 
 void MaintenanceReasonScreen::refresh()
 {

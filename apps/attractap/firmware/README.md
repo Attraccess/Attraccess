@@ -409,7 +409,7 @@ time.
 Compatibility: an older reader never announces the capability and gets none of the list fields; an older server sends
 none of them, so the reader offers no switch. `mode` has no default; the payload without it was never released.
 
-## Balance, prices, running cost and top-up (2.21.0)
+## Balance, prices, running cost and top-up (2.23.0)
 
 A signed-in card holder sees their balance (**Mein Guthaben**), the prices of each machine, the cost of their own
 running session, and can top up at the payment terminal (ATT-1570). Touch and Touch V2 readers announce this with
@@ -425,6 +425,26 @@ the last seconds still counts. One that is confirmed later is credited without t
 
 Compatibility: an older reader never announces the capability and keeps using `BILLING_REQUEST_TOPUP`. An older server,
 or one without billing in its license, sends no `billing.currency` with the list, so the reader shows no € button and no prices.
+
+## Maintenance protocol (2.20.0)
+
+On a Touch or Touch V2 reader (also their demo variants) everybody sees why a machine is in maintenance and until when.
+Whoever manages its maintenance opens **Verwalten** on the details screen to start and finish a maintenance and to
+handle problem reports, and marks a faulty machine as healthy on its fault card (ATT-1567).
+
+The reader announces `capabilities.maintenance: true` in `READER_FIRMWARE_INFO`, the server the same in
+`READER_AUTHENTICATED`. The list fields, the seven events and their error codes are in the
+[API reference](../../../docs/en/developer/api-reference.md) ("Attractap WebSocket: maintenance, problem reports and
+faults").
+
+- Every request has its own `requestId`. The reader gives up after 20 seconds, keeps the input and offers to try again;
+  an answer that comes later belongs to no request any more and is ignored. The server recognizes the repetition.
+- The list carries at most 160 characters of the reason. The full texts and the single faults come with
+  `MAINTENANCE_DETAILS`, asked for when the details of such a machine open and when its maintenances or faults change.
+- A running request holds the 30-second session; signing out or a lost connection ends both.
+
+Compatibility: an older reader gets none of the list fields. An older server announces no capability, so the reader
+sends none of the events and shows the texts it showed before, without reason, end and **Verwalten**.
 
 ## Ending a session (ATT-1450)
 
@@ -1103,20 +1123,22 @@ maintenance drawer and touch timeouts behave as with a finger. Touch commands
 reply after LVGL has processed the whole gesture. Coordinates are display
 pixels (480 x 480, origin top left as shown on screen).
 
-| Topic                     | Payload (besides `authCode`)                                                                          | Reply                                                                                                 |
-| ------------------------- | ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `ui.widgets.get`          | —                                                                                                     | `{"screen","width","height","widgets":[...]}`                                                         |
-| `ui.widgets.tap`          | `text`, optional `match` (`exact`/`contains`), `index` (default 0), `holdMs` (default 60)             | `{"success":true,"widget":{...}}`                                                                     |
-| `ui.touch.tap`            | `x`, `y`, optional `holdMs` (1-60000, default 60)                                                     | `{"success":true}`                                                                                    |
-| `ui.touch.press`          | `x`, `y`, optional `holdMs`; without it the finger stays down until `ui.touch.release` (at most 60 s) | `{"success":true}` once pressed or, with `holdMs`, released                                           |
-| `ui.touch.release`        | —                                                                                                     | `{"success":true}`                                                                                    |
-| `ui.touch.swipe`          | `x1`, `y1`, `x2`, `y2`, optional `durationMs` (1-10000, default 300)                                  | `{"success":true}`                                                                                    |
-| `ui.screenshot.get`       | —                                                                                                     | header, data lines and end line (below)                                                               |
-| `system.heap.get`         | —                                                                                                     | `{"internalFree","internalLargest","internalMinFree","windowMinFree","windowMinLargest","psramFree"}` |
-| `system.heap.reset`       | —                                                                                                     | same as `system.heap.get`, then restarts the `window*` high-water marks                               |
-| `ui.touch.controller.get` | — (GT911 displays only)                                                                               | `{"reads","failures"}`: GT911 register reads since boot                                               |
+| Topic                     | Payload (besides `authCode`)                                                                          | Reply                                                                                                                                        |
+| ------------------------- | ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ui.widgets.get`          | —                                                                                                     | `{"screen","width","height","widgets":[...]}`                                                                                                |
+| `ui.widgets.tap`          | `text`, optional `match` (`exact`/`contains`), `index` (default 0), `holdMs` (default 60)             | `{"success":true,"widget":{...}}`                                                                                                            |
+| `ui.touch.tap`            | `x`, `y`, optional `holdMs` (1-60000, default 60)                                                     | `{"success":true}`                                                                                                                           |
+| `ui.touch.press`          | `x`, `y`, optional `holdMs`; without it the finger stays down until `ui.touch.release` (at most 60 s) | `{"success":true}` once pressed or, with `holdMs`, released                                                                                  |
+| `ui.touch.release`        | —                                                                                                     | `{"success":true}`                                                                                                                           |
+| `ui.touch.swipe`          | `x1`, `y1`, `x2`, `y2`, optional `durationMs` (1-10000, default 300)                                  | `{"success":true}`                                                                                                                           |
+| `ui.screenshot.get`       | —                                                                                                     | header, data lines and end line (below)                                                                                                      |
+| `system.heap.get`         | —                                                                                                     | `{"internalFree","internalLargest","internalMinFree","windowMinFree","windowMinLargest","psramFree","lvglFree","lvglLargest","lvglMaxUsed"}` |
+| `system.heap.reset`       | —                                                                                                     | same as `system.heap.get`, then restarts the `window*` high-water marks                                                                      |
+| `ui.touch.controller.get` | — (GT911 displays only)                                                                               | `{"reads","failures"}`: GT911 register reads since boot                                                                                      |
 
-`system.heap.*` report the internal (8-bit capable) heap in bytes.
+`system.heap.*` report the internal (8-bit capable) heap in bytes, the free PSRAM
+(`psramFree`), and LVGL's own memory pool: free bytes, the largest free block and
+the most ever used (`lvglFree`, `lvglLargest`, `lvglMaxUsed`).
 `internalMinFree` is ESP-IDF's lowest free size since boot. ESP-IDF keeps no
 minimum for the largest free block, so a 50 ms sampler task (started by the
 first `system.heap.*` command) tracks `windowMinFree` and `windowMinLargest`

@@ -250,9 +250,11 @@ void Application::endReaderLogin() {
 
 void Application::logoutReader() {
   this->closeUiStep();
+  this->resetReaderFlows();
   this->endReaderLogin();
   ui::slotCache().clearSlot(ui::SlotId::DetailsSession); // only the signed-in user may see it
   State::setUserLanguage(false);
+  this->forgetManage();
   this->sessionSummaryActive = false;
   this->sessionSummaryVisible = false;
   this->sessionSummaryDismissRequested = false;

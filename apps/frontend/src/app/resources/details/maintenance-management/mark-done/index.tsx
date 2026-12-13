@@ -1,111 +1,67 @@
-import { AlertStatusIcon, Button, StandardDrawer, useTranslations } from '@attraccess/plugins-frontend-ui';
-import {
-  Alert,
-  AlertContent,
-  AlertDescription,
-  DrawerBody,
-  DrawerFooter,
-  DrawerHeader,
-  DrawerHeading,
-  Form,
-  TextArea,
-  useOverlayState,
-} from '@heroui/react';
+// Asks before an active maintenance is marked as done
+// FEATURE: maintenance-management
+import { ConfirmableButton, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { ApiError, useFinishMaintenance, useFindMaintenancesKey } from '@attraccess/react-query-client';
+import { useQueryClient } from '@tanstack/react-query';
+import { ReactNode } from 'react';
+import { useToastMessage } from '../../../../../components/toastProvider';
 import de from '../de.json';
 import en from '../en.json';
-import { useFinishMaintenance, useFindMaintenancesKey } from '@attraccess/react-query-client';
-import { useQueryClient } from '@tanstack/react-query';
-import { useCallback, useRef, useState } from 'react';
 
 interface Props {
   resourceId: number;
   maintenanceId: number;
-  children: (onOpen: () => void) => React.ReactNode;
+  children: (onOpen: () => void) => ReactNode;
 }
 
-export function MarkDoneModal(props: Props) {
-  const { resourceId, maintenanceId, children } = props;
-  const { isOpen, open, setOpen, close } = useOverlayState();
+/** Somebody else finished (400) or deleted (404) the maintenance while the dialog was open. */
+const isGone = (error: unknown) => error instanceof ApiError && (error.status === 400 || error.status === 404);
+
+export function MarkDoneModal({ resourceId, maintenanceId, children }: Readonly<Props>) {
   const queryClient = useQueryClient();
-  const formRef = useRef<HTMLFormElement>(null);
-  const [notes, setNotes] = useState('');
+  const { t } = useTranslations({ de, en });
+  const toast = useToastMessage();
+  const { mutateAsync: finish } = useFinishMaintenance();
 
-  const { t } = useTranslations({
-    de,
-    en,
-  });
+  const refresh = () => {
+    queryClient.invalidateQueries({ queryKey: [useFindMaintenancesKey] });
+  };
 
-  const onSuccess = useCallback(() => {
-    queryClient.invalidateQueries({
-      queryKey: [useFindMaintenancesKey],
-    });
-    setNotes('');
-    close();
-  }, [queryClient, close]);
-
-  const {
-    mutate: finishMaintenance,
-    isPending,
-    error,
-  } = useFinishMaintenance(undefined, {
-    onSuccess,
-  });
-
-  const onSubmit = useCallback(() => {
-    finishMaintenance({ path: { resourceId, maintenanceId }, body: { notes: notes.trim() || undefined } });
-  }, [finishMaintenance, resourceId, maintenanceId, notes]);
-
-  const onOpenChangeHandler = useCallback(
-    (isOpen: boolean) => {
-      if (!isOpen) setNotes('');
-      setOpen(isOpen);
-    },
-    [setOpen],
-  );
+  const onConfirm = async () => {
+    try {
+      await finish({ path: { resourceId, maintenanceId } });
+    } catch (error) {
+      if (toast.licenseRefusal(error)) throw error;
+      if (!isGone(error)) {
+        toast.error({
+          title: t('actions.markDone.error.title'),
+          description: t(
+            error instanceof ApiError ? 'actions.markDone.error.failed' : 'actions.markDone.error.offline',
+          ),
+        });
+        throw error;
+      }
+      // Nothing is left to confirm: the dialog closes, and the toast says why.
+      toast.info({
+        title: t('actions.markDone.alreadyFinished.title'),
+        description: t('actions.markDone.alreadyFinished.description'),
+      });
+    }
+    refresh();
+  };
 
   return (
-    <>
-      {children(open)}
-      <StandardDrawer isOpen={isOpen} onOpenChange={onOpenChangeHandler}>
-        <DrawerHeader>
-          <DrawerHeading className="text-lg font-semibold">{t('actions.markDone.modal.title')}</DrawerHeading>
-        </DrawerHeader>
-        <DrawerBody>
-          <Form
-            ref={formRef}
-            onSubmit={(e) => {
-              e.preventDefault();
-              onSubmit();
-            }}
-            className="flex flex-col gap-4"
-          >
-            <TextArea
-              placeholder={t('actions.markDone.modal.notesPlaceholder')}
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              rows={5}
-              className="w-full min-h-32 resize-y"
-            />
-            {error ? (
-              <Alert status="danger">
-                <AlertStatusIcon status="danger" />
-                <AlertContent>
-                  <AlertDescription>{(error as Error).message}</AlertDescription>
-                </AlertContent>
-              </Alert>
-            ) : null}
-            <button type="submit" hidden />
-          </Form>
-        </DrawerBody>
-        <DrawerFooter>
-          <Button variant="ghost" onPress={() => setOpen(false)}>
-            {t('actions.markDone.modal.cancel')}
-          </Button>
-          <Button variant="primary" onPress={onSubmit} isPending={isPending}>
-            {t('actions.markDone.modal.confirm')}
-          </Button>
-        </DrawerFooter>
-      </StandardDrawer>
-    </>
+    <ConfirmableButton
+      label={t('actions.markDone.modal.confirm')}
+      status="info"
+      onConfirm={onConfirm}
+      confirm={{
+        title: t('actions.markDone.modal.title'),
+        message: t('actions.markDone.modal.message'),
+        cancelLabel: t('actions.markDone.modal.cancel'),
+        'data-cy': 'mark-maintenance-done-dialog',
+      }}
+      renderActivator={(open) => children(open)}
+    />
   );
 }

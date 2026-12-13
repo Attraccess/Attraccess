@@ -368,6 +368,32 @@ describe('AttractapGateway', () => {
       expect(order).toEqual(['firmware-info', 'announced']);
     });
 
+    it.each([
+      ['sends the list again to a reader that shows maintenance data', { maintenance: true }, 1],
+      ['sends no second list to an older reader', undefined, 0],
+    ])('%s', async (_case, capabilities, lists) => {
+      const socket = fixture.createMockSocket({ readerId: 7 });
+      // The real handler stores the capability before its first await, which the gateway relies on.
+      Object.assign(fixture.gateway['firmwareHandler']['attractapService'], {
+        recordReaderBuild: jest.fn().mockResolvedValue(undefined),
+        updateReaderFirmware: jest.fn().mockResolvedValue(undefined),
+      });
+      Object.assign(fixture.gateway['firmwareHandler']['firmwareService'], {
+        getFirmwareDefinition: jest.fn().mockResolvedValue(null),
+      });
+      const send = jest
+        .spyOn(fixture.gateway['resourceListService'], 'sendResourceListToSocket')
+        .mockResolvedValue(undefined);
+      await fixture.gateway.onClientEvent(
+        {
+          type: AttractapEventType.READER_FIRMWARE_INFO,
+          payload: { name: 'attractap', variant: 'touch', version: '2.20.0', capabilities },
+        },
+        socket,
+      );
+      expect(send).toHaveBeenCalledTimes(lists);
+    });
+
     it('rejects server-only event types from clients', async () => {
       const socket = fixture.createMockSocket({ id: 'ev-1', readerId: 1 });
 

@@ -102,15 +102,17 @@ void Application::handleTouch(int16_t x, int16_t y) {
 
 void Application::restartSessionTimeout() {
   uint32_t now = millis();
-  Display::resourceDetailsScreen.setSessionTimeoutTime(now + this->UNLOCKED_TIMEOUT_MS);
-  Display::resourceListScreen.setSessionTimeoutTime(now + this->UNLOCKED_TIMEOUT_MS);
+  const uint32_t timeout = this->sessionTimeoutMs();
+  Display::resourceDetailsScreen.setSessionTimeoutTime(now + timeout);
+  Display::resourceListScreen.setSessionTimeoutTime(now + timeout);
+  ManagePage::setDeadline(now + timeout);
   this->timeOfUnlockedMs = now;
   this->resetPauseAccounting();
 }
 
 uint32_t Application::sessionDeadline(uint32_t now) const {
   const uint32_t pause = this->actionInProgressCount > 0 ? now - this->pauseStartMs : 0;
-  return this->timeOfUnlockedMs + this->UNLOCKED_TIMEOUT_MS + this->accumulatedPauseMs + pause;
+  return this->timeOfUnlockedMs + this->sessionTimeoutMs() + this->accumulatedPauseMs + pause;
 }
 
 #endif
@@ -126,6 +128,7 @@ void Application::resetPauseAccounting() {
   // Ensure not paused visually
   Display::resourceDetailsScreen.setSessionTimeoutPaused(false);
   Display::resourceListScreen.setSessionTimeoutPaused(false);
+  ManagePage::setPaused(false);
 }
 
 void Application::resetSessionOnDisconnect() {
@@ -136,6 +139,7 @@ void Application::resetSessionOnDisconnect() {
                        this->currentProjectsUser.length() > 0;
 
   this->closeUiStep();
+  this->resetReaderFlows();
   if (!sessionActive) {
     return;
   }
@@ -144,6 +148,7 @@ void Application::resetSessionOnDisconnect() {
   this->sessionSummaryVisible = false;
   this->sessionSummaryDismissRequested = false;
   Display::sessionSummaryScreen.clearSummary();
+  this->forgetManage();
   this->logger.info("Connectivity lost; resetting session state");
 
   // Ensure any in-progress UI overlays are dismissed
@@ -213,6 +218,7 @@ void Application::updateSelectedResourceDetails() {
       else Display::returnFromTransient();
     }
     this->closeStaleProjectSwitch(resource);
+    this->refreshManage();
     const bool personalized = resource.accessKnown && this->cardAuthenticationData.username == this->resourceList.authenticatedUsername;
     const bool legacy = !resource.accessKnown && this->authenticationResourceId == resource.id;
     Display::resourceDetailsScreen.setUserDetails({
@@ -406,6 +412,12 @@ void Application::handleResourceDetailsButtonClick(
   case ResourceDetailsScreen::BUTTON_CLICK_TYPE_REPORT_PROBLEM:
     this->openProblemReport();
     break;
+  case ResourceDetailsScreen::BUTTON_CLICK_TYPE_DOCUMENTATION:
+    this->documentation.open(this->selectedResourceId);
+    break;
+  case ResourceDetailsScreen::BUTTON_CLICK_TYPE_REQUEST_INTRODUCTION:
+    this->introduction.openRequest(this->selectedResourceId);
+    break;
   case ResourceDetailsScreen::BUTTON_CLICK_TYPE_LOGOUT:
     this->logoutReader();
     break;
@@ -417,6 +429,15 @@ void Application::handleResourceDetailsButtonClick(
     break;
   case ResourceDetailsScreen::BUTTON_CLICK_TYPE_SWITCH_PROJECT:
     this->openProjectSwitch();
+    break;
+  case ResourceDetailsScreen::BUTTON_CLICK_TYPE_MANAGE:
+    this->openManage();
+    break;
+  case ResourceDetailsScreen::BUTTON_CLICK_TYPE_SHOW_REASON:
+    this->openMaintenanceReasonText();
+    break;
+  case ResourceDetailsScreen::BUTTON_CLICK_TYPE_CLEAR_FAULT:
+    this->openClearFault(evt.usageId);
     break;
   }
 }
@@ -433,6 +454,7 @@ void Application::beginActionPause() {
     // Freeze the UI indicator
     Display::resourceDetailsScreen.setSessionTimeoutPaused(true);
     Display::resourceListScreen.setSessionTimeoutPaused(true);
+    ManagePage::setPaused(true);
   }
 }
 
@@ -448,8 +470,10 @@ void Application::endActionPause() {
     // Extend the UI deadline by the same delta and unfreeze
     Display::resourceDetailsScreen.extendSessionTimeoutBy(delta);
     Display::resourceListScreen.extendSessionTimeoutBy(delta);
+    ManagePage::extendDeadline(delta);
     Display::resourceDetailsScreen.setSessionTimeoutPaused(false);
-  Display::resourceListScreen.setSessionTimeoutPaused(false);
+    Display::resourceListScreen.setSessionTimeoutPaused(false);
+    ManagePage::setPaused(false);
   }
 }
 
