@@ -8,6 +8,7 @@ import { ApiError, UseAuditControllerMetaKeyFn } from '@attraccess/react-query-c
 import type { AuditEntryDto, AuditMetaDto, AuditSettingsDto } from '@attraccess/react-query-client';
 import { AuditLogSection } from './index';
 import { auditLabel } from './components/auditLabel';
+import { auditValue } from './components/auditValue';
 import { humanize } from './audit-log-model';
 import de from './de.json';
 import en from './en.json';
@@ -686,6 +687,25 @@ it('labels the recorded details of MQTT explorer events in both languages', () =
     'QoS',
     'Nachricht behalten (retain)',
   ]);
+});
+
+it('labels the details of a license key the license server added or removed in both languages', () => {
+  const translate = (strings: typeof en) => (key: string) => {
+    const [, section, value] = /^(\w+)\[(.*)\]$/.exec(key) ?? [];
+    if (section) return (strings as unknown as Record<string, Record<string, string>>)[section][JSON.parse(value)];
+    const [, field, fieldValue] = /^fieldValues\.(\w+)\[(.*)\]$/.exec(key) ?? [];
+    return (strings.fieldValues as Record<string, Record<string, string>>)[field][JSON.parse(fieldValue)];
+  };
+  const fields = ['settingKey', 'licenseId', 'licenseKeyId', 'licenseKeyKind', 'origin'];
+  for (const strings of [en, de]) {
+    for (const field of fields) expect(auditLabel('fields', field, translate(strings))).not.toBe(humanize(field));
+  }
+  expect(auditLabel('fields', 'licenseId', translate(de))).toBe('Lizenz-ID');
+  expect(auditValue('origin', 'license-server', translate(en))).toBe('License server');
+  expect(auditValue('origin', 'license-server', translate(de))).toBe('Lizenzserver');
+  expect(auditLabel('events', 'settings.managed_license_key.added', translate(de))).toBe(
+    'Lizenzschlüssel vom Lizenzserver hinzugefügt',
+  );
 });
 
 it('labels the verification email resend apart from the password reset request in both languages', () => {

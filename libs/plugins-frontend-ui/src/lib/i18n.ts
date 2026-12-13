@@ -18,8 +18,25 @@ const HTML_ESCAPES: Record<string, string> = {
   '=': '&#x3D;',
 };
 const HTML_ESCAPE_PATTERN = /[&<>"'`=]/g;
-const SIMPLE_PLACEHOLDER = /\{\{\s*([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*)\s*\}\}/g;
+const PLACEHOLDER_PATH = String.raw`[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*`;
+// `{{{path}}}` (never escaped) or `{{path}}`, spaces allowed inside the braces.
+const SIMPLE_PLACEHOLDER = new RegExp(
+  String.raw`\{\{\{\s*(${PLACEHOLDER_PATH})\s*\}\}\}|\{\{\s*(${PLACEHOLDER_PATH})\s*\}\}`,
+  'g',
+);
 const HANDLEBARS_KEYWORDS = new Set(['this', 'else', 'true', 'false', 'null', 'undefined']);
+// Handlebars' built-in helpers: `{{log}}`, `{{if}}`, ... call the helper (printing nothing or throwing) instead of
+// reading the value, so a placeholder starting with one of these names is left to Handlebars.
+const HANDLEBARS_HELPERS = new Set([
+  'helperMissing',
+  'blockHelperMissing',
+  'each',
+  'if',
+  'unless',
+  'with',
+  'log',
+  'lookup',
+]);
 
 function readOwnPath(data: Record<string, unknown> | undefined, path: string[]): unknown {
   let current: unknown = data;
@@ -32,26 +49,56 @@ function readOwnPath(data: Record<string, unknown> | undefined, path: string[]):
   return current;
 }
 
+interface Placeholder {
+  path: string[];
+  /** `{{{path}}}`: inserted as it is, even when values are escaped. */
+  raw: boolean;
+}
+
 /**
- * A text that only holds plain `{{name}}` / `{{a.b}}` placeholders (and no other Handlebars syntax) is filled in
- * without Handlebars. Handlebars compiles a text with `new Function`, which a Content-Security-Policy without
- * `unsafe-eval` blocks, and that left a host with such a policy (the license server's admin UI) blank. The result
- * is the same as Handlebars': a missing value is empty, other values are stringified, and escaping is optional.
- * Anything richer (block helpers, comments, `{{{raw}}}`, escaped braces) still goes through Handlebars.
+ * Splits a text into literal parts and plain placeholders, or returns undefined when it holds any other Handlebars
+ * syntax: block helpers, comments, escaped braces, whitespace control, keywords or built-in helper names.
  */
-function compileSimpleTemplate(translation: string, noEscape: boolean) {
-  const parts: Array<string | string[]> = [];
+function parseSimpleTemplate(translation: string): Array<string | Placeholder> | undefined {
+  const parts: Array<string | Placeholder> = [];
   let last = 0;
   for (const match of translation.matchAll(SIMPLE_PLACEHOLDER)) {
-    if (HANDLEBARS_KEYWORDS.has(match[1])) {
+    const path = (match[1] ?? match[2]).split('.');
+    if (HANDLEBARS_KEYWORDS.has(path[0]) || HANDLEBARS_HELPERS.has(path[0])) {
       return undefined;
     }
-    parts.push(translation.slice(last, match.index), match[1].split('.'));
+    parts.push(translation.slice(last, match.index), { path, raw: match[1] !== undefined });
     last = match.index + match[0].length;
   }
   parts.push(translation.slice(last));
-  // Left-over braces or a backslash mean other Handlebars syntax: `{{{raw}}}`, `{{#if}}`, `{{! comment }}`, `\\{{`.
-  if (/[{}\\]{2}|\\/.test(parts.filter((part) => typeof part === 'string').join(''))) {
+  const literals = parts.filter((part): part is string => typeof part === 'string');
+  // Left-over brace pairs or a backslash mean other syntax (`{{#if}}`, `{{! comment }}`, `\\{{`); a single brace
+  // right next to a placeholder (`{{{x}}`, `{{x}}}`) is one Handlebars reads differently.
+  const isPlain = literals.every(
+    (literal, index) =>
+      !/\{\{|\}\}|\\/.test(literal) &&
+      !(index < literals.length - 1 && literal.endsWith('{')) &&
+      !(index > 0 && literal.startsWith('}')),
+  );
+  return isPlain ? parts : undefined;
+}
+
+/** Whether a translation is filled in without Handlebars, and so without `new Function` (see compileSimpleTemplate). */
+export function isFilledWithoutHandlebars(translation: string): boolean {
+  return parseSimpleTemplate(translation) !== undefined;
+}
+
+/**
+ * A text that only holds plain `{{name}}` / `{{a.b}}` / `{{{raw}}}` placeholders (and no other Handlebars syntax) is
+ * filled in without Handlebars. Handlebars compiles a text with `new Function`, which a Content-Security-Policy
+ * without `unsafe-eval` blocks, and that left a host with such a policy (the license server's admin UI) blank. The
+ * result is the same as Handlebars': a missing value is empty, other values are stringified, and escaping is
+ * optional (never for `{{{raw}}}`). Anything richer (block helpers, comments, escaped braces) still goes through
+ * Handlebars.
+ */
+function compileSimpleTemplate(translation: string, noEscape: boolean) {
+  const parts = parseSimpleTemplate(translation);
+  if (!parts) {
     return undefined;
   }
   return (data?: Record<string, unknown>) =>
@@ -60,9 +107,9 @@ function compileSimpleTemplate(translation: string, noEscape: boolean) {
         if (typeof part === 'string') {
           return part;
         }
-        const value = readOwnPath(data, part);
+        const value = readOwnPath(data, part.path);
         const text = value === undefined || value === null ? '' : String(value);
-        return noEscape ? text : text.replace(HTML_ESCAPE_PATTERN, (char) => HTML_ESCAPES[char]);
+        return noEscape || part.raw ? text : text.replace(HTML_ESCAPE_PATTERN, (char) => HTML_ESCAPES[char]);
       })
       .join('');
 }

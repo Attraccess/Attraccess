@@ -44,6 +44,11 @@ export function LicenseKeyTable({ licenseKeys, isLoading, error, onRemove }: Rea
             </Chip>
           </span>
           <span className="font-mono text-xs text-muted">{licenseKey.id}</span>
+          {licenseKey.source === 'managed' && (
+            <span className="text-xs text-muted" data-cy={`license-key-managed-${licenseKey.id}`}>
+              {t('source.managedHint')}
+            </span>
+          )}
           {licenseKey.valid && (
             <>
               <span className="mt-1 text-xs sm:hidden">{licenseKey.modules.join(', ')}</span>
@@ -84,12 +89,9 @@ export function LicenseKeyTable({ licenseKeys, isLoading, error, onRemove }: Rea
       id: 'actions',
       header: null,
       isActions: true,
+      // A managed key has no action: the license server removes it (the hint sits in the first column).
       cell: (licenseKey) =>
-        licenseKey.source === 'managed' ? (
-          <span className="text-xs text-muted" data-cy={`license-key-managed-${licenseKey.id}`}>
-            {t('source.managedHint')}
-          </span>
-        ) : (
+        licenseKey.source === 'managed' ? null : (
           <TableRowActions
             itemName={`${t(`kind.${licenseKey.kind}`)} ${licenseKey.id}`}
             actions={[
@@ -128,6 +130,8 @@ export function LicenseKeyTable({ licenseKeys, isLoading, error, onRemove }: Rea
       aria-label={t('tableLabel')}
       columns={columns}
       rows={licenseKeys}
+      // The same key can be stored by hand and delivered by the license server, so the id alone is not unique.
+      getRowId={(licenseKey) => `${licenseKey.source}:${licenseKey.id}`}
       urlPrefix="licenses"
       isLoading={isLoading}
       loadingLabel={t('loading')}

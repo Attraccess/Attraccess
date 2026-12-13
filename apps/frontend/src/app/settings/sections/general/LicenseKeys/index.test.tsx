@@ -126,6 +126,37 @@ describe('LicenseKeys', () => {
     expect(within(rowOf(community.id)).getByRole('button', { name: /actions for/i })).toBeInTheDocument();
   });
 
+  it('lists a key stored by hand and delivered by the license server as two rows', async () => {
+    const managedTwin: LicenseKeyDto = { ...reservations, source: 'managed', licenseId: 'lid-1' };
+    stored = [reservations, managedTwin];
+    renderKeys();
+    const rows = (await screen.findAllByText(reservations.id)).map((cell) => cell.closest('tr') as HTMLElement);
+
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).not.toBe(rows[1]);
+    expect(rows.map((row) => within(row).queryAllByRole('button', { name: /actions for/i }).length).sort()).toEqual([
+      0, 1,
+    ]);
+  });
+
+  it('shows the contract end day of a key in every time zone', async () => {
+    const timeZone = process.env.TZ;
+    // East of UTC, 23:59:59 UTC is already the next day.
+    process.env.TZ = 'Europe/Berlin';
+    try {
+      useTranslationState.getState().setLanguage('de');
+      stored = [{ ...reservations, expiresAt: '2099-12-31T23:59:59.000Z' }];
+      renderKeys();
+      await screen.findByText(reservations.id);
+
+      expect(rowOf(reservations.id)).toHaveTextContent('31.12.2099');
+      expect(rowOf(reservations.id)).not.toHaveTextContent('01.01.2100');
+    } finally {
+      if (timeZone === undefined) delete process.env.TZ;
+      else process.env.TZ = timeZone;
+    }
+  });
+
   it('writes the expiry date in the app language and says only once that a key expired', async () => {
     useTranslationState.getState().setLanguage('de');
     stored = [{ ...expired, expiresAt: '2020-03-04T12:00:00.000Z' }];

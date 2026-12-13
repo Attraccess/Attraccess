@@ -40,9 +40,9 @@ vi.mock('@tanstack/react-query', () => ({
 vi.mock('../../../../components/toastProvider', () => ({
   useToastMessage: () => toast,
 }));
-// Has its own tests (LicenseKeys/index.test.tsx).
-vi.mock('./LicenseKeys', () => ({ LicenseKeys: () => null }));
-vi.mock('./LicenseServer', () => ({ LicenseServerCard: () => null }));
+// Have their own tests (LicenseKeys/index.test.tsx, LicenseServer/index.test.tsx); here only where they are mounted.
+vi.mock('./LicenseKeys', () => ({ LicenseKeys: () => <div data-testid="license-keys" /> }));
+vi.mock('./LicenseServer', () => ({ LicenseServer: () => <div data-testid="license-server-card" /> }));
 
 const saveSettings = vi.fn();
 const saveVisibility = vi.fn();
@@ -85,6 +85,16 @@ describe('GeneralSection', () => {
 
   const urlField = () => screen.getByLabelText('inputs.url.label');
   const saveBar = (container: HTMLElement) => container.querySelector('[data-slot="settings-save-bar"]');
+
+  it('shows the license keys and the license server card below the form, outside its save', () => {
+    const view = render(<GeneralSection />);
+    const form = view.container.querySelector('form');
+    for (const card of [screen.getByTestId('license-keys'), screen.getByTestId('license-server-card')]) {
+      expect(card).toBeInTheDocument();
+      expect(form).not.toContainElement(card);
+    }
+    view.unmount();
+  });
 
   it('saves a language-only edit and protects it during refetches', async () => {
     const view = render(<GeneralSection />);

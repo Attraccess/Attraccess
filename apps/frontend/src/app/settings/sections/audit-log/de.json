@@ -350,6 +350,7 @@
     "tutorUserId": "Einweisende Person (ID)",
     "value": "Wert",
     "settingKey": "Einstellungsschlüssel",
+    "licenseId": "Lizenz-ID",
     "licenseKeyId": "Lizenzschlüssel-ID",
     "licenseKeyKind": "Lizenzschlüssel-Art",
     "templateType": "Vorlagentyp",
@@ -517,6 +518,9 @@
     "licenseKeyKind": {
       "nonProfit": "Community / Non-Profit",
       "commercial": "Kommerziell"
+    },
+    "origin": {
+      "license-server": "Lizenzserver"
     },
     "allocation": {
       "shared": "Geteilt und aufgeteilt",
