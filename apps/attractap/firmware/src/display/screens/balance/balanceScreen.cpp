@@ -1,5 +1,6 @@
 #include "balanceScreen.hpp"
 
+#include "../../shared/amountFont.hpp"
 #include "../../shared/billingPage.hpp"
 #include "../../shared/billingText.hpp"
 
@@ -10,20 +11,6 @@ namespace
     constexpr int32_t ButtonY = 300 - ContentY;
     constexpr int32_t NoteY = 366 - ContentY;
     constexpr int32_t AmountWidth = BillingPage::Width - 26;
-
-    // 44 px like the mockup is no font of the reader; 48 px digits fit most balances, longer ones step down.
-    const lv_font_t *amountFont(const std::string &amount)
-    {
-        static lv_font_t large;
-        if (!large.get_glyph_dsc)
-        {
-            large = lv_font_montserrat_48;
-            large.fallback = &attractap_font_montserrat_latin1_36;
-        }
-        for (const lv_font_t *font : {static_cast<const lv_font_t *>(&large), &attractap_font_montserrat_latin1_36, &attractap_font_montserrat_latin1_28})
-            if (lv_text_get_width(amount.c_str(), amount.size(), font, 0) <= AmountWidth) return font;
-        return &attractap_font_montserrat_latin1_24;
-    }
 }
 
 void BalanceScreen::init()
@@ -73,7 +60,7 @@ void BalanceScreen::build()
     lv_obj_align(caption, LV_ALIGN_TOP_MID, 0, 14);
     lv_obj_t *amount = lv_label_create(panel);
     const bool ready = state == State::Ready;
-    lv_obj_set_style_text_font(amount, ready ? amountFont(balance.balance) : &attractap_font_montserrat_latin1_24, 0);
+    lv_obj_set_style_text_font(amount, ready ? amountFont(balance.balance, AmountWidth) : &attractap_font_montserrat_latin1_24, 0);
     lv_obj_set_style_text_color(amount, state == State::Loading ? DisplayTheme::muted()
                                         : state == State::Failed ? DisplayTheme::warning()
                                         : balance.negative       ? DisplayTheme::danger()

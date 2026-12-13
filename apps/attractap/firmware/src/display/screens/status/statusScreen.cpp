@@ -1,6 +1,7 @@
 #include "display/i18n.hpp"
 #include "statusScreen.hpp"
 #include "../../fonts/attractap_fonts.hpp"
+#include "../../shared/amountFont.hpp"
 #include "../../shared/screenChrome.hpp"
 #include "../../shared/resultLayout.hpp"
 #include "../../shared/statusGlyph.hpp"
@@ -8,20 +9,6 @@
 
 namespace
 {
-    // The total in the largest size that fits on one line: 48, 36, then 28 px with dots.
-    const lv_font_t *amountFont(const std::string &amount)
-    {
-        static lv_font_t large;
-        if (!large.get_glyph_dsc)
-        {
-            large = lv_font_montserrat_48;
-            large.fallback = &attractap_font_montserrat_latin1_36;
-        }
-        for (const lv_font_t *font : {static_cast<const lv_font_t *>(&large), &attractap_font_montserrat_latin1_36})
-            if (lv_text_get_width(amount.c_str(), amount.size(), font, 0) <= ScreenChrome::ContentWidth) return font;
-        return &attractap_font_montserrat_latin1_28;
-    }
-
     // The server formats totals as "<amount> <currency>". The badge shows the euro sign for
     // euros and the code itself for any other currency, never a sign that does not match.
     std::string currencyOf(const std::string &amount)
@@ -190,7 +177,7 @@ void StatusScreen::build()
         const std::string currency = currencyOf(amount);
         StatusGlyph::create(column, StatusGlyph::Kind::Currency, DisplayTheme::primary(), currency.c_str());
         createText(column, config.title, bodyFont, DisplayTheme::muted(), 1);
-        createText(column, config.detail, amountFont(amount), DisplayTheme::text(), 1);
+        createText(column, config.detail, amountFont(amount, ScreenChrome::ContentWidth), DisplayTheme::text(), 1);
         createText(column, config.message, bodyFont, DisplayTheme::muted(), 1);
         break;
     }
