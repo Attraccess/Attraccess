@@ -30,6 +30,25 @@ During an outage, UTC continues advancing with the last time zone offset the ser
 
 The signed-out card prompt keeps showing the clock when the selected resource is in use. Its header still shows the current user's name. Signing in opens the existing resource details and session controls.
 
+## Pictures of resources
+
+If a resource has a [picture](resources/creating-resources.md#pictures-at-the-reader) in Attraccess, a Touch reader with firmware 2.26.0 or later shows it:
+
+- In the **list**, as a square at the left of each row. A resource without a picture shows its initials on its status colour instead. A resource under maintenance is greyed.
+- Behind the **card prompt** of a resource, under the clock.
+- As the **header** of the details, with the name and a status chip (**Verfügbar** (Available), **Belegt** (In use), **In Wartung** (In Maintenance) or **Außer Betrieb** (Out of Order)).
+- In a round frame with a green check in the result **Nutzung gestartet** (Usage started).
+
+![The resource list with a picture at the left of each row](../../_media/attractap/resource-pictures-list.png)
+
+![The details of a resource with its picture as header](../../_media/attractap/resource-pictures-details.png)
+
+![The card prompt of a resource with its picture darkened behind the clock and RFID-Karte auflegen (Present RFID card)](../../_media/attractap/resource-pictures-lock.png)
+
+![The result Nutzung gestartet (Usage started) with the picture of the resource in a round frame and a green check](../../_media/attractap/resource-pictures-usage-started.png)
+
+The pictures arrive a moment after the list, one at a time, so a picture can be missing for a few seconds after the reader connected or after you opened a resource. Until it is there, and for every picture the reader cannot load, the screen looks as it did without pictures. When an administrator changes or removes a picture, the reader follows by itself.
+
 ## Start a machine or open a door
 
 In the resource list, tap **Start** next to a machine or **Öffnen** (Open) next to a door. Complete any form or supervision step that appears, then wait for the result on the display.

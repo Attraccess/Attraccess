@@ -139,6 +139,7 @@ void ResourceDetailsScreen::createResourceHeader()
     lv_obj_set_style_text_font(this->resourceName, &attractap_font_montserrat_latin1_36, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_color(this->resourceName, DisplayTheme::text(), LV_PART_MAIN | LV_STATE_DEFAULT);
 
+   this->createStatusChip(nameRow);
    this->createManageButton(nameRow);
 
    this->resourceDescription = lv_label_create(resouceDetails);

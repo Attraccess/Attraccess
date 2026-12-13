@@ -41,6 +41,7 @@ private:
     lv_obj_t *screen = nullptr, *logo = nullptr, *loginContainer = nullptr, *resourceContainer = nullptr, *footer = nullptr;
     lv_obj_t *clockHeader = nullptr, *clockTime = nullptr, *clockWeekday = nullptr, *clockDate = nullptr;
     int64_t shownClockMinute = -2;
+    uint32_t shownPictures = 0;
     SessionHeader sessionHeader;
     SessionsElsewhereNotice sessionsElsewhere;
     ActionOverlay overlay;
@@ -77,6 +78,12 @@ private:
     void updateClockHeader();
     void refreshMaintenanceLines();
     void addResourceListItem(const API::ResourceBrief &resource, uint16_t index);
+    // The thumbnail of each row (ATT-1574) and the picture it shows (nullptr: the initials), so a picture that arrives
+    // or goes replaces only that object.
+    struct RowThumb { uint16_t index = 0; lv_obj_t *object = nullptr; const lv_image_dsc_t *shown = nullptr; };
+    RowThumb rowThumbs[API::MAX_RESOURCES];
+    uint16_t rowThumbCount = 0;
+    void refreshThumbs();
     struct EventData { ResourceListScreen *self; uint32_t id; bool action; };
     static void onClicked(lv_event_t *event);
 };

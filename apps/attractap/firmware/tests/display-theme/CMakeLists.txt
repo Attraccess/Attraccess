@@ -48,6 +48,7 @@ add_executable(display-theme-host
     background_and_list.cpp
     wall_clock.cpp
     resource_details.cpp
+    resource_pictures.cpp
     parallel_sessions.cpp
     session_duration.cpp
     session_warnings.cpp
@@ -75,6 +76,7 @@ add_executable(display-theme-host
     "${FIRMWARE_DIR}/src/display/screens/firmwareUpdate/firmwareUpdateScreen.cpp"
     "${FIRMWARE_DIR}/src/display/screens/resourceDetails/resourceDetailsScreen.cpp"
     "${FIRMWARE_DIR}/src/display/screens/resourceDetails/resourceDetailsManage.cpp"
+    "${FIRMWARE_DIR}/src/display/screens/resourceDetails/resourceDetailsBanner.cpp"
     "${FIRMWARE_DIR}/src/display/screens/resourceDetails/resourceDetailsCards.cpp"
     "${FIRMWARE_DIR}/src/display/screens/manage/manageScreen.cpp"
     "${FIRMWARE_DIR}/src/display/screens/manage/managePage.cpp"

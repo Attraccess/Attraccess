@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cstring>
 
-#include "../../../platform.hpp"
+#include "../../platform.hpp"
 #include "src/libs/tjpgd/tjpgd.h"
 
 #ifdef ESP_PLATFORM
@@ -65,7 +65,7 @@ struct JpegPicture::Decoder
     }
 };
 
-JpegPicture::JpegPicture(ble::Bytes bytes) : file(std::move(bytes)), decoder(new Decoder(file)) {}
+JpegPicture::JpegPicture(ble::Bytes bytes, Limits limits) : file(std::move(bytes)), limits(limits), decoder(new Decoder(file)) {}
 
 JpegPicture::~JpegPicture()
 {
@@ -89,7 +89,7 @@ JpegPicture::State JpegPicture::decode(uint32_t budgetMs)
     if (!work.pixels)
     {
         if (jd_prepare(&jpeg, Decoder::read, work.pool.data(), Decoder::PoolBytes, &work) != JDR_OK) return fail();
-        if (!jpeg.width || !jpeg.height || jpeg.width > MaxWidth || jpeg.height > MaxHeight) return fail();
+        if (!jpeg.width || !jpeg.height || jpeg.width > limits.width || jpeg.height > limits.height) return fail();
         // A picture is only worth memory the reader can spare: without it, the description stays.
         if (!memoryFor(static_cast<size_t>(jpeg.width) * jpeg.height * sizeof(uint16_t))) return fail();
         pixels.resize(static_cast<size_t>(jpeg.width) * jpeg.height);

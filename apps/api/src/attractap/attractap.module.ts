@@ -30,6 +30,9 @@ import { AttractapSessionHandler } from './websockets/handlers/session/session.h
 import { AttractapProjectSwitchHandler } from './websockets/handlers/session/project-switch.handler';
 import { AttractapMaintenanceHandler } from './websockets/handlers/maintenance/maintenance.handler';
 import { AttractapDocumentationHandler } from './websockets/handlers/documentation/documentation.handler';
+import { AttractapResourceImageHandler } from './websockets/handlers/resource-images/resource-image.handler';
+import { FocusDetector } from './reader-images/focus-detector';
+import { ResourceReaderImagesService } from './reader-images/resource-reader-images.service';
 import { DocumentationImagesService } from './websockets/handlers/documentation/documentation-images.service';
 import { AttractapIntroductionGrantHandler } from './websockets/handlers/introductions/introduction-grant.handler';
 import { AttractapIntroductionRequestHandler } from './websockets/handlers/introductions/introduction-request.handler';
@@ -196,6 +199,9 @@ import { ResourceListVisibilityModule } from '../resources/visibility/resource-l
     AttractapMaintenanceHandler,
     AttractapDocumentationHandler,
     DocumentationImagesService,
+    AttractapResourceImageHandler,
+    ResourceReaderImagesService,
+    FocusDetector,
     ReaderIntroductionsService,
     AttractapIntroductionRequestHandler,
     AttractapIntroductionGrantHandler,

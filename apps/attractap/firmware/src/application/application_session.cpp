@@ -50,6 +50,9 @@ void Application::handleResourceListUpdate(
   this->logger.infof("Resource list updated: %d resources", resourceList.count);
 
   this->resourceList = resourceList;
+#ifdef HAS_LVGL_DISPLAY
+  this->resourcePictures.onResourceList(resourceList);
+#endif
   this->resourceCount = resourceList.count;
   this->resourceListUpdated = true;
   this->stopWarnings.update(this->resourceList, millis());
@@ -66,9 +69,12 @@ void Application::handleResourceListUpdate(
         this->showStatus(StatusScreen::warning(this->actionCompletionMessage, FirmwareI18n::Message::ReportNotSentAfterStop),
                          this->returnToListAfterAction);
       else
-        this->showStatus(StatusScreen::success(this->actionCompletionMessage,
-                                               FirmwareI18n::Text::literal(this->completionSubject) /* i18n-data: Server-supplied resource or project name, or the localized NoProject text; preserve exact contents. */),
-                         this->returnToListAfterAction);
+      {
+        StatusScreen::Config config = StatusScreen::success(this->actionCompletionMessage,
+                                               FirmwareI18n::Text::literal(this->completionSubject) /* i18n-data: Server-supplied resource or project name, or the localized NoProject text; preserve exact contents. */);
+        config.pictureResourceId = this->actionCompletionPictureId;
+        this->showStatus(std::move(config), this->returnToListAfterAction);
+      }
     }
     this->billingSummaryShown = false;
     this->actionCompletionIsWarning = false;

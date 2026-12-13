@@ -6,6 +6,7 @@
 #include "../i18n.hpp"
 #include "../theme.hpp"
 #include "screenChrome.hpp"
+#include "resourcePicture.hpp"
 
 // The full-screen status and confirm layouts: one centred column inside the
 // chrome insets (glyph, title, message, buttons, countdown) with fixed gaps,
@@ -91,5 +92,56 @@ namespace ResultLayout
         lv_obj_set_style_bg_color(bar, DisplayTheme::primary(), LV_PART_INDICATOR);
         lv_obj_set_style_bg_opa(bar, LV_OPA_COVER, LV_PART_INDICATOR);
         return bar;
+    }
+
+    // The picture of the resource in a round frame with a green check badge at the bottom right: what takes the place
+    // of the check ring in "usage started". Returns the picture's image object (the screen swaps or hides it when the
+    // picture is replaced or dropped), or nullptr, and nothing made, while the picture is not downloaded.
+    inline lv_obj_t *createPictureBadge(lv_obj_t *column, uint32_t resourceId)
+    {
+        const lv_image_dsc_t *picture = ResourcePicture::get(resourceId, ResourcePicture::Variant::Badge);
+        if (!picture) return nullptr;
+        // The badge stands out of the frame by BadgeOut, as in the UsageStarted design (right: -4px; bottom: -4px).
+        constexpr int32_t Frame = ResourcePicture::BadgeSize, Border = 5, Check = 48, CheckBorder = 4, BadgeOut = 4;
+        lv_obj_t *holder = lv_obj_create(column);
+        lv_obj_remove_style_all(holder);
+        lv_obj_set_size(holder, Frame, Frame);
+        lv_obj_remove_flag(holder, LV_OBJ_FLAG_SCROLLABLE);
+        lv_obj_remove_flag(holder, LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_add_flag(holder, LV_OBJ_FLAG_OVERFLOW_VISIBLE);
+        lv_obj_t *frame = lv_obj_create(holder);
+        lv_obj_remove_style_all(frame);
+        lv_obj_set_size(frame, Frame, Frame);
+        lv_obj_remove_flag(frame, LV_OBJ_FLAG_SCROLLABLE);
+        lv_obj_remove_flag(frame, LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_set_style_radius(frame, LV_RADIUS_CIRCLE, 0);
+        lv_obj_set_style_clip_corner(frame, true, 0);
+        lv_obj_set_style_border_width(frame, Border, 0);
+        lv_obj_set_style_border_color(frame, DisplayTheme::success(), 0);
+        lv_obj_set_style_border_opa(frame, LV_OPA_COVER, 0);
+        lv_obj_set_style_border_post(frame, true, 0); // over the picture
+        lv_obj_t *image = lv_image_create(frame);
+        lv_image_set_src(image, picture);
+        lv_obj_remove_flag(image, LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_center(image);
+        lv_obj_t *badge = lv_obj_create(holder);
+        lv_obj_remove_style_all(badge);
+        lv_obj_set_size(badge, Check, Check);
+        lv_obj_remove_flag(badge, LV_OBJ_FLAG_SCROLLABLE);
+        lv_obj_remove_flag(badge, LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_set_style_radius(badge, LV_RADIUS_CIRCLE, 0);
+        lv_obj_set_style_bg_color(badge, DisplayTheme::success(), 0);
+        lv_obj_set_style_bg_opa(badge, LV_OPA_COVER, 0);
+        lv_obj_set_style_border_width(badge, CheckBorder, 0);
+        lv_obj_set_style_border_color(badge, DisplayTheme::background(), 0);
+        lv_obj_align(badge, LV_ALIGN_BOTTOM_RIGHT, BadgeOut, BadgeOut);
+        // The check, from lines, in the badge's content box.
+        static const lv_point_precise_t points[] = {{9, 19}, {16, 26}, {28, 12}};
+        lv_obj_t *check = lv_line_create(badge);
+        lv_line_set_points(check, points, 3);
+        lv_obj_set_style_line_width(check, 5, 0);
+        lv_obj_set_style_line_rounded(check, true, 0);
+        lv_obj_set_style_line_color(check, DisplayTheme::onPrimary(), 0); // #142E34, as the design's check
+        return image;
     }
 }

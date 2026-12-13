@@ -2,14 +2,8 @@
 // FEATURE: api-documentation
 
 #include "../api.hpp"
-#include "../../ble_proxy/ble_codec.hpp"
+#include "../image_chunk_parse.hpp"
 #include <cstring>
-
-namespace
-{
-// The server cuts pictures into pieces of 12 KB.
-constexpr size_t MAX_IMAGE_CHUNK = 16 * 1024;
-}
 
 uint32_t API::requestDocumentation(uint32_t resourceId, int page, const std::string &version)
 {
@@ -51,12 +45,6 @@ void API::onDocumentationImage(JsonObjectConst payload)
 {
     if (!this->documentationImageCallback) return;
     auto chunk = std::make_shared<DocumentationImageChunk>();
-    chunk->requestId = payload["requestId"] | 0u;
-    chunk->error = payload["error"] | "";
-    chunk->offset = payload["offset"] | 0u;
-    chunk->size = payload["size"] | 0u;
-    const char *data = payload["data"] | "";
-    if (chunk->error.empty() && !ble::base64Decode(data, strlen(data), MAX_IMAGE_CHUNK, chunk->data))
-        chunk->error = "IMAGE_NOT_AVAILABLE";
+    parseImageChunk(payload, *chunk);
     this->documentationImageCallback(std::move(chunk));
 }

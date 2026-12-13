@@ -82,6 +82,8 @@ uint32_t resourceRefreshRequestId = 0;
 
 #if defined(HAS_LVGL_DISPLAY)
     FirmwareI18n::Text actionCompletionMessage;
+    // The resource whose picture the "usage started" result shows (0: none, the check ring).
+    uint32_t actionCompletionPictureId = 0;
     // The completion says the session ended but its maintenance request was not filed: a warning, not a success.
     bool actionCompletionIsWarning = false;
     // What the completion screen names: the resource, or for a project switch where the session is booked now.

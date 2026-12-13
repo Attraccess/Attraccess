@@ -26,6 +26,19 @@ You need the **Manage Resources** permission to create new resources.
 
 <!-- TODO: Add screenshot of creation form -->
 
+### Pictures at the reader
+
+The **Image** of a resource also shows on an [Attractap Touch reader](attractap/using-the-reader.md#pictures-of-resources) with firmware 2.26.0 or later. The server prepares it for the small screen and cuts it around the main object: a saliency model (U²-Netp, Apache-2.0 licence) looks for the thing that stands out in the photograph, and each size of the picture is cut with a little space around it. When it finds nothing, the picture is cut from the centre. Nothing leaves your server; the model runs on its CPU.
+
+- Photograph the **machine or door itself**, filling most of the picture, in good light and **without people** in the frame: the model picks whatever stands out, and a person in front of the machine can take its place.
+- Use a landscape or square photo of at least 480 x 480 pixels. JPEG, PNG and WebP work, up to 50 megapixels.
+- After you replace or remove the picture, readers show the new one within moments.
+
+![Two test pictures, one per row: the photograph with the box the model found in green, then a square cut from the centre and one cut around the box, and on the right a wide header cut from the centre above one cut around the box. The cuts around the box keep the machine in view; the tall machine of the upper row is still cut at the top and bottom in the wide header.](../../_media/attractap/resource-pictures-crop-example.png)
+
+> [!NOTE]
+> The header of the details on the reader is wide (480 x 190 pixels). A tall machine does not fit into it: the header shows the middle of the machine, cut at the top and bottom. There is no setting for the cut. If you want a different one, upload a different picture, for example one taken from further away or with the machine filling a landscape frame.
+
 ### Max Parallel Sessions
 
 By default, a machine can be used by one person at a time. If a machine can safely be used by several people simultaneously (for example a workbench or a shared tool station), raise **Max parallel sessions** in the resource settings under **Resource type and behavior** (with **Machine** selected), next to **Allow Takeover**.

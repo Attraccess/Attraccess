@@ -97,6 +97,7 @@ allowBuilds:
   less: false
   lmdb: false
   msgpackr-extract: false
+  onnxruntime-node: false
   protobufjs: false
   ssh2: false
   unrs-resolver: false

@@ -259,6 +259,9 @@ namespace LayoutCheck
             if (item.onScreen) items.push_back(item);
             return;
         }
+        // A picture behind the content (the resource's picture on the lock screen and the details) is meant to lie
+        // under the text.
+        if (lv_obj_check_type(root, &lv_image_class) && lv_obj_has_flag(root, LV_OBJ_FLAG_FLOATING)) return;
         if (isBoxWidget(root))
         {
             lv_area_t own;
@@ -292,7 +295,8 @@ namespace LayoutCheck
         for (uint32_t i = 0; i < lv_obj_get_child_count(screen); ++i)
         {
             lv_obj_t *child = lv_obj_get_child(screen, i);
-            if (!lv_obj_has_flag(child, LV_OBJ_FLAG_HIDDEN) && (lv_obj_has_flag(child, LV_OBJ_FLAG_FLOATING) || lv_obj_has_flag(child, LV_OBJ_FLAG_IGNORE_LAYOUT)) &&
+            if (!lv_obj_has_flag(child, LV_OBJ_FLAG_HIDDEN) && !lv_obj_check_type(child, &lv_image_class) &&
+                (lv_obj_has_flag(child, LV_OBJ_FLAG_FLOATING) || lv_obj_has_flag(child, LV_OBJ_FLAG_IGNORE_LAYOUT)) &&
                 lv_obj_get_width(child) >= 400 && lv_obj_get_height(child) >= 400)
                 root = child;
         }

@@ -2,6 +2,7 @@
 #include "state/manage.hpp"
 #include "refused_card_guard.hpp"
 #include "project_switch_row.hpp"
+#include "resource_pictures.hpp"
 
 class Application : protected ApplicationManageState
 #ifdef HAS_LVGL_DISPLAY
@@ -60,6 +61,8 @@ private:
     MassIntroductionFlow massIntroduction{api, nfc, beeper, logger, Display::massIntroductionScreen};
     IntroductionFlow introduction{api, nfc, beeper, logger, *this};
     DocumentationFlow documentation{api, beeper, logger, *this};
+    // The pictures of resources (ATT-1574), used by the list, the lock screen, the details and the result.
+    ResourcePictures resourcePictures{api, logger};
 
     // The flows above the resource details (application_reader_flows.cpp).
     void setupReaderFlowCallbacks();

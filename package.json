@@ -108,6 +108,7 @@
     "nestjs-asyncapi": "^2.0.1",
     "new-github-issue-url": "^1.1.0",
     "nodemailer": "^10.6.0",
+    "onnxruntime-node": "1.31.1",
     "otplib": "^13.6.0",
     "parcel": "^2.16.4",
     "passport": "^0.7.0",

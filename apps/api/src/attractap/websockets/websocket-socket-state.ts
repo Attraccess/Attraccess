@@ -81,6 +81,8 @@ export enum AttractapEventType {
   GET_DOCUMENTATION = 'GET_DOCUMENTATION',
   /** Reader → server: a piece of a picture of the documentation ({ resourceId, version, image, offset }). */
   GET_DOCUMENTATION_IMAGE = 'GET_DOCUMENTATION_IMAGE',
+  /** Reader → server: a piece of a picture of a resource ({ resourceId, variant, version, offset }), ATT-1574. */
+  GET_RESOURCE_IMAGE = 'GET_RESOURCE_IMAGE',
   // Introductions at the reader (capabilities.introductions).
   /** Reader → server: the card holder asks the machine's introducers for an introduction ({ resourceId, message }). */
   REQUEST_INTRODUCTION = 'REQUEST_INTRODUCTION',

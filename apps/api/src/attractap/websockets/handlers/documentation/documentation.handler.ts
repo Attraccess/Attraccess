@@ -10,12 +10,11 @@ import { ResourceActionGuard } from '../resource-action.guard';
 import { CardSessionService } from '../ui/card-session.service';
 import type { CompiledDocumentation, DocumentationBlock, DocumentationPage } from './documentation-blocks';
 import { compileDocumentationWithin } from './documentation-compiler';
+import { readerImageChunk } from '../../../reader-images/reader-jpeg';
 import { DocumentationImagesService } from './documentation-images.service';
 
 /** More characters make a QR code too fine for a phone to read from the reader's display. */
 export const MAX_QR_LENGTH = 200;
-/** Bytes of a picture in one message; base64 makes it 16 KiB. */
-const IMAGE_CHUNK_BYTES = 12 * 1024;
 const COMPILED_CACHE_SIZE = 32;
 /** Ordinary text of the full length takes a twentieth of this, more on a small server. Nothing else runs meanwhile. */
 const COMPILE_TIMEOUT_MS = 2_000;
@@ -115,22 +114,7 @@ export class AttractapDocumentationHandler {
         // Only pictures of this document: the reader names them by number, never by address.
         const url = Number.isInteger(image) ? current.document.images[image as number] : undefined;
         const loaded = url ? await this.images.load(url) : null;
-        if (
-          !loaded ||
-          !Number.isInteger(offset) ||
-          (offset as number) < 0 ||
-          (offset as number) >= loaded.jpeg.length
-        ) {
-          return { error: 'IMAGE_NOT_AVAILABLE' };
-        }
-        const start = offset as number;
-        return {
-          offset: start,
-          size: loaded.jpeg.length,
-          width: loaded.width,
-          height: loaded.height,
-          data: loaded.jpeg.subarray(start, start + IMAGE_CHUNK_BYTES).toString('base64'),
-        };
+        return (loaded && readerImageChunk(loaded, offset)) || { error: 'IMAGE_NOT_AVAILABLE' };
       },
       { image },
     );
