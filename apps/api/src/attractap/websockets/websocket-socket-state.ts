@@ -81,6 +81,8 @@ export enum AttractapEventType {
   GET_DOCUMENTATION = 'GET_DOCUMENTATION',
   /** Reader → server: a piece of a picture of the documentation ({ resourceId, version, image, offset }). */
   GET_DOCUMENTATION_IMAGE = 'GET_DOCUMENTATION_IMAGE',
+  /** Reader → server: a piece of a picture of a resource ({ resourceId, variant, version, offset }), ATT-1574. */
+  GET_RESOURCE_IMAGE = 'GET_RESOURCE_IMAGE',
   // Introductions at the reader (capabilities.introductions).
   /** Reader → server: the card holder asks the machine's introducers for an introduction ({ resourceId, message }). */
   REQUEST_INTRODUCTION = 'REQUEST_INTRODUCTION',
@@ -355,6 +357,13 @@ export interface AuthenticatedWebSocket extends Omit<WebSocket, 'send'> {
     sessionDuration?: boolean;
     /** The reader can switch the project of a running session (capabilities.projectSwitch): only it is offered to. */
     projectSwitch?: boolean;
+    /**
+     * The reader shows the card holder's sessions on machines elsewhere and lists every session they may manage
+     * (capabilities.sessionOverview, 2.21.0+). Other readers get neither.
+     */
+    sessionOverview?: boolean;
+    /** The machines whose sessions elsewhere the last list for the signed-in user named: a change there resends it. */
+    sessionsElsewhereOn?: { userId: number; resourceIds: number[] };
     /**
      * The reader shows maintenance details and has the maintenance screens (capabilities.maintenance). Only it gets
      * the maintenance data in its resource list.

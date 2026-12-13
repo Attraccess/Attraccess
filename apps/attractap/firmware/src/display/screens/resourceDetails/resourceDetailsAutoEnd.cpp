@@ -8,12 +8,8 @@
 // that opens the extension screen. The own session shows them, and so does another person's session where the card
 // holder may end it (the force-stop is offered): extending follows the rule of stopping. The countdown runs on the
 // monotonic clock from the seconds the server sent with the list, so a reader without a clock shows it too. It is
-// neutral and turns to the warning colour in the last 15 minutes, when the server warns the owner too.
-
-namespace
-{
-   constexpr uint32_t WarnBelowSeconds = 15 * 60;
-}
+// neutral and turns to the warning colour in the last 15 minutes, when the server warns the owner too. In those minutes
+// everybody else signed in sees the time as well, without Extend.
 
 void ResourceDetailsScreen::createAutoEnd()
 {
@@ -46,19 +42,30 @@ void ResourceDetailsScreen::createAutoEnd()
    lv_obj_move_to_index(this->extendButton, stopIndex + 1);
 }
 
+bool ResourceDetailsScreen::showsForeignStopTime() const
+{
+   if (!this->resourceCacheValid || !this->userDetailsInitialized || this->ownsActiveUsage() || this->managesForeignSession()) return false;
+   const API::ResourceBrief &resource = this->resourceCache;
+   return resource.type == 0 && !resource.isMultiSession() && resource.hasActiveUsage && !resource.isUnderMaintenance &&
+          resource.isHealthy && resource.deadline().isDue(millis());
+}
+
 void ResourceDetailsScreen::updateAutoEnd()
 {
    if (!this->autoEndLabel || !this->extendButton) return;
    const bool visible = this->resourceCacheValid && this->resourceCache.type == 0 && this->resourceCache.hasAutoEnd &&
                         this->resourceCache.hasActiveUsage && (this->ownsActiveUsage() || this->stopIsForeign);
-   lv_obj_set_flag(this->autoEndLabel, LV_OBJ_FLAG_HIDDEN, !visible);
+   const bool timeOnly = !visible && this->showsForeignStopTime();
+   // The row appears when the last 15 minutes begin, without a new list from the server.
+   if (timeOnly && this->sessionControls) lv_obj_remove_flag(this->sessionControls, LV_OBJ_FLAG_HIDDEN);
+   lv_obj_set_flag(this->autoEndLabel, LV_OBJ_FLAG_HIDDEN, !visible && !timeOnly);
    lv_obj_set_flag(this->extendButton, LV_OBJ_FLAG_HIDDEN, !visible);
-   if (!visible) { this->autoEndShownSeconds = UINT32_MAX; return; }
+   if (!visible && !timeOnly) { this->autoEndShownSeconds = UINT32_MAX; return; }
    const uint32_t remaining = SessionDuration::remainingSeconds(
       this->resourceCache.autoEndInSeconds, this->resourceCache.autoEndReceivedMs, millis());
    if (remaining == this->autoEndShownSeconds) return;
    this->autoEndShownSeconds = remaining;
-   lv_obj_set_style_text_color(this->autoEndLabel, remaining <= WarnBelowSeconds ? DisplayTheme::warning() : DisplayTheme::text(),
+   lv_obj_set_style_text_color(this->autoEndLabel, remaining <= SessionDeadline::WarnSeconds ? DisplayTheme::warning() : DisplayTheme::text(),
                                LV_PART_MAIN);
    const std::string clock = SessionDuration::clockString(this->resourceCache.autoEndEpoch, this->resourceCache.autoEndUtcOffsetMinutes);
    const FirmwareI18n::Text left = FirmwareI18n::Text::literal(DurationText::countdown(remaining)) /* i18n-data: Supplied number, address, timestamp, duration or numeric progress; the enclosing UI message owns its caption. */;

@@ -289,6 +289,45 @@ int main(int argc, char **argv)
     assert(stopError() == "SESSION_NOT_ACTIVE");
     stopPrinter(cidNewer);
     assert(stopReply["data"]["payload"]["success"] == true);
+    // ATT-1569: a manager extends and ends the session of the person they name; nobody else may.
+    startReply.clear();
+    exchange(R"({"data":{"type":"START_RESOURCE_USAGE_SESSION","payload":{"resourceId":2,"requestId":5,"estimatedDurationMinutes":60}}})");
+    const auto cidHour = printer()["ownUsageSession"]["id"].as<uint32_t>();
+    const auto listed = [&](uint32_t usageId) {
+        for (auto session : printer()["activeUsageSessions"].as<JsonArray>())
+            if (session["id"].as<uint32_t>() == usageId) return session;
+        return JsonVariant();
+    };
+    const std::string named = "\"extendByMinutes\":60,\"usageId\":" + std::to_string(cidHour);
+    tap("B2B2B2B2");
+    assert(printer()["canManageSessions"] == false && listed(cidHour)["canManage"].isNull());
+    extend(named.c_str());
+    assert(extendReply["data"]["payload"]["error"] == "NOT_ALLOWED_TO_END_SESSION");
+    tap("D4D4D4D4");
+    assert(printer()["canManageSessions"] == true && listed(cidHour)["canManage"] == true);
+    extend(named.c_str());
+    assert(extendReply["data"]["payload"]["success"] == true);
+    assert(listed(cidHour)["autoEndInSeconds"].as<uint32_t>() > 7000);
+    stopPrinter(cidHour);
+    assert(stopReply["data"]["payload"]["endedOwnSession"] == false);
+    extend(named.c_str());
+    assert(extendReply["data"]["payload"]["error"] == "SESSION_NOT_ACTIVE");
+    // Every card holder has one session on a machine of another reader, and only they can stop it.
+    const auto elsewhere = [&]() { return resourceList["data"]["payload"]["sessionsElsewhere"]; };
+    assert(elsewhere()["total"] == 1 && elsewhere()["sessions"][0]["resourceId"] == 900);
+    const auto elsewhereId = elsewhere()["sessions"][0]["id"].as<uint32_t>();
+    const auto stopElsewhere = [&](uint32_t usageId) {
+        stopReply.clear();
+        exchange((R"({"data":{"type":"STOP_RESOURCE_USAGE_SESSION","payload":{"resourceId":900,"usageId":)" + std::to_string(usageId) + "}}}").c_str());
+    };
+    tap("B2B2B2B2");
+    assert(elsewhere()["sessions"][0]["id"].as<uint32_t>() != elsewhereId);
+    stopElsewhere(elsewhereId);
+    assert(stopError() == "RESOURCE_NOT_ASSOCIATED_WITH_READER");
+    tap("D4D4D4D4");
+    stopElsewhere(elsewhereId);
+    assert(stopReply["data"]["payload"]["endedOwnSession"] == true && stopReply["data"]["payload"]["durationSeconds"].as<uint32_t>() >= 6480);
+    assert(elsewhere()["total"] == 0);
     // ATT-1567: maintenance and problem reports. Only a demo admin manages them; everybody sees the reason and the end.
     assert(authenticated["data"]["payload"]["capabilities"]["maintenance"] == true);
     const auto cnc = [&]() { return resourceList["data"]["payload"]["resources"][0]; };

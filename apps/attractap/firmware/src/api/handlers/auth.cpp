@@ -65,6 +65,8 @@ void API::sendFirmwareInfo()
     if (traits.hasNfc) event["data"]["payload"]["capabilities"]["sessionDuration"] = true;
     // "Change project" on the running session (ATT-1421): the touch readers.
     if (traits.hasNfc) event["data"]["payload"]["capabilities"]["projectSwitch"] = true;
+    // The card holder's sessions on other machines, and who may manage which session of a shared one (ATT-1569).
+    if (traits.hasNfc) event["data"]["payload"]["capabilities"]["sessionOverview"] = true;
     // Maintenance, problem reports and faults at the reader (ATT-1567): the touch readers.
     if (traits.hasNfc) event["data"]["payload"]["capabilities"]["maintenance"] = true;
     // Documentation, and introductions asked for, granted and started here (ATT-1568): the touch readers.

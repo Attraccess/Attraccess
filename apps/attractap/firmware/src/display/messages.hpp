@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 #include "../state/language.hpp"
-#include "messages.catalog.plugin-screens.hpp"
+#include "messages.catalog.sessions.hpp"
 
 // Firmware-owned text is identified independently of its displayed wording.
 namespace FirmwareI18n {
@@ -27,6 +27,7 @@ inline const char *messageText(Message id, const std::string &locale) {
     constexpr size_t projectSwitchEnd = maintenanceEnd + sizeof(projectSwitchCatalog) / sizeof(projectSwitchCatalog[0]);
     constexpr size_t manageEnd = projectSwitchEnd + sizeof(manageCatalog) / sizeof(manageCatalog[0]);
     constexpr size_t introductionsEnd = manageEnd + sizeof(introductionsCatalog) / sizeof(introductionsCatalog[0]);
+    constexpr size_t pluginScreensEnd = introductionsEnd + sizeof(pluginScreensCatalog) / sizeof(pluginScreensCatalog[0]);
     const auto &entry = index < mainEntries        ? catalog[index]
                         : index < cardRelayEnd     ? cardRelayCatalog[index - mainEntries]
                         : index < networkStatusEnd ? networkStatusCatalog[index - cardRelayEnd]
@@ -39,7 +40,8 @@ inline const char *messageText(Message id, const std::string &locale) {
                                                     : index < projectSwitchEnd ? projectSwitchCatalog[index - maintenanceEnd]
                                                     : index < manageEnd ? manageCatalog[index - projectSwitchEnd]
                                                     : index < introductionsEnd ? introductionsCatalog[index - manageEnd]
-                                                    : pluginScreensCatalog[index - introductionsEnd];
+                                                    : index < pluginScreensEnd ? pluginScreensCatalog[index - introductionsEnd]
+                                                    : sessionsCatalog[index - pluginScreensEnd];
     return Language::text(entry.en, entry.de, locale);
 }
 

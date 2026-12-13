@@ -14,6 +14,7 @@
 #include "../../shared/sessionHeader.hpp"
 #include "../../shared/actionOverlay.hpp"
 #include "../../shared/buttonError.hpp"
+#include "../../shared/sessionsElsewhereNotice.hpp"
 #include "../../../utils.hpp"
 #include "../../../api/api.hpp"
 #include "../../ui/ui_plugin_tap.hpp"
@@ -50,6 +51,10 @@ public:
     void setOpenExtendCallback(std::function<void(uint32_t)> callback) { this->openExtendCallback = std::move(callback); }
     // A failure of an action that has no button here (the extension) must not appear on the last button used.
     void forgetLastAction() { this->lastActionType = BUTTON_CLICK_TYPE_BACK; this->dropActionError(); }
+
+    // The card holder's own sessions on other machines: a line under the header, which opens their page.
+    void setSessionsElsewhere(const std::vector<API::SessionElsewhere> &sessions, uint16_t total) { this->sessionsElsewhere.set(sessions, total); }
+    void setSessionsElsewhereCallback(std::function<void()> callback) { this->openSessionsElsewhereCallback = std::move(callback); }
 
     // "Manage" beside the resource name; `count` is its amber number (0: none).
     void setManageButton(bool shown, uint32_t count);
@@ -107,6 +112,12 @@ private:
     lv_obj_t *uiSlotBody = nullptr;
     lv_obj_t *uiSlotSession = nullptr;
     void createResourceHeader();
+    // The picture of the resource over the top (ATT-1574): resourceDetailsBanner.cpp.
+    void createBanner();
+    lv_obj_t *createStatusChip(lv_obj_t *parent);
+    void refreshBanner();
+    void refreshBannerIfChanged();
+    void forgetBanner();
     lv_obj_t *createNameRow(lv_obj_t *parent); // resourceDetailsManage.cpp
     void createManageButton(lv_obj_t *row);
     void applyManageButton();
@@ -147,6 +158,8 @@ private:
     std::string loginUsernameCache;
     std::string loginDisplayNameCache; // what the header shows
     SessionHeader sessionHeader;
+    SessionsElsewhereNotice sessionsElsewhere;
+    std::function<void()> openSessionsElsewhereCallback;
     ActionOverlay actionOverlay;
     FirmwareI18n::Text actionTitle;
 
@@ -154,6 +167,8 @@ private:
     time_t sessionStartTime = 0;
 
     lv_obj_t *resourceName = nullptr;
+    lv_obj_t *banner = nullptr, *bannerShades[3] = {}, *statusChip = nullptr, *statusChipLabel = nullptr;
+    uint32_t shownPictures = 0;
     lv_obj_t *resourceDescription = nullptr;
     lv_obj_t *sessionStartTimeLabel = nullptr;
     lv_obj_t *currentUser = nullptr;
@@ -172,14 +187,14 @@ private:
     lv_obj_t *stopSessionButton = nullptr;
     lv_obj_t *stopSessionButtonLabel = nullptr;
     lv_obj_t *stopOtherUserNote = nullptr;
-    // Parallel sessions: occupancy caption in the header and a picker to end one chosen other session.
+    // Parallel sessions: occupancy caption in the header.
     lv_obj_t *occupancyLabel = nullptr;
-    lv_obj_t *otherSessionsContainer = nullptr;
-    void rebuildOtherSessions(bool visible);
-    std::vector<uint32_t> otherSessionIds;
     // Limit 1 force-stop: the usageId of the foreign session shown; 0 while the button stops one's own.
     uint32_t stopSessionUsageId = 0;
     bool ownsActiveUsage() const;
+    bool managesForeignSession() const;
+    // Another person's session that stops within 15 minutes, for somebody who may not extend or end it.
+    bool showsForeignStopTime() const;
     // Remaining time and the Extend button of the own session, or of the one a manager may stop
     // (resourceDetailsAutoEnd.cpp).
     lv_obj_t *autoEndLabel = nullptr;
@@ -234,7 +249,6 @@ private:
     // The button that started the last action, by role: it outlives refreshes that rebuild buttons.
     button_click_type_t lastActionType = BUTTON_CLICK_TYPE_BACK;
     std::string lastActionFlowId;
-    uint32_t lastActionUsageId = 0; // the other session chosen in the picker, else 0
     std::string lastActionRole;
     // The failure shown, or waiting to be shown, on that button.
     bool actionErrorPending = false;

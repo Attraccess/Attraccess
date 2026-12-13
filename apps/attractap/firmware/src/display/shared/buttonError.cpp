@@ -3,6 +3,7 @@
 #include "../fonts/attractap_fonts.hpp"
 #include "../theme.hpp"
 
+#include <algorithm>
 #include <string>
 
 namespace
@@ -103,14 +104,16 @@ void ButtonError::show(lv_obj_t *target, const FirmwareI18n::Text &text, uint32_
         if (lv_text_get_width(caption.c_str(), caption.size(), fonts[i], 0) <= textWidth)
             font = fonts[i];
     }
-    // Too long for one line even at 14 px: a button tall enough for two lines (a list row)
+    // Too long for one line even at 14 px: a button tall enough for more lines (a list row)
     // wraps the text instead of cutting it; anything longer still ends in dots.
     int32_t lines = 1;
     if (!font)
     {
         font = fonts[2];
-        if (height >= 2 * lv_font_get_line_height(font) + 8)
-            lines = 2;
+        lv_point_t wrapped{};
+        lv_text_get_size(&wrapped, caption.c_str(), font, 0, 0, textWidth, LV_TEXT_FLAG_NONE);
+        const int32_t lineHeight = lv_font_get_line_height(font);
+        lines = std::max<int32_t>(1, std::min((height - 8) / lineHeight, (wrapped.y + lineHeight - 1) / lineHeight));
     }
     lv_obj_t *label = lv_label_create(skin);
     lv_obj_set_style_text_font(label, font, LV_PART_MAIN);

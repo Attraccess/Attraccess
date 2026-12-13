@@ -153,6 +153,7 @@ void StatusScreen::build()
 {
     lv_obj_clean(screen);
     bar = nullptr;
+    badgeImage = nullptr;
     dismissed = false;
     shownAt = millis();
     lastBarUpdate = 0;
@@ -186,7 +187,13 @@ void StatusScreen::build()
         createText(column, config.message, bodyFont, DisplayTheme::muted(), 3);
         break;
     case Variant::Success:
-        StatusGlyph::create(column, StatusGlyph::Kind::Check, DisplayTheme::success());
+        if (config.pictureResourceId) badgeImage = ResultLayout::createPictureBadge(column, config.pictureResourceId);
+        if (badgeImage)
+        {
+            shownBadge = static_cast<const lv_image_dsc_t *>(lv_image_get_src(badgeImage));
+            shownPictures = ResourcePicture::generation();
+        }
+        else StatusGlyph::create(column, StatusGlyph::Kind::Check, DisplayTheme::success());
         if (config.button)
         {
             // A result the user answers: room for a sentence.
@@ -290,8 +297,21 @@ lv_obj_t *StatusScreen::getScreen()
     return screen;
 }
 
+// The picture in the badge may be replaced or dropped (a list with a new version) while the result is up: the frame
+// shows the new one, or stays empty, and never draws a picture that is freed.
+void StatusScreen::refreshBadge()
+{
+    shownPictures = ResourcePicture::generation();
+    const lv_image_dsc_t *picture = ResourcePicture::get(config.pictureResourceId, ResourcePicture::Variant::Badge);
+    if (picture == shownBadge) return;
+    shownBadge = picture;
+    if (picture) lv_image_set_src(badgeImage, picture);
+    lv_obj_set_flag(badgeImage, LV_OBJ_FLAG_HIDDEN, !picture);
+}
+
 void StatusScreen::loop()
 {
+    if (screen && badgeImage && ResourcePicture::generation() != shownPictures) refreshBadge();
     if (!config.autoReturnMs || dismissed || !screen)
     {
         return;
@@ -327,4 +347,6 @@ void StatusScreen::destroy()
     }
     screen = nullptr;
     bar = nullptr;
+    badgeImage = nullptr;
+    shownBadge = nullptr;
 }

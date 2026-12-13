@@ -48,20 +48,25 @@ add_executable(display-theme-host
     background_and_list.cpp
     wall_clock.cpp
     resource_details.cpp
+    resource_pictures.cpp
     parallel_sessions.cpp
     session_duration.cpp
+    session_warnings.cpp
     demo_form_options.cpp
     forms_screen.cpp
     stop_refusals.cpp
     host_shims.cpp
     "${CMAKE_CURRENT_BINARY_DIR}/logos.S"
+    "${FIRMWARE_DIR}/src/application/stop_warnings.cpp"
     "${FIRMWARE_DIR}/src/display/theme.cpp"
     "${FIRMWARE_DIR}/src/display/screens/boot/bootscreen.cpp"
     "${FIRMWARE_DIR}/src/display/screens/init/initscreen.cpp"
     "${FIRMWARE_DIR}/src/display/screens/lockscreen/lockscreen.cpp"
+    "${FIRMWARE_DIR}/src/display/screens/lockscreen/lockscreenStopPanel.cpp"
     "${FIRMWARE_DIR}/src/text/utf8_copy.cpp"
     "${FIRMWARE_DIR}/src/display/screens/noResources/noResourcesScreen.cpp"
     "${FIRMWARE_DIR}/src/display/screens/resourceList/resourceListScreen.cpp"
+    "${FIRMWARE_DIR}/src/display/screens/resourceList/resourceListStopLine.cpp"
     "${FIRMWARE_DIR}/src/display/screens/enrollment/enrollmentScreen.cpp"
     "${FIRMWARE_DIR}/src/display/screens/reset/resetScreen.cpp"
     "${FIRMWARE_DIR}/src/display/screens/supervision/supervisionScreen.cpp"
@@ -71,6 +76,7 @@ add_executable(display-theme-host
     "${FIRMWARE_DIR}/src/display/screens/firmwareUpdate/firmwareUpdateScreen.cpp"
     "${FIRMWARE_DIR}/src/display/screens/resourceDetails/resourceDetailsScreen.cpp"
     "${FIRMWARE_DIR}/src/display/screens/resourceDetails/resourceDetailsManage.cpp"
+    "${FIRMWARE_DIR}/src/display/screens/resourceDetails/resourceDetailsBanner.cpp"
     "${FIRMWARE_DIR}/src/display/screens/resourceDetails/resourceDetailsCards.cpp"
     "${FIRMWARE_DIR}/src/display/screens/manage/manageScreen.cpp"
     "${FIRMWARE_DIR}/src/display/screens/manage/managePage.cpp"
@@ -93,6 +99,11 @@ add_executable(display-theme-host
     "${FIRMWARE_DIR}/src/display/screens/resourceDetails/resourceDetailsIntroductions.cpp"
     "${FIRMWARE_DIR}/src/display/screens/topUp/topUpScreen.cpp"
     "${FIRMWARE_DIR}/src/display/shared/buttonError.cpp"
+    "${FIRMWARE_DIR}/src/display/shared/sessionsElsewhereNotice.cpp"
+    "${FIRMWARE_DIR}/src/display/screens/sessionPage/sessionPage.cpp"
+    "${FIRMWARE_DIR}/src/display/screens/sessionsElsewhere/sessionsElsewhereScreen.cpp"
+    "${FIRMWARE_DIR}/src/display/screens/otherSessions/otherSessionsScreen.cpp"
+    "${FIRMWARE_DIR}/src/display/screens/stopWarning/stopWarningScreen.cpp"
     "${FIRMWARE_DIR}/src/bt_setup/bt_setup.cpp"
     "${FIRMWARE_DIR}/src/display/screens/resourceDetails/resourceDetailsActionFeedback.cpp"
     "${FIRMWARE_DIR}/src/display/screens/resourceDetails/layout.cpp"

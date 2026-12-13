@@ -1,7 +1,9 @@
 #pragma once
 #include "../dependencies.hpp"
 #include "runtime.hpp"
+#include "../stop_warnings.hpp"
 #include <atomic>
+#include <vector>
 
 struct ApplicationSessionState : protected ApplicationRuntimeState
 {
@@ -12,6 +14,31 @@ bool sessionSummaryVisible = false;
 std::atomic<bool> sessionSummaryDismissRequested{false};
 uint32_t sessionSummaryShownAt = 0;
 uint32_t sessionSummaryTouchSequence = 0;
+// The summary of a session ended from the page of sessions elsewhere returns there; a card on it still signs out.
+bool sessionSummaryReturnsToPage = false;
+#endif
+
+// Pages about other sessions (application_sessions.cpp).
+#if defined(HAS_LVGL_DISPLAY)
+// What the page of other sessions showed last, to notice rights taken away meanwhile.
+bool managesAllOtherSessions = false;
+std::vector<uint32_t> shownOtherSessions;
+// The session chosen last on that page or to extend, with its person's name.
+uint32_t otherUsageId = 0;
+std::string otherSessionName;
+// Its action failed or extended it: the refreshed list decides what the page says about it.
+uint32_t failedOtherUsageId = 0;
+uint32_t extendedOtherUsageId = 0;
+#endif
+
+// Warnings before an automatic stop (application_stop_warnings.cpp).
+#if defined(HAS_LVGL_DISPLAY)
+StopWarnings stopWarnings;
+// The last warning fired and its full screen was not shown yet.
+bool stopWarningPending = false;
+uint32_t stopWarningShownAt = 0;
+// The machines a card was held against a warning of, until the card holder's own list arrives.
+std::vector<uint32_t> warnedResourceIds;
 #endif
 
 #if defined(HAS_LVGL_DISPLAY)
@@ -55,6 +82,8 @@ uint32_t resourceRefreshRequestId = 0;
 
 #if defined(HAS_LVGL_DISPLAY)
     FirmwareI18n::Text actionCompletionMessage;
+    // The resource whose picture the "usage started" result shows (0: none, the check ring).
+    uint32_t actionCompletionPictureId = 0;
     // The completion says the session ended but its maintenance request was not filed: a warning, not a success.
     bool actionCompletionIsWarning = false;
     // What the completion screen names: the resource, or for a project switch where the session is booked now.

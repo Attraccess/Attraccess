@@ -52,6 +52,16 @@ bool labelFits(lv_obj_t *line)
     return size.x <= lv_obj_get_content_width(line) && !cutByLabel;
 }
 
+// A visible label with `part` in its text.
+lv_obj_t *labelWith(lv_obj_t *root, const std::string &part)
+{
+    if (lv_obj_check_type(root, &lv_label_class) && !hidden(root) && std::string(lv_label_get_text(root)).find(part) != std::string::npos)
+        return root;
+    for (uint32_t i = 0; i < lv_obj_get_child_count(root); ++i)
+        if (auto *found = labelWith(lv_obj_get_child(root, i), part)) return found;
+    return nullptr;
+}
+
 // The first label whose text ends in `tail`.
 lv_obj_t *labelEndingWith(lv_obj_t *root, const std::string &tail)
 {
@@ -140,7 +150,7 @@ void testParallelSessionList(Renderer &renderer)
     list.init();
     ScreenGuard guard(list.getScreen(), &list);
     requireObject(guard.root, &lv_label_class, "Robin, Sam \u00B7 2/3");
-    requireObject(guard.root, &lv_label_class, "Robin, Robin, Robin \u00B7 Voll");
+    requireObject(guard.root, &lv_label_class, "Robin, Robin +1 \u00B7 Voll");
     requireObject(guard.root, &lv_label_class, "Du \u00B7 1/3");
     requireObject(guard.root, &lv_label_class, "In Verwendung: Robin");
     requireObject(guard.root, &lv_label_class, "Stop");
@@ -152,10 +162,10 @@ void testParallelSessionList(Renderer &renderer)
     expect(acted == 1 && action == ResourceListAction::Start, "Busy parallel machine still starts");
     acted = 0;
     auto *fullRow = lv_obj_get_parent(lv_obj_get_parent(requireObject(guard.root, &lv_label_class, "Full printer")));
-    expect(!lv_obj_has_flag(lv_obj_get_child(fullRow, 1), LV_OBJ_FLAG_CLICKABLE), "Full machine row cannot start");
+    expect(!lv_obj_has_flag(lv_obj_get_child(fullRow, 2), LV_OBJ_FLAG_CLICKABLE), "Full machine row cannot start");
     FirmwareI18n::refreshTree(guard.root, "en");
     requireObject(guard.root, &lv_label_class, "Robin, Sam \u00B7 2/3");
-    requireObject(guard.root, &lv_label_class, "Robin, Robin, Robin \u00B7 Full");
+    requireObject(guard.root, &lv_label_class, "Robin, Robin +1 \u00B7 Full");
     requireObject(guard.root, &lv_label_class, "You \u00B7 1/3");
     requireObject(guard.root, &lv_label_class, "In use: Robin");
     renderer.capture("parallel-sessions-list-english");
@@ -177,16 +187,10 @@ void testParallelSessionDetails(Renderer &renderer)
     settle();
     requireObject(guard.root, &lv_label_class, "In Verwendung 2/3");
     expect(!hidden(requireObject(guard.root, &lv_label_class, "Ressource verwenden")), "A free slot shows Start");
-    auto *endRobin = requireObject(guard.root, &lv_label_class, "Sitzung von Robin beenden");
-    requireObject(guard.root, &lv_label_class, "Sitzung von Sam beenden");
-    expect(!hidden(endRobin), "Introducers see the session picker");
-    renderer.capture("parallel-sessions-details-picker");
-    lv_obj_send_event(lv_obj_get_parent(endRobin), LV_EVENT_CLICKED, nullptr);
-    expect(clicks == 1 && clicked.buttonClickType == ResourceDetailsScreen::BUTTON_CLICK_TYPE_STOP_SESSION && clicked.usageId == 7,
-           "Picker force-stops exactly the chosen session");
-    details.hideActionProgress();
+    expect(!labelWith(guard.root, "Robin"), "Other people's sessions are not listed on the details");
+    renderer.capture("parallel-sessions-details");
 
-    // Ordinary users get no picker and cannot start on a full machine.
+    // Ordinary users cannot start on a full machine.
     resource.activeSessionCount = 3;
     resource.canStart = false;
     addSession(resource, 9, "Kim", false);
@@ -195,9 +199,6 @@ void testParallelSessionDetails(Renderer &renderer)
     settle();
     requireObject(guard.root, &lv_label_class, "Voll");
     expect(hidden(requireObject(guard.root, &lv_label_class, "Ressource verwenden")), "A full machine hides Start");
-    expect(!findObject(guard.root, &lv_label_class, "Sitzung von Robin beenden") ||
-               hidden(findObject(guard.root, &lv_label_class, "Sitzung von Robin beenden")),
-           "Ordinary users get no session picker");
     expect(!findObject(guard.root, &lv_label_class, "Fremde Sitzung beenden") ||
                hidden(findObject(guard.root, &lv_label_class, "Fremde Sitzung beenden")),
            "Parallel machines have no single force-stop button");
@@ -215,7 +216,7 @@ void testParallelSessionDetails(Renderer &renderer)
     expect(!hidden(end), "Own session shows Stop");
     expect(hidden(requireObject(guard.root, &lv_label_class, "Ressource verwenden")), "Own session hides Start");
     lv_obj_send_event(lv_obj_get_parent(end), LV_EVENT_CLICKED, nullptr);
-    expect(clicks == 2 && clicked.usageId == 0, "Stopping oneself never names a session");
+    expect(clicks == 1 && clicked.usageId == 0, "Stopping oneself never names a session");
     details.hideActionProgress();
     renderer.capture("parallel-sessions-details-own");
 }
@@ -277,34 +278,32 @@ void testLoweredLimitDetails(Renderer &renderer)
     expect(!findObject(guard.root, &lv_label_class, "Fremde Sitzung beenden") ||
                hidden(findObject(guard.root, &lv_label_class, "Fremde Sitzung beenden")),
            "No single force-stop that could hit the wrong session");
-    requireObject(guard.root, &lv_label_class, "Andere Sitzung beenden:");
-    requireObject(guard.root, &lv_label_class, "Sitzung von Robin beenden");
-    auto *endSam = requireObject(guard.root, &lv_label_class, "Sitzung von Sam beenden");
     renderer.capture("parallel-sessions-lowered-limit");
-    lv_obj_send_event(lv_obj_get_parent(endSam), LV_EVENT_CLICKED, nullptr);
-    expect(clicks == 1 && clicked.buttonClickType == ResourceDetailsScreen::BUTTON_CLICK_TYPE_STOP_SESSION && clicked.usageId == 6,
-           "Each session can be ended by its usageId");
 }
 
-void testPickerForCanEndOtherSessions()
+void testForeignControlsFollowTheServer()
 {
-    API::ResourceBrief resource = machine("Printer", 3, 2);
+    // One person at a time: a maintainer (neither introducer nor manager) and the supervisor of this very session may
+    // extend and end it; nobody else sees the buttons, not even while the machine is in maintenance.
+    API::ResourceBrief resource = machine("Mill", 1, 1);
     addSession(resource, 7, "Robin", false);
-    addSession(resource, 8, "Sam", false);
+    resource.canStart = false;
     ResourceDetailsScreen details;
     details.setResourceAndUsageDetails(resource);
-    // Neither introducer nor resource manager, but the server lets this card end other sessions.
-    details.setUserDetails({"Alex", false, true, false, false, true, true});
+    details.setUserDetails({"Alex", false, false, false, false, true, true});
     details.init();
     ScreenGuard guard(details.getScreen(), &details);
     settle();
-    expect(!hidden(requireObject(guard.root, &lv_label_class, "Sitzung von Robin beenden")),
-           "canEndOtherSessions alone shows the picker");
+    auto *end = requireObject(guard.root, &lv_label_class, "Fremde Sitzung beenden");
+    expect(!hidden(end), "A maintainer may end another person's session");
     details.setUserDetails({"Alex", false, true, false, false, false, true});
     settle();
-    expect(!findObject(guard.root, &lv_label_class, "Sitzung von Robin beenden") ||
-               hidden(findObject(guard.root, &lv_label_class, "Sitzung von Robin beenden")),
-           "Without the permission there is no picker");
+    expect(!labelWith(guard.root, "Fremde Sitzung beenden"), "Without the permission there is no button");
+    resource.activeSessions[0].canManage = true;
+    resource.isUnderMaintenance = true;
+    details.setResourceAndUsageDetails(resource);
+    settle();
+    expect(labelWith(guard.root, "Fremde Sitzung beenden"), "The supervisor of the session may end it");
 }
 
 void testDetailsOwnershipFromOwnSession()
@@ -381,7 +380,7 @@ namespace {
 std::string rowStatusLine(lv_obj_t *root, const char *resourceName)
 {
     auto *row = lv_obj_get_parent(lv_obj_get_parent(requireObject(root, &lv_label_class, resourceName)));
-    auto *details = lv_obj_get_child(row, 0);
+    auto *details = lv_obj_get_child(row, 1);
     auto *line = lv_obj_get_child(details, 1);
     return lv_label_get_text(line);
 }
@@ -390,7 +389,7 @@ std::string rowStatusLine(lv_obj_t *root, const char *resourceName)
 bool rowLineFits(lv_obj_t *root, const char *resourceName)
 {
     auto *row = lv_obj_get_parent(lv_obj_get_parent(requireObject(root, &lv_label_class, resourceName)));
-    return labelFits(lv_obj_get_child(lv_obj_get_child(row, 0), 1));
+    return labelFits(lv_obj_get_child(lv_obj_get_child(row, 1), 1));
 }
 }
 
@@ -440,10 +439,10 @@ void testParallelSessionUsers(Renderer &renderer)
         FirmwareI18n::refreshTree(guard.root, "de");
         const auto line = [&](const char *name) { return rowStatusLine(guard.root, name); };
         expect(line("Alex and Sam") == "Alex, Sam \u00B7 2/3", "Signed-out rows name the users");
-        expect(line("Crowd") == "Maximiliane, Konstantin, Bartholomaeus +3 \u00B7 6/8",
+        expect(line("Crowd") == "Maximiliane, Konstantin +4 \u00B7 6/8",
                "Long names list whole names, then +N and the count");
         expect(rowLineFits(guard.root, "Crowd"), "The overflow line fits the label");
-        expect(line("Twenty") == "Alex, Alex, Alex, Alex, Alex, Alex, Alex, Alex +12 \u00B7 20/40",
+        expect(line("Twenty") == "Alex, Alex, Alex, Alex, Alex, Alex +14 \u00B7 20/40",
                "More sessions than the capped list count against the real number: " + line("Twenty"));
         expect(rowLineFits(guard.root, "Twenty"), "The capped list line fits the label");
         expect(line("No names") == "In Verwendung 2/3", "No names falls back to the count caption");
@@ -473,7 +472,7 @@ void testParallelSessionUserEdges(Renderer &renderer)
     API::ResourceList resources{};
     resources.count = 7;
     std::strcpy(resources.authenticatedUsername, "Sam");
-    const char *names[] = {"One", "Long name", "Not Latin-1", "Empty name", "Own among many", "Only nameless", "Own unlisted"};
+    const char *names[] = {"One", "Long name", "Not Latin-1", "Empty name", "Own many", "Only nameless", "Own unlisted"};
     for (int i = 0; i < 7; ++i) {
         resources.items[i] = machine(names[i], 6, 0);
         resources.items[i].id = i + 1;
@@ -522,7 +521,7 @@ void testParallelSessionUserEdges(Renderer &renderer)
                "Nameless sessions are only counted, control characters become single spaces: " + rowStatusLine(guard.root, "Empty name"));
         expect(rowStatusLine(guard.root, "Only nameless") == "In Verwendung 2/6", "Only nameless sessions fall back to the count");
         expect(rowStatusLine(guard.root, "Own unlisted") == "Alex, Robin +1 \u00B7 3/6", "Signed out there is no you token");
-        for (const char *row : {"One", "Long name", "Not Latin-1", "Empty name", "Own among many", "Own unlisted"})
+        for (const char *row : {"One", "Long name", "Not Latin-1", "Empty name", "Own many", "Own unlisted"})
             expect(rowLineFits(guard.root, row), std::string("The users line of '") + row + "' fits the label");
         renderer.capture("parallel-sessions-user-edges-signed-out");
     }
@@ -537,11 +536,11 @@ void testParallelSessionUserEdges(Renderer &renderer)
     expect(longName.rfind("Bartholo", 0) == 0 && longName.find("...") != std::string::npos && longName.size() > tail.size() &&
                longName.compare(longName.size() - tail.size(), tail.size(), tail) == 0,
            "A name wider than the line is shortened and keeps the +N and the count");
-    expect(rowStatusLine(guard.root, "Own among many") == "You, Alex, Robin, Kim \u00B7 4/6",
-           "The own session is listed once, as the you token, first: " + rowStatusLine(guard.root, "Own among many"));
+    expect(rowStatusLine(guard.root, "Own many") == "You, Alex, Robin +1 \u00B7 4/6",
+           "The own session is listed once, as the you token, first: " + rowStatusLine(guard.root, "Own many"));
     expect(rowStatusLine(guard.root, "Own unlisted") == "You, Alex, Robin \u00B7 3/6",
            "An own session missing from the capped list still reads as you: " + rowStatusLine(guard.root, "Own unlisted"));
-    for (const char *row : {"One", "Long name", "Not Latin-1", "Empty name", "Own among many", "Own unlisted"})
+    for (const char *row : {"One", "Long name", "Not Latin-1", "Empty name", "Own many", "Own unlisted"})
         expect(rowLineFits(guard.root, row), std::string("The signed-in users line of '") + row + "' fits the label");
     renderer.capture("parallel-sessions-user-edges-signed-in");
 }

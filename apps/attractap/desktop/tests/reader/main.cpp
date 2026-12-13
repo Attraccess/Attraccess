@@ -79,6 +79,18 @@ int main(int argc, char **argv)
         std::cout << "PASS ATT-1385 display names\n";
         return 0;
     }
+    if (argc > 1 && std::string(argv[1]) == "--sessions") {
+        // ATT-1569 on the test clock: own sessions elsewhere, warnings before an automatic stop, other people's sessions.
+        ReaderWorkflow workflow(argc > 2 ? argv[2] : "");
+        hostFreezeMillis();
+        workflow.boot();
+        workflow.testSessionsElsewhere();
+        workflow.testStopWarnings();
+        workflow.testOtherSessions();
+        std::filesystem::remove_all(workflow.storage);
+        std::cout << "PASS ATT-1569 sessions at the reader\n";
+        return 0;
+    }
     if (argc > 1 && std::string(argv[1]) == "--manage") {
         // ATT-1567: maintenance, problem reports and faults at the reader.
         ReaderWorkflow workflow(argc > 2 ? argv[2] : "");
@@ -92,6 +104,18 @@ int main(int argc, char **argv)
         workflow.testManageSessions();
         std::filesystem::remove_all(workflow.storage);
         std::cout << "PASS ATT-1567 maintenance at the reader\n";
+        return 0;
+    }
+    if (argc > 1 && std::string(argv[1]) == "--pictures") {
+        // ATT-1574 on the test clock: pictures of resources in the list, on the lock screen, in the details and in the result.
+        ReaderWorkflow workflow(argc > 2 ? argv[2] : "");
+        hostFreezeMillis();
+        workflow.boot();
+        TestClock::set(1797085800);
+        WallClock::onServerTime(1797085800000, 60);
+        workflow.testResourcePictures();
+        std::filesystem::remove_all(workflow.storage);
+        std::cout << "PASS ATT-1574 pictures of resources\n";
         return 0;
     }
     if (argc > 1 && std::string(argv[1]) == "--introductions") {

@@ -9,6 +9,7 @@ import {
   devOnlyPackages,
   installedDevOnlyPackages,
   missingCommands,
+  onnxruntimeProblems,
   requiredPackages,
   shippedLeftovers,
   transitiveOnlyPackages,
@@ -108,4 +109,36 @@ test('runs the checks when started through a symlink', () => {
   const run = spawnSync(process.execPath, [link], { encoding: 'utf8' });
   assert.notEqual(run.status, 0);
   assert.match(run.stderr, /main\.js/);
+});
+
+test('finds the onnxruntime builds of other platforms, architectures and providers', () => {
+  for (const build of ['darwin/arm64', 'win32/x64', 'linux/arm64']) write(`bin/napi-v6/${build}/lib`);
+  for (const file of ['libonnxruntime.so.1', 'onnxruntime_binding.node', 'libonnxruntime_providers_cuda.so']) {
+    write(`bin/napi-v6/linux/x64/${file}`);
+  }
+  assert.deepEqual(onnxruntimeProblems(join(directory, 'bin'), 'linux', 'x64').sort(), [
+    `left over: ${join(directory, 'bin/napi-v6/darwin')}`,
+    `left over: ${join(directory, 'bin/napi-v6/linux/arm64')}`,
+    `left over: ${join(directory, 'bin/napi-v6/linux/x64/libonnxruntime_providers_cuda.so')}`,
+    `left over: ${join(directory, 'bin/napi-v6/win32')}`,
+  ]);
+});
+
+test('accepts onnxruntime pruned to the core library, in any napi-v* folder', () => {
+  for (const file of ['libonnxruntime.so.1', 'onnxruntime_binding.node']) write(`bin/napi-v8/linux/x64/${file}`);
+  assert.deepEqual(onnxruntimeProblems(join(directory, 'bin'), 'linux', 'x64'), []);
+});
+
+test('fails when the onnxruntime layout changed or its core library is gone', () => {
+  assert.deepEqual(onnxruntimeProblems(join(directory, 'missing'), 'linux', 'x64'), [
+    `no napi-v* folder in ${join(directory, 'missing')}`,
+  ]);
+  write('bin/prebuilds/linux/x64/onnxruntime_binding.node');
+  assert.deepEqual(onnxruntimeProblems(join(directory, 'bin'), 'linux', 'x64'), [
+    `no napi-v* folder in ${join(directory, 'bin')}`,
+  ]);
+  write('bin/napi-v6/linux/x64/onnxruntime_binding.node');
+  assert.deepEqual(onnxruntimeProblems(join(directory, 'bin'), 'linux', 'x64'), [
+    `missing: ${join(directory, 'bin/napi-v6/linux/x64/libonnxruntime.so.1')}`,
+  ]);
 });

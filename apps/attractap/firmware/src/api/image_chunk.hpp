@@ -1,0 +1,19 @@
+#pragma once
+
+#include <cstdint>
+#include <string>
+#include "../ble_proxy/ble_types.hpp"
+
+// One piece of a picture (baseline JPEG) as the server sends it, for GET_DOCUMENTATION_IMAGE and GET_RESOURCE_IMAGE:
+// { offset, size, width, height, data: base64 }, or { error }.
+struct ImageChunk
+{
+    uint32_t requestId = 0;
+    std::string error; // the server's code; empty on success
+    uint32_t offset = 0;
+    uint32_t size = 0; // of the whole file
+    ble::Bytes data;
+};
+
+// The server cuts pictures into pieces of 12 KB, which are 16 KB as base64.
+constexpr size_t MAX_IMAGE_CHUNK = 16 * 1024;

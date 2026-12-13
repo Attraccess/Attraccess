@@ -288,6 +288,7 @@ describe('ResourceListService', () => {
                   introducers: ['introducer-a'],
                   introducerDisplayNames: ['Ina Tutor'],
                   isUnderMaintenance: true,
+                  imageVersion: '',
                   isHealthy: true,
                   healthReason: '',
                   // Maintenance wins over the running session.

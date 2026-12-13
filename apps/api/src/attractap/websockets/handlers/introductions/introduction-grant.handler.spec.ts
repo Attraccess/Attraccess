@@ -6,6 +6,7 @@ import { AttractapService } from '../../../attractap.service';
 import { CardOperationsService } from '../../card-operations.service';
 import { AttractapEventType } from '../../websocket.types';
 import { ResourceActionGuard } from '../resource-action.guard';
+import { ResourceUsageService } from '../../../../resources/usage/sessions/resource-usage.service';
 import { CardSessionService } from '../ui/card-session.service';
 import { AttractapIntroductionGrantHandler, GRANT_TTL_MS } from './introduction-grant.handler';
 import { ReaderIntroductionsService } from './reader-introductions.service';
@@ -37,6 +38,7 @@ describe('AttractapIntroductionGrantHandler', () => {
       providers: [
         AttractapIntroductionGrantHandler,
         ResourceActionGuard,
+        { provide: ResourceUsageService, useValue: {} },
         CardSessionService,
         {
           provide: AttractapService,

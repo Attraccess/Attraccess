@@ -1,7 +1,7 @@
 import { PropsWithChildren, ReactNode } from 'react';
 import { cn, Label, Link, SearchField, Skeleton } from '@heroui/react';
 import type { DashboardWidgetSize } from '@attraccess/plugins-frontend-sdk';
-import { StatusAlert, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { RollingNumber, StatusAlert, useTranslations } from '@attraccess/plugins-frontend-ui';
 import de from './de.json';
 import en from './en.json';
 
@@ -57,7 +57,7 @@ export function BigNumber({
   return (
     <div className="flex min-w-0 flex-col">
       <span className={cn('truncate text-3xl font-bold tabular-nums leading-tight', className)} data-cy={dataCy}>
-        {value}
+        {typeof value === 'number' ? <RollingNumber value={value} /> : value}
       </span>
       {label && <span className="truncate text-xs text-muted">{label}</span>}
     </div>
@@ -75,8 +75,9 @@ export function MoreLink({ count, href }: Readonly<{ count: number; href: string
   );
 }
 
-export function WidgetList({ children }: Readonly<PropsWithChildren>) {
-  return <ul className="flex min-w-0 flex-col gap-1">{children}</ul>;
+/** `tight` drops the gap between rows for lists of GrowRow, which pad themselves so a collapsing row leaves no gap. */
+export function WidgetList({ children, tight }: Readonly<PropsWithChildren<{ tight?: boolean }>>) {
+  return <ul className={cn('flex min-w-0 flex-col', !tight && 'gap-1')}>{children}</ul>;
 }
 
 export function WidgetLoading() {

@@ -33,5 +33,6 @@
       "title": "{{name}} löschen?",
       "message": "Die Ressource wird gelöscht. Diese Aktion kann nicht rückgängig gemacht werden."
     }
-  }
+  },
+  "loading": "Ressource wird geladen"
 }

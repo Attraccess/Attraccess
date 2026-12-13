@@ -16,9 +16,10 @@
 #include "mass_introduction_types.hpp"
 #include "introductions_types.hpp"
 #include "documentation_types.hpp"
+#include "resource_image_types.hpp"
 #include "ui_state.hpp"
 
-struct ApiState : public ApiCards, public ApiMassIntroduction, public ApiIntroductions, public ApiDocumentation, public ApiUiState
+struct ApiState : public ApiCards, public ApiMassIntroduction, public ApiIntroductions, public ApiDocumentation, public ApiResourceImages, public ApiUiState
 {
 protected:
     bool loopIsEnabled = false;
@@ -205,6 +206,15 @@ public:
         documentationImageCallback = std::move(onImage);
     }
 
+    // A picture of a resource in pieces (ATT-1574). `variant`: thumb, badge, banner or background; `version` is the
+    // resource's imageVersion. Returns the requestId its one reply repeats, 0: not sent. The callback runs on the
+    // websocket task.
+    uint32_t requestResourceImage(uint32_t resourceId, const char *variant, const std::string &version, uint32_t offset);
+    void setResourceImageCallback(std::function<void(std::shared_ptr<const ResourceImageChunk>)> onImage)
+    {
+        resourceImageCallback = std::move(onImage);
+    }
+
     void setEnrollNewCardGetAvailableKeyNoCallback(std::function<void(std::string username, std::string displayName)> callback);
     void setEnrollNewCardSucceededCallback(std::function<void()> callback);
     void setEnrollNewCardErrorCallback(std::function<void(std::string error)> callback);
@@ -332,6 +342,7 @@ private:
     void onFlowReply(const char *eventType, JsonObjectConst payload);
     void onDocumentation(JsonObjectConst payload);
     void onDocumentationImage(JsonObjectConst payload);
+    void onResourceImage(JsonObjectConst payload);
 
     uint32_t authenticationCount = 0;
 

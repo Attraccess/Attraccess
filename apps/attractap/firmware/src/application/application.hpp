@@ -2,6 +2,7 @@
 #include "state/manage.hpp"
 #include "refused_card_guard.hpp"
 #include "project_switch_row.hpp"
+#include "resource_pictures.hpp"
 
 class Application : protected ApplicationManageState
 #ifdef HAS_LVGL_DISPLAY
@@ -60,6 +61,8 @@ private:
     MassIntroductionFlow massIntroduction{api, nfc, beeper, logger, Display::massIntroductionScreen};
     IntroductionFlow introduction{api, nfc, beeper, logger, *this};
     DocumentationFlow documentation{api, beeper, logger, *this};
+    // The pictures of resources (ATT-1574), used by the list, the lock screen, the details and the result.
+    ResourcePictures resourcePictures{api, logger};
 
     // The flows above the resource details (application_reader_flows.cpp).
     void setupReaderFlowCallbacks();
@@ -133,6 +136,7 @@ private:
 
     void restartSessionTimeout();
     void resetPauseAccounting();
+    void showSessionTimeoutPaused(bool paused);
     void resetSessionOnDisconnect();
 
     void restartResourceSelectionTimeout();
@@ -197,8 +201,38 @@ private:
     void openDurationInput(uint32_t maxMinutes);
     void openExtendScreen(uint32_t usageId);
     // Whether the list still shows the session the extension screen extends, with a deadline.
-    bool extendTargets(const API::ResourceBrief &resource) const;
+    bool extendTargets(const API::ResourceBrief &resource, SessionDeadline &deadline) const;
+    void updateExtendScreen(const API::ResourceBrief &resource);
     void handleExtend(uint32_t minutes, bool toMax);
+    // Sessions on machines elsewhere and other people's sessions, application_sessions.cpp
+    void setupSessionPages();
+    SessionPage *activeSessionPage() const;
+    void openSessionsElsewhere();
+    void leaveSessionPage();
+    void showSignedInOrigin();
+    void updateSessionPages();
+    void leaveOtherSessionsForbidden();
+    void showOtherSessionEnded();
+    bool reportSessionPageFailure(const std::string &errorCode, bool stopCarriedReason);
+    void hideReaderActionProgress();
+    // The list on hand was sent for the signed-in card holder.
+    bool listIsPersonal() const;
+    const API::SessionElsewhere *sessionElsewhere(uint32_t usageId) const;
+    const API::SessionElsewhere *sessionElsewhereOn(uint32_t resourceId) const;
+    bool rememberOtherSession(uint32_t usageId);
+    void confirmStopElsewhere(uint32_t usageId);
+    void confirmEndOther(const std::string &person, const std::string &machine, std::function<void()> end);
+    void confirmEndOtherSession(uint32_t usageId);
+    void confirmForeignStop(uint32_t usageId);
+    void sendStop(uint32_t resourceId, uint32_t usageId);
+    // Warnings before an automatic stop, application_stop_warnings.cpp
+    void tickStopWarnings();
+    void clearStopWarnings();
+    bool configureStopWarning();
+    bool showStopWarning(bool listChanged);
+    void closeStopWarning();
+    void noteCardOnWarning();
+    void openWarnedResource();
     // Maintenance requests, application_maintenance.cpp
     // The selected resource's row in the list, nullptr when it is not listed.
     const API::ResourceBrief *selectedResourceBrief() const;
@@ -211,7 +245,7 @@ private:
     // The stop found nothing to end: says so, and a typed reason (kept as the draft) is asked for again.
     void showSessionAlreadyEnded(bool reasonTyped, bool returnToList = false);
     bool asksMaintenanceCheck(uint32_t usageId) const;
-    void openMaintenanceCheck(uint32_t usageId);
+    void openMaintenanceCheck(uint32_t resourceId, uint32_t usageId);
     void openProblemReport();
     void openMaintenanceReason(const FirmwareI18n::Text &confirmLabel, std::function<void(const std::string &)> onConfirm);
     void cancelMaintenanceInput();
@@ -221,8 +255,9 @@ private:
     std::vector<ManageTile> manageTiles(const API::ResourceBrief &resource);
     void addMaintenanceTiles(const API::ResourceBrief &resource, std::vector<ManageTile> &tiles);
     void addIntroductionTiles(const API::ResourceBrief &resource, std::vector<ManageTile> &tiles);
-    // Whether the list was made for the person who is signed in, so its permissions are theirs.
-    bool selectedListIsPersonal() const;
+    void addOtherSessionsTile(const API::ResourceBrief &resource, std::vector<ManageTile> &tiles);
+    // The page behind that tile: the other people's sessions of the selected machine.
+    void openOtherSessions();
     void refreshManage();
     void openManage();
     void tickManage();

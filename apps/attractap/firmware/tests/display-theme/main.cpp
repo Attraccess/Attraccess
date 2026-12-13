@@ -220,6 +220,7 @@ int main(int argc, char **argv)
         test("i18n/catalog-bilingual-rendering", [&] { testCatalogLocales(renderer); });
         test("render/production-logo-bytes", [&] { testLogos(renderer); });
         test("screen/att-880-authenticated-list", [&] { testAuthenticatedList(renderer); });
+        test("screen/resource-pictures", [&] { testResourcePictures(renderer); });
         test("screen/restored-backgrounds", [&] { testBackgroundScreens(renderer); });
         test("screen/wall-clock", [&] { testWallClock(renderer); });
         test("screen/boot", [&] { testBoot(renderer); });
@@ -260,10 +261,12 @@ int main(int argc, char **argv)
         test("screen/parallel-sessions-details", [&] { testParallelSessionDetails(renderer); });
         test("screen/parallel-sessions-single-unchanged", [&] { testSingleSessionDetailsUnchanged(); });
         test("screen/parallel-sessions-lowered-limit", [&] { testLoweredLimitDetails(renderer); });
-        test("screen/parallel-sessions-can-end-other-sessions", [&] { testPickerForCanEndOtherSessions(); });
+        test("screen/foreign-session-controls", [&] { testForeignControlsFollowTheServer(); });
         test("screen/parallel-sessions-ownership", [&] { testDetailsOwnershipFromOwnSession(); });
         test("screen/parallel-sessions-lockscreen", [&] { testParallelSessionLockscreen(renderer); });
         test("session-duration/rules", [] { testSessionDurationRules(); });
+        test("session-warnings/rules", [] { testStopWarningRules(); });
+        test("screen/other-sessions-buttons", [&] { testOtherSessionsButtons(renderer); });
         test("screen/duration-input", [&] { testDurationInputScreen(renderer); });
         test("screen/duration-input-no-maximum", [&] { testDurationInputWithoutMaximum(renderer); });
         test("screen/extend-session", [&] { testExtendSessionScreen(renderer); });

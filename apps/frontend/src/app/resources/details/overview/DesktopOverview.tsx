@@ -1,5 +1,6 @@
 import { cn } from '@heroui/react';
 import { ActionCard } from './components/ActionCard';
+import { TodayStrip } from './components/TodayStrip';
 import { LegacySections } from './components/LegacySections';
 import { ManagerRegion } from './components/ManagerRegion';
 import { SectionCard } from './components/SectionCard';
@@ -10,7 +11,7 @@ import { useOverviewSections } from './model/useOverviewSections';
  * "You" on the right. Narrower, the wrappers dissolve and `order-*` gives action, region, week, reference, You.
  */
 export function DesktopOverview() {
-  const { sections, hasManagerRegion } = useOverviewSections();
+  const { sections, hasManagerRegion, resourceId } = useOverviewSections();
   const cards = sections.filter((section) => !section.isLegacy);
   const schedule = cards.filter((section) => section.zone === 'schedule');
   const reference = cards.filter((section) => section.zone === 'reference');
@@ -31,8 +32,9 @@ export function DesktopOverview() {
         )}
       >
         <div className={cn('contents', hasSide && '@4xl:flex @4xl:min-w-0 @4xl:flex-col @4xl:gap-5')}>
-          <div className="order-1">
+          <div className="order-1 flex flex-col gap-3">
             <ActionCard />
+            <TodayStrip resourceId={resourceId} />
           </div>
           {schedule.filter(keep).length > 0 && (
             <div className="order-3 flex flex-col gap-5">

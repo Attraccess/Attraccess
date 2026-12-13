@@ -1,4 +1,5 @@
 #include "resourceDetailsScreen.hpp"
+#include "../../shared/resourcePicture.hpp"
 #include "../../shared/screenChrome.hpp"
 #include "../../shared/sessionOccupancy.hpp"
 #include "../../fonts/attractap_fonts.hpp"
@@ -28,6 +29,7 @@ void ResourceDetailsScreen::init()
    // The body scrolls above the device footer on the top layer, never under it.
    lv_obj_set_style_pad_bottom(this->screen, ScreenChrome::Bottom, LV_PART_MAIN | LV_STATE_DEFAULT);
 
+   this->createBanner();
    sessionHeader.create(this->screen, [this] {
       if (!this->actionInProgress && this->buttonClickCallback)
          this->buttonClickCallback({this, BUTTON_CLICK_TYPE_LOGOUT, {}});
@@ -36,6 +38,10 @@ void ResourceDetailsScreen::init()
          this->buttonClickCallback({this, BUTTON_CLICK_TYPE_BACK, {}});
    });
    sessionHeader.setUser(this->loginDisplayNameCache.empty() ? this->loginUsernameCache : this->loginDisplayNameCache);
+
+   sessionsElsewhere.create(this->screen, [this] {
+      if (!this->actionInProgress && this->openSessionsElsewhereCallback) this->openSessionsElsewhereCallback();
+   });
 
    // Detail panels can exceed the display height, especially with many tutors: they scroll in the body.
    this->body = lv_obj_create(this->screen);
@@ -57,7 +63,6 @@ void ResourceDetailsScreen::init()
    this->createUiSlotContainer(UiSlotKind::Session);
 
    this->createSessionControls();
-
    this->createDoorControls();
    this->createPluginActions();
    this->createStatusPanels();
@@ -74,14 +79,17 @@ void ResourceDetailsScreen::init()
    lv_obj_add_event_cb(this->screen, [](lv_event_t *event) {
       auto *self = static_cast<ResourceDetailsScreen *>(lv_event_get_user_data(event));
       if (self->actionInProgress) self->showActionProgress(self->actionTitle);
+      self->refreshBannerIfChanged();
    }, LV_EVENT_SCREEN_LOAD_START, this);
 }
 void ResourceDetailsScreen::loop()
 {
+   this->refreshBannerIfChanged();
    this->updateUsageStatsDisplay();
    this->updateElapsedTimeDisplay();
    this->updateSessionTimeoutIndicator();
    this->updateAutoEnd();
+   this->sessionsElsewhere.update();
    this->tickStatusCards();
 }
 lv_obj_t *ResourceDetailsScreen::getScreen()
@@ -108,20 +116,11 @@ void ResourceDetailsScreen::onButtonClick(lv_event_t *e)
       // LV_EVENT_PRESSED, which LVGL sends before this LV_EVENT_CLICKED.
       evt->self->dropActionError();
       evt->self->lastActionType = evt->buttonClickType;
-      // A force-stop picked from the list of other sessions is its own button, named by the session.
-      evt->self->lastActionUsageId = evt->buttonClickType == BUTTON_CLICK_TYPE_STOP_SESSION &&
-                                             lv_event_get_current_target(e) != evt->self->stopSessionButton
-                                         ? evt->usageId
-                                         : 0;
       evt->self->lastActionFlowId = evt->buttonClickType == BUTTON_CLICK_TYPE_FLOW_BUTTON ? evt->flowButtonId : "";
       evt->self->lastActionRole = evt->self->roleOf(evt->buttonClickType);
    }
    ButtonClickEventData data = *evt;
-   if (data.buttonClickType == BUTTON_CLICK_TYPE_STOP_SESSION && data.usageId == 0 &&
-       lv_event_get_current_target(e) == evt->self->stopSessionButton)
-   {
-      data.usageId = evt->self->stopSessionUsageId;
-   }
+   if (data.buttonClickType == BUTTON_CLICK_TYPE_STOP_SESSION) data.usageId = evt->self->stopSessionUsageId;
    evt->self->buttonClickCallback(data);
 }
 void ResourceDetailsScreen::onContainerDelete(lv_event_t *e)
@@ -165,6 +164,7 @@ void ResourceDetailsScreen::destroy()
    this->screen = nullptr;
    this->body = nullptr;
    sessionHeader.detach();
+   sessionsElsewhere.detach();
    actionOverlay.detach();
    this->sessionDetailsContainer = nullptr;
    this->uiSlotHeader = nullptr;
@@ -172,6 +172,7 @@ void ResourceDetailsScreen::destroy()
    this->uiSlotSession = this->pluginActions = nullptr;
    this->manageButton = this->manageCountBadge = this->statusCards = nullptr;
    this->resourceName = nullptr;
+   this->forgetBanner();
    this->resourceDescription = nullptr;
    this->sessionStartTimeLabel = nullptr;
    this->currentUser = nullptr;
@@ -188,7 +189,6 @@ void ResourceDetailsScreen::destroy()
    this->autoEndLabel = this->extendButton = nullptr;
    this->sessionProjectLabel = this->switchProjectButton = nullptr;
    this->occupancyLabel = nullptr;
-   this->otherSessionsContainer = nullptr;
    this->doorControls = nullptr;
    this->flowButtonsContainer = nullptr;
    this->elapsedTime = nullptr;
@@ -246,6 +246,9 @@ void ResourceDetailsScreen::setResourceAndUsageDetails(const API::ResourceBrief 
    {
       return;
    }
+   ResourcePicture::want(resource.id, ResourcePicture::Variant::Banner);
+   ResourcePicture::want(resource.id, ResourcePicture::Variant::Badge); // for the result after the start
+   this->refreshBanner();
    FirmwareI18n::setDynamicLabel(this->resourceName, resource.name) /* i18n-data: Server-supplied resource/user/introducer name, description, health reason or flow caption; preserve exact contents. */;
    FirmwareI18n::setDynamicLabel(this->resourceDescription, resource.description.c_str()) /* i18n-data: Server-supplied resource/user/introducer name, description, health reason or flow caption; preserve exact contents. */;
 
@@ -337,7 +340,6 @@ void ResourceDetailsScreen::setResourceAndUsageDetails(const API::ResourceBrief 
        lv_obj_set_style_text_font(labelForFlowButton, &attractap_font_montserrat_latin1_18, LV_PART_MAIN | LV_STATE_DEFAULT);
    }
 
-
    this->updateElapsedTimeDisplay();
    this->updateUsageStatsDisplay();
    this->refreshAccessState();
@@ -369,6 +371,19 @@ bool ResourceDetailsScreen::ownsActiveUsage() const
 {
    return this->resourceCacheValid && this->userDetailsInitialized &&
           this->resourceCache.isOwnedBy(this->userDetailsCache.username, this->userDetailsCache.listPersonalized);
+}
+
+// Who may extend and end another person's session on a one-person machine, as the server decides it: managers,
+// introducers, maintainers and the supervisor of that session. Shared machines have their own page for it.
+bool ResourceDetailsScreen::managesForeignSession() const
+{
+   if (!this->resourceCacheValid || !this->userDetailsInitialized || this->ownsActiveUsage()) return false;
+   const API::ResourceBrief &resource = this->resourceCache;
+   const UserDetails &user = this->userDetailsCache;
+   if (resource.type != 0 || resource.isMultiSession() || !resource.hasActiveUsage) return false;
+   const auto *session = resource.listedSession(resource.activeUsageId);
+   return user.isIntroducer || user.canManageResource || user.canEndOtherSessions ||
+          (user.listPersonalized && session && session->canManage);
 }
 
 void ResourceDetailsScreen::updateOccupancy()
@@ -425,6 +440,7 @@ void ResourceDetailsScreen::refreshAccessState()
    bool blocked = underMaintenance || isUnhealthy;
 
    const bool ownsActiveUsage = this->ownsActiveUsage();
+   const bool managesForeign = this->managesForeignSession();
    const bool multi = this->resourceCacheValid && this->resourceCache.isMultiSession();
    bool supervisedStartAvailable = user.requiresSupervisor && this->resourceCacheValid &&
                                    (multi ? this->resourceCache.canStart : !this->resourceCache.hasActiveUsage);
@@ -439,6 +455,8 @@ void ResourceDetailsScreen::refreshAccessState()
    {
       canUse = isMaintainer || ownsActiveUsage;
    }
+   // Whoever may end the running session reaches its controls; everybody else is told when it stops soon.
+   canUse = canUse || managesForeign || this->showsForeignStopTime();
    if (this->sessionControls)
    {
       lv_obj_set_flag(this->sessionControls, LV_OBJ_FLAG_HIDDEN, !canUse);
@@ -473,17 +491,15 @@ void ResourceDetailsScreen::refreshAccessState()
          else
          {
             // Another user has an active session
-            bool canTakeOver = this->resourceCache.allowTakeOver &&
+            bool canTakeOver = (!blocked || isMaintainer) && this->resourceCache.allowTakeOver &&
                                (user.hasIntroduction || user.isIntroducer || user.canManageResource);
             if (canTakeOver)
             {
                showStart = true;
                isTakeover = true;
             }
-            // Introducers and resource managers can force-stop another user's session
-            // (mirrors the web frontend's canStopOtherUserSession). Not gated on allowTakeOver:
-            // an introducer can both take over and force-stop.
-            showStop = user.isIntroducer || user.canManageResource;
+            // Not gated on allowTakeOver: an introducer can both take over and force-stop.
+            showStop = managesForeign;
          }
 
          lv_obj_set_flag(this->startSessionButton, LV_OBJ_FLAG_HIDDEN, !showStart);
@@ -521,8 +537,6 @@ void ResourceDetailsScreen::refreshAccessState()
       }
    }
 
-   this->rebuildOtherSessions(multi && (user.isIntroducer || user.canManageResource || user.canEndOtherSessions));
-
    // Flow node buttons are only relevant to the person who owns the active session.
    if (this->flowButtonsContainer)
    {
@@ -535,59 +549,4 @@ void ResourceDetailsScreen::refreshAccessState()
    this->updateReportProblemButton();
    // A failure waiting for this refresh goes back on its button, if it still means the same.
    this->applyActionError();
-}
-
-void ResourceDetailsScreen::rebuildOtherSessions(bool visible)
-{
-   if (!this->otherSessionsContainer)
-   {
-      return;
-   }
-   // The picker lists every session that is not the viewer's own, so each button force-stops exactly one.
-   std::vector<const API::ActiveSession *> others;
-   if (visible && this->resourceCacheValid)
-   {
-      for (const auto &session : this->resourceCache.activeSessions)
-      {
-         if (session.id != this->resourceCache.ownUsageId)
-         {
-            others.push_back(&session);
-         }
-      }
-   }
-   lv_obj_set_flag(this->otherSessionsContainer, LV_OBJ_FLAG_HIDDEN, others.empty());
-   // Rebuilding on every refresh would drop a pending inline spinner; only rebuild on change.
-   std::vector<uint32_t> ids;
-   for (const auto *session : others) ids.push_back(session->id);
-   if (ids == this->otherSessionIds && lv_obj_get_child_count(this->otherSessionsContainer) == ids.size() + (ids.empty() ? 0 : 1))
-   {
-      return;
-   }
-   this->otherSessionIds = ids;
-   lv_obj_clean(this->otherSessionsContainer);
-   if (others.empty())
-   {
-      return;
-   }
-   lv_obj_t *title = lv_label_create(this->otherSessionsContainer);
-   FirmwareI18n::setLabel(title, FirmwareI18n::Message::EndOtherSessionsTitle);
-   lv_obj_set_style_text_color(title, DisplayTheme::warning(), LV_PART_MAIN | LV_STATE_DEFAULT);
-   lv_obj_set_style_text_font(title, &attractap_font_montserrat_latin1_18, LV_PART_MAIN | LV_STATE_DEFAULT);
-   for (const auto *session : others)
-   {
-      lv_obj_t *button = lv_button_create(this->otherSessionsContainer);
-      lv_obj_set_height(button, 50);
-      lv_obj_set_width(button, lv_pct(100));
-      lv_obj_add_flag(button, LV_OBJ_FLAG_SCROLL_ON_FOCUS);
-      lv_obj_remove_flag(button, LV_OBJ_FLAG_SCROLLABLE);
-      DisplayTheme::button(button, DisplayTheme::dangerSoft(), DisplayTheme::danger());
-      bindClickEvent(button, new ButtonClickEventData{this, BUTTON_CLICK_TYPE_STOP_SESSION, {}, session->id});
-      lv_obj_t *label = lv_label_create(button);
-      lv_obj_set_width(label, lv_pct(100));
-      lv_label_set_long_mode(label, LV_LABEL_LONG_DOT);
-      lv_obj_set_style_text_align(label, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN | LV_STATE_DEFAULT);
-      lv_obj_set_align(label, LV_ALIGN_CENTER);
-      lv_obj_set_style_text_font(label, &attractap_font_montserrat_latin1_18, LV_PART_MAIN | LV_STATE_DEFAULT);
-      FirmwareI18n::setLabel(label, FirmwareI18n::Text::format(FirmwareI18n::Message::EndNamedSession, {FirmwareI18n::Text::literal(session->displayName[0] != '\0' ? session->displayName : session->username) /* i18n-data: Server-supplied resource/user/introducer name, description, health reason or flow caption; preserve exact contents. */}));
-   }
 }

@@ -45,6 +45,8 @@ struct ReaderWorkflow
     bool healthy = true;
     // The `status` the server sends for the first resource; empty sends none (an older server).
     std::string serverStatus;
+    // resource id -> imageVersion of its picture (ATT-1574); none: the resource has no picture.
+    std::map<int, std::string> imageVersions;
     unsigned parallelLimit = 1, parallelActive = 0;
     uint32_t activeUsageId = 99;
     // Who holds the Lasercutter's active session (empty: the signed-in user), whether others may
@@ -114,6 +116,18 @@ struct ReaderWorkflow
         lv_obj_send_event(lv_obj_get_parent(found), LV_EVENT_CLICKED, nullptr);
         pump();
     }
+    // A button in the row of a session page that starts with `row`.
+    lv_obj_t *rowButton(const char *row, const char *text) {
+        auto *name = requireLabel(lv_screen_active(), row);
+        return buttonOf(lv_obj_get_parent(lv_obj_get_parent(name)), text);
+    }
+    void clickInRow(const char *row, const char *text) {
+        auto *button = rowButton(row, text);
+        if (!button || lv_obj_has_state(button, LV_STATE_DISABLED))
+            throw std::runtime_error(std::string("No enabled button ") + text + " for " + row);
+        lv_obj_send_event(button, LV_EVENT_CLICKED, nullptr);
+        pump();
+    }
     // Leaves a status screen the way a user does: its OK button, or the tap that ends the success screen.
     void clearStatus() {
         if (!Display::isActive(&Display::statusScreen)) return;
@@ -137,6 +151,7 @@ struct ReaderWorkflow
             r["type"] = id == 3 ? "door" : "machine";
             r["isHealthy"] = id != 1 || healthy;
             if (id == 1 && !serverStatus.empty()) r["status"] = serverStatus;
+            if (const auto picture = imageVersions.find(id); picture != imageVersions.end()) r["imageVersion"] = picture->second;
             if (id == 1 && parallelLimit > 1) { r["maxParallelSessions"] = parallelLimit; r["activeSessionCount"] = parallelActive; }
             if (signedIn) { r["hasIntroduction"] = id != 2; r["requiresSupervisor"] = id == 1 && supervised; }
             if (id == 1) r["allowTakeOver"] = allowTakeOver;
@@ -231,6 +246,9 @@ struct ReaderWorkflow
     void testScreenOwnedUi();
     void testParallelSessions();
     void testSessionDuration();
+    void testSessionsElsewhere();
+    void testStopWarnings();
+    void testOtherSessions();
     void testMaintenance();
     void testManage();
     void testMaintenanceCard();
@@ -250,6 +268,8 @@ struct ReaderWorkflow
     // Introductions and documentation (ATT-1568).
     void testIntroductionRequest();
     void testDocumentation();
+    void testResourcePictures();
+    void testResourcePictureFailures();
     void testIntroductionGrant();
     void testReaderMassIntroduction();
 };

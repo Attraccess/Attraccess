@@ -1,16 +1,18 @@
 import {
+  type ResourceUsageGetActiveSessionResponse,
   useFindMaintenances,
   useGetLicenseInformation,
   useGetOneResourceById,
   useResourceUsageGetActiveSession,
   UseResourceUsageGetActiveSessionKeyFn,
+  useResourceUsageStartReadiness,
 } from '@attraccess/react-query-client';
 import { useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 import { useAuth } from '../../../../../hooks/useAuth';
 import { useMaintenanceNow } from '../../../../../hooks/useMaintenanceNow';
 import { useLiveUpdates } from '../../../../../utils/live-updates';
 import { isMaintenanceActive } from '../../../../../utils/maintenanceState';
-import { useStartReadiness } from '../../../usage/hooks/useStartReadiness';
 import { sessionStartOf } from '../../../usage/sessionDuration';
 import { SESSION_EVENTS } from '../../../usage/sessionEvents';
 
@@ -22,24 +24,38 @@ export interface ResourceStatus {
   hasOwnSession: boolean;
 }
 
-/** The machine's state, for the header chip and the action card's accent. */
+/**
+ * The machine's state, for the header chip and the action card's accent. Undefined until every answer that decides it
+ * is in (active sessions, start readiness and, with the maintenance module, maintenances): a provisional "Available"
+ * that turns into "Cannot start" or "Under maintenance" a moment later would look like a real change and animate.
+ */
 export function useResourceStatus(resourceId: number): ResourceStatus | undefined {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const { data: resource } = useGetOneResourceById({ path: { id: resourceId } });
   const { data: active } = useResourceUsageGetActiveSession({ path: { resourceId } });
-  const { data: license } = useGetLicenseInformation();
+  const { data: license, isPending: isLicensePending } = useGetLicenseInformation();
   // The maintenance API needs its license module; without it, there is no maintenance to show.
-  const { data: maintenances } = useFindMaintenances(
+  const hasMaintenanceModule = !!license?.modules.includes('maintenance');
+  const { data: maintenances, isPending: isMaintenancePending } = useFindMaintenances(
     {
       path: { resourceId },
       query: { includeActive: true, includeUpcoming: true, includePast: false },
     },
     undefined,
-    { refetchInterval: 10_000, enabled: !!license?.modules.includes('maintenance') },
+    { refetchInterval: 10_000, enabled: hasMaintenanceModule },
   );
   const now = useMaintenanceNow(maintenances?.data);
-  const readiness = useStartReadiness(resourceId);
+  // The same query and options as useStartReadiness, read directly for its pending state.
+  const { data: readiness, isPending: isReadinessPending } = useResourceUsageStartReadiness(
+    { path: { resourceId } },
+    undefined,
+    // Meter and flow changes raise no event for every cause, so the answer is asked again now and then.
+    { refetchInterval: 15_000 },
+  );
+  // Once known, a status stays while a source loads again (ending a session here resets the active-session query): a
+  // gap would blank the chip and hide the change from the action card's motion.
+  const [last, setLast] = useState<{ resourceId: number; status: ResourceStatus }>();
 
   // The header shows on every tab, also those without the session card that follows these events.
   useLiveUpdates({
@@ -51,20 +67,50 @@ export function useResourceStatus(resourceId: number): ResourceStatus | undefine
     },
   });
 
-  if (!active) return undefined;
+  // A failed read counts as answered (no maintenance, ready), as before; a disabled query stays pending, so it only
+  // counts while it is enabled.
+  const isMaintenanceLoading = isLicensePending || (hasMaintenanceModule && isMaintenancePending);
+  const status =
+    !active || isReadinessPending || isMaintenanceLoading
+      ? undefined
+      : deriveStatus({
+          active,
+          userId: user?.id,
+          maintenance: (maintenances?.data ?? []).find((entry) => isMaintenanceActive(entry, now)),
+          maxParallelSessions: resource?.maxParallelSessions,
+          ready: readiness?.ready,
+        });
+  if (status && (last?.resourceId !== resourceId || !sameStatus(last.status, status))) setLast({ resourceId, status });
+  return status ?? (last?.resourceId === resourceId ? last.status : undefined);
+}
 
+const sameStatus = (a: ResourceStatus, b: ResourceStatus) =>
+  a.kind === b.kind && a.since === b.since && a.hasOwnSession === b.hasOwnSession;
+
+function deriveStatus({
+  active,
+  userId,
+  maintenance,
+  maxParallelSessions,
+  ready,
+}: {
+  active: ResourceUsageGetActiveSessionResponse;
+  userId: number | undefined;
+  maintenance: { startTime: unknown } | undefined;
+  maxParallelSessions: number | undefined;
+  ready: boolean | undefined;
+}): ResourceStatus {
   const sessions = active.usages ?? (active.usage ? [active.usage] : []);
-  const mine = sessions.find((usage) => !!user && usage.userId === user.id);
+  const mine = sessions.find((usage) => userId !== undefined && usage.userId === userId);
   const hasOwnSession = !!mine;
 
-  const maintenance = (maintenances?.data ?? []).find((entry) => isMaintenanceActive(entry, now));
   if (maintenance) return { kind: 'maintenance', since: String(maintenance.startTime), hasOwnSession };
 
   if (mine) return { kind: 'mine', since: sessionStartOf(mine), hasOwnSession };
 
-  const limit = active.maxParallelSessions ?? resource?.maxParallelSessions ?? 1;
+  const limit = active.maxParallelSessions ?? maxParallelSessions ?? 1;
   if ((active.activeSessionCount ?? sessions.length) >= limit && sessions.length > 0) {
     return { kind: 'inUse', since: sessionStartOf(sessions[0]), hasOwnSession };
   }
-  return { kind: readiness?.ready === false ? 'blocked' : 'available', hasOwnSession };
+  return { kind: ready === false ? 'blocked' : 'available', hasOwnSession };
 }

@@ -1,10 +1,17 @@
+import { useMemo } from 'react';
 import { useNetworkRestriction } from '../../../hooks/useNetworkRestriction';
 import { NetworkRestrictedHint } from '../../../components/networkRestriction/NetworkRestrictedHint';
 import { Button, Link } from '@heroui/react';
 import type { DashboardWidgetRenderProps } from '@attraccess/plugins-frontend-sdk';
 import { useQueryClient } from '@tanstack/react-query';
 import { SquareIcon } from 'lucide-react';
-import { ConfirmableButton, useTranslations } from '@attraccess/plugins-frontend-ui';
+import {
+  ConfirmableButton,
+  GrowRow,
+  SessionProgressBar,
+  useLeavingItems,
+  useTranslations,
+} from '@attraccess/plugins-frontend-ui';
 import { NetworkRestrictedAction } from '@attraccess/application-models';
 import {
   useGetAllResources,
@@ -41,7 +48,11 @@ function SessionRow({
   resource,
   size,
   isPreview,
-}: Readonly<{ resource: { id: number; name: string } } & DashboardWidgetRenderProps>) {
+  leaving,
+  entering,
+}: Readonly<
+  { resource: { id: number; name: string }; leaving: boolean; entering: boolean } & DashboardWidgetRenderProps
+>) {
   const { t } = useTranslations({ en, de });
   const { user } = useAuth();
   const queryClient = useQueryClient();
@@ -80,42 +91,52 @@ function SessionRow({
 
   const isIconOnly = size === 'small';
   return (
-    <li className="@container flex min-w-0 items-center gap-2" data-cy="dashboard-my-sessions-row">
-      <div className="flex min-w-0 flex-1 flex-col">
-        <Link
-          href={`/resources/${resource.id}`}
-          className="block min-w-0 max-w-full truncate text-sm font-medium leading-tight"
-        >
-          {resource.name}
-        </Link>
-        {ownSession && <SessionTimer startTime={sessionStartOf(ownSession)} variant="compact" />}
-      </div>
-      <ConfirmableButton
-        label={t('my-sessions.stop')}
-        status="warning"
-        confirm={{
-          title: t('my-sessions.confirmTitle'),
-          message: t('my-sessions.confirmDescription', { name: resource.name }),
-          confirmDataCy: 'dashboard-my-sessions-confirm',
-        }}
-        onConfirm={stop}
-        renderActivator={(open) => (
-          <Button
-            size="sm"
-            variant="danger-soft"
-            isIconOnly={isIconOnly}
-            className={isIconOnly ? 'shrink-0' : 'shrink-0 @max-[18rem]:px-2'}
-            aria-label={t('my-sessions.stopLabel', { name: resource.name })}
-            isDisabled={isRestricted(NetworkRestrictedAction.UsageEnd)}
-            onPress={isPreview ? undefined : open}
-            data-cy="dashboard-my-sessions-stop"
+    <GrowRow leaving={leaving} entering={entering} className="@container py-0.5" data-cy="dashboard-my-sessions-row">
+      <div className="flex min-w-0 items-center gap-2">
+        <div className="flex min-w-0 flex-1 flex-col">
+          <Link
+            href={`/resources/${resource.id}`}
+            className="block min-w-0 max-w-full truncate text-sm font-medium leading-tight"
           >
-            <SquareIcon className="w-4 h-4" />
-            {!isIconOnly && <span className="@max-[18rem]:sr-only">{t('my-sessions.stop')}</span>}
-          </Button>
-        )}
-      />
-    </li>
+            {resource.name}
+          </Link>
+          {ownSession && <SessionTimer startTime={sessionStartOf(ownSession)} variant="compact" />}
+          {ownSession?.autoEndAt && (
+            <SessionProgressBar
+              startedAt={sessionStartOf(ownSession)}
+              endsAt={ownSession.autoEndAt}
+              label={t('my-sessions.autoEndProgress', { name: resource.name })}
+              className="mt-1"
+            />
+          )}
+        </div>
+        <ConfirmableButton
+          label={t('my-sessions.stop')}
+          status="warning"
+          confirm={{
+            title: t('my-sessions.confirmTitle'),
+            message: t('my-sessions.confirmDescription', { name: resource.name }),
+            confirmDataCy: 'dashboard-my-sessions-confirm',
+          }}
+          onConfirm={stop}
+          renderActivator={(open) => (
+            <Button
+              size="sm"
+              variant="danger-soft"
+              isIconOnly={isIconOnly}
+              className={isIconOnly ? 'shrink-0' : 'shrink-0 @max-[18rem]:px-2'}
+              aria-label={t('my-sessions.stopLabel', { name: resource.name })}
+              isDisabled={isRestricted(NetworkRestrictedAction.UsageEnd)}
+              onPress={isPreview ? undefined : open}
+              data-cy="dashboard-my-sessions-stop"
+            >
+              <SquareIcon className="w-4 h-4" />
+              {!isIconOnly && <span className="@max-[18rem]:sr-only">{t('my-sessions.stop')}</span>}
+            </Button>
+          )}
+        />
+      </div>
+    </GrowRow>
   );
 }
 
@@ -126,10 +147,13 @@ function SessionRow({
 export function MySessionsWidget({ size, isPreview }: Readonly<DashboardWidgetRenderProps>) {
   const { t } = useTranslations({ en, de });
   const { data, isPending, isError } = useGetAllResources(MY_SESSIONS_QUERY);
+  const limit = itemsPerSize(size, SESSIONS_PER_SIZE);
+  const visible = useMemo(() => data?.data.slice(0, limit), [data, limit]);
+  const rows = useLeavingItems(visible, (resource) => resource.id);
 
   if (isPending) return <WidgetLoading />;
   if (isError || !data) return <WidgetError title={t('loadError')} />;
-  if (data.data.length === 0) {
+  if (data.data.length === 0 && rows.length === 0) {
     return (
       <div className="flex flex-col items-start gap-2">
         <WidgetEmpty>{t('my-sessions.empty')}</WidgetEmpty>
@@ -140,17 +164,25 @@ export function MySessionsWidget({ size, isPreview }: Readonly<DashboardWidgetRe
     );
   }
 
-  const shown = data.data.slice(0, itemsPerSize(size, SESSIONS_PER_SIZE));
   return (
     <div className="flex min-w-0 flex-col gap-1">
-      <WidgetList>
-        {shown.map((resource) => (
-          <SessionRow key={resource.id} resource={resource} size={size} isPreview={isPreview} />
+      <WidgetList tight>
+        {rows.map(({ key, item, leaving, entering }) => (
+          <SessionRow
+            key={key}
+            resource={item}
+            leaving={leaving}
+            entering={entering}
+            size={size}
+            isPreview={isPreview}
+          />
         ))}
       </WidgetList>
       <NetworkRestrictedHint actions={NetworkRestrictedAction.UsageEnd} />
       {/* A medium tile has room for its three rows only; its header links to the resources. */}
-      {size !== 'medium' && <MoreLink count={(data.total ?? data.data.length) - shown.length} href="/resources" />}
+      {size !== 'medium' && (
+        <MoreLink count={(data.total ?? data.data.length) - (visible?.length ?? 0)} href="/resources" />
+      )}
     </div>
   );
 }

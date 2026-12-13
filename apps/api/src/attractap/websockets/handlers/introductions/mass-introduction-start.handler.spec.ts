@@ -8,6 +8,7 @@ import { UsersService } from '../../../../users-and-auth/users/users.service';
 import { AttractapService } from '../../../attractap.service';
 import { AttractapEventType } from '../../websocket.types';
 import { ResourceActionGuard } from '../resource-action.guard';
+import { ResourceUsageService } from '../../../../resources/usage/sessions/resource-usage.service';
 import { CardSessionService } from '../ui/card-session.service';
 import { AttractapMassIntroductionStartHandler } from './mass-introduction-start.handler';
 import { ReaderIntroductionsService } from './reader-introductions.service';
@@ -28,6 +29,7 @@ describe('AttractapMassIntroductionStartHandler', () => {
       providers: [
         AttractapMassIntroductionStartHandler,
         ResourceActionGuard,
+        { provide: ResourceUsageService, useValue: {} },
         CardSessionService,
         {
           provide: AttractapService,

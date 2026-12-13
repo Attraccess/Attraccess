@@ -68,6 +68,7 @@ bool API::isFlowReply(const char *eventType)
     static constexpr const char *const TYPES[] = {
         "REQUEST_INTRODUCTION",    "INTRODUCTION_GRANT_CARD", "CONFIRM_INTRODUCTION_GRANT",
         "START_MASS_INTRODUCTION", "GET_DOCUMENTATION",       "GET_DOCUMENTATION_IMAGE",
+        "GET_RESOURCE_IMAGE",
     };
     for (const char *type : TYPES)
         if (strcmp(eventType, type) == 0) return true;
@@ -78,6 +79,7 @@ void API::onFlowReply(const char *eventType, JsonObjectConst payload)
 {
     if (strcmp(eventType, "GET_DOCUMENTATION") == 0) return this->onDocumentation(payload);
     if (strcmp(eventType, "GET_DOCUMENTATION_IMAGE") == 0) return this->onDocumentationImage(payload);
+    if (strcmp(eventType, "GET_RESOURCE_IMAGE") == 0) return this->onResourceImage(payload);
     if (!this->introductionReplyCallback) return;
 
     using Kind = IntroductionReply::Kind;

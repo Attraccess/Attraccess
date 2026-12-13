@@ -15,6 +15,8 @@ export function registerAttractapFormsHandlerFixture() {
 
   let mockResourceActionGuard: { validateResourceAction: jest.Mock };
 
+  let mockResourceUsageService: { getActiveSession: jest.Mock };
+
   let mockReaderImages: Record<string, jest.Mock>;
 
   function createMockSocket(overrides: any = {}): any {
@@ -52,6 +54,8 @@ export function registerAttractapFormsHandlerFixture() {
       validateResourceAction: jest.fn(),
     };
 
+    mockResourceUsageService = { getActiveSession: jest.fn().mockResolvedValue(null) };
+
     mockReaderImages = {
       supports: jest.fn().mockResolvedValue(false),
       adapt: jest.fn(async (_socket: unknown, forms: unknown[]) => ({ forms, blocked: false })),
@@ -65,6 +69,7 @@ export function registerAttractapFormsHandlerFixture() {
     (handler as any).attractapService = mockAttractapService;
     (handler as any).resourceFormsService = mockResourceFormsService;
     (handler as any).resourceActionGuard = mockResourceActionGuard;
+    (handler as any).resourceUsageService = mockResourceUsageService;
   });
   return {
     get handler() {
@@ -75,6 +80,9 @@ export function registerAttractapFormsHandlerFixture() {
     },
     get mockResourceFormsService() {
       return mockResourceFormsService;
+    },
+    get mockResourceUsageService() {
+      return mockResourceUsageService;
     },
     get mockReaderImages() {
       return mockReaderImages;

@@ -190,6 +190,20 @@ export class TypeOrmResourceStore implements ResourceStore {
     return rows.map((row) => Number(row.id));
   }
 
+  async permittedUserIds(resourceId: number, userIds: number[]): Promise<number[]> {
+    const ids = [...new Set(userIds)];
+    if (ids.length === 0) return [];
+    const rows: Array<{ id: number }> = await this.dataSource.query(
+      `SELECT "viewer"."id" AS "id"
+       FROM "resource" "resource"
+       CROSS JOIN unnest(CAST($2 AS integer[])) AS "viewer"("id")
+       WHERE "resource"."id" = $1 AND "resource"."deletedAt" IS NULL
+       AND ${permittedResourceSql('"resource"."id"', '"viewer"."id"')}`,
+      [resourceId, ids],
+    );
+    return rows.map((row) => Number(row.id));
+  }
+
   async count(): Promise<number> {
     return this.resources.count();
   }

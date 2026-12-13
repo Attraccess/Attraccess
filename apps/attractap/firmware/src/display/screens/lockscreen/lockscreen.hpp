@@ -68,11 +68,20 @@ private:
     bool multiSession = false;
     uint16_t occupancyActiveCount = 0;
     uint16_t occupancyLimit = 1;
+    // Every listed session, also of a machine for one person: the automatic stop comes with it.
     std::vector<API::ActiveSession> occupancySessions;
 
     // The reservation (or other plugin) status of the resource, shown in place of "Available". Only ever a
     // contribution built without a card session: the firmware drops row contributions when a card session ends.
     uint32_t resourceId = 0;
+    // The picture of the resource behind the screen, once downloaded (ATT-1574); the built-in background otherwise.
+    lv_obj_t *picture = nullptr;
+    lv_obj_t *pictureShades[4] = {};
+    uint32_t shownPictures = 0;
+    bool pictureShown = false;
+    void refreshPicture();
+    void showPicture(const lv_image_dsc_t *image);
+    void releasePicture();
     lv_obj_t *pluginStatus = nullptr;
     uint32_t pluginStamp = 0;
     uint32_t pluginPolledAt = 0;
@@ -87,6 +96,12 @@ private:
     void storeUsage(bool hasActiveUsage, const char *username, API::ResourceStatus status);
 
     void updateUsageInfo();
+    // The session that stops by itself within 15 minutes takes the place of the clock (lockscreenStopPanel.cpp).
+    uint32_t stoppingUsageId = 0; // 0 while none does
+    lv_obj_t *stopPanel = nullptr, *stopCountdown = nullptr, *stopClock = nullptr, *stopMaximum = nullptr, *cardPromptText = nullptr;
+    void createStopPanel();
+    const API::ActiveSession *stoppingSession() const;
+    void updateStopPanel();
     void initWallClock();
     void updateWallClock();
 };

@@ -12,6 +12,7 @@ std::vector<ManageTile> Application::manageTiles(const API::ResourceBrief &resou
   std::vector<ManageTile> tiles;
   this->addMaintenanceTiles(resource, tiles);
   this->addIntroductionTiles(resource, tiles);
+  this->addOtherSessionsTile(resource, tiles);
   return tiles;
 }
 
@@ -48,10 +49,6 @@ void Application::addMaintenanceTiles(const API::ResourceBrief &resource, std::v
   tiles.push_back(std::move(reports));
 }
 
-bool Application::selectedListIsPersonal() const {
-  return this->unlocked && this->cardAuthenticationData.username == this->resourceList.authenticatedUsername;
-}
-
 static bool maintains(const API::ResourceBrief *resource) {
   return resource && resource->maintenanceManagement.allowed && resource->maintenanceManagement.licensed;
 }
@@ -59,7 +56,7 @@ static bool maintains(const API::ResourceBrief *resource) {
 void Application::refreshManage() {
   ManagePage::setUser(this->cardAuthenticationData.displayName.empty() ? this->cardAuthenticationData.username
                                                                       : this->cardAuthenticationData.displayName);
-  const auto *resource = this->selectedListIsPersonal() ? this->selectedResourceBrief() : nullptr;
+  const auto *resource = this->listIsPersonal() ? this->selectedResourceBrief() : nullptr;
   auto tiles = resource ? this->manageTiles(*resource) : std::vector<ManageTile>();
   uint32_t count = 0;
   for (const auto &tile : tiles) count += tile.count;
@@ -84,7 +81,7 @@ void Application::refreshManage() {
 }
 
 void Application::openManage() {
-  const auto *resource = this->selectedListIsPersonal() ? this->selectedResourceBrief() : nullptr;
+  const auto *resource = this->listIsPersonal() ? this->selectedResourceBrief() : nullptr;
   auto tiles = resource ? this->manageTiles(*resource) : std::vector<ManageTile>();
   if (tiles.empty()) {
     if (Display::transientActive()) Display::returnFromTransient();
@@ -111,7 +108,7 @@ void Application::tickManage() {
   // Not answered, or answered with an error: without the faults one by one there is no button to clear them.
   if (this->manageDetails.resourceId != 0 && !this->manageDetails.loaded && now - this->manageDetails.requestedAt > MANAGE_REQUEST_TIMEOUT_MS) {
     this->manageDetails.requestId = 0;
-    const auto *resource = this->selectedListIsPersonal() ? this->selectedResourceBrief() : nullptr;
+    const auto *resource = this->listIsPersonal() ? this->selectedResourceBrief() : nullptr;
     if (resource) this->loadManageDetails(*resource);
   }
   if (Display::isActive(&Display::manageScreen) && now - this->manageTilesRefreshedAt > 1000) this->refreshManage();

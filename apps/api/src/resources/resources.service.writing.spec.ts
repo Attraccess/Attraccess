@@ -23,6 +23,7 @@ import { UpdateResourceDto } from './dtos/updateResource.dto';
 
 import { ResourceImageService } from './resourceImage.service';
 
+import { ResourceChangedEvent } from './events/resource-changed.event';
 import { ResourceSessionLimitChangedEvent } from './events/resource-session-limit-changed.event';
 
 import { ResourcesService } from './resources.service';
@@ -387,6 +388,41 @@ describe('ResourcesService', () => {
         }),
       );
     });
+
+    it.each([
+      ['uploaded', { imageFilename: null }, 'resource-1.png', false],
+      ['replaced', { imageFilename: 'old.png' }, 'new.png', false],
+      ['removed', { imageFilename: 'old.png' }, null, true],
+    ])(
+      'announces a picture that is %s, so connected readers get a new resource list',
+      async (_, before, after, remove) => {
+        const resource = createMockResource({ id: 1, ...before });
+        jest.spyOn(updateResourceScope.service, 'getResourceById').mockResolvedValue(resource);
+        updateResourceScope.mockResourceImageService.saveImage.mockResolvedValue(after);
+        updateResourceScope.resourceRepository.save.mockImplementation(async (value) => value as never);
+        const emit = (updateResourceScope.service as any).eventEmitter.emit as jest.Mock;
+        emit.mockClear();
+        updateResourceScope.mockResourceImageService.deleteImage.mockClear();
+
+        await updateResourceScope.service.updateResource(
+          1,
+          remove ? { deleteImage: true } : {},
+          remove ? undefined : ({} as never),
+        );
+
+        expect(emit).toHaveBeenCalledWith(ResourceChangedEvent.EVENT_NAME, new ResourceChangedEvent(1));
+        expect(updateResourceScope.mockResourceImageService.deleteImage).toHaveBeenCalledTimes(
+          before.imageFilename ? 1 : 0,
+        );
+        // The old picture (and its focus file) goes, never the new one.
+        if (before.imageFilename) {
+          expect(updateResourceScope.mockResourceImageService.deleteImage).toHaveBeenCalledWith(
+            1,
+            before.imageFilename,
+          );
+        }
+      },
+    );
 
     it('should throw ResourceNotFoundException if resource not found', async () => {
       const resourceId = 999;

@@ -1,0 +1,9 @@
+{
+  "title": "Heute",
+  "sessions": {
+    "one": "{{count}} Sitzung",
+    "many": "{{count}} Sitzungen"
+  },
+  "track": "Sitzungen heute",
+  "running": "läuft"
+}
