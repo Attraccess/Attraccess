@@ -598,15 +598,7 @@
       "unreachableTitle": "Das Gerät war nicht erreichbar",
       "unreachableText": "Es wurde nichts geändert. Ist das Gerät weg oder defekt, kannst du das Entfernen erzwingen.",
       "timeoutTitle": "Das Gerät hat das Entfernen nicht rechtzeitig bestätigt",
-      "timeoutText": "Der Ausgang ist ungewiss: Das Gerät kann die Fabric noch verlassen. Sieh noch einmal in der Geräteliste nach, bevor du das Entfernen erzwingst.",
-      "flows": {
-        "loading": "Es wird geprüft, welche Flows dieses Gerät verwenden…",
-        "usedBy": "Diese Flows verwenden das Gerät. Ohne es funktionieren sie nicht mehr richtig:",
-        "inResource": "{{flow}} ({{resource}})",
-        "none": "Kein Flow verwendet dieses Gerät.",
-        "failed": "Die Flows konnten nicht geprüft werden",
-        "failedText": "Attraccess konnte nicht feststellen, welche Flows dieses Gerät verwenden. Sie können es trotzdem entfernen."
-      }
+      "timeoutText": "Der Ausgang ist ungewiss: Das Gerät kann die Fabric noch verlassen. Sieh noch einmal in der Geräteliste nach, bevor du das Entfernen erzwingst."
     },
     "share": {
       "title": "Mit einem anderen Controller teilen",
@@ -1171,7 +1163,7 @@
     "backupHint": "Die Fabric liegt in der Attraccess-Datenbank. Sichere die Attraccess-Datenbank, um sie zu behalten.",
     "uninstall": {
       "title": "Das Löschen der Daten des Matter-Plugins zerstört die Fabric",
-      "text": "Das Deinstallieren behält die Daten des Plugins und damit die Fabric, außer Sie entscheiden sich, die Daten ebenfalls zu löschen. Das Löschen zerstört die Fabric: Jedes Gerät muss dann auf Werkseinstellungen zurückgesetzt werden, bevor es neu hinzugefügt werden kann, und das lässt sich nicht rückgängig machen.",
+      "text": "Das Deinstallieren behält die Daten des Plugins und damit die Fabric, außer du entscheidest dich, die Daten ebenfalls zu löschen. Das Löschen zerstört die Fabric: Jedes Gerät muss dann auf Werkseinstellungen zurückgesetzt werden, bevor es neu hinzugefügt werden kann, und das lässt sich nicht rückgängig machen.",
       "keeps": "Deaktivieren oder Aktualisieren des Plugins behält die Fabric."
     },
     "storage": {

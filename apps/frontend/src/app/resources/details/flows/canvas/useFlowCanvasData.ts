@@ -11,6 +11,7 @@ import {
 import { useTranslations, useTranslationState, type TFunction } from '@attraccess/plugins-frontend-ui';
 import { usePtrStore } from '../../../../../stores/ptr.store';
 import { useToastMessage } from '../../../../../components/toastProvider';
+import { getApiErrorCode } from '../../../../../utils/apiError';
 import { useFlowContext } from '../context/index';
 import { useFlowCanvasQuery, useFlowNodeSchemasQuery, useSaveFlowCanvas } from '../flowOwner';
 import { useFlowImportExport } from '../flowImportExport';
@@ -88,8 +89,15 @@ export function useFlowCanvasData({ onFileRejected }: { onFileRejected: (file: C
     isPending: isSaving,
   } = useSaveFlowCanvas(owner, {
     onError: (error) => {
-      // 400 from a global flow: some nodes do not support global flows. Name them instead of a generic error.
       const rejected = (error.body as { nodes?: Array<{ nodeId: string; nodeType: string }> } | undefined)?.nodes;
+      const code = getApiErrorCode(error);
+      const refusal = `saveRefused.${code}`;
+      if (code && tExists(refusal)) {
+        const nodeNames = [...new Set((rejected ?? []).map((node) => nodeTitle(node.nodeType)))].join(', ');
+        toast.error({ title: t('saveRefused.title'), description: t(refusal, { nodes: nodeNames }) });
+        return;
+      }
+      // 400 from a global flow: some nodes do not support global flows. Name them instead of a generic error.
       if (error.status === 400 && Array.isArray(rejected) && rejected.length > 0) {
         toast.error({
           title: t('global.saveUnsupportedNodes.title'),
@@ -143,13 +151,15 @@ export function useFlowCanvasData({ onFileRejected }: { onFileRejected: (file: C
     t,
   });
 
-  useEffect(() => {
-    if (originalFlowData) {
-      setNodes(originalFlowData.nodes);
-      setEdges(originalFlowData.edges);
-      setValidationErrors(originalFlowData.validationErrors ?? []);
-    }
+  /** Puts the saved flow back on the canvas. */
+  const resetCanvas = useCallback(() => {
+    setNodes(originalFlowData?.nodes ?? []);
+    setEdges(originalFlowData?.edges ?? []);
+    setValidationErrors(originalFlowData?.validationErrors ?? []);
   }, [originalFlowData, setNodes, setEdges, setValidationErrors]);
+  useEffect(() => {
+    if (originalFlowData) resetCanvas();
+  }, [originalFlowData, resetCanvas]);
 
   const flowHasChanged = useMemo(
     () =>
@@ -157,12 +167,17 @@ export function useFlowCanvasData({ onFileRejected }: { onFileRejected: (file: C
     [nodes, edges, originalFlowData?.nodes, originalFlowData?.edges],
   );
 
-  const save = useCallback(() => {
-    saveFlow({
-      nodes: nodes as ResourceFlowNodeDto[],
-      edges: connectedEdges(nodes, edges) as ResourceFlowEdgeDto[],
-    });
-  }, [nodes, edges, saveFlow]);
+  const save = useCallback(
+    ({ repairsStoppedFlow }: { repairsStoppedFlow: boolean }) => {
+      saveFlow({
+        nodes: nodes as ResourceFlowNodeDto[],
+        edges: connectedEdges(nodes, edges) as ResourceFlowEdgeDto[],
+        // The API refuses any other save of a stopped flow, so a canvas opened before the stop cannot end it.
+        ...(repairsStoppedFlow && { repairsStoppedFlow }),
+      });
+    },
+    [nodes, edges, saveFlow],
+  );
 
   return {
     originalFlowData,
@@ -174,6 +189,7 @@ export function useFlowCanvasData({ onFileRejected }: { onFileRejected: (file: C
     save,
     handleExport,
     handleImportClick,
+    resetCanvas,
     loadCanvas,
     importCanvas,
   };

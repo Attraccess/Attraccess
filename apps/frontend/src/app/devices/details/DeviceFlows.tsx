@@ -4,11 +4,10 @@ import {
   type DeviceFlowWithNodesDto,
   type DevicePartDto,
 } from '@attraccess/react-query-client';
+import { FlowLink, flowEditorPath } from '@attraccess/plugins-frontend-ui';
 import { WorkflowIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { FlatSection } from '../../../components/flatSection';
-import { flowEditorPath } from '../../resources/details/flows/flowOwner';
-import { FlowLink } from '../shared/FlowLink';
 import { useDetailsTranslations } from './useDetailsTranslations';
 import { usedThingName } from './usedThingName';
 

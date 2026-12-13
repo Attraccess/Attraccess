@@ -10,9 +10,12 @@
   "file": {
     "title": "This file was not imported",
     "description": "Attraccess cannot use the flow in this file as it is. The flow that is saved here was not changed. Repair the text below, then it can be shown on the canvas.",
-    "back": "Back to the flow"
+    "back": "Back to the flow",
+    "backTitle": "Drop the pasted text?",
+    "backMessage": "The text you pasted here is lost when you go back."
   },
   "loadError": "The stopped flow could not be loaded.",
+  "retry": "Try again",
   "problems": {
     "title": "Problems",
     "titleChecked": "Problems in the checked text",

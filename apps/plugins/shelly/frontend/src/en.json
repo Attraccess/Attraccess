@@ -26,15 +26,7 @@
     "bluetooth": "Set up over Bluetooth",
     "mqtt": "Configure MQTT",
     "identityUnknown": "Not available in flows yet: the device has not answered so far. Once it does, it can be used there.",
-    "addressUnknown": "Address unknown",
-    "flows": {
-      "loading": "Checking which flows use this device…",
-      "usedBy": "These flows use this device. They no longer work properly without it:",
-      "inResource": "{{flow}} ({{resource}})",
-      "none": "No flow uses this device.",
-      "failed": "The flows could not be checked",
-      "failedText": "Attraccess could not find out which flows use this device. You can still delete it."
-    }
+    "addressUnknown": "Address unknown"
   },
   "auth": {
     "none": "No auth",

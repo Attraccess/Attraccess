@@ -6,10 +6,16 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { FindDevicesPage } from './FindDevicesPage';
 
-const api = vi.hoisted(() => ({ servers: [] as object[], answer: {} as object, discover: vi.fn(), create: vi.fn() }));
+const api = vi.hoisted(() => ({
+  servers: [] as object[] | undefined,
+  retry: vi.fn(),
+  answer: {} as object,
+  discover: vi.fn(),
+  create: vi.fn(),
+}));
 vi.mock('@attraccess/react-query-client', async (original) => ({
   ...(await original<typeof import('@attraccess/react-query-client')>()),
-  useMqttServersGetAll: () => ({ data: api.servers }),
+  useMqttServersGetAll: () => ({ data: api.servers, isError: !api.servers, refetch: api.retry }),
   useCustomDevicesDiscover: () => ({ mutate: api.discover, ...api.answer }),
   useCustomDevicesCreateOne: () => ({ mutateAsync: api.create }),
 }));
@@ -88,6 +94,33 @@ it('adds the chosen devices and says which could not be added', async () => {
   );
   // What failed stays chosen for another try.
   expect(screen.getByRole('button', { name: 'Add 1 device' })).toBeInTheDocument();
+});
+
+it('names the place in the form, not the path, when a device is not accepted', async () => {
+  const source = { kind: 'mqtt', connectionId: 'mqtt', topic: 'a/#' };
+  const states = [{ key: 'power', name: 'Power', type: 'number', source }];
+  api.answer = {
+    data: {
+      devices: [found('Plug', { definition: { connections: [], states, events: [], actions: [] } })],
+      reason: null,
+    },
+    submittedAt: 1,
+  };
+  const message = 'Enter one topic without + and #.';
+  api.create.mockRejectedValue({
+    body: { code: 'CUSTOM_DEVICE_INVALID', issues: [{ path: 'states.0.source.topic', message }] },
+  });
+  show();
+  await userEvent.click(screen.getByRole('checkbox', { name: 'Add Plug' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Add 1 device' }));
+  expect(await screen.findByText(`Plug: States, Power, Topic: ${message}`)).toBeInTheDocument();
+});
+
+it('tries again when the servers could not be loaded', async () => {
+  api.servers = undefined;
+  show();
+  await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+  expect(api.retry).toHaveBeenCalledOnce();
 });
 
 it('says why there is nothing to choose from', () => {

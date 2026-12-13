@@ -1,5 +1,11 @@
 import { PluginApiError } from '@attraccess/plugins-frontend-sdk';
-import { ConfirmableButton, StandardDrawer, StatusAlert, useDateTimeFormatter } from '@attraccess/plugins-frontend-ui';
+import {
+  ConfirmableButton,
+  FlowsUsingDevice,
+  StandardDrawer,
+  StatusAlert,
+  useDateTimeFormatter,
+} from '@attraccess/plugins-frontend-ui';
 import { Button, Drawer } from '@heroui/react';
 import { useRef, useState } from 'react';
 import type { CommissioningSession } from '../api/client';
@@ -10,7 +16,6 @@ import { NetworkChangeDetails } from '../runtime/NetworkChangeDetails';
 import { RuntimeUpdateDetails } from '../runtime/RuntimeUpdateDetails';
 import { useRuntimeStatus } from '../runtime/useRuntimeStatus';
 import { CommissioningStatus } from './CommissioningStatus';
-import { FlowsUsingController } from './FlowsUsingController';
 import { RemovalDialogMessage, type RemovalDialogMessageHandle } from './RemovalDialogMessage';
 import { RemoveControllerMessage } from './RemoveControllerMessage';
 import type { TableRowData } from './controllersTableModel';
@@ -165,7 +170,7 @@ export function ControllerDetailsDrawer({
               message: (
                 <RemovalDialogMessage ref={forceMessage}>
                   <p>{t('remove.forceDescription', { name })}</p>
-                  <FlowsUsingController controllerId={controller.id} />
+                  <FlowsUsingDevice provider="wago" deviceId={String(controller.id)} />
                 </RemovalDialogMessage>
               ),
               confirmLabel: t('remove.force'),

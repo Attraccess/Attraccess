@@ -215,21 +215,6 @@ export interface AttraccessMqttServer {
 
 const hostApi = createPluginApiClient('/api');
 
-export interface FlowUsingDevice {
-  id: number;
-  name: string;
-  /** The resource the flow belongs to; null for a global flow. */
-  resourceName: string | null;
-}
-
-/** The flows that use a device, over all resources (host API). */
-export async function getFlowsUsingDevice(hardwareId: string): Promise<FlowUsingDevice[]> {
-  const { flows } = await hostApi.request<{ flows: FlowUsingDevice[] }>(
-    `/devices/shelly/${encodeURIComponent(hardwareId)}/flows`,
-  );
-  return flows;
-}
-
 export function listMqttServers(): Promise<AttraccessMqttServer[]> {
   return hostApi.request<AttraccessMqttServer[]>('/mqtt/servers');
 }

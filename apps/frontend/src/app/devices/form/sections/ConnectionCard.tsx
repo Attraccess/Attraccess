@@ -1,4 +1,4 @@
-import { useMqttServersGetAll } from '@attraccess/react-query-client';
+import { WithMqttServers } from '../../shared/WithMqttServers';
 import { HeadersEditor } from '../fields/HeadersEditor';
 import { MoreSettings } from '../fields/MoreSettings';
 import { SelectInput } from '../fields/SelectInput';
@@ -19,7 +19,6 @@ interface ConnectionCardProps {
 
 export function ConnectionCard({ index, connection, onChange }: Readonly<ConnectionCardProps>) {
   const { t } = useFormTranslations();
-  const { data: servers = [] } = useMqttServersGetAll();
   const nameOf = useConnectionNames();
   const path = `connections.${index}`;
   const isEmpty = connection.kind === 'mqtt' ? connection.serverId === null : connection.baseUrl === '';
@@ -32,14 +31,18 @@ export function ConnectionCard({ index, connection, onChange }: Readonly<Connect
       aside={<RemoveConnection connection={connection} />}
     >
       {connection.kind === 'mqtt' ? (
-        <SelectInput
-          path={`${path}.serverId`}
-          label={t('connections.server')}
-          description={t('connections.serverHint')}
-          value={connection.serverId === null ? undefined : String(connection.serverId)}
-          items={servers.map(({ id, name }) => ({ key: String(id), label: name }))}
-          onChange={(serverId) => onChange({ ...connection, serverId: Number(serverId) })}
-        />
+        <WithMqttServers>
+          {(items) => (
+            <SelectInput
+              path={`${path}.serverId`}
+              label={t('connections.server')}
+              description={t('connections.serverHint')}
+              value={connection.serverId === null ? undefined : String(connection.serverId)}
+              items={items}
+              onChange={(serverId) => onChange({ ...connection, serverId: Number(serverId) })}
+            />
+          )}
+        </WithMqttServers>
       ) : (
         <>
           <TextInput

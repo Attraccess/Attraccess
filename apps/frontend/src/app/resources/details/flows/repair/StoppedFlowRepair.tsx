@@ -1,5 +1,5 @@
 import { Spinner } from '@heroui/react';
-import { ConfirmableButton, StatusAlert, useFormatDateTime } from '@attraccess/plugins-frontend-ui';
+import { Button, ConfirmableButton, StatusAlert, useFormatDateTime } from '@attraccess/plugins-frontend-ui';
 import type { ApiError, StoppedFlowDto } from '@attraccess/react-query-client';
 import { useToastMessage } from '../../../../../components/toastProvider';
 import type { FlowOwner } from '../flowOwner';
@@ -12,19 +12,23 @@ interface Props {
   owner: FlowOwner;
   stopped: StoppedFlowDto;
   onShowOnCanvas: (checked: CheckedDocument) => void;
+  onHasPastedText: (hasText: boolean) => void;
+  onDiscarded: () => void;
 }
 
 /** The repair screen of a flow that an update stopped. */
-export function StoppedFlowRepair({ owner, stopped, onShowOnCanvas }: Readonly<Props>) {
+export function StoppedFlowRepair(props: Readonly<Props>) {
+  const { owner, stopped, onShowOnCanvas, onHasPastedText, onDiscarded } = props;
   const { t, tExists } = useFlowRepairTranslations();
   const toast = useToastMessage();
   const date = useFormatDateTime(stopped.stoppedAt);
-  const { data: repair, isError } = useFlowRepairQuery(owner, true);
+  const { data: repair, isError, isFetching, refetch } = useFlowRepairQuery(owner, true);
   const discard = useDiscardFlowRepair(owner);
 
   const onDiscard = async () => {
     try {
       await discard();
+      onDiscarded();
       toast.success({ title: t('discard.done') });
     } catch (error) {
       toast.apiError({ error: error as ApiError, t, tExists, baseTranslationKey: 'api' });
@@ -32,9 +36,40 @@ export function StoppedFlowRepair({ owner, stopped, onShowOnCanvas }: Readonly<P
     }
   };
 
+  const discardButton = (
+    <ConfirmableButton
+      label={t('discard.label')}
+      status="error"
+      buttonProps={{ variant: 'danger-soft' }}
+      confirm={{
+        title: t('discard.title'),
+        message: t('discard.message'),
+        confirmLabel: t('discard.confirm'),
+        cancelLabel: t('discard.cancel'),
+      }}
+      onConfirm={onDiscard}
+      data-cy="flow-repair-discard"
+    />
+  );
+
   if (!repair) {
     return isError ? (
-      <StatusAlert status="danger">{t('loadError')}</StatusAlert>
+      <StatusAlert status="danger">
+        <span className="flex flex-wrap items-center gap-2">
+          {t('loadError')}
+          <Button
+            size="sm"
+            variant="secondary"
+            onPress={() => void refetch()}
+            isPending={isFetching}
+            data-cy="flow-repair-retry"
+          >
+            {t('retry')}
+          </Button>
+          {/* Trying again never helps when the key of the server has changed. */}
+          {discardButton}
+        </span>
+      </StatusAlert>
     ) : (
       <div className="flex items-center justify-center p-8">
         <Spinner size="lg" />
@@ -52,22 +87,9 @@ export function StoppedFlowRepair({ owner, stopped, onShowOnCanvas }: Readonly<P
           {count > 0 ? t('stopped.description', { date, count }) : t('stopped.noProblems', { date })}
         </StatusAlert>
       }
-      actions={
-        <ConfirmableButton
-          label={t('discard.label')}
-          status="error"
-          buttonProps={{ variant: 'danger-soft' }}
-          confirm={{
-            title: t('discard.title'),
-            message: t('discard.message'),
-            confirmLabel: t('discard.confirm'),
-            cancelLabel: t('discard.cancel'),
-          }}
-          onConfirm={onDiscard}
-          data-cy="flow-repair-discard"
-        />
-      }
+      actions={discardButton}
       onShowOnCanvas={onShowOnCanvas}
+      onHasPastedText={onHasPastedText}
     />
   );
 }

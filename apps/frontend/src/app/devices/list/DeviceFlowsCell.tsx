@@ -1,5 +1,5 @@
 import type { DeviceFlowDto } from '@attraccess/react-query-client';
-import { FlowLink } from '../shared/FlowLink';
+import { FlowLink } from '@attraccess/plugins-frontend-ui';
 import { useListTranslations } from './useListTranslations';
 
 const MOST_SHOWN = 2;

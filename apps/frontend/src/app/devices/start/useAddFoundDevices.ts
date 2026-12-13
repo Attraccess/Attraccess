@@ -1,7 +1,9 @@
 import { useCustomDevicesCreateOne, type ApiError, type DiscoveredDeviceDto } from '@attraccess/react-query-client';
 import { useState } from 'react';
 import { getApiErrorMessage } from '../../../utils/apiError';
-import { issuesOf, issueText } from '../form/issues';
+import { issuePlace, type NamedItems } from '../form/issuePlace';
+import { issuesOf, issueText, type DeviceIssue } from '../form/issues';
+import { useFormTranslations } from '../form/useFormTranslations';
 import { useRefreshDevices } from '../shared/useRefreshDevices';
 
 export interface AddedDevice {
@@ -15,18 +17,20 @@ interface FailedDevice {
   reason: string;
 }
 
-function reasonOf(error: unknown, language: 'en' | 'de'): string {
-  const issues = issuesOf(error);
-  if (!issues) return getApiErrorMessage(error as ApiError | Error);
-  return issues.map((issue) => `${issue.path}: ${issueText(issue, language)}`).join(', ');
-}
-
 /** Makes ordinary self-defined devices out of found ones, one after the other. One that fails stops no other. */
-export function useAddFoundDevices(language: 'en' | 'de') {
+export function useAddFoundDevices() {
+  const { t, language } = useFormTranslations();
   const refresh = useRefreshDevices();
   const { mutateAsync } = useCustomDevicesCreateOne();
   const [isAdding, setIsAdding] = useState(false);
   const [failed, setFailed] = useState<readonly FailedDevice[]>([]);
+
+  const issuesText = (issues: readonly DeviceIssue[], definition: NamedItems) =>
+    issues
+      .map((issue) =>
+        t('issues.item', { place: issuePlace(issue.path, definition, t), message: issueText(issue, language) }),
+      )
+      .join(' · ');
 
   const add = async (devices: readonly DiscoveredDeviceDto[]): Promise<AddedDevice[]> => {
     setIsAdding(true);
@@ -39,7 +43,11 @@ export function useAddFoundDevices(language: 'en' | 'de') {
         const { id } = await mutateAsync({ body: { name, definition } });
         added.push({ discoveryId, id, name });
       } catch (error) {
-        failures.push({ name, reason: reasonOf(error, language) });
+        const issues = issuesOf(error);
+        const reason = issues
+          ? issuesText(issues, definition as unknown as NamedItems)
+          : getApiErrorMessage(error as ApiError | Error);
+        failures.push({ name, reason });
       }
     }
     setFailed(failures);

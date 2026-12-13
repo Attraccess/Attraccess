@@ -41,18 +41,11 @@
   "unavailableBecause": "Not available: {{reason}}",
   "lastKnown": "last known: {{value}}",
   "lastKnownAt": "last known: {{value}} ({{time}})",
-  "flows": {
-    "loading": "Checking which flows use it…",
-    "usedBy": {
-      "one": "One flow uses it. It no longer works properly without it:",
-      "many": "{{count}} flows use it. They no longer work properly without it:"
-    },
-    "none": "No flow uses it.",
-    "failed": "The flows could not be checked",
-    "failedText": "Attraccess could not find out which flows use it. You can still continue.",
-    "inResource": "{{flow}} ({{resource}})",
-    "switchedOff": "switched off",
-    "stopped": "stopped until it is repaired"
+  "servers": {
+    "none": "There is no MQTT server yet.",
+    "add": "Add an MQTT server",
+    "failed": "The MQTT servers could not be loaded",
+    "retry": "Try again"
   },
   "delete": {
     "title": "Delete {{name}}?",

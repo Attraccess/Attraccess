@@ -8,9 +8,9 @@ import { useStartTranslations } from './useStartTranslations';
 
 /** What the search found. The administrator picks; nothing is added by itself. */
 export function FoundDevices({ devices }: Readonly<{ devices: readonly DiscoveredDeviceDto[] }>) {
-  const { t, language } = useStartTranslations();
+  const { t } = useStartTranslations();
   const toast = useToastMessage();
-  const { add, isAdding, failed } = useAddFoundDevices(language);
+  const { add, isAdding, failed } = useAddFoundDevices();
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [added, setAdded] = useState<readonly AddedDevice[]>([]);
 

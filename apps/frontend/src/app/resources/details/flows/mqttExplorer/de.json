@@ -26,6 +26,15 @@
     "unit": "Einheit (optional)",
     "node": "Knoten",
     "newNode": "Neuen Knoten hinzufügen",
+    "settingsStay": "Die übrigen Einstellungen des Knotens bleiben, wie sie sind.",
+    "reset": {
+      "title": "Einige Einstellungen des Knotens passen nicht",
+      "startWhen": "Die Startbedingung passt nicht zu dieser Art von Wert. Der Flow startet dann bei jeder Änderung.",
+      "minimumChange": "Eine Mindeständerung gibt es nur bei Zahlen. Sie wird entfernt.",
+      "filters": "Dieses Ereignis hat keine Filter. Der Flow startet dann bei jeder Nachricht.",
+      "readFrom": "Ein Topic lässt sich nicht nach seinem Wert fragen. Der Knoten nutzt dann die letzte Nachricht.",
+      "others": "Alle anderen Einstellungen bleiben, wie sie sind."
+    },
     "submit": "Topic nutzen",
     "cancel": "Abbrechen",
     "done": "Topic zum Gerät hinzugefügt",

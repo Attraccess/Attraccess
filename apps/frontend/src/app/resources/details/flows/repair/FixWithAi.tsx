@@ -2,7 +2,7 @@ import { Description, Label, TextArea, TextField } from '@heroui/react';
 import { CopyIcon, SparklesIcon } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@attraccess/plugins-frontend-ui';
-import type { ApiError, FlowRepairProblemDto } from '@attraccess/react-query-client';
+import type { ApiError, FlowRepairProblemDto, FlowRepairPromptRequestDto } from '@attraccess/react-query-client';
 import { useToastMessage } from '../../../../../components/toastProvider';
 import { useCopyToClipboard } from '../../../../../hooks/useCopyToClipboard';
 import type { FlowOwner } from '../flowOwner';
@@ -15,6 +15,9 @@ interface Props {
   problems: FlowRepairProblemDto[];
 }
 
+const isSameRequest = (a: FlowRepairPromptRequestDto, b: FlowRepairPromptRequestDto) =>
+  a.document === b.document && a.problems === b.problems && a.description === b.description;
+
 /** Writes the request with which any AI chat can repair the flow. The user copies it; nothing is sent. */
 export function FixWithAi({ owner, document, problems }: Readonly<Props>) {
   const { t, tExists } = useFlowRepairTranslations();
@@ -22,13 +25,17 @@ export function FixWithAi({ owner, document, problems }: Readonly<Props>) {
   const copy = useCopyToClipboard({ title: t('copyFailed.title'), description: t('copyFailed.description') });
   const createPrompt = useCreateFlowRepairPrompt(owner);
   const [description, setDescription] = useState('');
-  const [prompt, setPrompt] = useState('');
+  const [written, setWritten] = useState<{ prompt: string; request: FlowRepairPromptRequestDto } | null>(null);
   const [isPending, setIsPending] = useState(false);
+
+  const request = { document, problems, description: description.trim() || undefined };
+  // A request for another document, other problems or another description must not be copied any more.
+  const prompt = written && isSameRequest(written.request, request) ? written.prompt : '';
 
   const create = async () => {
     setIsPending(true);
     try {
-      setPrompt(await createPrompt({ document, problems, description: description.trim() || undefined }));
+      setWritten({ prompt: await createPrompt(request), request });
     } catch (error) {
       toast.apiError({ error: error as ApiError, t, tExists, baseTranslationKey: 'api' });
     } finally {

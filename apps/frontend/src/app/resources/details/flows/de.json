@@ -33,6 +33,12 @@
       "unknown": "Die Datei konnte nicht importiert werden."
     }
   },
+  "saveRefused": {
+    "title": "Flow nicht gespeichert",
+    "FLOW_STOPPED": "Ein Update hat diesen Flow gestoppt. Lade die Seite neu, um ihn zu reparieren. Es wurde nichts gespeichert, der alte Inhalt ist also noch da.",
+    "FLOW_NODES_REPLACED": "Diese Knoten gibt es nicht mehr: {{nodes}}. Ein Update hat den gespeicherten Flow umgewandelt. Lade die Seite neu, um ihn zu sehen.",
+    "FLOW_NODES_UNKNOWN": "Diese Knoten sind hier unbekannt: {{nodes}}. Installiere ihr Plugin oder entferne sie und speichere dann erneut."
+  },
   "global": {
     "saveUnsupportedNodes": {
       "title": "Flow nicht gespeichert",

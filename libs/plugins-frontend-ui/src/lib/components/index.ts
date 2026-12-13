@@ -26,4 +26,5 @@ export * from './table-row-actions';
 export * from './data-table';
 export * from './attraccess-user/getUserInitials';
 export * from './help-popover';
+export * from './flows-using-device';
 export * from './qr-scanner';

@@ -16,6 +16,8 @@ export function FlowEditorContent({ stopped }: Readonly<{ stopped: StoppedFlowDt
   const [rejectedFile, setRejectedFile] = useState<CheckedDocument | null>(null);
   // A stopped flow shows its canvas once a repaired version is on it. Saving that version ends the stop.
   const [repaired, setRepaired] = useState<FlowDocumentCanvasDto | null>(null);
+  const [hasRepairText, setHasRepairText] = useState(false);
+  const [hasFileText, setHasFileText] = useState(false);
   const data = useFlowCanvasData({ onFileRejected: setRejectedFile });
 
   const isStopped = stopped !== null;
@@ -33,35 +35,43 @@ export function FlowEditorContent({ stopped }: Readonly<{ stopped: StoppedFlowDt
     setRepaired(canvas);
   };
 
-  const guard = <FlowUnsavedChangesGuard isDirty={data.flowHasChanged} />;
-  if (rejectedFile) {
-    return (
-      <>
-        {guard}
-        <RejectedFileRepair
-          owner={owner}
-          file={rejectedFile}
-          onClose={() => setRejectedFile(null)}
-          onShowOnCanvas={showRepairedFile}
-        />
-      </>
-    );
-  }
+  const backToRepair = () => {
+    data.resetCanvas();
+    setRepaired(null);
+  };
 
+  // Pasted text whose version is on the canvas is covered by the changes there.
+  const hasUnsavedText = hasFileText || (hasRepairText && repaired === null);
   const hasEdits =
     repaired !== null && (nodesHaveChanged(repaired.nodes, nodes) || edgesHaveChanged(repaired.edges, edges));
   return (
     <>
-      {guard}
+      <FlowUnsavedChangesGuard isDirty={data.flowHasChanged || hasUnsavedText} />
       {stopped && (
-        // Stays while the canvas is shown: the way back leads to the text as it was pasted.
-        <div className="h-full" hidden={repaired !== null}>
-          <StoppedFlowRepair owner={owner} stopped={stopped} onShowOnCanvas={showRepairedFlow} />
+        // Stays while the canvas or a rejected file is shown: the way back leads to the text as it was pasted.
+        <div className="h-full" hidden={repaired !== null || rejectedFile !== null}>
+          <StoppedFlowRepair
+            owner={owner}
+            stopped={stopped}
+            onShowOnCanvas={showRepairedFlow}
+            onHasPastedText={setHasRepairText}
+            onDiscarded={data.resetCanvas}
+          />
         </div>
       )}
-      {(!stopped || repaired) && (
+      {rejectedFile && (
+        <RejectedFileRepair
+          owner={owner}
+          file={rejectedFile}
+          hasPastedText={hasFileText}
+          onClose={() => setRejectedFile(null)}
+          onShowOnCanvas={showRepairedFile}
+          onHasPastedText={setHasFileText}
+        />
+      )}
+      {!rejectedFile && (!stopped || repaired) && (
         <div className="flex h-full flex-col gap-2">
-          {stopped && <UnsavedRepairBanner hasEdits={hasEdits} onBack={() => setRepaired(null)} />}
+          {stopped && <UnsavedRepairBanner hasEdits={hasEdits} onBack={backToRepair} />}
           <div className="min-h-0 flex-1">
             <FlowEditorCanvas
               savedNodes={data.originalFlowData?.nodes}
@@ -70,7 +80,7 @@ export function FlowEditorContent({ stopped }: Readonly<{ stopped: StoppedFlowDt
               saveFailed={data.saveFailed}
               isSaving={data.isSaving}
               canSave={data.flowHasChanged || isStopped}
-              onSave={data.save}
+              onSave={() => data.save({ repairsStoppedFlow: isStopped && repaired !== null })}
               onExport={data.handleExport}
               onImport={data.handleImportClick}
             />

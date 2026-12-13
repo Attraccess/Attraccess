@@ -33,6 +33,12 @@
       "unknown": "The file couldn't be imported."
     }
   },
+  "saveRefused": {
+    "title": "Flow not saved",
+    "FLOW_STOPPED": "An update stopped this flow. Reload the page to repair it. Nothing was saved, so what the flow held is still there.",
+    "FLOW_NODES_REPLACED": "These nodes no longer exist: {{nodes}}. An update has converted the saved flow. Reload the page to see it.",
+    "FLOW_NODES_UNKNOWN": "These nodes are unknown here: {{nodes}}. Install their plugin or remove them, then save again."
+  },
   "global": {
     "saveUnsupportedNodes": {
       "title": "Flow not saved",

@@ -1,5 +1,5 @@
 import { Description, Label, TextArea, TextField } from '@heroui/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button, StatusAlert } from '@attraccess/plugins-frontend-ui';
 import type { ApiError } from '@attraccess/react-query-client';
 import { useToastMessage } from '../../../../../components/toastProvider';
@@ -14,15 +14,23 @@ interface Props {
   checked: CheckedDocument | null;
   onChecked: (checked: CheckedDocument | null) => void;
   onShowOnCanvas: (checked: CheckedDocument) => void;
+  /** Whether there is pasted text that leaving the page would lose. */
+  onHasText: (hasText: boolean) => void;
 }
 
 /** Takes the repaired text. A flow without problems goes to the canvas, any other shows what is still wrong. */
-export function PasteRepairedFlow({ owner, checked, onChecked, onShowOnCanvas }: Readonly<Props>) {
+export function PasteRepairedFlow({ owner, checked, onChecked, onShowOnCanvas, onHasText }: Readonly<Props>) {
   const { t, tExists } = useFlowRepairTranslations();
   const toast = useToastMessage();
   const checkDocument = useCheckFlowDocument(owner);
   const [text, setText] = useState('');
   const [isPending, setIsPending] = useState(false);
+
+  const hasText = text.trim() !== '';
+  useEffect(() => {
+    onHasText(hasText);
+    return () => onHasText(false);
+  }, [hasText, onHasText]);
 
   const check = async () => {
     setIsPending(true);
@@ -56,7 +64,7 @@ export function PasteRepairedFlow({ owner, checked, onChecked, onShowOnCanvas }:
           variant="primary"
           onPress={check}
           isPending={isPending}
-          isDisabled={text.trim() === ''}
+          isDisabled={!hasText}
           data-cy="flow-repair-check"
         >
           {t('paste.check')}

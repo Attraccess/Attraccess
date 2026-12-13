@@ -5,6 +5,7 @@ import { DeviceFormProvider } from './DeviceFormProvider';
 import { IssueSummary } from './IssueSummary';
 import type { DeviceIssue } from './issues';
 import type { DeviceDraft } from './model/draft';
+import { EMPTY_DRAFT } from './model/newItems';
 import { ActionsSection } from './sections/ActionsSection';
 import { ConnectionsSection } from './sections/ConnectionsSection';
 import { DeviceSection } from './sections/DeviceSection';
@@ -29,6 +30,9 @@ export function DeviceForm({ initialDraft, deviceId, backTo }: Readonly<DeviceFo
   const [draft, setDraft] = useState(initial);
   const [issues, setIssues] = useState<readonly DeviceIssue[]>([]);
   const { save, isSaving, isSaved } = useSaveDevice(deviceId, setIssues);
+
+  // A new device that a template filled in is not saved anywhere either.
+  const isPrefilled = deviceId === undefined && initial !== EMPTY_DRAFT;
 
   return (
     <div data-cy="device-form">
@@ -62,7 +66,7 @@ export function DeviceForm({ initialDraft, deviceId, backTo }: Readonly<DeviceFo
           </div>
         </div>
       </DeviceFormProvider>
-      <UnsavedChangesGuard isDirty={draft !== initial && !isSaved} />
+      <UnsavedChangesGuard isDirty={(isPrefilled || draft !== initial) && !isSaved} />
     </div>
   );
 }

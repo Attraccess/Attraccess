@@ -19,8 +19,6 @@
     "title": "Find devices",
     "subtitle": "Looks on an MQTT server for devices that announce themselves the way Home Assistant expects it.",
     "server": "MQTT server",
-    "noServers": "There is no MQTT server yet.",
-    "addServer": "Add an MQTT server",
     "prefix": "Topic prefix",
     "prefixHint": "Only change it if you changed it in the devices too.",
     "prefixInvalid": "Enter a topic without + and #, and without / at the start or end.",

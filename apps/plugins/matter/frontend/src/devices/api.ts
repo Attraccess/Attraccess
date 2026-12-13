@@ -1,6 +1,5 @@
 // The device REST API (`/api/matter/nodes`). Everything is read live from the sidecar; devices are addressed by node ID
 // and endpoint number. The shapes are the shared ones of the backend.
-import { createPluginApiClient } from '@attraccess/plugins-frontend-sdk';
 import { matterRequest } from '../matterApi';
 import type {
   DeviceOverviewView,
@@ -50,19 +49,6 @@ export const getNodeHistory = (nodeId: string, cursor?: string) =>
   );
 export const getEndpointState = (nodeId: string, endpointId: number) =>
   matterRequest<EndpointStateView>('GET', `${endpointPath(nodeId, endpointId)}/state`);
-
-/** A flow that uses a device, as Attraccess lists it. */
-export interface FlowUsingDevice {
-  id: number;
-  name: string;
-  /** The resource the flow belongs to; null for a global flow. */
-  resourceName: string | null;
-}
-
-const hostApiClient = createPluginApiClient('/api');
-export const getFlowsUsingDevice = async (nodeId: string): Promise<FlowUsingDevice[]> =>
-  (await hostApiClient.request<{ flows: FlowUsingDevice[] }>(`/devices/matter/${encodeURIComponent(nodeId)}/flows`))
-    .flows;
 
 /** Writes the device's own name (NodeLabel); endpoint 0 is the device itself, empty text clears it. */
 export const writeLabel = (nodeId: string, endpointId: number, label: string) =>

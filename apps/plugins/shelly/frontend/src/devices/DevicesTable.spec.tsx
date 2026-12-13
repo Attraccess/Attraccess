@@ -5,14 +5,14 @@ import type { ComponentProps } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { getFlowsUsingDevice, reprobeDevice, type FirmwareOverviewEntry, type ShellyDevice } from '../api';
+import { reprobeDevice, type FirmwareOverviewEntry, type ShellyDevice } from '../api';
 import { DevicesTable } from './DevicesTable';
 
 vi.mock('../api', async (original) => ({
   ...(await original<typeof import('../api')>()),
   reprobeDevice: vi.fn(),
-  getFlowsUsingDevice: vi.fn(),
 }));
+vi.mock('@attraccess/react-query-client', () => ({ useDevicesGetFlows: () => ({ data: { flows: [] } }) }));
 
 // Vitest runs without globals here, so testing-library's auto-cleanup is off.
 afterEach(() => {
@@ -161,7 +161,6 @@ describe('DevicesTable', () => {
     const user = userEvent.setup();
     const actions = handlers();
     vi.mocked(reprobeDevice).mockResolvedValue(baseDevice);
-    vi.mocked(getFlowsUsingDevice).mockResolvedValue([]);
     renderTable({ devices: [baseDevice], actions });
 
     const chooseFromMenu = async (name: RegExp) => {

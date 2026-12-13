@@ -1,9 +1,8 @@
 import { CUSTOM_DEVICE_PROVIDER } from '@attraccess/application-models';
 import { useCustomDevicesDeleteOne, type ApiError } from '@attraccess/react-query-client';
-import type { ConfirmableConfirmOptions } from '@attraccess/plugins-frontend-ui';
+import { FlowsUsingDevice, type ConfirmableConfirmOptions } from '@attraccess/plugins-frontend-ui';
 import { useToastMessage } from '../../../components/toastProvider';
 import { getApiErrorMessage } from '../../../utils/apiError';
-import { FlowsUsingDevice } from './FlowsUsingDevice';
 import { useRefreshDevices } from './useRefreshDevices';
 import { useSharedTranslations } from './useSharedTranslations';
 

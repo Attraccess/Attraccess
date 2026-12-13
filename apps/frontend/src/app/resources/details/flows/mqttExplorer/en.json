@@ -26,6 +26,15 @@
     "unit": "Unit (optional)",
     "node": "Node",
     "newNode": "Add a new node",
+    "settingsStay": "The other settings of the node stay as they are.",
+    "reset": {
+      "title": "Some settings of the node do not fit",
+      "startWhen": "The start condition does not fit this type. The flow will start on any change.",
+      "minimumChange": "Only numbers have a minimum change. It is removed.",
+      "filters": "This event has no filters. The flow will start on every message.",
+      "readFrom": "A topic cannot be asked for its value. The node will use the last message.",
+      "others": "All other settings stay as they are."
+    },
     "submit": "Use topic",
     "cancel": "Cancel",
     "done": "Topic added to the device",

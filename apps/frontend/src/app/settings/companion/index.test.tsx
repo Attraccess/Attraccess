@@ -136,7 +136,7 @@ it('confirms removal, reports failures and ignores invalid version strings', asy
   await userEvent.click(screen.getByRole('menuitem', { name: 'devices.actions.delete' }));
   expect(within(await screen.findByRole('alertdialog')).getByText('Delete Old PC')).toBeTruthy();
   expect(state.askFlows).toHaveBeenCalledWith({ provider: 'companion', deviceId: '3' });
-  expect(screen.getByRole('link', { name: 'flows.inResource' })).toHaveAttribute('href', '/resources/2/flows/5');
+  expect(screen.getByRole('link', { name: 'Lock up (Laser)' })).toHaveAttribute('href', '/resources/2/flows/5');
   await userEvent.click(screen.getByRole('button', { name: 'deleteConfirm.confirm' }));
   expect(state.remove).toHaveBeenCalledWith({ path: { id: 3 } });
   act(() => state.deleteOptions.onError());

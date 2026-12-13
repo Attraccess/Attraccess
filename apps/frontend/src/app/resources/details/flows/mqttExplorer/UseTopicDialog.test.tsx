@@ -124,6 +124,37 @@ describe('UseTopicDialog', () => {
     expect(state.addStartNode).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['number', [], { startWhen: 'above', limit: 100, hysteresis: 5 }],
+    ['text', [/start on any change/], {}],
+  ])('keeps the settings that fit a state of the type %s and names the others', async (type, notices, condition) => {
+    state.devices = [lamp];
+    const others = { minimumInterval: 60, checkCurrent: true, label: 'meter' };
+    const data = { provider: 'shelly', deviceId: 'plug', part: 'switch:0', state: 'power', ...others };
+    const start = { startWhen: 'above', limit: 100, hysteresis: 5 };
+    state.nodes = [{ id: 'n1', type: 'input.device.state-changed', data: { ...data, ...start } }];
+    const user = show(type === 'number' ? '120' : 'running');
+    await user.click(screen.getByRole('button', { name: /New device Device/ }));
+    await user.click(screen.getByRole('option', { name: 'Lamp' }));
+    await user.click(screen.getByRole('radio', { name: 'State' }));
+    expect(screen.queryByText(/settings of the node/)).toBeNull();
+    await user.click(screen.getByRole('button', { name: /Add a new node/ }));
+    await user.click(screen.getByRole('option', { name: /meter/ }));
+    for (const notice of notices) expect(screen.getByText(notice)).toBeInTheDocument();
+    if (notices.length === 0) expect(screen.getByText(/settings of the node stay/)).toBeInTheDocument();
+    await user.click(submit());
+
+    await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
+    expect(state.updateNodeData).toHaveBeenCalledWith('n1', {
+      ...others,
+      ...condition,
+      provider: 'custom',
+      deviceId: 'lamp',
+      part: 'main',
+      state: 'lamp',
+    });
+  });
+
   it('stays open and shows why when the device cannot be saved', async () => {
     state.devices = [lamp];
     state.update.mockRejectedValueOnce(new Error('forbidden'));

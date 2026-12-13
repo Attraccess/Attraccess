@@ -13,7 +13,6 @@ import {
   type ResourceFlowNodeSchemaDto,
 } from '@attraccess/react-query-client';
 import {
-  findUnsupportedNodeTypes,
   flowOwnerKey,
   flowScopeOf,
   refreshFlowCanvas,
@@ -58,18 +57,6 @@ describe('flow owner', () => {
     expect(schemaSupportsOwner(schema(true, ['global']), resource)).toBe(false);
     expect(schemaSupportsOwner(schema(false, ['resource', 'global']), resource)).toBe(false);
     expect(schemaSupportsOwner(schema(false, ['resource', 'global']), global)).toBe(true);
-  });
-
-  it('finds imported nodes the owner cannot hold, using the catalogue rules', () => {
-    const schemas = [
-      { ...schema(true, ['resource']), type: 'resource-only' },
-      { ...schema(false, ['resource', 'global']), type: 'not-for-this-resource' },
-      { ...schema(true, ['resource', 'global']), type: 'both' },
-    ] as ResourceFlowNodeSchemaDto[];
-    const nodes = [{ type: 'resource-only' }, { type: 'not-for-this-resource' }, { type: 'both' }, { type: 'unknown' }];
-
-    expect(findUnsupportedNodeTypes(nodes, schemas, resource)).toEqual(['not-for-this-resource', 'unknown']);
-    expect(findUnsupportedNodeTypes(nodes, schemas, global)).toEqual(['resource-only', 'unknown']);
   });
 });
 

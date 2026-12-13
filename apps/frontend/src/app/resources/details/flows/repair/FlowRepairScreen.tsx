@@ -17,10 +17,12 @@ interface Props {
   /** What can be done besides repairing. */
   actions: ReactNode;
   onShowOnCanvas: (checked: CheckedDocument) => void;
+  onHasPastedText: (hasText: boolean) => void;
 }
 
 /** Shown instead of the canvas for a flow that cannot run: what is wrong, its JSON, and the ways to repair it. */
-export function FlowRepairScreen({ owner, source, notice, actions, onShowOnCanvas }: Readonly<Props>) {
+export function FlowRepairScreen(props: Readonly<Props>) {
+  const { owner, source, notice, actions, onShowOnCanvas, onHasPastedText } = props;
   const { t } = useFlowRepairTranslations();
   const [pasted, setPasted] = useState<CheckedDocument | null>(null);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
@@ -50,6 +52,7 @@ export function FlowRepairScreen({ owner, source, notice, actions, onShowOnCanva
             setSelectedNodeId(null);
           }}
           onShowOnCanvas={onShowOnCanvas}
+          onHasText={onHasPastedText}
         />
       </div>
     </div>

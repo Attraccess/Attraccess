@@ -83,7 +83,7 @@ vi.mock('@attraccess/ui', () => ({ useAppTheme: () => ({ resolvedTheme: 'light' 
 vi.mock('../../../../stores/ptr.store', () => ({ usePtrStore: () => ({ setPullToRefreshIsEnabled: state.refresh }) }));
 vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: state.invalidate }) }));
 vi.mock('../../../../components/toastProvider', () => ({
-  useToastMessage: () => ({ apiError: state.error, success: vi.fn(), warning: vi.fn() }),
+  useToastMessage: () => ({ error: state.error, apiError: state.error, success: vi.fn(), warning: vi.fn() }),
 }));
 vi.mock('@attraccess/react-query-client', () => ({
   useGetResourceFlow: () => ({ data: { id: 3, name: 'Main flow' } }),
@@ -206,8 +206,16 @@ vi.mock('./logViewer', () => ({
 }));
 vi.mock('./repair/flowRepairApi', () => ({ useCheckFlowDocument: () => vi.fn() }));
 vi.mock('./repair/StoppedFlowRepair', () => ({
-  StoppedFlowRepair: ({ onShowOnCanvas }: { onShowOnCanvas: (file: object) => void }) => (
-    <button onClick={() => onShowOnCanvas(state.repaired)}>Show repaired flow</button>
+  StoppedFlowRepair: (props: {
+    onShowOnCanvas: (file: object) => void;
+    onHasPastedText: (hasText: boolean) => void;
+    onDiscarded: () => void;
+  }) => (
+    <>
+      <button onClick={() => props.onHasPastedText(true)}>Paste text</button>
+      <button onClick={() => props.onShowOnCanvas(state.repaired)}>Show repaired flow</button>
+      <button onClick={props.onDiscarded}>Discard flow</button>
+    </>
   ),
 }));
 vi.mock('./repair/RejectedFileRepair', () => ({
@@ -480,6 +488,13 @@ it('shows loading and errors and routes import/export actions', () => {
   const error = new Error('Denied');
   act(() => state.options.onError(error));
   expect(state.error).toHaveBeenCalledWith(expect.objectContaining({ error }));
+
+  const nodes = [{ nodeId: 'a', nodeType: 'output.http.sendRequest' }];
+  act(() => state.options.onError(Object.assign(error, { status: 400, body: { code: 'FLOW_NODES_REPLACED', nodes } })));
+  expect(state.error).toHaveBeenLastCalledWith({
+    title: 'saveRefused.title',
+    description: 'saveRefused.FLOW_NODES_REPLACED',
+  });
 });
 
 it('mounts the canvas only once the node schemas are in, whichever loads first', async () => {
@@ -596,12 +611,66 @@ it('repairs a stopped flow before it shows the canvas, keeps its node IDs and ca
   expect(saveButton()).toBeEnabled();
   fireEvent.click(saveButton());
   expect(state.save).toHaveBeenCalledOnce();
+  expect(state.save).toHaveBeenLastCalledWith(
+    expect.objectContaining({ body: expect.objectContaining({ repairsStoppedFlow: true }) }),
+  );
 
   // Kept, with what was pasted into it.
   expect(screen.getByText('Show repaired flow')).not.toBeVisible();
   fireEvent.click(screen.getByText('banner.back'));
   expect(screen.getByText('Show repaired flow')).toBeVisible();
   expect(screen.queryByTestId('canvas')).toBeNull();
+});
+
+it('leaves nothing of a pasted flow on the canvas after going back and discarding the stopped flow', async () => {
+  state.stopped = { stoppedAt: '2026-12-01T00:00:00.000Z', problemCount: 1 };
+  state.original = { nodes: [], edges: [] };
+  const view = show();
+  fireEvent.click(screen.getByText('Show repaired flow'));
+  fireEvent.click(screen.getByText('banner.back'));
+  expect(state.nodes).toEqual([]);
+  expect(state.validation).toHaveBeenLastCalledWith([]);
+
+  fireEvent.click(screen.getByText('Discard flow'));
+  state.stopped = null;
+  await act(() => view.router.navigate('?refetched'));
+  expect(screen.getByTestId('canvas')).toBeTruthy();
+  expect(state.nodes).toEqual([]);
+  expect(saveButton()).toBeDisabled();
+  await act(() => view.router.navigate('/elsewhere'));
+  expect(screen.getByText('Elsewhere')).toBeTruthy();
+});
+
+it('asks before leaving the repair of a stopped flow with pasted text', async () => {
+  state.stopped = { stoppedAt: '2026-12-01T00:00:00.000Z', problemCount: 1 };
+  state.original = { nodes: [], edges: [] };
+  const view = show();
+  fireEvent.click(screen.getByText('Paste text'));
+  await act(() => view.router.navigate('/elsewhere'));
+  expect(await screen.findByText('unsavedChanges.title')).toBeTruthy();
+});
+
+it('keeps the repair of a stopped flow while a rejected file is shown', () => {
+  state.stopped = { stoppedAt: '2026-12-01T00:00:00.000Z', problemCount: 1 };
+  state.original = { nodes: [], edges: [] };
+  show();
+  const repair = screen.getByText('Show repaired flow');
+  fireEvent.click(repair);
+  act(() => state.importProps?.onReject(state.repaired));
+  expect(screen.queryByTestId('canvas')).toBeNull();
+  expect(repair).not.toBeVisible();
+  fireEvent.click(screen.getByText('Close file'));
+  expect(screen.getByTestId('canvas')).toBeTruthy();
+  fireEvent.click(screen.getByText('banner.back'));
+  expect(screen.getByText('Show repaired flow')).toBe(repair);
+  expect(repair).toBeVisible();
+});
+
+it('does not mark the save of a running flow as a repair', () => {
+  show();
+  act(() => state.setNodes((previous) => previous.slice(1)));
+  fireEvent.click(saveButton());
+  expect(state.save.mock.lastCall?.[0].body).not.toHaveProperty('repairsStoppedFlow');
 });
 
 it('opens the repair for a rejected file, and loads the repaired file with IDs of its own', () => {

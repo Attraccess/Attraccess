@@ -10,6 +10,7 @@ import { EditDevicePage } from './EditDevicePage';
 
 const api = vi.hoisted(() => ({
   device: {} as object,
+  servers: {} as object,
   create: vi.fn(),
   update: vi.fn(),
   connection: vi.fn(),
@@ -20,7 +21,7 @@ const api = vi.hoisted(() => ({
 }));
 vi.mock('@attraccess/react-query-client', async (original) => ({
   ...(await original<typeof import('@attraccess/react-query-client')>()),
-  useMqttServersGetAll: () => ({ data: [{ id: 3, name: 'Broker' }] }),
+  useMqttServersGetAll: () => api.servers,
   useCustomDevicesGetOneById: () => api.device,
   useCustomDevicesCreateOne: () => ({ mutateAsync: api.create }),
   useCustomDevicesUpdateOne: () => ({ mutateAsync: api.update }),
@@ -65,6 +66,7 @@ const cy = (name: string) => document.querySelector(`[data-cy="${name}"]`) as HT
 
 beforeEach(() => {
   vi.clearAllMocks();
+  api.servers = { data: [{ id: 3, name: 'Broker' }] };
   api.create.mockResolvedValue({ id: 'new-id' });
   api.update.mockResolvedValue({ id: 'd-1' });
 });
@@ -165,6 +167,31 @@ describe('a new device', () => {
     await press('Continue');
     expect(screen.getByRole('button', { name: 'Power' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'MQTT: Broker' })).toBeInTheDocument();
+
+    // What the template filled in is saved nowhere yet.
+    await press('Cancel');
+    expect(await screen.findByRole('alertdialog', { name: 'Leave without saving?' })).toBeInTheDocument();
+  });
+
+  it('can be left without a question while it is empty', async () => {
+    const router = await start();
+    await press('Cancel');
+    await waitFor(() => expect(router.state.location.pathname).toBe('/devices'));
+  });
+
+  it('leads to the first MQTT server, and tries again when the servers could not be loaded', async () => {
+    api.servers = { data: [] };
+    await start();
+    await press('Add MQTT server');
+    expect(screen.getByRole('link', { name: 'Add an MQTT server' })).toHaveAttribute('href', '/devices/mqtt/servers');
+    cleanup();
+    const refetch = vi.fn();
+    api.servers = { isError: true, refetch };
+    await start();
+    await press('Add MQTT server');
+    expect(screen.getByText('The MQTT servers could not be loaded')).toBeInTheDocument();
+    await press('Try again');
+    expect(refetch).toHaveBeenCalledOnce();
   });
 });
 
@@ -293,6 +320,34 @@ describe('a saved device', () => {
     );
     expect(await screen.findByText('Done. The device confirmed it.')).toBeInTheDocument();
     expect(api.action.mock.calls[0][0].body).toMatchObject({ actionKey: 'dim', arguments: { level: 50 } });
+  });
+
+  it('cannot run an action twice at once by editing it meanwhile', async () => {
+    api.action.mockReturnValue(new Promise(() => undefined));
+    await press('Dim');
+    await press('Try it');
+    const dialog = await screen.findByRole('alertdialog', { name: 'Really run Dim?' });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Run now' }));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    type('actions.0.request.topic', 'plug/y');
+    await userEvent.click(document.querySelector('[data-cy="device-test-action"]') as HTMLElement);
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(api.action).toHaveBeenCalledOnce();
+  });
+
+  it('drops the result of an action once it is edited, and keeps the values entered for it', async () => {
+    api.action.mockResolvedValue({ outcome: 'confirmed', reason: null, data: null, truncated: false });
+    await press('Dim');
+    const level = field('arguments.level') as HTMLInputElement;
+    await userEvent.clear(level);
+    await userEvent.type(level, '70{Tab}');
+    await press('Try it');
+    const dialog = await screen.findByRole('alertdialog', { name: 'Really run Dim?' });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Run now' }));
+    expect(await screen.findByText('Done. The device confirmed it.')).toBeInTheDocument();
+    type('actions.0.request.topic', 'plug/y');
+    expect(screen.queryByText('Done. The device confirmed it.')).toBeNull();
+    expect(field('arguments.level')).toHaveValue('70');
   });
 
   it('listens for an event and shows what did not count', async () => {

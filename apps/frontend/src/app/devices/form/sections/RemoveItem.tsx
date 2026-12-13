@@ -1,8 +1,7 @@
 import { CUSTOM_DEVICE_PROVIDER } from '@attraccess/application-models';
-import { ConfirmableButton } from '@attraccess/plugins-frontend-ui';
+import { ConfirmableButton, FlowsUsingDevice } from '@attraccess/plugins-frontend-ui';
 import { Button } from '@heroui/react';
 import { Trash2Icon } from 'lucide-react';
-import { FlowsUsingDevice } from '../../shared/FlowsUsingDevice';
 import { useDeviceForm } from '../DeviceFormContext';
 import { useFormTranslations } from '../useFormTranslations';
 

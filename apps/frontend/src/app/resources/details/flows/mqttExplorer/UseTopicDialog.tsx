@@ -26,7 +26,15 @@ import nodesEn from '../node/en.json';
 import { readCustomDeviceIds } from './mqttNodes';
 import { payloadValues, type ValueType } from './payloadValues';
 import { StateFields } from './StateFields';
-import { fitsTopic, newNodeTypeFor, topicNodeData, type TopicTarget } from './topicNodes';
+import { ResetNotice } from './ResetNotice';
+import {
+  fitsTopic,
+  newNodeTypeFor,
+  settingsToReset,
+  topicNodeData,
+  type TopicKind,
+  type TopicTarget,
+} from './topicNodes';
 import { useSaveTopicToDevice } from './useSaveTopicToDevice';
 import de from './de.json';
 import en from './en.json';
@@ -72,13 +80,15 @@ export function UseTopicDialog({ serverId, message, onClose }: Readonly<Props>) 
   const device = devices.find(({ id }) => id === deviceKey);
   const usableNodes = nodes.filter((node) => fitsTopic(as, node));
   const node = usableNodes.find(({ id }) => id === pickedNode);
+  const kind: TopicKind = as === 'event' ? { as } : { as, type };
   const canSubmit = name.trim() !== '' && (device !== undefined || deviceName.trim() !== '');
 
   const chooseValue = (index: number) => {
     setValueIndex(index);
     setType(values[index].type);
     const { path } = values[index];
-    if (path) setName(path);
+    // Quoted keys read better without their brackets: `meter["1.8.0"]` becomes `meter 1.8.0`.
+    if (path) setName(path.replace(/\[(["'])(.*?)\1\]/g, ' $2').trim());
   };
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
@@ -93,8 +103,8 @@ export function UseTopicDialog({ serverId, message, onClose }: Readonly<Props>) 
           ? { ...base, as }
           : { ...base, as, path: values[valueIndex].path, type, unit: unit.trim() || null },
       );
-      if (node) updateNodeData(node.id, topicNodeData({ as, ...saved }, node.data));
-      else addStartNode(newNodeTypeFor(as), topicNodeData({ as, ...saved }));
+      if (node) updateNodeData(node.id, topicNodeData(saved, kind, node.data));
+      else addStartNode(newNodeTypeFor(as), topicNodeData(saved, kind));
       toast.success({ title: t('useTopic.done'), description: t('useTopic.doneDescription') });
       onClose();
     } catch (error) {
@@ -172,6 +182,7 @@ export function UseTopicDialog({ serverId, message, onClose }: Readonly<Props>) 
                 data-cy="use-topic-node"
               />
             )}
+            {node && <ResetNotice settings={settingsToReset(node.data, kind)} />}
           </ModalBody>
           <ModalFooter>
             <Button variant="ghost" onPress={onClose} isDisabled={isPending}>

@@ -15,7 +15,7 @@ const getSessionStatus = vi.hoisted(() => vi.fn());
 const retryRuntimeUpdate = vi.hoisted(() => vi.fn());
 const retryManagedAccess = vi.hoisted(() => vi.fn());
 const removeController = vi.hoisted(() => vi.fn());
-const getFlowsUsingController = vi.hoisted(() => vi.fn());
+const useDevicesGetFlows = vi.hoisted(() => vi.fn());
 vi.mock('../api/client', () => ({
   getCommissioningVerification: getVerification,
   getRuntimeUpdateStatus: getUpdateStatus,
@@ -25,8 +25,8 @@ vi.mock('../api/client', () => ({
   retryRuntimeUpdate,
   restoreManagedAccess: vi.fn(),
   removeController,
-  getFlowsUsingController,
 }));
+vi.mock('@attraccess/react-query-client', () => ({ useDevicesGetFlows }));
 let client: QueryClient;
 /** The table keeps its sort, search and page in the URL. */
 const render = (ui: ReactElement) => rtlRender(ui, { wrapper: MemoryRouter });
@@ -54,7 +54,7 @@ beforeEach(() => {
   useTranslationState.setState({ language: 'en' });
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   getVerification.mockResolvedValue(verified);
-  getFlowsUsingController.mockResolvedValue([]);
+  useDevicesGetFlows.mockReturnValue({ data: { flows: [] } });
   getUpdateStatus.mockResolvedValue({
     management: 'reenrol_required',
     sessionId: null,
@@ -700,17 +700,20 @@ it('removes a controller only after confirming, then closes the details drawer',
 });
 
 it('names the flows that use the controller before removing it', async () => {
-  getFlowsUsingController.mockResolvedValue([{ id: 3, name: 'Power', resourceName: 'Laser' }]);
+  useDevicesGetFlows.mockReturnValue({
+    data: { flows: [{ id: 3, name: 'Power', enabled: true, stopped: false, resourceId: 5, resourceName: 'Laser' }] },
+  });
   mountWithActions([controller], [session]);
   const drawer = await openDetails();
-  expect(getFlowsUsingController).not.toHaveBeenCalled();
+  expect(useDevicesGetFlows).not.toHaveBeenCalled();
   fireEvent.click(within(drawer).getByRole('button', { name: 'Remove' }));
   const confirm = await screen.findByRole('alertdialog');
   expect(await within(confirm).findByText('Power (Laser)')).toBeTruthy();
+  expect(useDevicesGetFlows.mock.lastCall?.[0]).toMatchObject({ path: { provider: 'wago', deviceId: '1' } });
 });
 
 it('still removes a controller whose flows could not be checked', async () => {
-  getFlowsUsingController.mockRejectedValue(new Error('offline'));
+  useDevicesGetFlows.mockReturnValue({ isError: true });
   removeController.mockResolvedValue(undefined);
   mountWithActions([controller], [session]);
   const drawer = await openDetails();

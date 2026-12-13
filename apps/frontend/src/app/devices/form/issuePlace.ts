@@ -1,8 +1,15 @@
 import type { TFunction } from '@attraccess/plugins-frontend-ui';
-import type { DeviceDraft } from './model/draft';
 
 const LISTS = ['states', 'events', 'actions'] as const;
 type List = (typeof LISTS)[number];
+
+interface NamedItem {
+  name: string;
+  source?: { connectionId: string | null };
+  request?: { connectionId: string | null };
+}
+/** What names a place: the form as it stands, or a definition that is not accepted. */
+export type NamedItems = Readonly<Record<List, readonly NamedItem[]>>;
 
 /** The labels of the fields, by their place inside a connection, state, event or action. */
 const FIELDS: Readonly<Record<string, string>> = {
@@ -53,7 +60,7 @@ function fieldLabel(field: readonly string[], labels: Readonly<Record<string, st
 }
 
 /** In which part of the form an issue is and which field it is about, for people who cannot see the field. */
-export function issuePlace(path: string, draft: DeviceDraft, t: TFunction): string {
+export function issuePlace(path: string, items: NamedItems, t: TFunction): string {
   const [section, index, ...field] = path.split('.');
   const withField = (place: string, label: string | null) => (label === null ? place : `${place}, ${t(label)}`);
   if (section === 'name') return t('device.name');
@@ -66,9 +73,9 @@ export function issuePlace(path: string, draft: DeviceDraft, t: TFunction): stri
   }
   if (!LISTS.includes(section as List)) return t('device.title');
 
-  const item = index === undefined ? undefined : draft[section as List][Number(index)];
+  const item = index === undefined ? undefined : items[section as List][Number(index)];
   if (!item) return t(`${section}.title`);
-  const request = 'source' in item ? item.source : 'request' in item ? item.request : null;
+  const request = item.source ?? item.request;
   const label = fieldLabel(field, FIELDS);
   return withField(
     `${t(`${section}.title`)}, ${item.name || Number(index) + 1}`,

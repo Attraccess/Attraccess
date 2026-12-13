@@ -1,6 +1,5 @@
-import { StatusAlert } from '@attraccess/plugins-frontend-ui';
+import { FlowsUsingDevice, StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { useWagoTranslations } from '../i18n';
-import { FlowsUsingController } from './FlowsUsingController';
 
 /**
  * What removing does. Only a claimed controller with managed SSH access is cleaned up; without that access the
@@ -28,7 +27,7 @@ export function RemoveControllerMessage({
     <>
       <p>{t('remove.question', { name })}</p>
       <StatusAlert status="warning">{t(description)}</StatusAlert>
-      {claimed && <FlowsUsingController controllerId={controllerId} />}
+      {claimed && <FlowsUsingDevice provider="wago" deviceId={String(controllerId)} />}
     </>
   );
 }

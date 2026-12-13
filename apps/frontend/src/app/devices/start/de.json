@@ -19,8 +19,6 @@
     "title": "Geräte suchen",
     "subtitle": "Sucht auf einem MQTT-Server nach Geräten, die sich so ankündigen, wie Home Assistant es erwartet.",
     "server": "MQTT-Server",
-    "noServers": "Es gibt noch keinen MQTT-Server.",
-    "addServer": "MQTT-Server hinzufügen",
     "prefix": "Topic-Präfix",
     "prefixHint": "Ändere es nur, wenn du es auch in den Geräten geändert hast.",
     "prefixInvalid": "Gib ein Topic ohne + und # ein, und ohne / am Anfang oder Ende.",

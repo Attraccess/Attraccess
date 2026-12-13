@@ -40,11 +40,13 @@ describe('template instead of a value', () => {
 
   it('switches between a fixed value and an expression', async () => {
     const { onChange, user } = show(level, 7);
-    await user.click(screen.getByRole('button', { name: 'nodes.genericConfig.template.use' }));
-    await user.type(screen.getByRole('textbox', { name: 'Level' }), '{{{{device.value}}');
+    await user.click(screen.getByRole('button', { name: 'nodes.genericConfig.template.use: Level' }));
+    expect(screen.getByRole('textbox', { name: 'Level' })).toHaveFocus();
+    await user.keyboard('{{{{device.value}}');
     expect(onChange).toHaveBeenLastCalledWith('{{device.value}}');
-    await user.click(screen.getByRole('button', { name: 'nodes.genericConfig.template.useFixed' }));
+    await user.click(screen.getByRole('button', { name: 'nodes.genericConfig.template.useFixed: Level' }));
     expect(onChange).toHaveBeenLastCalledWith(4);
+    expect(screen.getByRole('textbox', { name: /Level/ })).toHaveFocus();
   });
 
   it('opens a saved expression as one', () => {

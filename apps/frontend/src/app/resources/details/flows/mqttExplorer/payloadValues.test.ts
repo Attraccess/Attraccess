@@ -10,6 +10,15 @@ describe('payloadValues', () => {
     ]);
   });
 
+  it('quotes keys a path cannot hold as they are, and leaves out those it cannot hold at all', () => {
+    const payload = JSON.stringify({ meter: { '1-0:1.8.0': { value: 7 } }, [`a.b "c" 'd'`]: 1, 'x[0]': 'on' });
+    expect(
+      payloadValues(payload)
+        .slice(1)
+        .map(({ path }) => path),
+    ).toEqual(['meter["1-0:1.8.0"].value', '["x[0]"]']);
+  });
+
   it.each([
     ['ON', 'boolean'],
     ['21.5', 'number'],

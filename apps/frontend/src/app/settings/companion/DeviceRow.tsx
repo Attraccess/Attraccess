@@ -4,6 +4,7 @@ import { ReactNode } from 'react';
 import { lt, valid } from 'semver';
 import { useQueryClient } from '@tanstack/react-query';
 import {
+  FlowsUsingDevice,
   I18nTransComponent,
   PINNED_ACTIONS_CELL_CLASS,
   TableRowActions,
@@ -18,7 +19,6 @@ import {
 } from '@attraccess/react-query-client';
 import { useToastMessage } from '../../../components/toastProvider';
 import { COMPANION_DEVICE_PROVIDER } from '../../devices/shared/companionDeviceProvider';
-import { FlowsUsingDevice } from '../../devices/shared/FlowsUsingDevice';
 import en from './en.json';
 import de from './de.json';
 

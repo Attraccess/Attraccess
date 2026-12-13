@@ -26,15 +26,7 @@
     "bluetooth": "Über Bluetooth einrichten",
     "mqtt": "MQTT konfigurieren",
     "identityUnknown": "Noch nicht in Flows verfügbar: Das Gerät hat bisher nicht geantwortet. Sobald es antwortet, lässt es sich dort verwenden.",
-    "addressUnknown": "Adresse unbekannt",
-    "flows": {
-      "loading": "Es wird geprüft, welche Flows dieses Gerät verwenden…",
-      "usedBy": "Diese Flows verwenden das Gerät. Ohne es funktionieren sie nicht mehr richtig:",
-      "inResource": "{{flow}} ({{resource}})",
-      "none": "Kein Flow verwendet dieses Gerät.",
-      "failed": "Die Flows konnten nicht geprüft werden",
-      "failedText": "Attraccess konnte nicht feststellen, welche Flows dieses Gerät verwenden. Du kannst es trotzdem löschen."
-    }
+    "addressUnknown": "Adresse unbekannt"
   },
   "auth": {
     "none": "Keine Authentifizierung",

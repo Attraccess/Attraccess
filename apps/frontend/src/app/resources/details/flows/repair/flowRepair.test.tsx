@@ -4,6 +4,7 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FlowRepairProblemDto } from '@attraccess/react-query-client';
+import { formatDocument } from './flowDocument';
 import { StoppedFlowRepair } from './StoppedFlowRepair';
 
 const api = vi.hoisted(() => ({
@@ -14,9 +15,10 @@ const api = vi.hoisted(() => ({
   discard: vi.fn(),
   copy: vi.fn(),
   apiError: vi.fn(),
+  refetch: vi.fn(),
 }));
 vi.mock('./flowRepairApi', () => ({
-  useFlowRepairQuery: () => ({ data: api.repair, isError: api.isError }),
+  useFlowRepairQuery: () => ({ data: api.repair, isError: api.isError, isFetching: false, refetch: api.refetch }),
   useCheckFlowDocument: () => api.check,
   useCreateFlowRepairPrompt: () => api.prompt,
   useDiscardFlowRepair: () => api.discard,
@@ -40,6 +42,8 @@ const problem = (changes: Partial<FlowRepairProblemDto>): FlowRepairProblemDto =
 const document = JSON.stringify({ nodes: [{ id: 'a' }, { id: 'b', data: { name: 'Scale' } }], edges: [] }, null, 2);
 const canvas = { nodes: [{ id: 'b', type: 'processing.if', position: { x: 0, y: 0 }, data: {} }], edges: [] };
 const onShowOnCanvas = vi.fn();
+const onHasPastedText = vi.fn();
+const onDiscarded = vi.fn();
 
 function show() {
   render(
@@ -47,6 +51,8 @@ function show() {
       owner={{ kind: 'resource', resourceId: 1, flowId: 2 }}
       stopped={{ stoppedAt: '2026-12-01T10:00:00.000Z', problemCount: 1 }}
       onShowOnCanvas={onShowOnCanvas}
+      onHasPastedText={onHasPastedText}
+      onDiscarded={onDiscarded}
     />,
   );
   return userEvent.setup();
@@ -102,6 +108,42 @@ describe('StoppedFlowRepair', () => {
     expect(api.copy).toHaveBeenCalledWith('Please repair', expect.anything());
   });
 
+  it('drops the request once the description or the checked flow changes, and keeps the description', async () => {
+    api.prompt.mockResolvedValue('Please repair');
+    const user = show();
+    const description = screen.getByRole('textbox', { name: /What should the flow do/ });
+    await user.type(description, 'Switch');
+    await user.click(screen.getByRole('button', { name: 'Create request' }));
+    expect(await screen.findByDisplayValue('Please repair')).toBeInTheDocument();
+    await user.type(description, ' the lamp');
+    expect(screen.queryByDisplayValue('Please repair')).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Create request' }));
+    expect(await screen.findByDisplayValue('Please repair')).toBeInTheDocument();
+    await checkAnswer(user, { canvas, document: '{"nodes":[]}', problems: [problem({ nodeId: 'c' })] });
+    await waitFor(() => expect(screen.queryByDisplayValue('Please repair')).toBeNull());
+    expect(description).toHaveValue('Switch the lamp');
+    await user.click(screen.getByRole('button', { name: 'Create request' }));
+    expect(api.prompt).toHaveBeenLastCalledWith({
+      document: formatDocument('{"nodes":[]}'),
+      problems: [problem({ nodeId: 'c' })],
+      description: 'Switch the lamp',
+    });
+  });
+
+  it('reports pasted text until it is removed or the screen closes', async () => {
+    const user = show();
+    const text = screen.getByRole('textbox', { name: 'Answer of the AI or corrected JSON' });
+    expect(onHasPastedText).toHaveBeenLastCalledWith(false);
+    await user.type(text, '{{');
+    expect(onHasPastedText).toHaveBeenLastCalledWith(true);
+    await user.clear(text);
+    expect(onHasPastedText).toHaveBeenLastCalledWith(false);
+    await user.type(text, 'x');
+    cleanup();
+    expect(onHasPastedText).toHaveBeenLastCalledWith(false);
+  });
+
   it('shows a repaired flow on the canvas with its node IDs', async () => {
     const user = show();
     await checkAnswer(user, { canvas, document, problems: [] });
@@ -150,12 +192,16 @@ describe('StoppedFlowRepair', () => {
     expect(api.discard).not.toHaveBeenCalled();
     await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Discard' }));
     await waitFor(() => expect(api.discard).toHaveBeenCalledOnce());
+    await waitFor(() => expect(onDiscarded).toHaveBeenCalledOnce());
   });
 
-  it('says when the flow cannot be loaded', () => {
+  it('says when the flow cannot be loaded, and tries again', async () => {
     api.repair = undefined;
     api.isError = true;
-    show();
+    const user = show();
     expect(screen.getByText('The stopped flow could not be loaded.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(api.refetch).toHaveBeenCalledOnce();
+    expect(screen.getByRole('button', { name: 'Discard and start empty' })).toBeEnabled();
   });
 });

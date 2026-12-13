@@ -26,7 +26,12 @@ export function useFlowRepairQuery(owner: FlowOwner, enabled: boolean) {
   const global = useGetGlobalFlowRepair({ path: { flowId: owner.flowId } }, undefined, {
     enabled: enabled && owner.kind === 'global',
   });
-  return (owner.kind === 'resource' ? resource : global) as { data: FlowRepairDto | undefined; isError: boolean };
+  return (owner.kind === 'resource' ? resource : global) as {
+    data: FlowRepairDto | undefined;
+    isError: boolean;
+    isFetching: boolean;
+    refetch: () => unknown;
+  };
 }
 
 /** Checks the text of a flow for this owner. Nothing is saved. */

@@ -1,3 +1,5 @@
+import { addValuePathStep } from '@attraccess/application-models';
+
 export type ValueType = 'boolean' | 'number' | 'text';
 
 /** A place in a message that can be a state. */
@@ -22,12 +24,14 @@ function leavesOf(value: unknown, path: string): PayloadValue[] {
     const sample = String(value);
     return [{ path, sample, type: typeOfText(sample) }];
   }
-  return Array.isArray(value)
-    ? value.flatMap((entry, index) => leavesOf(entry, `${path}[${index}]`))
-    : Object.entries(value).flatMap(([key, entry]) => leavesOf(entry, path ? `${path}.${key}` : key));
+  const entries = Array.isArray(value) ? [...value.entries()] : Object.entries(value);
+  return entries.flatMap(([step, entry]) => {
+    const place = addValuePathStep(path, step);
+    return place === null ? [] : leavesOf(entry, place);
+  });
 }
 
-/** The whole message first, then every value of a JSON message. */
+/** The whole message first, then every value of a JSON message that a path can name. */
 export function payloadValues(payload: string | null): PayloadValue[] {
   const text = payload ?? '';
   const whole: PayloadValue = { path: null, sample: text, type: typeOfText(text) };

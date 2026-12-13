@@ -598,15 +598,7 @@
       "unreachableTitle": "The device could not be reached",
       "unreachableText": "Nothing was changed. If the device is gone or broken, you can force remove it.",
       "timeoutTitle": "The device did not confirm the removal in time",
-      "timeoutText": "The outcome is uncertain: the device may still leave the fabric. Check the device list again before you force remove the device.",
-      "flows": {
-        "loading": "Checking which flows use this device…",
-        "usedBy": "These flows use this device. They no longer work properly without it:",
-        "inResource": "{{flow}} ({{resource}})",
-        "none": "No flow uses this device.",
-        "failed": "The flows could not be checked",
-        "failedText": "Attraccess could not find out which flows use this device. You can still remove it."
-      }
+      "timeoutText": "The outcome is uncertain: the device may still leave the fabric. Check the device list again before you force remove the device."
     },
     "share": {
       "title": "Share with another controller",

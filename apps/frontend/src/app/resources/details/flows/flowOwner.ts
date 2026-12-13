@@ -39,6 +39,8 @@ import {
   resolveNodePreview,
 } from '@attraccess/react-query-client';
 
+export { flowEditorPath } from '@attraccess/plugins-frontend-ui';
+
 /**
  * Which flow is edited and who it belongs to. The editor, node catalogue, log viewer and node forms are the same for
  * both kinds; only the API they talk to differs, and that choice is made here and in `repair/flowRepairApi.ts`.
@@ -61,20 +63,6 @@ export function schemaSupportsOwner(schema: ResourceFlowNodeSchemaDto, owner: Fl
   if (!schema.supportedFlowScopes?.includes(flowScopeOf(owner))) return false;
   // supportedByResource only describes the resource a flow belongs to, so it is meaningless for global flows.
   return owner.kind === 'global' || schema.supportedByResource;
-}
-
-/** Types of the given nodes this owner's flow cannot hold; a node without a schema counts as unsupported. */
-export function findUnsupportedNodeTypes(
-  nodes: ReadonlyArray<{ type: string }>,
-  schemas: ResourceFlowNodeSchemaDto[],
-  owner: FlowOwner,
-): string[] {
-  return nodes
-    .filter((node) => {
-      const schema = schemas.find((candidate) => candidate.type === node.type);
-      return !schema || !schemaSupportsOwner(schema, owner);
-    })
-    .map((node) => node.type);
 }
 
 // The generated hooks are one set per controller. Both sets are always called, the one that does not
@@ -127,13 +115,6 @@ export function useOwnerFlowsQuery(owner: FlowOwner, enabled = true) {
     data: Array<{ id: number; name: string; enabled: boolean; stopped: StoppedFlowDto | null }> | undefined;
     isError: boolean;
   };
-}
-
-/** Where a flow is edited. */
-export function flowEditorPath(flow: { resourceId: number | null; flowId: number }): string {
-  return flow.resourceId === null
-    ? `/devices/flows/${flow.flowId}`
-    : `/resources/${flow.resourceId}/flows/${flow.flowId}`;
 }
 
 export function useFlowNodeSchemasQuery(owner: FlowOwner) {

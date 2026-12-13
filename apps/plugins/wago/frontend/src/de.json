@@ -87,15 +87,7 @@
     "unclaimedDescription": "Dies entfernt die Registrierung einer Steuerung, die nie übernommen wurde. Am CC100 wird nichts geändert.",
     "force": "Löschen erzwingen",
     "forceTitle": "Löschen, ohne den CC100 aufzuräumen?",
-    "forceDescription": "Dies löscht {{name}} aus Attraccess, ohne den CC100 anzufassen. Auf dem Gerät können Laufzeitumgebung, verwalteter SSH-Zugang und das geänderte Root-Passwort noch vorhanden sein, sodass es vor einer erneuten Inbetriebnahme eventuell auf Werkseinstellungen zurückgesetzt werden muss. Die Konfigurationsrevisionen werden gelöscht. Ein gespeichertes Wiederherstellungspasswort bleibt im behaltenen Inbetriebnahme-Eintrag verfügbar.",
-    "flows": {
-      "loading": "Es wird geprüft, welche Flows diese Steuerung verwenden…",
-      "usedBy": "Diese Flows verwenden die Steuerung. Ohne sie funktionieren sie nicht mehr richtig:",
-      "inResource": "{{flow}} ({{resource}})",
-      "none": "Kein Flow verwendet diese Steuerung.",
-      "failed": "Die Flows konnten nicht geprüft werden",
-      "failedText": "Attraccess konnte nicht feststellen, welche Flows diese Steuerung verwenden. Du kannst sie trotzdem entfernen."
-    }
+    "forceDescription": "Dies löscht {{name}} aus Attraccess, ohne den CC100 anzufassen. Auf dem Gerät können Laufzeitumgebung, verwalteter SSH-Zugang und das geänderte Root-Passwort noch vorhanden sein, sodass es vor einer erneuten Inbetriebnahme eventuell auf Werkseinstellungen zurückgesetzt werden muss. Die Konfigurationsrevisionen werden gelöscht. Ein gespeichertes Wiederherstellungspasswort bleibt im behaltenen Inbetriebnahme-Eintrag verfügbar."
   },
   "configuration": {
     "invalidController": "Ungültige Steuerung.",
