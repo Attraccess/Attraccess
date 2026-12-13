@@ -78,6 +78,7 @@ export function createFakeFlowTriggerStore(world: FakeFlowWorld) {
         .filter((node) => node.resourceId === resourceId && (node.data as { name?: string }).name === name)
         .map(asReceiver),
     ),
+    findStoppedReceivers: jest.fn(async (): Promise<string[]> => []),
     findButton: jest.fn(
       async (resourceId: number, buttonId: string) =>
         world.initialNodes.find(

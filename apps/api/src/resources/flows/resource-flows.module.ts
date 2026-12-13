@@ -7,6 +7,10 @@ import { GlobalFlowVariablesController } from './variables/global-flow-variables
 import { ResourceFlowScopedVariablesController } from './variables/resource-flow-scoped-variables.controller';
 import { NamedFlowsService } from './named-flows.service';
 import { ResourceNamedFlowsController } from './resource-named-flows.controller';
+import { FlowDocumentValidatorService } from './repair/flow-document-validator.service';
+import { FlowRepairService } from './repair/flow-repair.service';
+import { GlobalFlowRepairController } from './repair/global-flow-repair.controller';
+import { ResourceFlowRepairController } from './repair/resource-flow-repair.controller';
 import { FlowEventTriggersService } from './execution/flow-event-triggers.service';
 import { ResourceFlowsService } from './resource-flows.service';
 import { ResourceFlowsExecutorService } from './execution/resource-flows-executor.service';
@@ -39,6 +43,8 @@ import { ResourceListVisibilityModule } from '../visibility/resource-list-visibi
   controllers: [
     ResourceFlowLogsController,
     GlobalFlowLogsController,
+    ResourceFlowRepairController,
+    GlobalFlowRepairController,
     ResourceFlowsController,
     ResourceNamedFlowsController,
     GlobalFlowsController,
@@ -50,6 +56,8 @@ import { ResourceListVisibilityModule } from '../visibility/resource-list-visibi
     FlowLogRecorderService,
     ResourceFlowsService,
     NamedFlowsService,
+    FlowDocumentValidatorService,
+    FlowRepairService,
     FlowEventTriggersService,
     ResourceFlowsExecutorService,
     ResourceFlowVariablesService,

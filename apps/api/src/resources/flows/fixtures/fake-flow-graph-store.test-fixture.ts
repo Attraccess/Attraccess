@@ -5,6 +5,7 @@ import type {
   FlowNodeRecord,
   FlowRecord,
   FlowResourceRecord,
+  StoppedFlowRecord,
 } from '@attraccess/application-models';
 import type { AuditEvent } from '../../../audit/recorder/audit-event';
 import {
@@ -93,6 +94,7 @@ export class FakeFlowGraphStore implements FlowGraphStore {
       enabled: true,
       scope: 'global',
       resourceId: null,
+      stopped: null,
       createdAt: new Date(0),
       updatedAt: new Date(0),
       ...partial,
@@ -235,6 +237,8 @@ export class FakeFlowGraphStore implements FlowGraphStore {
     // Commit only now: nothing above may leave a trace when it throws.
     this.nodes = [...rest.nodes, ...savedNodes];
     this.edges = [...rest.edges, ...savedEdges];
+    flow.stopped = null;
+    this.stopped.delete(flowId);
     return { previous, saved: { nodes: savedNodes, edges: savedEdges } };
   }
 
@@ -247,6 +251,13 @@ export class FakeFlowGraphStore implements FlowGraphStore {
   async findFlow(flowId: number, owner: FlowOwnerRef): Promise<FlowRecord | null> {
     const flow = this.flows.find((candidate) => candidate.id === flowId && ownedBy(candidate, owner));
     return flow ? { ...flow } : null;
+  }
+
+  /** What the store holds of stopped flows, by flow ID. */
+  stopped = new Map<number, StoppedFlowRecord>();
+
+  async findStopped(flowId: number): Promise<StoppedFlowRecord | null> {
+    return this.stopped.get(flowId) ?? null;
   }
 
   async createFlow(draft: FlowDraft, owner: FlowOwnerRef): Promise<FlowRecord> {

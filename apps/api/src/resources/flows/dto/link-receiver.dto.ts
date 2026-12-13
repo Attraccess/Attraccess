@@ -17,6 +17,9 @@ export class LinkReceiverDto {
   @ApiProperty({ description: 'Whether the flow is switched on; sending to a switched-off flow fails the run' })
   flowEnabled!: boolean;
 
+  @ApiProperty({ description: 'Whether the flow is stopped until it is repaired; sending to it fails the run' })
+  flowStopped!: boolean;
+
   @ApiProperty({ enum: ['resource', 'global'], example: 'resource' })
   flowScope!: 'resource' | 'global';
 

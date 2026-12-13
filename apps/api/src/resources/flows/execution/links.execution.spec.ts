@@ -261,6 +261,22 @@ describe('links between flows', () => {
     expect(failed).toMatchObject({ nodeId: 'out', flowId: 31 });
   });
 
+  it.each([
+    ['to one receiver', { targets: [send(32, 'gone')] }, {}, { flowId: 32, nodeId: 'gone' }],
+    ['by name', { mode: 'byName', name: 'Power off' }, { resourceId: null }, { resourceId: 3, name: 'Power off' }],
+  ])('says that the flow is stopped when it sends %s', async (_how, data, own, target) => {
+    const start = trigger(own);
+    const out = node({ id: 'out', type: LINK_OUT, resourceId: 3, flowId: 31, data, ...own });
+    wire(start, out);
+    edge('start', 'out');
+    scope.flowStore.findStoppedReceivers.mockResolvedValue(['Cooling']);
+
+    await expect(scope.service.runFlow(3, STARTED, {})).rejects.toThrow(
+      'Cannot send to "Cooling": the flow is stopped until it is repaired',
+    );
+    expect(scope.flowStore.findStoppedReceivers.mock.calls[0][0]).toMatchObject(target);
+  });
+
   it('fails the run for a target that no longer exists', async () => {
     const start = trigger();
     const out = node({ id: 'out', type: LINK_OUT, resourceId: 3, flowId: 31, data: { targets: [send(32, 'gone')] } });

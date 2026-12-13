@@ -12,7 +12,7 @@ import {
 import { FLOW_RESOURCE_DIRECTORY, FlowResourceDirectory } from './flow-resource-directory.port';
 import { AUDIT_RECORDER, AuditActor, AuditRecorder } from '../../audit/recorder/audit-event';
 import { fitAuditText, fitAuditTexts } from '../../audit/policies/projection';
-import { FLOW_NAME_BYTES, canvasDetails, canvasSaveDetails, diffCanvas } from './flow-audit';
+import { type AuditCanvas, FLOW_NAME_BYTES, canvasDetails, canvasSaveDetails, diffCanvas } from './flow-audit';
 import { ResourceNotFoundException } from '../../exceptions/resource.notFound.exception';
 import { FlowDefinitionsChangedEvent } from './events/flow-definitions-changed.event';
 import { ResourceFlowChangedEvent } from './events/resource-flow-changed.event';
@@ -279,6 +279,7 @@ export class NamedFlowsService {
         flowId: flow.id,
         flowName: flow.name,
         flowEnabled: flow.enabled,
+        flowStopped: flow.stopped !== null,
         flowScope: flow.scope,
         resourceId: flow.resourceId,
         resourceName,
@@ -339,6 +340,28 @@ export class NamedFlowsService {
       edges: result.saved.edges,
       ...(validationErrors.length > 0 ? { validationErrors } : {}),
     };
+  }
+
+  /** Leaves a stopped flow empty. `old` is what it held: the audit row keeps it, as nothing else does after this. */
+  public async discardStopped(owner: FlowOwnerRef, flowId: number, old: AuditCanvas, actor: AuditActor): Promise<void> {
+    const flow = await this.get(owner, flowId);
+    const empty = { nodes: [], edges: [] };
+    const diff = diffCanvas(old, empty);
+    await this.graph.replaceCanvas(flowId, empty, () =>
+      diff
+        ? this.auditEvent(
+            owner,
+            'canvas',
+            actor,
+            flowId,
+            canvasSaveDetails(old, empty, diff, flow.name, owner.scope === 'resource' ? flowId : undefined) as Record<
+              string,
+              string | number
+            >,
+          )
+        : undefined,
+    );
+    this.flowsChanged(owner);
   }
 
   public async resolveNodeSchema(

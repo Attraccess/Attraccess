@@ -1,8 +1,12 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
+import { convertFlows } from './1797200000000-devices-in-core/convert-flows';
+import { lazyEncrypt, readWorld, writeConversion } from './1797200000000-devices-in-core/database';
 
 /**
- * Devices in core (ATT-1575): self-defined HTTP and MQTT devices, and flows that stopped because they could not be
- * converted.
+ * Devices in core (ATT-1575). The MQTT, HTTP and Companion nodes of every flow become device nodes: each resource and
+ * each global flow that sends or receives something itself gets a self-defined device for it. Templates and paths after
+ * them read the same values from their new places. A flow whose meaning is not certain is not guessed at: it is stored
+ * as it was, encrypted, and stopped until somebody repairs it. Nodes of plugins are removed with their connections.
  */
 export class DevicesInCore1797200000000 implements MigrationInterface {
   name = 'DevicesInCore1797200000000';
@@ -15,6 +19,9 @@ export class DevicesInCore1797200000000 implements MigrationInterface {
         `CONSTRAINT "PK_custom_device" PRIMARY KEY ("id"))`,
     );
     await queryRunner.query(`ALTER TABLE "flow" ADD "stopped" jsonb`);
+
+    const world = await readWorld(queryRunner);
+    await writeConversion(queryRunner, world, convertFlows(world), lazyEncrypt(process.env.AUTH_SESSION_SECRET));
   }
 
   public async down(): Promise<void> {

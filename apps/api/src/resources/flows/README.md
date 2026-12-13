@@ -33,6 +33,10 @@ POST   /resources/:resourceId/flows/logs/recording/keep-alive
 SSE    /resources/:resourceId/flows/logs/live
 POST   /resources/:resourceId/flows/:flowId/node-schemas/:nodeType
 POST   /resources/:resourceId/flows/:flowId/node-previews/:nodeType
+GET    /resources/:resourceId/flows/:flowId/repair                   # what a stopped flow held, without secrets, and its problems
+DELETE /resources/:resourceId/flows/:flowId/repair                   # discards that; the flow is empty and no longer stopped
+POST   /resources/:resourceId/flows/validate                         # { document, flowId? }: checks a flow file or a pasted flow
+POST   /resources/:resourceId/flows/repair-prompt                    # { document, problems, description? }: a prompt for an AI
 ```
 
 Node and edge ids are unique across all flows: saving a canvas with an id another flow uses (also another flow of the same resource) is a 400.
@@ -135,6 +139,14 @@ Start, stop and takeover payloads carry `activeSessions: { before, after, limit 
 }
 ```
 
+## Stopped Flows
+
+An update that replaces node types converts every saved flow it can convert without changing what the flow does. It stops the others: the flow keeps its old nodes and edges in `flow.stopped`, its canvas is empty and nothing in it runs. Other flows that send to it fail with an error. The flow lists carry `stopped: { stoppedAt, problemCount } | null`.
+
+Saving a canvas ends the stop. `GET .../repair` returns the old canvas as JSON with secrets replaced by `[redacted]`, and each problem with its node, field and code. `POST .../validate` saves nothing: it answers with `canvas` (null when the text is not a flow) and all `problems`, for pasted JSON and for flow files.
+
+A flow file is `{ "version": 2, "nodes": [{ "id", "type", "position", "data" }], "edges": [{ "id", "source", "sourceHandle", "target", "targetHandle" }] }`. A file with a lower version or none gets the problem `old_file_version`, and each node of a replaced type `old_node_type`.
+
 ## Global Flows
 
 Global flows are named flows not tied to a resource. They use the same canvas, payloads and execution engine as resource flows.
@@ -147,6 +159,7 @@ All `/flows` endpoints require `resources.update`.
 - `GET|PUT /flows/:flowId/canvas` - read and save the nodes and edges of a flow
 - `GET /flows/node-schemas` - node schemas including plugin nodes; each carries `supportedFlowScopes: ('resource' | 'global')[]` (`supportedByResource` stays and applies to resource flows only)
 - resolve/preview of dynamic node schemas, `GET /flows/:flowId/link-receivers` and `GET|PUT|DELETE /flows/:flowId/variables[/:scope/:key]` (scope `flow` or `global`; `resource` is a 400)
+- `GET|DELETE /flows/:flowId/repair`, `POST /flows/validate` and `POST /flows/repair-prompt` - as for the flows of a resource
 - logs, recording and live SSE under `/flows/logs[...]`, mirroring the resource endpoints; `/flows/:flowId/logs[...]` stay as the same routes narrowed to one flow, for clients written before flows shared a log
 
 ### Data Model

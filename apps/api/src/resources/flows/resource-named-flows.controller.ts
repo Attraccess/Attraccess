@@ -17,8 +17,16 @@ import { LinkReceiverDto } from './dto/link-receiver.dto';
 import { ResourceFlowNodeSchemaDto } from './dto/resource-flow-node-schemas-response.dto';
 import { flowsOfResource, NamedFlowsService } from './named-flows.service';
 
-function toResourceFlowDto({ id, name, description, enabled, createdAt, updatedAt }: FlowRecord): ResourceFlowDto {
-  return { id, name, description, enabled, createdAt, updatedAt };
+function toResourceFlowDto({
+  id,
+  name,
+  description,
+  enabled,
+  stopped,
+  createdAt,
+  updatedAt,
+}: FlowRecord): ResourceFlowDto {
+  return { id, name, description, enabled, stopped, createdAt, updatedAt };
 }
 
 /** The named flows of one resource. A flow of another resource, or a global flow, is not found here. */

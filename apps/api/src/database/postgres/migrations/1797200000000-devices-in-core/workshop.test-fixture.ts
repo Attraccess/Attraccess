@@ -1,0 +1,138 @@
+// Runs flows for real: the engine, the device services and the providers as the API wires them, against an MQTT broker,
+// an HTTP device and a PC that remember what reached them.
+import type { CustomDeviceRecord, FlowNodeRecord } from '@attraccess/application-models';
+import { CompanionRig } from '../../../../companion/devices/companion-rig.test-fixture';
+import {
+  BROKER,
+  CustomDeviceRig,
+  FakeHttpDevice,
+} from '../../../../devices/custom/testing/custom-device-rig.test-fixture';
+import { DeviceTriggerService } from '../../../../devices/flow/device-trigger.service';
+import { DeviceFlowRig, eventually, quiet } from '../../../../devices/testing/device-flow-rig.test-fixture';
+import {
+  createFakeFlowTriggerStore,
+  type FakeFlowEdge,
+  type FakeFlowNode,
+} from '../../../../resources/flows/execution/fixtures/fake-flow-trigger-store.test-fixture';
+import { ResourceFlowsExecutorService } from '../../../../resources/flows/execution/resource-flows-executor.service';
+import { FlowLogRecorderService } from '../../../../resources/flows/logs/flow-log-recorder.service';
+import { convertFlows } from './convert-flows';
+import type { Data, Flow } from './flows';
+
+export { BROKER, eventually, quiet };
+
+export class Workshop {
+  readonly custom = new CustomDeviceRig();
+  readonly http = new FakeHttpDevice();
+  readonly rig = new DeviceFlowRig();
+  /** What was written to variables: the data a later node saw. */
+  readonly said: Data = {};
+  private triggers!: DeviceTriggerService;
+  private executor!: ResourceFlowsExecutorService;
+  private nodes: FakeFlowNode[] = [];
+
+  private constructor(
+    readonly companion: CompanionRig,
+    readonly pc: number,
+  ) {}
+
+  static async open(): Promise<Workshop> {
+    const { rig, id } = await CompanionRig.create();
+    const workshop = new Workshop(rig, id);
+    await workshop.http.start();
+    return workshop;
+  }
+
+  get broker() {
+    return this.custom.broker;
+  }
+
+  /** Converts the flows and starts everything that listens. `stops`: the IDs of flows that cannot be converted. */
+  async install(flows: Flow[], stops: number[] = []): Promise<void> {
+    const conversion = convertFlows({
+      flows,
+      resourceNames: new Map([[1, 'Laser']]),
+      servers: new Set([BROKER]),
+      pcs: new Set([this.pc]),
+    });
+    const converted = conversion.flows.filter(({ old }) => !stops.includes(old.id));
+    expect(converted.flatMap(({ problems }) => problems)).toEqual([]);
+    expect(conversion.flows.filter(({ problems }) => problems.length > 0).map(({ old }) => old.id)).toEqual(stops);
+    for (const device of conversion.devices((text) => this.custom.encryption.encrypt(text)))
+      await this.custom.store.create(device.id, device as Pick<CustomDeviceRecord, 'name' | 'definition'>);
+    this.rig.offer('custom', this.custom.provider);
+    this.rig.offer('companion', this.companion.provider);
+
+    const used = converted.map(({ old, nodes }) => ({ ...old, nodes }));
+    this.nodes = used.flatMap(({ id: flowId, resourceId, nodes }) =>
+      nodes.map((node) => ({ ...node, flowId, resourceId, position: { x: 0, y: 0 } }) as unknown as FakeFlowNode),
+    );
+    const edgesBySourceAndHandle: Record<string, FakeFlowEdge[]> = {};
+    for (const { id: flowId, edges } of used) {
+      for (const edge of edges) {
+        const key = `${edge.source}|${edge.sourceHandle ?? ''}`;
+        (edgesBySourceAndHandle[key] ??= []).push({ ...edge, flowId });
+      }
+    }
+    const store = createFakeFlowTriggerStore({
+      initialNodes: this.nodes,
+      nodesById: Object.fromEntries(this.nodes.map((node) => [node.id, node])),
+      edgesBySourceAndHandle,
+    });
+    this.executor = new ResourceFlowsExecutorService(
+      store,
+      new FlowLogRecorderService(),
+      this.broker.service as never,
+      {} as never,
+      {} as never,
+      this.broker.events as never,
+      {} as never,
+      {
+        getAll: async () => ({ flow: {}, resource: {}, global: {} }),
+        getMany: async () => ({}),
+        set: async (_scope: string, _owner: object, key: string, value: unknown) => void (this.said[key] = value),
+      } as never,
+      { time: (_name: string, work: () => unknown) => work() } as never,
+      {
+        timeFlow: (_name: string, work: () => unknown) => work(),
+        timeNode: (_name: string, work: () => unknown) => work(),
+      } as never,
+      this.companion.gateway as never,
+      {} as never,
+      this.rig as never,
+    );
+    this.executor.attachMetering({} as never);
+    this.triggers = new DeviceTriggerService(
+      store,
+      { startFlow: (node, result) => this.executor.startFlow(node, result) } as never,
+      this.rig.watch,
+      this.rig.evaluator,
+    );
+    this.triggers.onApplicationBootstrap();
+    await this.triggers.refresh();
+    await quiet();
+  }
+
+  /** Starts a run at a node with the data its trigger brings. */
+  async start(nodeId: string, payload: Data = {}, options: object = {}): Promise<void> {
+    const node = this.nodes.find(({ id }) => id === nodeId);
+    await this.executor.startFlow(node as FlowNodeRecord, { payload }, undefined, new Map(), {
+      triggeringResourceId: 1,
+      ...options,
+    });
+  }
+
+  get published() {
+    return this.broker.published.map(({ serverId, topic, payload, options }) => {
+      const { qos, retain } = (options ?? {}) as { qos?: number; retain?: boolean };
+      return { serverId, topic, payload, qos: qos ?? 0, retain: retain ?? false };
+    });
+  }
+
+  async close(): Promise<void> {
+    this.triggers?.onModuleDestroy();
+    await this.rig.stop();
+    this.custom.stop();
+    await this.http.stop();
+  }
+}

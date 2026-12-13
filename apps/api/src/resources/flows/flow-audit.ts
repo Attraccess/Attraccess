@@ -11,6 +11,8 @@ const SECRET_KEY = /pass|secret|token|auth|api[-_]?key|credential/i;
 const URL_PASSWORD = /((?<![a-z\d+.-])[a-z][a-z\d+.-]*:\/\/[^\s/:@]*:)[^\s/@]*@/gi;
 /** A `name=value` query parameter. */
 const QUERY_PARAMETER = /([?&])([^=&#\s?]+)=([^&#\s]*)/g;
+/** A `"name": "value"` pair of JSON inside a text, such as a request body. */
+const JSON_TEXT = /"([^"\\]{1,100})"(\s{0,10}:\s{0,10})"(?:[^"\\]|\\.)*"/g;
 
 /** Longest flow name recorded with a flow event, in JSON bytes. */
 export const FLOW_NAME_BYTES = 256;
@@ -40,12 +42,15 @@ export type SnapshotDetail = 'full' | 'no_positions' | 'no_data' | 'omitted';
 
 export const isSecretKey = (key: string): boolean => SECRET_KEY.test(key);
 
-/** Masks URL passwords and credential-like query parameters inside a text. */
+/** Masks URL passwords, credential-like query parameters and credential-like JSON values inside a text. */
 function redactText(text: string): string {
   return text
     .replace(URL_PASSWORD, `$1${REDACTED}@`)
     .replace(QUERY_PARAMETER, (match, separator: string, name: string) =>
       isSecretKey(name) ? `${separator}${name}=${REDACTED}` : match,
+    )
+    .replace(JSON_TEXT, (match, name: string, colon: string) =>
+      isSecretKey(name) ? `"${name}"${colon}"${REDACTED}"` : match,
     );
 }
 

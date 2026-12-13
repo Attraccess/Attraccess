@@ -4,6 +4,7 @@ import type {
   FlowNodeRecord,
   FlowRecord,
   ResourceFlowNodeType,
+  StoppedFlowRecord,
 } from '@attraccess/application-models';
 import type { AuditEvent } from '../../audit/recorder/audit-event';
 import type { TransactionScope } from '../../database/unit-of-work';
@@ -78,11 +79,11 @@ export interface FlowGraphStore {
   /** The nodes of one flow. */
   findFlowNodes(flowId: number): Promise<FlowNodeRecord[]>;
 
-  /** Where the given nodes are; nodes that do not exist are left out. */
+  /** Where the given nodes are, the receive nodes of stopped flows included; nodes that do not exist are left out. */
   locateNodes(targets: Array<{ flowId: number; nodeId: string }>): Promise<FlowNodeLocation[]>;
   /**
    * Every "Receive from flow" node of the resource's flows (`resourceId`) and/or of the global flows, switched on or
-   * off, oldest flow first.
+   * off, oldest flow first, then those of stopped flows.
    */
   listLinkReceivers(filter: {
     resourceId?: number;
@@ -99,7 +100,7 @@ export interface FlowGraphStore {
   loadEnabledResourceCanvases(resourceId: number): Promise<FlowWithCanvas[]>;
 
   /**
-   * Replaces the canvas of a flow. Throws {@link FlowCanvasIdConflictError} (and changes nothing) when a node or edge
+   * Replaces the canvas of a flow; a stopped flow can run again after it. Throws {@link FlowCanvasIdConflictError} (and changes nothing) when a node or edge
    * id belongs to another flow. Returns the canvas that was replaced and the one that was saved, or null when the
    * flow no longer exists.
    */
@@ -113,6 +114,8 @@ export interface FlowGraphStore {
   listFlows(owner: FlowOwnerRef): Promise<FlowSummary[]>;
   /** Only flows of that owner: a flow of another resource or scope is null. */
   findFlow(flowId: number, owner: FlowOwnerRef): Promise<FlowRecord | null>;
+  /** Why a flow is stopped and its old canvas (encrypted); null for a flow that can run. */
+  findStopped(flowId: number): Promise<StoppedFlowRecord | null>;
   createFlow(draft: FlowDraft, owner: FlowOwnerRef): Promise<FlowRecord>;
   /** Saves the metadata of a flow (name, description, enabled). */
   updateFlow(flow: FlowDraft & { id: number }): Promise<FlowRecord>;
