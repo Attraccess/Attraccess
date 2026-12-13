@@ -117,23 +117,41 @@ export function missingCommands(commands, searchPath = process.env.PATH ?? '') {
   );
 }
 
+/** What the image keeps of onnxruntime-node: the core library of its own platform and the binding that loads it. */
+export const onnxruntimeCoreFiles = ['libonnxruntime.so.1', 'onnxruntime_binding.node'];
+
 /**
- * What onnxruntime-node (the model that finds the main object of a resource picture) ships beyond the core library of
- * this platform: every other operating system and architecture. The Dockerfile deletes them; this finds what is left.
+ * What is wrong with onnxruntime-node (the model that finds the main object of a resource picture) after the
+ * Dockerfile pruned it to this platform: no bin/napi-v* folder at all (its layout changed), a core file missing, or
+ * anything else left (other operating systems, architectures, GPU providers).
  */
-export function onnxruntimeLeftovers(binDirectory, platform = process.platform, arch = process.arch) {
-  if (!fs.existsSync(binDirectory)) return [];
-  const found = [];
-  for (const entry of fs.readdirSync(binDirectory)) {
-    if (entry !== platform) {
-      found.push(path.join(binDirectory, entry));
-      continue;
+export function onnxruntimeProblems(binDirectory, platform = process.platform, arch = process.arch) {
+  const builds = fs.existsSync(binDirectory)
+    ? fs.readdirSync(binDirectory).filter((entry) => /^napi-v\d+$/.test(entry))
+    : [];
+  if (!builds.length) return [`no napi-v* folder in ${binDirectory}`];
+  const problems = [];
+  for (const build of builds) {
+    const napi = path.join(binDirectory, build);
+    for (const entry of fs.readdirSync(napi)) {
+      if (entry !== platform) {
+        problems.push(`left over: ${path.join(napi, entry)}`);
+        continue;
+      }
+      for (const other of fs.readdirSync(path.join(napi, entry))) {
+        if (other !== arch) problems.push(`left over: ${path.join(napi, entry, other)}`);
+      }
     }
-    for (const other of fs.readdirSync(path.join(binDirectory, entry))) {
-      if (other !== arch) found.push(path.join(binDirectory, entry, other));
+    const own = path.join(napi, platform, arch);
+    const present = fs.existsSync(own) ? fs.readdirSync(own) : [];
+    for (const file of onnxruntimeCoreFiles) {
+      if (!present.includes(file)) problems.push(`missing: ${path.join(own, file)}`);
+    }
+    for (const file of present) {
+      if (!onnxruntimeCoreFiles.includes(file)) problems.push(`left over: ${path.join(own, file)}`);
     }
   }
-  return found;
+  return problems;
 }
 
 function assertNone(problem, found) {
@@ -154,12 +172,8 @@ function loadNativeAddons(apiDirectory) {
 
 /** Pruned to this platform, and able to load the bundled model: a child process, as the session is created async. */
 function loadOnnxruntime(apiDirectory, apiRequire) {
-  const bin = path.join(
-    path.dirname(fs.realpathSync(apiRequire.resolve('onnxruntime-node/package.json'))),
-    'bin',
-    'napi-v6',
-  );
-  assertNone('onnxruntime-node ships more than this platform needs', onnxruntimeLeftovers(bin));
+  const bin = path.join(path.dirname(fs.realpathSync(apiRequire.resolve('onnxruntime-node/package.json'))), 'bin');
+  assertNone('onnxruntime-node is not pruned to the core library of this platform', onnxruntimeProblems(bin));
   const model = path.join(apiDirectory, 'assets', 'models', 'u2netp', 'u2netp.onnx');
   execFileSync(
     process.execPath,
