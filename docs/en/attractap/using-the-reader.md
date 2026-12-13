@@ -136,7 +136,7 @@ Tap the line to see your sessions and to stop one:
 
 If stopping fails, the button shows the reason for a few seconds; tap it to try again. The page lists up to 10 sessions. You can only see and stop **your own** sessions there. To extend one, use the reader at that machine or the web app.
 
-This needs a Touch reader with firmware 2.21.0 or newer and a server of the same release.
+This needs a Touch reader with firmware 2.21.0 or newer and a server that was released together with this firmware or later.
 
 ### “Is the machine OK?”
 
@@ -250,12 +250,12 @@ Readers that cannot ask never refuse a start for a missing estimate: Attractap L
 
 The Touch reader at the machine warns everybody nearby:
 
-- **15 minutes before**, it beeps twice (long beeps), and the machine's row turns yellow, for example **Stoppt in 15 min · Alex** (Stops in 15 min). The row stays yellow until the session stops or is extended.
-- **5 minutes before**, it beeps three times. If nobody is signed in, a full-screen warning counts down. **Ausblenden** (Hide) closes it; it also closes after a minute, or when the session is extended or ended somewhere else. While somebody is signed in, their screen is not covered.
+- **15 minutes before**, it gives two long beeps, and the machine's row turns yellow, for example **Stoppt in 15 min · Alex** (Stops in 15 min). The row stays yellow until the session stops or is extended. A machine in maintenance or out of order keeps showing that status in its row.
+- **5 minutes before**, it gives three long beeps. If nobody is signed in, a full-screen warning counts down. **Ausblenden** (Hide) closes it; it also closes after a minute, or when the session is extended or ended somewhere else. While somebody is signed in, their screen is not covered.
 
 ![Full-screen warning with the machine, a countdown, the stop time, the person and the request to hold a card against the reader to extend](../../_media/attractap/stop-warning.png)
 
-Hold your card against the reader while the warning is shown. If it is your session, the extension screen opens at once. If you may manage the session of that person, the machine's details open. The lock screen of the machine shows the countdown too, during the last 15 minutes.
+Hold your card against the reader while the warning is shown. If it is your session, the extension screen opens at once. If the warning is about one machine and you may manage the session there, the machine's details open. The lock screen of the machine shows the countdown too, during the last 15 minutes.
 
 When the max session time is reached, the warning says that extending is not possible. The reader does not beep when its beeper is switched off. A warning whose time had already passed when the session started, or when the reader restarted or reconnected, does not beep. Extending a session arms the warnings again.
 

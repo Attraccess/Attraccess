@@ -136,7 +136,7 @@ Tippen Sie auf die Zeile, um Ihre Sitzungen zu sehen und eine davon zu beenden:
 
 Schlägt das Beenden fehl, zeigt die Schaltfläche einige Sekunden lang den Grund. Tippen Sie darauf, um es erneut zu versuchen. Die Seite zeigt bis zu 10 Sitzungen. Sie sehen und beenden dort nur **Ihre eigenen** Sitzungen. Verlängern können Sie sie am Leser der jeweiligen Maschine oder in der Web-App.
 
-Dafür brauchen Sie einen Touch-Leser mit Firmware 2.21.0 oder neuer und einen Server derselben Version.
+Dafür brauchen Sie einen Touch-Leser mit Firmware 2.21.0 oder neuer und einen Server, der zusammen mit dieser Firmware oder später erschienen ist.
 
 ### „Ist die Maschine in Ordnung?“
 
@@ -250,12 +250,12 @@ Leser, die nicht fragen können, lehnen einen Start nie wegen einer fehlenden Sc
 
 Der Touch-Leser an der Maschine warnt alle in der Nähe:
 
-- **15 Minuten vorher** piept er zweimal lang, und die Zeile der Maschine wird gelb, zum Beispiel **Stoppt in 15 min · Alex**. Sie bleibt gelb, bis die Sitzung stoppt oder verlängert wird.
+- **15 Minuten vorher** piept er zweimal lang, und die Zeile der Maschine wird gelb, zum Beispiel **Stoppt in 15 min · Alex**. Sie bleibt gelb, bis die Sitzung stoppt oder verlängert wird. Eine Maschine, die in Wartung oder außer Betrieb ist, behält diese Anzeige in ihrer Zeile.
 - **5 Minuten vorher** piept er dreimal lang. Ist niemand angemeldet, zeigt eine Warnung auf dem ganzen Bildschirm den Countdown. **Ausblenden** schließt sie. Sie schließt sich auch nach einer Minute oder wenn die Sitzung woanders verlängert oder beendet wird. Ist jemand angemeldet, wird dessen Bildschirm nicht verdeckt.
 
 ![Warnung auf dem ganzen Bildschirm mit Maschine, Countdown, Uhrzeit des Stopps, Person und der Aufforderung, zum Verlängern eine Karte aufzulegen](../../_media/attractap/stop-warning.png)
 
-Halten Sie Ihre Karte an den Leser, solange die Warnung zu sehen ist. Bei Ihrer eigenen Sitzung öffnet sich sofort der Bildschirm zum Verlängern. Dürfen Sie die Sitzung dieser Person verwalten, öffnen sich die Details der Maschine. Auch der Sperrbildschirm der Maschine zeigt in den letzten 15 Minuten den Countdown.
+Halten Sie Ihre Karte an den Leser, solange die Warnung zu sehen ist. Bei Ihrer eigenen Sitzung öffnet sich sofort der Bildschirm zum Verlängern. Betrifft die Warnung nur eine Maschine und dürfen Sie die Sitzung dort verwalten, öffnen sich die Details der Maschine. Auch der Sperrbildschirm der Maschine zeigt in den letzten 15 Minuten den Countdown.
 
 Ist die maximale Sitzungsdauer erreicht, weist die Warnung darauf hin, dass Verlängern nicht möglich ist. Ist der Piepser des Lesers ausgeschaltet, piept er nicht. Eine Warnung, deren Zeitpunkt beim Start der Sitzung oder nach einem Neustart oder einer neuen Verbindung des Lesers schon vorbei war, piept nicht. Nach einer Verlängerung warnt der Leser erneut.
 
