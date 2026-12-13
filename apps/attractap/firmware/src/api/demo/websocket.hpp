@@ -69,6 +69,32 @@ private:
     void rememberEnded(const DemoSession &session);
     bool isOwnEndedSession(uint32_t usageId) const;
     uint32_t _nextSessionId = 1;
+    // Maintenance and problem reports (demo/maintenance.cpp), one maintenance per machine; newest report first.
+    struct DemoMaintenance
+    {
+        uint32_t id = 0;
+        uint32_t resourceId = 0;
+        std::string reason;
+        time_t start = 0;
+        time_t end = 0; // expected; 0: open
+    };
+    struct DemoReport
+    {
+        uint32_t id = 0;
+        uint32_t resourceId = 0;
+        std::string text;
+        std::string reporter;
+        time_t createdAt = 0;
+    };
+    std::vector<DemoMaintenance> _maintenances;
+    std::vector<DemoReport> _reports;
+    uint32_t _nextMaintenanceId = 1;
+    void seedDemoReports();
+    void fileDemoReport(uint32_t resourceId, const std::string &text);
+    void addMaintenance(JsonObject resource, uint32_t resourceId) const;
+    void addReport(JsonObject target, const DemoReport &report, size_t maxLength) const;
+    bool handleMaintenance(const std::string &type, JsonObjectConst payload);
+    const char *answerMaintenance(const std::string &type, JsonObjectConst payload, JsonObject answer);
     static uint16_t maxParallelSessionsFor(uint32_t resourceId);
     // The shared 3D printer requires an estimate and has a maximum session time, so demo builds exercise the
     // duration input and the extension screen. 0: no maximum / no estimate.

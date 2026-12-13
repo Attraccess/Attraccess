@@ -113,13 +113,16 @@ describe('MaintenanceService', () => {
       );
 
       expect(result).toEqual(fixture.mockMaintenance);
-      expect(fixture.store.createManual).toHaveBeenCalledWith({
-        resourceId: 1,
-        startTime: futureDate,
-        endTime: null,
-        reason: 'Test',
-        createdByUserId: 5,
-      });
+      expect(fixture.store.createManual).toHaveBeenCalledWith(
+        {
+          resourceId: 1,
+          startTime: futureDate,
+          endTime: null,
+          reason: 'Test',
+          createdByUserId: 5,
+        },
+        undefined,
+      );
       expect(fixture.eventEmitter.emit).toHaveBeenCalledWith(
         'resource.maintenance.changed',
         expect.objectContaining({ resourceId: 1, maintenanceId: 1, action: 'created' }),

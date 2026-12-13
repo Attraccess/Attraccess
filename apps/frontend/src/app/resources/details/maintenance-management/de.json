@@ -31,11 +31,18 @@
       "title": "Als erledigt markieren",
       "modal": {
         "title": "Wartung als erledigt markieren",
-        "notesLabel": "Notizen",
-        "notesPlaceholder": "Optionale Abschlussnotizen (z. B. was erledigt wurde)",
-        "notesOptional": "Optional",
+        "message": "Die Wartung endet jetzt.",
         "cancel": "Abbrechen",
         "confirm": "Als erledigt markieren"
+      },
+      "alreadyFinished": {
+        "title": "Schon beendet",
+        "description": "Jemand anderes hat die Wartung beendet."
+      },
+      "error": {
+        "title": "Wartung nicht beendet",
+        "offline": "Der Server ist nicht erreichbar. Bitte Verbindung prüfen und erneut versuchen.",
+        "failed": "Die Wartung konnte nicht beendet werden. Bitte erneut versuchen."
       }
     }
   },

@@ -102,6 +102,7 @@ void Application::restartSessionTimeout() {
   uint32_t now = millis();
   Display::resourceDetailsScreen.setSessionTimeoutTime(now + this->UNLOCKED_TIMEOUT_MS);
   Display::resourceListScreen.setSessionTimeoutTime(now + this->UNLOCKED_TIMEOUT_MS);
+  ManagePage::setDeadline(now + this->UNLOCKED_TIMEOUT_MS);
   this->timeOfUnlockedMs = now;
   this->resetPauseAccounting();
 }
@@ -119,6 +120,7 @@ void Application::resetPauseAccounting() {
   // Ensure not paused visually
   Display::resourceDetailsScreen.setSessionTimeoutPaused(false);
   Display::resourceListScreen.setSessionTimeoutPaused(false);
+  ManagePage::setPaused(false);
 }
 
 void Application::resetSessionOnDisconnect() {
@@ -137,6 +139,7 @@ void Application::resetSessionOnDisconnect() {
   this->sessionSummaryVisible = false;
   this->sessionSummaryDismissRequested = false;
   Display::sessionSummaryScreen.clearSummary();
+  this->forgetManage();
   this->logger.info("Connectivity lost; resetting session state");
 
   // Ensure any in-progress UI overlays are dismissed
@@ -206,6 +209,7 @@ void Application::updateSelectedResourceDetails() {
       else Display::returnFromTransient();
     }
     this->closeStaleProjectSwitch(resource);
+    this->refreshManage();
     const bool personalized = resource.accessKnown && this->cardAuthenticationData.username == this->resourceList.authenticatedUsername;
     const bool legacy = !resource.accessKnown && this->authenticationResourceId == resource.id;
     Display::resourceDetailsScreen.setUserDetails({
@@ -410,6 +414,15 @@ void Application::handleResourceDetailsButtonClick(
   case ResourceDetailsScreen::BUTTON_CLICK_TYPE_SWITCH_PROJECT:
     this->openProjectSwitch();
     break;
+  case ResourceDetailsScreen::BUTTON_CLICK_TYPE_MANAGE:
+    this->openManage();
+    break;
+  case ResourceDetailsScreen::BUTTON_CLICK_TYPE_SHOW_REASON:
+    this->openMaintenanceReasonText();
+    break;
+  case ResourceDetailsScreen::BUTTON_CLICK_TYPE_CLEAR_FAULT:
+    this->openClearFault(evt.usageId);
+    break;
   }
 }
 
@@ -425,6 +438,7 @@ void Application::beginActionPause() {
     // Freeze the UI indicator
     Display::resourceDetailsScreen.setSessionTimeoutPaused(true);
     Display::resourceListScreen.setSessionTimeoutPaused(true);
+    ManagePage::setPaused(true);
   }
 }
 
@@ -440,8 +454,10 @@ void Application::endActionPause() {
     // Extend the UI deadline by the same delta and unfreeze
     Display::resourceDetailsScreen.extendSessionTimeoutBy(delta);
     Display::resourceListScreen.extendSessionTimeoutBy(delta);
+    ManagePage::extendDeadline(delta);
     Display::resourceDetailsScreen.setSessionTimeoutPaused(false);
-  Display::resourceListScreen.setSessionTimeoutPaused(false);
+    Display::resourceListScreen.setSessionTimeoutPaused(false);
+    ManagePage::setPaused(false);
   }
 }
 

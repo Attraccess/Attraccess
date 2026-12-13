@@ -14,17 +14,25 @@ import {
 import { ResourceChangedEvent } from '../../resources/events/resource-changed.event';
 import { ResourceMaintenanceChangedEvent } from '../../resources/maintenances/events/resource-maintenance-changed.event';
 import { ResourceMaintenanceStartedEvent } from '../../resources/maintenances/events/resource-maintenance-started.event';
+import { ResourceMaintenanceRequestCreatedEvent } from '../../resources/maintenances/events/maintenance-request-created.event';
+import { ResourceMaintenanceRequestResolvedEvent } from '../../resources/maintenances/events/maintenance-request-resolved.event';
 import { ResourceFlowChangedEvent } from '../../resources/flows/events/resource-flow-changed.event';
 import { ResourceHealthChangedEvent } from '../../resources/health/events/resource-health-changed.event';
+import { ResourceHealthReasonChangedEvent } from '../../resources/health/events/resource-health-reason-changed.event';
 import { ResourceIntroducerChangedEvent } from '../../resources/introducers/events/resource-introducer-changed.event';
 import { ResourceGroupIntroducerChangedEvent } from '../../resources/groups/introducers/events/resource-group-introducer-changed.event';
 import { ResourceGroupIntroductionChangedEvent } from '../../resources/groups/introductions/events/resource-group-introduction-changed.event';
 import { ResourceGroupsService } from '../../resources/groups/resourceGroups.service';
 import { ResourceGroupNotFoundException } from '../../resources/groups/errors/groupNotFound.error';
 
+export const HEALTH_REASON_LIST_INTERVAL_MS = 5_000;
+
 @Injectable()
 export class WebSocketEventService {
   private readonly logger = new Logger(WebSocketEventService.name);
+
+  /** Resources whose changed health reason was sent within the interval; true when it changed again since. */
+  private readonly healthReasonLists = new Map<number, boolean>();
 
   @Inject(AttractapGateway)
   private readonly attractapGateway: AttractapGateway;
@@ -106,6 +114,32 @@ export class WebSocketEventService {
   public onResourceMaintenanceStarted(event: ResourceMaintenanceStartedEvent) {
     this.logger.debug({ resourceIds: event.resourceIds }, 'Got resource maintenance started event');
     this.attractapGateway.sendResourceListToLocalReadersWithResources(event.resourceIds);
+  }
+
+  /** Maintainers at a reader see the number of open problem reports. */
+  @OnEvent(ResourceMaintenanceRequestCreatedEvent.EVENT_NAME)
+  @OnEvent(ResourceMaintenanceRequestResolvedEvent.EVENT_NAME)
+  public onMaintenanceRequestsChanged(event: { resourceId: number }) {
+    this.attractapGateway.sendResourceListToReadersWithResources([event.resourceId]);
+  }
+
+  /**
+   * The status stays, but the reader shows the reason. A reason may hold a live value ("81.3 °C") that changes with
+   * every report, so a resource gets at most one list per interval: the first at once, the latest at its end.
+   */
+  @OnEvent(ResourceHealthReasonChangedEvent.EVENT_NAME)
+  public onResourceHealthReasonChanged({ resourceId }: ResourceHealthReasonChangedEvent) {
+    if (this.healthReasonLists.has(resourceId)) {
+      this.healthReasonLists.set(resourceId, true);
+      return;
+    }
+    this.healthReasonLists.set(resourceId, false);
+    this.attractapGateway.sendResourceListToReadersWithResources([resourceId]);
+    setTimeout(() => {
+      const changedAgain = this.healthReasonLists.get(resourceId);
+      this.healthReasonLists.delete(resourceId);
+      if (changedAgain) this.onResourceHealthReasonChanged(new ResourceHealthReasonChangedEvent(resourceId));
+    }, HEALTH_REASON_LIST_INTERVAL_MS).unref();
   }
 
   @OnEvent(ResourceHealthChangedEvent.EVENT_NAME)

@@ -1,24 +1,35 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
-import { DataSource } from 'typeorm';
+import { DataSource, EntityManager } from 'typeorm';
 import { formatUserDisplayName } from '@attraccess/shared';
 import { Resource, ResourceMaintenance, ResourceMaintenanceRequest, User } from '@attraccess/database-entities';
 import { MaintenanceRequestStatus, type ResourceMaintenanceRequestRecord } from '@attraccess/application-models';
+import type { ResourcePersistenceContext } from '../../../resources/resource-persistence-context';
 import type {
   MaintenanceNotificationStore,
   MaintenanceRequestResolution,
   MaintenanceRequestStore,
+  OpenMaintenanceRequests,
   RequestForNotification,
 } from '../../../resources/maintenances/maintenance-request-store.port';
 import { toMaintenanceRequestRecord } from './maintenance-mappers';
 import { TypeOrmResourceRecipientStore } from './resource-recipient-store.adapter';
 import { findRelations } from '../find-options';
+import { ScopedUnitOfWork, UNIT_OF_WORK } from '../../unit-of-work';
+import { managerFor } from './persistence-context';
 
 const REQUEST_RELATIONS = ['createdByUser', 'resolvedByUser', 'resultingMaintenance'];
 
 @Injectable()
 export class TypeOrmMaintenanceRequestStore implements MaintenanceRequestStore {
-  constructor(@InjectDataSource() private readonly dataSource: DataSource) {}
+  constructor(
+    @InjectDataSource() private readonly dataSource: DataSource,
+    @Optional() @Inject(UNIT_OF_WORK) private readonly unitOfWork?: ScopedUnitOfWork<EntityManager>,
+  ) {}
+
+  private manager(context?: ResourcePersistenceContext): EntityManager {
+    return managerFor(context, this.dataSource.manager, this.unitOfWork);
+  }
 
   async resourceExists(resourceId: number): Promise<boolean> {
     return (await this.dataSource.getRepository(Resource).findOne({ where: { id: resourceId } })) !== null;
@@ -53,8 +64,28 @@ export class TypeOrmMaintenanceRequestStore implements MaintenanceRequestStore {
     return { data: rows.map(toMaintenanceRequestRecord), total };
   }
 
-  async findById(requestId: number): Promise<ResourceMaintenanceRequestRecord | null> {
-    const entity = await this.dataSource
+  async openOf(resourceIds: number[]): Promise<Map<number, OpenMaintenanceRequests>> {
+    if (resourceIds.length === 0) return new Map();
+    const rows = await this.dataSource
+      .getRepository(ResourceMaintenanceRequest)
+      .createQueryBuilder('request')
+      .select('request.resourceId', 'resourceId')
+      .addSelect('COUNT(*)', 'count')
+      .addSelect('MAX(request.createdAt)', 'newestAt')
+      .where('request.resourceId IN (:...resourceIds)', { resourceIds })
+      .andWhere('request.status = :status', { status: MaintenanceRequestStatus.OPEN })
+      .groupBy('request.resourceId')
+      .getRawMany<{ resourceId: number; count: string; newestAt: Date | string }>();
+    return new Map(
+      rows.map((row) => [Number(row.resourceId), { count: Number(row.count), newestAt: new Date(row.newestAt) }]),
+    );
+  }
+
+  async findById(
+    requestId: number,
+    context?: ResourcePersistenceContext,
+  ): Promise<ResourceMaintenanceRequestRecord | null> {
+    const entity = await this.manager(context)
       .getRepository(ResourceMaintenanceRequest)
       .findOne({ where: { id: requestId }, relations: findRelations(REQUEST_RELATIONS) });
     return entity ? toMaintenanceRequestRecord(entity) : null;
@@ -63,21 +94,34 @@ export class TypeOrmMaintenanceRequestStore implements MaintenanceRequestStore {
   async resolve(
     requestId: number,
     resolution: MaintenanceRequestResolution,
-  ): Promise<ResourceMaintenanceRequestRecord> {
-    const repository = this.dataSource.getRepository(ResourceMaintenanceRequest);
-    const request = await repository.findOneByOrFail({ id: requestId });
-    if (resolution.resultingMaintenanceId !== undefined) {
-      request.resultingMaintenance = { id: resolution.resultingMaintenanceId } as ResourceMaintenance;
-    }
-    request.status = resolution.status;
-    request.resolvedByUser = { id: resolution.resolvedByUserId } as User;
-    request.resolvedAt = resolution.resolvedAt;
-    await repository.save(request);
-    return this.reload(requestId);
+    context?: ResourcePersistenceContext,
+  ): Promise<ResourceMaintenanceRequestRecord | null> {
+    const manager = this.manager(context);
+    // One conditional UPDATE: of two concurrent resolutions only the first matches the open row.
+    const result = await manager
+      .getRepository(ResourceMaintenanceRequest)
+      .createQueryBuilder()
+      .update(ResourceMaintenanceRequest)
+      .set({
+        status: resolution.status,
+        resolvedAt: resolution.resolvedAt,
+        resolvedByUser: { id: resolution.resolvedByUserId } as User,
+        ...(resolution.resultingMaintenanceId === undefined
+          ? {}
+          : { resultingMaintenance: { id: resolution.resultingMaintenanceId } as ResourceMaintenance }),
+      })
+      .where('id = :requestId', { requestId })
+      .andWhere('status = :open', { open: MaintenanceRequestStatus.OPEN })
+      .execute();
+    if (!result.affected) return null;
+    return this.reload(requestId, manager);
   }
 
-  private async reload(requestId: number): Promise<ResourceMaintenanceRequestRecord> {
-    const entity = await this.dataSource
+  private async reload(
+    requestId: number,
+    manager: EntityManager = this.dataSource.manager,
+  ): Promise<ResourceMaintenanceRequestRecord> {
+    const entity = await manager
       .getRepository(ResourceMaintenanceRequest)
       .findOneOrFail({ where: { id: requestId }, relations: findRelations(REQUEST_RELATIONS) });
     return toMaintenanceRequestRecord(entity);

@@ -1,8 +1,8 @@
 import { useParams, useNavigate } from 'react-router-dom';
 import { useMemo, useState } from 'react';
-import { Button, Spinner } from '@heroui/react';
+import { Alert, AlertContent, AlertTitle, Button, Spinner } from '@heroui/react';
 import { PlusIcon, ArrowLeft, CalendarClockIcon } from 'lucide-react';
-import { useTranslations } from '@attraccess/plugins-frontend-ui';
+import { AlertStatusIcon, useTranslations } from '@attraccess/plugins-frontend-ui';
 import {
   MaintenanceSortField,
   ResourceMaintenance,
@@ -47,15 +47,21 @@ export function MaintenanceHub() {
   const { data: permissions, isLoading: isLoadingPerms } = useCanManageMaintenance({ path: { resourceId } });
 
   // Refetched now and then, so the progress of the schedules stays current while the page is open.
-  const { data: schedules, isLoading: isLoadingSchedules } = useFindMaintenanceSchedules(
-    { path: { resourceId } },
-    undefined,
-    { refetchInterval: 60_000 },
-  );
+  const {
+    data: schedules,
+    isFetching: isFetchingSchedules,
+    errorUpdateCount: schedulesErrors,
+    refetch: refetchSchedules,
+  } = useFindMaintenanceSchedules({ path: { resourceId } }, undefined, { refetchInterval: 60_000 });
 
   // Unfinished and finished maintenances are read separately, so a long history can never push a running
   // maintenance (and its Mark as done button) off the page.
-  const { data: openEnvelope, isLoading: isLoadingMaintenances } = useFindMaintenances(
+  const {
+    data: openEnvelope,
+    isFetching: isFetchingOpen,
+    errorUpdateCount: openErrors,
+    refetch: refetchOpen,
+  } = useFindMaintenances(
     {
       path: { resourceId },
       query: { includeActive: true, includeUpcoming: true, includePast: false, limit: HUB_PAGE_SIZE },
@@ -63,7 +69,12 @@ export function MaintenanceHub() {
     undefined,
     { refetchInterval: 10_000 },
   );
-  const { data: pastEnvelope, isLoading: isLoadingPast } = useFindMaintenances(
+  const {
+    data: pastEnvelope,
+    isFetching: isFetchingPast,
+    errorUpdateCount: pastErrors,
+    refetch: refetchPast,
+  } = useFindMaintenances(
     {
       path: { resourceId },
       query: {
@@ -143,6 +154,16 @@ export function MaintenanceHub() {
     );
   }
 
+  // A section shows once its data is here: without it, it must not claim that nothing is active or planned. One failed
+  // query does not hide the others, above all not a running maintenance with its Mark as done button.
+  const missing = [
+    { data: openEnvelope, errors: openErrors, isFetching: isFetchingOpen, refetch: refetchOpen },
+    { data: pastEnvelope, errors: pastErrors, isFetching: isFetchingPast, refetch: refetchPast },
+    { data: schedules, errors: schedulesErrors, isFetching: isFetchingSchedules, refetch: refetchSchedules },
+  ].filter((query) => !query.data);
+  // Polling starts a failed query over as loading. The error stays until data arrives instead of flickering.
+  const failed = missing.filter((query) => query.errors > 0);
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:justify-end gap-2">
@@ -160,21 +181,42 @@ export function MaintenanceHub() {
         </Button>
       </div>
 
-      <StatStrip schedules={schedules ?? []} maintenances={maintenances} now={now} />
+      {failed.length > 0 ? (
+        <Alert status="danger" role="alert">
+          <AlertStatusIcon status="danger" />
+          <AlertContent>
+            <AlertTitle>{t('errors.loadFailed')}</AlertTitle>
+            <Button
+              className="mt-3"
+              variant="secondary"
+              isPending={failed.some((query) => query.isFetching)}
+              onPress={() => failed.forEach((query) => void query.refetch())}
+            >
+              {t('errors.retry')}
+            </Button>
+          </AlertContent>
+        </Alert>
+      ) : missing.length > 0 ? (
+        <div className="flex justify-center py-16">
+          <Spinner />
+        </div>
+      ) : null}
 
-      {isLoadingMaintenances ? null : (
-        <LiveSection resourceId={resourceId} liveMaintenances={partitioned.live} now={now} />
-      )}
+      {schedules && openEnvelope && pastEnvelope ? (
+        <StatStrip schedules={schedules} maintenances={maintenances} now={now} />
+      ) : null}
+      {openEnvelope ? <LiveSection resourceId={resourceId} liveMaintenances={partitioned.live} now={now} /> : null}
       <RequestsSection resourceId={resourceId} />
-      <UpcomingSection upcomingMaintenances={partitioned.upcoming} />
-      <SchedulesTab
-        resourceId={resourceId}
-        schedules={schedules ?? []}
-        isLoading={isLoadingSchedules}
-        onCreate={openCreateDrawer}
-        onEdit={openEditDrawer}
-      />
-      {isLoadingPast ? null : <HistorySection pastMaintenances={partitioned.past} />}
+      {openEnvelope ? <UpcomingSection upcomingMaintenances={partitioned.upcoming} /> : null}
+      {schedules ? (
+        <SchedulesTab
+          resourceId={resourceId}
+          schedules={schedules}
+          onCreate={openCreateDrawer}
+          onEdit={openEditDrawer}
+        />
+      ) : null}
+      {pastEnvelope ? <HistorySection pastMaintenances={partitioned.past} /> : null}
 
       <ScheduleFormDrawer
         resourceId={resourceId}
