@@ -159,6 +159,15 @@ describe('FocusDetector when the model cannot help', () => {
     expect(worker()).not.toBe(first);
   }, 30_000);
 
+  it('starts no thread for a look already under way when shutdown begins', async () => {
+    use({ runtime: FAKE_RUNTIME });
+    // Shut down while the picture is still being prepared, before the model is loaded.
+    const answer = detector.detect(picture('machine-left.jpg'));
+    await detector.beforeApplicationShutdown();
+    await expect(answer).resolves.toBeUndefined();
+    expect(detector['worker']).toBeUndefined();
+  }, 30_000);
+
   it('waits for a run on shutdown, then stops the thread and answers nothing more', async () => {
     use({ runtime: FAKE_RUNTIME, fake: { runMs: 300 } });
     const answer = detector.detect(picture('machine-left.jpg'));

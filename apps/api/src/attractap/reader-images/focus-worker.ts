@@ -72,9 +72,9 @@ export class FocusWorker {
   private exited?: Error;
 
   constructor(data: FocusWorkerData, loadTimeoutMs: number) {
+    // Referenced while it is inside the runtime (loading or looking), so a server that ends on its own waits for the
+    // native call to return: ending the thread inside it aborts the process. Unreferenced when idle.
     this.thread = new Worker(SOURCE, { eval: true, workerData: data });
-    // The server never waits for this thread to end.
-    this.thread.unref();
     let loaded!: () => void;
     let notLoaded!: (error: Error) => void;
     this.ready = new Promise<void>((resolve, reject) => {
@@ -92,6 +92,7 @@ export class FocusWorker {
       const done = () => {
         this.loading = false;
         clearTimeout(timer);
+        this.thread.unref();
         settle();
       };
       this.thread.on('message', (reply: Reply) => {
@@ -131,9 +132,10 @@ export class FocusWorker {
     const answer = new Promise<Float32Array>((resolve, reject) => {
       this.pending = { resolve, reject };
     });
+    this.thread.ref();
     this.busyUntil = answer.then(
-      () => undefined,
-      () => undefined,
+      () => this.thread.unref(),
+      () => this.thread.unref(),
     );
     this.thread.postMessage({ input, side }, [input.buffer as ArrayBuffer]);
     return answer;

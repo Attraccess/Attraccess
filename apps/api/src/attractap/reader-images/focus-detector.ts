@@ -106,7 +106,8 @@ export class FocusDetector implements BeforeApplicationShutdown {
       clearTimeout(timer);
     }
     // Stopping the thread inside the runtime would abort the process; it ends with it instead.
-    if (worker.busy) return this.logger.warn('The model is still looking at a picture; it stops with the server');
+    // Its thread stays referenced while busy: the process ends once the native call has returned.
+    if (worker.busy) return this.logger.warn('The model is still looking at a picture; the server ends after it');
     this.worker = undefined;
     await worker.terminate();
   }
@@ -140,6 +141,8 @@ export class FocusDetector implements BeforeApplicationShutdown {
   /** A runtime or model that failed to load stays failed until the server restarts. */
   private async loadedWorker(): Promise<FocusWorker> {
     if (this.unavailable !== undefined) throw new Error(this.unavailable);
+    // A look already under way when the server shuts down starts no thread: shutdown has stopped the last one.
+    if (this.closed) throw new Error('the server is shutting down');
     if (this.worker?.gone) this.worker = undefined;
     const worker = (this.worker ??= new FocusWorker(this.runtime, this.loadTimeoutMs));
     try {
