@@ -121,6 +121,32 @@ function readerOffers({ state }: AuthenticatedWebSocket): ReaderOffers {
   };
 }
 
+/** What the card holder may do with other people's sessions on a machine. */
+async function otherSessionsAccess(
+  { resourceIntroducersService }: ResourceListServiceResourceListPayloadContext,
+  resource: Parameters<typeof getSessionCapacity>[0] & { id: number },
+  activeSessions: ReaderSessionSource[],
+  { userId, canManageResource, showsOverview }: { userId: number; canManageResource: boolean; showsOverview: boolean },
+) {
+  const othersUseIt = activeSessions.some((session) => session.userId !== userId);
+  // The "Other sessions" entry of a shared machine stays visible while nobody uses it.
+  const isShared = showsOverview && getSessionCapacity(resource, activeSessions.length).maxParallelSessions > 1;
+  // Same rule endSession applies to ending somebody else's chosen session. Only looked up where it matters, so
+  // idle single-session resources cost no extra query per card.
+  const maintains =
+    canManageResource ||
+    ((othersUseIt || isShared) && (await resourceIntroducersService.canMaintain(resource.id, userId, true)));
+  return {
+    maintains,
+    canEndOtherSessions: canManageResource || (othersUseIt && maintains),
+    // Per session, because the supervisor of a supervised session may end that one and no other.
+    mayManage: showsOverview
+      ? (session: ReaderSessionSource) =>
+          session.userId !== userId && (maintains || session.supervisorUserId === userId)
+      : undefined,
+  };
+}
+
 /** Asking for an introduction for whoever has none, granting them for whoever may. */
 async function introductionOffer(
   { readerIntroductions }: ResourceListServiceResourceListPayloadContext,
@@ -310,20 +336,16 @@ export async function sendResourceListToSockets(
         const ownUsageSession = own ? toReaderSession(own, offsetMinutes) : null;
         const canManageResource = permissions.has('resources.update');
         const canManageMaintenance = maintenanceManagedResourceIds.has(resource.id);
-        const othersUseIt = activeSessions.some((session) => session.userId !== userId);
-        // The "Other sessions" entry of a shared machine stays visible while nobody uses it.
-        const isShared = showsOverview && getSessionCapacity(resource, activeSessions.length).maxParallelSessions > 1;
-        // Same rule endSession applies to ending somebody else's chosen session. Only looked up where it matters, so
-        // idle single-session resources cost no extra query per card.
-        const maintains =
-          canManageResource ||
-          ((othersUseIt || isShared) &&
-            (await context.resourceIntroducersService.canMaintain(resource.id, userId, true)));
-        // Per session, because the supervisor of a supervised session may end that one and no other.
-        const mayManage = showsOverview
-          ? (session: ReaderSessionSource) =>
-              session.userId !== userId && (maintains || session.supervisorUserId === userId)
-          : undefined;
+        const { maintains, canEndOtherSessions, mayManage } = await otherSessionsAccess(
+          context,
+          resource,
+          activeSessions,
+          {
+            userId,
+            canManageResource,
+            showsOverview,
+          },
+        );
         // The web's "Report a problem" rule: licensed, the machine visible, and not somebody who manages the
         // maintenance anyway.
         const visible = visibleIds.has(resource.id);
@@ -361,7 +383,7 @@ export async function sendResourceListToSockets(
           askMaintenanceCheckOnEnd: canRequestMaintenance && resources[index].askMaintenanceCheckOnSessionEnd,
           isIntroducer: (introducersByResourceId.get(resource.id) ?? []).some((role) => role.userId === userId),
           canManageResource,
-          canEndOtherSessions: canManageResource || (othersUseIt && maintains),
+          canEndOtherSessions,
           ...(showsOverview ? { canManageSessions: maintains } : {}),
           requiresSupervisor:
             resource.supervisionMode === SupervisionMode.SUPERVISION_REQUIRED ||
