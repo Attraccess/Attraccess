@@ -52,7 +52,7 @@ From Attraccess 2.1 on, flows work with [devices](devices/overview.md): a Shelly
 
 - **MQTT and HTTP nodes** become actions and events of self-defined devices: one device for every resource with such nodes, named like the resource, and one for every global flow. The actions have names such as "Publish ON to workshop/laser/power". You can rename everything later on the page **All devices**.
 - **Companion nodes** point to the same PC as before.
-- **Login data** in HTTP nodes moves, encrypted, to the connection of the device and is no longer shown. This covers the headers `Authorization`, `Proxy-Authorization` and `Cookie`, headers whose name contains `token`, `key`, `secret` or `auth`, and `user:password@` in an address. **Passwords in a query string (`?token=…`) stay visible.** Move them to a header.
+- **Login data** in HTTP nodes moves, encrypted, to the connection of the device and is no longer shown. This covers the headers `Authorization`, `Proxy-Authorization` and `Cookie`, headers whose name contains `token`, `key`, `secret` or `auth`, and `user:password@` in an address. **Passwords in a query string (`?token=…`) stay visible.** Move them to a header. The same goes for the password in `user:password@` when the user name is an expression such as `{{variables.flow.user}}`.
 - **Names in templates** are changed along with the nodes: `{{payload.value}}` after an MQTT message becomes `{{device.data.payload.value}}`. If a flow needs two results at once, the second one is called `device2`.
 - Positions, connections, names and the switched-on state of a flow stay as they were.
 - **Plugin nodes** (every node whose type starts with `plugin.`) are removed with their connections. **What came after them no longer runs.**
@@ -83,7 +83,7 @@ Open the flow to [repair it](flows/flow-editor.md#a-flow-that-is-stopped). The p
 3. **Test every machine**: start a session, end it, and check that it switches and bills as expected. Test doors and locks too.
 4. Export the flows again if you keep files as a backup. Old files are rejected, but the editor then opens the same repair page for the file.
 
-The log of the first start has one line for every flow. Look for `DevicesInCore`:
+The log of the first start names every flow that was changed. A flow without a line is as it was. Look for `DevicesInCore`:
 
 ```text
 Flow "Laser power" (ID 12, resource "Laser cutter") was converted to devices

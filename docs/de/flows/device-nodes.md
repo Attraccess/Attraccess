@@ -287,7 +287,7 @@ Von **Geräteereignis** und **Auf Gerät warten**:
 }
 ```
 
-`data` ist, was das Gerät geantwortet hat: bei einer HTTP-Aktion die Antwort (JSON oder Text, auch bei einem Fehlerstatus), bei einer MQTT-Aktion mit Antwort-Topic `topic` und `payload`, sonst was das Plugin mitgibt oder `null`. Bei mehreren Teilen nennt `parts` für jeden `part`, `outcome`, `reason` und `data`.
+`data` ist, was das Gerät geantwortet hat: bei einer HTTP-Aktion die Antwort (JSON oder Text; `null` bei einem Fehlerstatus), bei einer MQTT-Aktion mit Antwort-Topic `topic` und `payload`, sonst was das Plugin mitgibt oder `null`. Bei mehreren Teilen nennt `parts` für jeden `part`, `outcome`, `reason` und `data`.
 
 ## Beispiele
 

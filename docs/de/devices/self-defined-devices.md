@@ -100,7 +100,7 @@ Eine Aktion ist etwas, das das Gerät tun kann, zum Beispiel einschalten: eine M
 | Was passiert                                                     | Im Flow                                                                                                   |
 | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | HTTP: eine Antwort mit einem Status von 200 bis 299              | **Erledigt**. `data` ist die Antwort                                                                      |
-| HTTP: jeder andere Status, zum Beispiel 404 oder 500             | **Fehlgeschlagen**, mit dem Status als Grund. `data` ist die Antwort                                      |
+| HTTP: jeder andere Status, zum Beispiel 404 oder 500             | **Fehlgeschlagen**, mit dem Status als Grund. `data` ist `null`                                           |
 | HTTP: keine Antwort in der Zeit, oder die Verbindung brach ab    | **Fehlgeschlagen**. Das Gerät kann gehandelt haben oder nicht                                             |
 | HTTP: Das Gerät ist nicht erreichbar                             | **Fehlgeschlagen**. Es wurde nichts gesendet                                                              |
 | MQTT ohne Antwort-Topic: Der Server hat die Nachricht angenommen | **Erledigt**. Das heißt nur, dass die Nachricht gesendet wurde, **nicht, dass das Gerät etwas getan hat** |
@@ -193,7 +193,7 @@ Ein Relaiskasten antwortet auf `GET /api/status` mit `{"relay": {"on": true, "wa
 2. **HTTP-Adresse hinzufügen**: `http://192.168.1.30`, Anmeldung **Zugriffstoken** und der Token. Klicken Sie auf **Verbindung testen**.
 3. **Zustand hinzufügen** „Eingeschaltet“: Pfad `/api/status`, **Wo der Wert steht** `relay.on`, Art **Ein oder aus**. Klicken Sie auf **Jetzt auslesen**.
 4. **Zustand hinzufügen** „Leistung“: derselbe Pfad, `relay.watts`, Art **Zahl**, Einheit `W`. Beide Zustände nutzen eine gemeinsame Anfrage.
-5. **Aktion hinzufügen** „Einschalten“: Methode `POST`, Pfad `/api/relay`, **Inhalt, der gesendet wird** `{"on": true}`, Header `Content-Type` mit `application/json`. Ebenso „Ausschalten“ mit `false`.
+5. **Aktion hinzufügen** „Einschalten“: Methode `POST`, Pfad `/api/relay`, **Inhalt, der gesendet wird** `{"on": true}`, und unter **Weitere Einstellungen** der Header `Content-Type` mit `application/json`. Ebenso „Ausschalten“ mit `false`.
 6. **Gerät anlegen**.
 
 Genauso senden Sie eine Nachricht an einen Chat oder einen anderen Webdienst: eine Aktion mit einer Eingabe „Text“ und dem Inhalt `{"text": "{{args.text}}"}`.

@@ -287,7 +287,7 @@ From **Device event** and **Wait for device**:
 }
 ```
 
-`data` is what the device answered: for an HTTP action the answer (JSON or text, also with an error status), for an MQTT action with an answer topic `topic` and `payload`, otherwise what the plugin passes on or `null`. With several parts, `parts` lists `part`, `outcome`, `reason` and `data` of each.
+`data` is what the device answered: for an HTTP action the answer (JSON or text; `null` when it has an error status), for an MQTT action with an answer topic `topic` and `payload`, otherwise what the plugin passes on or `null`. With several parts, `parts` lists `part`, `outcome`, `reason` and `data` of each.
 
 ## Examples
 

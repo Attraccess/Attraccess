@@ -100,7 +100,7 @@ An action is something the device can do, such as switching on: an MQTT message 
 | What happens                                              | In the flow                                                                                |
 | --------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | HTTP: an answer with a status from 200 to 299             | **Done**. `data` is the answer                                                             |
-| HTTP: any other status, for example 404 or 500            | **Failed**, with the status as the reason. `data` is the answer                            |
+| HTTP: any other status, for example 404 or 500            | **Failed**, with the status as the reason. `data` is `null`                                |
 | HTTP: no answer in time, or the connection broke          | **Failed**. The device may have acted or not                                               |
 | HTTP: the device cannot be reached                        | **Failed**. Nothing was sent                                                               |
 | MQTT without an answer topic: the server took the message | **Done**. This only means that the message was sent, **not that the device did something** |
@@ -193,7 +193,7 @@ A relay box answers `GET /api/status` with `{"relay": {"on": true, "watts": 12.5
 2. **Add HTTP address**: `http://192.168.1.30`, login **Access token**, and the token. Click **Test connection**.
 3. **Add state** "On": path `/api/status`, **Where the value is** `relay.on`, kind **On or off**. Click **Read now**.
 4. **Add state** "Power": the same path, `relay.watts`, kind **Number**, unit `W`. Both states use one request.
-5. **Add action** "Switch on": method `POST`, path `/api/relay`, **Content to send** `{"on": true}`, header `Content-Type` with `application/json`. Do the same for "Switch off" with `false`.
+5. **Add action** "Switch on": method `POST`, path `/api/relay`, **Content to send** `{"on": true}`, and under **More settings** the header `Content-Type` with `application/json`. Do the same for "Switch off" with `false`.
 6. **Create device**.
 
 The same way you can send a message to a chat or any other web service: an action with an input "Text" and the content `{"text": "{{args.text}}"}`.
