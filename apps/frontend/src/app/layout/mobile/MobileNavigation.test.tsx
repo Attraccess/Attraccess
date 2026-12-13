@@ -380,6 +380,7 @@ describe('"More" sheet', () => {
         .map((heading) => heading.textContent),
     ).toEqual(['Devices', '3D Printers']);
     expect(tiles(within(dialog).getByRole('region', { name: 'Devices' }))).toEqual([
+      'All devices',
       'Readers',
       'Flows',
       'Forms',

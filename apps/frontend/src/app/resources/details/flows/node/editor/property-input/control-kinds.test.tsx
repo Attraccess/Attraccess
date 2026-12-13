@@ -9,9 +9,6 @@ import { initializeValue, isValueValid } from './schema-values';
 vi.mock('@attraccess/react-query-client', () => ({
   useGetBillingConfiguration: () => ({ data: { minorUnit: 2 } }),
 }));
-vi.mock('../../../../../../../components/mqttServerSelect', () => ({ MqttServerSelect: () => null }));
-vi.mock('../../../../../../../components/companionDeviceSelect', () => ({ CompanionDeviceSelect: () => null }));
-vi.mock('../../../../../../mqtt/servers/CreateMqttServerForm', () => ({ CreateMqttServerForm: () => null }));
 afterEach(() => {
   cleanup();
   useTranslationState.setState({ language: 'en' });
@@ -30,7 +27,7 @@ function Editor({
   return (
     <>
       <PropertyInput
-        nodeType="plugin.matter.set"
+        nodeType="plugin.example.set"
         name="value"
         schema={schema}
         value={value}

@@ -2,5 +2,33 @@
   "title": "MQTT explorer",
   "close": "Close MQTT explorer",
   "server": "MQTT server",
-  "loading": "Loading MQTT servers …"
+  "loading": "Loading MQTT servers …",
+  "useTopic": {
+    "title": "Use topic in this flow",
+    "topic": "Topic: {{topic}}",
+    "device": "Device",
+    "newDevice": "New device",
+    "deviceName": "Name of the device",
+    "as": "Use as",
+    "event": "Event",
+    "eventHint": "Each message on the topic is an event.",
+    "state": "State",
+    "stateHint": "The last message is the current value.",
+    "name": "Name",
+    "value": "Value in the message",
+    "wholeMessage": "Whole message",
+    "type": "Type",
+    "types": {
+      "boolean": "On/off",
+      "number": "Number",
+      "text": "Text"
+    },
+    "unit": "Unit (optional)",
+    "node": "Node",
+    "newNode": "Add a new node",
+    "submit": "Use topic",
+    "cancel": "Cancel",
+    "done": "Topic added to the device",
+    "doneDescription": "The node is on the canvas. Click save to apply the flow."
+  }
 }

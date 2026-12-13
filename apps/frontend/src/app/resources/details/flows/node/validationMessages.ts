@@ -24,7 +24,10 @@ function fieldLabel(field: string, { schema, t, tExists }: Options): string | un
   if (typeof title === 'string' && title) {
     return title;
   }
-  const key = `nodes.${schema.type}.config.${name}.label`;
+  // The list of node types holds no properties of a device node: they depend on the chosen device.
+  const key = schema.type.includes('.device.')
+    ? `nodes.deviceFields.${name}`
+    : `nodes.${schema.type}.config.${name}.label`;
   return tExists?.(key) ? t(key) : undefined;
 }
 

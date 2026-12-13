@@ -1,0 +1,155 @@
+{
+  "stopped": {
+    "title": "Dieser Flow ist gestoppt",
+    "description": {
+      "one": "Das Update vom {{date}} konnte ihn nicht sicher umwandeln. Nichts davon läuft, bis er repariert ist: {{count}} Problem wurde gefunden.",
+      "many": "Das Update vom {{date}} konnte ihn nicht sicher umwandeln. Nichts davon läuft, bis er repariert ist: {{count}} Probleme wurden gefunden."
+    },
+    "noProblems": "Das Update vom {{date}} konnte ihn nicht sicher umwandeln. Nichts davon läuft, bis er repariert ist."
+  },
+  "file": {
+    "title": "Diese Datei wurde nicht importiert",
+    "description": "Attraccess kann den Flow in dieser Datei so nicht nutzen. Der hier gespeicherte Flow wurde nicht geändert. Den Text unten reparieren, dann lässt er sich auf der Arbeitsfläche zeigen.",
+    "back": "Zurück zum Flow"
+  },
+  "loadError": "Der gestoppte Flow konnte nicht geladen werden.",
+  "problems": {
+    "title": "Probleme",
+    "none": "Keine Probleme gefunden.",
+    "general": "Ganzer Flow",
+    "id": "ID: {{id}}",
+    "field": "Einstellung",
+    "value": "Wert",
+    "showInJson": "Im JSON zeigen",
+    "fixLabel": "Was zu tun ist:",
+    "valueName": "ein Wert",
+    "source": {
+      "start": "dem Auslöser des Flows",
+      "node": "dem Knoten {{node}}"
+    }
+  },
+  "codes": {
+    "ambiguous_name": {
+      "why": "{{name}} kann von {{first}} oder von {{second}} kommen, je nachdem, welchen Weg der Durchlauf genommen hat.",
+      "fix": "Den Ergebnisnamen des Knotens nutzen, dessen Wert gemeint ist, oder die Wege trennen."
+    },
+    "no_replacement": {
+      "why": "Die alten Daten enthielten hier {{name}}. In den neuen Daten fehlt das.",
+      "fix": "Den Wert aus den neuen Daten zusammensetzen, zum Beispiel mit einem Knoten „Payload setzen“ davor."
+    },
+    "dynamic_template": {
+      "why": "Der Ausdruck nutzt alle Daten auf einmal oder bildet Namen erst beim Ausführen.",
+      "fix": "Jeden Wert nennen, den der Ausdruck braucht."
+    },
+    "broken_template": {
+      "why": "Der Ausdruck ist nicht lesbar: {{message}}",
+      "fix": "Den Ausdruck korrigieren."
+    },
+    "missing_mqtt_server": {
+      "why": "Den MQTT-Server dieses Knotens gibt es nicht mehr (ID {{serverId}}).",
+      "fix": "Den Server und unter Geräte ein Gerät dafür anlegen und dieses Gerät im Knoten nutzen."
+    },
+    "missing_companion_pc": {
+      "why": "Den PC dieses Knotens gibt es nicht mehr (ID {{deviceId}}).",
+      "fix": "Einen anderen PC nutzen oder den Knoten entfernen."
+    },
+    "invalid_setting": {
+      "why": "Eine Einstellung fehlt oder passt nicht: {{message}}",
+      "fix": "Die Einstellung korrigieren."
+    },
+    "old_node_type": {
+      "why": "Diese Art von Knoten gibt es nicht mehr.",
+      "fix": "Einen Geräteknoten mit einer Aktion, einem Ereignis oder einem Zustand eines Geräts nutzen."
+    },
+    "old_node_typeReplaced": {
+      "why": "Diese Art von Knoten gibt es nicht mehr.",
+      "fix": "Den Knoten „{{replacement}}“ nutzen und das Gerät auswählen."
+    },
+    "unknown_node_type": {
+      "why": "Dieses Attraccess kennt diese Art von Knoten nicht. Sie gehört vielleicht zu einem Plugin, das nicht installiert ist.",
+      "fix": "Das Plugin installieren oder einen anderen Knoten nutzen."
+    },
+    "wrong_flow_kindGlobal": {
+      "why": "Dieser Knoten funktioniert nicht in globalen Flows.",
+      "fix": "Einen anderen Knoten nutzen oder diesen Teil im Flow einer Ressource bauen."
+    },
+    "wrong_flow_kindResource": {
+      "why": "Dieser Knoten funktioniert nicht in einem Flow dieser Ressource.",
+      "fix": "Einen anderen Knoten nutzen oder diesen Teil in einem globalen Flow bauen."
+    },
+    "unknown_device": {
+      "why": "Das Gerät „{{deviceId}}“ von „{{provider}}“ ist hier nicht bekannt.",
+      "fix": "Eines der Geräte dieses Attraccess auswählen."
+    },
+    "old_file_version": {
+      "why": "Der Flow stammt aus einer früheren Version (Dateiversion {{version}}). Seine Knoten gibt es in dieser Form nicht mehr.",
+      "fix": "Den Flow von einer KI umwandeln lassen oder neu bauen."
+    },
+    "old_file_versionMissing": {
+      "why": "Der Flow nennt keine Dateiversion, wie Flows früherer Versionen.",
+      "fix": "Den Flow von einer KI umwandeln lassen. Ein Flow in heutiger Form beginnt mit \"version\": 2."
+    },
+    "not_a_flow": {
+      "why": "Der Text ist kein Flow: {{message}}",
+      "fix": "Eine aus Attraccess exportierte Flow-Datei oder die vollständige Antwort der KI nutzen."
+    },
+    "broken_connection": {
+      "why": "Die Verbindung von {{source}} zu {{target}} passt nicht: Ein Knoten, ein Ausgang oder ein Eingang fehlt.",
+      "fix": "Die Knoten neu verbinden oder die Verbindung entfernen."
+    }
+  },
+  "json": {
+    "title": "Flow als JSON",
+    "copy": "JSON kopieren",
+    "copied": "JSON kopiert",
+    "copiedDescription": "Der Flow ist in der Zwischenablage."
+  },
+  "copyFailed": {
+    "title": "Nicht kopiert",
+    "description": "Den Text markieren und von Hand kopieren."
+  },
+  "ai": {
+    "title": "Mit KI reparieren",
+    "steps": "Ein KI-Chat wie ChatGPT oder Claude kann den Flow neu schreiben. Attraccess schreibt die Anfrage dafür: die Anfrage kopieren, in den Chat einfügen und die Antwort unten einfügen.",
+    "privacy": "Attraccess sendet nichts an eine KI. Der Text enthält keine Passwörter oder andere Zugangsdaten, nennt aber Knoten, Geräte und Topics dieses Flows.",
+    "description": "Was soll der Flow tun? (optional)",
+    "descriptionPlaceholder": "Zum Beispiel: den Laser einschalten, wenn eine Nutzung beginnt, und 5 Minuten nach dem Ende ausschalten.",
+    "create": "Anfrage erstellen",
+    "createAgain": "Anfrage neu erstellen",
+    "prompt": "Anfrage an die KI",
+    "copy": "Anfrage kopieren",
+    "copied": "Anfrage kopiert",
+    "copiedDescription": "Jetzt in den KI-Chat einfügen."
+  },
+  "paste": {
+    "title": "Reparierter Flow",
+    "label": "Antwort der KI oder korrigiertes JSON",
+    "hint": "Beim Prüfen wird nichts gespeichert oder ausgeführt.",
+    "check": "Prüfen",
+    "stillProblems": {
+      "one": "{{count}} Problem bleibt. Es steht oben in der Liste.",
+      "many": "{{count}} Probleme bleiben. Sie stehen oben in der Liste."
+    },
+    "canShow": "Das lässt sich auf der Arbeitsfläche korrigieren, zum Beispiel durch Auswählen eines Geräts.",
+    "show": "Auf der Arbeitsfläche zeigen",
+    "original": "Original wieder zeigen"
+  },
+  "shown": {
+    "title": "Flow geladen",
+    "description": "Prüfen und auf Speichern klicken. Erst danach läuft er.",
+    "problems": "Die markierten Knoten prüfen, dann auf Speichern klicken."
+  },
+  "banner": {
+    "title": "Dieser Flow ist gestoppt, bis er gespeichert wird",
+    "description": "Der reparierte Flow auf der Arbeitsfläche ist noch nicht gespeichert.",
+    "back": "Zurück zur Reparatur"
+  },
+  "discard": {
+    "label": "Verwerfen und leer beginnen",
+    "title": "Gestoppten Flow verwerfen?",
+    "message": "Der gestoppte Flow und seine Knoten werden endgültig gelöscht. Der Flow behält seinen Namen und beginnt leer. Zum Aufheben vorher das JSON kopieren.",
+    "confirm": "Verwerfen",
+    "cancel": "Abbrechen",
+    "done": "Gestoppter Flow verworfen"
+  }
+}

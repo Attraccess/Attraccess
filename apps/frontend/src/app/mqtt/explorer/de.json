@@ -19,7 +19,7 @@
   },
   "pausedNotice": "Pausiert – der Live-Stream ist bis zum Fortsetzen angehalten; Nachrichten aus dieser Zeit werden nicht angezeigt.",
   "publishTitle": "Nachricht veröffentlichen",
-  "publishHint": "Veröffentlichte Nachrichten erreichen den Broker wie beim Flow-Knoten „MQTT-Nachricht senden“ und können Flows auslösen.",
+  "publishHint": "Veröffentlichte Nachrichten kommen beim Broker wie jede andere Nachricht an und können Flows auslösen.",
   "topic": "Thema",
   "filterInvalid": "Gib einen gültigen MQTT-Themen-Filter ein: + und # müssen eine ganze Ebene ausfüllen, # nur am Ende, keine Steuerzeichen und kein Präfix $share/, $queue/ oder $exclusive/ (max. 256 Bytes).",
   "topicInvalid": "Gib ein Thema ohne die Platzhalter + oder # ein.",
@@ -31,5 +31,7 @@
   "publish": "Veröffentlichen",
   "published": "Nachricht veröffentlicht.",
   "publishError": "Die Nachricht konnte nicht veröffentlicht werden.",
-  "suggestions": "Themen aus diesem Flow"
+  "suggestions": "Themen aus diesem Flow",
+  "useTopic": "Topic nutzen",
+  "useTopicOf": "Topic {{topic}} nutzen"
 }

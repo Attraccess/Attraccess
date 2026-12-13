@@ -12,6 +12,7 @@ const state = vi.hoisted(() => ({
   manifestLoading: false,
   rename: vi.fn(),
   remove: vi.fn(),
+  askFlows: vi.fn(),
   invalidate: vi.fn(),
   success: vi.fn(),
   error: vi.fn(),
@@ -26,6 +27,14 @@ vi.mock('@attraccess/react-query-client', () => ({
   useRenameCompanionDevice: (_mutationKey: unknown, options: typeof state.renameOptions) => {
     state.renameOptions = options;
     return { mutate: state.rename };
+  },
+  useDevicesGetFlows: (options: { path: object }) => {
+    state.askFlows(options.path);
+    return {
+      data: { flows: [{ id: 5, name: 'Lock up', enabled: true, resourceId: 2, resourceName: 'Laser' }] },
+      isFetching: false,
+      isError: false,
+    };
   },
   useDeleteCompanionDevice: (_mutationKey: unknown, options: typeof state.deleteOptions) => {
     state.deleteOptions = options;
@@ -126,6 +135,8 @@ it('confirms removal, reports failures and ignores invalid version strings', asy
   await userEvent.click(screen.getByRole('button', { name: 'Actions for Old PC' }));
   await userEvent.click(screen.getByRole('menuitem', { name: 'devices.actions.delete' }));
   expect(within(await screen.findByRole('alertdialog')).getByText('Delete Old PC')).toBeTruthy();
+  expect(state.askFlows).toHaveBeenCalledWith({ provider: 'companion', deviceId: '3' });
+  expect(screen.getByRole('link', { name: 'flows.inResource' })).toHaveAttribute('href', '/resources/2/flows/5');
   await userEvent.click(screen.getByRole('button', { name: 'deleteConfirm.confirm' }));
   expect(state.remove).toHaveBeenCalledWith({ path: { id: 3 } });
   act(() => state.deleteOptions.onError());

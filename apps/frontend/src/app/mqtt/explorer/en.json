@@ -19,7 +19,7 @@
   },
   "pausedNotice": "Paused — the live stream is stopped until you resume; messages sent meanwhile are not shown.",
   "publishTitle": "Publish a message",
-  "publishHint": "Published messages reach the broker like a flow's \"send MQTT message\" node and can trigger flows.",
+  "publishHint": "Published messages reach the broker like any other message and can trigger flows.",
   "topic": "Topic",
   "filterInvalid": "Use a valid MQTT topic filter: + and # must fill a whole level, # only at the end, no control characters and no $share/, $queue/ or $exclusive/ prefix (max. 256 bytes).",
   "topicInvalid": "Enter a topic without the wildcards + or #.",
@@ -31,5 +31,7 @@
   "publish": "Publish",
   "published": "Message published.",
   "publishError": "Publishing the message failed.",
-  "suggestions": "Topics used by this flow"
+  "suggestions": "Topics used by this flow",
+  "useTopic": "Use topic",
+  "useTopicOf": "Use topic {{topic}}"
 }

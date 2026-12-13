@@ -80,7 +80,7 @@ export function GlobalFlowEditorPage() {
         </AlertContent>
       </Alert>
       <div className="min-h-0 flex-1">
-        <FlowEditor owner={{ kind: 'global', flowId }} />
+        <FlowEditor owner={{ kind: 'global', flowId }} stopped={flow.stopped} />
       </div>
     </div>
   );

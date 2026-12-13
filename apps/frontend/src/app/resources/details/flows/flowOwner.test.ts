@@ -5,12 +5,18 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   UseGetFlowLogRecordingStatusKeyFn,
   UseGetGlobalFlowsLogRecordingStatusKeyFn,
+  UseGetResourceFlowCanvasKeyFn,
+  UseGetResourceFlowKeyFn,
+  useDevicesGetFlowsKey,
+  useListGlobalFlowsKey,
+  useListResourceFlowsKey,
   type ResourceFlowNodeSchemaDto,
 } from '@attraccess/react-query-client';
 import {
   findUnsupportedNodeTypes,
   flowOwnerKey,
   flowScopeOf,
+  refreshFlowCanvas,
   schemaSupportsOwner,
   useKeepFlowLogRecordingAliveRequest,
   type FlowOwner,
@@ -91,5 +97,25 @@ describe('useKeepFlowLogRecordingAliveRequest', () => {
 
     expect(calls).toHaveBeenCalledWith(path ? { path } : {});
     expect(queryClient.getQueryData(key)).toEqual(recordingStatus);
+  });
+});
+
+describe('refreshFlowCanvas', () => {
+  const refreshed = (owner: FlowOwner) => {
+    const invalidateQueries = vi.fn();
+    refreshFlowCanvas({ invalidateQueries }, owner);
+    return invalidateQueries.mock.calls.map(([{ queryKey }]) => queryKey);
+  };
+
+  it('asks again for the canvas, the flow, the list of its kind and the flows of the devices', () => {
+    const path = { resourceId: 4, flowId: 3 };
+    expect(refreshed(resource)).toEqual([
+      UseGetResourceFlowCanvasKeyFn({ path }),
+      UseGetResourceFlowKeyFn({ path }),
+      [useListResourceFlowsKey],
+      [useDevicesGetFlowsKey],
+    ]);
+    expect(refreshed(global)).toContainEqual([useListGlobalFlowsKey]);
+    expect(refreshed(global)).not.toContainEqual([useListResourceFlowsKey]);
   });
 });

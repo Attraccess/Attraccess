@@ -11,7 +11,14 @@ type DeleteOptions = { onSuccess: (data: unknown, variables: { path: { flowId: n
 
 const state = vi.hoisted(() => ({
   deleteOptions: undefined as unknown as DeleteOptions,
-  flows: [] as Array<{ id: number; name: string; description: string | null; enabled: boolean; nodeCount: number }>,
+  flows: [] as Array<{
+    id: number;
+    name: string;
+    description: string | null;
+    enabled: boolean;
+    nodeCount: number;
+    stopped: null | { stoppedAt: string; problemCount: number };
+  }>,
   update: vi.fn(),
   remove: vi.fn(),
   create: vi.fn(),
@@ -59,8 +66,8 @@ function renderPage() {
 
 beforeEach(() => {
   state.flows = [
-    { id: 1, name: 'Power off all', description: 'Cuts the power', enabled: true, nodeCount: 3 },
-    { id: 2, name: 'Notify', description: null, enabled: false, nodeCount: 0 },
+    { id: 1, name: 'Power off all', description: 'Cuts the power', enabled: true, nodeCount: 3, stopped: null },
+    { id: 2, name: 'Notify', description: null, enabled: false, nodeCount: 0, stopped: null },
   ];
   state.update.mockClear();
   state.remove.mockClear();
@@ -84,6 +91,19 @@ describe('GlobalFlowsListPage', () => {
     renderPage();
 
     expect(screen.getByText('There are no global flows yet.')).toBeInTheDocument();
+  });
+
+  it('warns about a stopped flow and offers its repair', async () => {
+    state.flows[1].stopped = { stoppedAt: '2026-12-01T00:00:00.000Z', problemCount: 2 };
+    const user = userEvent.setup();
+    renderPage();
+
+    expect(screen.getByText('1 flow is stopped')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Notify' })).toHaveAttribute('href', '/devices/flows/2');
+    expect(within(screen.getByRole('row', { name: /Notify/ })).getByText('Stopped')).toBeInTheDocument();
+    expect(within(screen.getByRole('row', { name: /Power off all/ })).queryByText('Stopped')).toBeNull();
+    await chooseAction(user, 'Notify', 'Repair');
+    expect(state.navigate).toHaveBeenLastCalledWith('/devices/flows/2');
   });
 
   it('switches a flow on and off through updateGlobalFlow', async () => {

@@ -39,6 +39,7 @@ import { resourceFlowsRoutes } from '../resources/details/flows/pages/resourceFl
 import { GlobalFlowEditorPage } from '../global-flows/GlobalFlowEditorPage';
 import { GlobalFlowsListPage } from '../global-flows/GlobalFlowsListPage';
 import { LegacyFormEditorRedirect, ResourceFormsTab } from '../resources/details/forms/index';
+import { devicesRoutes } from '../devices/routes';
 import { formsRoutes } from '../forms/routes';
 import { ResourceGroupsTab } from '../resources/details/groups/ResourceGroupsTab';
 import { ResourceHistoryTab } from '../resources/details/history/ResourceHistoryTab';
@@ -266,6 +267,7 @@ const coreRoutes: RouteConfig[] = [
     element: <GlobalFlowEditorPage />,
     authRequired: 'resources.update',
   },
+  ...devicesRoutes,
   ...formsRoutes,
   {
     path: '/devices/mqtt/servers',

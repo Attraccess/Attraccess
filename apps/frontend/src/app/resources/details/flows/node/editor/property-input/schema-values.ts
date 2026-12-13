@@ -1,9 +1,10 @@
 import type { Property } from './index';
 import { isNoticeProperty } from './control-kinds/supportsControlKind';
+import { isTemplateValue } from './templateValue';
 
 export function initializeValue(schema: Property<unknown>, value: unknown, required = false): unknown {
   if (isNoticeProperty(schema)) return undefined;
-  if (schema.default !== undefined && (value === undefined || schema.readOnly)) {
+  if (schema.default !== undefined && (value === undefined || schema.readOnly || schema.hidden)) {
     value = structuredClone(schema.default);
   }
   if (schema.type === 'object' && schema.properties) {
@@ -30,6 +31,7 @@ export function initializeValue(schema: Property<unknown>, value: unknown, requi
 export function isValueValid(schema: Property<unknown>, value: unknown, required = false): boolean {
   if (isNoticeProperty(schema)) return true;
   if (value === undefined || value === null || value === '') return !required;
+  if (schema.allowsTemplate && isTemplateValue(value)) return true;
   const choices = schema.oneOf?.map((item) => item.const) ?? schema.enum;
   if (choices && !choices.some((choice) => String(choice) === String(value))) return false;
   if (schema.type === 'boolean' && typeof value !== 'boolean') return false;
@@ -72,6 +74,12 @@ function isNumericValueValid(schema: Property<unknown>, value: unknown): boolean
 const choicesOf = (schema?: Property<unknown>): string[] | undefined =>
   (schema?.oneOf?.map((item) => item.const) ?? schema?.enum)?.map(String);
 
+/** What a property offered; a hidden one with a default offered just that. */
+const offeredBy = (property?: Property<unknown>): string[] | undefined => {
+  if (property?.hidden) return property.default === undefined ? undefined : [property.default].flat().map(String);
+  return choicesOf(property?.type === 'array' ? property.items : property);
+};
+
 /**
  * Drops the choices that the previous schema offered and the next one no longer does where the field has a default, which
  * then applies again. Without one the choice stays and is marked: it has to be replaced by hand. A choice that was not
@@ -87,9 +95,9 @@ export function dropWithdrawnChoices(
   const kept = { ...data };
   let refresh = false;
   for (const [name, property] of Object.entries(next)) {
-    const isList = property.type === 'array';
-    const before = choicesOf(isList ? previous[name]?.items : previous[name]);
-    const now = choicesOf(isList ? property.items : property);
+    if (property.hidden) continue;
+    const before = offeredBy(previous[name]);
+    const now = offeredBy(property);
     if (property.default === undefined || !before || !now?.length) continue;
     const chosen = [data[name]].flat().map(String);
     if (!chosen.some((value) => before.includes(value) && !now.includes(value))) continue;

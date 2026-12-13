@@ -1,0 +1,20 @@
+{
+  "allReachable": "All reachable",
+  "someUnknown": "State unknown",
+  "notReachable": "{{count}} of {{total}} not reachable",
+  "problems": { "one": "{{count}} problem", "many": "{{count}} problems" },
+  "count": { "one": "{{count}} device", "many": "{{count}} devices" },
+  "link": "All devices",
+  "unreachableTitle": "{{name}} is not reachable",
+  "faultedTitle": "{{name}} reports a fault",
+  "missingTitle": "{{name}}: {{reason}}",
+  "missingDetail": "Used by: {{flows}}",
+  "missingDetailOff": "Used by: {{flows}} (switched off)",
+  "attentionTitle": "{{name}}: {{text}}",
+  "openDevice": "Open device",
+  "openFlow": "Open flow",
+  "look": "Take a look",
+  "usedBy": "Used by",
+  "switchedOff": "switched off",
+  "refreshError": "The devices could not be read again. The values are not current."
+}

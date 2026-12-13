@@ -83,4 +83,16 @@ describe('MqttServerList', () => {
     expect(mocks.mutateAsync).toHaveBeenCalledWith({ path: { id: 3 } });
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
   });
+
+  it('lists the devices that still use a server instead of deleting it', async () => {
+    const devices = [{ id: 'd-1', name: 'Plug & Co' }];
+    mocks.mutateAsync.mockRejectedValue({ status: 409, body: { code: 'MQTT_SERVER_USED_BY_DEVICES', devices } });
+    renderList();
+    await openMenuItem('Delete server');
+    await userEvent.click(
+      document.querySelector('[data-cy="mqtt-server-list-delete-confirmation-delete-button"]') as HTMLElement,
+    );
+    const dialog = await screen.findByRole('alertdialog', { name: 'Broker & Co was not deleted' });
+    expect(within(dialog).getByRole('link', { name: 'Plug & Co' })).toHaveAttribute('href', '/devices/custom/d-1/edit');
+  });
 });

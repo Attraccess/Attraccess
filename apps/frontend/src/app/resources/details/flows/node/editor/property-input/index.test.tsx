@@ -7,9 +7,6 @@ import { PropertyInput, type Property } from './index';
 vi.mock('@attraccess/react-query-client', () => ({
   useGetBillingConfiguration: () => ({ data: { minorUnit: 2 } }),
 }));
-vi.mock('../../../../../../../components/mqttServerSelect', () => ({ MqttServerSelect: () => null }));
-vi.mock('../../../../../../../components/companionDeviceSelect', () => ({ CompanionDeviceSelect: () => null }));
-vi.mock('../../../../../../mqtt/servers/CreateMqttServerForm', () => ({ CreateMqttServerForm: () => null }));
 afterEach(cleanup);
 
 function Editor({ schema, initial }: { schema: Property<unknown>; initial: unknown }) {

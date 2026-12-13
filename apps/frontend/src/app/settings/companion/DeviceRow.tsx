@@ -17,6 +17,8 @@ import {
   useGetCompanionDevice,
 } from '@attraccess/react-query-client';
 import { useToastMessage } from '../../../components/toastProvider';
+import { COMPANION_DEVICE_PROVIDER } from '../../devices/shared/companionDeviceProvider';
+import { FlowsUsingDevice } from '../../devices/shared/FlowsUsingDevice';
 import en from './en.json';
 import de from './de.json';
 
@@ -93,14 +95,17 @@ export function DeviceRow({ device, latestVersion, onRenameStart }: DeviceRowPro
               confirm: {
                 title: t('deleteConfirm.title'),
                 message: (
-                  <p>
-                    <I18nTransComponent
-                      t={t}
-                      i18nKey="deleteConfirm.message"
-                      values={{ name: device.name }}
-                      components={{ bold: <strong /> }}
-                    />
-                  </p>
+                  <div className="flex flex-col gap-3">
+                    <p>
+                      <I18nTransComponent
+                        t={t}
+                        i18nKey="deleteConfirm.message"
+                        values={{ name: device.name }}
+                        components={{ bold: <strong /> }}
+                      />
+                    </p>
+                    <FlowsUsingDevice provider={COMPANION_DEVICE_PROVIDER} deviceId={String(device.id)} />
+                  </div>
                 ),
                 confirmLabel: t('deleteConfirm.confirm'),
                 cancelLabel: t('deleteConfirm.cancel'),

@@ -1,12 +1,7 @@
+import { CUSTOM_DEVICE_PROVIDER, type CustomDeviceDefinition } from '@attraccess/application-models';
+import type { CustomDeviceDto } from '@attraccess/react-query-client';
 import { useMemo } from 'react';
 import { isPublishableTopic, isValidTopicFilter, type TopicSuggestions } from '../../../../mqtt/explorer/topics';
-
-// The nodes that talk to an MQTT server; each carries `data.serverId` and `data.topic`.
-const MQTT_NODE_TYPES = new Set([
-  'input.mqtt.message.received',
-  'output.mqtt.sendMessage',
-  'processing.mqtt.waitForMessage',
-]);
 
 interface EditorNode {
   type?: string;
@@ -20,27 +15,48 @@ export interface MqttNodeUse {
 
 const isTemplated = (topic: string) => topic.includes('{{') || topic.includes('{%');
 
-// Reads the editor state, unsaved changes included.
-export function readMqttNodes(nodes: readonly EditorNode[]): MqttNodeUse[] {
-  const uses: MqttNodeUse[] = [];
-  for (const node of nodes) {
-    if (!node.type || !MQTT_NODE_TYPES.has(node.type)) continue;
-    const data = (node.data ?? {}) as { serverId?: unknown; topic?: unknown };
-    if (typeof data.serverId !== 'number' || !Number.isInteger(data.serverId) || data.serverId <= 0) continue;
-    uses.push({ serverId: data.serverId, topic: typeof data.topic === 'string' ? data.topic.trim() : '' });
-  }
-  return uses;
+/** The self-defined devices of the editor's nodes, once per node that uses them. */
+export function readCustomDeviceIds(nodes: readonly EditorNode[]): string[] {
+  return nodes.flatMap(({ type, data }) => {
+    const { provider, deviceId } = (data ?? {}) as { provider?: unknown; deviceId?: unknown };
+    const isOne = type?.includes('.device.') && provider === CUSTOM_DEVICE_PROVIDER && typeof deviceId === 'string';
+    return isOne && deviceId !== '' ? [deviceId as string] : [];
+  });
+}
+
+/** Every topic a device listens or sends to, with its server. */
+export function mqttUsesOf({ connections, availability, states, events, actions }: CustomDeviceDefinition) {
+  const servers = new Map(connections.flatMap((entry) => (entry.kind === 'mqtt' ? [[entry.id, entry.serverId]] : [])));
+  const topics = [
+    ...(availability ? [availability] : []),
+    ...states.flatMap(({ source }) => (source.kind === 'mqtt' ? [source] : [])),
+    ...events,
+    ...actions.flatMap(({ request }) => {
+      if (request.kind !== 'mqtt') return [];
+      return request.reply ? [request, { ...request, topic: request.reply.topic }] : [request];
+    }),
+  ];
+  return topics.flatMap(({ connectionId, topic }): MqttNodeUse[] => {
+    const serverId = servers.get(connectionId);
+    return serverId === undefined ? [] : [{ serverId, topic: topic.trim() }];
+  });
 }
 
 /**
- * The MQTT uses of the editor's nodes, as an array that keeps its identity until a node's type, server or
- * topic changes. The editor hands out new nodes on every drag frame; the explorer only cares about these.
+ * The MQTT topics of the self-defined devices the editor's nodes use, as an array that keeps its identity until a node
+ * uses another device. The editor hands out new nodes on every drag frame; the explorer only cares about these.
  */
-export function useMqttNodeUses(nodes: readonly EditorNode[]): readonly MqttNodeUse[] {
-  const uses = readMqttNodes(nodes);
-  const signature = JSON.stringify(uses);
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- the signature covers every field of the uses.
-  return useMemo(() => uses, [signature]);
+export function useMqttNodeUses(
+  nodes: readonly EditorNode[],
+  devices: readonly Pick<CustomDeviceDto, 'id' | 'definition'>[] | undefined,
+): readonly MqttNodeUse[] {
+  const signature = readCustomDeviceIds(nodes).join('\n');
+  return useMemo(() => {
+    const uses = new Map(
+      (devices ?? []).map((device) => [device.id, mqttUsesOf(device.definition as CustomDeviceDefinition)]),
+    );
+    return signature.split('\n').flatMap((id) => uses.get(id) ?? []);
+  }, [signature, devices]);
 }
 
 /**
@@ -49,14 +65,14 @@ export function useMqttNodeUses(nodes: readonly EditorNode[]): readonly MqttNode
  */
 export function editorHoldsFlowNodes(flow: {
   isError: boolean;
-  loaded: { nodes: readonly unknown[] } | undefined;
+  savedNodes: readonly unknown[] | undefined;
   editorNodeCount: number;
 }): boolean {
-  if (flow.loaded) return flow.editorNodeCount > 0 || flow.loaded.nodes.length === 0;
+  if (flow.savedNodes) return flow.editorNodeCount > 0 || flow.savedNodes.length === 0;
   return flow.isError;
 }
 
-/** The server most used by the flow's MQTT nodes among the existing servers, else the first by name. */
+/** The server most used by the flow's devices among the existing servers, else the first by name. */
 export function pickDefaultServerId(
   uses: readonly MqttNodeUse[],
   servers: readonly { id: number; name: string }[],
@@ -73,7 +89,7 @@ export function pickDefaultServerId(
   return [...servers].sort((a, b) => a.name.localeCompare(b.name))[0].id;
 }
 
-/** Concrete topics of this server's nodes, as filters to watch and as topics to publish to. */
+/** Concrete topics of the flow's devices on this server, as filters to watch and as topics to publish to. */
 export function suggestTopics(uses: readonly MqttNodeUse[], serverId: number): TopicSuggestions {
   const topics = uses
     .filter((use) => use.serverId === serverId && use.topic !== '' && !isTemplated(use.topic))

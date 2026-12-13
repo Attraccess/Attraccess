@@ -1,10 +1,17 @@
 import { useCallback, useEffect, useMemo } from 'react';
-import { ResourceFlowEdgeDto, ResourceFlowNodeDto, useGetResourceFlow } from '@attraccess/react-query-client';
-import { useTranslations } from '@attraccess/plugins-frontend-ui';
+import type { Edge, Node } from '@xyflow/react';
+import {
+  FlowDocumentCanvasDto,
+  FlowRepairProblemDto,
+  ResourceFlowEdgeDto,
+  ResourceFlowNodeDto,
+  useGetResourceFlow,
+} from '@attraccess/react-query-client';
+import { useTranslations, type TFunction } from '@attraccess/plugins-frontend-ui';
 import { usePtrStore } from '../../../../../stores/ptr.store';
 import { useToastMessage } from '../../../../../components/toastProvider';
 import { useFlowContext } from '../context/index';
-import { findUnsupportedNodeTypes, useFlowCanvasQuery, useFlowNodeSchemasQuery, useSaveFlowCanvas } from '../flowOwner';
+import { useFlowCanvasQuery, useFlowNodeSchemasQuery, useSaveFlowCanvas } from '../flowOwner';
 import { useFlowImportExport } from '../flowImportExport';
 import de from '../de.json';
 import en from '../en.json';
@@ -14,12 +21,23 @@ import API_ERROR_TRANSLATIONS_DE from '../../../../../global-translations/api-er
 import API_ERROR_TRANSLATIONS_EN from '../../../../../global-translations/api-errors.en.json';
 import { edgesHaveChanged, nodesHaveChanged } from './flowComparison';
 import { connectedEdges } from './connectedEdges';
+import { withNewIds } from '../importFlowDocument';
+import type { CheckedDocument } from '../repair/flowDocument';
+import { useCheckFlowDocument } from '../repair/flowRepairApi';
+import { useFlowRepairTranslations } from '../repair/useFlowRepairTranslations';
+
+/** A problem that is solved in the editor of its node, as the canvas marks it. */
+const nodeErrorOf = ({ nodeId, field, details, code }: FlowRepairProblemDto, t: TFunction) => ({
+  nodeId: nodeId ?? '',
+  field: field ?? 'data',
+  message: details.message ? String(details.message) : t(`codes.${code}.why`, details),
+});
 
 /**
  * Loads the saved flow into the editor and offers save, import and export. Also turns off pull-to-refresh
  * while the canvas is open, because dragging on the canvas would trigger it.
  */
-export function useFlowCanvasData() {
+export function useFlowCanvasData({ onFileRejected }: { onFileRejected: (file: CheckedDocument) => void }) {
   const { owner, nodes, edges, setNodes, setEdges, setValidationErrors } = useFlowContext();
   const { t, tExists } = useTranslations({
     en: { ...en, api: API_ERROR_TRANSLATIONS_EN },
@@ -29,6 +47,7 @@ export function useFlowCanvasData() {
     de: nodesDeTranslations,
     en: nodesEnTranslations,
   });
+  const { t: tRepair } = useFlowRepairTranslations();
   const { setPullToRefreshIsEnabled } = usePtrStore();
   const toast = useToastMessage();
 
@@ -83,24 +102,38 @@ export function useFlowCanvasData() {
     },
   });
 
-  // Same rules as the catalogue, so an import never loads a node the flow cannot save.
-  const findUnsupportedNodes = useCallback(
-    (importedNodes: ResourceFlowNodeDto[]) => {
-      if (!nodeSchemas) return [];
-      return findUnsupportedNodeTypes(importedNodes, nodeSchemas, owner).map((type) => nodeTitle(type));
+  const loadCanvas = useCallback(
+    (canvas: FlowDocumentCanvasDto, problems: readonly FlowRepairProblemDto[]) => {
+      setNodes(canvas.nodes as Node[]);
+      setEdges(canvas.edges as Edge[]);
+      setValidationErrors(problems.map((problem) => nodeErrorOf(problem, tRepair)));
+      const hasProblems = problems.length > 0;
+      const show = hasProblems ? toast.warning : toast.success;
+      show({
+        title: tRepair('shown.title'),
+        description: tRepair(hasProblems ? 'shown.problems' : 'shown.description'),
+      });
     },
-    [nodeSchemas, owner, nodeTitle],
+    [setNodes, setEdges, setValidationErrors, toast, tRepair],
+  );
+  const importCanvas = useCallback(
+    (file: CheckedDocument) => {
+      if (!file.canvas) return;
+      const imported = withNewIds(file.canvas, file.problems, owner.flowId);
+      loadCanvas(imported.canvas, imported.problems);
+    },
+    [loadCanvas, owner.flowId],
   );
 
   const { handleExport, handleImportClick } = useFlowImportExport({
     nodes,
     edges,
-    setNodes,
-    setEdges,
     resourceId: owner.kind === 'resource' ? owner.resourceId : undefined,
     flowName: resourceFlow?.name,
     flowId: owner.flowId,
-    findUnsupportedNodes,
+    checkDocument: useCheckFlowDocument(owner),
+    onImport: importCanvas,
+    onReject: onFileRejected,
     t,
   });
 
@@ -135,5 +168,7 @@ export function useFlowCanvasData() {
     save,
     handleExport,
     handleImportClick,
+    loadCanvas,
+    importCanvas,
   };
 }

@@ -1,0 +1,47 @@
+import { Description, FieldError, Input, Label, TextArea, TextField } from '@heroui/react';
+import type { ReactNode, Ref } from 'react';
+import { useDeviceForm } from '../DeviceFormContext';
+
+interface TextInputProps {
+  /** Its place in the definition, where the API reports what is wrong with it. */
+  path: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  description?: string;
+  isRequired?: boolean;
+  isReadOnly?: boolean;
+  isMultiline?: boolean;
+  inputRef?: Ref<HTMLInputElement & HTMLTextAreaElement>;
+  /** Shown below the field, such as a button that fills something in. */
+  children?: ReactNode;
+}
+
+export function TextInput(props: Readonly<TextInputProps>) {
+  const { path, label, value, onChange, description, isMultiline, inputRef, children, ...field } = props;
+  const { issueAt, clearIssue } = useDeviceForm();
+  const issue = issueAt(path);
+  return (
+    <TextField
+      {...field}
+      className="w-full min-w-0"
+      value={value}
+      isInvalid={issue !== undefined}
+      validationBehavior="aria"
+      onChange={(next) => {
+        clearIssue(path);
+        onChange(next);
+      }}
+    >
+      <Label>{label}</Label>
+      {isMultiline ? (
+        <TextArea ref={inputRef} rows={3} spellCheck={false} data-cy={`device-field-${path}`} />
+      ) : (
+        <Input ref={inputRef} spellCheck={false} autoComplete="off" data-cy={`device-field-${path}`} />
+      )}
+      {children}
+      {description && <Description>{description}</Description>}
+      {issue && <FieldError>{issue}</FieldError>}
+    </TextField>
+  );
+}

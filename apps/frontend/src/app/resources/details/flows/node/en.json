@@ -27,7 +27,6 @@
       "refreshing": "Refreshing the settings…",
       "refreshFailed": "The settings could not be refreshed. Please try again.",
       "retry": "Try again",
-      "createMqttServer": "Create MQTT server",
       "duration": {
         "unit": "Unit",
         "seconds": "Seconds",
@@ -45,6 +44,18 @@
       "array": {
         "add": "Add",
         "empty": "Nothing added yet."
+      },
+      "device": {
+        "placeholder": "Select a device",
+        "search": "Search devices",
+        "empty": "No device found.",
+        "unknown": "Unknown device ({{deviceId}})",
+        "hint": "Devices of Matter, Shelly and other plugins, Companion PCs and your own HTTP/MQTT devices."
+      },
+      "template": {
+        "use": "Use a value from the flow",
+        "useFixed": "Choose a fixed value",
+        "hint": "An expression, for example {{example}}. It is filled in when the flow runs."
       }
     },
     "input": {
@@ -231,107 +242,6 @@
           }
         }
       },
-      "mqtt": {
-        "message": {
-          "received": {
-            "title": "MQTT message received",
-            "description": "This node is triggered when a MQTT message is received.",
-            "outputs": {
-              "output": "Output"
-            },
-            "preview": {
-              "topic": "Topic"
-            },
-            "config": {
-              "topic": {
-                "label": "Topic"
-              },
-              "serverId": {
-                "label": "Server"
-              }
-            }
-          }
-        }
-      },
-      "companion": {
-        "idle": {
-          "title": "Companion: machine idle",
-          "description": "Fires when a companion device's machine has been idle for the configured threshold.",
-          "outputs": {
-            "output": "Output"
-          },
-          "config": {
-            "deviceId": {
-              "label": "Companion device",
-              "placeholder": "Select a device..."
-            }
-          }
-        },
-        "active": {
-          "title": "Companion: machine active",
-          "description": "Fires when a companion device's machine returns from idle.",
-          "outputs": {
-            "output": "Output"
-          },
-          "config": {
-            "deviceId": {
-              "label": "Companion device",
-              "placeholder": "Select a device..."
-            }
-          }
-        },
-        "foreground_app_changed": {
-          "title": "Companion: foreground app changed",
-          "description": "Fires whenever the focused application changes on a companion device. Payload includes appName, bundleId (macOS only), and pid.",
-          "outputs": {
-            "output": "Output"
-          },
-          "config": {
-            "deviceId": {
-              "label": "Companion device",
-              "placeholder": "Select a device..."
-            }
-          }
-        },
-        "usb_device_connected": {
-          "title": "Companion: USB device connected",
-          "description": "Fires when a USB device is connected to a companion device. Payload includes vendorId, productId, manufacturer, product and serialNumber.",
-          "outputs": {
-            "output": "Output"
-          },
-          "config": {
-            "deviceId": {
-              "label": "Companion device",
-              "placeholder": "Select a device..."
-            },
-            "vendorId": {
-              "label": "Vendor ID filter (optional, decimal)"
-            },
-            "productId": {
-              "label": "Product ID filter (optional, decimal)"
-            }
-          }
-        },
-        "usb_device_disconnected": {
-          "title": "Companion: USB device disconnected",
-          "description": "Fires when a USB device is disconnected from a companion device. Payload includes vendorId and productId.",
-          "outputs": {
-            "output": "Output"
-          },
-          "config": {
-            "deviceId": {
-              "label": "Companion device",
-              "placeholder": "Select a device..."
-            },
-            "vendorId": {
-              "label": "Vendor ID filter (optional, decimal)"
-            },
-            "productId": {
-              "label": "Product ID filter (optional, decimal)"
-            }
-          }
-        }
-      },
       "variable": {
         "changed": {
           "title": "Variable changed",
@@ -349,7 +259,9 @@
               "empty": "No variables watched.",
               "add": "Add watch",
               "items": {
-                "key": { "label": "Key" },
+                "key": {
+                  "label": "Key"
+                },
                 "scope": {
                   "label": "Scope",
                   "enum": {
@@ -367,6 +279,29 @@
                 "exclude-self": "Skip changes made by this flow or resource"
               }
             }
+          }
+        }
+      },
+      "device": {
+        "state-changed": {
+          "title": "Device state changed",
+          "description": "Starts the flow when a value of a device changes or crosses a limit, for example power or on/off.",
+          "outputs": {
+            "output": "Output"
+          }
+        },
+        "event": {
+          "title": "Device event",
+          "description": "Starts the flow when something happens on a device, for example a button press, a message or a connected USB device.",
+          "outputs": {
+            "output": "Output"
+          }
+        },
+        "health-changed": {
+          "title": "Device health changed",
+          "description": "Starts the flow when a device becomes reachable, unreachable or faulted.",
+          "outputs": {
+            "output": "Output"
           }
         }
       }
@@ -417,7 +352,8 @@
           },
           "warnings": {
             "dangling": "This receiver no longer exists. A run that reaches this node fails.",
-            "switchedOff": "The flow \"{{flow}}\" is switched off. A run that reaches this node fails."
+            "switchedOff": "The flow \"{{flow}}\" is switched off. A run that reaches this node fails.",
+            "stopped": "The flow \"{{flow}}\" is stopped until it is repaired. A run that reaches this node fails."
           }
         },
         "config": {
@@ -461,40 +397,6 @@
               "seconds": "Seconds",
               "minutes": "Minutes",
               "hours": "Hours"
-            }
-          }
-        }
-      },
-      "mqtt": {
-        "waitForMessage": {
-          "title": "Wait for MQTT message",
-          "description": "Waits for the next MQTT message matching the topic filter; forwards {topic, payload}.",
-          "inputs": { "input": "Input" },
-          "outputs": { "output": "Output", "failure": "Failure" },
-          "preview": {
-            "topic": "Topic",
-            "timeoutSeconds": "Timeout (s)"
-          },
-          "config": {
-            "serverId": { "label": "Server" },
-            "topic": { "label": "Topic (supports + and #)" },
-            "timeoutSeconds": { "label": "Timeout (seconds)" },
-            "subscribeQos": {
-              "label": "QoS (effective is min(publish, subscribe))",
-              "enum": {
-                "0": "0 - At most once (fire and forget)",
-                "1": "1 - At least once (acknowledged)",
-                "2": "2 - Exactly once (two-phase handshake)"
-              }
-            },
-            "failureBehavior": {
-              "label": "On failure",
-              "helpText": "Fail flow logs the failure and stops the triggering operation. Continue through failure output logs the failure and sends the original input plus flowError {kind, message} through Failure. Log and continue logs the failure and sends the unchanged input through Output.",
-              "enum": {
-                "fail-flow": "Fail flow",
-                "failure-output": "Continue through failure output",
-                "log-and-continue": "Log and continue"
-              }
             }
           }
         }
@@ -553,8 +455,12 @@
             "empty": "No entries configured.",
             "add": "Add entry",
             "items": {
-              "key": { "label": "Key (path)" },
-              "value": { "label": "Value template" }
+              "key": {
+                "label": "Key (path)"
+              },
+              "value": {
+                "label": "Value template"
+              }
             }
           }
         }
@@ -656,170 +562,47 @@
             }
           }
         }
+      },
+      "device": {
+        "read-state": {
+          "title": "Read device state",
+          "description": "Reads a value of a device and continues with it, for example an energy meter. A value that is not available never counts as 0 or off.",
+          "inputs": {
+            "input": "Input"
+          },
+          "outputs": {
+            "output": "Output",
+            "unavailable": "Unavailable",
+            "failure": "Failed"
+          }
+        },
+        "wait": {
+          "title": "Wait for device",
+          "description": "Waits until a device reaches a state or reports an event. Whatever started the flow waits as well.",
+          "inputs": {
+            "input": "Input"
+          },
+          "outputs": {
+            "output": "Output",
+            "timeout": "Time is over",
+            "failure": "Failed"
+          }
+        }
       }
     },
     "output": {
-      "http": {
-        "sendRequest": {
-          "title": "Send HTTP request",
-          "description": "This node sends a HTTP request.",
-          "inputs": {
-            "input": "Input"
-          },
-          "outputs": {
-            "output": "Output",
-            "failure": "Failure"
-          },
-          "preview": {
-            "method": "Method",
-            "url": "URL"
-          },
-          "config": {
-            "url": {
-              "label": "URL"
-            },
-            "method": {
-              "label": "Method",
-              "enum": {
-                "GET": "GET",
-                "POST": "POST",
-                "PUT": "PUT",
-                "PATCH": "PATCH",
-                "DELETE": "DELETE",
-                "HEAD": "HEAD",
-                "OPTIONS": "OPTIONS"
-              }
-            },
-            "headers": {
-              "label": "Headers",
-              "add": "Add header",
-              "empty": "No headers"
-            },
-            "body": {
-              "label": "Body"
-            },
-            "timeoutSeconds": {
-              "label": "Response timeout (seconds)",
-              "helpText": "Maximum time to wait for the controller response. Leave empty to wait without a node-specific timeout."
-            },
-            "completionBehavior": {
-              "label": "Completion",
-              "helpText": "Dispatch only continues after the HTTP request is initiated. Wait for response waits for the controller response.",
-              "enum": {
-                "dispatch": "Dispatch only",
-                "acknowledged": "Wait for response"
-              }
-            },
-            "failureBehavior": {
-              "label": "On failure",
-              "helpText": "Fail flow logs the failure and stops the triggering operation. Continue through failure output logs the failure and sends the original input plus flowError {kind, message} through Failure. Log and continue logs the failure and sends the unchanged input through Output.",
-              "enum": {
-                "fail-flow": "Fail flow",
-                "failure-output": "Continue through failure output",
-                "log-and-continue": "Log and continue"
-              }
-            }
-          }
-        }
-      },
-      "mqtt": {
-        "sendMessage": {
-          "title": "Send MQTT message",
-          "description": "This node sends a MQTT message.",
-          "inputs": {
-            "input": "Input"
-          },
-          "outputs": {
-            "output": "Output",
-            "failure": "Failure"
-          },
-          "preview": {
-            "topic": "Topic"
-          },
-          "config": {
-            "topic": {
-              "label": "Topic"
-            },
-            "serverId": {
-              "label": "Server"
-            },
-            "payload": {
-              "label": "Payload"
-            },
-            "qos": {
-              "label": "QoS",
-              "enum": {
-                "0": "0 - At most once (fire and forget)",
-                "1": "1 - At least once (acknowledged)",
-                "2": "2 - Exactly once (two-phase handshake)"
-              }
-            },
-            "retain": { "label": "Retain message" },
-            "completionBehavior": {
-              "label": "Completion",
-              "helpText": "Dispatch continues after MQTT accepts the publish call. Acknowledged waits for the broker publish callback.",
-              "enum": {
-                "dispatch": "Dispatch only",
-                "acknowledged": "Wait for acknowledgement"
-              }
-            },
-            "acknowledgementTimeoutSeconds": {
-              "label": "Acknowledgement timeout (seconds)",
-              "helpText": "Maximum time to wait for the MQTT publish acknowledgement. Leave empty to use the integration default."
-            },
-            "responseTopic": {
-              "label": "Reply topic",
-              "helpText": "Optional topic filter (+ and # allowed) the device answers on. The node listens before it publishes, so a fast reply is never missed, and forwards the input plus response {topic, payload}."
-            },
-            "responseTimeoutSeconds": {
-              "label": "Reply timeout (seconds)",
-              "helpText": "How long to wait for the reply after publishing. Default 10 seconds."
-            },
-            "failureBehavior": {
-              "label": "On failure",
-              "helpText": "Fail flow logs the failure and stops the triggering operation. Continue through failure output logs the failure and sends the original input plus flowError {kind, message} through Failure. Log and continue logs the failure and sends the unchanged input through Output.",
-              "enum": {
-                "fail-flow": "Fail flow",
-                "failure-output": "Continue through failure output",
-                "log-and-continue": "Log and continue"
-              }
-            }
-          }
-        }
-      },
-      "companion": {
-        "lock-pc": {
-          "title": "Lock PC",
-          "description": "Locks the screen on a registered companion device.",
-          "inputs": { "input": "Input" },
-          "outputs": { "output": "Output" },
-          "config": {
-            "deviceId": {
-              "label": "Companion device",
-              "placeholder": "Select a device..."
-            }
-          }
-        },
-        "unlock-pc": {
-          "title": "Unlock PC",
-          "description": "Unlocks the screen on a registered companion device.",
-          "inputs": { "input": "Input" },
-          "outputs": { "output": "Output" },
-          "config": {
-            "deviceId": {
-              "label": "Companion device",
-              "placeholder": "Select a device..."
-            }
-          }
-        }
-      },
       "resource": {
         "usage": {
           "end-session": {
             "title": "End active session",
             "description": "Ends the triggering session, one user's session or all sessions of this machine, optionally with a note.",
-            "inputs": { "input": "Input" },
-            "outputs": { "output": "Output", "failure": "Failure" },
+            "inputs": {
+              "input": "Input"
+            },
+            "outputs": {
+              "output": "Output",
+              "failure": "Failure"
+            },
             "config": {
               "target": {
                 "label": "Which session",
@@ -834,7 +617,9 @@
                 "label": "User id (templates allowed)",
                 "helpText": "Only for \"The session of a user\". A user id, or a template that resolves to one, such as \\{{user.id}}."
               },
-              "notes": { "label": "Notes (templates allowed)" },
+              "notes": {
+                "label": "Notes (templates allowed)"
+              },
               "failureBehavior": {
                 "label": "On failure",
                 "helpText": "Fail flow logs the failure and stops the triggering operation. Continue through failure output logs the failure and sends the original input plus flowError {kind, message} through Failure. Log and continue logs the failure and sends the unchanged input through Output.",
@@ -882,7 +667,6 @@
             }
           }
         },
-
         "metering": {
           "ready": {
             "title": "Metering ready",
@@ -937,7 +721,10 @@
                 "helpText": "Choose a named meter on this resource."
               },
               "mode": {
-                "enum": { "total": "Cumulative total", "increment": "Increment" },
+                "enum": {
+                  "total": "Cumulative total",
+                  "increment": "Increment"
+                },
                 "label": "Reporting mode",
                 "helpText": "total: cumulative reading; increment: add this amount."
               }
@@ -952,14 +739,22 @@
           "operating": {
             "title": "Record operation started",
             "description": "Records that the resource began operating at the current server time.",
-            "inputs": { "input": "Input" },
-            "outputs": { "output": "Output" }
+            "inputs": {
+              "input": "Input"
+            },
+            "outputs": {
+              "output": "Output"
+            }
           },
           "idle": {
             "title": "Record operation stopped",
             "description": "Records that the resource stopped operating at the current server time.",
-            "inputs": { "input": "Input" },
-            "outputs": { "output": "Output" }
+            "inputs": {
+              "input": "Input"
+            },
+            "outputs": {
+              "output": "Output"
+            }
           },
           "track-activity": {
             "title": "Record activity",
@@ -976,29 +771,45 @@
           "heartbeat": {
             "title": "Send health heartbeat",
             "description": "Marks the resource healthy when this node fires. If no heartbeat arrives within the configured timeout the resource is automatically marked unhealthy.",
-            "inputs": { "input": "Input" },
-            "outputs": { "output": "Output" },
+            "inputs": {
+              "input": "Input"
+            },
+            "outputs": {
+              "output": "Output"
+            },
             "preview": {
               "identifier": "Identifier",
               "timeoutSeconds": "Timeout (s)"
             },
             "config": {
-              "identifier": { "label": "Identifier (optional)" },
-              "timeoutSeconds": { "label": "Timeout (seconds)" },
-              "unhealthyReason": { "label": "Reason on timeout (optional)" }
+              "identifier": {
+                "label": "Identifier (optional)"
+              },
+              "timeoutSeconds": {
+                "label": "Timeout (seconds)"
+              },
+              "unhealthyReason": {
+                "label": "Reason on timeout (optional)"
+              }
             }
           },
           "set": {
             "title": "Set health state",
             "description": "Sets the resource health state. Static config values can be overridden by payload fields (health.identifier, health.status, health.reason).",
-            "inputs": { "input": "Input" },
-            "outputs": { "output": "Output" },
+            "inputs": {
+              "input": "Input"
+            },
+            "outputs": {
+              "output": "Output"
+            },
             "preview": {
               "identifier": "Identifier",
               "status": "Status"
             },
             "config": {
-              "identifier": { "label": "Identifier (optional)" },
+              "identifier": {
+                "label": "Identifier (optional)"
+              },
               "status": {
                 "label": "Status",
                 "enum": {
@@ -1006,11 +817,49 @@
                   "unhealthy": "Unhealthy"
                 }
               },
-              "reason": { "label": "Reason (optional, templates allowed)" }
+              "reason": {
+                "label": "Reason (optional, templates allowed)"
+              }
             }
           }
         }
+      },
+      "device": {
+        "control": {
+          "title": "Control device",
+          "description": "Runs an action of a device, for example switch on, lock or send a message. An action is never repeated automatically.",
+          "inputs": {
+            "input": "Input"
+          },
+          "outputs": {
+            "output": "Done",
+            "failure": "Failed"
+          }
+        }
       }
+    },
+    "deviceFields": {
+      "deviceId": "Device",
+      "part": "Part",
+      "parts": "Parts",
+      "state": "State",
+      "event": "Event",
+      "action": "Action",
+      "startWhen": "Start when",
+      "minimumChange": "Minimum change",
+      "equals": "Value to reach",
+      "limit": "Limit",
+      "hysteresis": "Hysteresis",
+      "minimumInterval": "Minimum time between two starts",
+      "states": "States",
+      "condition": "Condition",
+      "waitFor": "Wait for",
+      "timeout": "Timeout",
+      "onTimeout": "When the time is over",
+      "readFrom": "Read from",
+      "failureBehavior": "On failure",
+      "label": "Name of the result",
+      "includeMissed": "Deliver missed events"
     }
   },
   "deleteNode": {

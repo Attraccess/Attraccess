@@ -16,7 +16,14 @@ const state = vi.hoisted(() => ({
   deleteOptions: undefined as unknown as DeleteOptions,
   updateOptions: undefined as unknown as UpdateOptions,
   refresh: vi.fn(),
-  flows: [] as Array<{ id: number; name: string; description: string | null; enabled: boolean; nodeCount: number }>,
+  flows: [] as Array<{
+    id: number;
+    name: string;
+    description: string | null;
+    enabled: boolean;
+    nodeCount: number;
+    stopped: null | { stoppedAt: string; problemCount: number };
+  }>,
   update: vi.fn(),
   remove: vi.fn(),
   create: vi.fn(),
@@ -67,8 +74,8 @@ function renderPage() {
 
 beforeEach(() => {
   state.flows = [
-    { id: 1, name: 'Main flow', description: null, enabled: true, nodeCount: 3 },
-    { id: 2, name: 'Notify', description: 'Tells the team', enabled: false, nodeCount: 0 },
+    { id: 1, name: 'Main flow', description: null, enabled: true, nodeCount: 3, stopped: null },
+    { id: 2, name: 'Notify', description: 'Tells the team', enabled: false, nodeCount: 0, stopped: null },
   ];
   state.update.mockClear();
   state.remove.mockClear();
@@ -84,6 +91,19 @@ describe('ResourceFlowsListPage', () => {
     expect(within(row).getByText('3')).toBeInTheDocument();
     expect(within(row).getByRole('switch')).toBeChecked();
     expect(within(screen.getByRole('row', { name: /Notify/ })).getByRole('switch')).not.toBeChecked();
+  });
+
+  it('warns about a stopped flow and offers its repair', async () => {
+    state.flows[1].stopped = { stoppedAt: '2026-12-01T00:00:00.000Z', problemCount: 2 };
+    const user = userEvent.setup();
+    renderPage();
+
+    expect(screen.getByText('1 flow is stopped')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Notify' })).toHaveAttribute('href', '/resources/5/flows/2');
+    expect(within(screen.getByRole('row', { name: /Notify/ })).getByText('Stopped')).toBeInTheDocument();
+    expect(within(screen.getByRole('row', { name: /Main flow/ })).queryByText('Stopped')).toBeNull();
+    await chooseAction(user, 'Notify', 'Repair');
+    expect(state.navigate).toHaveBeenLastCalledWith('/resources/5/flows/2');
   });
 
   it('switches one flow on or off and locks only its switch while saving', async () => {

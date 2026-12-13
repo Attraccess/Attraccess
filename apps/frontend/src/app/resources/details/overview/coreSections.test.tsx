@@ -18,6 +18,8 @@ const state = vi.hoisted(() => ({
   maintenanceRunning: false,
   documentation: '# Rules\n\n1. Goggles\n2. Fan on\n3. Stay\n',
   meters: [] as unknown[],
+  flows: [] as unknown[],
+  devices: [] as unknown[],
   reasons: [] as unknown[],
   requests: [] as unknown[],
   ratio: 1.1,
@@ -88,6 +90,7 @@ vi.mock('@attraccess/react-query-client', async (original) => ({
     query({ configuration: { creditsPerUsage: 100, creditsPerMinute: 25 }, additionalItems: [] }),
   useGetBillingBalance: () => query({ value: 4293 }),
   useListResourceMeters: () => query(state.meters),
+  useListResourceFlows: () => query(state.flows),
   useGetResourceMeteringStatus: () => query(state.metering),
   useResourceUsageStartReadiness: () => query({ ready: state.reasons.length === 0, reasons: state.reasons }),
   useResourceUsageGetHistory: () => query({ total: 4, data: [{ startTime: '2026-05-01T10:00:00Z' }] }),
@@ -96,6 +99,7 @@ vi.mock('@attraccess/react-query-client', async (original) => ({
       usages: state.inSession ? [{ id: 9, userId: 1, startTime: new Date().toISOString() }] : [],
       maxParallelSessions: 1,
     }),
+  useResourceDevicesGetAll: () => query({ devices: state.devices }),
   useGetResourceHealth: () => query({ unhealthyEntries: [{ id: 3, identifier: 'Chiller', reason: 'Too warm' }] }),
   useClearResourceHealthEntry: () => ({ mutate: vi.fn(), isPending: false }),
   useListMaintenanceRequests: () => query({ data: state.requests }),
@@ -139,6 +143,7 @@ beforeEach(() => {
   state.maintenanceRunning = false;
   state.documentation = '# Rules\n\n1. Goggles\n2. Fan on\n3. Stay\n';
   state.meters = [{ id: 1, name: 'Energy', creditsPerUnit: 35, lifetimeValue: '12' }];
+  state.flows = [];
   state.reasons = [];
   state.requests = [{ id: 1, reason: 'Lens is dirty' }];
   state.ratio = 1.1;
@@ -153,6 +158,22 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('resource page per viewer', () => {
+  it('has a Devices tile only when flows use devices and the viewer may edit them', () => {
+    state.devices = [
+      {
+        ...{ provider: 'shelly', id: 's', name: 'Plug', type: 'plug', missing: null },
+        ...{ health: { state: 'reachable', reason: null, since: null }, attention: [], values: [], nodes: [] },
+      },
+    ];
+    mount('admin');
+    expect(tiles()).toContain('devices');
+    expect(cy('resource-summary-devices')).toHaveTextContent('All reachable');
+    cleanup();
+    mount('maintainer');
+    expect(tiles()).not.toContain('devices');
+    state.devices = [];
+  });
+
   it('gives an admin every tile, and every problem with a fix button', async () => {
     state.reasons = [{ code: 'METER_NOT_CONFIGURED', meterId: 1, meterName: 'Energy' }];
     mount('admin');
@@ -170,6 +191,17 @@ describe('resource page per viewer', () => {
     // Blocking meter, unhealthy entry, due schedule, open request, tracking, upcoming maintenance.
     expect(items).toHaveLength(6);
     for (const item of items) expect(within(item as HTMLElement).getByRole('button')).toBeInTheDocument();
+  });
+
+  it('names each stopped flow to everyone who may edit the resource, with a link to its repair', () => {
+    state.flows = [
+      { id: 3, name: 'Main flow', stopped: { stoppedAt: '2026-12-01T00:00:00.000Z', problemCount: 2 } },
+      { id: 4, name: 'Night', stopped: null },
+    ];
+    mount('admin');
+    fireEvent.click(screen.getByRole('button', { name: /need attention/ }));
+    expect(screen.getAllByText('Flow "Main flow" is stopped').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Flow "Night" is stopped')).toBeNull();
   });
 
   it.each(['missing', 'unavailable'])(

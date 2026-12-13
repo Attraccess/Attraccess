@@ -13,6 +13,7 @@ import {
   useUpdateResourceFlow,
 } from '@attraccess/react-query-client';
 import { useToastMessage } from '../../../../../components/toastProvider';
+import { StoppedFlowsAlert } from '../../../../../components/namedFlows/StoppedFlowsAlert';
 import type { ListedFlow } from '../../../../../components/namedFlows/types';
 import { useNamedFlowColumns } from '../../../../../components/namedFlows/useNamedFlowColumns';
 import { useNamedFlowTranslations } from '../../../../../components/namedFlows/useNamedFlowTranslations';
@@ -98,6 +99,7 @@ export function ResourceFlowsListPage() {
         </Alert>
       ) : (
         <>
+          <StoppedFlowsAlert flows={flows ?? []} pathOf={(flowId) => flowEditorPath({ resourceId, flowId })} />
           {!!flows?.length && <div className="flex justify-end">{createButton}</div>}
           <DataTable
             aria-label={t('list.tableLabel')}

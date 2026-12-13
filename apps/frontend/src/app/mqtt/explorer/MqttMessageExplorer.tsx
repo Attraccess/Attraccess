@@ -36,6 +36,14 @@ export interface MqttMessageExplorerProps {
   topicSuggestions?: TopicSuggestions;
   /** Narrow layout, for a side panel. */
   compact?: boolean;
+  /** Offers to use the topic of a received message. Has to be stable: every row gets it. */
+  onUseTopic?: (message: ExplorerMessage) => void;
+}
+
+/** A received message as it is handed on; `payload` is null when it is not a text or was cut off. */
+export interface ExplorerMessage {
+  topic: string;
+  payload: string | null;
 }
 
 // A received message, decoded once when its batch arrives.
@@ -59,7 +67,18 @@ function toLogEntry(message: MqttExplorerLiveMessage, id: number): LogEntry {
   };
 }
 
-const MessageRow = memo(function MessageRow({ entry }: { entry: LogEntry }) {
+const messageOf = ({ topic, decoded, truncated }: LogEntry): ExplorerMessage => ({
+  topic,
+  payload: decoded.kind === 'binary' || decoded.clipped || truncated ? null : decoded.text,
+});
+
+const MessageRow = memo(function MessageRow({
+  entry,
+  onUseTopic,
+}: {
+  entry: LogEntry;
+  onUseTopic?: (message: ExplorerMessage) => void;
+}) {
   const { t } = useTranslations({ en, de });
   const formatNumber = useNumberFormatter();
   const formatTime = useDateTimeFormatter(TIME_ONLY);
@@ -76,6 +95,18 @@ const MessageRow = memo(function MessageRow({ entry }: { entry: LogEntry }) {
         <span>{t('size', { size: formatNumber(entry.size) })}</span>
         {entry.decoded.kind === 'binary' && <span>{t('binary')}</span>}
         {(entry.truncated || entry.decoded.clipped) && <span>{t('truncated')}</span>}
+        {onUseTopic && (
+          <Button
+            size="sm"
+            variant="ghost"
+            className="ml-auto"
+            onPress={() => onUseTopic(messageOf(entry))}
+            aria-label={t('useTopicOf', { topic: entry.topic })}
+            data-cy="mqtt-explorer-use-topic"
+          >
+            {t('useTopic')}
+          </Button>
+        )}
       </div>
       <pre className="whitespace-pre-wrap break-all text-sm">{entry.decoded.text}</pre>
     </li>
@@ -271,6 +302,7 @@ export const MqttMessageExplorer = memo(function MqttMessageExplorer({
   mqttServerId,
   topicSuggestions,
   compact = false,
+  onUseTopic,
 }: MqttMessageExplorerProps) {
   const { t } = useTranslations({ en, de });
   const formatNumber = useNumberFormatter();
@@ -414,7 +446,7 @@ export const MqttMessageExplorer = memo(function MqttMessageExplorer({
             >
               <ul data-cy="mqtt-explorer-log">
                 {entries.map((entry) => (
-                  <MessageRow key={entry.id} entry={entry} />
+                  <MessageRow key={entry.id} entry={entry} onUseTopic={onUseTopic} />
                 ))}
               </ul>
             </div>

@@ -1,8 +1,14 @@
 import { useCallback, useMemo } from 'react';
 import type { Edge, Node } from '@xyflow/react';
 import { useToastMessage } from '../../../../components/toastProvider';
-import { ResourceFlowEdgeDto, ResourceFlowNodeDto, ResourceFlowNodeType } from '@attraccess/react-query-client';
-import { remapLinkTargets } from './remapLinkTargets';
+import type {
+  FlowDocumentValidationDto,
+  ResourceFlowEdgeDto,
+  ResourceFlowNodeDto,
+} from '@attraccess/react-query-client';
+import { FLOW_EXPORT_VERSION } from './flowFile';
+import { pointLinksAtFlow } from './importFlowDocument';
+import { canOpenOnCanvas, checkedDocument, type CheckedDocument } from './repair/flowDocument';
 
 export type FlowExportPayload = {
   version: number;
@@ -16,26 +22,20 @@ export type TranslationFn = (key: string, options?: Record<string, unknown>) => 
 export type FlowImportExportProps = {
   nodes: Node[];
   edges: Edge[];
-  setNodes: React.Dispatch<React.SetStateAction<Node[]>>;
-  setEdges: React.Dispatch<React.SetStateAction<Edge[]>>;
   /** Set for resource flows. */
   resourceId?: number;
   /** The flow's name, part of the export file name of a resource flow. */
   flowName?: string;
   /** Names the export file of a global flow, and of a resource flow whose name has no usable characters. */
-  flowId?: number;
-  /**
-   * Returns the display names of imported nodes the flow cannot hold (for example a node that does not
-   * support global flows). An import with any of them is rejected as a whole, so nothing unsupported ever
-   * reaches the canvas or gets saved.
-   */
-  findUnsupportedNodes?: (nodes: ResourceFlowNodeDto[]) => string[];
+  flowId: number;
+  /** Has the API check the text of a file. */
+  checkDocument: (document: string) => Promise<FlowDocumentValidationDto>;
+  /** A flow that can be shown; its problems, if any, can be solved on the canvas. */
+  onImport: (file: CheckedDocument) => void;
+  /** A file that cannot be used as it is. Nothing of it was loaded. */
+  onReject: (file: CheckedDocument) => void;
   t: TranslationFn;
 };
-
-export const FLOW_EXPORT_VERSION = 1;
-
-export const INVALID_STRUCTURE_ERROR = 'invalidStructure';
 
 /** A flow name as part of a file name: letters and digits of any language, everything else becomes a dash. */
 export function fileNameSlug(name: string): string {
@@ -44,12 +44,6 @@ export function fileNameSlug(name: string): string {
     .replace(/[^\p{L}\p{N}]+/gu, '-')
     .slice(0, 60)
     .replace(/^-+|-+$/g, '');
-}
-
-export class UnsupportedNodesError extends Error {
-  constructor(public readonly nodeNames: string[]) {
-    super('unsupportedNodes');
-  }
 }
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
@@ -87,98 +81,15 @@ export function buildFlowExport(nodes: Node[], edges: Edge[]): FlowExportPayload
   };
 }
 
-export function parseFlowImport(
-  raw: unknown,
-  importedIntoFlowId?: number,
-): { nodes: ResourceFlowNodeDto[]; edges: ResourceFlowEdgeDto[] } {
-  if (!isRecord(raw)) {
-    throw new Error(INVALID_STRUCTURE_ERROR);
-  }
-
-  const flowData = Array.isArray(raw.nodes) && Array.isArray(raw.edges) ? raw : isRecord(raw.flow) ? raw.flow : null;
-
-  if (!flowData || !Array.isArray(flowData.nodes) || !Array.isArray(flowData.edges)) {
-    throw new Error(INVALID_STRUCTURE_ERROR);
-  }
-
-  const idMap = new Map<string, string>();
-
-  const nodes = flowData.nodes.map((node) => {
-    if (!isRecord(node)) {
-      throw new Error(INVALID_STRUCTURE_ERROR);
-    }
-
-    const { id, type, position } = node;
-    if (typeof id !== 'string' || typeof type !== 'string' || !isRecord(position)) {
-      throw new Error(INVALID_STRUCTURE_ERROR);
-    }
-
-    const x = Number(position.x);
-    const y = Number(position.y);
-    if (!Number.isFinite(x) || !Number.isFinite(y)) {
-      throw new Error(INVALID_STRUCTURE_ERROR);
-    }
-
-    const data = isRecord(node.data) ? node.data : {};
-    const newId = crypto.randomUUID();
-    idMap.set(id, newId);
-
-    return {
-      id: newId,
-      type: type as ResourceFlowNodeDto['type'],
-      position: { x, y },
-      data,
-    };
-  });
-
-  for (const node of nodes) {
-    if (node.type === ResourceFlowNodeType.LINK_OUT) node.data = remapLinkTargets(node.data, idMap, importedIntoFlowId);
-  }
-
-  const edges = flowData.edges.map((edge) => {
-    if (!isRecord(edge)) {
-      throw new Error(INVALID_STRUCTURE_ERROR);
-    }
-
-    const { id, source, target, sourceHandle, targetHandle } = edge;
-    if (typeof id !== 'string' || typeof source !== 'string' || typeof target !== 'string') {
-      throw new Error(INVALID_STRUCTURE_ERROR);
-    }
-
-    if (
-      (sourceHandle !== undefined && sourceHandle !== null && typeof sourceHandle !== 'string') ||
-      (targetHandle !== undefined && targetHandle !== null && typeof targetHandle !== 'string')
-    ) {
-      throw new Error(INVALID_STRUCTURE_ERROR);
-    }
-
-    const newSource = idMap.get(source);
-    const newTarget = idMap.get(target);
-    if (!newSource || !newTarget) {
-      throw new Error(INVALID_STRUCTURE_ERROR);
-    }
-
-    return {
-      id: crypto.randomUUID(),
-      source: newSource,
-      target: newTarget,
-      sourceHandle: (sourceHandle as string | null | undefined) ?? null,
-      targetHandle: (targetHandle as string | null | undefined) ?? null,
-    };
-  });
-
-  return { nodes, edges };
-}
-
 export function useFlowImportExport({
   nodes,
   edges,
-  setNodes,
-  setEdges,
   resourceId,
   flowName,
   flowId,
-  findUnsupportedNodes,
+  checkDocument,
+  onImport,
+  onReject,
   t,
 }: FlowImportExportProps) {
   const toast = useToastMessage();
@@ -242,38 +153,13 @@ export function useFlowImportExport({
       }
 
       try {
-        const text = await file.text();
-        const parsed = JSON.parse(text);
-        const importedFlow = parseFlowImport(parsed, flowId);
-
-        const unsupported = findUnsupportedNodes?.(importedFlow.nodes) ?? [];
-        if (unsupported.length > 0) {
-          throw new UnsupportedNodesError(unsupported);
-        }
-
-        setNodes(importedFlow.nodes as Node[]);
-        setEdges(importedFlow.edges as Edge[]);
-
-        toast.success({
-          title: t('import.success.title'),
-          description: t('import.success.description'),
-        });
+        const text = pointLinksAtFlow(await file.text(), flowId);
+        const checked = checkedDocument(text, await checkDocument(text));
+        if (canOpenOnCanvas(checked)) onImport(checked);
+        else onReject(checked);
       } catch (error) {
         console.error('Failed to import flow:', error);
-        const errorKey =
-          error instanceof SyntaxError
-            ? 'invalidJson'
-            : error instanceof Error && error.message === INVALID_STRUCTURE_ERROR
-              ? 'invalidStructure'
-              : 'unknown';
-
-        toast.error({
-          title: t('import.error.title'),
-          description:
-            error instanceof UnsupportedNodesError
-              ? t('import.errors.unsupportedNodes', { nodes: [...new Set(error.nodeNames)].join(', ') })
-              : t(`import.errors.${errorKey}`),
-        });
+        toast.error({ title: t('import.error.title'), description: t('import.errors.unknown') });
       } finally {
         cleanup();
       }
@@ -292,7 +178,7 @@ export function useFlowImportExport({
 
     host.appendChild(input);
     input.click();
-  }, [setNodes, setEdges, findUnsupportedNodes, t, toast, flowId]);
+  }, [checkDocument, onImport, onReject, t, toast, flowId]);
 
   return {
     handleExport,

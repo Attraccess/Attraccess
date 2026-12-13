@@ -8,6 +8,7 @@ const receiver = (partial: Partial<LinkReceiverDto>): LinkReceiverDto => ({
   flowId: 2,
   flowName: 'Second',
   flowEnabled: true,
+  flowStopped: false,
   flowScope: 'resource',
   resourceId: 7,
   resourceName: 'Laser',
@@ -29,6 +30,11 @@ describe('resolveTargets', () => {
         receivers,
       ).map(({ status }) => status),
     ).toEqual(['ok', 'switchedOff', 'dangling', 'dangling']);
+  });
+
+  it('marks a receiver in a stopped flow as stopped, also when the flow is switched off', () => {
+    const receivers = [receiver({ flowStopped: true, flowEnabled: false })];
+    expect(resolveTargets([{ flowId: 2, nodeId: 'r1' }], receivers)[0].status).toBe('stopped');
   });
 });
 
@@ -119,6 +125,7 @@ describe('withCanvasReceivers', () => {
         flowId: 2,
         flowName: 'Night',
         flowEnabled: false,
+        flowStopped: false,
         flowScope: 'resource',
         resourceId: 7,
         resourceName: null,

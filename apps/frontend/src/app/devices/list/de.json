@@ -1,0 +1,36 @@
+{
+  "title": "Geräte",
+  "subtitle": "Alles, was Flows auslesen und schalten können",
+  "create": "Neues Gerät",
+  "find": "Geräte suchen",
+  "search": "Geräte durchsuchen",
+  "empty": "Es gibt noch keine Geräte. Lege selbst eines an, suche Geräte auf einem MQTT-Server oder richte ein Plugin wie Shelly oder Matter ein.",
+  "loadError": "Die Geräte konnten nicht geladen werden",
+  "columns": {
+    "name": "Name",
+    "provider": "Herkunft",
+    "health": "Status",
+    "values": "Aktuelle Werte",
+    "flows": "Verwendet von"
+  },
+  "filters": {
+    "all": "Alle",
+    "provider": "Herkunft",
+    "health": "Status"
+  },
+  "more": "und {{count}} weitere",
+  "actions": {
+    "open": "Öffnen",
+    "edit": "Bearbeiten",
+    "delete": "Löschen",
+    "setUp": "Zu {{provider}}"
+  },
+  "providers": {
+    "title": "Nicht alle Geräte können angezeigt werden",
+    "status": {
+      "not_ready": "{{provider}} ist nicht bereit.",
+      "not_answering": "{{provider}} antwortet nicht.",
+      "missing": "{{provider}} fehlt, ist deaktiviert oder nicht lizenziert. Flows mit diesen Geräten können nicht laufen."
+    }
+  }
+}

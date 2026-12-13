@@ -102,8 +102,8 @@ describe.each(['en', 'de'] as const)('%s node titles', (language) => {
   beforeEach(() => useTranslationState.getState().setLanguage(language));
 
   it.each([
-    ['plugin.wago.event-received', 'WAGO event received'],
-    ['plugin.wago.command', 'WAGO command'],
+    ['plugin.example.event-received', 'Example event received'],
+    ['plugin.example.command', 'Example command'],
     ['plugin.plugin-hello-world.usage-started', 'Hello World usage started'],
   ])('uses the registered label for %s in entries and the run heading', async (type, label) => {
     state.nodes = [{ id: 'trigger', type }];
@@ -115,7 +115,7 @@ describe.each(['en', 'de'] as const)('%s node titles', (language) => {
 
   it.each([
     ['input.button', { en: 'Button', de: 'Taste' }],
-    ['output.http.sendRequest', { en: 'Send HTTP request', de: 'HTTP-Anfrage senden' }],
+    ['output.device.control', { en: 'Control device', de: 'Gerät steuern' }],
   ])('prefers the built-in translation for %s over a schema label', async (type, titles) => {
     state.nodes = [{ id: 'trigger', type }];
     state.schemas = [{ type, label: 'Schema label' }];

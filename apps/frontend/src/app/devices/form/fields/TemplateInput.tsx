@@ -1,0 +1,52 @@
+import { Dropdown, DropdownItem, DropdownMenu, DropdownPopover, DropdownTrigger } from '@heroui/react';
+import { buttonVariants } from '@heroui/styles';
+import { BracesIcon } from 'lucide-react';
+import { useRef, type ComponentProps } from 'react';
+import type { DraftArgument } from '../model/draft';
+import { placeholderOf } from '../model/withArgument';
+import { useFormTranslations } from '../useFormTranslations';
+import { TextInput } from './TextInput';
+
+interface TemplateInputProps extends Omit<ComponentProps<typeof TextInput>, 'inputRef' | 'children'> {
+  /** The inputs of the action that can be inserted; the button only shows when there are some. */
+  inputs: readonly DraftArgument[];
+}
+
+/** A text of an action, into which the inputs of the action can be inserted where the cursor is. */
+export function TemplateInput({ inputs, ...field }: Readonly<TemplateInputProps>) {
+  const { t } = useFormTranslations();
+  const inputRef = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
+  const { value, onChange } = field;
+
+  const insert = (key: string) => {
+    const start = inputRef.current?.selectionStart ?? value.length;
+    const end = inputRef.current?.selectionEnd ?? start;
+    onChange(`${value.slice(0, start)}${placeholderOf(key)}${value.slice(end)}`);
+  };
+
+  return (
+    <div className="flex w-full min-w-0 flex-col items-start gap-1">
+      <TextInput {...field} inputRef={inputRef} />
+      {inputs.length > 0 && (
+        <Dropdown>
+          <DropdownTrigger
+            className={buttonVariants({ variant: 'ghost', size: 'sm' })}
+            aria-label={`${t('actions.insert')}: ${field.label}`}
+          >
+            <BracesIcon className="size-4" />
+            {t('actions.insert')}
+          </DropdownTrigger>
+          <DropdownPopover>
+            <DropdownMenu aria-label={t('actions.insert')} onAction={(key) => insert(String(key))}>
+              {inputs.map(({ uid, key, name }) => (
+                <DropdownItem key={uid} id={key} textValue={name || key}>
+                  {name || key}
+                </DropdownItem>
+              ))}
+            </DropdownMenu>
+          </DropdownPopover>
+        </Dropdown>
+      )}
+    </div>
+  );
+}

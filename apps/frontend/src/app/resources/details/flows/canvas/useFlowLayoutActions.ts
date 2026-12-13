@@ -25,7 +25,7 @@ export function useFlowLayoutActions() {
   }, [nodes, edges, fitView, setNodes, setEdges, getInternalNode]);
 
   const addStartNode = useCallback(
-    (nodeType: string) => {
+    (nodeType: string, data: Record<string, unknown> = {}) => {
       let maxX = 0;
       nodes.forEach((node) => {
         maxX = Math.max(maxX, node.position.x);
@@ -34,7 +34,7 @@ export function useFlowLayoutActions() {
         id: nanoid(),
         position: { x: maxX + 300, y: 0 },
         type: nodeType,
-        data: {},
+        data,
       };
       addNode(newNode);
 

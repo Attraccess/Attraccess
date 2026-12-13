@@ -1,0 +1,48 @@
+{
+  "new": {
+    "title": "Neues Gerät",
+    "subtitle": "Wie möchtest du anfangen?",
+    "empty": "Leer anfangen",
+    "emptyText": "Alles selbst eintragen.",
+    "find": "Geräte suchen",
+    "findText": "Geräte auf einem MQTT-Server, die sich für Home Assistant ankündigen, zum Beispiel die von Zigbee2MQTT oder Tasmota.",
+    "templates": "Mit einer Vorlage anfangen",
+    "templatesText": "Trägt ein, was ein verbreitetes Gerät braucht. Du kannst danach alles ändern."
+  },
+  "template": {
+    "back": "Anders anfangen",
+    "continue": "Weiter",
+    "missing": "Bitte ausfüllen",
+    "invalid": "Mit diesen Angaben funktioniert die Vorlage nicht"
+  },
+  "find": {
+    "title": "Geräte suchen",
+    "subtitle": "Sucht auf einem MQTT-Server nach Geräten, die sich so ankündigen, wie Home Assistant es erwartet.",
+    "server": "MQTT-Server",
+    "noServers": "Es gibt noch keinen MQTT-Server.",
+    "addServer": "MQTT-Server hinzufügen",
+    "prefix": "Topic-Präfix",
+    "prefixHint": "Ändere es nur, wenn du es auch in den Geräten geändert hast.",
+    "search": "Suchen",
+    "searching": "Suche läuft… Das dauert ein paar Sekunden.",
+    "failed": "Die Suche konnte nicht ausgeführt werden",
+    "impossible": "Es konnte nicht gesucht werden: {{reason}}",
+    "nothing": "Es wurden keine Geräte gefunden",
+    "nothingText": "Prüfe, ob das Gerät mit diesem Server verbunden ist und die Ankündigung für Home Assistant darin eingeschaltet ist.",
+    "found": { "one": "{{count}} Gerät gefunden", "many": "{{count}} Geräte gefunden" },
+    "select": "{{name}} hinzufügen",
+    "offers": "Zustände: {{states}}. Ereignisse: {{events}}. Aktionen: {{actions}}.",
+    "unsupported": {
+      "one": "{{count}} Teil wird nicht unterstützt",
+      "many": "{{count}} Teile werden nicht unterstützt"
+    },
+    "unsupportedItem": "{{name}} ({{component}}): {{reason}}",
+    "notSupported": "Von diesem Gerät wird nichts unterstützt.",
+    "alreadyAdded": "Schon hinzugefügt als",
+    "add": { "one": "{{count}} Gerät hinzufügen", "many": "{{count}} Geräte hinzufügen" },
+    "addNone": "Geräte hinzufügen",
+    "added": { "one": "{{count}} Gerät hinzugefügt", "many": "{{count}} Geräte hinzugefügt" },
+    "addFailed": "Diese Geräte konnten nicht hinzugefügt werden",
+    "addFailedItem": "{{name}}: {{reason}}"
+  }
+}

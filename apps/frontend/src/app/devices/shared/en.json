@@ -1,0 +1,57 @@
+{
+  "health": {
+    "reachable": "Reachable",
+    "sleeping": "Asleep",
+    "stale": "Outdated",
+    "unreachable": "Not reachable",
+    "faulted": "Fault",
+    "unknown": "Unknown",
+    "missing": "Missing"
+  },
+  "missing": {
+    "provider_missing": "The plugin of this device is missing, disabled or not licensed",
+    "provider_unavailable": "The devices cannot be read at the moment",
+    "device_missing": "This device no longer exists",
+    "part_missing": "A part that a flow uses no longer exists",
+    "state_missing": "A state that a flow uses no longer exists",
+    "event_missing": "An event that a flow uses no longer exists",
+    "action_missing": "An action that a flow uses no longer exists"
+  },
+  "types": {
+    "plug": "Plug or switch",
+    "light": "Light",
+    "lock": "Lock",
+    "cover": "Blind or cover",
+    "valve": "Valve",
+    "fan": "Fan",
+    "sensor": "Sensor",
+    "meter": "Meter",
+    "button": "Button",
+    "computer": "Computer",
+    "controller": "Controller",
+    "bridge": "Bridge",
+    "other": "Other"
+  },
+  "on": "On",
+  "off": "Off",
+  "unavailable": "Not available",
+  "unavailableBecause": "Not available: {{reason}}",
+  "lastKnown": "last known: {{value}}",
+  "lastKnownAt": "last known: {{value}} ({{time}})",
+  "flows": {
+    "loading": "Checking which flows use it…",
+    "usedBy": "These flows use it. They no longer work properly without it:",
+    "none": "No flow uses it.",
+    "failed": "The flows could not be checked",
+    "failedText": "Attraccess could not find out which flows use it. You can still continue.",
+    "inResource": "{{flow}} ({{resource}})",
+    "switchedOff": "switched off"
+  },
+  "delete": {
+    "title": "Delete {{name}}?",
+    "message": "The device and its stored logins are deleted. This cannot be undone.",
+    "confirm": "Delete device",
+    "success": "Device deleted",
+    "error": "The device could not be deleted"
+  }
+}

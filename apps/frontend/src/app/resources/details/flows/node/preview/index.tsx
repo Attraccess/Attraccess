@@ -10,7 +10,7 @@ export interface Props {
   tNodeTranslations: TFunction;
   schema: ResourceFlowNodeSchemaDto;
   resourceId?: number;
-  /** Needed to resolve dynamic plugin previews; without it only static rows are shown. */
+  /** Needed to resolve dynamic previews; without it only static rows are shown. */
   owner?: FlowOwner;
 }
 
@@ -48,12 +48,7 @@ export function useNodePreviewRows(props: Props): NodePreviewData {
     enabled: isMeterNode && !!resourceId,
   });
   const resolvePreview = Boolean(
-    nodeId &&
-    nodeData &&
-    owner &&
-    schema.type.startsWith('plugin.') &&
-    schema.configSchema.dynamic === true &&
-    Array.isArray(schema.configSchema.preview),
+    nodeId && nodeData && owner && schema.configSchema.dynamic === true && Array.isArray(schema.configSchema.preview),
   );
   const resolved = useQuery({
     queryKey: [...FLOW_NODE_PREVIEW_QUERY_KEY, owner ? flowOwnerKey(owner) : null, schema.type, nodeData?.data],
@@ -118,33 +113,11 @@ const previewBuilders: Partial<Record<ResourceFlowNodeType, PreviewBuilder>> = {
     ];
   },
 
-  [ResourceFlowNodeType.INPUT_MQTT_MESSAGE_RECEIVED]: (t, nodeData) => {
-    return [
-      {
-        label: t('nodes.input.mqtt.message.received.preview.topic'),
-        value: nodeData?.data.topic as string,
-      },
-    ];
-  },
-
   [ResourceFlowNodeType.PROCESSING_WAIT]: (t, nodeData) => {
     return [
       {
         label: t('nodes.processing.wait.preview.duration'),
         value: `${nodeData?.data.duration ?? 0} ${t('nodes.processing.wait.config.unit.enum.' + (nodeData?.data.unit ?? 'seconds'))}`,
-      },
-    ];
-  },
-
-  [ResourceFlowNodeType.PROCESSING_MQTT_WAIT_FOR_MESSAGE]: (t, nodeData) => {
-    return [
-      {
-        label: t('nodes.processing.mqtt.waitForMessage.preview.topic'),
-        value: nodeData?.data.topic as string,
-      },
-      {
-        label: t('nodes.processing.mqtt.waitForMessage.preview.timeoutSeconds'),
-        value: String(nodeData?.data.timeoutSeconds ?? ''),
       },
     ];
   },
@@ -204,28 +177,6 @@ const previewBuilders: Partial<Record<ResourceFlowNodeType, PreviewBuilder>> = {
       {
         label: t('nodes.output.resource.billing.calculation.set-additional-items.preview.position'),
         value: nodeData?.data.name as string,
-      },
-    ];
-  },
-
-  [ResourceFlowNodeType.OUTPUT_HTTP_SEND_REQUEST]: (t, nodeData) => {
-    return [
-      {
-        label: t('nodes.output.http.sendRequest.preview.method'),
-        value: nodeData?.data.method as string,
-      },
-      {
-        label: t('nodes.output.http.sendRequest.preview.url'),
-        value: nodeData?.data.url as string,
-      },
-    ];
-  },
-
-  [ResourceFlowNodeType.OUTPUT_MQTT_SEND_MESSAGE]: (t, nodeData) => {
-    return [
-      {
-        label: t('nodes.output.mqtt.sendMessage.preview.topic'),
-        value: nodeData?.data.topic as string,
       },
     ];
   },
@@ -389,7 +340,7 @@ export function getNodePreviewRows(
   configSchema?: Record<string, unknown>,
   locale = 'en',
 ): NodePreviewData {
-  if (type.startsWith('plugin.') && Array.isArray(configSchema?.preview)) {
+  if (Array.isArray(configSchema?.preview)) {
     return configSchema.preview
       .filter(
         (row): row is { label: string; value: string } =>

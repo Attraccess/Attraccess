@@ -221,6 +221,10 @@
     "mqtt_server.scada_updated": "SCADA-Feed des MQTT-Servers geändert",
     "mqtt_server.scada_secret_regenerated": "SCADA-Feed-Pseudonyme neu erzeugt",
     "mqtt_server.message_publish": "MQTT-Nachricht veröffentlicht",
+    "custom_device.created": "Gerät angelegt",
+    "custom_device.updated": "Gerät geändert",
+    "custom_device.deleted": "Gerät gelöscht",
+    "custom_device.action_tested": "Aktion eines Geräts ausprobiert",
     "plugin.registry_added": "Plugin-Registry hinzugefügt",
     "plugin.registry_removed": "Plugin-Registry entfernt",
     "plugin.registry_tested": "Plugin-Registry geprüft",
@@ -285,6 +289,7 @@
     "email-template": "E-Mail-Vorlage",
     "email-layout": "E-Mail-Layout",
     "mqtt-server": "MQTT-Server",
+    "custom-device": "Selbst angelegtes Gerät",
     "plugin-package": "Plugin-Paket",
     "plugin-registry": "Plugin-Registry",
     "plugin-policy": "Plugin-Regel",
@@ -447,6 +452,14 @@
     "setting": "Einstellung",
     "tappedUserId": "ID der Person, die die Karte aufgelegt hat",
     "deviceId": "Geräte-ID",
+    "deviceName": "Gerätename",
+    "connections": "Anzahl der Geräteverbindungen",
+    "states": "Anzahl der Zustände",
+    "events": "Anzahl der Ereignisse",
+    "actions": "Anzahl der Aktionen",
+    "actionName": "Aktion",
+    "target": "Topic oder Adresse",
+    "actionOutcome": "Ergebnis der Aktion",
     "cardId": "Karten-ID",
     "subjectLabel": "Name",
     "topic": "Thema",
@@ -508,6 +521,14 @@
     "refusal": "Abgelehnt, weil"
   },
   "fieldValues": {
+    "actionOutcome": {
+      "confirmed": "Vom Gerät bestätigt",
+      "sent": "Gesendet",
+      "rejected": "Vom Gerät abgelehnt",
+      "unconfirmed": "Nicht rechtzeitig bestätigt",
+      "refused": "Nicht gesendet",
+      "unreachable": "Gerät nicht erreichbar"
+    },
     "source": {
       "uninstall": "Entfernen des Plugins",
       "removed-plugin": "Daten entfernter Plugins"
