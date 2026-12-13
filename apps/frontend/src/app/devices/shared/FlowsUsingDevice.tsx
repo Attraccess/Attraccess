@@ -32,7 +32,7 @@ export function FlowsUsingDevice({ provider, deviceId, uses }: Readonly<FlowsUsi
   if (data.flows.length === 0) return <p data-cy="device-flows-none">{t('flows.none')}</p>;
   return (
     <div data-cy="device-flows">
-      <p>{t('flows.usedBy')}</p>
+      <p>{t('flows.usedBy', { count: data.flows.length })}</p>
       <ul className="max-h-40 list-disc overflow-y-auto pl-5 wrap-anywhere">
         {data.flows.map((flow) => (
           <li key={flow.id}>

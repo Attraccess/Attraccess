@@ -110,12 +110,14 @@ export class CustomDeviceProvider implements DeviceProvider, OnModuleInit, OnMod
     if (request.part !== MAIN_DEVICE_PART) return refused(GONE.part);
     const action = definition.actions.find(({ key }) => key === request.action);
     if (!action) return refused(GONE.action);
-    return this.actions.run({
+    const result = await this.actions.run({
       definition,
       action,
       given: request.arguments,
       keptSecrets: request.origin === 'test',
     });
+    // What an error page says is no result: a flow that goes on must not take it for the device's answer.
+    return result.outcome === 'rejected' ? { outcome: result.outcome, reason: result.reason } : result;
   }
 
   private readonly decrypt = (value: string): string => this.encryption.decryptIfEncrypted(value) ?? '';

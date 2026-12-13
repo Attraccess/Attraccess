@@ -12,8 +12,9 @@ import {
   type Data,
   type FlowNode,
 } from './flows';
+import { oldFailureBehavior } from './old-settings';
 import type { Problem } from './problems';
-import { failureBehaviorOf, InvalidSettingError, invalid, numberSetting } from './settings';
+import { InvalidSettingError, invalid, numberSetting } from './settings';
 import { BrokenTemplateError } from './template';
 
 const CONTROL = 'output.device.control';
@@ -34,7 +35,18 @@ const tooMuch = () => invalid(null, 'The device of this flow cannot hold more ac
 
 const custom = (id: string): Data => ({ provider: 'custom', deviceId: id });
 
-function control({ device, label, rewrite }: ConversionContext, data: Data, { key, arguments: args }: NewAction): Data {
+/**
+ * A node without a failure behaviour of its own ended its branch at a failure, and the rest went on. A failure output
+ * that leads nowhere does exactly that; `log-and-continue` would go on to what follows, such as an unlock after a wait
+ * that timed out.
+ */
+const failureBehaviorOf = (node: FlowNode): string => oldFailureBehavior(node) ?? 'failure-output';
+
+function control(
+  { device, label, rewrite }: ConversionContext,
+  node: FlowNode,
+  { key, arguments: args }: NewAction,
+): Data {
   if (key === null) throw tooMuch();
   return {
     ...custom(device.id),
@@ -42,11 +54,12 @@ function control({ device, label, rewrite }: ConversionContext, data: Data, { ke
     action: key,
     ...args.settings(rewrite),
     label,
-    failureBehavior: failureBehaviorOf(data),
+    failureBehavior: failureBehaviorOf(node),
   };
 }
 
-function waitNode(context: ConversionContext, data: Data): Data {
+function waitNode(context: ConversionContext, node: FlowNode): Data {
+  const { data } = node;
   const timeout = numberSetting(data, 'timeoutSeconds', { min: 1, max: MAX_WAIT_SECONDS });
   if (timeout === null) throw invalid('timeoutSeconds', 'The time to wait is missing');
   const event = addMqttEvent(context.device.builder, data, context.servers, 'subscribeQos');
@@ -59,7 +72,7 @@ function waitNode(context: ConversionContext, data: Data): Data {
     timeout,
     onTimeout: 'failure',
     label: context.label,
-    failureBehavior: failureBehaviorOf(data),
+    failureBehavior: failureBehaviorOf(node),
   };
 }
 
@@ -89,10 +102,10 @@ function companionTrigger({ type, data }: FlowNode, { pcs, label }: ConversionCo
 function converted(node: FlowNode, context: ConversionContext): { type: string; data: Data } {
   const { type, data } = node;
   const { device, servers, pcs, label } = context;
-  if (type === HTTP_SEND) return { type: CONTROL, data: control(context, data, addHttpAction(device.builder, data)) };
+  if (type === HTTP_SEND) return { type: CONTROL, data: control(context, node, addHttpAction(device.builder, data)) };
   if (type === MQTT_SEND)
-    return { type: CONTROL, data: control(context, data, addMqttAction(device.builder, data, servers)) };
-  if (type === MQTT_WAIT) return { type: WAIT, data: waitNode(context, data) };
+    return { type: CONTROL, data: control(context, node, addMqttAction(device.builder, data, servers)) };
+  if (type === MQTT_WAIT) return { type: WAIT, data: waitNode(context, node) };
   if (type === MQTT_TRIGGER) {
     const event = addMqttEvent(device.builder, data, servers, null);
     if (event === null) throw tooMuch();

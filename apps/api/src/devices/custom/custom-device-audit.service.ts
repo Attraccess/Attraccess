@@ -1,6 +1,7 @@
 import type { CustomDeviceRecord } from '@attraccess/application-models';
 import type { DeviceActionOutcome } from '@attraccess/plugins-backend-sdk';
 import { Inject, Injectable } from '@nestjs/common';
+import { cutText } from './cut-text';
 import { auditSubjectKeyId } from '../../audit/policies/administration';
 import { AUDIT_RECORDER, type AuditActor, type AuditRecorder } from '../../audit/recorder/audit-event';
 
@@ -18,7 +19,7 @@ export interface TestedAction {
 const line = (text: string): string => {
   // eslint-disable-next-line no-control-regex
   const plain = text.replace(/[\x00-\x1f]+/g, ' ');
-  return plain.length <= 256 ? plain : `${plain.slice(0, 253)}...`;
+  return plain.length <= 256 ? plain : `${cutText(plain, 253)}...`;
 };
 
 /** What administrators do with self-defined devices, for the audit log. */

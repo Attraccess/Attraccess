@@ -26,7 +26,7 @@ export function ActionCard({ index, action }: Readonly<{ index: number; action: 
       startsOpen={action.name === ''}
       aside={
         <RemoveItem
-          label={t('actions.remove')}
+          label={t('actions.remove', { name: title })}
           title={t('actions.removeTitle', { name: title })}
           isSaved={action.isSaved}
           uses={{ action: action.key }}

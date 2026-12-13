@@ -161,6 +161,14 @@ describe('settings', () => {
   });
 
   it.each([
+    ['an address the old check refused', { url: '{{variables.resource.url}}/on' }],
+    ['a method the old check refused', { method: 'post' }],
+  ])('end the path at a failure with %s, as before', (_name, settings) => {
+    const { data } = convertOne([started, http('h', { failureBehavior: 'log-and-continue', ...settings })]);
+    expect(data('h').failureBehavior).toBe('failure-output');
+  });
+
+  it.each([
     ['idle', {}, {}],
     ['active', {}, {}],
     ['foreground_app_changed', {}, {}],
@@ -411,7 +419,7 @@ describe('what cannot be converted', () => {
         node('b', 'output.resource.billing.calculation.set-additional-items', { name: 'x', quantity: 1 }),
       ],
       {},
-      { nodeId: 'b', code: 'no_replacement', details: { name: 'quantity' } },
+      { nodeId: 'b', field: 'quantity', code: 'answer_may_set_value', details: { name: 'quantity' } },
     ],
     [
       'the server as a value to compare',

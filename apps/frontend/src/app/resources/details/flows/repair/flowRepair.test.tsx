@@ -81,6 +81,16 @@ describe('StoppedFlowRepair', () => {
     expect(mark).not.toHaveTextContent('"id": "a"');
   });
 
+  it('names a node of an earlier version as it was called there', () => {
+    api.repair = {
+      stoppedAt: '2026-12-01T10:00:00.000Z',
+      document,
+      problems: [problem({ nodeName: null, nodeType: 'output.mqtt.sendMessage' } as never)],
+    };
+    show();
+    expect(screen.getByRole('region', { name: 'Problems' })).toHaveTextContent('Send MQTT message');
+  });
+
   it('writes the request for an AI and copies it', async () => {
     api.prompt.mockResolvedValueOnce('Please repair');
     const user = show();

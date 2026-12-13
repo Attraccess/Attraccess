@@ -30,7 +30,7 @@ export function TemplateInput({ inputs, ...field }: Readonly<TemplateInputProps>
       {inputs.length > 0 && (
         <Dropdown>
           <DropdownTrigger
-            className={buttonVariants({ variant: 'ghost', size: 'sm' })}
+            className={`${buttonVariants({ variant: 'ghost', size: 'sm' })} !inline-flex items-center gap-2`}
             aria-label={`${t('actions.insert')}: ${field.label}`}
           >
             <BracesIcon className="size-4" />

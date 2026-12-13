@@ -117,7 +117,7 @@ class Reader {
       this.found.lostNames.push(name);
       return;
     }
-    this.problem(null, 'no_replacement', { name });
+    this.found.problems.push({ field: name, expression: null, code: 'answer_may_set_value', details: { name } });
   }
 }
 

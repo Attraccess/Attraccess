@@ -1,6 +1,7 @@
 // Turns one announced entity into the states and actions of a self-defined device, with exactly the meaning it has in
 // Home Assistant. What has another meaning throws an `UnsupportedError`.
 import type { CustomDeviceDefinitionInput } from '@attraccess/application-models';
+import { cutText } from '../cut-text';
 import { isPublishTopic } from '../../../mqtt/topic-filter';
 import type { Config } from './abbreviations';
 import type { AnnouncedEntity } from './announcement';
@@ -91,7 +92,7 @@ class Builder {
 
   private label(word: string | null, alone: string): string {
     const name = this.name === null ? alone : word === null ? this.name : `${this.name}: ${word}`;
-    return name.slice(0, 200);
+    return cutText(name, 200);
   }
 
   private qos(): number {
@@ -183,7 +184,7 @@ function jsonLight(it: Builder): void {
 
 /** The choices of a state: what the device sends and the word for it. */
 const choices = (entries: readonly (readonly [value: string, name: string, match: string])[]) =>
-  entries.map(([value, name, match]) => ({ value, name: name.slice(0, 200), match }));
+  entries.map(([value, name, match]) => ({ value, name: cutText(name, 200), match }));
 
 function optionsIn(it: Builder): string[] {
   const { options } = it.config;
@@ -199,7 +200,7 @@ const sameChoices = (texts: readonly string[]) => choices(texts.map((text) => [t
 function sensorEntity(it: Builder): void {
   const { words, config } = it;
   const topic = it.requiredTopic('state_topic');
-  const unit = config.unit_of_measurement ? haText(config.unit_of_measurement).slice(0, 40) : null;
+  const unit = config.unit_of_measurement ? cutText(haText(config.unit_of_measurement), 40) : null;
   const kind = config.device_class;
   const value: Pick<State, 'type'> & Partial<State> =
     kind === 'enum'
@@ -281,7 +282,7 @@ function numberEntity(it: Builder): void {
   const { words, config } = it;
   const command = it.requiredTopic('command_topic');
   const state = it.topic('state_topic');
-  const unit = config.unit_of_measurement ? haText(config.unit_of_measurement).slice(0, 40) : null;
+  const unit = config.unit_of_measurement ? cutText(haText(config.unit_of_measurement), 40) : null;
   if (state !== null) it.state('', words.value, state, config.value_template, { type: 'number', unit });
   const [min, max, step] = [amount(config.min, 1), amount(config.max, 100), amount(config.step, 1)];
   const payload = commandMessage(config.command_template, PLACE_OF_VALUE);

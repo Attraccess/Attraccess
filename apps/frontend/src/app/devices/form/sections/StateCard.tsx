@@ -26,7 +26,7 @@ export function StateCard({ index, state }: Readonly<{ index: number; state: Dra
       startsOpen={state.name === ''}
       aside={
         <RemoveItem
-          label={t('states.remove')}
+          label={t('states.remove', { name: title })}
           title={t('states.removeTitle', { name: title })}
           isSaved={state.isSaved}
           uses={{ state: state.key }}

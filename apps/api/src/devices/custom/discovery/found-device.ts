@@ -1,5 +1,6 @@
 // Puts what belongs to one announced device together into one definition.
 import { CustomDeviceDefinitionSchema, type CustomDeviceDefinition } from '@attraccess/application-models';
+import { cutText } from '../cut-text';
 import type { Config } from './abbreviations';
 import type { AnnouncedEntity } from './announcement';
 import { availabilityOf, type AvailabilityResult } from './availability';
@@ -38,7 +39,7 @@ function idsOf({ device, id }: AnnouncedEntity): string[] {
     ...texts(device?.identifiers),
     ...connections.filter(Array.isArray).map((connection) => connection.map(String).join(':')),
   ];
-  return (ids.length > 0 ? ids : [`entity:${id}`]).map((it) => it.slice(0, 500));
+  return (ids.length > 0 ? ids : [`entity:${id}`]).map((it) => cutText(it, 500));
 }
 
 /** Entities belong to one device when any of its identifiers is the same. */
@@ -92,13 +93,13 @@ const entityName = ({ config, device }: AnnouncedEntity): string | null =>
 
 function modelOf(device: Config | null): string | null {
   const model = [textOf(device?.manufacturer), textOf(device?.model)].filter(Boolean).join(' ');
-  return model === '' ? null : model.slice(0, 200);
+  return model === '' ? null : cutText(model, 200);
 }
 
 export function foundDevice({ ids, entities: announced }: Group, serverId: number, language: Language): FoundDevice {
   const entities = [...announced].sort((a, b) => a.id.localeCompare(b.id));
   const device = entities.find((entity) => entity.device !== null)?.device ?? null;
-  const name = (textOf(device?.name) ?? textOf(entities[0].config.name) ?? entities[0].objectId).slice(0, 200);
+  const name = cutText(textOf(device?.name) ?? textOf(entities[0].config.name) ?? entities[0].objectId, 200);
   const used = new Set<string>();
   const unsupported: UnsupportedEntity[] = [];
   const taken: AnnouncedEntity[] = [];

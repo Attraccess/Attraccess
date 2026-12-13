@@ -309,8 +309,8 @@ export interface DeviceActionRequest {
   /** `test`: an administrator tried the action on the Devices page. */
   origin: 'flow' | 'test';
   /**
-   * A UUID that names this one execution. The same flow run, node and part always give the same one, so a provider that
-   * remembers it never sends an action twice.
+   * A UUID that names this one execution; a node that runs again, as in a loop, gets another one. A provider that sends
+   * it along lets the device recognise a message it received twice.
    */
   executionId: string;
   /** Groups the parts of one control node in one run; null outside a flow. */

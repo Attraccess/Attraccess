@@ -38,7 +38,7 @@ export function ActionInputCard(props: Readonly<ActionInputCardProps>) {
       startsOpen={name === ''}
       aside={
         <RemoveItem
-          label={t('inputs.remove')}
+          label={t('inputs.remove', { name: title })}
           title={t('inputs.removeTitle', { name: title })}
           isSaved={input.isSaved}
           uses={{ action: actionKey }}

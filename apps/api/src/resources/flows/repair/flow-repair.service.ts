@@ -64,7 +64,7 @@ export class FlowRepairService {
       stoppedAt: stopped.stoppedAt,
       // Without a version: it is not one of today's flow files.
       document: formatted({ nodes: redactFlowData(nodes), edges }),
-      problems: stopped.problems,
+      problems: redactFlowData(stopped.problems) as FlowRepairProblem[],
     };
   }
 

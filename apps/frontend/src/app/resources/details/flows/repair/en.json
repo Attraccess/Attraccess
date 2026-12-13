@@ -28,6 +28,39 @@
       "node": "the node {{node}}"
     }
   },
+  "replacedNodes": {
+    "input": {
+      "mqtt": {
+        "message": {
+          "received": "MQTT message received"
+        }
+      },
+      "companion": {
+        "idle": "Companion: machine idle",
+        "active": "Companion: machine active",
+        "foreground_app_changed": "Companion: foreground app changed",
+        "usb_device_connected": "Companion: USB device connected",
+        "usb_device_disconnected": "Companion: USB device disconnected"
+      }
+    },
+    "processing": {
+      "mqtt": {
+        "waitForMessage": "Wait for MQTT message"
+      }
+    },
+    "output": {
+      "mqtt": {
+        "sendMessage": "Send MQTT message"
+      },
+      "http": {
+        "sendRequest": "Send HTTP request"
+      },
+      "companion": {
+        "lock-pc": "Lock PC",
+        "unlock-pc": "Unlock PC"
+      }
+    }
+  },
   "codes": {
     "ambiguous_name": {
       "why": "{{name}} can come from {{first}} or from {{second}}, depending on the path the run took.",
@@ -36,6 +69,10 @@
     "no_replacement": {
       "why": "The old data had {{name}} here. The new data does not have it.",
       "fix": "Build the value from the new data, for example with a “Set payload” node before this one."
+    },
+    "answer_may_set_value": {
+      "why": "The answer of an earlier request or message could set {{name}} of this node. Attraccess cannot tell whether it did.",
+      "fix": "If the node uses its own fixed value, leave it as it is. If the answer brought the value, add a “Set payload” node before this one that sets {{name}}."
     },
     "dynamic_template": {
       "why": "The expression uses all data at once or builds names while it runs.",

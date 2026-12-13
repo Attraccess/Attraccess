@@ -19,9 +19,12 @@ interface Props {
 
 /** What is wrong with a flow, node by node. */
 export function RepairProblemList({ problems, nodeName, selectedNodeId, onSelectNode }: Readonly<Props>) {
-  const { t } = useFlowRepairTranslations();
+  const { t, tExists } = useFlowRepairTranslations();
   const { t: tNode, tExists: tNodeExists } = useTranslations({ en: nodesEn, de: nodesDe });
-  const nodeTypeName = (type: string) => (tNodeExists(`nodes.${type}.title`) ? tNode(`nodes.${type}.title`) : type);
+  const nodeTypeName = (type: string) => {
+    if (tNodeExists(`nodes.${type}.title`)) return tNode(`nodes.${type}.title`);
+    return tExists(`replacedNodes.${type}`) ? t(`replacedNodes.${type}`) : type;
+  };
 
   const headingOf = ({ nodeId, nodeName: name, nodeType }: ProblemGroup) => {
     if (nodeId === null) return t('problems.general');

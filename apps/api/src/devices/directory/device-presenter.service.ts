@@ -31,6 +31,10 @@ export function flowsOf(uses: readonly NodeUse[]): DeviceFlowWithNodesDto[] {
   return [...flows.values()];
 }
 
+/** What a device does comes before what only concerns it as a whole, such as whether it can be reached. */
+const mainPartsFirst = ({ parts }: DeviceDescription): DevicePart[] =>
+  [...parts].sort((a, b) => Number(a.secondary ?? false) - Number(b.secondary ?? false));
+
 @Injectable()
 export class DevicePresenterService {
   constructor(
@@ -64,7 +68,7 @@ export class DevicePresenterService {
   }
 
   values(device: DeviceRef, description: DeviceDescription): DeviceValueDto[] {
-    return description.parts.flatMap((part) => part.states.map((state) => this.value(device, part, state)));
+    return mainPartsFirst(description).flatMap((part) => part.states.map((state) => this.value(device, part, state)));
   }
 
   /** The values the nodes use, each once. */
@@ -79,7 +83,7 @@ export class DevicePresenterService {
   }
 
   parts(device: DeviceRef, description: DeviceDescription): DevicePartDto[] {
-    return description.parts.map((part) => ({
+    return mainPartsFirst(description).map((part) => ({
       ...part,
       states: part.states.map((state) => ({ ...state, reading: this.view.reading(device, part.key, state) })),
     }));

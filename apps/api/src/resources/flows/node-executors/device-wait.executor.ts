@@ -14,9 +14,11 @@ export class DeviceWaitExecutor implements NodeExecutor {
     return runDeviceNode(node, async (label) => {
       const result = await this.waits.wait(config);
       if (result.outcome === 'timeout' && timeoutIsFailure(config)) {
-        throw new DeviceNodeFailure(`"${result.deviceName}" did not do it in time.`, 'acknowledgement-timeout', {
-          [label]: result,
-        });
+        throw new DeviceNodeFailure(
+          `What the node waits for did not happen in time at "${result.deviceName}".`,
+          'acknowledgement-timeout',
+          { [label]: result },
+        );
       }
       return {
         payload: { ...input, [label]: result },

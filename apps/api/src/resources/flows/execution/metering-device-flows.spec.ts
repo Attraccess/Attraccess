@@ -209,7 +209,9 @@ describe('metering a Tasmota plug over MQTT (flows as customers build them)', ()
     plug.online = false;
     const { run, reports } = await runMetering(executor, 'start');
 
-    await expect(run).rejects.toThrow('did not confirm the action; it may have done it: no_reply');
+    await expect(run).rejects.toThrow(
+      'did not confirm the action; it may have done it: The device did not reply in time',
+    );
     // No made-up baseline: the start fails and the metering service retries or reports it.
     expect(reports).toEqual([]);
     expect(custom.broker.filters(BROKER)).toEqual([]);

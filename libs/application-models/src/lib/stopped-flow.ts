@@ -23,6 +23,8 @@ export const FLOW_REPAIR_PROBLEM_CODES = [
   'ambiguous_name',
   /** The old data had this value, and the new data has it nowhere. Details: `name`. */
   'no_replacement',
+  /** A request before the node may have set this value with its answer; nobody can tell. Details: `name`. */
+  'answer_may_set_value',
   /** The template uses all data or builds names while it runs. Details: `name`. */
   'dynamic_template',
   /** The template cannot be read. Details: `message`. */

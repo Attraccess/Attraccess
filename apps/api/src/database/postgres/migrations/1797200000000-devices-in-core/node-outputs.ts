@@ -1,5 +1,6 @@
 // What each node of the old version did to the data of a run, and what its replacement does.
 import { toPath } from 'lodash-es';
+import { oldFailureBehavior } from './old-settings';
 import {
   FLOW_ERROR,
   freshShape,
@@ -72,7 +73,7 @@ const failureShape = (shape: Shape, producer: string): Shape =>
 
 /** The outputs of a converted node that fails as its settings say. Without the setting a path ends at a failure. */
 function withFailures(node: FlowNode, shape: Shape, producer: string, done: Shape): Output[] {
-  const behavior = node.data.failureBehavior;
+  const behavior = oldFailureBehavior(node);
   if (behavior === 'failure-output') {
     return [
       { handle: 'output', shape: done },
@@ -94,7 +95,7 @@ function httpOutputs(node: FlowNode, shape: Shape, producer: string): Output[] {
   const ran = withResult(shape, producer, { failed: false });
   if (node.data.completionBehavior === 'dispatch') return withFailures(node, shape, producer, ran);
   const answer = withReplacedData(ran, producer, null);
-  const behavior = node.data.failureBehavior;
+  const behavior = oldFailureBehavior(node);
   if (behavior === 'failure-output') {
     return [
       { handle: 'output', shape: answer },

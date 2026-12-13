@@ -23,6 +23,7 @@ export function StateTrial({ state }: Readonly<{ state: DraftState }>) {
       <Button size="sm" variant="secondary" isPending={isPending} onPress={start} data-cy="device-test-state">
         {t('trials.state')}
       </Button>
+      {isPending && state.source.kind === 'mqtt' && <p className="text-sm text-muted">{t('trials.stateWaiting')}</p>}
       <TrialProblem problem={problem} />
       {result && (
         <div className="flex w-full min-w-0 flex-col gap-2 text-sm" data-cy="device-test-state-result">

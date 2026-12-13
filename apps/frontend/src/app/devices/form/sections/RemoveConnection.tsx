@@ -2,6 +2,7 @@ import { ConfirmableButton } from '@attraccess/plugins-frontend-ui';
 import { Button } from '@heroui/react';
 import { Trash2Icon } from 'lucide-react';
 import { useDeviceForm } from '../DeviceFormContext';
+import { useConnectionNames } from '../fields/useConnectionNames';
 import { connectionUsers } from '../model/connectionUsers';
 import type { DraftConnection } from '../model/draft';
 import { without } from '../model/replaced';
@@ -12,7 +13,7 @@ export function RemoveConnection({ connection }: Readonly<{ connection: DraftCon
   const { t } = useFormTranslations();
   const { draft, change, clearIssues } = useDeviceForm();
   const { names, availability } = connectionUsers(draft, connection.id);
-  const label = t('connections.remove');
+  const label = t('connections.remove', { name: useConnectionNames()(connection) });
   const remove = () => {
     clearIssues();
     change((all) => ({ ...all, connections: without(all.connections, connection.uid) }));

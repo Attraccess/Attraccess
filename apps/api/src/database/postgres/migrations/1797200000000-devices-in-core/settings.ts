@@ -47,14 +47,5 @@ export function booleanSetting(data: Data, field: string): boolean | null {
   throw invalid(field, 'This must be yes or no', shown(value));
 }
 
-const BEHAVIORS = ['fail-flow', 'failure-output', 'log-and-continue'] as const;
-/**
- * What happens when the node fails. Nodes saved before the choice existed have none: their branch ended there and the
- * rest went on. A failure output that leads nowhere does exactly that; `log-and-continue` would go on to what follows,
- * such as an unlock after a wait that timed out.
- */
-export const failureBehaviorOf = ({ failureBehavior }: Data): string =>
-  BEHAVIORS.find((behavior) => behavior === failureBehavior) ?? 'failure-output';
-
 /** Whether the node only hands its message or request over. */
 export const isDispatch = ({ completionBehavior }: Data): boolean => completionBehavior === 'dispatch';

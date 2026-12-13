@@ -57,7 +57,7 @@
     "username": "Username",
     "password": "Password",
     "token": "Access token",
-    "remove": "Remove connection",
+    "remove": "Remove connection {{name}}",
     "removeTitle": "Remove this connection?",
     "removeUses": "These use it and need another connection afterwards:",
     "removeAvailability": "Whether the device is online"
@@ -91,7 +91,7 @@
     "pollSecondsHint": "At least 5 seconds. States with the same address are asked for together.",
     "staleAfterMinutes": "Outdated after (minutes without a message)",
     "staleAfterMinutesHint": "Empty: the last value stays valid however long the device is silent.",
-    "remove": "Remove state",
+    "remove": "Remove state {{name}}",
     "removeTitle": "Remove the state {{name}}?"
   },
   "events": {
@@ -107,7 +107,7 @@
     "matchValue": "Value",
     "includeRetained": "Messages the MQTT server kept count too",
     "includeRetainedHint": "The event may then happen right after Attraccess starts.",
-    "remove": "Remove event",
+    "remove": "Remove event {{name}}",
     "removeTitle": "Remove the event {{name}}?"
   },
   "actions": {
@@ -137,7 +137,7 @@
     "inputsIntro": "Values a flow passes to the action, such as a brightness. Insert them into the topic, address or message.",
     "addInput": "Add input",
     "insert": "Insert input",
-    "remove": "Remove action",
+    "remove": "Remove action {{name}}",
     "removeTitle": "Remove the action {{name}}?"
   },
   "inputs": {
@@ -161,7 +161,7 @@
     "noDefault": "None",
     "yes": "Yes",
     "no": "No",
-    "remove": "Remove input",
+    "remove": "Remove input {{name}}",
     "removeTitle": "Remove the input {{name}}?"
   },
   "choices": {
@@ -213,6 +213,7 @@
     "connectionFails": "The connection does not work: {{reason}}",
     "connectionStatus": "The address answered with HTTP {{status}}.",
     "state": "Read now",
+    "stateWaiting": "Waiting up to 30 seconds until the device reports the value…",
     "value": "Value:",
     "raw": "Answer of the device",
     "rawShortened": "Answer of the device (shortened)",

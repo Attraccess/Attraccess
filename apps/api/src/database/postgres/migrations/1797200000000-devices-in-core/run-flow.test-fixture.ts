@@ -3,6 +3,7 @@
 import type { CustomDeviceActionDefinition, CustomDeviceDefinition } from '@attraccess/application-models';
 import { get, set } from 'lodash-es';
 import { compileFlowTemplate } from '../../../../resources/flows/execution/flow-template';
+import { oldFailureBehavior } from './old-settings';
 import { COMPANION_ACTIONS, HTTP_SEND, MQTT_SEND, MQTT_WAIT, type Data, type Flow, type FlowNode } from './flows';
 import { fieldName, fieldsOf } from './node-fields';
 
@@ -75,7 +76,7 @@ function stay(node: FlowNode, payload: Payload, note: (did: Record<string, unkno
   return [{ handle: 'output', payload: next }];
 }
 
-const failed = (payload: Payload, { failureBehavior }: Data): Continued => {
+const failed = (payload: Payload, failureBehavior: string | null): Continued => {
   if (failureBehavior === 'failure-output')
     return [{ handle: 'failure', payload: { ...(payload as object), flowError } }];
   return failureBehavior === 'log-and-continue' ? [{ handle: 'output', payload }] : [];
@@ -86,12 +87,15 @@ export function runOld(flow: Flow, start: { node: string; payload: Payload }, an
     const { type, data, id } = node;
     const { data: answer, fails } = answers[id] ?? {};
     const texts = Object.fromEntries(fieldsOf(node).map((field) => [fieldName(field), render(field.value, payload)]));
-    const on = (done: Payload): Continued => (fails ? failed(payload, data) : [{ handle: 'output', payload: done }]);
+    const on = (done: Payload): Continued =>
+      fails ? failed(payload, oldFailureBehavior(node)) : [{ handle: 'output', payload: done }];
     if (type === HTTP_SEND) {
       note(texts);
       if (data.completionBehavior === 'dispatch') return [{ handle: 'output', payload }];
       // The one accepted difference: after a failed request that is only logged, names are empty.
-      return fails && data.failureBehavior === 'log-and-continue' ? [{ handle: 'output', payload: {} }] : on(answer);
+      return fails && oldFailureBehavior(node) === 'log-and-continue'
+        ? [{ handle: 'output', payload: {} }]
+        : on(answer);
     }
     if (type === MQTT_SEND) {
       note(texts);

@@ -120,6 +120,18 @@ describe('the device directory', () => {
       expect(devices[0].values[2].reading).toMatchObject({ available: false, reason: 'not_reported', unit: 'kWh' });
     });
 
+    it('shows what a device does before what only concerns it as a whole', async () => {
+      const description = plugDescription();
+      const [main] = description.parts;
+      const parts = [{ ...main, key: 'root', secondary: true }, main];
+      provider.devices.set('plug', { ...description, parts });
+
+      const [device] = (await directory.getAll()).devices;
+
+      expect([...new Set(device.values.map(({ part }) => part))]).toEqual([main.key, 'root']);
+      expect((await directory.getOne('fake', 'plug')).parts.map(({ key }) => key)).toEqual([main.key, 'root']);
+    });
+
     it('says which provider cannot answer, and keeps the devices of the others', async () => {
       jest.useFakeTimers();
       registry.register('hanging', hanging());

@@ -51,6 +51,9 @@ function union(focuses: Iterable<Focus>): Focus {
   return [...states.entries()].sort(([a], [b]) => (a < b ? -1 : 1)).map(([, ref]) => ref);
 }
 
+/** When a provider that could not observe a device is asked again. */
+const OBSERVE_AGAIN_MS = 30_000;
+
 @Injectable()
 export class DeviceWatchService implements OnModuleDestroy {
   private readonly logger = new Logger(DeviceWatchService.name);
@@ -173,6 +176,8 @@ export class DeviceWatchService implements OnModuleDestroy {
     } catch (error) {
       this.logger.error(`${entry.provider.name} could not observe the device ${model.deviceId}`, stackOf(error));
       model.interrupt('provider_unavailable');
+      const again = () => watched.turn === turn && watched.focuses.size > 0 && this.observe(watched);
+      setTimeout(again, OBSERVE_AGAIN_MS).unref();
     }
   }
 

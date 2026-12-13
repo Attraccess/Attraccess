@@ -37,6 +37,7 @@ function gapsOf({ code, details }: FlowRepairProblemDto, options: Options): Reco
   switch (code) {
     case 'ambiguous_name':
     case 'no_replacement':
+    case 'answer_may_set_value':
       return {
         name: details.name && details.name !== '*' ? `"${details.name}"` : t('problems.valueName'),
         first: sourceText(details.first, options),

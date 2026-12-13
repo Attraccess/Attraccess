@@ -31,7 +31,7 @@ export function DeviceFlows({ flows, parts }: Readonly<DeviceFlowsProps>) {
                       to={`${flowEditorPath({ resourceId: flow.resourceId, flowId: flow.id })}?node=${encodeURIComponent(node.id)}`}
                       className="text-muted hover:underline wrap-anywhere"
                     >
-                      {node.label ?? usedThingName(node, parts, language) ?? t('node')}
+                      {usedThingName(node, parts, language) ?? node.label ?? t('node')}
                     </Link>
                   </li>
                 ))}

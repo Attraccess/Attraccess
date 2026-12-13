@@ -1,7 +1,7 @@
 // The arguments of one action: what its device gets from the flow, and the settings of the node that fill them in.
 import type { CustomDeviceArgument } from '@attraccess/application-models';
 import type { Data } from './flows';
-import { uniqueKey } from './names';
+import { cut, uniqueKey } from './names';
 import type { Parts } from './split-template';
 
 const MAX_ARGUMENTS = 50;
@@ -20,7 +20,7 @@ export class ActionArguments {
     if (known) return known;
     const inner = expression.replace(/^\{+~?|~?\}+$/g, '').trim();
     const isWhole = inner.includes('{{') || inner.includes('\n');
-    const name = isWhole ? field : inner.slice(0, 100);
+    const name = isWhole ? field : cut(inner, 100);
     const key = uniqueKey(name.replace(/^json /, ''), new Set(this.keys.values()), 40);
     this.keys.set(expression, key);
     this.list.push({ key, name, expression, multiline: isWhole });

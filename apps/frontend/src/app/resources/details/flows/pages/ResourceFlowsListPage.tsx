@@ -85,7 +85,7 @@ export function ResourceFlowsListPage() {
   );
 
   return (
-    <div className="flex flex-col gap-4" data-cy="resource-flows-page">
+    <div className="flex flex-col gap-4 p-px" data-cy="resource-flows-page">
       {isLoading ? (
         <div className="flex items-center justify-center p-4">
           <Spinner color="accent" />

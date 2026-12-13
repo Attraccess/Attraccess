@@ -862,6 +862,7 @@
       "includeMissed": "Verpasste Ereignisse nachholen"
     }
   },
+  "editNode": "Knoten bearbeiten",
   "deleteNode": {
     "title": "Löschen bestätigen",
     "message": "Sind Sie sicher, dass Sie \"{{name}}\" löschen möchten? Diese Aktion kann nicht rückgängig gemacht werden.",

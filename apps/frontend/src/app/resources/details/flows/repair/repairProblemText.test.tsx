@@ -12,6 +12,7 @@ const DETAILS: Record<Code, FlowRepairProblemDto['details'][]> = {
     { name: '*', first: '3:b', second: '3:a' },
   ],
   [Code.NO_REPLACEMENT]: [{ name: 'topic' }, { name: null }],
+  [Code.ANSWER_MAY_SET_VALUE]: [{ name: 'quantity' }],
   [Code.DYNAMIC_TEMPLATE]: [{ name: null }],
   [Code.BROKEN_TEMPLATE]: [{ message: 'Parse error' }],
   [Code.MISSING_MQTT_SERVER]: [{ serverId: 4 }],

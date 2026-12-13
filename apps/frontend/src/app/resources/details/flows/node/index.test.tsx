@@ -91,6 +91,20 @@ describe('AttraccessNode', () => {
     expect(screen.getByText('Resource was active')).toHaveAttribute('title', 'Resource was active');
   });
 
+  it('names its buttons for people who cannot see the icons', () => {
+    const configurable = { ...schema, configSchema: { properties: { label: { type: 'string' } } } };
+    render(
+      <AttraccessNode
+        schema={configurable as ResourceFlowNodeSchemaDto}
+        tNodeTranslations={tStub}
+        tNodeExists={() => true}
+      />,
+    );
+
+    expect(screen.getByRole('button', { name: 'editNode' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'deleteNode.confirm' })).toBeInTheDocument();
+  });
+
   it('names the reason a node is unsupported by the kind of flow', () => {
     const resourceOnly = { ...schema, supportedFlowScopes: ['resource'] } as ResourceFlowNodeSchemaDto;
     flowContext.owner = { kind: 'global', flowId: 3 };

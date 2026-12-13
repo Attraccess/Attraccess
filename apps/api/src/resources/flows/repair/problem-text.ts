@@ -11,6 +11,8 @@ const TEXTS: Readonly<Record<FlowRepairProblemCode, (details: Details) => string
     `${name(details)} means different things, depending on the path the run took here: it can come from ${from(details.first)} or from ${from(details.second)} (written as flow ID:node ID). Use the label of the node whose value is meant, or split the paths.`,
   no_replacement: (details) =>
     `The old flow read ${name(details)} here. The new data has no such value. Build it with "processing.set-payload" from what is available.`,
+  answer_may_set_value: (details) =>
+    `The answer of the request or message before this node could set ${name(details)} of it. If the node uses its own fixed value, keep the setting as it is. If the answer brought the value, put it into the payload under this name with "processing.set-payload" before the node.`,
   dynamic_template: () =>
     'The template uses all flow data at once or builds names while it runs. Name each value it needs.',
   broken_template: ({ message }) => `The template cannot be read: ${message}`,

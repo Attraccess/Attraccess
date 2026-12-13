@@ -180,7 +180,7 @@ export function AttraccessNode(props: Props) {
           <NodeToolbar isVisible={data?.forceToolbarVisible || undefined} position={data?.toolbarPosition}>
             <div className="flex flex-row gap-2">
               {isEditable && (
-                <Button isIconOnly onPress={openEditor}>
+                <Button isIconOnly onPress={openEditor} aria-label={t('editNode')}>
                   <Edit2Icon size={12} />
                 </Button>
               )}

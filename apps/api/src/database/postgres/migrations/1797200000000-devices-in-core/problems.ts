@@ -19,7 +19,12 @@ export const isSecretHeader = (name: string): boolean =>
 /** `user:password@` of an address. */
 export const maskAddress = (url: string): string => url.replace(/^([a-z][a-z0-9+.-]*:\/\/)[^/?#]*@/i, `$1${MASK}@`);
 
-function shownExpression({ type }: FlowNode, { field, expression }: Problem): string | null {
+/** `"password": "…"` and the like inside a text, such as a request body. */
+const SECRET_PAIR =
+  /("[^"\\]{0,100}(?:pass|secret|token|auth|api[-_]?key|credential)[^"\\]{0,100}"\s{0,10}:\s{0,10})"(?:[^"\\]|\\.)*"/gi;
+
+function shownExpression({ type }: FlowNode, { field, expression: stored }: Problem): string | null {
+  const expression = stored && stored.replace(SECRET_PAIR, `$1"${MASK}"`);
   if (expression === null || type !== HTTP_SEND || field === null) return expression;
   if (field === 'url') return maskAddress(expression);
   return field.startsWith('headers.') && isSecretHeader(field.slice('headers.'.length)) ? MASK : expression;

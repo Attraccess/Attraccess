@@ -1,8 +1,13 @@
 import type { PluginContext } from '@attraccess/plugins-backend-sdk';
 import { controlNode, flowNode, hostDataWithFlows, readNode } from '../persistence.test-utils';
+import manifest from '../../plugin.json';
 import { findWagoFlowNodes, toWagoFlowNode } from './flow-nodes';
 
 describe('device nodes that use a WAGO controller', () => {
+  it('may be looked up: the host guards that with a permission', () => {
+    expect(manifest.permissions).toContain('TRIGGER_FLOWS');
+  });
+
   it.each([
     { name: 'the selected parts', data: { parts: ['a', 'b', 'a'] }, channelIds: ['a', 'b'] },
     { name: 'a single part', data: { part: 'a' }, channelIds: ['a'] },

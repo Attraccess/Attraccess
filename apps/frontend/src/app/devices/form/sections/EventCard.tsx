@@ -29,7 +29,7 @@ export function EventCard({ index, event }: Readonly<{ index: number; event: Dra
       startsOpen={event.name === ''}
       aside={
         <RemoveItem
-          label={t('events.remove')}
+          label={t('events.remove', { name: title })}
           title={t('events.removeTitle', { name: title })}
           isSaved={event.isSaved}
           uses={{ event: event.key }}

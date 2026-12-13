@@ -46,6 +46,23 @@ describe('control device node', () => {
     expect(fake.executed[0]).toMatchObject({ origin: 'flow', flow: { runId: 'run', nodeId: 'node' } });
   });
 
+  it('does it again when the run comes back to the node, under a new name', async () => {
+    await control({ action: 'on' });
+    await control({ action: 'on' });
+    const [first, second] = fake.executed;
+    expect(second.executionId).not.toBe(first.executionId);
+    expect(second.correlationId).toBe(first.correlationId);
+  });
+
+  it('sends nothing while the provider cannot talk to its devices, and says why', async () => {
+    rig.registry.register('asleep', new FakeDeviceProvider()).setReady(false, { en: 'No licence', de: 'Keine Lizenz' });
+    await expect(failureOf({ action: 'on', provider: 'asleep' })).resolves.toMatchObject({
+      kind: 'transport-dispatch',
+      result: { outcome: 'unreachable', reason: 'No licence' },
+    });
+    expect(fake.executed).toEqual([]);
+  });
+
   it('fills templates in once, and turns them into the type of the argument', async () => {
     await control({ action: 'dim', arg_level: '{{level}}', arg_note: 'a {{literal}}' });
     expect(fake.executed[0].arguments).toEqual({ level: 33, note: 'a {{literal}}' });

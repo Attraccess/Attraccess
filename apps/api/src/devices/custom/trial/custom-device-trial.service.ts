@@ -8,6 +8,7 @@ import type {
 } from '@attraccess/application-models';
 import { unavailableReading, type DeviceValue } from '@attraccess/plugins-backend-sdk';
 import { Injectable } from '@nestjs/common';
+import { cutText } from '../cut-text';
 import { safeAuditOrigin } from '../../../audit/policies/administration';
 import type { AuditActor } from '../../../audit/recorder/audit-event';
 import { EncryptionService } from '../../../encryption/encryption.service';
@@ -49,7 +50,7 @@ const REFUSED_LOGIN = [401, 403];
 type HttpState = Extract<CustomDeviceStateDefinition['source'], { kind: 'http' }>;
 type MqttState = Extract<CustomDeviceStateDefinition['source'], { kind: 'mqtt' }>;
 
-const shortened = (text: string): string => (text.length > MAX_TEXT ? text.slice(0, MAX_TEXT) : text);
+const shortened = (text: string): string => (text.length > MAX_TEXT ? cutText(text, MAX_TEXT) : text);
 
 const messageOf = ({ topic, text, retained, observedAt }: TopicMessage): CustomDeviceMessageDto => ({
   topic,

@@ -67,7 +67,7 @@ describe('the actions of a self-defined device', () => {
     it('is rejected by any other answer, and unreachable without one', async () => {
       const id = await add(http());
       web.answer = (_request, response) => response.writeHead(409).end('busy');
-      await expect(execute(id, 'go')).resolves.toEqual({ outcome: 'rejected', reason: 'HTTP 409', data: 'busy' });
+      await expect(execute(id, 'go')).resolves.toEqual({ outcome: 'rejected', reason: 'HTTP 409' });
       await web.stop();
       await expect(execute(id, 'go')).resolves.toEqual({ outcome: 'unreachable', reason: 'connection_refused' });
     });

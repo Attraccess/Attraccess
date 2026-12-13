@@ -28,6 +28,39 @@
       "node": "dem Knoten {{node}}"
     }
   },
+  "replacedNodes": {
+    "input": {
+      "mqtt": {
+        "message": {
+          "received": "MQTT-Nachricht empfangen"
+        }
+      },
+      "companion": {
+        "idle": "Companion: Gerät inaktiv",
+        "active": "Companion: Gerät aktiv",
+        "foreground_app_changed": "Companion: Vordergrund-App geändert",
+        "usb_device_connected": "Companion: USB-Gerät verbunden",
+        "usb_device_disconnected": "Companion: USB-Gerät getrennt"
+      }
+    },
+    "processing": {
+      "mqtt": {
+        "waitForMessage": "Auf MQTT-Nachricht warten"
+      }
+    },
+    "output": {
+      "mqtt": {
+        "sendMessage": "MQTT-Nachricht senden"
+      },
+      "http": {
+        "sendRequest": "HTTP-Anfrage senden"
+      },
+      "companion": {
+        "lock-pc": "PC sperren",
+        "unlock-pc": "PC entsperren"
+      }
+    }
+  },
   "codes": {
     "ambiguous_name": {
       "why": "{{name}} kann von {{first}} oder von {{second}} kommen, je nachdem, welchen Weg der Durchlauf genommen hat.",
@@ -36,6 +69,10 @@
     "no_replacement": {
       "why": "Die alten Daten enthielten hier {{name}}. In den neuen Daten fehlt das.",
       "fix": "Den Wert aus den neuen Daten zusammensetzen, zum Beispiel mit einem Knoten „Payload setzen“ davor."
+    },
+    "answer_may_set_value": {
+      "why": "Die Antwort einer früheren Anfrage oder Nachricht konnte {{name}} dieses Knotens setzen. Attraccess kann nicht erkennen, ob sie es getan hat.",
+      "fix": "Nutzt der Knoten seinen eigenen festen Wert, lassen Sie ihn, wie er ist. Kam der Wert aus der Antwort, setzen Sie davor einen Knoten „Payload setzen“, der {{name}} setzt."
     },
     "dynamic_template": {
       "why": "Der Ausdruck nutzt alle Daten auf einmal oder bildet Namen erst beim Ausführen.",

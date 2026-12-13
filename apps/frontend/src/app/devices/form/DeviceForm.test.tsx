@@ -233,7 +233,7 @@ describe('a saved device', () => {
   });
 
   it('lists the flows that use an action before it is removed', async () => {
-    await press('Remove action');
+    await press('Remove action Dim');
     const dialog = await screen.findByRole('alertdialog', { name: 'Remove the action Dim?' });
     expect(api.askFlows).toHaveBeenCalledWith({
       path: { provider: 'custom', deviceId: 'd-1' },
@@ -245,7 +245,7 @@ describe('a saved device', () => {
   });
 
   it('names what goes over a connection before it is removed', async () => {
-    await userEvent.click(screen.getAllByRole('button', { name: 'Remove connection' })[0]);
+    await userEvent.click(screen.getAllByRole('button', { name: /^Remove connection / })[0]);
     const dialog = await screen.findByRole('alertdialog', { name: 'Remove this connection?' });
     expect(dialog).toHaveTextContent('Is onPressedDim');
   });
@@ -265,6 +265,13 @@ describe('a saved device', () => {
     await press('Read now');
     expect(await screen.findByText('{"POWER":"ON"}')).toBeInTheDocument();
     expect(cy('device-test-state-result')).toHaveTextContent('Value: On');
+  });
+
+  it('says that a value over MQTT may take a while', async () => {
+    api.state.mockReturnValue(new Promise(() => undefined));
+    await press('Is on');
+    await press('Read now');
+    expect(await screen.findByText(/Waiting up to 30 seconds/)).toBeInTheDocument();
   });
 
   it('runs an action only after asking, with the values entered for it', async () => {

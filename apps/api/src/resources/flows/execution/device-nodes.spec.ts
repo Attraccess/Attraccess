@@ -143,6 +143,6 @@ describe('device nodes in a flow run', () => {
   it('can count a timeout as a failure', async () => {
     await expect(
       run({ type: T.PROCESSING_DEVICE_WAIT, data: { ...power, limit: 5, timeout: 1, onTimeout: 'failure' } }),
-    ).rejects.toThrow('in time');
+    ).rejects.toThrow('What the node waits for did not happen in time');
   });
 });

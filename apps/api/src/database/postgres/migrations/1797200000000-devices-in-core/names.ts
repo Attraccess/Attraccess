@@ -2,12 +2,15 @@
 
 const MAX_NAME = 200;
 
+/** The first characters of a text. Never half of an emoji: PostgreSQL refuses such a text. */
+export const cut = (text: string, length: number): string => text.slice(0, length).replace(/[\uD800-\uDBFF]$/, '');
+
 /** `name`, or `name 2`, `name 3`… when it is taken. */
 export function uniqueName(name: string, taken: ReadonlySet<string>): string {
-  const base = name.slice(0, MAX_NAME);
+  const base = cut(name, MAX_NAME);
   for (let index = 1; ; index += 1) {
     const suffix = index === 1 ? '' : ` ${index}`;
-    const candidate = `${base.slice(0, MAX_NAME - suffix.length)}${suffix}`;
+    const candidate = `${cut(base, MAX_NAME - suffix.length)}${suffix}`;
     if (!taken.has(candidate)) return candidate;
   }
 }
@@ -31,5 +34,5 @@ export function shortText(text: string, length: number): string {
     .replace(/\{\{\{?[#~]?\s*([\s\S]*?)\s*~?\}?\}\}/g, '{$1}')
     .replace(/\s+/g, ' ')
     .trim();
-  return line.length > length ? `${line.slice(0, length - 1)}…` : line;
+  return line.length > length ? `${cut(line, length - 1)}…` : line;
 }

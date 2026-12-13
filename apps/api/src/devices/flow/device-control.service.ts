@@ -1,5 +1,6 @@
 // The control node: does one action on one or several parts of a device, once. Nothing is ever repeated: not after a
 // timeout, not after a restart. The parts are asked side by side and the worst outcome counts.
+import { customDeviceReasonText } from '@attraccess/application-models';
 import type {
   DeviceAction,
   DeviceActionOutcome,
@@ -14,7 +15,7 @@ import { isDone, judgedOutcome, worstOutcome } from '../model/action-outcome';
 import { argumentValues, configuredArguments, InvalidArgumentError } from '../model/arguments';
 import { within } from '../model/deadline';
 import { partOf } from '../model/device-model';
-import { flowCorrelationId, flowExecutionId } from '../model/execution-id';
+import { flowCorrelationId } from '../model/execution-id';
 import { actionKeyOf, deviceRefOf, labelOf, partKeysOf, type Config, type DeviceRef } from '../model/node-config';
 import { deviceResult, type ControlResult, type PartResult } from '../model/node-result';
 import { DeviceProviderRegistry, DeviceProviderUnavailableError } from '../provider-registry.service';
@@ -44,7 +45,7 @@ export type ControlRun = {
   compile: (template: string) => string;
 };
 
-type Call = Pick<DeviceActionRequest, 'origin' | 'correlationId' | 'flow'> & { executionId: (part: string) => string };
+type Call = Pick<DeviceActionRequest, 'origin' | 'correlationId' | 'flow'>;
 type LookedUp = { description: DeviceDescription } | { outcome: DeviceActionOutcome; reason: string };
 
 @Injectable()
@@ -67,10 +68,10 @@ export class DeviceControlService {
       origin: 'flow',
       correlationId: flowCorrelationId(run),
       flow: { runId: run, nodeId },
-      executionId: (part) => flowExecutionId(run, nodeId, part),
     });
     if (isDone(result.outcome)) return result;
-    const why = result.reason ? `: ${result.reason}` : '.';
+    const reason = customDeviceReasonText(result.reason)?.en ?? result.reason;
+    const why = reason ? `: ${reason}` : '.';
     throw new DeviceNodeFailure(
       `"${result.deviceName}" ${OUTCOME_TEXTS[result.outcome]}${why}`,
       FAILURE_KINDS[result.outcome] ?? 'node-failure',
@@ -109,6 +110,8 @@ export class DeviceControlService {
 
   private async lookUp({ provider, deviceId }: DeviceRef): Promise<LookedUp> {
     try {
+      const { ready, notReady } = this.registry.require(provider);
+      if (!ready) return { outcome: 'unreachable', reason: notReady?.en ?? 'provider_unavailable' };
       const found = await within(
         LOOK_UP_MS,
         this.registry.describe(provider, deviceId).then((description) => ({ description })),
@@ -147,7 +150,8 @@ export class DeviceControlService {
       action: actionKey,
       arguments: values,
       origin: call.origin,
-      executionId: call.executionId(partKey),
+      // A new one each time: a loop in one run means to do it again.
+      executionId: crypto.randomUUID(),
       correlationId: call.correlationId,
       flow: call.flow,
     });

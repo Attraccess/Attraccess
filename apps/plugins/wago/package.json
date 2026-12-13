@@ -46,6 +46,7 @@
     "permissions": [
       "PLUGIN_STORAGE",
       "ACCESS_MQTT_SERVERS",
+      "TRIGGER_FLOWS",
       "MANAGE_SECRETS",
       "PUBLISH_SCADA_DATA"
     ],

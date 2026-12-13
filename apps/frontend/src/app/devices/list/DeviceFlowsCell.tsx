@@ -9,7 +9,7 @@ export function DeviceFlowsCell({ flows }: Readonly<{ flows: readonly DeviceFlow
   const { t } = useListTranslations();
   if (flows.length === 0) return '—';
   return (
-    <ul className="max-w-60 text-sm">
+    <ul className="min-w-32 max-w-60 text-sm">
       {flows.slice(0, MOST_SHOWN).map((flow) => (
         <li key={flow.id}>
           <FlowLink flow={flow} />

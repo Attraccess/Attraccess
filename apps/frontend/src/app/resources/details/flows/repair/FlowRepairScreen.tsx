@@ -27,7 +27,7 @@ export function FlowRepairScreen({ owner, source, notice, actions, onShowOnCanva
   const nodeNames = useMemo(() => nodeNamesOf(document), [document]);
 
   return (
-    <div className="flex h-full flex-col gap-6 overflow-y-auto pb-4" data-cy="flow-repair-screen">
+    <div className="flex h-full flex-col gap-6 overflow-y-auto p-px pb-4" data-cy="flow-repair-screen">
       {notice}
       <div className="flex flex-wrap gap-2">{actions}</div>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">

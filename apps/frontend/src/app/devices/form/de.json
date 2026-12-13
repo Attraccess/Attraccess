@@ -57,7 +57,7 @@
     "username": "Benutzername",
     "password": "Passwort",
     "token": "Zugriffstoken",
-    "remove": "Verbindung entfernen",
+    "remove": "Verbindung {{name}} entfernen",
     "removeTitle": "Diese Verbindung entfernen?",
     "removeUses": "Diese verwenden sie und brauchen danach eine andere Verbindung:",
     "removeAvailability": "Ob das Gerät online ist"
@@ -91,7 +91,7 @@
     "pollSecondsHint": "Mindestens 5 Sekunden. Zustände mit derselben Adresse werden zusammen abgefragt.",
     "staleAfterMinutes": "Veraltet nach (Minuten ohne Nachricht)",
     "staleAfterMinutesHint": "Leer: Der letzte Wert gilt, egal wie lange das Gerät schweigt.",
-    "remove": "Zustand entfernen",
+    "remove": "Zustand {{name}} entfernen",
     "removeTitle": "Den Zustand {{name}} entfernen?"
   },
   "events": {
@@ -107,7 +107,7 @@
     "matchValue": "Wert",
     "includeRetained": "Nachrichten, die der MQTT-Server aufbewahrt hat, zählen auch",
     "includeRetainedHint": "Das Ereignis kann dann gleich nach dem Start von Attraccess passieren.",
-    "remove": "Ereignis entfernen",
+    "remove": "Ereignis {{name}} entfernen",
     "removeTitle": "Das Ereignis {{name}} entfernen?"
   },
   "actions": {
@@ -137,7 +137,7 @@
     "inputsIntro": "Werte, die ein Flow der Aktion mitgibt, zum Beispiel eine Helligkeit. Füge sie in Topic, Adresse oder Nachricht ein.",
     "addInput": "Eingabe hinzufügen",
     "insert": "Eingabe einfügen",
-    "remove": "Aktion entfernen",
+    "remove": "Aktion {{name}} entfernen",
     "removeTitle": "Die Aktion {{name}} entfernen?"
   },
   "inputs": {
@@ -161,7 +161,7 @@
     "noDefault": "Keine",
     "yes": "Ja",
     "no": "Nein",
-    "remove": "Eingabe entfernen",
+    "remove": "Eingabe {{name}} entfernen",
     "removeTitle": "Die Eingabe {{name}} entfernen?"
   },
   "choices": {
@@ -213,6 +213,7 @@
     "connectionFails": "Die Verbindung funktioniert nicht: {{reason}}",
     "connectionStatus": "Die Adresse hat mit HTTP {{status}} geantwortet.",
     "state": "Jetzt auslesen",
+    "stateWaiting": "Wartet bis zu 30 Sekunden, bis das Gerät den Wert meldet …",
     "value": "Wert:",
     "raw": "Antwort des Geräts",
     "rawShortened": "Antwort des Geräts (gekürzt)",

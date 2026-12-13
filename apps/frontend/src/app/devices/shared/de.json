@@ -40,7 +40,10 @@
   "lastKnownAt": "zuletzt bekannt: {{value}} ({{time}})",
   "flows": {
     "loading": "Es wird geprüft, welche Flows davon abhängen…",
-    "usedBy": "Diese Flows verwenden es. Ohne funktionieren sie nicht mehr richtig:",
+    "usedBy": {
+      "one": "Ein Flow verwendet es. Ohne funktioniert er nicht mehr richtig:",
+      "many": "{{count}} Flows verwenden es. Ohne funktionieren sie nicht mehr richtig:"
+    },
     "none": "Kein Flow verwendet es.",
     "failed": "Die Flows konnten nicht geprüft werden",
     "failedText": "Attraccess konnte nicht feststellen, welche Flows davon abhängen. Du kannst trotzdem fortfahren.",

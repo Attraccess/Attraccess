@@ -10,7 +10,7 @@ export function DeviceValuesCell({ values }: Readonly<{ values: readonly DeviceV
   const { t, language } = useListTranslations();
   if (values.length === 0) return '—';
   return (
-    <ul className="max-w-72 text-sm">
+    <ul className="min-w-48 max-w-72 text-sm">
       {values.slice(0, MOST_SHOWN).map((value) => (
         <li key={`${value.part}/${value.state}`} className="wrap-anywhere">
           <span className="text-muted">{deviceValueName(value, language)}:</span>{' '}

@@ -173,7 +173,15 @@ it('shows everything a device offers, and the flows with their nodes', () => {
       health: { ...plug.health, since: '2026-12-01T10:00:00Z' },
       parts: [part, { ...part, key: 'second', name: text('Second socket'), events: [], actions: [] }],
       flows: [
-        { ...plug.flows[1], nodes: [node, { ...node, id: 'm', action: 'gone' }, { ...node, id: 'l', label: 'Mine' }] },
+        {
+          ...plug.flows[1],
+          nodes: [
+            node,
+            { ...node, id: 'm', action: 'gone' },
+            { ...node, id: 'l', label: 'device', action: 'dim' },
+            { ...node, id: 'x', label: 'Mine', action: null },
+          ],
+        },
       ],
     },
   };
@@ -183,7 +191,11 @@ it('shows everything a device offers, and the flows with their nodes', () => {
   expect(screen.getAllByText(/Nothing was reported for too long/)).toHaveLength(2);
   expect(screen.getByText('Asks for: Level')).toBeInTheDocument();
   expect(screen.getByText('Battery low')).toBeInTheDocument();
-  expect(screen.getByRole('link', { name: 'Dim' })).toHaveAttribute('href', '/resources/5/flows/2?node=n');
+  const dim = screen.getAllByRole('link', { name: 'Dim' });
+  expect(dim.map((link) => link.getAttribute('href'))).toEqual([
+    '/resources/5/flows/2?node=n',
+    '/resources/5/flows/2?node=l',
+  ]);
   expect(screen.getByRole('link', { name: 'gone' })).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Mine' })).toBeInTheDocument();
 });

@@ -32,6 +32,7 @@ it('lists the flows with their resource and marks those that are switched off', 
   ];
   show({ data: { flows } });
   expect(state.ask).toHaveBeenCalledWith({ path: { provider: 'custom', deviceId: 'd' }, query: { action: 'on' } });
+  expect(screen.getByText(/^2 flows use it/)).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Night' }).closest('li')).toHaveTextContent('switched off');
   expect(screen.getByRole('link', { name: 'Start (Laser)' })).toHaveAttribute('href', '/resources/5/flows/2');
 });

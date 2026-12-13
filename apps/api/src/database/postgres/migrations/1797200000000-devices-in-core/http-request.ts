@@ -3,7 +3,7 @@ import type { CustomDeviceHeader, CustomDeviceLogin } from '@attraccess/applicat
 import { ActionArguments } from './action-arguments';
 import type { ActionInput, DeviceBuilder } from './device-builder';
 import type { Data } from './flows';
-import { shortText } from './names';
+import { cut, shortText } from './names';
 import { isSecretHeader, maskAddress } from './problems';
 import { invalid, isDispatch, numberSetting, templateSetting, textSetting } from './settings';
 import { fixedText, isFixed, splitTemplate, type Parts } from './split-template';
@@ -136,9 +136,10 @@ const loginHeader = (login: CustomDeviceLogin): CustomDeviceHeader[] => {
 
 const actionName = (method: string, data: Data): string => {
   const address = textSetting(data, 'url').trim().replace(USER_INFO, '$1');
-  return `${shortText(method, 20)} ${shortText(address, 400)
+  const place = shortText(address, 400)
     .replace(/^https?:\/\//i, '')
-    .replace(/[?#].*$/, '')}`.slice(0, 120);
+    .replace(/[?#].*$/, '');
+  return cut(`${shortText(method, 20)} ${place}`, 120);
 };
 
 export interface NewAction {
