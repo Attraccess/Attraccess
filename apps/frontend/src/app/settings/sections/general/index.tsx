@@ -21,6 +21,7 @@ import { SettingsSection } from '../../components/SettingsSection';
 import { SettingsRow } from '../../components/SettingsRow';
 import { SettingsSaveBar } from '../../components/SettingsSaveBar';
 import { LicenseKeys } from './LicenseKeys';
+import { LicenseServerCard } from './LicenseServer';
 import { useToastMessage } from '../../../../components/toastProvider';
 import API_ERROR_TRANSLATIONS_DE from '../../../../global-translations/api-errors.de.json';
 import API_ERROR_TRANSLATIONS_EN from '../../../../global-translations/api-errors.en.json';
@@ -329,6 +330,7 @@ export function GeneralSection() {
 
         {/* Outside the form: the keys save on their own, and the dialog's submit must not save this page. */}
         <LicenseKeys />
+        <LicenseServerCard />
       </div>
 
       <SettingsSaveBar

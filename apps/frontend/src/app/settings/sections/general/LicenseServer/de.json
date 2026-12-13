@@ -1,0 +1,31 @@
+{
+  "label": "Lizenzserver",
+  "hint": "Lizenzen, die dieser Instanz zugewiesen sind, kommen automatisch vom Lizenzserver, werden dort verlängert und verschwinden, wenn sie entfernt werden. Selbst hinzugefügte Schlüssel bleiben unverändert.",
+  "loadFailed": "Der Status des Lizenzservers konnte nicht geladen werden.",
+  "disabled": "Durch LICENSE_SERVER_ENABLED deaktiviert. Diese Instanz stellt keine Anfragen an den Lizenzserver, Lizenzen müssen daher als Schlüssel hinzugefügt werden.",
+  "connection": {
+    "label": "Verbindung",
+    "registering": "Wird registriert",
+    "connected-live": "Verbunden",
+    "idle": "Verbunden, stündliche Prüfung",
+    "unreachable": "Nicht erreichbar"
+  },
+  "lastSync": "Letzte Synchronisierung",
+  "never": "nie",
+  "instanceId": "Instanz-ID",
+  "noInstanceId": "noch nicht registriert",
+  "keyListVersion": "Version der Schlüsselliste",
+  "lastError": "Letzter Fehler",
+  "lastErrorAt": "{{error}} (um {{date}})",
+  "unreachableHint": "Alles funktioniert offline weiter. Die zuletzt empfangenen Lizenzen bleiben bestehen.",
+  "sync": {
+    "button": "Jetzt synchronisieren",
+    "failed": "Die Synchronisierung mit dem Lizenzserver ist fehlgeschlagen"
+  },
+  "telemetry": {
+    "on": "Diese Instanz sendet täglich einen Bericht mit Zahlen und Summen (Benutzer, Ressourcen, Lesegeräte, Nutzungssummen, Version und Lizenzstatus) an den Lizenzserver. Er enthält keine Namen oder E-Mail-Adressen, wird aber mit der URL dieser Instanz gespeichert. Mit TELEMETRY_ENABLED=false wird er abgeschaltet.",
+    "off": "Telemetrie ist aus (TELEMETRY_ENABLED=false). Gesendet wird nur die Lizenzsynchronisierung.",
+    "docs": "Was gesendet wird und wie man es abschaltet",
+    "docsUrl": "https://docs.attraccess.org/#/de/installation/license-server"
+  }
+}

@@ -37,6 +37,7 @@ vi.mock('../../../../../components/toastProvider', () => ({ useToastMessage: () 
 const community: LicenseKeyDto = {
   id: 'aaaaaaaaaaaa',
   kind: 'nonProfit',
+  source: 'manual',
   valid: true,
   modules: ['attractap', 'sso'],
   usageLimits: { users: null, resources: null },
@@ -44,6 +45,7 @@ const community: LicenseKeyDto = {
 const reservations: LicenseKeyDto = {
   id: 'bbbbbbbbbbbb',
   kind: 'commercial',
+  source: 'manual',
   valid: true,
   modules: ['reservations'],
   usageLimits: { users: 25 },
@@ -52,6 +54,7 @@ const reservations: LicenseKeyDto = {
 const expired: LicenseKeyDto = {
   id: 'cccccccccccc',
   kind: 'commercial',
+  source: 'manual',
   valid: false,
   reason: 'Expired',
   modules: [],
@@ -108,6 +111,19 @@ describe('LicenseKeys', () => {
     expect(rowOf(expired.id)).toHaveTextContent('Invalid');
     expect(rowOf(expired.id)).toHaveTextContent('Expired');
     expect(rowOf(expired.id)).not.toHaveTextContent('unlimited');
+  });
+
+  it('marks each key as manual or managed, and gives a managed key no way to remove it', async () => {
+    const managed: LicenseKeyDto = { ...reservations, id: 'dddddddddddd', source: 'managed', licenseId: 'lid-1' };
+    stored = [community, managed];
+    renderKeys();
+    await screen.findByText(managed.id);
+
+    expect(rowOf(community.id)).toHaveTextContent('Manual');
+    expect(rowOf(managed.id)).toHaveTextContent('Managed');
+    expect(rowOf(managed.id)).toHaveTextContent('Managed by the license server');
+    expect(within(rowOf(managed.id)).queryByRole('button', { name: /actions for/i })).toBeNull();
+    expect(within(rowOf(community.id)).getByRole('button', { name: /actions for/i })).toBeInTheDocument();
   });
 
   it('writes the expiry date in the app language and says only once that a key expired', async () => {

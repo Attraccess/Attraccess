@@ -1,3 +1,4 @@
+import { Chip } from '@heroui/react';
 import { Trash2 } from 'lucide-react';
 import {
   DataTable,
@@ -36,7 +37,12 @@ export function LicenseKeyTable({ licenseKeys, isLoading, error, onRemove }: Rea
       sortValue: (licenseKey) => t(`kind.${licenseKey.kind}`),
       cell: (licenseKey) => (
         <div className="flex flex-col">
-          <span>{t(`kind.${licenseKey.kind}`)}</span>
+          <span className="flex flex-wrap items-center gap-2">
+            {t(`kind.${licenseKey.kind}`)}
+            <Chip size="sm" variant="soft" color={licenseKey.source === 'managed' ? 'accent' : 'default'}>
+              {t(licenseKey.source === 'managed' ? 'source.managed' : 'source.manual')}
+            </Chip>
+          </span>
           <span className="font-mono text-xs text-muted">{licenseKey.id}</span>
           {licenseKey.valid && (
             <>
@@ -78,37 +84,42 @@ export function LicenseKeyTable({ licenseKeys, isLoading, error, onRemove }: Rea
       id: 'actions',
       header: null,
       isActions: true,
-      cell: (licenseKey) => (
-        <TableRowActions
-          itemName={`${t(`kind.${licenseKey.kind}`)} ${licenseKey.id}`}
-          actions={[
-            {
-              key: 'remove',
-              label: t('remove.action'),
-              icon: Trash2,
-              tone: 'danger',
-              onPress: () => onRemove(licenseKey.id),
-              confirm: {
-                title: t('remove.title'),
-                message: (
-                  <span className="flex flex-col gap-2">
-                    <span className="font-medium">
-                      {t('remove.target', { kind: t(`kind.${licenseKey.kind}`), id: licenseKey.id })}
+      cell: (licenseKey) =>
+        licenseKey.source === 'managed' ? (
+          <span className="text-xs text-muted" data-cy={`license-key-managed-${licenseKey.id}`}>
+            {t('source.managedHint')}
+          </span>
+        ) : (
+          <TableRowActions
+            itemName={`${t(`kind.${licenseKey.kind}`)} ${licenseKey.id}`}
+            actions={[
+              {
+                key: 'remove',
+                label: t('remove.action'),
+                icon: Trash2,
+                tone: 'danger',
+                onPress: () => onRemove(licenseKey.id),
+                confirm: {
+                  title: t('remove.title'),
+                  message: (
+                    <span className="flex flex-col gap-2">
+                      <span className="font-medium">
+                        {t('remove.target', { kind: t(`kind.${licenseKey.kind}`), id: licenseKey.id })}
+                      </span>
+                      <span>
+                        {t(licenseKeys?.length === 1 ? 'remove.messageLast' : 'remove.message')}{' '}
+                        {/* The community key needs no copy: the community button adds it again. */}
+                        {t(licenseKey.kind === 'nonProfit' ? 'remove.addCommunityAgain' : 'remove.keepCopy')}
+                      </span>
                     </span>
-                    <span>
-                      {t(licenseKeys?.length === 1 ? 'remove.messageLast' : 'remove.message')}{' '}
-                      {/* The community key needs no copy: the community button adds it again. */}
-                      {t(licenseKey.kind === 'nonProfit' ? 'remove.addCommunityAgain' : 'remove.keepCopy')}
-                    </span>
-                  </span>
-                ),
-                confirmDataCy: 'license-key-remove-confirm',
+                  ),
+                  confirmDataCy: 'license-key-remove-confirm',
+                },
+                'data-cy': `license-key-remove-${licenseKey.id}`,
               },
-              'data-cy': `license-key-remove-${licenseKey.id}`,
-            },
-          ]}
-        />
-      ),
+            ]}
+          />
+        ),
     },
   ];
 

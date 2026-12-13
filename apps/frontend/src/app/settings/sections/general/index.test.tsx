@@ -42,6 +42,7 @@ vi.mock('../../../../components/toastProvider', () => ({
 }));
 // Has its own tests (LicenseKeys/index.test.tsx).
 vi.mock('./LicenseKeys', () => ({ LicenseKeys: () => null }));
+vi.mock('./LicenseServer', () => ({ LicenseServerCard: () => null }));
 
 const saveSettings = vi.fn();
 const saveVisibility = vi.fn();
