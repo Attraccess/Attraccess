@@ -222,17 +222,23 @@ export class LicenseServerSyncService implements OnApplicationBootstrap, OnAppli
   }
 
   /** Registers when needed, syncs, and reports telemetry when due. One at a time. Never throws. */
-  private syncCycle(): Promise<boolean> {
-    const run = this.queue.then(() => this.cycle());
+  private syncCycle(onStart?: () => void): Promise<boolean> {
+    const run = this.queue.then(() => {
+      onStart?.();
+      return this.cycle();
+    });
     this.queue = run.catch(() => undefined);
     return run;
   }
 
-  /** A sync request that arrives while one is queued adds nothing: that one will see the change. */
+  /**
+   * A sync request that arrives while one is still waiting in the queue adds nothing: that one will see the change.
+   * Once a sync has started it may already have fetched the list, so a request then queues the next one.
+   */
   private requestSync(): void {
     if (this.syncQueued) return;
     this.syncQueued = true;
-    void this.syncCycle().finally(() => (this.syncQueued = false));
+    void this.syncCycle(() => (this.syncQueued = false));
   }
 
   private async cycle(): Promise<boolean> {
@@ -322,7 +328,10 @@ export class LicenseServerSyncService implements OnApplicationBootstrap, OnAppli
               onOpen: () => {
                 openedAt = Date.now();
                 this.streamOpen = true;
-                void this.state.patchState({ connection: 'connected-live' }).catch(() => undefined);
+                // An open stream shows the server is reachable again.
+                void this.state
+                  .patchState({ connection: 'connected-live', lastError: undefined, lastErrorAt: undefined })
+                  .catch(() => undefined);
               },
               onKeysChanged: () => this.requestSync(),
             },
@@ -332,6 +341,11 @@ export class LicenseServerSyncService implements OnApplicationBootstrap, OnAppli
       } catch (error) {
         if (!this.isCurrent(term)) return;
         if (error instanceof LicenseServerHttpError && error.status === 401) this.requestSync();
+        else {
+          // The next sync can be an hour away: tell what the stream found out, not "connected" until then.
+          this.streamOpen = false;
+          await this.failed(error);
+        }
       }
       if (this.streamOpen) {
         this.streamOpen = false;

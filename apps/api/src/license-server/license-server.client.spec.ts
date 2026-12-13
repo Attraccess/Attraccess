@@ -39,8 +39,29 @@ describe('LicenseServerClient', () => {
     fetchMock.mockResolvedValue(Response.json({ changed: true }));
     await expect(
       client.sync('https://ls.test', credentials, { url: null, version: '2', knownKeyListVersion: 0 }),
-    ).rejects.toThrow();
+    ).rejects.toThrow('does not understand');
     expect(fetchMock.mock.calls[0][1].headers.authorization).toBe('Bearer secret-secret-secret');
+  });
+
+  it('names why the server could not be reached, instead of "fetch failed"', async () => {
+    fetchMock.mockRejectedValue(new TypeError('fetch failed', { cause: { code: 'ECONNREFUSED' } }));
+    await expect(client.register('https://ls.test', { url: null, version: '2', protocolVersion: 1 })).rejects.toThrow(
+      'Could not reach the license server (ECONNREFUSED)',
+    );
+    fetchMock.mockRejectedValue(new DOMException('timed out', 'TimeoutError'));
+    await expect(
+      client.sync('https://ls.test', credentials, { url: null, version: '2', knownKeyListVersion: 0 }),
+    ).rejects.toThrow(/did not answer within 15 seconds/);
+    fetchMock.mockRejectedValue(new TypeError('fetch failed'));
+    const controller = new AbortController();
+    await expect(
+      client.listen('https://ls.test', credentials, { onOpen: jest.fn(), onKeysChanged: jest.fn() }, controller.signal),
+    ).rejects.toThrow('Could not reach the license server');
+    controller.abort();
+    fetchMock.mockRejectedValue(new DOMException('aborted', 'AbortError'));
+    await expect(
+      client.listen('https://ls.test', credentials, { onOpen: jest.fn(), onKeysChanged: jest.fn() }, controller.signal),
+    ).rejects.toThrow('aborted');
   });
 
   it('throws the status of an error answer', async () => {

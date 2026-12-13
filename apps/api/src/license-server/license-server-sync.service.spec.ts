@@ -191,6 +191,42 @@ describe('LicenseServerSyncService', () => {
     expect(client.register).toHaveBeenCalledTimes(1);
   });
 
+  it('syncs again for an event that arrives while a sync is running, and once for a burst before it starts', async () => {
+    const service = create();
+    service.onApplicationBootstrap();
+    await flush();
+    expect(client.sync).toHaveBeenCalledTimes(1);
+
+    // The running sync has fetched its answer already when the next change is announced.
+    let finish: () => void = () => undefined;
+    client.sync.mockImplementationOnce(() => new Promise((resolve) => (finish = () => resolve({ changed: false }))));
+    emitKeysChanged();
+    await flush();
+    expect(client.sync).toHaveBeenCalledTimes(2);
+    emitKeysChanged();
+    emitKeysChanged();
+    finish();
+    await flush();
+    expect(client.sync).toHaveBeenCalledTimes(3);
+  });
+
+  it('reports "unreachable" when the event stream cannot connect, and "connected" again once it opens', async () => {
+    client.listen.mockImplementationOnce(() => Promise.reject(new Error('fetch failed')));
+    const service = create();
+    service.onApplicationBootstrap();
+    await flush();
+    expect(await service.getStatus()).toMatchObject({ connection: 'unreachable', lastError: 'fetch failed' });
+    expect((await service.getStatus()).lastErrorAt).not.toBeNull();
+
+    await flush(LICENSE_SERVER_TIMING.initialReconnectMs);
+    expect(client.listen).toHaveBeenCalledTimes(2);
+    expect(await service.getStatus()).toMatchObject({
+      connection: 'connected-live',
+      lastError: null,
+      lastErrorAt: null,
+    });
+  });
+
   it('keeps the state and backs off while the server is unreachable, without spamming', async () => {
     client.register.mockRejectedValue(new Error('fetch failed'));
     const warn = jest.spyOn(service_logger(), 'warn').mockImplementation(() => undefined);

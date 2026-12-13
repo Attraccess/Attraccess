@@ -28,6 +28,20 @@ export class LicenseServerHttpError extends Error {
   }
 }
 
+/**
+ * What an operator can read in the settings when a request failed before an answer came: Node's own "fetch failed"
+ * hides the reason in `cause`.
+ */
+function unreachable(error: unknown): Error {
+  if ((error as Error)?.name === 'TimeoutError') {
+    return new Error(`The license server did not answer within ${LICENSE_SERVER_REQUEST_TIMEOUT_MS / 1000} seconds`);
+  }
+  const code = (error as { cause?: { code?: unknown } })?.cause?.code;
+  return new Error(
+    typeof code === 'string' ? `Could not reach the license server (${code})` : 'Could not reach the license server',
+  );
+}
+
 /** The HTTP side of the protocol. Knows no state: callers pass the server URL and credentials. */
 @Injectable()
 export class LicenseServerClient {
@@ -56,6 +70,8 @@ export class LicenseServerClient {
     const response = await fetch(`${baseUrl}${LICENSE_SERVER_PATHS.events}`, {
       headers: { ...this.authHeaders(credentials), accept: 'text/event-stream' },
       signal,
+    }).catch((error: unknown) => {
+      throw signal.aborted ? error : unreachable(error);
     });
     if (!response.ok || !response.body) throw new LicenseServerHttpError(response.status, `HTTP ${response.status}`);
     handlers.onOpen();
@@ -90,8 +106,12 @@ export class LicenseServerClient {
       headers: { 'content-type': 'application/json', ...this.authHeaders(credentials) },
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(LICENSE_SERVER_REQUEST_TIMEOUT_MS),
+    }).catch((error: unknown) => {
+      throw unreachable(error);
     });
     if (!response.ok) throw new LicenseServerHttpError(response.status, `HTTP ${response.status}`);
-    return schema.parse(await response.json());
+    const parsed = schema.safeParse(await response.json().catch(() => undefined));
+    if (!parsed.success) throw new Error('The license server sent an answer this version does not understand');
+    return parsed.data;
   }
 }
