@@ -53,4 +53,17 @@ describe('cropAround', () => {
     expect(rect.top + rect.height).toBeLessThanOrEqual(5);
     expect(rect.width).toBeGreaterThanOrEqual(1);
   });
+
+  it('never leaves a rectangle without area for a picture of a pixel, whatever the box', () => {
+    for (const aspect of [1, 136 / 136, 480 / 190, 480 / 480]) {
+      for (const box of [null, { x0: 0.99375, y0: 0, x1: 1, y1: 0.00625 }, { x0: 0, y0: 0.99, x1: 0.01, y1: 1 }]) {
+        expect(cropAround({ width: 1, height: 1 }, aspect, box)).toEqual({ left: 0, top: 0, width: 1, height: 1 });
+      }
+    }
+    const rect = cropAround({ width: 2, height: 2 }, 480 / 190, { x0: 0.99, y0: 0.99, x1: 1, y1: 1 });
+    expect(rect.width).toBeGreaterThanOrEqual(1);
+    expect(rect.height).toBeGreaterThanOrEqual(1);
+    expect(rect.left + rect.width).toBeLessThanOrEqual(2);
+    expect(rect.top + rect.height).toBeLessThanOrEqual(2);
+  });
 });

@@ -34,14 +34,15 @@ export function cropAround(picture: { width: number; height: number }, aspect: n
   const height = width / aspect;
   const left = Math.min(Math.max(centreX - width / 2, 0), pictureWidth - width);
   const top = Math.min(Math.max(centreY - height / 2, 0), pictureHeight - height);
+  const rectWidth = Math.min(pictureWidth, Math.max(1, Math.round(width)));
+  const rectHeight = Math.min(pictureHeight, Math.max(1, Math.round(height)));
+  // Rounding must not push the rectangle over the edge, nor leave it without area: a picture of a pixel or two
+  // rounds the position up to the edge.
   const rect = {
-    left: Math.round(left),
-    top: Math.round(top),
-    width: Math.max(1, Math.round(width)),
-    height: Math.max(1, Math.round(height)),
+    left: Math.min(Math.round(left), pictureWidth - rectWidth),
+    top: Math.min(Math.round(top), pictureHeight - rectHeight),
+    width: rectWidth,
+    height: rectHeight,
   };
-  // Rounding must not push the rectangle over the edge.
-  rect.width = Math.min(rect.width, pictureWidth - rect.left);
-  rect.height = Math.min(rect.height, pictureHeight - rect.top);
   return rect;
 }
