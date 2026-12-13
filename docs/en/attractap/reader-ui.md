@@ -68,7 +68,7 @@ limit still wins over a faster one ranked lower. The alert **Conflicting reader 
 
 | Reader                            | Notes on screen | Buttons and screens | Footer clock and lock-screen status | Confirmation before a start             | Refused start    | Question after a stop |
 | --------------------------------- | --------------- | ------------------- | ----------------------------------- | --------------------------------------- | ---------------- | --------------------- |
-| Attractap Touch, current firmware | yes             | yes, from 2.21.0    | yes                                 | on screen                               | reason on screen | yes                   |
+| Attractap Touch, current firmware | yes             | yes, from 2.23.0    | yes                                 | on screen                               | reason on screen | yes                   |
 | Attractap Lite (LEDs only)        | no              | no                  | no                                  | second card tap, if allowed (see below) | red flash        | no (default answer)   |
 | Attractap Touch, older firmware   | no              | no                  | no                                  | no (see below)                          | generic error    | no (default answer)   |
 

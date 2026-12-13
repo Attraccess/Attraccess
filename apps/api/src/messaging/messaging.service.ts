@@ -16,6 +16,8 @@ import { ResourceUsageService } from '../resources/usage/sessions/resource-usage
 
 import { ResourceIntroducersService } from '../resources/introducers/resourceIntroducers.service';
 
+import type { ResourceIntroducerNameDto } from '../resources/introducers/dtos/introducerName.dto';
+
 import { MessagingLiveService } from './messaging-live.service';
 
 import { MessageRateLimitService } from './rate-limiting/message-rate-limit.service';
@@ -97,9 +99,7 @@ export class MessagingService {
       throw new NotFoundException(`Resource with ID ${resourceId} not found`);
     }
 
-    const introducerIds = (await this.introducersService.getNames(resourceId))
-      .filter((entry) => entry.role === ResourceIntroducerType.INTRODUCER && entry.userId !== requesterId)
-      .map((entry) => entry.userId);
+    const introducerIds = (await this.introductionReceivers(resourceId, requesterId)).map(({ userId }) => userId);
     if (introducerIds.length === 0) {
       throw new NotFoundException(`Resource with ID ${resourceId} has nobody who could give you an introduction`);
     }
@@ -111,6 +111,34 @@ export class MessagingService {
     await this.messageRateLimitService.assertWithinLimit('contact', requesterId);
     const conversation = await this.store.getOrCreateIntroductionConversation(resourceId, requesterId, introducerIds);
     return { conversation, resourceName };
+  }
+
+  /** Everyone a request for an introduction goes to: the resource's introducers, direct and by group, not the asker. */
+  public async introductionReceivers(resourceId: number, requesterId: number): Promise<ResourceIntroducerNameDto[]> {
+    return (await this.introducersService.getNames(resourceId)).filter(
+      (entry) => entry.role === ResourceIntroducerType.INTRODUCER && entry.userId !== requesterId,
+    );
+  }
+
+  /** Opens the conversation like {@link requestIntroduction} and sends the request, for clients without a chat. */
+  public async sendIntroductionRequest(
+    resourceId: number,
+    requesterId: number,
+    content: string,
+  ): Promise<MessageRecord> {
+    const { conversation } = await this.requestIntroduction(resourceId, requesterId);
+    return this.sendMessage(conversation.id, requesterId, content, {
+      referenceType: MessageReferenceType.RESOURCE,
+      referenceId: resourceId,
+    });
+  }
+
+  public lastIntroductionRequestAt(
+    resourceId: number,
+    requesterId: number,
+    introducerIds: number[],
+  ): Promise<Date | null> {
+    return this.store.lastIntroductionRequestAt(resourceId, requesterId, introducerIds);
   }
 
   public async sendMessage(

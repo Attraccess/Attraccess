@@ -29,8 +29,9 @@ inline lv_obj_t *createBackButton(lv_obj_t *parent, lv_event_cb_t callback, void
 }
 
 // Header row of the full-screen flows (usage forms, project picker, top-up):
-// "‹ Cancel" on the left, room for a page indicator on the right.
-inline lv_obj_t *createFlowHeader(lv_obj_t *parent, lv_event_cb_t onCancel, void *userData) {
+// "‹ Cancel" (or another way back) on the left, room for a page indicator on the right.
+inline lv_obj_t *createFlowHeader(lv_obj_t *parent, lv_event_cb_t onCancel, void *userData,
+                                  FirmwareI18n::Message caption = FirmwareI18n::Message::Cancel) {
     auto *header = lv_obj_create(parent);
     lv_obj_remove_style_all(header);
     lv_obj_remove_flag(header, LV_OBJ_FLAG_SCROLLABLE);
@@ -48,9 +49,23 @@ inline lv_obj_t *createFlowHeader(lv_obj_t *parent, lv_event_cb_t onCancel, void
     auto *icon = lv_label_create(button);
     FirmwareI18n::setLabel(icon, FirmwareI18n::Text::literal(LV_SYMBOL_LEFT) /* i18n-data: Language-neutral LVGL icon glyph. */);
     auto *label = lv_label_create(button);
-    FirmwareI18n::setLabel(label, FirmwareI18n::Message::Cancel);
+    FirmwareI18n::setLabel(label, caption);
     lv_obj_add_event_cb(button, onCancel, LV_EVENT_CLICKED, userData);
     return header;
+}
+
+// A second button at the right of a flow header, as large as the way back.
+inline lv_obj_t *createFlowHeaderAction(lv_obj_t *header, FirmwareI18n::Message caption, lv_event_cb_t callback, void *userData) {
+    auto *button = lv_button_create(header);
+    DisplayTheme::secondaryButton(button);
+    keepButtonInBounds(button);
+    lv_obj_set_size(button, 150, 36);
+    lv_obj_set_style_pad_all(button, 0, LV_PART_MAIN);
+    auto *label = lv_label_create(button);
+    FirmwareI18n::setLabel(label, caption);
+    lv_obj_center(label);
+    lv_obj_add_event_cb(button, callback, LV_EVENT_CLICKED, userData);
+    return button;
 }
 
 // The page indicator at the right of a flow header: 14 px, muted.

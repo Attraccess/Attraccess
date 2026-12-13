@@ -60,6 +60,14 @@ describe('ResourceRetrainingService.evaluate', () => {
     expect(stale.reason).toBe('inactivity');
   });
 
+  it('starts the inactivity anew with a new introduction', () => {
+    const p = fixture.policy({ retrainingMaxInactivityDays: 30 });
+    const lastUsedAt = new Date(fixture.trainedAt.getTime() - 100 * fixture.DAY);
+    const at = (days: number) => new Date(fixture.trainedAt.getTime() + days * fixture.DAY);
+    expect(fixture.service.evaluate(p, fixture.trainedAt, lastUsedAt, at(0)).isDue).toBe(false);
+    expect(fixture.service.evaluate(p, fixture.trainedAt, lastUsedAt, at(31)).isDue).toBe(true);
+  });
+
   it('falls back to trainedAt for inactivity when there is no usage', () => {
     const p = fixture.policy({ retrainingMaxInactivityDays: 30 });
     const result = fixture.service.evaluate(

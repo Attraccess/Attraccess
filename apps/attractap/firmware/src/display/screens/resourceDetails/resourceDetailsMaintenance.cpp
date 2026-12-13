@@ -19,8 +19,9 @@ lv_obj_t *ResourceDetailsScreen::createStopSessionRow()
 // resource, a session runs or it is under maintenance (the web hides its button while a maintenance is active).
 void ResourceDetailsScreen::createReportProblemButton()
 {
-   this->reportProblemButton = lv_button_create(this->body);
-   lv_obj_set_width(this->reportProblemButton, lv_pct(100));
+   this->reportProblemButton = lv_button_create(this->helpRow);
+   // Shares its row equally with whatever else shows there.
+   lv_obj_set_flex_grow(this->reportProblemButton, 1);
    lv_obj_set_height(this->reportProblemButton, 50);
    lv_obj_remove_flag(this->reportProblemButton, LV_OBJ_FLAG_SCROLLABLE);
    DisplayTheme::secondaryButton(this->reportProblemButton);
@@ -47,19 +48,25 @@ void ResourceDetailsScreen::updateReportProblemButton()
    this->updatePluginActions();
 }
 
-// A door: directly below its action buttons. A machine whose stop button shows: beside it, in one row. Otherwise (no
-// session to end, or no access to the controls) at the end of the details.
+// On a machine whose stop button shows: beside it, in one row. Otherwise in the help row, which stands directly below
+// the action buttons of a door, or at the end of the details.
 void ResourceDetailsScreen::placeReportProblemButton(bool stopShown)
 {
    const bool controlsShown = !lv_obj_has_flag(this->sessionControls, LV_OBJ_FLAG_HIDDEN);
    const bool door = this->resourceCacheValid && this->resourceCache.type == 1;
-   lv_obj_t *parent = !controlsShown ? this->body
-                      : door         ? this->sessionControls
-                      : stopShown    ? this->stopSessionRow
-                                     : this->body;
+   lv_obj_t *rowParent = controlsShown && door ? this->sessionControls : this->body;
+   if (lv_obj_get_parent(this->helpRow) != rowParent) lv_obj_set_parent(this->helpRow, rowParent);
+   if (rowParent == this->sessionControls) lv_obj_move_to_index(this->helpRow, lv_obj_get_index(this->doorControls) + 1);
+
+   lv_obj_t *parent = controlsShown && !door && stopShown ? this->stopSessionRow : this->helpRow;
    if (lv_obj_get_parent(this->reportProblemButton) != parent) lv_obj_set_parent(this->reportProblemButton, parent);
-   if (parent == this->sessionControls)
-      lv_obj_move_to_index(this->reportProblemButton, lv_obj_get_index(this->doorControls) + 1);
-   // In the row both buttons take half; elsewhere the button spans the width (growing would stretch a column).
-   lv_obj_set_flex_grow(this->reportProblemButton, parent == this->stopSessionRow ? 1 : 0);
+
+   // Only for somebody the server lets see the resource; it names the documentation in their own list.
+   const bool documentation = this->userDetailsInitialized && this->userDetailsCache.listPersonalized &&
+                              this->resourceCacheValid && this->resourceCache.hasDocumentation;
+   lv_obj_set_flag(this->documentationButton, LV_OBJ_FLAG_HIDDEN, !documentation);
+   const bool reportInRow = parent == this->helpRow && !lv_obj_has_flag(this->reportProblemButton, LV_OBJ_FLAG_HIDDEN);
+   lv_obj_set_flag(this->helpRow, LV_OBJ_FLAG_HIDDEN, !documentation && !reportInRow);
+   // LVGL keeps the gap beside a hidden button; one alone takes the whole width.
+   lv_obj_set_style_pad_column(this->helpRow, documentation && reportInRow ? 10 : 0, LV_PART_MAIN);
 }

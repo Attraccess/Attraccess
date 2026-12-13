@@ -1,8 +1,8 @@
 #pragma once
 
-#include "messages.catalog.manage.hpp"
+#include "messages.catalog.introductions.hpp"
 
-// Host texts around plugin screens and plugin buttons (ATT-1572). They follow the texts of "Manage" in the Message
+// Host texts around plugin screens and plugin buttons (ATT-1572). They follow the introduction texts in the Message
 // enum, in this order, and close it. The screens themselves are written by the plugin.
 namespace FirmwareI18n {
 inline constexpr Entry pluginScreensCatalog[] = {
@@ -23,7 +23,8 @@ static_assert(sizeof(catalog) / sizeof(Entry) + sizeof(cardRelayCatalog) / sizeo
                       sizeof(btSetupCatalog) / sizeof(Entry) + sizeof(sessionDurationCatalog) / sizeof(Entry) +
                       sizeof(formImagesCatalog) / sizeof(Entry) + sizeof(secureConversionCatalog) / sizeof(Entry) +
                       sizeof(maintenanceCatalog) / sizeof(Entry) + sizeof(projectSwitchCatalog) / sizeof(Entry) +
-                      sizeof(manageCatalog) / sizeof(Entry) + sizeof(pluginScreensCatalog) / sizeof(Entry) ==
+                      sizeof(manageCatalog) / sizeof(Entry) + sizeof(introductionsCatalog) / sizeof(Entry) +
+                      sizeof(pluginScreensCatalog) / sizeof(Entry) ==
                   static_cast<size_t>(Message::Count),
               "every firmware message needs a catalog entry, in enum order");
 } // namespace FirmwareI18n

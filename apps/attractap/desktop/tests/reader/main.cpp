@@ -1,4 +1,5 @@
 #include "workflow.hpp"
+#include "../controlled-clock.hpp"
 
 namespace
 {
@@ -91,6 +92,21 @@ int main(int argc, char **argv)
         workflow.testManageSessions();
         std::filesystem::remove_all(workflow.storage);
         std::cout << "PASS ATT-1567 maintenance at the reader\n";
+        return 0;
+    }
+    if (argc > 1 && std::string(argv[1]) == "--introductions") {
+        // ATT-1568 on the test clock: no real waits for the sign-out, the minute for a card or the running countdown.
+        ReaderWorkflow workflow(argc > 2 ? argv[2] : "");
+        hostFreezeMillis();
+        workflow.boot();
+        TestClock::set(1797085800); // 2026-12-12 15:30 at the reader
+        WallClock::onServerTime(1797085800000, 60);
+        workflow.testIntroductionRequest();
+        workflow.testDocumentation();
+        workflow.testIntroductionGrant();
+        workflow.testReaderMassIntroduction();
+        std::filesystem::remove_all(workflow.storage);
+        std::cout << "PASS ATT-1568 introductions and documentation\n";
         return 0;
     }
     if (argc > 1 && std::string(argv[1]) == "--with-clock") {

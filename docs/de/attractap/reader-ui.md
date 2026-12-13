@@ -75,7 +75,7 @@ keine Zeit.
 
 | Reader                             | Hinweise auf dem Bildschirm | Schaltflächen und Bildschirme | Uhr in der Fußleiste und Status auf dem Sperrbildschirm | Bestätigung vor dem Start                 | Abgelehnter Start             | Frage nach dem Stopp   |
 | ---------------------------------- | --------------------------- | ----------------------------- | ------------------------------------------------------- | ----------------------------------------- | ----------------------------- | ---------------------- |
-| Attractap Touch, aktuelle Firmware | ja                          | ja, ab 2.21.0                 | ja                                                      | auf dem Bildschirm                        | Begründung auf dem Bildschirm | ja                     |
+| Attractap Touch, aktuelle Firmware | ja                          | ja, ab 2.23.0                 | ja                                                      | auf dem Bildschirm                        | Begründung auf dem Bildschirm | ja                     |
 | Attractap Lite (nur LEDs)          | nein                        | nein                          | nein                                                    | zweites Auflegen der Karte, falls erlaubt | rotes Blinken                 | nein (Standardantwort) |
 | Attractap Touch, ältere Firmware   | nein                        | nein                          | nein                                                    | nein (siehe unten)                        | allgemeiner Fehler            | nein (Standardantwort) |
 

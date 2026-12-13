@@ -251,6 +251,7 @@ void Application::endReaderLogin() {
 void Application::logoutReader() {
   this->closeUiStep();
   this->dismissPluginScreen(ui::ScreenDismiss::SignedOut);
+  this->resetReaderFlows();
   this->endReaderLogin();
   // Only the signed-in user may see these.
   ui::slotCache().clearSlot(ui::SlotId::DetailsSession);

@@ -276,11 +276,16 @@ bool Application::processCardFlowState()
 
   // Mass introduction is server-armed as well (ATT-1151). A signed-in user or another flow owns the
   // reader, so refuse at once: the server then detaches this reader instead of listing it as armed.
+  // Somebody signed in who asked for it here (ATT-1568) is signed out first.
+  const uint32_t massStartRequest = this->introduction.pendingMassStart();
+  if (this->state != APPLICATION_STATE_MASS_INTRODUCTION && this->massIntroduction.startArrived(millis(), massStartRequest))
+    this->logoutReader();
   if (this->state != APPLICATION_STATE_MASS_INTRODUCTION &&
       this->massIntroduction.takePendingStart(
           millis(), this->state == APPLICATION_STATE_SUPERVISION ||
                          this->cardAuthenticationPending || this->unlocked ||
-                         this->state == APPLICATION_STATE_AUTHENTICATE_CARD)) {
+                         this->state == APPLICATION_STATE_AUTHENTICATE_CARD,
+          massStartRequest)) {
     this->state = APPLICATION_STATE_MASS_INTRODUCTION;
     this->externalState = EXTERNAL_STATE_NONE;
     return true;
@@ -426,14 +431,19 @@ void Application::renderResourceState()
     config.purpose = StatusScreen::Purpose::StatusUnavailable;
     this->showStatus(std::move(config), true);
   }
+  if (this->unlocked) this->tickReaderFlows(now);
   if (this->unlocked) {
+    now = millis(); // a flow may have restarted the countdown
     uint32_t effectivePause = this->accumulatedPauseMs;
     if (this->actionInProgressCount > 0) effectivePause += now - this->pauseStartMs;
     uint32_t elapsed = now - this->timeOfUnlockedMs;
     elapsed = elapsed > effectivePause ? elapsed - effectivePause : 0;
-    if (elapsed > this->UNLOCKED_TIMEOUT_MS) {
+    const uint32_t timeout = this->sessionTimeoutMs();
+    if (elapsed > timeout) {
       this->dismissPluginScreen(ui::ScreenDismiss::Timeout);
       this->logoutReader();
+    } else {
+      this->documentation.onSignOutIn(timeout - elapsed);
     }
   }
   if (this->selectedResourceChanged) {

@@ -262,6 +262,7 @@ add_test(NAME attractap-reader-clock-journey-tests COMMAND attractap-reader-work
 add_test(NAME attractap-reader-refused-card-tests COMMAND attractap-reader-workflow-tests --refused-card)
 add_test(NAME attractap-reader-display-name-tests COMMAND attractap-reader-workflow-tests --display-names)
 add_test(NAME attractap-reader-manage-tests COMMAND attractap-reader-workflow-tests --manage)
+add_test(NAME attractap-reader-introduction-tests COMMAND attractap-reader-workflow-tests --introductions)
 # The ATT-882 journeys run on the test clock: seconds, no real waits.
 set_tests_properties(attractap-reader-refused-card-tests PROPERTIES TIMEOUT 120)
 add_test(NAME attractap-ota-interrupt-enrollment COMMAND attractap-reader-workflow-tests --ota-enrollment)
@@ -293,6 +294,7 @@ set_property(TEST
     attractap-reader-refused-card-tests
     attractap-reader-display-name-tests
     attractap-reader-manage-tests
+    attractap-reader-introduction-tests
     attractap-ota-interrupt-enrollment
     attractap-ota-interrupt-reset
     attractap-reader-timeout-tests

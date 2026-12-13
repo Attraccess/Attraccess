@@ -211,7 +211,7 @@ Zeiten. Welche Regel gilt, legt die Einstellung
 
 ### Am Reader buchen
 
-An einem Attractap Touch ab Firmware 2.21.0 können Sie ohne Smartphone oder Computer buchen, ändern und stornieren: Melden
+An einem Attractap Touch ab Firmware 2.23.0 können Sie ohne Smartphone oder Computer buchen, ändern und stornieren: Melden
 Sie sich mit Ihrer Karte an, öffnen Sie die Ressource und tippen Sie auf **Reservieren** oder auf eine Ihrer Buchungen
 unter **Deine Buchungen**. Der Reader bietet dieselben Zeiten an, markiert im Kalender dieselben Tage und folgt denselben
 Regeln wie das Web. Eine Notiz lässt sich nur im Web hinzufügen, und der Reader zeigt auch Verwaltenden nur die eigenen

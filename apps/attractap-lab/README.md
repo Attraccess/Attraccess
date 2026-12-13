@@ -574,6 +574,15 @@ problem report into one and marks a machine as healthy. Each step is checked on 
 The pictures (`manage-*.png`) show every screen, including the lock screen, whose plain text
 `ui.widgets.get` does not list; `ram-maintenance.json` has the heap marks.
 
+**Documentation and introductions (`test_introductions.py`).** The documentation
+test opens a long document with four pictures again and again
+(`HIL_DOCUMENTATION_ROUNDS`, default 8) and checks the internal heap like the RAM
+tests, and that PSRAM and LVGL's own pool come back (`documentation-memory.json`).
+The API fetches the pictures from the internet (`HIL_PICTURES` names others), as it
+never opens addresses of the lab's own network. The other tests ask for an
+introduction, give one by card, and run a mass introduction with a card and the
+number on the screen while a machine session goes on.
+
 `test_touch_controller_answers` (`test_hardware.py`) checks that the GT911 answers
 its polling (register reads grow, none fail).
 

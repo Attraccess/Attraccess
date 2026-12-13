@@ -38,7 +38,7 @@ are not enabled, nothing changes.
 - A **Manage reservations** page in the sidebar for resource managers (approvals and all bookings).
 - A **Reservations** section in the resource settings and in the system settings (timezone) for administrators.
 - Attractap readers with a display, which show booking notes and ask follow-up questions (see
-  [Reader Display](attractap/reader-ui.md)). On an Attractap Touch with firmware 2.21.0 or newer, members also
+  [Reader Display](attractap/reader-ui.md)). On an Attractap Touch with firmware 2.23.0 or newer, members also
   [book, change and cancel](attractap/using-the-reader.md#reserve-a-machine) there.
 - **Calendar feeds (iCal)** on the user's account page, plus notifications and email links.
 
