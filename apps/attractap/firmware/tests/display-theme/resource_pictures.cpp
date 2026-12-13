@@ -101,6 +101,14 @@ void captureList(Renderer &renderer, bool signedIn, const char *name)
 
 void testResourcePictures(Renderer &renderer)
 {
+    expect(ResourcePicture::initials("Wasserstrahl Schneider") == "WS", "Two words give two letters");
+    expect(ResourcePicture::initials("laser-cutter 2") == "LC", "Hyphens split words, lower case becomes a capital");
+    expect(ResourcePicture::initials("X") == "X", "A single letter");
+    expect(ResourcePicture::initials("  3D Drucker") == "3D", "Leading spaces and digits");
+    expect(ResourcePicture::initials("\xC3\xA4tzmaschine \xC3\x96l") == "\xC3\x84\xC3\x96", "Umlauts are capitals");
+    expect(ResourcePicture::initials("\xF0\x9F\x94\xA7 Tool") == "T", "An emoji is skipped, not drawn as a missing glyph");
+    expect(ResourcePicture::initials("\xC3") == "", "A cut-off sequence gives nothing");
+    expect(ResourcePicture::initials("---") == "" && ResourcePicture::initials(nullptr) == "", "Nothing to show");
     SourceGuard pictures;
     using V = ResourcePicture::Variant;
 

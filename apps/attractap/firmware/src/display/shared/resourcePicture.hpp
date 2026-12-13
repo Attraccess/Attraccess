@@ -79,6 +79,8 @@ namespace ResourcePicture
     inline uint32_t generation() { return source() ? source()->generation() : 0; }
 
     // Up to two letters: the first of the first two words of the name ("Laser cutter" gives "LC", "CNC" gives "C").
+    // Only what the tile's font draws counts (ASCII and Latin-1): a word that starts with an emoji or another script,
+    // or with a cut-off UTF-8 sequence, gives no letter. Lower-case a-z and the Latin-1 letters (ä gives Ä) are capitals.
     inline std::string initials(const char *name)
     {
         std::string result;
@@ -93,11 +95,26 @@ namespace ResourcePicture
             }
             if (!wordStart) continue; // inside a word, or a continuation byte of its first letter
             wordStart = false;
-            const size_t length = *c >= 0xF0 ? 4 : *c >= 0xE0 ? 3 : *c >= 0xC0 ? 2 : 1;
-            std::string letter(reinterpret_cast<const char *>(c), strnlen(reinterpret_cast<const char *>(c), length));
-            if (length == 1 && *c >= 'a' && *c <= 'z') letter[0] = static_cast<char>(*c - 'a' + 'A');
+            std::string letter;
+            if (*c < 0x80)
+            {
+                letter.assign(1, static_cast<char>(*c >= 'a' && *c <= 'z' ? *c - 'a' + 'A' : *c));
+            }
+            else if (*c == 0xC2 || *c == 0xC3)
+            {
+                const unsigned char second = c[1];
+                if ((second & 0xC0) != 0x80) continue; // cut off
+                // U+00E0..U+00FE (without the division sign) are the lower-case twins of U+00C0..U+00DE.
+                const bool lower = *c == 0xC3 && second >= 0xA0 && second <= 0xBE && second != 0xB7;
+                letter.push_back(static_cast<char>(*c));
+                letter.push_back(static_cast<char>(lower ? second - 0x20 : second));
+                ++c;
+            }
+            else
+            {
+                continue; // beyond Latin-1: the font has no glyph for it
+            }
             result += letter;
-            c += letter.size() - 1;
             if (++letters == 2) break;
         }
         return result;
