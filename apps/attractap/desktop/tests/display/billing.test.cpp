@@ -94,6 +94,17 @@ namespace
             screen.showBalance(result);
             shot("balance-no-terminal");
             hasNot("Guthaben aufladen", "Top up balance");
+            has("Mein Guthaben", "My balance");
+            result.balance = "0,40 EUR";
+            result.negative = false;
+            screen.setTitle(FirmwareI18n::Message::InsufficientBalance);
+            screen.showBalance(result);
+            shot("balance-refused-no-terminal");
+            has("Unzureichendes Guthaben", "Insufficient balance");
+            hasNot("Mein Guthaben", "My balance");
+            screen.clear();
+            has("Mein Guthaben", "My balance");
+            result.negative = true;
             result.balance = "-12.345.678.901,23 EUR";
             screen.setUser(longName);
             screen.showBalance(result);

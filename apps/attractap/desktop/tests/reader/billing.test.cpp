@@ -448,9 +448,28 @@ void ReaderWorkflow::testTopUp()
     refuse();
     assert(onScreen(Display::topUpAmountsScreen));
     reply(GET_BALANCE, balanceOf("0,40 EUR", false));
-    assert(onScreen(Display::balanceScreen) && shows("An diesem Leser können Sie nicht aufladen. Bitte wenden Sie sich an die Verwaltung."));
+    const char *noTerminal = "An diesem Leser können Sie nicht aufladen. Bitte wenden Sie sich an die Verwaltung.";
+    assert(onScreen(Display::balanceScreen) && shows(noTerminal));
+    // The title says why the start failed. Who opens the page without a refusal sees its own title, also right after.
+    assert(shows("Unzureichendes Guthaben") && !shows("Mein Guthaben"));
+    display.capture(output, "billing-refused-no-terminal");
     click(LV_SYMBOL_LEFT);
     assert(onScreen(Display::resourceListScreen) && signedIn());
+    click("€");
+    assert(onScreen(Display::balanceScreen) && shows("Mein Guthaben") && !shows("Unzureichendes Guthaben"));
+    reply(GET_BALANCE, balanceOf("0,40 EUR", false));
+    assert(shows(noTerminal) && shows("Mein Guthaben") && !shows("Unzureichendes Guthaben"));
+    click(LV_SYMBOL_LEFT);
+    // A sign-out on the page forgets the reason as well.
+    click("Start");
+    refuse();
+    reply(GET_BALANCE, balanceOf("0,40 EUR", false));
+    assert(shows("Unzureichendes Guthaben"));
+    click("Abmelden");
+    login();
+    click("€");
+    assert(shows("Mein Guthaben") && !shows("Unzureichendes Guthaben"));
+    click(LV_SYMBOL_LEFT);
     // The start stays unanswered: after 25 s the button offers it again, and a late payment is still followed.
     amounts();
     click("20 EUR");

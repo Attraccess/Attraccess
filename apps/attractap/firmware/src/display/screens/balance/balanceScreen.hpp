@@ -32,11 +32,17 @@ public:
     void setUser(const std::string &name) { sessionHeader.setUser(name); }
     void setSessionDeadline(uint32_t deadline) { sessionHeader.setDeadline(deadline); }
 
+    // "My balance", or the reason when a refused start opened this page.
+    void setTitle(FirmwareI18n::Message value);
     void showLoading();
     // A result with an error shows "Not available" and a button to try again.
     void showBalance(const ApiBillingTypes::BalanceResult &result);
     // Forgets the amount: it belongs to the person who signed out.
-    void clear() { showLoading(); }
+    void clear()
+    {
+        setTitle(FirmwareI18n::Message::MyBalance);
+        showLoading();
+    }
 
 private:
     enum class State { Loading, Ready, Failed } state = State::Loading;
@@ -44,7 +50,9 @@ private:
     Callbacks callbacks;
     SessionHeader sessionHeader;
     lv_obj_t *screen = nullptr;
+    lv_obj_t *titleLabel = nullptr;
     lv_obj_t *content = nullptr;
+    FirmwareI18n::Message title = FirmwareI18n::Message::MyBalance;
 
     void build();
 };

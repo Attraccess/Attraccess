@@ -19,13 +19,20 @@ void BalanceScreen::init()
     screen = BillingPage::createScreen();
     sessionHeader.create(screen, [this] { if (callbacks.onLogout) callbacks.onLogout(); },
                          [this] { if (callbacks.onBack) callbacks.onBack(); });
-    FirmwareI18n::setLabel(BillingPage::createLine(screen, 82, &attractap_font_montserrat_latin1_28, DisplayTheme::text()), FirmwareI18n::Message::MyBalance);
+    titleLabel = BillingPage::createLine(screen, 82, &attractap_font_montserrat_latin1_28, DisplayTheme::text());
+    FirmwareI18n::setLabel(titleLabel, title);
     content = lv_obj_create(screen);
     lv_obj_remove_style_all(content);
     lv_obj_remove_flag(content, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_set_size(content, BillingPage::Width, 480 - ContentY - ScreenChrome::Bottom);
     lv_obj_align(content, LV_ALIGN_TOP_LEFT, 0, ContentY - BillingPage::Margin);
     build();
+}
+
+void BalanceScreen::setTitle(FirmwareI18n::Message value)
+{
+    title = value;
+    if (titleLabel) FirmwareI18n::setLabel(titleLabel, title);
 }
 
 void BalanceScreen::showLoading()
@@ -101,6 +108,6 @@ void BalanceScreen::build()
 void BalanceScreen::destroy()
 {
     if (screen) lv_obj_delete(screen);
-    screen = content = nullptr;
+    screen = titleLabel = content = nullptr;
     sessionHeader.detach();
 }

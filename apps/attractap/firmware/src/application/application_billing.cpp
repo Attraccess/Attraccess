@@ -96,6 +96,7 @@ void Application::openBalance() {
   } else if (from == BillingFlow::Page::Prices || from == BillingFlow::Page::Cost) {
     this->billing.balanceReturn = from;
   }
+  Display::balanceScreen.setTitle(Message::MyBalance);
   this->requestBalance();
   this->showBillingPage(BillingFlow::Page::Balance, &Display::balanceScreen);
 }
@@ -123,9 +124,10 @@ void Application::handleBalance(const API::BalanceResult &result) {
   const Text line = Text::format(Message::BalanceLine, {BillingText::amount(result.balance)});
   Display::topUpAmountsScreen.setBalance(line);
   Display::topUpScreen.setBalance(line);
-  // Opened by a refused start, but there is no terminal to pay at: the balance page says so.
-  if (!result.topUpAvailable && !this->billing.sendingAmount)
-    this->showBillingPage(BillingFlow::Page::Balance, &Display::balanceScreen);
+  if (result.topUpAvailable || this->billing.sendingAmount) return;
+  // There is no terminal to pay at: the balance page says so, and why a refused start opened it.
+  Display::balanceScreen.setTitle(this->billing.afterRefusedStart ? Message::InsufficientBalance : Message::MyBalance);
+  this->showBillingPage(BillingFlow::Page::Balance, &Display::balanceScreen);
 }
 
 // Prices and running cost of the selected resource
