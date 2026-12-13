@@ -3,7 +3,7 @@ import { ActionArguments } from './action-arguments';
 import type { DeviceBuilder } from './device-builder';
 import type { Data } from './flows';
 import type { NewAction } from './http-request';
-import { shortText } from './names';
+import { commandWord, shortText } from './names';
 import {
   booleanSetting,
   InvalidSettingError,
@@ -36,6 +36,11 @@ function requiredTopic(data: Data): string {
   return topic;
 }
 
+function actionName(topic: string, payload: string): string {
+  const what = payload.trim() === '' ? 'an empty message' : commandWord(payload);
+  return `Publish ${what === null ? '' : `${what} `}to ${shortText(topic, 100)}`;
+}
+
 export function addMqttAction(device: DeviceBuilder, data: Data, servers: ReadonlySet<number>): NewAction {
   const serverId = serverOf(data, servers);
   const topic = requiredTopic(data);
@@ -59,10 +64,9 @@ export function addMqttAction(device: DeviceBuilder, data: Data, servers: Readon
   const timeoutSeconds = numberSetting(data, 'acknowledgementTimeoutSeconds', { min: 0 }) || null;
   if (args.tooMany) throw invalid(null, 'The node uses too many different expressions');
   const connectionId = device.mqttConnection(serverId);
-  const what = payload.trim() === '' ? 'an empty message' : shortText(payload, 60);
   const key =
     connectionId &&
-    device.action(`Publish ${what} to ${shortText(topic, 100)}`, {
+    device.action(actionName(topic, payload), {
       arguments: args.definitions(),
       request: { ...request, connectionId },
       waitForAnswer: !isDispatch(data),

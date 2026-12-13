@@ -1,4 +1,5 @@
 import { ResourceFlowNodeType, type StoppedFlowRecord } from '@attraccess/application-models';
+import { Flow, ResourceFlowNode } from '@attraccess/database-entities';
 import { flowsOfResource, GLOBAL_FLOWS } from '../../../resources/flows/named-flows.service';
 import { openFlowCanvasDatabase, startToDeviceCanvas, testActor } from './flow-canvas-database.test-fixture';
 import { TypeOrmFlowTriggerStore } from './typeorm-flow-trigger.store';
@@ -36,6 +37,25 @@ describe('stopped flows (PostgreSQL)', () => {
     expect(await db.graph.findStopped(999)).toBeNull();
   });
 
+  it('load without their canvas wherever a flow is loaded', async () => {
+    const flow = await db.flows.findOneByOrFail({ id: db.resourceFlow.id });
+    expect(flow.stopped).toBeUndefined();
+    expect({ ...flow.stoppedInfo, canvas: stopped.canvas }).toEqual(stopped);
+    expect(flow.stoppedInfo).not.toHaveProperty('canvas');
+    expect((await db.flows.findOneByOrFail({ id: db.flow.id })).stoppedInfo).toBeNull();
+
+    await db.graph.replaceCanvas(db.flow.id, startToDeviceCanvas('g'), () => undefined);
+    const node = await db.source
+      .getRepository(ResourceFlowNode)
+      .findOneOrFail({ where: { id: 'g-start' }, relations: { flow: true } });
+    expect(node.flow).toBeInstanceOf(Flow);
+    expect(node.flow?.stopped).toBeUndefined();
+
+    // Saving a flow that was loaded like this leaves the canvas alone.
+    await db.flows.save({ ...flow, name: 'Renamed' });
+    expect(await db.graph.findStopped(db.resourceFlow.id)).toEqual(stopped);
+  });
+
   it('keep their name, switch and repair when only these change', async () => {
     const owner = flowsOfResource(db.resource.id);
     await db.namedFlows.update(owner, db.resourceFlow.id, { name: 'Renamed', enabled: false }, testActor);
@@ -49,6 +69,50 @@ describe('stopped flows (PostgreSQL)', () => {
     expect(saved?.saved.nodes).toHaveLength(2);
     expect(await db.graph.findStopped(db.resourceFlow.id)).toBeNull();
     expect(await db.graph.findStopped(db.flow.id)).toEqual(stopped);
+  });
+
+  describe('in the audit log', () => {
+    const owner = () => flowsOfResource(db.resource.id);
+    const old = {
+      nodes: [
+        {
+          id: 'h',
+          type: 'output.http.sendRequest',
+          position: { x: 0, y: 0 },
+          data: { url: 'http://me:geheim@host/x', headers: { 'X-Key': 'geheim' } },
+        },
+      ],
+      edges: [],
+    };
+    beforeEach(() =>
+      db.flows.update(
+        { id: db.resourceFlow.id },
+        { stopped: { ...stopped, canvas: db.encryption.encrypt(JSON.stringify(old)) } },
+      ),
+    );
+    const recorded = () => {
+      expect(db.audit.record).toHaveBeenCalledTimes(1);
+      const event = db.audit.record.mock.calls[0][0];
+      expect(JSON.stringify(event)).not.toContain('geheim');
+      return event;
+    };
+
+    it('keep what they held when a repair replaces it', async () => {
+      const canvas = { ...startToDeviceCanvas('r'), repairsStoppedFlow: true };
+      await db.namedFlows.saveCanvas(owner(), db.resourceFlow.id, canvas, testActor);
+      expect(recorded()).toMatchObject({
+        action: 'resource_flow.updated',
+        details: { removedNodeCount: 1, 'before.nodeCount': 1, 'after.nodeCount': 2 },
+      });
+      expect(JSON.stringify(recorded())).toContain('output.http.sendRequest');
+    });
+
+    it('keep what they held when they are deleted', async () => {
+      await db.namedFlows.delete(owner(), db.resourceFlow.id, testActor);
+      const event = recorded();
+      expect(event).toMatchObject({ action: 'resource_flow.deleted' });
+      expect(JSON.stringify(event)).toContain('output.http.sendRequest');
+    });
   });
 
   it('stay stopped when the canvas cannot be saved', async () => {

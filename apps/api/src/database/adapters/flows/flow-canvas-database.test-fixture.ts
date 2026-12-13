@@ -1,8 +1,10 @@
 import type { AuditActor } from '../../../audit/recorder/audit-event';
 import { Flow, Resource, ResourceFlowEdge, ResourceFlowNode } from '@attraccess/database-entities';
 import { ResourceFlowNodeType, ResourceType } from '@attraccess/application-models';
+import { ConfigService } from '@nestjs/config';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { DeviceFlowRig } from '../../../devices/testing/device-flow-rig.test-fixture';
+import { EncryptionService } from '../../../encryption/encryption.service';
 import { ResourceFlowSaveDto } from '../../../resources/flows/dto/index';
 import { NamedFlowsService } from '../../../resources/flows/named-flows.service';
 import { ResourceFlowsService } from '../../../resources/flows/resource-flows.service';
@@ -30,13 +32,36 @@ export async function openFlowCanvasDatabase() {
   const graph = new TypeOrmFlowGraphStore(source, unitOfWorkFor(source), audit as never);
   const directory = new TypeOrmFlowResourceDirectory(source);
   const resourceFlows = new ResourceFlowsService(graph, directory, new DeviceFlowRig().schemas);
-  const namedFlows = new NamedFlowsService(graph, resourceFlows, audit as never, directory, new EventEmitter2());
+  const encryption = new EncryptionService(
+    new ConfigService({ app: { AUTH_SESSION_SECRET: 'the secret of the flow tests' } }),
+  );
+  const namedFlows = new NamedFlowsService(
+    graph,
+    resourceFlows,
+    audit as never,
+    directory,
+    new EventEmitter2(),
+    encryption,
+  );
   const resource = await resources.save(resources.create({ name: 'Laser', type: ResourceType.Machine }));
   const flow = await flows.save(flows.create({ name: 'Notify', enabled: true, scope: 'global' }));
   const resourceFlow = await flows.save(
     flows.create({ name: 'Main flow', enabled: true, scope: 'resource', resourceId: resource.id }),
   );
-  return { source, graph, flows, nodes, edges, resource, flow, resourceFlow, resourceFlows, namedFlows, audit };
+  return {
+    source,
+    graph,
+    flows,
+    nodes,
+    edges,
+    resource,
+    flow,
+    resourceFlow,
+    resourceFlows,
+    namedFlows,
+    audit,
+    encryption,
+  };
 }
 
 /** The signed-in user of a canvas save. */

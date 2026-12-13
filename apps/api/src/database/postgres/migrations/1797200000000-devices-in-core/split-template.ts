@@ -31,17 +31,3 @@ export function splitTemplate(source: string): Parts {
   if (!source.includes('{{')) return [{ text: source }];
   return split(parseTemplate(source)) ?? [{ expression: source }];
 }
-
-/** The parts before and from the first place in the fixed text that `pattern` finds; null when there is none. */
-export function splitAt(parts: Parts, pattern: RegExp): { before: Part[]; from: Part[] } | null {
-  for (const [index, part] of parts.entries()) {
-    const at = isText(part) ? part.text.search(pattern) : -1;
-    if (!isText(part) || at < 0) continue;
-    const [head, tail] = [part.text.slice(0, at), part.text.slice(at)];
-    return {
-      before: [...parts.slice(0, index), ...(head === '' ? [] : [{ text: head }])],
-      from: [{ text: tail }, ...parts.slice(index + 1)],
-    };
-  }
-  return null;
-}

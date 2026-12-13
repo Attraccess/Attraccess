@@ -7,7 +7,7 @@ import type {
   CustomDeviceHeader,
   CustomDeviceLogin,
 } from '@attraccess/application-models';
-import { uniqueKey, uniqueName } from './names';
+import { shortText, uniqueKey, uniqueName } from './names';
 
 export type ActionInput = Omit<CustomDeviceActionDefinition, 'key' | 'name'>;
 export type EventInput = Omit<CustomDeviceEventDefinition, 'key' | 'name'>;
@@ -66,7 +66,7 @@ export class DeviceBuilder {
   }
 
   httpConnection(input: HttpConnectionInput): string | null {
-    const host = input.baseUrl.replace(/^https?:\/\//i, '');
+    const host = shortText(input.baseUrl.replace(/^https?:\/\//i, ''), 60);
     return this.connection(JSON.stringify(input), `http_${host}`, (id) => ({ id, kind: 'http', ...input }));
   }
 

@@ -12,6 +12,7 @@ import type { DataSource } from 'typeorm';
 import { EncryptionService } from '../../../encryption/encryption.service';
 import { CustomDeviceRig } from '../../../devices/custom/testing/custom-device-rig.test-fixture';
 import { DeviceFlowRig } from '../../../devices/testing/device-flow-rig.test-fixture';
+import type { ResourceFlowSaveDto } from '../../../resources/flows/dto/index';
 import { flowsOfResource, NamedFlowsService } from '../../../resources/flows/named-flows.service';
 import { FlowDocumentValidatorService } from '../../../resources/flows/repair/flow-document-validator.service';
 import { FlowRepairService } from '../../../resources/flows/repair/flow-repair.service';
@@ -340,7 +341,7 @@ describe('DevicesInCore1797200000000 (persistence)', () => {
       const graph = new TypeOrmFlowGraphStore(source, unitOfWorkFor(source), audit as never);
       const directory = new TypeOrmFlowResourceDirectory(source);
       const rules = new ResourceFlowsService(graph, directory, rig.schemas);
-      const flows = new NamedFlowsService(graph, rules, audit as never, directory, new EventEmitter2());
+      const flows = new NamedFlowsService(graph, rules, audit as never, directory, new EventEmitter2(), encryption);
       const repairs = new FlowRepairService(flows, rules, graph, encryption, rig.registry);
       const validator = new FlowDocumentValidatorService(rules, rig.registry);
       const owner = flowsOfResource(laser);
@@ -398,7 +399,11 @@ describe('DevicesInCore1797200000000 (persistence)', () => {
       expect(await stoppedOf(flowId)).not.toBeNull();
 
       const actor = { id: 1, authenticationMethod: 'session' } as const;
-      await flows.saveCanvas(owner, flowId, validated.canvas as never, actor);
+      const canvas = validated.canvas as never as ResourceFlowSaveDto;
+      // An editor that still shows the flow as it was must not delete the old canvas.
+      await expect(flows.saveCanvas(owner, flowId, canvas, actor)).rejects.toThrow('waits for its repair');
+      expect(await stoppedOf(flowId)).not.toBeNull();
+      await flows.saveCanvas(owner, flowId, { ...canvas, repairsStoppedFlow: true }, actor);
       expect(await stoppedOf(flowId)).toBeNull();
       expect((await nodesOf(flowId)).map(({ id, type }) => [id, type])).toEqual([
         ['in', 'input.button'],

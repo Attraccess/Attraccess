@@ -11,6 +11,7 @@ import {
   withField,
   type Field,
 } from './node-fields';
+import { withWrite } from './node-outputs';
 import type { Problem } from './problems';
 import { isAmbiguous, resolveName, resolveWhole, type Resolved } from './resolve';
 import { applyEdits, BrokenTemplateError } from './template';
@@ -36,6 +37,18 @@ const isMoved = ({ kind }: Place): boolean => kind === 'at' || kind === 'hidden'
 const isPlainText = ({ type }: FlowNode, shapes: readonly Shape[]): boolean =>
   type === BILLING && shapes.every((shape) => placeOf(shape, 'externalReference').kind === 'absent');
 
+/** What the entries of a node find, one after another: templates read what came in, a write changes it for the next. */
+class Writes {
+  constructor(private shapes: readonly Shape[]) {}
+
+  /** The data this field is about. */
+  before({ kind, value }: Field): readonly Shape[] {
+    const { shapes } = this;
+    if (kind === 'write') this.shapes = shapes.map((shape) => withWrite(shape, value));
+    return shapes;
+  }
+}
+
 class Reader {
   readonly found: References = { problems: [], apart: new Map(), taken: new Set(), lostNames: [] };
 
@@ -46,9 +59,10 @@ class Reader {
 
   read(): References {
     const changed = isChanged(this.shapes);
+    const writes = new Writes(this.shapes);
     for (const field of fieldsOf(this.node)) {
       if (field.kind === 'template') this.template(field, changed);
-      else if (changed) this.path(field);
+      else if (changed) this.path(field, writes.before(field));
     }
     if (changed) for (const name of impliedNames(this.node)) this.implied(name);
     return this.found;
@@ -90,20 +104,25 @@ class Reader {
     this.keep(resolved, name);
   }
 
-  private path(field: Field): void {
+  private path(field: Field, shapes: readonly Shape[]): void {
     const root = rootOfPath(field.value);
     if (!root) return;
     if (field.kind === 'write' && !root.nested) {
       this.found.taken.add(root.name);
       return;
     }
-    const resolved = resolveName(this.shapes, root.name);
+    // Hidden data was not written to: every entry of this node writes to the same new place as before.
+    const before = resolveName(this.shapes, root.name);
+    if (field.kind === 'write' && !isAmbiguous(before) && before.place.kind === 'hidden') {
+      this.found.taken.add(root.name);
+      return;
+    }
+    const resolved = resolveName(shapes, root.name);
     if (isAmbiguous(resolved)) return this.problem(field, 'ambiguous_name', { name: root.name, ...resolved });
     const isComparison = field.path[0] === 'comparisonValue';
     if (resolved.place.kind === 'literal' && !isComparison)
       return this.problem(field, 'no_replacement', { name: root.name });
-    if (field.kind === 'write' && resolved.place.kind === 'hidden') this.found.taken.add(root.name);
-    else this.keep(resolved, root.name);
+    this.keep(resolved, root.name);
   }
 
   private implied(name: string): void {
@@ -154,6 +173,7 @@ function rewritePath({ value, kind }: Field, shapes: readonly Shape[], labels: L
 /** The settings of a node that stays, reading and writing the new places. */
 export function rewriteNode(node: FlowNode, shapes: readonly Shape[], labels: Labels): Data {
   if (!isChanged(shapes)) return node.data;
+  const writes = new Writes(shapes);
   return fieldsOf(node).reduce<Data>((data, field) => {
     if (field.kind === 'template') {
       if (isPlainText(node, shapes)) return data;
@@ -163,6 +183,6 @@ export function rewriteNode(node: FlowNode, shapes: readonly Shape[], labels: La
     const resolved = root && resolveName(shapes, root.name);
     if (field.path[0] === 'comparisonValue' && resolved && !isAmbiguous(resolved) && resolved.place.kind === 'literal')
       return { ...data, comparisonValue: resolved.place.text, comparisonValueIsPath: false };
-    return withField(data, field.path, rewritePath(field, shapes, labels));
+    return withField(data, field.path, rewritePath(field, writes.before(field), labels));
   }, node.data);
 }

@@ -3,6 +3,7 @@
 import type { CustomDeviceActionDefinition, CustomDeviceDefinition } from '@attraccess/application-models';
 import { get, set } from 'lodash-es';
 import { compileFlowTemplate } from '../../../../resources/flows/execution/flow-template';
+import { payloadPath } from '../../../../resources/flows/node-executors/payload-path';
 import { oldFailureBehavior } from './old-settings';
 import { COMPANION_ACTIONS, HTTP_SEND, MQTT_SEND, MQTT_WAIT, type Data, type Flow, type FlowNode } from './flows';
 import { fieldName, fieldsOf } from './node-fields';
@@ -51,8 +52,18 @@ function run(
   return notes;
 }
 
+/** How a version reads a path in the data: as it is written, or as the names it stands for. */
+type PathIn = (data: unknown, path: string) => string | string[];
+const asWritten: PathIn = (_data, path) => path;
+
 /** The nodes both versions have. */
-function stay(node: FlowNode, payload: Payload, note: (did: Record<string, unknown>) => void): Continued {
+function stay(
+  node: FlowNode,
+  payload: Payload,
+  note: (did: Record<string, unknown>) => void,
+  pathIn: PathIn,
+): Continued {
+  const read = (path: unknown) => get(payload, pathIn(payload, String(path)), '');
   const fields = Object.fromEntries(
     fieldsOf(node)
       .filter(({ kind }) => kind === 'template')
@@ -60,20 +71,29 @@ function stay(node: FlowNode, payload: Payload, note: (did: Record<string, unkno
   );
   const { data, type } = node;
   if (type === 'processing.if') {
-    const compared = data.comparisonValueIsPath ? get(payload, String(data.comparisonValue), '') : data.comparisonValue;
-    const value = get(payload, String(data.path), '');
+    const compared = data.comparisonValueIsPath ? read(data.comparisonValue) : data.comparisonValue;
+    const value = read(data.path);
     note({ value, compared: String(compared) });
     return [{ handle: String(value) === String(compared) ? 'output-true' : 'output-false', payload }];
   }
-  if (type !== 'processing.set-payload') {
-    note(fields);
-    return [{ handle: 'output', payload }];
+  if (type === 'processing.set-payload') {
+    const entries = (data.entries as { key: string; value: string }[]).map(
+      ({ key, value }) => [key, render(value, payload)] as const,
+    );
+    note(Object.fromEntries(entries.map(([, text], index) => [index, text])));
+    return [{ handle: 'output', payload: written(payload, entries, pathIn) }];
   }
-  const entries = data.entries as { key: string; value: string }[];
-  note(Object.fromEntries(entries.map(({ value }, index) => [index, render(value, payload)])));
+  note(fields);
+  if (type !== 'processing.variables.get') return [{ handle: 'output', payload }];
+  const variables = data.variables as { key: string; payloadPath: string }[];
+  const values = variables.map((item) => [item.payloadPath, `stored ${render(item.key, payload)}`] as const);
+  return [{ handle: 'output', payload: written(payload, values, pathIn) }];
+}
+
+function written(payload: Payload, entries: readonly (readonly [path: string, text: string])[], pathIn: PathIn): Data {
   const next = isRecord(payload) ? structuredClone(payload) : {};
-  for (const { key, value } of entries) set(next, key, render(value, payload));
-  return [{ handle: 'output', payload: next }];
+  for (const [path, text] of entries) set(next, pathIn(next, path), text);
+  return next;
 }
 
 const failed = (payload: Payload, failureBehavior: string | null): Continued => {
@@ -104,7 +124,7 @@ export function runOld(flow: Flow, start: { node: string; payload: Payload }, an
     if (type === MQTT_WAIT) return on(answer);
     if (type in COMPANION_ACTIONS)
       return [{ handle: 'output', payload: { ...(payload as object), companion: answer } }];
-    return stay(node, payload, note);
+    return stay(node, payload, note, asWritten);
   });
 }
 
@@ -153,7 +173,7 @@ export function runNew(
       return [{ handle, payload: { ...base, ...result(null), flowError } }];
     };
     if (type === 'processing.device.wait') return on(answer);
-    if (type !== 'output.device.control') return stay(node, payload, note);
+    if (type !== 'output.device.control') return stay(node, payload, note, payloadPath);
     if (data.provider === 'companion') return [{ handle: 'output', payload: { ...base, ...result(answer) } }];
     const args = Object.fromEntries(
       Object.entries(data).flatMap(([key, value]) =>

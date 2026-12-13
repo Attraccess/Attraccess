@@ -2,9 +2,9 @@
 import type { StoppedFlowRecord } from '@attraccess/application-models';
 import { Logger } from '@nestjs/common';
 import type { QueryRunner } from 'typeorm';
-import { EncryptionService } from '../../../../encryption/encryption.service';
 import type { Conversion, FlowResult, World } from './convert-flows';
 import type { Encrypt } from './device-builder';
+import { encryptorFor } from './encrypt';
 import { LINK_IN, type Flow, type FlowEdge, type FlowNode } from './flows';
 import { deviceNodesOf } from './stopped-device-nodes';
 
@@ -51,15 +51,15 @@ export async function readWorld(runner: QueryRunner): Promise<World> {
 
 /** Asks for the key only when there is something to encrypt. */
 export function lazyEncrypt(secret: string | undefined): Encrypt {
-  let encryptor: ReturnType<typeof EncryptionService.createWithSecret> | undefined;
+  let encrypt: Encrypt | undefined;
   return (value) => {
-    if (!encryptor && !secret) {
+    if (!secret) {
       throw new Error(
         'AUTH_SESSION_SECRET is missing. This update encrypts login data of flows with it; set the value the server runs with and start again.',
       );
     }
-    encryptor ??= EncryptionService.createWithSecret(secret ?? '');
-    return encryptor.encrypt(value);
+    encrypt ??= encryptorFor(secret);
+    return encrypt(value);
   };
 }
 

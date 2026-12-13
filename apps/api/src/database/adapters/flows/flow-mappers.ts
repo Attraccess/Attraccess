@@ -11,7 +11,6 @@ import type {
   FlowRecord,
   FlowResourceRecord,
   FlowVariableRecord,
-  StoppedFlowRecord,
   StoppedFlowSummary,
 } from '@attraccess/application-models';
 
@@ -38,7 +37,7 @@ export const toEdgeRecord = (edge: ResourceFlowEdge): FlowEdgeRecord => ({
   flowId: edge.flowId,
 });
 
-const toSummary = (stopped: StoppedFlowRecord | null | undefined): StoppedFlowSummary | null =>
+const toSummary = (stopped: Flow['stoppedInfo'] | undefined): StoppedFlowSummary | null =>
   stopped ? { stoppedAt: stopped.stoppedAt, problemCount: stopped.problems.length } : null;
 
 export const toFlowRecord = (flow: Flow): FlowRecord => ({
@@ -48,7 +47,7 @@ export const toFlowRecord = (flow: Flow): FlowRecord => ({
   enabled: flow.enabled,
   scope: flow.scope,
   resourceId: flow.resourceId,
-  stopped: toSummary(flow.stopped),
+  stopped: toSummary(flow.stoppedInfo),
   createdAt: flow.createdAt,
   updatedAt: flow.updatedAt,
 });

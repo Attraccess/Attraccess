@@ -145,7 +145,7 @@ export class TypeOrmFlowTriggerStore implements FlowTriggerStore {
       .find({ where: { ...where, stopped: Not(IsNull()) }, order: { id: 'ASC' } });
     const isMeant = ({ nodeId, name }: { nodeId: string; name: string }) =>
       'flowId' in target ? nodeId === target.nodeId : name.trim() === target.name;
-    return flows.filter((flow) => flow.stopped?.receivers.some(isMeant)).map((flow) => flow.name);
+    return flows.filter((flow) => flow.stoppedInfo?.receivers.some(isMeant)).map((flow) => flow.name);
   }
 
   async findButton(resourceId: number, buttonId: string): Promise<FlowNodeRecord | null> {

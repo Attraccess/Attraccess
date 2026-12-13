@@ -96,12 +96,18 @@ describe('TypeOrmDeviceFlowLookup (PostgreSQL)', () => {
       }),
     );
     const query = { provider: 'companion', deviceId: '7' };
+    const logged = jest.spyOn(source.logger, 'logQuery');
     expect((await lookup.findDeviceNodes(query)).at(-1)).toMatchObject({
       id: 'old',
       type: control,
       data,
       flow: { id, name: 'Night', stopped: true, resourceName: 'Laser' },
     });
+    // The old canvas can be large, so it stays in the database.
+    const sql = logged.mock.calls.map(([query]) => query).filter((query) => query.includes('"stopped"'));
+    expect(sql).not.toHaveLength(0);
+    for (const query of sql) expect(query).not.toMatch(/"stopped"(?! (->|IS NOT NULL|- 'canvas'))/);
+    logged.mockRestore();
     expect(await ids({ resourceId: laserId })).toContain('old');
     expect(await ids({ provider: 'companion', deviceId: '8' })).toEqual(['drill']);
 

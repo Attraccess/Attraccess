@@ -120,13 +120,14 @@ function companionOutputs(shape: Shape, producer: string): Output[] {
 type Entry = { key?: unknown; payloadPath?: unknown };
 export const listOf = (value: unknown): Entry[] => (Array.isArray(value) ? value.filter((entry) => entry) : []);
 
-function withWrites(shape: Shape, keys: readonly unknown[]): Shape {
-  return keys.reduce<Shape>((next, key) => {
-    const [root, ...rest] = toPath(String(key ?? ''));
-    if (root === undefined) return next;
-    return rest.length === 0 ? withRootName(next, root) : withNestedValue(next, root);
-  }, shape);
+/** A node wrote a value to one place. The next write of the same node finds the data like this. */
+export function withWrite(shape: Shape, key: unknown): Shape {
+  const [root, ...rest] = toPath(String(key ?? ''));
+  if (root === undefined) return shape;
+  return rest.length === 0 ? withRootName(shape, root) : withNestedValue(shape, root);
 }
+
+const withWrites = (shape: Shape, keys: readonly unknown[]): Shape => keys.reduce<Shape>(withWrite, shape);
 
 export function outputsOf(node: FlowNode, shape: Shape, producer: string): Output[] | null {
   const { type, data } = node;

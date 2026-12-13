@@ -115,7 +115,7 @@ export class TypeOrmFlowGraphStore implements FlowGraphStore {
       order: { id: 'ASC' },
     });
     return flows.flatMap((flow) =>
-      (flow.stopped?.receivers ?? []).map(({ nodeId, name }) => ({
+      (flow.stoppedInfo?.receivers ?? []).map(({ nodeId, name }) => ({
         nodeId,
         nodeType: ResourceFlowNodeType.LINK_IN,
         receiverName: name.trim(),
@@ -205,7 +205,10 @@ export class TypeOrmFlowGraphStore implements FlowGraphStore {
       // Two saves of one canvas must not interleave their delete and insert (the second delete cannot see the first
       // save's new rows), so they queue on an advisory lock of the flow until the first transaction ends.
       await manager.query('SELECT pg_advisory_xact_lock($1, $2)', [FLOW_CANVAS_LOCK, flowId]);
-      const flow = await manager.findOne(Flow, { where: { id: flowId }, select: { id: true, resourceId: true } });
+      const flow = await manager.findOne(Flow, {
+        where: { id: flowId },
+        select: { id: true, resourceId: true, stopped: true },
+      });
       if (!flow) return null;
       const previous = await this.loadCanvasWith(manager, flowId);
 
@@ -241,7 +244,7 @@ export class TypeOrmFlowGraphStore implements FlowGraphStore {
       // The saved canvas takes the place of one that waited for its repair.
       await manager.update(Flow, { id: flowId, stopped: Not(IsNull()) }, { stopped: null });
 
-      const event = audit(previous);
+      const event = audit(previous, flow.stopped);
       if (event) await this.audit.record(event, scope);
 
       return { previous, saved: { nodes: savedNodes.map(toNodeRecord), edges: savedEdges.map(toEdgeRecord) } };
@@ -271,9 +274,13 @@ export class TypeOrmFlowGraphStore implements FlowGraphStore {
     return flow ? toFlowRecord(flow) : null;
   }
 
-  async findStopped(flowId: number): Promise<StoppedFlowRecord | null> {
-    const flow = await this.flows.findOne({ where: { id: flowId }, select: { id: true, stopped: true } });
+  private async findStoppedWith(manager: EntityManager, flowId: number): Promise<StoppedFlowRecord | null> {
+    const flow = await manager.findOne(Flow, { where: { id: flowId }, select: { id: true, stopped: true } });
     return flow?.stopped ?? null;
+  }
+
+  findStopped(flowId: number): Promise<StoppedFlowRecord | null> {
+    return this.findStoppedWith(this.dataSource.manager, flowId);
   }
 
   async createFlow(draft: FlowDraft, owner: FlowOwnerRef): Promise<FlowRecord> {
@@ -289,14 +296,18 @@ export class TypeOrmFlowGraphStore implements FlowGraphStore {
     return toFlowRecord(await this.flows.save(entity));
   }
 
-  deleteFlow(flowId: number, audit: (canvas: FlowCanvas) => AuditEvent): Promise<boolean> {
+  deleteFlow(
+    flowId: number,
+    audit: (canvas: FlowCanvas, stopped: StoppedFlowRecord | null) => AuditEvent,
+  ): Promise<boolean> {
     return this.unitOfWork.run(async (scope) => {
       const manager = this.unitOfWork.handleOf(scope);
       const canvas = await this.loadCanvasWith(manager, flowId);
+      const stopped = await this.findStoppedWith(manager, flowId);
       const deleted = await manager.delete(Flow, { id: flowId });
       // A concurrent delete got there first and recorded it.
       if (!deleted.affected) return false;
-      await this.audit.record(audit(canvas), scope);
+      await this.audit.record(audit(canvas, stopped), scope);
       return true;
     });
   }

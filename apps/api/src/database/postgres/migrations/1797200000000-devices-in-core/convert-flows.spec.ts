@@ -1,5 +1,6 @@
 import { convert, convertOne, edges, flow, node, problemsOf } from './flow-builder.test-fixture';
 import type { Data, FlowNode } from './flows';
+import { redactFlowData } from '../../../../resources/flows/flow-audit';
 
 const http = (id: string, data: Data = {}): FlowNode =>
   node(id, 'output.http.sendRequest', {
@@ -69,11 +70,11 @@ describe('devices', () => {
     expect(definition.actions.map(({ name }) => name)).toEqual([
       'Publish ON to workshop/laser/power',
       'Publish ON to workshop/laser/power 2',
-      'Publish {payload.value} to a/b',
+      'Publish to a/b',
       'POST 10.0.0.5/notify',
     ]);
     expect(definition.actions[2]).toMatchObject({
-      key: 'Publish_payload_value_to_a_b',
+      key: 'Publish_to_a_b',
       arguments: [{ key: 'payload_value', name: 'payload.value', type: 'text', required: true }],
       request: { payload: '{{args.payload_value}}' },
     });
@@ -90,6 +91,38 @@ describe('devices', () => {
     ]);
     expect(data('a').action).toBe(data('b').action);
     expect(data('d').arg_payload_value).toBe('{{device.data.payload.value}}');
+  });
+
+  it('get names and keys without a login, while the same is sent', () => {
+    const token = '123456:AAHdqTcvCH1vGWJxfSeofSAs0K5PALDsaw';
+    const { definition } = convertOne([
+      started,
+      send('a', { topic: 'door/set', payload: '{"password":"hunter2"}' }),
+      send('b', { topic: 'door/set', payload: '{"password":"other"}' }),
+      send('c', { topic: `${token}/set`, payload: 'unlock' }),
+      waitFor('w', { topic: `${token}/state` }),
+      http('h', { url: `https://api.telegram.org/bot${token}/sendMessage?chat_id=hunter2` }),
+      http('i', { url: `https://${token.slice(7)}.example.com/x`, body: '{{mapValue id "{\\"1\\":\\"hunter2\\"}"}}' }),
+    ]);
+    const { actions, events, connections } = definition;
+
+    expect(actions.map(({ key, name }) => [key, name])).toEqual([
+      ['Publish_to_door_set', 'Publish to door/set'],
+      ['Publish_to_door_set_2', 'Publish to door/set 2'],
+      ['Publish_unlock_to_set', 'Publish unlock to …/set'],
+      ['POST_api_telegram_org_sendMessage', 'POST api.telegram.org/…/sendMessage'],
+      ['POST_example_com_x', 'POST ….example.com/x'],
+    ]);
+    expect(events).toMatchObject([{ key: 'Message_on_state', name: 'Message on …/state' }]);
+    expect(connections.map(({ id }) => id)).toEqual(['mqtt_1', 'http_api_telegram_org', 'http_example_com']);
+    expect(actions[4].arguments).toMatchObject([{ key: 'mapValue_id', name: 'mapValue id …' }]);
+    expect(actions.map(({ request }) => (request.kind === 'mqtt' ? request.payload : request.path))).toEqual([
+      '{"password":"hunter2"}',
+      '{"password":"other"}',
+      'unlock',
+      `/bot${token}/sendMessage?chat_id=hunter2`,
+      '/x',
+    ]);
   });
 });
 
@@ -269,6 +302,13 @@ describe('login data', () => {
       { name: 'Authorization', value: 'Bearer {{args.id}}', secret: false },
       { name: 'X-Key', value: 'abc{{args.id}}', secret: true },
     ]);
+  });
+
+  it('names the setting of a login inside an expression after the header, which the audit log masks', () => {
+    const value = '{{mapValue id "{\\"1\\":\\"Bearer geheim\\"}"}}';
+    const { data } = convertOne([started, http('h', { headers: { Authorization: value, 'X-Map': value } })]);
+    expect(data('h')).toMatchObject({ arg_Authorization: value });
+    expect(JSON.stringify(redactFlowData(data('h')))).not.toContain('geheim');
   });
 });
 
@@ -497,6 +537,41 @@ describe('special readers', () => {
       { scope: 'flow', key: '{{device.data.topic}}', payloadPath: 'device.data[payload].c' },
     ]);
     expect(saidBy(data('s'))).toBe('{{device.data.payload.a}} {{b}}');
+  });
+
+  it('writes into data an entry before it just made', () => {
+    const entries = [
+      { key: 'a.b', value: '1' },
+      { key: 'a', value: '{{a}}' },
+      { key: 'a.b', value: '{{a.b}}' },
+    ];
+    const { data } = convertOne([
+      message(),
+      http('h'),
+      node('set', 'processing.set-payload', { entries }),
+      node('get', 'processing.variables.get', {
+        variables: ['c', 'c.d'].map((payloadPath) => ({ scope: 'flow', key: 'k', payloadPath })),
+      }),
+      say('s', '{{a.b}} {{c.d}}'),
+    ]);
+    expect(data('set').entries).toEqual([
+      { key: 'device.data.a.b', value: '1' },
+      { key: 'a', value: '{{device.data.a}}' },
+      { key: 'a.b', value: '{{device.data.a.b}}' },
+    ]);
+    expect(data('get').variables).toMatchObject([{ payloadPath: 'c' }, { payloadPath: 'c.d' }]);
+    expect(saidBy(data('s'))).toBe('{{a.b}} {{c.d}}');
+  });
+
+  it('writes several entries into a name that is hidden behind a message', () => {
+    const entries = ['order.state', 'order.user'].map((key) => ({ key, value: '1' }));
+    const { data } = convertOne([
+      node('start', 'input.button'),
+      node('first', 'processing.set-payload', { entries: [{ key: 'order.id', value: '1' }] }),
+      waitFor('w'),
+      node('set', 'processing.set-payload', { entries }),
+    ]);
+    expect(data('set').entries).toEqual(entries);
   });
 
   it('leaves flows without converted nodes as they are, even broken ones', () => {

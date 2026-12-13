@@ -136,9 +136,7 @@ const loginHeader = (login: CustomDeviceLogin): CustomDeviceHeader[] => {
 
 const actionName = (method: string, data: Data): string => {
   const address = textSetting(data, 'url').trim().replace(USER_INFO, '$1');
-  const place = shortText(address, 400)
-    .replace(/^https?:\/\//i, '')
-    .replace(/[?#].*$/, '');
+  const place = shortText(address.replace(/^https?:\/\//i, ''), 400).replace(/[?#].*$/, '');
   return cut(`${shortText(method, 20)} ${place}`, 120);
 };
 
@@ -163,7 +161,7 @@ export function addHttpAction(device: DeviceBuilder, data: Data): NewAction {
       ...own,
       ...open.map((header) => ({
         name: header.name,
-        value: args.fill(header.value, header.name),
+        value: args.fill(header.value, header.name, isSecretHeader(header.name)),
         secret: hasFixedSecret(header),
       })),
     ],

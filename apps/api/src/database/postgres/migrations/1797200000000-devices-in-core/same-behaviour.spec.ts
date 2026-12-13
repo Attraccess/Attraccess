@@ -115,6 +115,30 @@ describe('the same text before and after the update', () => {
   });
 });
 
+describe('the same branch before and after the update', () => {
+  it.each([
+    ['ENERGY.Power', '5'],
+    ['1-0:1.8.0', '1234.5'],
+    ['["1-0:1.8.0"]', '1234.5'],
+    ['ENERGY.Total', ''],
+    // Both exist: the field with the dot in its name counts.
+    ['a.b', '2'],
+  ])('for the field %s of an answer', (path, value) => {
+    const nodes = [
+      node('start', 'input.button'),
+      http('call'),
+      node('if', 'processing.if', { path, comparisonOperator: '=', comparisonValue: value }),
+    ];
+    const answers = { call: { data: { 'ENERGY.Power': 5, '1-0:1.8.0': 1234.5, a: { b: 1 }, 'a.b': 2 } } };
+    const begin = { node: 'start', payload: { usageId: 1 } };
+    const { flow: converted, definition } = convertOne(nodes);
+
+    const notes = runNew(converted, definition, begin, answers);
+    expect(notes).toEqual(runOld(flow(nodes), begin, answers));
+    expect(String(notes.at(-1)?.did.value)).toBe(value);
+  });
+});
+
 const newStart = (trigger: FlowNode, payload: object): object =>
   trigger.type === 'input.device.event' ? { [String(trigger.data.label)]: { data: payload } } : payload;
 
@@ -140,6 +164,10 @@ describe('random flows', () => {
     'x',
     'missing',
   ];
+  /** Places in the data; a template cannot name those with dots in a name. */
+  const PATHS = [...WORDS, 'ENERGY.Power', '1-0:1.8.0', '["1-0:1.8.0"]'];
+  // Not `ENERGY` as a whole: an answer with a field `ENERGY.Power` still had it after that, which nobody can tell before.
+  const KEYS = ['x', 'x.y', 'v', 'v.z', 'payload.v', 'ENERGY.Power', '1-0:1.8.0'];
   const BEHAVIORS = ['fail-flow', 'failure-output', 'log-and-continue'];
 
   function randomFlow(random: (below: number) => number): Flow {
@@ -151,6 +179,7 @@ describe('random flows', () => {
         `{{#if ${pick(WORDS)}}}{{${pick(WORDS)}}}{{/if}}`,
       ]);
     const failureBehavior = () => pick(BEHAVIORS);
+    const keys = () => Array.from({ length: 1 + random(3) }, () => pick(KEYS));
     const create = [
       (id: string) => http(id, { body: template(), failureBehavior: failureBehavior() }),
       (id: string) =>
@@ -171,13 +200,17 @@ describe('random flows', () => {
       (id: string) => say(id, template()),
       (id: string) =>
         node(id, 'processing.set-payload', {
-          entries: [{ key: pick(['x', 'x.y', 'v', 'payload.v']), value: template() }],
+          entries: keys().map((key) => ({ key, value: template() })),
+        }),
+      (id: string) =>
+        node(id, 'processing.variables.get', {
+          variables: keys().map((payloadPath) => ({ scope: 'flow', key: template(), payloadPath })),
         }),
       (id: string) =>
         node(id, 'processing.if', {
-          path: pick(WORDS),
+          path: pick(PATHS),
           comparisonOperator: '=',
-          comparisonValue: pick(['1', 'v', 'x']),
+          comparisonValue: pick(['1', 'v', 'x', 'ENERGY.Power']),
           comparisonValueIsPath: random(2) === 1,
         }),
     ];
@@ -205,7 +238,9 @@ describe('random flows', () => {
   }
 
   const answerOf = ({ type }: FlowNode, id: string) => {
-    if (type === HTTP) return { v: `answer ${id}`, x: { y: `y ${id}` }, topic: `topic ${id}`, user: `user ${id}` };
+    const meter = { 'ENERGY.Power': `power ${id}`, '1-0:1.8.0': `reading ${id}` };
+    if (type === HTTP)
+      return { v: `answer ${id}`, x: { y: `y ${id}` }, topic: `topic ${id}`, user: `user ${id}`, ...meter };
     return type.startsWith('output.companion')
       ? { delivered: true }
       : { topic: `t ${id}`, payload: { v: `message ${id}` } };

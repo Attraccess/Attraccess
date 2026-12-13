@@ -1,7 +1,8 @@
+import type { StoppedDeviceNode } from '@attraccess/application-models';
 import { Flow, ResourceFlowNode } from '@attraccess/database-entities';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { IsNull, Not, type Repository } from 'typeorm';
+import type { Repository } from 'typeorm';
 import { DEVICE_NODE_TYPES } from '../../../devices/flow/device-node-kind';
 import type { DeviceFlowLookup, SavedDeviceNode } from '../../../devices/directory/device-flow-lookup.port';
 
@@ -50,17 +51,23 @@ export class TypeOrmDeviceFlowLookup implements DeviceFlowLookup {
     }));
   }
 
-  /** The rows of their nodes are gone; the flow still knows what it uses. */
+  /** The rows of their nodes are gone; the flow still knows what it uses. Its old canvas is large and stays out. */
   private async nodesOfStoppedFlows({ provider, deviceId, resourceId }: Query): Promise<SavedDeviceNode[]> {
-    const flows = await this.flows.find({
-      where: { stopped: Not(IsNull()), ...(resourceId === undefined ? {} : { resourceId }) },
-      relations: { resource: true },
-    });
-    const isAsked = (data: Record<string, unknown>) =>
+    const query = this.flows
+      .createQueryBuilder('flow')
+      .leftJoin('flow.resource', 'resource')
+      .select(['flow.id', 'flow.name', 'flow.enabled', 'flow.scope', 'flow.resourceId'])
+      .addSelect(['resource.id', 'resource.name'])
+      .addSelect(`flow.stopped -> 'deviceNodes'`, 'deviceNodes')
+      .where('flow.stopped IS NOT NULL')
+      .orderBy('flow.id', 'ASC');
+    if (resourceId !== undefined) query.andWhere('flow.resourceId = :resourceId', { resourceId });
+    const { entities, raw } = await query.getRawAndEntities<{ deviceNodes: StoppedDeviceNode[] | null }>();
+    const isAsked = ({ data }: StoppedDeviceNode) =>
       (provider === undefined || data.provider === provider) && (deviceId === undefined || data.deviceId === deviceId);
-    return flows.flatMap((flow) =>
-      (flow.stopped?.deviceNodes ?? [])
-        .filter(({ data }) => isAsked(data))
+    return entities.flatMap((flow, index) =>
+      (raw[index].deviceNodes ?? [])
+        .filter(isAsked)
         .map(({ nodeId, type, data }) => ({ id: nodeId, type, data, flow: flowOf(flow, true) })),
     );
   }
