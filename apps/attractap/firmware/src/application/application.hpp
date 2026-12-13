@@ -193,6 +193,7 @@ private:
     // The list on hand was sent for the signed-in card holder.
     bool listIsPersonal() const;
     const API::SessionElsewhere *sessionElsewhere(uint32_t usageId) const;
+    const API::SessionElsewhere *sessionElsewhereOn(uint32_t resourceId) const;
     bool rememberOtherSession(uint32_t usageId);
     void confirmStopElsewhere(uint32_t usageId);
     void confirmEndOther(const std::string &person, const std::string &machine, std::function<void()> end);

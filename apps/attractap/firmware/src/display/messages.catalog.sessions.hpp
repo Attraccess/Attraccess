@@ -16,6 +16,8 @@ inline constexpr Entry sessionsCatalog[] = {
     // {0}: the local clock time ("09:00"); {1}: how long.
     {Message::ElsewhereSince, "Seit {0} · {1}", "Since {0} · {1}"},
     {Message::StopsAutomaticallyAt, "Stoppt automatisch um {0}", "Stops automatically at {0}"},
+    // The stop is on another day. {0}: the day and the time ("14.12., 10:59").
+    {Message::StopsAutomaticallyOn, "Stoppt automatisch {0}", "Stops automatically {0}"},
     {Message::ElsewhereMore, "+{0} weitere", "+{0} more"},
     {Message::ElsewhereNone, "Keine laufenden Sitzungen mehr an anderen Maschinen", "No more running sessions on other machines"},
     {Message::ElsewhereEndTitle, "Sitzung an \"{0}\" beenden?", "End the session on \"{0}\"?"},
@@ -51,6 +53,9 @@ inline constexpr Entry sessionsCatalog[] = {
     {Message::OtherSessionsNone, "Keine anderen Sitzungen", "No other sessions"},
     // {0}: minutes ("11 min"); {1}: the local clock time ("16:37").
     {Message::OtherStopsIn, "Stoppt in {0} ({1})", "Stops in {0} ({1})"},
+    // {0}: another day and the time ("14.12., 16:37").
+    {Message::OtherStopsOn, "Stoppt {0}", "Stops {0}"},
+    // {0}: the clock time, or the day when it is another one.
     {Message::OtherStopsAtMaximum, "Stoppt {0} (Maximum)", "Stops {0} (maximum)"},
     {Message::OtherNoAutoEnd, "Kein automatischer Stopp", "No automatic stop"},
     {Message::OtherExtendedUntil, "Verlängert bis {0}", "Extended until {0}"},

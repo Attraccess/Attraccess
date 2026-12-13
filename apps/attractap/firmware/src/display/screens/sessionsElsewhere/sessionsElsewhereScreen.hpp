@@ -11,6 +11,7 @@ public:
     // Soonest stop first, as the server sends them; `total` also counts those beyond the listed ones.
     void setSessions(const std::vector<API::SessionElsewhere> &sessions, uint16_t total);
     void setStopCallback(std::function<void(uint32_t usageId)> callback) { onStop = std::move(callback); }
+    void destroy() override;
 
 protected:
     void buildTop(lv_obj_t *parent) override;

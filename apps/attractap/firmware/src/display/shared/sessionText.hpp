@@ -8,6 +8,7 @@
 #include "../screens/IScreen.hpp"
 #include "../theme.hpp"
 #include "durationText.hpp"
+#include "maintenanceText.hpp"
 #include "sessionOccupancy.hpp"
 
 // Texts about running sessions with a supplied name in them: lists, notices and warnings share the fitting rule.
@@ -21,6 +22,16 @@ namespace SessionText
     inline FirmwareI18n::Text clock(const SessionDeadline &deadline)
     {
         return FirmwareI18n::Text::literal(deadline.clock()) /* i18n-data: Supplied clock time; the enclosing UI message owns its caption. */;
+    }
+
+    // The day of a stop ("14.12."), and the day with the time: what a clock time alone would hide.
+    inline FirmwareI18n::Text day(const SessionDeadline &deadline)
+    {
+        return MaintenanceText::date({deadline.epoch, deadline.utcOffsetMinutes}, FirmwareI18n::Message::NarrowDate);
+    }
+    inline FirmwareI18n::Text dayAndClock(const SessionDeadline &deadline)
+    {
+        return FirmwareI18n::Text::format(FirmwareI18n::Message::DayAndTime, {day(deadline), clock(deadline)});
     }
 
     // `make(name)` as one line. A name that is too long is cut (whole characters, then "...") so the rest of the

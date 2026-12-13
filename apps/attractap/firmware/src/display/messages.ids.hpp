@@ -329,12 +329,12 @@ enum class Message {
     LoadingReports, CouldNotBeLoaded, ReportsNotLoaded, AlreadyDone, SomebodyHandledReport, MarkAsHealthy, FaultFixedQuestion,
     LastReported, FaultCheckFirstThenFree, FaultCheckFirst, FaultIsFixed, RemovingFault, FaultRemoved, OneMoreFault,
     MoreFaults, FaultNoLongerReported,
-    ElsewhereRunning, ElsewhereCount, ElsewhereStopsIn, ElsewhereTitle, ElsewhereSince, StopsAutomaticallyAt, ElsewhereMore,
+    ElsewhereRunning, ElsewhereCount, ElsewhereStopsIn, ElsewhereTitle, ElsewhereSince, StopsAutomaticallyAt, StopsAutomaticallyOn, ElsewhereMore,
     ElsewhereNone, ElsewhereEndTitle, ElsewhereEndHint, EndNow, MachineIsBusy,
     RowStopsIn, RowSharedStopsIn, StopsAutomaticallyInFull, StopsAutomaticallyIn, SeveralStopAutomatically, AtClock,
     AtClockBy, MachineOf, TapCardToExtend, TapCard, CannotExtendMaximum, HideWarning,
     EndOtherTitle, EndOtherHint,
-    OtherTileCount, OtherTileOne, OtherTileNone, OtherTileStopsIn, OtherSessionsTitle, OtherSessionsNone, OtherStopsIn, OtherStopsAtMaximum, OtherNoAutoEnd, OtherExtendedUntil,
+    OtherTileCount, OtherTileOne, OtherTileNone, OtherTileStopsIn, OtherSessionsTitle, OtherSessionsNone, OtherStopsIn, OtherStopsOn, OtherStopsAtMaximum, OtherNoAutoEnd, OtherExtendedUntil,
     OtherAlreadyEnded, NoConnectionTryAgain, OtherSessionsNotAllowed,
     Count
 };

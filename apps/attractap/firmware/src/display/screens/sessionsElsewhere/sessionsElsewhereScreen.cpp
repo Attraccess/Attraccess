@@ -1,13 +1,21 @@
 #include "sessionsElsewhereScreen.hpp"
 
+#include <algorithm>
+#include <cstring>
+
 #include "../../../platform.hpp"
 #include "../../shared/screenChrome.hpp"
 #include "../../shared/sessionText.hpp"
 
 void SessionsElsewhereScreen::setSessions(const std::vector<API::SessionElsewhere> &value, uint16_t count)
 {
+    const uint16_t all = std::max<uint16_t>(count, value.size());
+    // A list comes every few seconds: building the same rows again would swallow a tap that has begun.
+    const bool same = all == total && std::equal(sessions.begin(), sessions.end(), value.begin(), value.end(),
+        [](const API::SessionElsewhere &a, const API::SessionElsewhere &b) { return a.id == b.id && !strcmp(a.resourceName, b.resourceName); });
     sessions = value;
-    total = std::max<uint16_t>(count, value.size());
+    total = all;
+    if (same) return refreshRows();
     lines.clear();
     rebuildRows();
 }
@@ -46,7 +54,9 @@ void SessionsElsewhereScreen::refreshRows()
             // Without a clock time (an unknown stop) the minutes left say the same.
             const bool due = deadline.isDue(now);
             showSecondLine(lines[i],
-                           deadline.epoch ? FirmwareI18n::Text::format(FirmwareI18n::Message::StopsAutomaticallyAt, {SessionText::clock(deadline)})
+                           deadline.stopsOnAnotherDay(now) && !due
+                                          ? FirmwareI18n::Text::format(FirmwareI18n::Message::StopsAutomaticallyOn, {SessionText::dayAndClock(deadline)})
+                           : deadline.epoch ? FirmwareI18n::Text::format(FirmwareI18n::Message::StopsAutomaticallyAt, {SessionText::clock(deadline)})
                                           : FirmwareI18n::Text::format(FirmwareI18n::Message::AutoEndLine, {DurationText::minutes(deadline.remainingMinutes(now))}),
                            due ? DisplayTheme::warning() : DisplayTheme::muted());
             continue;
@@ -63,4 +73,10 @@ void SessionsElsewhereScreen::refreshRows()
 void SessionsElsewhereScreen::onAction(uint32_t usageId, Action)
 {
     if (onStop) onStop(usageId);
+}
+
+void SessionsElsewhereScreen::destroy()
+{
+    SessionPage::destroy();
+    lines.clear();
 }

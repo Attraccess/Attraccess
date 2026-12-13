@@ -201,7 +201,7 @@ void Application::beginSessionSummary(const API::ActionResult &result) {
     // The page must not show the ended session until the next list comes.
     auto &elsewhere = this->resourceList.sessionsElsewhere;
     const auto before = elsewhere.size();
-    std::erase_if(elsewhere, [this](const API::SessionElsewhere &session) { return session.id == this->pendingActionUsageId; });
+    std::erase_if(elsewhere, [this](const API::SessionElsewhere &session) { return session.resourceId == this->pendingActionResourceId; });
     this->resourceList.sessionsElsewhereTotal -= before - elsewhere.size();
     this->resourceListUpdated = true;
   }

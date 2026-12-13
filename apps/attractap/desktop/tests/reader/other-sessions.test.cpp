@@ -86,6 +86,42 @@ void ReaderWorkflow::testOtherSessions()
     display.capture(output, "others-03-extended");
     hostAdvanceMillis(5500); pump();
     assert(shown("Stoppt um 15:11"));
+    // A stop on another day says which one: the clock time alone would be the old one.
+    clickInRow("Alex", "Verlängern");
+    click("+1 h");
+    answerAction(*this, Extend, R"("success":true,"usageId":81)");
+    const ListedSession alexTomorrow{81, "Alex", 24 * 3600 + 3600, 2 * 3600, true};
+    push(bench({robin, own, kim, sam, alexTomorrow}));
+    assert(shown("Verlängert bis 2.1., 14:00"));
+    const auto fits = [&](const char *text) {
+        auto *line = requireLabel(lv_screen_active(), text);
+        lv_point_t size{};
+        lv_text_get_size(&size, text, lv_obj_get_style_text_font(line, LV_PART_MAIN), 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+        return size.x <= lv_obj_get_content_width(line);
+    };
+    assert(fits("Verlängert bis 2.1., 14:00"));
+    display.capture(output, "others-03b-other-day");
+    hostAdvanceMillis(5500); pump();
+    assert(shown("Stoppt 2.1., 14:00"));
+    push(bench({robin, own, kim, sam, {81, "Alex", 25 * 3600, 0, true}}));
+    assert(shown("Stoppt 2.1. (Maximum)"));
+    // The row extended last is in view, however far down its new stop moved it.
+    clickInRow("Alex", "Beenden");
+    click("Abbrechen");
+    std::vector<ListedSession> crowd;
+    for (uint32_t i = 0; i < 7; ++i) crowd.push_back({60 + i, "Person " + std::to_string(i + 1), 1800 + static_cast<int>(i) * 60, 4 * 3600, true});
+    push(bench(crowd));
+    clickInRow("Person 1", "Verlängern");
+    click("+2 h");
+    answerAction(*this, Extend, R"("success":true,"usageId":60)");
+    crowd[0].stopsIn = 9000;
+    push(bench(crowd));
+    assert(shown("Verlängert bis 15:30"));
+    // The same sessions again keep their rows: rebuilding would swallow a tap that has begun.
+    auto *const endPerson = rowButton("Person 2", "Beenden");
+    push(bench(crowd));
+    assert(rowButton("Person 2", "Beenden") == endPerson);
+    push(full);
     // A refused extension says why, and the row stays.
     clickInRow("Kim", "Verlängern");
     click("+1 h");
@@ -109,6 +145,30 @@ void ReaderWorkflow::testOtherSessions()
     push(bench({robin, own, sam, alex}));
     clearStatus();
     assert(onPage() && !label(lv_screen_active(), "Kim"));
+
+    // Replaced while the question is open: the new session is not touched.
+    push(full);
+    clickInRow("Kim", "Beenden");
+    push(bench({robin, own, sam, alex, {92, "Kim", 7200, 4 * 3600, true}}));
+    const auto beforeReplaced = server.count(Stop);
+    click("Beenden");
+    assert(server.count(Stop) == beforeReplaced && shown("Sitzung von Kim ist schon beendet"));
+    // An end form: the stop goes out again for the same session.
+    push(full);
+    endKim();
+    server.push("RESOURCE_USAGE_FORM_REQUEST", "{\"requestId\":" + std::to_string(requestIdOf(Stop)) +
+        R"(,"resourceId":1,"action":"end","forms":[{"id":8,"name":"Abnahme","fieldCount":1}]})");
+    pump();
+    server.push("RESOURCE_USAGE_FORM_FIELDS", R"({"resourceId":1,"action":"end","formId":8,"offset":0,"totalFieldCount":1,"fields":[{"id":9,"name":"F","type":"text","isRequired":true,"value":"OK"}]})");
+    pump();
+    click("Absenden");
+    server.push("RESOURCE_USAGE_FORM_PAGE_RESULT", R"({"resourceId":1,"action":"end","formId":8,"offset":0,"valid":true})");
+    pump();
+    assert(server.count(Stop) == beforeReplaced + 2 && server.last(Stop)["data"]["payload"]["usageId"].as<int>() == 82);
+    answerAction(*this, Stop, R"("success":true,"endedOwnSession":false)");
+    push(bench({robin, own, sam, alex}));
+    clearStatus();
+    assert(onPage());
 
     // It ended already: a notice, and the row is gone.
     push(full);
@@ -154,6 +214,12 @@ void ReaderWorkflow::testOtherSessions()
     click(LV_SYMBOL_LEFT);
     assert(onDetails());
     open();
+
+    // The last other session ends on a machine whose limit was lowered, or with an older server: the server then no
+    // longer says that Dana may manage the sessions. No right was taken away.
+    push(full);
+    push({1, "Lötplatz", 1, {own}, false});
+    assert(onPage() && shown("Keine anderen Sitzungen") && !shown("Nicht mehr möglich"));
 
     // The right was taken away while the page was open.
     push(full);

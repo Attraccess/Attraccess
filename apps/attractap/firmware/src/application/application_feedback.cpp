@@ -141,7 +141,9 @@ void Application::reportActionFailure(const API::ActionResult &result, uint32_t 
 // no request id, for start and stop forms alike (the forms handler's resource-action guard).
 void Application::handleFormFlowError(const API::ActionResult &result) {
   this->logger.errorf("Usage form refused: %s", result.error.c_str());
-  if (this->formPageSubmitPending && Display::isActive(&Display::formsScreen)) {
+  // A session elsewhere that has ended takes its form along: no retry can send it.
+  const bool endedElsewhere = this->state == APPLICATION_STATE_SESSIONS_ELSEWHERE && result.error == "RESOURCE_NOT_ASSOCIATED_WITH_READER";
+  if (this->formPageSubmitPending && !endedElsewhere && Display::isActive(&Display::formsScreen)) {
     // The page could not be taken: stay on the form, in place on Next/Submit.
     this->formPageSubmitPending = false;
     this->beeper.errorBeep();

@@ -115,7 +115,7 @@ void Application::continueStopAfterCheck(const std::string &reason) {
   Display::returnFromTransient();
   if (this->state == APPLICATION_STATE_SESSIONS_ELSEWHERE) {
     if (!this->unlocked) return;
-    if (!this->sessionElsewhere(this->maintenanceStopUsageId)) {
+    if (!this->sessionElsewhereOn(this->maintenanceResourceId)) {
       this->showSessionAlreadyEnded(!reason.empty());
       return;
     }

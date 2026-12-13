@@ -9,10 +9,6 @@
 
 #ifdef HAS_LVGL_DISPLAY
 namespace {
-FirmwareI18n::Text nameText(const std::string &name) {
-  return FirmwareI18n::Text::literal(name) /* i18n-data: Server-supplied resource or user name; preserve exact contents. */;
-}
-
 // The question of a confirmation. A long name is cut, so the question keeps its verb on the two lines of the title.
 FirmwareI18n::Text questionAbout(FirmwareI18n::Message question, const std::string &name) {
   return SessionText::fitted(
@@ -57,6 +53,15 @@ const API::SessionElsewhere *Application::sessionElsewhere(uint32_t usageId) con
   return nullptr;
 }
 
+// The card holder's running session on that machine. A project switch gives it a new id while a question is open; the
+// stop still names the session of the tap, and the server decides whether this one continues it (ATT-1450).
+const API::SessionElsewhere *Application::sessionElsewhereOn(uint32_t resourceId) const {
+  if (!this->listIsPersonal()) return nullptr;
+  for (const auto &session : this->resourceList.sessionsElsewhere)
+    if (session.resourceId == resourceId) return &session;
+  return nullptr;
+}
+
 void Application::openSessionsElsewhere() {
   if (!this->listIsPersonal() || !this->pendingUiAction.empty() || this->waitingForResourceRefresh) return;
   this->state = APPLICATION_STATE_SESSIONS_ELSEWHERE;
@@ -72,7 +77,7 @@ void Application::openOtherSessions() {
   if (!resource) return;
   this->managesAllOtherSessions = resource->canManageSessions;
   this->shownOtherSessions.clear();
-  this->failedOtherUsageId = 0;
+  this->failedOtherUsageId = this->extendedOtherUsageId = 0;
   Display::otherSessionsScreen.reset();
   this->state = APPLICATION_STATE_OTHER_SESSIONS;
   this->updateSessionPages();
@@ -147,21 +152,25 @@ void Application::updateSessionPages() {
   const auto *resource = this->selectedResourceBrief();
   if (!resource) return; // gone: routing leaves the page
   std::vector<API::ActiveSession> sessions;
-  // Rights taken away while the page is open: either all of them, or (a supervisor) those on a session that still runs.
-  bool forbidden = this->managesAllOtherSessions && !resource->canManageSessions;
+  // Rights taken away while the page is open: a session shown before still runs and is not theirs to manage any more.
+  // `canManageSessions` alone does not say it: the server also clears it when nobody else uses the machine.
+  bool forbidden = false;
   for (const auto &session : resource->activeSessions) {
     if (session.canManage) sessions.push_back(session);
     else if (session.id != resource->ownUsageId)
       for (const uint32_t shown : this->shownOtherSessions) forbidden = forbidden || shown == session.id;
   }
-  if (forbidden && !sessions.empty() && !this->managesAllOtherSessions) forbidden = false; // others are left to manage
+  // A supervisor goes on with the others that are left.
+  forbidden = forbidden && (sessions.empty() || (this->managesAllOtherSessions && !resource->canManageSessions));
   if (forbidden && this->pendingUiAction.empty()) {
     this->leaveOtherSessionsForbidden();
     return;
   }
-  this->managesAllOtherSessions = resource->canManageSessions;
-  this->shownOtherSessions.clear();
-  for (const auto &session : sessions) this->shownOtherSessions.push_back(session.id);
+  if (!forbidden) { // otherwise the list after the pending action says it
+    this->managesAllOtherSessions = resource->canManageSessions;
+    this->shownOtherSessions.clear();
+    for (const auto &session : sessions) this->shownOtherSessions.push_back(session.id);
+  }
   Display::otherSessionsScreen.setSessions(resource->name, std::move(sessions));
   if (this->failedOtherUsageId && !this->waitingForResourceRefresh) {
     // The action failed because the session was over: its row, and the reason on its button, are gone now.
@@ -183,7 +192,7 @@ void Application::leaveOtherSessionsForbidden() {
 
 void Application::showOtherSessionEnded() {
   Display::otherSessionsScreen.showNotice(
-      FirmwareI18n::Text::format(FirmwareI18n::Message::OtherAlreadyEnded, {nameText(this->otherSessionName)}));
+      FirmwareI18n::Text::format(FirmwareI18n::Message::OtherAlreadyEnded, {SessionText::name(this->otherSessionName)}));
 }
 
 // A refused or unanswered action of an open page. True when the page has said it all.
@@ -242,9 +251,9 @@ void Application::confirmStopElsewhere(uint32_t usageId) {
   config.title = questionAbout(FirmwareI18n::Message::ElsewhereEndTitle, session->resourceName);
   config.message = FirmwareI18n::Message::ElsewhereEndHint;
   config.confirmLabel = FirmwareI18n::Message::EndNow;
-  config.onConfirm = [this, usageId] {
+  config.onConfirm = [this, usageId, resourceId = session->resourceId] {
     Display::returnFromTransient();
-    const auto *current = this->sessionElsewhere(usageId);
+    const auto *current = this->sessionElsewhereOn(resourceId);
     if (!current) {
       if (this->unlocked) this->showSessionAlreadyEnded(false);
       return;
@@ -259,7 +268,7 @@ void Application::confirmStopElsewhere(uint32_t usageId) {
 void Application::confirmEndOther(const std::string &person, const std::string &machine, std::function<void()> end) {
   ConfirmScreen::Config config;
   config.title = questionAbout(FirmwareI18n::Message::EndOtherTitle, person);
-  config.message = FirmwareI18n::Text::format(FirmwareI18n::Message::EndOtherHint, {nameText(machine)});
+  config.message = FirmwareI18n::Text::format(FirmwareI18n::Message::EndOtherHint, {SessionText::name(machine)});
   config.confirmLabel = FirmwareI18n::Message::EndNow;
   config.warning = true;
   config.onConfirm = [end = std::move(end)] {

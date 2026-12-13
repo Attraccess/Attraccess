@@ -26,6 +26,12 @@ struct SessionDeadline
     // "Stops in N min" never reads 0 while the session still runs.
     uint32_t remainingMinutes(uint32_t nowMs) const { return std::max<uint32_t>(1, SessionDuration::ceilMinutes(remaining(nowMs))); }
     std::string clock() const { return SessionDuration::clockString(epoch, utcOffsetMinutes); }
+    // Whether the stop is on another day than now, both local. Counted back from the stop, so it needs no wall clock.
+    bool stopsOnAnotherDay(uint32_t nowMs) const
+    {
+        const int64_t stop = static_cast<int64_t>(epoch) + static_cast<int64_t>(utcOffsetMinutes) * 60;
+        return epoch != 0 && stop / 86400 != (stop - remaining(nowMs)) / 86400;
+    }
     bool canExtendBy(uint32_t minutes, uint32_t nowMs) const
     {
         return hasAutoEnd && SessionDuration::canExtendBy(inSeconds, extendLimitInSeconds, receivedMs, nowMs, minutes);

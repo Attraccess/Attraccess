@@ -1,6 +1,7 @@
 #include "otherSessionsScreen.hpp"
 
 #include <algorithm>
+#include <cstring>
 
 #include "../../../platform.hpp"
 #include "../../shared/screenChrome.hpp"
@@ -11,7 +12,15 @@ namespace
     constexpr uint32_t ExtendedMs = 5000;
     constexpr uint32_t NoticeMs = 6000;
     // From this long before the stop on, the row names the clock time only.
-    constexpr uint32_t ClockOnlySeconds = 60 * 60;
+    constexpr uint32_t ClockOnlyMinutes = 60;
+
+    // What the rows are built from; everything else in them follows the time.
+    bool sameRows(const std::vector<API::ActiveSession> &a, const std::vector<API::ActiveSession> &b)
+    {
+        return std::equal(a.begin(), a.end(), b.begin(), b.end(), [](const API::ActiveSession &x, const API::ActiveSession &y) {
+            return x.id == y.id && x.deadline.hasAutoEnd == y.deadline.hasAutoEnd && !strcmp(x.shownName(), y.shownName());
+        });
+    }
 }
 
 void OtherSessionsScreen::setCallbacks(std::function<void(uint32_t)> extend, std::function<void(uint32_t)> end)
@@ -27,9 +36,12 @@ void OtherSessionsScreen::setSessions(const std::string &name, std::vector<API::
         return a.deadline.before(b.deadline, now);
     });
     resourceName = name;
+    // A list comes every few seconds: building the same rows again would swallow a tap that has begun.
+    const bool same = sameRows(sessions, value);
     sessions = std::move(value);
+    if (resourceLabel) setLabelTextIfChanged(resourceLabel, SessionText::name(resourceName));
+    if (same) return refreshRows();
     rows.clear();
-    if (resourceLabel) FirmwareI18n::setLabel(resourceLabel, SessionText::name(resourceName));
     rebuildRows();
 }
 
@@ -38,6 +50,9 @@ void OtherSessionsScreen::markExtended(uint32_t usageId)
     extendedUsageId = usageId;
     extendedAt = millis();
     refreshRows();
+    // The later stop may have moved the row down, out of sight.
+    for (size_t i = 0; i < rows.size(); ++i)
+        if (sessions[i].id == usageId) lv_obj_scroll_to_view(lv_obj_get_parent(lv_obj_get_parent(rows[i].line)), LV_ANIM_OFF);
 }
 
 void OtherSessionsScreen::showNotice(const FirmwareI18n::Text &text)
@@ -126,14 +141,15 @@ void OtherSessionsScreen::showDeadline(const Row &row, const API::ActiveSession 
         showSecondLine(row.line, Message::OtherNoAutoEnd, DisplayTheme::muted());
         return;
     }
-    const uint32_t remaining = deadline.remaining(now);
+    const bool otherDay = deadline.stopsOnAnotherDay(now);
     const lv_color_t color = deadline.isDue(now) ? DisplayTheme::warning() : DisplayTheme::muted();
     if (deadline.epoch == 0)
         showSecondLine(row.line, Text::format(Message::AutoEndLine, {DurationText::minutes(deadline.remainingMinutes(now))}), color);
     else if (deadline.maximumReached(now))
-        showSecondLine(row.line, Text::format(Message::OtherStopsAtMaximum, {SessionText::clock(deadline)}), color);
-    else if (remaining >= ClockOnlySeconds)
-        showSecondLine(row.line, Text::format(Message::ExtendStopsAt, {SessionText::clock(deadline)}), color);
+        showSecondLine(row.line, Text::format(Message::OtherStopsAtMaximum, {otherDay ? SessionText::day(deadline) : SessionText::clock(deadline)}), color);
+    else if (deadline.remainingMinutes(now) >= ClockOnlyMinutes)
+        showSecondLine(row.line, otherDay ? Text::format(Message::OtherStopsOn, {SessionText::dayAndClock(deadline)})
+                                          : Text::format(Message::ExtendStopsAt, {SessionText::clock(deadline)}), color);
     else
         showSecondLine(row.line, Text::format(Message::OtherStopsIn, {DurationText::minutes(deadline.remainingMinutes(now)), SessionText::clock(deadline)}), color);
 }
@@ -147,7 +163,9 @@ void OtherSessionsScreen::refreshRows()
     {
         const auto &session = sessions[i];
         if (session.id == extendedUsageId && session.deadline.epoch)
-            showSecondLine(rows[i].line, FirmwareI18n::Text::format(FirmwareI18n::Message::OtherExtendedUntil, {SessionText::clock(session.deadline)}),
+            showSecondLine(rows[i].line, FirmwareI18n::Text::format(FirmwareI18n::Message::OtherExtendedUntil,
+                                                                    {session.deadline.stopsOnAnotherDay(now) ? SessionText::dayAndClock(session.deadline)
+                                                                                                             : SessionText::clock(session.deadline)}),
                            DisplayTheme::success());
         else showDeadline(rows[i], session, now);
         if (!rows[i].extendButton) continue;

@@ -164,7 +164,7 @@ struct ResourceBrief
         std::vector<ActiveSession> activeSessions;
         // Parallel UI: a limit lowered to 1 while several sessions run still lists them so each can be stopped.
         bool isMultiSession() const { return type == 0 && (maxParallelSessions > 1 || activeSessionCount > 1); }
-        // The session shown as the active one, as listed; nullptr when the server lists no sessions.
+        // The listed session with that id; nullptr when the list does not have it.
         const ActiveSession *listedSession(uint32_t usageId) const
         {
             for (const auto &session : activeSessions)
@@ -181,8 +181,9 @@ struct ResourceBrief
         }
         SessionDeadline deadline() const
         {
-            return {hasAutoEnd, hasMaxSessionTime, autoEndInSeconds, extendLimitInSeconds, autoEndReceivedMs, autoEndEpoch,
-                    autoEndUtcOffsetMinutes};
+            return {.hasAutoEnd = hasAutoEnd, .hasMaxSessionTime = hasMaxSessionTime, .inSeconds = autoEndInSeconds,
+                    .extendLimitInSeconds = extendLimitInSeconds, .receivedMs = autoEndReceivedMs, .epoch = autoEndEpoch,
+                    .utcOffsetMinutes = autoEndUtcOffsetMinutes};
         }
         bool isFull() const { return activeSessionCount >= maxParallelSessions; }
         // Whether `username` holds a session here; only a list personalised for them knows it for sure.

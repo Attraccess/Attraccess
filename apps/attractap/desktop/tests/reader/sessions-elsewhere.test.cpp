@@ -26,6 +26,12 @@ void ReaderWorkflow::testSessionsElsewhere()
     };
     const ListedElsewhere saw{41, "Tischkreissäge", 108 * 60};
 
+    // The server sends none of this to a reader that does not say it can show it.
+    server.push("READER_AUTHENTICATED", R"({"name":"Test reader","language":"de"})");
+    pump();
+    assert(server.last("READER_FIRMWARE_INFO")["data"]["payload"]["capabilities"]["sessionOverview"] == true);
+    pushSessionList(*this, "", here);
+
     login(false);
     // An older server sends nothing about it: no line and no gap. The same without a session elsewhere.
     pushSessionList(*this, username, here);
@@ -63,6 +69,14 @@ void ReaderWorkflow::testSessionsElsewhere()
     push({{42, "3D-Drucker Prusa XL", 1800, 11 * 60}, {43, "CNC-Fräse", 600, 3 * 3600}, saw});
     assert(shown("Stoppt automatisch um 13:11") && shown("Stoppt automatisch um 16:00"));
     display.capture(output, "elsewhere-05-page");
+    // The same sessions again: the rows are not rebuilt, which would swallow a tap that has begun.
+    auto *const cncStop = rowButton("CNC-Fräse", "Stop");
+    push({{42, "3D-Drucker Prusa XL", 1800, 10 * 60}, {43, "CNC-Fräse", 600, 3 * 3600}, saw});
+    assert(rowButton("CNC-Fräse", "Stop") == cncStop && shown("Stoppt automatisch um 13:10"));
+    // A stop on another day says which one.
+    push({{43, "CNC-Fräse", 600, 46 * 3600}});
+    assert(shown("Stoppt automatisch 3.1., 11:00"));
+    display.capture(output, "elsewhere-05b-other-day");
 
     // Ten rows at most, then how many more there are.
     std::vector<ListedElsewhere> many;
@@ -99,6 +113,14 @@ void ReaderWorkflow::testSessionsElsewhere()
     hostAdvanceMillis(5000); pump();
     assert(!showsError(rowButton("Tischkreissäge", "Stop")));
 
+    // The longest reason is complete on the narrow button.
+    stopSaw();
+    answerAction(*this, Stop, R"("error":"SessionChangeInterruptedError")");
+    push({saw, {42, "CNC-Fräse", 600}});
+    assert(showsError(rowButton("Tischkreissäge", "Stop")));
+    display.capture(output, "elsewhere-08b-long-failure");
+    hostAdvanceMillis(5000); pump();
+
     // Ended: the summary, then the page again without the row.
     stopSaw();
     answerAction(*this, Stop, R"("success":true,"durationSeconds":6480,"endedOwnSession":true)");
@@ -125,6 +147,56 @@ void ReaderWorkflow::testSessionsElsewhere()
     display.capture(output, "elsewhere-10-machine-check");
     click("Abbrechen");
     assert(lv_screen_active() == Display::sessionsElsewhereScreen.getScreen());
+    const ListedElsewhere asks{44, "Tischkreissäge", 6480, -1, true};
+    const auto stopsSession44 = [&](unsigned sent) {
+        const auto request = server.last(Stop);
+        return server.count(Stop) == sent && request["data"]["payload"]["resourceId"].as<int>() == 544 &&
+               request["data"]["payload"]["usageId"].as<int>() == 44;
+    };
+    const auto refuseAsBusy = [&] {
+        answerAction(*this, Stop, R"("error":"MachineBusyError")");
+        push({asks});
+    };
+    stopSaw();
+    click("Maschine ist in Ordnung");
+    assert(stopsSession44(beforeCheck + 1));
+    refuseAsBusy();
+    stopSaw();
+    click("Wartung nötig");
+    Display::maintenanceReasonScreen.setText("stumpf");
+    click("Weiter");
+    assert(stopsSession44(beforeCheck + 2));
+    assert(server.last(Stop)["data"]["payload"]["maintenanceRequest"]["reason"] == "stumpf");
+    refuseAsBusy();
+    // A project switch while a question is open gives the running session a new id. It still runs: the stop names the
+    // session of the tap, and the server follows it.
+    clickInRow("Tischkreissäge", "Stop");
+    const auto switched = [&](uint32_t id) {
+        JsonDocument doc;
+        doc["messageId"] = ++listVersion;
+        doc["revision"] = listVersion;
+        doc["authenticatedUsername"] = username;
+        auto entry = doc["sessionsElsewhere"]["sessions"].to<JsonArray>().add<JsonObject>();
+        entry["id"] = id; entry["resourceId"] = 544; entry["resourceName"] = "Tischkreissäge"; entry["runningSeconds"] = 60;
+        doc["sessionsElsewhere"]["total"] = 1;
+        auto r = doc["resources"].to<JsonArray>().add<JsonObject>();
+        r["id"] = 1; r["name"] = "Lasercutter"; r["type"] = "machine"; r["isHealthy"] = true;
+        std::string payload;
+        serializeJson(doc, payload);
+        server.push("RESOURCE_LIST", payload);
+        pump();
+    };
+    switched(47);
+    click("Beenden");
+    assert(stopsSession44(beforeCheck + 3));
+    refuseAsBusy();
+    click("Zurück"); // the row has the new id, so the reason had a screen of its own
+    // Ended while the question is open: nothing is sent.
+    clickInRow("Tischkreissäge", "Stop");
+    push({});
+    click("Beenden");
+    assert(server.count(Stop) == beforeCheck + 3 && shown("Nichts beendet"));
+    clearStatus();
 
     // An end form of that machine comes up over the page; cancelling it returns there.
     push({saw});
@@ -136,6 +208,37 @@ void ReaderWorkflow::testSessionsElsewhere()
     click("Abbrechen");
     push({saw});
     assert(lv_screen_active() == Display::sessionsElsewhereScreen.getScreen());
+    const auto submitForm = [&] {
+        stopSaw();
+        server.push("RESOURCE_USAGE_FORM_REQUEST", "{\"requestId\":" + std::to_string(requestIdOf(Stop)) +
+            R"(,"resourceId":541,"resourceName":"Tischkreissäge","action":"end","forms":[{"id":8,"name":"Abnahme","fieldCount":1}]})");
+        pump();
+        server.push("RESOURCE_USAGE_FORM_FIELDS", R"({"resourceId":541,"action":"end","formId":8,"offset":0,"totalFieldCount":1,"fields":[{"id":9,"name":"F","type":"text","isRequired":true,"value":"OK"}]})");
+        pump();
+        click("Absenden");
+    };
+    // The session ended before the form was sent: the form closes, no retry could send it.
+    submitForm();
+    server.push(Stop, R"({"error":"RESOURCE_NOT_ASSOCIATED_WITH_READER"})");
+    pump();
+    push({saw});
+    assert(shown("Nichts beendet"));
+    clearStatus();
+    assert(lv_screen_active() == Display::sessionsElsewhereScreen.getScreen());
+    // Submitted: the stop goes out again for the same session.
+    const auto beforeForm = server.count(Stop);
+    submitForm();
+    server.push("RESOURCE_USAGE_FORM_PAGE_RESULT", R"({"resourceId":541,"action":"end","formId":8,"offset":0,"valid":true})");
+    pump();
+    assert(server.count(Stop) == beforeForm + 2 && server.last(Stop)["data"]["payload"]["usageId"].as<int>() == 41);
+    // A card held against this summary signs the last person out; it must not lead back to their page.
+    answerAction(*this, Stop, R"("success":true,"durationSeconds":60,"endedOwnSession":true)");
+    assert(lv_screen_active() == Display::sessionSummaryScreen.getScreen());
+    nfc.setPresent(0, false); pump(); nfc.setPresent(0, true); pump(); nfc.setPresent(0, false); pump();
+    pushSessionList(*this, "", here);
+    assert(lv_screen_active() == Display::resourceListScreen.getScreen() && !shown("Abmelden"));
+    login(false);
+    push({saw});
 
     // The page closes with the sign-out, and a signed-out list never shows the line.
     click("Abmelden");
