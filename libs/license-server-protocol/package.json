@@ -1,0 +1,10 @@
+{
+  "name": "@attraccess/license-server-protocol",
+  "version": "0.1.0-alpha.0",
+  "private": true,
+  "description": "The protocol between Attraccess instances and the license server: messages, signed key lists, telemetry.",
+  "license": "AGPL-3.0-only",
+  "dependencies": {
+    "zod": "^4.4.3"
+  }
+}
