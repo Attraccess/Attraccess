@@ -13,21 +13,6 @@ using FirmwareI18n::Message;
 using FirmwareI18n::Text;
 using Reply = API::IntroductionReply;
 
-namespace
-{
-// Why a card cannot be used to introduce somebody, in words that help the introducer.
-Text cardRefusal(const std::string &error)
-{
-    if (error == "CARD_NOT_FOUND" || error == "CARD_AUTHENTICATION_FAILED") return Message::CardUnknownTapAnother;
-    if (error == "CARD_NOT_ACTIVE") return Message::CardBlocked;
-    if (error == "OWN_CARD") return Message::OwnCardTapped;
-    if (error == "UID_ONLY_CARDS_DISABLED") return Message::CardNotSecureEnoughUseBrowser;
-    if (error == "GRANT_EXPIRED") return Message::CardCheckExpired;
-    const Text known = FirmwareI18n::knownReaderError(error);
-    return known.empty() ? Text(Message::PleaseTryAgain) : known;
-}
-}
-
 // --- Shared -------------------------------------------------------------------------------------
 
 bool IntroductionFlow::begin(uint32_t id)
@@ -36,7 +21,7 @@ bool IntroductionFlow::begin(uint32_t id)
     if (!resource) return false;
     resourceId = id;
     resourceName = resource->name;
-    groupId = 0;
+    groupId = requestAttempt = 0;
     grantId.clear();
     personName.clear();
     return true;
@@ -73,7 +58,7 @@ void IntroductionFlow::reset()
     if (paused) host.resumeSignOut();
     paused = false;
     step = Step::Idle;
-    requestId = resourceId = groupId = 0;
+    requestId = resourceId = groupId = requestAttempt = 0;
     grantId.clear();
     personName.clear();
     draft.clear();
@@ -114,7 +99,12 @@ void IntroductionFlow::onReply(const Reply &reply)
                           (step == Step::SavingGrant && reply.kind == Reply::Kind::GrantConfirm) ||
                           (step == Step::StartingMass && reply.kind == Reply::Kind::MassStart);
     const uint32_t id = reply.kind == Reply::Kind::GrantCard ? reply.detectionId : reply.requestId;
-    if (!expected || id != requestId) return; // of a request that was given up
+    if (!expected || id != requestId)
+    {
+        // Of a request that was given up. It was sent after all: the details say so.
+        if (reply.kind == Reply::Kind::Request && reply.success) host.refreshResources();
+        return;
+    }
     if (reply.kind == Reply::Kind::MassStart && reply.success) return; // the start itself follows
     host.resumeSignOut();
     paused = false;
@@ -304,7 +294,7 @@ void IntroductionFlow::editMessage()
 void IntroductionFlow::sendRequest()
 {
     Display::introductionRequestScreen.showSending();
-    waitForServer(Step::SendingRequest, api.requestIntroduction(resourceId, message()));
+    waitForServer(Step::SendingRequest, api.requestIntroduction(resourceId, message(), requestAttempt));
 }
 
 void IntroductionFlow::onRequestReply(const Reply &reply)
@@ -397,7 +387,7 @@ void IntroductionFlow::onCardReply(const Reply &reply)
     }
     if (reply.error == "NOT_AUTHORIZED") return showNotAllowed();
     beeper.errorBeep();
-    waitForCard(cardRefusal(reply.error));
+    waitForCard(FirmwareI18n::cardRefusal(reply.error));
 }
 
 void IntroductionFlow::showGrantConfirm()
@@ -433,7 +423,7 @@ void IntroductionFlow::onGrantReply(const Reply &reply)
     beeper.errorBeep();
     // The check of the card no longer counts: the person taps again.
     if (reply.error == "GRANT_EXPIRED" || reply.error.rfind("CARD_", 0) == 0 || reply.error == "UID_ONLY_CARDS_DISABLED")
-        return waitForCard(cardRefusal(reply.error));
+        return waitForCard(FirmwareI18n::cardRefusal(reply.error));
     showGrantFailure(Message::PleaseTryAgain);
 }
 

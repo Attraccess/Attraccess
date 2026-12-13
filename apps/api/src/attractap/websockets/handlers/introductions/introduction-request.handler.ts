@@ -16,6 +16,9 @@ import { ReaderIntroductionsService } from './reader-introductions.service';
 export class AttractapIntroductionRequestHandler {
   private readonly logger = new Logger(AttractapIntroductionRequestHandler.name);
 
+  /** The last message of each reader, for a repeated attempt. */
+  private readonly lastSent = new Map<number, { key: string; sentAt: Promise<Date> }>();
+
   @Inject(ResourceActionGuard)
   private resourceActionGuard: ResourceActionGuard;
 
@@ -37,9 +40,10 @@ export class AttractapIntroductionRequestHandler {
   public async handleRequestIntroduction(socket: AuthenticatedWebSocket, data: AttractapEvent['data']) {
     // The reader may end its login while this runs: act for the user who asked.
     const userId = socket.state.verifiedUserId;
-    const { resourceId, message, requestId, cardSessionId } = (data.payload ?? {}) as {
+    const { resourceId, message, attempt, requestId, cardSessionId } = (data.payload ?? {}) as {
       resourceId: number;
       message?: unknown;
+      attempt?: unknown;
       requestId?: number;
       cardSessionId?: unknown;
     };
@@ -71,7 +75,15 @@ export class AttractapIntroductionRequestHandler {
         await reply({ error: 'INVALID_MESSAGE' });
         return;
       }
-      sentAt = (await this.messaging.sendIntroductionRequest(resourceId, userId, dto.content)).createdAt;
+      const send = async () =>
+        (await this.messaging.sendIntroductionRequest(resourceId, userId, dto.content)).createdAt;
+      sentAt = await (Number.isSafeInteger(attempt)
+        ? this.sendOnce(
+            socket.readerId,
+            JSON.stringify([userId, cardSessionId, resourceId, attempt, dto.content]),
+            send,
+          )
+        : send());
     } catch (error) {
       if (error instanceof MessageRateLimitExceededException) {
         await reply({ error: 'RATE_LIMITED' });
@@ -84,5 +96,21 @@ export class AttractapIntroductionRequestHandler {
       return;
     }
     await reply({ success: true, ...this.introductions.requestedAt(socket.readerId, sentAt) });
+  }
+
+  /**
+   * A reader that got no answer tries the same attempt again, although the message may have been sent. One message per
+   * reader is remembered: it shows one person one request at a time.
+   */
+  private sendOnce(readerId: number, key: string, send: () => Promise<Date>): Promise<Date> {
+    const last = this.lastSent.get(readerId);
+    if (last?.key === key) return last.sentAt;
+    const entry = { key, sentAt: send() };
+    this.lastSent.set(readerId, entry);
+    // What was not sent is tried anew.
+    entry.sentAt.catch(() => {
+      if (this.lastSent.get(readerId) === entry) this.lastSent.delete(readerId);
+    });
+    return entry.sentAt;
   }
 }

@@ -84,6 +84,35 @@ describe('AttractapIntroductionRequestHandler', () => {
     ]);
   });
 
+  it('sends a message once when its attempt is repeated after a lost answer', async () => {
+    const request = { resourceId: 5, message: 'Hallo', attempt: 3, cardSessionId: 'card' };
+    await Promise.all([send({ ...request, requestId: 4 }), send({ ...request, requestId: 6 })]);
+    expect(await send({ ...request, requestId: 7 })).toEqual(
+      [4, 6, 7].map((requestId) => ({
+        success: true,
+        requestedAt: '2026-01-01T13:32:00.000Z',
+        resourceId: 5,
+        requestId,
+      })),
+    );
+    expect(sendIntroductionRequest).toHaveBeenCalledTimes(1);
+
+    // Another text, another request, and another person's.
+    await send({ ...request, message: 'Guten Tag' });
+    await send({ ...request, attempt: 8 });
+    await send({ ...request, attempt: 8, cardSessionId: 'next' });
+    expect(sendIntroductionRequest).toHaveBeenCalledTimes(4);
+  });
+
+  it('tries a repeated attempt anew when nothing was sent', async () => {
+    sendIntroductionRequest.mockRejectedValueOnce(new Error('database gone'));
+    const request = { resourceId: 5, message: 'Hallo', attempt: 3 };
+    await send(request);
+    const [first, second] = await send(request);
+    expect(first).toMatchObject({ error: 'REQUEST_FAILED' });
+    expect(second).toMatchObject({ success: true });
+  });
+
   it('needs somebody signed in', async () => {
     socket.state.verifiedUserId = null;
     expect(await send({ resourceId: 5, message: 'Hallo' })).toEqual([{ error: 'USER_NOT_AUTHENTICATED' }]);

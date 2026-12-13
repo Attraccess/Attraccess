@@ -184,7 +184,8 @@ public:
     // --- Introductions and documentation at the reader (ATT-1568) --------------------------------
     // Every request returns its requestId (0: not sent); its one reply repeats it. The callbacks run on the
     // websocket task. Only offered for what RESOURCE_LIST allows, so an older server never sees these messages.
-    uint32_t requestIntroduction(uint32_t resourceId, const std::string &message);
+    // `attempt` is 0 for a new request and comes back set; with it the same message is never sent twice.
+    uint32_t requestIntroduction(uint32_t resourceId, const std::string &message, uint32_t &attempt);
     // The card of the person to introduce. Returns the detectionId that INTRODUCTION_GRANT_CARD repeats, 0: not sent.
     uint32_t sendIntroductionGrantCard(uint32_t resourceId, const uint8_t *uid, uint8_t uidLength);
     // groupId 0: only this resource.

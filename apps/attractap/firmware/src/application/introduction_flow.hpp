@@ -76,6 +76,8 @@ private:
     std::string draft;
     std::string draftUser;
     uint32_t draftResourceId = 0;
+    // Stays the same while one request is tried again: a message whose answer was lost is not sent twice.
+    uint32_t requestAttempt = 0;
 
     std::string grantId;
     std::string personName;

@@ -14,12 +14,14 @@ uint32_t API::sendFlowRequest(const char *type, JsonObject payload)
     return this->sendMessage(type, payload) ? requestId : 0;
 }
 
-uint32_t API::requestIntroduction(uint32_t resourceId, const std::string &message)
+uint32_t API::requestIntroduction(uint32_t resourceId, const std::string &message, uint32_t &attempt)
 {
+    if (!attempt) attempt = ++this->nextRequestId;
     JsonDocument doc;
     JsonObject payload = doc.to<JsonObject>();
     payload["resourceId"] = resourceId;
     payload["message"] = message;
+    payload["attempt"] = attempt;
     return this->sendFlowRequest("REQUEST_INTRODUCTION", payload);
 }
 

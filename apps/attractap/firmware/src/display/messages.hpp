@@ -143,6 +143,16 @@ inline Text knownReaderError(const std::string &code) {
     if (code == "ENROLLMENT_EXPIRED" || code == "RESET_EXPIRED") return Message::ErrorCardOperationExpired;
     return Text();
 }
+// Why a card cannot be used to introduce somebody, in words that help the introducer.
+inline Text cardRefusal(const std::string &code) {
+    if (code == "CARD_NOT_FOUND" || code == "CARD_AUTHENTICATION_FAILED") return Message::CardUnknownTapAnother;
+    if (code == "CARD_NOT_ACTIVE") return Message::CardBlocked;
+    if (code == "OWN_CARD") return Message::OwnCardTapped;
+    if (code == "UID_ONLY_CARDS_DISABLED") return Message::CardNotSecureEnoughUseBrowser;
+    if (code == "GRANT_EXPIRED") return Message::CardCheckExpired;
+    const Text known = knownReaderError(code);
+    return known.empty() ? Text(Message::PleaseTryAgain) : known;
+}
 inline Text readerError(const std::string &code) {
     const Text known = knownReaderError(code);
     if (!known.empty()) return known;
