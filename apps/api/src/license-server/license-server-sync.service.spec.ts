@@ -180,14 +180,15 @@ describe('LicenseServerSyncService', () => {
     const service = create();
     service.onApplicationBootstrap();
     await flush();
-    expect(client.sync).toHaveBeenCalledTimes(1);
+    // The first sync, and the catch-up sync when the event stream opens: a change announced before it was never heard.
+    expect(client.sync).toHaveBeenCalledTimes(2);
 
     emitKeysChanged();
     await flush();
-    expect(client.sync).toHaveBeenCalledTimes(2);
+    expect(client.sync).toHaveBeenCalledTimes(3);
 
     await flush(LICENSE_SERVER_TIMING.syncIntervalMs);
-    expect(client.sync).toHaveBeenCalledTimes(3);
+    expect(client.sync).toHaveBeenCalledTimes(4);
     expect(client.register).toHaveBeenCalledTimes(1);
   });
 
@@ -195,19 +196,19 @@ describe('LicenseServerSyncService', () => {
     const service = create();
     service.onApplicationBootstrap();
     await flush();
-    expect(client.sync).toHaveBeenCalledTimes(1);
+    expect(client.sync).toHaveBeenCalledTimes(2);
 
     // The running sync has fetched its answer already when the next change is announced.
     let finish: () => void = () => undefined;
     client.sync.mockImplementationOnce(() => new Promise((resolve) => (finish = () => resolve({ changed: false }))));
     emitKeysChanged();
     await flush();
-    expect(client.sync).toHaveBeenCalledTimes(2);
+    expect(client.sync).toHaveBeenCalledTimes(3);
     emitKeysChanged();
     emitKeysChanged();
     finish();
     await flush();
-    expect(client.sync).toHaveBeenCalledTimes(3);
+    expect(client.sync).toHaveBeenCalledTimes(4);
   });
 
   it('reports "unreachable" when the event stream cannot connect, and "connected" again once it opens', async () => {
@@ -284,11 +285,30 @@ describe('LicenseServerSyncService', () => {
     await expect(service.getStatus()).resolves.toMatchObject({ instanceId: 'inst-2', connection: 'connected-live' });
   });
 
+  it('registers again soon after the server forgot a running instance, not at the hourly sync', async () => {
+    client.listen.mockRejectedValueOnce(new LicenseServerHttpError(401, 'HTTP 401'));
+    client.sync
+      .mockResolvedValueOnce({ changed: false })
+      .mockRejectedValueOnce(new LicenseServerHttpError(401, 'HTTP 401'));
+    client.register
+      .mockResolvedValueOnce({ instanceId: 'inst-1', instanceSecret: 'secret-secret-secret' })
+      .mockResolvedValueOnce({ instanceId: 'inst-2', instanceSecret: 'other-secret-secret' });
+    const service = create();
+    service.onApplicationBootstrap();
+    await flush();
+    await expect(service.getStatus()).resolves.toMatchObject({ connection: 'registering', instanceId: null });
+
+    await flush(LICENSE_SERVER_TIMING.initialReconnectMs);
+    expect(client.register).toHaveBeenCalledTimes(2);
+    await expect(service.getStatus()).resolves.toMatchObject({ instanceId: 'inst-2', lastError: null });
+  });
+
   it('reports telemetry through the same cycle, so it follows the hourly sync', async () => {
     const service = create();
     service.onApplicationBootstrap();
     await flush(LICENSE_SERVER_TIMING.syncIntervalMs);
-    expect(telemetry.reportIfDue).toHaveBeenCalledTimes(2);
+    // The first sync, the catch-up sync when the event stream opens, and the hourly one.
+    expect(telemetry.reportIfDue).toHaveBeenCalledTimes(3);
     expect((await service.getStatus()).telemetryEnabled).toBe(true);
   });
 

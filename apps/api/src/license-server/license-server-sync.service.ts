@@ -320,7 +320,10 @@ export class LicenseServerSyncService implements OnApplicationBootstrap, OnAppli
       this.streamAbort = abort;
       let openedAt: number | null = null;
       try {
-        if (credentials) {
+        // Without credentials (the server forgot this instance) there is no stream: register again instead of waiting
+        // for the hourly sync.
+        if (!credentials) this.requestSync();
+        else {
           await this.client.listen(
             serverUrl,
             credentials,
@@ -332,6 +335,8 @@ export class LicenseServerSyncService implements OnApplicationBootstrap, OnAppli
                 void this.state
                   .patchState({ connection: 'connected-live', lastError: undefined, lastErrorAt: undefined })
                   .catch(() => undefined);
+                // Changes announced before the stream opened were never heard: catch up once.
+                this.requestSync();
               },
               onKeysChanged: () => this.requestSync(),
             },
