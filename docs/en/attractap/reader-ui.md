@@ -14,9 +14,9 @@ all of this is called **Reader display**. Plugin developers find the technical c
   example "Reserved 14:00-16:00". The reader's own status (in use, maintenance, unavailable, introduction
   required) always comes first; a plugin note only appears when none of those applies. A reader nobody is signed
   in to never shows personal information or other people's names. A fact appears in one note only: a plugin
-  that has something to say about a booking puts it in one place on the details page, the session area while
-  someone is using the resource (the reader shows that area only then) and the details body otherwise. The
-  server tells the plugin which of the two applies and updates the screen when a usage starts or ends.
+  that has something to say about a booking puts it in one place on the details page. From firmware 2.28.0 a short text goes into the status line and onto the
+  card at the top of [the page](attractap/using-the-reader.md#the-page-of-a-resource); longer notes stand below the card.
+  The server tells the plugin which of the two applies and updates the screen when a usage starts or ends.
 - **Status on the lock screen:** the screen of a resource nobody is signed in to shows the same public status as
   the list, for example "Reserved until 16:00", in place of "Available". In use, maintenance and the other core
   statuses win and hide it. It never shows a name, and what a card holder saw while signed in is gone as soon as
@@ -26,7 +26,7 @@ all of this is called **Reader display**. Plugin developers find the technical c
   list). The session summary after a stop shows no footer, and so no clock, except while a plugin's question
   (for example keep or free) is open over it. It lets members relate "check in by 21:20" to now. A reader that
   does not know the time yet shows no clock.
-- **Buttons and screens:** a plugin can put buttons on the resource page, below Start and Stop, and open its own
+- **Buttons and screens:** a plugin can put buttons on the resource page, among its tiles, and open its own
   screens, for example to [reserve a machine](attractap/using-the-reader.md#reserve-a-machine). They appear only while
   a card is signed in. The server draws every screen and checks every tap, so a screen that is out of date cannot do
   anything that is no longer allowed. Signing out closes it.
@@ -69,7 +69,7 @@ limit still wins over a faster one ranked lower. The alert **Conflicting reader 
 An Attractap Touch with firmware 2.26.0 or later shows the picture of a resource in its list, on the lock screen and in the
 details (see [Pictures of resources](attractap/using-the-reader.md#pictures-of-resources)). The server makes four sizes
 of each picture for the reader, so the reader never decodes more than it shows: 72 x 72 for the list, 136 x 136 for the
-result of a start, 480 x 190 for the header of the details and 480 x 480 behind the lock screen. The reader loads the
+result of a start, 480 x 190 behind the header of the details and 480 x 480 behind the lock screen. The reader loads the
 pictures of the resources it lists (at most 10) and keeps them in memory only; nothing is stored on the reader, and a
 restart loads them again. Lite readers and older firmware show no pictures.
 

@@ -832,13 +832,15 @@ unter Quarantäne gestellt. Das Erstanbieter-Plugin [Reservierungen](plugins/res
 
 ### Slots
 
-| Slot-ID                    | Ort                                                                                                                            | Knotenbudget                                                                                                                                                                                                                                                                                   |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `resourceList.row.status`  | Statuszeile einer Ressourcenzeile und des Sperrbildschirms                                                                     | 1 `text` oder `badge`, höchstens 24 Zeichen. Nur sichtbar, wenn kein Kernstatus (in Benutzung, Wartung, nicht verfügbar, Einweisung erforderlich) gilt. Der Sperrbildschirm erscheint, solange niemand angemeldet ist; dort erscheint daher nur, was Sie ohne Kartensitzung beigetragen haben. |
-| `resource.details.header`  | unter der Beschreibung in den Ressourcendetails                                                                                | 6 Knoten                                                                                                                                                                                                                                                                                       |
-| `resource.details.body`    | Hauptbereich der Ressourcendetails                                                                                             | 8 Knoten                                                                                                                                                                                                                                                                                       |
-| `resource.details.session` | nur solange eine Nutzung aktiv ist (`ctx.sessionActive`); nur Kartensitzung                                                    | 6 Knoten                                                                                                                                                                                                                                                                                       |
-| `resource.details.actions` | unter Start und Stopp in den Ressourcendetails; nur Kartensitzung und nur Reader mit `supportsReaderScreens(ctx.capabilities)` | 8 Knoten, als einziger Slot mit `button` (siehe [Plugin-Bildschirme und Schaltflächen](#plugin-bildschirme-und-schaltflächen))                                                                                                                                                                 |
+| Slot-ID                    | Ort                                                                                                                                                      | Knotenbudget                                                                                                                                                                                                                                                                                   |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `resourceList.row.status`  | Statuszeile einer Ressourcenzeile und des Sperrbildschirms                                                                                               | 1 `text` oder `badge`, höchstens 24 Zeichen. Nur sichtbar, wenn kein Kernstatus (in Benutzung, Wartung, nicht verfügbar, Einweisung erforderlich) gilt. Der Sperrbildschirm erscheint, solange niemand angemeldet ist; dort erscheint daher nur, was Sie ohne Kartensitzung beigetragen haben. |
+| `resource.details.header`  | unter der Karte der Ressourcenseite                                                                                                                      | 6 Knoten                                                                                                                                                                                                                                                                                       |
+| `resource.details.body`    | unter `resource.details.header`                                                                                                                          | 8 Knoten                                                                                                                                                                                                                                                                                       |
+| `resource.details.session` | unter `resource.details.body`, nur solange eine Nutzung aktiv ist (`ctx.sessionActive`); nur Kartensitzung                                               | 6 Knoten                                                                                                                                                                                                                                                                                       |
+| `resource.details.actions` | zwischen den Kacheln der Ressourcenseite; nur Kartensitzung und nur Reader mit `supportsReaderScreens(ctx.capabilities)`                                 | 8 Knoten, als einziger Slot mit `button` (siehe [Plugin-Bildschirme und Schaltflächen](#plugin-bildschirme-und-schaltflächen))                                                                                                                                                                 |
+| `resource.details.status`  | setzt die Statuszeile fort, solange die Ressource frei ist („Verfügbar · frei bis 14:00“); nur Reader mit `supportsReaderDetailsTexts(ctx.capabilities)` | 1 `text` oder `badge`, höchstens 24 Zeichen                                                                                                                                                                                                                                                    |
+| `resource.details.card`    | auf der Karte der Ressourcenseite, beim Preis oder bei der laufenden Sitzung; nur Reader mit `supportsReaderDetailsTexts(ctx.capabilities)`              | 1 `text`                                                                                                                                                                                                                                                                                       |
 
 `ctx.sessionActive` (optionaler Boolean) sagt Ihnen, ob die Ressource eine aktive Nutzung hat, die auf diesem Reader
 sichtbar ist. Der Reader zeigt `resource.details.session` nur, solange das `true` ist. Legen Sie einen Sachverhalt
@@ -846,6 +848,29 @@ daher in diesem Slot ab, wenn es `true` ist, und sonst in `resource.details.body
 ein freies Zeitfenster soll pro Bildschirm in einem Block stehen. Der Host ruft Ihren Provider erneut auf, wenn eine
 Nutzung beginnt, endet oder übernommen wird; das Update-Limit von einmal pro 2 s je Reader und Slot gilt weiterhin.
 Sendet ein Host das Feld nicht, bleibt es ungesetzt; behandeln Sie das als `false`.
+
+Ab Reader-Firmware 2.28.0 hat die Ressourcenseite [vier feste Plätze](attractap/using-the-reader.md#die-seite-einer-ressource):
+Name und Status, die Karte, die Kacheln und eine Hauptaktion, die immer unten bleibt. Die Slots funktionieren dort ohne
+Änderung:
+
+- Jede `button`-Schaltfläche in `resource.details.actions` wird zu einer Kachel in der Größe der eigenen Kacheln des
+  Readers. `text` ist ihre erste Zeile, `caption` die kurze zweite. Alles andere in diesem Slot steht bei seinen Kacheln.
+- `resource.details.header`, `.body` und `.session` nehmen die ganze Breite zwischen Karte und Kacheln ein und scrollen
+  mit. Halten Sie sie kurz: Sie schieben die Kacheln nach unten.
+- `resource.details.status` und `resource.details.card` setzen eine kurze Angabe dorthin, wo man zuerst hinsieht.
+  Verwenden Sie sie, wenn `supportsReaderDetailsTexts(ctx.capabilities)` `true` ist, und lassen Sie dieselbe Angabe dann
+  in den anderen Slots weg. Ein Reader mit älterer Firmware oder ein Server, der diese Slots nicht kennt, meldet `false`.
+
+```ts
+const tree = (text: string) => ({ t: 'text' as const, text });
+
+return supportsReaderDetailsTexts(ctx.capabilities)
+  ? [
+      { slotId: 'resource.details.status', key: 'free', tree: tree('frei bis 14:00') },
+      { slotId: 'resource.details.card', key: 'next', tree: tree('Dann reserviert bis 15:00') },
+    ]
+  : [{ slotId: 'resource.details.body', key: 'free', tree: tree('Frei bis 14:00, dann reserviert bis 15:00') }];
+```
 
 Komponenten: `col`, `row`, `text`, `badge`, `icon` (`ok`, `warning`, `bell`, `lock`, `clock`), `progress`,
 `countdown`, `spacer`. Nur `resource.details.actions` darf `button` enthalten. Töne: `primary`, `success`, `warning`, `danger`;
@@ -951,7 +976,8 @@ Ihrem Titel und der restlichen Anmeldezeit.
   zusätzlich die Stile `large` und `display`, eine Ausrichtung und einen Ton. `actions` ist eine Zeile mit bis zu zwei
   Schaltflächen am unteren Rand.
 - **Varianten von Schaltflächen:** `primary`, `secondary`, `danger` und auf der Ressourcenseite `auto`: hervorgehoben,
-  solange die Seite selbst keine Start- oder Stopp-Schaltfläche hat. Schaltflächen können außerdem eine `caption`, ein
+  solange die Seite selbst keine Start- oder Stopp-Schaltfläche hat. Ab Firmware 2.28.0 sind `auto` und `primary` dort
+  normale Kacheln, damit sie nie wie die Hauptaktion aussehen; `danger` bleibt rot. Schaltflächen können außerdem eine `caption`, ein
   `icon` (`previous`, `next`, `calendar`) und ein `chevron` haben und `selected`, `current` oder `disabled` sein.
 
 **Was der Host prüft**, bevor er Sie aufruft: Die Karte ist noch angemeldet, die Ressource gehört zum Reader, Ihr Plugin

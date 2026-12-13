@@ -1132,19 +1132,43 @@ See `examples/plugin-reader-ui` for a working example.
 
 ### Slots
 
-| Slot id                    | Where                                                                                                                    | Node budget                                                                                                                                                                                                                                                            |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `resourceList.row.status`  | status line of a resource list row and of the lock screen                                                                | 1 `text` or `badge`, at most 24 characters. Shown only when no core status (in use, maintenance, unavailable, introduction required) applies. The lock screen shows while nobody is signed in, so only what you contributed without a card session ever appears there. |
-| `resource.details.header`  | below the description on resource details                                                                                | 6 nodes                                                                                                                                                                                                                                                                |
-| `resource.details.body`    | resource details body                                                                                                    | 8 nodes                                                                                                                                                                                                                                                                |
-| `resource.details.session` | only while a usage is active (`ctx.sessionActive`); card session only                                                    | 6 nodes                                                                                                                                                                                                                                                                |
-| `resource.details.actions` | below Start and Stop on resource details; card session only, readers with `supportsReaderScreens(ctx.capabilities)` only | 8 nodes, the only slot with `button` (see [Plugin screens and buttons](#plugin-screens-and-buttons))                                                                                                                                                                   |
+| Slot id                    | Where                                                                                                                                                   | Node budget                                                                                                                                                                                                                                                            |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `resourceList.row.status`  | status line of a resource list row and of the lock screen                                                                                               | 1 `text` or `badge`, at most 24 characters. Shown only when no core status (in use, maintenance, unavailable, introduction required) applies. The lock screen shows while nobody is signed in, so only what you contributed without a card session ever appears there. |
+| `resource.details.header`  | below the card of the resource page                                                                                                                     | 6 nodes                                                                                                                                                                                                                                                                |
+| `resource.details.body`    | below `resource.details.header`                                                                                                                         | 8 nodes                                                                                                                                                                                                                                                                |
+| `resource.details.session` | below `resource.details.body`, only while a usage is active (`ctx.sessionActive`); card session only                                                    | 6 nodes                                                                                                                                                                                                                                                                |
+| `resource.details.actions` | among the tiles of the resource page; card session only, readers with `supportsReaderScreens(ctx.capabilities)` only                                    | 8 nodes, the only slot with `button` (see [Plugin screens and buttons](#plugin-screens-and-buttons))                                                                                                                                                                   |
+| `resource.details.status`  | continues the status line while the resource is free ("Available · free until 14:00"); only readers with `supportsReaderDetailsTexts(ctx.capabilities)` | 1 `text` or `badge`, at most 24 characters                                                                                                                                                                                                                             |
+| `resource.details.card`    | on the card of the resource page, next to the price or the running session; only readers with `supportsReaderDetailsTexts(ctx.capabilities)`            | 1 `text`                                                                                                                                                                                                                                                               |
 
 `ctx.sessionActive` (optional boolean) tells you whether the resource has an active usage visible on this reader.
 The reader shows `resource.details.session` only while that is `true`, so put a fact in that slot when it is `true`
 and in `resource.details.body` otherwise, and never in both: a booking or free window should appear in one block per
 screen. The host calls your provider again when a usage starts, ends or is taken over; the update limit of once per
 2 s per reader and slot still applies. A host that does not send the field leaves it unset; treat that as `false`.
+
+From reader firmware 2.28.0 the resource page has [four fixed places](attractap/using-the-reader.md#the-page-of-a-resource):
+name and status, the card, the tiles, and one main action that stays at the bottom. The slots work on it without changes:
+
+- Every `button` in `resource.details.actions` becomes a tile of the same size as the reader's own tiles. `text` is its
+  first line and `caption` the short second line. Everything else in that slot stands with its tiles.
+- `resource.details.header`, `.body` and `.session` take the whole width between the card and the tiles, and scroll with
+  them. Keep them short: they push the tiles down.
+- `resource.details.status` and `resource.details.card` put one short fact where people look first. Use them if
+  `supportsReaderDetailsTexts(ctx.capabilities)` is true and leave the same fact out of the other slots then. A reader
+  with older firmware, or a server that does not know these slots, reports `false`.
+
+```ts
+const tree = (text: string) => ({ t: 'text' as const, text });
+
+return supportsReaderDetailsTexts(ctx.capabilities)
+  ? [
+      { slotId: 'resource.details.status', key: 'free', tree: tree('free until 14:00') },
+      { slotId: 'resource.details.card', key: 'next', tree: tree('Then reserved until 15:00') },
+    ]
+  : [{ slotId: 'resource.details.body', key: 'free', tree: tree('Free until 14:00, then reserved until 15:00') }];
+```
 
 Components: `col`, `row`, `text`, `badge`, `icon` (`ok`, `warning`, `bell`, `lock`, `clock`), `progress`,
 `countdown`, `spacer`. Only `resource.details.actions` may contain `button`. Tones are `primary`, `success`, `warning`, `danger`;
@@ -1231,7 +1255,8 @@ resource page. The host draws the header with **Back**, your title and the remai
   `value`) and `timeline` (one day as a bar; a tap sends the minute from its start). Texts also have the styles
   `large` and `display`, an alignment and a tone. `actions` is a row of up to two buttons at the bottom.
 - **Button variants:** `primary`, `secondary`, `danger` and, on the resource page, `auto`: primary while the page has no
-  start or stop button of its own. Buttons can also have a `caption`, an `icon` (`previous`, `next`, `calendar`), a
+  start or stop button of its own. From firmware 2.28.0 `auto` and `primary` are normal tiles there, so that they never
+  look like the main action; `danger` stays red. Buttons can also have a `caption`, an `icon` (`previous`, `next`, `calendar`), a
   `chevron`, and be `selected`, `current` or `disabled`.
 
 **What the host checks** before it calls you: the card is still signed in, the resource belongs to the reader, your

@@ -36,7 +36,7 @@ Hat eine Ressource in Attraccess ein [Bild](resources/creating-resources.md#bild
 
 - In der **Liste** als Quadrat links in jeder Zeile. Eine Ressource ohne Bild zeigt stattdessen ihre Initialen auf der Statusfarbe. Eine Ressource in Wartung ist ausgegraut.
 - Hinter der **Kartenaufforderung** einer Ressource, unter der Uhr.
-- Als **Kopf** der Details, mit dem Namen und einem Status-Chip (**Verfügbar**, **Belegt**, **In Wartung** oder **Außer Betrieb**).
+- Hinter dem **Kopf** der Details, unter dem Namen und der Statuszeile.
 - In einem runden Rahmen mit grünem Haken im Ergebnis **Nutzung gestartet**.
 
 ![Die Ressourcenliste mit einem Bild links in jeder Zeile](../../_media/attractap/resource-pictures-list.png)
@@ -49,21 +49,34 @@ Hat eine Ressource in Attraccess ein [Bild](resources/creating-resources.md#bild
 
 Die Bilder kommen einen Moment nach der Liste, eines nach dem anderen. Nach dem Verbinden des Lesers oder nach dem Öffnen einer Ressource kann ein Bild deshalb einige Sekunden fehlen. Bis es da ist, und bei jedem Bild, das der Leser nicht laden kann, sieht der Bildschirm so aus wie ohne Bilder. Ändert oder entfernt ein Administrator ein Bild, folgt der Leser von selbst.
 
+## Die Seite einer Ressource
+
+Tippen Sie in der Liste auf den Namen einer Ressource, um ihre Seite (die Details) zu öffnen. Ab Firmware 2.28.0 ist sie immer gleich aufgebaut, egal in welchem Zustand die Maschine ist:
+
+![Die Seite einer freien Maschine: Name und Statuszeile, darunter die Karte mit dem Preis, die Kacheln und ganz unten Ressource verwenden](../../_media/attractap/resource-page.png)
+
+1. **Name und Status.** Unter dem Namen steht in einer Zeile, was gerade gilt, zum Beispiel **Verfügbar**, **Von dir belegt · seit 18:30**, **Belegt von Kim Sommer** oder **In Wartung · bis Do 18:00**. Tippen Sie auf den Namen, um die Beschreibung der Ressource und einen abgekürzten Namen ganz zu lesen. Das Zahnrad daneben sehen nur Personen, die hier [etwas verwalten](#eine-maschine-verwalten) dürfen.
+2. **Die Karte.** Sie zeigt das Wichtigste: den Preis, Ihre laufende Sitzung, die fehlende Einweisung oder den Grund einer Wartung. Mit einem Pfeil rechts lässt sie sich antippen und zeigt mehr.
+3. **Die Kacheln.** Hier steht alles andere, was Sie tun können, zum Beispiel **Projekt**, **Verlängern**, **Reservieren**, **Anleitung** und **Problem melden**. Karte und Kacheln lassen sich gemeinsam nach oben schieben, wenn nicht alles auf den Bildschirm passt.
+4. **Die Hauptaktion.** Die große Schaltfläche ganz unten bleibt immer sichtbar, zum Beispiel **Ressource verwenden** oder **Sitzung beenden**. Können Sie gerade nichts tun, fehlt sie.
+
+Ältere Firmware zeigt dieselben Angaben und Schaltflächen untereinander in einer langen Liste.
+
 ## Eine Maschine starten oder eine Tür öffnen
 
 Tippen Sie in der Ressourcenliste neben einer Maschine auf **Start** oder neben einer Tür auf **Öffnen**. Füllen Sie gegebenenfalls ein Formular aus oder lassen Sie die angeforderte Aufsicht bestätigen. Warten Sie anschließend auf das Ergebnis auf dem Display.
 
-Eine Tür mit der Option [„Nur Zutritt“](resources/creating-resources.md#tür-optionen) hat eine einzige Aktion: Ihre Details zeigen statt Abschließen, Aufschließen und Falle öffnen eine einzige Schaltfläche **Öffnen**. An einem Attractap-Lite-Leser (ohne Display) öffnet jedes Auflegen Ihrer Karte eine solche Tür, ob kurz oder lang; der Leser signalisiert dort kein langes Auflegen.
+Eine Tür mit der Option [„Nur Zutritt“](resources/creating-resources.md#tür-optionen) hat eine einzige Aktion: Ihre Details zeigen unten statt **Abschließen**, **Aufschließen** und **Falle öffnen** eine einzige Schaltfläche **Öffnen**. An einem Attractap-Lite-Leser (ohne Display) öffnet jedes Auflegen Ihrer Karte eine solche Tür, ob kurz oder lang; der Leser signalisiert dort kein langes Auflegen.
 
 Während der Leser eine Aktion verarbeitet, sind die Bedienelemente kurzzeitig nicht verfügbar. Warten Sie, bis der Status der Ressource aktualisiert wurde, bevor Sie erneut tippen. Nach dem Start einer Maschine zeigt deren Zeile Ihren Namen und die Schaltfläche **Stop**.
 
 ### Ein Projekt auswählen
 
-Um die Maschinennutzung einem Projekt zuzuordnen, öffnen Sie über den Namen der Maschine deren Details. Tippen Sie auf **Projekt wählen**, wählen Sie Ihr Projekt aus und starten Sie die Nutzung dort. Wenn Sie direkt aus der Liste starten, wird die Nutzung ohne Projekt erfasst.
+Um die Maschinennutzung einem Projekt zuzuordnen, öffnen Sie über den Namen der Maschine deren Details. Tippen Sie auf die Kachel **Projekt**, wählen Sie Ihr Projekt aus und starten Sie die Nutzung dort. Die Kachel nennt das gewählte Projekt oder **Keins gewählt**. Um ein gewähltes Projekt wieder zu entfernen, tippen Sie erneut auf **Projekt** und dann auf **Kein Projekt** oder noch einmal auf das gewählte Projekt. Wenn Sie direkt aus der Liste starten, wird die Nutzung ohne Projekt erfasst.
 
 ### Das Projekt einer laufenden Sitzung wechseln
 
-An einem Touch-Leser mit aktueller Firmware (Fähigkeit **projectSwitch**) zeigen die Details Ihrer eigenen laufenden Sitzung **Projekt: …** und **Projekt wechseln** oberhalb von **Sitzung beenden**, gegebenenfalls unter der Zeit des [automatischen Stopps](#sitzungsdauer-und-verlängern). Die Schaltfläche erscheint, wenn die Sitzung bereits ein Projekt hat oder Sie eines zum Wechseln haben.
+An einem Touch-Leser mit aktueller Firmware (Fähigkeit **projectSwitch**) zeigen die Details Ihrer eigenen laufenden Sitzung die Kachel **Projekt wechseln** mit dem aktuellen Projekt oder **Kein Projekt**. Sie erscheint, wenn die Sitzung bereits ein Projekt hat oder Sie eines zum Wechseln haben.
 
 1. Öffnen Sie über den Namen der Maschine deren Details und tippen Sie auf **Projekt wechseln**
 2. Wählen Sie ein Projekt aus der Liste (sie lässt sich durchsuchen und blättern), oder tippen Sie neben der Überschrift auf **Kein Projekt**. Die aktuelle Auswahl ist nicht wählbar.
@@ -135,13 +148,13 @@ Tippen Sie oben auf **€**. **Mein Guthaben** zeigt Ihr aktuelles Guthaben; ein
 
 In der Liste steht der Preis unter **Start**, **Übernehmen** und **Aufsicht**, zum Beispiel `1,00 EUR + 0,25 EUR/Min.` Passt nicht alles hinein, endet er mit **+ weitere** oder die Liste verweist mit **Preis: siehe Details** auf die Details. Kostet eine Maschine nur nach Verbrauch, steht dort **Preis nach Zähler**. Maschinen ohne Preis kosten nichts.
 
-Tippen Sie in den Details auf die Zeile **Preis**, um alle Preise zu sehen: pro Nutzung, pro Minute, pro Betriebsminute, pro Zählereinheit und Zusatzposten. Angefangene Minuten zählen voll. Zahlen Sie wegen eines Zahlungsfaktors (in der Verwaltung: Abrechnungsfaktor) einen anderen Anteil, steht er hinter dem Preis (`· 50 %`) und auf der Seite; die Preise selbst sind die vollen Preise.
+Tippen Sie in den Details auf die Karte mit dem Preis, um alle Preise zu sehen: pro Nutzung, pro Minute, pro Betriebsminute, pro Zählereinheit und Zusatzposten. Angefangene Minuten zählen voll. Zahlen Sie wegen eines Zahlungsfaktors (in der Verwaltung: Abrechnungsfaktor) einen anderen Anteil, steht er hinter dem Preis (`· 50 %`) und auf der Seite; die Preise selbst sind die vollen Preise. Zeigt die Karte gerade etwas anderes, zum Beispiel eine Wartung, gibt es stattdessen die Kachel **Preis**.
 
 ![Die Seite Preise mit den einzelnen Preisen einer Maschine](../../_media/attractap/prices.png)
 
 ### Kosten der laufenden Sitzung
 
-In den Details Ihrer eigenen Sitzung zeigt **Kosten bisher** den geschätzten Betrag. Er wird alle 10 Sekunden aktualisiert. Tippen Sie darauf, um zu sehen, wie er sich zusammensetzt. Abgerechnet wird erst beim Beenden.
+In den Details Ihrer eigenen Sitzung zeigt die Karte rechts den geschätzten Betrag, zum Beispiel `ca. 7,09 EUR`. Er wird alle 10 Sekunden aktualisiert. Tippen Sie auf die Karte, um zu sehen, wie er sich zusammensetzt. Ist die Maschine während Ihrer Sitzung in Wartung oder gestört, steht der Betrag auf der Kachel **Kosten bisher**. Abgerechnet wird erst beim Beenden.
 
 ![Die Seite Kosten bisher mit den einzelnen Posten und dem geschätzten Betrag](../../_media/attractap/running-cost.png)
 
@@ -171,9 +184,13 @@ Danach sehen Sie das Ergebnis:
 
 ## Live-Statistiken ansehen
 
-Tippen Sie nach der Anmeldung auf den Namen der Maschine, die Sie gerade nutzen. Die Details zeigen die Sitzungsdauer sowie **Aktuelle Nutzung** mit dem Energieverbrauch in **kWh**, der Betriebszeit und dem Status „Läuft“ oder „Leerlauf“. Die Messwerte werden alle 10 Sekunden aktualisiert, solange Sie die Details ansehen.
+Tippen Sie nach der Anmeldung auf den Namen der Maschine, die Sie gerade nutzen. Die Karte zeigt, wie lange Ihre Sitzung schon dauert, was sie bisher kostet, wann sie automatisch stoppt, den ersten Zähler und ob die Maschine **läuft** oder im **Leerlauf** ist.
 
-Energiewerte benötigen eine eingerichtete Verbrauchsmessung; die Betriebszeit benötigt die Erfassung des Betriebszustands. **Warte auf Messwert** bedeutet, dass kein aktueller Energiewert vorliegt. **Keine Daten** bedeutet, dass keine Betriebszeitdaten verfügbar sind. Fehlende Messwerte werden nicht als null gezählt. Die Statistiken verschwinden, sobald Sie die Nutzung beenden oder sich abmelden.
+Die Kachel **Verbrauch** öffnet eine Seite mit allen Zählern, ihren Preisen und der Betriebszeit. Sie erscheint, wenn die Maschine Zähler oder eine Betriebszeit hat. Die Messwerte werden alle 10 Sekunden aktualisiert.
+
+![Die Seite Verbrauch mit den Zählern einer laufenden Sitzung und der Betriebszeit](../../_media/attractap/consumption.png)
+
+Energiewerte benötigen eine eingerichtete Verbrauchsmessung; die Betriebszeit benötigt die Erfassung des Betriebszustands. **Warte auf Messwert** bedeutet, dass kein aktueller Energiewert vorliegt. **Keine Daten** bedeutet, dass keine Betriebszeitdaten verfügbar sind. Fehlende Messwerte werden nicht als null gezählt. Die Seite schließt sich, sobald Ihre Sitzung endet oder Sie sich abmelden.
 
 ## Die Nutzung einer Maschine beenden
 
@@ -182,16 +199,16 @@ Energiewerte benötigen eine eingerichtete Verbrauchsmessung; die Betriebszeit b
 3. Fragt der Leser, ob die Maschine in Ordnung ist, beantworten Sie die Frage (siehe unten).
 4. Füllen Sie gegebenenfalls das Formular zum Nutzungsende aus und warten Sie, bis das Display das Ende der Nutzung bestätigt.
 
-![Maschinendetails mit Nutzer, Startzeit, Dauer, den Schaltflächen Sitzung beenden und Problem melden nebeneinander und der aktuellen Nutzung](../../_media/attractap/usage-details.png)
+![Die Details während der eigenen Sitzung: die Karte mit Dauer, Kosten und automatischem Stopp, die Kacheln und unten Sitzung beenden](../../_media/attractap/usage-details.png)
 
-_Mit dem Zurück-Pfeil gelangen Sie wieder zur Ressourcenliste. Beim Wechsel zwischen Liste und Details bleiben Sie angemeldet. **Problem melden** erscheint nur, wenn Sie [ein Problem melden](#ein-problem-melden) dürfen; sonst nimmt **Sitzung beenden** die ganze Breite ein._
+_**Sitzung beenden** steht immer unten und ist ohne Scrollen erreichbar. Mit dem Zurück-Pfeil gelangen Sie wieder zur Ressourcenliste. Beim Wechsel zwischen Liste und Details bleiben Sie angemeldet._
 
 > [!IMPORTANT]
 > **Abmelden** beendet Ihre Anmeldung am Leser. Eine laufende Maschinennutzung wird dadurch **nicht** beendet. Nutzen Sie **Stop** oder **Sitzung beenden**, wenn Sie mit der Maschine fertig sind.
 
 ### Ihre Sitzungen an anderen Maschinen
 
-Läuft bei der Anmeldung noch eine Sitzung von Ihnen an einer Maschine, die **nicht** an diesem Leser ist, steht das in einer Zeile unter Ihrem Namen, zum Beispiel **Läuft noch: Tischkreissäge · 1 h 48 min**. Bei mehreren Sitzungen zeigt sie deren Anzahl. Sie wird gelb, wenn eine davon innerhalb von 15 Minuten automatisch stoppt. Die Zeile steht auf der Liste und in den Details und verschwindet, wenn woanders nichts mehr von Ihnen läuft.
+Läuft bei der Anmeldung noch eine Sitzung von Ihnen an einer Maschine, die **nicht** an diesem Leser ist, steht das in einer Zeile unter Ihrem Namen, zum Beispiel **Läuft noch: Tischkreissäge · 1 h 48 min**. Bei mehreren Sitzungen zeigt sie deren Anzahl. Sie wird gelb, wenn eine davon innerhalb von 15 Minuten automatisch stoppt. Die Liste zeigt die Zeile immer, die Details ab Firmware 2.28.0 nur, solange sie gelb ist. Sie verschwindet, wenn woanders nichts mehr von Ihnen läuft.
 
 Tippen Sie auf die Zeile, um Ihre Sitzungen zu sehen und eine davon zu beenden:
 
@@ -236,10 +253,7 @@ Die Gerätebeschriftungen bleiben vorerst deutsch, einschließlich **Bis bald!**
 Sie können jederzeit ein Problem melden, egal ob eine Sitzung läuft, und auch während die Ressource gewartet wird:
 
 1. Melden Sie sich mit Ihrer Karte an und tippen Sie auf den Namen der Ressource, um ihre Details zu öffnen.
-2. Tippen Sie auf **Problem melden**. Wo die Schaltfläche steht, hängt davon ab, was Sie tun können:
-   - Bei einer Maschine mit einer Sitzung, die Sie beenden können, steht sie neben **Sitzung beenden** beziehungsweise neben der Schaltfläche zum Beenden einer fremden Sitzung.
-   - Bei einer Tür steht sie direkt unter den Tür-Schaltflächen.
-   - Sonst, etwa ohne Sitzung zum Beenden oder ohne Zugang zur Ressource, steht sie unten in den Details.
+2. Tippen Sie auf die Kachel **Problem melden**. Sie ist die letzte Kachel; schieben Sie die Kacheln nach oben, wenn Sie sie nicht sehen.
 3. Beschreiben Sie das Problem (3 bis 500 Zeichen) und tippen Sie auf **Senden**.
 
 Der Leser bestätigt mit **Wartungsteam benachrichtigt** oder zeigt **Meldung nicht gesendet** auf der Schaltfläche, damit Sie es erneut versuchen können. Dürfen Sie dort nichts mehr melden, etwa weil die Ressource jetzt für Sie ausgeblendet ist, sagt der Leser das auf einem eigenen Bildschirm. Ihr Text bleibt für Sie erhalten: Er wird beim nächsten Öffnen der Problemmeldung oder des Grunds nach **Wartung nötig** an derselben Ressource wieder angeboten, bis er gesendet ist, Sie auf diesem Textbildschirm **Abbrechen** tippen oder Sie Ihre eigene Sitzung dort ohne Wartungsanfrage beenden. Die Taste zum Ausblenden der Tastatur blendet nur die Tastatur aus; tippen Sie auf das Textfeld, um sie wieder einzublenden. Die Schaltfläche erscheint nur mit dem Lizenzmodul maintenance, nur bei Ressourcen, die Sie sehen dürfen, und nur, wenn Sie die Wartung der Ressource nicht selbst verwalten dürfen. Attractap-Lite-Reader haben keinen Bildschirm und bieten weder die Schaltfläche noch die Frage.
@@ -250,28 +264,28 @@ Touch-Leser mit Firmware 2.20.0 oder neuer zeigen, warum eine Maschine gewartet 
 
 ### Sehen, warum eine Maschine gewartet wird
 
-Die Details zeigen eine gelbe Karte **In Wartung** mit Grund, **Seit** und **Voraussichtlich bis**. Die Listen zeigen es in einer Zeile, zum Beispiel **In Wartung bis 16:00**, und der Sperrbildschirm der Maschine zeigt dieselbe Karte. Zum Lesen muss sich also niemand anmelden.
+In den Details steht die Wartung in der Statuszeile, zum Beispiel **In Wartung · bis Do 18:00**, und der Grund auf einer gelben Karte. Tippen Sie auf die Karte, um alles zu lesen: den ganzen Grund, **Seit**, **Voraussichtlich bis** und das Wartungsteam. Die Listen zeigen es in einer Zeile, zum Beispiel **In Wartung bis 16:00**, und der Sperrbildschirm der Maschine zeigt den Grund ebenfalls. Zum Lesen muss sich also niemand anmelden.
 
-![Maschinendetails mit der gelben Wartungskarte: Grund, Beginn und voraussichtliches Ende](../../_media/attractap/maintenance-card.png)
+![Maschinendetails mit der gelben Karte, die den Grund der Wartung nennt, und dem voraussichtlichen Ende in der Statuszeile](../../_media/attractap/maintenance-card.png)
 
-- Ein langer Grund wird nach drei Zeilen gekürzt. Tippen Sie auf die Karte, um ihn ganz zu lesen.
-- Ist das voraussichtliche Ende vorbei, steht **Überfällig** auf der Karte. Eine Wartung endet nie von selbst; jemand muss sie beenden.
-- Ohne Grund oder Ende steht dort **Kein Grund angegeben** oder **Noch offen**.
-- Bei mehreren Wartungen zugleich zeigt die Karte alle Gründe und das späteste voraussichtliche Ende oder **Noch offen**, wenn eine davon kein Ende hat.
-- Eine Störung, die ein Gerät meldet, steht in einer eigenen roten Karte **Außer Betrieb**.
+- Ist das voraussichtliche Ende vorbei, steht **überfällig** in der Statuszeile. Eine Wartung endet nie von selbst; jemand muss sie beenden.
+- Ohne Grund oder Ende steht dort **Kein Grund angegeben** oder **noch offen**.
+- Bei mehreren Wartungen zugleich gilt das späteste voraussichtliche Ende oder **noch offen**, wenn eine davon kein Ende hat. Die Seite hinter der Karte zeigt jede Wartung einzeln.
+- Eine Störung, die ein Gerät meldet, steht als **Außer Betrieb** in der Statuszeile und auf einer roten Karte. Gibt es auch eine Wartung, nennt die gelbe Karte die Störung in der zweiten Zeile.
+- Dürfen Sie die Maschine trotzdem benutzen, heißt die Schaltfläche unten **Trotz Wartung verwenden** oder **Trotz Störung verwenden**.
 
 > [!IMPORTANT]
 > Den Grund kann jeder am Leser lesen, auch ohne Anmeldung. Schreiben Sie keine Namen oder vertraulichen Angaben hinein.
 
 ### Eine Maschine verwalten
 
-Mit dem Lizenzmodul für Wartung steht in den Details einer Maschine, deren Wartung [Sie verwalten dürfen](resources/maintenance.md#berechtigungen), neben dem Namen **Verwalten**. Die Zahl darauf zählt die offenen Problemmeldungen. Das funktioniert mit jeder Karte, mit der Sie sich anmelden können.
+Mit dem Lizenzmodul für Wartung steht in den Details einer Maschine, deren Wartung [Sie verwalten dürfen](resources/maintenance.md#berechtigungen), neben dem Namen ein Zahnrad. Es öffnet die Seite **Verwalten**. Die Zahl am Zahnrad zählt die offenen Problemmeldungen. Bis Firmware 2.27.0 ist es eine Schaltfläche **Verwalten**. Das funktioniert mit jeder Karte, mit der Sie sich anmelden können.
 
 ![Der Bildschirm Verwalten mit den Kacheln Wartung starten und Gemeldete Probleme](../../_media/attractap/manage.png)
 
 **Eine Wartung starten**
 
-1. Tippen Sie auf **Verwalten**, dann auf **Wartung starten**.
+1. Tippen Sie auf das Zahnrad, dann auf **Wartung starten**.
 2. Wählen Sie einen Grund oder tippen Sie auf das Textfeld, um einen eigenen zu schreiben (bis zu 500 Zeichen). Wählen Sie, wann Sie voraussichtlich fertig sind. Beides ist freiwillig.
 3. Tippen Sie auf **Jetzt starten**.
 
@@ -281,11 +295,11 @@ Die Maschine ist sofort für andere gesperrt. Eine laufende Sitzung wird nicht b
 
 **Eine Wartung beenden**
 
-Tippen Sie auf **Verwalten**, dann auf **Wartung beenden**, und bestätigen Sie. Laufen mehrere Wartungen, wählen Sie zuerst eine aus. Die Frage weist darauf hin, wenn noch Problemmeldungen offen sind oder eine Störung die Maschine weiter sperrt.
+Tippen Sie auf das Zahnrad, dann auf **Wartung beenden**, und bestätigen Sie. Laufen mehrere Wartungen, wählen Sie zuerst eine aus. Die Frage weist darauf hin, wenn noch Problemmeldungen offen sind oder eine Störung die Maschine weiter sperrt.
 
 **Gemeldete Probleme bearbeiten**
 
-Tippen Sie auf **Verwalten**, dann auf **Gemeldete Probleme**. Die neueste Meldung steht oben; eine einzelne öffnet sich direkt. In einer Meldung können Sie:
+Tippen Sie auf das Zahnrad, dann auf **Gemeldete Probleme**. Die neueste Meldung steht oben; eine einzelne öffnet sich direkt. In einer Meldung können Sie:
 
 - auf **Wartung starten** tippen, um daraus eine Wartung zu machen. Der Text wird zum Grund, und Sie können ihn ändern.
 - auf **Ablehnen** tippen, um sie zu entfernen. Das lässt sich nicht rückgängig machen.
@@ -296,15 +310,15 @@ Solange eine Wartung läuft, können Sie eine Meldung nur ablehnen. Auch die Res
 
 ### Eine Maschine als gesund markieren
 
-Dürfen Sie die Wartung verwalten, hat die rote Karte einer Störung die Schaltfläche **Als gesund markieren**. Prüfen Sie erst die Maschine und bestätigen Sie dann mit **Ist in Ordnung**. Bei mehreren Störungen hat jede ihre eigene Karte und Schaltfläche. Meldet das Gerät die Störung erneut, wird die Maschine wieder gesperrt. Das Lizenzmodul für Wartung ist dafür nicht nötig.
+Tippen Sie in den Details auf die Karte mit der Störung. Die Seite dahinter zeigt jede Störung; dürfen Sie die Wartung verwalten, hat jede die Schaltfläche **Als gesund markieren**. Prüfen Sie erst die Maschine und bestätigen Sie dann mit **Ist in Ordnung**. Meldet das Gerät die Störung erneut, wird die Maschine wieder gesperrt. Das Lizenzmodul für Wartung ist dafür nicht nötig. Bis Firmware 2.27.0 steht die Schaltfläche direkt auf der roten Karte in den Details.
 
-![Die rote Störungskarte mit der Schaltfläche Als gesund markieren](../../_media/attractap/fault-card.png)
+![Die Seite Störungen mit einer gemeldeten Störung und der Schaltfläche Als gesund markieren](../../_media/attractap/fault-card.png)
 
 War jemand anderes schneller, etwa beim Beenden derselben Wartung, sagt der Leser das und zeigt den aktuellen Stand.
 
 ## Eine Einweisung anfragen
 
-Sind Sie für eine Ressource nicht eingewiesen, nennen ihre Details die Einweiser und bieten **Einweisung anfragen** an. Dafür braucht es einen Touch-Leser mit Firmware 2.22.0 oder neuer.
+Sind Sie für eine Ressource nicht eingewiesen, nennt eine gelbe Karte in ihren Details die Einweiser, und unten steht **Einweisung anfragen**. Können Sie die Maschine unter Aufsicht starten, steht unten **Ressource verwenden** und die Anfrage ist eine Kachel. Dafür braucht es einen Touch-Leser mit Firmware 2.22.0 oder neuer.
 
 > **Keine Schaltfläche?** Gilt bei der [Sichtbarkeit der Maschinenliste](settings/overview.md#sichtbarkeit-der-maschinenliste) **Nur in eine Maschine eingewiesene Personen** (bei neuen Installationen voreingestellt), bietet der Leser Nicht-Eingewiesenen weder **Einweisung anfragen** noch die **Anleitung** an, wie im Web. Mit **Alle mit „Ressourcen lesen“** erscheinen beide.
 
@@ -314,13 +328,13 @@ Sind Sie für eine Ressource nicht eingewiesen, nennen ihre Details die Einweise
 
 ![Details einer Maschine mit den Einweisern und der Schaltfläche Einweisung anfragen](../../_media/attractap/introduction-request.png)
 
-Ihre Nachricht geht an alle Einweiser der Ressource, in dieselbe Unterhaltung wie beim [Anfragen in der Web-App](resources/introductions.md#um-eine-einweisung-bitten). Die Einweiser werden benachrichtigt; ihre Antworten finden Sie in Attraccess unter **Nachrichten**. Die Details zeigen danach, wann Sie zuletzt gefragt haben, und die Schaltfläche heißt **Erneut anfragen**.
+Ihre Nachricht geht an alle Einweiser der Ressource, in dieselbe Unterhaltung wie beim [Anfragen in der Web-App](resources/introductions.md#um-eine-einweisung-bitten). Die Einweiser werden benachrichtigt; ihre Antworten finden Sie in Attraccess unter **Nachrichten**. Die Karte zeigt danach, wann Sie zuletzt gefragt haben, und die Schaltfläche heißt **Erneut anfragen**.
 
 Wurde die Anfrage nicht gesendet, sagt der Leser das und behält Ihren Text für **Nochmal**. Nach mehreren Anfragen in kurzer Zeit warten Sie bitte etwa eine Minute. Hat die Ressource keinen Einweiser, steht das in den Details; wenden Sie sich dann an das Team.
 
 ## Die Anleitung lesen
 
-Hat eine Ressource eine [Dokumentation](resources/documentation.md), zeigen ihre Details neben **Problem melden** die Schaltfläche **Anleitung**, auch ohne Einweisung, während einer Wartung und während einer laufenden Sitzung.
+Hat eine Ressource eine [Dokumentation](resources/documentation.md), zeigen ihre Details die Kachel **Anleitung**, auch ohne Einweisung, während einer Wartung und während einer laufenden Sitzung.
 
 - Die Anleitung ist an ihren Überschriften in Kapitel geteilt. Wählen Sie eines unter **Inhalt** oder lesen Sie am Ende eines Kapitels mit **Weiter** weiter.
 - Bilder erscheinen im Text, sobald sie geladen sind. Tippen Sie auf ein Bild oder auf die Beschreibung eines Bildes, das der Leser nicht zeigen kann, um die Anleitung auf dem Handy zu öffnen.
@@ -333,11 +347,11 @@ Beim Lesen bleiben Sie nach der letzten Berührung **2 Minuten** angemeldet. 15 
 
 ## Am Leser einweisen
 
-[Einweiser](resources/introductions.md#rollen) einer Ressource oder einer ihrer Gruppen sowie Benutzer mit **Ressourcen-Zugriff verwalten** finden in den Details einer Ressource unter **Verwalten** zwei Kacheln. Angeboten werden nur Ressourcen und Gruppen, für die Sie einweisen dürfen. Dafür braucht es Firmware 2.22.0 oder neuer.
+[Einweiser](resources/introductions.md#rollen) einer Ressource oder einer ihrer Gruppen sowie Benutzer mit **Ressourcen-Zugriff verwalten** finden in den Details einer Ressource hinter dem Zahnrad zwei Kacheln. Angeboten werden nur Ressourcen und Gruppen, für die Sie einweisen dürfen. Dafür braucht es Firmware 2.22.0 oder neuer.
 
 ### Eine Person per Karte einweisen
 
-1. Tippen Sie auf **Verwalten** und dann auf **Einweisung geben**.
+1. Tippen Sie auf das Zahnrad und dann auf **Einweisung geben**.
 2. Lassen Sie die Person ihre Karte auflegen. Sie selbst bleiben angemeldet.
 3. Prüfen Sie den Namen auf dem Bildschirm und wählen Sie, wofür die Einweisung gilt: nur diese Ressource oder eine ihrer Gruppen (der Leser bietet höchstens 8 an).
 4. Tippen Sie auf **Einweisung geben**.
@@ -352,7 +366,7 @@ Eine unbekannte oder gesperrte Karte und Ihre eigene Karte lehnt der Leser ab. E
 
 Bei einer Sammeleinweisung erhält 15 Minuten lang jede Person die Einweisung, die ihre Karte auflegt oder mit dem Handy teilnimmt.
 
-1. Tippen Sie auf **Verwalten** und dann auf **Sammeleinweisung**.
+1. Tippen Sie auf das Zahnrad und dann auf **Sammeleinweisung**.
 2. Wählen Sie die Ressource oder eine ihrer Gruppen und tippen Sie auf **Starten**. **Sie werden dabei abgemeldet**, damit niemand den Leser in Ihrem Namen benutzt.
 3. Alle legen nacheinander ihre Karte auf. Der Leser nennt jede Person, die er eingewiesen hat. Mit dem Handy scannt man den QR-Code, meldet sich in Attraccess an und gibt die sechsstellige Zahl neben dem Code ein; sie wechselt alle 15 Sekunden.
 4. Tippen Sie auf **Beenden**. Damit endet die Sammeleinweisung überall, auch für den QR-Code. Der Leser zeigt, wer dabei war; die Liste schließt sich nach 30 Sekunden.
@@ -370,7 +384,7 @@ Zeigt der Bildschirm keinen QR-Code, kennt Attraccess seine eigene Webadresse ni
 
 Bei einer Maschine, die [eine Dauerschätzung verlangt](resources/creating-resources.md#maximale-sitzungsdauer-und-dauerschätzung), öffnen Touch-Leser mit Firmware, die das unterstützt (Fähigkeit **sessionDuration**), nach der Projektauswahl und vor der Startanfrage, also vor allen Formularen, eine Vollbild-Eingabe. Stellen Sie Stunden und Minuten mit den Schaltflächen ein oder nutzen Sie eine Schnellauswahl. Der Bildschirm zeigt die maximale Sitzungsdauer an, falls die Maschine eine hat, und lässt keine längere Zeit zu. Er weist außerdem darauf hin, dass die Maschine spätestens nach dieser Zeit automatisch stoppt. **Abbrechen** bricht den Start ab. Das gilt auch für die Übernahme und für einen beaufsichtigten Start.
 
-Während Sie die Maschine nutzen, zeigen die Details die verbleibende Zeit und die Uhrzeit des automatischen Stopps, mit **+1 h**, **+2 h**, **+4 h**, **+6 h**, **+12 h**, **+24 h** und **Auf Maximum verlängern**. Schaltflächen, die über die maximale Sitzungsdauer hinausgehen würden, sind deaktiviert. Es gelten dieselben Kartenregeln wie beim Beenden: der Sitzungsbesitzer oder ein Manager, der die Sitzung beenden darf (wo der Leser anbietet, die Sitzung einer anderen Person zu beenden, bietet er auch das Verlängern an). Bei einer Maschine, die mehrere Personen gleichzeitig nutzen, verlängern Sie in den Details Ihre eigene Sitzung; andere Sitzungen verlängern Sie auf der Seite [Andere Sitzungen](#sitzungen-anderer-personen-verwalten). Verlängerungen aus der Web-App erscheinen live am Leser.
+Während Sie die Maschine nutzen, zeigt die Karte in den Details die verbleibende Zeit und die Uhrzeit des automatischen Stopps. Die Kachel **Verlängern** öffnet einen Bildschirm mit **+1 h**, **+2 h**, **+4 h**, **+6 h**, **+12 h**, **+24 h** und **Auf Maximum verlängern**. In den letzten 15 Minuten werden Karte und Kachel gelb. Schaltflächen, die über die maximale Sitzungsdauer hinausgehen würden, sind deaktiviert. Es gelten dieselben Kartenregeln wie beim Beenden: der Sitzungsbesitzer oder ein Manager, der die Sitzung beenden darf (wo der Leser anbietet, die Sitzung einer anderen Person zu beenden, bietet er auch das Verlängern an). Bei einer Maschine, die mehrere Personen gleichzeitig nutzen, verlängern Sie in den Details Ihre eigene Sitzung; andere Sitzungen verlängern Sie auf der Seite [Andere Sitzungen](#sitzungen-anderer-personen-verwalten). Verlängerungen aus der Web-App erscheinen live am Leser.
 
 Leser, die nicht fragen können, lehnen einen Start nie wegen einer fehlenden Schätzung ab: Attractap Lite Ethernet, die GL-S10-Bridge, Plugin-Leser und Touch-Leser mit älterer Firmware. Ihre Sitzung startet normal und endet bei der maximalen Sitzungsdauer. Ohne Maximum endet sie bei der Standardschätzung der Maschine (60 Minuten, wenn der Admin keine gesetzt hat). Verlängern Sie sie in der Web-App.
 
@@ -395,7 +409,7 @@ Ist die maximale Sitzungsdauer erreicht, weist die Warnung darauf hin, dass Verl
 Manche Maschinen erlauben es, dass mehrere Personen gleichzeitig arbeiten (siehe [Ressourcen nutzen](end-user/using-resources.md#gemeinsam-genutzte-maschine-verwenden)). Am Touchleser gilt:
 
 - Die Liste zeigt, wer die Maschine nutzt, zum Beispiel **Alex, Sam · 2/3**: zuerst Ihre eigene Sitzung (als **Du**, zum Beispiel **Du, Sam · 2/3**), dann die anderen, dann die Zahl der belegten Plätze. Namen, die nicht mehr passen, werden als **+N** zusammengefasst (**Alex, Sam +2 · 4/6**); ein einzelner Name, der zu lang für die Zeile ist, wird mit **...** gekürzt. Ist kein Platz mehr frei, steht **Voll** statt der Zahl (**Alex, Sam, Robin · Voll**). Mit einem älteren Server, der keine Namen sendet, zeigt die Liste **In Verwendung k/N**. Die Details zeigen **In Verwendung k/N**, solange einige Plätze belegt sind. Die Aktion **Start** bleibt in der Liste (in den Details **Ressource verwenden**) verfügbar, solange ein Platz frei ist und Sie keine eigene Sitzung haben. Sind alle Plätze belegt, zeigen die Details und die Aktionsschaltfläche **Voll**.
-- Haben Sie eine Sitzung an der Maschine, nennt die Liste Sie (**Du**) und bietet **Stop** an; die Details zeigen **Von dir verwendet** und **Sitzung beenden**. Die Live-Statistiken auf dem Detailbildschirm gelten für Ihre eigene Sitzung.
+- Haben Sie eine Sitzung an der Maschine, nennt die Liste Sie (**Du**) und bietet **Stop** an; die Details zeigen **Von dir belegt** und **Sitzung beenden**. Karte und **Verbrauch** gelten für Ihre eigene Sitzung.
 - Ressourcenverwalter, Einweiser, Wartende und Aufsichten verlängern und beenden die Sitzungen anderer Personen auf einer eigenen Seite (siehe [unten](#sitzungen-anderer-personen-verwalten)).
 - Der Sperrbildschirm zeigt, wer die Maschine nutzt, und die Zahl der belegten Plätze (**Alex, Sam · 2/3**), bei voller Maschine **Voll** statt der Zahl.
 - Ist die Maschine in Wartung oder meldet sie ein Problem, zeigen die Liste und der Sperrbildschirm **In Wartung** (mit dem voraussichtlichen Ende) oder **Außer Betrieb** statt der Namen und der Zahl, auch während Sitzungen laufen. Wartung hat Vorrang. Ihr eigenes **Stop** bleibt verfügbar. Leser mit einer Firmware vor 2.18.0 zeigen weiterhin die Namen.
@@ -404,7 +418,7 @@ An Maschinen mit einem Limit von 1 arbeitet der Leser wie in den Abschnitten obe
 
 ### Sitzungen anderer Personen verwalten
 
-Öffnen Sie an einer gemeinsam genutzten Maschine die Details, tippen Sie auf **Verwalten** und dann auf **Andere Sitzungen**. Ab Firmware 2.24.0 ersetzt diese Seite die Liste **Andere Sitzung beenden:**, die vorher in den Details stand.
+Öffnen Sie an einer gemeinsam genutzten Maschine die Details, tippen Sie auf das Zahnrad und dann auf **Andere Sitzungen**. Ab Firmware 2.24.0 ersetzt diese Seite die Liste **Andere Sitzung beenden:**, die vorher in den Details stand.
 
 ![Seite mit den Sitzungen anderer Personen an einer gemeinsam genutzten Maschine, dem jeweiligen Stopp und den Schaltflächen Verlängern und Beenden](../../_media/attractap/other-sessions.png)
 
@@ -415,7 +429,7 @@ Die Seite zeigt jede Sitzung, die Sie verwalten dürfen; die nächste, die stopp
 
 Ressourcenverwalter, Einweiser und Wartende sehen alle anderen Sitzungen. Wenn Sie Aufsicht führen, sehen Sie die Sitzungen, die Sie beaufsichtigen. Alle anderen haben diesen Eintrag nicht. Der Leser listet höchstens 16 Sitzungen auf; weitere verwalten Sie auf der [Detailseite](resources/resource-details.md) in der Weboberfläche.
 
-An einer Maschine für eine Person bleiben die Schaltflächen **Verlängern** und **Fremde Sitzung beenden** in den Details. Auch dort fragt der Leser vor dem Beenden nach.
+An einer Maschine für eine Person verwalten Sie die Sitzung direkt in den Details: Unten steht **Sitzung von … beenden** mit dem Namen der Person, daneben **Übernehmen**, wenn die Übernahme erlaubt ist. Die Kachel **Verlängern** gilt für diese Sitzung. Auch dort fragt der Leser vor dem Beenden nach.
 
 ### Attractap-Lite-Leser
 
@@ -425,7 +439,7 @@ An Attractap-Lite-Lesern (ohne Display) startet ein kurzes Auflegen Ihrer Karte 
 
 Mit dem Plugin [Reservierungen](plugins/reservations/overview.md) können Sie an einem Touchleser ab Firmware 2.23.0 eine Ressource buchen, Ihre Buchung ändern und sie stornieren. Reservierungen müssen für die Ressource eingeschaltet sein.
 
-1. Melden Sie sich mit Ihrer Karte an und tippen Sie auf den Namen der Ressource, um die Details zu öffnen. Tippen Sie unter Start auf **Reservieren**.
+1. Melden Sie sich mit Ihrer Karte an und tippen Sie auf den Namen der Ressource, um die Details zu öffnen. Tippen Sie auf die Kachel **Reservieren**. Haben Sie dort schon Buchungen, erscheinen zuerst diese; tippen Sie dann auf **Neu reservieren**.
 2. Wählen Sie, wie lange Sie sie brauchen, und eine der vorgeschlagenen Zeiten. Die Schaltfläche unten nennt die Zeit, die sie bucht, zum Beispiel **18:00 reservieren**.
 3. Für eine andere Zeit tippen Sie auf **Andere Zeit**. Ändern Sie Beginn und Dauer mit **-** und **+**, tippen Sie auf den Balken, um zu einer Uhrzeit zu springen, oder auf das Datum, um einen Tag im Kalender zu wählen. Wählbar sind nur freie Zeiten.
 4. Der Leser bestätigt die Buchung und sagt, bis wann Sie die Maschine starten müssen. Braucht die Ressource eine Genehmigung, sagt er, dass zuerst jemand darüber entscheidet.
@@ -434,11 +448,15 @@ Mit dem Plugin [Reservierungen](plugins/reservations/overview.md) können Sie an
 
 ![Der Tag als Balken mit freien und reservierten Zeiten, darunter Beginn und Dauer](../../_media/attractap/reserve-time-de.png)
 
-**Deine Buchungen** für diese Ressource stehen unter der Schaltfläche. Tippen Sie auf eine, um sie zu öffnen, und dann auf **Zeit ändern** oder **Buchung stornieren**. Während eine Buchung läuft, können Sie ihr Ende ändern oder sie beenden und den Rest freigeben. Vor dem Stornieren und Beenden fragt der Leser immer nach.
+Haben Sie eigene Buchungen für diese Ressource, steht ihre Zahl auf der Kachel **Reservieren**, zum Beispiel **2 eigene Buchungen**. Tippen Sie darauf, um sie zu sehen. Tippen Sie auf eine Buchung und dann auf **Zeit ändern** oder **Buchung stornieren**. Während eine Buchung läuft, können Sie ihr Ende ändern oder sie beenden und den Rest freigeben. Vor dem Stornieren und Beenden fragt der Leser immer nach. Dürfen Sie hier nichts Neues reservieren, heißt die Kachel **Deine Buchungen**.
+
+![Die Liste der eigenen Buchungen mit der Schaltfläche Neu reservieren](../../_media/attractap/reserve-own-bookings-de.png)
 
 ![Eine Buchung mit ihrer Zeit, dem Hinweis zum Einchecken und den Schaltflächen zum Ändern und Stornieren](../../_media/attractap/reserve-booking-de.png)
 
 Nimmt jemand anderes die Zeit, während Sie noch wählen, wird nichts gebucht: Der Leser sagt es und springt zur nächstgelegenen freien Zeit. Wenn Sie eine Buchung ändern, stornieren oder beenden, erhalten Sie eine Benachrichtigung. Waren Sie das nicht selbst, nutzt möglicherweise jemand Ihre Karte; melden Sie sich dann bei den Verantwortlichen Ihrer Werkstatt.
+
+Wann die nächste Reservierung beginnt, steht auch ohne Tippen in den Details: in der Statuszeile (**frei bis 14:00**) und auf der Karte. Die eigene Liste und diese Angaben brauchen Firmware 2.28.0 und die dazu passende Version von Server und Plugin; sonst stehen die Buchungen einzeln unter **Reservieren**.
 
 Der Leser verwendet Ihre Sprache. Regeln, Genehmigung und Check-in beschreibt [Reservierungen nutzen](plugins/reservations/using-reservations.md). Attractap Lite und Touchleser mit älterer Firmware bieten das nicht an; buchen Sie dort in der Web-App.
 

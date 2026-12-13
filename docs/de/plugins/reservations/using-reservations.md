@@ -212,8 +212,9 @@ Zeiten. Welche Regel gilt, legt die Einstellung
 ### Am Reader buchen
 
 An einem Attractap Touch ab Firmware 2.23.0 können Sie ohne Smartphone oder Computer buchen, ändern und stornieren: Melden
-Sie sich mit Ihrer Karte an, öffnen Sie die Ressource und tippen Sie auf **Reservieren** oder auf eine Ihrer Buchungen
-unter **Deine Buchungen**. Der Reader bietet dieselben Zeiten an, markiert im Kalender dieselben Tage und folgt denselben
+Sie sich mit Ihrer Karte an, öffnen Sie die Ressource und tippen Sie auf **Reservieren**. Haben Sie dort schon
+Buchungen, nennt die Kachel ihre Zahl und öffnet die Liste, mit **Neu reservieren** darunter (mit älterer Firmware stehen
+sie unter **Deine Buchungen**). Der Reader bietet dieselben Zeiten an, markiert im Kalender dieselben Tage und folgt denselben
 Regeln wie das Web. Eine Notiz lässt sich nur im Web hinzufügen, und der Reader zeigt auch Verwaltenden nur die eigenen
 Buchungen. Die Bildschirme zeigt [Eine Maschine reservieren](attractap/using-the-reader.md#eine-maschine-reservieren).
 
@@ -282,6 +283,17 @@ Kartensitzung, kehrt der Reader zu den Texten oben zurück.
   dann nichts zu dieser Buchung: keine „Frei bis“-Zeile und keinen zweiten Text. Beginnt, endet oder wechselt eine
   Nutzung, verschiebt der Reader den Text innerhalb weniger Sekunden zwischen den beiden Orten.
 - Die **Liste zeigt nie Namen**, weder angemeldet noch abgemeldet. Lange Namen werden in den Details gekürzt.
+
+**Auf der neuen Ressourcenseite.** Ab Firmware 2.28.0 und mit passendem Server stehen dieselben Angaben in den Details an
+zwei kurzen Stellen statt in einer längeren Zeile. Für Zeiten an einem anderen Tag und für Namen gelten die Regeln oben,
+Namen stehen dort nur mit dem Vornamen.
+
+| Situation                                                              | Statuszeile                        | Karte                                     |
+| ---------------------------------------------------------------------- | ---------------------------------- | ----------------------------------------- |
+| Frei, die nächste Buchung folgt                                        | „Verfügbar · frei bis 14:00“       | „Dann reserviert von Kim bis 15:00“       |
+| Ihre eigene Buchung, Check-in noch offen                               | „Verfügbar · für dich bis 16:00“   | „Deine Buchung, Check-in bis 14:15“       |
+| Die Buchung einer anderen Person läuft, niemand nutzt die Maschine     | „Verfügbar · reserviert bis 16:00“ | „Reserviert von Alex, Check-in bis 14:15“ |
+| Sie nutzen die Maschine, bald beginnt die Buchung einer anderen Person | der eigene Status des Readers      | „Kim ab 14:00“ neben Ihrer Sitzung        |
 
 **Am Reader starten.**
 

@@ -192,7 +192,8 @@ name of the current user of a resource may also see who holds a booking on it. E
 ### Booking at the reader
 
 On an Attractap Touch with firmware 2.23.0 or newer you can book, change and cancel without a phone or computer: sign in
-with your card, open the resource and tap **Reserve** or one of **Your bookings**. The reader offers the same suggested
+with your card, open the resource and tap **Reserve**. If you already have bookings there, the tile says how many and opens the
+list of them, with **New booking** below (with older firmware they are listed under **Your bookings**). The reader offers the same suggested
 times, marks the same days in the calendar and follows the same rules as the web. The note can only be added on the web,
 and the reader shows only your own bookings, also to managers. [Reserve a machine](attractap/using-the-reader.md#reserve-a-machine)
 shows the screens.
@@ -257,6 +258,16 @@ returns to the texts above.
   nothing about that booking: no "Free until" line and no second text. When a usage starts, ends or is taken over,
   the reader moves the text between the two places within a few seconds.
 - The **list never shows names**, signed in or not. Long names are shortened in the details.
+
+**On the new resource page.** From firmware 2.28.0, with a matching server, the details carry the same facts in two short
+places instead of one longer line. Times on another day and names follow the rules above, with first names only.
+
+| Situation                                              | Status line                        | Card                                  |
+| ------------------------------------------------------ | ---------------------------------- | ------------------------------------- |
+| Free, the next booking follows                         | "Available · free until 14:00"     | "Then reserved by Kim until 15:00"    |
+| Your own booking, check-in still open                  | "Available · yours until 16:00"    | "Your booking, check in by 14:15"     |
+| A booking of another person is running, nobody uses it | "Available · reserved until 16:00" | "Reserved by Alex, check in by 14:15" |
+| You use it, another person's booking starts soon       | the reader's own status            | "Kim from 14:00" beside your session  |
 
 **Starting on the reader.**
 
