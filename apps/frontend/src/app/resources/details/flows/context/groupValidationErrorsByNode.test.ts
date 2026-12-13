@@ -18,6 +18,11 @@ describe('groupValidationErrorsByNode', () => {
     });
   });
 
+  it('keeps the message in other languages', () => {
+    const error = { field: 'state', message: 'It is gone.', translations: { de: 'Es ist weg.' } };
+    expect(groupValidationErrorsByNode([{ nodeId: 'a', ...error }])).toEqual({ a: [error] });
+  });
+
   it('returns no entries for a clean flow, so fixed nodes lose their old errors', () => {
     expect(groupValidationErrorsByNode([])).toEqual({});
   });
