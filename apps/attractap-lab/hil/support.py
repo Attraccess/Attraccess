@@ -225,3 +225,14 @@ class Api:
                  "SELECT ?::int, 'local_password', password FROM authentication_detail "
                  "WHERE \"userId\" = (SELECT id FROM \"user\" WHERE username = 'admin')", user_id)
         return user_id
+
+
+def bluetooth_setup_closed(console):
+    """A fresh reader opens Bluetooth setup (ATT-1371) at boot and keeps NimBLE until 10 s after it got paired.
+
+    A restart ends it too, without a word: the crash test restarts the reader within those 10 s.
+    """
+    with console.lock:
+        opened = console.data.rfind(b"Bluetooth setup open")
+    if opened >= 0:
+        console.expect(r"Bluetooth setup closed|Prior boot: ", opened, 60)

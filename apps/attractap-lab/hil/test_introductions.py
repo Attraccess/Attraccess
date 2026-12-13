@@ -6,6 +6,9 @@ are public ones, because the server fetches documentation pictures from public a
 ``HIL_PICTURES`` (space separated URLs) replaces them.
 
 Alice's and Bob's cards are enrolled here when no earlier module did. Bob introduces.
+
+This module runs before the card tests, which start from unknown cards and people without an introduction to the
+machine: the cards enrolled and the introductions given here go again at the end.
 """
 
 import base64
@@ -18,6 +21,7 @@ import pytest
 from attractap_lab.reader_screen import find
 from conftest import read_heap
 from test_nfc_cards import enroll, login, present, sign_out, signed_in, wait_idle
+from test_nfc_flows import make_factory
 from test_ram import Workload
 
 MEDIA = "https://raw.githubusercontent.com/Attraccess/Attraccess/main/docs/_media"
@@ -50,13 +54,15 @@ def long_document():
 
 
 @pytest.fixture(scope="module")
-def mill(api, admin, resource):
-    """The resource Bob introduces, with the long document, in a group of its own."""
+def mill(api, admin, resource, users):
+    """The resource Bob introduces, with the long document."""
     api.call("PATCH", "/settings", {"app": {"url": "https://attraccess.example.org"}}, token=admin)
     status, body = api.call("PUT", f"/resources/{resource}", token=admin,
                             form={"documentationType": "markdown", "documentationMarkdown": long_document()})
     assert status == 200, body
-    return resource
+    yield resource
+    for user in (users["alice"], api.create_user("carol")):
+        revoke(api, admin, resource, user)
 
 
 def give_user_role(api, user):
@@ -67,13 +73,18 @@ def give_user_role(api, user):
 
 @pytest.fixture(scope="module")
 def cards(api, admin, reader, emulator, users, resource):
+    enrolled = []
     for user, profile in (("alice", "alice"), ("bob", "bob")):
         give_user_role(api, users[user])
         status, owned = api.call("GET", f"/attractap/cards?userId={users[user]}", token=admin)
         assert status == 200, owned
         uid = emulator.command("profiles.get", {"id": profile})["uid"]
         if not any(card["uid"].lower() == uid and card.get("isActive", True) for card in owned):
+            enrolled.append(profile)
             enroll(api, admin, reader, emulator, users[user], profile)
+    yield
+    for profile in enrolled:
+        make_factory(api, emulator, profile)
 
 
 def introduced(api, admin, resource, user):
