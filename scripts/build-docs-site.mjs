@@ -229,6 +229,8 @@ export function buildDocsSite({ root = repoRoot, outDir = path.join(root, 'dist/
   )
     throw new Error(`${outDir} is not empty and not an earlier build of the docs site`);
   fs.rmSync(outDir, { recursive: true, force: true });
+  // First, so that a build that fails later is still recognised as one.
+  write(path.join(outDir, 'assets/site-pages.js'), `window.AttraccessDocsPages = ${JSON.stringify(pairs)};\n`);
   // Pictures live once in /_media; the pages also reach them through the docs/<lang>/_media links.
   for (const name of ['_media', 'assets', 'development', 'CNAME', '.nojekyll', 'llms.txt']) {
     fs.cpSync(path.join(docsDir, name), path.join(outDir, name), { recursive: true });
@@ -242,7 +244,6 @@ export function buildDocsSite({ root = repoRoot, outDir = path.join(root, 'dist/
     buildLanguage({ docsDir, outDir, baseUrl, template, language, pages: pages[language], alternatesOf, dates }),
   ).filter((entry) => entry.listed);
 
-  write(path.join(outDir, 'assets/site-pages.js'), `window.AttraccessDocsPages = ${JSON.stringify(pairs)};\n`);
   write(path.join(outDir, 'assets/old-links.js'), `(${forwardOldLinks.toString()})(window);\n`);
   write(path.join(outDir, 'index.html'), startPage(baseUrl));
   write(path.join(outDir, '404.html'), notFoundPage());

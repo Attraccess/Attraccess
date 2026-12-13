@@ -47,12 +47,14 @@ storage.setItem('attraccess-docs-lang', currentLang);
   }
 })();
 
-// Docsify fills its search box from "?s=" without escaping it. Nothing here links to a search, so the parameter is dropped.
-(function () {
+// Docsify fills its search box from "?s=" without escaping it. Nothing here links to a search, so the parameter is dropped:
+// now, and again right before Docsify reads the URL, because another window can change the hash in between.
+function dropSearchTerm() {
   var parts = (window.location.search || '') + (window.location.hash || '');
   var clean = parts.replace(/([?&#])s=[^&#]*/g, '$1');
   if (clean !== parts) window.history.replaceState(null, '', window.location.pathname + clean);
-})();
+}
+dropSearchTerm();
 
 // ===== Dark Mode — set on html element so :root CSS variables work =====
 var savedTheme = storage.getItem('attraccess-docs-theme');
@@ -114,6 +116,7 @@ window.$docsify = {
   routerMode: sitePages ? 'history' : 'hash',
   plugins: [
     function (hook, vm) {
+      hook.init(dropSearchTerm);
       hook.afterEach(wrapTables);
       hook.doneEach(function () {
         updateLangSwitcher();

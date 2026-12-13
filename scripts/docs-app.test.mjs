@@ -186,7 +186,7 @@ test('the language switcher, its highlight and the theme toggle work', () => {
   );
   const plugin = app.window.$docsify.plugins[0];
   let doneEach;
-  plugin({ afterEach: () => {}, doneEach: (callback) => (doneEach = callback) });
+  plugin({ init: () => {}, afterEach: () => {}, doneEach: (callback) => (doneEach = callback) });
   doneEach();
 
   let prevented = 0;
@@ -213,7 +213,7 @@ test('the language switcher, its highlight and the theme toggle work', () => {
 test('every rendered table gets a scroll container so wide tables scroll instead of being clipped', () => {
   const plugin = loadApp().window.$docsify.plugins[0];
   let afterEach;
-  plugin({ afterEach: (callback) => (afterEach = callback), doneEach: () => {} });
+  plugin({ init: () => {}, afterEach: (callback) => (afterEach = callback), doneEach: () => {} });
   const table = (body) =>
     `<table>\n<thead><tr><th>A</th></tr></thead>\n<tbody><tr><td>${body}</td></tr></tbody>\n</table>`;
   assert.equal(
@@ -257,6 +257,11 @@ test('a search term in the URL never reaches Docsify', () => {
   assert.deepEqual(built.calls.replaceState, ['/en/?id=a&']);
   const docker = loadApp({ pathname: '/docs/', hash: `#/flows/overview?${attack}&id=a` });
   assert.deepEqual(docker.calls.replaceState, ['/docs/#/flows/overview?&id=a']);
+  docker.location.hash = `#/home?${attack}`; // changed by another window while the page loads
+  let init;
+  docker.window.$docsify.plugins[0]({ init: (callback) => (init = callback), afterEach: () => {}, doneEach: () => {} });
+  init();
+  assert.equal(docker.calls.replaceState.at(-1), '/docs/#/home?');
   assert.deepEqual(loadApp({ pathname: '/docs/', hash: '#/flows?id=steps=1' }).calls.replaceState, []);
 });
 
@@ -308,7 +313,11 @@ test('title and canonical URL stay as built, and follow when Docsify opens anoth
   const elements = { 'link[rel="canonical"]': canonical, '.markdown-section h1': { textContent: 'Flows ' } };
   const app = loadApp({ pages: PAGES, pathname: '/en/', elements });
   let doneEach;
-  app.window.$docsify.plugins[0]({ afterEach: () => {}, doneEach: (callback) => (doneEach = callback) });
+  app.window.$docsify.plugins[0]({
+    init: () => {},
+    afterEach: () => {},
+    doneEach: (callback) => (doneEach = callback),
+  });
   document.title = 'Set by Docsify';
   doneEach();
   assert.deepEqual([document.title, canonical.attributes.href], ['Built title', 'https://docs.attraccess.org/en/']);

@@ -115,7 +115,7 @@ test('sitemap, robots.txt, llms.txt, CNAME and 404 page are published', () => {
   const sitemap = read('sitemap.xml');
   for (const { url } of entries) assert.ok(sitemap.includes(`<loc>https://docs.attraccess.org${url}</loc>`), url);
   assert.match(read('robots.txt'), /Sitemap: https:\/\/docs\.attraccess\.org\/sitemap\.xml/);
-  assert.doesNotMatch(read('robots.txt'), /Disallow:\s*\S/);
+  assert.doesNotMatch(read('robots.txt'), /Disallow:[ \t]*\S/);
   assert.match(read('404.html'), /noindex/);
   assert.equal(read('CNAME'), fs.readFileSync(path.join(root, 'docs/CNAME'), 'utf8'));
   for (const [, file] of read('llms.txt').matchAll(/\(https:\/\/docs\.attraccess\.org(\/[^)]+\.md)\)/g))
