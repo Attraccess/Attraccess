@@ -7,6 +7,7 @@ import {
   START_BLOCKED_LIVE_EVENT_TYPE,
   type PluginStartBlockedChanged,
 } from '../../plugin-system/start-blocked/start-blocked.events';
+import { ResourceChangedEvent } from '../events/resource-changed.event';
 import { ResourceHealthChangedEvent } from '../health/events/resource-health-changed.event';
 import { ResourceMaintenanceChangedEvent } from '../maintenances/events/resource-maintenance-changed.event';
 import { ResourceMaintenanceStartedEvent } from '../maintenances/events/resource-maintenance-started.event';
@@ -86,6 +87,15 @@ export class ResourcesStatusLiveService implements OnModuleDestroy {
     for (const resourceId of event.resourceIds) {
       this.publish(resourceId, ResourceMaintenanceStartedEvent.EVENT_NAME, [], false);
     }
+  }
+
+  /**
+   * Created, edited (for example its parallel session limit) or deleted. Published a turn later: the audience cache
+   * drops its answers about this machine on the same event, and the edit (a new supervision mode) may change them.
+   */
+  @OnEvent(ResourceChangedEvent.EVENT_NAME)
+  onResourceChanged(event: ResourceChangedEvent): void {
+    setImmediate(() => this.publish(event.resourceId, ResourceChangedEvent.EVENT_NAME));
   }
 
   @OnEvent(PLUGIN_START_BLOCKED_CHANGED_EVENT)

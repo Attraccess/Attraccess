@@ -1,11 +1,14 @@
 import { ReleaseOutcome, type ReleaseDecision } from '@attraccess/application-models';
+import { formatUserDisplayName } from '@attraccess/shared';
 import { Injectable, Logger, Optional } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import { ClusterService } from '../../cluster/cluster.service';
 import { UsersService } from '../../users-and-auth/users/users.service';
-import { ResourceReleaseDecisionEvent } from '../release-decisions/release-decision.event';
+import {
+  RELEASE_DENIED_LIVE_EVENT_TYPE,
+  ResourceReleaseDecisionEvent,
+} from '../release-decisions/release-decision.event';
 import { ResourceEventsService } from '../sse/resource-events.service';
-import { RELEASE_DENIED_LIVE_EVENT_TYPE } from '../usage/authorization/resource-activity-visibility.service';
 
 /** A card a reader refused, as the open pages of the machine receive it (before the viewer's redaction). */
 export interface ReleaseDeniedLiveEvent {
@@ -56,13 +59,13 @@ export class ReleaseDeniedLiveService {
 
   private async toEvent(decision: ReleaseDecision): Promise<ReleaseDeniedLiveEvent> {
     const user = decision.userId === null ? null : await this.users.findOne({ id: decision.userId });
-    const userName = user ? [user.firstName, user.lastName].filter(Boolean).join(' ') || user.username : undefined;
+    const userName = user ? formatUserDisplayName(user) : undefined;
     return {
       resourceId: decision.resourceId,
       eventType: RELEASE_DENIED_LIVE_EVENT_TYPE,
       reason: decision.reason,
       origin: decision.origin,
-      ...(user && userName ? { userId: user.id, userName } : {}),
+      ...(user ? { userId: user.id, ...(userName ? { userName } : {}) } : {}),
       at: decision.at.toISOString(),
     };
   }

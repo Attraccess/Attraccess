@@ -52,6 +52,17 @@ export class ResourceListVisibilityService {
     return ids.filter((id) => permitted.has(id));
   }
 
+  /**
+   * {@link canSee} for many viewers of one machine, in the order given: the live fan-out of one machine's event. One
+   * store query covers every narrowed viewer; none is made when all of them see every machine.
+   */
+  async canSeeAll(viewers: ResourceListViewer[], resourceId: number): Promise<boolean[]> {
+    const scopes = await Promise.all(viewers.map((viewer) => this.scopeOf(viewer)));
+    const narrowed = viewers.filter((_, index) => scopes[index] === 'permitted').map((viewer) => viewer.id);
+    const permitted = new Set(narrowed.length > 0 ? await this.store.permittedUserIds(resourceId, narrowed) : []);
+    return viewers.map((viewer, index) => scopes[index] === 'all' || permitted.has(viewer.id));
+  }
+
   /** The group-list rules for this viewer: hidden groups (ATT-515) and, when narrowed, groups without visible machines. */
   async groupContext(user: AuthenticatedUser): Promise<GroupVisibilityContext> {
     return {

@@ -8,6 +8,7 @@ import { SettingsService } from '../../../settings/settings.service';
 import { ResourceUsageService } from '../sessions/resource-usage.service';
 import { USAGE_SESSION_STORE, UsageSessionStore } from '../usage-session-store.port';
 import { isResourceManager } from '../../visibility/is-resource-manager';
+import { RELEASE_DENIED_LIVE_EVENT_TYPE } from '../../release-decisions/release-decision.event';
 
 /** What a viewer without full access gets from a live event: free or in use, and the machine's health. */
 const LIVE_EVENT_ANONYMOUS_KEYS = new Set([
@@ -21,13 +22,14 @@ const LIVE_EVENT_ANONYMOUS_KEYS = new Set([
   'status',
   'previousStatus',
   'reason',
-  // A denied card: why and where, never whom (`userId` and `userName` stay with full access and the person themselves).
-  'origin',
-  'at',
 ]);
 
-/** The live event type of a card a reader refused. */
-export const RELEASE_DENIED_LIVE_EVENT_TYPE = 'release_denied';
+/**
+ * What a viewer without full access additionally gets from a denied card: where and when, never whom (`userId` and
+ * `userName` stay with full access and the person themselves). Only for that event type, so no other event leaks
+ * fields that happen to share these names.
+ */
+const RELEASE_DENIED_ANONYMOUS_KEYS = new Set(['origin', 'at']);
 
 /**
  * - `full`: may see who uses the machine and the session details.
@@ -58,17 +60,10 @@ export class ResourceActivityVisibilityService {
     const ids = [...new Set(resourceIds)];
     const access = new Map<number, ResourceActivityAccess>(ids.map((id) => [id, 'none']));
     if (ids.length === 0) return access;
-    const permissions = user.effectivePermissions;
 
-    // Resource and access managers see all activity in both modes.
-    if (isResourceManager(user)) {
-      for (const id of ids) access.set(id, 'full');
-      return access;
-    }
-    if (!permissions?.has('resources.read')) return access;
-
-    if ((await this.settings.getResourceActivityVisibility()) === 'all') {
-      for (const id of ids) access.set(id, 'full');
+    const everywhere = await this.accessOnEveryMachine(user);
+    if (everywhere !== undefined) {
+      for (const id of ids) access.set(id, everywhere);
       return access;
     }
 
@@ -81,12 +76,41 @@ export class ResourceActivityVisibilityService {
     const hidden = ids.filter((id) => access.get(id) === 'none');
     if (hidden.length > 0) {
       for (const [id, mode] of await this.sessions.findSupervisionModes(hidden)) {
-        if (mode === SupervisionMode.SUPERVISION_ALLOWED || mode === SupervisionMode.SUPERVISION_REQUIRED) {
-          access.set(id, 'anonymous');
-        }
+        if (isSupervisedUse(mode)) access.set(id, 'anonymous');
       }
     }
     return access;
+  }
+
+  /**
+   * {@link resolve} for many viewers of one machine, in the order given: the live fan-out of one machine's event.
+   * The machine's supervision mode is read once for all viewers who may not use it.
+   */
+  async resolveViewers(users: AuthenticatedUser[], resourceId: number): Promise<ResourceActivityAccess[]> {
+    const access = await Promise.all(
+      users.map(async (user): Promise<ResourceActivityAccess | undefined> => {
+        try {
+          return (
+            (await this.accessOnEveryMachine(user)) ??
+            ((await this.usage.canControllResource(resourceId, user)) ? 'full' : undefined)
+          );
+        } catch {
+          // One viewer's failed check must not cost the others the event: that viewer alone hears nothing.
+          return 'none';
+        }
+      }),
+    );
+    if (!access.includes(undefined)) return access as ResourceActivityAccess[];
+    const supervised = isSupervisedUse((await this.sessions.findSupervisionModes([resourceId])).get(resourceId));
+    return access.map((value) => value ?? (supervised ? 'anonymous' : 'none'));
+  }
+
+  /** What the viewer's permissions and the setting decide for every machine alike; undefined when it depends on it. */
+  private async accessOnEveryMachine(user: AuthenticatedUser): Promise<ResourceActivityAccess | undefined> {
+    // Resource and access managers see all activity in both modes.
+    if (isResourceManager(user)) return 'full';
+    if (!user.effectivePermissions?.has('resources.read')) return 'none';
+    return (await this.settings.getResourceActivityVisibility()) === 'all' ? 'full' : undefined;
   }
 
   /**
@@ -172,11 +196,10 @@ export class ResourceActivityVisibilityService {
     // Ended and taken-over events carry no usage, only the session owner's id: that owner still hears the change.
     if (access === 'none' && data['ownerUserId'] !== viewerId) return null;
     const resourceId = data.usage?.resourceId ?? data['resourceId'];
-    return {
-      data: Object.fromEntries(
-        Object.entries({ ...data, resourceId }).filter(([key]) => LIVE_EVENT_ANONYMOUS_KEYS.has(key)),
-      ),
-    };
+    const releaseDenied = data['eventType'] === RELEASE_DENIED_LIVE_EVENT_TYPE;
+    const shown = (key: string) =>
+      LIVE_EVENT_ANONYMOUS_KEYS.has(key) || (releaseDenied && RELEASE_DENIED_ANONYMOUS_KEYS.has(key));
+    return { data: Object.fromEntries(Object.entries({ ...data, resourceId }).filter(([key]) => shown(key))) };
   }
 
   /**
@@ -197,4 +220,9 @@ export class ResourceActivityVisibilityService {
       filter((event): event is { data: object } => event !== null),
     );
   }
+}
+
+/** Machines anyone may use under supervision: viewers who may not use them alone still see whether they are free. */
+function isSupervisedUse(mode: SupervisionMode | undefined): boolean {
+  return mode === SupervisionMode.SUPERVISION_ALLOWED || mode === SupervisionMode.SUPERVISION_REQUIRED;
 }
