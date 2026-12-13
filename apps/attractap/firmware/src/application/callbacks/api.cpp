@@ -456,6 +456,7 @@ void Application::setupDisplayCallbacks()
   Display::resourceListScreen.setActionCallback([this](const API::ResourceBrief &resource, ResourceListAction action) {
     this->handleResourceListAction(resource, action);
   });
+  this->setupSessionPages();
   Display::resourceListScreen.setLogoutCallback([this] { this->logoutReader(); });
   Display::lockscreen.setBackCallback([this] {
     if (this->cardAuthenticationPending) return;

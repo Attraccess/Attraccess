@@ -114,6 +114,18 @@ struct ReaderWorkflow
         lv_obj_send_event(lv_obj_get_parent(found), LV_EVENT_CLICKED, nullptr);
         pump();
     }
+    // A button in the row of a session page that starts with `row`.
+    lv_obj_t *rowButton(const char *row, const char *text) {
+        auto *name = requireLabel(lv_screen_active(), row);
+        return buttonOf(lv_obj_get_parent(lv_obj_get_parent(name)), text);
+    }
+    void clickInRow(const char *row, const char *text) {
+        auto *button = rowButton(row, text);
+        if (!button || lv_obj_has_state(button, LV_STATE_DISABLED))
+            throw std::runtime_error(std::string("No enabled button ") + text + " for " + row);
+        lv_obj_send_event(button, LV_EVENT_CLICKED, nullptr);
+        pump();
+    }
     // Leaves a status screen the way a user does: its OK button, or the tap that ends the success screen.
     void clearStatus() {
         if (!Display::isActive(&Display::statusScreen)) return;
@@ -231,6 +243,9 @@ struct ReaderWorkflow
     void testScreenOwnedUi();
     void testParallelSessions();
     void testSessionDuration();
+    void testSessionsElsewhere();
+    void testStopWarnings();
+    void testOtherSessions();
     void testMaintenance();
     void testManage();
     void testMaintenanceCard();

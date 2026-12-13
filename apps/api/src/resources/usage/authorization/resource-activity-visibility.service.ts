@@ -52,17 +52,10 @@ export class ResourceActivityVisibilityService {
     const ids = [...new Set(resourceIds)];
     const access = new Map<number, ResourceActivityAccess>(ids.map((id) => [id, 'none']));
     if (ids.length === 0) return access;
-    const permissions = user.effectivePermissions;
 
-    // Resource and access managers see all activity in both modes.
-    if (isResourceManager(user)) {
-      for (const id of ids) access.set(id, 'full');
-      return access;
-    }
-    if (!permissions?.has('resources.read')) return access;
-
-    if ((await this.settings.getResourceActivityVisibility()) === 'all') {
-      for (const id of ids) access.set(id, 'full');
+    const everywhere = await this.accessOnEveryMachine(user);
+    if (everywhere !== undefined) {
+      for (const id of ids) access.set(id, everywhere);
       return access;
     }
 
@@ -75,12 +68,41 @@ export class ResourceActivityVisibilityService {
     const hidden = ids.filter((id) => access.get(id) === 'none');
     if (hidden.length > 0) {
       for (const [id, mode] of await this.sessions.findSupervisionModes(hidden)) {
-        if (mode === SupervisionMode.SUPERVISION_ALLOWED || mode === SupervisionMode.SUPERVISION_REQUIRED) {
-          access.set(id, 'anonymous');
-        }
+        if (isSupervisedUse(mode)) access.set(id, 'anonymous');
       }
     }
     return access;
+  }
+
+  /**
+   * {@link resolve} for many viewers of one machine, in the order given: the live fan-out of one machine's event.
+   * The machine's supervision mode is read once for all viewers who may not use it.
+   */
+  async resolveViewers(users: AuthenticatedUser[], resourceId: number): Promise<ResourceActivityAccess[]> {
+    const access = await Promise.all(
+      users.map(async (user): Promise<ResourceActivityAccess | undefined> => {
+        try {
+          return (
+            (await this.accessOnEveryMachine(user)) ??
+            ((await this.usage.canControllResource(resourceId, user)) ? 'full' : undefined)
+          );
+        } catch {
+          // One viewer's failed check must not cost the others the event: that viewer alone hears nothing.
+          return 'none';
+        }
+      }),
+    );
+    if (!access.includes(undefined)) return access as ResourceActivityAccess[];
+    const supervised = isSupervisedUse((await this.sessions.findSupervisionModes([resourceId])).get(resourceId));
+    return access.map((value) => value ?? (supervised ? 'anonymous' : 'none'));
+  }
+
+  /** What the viewer's permissions and the setting decide for every machine alike; undefined when it depends on it. */
+  private async accessOnEveryMachine(user: AuthenticatedUser): Promise<ResourceActivityAccess | undefined> {
+    // Resource and access managers see all activity in both modes.
+    if (isResourceManager(user)) return 'full';
+    if (!user.effectivePermissions?.has('resources.read')) return 'none';
+    return (await this.settings.getResourceActivityVisibility()) === 'all' ? 'full' : undefined;
   }
 
   /**
@@ -189,4 +211,9 @@ export class ResourceActivityVisibilityService {
       filter((event): event is { data: object } => event !== null),
     );
   }
+}
+
+/** Machines anyone may use under supervision: viewers who may not use them alone still see whether they are free. */
+function isSupervisedUse(mode: SupervisionMode | undefined): boolean {
+  return mode === SupervisionMode.SUPERVISION_ALLOWED || mode === SupervisionMode.SUPERVISION_REQUIRED;
 }

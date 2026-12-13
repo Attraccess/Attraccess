@@ -182,6 +182,19 @@ export class TypeOrmUsageSessionStore implements UsageSessionStore {
     return map;
   }
 
+  async findActiveSessionsOfUser(userId: number): Promise<UsageSession[]> {
+    return toSessions(
+      await this.managers
+        .resolve()
+        .getRepository(ResourceUsage)
+        .find({
+          where: { userId, ...activeUsageWhere() },
+          order: { startTime: 'ASC', id: 'ASC' },
+          relations: findRelations(ACTIVE_RELATIONS),
+        }),
+    );
+  }
+
   countActiveSessions(resourceId: number, context?: TransactionContext): Promise<number> {
     return this.managers.resolve(context).count(ResourceUsage, { where: { resourceId, ...activeUsageWhere() } });
   }

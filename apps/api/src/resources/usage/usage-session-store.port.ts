@@ -98,6 +98,8 @@ export interface UsageSessionStore {
   /** Published sessions of one machine, earliest started first, with user, resource, bill, project and supervisor. */
   findActiveSessions(resourceId: number, context?: TransactionScope): Promise<UsageSession[]>;
   findActiveSessionsByResource(resourceIds: number[]): Promise<Map<number, UsageSession[]>>;
+  /** Published running sessions of one user on any machine, earliest started first, with the same relations. */
+  findActiveSessionsOfUser(userId: number): Promise<UsageSession[]>;
   countActiveSessions(resourceId: number, context?: TransactionScope): Promise<number>;
   /** The user's own usage session that has no end yet, published or still pending. */
   findOwnOpenSession(resourceId: number, userId: number, context?: TransactionScope): Promise<UsageSession | null>;

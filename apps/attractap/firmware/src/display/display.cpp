@@ -97,6 +97,9 @@ MaintenanceStartScreen Display::maintenanceStartScreen;
 DurationInputScreen Display::durationInputScreen;
 ExtendSessionScreen Display::extendSessionScreen;
 PluginScreen Display::pluginScreen;
+SessionsElsewhereScreen Display::sessionsElsewhereScreen;
+OtherSessionsScreen Display::otherSessionsScreen;
+StopWarningScreen Display::stopWarningScreen;
 #ifdef DEMO_MODE
 DemoSettingsScreen Display::demoSettingsScreen;
 #endif

@@ -22,6 +22,9 @@ struct ManageTile
 class ManageScreen : public ManagePage
 {
 public:
+    // What the context line of a tile has room for.
+    static constexpr int32_t ContextWidth = 189;
+
     std::string getName() override { return "ManageScreen"; }
     void configure(std::string resourceName, std::function<void()> onBack);
     void setTiles(std::vector<ManageTile> tiles);

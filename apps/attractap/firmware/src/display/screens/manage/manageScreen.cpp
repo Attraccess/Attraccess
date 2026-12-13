@@ -98,6 +98,7 @@ void ManageScreen::addTile(lv_obj_t *grid, size_t index)
 {
     const ManageTile &tile = tiles[index];
     constexpr int32_t width = (ContentWidth - Gap) / 2;
+    static_assert(ContextWidth == width - 2 * PadHorizontal - 2);
     lv_obj_t *button = lv_button_create(grid);
     DisplayTheme::secondaryButton(button);
     ReaderHeader::keepButtonInBounds(button);
@@ -122,7 +123,7 @@ void ManageScreen::addTile(lv_obj_t *grid, size_t index)
 
     if (tile.count) lv_obj_align(createCount(button, tile.count), LV_ALIGN_TOP_RIGHT, 0, 0);
 
-    lv_obj_t *contextLabel = ScreenChrome::createOneLineLabel(button, width - 2 * PadHorizontal - 2, &attractap_font_montserrat_latin1_14);
+    lv_obj_t *contextLabel = ScreenChrome::createOneLineLabel(button, ContextWidth, &attractap_font_montserrat_latin1_14);
     lv_obj_set_style_text_color(contextLabel, contextColor(tile), LV_PART_MAIN);
     FirmwareI18n::setLabel(contextLabel, tile.context);
     lv_obj_align(contextLabel, LV_ALIGN_BOTTOM_LEFT, 0, 0);

@@ -46,10 +46,13 @@ void appendSilence(std::vector<float> &samples, int durationMs)
 }
 
 unsigned hostErrorBeepCount = 0;
+unsigned hostStopWarningBeeps = 0, hostLastStopWarningBeeps = 0;
 
 void hostBeeper(const char *pattern)
 {
     if (std::strcmp(pattern, "error") == 0) ++hostErrorBeepCount;
+    if (std::strcmp(pattern, "stop-warning") == 0) ++hostStopWarningBeeps;
+    if (std::strcmp(pattern, "last-stop-warning") == 0) ++hostLastStopWarningBeeps;
     std::lock_guard lock(streamMutex);
     if (!openStream()) return;
 
@@ -67,6 +70,15 @@ void hostBeeper(const char *pattern)
         appendTone(samples, 880.0F, 100);
         appendSilence(samples, 200);
         appendTone(samples, 880.0F, 100);
+    }
+    else if (std::strcmp(pattern, "stop-warning") == 0 || std::strcmp(pattern, "last-stop-warning") == 0)
+    {
+        const int beeps = std::strcmp(pattern, "stop-warning") == 0 ? 2 : 3;
+        for (int beep = 0; beep < beeps; ++beep)
+        {
+            if (beep > 0) appendSilence(samples, 200);
+            appendTone(samples, 880.0F, 400);
+        }
     }
     else
     {

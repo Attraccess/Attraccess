@@ -6,6 +6,7 @@ import { FactsLine } from '../overview/components/FactsLine';
 import { StatusChip } from '../overview/components/StatusChip';
 import { StatusDetail } from '../overview/components/StatusDetail';
 import { useOverviewSections } from '../overview/model/useOverviewSections';
+import { useMorphName } from '../../../../utils/page-transitions/useMorphName';
 
 interface Props {
   resource: Resource;
@@ -16,6 +17,7 @@ interface Props {
 /** Name, status and facts. On phones the name lives in the app bar, so status and facts sit below it. */
 export function ResourceHeader({ resource, actions, moreActionsLabel }: Readonly<Props>) {
   const { isPhone } = useOverviewSections();
+  const morph = useMorphName(resource.id);
 
   const title = isPhone ? (
     resource.name
@@ -49,6 +51,8 @@ export function ResourceHeader({ resource, actions, moreActionsLabel }: Readonly
         icon={!resource.imageFilename && !isPhone && <ShapesIcon className="w-6 h-6" />}
         thumbnailSrc={resource.imageFilename ? filenameToUrl(resource.imageFilename) : undefined}
         thumbnailAlt={resource.name}
+        thumbnailTransitionName={morph.thumbnail}
+        titleTransitionName={morph.title}
         subtitle={subtitle}
         backTo="/resources"
         actions={actions}

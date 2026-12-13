@@ -11,6 +11,7 @@ const state = vi.hoisted(() => ({
   canDelete: true,
   resource: undefined as unknown,
   loading: false,
+  cachedLists: [] as unknown[],
   error: undefined as Error | undefined,
   remove: vi.fn(),
   success: vi.fn(),
@@ -32,7 +33,11 @@ vi.mock('../../../../hooks/useAuth', () => ({
 vi.mock('../../../../components/toastProvider', () => ({
   useToastMessage: () => ({ success: state.success, error: state.showError }),
 }));
-vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: state.invalidate }) }));
+vi.mock('@tanstack/react-query', () => ({
+  useQueryClient: () => ({ invalidateQueries: state.invalidate, getQueriesData: () => state.cachedLists }),
+}));
+// The toaster has its own tests; it only listens to the live topic.
+vi.mock('../ReleaseDeniedToaster', () => ({ ReleaseDeniedToaster: () => null }));
 vi.mock('@attraccess/react-query-client', async (original) => ({
   ...(await original<typeof import('@attraccess/react-query-client')>()),
   useGetOneResourceById: (_options: unknown, _key: unknown, queryOptions: typeof state.queryOptions) => {
@@ -73,6 +78,7 @@ beforeEach(() => {
   state.canDelete = true;
   state.resource = createMockResource({ id: 7, name: 'Printer' });
   state.loading = false;
+  state.cachedLists = [];
   state.error = undefined;
   state.fetching = false;
   state.remove.mockResolvedValue(undefined);
@@ -172,7 +178,7 @@ it('redirects invalid ids and offers recovery from missing resources', () => {
   view.unmount();
   state.loading = true;
   mount();
-  expect(document.querySelector('[data-cy="resource-details-loading-spinner"]')).toBeTruthy();
+  expect(document.querySelector('[data-cy="resource-details-loading-skeleton"]')).toBeTruthy();
   expect(screen.queryByText('Resource content')).toBeNull();
 });
 it('shows the not-found page, not the cached machine, once the machine answers 404 (ATT-843)', () => {
@@ -228,7 +234,7 @@ it('keeps the load error, with Retry busy, while a poll or retry runs (ATT-1333)
   state.fetching = true;
   view.rerender(tree());
   expect(screen.getByText('Could not load this resource')).toBeTruthy();
-  expect(document.querySelector('[data-cy="resource-details-loading-spinner"]')).toBeNull();
+  expect(document.querySelector('[data-cy="resource-details-loading-skeleton"]')).toBeNull();
   expect(screen.getByRole('button', { name: /Retry/ })).toHaveAttribute('data-pending', 'true');
 });
 it('keeps "Resource not found" while a 404 resource is fetched again', () => {
@@ -242,13 +248,13 @@ it('keeps "Resource not found" while a 404 resource is fetched again', () => {
   expect(screen.getByRole('heading', { name: 'Resource not found' })).toBeTruthy();
   expect(screen.queryByText('Could not load this resource')).toBeNull();
 });
-it('shows the spinner, not "Resource not found", while an offline browser holds the first load (ATT-1333)', () => {
+it('shows the skeleton, not "Resource not found", while an offline browser holds the first load (ATT-1333)', () => {
   // Offline, TanStack Query pauses the query: pending, not fetching, no error.
   state.resource = undefined;
   state.loading = true;
   state.fetching = false;
   mount();
-  expect(document.querySelector('[data-cy="resource-details-loading-spinner"]')).toBeTruthy();
+  expect(document.querySelector('[data-cy="resource-details-loading-skeleton"]')).toBeTruthy();
   expect(screen.queryByText('Resource not found')).toBeNull();
 });
 it('keeps the loaded page when a background refetch fails', () => {
@@ -268,4 +274,30 @@ it('polls only while the resource fails for a reason other than 404 or 403', () 
   expect(interval({ state: { error: apiError(403) } })).toBe(false);
   expect(interval({ state: { error: new TypeError('Failed to fetch') } })).toBe(10_000);
   expect(interval({ state: { error: apiError(502) } })).toBe(10_000);
+});
+it('shows the header from a cached list page while the resource loads, without a spinner', () => {
+  state.resource = undefined;
+  state.loading = true;
+  state.cachedLists = [[['resources'], { data: [createMockResource({ id: 7, name: 'Cached printer' })] }]];
+  mount();
+  expect(document.querySelector('[data-cy="resource-details-loading-skeleton"]')).toBeTruthy();
+  expect(screen.getByRole('heading', { name: 'Cached printer' })).toBeTruthy();
+  expect(document.querySelector('[data-cy="resource-details-header-skeleton"]')).toBeNull();
+  expect(screen.queryByText('Resource content')).toBeNull();
+});
+it('shows a header skeleton when no cached list knows the resource, then fades the content in', () => {
+  state.resource = undefined;
+  state.loading = true;
+  const view = mount();
+  expect(document.querySelector('[data-cy="resource-details-header-skeleton"]')).toBeTruthy();
+  expect(screen.queryByRole('heading')).toBeNull();
+  state.resource = createMockResource({ id: 7, name: 'Printer' });
+  state.loading = false;
+  view.rerender(tree());
+  expect(document.querySelector('[data-cy="resource-details-loading-skeleton"]')).toBeNull();
+  expect(document.querySelector('.motion-fade-in')).toBeTruthy();
+});
+it('does not fade in a page that was cached and never showed a skeleton', () => {
+  mount();
+  expect(document.querySelector('.motion-fade-in')).toBeNull();
 });

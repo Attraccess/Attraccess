@@ -6,10 +6,58 @@
 #include "resource-introductions.hpp"
 #include "../../text/utf8_copy.hpp"
 #include "../../platform.hpp"
+#include <algorithm>
 #include <functional>
+#include <memory>
+#include <new>
 #include <string.h>
 #include <string>
 #include <string_view>
+
+namespace
+{
+    // The automatic stop of a session entry; without one the session runs until somebody ends it.
+    SessionDeadline parseDeadline(JsonObject session, uint32_t receivedMs)
+    {
+        SessionDeadline deadline;
+        if (!session["autoEndInSeconds"].is<uint32_t>()) return deadline;
+        deadline.hasAutoEnd = true;
+        deadline.hasMaxSessionTime = session["hasMaxSessionTime"] | false;
+        deadline.inSeconds = session["autoEndInSeconds"].as<uint32_t>();
+        deadline.extendLimitInSeconds = session["extendLimitInSeconds"] | 0u;
+        deadline.receivedMs = receivedMs;
+        const char *endIso = session["autoEndAt"].as<const char *>();
+        deadline.epoch = endIso ? parseIso8601ToTimeT(endIso) : 0;
+        deadline.utcOffsetMinutes = session["autoEndUtcOffsetMinutes"].is<int>() ? (int16_t)session["autoEndUtcOffsetMinutes"].as<int>() : 0;
+        return deadline;
+    }
+
+    // The card holder's own sessions on machines that are not attached to this reader. Older servers send none.
+    void parseSessionsElsewhere(JsonObject elsewhere, API::ResourceList &result)
+    {
+        const uint32_t receivedMs = millis();
+        for (JsonObject session : elsewhere["sessions"].as<JsonArray>())
+        {
+            if (result.sessionsElsewhere.size() >= API::MAX_SESSIONS_ELSEWHERE) break;
+            const char *name = session["resourceName"].as<const char *>();
+            if (!session["id"].is<uint32_t>() || !session["resourceId"].is<uint32_t>() || !name) continue;
+            API::SessionElsewhere entry;
+            entry.id = session["id"].as<uint32_t>();
+            entry.resourceId = session["resourceId"].as<uint32_t>();
+            copyUtf8(entry.resourceName, name, sizeof(entry.resourceName));
+            const char *startIso = session["startTime"].as<const char *>();
+            entry.startEpoch = startIso ? parseIso8601ToTimeT(startIso) : 0;
+            entry.startUtcOffsetMinutes = session["startTimeUtcOffsetMinutes"].is<int>() ? (int16_t)session["startTimeUtcOffsetMinutes"].as<int>() : 0;
+            entry.runningSeconds = session["runningSeconds"] | 0u;
+            entry.receivedMs = receivedMs;
+            entry.askMaintenanceCheckOnEnd = session["askMaintenanceCheckOnEnd"] | false;
+            entry.deadline = parseDeadline(session, receivedMs);
+            result.sessionsElsewhere.push_back(entry);
+        }
+        const uint32_t total = elsewhere["total"] | 0u;
+        result.sessionsElsewhereTotal = std::min<uint32_t>(std::max<uint32_t>(total, result.sessionsElsewhere.size()), 999);
+    }
+}
 
 void API::triggerFlowButton(uint32_t resourceId, const char *buttonId)
 {
@@ -271,12 +319,16 @@ void API::onResourceList(JsonObject data)
     }
 
     ResourceList &result = this->resourceListScratch;
-    result = ResourceList{};
+    // Reset in place: a temporary list (about 10 KB, it has room for ten resources) would take most of the main task's stack.
+    std::destroy_at(&result);
+    new (&result) ResourceList{};
     result.requestId = data["payload"]["requestId"] | 0u;
     const char *authenticatedUsername = data["payload"]["authenticatedUsername"].as<const char *>();
     strlcpy(result.authenticatedUsername, authenticatedUsername ? authenticatedUsername : "", sizeof(result.authenticatedUsername));
     const char *authenticatedDisplayName = data["payload"]["authenticatedDisplayName"].as<const char *>();
     copyUtf8(result.authenticatedDisplayName, authenticatedDisplayName && authenticatedDisplayName[0] ? authenticatedDisplayName : result.authenticatedUsername, sizeof(result.authenticatedDisplayName));
+
+    parseSessionsElsewhere(data["payload"]["sessionsElsewhere"].as<JsonObject>(), result);
 
     JsonArray arr = data["payload"]["resources"].as<JsonArray>();
     if (arr.isNull())
@@ -374,16 +426,16 @@ void API::onResourceList(JsonObject data)
         dst.maxSessionDurationMinutes = dst.type == 0 ? (resource["maxSessionDurationMinutes"] | 0u) : 0u;
         // The deadline of the session shown (the own one, else the active one): its owner extends it, and a manager
         // who may end another person's session extends that one too.
-        if (dst.hasActiveUsage && aus["autoEndInSeconds"].is<uint32_t>())
+        if (dst.hasActiveUsage)
         {
-            dst.hasAutoEnd = true;
-            dst.hasMaxSessionTime = aus["hasMaxSessionTime"] | false;
-            dst.autoEndInSeconds = aus["autoEndInSeconds"].as<uint32_t>();
-            dst.extendLimitInSeconds = aus["extendLimitInSeconds"] | 0u;
-            dst.autoEndReceivedMs = millis();
-            const char *endIso = aus["autoEndAt"].as<const char *>();
-            dst.autoEndEpoch = endIso ? parseIso8601ToTimeT(endIso) : 0;
-            dst.autoEndUtcOffsetMinutes = aus["autoEndUtcOffsetMinutes"].is<int>() ? (int16_t)aus["autoEndUtcOffsetMinutes"].as<int>() : 0;
+            const SessionDeadline deadline = parseDeadline(aus, millis());
+            dst.hasAutoEnd = deadline.hasAutoEnd;
+            dst.hasMaxSessionTime = deadline.hasMaxSessionTime;
+            dst.autoEndInSeconds = deadline.inSeconds;
+            dst.extendLimitInSeconds = deadline.extendLimitInSeconds;
+            dst.autoEndReceivedMs = deadline.receivedMs;
+            dst.autoEndEpoch = deadline.epoch;
+            dst.autoEndUtcOffsetMinutes = deadline.utcOffsetMinutes;
         }
         dst.ownUsageId = dst.hasOwnUsage ? own["id"].as<uint32_t>() : 0;
         dst.canSwitchProject = dst.type == 0 && dst.hasOwnUsage && (resource["canSwitchProject"] | false);
@@ -391,6 +443,11 @@ void API::onResourceList(JsonObject data)
         const char *ownProjectName = dst.canSwitchProject ? resource["ownProjectName"].as<const char *>() : nullptr;
         dst.ownProjectName = ownProjectName ? ownProjectName : "";
         dst.ownSessionContinued = dst.canSwitchProject && (resource["ownSessionContinued"] | false);
+        // Who may extend and end other people's sessions. An older server does not say it per session: there the known
+        // rights cover all of them (it checks every action itself).
+        const bool managesPerSession = resource["canManageSessions"].is<bool>();
+        dst.canManageSessions = managesPerSession ? resource["canManageSessions"].as<bool>()
+                                                  : dst.canEndOtherSessions || dst.isIntroducer || dst.canManageResource;
         dst.activeSessions.clear();
         for (JsonObject session : resource["activeUsageSessions"].as<JsonArray>())
         {
@@ -402,6 +459,21 @@ void API::onResourceList(JsonObject data)
             strlcpy(entry.username, sessionUser, sizeof(entry.username));
             const char *sessionDisplayName = session["user"]["displayName"].as<const char *>();
             copyUtf8(entry.displayName, sessionDisplayName && sessionDisplayName[0] ? sessionDisplayName : entry.username, sizeof(entry.displayName));
+            entry.canManage = entry.id != dst.ownUsageId &&
+                              (managesPerSession ? (session["canManage"] | false) : dst.canManageSessions);
+            entry.deadline = parseDeadline(session, millis());
+            dst.activeSessions.push_back(entry);
+        }
+
+        // A server that lists no sessions still names the one that runs on a one-person machine.
+        if (dst.activeSessions.empty() && dst.hasActiveUsage && !dst.isMultiSession())
+        {
+            ActiveSession entry;
+            entry.id = dst.activeUsageId;
+            strlcpy(entry.username, dst.activeUser, sizeof(entry.username));
+            strlcpy(entry.displayName, dst.activeUserDisplayName, sizeof(entry.displayName));
+            entry.canManage = !dst.hasOwnUsage && dst.canManageSessions;
+            entry.deadline = dst.deadline();
             dst.activeSessions.push_back(entry);
         }
 

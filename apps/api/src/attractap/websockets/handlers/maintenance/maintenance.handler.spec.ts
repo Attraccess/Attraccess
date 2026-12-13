@@ -16,6 +16,7 @@ import { UsersService } from '../../../../users-and-auth/users/users.service';
 import { AttractapService } from '../../../attractap.service';
 import { ReaderTimeZoneService } from '../../reader-time-zone.service';
 import { readerTimeZoneStub } from '../../reader-time-zone.test-fixture';
+import { ResourceUsageService } from '../../../../resources/usage/sessions/resource-usage.service';
 import { ResourceActionGuard } from '../resource-action.guard';
 import { CardSessionService } from '../ui/card-session.service';
 import { AttractapMaintenanceHandler, REPEATED_ACTION_WINDOW_MS } from './maintenance.handler';
@@ -97,6 +98,7 @@ describe('AttractapMaintenanceHandler', () => {
           useValue: { findReaderById: jest.fn().mockResolvedValue({ resources: [{ id: RESOURCE }] }) },
         },
         { provide: UsersService, useValue: { findOne: jest.fn(async () => user) } },
+        { provide: ResourceUsageService, useValue: {} },
         { provide: ResourceMaintenanceService, useValue: maintenances },
         { provide: MaintenanceRequestService, useValue: requests },
         { provide: ResourceHealthService, useValue: health },

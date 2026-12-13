@@ -1,10 +1,11 @@
 import '@testing-library/jest-dom/vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ReactNode } from 'react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import type { DashboardWidgetSize } from '@attraccess/plugins-frontend-sdk';
+import { LEAVE_MS } from '@attraccess/plugins-frontend-ui';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BalanceWidget } from './BalanceWidget';
 import { BUILT_IN_WIDGETS } from './builtInWidgets';
@@ -22,10 +23,17 @@ vi.mock('@attraccess/react-query-client/sdk', async (importOriginal) =>
   (await import('../../../test-utils/sdk-mock')).spyOnSdk(await importOriginal<object>()),
 );
 
+type LiveSubscription = { topic: string; enabled?: boolean; onUpdate: (event: unknown) => void };
 const state = vi.hoisted(() => ({
   permissions: new Set<string>(),
   toastSuccess: vi.fn(),
   toastError: vi.fn(),
+  subscriptions: [] as LiveSubscription[],
+}));
+
+// Captures the live subscriptions, so a test can emit events.
+vi.mock('../../../utils/live-updates', () => ({
+  useLiveUpdates: (props: LiveSubscription) => void state.subscriptions.push(props),
 }));
 
 vi.mock('../../../hooks/useAuth', () => ({
@@ -79,13 +87,22 @@ const ids = (count: number) => Array.from({ length: count }, (_, index) => index
 
 beforeEach(() => {
   state.permissions = new Set();
+  state.subscriptions = [];
   state.toastSuccess.mockReset();
   state.toastError.mockReset();
 });
 
 afterEach(() => {
   vi.restoreAllMocks();
+  localStorage.removeItem('attraccess-motion');
 });
+
+/** What assistive technology reads: the text outside aria-hidden parts, e.g. a RollingNumber's plain value. */
+function accessibleText(element: Element | null) {
+  const clone = element?.cloneNode(true) as Element | undefined;
+  clone?.querySelectorAll('[aria-hidden="true"]').forEach((hidden) => hidden.remove());
+  return clone?.textContent;
+}
 
 describe('MessagesWidget', () => {
   const conversation = (id: number, unreadCount = 0) => ({
@@ -121,7 +138,7 @@ describe('MessagesWidget', () => {
 
     expect(await screen.findByText('Latest from user1')).toBeInTheDocument();
     await waitFor(() =>
-      expect(container.querySelector('[data-cy="dashboard-messages-unread"]')).toHaveTextContent('12'),
+      expect(accessibleText(container.querySelector('[data-cy="dashboard-messages-unread"]'))).toBe('12'),
     );
     expect(screen.queryByText('Hello 1')).toBeNull();
   });
@@ -230,6 +247,23 @@ describe('MySessionsWidget', () => {
     expect(state.toastSuccess).toHaveBeenCalledWith({ title: 'Your session at Machine 1 was stopped.' });
   });
 
+  it('collapses the stopped session, then points to the resources', async () => {
+    localStorage.setItem('attraccess-motion', 'calm');
+    runSessions(1);
+    vi.mocked(sdk.resourceUsageEndSession).mockResolvedValue(sdkResult({ resourceId: 1 }));
+    const { container } = renderWidget(<MySessionsWidget {...at('medium')} />);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Stop Machine 1' }));
+    vi.mocked(sdk.getAllResources).mockResolvedValue(sdkResult({ data: [], total: 0 }));
+    const dialog = await screen.findByRole('alertdialog', { name: 'Stop your session?' });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Stop' }));
+
+    await waitFor(() => expect(rows(container)[0]).toHaveAttribute('data-leaving', 'true'));
+    expect(screen.queryByText('No running sessions')).toBeNull();
+    expect(await screen.findByText('No running sessions', {}, { timeout: LEAVE_MS * 4 })).toBeInTheDocument();
+    expect(rows(container)).toHaveLength(0);
+  });
+
   it('tells the user when the session could not be stopped', async () => {
     runSessions(1);
     vi.mocked(sdk.resourceUsageEndSession).mockRejectedValue(new Error('offline') as never);
@@ -310,7 +344,9 @@ describe('ResourcesInUseWidget', () => {
   it('counts the resources in use on a small tile', async () => {
     vi.mocked(sdk.getAllResourcesInUse).mockResolvedValue(sdkResult(inUse(4)));
     const { container } = renderWidget(<ResourcesInUseWidget {...at('small')} />);
-    await waitFor(() => expect(container.querySelector('[data-cy="dashboard-in-use-count"]')).toHaveTextContent('4'));
+    await waitFor(() =>
+      expect(accessibleText(container.querySelector('[data-cy="dashboard-in-use-count"]'))).toBe('4'),
+    );
     expect(screen.getByText('in use')).toBeInTheDocument();
   });
 
@@ -347,6 +383,73 @@ describe('ResourcesInUseWidget', () => {
     vi.mocked(sdk.getAllResourcesInUse).mockResolvedValue(sdkResult([]));
     renderWidget(<ResourcesInUseWidget {...at('medium')} />);
     expect(await screen.findByText('Nothing is in use right now.')).toBeInTheDocument();
+  });
+
+  describe('live list', () => {
+    const statusTopic = () => state.subscriptions.filter((sub) => sub.topic === 'resources-status').at(-1);
+    const emit = (resourceId: number, eventType: string) =>
+      act(() => statusTopic()?.onUpdate({ resourceId, eventType, timestamp: '2026-12-13T08:00:00.000Z' }));
+    const wait = (ms: number) => act(() => new Promise((resolve) => setTimeout(resolve, ms)));
+
+    beforeEach(() => {
+      // The shortest random wait before the list refreshes.
+      vi.spyOn(Math, 'random').mockReturnValue(0);
+      vi.mocked(sdk.resourceUsageGetActiveSession).mockResolvedValue(sdkResult({ usages: [] }));
+    });
+
+    it('refetches the list shortly after a session event for a resource not listed yet', async () => {
+      const list = vi.mocked(sdk.getAllResourcesInUse).mockResolvedValue(sdkResult(inUse(1)));
+      renderWidget(<ResourcesInUseWidget {...at('medium')} />);
+      expect(await screen.findByRole('link', { name: 'Machine 1' })).toBeInTheDocument();
+      expect(statusTopic()?.enabled).toBe(true);
+
+      list.mockResolvedValue(sdkResult(inUse(2)));
+      emit(2, 'resource.usage.session_started');
+      emit(2, 'resource.usage.session_started');
+      // Spread over a random wait, not at once for every viewer.
+      expect(list).toHaveBeenCalledTimes(1);
+      expect(await screen.findByRole('link', { name: 'Machine 2' })).toBeInTheDocument();
+      // Events within the wait share one refresh.
+      expect(list).toHaveBeenCalledTimes(2);
+    });
+
+    it('does not refetch the list for events other than sessions', async () => {
+      const list = vi.mocked(sdk.getAllResourcesInUse).mockResolvedValue(sdkResult(inUse(1)));
+      renderWidget(<ResourcesInUseWidget {...at('medium')} />);
+      await screen.findByRole('link', { name: 'Machine 1' });
+
+      emit(2, 'resource.health.changed');
+      await wait(400);
+      expect(list).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not subscribe in the gallery preview', async () => {
+      vi.mocked(sdk.getAllResourcesInUse).mockResolvedValue(sdkResult(inUse(1)));
+      renderWidget(<ResourcesInUseWidget size="medium" isPreview />);
+      await screen.findByRole('link', { name: 'Machine 1' });
+      expect(statusTopic()?.enabled).toBe(false);
+    });
+
+    it('collapses the last row, then says nothing is in use', async () => {
+      localStorage.setItem('attraccess-motion', 'calm');
+      const list = vi.mocked(sdk.getAllResourcesInUse).mockResolvedValue(sdkResult(inUse(1)));
+      const { container } = renderWidget(<ResourcesInUseWidget {...at('medium')} />);
+      await screen.findByRole('link', { name: 'Machine 1' });
+
+      list.mockResolvedValue(sdkResult([]));
+      emit(1, 'resource.usage.session_ended');
+      await waitFor(() =>
+        expect(container.querySelector('[data-cy="dashboard-in-use-row"]')).toHaveAttribute('data-leaving', 'true'),
+      );
+      // Leaving rows are out of the tab order and hidden from assistive technology.
+      expect(container.querySelector('[data-cy="dashboard-in-use-row"]')).toHaveAttribute('inert');
+      expect(screen.queryByText('Nothing is in use right now.')).toBeNull();
+
+      expect(
+        await screen.findByText('Nothing is in use right now.', {}, { timeout: LEAVE_MS * 4 }),
+      ).toBeInTheDocument();
+      expect(container.querySelector('[data-cy="dashboard-in-use-row"]')).toBeNull();
+    });
   });
 });
 

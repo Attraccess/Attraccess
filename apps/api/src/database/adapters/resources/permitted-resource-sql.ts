@@ -21,10 +21,11 @@ const groupsOf = (resourceIdSql: string) =>
  * the machine allows or requires supervised use, so anyone may use it with a supervisor and must be able to find it.
  * Managers are decided by the caller, not here.
  *
- * `resourceIdSql` is the SQL expression of the machine's id. The viewer is the `:viewerId` named parameter.
+ * `resourceIdSql` is the SQL expression of the machine's id. `viewerSql` is the SQL expression of the viewer's id:
+ * by default the `:viewerId` named parameter.
  */
-export function permittedResourceSql(resourceIdSql: string): string {
-  const viewer = `:${VIEWER_PARAMETER}`;
+export function permittedResourceSql(resourceIdSql: string, viewerSql = `:${VIEWER_PARAMETER}`): string {
+  const viewer = viewerSql;
   return `(
     EXISTS (
       SELECT 1 FROM "resource_introducer" "pri"

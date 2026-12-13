@@ -36,11 +36,13 @@ export function MobileTabBar({ isMoreOpen, onMoreOpenChange, moreSheetId }: Mobi
     ? slots.some(({ item }) => item && item.href === activeHref)
     : !!activeSidebarHref([...MOBILE_TAB_PATHS], tabPathname);
   const isMoreActive = isMoreOpen || !isOnTab;
+  // One shared pill slides to the active slot (5-column grid); the open "More" sheet takes it over.
+  const activeSlot = isMoreActive ? slots.length : slots.findIndex(({ item }) => item && item.href === activeHref);
 
   return (
     <nav
       aria-label={t('mainNavigation')}
-      className="grid h-(--mobile-tab-bar-height) shrink-0 grid-cols-5 border-t border-separator bg-surface pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] md:hidden"
+      className="relative grid h-(--mobile-tab-bar-height) shrink-0 grid-cols-5 border-t border-separator bg-surface pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] md:hidden"
       data-cy="mobile-tab-bar"
       // Floating UI at the bottom of the screen reads this to sit above the bar (styles.css).
       data-mobile-tab-bar
@@ -52,6 +54,16 @@ export function MobileTabBar({ isMoreOpen, onMoreOpenChange, moreSheetId }: Mobi
         moreButtonRef.current?.focus();
       }}
     >
+      {activeSlot >= 0 && (
+        <span
+          aria-hidden
+          className="motion-tab-pill"
+          style={{ translate: `${activeSlot * 100}% 0` }}
+          data-cy="mobile-tab-pill"
+        >
+          <span className="h-7 w-13 max-w-full rounded-[14px] bg-accent-soft" />
+        </span>
+      )}
       {slots.map(({ path, item }) => {
         // A page the user cannot see leaves its slot empty, so the others stay where they are.
         if (!item) return <span key={path} aria-hidden />;
@@ -65,12 +77,7 @@ export function MobileTabBar({ isMoreOpen, onMoreOpenChange, moreSheetId }: Mobi
             onClick={() => onMoreOpenChange(false)}
             data-cy={`mobile-tab-${path.slice(1)}`}
           >
-            <MobileTabContent
-              icon={item.icon}
-              label={item.shortLabel}
-              isActive={isActive}
-              badgeCount={item.badgeCount}
-            />
+            <MobileTabContent icon={item.icon} label={item.shortLabel} badgeCount={item.badgeCount} />
           </Link>
         );
       })}
@@ -93,7 +100,6 @@ export function MobileTabBar({ isMoreOpen, onMoreOpenChange, moreSheetId }: Mobi
         <MobileTabContent
           icon={isMoreOpen ? <XIcon aria-hidden /> : <LayoutGridIcon aria-hidden />}
           label={t('more')}
-          isActive={isMoreActive}
         />
       </Button>
     </nav>

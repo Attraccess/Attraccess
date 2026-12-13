@@ -7,6 +7,7 @@ import { useDebounce, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { useGetAllResources } from '@attraccess/react-query-client';
 import { useAuth } from '../../../hooks/useAuth';
 import { CreateResourceDrawer } from '../../resourceOverview/createResourceDrawer';
+import { useResourcesStatusLive } from '../../../utils/live-updates/useResourcesStatusLive';
 import { StatusChip } from '../../resourceOverview/resourceGroupCard/statusChip';
 import { itemsPerSize, WidgetEmpty, WidgetError, WidgetList, WidgetLoading, WidgetSearch } from './widgetParts';
 import de from './de.json';
@@ -17,6 +18,8 @@ const RESULTS_PER_SIZE = { medium: 3, large: 7 };
 function Results({ term, limit }: Readonly<{ term: string; limit: number }>) {
   const { t } = useTranslations({ en, de });
   const { data, isPending, isError } = useGetAllResources({ query: { search: term, limit } });
+  // The chips of the results follow session, maintenance and health changes live.
+  useResourcesStatusLive();
 
   if (isPending) return <WidgetLoading />;
   if (isError || !data) return <WidgetError title={t('loadError')} />;

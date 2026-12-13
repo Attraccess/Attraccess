@@ -87,6 +87,15 @@ describe('permitted machines (persistence)', () => {
     expect(await store.permittedIds(viewer, [])).toEqual([]);
   });
 
+  it('answers per viewer which of many people may see one machine', async () => {
+    expect(await store.permittedUserIds(1, [7, 8, 404])).toEqual([7]);
+    expect(await store.permittedUserIds(6, [8, 7, 7])).toEqual([7]);
+    expect(await store.permittedUserIds(8, [7, 8])).toEqual([7]);
+    expect(await store.permittedUserIds(2, [7, 8])).toEqual([]);
+    expect(await store.permittedUserIds(9, [7])).toEqual([]);
+    expect(await store.permittedUserIds(1, [])).toEqual([]);
+  });
+
   it('stops counting a machine once its session ended or its introduction is revoked', async () => {
     await source.query(`UPDATE "resource_usage" SET "endTime" = now() WHERE "resourceId" = 6`);
     await source.query(
@@ -232,6 +241,8 @@ describe('permitted machines (persistence)', () => {
 
     it('shows machines that allow or require supervision to everyone, but not those that require an introduction', async () => {
       expect((await store.permittedIds(stranger, [29, 30, 31])).sort()).toEqual([29, 30]);
+      expect((await store.permittedUserIds(29, [stranger, viewer])).sort()).toEqual([stranger, viewer].sort());
+      expect(await store.permittedUserIds(31, [stranger])).toEqual([]);
       const list = await store.list({ page: 1, limit: 50, permittedForUserId: stranger });
       expect(list.data.map((resource) => resource.id)).toEqual([29, 30]);
       expect(list.total).toBe(2);

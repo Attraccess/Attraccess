@@ -497,8 +497,8 @@ export class AttractapSessionHandler {
       await this.reply(socket, data, type, { success: true, usageId: session.id });
     } catch (error) {
       // The refusal code (SESSION_EXTENSION_EXCEEDS_MAXIMUM, ...) lets the reader say why.
-      const code = (error?.getResponse?.() as { code?: string } | undefined)?.code;
-      await this.reply(socket, data, type, { error: code ?? error.message });
+      const code = (error?.getResponse?.() as { code?: string } | undefined)?.code ?? stopRefusal(error).code;
+      await this.reply(socket, data, type, { error: code === StopRefusalCode.STOP_FAILED ? error.message : code });
     }
     // The reader's list carries the new deadline (an extension also publishes it to every reader of the machine).
     await this.resourceListService.sendResourceListToSocket(socket, { resourceIds: new Set([resourceId]) });
@@ -522,6 +522,7 @@ export class AttractapSessionHandler {
         resourceId,
         AttractapEventType.STOP_RESOURCE_USAGE_SESSION,
         data.payload?.requestId,
+        { usageId },
       ))
     ) {
       return;
