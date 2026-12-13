@@ -209,6 +209,21 @@ void ReaderWorkflow::testDocumentation()
     click("Zurück");
     assert(onDetails());
 
+    // Many chapters: back from one, the list stands where it was left.
+    click("Anleitung");
+    std::string many;
+    for (int i = 1; i <= 20; ++i)
+        many += std::string(i > 1 ? "," : "") + "{\"title\":\"Kapitel " + std::to_string(i) + "\",\"chapter\":" + std::to_string(i) + ",\"part\":1}";
+    reply(R"("kind":"markdown","version":"v3","truncated":false,"pages":[)" + many + "]");
+    const auto scroller = [] { return lv_obj_get_child(lv_screen_active(), 2); };
+    lv_obj_scroll_to_y(scroller(), 300, LV_ANIM_OFF); pump();
+    click("Kapitel 8");
+    reply(R"("kind":"markdown","version":"v3","truncated":false,"page":7,"blocks":[{"t":"p","r":["Text"]}],"links":[])");
+    click("Inhalt");
+    assert(lv_obj_get_scroll_y(scroller()) == 300 && shown("Kapitel 8"));
+    click("Zurück");
+    assert(onDetails());
+
     // Gone meanwhile.
     click("Anleitung");
     reply(R"("error":"NO_DOCUMENTATION")");

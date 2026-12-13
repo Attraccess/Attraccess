@@ -56,7 +56,9 @@ namespace
             lv_style_init(&tableCell);
             lv_style_set_text_font(&tableCell, &attractap_font_montserrat_latin1_16);
             lv_style_set_text_color(&tableCell, DisplayTheme::text());
-            lv_style_set_bg_opa(&tableCell, LV_OPA_TRANSP);
+            // Filled like the screen: without a fill there is no draw task that onTableDraw could colour.
+            lv_style_set_bg_color(&tableCell, DisplayTheme::background());
+            lv_style_set_bg_opa(&tableCell, LV_OPA_COVER);
             lv_style_set_pad_all(&tableCell, TableCellPadding);
             lv_style_set_border_color(&tableCell, DisplayTheme::border());
             lv_style_set_border_width(&tableCell, 1);
@@ -68,6 +70,7 @@ namespace
             lv_style_set_pad_ver(&details, 8);
 
             lv_style_init(&detailsCell);
+            lv_style_set_bg_opa(&detailsCell, LV_OPA_TRANSP);
             lv_style_set_border_width(&detailsCell, 0);
             lv_style_set_pad_ver(&detailsCell, 2);
         }

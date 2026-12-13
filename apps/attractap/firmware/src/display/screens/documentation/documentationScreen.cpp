@@ -104,6 +104,7 @@ lv_obj_t *DocumentationScreen::buildScroller()
 
 void DocumentationScreen::buildContents()
 {
+    const int32_t leftAt = contentsScroll; // placeRows() follows the new list, which starts at the top
     buildHeader(Message::Back, true);
     FlowPanel::createTitle(screen, Message::Documentation, FirmwareI18n::Text::literal(resourceName) /* i18n-data: Server-supplied resource name; preserve exact contents. */);
     buildScroller();
@@ -151,7 +152,7 @@ void DocumentationScreen::buildContents()
     }, LV_EVENT_SCROLL, this);
     // Back from a chapter: the list stands where it was left.
     lv_obj_update_layout(screen);
-    lv_obj_scroll_to_y(scroller, contentsScroll, LV_ANIM_OFF);
+    lv_obj_scroll_to_y(scroller, leftAt, LV_ANIM_OFF);
     placeRows();
 }
 
