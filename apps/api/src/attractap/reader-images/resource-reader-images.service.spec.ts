@@ -101,10 +101,12 @@ describe('ResourceReaderImagesService', () => {
   });
 
   it('applies the box to the upright picture, whatever its EXIF orientation says', async () => {
-    // Orientation 6 turns the 800 x 400 picture into 400 x 800; a box made on the upright picture holds the square.
-    focus.detect.mockResolvedValue({ x0: 0.1, y0: 0.05, x1: 0.5, y1: 0.25 });
+    // Orientation 6 turns the 800 x 400 picture a quarter clockwise into 400 x 800: the square then fills x 120..280
+    // and y 40..200. Cut before turning, the same box would miss the square.
+    focus.detect.mockResolvedValue({ x0: 0.3, y0: 0.05, x1: 0.7, y1: 0.25 });
     const image = await service.load(1, 'rotated.jpg', 'thumb');
     expect(image).toMatchObject({ width: 72, height: 72 });
+    expect(await redShare((image as ReaderJpeg).jpeg)).toBeGreaterThan(0.5);
   });
 
   it('finds the focus box once per picture, keeps it next to the original, and reads it back after a restart', async () => {
@@ -137,6 +139,42 @@ describe('ResourceReaderImagesService', () => {
     expect(image).toMatchObject({ width: 72, height: 72 });
     expect(await redShare((image as ReaderJpeg).jpeg)).toBe(0);
     expect(images.writeSidecar).not.toHaveBeenCalled();
+  });
+
+  it('asks the model once for the variants asked together, and makes centre crops again once it can tell', async () => {
+    jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] });
+    try {
+      focus.detect.mockResolvedValue(undefined);
+      const variants = ['thumb', 'badge', 'banner', 'background'] as const;
+      for (const variant of variants) await service.load(1, 'a.jpg', variant);
+      // One after the other, as a reader asks: the model's "cannot tell" holds for all four, so their crops agree.
+      expect(focus.detect).toHaveBeenCalledTimes(1);
+      await service.load(1, 'a.jpg', 'thumb');
+      expect(images.getImagePath).toHaveBeenCalledTimes(4);
+
+      focus.detect.mockResolvedValue(LEFT_BOX);
+      jest.setSystemTime(Date.now() + 61_000);
+      const again = await service.load(1, 'a.jpg', 'thumb');
+      expect(focus.detect).toHaveBeenCalledTimes(2);
+      expect(await redShare((again as ReaderJpeg).jpeg)).toBeGreaterThan(0.3);
+      expect(images.writeSidecar).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('makes one picture at a time, reading its original only when its turn comes', async () => {
+    await writeFile(join(directory, 'b.jpg'), await picture());
+    let release!: () => void;
+    focus.detect.mockImplementationOnce(() => new Promise((resolve) => (release = () => resolve(LEFT_BOX))));
+    const first = service.load(1, 'a.jpg', 'thumb');
+    const second = service.load(2, 'b.jpg', 'thumb');
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    // The second waits for the first without its original in memory.
+    expect(images.getImagePath).toHaveBeenCalledTimes(1);
+    release();
+    await Promise.all([first, second]);
+    expect(images.getImagePath).toHaveBeenCalledTimes(2);
   });
 
   it('ignores a stored box that is not ours', async () => {
@@ -181,7 +219,9 @@ describe('resourceImageVersion', () => {
     const version = resourceImageVersion('1700_aaa.jpg');
     expect(version).toMatch(/^[\w-]{8}$/);
     expect(resourceImageVersion('1700_aaa.jpg')).toBe(version);
+    expect(resourceImageVersion('1700_aaa.jpg', RESOURCE_IMAGE_SPEC_VERSION)).toBe(version);
     expect(resourceImageVersion('1701_bbb.jpg')).not.toBe(version);
-    expect(RESOURCE_IMAGE_SPEC_VERSION).toBe(1);
+    expect(resourceImageVersion('1700_aaa.jpg', RESOURCE_IMAGE_SPEC_VERSION + 1)).not.toBe(version);
+    expect(resourceImageVersion('1700_aaa.jpg', RESOURCE_IMAGE_SPEC_VERSION + 1)).toMatch(/^[\w-]{8}$/);
   });
 });

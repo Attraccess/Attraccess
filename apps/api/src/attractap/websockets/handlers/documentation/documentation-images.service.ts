@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { downloadFromPublicInternet } from '../../../../common/net/public-download';
 import { limitConcurrency } from '../../../../resources/forms/images/form-image-processor';
+import { ReaderImageCache } from '../../../reader-images/reader-image-cache';
 import { toReaderJpeg, type ReaderJpeg } from '../../../reader-images/reader-jpeg';
 
 /** Width of the text column on the reader, in pixels. */
@@ -19,13 +20,6 @@ const FAILURE_TTL_MS = 60_000;
 
 export type DocumentationImage = ReaderJpeg;
 
-interface CacheEntry {
-  image: Promise<DocumentationImage | null>;
-  settled?: DocumentationImage | null;
-  bytes: number;
-  expiresAt: number;
-}
-
 const downloadSlot = limitConcurrency(4);
 const processingSlot = limitConcurrency(1);
 
@@ -36,42 +30,20 @@ const processingSlot = limitConcurrency(1);
 @Injectable()
 export class DocumentationImagesService {
   private readonly logger = new Logger(DocumentationImagesService.name);
-  private readonly cache = new Map<string, CacheEntry>();
+  private readonly cache = new ReaderImageCache<DocumentationImage>({
+    maxBytes: CACHE_BYTES,
+    ttlMs: CACHE_TTL_MS,
+    failureTtlMs: FAILURE_TTL_MS,
+  });
 
   /** Null when the picture cannot be shown: unreachable, too large, animated, not a picture, not a public address. */
   load(url: string): Promise<DocumentationImage | null> {
-    const now = Date.now();
-    const known = this.cache.get(url);
-    if (known && known.expiresAt > now) {
-      // Most recently used last.
-      this.cache.delete(url);
-      this.cache.set(url, known);
-      return known.image;
-    }
-    const entry: CacheEntry = { image: this.fetch(url), bytes: 0, expiresAt: now + CACHE_TTL_MS };
-    this.cache.set(url, entry);
-    void entry.image.then((image) => {
-      entry.settled = image;
-      entry.bytes = image?.jpeg.length ?? 0;
-      if (!image) entry.expiresAt = Date.now() + FAILURE_TTL_MS;
-      this.evict();
-    });
-    return entry.image;
+    return this.cache.load(url, () => this.fetch(url));
   }
 
   /** Size of a picture already loaded, so its space can be reserved; null when it failed; undefined when unknown. */
   peek(url: string): Pick<DocumentationImage, 'width' | 'height'> | null | undefined {
-    const known = this.cache.get(url);
-    return known && known.expiresAt > Date.now() ? known.settled : undefined;
-  }
-
-  private evict(): void {
-    const now = Date.now();
-    let total = 0;
-    for (const [url, entry] of [...this.cache].reverse()) {
-      total += entry.bytes;
-      if (entry.settled !== undefined && (total > CACHE_BYTES || entry.expiresAt <= now)) this.cache.delete(url);
-    }
+    return this.cache.peek(url);
   }
 
   private async fetch(url: string): Promise<DocumentationImage | null> {
