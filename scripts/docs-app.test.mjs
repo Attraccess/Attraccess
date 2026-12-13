@@ -4,7 +4,7 @@ import { afterEach, test } from 'node:test';
 
 const require = createRequire(import.meta.url);
 const appPath = require.resolve('../docs/assets/app.js');
-const GLOBALS = ['window', 'document', 'localStorage', 'navigator'];
+const GLOBALS = ['window', 'document', 'navigator'];
 const originalGlobals = Object.fromEntries(
   GLOBALS.map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)]),
 );
@@ -32,7 +32,15 @@ function element(attributes = {}) {
 }
 
 /** Loads docs/assets/app.js with a stubbed browser and returns the stubs and what it recorded. */
-function loadApp({ stored = {}, hash = '', pathname = '/', browserLanguage = 'en-US', pages, elements = {} } = {}) {
+function loadApp({
+  stored = {},
+  hash = '',
+  pathname = '/',
+  browserLanguage = 'en-US',
+  pages,
+  elements = {},
+  blocked = false,
+} = {}) {
   const storage = { ...stored };
   const calls = { replace: [], replaceState: [], assign: [], pushState: [], timers: [], reloads: 0 };
   const links = [element({ 'data-lang': 'de' }), element({ 'data-lang': 'en' })];
@@ -56,12 +64,17 @@ function loadApp({ stored = {}, hash = '', pathname = '/', browserLanguage = 'en
     },
     setTimeout: (callback, delay) => calls.timers.push({ callback, delay }),
   };
+  Object.defineProperty(window, 'localStorage', {
+    get: () => {
+      if (blocked) throw new Error('blocked');
+      return {
+        getItem: (key) => (key in storage ? storage[key] : null),
+        setItem: (key, value) => (storage[key] = String(value)),
+      };
+    },
+  });
   const globals = {
     window,
-    localStorage: {
-      getItem: (key) => (key in storage ? storage[key] : null),
-      setItem: (key, value) => (storage[key] = String(value)),
-    },
     navigator: { language: browserLanguage },
     document: {
       documentElement: root,
@@ -92,6 +105,17 @@ test('picks the stored language, else the browser language, and builds the Docsi
   assert.equal(english.api.getLanguage(), 'en');
   assert.equal(english.storage['attraccess-docs-lang'], 'en');
   assert.equal(english.window.$docsify.basePath, '/en/');
+});
+
+test('blocked storage still configures Docsify, and the theme toggle and language switch work', () => {
+  const app = loadApp({ blocked: true, browserLanguage: 'de-DE' });
+  assert.equal(app.window.$docsify.basePath, '/de/');
+  app.toggle.listeners.click();
+  assert.equal(app.root.attributes['data-theme'], 'dark');
+  const built = loadApp({ blocked: true, pages: PAGES, pathname: '/en/flows/overview' });
+  built.api.setLanguage('de', 0);
+  built.runTimers();
+  assert.deepEqual(built.calls.assign, ['/de/flows/overview']);
 });
 
 test('a "#/<lang>/..." hash switches the language and strips the prefix', () => {

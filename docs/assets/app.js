@@ -4,16 +4,31 @@
 // Without the map (Docker under /docs/, local preview) the pages live behind "#/" in this one HTML file.
 var sitePages = window.AttraccessDocsPages || null;
 
+// ===== Storage: browsers that block site data throw on every access; choices then last until the next page =====
+var storage = (function () {
+  try {
+    window.localStorage.getItem('attraccess-docs-lang');
+    return window.localStorage;
+  } catch (e) {
+    return {
+      getItem: function () {
+        return null;
+      },
+      setItem: function () {},
+    };
+  }
+})();
+
 // ===== i18n: language from the URL of a built page, else from localStorage or the browser =====
 var currentLang = (function () {
   var fromPath = sitePages && /^\/(de|en)(\/|$)/.exec(window.location.pathname);
   if (fromPath) return fromPath[1];
-  var stored = localStorage.getItem('attraccess-docs-lang');
+  var stored = storage.getItem('attraccess-docs-lang');
   if (['de', 'en'].includes(stored)) return stored;
   var browserLang = (navigator.language || navigator.userLanguage || '').toLowerCase();
   return browserLang.startsWith('de') ? 'de' : 'en';
 })();
-localStorage.setItem('attraccess-docs-lang', currentLang);
+storage.setItem('attraccess-docs-lang', currentLang);
 
 // Strip language prefix from hash if present (basePath handles language routing)
 (function () {
@@ -26,14 +41,14 @@ localStorage.setItem('attraccess-docs-lang', currentLang);
   var match = hash.match(/^#\/(de|en)(\/.*)?$/);
   if (match) {
     currentLang = match[1];
-    localStorage.setItem('attraccess-docs-lang', currentLang);
+    storage.setItem('attraccess-docs-lang', currentLang);
     var rest = match[2] || '/';
     window.location.replace(window.location.pathname + '#' + rest);
   }
 })();
 
 // ===== Dark Mode — set on html element so :root CSS variables work =====
-var savedTheme = localStorage.getItem('attraccess-docs-theme');
+var savedTheme = storage.getItem('attraccess-docs-theme');
 var theme = savedTheme === 'dark' ? 'dark' : 'light';
 document.documentElement.setAttribute('data-theme', theme);
 
@@ -146,7 +161,7 @@ function updatePageHead() {
 // Returns true when the language changes (the page then reloads after delayMs).
 function setLanguage(lang, delayMs) {
   if (['de', 'en'].indexOf(lang) === -1 || lang === currentLang) return false;
-  localStorage.setItem('attraccess-docs-lang', lang);
+  storage.setItem('attraccess-docs-lang', lang);
   window.setTimeout(function () {
     if (sitePages) window.location.assign(counterpartUrl(lang));
     else window.location.reload();
@@ -162,7 +177,7 @@ function navigateDocs(path, delayMs) {
   if (!parts) throw new Error('Not a documentation page path: ' + path);
   var route = parts[2] === 'home' ? '' : parts[2];
   if (sitePages) {
-    localStorage.setItem('attraccess-docs-lang', parts[1]);
+    storage.setItem('attraccess-docs-lang', parts[1]);
     window.setTimeout(function () {
       window.location.assign('/' + parts[1] + '/' + route);
     }, delayMs || 0);
@@ -215,7 +230,7 @@ toggleBtn.addEventListener('click', function () {
   var current = document.documentElement.getAttribute('data-theme');
   var next = current === 'dark' ? 'light' : 'dark';
   document.documentElement.setAttribute('data-theme', next);
-  localStorage.setItem('attraccess-docs-theme', next);
+  storage.setItem('attraccess-docs-theme', next);
   toggleBtn.textContent = next === 'dark' ? '☀️' : '🌙';
   toggleBtn.setAttribute('aria-pressed', next === 'dark' ? 'true' : 'false');
 });
