@@ -52,12 +52,15 @@ export function installViewTransitions(router: AppRouter) {
     return navigate(to, { ...options, viewTransition: true });
   }) as AppRouter['navigate'];
 
-  window.addEventListener('popstate', () => {
-    if (!motionAllowsTransitions()) return;
-    const plan = planTransition(router.state.location.pathname, window.location.pathname, {
-      isDesktop: isDesktop(),
-      isPop: true,
-    });
+  // Back and forward: the router updates its state in its own popstate listener, which runs before any listener added
+  // later, so by then the browser location and router.state agree. Subscribers run in registration order, and this one
+  // is registered before React's (RouterProvider), so the plan is ready before the browser takes its snapshot.
+  let currentPath = router.state.location.pathname;
+  router.subscribe((state) => {
+    const previousPath = currentPath;
+    currentPath = state.location.pathname;
+    if (state.historyAction !== 'POP' || !motionAllowsTransitions()) return;
+    const plan = planTransition(previousPath, currentPath, { isDesktop: isDesktop(), isPop: true });
     if (plan) begin(plan);
   });
 }
