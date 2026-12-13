@@ -24,41 +24,45 @@ export function StatusChip(props: Readonly<Props>) {
   // While pending or after an error there is no answer: showing "Available" would be a guess.
   const { data } = useGetResourceStatus({ path: { resourceId } });
 
-  let shown: { color: ChipColor; label: string; running?: boolean } | undefined;
+  // `key` names what is displayed independent of the language, for the change pulse.
+  let shown: { key: string; color: ChipColor; label: string; running?: boolean } | undefined;
   switch (data?.status) {
     case ResourceStatus.MAINTENANCE:
-      shown = { color: 'warning', label: t('status.maintenance') };
+      shown = { key: 'maintenance', color: 'warning', label: t('status.maintenance') };
       break;
     case ResourceStatus.OUT_OF_ORDER:
-      shown = { color: 'danger', label: t('status.outOfOrder') };
+      shown = { key: 'outOfOrder', color: 'danger', label: t('status.outOfOrder') };
       break;
     case ResourceStatus.IN_USE: {
       const { activeSessionCount: count, maxParallelSessions: max } = data;
-      if (max <= 1 || count === null) shown = { color: 'danger', label: t('status.inUse'), running: true };
-      else if (count >= max) shown = { color: 'danger', label: t('status.full'), running: true };
-      else shown = { color: 'warning', label: t('status.inUseCount', { count, max }), running: true };
+      if (max <= 1 || count === null)
+        shown = { key: 'inUse', color: 'danger', label: t('status.inUse'), running: true };
+      else if (count >= max) shown = { key: 'full', color: 'danger', label: t('status.full'), running: true };
+      else
+        shown = {
+          key: `inUse:${count}/${max}`,
+          color: 'warning',
+          label: t('status.inUseCount', { count, max }),
+          running: true,
+        };
       break;
     }
     case ResourceStatus.FREE:
-      shown = { color: 'success', label: t('status.available') };
+      shown = { key: 'available', color: 'success', label: t('status.available') };
       break;
     default:
     // Hidden activity (null status), pending or failed read: no chip.
   }
 
-  const pulse = useChangePulse(shown?.label);
+  // Keyed on what is displayed, not on its translation: "In use 1/3" -> "2/3" pulses, a language switch does not.
+  const pulse = useChangePulse(shown?.key);
   if (!shown) return null;
 
   return (
     <Chip color={shown.color} className="motion-chip motion-pop" data-pulse={pulseAttribute(pulse)}>
-      {shown.running ? (
-        <span className="flex items-center gap-1.5">
-          <LiveDot />
-          {shown.label}
-        </span>
-      ) : (
-        shown.label
-      )}
+      {/* The dot sits beside the label slot, so the chip keeps HeroUI's padding with and without it. */}
+      {shown.running && <LiveDot />}
+      <Chip.Label>{shown.label}</Chip.Label>
     </Chip>
   );
 }

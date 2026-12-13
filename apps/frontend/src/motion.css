@@ -148,8 +148,9 @@
 .motion-tab-pill {
   position: absolute;
   z-index: 0;
-  /* Centred on the icon of a slot: (3.5rem - icon 28px - gap 2px - label 13.125px) / 2. */
-  top: 6.4375px;
+  /* Centred on the icon of a slot: (bar 3.5rem - icon 1.75rem - gap 0.125rem - label 10.5px * leading 1.25) / 2. The
+     label is set in px, the rest in rem, so it stays aligned with a larger root font size. */
+  top: calc((3.5rem - 1.75rem - 0.125rem - 10.5px * 1.25) / 2);
   left: env(safe-area-inset-left, 0px);
   width: calc((100% - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) / 5);
   display: flex;
@@ -170,11 +171,19 @@
   transition: none;
 }
 
-/* Continuous creep: values update every second and ease linearly so they never tick. */
+/* Continuous creep: values update every second and ease linearly so they never tick. Only `transform` moves (session
+   progress fill, Today strip now line and running block), so the browser composites it without layout. */
 [data-motion='full'] .motion-creep {
-  transition:
-    width 1s linear,
-    left 1s linear;
+  transition: transform 1s linear;
+}
+
+/* Skeleton shimmer and pulse are continuous: Full only. HeroUI reads its --skeleton-animation variable once from <html>
+   and caches it in JS, so switching the variable per motion level would not follow a change; the animations of its
+   skeleton classes (.skeleton--shimmer ::after / ::before, .skeleton--pulse) are stopped here instead. */
+html:not([data-motion='full']) :is(.skeleton--shimmer, .skeleton--shimmer .skeleton)::after,
+html:not([data-motion='full']) .skeleton--shimmer::before,
+html:not([data-motion='full']) .skeleton--pulse {
+  animation: none;
 }
 
 /* ATT-1573 experimental sheen: remove after live review */

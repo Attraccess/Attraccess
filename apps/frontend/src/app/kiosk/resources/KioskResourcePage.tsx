@@ -29,6 +29,18 @@ function KioskResourceContent({ resourceId }: { resourceId: number }) {
   const [sawSkeleton, setSawSkeleton] = useState(false);
   if (isLoading && !sawSkeleton) setSawSkeleton(true);
 
+  // It needs no resource data, so the skeleton shows it too and the page does not move down when the data arrives.
+  const backButton = deviceId ? (
+    <Button
+      variant="secondary"
+      className="mb-4"
+      onPress={() => navigate(`/kiosk/companion?deviceId=${deviceId}${autoLogoff ? `&autoLogoff=${autoLogoff}` : ''}`)}
+    >
+      <ArrowLeftIcon className="w-4 h-4" />
+      {t('backToResources')}
+    </Button>
+  ) : null;
+
   if (isLoading) {
     return (
       <div
@@ -38,6 +50,7 @@ function KioskResourceContent({ resourceId }: { resourceId: number }) {
         data-cy="kiosk-resource-loading-skeleton"
       >
         <span className="sr-only">{t('loading')}</span>
+        {backButton}
         <div className="flex items-center gap-4 mb-8">
           {seed ? (
             <ResourceImage
@@ -49,7 +62,14 @@ function KioskResourceContent({ resourceId }: { resourceId: number }) {
           ) : (
             <Skeleton className="size-14 rounded-xl" />
           )}
-          {seed ? <h1 className="text-2xl font-bold">{seed.name}</h1> : <Skeleton className="h-7 w-56 rounded-lg" />}
+          {seed ? (
+            <div>
+              <h1 className="text-2xl font-bold">{seed.name}</h1>
+              {seed.description && <p className="text-default-500 text-sm mt-1">{seed.description}</p>}
+            </div>
+          ) : (
+            <Skeleton className="h-7 w-56 rounded-lg" />
+          )}
         </div>
         <ResourceBodySkeleton />
       </div>
@@ -62,18 +82,7 @@ function KioskResourceContent({ resourceId }: { resourceId: number }) {
 
   return (
     <div className={sawSkeleton ? 'w-full max-w-3xl mx-auto motion-fade-in' : 'w-full max-w-3xl mx-auto'}>
-      {deviceId && (
-        <Button
-          variant="secondary"
-          className="mb-4"
-          onPress={() =>
-            navigate(`/kiosk/companion?deviceId=${deviceId}${autoLogoff ? `&autoLogoff=${autoLogoff}` : ''}`)
-          }
-        >
-          <ArrowLeftIcon className="w-4 h-4" />
-          {t('backToResources')}
-        </Button>
-      )}
+      {backButton}
       <div className="flex items-center gap-4 mb-8">
         <ResourceImage
           imageFilename={resource.imageFilename}

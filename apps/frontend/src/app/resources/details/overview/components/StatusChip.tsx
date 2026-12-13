@@ -28,14 +28,9 @@ export function StatusChip({ resourceId }: Readonly<{ resourceId: number }>) {
       data-pulse={pulse}
       data-cy="resource-status-chip"
     >
-      {running ? (
-        <span className="flex items-center gap-1.5">
-          <LiveDot />
-          {t(`status.${status.kind}`)}
-        </span>
-      ) : (
-        t(`status.${status.kind}`)
-      )}
+      {/* The dot sits beside the label slot, so the chip keeps HeroUI's padding with and without it. */}
+      {running && <LiveDot />}
+      <Chip.Label>{t(`status.${status.kind}`)}</Chip.Label>
     </Chip>
   );
 }

@@ -1,11 +1,16 @@
 import { PageHeader, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { Resource } from '@attraccess/react-query-client';
 import { Skeleton } from '@heroui/react';
+import { ShapesIcon } from 'lucide-react';
+import { useMediaQuery } from '../../../../hooks/useIsDesktop';
 import { filenameToUrl } from '../../../../api';
 import de from '../resourceDetails.de.json';
 import en from '../resourceDetails.en.json';
 import { ResourceBodySkeleton } from './ResourceBodySkeleton';
 import { useMorphName } from '../../../../utils/page-transitions/useMorphName';
+
+/** The app shell's mobile breakpoint, as in OverviewSectionsProvider. */
+const PHONE_QUERY = '(max-width: 47.999rem)';
 
 /**
  * The resource page while its own request is out: the header from the list the user came from when it is cached (else a
@@ -14,6 +19,7 @@ import { useMorphName } from '../../../../utils/page-transitions/useMorphName';
 export function ResourceLoadingSkeleton({ resourceId, seed }: Readonly<{ resourceId: number; seed?: Resource }>) {
   const { t } = useTranslations({ en, de });
   const morph = useMorphName(resourceId);
+  const isPhone = useMediaQuery(PHONE_QUERY, false);
 
   return (
     <div
@@ -26,9 +32,21 @@ export function ResourceLoadingSkeleton({ resourceId, seed }: Readonly<{ resourc
       {seed ? (
         <PageHeader
           title={seed.name}
-          subtitle={seed.description || undefined}
+          // Shaped like ResourceHeader's subtitle: status and facts on a phone, description and facts above.
+          subtitle={
+            <div className="flex flex-col gap-1.5">
+              {isPhone ? (
+                <Skeleton className="h-6 w-28 rounded-full" />
+              ) : (
+                seed.description && <span>{seed.description}</span>
+              )}
+              <Skeleton className="h-4 w-48 rounded-md" />
+            </div>
+          }
           backTo="/resources"
           noMargin
+          // The same placeholder as ResourceHeader, so the title does not move and the morph has a thumbnail.
+          icon={!seed.imageFilename && !isPhone && <ShapesIcon className="w-6 h-6" />}
           thumbnailSrc={seed.imageFilename ? filenameToUrl(seed.imageFilename) : undefined}
           thumbnailAlt={seed.name}
           thumbnailTransitionName={morph.thumbnail}

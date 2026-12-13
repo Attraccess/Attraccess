@@ -6,7 +6,9 @@ const state = vi.hoisted(() => ({
   active: undefined as unknown,
   maintenances: [] as unknown[],
   ready: true,
-  modules: ['maintenance'],
+  modules: ['maintenance'] as string[] | undefined,
+  readinessPending: false,
+  maintenancePending: false,
 }));
 
 vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: vi.fn() }) }));
@@ -14,16 +16,20 @@ vi.mock('@attraccess/react-query-client', () => ({
   useGetOneResourceById: () => ({ data: { maxParallelSessions: 1 } }),
   useResourceUsageGetActiveSession: () => ({ data: state.active }),
   UseResourceUsageGetActiveSessionKeyFn: () => ['active'],
-  useGetLicenseInformation: () => ({ data: { modules: state.modules } }),
-  useFindMaintenances: (_options: unknown, _key: unknown, query: { enabled: boolean }) => ({
-    data: query.enabled ? { data: state.maintenances } : undefined,
-  }),
+  useGetLicenseInformation: () =>
+    state.modules ? { data: { modules: state.modules }, isPending: false } : { data: undefined, isPending: true },
+  // Like React Query 5: a disabled query without data stays pending.
+  useFindMaintenances: (_options: unknown, _key: unknown, query: { enabled: boolean }) =>
+    query.enabled && !state.maintenancePending
+      ? { data: { data: state.maintenances }, isPending: false }
+      : { data: undefined, isPending: true },
+  useResourceUsageStartReadiness: () =>
+    state.readinessPending
+      ? { data: undefined, isPending: true }
+      : { data: { ready: state.ready, reasons: [] }, isPending: false },
 }));
 vi.mock('../../../../../hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 1 } }) }));
 vi.mock('../../../../../utils/live-updates', () => ({ useLiveUpdates: vi.fn() }));
-vi.mock('../../../usage/hooks/useStartReadiness', () => ({
-  useStartReadiness: () => ({ ready: state.ready, reasons: [] }),
-}));
 
 const session = (userId: number) => ({ id: userId, userId, startTime: '2026-01-01T10:00:00Z' });
 const maintenance = { id: 1, startTime: '2026-01-01T09:00:00Z', completedAt: null };
@@ -32,6 +38,8 @@ beforeEach(() => {
   state.maintenances = [];
   state.ready = true;
   state.modules = ['maintenance'];
+  state.readinessPending = false;
+  state.maintenancePending = false;
   state.active = { usage: null, usages: [], activeSessionCount: 0 };
 });
 
@@ -70,5 +78,51 @@ describe('useResourceStatus', () => {
       kind: 'available',
       hasOwnSession: false,
     });
+  });
+
+  it('is unknown until readiness and maintenance answered, so a blocked machine never flashes Available', () => {
+    state.ready = false;
+    state.readinessPending = true;
+    const { result, rerender } = renderHook(() => useResourceStatus(5));
+    expect(result.current).toBeUndefined();
+
+    state.readinessPending = false;
+    state.maintenancePending = true;
+    state.maintenances = [maintenance];
+    rerender();
+    expect(result.current).toBeUndefined();
+
+    state.maintenancePending = false;
+    rerender();
+    expect(result.current).toMatchObject({ kind: 'maintenance' });
+  });
+
+  it('keeps the known status while the active session loads again, so ending a session changes it once', () => {
+    state.active = { usage: null, usages: [session(1)], activeSessionCount: 1 };
+    const { result, rerender } = renderHook(({ id }) => useResourceStatus(id), { initialProps: { id: 5 } });
+    expect(result.current).toMatchObject({ kind: 'mine' });
+
+    state.active = undefined;
+    rerender({ id: 5 });
+    expect(result.current).toMatchObject({ kind: 'mine' });
+
+    state.active = { usage: null, usages: [], activeSessionCount: 0 };
+    rerender({ id: 5 });
+    expect(result.current).toMatchObject({ kind: 'available' });
+
+    // Another resource starts unknown, never with the previous one's status.
+    state.active = undefined;
+    rerender({ id: 6 });
+    expect(result.current).toBeUndefined();
+  });
+
+  it('waits for the license, then does not wait for a maintenance query it never runs', () => {
+    state.modules = undefined;
+    const { result, rerender } = renderHook(() => useResourceStatus(5));
+    expect(result.current).toBeUndefined();
+
+    state.modules = [];
+    rerender();
+    expect(result.current).toMatchObject({ kind: 'available' });
   });
 });

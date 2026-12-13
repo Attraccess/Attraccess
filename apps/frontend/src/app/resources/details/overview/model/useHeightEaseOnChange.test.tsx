@@ -36,11 +36,11 @@ describe('useHeightEaseOnChange', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   function setup(initial: string | undefined, enabled = true) {
-    const ref = { current: element() };
-    const view = renderHook(({ kind, on }) => useHeightEaseOnChange(ref, kind, on), {
+    const el = element();
+    const view = renderHook(({ kind, on }) => useHeightEaseOnChange(el, kind, on), {
       initialProps: { kind: initial, on: enabled },
     });
-    return { ref, ...view };
+    return { el, ...view };
   }
 
   it('eases from the old to the new height when the trigger changes', () => {
@@ -68,5 +68,29 @@ describe('useHeightEaseOnChange', () => {
     const same = setup('available');
     same.rerender({ kind: 'inUse', on: true });
     expect(animate).not.toHaveBeenCalled();
+  });
+
+  it('starts observing when the element mounts after the first render', () => {
+    const observe = vi.fn();
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe = observe;
+        disconnect = vi.fn();
+      },
+    );
+    const el = element();
+    const { rerender } = renderHook(({ target, kind }) => useHeightEaseOnChange(target, kind, true), {
+      initialProps: { target: null as HTMLElement | null, kind: 'available' },
+    });
+    expect(observe).not.toHaveBeenCalled();
+    rerender({ target: el, kind: 'available' });
+    expect(observe).toHaveBeenCalledWith(el);
+    height = 160;
+    rerender({ target: el, kind: 'inUse' });
+    expect(animate.mock.calls[0][0]).toEqual([
+      { height: '100px', overflow: 'hidden' },
+      { height: '160px', overflow: 'hidden' },
+    ]);
   });
 });

@@ -102,7 +102,7 @@ export function SettingsMenu({ isCollapsed }: SettingsMenuProps) {
                 <DropdownItem
                   key="language-en"
                   id="language-en"
-                  onPress={() => setLanguage('en')}
+                  onAction={() => setLanguage('en')}
                   data-cy="sidebar-language-en"
                 >
                   {t('languages.en')}
@@ -111,7 +111,7 @@ export function SettingsMenu({ isCollapsed }: SettingsMenuProps) {
                 <DropdownItem
                   key="language-de"
                   id="language-de"
-                  onPress={() => setLanguage('de')}
+                  onAction={() => setLanguage('de')}
                   data-cy="sidebar-language-de"
                 >
                   {t('languages.de')}
@@ -120,13 +120,13 @@ export function SettingsMenu({ isCollapsed }: SettingsMenuProps) {
                 <DropdownItem
                   key="account"
                   id="account"
-                  onPress={() => navigate('/account')}
+                  onAction={() => navigate('/account')}
                   data-cy="sidebar-account-button"
                 >
                   <User className="h-4 w-4" />
                   {t('account')}
                 </DropdownItem>
-                <DropdownItem key="theme" id="theme" onPress={cycleTheme} data-cy="sidebar-theme-toggle">
+                <DropdownItem key="theme" id="theme" onAction={cycleTheme} data-cy="sidebar-theme-toggle">
                   <ThemeIcon className="h-4 w-4" />
                   {t('design', { variant: t(`designVariants.${theme}`) })}
                 </DropdownItem>
@@ -138,7 +138,7 @@ export function SettingsMenu({ isCollapsed }: SettingsMenuProps) {
                   <DropdownItem
                     key="install-app"
                     id="install-app"
-                    onPress={installApp.install}
+                    onAction={installApp.install}
                     data-cy="sidebar-install-app"
                   >
                     <Download className="h-4 w-4" />
@@ -149,7 +149,7 @@ export function SettingsMenu({ isCollapsed }: SettingsMenuProps) {
                   key="logout"
                   id="logout"
                   isDisabled={logoutPending}
-                  onPress={() => logout()}
+                  onAction={() => logout()}
                   data-cy="sidebar-logout-button"
                 >
                   <LogOut />
@@ -160,7 +160,7 @@ export function SettingsMenu({ isCollapsed }: SettingsMenuProps) {
                   id="logout-everywhere"
                   textValue={logoutEverywhereLabel}
                   isDisabled={logoutPending || !canLogoutEverywhere}
-                  onPress={logoutEverywhere}
+                  onAction={logoutEverywhere}
                   data-cy="sidebar-logout-everywhere-button"
                 >
                   <LogOut />

@@ -1,4 +1,4 @@
-import { RefObject, useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 
 const DURATION_MS = 380;
 const EASE_OUT_QUART = 'cubic-bezier(0.165, 0.84, 0.44, 1)';
@@ -20,17 +20,17 @@ function easeFrom(element: HTMLElement, from: number) {
 }
 
 /**
- * Eases the height of `ref` from its old to its new value when `trigger` changes, instead of jumping. The old height
+ * Eases the height of `element` from its old to its new value when `trigger` changes, instead of jumping. The old height
  * comes from a ResizeObserver (it fires after layout, so it still holds the old value while the change commits); the
  * new one is read once per change. Does nothing while `enabled` is false (motion Off), on first render (including a
- * value that only arrives after loading) and where the Web Animations API is missing.
+ * value that only arrives after loading) and where the Web Animations API is missing. Takes the element (from a
+ * callback ref), so the observer also starts when the element mounts after the first render.
  */
-export function useHeightEaseOnChange(ref: RefObject<HTMLElement | null>, trigger: unknown, enabled: boolean) {
+export function useHeightEaseOnChange(element: HTMLElement | null, trigger: unknown, enabled: boolean) {
   const lastHeight = useRef(0);
   const lastTrigger = useRef(trigger);
 
   useEffect(() => {
-    const element = ref.current;
     if (!element || typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(() => {
       lastHeight.current = element.offsetHeight;
@@ -38,12 +38,12 @@ export function useHeightEaseOnChange(ref: RefObject<HTMLElement | null>, trigge
     observer.observe(element);
     lastHeight.current = element.offsetHeight;
     return () => observer.disconnect();
-  }, [ref]);
+  }, [element]);
 
   useLayoutEffect(() => {
     const previous = lastTrigger.current;
     lastTrigger.current = trigger;
-    if (!enabled || !ref.current || !isRealChange(previous, trigger)) return;
-    easeFrom(ref.current, lastHeight.current);
-  }, [ref, trigger, enabled]);
+    if (!enabled || !element || !isRealChange(previous, trigger)) return;
+    easeFrom(element, lastHeight.current);
+  }, [element, trigger, enabled]);
 }
