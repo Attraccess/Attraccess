@@ -30,6 +30,7 @@
     "@icons-pack/react-simple-icons": "^13.15.1",
     "@internationalized/date": "3.12.4",
     "@licenso/client": "^1.2.0",
+    "@licenso/manager": "^1.2.0",
     "@matter/main": "0.18.0",
     "@matter/nodejs": "0.18.0",
     "@modelcontextprotocol/sdk": "1.32.2",

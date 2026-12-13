@@ -265,6 +265,9 @@ importers:
       '@licenso/client':
         specifier: ^1.2.0
         version: 1.2.0
+      '@licenso/manager':
+        specifier: ^1.2.0
+        version: 1.2.0
       '@matter/main':
         specifier: 0.18.0
         version: 0.18.0
@@ -3344,6 +3347,9 @@ packages:
 
   '@licenso/core@1.2.0':
     resolution: {integrity: sha512-GI7DWZ6+lH10v/zxrGdcFVmC+ACpp0WzY3WMC+8N108aa0/HRKyqNnxe5bQNnlcw8TTZM+LUEB/LEuHFm9jq3w==}
+
+  '@licenso/manager@1.2.0':
+    resolution: {integrity: sha512-Liu9S4GgknLnmlvrFDSELt2EqCO9RcMNT73ek5vwfSFN3c7qwa+AyO+IVEEg7uD/gXVpTy/1R8b7Gc45Uwom7g==}
 
   '@lmdb/lmdb-darwin-arm64@2.8.5':
     resolution: {integrity: sha512-KPDeVScZgA1oq0CiPBcOa3kHIqU+pTOwRFDIhxvmf8CTNvqdZQYp5cCKW0bUk69VygB2PuTiINFWbY78aR2pQw==}
@@ -18326,6 +18332,11 @@ snapshots:
       '@noble/ed25519': 2.3.0
 
   '@licenso/core@1.2.0': {}
+
+  '@licenso/manager@1.2.0':
+    dependencies:
+      '@licenso/core': 1.2.0
+      '@noble/ed25519': 2.3.0
 
   '@lmdb/lmdb-darwin-arm64@2.8.5':
     optional: true
