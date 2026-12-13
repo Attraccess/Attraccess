@@ -45,6 +45,10 @@ export const checks = {
   'libs/application-models': [['-p', 'libs/application-models/tsconfig.lib.json']],
   'libs/database-entities': [['-p', 'libs/database-entities/tsconfig.lib.json']],
   'libs/env': [['-p', 'libs/env/tsconfig.lib.json']],
+  'libs/license-server-protocol': [
+    ['-p', 'libs/license-server-protocol/tsconfig.lib.json'],
+    ['-p', 'libs/license-server-protocol/tsconfig.spec.json'],
+  ],
   'libs/matter-contract': [
     ['-p', 'libs/matter-contract/tsconfig.lib.json'],
     ['-p', 'libs/matter-contract/tsconfig.spec.json'],
