@@ -250,6 +250,12 @@ html[data-vt='back']::view-transition-new(page) {
   }
 }
 
+/* The page heading takes focus after a route change (programmatic, tabIndex -1): no ring on it. */
+[data-page-heading-focus]:focus,
+[data-page-heading-focus]:focus-visible {
+  outline: none;
+}
+
 /* Off: no spatial motion for toasts either; they just appear (sonner's slide-in and stacking transitions). */
 [data-motion='off'] [data-sonner-toast] {
   transition: none !important;

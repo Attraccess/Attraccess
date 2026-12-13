@@ -50,7 +50,7 @@ describe('useFocusPageHeading', () => {
     await navigateTo('/resources');
     expect(document.activeElement).toBe(heading());
     expect(heading()).toHaveAttribute('tabindex', '-1');
-    expect(heading().classList.contains('outline-none')).toBe(true);
+    expect(heading().hasAttribute('data-page-heading-focus')).toBe(true);
   });
 
   it('ignores query-string changes and the tabs of one resource page', async () => {
@@ -82,6 +82,24 @@ describe('useFocusPageHeading', () => {
     });
     delete document.documentElement.dataset.vt;
     expect(document.activeElement?.tagName).toBe('BUTTON');
+  });
+
+  it('moves focus to the replacement when the focused heading is swapped out while the page loads', async () => {
+    render(
+      <MemoryRouter initialEntries={['/dashboard']}>
+        <Page />
+      </MemoryRouter>,
+    );
+    await navigateTo('/resources/4');
+    const first = heading();
+    expect(document.activeElement).toBe(first);
+    // The cached header gives way to the real one: a different element, and the old one takes focus with it.
+    first.replaceWith(Object.assign(document.createElement('h1'), { textContent: 'Real title' }));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(300);
+    });
+    expect(document.activeElement).toBe(heading());
+    expect(heading().textContent).toBe('Real title');
   });
 
   it('knows which paths are the same page', () => {

@@ -5,6 +5,8 @@ const RESOURCE_PAGE = /^\/resources\/(\d+)(?:\/|$)/;
 const POLL_MS = 100;
 const POLL_LIMIT = 15;
 const TRANSITION_FALLBACK_MS = 420;
+// How long a heading that gets replaced while the page loads is followed.
+const FOLLOW_LIMIT = 30;
 
 /** Moving between the tabs of one resource page keeps the page, so focus stays where it is. */
 export function isSamePage(from: string, to: string): boolean {
@@ -19,6 +21,31 @@ function findHeading(): HTMLElement | null {
     document.querySelector<HTMLElement>('[data-page-title]') ??
     document.querySelector<HTMLElement>('h1')
   );
+}
+
+function focusHeading(heading: HTMLElement) {
+  heading.tabIndex = -1;
+  // An attribute, not a class: React rewrites className when the heading re-renders and would drop the class.
+  heading.setAttribute('data-page-heading-focus', '');
+  heading.focus({ preventScroll: true });
+}
+
+/**
+ * A page that loads in stages replaces its heading (the cached header, then the real one). When the heading we focused
+ * is swapped out and nothing else has taken focus, the new heading gets it instead of the page body.
+ */
+async function keepFocusOnHeading(focused: HTMLElement, isCancelled: () => boolean) {
+  let heading = focused;
+  for (let attempt = 0; attempt < FOLLOW_LIMIT && !isCancelled(); attempt++) {
+    await new Promise((r) => setTimeout(r, POLL_MS));
+    if (heading.isConnected) continue;
+    if (document.activeElement && document.activeElement !== document.body) return;
+    const next = findHeading();
+    if (next) {
+      heading = next;
+      focusHeading(next);
+    }
+  }
 }
 
 const hasOpenOverlay = () => !!document.querySelector('[role="dialog"], [role="alertdialog"]');
@@ -39,9 +66,8 @@ export async function focusPageHeading(startedFrom: Element | null, isCancelled:
       const active = document.activeElement;
       const userMovedOn = active && active !== document.body && active !== startedFrom;
       if (userMovedOn || hasOpenOverlay()) return;
-      heading.tabIndex = -1;
-      heading.classList.add('outline-none');
-      heading.focus({ preventScroll: true });
+      focusHeading(heading);
+      await keepFocusOnHeading(heading, isCancelled);
       return;
     }
     await new Promise((r) => setTimeout(r, POLL_MS));
