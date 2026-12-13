@@ -30,6 +30,25 @@ Während einer Unterbrechung läuft die UTC-Zeit mit dem zuletzt vom Server empf
 
 Die Kartenaufforderung zeigt die Uhr auch dann, wenn die ausgewählte Ressource bereits verwendet wird und niemand am Leser angemeldet ist. Die Kopfzeile zeigt weiterhin den Namen der Person, die die Ressource verwendet. Nach der Anmeldung öffnen sich die gewohnten Ressourcendetails und Bedienelemente für die Sitzung.
 
+## Bilder von Ressourcen
+
+Hat eine Ressource in Attraccess ein [Bild](resources/creating-resources.md#bilder-am-leser), zeigt es ein Touch-Reader mit Firmware 2.26.0 oder neuer:
+
+- In der **Liste** als Quadrat links in jeder Zeile. Eine Ressource ohne Bild zeigt stattdessen ihre Initialen auf der Statusfarbe. Eine Ressource in Wartung ist ausgegraut.
+- Hinter der **Kartenaufforderung** einer Ressource, unter der Uhr.
+- Als **Kopf** der Details, mit dem Namen und einem Status-Chip (**Verfügbar**, **Belegt**, **In Wartung** oder **Außer Betrieb**).
+- In einem runden Rahmen mit grünem Haken im Ergebnis **Nutzung gestartet**.
+
+![Die Ressourcenliste mit einem Bild links in jeder Zeile](../../_media/attractap/resource-pictures-list.png)
+
+![Die Details einer Ressource mit ihrem Bild als Kopf](../../_media/attractap/resource-pictures-details.png)
+
+![Die Kartenaufforderung einer Ressource mit ihrem abgedunkelten Bild hinter der Uhr und RFID-Karte auflegen](../../_media/attractap/resource-pictures-lock.png)
+
+![Das Ergebnis Nutzung gestartet mit dem Bild der Ressource in einem runden Rahmen und einem grünen Haken](../../_media/attractap/resource-pictures-usage-started.png)
+
+Die Bilder kommen einen Moment nach der Liste, eines nach dem anderen. Nach dem Verbinden des Lesers oder nach dem Öffnen einer Ressource kann ein Bild deshalb einige Sekunden fehlen. Bis es da ist, und bei jedem Bild, das der Leser nicht laden kann, sieht der Bildschirm so aus wie ohne Bilder. Ändert oder entfernt ein Administrator ein Bild, folgt der Leser von selbst.
+
 ## Eine Maschine starten oder eine Tür öffnen
 
 Tippen Sie in der Ressourcenliste neben einer Maschine auf **Start** oder neben einer Tür auf **Öffnen**. Füllen Sie gegebenenfalls ein Formular aus oder lassen Sie die angeforderte Aufsicht bestätigen. Warten Sie anschließend auf das Ergebnis auf dem Display.
@@ -104,7 +123,7 @@ Der Neustart aus dem Wartungsmenü und das Ausschalten des Lesers (bei Geräten 
 
 Rechnet Ihre Organisation die Nutzung von Maschinen ab, zeigt der Leser nach der Anmeldung Ihr Guthaben, die Preise und die Kosten Ihrer laufenden Sitzung. Alle Beträge kommen vom Server und sind dieselben wie in der Web-App. Abgemeldet zeigt der Leser nichts davon.
 
-Das können Leser mit Touch-Display. Attractap Lite, BLE Bridge und Plugin-Leser zeigen nichts davon. Dafür brauchen Leser und Server eine Version mit dieser Funktion (Leser-Firmware ab 2.25.0) und Attraccess eine Lizenz mit Abrechnung. Sonst fehlen die Schaltfläche **€** und die Preise. Bei einer anderen Währung steht ihr Kürzel auf der Schaltfläche, zum Beispiel **CHF**.
+Das können Leser mit Touch-Display. Attractap Lite, BLE Bridge und Plugin-Leser zeigen nichts davon. Dafür brauchen Leser und Server eine Version mit dieser Funktion (Leser-Firmware ab 2.27.0) und Attraccess eine Lizenz mit Abrechnung. Sonst fehlen die Schaltfläche **€** und die Preise. Bei einer anderen Währung steht ihr Kürzel auf der Schaltfläche, zum Beispiel **CHF**.
 
 ### Mein Guthaben
 
@@ -114,7 +133,7 @@ Tippen Sie oben auf **€**. **Mein Guthaben** zeigt Ihr aktuelles Guthaben; ein
 
 ### Preise vor dem Start
 
-In der Liste steht der Preis unter **Start**, **Übernehmen** und **Aufsicht**, zum Beispiel `1,00 EUR + 0,25 EUR/Min.` Passt nicht alles hinein, endet er mit **+ weitere**. Kostet eine Maschine nur nach Verbrauch, steht dort **Preis nach Zähler**. Maschinen ohne Preis kosten nichts.
+In der Liste steht der Preis unter **Start**, **Übernehmen** und **Aufsicht**, zum Beispiel `0,25 EUR/Min.` Passt nicht alles hinein, endet er mit **+ weitere** (`1,00 EUR + weitere`), oder die Liste verweist mit **Preis: siehe Details** auf die Details. Kostet eine Maschine nur nach Verbrauch, steht dort **Preis nach Zähler**. Maschinen ohne Preis kosten nichts.
 
 Tippen Sie in den Details auf die Zeile **Preis**, um alle Preise zu sehen: pro Nutzung, pro Minute, pro Betriebsminute, pro Zählereinheit und Zusatzposten. Angefangene Minuten zählen voll. Zahlen Sie wegen eines Zahlungsfaktors (in der Verwaltung: Abrechnungsfaktor) einen anderen Anteil, steht er hinter dem Preis (`· 50 %`) und auf der Seite; die Preise selbst sind die vollen Preise.
 

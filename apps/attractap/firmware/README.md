@@ -409,7 +409,7 @@ time.
 Compatibility: an older reader never announces the capability and gets none of the list fields; an older server sends
 none of them, so the reader offers no switch. `mode` has no default; the payload without it was never released.
 
-## Balance, prices, running cost and top-up (2.25.0)
+## Balance, prices, running cost and top-up (2.27.0)
 
 A signed-in card holder sees their balance (**Mein Guthaben**), the prices of each machine, the cost of their own
 running session, and can top up at the payment terminal (ATT-1570). Touch and Touch V2 readers announce this with

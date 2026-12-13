@@ -215,6 +215,9 @@ struct ResourceBrief
         std::vector<std::string> introducerDisplayNames;
         // Introductions and documentation at the reader (ATT-1568). An older server sends none of it.
         bool hasDocumentation = false;
+        // The picture of the resource (ATT-1574): what the pictures the reader keeps are keyed by. Empty without a
+        // picture, and from an older server.
+        std::string imageVersion;
         IntroductionRequestInfo introductionRequest;
         IntroductionManagementInfo introductionManagement;
         uint8_t flowButtonCount;

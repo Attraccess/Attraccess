@@ -188,6 +188,7 @@ void Application::finishReaderAction(bool success) {
       : type == "SWITCH_SESSION_PROJECT" ? FirmwareI18n::Message::ProjectChanged
       : type == "CREATE_MAINTENANCE_REQUEST" ? FirmwareI18n::Message::MaintainersNotified : FirmwareI18n::Message::ActionConfirmed)
       : FirmwareI18n::Text();
+  this->actionCompletionPictureId = success && type == "START_RESOURCE_USAGE_SESSION" ? this->pendingUiResourceId : 0;
   // Keep input blocked until fresh ownership/availability arrives, so a fast
   // second tap cannot act on the row's pre-action state.
   this->showReaderActionProgress(FirmwareI18n::Message::LoadingStatus);

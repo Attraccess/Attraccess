@@ -8,6 +8,7 @@ namespace
 constexpr char BALANCE[] = R"("balance":"24,50 EUR","negative":false,"currency":"EUR","topUpAvailable":true,"runningSession":true)";
 constexpr char NO_TERMINAL[] = R"("balance":"0,40 EUR","negative":false,"currency":"EUR","topUpAvailable":false,"runningSession":false)";
 constexpr char PRICE[] = "1,00 EUR + 0,25 EUR/Min.";
+constexpr char LIST_PRICE[] = "1,00 EUR + weitere"; // what fits beside the picture of a row
 constexpr char ELSEWHERE[] = "Läuft noch: Tischkreissäge · 1 h 48 min";
 }
 
@@ -42,7 +43,7 @@ void ReaderWorkflow::testBillingBesideSessions()
     // The list: the line about the session elsewhere, the price in the row and the way to the balance.
     login(false);
     push({machine(1, "Lasercutter"), mill}, {saw});
-    assert(shown(ELSEWHERE) && shown("€") && shown(PRICE));
+    assert(shown(ELSEWHERE) && shown("€") && shown(LIST_PRICE));
     display.capture(output, "billing-sessions-list");
     click("€");
     answerAction(*this, "BILLING_GET_BALANCE", BALANCE);
@@ -50,13 +51,13 @@ void ReaderWorkflow::testBillingBesideSessions()
     push({machine(1, "Lasercutter"), mill}, {});
     assert(on(Display::balanceScreen) && shown("24,50 EUR"));
     click(LV_SYMBOL_LEFT);
-    assert(on(Display::resourceListScreen) && !shown(ELSEWHERE) && shown(PRICE));
+    assert(on(Display::resourceListScreen) && !shown(ELSEWHERE) && shown(LIST_PRICE));
     push({machine(1, "Lasercutter"), mill}, {saw});
     tap(ELSEWHERE);
     assert(on(Display::sessionsElsewhereScreen));
     push({machine(1, "Lasercutter"), mill}, {saw});
     click(LV_SYMBOL_LEFT);
-    assert(on(Display::resourceListScreen) && shown("€") && shown(PRICE));
+    assert(on(Display::resourceListScreen) && shown("€") && shown(LIST_PRICE));
 
     // Details of a free machine: the same line above the price. A start that is refused without a terminal leads to the
     // balance, and back to this machine.
@@ -71,7 +72,7 @@ void ReaderWorkflow::testBillingBesideSessions()
     click(LV_SYMBOL_LEFT);
     assert(on(Display::resourceDetailsScreen) && shown(ELSEWHERE));
     click("Abmelden");
-    assert(!shown("€") && !shown(ELSEWHERE) && !shown(PRICE));
+    assert(!shown("€") && !shown(ELSEWHERE) && !shown(LIST_PRICE));
 
     // A shared machine with an own session and somebody else's: the cost on the details, the others under "Manage".
     const auto bench = [&](int stopsIn) {

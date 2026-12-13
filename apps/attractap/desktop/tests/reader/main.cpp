@@ -106,6 +106,19 @@ int main(int argc, char **argv)
         std::cout << "PASS ATT-1567 maintenance at the reader\n";
         return 0;
     }
+    if (argc > 1 && std::string(argv[1]) == "--pictures") {
+        // ATT-1574 on the test clock: pictures of resources in the list, on the lock screen, in the details and in the result.
+        ReaderWorkflow workflow(argc > 2 ? argv[2] : "");
+        hostFreezeMillis();
+        workflow.boot();
+        TestClock::set(1797085800);
+        WallClock::onServerTime(1797085800000, 60);
+        workflow.testResourcePictures();
+        workflow.testBillingBesidePictures();
+        std::filesystem::remove_all(workflow.storage);
+        std::cout << "PASS ATT-1574 pictures of resources\n";
+        return 0;
+    }
     if (argc > 1 && std::string(argv[1]) == "--introductions") {
         // ATT-1568 on the test clock: no real waits for the sign-out, the minute for a card or the running countdown.
         ReaderWorkflow workflow(argc > 2 ? argv[2] : "");

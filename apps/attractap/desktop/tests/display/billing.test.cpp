@@ -373,7 +373,8 @@ namespace
             list.setAuthenticatedUser("Alex", "Alex Beispiel");
             list.setResourceList(resources({price("1,00 EUR", "0,25 EUR"), price("12.345,00 EUR", "1.234,56 EUR", "0,10 EUR", true, true), {}}));
             show(&list, "list-prices");
-            assert(findLabel(list.getScreen(), pick("1,00 EUR + 0,25 EUR/Min.", "1,00 EUR + 0,25 EUR/min")));
+            has("1,00 EUR + weitere", "1,00 EUR + more");
+            has("Preis: siehe Details", "12.345,00 EUR + more");
             list.setResourceList(resources({price("", "", "", true), price("1,00 EUR", "0,25 EUR", "", true, false, 50), price("", "0,25 EUR", "", false, false, 50)}));
             shot("list-prices-meter-factor");
             has("Preis nach Zähler", "Metered price");
@@ -381,7 +382,7 @@ namespace
             list.setResourceList(resources({price("1,00 EUR", "0,25 EUR", "0,10 EUR"), price("", "", "", false, true), price("", "", "", true, true)}));
             shot("list-prices-more");
             assert(findLabelContaining(list.getScreen(), pick(" + weitere", " + more")));
-            has("Preis nach Zusatzposten", "Price by extra items");
+            has("Preis: siehe Details", "Price by extra items");
             // Only a button that starts a session of one's own shows what it costs.
             for (const auto &[action, shows] : {std::pair{ResourceListAction::Takeover, true}, {ResourceListAction::Supervision, true},
                                                 {ResourceListAction::Stop, false}, {ResourceListAction::None, false}})

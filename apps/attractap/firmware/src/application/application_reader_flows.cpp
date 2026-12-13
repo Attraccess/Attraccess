@@ -30,6 +30,14 @@ void Application::setupReaderFlowCallbacks() {
           payload->self->documentation.onPicture(payload->piece);
         }, new Payload{this, std::move(piece)});
       });
+  this->api.setResourceImageCallback([this](std::shared_ptr<const API::ResourceImageChunk> chunk) {
+    struct Payload { Application *self; std::shared_ptr<const API::ResourceImageChunk> chunk; };
+    Display::asyncCall([](void *data) {
+      const std::unique_ptr<Payload> payload(static_cast<Payload *>(data));
+      payload->self->resourcePictures.onChunk(payload->chunk);
+    }, new Payload{this, std::move(chunk)});
+  });
+  ResourcePicture::setSource(&this->resourcePictures);
 }
 
 void Application::tickReaderFlows(uint32_t now) {

@@ -109,7 +109,7 @@ namespace BillingText
             const Text both = price.hasMeters && price.hasItems ? Text::format(Message::PriceAndMore, {only}) : only;
             for (const Text &candidate : {withFactor(both, price.factorPercent), withFactor(only, price.factorPercent)})
                 if (fits(candidate, font, width)) return candidate;
-            return withFactor(Message::PriceSeeDetails, price.factorPercent);
+            return Message::PriceSeeDetails;
         }
         for (size_t shown = parts.size(); shown > 0; --shown)
         {
@@ -119,8 +119,8 @@ namespace BillingText
             text = withFactor(text, price.factorPercent);
             if (fits(text, font, width)) return text;
         }
-        // Not even the first amount fits: no cut amount, but a pointer to the page that has room for it.
-        return withFactor(Message::PriceSeeDetails, price.factorPercent);
+        // Not even the first amount fits: no cut amount, but a pointer to the page that has room for it and the factor.
+        return Message::PriceSeeDetails;
     }
 
     Text costSummary(const Api::SessionCost &cost, bool fresh)

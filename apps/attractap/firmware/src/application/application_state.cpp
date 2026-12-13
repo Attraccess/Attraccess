@@ -167,6 +167,7 @@ bool Application::processConnectionState()
     }
     this->supervision.onDisconnect();
     this->massIntroduction.onDisconnect();
+    this->resourcePictures.onDisconnect();
 #endif
     // A reader without credentials shows the code (screen) or pattern (ring) an admin approves.
     const State::EnrollmentState enrollment = State::getEnrollmentState();
@@ -435,6 +436,7 @@ void Application::renderResourceState()
     config.purpose = StatusScreen::Purpose::StatusUnavailable;
     this->showStatus(std::move(config), true);
   }
+  this->resourcePictures.tick(now);
   if (this->unlocked) this->tickReaderFlows(now);
   if (this->unlocked) {
     now = millis(); // a flow may have restarted the countdown

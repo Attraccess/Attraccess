@@ -17,6 +17,9 @@ module.exports = {
       optimization: false,
       outputHashing: 'none',
       generatePackageJson: true,
+      // Loaded only by the model's thread (src/attractap/reader-images/focus-worker.ts), which the bundle starts from
+      // a string: no import shows it to the generated package.json.
+      runtimeDependencies: ['onnxruntime-node'],
       deleteOutputPath: true,
     }),
     new DefinePlugin({

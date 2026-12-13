@@ -12,6 +12,7 @@ import { isBillingLicensed } from '../../../../billing/billing-license';
 import { isMaintenanceLicensed } from '../../../../resources/maintenances/maintenance-license';
 import { deriveResourceStatus } from '../../../../resources/status/resource-status';
 import { readerListPrice } from '../billing/reader-prices.service';
+import { resourceImageVersion } from '../../../reader-images/resource-reader-images.service';
 import { hasReaderDocumentation } from '../documentation/documentation.handler';
 import { listedMaintenance, listedManagement, type ReaderClock } from '../maintenance/reader-maintenance';
 import type { KnownGroups } from '../introductions/reader-introductions.service';
@@ -186,6 +187,11 @@ async function introductionOffer(
  */
 export const MAX_READER_RESOURCES = 10;
 
+/** What a reader lists: its resources by name, up to {@link MAX_READER_RESOURCES}. */
+export function listedReaderResources<T extends { name: string }>(attached: T[]): T[] {
+  return [...attached].sort((a, b) => a.name.localeCompare(b.name)).slice(0, MAX_READER_RESOURCES);
+}
+
 export async function sendResourceListToSockets(
   context: ResourceListServiceResourceListPayloadContext,
   sockets: AuthenticatedWebSocket[],
@@ -217,7 +223,7 @@ export async function sendResourceListToSockets(
     }
   }
 
-  const resources = attachedResources.slice(0, MAX_READER_RESOURCES);
+  const resources = listedReaderResources(reader.resources);
 
   const resourceIds = resources.map((resource) => resource.id);
   const [introducersByResourceId, healthMap, activeSessionMap, activeMaintenanceIds, flowButtonMap] = await Promise.all(
@@ -266,6 +272,8 @@ export async function sendResourceListToSockets(
           introducer.user ? [formatUserDisplayName(introducer.user)] : [],
         ),
         isUnderMaintenance,
+        // What the reader's picture cache is keyed by; empty without a picture. Older firmware ignores it.
+        imageVersion: resourceImageVersion(resource.imageFilename),
         isHealthy: unhealthyEntries.length === 0,
         healthReason: context.buildHealthReason(unhealthyEntries),
         // The one status rule of the web badges and the SCADA feed, from the same facts as the fields around it.

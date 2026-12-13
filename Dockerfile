@@ -49,6 +49,21 @@ RUN node scripts/validate-api-assets.mjs --assets-dir=dist/apps/api/assets --com
 RUN mkdir -p /app/deploy && cp -R dist/apps/api /app/deploy/api && \
     cd /app/deploy/api && pnpm install --prod --frozen-lockfile
 
+# onnxruntime-node (the model that finds the main object of a resource picture) ships the libraries of every
+# operating system and architecture. The image keeps the core library of its own platform: libonnxruntime.so.1
+# and onnxruntime_binding.node. The build stops when the package's layout changed (no bin/napi-v*/linux/<arch>),
+# and scripts/verify-server-image.mjs fails it if more is left.
+RUN case "$(uname -m)" in aarch64|arm64) ort_arch=arm64 ;; *) ort_arch=x64 ;; esac && \
+    for bin in /app/deploy/api/node_modules/.pnpm/onnxruntime-node@*/node_modules/onnxruntime-node/bin/napi-v*; do \
+      if [ ! -d "$bin/linux/$ort_arch" ]; then \
+        echo "onnxruntime-node changed its layout: no $bin/linux/$ort_arch" >&2; exit 1; \
+      fi; \
+      find "$bin" -mindepth 1 -maxdepth 1 ! -name linux -exec rm -rf {} + && \
+      find "$bin/linux" -mindepth 1 -maxdepth 1 ! -name "$ort_arch" -exec rm -rf {} + && \
+      find "$bin/linux/$ort_arch" -mindepth 1 -maxdepth 1 \
+        ! -name libonnxruntime.so.1 ! -name onnxruntime_binding.node -exec rm -rf {} + ; \
+    done
+
 
 # esp-coredump and the ESP GDB binaries for server-side coredump symbolication. A stage of its own, because
 # the slim runtime has no curl; the full image uses the same Debian release, so the venv works in the runtime.

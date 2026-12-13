@@ -171,11 +171,15 @@ void testAuthenticatedList(Renderer &renderer)
     for (int i = 0; i < 4; ++i) {
         auto *left = lv_obj_get_parent(requireObject(guard.root, &lv_label_class, names[i]));
         auto *row = lv_obj_get_parent(left);
-        expect(lv_obj_get_child_count(row) == 2, "Every row has two halves");
-        auto *right = lv_obj_get_child(row, 1);
-        expect(lv_obj_get_width(left) == lv_obj_get_width(right), "Equal split widths");
-        lv_area_t l, r; lv_obj_get_coords(left, &l); lv_obj_get_coords(right, &r);
-        expect(l.x2 + 1 == r.x1, "Flush split without a middle gap");
+        expect(lv_obj_get_child_count(row) == 3, "Every row has a picture (or its initials) and two halves");
+        auto *picture = lv_obj_get_child(row, 0);
+        expect(left == lv_obj_get_child(row, 1), "The details half follows the picture");
+        auto *right = lv_obj_get_child(row, 2);
+        // The picture takes 72 px; the details keep about the width they had and the action takes the rest.
+        expect(lv_obj_get_width(picture) == 72 && lv_obj_get_height(picture) == 72, "The picture is 72 by 72");
+        expect(lv_obj_get_width(left) > lv_obj_get_width(right) && lv_obj_get_width(left) >= 196, "The details half keeps its width");
+        lv_area_t p, l, r; lv_obj_get_coords(picture, &p); lv_obj_get_coords(left, &l); lv_obj_get_coords(right, &r);
+        expect(p.x2 + 1 == l.x1 && l.x2 + 1 == r.x1, "Flush split without a middle gap");
         expect(r.x2 < 480 && l.x1 >= 0, "Both halves fit the display");
         expect(lv_obj_get_style_radius(left, 0) == 0 && lv_obj_get_style_radius(right, 0) == 0, "No inner radii");
     }

@@ -251,6 +251,7 @@ void testPin(Renderer &renderer);
 void testBackgroundScreens(Renderer &renderer);
 void testWallClock(Renderer &renderer);
 void testAuthenticatedList(Renderer &renderer);
+void testResourcePictures(Renderer &renderer);
 void testUsageStatsExpiry(Renderer &renderer);
 void testIntroducerDetails(Renderer &renderer);
 void testAccessOnlyDoorDetails(Renderer &renderer);

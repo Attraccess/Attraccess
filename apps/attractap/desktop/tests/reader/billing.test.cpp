@@ -45,7 +45,7 @@ void ReaderWorkflow::testBilling()
     prices[2] = "";
     login();
     assert(shows("€"));
-    assert(shows("1,00 EUR + weitere · 50 %"));
+    assert(shows("Preis: siehe Details"));
 
     // "My balance" asks when it opens, and only one answer counts: the one to the latest question.
     const auto asked = server.count(GET_BALANCE);
@@ -129,23 +129,23 @@ void ReaderWorkflow::testBilling()
 
     // A free machine and a door show no price, and the free machine no line either.
     prices[0] = ""; list();
-    assert(!shows("1,00 EUR + weitere · 50 %") && shows("€"));
+    assert(!shows("Preis: siehe Details") && shows("€"));
     click("Lasercutter");
     assert(shows("€") && !shows("Preis"));
     click(LV_SYMBOL_LEFT);
     prices[0] = R"({"op":"0,10 EUR"})"; list();
     assert(shows("0,10 EUR/Betriebsmin."));
     prices[0] = R"({"items":true})"; list();
-    assert(shows("Preis nach Zusatzposten"));
+    assert(shows("Preis: siehe Details")); // "by extra items" is too long beside the picture
     prices[0] = R"({"use":"1,00 EUR","min":"0,25 EUR"})"; list();
-    assert(shows("1,00 EUR + 0,25 EUR/Min."));
+    assert(shows("1,00 EUR + weitere"));
     display.capture(output, "billing-list");
 
     // Signing out on the page: the answer that comes later is nobody's, and the next person sees none of it.
     click("€");
     const auto late = requestIdOf(GET_BALANCE);
     click("Abmelden");
-    assert(onScreen(Display::resourceListScreen) && !shows("€") && !shows("1,00 EUR + 0,25 EUR/Min."));
+    assert(onScreen(Display::resourceListScreen) && !shows("€") && !shows("1,00 EUR + weitere"));
     display.capture(output, "billing-signed-out");
     server.push(GET_BALANCE, answer(late, balanceOf("24,50 EUR"))); pump();
     assert(onScreen(Display::resourceListScreen));

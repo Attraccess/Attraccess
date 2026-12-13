@@ -133,6 +133,8 @@ export function buildEventHandlers(d: EventHandlerDeps): Record<AttractapEventTy
       d.introductionHandlers.documentation.handleGetDocumentation(socket, eventData),
     [AttractapEventType.GET_DOCUMENTATION_IMAGE]: (socket, eventData) =>
       d.introductionHandlers.documentation.handleGetDocumentationImage(socket, eventData),
+    [AttractapEventType.GET_RESOURCE_IMAGE]: (socket, eventData) =>
+      d.introductionHandlers.resourceImage.handleGetResourceImage(socket, eventData),
     [AttractapEventType.REQUEST_INTRODUCTION]: (socket, eventData) =>
       d.introductionHandlers.request.handleRequestIntroduction(socket, eventData),
     [AttractapEventType.CONFIRM_INTRODUCTION_GRANT]: (socket, eventData) =>

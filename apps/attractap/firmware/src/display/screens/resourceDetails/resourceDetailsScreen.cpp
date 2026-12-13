@@ -1,4 +1,5 @@
 #include "resourceDetailsScreen.hpp"
+#include "../../shared/resourcePicture.hpp"
 #include "../../shared/screenChrome.hpp"
 #include "../../shared/sessionOccupancy.hpp"
 #include "../../fonts/attractap_fonts.hpp"
@@ -28,6 +29,7 @@ void ResourceDetailsScreen::init()
    // The body scrolls above the device footer on the top layer, never under it.
    lv_obj_set_style_pad_bottom(this->screen, ScreenChrome::Bottom, LV_PART_MAIN | LV_STATE_DEFAULT);
 
+   this->createBanner();
    sessionHeader.create(this->screen, [this] {
       if (!this->actionInProgress && this->buttonClickCallback)
          this->buttonClickCallback({this, BUTTON_CLICK_TYPE_LOGOUT, {}});
@@ -61,7 +63,6 @@ void ResourceDetailsScreen::init()
    this->createUiSlotContainer(UiSlotKind::Session);
 
    this->createSessionControls();
-
    this->createDoorControls();
    this->createPluginActions();
    this->createStatusPanels();
@@ -78,10 +79,12 @@ void ResourceDetailsScreen::init()
    lv_obj_add_event_cb(this->screen, [](lv_event_t *event) {
       auto *self = static_cast<ResourceDetailsScreen *>(lv_event_get_user_data(event));
       if (self->actionInProgress) self->showActionProgress(self->actionTitle);
+      self->refreshBannerIfChanged();
    }, LV_EVENT_SCREEN_LOAD_START, this);
 }
 void ResourceDetailsScreen::loop()
 {
+   this->refreshBannerIfChanged();
    this->updateUsageStatsDisplay();
    this->updateElapsedTimeDisplay();
    this->updateSessionTimeoutIndicator();
@@ -170,6 +173,7 @@ void ResourceDetailsScreen::destroy()
    this->uiSlotSession = this->pluginActions = nullptr;
    this->manageButton = this->manageCountBadge = this->statusCards = nullptr;
    this->resourceName = nullptr;
+   this->forgetBanner();
    this->resourceDescription = nullptr;
    this->sessionStartTimeLabel = nullptr;
    this->currentUser = nullptr;
@@ -244,6 +248,9 @@ void ResourceDetailsScreen::setResourceAndUsageDetails(const API::ResourceBrief 
    {
       return;
    }
+   ResourcePicture::want(resource.id, ResourcePicture::Variant::Banner);
+   ResourcePicture::want(resource.id, ResourcePicture::Variant::Badge); // for the result after the start
+   this->refreshBanner();
    FirmwareI18n::setDynamicLabel(this->resourceName, resource.name) /* i18n-data: Server-supplied resource/user/introducer name, description, health reason or flow caption; preserve exact contents. */;
    FirmwareI18n::setDynamicLabel(this->resourceDescription, resource.description.c_str()) /* i18n-data: Server-supplied resource/user/introducer name, description, health reason or flow caption; preserve exact contents. */;
 
@@ -334,7 +341,6 @@ void ResourceDetailsScreen::setResourceAndUsageDetails(const API::ResourceBrief 
        FirmwareI18n::setDynamicLabel(labelForFlowButton, fb.label) /* i18n-data: Server-supplied resource/user/introducer name, description, health reason or flow caption; preserve exact contents. */;
        lv_obj_set_style_text_font(labelForFlowButton, &attractap_font_montserrat_latin1_18, LV_PART_MAIN | LV_STATE_DEFAULT);
    }
-
 
    this->updateElapsedTimeDisplay();
    this->updateUsageStatsDisplay();

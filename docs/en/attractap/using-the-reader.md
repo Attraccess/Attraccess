@@ -30,6 +30,25 @@ During an outage, UTC continues advancing with the last time zone offset the ser
 
 The signed-out card prompt keeps showing the clock when the selected resource is in use. Its header still shows the current user's name. Signing in opens the existing resource details and session controls.
 
+## Pictures of resources
+
+If a resource has a [picture](resources/creating-resources.md#pictures-at-the-reader) in Attraccess, a Touch reader with firmware 2.26.0 or later shows it:
+
+- In the **list**, as a square at the left of each row. A resource without a picture shows its initials on its status colour instead. A resource under maintenance is greyed.
+- Behind the **card prompt** of a resource, under the clock.
+- As the **header** of the details, with the name and a status chip (**Verfügbar** (Available), **Belegt** (In use), **In Wartung** (In Maintenance) or **Außer Betrieb** (Out of Order)).
+- In a round frame with a green check in the result **Nutzung gestartet** (Usage started).
+
+![The resource list with a picture at the left of each row](../../_media/attractap/resource-pictures-list.png)
+
+![The details of a resource with its picture as header](../../_media/attractap/resource-pictures-details.png)
+
+![The card prompt of a resource with its picture darkened behind the clock and RFID-Karte auflegen (Present RFID card)](../../_media/attractap/resource-pictures-lock.png)
+
+![The result Nutzung gestartet (Usage started) with the picture of the resource in a round frame and a green check](../../_media/attractap/resource-pictures-usage-started.png)
+
+The pictures arrive a moment after the list, one at a time, so a picture can be missing for a few seconds after the reader connected or after you opened a resource. Until it is there, and for every picture the reader cannot load, the screen looks as it did without pictures. When an administrator changes or removes a picture, the reader follows by itself.
+
 ## Start a machine or open a door
 
 In the resource list, tap **Start** next to a machine or **Öffnen** (Open) next to a door. Complete any form or supervision step that appears, then wait for the result on the display.
@@ -104,7 +123,7 @@ Rebooting from the maintenance drawer and powering the reader off (on devices wi
 
 If your organization charges for machine usage, the reader shows your balance, the prices and the cost of your running session after you sign in. All amounts come from the server and are the same as in the web app. While nobody is signed in, the reader shows none of this.
 
-This works on readers with a touch display. Attractap Lite, BLE Bridge and plugin readers show none of it. The reader and the server need a version with this feature (reader firmware 2.25.0 or later), and Attraccess needs a license with billing. Otherwise the **€** button and the prices are missing. With another currency, the button shows its code, for example **CHF**.
+This works on readers with a touch display. Attractap Lite, BLE Bridge and plugin readers show none of it. The reader and the server need a version with this feature (reader firmware 2.27.0 or later), and Attraccess needs a license with billing. Otherwise the **€** button and the prices are missing. With another currency, the button shows its code, for example **CHF**.
 
 ### My balance
 
@@ -114,7 +133,7 @@ Tap **€** at the top. **Mein Guthaben** (My balance) shows your current balanc
 
 ### Prices before you start
 
-In the list, the price is below **Start**, **Übernehmen** (Take over) and **Aufsicht** (Supervision), for example `1,00 EUR + 0,25 EUR/Min.` If not everything fits, it ends with **+ weitere** (+ more). If a machine costs only by consumption, it says **Preis nach Zähler** (Metered price). Machines without a price are free.
+In the list, the price is below **Start**, **Übernehmen** (Take over) and **Aufsicht** (Supervision), for example `0,25 EUR/Min.` If not everything fits, it ends with **+ weitere** (+ more), as in `1,00 EUR + weitere`, or the list points to the details with **Preis: siehe Details** (Price: see details). If a machine costs only by consumption, it says **Preis nach Zähler** (Metered price). Machines without a price are free.
 
 In the details, tap the **Preis** (Price) line to see every price: per use, per minute, per operating minute, per meter unit, and extra items. Started minutes count in full. If a billing factor makes you pay a different share, it follows the price (`· 50 %`) and is named on the page; the prices themselves are the full prices.
 

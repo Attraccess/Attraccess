@@ -123,6 +123,12 @@ private:
     lv_obj_t *uiSlotBody = nullptr;
     lv_obj_t *uiSlotSession = nullptr;
     void createResourceHeader();
+    // The picture of the resource over the top (ATT-1574): resourceDetailsBanner.cpp.
+    void createBanner();
+    lv_obj_t *createStatusChip(lv_obj_t *parent);
+    void refreshBanner();
+    void refreshBannerIfChanged();
+    void forgetBanner();
     lv_obj_t *createNameRow(lv_obj_t *parent); // resourceDetailsManage.cpp
     void createManageButton(lv_obj_t *row);
     void applyManageButton();
@@ -172,6 +178,8 @@ private:
     time_t sessionStartTime = 0;
 
     lv_obj_t *resourceName = nullptr;
+    lv_obj_t *banner = nullptr, *bannerShades[3] = {}, *statusChip = nullptr, *statusChipLabel = nullptr;
+    uint32_t shownPictures = 0;
     lv_obj_t *resourceDescription = nullptr;
     lv_obj_t *sessionStartTimeLabel = nullptr;
     lv_obj_t *currentUser = nullptr;
