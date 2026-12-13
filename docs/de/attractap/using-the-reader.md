@@ -104,7 +104,7 @@ Der Neustart aus dem Wartungsmenü und das Ausschalten des Lesers (bei Geräten 
 
 Rechnet Ihre Organisation die Nutzung von Maschinen ab, zeigt der Leser nach der Anmeldung Ihr Guthaben, die Preise und die Kosten Ihrer laufenden Sitzung. Alle Beträge kommen vom Server und sind dieselben wie in der Web-App. Abgemeldet zeigt der Leser nichts davon.
 
-Dafür brauchen Leser und Server eine Version mit dieser Funktion (Leser-Firmware ab 2.21.0) und Attraccess eine Lizenz mit Abrechnung. Sonst fehlen die Schaltfläche **€** und die Preise.
+Das können Leser mit Touch-Display. Attractap Lite, BLE Bridge und Plugin-Leser zeigen nichts davon. Dafür brauchen Leser und Server eine Version mit dieser Funktion (Leser-Firmware ab 2.21.0) und Attraccess eine Lizenz mit Abrechnung. Sonst fehlen die Schaltfläche **€** und die Preise. Bei einer anderen Währung steht ihr Kürzel auf der Schaltfläche, zum Beispiel **CHF**.
 
 ### Mein Guthaben
 
@@ -114,9 +114,9 @@ Tippen Sie oben auf **€**. **Mein Guthaben** zeigt Ihr aktuelles Guthaben; ein
 
 ### Preise vor dem Start
 
-In der Liste steht der Preis unter **Start**, zum Beispiel `1,00 EUR + 0,25 EUR/Min.` Passt nicht alles hinein, endet er mit **+ weitere**. Maschinen ohne Preis kosten nichts.
+In der Liste steht der Preis unter **Start**, **Übernehmen** und **Aufsicht**, zum Beispiel `1,00 EUR + 0,25 EUR/Min.` Passt nicht alles hinein, endet er mit **+ weitere**. Kostet eine Maschine nur nach Verbrauch, steht dort **Preis nach Zähler**. Maschinen ohne Preis kosten nichts.
 
-Tippen Sie in den Details auf die Zeile **Preis**, um alle Preise zu sehen: pro Nutzung, pro Minute, pro Betriebsminute, pro Zählereinheit und Zusatzposten. Angefangene Minuten zählen voll. Zahlen Sie wegen eines Zahlungsfaktors einen anderen Anteil, steht er hinter dem Preis (`· 50 %`) und auf der Seite; die Preise selbst sind die vollen Preise.
+Tippen Sie in den Details auf die Zeile **Preis**, um alle Preise zu sehen: pro Nutzung, pro Minute, pro Betriebsminute, pro Zählereinheit und Zusatzposten. Angefangene Minuten zählen voll. Zahlen Sie wegen eines Zahlungsfaktors (in der Verwaltung: Abrechnungsfaktor) einen anderen Anteil, steht er hinter dem Preis (`· 50 %`) und auf der Seite; die Preise selbst sind die vollen Preise.
 
 ![Die Seite Preise mit den einzelnen Preisen einer Maschine](../../_media/attractap/prices.png)
 
@@ -126,11 +126,11 @@ In den Details Ihrer eigenen Sitzung zeigt **Kosten bisher** den geschätzten Be
 
 ![Die Seite Kosten bisher mit den einzelnen Posten und dem geschätzten Betrag](../../_media/attractap/running-cost.png)
 
-| Anzeige                   | Bedeutung                                                                           |
-| ------------------------- | ----------------------------------------------------------------------------------- |
-| **Warte auf Messwert**    | Ein Zähler, nach dem abgerechnet wird, hat noch keinen Wert geliefert.              |
-| **Erst nach der Nutzung** | Alle Kosten stehen erst am Ende fest, zum Beispiel die Betriebszeit.                |
-| **Nicht verfügbar**       | Der Leser hat seit 25 Sekunden keinen Betrag erhalten. Alte Beträge zeigt er nicht. |
+| Anzeige                   | Bedeutung                                                                                                                |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| **Warte auf Messwert**    | Ein Zähler, nach dem abgerechnet wird, hat noch keinen Wert geliefert.                                                   |
+| **Erst nach der Nutzung** | Alle Kosten stehen erst am Ende fest, zum Beispiel die Betriebszeit.                                                     |
+| **Nicht verfügbar**       | Der Betrag lässt sich nicht berechnen, oder der Leser hat seit 25 Sekunden keinen erhalten. Alte Beträge zeigt er nicht. |
 
 Posten, die erst am Ende feststehen, nennt die Seite unter **Noch nicht enthalten**. An einer gemeinsam genutzten Maschine zählt nur Ihr Anteil am Verbrauch. Wurde die Sitzung auf Projekte aufgeteilt, zeigt der Leser die Kosten seit der letzten Aufteilung; die Abschnitte davor sind schon abgerechnet.
 
@@ -146,7 +146,7 @@ Danach sehen Sie das Ergebnis:
 
 - **Aufgeladen**: Der Betrag ist auf Ihrem Konto, mit Ihrem neuen Guthaben.
 - **Nicht bezahlt**: Die Zahlung wurde abgebrochen oder abgelehnt. Mit **Nochmal** kommen Sie zurück zu den Beträgen.
-- **Zahlung noch offen**: Nach zwei Minuten gibt es noch kein Ergebnis. Sobald die Zahlung bestätigt ist, erscheint sie in Ihrem Guthaben.
+- **Zahlung noch offen**: Nach zwei Minuten gibt es noch kein Ergebnis. Sobald die Zahlung bestätigt ist, erscheint sie in Ihrem Guthaben. Tippen Sie nicht auf **OK**, meldet der Leser Sie nach 8 Sekunden ab.
 
 **Zurück** und **Abmelden** brechen die Zahlung nicht ab; das geht nur am Terminal. Eine bestätigte Zahlung wird Ihnen auch dann gutgeschrieben, wenn Sie den Leser schon verlassen haben. Kann der Server eine Aufladung nicht starten, steht der Grund auf der angetippten Schaltfläche.
 

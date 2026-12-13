@@ -104,7 +104,7 @@ Rebooting from the maintenance drawer and powering the reader off (on devices wi
 
 If your organization charges for machine usage, the reader shows your balance, the prices and the cost of your running session after you sign in. All amounts come from the server and are the same as in the web app. While nobody is signed in, the reader shows none of this.
 
-The reader and the server need a version with this feature (reader firmware 2.21.0 or later), and Attraccess needs a license with billing. Otherwise the **€** button and the prices are missing.
+This works on readers with a touch display. Attractap Lite, BLE Bridge and plugin readers show none of it. The reader and the server need a version with this feature (reader firmware 2.21.0 or later), and Attraccess needs a license with billing. Otherwise the **€** button and the prices are missing. With another currency, the button shows its code, for example **CHF**.
 
 ### My balance
 
@@ -114,7 +114,7 @@ Tap **€** at the top. **Mein Guthaben** (My balance) shows your current balanc
 
 ### Prices before you start
 
-In the list, the price is below **Start**, for example `1,00 EUR + 0,25 EUR/Min.` If not everything fits, it ends with **+ weitere** (+ more). Machines without a price are free.
+In the list, the price is below **Start**, **Übernehmen** (Take over) and **Aufsicht** (Supervision), for example `1,00 EUR + 0,25 EUR/Min.` If not everything fits, it ends with **+ weitere** (+ more). If a machine costs only by consumption, it says **Preis nach Zähler** (Metered price). Machines without a price are free.
 
 In the details, tap the **Preis** (Price) line to see every price: per use, per minute, per operating minute, per meter unit, and extra items. Started minutes count in full. If a billing factor makes you pay a different share, it follows the price (`· 50 %`) and is named on the page; the prices themselves are the full prices.
 
@@ -126,11 +126,11 @@ In the details of your own session, **Kosten bisher** (Cost so far) shows the es
 
 ![The Kosten bisher page with each part and the estimated amount](../../_media/attractap/running-cost.png)
 
-| Display                                    | Meaning                                                                |
-| ------------------------------------------ | ---------------------------------------------------------------------- |
-| **Warte auf Messwert** (Waiting)           | A meter you are charged by has not sent a reading yet.                 |
-| **Erst nach der Nutzung** (Only after use) | Every cost is known only at the end, for example the operating time.   |
-| **Nicht verfügbar** (Not available)        | The reader got no amount for 25 seconds. It does not show old amounts. |
+| Display                                      | Meaning                                                                                               |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| **Warte auf Messwert** (Waiting for reading) | A meter you are charged by has not sent a reading yet.                                                |
+| **Erst nach der Nutzung** (Only after use)   | Every cost is known only at the end, for example the operating time.                                  |
+| **Nicht verfügbar** (Not available)          | The amount cannot be calculated, or the reader got none for 25 seconds. It does not show old amounts. |
 
 Parts that are known only at the end are listed under **Noch nicht enthalten** (Not included yet). On a shared machine, only your share of the consumption counts. If the session was split between projects, the reader shows the cost since the last split; the parts before it are already charged.
 
@@ -146,7 +146,7 @@ Then you see the result:
 
 - **Aufgeladen** (Topped up): the amount is on your account, with your new balance.
 - **Nicht bezahlt** (Not paid): the payment was cancelled or declined. **Nochmal** (Again) takes you back to the amounts.
-- **Zahlung noch offen** (Payment still open): there is no result after two minutes. Once the payment is confirmed, it appears in your balance.
+- **Zahlung noch offen** (Payment still open): there is no result after two minutes. Once the payment is confirmed, it appears in your balance. Unless you tap **OK**, the reader signs you out after 8 seconds.
 
 **Zurück** (Back) and **Abmelden** (Sign out) do not cancel the payment; only the terminal does. A confirmed payment is credited to you even if you have already left the reader. If the server cannot start a top-up, the reason appears on the button you tapped.
 
