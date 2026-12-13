@@ -7,6 +7,8 @@
 #include "../../platform.hpp"
 #include <algorithm>
 #include <functional>
+#include <memory>
+#include <new>
 #include <string.h>
 #include <string>
 
@@ -315,7 +317,9 @@ void API::onResourceList(JsonObject data)
     }
 
     ResourceList &result = this->resourceListScratch;
-    result = ResourceList{};
+    // Reset in place: a temporary list (about 10 KB, it has room for ten resources) would take most of the main task's stack.
+    std::destroy_at(&result);
+    new (&result) ResourceList{};
     result.requestId = data["payload"]["requestId"] | 0u;
     const char *authenticatedUsername = data["payload"]["authenticatedUsername"].as<const char *>();
     strlcpy(result.authenticatedUsername, authenticatedUsername ? authenticatedUsername : "", sizeof(result.authenticatedUsername));
