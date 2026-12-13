@@ -23,6 +23,7 @@ void TopUpAmountsScreen::init()
     lv_obj_t *header = ReaderHeader::createFlowHeader(screen, [](lv_event_t *e) {
         auto *self = static_cast<TopUpAmountsScreen *>(lv_event_get_user_data(e));
         if (!self->sending && self->callbacks.onCancel) self->callbacks.onCancel(); }, this);
+    cancelButton = lv_obj_get_child(header, 0);
     balanceLabel = ReaderHeader::createPageIndicator(header);
 
     title = ScreenChrome::createOneLineLabel(screen, ScreenChrome::ContentWidth, &attractap_font_montserrat_latin1_24);
@@ -97,7 +98,7 @@ void TopUpAmountsScreen::refresh()
     FirmwareI18n::setLabel(balanceLabel, balance);
     FirmwareI18n::setLabel(title, config.title);
     FirmwareI18n::setLabel(explanation, config.explanation);
-    lv_obj_set_state(otherButton, LV_STATE_DISABLED, sending != 0);
+    for (lv_obj_t *button : {cancelButton, otherButton}) lv_obj_set_state(button, LV_STATE_DISABLED, sending != 0);
     for (int i = 0; i < AmountCount; ++i)
     {
         const bool tapped = sending == Amounts[i];
@@ -112,6 +113,6 @@ void TopUpAmountsScreen::destroy()
 {
     amountError.clear();
     if (screen) lv_obj_delete(screen);
-    screen = balanceLabel = title = explanation = otherButton = nullptr;
+    screen = cancelButton = balanceLabel = title = explanation = otherButton = nullptr;
     for (int i = 0; i < AmountCount; ++i) amountButtons[i] = amountLabels[i] = nullptr;
 }

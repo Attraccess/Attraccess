@@ -43,6 +43,7 @@ void TopUpScreen::init()
                                    {
         auto *self = static_cast<TopUpScreen *>(lv_event_get_user_data(e));
         if (!self->sending && self->onCancel) self->onCancel(); }, this);
+    cancelButton = lv_obj_get_child(header, 0);
     balanceLabel = ReaderHeader::createPageIndicator(header);
 
     titleLabel = ScreenChrome::createOneLineLabel(screen, ScreenChrome::ContentWidth, &attractap_font_montserrat_latin1_24);
@@ -107,6 +108,7 @@ void TopUpScreen::refresh()
     FirmwareI18n::setLabel(explanationLabel, config.explanation);
     FirmwareI18n::setLabel(balanceLabel, balance);
     FirmwareI18n::setLabel(topUpLabel, sending ? FirmwareI18n::Message::SendingTopUp : FirmwareI18n::Message::TopUp);
+    lv_obj_set_state(cancelButton, LV_STATE_DISABLED, sending);
     for (lv_obj_t *key : keyButtons) lv_obj_set_state(key, LV_STATE_DISABLED, sending);
 }
 
@@ -236,6 +238,6 @@ void TopUpScreen::destroy()
     lv_obj_del(screen);
     screen = nullptr;
     amountLabel = nullptr;
-    topUpButton = topUpLabel = titleLabel = explanationLabel = balanceLabel = nullptr;
+    cancelButton = topUpButton = topUpLabel = titleLabel = explanationLabel = balanceLabel = nullptr;
     for (lv_obj_t *&key : keyButtons) key = nullptr;
 }

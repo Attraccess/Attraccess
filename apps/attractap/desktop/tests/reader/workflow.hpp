@@ -250,6 +250,7 @@ struct ReaderWorkflow
     void testBilling();
     void testRunningCost();
     void testTopUp();
+    void testTopUpDuringFirmwareUpdate();
 };
 
 // Parses each display-name field with the production API (ATT-1385): display-names.test.cpp.

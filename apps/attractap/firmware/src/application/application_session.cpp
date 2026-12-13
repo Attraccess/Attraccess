@@ -108,6 +108,11 @@ void Application::restartSessionTimeout() {
   this->resetPauseAccounting();
 }
 
+uint32_t Application::sessionDeadline(uint32_t now) const {
+  const uint32_t pause = this->actionInProgressCount > 0 ? now - this->pauseStartMs : 0;
+  return this->timeOfUnlockedMs + this->UNLOCKED_TIMEOUT_MS + this->accumulatedPauseMs + pause;
+}
+
 #endif
 
 // Session coordination: resource/project selection, action buttons, pause timing

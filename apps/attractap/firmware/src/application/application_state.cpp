@@ -422,13 +422,7 @@ void Application::renderResourceState()
     config.purpose = StatusScreen::Purpose::StatusUnavailable;
     this->showStatus(std::move(config), true);
   }
-  if (this->unlocked) {
-    uint32_t effectivePause = this->accumulatedPauseMs;
-    if (this->actionInProgressCount > 0) effectivePause += now - this->pauseStartMs;
-    uint32_t elapsed = now - this->timeOfUnlockedMs;
-    elapsed = elapsed > effectivePause ? elapsed - effectivePause : 0;
-    if (elapsed > this->UNLOCKED_TIMEOUT_MS) this->logoutReader();
-  }
+  if (this->unlocked && static_cast<int32_t>(now - this->sessionDeadline(now)) > 0) this->logoutReader();
   if (this->selectedResourceChanged) {
     this->updateSelectedResourceDetails();
     this->selectedResourceChanged = false;

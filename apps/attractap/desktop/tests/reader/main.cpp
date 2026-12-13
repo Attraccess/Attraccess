@@ -79,6 +79,7 @@ int main(int argc, char **argv)
         workflow.testBilling();
         workflow.testRunningCost();
         workflow.testTopUp();
+        workflow.testTopUpDuringFirmwareUpdate();
         std::filesystem::remove_all(workflow.storage);
         std::cout << "PASS ATT-1570 balance, prices, running cost and top-up\n";
         return 0;

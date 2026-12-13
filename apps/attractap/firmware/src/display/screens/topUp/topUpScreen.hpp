@@ -49,6 +49,7 @@ private:
     lv_obj_t *topUpLabel = nullptr;
     lv_obj_t *titleLabel = nullptr;
     lv_obj_t *explanationLabel = nullptr;
+    lv_obj_t *cancelButton = nullptr;
     lv_obj_t *balanceLabel = nullptr;
     lv_obj_t *keyButtons[12] = {};
     Config config;

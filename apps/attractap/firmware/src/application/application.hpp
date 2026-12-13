@@ -111,6 +111,8 @@ private:
 #ifdef HAS_LVGL_DISPLAY
 
     void restartSessionTimeout();
+    // When the signed-in person is signed out: 30 s after the last tap, not counting the pauses.
+    uint32_t sessionDeadline(uint32_t now) const;
     void resetPauseAccounting();
     void resetSessionOnDisconnect();
 

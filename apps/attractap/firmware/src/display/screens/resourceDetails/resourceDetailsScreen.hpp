@@ -53,6 +53,8 @@ public:
     void setBillingCallbacks(BillingCallbacks callbacks) { this->billingCallbacks = std::move(callbacks); }
     // The cost of the card holder's own session here, nullptr without one; `fresh`: recent enough to show.
     const API::SessionCost *sessionCost(bool &fresh) const;
+    // The own session's first answer is still out, for a machine that costs something.
+    bool costPending() const;
     uint32_t usageStatsTime() const { return this->usageStatsReceivedAt; }
     // The person signed out: their price, cost and currency go.
     void forgetBilling();

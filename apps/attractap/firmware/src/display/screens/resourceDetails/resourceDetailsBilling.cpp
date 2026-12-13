@@ -30,6 +30,12 @@ const API::SessionCost *ResourceDetailsScreen::sessionCost(bool &fresh) const
    return &this->usageStats.cost;
 }
 
+bool ResourceDetailsScreen::costPending() const
+{
+   return this->billingUsageId && !this->usageStatsValid && this->resourceCache.price.known &&
+          millis() - this->billingUsageSince < UsageStatsFreshMs;
+}
+
 void ResourceDetailsScreen::updateBillingLine()
 {
    if (!billingLine.exists()) return;
@@ -55,7 +61,7 @@ void ResourceDetailsScreen::updateBillingLine()
       if (!this->usageStatsValid && this->resourceCache.price.known)
       {
          // The machine costs something, but the first answer is still out: hold the place, so nothing moves later.
-         const bool waiting = millis() - this->billingUsageSince < UsageStatsFreshMs;
+         const bool waiting = this->costPending();
          billingLine.show(Message::CostSoFar, waiting ? Message::LoadingAlt : Message::NotAvailable, font,
                           waiting ? DisplayTheme::muted() : DisplayTheme::warning());
          return;

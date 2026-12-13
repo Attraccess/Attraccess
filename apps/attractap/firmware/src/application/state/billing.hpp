@@ -36,5 +36,6 @@ struct BillingFlow
     // What the cost page shows.
     uint32_t costStamp = 0;
     bool costFresh = false;
+    bool costPending = false;
 };
 #endif

@@ -35,7 +35,9 @@ void Application::whileSignedIn(const Result &result, void (Application::*handle
   Display::asyncCall(
       [](void *data) {
         auto *payload = static_cast<Payload *>(data);
-        if (payload->self->unlocked && payload->self->billing.login == payload->login)
+        // Every answer belongs to an open billing page. A firmware update may have taken the reader over meanwhile.
+        if (payload->self->unlocked && payload->self->billing.login == payload->login &&
+            payload->self->state == APPLICATION_STATE_TOP_UP)
           (payload->self->*payload->handler)(payload->result);
         delete payload;
       },
@@ -145,9 +147,9 @@ void Application::requestPrices() {
 }
 
 void Application::handlePrices(const API::PricesResult &result) {
-  const bool open = this->billing.page == BillingFlow::Page::Prices ||
-                    (this->billing.page == BillingFlow::Page::Balance && this->billing.balanceReturn == BillingFlow::Page::Prices);
-  if (!open) return;
+  // Also behind the balance and the top-up opened from there: the way back leads to this table, which the cost shares.
+  const auto page = this->billing.page;
+  if (page != BillingFlow::Page::Prices && (page == BillingFlow::Page::Cost || this->billing.balanceReturn != BillingFlow::Page::Prices)) return;
   this->billing.pricesRequestedAt = 0;
   const std::string name = this->resourceNameOf(this->selectedResourceId);
   if (result.error.empty() && result.resourceId == this->selectedResourceId) {
@@ -173,11 +175,13 @@ void Application::refreshCostPage(bool force) {
   bool fresh = false;
   const API::SessionCost *cost = Display::resourceDetailsScreen.sessionCost(fresh);
   const uint32_t stamp = cost ? Display::resourceDetailsScreen.usageStatsTime() : 0;
-  if (!force && stamp == this->billing.costStamp && fresh == this->billing.costFresh) return;
+  const bool pending = !cost && Display::resourceDetailsScreen.costPending();
+  if (!force && stamp == this->billing.costStamp && fresh == this->billing.costFresh && pending == this->billing.costPending) return;
   this->billing.costStamp = stamp;
   this->billing.costFresh = fresh;
+  this->billing.costPending = pending;
   Display::billingTableScreen.showTable(
-      BillingText::costTable(this->resourceNameOf(this->selectedResourceId), cost ? *cost : API::SessionCost{}, fresh));
+      BillingText::costTable(this->resourceNameOf(this->selectedResourceId), cost ? *cost : API::SessionCost{}, fresh, pending));
 }
 
 // Topping up
@@ -342,8 +346,7 @@ void Application::showPaymentResult(StatusScreen::Config config) {
 
 void Application::tickBilling() {
   const uint32_t now = millis();
-  uint32_t deadline = this->timeOfUnlockedMs + this->accumulatedPauseMs + this->UNLOCKED_TIMEOUT_MS;
-  if (this->actionInProgressCount > 0) deadline += now - this->pauseStartMs;
+  const uint32_t deadline = this->sessionDeadline(now);
 
   if (overdue(this->billing.balanceRequestedAt, ANSWER_TIMEOUT_MS)) {
     API::BalanceResult unanswered;

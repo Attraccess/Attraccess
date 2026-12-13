@@ -50,6 +50,7 @@ private:
     uint32_t sending = 0;
     ButtonError amountError;
     lv_obj_t *screen = nullptr;
+    lv_obj_t *cancelButton = nullptr;
     lv_obj_t *balanceLabel = nullptr;
     lv_obj_t *title = nullptr;
     lv_obj_t *explanation = nullptr;

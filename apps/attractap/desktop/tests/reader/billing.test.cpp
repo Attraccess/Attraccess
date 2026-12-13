@@ -94,6 +94,29 @@ void ReaderWorkflow::testBilling()
     assert(onScreen(Display::billingTableScreen) && shows("Strom, pro Einheit"));
     click(LV_SYMBOL_LEFT);
     assert(onScreen(Display::resourceDetailsScreen));
+    // The answer comes while the balance, and the top-up behind it, cover the prices.
+    for (const bool topUp : {false, true})
+    {
+        click("Preis");
+        click("€");
+        reply(GET_BALANCE, balanceOf("5,00 EUR"));
+        if (topUp) click("Guthaben aufladen");
+        reply("BILLING_GET_PRICES", PRICES);
+        if (topUp)
+        {
+            click("Abbrechen");
+            reply(GET_BALANCE, balanceOf("5,00 EUR"));
+        }
+        assert(onScreen(Display::balanceScreen) && shows("5,00 EUR"));
+        click(LV_SYMBOL_LEFT);
+        assert(onScreen(Display::billingTableScreen) && shows("Strom, pro Einheit") && !shows("Laden ..."));
+        click(LV_SYMBOL_LEFT);
+        assert(onScreen(Display::resourceDetailsScreen));
+    }
+    click("Preis");
+    reply("BILLING_GET_PRICES", R"("resourceId":1,"rows":[{"kind":"operatingMinute","amount":"0,10 EUR"},{"kind":"item","name":"Absaugung","amount":"2,00 EUR"},{"kind":"later","amount":"9,00 EUR"}],"omitted":4)");
+    assert(shows("Pro Betriebsminute") && shows("Absaugung (Zusatzposten)") && shows("und 4 weitere") && !shows("9,00 EUR"));
+    click(LV_SYMBOL_LEFT);
     click("Preis");
     pump(10100);
     assert(shows("Nicht verfügbar"));
@@ -110,6 +133,10 @@ void ReaderWorkflow::testBilling()
     click("Lasercutter");
     assert(shows("€") && !shows("Preis"));
     click(LV_SYMBOL_LEFT);
+    prices[0] = R"({"op":"0,10 EUR"})"; list();
+    assert(shows("0,10 EUR/Betriebsmin."));
+    prices[0] = R"({"items":true})"; list();
+    assert(shows("Preis nach Zusatzposten"));
     prices[0] = R"({"use":"1,00 EUR","min":"0,25 EUR"})"; list();
     assert(shows("1,00 EUR + 0,25 EUR/Min."));
     display.capture(output, "billing-list");
@@ -159,6 +186,12 @@ void ReaderWorkflow::testRunningCost()
     login();
     click("Lasercutter");
     assert(shows("Kosten bisher") && !shows("Preis"));
+    // The page can be opened before the first figures are there.
+    click("Kosten bisher");
+    assert(onScreen(Display::billingTableScreen) && shows("Laden ...") && !shows("Nicht verfügbar"));
+    stats(amount("6,00 EUR"));
+    assert(shows("ca. 6,00 EUR") && !shows("Laden ..."));
+    click(LV_SYMBOL_LEFT);
     stats(amount("6,25 EUR"));
     assert(shows("ca. 6,25 EUR"));
     display.capture(output, "billing-details-cost");
@@ -173,6 +206,16 @@ void ReaderWorkflow::testRunningCost()
     assert(server.count(STATS) > polls);
     stats(amount("6,50 EUR", R"(,"missing":{"operating":true,"items":["Absaugung"]})"));
     assert(shows("ca. 6,50 EUR") && shows("Noch nicht enthalten: Betriebszeit, Absaugung (Zusatzposten)."));
+    touch();
+    stats(R"({"state":"amount","total":"3,50 EUR","rows":[{"kind":"meter","name":"Strom","quantity":"2,4","rate":"0,35 EUR","amount":"0,84 EUR"},)"
+          R"({"kind":"meter","name":"Druckluft","quantity":"1,2","rate":"0,35 EUR","amount":"0,42 EUR","shared":true},)"
+          R"({"kind":"factor","factor":50,"amount":"-3,50 EUR"}],"omitted":2,"provisional":true,"provisionalMeter":"Druckluft",)"
+          R"("missing":{"items":["Absaugung"],"moreItems":3}})");
+    assert(shows("Strom: 2,4 × 0,35 EUR") && shows("Druckluft: Ihr Anteil 1,2") && shows("Zahlungsfaktor 50 %") && shows("-3,50 EUR"));
+    assert(shows("und 2 weitere") && shows("Ihr Druckluftanteil ist vorläufig, bis zur nächsten Messung."));
+    assert(shows("Noch nicht enthalten: Absaugung (Zusatzposten), weitere."));
+    touch();
+    stats(amount("6,50 EUR"));
     // 25 s without an answer: no old amount, neither on the page nor on the line.
     touch();
     pump(13000); touch(); pump(12500);
@@ -239,6 +282,7 @@ void ReaderWorkflow::testTopUp()
     assert(server.last(TOP_UP)["data"]["payload"]["amount"].as<uint32_t>() == 20);
     assert(server.last(TOP_UP)["data"]["payload"]["cardSessionId"].as<std::string>() == cardSessionId);
     assert(shows("Bitte warten …") && lv_obj_has_state(fifty, LV_STATE_DISABLED));
+    assert(lv_obj_has_state(buttonOf(screen(), "Abbrechen"), LV_STATE_DISABLED));
     // Refused: the reason stays on the tapped button through a list refresh, and a tap there tries again.
     reply(TOP_UP, R"("error":"SUMUP_TOPUP_FAILED")");
     list();
@@ -272,6 +316,7 @@ void ReaderWorkflow::testTopUp()
     click("3"); click("5");
     click("Aufladen");
     assert(server.last(TOP_UP)["data"]["payload"]["amount"].as<uint32_t>() == 35);
+    assert(lv_obj_has_state(buttonOf(screen(), "Abbrechen"), LV_STATE_DISABLED));
     reply(TOP_UP, R"("error":"NO_SUMUP_TERMINALS_AVAILABLE")");
     assert(onScreen(Display::topUpScreen) && shows("35 EUR"));
     click("Abbrechen");
@@ -318,6 +363,18 @@ void ReaderWorkflow::testTopUp()
     display.capture(output, "billing-topup-open");
     pump(8200);
     assert(!signedIn() && onScreen(Display::resourceListScreen));
+
+    // The result comes after all while the reader says that the payment is still open.
+    login();
+    amounts();
+    click("20 EUR");
+    reply(TOP_UP, started(515));
+    pump(120200);
+    assert(shows("Zahlung noch offen"));
+    result(515, "paid", R"(,"balance":"44,50 EUR")");
+    assert(shows("Aufgeladen") && !shows("Zahlung noch offen"));
+    click("OK");
+    click("Abmelden");
 
     // Signing out while waiting: the result finds nobody, and not the next person either.
     login();
@@ -403,8 +460,41 @@ void ReaderWorkflow::testTopUp()
     server.push(TOP_UP, answer(slow, started(510))); pump();
     assert(onScreen(Display::paymentWaitScreen));
     click("Abmelden");
+    // The same when the person has tapped again meanwhile: the answer to the first tap counts as well.
+    login();
+    amounts();
+    click("20 EUR");
+    const auto first = requestIdOf(TOP_UP);
+    pump(25200);
+    click("50 EUR");
+    assert(requestIdOf(TOP_UP) != first);
+    server.push(TOP_UP, answer(first, started(511))); pump();
+    assert(onScreen(Display::paymentWaitScreen));
+    result(511, "paid", R"(,"balance":"44,50 EUR")");
+    assert(shows("Aufgeladen"));
+    click("OK");
+    click("Abmelden");
     cardSessionId.clear();
     billingCurrency.clear();
     prices = {};
     std::cout << "PASS top-up after a refused start" << std::endl;
+}
+
+// Runs last: the update keeps the reader.
+void ReaderWorkflow::testTopUpDuringFirmwareUpdate()
+{
+    billingCurrency = "EUR";
+    login();
+    click("€");
+    server.push(GET_BALANCE, answer(requestIdOf(GET_BALANCE), balanceOf("24,50 EUR"))); pump();
+    click("Guthaben aufladen");
+    click("20 EUR");
+    server.push(TOP_UP, answer(requestIdOf(TOP_UP), R"("topUpId":601,"amount":"20,00 EUR","terminal":"Werkstatt")")); pump();
+    assert(onScreen(Display::paymentWaitScreen));
+    assert(api.prepareFirmwareUpdate());
+    pump(400);
+    assert(onScreen(Display::firmwareUpdateScreen));
+    server.push("BILLING_TOPUP_RESULT", R"({"topUpId":601,"status":"paid","amount":"20,00 EUR","balance":"44,50 EUR"})"); pump(400);
+    assert(onScreen(Display::firmwareUpdateScreen));
+    std::cout << "PASS a payment result leaves the firmware update on screen" << std::endl;
 }
