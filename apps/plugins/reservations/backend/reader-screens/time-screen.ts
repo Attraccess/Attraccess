@@ -21,7 +21,16 @@ export interface ChangedBooking {
   running: boolean;
   /** Moving or extending it has to be approved; shortening never has. */
   needsApproval: boolean;
+  /** The new time that was asked for already and still waits. */
+  requested: { startTime: Date; endTime: Date } | null;
+  /** The person may not book here (any more): time can be given back, but not moved or added. */
+  onlyShorter: boolean;
 }
+
+type Chosen = { start: Date; end: Date } | null;
+
+const isAt = (chosen: Chosen, time: { startTime: Date; endTime: Date } | null | undefined): boolean =>
+  !!chosen && !!time && +chosen.start === +time.startTime && +chosen.end === +time.endTime;
 
 /** One day with its free times: start and duration with plus and minus, or by a tap on the bar. */
 export function timeScreen(
@@ -36,25 +45,31 @@ export function timeScreen(
   // A running booking always has its start, also when the wanted end is not possible.
   const possible = start !== null && plan.starts.some((free) => free.getTime() === start.getTime());
   const end = start && plusMinutes(start, durationMinutes);
-  const selected = start && end && possible ? { start, end } : null;
-  const unchanged = !!old && !!selected && +selected.start === +old.startTime && +selected.end === +old.endTime;
+  const selected: Chosen = start && end && possible ? { start, end } : null;
+  const unchanged = isAt(selected, old);
+  const asked = isAt(selected, old?.requested);
   const shortening = !!old && !!selected && isShortening(old, selected.start, selected.end);
   const needsApproval = old ? old.needsApproval && !unchanged && !shortening : approvalRequired;
-  const approvalNote = needsApproval ? (old ? t.needsApproval(clock) : t.bookingNeedsApproval(clock)) : null;
+  const refused = old?.onlyShorter === true && !!selected && !shortening;
+  const note = noteOf(clock, { refused, asked, needsApproval, changing: !!old });
   const previous = old && !unchanged ? { start: old.startTime, end: old.endTime } : null;
   const body: ReaderUiNode[] = [
     old?.running ? line(dayOrToday(plan.day, clock), { align: 'center' }) : dayRow(ctx, plan),
-    timelineNode(plan, { selected, previous }, clock),
+    timelineNode(plan, { selected, previous, changing: !!old }, clock),
     row([line(t.start(clock), LABEL), line(t.duration(clock), LABEL)]),
     row([startSteps(ctx, plan, old?.running === true), durationSteps(ctx, plan)], 24),
-    footer(ctx, { selected, minutes: durationMinutes, notice, approvalNote }),
+    footer(ctx, { selected, minutes: durationMinutes, notice, note }),
   ];
   return {
     key: 'time',
     title: old ? (old.running ? t.changeEndTitle(clock) : t.changeTitle(clock)) : reserveTitle(ctx),
     back: 'action',
     body: column(body),
-    actions: actionsOf(ctx, { changing: !!old, needsApproval, start: unchanged ? undefined : selected?.start }),
+    actions: actionsOf(ctx, {
+      changing: !!old,
+      needsApproval,
+      start: unchanged || asked || refused ? undefined : selected?.start,
+    }),
     state: {
       ...state,
       minutes: durationMinutes,
@@ -96,15 +111,26 @@ const durationSteps = ({ clock }: FlowContext, plan: DayPlan): ReaderUiNode =>
     step('duration', '+', plan.longerMinutes),
   ]);
 
+/** What saving leads to, or why it is not possible. */
+function noteOf(
+  clock: FlowContext['clock'],
+  is: { refused: boolean; asked: boolean; needsApproval: boolean; changing: boolean },
+): string | null {
+  if (is.refused) return t.onlyShorter(clock);
+  if (is.asked) return t.newTimeWaiting(clock);
+  if (!is.needsApproval) return null;
+  return is.changing ? t.needsApproval(clock) : t.bookingNeedsApproval(clock);
+}
+
 function footer(
   { clock }: FlowContext,
-  shown: { selected: { start: Date; end: Date } | null; minutes: number; notice?: string; approvalNote: string | null },
+  shown: { selected: { start: Date; end: Date } | null; minutes: number; notice?: string; note: string | null },
 ): ReaderUiNode {
-  const { selected, minutes, notice, approvalNote } = shown;
+  const { selected, minutes, notice, note } = shown;
   if (notice) return panel('warning', [line(notice)]);
   if (!selected) return line(t.nothingFreeOnDay(durationText(minutes, clock), clock), { align: 'center' });
   const range = line(fullRange(selected.start, selected.end, clock), { align: 'center' });
-  return approvalNote ? column([range, line(approvalNote, { style: 'small', align: 'center' })], 2) : range;
+  return note ? column([range, line(note, { style: 'small', align: 'center' })], 2) : range;
 }
 
 /** `start` is left out while there is nothing to save. */

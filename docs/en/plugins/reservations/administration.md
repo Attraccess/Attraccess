@@ -27,8 +27,8 @@
 | `SEND_NOTIFICATIONS` | In-app, push and email notifications.                                                    |
 | `READER_UI`          | Booking notes, follow-up questions and the booking screens on Attractap reader displays. |
 
-3. Version 0.3 of the plugin needs Attraccess 2.1 or newer; an older server refuses to install it. Update the server
-   first. Booking at a reader also needs firmware 2.20.0 or newer on an Attractap Touch.
+3. Version 0.3 of the plugin needs Attraccess 2.1 or newer. An older server refuses to install it from npm or the
+   marketplace, but does not check an uploaded ZIP file, so update the server first. Booking at a reader also needs firmware 2.20.0 or newer on an Attractap Touch.
 
 Email notices need a working [SMTP configuration](setup/smtp-email.md). Without it, in-app and push notifications
 still work.

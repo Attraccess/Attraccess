@@ -165,6 +165,9 @@ describe('DayPicker', () => {
     await user.click(within(months).getByRole('button', { name: 'March 2030' }));
     expect(await screen.findByRole('button', { name: /choose another month/ })).toHaveTextContent('March 2030');
     await user.click(screen.getByRole('button', { name: /choose another month/ }));
+    // Filled is the month of the chosen day, not the one the calendar shows.
+    const pressed = (name: string) => screen.getByRole('button', { name }).getAttribute('aria-pressed');
+    expect([pressed('January 2030'), pressed('March 2030')]).toEqual(['true', 'false']);
     await user.click(await screen.findByRole('button', { name: 'Today' }));
     expect(await screen.findByRole('button', { name: /choose another month/ })).toHaveTextContent('January 2030');
   });

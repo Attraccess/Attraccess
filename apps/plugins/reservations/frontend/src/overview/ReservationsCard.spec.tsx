@@ -161,6 +161,8 @@ describe('ReservationsCard', () => {
     expect(await screen.findByRole('alertdialog')).toHaveTextContent('End this booking now?');
     await user.click(screen.getByRole('button', { name: 'End now' }));
     await waitFor(() => expect(calls.some((call) => call.path === '/7/end-early')).toBe(true));
+    // The server refuses it if the booking was changed since it was shown.
+    expect(calls.find((call) => call.path === '/7/end-early')?.body).toEqual({ changeCount: 0 });
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
 
     await user.click(within(list).getByRole('button', { name: 'Withdraw change' }));

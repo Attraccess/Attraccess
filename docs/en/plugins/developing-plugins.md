@@ -1246,6 +1246,8 @@ user signs out or the plugin is switched off for the resource or the reader.
 | ------------------------------------- | --------------------------------------------------- |
 | Nodes (body and actions) / UI payload | 32 / 3072 bytes UTF-8                               |
 | Title / text / button text            | 40 / 160 / 48 characters                            |
+| Widest button (`w`)                   | 440 px                                              |
+| Weekday in a calendar                 | 3 characters                                        |
 | Timeline                              | 1500 minutes, 288 slices, 7 ticks, 5 legend entries |
 | `state`                               | 4096 bytes as JSON                                  |
 | Taps                                  | 40 per 10 s and reader; more are ignored            |

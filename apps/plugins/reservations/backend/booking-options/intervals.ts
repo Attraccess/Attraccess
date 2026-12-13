@@ -36,10 +36,15 @@ export function overlapsAny(merged: readonly Span[], span: Span): boolean {
   return next !== undefined && next.start < span.end;
 }
 
-/** The merged span that contains all of `span`. */
-export function containing(merged: readonly Span[], span: Span): Span | undefined {
-  const next = merged[firstEndingAfter(merged, span.start)];
-  return next && next.start <= span.start && span.end <= next.end ? next : undefined;
+/**
+ * Whether one of the spans contains all of `span`. They are sorted but may touch, or overlap: an opening time that ends
+ * in the hour a clock change skips reaches into the next one.
+ */
+export function isContained(sorted: readonly Span[], span: Span): boolean {
+  for (let i = firstEndingAfter(sorted, span.start); i < sorted.length && sorted[i].start <= span.start; i += 1) {
+    if (span.end <= sorted[i].end) return true;
+  }
+  return false;
 }
 
 export const spanOf = (occupant: Occupant): Span => {

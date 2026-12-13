@@ -33,6 +33,40 @@ describe('ReservationChangeService', () => {
   describe('without approval', () => {
     beforeEach(() => h.enable(1));
 
+    it('records who changed the note alone, without its text, and notifies nobody', async () => {
+      const { id } = await book();
+      await h.changes.change(manager, id, { note: 'secret' });
+      expect(audited('changed').map((entry) => entry.details)).toEqual([
+        expect.objectContaining({ noteChanged: true, byManager: true }),
+      ]);
+      expect(JSON.stringify(audited('changed'))).not.toContain('secret');
+      await h.changes.change(manager, id, { note: 'secret' });
+      expect(audited('changed')).toHaveLength(1);
+      await h.reservations.flushNotifications();
+      expect(h.notifier.onChanged).not.toHaveBeenCalled();
+    });
+
+    it('cancels and ends only the version the caller saw', async () => {
+      const { id, changeCount } = await book();
+      await move(alice, id, 9, 12);
+      expect(await codeOf(h.reservations.cancel(alice, id, null, changeCount))).toBe('CHANGED_MEANWHILE');
+      h.setNow(june2(10));
+      expect(await codeOf(h.reservations.endEarly(alice, id, changeCount))).toBe('CHANGED_MEANWHILE');
+      expect((await h.reservation(id)).status).toBe('confirmed');
+      const seen = (await h.reservation(id)).changeCount;
+      // The change arrives between the check and the write.
+      const transition = h.store.transition.bind(h.store);
+      jest.spyOn(h.store, 'transition').mockImplementationOnce(async (...args) => {
+        await transition(id, ['confirmed'], { changeCount: seen + 1 });
+        const ended = await transition(...args);
+        expect(ended).toBeFalsy();
+        return ended;
+      });
+      expect(await codeOf(h.reservations.endEarly(alice, id, seen))).toBe('CHANGED_MEANWHILE');
+      expect(await h.store.transition(id, ['confirmed'], { changeCount: seen })).toBeTruthy();
+      expect(await h.reservations.endEarly(alice, id, seen)).toMatchObject({ status: 'completed' });
+    });
+
     it('moves, lengthens and shortens the same booking, and tells its holder each time', async () => {
       const { id } = await book();
       expect(await move(alice, id, 14, 16)).toMatchObject({
@@ -391,6 +425,38 @@ describe('ReservationChangeService', () => {
       expect(await codeOf(book(bob, [14, 16]))).toBe('ok');
       await h.reservations.flushNotifications();
       expect(h.notifier.onChangeClosed).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['ended early', () => h.reservations.endEarly(alice, id)],
+      ['released as no-show', () => h.reservations.markNoShow(id)],
+    ])('ends with a running booking that is %s', async (_how, finish) => {
+      h.setNow(june2(11));
+      await h.changes.change(alice, id, { endTime: june2(13) });
+      expect(await open(id)).not.toBeNull();
+      await finish();
+      expect(await open(id)).toBeNull();
+    });
+
+    it('asks the managers once for the same time, but takes a new note', async () => {
+      await move(alice, id, 14, 16);
+      const first = await open(id);
+      h.setNow(new Date(h.clock().getTime() + 60_000));
+      await move(alice, id, 14, 16);
+      await h.changes.change(alice, id, { startTime: june2(14), endTime: june2(16), note: 'ABS' });
+      expect(await open(id)).toEqual(first);
+      expect((await h.reservation(id)).note).toBe('ABS');
+      await h.reservations.flushNotifications();
+      expect(h.notifier.onChangeRequested).toHaveBeenCalledTimes(1);
+      expect(audited('change_requested')).toHaveLength(1);
+      expect(audited('changed')[0].details).toMatchObject({ noteChanged: true, byManager: false });
+    });
+
+    it('asks for no time that has started already: nobody could approve it', async () => {
+      h.setNow(new Date(june2(8).getTime() + 30_000));
+      expect(await codeOf(h.changes.change(alice, id, { startTime: june2(8) }))).toBe('IN_THE_PAST');
+      // A manager decides right away, so the minute that has just begun is fine.
+      expect(await codeOf(h.changes.change(manager, id, { startTime: june2(8) }))).toBe('ok');
     });
 
     it('ends when reservations are switched off and future bookings are cancelled', async () => {

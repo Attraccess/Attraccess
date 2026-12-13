@@ -146,8 +146,21 @@ export const parseHm = (value: string): number => {
 
 // ---- Formatting -------------------------------------------------------------------------
 
+/** Creating a formatter is slow, and a list of times formats hundreds of them. */
+const textFormatters = new Map<string, Intl.DateTimeFormat>();
+
+function textFormatter(locale: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  const key = JSON.stringify([locale, options]);
+  let formatter = textFormatters.get(key);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(locale, options);
+    textFormatters.set(key, formatter);
+  }
+  return formatter;
+}
+
 export function formatTime(date: Date | string, timeZone: string, locale: string): string {
-  return new Intl.DateTimeFormat(locale, { timeZone, hour: '2-digit', minute: '2-digit' }).format(new Date(date));
+  return textFormatter(locale, { timeZone, hour: '2-digit', minute: '2-digit' }).format(new Date(date));
 }
 
 export function formatDate(date: Date | string, timeZone: string, locale: string): string {
@@ -170,7 +183,7 @@ export function formatDateTime(date: Date | string, timeZone: string, locale: st
 /** "Thu 17 Dec"; far-off days also name the year. */
 export function formatDay(date: Date | string, timeZone: string, locale: string): string {
   const far = Math.abs(new Date(date).getTime() - Date.now()) > DAYS_WITHOUT_YEAR * DAY_MS;
-  return new Intl.DateTimeFormat(locale, {
+  return textFormatter(locale, {
     timeZone,
     weekday: 'short',
     day: 'numeric',

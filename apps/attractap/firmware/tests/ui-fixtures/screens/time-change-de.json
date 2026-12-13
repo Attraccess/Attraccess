@@ -92,21 +92,15 @@
             },
             {
               "kind": "selected",
-              "label": "Du"
+              "label": "Neu"
             },
             {
               "kind": "previous",
               "label": "Bisher"
             }
           ],
-          "selected": [
-            450,
-            540
-          ],
-          "previous": [
-            360,
-            420
-          ]
+          "selected": [450, 540],
+          "previous": [360, 420]
         },
         {
           "t": "row",

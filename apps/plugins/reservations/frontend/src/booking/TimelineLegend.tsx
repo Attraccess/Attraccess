@@ -9,17 +9,22 @@ interface Props {
   kinds: Set<SegmentKind>;
   /** Whether the dashed current time is on the day. */
   showsCurrent: boolean;
+  /** A booking changes: the selected time is its new one. */
+  changing: boolean;
 }
 
 /** What the colours of the day timeline mean; names only what is on the day. */
-export function TimelineLegend({ kinds, showsCurrent }: Readonly<Props>) {
+export function TimelineLegend({ kinds, showsCurrent, changing }: Readonly<Props>) {
   const { t } = useReservationsTranslations();
   return (
     <div
       className="rv:flex rv:flex-wrap rv:gap-x-3 rv:gap-y-1 rv:text-xs rv:text-muted"
       data-cy="reservations-booking-legend"
     >
-      <LegendItem className="rv:bg-accent" label={t('booking.segment.selected')} />
+      <LegendItem
+        className="rv:bg-accent"
+        label={t(changing ? 'booking.segment.newTime' : 'booking.segment.selected')}
+      />
       {showsCurrent && (
         <LegendItem
           className="rv:border rv:border-dashed rv:border-foreground"

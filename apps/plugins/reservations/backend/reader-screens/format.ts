@@ -14,11 +14,13 @@ const part = (day: LocalDate, clock: ReaderClock, options: Intl.DateTimeFormatOp
 
 const dayAndMonth = (day: LocalDate, clock: ReaderClock) => part(day, clock, { day: 'numeric', month: 'short' });
 
+const dayWithoutYear = (day: LocalDate, clock: ReaderClock) =>
+  `${part(day, clock, { weekday: 'short' }).replace(/\.$/, '')} ${dayAndMonth(day, clock)}`;
+
 /** `Thu 17 Dec` / `Do 17. Dez.`, with the year when the day is far away. */
 export function dayText(day: LocalDate, clock: ReaderClock): string {
-  const weekday = part(day, clock, { weekday: 'short' }).replace(/\.$/, '');
   const far = compareLocalDates(day, addLocalDays(todayOf(clock), YEAR_AFTER_DAYS)) > 0;
-  return `${weekday} ${dayAndMonth(day, clock)}${far ? ` ${day.year}` : ''}`;
+  return `${dayWithoutYear(day, clock)}${far ? ` ${day.year}` : ''}`;
 }
 
 /** `Today, 15 Dec`, otherwise like {@link dayText}. */
@@ -70,11 +72,11 @@ export function timeRange(start: Date, end: Date, clock: ReaderClock): string {
   return `${from}-${weekday} ${to}`;
 }
 
-/** `Thu 17 Dec, 14:00-15:00`, or `Thu 17 Dec, 14:00 - Sat 19 Dec, 10:00`. */
+/** `Thu 17 Dec, 14:00-15:00`, or `Thu 17 Dec, 14:00 - Sat 19 Dec, 10:00`. Fits on a button, so only the start has a year. */
 export function fullRange(start: Date, end: Date, clock: ReaderClock): string {
   const day = dayText(localDateOf(start, clock.timeZone), clock);
   if (sameLocalDay(start, end, clock)) return `${day}, ${timeRange(start, end, clock)}`;
-  const endDay = dayText(localDateOf(end, clock.timeZone), clock);
+  const endDay = dayWithoutYear(localDateOf(end, clock.timeZone), clock);
   return `${day}, ${formatTime(start, clock)} - ${endDay}, ${formatTime(end, clock)}`;
 }
 

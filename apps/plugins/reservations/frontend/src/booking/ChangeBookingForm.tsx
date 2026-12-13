@@ -22,7 +22,7 @@ import { TimePicker } from './TimePicker';
 import { useChosenTime } from './useChosenTime';
 
 /** What became of a change. */
-export type ChangeOutcome = 'saved' | 'waiting' | 'stillPending' | 'noteSaved';
+export type ChangeOutcome = 'saved' | 'waiting' | 'stillPending' | 'noteSaved' | 'withdrawn';
 
 interface Props {
   reservation: Reservation;
@@ -54,8 +54,9 @@ function LoadedForm(props: Readonly<Props & { options: BookingOptions }>) {
   const invalidate = useInvalidateReservations();
   const { resourceId, id: reservationId, endOnly } = reservation;
 
-  // An open request is what the person wants, so the form starts from its time.
-  const [initial] = useState<TimeSpan>(() => reservation.change ?? reservation);
+  // An open request is what the holder wants, so for them the form starts from its time. A manager changes the booking.
+  const request = reservation.mine ? reservation.change : null;
+  const [initial] = useState<TimeSpan>(() => request ?? reservation);
   const [durationMinutes, setDurationMinutes] = useState(() => minutesOf(initial));
   const [wanted, setWanted] = useState<WantedTime>(() => wantedAt(initial.startTime, timezone));
   // Until somebody picks a time the form keeps the one it started with, even if today's rules would not offer it.
@@ -69,6 +70,8 @@ function LoadedForm(props: Readonly<Props & { options: BookingOptions }>) {
   const chosen = useChosenTime({ resourceId, reservationId, durationMinutes, wanted });
   const span = !touched ? initial : endOnly ? spanFrom(reservation.startTime, durationMinutes) : chosen.span;
   const timeChanged = span !== null && !isSameSpan(span, initial);
+  // Back to the time the booking has: that takes the open request back.
+  const withdraws = request !== null && timeChanged && isSameSpan(span, reservation);
   const noteChanged = note.trim() !== (reservation.note ?? '');
   const waits =
     timeChanged &&
@@ -91,7 +94,7 @@ function LoadedForm(props: Readonly<Props & { options: BookingOptions }>) {
     },
     onSuccess: async (changed) => {
       await invalidate();
-      onChanged(changed, outcomeOf(changed, timeChanged));
+      onChanged(changed, withdraws ? 'withdrawn' : outcomeOf(changed, timeChanged));
       onClose();
     },
     onError: (failure, time) => {
@@ -119,9 +122,9 @@ function LoadedForm(props: Readonly<Props & { options: BookingOptions }>) {
           {t('change.currentTime', { range: format.span(reservation.startTime, reservation.endTime) })}
         </p>
         {onlyShorter && <StatusAlert status="warning">{t('change.onlyShorter')}</StatusAlert>}
-        {reservation.mine && reservation.change && (
+        {reservation.change && (
           <StatusAlert status="accent">
-            {t('change.alreadyRequested', {
+            {t(reservation.mine ? 'change.alreadyRequested' : 'change.holderRequested', {
               range: format.span(reservation.change.startTime, reservation.change.endTime),
             })}
           </StatusAlert>
@@ -130,7 +133,13 @@ function LoadedForm(props: Readonly<Props & { options: BookingOptions }>) {
         {endOnly ? (
           <>
             <p className="rv:text-sm rv:text-muted">{t('change.running')}</p>
-            {chosen.day && <DayTimeline day={chosen.day} timezone={timezone} span={span} current={reservation} />}
+            {chosen.error !== undefined ? (
+              <LoadError title={t('booking.dayFailed')} error={chosen.error} onRetry={chosen.retry} />
+            ) : chosen.day ? (
+              <DayTimeline day={chosen.day} timezone={timezone} span={span} current={reservation} />
+            ) : (
+              <TableDataLoadingIndicator label={t('common.loading')} />
+            )}
             <EndTimeField
               startTime={reservation.startTime}
               timezone={timezone}
@@ -182,7 +191,7 @@ function LoadedForm(props: Readonly<Props & { options: BookingOptions }>) {
           onPress={() => span && mutation.mutate(span)}
           data-cy="reservations-change-submit"
         >
-          {t(waits ? 'change.request' : timeChanged || !noteChanged ? 'change.save' : 'common.save')}
+          {t(submitKey({ waits, withdraws, onlyNote: noteChanged && !timeChanged }))}
         </Button>
       </ModalFooter>
       <StatusDialog
@@ -199,6 +208,12 @@ function LoadedForm(props: Readonly<Props & { options: BookingOptions }>) {
       </StatusDialog>
     </>
   );
+}
+
+function submitKey(is: { waits: boolean; withdraws: boolean; onlyNote: boolean }) {
+  if (is.withdraws) return 'actions.withdraw-change.confirm';
+  if (is.waits) return 'change.request';
+  return is.onlyNote ? 'common.save' : 'change.save';
 }
 
 function outcomeOf(changed: Reservation, timeChanged: boolean): ChangeOutcome {

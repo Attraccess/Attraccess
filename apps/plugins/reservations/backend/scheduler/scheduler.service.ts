@@ -8,6 +8,7 @@ import { ReservationChangeService } from '../reservations/change.service';
 import { DirectoryService } from '../reservations/directory.service';
 import { ReservationService } from '../reservations/reservation.service';
 import { ReservationStore } from '../reservations/reservation.store';
+import { checkInDeadline } from '../reservations/running';
 import { ResourceSettingsService } from '../settings/resource-settings.service';
 
 export const TICK_INTERVAL_MS = 60_000;
@@ -210,7 +211,7 @@ export class ReservationScheduler implements OnModuleInit, OnModuleDestroy {
     await this.each(await this.store.findNoShowCandidates(now), async (r) => {
       const settings = this.settings.getCachedSettings(r.resourceId);
       if (!settings.enabled || !settings.checkInEnabled || r.checkedInAt) return;
-      const deadline = Math.min(r.startTime.getTime() + settings.checkInGraceMinutes * MINUTE_MS, r.endTime.getTime());
+      const deadline = checkInDeadline(r, settings.checkInGraceMinutes).getTime();
       if (now.getTime() < deadline) return;
       if (await this.checkInRunningSession(r, now)) return;
       if (!(await this.reservations.markNoShow(r.id))) return;

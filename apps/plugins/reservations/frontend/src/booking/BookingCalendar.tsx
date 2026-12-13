@@ -83,7 +83,7 @@ export function BookingCalendar(props: Readonly<Props>) {
         <Calendar
           aria-label={t('booking.pickDay', { duration: format.duration(durationMinutes) })}
           aria-busy={query.isPending}
-          className="rv:w-full rv:max-w-full"
+          className={`rv:w-full rv:max-w-full ${query.isPending ? 'rv:animate-pulse rv:opacity-50' : ''}`}
           autoFocus
           firstDayOfWeek="mon"
           minValue={minValue}

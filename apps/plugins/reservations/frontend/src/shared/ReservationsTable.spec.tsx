@@ -79,7 +79,7 @@ describe('ReservationsTable', () => {
     }) as unknown as Reservation;
     renderTable({ items: [booking], timezone: 'Europe/Berlin', onAction, onChange });
     expect(screen.getByText(/12:00 PM – 01:00 PM/)).toBeInTheDocument();
-    expect(screen.getByText(/^New time: .*09:00 AM – 10:00 AM/)).toHaveTextContent('Pending approval');
+    expect(screen.getByText(/^New time: .*09:00 AM – 10:00 AM/)).toHaveTextContent('Waiting for approval');
     await user.click(screen.getByRole('button', { name: 'Withdraw change' }));
     expect(onAction).toHaveBeenCalledWith('withdraw-change', booking);
     await user.click(screen.getByRole('button', { name: 'Change time' }));

@@ -22,7 +22,7 @@ interface Span {
 /** The day as a bar: what is free, taken or closed, the chosen time and the one a change replaces. */
 export function timelineNode(
   plan: DayPlan,
-  marks: { selected: Span | null; previous: Span | null },
+  marks: { selected: Span | null; previous: Span | null; changing: boolean },
   clock: ReaderClock,
 ): ReaderUiTimelineNode {
   const { bar } = plan;
@@ -37,7 +37,7 @@ export function timelineNode(
     ...(selected && { selected }),
     ...(previous && { previous }),
     ticks: ticksOf(bar.start, spanMinutes, clock),
-    legend: legendOf(plan, previous !== undefined, clock),
+    legend: legendOf(plan, { changing: marks.changing, withPrevious: previous !== undefined }, clock),
   };
 }
 
@@ -72,14 +72,18 @@ function ticksOf(start: Date, length: number, clock: ReaderClock): ReaderUiTimel
   return ticks;
 }
 
-function legendOf({ segments }: DayPlan, withPrevious: boolean, clock: ReaderClock): ReaderUiTimelineNode['legend'] {
+function legendOf(
+  { segments }: DayPlan,
+  { changing, withPrevious }: { changing: boolean; withPrevious: boolean },
+  clock: ReaderClock,
+): ReaderUiTimelineNode['legend'] {
   const has = (kind: string) => segments.some((segment) => segment.kind === kind);
   const entries: [ReaderUiTimelineLegend, boolean, string][] = [
     ['free', true, t.legendFree(clock)],
     ['reserved', true, t.legendReserved(clock)],
     ['maintenance', has('maintenance'), t.legendMaintenance(clock)],
     ['own', has('own'), t.legendOwn(clock)],
-    ['selected', true, t.legendSelected(clock)],
+    ['selected', true, changing ? t.legendNewTime(clock) : t.legendSelected(clock)],
     ['previous', withPrevious, t.legendPrevious(clock)],
   ];
   const shown = entries.filter(([, show]) => show).map(([kind, , label]) => ({ kind, label }));

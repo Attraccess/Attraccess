@@ -1,10 +1,4 @@
-import { ReservationError } from '../reservations/errors';
-
-/** Conflicts about the time itself, where another time helps. */
-const TAKEN_CODES: readonly string[] = ['OVERLAP', 'OWN_OVERLAP', 'MAINTENANCE'];
-
-export const isTaken = (error: unknown): error is ReservationError =>
-  error instanceof ReservationError && TAKEN_CODES.includes(error.code);
+import { ReservationError, isTaken } from '../reservations/errors';
 
 /**
  * Runs a booking or a change. When the time is taken, the error answer also carries the nearest free time of the same

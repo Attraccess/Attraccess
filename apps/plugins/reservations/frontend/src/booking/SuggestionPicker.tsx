@@ -1,7 +1,7 @@
 import { Label, ToggleButton, ToggleButtonGroup } from '@heroui/react';
 import { useId } from 'react';
 import { useReservationsTranslations } from '../i18n';
-import { localDateOf, toDateKey } from '../lib/time';
+import { addLocalDays, fromDateKey, localDateOf, toDateKey } from '../lib/time';
 import type { BookingSuggestion } from '../lib/types';
 import { useFormatters } from '../lib/useFormatters';
 
@@ -15,19 +15,23 @@ interface Props {
   onChange: (startTime: string) => void;
 }
 
+const nextDayOf = (dateKey: string): string | null => {
+  const day = fromDateKey(dateKey);
+  return day && toDateKey(addLocalDays(day, 1));
+};
+
 /** The free times the server suggests; one of them is always selected. */
 export function SuggestionPicker({ suggestions, timezone, today, value, onChange }: Readonly<Props>) {
   const { t } = useReservationsTranslations();
   const format = useFormatters(timezone);
   const labelId = useId();
 
+  // The same captions as on the readers.
   const caption = ({ kind, startTime }: BookingSuggestion) => {
+    const date = toDateKey(localDateOf(new Date(startTime), timezone));
+    if (date === today) return t(kind === 'next' ? 'booking.suggestion.next' : 'booking.suggestion.laterToday');
     const day = format.day(startTime);
-    if (kind === 'laterToday') return t('booking.suggestion.laterToday');
-    if (kind === 'tomorrow') return t('booking.suggestion.tomorrow', { day });
-    if (kind === 'later') return day;
-    const isToday = toDateKey(localDateOf(new Date(startTime), timezone)) === today;
-    return isToday ? t('booking.suggestion.next') : t('booking.suggestion.nextOn', { day });
+    return date === nextDayOf(today) ? t('booking.suggestion.tomorrow', { day }) : day;
   };
 
   return (

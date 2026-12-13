@@ -104,8 +104,11 @@ describe('changing a booking', () => {
 
   it('applies right away when a manager changes the booking of somebody else', async () => {
     const { user } = await open(booked({ mine: false }), booked({ mine: false }), { approvalRequired: true });
-    expect(screen.getByText(/The change applies right away and the holder is notified/)).toBeInTheDocument();
+    const promise = () => screen.queryByText(/The change applies right away and the holder is notified/);
+    // Nobody is notified about a changed note.
+    expect(promise()).not.toBeInTheDocument();
     await user.click(screen.getByRole('radio', { name: '2 hr' }));
+    expect(promise()).toBeInTheDocument();
     await waitFor(() => expect(submit()).toBeEnabled());
     expect(submit()).toHaveTextContent('Save new time');
   });
@@ -124,6 +127,30 @@ describe('changing a booking', () => {
     await open(booked({ change }), booked());
     expect(screen.getByText(/^Current time: Wed/)).toBeInTheDocument();
     await waitFor(() => expect(byCy('reservations-booking-chosen')).toHaveTextContent(/Thu.*09:00/));
+  });
+
+  it('starts a manager from the time of the booking and names the time the holder asked for', async () => {
+    const change = { id: 4, requestedAt: null, startTime: berlin(9, 17), endTime: berlin(10, 17) };
+    const { user, calls } = await open(booked({ mine: false, change }), booked({ mine: false, change }));
+    await waitFor(() => expect(byCy('reservations-booking-chosen')).toHaveTextContent(/Wed.*12:00/));
+    expect(screen.getByText(/09:00 AM – 10:00 AM/)).toBeInTheDocument();
+    // A note alone must not decide about the request.
+    await user.type(screen.getByRole('textbox', { name: 'Note (optional)' }), 'Two sheets');
+    await user.click(submit());
+    expect(await screen.findByRole('alertdialog')).toHaveTextContent('Note saved');
+    expect(sent(calls)).toEqual([{ note: 'Two sheets', changeCount: 0 }]);
+  });
+
+  it('takes the request back when the holder chooses the time of the booking again', async () => {
+    const change = { id: 4, requestedAt: null, startTime: berlin(12, 16), endTime: berlin(14, 16) };
+    const { user, calls } = await open(booked({ change }), booked());
+    await user.click(screen.getByRole('radio', { name: '1 hr' }));
+    await waitFor(() => expect(submit()).toHaveTextContent('Withdraw change'));
+    await user.click(submit());
+    const result = await screen.findByRole('alertdialog');
+    expect(result).toHaveTextContent('Change withdrawn');
+    expect(result).not.toHaveTextContent('New time saved');
+    expect(sent(calls)).toEqual([{ startTime: berlin(12, 16), durationMinutes: 60, changeCount: 0 }]);
   });
 
   it('changes only the end of a running booking', async () => {

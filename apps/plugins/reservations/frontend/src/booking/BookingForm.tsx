@@ -73,10 +73,11 @@ export function BookingForm(props: Readonly<Props>) {
         durationMinutes: wanted && chosen.day ? chosen.day.durationMinutes : durationMinutes,
         note: note.trim() || undefined,
       }),
-    onSuccess: async (reservation) => {
-      await invalidate();
+    onSuccess: (reservation) => {
+      // First close: with this booking counted, the fresh options may say "limit reached" in the open form.
       onBooked(reservation);
       onClose();
+      void invalidate();
     },
     onError: (failure, time) => {
       const nowTaken = takenTimeOf(failure, time);

@@ -12,7 +12,9 @@ interface Props {
 /** Tells what saving the change leads to: an approval, a longer wait, or a notice to the holder. */
 export function ChangeEffectNotes({ reservation, timeChanged, waits }: Readonly<Props>) {
   const { t } = useReservationsTranslations();
-  if (!reservation.mine) return <StatusAlert status="accent">{t('change.byManager')}</StatusAlert>;
+  if (!reservation.mine) {
+    return <StatusAlert status="accent">{t(timeChanged ? 'change.byManager' : 'change.foreign')}</StatusAlert>;
+  }
   if (waits) return <StatusAlert status="accent">{t('change.approvalNeeded')}</StatusAlert>;
   if (timeChanged && reservation.status === 'pending') {
     return <StatusAlert status="accent">{t('change.stillWaits')}</StatusAlert>;

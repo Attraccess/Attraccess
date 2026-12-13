@@ -246,7 +246,7 @@ describe('BookingModal', () => {
       fireEvent.click(bar, { clientX: 720 });
       expect(await screen.findByRole('button', { name: /^Reserve 03:00 PM/ })).toBeInTheDocument();
       const legend = byCy('reservations-booking-legend') as HTMLElement;
-      expect(legend).toHaveTextContent('Selected');
+      expect(legend).toHaveTextContent('You');
       expect(legend).not.toHaveTextContent('Your booking');
     });
 

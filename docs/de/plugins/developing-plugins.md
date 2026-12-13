@@ -969,6 +969,8 @@ Plugin für die Ressource oder den Reader abgeschaltet wird.
 | ---------------------------------------- | ---------------------------------------------------------- |
 | Knoten (Inhalt und `actions`) / UI-Daten | 32 / 3072 Bytes UTF-8                                      |
 | Titel / Text / Text einer Schaltfläche   | 40 / 160 / 48 Zeichen                                      |
+| Breiteste Schaltfläche (`w`)             | 440 px                                                     |
+| Wochentag im Kalender                    | 3 Zeichen                                                  |
 | Zeitleiste                               | 1500 Minuten, 288 Abschnitte, 7 Marken, 5 Legendeneinträge |
 | `state`                                  | 4096 Bytes als JSON                                        |
 | Tipps                                    | 40 pro 10 s und Reader; weitere werden ignoriert           |

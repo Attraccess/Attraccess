@@ -34,6 +34,8 @@ export interface TransitionGuards {
   notCheckedIn?: boolean;
   startedBy?: Date;
   endedBy?: Date;
+  /** The version the caller saw; left out, any version will do. */
+  changeCount?: number | null;
 }
 
 /**
@@ -64,8 +66,8 @@ export class ReservationStore {
     ) as Promise<ReservationRow[]>;
   }
 
-  async findById(id: number, scope?: PluginTransactionScope): Promise<ReservationRow | null> {
-    return (await this.reservations.get(id, { scope })) as ReservationRow | null;
+  async findById(id: number): Promise<ReservationRow | null> {
+    return (await this.reservations.get(id)) as ReservationRow | null;
   }
 
   /** Confirmed bookings of the resource that end after `from` and start before `to` (hook hot path). */
@@ -263,6 +265,7 @@ export class ReservationStore {
         ...(options.notCheckedIn ? { checkedInAt: null } : {}),
         ...(options.startedBy ? { startTime: { lte: options.startedBy } } : {}),
         ...(options.endedBy ? { endTime: { lte: options.endedBy } } : {}),
+        ...(options.changeCount == null ? {} : { changeCount: options.changeCount }),
       },
       changes,
     );

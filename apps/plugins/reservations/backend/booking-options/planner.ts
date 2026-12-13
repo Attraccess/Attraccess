@@ -1,11 +1,11 @@
 import type { BookingTimes } from '../reservations/rules';
-import { PAST_TOLERANCE_MS, buffersFor, isShortening } from '../reservations/rules';
+import { buffersFor, earliestStart, isShortening } from '../reservations/rules';
 import type { ResourceSettings } from '../settings/settings.model';
 import { WEEKDAYS, bookableIntervals, hasRestrictions, parseHm } from '../time/bookable-hours';
 import { type LocalDate, addLocalDays, localDateOf, localMinutesOfDay, wallClockToDate, weekdayOf } from '../time/zone';
 import type { Occupant } from '../reservations/occupancy';
 import { durationBounds } from './durations';
-import { type Span, containing, merge, overlapsAny, takenSpans } from './intervals';
+import { type Span, isContained, merge, overlapsAny, takenSpans } from './intervals';
 
 const MINUTE_MS = 60_000;
 const DAY_MS = 86_400_000;
@@ -28,12 +28,18 @@ export interface PlannerData {
   to: Date;
   /** The booking that is being changed. */
   old?: BookingTimes & { running: boolean };
+  /** What is chosen has to be approved by a manager, see `checkBookingRules`. */
+  needsDecision?: boolean;
 }
 
 export interface DayBounds {
   start: Date;
   end: Date;
 }
+
+/** The last local day on which a booking may start. */
+export const lastBookableDay = (settings: Pick<ResourceSettings, 'maxAdvanceDays'>, now: Date, timeZone: string) =>
+  localDateOf(new Date(now.getTime() + settings.maxAdvanceDays * DAY_MS), timeZone);
 
 /** Whether the opening hours leave the whole weekday out. */
 export function isClosedOn(settings: Pick<ResourceSettings, 'bookableHours'>, day: LocalDate): boolean {
@@ -76,13 +82,15 @@ export class Planner {
       : null;
     const nowMs = now.getTime();
     this.earliest =
-      settings.minLeadMinutes > 0 ? nowMs + settings.minLeadMinutes * MINUTE_MS : nowMs - PAST_TOLERANCE_MS;
+      settings.minLeadMinutes > 0
+        ? nowMs + settings.minLeadMinutes * MINUTE_MS
+        : earliestStart(now, data.needsDecision ?? false);
     this.latest = nowMs + settings.maxAdvanceDays * DAY_MS;
   }
 
   /** The last local day on which a booking may start. */
   get lastDay(): LocalDate {
-    return localDateOf(new Date(this.latest), this.data.timeZone);
+    return lastBookableDay(this.data.settings, this.data.now, this.data.timeZone);
   }
 
   /** Whether a booking (or the changed one) may take [start, start + minutes). */
@@ -116,8 +124,8 @@ export class Planner {
   private withinHours(start: Date, minutes: number): boolean {
     if (!this.hours) return true;
     const { span, shortening } = this.spanFor(start, minutes);
-    // Ranges that touch stay separate (see `bookableIntervals`), so they are searched one by one.
-    return shortening || this.hours.some((range) => containing([range], span) !== undefined);
+    // Ranges that touch stay separate (see `bookableIntervals`): no booking spans two of them.
+    return shortening || isContained(this.hours, span);
   }
 
   /** Every start on the day's time grid that the opening hours allow for this duration, booked or not. */

@@ -395,4 +395,39 @@ describe('BookingOptionsService', () => {
       }
     }
   });
+
+  it('offers no booking across two opening times that touch, and both up to the seam', async () => {
+    const tue = [
+      { start: '08:00', end: '12:00' },
+      { start: '12:00', end: '16:00' },
+    ];
+    await h.enable(1, { bookableHours: { tue }, timeStepMinutes: 60, minDurationMinutes: 60 });
+    const starts = async (minutes: number) => (await dayPlan('2026-06-02', minutes)).starts.map(clock);
+    expect(await starts(60)).toEqual(['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00']);
+    expect(await starts(120)).toEqual(['08:00', '09:00', '10:00', '12:00', '13:00', '14:00']);
+    expect(await codeOf(book(alice, '2026-06-02T11:00', '2026-06-02T13:00'))).not.toBe('ok');
+  });
+
+  it('offers the opening time after one that ends in the hour the clock skips', async () => {
+    h.setNow('2027-03-26T09:00:00Z');
+    const sun = [
+      { start: '00:00', end: '02:30' },
+      { start: '03:00', end: '08:00' },
+    ];
+    await h.enable(1, { bookableHours: { sun } });
+    expect((await dayPlan('2027-03-28')).starts.map(clock)).toContain('03:00');
+    const startTime = new Date('2027-03-28T01:00:00Z');
+    const endTime = new Date('2027-03-28T02:00:00Z');
+    expect(await codeOf(h.reservations.create(alice, { resourceId: 1, startTime, endTime }))).toBe('ok');
+  });
+
+  it('offers and accepts the minute that has just begun only when nobody has to approve it', async () => {
+    h.setNow(new Date(local('2026-06-01T11:00').getTime() + 30_000));
+    expect((await dayPlan('2026-06-01')).starts.map(clock)[0]).toBe('11:00');
+    await h.enable(1, { approvalRequired: true });
+    expect((await dayPlan('2026-06-01')).starts.map(clock)[0]).not.toBe('11:00');
+    expect(await codeOf(book(alice, '2026-06-01T11:00', '2026-06-01T12:00'))).toBe('IN_THE_PAST');
+    await h.enable(1, { approvalRequired: false });
+    expect(await codeOf(book(alice, '2026-06-01T11:00', '2026-06-01T12:00'))).toBe('ok');
+  });
 });

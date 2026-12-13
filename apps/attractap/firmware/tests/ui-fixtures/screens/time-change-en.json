@@ -92,21 +92,15 @@
             },
             {
               "kind": "selected",
-              "label": "You"
+              "label": "New"
             },
             {
               "kind": "previous",
               "label": "Current"
             }
           ],
-          "selected": [
-            450,
-            540
-          ],
-          "previous": [
-            360,
-            420
-          ]
+          "selected": [450, 540],
+          "previous": [360, 420]
         },
         {
           "t": "row",

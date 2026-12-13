@@ -5,7 +5,7 @@ import { ReservationError } from './errors';
 
 const MINUTE_MS = 60_000;
 /** Tolerance for client clocks running slightly behind: a start up to this far in the past is still "now". */
-export const PAST_TOLERANCE_MS = MINUTE_MS;
+const PAST_TOLERANCE_MS = MINUTE_MS;
 
 export interface BlockedSpan {
   start: Date;
@@ -63,6 +63,10 @@ export function buffersFor(
   };
 }
 
+/** The earliest start (epoch ms) without a lead time. */
+export const earliestStart = (now: Date, needsDecision: boolean): number =>
+  needsDecision ? now.getTime() + 1 : now.getTime() - PAST_TOLERANCE_MS;
+
 /**
  * Pure per-booking rule check (everything that needs no other bookings): range, past, step grid,
  * duration, advance, lead time and bookable hours. Returns the first violated rule as an error.
@@ -76,13 +80,15 @@ export function checkBookingRules(args: {
   end: Date;
   now: Date;
   old?: BookingTimes;
+  /** A manager has to approve it first, which is only possible before it starts. */
+  needsDecision?: boolean;
 }): ReservationError | null {
-  const { settings, timeZone, start, end, now, old } = args;
+  const { settings, timeZone, start, end, now, old, needsDecision = false } = args;
   const keepsStart = old?.startTime.getTime() === start.getTime();
   if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end.getTime() <= start.getTime()) {
     return new ReservationError('INVALID_RANGE', 'The end must be after the start');
   }
-  if (!keepsStart && start.getTime() < now.getTime() - PAST_TOLERANCE_MS) {
+  if (!keepsStart && start.getTime() < earliestStart(now, needsDecision)) {
     return new ReservationError('IN_THE_PAST', 'The booking starts in the past');
   }
   const step = settings.timeStepMinutes;

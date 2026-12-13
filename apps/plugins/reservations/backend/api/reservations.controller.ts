@@ -6,7 +6,7 @@ import { PendingDecisionService } from '../hooks/pending-decision.service';
 import { BOOKING_CONFLICT_CODES, STATE_CONFLICT_CODES, ReservationError } from '../reservations/errors';
 import { ReservationQueryService } from '../reservations/reservation-query.service';
 import { ReservationService } from '../reservations/reservation.service';
-import { CreateReservationBody, DecisionBody, ReasonBody } from './dto.request';
+import { CreateReservationBody, SeenBody, SeenReasonBody } from './dto.request';
 import { AvailabilityDto, ManagedReservationListDto, ManagerAccessDto, ReservationDto } from './dto.response';
 import { withNearestFree } from './nearest-free';
 import { validated } from './pipes';
@@ -181,27 +181,33 @@ export class ReservationsController {
   @HttpCode(200)
   @ApiOperation({ summary: 'Cancel a pending or upcoming booking (holder, or a manager with a reason)' })
   @ApiParam(RESERVATION_ID)
-  @ApiBody({ type: ReasonBody, required: false })
+  @ApiBody({ type: SeenReasonBody, required: false })
   @ApiOkResponse({ type: ReservationDto })
-  @ApiReservationErrors({ notFound: true, conflict: ['NOT_CANCELLABLE', 'ALREADY_STARTED'] })
+  @ApiReservationErrors({ notFound: true, conflict: ['NOT_CANCELLABLE', 'ALREADY_STARTED', 'CHANGED_MEANWHILE'] })
   async cancel(
     @Param('id', ParseIntPipe) id: number,
-    @Body(validated(ReasonBody)) body: ReasonBody | undefined,
+    @Body(validated(SeenReasonBody)) body: SeenReasonBody | undefined,
     @Req() request: AuthenticatedRequest,
   ): Promise<ReservationDto> {
     const actor = principalOf(request);
-    return (await this.queries.present(actor, [await this.reservations.cancel(actor, id, body?.reason)]))[0];
+    const cancelled = await this.reservations.cancel(actor, id, body?.reason, body?.changeCount);
+    return (await this.queries.present(actor, [cancelled]))[0];
   }
 
   @Post(':id/end-early')
   @HttpCode(200)
   @ApiOperation({ summary: 'End a running booking now and free the rest (holder or manager)' })
   @ApiParam(RESERVATION_ID)
+  @ApiBody({ type: SeenBody, required: false })
   @ApiOkResponse({ type: ReservationDto })
-  @ApiReservationErrors({ notFound: true, conflict: ['NOT_ACTIVE'] })
-  async endEarly(@Param('id', ParseIntPipe) id: number, @Req() request: AuthenticatedRequest): Promise<ReservationDto> {
+  @ApiReservationErrors({ notFound: true, conflict: ['NOT_ACTIVE', 'CHANGED_MEANWHILE'] })
+  async endEarly(
+    @Param('id', ParseIntPipe) id: number,
+    @Body(validated(SeenBody)) body: SeenBody | undefined,
+    @Req() request: AuthenticatedRequest,
+  ): Promise<ReservationDto> {
     const actor = principalOf(request);
-    const ended = await this.reservations.endEarly(actor, id);
+    const ended = await this.reservations.endEarly(actor, id, body?.changeCount);
     this.pendingDecisions.clear(ended.userId, ended.resourceId);
     return (await this.queries.present(actor, [ended]))[0];
   }
@@ -223,12 +229,12 @@ export class ReservationsController {
   @HttpCode(200)
   @ApiOperation({ summary: 'Approve a pending booking (manager)' })
   @ApiParam(RESERVATION_ID)
-  @ApiBody({ type: DecisionBody, required: false })
+  @ApiBody({ type: SeenReasonBody, required: false })
   @ApiOkResponse({ type: ReservationDto })
   @ApiReservationErrors({ notFound: true, forbidden: true, conflict: STATE_CONFLICT_CODES })
   async approve(
     @Param('id', ParseIntPipe) id: number,
-    @Body(validated(DecisionBody)) body: DecisionBody | undefined,
+    @Body(validated(SeenReasonBody)) body: SeenReasonBody | undefined,
     @Req() request: AuthenticatedRequest,
   ): Promise<ReservationDto> {
     const actor = principalOf(request);
@@ -239,12 +245,12 @@ export class ReservationsController {
   @HttpCode(200)
   @ApiOperation({ summary: 'Reject a pending booking (manager)' })
   @ApiParam(RESERVATION_ID)
-  @ApiBody({ type: DecisionBody, required: false })
+  @ApiBody({ type: SeenReasonBody, required: false })
   @ApiOkResponse({ type: ReservationDto })
   @ApiReservationErrors({ notFound: true, forbidden: true, conflict: STATE_CONFLICT_CODES })
   async reject(
     @Param('id', ParseIntPipe) id: number,
-    @Body(validated(DecisionBody)) body: DecisionBody | undefined,
+    @Body(validated(SeenReasonBody)) body: SeenReasonBody | undefined,
     @Req() request: AuthenticatedRequest,
   ): Promise<ReservationDto> {
     const actor = principalOf(request);

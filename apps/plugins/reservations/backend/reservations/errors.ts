@@ -68,3 +68,9 @@ export class ReservationError extends HttpException {
     super({ code, message, ...extra }, STATUS_BY_CODE[code] ?? HttpStatus.CONFLICT);
   }
 }
+
+/** Conflicts about the time itself, where another time helps. */
+const TAKEN_CODES: readonly ReservationErrorCode[] = ['OVERLAP', 'OWN_OVERLAP', 'MAINTENANCE'];
+
+export const isTaken = (error: unknown): error is ReservationError =>
+  error instanceof ReservationError && TAKEN_CODES.includes(error.code);

@@ -39,6 +39,13 @@ export interface Decision {
   changeCount?: number;
 }
 
+/** Refuses an action on a booking that was changed since the caller saw it (`changeCount`). */
+export function assertSeen(reservation: ReservationRow, changeCount: number | null | undefined): void {
+  if (changeCount != null && changeCount !== reservation.changeCount) {
+    throw new ReservationError('CHANGED_MEANWHILE', 'The booking was changed; please look at it again');
+  }
+}
+
 export function cleanText(value: string | null | undefined): string | null {
   // Control characters (PostgreSQL refuses NUL) never belong in a note; tabs and line breaks stay.
   // eslint-disable-next-line no-control-regex
@@ -146,7 +153,14 @@ export class ReservationService implements OnModuleDestroy {
       }
       const now = this.clock();
       const timeZone = await this.globalSettings.getTimezone();
-      const violation = checkBookingRules({ settings, timeZone, start: input.startTime, end: input.endTime, now });
+      const violation = checkBookingRules({
+        settings,
+        timeZone,
+        start: input.startTime,
+        end: input.endTime,
+        now,
+        needsDecision: settings.approvalRequired,
+      });
       if (violation) throw violation;
       const span = blockedSpan({
         startTime: input.startTime,
@@ -229,8 +243,15 @@ export class ReservationService implements OnModuleDestroy {
     return { reservation, isHolder, isManager };
   }
 
-  async cancel(actor: ReservationActor, id: number, reason?: string | null): Promise<ReservationRow> {
+  /** With `changeCount` (the version the caller saw) a booking changed since is refused, also by a concurrent change. */
+  async cancel(
+    actor: ReservationActor,
+    id: number,
+    reason?: string | null,
+    changeCount?: number | null,
+  ): Promise<ReservationRow> {
     const { reservation, isHolder, isManager } = await this.getForActor(actor, id);
+    assertSeen(reservation, changeCount);
     const now = this.clock();
     const live = reservation.status === 'pending' || reservation.status === 'confirmed';
     if (!live || reservation.endTime.getTime() <= now.getTime()) {
@@ -240,11 +261,13 @@ export class ReservationService implements OnModuleDestroy {
       throw new ReservationError('ALREADY_STARTED', 'The reservation is running; end it early instead');
     }
     const cleaned = cleanText(reason);
-    const changed = await this.store.transition(id, [reservation.status], {
-      status: 'cancelled',
-      cancelledBy: actor.userId,
-      cancelReason: cleaned,
-    });
+    const changed = await this.store.transition(
+      id,
+      [reservation.status],
+      { status: 'cancelled', cancelledBy: actor.userId, cancelReason: cleaned },
+      { changeCount },
+    );
+    if (!changed) assertSeen(await this.load(id), changeCount);
     if (!changed) throw new ReservationError('NOT_CANCELLABLE', 'This reservation can no longer be cancelled');
     await this.changeRequests.close({ reservationId: id }, 'cancelled');
     const updated = await this.load(id);
@@ -266,20 +289,23 @@ export class ReservationService implements OnModuleDestroy {
     return updated;
   }
 
-  /** Ends an active booking now (endTime = now) and frees the slot. Holder or manager. */
-  async endEarly(actor: ReservationActor, id: number): Promise<ReservationRow> {
+  /** Ends an active booking now (endTime = now) and frees the slot. Holder or manager; `changeCount` as in `cancel`. */
+  async endEarly(actor: ReservationActor, id: number, changeCount?: number | null): Promise<ReservationRow> {
     const { reservation, isHolder, isManager } = await this.getForActor(actor, id);
+    assertSeen(reservation, changeCount);
     const now = this.clock();
     const active =
       reservation.status === 'confirmed' &&
       reservation.startTime.getTime() <= now.getTime() &&
       now.getTime() < reservation.endTime.getTime();
     if (!active) throw new ReservationError('NOT_ACTIVE', 'Only a running reservation can be ended early');
-    const changed = await this.store.transition(id, ['confirmed'], {
-      status: 'completed',
-      endTime: now,
-      endedEarlyAt: now,
-    });
+    const changed = await this.store.transition(
+      id,
+      ['confirmed'],
+      { status: 'completed', endTime: now, endedEarlyAt: now },
+      { changeCount },
+    );
+    if (!changed) assertSeen(await this.load(id), changeCount);
     if (!changed) throw new ReservationError('NOT_ACTIVE', 'Only a running reservation can be ended early');
     await this.changeRequests.close({ reservationId: id }, 'cancelled');
     const updated = await this.load(id);
@@ -346,9 +372,7 @@ export class ReservationService implements OnModuleDestroy {
     if (reservation.startTime.getTime() <= this.clock().getTime()) {
       throw new ReservationError('ALREADY_STARTED', 'The reservation already started and can no longer be decided');
     }
-    if (changeCount !== undefined && changeCount !== reservation.changeCount) {
-      throw new ReservationError('CHANGED_MEANWHILE', 'The booking request was changed; please look at it again');
-    }
+    assertSeen(reservation, changeCount);
     const cleaned = cleanText(reason);
     const decision = { status: target, decidedBy: actor.userId, decisionReason: cleaned, decidedAt: this.clock() };
     // Also refuses a request whose times the holder changed since it was read.

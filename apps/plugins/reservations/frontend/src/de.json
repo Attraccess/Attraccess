@@ -141,7 +141,6 @@
     "end": "Ende",
     "suggestion": {
       "next": "Nächster freier Termin",
-      "nextOn": "Nächster freier Termin, {{day}}",
       "laterToday": "Heute später",
       "tomorrow": "Morgen, {{day}}"
     },
@@ -175,8 +174,9 @@
       "maintenance": "Wartung",
       "unavailable": "Nicht buchbar",
       "own": "Deine Buchung",
-      "selected": "Ausgewählt",
-      "currentTime": "Bisherige Zeit"
+      "selected": "Du",
+      "currentTime": "Bisher",
+      "newTime": "Neu"
     },
     "justTaken": "{{time}} wurde gerade vergeben.",
     "endTaken": "Die Zeit bis {{time}} wurde gerade vergeben.",
@@ -221,8 +221,14 @@
       "noteSaved": {
         "title": "Notiz gespeichert",
         "body": "Die Zeit der Buchung bleibt {{current}}."
+      },
+      "withdrawn": {
+        "title": "Änderung zurückgezogen",
+        "body": "Deine Buchung bleibt {{current}}."
       }
-    }
+    },
+    "holderRequested": "Die buchende Person hat eine neue Zeit angefragt: {{range}}. Speicherst du hier eine andere Zeit, ersetzt sie diese Anfrage.",
+    "foreign": "Das ist die Buchung einer anderen Person."
   },
   "checkIn": {
     "required": "Einchecken durch Starten der Ressource: ab {{early}} Min. vor Beginn bis {{grace}} Min. nach Beginn. Ohne Check-in wird die Buchung freigegeben.",

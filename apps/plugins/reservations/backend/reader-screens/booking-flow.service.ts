@@ -8,10 +8,10 @@ import {
   supportsReaderScreens,
 } from '@attraccess/plugins-backend-sdk';
 import { Inject, Injectable } from '@nestjs/common';
-import { isTaken } from '../api/nearest-free';
 import type { DayPlan, PlannedDayQuery } from '../booking-options/day-plan';
 import { BookingOptionsService } from '../booking-options/booking-options.service';
 import { durationBounds } from '../booking-options/durations';
+import { lastBookableDay } from '../booking-options/planner';
 import { Clock, RESERVATION_CLOCK } from '../constants';
 import { VisibilityService } from '../ical/visibility.service';
 import { formatTime } from '../notifications/format';
@@ -19,16 +19,18 @@ import { AccessService } from '../reservations/access.service';
 import { ReservationChangeService } from '../reservations/change.service';
 import { ChangeRequestStore } from '../reservations/change-request.store';
 import { DirectoryService } from '../reservations/directory.service';
-import { ReservationError, type ReservationErrorCode } from '../reservations/errors';
+import { ReservationError, type ReservationErrorCode, isTaken } from '../reservations/errors';
 import { ReservationQueryService } from '../reservations/reservation-query.service';
 import { ReservationService } from '../reservations/reservation.service';
 import { ReservationStore } from '../reservations/reservation.store';
 import { isRunning } from '../reservations/running';
 import { GlobalSettingsService } from '../settings/global-settings.service';
 import { ResourceSettingsService } from '../settings/resource-settings.service';
+import type { ResourceSettings } from '../settings/settings.model';
 import { compareLocalDates, localDateOf, localMinutesOfDay } from '../time/zone';
 import { actionsSlot } from './actions-slot';
 import {
+  type ConfirmKind,
   LIST_PAGE,
   type Outcome,
   type OwnBooking,
@@ -109,9 +111,14 @@ export class BookingFlowService {
   async getActions(reader: ReaderUiContext): Promise<ReaderSlotContribution | null> {
     const { userId, resourceId } = reader;
     if (userId === undefined || !supportsReaderScreens(reader.capabilities)) return null;
+    await this.settings.whenReady();
     const ctx = await this.contextFor({ userId, resourceId, language: reader.language });
     const [mayReserve, bookings] = await Promise.all([this.mayReserve(ctx), this.ownBookings(ctx)]);
     return actionsSlot(ctx, mayReserve, bookings);
+  }
+
+  refresh(resourceId: number): void {
+    this.reservations.invalidateViews(resourceId, { startBlocked: false });
   }
 
   async onAction(action: ReaderUiActionContext): Promise<ReaderUiActionResult> {
@@ -150,6 +157,7 @@ export class BookingFlowService {
         return this.onBooking(tap);
       case 'cancel':
       case 'end':
+      case 'withdraw':
         return this.onConfirm(tap, screen);
       case 'result':
         return tap.actionId === 'change' ? this.openChange(tap.ctx, { booking: tap.state.booking }) : CLOSE;
@@ -227,32 +235,30 @@ export class BookingFlowService {
     return offset > 0 ? this.openList(ctx, offset - LIST_PAGE) : CLOSE;
   }
 
-  private async onBooking({ ctx, state, actionId, value }: Tap): Promise<Answer> {
+  private async onBooking({ ctx, state, actionId }: Tap): Promise<Answer> {
     switch (actionId) {
       case 'change':
         return this.openChange(ctx, state);
       case 'cancel':
       case 'end':
-        return confirmScreen(ctx, state, (await this.ownBooking(ctx, state.booking)).booking, actionId);
       case 'withdraw':
-        await this.ownBooking(ctx, state.booking);
-        await this.changes.withdraw(ctx.actor, state.booking ?? 0, value);
-        return this.openBooking(ctx, state);
+        return confirmScreen(ctx, state, await this.ownBooking(ctx, state.booking), actionId);
       default:
         return this.openList(ctx, state.list ?? 0);
     }
   }
 
-  private async onConfirm({ ctx, state, actionId }: Tap, kind: 'cancel' | 'end'): Promise<Answer> {
+  private async onConfirm({ ctx, state, actionId }: Tap, kind: ConfirmKind): Promise<Answer> {
     if (actionId !== 'confirm') return this.openBooking(ctx, state);
     const { booking } = await this.ownBooking(ctx, state.booking);
-    if (booking.changeCount !== state.seen) {
-      throw new ReservationError('CHANGED_MEANWHILE', 'The booking was changed; please look at it again');
+    if (kind === 'withdraw') {
+      await this.changes.withdraw(ctx.actor, booking.id, state.change);
+      return this.openBooking(ctx, state);
     }
     const cancelled = kind === 'cancel';
     const closed = cancelled
-      ? await this.reservations.cancel(ctx.actor, booking.id)
-      : await this.reservations.endEarly(ctx.actor, booking.id);
+      ? await this.reservations.cancel(ctx.actor, booking.id, null, state.seen)
+      : await this.reservations.endEarly(ctx.actor, booking.id, state.seen);
     return resultScreen(ctx, { booking: closed, request: null }, cancelled ? 'cancelled' : 'ended', NO_CHECK_IN);
   }
 
@@ -306,7 +312,7 @@ export class BookingFlowService {
   private async openMonths(ctx: FlowContext, state: FlowState): Promise<Answer> {
     const { now, timeZone } = ctx.clock;
     const { maxAdvanceDays } = await this.settings.get(ctx.resourceId);
-    const lastDay = localDateOf(plusMinutes(now, maxAdvanceDays * 1440), timeZone);
+    const lastDay = lastBookableDay({ maxAdvanceDays }, now, timeZone);
     return monthsScreen(ctx, state, { today: localDateOf(now, timeZone), lastDay });
   }
 
@@ -316,12 +322,13 @@ export class BookingFlowService {
   }
 
   private async openBooking(ctx: FlowContext, state: FlowState): Promise<Answer> {
-    const [own, settings, mayReserve] = await Promise.all([
+    const [own, settings, visible] = await Promise.all([
       this.ownBooking(ctx, state.booking),
       this.settings.get(ctx.resourceId),
-      this.mayReserve(ctx),
+      this.visibility.canSee(ctx.actor, ctx.resourceId),
     ]);
-    return bookingScreen(ctx, state, own, settings, mayReserve);
+    // Without the right to book the time can still be shortened, see `changedBooking`.
+    return bookingScreen(ctx, state, own, settings, settings.enabled && visible);
   }
 
   // ------------------------------------------------------------- choosing
@@ -447,16 +454,18 @@ export class BookingFlowService {
     };
   }
 
-  private async canBook({ actor, resourceId }: FlowContext) {
-    const settings = await this.settings.get(resourceId);
+  private async canBook({ actor, resourceId }: FlowContext, known?: ResourceSettings) {
+    const settings = known ?? (await this.settings.get(resourceId));
     return this.queries.canBook(actor, resourceId, settings, await this.access.isManager(actor, resourceId));
   }
 
   /** Reserve stays when only the limit is in the way: the next screen explains it. */
   private async mayReserve(ctx: FlowContext): Promise<boolean> {
-    const { enabled } = await this.settings.get(ctx.resourceId);
-    if (!enabled || !(await this.visibility.canSee(ctx.actor, ctx.resourceId))) return false;
-    const { allowed, reason } = await this.canBook(ctx);
+    // Asked for every resource of a reader on every sync: the cache answers for those without reservations.
+    if (!this.settings.getCachedSettings(ctx.resourceId).enabled) return false;
+    const settings = await this.settings.get(ctx.resourceId);
+    if (!settings.enabled || !(await this.visibility.canSee(ctx.actor, ctx.resourceId))) return false;
+    const { allowed, reason } = await this.canBook(ctx, settings);
     return allowed || reason === 'USER_BOOKING_LIMIT';
   }
 
@@ -477,12 +486,18 @@ export class BookingFlowService {
   }
 
   private async changedBooking(ctx: FlowContext, id: number): Promise<ChangedBooking> {
-    const [{ booking }, settings] = await Promise.all([this.ownBooking(ctx, id), this.settings.get(ctx.resourceId)]);
+    const [{ booking, request }, settings, { allowed, reason }] = await Promise.all([
+      this.ownBooking(ctx, id),
+      this.settings.get(ctx.resourceId),
+      this.canBook(ctx),
+    ]);
     return {
       startTime: booking.startTime,
       endTime: booking.endTime,
       running: isRunning(booking, ctx.clock.now),
       needsApproval: settings.approvalRequired && booking.status === 'confirmed',
+      requested: request,
+      onlyShorter: !allowed && reason !== 'USER_BOOKING_LIMIT',
     };
   }
 }

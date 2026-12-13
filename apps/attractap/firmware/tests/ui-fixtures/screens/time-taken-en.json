@@ -93,10 +93,7 @@
               "label": "You"
             }
           ],
-          "selected": [
-            660,
-            720
-          ]
+          "selected": [660, 720]
         },
         {
           "t": "row",
@@ -201,7 +198,7 @@
       {
         "t": "button",
         "id": "reserve",
-        "text": "Reserve",
+        "text": "Reserve 19:00",
         "grow": 2
       }
     ]

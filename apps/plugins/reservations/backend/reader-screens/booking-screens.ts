@@ -2,6 +2,7 @@ import type { ReaderUiNode, ReaderUiScreen } from '@attraccess/plugins-backend-s
 import { formatTime } from '../notifications/format';
 import type { ResourceSettings } from '../settings/settings.model';
 import type { ChangeRequestRow } from '../storage/change-request-table';
+import { checkInDeadline, isRunning } from '../reservations/running';
 import type { ReservationRow } from '../storage/reservation-table';
 import { localDateOf } from '../time/zone';
 import { type FlowContext, nameWithin } from './flow-context';
@@ -29,10 +30,9 @@ const bookingDay = (booking: ReservationRow, { clock }: FlowContext) =>
   dayText(localDateOf(booking.startTime, clock.timeZone), clock);
 
 /** The end of the check-in time of a booking, or null when none is needed (anymore). */
-function checkInDeadline(booking: ReservationRow, settings: CheckInSettings, now: Date): Date | null {
+function openCheckIn(booking: ReservationRow, settings: CheckInSettings, now: Date): Date | null {
   if (!settings.checkInEnabled || booking.checkedInAt || booking.status !== 'confirmed') return null;
-  const grace = plusMinutes(booking.startTime, settings.checkInGraceMinutes);
-  const deadline = grace < booking.endTime ? grace : booking.endTime;
+  const deadline = checkInDeadline(booking, settings.checkInGraceMinutes);
   return deadline > now ? deadline : null;
 }
 
@@ -54,7 +54,7 @@ export function bookingScreen(
       : { t: 'badge', text: underway ? t.running(clock) : t.confirmed(clock), tone: underway ? 'primary' : 'success' };
   const hint = hintOf(ctx, booking, settings);
   const body: ReaderUiNode[] = [
-    line(nameWithin(ctx, 40), { style: 'small' }),
+    line(t.bookedPlace(nameWithin(ctx, 40), ctx.isDoor, clock), { style: 'small' }),
     line(timeRange(booking.startTime, booking.endTime, clock), { style: 'display' }),
     line(`${bookingDay(booking, ctx)} (${durationText(minutes, clock)})`, { style: 'large' }),
     badge,
@@ -65,15 +65,19 @@ export function bookingScreen(
     body.push(line(hint, { style: 'small' }));
   }
   body.push({ t: 'spacer', fill: true });
-  // Moving needs the right to book and the rules of the resource; cancelling always works.
-  if (mayChange) body.push(primary('change', underway ? t.changeEnd(clock) : t.changeTime(clock)));
+  // Free times are only shown of a resource the person sees, with reservations on; cancelling always works.
+  // After an early check-in the start is fixed too, although the booking has not begun.
+  if (mayChange) {
+    const endOnly = isRunning(booking, clock.now);
+    body.push(primary('change', endOnly ? t.changeEnd(clock) : t.changeTime(clock)));
+  }
   const stop = underway ? button('end', t.endNow(clock)) : button('cancel', t.cancelBooking(clock));
   return {
     key: 'booking',
     title: t.bookingTitle(clock),
     back: state.list === undefined ? 'close' : 'action',
     body: column(body),
-    actions: request ? [button('withdraw', t.withdraw(clock), { value: request.id }), stop] : [stop],
+    actions: request ? [button('withdraw', t.withdraw(clock)), stop] : [stop],
     state: { booking: booking.id, list: state.list } satisfies FlowState,
   };
 }
@@ -81,41 +85,56 @@ export function bookingScreen(
 function hintOf({ clock }: FlowContext, booking: ReservationRow, settings: CheckInSettings): string | null {
   if (booking.status === 'pending') return t.managerDecides(clock);
   if (booking.checkedInAt) return t.checkedInAt(formatTime(booking.checkedInAt, clock), clock);
-  const deadline = checkInDeadline(booking, settings, clock.now);
+  const deadline = openCheckIn(booking, settings, clock.now);
   if (!deadline) return null;
   const from = plusMinutes(booking.startTime, -settings.earlyCheckInMinutes);
   return t.checkInFrom(formatTime(from, clock), formatTime(deadline, clock), clock);
 }
 
-/** The question before a booking is cancelled or its rest is given away. */
+export type ConfirmKind = 'cancel' | 'end' | 'withdraw';
+
+const QUESTIONS = {
+  cancel: { title: t.cancelTitle, keep: t.keepBooking, confirm: t.confirmCancel },
+  end: { title: t.endTitle, keep: t.keepBooking, confirm: t.confirmEnd },
+  withdraw: { title: t.withdrawTitle, keep: t.keepRequest, confirm: t.withdraw },
+} as const;
+
+/** The question before a booking is cancelled, its rest is given away or a change request is taken back. */
 export function confirmScreen(
   ctx: FlowContext,
   state: FlowState,
-  booking: ReservationRow,
-  kind: 'cancel' | 'end',
+  { booking, request }: OwnBooking,
+  kind: ConfirmKind,
 ): ReaderUiScreen {
   const { clock } = ctx;
-  const cancel = kind === 'cancel';
-  const day = bookingDay(booking, ctx);
+  const { title, keep, confirm } = QUESTIONS[kind];
+  const { startTime, endTime } = (kind === 'withdraw' && request) || booking;
+  const body = {
+    cancel: t.cancelBody,
+    end: t.endBody,
+    withdraw: () => t.withdrawBody(fullRange(booking.startTime, booking.endTime, clock), clock),
+  }[kind];
   return {
     key: kind,
-    title: cancel ? t.cancelTitle(clock) : t.endTitle(clock),
+    title: title(clock),
     back: 'action',
     body: column(
       [
         panel('primary', [
-          line(timeRange(booking.startTime, booking.endTime, clock), { style: 'large' }),
-          line(`${day}, ${nameWithin(ctx, 60)}`),
+          line(timeRange(startTime, endTime, clock), { style: 'large' }),
+          line(`${dayText(localDateOf(startTime, clock.timeZone), clock)}, ${nameWithin(ctx, 60)}`),
         ]),
-        line(cancel ? t.cancelBody(clock) : t.endBody(clock)),
+        line(body(clock)),
       ],
       16,
     ),
-    actions: [
-      button('keep', t.keepBooking(clock)),
-      button('confirm', cancel ? t.confirmCancel(clock) : t.confirmEnd(clock), { variant: 'danger' }),
-    ],
-    state: { booking: booking.id, seen: booking.changeCount, list: state.list } satisfies FlowState,
+    actions: [button('keep', keep(clock)), button('confirm', confirm(clock), { variant: 'danger' })],
+    state: {
+      booking: booking.id,
+      seen: booking.changeCount,
+      change: request?.id,
+      list: state.list,
+    } satisfies FlowState,
   };
 }
 
@@ -168,7 +187,7 @@ function resultHint(ctx: FlowContext, { booking, request }: OwnBooking, settings
   const { clock } = ctx;
   if (request) return t.oldTimeStays(fullRange(booking.startTime, booking.endTime, clock), clock);
   if (booking.status === 'pending') return t.managerDecides(clock);
-  const deadline = checkInDeadline(booking, settings, clock.now);
+  const deadline = openCheckIn(booking, settings, clock.now);
   return deadline && t.startBy(formatTime(deadline, clock), clock);
 }
 

@@ -13,7 +13,7 @@ import { ReservationAudit, auditSubjectOf, changeTimes } from './audit';
 import { ChangeRequestStore } from './change-request.store';
 import { ReservationError } from './errors';
 import type { ReservationNotifier, TimeSpan } from './notifier';
-import { ReservationService, cleanText } from './reservation.service';
+import { ReservationService, assertSeen, cleanText } from './reservation.service';
 import { ReservationStore } from './reservation.store';
 import { blockedSpan, buffersFor, checkBookingRules, isShortening } from './rules';
 import { isRunning } from './running';
@@ -87,19 +87,28 @@ export class ReservationChangeService {
       const before = await this.reservations.load(id);
       const now = this.clock();
       assertStillOpen(before, now);
-      if (input.changeCount != null && input.changeCount !== before.changeCount) {
-        throw new ReservationError('CHANGED_MEANWHILE', 'The booking was changed; please look at it again');
-      }
+      assertSeen(before, input.changeCount);
       const asked = requestedTimes(before, input);
       const note = input.note === undefined ? before.note : cleanText(input.note);
       if (asked && !sameTimes(before, asked)) {
         await this.applyTimes(actor, { before, asked, note, isHolder, now });
       } else {
         if (asked) await this.keepCurrentTime(actor, before, now, isHolder);
-        if (note !== before.note) await this.store.transition(id, [before.status], { note });
+        if (note !== before.note) await this.changeNote(actor, before, note, isHolder);
       }
       return this.reservations.load(id);
     });
+  }
+
+  /** The note alone: nobody is notified, but the audit log tells who changed it (never the text). */
+  private async changeNote(
+    actor: ReservationActor,
+    before: ReservationRow,
+    note: string | null,
+    isHolder: boolean,
+  ): Promise<void> {
+    if (!(await this.store.transition(before.id, [before.status], { note }))) return;
+    await this.record('changed', actor, before, { noteChanged: true, byManager: !isHolder });
   }
 
   /** Choosing the current time again takes the holder's open request back; by a manager it is a refusal. */
@@ -126,8 +135,13 @@ export class ReservationChangeService {
       throw new ReservationError('RESERVATIONS_DISABLED', 'Reservations are disabled for this resource');
     }
     if (isHolder && !shortening) await this.assertMayBook(actor, settings);
-    const target = await this.checkedTarget(before, asked, settings, now);
     const needsApproval = settings.approvalRequired && isHolder && before.status === 'confirmed' && !shortening;
+    if (needsApproval && (await this.isAskedAlready(before, asked, now))) {
+      if (note !== before.note) await this.changeNote(actor, before, note, isHolder);
+      return;
+    }
+    const needsDecision = needsApproval || before.status === 'pending';
+    const target = await this.checkedTarget(before, asked, settings, now, needsDecision);
     const byManager = !isHolder && before.status === 'confirmed';
     const request = await this.context.persistence.transaction(async (scope) => {
       if (!shortening) await this.assertFree(scope, before, target, now);
@@ -140,8 +154,15 @@ export class ReservationChangeService {
       await this.write(before, { ...movedFields(before, target, now), ...decided, note }, scope);
       return null;
     });
-    if (request) await this.announceRequest(actor, before, request);
-    else await this.announceChange(actor, before, isHolder);
+    const noteChanged = note !== before.note;
+    if (request) await this.announceRequest(actor, before, request, noteChanged);
+    else await this.announceChange(actor, before, isHolder, noteChanged);
+  }
+
+  /** The same time once more leaves the open request as it is: the managers have been asked. */
+  private async isAskedAlready(booking: ReservationRow, asked: TimeSpan, now: Date): Promise<boolean> {
+    const open = await this.requests.findOpen(booking.id, now);
+    return open !== null && sameTimes(open, asked);
   }
 
   /** Moving and extending need the same rights as booking; a manager never needs them for someone else's booking. */
@@ -158,6 +179,7 @@ export class ReservationChangeService {
     asked: TimeSpan,
     settings: ResourceSettings,
     now: Date,
+    needsDecision: boolean,
   ): Promise<Target> {
     const { startTime, endTime } = asked;
     if (isRunning(before, now)) {
@@ -169,7 +191,8 @@ export class ReservationChangeService {
       }
     }
     const timeZone = await this.globalSettings.getTimezone();
-    const violation = checkBookingRules({ settings, timeZone, start: startTime, end: endTime, now, old: before });
+    const times = { start: startTime, end: endTime, now, old: before };
+    const violation = checkBookingRules({ settings, timeZone, ...times, needsDecision });
     if (violation) throw violation;
     const target = { startTime, endTime, ...buffersFor(settings, before, startTime, endTime) };
     if (!isShortening(before, startTime, endTime)) {
@@ -198,16 +221,22 @@ export class ReservationChangeService {
     actor: ReservationActor,
     before: ReservationRow,
     request: ChangeRequestRow,
+    noteChanged: boolean,
   ): Promise<void> {
     const booking = await this.reservations.load(before.id);
-    await this.record('change_requested', actor, booking, { ...changeTimes(request) });
+    await this.record('change_requested', actor, booking, { ...changeTimes(request), noteChanged });
     this.reservations.notices.send('onChangeRequested', () => this.notifier.onChangeRequested(booking, request));
     this.reservations.invalidateViews(booking.resourceId, { startBlocked: false });
   }
 
-  private async announceChange(actor: ReservationActor, before: ReservationRow, byHolder: boolean): Promise<void> {
+  private async announceChange(
+    actor: ReservationActor,
+    before: ReservationRow,
+    byHolder: boolean,
+    noteChanged: boolean,
+  ): Promise<void> {
     const booking = await this.reservations.load(before.id);
-    await this.record('changed', actor, booking, { ...timesOf(before, booking), byManager: !byHolder });
+    await this.record('changed', actor, booking, { ...timesOf(before, booking), byManager: !byHolder, noteChanged });
     this.notifyChanged(booking, before, { byHolder });
     // The managers see a request that still waits for them again, with its new time.
     if (booking.status === 'pending' && byHolder) {

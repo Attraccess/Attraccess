@@ -49,6 +49,8 @@ const changeDetails = {
   oldEnd: utcTime,
   newStart: utcTime,
   newEnd: utcTime,
+  /** Whether the note changed too; its text never goes to the log. */
+  noteChanged: { type: 'boolean' },
 } as const;
 
 const reservationAction = (action: ReservationAuditAction) => ({

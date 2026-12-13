@@ -43,6 +43,11 @@ export class CreateReservationBody {
   note?: string;
 }
 
+const SEEN = {
+  type: Number,
+  description: '`changeCount` of the booking the caller looked at: answers CHANGED_MEANWHILE when it was changed since',
+} as const;
+
 export class ReasonBody {
   @ApiPropertyOptional({ type: String, maxLength: 500 })
   @IsOptional()
@@ -51,13 +56,18 @@ export class ReasonBody {
   reason?: string;
 }
 
-/** A manager's answer to a booking request. */
-export class DecisionBody extends ReasonBody {
-  @ApiPropertyOptional({
-    type: Number,
-    description:
-      '`changeCount` of the request the manager looked at: answers CHANGED_MEANWHILE when it was changed since',
-  })
+/** Says which version of the booking the caller looked at. */
+export class SeenBody {
+  @ApiPropertyOptional(SEEN)
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  changeCount?: number;
+}
+
+/** A cancellation, or a manager's answer to a booking request. */
+export class SeenReasonBody extends ReasonBody {
+  @ApiPropertyOptional(SEEN)
   @IsOptional()
   @IsInt()
   @Min(0)

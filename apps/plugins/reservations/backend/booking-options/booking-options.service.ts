@@ -17,7 +17,7 @@ import type { ReservationRow } from '../storage/reservation-table';
 import { type LocalDate, addLocalDays, compareLocalDates, localDateOf } from '../time/zone';
 import { type DayPlan, type PlannedDayQuery, planDay } from './day-plan';
 import { defaultDuration, durationBounds, durationPresets, nearestDuration } from './durations';
-import { type DayMark, Planner, closest, dayBounds } from './planner';
+import { type DayMark, Planner, closest, dayBounds, lastBookableDay } from './planner';
 import { SuggestionCollector, type Suggestion, preselected } from './suggestions';
 
 const DAY_MS = 86_400_000;
@@ -262,6 +262,7 @@ export class BookingOptionsService {
       from,
       to,
       old: old && { ...timesOf(old), running: isRunning(old, now) },
+      needsDecision: needsDecision(subject),
     });
   }
 }
@@ -273,8 +274,11 @@ const timesOf = ({ startTime, endTime, bufferBeforeMinutes, bufferAfterMinutes }
   bufferAfterMinutes,
 });
 
-const lastDayOf = ({ now, settings, timeZone }: Subject): LocalDate =>
-  localDateOf(new Date(now.getTime() + settings.maxAdvanceDays * DAY_MS), timeZone);
+const lastDayOf = ({ now, settings, timeZone }: Subject): LocalDate => lastBookableDay(settings, now, timeZone);
+
+/** Whether a manager decides on what is booked or changed here (`ReservationService.create`, `ReservationChangeService`). */
+const needsDecision = ({ old, settings, isHolder }: Subject): boolean =>
+  old?.status === 'pending' || (settings.approvalRequired && isHolder);
 
 function endDayOf(subject: Subject, query: PlannedDayQuery): LocalDate {
   const { old, settings, timeZone } = subject;

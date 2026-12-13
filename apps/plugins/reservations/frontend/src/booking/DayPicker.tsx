@@ -76,6 +76,7 @@ export function DayPicker(props: Readonly<Props>) {
             {picksMonth ? (
               <MonthPicker
                 month={month}
+                chosen={monthOf(value)}
                 today={today}
                 lastDay={lastDay}
                 timezone={timezone}

@@ -30,8 +30,8 @@ Maschine nutzt.
 | `GET /manage/access`                                                  | Ob Sie irgendeine Ressource verwalten.                                                                          |
 | `GET /:id`                                                            | Eine Buchung (Buchende oder Verwaltende).                                                                       |
 | `PATCH /:id`                                                          | Zeit oder Notiz ändern (Buchende oder Verwaltende; `startTime` sowie `endTime` oder `durationMinutes`, `note`). |
-| `POST /:id/cancel`                                                    | Stornieren (Body: optionaler `reason`, für Verwaltende).                                                        |
-| `POST /:id/end-early`                                                 | Eine laufende Buchung jetzt beenden.                                                                            |
+| `POST /:id/cancel`                                                    | Stornieren (optional `reason`, für Verwaltende, und `changeCount`).                                             |
+| `POST /:id/end-early`                                                 | Eine laufende Buchung jetzt beenden (optional `changeCount`).                                                   |
 | `POST /:id/keep`                                                      | Die Buchung behalten (nur Buchende).                                                                            |
 | `POST /:id/approve`, `POST /:id/reject`                               | Ausstehende Buchung entscheiden (Verwaltende, optional `reason` und `changeCount`).                             |
 | `POST /:id/change/approve`, `POST /:id/change/reject`                 | Eine gewünschte neue Zeit entscheiden (Verwaltende, optional `reason` und `changeId`).                          |
@@ -81,7 +81,8 @@ curl -X PATCH https://your-attraccess-instance/api/reservations/42 \
 
 Damit Sie nur über das entscheiden, was Sie gesehen haben, senden Sie bei `approve` und `reject` den `changeCount` der
 Buchung mit, bei `change/approve` und `change/reject` die ID aus `change` als `changeId`. Auch eine Änderung (`PATCH`)
-nimmt `changeCount` an. Hat sich seitdem etwas geändert, lautet die Antwort `CHANGED_MEANWHILE`.
+nimmt `changeCount` an. Hat sich seitdem etwas geändert, lautet die Antwort `CHANGED_MEANWHILE`. Auch `cancel` und `end-early`
+nehmen `changeCount` an.
 
 ## Fehlercodes
 

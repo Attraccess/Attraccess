@@ -72,7 +72,6 @@ export interface ReaderUiTimelineNode {
 }
 
 export type ReaderUiScreenOnlyNode = ReaderUiCalendarNode | ReaderUiTimelineNode;
-export const READER_UI_SCREEN_COMPONENTS = ['calendar', 'timeline'] as const;
 
 export const READER_UI_SCREEN_LIMITS = {
   /** Nodes of `body` plus the `actions`. */
@@ -81,6 +80,9 @@ export const READER_UI_SCREEN_LIMITS = {
   maxTitleChars: 40,
   maxTextChars: 160,
   maxButtonChars: 48,
+  /** Widest `w` of a button: the content width of the screen. */
+  maxButtonWidth: 440,
+  maxWeekdayChars: 3,
   maxTickChars: 8,
   maxTimelineCells: 288,
   maxTimelineMinutes: 1500,
@@ -157,8 +159,7 @@ export interface ReaderUiActionContext {
 
 /** `screen` shows or replaces the plugin's screen; `close` returns to the resource page, with an optional notice. */
 export type ReaderUiActionResult =
-  | { screen: ReaderUiScreen }
-  | { close: true; notice?: { text: string; tone?: ReaderUiTone } };
+  { screen: ReaderUiScreen } | { close: true; notice?: { text: string; tone?: ReaderUiTone } };
 
 /** Whether the reader can show plugin screens and buttons. Older firmware and readers without a screen cannot. */
 export function supportsReaderScreens(capabilities: ReaderUiCapabilities | null): boolean {

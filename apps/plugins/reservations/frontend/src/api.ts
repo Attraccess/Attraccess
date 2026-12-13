@@ -185,10 +185,10 @@ export type ReservationAction =
 
 type Actionable = Pick<Reservation, 'id' | 'changeCount' | 'change'>;
 
-/** Path and body per action. Decisions say which version was looked at, so a newer one is never decided unseen. */
+/** Path and body per action. They say which version was looked at, so a newer one is never decided or ended unseen. */
 const ACTIONS: Record<ReservationAction, { path: string; body?: (on: Actionable, reason?: string) => unknown }> = {
-  cancel: { path: 'cancel', body: (_, reason) => ({ reason }) },
-  'end-early': { path: 'end-early' },
+  cancel: { path: 'cancel', body: (on, reason) => ({ reason, changeCount: on.changeCount }) },
+  'end-early': { path: 'end-early', body: (on) => ({ changeCount: on.changeCount }) },
   keep: { path: 'keep' },
   approve: { path: 'approve', body: (on, reason) => ({ reason, changeCount: on.changeCount }) },
   reject: { path: 'reject', body: (on, reason) => ({ reason, changeCount: on.changeCount }) },

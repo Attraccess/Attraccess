@@ -11,7 +11,6 @@ import { ID_RE, Reject, checkEnum, checkInt, compact, sanitizeUiText } from './r
 type NodeRecord = Record<string, unknown>;
 
 const LIMITS = READER_UI_SCREEN_LIMITS;
-const MAX_WEEKDAY_CHARS = 3;
 const CELL_CODES = Object.values(READER_UI_TIMELINE_CELLS);
 
 const record = (value: unknown): NodeRecord => {
@@ -61,7 +60,7 @@ export function calendarNode(n: NodeRecord): ReaderUiCalendarNode {
     days,
     today: checkInt(n['today'], 1, days.length),
     selected: checkInt(n['selected'], 1, days.length),
-    weekdays: weekdays.map((day) => label(day, MAX_WEEKDAY_CHARS)),
+    weekdays: weekdays.map((day) => label(day, LIMITS.maxWeekdayChars)),
     legend: { mostly: text('mostly'), some: text('some'), today: text('today'), unavailable: text('unavailable') },
   });
 }

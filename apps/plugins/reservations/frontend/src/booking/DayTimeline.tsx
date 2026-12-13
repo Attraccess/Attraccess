@@ -103,7 +103,7 @@ export function DayTimeline({ day, timezone, span, current, onPick }: Readonly<P
           </span>
         ))}
       </div>
-      <TimelineLegend kinds={kinds} showsCurrent={Boolean(currentPlace)} />
+      <TimelineLegend kinds={kinds} showsCurrent={Boolean(currentPlace)} changing={current !== undefined} />
     </div>
   );
 }

@@ -32,7 +32,7 @@ const STATUS: Record<ReservationAction, 'info' | 'warning' | 'error'> = {
   reject: 'warning',
   'reject-change': 'warning',
   'withdraw-change': 'warning',
-  'end-early': 'warning',
+  'end-early': 'error',
   cancel: 'error',
 };
 
@@ -100,7 +100,9 @@ export function useReservationActions(
           onPress: () => pending && mutation.mutate(pending),
           isPending: mutation.isPending,
         }}
-        closeLabel={t(pending?.action === 'cancel' ? 'actions.cancel.back' : 'common.back')}
+        closeLabel={t(
+          pending?.action === 'cancel' || pending?.action === 'end-early' ? 'actions.cancel.back' : 'common.back',
+        )}
         data-cy="reservations-action-dialog"
       >
         {pending && (

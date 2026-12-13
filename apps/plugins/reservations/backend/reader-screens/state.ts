@@ -25,6 +25,8 @@ export interface FlowState {
   booking?: number;
   /** `changeCount` of that booking as it was shown, so a change made elsewhere is never overwritten or cancelled unseen. */
   seen?: number;
+  /** The change request the question is about. */
+  change?: number;
   /** Set when the booking was opened from the list: the list's first entry. */
   list?: number;
 }

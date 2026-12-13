@@ -76,21 +76,31 @@ describe('booking at a reader', () => {
       await h.settings.update(1, { enabled: false });
       expect(await buttonsOf(reader())).toEqual(own);
       expect(await buttonsOf(reader(BOB))).toEqual([]);
-      // The booking can still be cancelled, but not moved.
+      // While switched off the booking can still be cancelled, but not moved.
       const r = await reader().tapPage('booking', (await live())[0].id);
       expect(r.buttons().map((b) => b.id)).toEqual(['cancel']);
     });
 
-    it('offers to cancel but not to move a booking once the right to book is gone', async () => {
+    it('only shortens or cancels a booking once the right to book is gone', async () => {
       const { id } = await book(ALICE, '2026-06-02T14:00', '2026-06-02T15:00');
       await h.enable(1, { whoCanBook: 'can-start' });
-      expect((await reader().tapPage('booking', id)).buttons().map((b) => b.id)).toEqual(['cancel']);
+      const r = await reader().tapPage('booking', id);
+      expect(r.buttons().map((b) => b.id)).toEqual(['change', 'cancel']);
+      await r.tap('change');
+      await r.send('bar', 16 * 60);
+      expect(r.buttons().find((b) => b.id === 'save')?.disabled).toBe(true);
+      await r.back();
+      await r.tap('change');
+      await r.tap('duration', 45);
+      await r.tap('save');
+      expect(r.texts()[0]).toBe('New time saved');
+      expect(await times()).toEqual(['06-02T12:00 45']);
     });
 
     it('shortens a long name visibly', async () => {
       jest.spyOn(h.directory, 'getResource').mockResolvedValue({ id: 1, name: 'M'.repeat(80), isDoor: false });
       const { id } = await book(ALICE, '2026-06-02T14:00', '2026-06-02T15:00');
-      expect((await reader().tapPage('booking', id)).texts()[0]).toBe(`${'M'.repeat(37)}...`);
+      expect((await reader().tapPage('booking', id)).texts()[0]).toBe(`Machine: ${'M'.repeat(37)}...`);
     });
 
     it('promises no check-in for a door', async () => {
@@ -410,7 +420,7 @@ describe('booking at a reader', () => {
       const { id } = await book(ALICE, '2026-06-02T14:00', '2026-06-02T15:00');
       const r = await reader().tapPage('booking', id);
       expect(r.texts()).toEqual([
-        'Resource 1',
+        'Machine: Resource 1',
         '14:00-15:00',
         'Tue 2 Jun (1 h)',
         'Confirmed',
@@ -463,6 +473,8 @@ describe('booking at a reader', () => {
       const again = await reader().tapPage('booking', id);
       expect(again.texts()).toContain('New time waiting for approval: Tue 2 Jun, 16:00-17:00');
       await again.tap('withdraw');
+      expect(await h.changeRequests.findOpen(id, h.clock())).not.toBeNull();
+      await again.tap('confirm');
       expect(again.texts()).toContain('Confirmed');
       expect(await h.changeRequests.findOpen(id, h.clock())).toBeNull();
     });

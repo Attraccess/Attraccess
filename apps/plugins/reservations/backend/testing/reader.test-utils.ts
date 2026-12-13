@@ -2,6 +2,7 @@ import {
   READER_UI_BACK_ACTION,
   READER_UI_CAPABILITIES_NONE,
   READER_UI_LIMITS,
+  READER_UI_RESERVED_STATUS_STRINGS,
   READER_UI_SCREEN_LIMITS,
   READER_UI_SLOT_NODE_BUDGET,
   type ReaderUiActionResult,
@@ -22,6 +23,10 @@ export const SCREEN_READER: ReaderUiCapabilities = {
 const childrenOf = (node: ReaderUiNode): ReaderUiNode[] => (node.t === 'col' || node.t === 'row' ? (node.c ?? []) : []);
 export const flatten = (node: ReaderUiNode): ReaderUiNode[] => [node, ...childrenOf(node).flatMap(flatten)];
 
+/** Like the host's `isCoreStatusString`: only the host may show the state of the machine. */
+const isCoreStatus = (text: string) =>
+  READER_UI_RESERVED_STATUS_STRINGS.includes(text.toLowerCase().replace(/^[^\p{L}]+|[^\p{L}]+$/gu, ''));
+
 /** The envelope the host adds around a screen (ids, revision, session, resource). */
 const ENVELOPE_BYTES = 320;
 
@@ -36,6 +41,7 @@ export function expectHostAccepts(nodes: ReaderUiNode[], maxNodes: number): void
     if (node.t === 'text' || node.t === 'badge') {
       expect(node.text).toMatch(/^[\x20-\x7e\xa0-\xff]+$/);
       expect(node.text.length).toBeLessThanOrEqual(READER_UI_SCREEN_LIMITS.maxTextChars);
+      expect([node.text, isCoreStatus(node.text)]).toEqual([node.text, false]);
     }
     if (node.t === 'button') {
       expect(node.id).toMatch(READER_UI_LIMITS.idPattern);

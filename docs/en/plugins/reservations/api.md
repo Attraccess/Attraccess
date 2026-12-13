@@ -30,8 +30,8 @@ machine.
 | `GET /manage/access`                                                  | Whether you manage any resource.                                                                          |
 | `GET /:id`                                                            | One booking (holder or manager).                                                                          |
 | `PATCH /:id`                                                          | Change the time or the note (holder or manager; `startTime`, and `endTime` or `durationMinutes`, `note`). |
-| `POST /:id/cancel`                                                    | Cancel (body: optional `reason`, used by managers).                                                       |
-| `POST /:id/end-early`                                                 | End a running booking now.                                                                                |
+| `POST /:id/cancel`                                                    | Cancel (optional `reason`, used by managers, and `changeCount`).                                          |
+| `POST /:id/end-early`                                                 | End a running booking now (optional `changeCount`).                                                       |
 | `POST /:id/keep`                                                      | Keep the booking (holder only).                                                                           |
 | `POST /:id/approve`, `POST /:id/reject`                               | Decide a pending booking (managers, optional `reason` and `changeCount`).                                 |
 | `POST /:id/change/approve`, `POST /:id/change/reject`                 | Decide a requested new time (managers, optional `reason` and `changeId`).                                 |
@@ -78,7 +78,7 @@ curl -X PATCH https://your-attraccess-instance/api/reservations/42 \
 
 To decide only on what you have seen, send the `changeCount` of the booking with `approve` and `reject`, and the id of
 `change` as `changeId` with `change/approve` and `change/reject`. A change (`PATCH`) takes `changeCount` too. If
-something changed since, the answer is `CHANGED_MEANWHILE`.
+something changed since, the answer is `CHANGED_MEANWHILE`. `cancel` and `end-early` take `changeCount` as well.
 
 ## Error codes
 

@@ -40,6 +40,10 @@ export const screenTexts = {
     'A manager has to approve the new time.',
     'Eine verwaltende Person muss die neue Zeit genehmigen.',
   ),
+  onlyShorter: text(
+    'You are not allowed to book here any more. You can only shorten this booking.',
+    'Du darfst hier nicht mehr buchen. Du kannst diese Buchung nur noch verkürzen.',
+  ),
   justTaken: (time: string, next: string | null, c: ReaderClock) =>
     next === null
       ? pick(
@@ -76,6 +80,7 @@ export const screenTexts = {
   legendMaintenance: text('Maintenance', 'Wartung'),
   legendOwn: text('Your booking', 'Deine Buchung'),
   legendSelected: text('You', 'Du'),
+  legendNewTime: text('New', 'Neu'),
   legendPrevious: text('Current', 'Bisher'),
 
   pickDay: (duration: string, c: ReaderClock) =>
@@ -87,6 +92,10 @@ export const screenTexts = {
     c.lang === 'de' ? ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'] : ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'],
   pickMonth: text('Pick a month', 'Monat wählen'),
   bookableUntil: (day: string, c: ReaderClock) => pick(c.lang, `You can book until ${day}`, `Buchbar bis ${day}`),
+
+  /** What the booking is for. Never the bare name: the host keeps words like "Maintenance" for the machine's state. */
+  bookedPlace: (name: string, door: boolean, c: ReaderClock) =>
+    `${door ? pick(c.lang, 'Door', 'Tür') : pick(c.lang, 'Machine', 'Maschine')}: ${name}`,
 
   bookingTitle: text('Your booking', 'Deine Buchung'),
   changeTime: text('Change time', 'Zeit ändern'),
@@ -122,6 +131,14 @@ export const screenTexts = {
     'Die restliche Zeit wird für alle frei. Das lässt sich nicht rückgängig machen.',
   ),
   confirmEnd: text('End now', 'Jetzt beenden'),
+  withdrawTitle: text('Withdraw the change?', 'Änderung zurückziehen?'),
+  withdrawBody: (range: string, c: ReaderClock) =>
+    pick(
+      c.lang,
+      `The requested time becomes free. Your booking stays ${range}.`,
+      `Die angefragte Zeit wird frei. Deine Buchung bleibt ${range}.`,
+    ),
+  keepRequest: text('Keep request', 'Anfrage behalten'),
 
   reserved: text('Reserved for you', 'Für dich reserviert'),
   newTimeSaved: text('New time saved', 'Neue Zeit gespeichert'),
@@ -150,12 +167,12 @@ export const screenTexts = {
     door
       ? pick(
           c.lang,
-          'That is the most for this door. Cancel or change one to make room.',
+          'That is the most for this door. Cancel one to make room, or change one.',
           'Mehr sind für diese Tür nicht möglich. Storniere oder ändere eine davon.',
         )
       : pick(
           c.lang,
-          'That is the most for this machine. Cancel or change one to make room.',
+          'That is the most for this machine. Cancel one to make room, or change one.',
           'Mehr sind für diese Maschine nicht möglich. Storniere oder ändere eine davon.',
         ),
   more: text('More bookings', 'Weitere Buchungen'),

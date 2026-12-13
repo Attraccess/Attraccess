@@ -34,7 +34,7 @@
     "sun": "Sunday"
   },
   "status": {
-    "pending": "Pending approval",
+    "pending": "Waiting for approval",
     "confirmed": "Confirmed",
     "rejected": "Rejected",
     "cancelled": "Cancelled",
@@ -109,7 +109,7 @@
     "dayBarLabel": "Booked times of the day",
     "free": "No bookings",
     "reserved": "Reserved",
-    "reservedPending": "Reserved (pending approval)",
+    "reservedPending": "Reserved (waiting for approval)",
     "slotsBooked": "{{booked}} of {{total}} slots reserved",
     "yours": "Your booking",
     "maintenance": "Maintenance",
@@ -141,7 +141,6 @@
     "end": "End",
     "suggestion": {
       "next": "Next free",
-      "nextOn": "Next free, {{day}}",
       "laterToday": "Later today",
       "tomorrow": "Tomorrow, {{day}}"
     },
@@ -175,8 +174,9 @@
       "maintenance": "Maintenance",
       "unavailable": "Not bookable",
       "own": "Your booking",
-      "selected": "Selected",
-      "currentTime": "Current time"
+      "selected": "You",
+      "currentTime": "Current",
+      "newTime": "New"
     },
     "justTaken": "{{time}} was just taken.",
     "endTaken": "The time until {{time}} was just taken.",
@@ -187,7 +187,7 @@
       "one": "You already have {{count}} booking",
       "many": "You already have {{count}} bookings"
     },
-    "limitBody": "That is the most for this resource. Cancel or change one to make room.",
+    "limitBody": "That is the most for this resource. Cancel one to make room, or change one.",
     "submitAt": "Reserve {{time}}",
     "requestSubmitAt": "Request {{time}}"
   },
@@ -221,8 +221,14 @@
       "noteSaved": {
         "title": "Note saved",
         "body": "The time of the booking stays {{current}}."
+      },
+      "withdrawn": {
+        "title": "Change withdrawn",
+        "body": "Your booking stays {{current}}."
       }
-    }
+    },
+    "holderRequested": "The holder asked for a new time: {{range}}. If you save another time here, it replaces that request.",
+    "foreign": "This is somebody else's booking."
   },
   "checkIn": {
     "required": "Check in by starting the resource: from {{early}} min before the start until {{grace}} min after it. Without check-in the booking is released.",

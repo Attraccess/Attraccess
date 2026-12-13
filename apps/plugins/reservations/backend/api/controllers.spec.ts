@@ -99,7 +99,7 @@ describe('controllers', () => {
     expect((await reservations.listMine(request(10))).map((r) => r.id)).toEqual([created.id]);
     expect(await reservations.keep(created.id, request(10))).toMatchObject({ id: created.id });
     h.setNow('2026-06-02T08:30:00Z');
-    expect(await reservations.endEarly(created.id, request(10))).toMatchObject({ status: 'completed' });
+    expect(await reservations.endEarly(created.id, undefined, request(10))).toMatchObject({ status: 'completed' });
     expect((await reservations.listManaged(request(99))).items).toHaveLength(1);
   });
 

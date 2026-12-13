@@ -9,16 +9,18 @@ import { TodayInFill } from './TodayInFill';
 const TODAY_RING = 'rv:ring-2 rv:ring-accent rv:ring-inset';
 
 interface Props {
-  /** The month the calendar shows, `YYYY-MM`. */
+  /** The month the calendar shows, `YYYY-MM`: the year to start with. */
   month: string;
+  /** The month of the chosen day, `YYYY-MM`. */
+  chosen: string;
   today: string;
   lastDay: string;
   timezone: string;
   onSelect: (month: string) => void;
 }
 
-/** Jumps to any month that can be booked. The shown month is filled, the current one has a ring. */
-export function MonthPicker({ month, today, lastDay, timezone, onSelect }: Readonly<Props>) {
+/** Jumps to any month that can be booked. The month of the chosen day is filled, the current one has a ring. */
+export function MonthPicker({ month, chosen, today, lastDay, timezone, onSelect }: Readonly<Props>) {
   const { t } = useReservationsTranslations();
   const format = useFormatters(timezone);
   const [year, setYear] = useState(Number(month.slice(0, 4)));
@@ -44,17 +46,17 @@ export function MonthPicker({ month, today, lastDay, timezone, onSelect }: Reado
           <Button
             key={entry}
             size="sm"
-            variant={entry === month ? 'primary' : 'tertiary'}
+            variant={entry === chosen ? 'primary' : 'tertiary'}
             className={`rv:w-full ${entry === first ? TODAY_RING : ''}`}
             aria-label={formatMonth(entry, format.locale)}
             aria-current={entry === first ? 'date' : undefined}
-            aria-pressed={entry === month}
+            aria-pressed={entry === chosen}
             autoFocus={entry === month}
             isDisabled={entry < first || entry > last}
             onPress={() => onSelect(entry)}
           >
             {formatMonthShort(entry, format.locale)}
-            {entry === first && entry === month && <TodayInFill />}
+            {entry === first && entry === chosen && <TodayInFill />}
           </Button>
         ))}
       </div>

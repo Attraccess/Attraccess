@@ -359,7 +359,7 @@ describe('UiScreenService', () => {
     ['the reader shows no plugin content', (t) => (t.toggles.readerEnabled = false)],
     ['the reader is suspended after crashes', (t) => (t.alerts.suspended = true)],
     ['the resource left the reader', (t) => (t.socket.state.uiSlots.resourceIds = [])],
-  ])('closes the screen and takes the buttons away when %s', async (_name, change) => {
+  ])('closes the screen when %s', async (_name, change) => {
     const t = await setup();
     await t.reserve();
     change(t);

@@ -71,15 +71,15 @@ and doors work as described above.
 
 The sidebar entry **My reservations** lists your upcoming and past bookings with their status. Statuses:
 
-| Status           | Meaning                                                                                                   |
-| ---------------- | --------------------------------------------------------------------------------------------------------- |
-| Pending approval | Waiting for a manager's decision. The slot is taken for other bookings, but nobody is kept from starting. |
-| Confirmed        | Approved or booked without approval. Blocks the slot.                                                     |
-| Rejected         | A manager declined the booking.                                                                           |
-| Cancelled        | Cancelled by you or by a manager.                                                                         |
-| Expired          | Still pending when its start time passed.                                                                 |
-| No show          | Nobody checked in before the end of the grace period.                                                     |
-| Completed        | The booking is over (or was ended early).                                                                 |
+| Status               | Meaning                                                                                                   |
+| -------------------- | --------------------------------------------------------------------------------------------------------- |
+| Waiting for approval | Waiting for a manager's decision. The slot is taken for other bookings, but nobody is kept from starting. |
+| Confirmed            | Approved or booked without approval. Blocks the slot.                                                     |
+| Rejected             | A manager declined the booking.                                                                           |
+| Cancelled            | Cancelled by you or by a manager.                                                                         |
+| Expired              | Still pending when its start time passed.                                                                 |
+| No show              | Nobody checked in before the end of the grace period.                                                     |
+| Completed            | The booking is over (or was ended early).                                                                 |
 
 You can [change](#changing-a-booking) and cancel pending and upcoming bookings there, end a running booking early and follow the link to your
 [calendar feeds](#calendar-feeds-ical).
@@ -100,7 +100,8 @@ find it on **Manage reservations**, too. At an Attractap Touch reader, tap the b
 - The new time follows the rules of a new booking. A new start also means a new check-in and new reminders.
 - Of a **running** booking only the end can change. You can shorten it, or extend it as long as the time after it is
   free.
-- On the web you can also change the note.
+- If you may no longer book the resource, you can still shorten or cancel a booking you have.
+- On the web you can also change the note. Nobody is notified about that.
 
 **If the resource requires approval**, moving or extending a confirmed booking needs approval, too. Until a manager
 decides, you keep the old time, and the requested time is held for you as well. Both count as one booking. You can ask
@@ -108,7 +109,8 @@ for another time, which replaces the request, or choose **Withdraw change**. If 
 decides before the earlier of the two start times (for a running booking: before it ends), the booking stays as it was and you are told. Shortening never needs
 approval, and a booking that is itself still pending simply moves.
 
-**Managers** can change other people's bookings. That applies at once, without approval, and the holder is notified.
+**Managers** can change other people's bookings. That applies at once, without approval, and the holder is notified
+about a new time. A change of the note alone is recorded in the [audit log](settings/audit-log.md) without a notice.
 
 ## Approval
 

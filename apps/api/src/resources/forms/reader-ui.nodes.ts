@@ -26,7 +26,6 @@ interface WalkState {
 type NodeRecord = Record<string, unknown>;
 type NodeBuilder = (n: NodeRecord, tone: ReaderUiTone | undefined, depth: number, state: WalkState) => ReaderUiWireNode;
 
-const MAX_BUTTON_WIDTH = 440;
 const optionalBool = (value: unknown): boolean | undefined => (typeof value === 'boolean' ? value : undefined);
 const onScreen = (state: WalkState) => state.surface === 'screen';
 
@@ -90,7 +89,7 @@ const buildButton: NodeBuilder = (n, _tone, _depth, state) => {
     selected: optionalBool(n['selected']),
     current: optionalBool(n['current']),
     disabled: optionalBool(n['disabled']),
-    w: checkInt(n['w'], 1, MAX_BUTTON_WIDTH),
+    w: checkInt(n['w'], 1, READER_UI_SCREEN_LIMITS.maxButtonWidth),
     grow: checkInt(n['grow'], 1, 100),
   }) as ReaderUiWireNode;
 };

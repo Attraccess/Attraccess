@@ -108,7 +108,8 @@ Ressourcenseite auf die Buchung.
   neu.
 - Bei einer **laufenden** Buchung lässt sich nur das Ende ändern. Sie können sie verkürzen oder verlängern, solange die
   Zeit danach frei ist.
-- Im Web können Sie auch die Notiz ändern.
+- Dürfen Sie eine Ressource nicht mehr buchen, können Sie eine vorhandene Buchung weiter verkürzen oder stornieren.
+- Im Web können Sie auch die Notiz ändern. Darüber wird niemand benachrichtigt.
 
 **Verlangt die Ressource eine Genehmigung**, braucht sie auch das Verschieben oder Verlängern einer bestätigten Buchung.
 Bis eine verwaltende Person entscheidet, behalten Sie die alte Zeit, und die gewünschte wird ebenfalls für Sie
@@ -118,7 +119,8 @@ Anfänge (bei einer laufenden Buchung vor ihrem Ende), bleibt die Buchung, wie s
 die selbst noch aussteht, wird einfach verschoben.
 
 **Verwaltende** können die Buchungen anderer ändern. Das gilt sofort, ohne Genehmigung, und die buchende Person wird
-benachrichtigt.
+über die neue Zeit benachrichtigt. Eine Änderung nur der Notiz steht ohne Benachrichtigung im
+[Audit-Log](settings/audit-log.md).
 
 ## Genehmigung
 

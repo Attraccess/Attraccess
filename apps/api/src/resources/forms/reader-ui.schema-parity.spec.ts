@@ -150,6 +150,8 @@ describe('ui_schema.hpp parity with the SDK', () => {
       expect(limit('MAX_SCREEN_TITLE_CHARS')).toBe(READER_UI_SCREEN_LIMITS.maxTitleChars);
       expect(limit('MAX_SCREEN_TEXT_CHARS')).toBe(READER_UI_SCREEN_LIMITS.maxTextChars);
       expect(limit('MAX_SCREEN_BUTTON_CHARS')).toBe(READER_UI_SCREEN_LIMITS.maxButtonChars);
+      expect(constant('MAX_BUTTON_WIDTH', screenRecord)).toBe(READER_UI_SCREEN_LIMITS.maxButtonWidth);
+      expect(limit('MAX_WEEKDAY_CHARS')).toBe(READER_UI_SCREEN_LIMITS.maxWeekdayChars);
       expect(limit('MAX_TICK_CHARS')).toBe(READER_UI_SCREEN_LIMITS.maxTickChars);
       expect(limit('MAX_TIMELINE_CELLS')).toBe(READER_UI_SCREEN_LIMITS.maxTimelineCells);
       expect(limit('MAX_TIMELINE_MINUTES')).toBe(READER_UI_SCREEN_LIMITS.maxTimelineMinutes);
