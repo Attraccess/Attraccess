@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { headingIds, proseLines } from './lib/docs-markdown.mjs';
 
 // Checks internal links in docs/<lang>/ the way the docs site (docsify 4.13.1, hash routing, relativePath off)
 // resolves them. Not handled, because the docs do not use them: setext headings, headings inside blockquotes or
@@ -17,81 +18,6 @@ function markdownFiles(dir) {
     if (entry.isDirectory()) return markdownFiles(full);
     return entry.name.endsWith('.md') ? [full] : [];
   });
-}
-
-/** Lines outside fenced code blocks, with their 1-based numbers. A fence closes only with its own bare marker. */
-function proseLines(text) {
-  let fence = null;
-  const lines = [];
-  text.split('\n').forEach((line, index) => {
-    const marker = line.match(/^\s*(`{3,}|~{3,})/)?.[1];
-    if (fence) {
-      const bare = /^\s*(`{3,}|~{3,})\s*$/.test(line);
-      if (bare && marker[0] === fence[0] && marker.length >= fence.length) fence = null;
-    } else if (marker) {
-      fence = marker;
-    } else {
-      lines.push({ line, number: index + 1 });
-    }
-  });
-  return lines;
-}
-
-const escapeHtml = (text) =>
-  text
-    .replace(/&(?!#?\w+;)/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-
-/** Rough marked inline rendering of a heading: escaped text, markup turned into tags. */
-function headingHtml(heading) {
-  const parts = heading.split(/(`[^`]*`)/);
-  return parts
-    .map((part) => {
-      if (/^`[^`]*`$/.test(part)) return `<code>${escapeHtml(part.slice(1, -1))}</code>`;
-      return escapeHtml(part.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1'))
-        .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-        .replace(/(^|\W)__(.+?)__(?!\w)/g, '$1<strong>$2</strong>')
-        .replace(/\*(.+?)\*/g, '<em>$1</em>')
-        .replace(/(^|\W)_(.+?)_(?!\w)/g, '$1<em>$2</em>');
-    })
-    .join('');
-}
-
-/** docsify 4.13.1 slugify: lowercases A-Z only, strips tags and ASCII punctuation, "_" before a leading digit. */
-function slugify(html) {
-  let text = html.trim().replace(/[A-Z]+/g, (s) => s.toLowerCase());
-  // Strip tags until nothing changes, so a removal can never assemble a new tag.
-  for (let previous = ''; previous !== text; ) {
-    previous = text;
-    text = text.replace(/<[^>]+>/g, '');
-  }
-  return text
-    .replace(/[\u2000-\u206F\u2E00-\u2E7F\\'!"#$%&()*+,./:;<=>?@[\]^`{|}~]/g, '')
-    .replace(/\s/g, '-')
-    .replace(/-+/g, '-')
-    .replace(/^(\d)/, '_$1');
-}
-
-/** Heading ids of one page in order; repeated slugs get "-1", "-2", … like docsify. */
-function headingIds(text) {
-  const counts = new Map();
-  const ids = [];
-  for (const { line } of proseLines(text)) {
-    const heading = line.match(/^#{1,6}\s+(.*?)\s*#*\s*$/)?.[1];
-    if (heading === undefined) continue;
-    const explicitId = heading.match(/:id=([\w%-]+)/)?.[1];
-    const source = heading
-      .replace(/:id=[\w%-]+/, '')
-      .replace(/<!-- \{docsify-ignore(-all)?\} -->|\{docsify-ignore(-all)?\}/g, '');
-    const slug = slugify(explicitId ?? headingHtml(source));
-    const count = counts.has(slug) ? counts.get(slug) + 1 : 0;
-    counts.set(slug, count);
-    ids.push(count ? `${slug}-${count}` : slug);
-  }
-  return ids;
 }
 
 const anchorCache = new Map();
