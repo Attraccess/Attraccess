@@ -492,7 +492,7 @@ void ResourceDetailsScreen::refreshAccessState()
          else
          {
             // Another user has an active session
-            bool canTakeOver = this->resourceCache.allowTakeOver &&
+            bool canTakeOver = (!blocked || isMaintainer) && this->resourceCache.allowTakeOver &&
                                (user.hasIntroduction || user.isIntroducer || user.canManageResource);
             if (canTakeOver)
             {
