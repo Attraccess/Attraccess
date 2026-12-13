@@ -136,7 +136,7 @@ Tap the line to see your sessions and to stop one:
 
 If stopping fails, the button shows the reason for a few seconds; tap it to try again. The page lists up to 10 sessions. You can only see and stop **your own** sessions there. To extend one, use the reader at that machine or the web app.
 
-This needs a Touch reader with firmware 2.21.0 or newer and a server that was released together with this firmware or later.
+This needs a Touch reader with firmware 2.24.0 or newer and a server that was released together with this firmware or later.
 
 ### “Is the machine OK?”
 
@@ -308,7 +308,7 @@ While you use the machine, the details show the remaining time and the time it s
 Readers that cannot ask never refuse a start for a missing estimate: Attractap Lite Ethernet, the GL-S10 bridge, plugin readers and touch readers with older firmware. Your session starts normally and ends at the max session time. Without a max, it ends at the machine's default estimate (60 minutes if the admin did not set one). Extend it in the web app.
 
 > [!WARNING]
-> At the end time the server stops the machine itself, even without a reader and even in the middle of a job such as a 3D print. Flows run, so power may be cut. You get a warning 15 and 5 minutes before: in the app, as push or by email, and on a Touch reader with firmware 2.21.0 or newer (see below).
+> At the end time the server stops the machine itself, even without a reader and even in the middle of a job such as a 3D print. Flows run, so power may be cut. You get a warning 15 and 5 minutes before: in the app, as push or by email, and on a Touch reader with firmware 2.24.0 or newer (see below).
 
 ### Warnings before an automatic stop
 
@@ -337,7 +337,7 @@ On machines with a limit of 1, the reader works as described in the sections abo
 
 ### Manage the sessions of other people
 
-On a shared machine, open its details, tap **Verwalten** (Manage) and then **Andere Sitzungen** (Other sessions). With firmware 2.21.0 or newer, this page replaces the list **Andere Sitzung beenden:** that was on the details before.
+On a shared machine, open its details, tap **Verwalten** (Manage) and then **Andere Sitzungen** (Other sessions). With firmware 2.24.0 or newer, this page replaces the list **Andere Sitzung beenden:** that was on the details before.
 
 ![Page with the other people's sessions of a shared machine, when each one stops, and the buttons Verlängern and Beenden](../../_media/attractap/other-sessions.png)
 
