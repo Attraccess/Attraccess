@@ -18,7 +18,7 @@ interface FailedDevice {
 function reasonOf(error: unknown, language: 'en' | 'de'): string {
   const issues = issuesOf(error);
   if (!issues) return getApiErrorMessage(error as ApiError | Error);
-  return issues.map(({ path, message }) => `${path}: ${issueText(message, language)}`).join(', ');
+  return issues.map((issue) => `${issue.path}: ${issueText(issue, language)}`).join(', ');
 }
 
 /** Makes ordinary self-defined devices out of found ones, one after the other. One that fails stops no other. */

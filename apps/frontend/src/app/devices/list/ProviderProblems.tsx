@@ -13,7 +13,9 @@ export function ProviderProblems({ providers }: Readonly<{ providers: readonly D
         <ul className="list-disc pl-5">
           {problems.map(({ key, name, status, reason }) => (
             <li key={key} className="wrap-anywhere">
-              {t(`providers.status.${status}`, { provider: name })} {reason?.[language]}
+              {t(`providers.status.${status}`, { provider: name })}
+              {/* The text for a missing provider already says why. */}
+              {status !== 'missing' && reason && ` ${reason[language]}`}
             </li>
           ))}
         </ul>

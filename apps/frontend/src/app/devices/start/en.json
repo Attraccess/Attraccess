@@ -23,6 +23,7 @@
     "addServer": "Add an MQTT server",
     "prefix": "Topic prefix",
     "prefixHint": "Only change it if you changed it in the devices too.",
+    "prefixInvalid": "Enter a topic without + and #, and without / at the start or end.",
     "search": "Search",
     "searching": "Searching… This takes a few seconds.",
     "failed": "The search could not be run",

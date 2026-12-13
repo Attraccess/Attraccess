@@ -51,6 +51,9 @@ it('searches on the chosen server', async () => {
   await userEvent.click(await screen.findByRole('option', { name: 'Broker' }));
   await userEvent.click(screen.getByRole('button', { name: 'Search' }));
   expect(api.discover).toHaveBeenCalledWith({ body: { serverId: 3, prefix: 'homeassistant', language: 'en' } });
+  await userEvent.type(screen.getByRole('textbox', { name: 'Topic prefix' }), '/#');
+  expect(screen.getByText(/Enter a topic without \+ and #/)).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Search' })).toBeDisabled();
 });
 
 it('adds the chosen devices and says which could not be added', async () => {

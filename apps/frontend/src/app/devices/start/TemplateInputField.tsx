@@ -47,6 +47,7 @@ export function TemplateInputField({ input, value, onChange, isMissing }: Readon
         value={value === undefined ? undefined : String(value)}
         items={(input.options ?? []).map((option) => ({ key: option.value, label: option.name[language] }))}
         onChange={onChange}
+        isRequired={input.required}
         isInvalid={isMissing}
         errorMessage={errorMessage}
       />

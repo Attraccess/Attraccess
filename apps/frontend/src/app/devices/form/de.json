@@ -49,6 +49,7 @@
     "baseUrl": "Adresse",
     "baseUrlHint": "Zum Beispiel http://192.168.1.20. Zustände und Aktionen ergänzen ihren eigenen Pfad.",
     "login": "Anmeldung",
+    "noLogin": "ohne Anmeldung",
     "loginTypes": {
       "none": "Keine",
       "basic": "Benutzername und Passwort",
@@ -234,6 +235,7 @@
     "listening": "Attraccess lauscht… Löse das Ereignis jetzt aus, drücke zum Beispiel die Taste.",
     "eventCame": "Das Ereignis kam auf {{topic}} an:",
     "eventMissing": "Es kam kein Ereignis an: {{reason}}",
+    "eventTimeout": "Innerhalb von {{seconds}} Sekunden kam kein Ereignis an.",
     "ignored": "Nachrichten, die nicht zählen",
     "failed": "Der Test konnte nicht ausgeführt werden",
     "invalid": "Fülle zuerst die markierten Felder aus."

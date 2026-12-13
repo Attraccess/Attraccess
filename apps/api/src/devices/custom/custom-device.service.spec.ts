@@ -97,6 +97,26 @@ describe('CustomDeviceService', () => {
     await expect(save(withSecrets(null, { baseUrl: 'http://10.0.0.5/api' }), id)).resolves.toMatchObject({ id });
   });
 
+  it('tells a missing name together with everything else', async () => {
+    const place = 'Enter one topic without + and #.';
+    const connections = [{ id: 'broker', kind: 'mqtt', serverId: BROKER }];
+    const state = (patch: object, topic: string) => ({
+      key: 'on',
+      name: 'On',
+      type: 'boolean',
+      source: { kind: 'mqtt', connectionId: 'broker', topic },
+      ...patch,
+    });
+    await expect(issuesOf(save({ connections, states: [state({}, 'a/#')] }, undefined, ''))).resolves.toEqual({
+      name: 'Enter a name.',
+      'states.0.source.topic': place,
+    });
+    const broken = await issuesOf(save({ connections, states: [state({ name: '' }, 'a')] }, undefined, ''));
+    expect(Object.keys(broken)).toEqual(['name', 'states.0.name']);
+    await expect(save({ connections }, undefined, '')).rejects.toThrow();
+    expect(await rig.devices.list()).toEqual([]);
+  });
+
   it('wants every secret of a new device', async () => {
     expect(Object.keys(await issuesOf(save(withSecrets(null))))).toEqual(places);
     // An empty password is one.

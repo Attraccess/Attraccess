@@ -31,7 +31,12 @@ export function EventTrial({ eventKey }: Readonly<{ eventKey: string }>) {
       {result && !event && (
         <StatusAlert
           status="warning"
-          title={t('trials.eventMissing', { reason: deviceReasonText(result.reason, language) })}
+          title={
+            // Nobody asked the device, so the usual text of this reason does not fit.
+            result.reason === 'no_reply'
+              ? t('trials.eventTimeout', { seconds: SECONDS })
+              : t('trials.eventMissing', { reason: deviceReasonText(result.reason, language) })
+          }
         />
       )}
       {result && result.ignored.length > 0 && (

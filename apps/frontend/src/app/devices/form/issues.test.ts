@@ -16,15 +16,24 @@ describe('issuesOf', () => {
 
 describe('issueText', () => {
   it('says known messages in German and keeps unknown ones', () => {
-    expect(issueText('Enter a value.', 'de')).toBe('Gib einen Wert ein.');
-    expect(issueText('Enter a value.', 'en')).toBe('Enter a value.');
-    expect(issueText('The action has no argument "level".', 'de')).toBe('Die Aktion hat keine Eingabe „level“.');
-    expect(issueText('Something new', 'de')).toBe('Something new');
+    expect(issueText({ message: 'Enter a value.' }, 'de')).toBe('Gib einen Wert ein.');
+    expect(issueText({ message: 'Enter a value.' }, 'en')).toBe('Enter a value.');
+    expect(issueText({ message: 'The action has no argument "level".' }, 'de')).toBe(
+      'Die Aktion hat keine Eingabe „level“.',
+    );
+    expect(issueText({ message: 'Something new' }, 'de')).toBe('Something new');
+    const known = { message: '"Level" is missing.', messageDe: '"Stufe" fehlt.' };
+    expect(issueText(known, 'de')).toBe('"Stufe" fehlt.');
+    expect(issueText(known, 'en')).toBe('"Level" is missing.');
   });
 
   it('puts messages of the schema in plain words', () => {
-    expect(issueText('Invalid input: expected string, received null', 'en')).toBe('This is missing or not valid');
-    expect(issueText('Too small: expected string to have >=1 characters', 'de')).toBe('Das fehlt oder ist ungültig');
+    expect(issueText({ message: 'Invalid input: expected string, received null' }, 'en')).toBe(
+      'This is missing or not valid',
+    );
+    expect(issueText({ message: 'Too small: expected string to have >=1 characters' }, 'de')).toBe(
+      'Das fehlt oder ist ungültig',
+    );
   });
 });
 
@@ -33,10 +42,15 @@ describe('issuePlace', () => {
   const draft = { ...EMPTY_DRAFT, states: [{ ...newState(EMPTY_DRAFT), name: 'Power' }, newState(EMPTY_DRAFT)] };
   it.each([
     ['name', 'device.name'],
-    ['availability.topic', 'device.title'],
+    ['availability', 'device.title'],
+    ['availability.offline', 'device.title, device.offline'],
     ['connections', 'connections.title'],
-    ['connections.1.baseUrl', 'connections.title 2'],
-    ['states.0.source.topic', 'states.title, Power'],
+    ['connections.1.baseUrl', 'connections.title 2, connections.baseUrl'],
+    ['connections.0.headers.1.value', 'connections.title 1, http.headers'],
+    ['states.0.source.topic', 'states.title, Power, states.topic'],
+    ['states.0.options.0.name', 'states.title, Power, choices.title'],
+    ['states.0.source.path', 'states.title, Power, http.fullAddress'],
+    ['states.0.cumulative', 'states.title, Power'],
     ['states.1.name', 'states.title, 2, device.name'],
     ['events.4.topic', 'events.title'],
   ])('names where %s is', (path, place) => {

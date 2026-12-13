@@ -72,8 +72,9 @@ export function useNamedFlowColumns(options: NamedFlowColumnsOptions): DataTable
       id: 'nodes',
       header: t('columns.nodes'),
       sortable: true,
-      sortValue: (flow) => flow.nodeCount,
-      cell: (flow) => flow.nodeCount,
+      // The nodes of a stopped flow are kept apart until it is repaired: 0 would look as if they were gone.
+      sortValue: (flow) => (flow.stopped ? null : flow.nodeCount),
+      cell: (flow) => (flow.stopped ? '—' : flow.nodeCount),
     },
     {
       id: 'actions',

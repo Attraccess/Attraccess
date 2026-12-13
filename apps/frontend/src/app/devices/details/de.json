@@ -6,12 +6,12 @@
   "notFound": "Dieses Gerät gibt es nicht",
   "notFoundText": "Vielleicht wurde es gelöscht, oder sein Plugin kennt es nicht mehr.",
   "loadError": "Das Gerät konnte nicht geladen werden",
+  "retry": "Erneut versuchen",
   "refreshError": "Die Werte sind nicht aktuell, weil das Gerät nicht erneut gelesen werden konnte.",
   "edit": "Bearbeiten",
   "delete": "Löschen",
   "setUp": "Zu {{provider}}",
   "setUpHint": "Dieses Gerät wird in {{provider}} eingerichtet. Hier siehst du nur, was es Flows bietet.",
-  "since": "seit {{time}}",
   "attentionLink": "Ansehen",
   "states": "Zustände",
   "events": "Ereignisse",
@@ -20,5 +20,6 @@
   "flows": "Verwendet von Flows",
   "noFlows": "Kein Flow verwendet dieses Gerät.",
   "arguments": "Fragt nach: {{names}}",
-  "node": "Knoten"
+  "node": "Knoten",
+  "health": "Status"
 }

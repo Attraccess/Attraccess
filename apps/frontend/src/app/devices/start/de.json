@@ -23,6 +23,7 @@
     "addServer": "MQTT-Server hinzufügen",
     "prefix": "Topic-Präfix",
     "prefixHint": "Ändere es nur, wenn du es auch in den Geräten geändert hast.",
+    "prefixInvalid": "Gib ein Topic ohne + und # ein, und ohne / am Anfang oder Ende.",
     "search": "Suchen",
     "searching": "Suche läuft… Das dauert ein paar Sekunden.",
     "failed": "Die Suche konnte nicht ausgeführt werden",

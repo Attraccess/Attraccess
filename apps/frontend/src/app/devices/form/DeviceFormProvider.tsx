@@ -31,7 +31,7 @@ export function DeviceFormProvider(props: Readonly<DeviceFormProviderProps>) {
       deviceId,
       issueAt: (path: string) => {
         const issue = issues.find((item) => item.path === path);
-        return issue && issueText(issue.message, language);
+        return issue && issueText(issue, language);
       },
       hasIssueIn: (path: string) => issues.some((issue) => issue.path === path || issue.path.startsWith(`${path}.`)),
       clearIssue,

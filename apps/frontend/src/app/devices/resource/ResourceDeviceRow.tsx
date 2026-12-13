@@ -4,8 +4,10 @@ import { Link } from 'react-router-dom';
 import { DeviceHealthChip } from '../shared/DeviceHealthChip';
 import { DeviceReadingText } from '../shared/DeviceReadingText';
 import { DeviceTypeIcon } from '../shared/DeviceTypeIcon';
+import { deviceName } from '../shared/deviceName';
 import { devicePath } from '../shared/devicePaths';
 import { deviceValueName } from '../shared/deviceValueName';
+import { useSharedTranslations } from '../shared/useSharedTranslations';
 import de from './de.json';
 import { distinctFlows, nodePath } from './describeDevices';
 import en from './en.json';
@@ -18,7 +20,8 @@ interface ResourceDeviceRowProps {
 /** One device of the resource: how it is, the values the flows use, and the flows. */
 export function ResourceDeviceRow({ resourceId, device }: Readonly<ResourceDeviceRowProps>) {
   const { t, language } = useTranslations({ en, de });
-  const { name, providerName, type, health, missing, values, nodes } = device;
+  const { t: tShared } = useSharedTranslations();
+  const { providerName, type, health, missing, values, nodes } = device;
   return (
     <li className="flex flex-col gap-1 py-3 text-sm" data-cy="resource-device">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -26,12 +29,12 @@ export function ResourceDeviceRow({ resourceId, device }: Readonly<ResourceDevic
           <DeviceTypeIcon type={type} />
           <div className="min-w-0 wrap-anywhere">
             <Link to={devicePath(device)} className="font-medium hover:underline">
-              {name}
+              {deviceName(device, tShared)}
             </Link>
             <span className="block text-xs text-muted">{providerName}</span>
           </div>
         </div>
-        <DeviceHealthChip health={health} missing={missing} />
+        <DeviceHealthChip health={health} missing={missing} isAtEnd />
       </div>
       {values.map((value) => (
         <div key={`${value.part}/${value.state}`} className="flex flex-wrap justify-between gap-x-4">

@@ -27,6 +27,7 @@ export function ServerSelect({ label, value, onChange, errorMessage }: Readonly<
   return (
     <Select
       label={label}
+      isRequired
       value={value}
       items={(servers ?? []).map(({ id, name }) => ({ key: String(id), label: name }))}
       onChange={onChange}

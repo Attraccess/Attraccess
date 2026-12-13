@@ -266,7 +266,9 @@ export class CustomDeviceTrialService {
       return argumentValues(part.actions[0], given);
     } catch (error) {
       if (!(error instanceof InvalidArgumentError)) throw error;
-      throw invalidDefinition([{ path: ['arguments', error.argument], message: error.message }]);
+      throw invalidDefinition([
+        { path: ['arguments', error.argument], message: error.message, messageDe: error.text.de },
+      ]);
     }
   }
 

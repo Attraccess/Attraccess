@@ -49,6 +49,7 @@
     "baseUrl": "Address",
     "baseUrlHint": "For example http://192.168.1.20. States and actions add their own path.",
     "login": "Login",
+    "noLogin": "no login",
     "loginTypes": {
       "none": "None",
       "basic": "Username and password",
@@ -234,6 +235,7 @@
     "listening": "Listening… Make the event happen now, for example press the button.",
     "eventCame": "The event arrived on {{topic}}:",
     "eventMissing": "No event arrived: {{reason}}",
+    "eventTimeout": "No event arrived within {{seconds}} seconds.",
     "ignored": "Messages that do not count",
     "failed": "The test could not be run",
     "invalid": "Fill in the marked fields first."

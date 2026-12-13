@@ -32,6 +32,9 @@
     "bridge": "Bridge",
     "other": "Sonstiges"
   },
+  "deletedDevice": "Gelöschtes Gerät",
+  "unknownDevice": "Unbekanntes Gerät",
+  "since": "seit {{time}}",
   "on": "Ein",
   "off": "Aus",
   "unavailable": "Nicht verfügbar",
@@ -48,7 +51,8 @@
     "failed": "Die Flows konnten nicht geprüft werden",
     "failedText": "Attraccess konnte nicht feststellen, welche Flows davon abhängen. Du kannst trotzdem fortfahren.",
     "inResource": "{{flow}} ({{resource}})",
-    "switchedOff": "ausgeschaltet"
+    "switchedOff": "ausgeschaltet",
+    "stopped": "gestoppt, bis er repariert ist"
   },
   "delete": {
     "title": "{{name}} löschen?",

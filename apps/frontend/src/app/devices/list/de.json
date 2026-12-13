@@ -6,6 +6,7 @@
   "search": "Geräte durchsuchen",
   "empty": "Es gibt noch keine Geräte. Lege selbst eines an, suche Geräte auf einem MQTT-Server oder richte ein Plugin wie Shelly oder Matter ein.",
   "loadError": "Die Geräte konnten nicht geladen werden",
+  "refreshError": "Die Geräte konnten nicht erneut gelesen werden. Die Werte sind nicht aktuell.",
   "columns": {
     "name": "Name",
     "provider": "Herkunft",

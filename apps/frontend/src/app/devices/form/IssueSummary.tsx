@@ -19,9 +19,9 @@ export function IssueSummary({ issues, draft }: Readonly<IssueSummaryProps>) {
       {shown.length > 0 && (
         <StatusAlert status="danger" title={t('issues.title')} data-cy="device-issues">
           <ul className="list-disc pl-5">
-            {shown.map(({ path, message }) => (
-              <li key={`${path}/${message}`} className="wrap-anywhere">
-                {t('issues.item', { place: issuePlace(path, draft, t), message: issueText(message, language) })}
+            {shown.map((issue) => (
+              <li key={`${issue.path}/${issue.message}`} className="wrap-anywhere">
+                {t('issues.item', { place: issuePlace(issue.path, draft, t), message: issueText(issue, language) })}
               </li>
             ))}
           </ul>

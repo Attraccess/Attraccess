@@ -32,6 +32,9 @@
     "bridge": "Bridge",
     "other": "Other"
   },
+  "deletedDevice": "Deleted device",
+  "unknownDevice": "Unknown device",
+  "since": "since {{time}}",
   "on": "On",
   "off": "Off",
   "unavailable": "Not available",
@@ -48,7 +51,8 @@
     "failed": "The flows could not be checked",
     "failedText": "Attraccess could not find out which flows use it. You can still continue.",
     "inResource": "{{flow}} ({{resource}})",
-    "switchedOff": "switched off"
+    "switchedOff": "switched off",
+    "stopped": "stopped until it is repaired"
   },
   "delete": {
     "title": "Delete {{name}}?",

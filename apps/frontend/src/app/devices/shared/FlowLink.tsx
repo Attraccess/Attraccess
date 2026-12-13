@@ -4,7 +4,7 @@ import { flowEditorPath } from '../../resources/details/flows/flowOwner';
 import { useSharedTranslations } from './useSharedTranslations';
 
 interface FlowLinkProps {
-  flow: Pick<DeviceFlowDto, 'id' | 'name' | 'enabled' | 'resourceId' | 'resourceName'>;
+  flow: Pick<DeviceFlowDto, 'id' | 'name' | 'enabled' | 'stopped' | 'resourceId' | 'resourceName'>;
   /** Opens the flow with this node selected. */
   nodeId?: string;
   /** For places where something is being edited, which a change of page would lose. */
@@ -26,6 +26,7 @@ export function FlowLink({ flow, nodeId, opensNewTab }: Readonly<FlowLinkProps>)
           ? flow.name
           : t('flows.inResource', { flow: flow.name, resource: flow.resourceName })}
       </Link>
+      {flow.stopped && <span className="text-danger"> · {t('flows.stopped')}</span>}
       {!flow.enabled && <span className="text-muted"> · {t('flows.switchedOff')}</span>}
     </span>
   );

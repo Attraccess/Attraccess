@@ -28,7 +28,6 @@ export function useSaveDevice(deviceId: string | undefined, onIssues: (issues: r
 
   const save = async (draft: DeviceDraft) => {
     const body = { name: draft.name.trim(), definition: definitionOf(draft) };
-    if (body.name === '') return onIssues([{ path: 'name', message: 'Enter a name.' }]);
     onIssues([]);
     try {
       const { id } = await (deviceId === undefined

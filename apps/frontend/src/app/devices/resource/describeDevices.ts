@@ -4,6 +4,7 @@ import { flowEditorPath } from '../../resources/details/flows/flowOwner';
 import { attentionTone } from '../../resources/details/overview/model/attention';
 import type { SectionAttentionItem, SectionState } from '../../resources/details/overview/model/types';
 import { deviceReasonText } from '../shared/deviceReasonText';
+import { deviceName } from '../shared/deviceName';
 import { devicePath, DEVICES_PATH } from '../shared/devicePaths';
 
 interface DescribeContext {
@@ -25,8 +26,11 @@ export function distinctFlows(nodes: readonly ResourceDeviceNodeDto[]): Resource
   return nodes.filter(({ flowId }, index) => nodes.findIndex((node) => node.flowId === flowId) === index);
 }
 
-const isDown = ({ health, missing }: ResourceDeviceDto) =>
-  !missing && (health.state === 'unreachable' || health.state === 'faulted');
+const isUnreachable = ({ health, missing }: ResourceDeviceDto) => !missing && health.state === 'unreachable';
+const isFaulted = ({ health, missing }: ResourceDeviceDto) => !missing && health.state === 'faulted';
+/** A fault the provider explains itself, such as a missing password, is told only once. */
+const isDown = (device: ResourceDeviceDto) =>
+  isUnreachable(device) || (isFaulted(device) && device.attention.length === 0);
 
 function missingItem(device: ResourceDeviceDto, context: DescribeContext): SectionAttentionItem {
   const { t, tShared, resourceId } = context;
@@ -41,7 +45,7 @@ function missingItem(device: ResourceDeviceDto, context: DescribeContext): Secti
   return {
     id: `missing-${device.provider}-${device.id}`,
     severity: isUsed ? 'warning' : 'accent',
-    title: t('missingTitle', { name: device.name, reason: tShared(`missing.${device.missing}`) }),
+    title: t('missingTitle', { name: deviceName(device, tShared), reason: tShared(`missing.${device.missing}`) }),
     detail: t(isUsed ? 'missingDetail' : 'missingDetailOff', { flows }),
     action: first && { label: t('openFlow'), href: nodePath(resourceId, first) },
   };
@@ -80,7 +84,7 @@ export function deviceAttention(
 }
 
 function summaryValue(devices: readonly ResourceDeviceDto[], problems: number, { t }: DescribeContext): string {
-  const down = devices.filter(isDown).length;
+  const down = devices.filter(isUnreachable).length;
   if (down > 0) return t('notReachable', { count: down, total: devices.length });
   if (problems > 0) return t('problems', { count: problems });
   const isKnown = devices.every(({ health }) => health.state === 'reachable' || health.state === 'sleeping');
@@ -89,17 +93,19 @@ function summaryValue(devices: readonly ResourceDeviceDto[], problems: number, {
 
 /** What the tile says about the devices of a resource. */
 export function describeDevices(devices: readonly ResourceDeviceDto[], context: DescribeContext): SectionState {
-  const { t } = context;
+  const { t, tShared } = context;
   const attention = deviceAttention(devices, context);
+  // A hint is no problem: nothing has to be done about it.
+  const problems = attention.filter(({ severity }) => severity !== 'accent');
   return {
     attention,
     summary: {
-      value: summaryValue(devices, attention.length, context),
+      value: summaryValue(devices, problems.length, context),
       hint:
         devices.length > MOST_NAMED
           ? t('count', { count: devices.length })
-          : devices.map(({ name }) => name).join(', '),
-      ...(attention.length > 0 && { count: attention.length, tone: attentionTone(attention) }),
+          : devices.map((device) => deviceName(device, tShared)).join(', '),
+      ...(problems.length > 0 && { count: problems.length, tone: attentionTone(problems) }),
     },
     link: { label: t('link'), href: DEVICES_PATH },
   };

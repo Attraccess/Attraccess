@@ -101,11 +101,15 @@ describe('a new device', () => {
     });
   });
 
-  it('needs a name before anything is sent', async () => {
+  it('starts in the name, and says that it is missing together with everything else', async () => {
     await start();
+    expect(field('name')).toHaveFocus();
+    api.create.mockRejectedValue(
+      invalid({ path: 'name', message: 'Enter a name.' }, { path: 'states.0.key', message: 'This key is used twice' }),
+    );
     await press('Create device');
-    expect(screen.getByText('Name: Enter a name.')).toBeInTheDocument();
-    expect(api.create).not.toHaveBeenCalled();
+    expect(await screen.findByText('Name: Enter a name.')).toBeInTheDocument();
+    expect(screen.getByText(/This key is used twice/)).toBeInTheDocument();
   });
 
   it('shows what the API does not accept at the field, until it is changed', async () => {
@@ -119,12 +123,14 @@ describe('a new device', () => {
     expect(field('states.0.source.pollSeconds')).toBeNull();
     await press('Create device');
     // The field is under "More settings", which opens by itself.
-    expect(await screen.findByText('States, Power: This is missing or not valid')).toBeInTheDocument();
+    expect(
+      await screen.findByText('States, Power, Ask every (seconds): This is missing or not valid'),
+    ).toBeInTheDocument();
     const poll = field('states.0.source.pollSeconds') as HTMLInputElement;
     expect(poll).toHaveAttribute('aria-invalid', 'true');
     await userEvent.clear(poll);
     await userEvent.type(poll, '10{Tab}');
-    await waitFor(() => expect(screen.queryByText(/States, Power:/)).toBeNull());
+    await waitFor(() => expect(screen.queryByText(/States, Power, Ask/)).toBeNull());
   });
 
   it('inserts an input of an action where it belongs, and follows its name', async () => {
@@ -294,7 +300,7 @@ describe('a saved device', () => {
     api.event.mockResolvedValue({ event: null, reason: 'no_reply', ignored: [message] });
     await press('Pressed');
     await press('Listen for 30 seconds');
-    expect(await screen.findByText(/No event arrived: The device did not reply in time/)).toBeInTheDocument();
+    expect(await screen.findByText(/No event arrived within 30 seconds/)).toBeInTheDocument();
     expect(screen.getByText('plug/x: other')).toBeInTheDocument();
   });
 

@@ -151,6 +151,11 @@ it('says when the devices could not be loaded', () => {
   state.list = { error: new Error('offline'), refetch: vi.fn() };
   show();
   expect(screen.getByText('The devices could not be loaded')).toBeInTheDocument();
+  cleanup();
+  state.list = { data: { devices: [plug], providers: [] }, error: new Error('offline'), refetch: vi.fn() };
+  show();
+  expect(screen.getByText(/The devices could not be read again/)).toBeInTheDocument();
+  expect(screen.getByRole('row', { name: /Plug/ })).toBeInTheDocument();
 });
 
 const part = {
@@ -191,23 +196,23 @@ it('shows everything a device offers, and the flows with their nodes', () => {
   expect(screen.getAllByText(/Nothing was reported for too long/)).toHaveLength(2);
   expect(screen.getByText('Asks for: Level')).toBeInTheDocument();
   expect(screen.getByText('Battery low')).toBeInTheDocument();
-  const dim = screen.getAllByRole('link', { name: 'Dim' });
-  expect(dim.map((link) => link.getAttribute('href'))).toEqual([
-    '/resources/5/flows/2?node=n',
-    '/resources/5/flows/2?node=l',
-  ]);
+  // Two nodes that use the same thing are one entry, which leads to the first.
+  expect(screen.getByRole('link', { name: 'Dim' })).toHaveAttribute('href', '/resources/5/flows/2?node=n');
   expect(screen.getByRole('link', { name: 'gone' })).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Mine' })).toBeInTheDocument();
 });
 
-it('says that a device is gone, could not be loaded or offers nothing', () => {
+it('says that a device is gone, could not be loaded or offers nothing', async () => {
   state.one = { error: notFound };
   show('/devices/custom/d-1/details');
   expect(screen.getByText('This device does not exist')).toBeInTheDocument();
   cleanup();
-  state.one = { error: new Error('offline') };
+  const refetch = vi.fn();
+  state.one = { error: new Error('offline'), refetch };
   show('/devices/custom/d-1/details');
   expect(screen.getByText('The device could not be loaded')).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+  expect(refetch).toHaveBeenCalled();
   cleanup();
   state.one = { data: { ...lost, missing: null, parts: [] }, error: new Error('offline') };
   show('/devices/shelly/s-1/details');

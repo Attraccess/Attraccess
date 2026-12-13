@@ -1,6 +1,6 @@
 import type { CustomDeviceTemplate } from '@attraccess/application-models';
 import { Button, StatusAlert } from '@attraccess/plugins-frontend-ui';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { issueText } from '../form/issues';
 import type { DeviceDraft } from '../form/model/draft';
 import { buildFromTemplate, defaultsOf, missingInputs } from './buildFromTemplate';
@@ -20,6 +20,10 @@ export function TemplateForm({ template, onBack, onFilled }: Readonly<TemplateFo
   const [missing, setMissing] = useState<readonly string[]>([]);
   const [problem, setProblem] = useState<string | null>(null);
 
+  // The button that led here is gone, and the focus with it.
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => heading.current?.focus(), []);
+
   const fill = () => {
     const open = missingInputs(template, values);
     setMissing(open);
@@ -32,7 +36,9 @@ export function TemplateForm({ template, onBack, onFilled }: Readonly<TemplateFo
 
   return (
     <div className="flex max-w-xl flex-col gap-4" data-cy="device-template-form">
-      <h2 className="text-lg font-semibold">{template.name[language]}</h2>
+      <h2 ref={heading} tabIndex={-1} className="text-lg font-semibold outline-none">
+        {template.name[language]}
+      </h2>
       {template.inputs.map((input) => (
         <TemplateInputField
           key={input.key}
@@ -47,7 +53,7 @@ export function TemplateForm({ template, onBack, onFilled }: Readonly<TemplateFo
       ))}
       {problem !== null && (
         <StatusAlert status="danger" title={t('template.invalid')}>
-          {issueText(problem, language)}
+          {issueText({ message: problem }, language)}
         </StatusAlert>
       )}
       <div className="flex flex-wrap justify-end gap-2">

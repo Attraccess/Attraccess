@@ -2,14 +2,17 @@ import type { DeviceListItemDto } from '@attraccess/react-query-client';
 import { TableRowActions } from '@attraccess/plugins-frontend-ui';
 import { EyeIcon, PencilIcon, Settings2Icon, Trash2Icon } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { deviceName } from '../shared/deviceName';
 import { devicePath, editDevicePath } from '../shared/devicePaths';
 import { useDeleteDevice } from '../shared/useDeleteDevice';
 import { useOpenableLink } from '../shared/useOpenableLink';
+import { useSharedTranslations } from '../shared/useSharedTranslations';
 import { useListTranslations } from './useListTranslations';
 
 /** Self-defined devices are changed here; every other device where its plugin sets it up. */
 export function DeviceRowActions({ device }: Readonly<{ device: DeviceListItemDto }>) {
   const { t } = useListTranslations();
+  const { t: tShared } = useSharedTranslations();
   const navigate = useNavigate();
   const { remove, confirmFor } = useDeleteDevice();
   const openableLink = useOpenableLink();
@@ -18,7 +21,7 @@ export function DeviceRowActions({ device }: Readonly<{ device: DeviceListItemDt
 
   return (
     <TableRowActions
-      itemName={device.name}
+      itemName={deviceName(device, tShared)}
       data-cy={`device-actions-${device.id}`}
       actions={[
         { key: 'open', label: t('actions.open'), icon: EyeIcon, onPress: () => navigate(devicePath(device)) },

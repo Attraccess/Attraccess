@@ -6,6 +6,7 @@
   "search": "Search devices",
   "empty": "There are no devices yet. Define one yourself, find devices on an MQTT server, or set up a plugin such as Shelly or Matter.",
   "loadError": "The devices could not be loaded",
+  "refreshError": "The devices could not be read again. The values are not current.",
   "columns": {
     "name": "Name",
     "provider": "Comes from",

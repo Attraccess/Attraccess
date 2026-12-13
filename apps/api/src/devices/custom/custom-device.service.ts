@@ -26,7 +26,7 @@ import { sealSecrets, withoutSecrets, type DefinitionIssue } from './model/secre
 
 /** The answer to a definition that cannot be used: every place that has to change. */
 export function invalidDefinition(issues: readonly DefinitionIssue[]): BadRequestException {
-  const listed = issues.map(({ path, message }) => ({ path: path.join('.'), message }));
+  const listed = issues.map(({ path, ...texts }) => ({ path: path.join('.'), ...texts }));
   return new BadRequestException({
     statusCode: 400,
     error: 'Bad Request',
@@ -87,7 +87,10 @@ export class CustomDeviceService implements OnModuleInit {
   }
 
   async create({ name, definition }: SaveCustomDeviceDto, actor: AuditActor): Promise<CustomDeviceDto> {
-    const record = await this.store.create(randomUUID(), { name, definition: await this.checked(definition, null) });
+    const record = await this.store.create(randomUUID(), {
+      name,
+      definition: await this.checked(name, definition, null),
+    });
     this.changed(record.id);
     await this.audit.saved('created', record, actor);
     return answered(record);
@@ -96,7 +99,7 @@ export class CustomDeviceService implements OnModuleInit {
   async update(id: string, { name, definition }: SaveCustomDeviceDto, actor: AuditActor): Promise<CustomDeviceDto> {
     const before = await this.store.find(id);
     if (!before) throw notFound();
-    const record = await this.store.update(id, { name, definition: await this.checked(definition, before) });
+    const record = await this.store.update(id, { name, definition: await this.checked(name, definition, before) });
     if (!record) throw notFound();
     this.changed(id);
     await this.audit.saved('updated', record, actor);
@@ -114,8 +117,14 @@ export class CustomDeviceService implements OnModuleInit {
    * A definition as it would be stored. `before`: the device whose stored secrets stand in for those sent as null.
    * Throws the answer to the request when it cannot be used.
    */
-  private async checked(given: unknown, before: CustomDeviceRecord | null): Promise<CustomDeviceDefinition> {
-    const { definition, issues, missing } = await this.sealed(given, before);
+  private async checked(
+    name: string,
+    given: unknown,
+    before: CustomDeviceRecord | null,
+  ): Promise<CustomDeviceDefinition> {
+    // Told together with the rest, so nobody has to save again to learn what else is wrong.
+    const unnamed: DefinitionIssue[] = name === '' ? [{ path: ['name'], message: 'Enter a name.' }] : [];
+    const { definition, issues, missing } = await this.sealed(given, before, undefined, unnamed);
     if (issues.length + missing.length > 0) throw invalidDefinition([...issues, ...missing]);
     return definition;
   }
@@ -126,16 +135,19 @@ export class CustomDeviceService implements OnModuleInit {
     before: CustomDeviceRecord | null,
     /** Where a place of `given` is for whoever asked. */
     placeOf: (path: DefinitionIssue['path']) => DefinitionIssue['path'] = (path) => path,
+    /** What is wrong besides the definition. */
+    others: readonly DefinitionIssue[] = [],
   ): Promise<SealedDefinition> {
     const parsed = CustomDeviceDefinitionSchema.safeParse(given);
     const placed = (issues: readonly DefinitionIssue[]) =>
       issues.map(({ path, message }) => ({ path: placeOf(path), message }));
-    if (!parsed.success) throw invalidDefinition(placed(parsed.error.issues as DefinitionIssue[]));
+    if (!parsed.success) throw invalidDefinition([...others, ...placed(parsed.error.issues as DefinitionIssue[])]);
     const encrypt = (value: string) => this.encryption.encrypt(value);
     const { definition, issues: missing, kept } = sealSecrets(parsed.data, before?.definition ?? null, encrypt);
     const serverIds = parsed.data.connections.flatMap((it) => (it.kind === 'mqtt' ? [it.serverId] : []));
     const found = await this.servers.findExistingServerIds(serverIds);
-    return { definition, issues: placed(checkDefinition(definition, found)), missing: placed(missing), kept };
+    const issues = [...others, ...placed(checkDefinition(definition, found))];
+    return { definition, issues, missing: placed(missing), kept };
   }
 
   private async assertUnused({ id, name }: MqttServerRecord): Promise<void> {

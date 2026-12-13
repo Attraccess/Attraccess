@@ -12,6 +12,8 @@ interface TextInputProps {
   isRequired?: boolean;
   isReadOnly?: boolean;
   isMultiline?: boolean;
+  /** Gets the focus when the page opens. */
+  autoFocus?: boolean;
   inputRef?: Ref<HTMLInputElement & HTMLTextAreaElement>;
   /** Shown below the field, such as a button that fills something in. */
   children?: ReactNode;

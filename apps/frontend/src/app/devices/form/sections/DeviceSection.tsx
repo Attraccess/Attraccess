@@ -10,7 +10,7 @@ import { FormSection } from './FormSection';
 export function DeviceSection() {
   const { t } = useFormTranslations();
   const { t: tShared } = useSharedTranslations();
-  const { draft, change } = useDeviceForm();
+  const { draft, change, deviceId } = useDeviceForm();
   return (
     <FormSection icon={<BoxIcon className="size-4" />} title={t('device.title')}>
       <div className="grid items-start gap-4 sm:grid-cols-2">
@@ -19,6 +19,8 @@ export function DeviceSection() {
           label={t('device.name')}
           value={draft.name}
           isRequired
+          // The button that led to the empty form is gone, and the focus with it.
+          autoFocus={deviceId === undefined}
           onChange={(name) => change((all) => ({ ...all, name }))}
         />
         <SelectInput

@@ -62,7 +62,7 @@ describe('CustomDeviceController', () => {
     });
 
     it.each([
-      [SaveCustomDeviceDto, { name: ' ', definition: {} }],
+      [SaveCustomDeviceDto, { definition: {} }],
       [SaveCustomDeviceDto, { name: 'a', definition: 'x' }],
       [TestCustomDeviceStateDto, { definition: {}, stateKey: 'a', seconds: 121 }],
       [TestCustomDeviceActionDto, { definition: {}, actionKey: 'a', deviceId: 'no uuid' }],

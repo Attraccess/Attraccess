@@ -2,6 +2,7 @@ import type { DeviceDetailsDto } from '@attraccess/react-query-client';
 import { PageHeader } from '@attraccess/plugins-frontend-ui';
 import { PencilIcon, Settings2Icon, Trash2Icon } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { deviceName } from '../shared/deviceName';
 import { DEVICES_PATH, editDevicePath } from '../shared/devicePaths';
 import { DeviceTypeIcon } from '../shared/DeviceTypeIcon';
 import { useDeleteDevice } from '../shared/useDeleteDevice';
@@ -20,7 +21,7 @@ export function DeviceHeader({ device }: Readonly<{ device: DeviceDetailsDto }>)
 
   return (
     <PageHeader
-      title={device.name}
+      title={deviceName(device, tShared)}
       subtitle={t(model ? 'subtitleWithModel' : 'subtitle', { provider, model, type: tShared(`types.${device.type}`) })}
       icon={<DeviceTypeIcon type={device.type} className="size-6" />}
       backTo={DEVICES_PATH}

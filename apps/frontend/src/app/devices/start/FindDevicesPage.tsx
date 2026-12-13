@@ -1,6 +1,6 @@
 import { useCustomDevicesDiscover, type ApiError } from '@attraccess/react-query-client';
 import { Button, PageHeader, StatusAlert } from '@attraccess/plugins-frontend-ui';
-import { Description, Input, Label, TextField } from '@heroui/react';
+import { Description, FieldError, Input, Label, TextField } from '@heroui/react';
 import { useState } from 'react';
 import { getApiErrorMessage } from '../../../utils/apiError';
 import { deviceReasonText } from '../shared/deviceReasonText';
@@ -10,6 +10,8 @@ import { ServerSelect } from './ServerSelect';
 import { useStartTranslations } from './useStartTranslations';
 
 const USUAL_PREFIX = 'homeassistant';
+/** The rule of the API. */
+const PREFIX = /^[^+#/]+(\/[^+#/]+)*$/;
 
 /** Finds devices that announce themselves on an MQTT server for Home Assistant. */
 export function FindDevicesPage() {
@@ -17,8 +19,9 @@ export function FindDevicesPage() {
   const [serverId, setServerId] = useState<string | undefined>();
   const [prefix, setPrefix] = useState(USUAL_PREFIX);
   const { mutate, data, error, isPending, submittedAt } = useCustomDevicesDiscover();
-  const search = () =>
-    mutate({ body: { serverId: Number(serverId), prefix: prefix.trim() || USUAL_PREFIX, language } });
+  const searched = prefix.trim() || USUAL_PREFIX;
+  const isPrefixValid = PREFIX.test(searched);
+  const search = () => mutate({ body: { serverId: Number(serverId), prefix: searched, language } });
 
   return (
     <div data-cy="device-find">
@@ -26,16 +29,17 @@ export function FindDevicesPage() {
       <div className="flex flex-col gap-6">
         <div className="grid items-start gap-4 sm:grid-cols-2">
           <ServerSelect label={t('find.server')} value={serverId} onChange={setServerId} />
-          <TextField value={prefix} onChange={setPrefix}>
+          <TextField value={prefix} onChange={setPrefix} isInvalid={!isPrefixValid} validationBehavior="aria">
             <Label>{t('find.prefix')}</Label>
             <Input spellCheck={false} autoComplete="off" />
             <Description>{t('find.prefixHint')}</Description>
+            {!isPrefixValid && <FieldError>{t('find.prefixInvalid')}</FieldError>}
           </TextField>
         </div>
         <Button
           variant="primary"
           className="self-start"
-          isDisabled={serverId === undefined}
+          isDisabled={serverId === undefined || !isPrefixValid}
           isPending={isPending}
           onPress={search}
           data-cy="device-find-search"

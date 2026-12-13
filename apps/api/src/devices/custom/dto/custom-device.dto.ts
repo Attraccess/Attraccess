@@ -1,16 +1,16 @@
 import type { CustomDeviceDefinition } from '@attraccess/application-models';
 import { ApiProperty } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsNotEmpty, IsObject, IsString, MaxLength } from 'class-validator';
+import { IsObject, IsString, MaxLength } from 'class-validator';
 
 /** The format is `CustomDeviceDefinitionSchema` of `@attraccess/application-models`. */
 export const DEFINITION = { type: 'object', additionalProperties: true } as const;
 
 export class SaveCustomDeviceDto {
-  @ApiProperty({ maxLength: 200 })
+  /** An empty one is told together with what is wrong with the definition. */
+  @ApiProperty({ minLength: 1, maxLength: 200 })
   @IsString()
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
-  @IsNotEmpty()
   @MaxLength(200)
   name!: string;
 

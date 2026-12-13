@@ -61,7 +61,7 @@ describe('the Devices tile', () => {
 
   it('reports a device that cannot be reached, less loudly when only switched-off flows use it', () => {
     const state = describeWith([device(down), device({ id: 'c', ...down, nodes: [node({ flowEnabled: false })] })]);
-    expect(state.summary).toMatchObject({ value: 'notReachable {"count":2,"total":2}', count: 2, tone: 'danger' });
+    expect(state.summary).toMatchObject({ value: 'notReachable {"count":2,"total":2}', count: 1, tone: 'danger' });
     expect(state.attention).toMatchObject([
       {
         severity: 'danger',
@@ -101,6 +101,25 @@ describe('the Devices tile', () => {
       { severity: 'warning', action: { label: 'look', href: '/shelly' } },
       { severity: 'accent', action: { label: 'openDevice', href: '/devices/shelly/a%2Fb/details' } },
     ]);
+    // The hint is no problem.
+    expect(state.summary).toMatchObject({ value: 'problems {"count":1}', count: 1 });
+  });
+
+  it('tells a fault once, and does not call it unreachable', () => {
+    const health = { state: 'faulted', reason: 'password_missing', since: null };
+    const text = { en: 'Store its password', de: 'Passwort hinterlegen' };
+    const state = describeWith([device({ health, attention: [{ key: 'a', severity: 'warning', text, link: null }] })]);
+    expect(state.attention.map(({ title }) => title)).toEqual([
+      'attentionTitle {"name":"Plug","text":"Store its password"}',
+    ]);
+    expect(state.summary.value).toBe('problems {"count":1}');
+    expect(describeWith([device({ health })]).attention).toMatchObject([{ title: 'faultedTitle {"name":"Plug"}' }]);
+  });
+
+  it('does not show the ID of a device whose name is lost', () => {
+    const state = describeWith([device({ name: 'a/b', missing: 'device_missing' })]);
+    expect(state.attention[0].title).toBe('missingTitle {"name":"deletedDevice","reason":"missing.device_missing"}');
+    expect(state.summary.hint).toBe('deletedDevice');
   });
 
   it('lists a flow once, at its first node', () => {

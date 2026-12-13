@@ -1,4 +1,9 @@
-import type { DeviceFlowWithNodesDto, DevicePartDto } from '@attraccess/react-query-client';
+import {
+  ResourceFlowNodeType,
+  type DeviceFlowNodeDto,
+  type DeviceFlowWithNodesDto,
+  type DevicePartDto,
+} from '@attraccess/react-query-client';
 import { WorkflowIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { FlatSection } from '../../../components/flatSection';
@@ -12,9 +17,20 @@ interface DeviceFlowsProps {
   parts: readonly DevicePartDto[];
 }
 
+/** Several nodes of a flow can use the same thing: the first one stands for all of them. */
+function namedOnce(nodes: readonly DeviceFlowNodeDto[], nameOf: (node: DeviceFlowNodeDto) => string) {
+  const named = new Map<string, DeviceFlowNodeDto>();
+  for (const node of nodes) if (!named.has(nameOf(node))) named.set(nameOf(node), node);
+  return [...named].map(([name, node]) => ({ name, node }));
+}
+
 /** The flows that use the device, and the nodes in them that do. */
 export function DeviceFlows({ flows, parts }: Readonly<DeviceFlowsProps>) {
   const { t, language } = useDetailsTranslations();
+  const nameOf = (node: DeviceFlowNodeDto) =>
+    node.type === ResourceFlowNodeType.INPUT_DEVICE_HEALTH_CHANGED
+      ? t('health')
+      : (usedThingName(node, parts, language) ?? node.label ?? t('node'));
   return (
     <FlatSection icon={<WorkflowIcon className="size-4" />} title={t('flows')} data-cy="device-details-flows">
       {flows.length === 0 ? (
@@ -25,13 +41,13 @@ export function DeviceFlows({ flows, parts }: Readonly<DeviceFlowsProps>) {
             <li key={flow.id}>
               <FlowLink flow={flow} />
               <ul className="flex flex-wrap gap-x-3 text-sm">
-                {flow.nodes.map((node) => (
+                {namedOnce(flow.nodes, nameOf).map(({ node, name }) => (
                   <li key={node.id}>
                     <Link
                       to={`${flowEditorPath({ resourceId: flow.resourceId, flowId: flow.id })}?node=${encodeURIComponent(node.id)}`}
                       className="text-muted hover:underline wrap-anywhere"
                     >
-                      {usedThingName(node, parts, language) ?? node.label ?? t('node')}
+                      {name}
                     </Link>
                   </li>
                 ))}

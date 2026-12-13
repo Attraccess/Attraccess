@@ -4,6 +4,8 @@ export interface DeviceIssue {
   /** Where it is in the definition, such as `states.1.source.topic`; `name` is the device's own. */
   path: string;
   message: string;
+  /** The same in German, where the API knows it. */
+  messageDe?: string;
 }
 
 /** What is wrong with a definition, as the API says it; null when it failed for another reason. */
@@ -49,9 +51,10 @@ const MESSAGES: Readonly<Record<string, string>> = {
 const FROM_SCHEMA = /^(Invalid|Too small|Too big|Required|Unrecognized|Expected|No matching)/;
 const UNKNOWN_ARGUMENT = /^The action has no argument "(.*)"\.$/;
 
-export function issueText(message: string, language: 'en' | 'de'): string {
+export function issueText({ message, messageDe }: Omit<DeviceIssue, 'path'>, language: 'en' | 'de'): string {
   if (FROM_SCHEMA.test(message)) return INVALID[language];
   if (language === 'en') return message;
+  if (messageDe !== undefined) return messageDe;
   const argument = UNKNOWN_ARGUMENT.exec(message);
   if (argument) return `Die Aktion hat keine Eingabe „${argument[1]}“.`;
   return Object.hasOwn(MESSAGES, message) ? MESSAGES[message] : message;

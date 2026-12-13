@@ -330,7 +330,7 @@ describe('message explorer', () => {
     emit(batch([], 1234));
     expect(screen.getByText('1.234 Nachrichten wurden verworfen, weil zu viele eintrafen.')).toBeTruthy();
     // The same terms as the flow's "MQTT-Nachricht senden" node.
-    expect(screen.getByLabelText('Thema')).toBeTruthy();
+    expect(screen.getByLabelText('Topic')).toBeTruthy();
     expect(screen.getByLabelText('Nutzlast')).toBeTruthy();
     expect(screen.getByRole('checkbox', { name: 'Nachricht behalten (retain)' })).toBeTruthy();
   });
