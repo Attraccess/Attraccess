@@ -263,6 +263,8 @@ int main(int argc, char **argv)
         test("screen/parallel-sessions-ownership", [&] { testDetailsOwnershipFromOwnSession(); });
         test("screen/parallel-sessions-lockscreen", [&] { testParallelSessionLockscreen(renderer); });
         test("session-duration/rules", [] { testSessionDurationRules(); });
+        test("session-warnings/rules", [] { testStopWarningRules(); });
+        test("screen/other-sessions-buttons", [&] { testOtherSessionsButtons(renderer); });
         test("screen/duration-input", [&] { testDurationInputScreen(renderer); });
         test("screen/duration-input-no-maximum", [&] { testDurationInputWithoutMaximum(renderer); });
         test("screen/extend-session", [&] { testExtendSessionScreen(renderer); });

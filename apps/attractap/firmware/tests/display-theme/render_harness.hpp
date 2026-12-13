@@ -267,6 +267,8 @@ void testDetailsOwnershipFromOwnSession();
 void testParallelSessionLockscreen(Renderer &renderer);
 
 void testSessionDurationRules();
+void testStopWarningRules();
+void testOtherSessionsButtons(Renderer &renderer);
 void testDurationInputScreen(Renderer &renderer);
 void testDurationInputWithoutMaximum(Renderer &renderer);
 void testExtendSessionScreen(Renderer &renderer);

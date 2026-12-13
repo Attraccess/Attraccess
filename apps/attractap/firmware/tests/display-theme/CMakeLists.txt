@@ -50,11 +50,13 @@ add_executable(display-theme-host
     resource_details.cpp
     parallel_sessions.cpp
     session_duration.cpp
+    session_warnings.cpp
     demo_form_options.cpp
     forms_screen.cpp
     stop_refusals.cpp
     host_shims.cpp
     "${CMAKE_CURRENT_BINARY_DIR}/logos.S"
+    "${FIRMWARE_DIR}/src/application/stop_warnings.cpp"
     "${FIRMWARE_DIR}/src/display/theme.cpp"
     "${FIRMWARE_DIR}/src/display/screens/boot/bootscreen.cpp"
     "${FIRMWARE_DIR}/src/display/screens/init/initscreen.cpp"
@@ -91,10 +93,6 @@ add_executable(display-theme-host
     "${FIRMWARE_DIR}/src/display/screens/maintenance/maintenanceCheckScreen.cpp"
     "${FIRMWARE_DIR}/src/display/screens/maintenance/maintenanceReasonScreen.cpp"
     "${FIRMWARE_DIR}/src/display/screens/resourceDetails/resourceDetailsMaintenance.cpp"
-    "${FIRMWARE_DIR}/src/display/screens/resourceDetails/resourceDetailsManage.cpp"
-    "${FIRMWARE_DIR}/src/display/screens/resourceDetails/resourceDetailsCards.cpp"
-    "${FIRMWARE_DIR}/src/display/screens/manage/manageScreen.cpp"
-    "${FIRMWARE_DIR}/src/display/screens/manage/managePage.cpp" "${FIRMWARE_DIR}/src/display/shared/maintenanceCard.cpp"
     "${FIRMWARE_DIR}/src/display/screens/topUp/topUpScreen.cpp"
     "${FIRMWARE_DIR}/src/display/shared/buttonError.cpp"
     "${FIRMWARE_DIR}/src/display/shared/sessionsElsewhereNotice.cpp"
