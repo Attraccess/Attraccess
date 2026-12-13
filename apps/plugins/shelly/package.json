@@ -22,14 +22,14 @@
     "access": "public"
   },
   "peerDependencies": {
-    "@attraccess/plugins-backend-sdk": "^2.0.0-0",
+    "@attraccess/plugins-backend-sdk": "^2.1.0-beta.0",
     "@attraccess/plugins-frontend-sdk": "^2.0.0-0",
-    "@attraccess/plugins-frontend-ui": "^2.0.0-0"
+    "@attraccess/plugins-frontend-ui": "^2.1.0-beta.0"
   },
   "attraccess": {
     "displayName": "Shelly",
     "description": "Control and monitor Shelly devices from Attraccess.",
-    "host": "^2.0.0-beta.2",
+    "host": "^2.1.0-beta.0",
     "backend": "dist/index.js",
     "frontend": "frontend/remoteEntry.js",
     "styles": "frontend/style.css",
@@ -39,11 +39,10 @@
     "permissions": [
       "PLUGIN_STORAGE",
       "MANAGE_SECRETS",
-      "ACCESS_MQTT_SERVERS",
-      "TRIGGER_FLOWS"
+      "ACCESS_MQTT_SERVERS"
     ],
     "sdk": {
-      "backend": "^2.0.0-0",
+      "backend": "^2.1.0-beta.0",
       "frontend": "^2.0.0-0"
     }
   }

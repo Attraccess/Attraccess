@@ -26,19 +26,18 @@
     }
   },
   "import": {
-    "success": {
-      "title": "Flow imported",
-      "description": "The flow has been loaded. Click save to apply it."
-    },
     "error": {
       "title": "Import failed"
     },
     "errors": {
-      "invalidJson": "The file isn't valid JSON.",
-      "invalidStructure": "The file doesn't contain a valid flow export.",
-      "unsupportedNodes": "The flow contains nodes that are not available here and was not imported: {{nodes}}",
       "unknown": "The file couldn't be imported."
     }
+  },
+  "saveRefused": {
+    "title": "Flow not saved",
+    "FLOW_STOPPED": "An update stopped this flow. Reload the page to repair it. Nothing was saved, so what the flow held is still there.",
+    "FLOW_NODES_REPLACED": "These nodes no longer exist: {{nodes}}. An update has converted the saved flow. Reload the page to see it.",
+    "FLOW_NODES_UNKNOWN": "These nodes are unknown here: {{nodes}}. Install their plugin or remove them, then save again."
   },
   "global": {
     "saveUnsupportedNodes": {

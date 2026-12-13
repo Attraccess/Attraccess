@@ -1,0 +1,37 @@
+import { renderHook } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { useTranslations } from '@attraccess/plugins-frontend-ui';
+import explorerDe from './mqttExplorer/de.json';
+import explorerEn from './mqttExplorer/en.json';
+import nodesDe from './node/de.json';
+import nodesEn from './node/en.json';
+import repairDe from './repair/de.json';
+import repairEn from './repair/en.json';
+
+/** Every key with the placeholders of its text, sorted. */
+function texts(value: object, path = ''): string[] {
+  return Object.entries(value)
+    .flatMap(([key, entry]) =>
+      typeof entry === 'object'
+        ? texts(entry, `${path}${key}.`)
+        : [`${path}${key} ${(String(entry).match(/\{\{\w+\}\}/g) ?? []).sort().join()}`],
+    )
+    .sort();
+}
+
+describe.each([
+  ['repair', repairEn, repairDe],
+  ['MQTT explorer', explorerEn, explorerDe],
+  ['nodes', nodesEn, nodesDe],
+])('%s texts', (_name, en, de) => {
+  it('have the same keys and placeholders in English and German', () => {
+    expect(texts(de)).toEqual(texts(en));
+  });
+});
+
+it('shows the example expression of a template field as it is written', () => {
+  const { result } = renderHook(() => useTranslations({ en: nodesEn, de: nodesDe }));
+  expect(result.current.t('nodes.genericConfig.template.hint', { example: '{{device.value}}' })).toContain(
+    'for example {{device.value}}.',
+  );
+});

@@ -10,9 +10,7 @@ describe('node catalog category translations', () => {
       billing: 'Billing',
       'access-doors': 'Access & doors',
       'health-monitoring': 'Health monitoring',
-      'companion-device': 'Companion device',
-      messaging: 'Messaging',
-      'web-requests': 'Web requests',
+      devices: 'Devices',
       'flow-control': 'Flow control',
     });
   });
@@ -24,9 +22,7 @@ describe('node catalog category translations', () => {
       billing: 'Abrechnung',
       'access-doors': 'Zugang & Türen',
       'health-monitoring': 'Zustandsüberwachung',
-      'companion-device': 'Companion-Gerät',
-      messaging: 'Nachrichten',
-      'web-requests': 'Webanfragen',
+      devices: 'Geräte',
       'flow-control': 'Ablaufsteuerung',
     });
   });

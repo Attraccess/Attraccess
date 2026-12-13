@@ -1,4 +1,4 @@
-import { StatusAlert } from '@attraccess/plugins-frontend-ui';
+import { FlowsUsingDevice, StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { useWagoTranslations } from '../i18n';
 
 /**
@@ -6,10 +6,12 @@ import { useWagoTranslations } from '../i18n';
  * removal stops, so the text must not promise a device cleanup.
  */
 export function RemoveControllerMessage({
+  controllerId,
   name,
   claimed,
   unmanaged,
 }: {
+  controllerId: number;
   name: string;
   claimed: boolean;
   unmanaged: boolean;
@@ -25,6 +27,7 @@ export function RemoveControllerMessage({
     <>
       <p>{t('remove.question', { name })}</p>
       <StatusAlert status="warning">{t(description)}</StatusAlert>
+      {claimed && <FlowsUsingDevice provider="wago" deviceId={String(controllerId)} />}
     </>
   );
 }

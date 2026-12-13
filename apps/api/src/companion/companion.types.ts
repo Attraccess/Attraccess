@@ -163,6 +163,8 @@ export interface CompanionSocket extends Omit<WebSocket, 'send'> {
   deviceId: number | null;
   platform: string | null;
   arch: string | null;
+  /** The last lock command this connection was sent since the PC signed in. */
+  toldLocked?: boolean;
   send: (data: string) => void;
   sendEvent: (type: CompanionEventType, payload: unknown) => void;
 }

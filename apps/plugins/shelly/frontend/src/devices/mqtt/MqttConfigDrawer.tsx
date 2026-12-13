@@ -12,6 +12,7 @@ import { RadioTowerIcon, RefreshCwIcon, SaveIcon, XIcon } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { configureMqtt, getMqttState, type MqttProvisioning, type ShellyDevice, type ShellyMqttState } from '../../api';
 import { useShellyTranslations } from '../../i18n';
+import { useAddressLabel } from '../useAddressLabel';
 import { MqttConfigForm } from './MqttConfigForm';
 import { MqttDrawerNotices } from './MqttDrawerNotices';
 import { MqttStatusChip } from './MqttStatusChip';
@@ -30,6 +31,7 @@ export function MqttConfigDrawer({
   onFailed: () => void;
 }) {
   const { t } = useShellyTranslations();
+  const addressLabel = useAddressLabel();
   const [state, setState] = useState<ShellyMqttState | null>(null);
   const [values, setValues] = useState<MqttFormValues | null>(null);
   const [serverId, setServerId] = useState<number | null>(null);
@@ -136,7 +138,7 @@ export function MqttConfigDrawer({
             </div>
             {device && (
               <p className="sh:text-sm sh:text-muted">
-                {t('mqtt.description', { name: device.name, address: device.ipAddress })}
+                {t('mqtt.description', { name: device.name, address: addressLabel(device) })}
               </p>
             )}
           </div>

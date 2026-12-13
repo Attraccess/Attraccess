@@ -337,7 +337,7 @@ describe('front panel', () => {
   it('invalidates cached flow node previews once a front-panel publish succeeds', async () => {
     const { result } = renderHook(() => useFrontPanel(1), { wrapper: wrapper });
     await waitFor(() => expect(result.current.ready).toBe(true));
-    const key = [...FLOW_NODE_PREVIEW_QUERY_KEY, 6, 'plugin.wago.command', { controllerId: 1 }];
+    const key = [...FLOW_NODE_PREVIEW_QUERY_KEY, 6, 'output.device.control', { controllerId: 1 }];
     client.setQueryData(key, { preview: [{ label: 'Channel', value: 'Old name' }] });
     act(() =>
       result.current.edit(

@@ -45,6 +45,7 @@
   - [Payloads, Variables & Templates](flows/payloads-variables-templates.md)
   - [Global Flows](flows/global-flows.md)
   - [Node Types](flows/node-types.md)
+  - [Device Nodes](flows/device-nodes.md)
   - [Meters](flows/energy-metering.md)
 
 - **Forms**
@@ -70,6 +71,9 @@
   - [LED Guide (Lite)](attractap/led-guide.md)
 
 - **Devices**
+  - [All Devices](devices/overview.md)
+  - [Self-Defined Devices](devices/self-defined-devices.md)
+  - [Companion PCs](devices/companion.md)
   - [MQTT](devices/mqtt/overview.md)
   - [MQTT Server Setup](devices/mqtt/server-setup.md)
   - [MQTT Message Explorer](devices/mqtt/message-explorer.md)
@@ -85,6 +89,7 @@
   - [Overview](plugins/overview.md)
   - [Installing Plugins](plugins/installing-plugins.md)
   - [Developing Plugins](plugins/developing-plugins.md)
+  - [Devices from Plugins](plugins/plugin-devices.md)
   - [Migrating Plugins to SDK 2.0](plugins/migrating-to-2.md)
   - [Bluetooth Transport for Plugins](plugins/ble-transport.md)
   - [Plugin Storage](plugins/plugin-storage.md)
@@ -112,7 +117,7 @@
     - [Matter: Standard Capability Profiles](plugins/matter/profiles.md)
     - [Matter: Door Locks](plugins/matter/door-locks.md)
     - [Matter: Batteries and Alarms](plugins/matter/batteries.md)
-    - [Matter: Flow Node](plugins/matter/flow-node.md)
+    - [Matter: Devices in Flows](plugins/matter/flow-node.md)
     - [Matter: Commissioning, Sharing and Removal](plugins/matter/commissioning.md)
     - [Matter: Backup and Restore](plugins/matter/backup-restore.md)
     - [Matter: Permissions](plugins/matter/permissions.md)

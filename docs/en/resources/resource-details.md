@@ -1,4 +1,5 @@
 # Detail Page
+
 <!-- llms-description: Describes the resource detail page: the action card, the summary cards and drawers, and the region for people who run the machine. -->
 
 The resource detail page puts the thing you came for first: starting or ending a session. Everything else is a card that shows the most important value and opens the details.
@@ -55,11 +56,11 @@ If the machine has a max session time or requires a duration estimate, the actio
 
 ## Cards for everyone
 
-| Card | Content |
-|------|---------|
-| **This week** | Bookings, with the [Reservations plugin](plugins/reservations/using-reservations.md) |
-| **Before you start** | The documentation of the resource, with the number of safety steps |
-| **You** | Your balance, the prices, a cost estimate and your own recent sessions, with a link to the history |
+| Card                 | Content                                                                                            |
+| -------------------- | -------------------------------------------------------------------------------------------------- |
+| **This week**        | Bookings, with the [Reservations plugin](plugins/reservations/using-reservations.md)               |
+| **Before you start** | The documentation of the resource, with the number of safety steps                                 |
+| **You**              | Your balance, the prices, a cost estimate and your own recent sessions, with a link to the history |
 
 Plugins can add their own cards. A card without content is not shown.
 
@@ -73,22 +74,25 @@ Needs attention lists, for example:
 - operating time tracking is set up but still waiting for its first signal
 - an **Unhealthy** [health state](resources/overview.md) entry, with **Mark as healthy**
 - open [maintenance requests](resources/maintenance.md#maintenance-requests), maintenance within the next 7 days, and maintenance schedules that are due
-- problems reported by plugins, for example an offline [WAGO controller](plugins/wago/diagnostics.md), [Shelly](plugins/shelly/overview.md#on-the-resource-page) or [Matter](plugins/matter/overview.md#on-the-resource-page) device
+- [devices](devices/overview.md#devices-on-the-resource-page) of the flows that are not reachable, report a fault, need attention or no longer exist
+- flows that are [stopped](flows/flow-editor.md#a-flow-that-is-stopped) until somebody repairs them
+- problems reported by plugins
 
 Meters and operating time tracking are optional. A resource without them gets no item here.
 
 Below it are the tiles. Which ones you see depends on your rights:
 
-| Tile | Who sees it | Content |
-|------|-------------|---------|
-| **Meters** | Manage resources | The [meters](flows/energy-metering.md) and their readings |
-| **Maintenance** | People who may manage maintenance | Open requests, next planned maintenance, schedule progress |
-| **Prices** | Manage resources or billing | The price of a session |
-| **People** | Introducers, resource access or resource management | Introduced users and introducers |
-| **Usage** | Manage resources or maintenance | Sessions and operating time this month |
-| **Settings** | Manage resources | Every settings page of the resource, including documentation, flows, forms and groups |
+| Tile            | Who sees it                                         | Content                                                                                                                |
+| --------------- | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| **Meters**      | Manage resources                                    | The [meters](flows/energy-metering.md) and their readings                                                              |
+| **Devices**     | Manage resources                                    | The [devices](devices/overview.md#devices-on-the-resource-page) used in the resource's flows: status, values, problems |
+| **Maintenance** | People who may manage maintenance                   | Open requests, next planned maintenance, schedule progress                                                             |
+| **Prices**      | Manage resources or billing                         | The price of a session                                                                                                 |
+| **People**      | Introducers, resource access or resource management | Introduced users and introducers                                                                                       |
+| **Usage**       | Manage resources or maintenance                     | Sessions and operating time this month                                                                                 |
+| **Settings**    | Manage resources                                    | Every settings page of the resource, including documentation, flows, forms and groups                                  |
 
-Plugins add tiles of their own for the devices the resource's flows use: **WAGO controller**, **Shelly devices** and **Matter devices**.
+The devices of all plugins (Shelly, Matter, WAGO and others), your self-defined devices and Companion PCs share the one tile **Devices**. It appears as soon as a flow of the resource uses a device.
 
 An introducer without other rights sees only **People**. Without the **maintenance** or **billing** license module the parts that need it are not shown.
 

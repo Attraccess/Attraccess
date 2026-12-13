@@ -5,8 +5,6 @@ import { createNode } from './fixtures/node.test-fixture';
 import { resetTestFixture } from './fixtures/setup.test-fixture';
 import type { FlowExecutionTestScope } from './fixtures/flow-test-scope.test-fixture';
 
-jest.mock('axios');
-
 const scope = {
   createNode,
   edgesBySourceAndHandle: {} as Record<string, FakeFlowEdge[]>,

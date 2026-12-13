@@ -52,6 +52,28 @@ describe('IfExecutor', () => {
     });
   });
 
+  describe('fields with dots in their names', () => {
+    const input = { 'ENERGY.Power': 5, device: { data: { 'ENERGY.Power': 7, '1-0:1.8.0': 1234 } } };
+    it.each([
+      ['ENERGY.Power', '5'],
+      ['device.data.ENERGY.Power', '7'],
+      ['device.data.1-0:1.8.0', '1234'],
+    ])('finds %s', async (path, comparisonValue) => {
+      const node = makeNode({ path, comparisonOperator: '=', comparisonValue, comparisonValueIsPath: false });
+      expect((await executor.execute(node, input)).outputHandle).toBe('output-true');
+    });
+
+    it('finds the value to compare with, too', async () => {
+      const node = makeNode({
+        path: 'ENERGY.Power',
+        comparisonOperator: '<',
+        comparisonValue: 'device.data.ENERGY.Power',
+        comparisonValueIsPath: true,
+      });
+      expect((await executor.execute(node, input)).outputHandle).toBe('output-true');
+    });
+  });
+
   describe('!= operator', () => {
     it('returns output-true when values differ', async () => {
       const node = makeNode({

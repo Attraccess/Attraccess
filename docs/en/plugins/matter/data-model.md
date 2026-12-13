@@ -81,7 +81,7 @@ The command fields come from commands held in memory. After a restart of Attracc
 ```
 
 Dimmers take `"args": { "level": 128 }`. Raw cluster and command IDs are refused. An optional `x-correlation-id`
-header (a UUID) is sent to the sidecar and recorded. The [Matter control flow node](plugins/matter/flow-node.md) uses
+header (a UUID) is sent to the sidecar and recorded. Actions in [flows](plugins/matter/flow-node.md) use
 the same service.
 
 **The command ID makes a request safe to repeat.** A repeat with the same ID and the same body returns the remembered

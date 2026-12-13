@@ -803,3 +803,27 @@ it('shows a global flow audit entry with its recorded flow name and a readable p
   expect(within(dialog).getAllByText(/"type": "output.http"/).length).toBeGreaterThan(0);
   expect(within(dialog).getByText('Previous flow detail level')).toBeInTheDocument();
 });
+
+it('labels the audit events, details and outcomes of self-defined devices in both languages', () => {
+  for (const strings of [en, de]) {
+    const { events, targets, fields, fieldValues } = strings as unknown as Record<string, Record<string, unknown>>;
+    for (const what of ['created', 'updated', 'deleted', 'action_tested']) {
+      expect(events[`custom_device.${what}`]).toBeTruthy();
+    }
+    expect(targets['custom-device']).toBeTruthy();
+    for (const field of [
+      ...['deviceId', 'deviceName', 'connections', 'states', 'events', 'actions'],
+      ...['actionName', 'target', 'actionOutcome'],
+    ]) {
+      expect(fields[field]).toBeTruthy();
+    }
+    expect(Object.keys(fieldValues.actionOutcome as object)).toEqual([
+      'confirmed',
+      'sent',
+      'rejected',
+      'unconfirmed',
+      'refused',
+      'unreachable',
+    ]);
+  }
+});

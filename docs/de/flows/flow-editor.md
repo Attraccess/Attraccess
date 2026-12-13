@@ -49,7 +49,7 @@ Um zwei Knoten zu verbinden:
 
 ## Knoten konfigurieren
 
-Klicken Sie auf einen beliebigen Knoten, um dessen Einstellungen zu öffnen. Jeder Knotentyp hat eigene Konfigurationsoptionen -- siehe [Knotentypen](flows/node-types.md) für Details.
+Klicken Sie auf einen beliebigen Knoten, um dessen Einstellungen zu öffnen. Jeder Knotentyp hat eigene Konfigurationsoptionen -- siehe [Knotentypen](flows/node-types.md) und [Geräteknoten](flows/device-nodes.md) für Details.
 
 Datenpfade, Vorlagensyntax und den Unterschied zwischen Payload-Feldern und gespeicherten Werten erklärt [Payloads, Variablen & Vorlagen](flows/payloads-variables-templates.md). Unter **Variablen** im Editor können Sie dauerhafte Variablen ansehen oder bearbeiten: die dieses Flows, die seiner Ressource (bei Ressourcen-Flows) und die globalen.
 
@@ -69,7 +69,9 @@ Sie können einen Flow in einen anderen Flow oder eine andere Ressource kopieren
 > [!NOTE]
 > Importierte Flows müssen möglicherweise angepasst werden, wenn die Zielressource andere Einstellungen hat als die Quellressource.
 
-Die Exportdatei eines Ressourcen-Flows ist nach Ressource und Flow benannt. Ein Import ersetzt die Arbeitsfläche des geöffneten Flows und gibt jedem Knoten eine neue ID; dieselbe Datei lässt sich daher in mehrere Flows importieren.
+Die Exportdatei eines Ressourcen-Flows ist nach Ressource und Flow benannt. Ein Import ersetzt die Arbeitsfläche des geöffneten Flows und gibt jedem Knoten eine neue ID; dieselbe Datei lässt sich daher in mehrere Flows importieren. Die Datei enthält keine Passwörter. Geräte sind mit ihrer ID in diesem Attraccess genannt: In einer anderen Installation wählen Sie die Geräte in den markierten Knoten neu aus.
+
+Eine Datei beginnt mit `"version": 2`. **Dateien, die vor Attraccess 2.1 exportiert wurden, werden abgelehnt**, denn ihre Knoten gibt es in dieser Form nicht mehr. Dabei wird nichts geändert: Der Editor zeigt, was nicht stimmt, und hilft, den Text zu reparieren, wie bei [einem gestoppten Flow](#ein-gestoppter-flow).
 
 ## Flows verknüpfen
 
@@ -92,9 +94,24 @@ Die Knotenfarben zeigen den aktuellen Zustand an:
 
 <!-- TODO: Screenshot der Ausführungsprotokolle mit Farbindikatoren -->
 
-## MQTT-Flows testen
+## MQTT-Nachrichten neben dem Flow
 
-Für Flows mit MQTT-Knoten öffnet die Schaltfläche **MQTT-Explorer** in der Werkzeugleiste ein Panel neben der Arbeitsfläche. Es zeigt Nachrichten live und lässt Sie Testnachrichten senden, während Sie den Flow bearbeiten. Siehe [MQTT-Nachrichten-Explorer](mqtt/message-explorer.md).
+Die Schaltfläche **MQTT-Explorer** in der Werkzeugleiste öffnet ein Panel neben der Arbeitsfläche. Es zeigt Nachrichten live und lässt Sie Testnachrichten senden, während Sie den Flow bearbeiten. Mit **Topic in diesem Flow nutzen** machen Sie aus einem Topic einen Zustand oder ein Ereignis eines Geräts und setzen den passenden Knoten auf die Arbeitsfläche. Siehe [MQTT-Nachrichten-Explorer](mqtt/message-explorer.md#im-flow-editor).
+
+## Ein gestoppter Flow
+
+Das Update auf Attraccess 2.1 [wandelt ältere Flows um](installation/updating.md#flows-arbeiten-jetzt-mit-geräten). Ein Flow, bei dem das nicht sicher gelang, ist **gestoppt**: Nichts darin läuft, kein Auslöser, keine Taste und keine Messung, bis Sie ihn reparieren. Andere Flows laufen weiter, aber ein Flow, der mit **An Flow senden** an ihn sendet, schlägt dort fehl. Die Flow-Listen zeigen einen solchen Flow als **Gestoppt**.
+
+Öffnen Sie den Flow. Statt der Arbeitsfläche sehen Sie:
+
+- **Probleme**: jeden Knoten, der sich nicht umwandeln ließ, den Grund und was zu tun ist. **Im JSON zeigen** markiert die Stelle im Text.
+- **Flow als JSON**: den Flow, wie er war. Passwörter sind durch `[redacted]` ersetzt.
+- **Mit KI reparieren**: schreibt eine Anfrage für einen KI-Chat wie ChatGPT oder Claude. Beschreiben Sie, was der Flow tun soll, klicken Sie auf **Anfrage erstellen** und **Anfrage kopieren**, fügen Sie sie in den Chat ein und kopieren Sie die Antwort. Attraccess selbst sendet nichts an eine KI. Die Anfrage enthält keine Passwörter oder andere Zugangsdaten, nennt aber die Knoten, Geräte und Topics dieses Flows.
+- **Reparierter Flow**: Fügen Sie die Antwort der KI oder Ihr selbst korrigiertes JSON ein und klicken Sie auf **Prüfen**. Dabei wird nichts gespeichert oder ausgeführt. Gibt es keine Probleme mehr, oder nur solche, die sich auf der Arbeitsfläche lösen lassen, erscheint **Auf der Arbeitsfläche zeigen**.
+
+Prüfen Sie jeden Knoten auf der Arbeitsfläche, besonders solche, die Maschinen schalten oder Türen entriegeln: Eine KI macht Fehler. Klicken Sie dann auf **Speichern**. Erst danach läuft der Flow wieder.
+
+**Verwerfen und leer beginnen** löscht den gestoppten Flow endgültig und gibt Ihnen eine leere Arbeitsfläche. Kopieren Sie vorher das JSON, wenn Sie ihn aufheben möchten.
 
 ## Flow speichern
 
@@ -103,5 +120,6 @@ Klicken Sie auf **Speichern** in der Werkzeugleiste, um Ihre Änderungen zu spei
 ## Siehe auch
 
 - [Knotentypen](flows/node-types.md) -- Alle verfügbaren Knoten und ihre Einstellungen
+- [Geräteknoten](flows/device-nodes.md) -- Auf Geräte reagieren, sie lesen und steuern
 - [MQTT-Nachrichten-Explorer](mqtt/message-explorer.md) -- MQTT-Nachrichten neben dem Flow beobachten und senden
 - [Flows-Überblick](flows/overview.md) -- Was Flows sind und wie sie funktionieren

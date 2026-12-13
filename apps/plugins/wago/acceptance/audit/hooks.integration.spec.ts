@@ -78,6 +78,9 @@ describe('composed WAGO hooks through the host audit bridge and the plugin recor
       onEvent: () => ({ off: () => undefined }),
       emitEvent: () => undefined,
       flows: { trigger: async () => undefined },
+      devices: {
+        register: () => ({ setReady: () => undefined, changed: () => undefined, unregister: () => undefined }),
+      },
       notifications: {
         dispatch: async () => {
           throw new Error('Unexpected fixture notification');

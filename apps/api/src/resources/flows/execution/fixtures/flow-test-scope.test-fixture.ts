@@ -1,5 +1,5 @@
-import type { EventEmitter2 } from '@nestjs/event-emitter';
-import type { MqttClientService } from '../../../../mqtt/mqtt-client.service';
+import type { DeviceFlowRig } from '../../../../devices/testing/device-flow-rig.test-fixture';
+import type { FakeDeviceProvider } from '../../../../devices/testing/fake-device-provider.test-fixture';
 import type { TransactionScope } from '../../../../database/unit-of-work';
 import type { ResourceHealthService } from '../../../health/resource-health.service';
 import type { ResourceUsageService } from '../../../usage/sessions/resource-usage.service';
@@ -20,7 +20,9 @@ export type FlowExecutionTestScope = {
   service: ResourceFlowsExecutorService;
   flowStore: FakeFlowTriggerStore;
   flowLogs: FlowLogRecorderService;
-  mqttClientService: MqttClientService;
+  devices: DeviceFlowRig;
+  /** Offered as provider `fake`, with the device `plug`. */
+  fakeDevice: FakeDeviceProvider;
   resourceUsageService: ResourceUsageService;
   billingItems: { addToPendingBill: jest.Mock<Promise<boolean>> } & FlowBillingItemStore;
   unitOfWork: {
@@ -28,7 +30,6 @@ export type FlowExecutionTestScope = {
     current: jest.Mock;
   };
   operatingIntervals: { transition: jest.Mock };
-  eventEmitter: EventEmitter2;
   resourceHealthService: ResourceHealthService;
   variablesService: ResourceFlowVariablesService;
 };

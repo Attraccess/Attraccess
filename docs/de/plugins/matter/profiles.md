@@ -12,15 +12,15 @@ bekommt dieselben Profile, egal von wem es stammt.
 
 Die Profile **beschreiben** Geräte: Sie zeigen normalisierte Werte auf der Geräteseite und in der API und nennen die
 typisierten Befehle, die ein Profil kennt. Genau diese Befehle, und nichts sonst, lassen sich als
-[direkte Befehle](plugins/matter/data-model.md#direkte-befehle) oder aus dem
-[Flow-Knoten **Matter control**](plugins/matter/flow-node.md) senden; rohe Cluster- und Befehls-IDs werden nie
+[direkte Befehle](plugins/matter/data-model.md#direkte-befehle) senden oder als
+Aktion in [Flows](plugins/matter/flow-node.md) verwenden; rohe Cluster- und Befehls-IDs werden nie
 ausgeführt.
 
 ### Ein Manifest
 
 Jedes Profil ist genau einmal beschrieben, in einem Manifest: seine Cluster, Werte, Einheiten, Befehle, Argumente,
-Bedienelemente, Gruppen, Alarme und Warnungen. Die Bedienelemente auf der Geräteseite und die Felder des Flow-Knotens
-werden beide daraus erzeugt. Ein neues Profil bekommt seine Bedienelemente und Flow-Felder daher ohne weitere Arbeit,
+Bedienelemente, Gruppen, Alarme und Warnungen. Die Bedienelemente auf der Geräteseite und die Zustände und Aktionen des
+Geräts in Flows werden beide daraus erzeugt. Ein neues Profil erscheint daher in beiden ohne weitere Arbeit,
 und beide bieten immer dieselben Befehle mit denselben Grenzen und Auswahlmöglichkeiten.
 
 Ein Profil kann nur die Attribute lesen und schreiben, die der Sidecar weiterleitet (siehe

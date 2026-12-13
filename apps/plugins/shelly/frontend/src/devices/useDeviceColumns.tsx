@@ -4,9 +4,11 @@ import type { DataTableColumn } from '@attraccess/plugins-frontend-ui';
 import { Chip } from '@heroui/react';
 import { reprobeDevice, type FirmwareOverviewEntry, type ShellyDevice } from '../api';
 import { useShellyTranslations } from '../i18n';
+import { useAddressLabel } from './useAddressLabel';
 import { AuthChip } from './AuthChip';
 import { FirmwareCell } from './firmware/FirmwareCell';
 import { UpdateAvailableIndicator } from './firmware/UpdateAvailableIndicator';
+import { IdentityUnknownIndicator } from './IdentityUnknownIndicator';
 import { ProbeErrorIndicator } from './ProbeErrorIndicator';
 import { RowActions } from './RowActions';
 
@@ -36,6 +38,7 @@ export function useDeviceColumns({
   withRowBusy,
 }: DeviceColumnsOptions): DataTableColumn<ShellyDevice>[] {
   const { t } = useShellyTranslations();
+  const addressLabel = useAddressLabel();
   const generationLabel = (device: ShellyDevice) =>
     device.generation === null
       ? t('devices.unknown')
@@ -61,10 +64,13 @@ export function useDeviceColumns({
             >
               {device.name}
             </span>
+            {device.hardwareId === null && <IdentityUnknownIndicator />}
             {device.lastProbeError && <ProbeErrorIndicator message={device.lastProbeError} />}
             <UpdateAvailableIndicator entry={firmware[device.id]} />
           </div>
-          <div className="sh:text-xs sh:text-default-500 sh:sm:hidden sh:md:block sh:lg:hidden">{device.ipAddress}</div>
+          <div className="sh:text-xs sh:text-default-500 sh:sm:hidden sh:md:block sh:lg:hidden">
+            {addressLabel(device)}
+          </div>
         </>
       ),
     },
@@ -74,9 +80,9 @@ export function useDeviceColumns({
       className: ADDRESS_CLASS,
       sortable: true,
       searchable: true,
-      sortValue: (device) => device.ipAddress,
+      sortValue: (device) => addressLabel(device),
       cellClassName: 'sh:whitespace-nowrap sh:text-default-600',
-      cell: (device) => device.ipAddress,
+      cell: (device) => addressLabel(device),
     },
     {
       id: 'model',

@@ -7,6 +7,7 @@ import type {
 import { Inject, Injectable, OnApplicationBootstrap, OnModuleDestroy } from '@nestjs/common';
 import { PLUGIN_CONTEXT } from '../controllers/model';
 import { WagoService } from '../controllers/service';
+import { findWagoFlowNodes } from '../devices/flow-nodes';
 import { wagoScadaPublications, type WagoScadaPublication } from './publications';
 
 /** Connectivity changes with time (a heartbeat going stale), so the state is looked at rather than waited for. */
@@ -62,10 +63,7 @@ export class WagoScadaPublisher implements OnApplicationBootstrap, OnModuleDestr
   private async write(now: number): Promise<void> {
     const scada = this.context.scada;
     if (!scada) return;
-    const publications = wagoScadaPublications(
-      await this.wago.list(),
-      await this.context.hostData.flows.findNodes({ typePrefix: 'plugin.wago.' }),
-    );
+    const publications = wagoScadaPublications(await this.wago.list(), await findWagoFlowNodes(this.context));
     this.published ??= new Map((await scada.list()).map((target) => [targetKey(target), { target, signature: '' }]));
     const refresh = now - this.refreshedAt >= REFRESH_EVERY_MS;
     const wanted = new Set<string>();

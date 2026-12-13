@@ -4,13 +4,19 @@ import { AUDIT_DETAILS_BYTE_LIMIT, fitAuditText, withinDetailsLimit } from '../.
 export const REDACTED = '[redacted]';
 
 const SECRET_KEY = /pass|secret|token|auth|api[-_]?key|credential/i;
+/** An argument of a device action. It can be named after the header it fills, such as `arg_Cookie` or `arg_X_Key`. */
+const ARGUMENT_KEY = /^arg_/;
+/** Headers that carry a login, beside those {@link SECRET_KEY} finds. */
+const SECRET_HEADER = /cookie|key/i;
 /**
- * The password in `scheme://user:password@host`. The scheme starts only where no scheme character precedes it, and a
- * parameter name never spans a `?`, so both scans stay linear on long user texts.
+ * The login in `scheme://login@host`: everything up to the last `@` of the host part, as a password may hold one. It
+ * holds no `/`, so every text is read once and the scan stays linear on long user texts.
  */
-const URL_PASSWORD = /((?<![a-z\d+.-])[a-z][a-z\d+.-]*:\/\/[^\s/:@]*:)[^\s/@]*@/gi;
-/** A `name=value` query parameter. */
+const URL_LOGIN = /:\/\/([^\s/?#]*)@/g;
+/** A `name=value` query parameter; its name never spans a `?`, which keeps this scan linear, too. */
 const QUERY_PARAMETER = /([?&])([^=&#\s?]+)=([^&#\s]*)/g;
+/** A `"name": "value"` pair of JSON inside a text, such as a request body. */
+const JSON_TEXT = /"([^"\\]{1,100})"(\s{0,10}:\s{0,10})"(?:[^"\\]|\\.)*"/g;
 
 /** Longest flow name recorded with a flow event, in JSON bytes. */
 export const FLOW_NAME_BYTES = 256;
@@ -38,14 +44,24 @@ export interface AuditCanvas {
 
 export type SnapshotDetail = 'full' | 'no_positions' | 'no_data' | 'omitted';
 
-export const isSecretKey = (key: string): boolean => SECRET_KEY.test(key);
+export const isSecretKey = (key: string): boolean =>
+  SECRET_KEY.test(key) || (ARGUMENT_KEY.test(key) && SECRET_HEADER.test(key));
 
-/** Masks URL passwords and credential-like query parameters inside a text. */
+/** The user name may stay when a password follows it; alone it can be a token. */
+function maskedLogin(_login: string, login: string): string {
+  const [user, ...password] = login.split(':');
+  return password.join(':') === '' ? `://${REDACTED}@` : `://${user}:${REDACTED}@`;
+}
+
+/** Masks URL logins, credential-like query parameters and credential-like JSON values inside a text. */
 function redactText(text: string): string {
   return text
-    .replace(URL_PASSWORD, `$1${REDACTED}@`)
+    .replace(URL_LOGIN, maskedLogin)
     .replace(QUERY_PARAMETER, (match, separator: string, name: string) =>
       isSecretKey(name) ? `${separator}${name}=${REDACTED}` : match,
+    )
+    .replace(JSON_TEXT, (match, name: string, colon: string) =>
+      isSecretKey(name) ? `"${name}"${colon}"${REDACTED}"` : match,
     );
 }
 
@@ -57,7 +73,7 @@ function isSecretEntry(entry: Record<string, unknown>): boolean {
 
 /**
  * Replaces credentials in node data: every value under a `headers` object, every value whose key looks like a
- * secret, the value of a key/value entry whose key looks like a secret or a header, and URL passwords and secret
+ * secret, the value of a key/value entry whose key looks like a secret or a header, and URL logins and secret
  * query parameters in texts. Best-effort: plugin node schemas are free-form, so an unusual key name can slip through.
  */
 export function redactFlowData(value: unknown, insideHeaders = false): unknown {

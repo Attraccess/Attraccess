@@ -13,9 +13,7 @@
     "billing": "Abrechnung",
     "access-doors": "Zugang & Türen",
     "health-monitoring": "Zustandsüberwachung",
-    "companion-device": "Companion-Gerät",
-    "messaging": "Nachrichten",
-    "web-requests": "Webanfragen",
+    "devices": "Geräte",
     "flow-control": "Ablaufsteuerung"
   }
 }

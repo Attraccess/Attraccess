@@ -34,6 +34,7 @@ const receiver = (partial: Partial<LinkReceiverDto>): LinkReceiverDto => ({
   flowId: 2,
   flowName: 'Second',
   flowEnabled: true,
+  flowStopped: false,
   flowScope: 'resource',
   resourceId: 7,
   resourceName: 'Laser',

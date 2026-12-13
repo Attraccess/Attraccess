@@ -1,6 +1,6 @@
 import { ResourceFlowNodeType, type FlowNodeRecord } from '@attraccess/application-models';
 
-import { MqttMessageEvent } from '../../../mqtt/mqtt-message.event';
+import { quiet } from '../../../devices/testing/device-flow-rig.test-fixture';
 
 import { registerPluginFlowNodes } from '../../../plugin-system/flows/node-registry';
 
@@ -12,8 +12,9 @@ import { resetTestFixture } from './fixtures/setup.test-fixture';
 
 import type { FlowExecutionTestScope } from './fixtures/flow-test-scope.test-fixture';
 
-const SEND = ResourceFlowNodeType.OUTPUT_MQTT_SEND_MESSAGE;
-const WAIT = ResourceFlowNodeType.PROCESSING_MQTT_WAIT_FOR_MESSAGE;
+const CONTROL = ResourceFlowNodeType.OUTPUT_DEVICE_CONTROL;
+const READ = ResourceFlowNodeType.PROCESSING_DEVICE_READ_STATE;
+const WAIT = ResourceFlowNodeType.PROCESSING_DEVICE_WAIT;
 const SET_PAYLOAD = ResourceFlowNodeType.PROCESSING_SET_PAYLOAD;
 
 /** Which handle each edge leaves on; `null` is an older edge saved without a handle. */
@@ -52,94 +53,93 @@ describe('output handle routing', () => {
 
   const trigger = () => createNode({ id: 'trigger' });
   const recorder = (id: string) => createNode({ id, type: SET_PAYLOAD, data: { entries: [] } });
-  const send = (data: Record<string, unknown> = {}) =>
-    createNode({ id: 'send', type: SEND, data: { serverId: 1, topic: 'cmnd/plug/Status', payload: '10', ...data } });
+  const plug = { provider: 'fake', deviceId: 'plug' };
+  const control = (failureBehavior: string) =>
+    createNode({ id: 'control', type: CONTROL, data: { ...plug, parts: ['main'], action: 'on', failureBehavior } });
 
-  it('continues a successful MQTT send on output only, with older null-handle edges as output', async () => {
-    build(
-      [trigger(), send({ failureBehavior: 'failure-output' }), recorder('ok'), recorder('legacy'), recorder('bad')],
-      {
-        trigger: [[null, 'send']],
-        send: [
-          ['output', 'ok'],
-          [null, 'legacy'],
-          ['failure', 'bad'],
-        ],
-      },
-    );
+  it('continues a successful device action on output only, with older null-handle edges as output', async () => {
+    build([trigger(), control('failure-output'), recorder('ok'), recorder('legacy'), recorder('bad')], {
+      trigger: [[null, 'control']],
+      control: [
+        ['output', 'ok'],
+        [null, 'legacy'],
+        ['failure', 'bad'],
+      ],
+    });
 
     await scope.service.runFlow(1, ResourceFlowNodeType.INPUT_BUTTON, {});
 
-    expect(visited().sort()).toEqual(['legacy', 'ok', 'send']);
+    expect(visited().sort()).toEqual(['control', 'legacy', 'ok']);
     expect(scope.flowStore.findOutgoingEdges).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 'send' }),
+      expect.objectContaining({ id: 'control' }),
       'output',
       undefined,
     );
   });
 
-  it('continues a successful MQTT wait on output only', async () => {
+  it.each([
+    ['output', 5],
+    ['timeout', 1],
+  ])('continues a device wait on %s only', async (handle, timeout) => {
     const wait = createNode({
       id: 'wait',
       type: WAIT,
-      data: { serverId: 1, topic: 'stat/plug/STATUS10', timeoutSeconds: 2, failureBehavior: 'failure-output' },
+      data: {
+        ...plug,
+        part: 'input:0',
+        waitFor: 'event',
+        event: 'pressed',
+        timeout,
+        failureBehavior: 'failure-output',
+      },
     });
-    build([trigger(), wait, recorder('ok'), recorder('bad')], {
+    const branches = ['output', 'timeout', 'unavailable', 'failure'];
+    build([trigger(), wait, ...branches.map(recorder)], {
       trigger: [['output', 'wait']],
-      wait: [
-        ['output', 'ok'],
-        ['failure', 'bad'],
-      ],
+      wait: branches.map((branch) => [branch, branch]),
     });
-    setTimeout(
-      () => scope.eventEmitter.emit(MqttMessageEvent.EVENT_NAME, new MqttMessageEvent(1, 'stat/plug/STATUS10', {})),
-      50,
-    );
 
-    await scope.service.runFlow(1, ResourceFlowNodeType.INPUT_BUTTON, {});
+    const run = scope.service.runFlow(1, ResourceFlowNodeType.INPUT_BUTTON, {});
+    await quiet();
+    if (handle === 'output') scope.fakeDevice.event();
+    await run;
 
-    expect(visited().sort()).toEqual(['ok', 'wait']);
+    expect(visited()).toEqual(['wait', handle]);
   });
 
   it('routes a failure-output failure only to the failure edges, with the flow error', async () => {
-    build(
-      [trigger(), send({ failureBehavior: 'failure-output' }), recorder('ok'), recorder('legacy'), recorder('bad')],
-      {
-        trigger: [[null, 'send']],
-        send: [
-          ['output', 'ok'],
-          [null, 'legacy'],
-          ['failure', 'bad'],
-        ],
-      },
-    );
-    scope.mqttClientService.publish = jest.fn().mockRejectedValue(new Error('broker down'));
+    build([trigger(), control('failure-output'), recorder('ok'), recorder('legacy'), recorder('bad')], {
+      trigger: [[null, 'control']],
+      control: [
+        ['output', 'ok'],
+        [null, 'legacy'],
+        ['failure', 'bad'],
+      ],
+    });
+    scope.fakeDevice.answer = async () => ({ outcome: 'unreachable' });
 
     const results = await scope.service.runFlow(1, ResourceFlowNodeType.INPUT_BUTTON, {});
 
-    expect(visited().sort()).toEqual(['bad', 'send']);
+    expect(visited().sort()).toEqual(['bad', 'control']);
     expect(results).toEqual([
       expect.objectContaining({ flowError: expect.objectContaining({ kind: 'transport-dispatch' }) }),
     ]);
   });
 
   it('continues a log-and-continue failure on output and null-handle edges, never on failure', async () => {
-    build(
-      [trigger(), send({ failureBehavior: 'log-and-continue' }), recorder('ok'), recorder('legacy'), recorder('bad')],
-      {
-        trigger: [[null, 'send']],
-        send: [
-          ['output', 'ok'],
-          [null, 'legacy'],
-          ['failure', 'bad'],
-        ],
-      },
-    );
-    scope.mqttClientService.publish = jest.fn().mockRejectedValue(new Error('broker down'));
+    build([trigger(), control('log-and-continue'), recorder('ok'), recorder('legacy'), recorder('bad')], {
+      trigger: [[null, 'control']],
+      control: [
+        ['output', 'ok'],
+        [null, 'legacy'],
+        ['failure', 'bad'],
+      ],
+    });
+    scope.fakeDevice.answer = async () => ({ outcome: 'unreachable' });
 
     await scope.service.runFlow(1, ResourceFlowNodeType.INPUT_BUTTON, {});
 
-    expect(visited().sort()).toEqual(['legacy', 'ok', 'send']);
+    expect(visited().sort()).toEqual(['control', 'legacy', 'ok']);
   });
 
   it('follows null-handle edges of a plugin trigger, which names the output handle', async () => {
@@ -183,45 +183,39 @@ describe('output handle routing', () => {
     expect(visited().sort()).toEqual(['if', 'yes']);
   });
 
-  // The customer's Tasmota meter: send/wait failures fall back to a baseline of 0, which must not win on success.
-  it('answers a metering start once with the real reading when send and wait succeed', async () => {
+  // A failed action or reading falls back to a baseline of 0, which must not win on success.
+  it('answers a metering start once with the real reading when action and reading succeed', async () => {
     const start = createNode({ id: 'start', type: ResourceFlowNodeType.INPUT_METERING_START, data: { meterId: 1 } });
-    const wait = createNode({
-      id: 'wait',
-      type: WAIT,
-      data: { serverId: 1, topic: 'stat/plug/STATUS10', timeoutSeconds: 2, failureBehavior: 'failure-output' },
+    const read = createNode({
+      id: 'read',
+      type: READ,
+      data: { ...plug, part: 'main', state: 'energy', label: 'meter', failureBehavior: 'failure-output' },
     });
     const fallback = createNode({
       id: 'fallback',
       type: SET_PAYLOAD,
-      data: { entries: [{ key: 'payload.Total', value: '0' }] },
+      data: { entries: [{ key: 'meter.value', value: '0' }] },
     });
     const ready = createNode({
       id: 'ready',
       type: ResourceFlowNodeType.OUTPUT_METERING_READY,
-      data: { meterId: 1, baselineValue: '{{payload.Total}}' },
+      data: { meterId: 1, baselineValue: '{{meter.value}}' },
     });
-    build([start, send({ failureBehavior: 'failure-output' }), wait, fallback, ready], {
-      start: [['output', 'send']],
-      send: [
-        ['output', 'wait'],
+    build([start, control('failure-output'), read, fallback, ready], {
+      start: [['output', 'control']],
+      control: [
+        ['output', 'read'],
         ['failure', 'fallback'],
       ],
-      wait: [
+      read: [
         ['output', 'ready'],
+        ['unavailable', 'fallback'],
         ['failure', 'fallback'],
       ],
       fallback: [['output', 'ready']],
     });
     const complete = jest.fn().mockResolvedValue(undefined);
-    setTimeout(
-      () =>
-        scope.eventEmitter.emit(
-          MqttMessageEvent.EVENT_NAME,
-          new MqttMessageEvent(1, 'stat/plug/STATUS10', { Total: 12.5 }),
-        ),
-      50,
-    );
+    scope.fakeDevice.set('energy', 12.5);
 
     await scope.service.runFlow(1, ResourceFlowNodeType.INPUT_METERING_START, {}, undefined, {
       metering: { meterId: 1, operationId: 'op-1', kind: 'start', complete },

@@ -57,7 +57,7 @@ export function LinkTargetRow({ t, owner, resolved: { receiver, status }, receiv
           <TriangleAlertIcon aria-hidden className="h-4 w-4" />
           {status === 'dangling'
             ? t(`${PREFIX}warnings.dangling`)
-            : t(`${PREFIX}warnings.switchedOff`, { flow: receiver?.flowName ?? '' })}
+            : t(`${PREFIX}warnings.${status}`, { flow: receiver?.flowName ?? '' })}
         </Chip>
       )}
     </li>

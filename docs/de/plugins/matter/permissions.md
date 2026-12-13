@@ -48,7 +48,6 @@ API-Tokens funktionieren, wenn Token und Besitzer den Schlüssel halten.
 | `GET connection/status`, `GET fabric`                                                                       | `matter.devices.read`                                       |
 | `GET nodes`, `GET nodes/:nodeId`, `…/health`, `…/history`, `…/endpoints/:endpointId/state`, `GET profiles`  | `matter.devices.read`                                       |
 | `GET overview` (alle Batterien und alle aktiven Alarme der Fabric)                                          | `matter.devices.read`                                       |
-| `GET resources/:id/devices` (die Geräte der Flows einer Ressource, für ihre Kachel)                         | `resources.update` **und** `matter.devices.read`            |
 | `GET commands/:commandId` (Ergebnis eines Befehls), `POST …/endpoints/:endpointId/read` („Jetzt auslesen“)  | `matter.devices.read`                                       |
 | `POST …/endpoints/:endpointId/commands` (direkte Befehle)                                                   | `matter.devices.command-direct`                             |
 | `GET commissioning/readiness` (nur, ob eine Fabric bereit ist: keine Kennungen)                             | `matter.devices.commission`                                 |
@@ -76,15 +75,17 @@ Diese Aktionen gibt es noch nicht. Ihre Schlüssel stehen schon fest, sodass Sie
 | Entwicklungs-Overrides                             | `matter.devices.manage`                                             |
 | Live-Updates zum Thread-Netzwerk                   | `thread.network.read`                                               |
 
-Was die [Matter-Flow-Knoten](plugins/matter/flow-node.md) tun, also einen Befehl senden oder einen Wert lesen, braucht
-keinen Matter-Schlüssel: Es gelten die Flow-Berechtigungen. Denselben Befehl direkt zu senden, erfordert `matter.devices.command-direct`.
+Was Matter-Geräte in [Flows](plugins/matter/flow-node.md) tun, also einen Befehl ausführen oder einen Wert liefern,
+braucht keinen Matter-Schlüssel: Es gelten die Flow-Berechtigungen. Denselben Befehl direkt zu senden, erfordert
+`matter.devices.command-direct`. Auch die [Geräteseite](devices/overview.md) unter **Alle Geräte** zeigt und testet
+Matter-Geräte allein mit `resources.update`.
 
 > [!WARNING]
-> Flows schützt allein `resources.update`, wie beim WAGO-Plugin. Wer die Flows einer Ressource oder die globalen Flows
-> bearbeiten darf, kann die Matter-Knoten einfügen. In deren Einstellungen sieht er alle Matter-Geräte der Fabric, er kann
-> die Werte jedes Geräts über einen Flow lesen, er sieht über einen Knoten **Matter event**, wer oder was ein Schloss bedient
-> hat (die Quelle und die Nummer des Benutzers im Schloss), und er kann einen Flow jedes Türschloss ver- oder entriegeln lassen, ohne einen Matter-Schlüssel zu haben.
-> Vergeben Sie `resources.update` nur an Personen, denen Sie auch die Türen anvertrauen würden.
+> Flows und die Seite **Alle Geräte** schützt allein `resources.update`. Wer diese Berechtigung hat, sieht jedes
+> Matter-Gerät der Fabric, kann die Werte jedes Geräts lesen, sieht über die Ereignisse eines Schlosses, wer oder was es
+> bedient hat (die Quelle und die Nummer des Benutzers im Schloss), und kann jedes Türschloss ver- oder entriegeln, mit
+> einem Flow oder einem Test auf der Geräteseite, ohne einen Matter-Schlüssel zu haben. Vergeben Sie `resources.update`
+> nur an Personen, denen Sie auch die Türen anvertrauen würden.
 
 ### Bestätigung für direkte Befehle
 
@@ -115,9 +116,7 @@ Service-Token, Fabric-Schlüssel, Einrichtungscodes oder Thread-Datasets. Die
 
 ## Hinweise zum Upgrade
 
-Version 0.5.3 meldet die Host-Berechtigung `TRIGGER_FLOWS` an. Das Plugin findet damit die Matter-Knoten in
-Flows, für die Kachel auf der Ressourcenseite und um zu wissen, welche Geräte es beobachten muss, und startet die Flows,
-die mit einem Matter-Knoten beginnen. Eine Administratorin oder ein Administrator muss sie beim Update des Plugins bestätigen.
+Das Plugin braucht die Host-Berechtigung `TRIGGER_FLOWS` nicht mehr: Attraccess startet die Flows der Geräte selbst.
 
 Bevor das Matter-Plugin eigene Schlüssel hatte, brauchten alle Matter-Funktionen `system.plugins.manage`. Nach dem
 Upgrade gilt:

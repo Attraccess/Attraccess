@@ -2,6 +2,7 @@ import { FlowNodeRecord, SetPayloadNodeDataSchema } from '@attraccess/applicatio
 import { set as lodashSet } from 'lodash-es';
 import z from 'zod';
 import { NodeExecutionContext, NodeExecutor, NodeProcessingResult } from './node-executor.interface';
+import { payloadPath } from './payload-path';
 
 export class SetPayloadExecutor implements NodeExecutor {
   async execute(node: FlowNodeRecord, input: object, ctx: NodeExecutionContext): Promise<NodeProcessingResult> {
@@ -11,7 +12,7 @@ export class SetPayloadExecutor implements NodeExecutor {
 
     for (const entry of entries ?? []) {
       const compiledValue = ctx.compileTemplate(entry.value ?? '', input);
-      lodashSet(newPayload, entry.key, compiledValue);
+      lodashSet(newPayload, payloadPath(newPayload, entry.key), compiledValue);
     }
 
     return { payload: newPayload };

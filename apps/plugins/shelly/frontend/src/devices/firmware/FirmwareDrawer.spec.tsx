@@ -134,6 +134,7 @@ describe('FirmwareDetails', () => {
 
 describe('FirmwareDrawer live install progress', () => {
   const device: ShellyDevice = {
+    hardwareId: 'A0B1C2D3E4F5',
     id: 1,
     name: 'Workshop Dimmer',
     ipAddress: '192.168.1.50',

@@ -12,6 +12,9 @@ export interface LinkReceiver {
   flow: { id: number; name: string; enabled: boolean };
 }
 
+/** One receive node, or the receive nodes of a resource with this name. */
+export type LinkReceiverSearch = { flowId: number; nodeId: string } | { resourceId: number; name: string };
+
 /** A no-activity trigger node together with a machine that currently has an active session. */
 export interface InactivityTarget {
   node: FlowNodeRecord;
@@ -44,6 +47,9 @@ export interface FlowTriggerStore {
   /** Nodes of this type in every enabled flow. */
   findTriggerNodes(type: string, context?: TransactionContext): Promise<FlowNodeRecord[]>;
 
+  /** One node by its ID, while its flow is enabled. */
+  findTriggerNode(id: string): Promise<FlowNodeRecord | null>;
+
   /** The nodes of the resource's enabled flows plus the matching nodes of enabled global flows. */
   findTriggerNodesForResource(
     resourceId: number,
@@ -62,6 +68,9 @@ export interface FlowTriggerStore {
 
   /** The receive nodes named `name` in all flows of the resource, switched on or not. */
   findLinkReceiversByName(resourceId: number, name: string, context?: TransactionContext): Promise<LinkReceiver[]>;
+
+  /** The names of the stopped flows that had such a receive node: they wait for their repair and have no nodes. */
+  findStoppedReceivers(target: LinkReceiverSearch, context?: TransactionContext): Promise<string[]>;
 
   /** A button node of one of the resource's enabled flows. */
   findButton(resourceId: number, buttonId: string): Promise<FlowNodeRecord | null>;

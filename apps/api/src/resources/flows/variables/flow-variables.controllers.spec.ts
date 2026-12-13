@@ -72,9 +72,16 @@ describe('flow variable routes', () => {
   const resources = new FakeFlowResourceDirectory();
   resources.addResource(7);
   resources.addResource(8);
-  const flows = new NamedFlowsService(graph, {} as ResourceFlowsService, audit as never, resources, {
-    emit: jest.fn(),
-  } as never);
+  const flows = new NamedFlowsService(
+    graph,
+    {} as ResourceFlowsService,
+    audit as never,
+    resources,
+    {
+      emit: jest.fn(),
+    } as never,
+    {} as never,
+  );
   const variables = new ResourceFlowVariablesService(store, { emit: jest.fn() } as never, audit as never);
   let app: INestApplication;
 

@@ -53,6 +53,9 @@ export function createFakeFlowTriggerStore(world: FakeFlowWorld) {
       return target && sameFlow(target, node) ? target : null;
     }),
     findTriggerNodes: jest.fn(async (type: string) => byType(type).filter(isEnabled)),
+    findTriggerNode: jest.fn(
+      async (id: string) => world.initialNodes.find((node) => node.id === id && isEnabled(node)) ?? null,
+    ),
     findTriggerNodesForResource: jest.fn(async (resourceId: number, type: string) =>
       byType(type).filter(
         (node) => (isEnabledResourceNode(node) && node.resourceId === resourceId) || isEnabledGlobal(node),
@@ -75,6 +78,7 @@ export function createFakeFlowTriggerStore(world: FakeFlowWorld) {
         .filter((node) => node.resourceId === resourceId && (node.data as { name?: string }).name === name)
         .map(asReceiver),
     ),
+    findStoppedReceivers: jest.fn(async (): Promise<string[]> => []),
     findButton: jest.fn(
       async (resourceId: number, buttonId: string) =>
         world.initialNodes.find(

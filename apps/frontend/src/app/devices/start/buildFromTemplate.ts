@@ -1,0 +1,33 @@
+import type { CustomDeviceTemplate } from '@attraccess/application-models';
+import type { DeviceDraft } from '../form/model/draft';
+import { draftOf } from '../form/model/draftOf';
+
+export type TemplateValues = Readonly<Record<string, string | boolean>>;
+
+/** The questions of a template that still need an answer. */
+export const missingInputs = ({ inputs }: CustomDeviceTemplate, values: TemplateValues): string[] =>
+  inputs
+    .filter(({ key, required, type }) => required && type !== 'boolean' && String(values[key] ?? '').trim() === '')
+    .map(({ key }) => key);
+
+export const defaultsOf = ({ inputs }: CustomDeviceTemplate): TemplateValues =>
+  Object.fromEntries(
+    inputs.flatMap(({ key, default: preset }): [string, string | boolean][] =>
+      preset === undefined ? [] : [[key, preset]],
+    ),
+  );
+
+/** The filled form, or what the template does not accept. */
+export function buildFromTemplate(
+  template: CustomDeviceTemplate,
+  values: TemplateValues,
+  language: 'en' | 'de',
+): { draft: DeviceDraft } | { problem: string } {
+  try {
+    const definition = template.build(values, language);
+    return { draft: draftOf({ name: '', definition, isSaved: false }) };
+  } catch (error) {
+    const [issue] = (error as { issues?: { message: string }[] }).issues ?? [];
+    return { problem: issue?.message ?? String(error) };
+  }
+}

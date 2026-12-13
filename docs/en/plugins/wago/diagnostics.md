@@ -9,9 +9,7 @@ Applied configuration is not proof of physical I/O readiness. Diagnostics consum
 
 ## On the resource page
 
-If the flows of a resource use WAGO nodes, people with `resources.update` get a **WAGO controller** tile in the region **Running this machine** of its [detail page](resources/resource-details.md). The tile says **Online**, **Offline** or how many setup problems there are, and opens the diagnostics with the connection state of each controller.
-
-**Needs attention** lists **Controller … not reachable** (with the last heartbeat) and every setup problem, such as a missing channel or conflicting flows, with a button to the controller or the flow. The connection is judged like on the controller's diagnostics page; a controller that is not enrolled or is being updated is shown as unknown, not offline. The data refreshes on its own.
+People with **Manage Resources** see the controllers that a resource's flows use in the tile [Devices](devices/overview.md#devices-on-the-resource-page) of its [detail page](resources/resource-details.md). **Needs attention** shows a controller that is not reachable and its setup problems, such as a rejected configuration, a fault, or a flow whose channel is missing, with a link to the controller or the flow. A controller that is not enrolled or is being updated is shown as unknown, not as not reachable.
 
 ## Reusable integration contracts
 
@@ -31,7 +29,7 @@ The store retains at most 256 controllers, 256 entries per channel collection (i
 
 Legacy producer shapes remain supported: `state` with `connected`, `revision`, `contentHash`, and boolean `outputs`; `measurements` with `channelId`, numeric `value`, and `unit`; `faults` with `channelId`, `code`, and `message`; and `acknowledgements` with `id` and `status`. Canonical consumer support additionally validates source timestamp, boot UUID and category sequence, boolean inputs, and integer live/cumulative measurements with their transmitted units. Fresh heartbeats establish liveness independently of channel state. Boot tracking retains 16 retired UUIDs and six category counters and fails closed when exhausted. Samples still require fresh, connected state and matching configuration. Acknowledgements must match both the controller and a locally issued command. Legacy wall-clock heartbeat sequences do not support contiguous gap counting. In-memory rejection summaries match both revision and hash and expire after 15 minutes; persisted revision rejection records remain configuration history.
 
-Flow references are derived from existing `plugin.wago.*` nodes and validated against the applied mapping. Publication divergence is a separate warning. Only `plugin.wago.command` nodes with different owners (a resource or a global flow) generate control-conflict warnings. Missing channels and operations the channel no longer supports are flagged. Each reference links to the resource's or global flow's editor and displays its node ID. Results are capped at 1,000 references with explicit truncation. These warnings never block resource usage.
+Flow references are derived from the [device nodes](flows/device-nodes.md) that use the controller and validated against the applied mapping. Publication divergence is a separate warning. **Control device** nodes of different flows on the same output are shown as a note; this is allowed. Missing channels and operations the channel no longer supports are flagged. Each reference links to the resource's or global flow's editor and displays its node ID. Results are capped at 1,000 references with explicit truncation. These warnings never block resource usage.
 
 ## Dropped messages
 

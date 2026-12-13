@@ -19,5 +19,14 @@
   "editModalTitle": "Edit flow details",
   "editSubmit": "Save",
   "enabled": "Enabled",
-  "editDetails": "Edit details"
+  "editDetails": "Edit details",
+  "stopped": "Stopped",
+  "repairTooltip": "Repair",
+  "stoppedAlert": {
+    "title": {
+      "one": "{{count}} flow is stopped",
+      "many": "{{count}} flows are stopped"
+    },
+    "description": "The update could not convert these flows with certainty. Nothing of them runs until they are repaired:"
+  }
 }

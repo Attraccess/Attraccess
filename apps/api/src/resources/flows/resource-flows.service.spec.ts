@@ -1,9 +1,8 @@
-import { createMock } from '@golevelup/ts-jest';
 import type { PluginFlowTriggerNodeDefinition } from '@attraccess/plugins-backend-sdk';
 import { ResourceFlowNodeType, ResourceType } from '@attraccess/application-models';
 import { BadRequestException, Logger } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { MqttClientService } from '../../mqtt/mqtt-client.service';
+import { DeviceFlowRig } from '../../devices/testing/device-flow-rig.test-fixture';
 import { registerPluginFlowNodes } from '../../plugin-system/flows/node-registry';
 import { ResourceFlowChangedEvent } from './events/resource-flow-changed.event';
 import { FakeFlowGraphStore, FakeFlowResourceDirectory } from './fixtures/fake-flow-graph-store.test-fixture';
@@ -15,17 +14,15 @@ const testActor = { id: 7, authenticationMethod: 'session' as const };
 const newService = (
   graph = new FakeFlowGraphStore(),
   resources = new FakeFlowResourceDirectory(),
-  mqtt = createMock<MqttClientService>(),
   events = new EventEmitter2(),
   audit = { record: jest.fn().mockResolvedValue({}) },
 ) => {
-  const service = new ResourceFlowsService(graph, resources, mqtt);
-  const flows = new NamedFlowsService(graph, service, audit as never, resources, events);
+  const service = new ResourceFlowsService(graph, resources, new DeviceFlowRig().schemas);
+  const flows = new NamedFlowsService(graph, service, audit as never, resources, events, {} as never);
   const owner = flowsOfResource(1);
   return {
     graph,
     resources,
-    mqtt,
     events,
     audit,
     service,
@@ -196,76 +193,41 @@ describe('node configuration errors', () => {
   });
 });
 
-describe('saving MQTT flow subscriptions', () => {
-  const node = (id: string, type: ResourceFlowNodeType, topic: string, serverId = 2) => ({
+describe('saving a canvas', () => {
+  const node = (id: string, deviceId = 'plug') => ({
     id,
-    type,
+    type: ResourceFlowNodeType.INPUT_DEVICE_EVENT,
     position: { x: 10, y: 20 },
-    data: { topic, serverId },
+    data: { provider: 'fake', deviceId },
   });
   let context: ReturnType<typeof newService>;
   beforeEach(() => {
     context = newService();
     context.resources.addResource(1);
-    context.mqtt.subscribe.mockResolvedValue(undefined);
     jest.spyOn(context.events, 'emit');
   });
   afterEach(() => jest.restoreAllMocks());
 
-  it('persists node positions and edges, subscribing only new or changed MQTT nodes', async () => {
-    const { graph, mqtt, events, save } = context;
-    const receive = ResourceFlowNodeType.INPUT_MQTT_MESSAGE_RECEIVED;
-    const wait = ResourceFlowNodeType.PROCESSING_MQTT_WAIT_FOR_MESSAGE;
-    const nodes = [
-      node('same', receive, 'same'),
-      node('changed', receive, 'new'),
-      node('new-wait', wait, 'wait'),
-      node('same-wait', wait, 'same-wait'),
-      node('changed-wait', wait, 'changed-wait', 3),
-    ];
-    for (const value of [
-      node('same', receive, 'same'),
-      node('changed', receive, 'old'),
-      node('same-wait', wait, 'same-wait'),
-      node('changed-wait', wait, 'changed-wait', 2),
-    ]) {
-      graph.addNode({ ...value, resourceId: 1 });
-    }
+  it('replaces the stored nodes, with their positions and edges, and announces the change', async () => {
+    const { graph, events, save } = context;
+    const nodes = [node('same'), node('changed', 'other'), node('new')];
+    for (const value of [node('same'), node('changed'), node('gone')]) graph.addNode({ ...value, resourceId: 1 });
     const flowId = graph.resourceFlow(1).id;
-    const edges = [{ id: 'edge', source: 'same', target: 'new-wait', sourceHandle: 'output', targetHandle: 'input' }];
+    const edges = [{ id: 'edge', source: 'same', target: 'new', sourceHandle: 'output', targetHandle: 'input' }];
     const result = await save({ nodes, edges });
-    expect(mqtt.subscribe.mock.calls).toEqual([
-      [2, 'new'],
-      [2, 'wait'],
-      [3, 'changed-wait'],
-    ]);
     // The previous rows were replaced, not appended to.
     expect(graph.nodes.map((saved) => saved.id)).toEqual(nodes.map((saved) => saved.id));
     expect(result.nodes[0]).toMatchObject({ id: 'same', position: { x: 10, y: 20 }, resourceId: 1, flowId });
     expect(result.nodes[0]).not.toHaveProperty('resource');
     expect(result.edges[0]).toMatchObject({ ...edges[0], resourceId: 1, flowId });
-    // Readers refresh the buttons they show.
+    // Readers refresh the buttons they show, device triggers what they listen to.
     expect(events.emit).toHaveBeenCalledWith(ResourceFlowChangedEvent.EVENT_NAME, new ResourceFlowChangedEvent(1));
   });
 
-  it('subscribes only after the canvas was stored', async () => {
-    const { graph, mqtt, save } = context;
-    graph.failWrite = new Error('database rejected write');
-    await expect(
-      save({ nodes: [node('a', ResourceFlowNodeType.INPUT_MQTT_MESSAGE_RECEIVED, 'a')], edges: [] }, testActor),
-    ).rejects.toThrow('database rejected write');
-    expect(mqtt.subscribe).not.toHaveBeenCalled();
-  });
-
-  it('retains invalid drafts with validation errors but skips incomplete subscriptions', async () => {
-    const { mqtt, save } = context;
-    const result = await save({
-      nodes: [node('invalid', ResourceFlowNodeType.INPUT_MQTT_MESSAGE_RECEIVED, '')],
-      edges: [],
-    });
+  it('keeps invalid drafts and reports what is wrong with them', async () => {
+    const result = await context.save({ nodes: [node('invalid')], edges: [] });
     expect(result.nodes).toHaveLength(1);
     expect(result.validationErrors).toEqual(expect.arrayContaining([expect.objectContaining({ nodeId: 'invalid' })]));
-    expect(mqtt.subscribe).not.toHaveBeenCalled();
   });
 
   it('rejects a node whose plugin only supports global flows, names it and saves nothing', async () => {
@@ -283,7 +245,7 @@ describe('saving MQTT flow subscriptions', () => {
     ]);
     const saving = save({
       nodes: [
-        node('mqtt', ResourceFlowNodeType.INPUT_MQTT_MESSAGE_RECEIVED, 'a'),
+        node('device'),
         { id: 'notify-1', type: 'plugin.global-only-test.notify', position: { x: 0, y: 0 }, data: {} },
       ],
       edges: [],
@@ -304,7 +266,7 @@ describe('saving MQTT flow subscriptions', () => {
   it('rejects an edge to a node the canvas does not contain, names it and saves nothing', async () => {
     const { graph, events, audit, save } = context;
     const saving = save({
-      nodes: [node('nut', ResourceFlowNodeType.INPUT_MQTT_MESSAGE_RECEIVED, 'a')],
+      nodes: [node('nut')],
       edges: [{ id: 'failure', source: 'nut', sourceHandle: 'failure', target: 'FAIL', targetHandle: null }],
     });
     await expect(saving).rejects.toBeInstanceOf(BadRequestException);
@@ -322,7 +284,7 @@ describe('saving MQTT flow subscriptions', () => {
   it('does not announce a flow change when persistence fails', async () => {
     const { graph, events, save } = context;
     graph.addNode({
-      ...node('old', ResourceFlowNodeType.INPUT_MQTT_MESSAGE_RECEIVED, 'a'),
+      ...node('old'),
       resourceId: 1,
     });
     graph.failWrite = new Error('database rejected write');
@@ -459,9 +421,9 @@ describe('shared machine flow warnings', () => {
     flow: { id, name, enabled },
     nodes: [
       { id: `start-${id}`, type: ResourceFlowNodeType.INPUT_RESOURCE_USAGE_STARTED, data: {} },
-      { id: `http-${id}`, type: ResourceFlowNodeType.OUTPUT_HTTP_SEND_REQUEST, data: {} },
+      { id: `device-${id}`, type: ResourceFlowNodeType.OUTPUT_DEVICE_CONTROL, data: {} },
     ],
-    edges: [{ id: `e-${id}`, source: `start-${id}`, target: `http-${id}` }],
+    edges: [{ id: `e-${id}`, source: `start-${id}`, target: `device-${id}` }],
   });
 
   it('checks every enabled flow of the resource and names the flow of each warning', async () => {
@@ -469,8 +431,8 @@ describe('shared machine flow warnings', () => {
     const add = (id: number, name: string, enabled: boolean) => {
       graph.addFlow({ id, name, enabled, scope: 'resource', resourceId: 1 });
       graph.addNode({ id: `start-${id}`, type: ResourceFlowNodeType.INPUT_RESOURCE_USAGE_STARTED, flowId: id });
-      graph.addNode({ id: `http-${id}`, type: ResourceFlowNodeType.OUTPUT_HTTP_SEND_REQUEST, flowId: id });
-      graph.addEdge({ id: `e-${id}`, source: `start-${id}`, target: `http-${id}`, flowId: id });
+      graph.addNode({ id: `device-${id}`, type: ResourceFlowNodeType.OUTPUT_DEVICE_CONTROL, flowId: id });
+      graph.addEdge({ id: `e-${id}`, source: `start-${id}`, target: `device-${id}`, flowId: id });
     };
     add(21, 'Power', true);
     add(22, 'Off', false);
@@ -514,9 +476,9 @@ describe('shared machine flow warnings', () => {
           flow: { id: 5, name: 'Notify on starts' },
           nodes: [
             { id: 'start', type: ResourceFlowNodeType.INPUT_RESOURCE_USAGE_STARTED, data: {} },
-            { id: 'http', type: ResourceFlowNodeType.OUTPUT_HTTP_SEND_REQUEST, data: {} },
+            { id: 'device', type: ResourceFlowNodeType.OUTPUT_DEVICE_CONTROL, data: {} },
           ],
-          edges: [{ id: 'e', source: 'start', target: 'http' }],
+          edges: [{ id: 'e', source: 'start', target: 'device' }],
         },
       ],
     );
@@ -527,7 +489,7 @@ describe('shared machine flow warnings', () => {
         flowScope: 'global',
         triggerNodeId: 'start',
         triggerType: ResourceFlowNodeType.INPUT_RESOURCE_USAGE_STARTED,
-        effectNodes: [{ nodeId: 'http', nodeType: ResourceFlowNodeType.OUTPUT_HTTP_SEND_REQUEST }],
+        effectNodes: [{ nodeId: 'device', nodeType: ResourceFlowNodeType.OUTPUT_DEVICE_CONTROL }],
       },
     ]);
   });
@@ -571,11 +533,11 @@ describe('shared machine flow warnings', () => {
           type: ResourceFlowNodeType.PROCESSING_IF,
           data: { path: 'activeSessions.after', comparisonOperator: '=', comparisonValue: '0' },
         },
-        { id: 'http', type: ResourceFlowNodeType.OUTPUT_HTTP_SEND_REQUEST, data: {} },
+        { id: 'device', type: ResourceFlowNodeType.OUTPUT_DEVICE_CONTROL, data: {} },
       ],
       [
         { id: 'e1', source: 'stop', target: 'if' },
-        { id: 'e2', source: 'if', target: 'http' },
+        { id: 'e2', source: 'if', target: 'device' },
       ],
     );
     await expect(service.getSharedMachineFlowWarnings(1)).resolves.toEqual([]);

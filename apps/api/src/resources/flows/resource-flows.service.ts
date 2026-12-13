@@ -14,21 +14,26 @@ import { BadRequestException, ForbiddenException, Inject, Injectable, Logger, No
 
 import { ResourceNotFoundException } from '../../exceptions/resource.notFound.exception';
 
-import { MqttClientService } from '../../mqtt/mqtt-client.service';
-
 import { FLOW_GRAPH_STORE, FlowCanvasIdConflictError, FlowGraphStore, FlowOwnerRef } from './flow-graph.port';
 
 import { FLOW_RESOURCE_DIRECTORY, FlowResourceDirectory } from './flow-resource-directory.port';
+
+import { deviceNodeKindOf, type DeviceNodeKind } from '../../devices/flow/device-node-kind';
+
+import { DeviceNodeSchemaService } from '../../devices/flow/device-node-schema.service';
 
 import { getPluginFlowNode, getRegisteredPluginFlowNodes } from '../../plugin-system/flows/node-registry';
 
 import { findFlowsWithoutSessionCountCheck, SharedMachineFlowWarning } from './shared-machine-flow-warnings';
 
-import { getCoreNodeSchemas } from './schemas/core-node-schemas';
+import { coreNodeSchema, getCoreNodeSchemas } from './schemas/core-node-schemas';
 
 import { ResourceFlowNodeSchemaDto } from './dto/resource-flow-node-schemas-response.dto';
 
 import { getNodeFlowScopes } from './schemas/node-flow-scopes';
+
+import { replacementOf } from './repair/old-node-types';
+import { FlowSaveRefusal } from './flow-save-refusal';
 
 import type { TransactionScope } from '../../database/unit-of-work';
 
@@ -47,6 +52,7 @@ export interface ValidationError {
   /** Always set by this API; the editor treats a missing code (older APIs) as `invalid`. */
   code?: ValidationErrorCode;
   message: string;
+  translations?: { de: string };
 }
 
 export interface ResourceFlowResponse {
@@ -63,12 +69,16 @@ const LooseLinkOutSchema = z
   })
   .catch({ mode: 'fixed', targets: [] });
 
+const isCoreNodeType = (type: string): boolean =>
+  Object.values(ResourceFlowNodeType).includes(type as ResourceFlowNodeType);
+const isKnownNodeType = (type: string): boolean => isCoreNodeType(type) || getPluginFlowNode(type) !== undefined;
+
 @Injectable()
 export class ResourceFlowsService {
   constructor(
     @Inject(FLOW_GRAPH_STORE) protected readonly graph: FlowGraphStore,
     @Inject(FLOW_RESOURCE_DIRECTORY) protected readonly resources: FlowResourceDirectory,
-    protected readonly mqttClientService: MqttClientService,
+    protected readonly devices: DeviceNodeSchemaService,
   ) {}
 
   protected readonly logger = new Logger(ResourceFlowsService.name);
@@ -113,17 +123,42 @@ export class ResourceFlowsService {
       // Unknown types are reported by the regular node validation.
       return scopes !== undefined && !scopes.includes(scope);
     });
-    if (unsupported.length > 0) {
-      throw new BadRequestException({
-        message: unsupported.map(
-          (node) =>
-            `Node ${node.id} (${node.type}) cannot be used in ${scope === 'global' ? 'global' : 'resource'} flows`,
-        ),
-        error: 'Bad Request',
-        statusCode: 400,
-        nodes: unsupported.map((node) => ({ nodeId: node.id, nodeType: node.type })),
-      });
-    }
+    this.rejectNodeTypes(unsupported, ({ id, type }) => `Node ${id} (${type}) cannot be used in ${scope} flows`);
+  }
+
+  private rejectNodeTypes(
+    nodes: { id: string; type: string }[],
+    message: (node: { id: string; type: string }) => string,
+    code?: FlowSaveRefusal,
+  ) {
+    if (nodes.length === 0) return;
+    throw new BadRequestException({
+      message: nodes.map(message),
+      error: 'Bad Request',
+      statusCode: 400,
+      nodes: nodes.map((node) => ({ nodeId: node.id, nodeType: node.type })),
+      ...(code && { code }),
+    });
+  }
+
+  /** Rejects node types of version 1: they come from a page or script that is older than the update and never run. */
+  public assertNoReplacedNodes(nodes: { id: string; type: string }[]): void {
+    this.rejectNodeTypes(
+      nodes.filter(({ type }) => replacementOf(type)),
+      ({ id, type }) =>
+        `Node ${id} (${type}) is from an earlier version of Attraccess: use ${replacementOf(type)} instead. ` +
+        'If you did not change the node, reload the page: the update has already converted the saved flow.',
+      FlowSaveRefusal.NodesReplaced,
+    );
+  }
+
+  /** Rejects node types nobody offers; for a repair, which must not trade one flow that cannot run for another. */
+  public assertKnownNodeTypes(nodes: { id: string; type: string }[]): void {
+    this.rejectNodeTypes(
+      nodes.filter(({ type }) => !isKnownNodeType(type)),
+      ({ id, type }) => `Node ${id} has the unknown type ${type}`,
+      FlowSaveRefusal.NodesUnknown,
+    );
   }
 
   /** Rejects a canvas that uses a node id or an edge id twice; the database cannot hold both. */
@@ -243,38 +278,6 @@ export class ResourceFlowsService {
     }
   }
 
-  /** Subscribes to the topics of MQTT nodes that are new or changed compared to the stored ones. */
-  public subscribeToChangedMqttNodes(
-    oldNodes: { id: string; type: string; data: Record<string, unknown> }[],
-    newNodes: { id: string; type: string; data: Record<string, unknown> }[],
-  ): void {
-    for (const node of newNodes) {
-      if (
-        node.type !== ResourceFlowNodeType.INPUT_MQTT_MESSAGE_RECEIVED &&
-        node.type !== ResourceFlowNodeType.PROCESSING_MQTT_WAIT_FOR_MESSAGE
-      ) {
-        continue;
-      }
-      const existing = oldNodes.find((old) => old.id === node.id);
-      if (existing && existing.data.topic === node.data.topic && existing.data.serverId === node.data.serverId) {
-        continue;
-      }
-      this.subscribeToNodeTopic(node.data);
-    }
-  }
-
-  public subscribeToNodeTopic(data: Record<string, unknown>): void {
-    if (!data.serverId || !data.topic) {
-      this.logger.warn(
-        `Skipping subscription to topic ${data.topic} for server ID ${data.serverId} because it is missing`,
-      );
-      return;
-    }
-    this.mqttClientService.subscribe(data.serverId as number, data.topic as string).catch((error) => {
-      this.logger.error(`Failed to subscribe to topic ${data.topic} for server ID ${data.serverId}`, error.stack);
-    });
-  }
-
   /**
    * The nodes of this type in the resource's enabled flows. With `scope`, the read joins that transaction (a lifecycle
    * transaction must not read through the main connection).
@@ -311,8 +314,26 @@ export class ResourceFlowsService {
     return map;
   }
 
-  /** Builds a plugin node's schema for the given flow; shared by resource and global flows. */
-  public async resolvePluginNodeSchema(
+  /** Builds the schema of a node whose settings depend on what is chosen so far; for resource and global flows. */
+  public async resolveNodeSchema(
+    nodeType: string,
+    config: Record<string, unknown>,
+    flow: { flowScope: FlowScope; resourceId: number | null; flowId: number | null },
+    purpose: 'editor' | 'preview' = 'editor',
+  ): Promise<ResourceFlowNodeSchemaDto> {
+    const deviceNode = deviceNodeKindOf(nodeType);
+    if (!deviceNode) return this.resolvePluginNodeSchema(nodeType, config, flow, purpose);
+    const schema = coreNodeSchema(nodeType as ResourceFlowNodeType);
+    if (purpose === 'preview') {
+      return {
+        ...schema,
+        configSchema: { ...schema.configSchema, preview: await this.devices.preview(deviceNode, config) },
+      };
+    }
+    return { ...schema, configSchema: await this.devices.schema(deviceNode, config) };
+  }
+
+  private async resolvePluginNodeSchema(
     nodeType: string,
     config: Record<string, unknown>,
     flow: { flowScope: FlowScope; resourceId: number | null; flowId: number | null },
@@ -360,8 +381,8 @@ export class ResourceFlowsService {
     const errors: ValidationError[] = [];
 
     // Non-core types must belong to a registered plugin; reject unknown types at save time.
-    if (!Object.values(ResourceFlowNodeType).includes(nodeData.type as ResourceFlowNodeType)) {
-      if (!getPluginFlowNode(nodeData.type)) {
+    if (!isCoreNodeType(nodeData.type)) {
+      if (!isKnownNodeType(nodeData.type)) {
         errors.push({
           nodeId: nodeData.id,
           nodeType: nodeData.type,
@@ -397,6 +418,9 @@ export class ResourceFlowsService {
     try {
       const schema = getNodeDataSchema(nodeData.type as ResourceFlowNodeType);
       const data = schema.parse(nodeData.data);
+      const deviceNode = deviceNodeKindOf(nodeData.type);
+      if (deviceNode)
+        errors.push(...(await this.deviceNodeErrors(deviceNode, nodeData, data as Record<string, unknown>)));
       if (nodeData.type.includes('.resource.metering.') && data && typeof data === 'object' && 'meterId' in data) {
         const resourceId = validationContext.get('meterResourceId');
         if (
@@ -427,6 +451,15 @@ export class ResourceFlowsService {
     }
 
     return errors;
+  }
+
+  private async deviceNodeErrors(
+    kind: DeviceNodeKind,
+    node: { id: string; type: string },
+    config: Record<string, unknown>,
+  ): Promise<ValidationError[]> {
+    const errors = await this.devices.validate(kind, config);
+    return errors.map((error) => ({ nodeId: node.id, nodeType: node.type, code: 'invalid', ...error }));
   }
 
   private resourceMeterIds(resourceId: number, validationContext: Map<string, unknown>): Promise<Set<number>> {

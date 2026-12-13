@@ -48,6 +48,7 @@
     "devices": {
       "label": "Devices",
       "items": {
+        "allDevices": "All devices",
         "globalFlows": "Flows",
         "forms": "Forms",
         "attractapReaders": "Attractap Readers",

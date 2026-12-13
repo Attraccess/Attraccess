@@ -81,8 +81,8 @@ Die Befehlsfelder stammen aus Befehlen im Arbeitsspeicher. Nach einem Neustart v
 ```
 
 Dimmer nehmen `"args": { "level": 128 }`. Rohe Cluster- und Befehls-IDs werden abgelehnt. Ein optionaler
-`x-correlation-id`-Header (eine UUID) wird an den Sidecar gesendet und festgehalten. Der
-[Flow-Knoten **Matter control**](plugins/matter/flow-node.md) nutzt denselben Dienst.
+`x-correlation-id`-Header (eine UUID) wird an den Sidecar gesendet und festgehalten. Aktionen in
+[Flows](plugins/matter/flow-node.md) nutzen denselben Dienst.
 
 **Die Befehls-ID macht eine Anfrage sicher wiederholbar.** Eine Wiederholung mit derselben ID und demselben Body
 liefert das gemerkte Ergebnis, ohne etwas zu senden. Dieselbe ID mit anderem Gerät, Befehl oder Argumenten antwortet

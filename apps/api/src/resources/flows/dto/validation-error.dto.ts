@@ -10,7 +10,7 @@ export class ValidationErrorDto {
 
   @ApiProperty({
     description: 'The type of the node that has the validation error',
-    example: 'action.http.sendRequest',
+    example: 'output.device.control',
   })
   nodeType: string;
 
@@ -35,4 +35,13 @@ export class ValidationErrorDto {
     example: 'This field is required.',
   })
   message: string;
+
+  @ApiProperty({
+    description: 'The message in other languages. Only problems of device nodes have it.',
+    type: 'object',
+    properties: { de: { type: 'string', example: 'Ein Gerät auswählen.' } },
+    required: ['de'],
+    additionalProperties: false,
+  })
+  translations?: { de: string };
 }

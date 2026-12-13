@@ -10,13 +10,13 @@ import { administratorsOf, describeNode, type Administrator, type EndpointLike, 
 
 /** How long one device may take to report its fabrics. */
 const ADMINISTRATORS_TIMEOUT_MS = 3_000;
-/** How long a list or get waits for live reads before it answers with what it knows. Reads go on in the background. */
+/** How long a get waits for its live read before it answers with what it knows. The read goes on in the background. */
 const LIVE_READ_WAIT_MS = 4_000;
 /** Live reads of administrators running at once, across all requests. */
 const MAX_LIVE_READS = 8;
 /**
- * How long a node's administrators count as current after a read. Device lists, detail pages, commands and lock events
- * all describe nodes; without this window each of them would ask every device again. A change of the device's fabric
+ * How long a node's administrators count as current after a read. Detail pages, commands and lock events all describe
+ * nodes; without this window each of them would ask the device again. A change of the device's fabric
  * count (shared with or removed from another ecosystem) makes the answer stale at once.
  */
 export const ADMINISTRATORS_FRESH_MS = 30_000;
@@ -54,8 +54,9 @@ function limiter(max: number) {
 
 /**
  * The `inventory` operations: what the controller's commissioned peers look like, from the cache matter.js keeps. Only
- * the list of other administrators is read from the device (it is fabric-scoped, so the cache cannot hold it). Those
- * reads are limited to {@link MAX_LIVE_READS} at a time, one per node, and a request waits for them only briefly.
+ * the list of other administrators is read from the device (it is fabric-scoped, so the cache cannot hold it), and only
+ * for a get: a list never waits for a device and has the administrators that were last read. Those reads are limited to
+ * {@link MAX_LIVE_READS} at a time, one per node, and a request waits for them only briefly.
  */
 export function inventoryHandlers(manager: FabricManager, monitor?: SubscriptionMonitor): FeatureHandlers {
   /** Last administrators and time a node answered, for nodes that are offline now. In memory only. */
@@ -111,16 +112,11 @@ export function inventoryHandlers(manager: FabricManager, monitor?: Subscription
     return reading;
   }
 
-  async function describe(
-    peer: ClientNode,
-    nodeId: string,
-    attestation: AttestationRecord,
-    waitUntil: Promise<void>,
-  ): Promise<InventoryNode> {
+  /** The node as far as it is known here, without asking the device. */
+  function describe(peer: ClientNode, nodeId: string, attestation: AttestationRecord): InventoryNode {
     const reachable = peer.lifecycle.isOnline;
     // The derived health says more than the connection: a sleeping device is reachable in the node's sense too.
     const health = monitor?.health(peer)?.state;
-    if (reachable) await Promise.race([observe(peer, nodeId), waitUntil]);
     const observed = lastObserved.get(nodeId);
     const cached = (peer.state as { operationalCredentials?: { fabrics?: unknown } }).operationalCredentials;
     return describeNode({
@@ -134,14 +130,16 @@ export function inventoryHandlers(manager: FabricManager, monitor?: Subscription
     });
   }
 
-  /** Resolves after the live-read wait, so one request never waits longer than that for slow devices. */
-  function waitBudget(): { until: Promise<void>; done: () => void } {
+  /** Reads the administrators of a device that is online, and gives up waiting for a slow one. */
+  async function observeBriefly(peer: ClientNode, nodeId: string): Promise<void> {
+    if (!peer.lifecycle.isOnline) return;
     let timer: NodeJS.Timeout | undefined;
-    const until = new Promise<void>((resolve) => {
+    const waited = new Promise<void>((resolve) => {
       timer = setTimeout(resolve, LIVE_READ_WAIT_MS);
       timer.unref();
     });
-    return { until, done: () => clearTimeout(timer) };
+    await Promise.race([observe(peer, nodeId), waited]);
+    clearTimeout(timer);
   }
 
   async function list(): Promise<OperationResponse<'inventory.list'>> {
@@ -151,15 +149,7 @@ export function inventoryHandlers(manager: FabricManager, monitor?: Subscription
     const ids = peers.map((peer) => nodeIdOf(peer) as string);
     prune(status.fabricId, new Set(ids));
     const attestationOf = await readAttestations(manager.backend);
-    const budget = waitBudget();
-    try {
-      const nodes = await Promise.all(
-        peers.map((peer, i) => describe(peer, ids[i], attestationOf(ids[i]), budget.until)),
-      );
-      return { fabricId: status.fabricId, nodes };
-    } finally {
-      budget.done();
-    }
+    return { fabricId: status.fabricId, nodes: peers.map((peer, i) => describe(peer, ids[i], attestationOf(ids[i]))) };
   }
 
   return {
@@ -173,12 +163,9 @@ export function inventoryHandlers(manager: FabricManager, monitor?: Subscription
         if (error instanceof ApiError && error.code === 'not_found') lastObserved.delete(nodeId);
         throw error;
       }
-      const budget = waitBudget();
-      try {
-        return await describe(peer, nodeId, await readAttestation(manager.backend, nodeId), budget.until);
-      } finally {
-        budget.done();
-      }
+      const attestation = await readAttestation(manager.backend, nodeId);
+      await observeBriefly(peer, nodeId);
+      return describe(peer, nodeId, attestation);
     },
   };
 }

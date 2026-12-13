@@ -118,7 +118,7 @@ braucht eine Bestätigung. Siehe [Ein Gerät entfernen](plugins/matter/commissio
 
 Benutzer mit `matter.devices.command-direct` sehen bei jeder Fähigkeit mit Befehlen eine Bedienung. Sie wird aus dem
 [Profil-Manifest](plugins/matter/profiles.md#ein-manifest) erzeugt, gruppiert wie im Profil (etwa Höhe und Lamellen
-bei einer Beschattung), und der Flow-Knoten bietet genau dasselbe:
+bei einer Beschattung), und Flows bieten genau dasselbe:
 
 - eine Schaltfläche für einen Befehl ohne Argumente (**Ein**, **Verriegeln**, **Stopp**),
 - einen Schieberegler mit genauem Zahlenfeld für eine Stufe, eine Position oder eine Farbtemperatur, mit dem Bereich

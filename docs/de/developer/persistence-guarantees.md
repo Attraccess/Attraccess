@@ -126,12 +126,15 @@ Prozesslokale Annahmen, die ein zweites Replikat brechen würde:
 - Live-Update-Verteilung der meisten Themen und die Websockets der Companion-Geräte, die nur Clients desselben
   Prozesses erreichen (Sammeleinweisungen und Aufsicht sind geteilt, siehe unten).
 - Die MQTT-Verbindungen und der Plugin-Event-Bus.
+- Ein Companion-PC ist nur von der Instanz aus erreichbar, mit der er verbunden ist.
 - Rate-Limit-Zustand ohne Valkey; mit Valkey ist er geteilt.
 
 Was PostgreSQL für eine geteilte Datenbank bereits liefert: die atomaren Guthaben- und Nutzungs-Integritätsgarantien
 (Constraints, Trigger, Advisory Locks), Einzelgewinner bei Unique-Schlüsseln und atomare Sitzungs- und Token-Rotation.
 Für mehrere Replikate fehlen noch ein Leader oder eine Sperre für Zeitgeber sowie geteilte Live Updates für die Themen
 außer Sammeleinweisungen und Aufsicht; die Skalierungs-Folgearbeiten übernehmen das.
+
+Für Änderungen und Ereignisse von [Geräten](devices/overview.md#mehrere-api-instanzen) gibt es das schon: Je Anbieter von Geräten hält eine Instanz einen PostgreSQL-Advisory-Lock und startet die Flows. Die anderen versuchen alle 5 Sekunden, ihn zu übernehmen.
 
 ### Über Valkey geteilt (ATT-1163)
 

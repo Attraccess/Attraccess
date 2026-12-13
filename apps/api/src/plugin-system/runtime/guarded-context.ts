@@ -85,6 +85,8 @@ export function createGuardedContext(
     hostVersion: base.hostVersion,
     audit: base.audit,
     liveUpdates: base.liveUpdates,
+    // A plugin offers its own devices; what flows do with them is the flow author's decision.
+    devices: base.devices,
     logger: base.logger,
     // The license is the installation's, not a host capability: it needs no permission.
     license: base.license,

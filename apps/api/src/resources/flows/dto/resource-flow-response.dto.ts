@@ -20,14 +20,9 @@ export class ResourceFlowResponseDto {
       },
       {
         id: 'TGVgqDzCKXKVr-XGUD5V4',
-        type: ResourceFlowNodeType.OUTPUT_HTTP_SEND_REQUEST,
+        type: ResourceFlowNodeType.OUTPUT_DEVICE_CONTROL,
         position: { x: 300, y: 200 },
-        data: {
-          url: 'https://example.com/webhook',
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: '{"message": "Resource usage started"}',
-        },
+        data: { provider: 'companion', deviceId: '7', parts: ['main'], action: 'unlock' },
       },
     ],
   })
@@ -59,8 +54,8 @@ export class ResourceFlowResponseDto {
     example: [
       {
         nodeId: 'TGVgqDzCKXKVr-XGUD5V4',
-        nodeType: 'action.http.sendRequest',
-        field: 'url',
+        nodeType: 'output.device.control',
+        field: 'action',
         code: 'required',
         message: 'This field is required.',
       },

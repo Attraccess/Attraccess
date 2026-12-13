@@ -1,14 +1,18 @@
 import { useCallback } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import {
   ApiError,
   FlowLogRecordingDto,
   ResourceFlowResponseDto,
   ResourceFlowSaveDto,
+  useDevicesGetFlowsKey,
   UseGetGlobalFlowCanvasKeyFn,
+  UseGetGlobalFlowKeyFn,
   UseGetGlobalFlowsLogRecordingStatusKeyFn,
   UseGetFlowLogRecordingStatusKeyFn,
   UseGetResourceFlowCanvasKeyFn,
+  UseGetResourceFlowKeyFn,
+  useListGlobalFlowsKey,
   useListResourceFlowsKey,
   useGetGlobalFlowCanvas,
   useListGlobalFlowLinkReceivers,
@@ -30,13 +34,16 @@ import {
   useSaveResourceFlowCanvas,
   useKeepFlowLogRecordingAlive,
   ResourceFlowNodeSchemaDto,
+  StoppedFlowDto,
   resolveGlobalFlowNodePreview,
   resolveNodePreview,
 } from '@attraccess/react-query-client';
 
+export { flowEditorPath } from '@attraccess/plugins-frontend-ui';
+
 /**
  * Which flow is edited and who it belongs to. The editor, node catalogue, log viewer and node forms are the same for
- * both kinds; only the API they talk to differs, and that choice is made in this file.
+ * both kinds; only the API they talk to differs, and that choice is made here and in `repair/flowRepairApi.ts`.
  */
 export type FlowOwner = { kind: 'resource'; resourceId: number; flowId: number } | { kind: 'global'; flowId: number };
 
@@ -58,26 +65,12 @@ export function schemaSupportsOwner(schema: ResourceFlowNodeSchemaDto, owner: Fl
   return owner.kind === 'global' || schema.supportedByResource;
 }
 
-/** Types of the given nodes this owner's flow cannot hold; a node without a schema counts as unsupported. */
-export function findUnsupportedNodeTypes(
-  nodes: ReadonlyArray<{ type: string }>,
-  schemas: ResourceFlowNodeSchemaDto[],
-  owner: FlowOwner,
-): string[] {
-  return nodes
-    .filter((node) => {
-      const schema = schemas.find((candidate) => candidate.type === node.type);
-      return !schema || !schemaSupportsOwner(schema, owner);
-    })
-    .map((node) => node.type);
-}
-
 // The generated hooks are one set per controller. Both sets are always called, the one that does not
 // match the owner is disabled; an owner never changes during the lifetime of a mounted component.
 const ID_FALLBACK = 0;
 const resourceIdOf = (owner: FlowOwner) => (owner.kind === 'resource' ? owner.resourceId : ID_FALLBACK);
 const globalFlowIdOf = (owner: FlowOwner) => (owner.kind === 'global' ? owner.flowId : ID_FALLBACK);
-const resourceFlowPathOf = (owner: FlowOwner) => ({
+export const resourceFlowPathOf = (owner: FlowOwner) => ({
   resourceId: resourceIdOf(owner),
   flowId: owner.kind === 'resource' ? owner.flowId : ID_FALLBACK,
 });
@@ -119,16 +112,9 @@ export function useOwnerFlowsQuery(owner: FlowOwner, enabled = true) {
   });
   const global = useListGlobalFlows({}, undefined, { enabled: enabled && owner.kind === 'global' });
   return (owner.kind === 'resource' ? resource : global) as {
-    data: Array<{ id: number; name: string; enabled: boolean }> | undefined;
+    data: Array<{ id: number; name: string; enabled: boolean; stopped: StoppedFlowDto | null }> | undefined;
     isError: boolean;
   };
-}
-
-/** Where a flow is edited. */
-export function flowEditorPath(flow: { resourceId: number | null; flowId: number }): string {
-  return flow.resourceId === null
-    ? `/devices/flows/${flow.flowId}`
-    : `/resources/${flow.resourceId}/flows/${flow.flowId}`;
 }
 
 export function useFlowNodeSchemasQuery(owner: FlowOwner) {
@@ -145,20 +131,27 @@ export function useFlowNodeSchemasQuery(owner: FlowOwner) {
   };
 }
 
+/** Asks again for everything that depends on the nodes of a flow or on whether it is stopped. */
+export function refreshFlowCanvas(queryClient: Pick<QueryClient, 'invalidateQueries'>, owner: FlowOwner): void {
+  const path = { flowId: owner.flowId };
+  const keys: unknown[][] =
+    owner.kind === 'resource'
+      ? [
+          UseGetResourceFlowCanvasKeyFn({ path: resourceFlowPathOf(owner) }),
+          UseGetResourceFlowKeyFn({ path: resourceFlowPathOf(owner) }),
+          [useListResourceFlowsKey],
+        ]
+      : [UseGetGlobalFlowCanvasKeyFn({ path }), UseGetGlobalFlowKeyFn({ path }), [useListGlobalFlowsKey]];
+  for (const queryKey of [...keys, [useDevicesGetFlowsKey]]) void queryClient.invalidateQueries({ queryKey });
+}
+
 export function useSaveFlowCanvas(
   owner: FlowOwner,
   options: { onSuccess?: () => void; onError?: (error: ApiError) => void },
 ) {
   const queryClient = useQueryClient();
   const onSuccess = () => {
-    void queryClient.invalidateQueries({
-      queryKey:
-        owner.kind === 'resource'
-          ? UseGetResourceFlowCanvasKeyFn({ path: resourceFlowPathOf(owner) })
-          : UseGetGlobalFlowCanvasKeyFn({ path: { flowId: owner.flowId } }),
-    });
-    // The list shows the number of nodes.
-    if (owner.kind === 'resource') void queryClient.invalidateQueries({ queryKey: [useListResourceFlowsKey] });
+    refreshFlowCanvas(queryClient, owner);
     options.onSuccess?.();
   };
   const onError = (error: unknown) => options.onError?.(error as ApiError);

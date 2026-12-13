@@ -47,8 +47,6 @@
   "references": "Ablaufreferenzen",
   "referenceWarning": "Warnungen blockieren die Ressourcennutzung nicht. Erforderliche Ablaufknoten bestimmen die Freigabe.",
   "noReferences": "Keine Referenzen gefunden.",
-  "globalFlow": "{{flow}} (globaler Ablauf)",
-  "resourceFlow": "{{resource}} (Ablauf „{{flow}}“)",
   "globalReference": "Globaler Ablauf „{{flow}}“, Knoten {{node}}",
   "reference": "Ressource {{resource}}, Ablauf „{{flow}}“, Knoten {{node}}",
   "control": "Steuerung",
@@ -57,16 +55,6 @@
   "conflictingReference": " — wird auch von einem anderen Ablauf gesteuert",
   "truncated": "Nur die ersten 1.000 Referenzen werden angezeigt.",
   "events": "Letzte Protokollereignisse ({{count}})",
-  "resourceTitle": "WAGO-Ressourcendiagnose",
-  "resourceAttention": "WAGO-Einrichtung erfordert Aufmerksamkeit",
-  "resourceDescription": "Die Ressourcennutzung ist nicht blockiert. Behebe diese Probleme im Ablaufeditor.",
-  "controllerUnavailable": " — Steuerung nicht verfügbar",
-  "lookupIncomplete": " — Prüfung unvollständig; weitere Probleme möglich",
-  "channelMissing": "Kanal fehlt oder unterstützt die Aktion dieses Knotens nicht mehr",
-  "alsoSwitched": "Kanal wird auch geschaltet von",
-  "invalidControllers": "Bei {{count}} Ablaufknoten ist keine gültige Steuerung ausgewählt.",
-  "openFlow": "Ablauf öffnen",
-  "tooMany": "Zu viele WAGO-Knoten, um alle zu prüfen. Weitere Probleme sind möglich.",
   "dropCountsLabel": "Verworfene Nachrichten",
   "dropCounts": "{{oversized}} zu groß · {{overload}} bei Überlastung",
   "dropCountsUnsupported": "Diese Version der Laufzeitumgebung meldet sie nicht",
@@ -75,27 +63,5 @@
   "disabledChannels": {
     "one": "{{count}} deaktivierter Kanal ist konfiguriert. Der Controller fragt ihn weder ab noch veröffentlicht er ihn, daher hat er keine Werte.",
     "many": "{{count}} deaktivierte Kanäle sind konfiguriert. Der Controller fragt sie weder ab noch veröffentlicht er sie, daher haben sie keine Werte."
-  },
-  "section": {
-    "title": "WAGO-Steuerung",
-    "online": "Online",
-    "offline": "Offline",
-    "unknown": "Status unbekannt",
-    "setupProblems": {
-      "one": "{{count}} Einrichtungsproblem",
-      "many": "{{count}} Einrichtungsprobleme"
-    },
-    "notReachable": "Steuerung {{name}} nicht erreichbar",
-    "lastHeard": "Letztes Lebenszeichen: {{time}}",
-    "openController": "Steuerung öffnen",
-    "openControllers": "WAGO-Steuerungen öffnen",
-    "missingChannelTitle": "WAGO-Kanal fehlt",
-    "conflictTitle": "WAGO-Abläufe im Konflikt",
-    "node": "Knoten {{node}} an {{controller}}",
-    "unavailableTitle": "Steuerung {{name}} nicht verfügbar",
-    "invalidControllersTitle": "Keine WAGO-Steuerung ausgewählt",
-    "incompleteTitle": "WAGO-Prüfung unvollständig",
-    "connections": "Verbindungen der WAGO-Steuerungen",
-    "controller": "WAGO-Steuerung {{name}}"
   }
 }

@@ -13,6 +13,8 @@ gets two things instead:
 - **Plugin storage** for data of its own: tables the plugin _declares_ in a neutral schema, neutral migrations and the
   record port `context.storage`. The host owns the engine, the DDL, the transactions, the migrations and the backups.
 
+A plugin with flow nodes for devices has one more step from 2.1 on: [From flow nodes to devices](#from-flow-nodes-to-devices-21).
+
 Plugins that bring their own persistence (their own connection, driver or ORM) are rejected.
 
 ## What the host enforces
@@ -240,6 +242,29 @@ a declaration of their own any more: they are caught because they import TypeORM
 A refused plugin stays in the plugin list with the error, and its data is left untouched. Deleting it removes its
 files without running its code; **its tables stay** in the database. A 2.0 build of the same plugin adopts them later,
 or the operator drops them by hand.
+
+## From flow nodes to devices (2.1)
+
+From Attraccess **2.1.0-beta.0** on, flows work with **devices**. A plugin no longer brings flow nodes for its devices, it [offers the devices](plugins/plugin-devices.md), and the device nodes of Attraccess do the rest.
+
+**What happens to existing flows:** the first start of 2.1.0-beta.0 removes **every** saved node whose type starts with `plugin.`, with its connections, also those of plugins from third parties. Plugin nodes cannot be converted. Tell your users to note the settings of these nodes **before** the update and to build them again with device nodes afterwards. See [Updating](installation/updating.md#flows-now-use-devices).
+
+1. Require `2.1.0-beta.0`: `attraccessVersion.min` in `plugin.json`, and `^2.1.0-beta.0` for the SDK and for `attraccess.host`. `context.devices` does not exist in older versions.
+2. Register a provider with `context.devices.register(provider)` in `onModuleInit`. Saved flows name it by the **name of your plugin**, so keep the name.
+3. Remove the device nodes from `flowNodes`, and what they needed: polling for triggers, limits and hysteresis, waiting, templates in settings, your tile on the resource page. Attraccess does this for all devices.
+4. Drop `TRIGGER_FLOWS` from the permissions when no own trigger node is left and you do not use `context.hostData.flows`.
+5. Run the [provider tests](plugins/plugin-devices.md#tests).
+
+| Before                                           | Now                                                                                                     |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| Trigger node and `context.flows.trigger(...)`    | `observer.readings(...)` or `observer.event(...)`; Attraccess decides which flows start                 |
+| Action node with `execute`                       | An action in the description and `provider.execute(...)`                                                |
+| Node that reads a value                          | A state in the description, with `readable: true` and `provider.read(...)` when the device can be asked |
+| `resolveConfigSchema` for the choice of a device | `provider.list()` and `provider.describe(id)`                                                           |
+| `context.flowRunId` against double execution     | `request.executionId`                                                                                   |
+| Own tile for a resource's devices                | The **Devices** tile, with `health`, `attention` and `link`                                             |
+
+Own flow nodes for things that are not devices keep working as before. Saved nodes of this kind are removed by the update too and have to be placed again.
 
 ## Frontend SDK
 

@@ -1,5 +1,5 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { IsArray, ValidateNested } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsArray, IsBoolean, IsOptional, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ResourceFlowNodeType } from '@attraccess/application-models';
 import { ResourceFlowNodeDto } from './resource-flow-node.dto';
@@ -18,14 +18,9 @@ export class ResourceFlowSaveDto {
       },
       {
         id: 'TGVgqDzCKXKVr-XGUD5V4',
-        type: ResourceFlowNodeType.OUTPUT_HTTP_SEND_REQUEST,
+        type: ResourceFlowNodeType.OUTPUT_DEVICE_CONTROL,
         position: { x: 300, y: 200 },
-        data: {
-          url: 'https://example.com/webhook',
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: '{"message": "Resource usage started"}',
-        },
+        data: { provider: 'companion', deviceId: '7', parts: ['main'], action: 'unlock' },
       },
     ],
   })
@@ -49,4 +44,13 @@ export class ResourceFlowSaveDto {
   @ValidateNested({ each: true })
   @Type(() => ResourceFlowEdgeDto)
   edges: ResourceFlowEdgeDto[];
+
+  @ApiPropertyOptional({
+    description:
+      'Must be true to save over a flow the update stopped: the saved canvas takes the place of what it held. Other flows ignore it.',
+    example: false,
+  })
+  @IsOptional()
+  @IsBoolean()
+  repairsStoppedFlow?: boolean;
 }

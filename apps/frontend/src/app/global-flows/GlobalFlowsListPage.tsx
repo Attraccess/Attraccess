@@ -17,6 +17,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { useToastMessage } from '../../components/toastProvider';
 import { GlobalFlowDetailsModal } from './GlobalFlowDetailsModal';
 import { useGlobalFlowsTranslations } from './useGlobalFlowsTranslations';
+import { StoppedFlowsAlert } from '../../components/namedFlows/StoppedFlowsAlert';
 import type { ListedFlow } from '../../components/namedFlows/types';
 import { useNamedFlowColumns } from '../../components/namedFlows/useNamedFlowColumns';
 import { useNamedFlowTranslations } from '../../components/namedFlows/useNamedFlowTranslations';
@@ -107,14 +108,17 @@ export function GlobalFlowsListPage() {
           </AlertContent>
         </Alert>
       ) : (
-        <DataTable
-          aria-label={t('list.tableLabel')}
-          columns={columns}
-          rows={flows}
-          search
-          dependencies={[savingFlowIds]}
-          emptyMessage={t('list.empty')}
-        />
+        <div className="flex flex-col gap-4">
+          <StoppedFlowsAlert flows={flows ?? []} pathOf={(flowId) => flowEditorPath({ resourceId: null, flowId })} />
+          <DataTable
+            aria-label={t('list.tableLabel')}
+            columns={columns}
+            rows={flows}
+            search
+            dependencies={[savingFlowIds]}
+            emptyMessage={t('list.empty')}
+          />
+        </div>
       )}
 
       <GlobalFlowDetailsModal isOpen={createModal.isOpen} onOpenChange={createModal.setOpen} />

@@ -117,6 +117,7 @@ export class GlobalFlowsController {
     description: 'Invalid request data, unsupported node or a link target that cannot be used',
   })
   @ApiResponse({ status: 403, description: 'A "Send to flow" node targets a resource the user cannot manage' })
+  @ApiResponse({ status: 409, description: 'The flow is stopped and the body does not say that it repairs it' })
   saveCanvas(
     @Param('flowId', ParseIntPipe) flowId: number,
     @Body() body: ResourceFlowSaveDto,

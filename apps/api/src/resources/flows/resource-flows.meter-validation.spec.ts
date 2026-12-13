@@ -1,7 +1,6 @@
 import { FlowNodeRecord, ResourceFlowNodeType } from '@attraccess/application-models';
 import { Logger } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { MqttClientService } from '../../mqtt/mqtt-client.service';
 import { FakeFlowGraphStore, FakeFlowResourceDirectory } from './fixtures/fake-flow-graph-store.test-fixture';
 import { flowsOfResource, NamedFlowsService } from './named-flows.service';
 import { ResourceFlowsService } from './resource-flows.service';
@@ -35,15 +34,14 @@ describe('resource flow meter validation', () => {
     graph.nodes = nodes;
     const meters = meterBelongsToResource ? [meterId] : [];
     directory.meters.set(resourceId, meters);
-    const rules = new ResourceFlowsService(graph, directory, {
-      subscribe: jest.fn().mockResolvedValue(undefined),
-    } as unknown as MqttClientService);
+    const rules = new ResourceFlowsService(graph, directory, {} as never);
     const flows = new NamedFlowsService(
       graph,
       rules,
       { record: jest.fn().mockResolvedValue({}) } as never,
       directory,
       new EventEmitter2(),
+      {} as never,
     );
     const flowId = graph.resourceFlow(resourceId).id;
     const owner = flowsOfResource(resourceId);

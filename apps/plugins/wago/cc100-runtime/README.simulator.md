@@ -73,10 +73,10 @@ registry access; it never reads the application's `.env` or connects to an
 existing broker. Authentication and topic policies come from the actual
 WagoService enrollment/claim requests. Repository storage and host SDK boundaries
 are in-memory test adapters; discovery, physical verification, claim, heartbeat
-parsing, configuration reconciliation, and WagoFlowService are real code.
+parsing, configuration reconciliation, and WagoLiveState are real code.
 
 The strict CI target verifies measurement-to-output routing through the actual
-parser and flow service, then requires a runtime acknowledgement and physical
+parser and live state, then requires a runtime acknowledgement and physical
 output confirmation through a direct read of the in-memory device over parent IPC.
 The IPC channel exists only when the test parent starts the process with one; no
 network control port is exposed and no feedback field is synthesized. The test

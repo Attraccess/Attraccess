@@ -9,7 +9,7 @@ export type { LinkTarget };
 /** The node data of "Send to flow" as the editor holds it: every field may still be missing. */
 export type LinkOutData = z.input<typeof LinkOutNodeDataSchema>;
 
-export type TargetStatus = 'ok' | 'dangling' | 'switchedOff';
+export type TargetStatus = 'ok' | 'dangling' | 'stopped' | 'switchedOff';
 
 export interface ResolvedTarget {
   target: LinkTarget;
@@ -22,12 +22,13 @@ const sameTarget = (receiver: LinkReceiverDto, target: LinkTarget) =>
 
 /**
  * Looks each chosen target up among the receivers the flow can reach. A target that is not there was deleted (or is not
- * visible): the run fails at it, so it is shown as dangling. A target in a switched-off flow fails the run too.
+ * visible): the run fails at it, so it is shown as dangling. A target in a stopped or switched-off flow fails the run too.
  */
 export function resolveTargets(targets: LinkTarget[], receivers: LinkReceiverDto[]): ResolvedTarget[] {
   return targets.map((target) => {
     const receiver = receivers.find((candidate) => sameTarget(candidate, target));
     if (!receiver) return { target, status: 'dangling' };
+    if (receiver.flowStopped) return { target, receiver, status: 'stopped' };
     return { target, receiver, status: receiver.flowEnabled ? 'ok' : 'switchedOff' };
   });
 }
@@ -56,6 +57,8 @@ export function withCanvasReceivers(
       flowId: owner.flowId,
       flowName: flow.name,
       flowEnabled: flow.enabled,
+      // Saving what is on the canvas ends a stop.
+      flowStopped: false,
       flowScope: owner.kind,
       resourceId: owner.kind === 'resource' ? owner.resourceId : null,
       resourceName: saved[0]?.resourceName ?? null,

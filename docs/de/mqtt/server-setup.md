@@ -2,7 +2,7 @@
 
 <!-- llms-description: So verbinden Sie Attraccess mit einem MQTT-Broker und testen die Verbindung, inklusive gängiger Broker und mehrerer Server. -->
 
-Diese Anleitung erklaert, wie Sie Attraccess mit einem MQTT-Broker verbinden, um MQTT in Ihren Automatisierungs-Flows nutzen zu koennen.
+Diese Anleitung erklaert, wie Sie Attraccess mit einem MQTT-Broker verbinden, um MQTT-Geräte in Attraccess und in Ihren Flows zu nutzen.
 
 ## Voraussetzungen
 
@@ -42,6 +42,9 @@ Nach dem Hinzufuegen eines Servers koennen Sie testen, ob Attraccess eine Verbin
 
 > [!NOTE]
 > Wenn der Verbindungstest fehlschlaegt, ueberpruefen Sie, ob Hostname, Port und Zugangsdaten korrekt sind. Stellen Sie ausserdem sicher, dass Ihre Firewall den Datenverkehr auf dem MQTT-Port erlaubt.
+
+> [!TIP]
+> Der Server allein tut noch nichts. [Legen Sie als Nächstes ein Gerät an](devices/self-defined-devices.md) für das, was mit ihm verbunden ist.
 
 ## Gaengige Broker
 
@@ -128,5 +131,6 @@ Mit dem installierten **RabbitMQ-Plugin** zeigt ein MQTT-Server, den Attraccess 
 - [Ueberblick](mqtt/overview.md) -- Was ist MQTT?
 - [Nachrichten-Explorer](mqtt/message-explorer.md) -- MQTT-Nachrichten live beobachten und senden
 - [Beispiele](mqtt/examples.md) -- Praktische MQTT-Integrationsbeispiele
+- [Eigene Geräte](devices/self-defined-devices.md) -- Aus Topics Geräte machen
 - [Flows & Automatisierung](flows/overview.md) -- Automatisierungs-Workflows erstellen
 - [Umgebungsvariablen](installation/environment-variables.md) -- Serverkonfiguration

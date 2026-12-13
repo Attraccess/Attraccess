@@ -20,6 +20,7 @@ afterEach(() => {
 });
 
 const stored: ShellyDevice = {
+  hardwareId: 'A0B1C2D3E4F5',
   id: 7,
   name: 'Workshop light',
   ipAddress: '192.0.2.7',

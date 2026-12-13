@@ -110,11 +110,11 @@ Every figure below is a **simulator measurement**: the real server plugin on the
 RabbitMQ 4 container, with simulated controllers in another process. It says nothing about a physical CC100, and each
 figure is only valid for the commit, machine, broker and duration recorded with it.
 
-The harness runs the real `WagoService` and `WagoFlowService` on the host's real `MqttClientService` and
-`PluginMqttService`. Commands enter through the plugin's real flow command node. Stubbed: the MQTT server entry
+The harness runs the real `WagoService` and `WagoLiveState` on the host's real `MqttClientService` and
+`PluginMqttService`. Commands enter where a flow's device action ends. Stubbed: the MQTT server entry
 configured in Attraccess (QoS 0 defaults), encryption, metrics, the timer, and the plugin-context parts that need the
 rest of the host: audit records, secret encryption, MQTT credential provisioning (the broker account is unchanged),
-the flow trigger, and the saved-flow query (no flows). The flow engine itself is not exercised.
+and the saved-flow query (no flows). The flow engine itself is not exercised.
 
 Published limits are **half the highest passing step** of the sweep (1 to 128 controllers at 1 command/s per
 controller, then a rising rate, five minutes per step). Recovery targets are **twice the slowest measured recovery**.

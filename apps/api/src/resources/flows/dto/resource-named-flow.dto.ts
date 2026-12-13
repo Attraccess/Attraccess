@@ -1,4 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { StoppedFlowDto } from './stopped-flow.dto';
 import { CreateGlobalFlowDto, UpdateGlobalFlowDto } from './global-flow.dto';
 
 /** The same fields and limits as a global flow. */
@@ -18,6 +19,13 @@ export class ResourceFlowDto {
 
   @ApiProperty({ description: 'Disabled flows never run', example: true })
   enabled: boolean;
+
+  @ApiProperty({
+    description: 'Set while the flow waits for its repair: it has no nodes then and never runs',
+    nullable: true,
+    type: StoppedFlowDto,
+  })
+  stopped: StoppedFlowDto | null;
 
   @ApiProperty({ type: String, format: 'date-time' })
   createdAt: Date;

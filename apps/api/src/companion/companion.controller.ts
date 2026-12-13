@@ -136,8 +136,7 @@ export class CompanionController {
     const device = await this.service.findById(id);
     if (!device) throw new NotFoundException(`Companion device ${id} not found`);
 
-    const connected = [...this.gatewayService.sockets.values()].some((s) => s.deviceId === id);
-    return { ...toCompanionDeviceDto(device), connected };
+    return { ...toCompanionDeviceDto(device), connected: this.gatewayService.isConnected(id) };
   }
 
   @Get(':id/resources')
@@ -197,5 +196,6 @@ export class CompanionController {
 
     this.gateway.disconnectDevice(id);
     await this.service.delete(id);
+    this.gatewayService.deviceRemoved(id);
   }
 }

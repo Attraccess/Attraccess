@@ -53,9 +53,21 @@ export const MQTT_PROVISIONING_FIELDS = {
   mqttProvisionedUsername: f.string({ column: 'mqtt_provisioned_username' }).optional(),
 };
 
+/**
+ * Version 4 columns: what the device is, apart from where it is reached. Both null until the first contact that says
+ * so; a device without a hardware ID is not offered to flows.
+ */
+export const IDENTITY_FIELDS = {
+  /** The MAC address as twelve upper-case hex digits. It never changes, unlike the IP address. */
+  hardwareId: f.string({ column: 'hardware_id' }).optional(),
+  /** JSON of `ShellyComponent[]`: what the device had at the last contact, so flows know it while it is offline. */
+  components: f.text({ column: 'components' }).optional(),
+};
+const HARDWARE_ID_INDEX = { fields: ['hardwareId'], unique: true };
+
 const devices = table(
-  { ...devicesBaseline.fields, ...ADMIN_PASSWORD_FIELDS, ...MQTT_PROVISIONING_FIELDS },
-  { indexes: [...devicesBaseline.indexes], physicalName: devicesBaseline.physicalName },
+  { ...devicesBaseline.fields, ...ADMIN_PASSWORD_FIELDS, ...MQTT_PROVISIONING_FIELDS, ...IDENTITY_FIELDS },
+  { indexes: [...devicesBaseline.indexes, HARDWARE_ID_INDEX], physicalName: devicesBaseline.physicalName },
 );
 
 /** Class names of every TypeORM migration the 1.x plugin shipped (adoption of existing installations). */
@@ -79,6 +91,14 @@ export const shellyStorage = definePluginStorage({
         step.addColumn('devices', field, definition),
       ),
     },
+    {
+      version: 4,
+      name: 'hardware-identity',
+      steps: [
+        ...Object.entries(IDENTITY_FIELDS).map(([field, definition]) => step.addColumn('devices', field, definition)),
+        step.addIndex('devices', HARDWARE_ID_INDEX),
+      ],
+    },
   ],
   adoption: { legacyMigrations: SHELLY_LEGACY_MIGRATIONS, namespace: 'shelly' },
 });
@@ -97,11 +117,11 @@ export type ShellyDeviceRow = Omit<PluginStorageRow<typeof devices>, 'authState'
 
 /**
  * The device as the API returns it: the row without its credential and MQTT provisioning columns, plus the derived
- * password state. The provisioning metadata is served by the MQTT endpoint only.
+ * password state. The provisioning metadata is served by the MQTT endpoint only, the components by the device provider.
  */
 export type ShellyDevice = Omit<
   ShellyDeviceRow,
-  keyof typeof ADMIN_PASSWORD_FIELDS | keyof typeof MQTT_PROVISIONING_FIELDS
+  keyof typeof ADMIN_PASSWORD_FIELDS | keyof typeof MQTT_PROVISIONING_FIELDS | 'components'
 > & {
   adminPasswordState: AdminPasswordState;
 };

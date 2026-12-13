@@ -414,6 +414,7 @@ export abstract class WagoSubscriptions extends WagoControllerEnrollment {
     retainedStates.forEach((payload, controllerId) => this.diagnostics.ingest(controllerId, 'state', payload));
     this.unsubscribe();
     this.subscriptions.push(...replacements);
+    this.controllersChanged();
   }
 
   protected async subscribeConfiguredServers(): Promise<void> {

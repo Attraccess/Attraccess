@@ -17,10 +17,36 @@
     "lint": {
       "executor": "nx:run-commands",
       "cache": true,
-      "inputs": ["{projectRoot}/backend/**/*", "{projectRoot}/frontend/src/**/*", "{workspaceRoot}/eslint.config.cjs"],
+      "inputs": [
+        "{projectRoot}/backend/**/*",
+        "{projectRoot}/frontend/src/**/*",
+        "{projectRoot}/acceptance/**/*",
+        "{workspaceRoot}/eslint.config.cjs"
+      ],
       "outputs": [],
       "options": {
-        "command": "eslint apps/plugins/shelly/backend apps/plugins/shelly/frontend/src --max-warnings=0 && prettier --check apps/plugins/shelly/backend apps/plugins/shelly/frontend/src"
+        "command": "eslint apps/plugins/shelly/backend apps/plugins/shelly/frontend/src apps/plugins/shelly/acceptance --max-warnings=0 && prettier --check apps/plugins/shelly/backend apps/plugins/shelly/frontend/src apps/plugins/shelly/acceptance"
+      }
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "^production",
+        "{projectRoot}/*.ts",
+        "{projectRoot}/backend/**/*",
+        "{projectRoot}/acceptance/**/*",
+        "{projectRoot}/tsconfig.spec.json",
+        "{workspaceRoot}/tsconfig.base.json",
+        "{workspaceRoot}/libs/plugins-backend-sdk/src/**/*",
+        "{workspaceRoot}/apps/api/src/**/*",
+        {
+          "externalDependencies": ["typescript"]
+        }
+      ],
+      "outputs": [],
+      "options": {
+        "command": "tsc --noEmit -p apps/plugins/shelly/tsconfig.spec.json --module esnext --moduleResolution bundler"
       }
     },
     "test-frontend": {
@@ -38,9 +64,32 @@
       }
     },
     "test": {
-      "dependsOn": ["test-frontend"],
+      "dependsOn": ["test-frontend", "test-acceptance"],
       "options": {
         "passWithNoTests": true
+      }
+    },
+    "test-acceptance": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "default",
+        "^production",
+        "{workspaceRoot}/jest.preset.js",
+        "{workspaceRoot}/apps/api/src/devices/**/*",
+        "{workspaceRoot}/libs/plugins-backend-sdk/src/**/*",
+        {
+          "externalDependencies": ["jest"]
+        }
+      ],
+      "outputs": [],
+      "options": {
+        "command": "jest --config ./apps/plugins/shelly/jest.acceptance.config.ts",
+        "cwd": ".",
+        "env": {
+          "TS_NODE_COMPILER_OPTIONS": "{\"moduleResolution\":\"node10\",\"module\":\"commonjs\",\"customConditions\":null}",
+          "NODE_OPTIONS": "--experimental-vm-modules"
+        }
       }
     },
     "build-backend": {
@@ -118,7 +167,7 @@
         "cwd": "apps/plugins/shelly",
         "command": "node ../scripts/verify-packed-plugin.mjs package package.json dist/index.js frontend/remoteEntry.js frontend/style.css",
         "env": {
-          "ATTRACCESS_PLUGIN_TEST_HOST_VERSION": "2.0.0"
+          "ATTRACCESS_PLUGIN_TEST_HOST_VERSION": "2.1.0"
         }
       }
     },

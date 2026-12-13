@@ -73,7 +73,7 @@ export function ResourceFlowEditorPage() {
         flow={flow}
       />
       <div className="min-h-0 flex-1">
-        <FlowEditor owner={{ kind: 'resource', resourceId, flowId }} />
+        <FlowEditor owner={{ kind: 'resource', resourceId, flowId }} stopped={flow.stopped} />
       </div>
     </div>
   );

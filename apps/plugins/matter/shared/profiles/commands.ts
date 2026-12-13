@@ -1,5 +1,5 @@
 // Shapes and rules of command execution, shared by the backend command service, the REST API, the plugin frontend and
-// later the command flow node (ATT-1006). Plain data and pure functions.
+// the actions offered to flows. Plain data and pure functions.
 import type { CommandDefinition, ProfileKey } from './types';
 
 /** `direct`: a person or API token. `flow`: a flow node, which has no confirmation step. */

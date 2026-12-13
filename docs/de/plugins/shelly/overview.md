@@ -1,6 +1,6 @@
 # Shelly
 
-<!-- llms-description: Das Plugin Shelly verwaltet Shelly-Geräte: Suche, Bluetooth-Einrichtung, Geräteinfos, Admin-Passwörter, Firmware, MQTT, ein Flow-Knoten zum Schalten und eine Kachel auf der Ressourcenseite. -->
+<!-- llms-description: Das Plugin Shelly verwaltet Shelly-Geräte im Netzwerk (Suche, Einrichtung, Passwörter, Firmware, MQTT) und stellt sie Flows bereit: Ausgänge, Lichter, Rollläden, Eingänge und Messwerte. -->
 
 > [!NOTE]
 > Nur verfügbar, wenn das Plugin **Shelly** installiert ist. Siehe [Plugins installieren](plugins/installing-plugins.md).
@@ -10,15 +10,12 @@ Das Hinzufügen oder Entfernen eines Eintrags im Register verändert die Geräte
 
 ## Voraussetzungen
 
-- Attraccess 2.0 oder neuer und das Plugin `shelly`, installiert wie unter
-  [Plugins installieren](plugins/installing-plugins.md) beschrieben. Es benötigt die Berechtigung `PLUGIN_STORAGE` für seine eigenen Tabellen
-  und `MANAGE_SECRETS`, um Admin-Passwörter der Geräte verschlüsselt zu speichern. Version 0.4.0 hat `MANAGE_SECRETS`
-  hinzugefügt: Eine Administratorin oder ein Administrator muss die Berechtigung beim Update bestätigen, denn
-  automatische Updates installieren nie eine Version, die mehr Berechtigungen verlangt. Version 0.5.0 fügt
-  `ACCESS_MQTT_SERVERS` für die [MQTT](#mqtt)-Einstellungen hinzu (Broker-Benutzer über die MQTT-Server von Attraccess
-  anlegen und entfernen) sowie `TRIGGER_FLOWS`, mit der die [Ressourcenseite](#auf-der-ressourcenseite) die Geräte
-  findet, die die Flows einer Ressource nutzen; auch diese Berechtigungen müssen beim Update bestätigt werden. Bis
-  dahin bleibt die Instanz auf der alten Version.
+- Attraccess 2.1.0-beta.0 oder neuer und das Plugin `shelly`, installiert wie unter
+  [Plugins installieren](plugins/installing-plugins.md) beschrieben. Es benötigt `PLUGIN_STORAGE` für seine eigenen
+  Tabellen, `MANAGE_SECRETS`, um Admin-Passwörter der Geräte verschlüsselt zu speichern, und `ACCESS_MQTT_SERVERS` für
+  die [MQTT](#mqtt)-Einstellungen (Broker-Benutzer anlegen und entfernen). Automatische Updates installieren nie eine
+  Version, die mehr Berechtigungen verlangt als bestätigt: Eine Administratorin oder ein Administrator muss sie erst
+  bestätigen.
 - Das Upgrade einer 1.x-Installation (SQLite) übernimmt die Daten des Plugins nicht: Das Plugin startet auf
   PostgreSQL leer und muss neu eingerichtet werden (siehe
   [Umzug von SQLite auf PostgreSQL](installation/updating.md#umzug-von-sqlite-auf-postgresql)).
@@ -82,68 +79,67 @@ danach gefragt.
   beim Update neu und ist kurz offline.
 - **MQTT konfigurieren:** Richten Sie den eigenen MQTT-Client des Geräts auf einen Broker aus, siehe [MQTT](#mqtt).
 - **Gerät erneut prüfen** aktualisiert Generation, Modell und Authentifizierungsstatus, **Gerät löschen** entfernt es aus
-  dem Register. Hat Attraccess für das Gerät einen Broker-Benutzer angelegt, wird dieser beim Löschen ebenfalls
+  dem Register. Vor dem Löschen nennt Attraccess die Flows, die das Gerät verwenden. Hat Attraccess für das Gerät
+  einen Broker-Benutzer angelegt, wird dieser beim Löschen ebenfalls
   entfernt.
 
-## Flow-Knoten: Shelly-Steuerung
+## Shelly-Geräte in Flows
 
-Der Knoten **Shelly control** schaltet einen Ausgang eines Shelly aus einem [Flow](flows/overview.md) heraus. Er
-funktioniert in Ressourcen-Flows und in [globalen Flows](flows/global-flows.md), zum Beispiel um beim Start einer
-Nutzung die Absaugung einer Maschine einzuschalten.
+Ein registrierter Shelly ist ein [Gerät](devices/overview.md). Sie finden ihn auf der Seite **Alle Geräte** und verwenden ihn in [Flows](flows/device-nodes.md), zum Beispiel um beim Start einer Nutzung die Absaugung einzuschalten, auf einen Taster zu reagieren oder die verbrauchte Energie abzurechnen.
 
-| Einstellung    | Was Sie wählen                                                                                                                                                                                                                                                                  |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Gerät**      | Ein Gerät aus dem Register. Fügen Sie es zuerst auf der Shelly-Seite hinzu.                                                                                                                                                                                                     |
-| **Komponente** | Die Art (**Schaltausgang**) und den Ausgang, wie das Gerät sie meldet (Gen1-Relais, ab Gen2 `switch:N`). Ist das Gerät gerade nicht lesbar, bleibt der gespeicherte Ausgang gewählt; ein Ausgang, den das Gerät nicht mehr meldet, ist mit **(nicht am Gerät)** gekennzeichnet. |
-| **Aktion**     | **Ein**, **Aus** oder **Umschalten**.                                                                                                                                                                                                                                           |
-| **Bei Fehler** | **Flow abbrechen** (Standard), **Fehlerausgang nutzen** oder **Protokollieren und weiter**.                                                                                                                                                                                     |
+Das Gerät hat für alles, was es meldet, einen Teil: Ausgänge, Eingänge, Zähler. Attraccess liest die Teile vom Gerät selbst. Sie sind ab 0 nummeriert, wie am Gerät.
 
-Der Knoten sendet die Aktion per HTTP an die Adresse des Geräts, mit seinem gespeicherten Admin-Passwort (Gen1
-`/relay/<id>?turn=`, ab Gen2 `Switch.Set` oder `Switch.Toggle`). Er geht über **output** weiter und ergänzt die
-Payload um ein Objekt `shelly`: die Geräte-ID, die Komponente, die Aktion und `on`, den Zustand des Ausgangs, den das
-Gerät danach gemeldet hat (`null`, wenn es ihn nicht nennt). Gen1-Geräte bekommen das Admin-Passwort per
-HTTP-Basic-Authentifizierung, die jeder im lokalen Netz mitlesen kann.
+| Teil                                                         | Zustände                                                                                                                           | Aktionen                                                                    | Ereignisse                                                                                                            |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| **Schalter**                                                 | **Zustand**; mit Messung auch Leistung, Spannung, Strom, Energiezähler und Temperatur, soweit das Gerät sie misst                  | **Einschalten**, **Ausschalten**, **Umschalten**                            |                                                                                                                       |
+| **Licht** (auch RGB, RGBW, CCT)                              | **Zustand**, **Helligkeit**, Messwerte                                                                                             | **Einschalten**, **Ausschalten**, **Umschalten**, **Helligkeit einstellen** |                                                                                                                       |
+| **Rollladen**                                                | **Zustand** (offen, geschlossen, öffnet, schließt, angehalten, kalibriert), **Position** (0 % geschlossen, 100 % offen), Messwerte | **Öffnen**, **Schließen**, **Anhalten**, **Auf Position fahren**            |                                                                                                                       |
+| **Eingang**                                                  | **Zustand** (ein oder aus), wenn er als Schalter eingestellt ist                                                                   |                                                                             | **Kurz gedrückt**, **Doppelt gedrückt**, **Dreifach gedrückt**, **Lang gedrückt**, wenn er als Taster eingestellt ist |
+| **Leistungsmesser**, **Energiemesser**, **Dreiphasenzähler** | Leistung, Spannung, Strom, **Energiezähler** in kWh; ein Dreiphasenzähler hat die Summe und die Phasen A, B und C                  |                                                                             |                                                                                                                       |
+| **Temperatursensor**                                         | **Temperatur**                                                                                                                     |                                                                             |                                                                                                                       |
 
-Der Knoten schlägt fehl, und der Flow tut, was **Bei Fehler** sagt, wenn:
+Gut zu wissen:
 
-- das Gerät nicht antwortet (es ist offline, oder die Adresse hat sich geändert),
-- das Gerät geschützt ist und kein Admin-Passwort gespeichert ist oder das Gerät es ablehnt (das Gerät zeigt dann auf
-  der Shelly-Seite **Passwort abgelehnt**),
-- das Gerät aus dem Register gelöscht wurde oder seine Generation unbekannt ist (prüfen Sie es erneut),
-- das Gerät keinen solchen Ausgang hat.
+- **Position** und **Auf Position fahren** gibt es nur, wenn der Rollladen am Gerät kalibriert ist. Attraccess kalibriert ihn nicht.
+- **Helligkeit einstellen** ändert nur die Helligkeit. Ein ausgeschaltetes Licht bleibt aus und nutzt sie beim Einschalten.
+- Farbe und Farbtemperatur lassen sich aus einem Flow nicht einstellen.
+- Wenn Sie den Modus eines Eingangs oder das Profil eines Geräts ändern (zum Beispiel zwei Ausgänge zu einem Rollladen), ändern sich auch seine Teile. Flow-Knoten mit einem Teil, den es nicht mehr gibt, zeigen einen Fehler.
+- Eine Aktion gilt als erledigt, wenn das Gerät sie bestätigt hat. Sie wartet bis zu 20 Sekunden und wird **nie zweimal gesendet**: Ein zweimal gesendetes Umschalten hebt sich auf.
+- Ein Wert, den das Gerät nicht meldet, ist **nicht verfügbar**. Er ist nie 0.
 
-Eine Aktion wird **nie zweimal gesendet**: nicht bei einem Fehler, einer Zeitüberschreitung oder einer Wiederholung
-des Flow-Laufs, denn ein zweimal gesendetes Umschalten hebt sich auf. Ohne Gerät, Ausgang und Aktion oder mit einem
-Gerät, das nicht mehr im Register ist, lässt sich der Flow nicht speichern. Der Knoten läuft als System: Wer den Flow
-bearbeiten darf (`resources.update`), kann damit jedes Gerät des Registers schalten.
+### Gen1-Geräte werden alle 5 Sekunden gefragt
 
-Der Knoten verbindet auch einen Shelly mit einer Ressource: Die Ressourcenseite findet die Geräte einer Ressource nur
-über ihn. Flows, die einen Shelly über die allgemeinen HTTP- oder MQTT-Knoten steuern, zeigen das Gerät dort nicht;
-bauen Sie sie mit dem Knoten **Shelly control** neu.
+Shelly ab Gen2 melden Änderungen sofort über eine Verbindung, die Attraccess aufbaut. Gen1-Geräte können das nicht. Attraccess fragt sie **alle 5 Sekunden**, solange ein Flow sie verwendet oder jemand sie ansieht. Deshalb:
+
+- Änderungen kommen bis zu 5 Sekunden später an. Geht ein Ausgang dazwischen an und wieder aus, fällt das nicht auf.
+- **Kurze Tastendrücke können verloren gehen.** Verwenden Sie einen Gen1-Taster für nichts, was nicht verloren gehen darf. Die meisten Gen1-Geräte kennen nur kurz und lang.
+- Attraccess sendet das Admin-Passwort eines geschützten Gen1-Geräts bei jeder Abfrage per HTTP Basic. Das kann jeder im selben Netz mitlesen. Betreiben Sie solche Geräte in einem eigenen Netz.
+
+### Das Gerät wird an seiner Hardware-ID erkannt
+
+Flows merken sich einen Shelly über seine Hardware-ID (die MAC-Adresse), nicht über seine IP-Adresse.
+
+- Ändert sich die IP-Adresse, funktionieren die Flows weiter, sobald Attraccess die neue Adresse kennt: **Suchen** findet das Gerät wieder und aktualisiert seinen Eintrag. Feste Adressen (DHCP-Reservierungen) ersparen Ihnen das.
+- Antwortet unter der gespeicherten Adresse ein anderer Shelly, schaltet Attraccess ihn nicht. Das Gerät gilt als nicht erreichbar.
+- Ein Ersatzgerät ist ein neues Gerät. Wählen Sie es in den Flow-Knoten aus.
+- Ein Gerät, das noch nie geantwortet hat, steht nur auf der Shelly-Seite und lässt sich noch nicht in Flows verwenden. Attraccess fragt weiter nach.
+
+## Nach dem Energiezähler abrechnen
+
+Nehmen Sie den **Energiezähler** des Teils als [Stand eines abgerechneten Zählers](flows/energy-metering.md#eine-sitzung-nach-dem-zähler-eines-geräts-abrechnen). Attraccess fragt das Gerät zu Beginn und am Ende der Sitzung nach dem Wert.
+
+> [!WARNING]
+> **Viele Shelly-Geräte können ihren Zählerstand verlieren.** Gen1-Relais, -Steckdosen und -Lichter fangen nach einem Neustart oder Stromausfall wieder bei 0 an. Jeder Zähler lässt sich am Gerät oder durch Zurücksetzen auf Werkseinstellungen löschen. Passiert das während einer Sitzung, bleibt die Abrechnung offen oder fällt zu niedrig aus (siehe [Eine Sitzung nach dem Zähler eines Geräts abrechnen](flows/energy-metering.md#eine-sitzung-nach-dem-zähler-eines-geräts-abrechnen)).
+>
+> - Schalten Sie während einer Sitzung nicht den Strom des Shelly selbst ab. Er soll die Maschine dahinter schalten.
+> - Gen1-Energiezähler (EM, 3EM) behalten ihre Summen.
+> - Setzen Sie einen Zähler, nach dem abgerechnet wird, nie zurück.
+
+Manche Gen1-Geräte ohne Messung melden eine feste Leistung, die jemand in ihren Einstellungen eingetragen hat. Rechnen Sie nicht danach ab.
 
 ## Auf der Ressourcenseite
 
-Verwenden die Flows einer Ressource einen Knoten **Shelly control**, bekommen Personen mit `resources.update` im
-Bereich **Betrieb dieser Maschine** ihrer [Detailseite](resources/resource-details.md) eine Kachel **Shelly-Geräte**.
-Sie zeigt **Online**, **N von M offline** in Rot oder die Zahl der Probleme und nennt die Geräte.
-
-Unter **Handlungsbedarf** steht, jeweils mit einer Schaltfläche, die zur Lösung führt:
-
-| Eintrag                                            | Farbe | Schaltfläche                              |
-| -------------------------------------------------- | ----- | ----------------------------------------- |
-| **… nicht erreichbar**, mit der Adresse des Geräts | rot   | die Shelly-Seite, auf das Gerät gefiltert |
-| **Admin-Passwort von … fehlt** oder **abgelehnt**  | gelb  | die Shelly-Seite, auf das Gerät gefiltert |
-| **Ein Flow nutzt ein gelöschtes Shelly-Gerät**     | gelb  | der Flow, Knoten ausgewählt               |
-
-Die Detailansicht listet jedes Gerät mit Modell, **Online** oder **Offline**, **Zuletzt geprüft** mit der Uhrzeit und
-den Flows, die es nutzen (jeweils ein Link zum Knoten im Flow-Editor), darunter die gelöschten Geräte, die Flows noch
-nennen. Der Name eines Geräts öffnet die Shelly-Seite mit der Gerätetabelle, nach diesem Gerät durchsucht.
-
-Es zählen nur die eigenen Flows der Ressource, auch ausgeschaltete; globale Flows nicht. Außer dem Knoten verbindet
-nichts ein Gerät mit einer Ressource. Ob ein Gerät online ist, ergibt eine kurze Anfrage an das Gerät (`GET /shelly`,
-höchstens 3 Sekunden, höchstens vier Geräte gleichzeitig). Die Antwort gilt 30 Sekunden, und die Kachel aktualisiert
-sich alle 30 Sekunden. Lässt sich die Kachel nicht aktualisieren, zeigt sie für jedes Gerät **Status unbekannt** statt des
-letzten Ergebnisses; das zählt nicht als Problem.
+Personen mit **Ressourcen verwalten** sehen die Shelly-Geräte, die die Flows einer Ressource verwenden, in der Kachel [Geräte](devices/overview.md#geräte-auf-der-ressourcenseite) ihrer Detailseite. Unter **Handlungsbedarf** steht ein Gerät, das nicht erreichbar ist, dessen Admin-Passwort fehlt oder abgelehnt wurde oder das nicht mehr existiert.
 
 ## MQTT
 

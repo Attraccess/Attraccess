@@ -1,0 +1,57 @@
+{
+  "health": {
+    "reachable": "Reachable",
+    "sleeping": "Asleep",
+    "stale": "Outdated",
+    "unreachable": "Not reachable",
+    "faulted": "Fault",
+    "unknown": "Unknown",
+    "missing": "Missing"
+  },
+  "missing": {
+    "provider_missing": "The plugin of this device is missing, disabled or not licensed",
+    "provider_unavailable": "The devices cannot be read at the moment",
+    "device_missing": "This device no longer exists",
+    "part_missing": "A part that a flow uses no longer exists",
+    "state_missing": "A state that a flow uses no longer exists",
+    "event_missing": "An event that a flow uses no longer exists",
+    "action_missing": "An action that a flow uses no longer exists"
+  },
+  "types": {
+    "plug": "Plug or switch",
+    "light": "Light",
+    "lock": "Lock",
+    "cover": "Blind or cover",
+    "valve": "Valve",
+    "fan": "Fan",
+    "sensor": "Sensor",
+    "meter": "Meter",
+    "button": "Button",
+    "computer": "Computer",
+    "controller": "Controller",
+    "bridge": "Bridge",
+    "other": "Other"
+  },
+  "deletedDevice": "Deleted device",
+  "unknownDevice": "Unknown device",
+  "since": "since {{time}}",
+  "on": "On",
+  "off": "Off",
+  "unavailable": "Not available",
+  "unavailableBecause": "Not available: {{reason}}",
+  "lastKnown": "last known: {{value}}",
+  "lastKnownAt": "last known: {{value}} ({{time}})",
+  "servers": {
+    "none": "There is no MQTT server yet.",
+    "add": "Add an MQTT server",
+    "failed": "The MQTT servers could not be loaded",
+    "retry": "Try again"
+  },
+  "delete": {
+    "title": "Delete {{name}}?",
+    "message": "The device and its stored logins are deleted. This cannot be undone.",
+    "confirm": "Delete device",
+    "success": "Device deleted",
+    "error": "The device could not be deleted"
+  }
+}

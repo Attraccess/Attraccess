@@ -4,6 +4,7 @@ import { useMatterTranslations } from '../i18n';
 import { codeOf } from '../matterApi';
 import { useMatterErrorText } from '../useMatterErrorText';
 import { removeFromFabric } from './api';
+import { RemovalMessage } from './RemovalMessage';
 
 /** Failures after which the device may simply be unreachable, so a forced removal is offered. */
 const UNREACHABLE = new Set(['device_unreachable', 'timeout']);
@@ -12,7 +13,7 @@ const UNREACHABLE = new Set(['device_unreachable', 'timeout']);
  * "Remove from fabric": asks the device to leave the Attraccess fabric (other controllers keep it). If the device cannot
  * be reached nothing is changed and a forced removal is offered, which only forgets the device without contacting it
  * and says plainly that it may still hold Attraccess credentials. Either way the device leaves the list. Neither is a
- * factory reset. Render it only with the remove permission.
+ * factory reset. Both name the flows that use the device. Render it only with the remove permission.
  */
 export function RemoveFromFabric({
   nodeId,
@@ -54,7 +55,7 @@ export function RemoveFromFabric({
           }}
           confirm={{
             title: t('devices.remove.confirmTitle', { name }),
-            message: t('devices.remove.confirmText'),
+            message: <RemovalMessage nodeId={nodeId} text={t('devices.remove.confirmText')} />,
             confirmLabel: removeLabel,
             'data-cy': 'matter-remove-dialog',
             confirmDataCy: 'matter-remove-confirm',
@@ -73,7 +74,7 @@ export function RemoveFromFabric({
             }}
             confirm={{
               title: t('devices.remove.forceTitle', { name }),
-              message: t('devices.remove.forceText'),
+              message: <RemovalMessage nodeId={nodeId} text={t('devices.remove.forceText')} />,
               confirmLabel: forceLabel,
               'data-cy': 'matter-force-dialog',
               confirmDataCy: 'matter-force-confirm',

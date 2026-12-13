@@ -26,12 +26,12 @@ describe('isolated broker / executable simulator', () => {
     await fixture.cleanup();
   });
   flowTest(
-    'routes an unmodified runtime measurement through the actual parser and flow service to an output',
+    'routes an unmodified runtime measurement through the actual parser and live state to an output',
     async () => {
-      const source = process.env.WAGO_INTEGRATION_FLOW_SOURCE!;
+      const source = process.env.WAGO_INTEGRATION_LIVE_SOURCE!;
       // This intentionally fails when ATT-978 is absent or the producer contract
       // is incompatible. Never synthesize timestamp/sequence/measurement fields.
-      const { WagoFlowService } = require(source);
+      const { WagoLiveState } = require(source);
       const { parseOperationalMessage } = require(process.env.WAGO_INTEGRATION_PROTOCOL_SOURCE!);
       const statePath = join(temporary, 'flow.json');
       const username = `wago-controller-${hardwareId}`;
@@ -71,26 +71,21 @@ describe('isolated broker / executable simulator', () => {
           commandIds: [],
         }),
       );
+      /** Every new measurement answers with a command, as a flow would. */
       const triggers: unknown[] = [];
-      Object.assign(fixture.context, {
-        flows: {
-          trigger: async (type: string, predicate: (config: object, nodeId: string) => boolean, payload: unknown) => {
-            const config = { controllerId: 1, channelId: 'level', category: 'measurement' };
-            if (!predicate(config, 'integration-measurement-node')) return;
-            triggers.push({ type, payload });
-            await fixture.mqtt.publishAsync(
-              `${base}/commands`,
-              JSON.stringify(outputCommand(`flow-${triggers.length}`)),
-              {
-                qos: 1,
-              },
-            );
-          },
-        },
-      });
-      const flow = new WagoFlowService(fixture.context);
+      const live = new WagoLiveState(fixture.context);
+      const level = { controllerId: 1, channelId: 'level', category: 'measurement' };
       try {
-        await flow.onModuleInit();
+        live.onChange(() => {
+          const sample = live.read(level);
+          // The command's own state message changes nothing here.
+          if (!sample || sample === triggers.at(-1)) return;
+          triggers.push(sample);
+          void fixture.mqtt.publishAsync(`${base}/commands`, JSON.stringify(outputCommand(`flow-${triggers.length}`)), {
+            qos: 1,
+          });
+        });
+        await live.onModuleInit();
         fixture.launch(statePath);
         await eventually(
           () => expect(fixture.messages.some((item) => item.topic === `${base}/measurements`)).toBe(true),
@@ -107,7 +102,7 @@ describe('isolated broker / executable simulator', () => {
           hardwareId,
           message: { category: 'measurement', channelId: 'level', value: 42000, unit: 'millipercent', kind: 'live' },
         });
-        await eventually(() => expect(triggers.length).toBeGreaterThan(0), 'actual WagoFlowService trigger');
+        await eventually(() => expect(triggers.length).toBeGreaterThan(0), 'change seen by the actual WagoLiveState');
         await eventually(
           () =>
             expect(
@@ -163,31 +158,28 @@ describe('isolated broker / executable simulator', () => {
         expect(restarted).toMatchObject({ kind: 'live', unit: 'millipercent', value: 42000 });
         await eventually(
           () => expect(triggers.length).toBeGreaterThan(previousTriggers),
-          'same actual flow consumer accepts new boot',
+          'same actual consumer accepts new boot',
         );
-        const cached = flow.read({ controllerId: 1, channelId: 'level', category: 'measurement' });
+        const cached = live.read(level);
         expect(cached).toMatchObject({
           streamId: restarted.streamId,
           value: 42000,
           unit: 'millipercent',
           kind: 'live',
         });
-        expect(flow.payload(cached)).toMatchObject({ available: true, stale: false });
+        expect(live.freshness(cached)).toMatchObject({ available: true, stale: false });
         await fixture.stop();
         // Advance only the consumer clock; never rewrite the captured producer
         // timestamp. An offline producer cannot keep an old matching value usable.
         const clock = jest.spyOn(Date, 'now').mockReturnValue(Date.now() + 90_001);
         try {
-          expect(flow.payload(cached)).toMatchObject({ available: false, stale: true });
-          await expect(
-            flow.wait({ controllerId: 1, channelId: 'level', category: 'measurement', equals: 42000, timeoutMs: 20 }),
-          ).resolves.toBeNull();
+          expect(live.freshness(cached)).toMatchObject({ available: false, stale: true });
         } finally {
           clock.mockRestore();
         }
         expect(fixture.errors).toEqual([]);
       } finally {
-        flow.onModuleDestroy();
+        live.onModuleDestroy();
       }
     },
   );

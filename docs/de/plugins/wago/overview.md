@@ -25,9 +25,9 @@ im Browser in Betrieb, benennen seine Ein- und Ausgänge, lesen Modbus-Zähler u
   startet Attraccess neu und lädt das Plugin. Siehe
   [Plugins installieren](plugins/installing-plugins.md#lizenz-fehlt). Lizenzen:
   [contact@attraccess.org](mailto:contact@attraccess.org).
-- Attraccess 2.0 oder neuer und das Plugin `wago`, installiert wie unter
+- Attraccess 2.1.0-beta.0 oder neuer und das Plugin `wago`, installiert wie unter
   [Plugins installieren](plugins/installing-plugins.md) beschrieben. Es benötigt die Berechtigungen `PLUGIN_STORAGE`,
-  `ACCESS_MQTT_SERVERS`, `TRIGGER_FLOWS` und `MANAGE_SECRETS`.
+  `ACCESS_MQTT_SERVERS`, `TRIGGER_FLOWS`, `MANAGE_SECRETS` und `PUBLISH_SCADA_DATA`.
 - Das Upgrade einer 1.x-Installation (SQLite) übernimmt die Daten des Plugins nicht: Das Plugin startet auf
   PostgreSQL leer und muss neu eingerichtet werden (siehe
   [Umzug von SQLite auf PostgreSQL](installation/updating.md#umzug-von-sqlite-auf-postgresql)).
@@ -40,8 +40,8 @@ im Browser in Betrieb, benennen seine Ein- und Ausgänge, lesen Modbus-Zähler u
 
 - **WAGO** in der Gruppe **Geräte** der Seitenleiste: Controller-Liste, Inbetriebnahme, Konfiguration, Live-Steuerung,
   Diagnose und Revisionsverlauf.
-- WAGO-Knoten im [Flow-Editor](flows/node-types.md), einschließlich des WAGO-Ereignis-Triggers (siehe
-  [Globale Flows](flows/global-flows.md)).
+- Jeder beanspruchte Controller auf der Seite **Alle Geräte** und in den [Geräteknoten](flows/device-nodes.md) der
+  Flows, mit einem Teil je Kanal. Siehe [Steuerungen in Flows](plugins/wago/cc100-runtime.md#steuerungen-in-flows).
 
 ## Hier beginnen
 

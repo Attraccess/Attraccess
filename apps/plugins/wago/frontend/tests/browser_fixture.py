@@ -143,7 +143,7 @@ class WagoFixture:
         previous = json.loads(self.revisions[0]["snapshot"])
         current = {channel["id"]: channel for channel in snapshot["logicalChannels"]}
         return [{"channelId": channel["id"], "message": "Simulated affected flow reference.",
-                 "references": [{"resourceId": 1, "nodeId": "qa-existing-command", "nodeType": "plugin.wago.command"}]}
+                 "references": [{"resourceId": 1, "nodeId": "qa-existing-command", "nodeType": "output.device.control"}]}
                 for channel in previous["logicalChannels"] if current.get(channel["id"]) != channel]
 
     def new_revision(self, snapshot):

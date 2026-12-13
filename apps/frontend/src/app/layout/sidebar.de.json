@@ -48,6 +48,7 @@
     "devices": {
       "label": "Geräte",
       "items": {
+        "allDevices": "Alle Geräte",
         "globalFlows": "Flows",
         "forms": "Formulare",
         "attractapReaders": "Attractap-Lesegeräte",

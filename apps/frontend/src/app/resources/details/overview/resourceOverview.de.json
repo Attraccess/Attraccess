@@ -3,6 +3,7 @@
     "docs": "Vor dem Start",
     "you": "Du",
     "meters": "Zähler",
+    "devices": "Geräte",
     "maintenance": "Wartung",
     "prices": "Preise",
     "people": "Personen",
@@ -112,7 +113,12 @@
     "count": "{{number}} Bereiche",
     "hint": "Flows, Formulare, Gruppen…",
     "link": "Alle Einstellungen",
-    "documentation": "Dokumentation"
+    "documentation": "Dokumentation",
+    "stoppedFlow": {
+      "title": "Flow „{{name}}“ ist gestoppt",
+      "detail": "Das Update konnte ihn nicht umwandeln. Nichts davon läuft, bis er repariert ist.",
+      "action": "Reparieren"
+    }
   },
   "health": {
     "title": "Ungesund: {{identifier}}",

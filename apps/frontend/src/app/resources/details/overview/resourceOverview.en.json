@@ -3,6 +3,7 @@
     "docs": "Before you start",
     "you": "You",
     "meters": "Meters",
+    "devices": "Devices",
     "maintenance": "Maintenance",
     "prices": "Prices",
     "people": "People",
@@ -112,7 +113,12 @@
     "count": "{{number}} sections",
     "hint": "Flows, forms, groups…",
     "link": "All settings",
-    "documentation": "Documentation"
+    "documentation": "Documentation",
+    "stoppedFlow": {
+      "title": "Flow \"{{name}}\" is stopped",
+      "detail": "The update could not convert it. Nothing of it runs until it is repaired.",
+      "action": "Repair"
+    }
   },
   "health": {
     "title": "Unhealthy: {{identifier}}",

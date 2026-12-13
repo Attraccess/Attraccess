@@ -42,6 +42,16 @@ test('accepts a single gitlink with update = none and the repository url', (t) =
   assert.deepEqual(checkPrivateSubmodule(path.join(cwd, 'scripts')), []);
 });
 
+test('reads an index whose listing is larger than 1 MiB', (t) => {
+  const { cwd } = repository(t);
+  const entries = Array.from(
+    { length: 6000 },
+    (_, index) => `100644 0123456789abcdef0123456789abcdef01234567 0\t${'long-name/'.repeat(15)}${index}\n`,
+  );
+  execFileSync('git', ['update-index', '--index-info'], { cwd, env: fixtureGitEnv(), input: entries.join('') });
+  assert.deepEqual(checkPrivateSubmodule(cwd), []);
+});
+
 test('rejects files committed under the submodule path', (t) => {
   const { cwd, git, add } = repository(t, { gitlink: false });
   add('apps/cesentry/README.md');

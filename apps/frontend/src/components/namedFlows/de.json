@@ -19,5 +19,14 @@
   "editModalTitle": "Flow-Details bearbeiten",
   "editSubmit": "Speichern",
   "enabled": "Aktiv",
-  "editDetails": "Details bearbeiten"
+  "editDetails": "Details bearbeiten",
+  "stopped": "Gestoppt",
+  "repairTooltip": "Reparieren",
+  "stoppedAlert": {
+    "title": {
+      "one": "{{count}} Flow ist gestoppt",
+      "many": "{{count}} Flows sind gestoppt"
+    },
+    "description": "Das Update konnte diese Flows nicht sicher umwandeln. Nichts davon läuft, bis sie repariert sind:"
+  }
 }

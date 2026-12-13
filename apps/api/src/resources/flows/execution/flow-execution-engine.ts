@@ -26,9 +26,11 @@ import { ResourceFlowLogType } from '../dto/flow-log.dto';
 
 import { ExternalEffectFailureError } from '../errors/external-effect-failure.error';
 import { FlowExecutionError } from '../errors/flow-execution.error';
-import type { LinkReceiver } from '../flow-trigger-store.port';
+import type { LinkReceiver, LinkReceiverSearch } from '../flow-trigger-store.port';
 
 import { getPluginFlowNode } from '../../../plugin-system/flows/node-registry';
+
+import { DeviceNodeFailure } from '../../../devices/errors';
 
 import { resolveNodeFailurePolicy } from './node-failure-policy';
 
@@ -65,7 +67,11 @@ export class FlowExecutionEngine {
   public constructor(
     protected readonly flowStore: Pick<
       FlowTriggerStore,
-      'findOutgoingEdges' | 'findNodeOnCanvasOf' | 'findLinkReceiver' | 'findLinkReceiversByName'
+      | 'findOutgoingEdges'
+      | 'findNodeOnCanvasOf'
+      | 'findLinkReceiver'
+      | 'findLinkReceiversByName'
+      | 'findStoppedReceivers'
     >,
     protected readonly flowLogs: FlowLogRecorderService,
     protected readonly flowTimer: FlowTimer,
@@ -233,10 +239,10 @@ export class FlowExecutionEngine {
           : error;
       }
 
-      const payload =
-        failureBehavior === 'failure-output'
-          ? { ...resultOfPreviousNode.payload, flowError: { kind: failureKind, message: errorMessage } }
-          : resultOfPreviousNode.payload;
+      const flowError = { kind: failureKind, message: errorMessage };
+      let payload = resultOfPreviousNode.payload;
+      if (error instanceof DeviceNodeFailure) payload = { ...payload, ...error.payload, flowError };
+      else if (failureBehavior === 'failure-output') payload = { ...payload, flowError };
       responseOfNode = {
         payload,
         outputHandle: failureBehavior === 'failure-output' ? 'failure' : DEFAULT_OUTPUT_HANDLE,
@@ -344,6 +350,7 @@ export class FlowExecutionEngine {
       }
       const name = (data.name ?? '').trim();
       receivers = await this.flowStore.findLinkReceiversByName(runResourceId, name, transactionManager);
+      await this.assertNoneStopped({ resourceId: runResourceId, name }, transactionManager);
       if (receivers.length === 0) {
         this.flowLogs.record({
           flowRunId,
@@ -365,6 +372,7 @@ export class FlowExecutionEngine {
         targets.map(async (target) => {
           const receiver = await this.flowStore.findLinkReceiver(target.flowId, target.nodeId, transactionManager);
           if (!receiver) {
+            await this.assertNoneStopped(target, transactionManager);
             throw new FlowExecutionError(
               `The receiver ${target.nodeId} of flow ${target.flowId} does not exist any more`,
             );
@@ -426,6 +434,14 @@ export class FlowExecutionEngine {
         );
       }),
     );
+  }
+
+  /** A flow that waits for its repair has no nodes to start; the sender has to learn why nothing happened. */
+  private async assertNoneStopped(target: LinkReceiverSearch, context: TransactionContext | undefined): Promise<void> {
+    const names = await this.flowStore.findStoppedReceivers(target, context);
+    if (names.length === 0) return;
+    const list = names.map((name) => `"${name}"`).join(', ');
+    throw new FlowExecutionError(`Cannot send to ${list}: the flow is stopped until it is repaired`);
   }
 
   /** The run's receiver budget; fails when starting `more` receivers would exceed it. */

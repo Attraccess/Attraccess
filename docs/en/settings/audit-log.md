@@ -51,6 +51,10 @@ Everyone who can read the audit log sees the masked node settings and variable v
 
 Deleting a flow, global or of a resource, records the flow and its nodes and connections as they were before deletion. Deleting a resource keeps its flows in the database, but the `resource.deleted` event notes how many flow nodes (`flowNodeCount`) and connections (`flowEdgeCount`) it had. Values that a running flow writes to flow variables are not recorded.
 
+## Self-defined devices
+
+Changes to [self-defined devices](devices/self-defined-devices.md) are recorded in the **Administration** domain: `custom_device.created`, `custom_device.updated` and `custom_device.deleted` with the name of the device and the number of its connections, states, events and actions, and `custom_device.action_tested` when somebody tried an action, with its name, the server or topic and the outcome. Login data and messages are never recorded. What flows do with devices is in the [log of the flow](flows/flow-editor.md#execution-logs), not here.
+
 ## Export
 
 **Export CSV** downloads all retained events matching the applied filters, including pages you have not opened. It includes stable identifiers, event/outcome, timestamps, operation IDs, and recorded details. Changing a filter without applying it does not change the export. Spreadsheet formula-like text is escaped so it is treated as data.

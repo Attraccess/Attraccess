@@ -5,7 +5,7 @@
 > [!NOTE]
 > Nur verfügbar, wenn das Plugin **Matter** installiert ist. Siehe [Plugins installieren](plugins/installing-plugins.md).
 
-> **Was es gibt.** Einen versionierten Vertrag (Contract), einen eigenständigen Sidecar und ein Plugin, das sich sicher mit ihm verbindet, die Matter-Fabric in der Attraccess-Datenbank verwahrt, Geräte in Betrieb nimmt, sie [live](plugins/matter/data-model.md) anzeigt, ihren Verlauf ins Audit-Log schreibt und [direkte Befehle](plugins/matter/data-model.md#direkte-befehle) sendet. [Flow-Knoten](plugins/matter/flow-node.md) steuern Geräte, starten Flows durch sie, lesen ihre Werte und warten auf sie. Thread und Firmware-Updates folgen später (siehe [Wie es weitergeht](#wie-es-weitergeht)). Matter-Ein/Aus ist keine Maschinensicherheitssteuerung.
+> **Was es gibt.** Einen versionierten Vertrag (Contract), einen eigenständigen Sidecar und ein Plugin, das sich sicher mit ihm verbindet, die Matter-Fabric in der Attraccess-Datenbank verwahrt, Geräte in Betrieb nimmt, sie [live](plugins/matter/data-model.md) anzeigt, ihren Verlauf ins Audit-Log schreibt und [direkte Befehle](plugins/matter/data-model.md#direkte-befehle) sendet. [Flows](plugins/matter/flow-node.md) verwenden die Geräte: Sie starten durch sie, lesen ihre Werte, warten auf sie und steuern sie. Thread und Firmware-Updates folgen später (siehe [Wie es weitergeht](#wie-es-weitergeht)). Matter-Ein/Aus ist keine Maschinensicherheitssteuerung.
 
 ## Plugin plus Sidecar
 
@@ -45,7 +45,7 @@ Weil der Sidecar ein getrennter Prozess ist, kann ein Absturz, Neustart oder Ver
 - Befehle werden nur im Arbeitsspeicher gehalten. Jedes Ergebnis geht ins Audit-Log. Ein Befehl wird nie automatisch wiederholt.
 - Audit-Einträge sind Momentaufnahmen, die für sich allein lesbar sind. Der [Verlauf](plugins/matter/data-model.md#verlauf) wird nur aus dem Audit-Log gelesen, auch für Geräte, die nicht mehr da sind.
 
-**Flows.** Matter-Geräte sind nicht mit Ressourcen verknüpft. Die einzige Verbindung sind die Einstellungen der [Matter-Flow-Knoten](plugins/matter/flow-node.md): Ein Knoten bezeichnet ein Gerät mit seiner Matter-Node-ID und ein Teil mit seiner Endpoint-Nummer, auch bei einem überbrückten Gerät, und wechselt nie von selbst zu einem anderen. Was ein Auslöser zuletzt bewertet hat und worauf gerade gewartet wird, steht nur im Arbeitsspeicher. Die Geräte, die Flows nennen, werden über den Ereignisstrom des Sidecars beobachtet; eine Meldung löst nie ein Auslesen aus.
+**Flows.** Matter-Geräte sind nicht mit Ressourcen verknüpft. Das Plugin bietet sie Attraccess als [Geräte](plugins/plugin-devices.md) an, und die einzige Verbindung sind die Einstellungen der [Geräteknoten](plugins/matter/flow-node.md): Ein Knoten bezeichnet ein Gerät mit seiner Matter-Node-ID und ein Teil mit seiner Endpoint-Nummer, auch bei einem überbrückten Gerät, und wechselt nie von selbst zu einem anderen. Was ein Auslöser zuletzt bewertet hat und worauf gerade gewartet wird, steht nur im Arbeitsspeicher. Die Geräte, die Flows nennen, werden über den Ereignisstrom des Sidecars beobachtet; eine Meldung löst nie ein Auslesen aus.
 
 **Bewusst nirgends gespeichert:**
 
@@ -86,9 +86,9 @@ Eine passende Wire-Version genügt nicht. Attraccess, das Matter-Plugin und der 
 | Komponente     | Unterstützt                                                                |
 | -------------- | -------------------------------------------------------------------------- |
 | Wire-Version   | `1`                                                                        |
-| Attraccess     | `^2.0.0-beta.2` (Vorabversionen einer passenden Version werden akzeptiert) |
-| Matter-Plugin  | `0.5.3`, mit oder ohne Suffix (Vorabversion oder Build)                    |
-| Matter-Sidecar | `0.5.3`, mit oder ohne Suffix (Vorabversion oder Build)                    |
+| Attraccess     | `^2.1.0-beta.0` (Vorabversionen einer passenden Version werden akzeptiert) |
+| Matter-Plugin  | `0.5.4`, mit oder ohne Suffix (Vorabversion oder Build)                    |
+| Matter-Sidecar | `0.5.4`, mit oder ohne Suffix (Vorabversion oder Build)                    |
 | matter.js      | genau `0.18.0` (Plugin und Sidecar teilen sich ein Release)                |
 
 `attraccess.host` (`package.json`) und `attraccessVersion.min` (`plugin.json`) des Plugins werden aus derselben Tabelle abgeleitet; ein Test prüft, dass sie übereinstimmen. Plugin- und Sidecar-Versionen werden nach `major.minor.patch` abgeglichen, weil die Veröffentlichung auf npm das Suffix ändert (siehe die [Betriebsanleitung](plugins/matter/operator.md#eine-inkompatible-kombination)). Jedes neue `major.minor.patch` von Plugin oder Sidecar braucht eine Tabellenaktualisierung, sonst lehnt der Sidecar es ab. Eine inkompatible Änderung braucht daher mindestens eine neue Patch-Nummer, nie nur ein neues Suffix. Der Attraccess-Bereich ist bewusst ein Bereich: Ein neues Attraccess-2.x-Release erfordert nicht automatisch ein Sidecar-Release.

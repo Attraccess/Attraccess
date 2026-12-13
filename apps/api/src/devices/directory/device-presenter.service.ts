@@ -1,0 +1,104 @@
+// Puts devices and the nodes that use them into the API's words.
+import { CUSTOM_DEVICE_PROVIDER } from '@attraccess/application-models';
+import type { DeviceDescription, DeviceHealth, DevicePart, DeviceState } from '@attraccess/plugins-backend-sdk';
+import { Injectable } from '@nestjs/common';
+import { DeviceWatchService } from '../device-watch.service';
+import { partOf, stateOf, UNKNOWN_HEALTH } from '../model/device-model';
+import type { DeviceRef } from '../model/node-config';
+import type { DeviceFlowWithNodesDto, DeviceNodeUseDto } from './device-directory.dto';
+import { DeviceLookupService } from './device-lookup.service';
+import type { DevicePartDto, DeviceSummaryDto, DeviceValueDto } from './device-model.dto';
+import { DeviceViewService } from './device-view.service';
+import type { NodeUse } from './node-use';
+
+export const nodeUse = ({ label, parts, state, event, action }: NodeUse): DeviceNodeUseDto => ({
+  label,
+  parts,
+  state,
+  event,
+  action,
+});
+
+/** The flows of the nodes, each once. */
+export function flowsOf(uses: readonly NodeUse[]): DeviceFlowWithNodesDto[] {
+  const flows = new Map<number, DeviceFlowWithNodesDto>();
+  for (const use of uses) {
+    const { id, type, flow } = use.node;
+    const entry = flows.get(flow.id) ?? { ...flow, nodes: [] };
+    entry.nodes.push({ id, type, ...nodeUse(use) });
+    flows.set(flow.id, entry);
+  }
+  return [...flows.values()];
+}
+
+/** What a device does comes before what only concerns it as a whole, such as whether it can be reached. */
+const mainPartsFirst = ({ parts }: DeviceDescription): DevicePart[] =>
+  [...parts].sort((a, b) => Number(a.secondary ?? false) - Number(b.secondary ?? false));
+
+@Injectable()
+export class DevicePresenterService {
+  constructor(
+    private readonly lookup: DeviceLookupService,
+    private readonly devices: DeviceWatchService,
+    private readonly view: DeviceViewService,
+  ) {}
+
+  /** `description`: null for a device that is missing. */
+  summary(device: DeviceRef, description: DeviceDescription | null): DeviceSummaryDto {
+    return {
+      provider: device.provider,
+      providerName: this.lookup.nameOf(device.provider),
+      id: device.deviceId,
+      name: description?.name ?? this.devices.model(device.provider, device.deviceId)?.name ?? device.deviceId,
+      type: description?.type ?? 'other',
+      model: description?.model ?? null,
+      health: this.health(device, description),
+      link: description?.link ?? null,
+      attention: description?.attention ?? [],
+      custom: device.provider === CUSTOM_DEVICE_PROVIDER,
+    };
+  }
+
+  /** A provider may learn how a device is only by observing it. */
+  private health(device: DeviceRef, description: DeviceDescription | null): DeviceHealth {
+    if (!description) return UNKNOWN_HEALTH;
+    if (description.health.state !== 'unknown') return description.health;
+    const model = this.devices.model(device.provider, device.deviceId);
+    return model?.known && model.interruption === null ? model.health : description.health;
+  }
+
+  values(device: DeviceRef, description: DeviceDescription): DeviceValueDto[] {
+    return mainPartsFirst(description).flatMap((part) => part.states.map((state) => this.value(device, part, state)));
+  }
+
+  /** The values the nodes use, each once. */
+  usedValues(device: DeviceRef, description: DeviceDescription, uses: readonly NodeUse[]): DeviceValueDto[] {
+    const values = new Map<string, DeviceValueDto>();
+    for (const { parts, state: key } of uses) {
+      const part = partOf(description, parts[0] ?? '');
+      const state = part && key && stateOf(description, part.key, key);
+      if (part && state) values.set(JSON.stringify([part.key, key]), this.value(device, part, state));
+    }
+    return [...values.values()];
+  }
+
+  parts(device: DeviceRef, description: DeviceDescription): DevicePartDto[] {
+    return mainPartsFirst(description).map((part) => ({
+      ...part,
+      states: part.states.map((state) => ({ ...state, reading: this.view.reading(device, part.key, state) })),
+    }));
+  }
+
+  private value(device: DeviceRef, part: DevicePart, state: DeviceState): DeviceValueDto {
+    return {
+      part: part.key,
+      partName: part.name,
+      state: state.key,
+      name: state.name,
+      type: state.type,
+      unit: state.unit ?? null,
+      options: state.options ?? [],
+      reading: this.view.reading(device, part.key, state),
+    };
+  }
+}

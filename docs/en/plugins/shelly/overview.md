@@ -1,6 +1,6 @@
 # Shelly
 
-<!-- llms-description: The Shelly plugin manages Shelly devices on your network: discovery, Bluetooth setup, device info, admin passwords, firmware, MQTT, a flow node that switches them and a resource page tile. -->
+<!-- llms-description: The Shelly plugin manages Shelly devices on your network (discovery, Bluetooth setup, admin passwords, firmware, MQTT) and offers them to flows: outputs, lights, covers, inputs and measurements. -->
 
 > [!NOTE]
 > Only available when the **Shelly** plugin is installed. See [Installing Plugins](plugins/installing-plugins.md).
@@ -10,14 +10,11 @@ The registry does not change the devices when you add or remove an entry.
 
 ## Prerequisites
 
-- Attraccess 2.0 or newer and the `shelly` plugin, installed as described in
-  [Installing Plugins](plugins/installing-plugins.md). It needs the `PLUGIN_STORAGE` permission for its own tables
-  and `MANAGE_SECRETS` to store device admin passwords encrypted. Version 0.4.0 added `MANAGE_SECRETS`: an
-  administrator has to approve it when updating, because automatic updates never install a version that asks for more
-  permissions. Version 0.5.0 adds `ACCESS_MQTT_SERVERS` for the [MQTT](#mqtt) settings (creating and removing
-  broker users through the Attraccess MQTT servers) and `TRIGGER_FLOWS`, with which the
-  [resource page](#on-the-resource-page) finds the devices a resource's flows use; both need the same approval when
-  updating. Until an administrator approves them, the instance stays on the old version.
+- Attraccess 2.1.0-beta.0 or newer and the `shelly` plugin, installed as described in
+  [Installing Plugins](plugins/installing-plugins.md). It needs `PLUGIN_STORAGE` for its own tables, `MANAGE_SECRETS`
+  to store device admin passwords encrypted, and `ACCESS_MQTT_SERVERS` for the [MQTT](#mqtt) settings (creating and
+  removing broker users). Automatic updates never install a version that asks for more permissions than you approved:
+  an administrator has to approve it first.
 - Upgrading a 1.x (SQLite) installation does not move the plugin's data: the plugin starts empty on PostgreSQL and
   has to be set up again (see [Moving from SQLite to PostgreSQL](installation/updating.md#moving-from-sqlite-to-postgresql)).
 - Shelly devices that the Attraccess server can reach over the network by IP address. A new device that is not on the
@@ -73,66 +70,66 @@ firmware checks and updates, and changing the password. You are not asked for it
   the update and is offline for a moment.
 - **Configure MQTT:** point the device's own MQTT client at a broker, see [MQTT](#mqtt).
 - **Re-probe device** to refresh its generation, model and auth state, and **Delete device** to remove it from the
-  registry. If Attraccess created a broker user for the device, deleting the device removes that user as well.
+  registry. Before deleting, Attraccess lists the flows that use the device. If Attraccess created a broker user for
+  the device, deleting the device removes that user as well.
 
-## Flow node: Shelly control
+## Shelly devices in flows
 
-The **Shelly control** node switches an output of a Shelly from a [flow](flows/overview.md). It works in resource
-flows and in [global flows](flows/global-flows.md), for example to switch on a machine's extraction when a usage
-starts.
+A registered Shelly is a [device](devices/overview.md). You find it on the page **All devices** and use it in [flows](flows/device-nodes.md), for example to switch on a machine's extraction when a usage starts, to react to a push button or to bill the energy used.
 
-| Setting        | What you choose                                                                                                                                                                                                                                         |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Device**     | A device of the registry. Add it on the Shelly page first.                                                                                                                                                                                              |
-| **Component**  | The kind (**Switch output**) and the output, as the device reports them (Gen1 relays, Gen2 and later `switch:N`). While the device cannot be read, the saved output stays selected; one the device no longer reports is marked **(not on the device)**. |
-| **Action**     | **On**, **Off** or **Toggle**.                                                                                                                                                                                                                          |
-| **On failure** | **Fail flow** (default), **Use failure output** or **Log and continue**.                                                                                                                                                                                |
+The device has a part for everything it reports: outputs, inputs, meters. Attraccess reads the parts from the device itself. They are numbered from 0, as on the device.
 
-The node sends the action over HTTP to the device's address, with its stored admin password (Gen1 `/relay/<id>?turn=`,
-Gen2 and later `Switch.Set` or `Switch.Toggle`). It continues on **output** and adds a `shelly` object to the payload:
-the device id, the component, the action and `on`, the output state the device reported afterwards (`null` when it did
-not say). Gen1 devices get the admin password as HTTP Basic authentication, which anyone on the local network can read.
+| Part                                                     | States                                                                                                                    | Actions                                                   | Events                                                                                                          |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| **Switch**                                               | **State**; with metering also power, voltage, current, energy counter and temperature, as far as the device measures them | **Turn on**, **Turn off**, **Toggle**                     |                                                                                                                 |
+| **Light** (also RGB, RGBW, CCT)                          | **State**, **Brightness**, measurements                                                                                   | **Turn on**, **Turn off**, **Toggle**, **Set brightness** |                                                                                                                 |
+| **Cover**                                                | **State** (open, closed, opening, closing, stopped, calibrating), **Position** (0 % closed, 100 % open), measurements     | **Open**, **Close**, **Stop**, **Move to position**       |                                                                                                                 |
+| **Input**                                                | **State** (on or off) when it is set up as a switch                                                                       |                                                           | **Pressed briefly**, **Pressed twice**, **Pressed three times**, **Pressed long** when it is set up as a button |
+| **Power meter**, **Energy meter**, **Three-phase meter** | Power, voltage, current, **Energy counter** in kWh; a three-phase meter has the total and the phases A, B and C           |                                                           |                                                                                                                 |
+| **Temperature sensor**                                   | **Temperature**                                                                                                           |                                                           |                                                                                                                 |
 
-The node fails, and the flow does what **On failure** says, when:
+Good to know:
 
-- the device does not answer (it is offline, or the address changed),
-- the device is protected and no admin password is stored, or the device rejects it (the device then shows
-  **Password rejected** on the Shelly page),
-- the device was deleted from the registry, or its generation is unknown (probe it again),
-- the device has no such output.
+- **Position** and **Move to position** exist only when the cover is calibrated on the device. Attraccess does not calibrate it.
+- **Set brightness** changes the brightness only. A light that is off stays off and uses it when it is turned on.
+- Colour and colour temperature cannot be set from a flow.
+- If you change the mode of an input or the profile of a device (for example two outputs to one cover), its parts change too. Flow nodes that use a part that no longer exists show an error.
+- An action counts as done when the device confirmed it. It waits up to 20 seconds and is **never sent twice**: a toggle sent twice undoes itself.
+- A value the device does not report is **not available**. It is never 0.
 
-An action is **never sent twice**: not on a failure, a timeout or a retry of the flow run, since a toggle sent twice
-undoes itself. The flow cannot be saved without a device, an output and an action, or with a device that is no longer
-in the registry. The node runs as the system: whoever may edit the flow (`resources.update`) can switch every device of
-the registry with it.
+### Gen1 devices are asked every 5 seconds
 
-The node is also what links a Shelly to a resource: the resource page finds a resource's devices only through it.
-Flows that drive a Shelly with the generic HTTP or MQTT nodes do not show the device there; rebuild them with the
-**Shelly control** node.
+Shelly Gen2 and later report changes at once over a connection that Attraccess opens. Gen1 devices cannot do that. Attraccess asks them **every 5 seconds**, as long as a flow uses them or somebody looks at them. So:
+
+- Changes arrive up to 5 seconds late. An output that goes on and off again in between is not noticed.
+- **Short button presses can be missed.** Do not use a Gen1 button for anything that must not be lost. Most Gen1 devices know only short and long presses.
+- Attraccess sends the admin password of a protected Gen1 device with every request as HTTP Basic, which anyone on the same network can read. Keep these devices in a network of their own.
+
+### The device is recognized by its hardware ID
+
+Flows remember a Shelly by its hardware ID (its MAC address), not by its IP address.
+
+- When the IP address changes, the flows keep working as soon as Attraccess knows the new address: **Discover** finds the device again and updates its entry. Fixed addresses (DHCP reservations) save you this.
+- If another Shelly answers at the stored address, Attraccess does not switch it. The device counts as not reachable.
+- A replacement device is a new device. Select it in the flow nodes.
+- A device that has never answered is only listed on the Shelly page and cannot be used in flows yet. Attraccess keeps asking.
+
+## Billing from the energy counter
+
+Use the **Energy counter** of the part as the [reading of a billed meter](flows/energy-metering.md#bill-a-session-from-the-counter-of-a-device). Attraccess asks the device for the value at the start and at the end of the session.
+
+> [!WARNING]
+> **Many Shelly devices can lose their counter.** Gen1 relays, plugs and lights start at 0 again after a restart or a power cut. Any counter can be reset on the device or by a factory reset. If that happens during a session, the charge stays open or is too low (see [Bill a session from the counter of a device](flows/energy-metering.md#bill-a-session-from-the-counter-of-a-device)).
+>
+> - Do not switch off the power of the Shelly itself while a session runs. Let it switch the machine behind it.
+> - Gen1 energy meters (EM, 3EM) keep their totals.
+> - Never reset a counter that is used for billing.
+
+Some Gen1 devices without a meter report a fixed power that somebody entered in their settings. Do not bill from it.
 
 ## On the resource page
 
-If the flows of a resource use a **Shelly control** node, people with `resources.update` get a **Shelly devices** tile
-in the region **Running this machine** of its [detail page](resources/resource-details.md). The tile says **Online**,
-**N of M offline** in red, or how many problems there are, and names the devices.
-
-**Needs attention** lists, each with a button that leads to the fix:
-
-| Item                                            | Colour | Button                          |
-| ----------------------------------------------- | ------ | ------------------------------- |
-| **… not reachable**, with the device's address  | red    | the Shelly page, filtered to it |
-| **Admin password of … missing** or **rejected** | yellow | the Shelly page, filtered to it |
-| **A flow uses a deleted Shelly device**         | yellow | the flow, node selected         |
-
-The drawer lists every device with its model, **Online** or **Offline**, **Last checked** with the time, and the flows
-that use it (each a link to its node in the flow editor), and below them the deleted devices that flows still name. A
-device's name opens the Shelly page with the device table searched for that device.
-
-Only the resource's own flows count, switched-off flows included; global flows do not. Nothing links a device to a
-resource apart from the node. Whether a device is online comes from a short request to the device (`GET /shelly`, at
-most 3 seconds, at most four devices at once). The answer is kept for 30 seconds, and the tile refreshes every 30
-seconds. If the tile cannot be refreshed, it shows **Status unknown** for every device instead of the last
-result; that is not counted as a problem.
+People with **Manage Resources** see the Shelly devices that a resource's flows use in the tile [Devices](devices/overview.md#devices-on-the-resource-page) of its detail page. **Needs attention** shows a device that is not reachable, whose admin password is missing or rejected, or that no longer exists.
 
 ## MQTT
 

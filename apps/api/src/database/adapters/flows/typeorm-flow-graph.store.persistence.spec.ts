@@ -281,7 +281,7 @@ describe('flow adapters on real PostgreSQL', () => {
       ]);
       const loaded = await graph.loadCanvas(flow.id);
       expect(loaded.nodes.every((node) => node.flowId === flow.id && node.resourceId === null)).toBe(true);
-      expect(await graph.findFlowNodes(flow.id)).toHaveLength(2);
+      expect(loaded.nodes).toHaveLength(2);
       expect(await graph.loadEnabledGlobalCanvases()).toEqual([]);
 
       let audited: unknown;

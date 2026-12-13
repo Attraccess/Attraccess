@@ -1,0 +1,82 @@
+// Asks the providers for their devices on behalf of a page: one that hangs or fails says so and holds up nobody.
+import type { DeviceDescription } from '@attraccess/plugins-backend-sdk';
+import { Injectable } from '@nestjs/common';
+import { within } from '../model/deadline';
+import type { DeviceRef } from '../model/node-config';
+import { DeviceProviderRegistry, DeviceProviderUnavailableError } from '../provider-registry.service';
+import type { DeviceProviderDto } from './device-directory.dto';
+import type { MissingReason } from './node-use';
+
+/** How long a page waits for one provider. */
+export const PROVIDER_LIMIT_MS = 10_000;
+
+const TEXTS = {
+  missing: {
+    en: 'The plugin of these devices is missing, disabled or not licensed.',
+    de: 'Das Plugin dieser Geräte fehlt, ist deaktiviert oder nicht lizenziert.',
+  },
+  not_answering: {
+    en: 'The devices cannot be read at the moment.',
+    de: 'Die Geräte können im Moment nicht gelesen werden.',
+  },
+  not_ready: {
+    en: 'The connection to the devices is not ready.',
+    de: 'Die Verbindung zu den Geräten ist nicht bereit.',
+  },
+} as const;
+
+/** `description`: null when there is none; `missing` then says why. */
+export type FoundDevice =
+  { description: DeviceDescription; missing: null } | { description: null; missing: MissingReason };
+export type ProviderDevices = { provider: DeviceProviderDto; devices: readonly DeviceDescription[] | null };
+
+@Injectable()
+export class DeviceLookupService {
+  constructor(private readonly registry: DeviceProviderRegistry) {}
+
+  nameOf(provider: string): string {
+    return this.registry.get(provider)?.provider.name ?? provider;
+  }
+
+  registered(): string[] {
+    return this.registry.all().map(({ key }) => key);
+  }
+
+  /** Every device of one provider; null when it is missing or does not answer. */
+  async list(key: string): Promise<ProviderDevices> {
+    const devices = await this.ask(() => this.registry.list(key));
+    const entry = this.registry.get(key);
+    const status = !entry ? 'missing' : 'value' in devices ? (entry.ready ? 'ready' : 'not_ready') : 'not_answering';
+    return {
+      provider: {
+        key,
+        name: this.nameOf(key),
+        ready: status === 'ready',
+        status,
+        reason: status === 'ready' ? null : (entry?.notReady ?? TEXTS[status]),
+      },
+      devices: 'value' in devices ? devices.value : null,
+    };
+  }
+
+  async find({ provider, deviceId }: DeviceRef): Promise<FoundDevice> {
+    const answer = await this.ask(() => this.registry.describe(provider, deviceId));
+    if (!('value' in answer)) return { description: null, missing: answer.missing };
+    return answer.value
+      ? { description: answer.value, missing: null }
+      : { description: null, missing: 'device_missing' };
+  }
+
+  private async ask<T>(work: () => Promise<T>): Promise<{ value: T } | { missing: MissingReason }> {
+    try {
+      const answer = await within(
+        PROVIDER_LIMIT_MS,
+        work().then((value) => ({ value })),
+      );
+      return answer ?? { missing: 'provider_unavailable' };
+    } catch (error) {
+      if (error instanceof DeviceProviderUnavailableError) return { missing: error.reason };
+      throw error;
+    }
+  }
+}

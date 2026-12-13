@@ -12,13 +12,13 @@ gets the same profiles, whoever made it.
 
 The profiles **describe** devices: they show normalized values on the device page and in the API and list the typed
 commands a profile knows. Those commands, and nothing else, can be sent as [direct commands](plugins/matter/data-model.md#direct-commands)
-or from the [Matter control flow node](plugins/matter/flow-node.md); raw cluster and command IDs can never be executed.
+or used as actions in [flows](plugins/matter/flow-node.md); raw cluster and command IDs can never be executed.
 
 ### One manifest
 
 Every profile is declared once, in one manifest: its clusters, values, units, commands, arguments, control kinds,
-groups, alarms and warnings. The controls on the device page and the fields of the flow node are both generated from
-it. A new profile therefore gets its controls and its flow node fields without further work, and both always offer the
+groups, alarms and warnings. The controls on the device page and the states and actions of the device in flows are both generated from
+it. A new profile therefore appears in both without further work, and both always offer the
 same commands with the same bounds and choices.
 
 A profile can only read and write the attributes the sidecar forwards (see

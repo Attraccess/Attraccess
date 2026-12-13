@@ -1,7 +1,7 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
-import { DataSource, EntityManager, FindOptionsWhere, IsNull } from 'typeorm';
-import { Resource, ResourceFlowEdge, ResourceFlowNode, ResourceUsage } from '@attraccess/database-entities';
+import { DataSource, EntityManager, FindOptionsWhere, IsNull, Not } from 'typeorm';
+import { Flow, Resource, ResourceFlowEdge, ResourceFlowNode, ResourceUsage } from '@attraccess/database-entities';
 import {
   ResourceFlowNodeType,
   type FlowEdgeRecord,
@@ -15,6 +15,7 @@ import {
   type FlowTriggerStore,
   type InactivityTarget,
   type LinkReceiver,
+  type LinkReceiverSearch,
 } from '../../../resources/flows/flow-trigger-store.port';
 import { managerFor } from '../resources/persistence-context';
 import { activeUsageSql } from '../usage/active-usage-queries';
@@ -78,6 +79,11 @@ export class TypeOrmFlowTriggerStore implements FlowTriggerStore {
     return nodes.map(toNodeRecord);
   }
 
+  async findTriggerNode(id: string): Promise<FlowNodeRecord | null> {
+    const node = await this.nodes.findOne({ where: { id, flow: { enabled: true } } });
+    return node && toNodeRecord(node);
+  }
+
   async findTriggerNodesForResource(
     resourceId: number,
     type: string,
@@ -129,6 +135,17 @@ export class TypeOrmFlowTriggerStore implements FlowTriggerStore {
     return nodes
       .filter((node) => (node.data as { name?: string } | null)?.name?.trim() === name)
       .map((n) => this.toLinkReceiver(n));
+  }
+
+  async findStoppedReceivers(target: LinkReceiverSearch, context?: TransactionContext): Promise<string[]> {
+    const where: FindOptionsWhere<Flow> =
+      'flowId' in target ? { id: target.flowId } : { scope: 'resource', resourceId: target.resourceId };
+    const flows = await this.manager(context)
+      .getRepository(Flow)
+      .find({ where: { ...where, stopped: Not(IsNull()) }, order: { id: 'ASC' } });
+    const isMeant = ({ nodeId, name }: { nodeId: string; name: string }) =>
+      'flowId' in target ? nodeId === target.nodeId : name.trim() === target.name;
+    return flows.filter((flow) => flow.stoppedInfo?.receivers.some(isMeant)).map((flow) => flow.name);
   }
 
   async findButton(resourceId: number, buttonId: string): Promise<FlowNodeRecord | null> {

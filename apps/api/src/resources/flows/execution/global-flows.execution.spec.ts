@@ -17,8 +17,6 @@ import { createNode } from './fixtures/node.test-fixture';
 import { resetTestFixture } from './fixtures/setup.test-fixture';
 import type { FlowExecutionTestScope as ResourceFlowsExecutorServiceRunFlowTestScope } from './fixtures/flow-test-scope.test-fixture';
 
-jest.mock('axios');
-
 // The fixture wires the executor service with an in-memory flow store and a machine as every resource.
 const scope = {
   createNode,
@@ -119,14 +117,14 @@ describe('global flows', () => {
     'aborts a %s run when a fail-flow node of a global flow fails',
     async (triggerType) => {
       const trigger = globalNode({ id: 'f-trigger', type: triggerType });
-      const mqtt = globalNode({
-        id: 'f-mqtt',
-        type: ResourceFlowNodeType.OUTPUT_MQTT_SEND_MESSAGE,
-        data: { serverId: 1, topic: 'down', failureBehavior: 'fail-flow' },
+      const control = globalNode({
+        id: 'f-control',
+        type: ResourceFlowNodeType.OUTPUT_DEVICE_CONTROL,
+        data: { provider: 'fake', deviceId: 'plug', parts: ['main'], action: 'on', failureBehavior: 'fail-flow' },
       });
-      wire(trigger, mqtt);
-      scope.edgesBySourceAndHandle['f-trigger|'] = [{ source: 'f-trigger', target: 'f-mqtt' }];
-      scope.mqttClientService.publish = jest.fn().mockRejectedValue(new Error('Broker unavailable'));
+      wire(trigger, control);
+      scope.edgesBySourceAndHandle['f-trigger|'] = [{ source: 'f-trigger', target: 'f-control' }];
+      scope.fakeDevice.answer = async () => ({ outcome: 'unreachable' });
 
       await expect(scope.service.runFlow(3, triggerType, {})).rejects.toBeInstanceOf(ExternalEffectFailureError);
     },

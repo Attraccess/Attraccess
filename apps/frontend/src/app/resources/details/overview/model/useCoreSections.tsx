@@ -5,12 +5,15 @@ import {
   CoinsIcon,
   GaugeIcon,
   HeartPulseIcon,
+  PlugIcon,
   Settings2Icon,
   UserIcon,
   UsersIcon,
   WrenchIcon,
 } from 'lucide-react';
 import { useMemo } from 'react';
+import { ResourceDevicesBody } from '../../../../devices/resource/ResourceDevicesBody';
+import { useDevicesSection } from '../../../../devices/resource/useDevicesSection';
 import { MetersCard } from '../../meters/MetersCard';
 import { ResourceBillingInfo } from '../../resourceBillingInfo';
 import { ResourceDocsPreviewCard } from '../ResourceDocsPreviewCard';
@@ -87,6 +90,15 @@ export function useCoreSections(viewer: ResourceViewer): OverviewSectionDef[] {
         show: canUpdate,
         useSection: useMetersSection,
         render: ({ resourceId }) => <MetersCard resourceId={resourceId} headerless />,
+      },
+      {
+        key: 'devices',
+        zone: 'manage',
+        title: t('sections.devices'),
+        icon: <PlugIcon className={ICON} />,
+        show: canUpdate,
+        useSection: useDevicesSection,
+        render: ({ resourceId }) => <ResourceDevicesBody resourceId={resourceId} />,
       },
       {
         key: 'maintenance',

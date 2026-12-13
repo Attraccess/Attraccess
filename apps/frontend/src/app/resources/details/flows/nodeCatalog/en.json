@@ -13,9 +13,7 @@
     "billing": "Billing",
     "access-doors": "Access & doors",
     "health-monitoring": "Health monitoring",
-    "companion-device": "Companion device",
-    "messaging": "Messaging",
-    "web-requests": "Web requests",
+    "devices": "Devices",
     "flow-control": "Flow control"
   }
 }

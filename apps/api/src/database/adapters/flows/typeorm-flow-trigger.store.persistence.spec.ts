@@ -106,6 +106,14 @@ describe('TypeOrmFlowTriggerStore (PostgreSQL)', () => {
     await closeTestDataSource(source);
   });
 
+  it('finds one node by its ID, only while its flow is enabled', async () => {
+    expect(await store.findTriggerNode('laser-own')).toMatchObject({ id: 'laser-own', type, flowId: laserFlowId });
+    expect(await store.findTriggerNode('global-on')).toMatchObject({ flowId: enabledFlowId, resourceId: null });
+    expect(await store.findTriggerNode('laser-off')).toBeNull();
+    expect(await store.findTriggerNode('global-off')).toBeNull();
+    expect(await store.findTriggerNode('no-such-node')).toBeNull();
+  });
+
   it('finds the nodes of every enabled flow', async () => {
     expect(ids(await store.findTriggerNodes(type))).toEqual(['drill-own', 'global-on', 'laser-own', 'laser-second']);
   });

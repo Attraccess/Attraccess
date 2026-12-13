@@ -50,7 +50,15 @@ const state = vi.hoisted(() => ({
   live: undefined as undefined | ((log: { type: string }) => void),
   permissions: ['resources.update'] as string[],
   mqttServers: [{ id: 1, name: 'Broker' }] as { id: number; name: string }[],
+  customDevices: [] as { id: string; definition: object }[],
+  stopped: null as null | { stoppedAt: string; problemCount: number },
+  importProps: undefined as undefined | { onImport: (file: object) => void; onReject: (file: object) => void },
   explorer: vi.fn(),
+  repaired: {
+    document: '{}',
+    problems: [{ nodeId: 'new', field: 'deviceId', code: 'unknown_device', details: { deviceId: 'lamp' } }],
+    canvas: { nodes: [{ id: 'new', type: 'action', position: { x: 0, y: 0 }, data: {} }], edges: [] },
+  },
 }));
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/plugins-frontend-ui')>()),
@@ -74,7 +82,9 @@ vi.mock('./mqttExplorer', () => ({
 vi.mock('@attraccess/ui', () => ({ useAppTheme: () => ({ resolvedTheme: 'light' }) }));
 vi.mock('../../../../stores/ptr.store', () => ({ usePtrStore: () => ({ setPullToRefreshIsEnabled: state.refresh }) }));
 vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: state.invalidate }) }));
-vi.mock('../../../../components/toastProvider', () => ({ useToastMessage: () => ({ apiError: state.error }) }));
+vi.mock('../../../../components/toastProvider', () => ({
+  useToastMessage: () => ({ error: state.error, apiError: state.error, success: vi.fn(), warning: vi.fn() }),
+}));
 vi.mock('@attraccess/react-query-client', () => ({
   useGetResourceFlow: () => ({ data: { id: 3, name: 'Main flow' } }),
   useGetResourceFlowCanvas: () => ({
@@ -88,6 +98,11 @@ vi.mock('@attraccess/react-query-client', () => ({
     path.flowId,
   ],
   useListResourceFlowsKey: 'flows',
+  useDevicesGetFlowsKey: 'device-flows',
+  UseGetResourceFlowKeyFn: ({ path }: { path: { flowId: number } }) => ['flow-details', path.flowId],
+  useCustomDevicesGetAll: () => ({ data: state.customDevices, isLoading: false }),
+  ResourceFlowNodeType: { LINK_OUT: 'link.out' },
+  FlowRepairProblemCode: { BROKEN_TEMPLATE: 'broken_template' },
   useSaveResourceFlowCanvas: (_mutationKey: unknown, options: typeof state.options) => {
     state.options = options;
     return { mutate: state.save };
@@ -156,7 +171,10 @@ vi.mock('./context/index', async () => {
   };
 });
 vi.mock('./flowImportExport', () => ({
-  useFlowImportExport: () => ({ handleImportClick: state.imported, handleExport: state.exported }),
+  useFlowImportExport: (props: NonNullable<typeof state.importProps>) => {
+    state.importProps = props;
+    return { handleImportClick: state.imported, handleExport: state.exported };
+  },
 }));
 vi.mock('./nodeCatalog', () => ({
   NodeCatalogPanel: ({ onSelect }: { onSelect: (type: string) => void }) => (
@@ -186,13 +204,35 @@ vi.mock('./logViewer', () => ({
     </>
   ),
 }));
+vi.mock('./repair/flowRepairApi', () => ({ useCheckFlowDocument: () => vi.fn() }));
+vi.mock('./repair/StoppedFlowRepair', () => ({
+  StoppedFlowRepair: (props: {
+    onShowOnCanvas: (file: object) => void;
+    onHasPastedText: (hasText: boolean) => void;
+    onDiscarded: () => void;
+  }) => (
+    <>
+      <button onClick={() => props.onHasPastedText(true)}>Paste text</button>
+      <button onClick={() => props.onShowOnCanvas(state.repaired)}>Show repaired flow</button>
+      <button onClick={props.onDiscarded}>Discard flow</button>
+    </>
+  ),
+}));
+vi.mock('./repair/RejectedFileRepair', () => ({
+  RejectedFileRepair: ({ onClose, onShowOnCanvas }: Record<'onClose' | 'onShowOnCanvas', (file?: object) => void>) => (
+    <>
+      <button onClick={() => onClose()}>Close file</button>
+      <button onClick={() => onShowOnCanvas(state.repaired)}>Show repaired file</button>
+    </>
+  ),
+}));
 vi.mock('./variablesModal', () => ({
   VariablesModal: ({ children }: { children: (open: () => void) => ReactNode }) => children(vi.fn()),
 }));
 // A page, so that a navigation re-renders the editor (the mocks read `state` on render).
 function EditorPage() {
   useLocation();
-  return <FlowEditor owner={{ kind: 'resource', resourceId: 7, flowId: 3 }} />;
+  return <FlowEditor owner={{ kind: 'resource', resourceId: 7, flowId: 3 }} stopped={state.stopped} />;
 }
 function show() {
   const router = createMemoryRouter(
@@ -221,6 +261,8 @@ beforeEach(() => {
   state.failed = false;
   state.schemas = [{ type: 'trigger' }, { type: 'action' }];
   state.schemasFailed = false;
+  state.stopped = null;
+  state.customDevices = [];
   state.permissions = ['resources.update'];
   state.mqttServers = [{ id: 1, name: 'Broker' }];
   window.localStorage.clear();
@@ -446,6 +488,13 @@ it('shows loading and errors and routes import/export actions', () => {
   const error = new Error('Denied');
   act(() => state.options.onError(error));
   expect(state.error).toHaveBeenCalledWith(expect.objectContaining({ error }));
+
+  const nodes = [{ nodeId: 'a', nodeType: 'output.http.sendRequest' }];
+  act(() => state.options.onError(Object.assign(error, { status: 400, body: { code: 'FLOW_NODES_REPLACED', nodes } })));
+  expect(state.error).toHaveBeenLastCalledWith({
+    title: 'saveRefused.title',
+    description: 'saveRefused.FLOW_NODES_REPLACED',
+  });
 });
 
 it('mounts the canvas only once the node schemas are in, whichever loads first', async () => {
@@ -507,12 +556,23 @@ it('toggles the MQTT explorer from the toolbar, beside the unchanged flow', () =
   expect(explorerButton()).toHaveAttribute('aria-pressed', 'false');
 });
 
-it("hands the explorer only the MQTT nodes' server and topic, stable across canvas changes", () => {
+it("hands the explorer only the topics of the nodes' devices, stable across canvas changes", () => {
+  const device = (id: string, topic: string) => ({
+    id,
+    definition: {
+      connections: [{ id: 'main', kind: 'mqtt', serverId: 1 }],
+      availability: null,
+      states: [],
+      events: [{ connectionId: 'main', topic }],
+      actions: [],
+    },
+  });
+  state.customDevices = [device('lamp', 'lamp/set'), device('fan', 'fan/set')];
   state.original?.nodes.push({
-    id: 'mqtt',
-    type: 'output.mqtt.sendMessage',
+    id: 'device',
+    type: 'input.device.event',
     position: { x: 0, y: 400 },
-    data: { serverId: 1, topic: 'lamp/set' },
+    data: { provider: 'custom', deviceId: 'lamp' },
   });
   show();
   fireEvent.click(explorerButton() as HTMLElement);
@@ -529,11 +589,102 @@ it("hands the explorer only the MQTT nodes' server and topic, stable across canv
 
   act(() =>
     state.setNodes((previous) =>
-      previous.map((node) => (node.id === 'mqtt' ? { ...node, data: { serverId: 1, topic: 'lamp/state' } } : node)),
+      previous.map((node) => (node.id === 'device' ? { ...node, data: { ...node.data, deviceId: 'fan' } } : node)),
     ),
   );
-  const retopiced = state.explorer.mock.lastCall?.[0] as typeof first;
-  expect(retopiced.mqttNodes).toEqual([{ serverId: 1, topic: 'lamp/state' }]);
+  const changed = state.explorer.mock.lastCall?.[0] as typeof first;
+  expect(changed.mqttNodes).toEqual([{ serverId: 1, topic: 'fan/set' }]);
+});
+
+it('repairs a stopped flow before it shows the canvas, keeps its node IDs and can go back until it is saved', () => {
+  state.stopped = { stoppedAt: '2026-12-01T00:00:00.000Z', problemCount: 1 };
+  state.original = { nodes: [], edges: [] };
+  show();
+  expect(screen.queryByTestId('canvas')).toBeNull();
+
+  fireEvent.click(screen.getByText('Show repaired flow'));
+  expect(screen.getByTestId('canvas')).toBeTruthy();
+  expect(state.nodes.map(({ id }) => id)).toEqual(['new']);
+  expect(state.validation).toHaveBeenLastCalledWith([
+    { nodeId: 'new', field: 'deviceId', message: 'codes.unknown_device.why' },
+  ]);
+  expect(saveButton()).toBeEnabled();
+  fireEvent.click(saveButton());
+  expect(state.save).toHaveBeenCalledOnce();
+  expect(state.save).toHaveBeenLastCalledWith(
+    expect.objectContaining({ body: expect.objectContaining({ repairsStoppedFlow: true }) }),
+  );
+
+  // Kept, with what was pasted into it.
+  expect(screen.getByText('Show repaired flow')).not.toBeVisible();
+  fireEvent.click(screen.getByText('banner.back'));
+  expect(screen.getByText('Show repaired flow')).toBeVisible();
+  expect(screen.queryByTestId('canvas')).toBeNull();
+});
+
+it('leaves nothing of a pasted flow on the canvas after going back and discarding the stopped flow', async () => {
+  state.stopped = { stoppedAt: '2026-12-01T00:00:00.000Z', problemCount: 1 };
+  state.original = { nodes: [], edges: [] };
+  const view = show();
+  fireEvent.click(screen.getByText('Show repaired flow'));
+  fireEvent.click(screen.getByText('banner.back'));
+  expect(state.nodes).toEqual([]);
+  expect(state.validation).toHaveBeenLastCalledWith([]);
+
+  fireEvent.click(screen.getByText('Discard flow'));
+  state.stopped = null;
+  await act(() => view.router.navigate('?refetched'));
+  expect(screen.getByTestId('canvas')).toBeTruthy();
+  expect(state.nodes).toEqual([]);
+  expect(saveButton()).toBeDisabled();
+  await act(() => view.router.navigate('/elsewhere'));
+  expect(screen.getByText('Elsewhere')).toBeTruthy();
+});
+
+it('asks before leaving the repair of a stopped flow with pasted text', async () => {
+  state.stopped = { stoppedAt: '2026-12-01T00:00:00.000Z', problemCount: 1 };
+  state.original = { nodes: [], edges: [] };
+  const view = show();
+  fireEvent.click(screen.getByText('Paste text'));
+  await act(() => view.router.navigate('/elsewhere'));
+  expect(await screen.findByText('unsavedChanges.title')).toBeTruthy();
+});
+
+it('keeps the repair of a stopped flow while a rejected file is shown', () => {
+  state.stopped = { stoppedAt: '2026-12-01T00:00:00.000Z', problemCount: 1 };
+  state.original = { nodes: [], edges: [] };
+  show();
+  const repair = screen.getByText('Show repaired flow');
+  fireEvent.click(repair);
+  act(() => state.importProps?.onReject(state.repaired));
+  expect(screen.queryByTestId('canvas')).toBeNull();
+  expect(repair).not.toBeVisible();
+  fireEvent.click(screen.getByText('Close file'));
+  expect(screen.getByTestId('canvas')).toBeTruthy();
+  fireEvent.click(screen.getByText('banner.back'));
+  expect(screen.getByText('Show repaired flow')).toBe(repair);
+  expect(repair).toBeVisible();
+});
+
+it('does not mark the save of a running flow as a repair', () => {
+  show();
+  act(() => state.setNodes((previous) => previous.slice(1)));
+  fireEvent.click(saveButton());
+  expect(state.save.mock.lastCall?.[0].body).not.toHaveProperty('repairsStoppedFlow');
+});
+
+it('opens the repair for a rejected file, and loads the repaired file with IDs of its own', () => {
+  show();
+  act(() => state.importProps?.onReject(state.repaired));
+  expect(screen.queryByTestId('canvas')).toBeNull();
+  fireEvent.click(screen.getByText('Close file'));
+  expect(state.nodes.map(({ id }) => id)).toEqual(['one', 'two']);
+
+  act(() => state.importProps?.onReject(state.repaired));
+  fireEvent.click(screen.getByText('Show repaired file'));
+  expect(screen.getByTestId('canvas')).toBeTruthy();
+  expect(state.nodes).toHaveLength(1);
+  expect(state.nodes[0].id).not.toBe('new');
 });
 
 it('looks like its toolbar neighbours while closed and stands out while open', () => {
@@ -600,7 +751,7 @@ it('asks before leaving a changed flow for another page, and not once the refetc
 
   // As after a save: the refetched flow matches the editor again, so leaving no longer asks.
   state.original = { nodes: state.nodes, edges: state.edges };
-  fireEvent.click(screen.getByRole('button', { name: 'actions.modePan' }));
+  act(() => state.setNodes((previous) => [...previous]));
   expect(saveButton()).toBeDisabled();
   await act(() => view.router.navigate('/elsewhere'));
   expect(screen.getByText('Elsewhere')).toBeTruthy();

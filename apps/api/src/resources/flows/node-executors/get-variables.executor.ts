@@ -4,6 +4,7 @@ import { set as lodashSet } from 'lodash-es';
 import { ResourceFlowVariablesService } from '../variables/resource-flow-variables.service';
 import { variableOwner } from './flow.utils';
 import { NodeExecutionContext, NodeExecutor, NodeProcessingResult } from './node-executor.interface';
+import { payloadPath } from './payload-path';
 
 export class GetVariablesExecutor implements NodeExecutor {
   private readonly logger = new Logger(GetVariablesExecutor.name);
@@ -20,7 +21,7 @@ export class GetVariablesExecutor implements NodeExecutor {
       if (value === undefined) {
         this.logger.warn(`GET variable miss: ${item.scope}:${renderedKey}`);
       }
-      lodashSet(payload, item.payloadPath, value);
+      lodashSet(payload, payloadPath(payload, item.payloadPath), value);
     }
     const variables = ctx.getTemplateVariables(input);
     if (variables) {

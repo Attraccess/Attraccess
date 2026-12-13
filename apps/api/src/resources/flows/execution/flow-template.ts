@@ -118,3 +118,16 @@ for (const [helper, transform] of Object.entries(transformations)) {
 export function compileFlowTemplate(template: string, data: object): string {
   return handlebars.compile(template)(data);
 }
+
+/** Why a template cannot be used, or null. Finds what only a run would show: a function that does not exist. */
+export function flowTemplateError(template: string): string | null {
+  const knownHelpers = Object.fromEntries(Object.keys(handlebars.helpers).map((name) => [name, true]));
+  try {
+    handlebars.precompile(template, { knownHelpers: knownHelpers as never, knownHelpersOnly: true });
+    return null;
+  } catch (error) {
+    // A parse error quotes the template between its first and last line; the quote can cut through a login.
+    const lines = (error instanceof Error ? error.message : String(error)).split('\n');
+    return lines.length > 1 ? `${lines[0]} ${lines[lines.length - 1]}` : lines[0];
+  }
+}

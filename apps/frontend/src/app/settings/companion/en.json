@@ -74,7 +74,7 @@
       },
       "flow": {
         "title": "Add a flow node",
-        "description": "Go to the resource whose flow should control this PC → open the Flows tab → add a \"Lock PC\" or \"Unlock PC\" node and select this device."
+        "description": "Go to the resource whose flow should control this PC → open the Flows tab → add a \"Control device\" node, select this PC and choose to lock or unlock it."
       }
     }
   },

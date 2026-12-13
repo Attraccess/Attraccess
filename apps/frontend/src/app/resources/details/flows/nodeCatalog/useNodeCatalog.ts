@@ -41,9 +41,6 @@ const LEGACY_EXPANDED_DOMAINS: Record<string, string[]> = {
   billing: ['resource'],
   'access-doors': ['door', 'triggers'],
   'health-monitoring': ['health'],
-  'companion-device': ['companion', 'triggers'],
-  messaging: ['mqtt', 'triggers'],
-  'web-requests': ['http'],
   'flow-control': ['manual', 'logic', 'triggers'],
 };
 
@@ -52,7 +49,9 @@ function migrateExpandedDomains(domains: string[]): void {
 
   const domainMappings = {
     ...LEGACY_EXPANDED_DOMAINS,
-    ...Object.fromEntries(domains.filter((domain) => domain.startsWith('plugin.')).map((domain) => [domain, ['triggers']])),
+    ...Object.fromEntries(
+      domains.filter((domain) => domain.startsWith('plugin.')).map((domain) => [domain, ['triggers']]),
+    ),
   };
   for (const [domain, legacyDomains] of Object.entries(domainMappings)) {
     const key = STORAGE_KEY_EXPANDED_PREFIX + domain;

@@ -31,6 +31,7 @@ import { FlowVariables1796900000000 } from './1796900000000-flow-variables';
 import { IntroductionConversations1797000000000 } from './1797000000000-introduction-conversations';
 import { TwoFactorRecovery1797100000000 } from './1797100000000-two-factor-recovery';
 import { SecurityNoticeEmailTemplate1797100000001 } from './1797100000001-security-notice-email-template';
+import { DevicesInCore1797200000000 } from './1797200000000-devices-in-core';
 
 /** The released PostgreSQL migration track, in order. Later schema changes are appended here as new migrations. */
 export const postgresMigrations = [
@@ -67,4 +68,5 @@ export const postgresMigrations = [
   IntroductionConversations1797000000000,
   TwoFactorRecovery1797100000000,
   SecurityNoticeEmailTemplate1797100000001,
+  DevicesInCore1797200000000,
 ];

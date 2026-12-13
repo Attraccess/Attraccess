@@ -1,0 +1,37 @@
+{
+  "title": "Devices",
+  "subtitle": "Everything that flows can read and switch",
+  "create": "New device",
+  "find": "Find devices",
+  "search": "Search devices",
+  "empty": "There are no devices yet. Define one yourself, find devices on an MQTT server, or set up a plugin such as Shelly or Matter.",
+  "loadError": "The devices could not be loaded",
+  "refreshError": "The devices could not be read again. The values are not current.",
+  "columns": {
+    "name": "Name",
+    "provider": "Comes from",
+    "health": "Status",
+    "values": "Current values",
+    "flows": "Used by"
+  },
+  "filters": {
+    "all": "All",
+    "provider": "Comes from",
+    "health": "Status"
+  },
+  "more": "and {{count}} more",
+  "actions": {
+    "open": "Open",
+    "edit": "Edit",
+    "delete": "Delete",
+    "setUp": "Go to {{provider}}"
+  },
+  "providers": {
+    "title": "Not all devices can be shown",
+    "status": {
+      "not_ready": "{{provider}} is not ready.",
+      "not_answering": "{{provider}} does not answer.",
+      "missing": "{{provider}} is missing, disabled or not licensed. Flows that use its devices cannot run."
+    }
+  }
+}

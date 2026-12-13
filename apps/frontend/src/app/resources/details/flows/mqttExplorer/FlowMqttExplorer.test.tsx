@@ -1,8 +1,7 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRef } from 'react';
 import { DOCKED_MIN_WIDTH, FlowMqttExplorer } from './index';
-import { readMqttNodes } from './mqttNodes';
 
 const state = vi.hoisted(() => ({
   desktop: true,
@@ -28,6 +27,9 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
 }));
 vi.mock('@attraccess/react-query-client', () => ({
   useMqttServersGetAll: () => ({ data: state.servers, isLoading: false }),
+}));
+vi.mock('./UseTopicDialog', () => ({
+  UseTopicDialog: ({ message }: { message: { topic: string } }) => <div role="dialog">{message.topic}</div>,
 }));
 vi.mock('../../../../../components/select', () => ({
   Select: ({
@@ -65,10 +67,10 @@ vi.mock('../../../../mqtt/explorer/MqttMessageExplorer', async () => {
   };
 });
 
-const nodes = readMqttNodes([
-  { type: 'output.mqtt.sendMessage', data: { serverId: 1, topic: 'lamp/set' } },
-  { type: 'input.mqtt.message.received', data: { serverId: 1, topic: 'lamp/state' } },
-]);
+const nodes = [
+  { serverId: 1, topic: 'lamp/set' },
+  { serverId: 1, topic: 'lamp/state' },
+];
 
 beforeEach(() => {
   state.desktop = true;
@@ -102,10 +104,18 @@ describe('FlowMqttExplorer', () => {
       mqttServerId: 1,
       topicSuggestions: { filters: ['lamp/set', 'lamp/state'], topics: ['lamp/set', 'lamp/state'] },
       compact: true,
+      onUseTopic: expect.any(Function),
     });
   });
 
-  it('falls back to the first server by name for a flow without MQTT nodes', () => {
+  it('opens the dialog for the topic of a received message', () => {
+    render(<FlowMqttExplorer isOpen onClose={vi.fn()} mqttNodes={nodes} nodesReady />);
+    const { onUseTopic } = state.explorer.mock.lastCall?.[0] as { onUseTopic: (message: object) => void };
+    act(() => onUseTopic({ topic: 'lamp/power', payload: '5' }));
+    expect(screen.getByRole('dialog').textContent).toBe('lamp/power');
+  });
+
+  it('falls back to the first server by name for a flow without MQTT devices', () => {
     render(<FlowMqttExplorer isOpen onClose={vi.fn()} mqttNodes={[]} nodesReady />);
     expect(screen.getByTestId('explorer').textContent).toBe('2');
   });

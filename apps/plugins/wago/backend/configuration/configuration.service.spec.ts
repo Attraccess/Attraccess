@@ -1,5 +1,4 @@
 import { configurationHash } from './model';
-import { hostDataWithFlows } from '../persistence.test-utils';
 import { revisionRow } from '../rows.test-utils';
 import type { WagoStorage } from '../storage';
 import { controller, createWagoServiceFixture } from '../wago-service.test-fixture';
@@ -80,102 +79,6 @@ describe('WagoService configuration and commands', () => {
     else expect(context.logger.warn).not.toHaveBeenCalled();
     // The policy is still recorded, so the controller is not held in a runtime update.
     expect(service.isRuntimeUpdateRequired(1)).toBe(false);
-  });
-
-  it('publishes a configured command without waiting when dispatch completion is selected', async () => {
-    const claimed = { ...controller(), trustState: 'claimed' as const };
-    const { context, service, tables } = await createService([claimed], [], 2);
-    await seedRevisions(tables, [
-      {
-        controllerId: claimed.id,
-        revision: 3,
-        state: 'applied',
-        snapshot: JSON.stringify({
-          logicalChannels: [{ id: 'pump', capabilities: ['output'] }],
-        }),
-      },
-    ]);
-
-    await expect(
-      service.executeCommand({
-        controllerId: claimed.id,
-        channelId: 'pump',
-        action: 'set',
-        value: true,
-        expectedConfigurationRevision: 3,
-        completionBehavior: 'dispatch',
-      }),
-    ).resolves.toBeUndefined();
-
-    expect(context.mqtt.publish).toHaveBeenCalledWith(
-      claimed.mqttServerId,
-      'attraccess/wago/v1/controllers/cc100-01/commands',
-      expect.stringMatching(/"channelId":"pump"/),
-      { qos: 1, retain: false },
-    );
-  });
-
-  it('rejects invalid persisted command policies', async () => {
-    const { service } = await createService();
-
-    await expect(
-      service.validateCommandConfig({
-        controllerId: 1,
-        channelId: 'pump',
-        action: 'pulse',
-        expectedConfigurationRevision: 1,
-        completionBehavior: 'later',
-        failureBehavior: 'ignore-everything',
-      }),
-    ).resolves.toEqual([
-      expect.objectContaining({ field: 'completionBehavior' }),
-      expect.objectContaining({ field: 'failureBehavior' }),
-    ]);
-  });
-
-  it('rejects acknowledgement timeouts that exceed the supported maximum', async () => {
-    const { service } = await createService();
-
-    await expect(
-      service.validateCommandConfig({
-        controllerId: 1,
-        channelId: 'pump',
-        action: 'pulse',
-        expectedConfigurationRevision: 1,
-        acknowledgementTimeoutSeconds: Number.MAX_SAFE_INTEGER,
-      }),
-    ).resolves.toEqual([
-      expect.objectContaining({
-        field: 'acknowledgementTimeoutSeconds',
-        message: 'Acknowledgement timeout must not exceed 300 seconds.',
-      }),
-    ]);
-  });
-
-  it('binds numeric controller IDs when looking up channel references', async () => {
-    const claimed = { ...controller(), trustState: 'claimed' as const };
-    const { context, service, tables } = await createService([claimed]);
-    await seedRevisions(tables, [
-      {
-        controllerId: claimed.id,
-        revision: 3,
-        state: 'applied',
-        snapshot: JSON.stringify({
-          logicalChannels: [{ id: 'pump', profile: 'generic-digital-output', capabilities: ['output'] }],
-        }),
-      },
-    ]);
-    const findNodes = jest.fn().mockResolvedValue([]);
-    Object.assign(context, { hostData: hostDataWithFlows(findNodes) });
-
-    await service.commandSchema({ controllerId: claimed.id, channelId: 'pump' }, 2);
-
-    expect(findNodes).toHaveBeenCalledWith(
-      expect.objectContaining({
-        type: 'plugin.wago.command',
-        dataEquals: { controllerId: claimed.id, channelId: 'pump' },
-      }),
-    );
   });
 
   it('consumes a pending acknowledgement rejection when command publication fails', async () => {

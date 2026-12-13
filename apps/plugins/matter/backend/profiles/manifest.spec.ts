@@ -1,17 +1,15 @@
 // The manifest is the only place a profile is declared (ATT-1548): a profile nobody has seen before gets its device
-// page controls and its flow node fields from its definition alone, and a definition that names a value it does not
+// page controls and the arguments flows ask for from its definition alone, and a definition that names a value it does not
 // have does not compile.
 import {
-  ARG_PREFIX,
-  commandProperties,
   controlLayout,
   defineProfile,
   profileDefinition,
-  shownArguments,
   toWireArguments,
   type AttributeSource,
   type ProfileDefinition,
 } from '../../shared/profiles';
+import { describeArguments, toShown } from '../devices-provider/describe-arguments';
 
 /** Declared only here: no renderer, schema or command code knows it. */
 const SPRINKLER: ProfileDefinition = defineProfile({
@@ -91,37 +89,33 @@ describe('the profile manifest', () => {
     expect(controlLayout(SPRINKLER, new Set(['stop']))[0].commands.map((command) => command.id)).toEqual(['stop']);
   });
 
-  it('generates the flow node fields of an unknown profile, in both languages', () => {
-    const { properties, required } = commandProperties(SPRINKLER.commands[0]);
-    expect(required).toEqual([`${ARG_PREFIX}targetLevel`]);
-    expect(properties[`${ARG_PREFIX}targetLevel`]).toMatchObject({
-      type: 'integer',
-      controlKind: 'slider',
-      minimum: 1,
-      maximum: 100,
-      unit: '%',
-      translations: { de: { title: expect.any(String) } },
-    });
-    expect(properties[`${ARG_PREFIX}openDuration`]).toMatchObject({ controlKind: 'duration', minimum: 1 });
-    const config = { [`${ARG_PREFIX}targetLevel`]: 40, [`${ARG_PREFIX}openDuration`]: 90, device: 'x' };
-    expect(toWireArguments(SPRINKLER.commands[0], shownArguments(config))).toEqual({
-      targetLevel: 40,
-      openDuration: 90,
-    });
+  it('generates the arguments of an unknown profile, in both languages', () => {
+    expect(describeArguments(SPRINKLER.commands[0], [])).toEqual([
+      {
+        key: 'targetLevel',
+        name: { en: expect.any(String), de: expect.any(String) },
+        type: 'number',
+        control: 'slider',
+        required: true,
+        min: 1,
+        max: 100,
+        step: 1,
+        unit: '%',
+        default: 1,
+      },
+      expect.objectContaining({ key: 'openDuration', type: 'duration', min: 1, max: 3600 }),
+    ]);
+    const given = { targetLevel: 40, openDuration: 90 };
+    expect(toWireArguments(SPRINKLER.commands[0], toShown(SPRINKLER.commands[0], given))).toEqual(given);
   });
 
   it('opens a valve fully unless the flow sets a level, and keeps the level on the device step', () => {
     const open = profileDefinition('valve').commands.find((command) => command.id === 'open');
     if (!open) throw new Error('valve.open is missing');
     const step = { name: 'targetLevel', available: true, min: null, max: null, step: 10, options: null };
-    const { properties, required } = commandProperties(open, new Map([['targetLevel', step]]));
-    expect(required).not.toContain(`${ARG_PREFIX}targetLevel`);
-    expect(properties[`${ARG_PREFIX}targetLevel`]).toMatchObject({
-      minimum: 10,
-      maximum: 100,
-      multipleOf: 10,
-      default: 100,
-    });
+    const level = describeArguments(open, [step]).find(({ key }) => key === 'targetLevel');
+    expect(level).toMatchObject({ min: 10, max: 100, step: 10, default: 100 });
+    expect(level).not.toHaveProperty('required');
   });
 
   it('refuses at compile time a value key the profile does not have', () => {

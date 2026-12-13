@@ -21,6 +21,7 @@ import {
   GiftIcon,
   LightbulbIcon,
   PackageIcon,
+  PlugIcon,
   WorkflowIcon,
 } from 'lucide-react';
 import { BalenaIcon } from '../../balena/balena-icon';
@@ -231,6 +232,12 @@ export const SIDEBAR_ITEMS: (SidebarItem | SidebarItemGroup)[] = [
     isGroup: true,
     icon: MonitorSmartphoneIcon,
     items: [
+      {
+        // Everything flows can read and switch, whichever plugin it comes from.
+        path: '/devices',
+        translationKey: 'allDevices',
+        icon: PlugIcon,
+      },
       {
         path: '/attractap/readers',
         translationKey: 'attractapReaders',

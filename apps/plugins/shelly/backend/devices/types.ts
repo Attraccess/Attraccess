@@ -13,6 +13,8 @@ export type AuthState = 'unknown' | 'none' | 'required';
 
 /** Result of probing a device's `GET /shelly` endpoint. */
 export interface ProbeResult {
+  /** The MAC address as twelve upper-case hex digits; null when the device did not name it. */
+  hardwareId: string | null;
   generation: number;
   model: string | null;
   authState: AuthState;

@@ -1,7 +1,10 @@
 import { MeterSelector } from '../../../meters/MeterSelector';
 import { Button, DrawerBody, DrawerFooter, DrawerHeader, DrawerHeading, Form, useOverlayState } from '@heroui/react';
 import { Property, PropertyInput } from './property-input/index';
-import { dropWithdrawnChoices, isValueValid, initializeValue } from './property-input/schema-values';
+import { DevicePropertyInput } from './property-input/DevicePropertyInput';
+import { isValueValid, initializeValue } from './property-input/schema-values';
+import { applySchemaToData } from './applySchemaToData';
+import { keepDeviceArguments } from './keepDeviceArguments';
 import { ResourceFlowNodeSchemaDto, ResourceFlowNodeType } from '@attraccess/react-query-client';
 import { LinkOutEditor } from './link-out/LinkOutEditor';
 import { linkOutIncomplete, type LinkOutData } from './link-out/linkReceivers';
@@ -45,6 +48,7 @@ export function NodeEditor(props: Props) {
   const schemaResolutionTimeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const dataRef = useRef(data);
   const offeredRef = useRef<Record<string, Property<unknown>>>({});
+  const droppedRef = useRef<Record<string, unknown>>({});
 
   const canSave = useRef(false);
   const invalidateRequest = useCallback(() => {
@@ -65,9 +69,9 @@ export function NodeEditor(props: Props) {
     if (!formRef.current.checkValidity()) {
       return;
     }
-    updateNodeData(nodeId as string, dataRef.current);
+    updateNodeData(nodeId as string, keepDeviceArguments(schema.type, currentData?.data ?? {}, dataRef.current));
     onClose();
-  }, [nodeId, resolvedSchema, updateNodeData, onClose]);
+  }, [nodeId, schema.type, currentData, resolvedSchema, updateNodeData, onClose]);
 
   const onFormSubmit = useCallback(
     (e: React.FormEvent) => {
@@ -90,17 +94,19 @@ export function NodeEditor(props: Props) {
           if (request !== schemaRequest.current) return;
 
           setResolvedSchema(nextSchema);
-          const properties = configProperty(nextSchema).properties ?? {};
-          const retainedData = Object.fromEntries(
-            Object.entries(dataRef.current).filter(([name]) => Object.hasOwn(properties, name)),
-          );
-          const offered = dropWithdrawnChoices(offeredRef.current, properties, retainedData);
-          const nextData = initializeValue(configProperty(nextSchema), offered.data, true) as Record<string, unknown>;
-          offeredRef.current = properties;
-          dataRef.current = nextData;
-          setData(nextData);
-          if (!offered.refresh) break;
-          nextConfig = nextData;
+          const nextProperty = configProperty(nextSchema);
+          const applied = applySchemaToData({
+            schema: nextProperty,
+            previous: offeredRef.current,
+            data: dataRef.current,
+            dropped: droppedRef.current,
+          });
+          offeredRef.current = nextProperty.properties ?? {};
+          droppedRef.current = applied.dropped;
+          dataRef.current = applied.data;
+          setData(applied.data);
+          if (!applied.refresh) break;
+          nextConfig = applied.data;
         }
         canSave.current = true;
       } catch {
@@ -133,6 +139,7 @@ export function NodeEditor(props: Props) {
       const initial = initializeValue(configProperty(schema), currentData?.data ?? {}, true) as Record<string, unknown>;
       dataRef.current = initial;
       offeredRef.current = {};
+      droppedRef.current = {};
       setData(initial);
       setResolvedSchema(schema);
       setHasSchemaError(false);
@@ -143,9 +150,9 @@ export function NodeEditor(props: Props) {
     return invalidateRequest;
   }, [isOpen, resolveSchema, schema, currentData, invalidateRequest]);
 
-  const onInputChange = useCallback(
-    (propertyName: string, value: unknown, refreshesSchema?: boolean) => {
-      const next = { ...dataRef.current, [propertyName]: value };
+  const onSettingsChange = useCallback(
+    (changes: Record<string, unknown>, refreshesSchema?: boolean) => {
+      const next = { ...dataRef.current, ...changes };
       dataRef.current = next;
       setData(next);
       if (schema.configSchema.dynamic === true && refreshesSchema) {
@@ -154,6 +161,8 @@ export function NodeEditor(props: Props) {
     },
     [schema.configSchema.dynamic, scheduleSchemaResolution],
   );
+  const onInputChange = (propertyName: string, value: unknown, refreshesSchema?: boolean) =>
+    onSettingsChange({ [propertyName]: value }, refreshesSchema);
 
   const isLinkOut = resolvedSchema.type === ResourceFlowNodeType.LINK_OUT;
   const onLinkOutChange = useCallback((next: LinkOutData) => {
@@ -212,19 +221,33 @@ export function NodeEditor(props: Props) {
               (isLinkOut ? {} : (resolvedSchema.configSchema.properties ?? {})) as Record<string, Property<unknown>>,
             )
               .filter(([name]) => !resolvedSchema.type.includes('.resource.metering.') || name !== 'meterId')
-              .map(([propertyName, property]) => (
-                <PropertyInput
-                  key={propertyName}
-                  isRequired={(resolvedSchema.configSchema.required as string[])?.includes(propertyName)}
-                  nodeType={resolvedSchema.type}
-                  tNodeTranslations={t}
-                  tNodeExists={tNodeExists}
-                  name={propertyName}
-                  schema={property}
-                  value={data[propertyName]}
-                  onChange={(value, refreshesSchema) => onInputChange(propertyName, value, refreshesSchema)}
-                />
-              ))}
+              .filter(([, property]) => !property.hidden)
+              .map(([propertyName, property]) => {
+                const isRequired = (resolvedSchema.configSchema.required as string[])?.includes(propertyName);
+                return property.controlKind === 'device' ? (
+                  <DevicePropertyInput
+                    key={propertyName}
+                    isRequired={isRequired}
+                    tNodeTranslations={t}
+                    schema={property}
+                    provider={data.provider}
+                    deviceId={data.deviceId}
+                    onChange={(device) => onSettingsChange(device, true)}
+                  />
+                ) : (
+                  <PropertyInput
+                    key={propertyName}
+                    isRequired={isRequired}
+                    nodeType={resolvedSchema.type}
+                    tNodeTranslations={t}
+                    tNodeExists={tNodeExists}
+                    name={propertyName}
+                    schema={property}
+                    value={data[propertyName]}
+                    onChange={(value, refreshesSchema) => onInputChange(propertyName, value, refreshesSchema)}
+                  />
+                );
+              })}
             <input hidden type="submit" />
           </Form>
         </DrawerBody>

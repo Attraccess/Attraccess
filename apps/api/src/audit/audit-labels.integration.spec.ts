@@ -125,7 +125,7 @@ describe('persisted audit names', () => {
     const large = {
       nodes: Array.from({ length: 200 }, (_, i) => ({
         id: `node-${i}`,
-        type: 'output.http',
+        type: 'output.test',
         data: { body: 'x'.repeat(4000) },
       })),
       edges: Array.from({ length: 199 }, (_, i) => ({ id: `edge-${i}`, source: `node-${i}`, target: `node-${i + 1}` })),

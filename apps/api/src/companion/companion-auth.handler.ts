@@ -1,4 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
+import type { CompanionDeviceRecord } from '@attraccess/application-models';
 import * as semver from 'semver';
 import { CompanionService } from './companion.service';
 import { CompanionGatewayService } from './companion-gateway.service';
@@ -26,12 +27,15 @@ export class CompanionAuthHandler {
     this.logger.debug('Registering new companion device');
     const { device, token } = await this.service.createDevice();
 
-    socket.deviceId = device.id;
+    this.gatewayService.deviceConnected(socket, device);
     socket.sendEvent(CompanionEventType.COMPANION_REGISTER_RESPONSE, { id: device.id, token });
     this.logger.log(`New companion device registered with id ${device.id}`);
   }
 
-  private async authenticateExistingDevice(socket: CompanionSocket, payload: CompanionAuthenticatePayload): Promise<void> {
+  private async authenticateExistingDevice(
+    socket: CompanionSocket,
+    payload: CompanionAuthenticatePayload,
+  ): Promise<void> {
     const { id, token, platform, arch, appVersion } = payload;
     this.logger.debug(`Authenticating companion device ${id}`);
 
@@ -52,23 +56,41 @@ export class CompanionAuthHandler {
     }
 
     await this.service.touchLastConnection(device, appVersion);
-    socket.deviceId = device.id;
     socket.platform = platform ?? null;
     socket.arch = arch ?? null;
 
     const resources = await this.gatewayService.getResourcesForDevice(device.id);
+    this.gatewayService.deviceConnected(socket, device);
+    const locked = await this.lockedNow(socket, device);
     socket.sendEvent(CompanionEventType.COMPANION_AUTHENTICATED, {
       deviceId: device.id,
       name: device.name,
       resources,
-      locked: device.locked,
+      locked,
     });
 
     this.logger.log(`Companion device ${id} authenticated successfully`);
     await this.maybeSendUpdateAvailable(socket, platform, arch, appVersion);
   }
 
-  private async maybeSendUpdateAvailable(socket: CompanionSocket, platform: string | undefined, arch: string | undefined, appVersion: string | undefined): Promise<void> {
+  /** A command that came before the PC counted as connected was only stored, after `device` was read. */
+  private async lockedNow(
+    socket: CompanionSocket,
+    device: Pick<CompanionDeviceRecord, 'id' | 'locked'>,
+  ): Promise<boolean> {
+    const locked = (await this.service.findById(device.id))?.locked ?? device.locked;
+    // A command sent while that was read is newer.
+    if (socket.toldLocked !== undefined) return socket.toldLocked;
+    if (locked !== device.locked) this.gatewayService.lockTakenOver(device.id, locked);
+    return locked;
+  }
+
+  private async maybeSendUpdateAvailable(
+    socket: CompanionSocket,
+    platform: string | undefined,
+    arch: string | undefined,
+    appVersion: string | undefined,
+  ): Promise<void> {
     if (!platform || !appVersion) return;
 
     const manifest = this.service.getManifest();
@@ -78,8 +100,9 @@ export class CompanionAuthHandler {
 
     // Match by both platform and arch so Linux x64 and arm64 devices get the right binary.
     // Fall back to platform-only match for backwards compatibility with older clients.
-    const entry = manifest.platforms.find((p) => p.platform === platform && (!arch || p.arch === arch))
-      ?? manifest.platforms.find((p) => p.platform === platform);
+    const entry =
+      manifest.platforms.find((p) => p.platform === platform && (!arch || p.arch === arch)) ??
+      manifest.platforms.find((p) => p.platform === platform);
     const downloadUrl = entry
       ? `/api/companion/download/${entry.platform}/${entry.arch}`
       : `/api/companion/download/${platform}/x64`;

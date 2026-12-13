@@ -2,6 +2,7 @@ import { type PluginContext } from '@attraccess/plugins-backend-sdk';
 import type { WagoConfigurationSnapshot } from './model';
 import { configurationImpacts } from './editor';
 import { commandActionError } from '../../channel-behavior';
+import { findWagoFlowNodes } from '../devices/flow-nodes';
 
 const FAILING_COMMANDS_MESSAGE = "This channel's command nodes will fail until they are corrected.";
 
@@ -24,26 +25,21 @@ export async function configurationFlowImpacts(
       impacts.push({ channelId: channel.id, message: 'An input used by this channel as a guard or feedback changed.' });
     }
   }
-  const nodes = await context.hostData.flows.findNodes({
-    typePrefix: 'plugin.wago.',
-    dataEquals: { controllerId },
-  });
+  const nodes = await findWagoFlowNodes(context, { controllerId });
   // Command nodes follow their channel through any change that leaves it able to run their operation. Every base
   // message and its suffixed form are keys in frontend/src/server-messages.de.json.
   for (const impact of impacts) {
     const next = current.logicalChannels.find((item) => item.id === impact.channelId);
     const failing = nodes.some(
       (node) =>
-        String(node.type) === 'plugin.wago.command' &&
-        node.data?.channelId === impact.channelId &&
-        commandActionError(next, node.data.action) !== null,
+        node.control && node.channelIds.includes(impact.channelId) && commandActionError(next, node.action) !== null,
     );
     if (failing) impact.message += ` ${FAILING_COMMANDS_MESSAGE}`;
   }
   return impacts.map((impact) => ({
     ...impact,
     references: nodes
-      .filter((node) => node.data?.channelId === impact.channelId)
+      .filter((node) => node.channelIds.includes(impact.channelId))
       .map((node) => ({
         resourceId: node.resourceId ?? null,
         flowId: node.flowId ?? null,
