@@ -1,0 +1,59 @@
+{
+  "name": "err-slot-too-many-nodes",
+  "kind": "slot-update",
+  "verdict": "reject:slot-budget",
+  "note": "9 nodes, the slot has 8",
+  "payload": {
+    "resourceId": 1,
+    "slot": "resource.details.actions",
+    "revision": 1,
+    "owner": "reservations",
+    "key": "actions",
+    "serverNowMs": 1797340320000,
+    "tree": {
+      "t": "col",
+      "c": [
+        {
+          "t": "button",
+          "id": "a",
+          "text": "A"
+        },
+        {
+          "t": "button",
+          "id": "a",
+          "text": "A"
+        },
+        {
+          "t": "button",
+          "id": "a",
+          "text": "A"
+        },
+        {
+          "t": "button",
+          "id": "a",
+          "text": "A"
+        },
+        {
+          "t": "button",
+          "id": "a",
+          "text": "A"
+        },
+        {
+          "t": "button",
+          "id": "a",
+          "text": "A"
+        },
+        {
+          "t": "button",
+          "id": "a",
+          "text": "A"
+        },
+        {
+          "t": "button",
+          "id": "a",
+          "text": "A"
+        }
+      ]
+    }
+  }
+}

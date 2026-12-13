@@ -11,6 +11,7 @@ import { PendingDecisionStore } from '../hooks/pending-decisions';
 import { HostInfoService } from '../notifications/host-info.service';
 import { ReservationNotifications } from '../notifications/notifier.service';
 import { AccessService } from '../reservations/access.service';
+import { ChangeRequestStore } from '../reservations/change-request.store';
 import { heldBookings } from '../reservations/capacity';
 import { DirectoryService } from '../reservations/directory.service';
 import { ReservationService } from '../reservations/reservation.service';
@@ -43,6 +44,7 @@ export class ReservationEventHandlers implements OnModuleInit, OnModuleDestroy {
     @Inject(PendingDecisionStore) private readonly decisions: PendingDecisionStore,
     @Inject(RESERVATION_CLOCK) private readonly clock: Clock,
     @Inject(DirectoryService) private readonly directory: DirectoryService,
+    @Inject(ChangeRequestStore) private readonly changeRequests: ChangeRequestStore,
   ) {}
 
   onModuleInit(): void {
@@ -197,6 +199,31 @@ export class ReservationEventHandlers implements OnModuleInit, OnModuleDestroy {
     const window = { startTime: event.startTime, endTime: event.endTime, reason: null };
     for (const bookings of byHolder.values()) {
       await this.notifications.notifyMaintenance(bookings, window, event.maintenanceId);
+    }
+    await this.tellRequestedInto(event);
+  }
+
+  /**
+   * Tells the holders who asked for a new time inside the maintenance window, once per request and maintenance: a
+   * manager can no longer approve such a change. Their booking may lie outside the window and stays as it is.
+   */
+  private async tellRequestedInto(event: SystemEventPayload[SystemEvent.MAINTENANCE_CHANGED]): Promise<void> {
+    const { resourceId, startTime, endTime, maintenanceId } = event;
+    const requests = await this.changeRequests.findOpenOverlapping(resourceId, startTime, endTime, this.clock());
+    const bookings = new Map(
+      (await this.store.findLiveByIds(requests.map((request) => request.reservationId))).map((r) => [r.id, r]),
+    );
+    for (const request of requests) {
+      const booking = bookings.get(request.reservationId);
+      if (!booking) continue;
+      await this.once(booking, 'maintenance_request', `${maintenanceId}:${request.id}`, () =>
+        this.notifications.notifyMaintenanceInRequest(
+          booking,
+          request,
+          { startTime, endTime, reason: null },
+          maintenanceId,
+        ),
+      );
     }
   }
 

@@ -38,6 +38,7 @@ export function MyReservationsPage() {
             ariaLabel={t('my.upcoming')}
             {...listState(upcoming, timezone)}
             onAction={actions.ask}
+            onChange={actions.change}
           />
         </Card.Content>
       </Card>
@@ -52,6 +53,7 @@ export function MyReservationsPage() {
             ariaLabel={t('my.past')}
             {...listState(past, timezone)}
             onAction={actions.ask}
+            onChange={actions.change}
           />
         </Card.Content>
       </Card>

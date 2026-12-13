@@ -24,6 +24,7 @@ constexpr int SLOT_BUDGET_LIST_ROW_STATUS = 1;
 constexpr int SLOT_BUDGET_DETAILS_HEADER = 6;
 constexpr int SLOT_BUDGET_DETAILS_BODY = 8;
 constexpr int SLOT_BUDGET_DETAILS_SESSION = 6;
+constexpr int SLOT_BUDGET_DETAILS_ACTIONS = 8;
 
 constexpr int STEP_DEFAULT_TTL_SEC = 60;
 constexpr int STEP_MAX_TTL_SEC = 120;
@@ -34,5 +35,6 @@ constexpr const char *SLOT_LIST_ROW_STATUS = "resourceList.row.status";
 constexpr const char *SLOT_DETAILS_HEADER = "resource.details.header";
 constexpr const char *SLOT_DETAILS_BODY = "resource.details.body";
 constexpr const char *SLOT_DETAILS_SESSION = "resource.details.session";
+constexpr const char *SLOT_DETAILS_ACTIONS = "resource.details.actions";
 
 } // namespace ui

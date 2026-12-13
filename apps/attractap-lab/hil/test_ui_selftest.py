@@ -2,7 +2,7 @@
 
 Needs a reader image built with ``-DATTRACTAP_UI_SELFTEST=ON`` and ``UI_SELFTEST=1`` in the environment;
 the firmware runs its scenario once the reader is authenticated and prints the UI_* lines checked here.
-It also holds still twice (UI_SHOT lines) so the lab can photograph the fullest screens.
+It also holds still at the UI_SHOT lines so the lab can photograph the fullest screens.
 """
 
 import os
@@ -16,7 +16,7 @@ pytestmark = pytest.mark.skipif(os.environ.get("UI_SELFTEST") != "1", reason="ne
 
 def test_ui_selftest(reader, hooks, screenshot, artifacts):
     console = reader["console"]
-    for name in ("details-full-slots", "step-keyboard"):
+    for name in ("details-full-slots", "step-keyboard", "screen-calendar", "screen-timeline"):
         console.expect(rf"UI_SHOT {name}", 0, 300)
         screenshot(f"ui-selftest-{name}")
         try:

@@ -13,6 +13,7 @@ import { AccessService } from '../reservations/access.service';
 import { heldBookings } from '../reservations/capacity';
 import { DirectoryService } from '../reservations/directory.service';
 import { ReservationStore } from '../reservations/reservation.store';
+import { checkInDeadline } from '../reservations/running';
 import { GlobalSettingsService } from '../settings/global-settings.service';
 import { ResourceSettingsService } from '../settings/resource-settings.service';
 import type { ResourceSettings } from '../settings/settings.model';
@@ -331,9 +332,7 @@ export class ReaderUiService {
     isOwn: boolean,
   ): { row: string; body: string[]; tone: ReaderUiTone; boundary: number } {
     const { startTime, endTime } = booking;
-    const deadline = new Date(
-      Math.min(startTime.getTime() + settings.checkInGraceMinutes * MINUTE_MS, endTime.getTime()),
-    );
+    const deadline = checkInDeadline(booking, settings.checkInGraceMinutes);
     const awaitingCheckIn = settings.checkInEnabled && !booking.checkedInAt && clock.now.getTime() < deadline.getTime();
     const checkIn = awaitingCheckIn ? readerTexts.checkInLine(deadline, clock) : undefined;
     const boundary = awaitingCheckIn ? deadline.getTime() : isRunning ? endTime.getTime() : startTime.getTime();

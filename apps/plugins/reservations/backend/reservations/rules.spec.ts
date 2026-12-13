@@ -1,9 +1,8 @@
-import { DEFAULT_SETTINGS, ResourceSettings } from '../settings/settings.model';
+import { ResourceSettings, defaultSettings } from '../settings/settings.model';
 import { blockedSpan, checkBookingRules, spansOverlap } from './rules';
 
 const settings = (patch: Partial<ResourceSettings> = {}): ResourceSettings => ({
-  resourceId: 1,
-  ...DEFAULT_SETTINGS,
+  ...defaultSettings(1),
   enabled: true,
   ...patch,
 });

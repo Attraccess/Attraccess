@@ -1,5 +1,5 @@
 import { Button, LabeledSwitch, StatusAlert, StatusDialog } from '@attraccess/plugins-frontend-ui';
-import { Fieldset, Spinner } from '@heroui/react';
+import { Description, Fieldset, Spinner } from '@heroui/react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { ReservationsApiError, getFutureBookingsCount, getResourceSettings, updateResourceSettings } from '../api';
@@ -15,8 +15,9 @@ import { BookableHoursEditor } from './BookableHoursEditor';
 type NumericField = keyof typeof INTEGER_RANGES;
 
 const toValues = (settings: ResourceSettings): ResourceSettingsValues => {
-  const { resourceId: _resourceId, ...values } = settings;
+  const { resourceId: _resourceId, isDoor: _isDoor, ...values } = settings;
   void _resourceId;
+  void _isDoor;
   return values;
 };
 
@@ -42,6 +43,9 @@ const NUMBER_GROUPS: { title: string; fields: NumericField[] }[] = [
     fields: ['confirmWindowMinutes', 'checkInGraceMinutes', 'earlyCheckInMinutes', 'handoverReminderMinutes'],
   },
 ];
+
+/** Opening a door is no session, so its bookings need no check-in. */
+const CHECK_IN_FIELDS: NumericField[] = ['checkInGraceMinutes', 'earlyCheckInMinutes'];
 
 /** `resource.settings` slot. Renders nothing when the API says the user does not manage the resource. */
 export function ResourceSettingsForm({ resourceId }: Readonly<{ resourceId: number }>) {
@@ -129,6 +133,9 @@ export function ResourceSettingsForm({ resourceId }: Readonly<{ resourceId: numb
   const set = <K extends keyof ResourceSettingsValues>(key: K, value: ResourceSettingsValues[K]) =>
     setValues({ ...values, [key]: value });
   const invalid = Object.keys(errors).length > 0;
+  const isDoor = query.data?.isDoor === true;
+  const fieldsOf = (group: (typeof NUMBER_GROUPS)[number]) =>
+    isDoor ? group.fields.filter((field) => !CHECK_IN_FIELDS.includes(field)) : group.fields;
   // The server still has reservations enabled after a cancelled warning, so the switch goes back on.
   const cancelDisable = () => {
     setConfirmDisable(null);
@@ -157,15 +164,18 @@ export function ResourceSettingsForm({ resourceId }: Readonly<{ resourceId: numb
           onChange={(key) => set('whoCanBook', key as WhoCanBook)}
           options={whoOptions}
         />
-        <LabeledSwitch isSelected={values.checkInEnabled} onChange={(value) => set('checkInEnabled', value)}>
-          {t('settings.checkInEnabled')}
-        </LabeledSwitch>
+        {!isDoor && (
+          <LabeledSwitch isSelected={values.checkInEnabled} onChange={(value) => set('checkInEnabled', value)}>
+            {t('settings.checkInEnabled')}
+          </LabeledSwitch>
+        )}
       </div>
       {NUMBER_GROUPS.map((group) => (
         <Fieldset key={group.title} className="rv:min-w-0">
           <Fieldset.Legend>{t(`settings.groups.${group.title}`)}</Fieldset.Legend>
+          {isDoor && group.title === 'checkIn' && <Description>{t('settings.doorCheckIn')}</Description>}
           <div className="rv:grid rv:gap-4 rv:sm:grid-cols-2">
-            {group.fields.map((field) => {
+            {fieldsOf(group).map((field) => {
               const [min, max] = INTEGER_RANGES[field];
               const message = errors[field];
               return (

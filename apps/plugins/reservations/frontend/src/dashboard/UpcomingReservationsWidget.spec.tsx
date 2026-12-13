@@ -87,7 +87,7 @@ describe('UpcomingReservationsWidget', () => {
       expect(container.querySelectorAll('[data-cy="reservations-widget-item"]')).toHaveLength(count);
       expect(screen.getByRole('link', { name: /^Laser 1/ })).toHaveAttribute('href', '/reservations/1');
       expect(screen.queryByText(`Laser ${count + 1}`)).not.toBeInTheDocument();
-      expect(screen.getAllByText('Pending approval')).toHaveLength(1);
+      expect(screen.getAllByText('Waiting for approval')).toHaveLength(1);
       expect(await screen.findByRole('link', { name: 'Manage' })).toHaveAttribute('href', '/reservations/manage');
       expect(screen.queryByRole('link', { name: 'My reservations' })).not.toBeInTheDocument();
     },

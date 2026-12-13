@@ -43,12 +43,93 @@ export class CreateReservationBody {
   note?: string;
 }
 
+const SEEN = {
+  type: Number,
+  description: '`changeCount` of the booking the caller looked at: answers CHANGED_MEANWHILE when it was changed since',
+} as const;
+
 export class ReasonBody {
   @ApiPropertyOptional({ type: String, maxLength: 500 })
   @IsOptional()
   @IsString()
   @MaxLength(500)
   reason?: string;
+}
+
+/** Says which version of the booking the caller looked at. */
+export class SeenBody {
+  @ApiPropertyOptional(SEEN)
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  changeCount?: number;
+}
+
+/** A cancellation, or a manager's answer to a booking request. */
+export class SeenReasonBody extends ReasonBody {
+  @ApiPropertyOptional(SEEN)
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  changeCount?: number;
+}
+
+/** Every field is optional; what is left out stays. */
+export class ChangeReservationBody {
+  @ApiPropertyOptional({ type: String, format: 'date-time', description: 'ISO 8601; stored as UTC' })
+  @IsOptional()
+  @IsISO8601()
+  startTime?: string;
+
+  @ApiPropertyOptional({
+    type: String,
+    format: 'date-time',
+    description: 'Either endTime or durationMinutes; without both the booking keeps its duration',
+  })
+  @IsOptional()
+  @IsISO8601()
+  endTime?: string;
+
+  @ApiPropertyOptional({ type: Number })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(10080)
+  durationMinutes?: number;
+
+  @ApiPropertyOptional({ type: String, maxLength: 500, description: 'Empty removes the note' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  note?: string;
+
+  @ApiPropertyOptional({
+    type: Number,
+    description: '`changeCount` of the booking the change starts from: answers CHANGED_MEANWHILE when it changed since',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  changeCount?: number;
+}
+
+export class WithdrawChangeBody {
+  @ApiPropertyOptional({ type: Number, description: 'Answers CHANGED_MEANWHILE when another request is open' })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  changeId?: number;
+}
+
+export class ChangeDecisionBody extends ReasonBody {
+  @ApiPropertyOptional({
+    type: Number,
+    description: '`change.id` the manager looked at: answers CHANGED_MEANWHILE when a newer request took its place',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  changeId?: number;
 }
 
 const intSetting = (key: keyof typeof INTEGER_RANGES) => ({

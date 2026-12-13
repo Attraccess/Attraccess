@@ -1,0 +1,66 @@
+{
+  "name": "result-waiting-de",
+  "kind": "screen",
+  "verdict": "accept",
+  "note": "",
+  "payload": {
+    "screenId": "scrAAAAAAAAAAAAAAAAAAA",
+    "revision": 1,
+    "resourceId": 1,
+    "owner": "reservations",
+    "cardSessionId": "cs-1",
+    "serverNowMs": 1797340320000,
+    "title": "",
+    "back": "close",
+    "body": {
+      "t": "col",
+      "c": [
+        {
+          "t": "icon",
+          "name": "clock",
+          "tone": "warning",
+          "large": true
+        },
+        {
+          "t": "text",
+          "text": "Wartet auf Freigabe",
+          "style": "large",
+          "align": "center"
+        },
+        {
+          "t": "text",
+          "text": "12:00-13:00",
+          "style": "display",
+          "align": "center",
+          "tone": "primary"
+        },
+        {
+          "t": "text",
+          "text": "Mi 16. Dez., Lasercutter",
+          "align": "center"
+        },
+        {
+          "t": "text",
+          "text": "Eine verantwortliche Person entscheidet. Du bekommst eine Nachricht, sobald es so weit ist.",
+          "style": "small",
+          "align": "center"
+        }
+      ]
+    },
+    "actions": [
+      {
+        "t": "button",
+        "id": "change",
+        "text": "Ändern",
+        "variant": "secondary",
+        "grow": 1
+      },
+      {
+        "t": "button",
+        "id": "done",
+        "text": "Fertig",
+        "grow": 2
+      }
+    ]
+  }
+}

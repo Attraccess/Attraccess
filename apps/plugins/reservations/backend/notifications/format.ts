@@ -64,13 +64,23 @@ export function formatTime(date: Date, { lang, timeZone }: TimeContext): string 
   return timeFormat(lang, timeZone).format(date);
 }
 
-/** Full start, and only the end time when it falls on the same local day. */
+const zoneName = (date: Date, time: TimeContext): string | undefined =>
+  dateTimeFormat(time.lang, time.timeZone)
+    .formatToParts(date)
+    .find((part) => part.type === 'timeZoneName')?.value;
+
+/**
+ * Full start, and only the end time when it falls on the same local day. On the day the clocks change in between, the
+ * end names its zone too: `Sun, 31 Oct 2027, 02:00 CEST – 02:00 CET`.
+ */
 export function formatRange(start: Date, end: Date, time: TimeContext): string {
   const sameDay = dayKey(start, time.timeZone) === dayKey(end, time.timeZone);
-  return `${formatDateTime(start, time)} – ${sameDay ? formatTime(end, time) : formatDateTime(end, time)}`;
+  if (!sameDay) return `${formatDateTime(start, time)} – ${formatDateTime(end, time)}`;
+  const zone = zoneName(end, time);
+  const suffix = zone && zone !== zoneName(start, time) ? ` ${zone}` : '';
+  return `${formatDateTime(start, time)} – ${formatTime(end, time)}${suffix}`;
 }
 
-/** Check-in rules paragraph used in the confirmation and the 24h reminder. */
 /** "1 minute" / "15 minutes" (en), "1 Minute" / "15 Minuten" (de). */
 export function minutesText(lang: Lang, count: number): string {
   return lang === 'de'
@@ -78,6 +88,7 @@ export function minutesText(lang: Lang, count: number): string {
     : `${count} ${count === 1 ? 'minute' : 'minutes'}`;
 }
 
+/** Check-in rules paragraph used in the confirmation and the 24h reminder. */
 export function checkInRules(
   settings: Pick<ResourceSettings, 'checkInEnabled' | 'checkInGraceMinutes' | 'earlyCheckInMinutes'>,
   lang: Lang,

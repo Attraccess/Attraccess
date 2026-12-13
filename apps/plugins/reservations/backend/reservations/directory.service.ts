@@ -1,4 +1,9 @@
-import type { PluginActiveSession, PluginContext, PluginTransactionScope } from '@attraccess/plugins-backend-sdk';
+import {
+  type PluginActiveSession,
+  type PluginContext,
+  type PluginTransactionScope,
+  ResourceType,
+} from '@attraccess/plugins-backend-sdk';
 import { Inject, Injectable } from '@nestjs/common';
 import { PLUGIN_CONTEXT } from '../constants';
 import { sessionLimitOf } from './capacity';
@@ -6,6 +11,7 @@ import { sessionLimitOf } from './capacity';
 export interface ResourceSummary {
   id: number;
   name: string;
+  isDoor: boolean;
 }
 
 /** Read-only host lookups through `hostData` (names and limits only; nothing else about users/resources is exposed). */
@@ -15,7 +21,7 @@ export class DirectoryService {
 
   async getResource(resourceId: number): Promise<ResourceSummary | null> {
     const row = await this.context.hostData.resources.get(resourceId);
-    return row ? { id: row.id, name: row.name } : null;
+    return row ? { id: row.id, name: row.name, isDoor: row.type === ResourceType.Door } : null;
   }
 
   /**

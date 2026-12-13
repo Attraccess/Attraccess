@@ -4,6 +4,9 @@
 #include "../api/conversion/conversion_ui.hpp"
 
 void Application::processState() {
+#ifdef HAS_LVGL_DISPLAY
+  this->tickPluginScreen();
+#endif
   // The "Secure this reader" conversion (ATT-1208) owns NFC and the screen while it runs, like an OTA update.
   const ConversionUi::Phase conversionPhase = ConversionUi::phase();
   if (conversionPhase != ConversionUi::Phase::None) {
@@ -432,8 +435,12 @@ void Application::renderResourceState()
   if (this->unlocked) {
     now = millis(); // a flow may have restarted the countdown
     const int32_t left = static_cast<int32_t>(this->sessionDeadline(now) - now);
-    if (left < 0) this->logoutReader();
-    else this->documentation.onSignOutIn(left);
+    if (left < 0) {
+      this->dismissPluginScreen(ui::ScreenDismiss::Timeout);
+      this->logoutReader();
+    } else {
+      this->documentation.onSignOutIn(left);
+    }
   }
   if (this->selectedResourceChanged) {
     this->updateSelectedResourceDetails();
@@ -465,6 +472,8 @@ void Application::renderResourceState()
     this->tickBilling();
     return;
   }
+  // So does a plugin screen.
+  if (this->state == APPLICATION_STATE_PLUGIN_SCREEN && this->unlocked) return;
   // A status screen left without a screen to return to: show what the state dictates.
   const bool reroute = this->rerouteRequested;
   this->rerouteRequested = false;

@@ -1,12 +1,14 @@
 import { Auth, type AuthenticatedRequest, ResourceVisible } from '@attraccess/plugins-backend-sdk';
 import { Body, Controller, Get, HttpCode, Inject, Param, ParseIntPipe, Post, Query, Req, Res } from '@nestjs/common';
 import { ApiBody, ApiCreatedResponse, ApiOkResponse, ApiOperation, ApiParam, ApiQuery, ApiTags } from '@nestjs/swagger';
+import { BookingOptionsService } from '../booking-options/booking-options.service';
 import { PendingDecisionService } from '../hooks/pending-decision.service';
 import { BOOKING_CONFLICT_CODES, STATE_CONFLICT_CODES, ReservationError } from '../reservations/errors';
 import { ReservationQueryService } from '../reservations/reservation-query.service';
 import { ReservationService } from '../reservations/reservation.service';
-import { CreateReservationBody, ReasonBody } from './dto.request';
+import { CreateReservationBody, SeenBody, SeenReasonBody } from './dto.request';
 import { AvailabilityDto, ManagedReservationListDto, ManagerAccessDto, ReservationDto } from './dto.response';
+import { withNearestFree } from './nearest-free';
 import { validated } from './pipes';
 import { ApiReservationErrors, parseDate, parseInteger, parseStatus, principalOf, requireDate } from './support';
 
@@ -25,6 +27,7 @@ export class ReservationsController {
     @Inject(ReservationService) private readonly reservations: ReservationService,
     @Inject(ReservationQueryService) private readonly queries: ReservationQueryService,
     @Inject(PendingDecisionService) private readonly pendingDecisions: PendingDecisionService,
+    @Inject(BookingOptionsService) private readonly options: BookingOptionsService,
   ) {}
 
   @Get('resources/:resourceId/pending-decision')
@@ -146,20 +149,22 @@ export class ReservationsController {
     @Req() request: AuthenticatedRequest,
   ): Promise<ReservationDto> {
     const startTime = new Date(body.startTime);
-    const endTime =
-      body.endTime !== undefined
-        ? new Date(body.endTime)
-        : body.durationMinutes !== undefined
-          ? new Date(startTime.getTime() + body.durationMinutes * 60_000)
-          : null;
+    const byDuration = body.durationMinutes ? new Date(startTime.getTime() + body.durationMinutes * 60_000) : null;
+    const endTime = body.endTime ? new Date(body.endTime) : byDuration;
     if (!endTime) throw new ReservationError('INVALID_RANGE', 'Provide endTime or durationMinutes');
+    if (byDuration && byDuration.getTime() !== endTime.getTime()) {
+      throw new ReservationError('INVALID_RANGE', 'endTime and durationMinutes contradict each other');
+    }
     const actor = principalOf(request);
-    const created = await this.reservations.create(actor, {
-      resourceId: body.resourceId,
-      startTime,
-      endTime,
-      note: body.note,
-    });
+    const { resourceId, note } = body;
+    const created = await withNearestFree(
+      () => this.reservations.create(actor, { resourceId, startTime, endTime, note }),
+      async () => {
+        const durationMinutes = Math.round((endTime.getTime() - startTime.getTime()) / 60_000);
+        const nearest = await this.options.nearest(actor, resourceId, { start: startTime, durationMinutes });
+        return nearest && { startTime: nearest, durationMinutes };
+      },
+    );
     return (await this.queries.present(actor, [created]))[0];
   }
 
@@ -176,27 +181,33 @@ export class ReservationsController {
   @HttpCode(200)
   @ApiOperation({ summary: 'Cancel a pending or upcoming booking (holder, or a manager with a reason)' })
   @ApiParam(RESERVATION_ID)
-  @ApiBody({ type: ReasonBody, required: false })
+  @ApiBody({ type: SeenReasonBody, required: false })
   @ApiOkResponse({ type: ReservationDto })
-  @ApiReservationErrors({ notFound: true, conflict: ['NOT_CANCELLABLE', 'ALREADY_STARTED'] })
+  @ApiReservationErrors({ notFound: true, conflict: ['NOT_CANCELLABLE', 'ALREADY_STARTED', 'CHANGED_MEANWHILE'] })
   async cancel(
     @Param('id', ParseIntPipe) id: number,
-    @Body(validated(ReasonBody)) body: ReasonBody | undefined,
+    @Body(validated(SeenReasonBody)) body: SeenReasonBody | undefined,
     @Req() request: AuthenticatedRequest,
   ): Promise<ReservationDto> {
     const actor = principalOf(request);
-    return (await this.queries.present(actor, [await this.reservations.cancel(actor, id, body?.reason)]))[0];
+    const cancelled = await this.reservations.cancel(actor, id, body?.reason, body?.changeCount);
+    return (await this.queries.present(actor, [cancelled]))[0];
   }
 
   @Post(':id/end-early')
   @HttpCode(200)
   @ApiOperation({ summary: 'End a running booking now and free the rest (holder or manager)' })
   @ApiParam(RESERVATION_ID)
+  @ApiBody({ type: SeenBody, required: false })
   @ApiOkResponse({ type: ReservationDto })
-  @ApiReservationErrors({ notFound: true, conflict: ['NOT_ACTIVE'] })
-  async endEarly(@Param('id', ParseIntPipe) id: number, @Req() request: AuthenticatedRequest): Promise<ReservationDto> {
+  @ApiReservationErrors({ notFound: true, conflict: ['NOT_ACTIVE', 'CHANGED_MEANWHILE'] })
+  async endEarly(
+    @Param('id', ParseIntPipe) id: number,
+    @Body(validated(SeenBody)) body: SeenBody | undefined,
+    @Req() request: AuthenticatedRequest,
+  ): Promise<ReservationDto> {
     const actor = principalOf(request);
-    const ended = await this.reservations.endEarly(actor, id);
+    const ended = await this.reservations.endEarly(actor, id, body?.changeCount);
     this.pendingDecisions.clear(ended.userId, ended.resourceId);
     return (await this.queries.present(actor, [ended]))[0];
   }
@@ -218,31 +229,31 @@ export class ReservationsController {
   @HttpCode(200)
   @ApiOperation({ summary: 'Approve a pending booking (manager)' })
   @ApiParam(RESERVATION_ID)
-  @ApiBody({ type: ReasonBody, required: false })
+  @ApiBody({ type: SeenReasonBody, required: false })
   @ApiOkResponse({ type: ReservationDto })
   @ApiReservationErrors({ notFound: true, forbidden: true, conflict: STATE_CONFLICT_CODES })
   async approve(
     @Param('id', ParseIntPipe) id: number,
-    @Body(validated(ReasonBody)) body: ReasonBody | undefined,
+    @Body(validated(SeenReasonBody)) body: SeenReasonBody | undefined,
     @Req() request: AuthenticatedRequest,
   ): Promise<ReservationDto> {
     const actor = principalOf(request);
-    return (await this.queries.present(actor, [await this.reservations.approve(actor, id, body?.reason)]))[0];
+    return (await this.queries.present(actor, [await this.reservations.approve(actor, id, body)]))[0];
   }
 
   @Post(':id/reject')
   @HttpCode(200)
   @ApiOperation({ summary: 'Reject a pending booking (manager)' })
   @ApiParam(RESERVATION_ID)
-  @ApiBody({ type: ReasonBody, required: false })
+  @ApiBody({ type: SeenReasonBody, required: false })
   @ApiOkResponse({ type: ReservationDto })
   @ApiReservationErrors({ notFound: true, forbidden: true, conflict: STATE_CONFLICT_CODES })
   async reject(
     @Param('id', ParseIntPipe) id: number,
-    @Body(validated(ReasonBody)) body: ReasonBody | undefined,
+    @Body(validated(SeenReasonBody)) body: SeenReasonBody | undefined,
     @Req() request: AuthenticatedRequest,
   ): Promise<ReservationDto> {
     const actor = principalOf(request);
-    return (await this.queries.present(actor, [await this.reservations.reject(actor, id, body?.reason)]))[0];
+    return (await this.queries.present(actor, [await this.reservations.reject(actor, id, body)]))[0];
   }
 }

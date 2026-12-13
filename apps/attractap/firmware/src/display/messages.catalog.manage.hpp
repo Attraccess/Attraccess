@@ -3,7 +3,7 @@
 #include "messages.catalog.project-switch.hpp"
 
 // Texts of "Manage" at the reader (ATT-1567): its screen, maintenance, problem reports and faults. They follow the
-// project switch texts in the Message enum, in this order, and close it.
+// project switch texts in the Message enum, in this order.
 namespace FirmwareI18n {
 inline constexpr Entry manageCatalog[] = {
     // The "Manage" button, its screen and its tiles.

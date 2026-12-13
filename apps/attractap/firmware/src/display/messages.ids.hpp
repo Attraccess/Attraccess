@@ -359,6 +359,8 @@ enum class Message {
     TopUpToContinue, ErrorTopUpInProgress, PayAtTheTerminal, AmountAtNamedTerminal, AmountAtTerminal,
     WaitingForPayment, ToppedUp, AmountIsOnYourAccount, NewBalance, NotPaid, PaymentCancelledOrDeclined, Again,
     PaymentStillOpen, PaymentWillAppear,
+    PluginActionFailed, PluginNoAnswer, PluginNoAnswerHint, PluginScreenUnavailable, PluginScreenUnavailableHint,
+    PluginNoticeDone, PluginNotice,
     Count
 };
 struct Entry { Message id; const char *de; const char *en; };

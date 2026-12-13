@@ -399,7 +399,8 @@ void ReaderWorkflow::testMaintenance()
     State::setUserLanguage(true, "de"); pump();
 
     // Without a session to end, and without a stop button for a card holder who cannot report: full width.
-    // The stop button's row, empty and hidden then; the button sits in the help row at the end of the details instead.
+    // The stop button's row, empty and hidden then; the button sits in the help row at the end of the details instead,
+    // followed only by the container for the texts of plugins.
     const auto stopRow = [&] { return lv_obj_get_parent(lv_obj_get_parent(requireLabel(lv_screen_active(), "Sitzung beenden"))); };
     maintenanceList(Scenario{});
     auto *alone = buttonOf(lv_screen_active(), "Problem melden");
@@ -407,7 +408,20 @@ void ReaderWorkflow::testMaintenance()
     assert(lv_obj_get_height(alone) == 50);
     assert(lv_obj_has_flag(stopRow(), LV_OBJ_FLAG_HIDDEN) && lv_obj_get_parent(alone) != stopRow());
     auto *helpRow = lv_obj_get_parent(alone);
-    assert(lv_obj_get_index(helpRow) == static_cast<int32_t>(lv_obj_get_child_count(lv_obj_get_parent(helpRow))) - 1);
+    const auto expectAtEnd = [&] {
+        auto *details = lv_obj_get_parent(helpRow);
+        assert(lv_obj_get_index(helpRow) == static_cast<int32_t>(lv_obj_get_child_count(details)) - 2);
+        auto *pluginTexts = lv_obj_get_child(details, -1);
+        assert(lv_obj_has_flag(pluginTexts, LV_OBJ_FLAG_HIDDEN) && lv_obj_get_child_count(pluginTexts) == 0);
+    };
+    expectAtEnd();
+    // The row moves below the buttons of a door and back to the same place.
+    Scenario doorBetween; doorBetween.door = true;
+    maintenanceList(doorBetween);
+    maintenanceList(Scenario{});
+    alone = buttonOf(lv_screen_active(), "Problem melden");
+    helpRow = lv_obj_get_parent(alone);
+    expectAtEnd();
     Scenario noReport = ownSession; noReport.canRequest = false;
     maintenanceList(noReport);
     auto *wide = buttonOf(lv_screen_active(), "Sitzung beenden");

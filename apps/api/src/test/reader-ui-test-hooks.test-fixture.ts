@@ -22,6 +22,11 @@ export function registerTestReaderUi(
   registry.register(pluginName, {
     readerUi: scenario.readerUi && {
       getSlotContributions: (ctx) => (scenario.readerUi as ReaderUiProvider).getSlotContributions(ctx),
+      onAction: async (ctx) => {
+        const onAction = scenario.readerUi?.onAction;
+        if (!onAction) throw new Error(`no onAction for ${ctx.actionId}`);
+        return onAction(ctx);
+      },
     },
     preStartHook: scenario.preStartHook && ((ctx) => (scenario.preStartHook as PreStartHook)(ctx)),
     sessionEndHook: scenario.sessionEndHook && ((ctx) => (scenario.sessionEndHook as SessionEndHook)(ctx)),

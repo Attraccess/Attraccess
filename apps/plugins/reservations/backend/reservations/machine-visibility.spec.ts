@@ -35,8 +35,11 @@ describe('reservations on a machine hidden from the user', () => {
 
   it('keeps the holder’s own booking: mine, detail and cancel, with the machine name', async () => {
     const booking = await book(HOLDER, 1, '02');
+    expect(await h.queries.get(principal(HOLDER), booking.id)).toMatchObject({ canChange: true });
     h.hideFrom(HOLDER, 1);
 
+    // The free times of a hidden machine are not shown, so changing the time is not offered.
+    expect(await h.queries.get(principal(HOLDER), booking.id)).toMatchObject({ canChange: false, canCancel: true });
     expect(await h.queries.listMine(principal(HOLDER), 'upcoming')).toEqual([
       expect.objectContaining({ id: booking.id, resourceName: 'Resource 1' }),
     ]);

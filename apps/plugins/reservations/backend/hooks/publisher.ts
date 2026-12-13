@@ -1,4 +1,5 @@
 import { Inject, Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { BookingFlowService } from '../reader-screens/booking-flow.service';
 import { ReaderUiService } from '../reader-ui/reader-ui.service';
 import { PreStartService } from './pre-start.service';
 import { StartCapacityService } from './start-capacity.service';
@@ -13,6 +14,7 @@ export class HookServicePublisher implements OnModuleInit, OnModuleDestroy {
     @Inject(StartCapacityService) private readonly startCapacity: StartCapacityService,
     @Inject(SessionEndService) private readonly sessionEnd: SessionEndService,
     @Inject(ReaderUiService) private readonly readerUi: ReaderUiService,
+    @Inject(BookingFlowService) private readonly readerScreens: BookingFlowService,
   ) {}
 
   onModuleInit(): void {
@@ -21,6 +23,7 @@ export class HookServicePublisher implements OnModuleInit, OnModuleDestroy {
       startCapacity: this.startCapacity,
       sessionEnd: this.sessionEnd,
       readerUi: this.readerUi,
+      readerScreens: this.readerScreens,
     });
   }
 

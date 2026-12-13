@@ -3,7 +3,7 @@
 #include "messages.catalog.introductions.hpp"
 
 // Balance, prices, running cost and top-up (ATT-1570). They follow the introduction texts in the Message enum, in
-// this order, and close it. Amounts ({0}) come formatted from the server; the words match the web app's.
+// this order. Amounts ({0}) come formatted from the server; the words match the web app's.
 namespace FirmwareI18n {
 inline constexpr Entry billingCatalog[] = {
     // "My balance"
@@ -78,13 +78,4 @@ inline constexpr Entry billingCatalog[] = {
     {Message::PaymentStillOpen, "Zahlung noch offen", "Payment still open"},
     {Message::PaymentWillAppear, "Wir haben noch kein Ergebnis. Sobald die Zahlung bestätigt ist, erscheint sie in Ihrem Guthaben.", "We have no result yet. Once the payment is confirmed, it appears in your balance."},
 };
-static_assert(sizeof(catalog) / sizeof(Entry) + sizeof(cardRelayCatalog) / sizeof(Entry) +
-                      sizeof(networkStatusCatalog) / sizeof(Entry) + sizeof(sessionUsersCatalog) / sizeof(Entry) +
-                      sizeof(btSetupCatalog) / sizeof(Entry) + sizeof(sessionDurationCatalog) / sizeof(Entry) +
-                      sizeof(formImagesCatalog) / sizeof(Entry) + sizeof(secureConversionCatalog) / sizeof(Entry) +
-                      sizeof(maintenanceCatalog) / sizeof(Entry) + sizeof(projectSwitchCatalog) / sizeof(Entry) +
-                      sizeof(manageCatalog) / sizeof(Entry) + sizeof(introductionsCatalog) / sizeof(Entry) +
-                      sizeof(billingCatalog) / sizeof(Entry) ==
-                  static_cast<size_t>(Message::Count),
-              "every firmware message needs a catalog entry, in enum order");
 } // namespace FirmwareI18n

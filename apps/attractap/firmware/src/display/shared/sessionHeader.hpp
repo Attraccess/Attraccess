@@ -9,7 +9,8 @@
 #include <algorithm>
 #include <functional>
 
-// Shared by the list and details: the reader login is independent of machine usage.
+// Shared by the list, the details and plugin screens: the reader login is independent of machine usage. Without
+// `onLogout` there is no Sign out button, and the user's name may be another title.
 class SessionHeader {
 public:
     lv_obj_t *create(lv_obj_t *parent, std::function<void()> onLogout, std::function<void()> onBack = {},
@@ -28,18 +29,7 @@ public:
             auto *self = static_cast<SessionHeader *>(lv_event_get_user_data(e));
             if (self->back) self->back();
         }, this);
-        auto *button = lv_button_create(root);
-        DisplayTheme::button(button, DisplayTheme::danger(), DisplayTheme::onPrimary());
-        ReaderHeader::keepButtonInBounds(button);
-        lv_obj_set_size(button, 104, 46);
-        auto *text = lv_label_create(button);
-        lv_obj_set_style_text_font(text, &attractap_font_montserrat_latin1_14, 0);
-        FirmwareI18n::setLabel(text, FirmwareI18n::Message::SignOut);
-        lv_obj_center(text);
-        lv_obj_add_event_cb(button, [](lv_event_t *e) {
-            auto *self = static_cast<SessionHeader *>(lv_event_get_user_data(e));
-            if (self->logout) self->logout();
-        }, LV_EVENT_CLICKED, this);
+        if (logout) createSignOut();
         createBalanceButton();
         auto *info = lv_obj_create(root);
         lv_obj_remove_style_all(info);
@@ -86,6 +76,16 @@ public:
         FirmwareI18n::setDynamicLabel(balanceLabel, euro ? "\xE2\x82\xAC" : currency.c_str()) /* i18n-data: Language-neutral currency sign or code. */;
     }
     void setUser(const std::string &value) { username = value; update(); }
+    // A title in place of the user's name; a long one gets the smaller font before it ends with dots.
+    void setTitle(const std::string &value) {
+        setUser(value);
+        if (!userLabel) return;
+        lv_obj_update_layout(userLabel);
+        lv_point_t size;
+        lv_text_get_size(&size, value.c_str(), &attractap_font_montserrat_latin1_16, 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+        lv_obj_set_style_text_font(userLabel, size.x > lv_obj_get_width(userLabel) ? &attractap_font_montserrat_latin1_14
+                                                                                  : &attractap_font_montserrat_latin1_16, 0);
+    }
     void setDeadline(uint32_t value) { deadline = value; update(); }
     void extend(uint32_t delta) { deadline += delta; update(); }
     void setPaused(bool value) {
@@ -127,6 +127,20 @@ private:
             if (self->balance) self->balance();
         }, LV_EVENT_CLICKED, this);
         setCurrency(currency);
+    }
+    void createSignOut() {
+        auto *button = lv_button_create(root);
+        DisplayTheme::button(button, DisplayTheme::danger(), DisplayTheme::onPrimary());
+        ReaderHeader::keepButtonInBounds(button);
+        lv_obj_set_size(button, 104, 46);
+        auto *text = lv_label_create(button);
+        lv_obj_set_style_text_font(text, &attractap_font_montserrat_latin1_14, 0);
+        FirmwareI18n::setLabel(text, FirmwareI18n::Message::SignOut);
+        lv_obj_center(text);
+        lv_obj_add_event_cb(button, [](lv_event_t *e) {
+            auto *self = static_cast<SessionHeader *>(lv_event_get_user_data(e));
+            if (self->logout) self->logout();
+        }, LV_EVENT_CLICKED, this);
     }
     lv_obj_t *balanceButton = nullptr, *balanceLabel = nullptr;
     std::function<void()> balance;
