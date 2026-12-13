@@ -196,7 +196,10 @@ describe('maintenance at the reader against an isolated real API and the desktop
     expect(started.reason).toBe(REPORT);
     expect(started.endTime && started.endTime.getTime() - started.startTime.getTime()).toBe(24 * 3600 * 1000);
     await desktop().screen('details');
-    await waitFor(async () => (await labels()).some((label) => label.startsWith('In Wartung · bis ')), 'the status line');
+    await waitFor(
+      async () => (await labels()).some((label) => label.startsWith('In Wartung · bis ')),
+      'the status line',
+    );
     await desktop().text(REPORT);
     await desktop().snapshot('in-maintenance');
     await desktop().click('Abmelden');
