@@ -1,4 +1,4 @@
-import { formatUserDisplayName } from '@attraccess/shared';
+import { formatUserDisplayName, massIntroductionPath } from '@attraccess/shared';
 import {
   BadRequestException,
   ForbiddenException,
@@ -22,6 +22,8 @@ import {
   MASS_INTRODUCTION_TARGET_STORE,
   type MassIntroductionTargetStore,
 } from './mass-introduction-target-store.port';
+import { ResourceRetrainingService } from '../retraining/resourceRetraining.service';
+import { RbacService } from '../../users-and-auth/rbac/rbac.service';
 import { MassIntroductionLiveService } from './mass-introduction-live.service';
 import { ClusterService } from '../../cluster/cluster.service';
 import { orServiceUnavailable } from '../../cluster/valkey-call';
@@ -49,6 +51,7 @@ import { RedeemMassIntroductionResponseDto } from './dtos/redeemMassIntroduction
 import {
   currentMassIntroductionCode,
   isValidMassIntroductionCode,
+  MASS_INTRODUCTION_CODE_PERIOD_SECONDS,
   newMassIntroductionCodeSecret,
   upcomingMassIntroductionCodes,
 } from './mass-introduction-codes';
@@ -72,12 +75,6 @@ const EXPIRY_QUEUE = 'mass-introduction';
 /** The reader's summary has room for few names; the count stays exact. */
 const MAX_SUMMARY_PARTICIPANTS = 8;
 
-/** Where the QR code points: the same page as the web's code (`massIntroductionUrl` in the frontend). */
-function joinUrl(appUrl: string, { target, publicId }: StoredMassIntroduction): string {
-  const path = target.type === MassIntroductionTargetType.RESOURCE ? `/resources/${target.id}` : '/resources';
-  return `${appUrl}${path}?massIntroduction=${encodeURIComponent(publicId)}`;
-}
-
 @Injectable()
 export class MassIntroductionService {
   public static readonly TTL_MS = 15 * 60_000;
@@ -92,6 +89,12 @@ export class MassIntroductionService {
   protected readonly cluster: ClusterService;
 
   protected readerPort: MassIntroductionReaderPort | null = null;
+
+  @Inject(RbacService)
+  protected readonly rbac: RbacService;
+
+  @Inject(ResourceRetrainingService)
+  protected readonly retraining: ResourceRetrainingService;
 
   constructor(
     protected readonly resourceIntroductions: ResourceIntroductionsService,
@@ -234,7 +237,18 @@ export class MassIntroductionService {
 
   protected readerStart(session: StoredMassIntroduction, { appUrl, requestId }: StartAtReader) {
     const { codes, firstEndsAt } = upcomingMassIntroductionCodes(session.codeSecret, Date.now(), session.expiresAt);
-    return { requestId, joinUrl: appUrl ? joinUrl(appUrl, session) : null, codes, firstCodeEndsAt: firstEndsAt };
+    return {
+      requestId,
+      joinUrl: appUrl
+        ? `${appUrl}${massIntroductionPath(
+            session.target.type === MassIntroductionTargetType.RESOURCE ? session.target.id : null,
+            session.publicId,
+          )}`
+        : null,
+      codes,
+      firstCodeEndsAt: firstEndsAt,
+      codePeriodMs: MASS_INTRODUCTION_CODE_PERIOD_SECONDS * 1000,
+    };
   }
 
   public async get(sessionId: string, userId: number): Promise<MassIntroductionSessionDto> {
@@ -372,15 +386,12 @@ export class MassIntroductionService {
   ): Promise<MassIntroductionParticipant> {
     const { target, introducer } = session;
 
-    if (!introducer.viaPermission && !(await this.isIntroducer(target, introducer.id))) {
+    if (!(await this.mayStillIntroduce(session))) {
       await this.end(session.id, MassIntroductionEndReason.REVOKED);
       throw new ForbiddenException('The introducer can no longer introduce to this target');
     }
 
-    const alreadyIntroduced =
-      target.type === MassIntroductionTargetType.RESOURCE
-        ? await this.resourceIntroductions.hasValidIntroduction(target.id, user.id)
-        : await this.groupIntroductions.hasValidIntroduction({ groupId: target.id, userId: user.id });
+    const alreadyIntroduced = await this.isIntroduced(target, user.id);
 
     if (!alreadyIntroduced) {
       const options = {
@@ -406,6 +417,29 @@ export class MassIntroductionService {
       alreadyIntroduced,
       joinedAt: new Date(),
     };
+  }
+
+  /** The introducer may have lost the role or the permission since the start. */
+  protected async mayStillIntroduce({ target, introducer }: StoredMassIntroduction): Promise<boolean> {
+    if (introducer.viaPermission) {
+      const permissions = await this.rbac.getEffectivePermissions(introducer.id);
+      if (permissions.has('resources.access.manage')) return true;
+    }
+    return this.isIntroducer(target, introducer.id);
+  }
+
+  /** Introduced to the target itself with nothing left to do: whoever is due for retraining is introduced again. */
+  protected async isIntroduced({ type, id }: MassIntroductionTarget, userId: number): Promise<boolean> {
+    if (type === MassIntroductionTargetType.RESOURCE) {
+      return (
+        (await this.resourceIntroductions.hasValidIntroduction(id, userId)) &&
+        !(await this.retraining.getResourceRetrainingStatus(id, userId)).isDue
+      );
+    }
+    return (
+      (await this.groupIntroductions.hasValidIntroduction({ groupId: id, userId })) &&
+      !(await this.retraining.getGroupRetrainingStatus(id, userId)).isDue
+    );
   }
 
   protected async authorizeTarget(

@@ -30,9 +30,8 @@ export interface MassIntroductionIntroducer {
   authenticationMethod: AuthenticationMethod | null;
   apiTokenId: number | null;
   /**
-   * Authorized through the `resources.access.manage` permission rather than an introducer role.
-   * Permissions cannot be re-resolved without the request, so only role-based sessions are
-   * re-checked when a participant joins.
+   * Authorized through the `resources.access.manage` permission rather than an introducer role. Either is checked
+   * again when a participant joins.
    */
   viaPermission: boolean;
 }
@@ -54,6 +53,8 @@ export interface MassIntroductionReaderStart {
   joinUrl: string | null;
   codes: string[];
   firstCodeEndsAt: number;
+  /** How long each further code is shown. */
+  codePeriodMs: number;
 }
 
 /** How a session started at the reader went, for the reader's summary. */

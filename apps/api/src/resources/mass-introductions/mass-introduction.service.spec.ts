@@ -5,6 +5,9 @@ import { ResourceIntroductionsService } from '../introductions/resouceIntroducti
 import { ResourceIntroducersService } from '../introducers/resourceIntroducers.service';
 import { ResourceGroupsIntroductionsService } from '../groups/introductions/resourceGroups.introductions.service';
 import { ResourceGroupsIntroducersService } from '../groups/introducers/resourceGroups.introducers.service';
+import { ResourceRetrainingService } from '../retraining/resourceRetraining.service';
+import { RbacService } from '../../users-and-auth/rbac/rbac.service';
+import { currentMassIntroductionCode } from './mass-introduction-codes';
 import { MASS_INTRODUCTION_TARGET_STORE } from './mass-introduction-target-store.port';
 import { MassIntroductionLiveService } from './mass-introduction-live.service';
 import { MassIntroductionService } from './mass-introduction.service';
@@ -23,6 +26,8 @@ describe('MassIntroductionService', () => {
   let groupIntroductions: { hasValidIntroduction: jest.Mock; grant: jest.Mock };
   let groupIntroducers: { isIntroducer: jest.Mock };
   let live: { emitToIntroducer: jest.Mock };
+  let retraining: { getResourceRetrainingStatus: jest.Mock; getGroupRetrainingStatus: jest.Mock };
+  let permissions: Set<string>;
   let readerPort: { arm: jest.Mock; joined: jest.Mock; disarm: jest.Mock };
 
   const introducer = {
@@ -64,6 +69,11 @@ describe('MassIntroductionService', () => {
     };
     groupIntroducers = { isIntroducer: jest.fn().mockResolvedValue(true) };
     live = { emitToIntroducer: jest.fn() };
+    retraining = {
+      getResourceRetrainingStatus: jest.fn().mockResolvedValue({ isDue: false }),
+      getGroupRetrainingStatus: jest.fn().mockResolvedValue({ isDue: false }),
+    };
+    permissions = new Set(['resources.access.manage']);
     readerPort = {
       arm: jest.fn().mockResolvedValue({ readerName: 'Entrance' }),
       joined: jest.fn(),
@@ -78,6 +88,8 @@ describe('MassIntroductionService', () => {
         { provide: ResourceGroupsIntroductionsService, useValue: groupIntroductions },
         { provide: ResourceGroupsIntroducersService, useValue: groupIntroducers },
         { provide: MassIntroductionLiveService, useValue: live },
+        { provide: ResourceRetrainingService, useValue: retraining },
+        { provide: RbacService, useValue: { getEffectivePermissions: jest.fn(async () => permissions) } },
         {
           provide: MASS_INTRODUCTION_TARGET_STORE,
           useValue: {
@@ -113,7 +125,10 @@ describe('MassIntroductionService', () => {
       expect(atReader.firstCodeEndsAt).toBe(session.codeRefreshAt.getTime());
       for (const minutes of [0, 7, 14.9]) {
         const at = Date.now() + minutes * 60_000;
-        const index = Math.floor((at - (atReader.firstCodeEndsAt - 15_000)) / 15_000);
+        const index = Math.floor((at - (atReader.firstCodeEndsAt - atReader.codePeriodMs)) / atReader.codePeriodMs);
+        // Redeeming alone would also accept the code before it.
+        const secret = (await service['store'].get(session.id)).codeSecret;
+        expect(atReader.codes[index]).toBe(currentMassIntroductionCode(secret, at).code);
         await expect(
           service.redeem(session.publicId, atReader.codes[index], { id: 100 + minutes, username: 'x' }, at),
         ).resolves.toMatchObject({ alreadyIntroduced: false });
@@ -157,6 +172,18 @@ describe('MassIntroductionService', () => {
         summary: { participantCount: 1, participants: [{ displayName: 'alice', alreadyIntroduced: false }] },
       });
       await expect(scan(session, bob)).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('expires with a summary that names eight and counts all', async () => {
+      const session = await startAtReader();
+      for (let id = 100; id < 109; id++) await scan(session, { id, username: `user-${id}` });
+
+      await service['end'](session.id, MassIntroductionEndReason.EXPIRED);
+
+      const { reason, summary } = readerPort.disarm.mock.calls[0][0];
+      expect(reason).toBe(MassIntroductionEndReason.EXPIRED);
+      expect(summary.participantCount).toBe(9);
+      expect(summary.participants).toHaveLength(8);
     });
 
     it('ends when the reader is lost: nobody else has its QR code', async () => {
@@ -351,6 +378,26 @@ describe('MassIntroductionService', () => {
 
     expect(resourceIntroductions.grant).not.toHaveBeenCalled();
     expect(eventsOfType(MassIntroductionLiveEventType.ENDED)[0].reason).toBe(MassIntroductionEndReason.REVOKED);
+  });
+
+  it('ends the session when the introducer has lost the permission it was started with', async () => {
+    resourceIntroducers.isIntroducer.mockResolvedValue(false);
+    const session = await service.start(admin, { resourceId: 5 });
+    await expect(scan(session, alice)).resolves.toBeDefined();
+    permissions = new Set(['resources.read']);
+
+    await expect(scan(session, bob)).rejects.toBeInstanceOf(ForbiddenException);
+
+    expect(resourceIntroductions.grant).toHaveBeenCalledTimes(1);
+    expect(eventsOfType(MassIntroductionLiveEventType.ENDED)[0].reason).toBe(MassIntroductionEndReason.REVOKED);
+  });
+
+  it('introduces somebody again who is due for retraining', async () => {
+    resourceIntroductions.hasValidIntroduction.mockResolvedValue(true);
+    retraining.getResourceRetrainingStatus.mockResolvedValue({ isDue: true });
+    const session = await service.start(introducer, { resourceId: 5 });
+    await expect(scan(session, alice)).resolves.toMatchObject({ alreadyIntroduced: false });
+    expect(resourceIntroductions.grant).toHaveBeenCalledTimes(1);
   });
 
   it('introduces card holders only through the armed reader', async () => {
