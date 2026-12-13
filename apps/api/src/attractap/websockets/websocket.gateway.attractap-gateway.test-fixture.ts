@@ -48,6 +48,7 @@ import { ResourceActionGuard } from './handlers/resource-action.guard';
 import { ResourceListService } from './handlers/resource-list/resource-list.service';
 import { AttractapSessionHandler } from './handlers/session/session.handler';
 import { AttractapProjectSwitchHandler } from './handlers/session/project-switch.handler';
+import { AttractapMaintenanceHandler } from './handlers/maintenance/maintenance.handler';
 import { AttractapMaintenanceRequestHandler } from './handlers/maintenance/maintenance-request.handler';
 import { SessionEndMaintenanceRequests } from '../../resources/usage/sessions/session-end-maintenance-requests';
 import { MaintenanceRequestService } from '../../resources/maintenances/maintenance-request.service';
@@ -192,6 +193,7 @@ export function gatewayProviders(
     AttractapProjectSwitchHandler,
     { provide: SessionEndMaintenanceRequests, useValue: { fileAfterEnd: jest.fn() } },
     AttractapMaintenanceRequestHandler,
+    { provide: AttractapMaintenanceHandler, useValue: {} },
     { provide: MaintenanceRequestService, useValue: { createRequest: jest.fn() } },
     {
       provide: ResourceListVisibilityService,

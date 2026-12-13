@@ -256,6 +256,7 @@ void Application::logoutReader() {
   ui::slotCache().clearSlot(ui::SlotId::DetailsSession);
   ui::slotCache().clearSlot(ui::SlotId::DetailsActions);
   State::setUserLanguage(false);
+  this->forgetManage();
   this->sessionSummaryActive = false;
   this->sessionSummaryVisible = false;
   this->sessionSummaryDismissRequested = false;

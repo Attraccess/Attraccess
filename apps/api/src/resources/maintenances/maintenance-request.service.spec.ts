@@ -3,6 +3,10 @@ import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { MaintenanceRequestService } from './maintenance-request.service';
 import { ResourceMaintenanceService } from './maintenance.service';
+import { UNIT_OF_WORK } from '../../database/unit-of-work';
+import { MaintenanceAlreadyActiveError } from './errors/maintenance-already-active.error';
+import { immediateUnitOfWork } from './maintenance.service.maintenance-service.test-fixture';
+import { ResourceMaintenanceRequestResolvedEvent } from './events/maintenance-request-resolved.event';
 import { ResourceMaintenanceRequestCreatedEvent } from './events/maintenance-request-created.event';
 import { ResolveMaintenanceRequestAction } from './dtos/resolve-maintenance-request.dto';
 import { MAINTENANCE_REQUEST_STORE, type MaintenanceRequestStore } from './maintenance-request-store.port';
@@ -27,15 +31,16 @@ describe('MaintenanceRequestService', () => {
     resourceExists: jest.fn(),
     create: jest.fn(),
     page: jest.fn(),
+    openOf: jest.fn(),
     findById: jest.fn(),
     resolve: jest.fn(),
   };
   const eventEmitter = { emit: jest.fn() };
-  let maintenanceService: { createMaintenance: jest.Mock };
+  let maintenanceService: { createMaintenance: jest.Mock; startMaintenanceNow: jest.Mock };
 
   beforeEach(async () => {
     jest.resetAllMocks();
-    maintenanceService = { createMaintenance: jest.fn() };
+    maintenanceService = { createMaintenance: jest.fn(), startMaintenanceNow: jest.fn() };
     store.resourceExists.mockResolvedValue(true);
     store.resolve.mockImplementation(async (id, resolution) =>
       requestRecord({
@@ -54,6 +59,7 @@ describe('MaintenanceRequestService', () => {
         { provide: MAINTENANCE_REQUEST_STORE, useValue: store },
         { provide: EventEmitter2, useValue: eventEmitter },
         { provide: ResourceMaintenanceService, useValue: maintenanceService },
+        { provide: UNIT_OF_WORK, useValue: immediateUnitOfWork() },
       ],
     }).compile();
 
@@ -111,8 +117,11 @@ describe('MaintenanceRequestService', () => {
         status: MaintenanceRequestStatus.DISMISSED,
         resolvedByUserId: 7,
         resolvedAt: expect.any(Date),
-        resultingMaintenanceId: undefined,
       });
+      expect(eventEmitter.emit).toHaveBeenCalledWith(
+        ResourceMaintenanceRequestResolvedEvent.EVENT_NAME,
+        expect.objectContaining({ resourceId: 1, requestId: 5 }),
+      );
     });
 
     it('converts an open request into an instant maintenance', async () => {
@@ -123,11 +132,51 @@ describe('MaintenanceRequestService', () => {
 
       expect(maintenanceService.createMaintenance).toHaveBeenCalledWith(
         1,
-        expect.objectContaining({ reason: 'broken' }),
+        expect.objectContaining({ reason: 'broken', endTime: undefined }),
         7,
+        expect.objectContaining({ isOpen: true }),
       );
       expect(result.status).toBe(MaintenanceRequestStatus.RESOLVED);
       expect(result.resultingMaintenance).toEqual({ id: 99 });
+    });
+
+    it('converts with an expected duration and an own reason, only while no maintenance is active', async () => {
+      store.findById.mockResolvedValue(requestRecord());
+      maintenanceService.startMaintenanceNow.mockResolvedValue({ id: 99 });
+      const options = { reason: 'Belt torn', expectedDurationMinutes: 60, onlyWithoutActiveMaintenance: true };
+
+      await service.resolveRequest(1, 5, 7, ResolveMaintenanceRequestAction.CONVERT, options);
+
+      expect(maintenanceService.startMaintenanceNow).toHaveBeenCalledWith(
+        1,
+        { reason: 'Belt torn', expectedDurationMinutes: 60 },
+        7,
+        expect.objectContaining({ isOpen: true }),
+      );
+      expect(maintenanceService.createMaintenance).not.toHaveBeenCalled();
+    });
+
+    it('leaves the request open when a maintenance is already active', async () => {
+      store.findById.mockResolvedValue(requestRecord());
+      maintenanceService.startMaintenanceNow.mockRejectedValue(new MaintenanceAlreadyActiveError());
+
+      await expect(
+        service.resolveRequest(1, 5, 7, ResolveMaintenanceRequestAction.CONVERT, {
+          onlyWithoutActiveMaintenance: true,
+        }),
+      ).rejects.toThrow(MaintenanceAlreadyActiveError);
+      expect(store.resolve).not.toHaveBeenCalled();
+      expect(eventEmitter.emit).not.toHaveBeenCalled();
+    });
+
+    it('refuses when somebody else resolved the request meanwhile', async () => {
+      store.findById.mockResolvedValue(requestRecord());
+      store.resolve.mockResolvedValue(null);
+
+      await expect(service.resolveRequest(1, 5, 7, ResolveMaintenanceRequestAction.DISMISS)).rejects.toThrow(
+        'already resolved',
+      );
+      expect(eventEmitter.emit).not.toHaveBeenCalled();
     });
 
     it('throws when the request belongs to another resource', async () => {

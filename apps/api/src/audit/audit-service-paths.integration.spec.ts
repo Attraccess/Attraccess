@@ -115,7 +115,7 @@ describe('audit recorded by the owning services, without the HTTP layer', () => 
       {
         findEntry: async (resourceId: number, entryId: number) =>
           entries.find((entry) => entry.id === entryId && entry.resourceId === resourceId) ?? null,
-        removeEntry: async () => undefined,
+        removeEntry: async () => true,
       } as never,
       { emit: jest.fn() } as never,
       fixture.service,

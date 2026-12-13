@@ -367,9 +367,6 @@ importers:
       '@xyflow/react':
         specifier: ^12.12.1
         version: 12.12.1(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(immer@11.2.10)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@yudiel/react-qr-scanner':
-        specifier: ^2.6.0
-        version: 2.6.0(@types/emscripten@1.41.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@zxcvbn-ts/core':
         specifier: ^4.3.0
         version: 4.3.0
@@ -649,6 +646,9 @@ importers:
       zustand:
         specifier: ^5.1.0
         version: 5.1.0(@types/react@19.3.0)(immer@11.2.10)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))
+      zxing-wasm:
+        specifier: 3.1.7
+        version: 3.1.7(@types/emscripten@1.41.6)
     devDependencies:
       '@babel/core':
         specifier: ^8.1.2
@@ -7147,13 +7147,6 @@ packages:
   '@yarnpkg/lockfile@1.1.0':
     resolution: {integrity: sha512-GpSwvyXOcOOlV70vbnzjj4fW5xW/FdUF6nQEt1ENy7m4ZCczi1+/buVUPAqmGfqznsORNFzUMjctTIp8a9tuCQ==}
 
-  '@yudiel/react-qr-scanner@2.6.0':
-    resolution: {integrity: sha512-WjNcSt7qquYUz1LVbwKzSnRQI47sNrh4Vh6nNiGKVxnYcP+KgN5q9rcSzXyZ/7GRV9PPrnzoIuE5YdOxB9yAog==}
-    engines: {node: '>=18.0.0'}
-    peerDependencies:
-      react: 19.3.1
-      react-dom: 19.3.1
-
   '@zkochan/js-yaml@0.0.7':
     resolution: {integrity: sha512-nrUSn7hzt7J6JWgWGz78ZYI8wj+gdIJdk0Ynjpp8l+trkn58Uqsf6RYrYkEK+3X18EX+TNdtJI0WxAtc+L84SQ==}
     hasBin: true
@@ -7643,9 +7636,6 @@ packages:
   balena-settings-storage@9.0.0:
     resolution: {integrity: sha512-PwyxEIMnaRREtjiDdOthJ5iOLH3RgrVGeuaoEmZWxc5kNJA2/MOBkWbxc2YYxXJg1xEQg9wsIh/90VyOAP8onQ==}
     engines: {node: '>=18.0.0'}
-
-  barcode-detector@3.2.4:
-    resolution: {integrity: sha512-4tjallFXSratRbkzyccnfgL8w/3FtTexjWpQoPes3niFQ2DybGeaktH8w5ukc6wVUrOL7yNsoUUqmaRVn1YtJg==}
 
   bare-buffer@3.7.2:
     resolution: {integrity: sha512-kI35SYpVg0JCk+a+gkUEJZY39mt+g71y1NRwBrEj7SbxLnwngYYMf0T/kouYIujlJwelvPZ9TTbBCbCSPw059Q==}
@@ -13510,9 +13500,6 @@ packages:
       webpack:
         optional: true
 
-  sdp@3.2.3:
-    resolution: {integrity: sha512-UYuY3JFaVa7Zc+rxxi8iblwD7mdloGxCzMEQIJPcCLiHKjjqMqLsruMkI+emgnYARkfHk4o7seEETABc4bwokg==}
-
   secure-compare@3.0.1:
     resolution: {integrity: sha512-AckIIV90rPDcBcglUwXPF3kg0P0qmPsPXAj6BBEENQE1p5yA1xfmDJzfi1Tappj37Pv2mVbKpL3Z1T+Nn7k1Qw==}
 
@@ -15162,10 +15149,6 @@ packages:
     peerDependenciesMeta:
       webpack-cli:
         optional: true
-
-  webrtc-adapter@9.0.6:
-    resolution: {integrity: sha512-CHbl2ZQbxx164IgWRgzJno4hWtM4tFbRam1QfI3Yxhs3w/DvqluVxVWeXs3oL5/fbGkSNLKo0Ty5MgUWceNhog==}
-    engines: {node: '>=6.0.0', npm: '>=3.10.0'}
 
   websocket-driver@0.8.3:
     resolution: {integrity: sha512-p8+UX0d2H+gKfbaHOhr201sNQ/+vmkCULSGqRJp5pOxzOG8KKGnbuzqDuhoPqnKNC/vgM1c0COdMKSTjasDNpA==}
@@ -22678,15 +22661,6 @@ snapshots:
 
   '@yarnpkg/lockfile@1.1.0': {}
 
-  '@yudiel/react-qr-scanner@2.6.0(@types/emscripten@1.41.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
-    dependencies:
-      barcode-detector: 3.2.4(@types/emscripten@1.41.6)
-      react: 19.3.1
-      react-dom: 19.3.1(react@19.3.1)
-      webrtc-adapter: 9.0.6
-    transitivePeerDependencies:
-      - '@types/emscripten'
-
   '@zkochan/js-yaml@0.0.7':
     dependencies:
       argparse: 2.0.1
@@ -23353,12 +23327,6 @@ snapshots:
       '@types/node': 18.19.130
       balena-errors: 5.0.1
       tslib: 2.9.1
-
-  barcode-detector@3.2.4(@types/emscripten@1.41.6):
-    dependencies:
-      zxing-wasm: 3.1.7(@types/emscripten@1.41.6)
-    transitivePeerDependencies:
-      - '@types/emscripten'
 
   bare-buffer@3.7.2: {}
 
@@ -30636,8 +30604,6 @@ snapshots:
     optionalDependencies:
       webpack: 5.112.2(@swc/core@1.16.22(@swc/helpers@0.5.24))(cssnano@7.1.9(postcss@8.5.33))(csso@5.0.5)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.33)(sharp@0.35.5(@types/node@26.6.6))(svgo@4.1.0)(uglify-js@3.19.3)(webpack-cli@7.3.1)
 
-  sdp@3.2.3: {}
-
   secure-compare@3.0.1: {}
 
   seek-bzip@2.0.0:
@@ -32481,10 +32447,6 @@ snapshots:
       - sharp
       - svgo
       - uglify-js
-
-  webrtc-adapter@9.0.6:
-    dependencies:
-      sdp: 3.2.3
 
   websocket-driver@0.8.3:
     dependencies:

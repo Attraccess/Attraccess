@@ -31,11 +31,18 @@
       "title": "Mark as done",
       "modal": {
         "title": "Mark maintenance as done",
-        "notesLabel": "Notes",
-        "notesPlaceholder": "Optional completion notes (e.g. what was done)",
-        "notesOptional": "Optional",
+        "message": "The maintenance ends now.",
         "cancel": "Cancel",
         "confirm": "Mark as done"
+      },
+      "alreadyFinished": {
+        "title": "Already finished",
+        "description": "Somebody else finished the maintenance."
+      },
+      "error": {
+        "title": "Maintenance not finished",
+        "offline": "The server cannot be reached. Please check the connection and try again.",
+        "failed": "The maintenance could not be finished. Please try again."
       }
     }
   },

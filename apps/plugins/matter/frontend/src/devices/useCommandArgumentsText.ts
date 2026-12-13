@@ -3,11 +3,11 @@ import { useCallback } from 'react';
 import {
   argumentToDisplay,
   editableArguments,
+  UNIT_SYMBOL,
   type CommandArgs,
   type CommandDefinition,
 } from '../../../shared/profiles';
 import { useMatterTranslations } from '../i18n';
-import { UNIT_SYMBOL } from './unitSymbol';
 
 const NUMBER: Intl.NumberFormatOptions = { maximumFractionDigits: 3 };
 const PERCENT: Intl.NumberFormatOptions = { style: 'unit', unit: 'percent', maximumFractionDigits: 3 };

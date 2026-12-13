@@ -14,13 +14,16 @@ export class GattFailure extends Error {
 }
 
 /**
- * The browser's GATT link to the chosen device, as the relay uses it: connect and subscribe to C2, write C1 with
- * response, read C3, disconnect. It knows nothing of BTP: the sidecar frames the bytes.
+ * The browser's GATT link to the chosen device, as the relay uses it: connect, write C1 with response, read C3,
+ * disconnect. C2 is subscribed right after the first write, the BTP handshake request: a device built on the Matter SDK
+ * ignores a subscription that comes before it, then waits in vain for one and hangs up after 15 seconds. Otherwise it
+ * knows nothing of BTP: the sidecar frames the bytes.
  */
 export class WebBluetoothGatt {
   #c1: MatterGattCharacteristic | undefined;
   #c2: MatterGattCharacteristic | undefined;
   #c3: MatterGattCharacteristic | undefined;
+  #subscribed = false;
   #released = false;
 
   constructor(
@@ -43,7 +46,6 @@ export class WebBluetoothGatt {
       ]);
       this.#c3 = await service.getCharacteristic(MATTER_C3).catch(() => undefined);
       this.#c2.addEventListener('characteristicvaluechanged', this.#indicated);
-      await this.#c2.startNotifications();
       return { mtu: WEB_BLUETOOTH_MTU };
     } catch {
       throw new GattFailure(gatt.connected ? 'browser_failed' : 'out_of_range');
@@ -54,6 +56,10 @@ export class WebBluetoothGatt {
     if (!this.#c1) throw new GattFailure('browser_failed');
     try {
       await this.#c1.writeValueWithResponse(segment as Uint8Array<ArrayBuffer>);
+      if (!this.#subscribed) {
+        this.#subscribed = true;
+        await this.#c2?.startNotifications();
+      }
     } catch {
       throw new GattFailure(this.device.gatt?.connected ? 'browser_failed' : 'disconnected');
     }

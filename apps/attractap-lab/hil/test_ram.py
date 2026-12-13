@@ -21,7 +21,7 @@ import pytest
 from attractap_lab.reader_screen import find
 from attractap_lab.workflow import send_reader_wifi
 
-from conftest import PERIPHERAL, PIN, PROFILE, read_heap, record_heap
+from conftest import PERIPHERAL, PIN, PROFILE, bluetooth_setup_closed, read_heap, record_heap
 from heap_floors import floors
 from test_ble import control, heap_without_ble, run
 from test_nfc_cards import (
@@ -47,6 +47,8 @@ class Workload:
             # An earlier test may have left the BLE stack up: every window starts without it, so the
             # floors mean the same in a run with and without HIL_BLE.
             heap_without_ble(self.console)
+        # A freshly paired reader keeps the Bluetooth setup (about 27 KB) for a few seconds more.
+        bluetooth_setup_closed(self.console)
         self.start = read_heap(self.console, reset=True)
         return self
 

@@ -16,6 +16,7 @@ import { MaintenanceRequestService } from './maintenance-request.service';
 import { MaintenanceRequestController } from './maintenance-request.controller';
 import { MaintenanceRequestNotificationListener } from './maintenance-request-notification.listener';
 import { MaintenancePersistenceModule } from '../../database/adapters/resources/maintenance-persistence.module';
+import { UnitOfWorkModule } from '../../database/adapters/unit-of-work.module';
 import { NotificationsModule } from '../../notifications/notifications.module';
 import { LicenseModule } from '../../license/license.module';
 import { RbacModule } from '../../users-and-auth/rbac/rbac.module';
@@ -26,6 +27,7 @@ import { ResourceListVisibilityModule } from '../visibility/resource-list-visibi
   imports: [
     ResourceListVisibilityModule,
     MaintenancePersistenceModule,
+    UnitOfWorkModule,
     ResourceOperatingAttributionModule,
     NotificationsModule,
     LicenseModule,

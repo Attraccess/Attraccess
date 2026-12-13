@@ -22,7 +22,8 @@ technischen Vertrag für Plugin-Entwickler finden Sie unter
 - **Status auf dem Sperrbildschirm:** Der Bildschirm einer Ressource, an der niemand angemeldet ist, zeigt
   denselben öffentlichen Status wie die Liste, zum Beispiel „Reserviert bis 16:00“, anstelle von „Verfügbar“. „In
   Benutzung“, Wartung und die anderen Reader-Status haben Vorrang und blenden ihn aus. Er zeigt nie einen Namen,
-  und was eine angemeldete Person gesehen hat, ist nach dem Abmelden sofort weg.
+  und was eine angemeldete Person gesehen hat, ist nach dem Abmelden sofort weg. Während einer Wartung zeigt er
+  auch [den Grund und das voraussichtliche Ende](attractap/using-the-reader.md#sehen-warum-eine-maschine-gewartet-wird).
 - **Die Uhrzeit:** Eine Uhr in der Fußleiste, zwischen Gerätename und Firmware-Version, zeigt auf jedem Bildschirm
   die aktuelle Zeit als HH:MM, außer auf Bildschirmen, die schon die große Uhr zeigen (Sperrbildschirm und die
   Liste ohne Anmeldung). Die Sitzungszusammenfassung nach einem Stopp zeigt keine Fußleiste und damit keine Uhr,
@@ -74,7 +75,7 @@ keine Zeit.
 
 | Reader                             | Hinweise auf dem Bildschirm | Schaltflächen und Bildschirme | Uhr in der Fußleiste und Status auf dem Sperrbildschirm | Bestätigung vor dem Start                 | Abgelehnter Start             | Frage nach dem Stopp   |
 | ---------------------------------- | --------------------------- | ----------------------------- | ------------------------------------------------------- | ----------------------------------------- | ----------------------------- | ---------------------- |
-| Attractap Touch, aktuelle Firmware | ja                          | ja, ab 2.20.0                 | ja                                                      | auf dem Bildschirm                        | Begründung auf dem Bildschirm | ja                     |
+| Attractap Touch, aktuelle Firmware | ja                          | ja, ab 2.21.0                 | ja                                                      | auf dem Bildschirm                        | Begründung auf dem Bildschirm | ja                     |
 | Attractap Lite (nur LEDs)          | nein                        | nein                          | nein                                                    | zweites Auflegen der Karte, falls erlaubt | rotes Blinken                 | nein (Standardantwort) |
 | Attractap Touch, ältere Firmware   | nein                        | nein                          | nein                                                    | nein (siehe unten)                        | allgemeiner Fehler            | nein (Standardantwort) |
 

@@ -65,6 +65,8 @@ export default defineConfig(({ command }) => {
       port: configuredPort('VITE_PREVIEW_PORT', 4300),
       host: '0.0.0.0',
     },
+    // Imported on first use by the QR scanner; unlisted, the dev server would reload the page when it finds it.
+    optimizeDeps: { include: ['zxing-wasm/reader'] },
     plugins: [
       tailwindcss(),
       react(),

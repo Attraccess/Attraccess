@@ -40,6 +40,7 @@ public:
         FirmwareI18n::Text detail;  // Billing: the amount. Generic: the error code
         FirmwareI18n::Text buttonLabel;
         bool button = true;
+        int32_t messageLines = 1; // Success only: the other kinds have room for three
         uint32_t autoReturnMs = 0; // 0: only the button leaves
         // Called when the screen is done; set by Display to return to the origin.
         std::function<void()> onDismiss;

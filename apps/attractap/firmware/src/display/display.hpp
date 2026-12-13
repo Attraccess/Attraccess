@@ -36,6 +36,11 @@
 #include "screens/forms/formsScreen.hpp"
 #include "screens/projectSelect/projectSelectScreen.hpp"
 #include "screens/projectChange/projectChangeModeScreen.hpp"
+#include "screens/maintenance/maintenanceStartScreen.hpp"
+#include "screens/manage/manageListScreen.hpp"
+#include "screens/manage/manageQuestionScreen.hpp"
+#include "screens/manage/manageScreen.hpp"
+#include "screens/manage/manageTextScreen.hpp"
 #include "screens/duration/durationInputScreen.hpp"
 #include "screens/extend/extendSessionScreen.hpp"
 #include "screens/pluginScreen/pluginScreen.hpp"
@@ -90,6 +95,11 @@ public:
     static FormsScreen formsScreen;
     static ProjectSelectScreen projectSelectScreen;
     static ProjectChangeModeScreen projectChangeModeScreen;
+    static ManageScreen manageScreen;
+    static ManageListScreen manageListScreen;
+    static ManageTextScreen manageTextScreen;
+    static ManageQuestionScreen manageQuestionScreen;
+    static MaintenanceStartScreen maintenanceStartScreen;
     static DurationInputScreen durationInputScreen;
     static ExtendSessionScreen extendSessionScreen;
     static PluginScreen pluginScreen; // described by a plugin (ATT-1572)

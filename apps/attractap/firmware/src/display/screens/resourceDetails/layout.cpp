@@ -128,14 +128,18 @@ void ResourceDetailsScreen::createResourceHeader()
    lv_obj_remove_flag(resouceDetails, LV_OBJ_FLAG_CLICKABLE);
    lv_obj_remove_flag(resouceDetails, LV_OBJ_FLAG_SCROLLABLE);
 
-   this->resourceName = lv_label_create(resouceDetails);
-   lv_obj_set_width(this->resourceName, lv_pct(100));
+   lv_obj_t *nameRow = this->createNameRow(resouceDetails);
+   this->resourceName = lv_label_create(nameRow);
+   lv_obj_set_width(this->resourceName, 0);
+   lv_obj_set_flex_grow(this->resourceName, 1);
    lv_label_set_long_mode(this->resourceName, LV_LABEL_LONG_SCROLL);
    lv_obj_set_height(this->resourceName, LV_SIZE_CONTENT);
    lv_obj_set_align(this->resourceName, LV_ALIGN_CENTER);
    lv_obj_remove_flag(this->resourceName, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_set_style_text_font(this->resourceName, &attractap_font_montserrat_latin1_36, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_color(this->resourceName, DisplayTheme::text(), LV_PART_MAIN | LV_STATE_DEFAULT);
+
+   this->createManageButton(nameRow);
 
    this->resourceDescription = lv_label_create(resouceDetails);
    lv_obj_set_height(this->resourceDescription, 28);
@@ -271,6 +275,7 @@ void ResourceDetailsScreen::createSessionControls()
 
 void ResourceDetailsScreen::createSessionDetails()
 {
+   this->createStatusCards();
    this->sessionDetailsContainer = lv_obj_create(this->body);
    lv_obj_remove_style_all(this->sessionDetailsContainer);
    lv_obj_set_width(this->sessionDetailsContainer, lv_pct(100));

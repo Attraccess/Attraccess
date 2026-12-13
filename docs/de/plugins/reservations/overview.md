@@ -43,7 +43,7 @@ Ressource aktiviert. Bei Ressourcen ohne aktivierte Reservierungen ändert sich 
 - Ein Bereich **Reservierungen** in den Ressourceneinstellungen und in den Systemeinstellungen (Zeitzone) für
   Administratoren.
 - Attractap-Reader mit Bildschirm, die Buchungshinweise zeigen und Rückfragen stellen (siehe
-  [Reader-Anzeige](attractap/reader-ui.md)). An einem Attractap Touch ab Firmware 2.20.0 können Mitglieder dort auch
+  [Reader-Anzeige](attractap/reader-ui.md)). An einem Attractap Touch ab Firmware 2.21.0 können Mitglieder dort auch
   [buchen, ändern und stornieren](attractap/using-the-reader.md#eine-maschine-reservieren).
 - **Kalender-Feeds (iCal)** auf der Kontoseite des Benutzers, dazu Benachrichtigungen und Links in E-Mails.
 

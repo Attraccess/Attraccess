@@ -8,7 +8,7 @@
       "label": "Reason",
       "noReason": "No reason"
     },
-    "markDone": "Mark maintenance as done"
+    "markDone": "Mark as done"
   },
   "maintainers": "Users allowed to perform maintenance"
 }

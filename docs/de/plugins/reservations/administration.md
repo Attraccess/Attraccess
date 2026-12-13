@@ -28,7 +28,7 @@
 | `READER_UI`          | Buchungshinweise, Rückfragen und die Buchungsbildschirme auf den Attractap-Readern.                   |
 
 3. Version 0.3 des Plugins benötigt Attraccess 2.1 oder neuer. Ein älterer Server lehnt die Installation über npm
-   oder den Marktplatz ab, prüft eine hochgeladene ZIP-Datei aber nicht. Aktualisieren Sie deshalb zuerst den Server. Zum Buchen am Reader braucht ein Attractap Touch außerdem Firmware 2.20.0 oder
+   oder den Marktplatz ab, prüft eine hochgeladene ZIP-Datei aber nicht. Aktualisieren Sie deshalb zuerst den Server. Zum Buchen am Reader braucht ein Attractap Touch außerdem Firmware 2.21.0 oder
    neuer.
 
 E-Mail-Hinweise benötigen eine funktionierende [SMTP-Konfiguration](setup/smtp-email.md). Ohne sie funktionieren

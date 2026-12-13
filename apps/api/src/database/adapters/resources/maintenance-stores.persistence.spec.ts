@@ -280,6 +280,31 @@ describe('maintenance stores on real PostgreSQL', () => {
       expect(await maintenance.activeResourceIds([resourceId], new Date())).toEqual(new Set([resourceId]));
     });
 
+    it('gives the active maintenances, earliest first: no planned, finished or foreign ones', async () => {
+      const other = await source.getRepository(Resource).save({ name: 'Saw', type: ResourceType.Machine });
+      const add = (reason: string, startTime: string, onResource = resourceId) =>
+        maintenance.createManual({
+          resourceId: onResource,
+          startTime: new Date(startTime),
+          endTime: null,
+          reason,
+          createdByUserId: userId,
+        });
+      await add('late', '2030-01-02T10:00:00Z');
+      await add('early', '2030-01-01T10:00:00Z');
+      await add('planned', '2030-02-01T10:00:00Z');
+      await add('foreign', '2030-01-01T10:00:00Z', other.id);
+      const done = await add('done', '2030-01-01T09:00:00Z');
+      await source
+        .getRepository(ResourceMaintenance)
+        .update({ id: done.id }, { completedAt: new Date('2030-01-01T11:00:00Z') });
+
+      const active = await maintenance.activeOf([resourceId], new Date('2030-01-03T00:00:00Z'));
+      expect(active.map((entry) => entry.reason)).toEqual(['early', 'late']);
+      expect(active[0].createdByUser).toMatchObject({ id: userId });
+      expect(await maintenance.activeOf([], new Date())).toEqual([]);
+    });
+
     it('does not treat an upcoming maintenance as active', async () => {
       await maintenance.createManual({
         resourceId,
@@ -411,6 +436,20 @@ describe('maintenance stores on real PostgreSQL', () => {
   });
 
   describe('maintenance requests', () => {
+    it('counts the open requests of a resource and gives the time of the newest', async () => {
+      const repository = source.getRepository(ResourceMaintenanceRequest);
+      const add = async (createdAt: string, status = MaintenanceRequestStatus.OPEN) => {
+        const { id } = await requests.create(resourceId, userId, 'Noise');
+        await repository.update({ id }, { createdAt: new Date(createdAt), status });
+      };
+      await add('2030-01-02T10:00:00Z');
+      await add('2030-01-01T10:00:00Z');
+      await add('2030-01-03T10:00:00Z', MaintenanceRequestStatus.DISMISSED);
+      expect(await requests.openOf([resourceId, 999])).toEqual(
+        new Map([[resourceId, { count: 2, newestAt: new Date('2030-01-02T10:00:00Z') }]]),
+      );
+    });
+
     it('creates, pages and resolves a request with a resulting maintenance', async () => {
       const created = await requests.create(resourceId, userId, 'Grinding noise');
       expect(created).toMatchObject({ resourceId, reason: 'Grinding noise', status: MaintenanceRequestStatus.OPEN });

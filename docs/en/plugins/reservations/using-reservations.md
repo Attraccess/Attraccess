@@ -191,7 +191,7 @@ name of the current user of a resource may also see who holds a booking on it. E
 
 ### Booking at the reader
 
-On an Attractap Touch with firmware 2.20.0 or newer you can book, change and cancel without a phone or computer: sign in
+On an Attractap Touch with firmware 2.21.0 or newer you can book, change and cancel without a phone or computer: sign in
 with your card, open the resource and tap **Reserve** or one of **Your bookings**. The reader offers the same suggested
 times, marks the same days in the calendar and follows the same rules as the web. The note can only be added on the web,
 and the reader shows only your own bookings, also to managers. [Reserve a machine](attractap/using-the-reader.md#reserve-a-machine)
