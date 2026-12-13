@@ -49,13 +49,18 @@ void ResourceDetailsScreen::updateReportProblemButton()
 }
 
 // On a machine whose stop button shows: beside it, in one row. Otherwise in the help row, which stands directly below
-// the action buttons of a door, or at the end of the details.
+// the action buttons of a door, or at the end of the details, before
+// the texts of plugins.
 void ResourceDetailsScreen::placeReportProblemButton(bool stopShown)
 {
    const bool controlsShown = !lv_obj_has_flag(this->sessionControls, LV_OBJ_FLAG_HIDDEN);
    const bool door = this->resourceCacheValid && this->resourceCache.type == 1;
    lv_obj_t *rowParent = controlsShown && door ? this->sessionControls : this->body;
-   if (lv_obj_get_parent(this->helpRow) != rowParent) lv_obj_set_parent(this->helpRow, rowParent);
+   if (lv_obj_get_parent(this->helpRow) != rowParent) {
+      lv_obj_set_parent(this->helpRow, rowParent);
+      // Back in the details it goes before the texts of plugins, which close them.
+      if (rowParent == this->body && this->uiSlotBody) lv_obj_move_to_index(this->helpRow, lv_obj_get_index(this->uiSlotBody));
+   }
    if (rowParent == this->sessionControls) lv_obj_move_to_index(this->helpRow, lv_obj_get_index(this->doorControls) + 1);
 
    lv_obj_t *parent = controlsShown && !door && stopShown ? this->stopSessionRow : this->helpRow;
