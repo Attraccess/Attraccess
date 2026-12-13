@@ -47,7 +47,6 @@ export interface LiveBillEstimate {
   flatCredits: number;
   minutes: number;
   minuteCredits: number;
-  meterCredits: number;
   /** What the billing factor takes off (negative when it adds); the rounding follows the bill's. */
   discount: number;
   amount: number;
@@ -150,7 +149,6 @@ export function estimateLiveBill({ usage, pricing, elapsedMs, meters }: LiveBill
       flatCredits: pricing.flatCredits,
       minutes,
       minuteCredits: Number(minuteCredits),
-      meterCredits: Number(meterCredits),
       discount,
       amount,
     };

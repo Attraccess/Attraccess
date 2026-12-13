@@ -1,5 +1,6 @@
 import { ResourceFlowNodeType, ResourceType } from '@attraccess/application-models';
 import { Injectable } from '@nestjs/common';
+import { additionalItemOf } from '../../../../billing/additional-item';
 import { BillingService } from '../../../../billing/charges/billing.service';
 import { ResourceFlowsService } from '../../../../resources/flows/resource-flows.service';
 import { MeterPrices } from '../../../../resources/metering/meter-prices';
@@ -48,7 +49,7 @@ export interface ReaderPriceTable {
   omitted?: number;
 }
 
-/** Together with the name limit this keeps a price table well below the reader's 4096 byte buffer. */
+/** Together with the name limit this keeps a price table below 4096 bytes, what the reader reads at once. */
 export const MAX_READER_PRICE_ROWS = 20;
 
 const billingFactor = (factor: number | null | undefined) => (factor == null || factor === 100 ? {} : { factor });
@@ -101,10 +102,10 @@ export class ReaderPricesService {
     return new Map(
       [...nodes].map(([resourceId, items]) => [
         resourceId,
-        items.map(({ data }) => ({
-          name: String(data.name ?? ''),
-          credits: Math.round(Number(data.unitPrice ?? 0) * Number(data.quantity ?? 1)) || 0,
-        })),
+        items.map((node) => {
+          const { name, unitPrice, quantity } = additionalItemOf(node);
+          return { name, credits: unitPrice * quantity };
+        }),
       ]),
     );
   }

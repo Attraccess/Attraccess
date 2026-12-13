@@ -40,7 +40,6 @@ describe('estimateLiveBill', () => {
       flatCredits: 100,
       minutes: 21,
       minuteCredits: 525,
-      meterCredits: 84,
       discount: 0,
       amount: 709,
     });

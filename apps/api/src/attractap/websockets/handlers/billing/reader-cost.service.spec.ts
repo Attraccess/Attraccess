@@ -135,7 +135,7 @@ describe('ReaderCostService', () => {
     expect(cost?.rows).toHaveLength(10);
   });
 
-  it('keeps the largest cost well below the 4096 byte buffer of the reader', async () => {
+  it('keeps the largest cost below 2500 bytes', async () => {
     const largest = { latestValue: '999999999.123456789', creditsPerUnit: 999_999_999, chargeCredits: 999_999_999 };
     const live = Array.from({ length: 30 }, (_, index) => ({
       ...meter({ ...largest, meterName: `Zähler ${index} ${'ä'.repeat(80)}`, shared: true, provisional: true }),

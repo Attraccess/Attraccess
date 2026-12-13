@@ -73,12 +73,12 @@ describe('resource list payload: billing', () => {
     (fixture.service as unknown as { usersService: { findOne: jest.Mock } }).usersService.findOne.mockResolvedValue({
       id: 1,
       username: 'user-1',
-      billingFactor: 12.5,
+      billingFactor: 1000,
     });
 
     const { price } = (await send(capable)).resources[0];
 
-    expect(price).toMatchObject({ meter: true, items: true, factor: 12.5 });
+    expect(price).toMatchObject({ meter: true, items: true, factor: 1000 });
     expect(Buffer.byteLength(JSON.stringify({ price }))).toBeLessThanOrEqual(150);
   });
 });

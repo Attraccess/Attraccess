@@ -56,6 +56,7 @@ import { UpdateResourceBillingConfigurationDto } from './dto/update-resource-bil
 
 import { LiveNotificationsService } from './live-notifications/live-notifications.service';
 
+import { additionalItemOf } from './additional-item';
 import { SumUpService } from './sumup/sumup.service';
 import { ListBillingTransactionsQueryDto } from './dto/list-transactions-query.dto';
 
@@ -136,11 +137,7 @@ export class BillingController {
 
     return {
       configuration: toResourceBillingConfigurationValuesDto(config),
-      additionalItems: additionalItemsFlowNodes.map((node) => ({
-        name: (node.data.name ?? '') as string,
-        unitPrice: (node.data.unitPrice ?? 0) as number,
-        quantity: (node.data.quantity ?? 0) as number,
-      })),
+      additionalItems: additionalItemsFlowNodes.map(additionalItemOf),
       isBillingEnabled: await this.billingService.isBillingEnabled(resourceId),
     };
   }

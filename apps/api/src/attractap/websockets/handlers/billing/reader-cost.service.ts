@@ -48,7 +48,7 @@ interface LiveMeterSession extends LiveBillMeterSession {
   provisional?: boolean;
 }
 
-/** With the name limits these keep the whole usage stats answer below the reader's 4096 byte buffer. */
+/** With the name limits these keep the cost of a usage stats answer below 2500 bytes. */
 export const MAX_READER_COST_METERS = 10;
 const MAX_MISSING_ITEMS = 5;
 
