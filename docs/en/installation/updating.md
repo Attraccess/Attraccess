@@ -122,6 +122,20 @@ Not imported (plugin data and other tables PostgreSQL has no table for): ...
 
 The completion line is followed by one line per table. Before that, `DatabaseStartup` logs `Database: PostgreSQL <url> (schema ...)` with the password removed from the URL.
 
+## License server and telemetry after an upgrade
+
+Versions with the [license server](installation/license-server.md) contact `https://license.attraccess.org` by themselves after the upgrade: the instance registers in the background and sends a daily telemetry report with counts and totals, stored with the instance URL (not anonymous; see [Privacy / GDPR](installation/license-server.md#privacy-gdpr)). Nobody has to do anything for this to start.
+
+To opt out **before** updating, add the variables to your configuration first:
+
+```
+LICENSE_SERVER_ENABLED=false   # no contact at all
+# or only:
+TELEMETRY_ENABLED=false        # license sync stays, no telemetry
+```
+
+Keys you pasted stay **manual** and are never touched.
+
 ## Docker Compose
 
 ```bash

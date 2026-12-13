@@ -45,6 +45,12 @@ The benefits of all valid keys are combined:
 
 A key that becomes invalid or expires grants nothing and is marked in the list; the other keys keep working. Attraccess only refuses to start when keys are stored and none of them is valid. If a change affects which plugins may load, Attraccess restarts automatically (see [License missing](plugins/installing-plugins.md#license-missing)).
 
+**Managed and manual keys.** Each key carries a **Managed** or **Manual** badge. Manual keys are the ones you add here. Managed keys come from the [license server](installation/license-server.md): they appear and disappear by themselves, have no **Remove** action, and do not count against the 20 manual keys.
+
+### License server
+
+Next to the keys, the **License server** card shows the connection (**Registering**, **Connected**, **Connected, checking hourly** or **Unreachable**), the time of the last sync, the instance ID, the version of the key list and the last error, if any. **Sync now** (with the same permission) asks the server immediately. When `LICENSE_SERVER_ENABLED=false`, the card says **Disabled**. The card also says whether the daily telemetry report is sent (`TELEMETRY_ENABLED`) and links to [what is sent and how to opt out](installation/license-server.md). Everything keeps working while the server is unreachable.
+
 ## Machine List Visibility
 
 Under **General**, **Who can see the machine list** controls who sees which machines exist. Changing it requires the **Manage System Settings** (`system.settings.manage`) permission, and every change is recorded in the [audit log](settings/audit-log.md).

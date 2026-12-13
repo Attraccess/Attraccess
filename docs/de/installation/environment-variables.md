@@ -114,6 +114,14 @@ Der balena-Stack enthält einen Dienst `backup`, der Datenbank und Volumes mit r
 | `MAX_FILE_SIZE_BYTES` | `10485760`     | Maximale Dateigröße für Uploads (Standard: 10 MB) |
 | `CACHE_MAX_AGE_DAYS`  | `7`            | Wie lange Bilder im Cache bleiben (Tage)          |
 
+## Lizenzserver und Telemetrie
+
+| Variable                 | Standard                         | Beschreibung                                                                                                                                                                                       |
+| ------------------------ | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `LICENSE_SERVER_ENABLED` | `true`                           | `false` schaltet Registrierung, Lizenzsynchronisierung und Telemetrie ab: Es wird keine Anfrage an den Lizenzserver gestellt. Siehe [Lizenzserver und Telemetrie](installation/license-server.md). |
+| `TELEMETRY_ENABLED`      | `true`                           | `false` sendet keinen täglichen Telemetriebericht; die Lizenzsynchronisierung läuft weiter.                                                                                                        |
+| `LICENSE_SERVER_URL`     | `https://license.attraccess.org` | Adresse des Lizenzservers.                                                                                                                                                                         |
+
 ## Lizenzschlüssel und E-Mail
 
 Lizenzschlüssel und E-Mail-Server (SMTP) sind keine Umgebungsvariablen. Tragen Sie sie im [Einrichtungsassistenten](setup/first-time-setup.md) oder unter **Einstellungen** ein; siehe [E-Mail / SMTP-Konfiguration](setup/smtp-email.md).

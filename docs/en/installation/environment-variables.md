@@ -114,6 +114,14 @@ The balena stack contains a `backup` service that backs up the database and the 
 | `MAX_FILE_SIZE_BYTES` | `10485760`     | Maximum file size for uploads (default: 10 MB) |
 | `CACHE_MAX_AGE_DAYS`  | `7`            | How long images stay in cache (days)           |
 
+## License server and telemetry
+
+| Variable                 | Default                          | Description                                                                                                                                                               |
+| ------------------------ | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `LICENSE_SERVER_ENABLED` | `true`                           | `false` turns off registration, license sync and telemetry: no request is made to the license server. See [License server and telemetry](installation/license-server.md). |
+| `TELEMETRY_ENABLED`      | `true`                           | `false` sends no daily telemetry report; the license sync keeps working.                                                                                                  |
+| `LICENSE_SERVER_URL`     | `https://license.attraccess.org` | Address of the license server.                                                                                                                                            |
+
 ## License key and email
 
 The license key and the email (SMTP) server are not environment variables. Enter them in the [setup wizard](setup/first-time-setup.md) or under **Settings**; see [Email / SMTP Configuration](setup/smtp-email.md).

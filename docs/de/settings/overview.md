@@ -45,6 +45,12 @@ Die Leistungen aller gültigen Schlüssel werden zusammengefasst:
 
 Ein Schlüssel, der ungültig wird oder abläuft, gewährt nichts mehr und ist in der Liste markiert; die anderen Schlüssel gelten weiter. Attraccess startet nur dann nicht, wenn Schlüssel gespeichert sind und keiner davon gültig ist. Wirkt sich eine Änderung darauf aus, welche Plugins geladen werden dürfen, startet Attraccess automatisch neu (siehe [Lizenz fehlt](plugins/installing-plugins.md#lizenz-fehlt)).
 
+**Verwaltete und manuelle Schlüssel.** Jeder Schlüssel trägt ein Abzeichen **Verwaltet** oder **Manuell**. Manuelle Schlüssel fügen Sie hier hinzu. Verwaltete Schlüssel kommen vom [Lizenzserver](installation/license-server.md): Sie erscheinen und verschwinden von selbst, haben keine Aktion **Entfernen** und zählen nicht zu den 20 manuellen Schlüsseln.
+
+### Lizenzserver
+
+Neben den Schlüsseln zeigt die Karte **Lizenzserver** die Verbindung (**Wird registriert**, **Verbunden**, **Verbunden, stündliche Prüfung** oder **Nicht erreichbar**), die Zeit der letzten Synchronisierung, die Instanz-ID, die Version der Schlüsselliste und gegebenenfalls den letzten Fehler. **Jetzt synchronisieren** (mit derselben Berechtigung) fragt den Server sofort. Bei `LICENSE_SERVER_ENABLED=false` steht auf der Karte **Deaktiviert**. Die Karte zeigt außerdem, ob der tägliche Telemetriebericht gesendet wird (`TELEMETRY_ENABLED`), und verlinkt auf [was gesendet wird und wie man es abschaltet](installation/license-server.md). Solange der Server nicht erreichbar ist, funktioniert alles weiter.
+
 ## Sichtbarkeit der Maschinenliste
 
 Unter **Allgemein** legt **Wer die Maschinenliste sehen darf** fest, wer sieht, welche Maschinen es gibt. Zum Ändern ist die Berechtigung **Systemeinstellungen verwalten** (`system.settings.manage`) nötig; jede Änderung wird im [Audit-Log](settings/audit-log.md) protokolliert.

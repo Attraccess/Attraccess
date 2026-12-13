@@ -9,6 +9,7 @@
   - [Docker Compose](installation/docker-compose.md)
   - [Portainer](installation/portainer.md)
   - [Environment Variables](installation/environment-variables.md)
+  - [License server and telemetry](installation/license-server.md)
   - [SSL Setup](installation/ssl-setup.md)
   - [Updating](installation/updating.md)
   - [Backup & Restore](installation/backup-restore.md)

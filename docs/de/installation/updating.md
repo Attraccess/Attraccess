@@ -124,6 +124,20 @@ Not imported (plugin data and other tables PostgreSQL has no table for): ...
 
 Auf die Abschlusszeile folgt eine Zeile je Tabelle. Davor protokolliert `DatabaseStartup` die Zeile `Database: PostgreSQL <url> (schema ...)`, ohne das Passwort in der URL.
 
+## Lizenzserver und Telemetrie nach einem Update
+
+Versionen mit dem [Lizenzserver](installation/license-server.md) nehmen nach dem Update von selbst Kontakt zu `https://license.attraccess.org` auf: Die Instanz registriert sich im Hintergrund und sendet täglich einen Telemetriebericht mit Zahlen und Summen, gespeichert mit der URL der Instanz (nicht anonym; siehe [Datenschutz / DSGVO](installation/license-server.md#datenschutz-dsgvo)). Dafür muss niemand etwas tun.
+
+Um **vor** dem Update zu widersprechen, tragen Sie zuerst die Variablen in Ihre Konfiguration ein:
+
+```
+LICENSE_SERVER_ENABLED=false   # gar kein Kontakt
+# oder nur:
+TELEMETRY_ENABLED=false        # Lizenzsynchronisierung bleibt, keine Telemetrie
+```
+
+Von Hand eingefügte Schlüssel bleiben **manuell** und werden nie angetastet.
+
 ## Docker Compose
 
 ```bash
