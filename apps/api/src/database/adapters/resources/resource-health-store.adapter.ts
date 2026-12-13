@@ -94,7 +94,8 @@ export class TypeOrmResourceHealthStore implements ResourceHealthStore {
     return entity ? toRecord(entity) : null;
   }
 
-  async removeEntry(entryId: number): Promise<void> {
-    await this.repository.delete({ id: entryId });
+  async removeEntry(entryId: number): Promise<boolean> {
+    const { affected } = await this.repository.delete({ id: entryId });
+    return !!affected;
   }
 }

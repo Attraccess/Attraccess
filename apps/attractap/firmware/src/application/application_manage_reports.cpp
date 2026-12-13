@@ -72,6 +72,10 @@ void Application::loadReports(uint32_t page, bool refresh) {
     }
     const uint32_t limit = answer.limit ? answer.limit : 1;
     Display::manageListScreen.showRows(std::move(rows), page, (answer.total + limit - 1) / limit);
+    // A list that came while this page was on its way may know of a report that the page does not have yet.
+    const auto *current = this->selectedResourceBrief();
+    const uint32_t open = current ? current->maintenanceManagement.openReports : 0;
+    if (open != this->manageReportsOpen && open != answer.total) this->loadReports(page, true);
   });
 }
 

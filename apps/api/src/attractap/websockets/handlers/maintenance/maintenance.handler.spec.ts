@@ -23,6 +23,8 @@ import { AttractapMaintenanceHandler, REPEATED_ACTION_WINDOW_MS } from './mainte
 
 const RESOURCE = 5;
 const MANAGER = 7;
+/** A zone that leaves daylight saving time on 1 November 2026. */
+const summerUntilNovember = (at: Date) => (at < new Date('2026-11-01T00:00:00Z') ? 120 : 60);
 
 describe('AttractapMaintenanceHandler', () => {
   let handler: AttractapMaintenanceHandler;
@@ -103,7 +105,7 @@ describe('AttractapMaintenanceHandler', () => {
         { provide: LicenseService, useValue: { verifyLicense } },
         { provide: ResourceListVisibilityService, useValue: { canSee } },
         { provide: SettingsService, useValue: { resolveLanguage: jest.fn(async (locale) => locale) } },
-        { provide: ReaderTimeZoneService, useValue: readerTimeZoneStub() },
+        { provide: ReaderTimeZoneService, useValue: readerTimeZoneStub(summerUntilNovember) },
         { provide: RbacService, useValue: { getEffectivePermissions: jest.fn().mockResolvedValue(new Set()) } },
       ],
     }).compile();
@@ -218,8 +220,13 @@ describe('AttractapMaintenanceHandler', () => {
       const own = { createdByUser: { id: MANAGER }, startTime: new Date() };
       maintenances.getActiveMaintenances.mockResolvedValue([maintenance(own)]);
       expect(await ask('handleStart', { reason: 'Belt' })).toMatchObject({ success: true });
-      // An older one, or one with another reason, is no repetition.
+      // An older one, or one with another reason or duration, is no repetition.
       expect(await ask('handleStart', { reason: 'Other' })).toMatchObject({ error: 'MAINTENANCE_ALREADY_ACTIVE' });
+      const longer = { reason: 'Belt', expectedDurationMinutes: 60 };
+      expect(await ask('handleStart', longer)).toMatchObject({ error: 'MAINTENANCE_ALREADY_ACTIVE' });
+      const endTime = new Date(own.startTime.getTime() + 60 * 60_000);
+      maintenances.getActiveMaintenances.mockResolvedValue([maintenance({ ...own, endTime })]);
+      expect(await ask('handleStart', longer)).toMatchObject({ success: true });
       own.startTime = new Date(Date.now() - REPEATED_ACTION_WINDOW_MS - 1000);
       maintenances.getActiveMaintenances.mockResolvedValue([maintenance(own)]);
       expect(await ask('handleStart', { reason: 'Belt' })).toMatchObject({ error: 'MAINTENANCE_ALREADY_ACTIVE' });
@@ -232,16 +239,33 @@ describe('AttractapMaintenanceHandler', () => {
         expectedDurationMinutes: 60,
         onlyWithoutActiveMaintenance: true,
       });
+      await ask('handleStart', { reportId: 3, reason: 'Dull blade, order a new one' });
+      expect(requests.resolveRequest).toHaveBeenLastCalledWith(
+        RESOURCE,
+        3,
+        MANAGER,
+        'convert',
+        expect.objectContaining({ reason: 'Dull blade, order a new one' }),
+      );
       expect(maintenances.startMaintenanceNow).not.toHaveBeenCalled();
     });
 
     it('says that the report was handled, but not to the person who just converted it', async () => {
       requests.resolveRequest.mockRejectedValue(new MaintenanceRequestAlreadyResolvedError());
-      const converted = { resolvedAt: new Date(), resultingMaintenance: { id: 1 }, resolvedByUser: { id: 99 } };
+      const converted = {
+        resolvedAt: new Date(),
+        resultingMaintenance: maintenance({ reason: 'Blade is dull' }),
+        resolvedByUser: { id: 99 },
+      };
       requests.getRequestById.mockResolvedValue(report(converted));
       expect(await ask('handleStart', { reportId: 3 })).toMatchObject({ error: 'MAINTENANCE_REPORT_RESOLVED' });
       converted.resolvedByUser.id = MANAGER;
       expect(await ask('handleStart', { reportId: 3 })).toMatchObject({ success: true });
+      // What was changed since is not in that maintenance.
+      for (const change of [{ reason: 'Other' }, { expectedDurationMinutes: 60 }]) {
+        const answer = await ask('handleStart', { reportId: 3, ...change });
+        expect(answer).toMatchObject({ error: 'MAINTENANCE_REPORT_RESOLVED' });
+      }
       // The repetition can also meet the maintenance before the report.
       requests.resolveRequest.mockRejectedValue(new MaintenanceAlreadyActiveError());
       expect(await ask('handleStart', { reportId: 3 })).toMatchObject({ success: true });
@@ -289,6 +313,9 @@ describe('AttractapMaintenanceHandler', () => {
       expect(await ask('handleFinish', { maintenanceId: 20 })).toMatchObject({ error: 'MAINTENANCE_ALREADY_FINISHED' });
       done.completedByUser.id = MANAGER;
       expect(await ask('handleFinish', { maintenanceId: 20 })).toMatchObject({ success: true });
+      done.completedAt = new Date(Date.now() - REPEATED_ACTION_WINDOW_MS - 1000);
+      maintenances.getMaintenanceById.mockResolvedValue(maintenance(done));
+      expect(await ask('handleFinish', { maintenanceId: 20 })).toMatchObject({ error: 'MAINTENANCE_ALREADY_FINISHED' });
     });
   });
 
@@ -302,7 +329,7 @@ describe('AttractapMaintenanceHandler', () => {
         id: 3,
         reporter: 'Kim Sommer',
         createdAt: '2026-12-12T11:40:00.000Z',
-        createdAtUtcOffsetMinutes: expect.any(Number),
+        createdAtUtcOffsetMinutes: 60,
       });
       expect(answer.reports[0].text).toHaveLength(80);
     });
@@ -332,6 +359,19 @@ describe('AttractapMaintenanceHandler', () => {
     it('dismisses as the signed-in person and counts what is left', async () => {
       expect(await ask('handleDismissReport', { reportId: 3 })).toMatchObject({ success: true, openReports: 2 });
       expect(requests.resolveRequest).toHaveBeenCalledWith(RESOURCE, 3, MANAGER, 'dismiss');
+    });
+
+    it('answers the repetition of an own dismissal with success, but not of a conversion or an old one', async () => {
+      requests.resolveRequest.mockRejectedValue(new MaintenanceRequestAlreadyResolvedError());
+      const own = { resolvedAt: new Date(), resolvedByUser: { id: MANAGER } };
+      requests.getRequestById.mockResolvedValue(report(own));
+      expect(await ask('handleDismissReport', { reportId: 3 })).toMatchObject({ success: true, openReports: 2 });
+      const error = 'MAINTENANCE_REPORT_RESOLVED';
+      requests.getRequestById.mockResolvedValue(report({ ...own, resultingMaintenance: maintenance() }));
+      expect(await ask('handleDismissReport', { reportId: 3 })).toMatchObject({ error });
+      own.resolvedAt = new Date(Date.now() - REPEATED_ACTION_WINDOW_MS - 1000);
+      requests.getRequestById.mockResolvedValue(report(own));
+      expect(await ask('handleDismissReport', { reportId: 3 })).toMatchObject({ error });
     });
 
     it('says that somebody else handled it, also when the report is gone', async () => {
@@ -394,9 +434,31 @@ describe('AttractapMaintenanceHandler', () => {
           text: 'Extraction: No signal',
           name: 'Extraction',
           reportedAt: '2026-12-12T11:40:00.000Z',
-          reportedAtUtcOffsetMinutes: expect.any(Number),
+          reportedAtUtcOffsetMinutes: 60,
         },
       ]);
+    });
+
+    it('gives the start and the end each the offset of its own day', async () => {
+      const startTime = new Date('2026-10-28T10:00:00Z');
+      const endTime = new Date('2026-11-04T10:00:00Z');
+      maintenances.getActiveMaintenances.mockResolvedValue([maintenance({ startTime, endTime })]);
+      expect((await ask('handleDetails')).maintenances[0]).toMatchObject({
+        startTimeUtcOffsetMinutes: 120,
+        endTimeUtcOffsetMinutes: 60,
+      });
+    });
+
+    it('refuses without a signed-in card, for a foreign resource and for a disabled person', async () => {
+      maintenances.getActiveMaintenances.mockResolvedValue([maintenance()]);
+      health.listForResource.mockResolvedValue([fault(1)]);
+      // Nothing but the refusal is in the answer.
+      const refusal = (error: string) => ({ requestId: 8, error });
+      expect(await ask('handleDetails', { resourceId: 6 })).toEqual(refusal('RESOURCE_NOT_ASSOCIATED_WITH_READER'));
+      user.isDisabled = true;
+      expect(await ask('handleDetails')).toEqual(refusal('USER_NOT_FOUND'));
+      socket.state.verifiedUserId = null;
+      expect(await ask('handleDetails')).toEqual(refusal('USER_NOT_AUTHENTICATED'));
     });
   });
 

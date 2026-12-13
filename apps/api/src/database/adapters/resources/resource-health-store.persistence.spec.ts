@@ -42,6 +42,10 @@ describe('TypeOrmResourceHealthStore on real PostgreSQL', () => {
       status: ResourceHealthStatus.UNHEALTHY,
     });
 
+    expect((await store.upsertReport(report('ir', ResourceHealthStatus.UNHEALTHY, 'cold'))).previousReason).toBe(
+      'gone',
+    );
+
     await store.upsertReport(report('', ResourceHealthStatus.HEALTHY));
     expect((await store.listForResource(resourceId)).map((entry) => entry.identifier)).toEqual(['', 'ir']);
     expect(Object.keys(second.record).sort()).toEqual(
@@ -67,7 +71,8 @@ describe('TypeOrmResourceHealthStore on real PostgreSQL', () => {
     expect(await store.resourceExists(resourceId)).toBe(true);
     expect(await store.resourceExists(999)).toBe(false);
 
-    await store.removeEntry(record.id);
+    expect(await store.removeEntry(record.id)).toBe(true);
+    expect(await store.removeEntry(record.id)).toBe(false);
     expect(await store.listForResource(resourceId)).toEqual([]);
   });
 

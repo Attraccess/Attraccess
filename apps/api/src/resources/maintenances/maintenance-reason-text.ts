@@ -39,5 +39,8 @@ export function readableMaintenanceReason(reason: string, language: ReasonLangua
   const key = parsed?.i18nKey;
   if (typeof key !== 'string' || !Object.hasOwn(texts, key)) return reason;
   const details = (parsed?.details ?? {}) as Record<string, unknown>;
-  return texts[key].replace(/\{\{(\w+)\}\}/g, (_match, name: string) => String(details[name] ?? '')).trim();
+  // Anybody can type such a text, and turning an object into text may throw.
+  const valueOf = (name: string) =>
+    typeof details[name] === 'string' || typeof details[name] === 'number' ? String(details[name]) : '';
+  return texts[key].replace(/\{\{(\w+)\}\}/g, (_match, name: string) => valueOf(name)).trim();
 }

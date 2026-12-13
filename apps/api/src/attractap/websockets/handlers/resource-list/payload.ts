@@ -224,15 +224,17 @@ export async function sendResourceListToSockets(
       permissions,
     );
     const maintenanceLicensed = await (maintenanceLicense ??= isMaintenanceLicensed(context.licenseService));
-    // Like the web: only who may see the machine may report a problem with it.
-    const visibleIds = maintenanceLicensed
-      ? new Set(
-          await context.listVisibility.filterVisible({ id: userId, effectivePermissions: permissions }, resourceIds),
-        )
-      : new Set<number>();
-    const managedVisibleIds = showsMaintenance
-      ? resourceIds.filter((id) => maintenanceManagedResourceIds.has(id) && visibleIds.has(id))
-      : [];
+    // Like the web: only who may see the machine may report a problem with it or manage its maintenance.
+    const visibleIds =
+      maintenanceLicensed || showsMaintenance
+        ? new Set(
+            await context.listVisibility.filterVisible({ id: userId, effectivePermissions: permissions }, resourceIds),
+          )
+        : new Set<number>();
+    const managedVisibleIds =
+      showsMaintenance && maintenanceLicensed
+        ? resourceIds.filter((id) => maintenanceManagedResourceIds.has(id) && visibleIds.has(id))
+        : [];
     const openReports = managedVisibleIds.length
       ? await context.maintenanceRequestService.getOpenRequests(managedVisibleIds)
       : new Map();
@@ -261,7 +263,7 @@ export async function sendResourceListToSockets(
           : undefined;
         // The web's "Report a problem" rule: licensed, the machine visible, and not somebody who manages the
         // maintenance anyway.
-        const canRequestMaintenance = visibleIds.has(resource.id) && !canManageMaintenance;
+        const canRequestMaintenance = maintenanceLicensed && visibleIds.has(resource.id) && !canManageMaintenance;
         return {
           ...base,
           ...(offersProjectSwitch && own && resource.type === ResourceType.Machine
@@ -278,13 +280,9 @@ export async function sendResourceListToSockets(
           hasIntroduction,
           canManageMaintenance,
           canRequestMaintenance,
-          ...(showsMaintenance && canManageMaintenance
+          ...(showsMaintenance && canManageMaintenance && visibleIds.has(resource.id)
             ? {
-                maintenanceManagement: listedManagement(
-                  visibleIds.has(resource.id),
-                  openReports.get(resource.id),
-                  new Date(),
-                ),
+                maintenanceManagement: listedManagement(maintenanceLicensed, openReports.get(resource.id), new Date()),
               }
             : {}),
           // Ask "Is the machine OK?" before the card holder ends their own session.

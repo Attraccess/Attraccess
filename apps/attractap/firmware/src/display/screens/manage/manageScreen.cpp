@@ -82,7 +82,7 @@ void ManageScreen::setTiles(std::vector<ManageTile> next)
 
 void ManageScreen::build()
 {
-    // More tiles than fit scroll; the six of today do not need it.
+    // More tiles than fit scroll; six do not need it.
     lv_obj_t *grid = lv_obj_create(content);
     lv_obj_remove_style_all(grid);
     lv_obj_set_size(grid, lv_pct(100), 0);

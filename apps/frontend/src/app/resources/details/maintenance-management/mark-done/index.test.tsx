@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -7,28 +7,25 @@ import { useTranslationState } from '@attraccess/plugins-frontend-ui';
 import { ApiError } from '@attraccess/react-query-client';
 import { MarkDoneModal } from './index';
 
-const { finish, info, state } = vi.hoisted(() => ({
+const { finish, info, error, licenseRefusal } = vi.hoisted(() => ({
   finish: vi.fn(),
   info: vi.fn(),
-  state: { error: null as Error | null, onSuccess: () => undefined as void, onError: (_: Error) => undefined as void },
+  error: vi.fn(),
+  licenseRefusal: vi.fn(),
 }));
-vi.mock('../../../../../components/toastProvider', () => ({ useToastMessage: () => ({ info }) }));
+vi.mock('../../../../../components/toastProvider', () => ({
+  useToastMessage: () => ({ info, error, licenseRefusal }),
+}));
 vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
   ApiError: (await importOriginal<typeof import('@attraccess/react-query-client')>()).ApiError,
-  useFinishMaintenance: (_: unknown, options: { onSuccess: () => void; onError: (error: Error) => void }) => {
-    state.onSuccess = options.onSuccess;
-    state.onError = options.onError;
-    return { mutate: finish, isPending: false, error: state.error, reset: vi.fn() };
-  },
+  useFinishMaintenance: () => ({ mutateAsync: finish }),
   useFindMaintenancesKey: 'maintenances',
 }));
 
 beforeEach(() => useTranslationState.setState({ language: 'en' }));
 afterEach(() => {
   cleanup();
-  finish.mockReset();
-  info.mockReset();
-  state.error = null;
+  vi.resetAllMocks();
 });
 
 async function openDialog() {
@@ -46,12 +43,13 @@ async function openDialog() {
 }
 
 it('asks once, without a notes field, and closes when the maintenance is finished', async () => {
-  finish.mockImplementation(() => state.onSuccess());
+  finish.mockResolvedValue(undefined);
   const user = await openDialog();
   expect(screen.queryByRole('textbox')).toBeNull();
   await user.click(screen.getByRole('button', { name: 'Mark as done' }));
   expect(finish).toHaveBeenCalledExactlyOnceWith({ path: { resourceId: 7, maintenanceId: 3 } });
-  expect(screen.queryByRole('alertdialog')).toBeNull();
+  await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+  expect(error).not.toHaveBeenCalled();
 });
 
 it('does nothing when cancelled', async () => {
@@ -70,10 +68,10 @@ const refusal = (status: number, message: string) =>
   );
 
 it('closes and says so when somebody else finished the maintenance first', async () => {
-  finish.mockImplementation(() => state.onError(refusal(400, 'Maintenance is already finished')));
+  finish.mockRejectedValue(refusal(400, 'Maintenance is already finished'));
   const user = await openDialog();
   await user.click(screen.getByRole('button', { name: 'Mark as done' }));
-  expect(screen.queryByRole('alertdialog')).toBeNull();
+  await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
   expect(info).toHaveBeenCalledExactlyOnceWith({
     title: 'Already finished',
     description: 'Somebody else finished the maintenance.',
@@ -83,11 +81,25 @@ it('closes and says so when somebody else finished the maintenance first', async
 it.each([
   ['the server cannot be reached', new TypeError('Failed to fetch'), /server cannot be reached/],
   ['the server fails', refusal(500, 'Internal server error'), /could not be finished/],
-])('stays open and explains it when %s', async (_case, error, text) => {
-  finish.mockImplementation(() => state.onError(error));
-  state.error = error;
+])('stays open and explains it when %s', async (_case, failure, text) => {
+  finish.mockRejectedValue(failure);
   const user = await openDialog();
   await user.click(screen.getByRole('button', { name: 'Mark as done' }));
-  expect(screen.getByText(text)).toBeVisible();
+  await waitFor(() =>
+    expect(error).toHaveBeenCalledExactlyOnceWith({
+      title: 'Maintenance not finished',
+      description: expect.stringMatching(text),
+    }),
+  );
+  expect(screen.getByRole('alertdialog')).toBeVisible();
   expect(info).not.toHaveBeenCalled();
+});
+
+it('leaves the explanation of a missing license module to its own message', async () => {
+  licenseRefusal.mockReturnValue(true);
+  finish.mockRejectedValue(refusal(403, 'License module missing'));
+  const user = await openDialog();
+  await user.click(screen.getByRole('button', { name: 'Mark as done' }));
+  await waitFor(() => expect(licenseRefusal).toHaveBeenCalledOnce());
+  expect(error).not.toHaveBeenCalled();
 });

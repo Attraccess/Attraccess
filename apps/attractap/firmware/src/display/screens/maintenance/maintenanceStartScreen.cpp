@@ -45,6 +45,7 @@ namespace
 void MaintenanceStartScreen::configure(Config next)
 {
     config = std::move(next);
+    openedWith = config.reason;
     changed = false;
     duration = 0;
     if (screen) build();
@@ -54,7 +55,7 @@ void MaintenanceStartScreen::setReason(std::string reason)
 {
     if (reason == config.reason) return;
     config.reason = std::move(reason);
-    changed = true;
+    changed = config.reason != openedWith;
     refresh();
 }
 
@@ -80,7 +81,13 @@ void MaintenanceStartScreen::build()
     lv_obj_t *title = nullptr, *subtitle = nullptr;
     ReaderHeader::createFlowTitle(screen, &title, &subtitle);
     FirmwareI18n::setLabel(title, Message::ManageStartMaintenance);
-    if (config.subtitleHighlighted) lv_obj_set_style_text_color(subtitle, DisplayTheme::warning(), LV_PART_MAIN);
+    if (config.subtitleHighlighted)
+    {
+        lv_obj_set_style_text_color(subtitle, DisplayTheme::warning(), LV_PART_MAIN);
+        // With a longer name it takes two lines: that the session continues must not be cut off.
+        lv_obj_set_height(subtitle, LV_SIZE_CONTENT);
+        lv_obj_set_style_max_height(subtitle, 2 * lv_font_get_line_height(&attractap_font_montserrat_latin1_16), LV_PART_MAIN);
+    }
     FirmwareI18n::setLabel(subtitle, config.subtitle);
 
     createSectionLabel(screen, Message::MaintenanceReasonOptional);
@@ -171,7 +178,7 @@ void MaintenanceStartScreen::pickReason(size_t index)
 {
     // A second tap takes the pick away again.
     const std::string picked = pickText(index);
-    setReason(config.reason == picked ? std::string() : picked);
+    setReason(config.reason == picked ? openedWith : picked);
 }
 
 void MaintenanceStartScreen::refresh()

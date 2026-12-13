@@ -1,4 +1,4 @@
-import { Accordion, Skeleton } from '@heroui/react';
+import { Accordion } from '@heroui/react';
 import { Button, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { PlusIcon, CalendarClockIcon } from 'lucide-react';
 import {
@@ -18,13 +18,12 @@ import en from './en.json';
 interface Props {
   resourceId: number;
   schedules: ResourceMaintenanceSchedule[];
-  isLoading: boolean;
   onCreate: () => void;
   onEdit: (id: number) => void;
 }
 
 export function SchedulesTab(props: Props) {
-  const { resourceId, schedules, isLoading, onCreate, onEdit } = props;
+  const { resourceId, schedules, onCreate, onEdit } = props;
   const { t } = useTranslations({ de, en });
   const queryClient = useQueryClient();
   const toast = useToastMessage();
@@ -49,16 +48,6 @@ export function SchedulesTab(props: Props) {
   });
 
   const renderBody = () => {
-    if (isLoading) {
-      return (
-        <div className="flex flex-col gap-2">
-          <Skeleton className="h-12 rounded-md" />
-          <Skeleton className="h-12 rounded-md" />
-          <Skeleton className="h-12 rounded-md" />
-        </div>
-      );
-    }
-
     if (schedules.length === 0) {
       return (
         <div className="flex flex-col items-center justify-center py-8 gap-4 text-center">

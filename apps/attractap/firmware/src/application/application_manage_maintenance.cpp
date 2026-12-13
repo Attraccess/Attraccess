@@ -101,7 +101,7 @@ void Application::openMaintenanceStartText() {
       this->selectedResourceName(), Message::ApplyText,
       [initial, back](const std::string &reason) {
         // Unchanged: a report longer than the editor keeps its full text.
-        if (reason != initial) Display::maintenanceStartScreen.setReason(reason);
+        if (reason != MaintenanceReasonScreen::trimmed(initial)) Display::maintenanceStartScreen.setReason(reason);
         back();
       },
       back, initial};
@@ -171,13 +171,22 @@ void Application::pickMaintenanceToFinish() {
   Display::manageListScreen.configure(std::move(config));
   std::vector<ManageListScreen::Row> rows;
   for (const auto &entry : maintenances) {
+    // One line; the question shows more of it.
+    std::string line = firstCharacters(entry.reason, 80);
+    for (char &c : line)
+      if (c == '\n' || c == '\r') c = ' ';
     const Text start = MaintenanceText::timeOrDate(entry.start);
-    rows.push_back({reasonText(entry.reason),
+    rows.push_back({reasonText(line),
                     !entry.end.known() ? Text::format(Message::MaintenanceSinceEndOpen, {start})
                     : MaintenanceText::isOverdue(entry.overdue, entry.end)
                         ? Text::format(Message::MaintenanceSinceOverdue, {start})
                         : Text::format(Message::MaintenanceSinceUntil, {start, MaintenanceText::timeOrDate(entry.end)}),
-                    [this, entry] { this->askToFinishMaintenance(entry); }});
+                    [this, id = entry.id] {
+                      for (const auto &active : this->manageDetails.maintenances)
+                        if (active.id == id) return this->askToFinishMaintenance(active);
+                      // Finished elsewhere meanwhile: the choice between the others.
+                      this->openMaintenanceFinish();
+                    }});
   }
   Display::manageListScreen.showRows(std::move(rows));
   if (!Display::isActive(&Display::manageListScreen)) Display::transitionToScreen(&Display::manageListScreen);

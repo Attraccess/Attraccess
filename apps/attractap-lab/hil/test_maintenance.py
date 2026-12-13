@@ -42,16 +42,20 @@ def manager(api, admin, reader, resource, laser, emulator, hooks):
     def clean():
         api.sql("UPDATE resource_maintenance SET \"completedAt\" = now() WHERE \"resourceId\" = ? AND \"completedAt\" IS NULL",
                 laser["id"])
+        api.sql('DELETE FROM resource_maintenance_request WHERE "resourceId" = ? AND status = \'open\'', laser["id"])
         api.sql('DELETE FROM resource_health_state WHERE "resourceId" = ?', laser["id"])
 
     clean()
     make_factory(api, emulator, PROFILE)
     enroll_card(api, admin, reader, emulator, hooks, me["id"], PROFILE)
     yield me
-    if signed_in(hooks):
-        sign_out(hooks)
-    clean()
-    make_factory(api, emulator, PROFILE)
+    # A reader that does not answer must not leave its machine in maintenance for the next test.
+    try:
+        if signed_in(hooks):
+            sign_out(hooks)
+    finally:
+        clean()
+        make_factory(api, emulator, PROFILE)
 
 
 def maintenances(api, machine):

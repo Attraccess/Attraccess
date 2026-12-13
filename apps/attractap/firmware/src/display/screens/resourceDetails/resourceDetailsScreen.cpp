@@ -86,7 +86,7 @@ void ResourceDetailsScreen::loop()
    this->updateSessionTimeoutIndicator();
    this->updateAutoEnd();
    this->sessionsElsewhere.update();
-   this->updateStatusCards(); // a maintenance becomes overdue
+   this->tickStatusCards();
 }
 lv_obj_t *ResourceDetailsScreen::getScreen()
 {

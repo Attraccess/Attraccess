@@ -129,7 +129,7 @@ Ein Server, der das unterstützt, meldet `capabilities.maintenance: true` in `RE
 | `DISMISS_MAINTENANCE_REPORT` | `reportId`                                         | `openReports`                                                                                                                      |
 | `CLEAR_RESOURCE_FAULT`       | `faultId`                                          | wie `FINISH_MAINTENANCE`                                                                                                           |
 
-Fehlercodes: `MAINTENANCE_NOT_LICENSED`, `MAINTENANCE_NOT_ALLOWED`, `RESOURCE_NOT_FOUND`, `MAINTENANCE_ALREADY_ACTIVE`, `MAINTENANCE_ALREADY_FINISHED`, `MAINTENANCE_REPORT_RESOLVED`, `FAULT_NOT_FOUND`, `INVALID_REASON`, `INVALID_PARAMS`, `REQUEST_FAILED` und die Codes der anderen Leseraktionen. Wer die eigene Aktion innerhalb von zwei Minuten wiederholt, weil die Antwort verloren ging, erhält `success: true`; nichts geschieht doppelt. Nur ein wiederholtes `CLEAR_RESOURCE_FAULT` erhält `FAULT_NOT_FOUND`: Die Störung ist dann schon entfernt.
+Fehlercodes: `MAINTENANCE_NOT_LICENSED`, `MAINTENANCE_NOT_ALLOWED`, `RESOURCE_NOT_FOUND`, `MAINTENANCE_ALREADY_ACTIVE`, `MAINTENANCE_ALREADY_FINISHED`, `MAINTENANCE_REPORT_RESOLVED`, `FAULT_NOT_FOUND`, `INVALID_REASON`, `INVALID_PARAMS`, `REQUEST_FAILED` und die Codes der anderen Leseraktionen. Wer die eigene Aktion innerhalb von zwei Minuten wiederholt, weil die Antwort verloren ging, erhält `success: true`; nichts geschieht doppelt (ein Start gilt nur mit demselben Grund und derselben Dauer als Wiederholung). Nur ein wiederholtes `CLEAR_RESOURCE_FAULT` erhält `FAULT_NOT_FOUND`: Die Störung ist dann schon entfernt.
 
 ## Sitzungsdauer und Verlängerung
 

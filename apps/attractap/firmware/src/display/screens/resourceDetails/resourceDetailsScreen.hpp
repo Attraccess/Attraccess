@@ -106,11 +106,13 @@ private:
     uint32_t manageCount = 0;
     void createStatusCards(); // resourceDetailsCards.cpp
     void updateStatusCards();
+    void tickStatusCards();
     void createFaultCard(const std::string &text, bool titled, uint32_t faultId);
     bool showsMaintenanceCard() const;
     bool showsFaultCards() const;
     lv_obj_t *statusCards = nullptr;
     std::string statusCardsShown;
+    uint32_t statusCardsCheckedAt = 0;
     uint32_t faultsResourceId = 0;
     std::vector<API::ResourceFault> faults;
     void createSessionDetails();

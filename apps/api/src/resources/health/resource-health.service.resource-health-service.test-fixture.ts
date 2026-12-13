@@ -39,6 +39,7 @@ function createInMemoryHealthStore(
     removeEntry: async (entryId) => {
       const index = records.findIndex((r) => r.id === entryId);
       if (index >= 0) records.splice(index, 1);
+      return index >= 0;
     },
   };
 }
