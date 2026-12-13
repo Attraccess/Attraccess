@@ -219,6 +219,7 @@ const licenseKeyFields: Record<string, Check> = {
 // A key the license server added or removed: the license's id and the key's fingerprint, never the key.
 const managedLicenseKeyFields: Record<string, Check> = {
   ...licenseKeyFields,
+  settingKey: enumeration('app.managedLicenseKeys'),
   licenseId: (v: unknown) => typeof v === 'string' && v.length > 0 && v.length <= 100,
   origin: enumeration('license-server'),
 };

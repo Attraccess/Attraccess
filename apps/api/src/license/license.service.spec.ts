@@ -305,6 +305,8 @@ describe('LicenseService', () => {
         reason: 'Expired',
         payload: { cfg: { modules: {} } },
       });
+      // Another key: the verified states of the first one are reused for a minute.
+      managedStateMock.mockResolvedValue({ instanceId: 'inst', version: 2, keys: [{ lid: 'l', key: 'sso-renewed' }] });
       await expect(service.verifyStoredKeysAtStartup()).rejects.toThrow('LICENSE_ERROR');
     });
   });
@@ -471,6 +473,74 @@ describe('LicenseService', () => {
       expect(logged[0]).toHaveBeenCalledWith(expect.stringContaining(states[3].id));
       const logText = JSON.stringify(logged.flatMap((spy) => spy.mock.calls));
       expect(logText).not.toMatch(/garbage|throws|secret|NON-PROFIT/);
+    });
+  });
+
+  describe('reuse of verified keys', () => {
+    const start = Date.parse('2026-06-01T00:00:00.000Z');
+    /** Like Licenso: refused from the second after `exp`. */
+    const expiringAt = (expMs: number) =>
+      (verifyLicense as jest.Mock).mockImplementation(async () => {
+        const payload = { exp: expMs / 1000, cfg: { modules: { sso: true } } };
+        return payload.exp < Math.floor(Date.now() / 1000)
+          ? { valid: false, reason: 'Expired', payload }
+          : { valid: true, payload };
+      });
+
+    beforeEach(() => {
+      jest.useFakeTimers({ now: start });
+      configServiceGetMock.mockReturnValue(baseAppConfig);
+      settingsServiceGetLicenseKeysMock.mockResolvedValue(['key-a']);
+      settingsServiceGetBackendUrlMock.mockResolvedValue('https://att.example');
+    });
+    afterEach(() => jest.useRealTimers());
+
+    it('verifies the stored keys once while nothing changes', async () => {
+      expiringAt(start + 3600_000);
+      await service.getLicenseData();
+      await service.getLicenseKeyStates();
+      await service.verifyLicense({ modules: ['sso'] });
+      expect(verifyLicense).toHaveBeenCalledTimes(1);
+    });
+
+    it('verifies again after at most a minute', async () => {
+      expiringAt(start + 3600_000);
+      await service.getLicenseData();
+      jest.setSystemTime(start + 59_999);
+      await service.getLicenseData();
+      expect(verifyLicense).toHaveBeenCalledTimes(1);
+      jest.setSystemTime(start + 60_000);
+      await service.getLicenseData();
+      expect(verifyLicense).toHaveBeenCalledTimes(2);
+    });
+
+    it('turns a key invalid the moment it expires, not when the minute is over', async () => {
+      expiringAt(start + 10_000);
+      expect((await service.getLicenseData()).valid).toBe(true);
+      jest.setSystemTime(start + 10_999);
+      expect((await service.getLicenseData()).valid).toBe(true);
+      expect(verifyLicense).toHaveBeenCalledTimes(1);
+      jest.setSystemTime(start + 11_000);
+      await expect(service.getLicenseData()).resolves.toMatchObject({ valid: false, reason: 'Expired' });
+    });
+
+    it('sees a change of the keys, the managed keys or the URL at once', async () => {
+      expiringAt(start + 3600_000);
+      await service.getLicenseData();
+      settingsServiceGetLicenseKeysMock.mockResolvedValue(['key-a', 'key-b']);
+      expect(await service.getLicenseKeyStates()).toHaveLength(2);
+      managedStateMock.mockResolvedValue({ instanceId: 'i', version: 1, keys: [{ lid: 'l', key: 'key-c' }] });
+      expect(await service.getLicenseKeyStates()).toHaveLength(3);
+      settingsServiceGetBackendUrlMock.mockResolvedValue('https://moved.example');
+      await service.getLicenseKeyStates();
+      expect((verifyLicense as jest.Mock).mock.calls.at(-1)).toEqual(['key-c', 'public-key', 'moved.example']);
+      expect(verifyLicense).toHaveBeenCalledTimes(1 + 2 + 3 + 3);
+    });
+
+    it('hands out copies, so a caller cannot change the reused states', async () => {
+      expiringAt(start + 3600_000);
+      (await service.getLicenseKeyStates())[0].valid = false;
+      expect((await service.getLicenseKeyStates())[0].valid).toBe(true);
     });
   });
 });

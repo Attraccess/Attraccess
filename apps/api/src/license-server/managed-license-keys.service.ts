@@ -2,16 +2,18 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { verifyKeyList, type KeyListVerification } from '@attraccess/license-server-protocol';
-import { auditSubjectKeyId } from '../audit/policies/administration';
 import { AUDIT_RECORDER, AuditRecorder, SYSTEM_AUDIT_ACTOR } from '../audit/recorder/audit-event';
 import type { AppConfigType } from '../config/app.config';
-import { licenseKeyId, licenseKeyKind } from '../license/license.service';
+import { licenseKeyAuditEvent } from '../license/license-key-audit';
 import { LICENSE_KEY_CHANGED_EVENT } from '../settings/constants';
 import { SettingsService } from '../settings/settings.service';
 
+export type KeyListRejection = 'bad-signature' | 'wrong-instance' | 'not-newer' | 'invalid';
+
+/** `superseded`: this node stopped syncing while the list was checked, so it stored nothing. */
 export type KeyListOutcome =
   | { applied: true; added: number; removed: number; version: number }
-  | { applied: false; reason: 'bad-signature' | 'wrong-instance' | 'not-newer' | 'invalid' };
+  | { applied: false; reason: KeyListRejection | 'superseded' };
 
 /** Applies the signed key lists of the license server to the managed license keys. Manual keys are never touched. */
 @Injectable()
@@ -26,9 +28,12 @@ export class ManagedLicenseKeysService {
     @Inject(AUDIT_RECORDER) private readonly audit: AuditRecorder,
   ) {}
 
-  /** Lists are applied one after another, so two syncs cannot interleave their reads and writes. */
-  applyKeyList(token: string, instanceId: string): Promise<KeyListOutcome> {
-    const run = this.applying.then(() => this.apply(token, instanceId));
+  /**
+   * Lists are applied one after another, so two syncs cannot interleave their reads and writes. `mayApply` is asked
+   * right before the write: a node that lost the leader lock meanwhile must not store an older list over a newer one.
+   */
+  applyKeyList(token: string, instanceId: string, mayApply: () => boolean = () => true): Promise<KeyListOutcome> {
+    const run = this.applying.then(() => this.apply(token, instanceId, mayApply));
     this.applying = run.catch(() => undefined);
     return run;
   }
@@ -39,7 +44,7 @@ export class ManagedLicenseKeysService {
     return stored?.instanceId === instanceId ? stored.version : 0;
   }
 
-  private async apply(token: string, instanceId: string): Promise<KeyListOutcome> {
+  private async apply(token: string, instanceId: string, mayApply: () => boolean): Promise<KeyListOutcome> {
     const publicKey = this.config.get<AppConfigType>('app')?.LICENSO_PUBLIC_KEY;
     const verified: KeyListVerification = publicKey
       ? verifyKeyList(token, publicKey)
@@ -64,6 +69,7 @@ export class ManagedLicenseKeysService {
     const added = list.keys.filter((entry) => !before.has(entry.key));
     const removed = (stored?.keys ?? []).filter((entry) => !after.has(entry.key));
 
+    if (!mayApply()) return { applied: false, reason: 'superseded' };
     await this.settings.setManagedLicenseKeyState({
       instanceId: list.instanceId,
       version: list.version,
@@ -81,19 +87,11 @@ export class ManagedLicenseKeysService {
 
   private async record(kind: 'added' | 'removed', entry: { lid: string; key: string }): Promise<void> {
     try {
-      await this.audit.record({
-        domain: 'administration',
-        action: `settings.managed_license_key.${kind}`,
-        actor: SYSTEM_AUDIT_ACTOR,
-        subject: { type: 'setting', id: auditSubjectKeyId('app.managedLicenseKeys') },
-        details: {
-          settingKey: 'app.licenseKeys',
+      await this.audit.record(
+        licenseKeyAuditEvent(`settings.managed_license_key.${kind}`, entry.key, SYSTEM_AUDIT_ACTOR, {
           licenseId: entry.lid,
-          licenseKeyId: licenseKeyId(entry.key),
-          licenseKeyKind: licenseKeyKind(entry.key),
-          origin: 'license-server',
-        },
-      });
+        }),
+      );
     } catch (error) {
       // The change is applied; a failed audit write must not undo it or stop the other entries.
       this.logger.error(`Could not audit the managed license key change (${(error as Error)?.name}).`);

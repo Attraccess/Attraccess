@@ -105,7 +105,9 @@ git submodule update --init --checkout apps/license-server
 Rerun the command after pulling a commit that moves a pointer: plain `git
 submodule update` skips them. Before committing, check `git diff --submodule`, so
 that a stale checkout does not move the pointer back. Nx picks up their projects
-like any other. Their own READMEs cover the rest, including commit hooks.
+like any other. Their own READMEs cover the rest, including commit hooks. They
+take their npm dependencies from the root `package.json`, so a root dependency
+that no public project uses may still be needed: check before removing one.
 
 Rules for this repository:
 

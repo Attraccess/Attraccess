@@ -219,7 +219,7 @@ export async function resolveLicenseData(
 }
 
 /** A missing limit, 0 and -1 all mean unlimited. */
-function effectiveLimit(limit: number | undefined): number {
+export function effectiveLimit(limit: number | undefined): number {
   return !limit || limit === -1 ? Infinity : limit;
 }
 
@@ -234,9 +234,29 @@ function expiryOf(seconds: unknown): string | undefined {
   return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
 }
 
+/** How long verified key states are reused at most, so nothing the cache key does not cover can go stale for long. */
+export const LICENSE_STATE_MEMO_MAX_MS = 60_000;
+/** Licenso refuses a key from the second after its `exp`. */
+const EXPIRY_FLIP_MS = 1_000;
+
+/** Until when states verified at `now` stay right: the next expiry among them, capped at {@link LICENSE_STATE_MEMO_MAX_MS}. */
+function memoValidUntil(states: ResolvedLicenseKey[], now: number): number {
+  const flips = states
+    .map((state) => (state.expiresAt ? Date.parse(state.expiresAt) + EXPIRY_FLIP_MS : NaN))
+    .filter((time) => Number.isFinite(time) && time > now);
+  return Math.min(now + LICENSE_STATE_MEMO_MAX_MS, ...flips);
+}
+
 @Injectable()
 export class LicenseService {
   private readonly logger = new Logger(LicenseService.name);
+  /**
+   * The last verification of the stored keys. Every guarded request asks for the license, and each key costs an Ed25519
+   * verification in plain JavaScript; the stored keys rarely change. The cache key covers the keys, the device id and
+   * the public key, so any change to them is seen at once.
+   */
+  private memo: { key: string; states: ResolvedLicenseKey[]; validUntil: number } | null = null;
+
   constructor(
     private readonly configService: ConfigService,
     private readonly settingsService: SettingsService,
@@ -253,7 +273,7 @@ export class LicenseService {
       this.settingsService.getManagedLicenseKeyState(),
     ]);
     const managedKeys = managed?.keys ?? [];
-    const states = await this.resolveKeys([...manual, ...managedKeys.map((entry) => entry.key)]);
+    const states = await this.resolveStoredKeys([...manual, ...managedKeys.map((entry) => entry.key)]);
     return states.map((state, index) =>
       index < manual.length
         ? { ...state, source: 'manual' as const }
@@ -263,17 +283,30 @@ export class LicenseService {
 
   /** What `licenseKeys` would grant if they were stored. */
   public async resolveKeys(licenseKeys: string[]): Promise<ResolvedLicenseKey[]> {
+    return resolveLicenseKeys(licenseKeys, () => this.settingsService.getUrl(), this.publicKey(), this.logger);
+  }
+
+  /** {@link resolveKeys} for the stored keys, reused while nothing it depends on changed (see {@link memo}). */
+  private async resolveStoredKeys(licenseKeys: string[]): Promise<ResolvedLicenseKey[]> {
+    const publicKey = this.publicKey();
+    const url = await this.settingsService.getUrl();
+    const deviceId = buildLicensoDeviceId(url);
+    const key = createHash('sha256')
+      .update(JSON.stringify([publicKey, deviceId, licenseKeys]))
+      .digest('hex');
+    const memo = this.memo;
+    if (memo && memo.key === key && Date.now() < memo.validUntil) return memo.states.map((state) => ({ ...state }));
+    const states = await resolveLicenseKeys(licenseKeys, async () => url, publicKey, this.logger);
+    this.memo = { key, states, validUntil: memoValidUntil(states, Date.now()) };
+    return states.map((state) => ({ ...state }));
+  }
+
+  private publicKey(): string {
     const appConfig = this.configService.get<AppConfigType>('app');
     if (!appConfig) {
       throw new LicenseError('Application configuration not loaded');
     }
-
-    return resolveLicenseKeys(
-      licenseKeys,
-      () => this.settingsService.getUrl(),
-      appConfig.LICENSO_PUBLIC_KEY,
-      this.logger,
-    );
+    return appConfig.LICENSO_PUBLIC_KEY;
   }
 
   /**

@@ -1,5 +1,8 @@
 import { z } from 'zod';
 
+// Requests are strict: an instance sends exactly these fields. Responses are not: a newer server may add fields, and
+// every deployed instance must keep working, so unknown fields of an answer are dropped instead of refused.
+
 const urlOrNull = z.string().min(1).max(2_048).nullable();
 const versionText = z.string().min(1).max(100);
 
@@ -10,7 +13,7 @@ export const registerRequestSchema = z.strictObject({
 });
 export type RegisterRequest = z.infer<typeof registerRequestSchema>;
 
-export const registerResponseSchema = z.strictObject({
+export const registerResponseSchema = z.object({
   instanceId: z.string().min(1).max(100),
   instanceSecret: z.string().min(16).max(500),
 });
@@ -26,12 +29,12 @@ export type SyncRequest = z.infer<typeof syncRequestSchema>;
 
 /** `keyList` is the signed token of {@link signKeyList}. */
 export const syncResponseSchema = z.discriminatedUnion('changed', [
-  z.strictObject({ changed: z.literal(false) }),
-  z.strictObject({ changed: z.literal(true), keyList: z.string().min(1).max(500_000) }),
+  z.object({ changed: z.literal(false) }),
+  z.object({ changed: z.literal(true), keyList: z.string().min(1).max(500_000) }),
 ]);
 export type SyncResponse = z.infer<typeof syncResponseSchema>;
 
-export const telemetryResponseSchema = z.strictObject({
+export const telemetryResponseSchema = z.object({
   status: z.enum(['received', 'already-received']),
 });
 export type TelemetryResponse = z.infer<typeof telemetryResponseSchema>;

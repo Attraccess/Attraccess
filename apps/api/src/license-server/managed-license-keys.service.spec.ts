@@ -21,6 +21,7 @@ describe('ManagedLicenseKeysService', () => {
   let manual: string[];
   let events: { emit: jest.Mock };
   let audit: { record: jest.Mock };
+  let settings: Record<string, jest.Mock>;
   let service: ManagedLicenseKeysService;
 
   const list = (over: Partial<KeyListPayload> = {}) =>
@@ -42,10 +43,18 @@ describe('ManagedLicenseKeysService', () => {
     manual = ['manual-key'];
     events = { emit: jest.fn() };
     audit = { record: jest.fn().mockResolvedValue({ status: 'recorded' }) };
-    const settings = {
+    settings = {
       getManagedLicenseKeyState: jest.fn(async () => stored),
       setManagedLicenseKeyState: jest.fn(async (state: ManagedLicenseKeyState | null) => {
         stored = state;
+      }),
+      // The manual keys, as the settings service stores them: a write through any of these changes `manual`.
+      getLicenseKeys: jest.fn(async () => manual),
+      updateLicenseKeys: jest.fn(async (change: (keys: string[]) => string[]) => {
+        manual = change(manual);
+      }),
+      updateAppSettings: jest.fn(async (update: { licenseKey?: string }) => {
+        if ('licenseKey' in update) manual = update.licenseKey ? [update.licenseKey] : [];
       }),
     };
     const config = new ConfigService({ app: { LICENSO_PUBLIC_KEY: pair.publicKey } });
@@ -66,6 +75,7 @@ describe('ManagedLicenseKeysService', () => {
       action: 'settings.managed_license_key.added',
       actor: SYSTEM_AUDIT_ACTOR,
       details: {
+        settingKey: 'app.managedLicenseKeys',
         licenseId: 'lid-a',
         licenseKeyId: licenseKeyId('key-a'),
         licenseKeyKind: 'commercial',
@@ -76,6 +86,25 @@ describe('ManagedLicenseKeysService', () => {
     expect(events.emit).toHaveBeenCalledTimes(1);
     expect(events.emit).toHaveBeenCalledWith(LICENSE_KEY_CHANGED_EVENT);
     expect(manual).toEqual(['manual-key']);
+    expect(settings.updateLicenseKeys).not.toHaveBeenCalled();
+    expect(settings.updateAppSettings).not.toHaveBeenCalled();
+  });
+
+  it('never touches the manual keys, also when a list removes every managed key', async () => {
+    await service.applyKeyList(list({ keys: [{ lid: 'lid-m', key: 'manual-key' }] }), 'inst-1');
+    await service.applyKeyList(list({ version: 2, keys: [] }), 'inst-1');
+    expect(manual).toEqual(['manual-key']);
+    expect(stored?.keys).toEqual([]);
+  });
+
+  it('stores nothing when the node may no longer apply lists by the time the list was checked', async () => {
+    await expect(service.applyKeyList(list(), 'inst-1', () => false)).resolves.toEqual({
+      applied: false,
+      reason: 'superseded',
+    });
+    expect(stored).toBeNull();
+    expect(audit.record).not.toHaveBeenCalled();
+    expect(events.emit).not.toHaveBeenCalled();
   });
 
   it('replaces the keys: new ones are added, missing ones removed, kept ones are not audited', async () => {

@@ -6,7 +6,7 @@ import {
   type TelemetryReport,
 } from '@attraccess/license-server-protocol';
 import { resolveAppVersion } from '../config/app.config';
-import { LicenseService } from '../license/license.service';
+import { effectiveLimit, LicenseService } from '../license/license.service';
 import { PluginService } from '../plugin-system/plugin.service';
 import { SettingsService } from '../settings/settings.service';
 import { TELEMETRY_STORE, type TelemetryStore } from './telemetry-store.port';
@@ -15,9 +15,16 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 export const utcDay = (date: Date): string => date.toISOString().slice(0, 10);
 
-/** `null`: unlimited. A missing limit, 0 and -1 all mean unlimited. */
-const limitOf = (limit: number | undefined): number | null =>
-  !limit || limit === -1 || !Number.isFinite(limit) ? null : limit;
+/** The UTC day before the one `now` is in: the last complete day, which a report sent during `now`'s day is about. */
+export function reportDay(now: Date): string {
+  return utcDay(new Date(Date.parse(`${utcDay(now)}T00:00:00.000Z`) - DAY_MS));
+}
+
+/** `null`: unlimited (see {@link effectiveLimit}). */
+const limitOf = (limit: number | undefined): number | null => {
+  const effective = effectiveLimit(limit);
+  return Number.isFinite(effective) ? effective : null;
+};
 
 /** Builds the daily telemetry report: counts, totals and install facts. Never an email, a name or an id. */
 @Injectable()
@@ -28,6 +35,7 @@ export class TelemetryReportService {
     private readonly settings: SettingsService,
   ) {}
 
+  /** The report sent during `now`'s UTC day: its activity totals are those of the previous UTC day. */
   async build(now: Date = new Date()): Promise<TelemetryReport> {
     const today = new Date(`${utcDay(now)}T00:00:00.000Z`);
     const yesterday = new Date(today.getTime() - DAY_MS);
@@ -38,7 +46,7 @@ export class TelemetryReportService {
     ]);
     return telemetryReportSchema.parse({
       protocolVersion: LICENSE_SERVER_PROTOCOL_VERSION,
-      day: utcDay(now),
+      day: utcDay(yesterday),
       install: {
         attraccessVersion: resolveAppVersion(),
         method: installMethod(),

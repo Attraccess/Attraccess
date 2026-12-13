@@ -8,14 +8,17 @@ export interface LicenseServerSettings {
   url: string;
 }
 
-/** The license server settings of the application configuration. */
+/**
+ * The license server settings of the application configuration; its schema owns the defaults. Without a loaded
+ * configuration (a test module without it) the license server stays off.
+ */
 export function licenseServerSettings(config: ConfigService): LicenseServerSettings {
   const app = config.get<AppConfigType>('app');
-  const enabled = app?.LICENSE_SERVER_ENABLED ?? false;
+  const enabled = app?.LICENSE_SERVER_ENABLED === true;
   return {
     enabled,
     // Telemetry travels over the license server connection: without it there is nothing to send.
-    telemetryEnabled: enabled && (app?.TELEMETRY_ENABLED ?? false),
-    url: (app?.LICENSE_SERVER_URL ?? 'https://license.attraccess.org').replace(/\/+$/, ''),
+    telemetryEnabled: enabled && app?.TELEMETRY_ENABLED === true,
+    url: app?.LICENSE_SERVER_URL ?? '',
   };
 }

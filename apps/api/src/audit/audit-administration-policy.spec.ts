@@ -259,7 +259,7 @@ describe('administration audit policy', () => {
       subjectType: 'setting',
       subjectId: 7,
       details: {
-        settingKey: 'app.licenseKeys',
+        settingKey: 'app.managedLicenseKeys',
         licenseId: 'f2513c37-5cc0-4d9a-8e79-247e6ec82fdc',
         licenseKeyId: 'e8983e92f74f',
         licenseKeyKind: 'commercial',
@@ -273,6 +273,13 @@ describe('administration audit policy', () => {
       ).toBeNull();
     }
     expect(projectAdministrationAuditEvent({ ...managed, action: 'settings.license_key.added' })).toBeNull();
+    expect(
+      projectAdministrationAuditEvent({
+        ...managed,
+        action: 'settings.managed_license_key.added',
+        details: { ...managed.details, settingKey: 'app.licenseKeys' },
+      }),
+    ).toBeNull();
   });
 
   it('keeps the counts and the source of a plugin data delete, and nothing else', () => {

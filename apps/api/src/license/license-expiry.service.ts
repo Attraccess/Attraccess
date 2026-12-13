@@ -1,12 +1,14 @@
 import { Injectable, Logger, OnApplicationBootstrap, OnApplicationShutdown } from '@nestjs/common';
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
-import { LicenseService } from '../license/license.service';
-import { LICENSE_KEY_CHANGED_EVENT } from '../settings/constants';
+import { LICENSE_KEY_CHANGED_EVENT, type LicenseKeyChangeOrigin } from '../settings/constants';
+import { LicenseService } from './license.service';
 
 /** `setTimeout` overflows past about 24.8 days; longer waits are cut into steps of this length. */
 export const MAX_EXPIRY_TIMER_MS = 24 * 60 * 60 * 1000;
 /** Fires a moment after the expiry, so the verifier sees the key as expired. */
 const EXPIRY_GRACE_MS = 1_000;
+/** When the keys could not be read (the database was away), the next try. */
+export const EXPIRY_RETRY_MS = 5 * 60 * 1000;
 
 /**
  * A license key that expires while the API runs stops granting its benefits at once. This waits for the earliest
@@ -49,7 +51,13 @@ export class LicenseExpiryService implements OnApplicationBootstrap, OnApplicati
         .map((key) => (key.expiresAt ? Date.parse(key.expiresAt) : NaN))
         .filter((time) => Number.isFinite(time));
     } catch (error) {
-      this.logger.warn(`Could not read the license keys to schedule their expiry (${(error as Error)?.name}).`);
+      if (this.stopped || generation !== this.generation) return;
+      this.logger.warn(
+        `Could not read the license keys to schedule their expiry (${(error as Error)?.name}); trying again in ` +
+          `${EXPIRY_RETRY_MS / 60_000} minutes.`,
+      );
+      this.timer = setTimeout(() => void this.schedule(now), EXPIRY_RETRY_MS);
+      this.timer.unref?.();
       return;
     }
     // A newer schedule (or the shutdown) took over while the keys were read.
@@ -66,8 +74,10 @@ export class LicenseExpiryService implements OnApplicationBootstrap, OnApplicati
     this.timer = null;
     if (now() >= earliest) {
       this.logger.log('A license key expired; re-evaluating the license.');
-      // The listeners (this one included) reschedule for the next expiry.
-      this.eventEmitter.emit(LICENSE_KEY_CHANGED_EVENT);
+      // The listeners (this one included) reschedule for the next expiry. Every API node notices the expiry itself, so
+      // it is not passed on to the others.
+      const origin: LicenseKeyChangeOrigin = 'expired';
+      this.eventEmitter.emit(LICENSE_KEY_CHANGED_EVENT, origin);
     } else {
       // Only the 24 h cap elapsed.
       void this.schedule(now);

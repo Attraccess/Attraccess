@@ -3,7 +3,8 @@ import { PluginLicenseWatcher } from '../plugin-system/license/plugin-license-wa
 import { PluginModule } from '../plugin-system/plugin.module';
 import { PluginService } from '../plugin-system/plugin.service';
 import { LICENSE_KEY_CHANGED_EVENT } from '../settings/constants';
-import { LicenseExpiryService, MAX_EXPIRY_TIMER_MS } from './license-expiry.service';
+import { arePluginsDisabled } from '../plugin-system/plugins-disabled';
+import { EXPIRY_RETRY_MS, LicenseExpiryService, MAX_EXPIRY_TIMER_MS } from './license-expiry.service';
 
 describe('LicenseExpiryService', () => {
   const start = new Date('2026-06-01T00:00:00.000Z');
@@ -22,6 +23,7 @@ describe('LicenseExpiryService', () => {
   afterEach(() => {
     service.onApplicationShutdown();
     jest.useRealTimers();
+    jest.restoreAllMocks();
   });
 
   it('fires at the earliest future expiry of all keys and announces a license change', async () => {
@@ -31,7 +33,8 @@ describe('LicenseExpiryService', () => {
     expect(events.emit).not.toHaveBeenCalled();
     await jest.advanceTimersByTimeAsync(3_000);
     expect(events.emit).toHaveBeenCalledTimes(1);
-    expect(events.emit).toHaveBeenCalledWith(LICENSE_KEY_CHANGED_EVENT);
+    // An expiry is not passed on to the other API nodes: each of them notices it itself.
+    expect(events.emit).toHaveBeenCalledWith(LICENSE_KEY_CHANGED_EVENT, 'expired');
   });
 
   it('reschedules after a key change and drops the old timer', async () => {
@@ -65,7 +68,17 @@ describe('LicenseExpiryService', () => {
   });
 
   it('runs the plugin restart logic when a key expires while the API runs', async () => {
+    const pluginsDisabledBefore = arePluginsDisabled();
+    jest.spyOn(console, 'log').mockImplementation(() => undefined);
     PluginModule.configure({ DISABLE_PLUGINS: false });
+    try {
+      await expectRestartOnExpiry();
+    } finally {
+      PluginModule.configure({ DISABLE_PLUGINS: pluginsDisabledBefore });
+    }
+  });
+
+  async function expectRestartOnExpiry() {
     const emitter = new EventEmitter2();
     const requestRestart = jest.fn();
     const modulesNow = ['wago'];
@@ -97,18 +110,40 @@ describe('LicenseExpiryService', () => {
     jest.spyOn(PluginService, 'licenseDecisionChanges').mockReturnValue(true);
     await jest.advanceTimersByTimeAsync(70_000);
     expect(requestRestart).toHaveBeenCalledTimes(1);
-  });
+  }
 
-  it('survives a failing key read', async () => {
+  it('survives a failing key read and tries again a few minutes later', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    let failing = true;
     service = new LicenseExpiryService(
       {
         getLicenseKeyStates: async () => {
-          throw new Error('db');
+          if (failing) throw new Error('db');
+          return keys;
         },
       } as never,
       events as never,
     );
     await expect(service.schedule()).resolves.toBeUndefined();
-    expect(jest.getTimerCount()).toBe(0);
+    expect(jest.getTimerCount()).toBe(1);
+
+    failing = false;
+    keys = [{ expiresAt: at(EXPIRY_RETRY_MS + 60_000) }];
+    await jest.advanceTimersByTimeAsync(EXPIRY_RETRY_MS);
+    expect(events.emit).not.toHaveBeenCalled();
+    await jest.advanceTimersByTimeAsync(62_000);
+    expect(events.emit).toHaveBeenCalledTimes(1);
+  });
+
+  it('drops a pending retry when the keys change or the API shuts down', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const read = jest.fn(async () => {
+      throw new Error('db');
+    });
+    service = new LicenseExpiryService({ getLicenseKeyStates: read } as never, events as never);
+    await service.schedule();
+    service.onApplicationShutdown();
+    await jest.advanceTimersByTimeAsync(2 * EXPIRY_RETRY_MS);
+    expect(read).toHaveBeenCalledTimes(1);
   });
 });

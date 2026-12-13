@@ -35,6 +35,28 @@ describe('license server configuration', () => {
     expect(() => parse({ LICENSE_SERVER_URL: 'not a url' })).toThrow();
   });
 
+  it.each(['ftp://license.example', 'javascript:alert(1)', 'file:///etc/passwd'])(
+    'rejects the non-http server url %s',
+    (url) => {
+      expect(() => parse({ LICENSE_SERVER_URL: url })).toThrow();
+    },
+  );
+
+  it('accepts an http(s) server url and drops trailing slashes', () => {
+    expect(parse({ LICENSE_SERVER_URL: 'http://localhost:3333//' }).LICENSE_SERVER_URL).toBe('http://localhost:3333');
+    expect(parse({ LICENSE_SERVER_URL: 'https://ls.example/' }).LICENSE_SERVER_URL).toBe('https://ls.example');
+  });
+
+  it.each(['', '   '])('treats the blank value %j as unset, so the defaults apply', (blank) => {
+    expect(parse({ LICENSE_SERVER_ENABLED: blank, TELEMETRY_ENABLED: blank, LICENSE_SERVER_URL: blank })).toMatchObject(
+      {
+        LICENSE_SERVER_ENABLED: true,
+        TELEMETRY_ENABLED: true,
+        LICENSE_SERVER_URL: 'https://license.attraccess.org',
+      },
+    );
+  });
+
   it('has no setting for the verification key', () => {
     expect(Object.keys(AppEnvSchema.shape).filter((key) => /PUBLIC_KEY|LICENSO/.test(key))).toEqual([]);
   });

@@ -92,6 +92,11 @@ export class SettingsStoreService {
     this.setCache(cacheKey, normalized, true);
   }
 
+  /** Drops the cached value, so the next read sees what another API node stored. */
+  forget(parent: string, key: string): void {
+    this.cache.delete(this.getCacheKey(parent, key));
+  }
+
   private getCacheKey(parent: string, key: string): string {
     return `${parent}:${key}`;
   }

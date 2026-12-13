@@ -1,124 +1,26 @@
-import { ConfigService } from '@nestjs/config';
-import { ClusterService } from '../cluster/cluster.service';
 import { LicenseServerHttpError } from './license-server.client';
-import { LICENSE_SERVER_TIMING, LicenseServerSyncService } from './license-server-sync.service';
-import { LicenseServerStateService } from './license-server-state.service';
-import type { LicenseServerLeaderLease, LicenseServerLeaderLock } from './license-server-leader-lock.port';
-
-/** The settings table in memory. */
-function memoryStore() {
-  const values = new Map<string, string>();
-  const key = (parent: string, name: string) => `${parent}.${name}`;
-  return {
-    getPlainSetting: async (parent: string, name: string) => values.get(key(parent, name)) ?? null,
-    setPlainSetting: async (parent: string, name: string, value: string | null) => {
-      if (value === null) values.delete(key(parent, name));
-      else values.set(key(parent, name), value);
-    },
-    getSecretSetting: async (parent: string, name: string) => ({
-      value: values.get(key(parent, name)) ?? null,
-      configured: values.has(key(parent, name)),
-    }),
-    setSecretSetting: async (parent: string, name: string, value: string | null) => {
-      if (value === null) values.delete(key(parent, name));
-      else values.set(key(parent, name), value);
-    },
-  };
-}
-
-/** A lock shared by several services, standing for the advisory lock in PostgreSQL. */
-class FakeLock {
-  holder: { onLost: () => void } | null = null;
-  lock(): LicenseServerLeaderLock {
-    return {
-      tryAcquire: async (onLost) => {
-        if (this.holder) return null;
-        const holder = { onLost };
-        this.holder = holder;
-        const lease: LicenseServerLeaderLease = {
-          release: async () => {
-            if (this.holder === holder) this.holder = null;
-          },
-        };
-        return lease;
-      },
-    };
-  }
-  /** The database connection of the holder dropped. */
-  drop() {
-    const { holder } = this;
-    this.holder = null;
-    holder?.onLost();
-  }
-}
-
-const flush = async (ms = 0) => jest.advanceTimersByTimeAsync(ms);
+import { LICENSE_SERVER_TIMING } from './license-server-sync.service';
+import { fakeCluster, flush, setLeader, syncHarness, type SyncHarness } from './license-server-sync.test-fixture';
 
 describe('LicenseServerSyncService', () => {
-  let store: ReturnType<typeof memoryStore>;
-  let fakeLock: FakeLock;
-  let client: {
-    register: jest.Mock;
-    sync: jest.Mock;
-    telemetry: jest.Mock;
-    listen: jest.Mock;
-  };
-  let managedKeys: { applyKeyList: jest.Mock; knownVersion: jest.Mock };
-  let telemetry: { reportIfDue: jest.Mock };
+  let h: SyncHarness;
+  let client: SyncHarness['client'];
+  let managedKeys: SyncHarness['managedKeys'];
+  let telemetry: SyncHarness['telemetry'];
+  let create: SyncHarness['create'];
   let emitKeysChanged: () => void;
-  const services: LicenseServerSyncService[] = [];
-
-  const create = (env: Record<string, unknown> = {}, cluster?: ClusterService) => {
-    const config = new ConfigService({
-      app: { LICENSE_SERVER_ENABLED: true, TELEMETRY_ENABLED: true, LICENSE_SERVER_URL: 'https://ls.test', ...env },
-    });
-    const service = new LicenseServerSyncService(
-      config,
-      { getUrl: async () => 'https://att.example' } as never,
-      client as never,
-      new LicenseServerStateService(store as never),
-      managedKeys as never,
-      telemetry as never,
-      fakeLock.lock(),
-      cluster,
-    );
-    services.push(service);
-    return service;
-  };
 
   beforeEach(() => {
     jest.useFakeTimers();
     jest.spyOn(console, 'log').mockImplementation(() => undefined);
-    store = memoryStore();
-    fakeLock = new FakeLock();
-    managedKeys = {
-      applyKeyList: jest.fn(async () => ({ applied: true, added: 1, removed: 0, version: 4 })),
-      knownVersion: jest.fn(async () => 3),
-    };
-    telemetry = { reportIfDue: jest.fn(async () => undefined) };
-    client = {
-      register: jest.fn(async () => ({ instanceId: 'inst-1', instanceSecret: 'secret-secret-secret' })),
-      sync: jest.fn(async () => ({ changed: false })),
-      telemetry: jest.fn(),
-      // The stream stays open until the service aborts it.
-      listen: jest.fn(
-        (
-          _url: string,
-          _credentials: unknown,
-          handlers: { onOpen: () => void; onKeysChanged: () => void },
-          signal: AbortSignal,
-        ) =>
-          new Promise<void>((resolve) => {
-            handlers.onOpen();
-            emitKeysChanged = handlers.onKeysChanged;
-            signal.addEventListener('abort', () => resolve());
-          }),
-      ),
-    };
+    // No jitter: every delay is its full length (see the robustness spec for the jitter itself).
+    jest.spyOn(Math, 'random').mockReturnValue(1);
+    h = syncHarness();
+    ({ client, managedKeys, telemetry, create, emitKeysChanged } = h);
   });
 
   afterEach(async () => {
-    for (const service of services.splice(0)) await service.onApplicationShutdown();
+    await h.shutdown();
     jest.useRealTimers();
     jest.restoreAllMocks();
   });
@@ -130,7 +32,7 @@ describe('LicenseServerSyncService', () => {
     expect(client.register).not.toHaveBeenCalled();
     expect(client.sync).not.toHaveBeenCalled();
     expect(client.listen).not.toHaveBeenCalled();
-    expect(fakeLock.holder).toBeNull();
+    expect(h.fakeLock.holder).toBeNull();
     expect(jest.getTimerCount()).toBe(0);
     await expect(service.getStatus()).resolves.toMatchObject({
       enabled: false,
@@ -164,7 +66,7 @@ describe('LicenseServerSyncService', () => {
       { instanceId: 'inst-1', instanceSecret: 'secret-secret-secret' },
       expect.objectContaining({ url: 'https://att.example', knownKeyListVersion: 3 }),
     );
-    expect(managedKeys.applyKeyList).toHaveBeenCalledWith('token', 'inst-1');
+    expect(managedKeys.applyKeyList).toHaveBeenCalledWith('token', 'inst-1', expect.any(Function));
     expect(telemetry.reportIfDue).toHaveBeenCalled();
     await expect(service.getStatus()).resolves.toMatchObject({
       enabled: true,
@@ -172,6 +74,7 @@ describe('LicenseServerSyncService', () => {
       connection: 'connected-live',
       keyListVersion: 4,
       lastError: null,
+      lastErrorCode: null,
     });
     expect((await service.getStatus()).lastSyncAt).not.toBeNull();
   });
@@ -183,8 +86,11 @@ describe('LicenseServerSyncService', () => {
     // The first sync, and the catch-up sync when the event stream opens: a change announced before it was never heard.
     expect(client.sync).toHaveBeenCalledTimes(2);
 
+    // Event syncs keep their spacing: this one waits until 30 s after the catch-up.
     emitKeysChanged();
     await flush();
+    expect(client.sync).toHaveBeenCalledTimes(2);
+    await flush(LICENSE_SERVER_TIMING.minEventSyncSpacingMs);
     expect(client.sync).toHaveBeenCalledTimes(3);
 
     await flush(LICENSE_SERVER_TIMING.syncIntervalMs);
@@ -197,6 +103,7 @@ describe('LicenseServerSyncService', () => {
     service.onApplicationBootstrap();
     await flush();
     expect(client.sync).toHaveBeenCalledTimes(2);
+    await flush(LICENSE_SERVER_TIMING.minEventSyncSpacingMs);
 
     // The running sync has fetched its answer already when the next change is announced.
     let finish: () => void = () => undefined;
@@ -207,7 +114,7 @@ describe('LicenseServerSyncService', () => {
     emitKeysChanged();
     emitKeysChanged();
     finish();
-    await flush();
+    await flush(LICENSE_SERVER_TIMING.minEventSyncSpacingMs);
     expect(client.sync).toHaveBeenCalledTimes(4);
   });
 
@@ -216,7 +123,11 @@ describe('LicenseServerSyncService', () => {
     const service = create();
     service.onApplicationBootstrap();
     await flush();
-    expect(await service.getStatus()).toMatchObject({ connection: 'unreachable', lastError: 'fetch failed' });
+    expect(await service.getStatus()).toMatchObject({
+      connection: 'unreachable',
+      lastError: 'fetch failed',
+      lastErrorCode: 'other',
+    });
     expect((await service.getStatus()).lastErrorAt).not.toBeNull();
 
     await flush(LICENSE_SERVER_TIMING.initialReconnectMs);
@@ -224,6 +135,7 @@ describe('LicenseServerSyncService', () => {
     expect(await service.getStatus()).toMatchObject({
       connection: 'connected-live',
       lastError: null,
+      lastErrorCode: null,
       lastErrorAt: null,
     });
   });
@@ -254,19 +166,22 @@ describe('LicenseServerSyncService', () => {
   });
 
   it('keeps the last sync time and the managed state when a later sync fails', async () => {
+    client.sync.mockResolvedValueOnce({ changed: true, keyList: 'token' });
     const service = create();
     service.onApplicationBootstrap();
     await flush();
-    const { lastSyncAt } = await service.getStatus();
-    client.sync.mockRejectedValue(new Error('HTTP 502'));
+    const { lastSyncAt, keyListVersion } = await service.getStatus();
+    expect(keyListVersion).toBe(4);
+    client.sync.mockRejectedValue(new LicenseServerHttpError(502, 'HTTP 502'));
     await service.syncNow();
     await expect(service.getStatus()).resolves.toMatchObject({
       connection: 'unreachable',
       lastError: 'HTTP 502',
+      lastErrorCode: 'http-error',
       lastSyncAt,
-      keyListVersion: 0,
+      keyListVersion: 4,
     });
-    expect(managedKeys.applyKeyList).not.toHaveBeenCalled();
+    expect(managedKeys.applyKeyList).toHaveBeenCalledTimes(1);
   });
 
   it('discards the credentials on a 401 and registers again at the next attempt', async () => {
@@ -277,7 +192,11 @@ describe('LicenseServerSyncService', () => {
     const service = create();
     service.onApplicationBootstrap();
     await flush();
-    await expect(service.getStatus()).resolves.toMatchObject({ connection: 'registering', instanceId: null });
+    await expect(service.getStatus()).resolves.toMatchObject({
+      connection: 'registering',
+      instanceId: null,
+      lastErrorCode: 'unauthorized',
+    });
     expect(managedKeys.applyKeyList).not.toHaveBeenCalled();
 
     await flush(LICENSE_SERVER_TIMING.initialRetryMs);
@@ -322,7 +241,7 @@ describe('LicenseServerSyncService', () => {
     expect(client.listen).toHaveBeenCalledTimes(1);
 
     const syncsBefore = client.sync.mock.calls.length;
-    fakeLock.drop();
+    h.fakeLock.drop();
     await flush();
     // The old leader stopped at once: its stream is aborted and its timers are gone.
     expect(client.listen.mock.calls[0][3].aborted).toBe(true);
@@ -335,30 +254,52 @@ describe('LicenseServerSyncService', () => {
     const syncs = client.sync.mock.calls.length;
     await flush(LICENSE_SERVER_TIMING.syncIntervalMs);
     expect(client.sync.mock.calls.length - syncs).toBe(1);
-    expect(fakeLock.holder).not.toBeNull();
+    expect(h.fakeLock.holder).not.toBeNull();
   });
 
   it('hands "Sync now" from a node without the lock to the leader through the cluster', async () => {
     const leader = create();
     leader.onApplicationBootstrap();
     await flush();
-    await store.setPlainSetting(
-      'app',
-      'license_server_state',
-      JSON.stringify({ connection: 'idle', keyListVersion: 0, leaderInstanceId: 'leader-node' }),
-    );
+    await setLeader(h, 'leader-node');
 
-    const request = jest.fn(async () => ({}));
-    const cluster = {
-      enabled: true,
-      instances: { id: 'other-node' },
-      bus: { handle: jest.fn(), request },
-    } as unknown as ClusterService;
+    const { cluster, request } = fakeCluster();
     const follower = create({}, cluster);
     follower.onApplicationBootstrap();
     await flush();
     await follower.syncNow();
-    expect(request).toHaveBeenCalledWith('leader-node', 'license-server.sync-now', {}, expect.any(Number));
+    expect(request).toHaveBeenCalledWith(
+      'leader-node',
+      'license-server.sync-now',
+      {},
+      LICENSE_SERVER_TIMING.syncNowTimeoutMs,
+    );
+    // Longer than a cycle that runs first plus a cycle of its own, each with three requests of 15 s.
+    expect(LICENSE_SERVER_TIMING.syncNowTimeoutMs).toBeGreaterThan(2 * 3 * 15_000);
+  });
+
+  it('answers 503 for "Sync now" when the leader does not answer the hand-off', async () => {
+    await setLeader(h, 'leader-node');
+    const { cluster } = fakeCluster(jest.fn().mockRejectedValue(new Error('timed out')));
+    const follower = create({}, cluster);
+    await expect(follower.syncNow()).rejects.toMatchObject({ status: 503 });
+  });
+
+  it('runs a handed "Sync now" on the leader, and refuses it on a node that does not lead', async () => {
+    const { cluster, handlers } = fakeCluster();
+    const leader = create({}, cluster);
+    leader.onApplicationBootstrap();
+    await flush();
+    const syncs = client.sync.mock.calls.length;
+    await expect(handlers.get('license-server.sync-now')?.()).resolves.toEqual({});
+    expect(client.sync).toHaveBeenCalledTimes(syncs + 1);
+
+    const other = fakeCluster();
+    const follower = create({}, other.cluster);
+    follower.onApplicationBootstrap();
+    await flush();
+    await expect(other.handlers.get('license-server.sync-now')?.()).rejects.toThrow('does not hold');
+    expect(client.sync).toHaveBeenCalledTimes(syncs + 1);
   });
 
   it('answers 503 for "Sync now" when no node leads', async () => {

@@ -10,6 +10,7 @@ import { SmtpSettingsService } from './smtp-settings.service';
 import {
   APP_PARENT,
   APP_KEYS,
+  APP_URL_CHANGED_EVENT,
   LICENSE_KEY_CHANGED_EVENT,
   AUTH_PARENT,
   AUTH_KEYS,
@@ -76,6 +77,20 @@ describe('SettingsService', () => {
     expect(store.setSecretSetting).toHaveBeenCalledWith(APP_PARENT, APP_KEYS.licenseKeys, null);
   });
 
+  it('announces a changed application URL, and nothing when the URL stays the same', async () => {
+    let url: string | null = 'https://old.example';
+    store.getPlainSetting.mockImplementation(async (_parent, key) => (key === APP_KEYS.url ? url : null));
+    store.setPlainSetting.mockImplementation(async (_parent, key, value) => {
+      if (key === APP_KEYS.url) url = value;
+    });
+    await service.updateAppSettings({ url: 'https://old.example' });
+    await service.updateAppSettings({ publicInternetUrl: 'https://public.example' });
+    expect(events.emit).not.toHaveBeenCalledWith(APP_URL_CHANGED_EVENT);
+    await service.updateAppSettings({ url: 'https://new.example' });
+    expect(events.emit).toHaveBeenCalledWith(APP_URL_CHANGED_EVENT);
+    expect(events.emit).toHaveBeenCalledTimes(1);
+  });
+
   describe('license keys', () => {
     let secrets: Map<string, string>;
     beforeEach(() => {
@@ -130,6 +145,24 @@ describe('SettingsService', () => {
       secrets.set(APP_KEYS.licenseKeys, JSON.stringify(['a', 'b']));
       await service.updateAppSettings({ licenseKey: '  c  ' });
       expect(await service.getLicenseKeys()).toEqual(['c']);
+    });
+
+    it('counts keys from the license server as a configured license (setup step and settings)', async () => {
+      secrets.set(
+        APP_KEYS.managedLicenseKeys,
+        JSON.stringify({ instanceId: 'inst', version: 1, keys: [{ lid: 'l', key: 'managed-key' }] }),
+      );
+      expect((await service.getAppSettings()).licenseKeyConfigured).toBe(true);
+      accounts.countAccounts.mockResolvedValue(0);
+      accounts.countVerifiedAccounts.mockResolvedValue(0);
+      smtpSettings.getSettings.mockResolvedValue({});
+      store.getPlainSetting.mockImplementation(async (_parent, key) =>
+        key === APP_KEYS.url ? 'https://att.example' : null,
+      );
+      expect((await service.getFirstTimeSetupStatus()).stepsCompleted.app).toBe(true);
+
+      secrets.set(APP_KEYS.managedLicenseKeys, JSON.stringify({ instanceId: 'inst', version: 2, keys: [] }));
+      expect((await service.getAppSettings()).licenseKeyConfigured).toBe(false);
     });
 
     it('reports no license once the last key is removed, even with a leftover old setting', async () => {

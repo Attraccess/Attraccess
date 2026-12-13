@@ -5,9 +5,12 @@ import {
   buildLicensoDeviceId,
   canonicalJson,
   registerRequestSchema,
+  registerResponseSchema,
   signKeyList,
+  syncRequestSchema,
   syncResponseSchema,
   telemetryReportSchema,
+  telemetryResponseSchema,
   verifyKeyList,
   type KeyListPayload,
 } from './index';
@@ -85,6 +88,41 @@ describe('key list', () => {
     expect(KEY_LIST_SIGNATURE_CONTEXT).toContain(':');
   });
 
+  describe('against real Licenso tokens', () => {
+    const deviceId = 'att.example.com';
+    // ESM-only packages, loaded the way the API and the server load them.
+    const licensoToken = async () => {
+      const { createLicense } = await import('@licenso/manager');
+      return createLicense(
+        { deviceIdentifier: deviceId, modules: { attractap: true }, usageLimits: {}, lid: 'lic-1' },
+        { privateKeyBytes: Buffer.from(keys.seed, 'base64url'), lifetimeSeconds: 3600 },
+      );
+    };
+
+    it('never accepts a Licenso token, or its signature, as a key list', async () => {
+      const token = await licensoToken();
+      const { verifyLicense } = await import('@licenso/client');
+      // The token is genuine: Licenso accepts it with the same key.
+      expect((await verifyLicense(token, keys.raw, deviceId)).valid).toBe(true);
+      expect(verifyKeyList(token, keys.raw).ok).toBe(false);
+      // Its payload with its signature, in the key-list shape.
+      const [, , body, signature] = token.split('.');
+      expect(verifyKeyList(`${body}.${signature}`, keys.raw)).toEqual({ ok: false, reason: 'bad-signature' });
+    });
+
+    it('is never accepted by Licenso as a license key', async () => {
+      const { verifyLicense } = await import('@licenso/client');
+      const list = signKeyList(payload({ keys: [{ lid: 'lic-1', key: await licensoToken() }] }), keys.seed);
+      const [body, signature] = list.split('.');
+      const licensoHeader = (await licensoToken()).split('.')[1];
+      for (const candidate of [list, `LCN.${licensoHeader}.${body}.${signature}`]) {
+        for (const device of [deviceId, 'unknown']) {
+          expect((await verifyLicense(candidate, keys.raw, device)).valid).toBe(false);
+        }
+      }
+    });
+  });
+
   it('refuses to sign or accept invalid payloads', () => {
     const tooMany = Array.from({ length: KEY_LIST_MAX_KEYS + 1 }, (_, i) => ({ lid: `l${i}`, key: 'k' }));
     expect(() => signKeyList(payload({ keys: tooMany }), keys.seed)).toThrow();
@@ -145,6 +183,24 @@ describe('messages', () => {
     expect(syncResponseSchema.safeParse({ changed: false }).success).toBe(true);
     expect(syncResponseSchema.safeParse({ changed: true }).success).toBe(false);
     expect(syncResponseSchema.safeParse({ changed: true, keyList: 'a.b' }).success).toBe(true);
+    expect(syncRequestSchema.safeParse({ url: null, version: '1', knownKeyListVersion: 0, extra: 1 }).success).toBe(
+      false,
+    );
+  });
+
+  it('accepts answers with fields a newer server adds, and drops them', () => {
+    expect(registerResponseSchema.parse({ instanceId: 'i', instanceSecret: 's'.repeat(16), motd: 'hi' })).toEqual({
+      instanceId: 'i',
+      instanceSecret: 's'.repeat(16),
+    });
+    expect(syncResponseSchema.parse({ changed: false, nextSyncInSeconds: 60 })).toEqual({ changed: false });
+    expect(syncResponseSchema.parse({ changed: true, keyList: 'a.b', note: 'x' })).toEqual({
+      changed: true,
+      keyList: 'a.b',
+    });
+    expect(telemetryResponseSchema.parse({ status: 'received', receivedAt: 'now' })).toEqual({ status: 'received' });
+    // Known fields are still checked.
+    expect(telemetryResponseSchema.safeParse({ status: 'maybe' }).success).toBe(false);
   });
 });
 

@@ -2,7 +2,6 @@ import { Module } from '@nestjs/common';
 import { LicenseServerPersistenceModule } from '../database/adapters/license-server/license-server-persistence.module';
 import { LicenseModule } from '../license/license.module';
 import { SettingsModule } from '../settings/settings.module';
-import { LicenseExpiryService } from './license-expiry.service';
 import { LicenseServerClient } from './license-server.client';
 import { LicenseServerController } from './license-server.controller';
 import { LicenseServerStateService } from './license-server-state.service';
@@ -19,7 +18,6 @@ import { TelemetryReporter } from './telemetry-reporter.service';
     LicenseServerStateService,
     LicenseServerSyncService,
     ManagedLicenseKeysService,
-    LicenseExpiryService,
     TelemetryReportService,
     TelemetryReporter,
   ],

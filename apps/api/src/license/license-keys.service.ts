@@ -1,11 +1,11 @@
 import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { auditSubjectKeyId } from '../audit/policies/administration';
 import { AUDIT_RECORDER, AuditActor, AuditRecorder } from '../audit/recorder/audit-event';
 import { LICENSE_KEY_CHANGED_EVENT } from '../settings/constants';
 import { SettingsService } from '../settings/settings.service';
 import { LicenseKeyDto } from './dtos/license-key.dto';
-import { LicenseService, licenseKeyId, licenseKeyKind } from './license.service';
+import { licenseKeyAuditEvent } from './license-key-audit';
+import { LicenseService, licenseKeyId } from './license.service';
 
 export const MAX_LICENSE_KEYS = 20;
 
@@ -96,17 +96,7 @@ export class LicenseKeysService {
     actor: AuditActor,
   ): Promise<void> {
     try {
-      await this.audit.record({
-        domain: 'administration',
-        action,
-        actor,
-        subject: { type: 'setting', id: auditSubjectKeyId('app.licenseKeys') },
-        details: {
-          settingKey: 'app.licenseKeys',
-          licenseKeyId: licenseKeyId(key),
-          licenseKeyKind: licenseKeyKind(key),
-        },
-      });
+      await this.audit.record(licenseKeyAuditEvent(action, key, actor));
     } finally {
       // Last: the event may restart the server.
       this.eventEmitter.emit(LICENSE_KEY_CHANGED_EVENT);

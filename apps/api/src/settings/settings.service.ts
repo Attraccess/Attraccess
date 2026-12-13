@@ -18,6 +18,7 @@ import {
   MetricsSubsystem,
   AUTH_KEYS,
   AUTH_PARENT,
+  APP_URL_CHANGED_EVENT,
   LICENSE_KEY_CHANGED_EVENT,
   MESSAGING_KEYS,
   MESSAGING_PARENT,
@@ -156,6 +157,13 @@ export class SettingsService {
   }
 
   /** The keys the license server manages (never touched by the manual key administration). */
+  /** Drops the cached license keys, manual and managed, so the next read sees what another API node stored. */
+  forgetCachedLicenseKeys(): void {
+    for (const key of [APP_KEYS.licenseKeys, APP_KEYS.licenseKey, APP_KEYS.managedLicenseKeys]) {
+      this.settingsStore.forget(APP_PARENT, key);
+    }
+  }
+
   async getManagedLicenseKeyState(): Promise<ManagedLicenseKeyState | null> {
     return readManagedLicenseKeyState(this.settingsStore);
   }
@@ -239,17 +247,19 @@ export class SettingsService {
   }
 
   async getAppSettings(): Promise<AppSettingsDto> {
-    const [url, publicInternetUrl, licenseKeys, defaultLanguage] = await Promise.all([
+    const [url, publicInternetUrl, licenseKeys, managed, defaultLanguage] = await Promise.all([
       this.settingsStore.getPlainSetting(APP_PARENT, APP_KEYS.url),
       this.settingsStore.getPlainSetting(APP_PARENT, APP_KEYS.publicInternetUrl),
       this.getLicenseKeys(),
+      this.getManagedLicenseKeyState(),
       this.getDefaultLanguage(),
     ]);
 
     return {
       url,
       publicInternetUrl,
-      licenseKeyConfigured: licenseKeys.length > 0,
+      // A key the license server delivered counts as much as a pasted one.
+      licenseKeyConfigured: licenseKeys.length > 0 || (managed?.keys.length ?? 0) > 0,
       // Missing values preserve the legacy German behavior; malformed stored values use English.
       defaultLanguage,
     };
@@ -257,7 +267,10 @@ export class SettingsService {
 
   async updateAppSettings(update: UpdateAppSettingsDto): Promise<void> {
     if (Object.prototype.hasOwnProperty.call(update, 'url')) {
+      const before = await this.getUrl();
       await this.settingsStore.setPlainSetting(APP_PARENT, APP_KEYS.url, update.url ?? null);
+      // The license server re-issues managed keys for the new device id at the next sync: it should come now.
+      if ((await this.getUrl()) !== before) this.eventEmitter?.emit(APP_URL_CHANGED_EVENT);
     }
     if (Object.prototype.hasOwnProperty.call(update, 'publicInternetUrl')) {
       await this.settingsStore.setPlainSetting(

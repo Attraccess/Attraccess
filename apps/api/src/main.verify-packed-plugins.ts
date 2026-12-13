@@ -219,6 +219,9 @@ function prepareHostEnvironment(workDir: string, databaseUrl: string, channel: '
     STORAGE_ROOT: join(workDir, 'storage'),
     ATTRACCESS_PLUGIN_CHANNEL: channel,
     AUTH_SESSION_SECRET: process.env.AUTH_SESSION_SECRET || 'verify-packed-plugins-session-secret-0123456789',
+    // A throwaway host: it must not register at the license server or send telemetry.
+    LICENSE_SERVER_ENABLED: 'false',
+    TELEMETRY_ENABLED: 'false',
   });
   // Any non-empty value of DISABLE_PLUGINS, even "false", disables plugins.
   for (const name of ['DISABLE_PLUGINS', 'VALKEY_URL', 'PORT']) delete process.env[name];
