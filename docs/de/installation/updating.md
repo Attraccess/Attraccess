@@ -126,11 +126,11 @@ Auf die Abschlusszeile folgt eine Zeile je Tabelle. Davor protokolliert `Databas
 
 ## Lizenzserver und Telemetrie nach einem Update
 
-Versionen mit dem [Lizenzserver](installation/license-server.md) nehmen nach dem Update von selbst Kontakt zu `https://license.attraccess.org` auf: Die Instanz registriert sich im Hintergrund und sendet täglich einen Telemetriebericht mit Zahlen und Summen, gespeichert mit der URL der Instanz (nicht anonym; siehe [Datenschutz / DSGVO](installation/license-server.md#datenschutz-dsgvo)). Dafür muss niemand etwas tun.
+Versionen mit dem [Lizenzserver](installation/license-server.md) nehmen nach dem Update von selbst Kontakt zu `https://license.attraccess.org` auf: Die Instanz registriert sich im Hintergrund und sendet täglich einen Telemetriebericht mit Zahlen, Summen und Installationsangaben, gespeichert mit der URL der Instanz (nicht anonym; siehe [Datenschutz / DSGVO](installation/license-server.md#datenschutz-dsgvo)). Dafür muss niemand etwas tun.
 
 Um **vor** dem Update zu widersprechen, tragen Sie zuerst die Variablen in Ihre Konfiguration ein:
 
-```
+```bash
 LICENSE_SERVER_ENABLED=false   # gar kein Kontakt
 # oder nur:
 TELEMETRY_ENABLED=false        # Lizenzsynchronisierung bleibt, keine Telemetrie

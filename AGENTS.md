@@ -28,7 +28,7 @@ script from the new worktree before reporting a missing dependency.
 worktrees and public clones leave them empty. With access to the private
 repositories, fill them with `git submodule update --init --checkout apps/cesentry` and
 `git submodule update --init --checkout apps/license-server`, then follow each README's Checkout section
-(commit hook). Rerun the command after the pointer moves. Public code never references them (see `CONTRIBUTING.md`,
+(commit hook, if any). Rerun the command after the pointer moves. Public code never references them (see `CONTRIBUTING.md`,
 "Private submodule").
 
 ## Committing

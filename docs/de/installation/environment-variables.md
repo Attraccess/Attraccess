@@ -1,6 +1,6 @@
 # Umgebungsvariablen
 
-<!-- llms-description: Referenz aller Umgebungsvariablen zur Konfiguration von Attraccess: Pflichteinstellungen, Anwendung, Logs, Datenbank, Backup, Speicher und TLS. -->
+<!-- llms-description: Referenz aller Umgebungsvariablen zur Konfiguration von Attraccess: Pflichteinstellungen, Anwendung, Logs, Datenbank, Backup, Speicher, TLS sowie Lizenzserver und Telemetrie. -->
 
 Alle Konfigurationsoptionen für Attraccess, die über Umgebungsvariablen gesetzt werden können.
 

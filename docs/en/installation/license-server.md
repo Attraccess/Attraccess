@@ -9,7 +9,7 @@ Attraccess instances can get their licenses online from the Attraccess license s
 
 ## How licenses arrive
 
-1. The instance registers at the license server once. It sends its URL and version and gets an **instance ID** and a secret back (shown in **Settings → General → License server**).
+1. The instance registers at the license server once. It sends its URL and version and gets an **instance ID** and a secret back. **Settings → General → License server** shows the instance ID; the secret is never shown.
 2. The operator of the license server marks the instance as **verified** and assigns a license to it. Only verified instances get licenses.
 3. The server tells the instance that its licenses changed (through a connection the instance opens itself), and the instance fetches a signed list of keys. This happens within seconds. As a fallback the instance asks once an hour, and **Sync now** asks immediately.
 4. Extending or changing a license on the server replaces its key in the list. Removing a license, or unverifying the instance, removes the key at the next connection.
@@ -59,12 +59,28 @@ The request is authenticated with the instance secret. Nothing about your users,
 
 Only counts, totals and install facts. No email address, name, user ID or free text is ever part of it.
 
-| Group    | Fields                                                                                                                            |
-| -------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| Install  | Attraccess version, install method (`docker`, `balena` or `other`), Node.js version, uptime in seconds, default system language   |
-| Size     | Number of users, resources, Attractap readers and groups; installed plugins as name and version                                   |
-| Activity | For the previous UTC day: number of usage sessions, total usage minutes, number of cards seen by a reader, number of active users |
-| License  | Non-profit, commercial or none; the modules in use; the number of users and resources next to their limits                        |
+| Field                       | Content                                                                                   |
+| --------------------------- | ----------------------------------------------------------------------------------------- |
+| `protocolVersion`           | The version of this protocol                                                              |
+| `day`                       | The UTC day the activity totals are about: the previous UTC day (`YYYY-MM-DD`)            |
+| `install.attraccessVersion` | The Attraccess version                                                                    |
+| `install.method`            | How Attraccess is installed: `docker`, `balena` or `other`                                |
+| `install.nodeVersion`       | The Node.js version                                                                       |
+| `install.uptimeSeconds`     | Seconds since the API started                                                             |
+| `install.language`          | The default system language                                                               |
+| `size.users`                | Number of users                                                                           |
+| `size.resources`            | Number of resources                                                                       |
+| `size.readers`              | Number of Attractap readers                                                               |
+| `size.groups`               | Number of groups                                                                          |
+| `size.plugins`              | The installed plugins, each as `name` and `version`                                       |
+| `activity.usageSessions`    | Number of usage sessions started on `day`                                                 |
+| `activity.usageMinutes`     | Total minutes of those sessions                                                           |
+| `activity.cardSignIns`      | Number of cards a reader saw on `day`                                                     |
+| `activity.activeUsers`      | Number of users who used a resource on `day`                                              |
+| `license.state`             | `non-profit`, `commercial` or `none`                                                      |
+| `license.modules`           | The licensed modules                                                                      |
+| `license.usage.users`       | The number of users (`count`) and the user limit (`limit`, `null` when unlimited)         |
+| `license.usage.resources`   | The number of resources (`count`) and the resource limit (`limit`, `null` when unlimited) |
 
 The server answers a second report for the same day with "already received"; the instance treats that as success. Instances that are not verified (open-source and non-profit installations included) send telemetry as well.
 
@@ -83,10 +99,10 @@ The server answers a second report for the same day with "already received"; the
 | `TELEMETRY_ENABLED`      | `true`                           | `false` sends no telemetry. The license sync keeps working.                                                                           |
 | `LICENSE_SERVER_URL`     | `https://license.attraccess.org` | The address of the license server.                                                                                                    |
 
-Settings → General → License server shows **Disabled** when the license server is off, and whether telemetry is on or off.
+Settings → General → License server says **Disabled by LICENSE_SERVER_ENABLED** when the license server is off, and whether telemetry is on or off.
 
 > [!NOTE]
-> With the license server off, nothing removes a managed key that is already stored. If you turn it off, remove the managed keys' effect by replacing them with manual keys.
+> With the license server off, nothing removes a managed key that is already stored: it keeps granting its benefits until it expires. To have withdrawn licenses removed, turn the license server on until one sync has run.
 
 ## When a key expires
 
@@ -96,7 +112,7 @@ A license key that expires while Attraccess runs stops granting its benefits rig
 
 - **The data is not anonymous.** The license server stores every report together with the URL of the instance and a stable instance ID. The server also sees the IP address of each request.
 - For companies, associations and others, the URL usually names an organization. **For hobbyists and sole traders the URL and IP address can be personal data under the GDPR.** The license server's operator is the controller of this data; mention it in your own privacy notice if that applies to you.
-- Telemetry contains counts and totals only, never email addresses, names, user IDs or free text.
+- Telemetry contains counts, totals and install facts only, never email addresses, names, user IDs or free text.
 - **Retention: 24 months.** Reports are deleted automatically after that.
 - **Upgrading starts the connection by itself.** An instance that is updated to this version contacts the license server without anyone acting, unless it is switched off with the environment variables above before.
 - To stop it: set `TELEMETRY_ENABLED=false` (no telemetry, licenses still sync) or `LICENSE_SERVER_ENABLED=false` (no contact at all). To have the data stored for an instance deleted, contact the operator of the license server with the instance ID.

@@ -9,7 +9,7 @@ Attraccess-Instanzen können ihre Lizenzen online vom Attraccess-Lizenzserver be
 
 ## Wie Lizenzen ankommen
 
-1. Die Instanz registriert sich einmalig beim Lizenzserver. Sie sendet ihre URL und Version und erhält eine **Instanz-ID** und ein Geheimnis zurück (zu sehen unter **Einstellungen → Allgemein → Lizenzserver**).
+1. Die Instanz registriert sich einmalig beim Lizenzserver. Sie sendet ihre URL und Version und erhält eine **Instanz-ID** und ein Geheimnis zurück. **Einstellungen → Allgemein → Lizenzserver** zeigt die Instanz-ID; das Geheimnis wird nie angezeigt.
 2. Der Betreiber des Lizenzservers markiert die Instanz als **verifiziert** und weist ihr eine Lizenz zu. Nur verifizierte Instanzen erhalten Lizenzen.
 3. Der Server teilt der Instanz mit (über eine Verbindung, die die Instanz selbst öffnet), dass sich ihre Lizenzen geändert haben, und die Instanz holt eine signierte Schlüsselliste. Das geschieht innerhalb weniger Sekunden. Als Rückfall fragt die Instanz einmal pro Stunde nach, und **Jetzt synchronisieren** fragt sofort nach.
 4. Wird eine Lizenz auf dem Server verlängert oder geändert, ersetzt ihr neuer Schlüssel den alten in der Liste. Wird eine Lizenz entfernt oder die Instanz unverifiziert, verschwindet der Schlüssel bei der nächsten Verbindung.
@@ -59,12 +59,28 @@ Die Anfrage wird mit dem Geheimnis der Instanz authentifiziert. Nichts über Ihr
 
 Nur Zahlen, Summen und Installationsangaben. Nie sind E-Mail-Adressen, Namen, Benutzer-IDs oder Freitext enthalten.
 
-| Gruppe       | Felder                                                                                                                                                     |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Installation | Attraccess-Version, Installationsart (`docker`, `balena` oder `other`), Node.js-Version, Laufzeit in Sekunden, Standard-Systemsprache                      |
-| Größe        | Anzahl Benutzer, Ressourcen, Attractap-Lesegeräte und Gruppen; installierte Plugins mit Name und Version                                                   |
-| Aktivität    | Für den vorigen UTC-Tag: Anzahl der Nutzungssitzungen, Summe der Nutzungsminuten, Anzahl der von einem Lesegerät gesehenen Karten, Anzahl aktiver Benutzer |
-| Lizenz       | Non-Profit, kommerziell oder keine; die genutzten Module; Anzahl der Benutzer und Ressourcen neben ihren Grenzen                                           |
+| Feld                        | Inhalt                                                                                          |
+| --------------------------- | ----------------------------------------------------------------------------------------------- |
+| `protocolVersion`           | Die Version dieses Protokolls                                                                   |
+| `day`                       | Der UTC-Tag, auf den sich die Aktivitätssummen beziehen: der vorige UTC-Tag (`JJJJ-MM-TT`)      |
+| `install.attraccessVersion` | Die Attraccess-Version                                                                          |
+| `install.method`            | Wie Attraccess installiert ist: `docker`, `balena` oder `other`                                 |
+| `install.nodeVersion`       | Die Node.js-Version                                                                             |
+| `install.uptimeSeconds`     | Sekunden seit dem Start der API                                                                 |
+| `install.language`          | Die Standard-Systemsprache                                                                      |
+| `size.users`                | Anzahl der Benutzer                                                                             |
+| `size.resources`            | Anzahl der Ressourcen                                                                           |
+| `size.readers`              | Anzahl der Attractap-Reader                                                                     |
+| `size.groups`               | Anzahl der Gruppen                                                                              |
+| `size.plugins`              | Die installierten Plugins, jeweils mit `name` und `version`                                     |
+| `activity.usageSessions`    | Anzahl der an `day` begonnenen Nutzungssitzungen                                                |
+| `activity.usageMinutes`     | Summe der Minuten dieser Sitzungen                                                              |
+| `activity.cardSignIns`      | Anzahl der Karten, die ein Reader an `day` gesehen hat                                          |
+| `activity.activeUsers`      | Anzahl der Benutzer, die an `day` eine Ressource genutzt haben                                  |
+| `license.state`             | `non-profit`, `commercial` oder `none`                                                          |
+| `license.modules`           | Die lizenzierten Module                                                                         |
+| `license.usage.users`       | Die Anzahl der Benutzer (`count`) und die Benutzergrenze (`limit`, `null`, wenn unbegrenzt)     |
+| `license.usage.resources`   | Die Anzahl der Ressourcen (`count`) und die Ressourcengrenze (`limit`, `null`, wenn unbegrenzt) |
 
 Auf einen zweiten Bericht für denselben Tag antwortet der Server mit „bereits empfangen“; die Instanz wertet das als Erfolg. Auch nicht verifizierte Instanzen (Open-Source- und Non-Profit-Installationen eingeschlossen) senden Telemetrie.
 
@@ -83,10 +99,10 @@ Auf einen zweiten Bericht für denselben Tag antwortet der Server mit „bereits
 | `TELEMETRY_ENABLED`      | `true`                           | `false` sendet keine Telemetrie. Die Lizenzsynchronisierung läuft weiter.                                                                              |
 | `LICENSE_SERVER_URL`     | `https://license.attraccess.org` | Die Adresse des Lizenzservers.                                                                                                                         |
 
-Einstellungen → Allgemein → Lizenzserver zeigt **Deaktiviert**, wenn der Lizenzserver aus ist, und ob die Telemetrie an oder aus ist.
+Einstellungen → Allgemein → Lizenzserver zeigt **Durch LICENSE_SERVER_ENABLED deaktiviert**, wenn der Lizenzserver aus ist, und ob die Telemetrie an oder aus ist.
 
 > [!NOTE]
-> Ist der Lizenzserver abgeschaltet, entfernt nichts einen bereits gespeicherten verwalteten Schlüssel. Ersetzen Sie ihn in diesem Fall durch einen manuellen Schlüssel.
+> Ist der Lizenzserver abgeschaltet, entfernt nichts einen bereits gespeicherten verwalteten Schlüssel: Er gewährt seine Vorteile weiter, bis er abläuft. Damit zurückgezogene Lizenzen entfernt werden, schalten Sie den Lizenzserver ein, bis eine Synchronisierung gelaufen ist.
 
 ## Wenn ein Schlüssel abläuft
 
@@ -96,7 +112,7 @@ Ein Lizenzschlüssel, der abläuft, während Attraccess läuft, gewährt sofort 
 
 - **Die Daten sind nicht anonym.** Der Lizenzserver speichert jeden Bericht zusammen mit der URL der Instanz und einer festen Instanz-ID. Außerdem sieht der Server die IP-Adresse jeder Anfrage.
 - Bei Unternehmen, Vereinen und anderen benennt die URL meist eine Organisation. **Bei Hobbyanwendern und Einzelunternehmern können URL und IP-Adresse personenbezogene Daten im Sinne der DSGVO sein.** Der Betreiber des Lizenzservers ist Verantwortlicher dieser Daten; erwähnen Sie sie gegebenenfalls in Ihrer eigenen Datenschutzerklärung.
-- Die Telemetrie enthält nur Zahlen und Summen, nie E-Mail-Adressen, Namen, Benutzer-IDs oder Freitext.
+- Die Telemetrie enthält nur Zahlen, Summen und Installationsangaben, nie E-Mail-Adressen, Namen, Benutzer-IDs oder Freitext.
 - **Aufbewahrung: 24 Monate.** Danach werden die Berichte automatisch gelöscht.
 - **Ein Update startet die Verbindung von selbst.** Eine Instanz, die auf diese Version aktualisiert wird, nimmt Kontakt zum Lizenzserver auf, ohne dass jemand etwas tut, es sei denn, sie wurde vorher mit den Umgebungsvariablen oben abgeschaltet.
 - Zum Abschalten: `TELEMETRY_ENABLED=false` (keine Telemetrie, Lizenzen werden weiter synchronisiert) oder `LICENSE_SERVER_ENABLED=false` (gar kein Kontakt). Um die zu einer Instanz gespeicherten Daten löschen zu lassen, wenden Sie sich mit der Instanz-ID an den Betreiber des Lizenzservers.
