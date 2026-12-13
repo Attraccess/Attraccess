@@ -1,12 +1,15 @@
 import { flushSync } from 'react-dom';
-import type { createBrowserRouter } from 'react-router-dom';
+import { parsePath, resolvePath, type createBrowserRouter, type To } from 'react-router-dom';
 import { setMorphId } from './morphStore';
 import { planTransition, type TransitionPlan } from './transitionPlan';
 
 type AppRouter = ReturnType<typeof createBrowserRouter>;
 
-const SETTLE_MS = 900;
+// Only a navigation that never starts a transition ends on this timer; a started one ends when it finishes.
+const SETTLE_FALLBACK_MS = 900;
 let settleTimer: ReturnType<typeof setTimeout> | undefined;
+// Counts planned transitions, so a finishing one does not clear the plan of a newer one.
+let generation = 0;
 
 const motionAllowsTransitions = () => {
   const level = document.documentElement.dataset.motion;
@@ -15,18 +18,68 @@ const motionAllowsTransitions = () => {
 
 const isDesktop = () => window.matchMedia('(min-width: 48rem)').matches;
 
+/** The navigation state of an app bar back button (PageHeader `backTo`): it slides back like the browser's back. */
+const isBackButtonState = (state: unknown) =>
+  typeof state === 'object' && state !== null && (state as { vtBack?: unknown }).vtBack === true;
+
+const ignoreRejection = (promise: Promise<unknown> | undefined) => {
+  promise?.catch(() => undefined);
+};
+
+/**
+ * The path a navigation leads to, or null when only the router knows. Nested <Routes> hand the router resolved paths,
+ * and a path relative to the URL (`relative: 'path'`) resolves here; one relative to the calling route (the default)
+ * depends on the route that called, so it navigates without a transition.
+ */
+function targetPath(to: To, from: string, relative: string | undefined): string | null {
+  const pathname = typeof to === 'string' ? parsePath(to).pathname : to.pathname;
+  if (pathname && !pathname.startsWith('/') && relative !== 'path') return null;
+  return resolvePath(to, from).pathname;
+}
+
 function begin(plan: TransitionPlan) {
   clearTimeout(settleTimer);
+  generation++;
   document.documentElement.dataset.vt = plan.direction;
   // The old page must already carry the name when the browser takes its snapshot.
   if (plan.morphId !== null) flushSync(() => setMorphId(plan.morphId));
-  settleTimer = setTimeout(end, SETTLE_MS);
+  settleTimer = setTimeout(end, SETTLE_FALLBACK_MS);
 }
 
 function end() {
   clearTimeout(settleTimer);
   delete document.documentElement.dataset.vt;
   setMorphId(null);
+}
+
+/**
+ * Every view transition in the document passes here, React Router's included: it starts them itself, later, from
+ * its <RouterProvider>. A transition never blocks or breaks navigation (its rejections are caught), one that the
+ * motion level does not allow ends at once (React Router replays a transition on back whatever the level), and a
+ * planned one keeps its direction and names until it has finished.
+ */
+function guardStartViewTransition() {
+  const start = document.startViewTransition;
+  if (typeof start !== 'function') return;
+  document.startViewTransition = function (this: Document, ...args: Parameters<Document['startViewTransition']>) {
+    const transition = start.apply(this, args);
+    if (!transition) return transition;
+    ignoreRejection(transition.ready);
+    ignoreRejection(transition.updateCallbackDone);
+    ignoreRejection(transition.finished);
+    if (!motionAllowsTransitions()) {
+      transition.skipTransition();
+      return transition;
+    }
+    const owner = generation;
+    clearTimeout(settleTimer);
+    transition.finished
+      .catch(() => undefined)
+      .finally(() => {
+        if (owner === generation) end();
+      });
+    return transition;
+  } as Document['startViewTransition'];
 }
 
 /**
@@ -37,16 +90,18 @@ function end() {
  * names the morphing thumbnail and title. Anything else navigates instantly.
  */
 export function installViewTransitions(router: AppRouter) {
+  guardStartViewTransition();
   const navigate = router.navigate.bind(router);
   router.navigate = ((to: Parameters<AppRouter['navigate']>[0], options?: Parameters<AppRouter['navigate']>[1]) => {
-    if (typeof to === 'number' || options?.viewTransition !== undefined || !motionAllowsTransitions()) {
+    if (typeof to === 'number' || to == null || options?.viewTransition !== undefined || !motionAllowsTransitions()) {
       return navigate(to as never, options);
     }
-    const target = new URL(typeof to === 'string' ? to : (to?.pathname ?? ''), window.location.href);
-    const plan = planTransition(router.state.location.pathname, target.pathname, {
-      isDesktop: isDesktop(),
-      isPop: false,
-    });
+    const from = router.state.location.pathname;
+    const target = targetPath(to, from, options?.relative);
+    const plan =
+      target === null
+        ? null
+        : planTransition(from, target, { isDesktop: isDesktop(), isBack: isBackButtonState(options?.state) });
     if (!plan) return navigate(to, options);
     begin(plan);
     return navigate(to, { ...options, viewTransition: true });
@@ -59,8 +114,13 @@ export function installViewTransitions(router: AppRouter) {
   router.subscribe((state) => {
     const previousPath = currentPath;
     currentPath = state.location.pathname;
-    if (state.historyAction !== 'POP' || !motionAllowsTransitions()) return;
-    const plan = planTransition(previousPath, currentPath, { isDesktop: isDesktop(), isPop: true });
+    if (state.historyAction !== 'POP') return;
+    if (!motionAllowsTransitions()) {
+      // React Router starts its replay later (guardStartViewTransition skips it); this ends one still running.
+      (document as Document & { activeViewTransition?: ViewTransition | null }).activeViewTransition?.skipTransition();
+      return;
+    }
+    const plan = planTransition(previousPath, currentPath, { isDesktop: isDesktop(), isBack: true });
     if (plan) begin(plan);
   });
 }

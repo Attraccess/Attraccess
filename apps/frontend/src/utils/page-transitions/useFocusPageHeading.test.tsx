@@ -102,6 +102,62 @@ describe('useFocusPageHeading', () => {
     expect(heading().textContent).toBe('Real title');
   });
 
+  describe('with a dialog in the document', () => {
+    let dialog: HTMLElement;
+    afterEach(() => dialog.remove());
+
+    function addDialog(exiting: boolean) {
+      dialog = document.createElement('div');
+      if (exiting) dialog.setAttribute('data-exiting', 'true');
+      dialog.innerHTML = '<div role="dialog"></div>';
+      document.body.append(dialog);
+    }
+
+    it('focuses the heading past a dialog that is animating out', async () => {
+      render(
+        <MemoryRouter initialEntries={['/dashboard']}>
+          <Page />
+        </MemoryRouter>,
+      );
+      addDialog(true);
+      await navigateTo('/resources');
+      expect(document.activeElement).toBe(heading());
+    });
+
+    it('waits for a dialog that closes shortly after the route change', async () => {
+      render(
+        <MemoryRouter initialEntries={['/dashboard']}>
+          <Page />
+        </MemoryRouter>,
+      );
+      addDialog(false);
+      await act(async () => {
+        go('/resources');
+        await vi.advanceTimersByTimeAsync(200);
+      });
+      expect(document.activeElement).toBe(document.body);
+      dialog.remove();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(200);
+      });
+      expect(document.activeElement).toBe(heading());
+    });
+
+    it('leaves focus alone while a dialog stays open', async () => {
+      render(
+        <MemoryRouter initialEntries={['/dashboard']}>
+          <Page />
+        </MemoryRouter>,
+      );
+      addDialog(false);
+      await navigateTo('/resources');
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(2000);
+      });
+      expect(document.activeElement).toBe(document.body);
+    });
+  });
+
   it('knows which paths are the same page', () => {
     expect(isSamePage('/resources/4', '/resources/4/people')).toBe(true);
     expect(isSamePage('/resources/4', '/resources/5')).toBe(false);

@@ -200,9 +200,15 @@
 }
 /* end of the experimental sheen */
 
-/* Page transitions (View Transitions API; see useViewTransitionNavigate). The attribute is only set while a
-   transition runs, and only at full and calm. */
-::view-transition-group(*) {
+/* Page transitions (View Transitions API; started by utils/page-transitions/installViewTransitions). data-vt is only
+   set while a transition runs, and only at full and calm. At any other level a transition that still starts (React
+   Router replays one on back) has no animation, so it ends at once. */
+html:not([data-motion='full'], [data-motion='calm'])::view-transition-group(*),
+html:not([data-motion='full'], [data-motion='calm'])::view-transition-old(*),
+html:not([data-motion='full'], [data-motion='calm'])::view-transition-new(*) {
+  animation: none;
+}
+html:is([data-motion='full'], [data-motion='calm'])::view-transition-group(*) {
   animation-duration: 0.36s;
   animation-timing-function: var(--ease-out-quart);
 }

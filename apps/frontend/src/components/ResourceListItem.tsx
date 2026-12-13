@@ -1,8 +1,10 @@
+import { useId } from 'react';
 import { Button } from '@heroui/react';
 import { ChevronRight } from 'lucide-react';
 import { ResourceImage } from './ResourceImage';
 import { StatusChip } from '../app/resourceOverview/resourceGroupCard/statusChip';
 import { useMorphName } from '../utils/page-transitions/useMorphName';
+import { markMorphSource } from '../utils/page-transitions/morphStore';
 import { PluginSlot } from '../app/plugins/PluginSlot';
 import { RESOURCE_LIST_ROW_SLOT, ResourceSlotContext } from '@attraccess/plugins-frontend-sdk';
 
@@ -12,14 +14,19 @@ interface ResourceListItemProps {
 }
 
 export function ResourceListItem({ resource, onPress }: ResourceListItemProps) {
-  // Only the row about to open carries the names its thumbnail and title morph with.
-  const morph = useMorphName(resource.id);
+  // Only the row about to open carries the names its thumbnail and title morph with, even when the resource is listed
+  // in more than one group.
+  const instance = useId();
+  const morph = useMorphName(resource.id, instance);
   return (
     <div className="flex items-center gap-2 min-w-0">
       <Button
         variant="ghost"
         className="flex-1 min-w-0 h-auto justify-start p-3 gap-3 flex-wrap sm:flex-nowrap"
-        onPress={onPress}
+        onPress={() => {
+          markMorphSource(resource.id, instance);
+          onPress();
+        }}
       >
         <span className="shrink-0" style={{ viewTransitionName: morph.thumbnail }}>
           <ResourceImage

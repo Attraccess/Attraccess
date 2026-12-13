@@ -54,7 +54,9 @@ export function PageHeader({
   const navigate = useNavigate();
   const headerRef = useRef<HTMLDivElement>(null);
   const Accessory = usePageHeaderAccessory(headerRef);
-  const goBack = backTo || onBack ? () => (backTo ? navigate(backTo) : onBack?.()) : undefined;
+  // `vtBack` tells the host's page transitions that this is a back navigation (the page slides back), wherever it goes.
+  const goBack =
+    backTo || onBack ? () => (backTo ? navigate(backTo, { state: { vtBack: true } }) : onBack?.()) : undefined;
   // The main header's title and back button move into the host's bar below md.
   const isInTitleBar = usePageHeaderTitle(headerRef, title, goBack);
 

@@ -1,9 +1,12 @@
 import { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
+import { isOverlayOpen } from '../../components/isOverlayOpen';
+import { RESOURCE_PAGE } from './transitionPlan';
 
-const RESOURCE_PAGE = /^\/resources\/(\d+)(?:\/|$)/;
 const POLL_MS = 100;
 const POLL_LIMIT = 15;
+// How long an open overlay (one still closing without `data-exiting`, say) is waited for before focus is left alone.
+const OVERLAY_WAITS = 5;
 const TRANSITION_FALLBACK_MS = 420;
 // How long a heading that gets replaced while the page loads is followed.
 const FOLLOW_LIMIT = 30;
@@ -48,11 +51,10 @@ async function keepFocusOnHeading(focused: HTMLElement, isCancelled: () => boole
   }
 }
 
-const hasOpenOverlay = () => !!document.querySelector('[role="dialog"], [role="alertdialog"]');
-
 /**
  * Moves focus to the new page's main heading (tabIndex -1, no focus ring) unless the user has already moved on or an
- * overlay is open. Resolves after a running page transition, so focus does not jump under the animation.
+ * overlay (drawer, modal) is still open after a short wait; popovers, toasts and dialogs animating out do
+ * not count. Resolves after a running page transition, so focus does not jump under the animation.
  */
 export async function focusPageHeading(startedFrom: Element | null, isCancelled: () => boolean) {
   const transition = (document as Document & { activeViewTransition?: { finished: Promise<unknown> } })
@@ -60,16 +62,19 @@ export async function focusPageHeading(startedFrom: Element | null, isCancelled:
   if (transition) await transition.finished.catch(() => undefined);
   else if (document.documentElement.dataset.vt) await new Promise((r) => setTimeout(r, TRANSITION_FALLBACK_MS));
 
+  let overlayWaits = 0;
   for (let attempt = 0; attempt < POLL_LIMIT && !isCancelled(); attempt++) {
     const heading = findHeading();
-    if (heading) {
+    if (heading && !isOverlayOpen()) {
       const active = document.activeElement;
       const userMovedOn = active && active !== document.body && active !== startedFrom;
-      if (userMovedOn || hasOpenOverlay()) return;
+      if (userMovedOn) return;
       focusHeading(heading);
       await keepFocusOnHeading(heading, isCancelled);
       return;
     }
+    // An overlay that is still on its way out gets a moment; one that stays open keeps the focus.
+    if (heading && ++overlayWaits > OVERLAY_WAITS) return;
     await new Promise((r) => setTimeout(r, POLL_MS));
   }
 }
