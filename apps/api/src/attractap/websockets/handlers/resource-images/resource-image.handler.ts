@@ -41,7 +41,7 @@ export class AttractapResourceImageHandler {
         result = (loaded && readerImageChunk(loaded, offset)) || { error: 'IMAGE_NOT_AVAILABLE' };
       }
     } catch (error) {
-      this.logger.error(`Failed to answer ${data.type}: ${(error as Error).message}`);
+      this.logger.error(`Failed to answer GET_RESOURCE_IMAGE: ${(error as Error).message}`);
       result = { error: 'REQUEST_FAILED' };
     }
     await socket.sendMessage(
