@@ -49,11 +49,14 @@ function byChannel(references: readonly Reference[]): Map<string, Reference[]> {
   return channels;
 }
 
+/** What the notices of a controller are worked out from. */
+export interface AttentionFacts extends Pick<WagoDiagnostics, 'controllerId' | 'incompatible' | 'references'> {
+  configuration: Pick<WagoDiagnostics['configuration'], 'rejected' | 'appliedRevision'>;
+  faults: readonly Pick<WagoDiagnostics['faults'][number], 'channelId' | 'code'>[];
+}
+
 /** What an administrator should look at: the configuration, faults, and flows that do not fit it. */
-export function controllerAttention(
-  diagnostics: Pick<WagoDiagnostics, 'controllerId' | 'incompatible' | 'configuration' | 'faults' | 'references'>,
-  parts: readonly DevicePart[],
-): DeviceAttention[] {
+export function controllerAttention(diagnostics: AttentionFacts, parts: readonly DevicePart[]): DeviceAttention[] {
   const items: DeviceAttention[] = [];
   const add = (key: string, severity: DeviceAttention['severity'], en: string, de: string) =>
     items.push({ key, severity, text: { en, de }, link: controllerPath(diagnostics.controllerId) });

@@ -37,6 +37,8 @@ export class ControllerObservation implements DeviceObservation {
   private heard = false;
   private gone = false;
   private released = false;
+  /** The controller changed since it was described, or could not be described. */
+  private outdated = true;
   private loading: Promise<void> = Promise.resolve();
 
   constructor(
@@ -54,15 +56,25 @@ export class ControllerObservation implements DeviceObservation {
 
   /** The controller, its channels or their settings may have changed. */
   reload(): void {
-    this.loading = this.loading.then(async () => {
-      if (this.released) return;
-      try {
-        const device = await this.controller.describe();
-        if (!this.released) this.take(device);
-      } catch (error) {
-        this.controller.failed(error);
-      }
-    });
+    this.outdated = true;
+    this.loading = this.loading.then(() => this.load());
+  }
+
+  /** Describes the controller once more if that failed the last time. */
+  retry(): void {
+    this.loading = this.loading.then(() => this.load());
+  }
+
+  private async load(): Promise<void> {
+    if (this.released || !this.outdated) return;
+    this.outdated = false;
+    try {
+      const device = await this.controller.describe();
+      if (!this.released) this.take(device);
+    } catch (error) {
+      this.outdated = true;
+      this.controller.failed(error);
+    }
   }
 
   private take(device: DeviceDescription | null): void {
@@ -92,8 +104,10 @@ export class ControllerObservation implements DeviceObservation {
     this.tellReadings(this.device);
   }
 
+  /** A fault counts only while the controller is `reachable`, like everything else it says. */
   fault({ channelId, streamId, sequence, timestamp, value }: ChannelSample): void {
-    if (this.released || !this.device?.parts.some(({ key }) => key === channelId)) return;
+    this.update();
+    if (this.released || !this.heard || !this.device?.parts.some(({ key }) => key === channelId)) return;
     const { code, message } = value as WagoFaultMessage;
     this.observer.event({
       part: channelId,

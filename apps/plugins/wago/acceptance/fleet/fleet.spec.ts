@@ -22,7 +22,6 @@ import { DeviceFlowRig } from '../../../../api/src/devices/testing/device-flow-r
 import { WagoControllersDirectory } from '../../backend/devices/controllers-directory';
 import { WagoDeviceProvider } from '../../backend/devices/device-provider.service';
 import { WagoLiveState } from '../../backend/devices/live/live-state.service';
-import { WagoDiagnosticsService } from '../../backend/diagnostics/service';
 import { hostDataWithFlows } from '../../backend/persistence.test-utils';
 import { WagoService } from '../../backend/controllers/service';
 import { Cc100OnboardIoAdapter } from '../../cc100-runtime/src/io/adapters';
@@ -108,8 +107,7 @@ describe('production fleet acceptance — RabbitMQ / packed-register / Modbus TC
     } as unknown as PluginContext;
     state.backend = new WagoService(context);
     state.live = new WagoLiveState(context, state.backend);
-    const diagnostics = new WagoDiagnosticsService(context, state.backend);
-    const directory = new WagoControllersDirectory(context, state.backend, state.live, diagnostics);
+    const directory = new WagoControllersDirectory(context, state.backend, state.live);
     state.provider = new WagoDeviceProvider(context, state.backend, state.live, directory);
     // Only the saved flows are a fixture. Start, read, wait, command and acknowledgement are real.
     state.rig = new DeviceFlowRig();

@@ -112,11 +112,18 @@ export class WagoDeviceProvider implements DeviceProvider, OnModuleInit, OnModul
     });
   }
 
-  /** Also called by the periodic refresh, which mostly finds nothing new. */
+  /** Also called by the periodic refresh, which mostly finds nothing new, and when an MQTT server fails or is back. */
   private controllersChanged(): void {
-    for (const observation of this.observations.keys()) observation.reload();
-    if (this.roster !== this.live.roster) this.registration?.changed();
+    const isNew = this.roster !== this.live.roster;
     this.roster = this.live.roster;
+    for (const observation of this.observations.keys()) {
+      if (isNew) observation.reload();
+      else {
+        observation.retry();
+        observation.update();
+      }
+    }
+    if (isNew) this.registration?.changed();
     void this.checkReady();
   }
 

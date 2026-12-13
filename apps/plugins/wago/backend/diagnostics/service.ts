@@ -76,7 +76,9 @@ function referenceOwner(node: { resourceId: number | null; flowId?: number | nul
 
 /** Every channel each device node uses, with what is wrong about it. A node about the controller itself has none. */
 export function diagnosticReferences(
-  nodes: Array<Pick<WagoFlowNode, 'id' | 'resourceId' | 'flowId' | 'flowName' | 'channelIds' | 'control' | 'action'>>,
+  nodes: ReadonlyArray<
+    Pick<WagoFlowNode, 'id' | 'resourceId' | 'flowId' | 'flowName' | 'channelIds' | 'control' | 'action'>
+  >,
   /** The applied configuration's channels, disabled ones included. */
   channels: Array<CommandChannel & { id: string }>,
 ): WagoDiagnostics['references'] {

@@ -1,7 +1,6 @@
 import type { PluginContext, PluginFlowNodeReference } from '@attraccess/plugins-backend-sdk';
 import type { WagoConfigurationSnapshot } from '../../configuration/model';
 import { WagoService } from '../../controllers/service';
-import { WagoDiagnosticsService } from '../../diagnostics/service';
 import { hostDataWithFlows } from '../../persistence.test-utils';
 import { controllerRow, revisionRow } from '../../rows.test-utils';
 import { spyOnWagoStorage } from '../../storage-spy.test-utils';
@@ -76,12 +75,11 @@ export async function createWagoRig({
   } as unknown as PluginContext;
   const wago = new WagoService(context);
   const live = new WagoLiveState(context, wago);
-  const diagnostics = new WagoDiagnosticsService(context, wago);
-  const directory = new WagoControllersDirectory(context, wago, live, diagnostics);
+  const directory = new WagoControllersDirectory(context, wago, live);
   const provider = new WagoDeviceProvider(context, wago, live, directory);
 
   return {
-    ...{ apply, broker, context, controller, directory, diagnostics, findNodes, live, provider, register },
+    ...{ apply, broker, context, controller, directory, findNodes, live, provider, register },
     ...{ registration, spy: spy.spied, tables, wago },
     async start() {
       await controller.listen();

@@ -53,7 +53,10 @@ describe('configuration flow impacts', () => {
         ],
       }),
     ]);
-    expect(findNodes).toHaveBeenCalledWith({ dataEquals: { provider: 'wago', deviceId: '1' } });
+    expect(findNodes).toHaveBeenCalledWith({
+      type: 'output.device.control',
+      dataEquals: { provider: 'wago', deviceId: '1' },
+    });
   });
 
   it('reports nothing for an unchanged snapshot, whatever flows use it', async () => {

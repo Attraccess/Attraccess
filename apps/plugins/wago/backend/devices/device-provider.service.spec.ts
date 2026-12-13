@@ -1,6 +1,8 @@
 import type { DeviceObserver } from '@attraccess/plugins-backend-sdk';
 import { controlNode } from '../persistence.test-utils';
-import { controllerRow } from '../rows.test-utils';
+import { controllerRow, revisionRow } from '../rows.test-utils';
+import { FLOW_NODES_MAX_AGE_MS } from './controllers-directory';
+import { FakeController } from './testing/fake-controller.test-fixture';
 import { createWagoRig, type WagoRig, type WagoRigOptions } from './testing/wago-rig.test-fixture';
 
 const channels: WagoRigOptions['channels'] = [
@@ -91,8 +93,118 @@ describe('WagoDeviceProvider', () => {
       const device = await rig.provider.describe('1');
       expect(device?.attention).toMatchObject([{ key: 'flow:gone' }]);
       rig.findNodes.mockRejectedValue(new Error('flow lookup failed'));
+      await jest.advanceTimersByTimeAsync(FLOW_NODES_MAX_AGE_MS);
       await expect(rig.provider.describe('1')).resolves.toMatchObject({ id: '1', attention: [] });
       expect(rig.context.logger.warn).toHaveBeenCalledWith(expect.stringContaining('flow lookup failed'));
+    });
+
+    it('shows a fault and a rejected configuration at once', async () => {
+      await start();
+      // The diagnostics take states with a real content hash only.
+      await rig.controller.state({ contentHash: 'a'.repeat(64) });
+      await rig.controller.fault('lamp', 'device_write_failed');
+      await rig.tables.configurationRevisions.insert(
+        revisionRow({ controllerId: 1, revision: 2, state: 'rejected', snapshot: '{}' }),
+      );
+      const keysOf = async () => (await rig.provider.describe('1'))?.attention?.map(({ key }) => key);
+      await expect(keysOf()).resolves.toEqual(['configuration-rejected', 'fault:lamp']);
+      // A later one that was not rejected.
+      await rig.tables.configurationRevisions.insert(
+        revisionRow({ controllerId: 1, revision: 3, state: 'published', snapshot: '{}' }),
+      );
+      await expect(keysOf()).resolves.toEqual(['fault:lamp']);
+    });
+
+    it('looks for flows once for all controllers, and not again for every step that asks', async () => {
+      await start();
+      await rig.tables.controllers.insert(controllerRow({ id: 2, hardwareId: 'second', trustState: 'claimed' }));
+      await rig.provider.list();
+      const lookups = rig.findNodes.mock.calls.length;
+      for (let step = 0; step < 20; step++) await rig.provider.describe('1');
+      await rig.provider.list();
+      expect(rig.findNodes).toHaveBeenCalledTimes(lookups);
+    });
+
+    it('is not read again by a refresh that found nothing new', async () => {
+      await start();
+      observe();
+      await settle();
+      const describe = jest.spyOn(rig.directory, 'describe');
+      await jest.advanceTimersByTimeAsync(180_000);
+      expect(describe).not.toHaveBeenCalled();
+      await rig.tables.controllers.update({ id: 1 }, { name: 'Renamed' });
+      await jest.advanceTimersByTimeAsync(60_000);
+      expect(describe).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('with two MQTT servers', () => {
+    const OTHER_SERVER = 9;
+    let other: FakeController;
+
+    const startWithTwo = async (down: number[] = []) => {
+      rig = await createWagoRig({ channels });
+      await rig.tables.controllers.insert(
+        controllerRow({ id: 2, hardwareId: 'second', trustState: 'claimed', mqttServerId: OTHER_SERVER }),
+      );
+      other = new FakeController(rig.broker, 'second', OTHER_SERVER);
+      down.forEach((serverId) => rig.broker.down.add(serverId));
+      await rig.start();
+    };
+    const turnOff = () =>
+      rig.provider.execute({
+        ...{ deviceId: '1', part: 'lamp', action: 'set', arguments: { value: false }, origin: 'flow' },
+        ...{ executionId: '33333333-3333-4333-8333-333333333333', correlationId: null, flow: null },
+      });
+    const healthOf = async (id: string) => (await rig.provider.describe(id))?.health;
+
+    it('works with the one that answers, and says what is wrong with the controllers of the other', async () => {
+      await startWithTwo([OTHER_SERVER]);
+      expect(rig.registration.setReady.mock.calls.every(([ready]) => ready)).toBe(true);
+      const { observer } = observe();
+      await rig.controller.state({ outputs: { lamp: true } });
+      await settle();
+      expect(observer.snapshot).toHaveBeenLastCalledWith(
+        expect.objectContaining({ health: expect.objectContaining({ state: 'reachable' }) }),
+        expect.anything(),
+      );
+      await expect(turnOff()).resolves.toEqual({ outcome: 'confirmed' });
+      await expect(healthOf('2')).resolves.toMatchObject({ state: 'unreachable', reason: 'broker_disconnected' });
+    });
+
+    it('hears the other one seconds after it answers, starting with a baseline', async () => {
+      await startWithTwo([OTHER_SERVER]);
+      const { observer } = observe('2');
+      await settle();
+      rig.broker.down.clear();
+      await jest.advanceTimersByTimeAsync(5_000);
+      await expect(healthOf('2')).resolves.toMatchObject({ state: 'unknown', reason: 'not_reported' });
+      observer.snapshot.mockClear();
+      await other.state({ revision: null, contentHash: null });
+      expect(observer.readings).not.toHaveBeenCalled();
+      expect(observer.event).not.toHaveBeenCalled();
+    });
+
+    it('stays ready through a restart of one server, whose controllers start over', async () => {
+      await startWithTwo();
+      rig.registration.setReady.mockClear();
+      await rig.controller.state({ outputs: { lamp: false } });
+      const { observer } = observe();
+      await settle();
+      rig.broker.down.add(OTHER_SERVER);
+      rig.broker.down.add(2);
+      await jest.advanceTimersByTimeAsync(90_000);
+      await expect(healthOf('1')).resolves.toMatchObject({ state: 'unreachable', reason: 'broker_disconnected' });
+      expect(observer.interrupted).toHaveBeenCalled();
+      observer.snapshot.mockClear();
+      rig.broker.down.clear();
+      await jest.advanceTimersByTimeAsync(5_000);
+      // Nothing was heard yet: the subscription alone makes no value count again.
+      expect(observer.snapshot).not.toHaveBeenCalled();
+      await rig.controller.state({ outputs: { lamp: true } });
+      expect(observer.snapshot).toHaveBeenCalledTimes(1);
+      expect(observer.readings).not.toHaveBeenCalled();
+      expect(rig.registration.setReady.mock.calls.every(([ready]) => ready)).toBe(true);
     });
   });
 
@@ -199,6 +311,17 @@ describe('WagoDeviceProvider', () => {
         data: { code: 'device_write_failed', message: 'The output could not be written.' },
       });
       expect(event.id).toBe(`${event.data.streamId}:${event.data.sequence}`);
+    });
+
+    it('keeps a fault to itself while the runtime is not confirmed', async () => {
+      await start();
+      await heard();
+      const { observer } = observe();
+      await settle();
+      rig.wago.blockRuntime(1);
+      await rig.controller.fault('lamp', 'device_write_failed');
+      expect(observer.event).not.toHaveBeenCalled();
+      expect(observer.interrupted.mock.calls).toEqual([['runtime_check']]);
     });
 
     it('tells of a new configuration, and of the removal of the controller', async () => {

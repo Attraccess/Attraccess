@@ -60,9 +60,3 @@ export const MAX_RETIRED_STREAMS = 128;
 
 /** How long an unchanged fault that a fast-heartbeat runtime repeats every 10 s is not reported again. */
 export const FAST_REPEAT_REPORT_MS = 25_000;
-
-export class LiveSubscriptionError extends Error {
-  constructor(readonly mqttError: unknown) {
-    super(String(mqttError));
-  }
-}

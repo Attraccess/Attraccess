@@ -50,9 +50,18 @@ describe('WagoLiveState', () => {
       await expect(rig.live.onModuleInit()).resolves.toBeUndefined();
       expect(rig.live.subscribed).toBe(false);
       expect(rig.context.logger.warn).toHaveBeenCalledWith(expect.stringContaining('broker unavailable'));
-      await pass(60_000);
+      await pass(5_000);
       expect(rig.live.subscribed).toBe(true);
       expect(rig.broker.subscribe).toHaveBeenCalledTimes(2);
+    });
+
+    it('starts, and follows changes, while a server never answers', async () => {
+      rig = await createWagoRig();
+      rig.broker.subscribe.mockImplementation(() => new Promise(() => undefined));
+      await rig.live.onModuleInit();
+      await rig.tables.controllers.update({ id: 1 }, { name: 'Renamed' });
+      await pass(60_000);
+      expect(rig.live.roster).toContain('Renamed');
     });
 
     it('logs a failed periodic refresh and keeps the subscriptions it has', async () => {
@@ -62,6 +71,39 @@ describe('WagoLiveState', () => {
       expect(rig.context.logger.warn).toHaveBeenCalledWith(expect.stringContaining('broker unavailable'));
       await rig.controller.state({ outputs: { door: true } });
       expect(read()).toMatchObject({ value: true });
+    });
+
+    it('says once that a server fails, and does not pile up tries while one runs', async () => {
+      await start();
+      rig.broker.down.add(2);
+      await pass(120_000);
+      expect(rig.context.logger.warn).toHaveBeenCalledTimes(1);
+      rig.broker.subscribe.mockClear();
+      rig.broker.subscribe.mockImplementation(() => new Promise(() => undefined));
+      await pass(30_000);
+      expect(rig.broker.subscribe).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not let a server that hangs hold up a changed controller', async () => {
+      await start();
+      rig.broker.subscribe.mockImplementation(() => new Promise(() => undefined));
+      void rig.live.refresh();
+      await pass(0);
+      await rig.tables.controllers.update({ id: 1 }, { name: 'Renamed' });
+      void rig.live.refresh();
+      await pass(0);
+      expect(rig.live.roster).toContain('Renamed');
+    });
+
+    it('leaves a server whose last controller is gone', async () => {
+      await start();
+      await rig.tables.controllers.update({ id: 1 }, { mqttServerId: 3 });
+      await rig.live.refresh();
+      rig.broker.subscribe.mockClear();
+      await rig.live.refresh();
+      expect(rig.broker.subscribe.mock.calls.map(([serverId]) => serverId)).toEqual([3]);
+      await rig.controller.state({ outputs: { door: true } }, { serverId: 2 });
+      expect(read()).toBeNull();
     });
 
     it('fails the start when the settings cannot be read or the prefix is invalid', async () => {

@@ -6,6 +6,15 @@ export const WAGO_PROVIDER = 'wago';
 const CONTROL_NODE = 'output.device.control';
 /** The only device node that is about the controller as a whole. */
 const HEALTH_NODE = 'input.device.health-changed';
+/** Attraccess' device nodes. Asked for by type, which the host finds by an index, instead of reading every node. */
+const DEVICE_NODES = [
+  CONTROL_NODE,
+  'input.device.state-changed',
+  'input.device.event',
+  HEALTH_NODE,
+  'processing.device.read-state',
+  'processing.device.wait',
+];
 
 /** One of Attraccess' device nodes that uses a controller. */
 export interface WagoFlowNode extends PluginFlowNodeReference {
@@ -40,9 +49,14 @@ export async function findWagoFlowNodes(
   context: PluginContext,
   { controllerId, limit }: { controllerId?: number; limit?: number } = {},
 ): Promise<WagoFlowNode[]> {
-  const nodes = await context.hostData.flows.findNodes({
-    dataEquals: { provider: WAGO_PROVIDER, ...(controllerId === undefined ? {} : { deviceId: String(controllerId) }) },
-    ...(limit === undefined ? {} : { limit }),
-  });
-  return nodes.map(toWagoFlowNode);
+  const dataEquals = {
+    provider: WAGO_PROVIDER,
+    ...(controllerId === undefined ? {} : { deviceId: String(controllerId) }),
+  };
+  const found = await Promise.all(
+    DEVICE_NODES.map((type) =>
+      context.hostData.flows.findNodes({ type, dataEquals, ...(limit === undefined ? {} : { limit }) }),
+    ),
+  );
+  return found.flat().slice(0, limit).map(toWagoFlowNode);
 }

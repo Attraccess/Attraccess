@@ -30,9 +30,12 @@ describe('device nodes that use a WAGO controller', () => {
     const context = { hostData: hostDataWithFlows(findNodes) } as unknown as PluginContext;
     await expect(findWagoFlowNodes(context)).resolves.toMatchObject([{ controllerId: 7, channelIds: ['a'] }]);
     await findWagoFlowNodes(context, { controllerId: 7, limit: 5 });
-    expect(findNodes.mock.calls).toEqual([
-      [{ dataEquals: { provider: 'wago' } }],
-      [{ dataEquals: { provider: 'wago', deviceId: '7' }, limit: 5 }],
+    const { calls } = findNodes.mock;
+    expect(calls).toContainEqual([{ type: 'output.device.control', dataEquals: { provider: 'wago' } }]);
+    expect(calls).toContainEqual([
+      { type: 'processing.device.wait', dataEquals: { provider: 'wago', deviceId: '7' }, limit: 5 },
     ]);
+    // By type, so the host never reads the nodes of every flow.
+    expect(calls.every(([query]) => /\.device\./.test(query.type))).toBe(true);
   });
 });

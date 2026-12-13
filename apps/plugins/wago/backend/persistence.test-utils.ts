@@ -8,7 +8,10 @@ const unavailable = (name: string) => () => {
   throw new Error(`${name} is not faked by this test`);
 };
 
-/** Host data whose flow lookup answers from the given function; everything else fails loudly. */
+/**
+ * Host data whose flow lookup answers from the given function, narrowed to the type asked for as the host does;
+ * everything else fails loudly.
+ */
 export function hostDataWithFlows(
   findNodes: (query: PluginFlowNodeQuery) => PluginFlowNodeReference[] | Promise<PluginFlowNodeReference[]>,
 ): PluginHostDataContext {
@@ -16,7 +19,10 @@ export function hostDataWithFlows(
     resources: new Proxy({}, { get: (_, name) => unavailable(`hostData.resources.${String(name)}`) }) as never,
     users: new Proxy({}, { get: (_, name) => unavailable(`hostData.users.${String(name)}`) }) as never,
     settings: new Proxy({}, { get: (_, name) => unavailable(`hostData.settings.${String(name)}`) }) as never,
-    flows: { findNodes: async (query) => findNodes(query) },
+    flows: {
+      findNodes: async (query) =>
+        (await findNodes(query)).filter(({ type }) => query.type === undefined || type === query.type),
+    },
   };
 }
 
