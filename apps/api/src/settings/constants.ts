@@ -12,6 +12,14 @@ export const APP_KEYS = {
   /** JSON array of the license keys (encrypted). */
   licenseKeys: 'license_keys',
   defaultLanguage: 'default_language',
+  /** JSON `{ instanceId, version, keys: [{ lid, key }] }` (encrypted): the keys the license server manages. */
+  managedLicenseKeys: 'managed_license_keys',
+  /** The id the license server gave this instance when it registered. */
+  licenseServerInstanceId: 'license_server_instance_id',
+  /** The secret the license server gave this instance (encrypted). */
+  licenseServerInstanceSecret: 'license_server_instance_secret',
+  /** JSON of the connection state shown in Settings; shared by all API nodes. */
+  licenseServerState: 'license_server_state',
 } as const;
 
 export const METRICS_PARENT = 'metrics';

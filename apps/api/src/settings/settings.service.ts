@@ -42,7 +42,13 @@ import { UpdateSmtpSettingsDto } from './dto/update-smtp-settings.dto';
 import { METRICS_TOGGLE_INVALIDATOR, MetricsToggleInvalidator } from './metrics-toggle-invalidator.token';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 
-import { readStoredLicenseKeys, writeStoredLicenseKeys } from './license-key-storage';
+import {
+  readManagedLicenseKeyState,
+  readStoredLicenseKeys,
+  writeManagedLicenseKeyState,
+  writeStoredLicenseKeys,
+  type ManagedLicenseKeyState,
+} from './license-key-storage';
 import { SETUP_ACCOUNT_STATS, SetupAccountStats } from './settings-rows.port';
 import { SettingsStoreService } from './settings-store.service';
 
@@ -144,8 +150,18 @@ export class SettingsService {
     return this.settingsStore.getPlainSetting(APP_PARENT, APP_KEYS.publicInternetUrl);
   }
 
+  /** The manual keys: the ones an administrator entered. */
   async getLicenseKeys(): Promise<string[]> {
     return readStoredLicenseKeys(this.settingsStore);
+  }
+
+  /** The keys the license server manages (never touched by the manual key administration). */
+  async getManagedLicenseKeyState(): Promise<ManagedLicenseKeyState | null> {
+    return readManagedLicenseKeyState(this.settingsStore);
+  }
+
+  async setManagedLicenseKeyState(state: ManagedLicenseKeyState | null): Promise<void> {
+    await writeManagedLicenseKeyState(this.settingsStore, state);
   }
 
   /**

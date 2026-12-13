@@ -1,7 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
-import { COMMERCIAL_LICENSE_KIND, LicenseKeyKind, NON_PROFIT_LICENSE_KIND } from '../license.service';
+import { COMMERCIAL_LICENSE_KIND, LicenseKeyKind, LicenseKeySource, NON_PROFIT_LICENSE_KIND } from '../license.service';
 
 export class LicenseKeyDto {
   @ApiProperty({ description: 'Non-secret fingerprint of the key, used to remove it', example: '9f2c1a4b7d03' })
@@ -9,6 +9,15 @@ export class LicenseKeyDto {
 
   @ApiProperty({ enum: [NON_PROFIT_LICENSE_KIND, COMMERCIAL_LICENSE_KIND] })
   kind!: LicenseKeyKind;
+
+  @ApiProperty({
+    enum: ['manual', 'managed'],
+    description: 'Manual keys were entered by an administrator. Managed keys come from the license server.',
+  })
+  source!: LicenseKeySource;
+
+  @ApiPropertyOptional({ description: "The license server's id of the license behind a managed key" })
+  licenseId?: string;
 
   @ApiProperty({ description: 'Whether this key verifies. An invalid key grants nothing.' })
   valid!: boolean;

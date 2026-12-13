@@ -17,6 +17,7 @@ describe('LicenseService', () => {
   let service: LicenseService;
   let configServiceGetMock: jest.Mock;
   let settingsServiceGetLicenseKeysMock: jest.Mock;
+  let managedStateMock: jest.Mock;
   let settingsServiceGetBackendUrlMock: jest.Mock;
 
   beforeEach(async () => {
@@ -33,6 +34,7 @@ describe('LicenseService', () => {
           provide: SettingsService,
           useValue: {
             getLicenseKeys: (settingsServiceGetLicenseKeysMock = jest.fn()),
+            getManagedLicenseKeyState: (managedStateMock = jest.fn().mockResolvedValue(null)),
             getUrl: (settingsServiceGetBackendUrlMock = jest.fn().mockResolvedValue(null)),
           },
         },
@@ -55,6 +57,7 @@ describe('LicenseService', () => {
 
   it('throws LicenseError when app config is missing', async () => {
     configServiceGetMock.mockReturnValue(undefined);
+    settingsServiceGetLicenseKeysMock.mockResolvedValue([]);
 
     await expect(service.getLicenseData()).rejects.toThrow(LicenseError);
     await expect(service.getLicenseData()).rejects.toThrow('Application configuration not loaded');
@@ -265,6 +268,45 @@ describe('LicenseService', () => {
 
     await expect(service.verifyLicense({ modules: ['wago'] })).resolves.toMatchObject({ modules: ['wago'] });
     await expect(service.verifyLicense({ modules: ['wago', 'attractap'] })).rejects.toThrow('attractap');
+  });
+
+  describe('managed license keys', () => {
+    beforeEach(() => {
+      configServiceGetMock.mockReturnValue({ LICENSO_PUBLIC_KEY: 'public' });
+      (verifyLicense as jest.Mock).mockImplementation(async (key: string) => ({
+        valid: true,
+        payload: { cfg: { modules: { [key.split('-')[0]]: true } } },
+      }));
+    });
+
+    it('counts managed keys next to manual ones, marked with their source and license id', async () => {
+      settingsServiceGetLicenseKeysMock.mockResolvedValue(['sso-manual']);
+      managedStateMock.mockResolvedValue({
+        instanceId: 'inst',
+        version: 2,
+        keys: [{ lid: 'lid-1', key: 'billing-managed' }],
+      });
+
+      const states = await service.getLicenseKeyStates();
+      expect(states.map(({ source, licenseId }) => ({ source, licenseId }))).toEqual([
+        { source: 'manual', licenseId: undefined },
+        { source: 'managed', licenseId: 'lid-1' },
+      ]);
+      expect((await service.getLicenseData()).modules.sort()).toEqual(['billing', 'sso']);
+    });
+
+    it('starts with only a managed key stored, and refuses when none verifies', async () => {
+      settingsServiceGetLicenseKeysMock.mockResolvedValue([]);
+      managedStateMock.mockResolvedValue({ instanceId: 'inst', version: 1, keys: [{ lid: 'l', key: 'sso-managed' }] });
+      await expect(service.verifyStoredKeysAtStartup()).resolves.toBeUndefined();
+
+      (verifyLicense as jest.Mock).mockResolvedValue({
+        valid: false,
+        reason: 'Expired',
+        payload: { cfg: { modules: {} } },
+      });
+      await expect(service.verifyStoredKeysAtStartup()).rejects.toThrow('LICENSE_ERROR');
+    });
   });
 
   describe('several license keys', () => {

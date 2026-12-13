@@ -208,6 +208,8 @@
     "settings.api_key.deleted": "Metrik-API-Schlüssel gelöscht",
     "settings.license_key.added": "Lizenzschlüssel hinzugefügt",
     "settings.license_key.removed": "Lizenzschlüssel entfernt",
+    "settings.managed_license_key.added": "Lizenzschlüssel vom Lizenzserver hinzugefügt",
+    "settings.managed_license_key.removed": "Lizenzschlüssel vom Lizenzserver entfernt",
     "email_template.updated": "E-Mail-Vorlage geändert",
     "email_template.reset": "E-Mail-Vorlage zurückgesetzt",
     "email_template.translations_set": "E-Mail-Übersetzungen geändert",

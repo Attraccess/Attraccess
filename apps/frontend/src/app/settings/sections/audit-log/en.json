@@ -208,6 +208,8 @@
     "settings.api_key.deleted": "Metrics API key deleted",
     "settings.license_key.added": "License key added",
     "settings.license_key.removed": "License key removed",
+    "settings.managed_license_key.added": "License key added by the license server",
+    "settings.managed_license_key.removed": "License key removed by the license server",
     "email_template.updated": "Email template updated",
     "email_template.reset": "Email template reset",
     "email_template.translations_set": "Email translations updated",

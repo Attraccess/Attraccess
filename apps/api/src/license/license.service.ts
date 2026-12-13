@@ -5,6 +5,7 @@ import { AppConfigType } from '../config/app.config';
 import { LicenseDataDto } from './dtos/license.dto';
 import { SettingsService } from '../settings/settings.service';
 import { LicenseRefusalCode } from '@attraccess/application-models';
+import { buildLicensoDeviceId } from '@attraccess/license-server-protocol';
 
 export interface LicenseErrorDetails {
   /** The modules the license lacks ({@link LicenseRefusalCode.ModuleMissing}). */
@@ -68,6 +69,7 @@ export const NON_PROFIT_LICENSE_KEY =
 
 export const NON_PROFIT_LICENSE_KIND = 'nonProfit';
 export const COMMERCIAL_LICENSE_KIND = 'commercial';
+export type LicenseKeySource = 'manual' | 'managed';
 export type LicenseKeyKind = typeof NON_PROFIT_LICENSE_KIND | typeof COMMERCIAL_LICENSE_KIND;
 
 export const LICENSE_VERIFICATION_FAILED = 'LICENSE_VERIFICATION_FAILED';
@@ -76,6 +78,10 @@ export const LICENSE_KEY_NOT_CONFIGURED = 'LICENSE_KEY_NOT_CONFIGURED';
 /** What one stored key grants on its own. An invalid key grants nothing. Never carries the key itself. */
 export interface ResolvedLicenseKey {
   id: string;
+  /** Where the key comes from; set for stored keys, unset for a key that is only being checked. */
+  source?: LicenseKeySource;
+  /** The license server's id of the license behind a managed key. */
+  licenseId?: string;
   kind: LicenseKeyKind;
   valid: boolean;
   reason?: string;
@@ -228,13 +234,6 @@ function expiryOf(seconds: unknown): string | undefined {
   return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
 }
 
-function buildLicensoDeviceId(source?: string | null): string {
-  if (!source) {
-    return 'unknown';
-  }
-  return source.replace('https://', '').replace('http://', '');
-}
-
 @Injectable()
 export class LicenseService {
   private readonly logger = new Logger(LicenseService.name);
@@ -247,9 +246,19 @@ export class LicenseService {
     return mergeLicenses(await this.getLicenseKeyStates());
   }
 
-  /** Every stored key verified on its own, in the order the keys were added. */
+  /** Every stored key verified on its own: the manual keys in the order they were added, then the managed ones. */
   public async getLicenseKeyStates(): Promise<ResolvedLicenseKey[]> {
-    return this.resolveKeys(await this.settingsService.getLicenseKeys());
+    const [manual, managed] = await Promise.all([
+      this.settingsService.getLicenseKeys(),
+      this.settingsService.getManagedLicenseKeyState(),
+    ]);
+    const managedKeys = managed?.keys ?? [];
+    const states = await this.resolveKeys([...manual, ...managedKeys.map((entry) => entry.key)]);
+    return states.map((state, index) =>
+      index < manual.length
+        ? { ...state, source: 'manual' as const }
+        : { ...state, source: 'managed' as const, licenseId: managedKeys[index - manual.length].lid },
+    );
   }
 
   /** What `licenseKeys` would grant if they were stored. */

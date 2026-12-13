@@ -9,8 +9,8 @@ import type { PluginLicenseSnapshot } from './plugin-license';
 
 /**
  * Plugin load decisions are made once at startup. After the stored license keys changed, this restarts the API exactly when
- * that would change the decision of at least one license-gated plugin. There is no periodic re-check (expiry is
- * picked up by the next startup).
+ * that would change the decision of at least one license-gated plugin. The change event also comes from the license
+ * server sync (managed keys) and from `LicenseExpiryService`, which fires it when a stored key expires while the API runs.
  */
 @Injectable()
 export class PluginLicenseWatcher {

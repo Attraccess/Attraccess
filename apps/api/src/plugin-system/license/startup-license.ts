@@ -5,7 +5,7 @@ import { resolveDatabaseBackend } from '../../database/backend';
 import { EncryptionService } from '../../encryption/encryption.service';
 import { mergeLicenses, resolveLicenseData } from '../../license/license.service';
 import { APP_KEYS, APP_PARENT } from '../../settings/constants';
-import { readStoredLicenseKeys } from '../../settings/license-key-storage';
+import { readAllStoredLicenseKeys } from '../../settings/license-key-storage';
 import type { StandaloneSettingsRows } from '../../settings/settings-rows.port';
 import { SettingsStoreService } from '../../settings/settings-store.service';
 import { isLicenseGated, type PluginLicenseSnapshot } from './plugin-license';
@@ -87,7 +87,7 @@ async function resolveStartupLicense(
   onOpened(rows);
   const settings = new SettingsStoreService(rows, new EncryptionService(new ConfigService({ app: appConfig })));
   return resolveLicenseData(
-    await readStoredLicenseKeys(settings),
+    await readAllStoredLicenseKeys(settings),
     () => settings.getPlainSetting(APP_PARENT, APP_KEYS.url),
     appConfig.LICENSO_PUBLIC_KEY,
     logger,

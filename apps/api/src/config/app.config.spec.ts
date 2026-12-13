@@ -8,6 +8,38 @@ import appConfig, {
   resolvePluginDir,
 } from './app.config';
 
+describe('license server configuration', () => {
+  const parse = (env: Record<string, string> = {}) =>
+    AppEnvSchema.parse({ AUTH_SESSION_SECRET: 'test-secret', ...env });
+
+  it('is on by default, with the public license server', () => {
+    expect(parse()).toMatchObject({
+      LICENSE_SERVER_ENABLED: true,
+      TELEMETRY_ENABLED: true,
+      LICENSE_SERVER_URL: 'https://license.attraccess.org',
+    });
+  });
+
+  it.each([
+    ['false', false],
+    ['0', false],
+    ['true', true],
+  ])('reads %s as %s (a string "false" is not truthy)', (value, expected) => {
+    expect(parse({ LICENSE_SERVER_ENABLED: value, TELEMETRY_ENABLED: value })).toMatchObject({
+      LICENSE_SERVER_ENABLED: expected,
+      TELEMETRY_ENABLED: expected,
+    });
+  });
+
+  it('rejects a server url that is not a url', () => {
+    expect(() => parse({ LICENSE_SERVER_URL: 'not a url' })).toThrow();
+  });
+
+  it('has no setting for the verification key', () => {
+    expect(Object.keys(AppEnvSchema.shape).filter((key) => /PUBLIC_KEY|LICENSO/.test(key))).toEqual([]);
+  });
+});
+
 describe('plugin channel configuration', () => {
   const parse = (value?: string) =>
     AppEnvSchema.parse({ AUTH_SESSION_SECRET: 'test-secret', ATTRACCESS_PLUGIN_CHANNEL: value });

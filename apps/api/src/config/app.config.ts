@@ -91,6 +91,11 @@ export const AppEnvSchema = z
     PLUGIN_DIR: z.string().min(1).default(resolvePluginDir),
     RESTART_BY_EXIT: z.coerce.boolean().default(false),
     DISABLE_PLUGINS: z.coerce.boolean().default(false),
+    /** Turns off registration, license sync and telemetry: no request leaves this instance for the license server. */
+    LICENSE_SERVER_ENABLED: z.stringbool().default(true),
+    /** Turns off the daily telemetry report only; the license sync keeps working. */
+    TELEMETRY_ENABLED: z.stringbool().default(true),
+    LICENSE_SERVER_URL: z.url().default('https://license.attraccess.org'),
     SSL_GENERATE_SELF_SIGNED_CERTIFICATES: z.coerce.boolean().default(false),
     SSL_KEY_FILE: z.string().optional(),
     SSL_CERT_FILE: z.string().optional(),

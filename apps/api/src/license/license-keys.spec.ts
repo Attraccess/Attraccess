@@ -27,6 +27,7 @@ const req = { user: { id: 7 } } as AuthenticatedRequest;
 
 describe('license key administration', () => {
   let stored: string[];
+  let managed: { instanceId: string; version: number; keys: { lid: string; key: string }[] } | null;
   let controller: LicenseKeysController;
   let licenses: LicenseService;
   let events: { emit: jest.Mock };
@@ -34,6 +35,7 @@ describe('license key administration', () => {
 
   beforeEach(async () => {
     stored = [];
+    managed = null;
     events = { emit: jest.fn() };
     audit = { record: jest.fn().mockResolvedValue({ status: 'recorded' }) };
     (verifyLicense as jest.Mock).mockImplementation(async (key: string) =>
@@ -43,6 +45,7 @@ describe('license key administration', () => {
     );
     const settings = {
       getLicenseKeys: jest.fn(async () => [...stored]),
+      getManagedLicenseKeyState: jest.fn(async () => managed),
       updateLicenseKeys: jest.fn(async (change: (keys: string[]) => string[]) => {
         stored = change([...stored]);
       }),
@@ -102,6 +105,7 @@ describe('license key administration', () => {
       valid: true,
       modules: ['reservations'],
       usageLimits: {},
+      source: 'manual',
     });
     expect(events.emit).toHaveBeenCalledWith(LICENSE_KEY_CHANGED_EVENT);
     expect(await controller.list()).toEqual([added]);
@@ -192,6 +196,43 @@ describe('license key administration', () => {
     events.emit.mockClear();
     await expect(controller.remove(idOf('sso-key'), req)).rejects.toMatchObject({ status: 404 });
     expect(events.emit).not.toHaveBeenCalled();
+  });
+
+  describe('managed keys', () => {
+    beforeEach(() => {
+      managed = { instanceId: 'inst', version: 1, keys: [{ lid: 'lid-7', key: 'billing-managed' }] };
+    });
+
+    it('lists them as managed with their license id, next to manual keys', async () => {
+      stored = ['sso-key'];
+      const list = await controller.list();
+      expect(list.map(({ id, source, licenseId }) => ({ id, source, licenseId }))).toEqual([
+        { id: idOf('sso-key'), source: 'manual', licenseId: undefined },
+        { id: idOf('billing-managed'), source: 'managed', licenseId: 'lid-7' },
+      ]);
+    });
+
+    it('refuses to remove one with 409 LICENSE_KEY_MANAGED and changes nothing', async () => {
+      stored = ['sso-key'];
+      await expect(controller.remove(idOf('billing-managed'), req)).rejects.toMatchObject({
+        status: 409,
+        response: expect.objectContaining({ code: 'LICENSE_KEY_MANAGED' }),
+      });
+      expect(stored).toEqual(['sso-key']);
+      expect(events.emit).not.toHaveBeenCalled();
+    });
+
+    it('does not count them against the limit of manual keys', async () => {
+      stored = Array.from({ length: MAX_LICENSE_KEYS - 1 }, (_, i) => `sso-${i}`);
+      await expect(controller.add({ key: 'reservations-x' }, req)).resolves.toBeDefined();
+      expect(stored).toHaveLength(MAX_LICENSE_KEYS);
+    });
+
+    it('still removes a manual copy of the same key text', async () => {
+      stored = ['billing-managed'];
+      await controller.remove(idOf('billing-managed'), req);
+      expect(stored).toEqual([]);
+    });
   });
 
   describe('plugin restart after a change', () => {
