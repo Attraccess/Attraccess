@@ -76,6 +76,7 @@ describe('IcalService', () => {
       visibility,
       p.hostInfo,
       h.clock,
+      h.changeRequests,
     );
   });
   afterEach(() => h.close());
@@ -250,6 +251,24 @@ describe('IcalService', () => {
         dtstamp: '20260601T080000Z',
       });
       expect(calendar.props['X-WR-CALNAME']).toBe('All');
+    });
+
+    it('shows a requested new time as a tentative entry next to the booking, and a new version of a changed one', async () => {
+      await h.settings.update(1, { approvalRequired: true });
+      const { id } = await p.book(10, 1, '2026-06-02T08:00:00', '2026-06-02T09:00:00');
+      h.makeManager(99, 1);
+      await h.reservations.approve(principal(99), id);
+      await h.changes.change(principal(10), id, { startTime: new Date('2026-06-02T12:00:00Z') });
+      const asked = (await render(token)).events;
+      expect(asked.map((e) => [e.status, e.dtstart])).toEqual([
+        ['CONFIRMED', '20260602T080000Z'],
+        ['TENTATIVE', '20260602T120000Z'],
+      ]);
+      expect(new Set(asked.map((e) => e.uid)).size).toBe(2);
+      await h.changes.approve(principal(99), id);
+      const moved = (await render(token)).events;
+      expect(moved.map((e) => [e.uid, e.status, e.dtstart])).toEqual([[asked[0].uid, 'CONFIRMED', '20260602T120000Z']]);
+      expect(await ical.renderForToken(token)).toMatch(/SEQUENCE:[1-9]\r\n/);
     });
 
     it('uses the new end of early-ended bookings and keeps UIDs stable', async () => {

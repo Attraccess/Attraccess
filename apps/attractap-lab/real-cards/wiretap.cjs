@@ -121,7 +121,7 @@ tls.TLSSocket.prototype.write = function (chunk, ...rest) {
 
 const originalOn = tls.TLSSocket.prototype.on;
 function wrapData(socket, listener) {
-  return function (chunk, ...rest) {
+  const tapped = function (chunk, ...rest) {
     let drop = false;
     try {
       const sock = socketId(socket);
@@ -146,6 +146,9 @@ function wrapData(socket, listener) {
     }
     return listener.call(this, chunk, ...rest);
   };
+  // So removeListener(listener) finds it: an HTTPS client takes its listener off a connection it keeps for later.
+  tapped.listener = listener;
+  return tapped;
 }
 tls.TLSSocket.prototype.on = function (event, listener) {
   if (event === 'data' && typeof listener === 'function') return originalOn.call(this, event, wrapData(this, listener));

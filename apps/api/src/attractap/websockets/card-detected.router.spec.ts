@@ -27,10 +27,12 @@ async function setup(kind: 'desfire' | 'ntag424' = 'ntag424') {
   cardHandler.cardConversations = services.conversations;
   const supervisionHandler = { handleSupervisorCardDetected: jest.fn().mockResolvedValue(undefined) };
   const massIntroductionHandler = { handleCardDetected: jest.fn().mockResolvedValue(undefined) };
+  const introductionGrantHandler = { handleCardDetected: jest.fn().mockResolvedValue(undefined) };
   const router = Object.assign(new CardDetectedRouter(), {
     cardHandler,
     supervisionHandler,
     massIntroductionHandler,
+    introductionGrantHandler,
     conversations: services.conversations,
   });
   const reader = (options?: { readerId?: number; socketId?: string; latencyMs?: number }) =>
@@ -39,7 +41,17 @@ async function setup(kind: 'desfire' | 'ntag424' = 'ntag424') {
     router.route(socket, { type: AttractapEventType.CARD_DETECTED, payload } as any);
   const tap = (socket: any, overrides: Record<string, unknown> = {}) =>
     detected(socket, { purpose: 'tap', uid: UID, resourceId: 10, detectionId: nextDetectionId++, ...overrides });
-  return { ...services, card, router, reader, detected, tap, supervisionHandler, cardHandler };
+  return {
+    ...services,
+    card,
+    router,
+    reader,
+    detected,
+    tap,
+    supervisionHandler,
+    introductionGrantHandler,
+    cardHandler,
+  };
 }
 
 const replies = (socket: any, type: AttractapEventType) =>
@@ -60,6 +72,33 @@ describe('CardDetectedRouter', () => {
     );
     expect(r.apdus().every((apdu) => apdu.payload.detectionId === 500)).toBe(true);
     expect(lastEnd(r)).toEqual({ detectionId: 500 });
+  });
+
+  it('hands a card to introduce to the introducer’s flow, who stays signed in', async () => {
+    const { reader, detected, introductionGrantHandler } = await setup();
+    const { socket } = reader();
+    Object.assign(socket.state, { verifiedUserId: 9, verifiedCardUid: 'aabb' });
+
+    await detected(socket, {
+      purpose: 'introduction-grant',
+      uid: UID,
+      resourceId: 10,
+      detectionId: 501,
+      cardSessionId: 's',
+    });
+
+    expect(introductionGrantHandler.handleCardDetected).toHaveBeenCalledWith(
+      socket,
+      expect.objectContaining({ detectionId: 501 }),
+      10,
+      's',
+    );
+    expect(socket.state).toMatchObject({ verifiedUserId: 9, verifiedCardUid: 'aabb' });
+
+    await detected(socket, { purpose: 'introduction-grant', uid: UID, detectionId: 502 });
+    expect(replies(socket, AttractapEventType.INTRODUCTION_GRANT_CARD).at(-1).payload).toEqual({
+      error: 'INVALID_PARAMS',
+    });
   });
 
   it.each([

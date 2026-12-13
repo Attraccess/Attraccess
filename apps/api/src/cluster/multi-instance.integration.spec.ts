@@ -18,6 +18,7 @@ import { MASS_INTRODUCTION_TARGET_STORE } from '../resources/mass-introductions/
 import { MassIntroductionLiveService } from '../resources/mass-introductions/mass-introduction-live.service';
 import { MassIntroductionService } from '../resources/mass-introductions/mass-introduction.service';
 import { MassIntroductionLiveEventType } from '../resources/mass-introductions/dtos/massIntroductionLiveEvent.dto';
+import { ResourceRetrainingService } from '../resources/retraining/resourceRetraining.service';
 import { SupervisionService } from '../resources/supervision/supervision.service';
 import { SupervisionLiveService } from '../resources/supervision/supervision-live.service';
 import { SupervisionLiveEventType } from '../resources/supervision/dtos/supervisionLiveEvent.dto';
@@ -141,6 +142,10 @@ describe('several API instances on one Valkey', () => {
         {
           provide: ResourceIntroducersService,
           useValue: { isIntroducer: async () => true, getMany: async () => [{ userId: 2, user: users[2] }] },
+        },
+        {
+          provide: ResourceRetrainingService,
+          useValue: { hasCurrentResourceIntroduction: async () => false },
         },
         { provide: ResourceGroupsIntroductionsService, useValue: {} },
         { provide: ResourceGroupsIntroducersService, useValue: {} },
@@ -353,6 +358,23 @@ describe('several API instances on one Valkey', () => {
       await a.massIntroductions.cancel(session.id, introducer.id);
       await waitFor(() => reader.ofType(AttractapEventType.MASS_INTRODUCTION_END).length === 1);
       await expect(b.massIntroductions.get(session.id, introducer.id)).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('tells the reader on A who joined by phone on B', async () => {
+      const a = await startInstance('a');
+      const b = await startInstance('b');
+      const reader = await connectReader(a, 'socket-a');
+      const session = await a.massIntroductions.start(
+        introducer,
+        { resourceId: RESOURCE_ID, readerId: READER_ID },
+        { appUrl: 'https://example.test' },
+      );
+      await b.massIntroductions.redeem(session.publicId, session.code, byName('alice'));
+      await waitFor(() => reader.ofType(AttractapEventType.MASS_INTRODUCTION_UPDATE).length === 1);
+      expect(reader.ofType(AttractapEventType.MASS_INTRODUCTION_UPDATE)[0].payload).toMatchObject({
+        sessionId: session.id,
+        participantCount: 1,
+      });
     });
 
     it('introduces each user at most once under concurrent redeems on both instances', async () => {

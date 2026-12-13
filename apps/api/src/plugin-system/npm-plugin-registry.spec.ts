@@ -30,7 +30,7 @@ describe('NpmPluginService', () => {
     const callback = jest.fn();
     if (!options?.lookup) throw new Error('Missing pinned lookup');
     options.lookup('registry.npmjs.org', {}, callback);
-    expect(callback).toHaveBeenCalledWith(null, '1.1.1.1', 4);
+    expect(callback).toHaveBeenCalledWith(null, [{ address: '1.1.1.1', family: 4 }]);
     options.lookup('other.example', {}, callback);
     expect(callback).toHaveBeenLastCalledWith(expect.any(Error), '', 4);
     expect(options.validateStatus?.(200)).toBe(true);

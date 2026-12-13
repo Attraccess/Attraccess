@@ -24,6 +24,13 @@ describe('describeError', () => {
     expect(german).toBe(errorsOf(de)[code]);
     expect(describeError(failure, translate('en'))).toBe(errorsOf(en)[code]);
   });
+
+  it.each([new ReservationsApiError('Internal server error', 500), new TypeError('Failed to fetch'), 'odd'])(
+    'never shows the English text of %s',
+    (failure) => {
+      expect(describeError(failure, translate('de'))).toBe(errorsOf(de).generic);
+    },
+  );
 });
 
 describe('OVERLAP on a shared machine', () => {

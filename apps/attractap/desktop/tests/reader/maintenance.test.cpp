@@ -399,14 +399,29 @@ void ReaderWorkflow::testMaintenance()
     State::setUserLanguage(true, "de"); pump();
 
     // Without a session to end, and without a stop button for a card holder who cannot report: full width.
-    // The stop button's row, empty and hidden then; the button sits last in the details instead.
+    // The stop button's row, empty and hidden then; the button sits in the help row at the end of the details instead,
+    // followed only by the container for the texts of plugins.
     const auto stopRow = [&] { return lv_obj_get_parent(lv_obj_get_parent(requireLabel(lv_screen_active(), "Sitzung beenden"))); };
     maintenanceList(Scenario{});
     auto *alone = buttonOf(lv_screen_active(), "Problem melden");
     assert(lv_obj_is_visible(alone) && lv_obj_get_width(alone) == lv_obj_get_width(lv_obj_get_parent(alone)));
     assert(lv_obj_get_height(alone) == 50);
     assert(lv_obj_has_flag(stopRow(), LV_OBJ_FLAG_HIDDEN) && lv_obj_get_parent(alone) != stopRow());
-    assert(lv_obj_get_index(alone) == static_cast<int32_t>(lv_obj_get_child_count(lv_obj_get_parent(alone))) - 1);
+    auto *helpRow = lv_obj_get_parent(alone);
+    const auto expectAtEnd = [&] {
+        auto *details = lv_obj_get_parent(helpRow);
+        assert(lv_obj_get_index(helpRow) == static_cast<int32_t>(lv_obj_get_child_count(details)) - 2);
+        auto *pluginTexts = lv_obj_get_child(details, -1);
+        assert(lv_obj_has_flag(pluginTexts, LV_OBJ_FLAG_HIDDEN) && lv_obj_get_child_count(pluginTexts) == 0);
+    };
+    expectAtEnd();
+    // The row moves below the buttons of a door and back to the same place.
+    Scenario doorBetween; doorBetween.door = true;
+    maintenanceList(doorBetween);
+    maintenanceList(Scenario{});
+    alone = buttonOf(lv_screen_active(), "Problem melden");
+    helpRow = lv_obj_get_parent(alone);
+    expectAtEnd();
     Scenario noReport = ownSession; noReport.canRequest = false;
     maintenanceList(noReport);
     auto *wide = buttonOf(lv_screen_active(), "Sitzung beenden");
@@ -443,8 +458,10 @@ void ReaderWorkflow::testMaintenance()
         auto *reportButton = buttonOf(lv_screen_active(), "Problem melden");
         assert(door && reportButton && lv_obj_is_visible(door) && lv_obj_is_visible(reportButton));
         auto *doorRow = lv_obj_get_parent(door);
-        assert(lv_obj_get_parent(reportButton) == lv_obj_get_parent(doorRow));
-        assert(lv_obj_get_index(reportButton) == lv_obj_get_index(doorRow) + 1);
+        // In the row it shares with "Anleitung".
+        auto *helpRow = lv_obj_get_parent(reportButton);
+        assert(lv_obj_get_parent(helpRow) == lv_obj_get_parent(doorRow));
+        assert(lv_obj_get_index(helpRow) == lv_obj_get_index(doorRow) + 1);
         const auto buttons = areaOf(doorRow), below = areaOf(reportButton);
         assert(below.y1 - buttons.y2 - 1 == 10); // only the gap between rows
         assert(lv_area_get_width(&below) == lv_area_get_width(&buttons));

@@ -1,11 +1,13 @@
-import { Button, EmptyState, StatusAlert, TableDataLoadingIndicator } from '@attraccess/plugins-frontend-ui';
+import { EmptyState, TableDataLoadingIndicator } from '@attraccess/plugins-frontend-ui';
 import { Link } from '@heroui/react';
 import { useReservationsTranslations } from '../i18n';
-import { describeError } from '../lib/errors';
 import type { Reservation } from '../lib/types';
 import { useFormatters } from '../lib/useFormatters';
-import { StatusChip } from './StatusChip';
 import type { ReservationAction } from '../api';
+import { ChangeRequestInfo } from './ChangeRequestInfo';
+import { LoadError } from './LoadError';
+import { ReservationActionButtons } from './ReservationActionButtons';
+import { StatusChip } from './StatusChip';
 
 interface Props {
   items: Reservation[];
@@ -18,6 +20,7 @@ interface Props {
   error?: unknown;
   onRetry?: () => void;
   onAction: (action: ReservationAction, reservation: Reservation) => void;
+  onChange: (reservation: Reservation) => void;
 }
 
 /**
@@ -33,22 +36,14 @@ export function ReservationsTable({
   error,
   onRetry,
   onAction,
+  onChange,
 }: Readonly<Props>) {
   const { t } = useReservationsTranslations();
   const format = useFormatters(timezone);
 
   if (error) {
     return (
-      <div className="rv:flex rv:flex-col rv:items-start rv:gap-3" data-cy="reservations-list-error">
-        <StatusAlert status="danger" title={t('table.loadFailed')}>
-          {describeError(error, t)}
-        </StatusAlert>
-        {onRetry && (
-          <Button size="sm" variant="secondary" onPress={onRetry}>
-            {t('common.retry')}
-          </Button>
-        )}
-      </div>
+      <LoadError title={t('table.loadFailed')} error={error} onRetry={onRetry} data-cy="reservations-list-error" />
     );
   }
   if (isPending) return <TableDataLoadingIndicator label={t('common.loading')} />;
@@ -72,36 +67,11 @@ export function ReservationsTable({
                 <StatusChip status={item.status} />
               </span>
               <span className="rv:text-sm">{format.range(item.startTime, item.endTime)}</span>
+              {item.change && <ChangeRequestInfo change={item.change} timezone={timezone} />}
               {showUser && <span className="rv:text-sm rv:text-muted">{item.userName ?? '–'}</span>}
               {reason && <span className="rv:text-sm rv:text-muted">{t('table.reason', { reason })}</span>}
             </div>
-            <div className="rv:flex rv:flex-wrap rv:gap-2">
-              {item.canDecide && (
-                <>
-                  <Button size="sm" variant="primary" onPress={() => onAction('approve', item)}>
-                    {t('actions.approve.label')}
-                  </Button>
-                  <Button size="sm" variant="secondary" onPress={() => onAction('reject', item)}>
-                    {t('actions.reject.label')}
-                  </Button>
-                </>
-              )}
-              {item.canKeep && (
-                <Button size="sm" variant="secondary" onPress={() => onAction('keep', item)}>
-                  {t('actions.keep.label')}
-                </Button>
-              )}
-              {item.canEndEarly && (
-                <Button size="sm" variant="secondary" onPress={() => onAction('end-early', item)}>
-                  {t('actions.end-early.label')}
-                </Button>
-              )}
-              {item.canCancel && (
-                <Button size="sm" variant="tertiary" onPress={() => onAction('cancel', item)}>
-                  {t('actions.cancel.label')}
-                </Button>
-              )}
-            </div>
+            <ReservationActionButtons reservation={item} onAction={onAction} onChange={onChange} showKeep />
           </li>
         );
       })}

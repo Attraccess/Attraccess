@@ -31,6 +31,10 @@
 #include "screens/confirm/confirmScreen.hpp"
 #include "screens/maintenance/maintenanceCheckScreen.hpp"
 #include "screens/maintenance/maintenanceReasonScreen.hpp"
+#include "screens/introduction/introductionRequestScreen.hpp"
+#include "screens/introduction/introductionTapScreen.hpp"
+#include "screens/introduction/introductionTargetScreen.hpp"
+#include "screens/documentation/documentationScreen.hpp"
 #include "screens/networkStatus/networkStatusScreen.hpp"
 #include "screens/topUp/topUpScreen.hpp"
 #include "screens/forms/formsScreen.hpp"
@@ -43,6 +47,7 @@
 #include "screens/manage/manageTextScreen.hpp"
 #include "screens/duration/durationInputScreen.hpp"
 #include "screens/extend/extendSessionScreen.hpp"
+#include "screens/pluginScreen/pluginScreen.hpp"
 #ifdef DEMO_MODE
 #include "screens/demoSettings/demoSettingsScreen.hpp"
 #endif
@@ -89,6 +94,10 @@ public:
     static ConfirmScreen confirmScreen;
     static MaintenanceCheckScreen maintenanceCheckScreen;
     static MaintenanceReasonScreen maintenanceReasonScreen;
+    static IntroductionRequestScreen introductionRequestScreen;
+    static IntroductionTapScreen introductionTapScreen;
+    static IntroductionTargetScreen introductionTargetScreen;
+    static DocumentationScreen documentationScreen;
     static NetworkStatusScreen networkStatusScreen;
     static TopUpScreen topUpScreen;
     static FormsScreen formsScreen;
@@ -101,6 +110,7 @@ public:
     static MaintenanceStartScreen maintenanceStartScreen;
     static DurationInputScreen durationInputScreen;
     static ExtendSessionScreen extendSessionScreen;
+    static PluginScreen pluginScreen; // described by a plugin (ATT-1572)
 #ifdef DEMO_MODE
     static DemoSettingsScreen demoSettingsScreen;
 #endif

@@ -9,11 +9,12 @@
 #include <string>
 
 bool API::sendCardDetected(const char *purpose, const uint8_t *uid, uint8_t uidLength, uint32_t resourceId,
-                           const char *sessionId)
+                           const char *sessionId, const char *cardSessionId, uint32_t *announcedDetectionId)
 {
     // The relay opens before the message goes out, so the server's first command cannot beat it.
     const uint32_t detectionId =
         this->cardConversationStartCallback != nullptr ? this->cardConversationStartCallback() : 0;
+    if (announcedDetectionId != nullptr) *announcedDetectionId = detectionId;
     JsonDocument doc;
     JsonObject payload = doc.to<JsonObject>();
     payload["purpose"] = purpose;
@@ -34,6 +35,7 @@ bool API::sendCardDetected(const char *purpose, const uint8_t *uid, uint8_t uidL
     {
         payload["sessionId"] = sessionId;
     }
+    if (cardSessionId != nullptr) payload["cardSessionId"] = cardSessionId;
     if (this->sendMessage("CARD_DETECTED", payload))
     {
         return true;

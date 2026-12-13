@@ -1,6 +1,8 @@
 import type {
   PreStartContext,
   ReaderSlotContribution,
+  ReaderUiActionContext,
+  ReaderUiActionResult,
   ReaderUiContext,
   ReaderUiProvider,
   PreStartResult,
@@ -12,6 +14,9 @@ import type {
   StartCapacityHook,
   StartCapacityResult,
 } from '@attraccess/plugins-backend-sdk';
+import { Logger } from '@nestjs/common';
+
+const logger = new Logger('ReservationsHooks');
 
 /** The services the host-called hooks delegate to; `deadline` is an epoch-ms bound for their waits. */
 export interface HookServices {
@@ -25,6 +30,13 @@ export interface HookServices {
   readerUi: {
     getSlotContributions(ctx: ReaderUiContext, deadline?: number): Promise<ReaderSlotContribution[]>;
     getTimeZone(ctx: { readerId: number; resourceId: number }, deadline?: number): Promise<string | undefined>;
+  };
+  /** Screens and buttons on readers; optional like `startCapacity`. */
+  readerScreens?: {
+    getActions(ctx: ReaderUiContext): Promise<ReaderSlotContribution | null>;
+    onAction(ctx: ReaderUiActionContext): Promise<ReaderUiActionResult>;
+    /** Asks the host to read the resource's contributions again. */
+    refresh(resourceId: number): void;
   };
 }
 
@@ -117,14 +129,55 @@ export const startCapacityHook: StartCapacityHook = async (ctx) => {
   return startCapacity ? startCapacity.evaluate(ctx, deadline) : { heldSlots: 0 };
 };
 
+/** Buttons that came too late once: asked for again when they are ready, but only once until one is in time. */
+const late = new Set<string>();
+
+/**
+ * The buttons of a signed-in person. They need far more lookups than the texts, so a slow or failed answer only costs
+ * the buttons, never the texts next to them.
+ */
+async function actionsInTime(
+  ctx: ReaderUiContext,
+  screens: NonNullable<HookServices['readerScreens']>,
+  deadline: number,
+): Promise<ReaderSlotContribution | null> {
+  const key = `${ctx.readerId}:${ctx.resourceId}:${ctx.userId}`;
+  const work = screens.getActions(ctx);
+  try {
+    const actions = await waitUntil(work, deadline, 'the booking buttons are not ready in time');
+    late.delete(key);
+    return actions;
+  } catch (error) {
+    logger.warn(`Reader buttons of resource ${ctx.resourceId}: ${error instanceof Error ? error.message : error}`);
+    if (!late.has(key)) {
+      late.add(key);
+      void work.then(
+        () => screens.refresh(ctx.resourceId),
+        // Nothing to ask for again now; the next slow answer still may.
+        () => late.delete(key),
+      );
+    }
+    return null;
+  }
+}
+
 /** `PluginBackendModule.readerUi`: slot contributions for Attractap readers (same shared deadline). */
 export const readerUiProvider: ReaderUiProvider = {
   async getSlotContributions(ctx: ReaderUiContext): Promise<ReaderSlotContribution[]> {
     const deadline = hookDeadline();
-    return (await resolveHookServices(deadline)).readerUi.getSlotContributions(ctx, deadline);
+    const { readerUi, readerScreens } = await resolveHookServices(deadline);
+    const [texts, actions] = await Promise.all([
+      readerUi.getSlotContributions(ctx, deadline),
+      readerScreens ? actionsInTime(ctx, readerScreens, deadline) : null,
+    ]);
+    return actions ? [...texts, actions] : texts;
   },
   async getTimeZone(ctx: { readerId: number; resourceId: number }): Promise<string | undefined> {
     const deadline = hookDeadline();
     return (await resolveHookServices(deadline)).readerUi.getTimeZone(ctx, deadline);
+  },
+  async onAction(ctx: ReaderUiActionContext): Promise<ReaderUiActionResult> {
+    const { readerScreens } = await resolveHookServices();
+    return readerScreens ? readerScreens.onAction(ctx) : { close: true };
   },
 };

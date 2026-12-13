@@ -134,6 +134,34 @@ A server that supports this announces `capabilities.maintenance: true` in `READE
 
 Error codes: `MAINTENANCE_NOT_LICENSED`, `MAINTENANCE_NOT_ALLOWED`, `RESOURCE_NOT_FOUND`, `MAINTENANCE_ALREADY_ACTIVE`, `MAINTENANCE_ALREADY_FINISHED`, `MAINTENANCE_REPORT_RESOLVED`, `FAULT_NOT_FOUND`, `INVALID_REASON`, `INVALID_PARAMS`, `REQUEST_FAILED` and the codes of the other reader actions. Somebody who repeats their own action within two minutes, because its answer was lost, gets `success: true` and changes nothing twice (a start counts as repeated only with the same reason and duration). Only a repeated `CLEAR_RESOURCE_FAULT` answers `FAULT_NOT_FOUND`: the fault is gone already.
 
+## Attractap WebSocket: introductions and documentation
+
+A reader announces `introductions: true` and `documentation: true` in the capabilities of `READER_FIRMWARE_INFO`. Only such readers get the list fields below; a reader offers an action only when its field is there. All requests need a signed-in card and carry `resourceId`, `requestId` and `cardSessionId`; the answer has the same event type, echoes `requestId`, and carries `resourceId` with its result or `error`. An error of the first checks (resource on this reader, signed-in person) may come without `resourceId`. The server checks permission, visibility and target again for every request.
+
+`RESOURCE_LIST` adds per resource:
+
+| Field                    | For whom                                   | Content                                                                                                                                                                            |
+| ------------------------ | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `introductionRequest`    | the card holder without an introduction    | `state` (`allowed`, `nobody` without an introducer, `denied`), `receivers` (at most 8 names), `receiverCount`, `requestedAt` and `requestedAtUtcOffsetMinutes` of the last request |
+| `introductionManagement` | the card holder who may give introductions | `groups` (`id`, `name`, `resourceCount`) the person may introduce people to                                                                                                        |
+| `hasDocumentation`       | the card holder who may see the resource   | `true` when there is a text or a link                                                                                                                                              |
+
+| Event                        | Request                      | Answer                                                                                                                                                                               |
+| ---------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `REQUEST_INTRODUCTION`       | `message`, `attempt?`        | `success`, `requestedAt`, `requestedAtUtcOffsetMinutes`                                                                                                                              |
+| `CONFIRM_INTRODUCTION_GRANT` | `grantId`, `groupId?`        | `success`, `alreadyIntroduced`                                                                                                                                                       |
+| `START_MASS_INTRODUCTION`    | `groupId?`                   | `success`; the scan screen itself arrives as `MASS_INTRODUCTION_START`                                                                                                               |
+| `GET_DOCUMENTATION`          | `page?`, `version?`          | `kind: "url"` with `url` and `qrUrl`, or `kind: "markdown"` with `version`, `truncated`, `pages` (without `page` only), `page`, `blocks` and `links`; both with `webUrl` (or `null`) |
+| `GET_DOCUMENTATION_IMAGE`    | `version`, `image`, `offset` | `image`, `offset`, `size`, `width`, `height` and `data`: up to 12 KB of a baseline JPEG as Base64. `image` is a number from the text, never an address                               |
+
+The other person's card is an ordinary `CARD_DETECTED` with `purpose: "introduction-grant"`, `resourceId` and `cardSessionId`. The server checks the card and answers `INTRODUCTION_GRANT_CARD` with `grantId` and `displayName`, or `error`. Nothing is saved until `CONFIRM_INTRODUCTION_GRANT`; a grant is valid for five minutes, on this connection and for this introducer only.
+
+For a mass introduction started at the reader, `MASS_INTRODUCTION_START` also carries `startedAtReader: true` and what people need to take part by phone (`joinUrl`, `codes`, `codeChangesInMs` for the first and `codePeriodMs` for every further code). `MASS_INTRODUCTION_UPDATE` reports people who joined by phone, and `MASS_INTRODUCTION_FINISH` with `sessionId` ends it everywhere. `MASS_INTRODUCTION_END` then carries the summary: `participantCount` and `participants` (at most 8, each with `displayName` and `alreadyIntroduced`).
+
+A reader that got no answer to `REQUEST_INTRODUCTION` repeats it with the same number in `attempt`, so the message is sent once. `qrUrl`, also in each entry of `links`, is the address for the QR code: the address itself, or `webUrl` when it is too long for one. Text that is too large or too complex for a reader is answered like a link to `webUrl`.
+
+Error codes: `NO_INTRODUCER`, `INVALID_MESSAGE`, `RATE_LIMITED`, `NOT_AUTHORIZED`, `OWN_CARD`, `CARD_NOT_FOUND`, `CARD_NOT_ACTIVE`, `UID_ONLY_CARDS_DISABLED`, `GRANT_EXPIRED`, `READER_BUSY`, `NO_DOCUMENTATION`, `DOCUMENTATION_CHANGED` (start again without `version`), `PAGE_NOT_FOUND`, `IMAGE_NOT_AVAILABLE`, `RESOURCE_NOT_FOUND`, `INVALID_PARAMS`, `REQUEST_FAILED` and the codes of the other reader actions.
+
 ## Session duration and extension
 
 Machines can have a **max session time** and can **require a duration estimate** (resource fields `maxSessionDurationMinutes`, `requireSessionDurationEstimate` and `defaultSessionDurationEstimateMinutes`; machines only, doors ignore them). A session stores its deadline when it starts: `autoEndAt` (when the server ends it), `maxAutoEndAt` (the latest the end can be extended to; `null` without a max session time, then the 30 day limit applies) and `estimatedDurationMinutes`. Changing the resource settings later does not change running sessions.

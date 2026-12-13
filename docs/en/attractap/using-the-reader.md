@@ -219,6 +219,70 @@ If you may manage the maintenance, the red card of a fault has the button **Als 
 
 If somebody else was faster, for example by finishing the same maintenance, the reader says so and shows the current status.
 
+## Ask for an introduction
+
+If you are not introduced to a resource, its details name the introducers and offer **Einweisung anfragen** (Request introduction). You need a Touch reader with firmware 2.22.0 or later.
+
+> **No button?** With the [machine list visibility](settings/overview.md#machine-list-visibility) **Only people introduced to a machine** (the default of new installations), the reader offers people without an introduction neither **Einweisung anfragen** nor the documentation, as on the web. With **Everyone with Read Resources** both appear.
+
+1. Sign in with your card and tap the resource's name to open its details.
+2. Tap **Einweisung anfragen**. A message is already written; tap it to change it (up to 500 characters).
+3. Tap **Anfrage senden** (Send request).
+
+![Details of a machine with the introducers and the button that asks for an introduction](../../_media/attractap/introduction-request.png)
+
+Your message goes to all introducers of the resource, into the same conversation that [asking in the web app](resources/introductions.md#asking-for-an-introduction) uses. They are notified, and you find their answers in Attraccess under **Messages**. The details then show when you last asked, and the button changes to **Erneut anfragen** (Ask again).
+
+If the request was not sent, the reader says so and keeps your text for **Nochmal** (Try again). After several requests in a short time, wait about a minute. If the resource has no introducer, the details say so; please contact the team.
+
+## Read the documentation
+
+If a resource has [documentation](resources/documentation.md), its details show **Anleitung** (Documentation) beside **Problem melden**, also without an introduction, during maintenance and while a session runs.
+
+- The documentation is split into chapters at its headings. Pick one under **Inhalt** (Contents), or read on with **Weiter** (Next) at the end of a chapter.
+- Pictures appear in the text once they are loaded. Tap a picture, or the description of one the reader cannot show, to open the documentation on your phone.
+- **Aufs Handy** (On the phone) shows a QR code for the page in Attraccess. Tapping a link in the text shows a QR code for that link. If the resource has a link instead of a text, you always get its QR code (for addresses over 200 characters, the one of the page in Attraccess).
+- A very long text ends with **Auf dem Handy weiterlesen** (Keep reading on the phone).
+
+![A chapter of the documentation with a safety note and the buttons Contents and Next](../../_media/attractap/documentation-chapter.png)
+
+While you read you stay signed in for **2 minutes** after the last touch. The reader warns you 15 seconds before it signs you out.
+
+## Give introductions at the reader
+
+[Introducers](resources/introductions.md#roles) of a resource or of one of its groups, and users with **Manage Resource Access**, find two tiles under **Verwalten** (Manage) in the details of a resource. They are offered on resources and on groups you may give introductions for, and they need firmware 2.22.0 or later.
+
+### Introduce one person by card
+
+1. Tap **Verwalten**, then **Einweisung geben** (Give introduction).
+2. Have the person tap their card. You stay signed in.
+3. Check the name on the screen and choose what the introduction is for: only this resource, or one of its groups (the reader offers up to 8).
+4. Tap **Einweisung geben**.
+
+![The person's name and the choice between the machine and its group](../../_media/attractap/introduction-give.png)
+
+The reader confirms with **Eingewiesen** (Introduced). Tap **Nächste Person** (Next person) to go on. Until you confirm, nothing is saved; **Andere Karte** (Other card) starts over. Without a card, the screen closes after 60 seconds.
+
+The reader refuses an unknown or blocked card and your own card. A [UID-only card](attractap/rfid-cards.md#uid-only-cards-insecure) works only while an administrator allows such cards. If the person is already introduced, the reader says so and changes nothing.
+
+### Introduce several people one after the other
+
+A mass introduction gives the introduction to everybody who taps their card or joins with their phone during the next 15 minutes.
+
+1. Tap **Verwalten**, then **Sammeleinweisung** (Mass introduction).
+2. Choose the resource or one of its groups and tap **Starten** (Start). **You are signed out**, so nobody can use the reader in your name.
+3. Everybody taps their card, one after the other. The reader names each person it introduced. With the phone, people scan the QR code, sign in to Attraccess and enter the six-digit number beside the code; it changes every 15 seconds.
+4. Tap **Beenden** (End). This ends the mass introduction everywhere, also for the QR code. The reader lists who took part; the list closes after 30 seconds.
+
+![The running mass introduction with QR code, six-digit number and the prompt for the next card](../../_media/attractap/mass-introduction.png)
+
+> [!WARNING]
+> Anybody who taps a card while the mass introduction runs is introduced without a further question, and so is anybody who scans the code and enters the number from the screen. Stay at the reader, and end it when everybody is done.
+
+A machine session that is running at the same time goes on, and its user can end it as usual afterwards. The mass introduction also ends after 15 minutes, when you are no longer allowed to give introductions, and when the reader loses its connection to the server. If you start another one for the same resource or group yourself, it replaces your running one; another introducer's goes on.
+
+If the screen shows no QR code, Attraccess does not know its own web address; an administrator enters it as the **Application URL** in the [settings](settings/overview.md). Cards work without it.
+
 ## Session duration and extending
 
 On a machine that [requires a duration estimate](resources/creating-resources.md#max-session-time-and-duration-estimate), touch readers with firmware that supports it (the capability **sessionDuration**) open a full-screen input after the project selection and before the start request, so before any forms. Set hours and minutes with the steppers or use a quick pick. The screen shows the max session time, if the machine has one, and does not accept more. It also says that the machine stops automatically after this time at the latest. **Cancel** aborts the start. The same applies to takeover and to a supervised start.
@@ -243,6 +307,27 @@ Some machines allow several people to work at the same time (see [Using Resource
 On machines with a limit of 1, the reader works as described in the sections above, including takeover and ending another person's session. If the limit was lowered to 1 while several sessions are running, the reader lists them like on a shared machine, so each one can be ended.
 
 On Attractap Lite readers (without a display), a short tap of your card starts your session. To stop your own session, hold the card against the reader until the reader signals the long tap (about 1.5 seconds, with a beep and an LED flash), then remove it. On a shared machine, a long tap never ends someone else's session. On a machine with a limit of 1, a long tap also ends another person's running session if you are a resource manager, introducer, maintainer or that session's supervisor and have no session there yourself. If the machine is full or you already have a session, the reader plays the error beep.
+
+## Reserve a machine
+
+With the [Reservations](plugins/reservations/overview.md) plugin, a Touch reader with firmware 2.23.0 or newer lets you book a resource, change your booking and cancel it. Reservations must be switched on for the resource.
+
+1. Sign in with your card and tap the resource's name to open its details. Tap **Reservieren** (Reserve) below Start.
+2. Choose how long you need it and one of the suggested times. The button at the bottom names the time it books, for example **18:00 reservieren** (Reserve 18:00).
+3. For any other time, tap **Andere Zeit** (Other time). Change the start and the duration with **-** and **+**, tap the bar to jump to a time of the day, or tap the date to pick a day in the calendar. Only free times can be chosen.
+4. The reader confirms the booking and says by when you have to start the machine. If the resource needs approval, it says that a manager decides first.
+
+![Durations and four suggested times, with a button that books the chosen one](../../_media/attractap/reserve-suggestions-en.png)
+
+![The day as a bar of free and reserved times, with start and duration below](../../_media/attractap/reserve-time-en.png)
+
+**Your bookings** for this resource are listed below the button. Tap one to see it, then tap **Zeit ändern** (Change time) or **Buchung stornieren** (Cancel booking). While a booking is running, you can change its end or end it and free the rest. Cancelling and ending always ask first.
+
+![A booking with its time, check-in note and the buttons to change or cancel it](../../_media/attractap/reserve-booking-en.png)
+
+If somebody else takes the time while you choose, nothing is booked: the reader says so and moves to the nearest free time. You receive a notification when you change, cancel or end a booking. If you did not do that yourself, somebody may be using your card; tell the people who run your workshop.
+
+The reader uses your language. For the rules, approval and check-in, see [Using Reservations](plugins/reservations/using-reservations.md). Attractap Lite and Touch readers with older firmware do not offer this; book in the web app.
 
 ## Complete a required form
 
@@ -282,7 +367,7 @@ The available action depends on your access and the resource's current status. Y
 
 | Display label                 | What to do                                                                                                                                     |
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Einweisung** (Introduction) | You need an introduction before you can use this resource. Open its details for guidance and contact an authorized introducer.                 |
+| **Einweisung** (Introduction) | You need an introduction before you can use this resource. Open its details to [ask for one](#ask-for-an-introduction).                        |
 | **Belegt** (Occupied)         | Someone else is using the machine. Wait until they finish.                                                                                     |
 | **Übernehmen** (Take over)    | Taking over the current usage is allowed. Tap to open the details, then choose the takeover action there.                                      |
 | **Gesperrt** (Blocked)        | The resource is unavailable to you because of maintenance or a reported problem. Contact the resource maintainer or resource manager for help. |

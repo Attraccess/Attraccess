@@ -19,6 +19,7 @@ public:
         Billing, // session total: amount, OK, 8 s
         Warning, // status unavailable, no payment possible: "!", OK, 6 s
         Info,    // a step continues elsewhere (payment terminal): blue check, 6 s
+        Failure, // not sent, not saved and similar: red "!", usually Cancel and Try again
         Generic  // something went wrong: triangle, code chip, Back
     };
 
@@ -40,6 +41,10 @@ public:
         FirmwareI18n::Text detail;  // Billing: the amount. Generic: the error code
         FirmwareI18n::Text buttonLabel;
         bool button = true;
+        // What the button does; empty: like leaving the screen. A second button appears on its left with a label.
+        std::function<void()> onButton;
+        FirmwareI18n::Text secondaryLabel;
+        std::function<void()> onSecondary;
         int32_t messageLines = 1; // Success only: the other kinds have room for three
         uint32_t autoReturnMs = 0; // 0: only the button leaves
         // Called when the screen is done; set by Display to return to the origin.
@@ -50,6 +55,8 @@ public:
     static Config success(const FirmwareI18n::Text &title, const FirmwareI18n::Text &resourceName);
     static Config billing(const FirmwareI18n::Text &amount, const FirmwareI18n::Text &resourceName);
     static Config warning(const FirmwareI18n::Text &title, const FirmwareI18n::Text &message, bool button = true);
+    // Stays until one of the two buttons is pressed.
+    static Config failure(const FirmwareI18n::Text &title, const FirmwareI18n::Text &message);
     static Config info(const FirmwareI18n::Text &title, const FirmwareI18n::Text &message);
     // `code` is shown as "Code: …" only when it is a token (isShowableErrorCode); a server sentence goes to the log only.
     static Config generic(const FirmwareI18n::Text &message, const std::string &code);
@@ -78,4 +85,5 @@ private:
 
     void build();
     void dismiss();
+    void press(const std::function<void()> &action);
 };

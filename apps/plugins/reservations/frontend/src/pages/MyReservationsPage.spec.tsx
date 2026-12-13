@@ -1,7 +1,8 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { mockFetch, renderWithProviders, reservationFixture } from '../test-utils';
+import { bookingRoutes, mockFetch, renderWithProviders, reservationFixture, type Call } from '../test-utils';
 import { MyReservationsPage } from './MyReservationsPage';
 
 vi.setConfig({ testTimeout: 30_000 });
@@ -54,5 +55,19 @@ describe('MyReservationsPage', () => {
     answer();
     expect(await screen.findByText('Times in UTC')).toBeInTheDocument();
     expect((await screen.findAllByRole('link', { name: 'Laser' })).length).toBeGreaterThan(0);
+  });
+
+  it('opens the change dialog from the list', async () => {
+    const user = userEvent.setup();
+    mockFetch({
+      ...bookingRoutes(),
+      'GET /settings/global': { timezone: 'Europe/Berlin', defaultTimezone: 'UTC' },
+      'GET /mine': ({ query }: Call) => ({ body: query.scope === 'upcoming' ? [reservationFixture()] : [] }),
+      'GET /manage/access': { isManager: false },
+      'GET /ical/feeds': [],
+    });
+    renderWithProviders(<MyReservationsPage />);
+    await user.click(await screen.findByRole('button', { name: 'Change time' }));
+    expect(await screen.findByRole('dialog', { name: 'Change booking of Laser' })).toBeInTheDocument();
   });
 });

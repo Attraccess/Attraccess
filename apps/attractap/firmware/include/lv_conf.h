@@ -105,11 +105,12 @@
  *   TEXT WRAPPING
  *===================*/
 
-/*LVGL's default break characters without ':' and ')': those split times ("14:" / "25") and put a closing
- *parenthesis on a line of its own in plugin texts (ATT-1188). Hyphens, dots and underscores stay breaks, so
- *hyphenated names, "first.last" user names and host names wrap there instead of mid-word; the plugins keep
- *each time range in a clause that fits one line. Words longer than a line still break by force.*/
-#define LV_TXT_BREAK_CHARS " ,.;-_]}"
+/*LVGL's default break characters without ':', ')' and ',': those split times ("14:" / "25"), put a closing
+ *parenthesis on a line of its own in plugin texts (ATT-1188) and split decimals ("2," / "5 kPa", ATT-1568).
+ *Hyphens, dots and underscores stay breaks, so hyphenated names, "first.last" user names and host names wrap
+ *there instead of mid-word; the plugins keep each time range in a clause that fits one line. Words longer than
+ *a line still break by force.*/
+#define LV_TXT_BREAK_CHARS " .;-_]}"
 
 /*==================
  *   FONT USAGE
@@ -139,6 +140,9 @@
 
 /*QR code of the enrollment link on the pending-approval screen (ATT-1170).*/
 #define LV_USE_QRCODE 1
+
+/*JPEG decoder for the pictures of a resource's documentation (ATT-1568).*/
+#define LV_USE_TJPGD 1
 
 /*--END OF LV_CONF_H--*/
 

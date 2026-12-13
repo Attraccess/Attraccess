@@ -1,4 +1,4 @@
-import type { PluginContext } from '@attraccess/plugins-backend-sdk';
+import { type PluginContext, ResourceType } from '@attraccess/plugins-backend-sdk';
 import { Inject, Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { PLUGIN_CONTEXT } from '../constants';
 import { tablesOf } from '../storage';
@@ -15,7 +15,7 @@ import {
 } from './settings.model';
 import { ReservationError } from '../reservations/errors';
 
-function fromRow(row: ResourceSettingsRow): ResourceSettings {
+function valuesOf(row: ResourceSettingsRow): ResourceSettingsValues {
   let bookableHours: BookableHours;
   try {
     bookableHours = normalizeBookableHours(JSON.parse(row.bookableHours || '{}') as BookableHours);
@@ -23,7 +23,6 @@ function fromRow(row: ResourceSettingsRow): ResourceSettings {
     bookableHours = {};
   }
   return {
-    resourceId: row.resourceId,
     enabled: Boolean(row.enabled),
     approvalRequired: Boolean(row.approvalRequired),
     timeStepMinutes: row.timeStepMinutes,
@@ -93,8 +92,9 @@ export class ResourceSettingsService implements OnModuleInit {
 
   private async loadAll(): Promise<void> {
     const rows = (await this.rows.find()) as ResourceSettingsRow[];
+    const loaded = await Promise.all(rows.map((row) => this.effective(row.resourceId, valuesOf(row))));
     this.cache.clear();
-    for (const row of rows) this.cache.set(row.resourceId, fromRow(row));
+    for (const settings of loaded) this.cache.set(settings.resourceId, settings);
   }
 
   /**
@@ -112,8 +112,22 @@ export class ResourceSettingsService implements OnModuleInit {
 
   /** Authoritative read from the database (defaults when no row exists). */
   async get(resourceId: number): Promise<ResourceSettings> {
+    const settings = await this.effective(resourceId, await this.stored(resourceId));
+    // The type of a resource can change; a booking or the settings page notices it here.
+    const cached = this.cache.get(resourceId);
+    if (cached && cached.isDoor !== settings.isDoor) this.cache.set(resourceId, settings);
+    return settings;
+  }
+
+  private async stored(resourceId: number): Promise<ResourceSettingsValues> {
     const row = (await this.rows.get(resourceId)) as ResourceSettingsRow | null;
-    return row ? fromRow(row) : defaultSettings(resourceId);
+    return row ? valuesOf(row) : settingsValues(defaultSettings(resourceId));
+  }
+
+  /** What applies: opening a door is no session, so nobody could check in and every booking would be a no-show. */
+  private async effective(resourceId: number, values: ResourceSettingsValues): Promise<ResourceSettings> {
+    const isDoor = (await this.context.hostData.resources.get(resourceId))?.type === ResourceType.Door;
+    return { resourceId, isDoor, ...values, checkInEnabled: values.checkInEnabled && !isDoor };
   }
 
   /** Validates, persists and refreshes the cache. Throws a 400 `INVALID_SETTINGS` on invalid input. */
@@ -124,7 +138,7 @@ export class ResourceSettingsService implements OnModuleInit {
     const before = await this.get(resourceId);
     // Validate the raw input first: normalizing assumes a well-formed structure and would otherwise
     // crash on it (500) or silently drop unknown weekdays.
-    const requested = mergeSettings(settingsValues(before), patch);
+    const requested = mergeSettings(await this.stored(resourceId), patch);
     const errors = validateSettings(requested);
     if (errors.length > 0) {
       throw new ReservationError('INVALID_SETTINGS', 'Invalid reservation settings', { errors });
@@ -134,7 +148,7 @@ export class ResourceSettingsService implements OnModuleInit {
       { ...merged, resourceId, bookableHours: JSON.stringify(merged.bookableHours), updatedAt: new Date() },
       { conflictOn: ['resourceId'] },
     );
-    const after: ResourceSettings = { resourceId, ...merged };
+    const after = await this.effective(resourceId, merged);
     this.cache.set(resourceId, after);
     return { before, after };
   }

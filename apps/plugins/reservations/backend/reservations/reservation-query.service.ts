@@ -9,12 +9,13 @@ import { ResourceSettingsService } from '../settings/resource-settings.service';
 import type { ResourceSettings } from '../settings/settings.model';
 import { AccessService, type CanBookResult } from './access.service';
 import type { ReservationActor } from './actor';
+import { ChangeRequestStore } from './change-request.store';
 import { DirectoryService } from './directory.service';
 import { ReservationError } from './errors';
 import { Viewer, presentReservation } from './presenter';
-import { MAX_BUFFER_MINUTES, ReservationStore } from './reservation.store';
+import { OccupancyService } from './occupancy';
+import { ReservationStore } from './reservation.store';
 import { ReservationService } from './reservation.service';
-import { blockedSpan, spansOverlap } from './rules';
 
 const MINUTE_MS = 60_000;
 const DAY_MS = 86_400_000;
@@ -34,11 +35,14 @@ export class ReservationQueryService {
     @Inject(ReservationService) private readonly reservations: ReservationService,
     @Inject(RESERVATION_CLOCK) private readonly clock: Clock,
     @Inject(VisibilityService) private readonly visibility: VisibilityService,
+    @Inject(ChangeRequestStore) private readonly changeRequests: ChangeRequestStore,
+    @Inject(OccupancyService) private readonly occupancy: OccupancyService,
   ) {}
 
   /**
    * Maps entities to DTOs with names and manager flags resolved in bulk: one managed-resources lookup and one
-   * visibility filter (only when `knownManaged` does not cover every resource) and 2 name queries.
+   * visibility filter (only when `knownManaged` does not cover every resource), another one for the caller's own
+   * bookings elsewhere, and 2 name queries.
    */
   async present(
     actor: ReservationActor,
@@ -57,9 +61,14 @@ export class ReservationQueryService {
       actor,
       rows.filter((row) => row.userId !== actor.userId && !isManager(row.resourceId)).map((row) => row.resourceId),
     );
+    const ownUnmanaged = rows.filter((row) => row.userId === actor.userId && !isManager(row.resourceId));
+    const seen = new Set(
+      await this.visibility.filterVisible(actor, [...new Set(ownUnmanaged.map((row) => row.resourceId))]),
+    );
     const viewer: Viewer = {
       userId: actor.userId,
       isManager,
+      seesResource: (resourceId) => seen.has(resourceId),
       seesHolderName: (resourceId) => attributed.has(resourceId),
     };
     const visibleUserIds = rows
@@ -70,11 +79,17 @@ export class ReservationQueryService {
       this.directory.getUserNames(visibleUserIds),
     ]);
     const now = this.clock();
+    const changes = await this.changeRequests.openByReservation(
+      rows.filter((row) => row.status === 'confirmed').map((row) => row.id),
+      now,
+    );
     return rows.map((row) =>
       presentReservation(row, viewer, {
         now,
         resourceName: resourceNames.get(row.resourceId) ?? null,
         userName: userNames.get(row.userId) ?? null,
+        change: changes.get(row.id) ?? null,
+        enabled: this.settings.getCachedSettings(row.resourceId).enabled,
       }),
     );
   }
@@ -121,6 +136,11 @@ export class ReservationQueryService {
     const { items, total } = await this.store.listManaged({
       resourceIds,
       status: filter.status,
+      // "Waiting for approval" includes bookings whose new time waits for it.
+      alsoIds:
+        filter.status === 'pending'
+          ? await this.changeRequests.reservationIdsWithOpen(resourceIds, this.clock())
+          : undefined,
       from: filter.from,
       to: filter.to,
       skip: (page - 1) * MANAGE_PAGE_SIZE,
@@ -194,23 +214,17 @@ export class ReservationQueryService {
     }
     const isManager = await this.access.isManager(actor, resourceId);
     const canBook = await this.canBook(actor, resourceId, settings, isManager);
-    // A booking inside [from, to) blocks [start - bufferBefore, end + bufferAfter); stored bookings carry their
-    // own buffers (at most MAX_BUFFER_MINUTES each), so the query is widened by that and filtered exactly.
+    // A booking inside [from, to) blocks [start - bufferBefore, end + bufferAfter).
     const span = {
       start: new Date(from.getTime() - settings.bufferBeforeMinutes * MINUTE_MS),
       end: new Date(to.getTime() + settings.bufferAfterMinutes * MINUTE_MS),
     };
-    const margin = MAX_BUFFER_MINUTES * MINUTE_MS;
-    const [slots, candidates, windows] = await Promise.all([
+    const [slots, occupants, windows] = await Promise.all([
       this.directory.getSessionLimit(resourceId),
-      this.store.findOccupying(
-        resourceId,
-        new Date(span.start.getTime() - margin),
-        new Date(span.end.getTime() + margin),
-      ),
+      this.occupancy.find({ resourceId, from: span.start, to: span.end, now: this.clock() }),
       this.context.resourceAccess.getMaintenanceWindows(resourceId, span.start, span.end),
     ]);
-    const rows = candidates.filter((row) => spansOverlap(blockedSpan(row), span));
+    const rows = await this.store.findLiveByIds([...new Set(occupants.map((occupant) => occupant.id))]);
     return {
       resourceId,
       enabled: true,
@@ -231,7 +245,7 @@ export class ReservationQueryService {
    * `AccessService.canBook` with the already resolved manager flag (managers may always book), plus the per-user
    * cap a booking attempt would hit (`USER_BOOKING_LIMIT`), counted like the create path does.
    */
-  private async canBook(
+  async canBook(
     actor: ReservationActor,
     resourceId: number,
     settings: ResourceSettings,

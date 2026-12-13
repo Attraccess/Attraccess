@@ -9,22 +9,68 @@
 
 import type { PluginTransactionScope } from './plugin-persistence';
 import type { PluginAccessPrincipal } from './plugin-resource-access';
+import type {
+  ReaderUiActionContext,
+  ReaderUiActionResult,
+  ReaderUiButtonIcon,
+  ReaderUiButtonVariant,
+  ReaderUiScreenOnlyNode,
+  ReaderUiScreenTextStyle,
+} from './reader-ui-screen';
 
 export type ReaderUiTone = 'primary' | 'success' | 'warning' | 'danger';
 export type ReaderUiIconName = 'ok' | 'warning' | 'bell' | 'lock' | 'clock';
 export type ReaderUiTextStyle = 'title' | 'body' | 'small';
 
+/**
+ * A button of a plugin screen or of the `resource.details.actions` slot. Every other slot rejects buttons. A tap calls
+ * the plugin's `onAction` with `id` and `value`.
+ */
+export interface ReaderUiButtonNode {
+  t: 'button';
+  id: string;
+  /** May be empty when `icon` is set. */
+  text: string;
+  /** Default `primary`. */
+  variant?: ReaderUiButtonVariant;
+  value?: number;
+  /** Small line above the text. */
+  caption?: string;
+  icon?: ReaderUiButtonIcon;
+  /** Arrow at the right end: the button opens something. The text is left-aligned. */
+  chevron?: boolean;
+  /** The chosen one of several. */
+  selected?: boolean;
+  /** Ring: the current one (today, this month). */
+  current?: boolean;
+  disabled?: boolean;
+  /** Fixed width in pixels; otherwise the buttons of a row share it by `grow` (default 1). */
+  w?: number;
+  grow?: number;
+}
+
 export type ReaderUiNode =
   | { t: 'col' | 'row'; c?: ReaderUiNode[]; gap?: number; pad?: number; fill?: boolean; tone?: ReaderUiTone }
-  | { t: 'text'; text: string; style?: ReaderUiTextStyle; fill?: boolean }
+  | {
+      t: 'text';
+      text: string;
+      /** `large` and `display` on screens only. */
+      style?: ReaderUiTextStyle | ReaderUiScreenTextStyle;
+      fill?: boolean;
+      /** Screens only, like `tone`. */
+      align?: 'left' | 'center';
+      tone?: ReaderUiTone;
+    }
   | { t: 'badge'; text: string; tone?: ReaderUiTone }
-  | { t: 'icon'; name: ReaderUiIconName; tone?: ReaderUiTone }
-  /** Steps only. Slot trees must not contain buttons. */
-  | { t: 'button'; id: string; text: string; variant?: 'primary' | 'secondary' }
+  /** `large` (screens only): a centred result symbol. */
+  | { t: 'icon'; name: ReaderUiIconName; tone?: ReaderUiTone; large?: boolean }
+  | ReaderUiButtonNode
+  | ReaderUiScreenOnlyNode
   | { t: 'progress'; value: number; tone?: ReaderUiTone }
   /** Plugin-facing form takes a Date; the wire form carries epoch milliseconds in `toMs`. */
   | { t: 'countdown'; to: Date; tone?: ReaderUiTone }
-  | { t: 'spacer'; h?: number };
+  /** `fill` (screens only) takes the free height. */
+  | { t: 'spacer'; h?: number; fill?: boolean };
 
 /** Wire form of a node tree: `countdown.to` is replaced by `toMs`. */
 export type ReaderUiWireNode =
@@ -56,6 +102,11 @@ export const READER_UI_SLOTS = {
   RESOURCE_DETAILS_HEADER: 'resource.details.header',
   RESOURCE_DETAILS_BODY: 'resource.details.body',
   RESOURCE_DETAILS_SESSION: 'resource.details.session',
+  /**
+   * Plugin buttons on the resource page, below Start and Stop. Only while a card is signed in, and only on readers
+   * that support plugin screens (`supportsReaderScreens`).
+   */
+  RESOURCE_DETAILS_ACTIONS: 'resource.details.actions',
 } as const;
 export type ReaderUiSlotId = (typeof READER_UI_SLOTS)[keyof typeof READER_UI_SLOTS];
 export const READER_UI_SLOT_IDS: readonly ReaderUiSlotId[] = Object.values(READER_UI_SLOTS);
@@ -66,6 +117,7 @@ export const READER_UI_SLOT_NODE_BUDGET: Record<ReaderUiSlotId, number> = {
   'resource.details.header': 6,
   'resource.details.body': 8,
   'resource.details.session': 6,
+  'resource.details.actions': 8,
 };
 
 export const READER_UI_STEP_KINDS = ['confirm', 'choose', 'info'] as const;
@@ -154,6 +206,8 @@ export interface ReaderUiCapabilities {
   feedback: { leds: boolean; beeper: boolean };
   charset: 'latin1';
   images: boolean;
+  /** Plugin screens and buttons; missing on older firmware and on readers without a touch display. */
+  screens?: { version: number };
 }
 
 export const READER_UI_CAPABILITIES_NONE: ReaderUiCapabilities = {
@@ -211,6 +265,13 @@ export interface ReaderUiProvider {
    * `readerUi.invalidate` when the zone changes.
    */
   getTimeZone?(ctx: { readerId: number; resourceId: number }): string | undefined | Promise<string | undefined>;
+  /**
+   * A signed-in user tapped one of this plugin's buttons or components, on its screen or in the
+   * `resource.details.actions` slot. The answer is the next screen, or closes the screen. Check the user's rights and
+   * the ownership of your own records every time: the screen may be older than the data. At most one call runs per
+   * reader; a timeout or an exception shows a notice and closes the screen.
+   */
+  onAction?(ctx: ReaderUiActionContext): ReaderUiActionResult | Promise<ReaderUiActionResult>;
 }
 
 export type PreStartOrigin = 'web' | 'api' | 'reader' | 'supervision';

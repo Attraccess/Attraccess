@@ -1,0 +1,43 @@
+{
+  "name": "err-calendar-today-outside",
+  "kind": "screen",
+  "verdict": "reject:invalid-shape",
+  "note": "",
+  "payload": {
+    "screenId": "scrAAAAAAAAAAAAAAAAAAA",
+    "revision": 1,
+    "resourceId": 1,
+    "owner": "reservations",
+    "cardSessionId": "cs-1",
+    "serverNowMs": 1797340320000,
+    "title": "Title",
+    "back": "close",
+    "body": {
+      "t": "col",
+      "c": [
+        {
+          "t": "calendar",
+          "id": "day",
+          "lead": 1,
+          "days": "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+          "weekdays": [
+            "Mo",
+            "Tu",
+            "We",
+            "Th",
+            "Fr",
+            "Sa",
+            "Su"
+          ],
+          "legend": {
+            "mostly": "Mostly free",
+            "some": "Some left",
+            "today": "Today",
+            "unavailable": "Grey: unavailable"
+          },
+          "today": 31
+        }
+      ]
+    }
+  }
+}

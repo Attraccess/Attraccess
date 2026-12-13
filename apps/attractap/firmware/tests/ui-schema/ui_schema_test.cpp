@@ -248,7 +248,7 @@ static void runCache()
     CHECK(cache.apply(makeUpdate(1, "a", body, 3), 100) == ui::ApplyResult::Stale, "same revision is stale");
     CHECK(cache.apply(makeUpdate(0, "a", body, 3), 100) == ui::ApplyResult::Stale, "older revision is stale");
     CHECK(cache.apply(makeUpdate(2, "a", body, 4), 100) == ui::ApplyResult::Applied && cache.count() == 1, "replace");
-    CHECK(cache.liveNodes() == 5, "live nodes");
+    CHECK(cache.liveNodes(1) == 5 && cache.liveNodes(2) == 0, "live nodes");
     // Reconnect: everything goes, revision 1 is accepted again.
     cache.clear();
     CHECK(cache.count() == 0 && cache.apply(makeUpdate(1, "a", body, 3), 200) == ui::ApplyResult::Applied,
@@ -273,13 +273,28 @@ static void runCache()
         snprintf(key, sizeof key, "k%d", i);
         if (cache.apply(makeUpdate(1, key, i % 2 ? body : session, 5), 0) == ui::ApplyResult::Applied) accepted++;
     }
-    CHECK(accepted == 10 && cache.liveNodes() == 60, "64 live node cap (" << accepted << ")");
+    CHECK(accepted == 10 && cache.liveNodes(1) == 60, "64 live node cap (" << accepted << ")");
     JsonDocument rowDoc;
     deserializeJson(rowDoc, R"({"resourceId":1,"slot":"resourceList.row.status","revision":1,"owner":"p","key":"row",
         "serverNowMs":1,"tree":{"t":"badge","text":"Reserved"}})");
     ui::SlotRecord badge;
     CHECK(ui::parseSlotUpdate(rowDoc.as<JsonObjectConst>(), measureJson(rowDoc), badge) == ui::Verdict::Accept, "badge");
     CHECK(cache.apply(badge, 0) == ui::ApplyResult::Applied, "list row slot not counted as live node");
+    // Only one details page is drawn at a time: ten resources with every slot filled fit next to each other.
+    cache.clear();
+    for (uint32_t id = 1; id <= 10; id++)
+    {
+        ui::SlotRecord r = makeUpdate(1, "x", body, 6);
+        r.resourceId = id;
+        CHECK(cache.apply(r, 0) == ui::ApplyResult::Applied, "body of resource " << id);
+        r.slot = ui::SlotId::DetailsSession;
+        CHECK(cache.apply(r, 0) == ui::ApplyResult::Applied, "session of resource " << id);
+        r.slot = ui::SlotId::DetailsActions;
+        CHECK(cache.apply(r, 0) == ui::ApplyResult::Applied, "actions of resource " << id);
+        r.slot = ui::SlotId::ListRowStatus;
+        CHECK(cache.apply(r, 0) == ui::ApplyResult::Applied, "row of resource " << id);
+    }
+    CHECK(cache.count() == 40, "ten resources with four contributions each");
 }
 
 static ui::SlotRecord makeBadge(uint32_t rev, uint32_t resourceId)

@@ -82,6 +82,7 @@ So funktioniert es:
 - **Der Karteneintrag entscheidet, wie ein Scan geprüft wird.** Eine sichere Karte muss immer ihren Schlüssel beweisen, egal was die Einstellung sagt; ihre UID auf eine billige Karte zu kopieren funktioniert also nicht. Eine UID-only-Karte wird allein anhand der UID akzeptiert, und nur bei eingeschalteter Einstellung.
 - **Karten mit wechselnder UID werden abgelehnt.** Eine Karte, die ihre UID bei jedem Auflegen ändert, lässt sich nicht wiedererkennen; der Reader zeigt „Karte mit wechselnder UID wird nicht unterstützt“.
 - **Einstellung ausschalten.** Vorhandene UID-only-Karten bleiben in den Kartenlisten, markiert mit **Nur UID, deaktiviert**, werden aber von Readern („UID-only-Karten sind deaktiviert“) und von Plugin-Geräten (als nicht unterstützt) abgelehnt, bis die Einstellung wieder eingeschaltet wird. Sie müssen nicht neu registriert werden.
+- **Einweisungen am Leser.** Dieselbe Regel gilt, wenn ein Einweiser [eine Person per Karte einweist](attractap/using-the-reader.md#am-leser-einweisen) oder eine Sammeleinweisung durchführt: Eine UID-only-Karte zählt nur bei eingeschalteter Einstellung.
 - **Kartenlisten.** UID-only-Karten tragen ein Label **Nur UID**.
 
 > [!NOTE]

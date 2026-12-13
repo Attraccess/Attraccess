@@ -219,6 +219,70 @@ Dürfen Sie die Wartung verwalten, hat die rote Karte einer Störung die Schaltf
 
 War jemand anderes schneller, etwa beim Beenden derselben Wartung, sagt der Leser das und zeigt den aktuellen Stand.
 
+## Eine Einweisung anfragen
+
+Sind Sie für eine Ressource nicht eingewiesen, nennen ihre Details die Einweiser und bieten **Einweisung anfragen** an. Dafür braucht es einen Touch-Leser mit Firmware 2.22.0 oder neuer.
+
+> **Keine Schaltfläche?** Gilt bei der [Sichtbarkeit der Maschinenliste](settings/overview.md#sichtbarkeit-der-maschinenliste) **Nur in eine Maschine eingewiesene Personen** (bei neuen Installationen voreingestellt), bietet der Leser Nicht-Eingewiesenen weder **Einweisung anfragen** noch die **Anleitung** an, wie im Web. Mit **Alle mit „Ressourcen lesen“** erscheinen beide.
+
+1. Melden Sie sich mit Ihrer Karte an und tippen Sie auf den Namen der Ressource, um ihre Details zu öffnen.
+2. Tippen Sie auf **Einweisung anfragen**. Eine Nachricht ist schon vorbereitet; tippen Sie darauf, um sie zu ändern (höchstens 500 Zeichen).
+3. Tippen Sie auf **Anfrage senden**.
+
+![Details einer Maschine mit den Einweisern und der Schaltfläche Einweisung anfragen](../../_media/attractap/introduction-request.png)
+
+Ihre Nachricht geht an alle Einweiser der Ressource, in dieselbe Unterhaltung wie beim [Anfragen in der Web-App](resources/introductions.md#um-eine-einweisung-bitten). Die Einweiser werden benachrichtigt; ihre Antworten finden Sie in Attraccess unter **Nachrichten**. Die Details zeigen danach, wann Sie zuletzt gefragt haben, und die Schaltfläche heißt **Erneut anfragen**.
+
+Wurde die Anfrage nicht gesendet, sagt der Leser das und behält Ihren Text für **Nochmal**. Nach mehreren Anfragen in kurzer Zeit warten Sie bitte etwa eine Minute. Hat die Ressource keinen Einweiser, steht das in den Details; wenden Sie sich dann an das Team.
+
+## Die Anleitung lesen
+
+Hat eine Ressource eine [Dokumentation](resources/documentation.md), zeigen ihre Details neben **Problem melden** die Schaltfläche **Anleitung**, auch ohne Einweisung, während einer Wartung und während einer laufenden Sitzung.
+
+- Die Anleitung ist an ihren Überschriften in Kapitel geteilt. Wählen Sie eines unter **Inhalt** oder lesen Sie am Ende eines Kapitels mit **Weiter** weiter.
+- Bilder erscheinen im Text, sobald sie geladen sind. Tippen Sie auf ein Bild oder auf die Beschreibung eines Bildes, das der Leser nicht zeigen kann, um die Anleitung auf dem Handy zu öffnen.
+- **Aufs Handy** zeigt einen QR-Code für die Seite in Attraccess. Tippen Sie im Text auf einen Link, erscheint ein QR-Code für diesen Link. Ist bei der Ressource statt eines Textes ein Link hinterlegt, sehen Sie immer dessen QR-Code (bei Adressen über 200 Zeichen den der Seite in Attraccess).
+- Ein sehr langer Text endet mit **Auf dem Handy weiterlesen**.
+
+![Ein Kapitel der Anleitung mit Sicherheitshinweis und den Schaltflächen Inhalt und Weiter](../../_media/attractap/documentation-chapter.png)
+
+Beim Lesen bleiben Sie nach der letzten Berührung **2 Minuten** angemeldet. 15 Sekunden vor der Abmeldung warnt der Leser.
+
+## Am Leser einweisen
+
+[Einweiser](resources/introductions.md#rollen) einer Ressource oder einer ihrer Gruppen sowie Benutzer mit **Ressourcen-Zugriff verwalten** finden in den Details einer Ressource unter **Verwalten** zwei Kacheln. Angeboten werden nur Ressourcen und Gruppen, für die Sie einweisen dürfen. Dafür braucht es Firmware 2.22.0 oder neuer.
+
+### Eine Person per Karte einweisen
+
+1. Tippen Sie auf **Verwalten** und dann auf **Einweisung geben**.
+2. Lassen Sie die Person ihre Karte auflegen. Sie selbst bleiben angemeldet.
+3. Prüfen Sie den Namen auf dem Bildschirm und wählen Sie, wofür die Einweisung gilt: nur diese Ressource oder eine ihrer Gruppen (der Leser bietet höchstens 8 an).
+4. Tippen Sie auf **Einweisung geben**.
+
+![Der Name der Person und die Wahl zwischen der Maschine und ihrer Gruppe](../../_media/attractap/introduction-give.png)
+
+Der Leser bestätigt mit **Eingewiesen**. Mit **Nächste Person** machen Sie weiter. Bis zur Bestätigung wird nichts gespeichert; **Andere Karte** beginnt von vorn. Ohne Karte schließt sich der Bildschirm nach 60 Sekunden.
+
+Eine unbekannte oder gesperrte Karte und Ihre eigene Karte lehnt der Leser ab. Eine [UID-only-Karte](attractap/rfid-cards.md#uid-only-karten-unsicher) funktioniert nur, solange ein Administrator solche Karten erlaubt. Ist die Person schon eingewiesen, sagt der Leser das und ändert nichts.
+
+### Mehrere Personen nacheinander einweisen
+
+Bei einer Sammeleinweisung erhält 15 Minuten lang jede Person die Einweisung, die ihre Karte auflegt oder mit dem Handy teilnimmt.
+
+1. Tippen Sie auf **Verwalten** und dann auf **Sammeleinweisung**.
+2. Wählen Sie die Ressource oder eine ihrer Gruppen und tippen Sie auf **Starten**. **Sie werden dabei abgemeldet**, damit niemand den Leser in Ihrem Namen benutzt.
+3. Alle legen nacheinander ihre Karte auf. Der Leser nennt jede Person, die er eingewiesen hat. Mit dem Handy scannt man den QR-Code, meldet sich in Attraccess an und gibt die sechsstellige Zahl neben dem Code ein; sie wechselt alle 15 Sekunden.
+4. Tippen Sie auf **Beenden**. Damit endet die Sammeleinweisung überall, auch für den QR-Code. Der Leser zeigt, wer dabei war; die Liste schließt sich nach 30 Sekunden.
+
+![Die laufende Sammeleinweisung mit QR-Code, sechsstelliger Zahl und dem Hinweis für die nächste Karte](../../_media/attractap/mass-introduction.png)
+
+> [!WARNING]
+> Wer während der Sammeleinweisung eine Karte auflegt, wird ohne weitere Nachfrage eingewiesen, und wer den Code scannt und die Zahl vom Bildschirm eingibt, ebenso. Bleiben Sie am Leser und beenden Sie sie, sobald alle fertig sind.
+
+Eine gleichzeitig laufende Maschinensitzung läuft weiter und lässt sich danach wie gewohnt beenden. Die Sammeleinweisung endet auch nach 15 Minuten, wenn Sie keine Einweisungen mehr geben dürfen und wenn der Leser die Verbindung zum Server verliert. Starten Sie selbst für dieselbe Ressource oder Gruppe eine neue, ersetzt sie Ihre laufende; die eines anderen Einweisers läuft weiter.
+
+Zeigt der Bildschirm keinen QR-Code, kennt Attraccess seine eigene Webadresse nicht; ein Administrator trägt sie als **Anwendungs-URL** in den [Einstellungen](settings/overview.md) ein. Karten funktionieren auch ohne sie.
+
 ## Sitzungsdauer und Verlängern
 
 Bei einer Maschine, die [eine Dauerschätzung verlangt](resources/creating-resources.md#maximale-sitzungsdauer-und-dauerschätzung), öffnen Touch-Leser mit Firmware, die das unterstützt (Fähigkeit **sessionDuration**), nach der Projektauswahl und vor der Startanfrage, also vor allen Formularen, eine Vollbild-Eingabe. Stellen Sie Stunden und Minuten mit den Schaltflächen ein oder nutzen Sie eine Schnellauswahl. Der Bildschirm zeigt die maximale Sitzungsdauer an, falls die Maschine eine hat, und lässt keine längere Zeit zu. Er weist außerdem darauf hin, dass die Maschine spätestens nach dieser Zeit automatisch stoppt. **Abbrechen** bricht den Start ab. Das gilt auch für die Übernahme und für einen beaufsichtigten Start.
@@ -243,6 +307,27 @@ Manche Maschinen erlauben es, dass mehrere Personen gleichzeitig arbeiten (siehe
 An Maschinen mit einem Limit von 1 arbeitet der Leser wie in den Abschnitten oben beschrieben, einschließlich Übernahme und Beenden der Sitzung einer anderen Person. Wurde das Limit auf 1 gesenkt, während mehrere Sitzungen laufen, listet der Leser sie wie an einer gemeinsam genutzten Maschine auf, damit jede beendet werden kann.
 
 An Attractap-Lite-Lesern (ohne Display) startet ein kurzes Auflegen Ihrer Karte Ihre Sitzung. Um Ihre eigene Sitzung zu beenden, halten Sie die Karte an den Leser, bis dieser das lange Auflegen signalisiert (nach etwa 1,5 Sekunden mit einem Signalton und einem LED-Blitz), und nehmen Sie sie dann weg. An einer gemeinsam genutzten Maschine beendet ein langes Auflegen nie die Sitzung einer anderen Person. An einer Maschine mit einem Limit von 1 beendet ein langes Auflegen auch die laufende Sitzung einer anderen Person, wenn Sie Ressourcenverwalter, Einweiser, Wartender oder die Aufsicht dieser Sitzung sind und dort selbst keine Sitzung haben. Ist die Maschine voll oder haben Sie bereits eine Sitzung, gibt der Leser den Fehlerton aus.
+
+## Eine Maschine reservieren
+
+Mit dem Plugin [Reservierungen](plugins/reservations/overview.md) können Sie an einem Touchleser ab Firmware 2.23.0 eine Ressource buchen, Ihre Buchung ändern und sie stornieren. Reservierungen müssen für die Ressource eingeschaltet sein.
+
+1. Melden Sie sich mit Ihrer Karte an und tippen Sie auf den Namen der Ressource, um die Details zu öffnen. Tippen Sie unter Start auf **Reservieren**.
+2. Wählen Sie, wie lange Sie sie brauchen, und eine der vorgeschlagenen Zeiten. Die Schaltfläche unten nennt die Zeit, die sie bucht, zum Beispiel **18:00 reservieren**.
+3. Für eine andere Zeit tippen Sie auf **Andere Zeit**. Ändern Sie Beginn und Dauer mit **-** und **+**, tippen Sie auf den Balken, um zu einer Uhrzeit zu springen, oder auf das Datum, um einen Tag im Kalender zu wählen. Wählbar sind nur freie Zeiten.
+4. Der Leser bestätigt die Buchung und sagt, bis wann Sie die Maschine starten müssen. Braucht die Ressource eine Genehmigung, sagt er, dass zuerst jemand darüber entscheidet.
+
+![Dauern und vier vorgeschlagene Zeiten, darunter die Schaltfläche, die die gewählte Zeit bucht](../../_media/attractap/reserve-suggestions-de.png)
+
+![Der Tag als Balken mit freien und reservierten Zeiten, darunter Beginn und Dauer](../../_media/attractap/reserve-time-de.png)
+
+**Deine Buchungen** für diese Ressource stehen unter der Schaltfläche. Tippen Sie auf eine, um sie zu öffnen, und dann auf **Zeit ändern** oder **Buchung stornieren**. Während eine Buchung läuft, können Sie ihr Ende ändern oder sie beenden und den Rest freigeben. Vor dem Stornieren und Beenden fragt der Leser immer nach.
+
+![Eine Buchung mit ihrer Zeit, dem Hinweis zum Einchecken und den Schaltflächen zum Ändern und Stornieren](../../_media/attractap/reserve-booking-de.png)
+
+Nimmt jemand anderes die Zeit, während Sie noch wählen, wird nichts gebucht: Der Leser sagt es und springt zur nächstgelegenen freien Zeit. Wenn Sie eine Buchung ändern, stornieren oder beenden, erhalten Sie eine Benachrichtigung. Waren Sie das nicht selbst, nutzt möglicherweise jemand Ihre Karte; melden Sie sich dann bei den Verantwortlichen Ihrer Werkstatt.
+
+Der Leser verwendet Ihre Sprache. Regeln, Genehmigung und Check-in beschreibt [Reservierungen nutzen](plugins/reservations/using-reservations.md). Attractap Lite und Touchleser mit älterer Firmware bieten das nicht an; buchen Sie dort in der Web-App.
 
 ## Ein erforderliches Formular ausfüllen
 
@@ -282,7 +367,7 @@ Welche Aktion verfügbar ist, hängt von Ihren Berechtigungen und dem aktuellen 
 
 | Anzeige        | Was Sie tun können                                                                                                                                                             |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Einweisung** | Sie benötigen eine Einweisung, bevor Sie diese Ressource nutzen können. Öffnen Sie die Details für weitere Hinweise und wenden Sie sich an einen berechtigten Einweiser.       |
+| **Einweisung** | Sie benötigen eine Einweisung, bevor Sie diese Ressource nutzen können. Öffnen Sie die Details, um [eine anzufragen](#eine-einweisung-anfragen).                               |
 | **Belegt**     | Eine andere Person nutzt die Maschine. Warten Sie, bis diese ihre Nutzung beendet hat.                                                                                         |
 | **Übernehmen** | Die Übernahme der laufenden Nutzung ist erlaubt. Tippen Sie auf die Schaltfläche, um die Details zu öffnen, und wählen Sie dort die Übernahme aus.                             |
 | **Gesperrt**   | Die Ressource ist wegen einer Wartung oder eines gemeldeten Problems für Sie nicht verfügbar. Wenden Sie sich an einen Wartenden oder Ressourcenverwalter für diese Ressource. |

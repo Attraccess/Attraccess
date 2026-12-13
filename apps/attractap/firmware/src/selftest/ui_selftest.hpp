@@ -11,5 +11,7 @@ class API;
 namespace UiSelftest
 {
     void start(API &api);
+    // Largest calendar and timeline of a plugin screen (ui_screen_selftest.cpp, ATT-1572).
+    void runPluginScreens();
 }
 #endif

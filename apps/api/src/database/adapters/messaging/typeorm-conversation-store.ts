@@ -6,6 +6,7 @@ import {
   ConversationParticipation,
   ConversationRecord,
   MessageRecord,
+  MessageReferenceType,
   MessagingUser,
   NewMessage,
   toUserSummary,
@@ -140,6 +141,39 @@ export class TypeOrmConversationStore implements ConversationStore {
         .execute();
       return toConversation(conversation);
     });
+  }
+
+  async lastIntroductionRequestAt(
+    resourceId: number,
+    requesterId: number,
+    introducerIds: number[],
+  ): Promise<Date | null> {
+    const query = this.messages
+      .createQueryBuilder('message')
+      .select(['message.id', 'message.createdAt'])
+      .innerJoin(Conversation, 'conversation', 'conversation.id = message.conversationId')
+      .where('message.senderId = :requesterId', { requesterId })
+      .andWhere('message.referenceType = :type AND message.referenceId = :resourceId', {
+        type: MessageReferenceType.RESOURCE,
+        resourceId,
+      })
+      .orderBy('message.createdAt', 'DESC')
+      .addOrderBy('message.id', 'DESC')
+      .limit(1);
+    const inGroup =
+      'conversation.introductionResourceId = :resourceId AND conversation.introductionRequesterId = :requesterId';
+    if (introducerIds.length === 0) query.andWhere(inGroup);
+    else {
+      const withIntroducer = this.participants
+        .createQueryBuilder('participant')
+        .select('1')
+        .where('participant.conversationId = conversation.id AND participant.userId IN (:...introducerIds)')
+        .getQuery();
+      query.andWhere(`((${inGroup}) OR (conversation.introductionResourceId IS NULL AND EXISTS (${withIntroducer})))`, {
+        introducerIds,
+      });
+    }
+    return (await query.getOne())?.createdAt ?? null;
   }
 
   async findResourceName(resourceId: number): Promise<string | null> {

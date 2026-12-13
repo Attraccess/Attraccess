@@ -148,7 +148,8 @@ as before.
   old one is cleaned up, a flow armed through the old socket ends then.
 - **Mass introductions**: sessions, participants and wrong-code counters live in Valkey with native TTLs. A user is
   introduced at most once per session (an atomic join claim; a concurrent join waits for the winner), five wrong codes
-  per minute count across instances, and a session ends exactly once.
+  per minute count across instances, and a session ends exactly once. A session started at the reader itself ends with
+  that reader's connection; one started on the web only loses the reader, and its QR code keeps working.
 - **Supervision requests**: pending requests live in Valkey. Approve, reject, expiry, requester abort, reader cancel
   and card settle each take the request out of pending in one atomic step, so a request settles at most once and starts
   at most one session. One reader request per requester is an atomic reservation.

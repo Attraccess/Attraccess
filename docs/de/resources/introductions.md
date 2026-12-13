@@ -41,12 +41,16 @@ Sie benötigen die Rolle **Einweiser** oder **Ressourcenverwalter** für die jew
 
 <!-- TODO: Screenshot einer Einweisungserteilung einfügen -->
 
+An einem Attractap-Touch-Leser können Sie außerdem [eine Person per Karte oder mehrere Personen nacheinander einweisen](attractap/using-the-reader.md#am-leser-einweisen).
+
 ## Um eine Einweisung bitten
 
 Öffnen Sie die [Detailseite](resources/resource-details.md) einer Ressource, für die Sie nicht eingewiesen sind. Die Aktionskarte nennt die Einweiser und bietet **… fragen** (ein Einweiser) oder **Die Einweiser fragen** (mehrere). Attraccess öffnet unter **Nachrichten** eine Unterhaltung mit einer vorbereiteten ersten Nachricht; Sie können sie vor dem Senden ändern.
 
 - Bei **einem Einweiser** ist es Ihre gewöhnliche Zweier-Unterhaltung mit ihm.
 - Bei **mehreren** ist es eine Gruppenunterhaltung mit Ihnen und allen. Sie gehört zu Ihnen und dieser Ressource: Wer erneut fragt, landet wieder dort, und inzwischen ernannte Einweiser kommen hinzu.
+
+Sie können auch [an einem Attractap-Touch-Leser fragen](attractap/using-the-reader.md#eine-einweisung-anfragen). Die Nachricht geht immer an alle Einweiser und landet in derselben Unterhaltung.
 
 Nur die Teilnehmenden können eine Unterhaltung lesen. In einer Gruppe sehen alle, wer welche Nachricht geschrieben hat, und werden wie bei jeder Nachricht benachrichtigt. Andere Gruppen lassen sich nicht anlegen, verlassen oder umbenennen.
 

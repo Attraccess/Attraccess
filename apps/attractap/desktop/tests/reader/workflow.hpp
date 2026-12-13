@@ -246,6 +246,12 @@ struct ReaderWorkflow
     void testFooterClockAndLockscreenStatus();
     void testFirmwareUpdate(bool reset);
     void testDisplayNames();
+    void testPluginScreens();
+    // Introductions and documentation (ATT-1568).
+    void testIntroductionRequest();
+    void testDocumentation();
+    void testIntroductionGrant();
+    void testReaderMassIntroduction();
 };
 
 // Parses each display-name field with the production API (ATT-1385): display-names.test.cpp.

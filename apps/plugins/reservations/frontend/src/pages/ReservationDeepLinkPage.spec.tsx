@@ -1,10 +1,10 @@
 import '@testing-library/jest-dom/vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { mockFetch, reservationFixture } from '../test-utils';
+import { berlin, bookingRoutes, mockFetch, reservationFixture } from '../test-utils';
 import { ReservationDeepLinkPage } from './ReservationDeepLinkPage';
 
 afterEach(() => {
@@ -93,5 +93,35 @@ describe('ReservationDeepLinkPage', () => {
     await screen.findByRole('alertdialog');
     observer.disconnect();
     expect(seen.some(Boolean)).toBe(false);
+  });
+
+  it('shows a requested new time, lets a manager decide, and stays on the page', async () => {
+    const user = userEvent.setup();
+    const change = { id: 4, requestedAt: null, startTime: berlin(9, 17), endTime: berlin(10, 17) };
+    const calls = mockFetch({
+      'GET /7': reservationFixture({ change, canDecideChange: true, mine: false }),
+      'GET /settings/global': { timezone: 'Europe/Berlin', defaultTimezone: 'UTC' },
+      'POST /7/change/approve': reservationFixture(),
+    });
+    mount('/reservations/7');
+    expect(await screen.findByText(/^New time: 01\/17\/2030, 09:00 AM/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Approve new time' }));
+    const dialog = await screen.findByRole('alertdialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Approve new time' }));
+    await waitFor(() => expect(calls.find((call) => call.method === 'POST')?.body).toEqual({ changeId: 4 }));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+    expect(screen.getByText('Laser')).toBeInTheDocument();
+  });
+
+  it('opens the change dialog', async () => {
+    const user = userEvent.setup();
+    mockFetch({
+      ...bookingRoutes(),
+      'GET /7': reservationFixture(),
+      'GET /settings/global': { timezone: 'Europe/Berlin', defaultTimezone: 'UTC' },
+    });
+    mount('/reservations/7');
+    await user.click(await screen.findByRole('button', { name: 'Change time' }));
+    expect(await screen.findByRole('dialog', { name: 'Change booking of Laser' })).toBeInTheDocument();
   });
 });

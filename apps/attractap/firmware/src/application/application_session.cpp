@@ -100,9 +100,11 @@ void Application::handleTouch(int16_t x, int16_t y) {
 
 void Application::restartSessionTimeout() {
   uint32_t now = millis();
-  Display::resourceDetailsScreen.setSessionTimeoutTime(now + this->UNLOCKED_TIMEOUT_MS);
-  Display::resourceListScreen.setSessionTimeoutTime(now + this->UNLOCKED_TIMEOUT_MS);
-  ManagePage::setDeadline(now + this->UNLOCKED_TIMEOUT_MS);
+  const uint32_t timeout = this->sessionTimeoutMs();
+  Display::resourceDetailsScreen.setSessionTimeoutTime(now + timeout);
+  Display::resourceListScreen.setSessionTimeoutTime(now + timeout);
+  ManagePage::setDeadline(now + timeout);
+  Display::pluginScreen.setSessionTimeoutTime(now + timeout);
   this->timeOfUnlockedMs = now;
   this->resetPauseAccounting();
 }
@@ -131,6 +133,7 @@ void Application::resetSessionOnDisconnect() {
                        this->currentProjectsUser.length() > 0;
 
   this->closeUiStep();
+  this->resetReaderFlows();
   if (!sessionActive) {
     return;
   }
@@ -277,6 +280,7 @@ void Application::handleResourceDetailsButtonClick(
 
   if (evt.buttonClickType != ResourceDetailsScreen::BUTTON_CLICK_TYPE_BACK &&
       evt.buttonClickType != ResourceDetailsScreen::BUTTON_CLICK_TYPE_LOGOUT) {
+    if (this->pluginFlow.isPending()) return; // a plugin button waits for its answer
     this->pendingUiResourceId = this->selectedResourceId;
     this->pendingUiStartedAt = millis();
   }
@@ -401,6 +405,12 @@ void Application::handleResourceDetailsButtonClick(
     break;
   case ResourceDetailsScreen::BUTTON_CLICK_TYPE_REPORT_PROBLEM:
     this->openProblemReport();
+    break;
+  case ResourceDetailsScreen::BUTTON_CLICK_TYPE_DOCUMENTATION:
+    this->documentation.open(this->selectedResourceId);
+    break;
+  case ResourceDetailsScreen::BUTTON_CLICK_TYPE_REQUEST_INTRODUCTION:
+    this->introduction.openRequest(this->selectedResourceId);
     break;
   case ResourceDetailsScreen::BUTTON_CLICK_TYPE_LOGOUT:
     this->logoutReader();

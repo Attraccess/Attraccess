@@ -1,0 +1,77 @@
+{
+  "name": "limit-de",
+  "kind": "screen",
+  "verdict": "accept",
+  "note": "",
+  "payload": {
+    "screenId": "scrAAAAAAAAAAAAAAAAAAA",
+    "revision": 1,
+    "resourceId": 1,
+    "owner": "reservations",
+    "cardSessionId": "cs-1",
+    "serverNowMs": 1797340320000,
+    "title": "Lasercutter reservieren",
+    "back": "close",
+    "body": {
+      "t": "col",
+      "c": [
+        {
+          "t": "col",
+          "tone": "warning",
+          "gap": 4,
+          "c": [
+            {
+              "t": "text",
+              "text": "Du hast schon 5 Buchungen",
+              "style": "large"
+            },
+            {
+              "t": "text",
+              "text": "Mehr sind für diese Maschine nicht möglich. Storniere oder ändere eine davon."
+            }
+          ]
+        },
+        {
+          "t": "button",
+          "id": "b",
+          "text": "Mi 16. Dez., 12:00-13:00",
+          "variant": "secondary",
+          "value": 1,
+          "chevron": true
+        },
+        {
+          "t": "button",
+          "id": "b",
+          "text": "Do 17. Dez., 14:00-15:00",
+          "variant": "secondary",
+          "value": 2,
+          "chevron": true
+        },
+        {
+          "t": "button",
+          "id": "b",
+          "text": "Fr 18. Dez., 15:00-17:00",
+          "variant": "secondary",
+          "value": 3,
+          "chevron": true
+        },
+        {
+          "t": "button",
+          "id": "b",
+          "text": "Mo 21. Dez., 08:00-09:00",
+          "variant": "secondary",
+          "value": 4,
+          "chevron": true
+        },
+        {
+          "t": "button",
+          "id": "b",
+          "text": "Di 22. Dez., 19:00-20:00",
+          "variant": "secondary",
+          "value": 5,
+          "chevron": true
+        }
+      ]
+    }
+  }
+}

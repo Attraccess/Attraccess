@@ -80,6 +80,10 @@ StatusScreen Display::statusScreen;
 ConfirmScreen Display::confirmScreen;
 MaintenanceCheckScreen Display::maintenanceCheckScreen;
 MaintenanceReasonScreen Display::maintenanceReasonScreen;
+IntroductionRequestScreen Display::introductionRequestScreen;
+IntroductionTapScreen Display::introductionTapScreen;
+IntroductionTargetScreen Display::introductionTargetScreen;
+DocumentationScreen Display::documentationScreen;
 NetworkStatusScreen Display::networkStatusScreen;
 TopUpScreen Display::topUpScreen;
 FormsScreen Display::formsScreen;
@@ -92,6 +96,7 @@ ManageQuestionScreen Display::manageQuestionScreen;
 MaintenanceStartScreen Display::maintenanceStartScreen;
 DurationInputScreen Display::durationInputScreen;
 ExtendSessionScreen Display::extendSessionScreen;
+PluginScreen Display::pluginScreen;
 #ifdef DEMO_MODE
 DemoSettingsScreen Display::demoSettingsScreen;
 #endif

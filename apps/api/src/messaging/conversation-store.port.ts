@@ -31,6 +31,11 @@ export interface ConversationStore {
     requesterId: number,
     introducerIds: number[],
   ): Promise<ConversationRecord>;
+  /**
+   * When this user last wrote about the resource to these introducers: in their introduction conversation or in the
+   * 1:1 conversation with one of them. Only messages that reference the resource count.
+   */
+  lastIntroductionRequestAt(resourceId: number, requesterId: number, introducerIds: number[]): Promise<Date | null>;
   /** The display name of a resource a message may reference, or null when it does not exist. */
   findResourceName(resourceId: number): Promise<string | null>;
   /** Stores the message and bumps the conversation's update time. */

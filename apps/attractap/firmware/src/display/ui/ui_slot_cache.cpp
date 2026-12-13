@@ -57,11 +57,12 @@ namespace ui
         e.rec = nullptr;
     }
 
-    int SlotCache::liveNodesLocked() const
+    int SlotCache::liveNodesLocked(uint32_t resourceId) const
     {
         int total = 0;
         for (const Entry &e : entries_)
-            if (e.rec && e.rec->slot != SlotId::ListRowStatus) total += e.rec->nodeCount;
+            if (e.rec && e.rec->resourceId == resourceId && e.rec->slot != SlotId::ListRowStatus)
+                total += e.rec->nodeCount;
         return total;
     }
 
@@ -84,7 +85,7 @@ namespace ui
         }
         const int current = existing && existing->rec->slot != SlotId::ListRowStatus ? existing->rec->nodeCount : 0;
         const int added = update.slot != SlotId::ListRowStatus ? update.nodeCount : 0;
-        if (liveNodesLocked() - current + added > MAX_LIVE_NODES) return ApplyResult::LiveNodesExceeded;
+        if (liveNodesLocked(update.resourceId) - current + added > MAX_LIVE_NODES) return ApplyResult::LiveNodesExceeded;
         Entry *target = existing ? existing : freeSlot;
         if (!target) return ApplyResult::CapacityFull;
         if (!target->rec)
@@ -149,10 +150,10 @@ namespace ui
         return n;
     }
 
-    int SlotCache::liveNodes() const
+    int SlotCache::liveNodes(uint32_t resourceId) const
     {
         std::lock_guard<std::mutex> guard(mutex_);
-        return liveNodesLocked();
+        return liveNodesLocked(resourceId);
     }
 
     bool SlotCache::has(uint32_t resourceId, SlotId slot) const
