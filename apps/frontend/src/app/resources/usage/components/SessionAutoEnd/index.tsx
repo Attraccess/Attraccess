@@ -2,7 +2,12 @@ import { useCallback } from 'react';
 import { Clock } from 'lucide-react';
 import { cn } from '@heroui/react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useDateTimeFormatter, useFormatedDuration, useTranslations } from '@attraccess/plugins-frontend-ui';
+import {
+  SessionProgressBar,
+  useDateTimeFormatter,
+  useFormatedDuration,
+  useTranslations,
+} from '@attraccess/plugins-frontend-ui';
 import {
   ApiError,
   ResourceUsage,
@@ -12,7 +17,7 @@ import {
 import { useToastMessage } from '../../../../../components/toastProvider';
 import { mySessionsQueryKey } from '../../../../resourceOverview/activeUsageSessionsBanner/mySessionsQuery';
 import { useNow } from '../../../../../hooks/useNow';
-import { type ExtendStep } from '../../sessionDuration';
+import { sessionStartOf, type ExtendStep } from '../../sessionDuration';
 import { ExtendControls } from './ExtendControls';
 import en from './translations/en.json';
 import de from './translations/de.json';
@@ -99,6 +104,14 @@ export function SessionAutoEnd({ resourceId, usage, canExtend, centered = false 
             : t('stopsAt', { deadline, remaining })
           : t('stopsAtReadOnly', { deadline })}
       </p>
+      {/* The text above already says when the session stops, so the bar is decorative (no double announcement). */}
+      <SessionProgressBar
+        startedAt={sessionStartOf(usage)}
+        endsAt={endsAt}
+        label={t('progressLabel')}
+        decorative
+        className={centered ? 'mx-auto max-w-sm' : undefined}
+      />
       {canExtend && remainingMinutes > 0 && (
         <ExtendControls session={usage} isPending={extend.isPending} onExtend={onExtend} centered={centered} />
       )}

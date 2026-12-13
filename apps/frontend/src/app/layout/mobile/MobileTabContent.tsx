@@ -7,20 +7,18 @@ import en from '../sidebar.en.json';
 interface MobileTabContentProps {
   icon: ReactNode;
   label: string;
-  isActive: boolean;
   badgeCount?: number;
 }
 
-/** Icon in the "active" pill above the one-line label of a mobile tab bar slot. */
-export function MobileTabContent({ icon, label, isActive, badgeCount }: MobileTabContentProps) {
+/** Icon above the one-line label of a mobile tab bar slot. The active pill behind it is drawn once by the tab bar. */
+export function MobileTabContent({ icon, label, badgeCount }: MobileTabContentProps) {
   const { t } = useTranslations({ en, de });
 
   return (
     <>
       <span
         className={cn(
-          'flex h-7 w-13 max-w-full shrink-0 items-center justify-center rounded-[14px] [&_svg]:size-5.5',
-          isActive && 'bg-accent-soft',
+          'motion-tab-icon flex h-7 w-13 max-w-full shrink-0 items-center justify-center rounded-[14px] [&_svg]:size-5.5',
         )}
       >
         {badgeCount ? (

@@ -218,6 +218,7 @@ export function PendingPinCard({ id, title, size, isEditing, onRemove }: Readonl
 
 function useResourcePin(pin: DashboardPin) {
   const { user } = useAuth();
+  // The status chip follows session, maintenance and health changes through DashboardGrid's one list subscription.
   const resourceId = Number(pin.itemId);
   const resourceQuery = useGetOneResourceById({ path: { id: resourceId } });
   const { data: activeSession } = useResourceUsageGetActiveSession({ path: { resourceId } });

@@ -11,5 +11,6 @@
   "extendToMax": "Extend to maximum",
   "maxReached": "The maximum session time is reached, the session cannot be extended any further.",
   "extended": "Session extended",
-  "extendedDescription": "The machine now stops automatically {{deadline}}."
+  "extendedDescription": "The machine now stops automatically {{deadline}}.",
+  "progressLabel": "Time until automatic stop"
 }

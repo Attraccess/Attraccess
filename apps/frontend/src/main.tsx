@@ -10,9 +10,10 @@ import { queryClient } from './api/queryClient';
 import { PluginProvider } from './app/plugins/PluginProvider';
 import { registerPwaUpdates } from './pwa-update/register';
 import { registerInstallPrompt } from './pwa-install';
-import { detectAndSetLanguage } from '@attraccess/plugins-frontend-ui';
+import { detectAndSetLanguage, MotionLevelSync } from '@attraccess/plugins-frontend-ui';
 import { trackVisualViewportHeight } from './viewport-height';
 import { Providers } from '@attraccess/ui';
+import { installViewTransitions } from './utils/page-transitions/installViewTransitions';
 
 detectAndSetLanguage();
 trackVisualViewportHeight();
@@ -35,10 +36,13 @@ const router = createBrowserRouter([
   },
 ]);
 
+installViewTransitions(router);
+
 const root = ReactDOM.createRoot(document.getElementById('root') as HTMLElement);
 
 root.render(
   <Providers>
+    <MotionLevelSync />
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />
     </QueryClientProvider>

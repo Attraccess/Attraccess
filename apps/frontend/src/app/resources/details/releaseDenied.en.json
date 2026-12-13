@@ -1,0 +1,13 @@
+{
+  "title": "Your card was refused at {{resource}}",
+  "reasons": {
+    "no_introduction": "You have no introduction for this resource.",
+    "retraining_required": "You need a refresher introduction first.",
+    "not_permitted": "You may not use this resource.",
+    "maintenance": "The resource is under maintenance.",
+    "out_of_order": "The resource is out of order.",
+    "in_use": "The resource is in use.",
+    "plugin_blocked": "A plugin blocked the start.",
+    "other": "The start was refused."
+  }
+}

@@ -20,6 +20,9 @@ const state = vi.hoisted(() => ({
   countdown: vi.fn(),
   remaining: 15 as number | null,
 }));
+vi.mock('../resources/details/overview/components/TodayStrip', () => ({ TodayStrip: () => null }));
+vi.mock('../resources/details/ReleaseDeniedToaster', () => ({ ReleaseDeniedToaster: () => null }));
+vi.mock('../resources/details/layout/useCachedListResource', () => ({ useCachedListResource: () => undefined }));
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/plugins-frontend-ui')>()),
   ...(await (() => ({ useTranslations: () => ({ t: (key: string) => key }) }))()),

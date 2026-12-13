@@ -152,7 +152,7 @@ describe('mobile tab bar', () => {
     state.denied = ['/projects'];
     renderMobile();
 
-    const slots = Array.from(tabBar().children);
+    const slots = Array.from(tabBar().children).filter((slot) => slot.getAttribute('data-cy') !== 'mobile-tab-pill');
     expect(slots.map((slot) => slot.getAttribute('data-cy'))).toEqual([
       'mobile-tab-dashboard',
       'mobile-tab-resources',
@@ -210,8 +210,8 @@ describe('mobile tab bar', () => {
     expect(moreButton().querySelector('.lucide-x')).not.toBeNull();
     expect(moreButton().getAttribute('aria-controls')).toBe(sheet()?.id);
     expect(byCy('mobile-tab-resources')).toHaveAttribute('aria-current', 'page');
-    expect(byCy('mobile-tab-resources').firstElementChild).toHaveClass('bg-accent-soft');
-    expect(moreButton().firstElementChild).toHaveClass('bg-accent-soft');
+    // One shared pill sits on the "More" slot while the sheet is open.
+    expect(byCy('mobile-tab-pill').style.translate).toBe('400% 0');
   });
 });
 

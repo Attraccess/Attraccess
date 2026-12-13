@@ -1,12 +1,13 @@
 import { Link, useLocation } from 'react-router-dom';
 import { Avatar, AvatarFallback, Button } from '@heroui/react';
 import { LogOutIcon } from 'lucide-react';
-import { getUserInitials, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { getUserInitials, nextMotionSetting, useMotionLevel, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { formatUserDisplayName } from '@attraccess/shared';
 import { useAppTheme } from '@attraccess/ui';
 import { useAuth } from '../../../hooks/useAuth';
 import { nextTheme } from '../nextTheme';
 import { themeIcons } from '../themeIcons';
+import { motionIcons } from '../motionIcons';
 import de from '../sidebar.de.json';
 import en from '../sidebar.en.json';
 import { MoreSheetOverflowMenu } from './MoreSheetOverflowMenu';
@@ -22,6 +23,8 @@ export function MoreSheetAccount({ onClose }: { onClose: () => void }) {
   const { theme, setTheme, win98Unlocked } = useAppTheme();
   const { pathname } = useLocation();
   const ThemeIcon = themeIcons[theme];
+  const { setting: motion, setSetting: setMotion } = useMotionLevel();
+  const MotionIcon = motionIcons[motion];
 
   if (!user) return null;
 
@@ -53,6 +56,16 @@ export function MoreSheetAccount({ onClose }: { onClose: () => void }) {
         data-cy="mobile-theme-toggle"
       >
         <ThemeIcon className="size-5" />
+      </Button>
+      <Button
+        variant="ghost"
+        isIconOnly
+        className="size-[44px] shrink-0"
+        aria-label={t('motion', { variant: t(`motionVariants.${motion}`) })}
+        onPress={() => setMotion(nextMotionSetting(motion))}
+        data-cy="mobile-motion-toggle"
+      >
+        <MotionIcon className="size-5" />
       </Button>
       <Button
         variant="ghost"

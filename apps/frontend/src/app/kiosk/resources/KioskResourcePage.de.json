@@ -1,4 +1,5 @@
 {
   "notFound": "Ressource nicht gefunden.",
-  "backToResources": "Zurück zur Übersicht"
+  "backToResources": "Zurück zur Übersicht",
+  "loading": "Ressource wird geladen"
 }

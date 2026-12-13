@@ -29,6 +29,7 @@ vi.mock('./model/useResourceViewer', () => ({
 }));
 vi.mock('./model/useCoreSections', () => ({ useCoreSections: () => state.core }));
 vi.mock('./components/ActionCard', () => ({ ActionCard: () => <div>Action card</div> }));
+vi.mock('./components/TodayStrip', () => ({ TodayStrip: () => null }));
 
 function install(...contributions: Array<Partial<ResourceOverviewContribution>>) {
   const plugin = {

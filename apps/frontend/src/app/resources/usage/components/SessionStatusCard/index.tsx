@@ -2,6 +2,7 @@
 // Keeps the active / other-user session cards visually consistent (ATT-538)
 import { HTMLAttributes, ReactNode, useContext } from 'react';
 import { Card, CardContent, Chip, cn } from '@heroui/react';
+import { LiveDot } from '@attraccess/plugins-frontend-ui';
 import { FramedSessionContext } from './framedSessionContext';
 
 type SessionAccent = 'success' | 'warning' | 'danger';
@@ -15,7 +16,7 @@ const accentClasses: Record<SessionAccent, string> = {
 interface SessionStatusCardProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'title'> {
   accent: SessionAccent;
   statusLabel: ReactNode;
-  /** Render a pulsing decorative dot before the status label (e.g. a live indicator). */
+  /** Render the live dot (its ring breathes at the Full motion level) before the status label (e.g. a live indicator). */
   pulse?: boolean;
   /** Center the status chip instead of left-aligning it. */
   centerStatus?: boolean;
@@ -52,7 +53,7 @@ export function SessionStatusCard({
           <Chip color={accent} data-cy={chipDataCy}>
             {pulse ? (
               <span className="flex items-center gap-1.5">
-                <span aria-hidden="true" className="inline-block h-1.5 w-1.5 rounded-full bg-current animate-pulse" />
+                <LiveDot />
                 {statusLabel}
               </span>
             ) : (
