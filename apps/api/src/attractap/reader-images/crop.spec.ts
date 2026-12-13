@@ -22,6 +22,17 @@ describe('cropAround', () => {
     expect(rect.top + rect.height / 2).toBeCloseTo(500, -1);
   });
 
+  it('widens the rectangle to the shape of the variant when the box is tall', () => {
+    // A box of 200 x 600 px in the 480 x 190 banner: its height with padding decides, the width follows the shape.
+    const aspect = 480 / 190;
+    const rect = cropAround(landscape, aspect, { x0: 0.45, y0: 0.2, x1: 0.55, y1: 0.8 });
+    const height = 600 * (1 + 2 * FOCUS_PADDING);
+    expect(rect.height).toBe(Math.round(height));
+    expect(rect.width).toBe(Math.round(height * aspect));
+    expect(rect.left + rect.width / 2).toBeCloseTo(1000, -1);
+    expect(rect.top + rect.height / 2).toBeCloseTo(500, -1);
+  });
+
   it('moves the rectangle inside the picture when the box sits at an edge', () => {
     const rect = cropAround(landscape, 1, { x0: 0.9, y0: 0.7, x1: 1, y1: 1 });
     expect(rect.left + rect.width).toBeLessThanOrEqual(2000);

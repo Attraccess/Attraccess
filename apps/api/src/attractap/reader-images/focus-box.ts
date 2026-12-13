@@ -4,10 +4,16 @@ import type { FocusBox } from './crop';
 export const FOCUS_MODEL_SIZE = 320;
 /** Share of the strongest response a pixel needs to count as part of the main object. */
 export const FOCUS_THRESHOLD = 0.5;
+/**
+ * The strongest response (U²-Netp answers 0..1) must reach this, or nothing stands out. Measured: plain, gradient and
+ * noise pictures peak at 0.001 to 0.06; a 20 px object in a 640 px picture at 0.94, the test machines at 1.
+ */
+export const FOCUS_MIN_PEAK = 0.2;
 
 /**
  * The bounding box of what the saliency map marks, as fractions of the picture. The map is scaled to 0..1 first, so a
- * weak map still has its strongest part. Null for an empty or flat map: nothing stands out.
+ * weak object still has its strongest part. Null for a map that stays below {@link FOCUS_MIN_PEAK} or is flat:
+ * nothing stands out.
  */
 export function focusBoxFromMap(map: ArrayLike<number>, side = FOCUS_MODEL_SIZE): FocusBox | null {
   let low = Infinity;
@@ -17,7 +23,7 @@ export function focusBoxFromMap(map: ArrayLike<number>, side = FOCUS_MODEL_SIZE)
     if (value < low) low = value;
     if (value > high) high = value;
   }
-  if (!(high > low)) return null;
+  if (!(high >= FOCUS_MIN_PEAK && high > low)) return null;
   const range = high - low;
   let x0 = side;
   let y0 = side;
