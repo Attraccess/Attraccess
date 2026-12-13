@@ -22,6 +22,9 @@ describe('public downloads', () => {
       'fe80::1',
       'fd00::1',
       '::ffff:127.0.0.1',
+      '::127.0.0.1',
+      '::7f00:1',
+      '64:ff9b::7f00:1',
     ])('refuses a host at %s, also next to a public address', async (address) => {
       lookup.mockResolvedValue([
         { address: '93.184.216.34', family: 4 },

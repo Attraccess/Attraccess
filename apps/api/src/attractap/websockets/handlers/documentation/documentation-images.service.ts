@@ -85,11 +85,17 @@ export class DocumentationImagesService {
       const file = await downloadSlot(() => downloadFromPublicInternet(url, DOWNLOAD_LIMITS));
       return await processingSlot(() => toReaderImage(file));
     } catch (error) {
-      // Without the query, which may carry a key.
-      this.logger.warn(`Documentation picture ${url.split('?')[0]} not available: ${(error as Error).message}`);
+      this.logger.warn(`Documentation picture ${withoutSecrets(url)} not available: ${(error as Error).message}`);
       return null;
     }
   }
+}
+
+/** The address for the log, without its query and credentials, which may carry a key. */
+function withoutSecrets(address: string): string {
+  if (!URL.canParse(address)) return '(invalid address)';
+  const { protocol, host, pathname } = new URL(address);
+  return `${protocol}//${host}${pathname}`;
 }
 
 /** Scales a JPEG, PNG or WebP picture to the reader's width. Throws for everything else, also for animations. */

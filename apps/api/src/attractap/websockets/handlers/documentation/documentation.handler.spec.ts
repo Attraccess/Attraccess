@@ -77,7 +77,9 @@ describe('AttractapDocumentationHandler', () => {
     const page = await get({ page: 1, version: contents.version });
     expect(page).toMatchObject({ page: 1, blocks: [{ t: 'p', r: ['Einschalten.'] }] });
     expect(page.pages).toBeUndefined();
-    expect(await get({ page: 9 })).toMatchObject({ error: 'PAGE_NOT_FOUND' });
+    for (const unknown of [9, -1, 'map']) {
+      expect(await get({ page: unknown })).toMatchObject({ error: 'PAGE_NOT_FOUND' });
+    }
   });
 
   it('opens a document without headings right away', async () => {

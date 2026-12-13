@@ -74,7 +74,8 @@ export class AttractapDocumentationHandler {
       // Pages of two versions must not be mixed; the reader starts over with the new one.
       if (knownVersion !== undefined && knownVersion !== version) return { error: 'DOCUMENTATION_CHANGED' };
       const index = page === undefined ? (document.pages.length === 1 ? 0 : null) : page;
-      if (index !== null && !document.pages[index as number]) return { error: 'PAGE_NOT_FOUND' };
+      if (index !== null && !(Number.isInteger(index) && document.pages[index as number]))
+        return { error: 'PAGE_NOT_FOUND' };
       return {
         kind: 'markdown',
         version,

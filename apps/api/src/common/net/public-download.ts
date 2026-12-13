@@ -10,11 +10,18 @@ export interface ResolvedAddress {
 /** Why a URL was not fetched; `message` says it in words. */
 export class PublicDownloadError extends Error {}
 
+function isPublic(address: string): boolean {
+  const parsed = ipaddr.parse(address);
+  // "::a.b.c.d", the old way to write an IPv4 address as IPv6: `range()` takes it for a public one.
+  const embedsIpv4 = parsed.kind() === 'ipv6' && (parsed as ipaddr.IPv6).match(ipaddr.IPv6.parse('::'), 96);
+  return !embedsIpv4 && parsed.range() === 'unicast';
+}
+
 /** The addresses of a host, when every one of them is public. Private, loopback, link-local and mapped ones throw. */
 export async function resolvePublicAddresses(hostname: string): Promise<ResolvedAddress[]> {
   // A literal IPv6 host carries brackets in a URL.
   const addresses = await lookup(hostname.replace(/^\[(.*)\]$/, '$1'), { all: true, verbatim: true });
-  if (addresses.length === 0 || addresses.some(({ address }) => ipaddr.parse(address).range() !== 'unicast')) {
+  if (addresses.length === 0 || !addresses.every(({ address }) => isPublic(address))) {
     throw new PublicDownloadError('The host does not resolve to public addresses only');
   }
   return addresses.map(({ address, family }) => ({ address, family: family as 4 | 6 }));
