@@ -1,7 +1,6 @@
 // One Shelly observed for flows and open pages: a connection the device reports on (Gen2+) or a poll (Gen1), for as long
 // as somebody looks. It follows the record: another address, password or generation means another connection, and a
 // deleted record ends it.
-import { createHash } from 'node:crypto';
 import type { DeviceObserver, DeviceStateReading } from '@attraccess/plugins-backend-sdk';
 import type { DeviceRegistryService, IdentifiedDevice } from '../devices/registry/service';
 import { countedEvents, type ButtonEvent } from '../state/button-events';
@@ -73,11 +72,10 @@ export class ShellyObservation {
     });
   }
 
-  /** Where and how the device is reached. */
+  /** Where and how the device is reached. Only compared; the password in it is the encrypted one. */
   private async signatureOf(device: IdentifiedDevice): Promise<string> {
     const password = device.authState === 'required' ? await this.context.registry.findAdminPassword(device.id) : null;
-    const secret = password ? createHash('sha256').update(password.encrypted).digest('hex') : null;
-    return JSON.stringify([device.ipAddress, device.generation, device.authState, secret]);
+    return JSON.stringify([device.ipAddress, device.generation, device.authState, password?.encrypted]);
   }
 
   private follow(device: IdentifiedDevice | null, signature: string | null): void {

@@ -1,4 +1,4 @@
-import { Button, Card, Disclosure } from '@heroui/react';
+import { Button, Disclosure } from '@heroui/react';
 import { useState, type ReactNode } from 'react';
 import { useDeviceForm } from '../DeviceFormContext';
 
@@ -13,14 +13,14 @@ interface ItemCardProps {
   children: ReactNode;
 }
 
-/** One entry of a list in the form, folded to its name. */
+/** One entry of a list in the form, folded to its name. Outlined, not a HeroUI Card: fields on one cannot be seen. */
 export function ItemCard({ path, title, startsOpen, aside, children }: Readonly<ItemCardProps>) {
   const { hasIssueIn } = useDeviceForm();
   const [isOpen, setIsOpen] = useState(startsOpen);
   if (hasIssueIn(path) && !isOpen) setIsOpen(true);
 
   return (
-    <Card className="p-3" data-cy={`device-item-${path}`}>
+    <div className="rounded-lg border border-border p-3" data-cy={`device-item-${path}`}>
       <Disclosure isExpanded={isOpen} onExpandedChange={setIsOpen}>
         <div className="flex items-center justify-between gap-2">
           <Disclosure.Heading className="min-w-0">
@@ -35,6 +35,6 @@ export function ItemCard({ path, title, startsOpen, aside, children }: Readonly<
           {isOpen && <div className="flex flex-col gap-4 px-1 pt-3 pb-1">{children}</div>}
         </Disclosure.Content>
       </Disclosure>
-    </Card>
+    </div>
   );
 }

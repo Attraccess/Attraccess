@@ -49,53 +49,76 @@ const isReset = (rule: Exclude<StartRule, { kind: 'any' }>, value: DeviceValue |
     : value >= clean(rule.limit + rule.hysteresis);
 };
 
+interface Circumstances {
+  live: boolean;
+  startOnCurrent: boolean;
+  /** The minimum interval since the last start is not over: nothing starts, and the next value is judged again. */
+  paused?: boolean;
+}
+
+interface Verdict {
+  memory: Memory;
+  start: Start | null;
+}
+
+const observationOf = (memory: Memory | null, { live }: Circumstances): Observation =>
+  live && memory ? 'live' : 'current';
+
+/** Whether a value seen like this may start the flow at all. */
+const mayStart = (memory: Memory | null, circumstances: Circumstances): boolean =>
+  circumstances.startOnCurrent || observationOf(memory, circumstances) === 'live';
+
+function judgeChange(
+  rule: Extract<StartRule, { kind: 'any' }>,
+  memory: Memory | null,
+  value: DeviceValue | null,
+  circumstances: Circumstances,
+): Verdict {
+  const baseline: Verdict = { memory: { last: value, reference: value, ready: true }, start: null };
+  // A first value has nothing it could differ from.
+  if (memory === null || (rule.cumulative && dropped(memory, value))) return baseline;
+  // The known value once more (a device that answers again, a renewed subscription): changes are still measured from
+  // where they were, or a value that drifts slowly would never start anything.
+  if (!circumstances.live && value === memory.last) return { memory, start: null };
+  if (!mayStart(memory, circumstances)) return baseline;
+  if (changed(rule, memory.reference, value) && !circumstances.paused) {
+    const observation = observationOf(memory, circumstances);
+    return { ...baseline, start: { previousValue: memory.reference, observation } };
+  }
+  return value === null ? baseline : { memory: { last: value, reference: memory.reference, ready: true }, start: null };
+}
+
+function judgeCondition(
+  rule: Exclude<StartRule, { kind: 'any' }>,
+  memory: Memory | null,
+  value: DeviceValue | null,
+  circumstances: Circumstances,
+): Verdict {
+  const met = isMet(rule, value);
+  const ready = memory?.ready ?? true;
+  const due = met && ready && mayStart(memory, circumstances);
+  // A crossing held back by the interval still counts while the value stays on that side.
+  const held = due && circumstances.paused === true;
+  return {
+    memory: { last: value, reference: null, ready: met ? held : ready || isReset(rule, value) },
+    start:
+      due && !held ? { previousValue: memory?.last ?? null, observation: observationOf(memory, circumstances) } : null,
+  };
+}
+
 /**
  * Judges one known value. `live`: the value was seen changing. `startOnCurrent`: the node opted into starting on a value
  * found by a first or a renewed observation. Without a memory the value is a baseline.
  */
-export function judge(
+export const judge = (
   rule: StartRule,
   memory: Memory | null,
   value: DeviceValue | null,
-  {
-    live,
-    startOnCurrent,
-    paused = false,
-  }: {
-    live: boolean;
-    startOnCurrent: boolean;
-    /** The minimum interval since the last start is not over: nothing starts, and the next value is judged again. */
-    paused?: boolean;
-  },
-): { memory: Memory; start: Start | null } {
-  const observation: Observation = live && memory ? 'live' : 'current';
-  const allowed = observation === 'live' || startOnCurrent;
-  if (rule.kind === 'any') {
-    if (rule.cumulative && dropped(memory, value)) {
-      return { memory: { last: value, reference: value, ready: true }, start: null };
-    }
-    // The known value once more (a device that answers again, a renewed subscription): changes are still measured from
-    // where they were, or a value that drifts slowly would never start anything.
-    if (memory && !live && value === memory.last) return { memory, start: null };
-    // A first value has nothing it could differ from.
-    const differs = memory !== null && allowed && changed(rule, memory.reference, value);
-    const starts = differs && !paused;
-    const keeps = memory !== null && allowed && !starts && value !== null;
-    return {
-      memory: { last: value, reference: keeps ? memory.reference : value, ready: true },
-      start: starts ? { previousValue: memory.reference, observation } : null,
-    };
-  }
-  const met = isMet(rule, value);
-  const ready = memory?.ready ?? true;
-  const starts = met && ready && allowed && !paused;
-  // A crossing held back by the interval still counts while the value stays on that side.
-  const held = met && ready && allowed && paused;
-  return {
-    memory: { last: value, reference: null, ready: met ? held : memory === null || isReset(rule, value) || ready },
-    start: starts ? { previousValue: memory?.last ?? null, observation } : null,
-  };
-}
+  circumstances: Circumstances,
+): Verdict =>
+  rule.kind === 'any'
+    ? judgeChange(rule, memory, value, circumstances)
+    : judgeCondition(rule, memory, value, circumstances);
 
 /** What a wait waits for. */
 export type WaitCondition =

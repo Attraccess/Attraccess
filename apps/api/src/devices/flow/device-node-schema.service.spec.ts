@@ -89,6 +89,40 @@ describe('settings of the device nodes', () => {
     expect(required).not.toContain('arg_note');
   });
 
+  it('takes for several parts only what every part takes', async () => {
+    const name = { en: 'X', de: 'X' };
+    const option = (value: string) => ({ value, name });
+    const part = (key: string, args: readonly object[]) => ({
+      ...plugDescription().parts[0],
+      key,
+      actions: [{ key: 'set', name, timeoutSeconds: 1, confirms: true, arguments: args as never }],
+    });
+    const several = new FakeDeviceProvider({
+      ...plugDescription('both'),
+      parts: [
+        part('a', [
+          { key: 'level', name, type: 'number', min: 0, max: 50 },
+          { key: 'time', name, type: 'duration', max: 9 },
+          { key: 'speed', name, type: 'choice', options: [option('slow'), option('fast')] },
+          { key: 'note', name, type: 'text' },
+        ]),
+        part('b', [
+          { key: 'level', name, type: 'number', min: 10, max: 100 },
+          { key: 'time', name, type: 'duration', min: 2 },
+          { key: 'speed', name, type: 'choice', options: [option('fast'), option('turbo')] },
+          { key: 'note', name, type: 'text' },
+        ]),
+      ],
+    });
+    rig.offer('several', several);
+    const config = { provider: 'several', deviceId: 'both', parts: ['a', 'b'], action: 'set' };
+    const { properties } = await schema('control', config);
+    expect(properties.arg_level).toMatchObject({ minimum: 10, maximum: 50 });
+    expect(properties.arg_time).toMatchObject({ minimum: 2, maximum: 9 });
+    expect(choices(properties.arg_speed)).toEqual(['fast']);
+    expect(properties.arg_note).toMatchObject({ type: 'string' });
+  });
+
   it('offers the filters of an event, and missed events only where they can be found', async () => {
     await expect(fieldsOf('event', device)).resolves.toEqual([
       'deviceId',

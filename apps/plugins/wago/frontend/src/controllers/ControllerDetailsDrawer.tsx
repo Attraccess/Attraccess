@@ -143,11 +143,11 @@ export function ControllerDetailsDrawer({
               message: (
                 <RemovalDialogMessage ref={removeMessage}>
                   <RemoveControllerMessage
+                    controllerId={controller.id}
                     name={controller.name ?? controller.hardwareId}
                     claimed={claimed}
                     unmanaged={unmanaged}
                   />
-                  {claimed && <FlowsUsingController controllerId={controller.id} />}
                 </RemovalDialogMessage>
               ),
               confirmLabel: t('remove.title'),

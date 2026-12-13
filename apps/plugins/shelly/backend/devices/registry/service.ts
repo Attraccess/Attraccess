@@ -9,7 +9,7 @@ import { OtherDeviceError, unknownAddress } from '../identity';
 import type { AuthState } from '../types';
 import { adminPasswordStateOf, type DeviceFields } from './device-fields';
 import { mergeRecords } from './merge';
-import { shellyStorage, type AdminPasswordState, type ShellyDevice, type ShellyDeviceRow } from './storage';
+import { shellyStorage, type ShellyDevice, type ShellyDeviceRow } from './storage';
 
 // The host hands each plugin its PluginContext under this token. Recreate it
 // locally (do not import the value) so the artifact has no runtime dependency on

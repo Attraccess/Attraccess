@@ -5,11 +5,17 @@ import { AuditEntryDto } from '../dto/audit-response.dto';
 const name = (value: unknown): string | undefined =>
   typeof value === 'string' && value.trim().length > 0 ? value : undefined;
 
+/** Where entries of the administration keep the name of their subject. */
+const ADMINISTRATION_NAMES: ReadonlyMap<string, string> = new Map([
+  ['mqtt-server', 'serverName'],
+  ['custom-device', 'deviceName'],
+]);
+
 function recordedSubjectLabel(entry: AuditEntry): string | undefined {
   const details = entry.details;
   if (name(details.subjectLabel)) return name(details.subjectLabel);
-  if (entry.domain === 'administration' && entry.subjectType === 'mqtt-server') return name(details.serverName);
-  if (entry.domain === 'administration' && entry.subjectType === 'custom-device') return name(details.deviceName);
+  const nameKey = entry.domain === 'administration' ? ADMINISTRATION_NAMES.get(entry.subjectType) : undefined;
+  if (nameKey) return name(details[nameKey]);
   // A plugin whose name was never recorded (data of an unknown plugin) is named by its plugin id, not the subject hash.
   if (entry.domain === 'administration' && entry.subjectType === 'plugin-package')
     return name(details.pluginName) ?? name(details.packageName) ?? name(details.pluginId);

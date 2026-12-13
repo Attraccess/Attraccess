@@ -45,5 +45,7 @@ export function problemText({
   const setting = field === null ? [] : [`setting "${field}"`];
   const place = [...node, ...setting].join(', ');
   const shown = expression === null ? '' : `\n  Value: ${expression}`;
-  return `- ${place ? `${place}: ` : ''}${TEXTS[code](details)}${shown}`;
+  // The problem may have been sent back by the browser.
+  const text = Object.hasOwn(TEXTS, code) ? TEXTS[code](details) : code;
+  return `- ${place ? `${place}: ` : ''}${text}${shown}`;
 }
