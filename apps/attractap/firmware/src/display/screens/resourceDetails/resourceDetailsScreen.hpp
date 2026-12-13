@@ -116,6 +116,8 @@ private:
     void createBanner();
     lv_obj_t *createStatusChip(lv_obj_t *parent);
     void refreshBanner();
+    void refreshBannerIfChanged();
+    void forgetBanner();
     lv_obj_t *createNameRow(lv_obj_t *parent); // resourceDetailsManage.cpp
     void createManageButton(lv_obj_t *row);
     void applyManageButton();

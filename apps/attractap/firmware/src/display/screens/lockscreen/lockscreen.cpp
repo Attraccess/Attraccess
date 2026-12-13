@@ -109,9 +109,18 @@ void Lockscreen::init()
     // Cached screens can return without resource updates or a loop tick.
     // Refresh at activation so the first rendered frame has the current time.
     lv_obj_add_event_cb(this->screen, [](lv_event_t *event) {
-        static_cast<Lockscreen *>(lv_event_get_user_data(event))->updateWallClock();
-        static_cast<Lockscreen *>(lv_event_get_user_data(event))->updateStopPanel();
+        auto *self = static_cast<Lockscreen *>(lv_event_get_user_data(event));
+        self->updateWallClock();
+        self->updateStopPanel();
+        // Before the first frame: the unload put the picture away, and it may have been replaced meanwhile.
+        if (ResourcePicture::generation() != self->shownPictures) self->refreshPicture();
     }, LV_EVENT_SCREEN_LOAD_START, this);
+    // The screen stays loaded when another one is shown, but its loop stops: the picture may be dropped and freed
+    // meanwhile, so it is not kept referenced. Not in onScreenLeave(): the router calls that for a transition to this
+    // same screen too, which LVGL does not carry out (no unload, no load) and which must not blank the picture.
+    lv_obj_add_event_cb(this->screen, [](lv_event_t *event) {
+        static_cast<Lockscreen *>(lv_event_get_user_data(event))->releasePicture();
+    }, LV_EVENT_SCREEN_UNLOAD_START, this);
 
     lv_obj_update_layout(this->screen);
     this->updateUsageInfo();
@@ -187,7 +196,11 @@ void Lockscreen::refreshPicture()
 {
     if (!this->screen || !this->picture) return;
     this->shownPictures = ResourcePicture::generation();
-    const lv_image_dsc_t *image = this->resourceId ? ResourcePicture::get(this->resourceId, ResourcePicture::Variant::Background) : nullptr;
+    this->showPicture(this->resourceId ? ResourcePicture::get(this->resourceId, ResourcePicture::Variant::Background) : nullptr);
+}
+
+void Lockscreen::showPicture(const lv_image_dsc_t *image)
+{
     if (image)
     {
         lv_image_set_src(this->picture, image);
@@ -197,6 +210,9 @@ void Lockscreen::refreshPicture()
     for (auto *band : this->pictureShades) lv_obj_set_flag(band, LV_OBJ_FLAG_HIDDEN, !image);
     // The built-in background stays exactly as it was when there is no picture.
     lv_obj_set_style_bg_image_opa(this->screen, image ? LV_OPA_TRANSP : LV_OPA_COVER, LV_PART_MAIN);
+    // Over a picture the muted date would sink into it: it takes the clock's colour.
+    if (this->clockDateLabel)
+        lv_obj_set_style_text_color(this->clockDateLabel, image ? DisplayTheme::text() : DisplayTheme::muted(), 0);
     this->pictureShown = image != nullptr;
 }
 
@@ -392,6 +408,15 @@ void Lockscreen::patchPluginStatus()
 void Lockscreen::onScreenLeave()
 {
     this->hideActionProgress();
+}
+
+// Another screen is shown: back to the built-in background. Coming back shows the picture again before the first
+// frame (LV_EVENT_SCREEN_LOAD_START).
+void Lockscreen::releasePicture()
+{
+    if (!this->screen || !this->picture) return;
+    this->showPicture(nullptr);
+    this->shownPictures = 0;
 }
 
 void Lockscreen::destroy()

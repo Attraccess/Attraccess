@@ -167,6 +167,7 @@ bool Application::processConnectionState()
     }
     this->supervision.onDisconnect();
     this->massIntroduction.onDisconnect();
+    this->resourcePictures.onDisconnect();
 #endif
     // A reader without credentials shows the code (screen) or pattern (ring) an admin approves.
     const State::EnrollmentState enrollment = State::getEnrollmentState();

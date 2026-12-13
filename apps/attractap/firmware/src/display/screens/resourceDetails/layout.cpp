@@ -128,7 +128,6 @@ void ResourceDetailsScreen::createResourceHeader()
    lv_obj_remove_flag(resouceDetails, LV_OBJ_FLAG_CLICKABLE);
    lv_obj_remove_flag(resouceDetails, LV_OBJ_FLAG_SCROLLABLE);
 
-   this->createStatusChip(resouceDetails);
    lv_obj_t *nameRow = this->createNameRow(resouceDetails);
    this->resourceName = lv_label_create(nameRow);
    lv_obj_set_width(this->resourceName, 0);
@@ -140,6 +139,7 @@ void ResourceDetailsScreen::createResourceHeader()
     lv_obj_set_style_text_font(this->resourceName, &attractap_font_montserrat_latin1_36, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_color(this->resourceName, DisplayTheme::text(), LV_PART_MAIN | LV_STATE_DEFAULT);
 
+   this->createStatusChip(nameRow);
    this->createManageButton(nameRow);
 
    this->resourceDescription = lv_label_create(resouceDetails);

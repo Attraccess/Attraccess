@@ -269,6 +269,7 @@ struct ReaderWorkflow
     void testIntroductionRequest();
     void testDocumentation();
     void testResourcePictures();
+    void testResourcePictureFailures();
     void testIntroductionGrant();
     void testReaderMassIntroduction();
 };

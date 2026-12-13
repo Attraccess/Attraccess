@@ -63,7 +63,6 @@ void ResourceDetailsScreen::init()
    this->createUiSlotContainer(UiSlotKind::Session);
 
    this->createSessionControls();
-
    this->createDoorControls();
    this->createPluginActions();
    this->createStatusPanels();
@@ -80,11 +79,12 @@ void ResourceDetailsScreen::init()
    lv_obj_add_event_cb(this->screen, [](lv_event_t *event) {
       auto *self = static_cast<ResourceDetailsScreen *>(lv_event_get_user_data(event));
       if (self->actionInProgress) self->showActionProgress(self->actionTitle);
+      self->refreshBannerIfChanged();
    }, LV_EVENT_SCREEN_LOAD_START, this);
 }
 void ResourceDetailsScreen::loop()
 {
-   if (ResourcePicture::generation() != this->shownPictures) this->refreshBanner();
+   this->refreshBannerIfChanged();
    this->updateUsageStatsDisplay();
    this->updateElapsedTimeDisplay();
    this->updateSessionTimeoutIndicator();
@@ -171,7 +171,8 @@ void ResourceDetailsScreen::destroy()
    this->uiSlotBody = nullptr;
    this->uiSlotSession = this->pluginActions = nullptr;
    this->manageButton = this->manageCountBadge = this->statusCards = nullptr;
-   this->resourceName = this->banner = this->statusChip = this->statusChipLabel = nullptr; this->bannerShades[0] = this->bannerShades[1] = this->bannerShades[2] = nullptr;
+   this->resourceName = nullptr;
+   this->forgetBanner();
    this->resourceDescription = nullptr;
    this->sessionStartTimeLabel = nullptr;
    this->currentUser = nullptr;
@@ -338,7 +339,6 @@ void ResourceDetailsScreen::setResourceAndUsageDetails(const API::ResourceBrief 
        FirmwareI18n::setDynamicLabel(labelForFlowButton, fb.label) /* i18n-data: Server-supplied resource/user/introducer name, description, health reason or flow caption; preserve exact contents. */;
        lv_obj_set_style_text_font(labelForFlowButton, &attractap_font_montserrat_latin1_18, LV_PART_MAIN | LV_STATE_DEFAULT);
    }
-
 
    this->updateElapsedTimeDisplay();
    this->updateUsageStatsDisplay();

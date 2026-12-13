@@ -79,12 +79,17 @@ public:
 private:
     lv_obj_t *screen = nullptr;
     lv_obj_t *bar = nullptr;
+    // Usage started with the picture of the resource: its image and what it shows (ATT-1574).
+    lv_obj_t *badgeImage = nullptr;
+    const lv_image_dsc_t *shownBadge = nullptr;
+    uint32_t shownPictures = 0;
     Config config;
     uint32_t shownAt = 0;
     uint32_t lastBarUpdate = 0;
     bool dismissed = false;
 
     void build();
+    void refreshBadge();
     void dismiss();
     void press(const std::function<void()> &action);
 };

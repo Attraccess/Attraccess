@@ -36,6 +36,18 @@ std::vector<lv_obj_t *> imagesOf(lv_obj_t *screen, int32_t width, int32_t height
     return found;
 }
 
+// Whether a pixel of the picture an image shows has no colour (red, green and blue alike, within RGB565 rounding).
+bool greyAt(lv_obj_t *image, uint32_t x, uint32_t y)
+{
+    const auto *source = static_cast<const lv_image_dsc_t *>(lv_image_get_src(image));
+    const uint16_t pixel = reinterpret_cast<const uint16_t *>(source->data)[y * source->header.w + x];
+    const uint32_t red = (pixel >> 11) * 255 / 31, green = (pixel >> 5 & 0x3F) * 255 / 63, blue = (pixel & 0x1F) * 255 / 31;
+    return red / 9 == green / 9 && green / 9 == blue / 9;
+}
+
+// What the reader keeps of the pictures (the application registers it as the screens' source).
+ResourcePictures &kept() { return *static_cast<ResourcePictures *>(ResourcePicture::source()); }
+
 // What the picture holds, to tell one picture from another.
 uint32_t pixelsOf(lv_obj_t *image)
 {
@@ -85,9 +97,12 @@ void ReaderWorkflow::testResourcePictures()
            requested("version").as<std::string>() == "v1" && requested("offset").as<int>() == 0);
     assert(shown("L") && shown("CF") && rowPictures().empty());
     display.capture(output, "pic-01-list-initials");
+    // A picture that arrives replaces the thumbnail only: the rows stay (and with them a press or a scroll).
+    lv_obj_t *const laserRow = lv_obj_get_parent(label(lv_screen_active(), "Lasercutter"));
     serveAll();
     assert(idle());
     assert(rowPictures().size() == 2 && !shown("CF"));
+    assert(lv_obj_get_parent(label(lv_screen_active(), "Lasercutter")) == laserRow);
     assert(server.count(type) == 2); // a picture that fits one piece is one request; the door has none
     display.capture(output, "pic-02-list-signed-out");
 
@@ -95,8 +110,8 @@ void ReaderWorkflow::testResourcePictures()
     serverStatus = "maintenance";
     list(false);
     assert(idle() && rowPictures().size() == 2);
-    assert(lv_obj_get_style_image_recolor_opa(rowPictures()[0], LV_PART_MAIN) == LV_OPA_60);
-    assert(lv_obj_get_style_image_recolor_opa(rowPictures()[1], LV_PART_MAIN) == LV_OPA_TRANSP);
+    assert(greyAt(rowPictures()[0], 36, 36) && greyAt(rowPictures()[0], 10, 60));
+    assert(!greyAt(rowPictures()[1], 36, 36) || !greyAt(rowPictures()[1], 10, 60));
     display.capture(output, "pic-03-list-maintenance");
     serverStatus.clear();
     list(false);
@@ -114,6 +129,8 @@ void ReaderWorkflow::testResourcePictures()
     // The details: the banner (and, for the result of a start, the badge) of the resource.
     login();
     assert(onScreen(Display::resourceDetailsScreen));
+    // The lock screen stays loaded behind the details, without the background: that may be freed meanwhile.
+    assert(imagesOf(Display::lockscreen.getScreen(), 480, 480).empty());
     assert(requested("variant").as<std::string>() == "banner");
     assert(imagesOf(lv_screen_active(), 480, 190).empty());
     serveAll();
@@ -122,6 +139,10 @@ void ReaderWorkflow::testResourcePictures()
     display.capture(output, "pic-06-details-banner");
     click(LV_SYMBOL_LEFT);
     assert(onScreen(Display::resourceListScreen) && rowPictures().size() == 2 && idle());
+    // Back on the list, only the thumbnails are kept; the big pictures are freed once no screen can draw them.
+    assert(kept().readyCount() == 2);
+    hostAdvanceMillis(1600); pump();
+    assert(kept().pendingGraveyard() == 0);
     display.capture(output, "pic-07-list-signed-in");
 
     // A picture that changes while the list is shown: initials, then the new one.
@@ -167,4 +188,83 @@ void ReaderWorkflow::testResourcePictures()
     assert(imagesOf(lv_screen_active(), 136, 136).size() == 1);
     display.capture(output, "pic-11-usage-started");
     clearStatus();
+    testResourcePictureFailures();
+}
+
+// Pictures that do not come: the initials stay, and the reader asks again with a list a minute later, not with every
+// list. The CNC Fräse (resource 2) changes its picture each time, so each case starts with a fresh request.
+void ReaderWorkflow::testResourcePictureFailures()
+{
+    const char *type = "GET_RESOURCE_IMAGE";
+    JsonDocument sent;
+    const auto requested = [&](const char *field) -> JsonVariantConst { sent = server.last(type); return sent["data"]["payload"][field]; };
+    const auto idle = [&] { const auto count = server.count(type); pump(400); return server.count(type) == count; };
+    // A new list that asks for nothing.
+    const auto quietList = [&] { const auto count = server.count(type); list(false); pump(400); return server.count(type) == count; };
+    const auto piece = [&](size_t offset, const std::string &bytes, size_t size) {
+        answer(*this, type, "\"offset\":" + std::to_string(offset) + ",\"size\":" + std::to_string(size) + ",\"data\":\"" +
+                                base64(bytes) + "\"");
+    };
+    const std::string thumb = fixture("resource-b-thumb.jpg");
+    const auto change = [&](const char *version) {
+        const auto before = server.count(type);
+        imageVersions[2] = version;
+        list(false);
+        assert(server.count(type) == before + 1 && requested("resourceId").as<int>() == 2 &&
+               requested("version").as<std::string>() == version && requested("offset").as<int>() == 0);
+    };
+    click("Abmelden");
+    list(false);
+    assert(onScreen(Display::resourceListScreen) && idle());
+
+    // Not available: the initials stay and no list within the minute asks again.
+    change("f1");
+    answer(*this, type, "\"error\":\"IMAGE_NOT_AVAILABLE\"");
+    assert(idle() && shown("CF") && kept().failedCount() == 1);
+    assert(quietList() && shown("CF"));
+    hostAdvanceMillis(30000);
+    assert(quietList() && shown("CF"));
+
+    // A file that is no JPEG: it cannot be shown.
+    change("f2");
+    piece(0, std::string(600, 'x'), 600);
+    assert(idle() && shown("CF") && kept().failedCount() == 1);
+
+    // The server made the picture again between two pieces: the second says another size and is not taken.
+    change("f3");
+    piece(0, thumb.substr(0, 700), thumb.size());
+    assert(requested("offset").as<size_t>() == 700);
+    piece(700, thumb.substr(700), thumb.size() + 1);
+    assert(idle() && shown("CF") && kept().failedCount() == 1);
+
+    // No answer at all.
+    change("f4");
+    hostAdvanceMillis(21000); pump();
+    assert(idle() && shown("CF") && kept().failedCount() == 1);
+
+    // The connection drops while a piece is on its way: back online, the rest is asked for from where it stopped.
+    change("f5");
+    piece(0, thumb.substr(0, 700), thumb.size());
+    assert(requested("offset").as<size_t>() == 700);
+    const auto lost = requestIdOf(type);
+    State::setWebsocketState(false, "reader.test", 80, false); pump();
+    State::setWebsocketState(true, "reader.test", 80, false);
+    State::setApiState(true, "Test reader"); list(false); pump();
+    assert(requestIdOf(type) != lost && requested("resourceId").as<int>() == 2 && requested("offset").as<size_t>() == 700);
+    piece(700, thumb.substr(700), thumb.size());
+    pump(300);
+    assert(onScreen(Display::resourceListScreen) && !shown("CF") && imagesOf(lv_screen_active(), 72, 72).size() == 2);
+
+    // A picture that failed is fetched again with the first list a minute after the failure.
+    change("f6");
+    answer(*this, type, "\"error\":\"IMAGE_NOT_AVAILABLE\"");
+    assert(idle() && shown("CF"));
+    hostAdvanceMillis(61000);
+    const auto before = server.count(type);
+    list(false);
+    assert(server.count(type) == before + 1 && requested("resourceId").as<int>() == 2 && requested("version").as<std::string>() == "f6");
+    piece(0, thumb, thumb.size());
+    pump(300);
+    assert(idle() && !shown("CF") && kept().failedCount() == 0);
+    display.capture(output, "pic-12-list-after-retry");
 }

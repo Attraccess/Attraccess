@@ -78,6 +78,7 @@ void ResourcePictures::dropLargeNotWanted()
 
 void ResourcePictures::onResourceList(const API::ResourceList &list)
 {
+    const uint32_t now = millis();
     listed.clear();
     for (uint16_t i = 0; i < list.count; ++i) listed.push_back({list.items[i].id, list.items[i].imageVersion});
 
@@ -90,11 +91,12 @@ void ResourcePictures::onResourceList(const API::ResourceList &list)
             drop(entry); // gone, or its picture changed
             continue;
         }
-        // Failed pictures are tried again with every new list.
-        if (entry->state == State::Failed)
+        // Failed pictures are tried again, but not before a while has passed.
+        if (entry->state == State::Failed && now - entry->failedAt >= RetryAfterMs)
         {
             entry->state = State::Wanted;
             entry->file.clear();
+            entry->size = 0;
         }
     }
     // Thumbnails in list order; the entries of a version that changed come back with the new one.
@@ -106,6 +108,14 @@ const lv_image_dsc_t *ResourcePictures::image(uint32_t resourceId, Variant varia
 {
     const Entry *entry = find(resourceId, variant);
     return entry && entry->state == State::Ready ? entry->picture->image() : nullptr;
+}
+
+const lv_image_dsc_t *ResourcePictures::greyed(uint32_t resourceId, Variant variant)
+{
+    Entry *entry = find(resourceId, variant);
+    if (!entry || entry->state != State::Ready) return nullptr;
+    if (!entry->grey) entry->grey = std::make_unique<ResourcePicture::GreyCopy>(*entry->picture->image());
+    return entry->grey->image();
 }
 
 void ResourcePictures::want(uint32_t resourceId, Variant variant)
@@ -131,8 +141,10 @@ void ResourcePictures::release(Variant variant)
 void ResourcePictures::fail(Entry &entry)
 {
     entry.state = State::Failed;
+    entry.failedAt = millis();
     entry.file.clear();
     entry.file.shrink_to_fit();
+    entry.size = 0;
     entry.picture.reset();
     if (&entry == requested)
     {
@@ -143,11 +155,11 @@ void ResourcePictures::fail(Entry &entry)
 
 ResourcePictures::Entry *ResourcePictures::nextWanted() const
 {
-    // What is on screen first, then the list in order.
+    // What is on screen first, then the thumbnails in the order the list shows them.
     for (const auto &item : largeWanted)
         if (Entry *large = find(item.resourceId, item.variant); large && large->state == State::Wanted) return large;
-    for (const auto &entry : entries)
-        if (entry->state == State::Wanted && !isLarge(entry->variant)) return entry.get();
+    for (const auto &item : listed)
+        if (Entry *thumb = find(item.id, Variant::Thumb); thumb && thumb->state == State::Wanted) return thumb;
     return nullptr;
 }
 
@@ -170,10 +182,16 @@ void ResourcePictures::onChunk(const std::shared_ptr<const API::ResourceImageChu
                       ResourcePicture::variantName(entry.variant), chunk->error.c_str());
         return fail(entry);
     }
+    // Every piece must belong to the same file: the server may have made the picture again in between.
     if (chunk->offset != entry.file.size() || !chunk->size || chunk->size > MaxFileBytes ||
-        chunk->offset + chunk->data.size() > chunk->size || chunk->data.empty())
+        chunk->offset + chunk->data.size() > chunk->size || chunk->data.empty() ||
+        (!entry.file.empty() && chunk->size != entry.size))
         return fail(entry);
-    if (entry.file.empty()) entry.file.reserve(chunk->size);
+    if (entry.file.empty())
+    {
+        entry.size = chunk->size;
+        entry.file.reserve(chunk->size);
+    }
     entry.file.insert(entry.file.end(), chunk->data.begin(), chunk->data.end());
     if (entry.file.size() < chunk->size)
     {
@@ -182,6 +200,15 @@ void ResourcePictures::onChunk(const std::shared_ptr<const API::ResourceImageChu
     }
     entry.state = State::Decoding;
     entry.picture = std::make_unique<JpegPicture>(std::move(entry.file), JpegPicture::Resource);
+}
+
+void ResourcePictures::onDisconnect()
+{
+    if (!requested) return;
+    // What arrived stays: the next request asks for the rest from there. A late answer carries the old request id.
+    requested->state = State::Wanted;
+    requested = nullptr;
+    requestId = 0;
 }
 
 void ResourcePictures::tick(uint32_t now)

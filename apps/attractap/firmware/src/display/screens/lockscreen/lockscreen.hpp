@@ -80,6 +80,8 @@ private:
     uint32_t shownPictures = 0;
     bool pictureShown = false;
     void refreshPicture();
+    void showPicture(const lv_image_dsc_t *image);
+    void releasePicture();
     lv_obj_t *pluginStatus = nullptr;
     uint32_t pluginStamp = 0;
     uint32_t pluginPolledAt = 0;

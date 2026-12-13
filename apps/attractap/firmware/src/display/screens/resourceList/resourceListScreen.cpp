@@ -20,6 +20,20 @@ lv_obj_t *text(lv_obj_t *parent, const FirmwareI18n::Text &value, const lv_font_
     lv_label_set_long_mode(label, LV_LABEL_LONG_DOT);
     return label;
 }
+
+// The thumbnail of a row: the picture, or the initials on the status colour; greyed while the resource is in maintenance.
+lv_obj_t *createThumb(lv_obj_t *row, const API::ResourceBrief &resource, const lv_image_dsc_t *&shown) {
+    using SessionOccupancy::Level;
+    const API::ResourceStatus status = API::statusOf(resource);
+    const bool inMaintenance = status == API::ResourceStatus::Maintenance;
+    const Level level = resource.isMultiSession() ? SessionOccupancy::level(resource) : resource.hasActiveUsage ? Level::Full : Level::Free;
+    const lv_color_t color = inMaintenance ? DisplayTheme::warning()
+        : status == API::ResourceStatus::OutOfOrder ? DisplayTheme::danger() : SessionOccupancy::color(level);
+    shown = ResourcePicture::squarePicture(resource.id, ResourcePicture::Variant::Thumb, inMaintenance);
+    auto *thumb = ResourcePicture::createSquare(row, shown, resource.name, ResourcePicture::ThumbSize, color, inMaintenance);
+    lv_obj_set_flex_grow(thumb, 0);
+    return thumb;
+}
 }
 
 void ResourceListScreen::init() {
@@ -67,6 +81,8 @@ void ResourceListScreen::init() {
         auto *self = static_cast<ResourceListScreen *>(lv_event_get_user_data(event));
         if (self->busy) self->overlay.show(self->screen, self->actionTitle, self->actionResource);
         ResourcePicture::releaseLarge();
+        // Before the first frame: a thumbnail may have been replaced or dropped while another screen was on show.
+        self->refreshThumbs();
     }, LV_EVENT_SCREEN_LOAD_START, this);
     loop();
 }
@@ -93,6 +109,8 @@ void ResourceListScreen::renderRows() {
     updateClockHeader();
     const auto scroll = lv_obj_get_scroll_y(resourceContainer);
     rowStatusCount = 0;
+    rowThumbCount = 0;
+    shownPictures = ResourcePicture::generation();
     lv_obj_clean(resourceContainer);
     actionButtons.clear();
     stopLines.clear();
@@ -111,17 +129,10 @@ void ResourceListScreen::addResourceListItem(const API::ResourceBrief &resource,
     lv_obj_set_style_clip_corner(row, true, 0);
     lv_obj_remove_flag(row, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
-    // The picture of the resource, or its initials on the status colour; greyed while it is in maintenance.
-    {
-        using SessionOccupancy::Level;
-        const API::ResourceStatus shownStatus = API::statusOf(resource);
-        const bool inMaintenance = shownStatus == API::ResourceStatus::Maintenance;
-        const Level level = resource.isMultiSession() ? SessionOccupancy::level(resource) : resource.hasActiveUsage ? Level::Full : Level::Free;
-        const lv_color_t tileColor = inMaintenance ? DisplayTheme::warning()
-            : shownStatus == API::ResourceStatus::OutOfOrder ? DisplayTheme::danger() : SessionOccupancy::color(level);
-        auto *thumb = ResourcePicture::createSquare(row, resource.id, resource.name, ResourcePicture::Variant::Thumb,
-                                                    ResourcePicture::ThumbSize, tileColor, inMaintenance);
-        lv_obj_set_flex_grow(thumb, 0);
+    if (rowThumbCount < API::MAX_RESOURCES) {
+        RowThumb &thumb = rowThumbs[rowThumbCount++];
+        thumb.index = index;
+        thumb.object = createThumb(row, resource, thumb.shown);
     }
     auto makeButton = [&](bool action, lv_color_t color) {
         auto *button = lv_button_create(row);
@@ -130,7 +141,8 @@ void ResourceListScreen::addResourceListItem(const API::ResourceBrief &resource,
         lv_obj_set_style_pad_all(button, 12, 0);
         lv_obj_set_style_border_width(button, 0, 0);
         lv_obj_set_size(button, 0, lv_pct(100));
-        // The picture takes 72 px of the row: the description line keeps what it had, the action takes the rest.
+        // The picture takes 72 px of the row; the rest is shared 5:4 between the details (name and status line) and
+        // the action, so both are narrower than without the picture.
         lv_obj_set_flex_grow(button, action ? 4 : 5);
         auto *data = new EventData{this, resource.id, action};
         lv_obj_add_event_cb(button, onClicked, LV_EVENT_CLICKED, data);
@@ -347,12 +359,26 @@ void ResourceListScreen::refreshMaintenanceLines() {
     }
 }
 
-void ResourceListScreen::loop() {
-    // A picture arrived, changed or went: the rows are drawn again.
-    if (const uint32_t generation = ResourcePicture::generation(); generation != shownPictures) {
-        shownPictures = generation;
-        renderRows();
+// A picture arrived, changed or went: only the thumbnails that show something else are replaced. The rows stay, and
+// with them a press or a scroll in progress.
+void ResourceListScreen::refreshThumbs() {
+    if (!screen || ResourcePicture::generation() == shownPictures) return;
+    shownPictures = ResourcePicture::generation();
+    for (uint16_t i = 0; i < rowThumbCount; ++i) {
+        RowThumb &thumb = rowThumbs[i];
+        const auto &resource = cachedResourceList.items[thumb.index];
+        const bool inMaintenance = API::statusOf(resource) == API::ResourceStatus::Maintenance;
+        if (ResourcePicture::squarePicture(resource.id, ResourcePicture::Variant::Thumb, inMaintenance) == thumb.shown) continue;
+        lv_obj_t *row = lv_obj_get_parent(thumb.object);
+        lv_obj_t *replaced = thumb.object;
+        thumb.object = createThumb(row, resource, thumb.shown);
+        lv_obj_move_to_index(thumb.object, 0);
+        lv_obj_delete(replaced);
     }
+}
+
+void ResourceListScreen::loop() {
+    refreshThumbs();
     sessionHeader.update();
     updateClockHeader();
     sessionsElsewhere.update();
@@ -369,6 +395,7 @@ void ResourceListScreen::destroy() {
     screen = logo = loginContainer = resourceContainer = footer = nullptr;
     clockHeader = clockTime = clockWeekday = clockDate = nullptr;
     rowStatusCount = 0;
+    rowThumbCount = 0;
     sessionHeader.detach();
     sessionsElsewhere.detach();
     overlay.detach();
