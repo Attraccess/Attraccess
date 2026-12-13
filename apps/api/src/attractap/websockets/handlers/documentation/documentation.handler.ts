@@ -9,7 +9,7 @@ import { AttractapEvent, AuthenticatedWebSocket } from '../../websocket.types';
 import { ResourceActionGuard } from '../resource-action.guard';
 import { CardSessionService } from '../ui/card-session.service';
 import type { CompiledDocumentation, DocumentationBlock, DocumentationPage } from './documentation-blocks';
-import { compileDocumentation } from './documentation-compiler';
+import { compileDocumentationWithin } from './documentation-compiler';
 import { DocumentationImagesService } from './documentation-images.service';
 
 /** More characters make a QR code too fine for a phone to read from the reader's display. */
@@ -17,6 +17,12 @@ export const MAX_QR_LENGTH = 200;
 /** Bytes of a picture in one message; base64 makes it 16 KiB. */
 const IMAGE_CHUNK_BYTES = 12 * 1024;
 const COMPILED_CACHE_SIZE = 32;
+/** Ordinary text of the full length takes a tenth of this. Nothing else runs meanwhile. */
+const COMPILE_TIMEOUT_MS = 1_000;
+/** A document that took too long is tried again after this. */
+const COMPILE_RETRY_MS = 10 * 60_000;
+/** A message over 64 KB (MAX_MESSAGE_BYTES of the session) would end the reader's connection. */
+const MAX_ANSWER_BYTES = 56 * 1024;
 
 type DocumentedResource = {
   documentationType?: DocumentationType | null;
@@ -38,7 +44,7 @@ export function hasReaderDocumentation(resource: DocumentedResource): boolean {
 @Injectable()
 export class AttractapDocumentationHandler {
   private readonly logger = new Logger(AttractapDocumentationHandler.name);
-  private readonly compiled = new Map<string, CompiledDocumentation>();
+  private readonly compiled = new Map<string, { document: CompiledDocumentation | null; at: number }>();
 
   @Inject(ResourceActionGuard)
   private resourceActionGuard: ResourceActionGuard;
@@ -71,12 +77,13 @@ export class AttractapDocumentationHandler {
         return { kind: 'url', url, webUrl, qrUrl: url.length <= MAX_QR_LENGTH ? url : webUrl };
       }
       const { document, version } = this.compile(resource.documentationMarkdown ?? '', appUrl);
+      if (!document) return this.onThePhoneOnly(webUrl);
       // Pages of two versions must not be mixed; the reader starts over with the new one.
       if (knownVersion !== undefined && knownVersion !== version) return { error: 'DOCUMENTATION_CHANGED' };
       const index = page === undefined ? (document.pages.length === 1 ? 0 : null) : page;
       if (index !== null && !(Number.isInteger(index) && document.pages[index as number]))
         return { error: 'PAGE_NOT_FOUND' };
-      return {
+      const answer = {
         kind: 'markdown',
         version,
         webUrl,
@@ -89,6 +96,7 @@ export class AttractapDocumentationHandler {
           ? {}
           : { page: index, ...this.readerPage(document.pages[index as number], document.images, webUrl) }),
       };
+      return Buffer.byteLength(JSON.stringify(answer)) > MAX_ANSWER_BYTES ? this.onThePhoneOnly(webUrl) : answer;
     });
   }
 
@@ -103,7 +111,7 @@ export class AttractapDocumentationHandler {
       data,
       async (resource) => {
         const current = this.compile(resource.documentationMarkdown ?? '', await this.appUrl());
-        if (version !== current.version) return { error: 'DOCUMENTATION_CHANGED' };
+        if (version !== current.version || !current.document) return { error: 'DOCUMENTATION_CHANGED' };
         // Only pictures of this document: the reader names them by number, never by address.
         const url = Number.isInteger(image) ? current.document.images[image as number] : undefined;
         const loaded = url ? await this.images.load(url) : null;
@@ -126,6 +134,11 @@ export class AttractapDocumentationHandler {
       },
       { image },
     );
+  }
+
+  /** Text that is too much for the reader: the QR code of its page on the web. */
+  private onThePhoneOnly(webUrl: string | null): Record<string, unknown> {
+    return webUrl ? { kind: 'url', url: webUrl, webUrl, qrUrl: webUrl } : { error: 'NO_DOCUMENTATION' };
   }
 
   /** The checks both requests share, and one reply whatever happens. */
@@ -169,14 +182,22 @@ export class AttractapDocumentationHandler {
     );
   }
 
-  private compile(markdown: string, appUrl: string | null): { document: CompiledDocumentation; version: string } {
+  private compile(
+    markdown: string,
+    appUrl: string | null,
+  ): { document: CompiledDocumentation | null; version: string } {
     const version = createHash('sha256').update(`${appUrl}\n${markdown}`).digest('base64url').slice(0, 12);
-    let document = this.compiled.get(version);
-    if (!document) document = compileDocumentation(markdown, { appUrl, untitled: 'Info' });
+    let entry = this.compiled.get(version);
+    if (!entry || (!entry.document && Date.now() - entry.at > COMPILE_RETRY_MS)) {
+      const document = compileDocumentationWithin(COMPILE_TIMEOUT_MS, markdown, { appUrl, untitled: 'Info' });
+      if (!document)
+        this.logger.warn(`Documentation ${version} takes too long to read; it is offered on the phone only`);
+      entry = { document, at: Date.now() };
+    }
     this.compiled.delete(version);
-    this.compiled.set(version, document);
+    this.compiled.set(version, entry);
     if (this.compiled.size > COMPILED_CACHE_SIZE) this.compiled.delete(this.compiled.keys().next().value);
-    return { document, version };
+    return { document: entry.document, version };
   }
 
   private readerPage(page: DocumentationPage, images: string[], webUrl: string | null) {

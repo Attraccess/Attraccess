@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { compileDocumentation, MAX_DOCUMENTATION_BYTES } from './documentation-compiler';
+import { compileDocumentation, compileDocumentationWithin, MAX_DOCUMENTATION_BYTES } from './documentation-compiler';
 import type { DocumentationBlock } from './documentation-blocks';
 
 const compile = (markdown: string, appUrl: string | null = 'https://shop.example') =>
@@ -164,5 +164,50 @@ describe('compileDocumentation', () => {
     expect(compileDocumentation(markdown, { appUrl: 'https://werkstatt.example.org', untitled: 'Info' })).toEqual(
       drawn,
     );
+  });
+
+  describe('text made to be too much', () => {
+    it('gives up on text the parser needs minutes for', () => {
+      const start = Date.now();
+      const options = { appUrl: null, untitled: 'Info' };
+      expect(compileDocumentationWithin(300, '[a]('.repeat(5_000), options)).toBeNull();
+      expect(Date.now() - start).toBeLessThan(5_000);
+      expect(compileDocumentationWithin(5_000, '# A', options)?.pages).toHaveLength(1);
+    });
+
+    const largest = (markdown: string) =>
+      Math.max(...compile(markdown).pages.map((page) => Buffer.byteLength(JSON.stringify(page))));
+    const cells = (markdown: string) =>
+      Math.max(
+        ...blocksOf(markdown).map((block) => (block.t === 't' || block.t === 'g' ? block.rows.flat().length : 0)),
+      );
+
+    it('limits the list of pages', () => {
+      const { pages, truncated } = compile('## Kapitel\n\nText\n\n'.repeat(1_000));
+      expect(pages).toHaveLength(150);
+      expect(truncated).toBe(true);
+    });
+
+    it('divides a row of thousands of columns', () => {
+      const row = (cell: string) => `|${`${cell}|`.repeat(3_000)}\n`;
+      expect(cells(row('a') + row('-') + row('b'))).toBeLessThanOrEqual(48);
+    });
+
+    it('divides a table with long cells by its text and shortens a cell longer than a page', () => {
+      const table = `|A|B|\n|-|-|\n${`|${'x'.repeat(500)}|${'y'.repeat(500)}|\n`.repeat(12)}`;
+      expect(largest(table)).toBeLessThan(8_000);
+      expect(blocksOf(`|A|\n|-|\n|${'x'.repeat(50_000)}|`)).toEqual([
+        { t: 't', rows: [['A'], [`${'x'.repeat(600)}...`]] },
+      ]);
+    });
+
+    it('divides a paragraph of links', () => {
+      const links = Array.from({ length: 2_000 }, (_, index) => `[a](/${index})`).join('');
+      expect(largest(links)).toBeLessThan(16_000);
+    });
+  });
+
+  it('starts a list at zero like the web', () => {
+    expect(blocksOf('0. A\n1. B')).toMatchObject([{ m: '0.' }, { m: '1.' }]);
   });
 });

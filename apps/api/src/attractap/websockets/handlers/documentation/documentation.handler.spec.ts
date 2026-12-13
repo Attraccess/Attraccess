@@ -140,4 +140,31 @@ describe('AttractapDocumentationHandler', () => {
     resource.documentationMarkdown = '  ';
     expect(await get()).toMatchObject({ error: 'NO_DOCUMENTATION' });
   });
+
+  it('refuses a picture of an older version', async () => {
+    const { version } = await get();
+    resource.documentationMarkdown = `${MARKDOWN}\n\nNeu.`;
+    expect(await getImage({ version, image: 0 })).toMatchObject({ error: 'DOCUMENTATION_CHANGED' });
+    expect(images.load).not.toHaveBeenCalled();
+  });
+
+  it('sends text the parser cannot manage to the phone, and tries it only once', async () => {
+    resource.documentationMarkdown = '[a]('.repeat(5_000);
+    const webUrl = 'https://makerspace.test/resources/5/documentation';
+    expect(await get()).toMatchObject({ kind: 'url', qrUrl: webUrl });
+    const start = Date.now();
+    expect(await get()).toMatchObject({ kind: 'url', qrUrl: webUrl });
+    expect(Date.now() - start).toBeLessThan(500);
+    getUrl.mockResolvedValue(null);
+    expect(await get()).toMatchObject({ error: 'NO_DOCUMENTATION' });
+  });
+
+  it('never sends more than the connection takes', async () => {
+    // Every letter of these addresses becomes six.
+    resource.documentationMarkdown = Array.from({ length: 28 }, (_, i) => `[a](/${i}${'ä'.repeat(320)})`).join('');
+    const page = await get();
+    expect(Buffer.byteLength(JSON.stringify(page))).toBeLessThan(60 * 1024);
+    resource.documentationMarkdown = `# ${'ß'.repeat(110)}\n\nText\n\n`.repeat(260);
+    expect(Buffer.byteLength(JSON.stringify(await get()))).toBeLessThan(60 * 1024);
+  });
 });

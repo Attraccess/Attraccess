@@ -1,4 +1,5 @@
 import { lexer, type Token, type Tokens } from 'marked';
+import { runInNewContext } from 'vm';
 import {
   MAX_TABLE_COLUMNS,
   type CompiledDocumentation,
@@ -18,6 +19,15 @@ const MAX_PAGE_OBJECTS = 160;
 const MAX_PARAGRAPH_TEXT = 900;
 const MAX_CODE_LINES = 24;
 const MAX_TABLE_ROWS = 12;
+const MAX_TABLE_TEXT = 3_000;
+const MAX_CELL_TEXT = 600;
+/** Label and value pairs of one row of a wide table in one block. */
+const MAX_FIELDS = 24;
+/** Pieces of bold or linked text in one paragraph. */
+const MAX_RUNS = 40;
+/** The reader gets the whole list of pages in one message and keeps it. */
+const MAX_PAGES = 150;
+const MAX_LINK_LENGTH = 2_000;
 const MAX_LIST_DEPTH = 4;
 const MAX_TITLE_LENGTH = 120;
 const MAX_DESCRIPTION_LENGTH = 200;
@@ -41,15 +51,37 @@ export interface DocumentationCompilerOptions {
   untitled: string;
 }
 
+/**
+ * {@link compileDocumentation}, given up after `timeoutMs`. The parser needs minutes for a few KB of some texts, e.g.
+ * "[a](" over and over, and nothing else runs meanwhile. Null when it took too long.
+ */
+export function compileDocumentationWithin(
+  timeoutMs: number,
+  markdown: string,
+  options: DocumentationCompilerOptions,
+): CompiledDocumentation | null {
+  try {
+    return runInNewContext(
+      'compile()',
+      { compile: () => compileDocumentation(markdown, options) },
+      { timeout: timeoutMs },
+    );
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ERR_SCRIPT_EXECUTION_TIMEOUT') return null;
+    throw error;
+  }
+}
+
 /** Turns a machine's Markdown into chapters a reader can draw. */
 export function compileDocumentation(markdown: string, options: DocumentationCompilerOptions): CompiledDocumentation {
   const { text, truncated } = cutToLimit(markdown);
   const builder = new ChapterBuilder(options);
   const chapters = builder.build(lexer(text, { gfm: true }));
+  const pages = chapters.flatMap((chapter, index) => toPages(chapter, index + 1));
   return {
-    pages: chapters.flatMap((chapter, index) => toPages(chapter, index + 1)),
+    pages: pages.slice(0, MAX_PAGES),
     images: builder.images,
-    truncated,
+    truncated: truncated || pages.length > MAX_PAGES,
   };
 }
 
@@ -130,8 +162,9 @@ class ChapterBuilder {
 
   private list(list: Tokens.List, depth: number): LinkedBlock[] {
     const d = Math.min(depth, MAX_LIST_DEPTH - 1);
+    const first = list.start === '' ? 1 : Number(list.start);
     return list.items.flatMap((item, index) => {
-      let marker: string | undefined = list.ordered ? `${(Number(list.start) || 1) + index}.` : '';
+      let marker: string | undefined = list.ordered ? `${first + index}.` : '';
       if (item.task) marker = item.checked ? '[x]' : '[ ]';
       const blocks = item.tokens.flatMap((token): LinkedBlock[] => {
         if (token.type !== 'text' && token.type !== 'paragraph') return this.blocks([token], depth + 1);
@@ -165,20 +198,17 @@ class ChapterBuilder {
   }
 
   private table(table: Tokens.Table): LinkedBlock[] {
-    const cell = (entry: Tokens.TableCell) => this.plain(entry.tokens);
+    const cell = (entry: Tokens.TableCell) => shorten(this.plain(entry.tokens), MAX_CELL_TEXT);
     const head = table.header.map(cell);
     const rows = table.rows.map((row) => row.map(cell));
     if (head.length > MAX_TABLE_COLUMNS) {
-      return rows.map((row) => ({
-        t: 'g',
-        rows: row.flatMap((value, index): [string, string][] => (value ? [[head[index] ?? '', value]] : [])),
-      }));
+      return rows.flatMap((row) => {
+        const fields = row.flatMap((value, index): [string, string][] => (value ? [[head[index] ?? '', value]] : []));
+        return inParts(fields, MAX_FIELDS).map((part): LinkedBlock => ({ t: 'g', rows: part }));
+      });
     }
-    const parts: LinkedBlock[] = [];
-    for (let start = 0; start === 0 || start < rows.length; start += MAX_TABLE_ROWS) {
-      parts.push({ t: 't', rows: [head, ...rows.slice(start, start + MAX_TABLE_ROWS)] });
-    }
-    return parts;
+    if (!rows.length) return [{ t: 't', rows: [head] }];
+    return inParts(rows, MAX_TABLE_ROWS).map((part): LinkedBlock => ({ t: 't', rows: [head, ...part] }));
   }
 
   /** Text with its pictures pulled out between the lines. */
@@ -259,11 +289,33 @@ class ChapterBuilder {
     if (!href || href.startsWith('#')) return null;
     try {
       const url = this.options.appUrl ? new URL(href, `${this.options.appUrl}/`) : new URL(href);
-      return ['http:', 'https:', 'mailto:', 'tel:'].includes(url.protocol) ? url.toString() : null;
+      const address = url.toString();
+      return ['http:', 'https:', 'mailto:', 'tel:'].includes(url.protocol) && address.length <= MAX_LINK_LENGTH
+        ? address
+        : null;
     } catch {
       return null;
     }
   }
+}
+
+const shorten = (text: string, length: number): string =>
+  text.length > length ? `${text.slice(0, length).trimEnd()}...` : text;
+
+/** Rows of a table in pieces of at most `maxRows` and about {@link MAX_TABLE_TEXT}: a block is never split later. */
+function inParts<T extends string[]>(rows: T[], maxRows: number): T[][] {
+  const parts: T[][] = [];
+  let length = 0;
+  for (const row of rows) {
+    const text = row.reduce((sum, cell) => sum + cell.length, 0);
+    if (!parts.length || parts[parts.length - 1].length >= maxRows || length + text > MAX_TABLE_TEXT) {
+      parts.push([]);
+      length = 0;
+    }
+    parts[parts.length - 1].push(row);
+    length += text;
+  }
+  return parts;
 }
 
 const textOf = (token: Token): string => ('text' in token && typeof token.text === 'string' ? token.text : '');
@@ -323,6 +375,7 @@ function splitRuns(runs: LinkedRun[]): LinkedRun[][] {
     length = 0;
   };
   for (const run of runs) {
+    if (part.length >= MAX_RUNS) flush();
     let rest = run.x;
     while (length + rest.length > MAX_PARAGRAPH_TEXT) {
       const room = MAX_PARAGRAPH_TEXT - length;

@@ -69,4 +69,30 @@ describe('documentation pictures', () => {
     await service.load('http://10.0.0.1/a.png');
     expect(download).toHaveBeenCalledTimes(2);
   });
+
+  it('limits the pixels it unpacks, the download and what one picture takes', async () => {
+    const huge = await sharp({ create: { width: 8_000, height: 5_001, channels: 3, background: 'white' } })
+      .png()
+      .toBuffer();
+    await expect(toReaderImage(huge)).rejects.toThrow('pixel limit');
+
+    download.mockRejectedValue(new Error('gone'));
+    await new DocumentationImagesService().load('https://example.test/b.png');
+    expect(download).toHaveBeenCalledWith('https://example.test/b.png', {
+      maxBytes: 8 * 1024 * 1024,
+      timeoutMs: 10_000,
+      maxRedirects: 3,
+    });
+
+    const noise = sharp({
+      create: {
+        width: 440,
+        height: 660,
+        channels: 3,
+        background: 'gray',
+        noise: { type: 'gaussian', mean: 128, sigma: 90 },
+      },
+    });
+    expect((await toReaderImage(await noise.png().toBuffer())).jpeg.length).toBeLessThanOrEqual(160 * 1024);
+  });
 });
