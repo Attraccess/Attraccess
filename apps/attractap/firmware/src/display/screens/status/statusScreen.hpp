@@ -15,7 +15,7 @@ public:
     enum class Variant
     {
         Error,   // sign-in failed and similar: red cross, OK, 6 s
-        Success, // usage started / ended: green check, resource name, tap anywhere, 2.5 s
+        Success, // usage started / ended: green check, resource name, tap anywhere, 2.5 s; with a button: a sentence
         Billing, // session total: amount, OK, 8 s
         Warning, // status unavailable, no payment possible: "!", OK, 6 s
         Info,    // a step continues elsewhere (payment terminal): blue check, 6 s
@@ -41,6 +41,7 @@ public:
         FirmwareI18n::Text detail;  // Billing: the amount. Generic: the error code
         FirmwareI18n::Text buttonLabel;
         bool button = true;
+        int32_t buttonWidth = 200;
         // What the button does; empty: like leaving the screen. A second button appears on its left with a label.
         std::function<void()> onButton;
         FirmwareI18n::Text secondaryLabel;
@@ -48,6 +49,9 @@ public:
         int32_t messageLines = 1; // Success only: the other kinds have room for three
         uint32_t pictureResourceId = 0; // Success only: the resource whose picture takes the place of the check ring
         uint32_t autoReturnMs = 0; // 0: only the button leaves
+        bool countdown = true;     // show the time left of autoReturnMs
+        // Called instead of onDismiss when autoReturnMs is over; unset: the same.
+        std::function<void()> onTimeout;
         // Called when the screen is done; set by Display to return to the origin.
         std::function<void()> onDismiss;
     };
@@ -91,5 +95,6 @@ private:
     void build();
     void refreshBadge();
     void dismiss();
+    void finish(const std::function<void()> &callback);
     void press(const std::function<void()> &action);
 };

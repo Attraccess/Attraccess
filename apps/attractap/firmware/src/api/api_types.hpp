@@ -8,9 +8,10 @@
 #include "introductions_types.hpp"
 
 #include "maintenance_types.hpp"
+#include "billing_types.hpp"
 #include "session_deadline.hpp"
 
-struct ApiResources : public ApiMaintenance
+struct ApiResources : public ApiMaintenance, public ApiBillingTypes
 {
     static constexpr size_t MAX_RESOURCES = 10;
     static constexpr size_t MAX_LISTED_SESSIONS = 16;
@@ -221,6 +222,8 @@ struct ResourceBrief
         IntroductionManagementInfo introductionManagement;
         uint8_t flowButtonCount;
         FlowButton flowButtons[MAX_FLOW_BUTTONS];
+        // What it costs the signed-in person; unknown for free resources and while signed out.
+        ResourcePrice price;
     };
 
 // What screens show as the resource's status. Screens never rank the facts themselves.
@@ -259,11 +262,21 @@ struct ResourceList
         uint16_t count;
         char authenticatedUsername[MAX_USERNAME_LEN] = {};
         char authenticatedDisplayName[MAX_DISPLAY_NAME_LEN] = {};
+        // The currency code ("EUR") when the signed-in person gets balance, prices and top-up here; empty without the
+        // billing license, with an older server and while signed out.
+        std::string billingCurrency;
         ResourceBrief items[MAX_RESOURCES];
         // The card holder's own sessions on machines of other readers (or of none), soonest stop first. Only the first
         // ones are listed; the total counts all of them. Empty with an older server.
         std::vector<SessionElsewhere> sessionsElsewhere;
         uint16_t sessionsElsewhereTotal = 0;
+
+        // Drops what only the signed-in person may see of their money.
+        void forgetBilling()
+        {
+            billingCurrency.clear();
+            for (ResourceBrief &item : items) item.price = {};
+        }
     };
 
 struct Project
@@ -297,6 +310,7 @@ struct UsageStats
             std::string formattedRate;
         };
         std::vector<MeterValue> meters;
+        SessionCost cost;
     };
 
 struct ActionResult {

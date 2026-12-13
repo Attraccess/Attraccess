@@ -16,6 +16,7 @@ namespace ResultLayout
 {
     constexpr int32_t Gap = 14;
     constexpr int32_t ButtonWidth = 200;
+    constexpr int32_t WideButtonWidth = 220;
     constexpr int32_t ButtonHeight = 52;
     constexpr int32_t ButtonGap = 16;
 
@@ -49,15 +50,15 @@ namespace ResultLayout
     }
 
     inline lv_obj_t *createButton(lv_obj_t *parent, const FirmwareI18n::Text &text, lv_color_t color, bool secondary,
-                                  lv_event_cb_t cb, void *userData)
+                                  lv_event_cb_t cb, void *userData, int32_t width = ButtonWidth)
     {
         lv_obj_t *button = lv_button_create(parent);
         if (secondary)
             DisplayTheme::secondaryButton(button);
         else
             DisplayTheme::button(button, color);
-        lv_obj_set_size(button, ButtonWidth, ButtonHeight);
-        lv_obj_t *label = ScreenChrome::createOneLineLabel(button, ButtonWidth - 24, &attractap_font_montserrat_latin1_20);
+        lv_obj_set_size(button, width, ButtonHeight);
+        lv_obj_t *label = ScreenChrome::createOneLineLabel(button, width - 24, &attractap_font_montserrat_latin1_20);
         FirmwareI18n::setLabel(label, text);
         lv_obj_set_style_text_align(label, LV_TEXT_ALIGN_CENTER, 0);
         lv_obj_center(label);

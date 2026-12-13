@@ -191,6 +191,72 @@ void ReaderWorkflow::testResourcePictures()
     testResourcePictureFailures();
 }
 
+// Prices, running cost and a top-up (ATT-1570) around the pictures: the price fits beside the thumbnail, the details
+// show the banner and the billing line, and only the result of a usage shows a picture.
+void ReaderWorkflow::testBillingBesidePictures()
+{
+    const char *type = "GET_RESOURCE_IMAGE";
+    const auto serve = [&](const std::string &set) {
+        const std::string variant = server.last(type)["data"]["payload"]["variant"].as<std::string>();
+        const std::string jpeg = fixture("resource-" + set + "-" + variant + ".jpg");
+        for (size_t offset = 0; offset < jpeg.size(); offset += 4000)
+            answer(*this, type, "\"offset\":" + std::to_string(offset) + ",\"size\":" + std::to_string(jpeg.size()) + ",\"data\":\"" +
+                                    base64(jpeg.substr(offset, 4000)) + "\"");
+        pump(300);
+    };
+    imageVersions = {{1, "p1"}};
+    billingCurrency = "EUR";
+    prices[0] = R"({"use":"1,00 EUR","min":"0,25 EUR"})";
+    active = false;
+    login();
+    if (server.last(type)["data"]["payload"]["version"].as<std::string>() == "p1") serve("a");
+    assert(imagesOf(lv_screen_active(), 72, 72).size() == 1 && shown("CF") && shown("€"));
+    const auto insideButton = [&](const char *price) {
+        auto *line = requireLabel(lv_screen_active(), price);
+        const lv_area_t text = areaOf(line), button = areaOf(lv_obj_get_parent(line));
+        return text.x1 >= button.x1 && text.x2 <= button.x2 && text.y1 > button.y1 && text.y2 < button.y2;
+    };
+    assert(insideButton("1,00 EUR\n+ 0,25 EUR/Min."));
+    display.capture(output, "pic-13-list-prices");
+    // A price with a factor never stands there without it.
+    prices[0] = R"({"use":"1,00 EUR","min":"0,25 EUR","factor":50})"; list();
+    assert(insideButton("1,00 EUR\n+ 0,25 EUR/Min. · 50 %"));
+    prices[0] = R"({"items":true,"factor":50})"; list();
+    assert(insideButton("Preis: siehe Details"));
+    prices[0] = R"({"min":"0,25 EUR","factor":50})"; list();
+    assert(insideButton("0,25 EUR/Min. · 50 %"));
+    prices[0] = R"({"use":"1,00 EUR","min":"0,25 EUR"})"; list();
+
+    click("Lasercutter");
+    serve("a");
+    const auto banner = [&] { return imagesOf(lv_screen_active(), 480, 190); };
+    display.capture(output, "pic-14-details-price");
+    assert(banner().size() == 1 && shown("Verfügbar") && shown("Preis") && shown("1,00 EUR + 0,25 EUR/Min."));
+    active = true; list();
+    assert(banner().size() == 1 && shown("Kosten bisher"));
+    display.capture(output, "pic-15-details-cost");
+
+    // To the balance and through a payment: the picture is back on the details, and the top-up has the check ring.
+    click("€");
+    answer(*this, "BILLING_GET_BALANCE", R"("balance":"24,50 EUR","negative":false,"currency":"EUR","topUpAvailable":true,"runningSession":true)");
+    assert(banner().empty());
+    click("Guthaben aufladen");
+    click("20 EUR");
+    answer(*this, "BILLING_TOPUP_START", R"("topUpId":701,"amount":"20,00 EUR","terminal":"Werkstatt")");
+    server.push("BILLING_TOPUP_RESULT", R"({"topUpId":701,"status":"paid","amount":"20,00 EUR","balance":"44,50 EUR"})"); pump();
+    assert(shown("Aufgeladen") && imagesOf(lv_screen_active(), 136, 136).empty());
+    display.capture(output, "pic-16-topped-up");
+    click("OK");
+    assert(onScreen(Display::resourceDetailsScreen) && shown("Kosten bisher"));
+    if (banner().empty()) serve("a");
+    assert(banner().size() == 1);
+    click("Abmelden");
+    active = false;
+    billingCurrency.clear();
+    prices[0].clear();
+    list(false);
+}
+
 // Pictures that do not come: the initials stay, and the reader asks again with a list a minute later, not with every
 // list. The CNC Fräse (resource 2) changes its picture each time, so each case starts with a fresh request.
 void ReaderWorkflow::testResourcePictureFailures()

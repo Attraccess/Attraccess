@@ -19,6 +19,7 @@ import { ResourceHealthService } from '../../resources/health/resource-health.se
 import { ResourceIntroducersService } from '../../resources/introducers/resourceIntroducers.service';
 import { ResourceIntroductionsService } from '../../resources/introductions/resouceIntroductions.service';
 import { ResourceMaintenanceService } from '../../resources/maintenances/maintenance.service';
+import { MeterPrices } from '../../resources/metering/meter-prices';
 import { ResourceMeteringService } from '../../resources/metering/resource-metering.service';
 import { ResourceOperatingAttributionService } from '../../resources/operating-intervals/resource-operating-attribution.service';
 import { SupervisionService } from '../../resources/supervision/supervision.service';
@@ -30,6 +31,9 @@ import { ATTRACTAP_RESOURCE_READS } from '../reader-resource-reads.port';
 import { AttractapFirmwareService } from '../firmware.service';
 import { AttractapAuthHandler } from './handlers/auth/auth.handler';
 import { AttractapBillingHandler } from './handlers/billing/billing.handler';
+import { ReaderCostService } from './handlers/billing/reader-cost.service';
+import { ReaderPricesService } from './handlers/billing/reader-prices.service';
+import { ReaderTopUpsService } from './handlers/billing/reader-top-ups.service';
 import { CardConversationService } from './card-conversation.service';
 import { CardDetectedRouter } from './card-detected.router';
 import { CardOperationsService } from './card-operations.service';
@@ -206,8 +210,12 @@ export function gatewayProviders(
       useValue: { canSee: jest.fn().mockResolvedValue(true), filterVisible: jest.fn(async (_viewer, ids) => ids) },
     },
     { provide: ResourceMeteringService, useValue: { getLive: jest.fn() } },
+    { provide: MeterPrices, useValue: { list: jest.fn().mockResolvedValue([]) } },
     { provide: ResourceOperatingAttributionService, useValue: { getForResource: jest.fn() } },
     AttractapBillingHandler,
+    ReaderCostService,
+    ReaderPricesService,
+    ReaderTopUpsService,
     AttractapProjectsHandler,
     AttractapSupervisionHandler,
     AttractapMassIntroductionHandler,

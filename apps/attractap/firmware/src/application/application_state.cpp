@@ -440,16 +440,12 @@ void Application::renderResourceState()
   if (this->unlocked) this->tickReaderFlows(now);
   if (this->unlocked) {
     now = millis(); // a flow may have restarted the countdown
-    uint32_t effectivePause = this->accumulatedPauseMs;
-    if (this->actionInProgressCount > 0) effectivePause += now - this->pauseStartMs;
-    uint32_t elapsed = now - this->timeOfUnlockedMs;
-    elapsed = elapsed > effectivePause ? elapsed - effectivePause : 0;
-    const uint32_t timeout = this->sessionTimeoutMs();
-    if (elapsed > timeout) {
+    const int32_t left = static_cast<int32_t>(this->sessionDeadline(now) - now);
+    if (left < 0) {
       this->dismissPluginScreen(ui::ScreenDismiss::Timeout);
       this->logoutReader();
     } else {
-      this->documentation.onSignOutIn(timeout - elapsed);
+      this->documentation.onSignOutIn(left);
     }
   }
   if (this->selectedResourceChanged) {
@@ -480,8 +476,13 @@ void Application::renderResourceState()
   // changes (logout, timeout, ...). The session timeout above keeps running meanwhile.
   if (this->statusHeld && !Display::transientActive()) this->statusHeld = false;
   if (this->statusHeld && this->routingKey() == this->statusHoldKey) return;
-  // The top-up screen and a plugin screen own the reader while someone is signed in.
-  if ((this->state == APPLICATION_STATE_TOP_UP || this->state == APPLICATION_STATE_PLUGIN_SCREEN) && this->unlocked) return;
+  // The balance, price, cost and top-up pages own the reader while someone is signed in.
+  if (this->state == APPLICATION_STATE_TOP_UP && this->unlocked) {
+    this->tickBilling();
+    return;
+  }
+  // So does a plugin screen.
+  if (this->state == APPLICATION_STATE_PLUGIN_SCREEN && this->unlocked) return;
   // A status screen left without a screen to return to: show what the state dictates.
   const bool reroute = this->rerouteRequested;
   this->rerouteRequested = false;

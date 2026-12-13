@@ -493,6 +493,7 @@ describe('desktop simulator against an isolated real API', () => {
     await desktop().text('Sitzung beenden');
     await desktop().snapshot('project-session');
     await desktop().click('Sitzung beenden');
+    await desktop().click('Maschine ist in Ordnung');
     await desktop().text('Work note *');
     await desktop().click('Weiter');
     await desktop().text('Bitte markierte Felder ausfüllen.');
@@ -588,7 +589,7 @@ describe('desktop simulator against an isolated real API', () => {
       try {
         await desktop().screen('supervision');
         expect(settled).toBe(false);
-        const requests = api().get(SupervisionService).listPendingForSupervisor(supervisor.id);
+        const requests = await api().get(SupervisionService).listPendingForSupervisor(supervisor.id);
         expect(requests).toHaveLength(1);
         expect(requests[0]).toMatchObject({ resourceId: resource.id, requesterUserId: requester.id });
         expect(await db.getRepository(ResourceUsage).countBy({ resourceId: resource.id })).toBe(0);
@@ -630,7 +631,7 @@ describe('desktop simulator against an isolated real API', () => {
             expect(outcome.response?.status).toBe(408);
           }
           await waitFor(
-            () => api().get(SupervisionService).listPendingForSupervisor(supervisor.id).length === 0,
+            async () => (await api().get(SupervisionService).listPendingForSupervisor(supervisor.id)).length === 0,
             `backend supervision cancellation after ${outcomeType}`,
           );
           if (outcomeType === 'http-abort') {

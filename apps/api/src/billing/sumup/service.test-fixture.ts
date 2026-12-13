@@ -54,6 +54,7 @@ export function registerSumUpServiceFixture() {
   const mockLedgerStore: any = {
     insertTransaction: jest.fn(),
     findTransactionByExternalReference: jest.fn(),
+    findTransactionRecord: jest.fn(),
     listPendingTransactions: jest.fn(),
     updateTransactionStatus: jest.fn(),
   };

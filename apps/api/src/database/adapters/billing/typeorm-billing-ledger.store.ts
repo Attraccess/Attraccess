@@ -12,7 +12,7 @@ import {
 import { BillingTransaction, BillingTransactionItem, ResourceUsage, User } from '@attraccess/database-entities';
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { EntityManager, IsNull, Repository } from 'typeorm';
+import { EntityManager, IsNull, Not, Repository } from 'typeorm';
 import { AUDIT_RECORDER, type AuditRecorder } from '../../../audit/recorder/audit-event';
 import {
   BillingAuditFactory,
@@ -327,11 +327,28 @@ export class TypeOrmBillingLedgerStore implements BillingLedgerStore {
     return rows.map(toTransactionRecord);
   }
 
+  async hasRunningUsageBill(userId: number): Promise<boolean> {
+    return this.transactions.existsBy({
+      userId,
+      status: BillingTransactionStatus.Pending,
+      // A pending top-up has no usage, so its end time is null as well.
+      resourceUsageId: Not(IsNull()),
+      resourceUsage: { endTime: IsNull() },
+    });
+  }
+
+  async findTransactionRecord(transactionId: number): Promise<BillingTransactionRecord | null> {
+    const row = await this.transactions.findOneBy({ id: transactionId });
+    return row ? toTransactionRecord(row) : null;
+  }
+
   async updateTransactionStatus(
     transactionId: number,
+    from: BillingTransactionStatus,
     status: BillingTransactionStatus,
-  ): Promise<BillingTransactionRecord> {
-    await this.transactions.update(transactionId, { status });
+  ): Promise<BillingTransactionRecord | null> {
+    const { affected } = await this.transactions.update({ id: transactionId, status: from }, { status });
+    if (!affected) return null;
     return toTransactionRecord(await this.transactions.findOneByOrFail({ id: transactionId }));
   }
 

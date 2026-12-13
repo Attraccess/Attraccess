@@ -105,7 +105,18 @@ export enum AttractapEventType {
   RESET_NFC_CARD = 'RESET_NFC_CARD',
   RESET_NFC_CARD_CANCEL = 'RESET_NFC_CARD_CANCEL',
   TRIGGER_FLOW_BUTTON = 'TRIGGER_FLOW_BUTTON',
+  /** Legacy top-up in minor units; the reader only hears about a refusal. Still used by readers without capabilities.billing. */
   BILLING_REQUEST_TOPUP = 'BILLING_REQUEST_TOPUP',
+  // Reader → server (capabilities.billing), each answered under the same type with its requestId. They are about the
+  // signed-in person only: a user id from the reader is never read.
+  /** The own balance: { balance, negative, topUpAvailable, runningSession }, or { error }. */
+  BILLING_GET_BALANCE = 'BILLING_GET_BALANCE',
+  /** The price table of a machine ({ resourceId }): { rows, factor?, omitted? }, or { error }. */
+  BILLING_GET_PRICES = 'BILLING_GET_PRICES',
+  /** Starts a top-up of { amount } whole major units: { topUpId, amount, terminal }, or { error }. */
+  BILLING_TOPUP_START = 'BILLING_TOPUP_START',
+  /** Server → reader: how the top-up the reader waits for ended: { topUpId, status: 'paid' | 'failed', amount, balance (paid only) }. */
+  BILLING_TOPUP_RESULT = 'BILLING_TOPUP_RESULT',
   PROJECTS_OF_USER = 'PROJECTS_OF_USER',
   RESOURCE_USAGE_FORM_REQUEST = 'RESOURCE_USAGE_FORM_REQUEST',
   RESOURCE_USAGE_FORM_GET_FIELDS = 'RESOURCE_USAGE_FORM_GET_FIELDS',
@@ -373,6 +384,8 @@ export interface AuthenticatedWebSocket extends Omit<WebSocket, 'send'> {
     documentation?: boolean;
     /** The reader can ask for and grant introductions and start mass introductions (capabilities.introductions). */
     introductions?: boolean;
+    /** The reader shows balance, prices and running cost and waits for payments (capabilities.billing). */
+    billing?: boolean;
     /** False for the BLE Bridge (capabilities.nfc): it gets no resource list. Undefined until READER_FIRMWARE_INFO. */
     nfc?: boolean;
     /**

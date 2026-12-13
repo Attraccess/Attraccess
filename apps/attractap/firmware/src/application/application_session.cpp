@@ -50,6 +50,8 @@ void Application::handleResourceListUpdate(
   this->logger.infof("Resource list updated: %d resources", resourceList.count);
 
   this->resourceList = resourceList;
+  // A list that was on its way while its person signed out must not leave their prices behind.
+  if (resourceList.authenticatedUsername != this->cardAuthenticationData.username) this->resourceList.forgetBilling();
 #ifdef HAS_LVGL_DISPLAY
   this->resourcePictures.onResourceList(resourceList);
 #endif
@@ -119,6 +121,11 @@ void Application::restartSessionTimeout() {
   this->resetPauseAccounting();
 }
 
+uint32_t Application::sessionDeadline(uint32_t now) const {
+  const uint32_t pause = this->actionInProgressCount > 0 ? now - this->pauseStartMs : 0;
+  return this->timeOfUnlockedMs + this->sessionTimeoutMs() + this->accumulatedPauseMs + pause;
+}
+
 #endif
 
 // Session coordination: resource/project selection, action buttons, pause timing
@@ -176,7 +183,7 @@ void Application::resetSessionOnDisconnect() {
   this->actionCompletionIsWarning = false;
   Display::formsScreen.resetForm();
   this->billingSummaryShown = false;
-  this->topUpPending = false;
+  this->resetBilling(true);
   this->formPageSubmitPending = false;
   this->rerouteRequested = false;
   this->resetPauseAccounting();
@@ -239,7 +246,8 @@ void Application::updateSelectedResourceDetails() {
       personalized ? resource.requiresSupervisor : legacy && this->cardAuthenticationData.requiresSupervisor,
       personalized && resource.canEndOtherSessions,
       personalized,
-      this->cardAuthenticationData.displayName});
+      this->cardAuthenticationData.displayName,
+      personalized ? this->resourceList.billingCurrency : std::string()});
     if (!this->waitingForResourceRefresh) Display::resourceDetailsScreen.keepActionErrorOnItsButton();
     return;
   }
@@ -481,27 +489,6 @@ void Application::endActionPause() {
   }
 }
 
-
-void Application::openTopUp(bool keepAmount) {
-  // A late balance error for a session that already ended has nobody to top up.
-  if (!this->unlocked || this->state == APPLICATION_STATE_TOP_UP) return;
-  if (!keepAmount) Display::topUpScreen.reset();
-  Display::topUpScreen.setCallbacks(
-      [this](uint32_t amountCents) {
-        if (this->state != APPLICATION_STATE_TOP_UP || !this->unlocked) return;
-        this->leaveTopUp();
-        this->api.requestBillingTopup(amountCents);
-        this->topUpPending = true;
-        this->showStatus(StatusScreen::info(FirmwareI18n::Message::TopUpStarted, FirmwareI18n::Message::PleaseContinueAtThePaymentTerminal));
-      },
-      [this]() { this->leaveTopUp(); });
-  this->state = APPLICATION_STATE_TOP_UP;
-  Display::transitionToScreen(&Display::topUpScreen);
-}
-
-void Application::leaveTopUp() {
-  if (this->state == APPLICATION_STATE_TOP_UP) this->showSignedInOrigin();
-}
 
 // Back from the form screen: to the details it was raised over, or to the list when the action
 // was started there (the selection is already cleared then).

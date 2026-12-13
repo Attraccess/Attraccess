@@ -187,6 +187,39 @@ void ReaderWorkflow::testPluginScreens()
     assert(onDetails() && dismissed(id, "back") && server.count("UI_ACTION") == taps + 1);
     std::cout << "PASS plugin taps, busy states, revisions and Back" << std::endl;
 
+    // --- Beside balance and prices (ATT-1570) ----------------------------------------------------------------------
+    billingCurrency = "EUR";
+    prices[0] = R"({"use":"1,00 EUR","min":"0,25 EUR"})";
+    openDetails("de");
+    // The price stands above the actions, the plugin's buttons below the reader's own.
+    const auto top = [&](const char *caption) { return areaOf(buttonOf(lv_screen_active(), caption)).y1; };
+    const auto price = areaOf(label(lv_screen_active(), "Preis"));
+    assert(price.y2 < top("Ressource verwenden") && top("Ressource verwenden") < top("Reservieren"));
+    display.capture(output, "plugin-25-details-with-price");
+    // Whoever opens the balance while the plugin still answers stays there: the late screen is sent back.
+    touchCentre(buttonOf(lv_screen_active(), "Reservieren"));
+    click("€");
+    const auto onBalance = [] { return lv_screen_active() == Display::balanceScreen.getScreen(); };
+    assert(onBalance());
+    server.push("UI_SCREEN_OPEN", payloadOf("suggestions-de", "scrBBBBBBBBBBBBBBBBBBB")); pump(300);
+    assert(onBalance() && dismissed("scrBBBBBBBBBBBBBBBBBBB", "replaced"));
+    const auto balanceRequest = requestIdOf("BILLING_GET_BALANCE");
+    back(); pump(300);
+    assert(onDetails());
+    // A balance that arrives over a plugin screen leaves it alone; it has no button of its own to the balance.
+    id = open("suggestions-de");
+    assert(!label(lv_screen_active(), "€"));
+    server.push("BILLING_GET_BALANCE", "{\"requestId\":" + std::to_string(balanceRequest) +
+                R"(,"balance":"24,50 EUR","negative":false,"currency":"EUR","topUpAvailable":false,"runningSession":false})"); pump(300);
+    assert(onPluginScreen());
+    // The countdown ends on the plugin screen too, and nothing of the account stays.
+    pump(30500);
+    assert(!onPluginScreen() && !State::getApiState().userAuthenticated && dismissed(id, "timeout") && !label(lv_screen_active(), "€"));
+    billingCurrency.clear();
+    prices[0].clear();
+    openDetails("de");
+    std::cout << "PASS plugin buttons and screens beside balance and prices" << std::endl;
+
     // --- Answers without a screen -----------------------------------------------------------------------------------
     touchCentre(buttonOf(lv_screen_active(), "Reservieren"));
     server.push("UI_SCREEN_CLOSE", closing(nullptr, "done"), 9); pump(300);

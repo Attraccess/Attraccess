@@ -8,6 +8,7 @@
 #include "../../shared/maintenanceText.hpp"
 #include "../../shared/wallClockText.hpp"
 #include "../../shared/sessionOccupancy.hpp"
+#include "../../shared/billingText.hpp"
 #include "../../shared/resourcePicture.hpp"
 
 namespace {
@@ -58,6 +59,8 @@ void ResourceListScreen::init() {
     }, LV_EVENT_SCREEN_LOAD_START, this);
     loginContainer = sessionHeader.create(screen, [this] {
         if (!busy && logoutCallback) logoutCallback();
+    }, {}, [this] {
+        if (!busy && balanceCallback) balanceCallback();
     });
     sessionHeader.setUser(displayName.empty() ? username : displayName);
     sessionsElsewhere.create(screen, [this] {
@@ -104,6 +107,8 @@ void ResourceListScreen::setAuthenticatedUser(const std::string &value, const st
 void ResourceListScreen::renderRows() {
     if (!screen) return;
     lv_obj_set_flag(loginContainer, LV_OBJ_FLAG_HIDDEN, username.empty());
+    // Balance and prices only with a list made for the signed-in person.
+    sessionHeader.setCurrency(!username.empty() && username == cachedResourceList.authenticatedUsername ? cachedResourceList.billingCurrency : "");
     showSessionsElsewhere();
     shownClockMinute = -2;
     updateClockHeader();
@@ -241,12 +246,29 @@ void ResourceListScreen::addResourceListItem(const API::ResourceBrief &resource,
     auto *actionLabel = text(primary, caption, &attractap_font_montserrat_latin1_20, DisplayTheme::onPrimary());
     lv_obj_set_style_text_align(actionLabel, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_center(actionLabel);
+    if (action == ResourceListAction::Start || action == ResourceListAction::Supervision || action == ResourceListAction::Takeover)
+        showPrice(primary, actionLabel, resource);
     showUsers();
     watchStop();
     if (action == ResourceListAction::None) {
         // This half explains availability; the adjacent details half remains usable.
         lv_obj_remove_flag(primary, LV_OBJ_FLAG_CLICKABLE);
     }
+}
+
+// What a start costs, under the button's caption: one line, or two beside the picture of the resource.
+void ResourceListScreen::showPrice(lv_obj_t *button, lv_obj_t *caption, const API::ResourceBrief &resource) {
+    constexpr int32_t PriceInset = 4;
+    if (!resource.price.known) return;
+    lv_obj_set_style_pad_hor(button, PriceInset, 0);
+    const lv_font_t *font = &attractap_font_montserrat_latin1_14;
+    lv_obj_update_layout(button);
+    auto *price = text(button, BillingText::shortPrice(resource.price, font, lv_obj_get_content_width(button), true), font, DisplayTheme::onPrimary());
+    lv_obj_set_style_text_align(price, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_update_layout(price);
+    const bool twoLines = lv_obj_get_height(price) >= 2 * lv_font_get_line_height(font);
+    lv_obj_align(caption, LV_ALIGN_CENTER, 0, twoLines ? -18 : -10);
+    lv_obj_align(price, LV_ALIGN_CENTER, 0, twoLines ? 12 : 14);
 }
 
 void ResourceListScreen::onClicked(lv_event_t *event) {

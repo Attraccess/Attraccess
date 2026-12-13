@@ -1,5 +1,6 @@
 #pragma once
 #include "state/manage.hpp"
+#include "state/billing.hpp"
 #include "refused_card_guard.hpp"
 #include "project_switch_row.hpp"
 #include "resource_pictures.hpp"
@@ -135,6 +136,8 @@ private:
 #ifdef HAS_LVGL_DISPLAY
 
     void restartSessionTimeout();
+    // When the signed-in person is signed out: 30 s after the last tap, not counting the pauses.
+    uint32_t sessionDeadline(uint32_t now) const;
     void resetPauseAccounting();
     void showSessionTimeoutPaused(bool paused);
     void resetSessionOnDisconnect();
@@ -175,10 +178,43 @@ private:
     bool dismissSignedOutStatus();
     // An error the server reported for `eventType`; only errors that belong to something on screen get UI.
     void handleReaderError(const std::string &eventType, const std::string &code);
+    // The server refused an action for want of balance.
+    void showInsufficientBalance(bool sumUpEnabled, bool returnToList = false);
     // Top-up is a routed screen over the origin; the form and project screens likewise.
     // `keepAmount`: a refused request comes back with the amount that was typed.
     void openTopUp(bool keepAmount = false);
     void leaveTopUp();
+    // Balance, prices, running cost and top-up, application_billing.cpp
+    BillingFlow billing;
+    void setupBillingCallbacks();
+    // Runs `handler` with an API answer on the LVGL task, unless the person changed meanwhile.
+    template <typename Result> void whileSignedIn(const Result &result, void (Application::*handler)(const Result &));
+    // The signed-in person's list came from a server that bills them.
+    bool billingAvailable() const;
+    bool canOpenBillingPage() const;
+    void showBillingPage(BillingFlow::Page page, IScreen *screen);
+    void openBalance();
+    void requestBalance();
+    void leaveBalance();
+    void handleBalance(const API::BalanceResult &result);
+    void openPrices();
+    void requestPrices();
+    void handlePrices(const API::PricesResult &result);
+    void openCost();
+    void refreshCostPage(bool force);
+    void openTopUpAmounts(bool afterRefusedStart);
+    void openTopUpKeypad();
+    void sendTopUp(uint32_t amount);
+    void showTopUpError(const FirmwareI18n::Text &text);
+    void handleTopUpStart(const API::TopUpStartResult &result);
+    void handleTopUpOutcome(const API::TopUpOutcome &outcome);
+    void showPaymentResult(StatusScreen::Config config);
+    void showPaymentStillOpen();
+    void endPaymentWait();
+    void tickBilling();
+    // Forgets everything about the person's money and drops answers still on their way. `signedOut`: also what the list
+    // and the details show of it.
+    void resetBilling(bool signedOut);
     void leaveForms();
     void openProjects();
     // Project switch of the card holder's running session (ATT-1421), application_project_switch.cpp.

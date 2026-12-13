@@ -98,6 +98,8 @@ add_executable(display-theme-host
     "${FIRMWARE_DIR}/src/display/screens/resourceDetails/resourceDetailsMaintenance.cpp"
     "${FIRMWARE_DIR}/src/display/screens/resourceDetails/resourceDetailsIntroductions.cpp"
     "${FIRMWARE_DIR}/src/display/screens/topUp/topUpScreen.cpp"
+    "${FIRMWARE_DIR}/src/display/screens/resourceDetails/resourceDetailsBilling.cpp"
+    "${FIRMWARE_DIR}/src/display/shared/billingText.cpp"
     "${FIRMWARE_DIR}/src/display/shared/buttonError.cpp"
     "${FIRMWARE_DIR}/src/display/shared/sessionsElsewhereNotice.cpp"
     "${FIRMWARE_DIR}/src/display/screens/sessionPage/sessionPage.cpp"

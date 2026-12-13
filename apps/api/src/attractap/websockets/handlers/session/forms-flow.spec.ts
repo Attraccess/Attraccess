@@ -16,6 +16,7 @@ import { ResourceFormsService } from '../../../../resources/forms/forms.service'
 import { AttractapFormsHandler } from '../forms/forms.handler';
 import { ReaderStartGate } from './reader-start-gate.service';
 import { CardSessionService } from '../ui/card-session.service';
+import { ReaderCostService } from '../billing/reader-cost.service';
 import { AttractapSessionHandler } from './session.handler';
 import { SessionEndMaintenanceRequests } from '../../../../resources/usage/sessions/session-end-maintenance-requests';
 import { MaintenanceRequestService } from '../../../../resources/maintenances/maintenance-request.service';
@@ -158,6 +159,7 @@ describe('ATT-545 attractap paged form session flow (server does not re-request 
         },
         { provide: CardSessionService, useValue: new CardSessionService() },
         { provide: ResourceMeteringService, useValue: {} },
+        { provide: ReaderCostService, useValue: {} },
         { provide: ResourceOperatingAttributionService, useValue: {} },
         SessionEndMaintenanceRequests,
         { provide: MaintenanceRequestService, useValue: { createRequest } },

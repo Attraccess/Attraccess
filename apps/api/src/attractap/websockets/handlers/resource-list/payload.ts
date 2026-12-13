@@ -8,8 +8,10 @@ import {
 import { formatUserDisplayName } from '@attraccess/shared';
 import { AttractapEvent, AttractapEventType, AuthenticatedWebSocket } from '../../websocket.types';
 import { getSessionCapacity } from '../../../../resources/usage/sessions/active-usage';
+import { isBillingLicensed } from '../../../../billing/billing-license';
 import { isMaintenanceLicensed } from '../../../../resources/maintenances/maintenance-license';
 import { deriveResourceStatus } from '../../../../resources/status/resource-status';
+import { readerListPrice } from '../billing/reader-prices.service';
 import { resourceImageVersion } from '../../../reader-images/resource-reader-images.service';
 import { hasReaderDocumentation } from '../documentation/documentation.handler';
 import { listedMaintenance, listedManagement, type ReaderClock } from '../maintenance/reader-maintenance';
@@ -37,6 +39,7 @@ export interface ResourceListServiceResourceListPayloadContext {
   maintenanceRequestService: ResourceListService['maintenanceRequestService'];
   readerLanguage: ResourceListService['readerLanguage'];
   readerIntroductions: ResourceListService['readerIntroductions'];
+  prices: ResourceListService['prices'];
   logger: ResourceListService['logger'];
 }
 type ReaderSession = ReturnType<typeof toReaderSession> & { canManage?: boolean };
@@ -78,6 +81,16 @@ async function projectSwitchOffer(
   };
 }
 
+/** The prices of the listed machines, or null when billing is not licensed. */
+async function loadBilling(
+  context: Pick<ResourceListServiceResourceListPayloadContext, 'licenseService' | 'prices'>,
+  resources: { id: number; type: ResourceType }[],
+) {
+  if (!(await isBillingLicensed(context.licenseService))) return null;
+  const [currency, prices] = await Promise.all([context.prices.currency(), context.prices.pricesOf(resources)]);
+  return { currency, prices };
+}
+
 /** Room for the event around the list within one frame of the reader's connection. */
 const MAX_LIST_BYTES = MAX_MESSAGE_BYTES - 1024;
 
@@ -109,6 +122,7 @@ interface ReaderOffers {
   documentation: boolean;
   introductions: boolean;
   maintenance: boolean;
+  billing: boolean;
   sessionOverview: boolean;
 }
 
@@ -118,6 +132,7 @@ function readerOffers({ state }: AuthenticatedWebSocket): ReaderOffers {
     documentation: state.documentation === true,
     introductions: state.introductions === true,
     maintenance: state.maintenance === true,
+    billing: state.billing === true,
     sessionOverview: state.sessionOverview === true,
   };
 }
@@ -309,6 +324,7 @@ export async function sendResourceListToSockets(
   >();
   // Asked once per list, and only when somebody is signed in. A changed license reaches readers with their next list.
   let maintenanceLicense: Promise<boolean> | undefined;
+  let billing: ReturnType<typeof loadBilling> | undefined;
   const forUser = async (userId: number, offers: ReaderOffers) => {
     const showsOverview = offers.sessionOverview;
     const user = await context.usersService.findOne({ id: userId });
@@ -320,11 +336,12 @@ export async function sendResourceListToSockets(
       permissions,
     );
     const maintenanceLicensed = await (maintenanceLicense ??= isMaintenanceLicensed(context.licenseService));
+    const billed = offers.billing ? await (billing ??= loadBilling(context, resources)) : null;
     const viewer = { id: userId, effectivePermissions: permissions };
-    // Like the web: only who may see the machine may report a problem with it, manage its maintenance, read about it
-    // or ask for it.
+    // Like the web: only who may see the machine may report a problem with it, manage its maintenance, read about it,
+    // ask for it or read its price.
     const visibleIds =
-      maintenanceLicensed || offers.maintenance || offers.documentation || offers.introductions
+      maintenanceLicensed || offers.maintenance || offers.documentation || offers.introductions || billed
         ? new Set(await context.listVisibility.filterVisible(viewer, resourceIds))
         : new Set<number>();
     const managedVisibleIds =
@@ -358,8 +375,10 @@ export async function sendResourceListToSockets(
         // maintenance anyway.
         const visible = visibleIds.has(resource.id);
         const canRequestMaintenance = maintenanceLicensed && visible && !canManageMaintenance;
+        const prices = visible ? billed?.prices.get(resource.id) : undefined;
         return {
           ...base,
+          ...(prices ? { price: readerListPrice(prices, billed.currency, user.billingFactor) } : {}),
           ...(offers.projectSwitch && own && resource.type === ResourceType.Machine
             ? await projectSwitchOffer(context, userId, own)
             : {}),
@@ -403,6 +422,8 @@ export async function sendResourceListToSockets(
       ...resourceListPayload,
       authenticatedUsername: user.username,
       authenticatedDisplayName: formatUserDisplayName(user),
+      // Tells the reader that it may ask for balance, prices, cost and top-ups.
+      ...(billed ? { billing: { currency: billed.currency.currency } } : {}),
       ...(showsOverview
         ? { sessionsElsewhere: await elsewhere.payloadFor(user, permissions, maintenanceLicensed) }
         : {}),

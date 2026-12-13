@@ -28,6 +28,7 @@ public:
     // The notice line of the card holder's sessions on other machines was tapped.
     void setSessionsElsewhereCallback(std::function<void()> callback) { sessionsElsewhereCallback = std::move(callback); }
     void setLogoutCallback(std::function<void()> callback) { logoutCallback = std::move(callback); }
+    void setBalanceCallback(std::function<void()> callback) { balanceCallback = std::move(callback); }
     void setSessionTimeoutTime(uint32_t deadline) { sessionHeader.setDeadline(deadline); }
     void setSessionTimeoutPaused(bool paused) { sessionHeader.setPaused(paused); }
     void extendSessionTimeoutBy(uint32_t delta) { sessionHeader.extend(delta); }
@@ -59,7 +60,8 @@ private:
     bool busy = false;
     std::function<void(const API::ResourceBrief &)> selectionCallback;
     std::function<void(const API::ResourceBrief &, ResourceListAction)> actionCallback;
-    std::function<void()> logoutCallback, sessionsElsewhereCallback;
+    std::function<void()> logoutCallback, balanceCallback, sessionsElsewhereCallback;
+    void showPrice(lv_obj_t *button, lv_obj_t *caption, const API::ResourceBrief &resource);
     // Plugin status line per row (resourceList.row.status); the description label stays underneath.
     struct RowStatus { uint32_t id = 0; lv_obj_t *details = nullptr, *description = nullptr, *plugin = nullptr; bool core = true; uint32_t stamp = 0; };
     RowStatus rowStatus[API::MAX_RESOURCES];

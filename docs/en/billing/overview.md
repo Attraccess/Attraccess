@@ -29,6 +29,8 @@ You can configure both models on the same resource. In that case, the user is ch
 
 Attraccess supports **SumUp** as a payment provider. When SumUp is configured, users can purchase credits through the application.
 
+If a SumUp payment terminal is set up, users can also [top up at an Attractap reader](attractap/using-the-reader.md#top-up-your-balance). Attraccess picks the terminal automatically; it applies to all readers.
+
 > [!NOTE]
 > SumUp sends its payment callbacks to the **Public Internet URL** under [Settings → Application Settings](settings/overview.md#application-settings); SumUp gets a callback address only when that URL starts with `https://`.
 

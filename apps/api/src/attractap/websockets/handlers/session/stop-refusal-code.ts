@@ -53,3 +53,9 @@ export function stopRefusal(error: unknown): StopRefusal {
   }
   return { code: StopRefusalCode.STOP_FAILED, resendRow: false };
 }
+
+/** Why a session could not be extended: the refusal code (SESSION_EXTENSION_EXCEEDS_MAXIMUM, ...) lets the reader say why. */
+export function extensionRefusal(error: Error & { getResponse?: () => unknown }): string {
+  const code = (error?.getResponse?.() as { code?: string } | undefined)?.code ?? stopRefusal(error).code;
+  return code === StopRefusalCode.STOP_FAILED ? error.message : code;
+}

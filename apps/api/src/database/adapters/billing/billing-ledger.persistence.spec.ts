@@ -181,12 +181,55 @@ describe('TypeOrmBillingLedgerStore on real PostgreSQL', () => {
       });
       expect(await balanceOf(user.id)).toBe(0);
 
-      await main.ledger.updateTransactionStatus(pending.id, BillingTransactionStatus.Completed);
+      const { Pending, Completed, Failed } = BillingTransactionStatus;
+      expect(await main.ledger.updateTransactionStatus(pending.id, Pending, Completed)).toMatchObject({
+        status: Completed,
+      });
       expect(await balanceOf(user.id)).toBe(500);
-      await main.ledger.updateTransactionStatus(pending.id, BillingTransactionStatus.Completed);
+      expect(await main.ledger.updateTransactionStatus(pending.id, Pending, Failed)).toBeNull();
+      expect(await main.ledger.findTransactionRecord(pending.id)).toMatchObject({ status: Completed });
       expect(await balanceOf(user.id)).toBe(500);
-      await main.ledger.updateTransactionStatus(pending.id, BillingTransactionStatus.Failed);
+      await main.ledger.updateTransactionStatus(pending.id, Completed, Failed);
       expect(await balanceOf(user.id)).toBe(0);
+    });
+
+    it('credits a top-up once when a webhook and a poll report the payment together', async () => {
+      const { user } = await db.seed(db.primary, 'top-up-race');
+      const { Pending, Completed } = BillingTransactionStatus;
+      const pending = await main.ledger.insertTransaction({
+        userId: user.id,
+        amount: 2000,
+        status: Pending,
+        externalReference: 'sumup_topup_transaction:race',
+      });
+
+      const results = await Promise.all(
+        Array.from({ length: 5 }, () => main.ledger.updateTransactionStatus(pending.id, Pending, Completed)),
+      );
+
+      expect(results.filter(Boolean)).toHaveLength(1);
+      expect(await balanceOf(user.id)).toBe(2000);
+    });
+
+    it('takes only the bill of a session that still runs for a running one, not a top-up that is not paid yet', async () => {
+      const { user, resource } = await db.seed(db.primary, 'running-bill');
+      const { Pending } = BillingTransactionStatus;
+      await main.ledger.insertTransaction({
+        userId: user.id,
+        amount: 2000,
+        status: Pending,
+        externalReference: 'sumup_topup_transaction:open',
+      });
+      const ended = await db.seedUsage(db.primary, user.id, resource.id);
+      await main.ledger.insertTransaction({ userId: user.id, amount: 0, status: Pending, resourceUsageId: ended.id });
+      expect(await main.ledger.hasRunningUsageBill(user.id)).toBe(false);
+
+      const running = await db.seedUsage(db.primary, user.id, resource.id, {
+        endTime: null,
+        lifecyclePending: true,
+      });
+      await main.ledger.insertTransaction({ userId: user.id, amount: 0, status: Pending, resourceUsageId: running.id });
+      expect(await main.ledger.hasRunningUsageBill(user.id)).toBe(true);
     });
 
     it('reports an absent user as null', async () => {
