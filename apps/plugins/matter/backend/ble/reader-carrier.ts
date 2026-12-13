@@ -4,7 +4,9 @@ import { CarrierFailure, carrierReasonOf, type GattCarrier } from './carrier';
 
 /**
  * A carrier over the plugin BLE transport: one Attractap reader or BLE Bridge session. The session is opened before
- * the carrier is built (the connect), so `connect` only subscribes to C2. Writes go to C1 with response, reads to C3.
+ * the carrier is built (the connect), so `connect` only reports the MTU. Writes go to C1 with response, reads to C3.
+ * C2 is subscribed right after the first write, the BTP handshake request: a device built on the Matter SDK ignores a
+ * subscription that comes before it, then waits in vain for one and hangs up after 15 seconds.
  * The first failure or session end loses the carrier with its cause; the owner closes and deletes the endpoint.
  */
 export class ReaderGattCarrier implements GattCarrier {
@@ -12,6 +14,7 @@ export class ReaderGattCarrier implements GattCarrier {
   #indication: ((segment: Uint8Array) => void) | undefined;
   #stream: PluginBleNotificationStream | undefined;
   #lostReason: CarrierReason | undefined;
+  #subscribed = false;
   #ended = false;
 
   constructor(private readonly session: PluginBleSession) {
@@ -23,14 +26,8 @@ export class ReaderGattCarrier implements GattCarrier {
     });
   }
 
-  async connect(signal?: AbortSignal): Promise<{ mtu: number }> {
+  async connect(): Promise<{ mtu: number }> {
     if (this.#lostReason) throw new CarrierFailure(this.#lostReason);
-    try {
-      this.#stream = await this.session.subscribe('c2', signal ? { signal } : undefined);
-    } catch (error) {
-      throw this.fail(error);
-    }
-    void this.consume(this.#stream);
     return { mtu: this.session.mtu };
   }
 
@@ -39,6 +36,11 @@ export class ReaderGattCarrier implements GattCarrier {
     try {
       // BTP C1 is a write with response: the device acknowledges each fragment at the ATT level.
       await this.session.write('c1', segment);
+      if (!this.#subscribed) {
+        this.#subscribed = true;
+        this.#stream = await this.session.subscribe('c2');
+        void this.consume(this.#stream);
+      }
     } catch (error) {
       throw this.fail(error);
     }

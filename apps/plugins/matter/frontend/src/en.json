@@ -217,15 +217,8 @@
       "bluetoothNext": "Enter the code again to continue over Bluetooth."
     },
     "camera": {
-      "label": "Camera preview",
-      "insecure": {
-        "title": "The camera cannot be used here",
-        "text": "Upload a photo of the QR code or type the code instead."
-      },
-      "denied": {
-        "title": "The camera is blocked",
-        "text": "Allow the camera for this site, or upload a photo or type the code."
-      }
+      "wrong": "Not a Matter setup code",
+      "fallback": "Upload a photo of the QR code or type the code instead."
     },
     "image": {
       "label": "Photo of the QR code",

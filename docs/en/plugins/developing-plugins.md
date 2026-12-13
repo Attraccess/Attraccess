@@ -1950,6 +1950,7 @@ plugins look and behave like core instead of carrying their own copies:
 | `HelpPopover`                                           | A "?" button that opens optional detail; keep the essential help visible beside it |
 | `LabeledSwitch`, `PasswordInput`                        | Switch with label, password field with show/hide                                   |
 | `EmptyState`, `TableDataLoadingIndicator`, `PageHeader` | Empty lists, centred loading indicator, page title with actions                    |
+| `QrScanner`, `QrScannerModal`                           | Scanning a QR code with the camera, in the page or in a dialog                     |
 | `DateTimeDisplay`, `useDateTimeFormatter`               | Dates and times that follow the user's date/time preferences                       |
 | `ModuleNotLicensed`                                     | A page or section whose license module is missing: what it lacks and what to do    |
 
@@ -1966,6 +1967,24 @@ that holds the name (`<span><span data-title-text>{name}</span><Chip/></span>`):
 the bar then shortens only the name and keeps the chip visible. Keep sidebar labels
 short, too: on phones the **More** menu shows them under a tile in at most two
 lines.
+
+Scan QR codes with `QrScannerModal` (or `QrScanner` inside a page). It shows the
+camera, lets the user choose one and outlines every code it sees. `findProblem`
+returns null for a code you can use (green outline, then `onScan`), or a few words
+why not (red outline with that text; scanning goes on). Attraccess 2.0.0 to 2.0.2
+do not have the scanner: require a later release, or check `typeof QrScanner` and
+offer another way there.
+
+```tsx
+<QrScannerModal
+  isOpen={isOpen}
+  onOpenChange={setOpen}
+  title={t('scan.title')}
+  findProblem={(text) => (isSetupCode(text) ? null : t('scan.wrongCode'))}
+  fallbackHint={t('scan.typeInstead')}
+  onScan={(text) => setCode(text)}
+/>
+```
 
 Use `StatusDialog` for short notices and confirmations. Only `error` renders a
 red (danger) action button; every other status renders a primary one. Escape
@@ -2115,7 +2134,7 @@ The `StandardModal` and `StandardDrawer` exports of
 components above; import them from `@attraccess/plugins-frontend-ui` instead.
 
 Every Attraccess 2.0 host and `@attraccess/plugins-frontend-ui` 2.0 contain these
-components, so the `2.0.0-0` minimum an SDK 2.0 plugin declares anyway is enough.
+components unless noted otherwise above, so the `2.0.0-0` minimum an SDK 2.0 plugin declares anyway is enough.
 Components added in a later release need that release: raise `attraccess.host`,
 `attraccessVersion.min` and the peer dependency range accordingly.
 

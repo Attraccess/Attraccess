@@ -127,6 +127,19 @@ describe('describeNode', () => {
     expect(described.endpoints.map((entry) => entry.parentEndpointId)).toEqual([null, 0, 3]);
   });
 
+  it('finds the direct parent below an aggregator, which lists every descendant', () => {
+    const parts = (number: number, partsList: number[]) => endpoint(number, { descriptor: { partsList } });
+    const described = describeNode({
+      nodeId: '1',
+      reachable: true,
+      endpoints: [parts(0, [1, 3, 4, 5]), parts(1, [3, 4, 5]), parts(3, [4]), parts(4, []), parts(5, [])],
+      attestation: { status: 'unknown', checkedAt: null },
+      administrators: [],
+      observedAt: null,
+    });
+    expect(described.endpoints.map((entry) => entry.parentEndpointId)).toEqual([null, 0, 1, 3, 1]);
+  });
+
   it('survives a node whose basic information was never cached', () => {
     const empty = describeNode({
       nodeId: '1',

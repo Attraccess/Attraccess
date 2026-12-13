@@ -9,7 +9,7 @@ import { ProfileControls } from './controls/ProfileControls';
 import type { TestControlsAccess } from './EndpointTreeProps';
 
 const SUPPORT_COLOR = { supported: 'success', partial: 'warning', unsupported: 'danger' } as const;
-/** The warning hint of the manifest, as the flow node shows it too: physical security warns, non-safety informs. */
+/** The warning hint of the manifest: physical security warns, non-safety informs. */
 const WARNING_STATUS: Record<ProfileWarning, 'warning' | 'default'> = {
   physicalSecurity: 'warning',
   nonSafety: 'default',

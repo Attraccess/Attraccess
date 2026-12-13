@@ -7,11 +7,12 @@ import type { CarrierReason } from '@attraccess/matter-contract';
  * acknowledgements and windowing happen once, in matter.js's `BtpSessionHandler` (see `BtpChannel`).
  */
 export interface GattCarrier {
-  /** Connects, discovers service FFF6 and subscribes to C2. Resolves with the negotiated ATT MTU (23..517). */
+  /** Connects and discovers service FFF6. Resolves with the negotiated ATT MTU (23..517). */
   connect(signal?: AbortSignal): Promise<{ mtu: number }>;
   /**
    * Writes one BTP segment to C1 with response. Calls are carried out in call order; the promise settles when the
-   * carrier answered. Callers that keep the BTP window full do not await it before the next write.
+   * carrier answered. Callers that keep the BTP window full do not await it before the next write. The carrier
+   * subscribes to C2 right after the first write (the BTP handshake request), the order Matter requires of a central.
    */
   write(segment: Uint8Array): Promise<void>;
   /** Reads C3 (additional commissioning data). */

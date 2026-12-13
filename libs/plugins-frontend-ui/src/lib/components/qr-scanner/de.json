@@ -1,0 +1,31 @@
+{
+  "preview": "Kameravorschau",
+  "starting": "Kamera wird gestartet",
+  "hint": "Halte einen QR-Code vor die Kamera. Wird er nicht erkannt, halte ihn näher heran.",
+  "found": "QR-Code gefunden",
+  "camera": "Kamera",
+  "cameraNumber": "Kamera {{number}}",
+  "retry": "Erneut versuchen",
+  "problem": {
+    "insecure": {
+      "title": "Die Kamera kann hier nicht genutzt werden",
+      "text": "Browser erlauben die Kamera nur über HTTPS."
+    },
+    "denied": {
+      "title": "Kamerazugriff verweigert",
+      "text": "Erlaube den Kamerazugriff für diese Seite in den Browser-Einstellungen."
+    },
+    "missing": {
+      "title": "Keine Kamera gefunden",
+      "text": "Schließe eine Kamera an dieses Gerät an."
+    },
+    "busy": {
+      "title": "Kamera nicht verfügbar",
+      "text": "Die Kamera konnte nicht gestartet werden. Vielleicht nutzt sie gerade eine andere App."
+    },
+    "decoder": {
+      "title": "Der Scanner konnte nicht geladen werden",
+      "text": "Prüfe die Verbindung zu Attraccess."
+    }
+  }
+}

@@ -46,9 +46,6 @@ describe('QR decoding', () => {
       inverted.data[at] = inverted.data[at + 1] = inverted.data[at + 2] = 255 - inverted.data[at];
     }
     await expect(decodeQrFromPixels(inverted)).resolves.toBe(QR_PAYLOAD);
-    // Camera frames are tried the normal way only, which is cheaper: an inverted code is not found there.
-    await expect(decodeQrFromPixels(qrPixels(QR_PAYLOAD), 'normal')).resolves.toBe(QR_PAYLOAD);
-    await expect(decodeQrFromPixels(inverted, 'normal')).resolves.toBeNull();
   });
 
   it('finds nothing in a blank picture and keeps only the payload of a longer text', async () => {

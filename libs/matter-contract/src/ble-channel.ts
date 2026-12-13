@@ -72,7 +72,10 @@ const requestIdSchema = z
 
 /** GATT requests the sidecar sends the carrier. Exactly the operations Matter commissioning needs. */
 export const gattRequestSchema = z.discriminatedUnion('op', [
-  /** Connect, discover service FFF6 and subscribe to C2 indications. Answered with `connected`. */
+  /**
+   * Connect and discover service FFF6. Answered with `connected`. C2 indications are subscribed right after the first
+   * write (the BTP handshake request), as a device ignores an earlier subscription.
+   */
   z.strictObject({ op: z.literal('connect') }),
   /** Write one BTP segment to C1, with response. */
   z.strictObject({ op: z.literal('write'), value: btpSegmentSchema }),
@@ -87,7 +90,7 @@ export type GattRequest = z.infer<typeof gattRequestSchema>;
 export const bleClientMessageSchema = z.discriminatedUnion('type', [
   /** The first message: carry the GATT traffic of this Bluetooth commissioning session. */
   z.strictObject({ type: z.literal('attach'), wireVersion: z.literal(WIRE_VERSION), sessionId: uuidSchema }),
-  /** The answer to a `connect`: the link is up and C2 indications flow. `mtu` is the negotiated ATT MTU. */
+  /** The answer to a `connect`: the link is up. `mtu` is the negotiated ATT MTU. */
   z.strictObject({ type: z.literal('connected'), id: requestIdSchema, mtu: z.int().min(23).max(517) }),
   /** The answer to a `write` or `disconnect` (no value) or a `read` (the C3 value). */
   z.strictObject({ type: z.literal('done'), id: requestIdSchema, value: base64(MAX_C3_BYTES).optional() }),

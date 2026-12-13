@@ -44,6 +44,7 @@
     "typeBridgeCode": "Enter the code the bridge's setup page shows on its Server tab right now.",
     "scan": "Scan",
     "scanTitle": "Scan the QR code on the reader",
+    "scanWrong": "Not a reader code",
     "find": "Continue",
     "approve": "Approve",
     "paired": "Reader paired",

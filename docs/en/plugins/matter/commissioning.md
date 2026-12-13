@@ -27,7 +27,7 @@ Commissioning adds the device to Attraccess's Matter **fabric**, so one has to e
 
 The code step offers three ways in. All of them lead to the same request:
 
-- **Scan.** The browser decodes the QR code, and commissioning starts as soon as the code checks out. Browsers allow the camera only in a secure context, that is over HTTPS or on `localhost`. Elsewhere the page says the camera cannot be used here; upload a photo or type the code instead.
+- **Scan.** Hold the QR code in front of the camera. A setup code gets a green outline and commissioning starts; any other code gets a red one that says so. With several cameras, choose one below the picture. The browser decodes the picture itself. Browsers allow the camera only in a secure context, that is over HTTPS or on `localhost`. Elsewhere the page says the camera cannot be used here; upload a photo or type the code instead.
 - **Upload a photo.** Pick a photo of the QR code (up to 20 MB). It is decoded in your browser, never uploaded, and starts like a scan.
 - **Type.** Paste the QR payload (`MT:…`) or type the manual code: 11 or 21 digits. Spaces and hyphens are ignored. **Add device** (or Enter) starts.
 

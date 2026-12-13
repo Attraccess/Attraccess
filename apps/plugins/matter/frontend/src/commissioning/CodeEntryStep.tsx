@@ -1,8 +1,7 @@
-import { Button, StatusAlert } from '@attraccess/plugins-frontend-ui';
+import { Button, QrScanner, StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { Description, FieldError, Input, Label, TextField } from '@heroui/react';
 import { useState } from 'react';
 import { useMatterTranslations } from '../i18n';
-import { CameraScanner } from './CameraScanner';
 import { ImageUpload } from './ImageUpload';
 import { setupCodeFromScan } from './qrDecode';
 import { parseSetupCode } from './setupCode';
@@ -10,6 +9,9 @@ import { StepHeading } from './StepHeading';
 
 const SOURCES = ['camera', 'image', 'type'] as const;
 type Source = (typeof SOURCES)[number];
+
+/** The scanner comes from the host, and Attraccess 2.0.0 to 2.0.2 do not have it: there a photo or typing must do. */
+const isOffered = (source: Source) => source !== 'camera' || typeof QrScanner === 'function';
 
 /**
  * Step 1: the setup code from the camera, a picture or the keyboard. Every source ends in the same field, so every form
@@ -70,7 +72,7 @@ export function CodeEntryStep({
         </StatusAlert>
       )}
       <div className="mt:flex mt:flex-wrap mt:gap-2" role="group" aria-label={t('commissioning.code.sources')}>
-        {SOURCES.map((entry) => (
+        {SOURCES.filter(isOffered).map((entry) => (
           <Button
             key={entry}
             size="sm"
@@ -83,7 +85,13 @@ export function CodeEntryStep({
           </Button>
         ))}
       </div>
-      {source === 'camera' && <CameraScanner onScan={received} />}
+      {source === 'camera' && (
+        <QrScanner
+          onScan={received}
+          findProblem={(text) => (parseSetupCode(setupCodeFromScan(text)).ok ? null : t('commissioning.camera.wrong'))}
+          fallbackHint={t('commissioning.camera.fallback')}
+        />
+      )}
       {source === 'image' && <ImageUpload onScan={received} />}
       <TextField
         value={value}
