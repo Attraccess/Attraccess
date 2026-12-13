@@ -91,7 +91,10 @@ for (const [submodulePath, { url }] of each) {
       const modules =
         submodulePath === CESENTRY.path ? gitmodules(undefined, bad) : gitmodules(undefined, undefined, { url: bad });
       const problems = checkPrivateSubmodule(repository(t, { modules }).cwd);
-      assert.match(problems.join('\n'), new RegExp(`${submodulePath} exactly url = ${url.replace(/[.]/g, '\\.')}`));
+      assert.match(
+        problems.join('\n'),
+        new RegExp(`${submodulePath} exactly url = ${url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`),
+      );
     }
   });
 }
