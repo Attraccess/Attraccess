@@ -118,7 +118,9 @@ describe('AttractapAuthHandler', () => {
         expect(zones.resolve).toHaveBeenCalledWith(42, [5], 3);
         expect(zones.serverTimeFor).toHaveBeenCalledWith(42);
         expect(authenticated()).toEqual([
-          expect.objectContaining({ payload: expect.objectContaining({ serverTime }) }),
+          expect.objectContaining({
+            payload: expect.objectContaining({ serverTime, capabilities: { maintenance: true } }),
+          }),
         ]);
         // The sign-in lookup is the only one.
         expect(mockAttractapService.findReaderById).toHaveBeenCalledTimes(1);

@@ -50,6 +50,11 @@ public:
     // A failure of an action that has no button here (the extension) must not appear on the last button used.
     void forgetLastAction() { this->lastActionType = BUTTON_CLICK_TYPE_BACK; this->dropActionError(); }
 
+    // "Manage" beside the resource name; `count` is its amber number (0: none).
+    void setManageButton(bool shown, uint32_t count);
+    // The faults of the resource, one by one. Until they are here the card shows the reason from the list.
+    void setFaults(uint32_t resourceId, std::vector<API::ResourceFault> faults);
+
     // UI helpers for async actions
     void showActionProgress(const FirmwareI18n::Text &text);
     void hideActionProgress();
@@ -87,6 +92,24 @@ private:
     lv_obj_t *uiSlotBody = nullptr;
     lv_obj_t *uiSlotSession = nullptr;
     void createResourceHeader();
+    lv_obj_t *createNameRow(lv_obj_t *parent); // resourceDetailsManage.cpp
+    void createManageButton(lv_obj_t *row);
+    void applyManageButton();
+    lv_obj_t *manageButton = nullptr;
+    lv_obj_t *manageCountBadge = nullptr;
+    bool manageShown = false;
+    uint32_t manageCount = 0;
+    void createStatusCards(); // resourceDetailsCards.cpp
+    void updateStatusCards();
+    void tickStatusCards();
+    void createFaultCard(const std::string &text, bool titled, uint32_t faultId);
+    bool showsMaintenanceCard() const;
+    bool showsFaultCards() const;
+    lv_obj_t *statusCards = nullptr;
+    std::string statusCardsShown;
+    uint32_t statusCardsCheckedAt = 0;
+    uint32_t faultsResourceId = 0;
+    std::vector<API::ResourceFault> faults;
     void createSessionDetails();
     void createSessionControls();
     void createDoorControls();

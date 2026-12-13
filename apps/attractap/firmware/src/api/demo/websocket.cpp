@@ -37,6 +37,7 @@ void DemoWebsocket::loop()
     if (!_initDone)
     {
         _initDone = true;
+        seedDemoReports();
         // The demo reader is "paired" with the local mock: it is signed in as soon as callbacks exist.
         respondAuthenticated();
     }
@@ -160,6 +161,9 @@ void DemoWebsocket::processOutbound(const char *data, size_t len)
         return;
     }
 
+    if (handleMaintenance(type, doc["data"]["payload"]))
+        return;
+
     if (strcmp(type, "RESOURCE_USAGE_FORM_GET_FIELDS") == 0)
     {
         respondFormFields(doc["data"]["payload"]["resourceId"] | 0u,
@@ -182,6 +186,8 @@ void DemoWebsocket::processOutbound(const char *data, size_t len)
         strcmp(type, "TRIGGER_FLOW_BUTTON") == 0 ||
         strcmp(type, "CREATE_MAINTENANCE_REQUEST") == 0)
     {
+        if (strcmp(type, "CREATE_MAINTENANCE_REQUEST") == 0)
+            fileDemoReport(doc["data"]["payload"]["resourceId"] | 0u, doc["data"]["payload"]["reason"] | "");
         respondActionSuccess(type);
         return;
     }
@@ -206,7 +212,7 @@ void DemoWebsocket::processOutbound(const char *data, size_t len)
 
 void DemoWebsocket::respondAuthenticated()
 {
-    StaticJsonDocument<256> doc;
+    JsonDocument doc;
     doc["event"] = "EVENT";
     doc["data"]["type"] = "READER_AUTHENTICATED";
     doc["data"]["payload"]["name"] = DemoLocalization::readerName(true);
@@ -217,10 +223,11 @@ void DemoWebsocket::respondAuthenticated()
     doc["data"]["payload"]["serverTime"]["epochMs"] = static_cast<int64_t>(now) * 1000;
     doc["data"]["payload"]["serverTime"]["utcOffsetMinutes"] = DemoClock::utcOffsetMinutes(now);
 
-    char buf[256];
-    size_t n = serializeJson(doc, buf, sizeof(buf));
-    if (n > 0)
-        enqueue(std::string(buf, n));
+    doc["data"]["payload"]["capabilities"]["maintenance"] = true;
+
+    std::string out;
+    serializeJson(doc, out);
+    enqueue(out);
 
     // These responses are queued before the API applies the authentication locale.
     respondResourceList(0, "en");
@@ -275,7 +282,6 @@ void DemoWebsocket::respondResourceList(uint32_t requestId, const char *language
             obj["requiresSupervisor"] = false;
         }
         obj["isHealthy"] = true;
-        obj["isUnderMaintenance"] = false;
         obj["separateUnlockAndUnlatch"] = false;
         // Takeover stays disabled: another user's session blocks non-managers,
         // while admins (canManageResource) can still force-stop it.
@@ -294,9 +300,10 @@ void DemoWebsocket::respondResourceList(uint32_t requestId, const char *language
                 own = &session;
         obj["maxParallelSessions"] = limit;
         obj["activeSessionCount"] = sessions.size();
-        // The server's one status rule; the demo is never in maintenance and always healthy.
+        // The server's one status rule; the demo is always healthy. A maintenance overrides it below.
         obj["status"] = sessions.empty() ? "free" : "in_use";
         obj["canStart"] = sessions.size() < limit && own == nullptr;
+        addMaintenance(obj, r.id);
         // The card holder's own session wins; otherwise the newest one (limit 1: the only one).
         const DemoSession *shown = own ? own : (sessions.empty() ? nullptr : &sessions.back());
         if (shown)

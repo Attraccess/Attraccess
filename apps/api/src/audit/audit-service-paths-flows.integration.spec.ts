@@ -91,13 +91,13 @@ describe('audit recorded through flows, MQTT and the plugin context', () => {
             (state) => state.resourceId === report.resourceId && state.identifier === report.identifier,
           );
           if (existing) {
-            const previousStatus = existing.status;
+            const { status: previousStatus, reason: previousReason } = existing;
             Object.assign(existing, report);
-            return { record: existing, previousStatus };
+            return { record: existing, previousStatus, previousReason };
           }
           const record = { id: states.length + 1, ...report };
           states.push(record);
-          return { record, previousStatus: null };
+          return { record, previousStatus: null, previousReason: null };
         },
       } as never,
       new EventEmitter2(),

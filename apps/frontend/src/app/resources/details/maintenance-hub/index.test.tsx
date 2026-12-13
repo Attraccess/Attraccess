@@ -20,6 +20,9 @@ const state = vi.hoisted(() => ({
     onClose: () => void;
   },
   create: vi.fn(),
+  refetch: vi.fn(),
+  unavailable: '' as '' | 'loading' | 'failed' | 'retrying',
+  historyOnly: false,
   queries: [] as Record<string, unknown>[],
   modules: ['maintenance'],
   moduleQueried: vi.fn(),
@@ -38,12 +41,19 @@ vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
   },
   useFindMaintenanceSchedules: () => {
     state.moduleQueried();
-    return { data: [] };
+    return { data: [], refetch: state.refetch };
   },
   useFindMaintenances: (options: { query: { includePast?: boolean } }) => {
     state.queries.push(options.query);
     // The hub reads unfinished and finished maintenances separately.
     const finished = options.query.includePast === true;
+    if (state.unavailable && (finished || !state.historyOnly))
+      return {
+        data: undefined,
+        isFetching: state.unavailable !== 'failed',
+        errorUpdateCount: state.unavailable === 'loading' ? 0 : 1,
+        refetch: state.refetch,
+      };
     return { data: { data: state.maintenances.filter((m) => !!m.completedAt === finished) } };
   },
 }));
@@ -110,6 +120,8 @@ beforeEach(() => {
     resource: { name: 'Lathe', type: 'machine' },
     loading: false,
     error: false,
+    unavailable: '',
+    historyOnly: false,
     allowed: true,
     maintenances: [],
     live: [],
@@ -196,4 +208,34 @@ it('explains a missing maintenance module and sends none of its requests, pollin
   expect(screen.getByText('not-licensed LICENSE_MODULE_MISSING maintenance')).toBeTruthy();
   expect(state.queries).toEqual([]);
   expect(state.moduleQueried).not.toHaveBeenCalled();
+});
+it('does not claim that nothing is active while the maintenances load or could not be loaded', () => {
+  state.unavailable = 'loading';
+  const view = show();
+  expect(screen.queryByText('Live maintenance')).toBeNull();
+  expect(screen.queryByText('errors.loadFailed')).toBeNull();
+  view.unmount();
+  state.unavailable = 'failed';
+  show();
+  expect(screen.queryByText('Live maintenance')).toBeNull();
+  expect(screen.getByRole('alert').textContent).toContain('errors.loadFailed');
+  fireEvent.click(screen.getByRole('button', { name: 'errors.retry' }));
+  expect(state.refetch).toHaveBeenCalled();
+});
+it('keeps a running maintenance on the page when only the history could not be loaded', () => {
+  state.unavailable = 'failed';
+  state.historyOnly = true;
+  state.maintenances = [{ id: 1, startTime: '2026-09-01T11:00:00Z' }];
+  show();
+  expect(screen.getByText('errors.loadFailed')).toBeTruthy();
+  expect(state.live.map((m) => m.id)).toEqual([1]);
+  expect(screen.getByText('Edit schedule')).toBeTruthy();
+  // Only what is missing is loaded again.
+  fireEvent.click(screen.getByRole('button', { name: 'errors.retry' }));
+  expect(state.refetch).toHaveBeenCalledOnce();
+});
+it('keeps the error while a failed load is polled again', () => {
+  state.unavailable = 'retrying';
+  show();
+  expect(screen.getByText('errors.loadFailed')).toBeTruthy();
 });

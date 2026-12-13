@@ -6,7 +6,9 @@
 #include <cstddef>
 #include <cstring>
 
-struct ApiResources
+#include "maintenance_types.hpp"
+
+struct ApiResources : public ApiMaintenance
 {
     static constexpr size_t MAX_RESOURCES = 10;
     static constexpr size_t MAX_LISTED_SESSIONS = 16;
@@ -145,8 +147,13 @@ struct ResourceBrief
             return hasActiveUsage && username == activeUser;
         }
         bool isUnderMaintenance = false;
+        // ATT-1567. Not supported (an older server): the reader shows its earlier texts and no management.
+        bool maintenanceSupported = false;
+        ListedMaintenance maintenance;
+        MaintenanceManagement maintenanceManagement;
         bool isHealthy = true;
         char healthReason[MAX_HEALTH_REASON_LEN];
+        size_t healthReasonHash = 0; // of the whole text, which may be longer
         // The server's `status`; absent (an older server) or unknown leaves it unset and statusOf() derives it.
         bool hasServerStatus = false;
         ResourceStatus serverStatus = ResourceStatus::Free;

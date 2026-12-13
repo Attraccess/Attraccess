@@ -173,7 +173,7 @@ void StatusScreen::build()
     case Variant::Success:
         StatusGlyph::create(column, StatusGlyph::Kind::Check, DisplayTheme::success());
         createText(column, config.title, &attractap_font_montserrat_latin1_32, DisplayTheme::text(), 2);
-        createText(column, config.message, bodyFont, DisplayTheme::muted(), 1);
+        createText(column, config.message, bodyFont, DisplayTheme::muted(), config.messageLines);
         // Nothing to press: a tap anywhere returns.
         lv_obj_add_flag(screen, LV_OBJ_FLAG_CLICKABLE);
         lv_obj_add_event_cb(screen, [](lv_event_t *e)
