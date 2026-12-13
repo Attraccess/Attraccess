@@ -1,6 +1,6 @@
 import type { ChangeRequestRow } from '../../storage/change-request-table';
 import type { ReservationRow } from '../../storage/reservation-table';
-import { DEFAULT_SETTINGS } from '../../settings/settings.model';
+import { defaultSettings } from '../../settings/settings.model';
 import { renderEmail } from '../../testing/email-render.test-utils';
 import * as lifecycle from '../messages';
 import * as changes from '../messages-change';
@@ -30,7 +30,7 @@ const r2 = {
   startTime: new Date('2026-06-02T08:00:00Z'),
   endTime: new Date('2026-06-02T09:00:00Z'),
 } as ReservationRow;
-const settings = { ...DEFAULT_SETTINGS, resourceId: 1, enabled: true };
+const settings = { ...defaultSettings(1), enabled: true };
 
 const change = { ...r2, id: 5 } as unknown as ChangeRequestRow;
 const pending = { ...r, status: 'pending' } as ReservationRow;
