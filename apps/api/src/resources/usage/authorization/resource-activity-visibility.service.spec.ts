@@ -238,60 +238,21 @@ describe('ResourceActivityVisibilityService', () => {
   });
 
   describe('a card a reader refused', () => {
-    const denied = {
-      data: {
-        eventType: 'release_denied',
-        resourceId: MACHINE,
-        reason: 'no_introduction',
-        origin: 'reader',
-        userId: 10,
-        userName: 'Ada Lovelace',
-        at: '2026-12-12T10:00:00.000Z',
-      },
-    };
-
-    it('shows full access the user and the name', () => {
+    it('has no special case: it is not part of the per-machine stream, so it is reduced like any other event', () => {
       const { service } = setup('introduced');
-      expect(service.viewLiveEvent(denied, 'full', 77)).toBe(denied);
-    });
-
-    it('shows anonymous viewers why and where, never whom', () => {
-      const { service } = setup('introduced');
-      expect(service.viewLiveEvent(denied, 'anonymous', 77)).toEqual({
+      const denied = {
         data: {
           eventType: 'release_denied',
           resourceId: MACHINE,
           reason: 'no_introduction',
           origin: 'reader',
-          at: '2026-12-12T10:00:00.000Z',
+          userId: 10,
+          at: 'x',
         },
-      });
-    });
-
-    it('shows nothing to viewers without access, except the person whose card it was', () => {
-      const { service } = setup('introduced');
-      expect(service.viewLiveEvent(denied, 'none', 77)).toBeNull();
-      expect(service.viewLiveEvent(denied, 'none', 10)).toBe(denied);
-      expect(service.viewLiveEvent(denied, 'anonymous', 10)).toBe(denied);
-    });
-
-    it('keeps origin and at out of every other event type', () => {
-      const { service } = setup('introduced');
-      const other = {
-        data: { eventType: 'started', resourceId: MACHINE, inUse: true, origin: 'reader', at: 'x', reason: 'r' },
       };
-      expect(service.viewLiveEvent(other, 'anonymous', 77)).toEqual({
-        data: { eventType: 'started', resourceId: MACHINE, inUse: true, reason: 'r' },
-      });
-    });
-
-    it('shows an unknown card without any user', () => {
-      const { service } = setup('introduced');
-      const unknown = {
-        data: { eventType: 'release_denied', resourceId: MACHINE, reason: 'unknown_card', origin: 'reader', at: 'x' },
-      };
-      expect(service.viewLiveEvent(unknown, 'anonymous', 77)?.data).toEqual(unknown.data);
-      expect(service.viewLiveEvent(unknown, 'none', 77)).toBeNull();
+      expect(service.viewLiveEvent(denied, 'anonymous', 10)?.data).not.toHaveProperty('origin');
+      expect(service.viewLiveEvent(denied, 'anonymous', 10)?.data).not.toHaveProperty('userId');
+      expect(service.viewLiveEvent(denied, 'none', 10)).toBeNull();
     });
   });
 

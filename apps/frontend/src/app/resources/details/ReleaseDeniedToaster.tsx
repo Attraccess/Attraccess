@@ -1,40 +1,32 @@
 import { useRef } from 'react';
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import { useToastMessage } from '../../../components/toastProvider';
-import { useAuth } from '../../../hooks/useAuth';
 import { useLiveUpdates } from '../../../utils/live-updates';
-import { createDenialDeduper, isPersonalReason, releaseDeniedReason } from './releaseDeniedMessage';
+import { createDenialDeduper, releaseDeniedReason } from './releaseDeniedMessage';
 import de from './releaseDenied.de.json';
 import en from './releaseDenied.en.json';
 
 /**
- * Warns the people who have this resource's page open (any tab, or the kiosk page at the machine) when a card is
- * refused at its reader. Render it once per page. The API decides who hears about it and what they may know: the name
- * comes only with full activity access or for one's own denial. Denials from the web are never forwarded, because the
- * person already sees that error.
+ * Tells the signed-in person that their own card was refused at this resource's reader (resource page on any tab, or
+ * the kiosk page while signed in as them). Render it once per page. The API sends the `release-denied` topic to the
+ * card's owner only, so nobody else's denial ever arrives here; this page only picks the events of its own resource.
+ * Denials from the web are never forwarded, because the person already sees that error.
  */
 export function ReleaseDeniedToaster({
   resourceId,
   resourceName,
 }: Readonly<{ resourceId: number; resourceName: string }>) {
   const { t } = useTranslations({ en, de });
-  const { user } = useAuth();
   const toast = useToastMessage();
   const shouldShow = useRef(createDenialDeduper());
 
   useLiveUpdates({
-    topic: 'resource',
-    resourceId,
+    topic: 'release-denied',
     onUpdate: (event) => {
-      if (event.eventType !== 'release_denied') return;
+      if (event.resourceId !== resourceId) return;
       const reason = releaseDeniedReason(event.reason);
-      if (!shouldShow.current(`${resourceId}:${event.userId ?? '-'}:${reason}`)) return;
-
-      const isOwn = !!user && event.userId === user.id;
-      const name = event.userName ?? t('anonymousName');
-      let description = t(`reasons.${reason}`, { name });
-      if (isOwn && isPersonalReason(reason)) description = t(`ownReasons.${reason}`);
-      toast.warning({ title: t('title', { resource: resourceName }), description });
+      if (!shouldShow.current(`${resourceId}:${reason}`)) return;
+      toast.warning({ title: t('title', { resource: resourceName }), description: t(`reasons.${reason}`) });
     },
   });
   return null;

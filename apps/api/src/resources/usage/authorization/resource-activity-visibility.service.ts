@@ -8,7 +8,6 @@ import { SettingsService } from '../../../settings/settings.service';
 import { ResourceUsageService } from '../sessions/resource-usage.service';
 import { USAGE_SESSION_STORE, UsageSessionStore } from '../usage-session-store.port';
 import { isResourceManager } from '../../visibility/is-resource-manager';
-import { RELEASE_DENIED_LIVE_EVENT_TYPE } from '../../release-decisions/release-decision.event';
 
 /** What a viewer without full access gets from a live event: free or in use, and the machine's health. */
 const LIVE_EVENT_ANONYMOUS_KEYS = new Set([
@@ -23,13 +22,6 @@ const LIVE_EVENT_ANONYMOUS_KEYS = new Set([
   'previousStatus',
   'reason',
 ]);
-
-/**
- * What a viewer without full access additionally gets from a denied card: where and when, never whom (`userId` and
- * `userName` stay with full access and the person themselves). Only for that event type, so no other event leaks
- * fields that happen to share these names.
- */
-const RELEASE_DENIED_ANONYMOUS_KEYS = new Set(['origin', 'at']);
 
 /**
  * - `full`: may see who uses the machine and the session details.
@@ -191,15 +183,14 @@ export class ResourceActivityVisibilityService {
     const data = event.data as { usage?: UsageSession; keepalive?: unknown; [key: string]: unknown };
     if ('keepalive' in data) return event;
     if (access === 'full' || (data.usage && data.usage.userId === viewerId)) return event;
-    // A refused card belongs to the person who held it: they hear it, with their own name, whatever they may see.
-    if (data['eventType'] === RELEASE_DENIED_LIVE_EVENT_TYPE && data['userId'] === viewerId) return event;
     // Ended and taken-over events carry no usage, only the session owner's id: that owner still hears the change.
     if (access === 'none' && data['ownerUserId'] !== viewerId) return null;
     const resourceId = data.usage?.resourceId ?? data['resourceId'];
-    const releaseDenied = data['eventType'] === RELEASE_DENIED_LIVE_EVENT_TYPE;
-    const shown = (key: string) =>
-      LIVE_EVENT_ANONYMOUS_KEYS.has(key) || (releaseDenied && RELEASE_DENIED_ANONYMOUS_KEYS.has(key));
-    return { data: Object.fromEntries(Object.entries({ ...data, resourceId }).filter(([key]) => shown(key))) };
+    return {
+      data: Object.fromEntries(
+        Object.entries({ ...data, resourceId }).filter(([key]) => LIVE_EVENT_ANONYMOUS_KEYS.has(key)),
+      ),
+    };
   }
 
   /**

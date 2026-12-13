@@ -27,6 +27,7 @@ import { ResourcesStatusLiveService } from './status-live/resources-status-live.
 import { ResourcesStatusAudienceService } from './status-live/resources-status-audience.service';
 import { ResourcesStatusLiveTopicsProvider } from './status-live/resources-status-live-topics.provider';
 import { ReleaseDeniedLiveService } from './status-live/release-denied-live.service';
+import { ReleaseDeniedLiveTopicsProvider } from './status-live/release-denied-live-topics.provider';
 import { ResourceListVisibilityModule } from './visibility/resource-list-visibility.module';
 
 @Module({
@@ -64,6 +65,7 @@ import { ResourceListVisibilityModule } from './visibility/resource-list-visibil
     ResourcesStatusAudienceService,
     ResourcesStatusLiveTopicsProvider,
     ReleaseDeniedLiveService,
+    ReleaseDeniedLiveTopicsProvider,
   ],
   exports: [ResourcesService, ResourceImageService],
 })

@@ -1,73 +1,66 @@
 import { ReleaseOutcome, type ReleaseDecision } from '@attraccess/application-models';
-import { formatUserDisplayName } from '@attraccess/shared';
-import { Injectable, Logger, Optional } from '@nestjs/common';
+import { Injectable, OnModuleDestroy, Optional } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
+import { Observable, Subject } from 'rxjs';
 import { ClusterService } from '../../cluster/cluster.service';
-import { UsersService } from '../../users-and-auth/users/users.service';
 import {
   RELEASE_DENIED_LIVE_EVENT_TYPE,
   ResourceReleaseDecisionEvent,
 } from '../release-decisions/release-decision.event';
-import { ResourceEventsService } from '../sse/resource-events.service';
 
-/** A card a reader refused, as the open pages of the machine receive it (before the viewer's redaction). */
+/** What goes over the wire to the card's owner: where, why and when. No name: the receiver is the owner. */
 export interface ReleaseDeniedLiveEvent {
   resourceId: number;
   eventType: typeof RELEASE_DENIED_LIVE_EVENT_TYPE;
   reason: string | null;
   origin: string;
-  /** Absent for a card nobody owns. */
-  userId?: number;
-  userName?: string;
   at: string;
 }
 
-const BUS_TYPE = 'live:resource-release-denied';
+/** The event as it travels inside the API: the owner only decides who hears it and never goes to the client. */
+export interface ReleaseDeniedSignal {
+  ownerUserId: number;
+  event: ReleaseDeniedLiveEvent;
+}
+
+const BUS_TYPE = 'live:release-denied';
 
 /**
- * Tells the open pages of a machine that a card was refused at its reader. Only denials from a reader count: web, API
- * and supervision attempts are the user's own business. The attempt runs on one instance, which tells the others.
+ * Tells the person whose card a reader refused, and nobody else (see `ReleaseDeniedLiveTopicsProvider`). Only denials
+ * from a reader count: web, API and supervision attempts are shown where the person acted. A card nobody owns reaches
+ * no browser. The attempt runs on one instance, which tells the others over the cluster bus.
  */
 @Injectable()
-export class ReleaseDeniedLiveService {
-  private readonly logger = new Logger(ReleaseDeniedLiveService.name);
+export class ReleaseDeniedLiveService implements OnModuleDestroy {
+  private readonly subject = new Subject<ReleaseDeniedSignal>();
 
-  constructor(
-    private readonly events: ResourceEventsService,
-    private readonly users: UsersService,
-    @Optional() private readonly cluster?: ClusterService,
-  ) {
-    cluster?.bus.on(BUS_TYPE, (payload) => {
-      const event = payload as ReleaseDeniedLiveEvent;
-      this.events.publishToResource(event.resourceId, event);
-    });
+  constructor(@Optional() private readonly cluster?: ClusterService) {
+    cluster?.bus.on(BUS_TYPE, (payload) => this.subject.next(payload as ReleaseDeniedSignal));
+  }
+
+  get signals(): Observable<ReleaseDeniedSignal> {
+    return this.subject.asObservable();
+  }
+
+  onModuleDestroy(): void {
+    this.subject.complete();
   }
 
   @OnEvent(ResourceReleaseDecisionEvent.EVENT_NAME)
-  async onDecision({ decision }: ResourceReleaseDecisionEvent): Promise<void> {
-    if (!isReaderDenial(decision)) return;
-    try {
-      const event = await this.toEvent(decision);
-      this.events.publishToResource(event.resourceId, event);
-      if (this.cluster?.enabled) void this.cluster.bus.broadcast(BUS_TYPE, event);
-    } catch (error) {
-      this.logger.warn(
-        `Could not forward a denied card of resource ${decision.resourceId}: ${(error as Error).message}`,
-      );
-    }
-  }
-
-  private async toEvent(decision: ReleaseDecision): Promise<ReleaseDeniedLiveEvent> {
-    const user = decision.userId === null ? null : await this.users.findOne({ id: decision.userId });
-    const userName = user ? formatUserDisplayName(user) : undefined;
-    return {
-      resourceId: decision.resourceId,
-      eventType: RELEASE_DENIED_LIVE_EVENT_TYPE,
-      reason: decision.reason,
-      origin: decision.origin,
-      ...(user ? { userId: user.id, ...(userName ? { userName } : {}) } : {}),
-      at: decision.at.toISOString(),
+  onDecision({ decision }: ResourceReleaseDecisionEvent): void {
+    if (!isReaderDenial(decision) || decision.userId === null) return;
+    const signal: ReleaseDeniedSignal = {
+      ownerUserId: decision.userId,
+      event: {
+        resourceId: decision.resourceId,
+        eventType: RELEASE_DENIED_LIVE_EVENT_TYPE,
+        reason: decision.reason,
+        origin: decision.origin,
+        at: decision.at.toISOString(),
+      },
     };
+    this.subject.next(signal);
+    if (this.cluster?.enabled) void this.cluster.bus.broadcast(BUS_TYPE, signal);
   }
 }
 

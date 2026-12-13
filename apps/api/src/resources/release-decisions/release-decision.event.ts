@@ -10,5 +10,5 @@ export class ResourceReleaseDecisionEvent {
   constructor(public readonly decision: ReleaseDecision) {}
 }
 
-/** The live event type of a card a reader refused, on the per-resource live topic (see `ReleaseDeniedLiveService`). */
+/** The live event type of a card a reader refused, on the owner-only `release-denied` user topic (see `ReleaseDeniedLiveService`). */
 export const RELEASE_DENIED_LIVE_EVENT_TYPE = 'release_denied';
