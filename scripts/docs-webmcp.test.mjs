@@ -245,6 +245,15 @@ test('list_pages leaves out sidebar links that are not documentation page paths'
   );
 });
 
+test('list_pages reads the sidebar of the built site, home page included', async () => {
+  const env = makeEnv();
+  env.fetch = async () => ({ ok: true, text: async () => '- [Home](/en/)\n- [Flows](/en/flows/overview.md)\n' });
+  assert.deepEqual(
+    (await run(env, 'list_pages')).pages.map((page) => page.path),
+    ['en/home.md', 'en/flows/overview.md'],
+  );
+});
+
 test('list_pages validates language, reports failed fetches and caches the sidebar', async () => {
   const env = makeEnv();
   await assert.rejects(() => toolsOf(env).list_pages.execute({ language: 'fr' }), /language must be one of: de, en/);

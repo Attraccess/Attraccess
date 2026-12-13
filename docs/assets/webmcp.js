@@ -293,9 +293,9 @@
         absoluteUrl(language + '/_sidebar.md'),
         'Could not load the sidebar for language ' + language,
       ).then(function (markdown) {
-        return parseSidebar(markdown)
+        return parseSidebar(markdown.replace('](/' + language + '/)', '](home.md)')) // built sites link /en/...
           .map(function (entry) {
-            var path = language + '/' + entry.href.replace(language + '/', ''); // built sites link /en/...
+            var path = language + '/' + entry.href.replace(language + '/', '');
             return { title: entry.title, section: entry.section, path: path, url: absoluteUrl(path) };
           })
           .filter(function (page) {

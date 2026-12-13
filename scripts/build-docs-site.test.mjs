@@ -65,6 +65,17 @@ test('every internal link and picture in the static pages exists, anchors includ
   assert.deepEqual(problems, []);
 });
 
+test('the sidebar Docsify loads only links to addresses the server has', () => {
+  for (const language of ['en', 'de']) {
+    const links = [...read(`${language}/_sidebar.md`).matchAll(/\]\((\/[^)\s]+)/g)].map(([, href]) => href);
+    assert.equal(links[0], `/${language}/`);
+    assert.deepEqual(
+      links.filter((href) => !served(href.replace(/\.md$/, ''))),
+      [],
+    );
+  }
+});
+
 test('sitemap, robots.txt, llms.txt, CNAME and 404 page are published', () => {
   const sitemap = read('sitemap.xml');
   for (const { url } of entries) assert.ok(sitemap.includes(`<loc>https://docs.attraccess.org${url}</loc>`), url);
@@ -118,7 +129,7 @@ test('page links move to the language root, but not inside code, pictures or ext
   assert.equal(
     rootPageLinks(markdown, 'de'),
     [
-      '[A](/de/flows/overview.md#x) [`b`](/de/home.md) ![c](../_media/c.png) `[d](e.md)`',
+      '[A](/de/flows/overview.md#x) [`b`](/de/) ![c](../_media/c.png) `[d](e.md)`',
       '```',
       '[f](g.md)',
       '```',

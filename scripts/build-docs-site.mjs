@@ -46,7 +46,10 @@ export function pairPages(english, german) {
 
 export const pageUrl = (language, page) => `/${language}/${page === 'home' ? '' : page}`;
 
-/** Page links are written from the language root ("flows/overview.md"); on the built site that root is /en/ or /de/. */
+/**
+ * Page links are written from the language root ("flows/overview.md"); on the built site that root is /en/ or /de/.
+ * The home page is that root itself: Docsify would open "home.md" as /en/home, an address the server doesn't have.
+ */
 export function rootPageLinks(markdown, language) {
   const lines = markdown.split('\n');
   for (const { line, number } of proseLines(markdown)) {
@@ -55,7 +58,9 @@ export function rootPageLinks(markdown, language) {
       .map((part) =>
         part.startsWith('`')
           ? part
-          : part.replace(/(\]\()\/?((?![a-z][a-z0-9+.-]*:|[#.])[^)\s]*\.md)(?=[#?)\s])/gi, `$1/${language}/$2`),
+          : part
+              .replace(/(\]\()\/?((?![a-z][a-z0-9+.-]*:|[#.])[^)\s]*\.md)(?=[#?)\s])/gi, `$1/${language}/$2`)
+              .replace(`](/${language}/home.md`, `](/${language}/`),
       )
       .join('');
   }
