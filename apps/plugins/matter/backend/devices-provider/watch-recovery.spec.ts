@@ -110,7 +110,8 @@ describe('observing a device with gaps', () => {
     const answer = holdReads();
     setPower(700);
     h.fake.loseStream();
-    await stream.watts(700);
+    // Observed after the read's answer however slow the runner is; the read is answered with the time it is given.
+    await stream.watts(700, { observedAt: at(60_000) });
     answer();
     await seen.settled(2);
     expect(seen.changes(...POWER)).toEqual([
