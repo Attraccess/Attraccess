@@ -25,7 +25,11 @@ describe('useResourcesStatusLive', () => {
 
     const event = { resourceId: 12, eventType: 'resource.usage.session_started', timestamp: 'now' };
     subscription.onUpdate(event);
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: UseGetResourceStatusKeyFn({ path: { resourceId: 12 } }) });
+    // cancelRefetch: false, so several users of the hook on one page do not cancel each other's fetch.
+    expect(invalidate).toHaveBeenCalledWith(
+      { queryKey: UseGetResourceStatusKeyFn({ path: { resourceId: 12 } }) },
+      { cancelRefetch: false },
+    );
     expect(onEvent).toHaveBeenCalledWith(event);
   });
 });

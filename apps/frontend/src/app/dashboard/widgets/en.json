@@ -57,7 +57,7 @@
     "confirmTitle": "Stop your session?",
     "confirmDescription": "Your session at {{name}} ends now.",
     "stopped": "Your session at {{name}} was stopped.",
-    "autoEndProgress": "Time until automatic stop"
+    "autoEndProgress": "Time until automatic stop at {{name}}"
   },
   "billing-balance": {
     "title": "Balance",

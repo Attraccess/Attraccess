@@ -17,9 +17,12 @@ export function useResourcesStatusLive(options?: {
     topic: 'resources-status',
     enabled: options?.enabled,
     onUpdate: (event) => {
-      void queryClient.invalidateQueries({
-        queryKey: UseGetResourceStatusKeyFn({ path: { resourceId: event.resourceId } }),
-      });
+      // Several users of this hook on one page (dashboard tiles and widgets) get the same event; without
+      // cancelRefetch: false each would cancel and restart the others' fetch.
+      void queryClient.invalidateQueries(
+        { queryKey: UseGetResourceStatusKeyFn({ path: { resourceId: event.resourceId } }) },
+        { cancelRefetch: false },
+      );
       options?.onEvent?.(event);
     },
   });

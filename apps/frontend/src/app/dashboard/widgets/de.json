@@ -57,7 +57,7 @@
     "confirmTitle": "Sitzung beenden?",
     "confirmDescription": "Ihre Sitzung an {{name}} endet jetzt.",
     "stopped": "Ihre Sitzung an {{name}} wurde beendet.",
-    "autoEndProgress": "Zeit bis zum automatischen Stopp"
+    "autoEndProgress": "Zeit bis zum automatischen Stopp an {{name}}"
   },
   "billing-balance": {
     "title": "Guthaben",

@@ -122,12 +122,18 @@
 }
 .motion-grow > * {
   min-height: 0;
+}
+/* Clipped only while growing or collapsing, so focus rings at the row's edges show at rest. */
+.motion-grow:is([data-entering='true'], [data-leaving='true']) > * {
   overflow: hidden;
 }
 :is([data-motion='full'], [data-motion='calm']) .motion-grow {
   transition:
     grid-template-rows 0.4s var(--ease-out-quart),
     opacity 0.35s ease;
+}
+/* Only rows added after the list loaded grow in, so the first load does not shift the layout. */
+:is([data-motion='full'], [data-motion='calm']) .motion-grow[data-entering='true'] {
   @starting-style {
     grid-template-rows: 0fr;
     opacity: 0;

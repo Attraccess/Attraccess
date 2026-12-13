@@ -5,7 +5,6 @@ import { StatusAlert, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { useGetOneResourceById, useResourceUsageGetActiveSession } from '@attraccess/react-query-client';
 import { useAuth } from '../../hooks/useAuth';
 import { StatusChip } from '../resourceOverview/resourceGroupCard/statusChip';
-import { useResourcesStatusLive } from '../../utils/live-updates/useResourcesStatusLive';
 import { ResourceUsageSession } from '../resources/usage/components/ResourceUsageSession';
 import { SessionTimer } from '../resources/usage/components/SessionTimer';
 import { DashboardPin } from './pins';
@@ -219,8 +218,7 @@ export function PendingPinCard({ id, title, size, isEditing, onRemove }: Readonl
 
 function useResourcePin(pin: DashboardPin) {
   const { user } = useAuth();
-  // The status chip of the tile follows session, maintenance and health changes (one shared list subscription).
-  useResourcesStatusLive();
+  // The status chip follows session, maintenance and health changes through DashboardGrid's one list subscription.
   const resourceId = Number(pin.itemId);
   const resourceQuery = useGetOneResourceById({ path: { id: resourceId } });
   const { data: activeSession } = useResourceUsageGetActiveSession({ path: { resourceId } });

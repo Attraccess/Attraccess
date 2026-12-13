@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { useNetworkRestriction } from '../../../hooks/useNetworkRestriction';
 import { NetworkRestrictedHint } from '../../../components/networkRestriction/NetworkRestrictedHint';
 import { Button, Link } from '@heroui/react';
@@ -48,7 +49,10 @@ function SessionRow({
   size,
   isPreview,
   leaving,
-}: Readonly<{ resource: { id: number; name: string }; leaving: boolean } & DashboardWidgetRenderProps>) {
+  entering,
+}: Readonly<
+  { resource: { id: number; name: string }; leaving: boolean; entering: boolean } & DashboardWidgetRenderProps
+>) {
   const { t } = useTranslations({ en, de });
   const { user } = useAuth();
   const queryClient = useQueryClient();
@@ -87,7 +91,7 @@ function SessionRow({
 
   const isIconOnly = size === 'small';
   return (
-    <GrowRow leaving={leaving} className="@container py-0.5" data-cy="dashboard-my-sessions-row">
+    <GrowRow leaving={leaving} entering={entering} className="@container py-0.5" data-cy="dashboard-my-sessions-row">
       <div className="flex min-w-0 items-center gap-2">
         <div className="flex min-w-0 flex-1 flex-col">
           <Link
@@ -101,7 +105,7 @@ function SessionRow({
             <SessionProgressBar
               startedAt={sessionStartOf(ownSession)}
               endsAt={ownSession.autoEndAt}
-              label={t('my-sessions.autoEndProgress')}
+              label={t('my-sessions.autoEndProgress', { name: resource.name })}
               className="mt-1"
             />
           )}
@@ -143,7 +147,9 @@ function SessionRow({
 export function MySessionsWidget({ size, isPreview }: Readonly<DashboardWidgetRenderProps>) {
   const { t } = useTranslations({ en, de });
   const { data, isPending, isError } = useGetAllResources(MY_SESSIONS_QUERY);
-  const rows = useLeavingItems(data ? data.data.slice(0, itemsPerSize(size, SESSIONS_PER_SIZE)) : [], (r) => r.id);
+  const limit = itemsPerSize(size, SESSIONS_PER_SIZE);
+  const visible = useMemo(() => data?.data.slice(0, limit) ?? [], [data, limit]);
+  const rows = useLeavingItems(visible, (resource) => resource.id);
 
   if (isPending) return <WidgetLoading />;
   if (isError || !data) return <WidgetError title={t('loadError')} />;
@@ -158,17 +164,23 @@ export function MySessionsWidget({ size, isPreview }: Readonly<DashboardWidgetRe
     );
   }
 
-  const shown = rows.filter((row) => !row.leaving);
   return (
     <div className="flex min-w-0 flex-col gap-1">
       <WidgetList tight>
-        {rows.map(({ item, leaving }) => (
-          <SessionRow key={item.id} resource={item} leaving={leaving} size={size} isPreview={isPreview} />
+        {rows.map(({ key, item, leaving, entering }) => (
+          <SessionRow
+            key={key}
+            resource={item}
+            leaving={leaving}
+            entering={entering}
+            size={size}
+            isPreview={isPreview}
+          />
         ))}
       </WidgetList>
       <NetworkRestrictedHint actions={NetworkRestrictedAction.UsageEnd} />
       {/* A medium tile has room for its three rows only; its header links to the resources. */}
-      {size !== 'medium' && <MoreLink count={(data.total ?? data.data.length) - shown.length} href="/resources" />}
+      {size !== 'medium' && <MoreLink count={(data.total ?? data.data.length) - visible.length} href="/resources" />}
     </div>
   );
 }
