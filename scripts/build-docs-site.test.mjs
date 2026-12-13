@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -7,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { buildDocsSite, fillTemplate, pairPages, rootPageLinks } from './build-docs-site.mjs';
 import { createHeadingIds, parseHeading } from './lib/docs-markdown.mjs';
 import { renderMarkdown, staticHref } from './lib/docs-site-markdown.mjs';
+import { forwardOldLinks } from './lib/docs-site-pages.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 let outDir;
@@ -59,7 +61,12 @@ test('every page has all headings and paragraphs of its markdown in the HTML, an
   const words = (text) => text.replace(/&[#\w]+;/g, '').replace(/[^\p{L}\p{N}]+/gu, '');
   for (const { url } of entries) {
     const html = read(served(url));
-    const article = words(html.match(/<article[\s\S]*<\/article>/)[0].replace(/<[^>]+>/g, ''));
+    const article = words(
+      html
+        .match(/<article[\s\S]*<\/article>/)[0]
+        .split(/<[^>]+>/)
+        .join(''),
+    );
     const source = read(url.endsWith('/') ? `${url}home.md` : `${url}.md`);
     const lines = source.split('\n').filter((line) => /^(#|[\p{L}])/u.test(line) && !/[[\]<>&`:]/.test(line));
     assert.ok(lines.length > 0, url);
@@ -128,21 +135,31 @@ test('old "#/" links and the bare domain open the right page', () => {
   const window = {};
   new Function('window', read('assets/site-pages.js'))(window);
   assert.match(read('index.html'), /assets\/site-pages\.js[\s\S]*assets\/old-links\.js/);
-  // The published file, not the imported function: that one could use module variables the browser doesn't have.
-  const forwardOldLinks = new Function('window', read('assets/old-links.js'));
+  // Also the published file: the function could use module variables the browser doesn't have. It is built in a process
+  // without NODE_OPTIONS, because the coverage hook of `nx test` adds such variables itself.
+  const build = path.join(outDir, 'published');
+  execFileSync(process.execPath, [path.join(root, 'scripts/build-docs-site.mjs'), build], {
+    env: { ...process.env, NODE_OPTIONS: '' },
+  });
+  const published = new Function('window', read('published/assets/old-links.js'));
   const open = (hash, { stored = null, language = 'en-US', blocked = false } = {}) => {
-    let target;
-    forwardOldLinks({
-      ...window,
-      localStorage: {
-        getItem: () => {
-          if (blocked) throw new Error('blocked');
-          return stored;
+    const targets = [forwardOldLinks, published].map((forward) => {
+      let target;
+      forward({
+        ...window,
+        localStorage: {
+          getItem: () => {
+            if (blocked) throw new Error('blocked');
+            return stored;
+          },
         },
-      },
-      navigator: { language },
-      location: { hash, replace: (url) => (target = url) },
+        navigator: { language },
+        location: { hash, replace: (url) => (target = url) },
+      });
+      return target;
     });
+    const [target] = targets;
+    assert.equal(targets[1], target, `${hash} in the published file`);
     assert.ok(served(target), `${hash} -> ${target}`);
     return target;
   };
