@@ -2,6 +2,7 @@ import { registerResourceHealthServiceFixture } from './resource-health.service.
 import { NotFoundException } from '@nestjs/common';
 import { ResourceHealthSource, ResourceHealthStatus, type ResourceHealthRecord } from '@attraccess/application-models';
 import { ResourceHealthChangedEvent } from './events/resource-health-changed.event';
+import { ResourceHealthReasonChangedEvent } from './events/resource-health-reason-changed.event';
 import { fakeTransactionScope } from '../../database/fake-transaction-scope.test-fixture';
 
 describe('ResourceHealthService', () => {
@@ -153,6 +154,21 @@ describe('ResourceHealthService', () => {
       );
     });
 
+    it('announces another reason of a fault once, and only then', async () => {
+      const announced = jest.fn();
+      fixture.eventEmitter.on(ResourceHealthReasonChangedEvent.EVENT_NAME, announced);
+      for (const reason of ['No signal', 'No signal', 'Level low', 'Level low']) {
+        await fixture.service.reportHealth({
+          resourceId: 1,
+          identifier: 'pump',
+          status: ResourceHealthStatus.UNHEALTHY,
+          reason,
+          source: ResourceHealthSource.MANUAL,
+        });
+      }
+      expect(announced.mock.calls).toEqual([[new ResourceHealthReasonChangedEvent(1)]]);
+    });
+
     it('updates an existing record without creating duplicates', async () => {
       await fixture.service.reportHealth({
         resourceId: 1,
@@ -267,6 +283,26 @@ describe('ResourceHealthService', () => {
           subject: expect.objectContaining({ id: 1 }),
         }),
       );
+    });
+
+    it('lets only one of two simultaneous removals clear the entry', async () => {
+      await fixture.service.reportHealth({
+        resourceId: 1,
+        identifier: 'ir-bridge',
+        status: ResourceHealthStatus.UNHEALTHY,
+        source: ResourceHealthSource.MANUAL,
+      });
+      fixture.audit.record.mockClear();
+      const entryId = fixture.records[0].id;
+      const results = await Promise.allSettled([
+        fixture.service.clearEntry(1, entryId),
+        fixture.service.clearEntry(1, entryId),
+      ]);
+      expect(results.map((result) => result.status).sort()).toEqual(['fulfilled', 'rejected']);
+      expect(results.find((result) => result.status === 'rejected')).toMatchObject({
+        reason: expect.any(NotFoundException),
+      });
+      expect(fixture.audit.record).toHaveBeenCalledTimes(1);
     });
 
     it('does not emit a transition event when entry was already healthy', async () => {

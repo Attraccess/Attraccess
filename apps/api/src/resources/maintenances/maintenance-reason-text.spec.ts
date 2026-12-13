@@ -45,6 +45,11 @@ describe('readableMaintenanceReason', () => {
     );
   });
 
+  it('ignores values that are no text, also those that cannot become one', () => {
+    const details = { scheduleName: { toString: 1 }, scheduleId: ['x'] };
+    expect(readableMaintenanceReason(stored('reason.auto.fallback', details))).toBe('(schedule )');
+  });
+
   it.each(['Belt change', '', '42', 'null', '{"note":"hand-written"}', stored('reason.auto.unknown', {})])(
     'leaves %p as it is',
     (reason) => {

@@ -19,11 +19,10 @@ export async function clearEntry(
   auditOrigin: AuditActor = SYSTEM_AUDIT_ACTOR,
 ): Promise<void> {
   const entry = await context.store.findEntry(resourceId, entryId);
-  if (!entry) {
+  // Somebody else may remove it in between; only one of the two is told and audited as the one who did.
+  if (!entry || !(await context.store.removeEntry(entry.id))) {
     throw new NotFoundException(`Health entry ${entryId} not found for resource ${resourceId}`);
   }
-
-  await context.store.removeEntry(entry.id);
 
   if (entry.status === ResourceHealthStatus.UNHEALTHY) {
     await context.audit.record({

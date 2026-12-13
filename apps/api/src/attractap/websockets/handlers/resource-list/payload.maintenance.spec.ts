@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { ResourceHealthStatus } from '@attraccess/application-models';
 import { LicenseError } from '../../../../license/license.service';
+import { readerTimeZoneStub } from '../../reader-time-zone.test-fixture';
 import { registerResourceListServiceFixture } from './service.test-fixture';
 
 /** capabilities.maintenance: the reason, the expected end and, for maintainers, the open problem reports. */
@@ -62,6 +63,16 @@ describe('resource list payload: maintenance', () => {
     expect(mill.maintenance).toEqual(expected);
     expect(saw).not.toHaveProperty('maintenance');
     expect((await list({ maintenance: true, verifiedUserId: 1 }))[0].maintenance).toEqual(expected);
+  });
+
+  it('gives the start and the end each the offset of its own day', async () => {
+    const summerUntilNovember = (at: Date) => (at < new Date('2026-11-01T00:00:00Z') ? 120 : 60);
+    (fixture.service as any).readerTimeZone = readerTimeZoneStub(summerUntilNovember);
+    inMaintenance(maintenance(1, '2026-10-28T10:00:00Z', '2026-11-04T10:00:00Z', 'Belt'));
+    expect((await list({ maintenance: true }))[0].maintenance).toMatchObject({
+      startTimeUtcOffsetMinutes: 120,
+      endTimeUtcOffsetMinutes: 60,
+    });
   });
 
   it('merges several: earliest start, latest end, all reasons, open when one has no end', async () => {
@@ -130,6 +141,17 @@ describe('resource list payload: maintenance', () => {
     fixture.licenseService.verifyLicense.mockRejectedValue(new LicenseError('no maintenance module'));
     const [mill] = await list({ maintenance: true, verifiedUserId: 1 });
     expect(mill.maintenanceManagement).toEqual({ licensed: false, openReports: 0, newestReportAgeSeconds: null });
+    expect(mill.canRequestMaintenance).toBe(false);
+    expect(fixture.maintenanceRequestService.getOpenRequests).not.toHaveBeenCalled();
+  });
+
+  it.each([true, false])('offers nothing on a machine the person may not see (licensed: %s)', async (licensed) => {
+    managing();
+    if (!licensed) fixture.licenseService.verifyLicense.mockRejectedValue(new LicenseError('no maintenance module'));
+    fixture.listVisibility.filterVisible.mockResolvedValue([20]);
+    const [mill] = await list({ maintenance: true, verifiedUserId: 1 });
+    expect(mill).not.toHaveProperty('maintenanceManagement');
+    expect(mill.canRequestMaintenance).toBe(false);
     expect(fixture.maintenanceRequestService.getOpenRequests).not.toHaveBeenCalled();
   });
 });
