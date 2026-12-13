@@ -419,8 +419,8 @@ void ReaderWorkflow::testTopUp()
 
     // A start refused for want of balance opens the amounts by itself, with the balance once it is known. Cancelling
     // leads back to the machine, and a paid top-up does not repeat the start.
-    const auto refuse = [&] {
-        server.push(START, answer(requestIdOf(START), R"("error":"INSUFFICIENT_BALANCE","sumUpEnabled":true)"));
+    const auto refuse = [&](bool sumUp = true) {
+        server.push(START, answer(requestIdOf(START), std::string(R"("error":"INSUFFICIENT_BALANCE","sumUpEnabled":)") + (sumUp ? "true" : "false")));
         pump(); list();
     };
     login();
@@ -459,6 +459,21 @@ void ReaderWorkflow::testTopUp()
     assert(onScreen(Display::balanceScreen) && shows("Mein Guthaben") && !shows("Unzureichendes Guthaben"));
     reply(GET_BALANCE, balanceOf("0,40 EUR", false));
     assert(shows(noTerminal) && shows("Mein Guthaben") && !shows("Unzureichendes Guthaben"));
+    click(LV_SYMBOL_LEFT);
+    // Card payments not set up at all: the same page at once, without offering amounts first.
+    for (const bool details : {true, false}) {
+        if (details) click("Lasercutter");
+        click(details ? "Ressource verwenden" : "Start");
+        refuse(false);
+        assert(onScreen(Display::balanceScreen) && shows("Unzureichendes Guthaben"));
+        reply(GET_BALANCE, balanceOf("0,40 EUR", false));
+        assert(shows(noTerminal) && shows("Unzureichendes Guthaben") && !shows("Mein Guthaben"));
+        click(LV_SYMBOL_LEFT);
+        assert(details ? onScreen(Display::resourceDetailsScreen) : onScreen(Display::resourceListScreen));
+        if (details) click(LV_SYMBOL_LEFT);
+    }
+    click("€");
+    assert(shows("Mein Guthaben") && !shows("Unzureichendes Guthaben"));
     click(LV_SYMBOL_LEFT);
     // A sign-out on the page forgets the reason as well.
     click("Start");

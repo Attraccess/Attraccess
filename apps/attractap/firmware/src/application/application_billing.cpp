@@ -188,6 +188,18 @@ void Application::refreshCostPage(bool force) {
 
 // Topping up
 
+void Application::showInsufficientBalance(bool sumUpEnabled, bool returnToList) {
+  if (sumUpEnabled) return this->openTopUp();
+  if (!this->billingAvailable())
+    return this->showStatus(StatusScreen::warning(Message::InsufficientBalance, FirmwareI18n::readerError("INSUFFICIENT_BALANCE")), returnToList);
+  if (this->state == APPLICATION_STATE_TOP_UP) return;
+  // Card payments are not set up, so there are no amounts to offer: the same page as without a terminal.
+  this->billing.balanceReturn = BillingFlow::Page::None;
+  Display::balanceScreen.setTitle(Message::InsufficientBalance);
+  this->requestBalance();
+  this->showBillingPage(BillingFlow::Page::Balance, &Display::balanceScreen);
+}
+
 void Application::openTopUp(bool keepAmount) {
   // A late balance error for a session that already ended has nobody to top up.
   if (!this->unlocked || this->state == APPLICATION_STATE_TOP_UP) return;

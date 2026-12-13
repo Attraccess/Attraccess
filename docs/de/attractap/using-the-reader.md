@@ -94,7 +94,7 @@ Dasselbe gilt für Nutzungsformulare: Kann der Server eine Seite nicht annehmen,
 
 ![Etwas ist schiefgelaufen, mit Fehlercode und einer Zurück-Schaltfläche](../../_media/attractap/generic-error.png)
 
-Schlägt eine Aktion wegen zu geringen Guthabens fehl und es gibt ein Zahlungsterminal, öffnet der Leser von selbst **Unzureichendes Guthaben** mit den Beträgen zum [Aufladen](#guthaben-aufladen). **Abbrechen** bringt Sie zurück. Nach dem Aufladen starten Sie die Aktion selbst noch einmal. Ohne Zahlungsterminal steht unter demselben Titel, dass Sie hier nicht aufladen können oder das Guthaben zu niedrig ist; wenden Sie sich dann an die Verwaltung. Auch Nutzungsformulare und die Projektauswahl sind eigene Bildschirme. Meldet der Leser Sie währenddessen ab, wird der geöffnete Bildschirm wie jeder andere ersetzt.
+Schlägt eine Aktion wegen zu geringen Guthabens fehl und es gibt ein Zahlungsterminal, öffnet der Leser von selbst **Unzureichendes Guthaben** mit den Beträgen zum [Aufladen](#guthaben-aufladen). **Abbrechen** bringt Sie zurück. Nach dem Aufladen starten Sie die Aktion selbst noch einmal. Ohne Zahlungsterminal stehen unter demselben Titel Ihr Guthaben und der Hinweis, dass Sie hier nicht aufladen können; wenden Sie sich dann an die Verwaltung. Auch Nutzungsformulare und die Projektauswahl sind eigene Bildschirme. Meldet der Leser Sie währenddessen ab, wird der geöffnete Bildschirm wie jeder andere ersetzt.
 
 Der Neustart aus dem Wartungsmenü und das Ausschalten des Lesers (bei Geräten mit Ein/Aus-Taste) fragen auf einem eigenen Vollbild nach, mit **Abbrechen** und der Aktion nebeneinander.
 

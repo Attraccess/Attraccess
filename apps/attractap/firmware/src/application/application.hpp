@@ -174,6 +174,8 @@ private:
     bool dismissSignedOutStatus();
     // An error the server reported for `eventType`; only errors that belong to something on screen get UI.
     void handleReaderError(const std::string &eventType, const std::string &code);
+    // The server refused an action for want of balance.
+    void showInsufficientBalance(bool sumUpEnabled, bool returnToList = false);
     // Top-up is a routed screen over the origin; the form and project screens likewise.
     // `keepAmount`: a refused request comes back with the amount that was typed.
     void openTopUp(bool keepAmount = false);

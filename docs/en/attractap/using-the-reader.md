@@ -94,7 +94,7 @@ The same applies to usage forms: if the server cannot take a page, the reason ap
 
 ![Something went wrong, with the error code and a Back button](../../_media/attractap/generic-error.png)
 
-If an action fails because your balance is too low and there is a payment terminal, the reader opens **Unzureichendes Guthaben** (Insufficient balance) on its own, with the amounts to [top up](#top-up-your-balance). **Abbrechen** (Cancel) takes you back. After topping up, start the action again yourself. Without a payment terminal, the same title comes with the note that you cannot top up here or that your balance is too low; please contact the administration. Usage forms and the project selection are screens of their own as well. If the reader signs you out meanwhile, whichever screen is open is replaced like any other.
+If an action fails because your balance is too low and there is a payment terminal, the reader opens **Unzureichendes Guthaben** (Insufficient balance) on its own, with the amounts to [top up](#top-up-your-balance). **Abbrechen** (Cancel) takes you back. After topping up, start the action again yourself. Without a payment terminal, the same title comes with your balance and the note that you cannot top up here; please contact the administration. Usage forms and the project selection are screens of their own as well. If the reader signs you out meanwhile, whichever screen is open is replaced like any other.
 
 Rebooting from the maintenance drawer and powering the reader off (on devices with a power button) ask for confirmation on a full screen with **Abbrechen** and the action next to each other.
 

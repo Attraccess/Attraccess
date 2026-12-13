@@ -87,12 +87,9 @@ void Application::reportActionFailure(const API::ActionResult &result, uint32_t 
                                                              : FirmwareI18n::Message::NothingEnded,
                                            FirmwareI18n::Message::ErrorSessionNotActive),
                      returnToList);
-  } else if (result.error == "INSUFFICIENT_BALANCE" && result.sumUpEnabled) {
-    this->beeper.errorBeep();
-    this->openTopUp();
   } else if (result.error == "INSUFFICIENT_BALANCE") {
     this->beeper.errorBeep();
-    this->showStatus(StatusScreen::warning(FirmwareI18n::Message::InsufficientBalance, FirmwareI18n::readerError("INSUFFICIENT_BALANCE")), returnToList);
+    this->showInsufficientBalance(result.sumUpEnabled, returnToList);
   } else if (result.type == "SWITCH_SESSION_PROJECT" &&
              (result.error == "NoOwnActiveSessionError" || result.error == "PROJECT_SWITCH_SESSION_CHANGED")) {
     // The session the switch meant is gone or was changed elsewhere, and its button goes with the refreshed row, which
