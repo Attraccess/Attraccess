@@ -84,4 +84,25 @@ describe('ReleaseDeniedLiveService', () => {
     handlers.get('live:release-denied')?.(signals[0]);
     expect(other.signals).toEqual([signals[0]]);
   });
+
+  it('drops a malformed bus message and passes on only the known fields of a valid one', () => {
+    const { cluster, handlers } = clusterBus();
+    const { signals } = setup(cluster);
+    const receive = (payload: unknown) => (handlers.get('live:release-denied') as (p: unknown) => void)(payload);
+    receive(null);
+    receive({ ownerUserId: '7', event: { resourceId: 3, origin: 'reader', at: 'x' } });
+    receive({ ownerUserId: 7 });
+    expect(signals).toEqual([]);
+
+    receive({
+      ownerUserId: 7,
+      event: { resourceId: 3, eventType: 'other', reason: 'in_use', origin: 'reader', at: 'x', userName: 'Ada' },
+    });
+    expect(signals).toEqual([
+      {
+        ownerUserId: 7,
+        event: { resourceId: 3, eventType: 'release_denied', reason: 'in_use', origin: 'reader', at: 'x' },
+      },
+    ]);
+  });
 });

@@ -35,7 +35,10 @@ export class ReleaseDeniedLiveService implements OnModuleDestroy {
   private readonly subject = new Subject<ReleaseDeniedSignal>();
 
   constructor(@Optional() private readonly cluster?: ClusterService) {
-    cluster?.bus.on(BUS_TYPE, (payload) => this.subject.next(payload as ReleaseDeniedSignal));
+    cluster?.bus.on(BUS_TYPE, (payload) => {
+      const signal = parseSignal(payload);
+      if (signal) this.subject.next(signal);
+    });
   }
 
   get signals(): Observable<ReleaseDeniedSignal> {
@@ -68,4 +71,23 @@ function isReaderDenial(decision: ReleaseDecision): boolean {
   return (
     decision.outcome === ReleaseOutcome.DENIED && (decision.origin === 'reader' || decision.origin === 'plugin_reader')
   );
+}
+
+/** A signal from another instance, rebuilt from its known fields: anything else is dropped, never passed on. */
+function parseSignal(payload: unknown): ReleaseDeniedSignal | null {
+  if (typeof payload !== 'object' || payload === null) return null;
+  const { ownerUserId, event } = payload as { ownerUserId?: unknown; event?: Partial<ReleaseDeniedLiveEvent> };
+  if (typeof ownerUserId !== 'number' || typeof event !== 'object' || event === null) return null;
+  const { resourceId, reason, origin, at } = event;
+  if (typeof resourceId !== 'number' || typeof origin !== 'string' || typeof at !== 'string') return null;
+  return {
+    ownerUserId,
+    event: {
+      resourceId,
+      eventType: RELEASE_DENIED_LIVE_EVENT_TYPE,
+      reason: typeof reason === 'string' ? reason : null,
+      origin,
+      at,
+    },
+  };
 }
