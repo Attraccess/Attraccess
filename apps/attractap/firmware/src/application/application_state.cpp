@@ -4,6 +4,9 @@
 #include "../api/conversion/conversion_ui.hpp"
 
 void Application::processState() {
+#ifdef HAS_LVGL_DISPLAY
+  this->tickPluginScreen();
+#endif
   // The "Secure this reader" conversion (ATT-1208) owns NFC and the screen while it runs, like an OTA update.
   const ConversionUi::Phase conversionPhase = ConversionUi::phase();
   if (conversionPhase != ConversionUi::Phase::None) {
@@ -436,8 +439,12 @@ void Application::renderResourceState()
     uint32_t elapsed = now - this->timeOfUnlockedMs;
     elapsed = elapsed > effectivePause ? elapsed - effectivePause : 0;
     const uint32_t timeout = this->sessionTimeoutMs();
-    if (elapsed > timeout) this->logoutReader();
-    else this->documentation.onSignOutIn(timeout - elapsed);
+    if (elapsed > timeout) {
+      this->dismissPluginScreen(ui::ScreenDismiss::Timeout);
+      this->logoutReader();
+    } else {
+      this->documentation.onSignOutIn(timeout - elapsed);
+    }
   }
   if (this->selectedResourceChanged) {
     this->updateSelectedResourceDetails();
@@ -464,8 +471,8 @@ void Application::renderResourceState()
   // changes (logout, timeout, ...). The session timeout above keeps running meanwhile.
   if (this->statusHeld && !Display::transientActive()) this->statusHeld = false;
   if (this->statusHeld && this->routingKey() == this->statusHoldKey) return;
-  // The top-up screen owns the reader while someone is signed in.
-  if (this->state == APPLICATION_STATE_TOP_UP && this->unlocked) return;
+  // The top-up screen and a plugin screen own the reader while someone is signed in.
+  if ((this->state == APPLICATION_STATE_TOP_UP || this->state == APPLICATION_STATE_PLUGIN_SCREEN) && this->unlocked) return;
   // A status screen left without a screen to return to: show what the state dictates.
   const bool reroute = this->rerouteRequested;
   this->rerouteRequested = false;

@@ -50,7 +50,7 @@ export default class ReservationsPlugin implements AttraccessFrontendPlugin {
   private readonly sidebarListeners = new Set<() => void>();
 
   getPluginName(): string {
-    return 'reservations-plugin@0.2.2';
+    return 'reservations-plugin@0.3.0';
   }
 
   getDependencies(): string[] {

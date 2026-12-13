@@ -1,0 +1,39 @@
+{
+  "name": "err-timeline-tick-too-long",
+  "kind": "screen",
+  "verdict": "reject:text-too-long",
+  "note": "",
+  "payload": {
+    "screenId": "scrAAAAAAAAAAAAAAAAAAA",
+    "revision": 1,
+    "resourceId": 1,
+    "owner": "reservations",
+    "cardSessionId": "cs-1",
+    "serverNowMs": 1797340320000,
+    "title": "Title",
+    "back": "close",
+    "body": {
+      "t": "col",
+      "c": [
+        {
+          "t": "timeline",
+          "id": "bar",
+          "spanMinutes": 720,
+          "cells": "ffffffffffffffffffffffffffffffffffffffffffffffff",
+          "ticks": [
+            {
+              "at": 0,
+              "label": "123456789"
+            }
+          ],
+          "legend": [
+            {
+              "kind": "free",
+              "label": "Free"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

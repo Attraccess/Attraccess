@@ -13,9 +13,9 @@
 
 namespace
 {
-    lv_obj_t *makeSlotContainer(lv_obj_t *screen)
+    lv_obj_t *makeSlotContainer(lv_obj_t *parent)
     {
-        lv_obj_t *c = lv_obj_create(screen);
+        lv_obj_t *c = lv_obj_create(parent);
         lv_obj_remove_style_all(c);
         lv_obj_remove_flag(c, LV_OBJ_FLAG_SCROLLABLE);
         lv_obj_remove_flag(c, LV_OBJ_FLAG_CLICKABLE);
@@ -45,7 +45,8 @@ namespace
 
 void ResourceDetailsScreen::createUiSlotContainer(UiSlotKind kind)
 {
-    lv_obj_t *c = makeSlotContainer(this->screen);
+    // In the scrolling body, in creation order: on the screen itself a slot would stay pinned and squeeze the body.
+    lv_obj_t *c = makeSlotContainer(this->body);
     switch (kind)
     {
     case UiSlotKind::Header: this->uiSlotHeader = c; break;
@@ -136,6 +137,7 @@ void ResourceDetailsScreen::refreshUiSlots(bool defer)
     this->uiBuiltActive = active;
     this->uiBuiltStamp = ui::slotCache().stamp();
     this->uiBuildGeneration++;
+    this->rebuildPluginActions();
     if (defer)
     {
         // Clear now, fill one contribution per tick.

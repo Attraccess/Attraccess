@@ -20,7 +20,8 @@
       "resourceList.row.status",
       "resource.details.header",
       "resource.details.body",
-      "resource.details.session"
+      "resource.details.session",
+      "resource.details.actions"
     ],
     "steps": [
       "confirm",
@@ -46,6 +47,9 @@
       "beeper": true
     },
     "charset": "latin1",
-    "images": false
+    "images": false,
+    "screens": {
+      "version": 1
+    }
   }
 }

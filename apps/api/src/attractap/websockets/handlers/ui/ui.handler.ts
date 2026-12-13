@@ -3,6 +3,7 @@ import { PANIC_CLASS_RESET_REASONS } from '@attraccess/plugins-backend-sdk';
 import { ReaderUiAlertsService } from '../../../../plugin-system/reader-ui/reader-ui-alerts.service';
 import { type AttractapEvent, type AuthenticatedWebSocket } from '../../websocket.types';
 import { CardSessionService } from './card-session.service';
+import { UiScreenService } from './ui-screen.service';
 import { UiSlotService } from './ui-slot.service';
 import { UiStepService } from './ui-step.service';
 
@@ -19,6 +20,9 @@ export class AttractapUiHandler {
 
   @Inject(UiSlotService)
   private slots: UiSlotService;
+
+  @Inject(UiScreenService)
+  private screens: UiScreenService;
 
   @Inject(CardSessionService)
   private cardSessions: CardSessionService;
@@ -53,6 +57,15 @@ export class AttractapUiHandler {
     // The reader is still signed in while it answers, so the card session must not run out underneath.
     this.cardSessions.resume(socket, payload.cardSessionId, socket.state?.verifiedUserId);
     this.steps.handleResult(socket, payload);
+  }
+
+  /** A tap on a plugin screen or button. */
+  public async handleAction(socket: AuthenticatedWebSocket, eventData: AttractapEvent['data']) {
+    await this.screens.handleAction(socket, eventData.payload ?? {});
+  }
+
+  public handleScreenDismissed(socket: AuthenticatedWebSocket, eventData: AttractapEvent['data']) {
+    this.screens.handleDismissed(socket, eventData.payload ?? {});
   }
 
   public handleRenderReport(socket: AuthenticatedWebSocket, eventData: AttractapEvent['data']) {
@@ -95,6 +108,7 @@ export class AttractapUiHandler {
   public cleanup(socket: AuthenticatedWebSocket) {
     this.steps.discardAll(socket);
     if (socket.state) this.cardSessions.end(socket, null, 'disconnect');
+    if (socket.state) socket.state.uiScreen = undefined;
     this.slots.cleanup(socket);
   }
 }

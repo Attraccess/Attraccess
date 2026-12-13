@@ -1,0 +1,66 @@
+{
+  "name": "result-en",
+  "kind": "screen",
+  "verdict": "accept",
+  "note": "",
+  "payload": {
+    "screenId": "scrAAAAAAAAAAAAAAAAAAA",
+    "revision": 1,
+    "resourceId": 1,
+    "owner": "reservations",
+    "cardSessionId": "cs-1",
+    "serverNowMs": 1797340320000,
+    "title": "",
+    "back": "close",
+    "body": {
+      "t": "col",
+      "c": [
+        {
+          "t": "icon",
+          "name": "ok",
+          "tone": "success",
+          "large": true
+        },
+        {
+          "t": "text",
+          "text": "Reserved for you",
+          "style": "large",
+          "align": "center"
+        },
+        {
+          "t": "text",
+          "text": "10:00-12:00",
+          "style": "display",
+          "align": "center",
+          "tone": "primary"
+        },
+        {
+          "t": "text",
+          "text": "Fri 16 Apr, Laser cutter",
+          "align": "center"
+        },
+        {
+          "t": "text",
+          "text": "Start the machine by 10:15 to check in, or the booking is released.",
+          "style": "small",
+          "align": "center"
+        }
+      ]
+    },
+    "actions": [
+      {
+        "t": "button",
+        "id": "change",
+        "text": "Change",
+        "variant": "secondary",
+        "grow": 1
+      },
+      {
+        "t": "button",
+        "id": "done",
+        "text": "Done",
+        "grow": 2
+      }
+    ]
+  }
+}

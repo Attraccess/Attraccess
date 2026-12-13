@@ -5,6 +5,8 @@ export type WhoCanBook = (typeof WHO_CAN_BOOK)[number];
 
 export interface ResourceSettings {
   resourceId: number;
+  /** A door is opened, not used in a session, so a booking of one never needs a check-in. */
+  isDoor: boolean;
   enabled: boolean;
   approvalRequired: boolean;
   timeStepMinutes: number;
@@ -27,8 +29,8 @@ export interface ResourceSettings {
   bookableHours: BookableHours;
 }
 
-/** Everything but `resourceId`: what the API reads and writes. */
-export type ResourceSettingsValues = Omit<ResourceSettings, 'resourceId'>;
+/** What managers set. */
+export type ResourceSettingsValues = Omit<ResourceSettings, 'resourceId' | 'isDoor'>;
 
 export const DEFAULT_SETTINGS: ResourceSettingsValues = {
   enabled: false,
@@ -51,7 +53,7 @@ export const DEFAULT_SETTINGS: ResourceSettingsValues = {
 };
 
 export function defaultSettings(resourceId: number): ResourceSettings {
-  return { resourceId, ...DEFAULT_SETTINGS, bookableHours: {} };
+  return { resourceId, isDoor: false, ...DEFAULT_SETTINGS, bookableHours: {} };
 }
 
 export interface SettingsFieldError {
@@ -131,9 +133,10 @@ export function changedSettingKeys(before: ResourceSettingsValues, after: Resour
   );
 }
 
-/** The settings without their `resourceId`. */
+/** The settings a manager sets, without what comes from the resource. */
 export function settingsValues(settings: ResourceSettings): ResourceSettingsValues {
   const values: Record<string, unknown> = { ...settings };
   delete values.resourceId;
+  delete values.isDoor;
   return values as unknown as ResourceSettingsValues;
 }

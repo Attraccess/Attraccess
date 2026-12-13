@@ -96,6 +96,7 @@ ManageQuestionScreen Display::manageQuestionScreen;
 MaintenanceStartScreen Display::maintenanceStartScreen;
 DurationInputScreen Display::durationInputScreen;
 ExtendSessionScreen Display::extendSessionScreen;
+PluginScreen Display::pluginScreen;
 #ifdef DEMO_MODE
 DemoSettingsScreen Display::demoSettingsScreen;
 #endif

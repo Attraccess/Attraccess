@@ -5,10 +5,13 @@ import {
   type ReaderSlotContribution,
   type ReaderUiCapabilities,
   type ReaderUiProvider,
+  type ReaderUiWireNode,
+  supportsReaderScreens,
 } from '@attraccess/plugins-backend-sdk';
 import { validateSlotUpdate } from '../../../../resources/forms/reader-ui.validation';
 import { fallbackTree, readerCanRender, toWireTree, treeHash } from './ui-slot-builder';
 import { contributionKey, type UiContributionRecord } from './ui-socket-state';
+import { tapTargets } from './ui-tap-targets';
 
 export type DesiredRecord = Omit<UiContributionRecord, 'revision' | 'sent'>;
 
@@ -32,6 +35,10 @@ export interface CollectInput {
   enabled: (resourceId: number, plugin: string) => boolean;
   /** Provider calls still running from an earlier sync; shared per reader connection. */
   pending: Set<string>;
+  /** Provider calls a sync went on without (timed out or still busy); shared like `pending`. */
+  missed: Set<string>;
+  /** The last missed provider call has settled: what it answers can be shown now. */
+  onMissedSettled: () => void;
   warn: (message: string) => void;
 }
 
@@ -47,6 +54,7 @@ const DETAILS_SLOTS: string[] = [
   READER_UI_SLOTS.RESOURCE_DETAILS_HEADER,
   READER_UI_SLOTS.RESOURCE_DETAILS_BODY,
   READER_UI_SLOTS.RESOURCE_DETAILS_SESSION,
+  READER_UI_SLOTS.RESOURCE_DETAILS_ACTIONS,
 ];
 
 export const pendingKey = (plugin: string, resourceId: number) => `${plugin}|${resourceId}`;
@@ -91,7 +99,7 @@ export async function collectContributions(input: CollectInput): Promise<Collect
       prepareSafely(collected.desired, input, plugin, resourceId, contribution, index, overLimit);
     }
   });
-  applyNodeBudget(collected.desired);
+  applyNodeBudget(collected.desired, supportsReaderScreens(input.caps));
   return collected;
 }
 
@@ -102,7 +110,10 @@ async function callProvider(
   const { resourceId, plugin, provider } = call;
   if (!input.enabled(resourceId, plugin)) return { kind: 'disabled' };
   const key = pendingKey(plugin, resourceId);
-  if (input.pending.has(key)) return { kind: 'pending' };
+  if (input.pending.has(key)) {
+    input.missed.add(key);
+    return { kind: 'pending' };
+  }
   input.pending.add(key);
   const work = Promise.resolve().then(() =>
     provider.getSlotContributions({
@@ -115,11 +126,17 @@ async function callProvider(
     }),
   );
   // The provider counts as busy until it really settles, even when the host stopped waiting for it.
-  void work.then(
-    () => input.pending.delete(key),
-    () => input.pending.delete(key),
-  );
-  return { kind: 'list', list: await withTimeout(work, READER_UI_TIMING.hookDefaultTimeoutMs) };
+  const settled = () => {
+    input.pending.delete(key);
+    if (input.missed.delete(key) && input.missed.size === 0) input.onMissedSettled();
+  };
+  void work.then(settled, settled);
+  try {
+    return { kind: 'list', list: await withTimeout(work, READER_UI_TIMING.hookDefaultTimeoutMs) };
+  } catch (error) {
+    if (input.pending.has(key)) input.missed.add(key);
+    throw error;
+  }
 }
 
 /** One broken contribution (null, cyclic tree, bad fallback, ...) only skips itself. */
@@ -157,6 +174,10 @@ function prepare(
   const expiresAtMs = c.expiresAt ? new Date(c.expiresAt).getTime() : undefined;
   if (overLimit) return skip('too-many-contributions');
   if (expiresAtMs !== undefined && !(expiresAtMs > Date.now())) return skip('expired');
+  const actions = base.slot === READER_UI_SLOTS.RESOURCE_DETAILS_ACTIONS;
+  // Buttons act for the signed-in user, and only firmware that can show the answer gets them.
+  if (actions && !supportsReaderScreens(input.caps)) return skip('unsupported');
+  if (actions && !userScoped) return skip('signed-out');
   let tree: unknown = toWireTree(c.tree);
   let status: 'rendered' | 'degraded' = 'rendered';
   if (!readerCanRender(input.caps, base.slot, tree)) {
@@ -179,10 +200,18 @@ function prepare(
     return skip(`invalid-${checked.reason}`);
   }
   const wireTree = checked.value.payload['tree'];
+  const targets = actions ? { targets: tapTargets([wireTree as ReaderUiWireNode]) } : {};
   desired.set(ckey, {
     ckey,
     tree: wireTree,
-    record: { ...base, hash: treeHash(wireTree, expiresAtMs), nodes: checked.value.nodes, status, expiresAtMs },
+    record: {
+      ...base,
+      hash: treeHash(wireTree, expiresAtMs),
+      nodes: checked.value.nodes,
+      status,
+      expiresAtMs,
+      ...targets,
+    },
   });
 }
 
@@ -212,14 +241,18 @@ export function skipProvider(
   });
 }
 
-/** At most `maxLiveNodes` plugin nodes in resource-details slots per reader; the rest is skipped. */
-function applyNodeBudget(desired: Map<string, Desired>): void {
-  let live = 0;
+/**
+ * At most `maxLiveNodes` plugin nodes in the details slots of a resource; the rest is skipped. Firmware without plugin
+ * screens counts the nodes of all its resources together.
+ */
+function applyNodeBudget(desired: Map<string, Desired>, perResource: boolean): void {
+  const counts = new Map<number, number>();
   for (const want of desired.values()) {
     if (want.tree === null || !DETAILS_SLOTS.includes(want.record.slot)) continue;
-    live += want.record.nodes;
-    if (live > READER_UI_LIMITS.maxLiveNodes) {
-      live -= want.record.nodes;
+    const counter = perResource ? want.record.resourceId : 0;
+    const live = (counts.get(counter) ?? 0) + want.record.nodes;
+    if (live <= READER_UI_LIMITS.maxLiveNodes) counts.set(counter, live);
+    else {
       want.tree = null;
       want.record.status = 'skipped';
       want.record.reason = 'node-budget';

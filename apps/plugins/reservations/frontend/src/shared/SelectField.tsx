@@ -48,7 +48,13 @@ export function SelectField(props: {
       <SelectPopover>
         <ListBox>
           {options.map((option) => (
-            <ListBoxItem key={option.key} id={option.key} textValue={option.label}>
+            <ListBoxItem
+              key={option.key}
+              id={option.key}
+              textValue={option.label}
+              // A long list opens at the chosen entry.
+              className="rv:data-[selected=true]:[scroll-initial-target:nearest]"
+            >
               {option.label}
             </ListBoxItem>
           ))}

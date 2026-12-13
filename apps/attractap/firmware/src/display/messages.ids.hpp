@@ -349,6 +349,8 @@ enum class Message {
     MassIntroductionNamed, ScanCodeAndEnterNumber, ByCard, EndMassIntroduction, EndingMassIntroduction,
     MassIntroductionEnded, MassIntroductionTimeUp, MassSummaryPeople, MassSummaryOnePerson, MassSummaryIntroduced, MassSummaryOneIntroduced, WasAlreadyIntroduced,
     AndMorePeople, NobodyWasIntroduced, MassIntroductionRevoked,
+    PluginActionFailed, PluginNoAnswer, PluginNoAnswerHint, PluginScreenUnavailable, PluginScreenUnavailableHint,
+    PluginNoticeDone, PluginNotice,
     Count
 };
 struct Entry { Message id; const char *de; const char *en; };

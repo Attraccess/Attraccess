@@ -103,13 +103,4 @@ inline constexpr Entry introductionsCatalog[] = {
     {Message::NobodyWasIntroduced, "Es wurde niemand eingewiesen.", "Nobody was introduced."},
     {Message::MassIntroductionRevoked, "{0} darf für {1} keine Einweisungen mehr geben.", "{0} may no longer give introductions for {1}."},
 };
-static_assert(sizeof(catalog) / sizeof(Entry) + sizeof(cardRelayCatalog) / sizeof(Entry) +
-                      sizeof(networkStatusCatalog) / sizeof(Entry) + sizeof(sessionUsersCatalog) / sizeof(Entry) +
-                      sizeof(btSetupCatalog) / sizeof(Entry) + sizeof(sessionDurationCatalog) / sizeof(Entry) +
-                      sizeof(formImagesCatalog) / sizeof(Entry) + sizeof(secureConversionCatalog) / sizeof(Entry) +
-                      sizeof(maintenanceCatalog) / sizeof(Entry) + sizeof(projectSwitchCatalog) / sizeof(Entry) +
-                      sizeof(manageCatalog) / sizeof(Entry) +
-                      sizeof(introductionsCatalog) / sizeof(Entry) ==
-                  static_cast<size_t>(Message::Count),
-              "every firmware message needs a catalog entry, in enum order");
 } // namespace FirmwareI18n

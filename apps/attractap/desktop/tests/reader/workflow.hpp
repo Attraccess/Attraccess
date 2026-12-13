@@ -246,6 +246,7 @@ struct ReaderWorkflow
     void testFooterClockAndLockscreenStatus();
     void testFirmwareUpdate(bool reset);
     void testDisplayNames();
+    void testPluginScreens();
     // Introductions and documentation (ATT-1568).
     void testIntroductionRequest();
     void testDocumentation();

@@ -14,8 +14,9 @@ export interface WallClock extends LocalDate {
   second: number;
 }
 
-const MINUTE_MS = 60_000;
 const DAY_MS = 86_400_000;
+/** From this distance on a day is written with its year. */
+const DAYS_WITHOUT_YEAR = 330;
 const formatters = new Map<string, Intl.DateTimeFormat>();
 
 function formatterFor(timeZone: string): Intl.DateTimeFormat {
@@ -99,13 +100,10 @@ export function addLocalDays(date: LocalDate, days: number): LocalDate {
   return { year: moved.getUTCFullYear(), month: moved.getUTCMonth() + 1, day: moved.getUTCDate() };
 }
 
-export function weekdayOf(date: LocalDate): number {
-  return new Date(Date.UTC(date.year, date.month - 1, date.day)).getUTCDay();
-}
-
-export function localMinutesOfDay(date: Date, timeZone: string): number {
+/** `HH:mm` on the local clock. */
+export function localTimeKey(date: Date, timeZone: string): string {
   const wall = getWallClock(date, timeZone);
-  return wall.hour * 60 + wall.minute;
+  return `${pad(wall.hour)}:${pad(wall.minute)}`;
 }
 
 const pad = (value: number) => String(value).padStart(2, '0');
@@ -121,12 +119,14 @@ export function fromDateKey(key: string): LocalDate | null {
   return { year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) };
 }
 
-export function startOfLocalDay(date: LocalDate, timeZone: string): Date {
-  return wallClockToDate(date, timeZone);
+/** An instant in the middle of a `YYYY-MM-DD` day, to format or compare the day with. */
+export function noonOf(dateKey: string, timeZone: string): Date {
+  const day = fromDateKey(dateKey);
+  return day ? wallClockToDate({ ...day, hour: 12 }, timeZone) : new Date(NaN);
 }
 
-export function minutesBetween(a: Date, b: Date): number {
-  return (b.getTime() - a.getTime()) / MINUTE_MS;
+export function startOfLocalDay(date: LocalDate, timeZone: string): Date {
+  return wallClockToDate(date, timeZone);
 }
 
 // ---- Bookable hours ---------------------------------------------------------------------
@@ -144,65 +144,23 @@ export const parseHm = (value: string): number => {
   return hours * 60 + minutes;
 };
 
-export function hasRestrictions(hours: BookableHours): boolean {
-  return WEEKDAYS.some((day) => (hours[day]?.length ?? 0) > 0);
-}
-
-interface Interval {
-  start: number;
-  end: number;
-}
-
-/**
- * Bookable UTC intervals around [from, to]: one per configured range and day, like the backend.
- * Ranges never merge, not even when they touch on the same day (08:00-12:00 and 12:00-16:00 stay
- * two ranges); the one exception is a range ending at 24:00, which joins the next local day's
- * range starting at 00:00.
- */
-function bookableIntervals(hours: BookableHours, timeZone: string, from: Date, to: Date): Interval[] {
-  const first = addLocalDays(localDateOf(from, timeZone), -1);
-  const last = addLocalDays(localDateOf(to, timeZone), 1);
-  const key = (d: LocalDate) => d.year * 10000 + d.month * 100 + d.day;
-  const at = (day: LocalDate, minutes: number) =>
-    wallClockToDate({ ...day, hour: Math.floor(minutes / 60), minute: minutes % 60 }, timeZone).getTime();
-  const raw: (Interval & { fromMidnight: boolean; toMidnight: boolean })[] = [];
-  for (let day = first; key(day) <= key(last); day = addLocalDays(day, 1)) {
-    for (const range of hours[WEEKDAYS[weekdayOf(day)]] ?? []) {
-      const toMidnight = range.end === '24:00';
-      raw.push({
-        start: at(day, parseHm(range.start)),
-        end: toMidnight ? wallClockToDate(addLocalDays(day, 1), timeZone).getTime() : at(day, parseHm(range.end)),
-        fromMidnight: parseHm(range.start) === 0,
-        toMidnight,
-      });
-    }
-  }
-  raw.sort((a, b) => a.start - b.start);
-  const joined: typeof raw = [];
-  for (const interval of raw) {
-    const previous = joined[joined.length - 1];
-    if (previous?.toMidnight && interval.fromMidnight && interval.start === previous.end) {
-      previous.end = interval.end;
-      previous.toMidnight = interval.toMidnight;
-    } else {
-      joined.push({ ...interval });
-    }
-  }
-  return joined.map(({ start, end }) => ({ start, end }));
-}
-
-/** Whether [start, end] lies fully inside one bookable range (or a 24:00/00:00 chain); unrestricted = always. */
-export function isWithinBookableHours(hours: BookableHours, timeZone: string, start: Date, end: Date): boolean {
-  if (!hasRestrictions(hours)) return true;
-  return bookableIntervals(hours, timeZone, start, end).some(
-    (interval) => interval.start <= start.getTime() && end.getTime() <= interval.end,
-  );
-}
-
 // ---- Formatting -------------------------------------------------------------------------
 
+/** Creating a formatter is slow, and a list of times formats hundreds of them. */
+const textFormatters = new Map<string, Intl.DateTimeFormat>();
+
+function textFormatter(locale: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  const key = JSON.stringify([locale, options]);
+  let formatter = textFormatters.get(key);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(locale, options);
+    textFormatters.set(key, formatter);
+  }
+  return formatter;
+}
+
 export function formatTime(date: Date | string, timeZone: string, locale: string): string {
-  return new Intl.DateTimeFormat(locale, { timeZone, hour: '2-digit', minute: '2-digit' }).format(new Date(date));
+  return textFormatter(locale, { timeZone, hour: '2-digit', minute: '2-digit' }).format(new Date(date));
 }
 
 export function formatDate(date: Date | string, timeZone: string, locale: string): string {
@@ -222,6 +180,24 @@ export function formatDateTime(date: Date | string, timeZone: string, locale: st
   }).format(new Date(date));
 }
 
+/** "Thu 17 Dec"; far-off days also name the year. */
+export function formatDay(date: Date | string, timeZone: string, locale: string): string {
+  const far = Math.abs(new Date(date).getTime() - Date.now()) > DAYS_WITHOUT_YEAR * DAY_MS;
+  return textFormatter(locale, {
+    timeZone,
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    ...(far ? { year: 'numeric' } : {}),
+  }).format(new Date(date));
+}
+
+/** Whether a booking is over on the day it starts; one that ends at midnight is. */
+export function endsOnStartDay(start: Date | string, end: Date | string, timeZone: string): boolean {
+  const last = new Date(new Date(end).getTime() - 1);
+  return toDateKey(localDateOf(new Date(start), timeZone)) === toDateKey(localDateOf(last, timeZone));
+}
+
 export function formatDayHeading(date: LocalDate, timeZone: string, locale: string): string {
   return new Intl.DateTimeFormat(locale, { timeZone, weekday: 'long', day: '2-digit', month: 'long' }).format(
     wallClockToDate({ ...date, hour: 12 }, timeZone),
@@ -230,12 +206,14 @@ export function formatDayHeading(date: LocalDate, timeZone: string, locale: stri
 
 /** "1 h 15 min" in the UI language ("1 Std. 15 Min." in German). */
 export function formatDuration(minutes: number, locale: string = detectLanguage()): string {
-  const unit = (value: number, name: 'hour' | 'minute') =>
+  const unit = (value: number, name: 'day' | 'hour' | 'minute') =>
     new Intl.NumberFormat(locale, { style: 'unit', unit: name, unitDisplay: 'short' }).format(value);
-  const hours = Math.floor(minutes / 60);
-  const rest = minutes % 60;
-  if (hours === 0) return unit(rest, 'minute');
-  return rest === 0 ? unit(hours, 'hour') : `${unit(hours, 'hour')} ${unit(rest, 'minute')}`;
+  const parts = [
+    { value: Math.floor(minutes / 1440), name: 'day' as const },
+    { value: Math.floor((minutes % 1440) / 60), name: 'hour' as const },
+    { value: minutes % 60, name: 'minute' as const },
+  ].filter((part) => part.value > 0);
+  return parts.length === 0 ? unit(0, 'minute') : parts.map((part) => unit(part.value, part.name)).join(' ');
 }
 
 export function browserTimeZone(): string {

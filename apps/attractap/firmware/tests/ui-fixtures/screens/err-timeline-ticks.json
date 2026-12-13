@@ -1,0 +1,67 @@
+{
+  "name": "err-timeline-ticks",
+  "kind": "screen",
+  "verdict": "reject:invalid-shape",
+  "note": "",
+  "payload": {
+    "screenId": "scrAAAAAAAAAAAAAAAAAAA",
+    "revision": 1,
+    "resourceId": 1,
+    "owner": "reservations",
+    "cardSessionId": "cs-1",
+    "serverNowMs": 1797340320000,
+    "title": "Title",
+    "back": "close",
+    "body": {
+      "t": "col",
+      "c": [
+        {
+          "t": "timeline",
+          "id": "bar",
+          "spanMinutes": 720,
+          "cells": "ffffffffffffffffffffffffffffffffffffffffffffffff",
+          "ticks": [
+            {
+              "at": 0,
+              "label": "x"
+            },
+            {
+              "at": 1,
+              "label": "x"
+            },
+            {
+              "at": 2,
+              "label": "x"
+            },
+            {
+              "at": 3,
+              "label": "x"
+            },
+            {
+              "at": 4,
+              "label": "x"
+            },
+            {
+              "at": 5,
+              "label": "x"
+            },
+            {
+              "at": 6,
+              "label": "x"
+            },
+            {
+              "at": 7,
+              "label": "x"
+            }
+          ],
+          "legend": [
+            {
+              "kind": "free",
+              "label": "Free"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
