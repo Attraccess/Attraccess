@@ -17,8 +17,8 @@ export const MAX_QR_LENGTH = 200;
 /** Bytes of a picture in one message; base64 makes it 16 KiB. */
 const IMAGE_CHUNK_BYTES = 12 * 1024;
 const COMPILED_CACHE_SIZE = 32;
-/** Ordinary text of the full length takes a tenth of this. Nothing else runs meanwhile. */
-const COMPILE_TIMEOUT_MS = 1_000;
+/** Ordinary text of the full length takes a twentieth of this, more on a small server. Nothing else runs meanwhile. */
+const COMPILE_TIMEOUT_MS = 2_000;
 /** A document that took too long is tried again after this. */
 const COMPILE_RETRY_MS = 10 * 60_000;
 /** A message over 64 KB (MAX_MESSAGE_BYTES of the session) would end the reader's connection. */
@@ -190,8 +190,7 @@ export class AttractapDocumentationHandler {
     let entry = this.compiled.get(version);
     if (!entry || (!entry.document && Date.now() - entry.at > COMPILE_RETRY_MS)) {
       const document = compileDocumentationWithin(COMPILE_TIMEOUT_MS, markdown, { appUrl, untitled: 'Info' });
-      if (!document)
-        this.logger.warn(`Documentation ${version} takes too long to read; it is offered on the phone only`);
+      if (!document) this.logger.warn(`Documentation ${version} is too much to read; it is offered on the phone only`);
       entry = { document, at: Date.now() };
     }
     this.compiled.delete(version);

@@ -201,6 +201,20 @@ describe('compileDocumentation', () => {
       ]);
     });
 
+    it('gives up on quotes in each other thousands of times', () => {
+      expect(
+        compileDocumentationWithin(10_000, '>'.repeat(20_000) + ' a', { appUrl: null, untitled: 'Info' }),
+      ).toBeNull();
+    });
+
+    it('continues a long line of code and keeps the columns of a wide table without rows', () => {
+      const line = `${'x'.repeat(1_500)}end`;
+      const code = blocksOf(`\`\`\`\n${line}\n\`\`\``).map((block) => (block.t === 'c' ? block.x : ''));
+      expect(code.length).toBeGreaterThan(1);
+      expect(code.join('')).toBe(line);
+      expect(blocksOf('|A|B|C|D|E|\n|-|-|-|-|-|')).toEqual([{ t: 'p', r: [{ x: 'A · B · C · D · E', b: 1 }] }]);
+    });
+
     it('divides a paragraph of links', () => {
       const links = Array.from({ length: 2_000 }, (_, index) => `[a](/${index})`).join('');
       expect(largest(links)).toBeLessThan(16_000);

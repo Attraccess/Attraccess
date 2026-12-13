@@ -53,7 +53,7 @@ export interface DocumentationCompilerOptions {
 
 /**
  * {@link compileDocumentation}, given up after `timeoutMs`. The parser needs minutes for a few KB of some texts, e.g.
- * "[a](" over and over, and nothing else runs meanwhile. Null when it took too long.
+ * "[a](" over and over, and nothing else runs meanwhile. Null when the text is too much.
  */
 export function compileDocumentationWithin(
   timeoutMs: number,
@@ -67,7 +67,9 @@ export function compileDocumentationWithin(
       { timeout: timeoutMs },
     );
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ERR_SCRIPT_EXECUTION_TIMEOUT') return null;
+    // RangeError: quotes or lists in each other thousands of times.
+    const { code, name } = error as NodeJS.ErrnoException;
+    if (code === 'ERR_SCRIPT_EXECUTION_TIMEOUT' || name === 'RangeError') return null;
     throw error;
   }
 }
@@ -202,6 +204,8 @@ class ChapterBuilder {
     const head = table.header.map(cell);
     const rows = table.rows.map((row) => row.map(cell));
     if (head.length > MAX_TABLE_COLUMNS) {
+      if (!rows.length)
+        return splitRuns([{ x: head.filter(Boolean).join(' · '), b: 1 }]).map((runs) => ({ t: 'p', runs }));
       return rows.flatMap((row) => {
         const fields = row.flatMap((value, index): [string, string][] => (value ? [[head[index] ?? '', value]] : []));
         return inParts(fields, MAX_FIELDS).map((part): LinkedBlock => ({ t: 'g', rows: part }));
@@ -331,8 +335,16 @@ function loadableImageUrl(href: string): string | null {
   }
 }
 
+/** A line longer than a block goes on in the next one. */
+function codeLine(line: string): string[] {
+  const parts: string[] = [];
+  for (let at = 0; at === 0 || at < line.length; at += MAX_PARAGRAPH_TEXT)
+    parts.push(line.slice(at, at + MAX_PARAGRAPH_TEXT));
+  return parts;
+}
+
 function codeBlocks(code: string): LinkedBlock[] {
-  const lines = code.split('\n');
+  const lines = code.split('\n').flatMap(codeLine);
   const blocks: LinkedBlock[] = [];
   let part: string[] = [];
   let length = 0;
@@ -343,7 +355,7 @@ function codeBlocks(code: string): LinkedBlock[] {
   };
   for (const line of lines) {
     if (part.length >= MAX_CODE_LINES || length + line.length > MAX_PARAGRAPH_TEXT) flush();
-    part.push(line.slice(0, MAX_PARAGRAPH_TEXT));
+    part.push(line);
     length += line.length;
   }
   flush();
