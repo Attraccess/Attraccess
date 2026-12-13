@@ -48,6 +48,8 @@ export * from './lib/companion-device';
 export * from './lib/audit-entry';
 export * from './lib/mqtt-server';
 export * from './lib/custom-device';
+export * from './lib/custom-device-reasons';
+export * from './lib/custom-device-templates';
 export * from './lib/stopped-flow';
 export * from './lib/attractap-card';
 export * from './lib/attractap-crash-report';

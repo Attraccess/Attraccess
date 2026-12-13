@@ -10,10 +10,25 @@ import { MqttServerUpdateChecks } from '../mqtt-server-update-checks';
 import { safeAuditHost } from '../../audit/policies/administration';
 import { AUDIT_RECORDER, AuditActor, AuditDetails, AuditRecorder } from '../../audit/recorder/audit-event';
 
-/** What a connection to the server is opened with (password decrypted). The SCADA feed's client ID builds on it. */
+/**
+ * What a connection to the server is opened with (password decrypted) and subscribes with. The SCADA feed's client ID
+ * builds on it.
+ */
 function connectionSettings(server: MqttServerRecord): string {
   const { host, port, username, password, clientId, useTls, caCert, tlsServername, tlsInsecure } = server;
-  return JSON.stringify([host, port, username, password, clientId, useTls, caCert, tlsServername, tlsInsecure]);
+  const { defaultSubscribeQos } = server;
+  return JSON.stringify([
+    host,
+    port,
+    username,
+    password,
+    clientId,
+    useTls,
+    caCert,
+    tlsServername,
+    tlsInsecure,
+    defaultSubscribeQos,
+  ]);
 }
 
 /** Connection metadata only: credentials and certificates are recorded as configured or changed flags. */
@@ -124,6 +139,7 @@ export class MqttServerService {
    */
   async remove(id: number, actor: AuditActor): Promise<void> {
     const server = await this.findOne(id);
+    await this.updateChecks.assertRemovable(server);
     const details = mqttServerAuditDetails(server, false);
     await this.servers.deleteServer(id);
     this.metricsService.mqttServersTotal.dec();

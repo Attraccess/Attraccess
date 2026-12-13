@@ -1,5 +1,4 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { EventEmitter2 } from '@nestjs/event-emitter';
 import { CompanionGatewayService } from './companion-gateway.service';
 import { COMPANION_DEVICE_STORE } from './companion-device.port';
 import { FakeCompanionDeviceStore } from './fake-companion-device.store';
@@ -23,11 +22,7 @@ describe('CompanionGatewayService', () => {
     jest.clearAllMocks();
     store = new FakeCompanionDeviceStore();
     const module: TestingModule = await Test.createTestingModule({
-      providers: [
-        CompanionGatewayService,
-        { provide: COMPANION_DEVICE_STORE, useValue: store },
-        { provide: EventEmitter2, useValue: { emit: jest.fn() } },
-      ],
+      providers: [CompanionGatewayService, { provide: COMPANION_DEVICE_STORE, useValue: store }],
     }).compile();
 
     service = module.get(CompanionGatewayService);

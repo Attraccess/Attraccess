@@ -269,6 +269,10 @@ export class DeviceTriggerService implements OnApplicationBootstrap, OnModuleDes
       const judged =
         trigger.kind === 'state' ? trigger.memory !== null : trigger.kind === 'health' && trigger.known !== null;
       if (model && !judged) this.baseline(trigger, model);
+      // The device may have been heard, for a wait or a read, before this instance was the one that starts flows.
+      if (model && trigger.kind === 'event') {
+        for (const event of this.devices.kept(provider, trigger.deviceId)) this.judgeEvent(trigger, model, event);
+      }
     }
   }
 

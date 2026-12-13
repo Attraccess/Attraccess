@@ -272,6 +272,11 @@ export interface DeviceObservation {
    * they change; until the first call nothing needs to be fetched. Others report everything anyway and leave it out.
    */
   focus?(states: readonly DeviceStateRef[] | 'all'): void;
+  /**
+   * Events told since the device is heard that its source still holds, such as messages a broker kept, with the same
+   * IDs. Asked when this instance begins to start flows later than it began to observe, so that none is lost.
+   */
+  kept?(): readonly DeviceEventOccurrence[];
 }
 
 export interface DeviceReadRequest extends DeviceStateRef {

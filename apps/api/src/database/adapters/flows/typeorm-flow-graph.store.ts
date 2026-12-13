@@ -1,12 +1,13 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
-import { DataSource, EntityManager, FindOptionsWhere, In } from 'typeorm';
+import { DataSource, EntityManager, FindOptionsWhere, In, IsNull, Not } from 'typeorm';
 import { Flow, ResourceFlowEdge, ResourceFlowNode } from '@attraccess/database-entities';
 import {
   ResourceFlowNodeType,
   type FlowCanvasInput,
   type FlowRecord,
   type FlowNodeRecord,
+  type StoppedFlowRecord,
 } from '@attraccess/application-models';
 import { AUDIT_RECORDER, type AuditEvent, type AuditRecorder } from '../../../audit/recorder/audit-event';
 import {
@@ -100,7 +101,32 @@ export class TypeOrmFlowGraphStore implements FlowGraphStore {
       where: targets.map((target) => ({ id: target.nodeId, flowId: target.flowId })),
       relations: { flow: { resource: true } },
     });
-    return nodes.map((node) => this.toLocation(node));
+    const found = nodes.map((node) => this.toLocation(node));
+    const flowIds = [...new Set(targets.map((target) => target.flowId))];
+    const stopped = await this.stoppedReceivers({ id: In(flowIds) });
+    const wanted = new Set(targets.map((target) => `${target.flowId}:${target.nodeId}`));
+    return [...found, ...stopped.filter(({ flow, nodeId }) => wanted.has(`${flow.id}:${nodeId}`))];
+  }
+
+  /** The "Receive from flow" nodes of stopped flows: their rows are gone, the flow still knows them. */
+  private async stoppedReceivers(
+    where: FindOptionsWhere<Flow> | FindOptionsWhere<Flow>[],
+  ): Promise<FlowNodeLocation[]> {
+    const stopped = { stopped: Not(IsNull()) };
+    const flows = await this.flows.find({
+      where: Array.isArray(where) ? where.map((one) => ({ ...one, ...stopped })) : { ...where, ...stopped },
+      relations: { resource: true },
+      order: { id: 'ASC' },
+    });
+    return flows.flatMap((flow) =>
+      (flow.stopped?.receivers ?? []).map(({ nodeId, name }) => ({
+        nodeId,
+        nodeType: ResourceFlowNodeType.LINK_IN,
+        receiverName: name.trim(),
+        flow: toFlowRecord(flow),
+        resourceName: flow.resource?.name ?? null,
+      })),
+    );
   }
 
   async listLinkReceivers(filter: {
@@ -108,19 +134,17 @@ export class TypeOrmFlowGraphStore implements FlowGraphStore {
     global?: boolean;
     allResources?: boolean;
   }): Promise<FlowNodeLocation[]> {
-    const type = ResourceFlowNodeType.LINK_IN;
-    const where: FindOptionsWhere<ResourceFlowNode>[] = [];
-    if (filter.global) where.push({ type, flow: { scope: 'global' } });
-    if (filter.allResources) where.push({ type, flow: { scope: 'resource' } });
-    else if (filter.resourceId !== undefined)
-      where.push({ type, flow: { scope: 'resource', resourceId: filter.resourceId } });
-    if (where.length === 0) return [];
+    const flows: FindOptionsWhere<Flow>[] = [];
+    if (filter.global) flows.push({ scope: 'global' });
+    if (filter.allResources) flows.push({ scope: 'resource' });
+    else if (filter.resourceId !== undefined) flows.push({ scope: 'resource', resourceId: filter.resourceId });
+    if (flows.length === 0) return [];
     const nodes = await this.nodes.find({
-      where,
+      where: flows.map((flow) => ({ type: ResourceFlowNodeType.LINK_IN, flow })),
       relations: { flow: { resource: true } },
       order: { flowId: 'ASC', position: { y: 'ASC', x: 'ASC' }, id: 'ASC' },
     });
-    return nodes.map((node) => this.toLocation(node));
+    return [...nodes.map((node) => this.toLocation(node)), ...(await this.stoppedReceivers(flows))];
   }
 
   private async loadEnabledCanvases(
@@ -218,6 +242,9 @@ export class TypeOrmFlowGraphStore implements FlowGraphStore {
       const savedNodes = await manager.save(ResourceFlowNode, newNodes);
       const savedEdges = await manager.save(ResourceFlowEdge, newEdges);
 
+      // The saved canvas takes the place of one that waited for its repair.
+      await manager.update(Flow, { id: flowId, stopped: Not(IsNull()) }, { stopped: null });
+
       const event = audit(previous);
       if (event) await this.audit.record(event, scope);
 
@@ -246,6 +273,11 @@ export class TypeOrmFlowGraphStore implements FlowGraphStore {
   async findFlow(flowId: number, owner: FlowOwnerRef): Promise<FlowRecord | null> {
     const flow = await this.flows.findOne({ where: { id: flowId, ...ownerWhere(owner) } });
     return flow ? toFlowRecord(flow) : null;
+  }
+
+  async findStopped(flowId: number): Promise<StoppedFlowRecord | null> {
+    const flow = await this.flows.findOne({ where: { id: flowId }, select: { id: true, stopped: true } });
+    return flow?.stopped ?? null;
   }
 
   async createFlow(draft: FlowDraft, owner: FlowOwnerRef): Promise<FlowRecord> {

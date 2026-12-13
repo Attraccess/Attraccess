@@ -114,6 +114,11 @@ export class DeviceWatchService implements OnModuleDestroy {
     return this.devices.get(keyOf(provider, deviceId))?.model ?? null;
   }
 
+  /** Events of the device that were told before and still stand at its source. */
+  kept(provider: string, deviceId: string): readonly DeviceEventOccurrence[] {
+    return this.devices.get(keyOf(provider, deviceId))?.observation?.kept?.() ?? [];
+  }
+
   /**
    * Watches a device until `look` finds what it looks for or the time is over, whichever comes first. Null then.
    */

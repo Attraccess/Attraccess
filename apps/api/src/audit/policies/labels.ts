@@ -9,6 +9,7 @@ function recordedSubjectLabel(entry: AuditEntry): string | undefined {
   const details = entry.details;
   if (name(details.subjectLabel)) return name(details.subjectLabel);
   if (entry.domain === 'administration' && entry.subjectType === 'mqtt-server') return name(details.serverName);
+  if (entry.domain === 'administration' && entry.subjectType === 'custom-device') return name(details.deviceName);
   // A plugin whose name was never recorded (data of an unknown plugin) is named by its plugin id, not the subject hash.
   if (entry.domain === 'administration' && entry.subjectType === 'plugin-package')
     return name(details.pluginName) ?? name(details.packageName) ?? name(details.pluginId);

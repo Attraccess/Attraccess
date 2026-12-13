@@ -1,0 +1,339 @@
+import { CustomDeviceDefinitionSchema } from '@attraccess/application-models';
+import type { DiscoveredDeviceDto } from '../dto/discovery.dto';
+import { ACTOR, BROKER, CustomDeviceRig } from '../testing/custom-device-rig.test-fixture';
+import { UNSUPPORTED } from './unsupported';
+
+describe('CustomDeviceDiscoveryService', () => {
+  let rig: CustomDeviceRig;
+  beforeEach(() => {
+    rig = new CustomDeviceRig();
+  });
+  afterEach(() => rig.stop());
+
+  const announce = (topic: string, payload: unknown) => rig.broker.send(BROKER, topic, payload, true);
+  const discover = async (more: object = {}) => (await rig.discovery.discover({ serverId: BROKER, ...more })).devices;
+  /** The device of one entity, announced as `component`. */
+  const found = async (component: string, config: object): Promise<DiscoveredDeviceDto> => {
+    announce(`homeassistant/${component}/thing/config`, { name: 'Thing', uniq_id: 'thing', ...config });
+    const [device] = await discover();
+    if (device.definition) expect(CustomDeviceDefinitionSchema.parse(device.definition)).toEqual(device.definition);
+    return device;
+  };
+  const reasons = ({ unsupported }: DiscoveredDeviceDto) =>
+    unsupported.map(({ reason }) => Object.entries(UNSUPPORTED).find(([, text]) => text.en === reason.en)?.[0]);
+
+  it('makes one device of everything that names the same device', async () => {
+    const dev = { ids: ['DC4F22'], name: 'Laser plug', mf: 'Tasmota', mdl: 'Sonoff' };
+    announce('homeassistant/switch/DC4F22_RL_1/config', {
+      name: null,
+      uniq_id: 'DC4F22_RL_1',
+      '~': 'tele/plug',
+      stat_t: '~/STATE',
+      cmd_t: 'cmnd/plug/POWER',
+      val_tpl: '{{ value_json.POWER }}',
+      pl_off: 'OFF',
+      pl_on: 'ON',
+      avty_t: '~/LWT',
+      pl_avail: 'Online',
+      pl_not_avail: 'Offline',
+      dev,
+    });
+    announce('homeassistant/sensor/DC4F22_energy/config', {
+      name: 'Energy',
+      uniq_id: 'DC4F22_energy',
+      stat_t: 'tele/plug/SENSOR',
+      val_tpl: "{{ value_json['ENERGY'].Total }}",
+      unit_of_meas: 'kWh',
+      stat_cla: 'total_increasing',
+      exp_aft: 301,
+      avty: [{ t: 'tele/plug/LWT', pl_avail: 'Online', pl_not_avail: 'Offline' }],
+      device: { identifiers: 'DC4F22' },
+    });
+    announce('homeassistant/climate/DC4F22_x/config', { name: 'Heating', dev });
+    const [device, ...others] = await discover();
+    expect(others).toEqual([]);
+    expect(device).toMatchObject({
+      discoveryId: 'DC4F22',
+      name: 'Laser plug',
+      model: 'Tasmota Sonoff',
+      notes: [],
+      alreadyAdded: [],
+      unsupported: [{ name: 'Heating', component: 'climate', reason: UNSUPPORTED.component }],
+    });
+    expect(device.definition).toMatchObject({
+      type: 'plug',
+      discoveryId: 'DC4F22',
+      connections: [{ id: 'mqtt', kind: 'mqtt', serverId: BROKER }],
+      availability: { topic: 'tele/plug/LWT', path: null, online: 'Online', offline: 'Offline' },
+      states: [
+        {
+          key: 'DC4F22_energy',
+          name: 'Energy',
+          type: 'number',
+          unit: 'kWh',
+          cumulative: true,
+          path: "['ENERGY'].Total",
+          source: { topic: 'tele/plug/SENSOR', staleAfterMinutes: 6, qos: 0 },
+        },
+        { key: 'DC4F22_RL_1', name: 'On', type: 'boolean', path: 'POWER', onValue: 'ON', offValue: 'OFF' },
+      ],
+      actions: [
+        { name: 'Switch on', request: { topic: 'cmnd/plug/POWER', payload: 'ON', qos: 0, retain: false } },
+        { name: 'Switch off', request: { payload: 'OFF' } },
+      ],
+    });
+  });
+
+  it('adds a found device that works, and then knows it', async () => {
+    const { definition, name } = await found('switch', { stat_t: 'plug/state', cmd_t: 'plug/set' });
+    const id = await rig.add(definition as never, name);
+    await expect(
+      rig.provider.execute({ deviceId: id, part: 'main', action: 'thing_on', arguments: {} } as never),
+    ).resolves.toEqual({ outcome: 'sent' });
+    expect(rig.broker.published).toMatchObject([{ topic: 'plug/set', payload: 'ON' }]);
+    expect((await discover())[0].alreadyAdded).toEqual([{ id, name: 'Thing' }]);
+    await rig.devices.update(id, { name, definition: {} }, ACTOR);
+    expect((await discover())[0].alreadyAdded).toEqual([]);
+  });
+
+  it('reads the announcement of a whole device', async () => {
+    announce('homeassistant/device/0AFFD2/config', {
+      dev: { ids: '0AFFD2', name: 'Kitchen' },
+      o: { name: 'bla2mqtt' },
+      '~': 'sensorBedroom',
+      state_topic: '~/state',
+      qos: 2,
+      cmps: {
+        temperature: {
+          p: 'sensor',
+          dev_cla: 'temperature',
+          unit_of_meas: '°C',
+          val_tpl: '{{ value_json.t }}',
+          name: 'T',
+        },
+        own: { p: 'binary_sensor', stat_t: 'own/~', name: 'Own' },
+        gone: { p: 'sensor' },
+      },
+    });
+    const [{ definition, name }] = await discover();
+    expect(name).toBe('Kitchen');
+    expect(definition?.states).toMatchObject([
+      { key: 'own', type: 'boolean', source: { topic: 'own/sensorBedroom', qos: 2 } },
+      { key: 'temperature', type: 'number', unit: '°C', path: 't', source: { topic: 'sensorBedroom/state', qos: 2 } },
+    ]);
+  });
+
+  it('looks under another prefix, also with a node in the topic, and names things in German', async () => {
+    announce('my/ha/button/node/restart/config', {
+      cmd_t: 'restart',
+      dev: { ids: ['a'], name: 'Pumpe' },
+      name: 'Neustart',
+    });
+    const [{ definition }] = await discover({ prefix: 'my/ha', language: 'de' });
+    expect(definition?.actions).toMatchObject([
+      { key: 'restart_press', name: 'Neustart: Drücken', request: { topic: 'restart', payload: 'PRESS' } },
+    ]);
+  });
+
+  it('ignores announcements that were taken back, moved or cannot be read', async () => {
+    announce('homeassistant/switch/a/config', '');
+    announce('homeassistant/switch/b/config', { migrate_discovery: true });
+    announce('homeassistant/switch/c/config', 'no json');
+    announce('homeassistant/switch/d/config', [1]);
+    await expect(discover()).resolves.toEqual([]);
+    expect(rig.broker.filters(BROKER)).toEqual([]);
+  });
+
+  it('puts together what is linked only through a third entity', async () => {
+    const entity = (id: string, dev: object) =>
+      announce(`homeassistant/button/${id}/config`, { name: id, cmd_t: id, uniq_id: id, dev: { name: 'One', ...dev } });
+    entity('a', { ids: ['x'] });
+    entity('b', { cns: [['mac', '02:5b']] });
+    entity('c', { ids: ['x'], cns: [['mac', '02:5b']] });
+    const devices = await discover();
+    expect(devices).toHaveLength(1);
+    expect(devices[0].definition?.actions).toHaveLength(3);
+  });
+
+  it('says when the server is not connected or does not exist', async () => {
+    rig.broker.disconnect(BROKER);
+    await expect(rig.discovery.discover({ serverId: BROKER })).resolves.toEqual({
+      devices: [],
+      reason: 'broker_disconnected',
+    });
+    await expect(rig.discovery.discover({ serverId: 99 })).rejects.toMatchObject({ status: 404 });
+  });
+
+  describe('kinds of entities', () => {
+    it('light with a brightness of its own', async () => {
+      const { definition, unsupported } = await found('light', {
+        cmd_t: 'l/set',
+        stat_t: 'l/state',
+        stat_val_tpl: '{{ value_json.s }}',
+        pl_on: true,
+        pl_off: false,
+        bri_cmd_t: 'l/bri/set',
+        bri_stat_t: 'l/bri',
+        bri_scl: 100,
+        rgb_cmd_t: 'l/rgb',
+      });
+      expect(definition?.states).toMatchObject([
+        // A JSON true is "True" for Home Assistant and one of the usual texts here.
+        { key: 'thing', type: 'boolean', path: 's', onValue: null, offValue: null },
+        { key: 'thing_brightness', type: 'number', source: { topic: 'l/bri' } },
+      ]);
+      expect(definition?.actions).toMatchObject([
+        { key: 'thing_on', request: { payload: 'True' } },
+        { key: 'thing_off', request: { payload: 'False' } },
+        {
+          key: 'thing_set_brightness',
+          request: { topic: 'l/bri/set', payload: '{{args.value}}' },
+          arguments: [{ key: 'value', type: 'number', min: 0, max: 100, step: 1 }],
+        },
+      ]);
+      expect(unsupported).toMatchObject([{ reason: UNSUPPORTED.light_colors }]);
+    });
+
+    it('light that speaks JSON', async () => {
+      const { definition, unsupported } = await found('light', {
+        schema: 'json',
+        cmd_t: 'l/set',
+        stat_t: 'l',
+        brightness: true,
+        sup_clrm: ['color_temp'],
+      });
+      expect(definition?.states).toMatchObject([
+        { type: 'boolean', path: 'state', onValue: 'ON' },
+        { type: 'number', path: 'brightness' },
+      ]);
+      expect(definition?.actions.map(({ request }) => request)).toMatchObject([
+        { payload: '{"state":"ON"}' },
+        { payload: '{"state":"OFF"}' },
+        { payload: '{"state":"ON","brightness":{{args.value}}}' },
+      ]);
+      expect(unsupported).toHaveLength(1);
+      const plain = await found('light', { schema: 'json', cmd_t: 'l/set' });
+      expect(plain.definition).toMatchObject({ states: [], actions: [{}, {}] });
+    });
+
+    it('sensor of every type', async () => {
+      const typeOf = async (config: object) =>
+        (await found('sensor', { stat_t: 's', ...config })).definition?.states[0];
+      await expect(typeOf({})).resolves.toMatchObject({ type: 'text', path: null });
+      await expect(typeOf({ stat_cla: 'measurement' })).resolves.toMatchObject({ type: 'number', cumulative: false });
+      await expect(typeOf({ dev_cla: 'timestamp' })).resolves.toMatchObject({ type: 'datetime' });
+      await expect(typeOf({ dev_cla: 'enum', ops: ['a', 'b'] })).resolves.toMatchObject({
+        type: 'enum',
+        options: [
+          { value: 'a', match: 'a' },
+          { value: 'b', match: 'b' },
+        ],
+      });
+      expect(reasons(await found('sensor', { stat_t: 's', dev_cla: 'enum' }))).toEqual(['incomplete']);
+    });
+
+    it('cover', async () => {
+      const { definition } = await found('cover', {
+        cmd_t: 'c/set',
+        stat_t: 'c',
+        pl_stop: null,
+        pos_t: 'c/pos',
+        set_pos_t: 'c/pos/set',
+        set_pos_tpl: '{"position": {{ value }} }',
+        stat_clsd: 'zu',
+      });
+      expect(definition?.type).toBe('cover');
+      expect(definition?.states).toMatchObject([
+        { type: 'enum', options: expect.arrayContaining([expect.objectContaining({ value: 'closed', match: 'zu' })]) },
+        { key: 'thing_position', type: 'number', unit: '%' },
+      ]);
+      expect(definition?.actions).toMatchObject([
+        { key: 'thing_open', request: { payload: 'OPEN' } },
+        { key: 'thing_close', request: { payload: 'CLOSE' } },
+        {
+          key: 'thing_set_position',
+          request: { payload: '{"position": {{args.value}} }' },
+          arguments: [{ min: 0, max: 100, unit: '%' }],
+        },
+      ]);
+    });
+
+    it('cover with a position that runs the other way and slats', async () => {
+      const device = await found('cover', {
+        pos_t: 'p',
+        set_pos_t: 'p/set',
+        pos_open: 0,
+        pos_clsd: 255,
+        tilt_cmd_t: 't',
+      });
+      expect(device.definition).toMatchObject({
+        states: [{ unit: null }],
+        actions: [{ arguments: [{ min: 0, max: 255, unit: null }] }],
+      });
+      expect(reasons(device)).toEqual(['tilt']);
+    });
+
+    it('lock', async () => {
+      const { definition } = await found('lock', { cmd_t: 'l/set', stat_t: 'l', pl_open: 'OPEN', stat_jam: 'STUCK' });
+      expect(definition?.type).toBe('lock');
+      expect(definition?.states[0].options).toContainEqual({ value: 'jammed', name: 'Jammed', match: 'STUCK' });
+      expect(definition?.actions.map(({ key }) => key)).toEqual(['thing_lock', 'thing_unlock', 'thing_open']);
+      expect(reasons(await found('lock', { cmd_t: 'l/set', cod_form: '^\\d{4}$' }))).toEqual(['code']);
+    });
+
+    it('number and select', async () => {
+      const number = await found('number', { cmd_t: 'n/set', stat_t: 'n', max: 50, step: 0.5, unit_of_meas: 's' });
+      expect(number.definition).toMatchObject({
+        states: [{ type: 'number', unit: 's' }],
+        actions: [{ key: 'thing_set', arguments: [{ min: 1, max: 50, step: 0.5, unit: 's' }] }],
+      });
+      rig.broker.send(BROKER, 'homeassistant/number/thing/config', '', true);
+      const select = await found('select', { cmd_t: 'm/set', stat_t: 'm', ops: ['Eco', 'Full'] });
+      expect(select.definition).toMatchObject({
+        states: [{ type: 'enum' }],
+        actions: [{ arguments: [{ type: 'choice', options: [{ value: 'Eco' }, { value: 'Full' }] }] }],
+      });
+    });
+
+    it.each([
+      ['sensor', { stat_t: 's', val_tpl: '{{ value | float }}' }, 'template'],
+      ['sensor', { stat_t: 's', val_tpl: '{{ value_json.a | round(1) }}' }, 'template'],
+      ['sensor', { stat_t: 's', val_tpl: '{% if value %}1{% endif %}' }, 'template'],
+      ['sensor', { stat_t: 's', e: '' }, 'encoding'],
+      ['sensor', {}, 'incomplete'],
+      ['sensor', { stat_t: 's/#' }, 'incomplete'],
+      ['binary_sensor', { stat_t: 's', off_dly: 5 }, 'off_delay'],
+      ['light', { schema: 'template', cmd_t: 'l' }, 'light_commands'],
+      ['light', { cmd_t: 'l', on_cmd_type: 'brightness' }, 'light_commands'],
+      ['button', { cmd_t: 'b', cmd_tpl: '{{ value | upper }}' }, 'command_template'],
+      ['cover', {}, 'incomplete'],
+      ['vacuum', { cmd_t: 'v' }, 'component'],
+    ])('does not guess: %s %j', async (component, config, reason) => {
+      const device = await found(component, config);
+      expect(device.definition).toBeNull();
+      expect(reasons(device)).toEqual([reason]);
+    });
+  });
+
+  describe('being online', () => {
+    const bridge = { topic: 'z2m/bridge/state', value_template: '{{ value_json.state }}' };
+    const own = { topic: 'z2m/plug/availability', value_template: '{{ value_json.state }}' };
+
+    it("uses the device's own topic when every one can say it is offline, and says what is left out", async () => {
+      const device = await found('sensor', { stat_t: 's', availability: [bridge, own], availability_mode: 'all' });
+      expect(device.definition?.availability).toMatchObject({ topic: own.topic, path: 'state', online: 'online' });
+      expect(device.notes[0].en).toContain('Only the topic in the definition');
+    });
+
+    it.each([
+      { availability: [bridge, own], availability_mode: 'any' },
+      { availability: [bridge, own] },
+      { availability: [{ topic: 'a', value_template: '{{ value | upper }}' }] },
+      { availability: [{ topic: 'a/#' }] },
+    ])('takes over nothing that one topic cannot say: %j', async (config) => {
+      const device = await found('sensor', { stat_t: 's', ...config });
+      expect(device.definition?.availability).toBeNull();
+      expect(device.notes[0].en).toContain('cannot be taken over');
+    });
+  });
+});

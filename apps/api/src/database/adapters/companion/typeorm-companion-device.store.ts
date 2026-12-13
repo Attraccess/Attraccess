@@ -1,11 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { CompanionDevice, ResourceFlowNode } from '@attraccess/database-entities';
-import type { CompanionControlledResource, CompanionDeviceRecord } from '@attraccess/application-models';
+import {
+  ResourceFlowNodeType,
+  type CompanionControlledResource,
+  type CompanionDeviceRecord,
+} from '@attraccess/application-models';
 import { Repository } from 'typeorm';
 import type { CompanionDeviceStore } from '../../../companion/companion-device.port';
-
-const COMPANION_NODE_TYPES = ['output.companion.lock-pc', 'output.companion.unlock-pc'];
+import { COMPANION_PROVIDER } from '../../../companion/devices/companion-description';
 
 function toRecord(entity: CompanionDevice): CompanionDeviceRecord {
   return {
@@ -18,15 +21,6 @@ function toRecord(entity: CompanionDevice): CompanionDeviceRecord {
     firstConnection: entity.firstConnection,
     appVersion: entity.appVersion,
   };
-}
-
-function nodeTargetsDevice(node: ResourceFlowNode, deviceId: number): boolean {
-  try {
-    const data = typeof node.data === 'string' ? JSON.parse(node.data as unknown as string) : node.data;
-    return data?.deviceId === deviceId;
-  } catch {
-    return false;
-  }
 }
 
 @Injectable()
@@ -72,17 +66,15 @@ export class TypeOrmCompanionDeviceStore implements CompanionDeviceStore {
     const nodes = await this.flowNodes
       .createQueryBuilder('node')
       .innerJoinAndSelect('node.resource', 'resource')
-      .where('node.type IN (:...types)', { types: COMPANION_NODE_TYPES })
+      .where('node.type = :type', { type: ResourceFlowNodeType.OUTPUT_DEVICE_CONTROL })
+      .andWhere("node.data ->> 'provider' = :provider", { provider: COMPANION_PROVIDER })
+      .andWhere("node.data ->> 'deviceId' = :deviceId", { deviceId: String(deviceId) })
+      .orderBy('resource.id', 'ASC')
       .getMany();
 
-    const seen = new Set<number>();
-    const resources: CompanionControlledResource[] = [];
-    for (const node of nodes.filter((candidate) => nodeTargetsDevice(candidate, deviceId))) {
-      if (node.resource && !seen.has(node.resource.id)) {
-        seen.add(node.resource.id);
-        resources.push({ id: node.resource.id, name: node.resource.name });
-      }
-    }
-    return resources;
+    const resources = new Map<number, CompanionControlledResource>();
+    for (const { resource } of nodes)
+      if (resource) resources.set(resource.id, { id: resource.id, name: resource.name });
+    return [...resources.values()];
   }
 }

@@ -104,6 +104,8 @@ export function runDeviceSemantics(name: string, createHarness: () => Promise<De
 
     it('reads the value, and never passes an older one off as it', async () => {
       rig.addNode(ResourceFlowNodeType.PROCESSING_DEVICE_READ_STATE, device);
+      // A value the device is asked for is followed only where somebody looks at it.
+      changed({ startWhen: 'any' });
       await startAt(50);
       await expect(rig.reads.read(device)).resolves.toMatchObject({
         available: true,

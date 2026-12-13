@@ -68,6 +68,21 @@ describe('MqttServerService change events', () => {
     expect((await store.findServer(1))?.host).toBe('old');
   });
 
+  it('deletes, announces and records nothing when a check refuses the removal', async () => {
+    const check = jest.fn().mockRejectedValue(new Error('used'));
+    checks.registerRemoval(check);
+    await expect(service.remove(1, ACTOR)).rejects.toThrow('used');
+    expect(check).toHaveBeenCalledWith(expect.objectContaining({ id: 1, name: 'Broker' }));
+    expect(await store.findServer(1)).not.toBeNull();
+    expect(emit).not.toHaveBeenCalled();
+    expect(audit.record).not.toHaveBeenCalled();
+  });
+
+  it('announces a new default QoS of subscriptions', async () => {
+    await service.update(1, { defaultSubscribeQos: 2 } as never, ACTOR);
+    expect(emit).toHaveBeenCalledWith(MqttServerChangedEvent.EVENT_NAME, new MqttServerChangedEvent(1));
+  });
+
   it('announces a deletion', async () => {
     await service.remove(1, ACTOR);
     expect(await store.findServer(1)).toBeNull();

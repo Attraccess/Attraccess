@@ -68,7 +68,7 @@ export class CompanionGateway implements OnGatewayConnection, OnGatewayDisconnec
 
   public handleDisconnect(client: CompanionSocket) {
     this.logger.log(`Companion client disconnected: ${client.id}`);
-    this.gatewayService.sockets.delete(client.id);
+    this.gatewayService.socketClosed(client);
   }
 
   // ─── Client → Server ─────────────────────────────────────────────────────

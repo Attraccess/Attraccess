@@ -13,3 +13,5 @@ const KINDS: Partial<Record<string, DeviceNodeKind>> = {
 
 /** What a device node does; null for every other node type. */
 export const deviceNodeKindOf = (type: string): DeviceNodeKind | null => KINDS[type] ?? null;
+
+export const DEVICE_NODE_TYPES: readonly string[] = Object.keys(KINDS);

@@ -149,7 +149,10 @@ export const CustomDeviceEventSchema = z.object({
   /** Messages the broker kept count too, so the event may happen right after a start. */
   includeRetained: z.boolean().default(false),
   /** Only messages with this value count. Null: all. */
-  match: z.object({ path: PathSchema, value: z.string().max(10_000) }).nullable().default(null),
+  match: z
+    .object({ path: PathSchema, value: z.string().max(10_000) })
+    .nullable()
+    .default(null),
 });
 
 const ArgumentBase = {

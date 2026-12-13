@@ -11,7 +11,7 @@ export interface CompanionDeviceStore {
   setLocked(id: number, locked: boolean): Promise<void>;
   renameDevice(id: number, name: string): Promise<CompanionDeviceRecord>;
   deleteDevice(id: number): Promise<void>;
-  /** Distinct resources whose lock/unlock flow nodes reference the device. */
+  /** Distinct resources whose flows control the PC (*Control device* nodes), switched-off flows included. */
   findResourcesControlledBy(deviceId: number): Promise<CompanionControlledResource[]>;
 }
 

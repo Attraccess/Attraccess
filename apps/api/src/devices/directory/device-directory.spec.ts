@@ -1,0 +1,264 @@
+import { CUSTOM_DEVICE_PROVIDER, ResourceFlowNodeType } from '@attraccess/application-models';
+import { deviceReading, type DeviceProvider } from '@attraccess/plugins-backend-sdk';
+import { NotFoundException } from '@nestjs/common';
+import { DeviceWatchService } from '../device-watch.service';
+import { DeviceProviderRegistry } from '../provider-registry.service';
+import { FakeDeviceProvider, plugDescription } from '../testing/fake-device-provider.test-fixture';
+import { DeviceDirectoryController } from './device-directory.controller';
+import { DeviceDirectoryService } from './device-directory.service';
+import type { DeviceFlowLookup, SavedDeviceNode } from './device-flow-lookup.port';
+import { DeviceLookupService, PROVIDER_LIMIT_MS } from './device-lookup.service';
+import { DevicePresenterService } from './device-presenter.service';
+import { DeviceViewService } from './device-view.service';
+import { ResourceDevicesController } from './resource-devices.controller';
+import { ResourceDevicesService } from './resource-devices.service';
+
+const {
+  INPUT_DEVICE_HEALTH_CHANGED: health,
+  PROCESSING_DEVICE_READ_STATE: read,
+  OUTPUT_DEVICE_CONTROL: control,
+} = ResourceFlowNodeType;
+
+describe('the device directory', () => {
+  let registry: DeviceProviderRegistry;
+  let watch: DeviceWatchService;
+  let view: DeviceViewService;
+  let provider: FakeDeviceProvider;
+  let nodes: SavedDeviceNode[];
+  let directory: DeviceDirectoryController;
+  let tile: ResourceDevicesController;
+
+  const laser = {
+    id: 1,
+    name: 'Main flow',
+    enabled: true,
+    scope: 'resource',
+    resourceId: 1,
+    resourceName: 'Laser',
+  } as const;
+  const off = { ...laser, id: 2, name: 'Switched off', enabled: false } as const;
+  const global = {
+    id: 3,
+    name: 'Everywhere',
+    enabled: true,
+    scope: 'global',
+    resourceId: null,
+    resourceName: null,
+  } as const;
+  const add = (id: string, type: string, data: object, flow: SavedDeviceNode['flow'] = laser) =>
+    nodes.push({ id, type, flow, data: { provider: 'fake', deviceId: 'plug', ...data } });
+
+  beforeEach(() => {
+    registry = new DeviceProviderRegistry();
+    watch = new DeviceWatchService(registry);
+    view = new DeviceViewService(watch);
+    provider = new FakeDeviceProvider();
+    registry.register('fake', provider).setReady(true);
+    nodes = [];
+    const flows: DeviceFlowLookup = {
+      findDeviceNodes: async ({ provider: key, deviceId, resourceId }) =>
+        nodes.filter(
+          ({ data, flow }) =>
+            (key === undefined || data.provider === key) &&
+            (deviceId === undefined || data.deviceId === deviceId) &&
+            (resourceId === undefined || flow.resourceId === resourceId),
+        ),
+    };
+    const lookup = new DeviceLookupService(registry);
+    const presenter = new DevicePresenterService(lookup, watch, view);
+    directory = new DeviceDirectoryController(new DeviceDirectoryService(lookup, view, presenter, flows));
+    tile = new ResourceDevicesController(new ResourceDevicesService(lookup, view, presenter, flows));
+  });
+
+  afterEach(() => {
+    view.onModuleDestroy();
+    watch.onModuleDestroy();
+    jest.useRealTimers();
+  });
+
+  const hanging = (): DeviceProvider =>
+    Object.assign(new FakeDeviceProvider(), {
+      name: 'Hanging',
+      list: () => new Promise<never>(() => undefined),
+      describe: () => new Promise<never>(() => undefined),
+    });
+
+  describe('all devices', () => {
+    it('gives every device with its values and the flows that use it, each flow once', async () => {
+      provider.set('power', 42);
+      add('read', read, { part: 'main', state: 'power' });
+      add('lock', control, { parts: ['main'], action: 'on' });
+      add('all', health, {}, global);
+      const { providers, devices } = await directory.getAll();
+      expect(providers).toEqual([{ key: 'fake', name: 'Fake', ready: true, status: 'ready', reason: null }]);
+      expect(devices).toHaveLength(1);
+      expect(devices[0]).toMatchObject({
+        provider: 'fake',
+        providerName: 'Fake',
+        id: 'plug',
+        name: 'Laser plug',
+        type: 'plug',
+        model: null,
+        link: null,
+        health: { state: 'reachable' },
+        attention: [],
+        custom: false,
+        missing: null,
+      });
+      expect(devices[0].flows).toEqual([laser, global]);
+      expect(devices[0].values.map(({ state }) => state)).toEqual(['on', 'power', 'energy', 'alarm', 'mode']);
+      expect(devices[0].values[1]).toEqual({
+        part: 'main',
+        partName: { en: 'Socket', de: 'Socket' },
+        state: 'power',
+        name: { en: 'Power', de: 'Power' },
+        type: 'number',
+        unit: 'W',
+        options: [],
+        reading: expect.objectContaining({ available: true, value: 42, unit: 'W' }),
+      });
+      expect(devices[0].values[2].reading).toMatchObject({ available: false, reason: 'not_reported', unit: 'kWh' });
+    });
+
+    it('says which provider cannot answer, and keeps the devices of the others', async () => {
+      jest.useFakeTimers();
+      registry.register('hanging', hanging());
+      const broken = new FakeDeviceProvider();
+      broken.connected = false;
+      registry.register('broken', broken).setReady(false, { en: 'No sidecar.', de: 'Kein Sidecar.' });
+      add('a', health, { provider: 'gone', deviceId: '1' });
+      add('b', health, { provider: 'broken', deviceId: '2' });
+      add('c', health, { deviceId: 'removed' });
+      const answer = directory.getAll();
+      await jest.advanceTimersByTimeAsync(PROVIDER_LIMIT_MS);
+      const { providers, devices } = await answer;
+      expect(providers).toMatchObject([
+        { key: 'fake', status: 'ready' },
+        { key: 'hanging', name: 'Hanging', ready: false, status: 'not_answering', reason: { en: expect.any(String) } },
+        { key: 'broken', status: 'not_answering', reason: { en: 'No sidecar.' } },
+        { key: 'gone', name: 'gone', ready: false, status: 'missing', reason: { de: expect.any(String) } },
+      ]);
+      expect(devices.map(({ provider: key, id, missing }) => [key, id, missing])).toEqual([
+        ['fake', 'plug', null],
+        ['gone', '1', 'provider_missing'],
+        ['broken', '2', 'provider_unavailable'],
+        ['fake', 'removed', 'device_missing'],
+      ]);
+      expect(devices[1]).toMatchObject({ name: '1', type: 'other', health: { state: 'unknown' }, flows: [laser] });
+    });
+
+    it('lists the devices of a provider that is not ready', async () => {
+      registry.register(CUSTOM_DEVICE_PROVIDER, new FakeDeviceProvider());
+      const { providers, devices } = await directory.getAll();
+      expect(providers[1]).toMatchObject({ ready: false, status: 'not_ready' });
+      expect(devices[1]).toMatchObject({ provider: 'custom', custom: true });
+    });
+
+    it('takes the health from the observation when the provider knows it only then', async () => {
+      const description = plugDescription();
+      const unknown = { state: 'unknown', reason: null, since: null } as const;
+      jest.spyOn(provider, 'list').mockResolvedValue([{ ...description, health: unknown }]);
+      expect((await directory.getAll()).devices[0].health.state).toBe('reachable');
+      provider.disconnect();
+      expect((await directory.getAll()).devices[0].health.state).toBe('unknown');
+    });
+  });
+
+  describe('one device', () => {
+    it('gives its parts with values, events and actions, and the nodes that use it', async () => {
+      provider.set('on', true);
+      add('lock', control, { parts: ['main'], action: 'on', label: 'plug' }, off);
+      const device = await directory.getOne('fake', 'plug');
+      expect(device).toMatchObject({ id: 'plug', missing: null });
+      expect(device.parts[0].states[0]).toMatchObject({ key: 'on', reading: { available: true, value: true } });
+      expect(device.parts[0].actions.map(({ key }) => key)).toEqual(['on', 'toggle', 'publish', 'dim']);
+      expect(device.parts[1].events[0]).toMatchObject({ key: 'pressed', recoversMissed: true });
+      expect(device.flows).toEqual([
+        {
+          ...off,
+          nodes: [
+            { id: 'lock', type: control, label: 'plug', parts: ['main'], state: null, event: null, action: 'on' },
+          ],
+        },
+      ]);
+    });
+
+    it('says what a flow uses and nobody has, and does not know anything else', async () => {
+      add('a', health, { deviceId: 'removed' });
+      await expect(directory.getOne('fake', 'removed')).resolves.toMatchObject({
+        missing: 'device_missing',
+        parts: [],
+        flows: [{ id: 1 }],
+      });
+      await expect(directory.getOne('fake', 'nothing')).rejects.toThrow(NotFoundException);
+      await expect(directory.getOne('nobody', '1')).rejects.toThrow(NotFoundException);
+      provider.connected = false;
+      await expect(directory.getOne('fake', 'nothing')).resolves.toMatchObject({ missing: 'provider_unavailable' });
+    });
+
+    it('gives the flows that use one part or state of it', async () => {
+      add('power', read, { part: 'main', state: 'power' });
+      add('on', read, { part: 'main', state: 'on' }, off);
+      add('input', control, { parts: ['input:0'], action: 'on' }, global);
+      const ids = async (query: object) =>
+        (await directory.getFlows('fake', 'plug', query)).flows.map(({ id, nodes: used }) => [
+          id,
+          used.map((node) => node.id),
+        ]);
+      expect(await ids({})).toEqual([
+        [1, ['power']],
+        [2, ['on']],
+        [3, ['input']],
+      ]);
+      expect(await ids({ part: 'main', state: 'on' })).toEqual([[2, ['on']]]);
+      expect(await ids({ action: 'on' })).toEqual([[3, ['input']]]);
+    });
+  });
+
+  describe('the devices of a resource', () => {
+    it('gives the devices of its own flows with the values their nodes use', async () => {
+      provider.set('power', 42);
+      add('power', read, { part: 'main', state: 'power' });
+      add('again', read, { part: 'main', state: 'power' }, off);
+      add('lock', control, { parts: ['main'], action: 'on' });
+      add('elsewhere', read, { deviceId: 'other', part: 'main', state: 'power' }, global);
+      const { devices } = await tile.getAll(1);
+      expect(devices).toHaveLength(1);
+      expect(devices[0]).toMatchObject({ id: 'plug', missing: null, values: [{ state: 'power' }] });
+      expect(devices[0].values[0].reading).toEqual(deviceReading(42, { unit: 'W', observedAt: expect.any(String) }));
+      expect(devices[0].nodes[1]).toEqual({
+        flowId: 2,
+        flowName: 'Switched off',
+        flowEnabled: false,
+        nodeId: 'again',
+        type: read,
+        label: 'device',
+        parts: ['main'],
+        state: 'power',
+        event: null,
+        action: null,
+        missing: null,
+      });
+      expect(provider.focus.get('plug')).toEqual([{ part: 'main', state: 'power' }]);
+    });
+
+    it('says what is missing, per node and for the device', async () => {
+      add('fine', read, { part: 'main', state: 'power' });
+      add('state', read, { part: 'main', state: 'gone' });
+      add('device', read, { deviceId: 'removed', part: 'main', state: 'power' });
+      add('provider', health, { provider: 'gone' });
+      const { devices } = await tile.getAll(1);
+      expect(devices.map(({ id, provider: key, missing }) => [key, id, missing])).toEqual([
+        ['fake', 'plug', 'state_missing'],
+        ['fake', 'removed', 'device_missing'],
+        ['gone', 'plug', 'provider_missing'],
+      ]);
+      expect(devices[0].nodes.map(({ missing }) => missing)).toEqual([null, 'state_missing']);
+      expect(devices[1].values).toEqual([]);
+    });
+
+    it('is empty without device nodes', async () => {
+      await expect(tile.getAll(1)).resolves.toEqual({ devices: [] });
+    });
+  });
+});

@@ -3,7 +3,7 @@ import type { MqttServerRecord } from '@attraccess/application-models';
 import { Inject, Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import { MQTT_SERVER_STORE, type MqttServerStore } from './mqtt-server-store.port';
 
-import { EventEmitter2 } from '@nestjs/event-emitter';
+import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 
 import * as mqtt from 'mqtt';
 
@@ -17,6 +17,8 @@ import { MetricsService } from '../metrics/metrics.service';
 
 import { buildMqttConnectionSettings } from './mqtt-connection-options';
 
+import { MqttConnectionEvent } from './mqtt-connection.event';
+
 import { MqttMessageEvent } from './mqtt-message.event';
 
 import { MqttServerChangedEvent } from './mqtt-server-changed.event';
@@ -26,6 +28,8 @@ export type SubscriptionQos = 0 | 1 | 2;
 export interface TopicSubscription {
   qosCounts: Map<SubscriptionQos | undefined, number>;
   effectiveQos?: SubscriptionQos;
+  /** Ask the broker once more, although the topic is subscribed: it then sends the kept message again. */
+  repeat?: boolean;
 }
 
 @Injectable()
@@ -46,6 +50,12 @@ export class MqttClientService implements OnModuleDestroy {
   protected readonly connectionVersions = new Map<number, number>();
 
   protected readonly connectionCancellations = new Map<number, Set<() => void>>();
+
+  /** The servers whose connection was announced as made. */
+  protected readonly announcedConnections = new Set<number>();
+
+  /** Servers whose change this service announces itself right now. */
+  protected readonly announcingChange = new Set<number>();
 
   protected destroyed = false;
 
@@ -74,7 +84,56 @@ export class MqttClientService implements OnModuleDestroy {
    */
   async refreshConnection(serverId: number): Promise<void> {
     // Other connections to this server (the message explorer's) reconnect too.
-    this.eventEmitter.emit(MqttServerChangedEvent.EVENT_NAME, new MqttServerChangedEvent(serverId));
+    this.announcingChange.add(serverId);
+    try {
+      this.eventEmitter.emit(MqttServerChangedEvent.EVENT_NAME, new MqttServerChangedEvent(serverId));
+    } finally {
+      this.announcingChange.delete(serverId);
+    }
+    this.dropConnection(serverId);
+    await this.getOrCreateClient(serverId, true);
+  }
+
+  /** An edited server: what uses the shared connection goes on with the new settings. A deleted one: it ends. */
+  @OnEvent(MqttServerChangedEvent.EVENT_NAME)
+  async onServerChanged({ serverId }: MqttServerChangedEvent): Promise<void> {
+    if (this.announcingChange.has(serverId)) return;
+    if (!this.clients.has(serverId) && !this.connectionPromises.has(serverId) && !this.subscriptions.has(serverId)) {
+      return;
+    }
+    this.dropConnection(serverId);
+    try {
+      if (await this.mqttServers.findServer(serverId)) await this.getOrCreateClient(serverId, true);
+    } catch (error) {
+      // The client keeps trying on its own.
+      this.logger.warn(`MQTT server ${serverId} is not connected yet after its settings changed: ${error?.message}`);
+    }
+  }
+
+  isConnected(serverId: number): boolean {
+    return this.clients.get(serverId)?.connected === true;
+  }
+
+  /** Opens the shared connection; `keepTrying` also when the first attempt, which decides the answer, takes too long. */
+  async connect(serverId: number, keepTrying = true): Promise<void> {
+    await this.getOrCreateClient(serverId, keepTrying);
+  }
+
+  /** Whether anybody subscribed to exactly this topic filter. */
+  isSubscribed(serverId: number, topic: string): boolean {
+    return this.subscriptions.get(serverId)?.has(topic) === true;
+  }
+
+  /** Subscribes to a topic once more, so the broker sends the message it keeps for it again. */
+  async requestRetained(serverId: number, topic: string): Promise<void> {
+    const subscription = this.subscriptions.get(serverId)?.get(topic);
+    if (!subscription || !this.isConnected(serverId)) return;
+    subscription.effectiveQos = undefined;
+    subscription.repeat = true;
+    await this.reconcileSubscription(serverId, topic, false);
+  }
+
+  protected dropConnection(serverId: number): void {
     this.connectionVersions.set(serverId, (this.connectionVersions.get(serverId) ?? 0) + 1);
     if (!this.connectionCancellations.has(serverId)) this.clients.get(serverId)?.end(true);
     this.connectionCancellations.get(serverId)?.forEach((cancel) => cancel());
@@ -82,7 +141,14 @@ export class MqttClientService implements OnModuleDestroy {
     this.clients.delete(serverId);
     this.updateHealthyServerCount();
     this.connectionPromises.delete(serverId);
-    await this.getOrCreateClient(serverId, true);
+    this.announceConnection(serverId, false);
+  }
+
+  protected announceConnection(serverId: number, connected: boolean): void {
+    if (this.announcedConnections.has(serverId) === connected) return;
+    if (connected) this.announcedConnections.add(serverId);
+    else this.announcedConnections.delete(serverId);
+    this.eventEmitter.emit(MqttConnectionEvent.EVENT_NAME, new MqttConnectionEvent(serverId, connected));
   }
 
   protected async getOrCreateClient(serverId: number, keepTryingToConnect = false): Promise<MqttClient> {
@@ -232,9 +298,14 @@ export class MqttClientService implements OnModuleDestroy {
           'subscribe',
           () =>
             new Promise<void>((resolve, reject) => {
-              client.subscribe(topic, { qos: effectiveQos }, (error) => (error ? reject(error) : resolve()));
+              const done = (error?: Error | null) => (error ? reject(error) : resolve());
+              // The client library drops a topic it already subscribed to, unless it is told to repeat it.
+              if (subscription.repeat)
+                client.subscribe(Object.assign({ [topic]: { qos: effectiveQos } }, { resubscribe: true }), done);
+              else client.subscribe(topic, { qos: effectiveQos }, done);
             }),
         );
+        subscription.repeat = false;
         if (version === (this.connectionVersions.get(serverId) ?? 0)) subscription.effectiveQos = effectiveQos;
       });
     operations.set(topic, operation);
@@ -388,6 +459,7 @@ export class MqttClientService implements OnModuleDestroy {
         this.logger.log(`Connected to MQTT server ${server.name} (${url})`);
         this.clients.set(serverId, client);
         this.updateHealthyServerCount();
+        this.announceConnection(serverId, true);
         // Re-subscribe to all known topics for this server on each successful connect
         const topics = this.subscriptions.get(serverId);
         if (topics && topics.size > 0) {
@@ -440,6 +512,10 @@ export class MqttClientService implements OnModuleDestroy {
         if (!active) return;
         this.logger.log(`MQTT client for server ${server.name} is offline`);
         this.updateHealthyServerCount();
+      });
+
+      client.on('close', () => {
+        if (active) this.announceConnection(serverId, false);
       });
 
       // Reject after 10 seconds if connection hasn't been established

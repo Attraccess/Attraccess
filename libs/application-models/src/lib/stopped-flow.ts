@@ -18,8 +18,11 @@ export interface FlowRepairProblem {
 }
 
 export const FLOW_REPAIR_PROBLEM_CODES = [
-  /** Two paths bring different data here, so a name has two meanings. Details: `name`, `first`, `second`. */
+  /** Two paths bring different data here, so a name has two meanings. Details: `name`, `first`, `second`:
+   * the IDs (`flowId:nodeId`) of the nodes that bring the data, null for what the run started with or a node set. */
   'ambiguous_name',
+  /** The old data had this value, and the new data has it nowhere. Details: `name`. */
+  'no_replacement',
   /** The template uses all data or builds names while it runs. Details: `name`. */
   'dynamic_template',
   /** The template cannot be read. Details: `message`. */
@@ -34,13 +37,16 @@ export const FLOW_REPAIR_PROBLEM_CODES = [
   'old_node_type',
   /** No such node type. */
   'unknown_node_type',
+  /** The node does not work in this kind of flow. Details: `scope`: `resource` or `global`. */
+  'wrong_flow_kind',
   /** The device is not known here. Details: `provider`, `deviceId`. */
   'unknown_device',
-  /** The flow file is from an earlier version. Details: `version`. */
+  /** The flow file is from an earlier version. Details: `version`, null when the file names none. */
   'old_file_version',
   /** The text is not a flow. Details: `message`. */
   'not_a_flow',
-  /** A connection starts or ends nowhere. Details: `edgeId`. */
+  /** A connection starts or ends nowhere, or at an input or output the node does not have. Details: `edgeId`,
+   * `source`, `sourceHandle`, `target`, `targetHandle`. */
   'broken_connection',
 ] as const;
 export type FlowRepairProblemCode = (typeof FLOW_REPAIR_PROBLEM_CODES)[number];
@@ -51,4 +57,12 @@ export interface StoppedFlowRecord {
   /** Encrypted JSON `{nodes, edges}` exactly as before the update; old nodes may contain login data. */
   canvas: string;
   problems: FlowRepairProblem[];
+  /** Its "Receive from flow" nodes, so a flow that sends here can say that this one is stopped. */
+  receivers: { nodeId: string; name: string }[];
+}
+
+/** What lists and pages show of a stopped flow. */
+export interface StoppedFlowSummary {
+  stoppedAt: string;
+  problemCount: number;
 }

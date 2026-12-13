@@ -1,0 +1,163 @@
+// The devices administrators define: checked and encrypted on the way in, without secrets on the way out.
+import {
+  CustomDeviceDefinitionSchema,
+  type CustomDeviceDefinition,
+  type CustomDeviceRecord,
+  type MqttServerRecord,
+} from '@attraccess/application-models';
+import {
+  BadRequestException,
+  ConflictException,
+  Inject,
+  Injectable,
+  NotFoundException,
+  type OnModuleInit,
+} from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
+import type { AuditActor } from '../../audit/recorder/audit-event';
+import { EncryptionService } from '../../encryption/encryption.service';
+import { MqttServerUpdateChecks } from '../../mqtt/mqtt-server-update-checks';
+import { MQTT_SERVER_STORE, type MqttServerStore } from '../../mqtt/mqtt-server-store.port';
+import { CUSTOM_DEVICE_STORE, type CustomDeviceStore } from './custom-device-store.port';
+import { CustomDeviceAuditService } from './custom-device-audit.service';
+import type { CustomDeviceDto, SaveCustomDeviceDto } from './dto/custom-device.dto';
+import { checkDefinition } from './model/definition-check';
+import { sealSecrets, withoutSecrets, type DefinitionIssue } from './model/secrets';
+
+/** The answer to a definition that cannot be used: every place that has to change. */
+export function invalidDefinition(issues: readonly DefinitionIssue[]): BadRequestException {
+  const listed = issues.map(({ path, message }) => ({ path: path.join('.'), message }));
+  return new BadRequestException({
+    statusCode: 400,
+    error: 'Bad Request',
+    code: 'CUSTOM_DEVICE_INVALID',
+    message: listed.map(({ path, message }) => (path === '' ? message : `${path}: ${message}`)),
+    issues: listed,
+  });
+}
+
+export interface SealedDefinition {
+  definition: CustomDeviceDefinition;
+  issues: DefinitionIssue[];
+  missing: DefinitionIssue[];
+  /** The places of secrets that come from the stored device. */
+  kept: Set<string>;
+}
+
+const notFound = () => new NotFoundException('There is no such device.');
+
+@Injectable()
+export class CustomDeviceService implements OnModuleInit {
+  private readonly listeners = new Set<(id: string) => void>();
+
+  constructor(
+    @Inject(CUSTOM_DEVICE_STORE) private readonly store: CustomDeviceStore,
+    @Inject(MQTT_SERVER_STORE) private readonly servers: MqttServerStore,
+    private readonly encryption: EncryptionService,
+    private readonly serverChecks: MqttServerUpdateChecks,
+    private readonly audit: CustomDeviceAuditService,
+  ) {}
+
+  onModuleInit(): void {
+    this.serverChecks.registerRemoval((server) => this.assertUnused(server));
+  }
+
+  /** Tells the ID of every device that was created, changed or deleted. */
+  onChange(listener: (id: string) => void): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
+  records(): Promise<CustomDeviceRecord[]> {
+    return this.store.list();
+  }
+
+  record(id: string): Promise<CustomDeviceRecord | null> {
+    return this.store.find(id);
+  }
+
+  async list(): Promise<CustomDeviceDto[]> {
+    return (await this.store.list()).map(answered);
+  }
+
+  async get(id: string): Promise<CustomDeviceDto> {
+    const record = await this.store.find(id);
+    if (!record) throw notFound();
+    return answered(record);
+  }
+
+  async create({ name, definition }: SaveCustomDeviceDto, actor: AuditActor): Promise<CustomDeviceDto> {
+    const record = await this.store.create(randomUUID(), { name, definition: await this.checked(definition, null) });
+    this.changed(record.id);
+    await this.audit.saved('created', record, actor);
+    return answered(record);
+  }
+
+  async update(id: string, { name, definition }: SaveCustomDeviceDto, actor: AuditActor): Promise<CustomDeviceDto> {
+    const before = await this.store.find(id);
+    if (!before) throw notFound();
+    const record = await this.store.update(id, { name, definition: await this.checked(definition, before) });
+    if (!record) throw notFound();
+    this.changed(id);
+    await this.audit.saved('updated', record, actor);
+    return answered(record);
+  }
+
+  async remove(id: string, actor: AuditActor): Promise<void> {
+    const record = await this.store.find(id);
+    if (!record || !(await this.store.delete(id))) throw notFound();
+    this.changed(id);
+    await this.audit.saved('deleted', record, actor);
+  }
+
+  /**
+   * A definition as it would be stored. `before`: the device whose stored secrets stand in for those sent as null.
+   * Throws the answer to the request when it cannot be used.
+   */
+  private async checked(given: unknown, before: CustomDeviceRecord | null): Promise<CustomDeviceDefinition> {
+    const { definition, issues, missing } = await this.sealed(given, before);
+    if (issues.length + missing.length > 0) throw invalidDefinition([...issues, ...missing]);
+    return definition;
+  }
+
+  /** A definition ready to be used, what is wrong with it, and the secrets that are missing. Throws when it is none. */
+  async sealed(
+    given: unknown,
+    before: CustomDeviceRecord | null,
+    /** Where a place of `given` is for whoever asked. */
+    placeOf: (path: DefinitionIssue['path']) => DefinitionIssue['path'] = (path) => path,
+  ): Promise<SealedDefinition> {
+    const parsed = CustomDeviceDefinitionSchema.safeParse(given);
+    const placed = (issues: readonly DefinitionIssue[]) =>
+      issues.map(({ path, message }) => ({ path: placeOf(path), message }));
+    if (!parsed.success) throw invalidDefinition(placed(parsed.error.issues as DefinitionIssue[]));
+    const encrypt = (value: string) => this.encryption.encrypt(value);
+    const { definition, issues: missing, kept } = sealSecrets(parsed.data, before?.definition ?? null, encrypt);
+    const serverIds = parsed.data.connections.flatMap((it) => (it.kind === 'mqtt' ? [it.serverId] : []));
+    const found = await this.servers.findExistingServerIds(serverIds);
+    return { definition, issues: placed(checkDefinition(definition, found)), missing: placed(missing), kept };
+  }
+
+  private async assertUnused({ id, name }: MqttServerRecord): Promise<void> {
+    const devices = (await this.store.list())
+      .filter(({ definition }) => definition.connections.some((it) => it.kind === 'mqtt' && it.serverId === id))
+      .map((device) => ({ id: device.id, name: device.name }));
+    if (devices.length === 0) return;
+    throw new ConflictException({
+      statusCode: 409,
+      error: 'Conflict',
+      code: 'MQTT_SERVER_USED_BY_DEVICES',
+      message: `The server "${name}" cannot be deleted: ${devices.map((device) => `"${device.name}"`).join(', ')} uses it. Change or delete these devices first.`,
+      devices,
+    });
+  }
+
+  private changed(id: string): void {
+    for (const listener of [...this.listeners]) listener(id);
+  }
+}
+
+const answered = ({ definition, ...record }: CustomDeviceRecord): CustomDeviceDto => ({
+  ...record,
+  ...withoutSecrets(definition),
+});
