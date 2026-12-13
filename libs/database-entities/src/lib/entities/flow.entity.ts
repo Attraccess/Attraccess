@@ -11,11 +11,12 @@ import {
   UpdateDateColumn,
 } from 'typeorm';
 import { ApiProperty } from '@nestjs/swagger';
+import { Exclude } from 'class-transformer';
 import { ResourceFlowNode } from './resourceFlowNode';
 import { ResourceFlowEdge } from './resourceFlowEdge';
 import { Resource } from './resource.entity';
 
-import type { FlowScope } from '@attraccess/application-models';
+import type { FlowScope, StoppedFlowRecord } from '@attraccess/application-models';
 
 export type { FlowScope };
 
@@ -61,6 +62,11 @@ export class Flow {
   @ManyToOne(() => Resource, (resource) => resource.flows, { onDelete: 'CASCADE', nullable: true })
   @JoinColumn({ name: 'resourceId', foreignKeyConstraintName: 'FK_flow_resource' })
   resource!: Resource | null;
+
+  /** Set while the flow waits for its repair; it has no nodes then and never runs. */
+  @Column({ type: 'jsonb', nullable: true })
+  @Exclude()
+  stopped!: StoppedFlowRecord | null;
 
   @CreateDateColumn({ type: 'timestamptz' })
   @ApiProperty({ type: String, format: 'date-time' })

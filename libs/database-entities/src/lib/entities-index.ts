@@ -40,6 +40,7 @@ export { Form, FormField, FormSubmission, FormResourceOverride } from './entitie
 export { FormImage, FormImageHandoff } from './entities/form-image.entity';
 export { Message } from './entities/message.entity';
 export { MqttServer } from './entities/mqttServer.entity';
+export { CustomDevice } from './entities/custom-device.entity';
 export { NotificationPreference } from './entities/notification-preference.entity';
 export { DashboardPin } from './entities/dashboard-pin.entity';
 export { Passkey, PasskeyChallenge } from './entities/passkey.entity';
@@ -179,6 +180,7 @@ import { EmailTemplate } from './entities/email-template.entity';
 import { Form, FormField, FormSubmission, FormResourceOverride } from './entities/form';
 import { FormImage, FormImageHandoff } from './entities/form-image.entity';
 import { Message } from './entities/message.entity';
+import { CustomDevice } from './entities/custom-device.entity';
 import { MqttServer } from './entities/mqttServer.entity';
 import { NotificationPreference } from './entities/notification-preference.entity';
 import { DashboardPin } from './entities/dashboard-pin.entity';
@@ -250,6 +252,7 @@ export const entities = {
   ResourceIntroducer,
   ResourceIntroductionHistoryItem,
   MqttServer,
+  CustomDevice,
   SSOProvider,
   SSOProviderOIDCConfiguration,
   SSOProviderSAMLConfiguration,

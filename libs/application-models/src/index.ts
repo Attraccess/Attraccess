@@ -47,6 +47,8 @@ export * from './lib/resource-health-records';
 export * from './lib/companion-device';
 export * from './lib/audit-entry';
 export * from './lib/mqtt-server';
+export * from './lib/custom-device';
+export * from './lib/stopped-flow';
 export * from './lib/attractap-card';
 export * from './lib/attractap-crash-report';
 export * from './lib/attractap-installation';
