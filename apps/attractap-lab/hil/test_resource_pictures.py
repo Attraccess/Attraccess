@@ -38,12 +38,23 @@ def upload(api, admin, resource_id, path):
     assert status == 200, body
 
 
+def remove_picture(api, admin, resource_id):
+    """Takes the picture away, as the web's "remove image" does (deleteImage of the update)."""
+    status, body = api.call("PUT", f"/resources/{resource_id}", token=admin, form={"deleteImage": "true"})
+    assert status == 200, body
+
+
 @pytest.fixture(scope="module")
 def pictured(api, admin, resource, laser):
-    """Both resources on the reader have a picture."""
-    upload(api, admin, resource, PICTURES["mill"])
-    upload(api, admin, laser["id"], PICTURES["laser"])
-    return {"mill": resource, "laser": laser["id"]}
+    """Both resources on the reader have a picture while this module runs. The resources are the session's: the
+    pictures go again afterwards, so later modules see the reader as they always did."""
+    try:
+        upload(api, admin, resource, PICTURES["mill"])
+        upload(api, admin, laser["id"], PICTURES["laser"])
+        yield {"mill": resource, "laser": laser["id"]}
+    finally:
+        for resource_id in (resource, laser["id"]):
+            remove_picture(api, admin, resource_id)
 
 
 def fetched(wire, mark):
