@@ -85,14 +85,14 @@ export class DocumentationImagesService {
       const file = await downloadSlot(() => downloadFromPublicInternet(url, DOWNLOAD_LIMITS));
       return await processingSlot(() => toReaderImage(file));
     } catch (error) {
-      this.logger.warn(`Documentation picture ${withoutSecrets(url)} not available: ${(error as Error).message}`);
+      this.logger.warn(`Documentation picture ${loggableAddress(url)} not available: ${(error as Error).message}`);
       return null;
     }
   }
 }
 
 /** The address for the log, without its query and credentials, which may carry a key. */
-function withoutSecrets(address: string): string {
+function loggableAddress(address: string): string {
   if (!URL.canParse(address)) return '(invalid address)';
   const { protocol, host, pathname } = new URL(address);
   return `${protocol}//${host}${pathname}`;
