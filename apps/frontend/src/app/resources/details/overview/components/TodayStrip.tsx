@@ -90,11 +90,18 @@ export function TodayStrip({ resourceId }: Readonly<{ resourceId: number }>) {
           <span className="absolute -left-[3px] -top-[3px] size-[7px] rounded-full bg-foreground" />
         </span>
       </div>
-      <div className="mt-1 flex justify-between text-[10px] text-muted" aria-hidden="true">
+      {/* Each label sits at its own hour (25 % steps), not spread by its width. */}
+      <div className="relative mt-1 h-3 text-[10px] text-muted" aria-hidden="true">
         {HOUR_MARKS.map((hour) => (
-          <span key={hour}>{hourLabel(hour)}</span>
+          <span
+            key={hour}
+            className={cn('absolute', hour > 0 && '-translate-x-1/2')}
+            style={{ left: `${(hour / 24) * 100}%` }}
+          >
+            {hourLabel(hour)}
+          </span>
         ))}
-        <span>{endLabel}</span>
+        <span className="absolute right-0">{endLabel}</span>
       </div>
       <ul className="sr-only" aria-label={t('track')}>
         {blocks.map((block) => (

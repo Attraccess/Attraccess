@@ -203,35 +203,38 @@ function ResourceTabsLayoutInner({ resourceId, children }: { resourceId: number;
   return (
     // Keyed per resource, so another resource never shows this one's section states.
     <OverviewSectionsProvider key={resourceId} resourceId={resourceId}>
-      <div className={cn('flex flex-col h-full min-h-0', sawSkeleton && 'motion-fade-in')}>
+      <div className="flex flex-col h-full min-h-0">
+        {/* The header is already on screen (from the list cache) while loading, so it stays; only the body fades in. */}
         <ResourceHeader resource={resource} actions={overflowActions} moreActionsLabel={t('actions.moreLabel')} />
 
-        {/* Maintenance managers get the same entries, with their fix button, in "Needs attention". */}
-        {!canManageMaintenance && (
-          <div className="mt-4 empty:hidden">
-            <ResourceHealthWarning resourceId={resourceId} />
+        <div className={cn('flex flex-col flex-1 min-h-0', sawSkeleton && 'motion-fade-in')}>
+          {/* Maintenance managers get the same entries, with their fix button, in "Needs attention". */}
+          {!canManageMaintenance && (
+            <div className="mt-4 empty:hidden">
+              <ResourceHealthWarning resourceId={resourceId} />
+            </div>
+          )}
+
+          <div className="mt-4 mb-4 flex items-center gap-3">
+            <RoutedTabs
+              className="min-w-0 flex-1"
+              items={tabs.map((tab) => ({
+                key: tab.key,
+                label: t(tab.translationKey),
+                icon: TAB_ICONS[tab.key],
+                path: tab.path,
+              }))}
+              basePath={`/resources/${resourceId}`}
+              fallbackKey="overview"
+              aria-label={t('tabs.mobilePickerLabel')}
+              data-cy="resource-tabs"
+            />
+            <NeedsAttentionButton />
           </div>
-        )}
 
-        <div className="mt-4 mb-4 flex items-center gap-3">
-          <RoutedTabs
-            className="min-w-0 flex-1"
-            items={tabs.map((tab) => ({
-              key: tab.key,
-              label: t(tab.translationKey),
-              icon: TAB_ICONS[tab.key],
-              path: tab.path,
-            }))}
-            basePath={`/resources/${resourceId}`}
-            fallbackKey="overview"
-            aria-label={t('tabs.mobilePickerLabel')}
-            data-cy="resource-tabs"
-          />
-          <NeedsAttentionButton />
+          {/* p-px keeps the 1px outline of cards, drawn as a box shadow, from being cut at the scroll edge. */}
+          <div className="flex-1 min-h-0 overflow-auto p-px">{children ?? <Outlet />}</div>
         </div>
-
-        {/* p-px keeps the 1px outline of cards, drawn as a box shadow, from being cut at the scroll edge. */}
-        <div className="flex-1 min-h-0 overflow-auto p-px">{children ?? <Outlet />}</div>
         {confirmationDialog}
         <ReleaseDeniedToaster resourceId={resourceId} resourceName={resource.name} />
 
