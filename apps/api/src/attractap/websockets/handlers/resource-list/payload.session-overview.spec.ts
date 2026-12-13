@@ -1,3 +1,4 @@
+import { MAX_MESSAGE_BYTES } from '../../../security/session-framing';
 import { registerResourceListServiceFixture } from './service.test-fixture';
 
 /** ATT-1569: the card holder's sessions on machines elsewhere, and the sessions they may manage at this reader. */
@@ -186,5 +187,42 @@ describe('resource list payload: session overview', () => {
       expect(resource).not.toHaveProperty('canManageSessions');
       expect(resource.canEndOtherSessions).toBe(true);
     });
+  });
+
+  it('fits one frame of the connection with ten full machines, and still says how many sessions run', async () => {
+    const name = 'Maximiliane-Charlotte-von-Hohenz';
+    const person = { username: name, firstName: name, lastName: name };
+    const machines = Array.from({ length: 10 }, (_, index) => ({
+      id: 10 + index,
+      name: `Machine ${index}`,
+      type: 'machine',
+      maxParallelSessions: 20,
+    }));
+    const stops = { autoEndAt: minutes(300), maxAutoEndAt: minutes(600) };
+    fixture.attractapService.findReaderById.mockResolvedValue(fixture.createReaderFixture({ resources: machines }));
+    fixture.resourceUsageService.getActiveSessions.mockResolvedValue(
+      new Map(
+        machines.map(({ id }) => [
+          id,
+          Array.from({ length: 16 }, (_, index) =>
+            running(id * 100 + index, id, { userId: index === 9 ? ME : 50 + index, user: person, ...stops }),
+          ),
+        ]),
+      ),
+    );
+    fixture.resourceUsageService.getActiveSessionsOfUser.mockResolvedValue(
+      Array.from({ length: 10 }, (_, index) => running(9000 + index, 500 + index, stops)),
+    );
+    fixture.resourceIntroducersService.canMaintain.mockResolvedValue(true);
+
+    const payload = await payloadFor();
+
+    expect(Buffer.byteLength(JSON.stringify(payload))).toBeLessThan(MAX_MESSAGE_BYTES - 1000);
+    expect(payload.sessionsElsewhere.sessions).toHaveLength(10);
+    for (const resource of payload.resources) {
+      expect(resource.activeSessionCount).toBe(16);
+      expect(resource.activeUsageSessions).toHaveLength(8);
+      expect(resource.activeUsageSessions[0].id).toBe(resource.ownUsageSession.id);
+    }
   });
 });

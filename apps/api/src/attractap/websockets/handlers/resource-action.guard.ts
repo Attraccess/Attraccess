@@ -40,6 +40,11 @@ export interface OwnSessionElsewhere {
   usageId: unknown;
 }
 
+/** An id a query may take as it is: the reader's JSON can hold anything. */
+function isDatabaseId(value: unknown): value is number {
+  return Number.isInteger(value) && (value as number) > 0 && (value as number) <= 0x7fffffff;
+}
+
 @Injectable()
 export class ResourceActionGuard {
   @Inject(AttractapService)
@@ -115,12 +120,12 @@ export class ResourceActionGuard {
     elsewhere?: OwnSessionElsewhere | 'any',
   ): Promise<UsageSessionResource | undefined> {
     if (!elsewhere || userId == null || eventType !== AttractapEventType.STOP_RESOURCE_USAGE_SESSION) return undefined;
+    if (!isDatabaseId(resourceId) || (elsewhere !== 'any' && !isDatabaseId(elsewhere.usageId))) return undefined;
     const own = (await this.resourceUsageService.getActiveSessionsForResource(resourceId)).filter(
       (session) => session.userId === userId,
     );
     if (own.length === 0) return undefined;
     if (elsewhere === 'any') return own[0].resource;
-    if (!Number.isInteger(elsewhere.usageId)) return undefined;
     // A project switch continues the session under a new id; the reader may still name the part before it.
     const usageId = await this.resourceUsageService.findLatestPartId(elsewhere.usageId as number);
     return own.find((session) => session.id === usageId)?.resource;

@@ -59,10 +59,9 @@ export class OwnSessionsElsewhere {
     return sockets.filter((_, index) => affected[index]);
   }
 
-  /** Notes which machines this connection was told about, so it also hears when the session there has ended. */
-  async remember(socket: AuthenticatedWebSocket, userId: number): Promise<void> {
-    const resourceIds = [...new Set((await this.of(userId)).map((session) => session.resourceId))];
-    socket.state.sessionsElsewhereOn = { userId, resourceIds };
+  /** The machines a list names for this user: their connection keeps them, so it also hears when a session there ended. */
+  async machinesOf(userId: number): Promise<AuthenticatedWebSocket['state']['sessionsElsewhereOn']> {
+    return { userId, resourceIds: [...new Set((await this.of(userId)).map((session) => session.resourceId))] };
   }
 
   async payloadFor(

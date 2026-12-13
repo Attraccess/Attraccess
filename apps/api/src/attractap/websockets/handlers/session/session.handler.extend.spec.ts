@@ -144,6 +144,17 @@ describe('AttractapSessionHandler and session durations', () => {
     expect((handler as any).resourceListService.sendResourceListToSocket).toHaveBeenCalled();
   });
 
+  it('extends exactly the session the reader names', async () => {
+    const { handler, usage, socket } = setup();
+    await handler.handleExtendResourceUsageSession(socket, extend({ usageId: 81, extendByMinutes: 60 }));
+    expect(usage.extendSession).toHaveBeenLastCalledWith(
+      10,
+      user,
+      { usageId: 81, extendByMinutes: 60 },
+      expect.anything(),
+    );
+  });
+
   it('answers a refused extension with its code', async () => {
     const { handler, usage, socket, replies } = setup();
     usage.extendSession.mockRejectedValueOnce(new SessionExtensionExceedsMaximumException(new Date()));

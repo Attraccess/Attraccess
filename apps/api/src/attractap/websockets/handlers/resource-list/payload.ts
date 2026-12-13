@@ -12,6 +12,7 @@ import { isMaintenanceLicensed } from '../../../../resources/maintenances/mainte
 import { deriveResourceStatus } from '../../../../resources/status/resource-status';
 import { listedMaintenance, listedManagement, type ReaderClock } from '../maintenance/reader-maintenance';
 import type { ResourceListService } from './resource-list.service';
+import { MAX_MESSAGE_BYTES } from '../../../security/session-framing';
 import { OwnSessionsElsewhere } from './own-sessions-elsewhere';
 import { ReaderSessionSource, toReaderSession } from './reader-session';
 
@@ -71,6 +72,31 @@ async function projectSwitchOffer(
     // The running record continues a split: moving it as a whole leaves the earlier parts where they are.
     ownSessionContinued: own.previousUsageId != null,
   };
+}
+
+/** Room for the event around the list within one frame of the reader's connection. */
+const MAX_LIST_BYTES = MAX_MESSAGE_BYTES - 1024;
+
+/**
+ * A list larger than one frame would close the reader's connection, at every sign-in again. Machines with very many
+ * sessions then name fewer of them; `activeSessionCount` stays exact and the reader shows the rest as "+N".
+ */
+export function withinFrameLimit<T extends { resources: { activeUsageSessions: unknown[] }[] }>(payload: T): T {
+  let fitted = payload;
+  for (
+    let listed = MAX_LISTED_READER_SESSIONS / 2;
+    listed >= 1 && Buffer.byteLength(JSON.stringify(fitted)) > MAX_LIST_BYTES;
+    listed /= 2
+  ) {
+    fitted = {
+      ...payload,
+      resources: payload.resources.map((resource) => ({
+        ...resource,
+        activeUsageSessions: resource.activeUsageSessions.slice(0, listed),
+      })),
+    };
+  }
+  return fitted;
 }
 
 /**
@@ -327,10 +353,11 @@ export async function sendResourceListToSockets(
         payloadsByUser.set(key, forUser(userId, offersProjectSwitch, showsOverview, showsMaintenance));
       }
       const payload = userId == null ? await signedOutPayload(showsMaintenance) : await payloadsByUser.get(key);
-      // A different card may have been presented while the queries were pending.
+      const sessionsElsewhereOn = userId != null && showsOverview ? await elsewhere.machinesOf(userId) : undefined;
+      // A different card may have been presented while the queries were pending. Nothing may wait after this check.
       if (socket.state.verifiedUserId !== userId) return;
-      if (userId != null && showsOverview) await elsewhere.remember(socket, userId);
-      const resourceListResponse = new AttractapEvent(AttractapEventType.RESOURCE_LIST, payload);
+      if (sessionsElsewhereOn) socket.state.sessionsElsewhereOn = sessionsElsewhereOn;
+      const resourceListResponse = new AttractapEvent(AttractapEventType.RESOURCE_LIST, withinFrameLimit(payload));
       // Counts only: the payload names the logged-in user and every resource.
       const { revision, resources } = payload;
       context.logger.debug(
