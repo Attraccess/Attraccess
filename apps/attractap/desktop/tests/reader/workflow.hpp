@@ -45,6 +45,8 @@ struct ReaderWorkflow
     bool healthy = true;
     // The `status` the server sends for the first resource; empty sends none (an older server).
     std::string serverStatus;
+    // resource id -> imageVersion of its picture (ATT-1574); none: the resource has no picture.
+    std::map<int, std::string> imageVersions;
     unsigned parallelLimit = 1, parallelActive = 0;
     uint32_t activeUsageId = 99;
     // Who holds the Lasercutter's active session (empty: the signed-in user), whether others may
@@ -149,6 +151,7 @@ struct ReaderWorkflow
             r["type"] = id == 3 ? "door" : "machine";
             r["isHealthy"] = id != 1 || healthy;
             if (id == 1 && !serverStatus.empty()) r["status"] = serverStatus;
+            if (const auto picture = imageVersions.find(id); picture != imageVersions.end()) r["imageVersion"] = picture->second;
             if (id == 1 && parallelLimit > 1) { r["maxParallelSessions"] = parallelLimit; r["activeSessionCount"] = parallelActive; }
             if (signedIn) { r["hasIntroduction"] = id != 2; r["requiresSupervisor"] = id == 1 && supervised; }
             if (id == 1) r["allowTakeOver"] = allowTakeOver;
@@ -265,6 +268,7 @@ struct ReaderWorkflow
     // Introductions and documentation (ATT-1568).
     void testIntroductionRequest();
     void testDocumentation();
+    void testResourcePictures();
     void testIntroductionGrant();
     void testReaderMassIntroduction();
 };

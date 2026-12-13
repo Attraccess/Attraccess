@@ -66,6 +66,7 @@ void ResourceListScreen::init() {
     lv_obj_add_event_cb(screen, [](lv_event_t *event) {
         auto *self = static_cast<ResourceListScreen *>(lv_event_get_user_data(event));
         if (self->busy) self->overlay.show(self->screen, self->actionTitle, self->actionResource);
+        ResourcePicture::releaseLarge();
     }, LV_EVENT_SCREEN_LOAD_START, this);
     loop();
 }
@@ -118,7 +119,7 @@ void ResourceListScreen::addResourceListItem(const API::ResourceBrief &resource,
         const Level level = resource.isMultiSession() ? SessionOccupancy::level(resource) : resource.hasActiveUsage ? Level::Full : Level::Free;
         const lv_color_t tileColor = inMaintenance ? DisplayTheme::warning()
             : shownStatus == API::ResourceStatus::OutOfOrder ? DisplayTheme::danger() : SessionOccupancy::color(level);
-        auto *thumb = ResourcePicture::createSquare(row, resource.id, resource.name.c_str(), ResourcePicture::Variant::Thumb,
+        auto *thumb = ResourcePicture::createSquare(row, resource.id, resource.name, ResourcePicture::Variant::Thumb,
                                                     ResourcePicture::ThumbSize, tileColor, inMaintenance);
         lv_obj_set_flex_grow(thumb, 0);
     }
@@ -129,7 +130,8 @@ void ResourceListScreen::addResourceListItem(const API::ResourceBrief &resource,
         lv_obj_set_style_pad_all(button, 12, 0);
         lv_obj_set_style_border_width(button, 0, 0);
         lv_obj_set_size(button, 0, lv_pct(100));
-        lv_obj_set_flex_grow(button, 1);
+        // The picture takes 72 px of the row: the description line keeps what it had, the action takes the rest.
+        lv_obj_set_flex_grow(button, action ? 4 : 5);
         auto *data = new EventData{this, resource.id, action};
         lv_obj_add_event_cb(button, onClicked, LV_EVENT_CLICKED, data);
         lv_obj_add_event_cb(button, [](lv_event_t *event) {
@@ -246,6 +248,8 @@ void ResourceListScreen::onClicked(lv_event_t *event) {
             if (self->selectionCallback) self->selectionCallback(resource);
         } else if (self->username == self->cachedResourceList.authenticatedUsername) {
             const auto action = resourceListAction(resource, self->username);
+            // A start ends in a result with the picture of the resource: it is on its way while the action runs.
+            if (action == ResourceListAction::Start) ResourcePicture::want(resource.id, ResourcePicture::Variant::Badge);
             if (action != ResourceListAction::None && self->actionCallback) self->actionCallback(resource, action);
         }
         return;

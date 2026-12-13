@@ -220,6 +220,7 @@ int main(int argc, char **argv)
         test("i18n/catalog-bilingual-rendering", [&] { testCatalogLocales(renderer); });
         test("render/production-logo-bytes", [&] { testLogos(renderer); });
         test("screen/att-880-authenticated-list", [&] { testAuthenticatedList(renderer); });
+        test("screen/resource-pictures", [&] { testResourcePictures(renderer); });
         test("screen/restored-backgrounds", [&] { testBackgroundScreens(renderer); });
         test("screen/wall-clock", [&] { testWallClock(renderer); });
         test("screen/boot", [&] { testBoot(renderer); });

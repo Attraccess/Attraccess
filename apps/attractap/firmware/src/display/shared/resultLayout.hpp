@@ -116,6 +116,7 @@ namespace ResultLayout
         lv_obj_set_style_border_width(frame, Border, 0);
         lv_obj_set_style_border_color(frame, DisplayTheme::success(), 0);
         lv_obj_set_style_border_opa(frame, LV_OPA_COVER, 0);
+        lv_obj_set_style_border_post(frame, true, 0); // over the picture
         lv_obj_t *image = lv_image_create(frame);
         lv_image_set_src(image, picture);
         lv_obj_remove_flag(image, LV_OBJ_FLAG_CLICKABLE);

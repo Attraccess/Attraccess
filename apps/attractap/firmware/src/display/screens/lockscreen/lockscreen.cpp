@@ -264,8 +264,7 @@ void Lockscreen::setUsageInfo(const API::ResourceBrief &resource)
 {
     if (resource.id != this->resourceId) this->pluginStamp = 0;
     this->resourceId = resource.id;
-    ResourcePicture::want(resource.id, ResourcePicture::Variant::Background);
-    this->refreshPicture();
+    this->refreshPicture(); // the picture is asked for by loop(), which runs while the lock screen is on show
     this->storeUsage(resource.hasActiveUsage,
                     resource.activeUserDisplayName[0] != '\0' ? resource.activeUserDisplayName : resource.activeUser,
                     API::statusOf(resource));

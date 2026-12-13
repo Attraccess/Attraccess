@@ -167,9 +167,15 @@ class Api:
         data = None
         if form is not None:
             boundary = uuid.uuid4().hex
-            parts = "".join(f"--{boundary}\r\nContent-Disposition: form-data; name=\"{key}\"\r\n\r\n{value}\r\n"
-                            for key, value in form.items())
-            data = (parts + f"--{boundary}--\r\n").encode()
+            data = b""
+            for key, value in form.items():
+                if isinstance(value, tuple):  # a file: (file name, bytes, content type)
+                    name, content, kind = value
+                    data += (f"--{boundary}\r\nContent-Disposition: form-data; name=\"{key}\"; filename=\"{name}\"\r\n"
+                             f"Content-Type: {kind}\r\n\r\n").encode() + content + b"\r\n"
+                else:
+                    data += f"--{boundary}\r\nContent-Disposition: form-data; name=\"{key}\"\r\n\r\n{value}\r\n".encode()
+            data += f"--{boundary}--\r\n".encode()
             headers["Content-Type"] = f"multipart/form-data; boundary={boundary}"
         elif body is not None:
             data = json.dumps(body).encode()

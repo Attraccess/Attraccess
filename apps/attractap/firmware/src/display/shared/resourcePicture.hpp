@@ -68,6 +68,14 @@ namespace ResourcePicture
     {
         if (source()) source()->release(variant);
     }
+    // Back on the list: nothing but the thumbnails is needed any more.
+    inline void releaseLarge()
+    {
+        release(Variant::Background);
+        release(Variant::Banner);
+        release(Variant::Badge);
+    }
+
     inline uint32_t generation() { return source() ? source()->generation() : 0; }
 
     // Up to two letters: the first of the first two words of the name ("Laser cutter" gives "LC", "CNC" gives "C").

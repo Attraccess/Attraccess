@@ -150,7 +150,7 @@ void testParallelSessionList(Renderer &renderer)
     list.init();
     ScreenGuard guard(list.getScreen(), &list);
     requireObject(guard.root, &lv_label_class, "Robin, Sam \u00B7 2/3");
-    requireObject(guard.root, &lv_label_class, "Robin, Robin, Robin \u00B7 Voll");
+    requireObject(guard.root, &lv_label_class, "Robin, Robin +1 \u00B7 Voll");
     requireObject(guard.root, &lv_label_class, "Du \u00B7 1/3");
     requireObject(guard.root, &lv_label_class, "In Verwendung: Robin");
     requireObject(guard.root, &lv_label_class, "Stop");
@@ -162,10 +162,10 @@ void testParallelSessionList(Renderer &renderer)
     expect(acted == 1 && action == ResourceListAction::Start, "Busy parallel machine still starts");
     acted = 0;
     auto *fullRow = lv_obj_get_parent(lv_obj_get_parent(requireObject(guard.root, &lv_label_class, "Full printer")));
-    expect(!lv_obj_has_flag(lv_obj_get_child(fullRow, 1), LV_OBJ_FLAG_CLICKABLE), "Full machine row cannot start");
+    expect(!lv_obj_has_flag(lv_obj_get_child(fullRow, 2), LV_OBJ_FLAG_CLICKABLE), "Full machine row cannot start");
     FirmwareI18n::refreshTree(guard.root, "en");
     requireObject(guard.root, &lv_label_class, "Robin, Sam \u00B7 2/3");
-    requireObject(guard.root, &lv_label_class, "Robin, Robin, Robin \u00B7 Full");
+    requireObject(guard.root, &lv_label_class, "Robin, Robin +1 \u00B7 Full");
     requireObject(guard.root, &lv_label_class, "You \u00B7 1/3");
     requireObject(guard.root, &lv_label_class, "In use: Robin");
     renderer.capture("parallel-sessions-list-english");
@@ -380,7 +380,7 @@ namespace {
 std::string rowStatusLine(lv_obj_t *root, const char *resourceName)
 {
     auto *row = lv_obj_get_parent(lv_obj_get_parent(requireObject(root, &lv_label_class, resourceName)));
-    auto *details = lv_obj_get_child(row, 0);
+    auto *details = lv_obj_get_child(row, 1);
     auto *line = lv_obj_get_child(details, 1);
     return lv_label_get_text(line);
 }
@@ -389,7 +389,7 @@ std::string rowStatusLine(lv_obj_t *root, const char *resourceName)
 bool rowLineFits(lv_obj_t *root, const char *resourceName)
 {
     auto *row = lv_obj_get_parent(lv_obj_get_parent(requireObject(root, &lv_label_class, resourceName)));
-    return labelFits(lv_obj_get_child(lv_obj_get_child(row, 0), 1));
+    return labelFits(lv_obj_get_child(lv_obj_get_child(row, 1), 1));
 }
 }
 
@@ -439,10 +439,10 @@ void testParallelSessionUsers(Renderer &renderer)
         FirmwareI18n::refreshTree(guard.root, "de");
         const auto line = [&](const char *name) { return rowStatusLine(guard.root, name); };
         expect(line("Alex and Sam") == "Alex, Sam \u00B7 2/3", "Signed-out rows name the users");
-        expect(line("Crowd") == "Maximiliane, Konstantin, Bartholomaeus +3 \u00B7 6/8",
+        expect(line("Crowd") == "Maximiliane, Konstantin +4 \u00B7 6/8",
                "Long names list whole names, then +N and the count");
         expect(rowLineFits(guard.root, "Crowd"), "The overflow line fits the label");
-        expect(line("Twenty") == "Alex, Alex, Alex, Alex, Alex, Alex, Alex, Alex +12 \u00B7 20/40",
+        expect(line("Twenty") == "Alex, Alex, Alex, Alex, Alex, Alex +14 \u00B7 20/40",
                "More sessions than the capped list count against the real number: " + line("Twenty"));
         expect(rowLineFits(guard.root, "Twenty"), "The capped list line fits the label");
         expect(line("No names") == "In Verwendung 2/3", "No names falls back to the count caption");
@@ -472,7 +472,7 @@ void testParallelSessionUserEdges(Renderer &renderer)
     API::ResourceList resources{};
     resources.count = 7;
     std::strcpy(resources.authenticatedUsername, "Sam");
-    const char *names[] = {"One", "Long name", "Not Latin-1", "Empty name", "Own among many", "Only nameless", "Own unlisted"};
+    const char *names[] = {"One", "Long name", "Not Latin-1", "Empty name", "Own many", "Only nameless", "Own unlisted"};
     for (int i = 0; i < 7; ++i) {
         resources.items[i] = machine(names[i], 6, 0);
         resources.items[i].id = i + 1;
@@ -521,7 +521,7 @@ void testParallelSessionUserEdges(Renderer &renderer)
                "Nameless sessions are only counted, control characters become single spaces: " + rowStatusLine(guard.root, "Empty name"));
         expect(rowStatusLine(guard.root, "Only nameless") == "In Verwendung 2/6", "Only nameless sessions fall back to the count");
         expect(rowStatusLine(guard.root, "Own unlisted") == "Alex, Robin +1 \u00B7 3/6", "Signed out there is no you token");
-        for (const char *row : {"One", "Long name", "Not Latin-1", "Empty name", "Own among many", "Own unlisted"})
+        for (const char *row : {"One", "Long name", "Not Latin-1", "Empty name", "Own many", "Own unlisted"})
             expect(rowLineFits(guard.root, row), std::string("The users line of '") + row + "' fits the label");
         renderer.capture("parallel-sessions-user-edges-signed-out");
     }
@@ -536,11 +536,11 @@ void testParallelSessionUserEdges(Renderer &renderer)
     expect(longName.rfind("Bartholo", 0) == 0 && longName.find("...") != std::string::npos && longName.size() > tail.size() &&
                longName.compare(longName.size() - tail.size(), tail.size(), tail) == 0,
            "A name wider than the line is shortened and keeps the +N and the count");
-    expect(rowStatusLine(guard.root, "Own among many") == "You, Alex, Robin, Kim \u00B7 4/6",
-           "The own session is listed once, as the you token, first: " + rowStatusLine(guard.root, "Own among many"));
+    expect(rowStatusLine(guard.root, "Own many") == "You, Alex, Robin +1 \u00B7 4/6",
+           "The own session is listed once, as the you token, first: " + rowStatusLine(guard.root, "Own many"));
     expect(rowStatusLine(guard.root, "Own unlisted") == "You, Alex, Robin \u00B7 3/6",
            "An own session missing from the capped list still reads as you: " + rowStatusLine(guard.root, "Own unlisted"));
-    for (const char *row : {"One", "Long name", "Not Latin-1", "Empty name", "Own among many", "Own unlisted"})
+    for (const char *row : {"One", "Long name", "Not Latin-1", "Empty name", "Own many", "Own unlisted"})
         expect(rowLineFits(guard.root, row), std::string("The signed-in users line of '") + row + "' fits the label");
     renderer.capture("parallel-sessions-user-edges-signed-in");
 }

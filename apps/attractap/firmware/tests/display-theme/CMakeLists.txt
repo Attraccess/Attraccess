@@ -48,6 +48,7 @@ add_executable(display-theme-host
     background_and_list.cpp
     wall_clock.cpp
     resource_details.cpp
+    resource_pictures.cpp
     parallel_sessions.cpp
     session_duration.cpp
     session_warnings.cpp

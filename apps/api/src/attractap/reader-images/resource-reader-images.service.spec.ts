@@ -3,6 +3,7 @@ import { tmpdir } from 'os';
 import { join } from 'path';
 import sharp from 'sharp';
 import type { FocusBox } from './crop';
+import type { ReaderJpeg } from './reader-jpeg';
 import {
   RESOURCE_IMAGE_SPEC_VERSION,
   RESOURCE_IMAGE_VARIANTS,
@@ -62,8 +63,8 @@ describe('ResourceReaderImagesService', () => {
     async (variant, size) => {
       const image = await service.load(1, 'a.jpg', variant as keyof typeof RESOURCE_IMAGE_VARIANTS);
       expect(image).toMatchObject({ width: size.width, height: size.height });
-      expect(image!.jpeg.length).toBeLessThanOrEqual(size.maxBytes);
-      await expect(sharp(image!.jpeg).metadata()).resolves.toMatchObject({
+      expect((image as ReaderJpeg).jpeg.length).toBeLessThanOrEqual(size.maxBytes);
+      await expect(sharp((image as ReaderJpeg).jpeg).metadata()).resolves.toMatchObject({
         format: 'jpeg',
         isProgressive: false,
         width: size.width,
@@ -87,12 +88,16 @@ describe('ResourceReaderImagesService', () => {
     const around = await service.load(1, 'a.jpg', 'thumb');
     focus.detect.mockResolvedValue(null);
     const centre = await new ResourceReaderImagesService(
-      { ...images, readSidecar: jest.fn().mockResolvedValue(null), writeSidecar: jest.fn().mockResolvedValue(undefined) } as never,
+      {
+        ...images,
+        readSidecar: jest.fn().mockResolvedValue(null),
+        writeSidecar: jest.fn().mockResolvedValue(undefined),
+      } as never,
       focus as never,
     ).load(2, 'a.jpg', 'thumb');
     // The square is 160 of the 400 px height: it fills much of the crop around the box, a sliver of the centre one.
-    expect(await redShare(around!.jpeg)).toBeGreaterThan(0.3);
-    expect(await redShare(centre!.jpeg)).toBe(0);
+    expect(await redShare((around as ReaderJpeg).jpeg)).toBeGreaterThan(0.3);
+    expect(await redShare((centre as ReaderJpeg).jpeg)).toBe(0);
   });
 
   it('applies the box to the upright picture, whatever its EXIF orientation says', async () => {
@@ -108,7 +113,7 @@ describe('ResourceReaderImagesService', () => {
     );
     expect(focus.detect).toHaveBeenCalledTimes(1);
     expect(images.writeSidecar).toHaveBeenCalledTimes(1);
-    expect(JSON.parse(sidecars.get('1/a.jpg')!)).toEqual({ version: 1, box: LEFT_BOX });
+    expect(JSON.parse(sidecars.get('1/a.jpg') as string)).toEqual({ version: 1, box: LEFT_BOX });
 
     make();
     focus.detect.mockClear();
@@ -119,7 +124,7 @@ describe('ResourceReaderImagesService', () => {
   it('keeps "nothing stands out" too, so it is not looked for again', async () => {
     focus.detect.mockResolvedValue(null);
     await service.load(1, 'a.jpg', 'thumb');
-    expect(JSON.parse(sidecars.get('1/a.jpg')!)).toEqual({ version: 1, box: null });
+    expect(JSON.parse(sidecars.get('1/a.jpg') as string)).toEqual({ version: 1, box: null });
     make();
     focus.detect.mockClear();
     await service.load(1, 'a.jpg', 'badge');
@@ -130,7 +135,7 @@ describe('ResourceReaderImagesService', () => {
     focus.detect.mockResolvedValue(undefined);
     const image = await service.load(1, 'a.jpg', 'thumb');
     expect(image).toMatchObject({ width: 72, height: 72 });
-    expect(await redShare(image!.jpeg)).toBe(0);
+    expect(await redShare((image as ReaderJpeg).jpeg)).toBe(0);
     expect(images.writeSidecar).not.toHaveBeenCalled();
   });
 

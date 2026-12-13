@@ -2,6 +2,7 @@
 // FEATURE: api-resource-images
 
 #include "../api.hpp"
+#include "../image_chunk_parse.hpp"
 
 uint32_t API::requestResourceImage(uint32_t resourceId, const char *variant, const std::string &version, uint32_t offset)
 {

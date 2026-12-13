@@ -46,6 +46,12 @@ and without ``HIL_BLE``.
 times. It was measured 2026-12-12 on firmware 2.22.0, on secure-lab only: 79,963 / 31,744.
 The pictures themselves are in PSRAM, which came back to the byte after every round.
 
+``resource-pictures`` (test_resource_pictures.py) goes six times through the list with its
+thumbnails, a lock screen with its background, and the details with banner and badge. It was
+measured 2026-12-13 on firmware 2.23.0, on plain only: 86,587 / 31,744 (lowest internal heap
+since boot 59,115). PSRAM was 3,256,152 free after every sign-out, identical in all six rounds.
+Secure-lab has no measured floor yet and falls back to the default.
+
 Over ``wss://`` (``HIL_WSS=1``, measured 2026-11-20) the plain reader stays within
 about 1 KB of the table above (busy-day 100,103 / 31,744) and keeps its floors. On
 secure-lab the outer TLS session takes another 10 to 15 KB, so it has its own floors
@@ -71,6 +77,7 @@ FLOORS = {
         "busy-day-ble": {"min_free": 52_000, "min_largest": 22_000},
         "maintenance": {"min_free": 58_000, "min_largest": 19_000},
         "sessions": {"min_free": 52_000, "min_largest": 22_000},
+        "resource-pictures": {"min_free": 60_000, "min_largest": 22_000},
     },
     "secure-lab": {
         "card-reads": {"min_free": 73_000, "min_largest": 22_000},

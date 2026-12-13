@@ -2,6 +2,7 @@
 // FEATURE: api-documentation
 
 #include "../api.hpp"
+#include "../image_chunk_parse.hpp"
 #include <cstring>
 
 uint32_t API::requestDocumentation(uint32_t resourceId, int page, const std::string &version)

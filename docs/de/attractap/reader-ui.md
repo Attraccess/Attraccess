@@ -71,6 +71,16 @@ innerhalb der Zeitgrenze antwortet, gewinnt trotzdem gegen ein schnelleres, das 
 **Widersprüchliche Reader-Zeitzonen** weist Admins darauf hin (siehe [Alarme](#alarme)). Reader ohne Bildschirm zeigen
 keine Zeit.
 
+## Bilder von Ressourcen
+
+Ein Attractap Touch mit Firmware 2.23.0 oder neuer zeigt das Bild einer Ressource in der Liste, auf dem Sperrbildschirm
+und in den Details (siehe [Bilder von Ressourcen](attractap/using-the-reader.md#bilder-von-ressourcen)). Der Server
+erzeugt für den Reader vier Größen jedes Bildes, damit der Reader nie mehr dekodiert, als er zeigt: 72 x 72 für die
+Liste, 136 x 136 für das Ergebnis eines Starts, 480 x 190 für den Kopf der Details und 480 x 480 hinter dem
+Sperrbildschirm. Der Reader lädt die Bilder der Ressourcen, die er auflistet (höchstens 10), und hält sie nur im
+Arbeitsspeicher; auf dem Reader wird nichts gespeichert, und nach einem Neustart lädt er sie erneut. Lite-Reader und
+ältere Firmware zeigen keine Bilder.
+
 ## Welche Reader was anzeigen können
 
 | Reader                             | Hinweise auf dem Bildschirm | Schaltflächen und Bildschirme | Uhr in der Fußleiste und Status auf dem Sperrbildschirm | Bestätigung vor dem Start                 | Abgelehnter Start             | Frage nach dem Stopp   |

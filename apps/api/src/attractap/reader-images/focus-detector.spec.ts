@@ -3,6 +3,7 @@
  */
 import { readFileSync } from 'fs';
 import { join } from 'path';
+import type { FocusBox } from './crop';
 import { FOCUS_TIMEOUT_MS, FocusDetector } from './focus-detector';
 
 const picture = (name: string) => readFileSync(join(__dirname, 'test-pictures', name));
@@ -12,21 +13,21 @@ describe('FocusDetector (U²-Netp on the CPU)', () => {
     // The machine fills x 60..280 and y 150..400 of 640 x 480.
     const box = await new FocusDetector().detect(picture('machine-left.jpg'));
     expect(box).toBeTruthy();
-    expect(box!.x0).toBeLessThan(0.2);
-    expect(box!.x1).toBeGreaterThan(0.3);
-    expect(box!.x1).toBeLessThan(0.6);
-    expect(box!.y0).toBeGreaterThan(0.2);
-    expect(box!.y1).toBeLessThan(0.95);
+    expect((box as FocusBox).x0).toBeLessThan(0.2);
+    expect((box as FocusBox).x1).toBeGreaterThan(0.3);
+    expect((box as FocusBox).x1).toBeLessThan(0.6);
+    expect((box as FocusBox).y0).toBeGreaterThan(0.2);
+    expect((box as FocusBox).y1).toBeLessThan(0.95);
   }, 30_000);
 
   it('finds an object at the bottom right of a portrait picture', async () => {
     // x 230..440 and y 330..580 of 480 x 640.
     const box = await new FocusDetector().detect(picture('machine-bottom-right.jpg'));
     expect(box).toBeTruthy();
-    expect(box!.x0).toBeGreaterThan(0.3);
-    expect(box!.y0).toBeGreaterThan(0.4);
-    expect(box!.x1).toBeGreaterThan(0.8);
-    expect(box!.y1).toBeGreaterThan(0.8);
+    expect((box as FocusBox).x0).toBeGreaterThan(0.3);
+    expect((box as FocusBox).y0).toBeGreaterThan(0.4);
+    expect((box as FocusBox).x1).toBeGreaterThan(0.8);
+    expect((box as FocusBox).y1).toBeGreaterThan(0.8);
   }, 30_000);
 
   it('answers undefined, once warned, for what is no picture', async () => {

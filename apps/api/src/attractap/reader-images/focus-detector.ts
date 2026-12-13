@@ -81,7 +81,6 @@ export class FocusDetector {
       const bytes = await readFile(join(MODEL_DIRECTORY, 'u2netp.onnx'));
       if (createHash('sha256').update(bytes).digest('hex') !== U2NETP_SHA256) throw new Error('model file changed');
       // Loaded here and not at the top: a platform without the native library must not stop the server.
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
       const ort = require('onnxruntime-node') as Ort;
       const session = await ort.InferenceSession.create(bytes, { intraOpNumThreads: 2, graphOptimizationLevel: 'all' });
       return { ort, session };

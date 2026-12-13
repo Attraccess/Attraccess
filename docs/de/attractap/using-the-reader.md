@@ -30,6 +30,21 @@ Während einer Unterbrechung läuft die UTC-Zeit mit dem zuletzt vom Server empf
 
 Die Kartenaufforderung zeigt die Uhr auch dann, wenn die ausgewählte Ressource bereits verwendet wird und niemand am Leser angemeldet ist. Die Kopfzeile zeigt weiterhin den Namen der Person, die die Ressource verwendet. Nach der Anmeldung öffnen sich die gewohnten Ressourcendetails und Bedienelemente für die Sitzung.
 
+## Bilder von Ressourcen
+
+Hat eine Ressource in Attraccess ein [Bild](resources/creating-resources.md#bilder-am-leser), zeigt es ein Touch-Reader mit Firmware 2.23.0 oder neuer:
+
+- In der **Liste** als Quadrat links in jeder Zeile. Eine Ressource ohne Bild zeigt stattdessen ihre Initialen auf der Statusfarbe. Eine Ressource in Wartung ist ausgegraut.
+- Hinter der **Kartenaufforderung** einer Ressource, unter der Uhr.
+- Als **Kopf** der Details, mit dem Namen und einem Status-Chip (**Verfügbar**, **In Verwendung**, **In Wartung** oder **Außer Betrieb**).
+- In einem runden Rahmen mit grünem Haken im Ergebnis **Nutzung gestartet**.
+
+![Die Ressourcenliste mit einem Bild links in jeder Zeile](../../_media/attractap/resource-pictures-list.png)
+
+![Die Details einer Ressource mit ihrem Bild als Kopf](../../_media/attractap/resource-pictures-details.png)
+
+Die Bilder kommen einen Moment nach der Liste, eines nach dem anderen. Nach dem Verbinden des Lesers oder nach dem Öffnen einer Ressource kann ein Bild deshalb einige Sekunden fehlen. Bis es da ist, und bei jedem Bild, das der Leser nicht laden kann, sieht der Bildschirm so aus wie ohne Bilder. Ändert oder entfernt ein Administrator ein Bild, folgt der Leser von selbst.
+
 ## Eine Maschine starten oder eine Tür öffnen
 
 Tippen Sie in der Ressourcenliste neben einer Maschine auf **Start** oder neben einer Tür auf **Öffnen**. Füllen Sie gegebenenfalls ein Formular aus oder lassen Sie die angeforderte Aufsicht bestätigen. Warten Sie anschließend auf das Ergebnis auf dem Display.

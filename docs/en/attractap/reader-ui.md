@@ -64,6 +64,15 @@ resources by id, and for each resource the plugins alphabetically by name; a slo
 limit still wins over a faster one ranked lower. The alert **Conflicting reader time zones** tells admins (see
 [Alerts](#alerts)). Readers without a screen show no time.
 
+## Pictures of resources
+
+An Attractap Touch with firmware 2.23.0 or later shows the picture of a resource in its list, on the lock screen and in the
+details (see [Pictures of resources](attractap/using-the-reader.md#pictures-of-resources)). The server makes four sizes
+of each picture for the reader, so the reader never decodes more than it shows: 72 x 72 for the list, 136 x 136 for the
+result of a start, 480 x 190 for the header of the details and 480 x 480 behind the lock screen. The reader loads the
+pictures of the resources it lists (at most 10) and keeps them in memory only; nothing is stored on the reader, and a
+restart loads them again. Lite readers and older firmware show no pictures.
+
 ## Which readers can show what
 
 | Reader                            | Notes on screen | Buttons and screens | Footer clock and lock-screen status | Confirmation before a start             | Refused start    | Question after a stop |
