@@ -1,0 +1,155 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { after, before, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { buildDocsSite, fillTemplate, pairPages, rootPageLinks } from './build-docs-site.mjs';
+import { createHeadingIds, parseHeading } from './lib/docs-markdown.mjs';
+import { renderMarkdown, staticHref } from './lib/docs-site-markdown.mjs';
+import { forwardOldLinks } from './lib/docs-site-pages.mjs';
+
+const root = fileURLToPath(new URL('../', import.meta.url));
+let outDir;
+let entries;
+const read = (file) => fs.readFileSync(path.join(outDir, file), 'utf8');
+
+before(() => {
+  outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'docs-site-'));
+  entries = buildDocsSite({ root, outDir });
+});
+after(() => fs.rmSync(outDir, { recursive: true, force: true }));
+
+/** The file GitHub Pages serves for a URL, or null. */
+function served(url) {
+  const name = decodeURIComponent(url.split(/[?#]/)[0]);
+  const candidates = name.endsWith('/') ? [`${name}index.html`] : [name, `${name}.html`];
+  return candidates.find((file) => fs.statSync(path.join(outDir, file), { throwIfNoEntry: false })?.isFile()) ?? null;
+}
+
+test('every listed page has its own URL, one H1, a description and a canonical URL', () => {
+  const titles = new Map();
+  for (const { url } of entries) {
+    const html = read(served(url));
+    assert.equal(html.match(/<h1\b/g)?.length, 1, `${url}: H1`);
+    assert.match(html, /<meta name="description" content="[^"]{20,}"/, url);
+    assert.ok(html.includes(`<link rel="canonical" href="https://docs.attraccess.org${url}" />`), `${url}: canonical`);
+    assert.ok(html.includes(`<html lang="${url.slice(1, 3)}"`), `${url}: language`);
+    const title = html.match(/<title>([^<]+)<\/title>/)[1];
+    assert.equal(titles.get(title), undefined, `${url} and ${titles.get(title)} share the title "${title}"`);
+    titles.set(title, url);
+  }
+});
+
+test('language alternates are reciprocal and leave out pages without a counterpart', () => {
+  const byUrl = new Map(entries.map((entry) => [entry.url, entry]));
+  for (const { url, alternates } of entries) {
+    for (const code of Object.keys(alternates))
+      assert.deepEqual(byUrl.get(alternates[code])?.alternates, alternates, url);
+  }
+  assert.equal(byUrl.get('/de/mqtt/overview').alternates.en, '/en/devices/mqtt/overview');
+  assert.deepEqual(byUrl.get('/en/attractap/led-guide').alternates, {});
+});
+
+test('every internal link and picture in the static pages exists, anchors included', () => {
+  const problems = [];
+  for (const { url } of entries) {
+    const html = read(served(url)).replace(/<(pre|code)\b[\s\S]*?<\/\1>/g, '');
+    for (const [, target] of html.matchAll(/\s(?:href|src)="([^"]+)"/g)) {
+      if (/^[a-z][a-z0-9+.-]*:/i.test(target)) continue;
+      const file = target.startsWith('#') ? served(url) : target.startsWith('/') && served(target);
+      const anchor = target.split('#')[1];
+      if (!file || (anchor && !read(file).includes(`id="${anchor}"`))) problems.push(`${url}: ${target}`);
+    }
+  }
+  assert.deepEqual(problems, []);
+});
+
+test('sitemap, robots.txt, llms.txt, CNAME and 404 page are published', () => {
+  const sitemap = read('sitemap.xml');
+  for (const { url } of entries) assert.ok(sitemap.includes(`<loc>https://docs.attraccess.org${url}</loc>`), url);
+  assert.match(read('robots.txt'), /Sitemap: https:\/\/docs\.attraccess\.org\/sitemap\.xml/);
+  assert.match(read('404.html'), /noindex/);
+  assert.equal(read('CNAME'), fs.readFileSync(path.join(root, 'docs/CNAME'), 'utf8'));
+  for (const [, file] of read('llms.txt').matchAll(/\(https:\/\/docs\.attraccess\.org(\/[^)]+\.md)\)/g))
+    assert.ok(served(file), file);
+});
+
+test('old "#/" links and the bare domain open the right page', () => {
+  const window = {};
+  new Function('window', read('assets/site-pages.js'))(window);
+  const open = (hash, { stored = null, language = 'en-US', blocked = false } = {}) => {
+    let target;
+    forwardOldLinks({
+      ...window,
+      localStorage: {
+        getItem: () => {
+          if (blocked) throw new Error('blocked');
+          return stored;
+        },
+      },
+      navigator: { language },
+      location: { hash, replace: (url) => (target = url) },
+    });
+    assert.ok(served(target), `${hash} -> ${target}`);
+    return target;
+  };
+  assert.equal(open('#/de/getting-started/quick-start'), '/de/getting-started/quick-start');
+  assert.equal(open('#/en/installation/updating?id=x'), '/en/installation/updating?id=x');
+  assert.equal(open('#/plugins/developing-plugins', { stored: 'de' }), '/de/plugins/developing-plugins');
+  assert.equal(open('#/mqtt/overview', { language: 'en-GB' }), '/en/devices/mqtt/overview');
+  assert.equal(open('#/de/devices/mqtt/overview'), '/de/mqtt/overview');
+  assert.equal(open('#/en'), '/en/');
+  assert.equal(open('#/en/home.md'), '/en/');
+  assert.equal(open('#/?id=features', { stored: 'en' }), '/en/?id=features');
+  assert.equal(open('', { language: 'de-AT' }), '/de/');
+  assert.equal(open('', { language: 'de-AT', stored: 'en' }), '/en/');
+  assert.equal(open('', { language: 'fr', blocked: true }), '/en/');
+});
+
+test('page links move to the language root, but not inside code, pictures or external links', () => {
+  const markdown = [
+    '[A](flows/overview.md#x) [`b`](home.md) ![c](../_media/c.png) `[d](e.md)`',
+    '```',
+    '[f](g.md)',
+    '```',
+    '[h](https://example.org/i.md) [j](#k) [l](m.md "tip")',
+  ].join('\n');
+  assert.equal(
+    rootPageLinks(markdown, 'de'),
+    [
+      '[A](/de/flows/overview.md#x) [`b`](/de/home.md) ![c](../_media/c.png) `[d](e.md)`',
+      '```',
+      '[f](g.md)',
+      '```',
+      '[h](https://example.org/i.md) [j](#k) [l](/de/m.md "tip")',
+    ].join('\n'),
+  );
+  assert.equal(staticHref('/en/home.md'), '/en/');
+  assert.equal(staticHref('/en/a/b.md#c'), '/en/a/b#c');
+  assert.equal(staticHref('https://example.org/a.md'), 'https://example.org/a.md');
+});
+
+test('static markdown has docsify heading ids, resolved pictures and labelled callouts', () => {
+  const html = renderMarkdown('# A `b`\n\n## Own :id=own\n\n## A `b`\n\n![p](../_media/p.png)\n\n> [!NOTE]\n> Text', {
+    language: 'de',
+    page: 'flows/overview',
+    nextId: createHeadingIds(),
+    parseHeading,
+  });
+  assert.match(html, /<h1 id="a-b">A <code>b<\/code><\/h1>\n<h2 id="own">Own<\/h2>\n<h2 id="a-b-1">/);
+  assert.match(html, /src="\/de\/_media\/p\.png"/);
+  assert.match(html, /<strong>Hinweis<\/strong>/);
+});
+
+test('pages pair by path, and a changed template fails loudly', () => {
+  assert.deepEqual(pairPages(['home', 'devices/mqtt/a', 'only'], ['home', 'mqtt/a']), {
+    home: 'home',
+    'devices/mqtt/a': 'mqtt/a',
+    only: null,
+  });
+  assert.throws(
+    () => fillTemplate('<html></html>', { alternates: {}, title: '', description: '' }),
+    /no longer matches/,
+  );
+});

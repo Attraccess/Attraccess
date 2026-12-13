@@ -32,9 +32,9 @@ function element(attributes = {}) {
 }
 
 /** Loads docs/assets/app.js with a stubbed browser and returns the stubs and what it recorded. */
-function loadApp({ stored = {}, hash = '', pathname = '/', browserLanguage = 'en-US' } = {}) {
+function loadApp({ stored = {}, hash = '', pathname = '/', browserLanguage = 'en-US', pages, elements = {} } = {}) {
   const storage = { ...stored };
-  const calls = { replace: [], pushState: [], timers: [], reloads: 0 };
+  const calls = { replace: [], replaceState: [], assign: [], pushState: [], timers: [], reloads: 0 };
   const links = [element({ 'data-lang': 'de' }), element({ 'data-lang': 'en' })];
   const switcher = element();
   const toggle = element();
@@ -42,12 +42,18 @@ function loadApp({ stored = {}, hash = '', pathname = '/', browserLanguage = 'en
   const location = {
     hash,
     pathname,
+    origin: 'https://docs.example',
     replace: (url) => calls.replace.push(url),
+    assign: (url) => calls.assign.push(url),
     reload: () => (calls.reloads += 1),
   };
   const window = {
     location,
-    history: { pushState: (state, title, url) => calls.pushState.push(url) },
+    ...(pages && { AttraccessDocsPages: pages }),
+    history: {
+      pushState: (state, title, url) => calls.pushState.push(url),
+      replaceState: (state, title, url) => calls.replaceState.push(url),
+    },
     setTimeout: (callback, delay) => calls.timers.push({ callback, delay }),
   };
   const globals = {
@@ -59,6 +65,8 @@ function loadApp({ stored = {}, hash = '', pathname = '/', browserLanguage = 'en
     navigator: { language: browserLanguage },
     document: {
       documentElement: root,
+      title: 'Built title',
+      querySelector: (selector) => elements[selector] ?? null,
       querySelectorAll: () => links,
       getElementById: (id) => ({ langSwitcher: switcher, themeToggle: toggle })[id],
     },
@@ -191,4 +199,71 @@ test('every rendered table gets a scroll container so wide tables scroll instead
     '<div class="table-scroll"><table class="x"><tr><td>1</td></tr></table></div>',
   );
   assert.equal(afterEach('<p>no table, <code>&lt;table&gt;</code></p>'), '<p>no table, <code>&lt;table&gt;</code></p>');
+});
+
+// docs.attraccess.org: built pages with their own URLs (scripts/build-docs-site.mjs)
+const PAGES = { home: 'home', 'flows/overview': 'flows/overview', 'devices/mqtt/a': 'mqtt/a', 'led-guide': null };
+
+test('a built page takes its language from the URL and lets Docsify route by path', () => {
+  const app = loadApp({ pages: PAGES, pathname: '/de/flows/overview', stored: { 'attraccess-docs-lang': 'en' } });
+  assert.equal(app.api.getLanguage(), 'de');
+  assert.equal(app.storage['attraccess-docs-lang'], 'de');
+  assert.equal(app.api.docsBase, '/');
+  const { routerMode, basePath, homepage, nameLink, search } = app.window.$docsify;
+  assert.deepEqual([routerMode, basePath, homepage, nameLink], ['history', '/', 'de/home.md', '/de/']);
+  assert.equal(search.namespace, 'attraccess-docs-pages-de', 'never reads the index of the old "#/" site');
+  assert.equal(loadApp().window.$docsify.routerMode, 'hash');
+});
+
+test('an anchor on a built page becomes the "?id=" Docsify scrolls to', () => {
+  const app = loadApp({ pages: PAGES, pathname: '/en/flows/overview', hash: '#nodes' });
+  assert.deepEqual(app.calls.replaceState, ['/en/flows/overview?id=nodes']);
+  assert.deepEqual(loadApp({ pages: PAGES, pathname: '/en/' }).calls.replaceState, []);
+});
+
+test('the language switcher opens the counterpart of a built page, or the home page without one', () => {
+  for (const [pathname, lang, target] of [
+    ['/en/devices/mqtt/a', 'de', '/de/mqtt/a'],
+    ['/de/mqtt/a', 'en', '/en/devices/mqtt/a'],
+    ['/en/led-guide', 'de', '/de/'],
+    ['/de/', 'en', '/en/'],
+  ]) {
+    const app = loadApp({ pages: PAGES, pathname });
+    const link = app.links[lang === 'de' ? 0 : 1];
+    assert.equal(link.attributes.href, target);
+    let stopped = 0;
+    app.switcher.listeners.click({ preventDefault: () => {}, stopPropagation: () => (stopped += 1), target: link });
+    app.runTimers();
+    assert.deepEqual(app.calls.assign, [target]);
+    assert.equal(stopped, 1, 'Docsify must not open the link too');
+    assert.equal(app.calls.reloads, 0);
+  }
+});
+
+test('navigate loads built pages by URL', () => {
+  const app = loadApp({ pages: PAGES, pathname: '/en/' });
+  assert.deepEqual(app.api.navigate('de/flows/overview.md', 150), { reloading: true });
+  assert.equal(app.storage['attraccess-docs-lang'], 'de');
+  app.runTimers();
+  app.api.navigate('en/home.md');
+  app.runTimers();
+  assert.deepEqual(app.calls.assign, ['/de/flows/overview', '/en/']);
+});
+
+test('title and canonical URL stay as built, and follow when Docsify opens another page', () => {
+  const canonical = element({ href: 'https://docs.attraccess.org/en/' });
+  const elements = { 'link[rel="canonical"]': canonical, '.markdown-section h1': { textContent: 'Flows ' } };
+  const app = loadApp({ pages: PAGES, pathname: '/en/', elements });
+  let doneEach;
+  app.window.$docsify.plugins[0]({ afterEach: () => {}, doneEach: (callback) => (doneEach = callback) });
+  document.title = 'Set by Docsify';
+  doneEach();
+  assert.deepEqual([document.title, canonical.attributes.href], ['Built title', 'https://docs.attraccess.org/en/']);
+  app.location.pathname = '/en/flows/overview';
+  doneEach();
+  assert.equal(document.title, 'Flows | Attraccess Docs');
+  assert.equal(canonical.attributes.href, 'https://docs.example/en/flows/overview');
+  app.location.pathname = '/en/';
+  doneEach();
+  assert.deepEqual([document.title, canonical.attributes.href], ['Built title', 'https://docs.attraccess.org/en/']);
 });

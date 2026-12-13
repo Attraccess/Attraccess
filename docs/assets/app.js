@@ -1,5 +1,13 @@
-// ===== i18n: language detected from localStorage or browser =====
+// ===== Site mode =====
+// docs.attraccess.org is built by scripts/build-docs-site.mjs: every page has its own URL (/en/getting-started/overview)
+// and that build adds window.AttraccessDocsPages, a map of all English pages to their German counterpart (or null).
+// Without the map (Docker under /docs/, local preview) the pages live behind "#/" in this one HTML file.
+var sitePages = window.AttraccessDocsPages || null;
+
+// ===== i18n: language from the URL of a built page, else from localStorage or the browser =====
 var currentLang = (function () {
+  var fromPath = sitePages && /^\/(de|en)(\/|$)/.exec(window.location.pathname);
+  if (fromPath) return fromPath[1];
   var stored = localStorage.getItem('attraccess-docs-lang');
   if (['de', 'en'].includes(stored)) return stored;
   var browserLang = (navigator.language || navigator.userLanguage || '').toLowerCase();
@@ -10,6 +18,11 @@ localStorage.setItem('attraccess-docs-lang', currentLang);
 // Strip language prefix from hash if present (basePath handles language routing)
 (function () {
   var hash = window.location.hash || '';
+  if (sitePages) {
+    // Docsify scrolls to "?id=", not to "#heading".
+    if (hash.length > 1) window.history.replaceState(null, '', window.location.pathname + '?id=' + hash.slice(1));
+    return;
+  }
   var match = hash.match(/^#\/(de|en)(\/.*)?$/);
   if (match) {
     currentLang = match[1];
@@ -26,6 +39,7 @@ document.documentElement.setAttribute('data-theme', theme);
 
 // ===== Resolve base path: works at site root (GitHub Pages) and under /docs/ (Docker) =====
 var docsBase = (function () {
+  if (sitePages) return '/';
   var path = window.location.pathname;
   if (path.charAt(path.length - 1) !== '/') path += '/';
   return path;
@@ -33,16 +47,19 @@ var docsBase = (function () {
 
 // ===== Docsify Configuration =====
 window.$docsify = {
+  // Pages with their own URL carry the language in the path, so Docsify works from the site root there.
   name: '<img src="' + docsBase + '_media/logo.png" alt="Logo" width="28"> Attraccess',
   repo: 'https://github.com/Attraccess/Attraccess',
-  homepage: 'home.md',
+  nameLink: sitePages ? '/' + currentLang + '/' : window.location.pathname,
+  homepage: sitePages ? currentLang + '/home.md' : 'home.md',
+  alias: sitePages ? { '/(de|en)/': '/$1/home', '/(de|en)/.*_sidebar.md': '/$1/_sidebar.md' } : {},
   loadSidebar: '_sidebar.md',
   loadNavbar: false,
-  coverpage: 'coverpage.md',
+  coverpage: sitePages ? { '/de/': 'coverpage.md', '/en/': 'coverpage.md' } : 'coverpage.md',
   onlyCover: false,
   subMaxLevel: 3,
   auto2top: true,
-  basePath: docsBase + currentLang + '/',
+  basePath: sitePages ? docsBase : docsBase + currentLang + '/',
   search: {
     maxAge: 86400000,
     paths: 'auto',
@@ -50,7 +67,7 @@ window.$docsify = {
     noData: currentLang === 'de' ? 'Keine Ergebnisse' : 'No results',
     depth: 4,
     hideOtherSidebarContent: false,
-    namespace: 'attraccess-docs-' + currentLang,
+    namespace: (sitePages ? 'attraccess-docs-pages-' : 'attraccess-docs-') + currentLang,
   },
   pagination: {
     previousText: currentLang === 'de' ? 'Zurück' : 'Previous',
@@ -72,12 +89,13 @@ window.$docsify = {
     sync: true,
     theme: 'classic',
   },
-  routerMode: 'hash',
+  routerMode: sitePages ? 'history' : 'hash',
   plugins: [
     function (hook, vm) {
       hook.afterEach(wrapTables);
       hook.doneEach(function () {
         updateLangSwitcher();
+        updatePageHead();
       });
     },
   ],
@@ -93,12 +111,45 @@ function wrapTables(html) {
 }
 
 // ===== Language Switching =====
+// The URL of the page shown now in another language, or that language's home page if it has no counterpart.
+function counterpartUrl(lang) {
+  var page = window.location.pathname.replace(/^\/(de|en)\/?/, '').replace(/\.html$/, '') || 'home';
+  var counterpart = null;
+  Object.keys(sitePages).forEach(function (english) {
+    var german = sitePages[english];
+    if ((currentLang === 'en' ? english : german) === page) counterpart = lang === 'en' ? english : german;
+  });
+  return '/' + lang + '/' + (counterpart && counterpart !== 'home' ? counterpart : '');
+}
+
+// Docsify sets its own title, and moves between pages without loading them. The page that was loaded gets its built
+// title back; for pages opened from there, title and canonical URL follow.
+var loadedPage = { path: window.location.pathname, title: document.title };
+function updatePageHead() {
+  if (!sitePages) return;
+  var canonical = document.querySelector('link[rel="canonical"]');
+  if (canonical) {
+    loadedPage.canonical = loadedPage.canonical || canonical.getAttribute('href');
+    canonical.setAttribute(
+      'href',
+      window.location.pathname === loadedPage.path
+        ? loadedPage.canonical
+        : window.location.origin + window.location.pathname,
+    );
+  }
+  var heading = document.querySelector('.markdown-section h1');
+  if (window.location.pathname === loadedPage.path) document.title = loadedPage.title;
+  else if (heading)
+    document.title = heading.textContent.trim() + (currentLang === 'de' ? ' | Attraccess Doku' : ' | Attraccess Docs');
+}
+
 // Returns true when the language changes (the page then reloads after delayMs).
 function setLanguage(lang, delayMs) {
   if (['de', 'en'].indexOf(lang) === -1 || lang === currentLang) return false;
   localStorage.setItem('attraccess-docs-lang', lang);
   window.setTimeout(function () {
-    window.location.reload();
+    if (sitePages) window.location.assign(counterpartUrl(lang));
+    else window.location.reload();
   }, delayMs || 0);
   return true;
 }
@@ -110,6 +161,13 @@ function navigateDocs(path, delayMs) {
   var parts = /^(de|en)\/((?:[A-Za-z0-9][A-Za-z0-9._-]*\/)*[A-Za-z0-9][A-Za-z0-9_-]*)\.md$/.exec(path);
   if (!parts) throw new Error('Not a documentation page path: ' + path);
   var route = parts[2] === 'home' ? '' : parts[2];
+  if (sitePages) {
+    localStorage.setItem('attraccess-docs-lang', parts[1]);
+    window.setTimeout(function () {
+      window.location.assign('/' + parts[1] + '/' + route);
+    }, delayMs || 0);
+    return { reloading: true };
+  }
   if (parts[1] === currentLang) {
     window.location.hash = '#/' + route;
     return { reloading: false };
@@ -133,12 +191,14 @@ function updateLangSwitcher() {
   var links = document.querySelectorAll('.lang-switcher a');
   links.forEach(function (link) {
     link.classList.toggle('active', link.getAttribute('data-lang') === currentLang);
+    if (sitePages) link.setAttribute('href', counterpartUrl(link.getAttribute('data-lang')));
   });
 }
 updateLangSwitcher();
 
 document.getElementById('langSwitcher').addEventListener('click', function (e) {
   e.preventDefault();
+  if (sitePages) e.stopPropagation(); // Docsify would open the link itself, with the settings of this language.
   var langEl = e.target.closest ? e.target.closest('a[data-lang]') : e.target;
   var lang = langEl ? langEl.getAttribute('data-lang') : null;
   if (!lang) return;

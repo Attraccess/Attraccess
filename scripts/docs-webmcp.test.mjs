@@ -709,6 +709,8 @@ test('searchItems ranks title matches first, requires all terms and builds snipp
 
 test('slugToPath and flattenSearchIndex map Docsify slugs to page paths', () => {
   assert.equal(webmcp.slugToPath('#/', 'de'), 'de/home.md');
+  assert.equal(webmcp.slugToPath('/en/getting-started/overview?id=x', 'en'), 'en/getting-started/overview.md');
+  assert.equal(webmcp.slugToPath('/en/', 'en'), 'en/home.md');
   assert.equal(webmcp.slugToPath('#/a/b?id=x', 'en'), 'en/a/b.md');
   assert.equal(webmcp.slugToPath('/a/b/', 'en'), 'en/a/b.md');
   const items = webmcp.flattenSearchIndex(
