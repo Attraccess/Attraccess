@@ -148,6 +148,7 @@ void Application::setupNfcCallbacks()
   auto cardDetectionCallback = [this](uint8_t *uid, uint8_t uidLength) {
 #ifdef HAS_LVGL_DISPLAY
     if (this->sessionSummaryActive) {
+      this->sessionSummaryReturnsToPage = false; // a card signs the last card holder out
       this->sessionSummaryDismissRequested = true;
       return; // consume this presentation; do not authenticate the next member
     }
@@ -169,10 +170,11 @@ void Application::setupNfcCallbacks()
     const bool signInFailedShown = this->statusHeld && !this->unlocked && Display::isActive(&Display::statusScreen) &&
                                    Display::statusScreen.purpose() == StatusScreen::Purpose::SignInFailed;
     const bool tapSignInState = signInFailedShown || this->state == APPLICATION_STATE_LOCKED ||
-                                this->state == APPLICATION_STATE_RESOURCE_LIST;
+                                this->state == APPLICATION_STATE_RESOURCE_LIST || this->state == APPLICATION_STATE_STOP_WARNING;
     const bool suppressed = tapSignInState && this->refusedCardGuard.shouldSuppress(uid, uidLength, millis());
     // A card tapped while "sign-in failed" or "status unavailable" is up dismisses it and signs in as usual.
     if (!suppressed) this->dismissSignedOutStatus();
+    if (!suppressed && !this->cardAuthenticationPending) this->noteCardOnWarning();
     lv_unlock();
 #else
     // Lite keeps no pending check: a card found again before its answer came is not sent twice either.
@@ -208,7 +210,9 @@ void Application::setupNfcCallbacks()
       if (this->cardAuthenticationPending || this->resourceCount == 0) return;
       this->cardAuthenticationPending = true;
       this->cardAuthenticationStartedAt = millis();
-      this->authenticationResourceId = this->resourceIsSelected ? this->selectedResourceId : this->resourceList.items[0].id;
+      this->authenticationResourceId = this->resourceIsSelected           ? this->selectedResourceId
+                                       : !this->warnedResourceIds.empty() ? this->warnedResourceIds.front()
+                                                                          : this->resourceList.items[0].id;
       lv_lock();
       // A repeated scan by the same user must not reuse access from an earlier
       // login while the new personalized list is still loading.

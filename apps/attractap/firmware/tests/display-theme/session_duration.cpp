@@ -152,7 +152,7 @@ void testExtendSessionScreen(Renderer &renderer)
     bool toMax = false;
     unsigned requests = 0, backs = 0;
     // 1 h left, room for 2 h more below a maximum.
-    extend.configure(runningSession(3600, 3600 + 7200, true), [&](uint32_t m, bool max) { minutes = m; toMax = max; ++requests; }, [&] { ++backs; });
+    extend.configure(runningSession(3600, 3600 + 7200, true).deadline(), [&](uint32_t m, bool max) { minutes = m; toMax = max; ++requests; }, [&] { ++backs; });
     extend.init();
     ScreenGuard guard(extend.getScreen(), &extend);
     settle();
@@ -182,7 +182,7 @@ void testExtendSessionScreen(Renderer &renderer)
     // A fresher list (extended on the web, now at the cap): nothing left to extend.
     auto atCap = runningSession(7200, 7200, true);
     atCap.autoEndReceivedMs = Fixtures::nowMs;
-    extend.update(atCap);
+    extend.update(atCap.deadline());
     settle();
     expect(!extend.stepEnabled(0, Fixtures::nowMs) && !extend.toMaxEnabled(Fixtures::nowMs), "At the cap nothing can be extended");
     requireObject(guard.root, &lv_label_class, "Maximale Sitzungsdauer erreicht");
@@ -196,13 +196,14 @@ void testExtendOtherPersonsSession(Renderer &renderer)
 {
     Fixtures::nowMs = 1000;
     ExtendSessionScreen extend;
-    auto other = runningSession(3600, 3600 + 7200, true);
-    other.hasOwnUsage = false;
-    extend.configure(other, [](uint32_t, bool) {}, [] {}, "Robin Example");
+    // At the maximum, with the machine's name: every line the screen can show.
+    extend.configure(runningSession(3600, 3600, true).deadline(), [](uint32_t, bool) {}, [] {}, "Robin Example", "Lötplatz");
     extend.init();
     ScreenGuard guard(extend.getScreen(), &extend);
     settle();
     expect(!hidden(requireObject(guard.root, &lv_label_class, "Robin Example")), "A manager sees whose session they extend");
+    requireObject(guard.root, &lv_label_class, "Lötplatz");
+    requireObject(guard.root, &lv_label_class, "Maximale Sitzungsdauer erreicht");
     auto *back = buttonOf(requireObject(guard.root, &lv_label_class, "Zurück"));
     lv_area_t area;
     lv_obj_get_coords(back, &area);
@@ -214,7 +215,7 @@ void testExtendWithoutMaximum()
 {
     Fixtures::nowMs = 1000;
     ExtendSessionScreen extend;
-    extend.configure(runningSession(3600, 3600 + 30 * 24 * 3600, false), [](uint32_t, bool) {}, [] {});
+    extend.configure(runningSession(3600, 3600 + 30 * 24 * 3600, false).deadline(), [](uint32_t, bool) {}, [] {});
     extend.init();
     ScreenGuard guard(extend.getScreen(), &extend);
     settle();

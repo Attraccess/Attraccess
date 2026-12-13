@@ -583,6 +583,13 @@ never opens addresses of the lab's own network. The other tests ask for an
 introduction, give one by card, and run a mass introduction with a card and the
 number on the screen while a machine session goes on.
 
+**Sessions test (`test_sessions.py`).** A full reader (ten machines, eight sessions on one of
+them): the pages for sessions on other machines and for other people's sessions are opened
+`HIL_RAM_ITERATIONS` times without a restart or a leak, sessions are extended and ended by
+touch, and a card held against the five-minute stop warning or the lock screen leads to
+extending. The pictures are `sessions-*.png`; `ram-sessions.json` has the heap marks. The
+beeper stays off in lab images, so the sound of the warnings needs a person at a reader.
+
 `test_touch_controller_answers` (`test_hardware.py`) checks that the GT911 answers
 its polling (register reads grow, none fail).
 

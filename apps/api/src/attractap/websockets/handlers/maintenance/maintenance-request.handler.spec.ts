@@ -2,6 +2,7 @@
 import { Test } from '@nestjs/testing';
 import { LicenseError, LicenseService } from '../../../../license/license.service';
 import { MaintenanceRequestService } from '../../../../resources/maintenances/maintenance-request.service';
+import { ResourceUsageService } from '../../../../resources/usage/sessions/resource-usage.service';
 import { ResourceListVisibilityService } from '../../../../resources/visibility/resource-list-visibility.service';
 import { RbacService } from '../../../../users-and-auth/rbac/rbac.service';
 import { UsersService } from '../../../../users-and-auth/users/users.service';
@@ -34,6 +35,7 @@ describe('AttractapMaintenanceRequestHandler', () => {
         },
         { provide: UsersService, useValue: { findOne: jest.fn().mockResolvedValue({ id: 7 }) } },
         { provide: MaintenanceRequestService, useValue: { createRequest } },
+        { provide: ResourceUsageService, useValue: {} },
         { provide: LicenseService, useValue: { verifyLicense } },
         { provide: ResourceListVisibilityService, useValue: { canSee } },
         {

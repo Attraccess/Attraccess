@@ -58,6 +58,8 @@ void Beeper::setup()
 static const uint16_t ERROR_BEEP_PATTERN[] = {100, 200, 100, 200, 100, 0};
 static const uint16_t INDICATE_BEEP_PATTERN[] = {100, 200, 100, 0};
 static const uint16_t SINGLE_BEEP_PATTERN[] = {100, 0};
+static const uint16_t STOP_WARNING_PATTERN[] = {400, 200, 400, 0};
+static const uint16_t LAST_STOP_WARNING_PATTERN[] = {400, 200, 400, 200, 400, 0};
 
 void Beeper::errorBeep()
 {
@@ -67,6 +69,16 @@ void Beeper::errorBeep()
 void Beeper::indicateBeep()
 {
     this->schedulePattern(INDICATE_BEEP_PATTERN, sizeof(INDICATE_BEEP_PATTERN) / sizeof(INDICATE_BEEP_PATTERN[0]));
+}
+
+void Beeper::stopWarningBeep()
+{
+    this->schedulePattern(STOP_WARNING_PATTERN, sizeof(STOP_WARNING_PATTERN) / sizeof(STOP_WARNING_PATTERN[0]));
+}
+
+void Beeper::lastStopWarningBeep()
+{
+    this->schedulePattern(LAST_STOP_WARNING_PATTERN, sizeof(LAST_STOP_WARNING_PATTERN) / sizeof(LAST_STOP_WARNING_PATTERN[0]));
 }
 
 void Beeper::successBeep()

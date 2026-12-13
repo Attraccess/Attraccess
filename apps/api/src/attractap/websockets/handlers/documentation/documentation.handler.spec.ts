@@ -8,6 +8,7 @@ import { UsersService } from '../../../../users-and-auth/users/users.service';
 import { AttractapService } from '../../../attractap.service';
 import { AttractapEventType } from '../../websocket.types';
 import { ResourceActionGuard } from '../resource-action.guard';
+import { ResourceUsageService } from '../../../../resources/usage/sessions/resource-usage.service';
 import { CardSessionService } from '../ui/card-session.service';
 import { DocumentationImagesService } from './documentation-images.service';
 import { AttractapDocumentationHandler } from './documentation.handler';
@@ -32,6 +33,7 @@ describe('AttractapDocumentationHandler', () => {
       providers: [
         AttractapDocumentationHandler,
         ResourceActionGuard,
+        { provide: ResourceUsageService, useValue: {} },
         CardSessionService,
         { provide: AttractapService, useValue: { findReaderById: jest.fn(async () => ({ resources: [resource] })) } },
         { provide: UsersService, useValue: { findOne: jest.fn().mockResolvedValue({ id: 7 }) } },

@@ -73,15 +73,23 @@ void ReaderWorkflow::testParallelSessions()
     assert(!label(lv_screen_active(), "Start"));
     display.capture(output, "parallel-02-list-full");
 
-    // Details: introducers/managers pick exactly one other session to end.
+    // Other people's sessions are ended on their own page: the one chosen, and only after a confirmation.
     click("Drucker");
     assert(lv_screen_active() == Display::resourceDetailsScreen.getScreen());
-    assert(label(lv_screen_active(), "Sitzung von Robin beenden"));
-    assert(label(lv_screen_active(), "Sitzung von Sam beenden"));
-    assert(label(lv_screen_active(), "Sitzung von Kim beenden"));
-    display.capture(output, "parallel-03-details-picker");
+    assert(!label(lv_screen_active(), "Andere Sitzung beenden:"));
+    display.capture(output, "parallel-03-details");
+    click("Verwalten");
+    click("Andere Sitzungen");
+    assert(lv_screen_active() == Display::otherSessionsScreen.getScreen());
+    for (const char *person : {"Robin", "Sam", "Kim"}) assert(rowButton(person, "Beenden"));
     const auto stops = server.count("STOP_RESOURCE_USAGE_SESSION");
-    click("Sitzung von Sam beenden");
+    const auto endOther = [&](const char *person) {
+        clickInRow(person, "Beenden");
+        assert(lv_screen_active() == Display::confirmScreen.getScreen());
+        assert(label(lv_screen_active(), (std::string("Sitzung von ") + person + " beenden?").c_str()));
+        click("Beenden");
+    };
+    endOther("Sam");
     assert(server.count("STOP_RESOURCE_USAGE_SESSION") == stops + 1);
     const auto forceStopRequest = server.last("STOP_RESOURCE_USAGE_SESSION");
     const auto forceStop = forceStopRequest["data"]["payload"];
@@ -89,6 +97,11 @@ void ReaderWorkflow::testParallelSessions()
     actionReply("STOP_RESOURCE_USAGE_SESSION", R"("success":true,"endedOwnSession":false)");
     parallelList({3, false, true, {{7, "Robin"}, {10, "Kim"}}});
     clearStatus(); // the stop success screen
+    assert(lv_screen_active() == Display::otherSessionsScreen.getScreen());
+    assert(!label(lv_screen_active(), "Sam"));
+    click(LV_SYMBOL_LEFT); // "Manage"
+    click(LV_SYMBOL_LEFT);
+    assert(lv_screen_active() == Display::resourceDetailsScreen.getScreen());
 
     // My own session: "In use by you" and Stop, which names the own session of the tap (ATT-1450).
     parallelList({3, true, false, {{7, "Robin"}, {10, "Kim"}}});
@@ -106,56 +119,68 @@ void ReaderWorkflow::testParallelSessions()
     Scenario crowded{20, false, false, {}};
     for (int i = 0; i < 18; ++i) crowded.others.push_back({100 + i, crowdNames[i].c_str()});
     parallelList(crowded);
-    assert(label(lv_screen_active(), "Sitzung von U1 beenden"));
-    assert(label(lv_screen_active(), "Sitzung von U16 beenden"));
-    assert(!label(lv_screen_active(), "Sitzung von U17 beenden"));
-    assert(!label(lv_screen_active(), "Sitzung von U18 beenden"));
+    click("Verwalten");
+    click("Andere Sitzungen");
+    assert(label(lv_screen_active(), "U1") && label(lv_screen_active(), "U16"));
+    assert(!label(lv_screen_active(), "U17") && !label(lv_screen_active(), "U18"));
 
-    // The server refuses a stop without usageId when the card holder has no own session.
-    parallelList({3, false, false, {{7, "Robin"}, {10, "Kim"}, {11, "Lee"}}});
-    click("Sitzung von Kim beenden");
-    actionReply("STOP_RESOURCE_USAGE_SESSION", R"("error":"NoOwnActiveSessionError")");
-    // The picker button that was tapped shows the reason; the other picker buttons stay as they are.
-    parallelList({3, false, false, {{7, "Robin"}, {10, "Kim"}, {11, "Lee"}}});
-    assert(label(lv_screen_active(), warned("Sie haben hier keine eigene Sitzung. Es wurde nichts beendet.").c_str()));
-    assert(label(lv_screen_active(), "Sitzung von Lee beenden"));
+    // The server refuses: the page shows the reason and the row stays.
+    const Scenario threeOthers{3, false, false, {{7, "Robin"}, {10, "Kim"}, {11, "Lee"}}};
+    parallelList(threeOthers);
+    endOther("Kim");
+    actionReply("STOP_RESOURCE_USAGE_SESSION", R"("error":"MachineBusyError")");
+    parallelList(threeOthers);
+    pump();
+    assert(label(lv_screen_active(), "Sitzung wird geändert. Gleich erneut versuchen.") && rowButton("Kim", "Beenden"));
+    click(LV_SYMBOL_LEFT); // "Manage"
+    click(LV_SYMBOL_LEFT); // the details
 
     // Ownership follows the own session the server names, even when another session is shown.
     parallelList({3, true, false, {{7, "Robin"}, {10, "Kim"}}, true, false, false});
     assert(lv_obj_is_visible(requireLabel(lv_screen_active(), "Sitzung beenden")));
-    assert(label(lv_screen_active(), "Sitzung von Robin beenden"));
-    assert(label(lv_screen_active(), "Sitzung von Kim beenden"));
-    assert(!label(lv_screen_active(), (std::string("Sitzung von ") + username + " beenden").c_str()));
+    click("Verwalten");
+    click("Andere Sitzungen");
+    assert(label(lv_screen_active(), "Robin") && label(lv_screen_active(), "Kim"));
+    assert(!rowButton("Robin", username.c_str())); // the own session is never a row
+    click(LV_SYMBOL_LEFT);
+    click(LV_SYMBOL_LEFT);
     click("Sitzung beenden");
     assert(server.last("STOP_RESOURCE_USAGE_SESSION")["data"]["payload"]["usageId"].as<int>() == 9);
     actionReply("STOP_RESOURCE_USAGE_SESSION", R"("error":"Stop denied")");
 
-    // A card that may only end other sessions (no introducer/manager role) still gets the picker.
-    parallelList({3, false, false, {{7, "Robin"}, {10, "Kim"}, {11, "Lee"}}, false, true});
-    assert(label(lv_screen_active(), "Andere Sitzung beenden:"));
-    assert(lv_obj_is_visible(requireLabel(lv_screen_active(), "Sitzung von Lee beenden")));
-    click("Sitzung von Lee beenden");
+    // A card that may only end other sessions (no introducer/manager role) uses the page too. Without any right left
+    // the page closes and says so.
+    Scenario endsOthers = threeOthers;
+    endsOthers.manager = false; endsOthers.canEndOthers = true;
+    parallelList(endsOthers);
+    click("Verwalten");
+    click("Andere Sitzungen");
+    endOther("Lee");
     assert(server.last("STOP_RESOURCE_USAGE_SESSION")["data"]["payload"]["usageId"].as<int>() == 11);
-    actionReply("STOP_RESOURCE_USAGE_SESSION", R"("error":"Stop denied")");
-    parallelList({3, false, false, {{7, "Robin"}, {10, "Kim"}, {11, "Lee"}}, false, false});
-    assert(!label(lv_screen_active(), "Sitzung von Lee beenden") ||
-           !lv_obj_is_visible(requireLabel(lv_screen_active(), "Sitzung von Lee beenden")));
+    actionReply("STOP_RESOURCE_USAGE_SESSION", R"("error":"MachineBusyError")");
+    Scenario noRights = threeOthers;
+    noRights.manager = false;
+    parallelList(noRights);
+    assert(label(lv_screen_active(), "Nicht mehr möglich"));
+    click("OK");
+    assert(lv_screen_active() == Display::resourceDetailsScreen.getScreen());
 
-    // The limit was lowered to 1 while two sessions run: list each so either can be ended.
+    // The limit was lowered to 1 while two sessions run: the page still lists each of them.
     parallelList({1, false, false, {{7, "Robin"}, {12, "Sam"}}});
     assert(label(lv_screen_active(), "Voll"));
     assert(!lv_obj_is_visible(requireLabel(lv_screen_active(), "Ressource verwenden")));
-    assert(label(lv_screen_active(), "Sitzung von Robin beenden"));
-    assert(label(lv_screen_active(), "Sitzung von Sam beenden"));
     assert(!label(lv_screen_active(), "Fremde Sitzung beenden") ||
            !lv_obj_is_visible(requireLabel(lv_screen_active(), "Fremde Sitzung beenden")));
     display.capture(output, "parallel-05-details-lowered-limit");
-    click("Sitzung von Robin beenden");
+    click("Verwalten");
+    click("Andere Sitzungen");
+    endOther("Robin");
     assert(server.last("STOP_RESOURCE_USAGE_SESSION")["data"]["payload"]["usageId"].as<int>() == 7);
     actionReply("STOP_RESOURCE_USAGE_SESSION", R"("success":true,"endedOwnSession":false)");
     parallelList({1, false, false, {{12, "Sam"}}});
     clearStatus(); // the stop success screen
-    click(LV_SYMBOL_LEFT);
+    click(LV_SYMBOL_LEFT); // the page
+    click(LV_SYMBOL_LEFT); // the details
     assert(label(lv_screen_active(), "In Verwendung: Sam"));
     parallelList({1, false, false, {{7, "Robin"}, {12, "Sam"}}});
     assert(label(lv_screen_active(), "Robin, Sam \xC2\xB7 Voll"));
@@ -166,8 +191,9 @@ void ReaderWorkflow::testParallelSessions()
     // Limit 1 is unchanged: foreign session, classic wording; the force-stop names the session shown.
     parallelList({1, false, false, {{7, "Robin"}}});
     assert(label(lv_screen_active(), "Fremde Sitzung beenden"));
-    assert(!label(lv_screen_active(), "Sitzung von Robin beenden"));
     click("Fremde Sitzung beenden");
+    assert(label(lv_screen_active(), "Sitzung von Robin beenden?"));
+    click("Beenden");
     assert(server.last("STOP_RESOURCE_USAGE_SESSION")["data"]["payload"]["usageId"].as<int>() == 7);
     actionReply("STOP_RESOURCE_USAGE_SESSION", R"("error":"Stop denied")");
     parallelList({1, false, false, {{7, "Robin"}}});

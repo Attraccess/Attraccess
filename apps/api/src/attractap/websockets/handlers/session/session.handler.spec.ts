@@ -522,6 +522,7 @@ describe('AttractapSessionHandler – session + flow button', () => {
         10,
         AttractapEventType.STOP_RESOURCE_USAGE_SESSION,
         undefined,
+        { usageId: undefined },
       );
       expect(fixture.mockFormsHandler.ensureFormsSatisfied).not.toHaveBeenCalled();
       expect(fixture.mockResourceUsageService.endSession).not.toHaveBeenCalled();

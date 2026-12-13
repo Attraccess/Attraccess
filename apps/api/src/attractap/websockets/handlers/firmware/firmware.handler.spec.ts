@@ -356,6 +356,21 @@ describe('AttractapFirmwareHandler', () => {
     });
 
     it.each([
+      ['a touch reader that shows sessions elsewhere', { capabilities: { sessionOverview: true } }, true],
+      ['firmware that does not report it', { capabilities: { projectSwitch: true } }, false],
+      ['a non-boolean capability', { capabilities: { sessionOverview: 1 } }, false],
+    ])('sets sessionOverview from FIRMWARE_INFO: %s', async (_name, info, expected) => {
+      fixture.mockFirmwareService.getFirmwareDefinition.mockResolvedValue(null);
+      fixture.socket.state.sessionOverview = !expected;
+
+      await fixture.handler.handleFirmwareInfo(fixture.socket, {
+        payload: { name: 'attractap', variant: 'touch', ...info },
+      } as AttractapEvent['data']);
+
+      expect(fixture.socket.state.sessionOverview).toBe(expected);
+    });
+
+    it.each([
       ['a touch reader with it', { version: '2.20.0', capabilities: { maintenance: true } }, true],
       ['an older firmware without capabilities', { version: '2.16.0' }, false],
       ['firmware that does not report it', { version: '2.19.0', capabilities: { projectSwitch: true } }, false],

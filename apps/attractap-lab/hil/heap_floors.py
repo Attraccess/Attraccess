@@ -35,6 +35,7 @@ plugin BLE 23,619 and 5,971:
     busy-day-ble     74,727 / 31,744     72,439 / 30,720
 
 ``maintenance`` (test_maintenance.py) was measured on 2026-12-12 on firmware 2.20.0, plain only: 83,387 / 27,648.
+``sessions`` (test_sessions.py) was measured on 2026-12-13 on firmware 2.21.0, plain only: 74,567 / 31,744.
 
 ``busy-day-ble`` is the busy day of a run with ``HIL_BLE=1``: each session also does
 a plugin BLE exchange, and the BLE stack takes about 24 KB while it is up. Every
@@ -69,6 +70,7 @@ FLOORS = {
         "busy-day": {"min_free": 70_000, "min_largest": 22_000},
         "busy-day-ble": {"min_free": 52_000, "min_largest": 22_000},
         "maintenance": {"min_free": 58_000, "min_largest": 19_000},
+        "sessions": {"min_free": 52_000, "min_largest": 22_000},
     },
     "secure-lab": {
         "card-reads": {"min_free": 73_000, "min_largest": 22_000},

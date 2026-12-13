@@ -5,6 +5,7 @@
 #include "../../shared/sessionHeader.hpp"
 #include "../../shared/actionOverlay.hpp"
 #include "../../shared/buttonError.hpp"
+#include "../../shared/sessionsElsewhereNotice.hpp"
 #include <map>
 #include "resourceListAction.hpp"
 #include <functional>
@@ -24,6 +25,8 @@ public:
     bool showsClockHeader() const { return clockHeader && username.empty(); }
     void setResourceSelectionCallback(std::function<void(const API::ResourceBrief &)> callback) { selectionCallback = std::move(callback); }
     void setActionCallback(std::function<void(const API::ResourceBrief &, ResourceListAction)> callback) { actionCallback = std::move(callback); }
+    // The notice line of the card holder's sessions on other machines was tapped.
+    void setSessionsElsewhereCallback(std::function<void()> callback) { sessionsElsewhereCallback = std::move(callback); }
     void setLogoutCallback(std::function<void()> callback) { logoutCallback = std::move(callback); }
     void setSessionTimeoutTime(uint32_t deadline) { sessionHeader.setDeadline(deadline); }
     void setSessionTimeoutPaused(bool paused) { sessionHeader.setPaused(paused); }
@@ -39,6 +42,7 @@ private:
     lv_obj_t *clockHeader = nullptr, *clockTime = nullptr, *clockWeekday = nullptr, *clockDate = nullptr;
     int64_t shownClockMinute = -2;
     SessionHeader sessionHeader;
+    SessionsElsewhereNotice sessionsElsewhere;
     ActionOverlay overlay;
     API::ResourceList cachedResourceList{};
     std::string username;
@@ -54,18 +58,25 @@ private:
     bool busy = false;
     std::function<void(const API::ResourceBrief &)> selectionCallback;
     std::function<void(const API::ResourceBrief &, ResourceListAction)> actionCallback;
-    std::function<void()> logoutCallback;
+    std::function<void()> logoutCallback, sessionsElsewhereCallback;
     // Plugin status line per row (resourceList.row.status); the description label stays underneath.
     struct RowStatus { uint32_t id = 0; lv_obj_t *details = nullptr, *description = nullptr, *plugin = nullptr; bool core = true; uint32_t stamp = 0; };
     RowStatus rowStatus[API::MAX_RESOURCES];
     uint16_t rowStatusCount = 0;
     void patchRowStatus(RowStatus &row);
+    // Machines with a running session: their status line changes by itself once the stop is near
+    // (resourceListStopLine.cpp). `minutes` is what the line says, 0 while no stop is near.
+    struct StopLine { uint16_t index = 0; lv_obj_t *details = nullptr, *description = nullptr; uint32_t minutes = 0; };
+    std::vector<StopLine> stopLines;
+    void showStopLine(StopLine &line);
+    void updateStopLines();
+    void showSessionsElsewhere();
     void renderRows();
     bool applyActionError();
     void createClockHeader();
     void updateClockHeader();
     void refreshMaintenanceLines();
-    void addResourceListItem(const API::ResourceBrief &resource);
+    void addResourceListItem(const API::ResourceBrief &resource, uint16_t index);
     struct EventData { ResourceListScreen *self; uint32_t id; bool action; };
     static void onClicked(lv_event_t *event);
 };

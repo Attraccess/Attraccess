@@ -8,11 +8,14 @@
 #include "introductions_types.hpp"
 
 #include "maintenance_types.hpp"
+#include "session_deadline.hpp"
 
 struct ApiResources : public ApiMaintenance
 {
     static constexpr size_t MAX_RESOURCES = 10;
     static constexpr size_t MAX_LISTED_SESSIONS = 16;
+
+    static constexpr size_t MAX_SESSIONS_ELSEWHERE = 10;
 
     static constexpr size_t MAX_RESOURCE_NAME_LEN = 64;
 
@@ -55,6 +58,26 @@ struct ActiveSession
         char username[MAX_USERNAME_LEN] = {};
         // What the screen shows; the username when the server sends no display name.
         char displayName[MAX_DISPLAY_NAME_LEN] = {};
+        // Per card: the card holder may extend and end this session, which is not their own.
+        bool canManage = false;
+        SessionDeadline deadline;
+        const char *shownName() const { return displayName[0] != '\0' ? displayName : username; }
+    };
+
+// A running session of the card holder on a machine that is not attached to this reader. The reader shows it and can
+// stop it; the server checks that it is their own.
+struct SessionElsewhere
+    {
+        uint32_t id = 0;
+        uint32_t resourceId = 0;
+        char resourceName[MAX_RESOURCE_NAME_LEN] = {};
+        uint32_t startEpoch = 0;
+        int16_t startUtcOffsetMinutes = 0;
+        uint32_t runningSeconds = 0; // at `receivedMs`
+        uint32_t receivedMs = 0;
+        bool askMaintenanceCheckOnEnd = false;
+        SessionDeadline deadline;
+        uint32_t runningMinutes(uint32_t nowMs) const { return (runningSeconds + (nowMs - receivedMs) / 1000) / 60; }
     };
 
 // What changing the project of a running session applies to: the whole session, or only the time from now on.
@@ -97,6 +120,9 @@ struct ResourceBrief
         bool canManageResource = false;
         // Per card: may end another person's session here (resources.update or the server's maintain rule).
         bool canEndOtherSessions = false;
+        // Per card: may extend and end every other person's session here, also while nothing runs. Somebody who may do it
+        // for single sessions only (a supervisor) has ActiveSession::canManage on those.
+        bool canManageSessions = false;
         bool requiresSupervisor = false;
         // Per card: may file a maintenance request ("Report a problem"), and whether ending the own session first
         // asks "Is the machine OK?". False with an older server.
@@ -139,6 +165,27 @@ struct ResourceBrief
         std::vector<ActiveSession> activeSessions;
         // Parallel UI: a limit lowered to 1 while several sessions run still lists them so each can be stopped.
         bool isMultiSession() const { return type == 0 && (maxParallelSessions > 1 || activeSessionCount > 1); }
+        // The listed session with that id; nullptr when the list does not have it.
+        const ActiveSession *listedSession(uint32_t usageId) const
+        {
+            for (const auto &session : activeSessions)
+                if (session.id == usageId) return &session;
+            return nullptr;
+        }
+        // The listed session that stops by itself first; nullptr when none does.
+        const ActiveSession *soonestStop(uint32_t nowMs) const
+        {
+            const ActiveSession *result = nullptr;
+            for (const auto &session : activeSessions)
+                if (session.deadline.hasAutoEnd && (!result || session.deadline.before(result->deadline, nowMs))) result = &session;
+            return result;
+        }
+        SessionDeadline deadline() const
+        {
+            return {.hasAutoEnd = hasAutoEnd, .hasMaxSessionTime = hasMaxSessionTime, .inSeconds = autoEndInSeconds,
+                    .extendLimitInSeconds = extendLimitInSeconds, .receivedMs = autoEndReceivedMs, .epoch = autoEndEpoch,
+                    .utcOffsetMinutes = autoEndUtcOffsetMinutes};
+        }
         bool isFull() const { return activeSessionCount >= maxParallelSessions; }
         // Whether `username` holds a session here; only a list personalised for them knows it for sure.
         bool isOwnedBy(const std::string &username, bool personalized) const
@@ -210,6 +257,10 @@ struct ResourceList
         char authenticatedUsername[MAX_USERNAME_LEN] = {};
         char authenticatedDisplayName[MAX_DISPLAY_NAME_LEN] = {};
         ResourceBrief items[MAX_RESOURCES];
+        // The card holder's own sessions on machines of other readers (or of none), soonest stop first. Only the first
+        // ones are listed; the total counts all of them. Empty with an older server.
+        std::vector<SessionElsewhere> sessionsElsewhere;
+        uint16_t sessionsElsewhereTotal = 0;
     };
 
 struct Project
