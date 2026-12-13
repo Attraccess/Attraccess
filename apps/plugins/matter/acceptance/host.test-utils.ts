@@ -127,19 +127,21 @@ function auditHost(log: AuditLog): PluginAuditHost {
   return new PluginAuditHost(recorder, audit, settings);
 }
 
-export async function bootHost(
-  options: {
-    hostVersion?: string | undefined;
-    /** The manifest version, which an npm install takes from the published package. */
-    pluginVersion?: string;
-    source?: PluginSource;
-    /** A restart of the plugin keeps its database and the installation's audit log. */
-    storage?: InMemoryPluginStorage;
-    auditLog?: AuditLog;
-    /** The host's BLE transport (`context.ble`), such as a fake host's `contextFor(PLUGIN_ID)`. */
-    ble?: PluginBleContext;
-  } = {},
-): Promise<Host> {
+export type HostOptions = {
+  hostVersion?: string | undefined;
+  /** The manifest version, which an npm install takes from the published package. */
+  pluginVersion?: string;
+  source?: PluginSource;
+  /** A restart of the plugin keeps its database and the installation's audit log. */
+  storage?: InMemoryPluginStorage;
+  auditLog?: AuditLog;
+  /** The host's BLE transport (`context.ble`), such as a fake host's `contextFor(PLUGIN_ID)`. */
+  ble?: PluginBleContext;
+  /** The host's flow engine as the plugin sees it (`context.flows`). */
+  flows?: PluginContext['flows'];
+};
+
+export async function bootHost(options: HostOptions = {}): Promise<Host> {
   const plugin = loadPlugin(options.source ?? 'source');
   resetPluginAuditRegistry(); // the registry is process-wide: a second boot in one test starts clean
   registerPluginAuditDomains(
@@ -168,6 +170,7 @@ export async function bootHost(
     events: new EventEmitter2(),
     logger: { log: sink('log'), debug: sink('debug'), warn: sink('warn'), error: sink('error') },
     ...(options.ble ? { ble: options.ble } : {}),
+    ...(options.flows ? { flows: options.flows } : {}),
     secrets: {
       encrypt: (value: string) => encryption.encryptForPlugin(PLUGIN_ID, value),
       decrypt: (value: string) => encryption.decryptForPlugin(PLUGIN_ID, value),

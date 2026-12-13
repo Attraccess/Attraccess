@@ -70,10 +70,12 @@ People who run the machine get a second region. It starts with **Needs attention
 Needs attention lists, for example:
 
 - sessions cannot start, or a billed meter is not configured
-- the resource has no meters, or operating time tracking is not set up or still waiting for signals
+- operating time tracking is set up but still waiting for its first signal
 - an **Unhealthy** [health state](resources/overview.md) entry, with **Mark as healthy**
 - open [maintenance requests](resources/maintenance.md#maintenance-requests), maintenance within the next 7 days, and maintenance schedules that are due
 - problems reported by plugins, for example an offline [WAGO controller](plugins/wago/diagnostics.md), [Shelly](plugins/shelly/overview.md#on-the-resource-page) or [Matter](plugins/matter/overview.md#on-the-resource-page) device
+
+Meters and operating time tracking are optional. A resource without them gets no item here.
 
 Below it are the tiles. Which ones you see depends on your rights:
 

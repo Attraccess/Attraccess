@@ -5,7 +5,7 @@
 > [!NOTE]
 > Only available when the **Matter** plugin is installed. See [Installing Plugins](plugins/installing-plugins.md).
 
-> **What exists.** A versioned contract, a standalone sidecar, and a plugin that connects to it securely, keeps the Matter fabric in the Attraccess database, commissions devices, shows them [live](plugins/matter/data-model.md), writes their history to the audit log and sends [direct commands](plugins/matter/data-model.md#direct-commands). Flow nodes, Thread and firmware updates follow later (see [What comes later](#what-comes-later)). Matter On/Off is not a machine-safety control.
+> **What exists.** A versioned contract, a standalone sidecar, and a plugin that connects to it securely, keeps the Matter fabric in the Attraccess database, commissions devices, shows them [live](plugins/matter/data-model.md), writes their history to the audit log and sends [direct commands](plugins/matter/data-model.md#direct-commands). [Flow nodes](plugins/matter/flow-node.md) control devices, start flows from them, read their values and wait for them. Thread and firmware updates follow later (see [What comes later](#what-comes-later)). Matter On/Off is not a machine-safety control.
 
 ## Plugin plus sidecar
 
@@ -45,7 +45,7 @@ Because the sidecar is a separate process, a sidecar crash, restart or version p
 - Commands are held in memory only. Every outcome goes to the audit log. A command is never retried automatically.
 - Audit entries are snapshots that can be read on their own. The [history](plugins/matter/data-model.md#actuation-history) is read from the audit log only, also for devices that have left.
 
-**Flows.** Matter devices are not linked to resources. Matter flow nodes, which will let a flow use a device, come in a later release; there are none yet. A flow node will refer to a device by its Matter Unique ID (for a bridged device, the bridged device's Unique ID) plus the endpoint number, with the node ID as fallback.
+**Flows.** Matter devices are not linked to resources. The settings of the [Matter flow nodes](plugins/matter/flow-node.md) are the only link: a node refers to a device by its Matter node ID and to a part by its endpoint number, also for a bridged device, and never moves to another one by itself. What a trigger node last judged and which waits are running is held in memory only. The devices that flows name are watched through the sidecar's event stream; a report never causes a read.
 
 **Stored nowhere, on purpose:**
 
@@ -221,6 +221,6 @@ The plugin starts the connection without waiting for the sidecar. **A missing, r
 ## What comes later
 
 - [ATT-1000](https://linear.app/attraccess/issue/ATT-1000): production packaging and deployment.
-- Later Matter feature tickets: the Matter flow nodes, the Door Lock profile, the bridge model, Thread and OTA. The sidecar still answers `unsupported_capability` for Thread and OTA.
+- Later Matter feature tickets: the bridge model, Thread and OTA. The sidecar still answers `unsupported_capability` for Thread and OTA.
 
 See also the [operator guide](plugins/matter/operator.md).

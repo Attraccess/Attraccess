@@ -90,7 +90,7 @@ Two chips show what needs attention without opening the device:
   units, **Supported** or **Partially supported**, **Tested by Attraccess** or **Not tested by Attraccess** (information
   only), and why a value is unknown. A value that is not reported reads "unknown", never 0. An alarm (smoke, a leak, a
   jammed lock) is a red chip, a value that asks for attention (low battery, a door left ajar) a yellow one. Each
-  capability shows the warning its profile names, the same one the flow node shows: every lock a **physical-security
+  capability shows the warning its profile names: every lock a **physical-security
   warning** to everyone who can see the device (whoever can unlock it opens a door), switches, lights and other
   actuators the note that they are **not a safety function**. A part behind a bridge also shows the
   bridge's view of it,

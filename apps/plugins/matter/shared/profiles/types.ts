@@ -293,7 +293,7 @@ export interface VariantDefinition {
  */
 export type SafetyClass = 'non_safety' | 'physical_security';
 
-/** The warning shown with a profile's controls on the device page and in the flow node. */
+/** The warning shown with a profile's controls on the device page. */
 export type ProfileWarning = 'nonSafety' | 'physicalSecurity';
 
 export interface ProfileDefinition<V extends string = string> {

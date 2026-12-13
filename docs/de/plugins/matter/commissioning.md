@@ -27,7 +27,7 @@ Die Inbetriebnahme fügt das Gerät der Matter-**Fabric** von Attraccess hinzu, 
 
 Der Code-Schritt bietet drei Wege. Alle führen zur selben Anfrage:
 
-- **Scannen.** Der Browser dekodiert den QR-Code, und die Inbetriebnahme startet, sobald der Code stimmt. Browser erlauben die Kamera nur in einem sicheren Kontext, also über HTTPS oder auf `localhost`. Sonst sagt die Seite, dass die Kamera hier nicht genutzt werden kann; laden Sie dann ein Foto hoch oder tippen Sie den Code.
+- **Scannen.** Halten Sie den QR-Code vor die Kamera. Ein Einrichtungscode bekommt einen grünen Rahmen, und die Inbetriebnahme startet; jeder andere Code bekommt einen roten Rahmen mit einem Hinweis. Bei mehreren Kameras wählen Sie unter dem Bild eine aus. Der Browser wertet das Bild selbst aus. Browser erlauben die Kamera nur in einem sicheren Kontext, also über HTTPS oder auf `localhost`. Sonst sagt die Seite, dass die Kamera hier nicht genutzt werden kann; laden Sie dann ein Foto hoch oder tippen Sie den Code.
 - **Foto hochladen.** Wählen Sie ein Foto des QR-Codes (bis 20 MB). Es wird im Browser dekodiert, nie hochgeladen, und startet wie ein Scan.
 - **Eingeben.** Fügen Sie die QR-Nutzdaten (`MT:…`) ein oder tippen Sie den manuellen Code: 11 oder 21 Ziffern. Leerzeichen und Bindestriche werden ignoriert. **Gerät hinzufügen** (oder Enter) startet.
 

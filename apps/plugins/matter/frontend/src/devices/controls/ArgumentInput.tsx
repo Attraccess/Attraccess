@@ -1,7 +1,7 @@
 import { LabeledSwitch } from '@attraccess/plugins-frontend-ui';
 import { Description, Input, Label, Radio, RadioGroup, Slider, TextField } from '@heroui/react';
+import { UNIT_SYMBOL } from '../../../../shared/profiles';
 import { useMatterTranslations } from '../../i18n';
-import { UNIT_SYMBOL } from '../unitSymbol';
 import { numberOf, type ArgumentField, type InputValue } from './argumentFields';
 
 const SLIDER_KINDS = new Set(['slider', 'position', 'colorTemperature']);
@@ -26,7 +26,7 @@ export function ArgumentInput({
 }>) {
   const { t } = useMatterTranslations();
   const { argument, kind, min, max, step } = field;
-  const unit = argument.unit ? (argument.unit === '%' ? '%' : UNIT_SYMBOL[argument.unit]) : '';
+  const unit = argument.unit ? UNIT_SYMBOL[argument.unit] : '';
   const label = unit ? `${t(argument.labelKey)} (${unit})` : t(argument.labelKey);
 
   if (kind === 'toggle') {

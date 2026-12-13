@@ -2,7 +2,7 @@ import { useNumberFormatter } from '@attraccess/plugins-frontend-ui';
 import { useCallback } from 'react';
 import { useMatterTranslations } from '../i18n';
 import type { CapabilityValueState } from './api';
-import { UNIT_SYMBOL } from './unitSymbol';
+import { UNIT_SYMBOL } from '../../../shared/profiles';
 
 const NUMBER: Intl.NumberFormatOptions = { maximumFractionDigits: 3 };
 /** Percent as the language writes it: "50%" in English, "50 %" in German. */
