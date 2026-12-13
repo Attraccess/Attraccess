@@ -35,6 +35,12 @@ type DeepPartial<T> = { [K in keyof T]?: T[K] extends object ? DeepPartial<T[K]>
 
 export const SUMUP_TOPUP_TRANSACTION_PREFIX = 'sumup_topup_transaction';
 const LINKED_READERS_TTL_MS = 60_000;
+/** How long the terminals count as linked after SumUp did not answer, before it is asked again. */
+const LINKED_READERS_RETRY_MS = 15_000;
+/** The SDK waits without a limit. Only calls that read get one: a checkout given up on may still ask for the money. */
+const SUMUP_READ_TIMEOUT_MS = 8_000;
+/** The balance page of a reader waits for this one, and the reader gives up after ten seconds. */
+const LINKED_READERS_TIMEOUT_MS = 3_000;
 
 @Injectable()
 export class SumUpService {
@@ -53,8 +59,6 @@ export class SumUpService {
   ) {}
 
   protected readonly logger = new Logger(SumUpService.name);
-
-  protected hasPendingTransactions = true;
 
   async setApiKey(token: string): Promise<void> {
     const sumUp = new SumUp({ apiKey: token });
@@ -75,6 +79,7 @@ export class SumUpService {
     const encryptedApiKey = this.encryptionService.encrypt(token);
 
     await this.credentialStore.saveCredentials({ encryptedApiKey, merchantCode });
+    this.linkedReaders = null;
   }
 
   async getIsEnabled(): Promise<boolean> {
@@ -118,7 +123,7 @@ export class SumUpService {
     )) as unknown as SumUpMerchantDto;
   }
 
-  async getReaders(): Promise<SumUpReaderDto[]> {
+  async getReaders(timeout = SUMUP_READ_TIMEOUT_MS): Promise<SumUpReaderDto[]> {
     // No key stored means SumUp is not set up: there are no readers. A stored key that fails to
     // decrypt still throws from getSumUp(), so broken credentials stay visible.
     if (!(await this.credentialStore.getEncryptedApiKey())) {
@@ -127,7 +132,9 @@ export class SumUpService {
 
     const sumUp = await this.getSumUp();
     const merchantCode = await this.getMerchantCode();
-    const response = await this.externalCallTimer.time('sumup', 'readers_list', () => sumUp.readers.list(merchantCode));
+    const response = await this.externalCallTimer.time('sumup', 'readers_list', () =>
+      sumUp.readers.list(merchantCode, { timeout }),
+    );
     return response.items as unknown as SumUpReaderDto[];
   }
 
@@ -141,11 +148,12 @@ export class SumUpService {
     if (!(await this.getIsEnabled())) return false;
     if (this.linkedReaders && this.linkedReaders.until > Date.now()) return this.linkedReaders.hasReaders;
     try {
-      const hasReaders = ((await this.getReaders()) ?? []).length > 0;
+      const hasReaders = ((await this.getReaders(LINKED_READERS_TIMEOUT_MS)) ?? []).length > 0;
       this.linkedReaders = { hasReaders, until: Date.now() + LINKED_READERS_TTL_MS };
       return hasReaders;
     } catch (error) {
       this.logger.warn(`Could not list the SumUp readers: ${(error as Error).message}`);
+      this.linkedReaders = { hasReaders: true, until: Date.now() + LINKED_READERS_RETRY_MS };
       return true;
     }
   }
@@ -154,7 +162,6 @@ export class SumUpService {
     const sumUp = await this.getSumUp();
     const merchantCode = await this.getMerchantCode();
 
-    this.linkedReaders = null;
     try {
       return (await this.externalCallTimer.time('sumup', 'readers_create', () =>
         sumUp.readers.create(merchantCode, { pairing_code: pairingCode.toUpperCase(), name }),
@@ -162,6 +169,9 @@ export class SumUpService {
     } catch (error) {
       this.logger.error('Failed to pair reader', { error });
       throw new BadRequestException(error.error?.message ?? error.message ?? 'Failed to pair reader');
+    } finally {
+      // Afterwards: a reader that asks meanwhile would store the old list again.
+      this.linkedReaders = null;
     }
   }
 
@@ -169,17 +179,20 @@ export class SumUpService {
     const sumUp = await this.getSumUp();
     const merchantCode = await this.getMerchantCode();
 
-    this.linkedReaders = null;
-    await this.externalCallTimer.time('sumup', 'readers_delete', async () => {
-      try {
-        return await sumUp.readers.delete(merchantCode, readerId);
-      } catch (error) {
-        if (error instanceof Error && error.message.includes('SumUpError: Unexpected non-json response')) {
-          return;
+    try {
+      await this.externalCallTimer.time('sumup', 'readers_delete', async () => {
+        try {
+          return await sumUp.readers.delete(merchantCode, readerId);
+        } catch (error) {
+          if (error instanceof Error && error.message.includes('SumUpError: Unexpected non-json response')) {
+            return;
+          }
+          throw error;
         }
-        throw error;
-      }
-    });
+      });
+    } finally {
+      this.linkedReaders = null;
+    }
   }
 
   protected async updateTransactionStatusBySumupServer(sumupTransactionId: string): Promise<void> {
@@ -192,12 +205,22 @@ export class SumUpService {
       throw new BadRequestException('Sumup transaction not found');
     }
 
+    await this.settleTopUp(transaction, sumupTransactionId);
+  }
+
+  /** Asks SumUp how the payment of a stored top-up stands and stores a new status. */
+  private async settleTopUp(
+    transaction: Pick<BillingTransactionRecord, 'id' | 'status'>,
+    sumupTransactionId: string,
+  ): Promise<void> {
     const sumup = await this.getSumUp();
     const merchantCode = await this.getMerchantCode();
     const sumUpTransactionData = await this.externalCallTimer.time('sumup', 'transactions', () =>
-      sumup.transactions.get(merchantCode, {
-        client_transaction_id: sumupTransactionId,
-      }),
+      sumup.transactions.get(
+        merchantCode,
+        { client_transaction_id: sumupTransactionId },
+        { timeout: SUMUP_READ_TIMEOUT_MS },
+      ),
     );
 
     const previousStatus = transaction.status;
@@ -239,7 +262,6 @@ export class SumUpService {
   private async moveTopUp(transactionId: number, from: BillingTransactionStatus, to: BillingTransactionStatus) {
     const updated = await this.ledgerStore.updateTransactionStatus(transactionId, from, to);
     if (!updated) return;
-    this.hasPendingTransactions = true;
     bestEffortPush(
       this.liveNotificationsService.notifyTransactionUpdate(updated),
       this.logger,
@@ -266,17 +288,13 @@ export class SumUpService {
     if (!transaction) return null;
     const reference = transaction.externalReference?.split(':')[1];
     if (transaction.status !== BillingTransactionStatus.Pending || !reference) return transaction.status;
-    await this.updateTransactionStatusBySumupServer(reference);
+    await this.settleTopUp(transaction, reference);
     return (await this.ledgerStore.findTransactionRecord(transactionId))?.status ?? null;
   }
 
   @Cron(CronExpression.EVERY_30_SECONDS)
   async processPendingTransactions(): Promise<void> {
     await this.cronTimer.time('sumup_poll', async () => {
-      if (!this.hasPendingTransactions) {
-        return;
-      }
-
       this.logger.debug('processPendingTransactions: starting');
 
       const transactions = await this.ledgerStore.listPendingTransactions();
@@ -287,8 +305,6 @@ export class SumUpService {
         transaction.externalReference?.startsWith(SUMUP_TOPUP_TRANSACTION_PREFIX),
       );
 
-      this.hasPendingTransactions = consideredTransactions.length > 0;
-
       for (const transaction of consideredTransactions) {
         const transactionId = transaction.externalReference.split(':')[1];
         if (!transactionId) {
@@ -297,7 +313,12 @@ export class SumUpService {
           continue;
         }
 
-        await this.updateTransactionStatusBySumupServer(transactionId);
+        try {
+          await this.settleTopUp(transaction, transactionId);
+        } catch (error) {
+          // SumUp does not know a payment nobody began at the terminal. The others must still be settled.
+          this.logger.warn(`Could not check top-up ${transaction.id}: ${(error as Error).message}`);
+        }
       }
 
       this.logger.debug('processPendingTransactions: finished');
@@ -341,7 +362,6 @@ export class SumUpService {
         externalReference: `${SUMUP_TOPUP_TRANSACTION_PREFIX}:${checkout.data.client_transaction_id}`,
         status: BillingTransactionStatus.Pending,
       });
-      this.hasPendingTransactions = true;
 
       bestEffortPush(
         this.liveNotificationsService.notifyTransactionUpdate(transaction),

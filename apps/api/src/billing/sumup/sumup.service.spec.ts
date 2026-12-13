@@ -85,7 +85,7 @@ describe('SumUpService', () => {
       fixture.mockReadersList.mockResolvedValue({ items: [{ id: 'r1' }, { id: 'r2' }] });
 
       const readers = await fixture.service.getReaders();
-      expect(fixture.mockReadersList).toHaveBeenCalledWith(fixture.merchantCode);
+      expect(fixture.mockReadersList).toHaveBeenCalledWith(fixture.merchantCode, { timeout: 8_000 });
       expect(readers).toEqual([{ id: 'r1' }, { id: 'r2' }]);
     });
   });
@@ -365,10 +365,14 @@ describe('SumUpService', () => {
       const pending = transaction(BillingTransactionStatus.Pending);
       const completed = transaction(BillingTransactionStatus.Completed);
       fixture.ledgerStore.findTransactionRecord.mockResolvedValueOnce(pending).mockResolvedValueOnce(completed);
-      fixture.ledgerStore.findTransactionByExternalReference.mockResolvedValue(pending);
       fixture.ledgerStore.updateTransactionStatus.mockResolvedValue(completed);
       fixture.mockTransactionsGet.mockResolvedValue({ status: 'SUCCESSFUL' });
       await expect(fixture.service.checkTopUp(20)).resolves.toBe(BillingTransactionStatus.Completed);
+      expect(fixture.mockTransactionsGet).toHaveBeenCalledWith(
+        fixture.merchantCode,
+        { client_transaction_id: 'tx20' },
+        { timeout: 8_000 },
+      );
     });
 
     it('answers null for an unknown transaction', async () => {
@@ -390,15 +394,46 @@ describe('SumUpService', () => {
       await expect(fixture.service.hasLinkedReaders()).resolves.toBe(false);
       expect(fixture.mockReadersList).toHaveBeenCalledTimes(1);
 
+      // A reader that asks while the pairing runs must not keep the old answer alive.
+      fixture.mockReadersCreate.mockImplementation(async () => void (await fixture.service.hasLinkedReaders()));
       await fixture.service.pairReader('abc', 'Werkstatt');
       fixture.mockReadersList.mockResolvedValue({ items: [{ id: 'r1' }] });
       await expect(fixture.service.hasLinkedReaders()).resolves.toBe(true);
     });
 
-    it('takes the terminals as linked when SumUp does not answer', async () => {
+    it('asks again after a minute, a removal and a new API key', async () => {
+      jest.useFakeTimers();
+      try {
+        fixture.withApiKey();
+        fixture.mockSumUpGet.mockResolvedValue({ merchant_profile: { merchant_code: 'M123' } });
+        const answerWith = (items: unknown[]) => fixture.mockReadersList.mockResolvedValue({ items });
+        answerWith([]);
+        await expect(fixture.service.hasLinkedReaders()).resolves.toBe(false);
+
+        answerWith([{ id: 'r1' }]);
+        jest.advanceTimersByTime(61_000);
+        await expect(fixture.service.hasLinkedReaders()).resolves.toBe(true);
+
+        answerWith([]);
+        await fixture.service.removeReader('r1');
+        await expect(fixture.service.hasLinkedReaders()).resolves.toBe(false);
+
+        answerWith([{ id: 'r2' }]);
+        await fixture.service.setApiKey('another account');
+        await expect(fixture.service.hasLinkedReaders()).resolves.toBe(true);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it('takes the terminals as linked for a while when SumUp does not answer in time', async () => {
       fixture.withApiKey();
       fixture.mockReadersList.mockRejectedValue(new Error('timeout'));
       await expect(fixture.service.hasLinkedReaders()).resolves.toBe(true);
+      await expect(fixture.service.hasLinkedReaders()).resolves.toBe(true);
+      expect(fixture.mockReadersList).toHaveBeenCalledTimes(1);
+      // The reader gives up on the balance after ten seconds.
+      expect(fixture.mockReadersList).toHaveBeenCalledWith(fixture.merchantCode, { timeout: 3_000 });
     });
   });
 
@@ -416,10 +451,8 @@ describe('SumUpService', () => {
       };
       const otherTx = { id: 3, externalReference: `other:xyz`, status: BillingTransactionStatus.Pending };
       fixture.ledgerStore.listPendingTransactions.mockResolvedValue([badRefTx, okTx, otherTx]);
-      const spyUpdate = jest
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        .spyOn<any, any>(fixture.service as any, 'updateTransactionStatusBySumupServer')
-        .mockResolvedValue(undefined);
+      fixture.withApiKey();
+      fixture.mockTransactionsGet.mockResolvedValue({ status: 'PENDING' });
       fixture.ledgerStore.updateTransactionStatus.mockImplementation(
         async (id: number, _from: string, status: string) => ({
           id,
@@ -435,8 +468,35 @@ describe('SumUpService', () => {
         BillingTransactionStatus.Pending,
         BillingTransactionStatus.Failed,
       );
-      expect(spyUpdate).toHaveBeenCalledWith('abc');
-      expect(spyUpdate).toHaveBeenCalledTimes(1);
+      expect(fixture.mockTransactionsGet).toHaveBeenCalledTimes(1);
+      expect(fixture.mockTransactionsGet.mock.calls[0][1]).toEqual({ client_transaction_id: 'abc' });
+    });
+
+    it('settles a paid top-up although SumUp does not know the one before it', async () => {
+      fixture.withApiKey();
+      fixture.ledgerStore.listPendingTransactions.mockResolvedValue(
+        ['abandoned', 'paid'].map((reference, index) => ({
+          id: index + 1,
+          externalReference: `${SUMUP_TOPUP_TRANSACTION_PREFIX}:${reference}`,
+          status: BillingTransactionStatus.Pending,
+        })),
+      );
+      fixture.mockTransactionsGet.mockRejectedValueOnce(new Error('404')).mockResolvedValue({ status: 'SUCCESSFUL' });
+      fixture.ledgerStore.updateTransactionStatus.mockResolvedValue(null);
+
+      await fixture.service.processPendingTransactions();
+
+      expect(fixture.ledgerStore.updateTransactionStatus.mock.calls).toEqual([
+        [2, BillingTransactionStatus.Pending, BillingTransactionStatus.Completed],
+      ]);
+    });
+
+    it('looks for pending top-ups on every run: another API instance may have started one', async () => {
+      fixture.ledgerStore.listPendingTransactions.mockResolvedValue([]);
+      await fixture.service.processPendingTransactions();
+      await fixture.service.processPendingTransactions();
+
+      expect(fixture.ledgerStore.listPendingTransactions).toHaveBeenCalledTimes(2);
     });
   });
 });
