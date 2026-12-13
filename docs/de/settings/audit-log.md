@@ -51,6 +51,10 @@ Wer das Audit-Protokoll lesen darf, sieht die maskierten Knoteneinstellungen und
 
 Beim Löschen eines Flows (globaler Flow oder Flow einer Ressource) werden der Flow sowie seine Knoten und Verbindungen so erfasst, wie sie vor dem Löschen waren. Das Löschen einer Ressource lässt deren Flows in der Datenbank, aber das Ereignis `resource.deleted` nennt, wie viele Flow-Knoten (`flowNodeCount`) und Verbindungen (`flowEdgeCount`) sie hatte. Werte, die ein laufender Flow in Flow-Variablen schreibt, werden nicht erfasst.
 
+## Eigene Geräte
+
+Änderungen an [eigenen Geräten](devices/self-defined-devices.md) werden im Bereich **Administration** erfasst: `custom_device.created`, `custom_device.updated` und `custom_device.deleted` mit dem Namen des Geräts und der Anzahl seiner Verbindungen, Zustände, Ereignisse und Aktionen sowie `custom_device.action_tested`, wenn jemand eine Aktion ausprobiert hat, mit ihrem Namen, dem Server oder Topic und dem Ergebnis. Zugangsdaten und Nachrichten werden nie erfasst. Was Flows mit Geräten tun, steht im [Protokoll des Flows](flows/flow-editor.md#ausführungsprotokolle), nicht hier.
+
 ## Exportieren
 
 **CSV exportieren** lädt alle aufbewahrten Ereignisse herunter, die zu den angewendeten Filtern passen – einschließlich noch nicht geöffneter Ergebnisseiten. Enthalten sind IDs, Ereignis und Ergebnis, Zeitstempel, Vorgangs-IDs sowie erfasste Details. Noch nicht angewendete Filteränderungen beeinflussen den Export nicht. Formelähnliche Texte werden für Tabellenkalkulationen als Daten maskiert.

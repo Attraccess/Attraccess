@@ -45,6 +45,7 @@
   - [Payloads, Variablen & Vorlagen](flows/payloads-variables-templates.md)
   - [Globale Flows](flows/global-flows.md)
   - [Knotentypen](flows/node-types.md)
+  - [Geräteknoten](flows/device-nodes.md)
   - [Zähler](flows/energy-metering.md)
 
 - **Formulare**
@@ -68,11 +69,14 @@
   - [Reader-Sicherheit](attractap/reader-security.md)
   - [Reader-Anzeige](attractap/reader-ui.md)
 
-- **MQTT & IoT**
-  - [Überblick](mqtt/overview.md)
-  - [Server einrichten](mqtt/server-setup.md)
-  - [Nachrichten-Explorer](mqtt/message-explorer.md)
-  - [Beispiele](mqtt/examples.md)
+- **Geräte**
+  - [Alle Geräte](devices/overview.md)
+  - [Eigene Geräte](devices/self-defined-devices.md)
+  - [Companion-PCs](devices/companion.md)
+  - [MQTT](mqtt/overview.md)
+  - [MQTT-Server einrichten](mqtt/server-setup.md)
+  - [MQTT-Nachrichten-Explorer](mqtt/message-explorer.md)
+  - [MQTT-Beispiele](mqtt/examples.md)
   - [SCADA-Feed (Sparkplug B)](mqtt/sparkplug-b.md)
 
 - **Abrechnung**
@@ -84,6 +88,7 @@
   - [Überblick](plugins/overview.md)
   - [Plugins installieren](plugins/installing-plugins.md)
   - [Plugins entwickeln](plugins/developing-plugins.md)
+  - [Geräte aus Plugins](plugins/plugin-devices.md)
   - [Plugins auf SDK 2.0 umstellen](plugins/migrating-to-2.md)
   - [Bluetooth-Transport für Plugins](plugins/ble-transport.md)
   - [Plugin-Speicher](plugins/plugin-storage.md)
@@ -111,7 +116,7 @@
     - [Matter: Standard-Fähigkeitsprofile](plugins/matter/profiles.md)
     - [Matter: Türschlösser](plugins/matter/door-locks.md)
     - [Matter: Batterien und Alarme](plugins/matter/batteries.md)
-    - [Matter: Flow-Knoten](plugins/matter/flow-node.md)
+    - [Matter: Geräte in Flows](plugins/matter/flow-node.md)
     - [Matter: Inbetriebnahme, Teilen und Entfernen](plugins/matter/commissioning.md)
     - [Matter: Backup und Wiederherstellung](plugins/matter/backup-restore.md)
     - [Matter: Berechtigungen](plugins/matter/permissions.md)

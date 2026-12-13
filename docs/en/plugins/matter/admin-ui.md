@@ -114,7 +114,7 @@ fabric. **Force remove from fabric** forgets it without contacting it. Both need
 
 Users with `matter.devices.command-direct` see controls on each capability that has commands. They are built from the
 [profile manifest](plugins/matter/profiles.md#one-manifest), grouped as the profile groups them (such as lift and tilt
-for a covering), and the flow node offers exactly the same:
+for a covering), and flows offer exactly the same:
 
 - a button for a command without arguments (**On**, **Lock**, **Stop**),
 - a slider with an exact number field for a level, a position or a colour temperature, with its range below,

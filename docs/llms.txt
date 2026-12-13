@@ -17,7 +17,7 @@ The documentation pages are plain Markdown files. English pages live under https
 - [Portainer](https://docs.attraccess.org/en/installation/portainer.md): Installs Attraccess as a stack in Portainer, including environment variables, deployment, first-time setup and stack updates.
 - [Environment Variables](https://docs.attraccess.org/en/installation/environment-variables.md): Reference of all environment variables that configure Attraccess: required settings, application, logging, database, backup, storage and TLS.
 - [SSL Setup](https://docs.attraccess.org/en/installation/ssl-setup.md): How to serve Attraccess over HTTPS using a reverse proxy, self-signed or custom certificates, and what SSO requires.
-- [Updating](https://docs.attraccess.org/en/installation/updating.md): How to check for and install Attraccess updates with Docker Compose, Docker or Portainer, pin a version, and move a 1.x installation from SQLite to PostgreSQL.
+- [Updating](https://docs.attraccess.org/en/installation/updating.md): How to update Attraccess with Docker Compose, Docker or Portainer, what the update to 2.1 changes in flows, and how to move a 1.x installation from SQLite to PostgreSQL.
 - [Backup & Restore](https://docs.attraccess.org/en/installation/backup-restore.md): Explains what Attraccess data to back up (the PostgreSQL database and the storage volume), how to back it up with the balena sidecar, Coolify or pg_dump, and how to restore it.
 
 ## English: First-Time Setup
@@ -50,8 +50,9 @@ The documentation pages are plain Markdown files. English pages live under https
 - [Overview](https://docs.attraccess.org/en/flows/overview.md): Introduces flows, visual automations for resources, with use cases, resource versus global flows and creating a first flow.
 - [Flow Editor](https://docs.attraccess.org/en/flows/flow-editor.md): How to use the visual flow editor to add, connect and configure nodes and auto-layout automation workflows.
 - [Payloads, Variables & Templates](https://docs.attraccess.org/en/flows/payloads-variables-templates.md): Explains flow payloads, trigger data, templates, arithmetic and unit conversion, and persistent flow variables.
-- [Global Flows](https://docs.attraccess.org/en/flows/global-flows.md): Global flows run independently of one resource and react to any resource, MQTT, Companion or variables; covers nodes and triggers.
+- [Global Flows](https://docs.attraccess.org/en/flows/global-flows.md): Global flows run independently of one resource and react to any resource, any device or variables; covers nodes and triggers.
 - [Node Types](https://docs.attraccess.org/en/flows/node-types.md): Reference of all built-in flow nodes, grouped into input triggers, processing nodes and output actions.
+- [Device Nodes](https://docs.attraccess.org/en/flows/device-nodes.md): The six flow nodes for devices (state changed, event, health changed, read, wait, control) with their settings, outputs, the exact data they pass on, limits, interruptions, failures and examples.
 - [Meters](https://docs.attraccess.org/en/flows/energy-metering.md): Named meters per resource for electricity, water or any value, with cumulative counters, session boundaries and optional billing.
 
 ## English: Forms
@@ -77,10 +78,13 @@ The documentation pages are plain Markdown files. English pages live under https
 - [LED Guide (Lite)](https://docs.attraccess.org/en/attractap/led-guide.md): Explains the LED ring animations and one-time feedback signals of the display-less Attractap Lite reader.
 
 ## English: Devices
-- [MQTT](https://docs.attraccess.org/en/devices/mqtt/overview.md): Introduces MQTT and IoT: why use MQTT with Attraccess, how it works and how it integrates with flows.
+- [All Devices](https://docs.attraccess.org/en/devices/overview.md): What a device is in Attraccess (parts, states, events, actions, health), where devices come from, the Devices page, the Devices tile of a resource and the permissions.
+- [Self-Defined Devices](https://docs.attraccess.org/en/devices/self-defined-devices.md): How to define your own HTTP or MQTT device with connections, states, events and actions, test it, and find devices, with examples for Tasmota, Zigbee2MQTT, ESPHome and HTTP.
+- [Companion PCs](https://docs.attraccess.org/en/devices/companion.md): Connect Windows, macOS and Linux PCs with the Companion app and use them as devices in flows: lock and unlock, idle, app in the foreground, USB devices, and the limits.
+- [MQTT](https://docs.attraccess.org/en/devices/mqtt/overview.md): Introduces MQTT and IoT: why use MQTT with Attraccess, how it works, and how topics become devices that flows use.
 - [MQTT Server Setup](https://docs.attraccess.org/en/devices/mqtt/server-setup.md): How to add and test an MQTT broker connection in Attraccess, including common brokers, multiple servers and connection status.
 - [MQTT Message Explorer](https://docs.attraccess.org/en/devices/mqtt/message-explorer.md): How to watch live MQTT messages and publish test messages for any configured MQTT server, who may use the explorer and where to find it.
-- [MQTT Examples](https://docs.attraccess.org/en/devices/mqtt/examples.md): Practical MQTT examples: relay power control, receiving sensor data and using MQTT in flows for resource usage events.
+- [MQTT Examples](https://docs.attraccess.org/en/devices/mqtt/examples.md): Practical MQTT examples: switching a relay for a session, a temperature alert, several devices at once, and asking a device for its reading.
 - [SCADA feed (Sparkplug B)](https://docs.attraccess.org/en/devices/mqtt/sparkplug-b.md): How to publish the live state of all resources as a Sparkplug B edge node and set up RabbitMQ and WAGO VC Hub for it, with the metric reference.
 
 ## English: Billing
@@ -92,6 +96,7 @@ The documentation pages are plain Markdown files. English pages live under https
 - [Overview](https://docs.attraccess.org/en/plugins/overview.md): Introduces the plugin system that extends Attraccess with frontend pages and backend endpoints, plugin management and SDKs.
 - [Installing Plugins](https://docs.attraccess.org/en/plugins/installing-plugins.md): How to upload, enable, disable and remove plugins in the web interface, with troubleshooting.
 - [Developing Plugins](https://docs.attraccess.org/en/plugins/developing-plugins.md): Developer guide to building Attraccess plugins: anatomy, SDKs, backend plugins, dependencies and reader UI integration.
+- [Devices from Plugins](https://docs.attraccess.org/en/plugins/plugin-devices.md): For plugin developers: offer the devices of a plugin to flows, the Devices page and the resource page with context.devices, including states, events, actions, observing, outcomes, readiness and tests.
 - [Migrating Plugins to SDK 2.0](https://docs.attraccess.org/en/plugins/migrating-to-2.md): Migrating plugins to Attraccess 2.0: no database access, host ports instead of host entities, declared tables with neutral migrations and the record port, a porting guide and the refusal rules.
 - [Bluetooth Transport for Plugins](https://docs.attraccess.org/en/plugins/ble-transport.md): The BLE transport contract for backend plugins on Attractap readers: profiles, advertisement service data, endpoints, sessions, watches, errors, limits and testing with the fake.
 - [Plugin Storage](https://docs.attraccess.org/en/plugins/plugin-storage.md): How a plugin keeps data of its own without database access: declaring tables, shipping neutral migrations, using the record port context.storage, transactions, errors and test fakes.
@@ -122,7 +127,7 @@ The documentation pages are plain Markdown files. English pages live under https
 - [Matter: Standard Capability Profiles](https://docs.attraccess.org/en/plugins/matter/profiles.md): Matter standard capability profiles (switches, lights, locks, coverings, valves, fans, sensors, battery, energy): matching, values and units, alarms, commands and support.
 - [Matter: Door Locks](https://docs.attraccess.org/en/plugins/matter/door-locks.md): Matter door locks in Attraccess: lock state, door state and alarms, Lock, Unlock and Unbolt with confirmation, PIN-protected locks, changes made outside Attraccess and the lock history.
 - [Matter: Batteries and Alarms](https://docs.attraccess.org/en/plugins/matter/batteries.md): Battery levels of Matter devices, the Batteries tab, low and critical battery notifications in the app and by email, replacement tracking, and alarms from smoke, CO, leak and other sensors.
-- [Matter: Flow Node](https://docs.attraccess.org/en/plugins/matter/flow-node.md): The six Matter flow nodes: control a device, start a flow from a lock event, a value or a health change, read a value (such as an energy counter for billing) and wait for one.
+- [Matter: Devices in Flows](https://docs.attraccess.org/en/plugins/matter/flow-node.md): How Matter devices are used in flows: their parts, values, lock events and commands as devices, the fields of lock events, billing from an energy counter, sleeping devices and locks.
 - [Matter: Commissioning, Sharing and Removal](https://docs.attraccess.org/en/plugins/matter/commissioning.md): Add an IP-reachable or Bluetooth Matter device to the Attraccess fabric, share it with another ecosystem and remove it: codes, carriers, Wi-Fi credentials, attestation, multi-admin.
 - [Matter: Backup and Restore](https://docs.attraccess.org/en/plugins/matter/backup-restore.md): Backing up and restoring Matter: the normal Attraccess database backup contains the whole fabric; the host secret key is required; what happens after restoring an older backup.
 - [Matter: Permissions](https://docs.attraccess.org/en/plugins/matter/permissions.md): Matter and Thread permission keys, their default roles, which key each Matter operation needs, the direct-command confirmation rule, audit behaviour and upgrade notes.
@@ -131,7 +136,7 @@ The documentation pages are plain Markdown files. English pages live under https
 - [Overview](https://docs.attraccess.org/en/plugins/rabbitmq/overview.md): The RabbitMQ plugin adds status, user, connection and statistics panels for RabbitMQ brokers to an MQTT server's detail page; prerequisites and permissions.
 
 ## English: Shelly
-- [Overview](https://docs.attraccess.org/en/plugins/shelly/overview.md): The Shelly plugin manages Shelly devices on your network: discovery, Bluetooth setup, device info, admin passwords, firmware, MQTT, a flow node that switches them and a resource page tile.
+- [Overview](https://docs.attraccess.org/en/plugins/shelly/overview.md): The Shelly plugin manages Shelly devices on your network (discovery, Bluetooth setup, admin passwords, firmware, MQTT) and offers them to flows: outputs, lights, covers, inputs and measurements.
 
 ## English: Status Wall
 - [Overview](https://docs.attraccess.org/en/plugins/status-wall/overview.md): The Status Wall plugin shows on a big screen which machines are ready, in use or under maintenance, live and without signing in.
@@ -185,7 +190,7 @@ The documentation pages are plain Markdown files. English pages live under https
 - [Portainer](https://docs.attraccess.org/de/installation/portainer.md): Installation von Attraccess als Stack in Portainer, inklusive Umgebungsvariablen, Deployment, Ersteinrichtung und Stack-Update.
 - [Umgebungsvariablen](https://docs.attraccess.org/de/installation/environment-variables.md): Referenz aller Umgebungsvariablen zur Konfiguration von Attraccess: Pflichteinstellungen, Anwendung, Logs, Datenbank, Backup, Speicher und TLS.
 - [SSL einrichten](https://docs.attraccess.org/de/installation/ssl-setup.md): Wie Attraccess per HTTPS bereitgestellt wird: Reverse Proxy, selbst-signierte oder eigene Zertifikate und Anforderungen für SSO.
-- [Aktualisierung](https://docs.attraccess.org/de/installation/updating.md): So prüfen und installieren Sie Attraccess-Updates mit Docker Compose, Docker oder Portainer, legen eine feste Version fest und ziehen eine 1.x-Installation von SQLite auf PostgreSQL um.
+- [Aktualisierung](https://docs.attraccess.org/de/installation/updating.md): So aktualisieren Sie Attraccess mit Docker Compose, Docker oder Portainer, was das Update auf 2.1 an Flows ändert und wie eine 1.x-Installation von SQLite auf PostgreSQL umzieht.
 - [Backup & Wiederherstellung](https://docs.attraccess.org/de/installation/backup-restore.md): Erklärt, welche Attraccess-Daten gesichert werden (PostgreSQL-Datenbank und Storage-Volume), wie Sie mit dem balena-Sidecar, Coolify oder pg_dump sichern und wie Sie wiederherstellen.
 
 ## Deutsch: Ersteinrichtung
@@ -218,8 +223,9 @@ The documentation pages are plain Markdown files. English pages live under https
 - [Überblick](https://docs.attraccess.org/de/flows/overview.md): Stellt Flows als visuelle Automatisierungen vor, mit Anwendungsfällen, Ressourcen- und globalen Flows und dem ersten Flow.
 - [Flow-Editor](https://docs.attraccess.org/de/flows/flow-editor.md): So nutzen Sie den visuellen Flow-Editor, um Knoten hinzuzufügen, zu verbinden, zu konfigurieren und automatisch anzuordnen.
 - [Payloads, Variablen & Vorlagen](https://docs.attraccess.org/de/flows/payloads-variables-templates.md): Erklärt Flow-Payloads, Trigger-Daten, Vorlagen, Arithmetik, Einheitenumrechnung und dauerhaft gespeicherte Flow-Variablen.
-- [Globale Flows](https://docs.attraccess.org/de/flows/global-flows.md): Globale Flows laufen unabhängig von einer Ressource und reagieren auf jede Ressource, MQTT, Companion oder Variablen; mit Knoten und Triggern.
+- [Globale Flows](https://docs.attraccess.org/de/flows/global-flows.md): Globale Flows laufen unabhängig von einer Ressource und reagieren auf jede Ressource, jedes Gerät oder Variablen; mit Knoten und Triggern.
 - [Knotentypen](https://docs.attraccess.org/de/flows/node-types.md): Referenz aller eingebauten Flow-Knoten, gegliedert in Eingabe-Trigger, Verarbeitungs-Knoten und Ausgabe-Aktionen.
+- [Geräteknoten](https://docs.attraccess.org/de/flows/device-nodes.md): Die sechs Flow-Knoten für Geräte (Auslöser, lesen, warten, steuern) mit Einstellungen, Ausgängen, genauen Daten, Grenzwerten, Unterbrechungen, Fehlern und Beispielen.
 - [Zähler](https://docs.attraccess.org/de/flows/energy-metering.md): Benannte Zähler pro Ressource für Strom, Wasser oder beliebige Werte, mit Sitzungsgrenzen, kumulativen Zählern und optionaler Abrechnung.
 
 ## Deutsch: Formulare
@@ -243,11 +249,14 @@ The documentation pages are plain Markdown files. English pages live under https
 - [Reader-Sicherheit](https://docs.attraccess.org/de/attractap/reader-security.md): Wie Attractap-Touch-V2-Reader über das Netzwerk gesichert werden, damit sie nur mit deinen Schlüsseln signierte Firmware akzeptieren, samt Schlüssel-Backup und Grenzen des Schutzes.
 - [Reader-Anzeige](https://docs.attraccess.org/de/attractap/reader-ui.md): Wie Plugins Hinweise und Abfragen auf Attractap-Bildschirmen anzeigen, welche Leser das können, sowie Admin-Einstellungen und Alarme.
 
-## Deutsch: MQTT & IoT
-- [Überblick](https://docs.attraccess.org/de/mqtt/overview.md): Stellt MQTT und IoT vor: Nutzen mit Attraccess, Funktionsweise und Integration in Flows.
-- [Server einrichten](https://docs.attraccess.org/de/mqtt/server-setup.md): So verbinden Sie Attraccess mit einem MQTT-Broker und testen die Verbindung, inklusive gängiger Broker und mehrerer Server.
-- [Nachrichten-Explorer](https://docs.attraccess.org/de/mqtt/message-explorer.md): Wie Sie MQTT-Nachrichten live ansehen und Testnachrichten für jeden eingerichteten MQTT-Server senden, wer den Explorer nutzen darf und wo Sie ihn finden.
-- [Beispiele](https://docs.attraccess.org/de/mqtt/examples.md): Praktische MQTT-Beispiele: Maschinensteuerung über Relais, Sensordaten empfangen und MQTT in Flows für Nutzungsereignisse.
+## Deutsch: Geräte
+- [Alle Geräte](https://docs.attraccess.org/de/devices/overview.md): Was ein Gerät in Attraccess ist (Teile, Zustände, Ereignisse, Aktionen, Erreichbarkeit), woher Geräte kommen, die Geräteseite, die Kachel „Geräte“ einer Ressource und die Berechtigungen.
+- [Eigene Geräte](https://docs.attraccess.org/de/devices/self-defined-devices.md): So legen Sie ein eigenes HTTP- oder MQTT-Gerät mit Zuständen, Ereignissen und Aktionen an, testen es und finden Geräte, mit Beispielen für Tasmota, Zigbee2MQTT, ESPHome und HTTP.
+- [Companion-PCs](https://docs.attraccess.org/de/devices/companion.md): PCs mit Windows, macOS und Linux über die Companion-App verbinden und als Geräte in Flows verwenden: sperren und entsperren, Untätigkeit, App im Vordergrund, USB-Geräte und die Grenzen.
+- [MQTT](https://docs.attraccess.org/de/mqtt/overview.md): Stellt MQTT und IoT vor: Nutzen mit Attraccess, Funktionsweise und wie aus Topics Geräte werden, die Flows verwenden.
+- [MQTT-Server einrichten](https://docs.attraccess.org/de/mqtt/server-setup.md): So verbinden Sie Attraccess mit einem MQTT-Broker und testen die Verbindung, inklusive gängiger Broker und mehrerer Server.
+- [MQTT-Nachrichten-Explorer](https://docs.attraccess.org/de/mqtt/message-explorer.md): Wie Sie MQTT-Nachrichten live ansehen und Testnachrichten für jeden eingerichteten MQTT-Server senden, wer den Explorer nutzen darf und wo Sie ihn finden.
+- [MQTT-Beispiele](https://docs.attraccess.org/de/mqtt/examples.md): Praktische MQTT-Beispiele: ein Relais für eine Sitzung schalten, Temperaturwarnung, mehrere Geräte auf einmal und ein Gerät nach seinem Stand fragen.
 - [SCADA-Feed (Sparkplug B)](https://docs.attraccess.org/de/mqtt/sparkplug-b.md): So veröffentlichen Sie den Zustand aller Ressourcen als Sparkplug-B-Edge-Node, richten RabbitMQ und WAGO VC Hub dafür ein und finden alle Metriken.
 
 ## Deutsch: Abrechnung
@@ -259,6 +268,7 @@ The documentation pages are plain Markdown files. English pages live under https
 - [Überblick](https://docs.attraccess.org/de/plugins/overview.md): Stellt das Plugin-System vor, das Attraccess um Frontend-Seiten und Backend-Endpunkte erweitert, mit Verwaltung und SDKs.
 - [Plugins installieren](https://docs.attraccess.org/de/plugins/installing-plugins.md): Plugins über die Weboberfläche hochladen, aktivieren, deaktivieren und entfernen, mit Fehlerbehebung.
 - [Plugins entwickeln](https://docs.attraccess.org/de/plugins/developing-plugins.md): Entwicklerleitfaden für Attraccess-Plugins: SDKs, Frontend- und Backend-Plugins, Abhängigkeiten, Reader-UI und Start-Hooks.
+- [Geräte aus Plugins](https://docs.attraccess.org/de/plugins/plugin-devices.md): Für Plugin-Entwickler: Geräte mit context.devices für Flows und die Geräteseite anbieten, mit Zuständen, Ereignissen, Aktionen, Beobachten, Ergebnissen, Bereitschaft und Tests.
 - [Plugins auf SDK 2.0 umstellen](https://docs.attraccess.org/de/plugins/migrating-to-2.md): Plugins auf Attraccess 2.0 umstellen: kein Datenbankzugriff, Host-Ports statt Host-Entitäten, deklarierte Tabellen mit neutralen Migrationen und Record-Port, Portierungsanleitung und Ablehnungsregeln.
 - [Bluetooth-Transport für Plugins](https://docs.attraccess.org/de/plugins/ble-transport.md): Der BLE-Transportvertrag für Backend-Plugins auf Attractap-Readern: Profile, Service-Daten in Advertisements, Endpunkte, Sitzungen, Beobachtungen, Fehler, Grenzwerte und Tests mit dem Fake.
 - [Plugin-Speicher](https://docs.attraccess.org/de/plugins/plugin-storage.md): Wie ein Plugin eigene Daten ohne Datenbankzugriff hält: Tabellen deklarieren, neutrale Migrationen mitliefern, den Record-Port context.storage nutzen, Transaktionen, Fehler und Test-Fakes.
@@ -289,7 +299,7 @@ The documentation pages are plain Markdown files. English pages live under https
 - [Matter: Standard-Fähigkeitsprofile](https://docs.attraccess.org/de/plugins/matter/profiles.md): Matter-Standard-Fähigkeitsprofile (Schalter, Leuchten, Schlösser, Beschattung, Ventile, Lüfter, Sensoren, Batterie, Energie): Zuordnung, Werte, Alarme und Befehle.
 - [Matter: Türschlösser](https://docs.attraccess.org/de/plugins/matter/door-locks.md): Matter-Türschlösser in Attraccess: Schlosszustand, Türzustand und Alarme, Verriegeln, Entriegeln und Tür öffnen mit Rückfrage, Schlösser mit PIN, Änderungen außerhalb von Attraccess und der Verlauf.
 - [Matter: Batterien und Alarme](https://docs.attraccess.org/de/plugins/matter/batteries.md): Batteriestände von Matter-Geräten, der Tab Batterien, Benachrichtigungen bei schwacher Batterie, erkannte Batterietausche und Alarme von Rauch-, CO- und Wassermeldern.
-- [Matter: Flow-Knoten](https://docs.attraccess.org/de/plugins/matter/flow-node.md): Die sechs Matter-Flow-Knoten: ein Gerät steuern, Flows durch Schlossereignisse, Werte oder den Gerätezustand starten, Werte lesen (etwa Energiezähler für die Abrechnung) und darauf warten.
+- [Matter: Geräte in Flows](https://docs.attraccess.org/de/plugins/matter/flow-node.md): Wie Matter-Geräte in Flows verwendet werden: Teile, Werte, Schlossereignisse und Befehle, Abrechnung nach einem Energiezähler, schlafende Geräte und Schlösser.
 - [Matter: Inbetriebnahme, Teilen und Entfernen](https://docs.attraccess.org/de/plugins/matter/commissioning.md): Ein per IP erreichbares oder per Bluetooth gekoppeltes Matter-Gerät in die Attraccess-Fabric aufnehmen, teilen und entfernen: Codes, Übertragungswege, WLAN-Zugangsdaten, Attestierung, Multi-Admin.
 - [Matter: Backup und Wiederherstellung](https://docs.attraccess.org/de/plugins/matter/backup-restore.md): Matter sichern und wiederherstellen: Die Attraccess-Datenbanksicherung enthält die ganze Fabric; der Host-Geheimschlüssel ist nötig; Folgen einer älteren Sicherung.
 - [Matter: Berechtigungen](https://docs.attraccess.org/de/plugins/matter/permissions.md): Matter- und Thread-Berechtigungsschlüssel mit Standardrollen, welcher Schlüssel für welche Aktion nötig ist, Bestätigungsregel für direkte Befehle, Audit und Upgrade-Hinweise.
@@ -298,7 +308,7 @@ The documentation pages are plain Markdown files. English pages live under https
 - [Überblick](https://docs.attraccess.org/de/plugins/rabbitmq/overview.md): Das Plugin RabbitMQ ergänzt die Detailseite eines MQTT-Servers um Status-, Benutzer-, Verbindungs- und Statistik-Bereiche für RabbitMQ-Broker; Voraussetzungen und Berechtigungen.
 
 ## Deutsch: Shelly
-- [Überblick](https://docs.attraccess.org/de/plugins/shelly/overview.md): Das Plugin Shelly verwaltet Shelly-Geräte: Suche, Bluetooth-Einrichtung, Geräteinfos, Admin-Passwörter, Firmware, MQTT, ein Flow-Knoten zum Schalten und eine Kachel auf der Ressourcenseite.
+- [Überblick](https://docs.attraccess.org/de/plugins/shelly/overview.md): Das Plugin Shelly verwaltet Shelly-Geräte im Netzwerk (Suche, Einrichtung, Passwörter, Firmware, MQTT) und stellt sie Flows bereit: Ausgänge, Lichter, Rollläden, Eingänge und Messwerte.
 
 ## Deutsch: Status Wall
 - [Überblick](https://docs.attraccess.org/de/plugins/status-wall/overview.md): Das Statuswand-Plugin zeigt auf einem großen Bildschirm live und ohne Anmeldung, welche Maschinen frei, in Benutzung oder in Wartung sind.

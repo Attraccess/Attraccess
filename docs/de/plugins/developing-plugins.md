@@ -1490,6 +1490,9 @@ Reservierungs-Plugin läuft deshalb mit einer Instanz (siehe
 
 ### Flow-Knoten
 
+> [!IMPORTANT]
+> Geräte werden **nicht** als Flow-Knoten angeboten. Registrieren Sie sie mit `context.devices` (braucht keine Berechtigung), dann arbeiten die Geräteknoten von Attraccess mit ihnen: siehe [Geräte aus Plugins](plugins/plugin-devices.md). Die hier beschriebenen Knoten sind für alles, was kein Gerät ist. Das Update auf 2.1.0-beta.0 entfernt einmalig die Plugin-Knoten, die in bestehenden Flows gespeichert sind, siehe [Aktualisierung](installation/updating.md#flows-arbeiten-jetzt-mit-geräten).
+
 Ein Backend-Plugin kann dem Flow-Editor Knoten hinzufügen, indem sein Modul `flowNodes` liefert (siehe `PluginFlowNodeDefinition` im SDK). Trigger-Knoten (`isInput: true`) starten Flows, wenn das Plugin `context.flows.trigger(...)` aufruft; dafür ist die Berechtigung `TRIGGER_FLOWS` nötig. Der Aufruf trifft die Trigger-Knoten des Plugins in Ressourcen-Flows **und** in aktivierten [globalen Flows](flows/global-flows.md), mit demselben `matches`-Callback.
 
 #### Flow-Bereiche
@@ -1541,10 +1544,6 @@ Dasselbe gilt für die Knoten, die `context.hostData.flows.findNodes` liefert: `
 | `controlKind: 'notice'`           | `string` mit `readOnly: true`                                 | Hinweisbox mit Titel und Beschreibung; speichert nichts und blockiert das Speichern nie. `noticeStatus: 'info' \| 'warning'` wählt die Farbe |
 
 Geben Sie einem Pflicht-Schieberegler einen `default`: Ohne ihn wird nichts gespeichert, bis jemand den Regler bewegt.
-
-Das Matter-Plugin baut die Felder seines Flow-Nodes so auf: Ein Matter-Gerätetyp ist ein Eintrag im Manifest, und
-sowohl die Bedienelemente der Geräteseite als auch die Felder des Flow-Nodes werden daraus erzeugt (siehe
-[Matter: Profile](plugins/matter/profiles.md#ein-manifest)).
 
 Titel und Beschreibungen lassen sich übersetzen: `translations: { de: { title, description } }` an einer Eigenschaft und `translations: { de: { title } }` an einem `oneOf`-Eintrag. Der Editor nutzt die Sprache der Person und fällt auf `title` und `description` zurück.
 

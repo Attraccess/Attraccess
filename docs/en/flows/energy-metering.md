@@ -1,4 +1,5 @@
 # Meters and consumption billing
+
 <!-- llms-description: Named meters per resource for electricity, water or any value, with cumulative counters, session boundaries and optional billing. -->
 
 Each resource can have several named meters. A meter can count anything: electricity, water, material, heartbeats or other values. Attraccess does not store a unit or convert new readings.
@@ -31,7 +32,7 @@ Archived meters are listed under **Archived meters** in the **Meters** card, vis
 - **total**: a cumulative counter reading. The first reading outside a session establishes a baseline; later increases add to lifetime consumption. Repeating the same total does not count it twice. Decreases are rejected.
 - **increment**: an amount to add. Each new flow execution adds that amount to lifetime consumption and, if a session is running, to its consumption. Replaying the same node within one flow execution is idempotent.
 
-Both modes work from ordinary flows (for example MQTT or button triggers), without a metering request or an active session. Use consistent values and reporting modes for a physical counter; do not send the same consumption as both a total and an increment.
+Both modes work from ordinary flows (for example started by a device or a button), without a metering request or an active session. Use consistent values and reporting modes for a physical counter; do not send the same consumption as both a total and an increment.
 
 Values are non-negative decimals, calculated exactly to nine decimal places. An optional **Observed at** template supplies the source's ISO timestamp. Invalid values, decreasing counters, stale readings and future timestamps are rejected rather than treated as zero.
 
@@ -40,13 +41,38 @@ Values are non-negative decimals, calculated exactly to nine decimal places. An 
 For accurate session attribution and billing, define these branches for each cumulative meter:
 
 ```
-Metering start → read or reset the counter → Metering ready
-Metering collection → read the counter → Report meter
+Metering start → Read device state → Metering ready
+Metering collection → Read device state → Report meter
 ```
 
-For a Matter device with an energy counter, the **Matter read state** node reads the counter: see [Bill a session from an energy counter](plugins/matter/flow-node.md#bill-a-session-from-an-energy-counter).
+See [Bill a session from the counter of a device](#bill-a-session-from-the-counter-of-a-device) for the settings.
 
-Select the same meter in all four nodes. In **Metering ready**, supply the counter's **Baseline value** when using a lifetime counter. Leave it empty only if your start branch resets the physical counter to zero. Reinitializing a baseline after a physical reset preserves the previously recorded lifetime consumption.
+Select the same meter in both metering nodes of each branch. In **Metering ready**, supply the counter's **Baseline value** when using a lifetime counter. Leave it empty only if your start branch resets the physical counter to zero. Reinitializing a baseline after a physical reset preserves the previously recorded lifetime consumption.
+
+### Bill a session from the counter of a device
+
+For every device with a counter: a Shelly or Matter plug, a meter at a WAGO controller, or [your own device](devices/self-defined-devices.md) over HTTP or MQTT.
+
+1. Create a meter, for example "Energy", and set its price per kWh in the billing settings.
+2. **Metering start** → [**Read device state**](flows/device-nodes.md#read-device-state) → **Metering ready**. Read the counter (for example "Energy counter"), not the power. Choose **Read from**: **Device, now** where it is offered. **Baseline value**: `{{device.value}}`.
+3. **Metering collection** → **Read device state** with the same settings → **Report meter**. Mode **total**, **Value**: `{{device.value}}`. Leave **Observed at** empty.
+4. Keep **On failure** at **Fail flow**, and leave the output **Unavailable** unconnected. No reading is then no value, never 0.
+
+What happens when the device cannot be read:
+
+- **At the start**: a session with a price on the meter does not start.
+- **At the end**: the session ends, and the charge for the meter stays **pending**. Attraccess reads only the counter's current value, which no longer belongs to the end of the session. So such a charge can only be waived, even when the device is back. Set **Final attempts** high enough for a short interruption.
+
+Check these points before you bill:
+
+- **The price is per unit of the counter.** Attraccess does not convert: look at the unit behind the value on the Devices page. For a counter in Wh, use `{{divide device.value 1000}}` in both nodes to bill kWh.
+- **The value has to be current.** Values that are only reported (MQTT, WAGO) may be minutes old. Let the device report often, otherwise the beginning or end of a session is billed inexactly, and set **Outdated after** on the state of your own MQTT device, so that an old value is not used. If the device answers a request over MQTT, ask it instead: **Control device** with an action that has [an answer topic](devices/self-defined-devices.md#actions), and for example `{{device.data.payload.StatusSNS.ENERGY.Total}}` as the value.
+- **Never reset a counter that is billed**, neither in the app of the device nor with a flow. Use a counter that keeps its value when the power is cut.
+
+> [!WARNING]
+> **Known limit: a counter that starts over during a session.** If a device loses its counter (restart, power cut, reset), Attraccess notices it only while the new reading is lower than the last one. Then the reading is rejected and the charge stays pending. If the counter has already passed the last reading again when Attraccess reads it, the session is billed **too little**, without a message. Read the counter often (**Interim interval**) and do not use such devices for large amounts. Older Shelly plugs are an example, see [Shelly](plugins/shelly/overview.md#billing-from-the-energy-counter).
+
+### How often is read
 
 **Metering collection** runs at its configured interval, even outside sessions. `0` disables periodic collection. It also obtains a fresh final reading when a session ends. Timeout, final attempts and retry delay control collection failures.
 

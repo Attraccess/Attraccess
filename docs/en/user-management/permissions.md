@@ -27,29 +27,29 @@ These system-managed roles come pre-installed and cannot be deleted:
 
 ## Permission Keys
 
-| Category  | Key                            | Description                                                                      |
-| --------- | ------------------------------ | -------------------------------------------------------------------------------- |
-| resources | `resources.read`               | View resource information                                                        |
-| resources | `resources.create`             | Create new resources                                                             |
-| resources | `resources.update`             | Update existing resources                                                        |
-| resources | `resources.delete`             | Delete resources                                                                 |
-| resources | `resources.access.manage`      | Manage who can access resources (introductions)                                  |
-| resources | `resources.maintenance.manage` | Manage resource maintenance schedules and requests                               |
-| resources | `resources.reports.export`     | Export resource session and operating duration reports                           |
-| users     | `users.read`                   | View user information                                                            |
-| users     | `users.create`                 | Create users                                                                     |
-| users     | `users.update`                 | Update user accounts                                                             |
-| users     | `users.delete`                 | Delete users                                                                     |
-| users     | `users.roles.manage`           | Assign and revoke roles for users                                                |
-| users     | `users.api-tokens.manage`      | Create, view, update and revoke personal API tokens                              |
-| users     | `users.rfid-cards.manage`      | View, enroll, activate, deactivate, and delete RFID cards for any user           |
-| users     | `users.two-factor.reset`       | Recover Two-Factor Sign-In: issue admin recovery codes and approve such requests |
-| system    | `system.settings.manage`       | Change system configuration                                                      |
-| system    | `system.audit.read`            | Read the audit log                                                               |
-| system    | `system.sso.manage`            | Manage SSO provider configuration                                                |
-| system    | `system.plugins.manage`        | Install and configure plugins                                                    |
-| billing   | `billing.read`                 | View billing information                                                         |
-| billing   | `billing.manage`               | Manage billing configuration and transactions                                    |
+| Category  | Key                            | Description                                                                                                   |
+| --------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| resources | `resources.read`               | View resource information                                                                                     |
+| resources | `resources.create`             | Create new resources                                                                                          |
+| resources | `resources.update`             | Update existing resources, edit flows, and define and use every [device](devices/overview.md#who-can-do-what) |
+| resources | `resources.delete`             | Delete resources                                                                                              |
+| resources | `resources.access.manage`      | Manage who can access resources (introductions)                                                               |
+| resources | `resources.maintenance.manage` | Manage resource maintenance schedules and requests                                                            |
+| resources | `resources.reports.export`     | Export resource session and operating duration reports                                                        |
+| users     | `users.read`                   | View user information                                                                                         |
+| users     | `users.create`                 | Create users                                                                                                  |
+| users     | `users.update`                 | Update user accounts                                                                                          |
+| users     | `users.delete`                 | Delete users                                                                                                  |
+| users     | `users.roles.manage`           | Assign and revoke roles for users                                                                             |
+| users     | `users.api-tokens.manage`      | Create, view, update and revoke personal API tokens                                                           |
+| users     | `users.rfid-cards.manage`      | View, enroll, activate, deactivate, and delete RFID cards for any user                                        |
+| users     | `users.two-factor.reset`       | Recover Two-Factor Sign-In: issue admin recovery codes and approve such requests                              |
+| system    | `system.settings.manage`       | Change system configuration                                                                                   |
+| system    | `system.audit.read`            | Read the audit log                                                                                            |
+| system    | `system.sso.manage`            | Manage SSO provider configuration                                                                             |
+| system    | `system.plugins.manage`        | Install and configure plugins                                                                                 |
+| billing   | `billing.read`                 | View billing information                                                                                      |
+| billing   | `billing.manage`               | Manage billing configuration and transactions                                                                 |
 
 ## Plugin Permissions
 

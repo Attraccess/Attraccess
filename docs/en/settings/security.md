@@ -1,4 +1,5 @@
 # Security Settings
+
 <!-- llms-description: Security settings for session cookies and authentication, including SameSite, session configuration, card keys and rate limiting, and the network restriction. -->
 
 Attraccess provides several security-related settings for session cookies and authentication. These settings affect how users stay logged in and how the application handles cross-site requests.
@@ -7,11 +8,11 @@ Attraccess provides several security-related settings for session cookies and au
 
 The **Cookie SameSite** setting controls when the browser sends session cookies along with requests. This is important for security and for SSO compatibility.
 
-| Value | Description |
-|-------|-------------|
+| Value             | Description                                                                                          |
+| ----------------- | ---------------------------------------------------------------------------------------------------- |
 | **lax** (default) | Cookies are sent with same-site requests and top-level navigations. This is the recommended default. |
-| **strict** | Cookies are only sent with same-site requests. More secure, but **breaks SSO login**. |
-| **none** | Cookies are sent with all requests, including cross-site. **Requires HTTPS.** |
+| **strict**        | Cookies are only sent with same-site requests. More secure, but **breaks SSO login**.                |
+| **none**          | Cookies are sent with all requests, including cross-site. **Requires HTTPS.**                        |
 
 > [!WARNING]
 > Setting Cookie SameSite to **strict** will break SSO (OIDC and SAML) login. When a user is redirected back from the identity provider, the browser does not send the session cookie because the redirect is a cross-site navigation. The login will fail.
@@ -21,21 +22,21 @@ The **Cookie SameSite** setting controls when the browser sends session cookies 
 
 ### Recommended Configuration
 
-| Scenario | Recommended SameSite Value |
-|----------|---------------------------|
-| No SSO, HTTP or HTTPS | `lax` (default) |
-| SSO (OIDC/SAML), HTTPS | `lax` (default) |
-| Maximum cookie security, no SSO | `strict` |
-| Cross-site embedding required, HTTPS | `none` |
+| Scenario                             | Recommended SameSite Value |
+| ------------------------------------ | -------------------------- |
+| No SSO, HTTP or HTTPS                | `lax` (default)            |
+| SSO (OIDC/SAML), HTTPS               | `lax` (default)            |
+| Maximum cookie security, no SSO      | `strict`                   |
+| Cross-site embedding required, HTTPS | `none`                     |
 
 ## Session Configuration
 
 Session security is controlled via environment variables:
 
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `AUTH_SESSION_SECRET` | -- | **Required.** Secret key for encrypting session data. Must be a secure, random value. |
-| `SESSION_COOKIE_MAX_AGE` | `604800000` | Maximum session duration in milliseconds (default: 7 days). |
+| Variable                 | Default     | Description                                                                           |
+| ------------------------ | ----------- | ------------------------------------------------------------------------------------- |
+| `AUTH_SESSION_SECRET`    | --          | **Required.** Secret key for encrypting session data. Must be a secure, random value. |
+| `SESSION_COOKIE_MAX_AGE` | `604800000` | Maximum session duration in milliseconds (default: 7 days).                           |
 
 > [!WARNING]
 > The `AUTH_SESSION_SECRET` must be a long, random string. A weak or predictable value compromises session security. Generate it with a tool like `openssl rand -hex 32`.
@@ -78,11 +79,12 @@ Changing the secret makes the stored card keys and reader pairing keys unreadabl
    ```
 
    The command uses the database of `DATABASE_URL`, like the API. Add `--db <url>` to name another PostgreSQL database. Stop the API first and take a database backup (`pg_dump -Fc`).
+
 4. Run the same command without `--dry-run`. All keys are converted in one transaction; if one cannot be read with the old secret nothing is changed. The output lists how many card keys and reader pairing keys were converted.
 5. Set `AUTH_SESSION_SECRET` to the new value (for example in your `.env` file), clear the shell variables with `unset OLD_AUTH_SESSION_SECRET NEW_AUTH_SESSION_SECRET`, and start the API (`docker compose up -d`). Paired readers reconnect without being paired again.
 
 > [!WARNING]
-> The command converts card keys and reader pairing keys only. `AUTH_SESSION_SECRET` protects everything Attraccess stores encrypted: also the license key, SSO provider secrets, two-factor secrets, MQTT and payment credentials. After you change it these values cannot be read any more. The API may then refuse to start because the license key is unreadable, and they have to be entered again. Only rotate the secret when you must, for example after it leaked.
+> The command converts card keys and reader pairing keys only. `AUTH_SESSION_SECRET` protects everything Attraccess stores encrypted: also the license key, SSO provider secrets, two-factor secrets, MQTT and payment credentials, the login data of [self-defined devices](devices/self-defined-devices.md#what-is-kept-secret). After you change it these values cannot be read any more. The API may then refuse to start because the license key is unreadable, and they have to be entered again. Only rotate the secret when you must, for example after it leaked.
 
 ## Best Practices
 
@@ -95,13 +97,13 @@ Changing the secret makes the stored card keys and reader pairing keys unreadabl
 
 Failed authentication attempts on login, registration, password reset, verification email resend, changing the email address of an unverified account, SSO account linking, and SSO provisioning endpoints are throttled per IP. Repeated login failures, wrong SSO account-link passwords and wrong passwords when changing an unverified email address additionally lock the affected account. Settings are admin-tunable from **Settings -> Auth rate limiting**.
 
-| Setting | Default | Description |
-|---------|---------|-------------|
-| `maxAttempts` | `5` | Failed attempts allowed inside the window before throttle / lockout kicks in. |
-| `windowSeconds` | `900` | Sliding window for counting failures. |
-| `lockoutDurationSeconds` | `900` | Base lockout duration. |
-| `exponentialBackoff` | `false` | When `true`, lockouts grow by `backoffMultiplier` on each repeat. |
-| `backoffMultiplier` | `2` | Multiplier applied to lockout duration on each repeat lockout. |
+| Setting                  | Default | Description                                                                   |
+| ------------------------ | ------- | ----------------------------------------------------------------------------- |
+| `maxAttempts`            | `5`     | Failed attempts allowed inside the window before throttle / lockout kicks in. |
+| `windowSeconds`          | `900`   | Sliding window for counting failures.                                         |
+| `lockoutDurationSeconds` | `900`   | Base lockout duration.                                                        |
+| `exponentialBackoff`     | `false` | When `true`, lockouts grow by `backoffMultiplier` on each repeat.             |
+| `backoffMultiplier`      | `2`     | Multiplier applied to lockout duration on each repeat lockout.                |
 
 Rate limit triggers:
 
@@ -122,12 +124,12 @@ Per-IP throttling only works if Attraccess sees the **real client IP**. When it 
 
 Set the `TRUST_PROXY` environment variable to the number of trusted proxy hops between the client and Attraccess. The client IP is then taken from the `X-Forwarded-For` header added by your proxy:
 
-| Deployment | `TRUST_PROXY` |
-|------------|---------------|
-| No reverse proxy (direct) | unset (default) |
-| Single reverse proxy (nginx/Traefik/Caddy) | `1` |
-| CDN in front of a reverse proxy | `2` |
-| Specific trusted proxies only | comma-separated IPs/CIDRs, e.g. `10.0.0.0/8, 172.16.0.0/12`, or `uniquelocal` |
+| Deployment                                 | `TRUST_PROXY`                                                                 |
+| ------------------------------------------ | ----------------------------------------------------------------------------- |
+| No reverse proxy (direct)                  | unset (default)                                                               |
+| Single reverse proxy (nginx/Traefik/Caddy) | `1`                                                                           |
+| CDN in front of a reverse proxy            | `2`                                                                           |
+| Specific trusted proxies only              | comma-separated IPs/CIDRs, e.g. `10.0.0.0/8, 172.16.0.0/12`, or `uniquelocal` |
 
 > [!WARNING]
 > Trust only as many hops as actually exist in your deployment. If `TRUST_PROXY` trusts more hops than your real proxy chain, clients can forge `X-Forwarded-For` to rotate their apparent IP and evade rate limiting entirely. When unset, Attraccess trusts no forwarding headers (safe default). Changes take effect after a restart.
@@ -140,34 +142,34 @@ The **network restriction** allows selected resource actions only from your loca
 
 When it is on, Attraccess decides for every HTTP request whether the caller comes from an **allowed network**. For callers outside it, the actions below are refused with HTTP `403` and the error code `NETWORK_RESTRICTED`, unless one of the caller's roles allows the action from outside. This applies to browser sessions, API tokens and MCP tool calls alike.
 
-| Action | What it covers |
-|--------|----------------|
-| Start session | Start a usage session, or [change the project of a running one](resources/usage-tracking.md#changing-the-project-of-a-running-session) (web and API) |
-| Take over session | Start a session with takeover |
-| End session | End a session (your own or another user's) |
-| Open door / Unlock door / Unlatch door / Lock door | The door controls of a resource |
-| Request supervision | Request a supervised start |
-| Approve supervision | Approve a supervised start request (rejecting is never restricted) |
+| Action                                             | What it covers                                                                                                                                       |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Start session                                      | Start a usage session, or [change the project of a running one](resources/usage-tracking.md#changing-the-project-of-a-running-session) (web and API) |
+| Take over session                                  | Start a session with takeover                                                                                                                        |
+| End session                                        | End a session (your own or another user's)                                                                                                           |
+| Open door / Unlock door / Unlatch door / Lock door | The door controls of a resource                                                                                                                      |
+| Request supervision                                | Request a supervised start                                                                                                                           |
+| Approve supervision                                | Approve a supervised start request (rejecting is never restricted)                                                                                   |
 
 A supervised request that takes over another user's session needs both **Request supervision** and **Take over session**. On an access-only door, an unlock sent through the API opens the door, so it needs **Open door**.
 
 ### Settings
 
-| Setting | Description |
-|---------|-------------|
-| **Restrict actions to the local network** | Off by default. While it is off, nothing changes. |
-| **Allowed networks** | One removable tag per IP address or CIDR range, IPv4 and IPv6, for example `10.0.0.0/8`, `192.168.0.0/16`, `fc00::/7`. Type an entry and press **Add** (or Enter). Several entries separated by commas, semicolons or spaces can be pasted at once. An invalid value is named next to the field and nothing from that input is added; an entry already in the list, in any spelling (`10.0.0.1/8` is `10.0.0.0/8`), is skipped. The list holds at most 200 entries, and the server also rejects and names an invalid entry on save. Text still in the field when you leave it is added, or named if it is not valid. Below the list, quick-add buttons offer the /24 (IPv4) or /64 (IPv6) network of your own connection and your address, the networks of the server's own interfaces, the private ranges (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `fc00::/7`) and loopback and link-local; a suggestion the list already holds, or that lies within a broader entry, is hidden. Check a suggested network before you add it: a public subnet of the server, or the network of a reverse proxy, makes every caller in it count as local. Switching the restriction on with an empty list fills in the private ranges plus loopback and link-local (`127.0.0.0/8`, `::1/128`, `169.254.0.0/16`, `fe80::/10`); you can remove them before saving. The list must not be empty while the restriction is on. IPv4-mapped IPv6 addresses (`::ffff:10.0.0.5`) are matched as IPv4. |
-| **Address source** | Where the caller's address comes from, see below. |
-| **Allowed from outside, per role** | A table with one row per role and one column per action. A checked box lets the members of that role do the action from outside the allowed network. A user may do an action if **any** of their roles allows it. New roles allow nothing from outside, and administrators are **not** exempt: tick their row as well if they should keep access. The table stays editable while the restriction is off. |
+| Setting                                   | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Restrict actions to the local network** | Off by default. While it is off, nothing changes.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| **Allowed networks**                      | One removable tag per IP address or CIDR range, IPv4 and IPv6, for example `10.0.0.0/8`, `192.168.0.0/16`, `fc00::/7`. Type an entry and press **Add** (or Enter). Several entries separated by commas, semicolons or spaces can be pasted at once. An invalid value is named next to the field and nothing from that input is added; an entry already in the list, in any spelling (`10.0.0.1/8` is `10.0.0.0/8`), is skipped. The list holds at most 200 entries, and the server also rejects and names an invalid entry on save. Text still in the field when you leave it is added, or named if it is not valid. Below the list, quick-add buttons offer the /24 (IPv4) or /64 (IPv6) network of your own connection and your address, the networks of the server's own interfaces, the private ranges (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `fc00::/7`) and loopback and link-local; a suggestion the list already holds, or that lies within a broader entry, is hidden. Check a suggested network before you add it: a public subnet of the server, or the network of a reverse proxy, makes every caller in it count as local. Switching the restriction on with an empty list fills in the private ranges plus loopback and link-local (`127.0.0.0/8`, `::1/128`, `169.254.0.0/16`, `fe80::/10`); you can remove them before saving. The list must not be empty while the restriction is on. IPv4-mapped IPv6 addresses (`::ffff:10.0.0.5`) are matched as IPv4. |
+| **Address source**                        | Where the caller's address comes from, see below.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| **Allowed from outside, per role**        | A table with one row per role and one column per action. A checked box lets the members of that role do the action from outside the allowed network. A user may do an action if **any** of their roles allows it. New roles allow nothing from outside, and administrators are **not** exempt: tick their row as well if they should keep access. The table stays editable while the restriction is off.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 
 The card shows the address Attraccess detects for you and whether it is inside the allowed networks with the saved settings. Check it before you switch the restriction on. Like the other security settings, the card is saved and discarded through the shared bar at the bottom of the page.
 
 ### Address source
 
-| Source | Behaviour |
-|--------|-----------|
+| Source                       | Behaviour                                                                                                                                                                                                                                                                                                                                                                         |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Client address** (default) | The address Attraccess resolves for the request. Behind a reverse proxy set `TRUST_PROXY` (see [Reverse proxies and the real client IP](#reverse-proxies-and-the-real-client-ip)); without it, every request looks like it comes from the proxy, which is usually a private address, so everyone would count as local. `X-Forwarded-For` is ignored while `TRUST_PROXY` is unset. |
-| **Request header** | The address is read from a header, by default `X-Real-Ip`, which Traefik sets. If the header holds a comma-separated list, the **last** entry counts, the one your nearest proxy wrote. If the header is missing, empty or not an IP address, the caller counts as **outside**. |
+| **Request header**           | The address is read from a header, by default `X-Real-Ip`, which Traefik sets. If the header holds a comma-separated list, the **last** entry counts, the one your nearest proxy wrote. If the header is missing, empty or not an IP address, the caller counts as **outside**.                                                                                                   |
 
 > [!WARNING]
 > **Header mode is only safe if Attraccess can be reached only through the proxy that overwrites the header.** If a client can reach Attraccess directly, or the proxy passes a header it received from the client on unchanged, the client can send `X-Real-Ip: 192.168.1.10` and appear to be local. Use **Client address** with `TRUST_PROXY` unless you control the network path.
@@ -176,10 +178,10 @@ The card shows the address Attraccess detects for you and whether it is inside t
 
 Either let Attraccess read the client address from the proxy, or read the header Traefik sets:
 
-| Setup | Attraccess |
-|-------|------------|
-| Client address (recommended) | Set `TRUST_PROXY=1` for the Attraccess container and choose **Client address**. |
-| Request header | Choose **Request header** with the header name `X-Real-Ip`, and make sure nothing but Traefik can reach the Attraccess port. |
+| Setup                        | Attraccess                                                                                                                   |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Client address (recommended) | Set `TRUST_PROXY=1` for the Attraccess container and choose **Client address**.                                              |
+| Request header               | Choose **Request header** with the header name `X-Real-Ip`, and make sure nothing but Traefik can reach the Attraccess port. |
 
 Add your LAN and VPN ranges to **Allowed networks**, for example `192.168.0.0/16`, and then switch the restriction on. Behind Traefik on the same Docker host the proxy itself connects from a private address; that is why the address source matters.
 
@@ -244,16 +246,16 @@ auth.failed type=login outcome=invalid_credentials ip=1.2.3.4 user_id=42 usernam
 auth.success type=login outcome=success ip=1.2.3.4 user_id=42 username=alice ts=2026-05-15T12:35:01.000Z
 ```
 
-| Field | Description |
-|-------|-------------|
-| `prefix` | `auth.success` for successes, `auth.failed` otherwise. |
-| `type` | One of `login`, `register`, `password_reset_request`, `verification_email_resend`, `unverified_email_change`, `password_reset_complete`, `sso_link_account`, `sso_provisioning`. |
-| `outcome` | `success`, `invalid_credentials`, `account_locked`, `rate_limited`, `two_factor_required`, `two_factor_invalid`, `email_not_verified`, `account_disabled`, `invalid_token`, `invalid_input`, `unknown_user`. |
-| `ip` | Client IP. Falls back to `unknown` when not resolvable. |
-| `user_id` | Numeric user id when known, `-` otherwise. |
-| `username` | Username when known, `-` otherwise. Whitespace and quotes are replaced with `_`. |
-| `ts` | ISO 8601 UTC timestamp. |
-| `reason` | Optional short reason tag. Omitted when not set. |
+| Field      | Description                                                                                                                                                                                                  |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `prefix`   | `auth.success` for successes, `auth.failed` otherwise.                                                                                                                                                       |
+| `type`     | One of `login`, `register`, `password_reset_request`, `verification_email_resend`, `unverified_email_change`, `password_reset_complete`, `sso_link_account`, `sso_provisioning`.                             |
+| `outcome`  | `success`, `invalid_credentials`, `account_locked`, `rate_limited`, `two_factor_required`, `two_factor_invalid`, `email_not_verified`, `account_disabled`, `invalid_token`, `invalid_input`, `unknown_user`. |
+| `ip`       | Client IP. Falls back to `unknown` when not resolvable.                                                                                                                                                      |
+| `user_id`  | Numeric user id when known, `-` otherwise.                                                                                                                                                                   |
+| `username` | Username when known, `-` otherwise. Whitespace and quotes are replaced with `_`.                                                                                                                             |
+| `ts`       | ISO 8601 UTC timestamp.                                                                                                                                                                                      |
+| `reason`   | Optional short reason tag. Omitted when not set.                                                                                                                                                             |
 
 > Passwords, tokens, and other secrets are never logged.
 

@@ -5,7 +5,7 @@
 > [!NOTE]
 > Only available when the **Matter** plugin is installed. See [Installing Plugins](plugins/installing-plugins.md).
 
-> **What exists.** A versioned contract, a standalone sidecar, and a plugin that connects to it securely, keeps the Matter fabric in the Attraccess database, commissions devices, shows them [live](plugins/matter/data-model.md), writes their history to the audit log and sends [direct commands](plugins/matter/data-model.md#direct-commands). [Flow nodes](plugins/matter/flow-node.md) control devices, start flows from them, read their values and wait for them. Thread and firmware updates follow later (see [What comes later](#what-comes-later)). Matter On/Off is not a machine-safety control.
+> **What exists.** A versioned contract, a standalone sidecar, and a plugin that connects to it securely, keeps the Matter fabric in the Attraccess database, commissions devices, shows them [live](plugins/matter/data-model.md), writes their history to the audit log and sends [direct commands](plugins/matter/data-model.md#direct-commands). [Flows](plugins/matter/flow-node.md) use the devices: they start from them, read their values, wait for them and control them. Thread and firmware updates follow later (see [What comes later](#what-comes-later)). Matter On/Off is not a machine-safety control.
 
 ## Plugin plus sidecar
 
@@ -45,7 +45,7 @@ Because the sidecar is a separate process, a sidecar crash, restart or version p
 - Commands are held in memory only. Every outcome goes to the audit log. A command is never retried automatically.
 - Audit entries are snapshots that can be read on their own. The [history](plugins/matter/data-model.md#actuation-history) is read from the audit log only, also for devices that have left.
 
-**Flows.** Matter devices are not linked to resources. The settings of the [Matter flow nodes](plugins/matter/flow-node.md) are the only link: a node refers to a device by its Matter node ID and to a part by its endpoint number, also for a bridged device, and never moves to another one by itself. What a trigger node last judged and which waits are running is held in memory only. The devices that flows name are watched through the sidecar's event stream; a report never causes a read.
+**Flows.** Matter devices are not linked to resources. The plugin offers them to Attraccess as [devices](plugins/plugin-devices.md), and the settings of the [device nodes](plugins/matter/flow-node.md) are the only link: a node refers to a device by its Matter node ID and to a part by its endpoint number, also for a bridged device, and never moves to another one by itself. What a trigger node last judged and which waits are running is held in memory only. The devices that flows name are watched through the sidecar's event stream; a report never causes a read.
 
 **Stored nowhere, on purpose:**
 
@@ -86,9 +86,9 @@ A matching wire version is not enough. Attraccess, the Matter plugin and the sid
 | Component      | Supported                                                        |
 | -------------- | ---------------------------------------------------------------- |
 | Wire version   | `1`                                                              |
-| Attraccess     | `^2.0.0-beta.2` (prereleases of a matching version are accepted) |
-| Matter plugin  | `0.5.3`, with or without a prerelease or build suffix            |
-| Matter sidecar | `0.5.3`, with or without a prerelease or build suffix            |
+| Attraccess     | `^2.1.0-beta.0` (prereleases of a matching version are accepted) |
+| Matter plugin  | `0.5.4`, with or without a prerelease or build suffix            |
+| Matter sidecar | `0.5.4`, with or without a prerelease or build suffix            |
 | matter.js      | exactly `0.18.0` (plugin and sidecar share one release)          |
 
 The plugin's `attraccess.host` (`package.json`) and `attraccessVersion.min` (`plugin.json`) are derived from the same table, and a test checks that they match. Plugin and sidecar versions match on `major.minor.patch`, because publishing changes the suffix (see the [operator guide](plugins/matter/operator.md#an-incompatible-combination)). Every new `major.minor.patch` of the plugin or sidecar needs a table update; otherwise the sidecar rejects it. An incompatible change therefore needs at least a new patch number, never only a new suffix. The Attraccess range is deliberately a range, so a new Attraccess 2.x release does not by itself require a sidecar release.

@@ -39,7 +39,7 @@ keinen Alarm aus und wird gelb angezeigt.
 
 Auf der Geräteseite fragen **Entriegeln** und **Tür öffnen** bei jedem Druck in einem Dialog nach („Diese Tür
 entriegeln?“, „Diese Tür öffnen?“), auch wenn die Bedienung schon entsperrt ist. In der API brauchen sie
-`confirm: true`. Ein Flow hat keinen Bestätigungsschritt (siehe [Matter: Flow-Knoten](plugins/matter/flow-node.md)).
+`confirm: true`. Ein Flow hat keinen Bestätigungsschritt (siehe [Matter: Geräte in Flows](plugins/matter/flow-node.md)).
 
 - **Tür öffnen** braucht ein Schloss mit dem Feature zum Ziehen der Falle (Unbolting). Ohne es zeigt die Seite
   **Dieses Schloss kann die Tür nicht öffnen.**

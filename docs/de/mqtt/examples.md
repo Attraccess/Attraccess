@@ -1,134 +1,121 @@
 # MQTT-Beispiele
-<!-- llms-description: Praktische MQTT-Beispiele: Maschinensteuerung über Relais, Sensordaten empfangen und MQTT in Flows für Nutzungsereignisse. -->
 
-Diese Seite zeigt praktische Beispiele, wie Sie MQTT mit Attraccess verwenden können, um Maschinen zu steuern, Sensordaten zu empfangen und Geräte in Produktions- und Laborumgebungen zu automatisieren.
+<!-- llms-description: Praktische MQTT-Beispiele: ein Relais für eine Sitzung schalten, Temperaturwarnung, mehrere Geräte auf einmal und ein Gerät nach seinem Stand fragen. -->
+
+Praktische Beispiele, wie Sie mit MQTT und Attraccess Maschinen steuern, Sensordaten empfangen und Geräte automatisieren.
 
 > [!NOTE]
-> Alle Beispiele setzen voraus, dass Sie bereits [einen MQTT-Broker verbunden](mqtt/server-setup.md) haben und mit den Grundlagen von [Flows](flows/overview.md) vertraut sind.
+> Alle Beispiele setzen voraus, dass Sie [einen MQTT-Broker verbunden](mqtt/server-setup.md) haben und die Grundlagen von [Flows](flows/overview.md) kennen. Der Weg ist immer derselbe: Sie beschreiben das Gerät einmal als [eigenes Gerät](devices/self-defined-devices.md) und verwenden es dann in Flows mit den [Geräteknoten](flows/device-nodes.md).
 
-## Beispiel 1: Maschinensteuerung ueber MQTT-Relais
+Wie die Nachrichten aussehen, hängt von Ihrem Gerät ab. Sehen Sie sie sich zuerst im [Nachrichten-Explorer](mqtt/message-explorer.md) an.
 
-**Ziel:** Eine Maschine automatisch einschalten, wenn ein Benutzer die Nutzung startet, und ausschalten, wenn er aufhoert.
+## Beispiel 1: Maschinensteuerung über ein MQTT-Relais
 
-### Was Sie benoetigen
+**Ziel:** Eine Maschine einschalten, wenn jemand die Nutzung startet, und ausschalten, wenn sie endet.
 
-- Ein intelligentes Relais oder eine schaltbare Steckdose, die mit Ihrem MQTT-Broker verbunden ist
-- Das Relais lauscht auf ein Topic wie `werkstatt/laser/strom`
+**Sie benötigen** ein Relais oder eine Steckdose, die mit Ihrem MQTT-Broker verbunden ist und auf ein Topic wie `werkstatt/laser/strom` hört.
 
-### Flow-Einrichtung
+### Das Gerät
 
-Erstellen Sie einen Flow auf der Lasercutter-Ressource mit zwei Pfaden:
+Legen Sie ein Gerät „Strom Laser“ mit Ihrem MQTT-Server als Verbindung und zwei Aktionen an:
 
-**Einschalten:**
+| Aktion          | Topic                   | Nachricht |
+| --------------- | ----------------------- | --------- |
+| **Einschalten** | `werkstatt/laser/strom` | `ON`      |
+| **Ausschalten** | `werkstatt/laser/strom` | `OFF`     |
 
-1. Fuegen Sie einen **Eingabe**-Knoten hinzu: **Nutzung gestartet**
-2. Verbinden Sie ihn mit einem **Ausgabe**-Knoten: **MQTT-Nachricht senden (MQTT Publish)**
-3. Konfigurieren Sie den MQTT-Knoten:
+Meldet das Relais zurück, was es getan hat, tragen Sie dieses Topic unter **Das Gerät antwortet auf einem Topic** ein. Ohne es weiß Attraccess nur, dass die Nachricht gesendet wurde, nicht, dass das Relais geschaltet hat.
 
-| Einstellung | Wert |
-|-------------|------|
-| **Server** | Ihr MQTT-Broker |
-| **Topic** | `werkstatt/laser/strom` |
-| **Payload** | `ON` |
+Legen Sie auch den Zustand „Eingeschaltet“ an, wenn das Relais ihn auf einem Topic meldet, etwa `werkstatt/laser/zustand`. Flows und die Geräteseite können ihn dann nutzen.
 
-**Ausschalten:**
+### Der Flow
 
-1. Fuegen Sie einen **Eingabe**-Knoten hinzu: **Nutzung beendet**
-2. Verbinden Sie ihn mit einem **Ausgabe**-Knoten: **MQTT-Nachricht senden (MQTT Publish)**
-3. Konfigurieren Sie den MQTT-Knoten:
+Erstellen Sie einen Flow in den Einstellungen des Lasercutters:
 
-| Einstellung | Wert |
-|-------------|------|
-| **Server** | Ihr MQTT-Broker |
-| **Topic** | `werkstatt/laser/strom` |
-| **Payload** | `OFF` |
+1. **Nutzung gestartet** → **Gerät steuern**: „Strom Laser“, **Einschalten**.
+2. **Nutzung beendet** → **Gerät steuern**: „Strom Laser“, **Ausschalten**.
+
+An einer Maschine für mehrere Personen gleichzeitig ergänzen Sie ein [Wenn auf `activeSessions`](flows/payloads-variables-templates.md#aktive-sitzungen-auf-gemeinsam-genutzten-maschinen). Sonst wird die Maschine ausgeschaltet, während andere noch arbeiten.
 
 <!-- TODO: Screenshot des Stromsteuerungs-Flows im Editor -->
 
 > [!TIP]
-> Viele intelligente Relais (Shelly, Sonoff, Tasmota) unterstuetzen MQTT direkt. Pruefen Sie die Dokumentation Ihres Geraets fuer das korrekte Topic- und Payload-Format.
+> Bei vielen Relais (Tasmota, Zigbee2MQTT, ESPHome) müssen Sie nichts eintippen: [Geräte suchen](devices/self-defined-devices.md#geräte-suchen) liest ihre Topics vom Broker. Shelly-Geräte haben [ein eigenes Plugin](plugins/shelly/overview.md).
 
----
+## Beispiel 2: Temperaturwarnung
 
-## Beispiel 2: Sensordaten von einer Maschine empfangen
+**Ziel:** Eine Nachricht bekommen, wenn ein 3D-Drucker zu heiß wird.
 
-**Ziel:** Temperaturdaten eines 3D-Druckers ueberwachen und in Attraccess anzeigen.
+**Sie benötigen** einen Sensor, der an ein Topic wie `werkstatt/3ddrucker/temperatur` sendet. Übliche Nachrichten sind eine einfache Zahl (`42.5`) oder JSON (`{"value": 42.5}`).
 
-### Was Sie benoetigen
+### Das Gerät
 
-- Einen Temperatursensor, der mit Ihrem MQTT-Broker verbunden ist
-- Der Sensor veroeffentlicht Daten auf einem Topic wie `werkstatt/3ddrucker/temperatur`
+Legen Sie ein Gerät „3D-Drucker“ mit dem Zustand „Temperatur“ an:
 
-### Flow-Einrichtung
+| Feld                  | Wert                                                            |
+| --------------------- | --------------------------------------------------------------- |
+| **Topic**             | `werkstatt/3ddrucker/temperatur`                                |
+| **Wo der Wert steht** | `value` bei der JSON-Nachricht, leer bei der einfachen Zahl     |
+| **Art des Werts**     | **Zahl**                                                        |
+| **Einheit**           | `°C`                                                            |
+| **Veraltet nach**     | Etwas länger als die Zeit zwischen zwei Nachrichten des Sensors |
 
-1. Fuegen Sie einen **Eingabe**-Knoten hinzu: **MQTT-Nachricht empfangen (MQTT Subscribe)**
-2. Konfigurieren Sie den MQTT-Knoten:
+### Der Flow
 
-| Einstellung | Wert |
-|-------------|------|
-| **Server** | Ihr MQTT-Broker |
-| **Topic** | `werkstatt/3ddrucker/temperatur` |
+1. **Gerätezustand geändert**: „3D-Drucker“, „Temperatur“, **Steigt über Grenze**, Grenze `250`, Hysterese `10`. Der Flow startet einmal, wenn die Temperatur über 250 °C steigt, und erst wieder, nachdem sie bei 240 °C oder weniger lag.
+2. **Gerät steuern** mit Ihrem Benachrichtigungsdienst, einem [Gerät mit Web-Schnittstelle](devices/self-defined-devices.md#ein-gerät-mit-web-schnittstelle), und dem Text `{{device.deviceName}}: {{device.value}} {{device.unit}}`.
 
-3. Verbinden Sie ihn mit einem **Verarbeitungs**-Knoten (z.B. **Wenn**-Bedingung), um zu pruefen, ob die Temperatur einen Schwellenwert ueberschreitet
-4. Verbinden Sie die Bedingung mit einem **Ausgabe**-Knoten (z.B. **HTTP-Anfrage**, um eine Benachrichtigung zu senden)
+Ein stummer Sensor ist kein kühler Drucker: Ergänzen Sie einen zweiten Flow mit **Geräteerreichbarkeit geändert**, der meldet, wenn das Gerät **Nicht erreichbar** oder **Zu lange nicht gemeldet** ist.
 
-### Beispiel: Temperaturwarnung
+> [!WARNING]
+> Das ist eine Benachrichtigung und kein Brandschutz.
 
-| Knoten | Konfiguration |
-|--------|--------------|
-| **MQTT-Nachricht empfangen (MQTT Subscribe)** | Topic: `werkstatt/3ddrucker/temperatur` |
-| **Wenn-Bedingung** | `payload.value > 250` |
-| **HTTP-Anfrage** | Warnung an Ihren Benachrichtigungsdienst senden |
+<!-- TODO: Screenshot des Sensorüberwachungs-Flows -->
 
-<!-- TODO: Screenshot des Sensorueberwachungs-Flows -->
+## Beispiel 3: Mehrere Geräte beim Start einer Sitzung
 
-> [!NOTE]
-> Das genaue Payload-Format haengt von Ihrem Sensor ab. Gaengige Formate sind einfache Zahlen (`42.5`) oder JSON (`{"value": 42.5, "unit": "celsius"}`).
+**Ziel:** Beim Start einer Sitzung die Maschine, die Absaugung und das Licht einschalten.
 
----
+Legen Sie für jedes ein Gerät mit Aktionen wie in Beispiel 1 an. Verbinden Sie dann **Nutzung gestartet** mit drei Knoten **Gerät steuern**. Sie laufen gleichzeitig.
 
-## Beispiel 3: MQTT in Flows fuer Ressourcen-Nutzungsereignisse
+| Gerät           | Topic                       | Nachricht |
+| --------------- | --------------------------- | --------- |
+| **Lasercutter** | `werkstatt/laser/strom`     | `ON`      |
+| **Absaugung**   | `werkstatt/absaugung/strom` | `ON`      |
+| **Raumlicht**   | `werkstatt/licht/zone3`     | `ON`      |
 
-**Ziel:** MQTT-Nachrichten an mehrere Geraete senden, wenn eine Ressourcen-Nutzungssitzung startet oder endet -- zum Beispiel eine Maschine einschalten, die Absaugung aktivieren und die Raumbeleuchtung einschalten.
+Lassen Sie **Bei Fehler** bei der Maschine auf **Flow abbrechen**, damit keine Sitzung ohne Strom startet. Beim Licht genügt **Protokollieren und weiter**.
 
-### Was Sie benoetigen
-
-- Mehrere MQTT-faehige Geraete, die mit Ihrem Broker verbunden sind
-- Jedes Geraet lauscht auf sein eigenes Topic
-
-### Flow-Einrichtung
-
-1. Fuegen Sie einen **Eingabe**-Knoten hinzu: **Nutzung gestartet**
-2. Verbinden Sie ihn mit mehreren **Ausgabe**-Knoten (MQTT Publish), einen fuer jedes Geraet:
-
-| Geraet | Topic | Payload |
-|--------|-------|---------|
-| Lasercutter | `werkstatt/laser/strom` | `ON` |
-| Absaugung | `werkstatt/absaugung/strom` | `ON` |
-| Raumlicht | `werkstatt/licht/zone3` | `ON` |
-
-3. Wiederholen Sie dies mit einem **Nutzung beendet**-Eingabeknoten, der mit denselben Topics mit `OFF`-Payloads verbunden ist
-
-<!-- TODO: Screenshot des Multi-Geraete-Flows -->
+Machen Sie dasselbe mit **Nutzung beendet** und der Aktion **Ausschalten**.
 
 > [!TIP]
-> Sie koennen einen **Warten**-Knoten zwischen dem Maschinen-Einschalten und der Absaugung einfuegen, um der Maschine Zeit zum Hochfahren zu geben, bevor die Absaugung aktiviert wird.
+> Soll die Absaugung später anlaufen, setzen Sie einen Knoten [**Warten**](flows/node-types.md#warten) davor. Der Start der Sitzung wartet dann mit; halten Sie die Zeit kurz.
 
-## MQTT mit anderen Knoten kombinieren
+## Beispiel 4: Ein Gerät fragen und die Antwort verwenden
 
-MQTT-Knoten koennen frei mit anderen Flow-Knoten fuer fortgeschrittenere Szenarien kombiniert werden:
+**Ziel:** Den Energiezähler einer Tasmota-Steckdose genau dann lesen, wenn eine Sitzung startet und endet.
 
-- **Warten** -- Eine Verzoegerung vor dem Senden einer MQTT-Nachricht hinzufuegen
-- **Wenn-Bedingung** -- Eine Nachricht nur senden, wenn bestimmte Bedingungen erfuellt sind
-- **Payload setzen** -- Daten vor dem Veroeffentlichen ueber MQTT transformieren
-- **HTTP-Anfrage** -- MQTT mit Webservice-Aufrufen kombinieren
+Tasmota meldet den Zähler nur alle paar Minuten, antwortet aber sofort auf eine Frage. Geben Sie dem Gerät „Steckdose Laser“ eine Aktion:
 
-Siehe [Knotentypen](flows/node-types.md) fuer eine vollstaendige Liste der verfuegbaren Knoten.
+| Feld                                    | Wert                      |
+| --------------------------------------- | ------------------------- |
+| **Name**                                | „Nach dem Zähler fragen“  |
+| **Topic**                               | `shop/plug/cmnd/Status`   |
+| **Nachricht**                           | `10`                      |
+| **Das Gerät antwortet auf einem Topic** | `shop/plug/stat/STATUS10` |
+
+Rechnen Sie damit ab wie unter [Eine Sitzung nach dem Zähler eines Geräts abrechnen](flows/energy-metering.md#eine-sitzung-nach-dem-zähler-eines-geräts-abrechnen) beschrieben, mit **Gerät steuern** anstelle von **Gerätezustand lesen** und `{{device.data.payload.StatusSNS.ENERGY.Total}}` als Wert in **Messung bereit** und **Zähler melden**.
+
+## Beispiel 5: Auf jede Nachricht reagieren
+
+**Ziel:** Bei jedem gescannten Code oder jedem fertigen Teil etwas tun.
+
+Solche Nachrichten sind **Ereignisse**, keine Zustände: Derselbe Code zweimal bedeutet zwei Scans. Legen Sie am Gerät ein Ereignis mit dem Topic an und starten Sie den Flow mit **Geräteereignis**. Die Nachricht steht in `{{device.data.payload}}`, bei JSON zum Beispiel in `{{device.data.payload.code}}`.
 
 ## Siehe auch
 
-- [Ueberblick](mqtt/overview.md) -- Was ist MQTT?
+- [Überblick](mqtt/overview.md) -- Was ist MQTT?
 - [Server einrichten](mqtt/server-setup.md) -- Attraccess mit einem MQTT-Broker verbinden
-- [Flows & Automatisierung](flows/overview.md) -- Automatisierungs-Workflows erstellen
+- [Eigene Geräte](devices/self-defined-devices.md) -- Alle Einstellungen, mit Tasmota, Zigbee2MQTT und ESPHome
+- [Geräteknoten](flows/device-nodes.md) -- Die hier verwendeten Knoten
 - [Flow-Editor](flows/flow-editor.md) -- Den visuellen Editor verwenden
-- [Knotentypen](flows/node-types.md) -- Alle verfuegbaren Knotentypen

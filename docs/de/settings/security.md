@@ -1,4 +1,5 @@
 # Sicherheitseinstellungen
+
 <!-- llms-description: Sicherheitseinstellungen für Sitzungs-Cookies und Authentifizierung: SameSite, Sitzungskonfiguration, Kartenschlüssel, Rate-Limiting und Netzwerkbeschränkung. -->
 
 Attraccess bietet verschiedene sicherheitsrelevante Einstellungen fuer Sitzungs-Cookies und Authentifizierung. Diese Einstellungen beeinflussen, wie Benutzer angemeldet bleiben und wie die Anwendung mit Cross-Site-Anfragen umgeht.
@@ -7,11 +8,11 @@ Attraccess bietet verschiedene sicherheitsrelevante Einstellungen fuer Sitzungs-
 
 Die Einstellung **Cookie SameSite** steuert, wann der Browser Sitzungs-Cookies mit Anfragen sendet. Dies ist sowohl fuer die Sicherheit als auch fuer die SSO-Kompatibilitaet wichtig.
 
-| Wert | Beschreibung |
-|------|-------------|
+| Wert               | Beschreibung                                                                                                 |
+| ------------------ | ------------------------------------------------------------------------------------------------------------ |
 | **lax** (Standard) | Cookies werden bei Same-Site-Anfragen und Top-Level-Navigationen gesendet. Dies ist der empfohlene Standard. |
-| **strict** | Cookies werden nur bei Same-Site-Anfragen gesendet. Sicherer, aber **bricht SSO-Anmeldung**. |
-| **none** | Cookies werden bei allen Anfragen gesendet, einschliesslich Cross-Site. **Erfordert HTTPS.** |
+| **strict**         | Cookies werden nur bei Same-Site-Anfragen gesendet. Sicherer, aber **bricht SSO-Anmeldung**.                 |
+| **none**           | Cookies werden bei allen Anfragen gesendet, einschliesslich Cross-Site. **Erfordert HTTPS.**                 |
 
 > [!WARNING]
 > Das Setzen von Cookie SameSite auf **strict** bricht die SSO-Anmeldung (OIDC und SAML). Wenn ein Benutzer vom Identity Provider zurueckgeleitet wird, sendet der Browser das Sitzungs-Cookie nicht mit, da die Weiterleitung eine Cross-Site-Navigation ist. Die Anmeldung schlaegt fehl.
@@ -21,21 +22,21 @@ Die Einstellung **Cookie SameSite** steuert, wann der Browser Sitzungs-Cookies m
 
 ### Empfohlene Konfiguration
 
-| Szenario | Empfohlener SameSite-Wert |
-|----------|--------------------------|
-| Kein SSO, HTTP oder HTTPS | `lax` (Standard) |
-| SSO (OIDC/SAML), HTTPS | `lax` (Standard) |
-| Maximale Cookie-Sicherheit, kein SSO | `strict` |
-| Cross-Site-Einbettung erforderlich, HTTPS | `none` |
+| Szenario                                  | Empfohlener SameSite-Wert |
+| ----------------------------------------- | ------------------------- |
+| Kein SSO, HTTP oder HTTPS                 | `lax` (Standard)          |
+| SSO (OIDC/SAML), HTTPS                    | `lax` (Standard)          |
+| Maximale Cookie-Sicherheit, kein SSO      | `strict`                  |
+| Cross-Site-Einbettung erforderlich, HTTPS | `none`                    |
 
 ## Sitzungskonfiguration
 
 Die Sitzungssicherheit wird ueber Umgebungsvariablen gesteuert:
 
-| Variable | Standard | Beschreibung |
-|----------|----------|-------------|
-| `AUTH_SESSION_SECRET` | -- | **Erforderlich.** Geheimer Schluessel zur Verschluesselung von Sitzungsdaten. Muss ein sicherer, zufaelliger Wert sein. |
-| `SESSION_COOKIE_MAX_AGE` | `604800000` | Maximale Sitzungsdauer in Millisekunden (Standard: 7 Tage). |
+| Variable                 | Standard    | Beschreibung                                                                                                            |
+| ------------------------ | ----------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `AUTH_SESSION_SECRET`    | --          | **Erforderlich.** Geheimer Schluessel zur Verschluesselung von Sitzungsdaten. Muss ein sicherer, zufaelliger Wert sein. |
+| `SESSION_COOKIE_MAX_AGE` | `604800000` | Maximale Sitzungsdauer in Millisekunden (Standard: 7 Tage).                                                             |
 
 > [!WARNING]
 > Der `AUTH_SESSION_SECRET` muss eine lange, zufaellige Zeichenkette sein. Ein schwacher oder vorhersagbarer Wert gefaehrdet die Sitzungssicherheit. Erzeugen Sie ihn mit einem Werkzeug wie `openssl rand -hex 32`.
@@ -78,11 +79,12 @@ Wird das Secret geändert, sind die gespeicherten Kartenschlüssel und Kopplungs
    ```
 
    Der Befehl verwendet die Datenbank aus `DATABASE_URL`, wie die API. Mit `--db <URL>` geben Sie eine andere PostgreSQL-Datenbank an. Stoppen Sie vorher die API und erstellen Sie ein Datenbank-Backup (`pg_dump -Fc`).
+
 4. Führen Sie denselben Befehl ohne `--dry-run` aus. Alle Schlüssel werden in einer Transaktion umgestellt; lässt sich einer mit dem alten Secret nicht lesen, bleibt alles unverändert. Die Ausgabe nennt, wie viele Kartenschlüssel und Kopplungsschlüssel umgestellt wurden.
 5. Setzen Sie `AUTH_SESSION_SECRET` auf den neuen Wert (zum Beispiel in Ihrer `.env`-Datei), löschen Sie die Shell-Variablen mit `unset OLD_AUTH_SESSION_SECRET NEW_AUTH_SESSION_SECRET` und starten Sie die API (`docker compose up -d`). Gekoppelte Reader verbinden sich wieder, ohne neu gekoppelt zu werden.
 
 > [!WARNING]
-> Der Befehl stellt nur Kartenschlüssel und Kopplungsschlüssel der Reader um. `AUTH_SESSION_SECRET` schützt alles, was Attraccess verschlüsselt speichert: auch den Lizenzschlüssel, Zugangsdaten von SSO-Anbietern, Zwei-Faktor-Geheimnisse sowie MQTT- und Zahlungs-Zugangsdaten. Nach einer Änderung lassen sich diese Werte nicht mehr lesen. Die API startet dann unter Umständen nicht mehr, weil der Lizenzschlüssel unlesbar ist, und die Werte müssen neu eingegeben werden. Tauschen Sie das Secret nur aus, wenn es sein muss, zum Beispiel nach einem Leck.
+> Der Befehl stellt nur Kartenschlüssel und Kopplungsschlüssel der Reader um. `AUTH_SESSION_SECRET` schützt alles, was Attraccess verschlüsselt speichert: auch den Lizenzschlüssel, Zugangsdaten von SSO-Anbietern, Zwei-Faktor-Geheimnisse MQTT- und Zahlungs-Zugangsdaten sowie die Zugangsdaten [eigener Geräte](devices/self-defined-devices.md#was-geheim-bleibt). Nach einer Änderung lassen sich diese Werte nicht mehr lesen. Die API startet dann unter Umständen nicht mehr, weil der Lizenzschlüssel unlesbar ist, und die Werte müssen neu eingegeben werden. Tauschen Sie das Secret nur aus, wenn es sein muss, zum Beispiel nach einem Leck.
 
 ## Best Practices
 
@@ -95,13 +97,13 @@ Wird das Secret geändert, sind die gespeicherten Kartenschlüssel und Kopplungs
 
 Fehlgeschlagene Anmeldungen, Registrierungen, Passwort-Zuruecksetzungen, erneut angeforderte Bestaetigungs-E-Mails, das Aendern der E-Mail-Adresse eines unbestaetigten Kontos, SSO-Kontoverknuepfungen und SSO-Provisionierungsaufrufe werden pro IP gedrosselt. Wiederholte Login-Fehlversuche, falsche Passwoerter bei der SSO-Kontoverknuepfung und falsche Passwoerter beim Aendern der E-Mail-Adresse eines unbestaetigten Kontos sperren zusaetzlich das betroffene Konto. Werte sind unter **Einstellungen -> Drosselung & Kontosperre** einstellbar.
 
-| Einstellung | Standard | Beschreibung |
-|-------------|----------|-------------|
-| `maxAttempts` | `5` | Erlaubte Fehlversuche pro Zeitfenster, bevor Drosselung oder Sperre greift. |
-| `windowSeconds` | `900` | Zeitfenster fuer das Zaehlen der Fehlversuche. |
-| `lockoutDurationSeconds` | `900` | Grundsperrdauer. |
-| `exponentialBackoff` | `false` | Wenn `true`, waechst die Sperrdauer bei jeder Wiederholung um den Faktor `backoffMultiplier`. |
-| `backoffMultiplier` | `2` | Multiplikator fuer die Sperrdauer bei wiederholten Sperren. |
+| Einstellung              | Standard | Beschreibung                                                                                  |
+| ------------------------ | -------- | --------------------------------------------------------------------------------------------- |
+| `maxAttempts`            | `5`      | Erlaubte Fehlversuche pro Zeitfenster, bevor Drosselung oder Sperre greift.                   |
+| `windowSeconds`          | `900`    | Zeitfenster fuer das Zaehlen der Fehlversuche.                                                |
+| `lockoutDurationSeconds` | `900`    | Grundsperrdauer.                                                                              |
+| `exponentialBackoff`     | `false`  | Wenn `true`, waechst die Sperrdauer bei jeder Wiederholung um den Faktor `backoffMultiplier`. |
+| `backoffMultiplier`      | `2`      | Multiplikator fuer die Sperrdauer bei wiederholten Sperren.                                   |
 
 Antworten bei Ausloesung:
 
@@ -122,12 +124,12 @@ Die Drosselung pro IP funktioniert nur, wenn Attraccess die **echte Client-IP** 
 
 Setzen Sie die Umgebungsvariable `TRUST_PROXY` auf die Anzahl vertrauenswuerdiger Proxy-Hops zwischen Client und Attraccess. Die Client-IP wird dann aus dem vom Proxy gesetzten `X-Forwarded-For`-Header gelesen:
 
-| Deployment | `TRUST_PROXY` |
-|------------|---------------|
-| Kein Reverse Proxy (direkt) | nicht gesetzt (Standard) |
-| Einzelner Reverse Proxy (nginx/Traefik/Caddy) | `1` |
-| CDN vor einem Reverse Proxy | `2` |
-| Nur bestimmte vertrauenswuerdige Proxies | kommagetrennte IPs/CIDRs, z.B. `10.0.0.0/8, 172.16.0.0/12`, oder `uniquelocal` |
+| Deployment                                    | `TRUST_PROXY`                                                                  |
+| --------------------------------------------- | ------------------------------------------------------------------------------ |
+| Kein Reverse Proxy (direkt)                   | nicht gesetzt (Standard)                                                       |
+| Einzelner Reverse Proxy (nginx/Traefik/Caddy) | `1`                                                                            |
+| CDN vor einem Reverse Proxy                   | `2`                                                                            |
+| Nur bestimmte vertrauenswuerdige Proxies      | kommagetrennte IPs/CIDRs, z.B. `10.0.0.0/8, 172.16.0.0/12`, oder `uniquelocal` |
 
 > [!WARNING]
 > Vertrauen Sie nur so vielen Hops, wie tatsaechlich existieren. Vertraut `TRUST_PROXY` mehr Hops als Ihre reale Proxy-Kette, koennen Clients `X-Forwarded-For` faelschen, ihre scheinbare IP rotieren und das Rate-Limiting umgehen. Nicht gesetzt vertraut Attraccess keinen Weiterleitungs-Headern (sicherer Standard). Aenderungen werden nach einem Neustart wirksam.
@@ -140,34 +142,34 @@ Die **Netzwerkbeschränkung** erlaubt ausgewählte Ressourcen-Aktionen nur aus I
 
 Ist sie an, entscheidet Attraccess für jede HTTP-Anfrage, ob der Aufrufer aus einem **erlaubten Netzwerk** kommt. Für Aufrufer von außerhalb werden die folgenden Aktionen mit HTTP `403` und dem Fehlercode `NETWORK_RESTRICTED` abgelehnt, es sei denn, eine Rolle des Aufrufers erlaubt die Aktion von außerhalb. Das gilt für Browser-Sitzungen, API-Tokens und MCP-Tool-Aufrufe gleichermaßen.
 
-| Aktion | Was sie umfasst |
-|--------|-----------------|
-| Sitzung starten | Eine Nutzungssitzung starten oder [das Projekt einer laufenden wechseln](resources/usage-tracking.md#das-projekt-einer-laufenden-sitzung-wechseln) (Web und API) |
-| Sitzung übernehmen | Eine Sitzung mit Übernahme starten |
-| Sitzung beenden | Eine Sitzung beenden (die eigene oder die eines anderen Nutzers) |
-| Tür öffnen / Tür aufschließen / Falle öffnen / Tür abschließen | Die Türsteuerung einer Ressource |
-| Beaufsichtigung anfragen | Einen beaufsichtigten Start anfragen |
-| Beaufsichtigung genehmigen | Eine Anfrage für einen beaufsichtigten Start genehmigen (Ablehnen ist nie eingeschränkt) |
+| Aktion                                                         | Was sie umfasst                                                                                                                                                  |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sitzung starten                                                | Eine Nutzungssitzung starten oder [das Projekt einer laufenden wechseln](resources/usage-tracking.md#das-projekt-einer-laufenden-sitzung-wechseln) (Web und API) |
+| Sitzung übernehmen                                             | Eine Sitzung mit Übernahme starten                                                                                                                               |
+| Sitzung beenden                                                | Eine Sitzung beenden (die eigene oder die eines anderen Nutzers)                                                                                                 |
+| Tür öffnen / Tür aufschließen / Falle öffnen / Tür abschließen | Die Türsteuerung einer Ressource                                                                                                                                 |
+| Beaufsichtigung anfragen                                       | Einen beaufsichtigten Start anfragen                                                                                                                             |
+| Beaufsichtigung genehmigen                                     | Eine Anfrage für einen beaufsichtigten Start genehmigen (Ablehnen ist nie eingeschränkt)                                                                         |
 
 Eine beaufsichtigte Anfrage, die die Sitzung eines anderen Nutzers übernimmt, braucht sowohl **Beaufsichtigung anfragen** als auch **Sitzung übernehmen**. Bei einer Tür mit „Nur Zutritt“ öffnet ein über die API gesendetes Aufschließen die Tür und braucht daher **Tür öffnen**.
 
 ### Einstellungen
 
-| Einstellung | Beschreibung |
-|-------------|--------------|
-| **Aktionen auf das lokale Netzwerk beschränken** | Standardmäßig aus. Solange sie aus ist, ändert sich nichts. |
-| **Erlaubte Netzwerke** | Pro IP-Adresse oder CIDR-Bereich (IPv4 und IPv6) ein Tag mit Entfernen-Schaltfläche, zum Beispiel `10.0.0.0/8`, `192.168.0.0/16`, `fc00::/7`. Geben Sie einen Eintrag ein und klicken Sie auf **Hinzufügen** (oder drücken Sie Enter). Mehrere Einträge, getrennt durch Kommas, Semikolons oder Leerzeichen, können auf einmal eingefügt werden. Ein ungültiger Wert wird am Feld genannt und aus dieser Eingabe wird nichts übernommen; ein Eintrag, der in beliebiger Schreibweise schon in der Liste steht (`10.0.0.1/8` ist `10.0.0.0/8`), wird übersprungen. Die Liste fasst höchstens 200 Einträge, und auch der Server lehnt beim Speichern einen ungültigen Eintrag ab und nennt ihn. Text, der beim Verlassen des Feldes noch darin steht, wird übernommen oder, wenn er ungültig ist, am Feld genannt. Unter der Liste bieten Schnellauswahl-Schaltflächen das /24-Netz (IPv4) bzw. /64-Netz (IPv6) Ihrer eigenen Verbindung und Ihre Adresse an, die Netze der Netzwerkschnittstellen des Servers, die privaten Bereiche (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `fc00::/7`) sowie Loopback und Link-lokal; ein Vorschlag, den die Liste schon enthält oder der in einem größeren Eintrag liegt, wird ausgeblendet. Prüfen Sie einen vorgeschlagenen Bereich, bevor Sie ihn hinzufügen: Ein öffentliches Netz des Servers oder das Netz eines Reverse Proxys lässt jeden Aufrufer darin als lokal gelten. Wird die Beschränkung bei leerer Liste eingeschaltet, werden die privaten Bereiche sowie Loopback und Link-lokal (`127.0.0.0/8`, `::1/128`, `169.254.0.0/16`, `fe80::/10`) eingetragen; Sie können sie vor dem Speichern entfernen. Die Liste darf nicht leer sein, solange die Beschränkung an ist. IPv4-gemappte IPv6-Adressen (`::ffff:10.0.0.5`) werden als IPv4 geprüft. |
-| **Adressquelle** | Woher die Adresse des Aufrufers stammt, siehe unten. |
-| **Von außerhalb erlaubt, pro Rolle** | Eine Tabelle mit einer Zeile pro Rolle und einer Spalte pro Aktion. Ein gesetzter Haken erlaubt den Mitgliedern der Rolle die Aktion auch außerhalb des erlaubten Netzwerks. Ein Nutzer darf eine Aktion, wenn **eine** seiner Rollen sie erlaubt. Neue Rollen erlauben von außerhalb nichts, und Administratoren sind **nicht** ausgenommen: Setzen Sie auch bei ihnen Haken, wenn sie den Zugriff behalten sollen. Die Tabelle lässt sich auch bearbeiten, solange die Beschränkung aus ist. |
+| Einstellung                                      | Beschreibung                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Aktionen auf das lokale Netzwerk beschränken** | Standardmäßig aus. Solange sie aus ist, ändert sich nichts.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| **Erlaubte Netzwerke**                           | Pro IP-Adresse oder CIDR-Bereich (IPv4 und IPv6) ein Tag mit Entfernen-Schaltfläche, zum Beispiel `10.0.0.0/8`, `192.168.0.0/16`, `fc00::/7`. Geben Sie einen Eintrag ein und klicken Sie auf **Hinzufügen** (oder drücken Sie Enter). Mehrere Einträge, getrennt durch Kommas, Semikolons oder Leerzeichen, können auf einmal eingefügt werden. Ein ungültiger Wert wird am Feld genannt und aus dieser Eingabe wird nichts übernommen; ein Eintrag, der in beliebiger Schreibweise schon in der Liste steht (`10.0.0.1/8` ist `10.0.0.0/8`), wird übersprungen. Die Liste fasst höchstens 200 Einträge, und auch der Server lehnt beim Speichern einen ungültigen Eintrag ab und nennt ihn. Text, der beim Verlassen des Feldes noch darin steht, wird übernommen oder, wenn er ungültig ist, am Feld genannt. Unter der Liste bieten Schnellauswahl-Schaltflächen das /24-Netz (IPv4) bzw. /64-Netz (IPv6) Ihrer eigenen Verbindung und Ihre Adresse an, die Netze der Netzwerkschnittstellen des Servers, die privaten Bereiche (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `fc00::/7`) sowie Loopback und Link-lokal; ein Vorschlag, den die Liste schon enthält oder der in einem größeren Eintrag liegt, wird ausgeblendet. Prüfen Sie einen vorgeschlagenen Bereich, bevor Sie ihn hinzufügen: Ein öffentliches Netz des Servers oder das Netz eines Reverse Proxys lässt jeden Aufrufer darin als lokal gelten. Wird die Beschränkung bei leerer Liste eingeschaltet, werden die privaten Bereiche sowie Loopback und Link-lokal (`127.0.0.0/8`, `::1/128`, `169.254.0.0/16`, `fe80::/10`) eingetragen; Sie können sie vor dem Speichern entfernen. Die Liste darf nicht leer sein, solange die Beschränkung an ist. IPv4-gemappte IPv6-Adressen (`::ffff:10.0.0.5`) werden als IPv4 geprüft. |
+| **Adressquelle**                                 | Woher die Adresse des Aufrufers stammt, siehe unten.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| **Von außerhalb erlaubt, pro Rolle**             | Eine Tabelle mit einer Zeile pro Rolle und einer Spalte pro Aktion. Ein gesetzter Haken erlaubt den Mitgliedern der Rolle die Aktion auch außerhalb des erlaubten Netzwerks. Ein Nutzer darf eine Aktion, wenn **eine** seiner Rollen sie erlaubt. Neue Rollen erlauben von außerhalb nichts, und Administratoren sind **nicht** ausgenommen: Setzen Sie auch bei ihnen Haken, wenn sie den Zugriff behalten sollen. Die Tabelle lässt sich auch bearbeiten, solange die Beschränkung aus ist.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 
 Die Karte zeigt die Adresse, die Attraccess bei Ihnen erkennt, und ob sie mit den gespeicherten Einstellungen in den erlaubten Netzwerken liegt. Prüfen Sie das, bevor Sie die Beschränkung einschalten. Gespeichert und verworfen wird die Karte wie die anderen Sicherheitseinstellungen über die gemeinsame Leiste am unteren Rand.
 
 ### Adressquelle
 
-| Quelle | Verhalten |
-|--------|-----------|
+| Quelle                        | Verhalten                                                                                                                                                                                                                                                                                                                                                                                                      |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Client-Adresse** (Standard) | Die Adresse, die Attraccess für die Anfrage ermittelt. Hinter einem Reverse Proxy setzen Sie `TRUST_PROXY` (siehe [Reverse Proxies und die echte Client-IP](#reverse-proxies-und-die-echte-client-ip)); ohne diese Einstellung wirkt jede Anfrage, als käme sie vom Proxy, meist einer privaten Adresse, und alle gälten als lokal. `X-Forwarded-For` wird ignoriert, solange `TRUST_PROXY` nicht gesetzt ist. |
-| **Request-Header** | Die Adresse wird aus einem Header gelesen, standardmäßig `X-Real-Ip`, den Traefik setzt. Enthält der Header eine kommagetrennte Liste, zählt der **letzte** Eintrag, den Ihr nächster Proxy geschrieben hat. Fehlt der Header, ist er leer oder keine IP-Adresse, gilt der Aufrufer als **außerhalb**. |
+| **Request-Header**            | Die Adresse wird aus einem Header gelesen, standardmäßig `X-Real-Ip`, den Traefik setzt. Enthält der Header eine kommagetrennte Liste, zählt der **letzte** Eintrag, den Ihr nächster Proxy geschrieben hat. Fehlt der Header, ist er leer oder keine IP-Adresse, gilt der Aufrufer als **außerhalb**.                                                                                                         |
 
 > [!WARNING]
 > **Der Header-Modus ist nur sicher, wenn Attraccess ausschließlich über den Proxy erreichbar ist, der den Header überschreibt.** Kann ein Client Attraccess direkt erreichen, oder reicht der Proxy einen vom Client gesendeten Header unverändert durch, kann der Client `X-Real-Ip: 192.168.1.10` senden und wirkt lokal. Nutzen Sie **Client-Adresse** mit `TRUST_PROXY`, sofern Sie den Netzwerkpfad nicht selbst kontrollieren.
@@ -176,10 +178,10 @@ Die Karte zeigt die Adresse, die Attraccess bei Ihnen erkennt, und ob sie mit de
 
 Lassen Sie Attraccess entweder die Client-Adresse vom Proxy übernehmen oder den Header lesen, den Traefik setzt:
 
-| Aufbau | Attraccess |
-|--------|------------|
-| Client-Adresse (empfohlen) | `TRUST_PROXY=1` für den Attraccess-Container setzen und **Client-Adresse** wählen. |
-| Request-Header | **Request-Header** mit dem Namen `X-Real-Ip` wählen und sicherstellen, dass nur Traefik den Attraccess-Port erreicht. |
+| Aufbau                     | Attraccess                                                                                                            |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Client-Adresse (empfohlen) | `TRUST_PROXY=1` für den Attraccess-Container setzen und **Client-Adresse** wählen.                                    |
+| Request-Header             | **Request-Header** mit dem Namen `X-Real-Ip` wählen und sicherstellen, dass nur Traefik den Attraccess-Port erreicht. |
 
 Tragen Sie Ihre LAN- und VPN-Bereiche unter **Erlaubte Netzwerke** ein, zum Beispiel `192.168.0.0/16`, und schalten Sie die Beschränkung dann ein. Hinter Traefik auf demselben Docker-Host verbindet sich der Proxy selbst von einer privaten Adresse; deshalb kommt es auf die Adressquelle an.
 
@@ -243,16 +245,16 @@ Jeder Anmeldeversuch erzeugt eine einzeilige, leerzeichengetrennte Log-Zeile im 
 auth.failed type=login outcome=invalid_credentials ip=1.2.3.4 user_id=42 username=alice ts=2026-05-15T12:34:56.000Z reason=bad_password
 ```
 
-| Feld | Beschreibung |
-|------|-------------|
-| `prefix` | `auth.success` bei Erfolg, sonst `auth.failed`. |
-| `type` | `login`, `register`, `password_reset_request`, `verification_email_resend`, `unverified_email_change`, `password_reset_complete`, `sso_link_account`, `sso_provisioning`. |
-| `outcome` | `success`, `invalid_credentials`, `account_locked`, `rate_limited`, `two_factor_required`, `two_factor_invalid`, `email_not_verified`, `account_disabled`, `invalid_token`, `invalid_input`, `unknown_user`. |
-| `ip` | Client-IP, sonst `unknown`. |
-| `user_id` | Numerische User-ID, sonst `-`. |
-| `username` | Benutzername, sonst `-`. Whitespace und Quotes werden durch `_` ersetzt. |
-| `ts` | ISO-8601-UTC-Zeitstempel. |
-| `reason` | Optionaler Kurz-Grund. |
+| Feld       | Beschreibung                                                                                                                                                                                                 |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `prefix`   | `auth.success` bei Erfolg, sonst `auth.failed`.                                                                                                                                                              |
+| `type`     | `login`, `register`, `password_reset_request`, `verification_email_resend`, `unverified_email_change`, `password_reset_complete`, `sso_link_account`, `sso_provisioning`.                                    |
+| `outcome`  | `success`, `invalid_credentials`, `account_locked`, `rate_limited`, `two_factor_required`, `two_factor_invalid`, `email_not_verified`, `account_disabled`, `invalid_token`, `invalid_input`, `unknown_user`. |
+| `ip`       | Client-IP, sonst `unknown`.                                                                                                                                                                                  |
+| `user_id`  | Numerische User-ID, sonst `-`.                                                                                                                                                                               |
+| `username` | Benutzername, sonst `-`. Whitespace und Quotes werden durch `_` ersetzt.                                                                                                                                     |
+| `ts`       | ISO-8601-UTC-Zeitstempel.                                                                                                                                                                                    |
+| `reason`   | Optionaler Kurz-Grund.                                                                                                                                                                                       |
 
 Passwoerter, Tokens oder andere Secrets werden nie geloggt.
 

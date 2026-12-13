@@ -24,9 +24,9 @@ an output, react to an input or an event).
   license key with the module, Attraccess restarts and loads the plugin. See
   [Installing Plugins](plugins/installing-plugins.md#license-missing). Licenses:
   [contact@attraccess.org](mailto:contact@attraccess.org).
-- Attraccess 2.0 or newer and the `wago` plugin, installed as described in
+- Attraccess 2.1.0-beta.0 or newer and the `wago` plugin, installed as described in
   [Installing Plugins](plugins/installing-plugins.md). It needs the `PLUGIN_STORAGE`, `ACCESS_MQTT_SERVERS`,
-  `TRIGGER_FLOWS` and `MANAGE_SECRETS` permissions.
+  `TRIGGER_FLOWS`, `MANAGE_SECRETS` and `PUBLISH_SCADA_DATA` permissions.
 - Upgrading a 1.x (SQLite) installation does not move the plugin's data: the plugin starts empty on PostgreSQL and
   has to be set up again (see [Moving from SQLite to PostgreSQL](installation/updating.md#moving-from-sqlite-to-postgresql)).
 - An [MQTT server](devices/mqtt/server-setup.md) configured in Attraccess, reachable by the controller.
@@ -38,8 +38,8 @@ an output, react to an input or an event).
 
 - **WAGO** in the **Devices** group of the sidebar: controller list, commissioning, configuration, live controls,
   diagnostics and revision history.
-- WAGO nodes in the [flow editor](flows/node-types.md), including the WAGO event trigger (see
-  [Global Flows](flows/global-flows.md)).
+- Every claimed controller on the page **All devices** and in the [device nodes](flows/device-nodes.md) of flows, with
+  one part for each channel. See [Controllers in flows](plugins/wago/cc100-runtime.md#controllers-in-flows).
 
 ## Start here
 

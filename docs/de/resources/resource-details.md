@@ -1,4 +1,5 @@
 # Detailseite
+
 <!-- llms-description: Beschreibt die Detailseite einer Ressource: die Aktionskarte, die Übersichtskarten mit ihren Detailansichten und den Bereich für alle, die die Maschine betreuen. -->
 
 Die Detailseite stellt an den Anfang, wofür Sie gekommen sind: eine Sitzung starten oder beenden. Alles Weitere ist eine Karte, die den wichtigsten Wert zeigt und die Details öffnet.
@@ -55,11 +56,11 @@ Hat die Maschine eine maximale Sitzungsdauer oder verlangt eine Dauerschätzung,
 
 ## Karten für alle
 
-| Karte | Inhalt |
-|-------|--------|
-| **Diese Woche** | Buchungen, mit dem [Reservierungs-Plugin](plugins/reservations/using-reservations.md) |
-| **Vor dem Start** | Die Dokumentation der Ressource mit der Zahl der Sicherheitsschritte |
-| **Du** | Ihr Guthaben, die Preise, eine Kostenschätzung und Ihre letzten Sitzungen, mit einem Link zum Verlauf |
+| Karte             | Inhalt                                                                                                |
+| ----------------- | ----------------------------------------------------------------------------------------------------- |
+| **Diese Woche**   | Buchungen, mit dem [Reservierungs-Plugin](plugins/reservations/using-reservations.md)                 |
+| **Vor dem Start** | Die Dokumentation der Ressource mit der Zahl der Sicherheitsschritte                                  |
+| **Du**            | Ihr Guthaben, die Preise, eine Kostenschätzung und Ihre letzten Sitzungen, mit einem Link zum Verlauf |
 
 Plugins können eigene Karten ergänzen. Eine Karte ohne Inhalt wird nicht angezeigt.
 
@@ -73,22 +74,25 @@ Dort steht zum Beispiel:
 - die Betriebszeiterfassung ist eingerichtet, wartet aber noch auf ihr erstes Signal
 - ein Zustandseintrag der Maschine ist **Ungesund**, mit **Als gesund markieren**
 - offene [Wartungsanfragen](resources/maintenance.md#wartungsanfragen), Wartungen in den nächsten 7 Tagen und fällige Wartungspläne
-- von Plugins gemeldete Probleme, zum Beispiel ein nicht erreichbarer [WAGO-Controller](plugins/wago/diagnostics.md) oder ein nicht erreichbares [Shelly-](plugins/shelly/overview.md#auf-der-ressourcenseite) oder [Matter-Gerät](plugins/matter/overview.md#auf-der-ressourcenseite)
+- [Geräte](devices/overview.md#geräte-auf-der-ressourcenseite) der Flows, die nicht erreichbar sind, eine Störung melden, Aufmerksamkeit brauchen oder nicht mehr existieren
+- Flows, die [gestoppt](flows/flow-editor.md#ein-gestoppter-flow) sind, bis jemand sie repariert
+- von Plugins gemeldete Probleme
 
 Zähler und Betriebszeiterfassung sind optional. Fehlen sie, erscheint hier kein Eintrag.
 
 Darunter liegen die Kacheln. Welche Sie sehen, hängt von Ihren Rechten ab:
 
-| Kachel | Wer sie sieht | Inhalt |
-|--------|---------------|--------|
-| **Zähler** | Ressourcen verwalten | Die [Zähler](flows/energy-metering.md) und ihre Stände |
-| **Wartung** | Wer Wartungen verwalten darf | Offene Anfragen, nächste geplante Wartung, Fortschritt der Wartungspläne |
-| **Preise** | Ressourcen oder Abrechnung verwalten | Der Preis einer Sitzung |
-| **Personen** | Einweiser, Zugriffs- oder Ressourcenverwaltung | Eingewiesene Personen und Einweiser |
-| **Nutzung** | Ressourcen oder Wartung verwalten | Sitzungen und Betriebszeit in diesem Monat |
-| **Einstellungen** | Ressourcen verwalten | Alle Einstellungsseiten der Ressource, auch Dokumentation, Flows, Formulare und Gruppen |
+| Kachel            | Wer sie sieht                                  | Inhalt                                                                                                               |
+| ----------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| **Zähler**        | Ressourcen verwalten                           | Die [Zähler](flows/energy-metering.md) und ihre Stände                                                               |
+| **Geräte**        | Ressourcen verwalten                           | Die [Geräte](devices/overview.md#geräte-auf-der-ressourcenseite) in den Flows der Ressource: Status, Werte, Probleme |
+| **Wartung**       | Wer Wartungen verwalten darf                   | Offene Anfragen, nächste geplante Wartung, Fortschritt der Wartungspläne                                             |
+| **Preise**        | Ressourcen oder Abrechnung verwalten           | Der Preis einer Sitzung                                                                                              |
+| **Personen**      | Einweiser, Zugriffs- oder Ressourcenverwaltung | Eingewiesene Personen und Einweiser                                                                                  |
+| **Nutzung**       | Ressourcen oder Wartung verwalten              | Sitzungen und Betriebszeit in diesem Monat                                                                           |
+| **Einstellungen** | Ressourcen verwalten                           | Alle Einstellungsseiten der Ressource, auch Dokumentation, Flows, Formulare und Gruppen                              |
 
-Plugins ergänzen eigene Kacheln für die Geräte, die die Flows der Ressource nutzen: **WAGO-Steuerung**, **Shelly-Geräte** und **Matter-Geräte**.
+Die Geräte aller Plugins (Shelly, Matter, WAGO und andere), Ihre eigenen Geräte und Companion-PCs teilen sich die eine Kachel **Geräte**. Sie erscheint, sobald ein Flow der Ressource ein Gerät verwendet.
 
 Ein Einweiser ohne weitere Rechte sieht nur **Personen**. Ohne das Lizenzmodul für **Wartung** oder **Abrechnung** fehlen die Teile, die es brauchen.
 

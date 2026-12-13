@@ -46,7 +46,6 @@ its owner hold the key.
 | `GET connection/status`, `GET fabric`                                                                      | `matter.devices.read`                                       |
 | `GET nodes`, `GET nodes/:nodeId`, `…/health`, `…/history`, `…/endpoints/:endpointId/state`, `GET profiles` | `matter.devices.read`                                       |
 | `GET overview` (every battery and every active alarm in the fabric)                                        | `matter.devices.read`                                       |
-| `GET resources/:id/devices` (the devices a resource's flows use, for its resource page tile)               | `resources.update` **and** `matter.devices.read`            |
 | `GET commands/:commandId` (the outcome of a command), `POST …/endpoints/:endpointId/read` ("Read now")     | `matter.devices.read`                                       |
 | `POST …/endpoints/:endpointId/commands` (direct commands)                                                  | `matter.devices.command-direct`                             |
 | `GET commissioning/readiness` (only whether a fabric is ready: no identifiers)                             | `matter.devices.commission`                                 |
@@ -74,15 +73,15 @@ These operations do not exist yet. Their keys are fixed now, so you can prepare 
 | Development overrides                           | `matter.devices.manage`                                   |
 | Live updates of the Thread network              | `thread.network.read`                                     |
 
-What the [Matter flow nodes](plugins/matter/flow-node.md) do, sending a command or reading a value, needs no Matter key:
-the flow permissions apply. Sending the same command directly needs `matter.devices.command-direct`.
+What Matter devices do in [flows](plugins/matter/flow-node.md), receiving a command or giving a value, needs no Matter key:
+the flow permissions apply. Sending the same command directly needs `matter.devices.command-direct`. The
+[Devices page](devices/overview.md) also shows and tests Matter devices with `resources.update` alone.
 
 > [!WARNING]
-> Flows are guarded by `resources.update` alone, like the WAGO plugin. Anyone who may edit a resource's flows or the
-> global flows can add the Matter nodes. In their settings they see every Matter device of the fabric, they can read
-> the values of every device through a flow, they can see through a **Matter event** node who or what operated a lock (the
-> source and the user's number in the lock), and they can make a flow lock or unlock any door lock without holding a Matter key. Grant `resources.update` only to people you
-> would also trust with the doors.
+> Flows and the Devices page are guarded by `resources.update` alone. Anyone who holds it sees every Matter device of the
+> fabric, can read the values of every device, can see through a lock's events who or what operated it (the source and
+> the user's number in the lock), and can lock or unlock any door lock, with a flow or with a test on the Devices page,
+> without holding a Matter key. Grant `resources.update` only to people you would also trust with the doors.
 
 ### Confirmation for direct commands
 
@@ -110,10 +109,7 @@ setup codes or Thread datasets. The [list of actions](plugins/matter/data-model.
 
 ## Upgrade notes
 
-Version 0.5.3 declares the host permission `TRIGGER_FLOWS`. The plugin uses it to find the Matter nodes in
-flows, for the resource page tile and to know which devices to watch, and to start the flows that begin with a Matter
-node. An administrator has to approve it
-when updating the plugin.
+The plugin no longer needs the host permission `TRIGGER_FLOWS`: Attraccess starts the flows of the devices itself.
 
 Before the Matter plugin had its own keys, all Matter features needed `system.plugins.manage`. After the upgrade:
 

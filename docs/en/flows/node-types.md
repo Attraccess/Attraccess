@@ -2,7 +2,7 @@
 
 <!-- llms-description: Reference of all built-in flow nodes, grouped into input triggers, processing nodes and output actions. -->
 
-This reference covers all built-in flow nodes. The editor groups them by purpose, such as Billing, Messaging and Flow Control, and shows nodes supported by the resource type. Usage, activity and billing nodes are for **machines**; door triggers are for **doors**. Plugins can add further nodes with their own settings.
+This reference covers all built-in flow nodes. The editor groups them by purpose, such as Billing, Devices and Flow control, and shows nodes supported by the resource type. Usage, activity and billing nodes are for **machines**; door triggers are for **doors**. Plugins can add further nodes with their own settings. To read or control a device (plug, lock, sensor, PC, your own HTTP or MQTT device), use the six [device nodes](#device-nodes).
 
 Nodes can be used in **resource flows**, in [global flows](flows/global-flows.md), or in both. Nodes marked **Resource flows only** are hidden in global flows, and a global flow that contains one cannot be saved or imported. All other nodes work in both. Nodes that act on a resource (for example **End Usage Session** or **Record activity**) need a triggering resource in a global flow; see [The triggering resource](flows/global-flows.md#the-triggering-resource).
 
@@ -22,13 +22,13 @@ Adds a manual button to the resource detail page. **Label** is required, literal
 
 Only the owner of an active usage session can press the button.
 
-Example: connect a button labeled `Test relay` to **MQTT Send Message**.
+Example: connect a button labeled `Test relay` to [**Control device**](flows/device-nodes.md#control-device).
 
 ### Resource Usage Started
 
 Type: `input.resource.usage.started` · Machines
 
-Runs during a usage start. No settings. Payload contains the new usage session's root fields (`id`, `startTime`, `user`, `formSubmissions`, etc.) and [`activeSessions`](flows/payloads-variables-templates.md#active-sessions-on-shared-machines). Use `{{user.username}}` for the session owner. A flow failure can prevent the start; configure external actions' failure behavior accordingly.
+Runs during a usage start. No settings. Payload contains the new usage session's root fields (`id`, `startTime`, `user`, `formSubmissions`, etc.) and [`activeSessions`](flows/payloads-variables-templates.md#active-sessions-on-shared-machines). Use `{{user.username}}` for the session owner. A flow failure can prevent the start; choose **On failure** of the device nodes accordingly.
 
 ### Resource Usage Stopped
 
@@ -66,7 +66,7 @@ If this flow fails, the change is refused and the session keeps its project. [**
 
 Type: `input.resource.door.unlocked` · Doors
 
-Runs for a door-unlock action. No settings. Payload contains `event.timestamp`, `usage.start`, `usage.end`, `user.id`, `user.username` and `user.externalIdentifier`. Example: send an unlock command with **MQTT Send Message**.
+Runs for a door-unlock action. No settings. Payload contains `event.timestamp`, `usage.start`, `usage.end`, `user.id`, `user.username` and `user.externalIdentifier`. Example: unlock the lock with [**Control device**](flows/device-nodes.md#control-device).
 
 A door action waits for its flows. When a node set to **Fail flow** fails, or an **Error** node runs, the person who used the door sees the error in the web app, on the Attractap or on the plugin's reader. The action stays in the usage history. The same applies to **Door Locked** and **Door Unlatched**.
 
@@ -74,19 +74,19 @@ A door action waits for its flows. When a node set to **Fail flow** fails, or an
 
 Type: `input.resource.door.locked` · Doors
 
-Runs for a door-lock action. No settings. Uses the same payload shape as **Door Unlocked**. Example: send the lock command to your access controller.
+Runs for a door-lock action. No settings. Uses the same payload shape as **Door Unlocked**. Example: lock the lock with **Control device**.
 
 ### Door Unlatched
 
 Type: `input.resource.door.unlatched` · Doors
 
-Runs for a brief door-unlatch action. No settings. Uses the same payload shape as **Door Unlocked**. Example: send a pulse command to an electric strike.
+Runs for a brief door-unlatch action. No settings. Uses the same payload shape as **Door Unlocked**. Example: send a pulse to an electric strike with **Control device**.
 
 ### Health Changed
 
 Type: `input.resource.health.changed` · All resources · Resource and global flows
 
-Runs when a resource's health status really changes; a report with the same status does not fire. It is not delayed by the resource's [health notification grace period](resources/creating-resources.md#health-notifications). No settings. Payload contains the resource context and `health: { identifier, status, previousStatus, reason }`. Example: in a global flow, send an MQTT or HTTP notification when any resource becomes unhealthy.
+Runs when a resource's health status really changes; a report with the same status does not fire. It is not delayed by the resource's [health notification grace period](resources/creating-resources.md#health-notifications). No settings. Payload contains the resource context and `health: { identifier, status, previousStatus, reason }`. Example: in a global flow, notify a [web service you defined](devices/self-defined-devices.md#a-device-with-a-web-interface) when any resource becomes unhealthy. For the state of a device, use [Device health changed](flows/device-nodes.md#device-health-changed).
 
 | Field                   | Description                             |
 | ----------------------- | --------------------------------------- |
@@ -116,17 +116,6 @@ Runs when a maintenance request is submitted for a resource. No settings. Payloa
 > [!WARNING]
 > Any signed-in user can create a maintenance request for a resource, so any authenticated user can fire this trigger. Do not connect it to actions you would not let any user cause.
 
-### MQTT Message Received
-
-Type: `input.mqtt.message.received`
-
-| Setting                 | Description                                                                           |
-| ----------------------- | ------------------------------------------------------------------------------------- |
-| **Server** (`serverId`) | Configured MQTT server                                                                |
-| **Topic**               | Literal topic filter; supports `+` for one level and trailing `#` for multiple levels |
-
-Payload is `{ serverId, topic, payload }`. MQTT content is parsed as JSON when possible, otherwise text. A message `{"running":true}` is read as `{{payload.running}}`, or as path `payload.running` in **If**. Topic filters are not templates.
-
 ### No Activity
 
 Type: `input.resource.activity.no-activity` · Machines · Editor: **Inactivity timeout reached**
@@ -148,48 +137,13 @@ Payload contains `change: { scope, key, previousValue, newValue, changedAt, sour
 
 Example: watch global `workshopOpen`, then copy it with **Get Variables** and branch with **If**. See [persistent variables](flows/payloads-variables-templates.md#persistent-flow-variables) for loop prevention and template access.
 
-### Companion: Machine Idle
-
-Type: `input.companion.idle`
-
-Select a **Companion device** (`deviceId`). Runs when that device reports idle; the idle threshold belongs to the Companion configuration. Payload fields are `idleSeconds` and optional `platform`, at the root. Example: compare `idleSeconds` with **If**.
-
-### Companion: Machine Active
-
-Type: `input.companion.active`
-
-Select a **Companion device**. Runs when it returns from idle. Payload fields are `idleSeconds` and optional `platform`, at the root. Example: record activity on the resource.
-
-### Companion: Foreground App Changed
-
-Type: `input.companion.foreground_app_changed`
-
-Select a **Companion device**. Runs when its focused application changes. Payload fields are `appName`, `pid` and optional macOS `bundleId`, at the root. Example: compare path `appName` with the application name.
-
-### Companion: USB Device Connected
-
-Type: `input.companion.usb_device_connected`
-
-| Setting                           | Description                                                  |
-| --------------------------------- | ------------------------------------------------------------ |
-| **Companion device** (`deviceId`) | Device to watch                                              |
-| **Vendor ID / Product ID**        | Optional integer filters in decimal; empty matches any value |
-
-Payload fields are `vendorId`, `productId` and optional `manufacturer`, `product`, `serialNumber`, at the root. When both filters are set, both must match. Example: react to a particular USB peripheral.
-
-### Companion: USB Device Disconnected
-
-Type: `input.companion.usb_device_disconnected`
-
-Select a **Companion device** and optional decimal **Vendor ID / Product ID** filters, as for USB Device Connected. Runs on removal and uses the same payload fields; optional descriptor strings may be absent.
-
 ### Metering Start
 
 Type: `input.resource.metering.start` · Machines · Resource flows only
 
 Select a predefined **Meter**, or create one with a name. Prepares that meter before a tracked session starts or is taken over. **Timeout (seconds)** is 1–600, default **30**. The branch must reach **Metering Ready**. A priced meter that cannot initialize prevents the session from starting.
 
-Payload contains `metering: { sessionId, meterId, operationId, resourceId, usageId, userId, kind, requestedAt }`, with `kind: "start"`. `userId` is the person of the session. Example: read a lifetime counter with HTTP, then submit its baseline. See [Meters](flows/energy-metering.md).
+Payload contains `metering: { sessionId, meterId, operationId, resourceId, usageId, userId, kind, requestedAt }`, with `kind: "start"`. `userId` is the person of the session. Example: read a lifetime counter with [**Read device state**](flows/device-nodes.md#read-device-state), then submit its baseline. See [Meters](flows/energy-metering.md).
 
 ### Metering Collection
 
@@ -219,14 +173,14 @@ Type: `processing.if`
 
 | Setting                                | Description                                                   |
 | -------------------------------------- | ------------------------------------------------------------- |
-| **Payload Path** (`path`)              | Literal path into the input, such as `payload.temperature`    |
+| **Payload Path** (`path`)              | Literal path into the input, such as `device.value`           |
 | **Operator** (`comparisonOperator`)    | `=`, `!=`, `>`, `<`, `>=`, `<=`                               |
 | **Comparison value**                   | Literal text, or a second path if the switch below is enabled |
 | **Comparison value is a payload path** | Default **off**                                               |
 
 Forwards unchanged payload through **True** (`output-true`) or **False** (`output-false`). Equality compares string representations; ordered comparisons convert both values to numbers. A missing path resolves to empty text; invalid numeric input becomes `NaN` and ordered comparisons are false. These fields do not render templates.
 
-Example: path `payload.temperature`, operator `>`, literal comparison `40`. To compare a stored variable, copy it into the payload with **Get Variables** first.
+Example: path `device.value`, operator `>`, literal comparison `40`. A switch that is on has the value `true`: compare with `=` and `true`. To compare a stored variable, copy it into the payload with **Get Variables** first.
 
 ### Set Payload
 
@@ -234,7 +188,7 @@ Type: `processing.set-payload`
 
 Configure **Entries**, each with a literal **Key (path)** and a **Value template**. Preserves existing fields and writes rendered **strings** at those paths, then forwards through **Output**.
 
-Example: key `reading.temperature`, value `{{payload.temperature}}`. All entries read the incoming payload, so dependent assignments need separate nodes. This node does not persist variables or parse JSON. See [Changing the Payload](flows/payloads-variables-templates.md#changing-the-payload).
+Example: key `reading.temperature`, value `{{device.value}}`. All entries read the incoming payload, so dependent assignments need separate nodes. This node does not persist variables or parse JSON. See [Changing the Payload](flows/payloads-variables-templates.md#changing-the-payload).
 
 ### Set Variables
 
@@ -242,7 +196,7 @@ Type: `processing.variables.set`
 
 Configure one or more **Variables**, each with a **Key template**, **Value template** and literal **Scope** (`flow`, `resource` or `global`). Parses rendered values as JSON when valid, otherwise stores text. Forwarded payload is unchanged; stored values are available to following nodes' templates.
 
-Example: resource key `lastReading`, value `{{json payload}}` saves MQTT content with its type preserved. Changes can trigger **Variable Changed**. Separate dependent writes into multiple nodes. See [Writing Typed Values](flows/payloads-variables-templates.md#writing-typed-values).
+Example: resource key `lastReading`, value `{{json device.value}}` saves a value of a device with its type preserved. Changes can trigger **Variable Changed**. Separate dependent writes into multiple nodes. See [Writing Typed Values](flows/payloads-variables-templates.md#writing-typed-values).
 
 ### Get Variables
 
@@ -281,25 +235,26 @@ Each receiver gets its own copy of the payload and runs in the same run and tran
 
 Example: a global flow sends by name `Power off` when any machine's session ends; each machine that has a **Receive from flow** named `Power off` switches itself off in its own flow.
 
-### Wait for MQTT Message
-
-Type: `processing.mqtt.waitForMessage`
-
-| Setting                 | Description                                                                             |
-| ----------------------- | --------------------------------------------------------------------------------------- |
-| **Server** (`serverId`) | Configured MQTT server                                                                  |
-| **Topic**               | Literal filter supporting `+` and trailing `#`; not a template                          |
-| **Timeout (seconds)**   | Positive integer                                                                        |
-| **Subscribe QoS**       | Optional `0`, `1`, `2`; effective delivery QoS is the lower of publisher/subscriber QoS |
-| **On failure**          | See [Failure Behavior](flows/node-types.md#failure-behavior)                            |
-
-Waits for the next matching message after subscribing. On success, **Output** receives `{ topic, payload }`, replacing prior data. MQTT content is JSON-parsed when possible. Timeout or subscription failure follows **On failure**; connect **Failure** and choose `failure-output` for a timeout branch. Example: wait for a device's next unsolicited report. To ask a device and read its answer, set **Reply topic** on [MQTT Send Message](flows/node-types.md#mqtt-send-message) instead; this node only starts listening after the previous node has finished and misses fast replies.
-
 ### Error
 
 Type: `processing.error`
 
 **Error message template** is required. Renders the message and throws a flow error. There is no output. Example: `Meter unavailable for {{resource.name}}` on an **If → False** branch.
+
+## Device Nodes
+
+Six nodes work with every [device](devices/overview.md). They have [a page of their own](flows/device-nodes.md), with all settings, outputs and the data they pass on.
+
+| Node                                                                 | Type                           | What it does                                                                    |
+| -------------------------------------------------------------------- | ------------------------------ | ------------------------------------------------------------------------------- |
+| [Device state changed](flows/device-nodes.md#device-state-changed)   | `input.device.state-changed`   | Starts a flow when a value changes or crosses a limit                           |
+| [Device event](flows/device-nodes.md#device-event)                   | `input.device.event`           | Starts a flow when something happens, such as a button press or an MQTT message |
+| [Device health changed](flows/device-nodes.md#device-health-changed) | `input.device.health-changed`  | Starts a flow when a device becomes unreachable or reachable                    |
+| [Read device state](flows/device-nodes.md#read-device-state)         | `processing.device.read-state` | Reads a value, for example an energy counter                                    |
+| [Wait for device](flows/device-nodes.md#wait-for-device)             | `processing.device.wait`       | Waits for a value or an event                                                   |
+| [Control device](flows/device-nodes.md#control-device)               | `output.device.control`        | Runs an action, such as "Turn on" or an HTTP request you defined                |
+
+The former nodes for MQTT messages, HTTP requests and PCs no longer exist: the update to Attraccess 2.1 converted them. The nodes of the Matter, Shelly and WAGO plugins were removed and have to be built again with device nodes. See [Updating](installation/updating.md#flows-now-use-devices).
 
 ## Output Nodes (Actions)
 
@@ -307,58 +262,17 @@ Actions with an **Output** connection can continue into further nodes. Billing i
 
 ### Failure Behavior
 
-**HTTP Request**, **MQTT Send Message**, **Wait for MQTT Message** and **End Usage Session** expose **On failure** (`failureBehavior`). Plugin nodes can offer the same choice:
+**Read device state**, **Wait for device**, **Control device** and **End active session** have the setting **On failure** (`failureBehavior`). Nodes of plugins can offer it too:
 
-| Choice                                                 | Result                                                                                                |
-| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
-| **Fail flow** (`fail-flow`)                            | Throws an error and stops this path; can abort the triggering usage operation or fail the door action |
-| **Continue through failure output** (`failure-output`) | Routes original input plus `flowError: { kind, message }` through **Failure**                         |
-| **Log and continue** (`log-and-continue`, default)     | Logs failure and forwards original input through **Output**                                           |
+| Choice                                    | Result                                                                                                                     |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| **Fail flow** (`fail-flow`)               | Stops the flow with an error; can abort the start or end of a session or fail the door action. The default of device nodes |
+| **Use failure output** (`failure-output`) | Continues at the failure output with `flowError: { kind, message }`                                                        |
+| **Log and continue** (`log-and-continue`) | Logs the failure and continues at the normal output. The default of **End active session**                                 |
 
-`flowError.kind` is `transport-dispatch`, `acknowledgement-timeout`, `controller-rejection` or `node-failure`. Use `{{flowError.message}}` on a failure branch. A connected Failure edge alone does not enable routing to it.
+`flowError.kind` is `transport-dispatch`, `acknowledgement-timeout`, `controller-rejection` or `node-failure`. Use `{{flowError.message}}` after the failure output. Connecting the failure output alone does not turn it on; choose it in **On failure**. If it is chosen but not connected, the branch ends there.
 
-HTTP and MQTT sends offer **Completion behavior**: **Acknowledged** (default) waits for the response/publish callback; **Dispatch** continues after initiation. MQTT publish acknowledgement confirms transport, not that the device performed the command. Errors arriving after an HTTP Dispatch flow has continued can only be logged, not routed or used to abort that flow.
-
-### HTTP Request
-
-Type: `output.http.sendRequest`
-
-| Setting                                  | Description                                                           |
-| ---------------------------------------- | --------------------------------------------------------------------- |
-| **Method**                               | `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD`, `OPTIONS`            |
-| **URL**                                  | Required URL; template support                                        |
-| **Headers**                              | Literal names, templated values                                       |
-| **Body**                                 | Optional text template; set `Content-Type: application/json` for JSON |
-| **Timeout (seconds)** (`timeoutSeconds`) | Optional positive integer; bounds the HTTP request                    |
-| **Completion behavior**                  | `acknowledged` or `dispatch`                                          |
-| **On failure**                           | Shared failure policy above                                           |
-
-Acknowledged success replaces the payload with the response body. JSON `{"energy_wh":1500}` is available as `{{energy_wh}}`, with no `response` prefix. Dispatch passes input through without a response; its default request timeout is 30 seconds. Acknowledged requests have no node timeout unless one is set.
-
-Example body: `{"resource": {{json resource.name}}, "reading": {{json payload}} }`. Save required earlier event fields in variables before an acknowledged request.
-
-### MQTT Send Message
-
-Type: `output.mqtt.sendMessage`
-
-| Setting                               | Description                                                                             |
-| ------------------------------------- | --------------------------------------------------------------------------------------- |
-| **Server** (`serverId`)               | Configured MQTT server                                                                  |
-| **Topic**                             | Required template, e.g. `workshop/{{resource.id}}/command`                              |
-| **Payload**                           | Optional message template                                                               |
-| **QoS**                               | Optional `0`, `1`, `2`; empty uses the server default                                   |
-| **Retain**                            | Optional; empty uses the server default                                                 |
-| **Completion behavior**               | `acknowledged` or `dispatch`                                                            |
-| **Acknowledgement timeout (seconds)** | Optional positive integer; empty means no node deadline for the publish acknowledgement |
-| **Reply topic** (`responseTopic`)     | Optional template for a topic filter (`+`, trailing `#`) the device answers on          |
-| **Reply timeout (seconds)**           | Optional positive integer, default `10`; counted from the publish                       |
-| **On failure**                        | Shared failure policy above                                                             |
-
-Without a reply topic, forwards unchanged payload through **Output** on success. With a reply topic, the node subscribes and listens before it publishes, then forwards the input plus `response: { topic, payload }` (content JSON-parsed when possible). Messages that arrive before the command is sent, and retained messages the broker replays on subscribe, are ignored. Requests on the same server and reply topic run one after another, so overlapping runs each get their own reply. A missing reply follows **On failure** as an acknowledgement timeout. Example: a Tasmota plug with topic `shop/plug` answers `shop/plug/cmnd/Status` payload `10` on reply topic `shop/plug/stat/STATUS10`; read the counter as `{{response.payload.StatusSNS.ENERGY.Total}}`.
-
-Use the reply topic rather than **MQTT Send Message** followed by **Wait for MQTT Message**: a device often answers before the publish acknowledgement arrives, and a later wait node misses that reply.
-
-Payload example: `{{json payload}}` forwards received MQTT content as JSON. Server, QoS, retain and timing settings are literal.
+A device node also sets its result with what is known about the failure, so a value from before never passes for a new one; see [When a node fails](flows/device-nodes.md#when-a-node-fails).
 
 ### Set Billing Items
 
@@ -390,7 +304,7 @@ Type: `output.resource.usage.end-session` · Machines · Editor: **End active se
 - **The session of a user**: the session of the user whose id is in **User id** (template, e.g. `{{user.id}}`). A user without a session fails.
 - **All sessions**: every running session of the machine. Without sessions nothing happens.
 
-Sessions that are already being ended are skipped. Each ended session runs its own [Usage Stopped](flows/node-types.md#resource-usage-stopped) flow, so only the last one reports `activeSessions.after` = 0. Inside a usage start or stop flow, **The session of a user** and **All sessions** pick the sessions when the node runs and end them right after that start or stop has finished, before the next start or stop on the machine; the session being started is never among them. If the start or stop fails, these ends are dropped; if the start flow ends its own new session with **The triggering session**, they still run (see [Active sessions on shared machines](flows/payloads-variables-templates.md#active-sessions-on-shared-machines)). Ends the session using its owner. The audit entry of each session it ends records the user who caused the flow run (**Triggering user ID**: who started, stopped or took over a session, or pressed the button; for sessions ended by a chain of flow ends, the user who started the chain). Flows started without a user (e.g. MQTT messages, inactivity or companion events) record none. Forwards unchanged payload on success. During a pending usage start/takeover, it can end that lifecycle's candidate session.
+Sessions that are already being ended are skipped. Each ended session runs its own [Usage Stopped](flows/node-types.md#resource-usage-stopped) flow, so only the last one reports `activeSessions.after` = 0. Inside a usage start or stop flow, **The session of a user** and **All sessions** pick the sessions when the node runs and end them right after that start or stop has finished, before the next start or stop on the machine; the session being started is never among them. If the start or stop fails, these ends are dropped; if the start flow ends its own new session with **The triggering session**, they still run (see [Active sessions on shared machines](flows/payloads-variables-templates.md#active-sessions-on-shared-machines)). Ends the session using its owner. The audit entry of each session it ends records the user who caused the flow run (**Triggering user ID**: who started, stopped or took over a session, or pressed the button; for sessions ended by a chain of flow ends, the user who started the chain). Flows started without a user (e.g. by a device or by inactivity) record none. Forwards unchanged payload on success. During a pending usage start/takeover, it can end that lifecycle's candidate session.
 
 Example notes: `Automatically ended after inactivity on {{resource.name}}`. This action skips required end-form submissions and note notifications.
 
@@ -398,7 +312,7 @@ Example notes: `Automatically ended after inactivity on {{resource.name}}`. This
 
 Type: `output.resource.activity.track-activity` · Machines · Editor: **Record activity**
 
-No settings. Records activity at server time and resets the **No Activity** timer. Leaves the payload unchanged; the catalog exposes no outgoing connection. Example: connect an observed activity MQTT trigger here. This does not assign machine operating state.
+No settings. Records activity at server time and resets the **No Activity** timer. Leaves the payload unchanged; the catalog exposes no outgoing connection. Example: connect a [**Device state changed**](flows/device-nodes.md#device-state-changed) here that starts when the power of the machine changes. This does not assign machine operating state.
 
 ### Machine Operating State
 
@@ -412,13 +326,13 @@ Accepted observations remain recorded if a later node fails. A failed usage star
 
 Type: `output.resource.activity.operating` · Machines
 
-No settings. Assigns **operating**, starting an interval at server time if the machine was idle. Forwards unchanged payload through **Output**. Example: connect **If → True** after interpreting a machine's actual running signal.
+No settings. Assigns **operating**, starting an interval at server time if the machine was idle. Forwards unchanged payload through **Output**. Example: connect **Device state changed** on the power of the machine's plug, **Rises above limit** ([example](flows/device-nodes.md#is-the-machine-running)).
 
 ### Record Operation Stopped
 
 Type: `output.resource.activity.idle` · Machines
 
-No settings. Assigns **idle**, closing an open operating interval at server time. Forwards unchanged payload through **Output**. Example: connect **If → False** for the same observed running signal.
+No settings. Assigns **idle**, closing an open operating interval at server time. Forwards unchanged payload through **Output**. Example: connect a second **Device state changed** with **Falls below limit** for the same power.
 
 ### Health Heartbeat
 
@@ -430,7 +344,7 @@ Type: `output.resource.health.heartbeat` · Editor: **Send health heartbeat**
 | **Timeout (seconds)**                     | Positive integer                                                  |
 | **Reason on timeout** (`unhealthyReason`) | Optional literal text; default `Heartbeat timed out`              |
 
-Marks the subsystem healthy and records last-seen time. A once-per-minute check marks it unhealthy after the timeout. Timer state is held in memory and initialized again after restart. Forwards unchanged payload through **Output**. No settings render templates. Example: connect a periodic MQTT status message to this action.
+Marks the subsystem healthy and records last-seen time. A once-per-minute check marks it unhealthy after the timeout. Timer state is held in memory and initialized again after restart. Forwards unchanged payload through **Output**. No settings render templates. Example: connect a [**Device event**](flows/device-nodes.md#device-event) for a status message that a controller sends regularly over MQTT.
 
 ### Set Health State
 
@@ -442,21 +356,7 @@ Type: `output.resource.health.set`
 | **Status**     | Literal `healthy` or `unhealthy`; `health.status` can override it |
 | **Reason**     | Optional template; `health.reason` can override it                |
 
-Overrides must be nonempty strings; an invalid status fails. Identifiers starting with `plugin:` belong to plugins: a report for one is ignored and logged. For healthy reports the reason is cleared. Forwards unchanged payload through **Output**. Example: **Set Payload** with key `health.status`, value `unhealthy`, and key `health.reason`, value `Device reported {{payload.error}}`, then connect here.
-
-### Lock PC
-
-Type: `output.companion.lock-pc`
-
-Select a literal **Companion device** (`deviceId`). Sends a lock-screen command. Forwards input fields through **Output**, replacing any existing `companion` field with `{ delivered }`. `companion.delivered` reports whether the command was sent to a connected device, not whether the OS finished locking. An offline device yields `false`.
-
-The desired lock state is also saved for the device's next authentication.
-
-### Unlock PC
-
-Type: `output.companion.unlock-pc`
-
-Select a literal **Companion device**. Sends an unlock-screen command and saves the desired state. Payload behavior matches **Lock PC**: check `companion.delivered` for delivery. Actual unlock behavior depends on the Companion platform integration.
+Overrides must be nonempty strings; an invalid status fails. Identifiers starting with `plugin:` belong to plugins: a report for one is ignored and logged. For healthy reports the reason is cleared. Forwards unchanged payload through **Output**. Example: **Set Payload** with key `health.status`, value `unhealthy`, and key `health.reason`, value `{{device.deviceName}} is {{device.health}}`, then connect here.
 
 ### Metering Ready
 
@@ -470,7 +370,7 @@ Type: `output.resource.metering.ready` · Machines · Resource flows only
 
 Completes a **Metering Start** operation. Fails outside a start branch. Leave the baseline empty after resetting the source to zero; a configured baseline that renders empty fails. The catalog exposes no outgoing connection.
 
-Example after HTTP returning `{"counter":1500}`: baseline `{{counter}}`. No unit is required. See [Meters](flows/energy-metering.md).
+Example after [**Read device state**](flows/device-nodes.md#read-device-state) of an energy counter: baseline `{{device.value}}`. No unit is required. See [Meters](flows/energy-metering.md).
 
 ### Report Meter
 
@@ -489,12 +389,13 @@ Reports values in collection branches and ordinary flows, including outside sess
 
 A reading pushed outside a metering run to a meter set to **Measured per session** must name the usage it belongs to: in a session lifecycle flow (start, stop, takeover, project change) the lifecycle's usage is used (in a **Project switched (split)** flow, the continuation), otherwise set **Usage ID** to a template that renders a usage ID, such as `{{ id }}` in a flow started by **Usage started** or **Usage stopped**, or `{{ metering.usageId }}` in a metering flow. A **Usage ID** that names a different usage than the lifecycle the flow runs in is rejected. With more than one running session, a reading that names no usage is rejected with a flow error and never guessed. Readings of a **Shared and split** meter belong to the meter and need no usage ID. See [Meters on shared machines](flows/energy-metering.md#meters-on-shared-machines).
 
-Example after **MQTT Send Message** with a reply topic whose reply content is `{"heartbeats":1500}`: choose **Heartbeats**, mode **total**, value `{{response.payload.heartbeats}}`. See [Meters](flows/energy-metering.md) for baselines and retries.
+Example after **Read device state** of a counter: mode **total**, value `{{device.value}}`. See [Meters](flows/energy-metering.md) for baselines and retries.
 
 ## See Also
 
 - [Payloads, Variables & Templates](flows/payloads-variables-templates.md) — Data paths and worked examples
 - [Flow Editor](flows/flow-editor.md) — Place and connect nodes
-- [MQTT & IoT](devices/mqtt/overview.md) — Configure MQTT servers
+- [Device Nodes](flows/device-nodes.md) — Read and control devices
+- [Devices](devices/overview.md) — Plugs, locks, sensors, PCs and your own HTTP and MQTT devices
 - [Meters](flows/energy-metering.md) — Record and bill arbitrary consumption
 - [Billing](billing/overview.md) — Billing system details

@@ -119,12 +119,15 @@ Process-local assumptions that a second replica would break:
 - Live update fan-out for most topics, and the companion device websockets, which only reach clients connected to
   the same process (mass introductions and supervision are shared, see below).
 - The MQTT client connections and plugin event bus.
+- A Companion PC can only be reached from the instance it is connected to.
 - Rate-limit state when Valkey is not configured; with Valkey it is shared.
 
 What PostgreSQL already provides for a shared database: the atomic balance and usage-integrity guarantees
 (constraints, triggers, advisory locks), single-winner claims on unique keys and atomic session and token rotation.
 Still missing for several replicas: a leader or lock for schedulers and shared live updates for the topics other than
 mass introductions and supervision; the scaling follow-ups own them.
+
+Changes and events of [devices](devices/overview.md#several-api-instances) already have such a leader: for each provider of devices, one instance holds a PostgreSQL advisory lock and starts the flows. The others try to take the lock over every 5 seconds.
 
 ### Shared through Valkey (ATT-1163)
 

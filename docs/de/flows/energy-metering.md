@@ -1,4 +1,5 @@
 # Zähler und verbrauchsbasierte Abrechnung
+
 <!-- llms-description: Benannte Zähler pro Ressource für Strom, Wasser oder beliebige Werte, mit Sitzungsgrenzen, kumulativen Zählern und optionaler Abrechnung. -->
 
 Jede Ressource kann mehrere benannte Zähler haben. Ein Zähler kann beliebige Werte erfassen: Strom, Wasser, Material, Herzschläge oder andere Messwerte. Attraccess speichert keine Einheit und rechnet neue Messwerte nicht um.
@@ -31,7 +32,7 @@ Archivierte Zähler stehen in der Karte **Zähler** unter **Archivierte Zähler*
 - **total**: kumulativer Zählerstand. Die erste Messung außerhalb einer Sitzung legt die Basis fest. Spätere Zuwächse erhöhen den Gesamtverbrauch. Wiederholte identische Werte werden nicht doppelt gezählt; sinkende Werte werden abgelehnt.
 - **increment**: diesen Betrag hinzufügen. Jede neue Flow-Ausführung erhöht den Gesamtverbrauch und während einer Sitzung auch deren Verbrauch. Die Wiederholung desselben Knotens innerhalb einer Flow-Ausführung zählt den Betrag nicht erneut.
 
-Beide Modi funktionieren auch in gewöhnlichen MQTT- oder Schaltflächen-Flows ohne laufende Sitzung. Dieselbe Verbrauchsmenge darf nicht als Zählerstand und zusätzlich als Zuwachs gemeldet werden.
+Beide Modi funktionieren auch in gewöhnlichen Flows, die etwa ein Gerät oder eine Taste startet, auch ohne laufende Sitzung. Dieselbe Verbrauchsmenge darf nicht als Zählerstand und zusätzlich als Zuwachs gemeldet werden.
 
 Werte müssen nichtnegative Dezimalzahlen sein. Die Berechnung erfolgt exakt mit neun Nachkommastellen. **Gemessen am** kann den ISO-Zeitstempel der Quelle enthalten. Ungültige, veraltete oder zukünftige Messungen und sinkende Zählerstände werden abgelehnt, nicht als null gewertet.
 
@@ -40,13 +41,38 @@ Werte müssen nichtnegative Dezimalzahlen sein. Die Berechnung erfolgt exakt mit
 Für eine genaue Zuordnung und Abrechnung benötigt jeder kumulative Zähler diese Zweige:
 
 ```
-Messung starten → Zähler lesen oder zurücksetzen → Messung bereit
-Messwert abfragen → Zähler lesen → Zähler melden
+Messung starten → Gerätezustand lesen → Messung bereit
+Messwert abfragen → Gerätezustand lesen → Zähler melden
 ```
 
-Bei einem Matter-Gerät mit Energiezähler liest der Knoten **Matter read state** den Zählerstand: siehe [Eine Sitzung nach einem Energiezähler abrechnen](plugins/matter/flow-node.md#eine-sitzung-nach-einem-energiezähler-abrechnen).
+Die Einstellungen stehen unter [Eine Sitzung nach dem Zähler eines Geräts abrechnen](#eine-sitzung-nach-dem-zähler-eines-geräts-abrechnen).
 
-In allen vier Knoten denselben Zähler auswählen. Bei einem Gesamtzähler muss **Messung bereit** den aktuellen **Basiswert** erhalten. Nur wenn der Start-Zweig den physischen Zähler auf null zurücksetzt, bleibt der Basiswert leer. Ein neuer Basiswert nach einem physischen Reset erhält den bereits erfassten Gesamtverbrauch.
+In beiden Mess-Knoten jedes Zweigs denselben Zähler auswählen. Bei einem Gesamtzähler muss **Messung bereit** den aktuellen **Basiswert** erhalten. Nur wenn der Start-Zweig den physischen Zähler auf null zurücksetzt, bleibt der Basiswert leer. Ein neuer Basiswert nach einem physischen Reset erhält den bereits erfassten Gesamtverbrauch.
+
+### Eine Sitzung nach dem Zähler eines Geräts abrechnen
+
+Für jedes Gerät mit Zähler: eine Steckdose von Shelly oder Matter, ein Zähler an einem WAGO-Controller oder [Ihr eigenes Gerät](devices/self-defined-devices.md) über HTTP oder MQTT.
+
+1. Legen Sie einen Zähler an, zum Beispiel „Energie“, und tragen Sie in den Abrechnungseinstellungen seinen Preis pro kWh ein.
+2. **Messung starten** → [**Gerätezustand lesen**](flows/device-nodes.md#gerätezustand-lesen) → **Messung bereit**. Lesen Sie den Zähler (etwa „Energiezähler“), nicht die Leistung. Wählen Sie bei **Lesen von** die Option **Gerät, jetzt**, wo es sie gibt. **Basiswert**: `{{device.value}}`.
+3. **Messwert abfragen** → **Gerätezustand lesen** mit denselben Einstellungen → **Zähler melden**. Modus **total**, **Wert**: `{{device.value}}`. Lassen Sie **Gemessen am** leer.
+4. Lassen Sie **Bei Fehler** auf **Flow abbrechen** und den Ausgang **Nicht verfügbar** unverbunden. Ohne Messwert gibt es dann keinen Wert, nie 0.
+
+Wenn sich das Gerät nicht lesen lässt:
+
+- **Beim Start**: Eine Sitzung mit einem Preis auf dem Zähler startet nicht.
+- **Am Ende**: Die Sitzung endet, und die Kosten für den Zähler bleiben **ausstehend**. Attraccess liest nur den aktuellen Stand, und der gehört nicht mehr zum Ende der Sitzung. Solche Kosten lassen sich deshalb nur erlassen, auch wenn das Gerät wieder da ist. Stellen Sie **Versuche für den Endwert** hoch genug für eine kurze Unterbrechung.
+
+Prüfen Sie vor der Abrechnung:
+
+- **Der Preis gilt pro Einheit des Zählers.** Attraccess rechnet nicht um: Sehen Sie auf der Geräteseite nach, welche Einheit hinter dem Wert steht. Bei einem Zähler in Wh rechnen Sie in beiden Knoten mit `{{divide device.value 1000}}` in kWh um.
+- **Der Wert muss aktuell sein.** Werte, die nur gemeldet werden (MQTT, WAGO), können Minuten alt sein. Lassen Sie das Gerät oft melden, sonst wird der Anfang oder das Ende einer Sitzung ungenau abgerechnet, und stellen Sie beim Zustand Ihres MQTT-Geräts **Veraltet nach** ein, damit ein alter Wert nicht verwendet wird. Beantwortet das Gerät eine Anfrage über MQTT, fragen Sie es stattdessen: **Gerät steuern** mit einer Aktion mit [Antwort-Topic](devices/self-defined-devices.md#aktionen) und zum Beispiel `{{device.data.payload.StatusSNS.ENERGY.Total}}` als Wert.
+- **Setzen Sie einen Zähler, nach dem abgerechnet wird, nie zurück**, weder in der App des Geräts noch mit einem Flow. Nehmen Sie einen Zähler, der seinen Stand bei einem Stromausfall behält.
+
+> [!WARNING]
+> **Bekannte Grenze: ein Zähler, der während einer Sitzung neu beginnt.** Verliert ein Gerät seinen Zählerstand (Neustart, Stromausfall, Zurücksetzen), merkt Attraccess das nur, solange der neue Stand unter dem letzten liegt. Dann wird er abgelehnt, und die Kosten bleiben ausstehend. Hat der Zähler den letzten Stand schon wieder überschritten, wenn Attraccess ihn liest, wird **zu wenig** abgerechnet, ohne Meldung. Lesen Sie den Zähler oft (**Zwischenintervall**) und nehmen Sie solche Geräte nicht für große Beträge. Ein Beispiel sind ältere Shelly-Steckdosen, siehe [Shelly](plugins/shelly/overview.md#nach-dem-energiezähler-abrechnen).
+
+### Wie oft gelesen wird
 
 **Messwert abfragen** läuft regelmäßig, auch außerhalb von Sitzungen, und liest beim Sitzungsende den finalen Wert. Das Intervall `0` deaktiviert regelmäßige Abfragen. Zeitlimit, finale Versuche und Wiederholungsverzögerung steuern Fehlerfälle.
 

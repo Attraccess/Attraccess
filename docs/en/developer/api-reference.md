@@ -54,17 +54,18 @@ Each API token has an explicit permission allow-list. Requests receive only the 
 
 ## Key API Modules
 
-| Module        | Base Path        | Description                      |
-| ------------- | ---------------- | -------------------------------- |
-| **Auth**      | `/api/auth`      | Login, logout, registration, SSO |
-| **Users**     | `/api/users`     | User management                  |
-| **Resources** | `/api/resources` | Resource CRUD, usage sessions    |
-| **Projects**  | `/api/projects`  | Project management               |
-| **Settings**  | `/api/settings`  | System configuration             |
-| **Attractap** | `/api/attractap` | RFID reader management           |
-| **MQTT**      | `/api/mqtt`      | MQTT server configuration        |
-| **Billing**   | `/api/billing`   | Billing and transactions         |
-| **Plugins**   | `/api/plugins`   | Plugin management                |
+| Module        | Base Path        | Description                               |
+| ------------- | ---------------- | ----------------------------------------- |
+| **Auth**      | `/api/auth`      | Login, logout, registration, SSO          |
+| **Users**     | `/api/users`     | User management                           |
+| **Resources** | `/api/resources` | Resource CRUD, usage sessions             |
+| **Projects**  | `/api/projects`  | Project management                        |
+| **Settings**  | `/api/settings`  | System configuration                      |
+| **Attractap** | `/api/attractap` | RFID reader management                    |
+| **MQTT**      | `/api/mqtt`      | MQTT server configuration                 |
+| **Devices**   | `/api/devices`   | List of all devices, self-defined devices |
+| **Billing**   | `/api/billing`   | Billing and transactions                  |
+| **Plugins**   | `/api/plugins`   | Plugin management                         |
 
 ## Attractap WebSocket: stop session
 

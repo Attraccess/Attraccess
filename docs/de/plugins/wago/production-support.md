@@ -117,11 +117,11 @@ Jede Zahl unten ist eine **Simulatormessung**: das echte Server-Plugin auf den e
 RabbitMQ-4-Container, mit simulierten Controllern in einem anderen Prozess. Sie sagt nichts über einen physischen CC100
 aus, und jede Zahl gilt nur für den Commit, die Maschine, den Broker und die Dauer, die zusammen mit ihr festgehalten sind.
 
-Das Harness führt den echten `WagoService` und `WagoFlowService` auf dem echten `MqttClientService` und
-`PluginMqttService` des Hosts aus. Befehle gelangen über den echten Flow-Befehlsknoten des Plugins hinein. Durch Stubs
+Das Harness führt den echten `WagoService` und `WagoLiveState` auf dem echten `MqttClientService` und
+`PluginMqttService` des Hosts aus. Befehle gelangen dort hinein, wo die Geräteaktion eines Flows endet. Durch Stubs
 ersetzt sind: der in Attraccess konfigurierte MQTT-Servereintrag (QoS-0-Standardwerte), die Verschlüsselung, Metriken, der
 Timer und die Teile des Plugin-Kontexts, die den Rest des Hosts benötigen: Audit-Einträge, Secret-Verschlüsselung, die
-Bereitstellung von MQTT-Zugangsdaten (das Broker-Konto bleibt unverändert), der Flow-Trigger und die Abfrage gespeicherter
+Bereitstellung von MQTT-Zugangsdaten (das Broker-Konto bleibt unverändert) und die Abfrage gespeicherter
 Flows (keine Flows). Die Flow-Engine selbst wird nicht geprüft.
 
 Veröffentlichte Grenzen sind die **Hälfte des höchsten bestandenen Schritts** des Durchlaufs (1 bis 128 Controller bei

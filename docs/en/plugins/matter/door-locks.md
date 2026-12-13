@@ -37,7 +37,7 @@ Every lock shows the physical-security warning to everyone who can see the devic
 
 On the device page, **Unlock** and **Unbolt** ask in a dialog on every press ("Unlock this door?", "Unbolt this
 door?"), even after the controls have been unlocked. In the API they need `confirm: true`. A flow has no confirmation
-step (see [Matter: Flow Node](plugins/matter/flow-node.md)).
+step (see [Matter: Devices in Flows](plugins/matter/flow-node.md)).
 
 - **Unbolt** needs a lock with the unbolting feature. Without it the page shows **This lock cannot unbolt.**
 - A command is **confirmed** only when the lock reports the new state: Unlock when it reports unlocked (or unlatched),

@@ -537,48 +537,49 @@ It publishes with QoS 1:
 - `faults` when a measurement read or device write fails
 - `acknowledgements` for accepted, duplicate, or rejected commands
 
-The runtime connects with a 10-second MQTT keepalive and registers the last will (`heartbeat-10s-v1`, `last-will-v1`). The broker publishes it when the connection drops, at the latest about 15 seconds after the controller disappears, and Attraccess marks that connection as lost at once. A controller without a heartbeat counts as stale after 25 seconds; runtimes that do not advertise the 10-second heartbeat keep the previous 90 seconds. Stale controllers are unavailable to flows: **WAGO read state** routes to `unavailable` and **WAGO wait for state** does not match their state samples. Measurement samples keep a 90-second limit. The controller's publish permission for `<namespace>/v1/controllers/<hardwareId>/#` already covers the last-will topic.
+The runtime connects with a 10-second MQTT keepalive and registers the last will (`heartbeat-10s-v1`, `last-will-v1`). The broker publishes it when the connection drops, at the latest about 15 seconds after the controller disappears, and Attraccess marks that connection as lost at once. A controller without a heartbeat counts as stale after 25 seconds; runtimes that do not advertise the 10-second heartbeat keep the previous 90 seconds. Values of a stale controller are not available to flows: reading continues on **Unavailable**, and waiting does not match them. Measurement samples keep a 90-second limit. The controller's publish permission for `<namespace>/v1/controllers/<hardwareId>/#` already covers the last-will topic.
 
 Desired snapshots are validated before they are persisted. A rejected snapshot publishes field-level errors in Reported Configuration and leaves the last accepted configuration in place. Inspect the retained `configuration/reported` record after every update and compare its revision and hash with Desired Configuration. Do not send commands until the expected configuration is reported.
 
 Use only diagnostics controls present in the exact tested plugin build. This manual baseline does not establish that a controller detail screen exists; verify the integrated UI before documenting its navigation. Broker-level topic inspection is an engineering tool, not normal operator acceptance, and messages can contain secrets as well as topology and operating state.
 
-## Resource flows
+## Controllers in flows
 
-Once a controller is claimed and its configuration is applied, the flow catalog offers four WAGO nodes:
+A claimed controller with an applied configuration is a [device](devices/overview.md). You use it in flows with the [device nodes](flows/device-nodes.md), in flows of a resource and in global flows. The settings, outputs and results of the nodes are described there.
 
-| Node                | Use                                                                                 | Outputs                                                          |
-| ------------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| WAGO command        | Control an output using its configured switched or pulsed behavior.                 | `output`, `failure` (according to the selected failure behavior) |
-| WAGO event received | Start a flow on a channel state report, measurement, or fault.                      | `output`                                                         |
-| WAGO read state     | Read the latest received state or measurement without sending a controller command. | `output`, `unavailable`                                          |
-| WAGO wait for state | Wait for an available state or measurement to equal a configured value.             | `output`, `timeout`                                              |
+Every channel of the applied configuration is a **part** of the controller, with the name you gave it. Disabled channels are marked **(disabled)**.
 
-Select the controller, the named logical channel, and the operation or event/state category. Command nodes list only output channels. Event/read/wait nodes also support input and measurement channels.
+| Channel         | States                                                            | Actions                                                 |
+| --------------- | ----------------------------------------------------------------- | ------------------------------------------------------- |
+| Switched output | **Output** (on or off, as the controller last reported it)        | **Turn on / turn off**, with the argument **Output on** |
+| Pulsed output   | **Output**                                                        | **Trigger pulse**, with the configured length behind it |
+| Digital input   | **Input** (on or off)                                             |                                                         |
+| Measurement     | **Measured value** or **Counter reading**, in the configured unit |                                                         |
 
-A command node follows its channel, not a configuration revision: after you rename a channel, change other channels or publish a new revision, the node keeps working without being saved again, in resource flows and global flows alike. Each time it runs, Attraccess checks the applied configuration and sends that revision with the command, so a runtime that has meanwhile accepted another revision refuses it. The node fails before anything is published if the channel was removed or disabled, is no longer an output, or its behaviour no longer matches the operation (for example **Turn on** on a channel that is now pulsed). The impact review before publishing says which command nodes will fail. A changed physical assignment is followed too, so review that impact. Manual commands still require the revision shown in the controls.
+Every channel also has the event **Fault reported**. `device.data` then contains `code`, `message`, `streamId` and `sequence`.
 
-The channel's output behavior (switched or pulsed) is authoritative:
+### Switching outputs
 
-| Configured behavior       | Command node operation | Result                                                                      |
-| ------------------------- | ---------------------- | --------------------------------------------------------------------------- |
-| Switched                  | Turn on / turn off     | Set the output to the selected boolean state.                               |
-| Pulsed                    | Trigger pulse          | Turn on for the channel's configured duration, then turn off automatically. |
-| Input or measurement only | No command operation   | Use event, read, or wait nodes.                                             |
+> [!WARNING]
+> Operational control only. Not safety rated, not an emergency stop, not personnel protection. See the [safety boundary](plugins/wago/safety-boundary.md).
 
-On the **Inputs & outputs** front panel, select an output terminal to choose its behavior under **When a flow turns it on**: **Stay on until turned off** (switched) or **Pulse, then turn off automatically** (pulsed, with a **Pulse length (seconds)**). **If Attraccess is unreachable** sets its disconnect behavior. You can change an output between switched and pulsed at any time; select **Apply to controller** to publish the change. Pulse duration, operational guards, feedback monitoring, and disconnect behavior belong to the controller configuration. Flow nodes choose when to issue the permitted operation; they cannot override those settings or supply a different duration. Guards are checked and configured feedback is monitored for commands of either output behavior.
+- An action counts as done when the controller acknowledged it. Attraccess waits up to 30 seconds and never sends a command twice. An acknowledgement says that the controller carried out the command, not that a machine started or stopped.
+- A flow follows the **channel**, not a configuration revision. After you rename a channel, change other channels or apply a new revision, it keeps working. It also follows a changed physical assignment, so check that in the impact review.
+- The action fails before anything is sent when the channel was removed or disabled, is no longer an output, or no longer has the selected behavior. The review before **Apply to controller** lists the affected flows.
+- If several flows switch the same output, the last command wins. Attraccess allows this and shows a note.
 
-The existing version 1 snapshot format is retained. The `pulse` capability and positive `pulse.durationMs` together define pulsed behavior; output channels without either are switched. Inconsistent pulse settings are rejected by both API and runtime configuration validation. The command wire actions remain `set` (with a boolean `value`) and `pulse`.
+On the **Inputs & outputs** front panel, select an output terminal to choose its behavior under **When a flow turns it on**: **Stay on until turned off** (switched) or **Pulse, then turn off automatically** (pulsed, with a **Pulse length (seconds)**). **If Attraccess is unreachable** sets its disconnect behavior. You can change an output between switched and pulsed at any time; select **Apply to controller** to publish the change. Pulse duration, operational guards, feedback monitoring, and disconnect behavior belong to the controller configuration. Flows choose when the output is switched; they cannot override those settings or supply a different duration. Guards are checked and configured feedback is monitored for commands of either output behavior.
 
-**Existing flows:** set commands on pulsed channels are now invalid, including set-off. They are not automatically converted. Validation flags the node, and execution rejects it before publication. Explicitly select **Trigger pulse**, or change the channel to switched behavior, publish that configuration, and select the matching operation in the node. Manual commands use the same restrictions. Updated CC100 runtimes also reject incompatible direct MQTT commands with `unsupported_operation`; deploying the plugin alone does not update a controller's installed runtime. Internal pulse shutdown and the `immediate` and `watchdog` disconnect policies still turn outputs off.
+The version 1 snapshot format is unchanged: the `pulse` capability and a positive `pulse.durationMs` together define pulsed behavior. The command wire actions are `set` (with a boolean `value`) and `pulse`. A set command on a pulsed channel is refused, including set-off. Runtimes also reject incompatible direct MQTT commands with `unsupported_operation`; updating the plugin alone does not update the runtime on a controller. Internal pulse shutdown and the `immediate` and `watchdog` disconnect policies still turn outputs off.
 
-Event, read, and wait nodes put their result in `wago`, preserving the incoming payload. For example, `wago.value` contains a boolean state or numeric measurement, with freshness and availability information in `wago.available`, `wago.stale`, and `wago.offline` when a sample exists. Missing samples return `wago.available: false`; read nodes route missing or unavailable samples to `unavailable`, and waits only match available samples. Measurement values and comparisons use [wire units](plugins/wago/measurement-contract.md).
+### Reading channels
 
-State events are reports, including periodic snapshots; they are not limited to value changes. Use the event node's minimum interval to limit how frequently it starts a flow, and minimum change to filter measurements. An event can report unavailable data, so check `wago.available` when freshness matters.
+- All values are the ones the controller **reported last**; a controller cannot be asked. The nodes therefore offer no **Device, now**.
+- Values are in the unit you configured for the channel, not in the thousandths the controller sends.
+- When the controller is stale or disconnected, or its configuration is not confirmed, its values are **not available**. They are never 0 or off.
+- To bill from a counter, see [Bill a session from the counter of a device](flows/energy-metering.md#bill-a-session-from-the-counter-of-a-device). The reading can be up to 30 seconds old.
 
-All four WAGO nodes also work in [global flows](flows/global-flows.md). A global flow is a distinct channel owner (`global flow <id>`) in conflict checks and flow references, and links to its nodes point to `/devices/flows/:flowId?node=<nodeId>`. In a global flow there is no fixed resource, so use the channel's controller and name only.
-
-For example, connect **WAGO event received → WAGO read state → a condition** to react to a contact while inspecting another channel. Use **WAGO command → WAGO wait for state** when the flow should continue only after an input reports the expected state.
+For example, let a flow start with **Device state changed** on an input and then read another channel with **Read device state**. To continue only after an input reports the expected state, put **Wait for device** behind **Control device**.
 
 ## Recovery
 

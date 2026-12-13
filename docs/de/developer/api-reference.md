@@ -61,6 +61,7 @@ Die API verwendet **Session-Cookies** zur Authentifizierung. Wenn Sie sich über
 | **Settings**  | `/api/settings`  | Systemkonfiguration                      |
 | **Attractap** | `/api/attractap` | RFID-Leser-Verwaltung                    |
 | **MQTT**      | `/api/mqtt`      | MQTT-Server-Konfiguration                |
+| **Geräte**    | `/api/devices`   | Liste aller Geräte, eigene Geräte        |
 | **Billing**   | `/api/billing`   | Abrechnung und Transaktionen             |
 | **Plugins**   | `/api/plugins`   | Plugin-Verwaltung                        |
 

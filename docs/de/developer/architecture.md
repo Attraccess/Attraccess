@@ -1,4 +1,5 @@
 # Architektur
+
 <!-- llms-description: Beschreibt das Attraccess-NX-Monorepo: Anwendungen, Bibliotheken, Datenbank und Authentifizierung. -->
 
 Attraccess ist als NX-Monorepo aufgebaut und enthält mehrere Anwendungen sowie gemeinsam genutzte Bibliotheken. Diese Seite gibt einen Überblick über die Projektorganisation.
@@ -30,16 +31,17 @@ Attraccess/
 
 Das Backend ist eine NestJS-Anwendung, die die REST-API bereitstellt. Es ist in Feature-Module organisiert:
 
-| Modul | Beschreibung |
-|-------|-------------|
-| **resources** | Ressourcenverwaltung (Maschinen, Türen) |
-| **users-and-auth** | Benutzerkonten, Authentifizierung, SSO |
-| **settings** | Systemkonfiguration |
-| **attractap** | RFID-Leser-Kommunikation |
-| **billing** | Nutzungsbasierte Abrechnung |
-| **mqtt** | MQTT-Broker-Integration |
-| **projects** | Projektverwaltung |
-| **plugins** | Plugin-Verwaltung und -Laden |
+| Modul              | Beschreibung                                                                     |
+| ------------------ | -------------------------------------------------------------------------------- |
+| **resources**      | Ressourcenverwaltung (Maschinen, Türen)                                          |
+| **users-and-auth** | Benutzerkonten, Authentifizierung, SSO                                           |
+| **settings**       | Systemkonfiguration                                                              |
+| **attractap**      | RFID-Leser-Kommunikation                                                         |
+| **billing**        | Nutzungsbasierte Abrechnung                                                      |
+| **mqtt**           | MQTT-Broker-Integration                                                          |
+| **devices**        | Geräte der Plugins, Companion-PCs und eigene Geräte, und was Flows mit ihnen tun |
+| **projects**       | Projektverwaltung                                                                |
+| **plugins**        | Plugin-Verwaltung und -Laden                                                     |
 
 ### Frontend (`apps/frontend`)
 
@@ -62,28 +64,28 @@ Firmware für die ESP32-basierte Attractap RFID-Kartenleser-Hardware. Dies ist e
 
 Diese Bibliotheken werden automatisch aus der OpenAPI-Spezifikation des Backends generiert und sollten nicht manuell bearbeitet werden:
 
-| Bibliothek | Beschreibung |
-|-----------|-------------|
-| **api-client** | TypeScript-HTTP-Client, generiert aus der Swagger/OpenAPI-Spezifikation (`Api.ts`) |
+| Bibliothek             | Beschreibung                                                                                 |
+| ---------------------- | -------------------------------------------------------------------------------------------- |
+| **api-client**         | TypeScript-HTTP-Client, generiert aus der Swagger/OpenAPI-Spezifikation (`Api.ts`)           |
 | **react-query-client** | TanStack-Query-Hooks, generiert aus der API-Spezifikation (`schemas.gen.ts`, `types.gen.ts`) |
 
 Nach Änderungen an der API müssen diese Bibliotheken neu generiert werden, um sie synchron zu halten.
 
 ### Gemeinsame Bibliotheken
 
-| Bibliothek | Beschreibung |
-|-----------|-------------|
-| **database-entities** | TypeORM-Entity-Definitionen, die zwischen Backend-Modulen geteilt werden |
-| **shared** | Typen, Interfaces und Hilfsfunktionen, die anwendungsübergreifend genutzt werden |
-| **env** | Umgebungsvariablen-Verwaltung und Konfiguration |
+| Bibliothek            | Beschreibung                                                                     |
+| --------------------- | -------------------------------------------------------------------------------- |
+| **database-entities** | TypeORM-Entity-Definitionen, die zwischen Backend-Modulen geteilt werden         |
+| **shared**            | Typen, Interfaces und Hilfsfunktionen, die anwendungsübergreifend genutzt werden |
+| **env**               | Umgebungsvariablen-Verwaltung und Konfiguration                                  |
 
 ### Plugin-SDKs
 
-| Bibliothek | Beschreibung |
-|-----------|-------------|
-| **plugins-backend-sdk** | SDK zur Entwicklung von Backend-Plugin-Erweiterungen |
+| Bibliothek               | Beschreibung                                          |
+| ------------------------ | ----------------------------------------------------- |
+| **plugins-backend-sdk**  | SDK zur Entwicklung von Backend-Plugin-Erweiterungen  |
 | **plugins-frontend-sdk** | SDK zur Entwicklung von Frontend-Plugin-Erweiterungen |
-| **plugins-frontend-ui** | Wiederverwendbare UI-Komponenten für Plugin-Frontends |
+| **plugins-frontend-ui**  | Wiederverwendbare UI-Komponenten für Plugin-Frontends |
 
 ## Datenbank
 
