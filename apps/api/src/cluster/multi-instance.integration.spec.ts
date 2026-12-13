@@ -145,7 +145,7 @@ describe('several API instances on one Valkey', () => {
         },
         {
           provide: ResourceRetrainingService,
-          useValue: { getResourceRetrainingStatus: async () => ({ isDue: false }) },
+          useValue: { hasCurrentResourceIntroduction: async () => false },
         },
         { provide: ResourceGroupsIntroductionsService, useValue: {} },
         { provide: ResourceGroupsIntroducersService, useValue: {} },

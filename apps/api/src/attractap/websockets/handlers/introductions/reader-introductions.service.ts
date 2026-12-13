@@ -138,6 +138,9 @@ export class ReaderIntroductionsService {
 
   /** Introduced with nothing left to do. Whoever is due for retraining needs a new introduction. */
   public async isIntroduced(userId: number, { resourceId, groupId }: IntroductionTarget): Promise<boolean> {
+    // An own introduction counts whatever a group asks for.
+    if (groupId === undefined && (await this.retraining.hasCurrentResourceIntroduction(resourceId, userId)))
+      return true;
     const { hasIntroduction, isDue } =
       groupId === undefined
         ? await this.retraining.getResourceRetrainingStatus(resourceId, userId)

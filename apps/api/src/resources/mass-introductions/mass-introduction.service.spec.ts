@@ -21,12 +21,12 @@ import {
 
 describe('MassIntroductionService', () => {
   let service: MassIntroductionService;
-  let resourceIntroductions: { hasValidIntroduction: jest.Mock; grant: jest.Mock };
+  let resourceIntroductions: { grant: jest.Mock };
   let resourceIntroducers: { isIntroducer: jest.Mock };
-  let groupIntroductions: { hasValidIntroduction: jest.Mock; grant: jest.Mock };
+  let groupIntroductions: { grant: jest.Mock };
   let groupIntroducers: { isIntroducer: jest.Mock };
   let live: { emitToIntroducer: jest.Mock };
-  let retraining: { getResourceRetrainingStatus: jest.Mock; getGroupRetrainingStatus: jest.Mock };
+  let retraining: { hasCurrentResourceIntroduction: jest.Mock; getGroupRetrainingStatus: jest.Mock };
   let permissions: Set<string>;
   let readerPort: { arm: jest.Mock; joined: jest.Mock; disarm: jest.Mock };
 
@@ -59,19 +59,17 @@ describe('MassIntroductionService', () => {
 
   beforeEach(async () => {
     resourceIntroductions = {
-      hasValidIntroduction: jest.fn().mockResolvedValue(false),
       grant: jest.fn().mockResolvedValue({}),
     };
     resourceIntroducers = { isIntroducer: jest.fn().mockResolvedValue(true) };
     groupIntroductions = {
-      hasValidIntroduction: jest.fn().mockResolvedValue(false),
       grant: jest.fn().mockResolvedValue({}),
     };
     groupIntroducers = { isIntroducer: jest.fn().mockResolvedValue(true) };
     live = { emitToIntroducer: jest.fn() };
     retraining = {
-      getResourceRetrainingStatus: jest.fn().mockResolvedValue({ isDue: false }),
-      getGroupRetrainingStatus: jest.fn().mockResolvedValue({ isDue: false }),
+      hasCurrentResourceIntroduction: jest.fn().mockResolvedValue(false),
+      getGroupRetrainingStatus: jest.fn().mockResolvedValue({ hasIntroduction: false, isDue: false }),
     };
     permissions = new Set(['resources.access.manage']);
     readerPort = {
@@ -258,7 +256,7 @@ describe('MassIntroductionService', () => {
   });
 
   it('records already-introduced participants without granting again', async () => {
-    resourceIntroductions.hasValidIntroduction.mockResolvedValue(true);
+    retraining.hasCurrentResourceIntroduction.mockResolvedValue(true);
     const session = await service.start(introducer, { resourceId: 5 });
 
     const result = await scan(session, alice);
@@ -393,11 +391,13 @@ describe('MassIntroductionService', () => {
   });
 
   it('introduces somebody again who is due for retraining', async () => {
-    resourceIntroductions.hasValidIntroduction.mockResolvedValue(true);
-    retraining.getResourceRetrainingStatus.mockResolvedValue({ isDue: true });
-    const session = await service.start(introducer, { resourceId: 5 });
+    retraining.getGroupRetrainingStatus.mockResolvedValue({ hasIntroduction: true, isDue: true });
+    const session = await service.start(introducer, { resourceGroupId: 3 });
     await expect(scan(session, alice)).resolves.toMatchObject({ alreadyIntroduced: false });
-    expect(resourceIntroductions.grant).toHaveBeenCalledTimes(1);
+    expect(groupIntroductions.grant).toHaveBeenCalledTimes(1);
+    retraining.getGroupRetrainingStatus.mockResolvedValue({ hasIntroduction: true, isDue: false });
+    await expect(scan(session, bob)).resolves.toMatchObject({ alreadyIntroduced: true });
+    expect(groupIntroductions.grant).toHaveBeenCalledTimes(1);
   });
 
   it('introduces card holders only through the armed reader', async () => {

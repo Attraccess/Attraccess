@@ -431,15 +431,10 @@ export class MassIntroductionService {
   /** Introduced to the target itself with nothing left to do: whoever is due for retraining is introduced again. */
   protected async isIntroduced({ type, id }: MassIntroductionTarget, userId: number): Promise<boolean> {
     if (type === MassIntroductionTargetType.RESOURCE) {
-      return (
-        (await this.resourceIntroductions.hasValidIntroduction(id, userId)) &&
-        !(await this.retraining.getResourceRetrainingStatus(id, userId)).isDue
-      );
+      return this.retraining.hasCurrentResourceIntroduction(id, userId);
     }
-    return (
-      (await this.groupIntroductions.hasValidIntroduction({ groupId: id, userId })) &&
-      !(await this.retraining.getGroupRetrainingStatus(id, userId)).isDue
-    );
+    const { hasIntroduction, isDue } = await this.retraining.getGroupRetrainingStatus(id, userId);
+    return hasIntroduction && !isDue;
   }
 
   protected async authorizeTarget(

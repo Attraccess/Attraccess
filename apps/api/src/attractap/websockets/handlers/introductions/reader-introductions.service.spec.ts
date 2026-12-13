@@ -17,7 +17,11 @@ describe('ReaderIntroductionsService', () => {
   const groupIntroducers = { isIntroducer: jest.fn() };
   const resourceIntroductions = { grant: jest.fn() };
   const groupIntroductions = { grant: jest.fn() };
-  const retraining = { getResourceRetrainingStatus: jest.fn(), getGroupRetrainingStatus: jest.fn() };
+  const retraining = {
+    hasCurrentResourceIntroduction: jest.fn().mockResolvedValue(false),
+    getResourceRetrainingStatus: jest.fn(),
+    getGroupRetrainingStatus: jest.fn(),
+  };
   const user = (...permissions: string[]) => ({ id: 7, effectivePermissions: new Set(permissions) });
   const introducers = (count: number) =>
     Array.from({ length: count }, (_, index) => ({ userId: 20 + index, displayName: `Person ${index + 1}` }));
@@ -107,7 +111,11 @@ describe('ReaderIntroductionsService', () => {
 
     it('treats somebody due for retraining as not introduced', async () => {
       retraining.getResourceRetrainingStatus.mockResolvedValue({ hasIntroduction: true, isDue: true });
+      retraining.hasCurrentResourceIntroduction.mockResolvedValue(false);
       await expect(service.isIntroduced(8, { resourceId: 5 })).resolves.toBe(false);
+      // Due is only the introduction to a group; the own one is enough.
+      retraining.hasCurrentResourceIntroduction.mockResolvedValue(true);
+      await expect(service.isIntroduced(8, { resourceId: 5 })).resolves.toBe(true);
       retraining.getGroupRetrainingStatus.mockResolvedValue({ hasIntroduction: true, isDue: false });
       await expect(service.isIntroduced(8, { resourceId: 5, groupId: 3 })).resolves.toBe(true);
     });
