@@ -51,7 +51,6 @@ const presentations: Record<ResourceFlowNodeType, NodePresentation> = {
     resourceType: ResourceType.Door,
     notAccessOnly: true,
   },
-  [ResourceFlowNodeType.INPUT_MQTT_MESSAGE_RECEIVED]: { outputs: ['output'] },
   [ResourceFlowNodeType.INPUT_RESOURCE_ACTIVITY_NO_ACTIVITY]: {
     outputs: ['output'],
     resourceType: ResourceType.Machine,
@@ -80,18 +79,6 @@ const presentations: Record<ResourceFlowNodeType, NodePresentation> = {
     hasExternalEffect: true,
     dynamic: true,
   },
-  [ResourceFlowNodeType.OUTPUT_HTTP_SEND_REQUEST]: {
-    inputs: ['input'],
-    outputs: ['output', 'failure'],
-    isOutput: true,
-    hasExternalEffect: true,
-  },
-  [ResourceFlowNodeType.OUTPUT_MQTT_SEND_MESSAGE]: {
-    inputs: ['input'],
-    outputs: ['output', 'failure'],
-    isOutput: true,
-    hasExternalEffect: true,
-  },
   [ResourceFlowNodeType.OUTPUT_RESOURCE_USAGE_END_SESSION]: {
     inputs: ['input'],
     outputs: ['output', 'failure'],
@@ -118,7 +105,6 @@ const presentations: Record<ResourceFlowNodeType, NodePresentation> = {
   [ResourceFlowNodeType.PROCESSING_WAIT]: { inputs: ['input'], outputs: ['output'] },
   [ResourceFlowNodeType.PROCESSING_IF]: { inputs: ['input'], outputs: ['output-true', 'output-false'] },
   [ResourceFlowNodeType.PROCESSING_SET_PAYLOAD]: { inputs: ['input'], outputs: ['output'] },
-  [ResourceFlowNodeType.PROCESSING_MQTT_WAIT_FOR_MESSAGE]: { inputs: ['input'], outputs: ['output', 'failure'] },
   [ResourceFlowNodeType.PROCESSING_ERROR]: { inputs: ['input'] },
   [ResourceFlowNodeType.OUTPUT_RESOURCE_HEALTH_HEARTBEAT]: { inputs: ['input'], outputs: ['output'], isOutput: true },
   [ResourceFlowNodeType.OUTPUT_RESOURCE_HEALTH_SET]: { inputs: ['input'], outputs: ['output'], isOutput: true },
@@ -131,23 +117,6 @@ const presentations: Record<ResourceFlowNodeType, NodePresentation> = {
   [ResourceFlowNodeType.PROCESSING_GET_VARIABLES]: { inputs: ['input'], outputs: ['output'] },
   [ResourceFlowNodeType.LINK_IN]: { outputs: ['output'] },
   [ResourceFlowNodeType.LINK_OUT]: { inputs: ['input'] },
-  [ResourceFlowNodeType.OUTPUT_COMPANION_LOCK_PC]: {
-    inputs: ['input'],
-    outputs: ['output'],
-    isOutput: true,
-    hasExternalEffect: true,
-  },
-  [ResourceFlowNodeType.OUTPUT_COMPANION_UNLOCK_PC]: {
-    inputs: ['input'],
-    outputs: ['output'],
-    isOutput: true,
-    hasExternalEffect: true,
-  },
-  [ResourceFlowNodeType.INPUT_COMPANION_IDLE]: { inputs: [], outputs: ['output'] },
-  [ResourceFlowNodeType.INPUT_COMPANION_ACTIVE]: { inputs: [], outputs: ['output'] },
-  [ResourceFlowNodeType.INPUT_COMPANION_FOREGROUND_APP_CHANGED]: { inputs: [], outputs: ['output'] },
-  [ResourceFlowNodeType.INPUT_COMPANION_USB_DEVICE_CONNECTED]: { inputs: [], outputs: ['output'] },
-  [ResourceFlowNodeType.INPUT_COMPANION_USB_DEVICE_DISCONNECTED]: { inputs: [], outputs: ['output'] },
   [ResourceFlowNodeType.INPUT_METERING_START]: {
     outputs: ['output'],
     resourceType: ResourceType.Machine,

@@ -82,10 +82,8 @@ export class Workshop {
     this.executor = new ResourceFlowsExecutorService(
       store,
       new FlowLogRecorderService(),
-      this.broker.service as never,
       {} as never,
       {} as never,
-      this.broker.events as never,
       {} as never,
       {
         getAll: async () => ({ flow: {}, resource: {}, global: {} }),
@@ -97,7 +95,6 @@ export class Workshop {
         timeFlow: (_name: string, work: () => unknown) => work(),
         timeNode: (_name: string, work: () => unknown) => work(),
       } as never,
-      this.companion.gateway as never,
       {} as never,
       this.rig as never,
     );

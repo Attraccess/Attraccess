@@ -59,7 +59,7 @@ describe('FlowRepairService', () => {
     graph.stopped.set(1, stopped);
     graph.addFlow({ name: 'Fine', scope: 'resource', resourceId: 1 });
     rig = new DeviceFlowRig();
-    const rules = new ResourceFlowsService(graph, directory, {} as never, rig.schemas);
+    const rules = new ResourceFlowsService(graph, directory, rig.schemas);
     const flows = new NamedFlowsService(graph, rules, { record: jest.fn() } as never, directory, new EventEmitter2());
     repairs = new FlowRepairService(flows, rules, graph, encryption, rig.registry);
   });

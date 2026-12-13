@@ -20,27 +20,19 @@ describe('resource flow node schemas', () => {
     expect(getNodeDataSchema(Type.PROCESSING_WAIT).safeParse({ duration: 1, unit: 'seconds' }).success).toBe(true);
   });
 
-  it.each([
-    [Type.OUTPUT_HTTP_SEND_REQUEST, { url: 'https://example.test', method: 'GET' }],
-    [Type.OUTPUT_MQTT_SEND_MESSAGE, { serverId: 1, topic: 'command' }],
-    [Type.PROCESSING_MQTT_WAIT_FOR_MESSAGE, { serverId: 1, topic: 'reply', timeoutSeconds: 5 }],
-    [Type.OUTPUT_RESOURCE_USAGE_END_SESSION, {}],
-  ])('validates explicit failure policies for %s', (type, data) => {
+  it('validates explicit failure policies', () => {
+    const type = Type.OUTPUT_RESOURCE_USAGE_END_SESSION;
     for (const behavior of ['fail-flow', 'failure-output', 'log-and-continue']) {
-      expect(getExternalEffectFailureBehavior(type, { ...data, failureBehavior: behavior })).toBe(behavior);
+      expect(getExternalEffectFailureBehavior(type, { failureBehavior: behavior })).toBe(behavior);
     }
-    expect(getExternalEffectFailureBehavior(type, { ...data, failureBehavior: 'unknown' })).toBeUndefined();
-    expect(getExternalEffectFailureBehavior(type, data)).toBeUndefined();
+    expect(getExternalEffectFailureBehavior(type, { failureBehavior: 'unknown' })).toBeUndefined();
   });
 
   it.each([null, undefined, 'fail-flow', 1, {}])('ignores missing policy in %p', (data) => {
-    expect(getExternalEffectFailureBehavior(Type.OUTPUT_HTTP_SEND_REQUEST, data)).toBeUndefined();
+    expect(getExternalEffectFailureBehavior(Type.OUTPUT_RESOURCE_USAGE_END_SESSION, data)).toBeUndefined();
   });
 
-  it('ignores policies for nodes without external effects and invalid request payloads', () => {
+  it('ignores policies for nodes without external effects', () => {
     expect(getExternalEffectFailureBehavior(Type.INPUT_BUTTON, { failureBehavior: 'fail-flow' })).toBeUndefined();
-    expect(
-      getExternalEffectFailureBehavior(Type.OUTPUT_HTTP_SEND_REQUEST, { failureBehavior: 'fail-flow' }),
-    ).toBeUndefined();
   });
 });

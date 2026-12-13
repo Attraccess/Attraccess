@@ -2,7 +2,7 @@ import type { ResourceType } from '@attraccess/application-models';
 import { MeteringRunContext } from '../node-executors';
 
 export interface FlowExecutionOptions {
-  /** The user whose action started this run (start, stop, takeover, button press); none for MQTT, webhooks etc. */
+  /** The user whose action started this run (start, stop, takeover, button press); none for a run a device or a timer started. */
   actorUserId?: number;
   lifecycleAttemptId?: string;
   lifecycleCandidateCancellation?: boolean;

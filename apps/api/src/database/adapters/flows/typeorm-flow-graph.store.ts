@@ -80,10 +80,6 @@ export class TypeOrmFlowGraphStore implements FlowGraphStore {
     return (await this.nodes.find({ where, order: NODE_ORDER })).map(toNodeRecord);
   }
 
-  async findFlowNodes(flowId: number): Promise<FlowNodeRecord[]> {
-    return (await this.nodes.find({ where: { flowId } })).map(toNodeRecord);
-  }
-
   private toLocation(node: ResourceFlowNode): FlowNodeLocation {
     const name = (node.data as { name?: unknown } | null)?.name;
     return {

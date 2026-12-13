@@ -2,6 +2,7 @@ import type { AuditActor } from '../../../audit/recorder/audit-event';
 import { Flow, Resource, ResourceFlowEdge, ResourceFlowNode } from '@attraccess/database-entities';
 import { ResourceFlowNodeType, ResourceType } from '@attraccess/application-models';
 import { EventEmitter2 } from '@nestjs/event-emitter';
+import { DeviceFlowRig } from '../../../devices/testing/device-flow-rig.test-fixture';
 import { ResourceFlowSaveDto } from '../../../resources/flows/dto/index';
 import { NamedFlowsService } from '../../../resources/flows/named-flows.service';
 import { ResourceFlowsService } from '../../../resources/flows/resource-flows.service';
@@ -28,9 +29,7 @@ export async function openFlowCanvasDatabase() {
   const audit = { record: jest.fn().mockResolvedValue({ status: 'recorded' }) };
   const graph = new TypeOrmFlowGraphStore(source, unitOfWorkFor(source), audit as never);
   const directory = new TypeOrmFlowResourceDirectory(source);
-  const resourceFlows = new ResourceFlowsService(graph, directory, {
-    subscribe: jest.fn().mockResolvedValue(undefined),
-  } as never);
+  const resourceFlows = new ResourceFlowsService(graph, directory, new DeviceFlowRig().schemas);
   const namedFlows = new NamedFlowsService(graph, resourceFlows, audit as never, directory, new EventEmitter2());
   const resource = await resources.save(resources.create({ name: 'Laser', type: ResourceType.Machine }));
   const flow = await flows.save(flows.create({ name: 'Notify', enabled: true, scope: 'global' }));
@@ -43,17 +42,17 @@ export async function openFlowCanvasDatabase() {
 /** The signed-in user of a canvas save. */
 export const testActor: AuditActor = { id: 7, authenticationMethod: 'session' };
 
-/** A start trigger wired to an HTTP request; ids are prefixed so two canvases can share or avoid ids. */
-export function startToHttpCanvas(prefix: string): ResourceFlowSaveDto {
+/** A start trigger wired to a device action; ids are prefixed so two canvases can share or avoid ids. */
+export function startToDeviceCanvas(prefix: string): ResourceFlowSaveDto {
   const position = { x: 0, y: 0 };
   return {
     nodes: [
       { id: `${prefix}-start`, type: ResourceFlowNodeType.INPUT_RESOURCE_USAGE_STARTED, position, data: {} },
       {
-        id: `${prefix}-http`,
-        type: ResourceFlowNodeType.OUTPUT_HTTP_SEND_REQUEST,
+        id: `${prefix}-device`,
+        type: ResourceFlowNodeType.OUTPUT_DEVICE_CONTROL,
         position,
-        data: { url: 'https://example.com', method: 'POST' },
+        data: { provider: 'fake', deviceId: 'plug', parts: ['main'], action: 'on' },
       },
     ],
     edges: [
@@ -61,7 +60,7 @@ export function startToHttpCanvas(prefix: string): ResourceFlowSaveDto {
         id: `${prefix}-edge`,
         source: `${prefix}-start`,
         sourceHandle: 'output',
-        target: `${prefix}-http`,
+        target: `${prefix}-device`,
         targetHandle: 'input',
       },
     ],

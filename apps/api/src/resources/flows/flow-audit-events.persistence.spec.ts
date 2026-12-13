@@ -5,7 +5,7 @@ import { projectAuditRow } from '../../audit/recorder/audit-row';
 import { unitOfWorkFor } from '../../database/adapters/shared-unit-of-work';
 import {
   openFlowCanvasDatabase,
-  startToHttpCanvas,
+  startToDeviceCanvas,
   testActor,
 } from '../../database/adapters/flows/flow-canvas-database.test-fixture';
 
@@ -14,7 +14,7 @@ const T = ResourceFlowNodeType;
 /** The flow services against a real database; the audit recorder is a stand-in whose events are projected. */
 const saveCanvasOfResourceFlow = (
   db: Awaited<ReturnType<typeof openFlowCanvasDatabase>>,
-  canvas: ReturnType<typeof startToHttpCanvas>,
+  canvas: ReturnType<typeof startToDeviceCanvas>,
   actor: Parameters<typeof db.namedFlows.saveCanvas>[3],
 ) => db.namedFlows.saveCanvas(flowsOfResource(db.resource.id), db.resourceFlow.id, canvas, actor);
 
@@ -45,7 +45,7 @@ describe('flow audit events', () => {
     const tokenActor = auditActorOf({ id: 3, authenticationMethod: 'api-token', apiTokenId: 12 });
 
     it('records an added canvas with actor, resource subject, counts and an empty before snapshot', async () => {
-      await saveCanvasOfResourceFlow(db, startToHttpCanvas('r'), tokenActor);
+      await saveCanvasOfResourceFlow(db, startToDeviceCanvas('r'), tokenActor);
 
       expect(events()).toHaveLength(1);
       expect(lastEvent()).toMatchObject({
@@ -62,7 +62,7 @@ describe('flow audit events', () => {
           'after.edgeCount': 1,
           addedNodes: JSON.stringify([
             { id: 'r-start', type: T.INPUT_RESOURCE_USAGE_STARTED },
-            { id: 'r-http', type: T.OUTPUT_HTTP_SEND_REQUEST },
+            { id: 'r-device', type: T.OUTPUT_DEVICE_CONTROL },
           ]),
           addedEdges: '["r-edge"]',
           removedNodes: '[]',
@@ -73,8 +73,8 @@ describe('flow audit events', () => {
     });
 
     it('records emptying a canvas with a snapshot that can rebuild it, without secrets', async () => {
-      const canvas = startToHttpCanvas('r');
-      canvas.nodes[1].data = { url: 'https://example.com', method: 'POST', headers: { Authorization: 'Bearer hush' } };
+      const canvas = startToDeviceCanvas('r');
+      canvas.nodes[1].data = { ...canvas.nodes[1].data, arg_password: 'hush' };
       await saveCanvasOfResourceFlow(db, canvas, testActor);
       db.audit.record.mockClear();
 
@@ -86,39 +86,41 @@ describe('flow audit events', () => {
       expect(snapshot.nodes.map((n: { id: string; type: string }) => [n.id, n.type])).toEqual(
         expect.arrayContaining([
           ['r-start', T.INPUT_RESOURCE_USAGE_STARTED],
-          ['r-http', T.OUTPUT_HTTP_SEND_REQUEST],
+          ['r-device', T.OUTPUT_DEVICE_CONTROL],
         ]),
       );
-      expect(snapshot.nodes.find((n: { id: string }) => n.id === 'r-http').data).toEqual({
-        url: 'https://example.com',
-        method: 'POST',
-        headers: { Authorization: '[redacted]' },
+      expect(snapshot.nodes.find((n: { id: string }) => n.id === 'r-device').data).toEqual({
+        provider: 'fake',
+        deviceId: 'plug',
+        parts: ['main'],
+        action: 'on',
+        arg_password: '[redacted]',
       });
       expect(snapshot.edges).toEqual([
-        { id: 'r-edge', source: 'r-start', sourceHandle: 'output', target: 'r-http', targetHandle: 'input' },
+        { id: 'r-edge', source: 'r-start', sourceHandle: 'output', target: 'r-device', targetHandle: 'input' },
       ]);
       expect(JSON.stringify(details)).not.toContain('hush');
       expect(projectAuditRow(lastEvent())).not.toBeNull();
     });
 
     it('records nothing for an unchanged canvas, also when only positions changed', async () => {
-      await saveCanvasOfResourceFlow(db, startToHttpCanvas('r'), testActor);
+      await saveCanvasOfResourceFlow(db, startToDeviceCanvas('r'), testActor);
       db.audit.record.mockClear();
 
-      const moved = startToHttpCanvas('r');
+      const moved = startToDeviceCanvas('r');
       moved.nodes.forEach((node, index) => (node.position = { x: 100 * index, y: 50 }));
       await saveCanvasOfResourceFlow(db, moved, testActor);
       expect(db.audit.record).not.toHaveBeenCalled();
     });
 
     it('records a changed node by id and type', async () => {
-      await saveCanvasOfResourceFlow(db, startToHttpCanvas('r'), testActor);
-      const edited = startToHttpCanvas('r');
-      edited.nodes[1].data = { url: 'https://example.com/changed', method: 'POST' };
+      await saveCanvasOfResourceFlow(db, startToDeviceCanvas('r'), testActor);
+      const edited = startToDeviceCanvas('r');
+      edited.nodes[1].data = { ...edited.nodes[1].data, action: 'toggle' };
       await saveCanvasOfResourceFlow(db, edited, testActor);
 
       expect(lastEvent().details).toMatchObject({
-        changedNodes: JSON.stringify([{ id: 'r-http', type: T.OUTPUT_HTTP_SEND_REQUEST }]),
+        changedNodes: JSON.stringify([{ id: 'r-device', type: T.OUTPUT_DEVICE_CONTROL }]),
         addedNodes: '[]',
         removedNodes: '[]',
       });
@@ -126,7 +128,7 @@ describe('flow audit events', () => {
 
     it('writes the audit row through the save transaction, so a failing audit rolls the save back', async () => {
       const inTransaction = recordsInTransaction();
-      await saveCanvasOfResourceFlow(db, startToHttpCanvas('r'), testActor);
+      await saveCanvasOfResourceFlow(db, startToDeviceCanvas('r'), testActor);
       expect(inTransaction.active).toBe(true);
 
       db.audit.record.mockRejectedValueOnce(new Error('audit transaction aborted'));
@@ -231,7 +233,7 @@ describe('flow audit events', () => {
     });
 
     it('records a canvas save with the flow name, and nothing for a no-op save', async () => {
-      await db.namedFlows.saveCanvas(GLOBAL_FLOWS, db.flow.id, startToHttpCanvas('g'), testActor);
+      await db.namedFlows.saveCanvas(GLOBAL_FLOWS, db.flow.id, startToDeviceCanvas('g'), testActor);
       expect(lastEvent()).toMatchObject({
         action: 'flow.canvas_updated',
         subject: subject(db.flow.id),
@@ -240,12 +242,12 @@ describe('flow audit events', () => {
       expect(projectAuditRow(lastEvent())).not.toBeNull();
 
       db.audit.record.mockClear();
-      await db.namedFlows.saveCanvas(GLOBAL_FLOWS, db.flow.id, startToHttpCanvas('g'), testActor);
+      await db.namedFlows.saveCanvas(GLOBAL_FLOWS, db.flow.id, startToDeviceCanvas('g'), testActor);
       expect(db.audit.record).not.toHaveBeenCalled();
     });
 
     it('records a delete with the canvas as it was before the cascade', async () => {
-      await db.namedFlows.saveCanvas(GLOBAL_FLOWS, db.flow.id, startToHttpCanvas('g'), testActor);
+      await db.namedFlows.saveCanvas(GLOBAL_FLOWS, db.flow.id, startToDeviceCanvas('g'), testActor);
       db.audit.record.mockClear();
 
       await db.namedFlows.delete(GLOBAL_FLOWS, db.flow.id, testActor);
@@ -257,13 +259,13 @@ describe('flow audit events', () => {
         details: { 'before.name': 'Notify', 'before.enabled': 1, 'before.nodeCount': 2, 'before.edgeCount': 1 },
       });
       const snapshot = JSON.parse(lastEvent().details['before.snapshot'] as string);
-      expect(snapshot.nodes.map((n: { id: string }) => n.id).sort()).toEqual(['g-http', 'g-start']);
+      expect(snapshot.nodes.map((n: { id: string }) => n.id).sort()).toEqual(['g-device', 'g-start']);
       expect(projectAuditRow(lastEvent())).not.toBeNull();
     });
 
     it('records a canvas save inside its transaction', async () => {
       const inTransaction = recordsInTransaction();
-      await db.namedFlows.saveCanvas(GLOBAL_FLOWS, db.flow.id, startToHttpCanvas('g'), testActor);
+      await db.namedFlows.saveCanvas(GLOBAL_FLOWS, db.flow.id, startToDeviceCanvas('g'), testActor);
       expect(inTransaction.active).toBe(true);
     });
   });

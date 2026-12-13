@@ -1,4 +1,4 @@
-import { FlowRecord, ResourceFlowNodeType } from '@attraccess/application-models';
+import { FlowRecord } from '@attraccess/application-models';
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { ResourceFlowResponseDto, ResourceFlowSaveDto } from './dto/index';
@@ -19,11 +19,6 @@ import { ResourceFlowChangedEvent } from './events/resource-flow-changed.event';
 import { ResourceFlowNodeSchemaDto } from './dto/resource-flow-node-schemas-response.dto';
 import { LinkReceiverDto } from './dto/link-receiver.dto';
 import { ResourceFlowResponse, ResourceFlowsService, ValidationError } from './resource-flows.service';
-
-const MQTT_TYPES = [
-  ResourceFlowNodeType.INPUT_MQTT_MESSAGE_RECEIVED,
-  ResourceFlowNodeType.PROCESSING_MQTT_WAIT_FOR_MESSAGE,
-];
 
 export const GLOBAL_FLOWS: FlowOwnerRef = { scope: 'global' };
 export const flowsOfResource = (resourceId: number): FlowOwnerRef => ({ scope: 'resource', resourceId });
@@ -156,19 +151,11 @@ export class NamedFlowsService {
     const name = changes.name !== undefined ? requireName(changes.name) : undefined;
     const flow = await this.get(owner, flowId);
     const before = { name: flow.name, description: flow.description ?? '', enabled: flow.enabled };
-    const wasEnabled = flow.enabled;
     if (name !== undefined) flow.name = name;
     if (changes.description !== undefined) flow.description = changes.description?.trim() || null;
     if (changes.enabled !== undefined) flow.enabled = changes.enabled;
     const saved = await this.graph.updateFlow(flow);
     await this.recordUpdate(owner, flowId, actor, before, saved);
-    if (!wasEnabled && saved.enabled) {
-      // Topics of a flow that was off may not be subscribed yet.
-      const nodes = await this.graph.findFlowNodes(flowId);
-      for (const node of nodes.filter((n) => MQTT_TYPES.includes(n.type))) {
-        this.canvasRules.subscribeToNodeTopic(node.data ?? {});
-      }
-    }
     this.flowsChanged(owner);
     return saved;
   }
@@ -329,10 +316,6 @@ export class NamedFlowsService {
     // Deleted while the editor was saving.
     if (!result) throw new NotFoundException(`Flow with ID ${flowId} not found`);
 
-    // Topics of new or changed MQTT nodes are subscribed once the canvas is committed.
-    if (flow.enabled) {
-      this.canvasRules.subscribeToChangedMqttNodes(result.previous.nodes, flowData.nodes);
-    }
     this.flowsChanged(owner);
 
     return {

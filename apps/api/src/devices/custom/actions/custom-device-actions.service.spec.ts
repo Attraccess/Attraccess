@@ -1,6 +1,7 @@
 import type { CustomDeviceDefinitionInput } from '@attraccess/application-models';
 import type { DeviceActionResult, DeviceValue } from '@attraccess/plugins-backend-sdk';
 import { Logger } from '@nestjs/common';
+import { MqttMessageEvent } from '../../../mqtt/mqtt-message.event';
 import { eventually } from '../../testing/device-flow-rig.test-fixture';
 import { BROKER, CustomDeviceRig, FakeHttpDevice } from '../testing/custom-device-rig.test-fixture';
 
@@ -220,11 +221,13 @@ describe('the actions of a self-defined device', () => {
         expect(rig.broker.filters(BROKER)).toEqual([]);
       });
 
-      it('ignores kept messages, other topics and what came before the command', async () => {
+      it('ignores kept messages, other topics and servers, and what came before the command', async () => {
         rig.broker.send(BROKER, 'stat/old', 'kept', true);
         rig.broker.onPublish = async () => {
           await new Promise((resolve) => setTimeout(resolve, 20));
           rig.broker.send(BROKER, 'other/power', 'other');
+          const elsewhere = new MqttMessageEvent(BROKER + 1, 'stat/new', 'elsewhere', Buffer.from('elsewhere'), false);
+          rig.broker.events.emit(MqttMessageEvent.EVENT_NAME, elsewhere);
           rig.broker.send(BROKER, 'stat/new', 'reply');
         };
         const subscribe = rig.broker.client.subscribe;

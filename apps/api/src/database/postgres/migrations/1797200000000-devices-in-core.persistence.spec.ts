@@ -332,12 +332,7 @@ describe('DevicesInCore1797200000000 (persistence)', () => {
       const audit = { record: jest.fn() };
       const graph = new TypeOrmFlowGraphStore(source, unitOfWorkFor(source), audit as never);
       const directory = new TypeOrmFlowResourceDirectory(source);
-      const rules = new ResourceFlowsService(
-        graph,
-        directory,
-        { subscribe: jest.fn(async () => undefined) } as never,
-        rig.schemas,
-      );
+      const rules = new ResourceFlowsService(graph, directory, rig.schemas);
       const flows = new NamedFlowsService(graph, rules, audit as never, directory, new EventEmitter2());
       const repairs = new FlowRepairService(flows, rules, graph, encryption, rig.registry);
       const validator = new FlowDocumentValidatorService(rules, rig.registry);

@@ -65,13 +65,6 @@ export class CompanionGatewayService {
     this.signal({ kind: 'removed', deviceId });
   }
 
-  public getConnectedDevices(): Array<{ id: number }> {
-    const deviceIds = [
-      ...new Set([...this.sockets.values()].map((s) => s.deviceId).filter((id): id is number => id !== null)),
-    ];
-    return deviceIds.map((id) => ({ id }));
-  }
-
   public async getResourcesForDevice(deviceId: number): Promise<Array<{ id: number; name: string }>> {
     return this.devices.findResourcesControlledBy(deviceId);
   }

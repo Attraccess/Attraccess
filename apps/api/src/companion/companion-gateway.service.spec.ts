@@ -69,27 +69,6 @@ describe('CompanionGatewayService', () => {
     });
   });
 
-  describe('getConnectedDevices', () => {
-    it('returns unique deviceIds from live sockets', () => {
-      service.sockets.set('a', makeSocket(1));
-      service.sockets.set('b', makeSocket(2));
-      service.sockets.set('c', makeSocket(1)); // duplicate
-
-      const devices = service.getConnectedDevices();
-      const ids = devices.map((d) => d.id).sort();
-      expect(ids).toEqual([1, 2]);
-    });
-
-    it('excludes sockets with no deviceId', () => {
-      service.sockets.set('x', makeSocket(null));
-      service.sockets.set('y', makeSocket(5));
-
-      const devices = service.getConnectedDevices();
-      expect(devices).toHaveLength(1);
-      expect(devices[0].id).toBe(5);
-    });
-  });
-
   describe('getResourcesForDevice', () => {
     it('returns the resources the store reports for the device', async () => {
       store.controlledResources.set(10, [

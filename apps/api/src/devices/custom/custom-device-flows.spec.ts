@@ -1,4 +1,5 @@
 import { ResourceFlowNodeType } from '@attraccess/application-models';
+import { MqttMessageEvent } from '../../mqtt/mqtt-message.event';
 import { DeviceFlowRig, eventually, quiet } from '../testing/device-flow-rig.test-fixture';
 import { ACTOR, BROKER, CustomDeviceRig } from './testing/custom-device-rig.test-fixture';
 
@@ -63,5 +64,18 @@ describe('device nodes with messages the broker keeps', () => {
     await quiet();
     custom.broker.send(BROKER, 'door/b', 'closed');
     await expect(waiting).resolves.toMatchObject({ data: { topic: 'door/b', payload: 'closed' } });
+  });
+
+  it('lets a wait time out when messages come only on another topic or from another server', async () => {
+    offer();
+    rig.addNode(ResourceFlowNodeType.PROCESSING_DEVICE_WAIT, { ...node, waitFor: 'event' });
+    await rig.start();
+    await eventually(() => expect(custom.topics.kept(BROKER, 'door/+')).toHaveLength(1));
+    const waiting = rig.waits.wait({ ...node, waitFor: 'event', timeout: 1 });
+    await quiet();
+    custom.broker.send(BROKER, 'window/a', 'open');
+    const elsewhere = new MqttMessageEvent(BROKER + 1, 'door/b', 'open', Buffer.from('open'), false);
+    custom.broker.events.emit(MqttMessageEvent.EVENT_NAME, elsewhere);
+    await expect(waiting).resolves.toMatchObject({ outcome: 'timeout' });
   });
 });

@@ -16,10 +16,6 @@ import { ResourceFlowNodeType } from '@attraccess/application-models';
 export {
   ExternalEffectFailureBehaviorSchema,
   ExternalEffectPolicySchema,
-  HttpRequestNodeDataSchema,
-  MqttSendMessageNodeDataSchema,
-  MqttMessageReceivedNodeDataSchema,
-  MqttWaitForMessageNodeDataSchema,
   NodeWithoutDataSchema,
   ButtonNodeDataSchema,
   WaitNodeDataSchema,
@@ -38,10 +34,6 @@ export {
   HealthStateOptionEnum,
   ResourceHealthHeartbeatNodeDataSchema,
   ResourceHealthSetNodeDataSchema,
-  CompanionLockNodeDataSchema,
-  CompanionIdleActiveNodeDataSchema,
-  CompanionForegroundAppNodeDataSchema,
-  CompanionUsbDeviceNodeDataSchema,
   MeteringStartNodeDataSchema,
   MeteringCollectNodeDataSchema,
   MeteringReadyNodeDataSchema,
@@ -101,8 +93,10 @@ export class ResourceFlowNode {
   @ApiProperty({
     description: 'The data of the node, depending on the type of the node',
     example: {
-      url: 'https://example.com',
-      method: 'GET',
+      provider: 'companion',
+      deviceId: '7',
+      parts: ['main'],
+      action: 'unlock',
     },
   })
   data!: Record<string, unknown>;

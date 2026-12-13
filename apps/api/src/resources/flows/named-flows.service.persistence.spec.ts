@@ -3,7 +3,7 @@ import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { ResourceFlowNodeType } from '@attraccess/application-models';
 import {
   openFlowCanvasDatabase,
-  startToHttpCanvas,
+  startToDeviceCanvas,
   testActor,
 } from '../../database/adapters/flows/flow-canvas-database.test-fixture';
 
@@ -12,7 +12,7 @@ const T = ResourceFlowNodeType;
 // Several real database setups; coverage runs on loaded CI machines exceed Jest's 5 s default.
 const saveCanvasOfResourceFlow = (
   db: Awaited<ReturnType<typeof openFlowCanvasDatabase>>,
-  canvas: ReturnType<typeof startToHttpCanvas>,
+  canvas: ReturnType<typeof startToDeviceCanvas>,
   actor: Parameters<typeof db.namedFlows.saveCanvas>[3],
 ) => db.namedFlows.saveCanvas(flowsOfResource(db.resource.id), db.resourceFlow.id, canvas, actor);
 
@@ -28,21 +28,21 @@ describe('NamedFlowsService with a database', () => {
     (await db.nodes.find({ order: { id: 'ASC' } })).map(({ id, resourceId, flowId }) => ({ id, resourceId, flowId }));
 
   it('rejects ids of a resource flow with 400 naming them and leaves both flows untouched', async () => {
-    await saveCanvasOfResourceFlow(db, startToHttpCanvas('r'), testActor);
-    await db.namedFlows.saveCanvas(GLOBAL_FLOWS, db.flow.id, startToHttpCanvas('g'), testActor);
+    await saveCanvasOfResourceFlow(db, startToDeviceCanvas('r'), testActor);
+    await db.namedFlows.saveCanvas(GLOBAL_FLOWS, db.flow.id, startToDeviceCanvas('g'), testActor);
     db.audit.record.mockClear();
 
-    const saving = db.namedFlows.saveCanvas(GLOBAL_FLOWS, db.flow.id, startToHttpCanvas('r'), testActor);
+    const saving = db.namedFlows.saveCanvas(GLOBAL_FLOWS, db.flow.id, startToDeviceCanvas('r'), testActor);
     await expect(saving).rejects.toBeInstanceOf(BadRequestException);
     expect(db.audit.record).not.toHaveBeenCalled();
     await expect(saving).rejects.toMatchObject({
-      response: { nodeIds: expect.arrayContaining(['r-start', 'r-http']), edgeIds: ['r-edge'] },
+      response: { nodeIds: expect.arrayContaining(['r-start', 'r-device']), edgeIds: ['r-edge'] },
     });
     expect(await owners()).toEqual([
       // The failed save rolled back: the global flow keeps its nodes.
-      { id: 'g-http', resourceId: null, flowId: db.flow.id },
+      { id: 'g-device', resourceId: null, flowId: db.flow.id },
       { id: 'g-start', resourceId: null, flowId: db.flow.id },
-      { id: 'r-http', resourceId: db.resource.id, flowId: db.resourceFlow.id },
+      { id: 'r-device', resourceId: db.resource.id, flowId: db.resourceFlow.id },
       { id: 'r-start', resourceId: db.resource.id, flowId: db.resourceFlow.id },
     ]);
     expect(await db.edges.findOneByOrFail({ id: 'r-edge' })).toMatchObject({
@@ -53,19 +53,19 @@ describe('NamedFlowsService with a database', () => {
 
   it('rejects ids of another global flow and saves its own ids again', async () => {
     const other = await db.flows.save(db.flows.create({ name: 'Other', enabled: true, scope: 'global' }));
-    await db.namedFlows.saveCanvas(GLOBAL_FLOWS, other.id, startToHttpCanvas('o'), testActor);
+    await db.namedFlows.saveCanvas(GLOBAL_FLOWS, other.id, startToDeviceCanvas('o'), testActor);
     await expect(
-      db.namedFlows.saveCanvas(GLOBAL_FLOWS, db.flow.id, startToHttpCanvas('o'), testActor),
+      db.namedFlows.saveCanvas(GLOBAL_FLOWS, db.flow.id, startToDeviceCanvas('o'), testActor),
     ).rejects.toMatchObject({
       response: { edgeIds: ['o-edge'] },
     });
     expect(await db.nodes.count({ where: { flowId: other.id } })).toBe(2);
 
-    await db.namedFlows.saveCanvas(GLOBAL_FLOWS, db.flow.id, startToHttpCanvas('g'), testActor);
+    await db.namedFlows.saveCanvas(GLOBAL_FLOWS, db.flow.id, startToDeviceCanvas('g'), testActor);
     await expect(
-      db.namedFlows.saveCanvas(GLOBAL_FLOWS, db.flow.id, startToHttpCanvas('g'), testActor),
+      db.namedFlows.saveCanvas(GLOBAL_FLOWS, db.flow.id, startToDeviceCanvas('g'), testActor),
     ).resolves.toMatchObject({
-      nodes: [{ id: 'g-start' }, { id: 'g-http' }],
+      nodes: [{ id: 'g-start' }, { id: 'g-device' }],
     });
   });
 
@@ -80,7 +80,7 @@ describe('NamedFlowsService with a database', () => {
   });
 
   it('does not list, count or open flows of another scope', async () => {
-    await db.namedFlows.saveCanvas(GLOBAL_FLOWS, db.flow.id, startToHttpCanvas('g'), testActor);
+    await db.namedFlows.saveCanvas(GLOBAL_FLOWS, db.flow.id, startToDeviceCanvas('g'), testActor);
     const foreign = db.resourceFlow;
 
     await expect(db.namedFlows.list(GLOBAL_FLOWS)).resolves.toEqual([

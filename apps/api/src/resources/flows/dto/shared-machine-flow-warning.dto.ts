@@ -4,7 +4,7 @@ export class SharedMachineFlowEffectNodeDto {
   @ApiProperty({ description: 'The id of the node with an external effect', example: 'TGVgqDzCKXKVr-XGUD5V3' })
   nodeId: string;
 
-  @ApiProperty({ description: 'The type of the node with an external effect', example: 'output.http.sendRequest' })
+  @ApiProperty({ description: 'The type of the node with an external effect', example: 'output.device.control' })
   nodeType: string;
 }
 

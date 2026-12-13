@@ -10,7 +10,7 @@ export class ValidationErrorDto {
 
   @ApiProperty({
     description: 'The type of the node that has the validation error',
-    example: 'action.http.sendRequest',
+    example: 'output.device.control',
   })
   nodeType: string;
 

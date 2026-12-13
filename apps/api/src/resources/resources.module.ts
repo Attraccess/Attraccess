@@ -3,7 +3,6 @@ import { ResourcesController } from './resources.controller';
 import { FileStorageModule } from '../common/modules/file-storage.module';
 import { UsersAndAuthModule } from '../users-and-auth/users-and-auth.module';
 import { ConfigModule } from '@nestjs/config';
-import { MqttModule } from '../mqtt/mqtt.module';
 import { SSEModule } from './sse/sse.module';
 import { ResourceGroupsModule } from './groups/resourceGroups.module';
 import { ResourcesService } from './resources.service';
@@ -32,7 +31,6 @@ import { ResourceListVisibilityModule } from './visibility/resource-list-visibil
     FileStorageModule,
     UsersAndAuthModule,
     ConfigModule,
-    MqttModule,
     SSEModule,
     ResourceGroupsModule,
     ResourceUsageModule,

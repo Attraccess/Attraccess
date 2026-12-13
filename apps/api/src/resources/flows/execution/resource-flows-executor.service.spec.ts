@@ -1,229 +1,22 @@
 import { FlowNodeRecord, ResourceFlowNodeType, ResourceType } from '@attraccess/application-models';
-
-import { EventEmitter2 } from '@nestjs/event-emitter';
-
-import { MqttClientService } from '../../../mqtt/mqtt-client.service';
-
 import { registerPluginFlowNodes } from '../../../plugin-system/flows/node-registry';
-
-import { ResourceHealthService } from '../../health/resource-health.service';
-
-import { ResourceUsageService } from '../../usage/sessions/resource-usage.service';
-
 import { ExternalEffectFailureError } from '../errors/external-effect-failure.error';
-
 import { settleFlowBranches } from './flow-execution-engine';
-
-import { FlowLogRecorderService } from '../logs/flow-log-recorder.service';
-
 import { NodeProcessingResult } from '../node-executors';
-
-import { ResourceFlowVariablesService } from '../variables/resource-flow-variables.service';
-
-import { ResourceFlowsExecutorService } from './resource-flows-executor.service';
-
 import { resetTestFixture } from './fixtures/setup.test-fixture';
-
 import { createNode } from './fixtures/node.test-fixture';
-
-import type { FakeFlowEdge, FakeFlowNode } from './fixtures/fake-flow-trigger-store.test-fixture';
-
-import type { FakeFlowTriggerStore } from './fixtures/fake-flow-trigger-store.test-fixture';
-
 import type { FlowExecutionTestScope } from './fixtures/flow-test-scope.test-fixture';
-
-jest.mock('axios');
-
 export type ResourceFlowsExecutorServiceRunFlowTestScope = FlowExecutionTestScope;
-
 export type ResourceFlowsExecutorServiceMqttTestScope = FlowExecutionTestScope;
-
 // Minimal edge shape for our mocks
 // Helper to create a node
+
 describe('ResourceFlowsExecutorService.runFlow', () => {
-  let errorShapeIndex = 0;
-
-  let service: ResourceFlowsExecutorService;
-
-  // Fakes and dependencies
-  let flowStore: FakeFlowTriggerStore;
-
-  let billingItems: FlowExecutionTestScope['billingItems'];
-
-  let unitOfWork: FlowExecutionTestScope['unitOfWork'];
-
-  let flowLogs: FlowLogRecorderService;
-
-  let mqttClientService: MqttClientService;
-
-  let resourceUsageService: ResourceUsageService;
-
-  let eventEmitter: EventEmitter2;
-
-  let resourceHealthService: ResourceHealthService;
-
-  let variablesService: ResourceFlowVariablesService;
-
-  let operatingIntervals: { transition: jest.Mock };
-
-  // Dynamic stores per test
-  let nodesById: Record<string, FakeFlowNode>;
-
-  let initialNodes: FakeFlowNode[];
-
-  const scope = {
-    get initialNodes() {
-      return initialNodes;
-    },
-    set initialNodes(value: typeof initialNodes) {
-      initialNodes = value;
-    },
-    get createNode() {
-      return createNode;
-    },
-    get mqttClientService() {
-      return mqttClientService;
-    },
-    set mqttClientService(value: typeof mqttClientService) {
-      mqttClientService = value;
-    },
-    get service() {
-      return service;
-    },
-    set service(value: typeof service) {
-      service = value;
-    },
-    get resourceUsageService() {
-      return resourceUsageService;
-    },
-    set resourceUsageService(value: typeof resourceUsageService) {
-      resourceUsageService = value;
-    },
-    get nodesById() {
-      return nodesById;
-    },
-    set nodesById(value: typeof nodesById) {
-      nodesById = value;
-    },
-    get errorShapeIndex() {
-      return errorShapeIndex;
-    },
-    set errorShapeIndex(value: typeof errorShapeIndex) {
-      errorShapeIndex = value;
-    },
-    get edgesBySourceAndHandle() {
-      return edgesBySourceAndHandle;
-    },
-    set edgesBySourceAndHandle(value: typeof edgesBySourceAndHandle) {
-      edgesBySourceAndHandle = value;
-    },
-    get flowLogs() {
-      return flowLogs;
-    },
-    set flowLogs(value: typeof flowLogs) {
-      flowLogs = value;
-    },
-    get operatingIntervals() {
-      return operatingIntervals;
-    },
-    set operatingIntervals(value: typeof operatingIntervals) {
-      operatingIntervals = value;
-    },
-    get flowStore() {
-      return flowStore;
-    },
-    set flowStore(value: typeof flowStore) {
-      flowStore = value;
-    },
-    get billingItems() {
-      return billingItems;
-    },
-    set billingItems(value: typeof billingItems) {
-      billingItems = value;
-    },
-    get unitOfWork() {
-      return unitOfWork;
-    },
-    set unitOfWork(value: typeof unitOfWork) {
-      unitOfWork = value;
-    },
-    get eventEmitter() {
-      return eventEmitter;
-    },
-    set eventEmitter(value: typeof eventEmitter) {
-      eventEmitter = value;
-    },
-    get resourceHealthService() {
-      return resourceHealthService;
-    },
-    set resourceHealthService(value: typeof resourceHealthService) {
-      resourceHealthService = value;
-    },
-    get variablesService() {
-      return variablesService;
-    },
-    set variablesService(value: typeof variablesService) {
-      variablesService = value;
-    },
-  };
-
-  let edgesBySourceAndHandle: Record<string, FakeFlowEdge[]>;
-  // key: `${source}|${handle ?? ''}`
+  const scope = { createNode, errorShapeIndex: 0 } as FlowExecutionTestScope;
 
   beforeEach(() => {
     resetTestFixture(scope);
   });
-
-  it('subscribes valid MQTT triggers and waits, preserving QoS and tolerating a failed subscription', async () => {
-    scope.initialNodes = [
-      scope.createNode({
-        type: ResourceFlowNodeType.INPUT_MQTT_MESSAGE_RECEIVED,
-        data: { serverId: 1, topic: 'events' },
-      }),
-      scope.createNode({ type: ResourceFlowNodeType.INPUT_MQTT_MESSAGE_RECEIVED, data: { topic: 'missing-server' } }),
-      scope.createNode({
-        type: ResourceFlowNodeType.PROCESSING_MQTT_WAIT_FOR_MESSAGE,
-        data: { serverId: 2, topic: 'reply', subscribeQos: 2 },
-      }),
-      scope.createNode({ type: ResourceFlowNodeType.PROCESSING_MQTT_WAIT_FOR_MESSAGE, data: { serverId: 2 } }),
-    ];
-    scope.mqttClientService.subscribe = jest
-      .fn()
-      .mockRejectedValueOnce(new Error('offline'))
-      .mockResolvedValue(undefined);
-    await scope.service.onModuleInit();
-    expect(scope.mqttClientService.subscribe).toHaveBeenCalledTimes(2);
-    expect(scope.mqttClientService.subscribe).toHaveBeenNthCalledWith(1, 1, 'events', undefined);
-    expect(scope.mqttClientService.subscribe).toHaveBeenNthCalledWith(2, 2, 'reply', 2);
-  });
-
-  it.each(['connected', 'disconnected'] as const)(
-    'matches companion USB %s filters before starting flows',
-    async (kind) => {
-      const type =
-        kind === 'connected'
-          ? ResourceFlowNodeType.INPUT_COMPANION_USB_DEVICE_CONNECTED
-          : ResourceFlowNodeType.INPUT_COMPANION_USB_DEVICE_DISCONNECTED;
-      const filters = [
-        { deviceId: 7 },
-        { deviceId: 7, vendorId: 10 },
-        { deviceId: 7, productId: 20 },
-        { deviceId: 7, vendorId: 10, productId: 20 },
-        { deviceId: 7, vendorId: 99 },
-        { deviceId: 7, productId: 99 },
-        { deviceId: 8 },
-        {},
-      ];
-      scope.initialNodes = filters.map((data, index) => scope.createNode({ id: String(index), type, data }));
-      const start = jest
-        .spyOn(scope.service as never as { startFlow: (...args: unknown[]) => Promise<void> }, 'startFlow')
-        .mockResolvedValue(undefined);
-      const event = { deviceId: 7, payload: { vendorId: 10, productId: 20 } };
-      if (kind === 'connected') await scope.service.handleCompanionUsbConnected(event);
-      else await scope.service.handleCompanionUsbDisconnected(event);
-      expect(start).toHaveBeenCalledWith(scope.initialNodes.slice(0, 4), { payload: event.payload });
-    },
-  );
 
   it('allows flow buttons only for the active session owner and rejects missing buttons', async () => {
     const start = jest
@@ -686,38 +479,40 @@ describe('ResourceFlowsExecutorService.runFlow', () => {
     ]);
   });
 
-  it('uses resource metadata in templated MQTT topics', async () => {
+  it('uses resource metadata in the templated arguments of a device action', async () => {
     const inputNode = scope.createNode({ id: 'in-1', type: ResourceFlowNodeType.INPUT_RESOURCE_USAGE_STARTED });
-    const mqttNode = scope.createNode({
-      id: 'mqtt-1',
-      type: ResourceFlowNodeType.OUTPUT_MQTT_SEND_MESSAGE,
+    const controlNode = scope.createNode({
+      id: 'control-1',
+      type: ResourceFlowNodeType.OUTPUT_DEVICE_CONTROL,
       data: {
-        serverId: 5,
-        topic: 'devices/{{resource.metadata.deviceId}}/state',
-        payload: 'ping',
+        provider: 'fake',
+        deviceId: 'plug',
+        parts: ['main'],
+        action: 'dim',
+        arg_level: '{{resource.metadata.level}}',
+        arg_note: 'zone/{{resource.metadata.zone}}/state',
       },
     });
 
     scope.nodesById[inputNode.id] = inputNode;
-    scope.nodesById[mqttNode.id] = mqttNode;
+    scope.nodesById[controlNode.id] = controlNode;
     scope.initialNodes = [inputNode];
 
-    scope.edgesBySourceAndHandle[`${inputNode.id}|`] = [{ source: inputNode.id, target: mqttNode.id }];
-    scope.edgesBySourceAndHandle[`${mqttNode.id}|`] = [];
+    scope.edgesBySourceAndHandle[`${inputNode.id}|`] = [{ source: inputNode.id, target: controlNode.id }];
+    scope.edgesBySourceAndHandle[`${controlNode.id}|`] = [];
 
     scope.flowStore.findResource.mockResolvedValueOnce({
       id: 1,
       name: 'Resource 1',
       type: ResourceType.Machine,
-      metadata: { deviceId: 'abc123' },
+      metadata: { zone: 'abc123', level: 20 },
     });
 
     await scope.service.runFlow(1, ResourceFlowNodeType.INPUT_RESOURCE_USAGE_STARTED, {});
 
-    expect(scope.mqttClientService.publish).toHaveBeenCalledWith(5, 'devices/abc123/state', 'ping', {
-      qos: undefined,
-      retain: undefined,
-    });
+    expect(scope.fakeDevice.executed).toMatchObject([
+      { action: 'dim', arguments: { level: 20, note: 'zone/abc123/state' } },
+    ]);
   });
 
   it('evaluates IF nodes using resource metadata in payload', async () => {
@@ -850,24 +645,24 @@ describe('ResourceFlowsExecutorService.runFlow', () => {
 
   it('routes an external-effect failure through its failure output', async () => {
     const inputNode = scope.createNode({ id: 'in-1', type: ResourceFlowNodeType.INPUT_BUTTON });
-    const mqttNode = scope.createNode({
-      id: 'mqtt-1',
-      type: ResourceFlowNodeType.OUTPUT_MQTT_SEND_MESSAGE,
-      data: { serverId: 1, topic: 'devices/state', failureBehavior: 'failure-output' },
+    const controlNode = scope.createNode({
+      id: 'control-1',
+      type: ResourceFlowNodeType.OUTPUT_DEVICE_CONTROL,
+      data: { provider: 'fake', deviceId: 'plug', parts: ['main'], action: 'on', failureBehavior: 'failure-output' },
     });
     const failureNode = scope.createNode({
       id: 'failure-1',
       type: ResourceFlowNodeType.PROCESSING_SET_PAYLOAD,
       data: { entries: [] },
     });
-    [inputNode, mqttNode, failureNode].forEach((node) => (scope.nodesById[node.id] = node));
+    [inputNode, controlNode, failureNode].forEach((node) => (scope.nodesById[node.id] = node));
     scope.initialNodes = [inputNode];
-    scope.edgesBySourceAndHandle[`${inputNode.id}|`] = [{ source: inputNode.id, target: mqttNode.id }];
-    scope.edgesBySourceAndHandle[`${mqttNode.id}|failure`] = [
-      { source: mqttNode.id, target: failureNode.id, sourceHandle: 'failure' },
+    scope.edgesBySourceAndHandle[`${inputNode.id}|`] = [{ source: inputNode.id, target: controlNode.id }];
+    scope.edgesBySourceAndHandle[`${controlNode.id}|failure`] = [
+      { source: controlNode.id, target: failureNode.id, sourceHandle: 'failure' },
     ];
     scope.edgesBySourceAndHandle[`${failureNode.id}|`] = [];
-    scope.mqttClientService.publish = jest.fn().mockRejectedValue(new Error('Broker unavailable'));
+    scope.fakeDevice.answer = async () => ({ outcome: 'unreachable', reason: 'offline' });
     scope.flowLogs.keepAlive({ resourceId: 1 });
 
     const result = await scope.service.runFlow(1, ResourceFlowNodeType.INPUT_BUTTON, { requestId: 'abc' });
@@ -875,7 +670,7 @@ describe('ResourceFlowsExecutorService.runFlow', () => {
     expect(result).toEqual([
       expect.objectContaining({
         requestId: 'abc',
-        flowError: { kind: 'transport-dispatch', message: 'Broker unavailable' },
+        flowError: { kind: 'transport-dispatch', message: '"Laser plug" could not be reached: offline' },
       }),
     ]);
     expect(
@@ -888,25 +683,25 @@ describe('ResourceFlowsExecutorService.runFlow', () => {
 
   it('routes a logged external-effect failure through its normal output', async () => {
     const inputNode = scope.createNode({ id: 'in-1', type: ResourceFlowNodeType.INPUT_BUTTON });
-    const mqttNode = scope.createNode({
-      id: 'mqtt-1',
-      type: ResourceFlowNodeType.OUTPUT_MQTT_SEND_MESSAGE,
-      data: { serverId: 1, topic: 'devices/state', failureBehavior: 'log-and-continue' },
+    const controlNode = scope.createNode({
+      id: 'control-1',
+      type: ResourceFlowNodeType.OUTPUT_DEVICE_CONTROL,
+      data: { provider: 'fake', deviceId: 'plug', parts: ['main'], action: 'on', failureBehavior: 'log-and-continue' },
     });
     const continuationNode = scope.createNode({
       id: 'continuation-1',
       type: ResourceFlowNodeType.PROCESSING_SET_PAYLOAD,
       data: { entries: [] },
     });
-    [inputNode, mqttNode, continuationNode].forEach((node) => (scope.nodesById[node.id] = node));
+    [inputNode, controlNode, continuationNode].forEach((node) => (scope.nodesById[node.id] = node));
     scope.initialNodes = [inputNode];
-    scope.edgesBySourceAndHandle[`${inputNode.id}|`] = [{ source: inputNode.id, target: mqttNode.id }];
-    scope.edgesBySourceAndHandle[`${mqttNode.id}|output`] = [
-      { source: mqttNode.id, target: continuationNode.id, sourceHandle: 'output' },
+    scope.edgesBySourceAndHandle[`${inputNode.id}|`] = [{ source: inputNode.id, target: controlNode.id }];
+    scope.edgesBySourceAndHandle[`${controlNode.id}|output`] = [
+      { source: controlNode.id, target: continuationNode.id, sourceHandle: 'output' },
     ];
-    scope.edgesBySourceAndHandle[`${mqttNode.id}|failure`] = [];
+    scope.edgesBySourceAndHandle[`${controlNode.id}|failure`] = [];
     scope.edgesBySourceAndHandle[`${continuationNode.id}|`] = [];
-    scope.mqttClientService.publish = jest.fn().mockRejectedValue(new Error('Broker unavailable'));
+    scope.fakeDevice.answer = async () => ({ outcome: 'unreachable', reason: 'offline' });
     scope.flowLogs.keepAlive({ resourceId: 1 });
 
     const results = await scope.service.runFlow(1, ResourceFlowNodeType.INPUT_BUTTON, { requestId: 'abc' });
@@ -915,21 +710,5 @@ describe('ResourceFlowsExecutorService.runFlow', () => {
     expect(scope.flowLogs.getLogs({ resourceId: 1 }).logs).toContainEqual(
       expect.objectContaining({ nodeId: continuationNode.id, type: 'node.processing.completed' }),
     );
-  });
-
-  it('preserves the legacy flow failure behavior when no policy was saved', async () => {
-    const inputNode = scope.createNode({ id: 'in-1', type: ResourceFlowNodeType.INPUT_BUTTON });
-    const mqttNode = scope.createNode({
-      id: 'mqtt-1',
-      type: ResourceFlowNodeType.OUTPUT_MQTT_SEND_MESSAGE,
-      data: { serverId: 1, topic: 'devices/state' },
-    });
-    [inputNode, mqttNode].forEach((node) => (scope.nodesById[node.id] = node));
-    scope.initialNodes = [inputNode];
-    scope.edgesBySourceAndHandle[`${inputNode.id}|`] = [{ source: inputNode.id, target: mqttNode.id }];
-    scope.edgesBySourceAndHandle[`${mqttNode.id}|`] = [];
-    scope.mqttClientService.publish = jest.fn().mockRejectedValue(new Error('Broker unavailable'));
-
-    await expect(scope.service.runFlow(1, ResourceFlowNodeType.INPUT_BUTTON, {})).rejects.toThrow('Broker unavailable');
   });
 });

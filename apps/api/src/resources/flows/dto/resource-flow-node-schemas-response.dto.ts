@@ -5,7 +5,7 @@ export class ResourceFlowNodeSchemaDto {
     description:
       'The node type identifier. Core types match the ResourceFlowNodeType enum; plugin types use "plugin.<pluginName>.<nodeName>".',
     type: 'string',
-    example: 'output.mqtt.sendMessage',
+    example: 'output.device.control',
   })
   type: string;
 

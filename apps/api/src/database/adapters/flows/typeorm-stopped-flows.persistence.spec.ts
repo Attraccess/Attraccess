@@ -1,6 +1,6 @@
 import { ResourceFlowNodeType, type StoppedFlowRecord } from '@attraccess/application-models';
 import { flowsOfResource, GLOBAL_FLOWS } from '../../../resources/flows/named-flows.service';
-import { openFlowCanvasDatabase, startToHttpCanvas, testActor } from './flow-canvas-database.test-fixture';
+import { openFlowCanvasDatabase, startToDeviceCanvas, testActor } from './flow-canvas-database.test-fixture';
 import { TypeOrmFlowTriggerStore } from './typeorm-flow-trigger.store';
 
 const stopped: StoppedFlowRecord = {
@@ -44,15 +44,15 @@ describe('stopped flows (PostgreSQL)', () => {
 
   it('can run again once a canvas is saved; another flow stays stopped', async () => {
     await db.flows.update({ id: db.flow.id }, { stopped });
-    const saved = await db.graph.replaceCanvas(db.resourceFlow.id, startToHttpCanvas('r'), () => undefined);
+    const saved = await db.graph.replaceCanvas(db.resourceFlow.id, startToDeviceCanvas('r'), () => undefined);
     expect(saved?.saved.nodes).toHaveLength(2);
     expect(await db.graph.findStopped(db.resourceFlow.id)).toBeNull();
     expect(await db.graph.findStopped(db.flow.id)).toEqual(stopped);
   });
 
   it('stay stopped when the canvas cannot be saved', async () => {
-    await db.graph.replaceCanvas(db.flow.id, startToHttpCanvas('g'), () => undefined);
-    await expect(db.graph.replaceCanvas(db.resourceFlow.id, startToHttpCanvas('g'), () => undefined)).rejects.toThrow(
+    await db.graph.replaceCanvas(db.flow.id, startToDeviceCanvas('g'), () => undefined);
+    await expect(db.graph.replaceCanvas(db.resourceFlow.id, startToDeviceCanvas('g'), () => undefined)).rejects.toThrow(
       'already used',
     );
     expect(await db.graph.findStopped(db.resourceFlow.id)).toEqual(stopped);

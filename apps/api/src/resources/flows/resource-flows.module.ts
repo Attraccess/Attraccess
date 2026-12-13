@@ -20,11 +20,9 @@ import { ResourceFlowVariablesService } from './variables/resource-flow-variable
 import { ResourceFlowVariableTriggerService } from './variables/resource-flow-variable-trigger.service';
 import { FlowPersistenceModule } from '../../database/adapters/flows/flow-persistence.module';
 import { MaintenancePersistenceModule } from '../../database/adapters/resources/maintenance-persistence.module';
-import { MqttModule } from '../../mqtt/mqtt.module';
 import { ResourceHealthModule } from '../health/resource-health.module';
 import { DevicesModule } from '../../devices/devices.module';
 import { DEVICE_FLOW_STARTER, DeviceTriggerService } from '../../devices/flow/device-trigger.service';
-import { CompanionModule } from '../../companion/companion.module';
 import { ResourceOperatingIntervalModule } from '../operating-intervals/resource-operating-interval.module';
 import { ResourceListVisibilityModule } from '../visibility/resource-list-visibility.module';
 
@@ -33,9 +31,7 @@ import { ResourceListVisibilityModule } from '../visibility/resource-list-visibi
     ResourceListVisibilityModule,
     FlowPersistenceModule,
     MaintenancePersistenceModule,
-    MqttModule,
     ResourceHealthModule,
-    CompanionModule,
     DevicesModule,
     ResourceOperatingIntervalModule,
   ],

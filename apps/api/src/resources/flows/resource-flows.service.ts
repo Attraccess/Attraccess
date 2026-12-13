@@ -14,8 +14,6 @@ import { BadRequestException, ForbiddenException, Inject, Injectable, Logger, No
 
 import { ResourceNotFoundException } from '../../exceptions/resource.notFound.exception';
 
-import { MqttClientService } from '../../mqtt/mqtt-client.service';
-
 import { FLOW_GRAPH_STORE, FlowCanvasIdConflictError, FlowGraphStore, FlowOwnerRef } from './flow-graph.port';
 
 import { FLOW_RESOURCE_DIRECTORY, FlowResourceDirectory } from './flow-resource-directory.port';
@@ -72,7 +70,6 @@ export class ResourceFlowsService {
   constructor(
     @Inject(FLOW_GRAPH_STORE) protected readonly graph: FlowGraphStore,
     @Inject(FLOW_RESOURCE_DIRECTORY) protected readonly resources: FlowResourceDirectory,
-    protected readonly mqttClientService: MqttClientService,
     protected readonly devices: DeviceNodeSchemaService,
   ) {}
 
@@ -246,38 +243,6 @@ export class ResourceFlowsService {
     if (problems.length > 0) {
       throw new BadRequestException({ message: problems, error: 'Bad Request', statusCode: 400 });
     }
-  }
-
-  /** Subscribes to the topics of MQTT nodes that are new or changed compared to the stored ones. */
-  public subscribeToChangedMqttNodes(
-    oldNodes: { id: string; type: string; data: Record<string, unknown> }[],
-    newNodes: { id: string; type: string; data: Record<string, unknown> }[],
-  ): void {
-    for (const node of newNodes) {
-      if (
-        node.type !== ResourceFlowNodeType.INPUT_MQTT_MESSAGE_RECEIVED &&
-        node.type !== ResourceFlowNodeType.PROCESSING_MQTT_WAIT_FOR_MESSAGE
-      ) {
-        continue;
-      }
-      const existing = oldNodes.find((old) => old.id === node.id);
-      if (existing && existing.data.topic === node.data.topic && existing.data.serverId === node.data.serverId) {
-        continue;
-      }
-      this.subscribeToNodeTopic(node.data);
-    }
-  }
-
-  public subscribeToNodeTopic(data: Record<string, unknown>): void {
-    if (!data.serverId || !data.topic) {
-      this.logger.warn(
-        `Skipping subscription to topic ${data.topic} for server ID ${data.serverId} because it is missing`,
-      );
-      return;
-    }
-    this.mqttClientService.subscribe(data.serverId as number, data.topic as string).catch((error) => {
-      this.logger.error(`Failed to subscribe to topic ${data.topic} for server ID ${data.serverId}`, error.stack);
-    });
   }
 
   /**

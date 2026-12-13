@@ -76,8 +76,6 @@ export interface FlowGraphStore {
   ): Promise<FlowNodeRecord[]>;
   /** Like {@link findResourceNodes}, for several resources at once. */
   findNodesForResources(resourceIds: number[], type: ResourceFlowNodeType): Promise<FlowNodeRecord[]>;
-  /** The nodes of one flow. */
-  findFlowNodes(flowId: number): Promise<FlowNodeRecord[]>;
 
   /** Where the given nodes are, the receive nodes of stopped flows included; nodes that do not exist are left out. */
   locateNodes(targets: Array<{ flowId: number; nodeId: string }>): Promise<FlowNodeLocation[]>;

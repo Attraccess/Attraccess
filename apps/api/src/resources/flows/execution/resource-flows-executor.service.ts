@@ -1,11 +1,9 @@
 import { optionalUserDisplayName } from '@attraccess/shared';
-import { Inject, Injectable, OnModuleInit, ForbiddenException, NotFoundException, Logger } from '@nestjs/common';
+import { Inject, Injectable, ForbiddenException, NotFoundException, Logger } from '@nestjs/common';
 
 import {
   FlowNodeRecord,
   UsageSession,
-  CompanionForegroundAppNodeDataSchema,
-  CompanionIdleActiveNodeDataSchema,
   ResourceFlowNodeType,
   ResourceUsageAction,
 } from '@attraccess/application-models';
@@ -15,13 +13,11 @@ import { UNIT_OF_WORK, UnitOfWork } from '../../../database/unit-of-work';
 import { FLOW_BILLING_ITEM_STORE, FlowBillingItemStore } from '../flow-billing-item-store.port';
 import { FLOW_TRIGGER_STORE, FlowTriggerStore } from '../flow-trigger-store.port';
 
-import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
+import { OnEvent } from '@nestjs/event-emitter';
 
 import { ResourceFlowVariablesService } from '../variables/resource-flow-variables.service';
 
 import { FlowLogRecorderService } from '../logs/flow-log-recorder.service';
-
-import { MqttClientService } from '../../../mqtt/mqtt-client.service';
 
 import type { ResourceUsageService } from '../../usage/sessions/resource-usage.service';
 
@@ -33,11 +29,7 @@ import { FlowTimer } from '../../../metrics/instrumentation/flow/flow.helper';
 
 import { ResourceOperatingIntervalService } from '../../operating-intervals/resource-operating-interval.service';
 
-import { CompanionGatewayService } from '../../../companion/companion-gateway.service';
-
 import type { ResourceMeteringService } from '../../metering/resource-metering.service';
-
-import { CompanionUsbDeviceDto } from '../../../companion/companion.types';
 
 import { heartbeatKey, NodeExecutor, NodeProcessingResult } from '../node-executors';
 
@@ -53,8 +45,6 @@ import { FlowExecutionError } from '../errors/flow-execution.error';
 
 import { Cron, CronExpression } from '@nestjs/schedule';
 
-import { MqttMessageEvent as MqttMessageReceivedEvent } from '../../../mqtt/mqtt-message.event';
-
 import { FlowExecutionEngine } from './flow-execution-engine';
 
 import { FlowTriggerDispatcher } from './trigger-dispatcher';
@@ -68,22 +58,19 @@ import { buildNodeExecutorRegistry, meteringNodeExecutors, usageNodeExecutors } 
 import { isGlobalFlowNode, triggerAppliesToResourceType } from './flow-node-queries';
 
 @Injectable()
-export class ResourceFlowsExecutorService implements OnModuleInit {
+export class ResourceFlowsExecutorService {
   public constructor(
     @Inject(FLOW_TRIGGER_STORE)
     protected readonly flowStore: FlowTriggerStore,
     flowLogs: FlowLogRecorderService,
-    mqttClientService: MqttClientService,
     @Inject(FLOW_BILLING_ITEM_STORE)
     protected readonly billingItems: FlowBillingItemStore,
     @Inject(UNIT_OF_WORK)
     protected readonly unitOfWork: UnitOfWork,
-    eventEmitter: EventEmitter2,
     resourceHealthService: ResourceHealthService,
     variablesService: ResourceFlowVariablesService,
     cronTimer: CronTimer,
     flowTimer: FlowTimer,
-    companionGatewayService: CompanionGatewayService,
     operatingIntervals: ResourceOperatingIntervalService,
     devices: DeviceNodesService,
   ) {
@@ -91,11 +78,8 @@ export class ResourceFlowsExecutorService implements OnModuleInit {
       resourceActivity: this.resourceActivity,
       heartbeatLastSeen: this.heartbeatLastSeen,
       resourceHealthService,
-      mqttClientService,
       operatingIntervals,
-      eventEmitter,
       variablesService,
-      companionGatewayService,
       devices,
     });
     this.engine = new FlowExecutionEngine(
@@ -106,12 +90,7 @@ export class ResourceFlowsExecutorService implements OnModuleInit {
       new FlowExecutionContext(flowStore, variablesService),
       this.logger,
     );
-    this.triggers = new FlowTriggerDispatcher(
-      flowStore,
-      mqttClientService,
-      (nodes, data) => this.startFlow(nodes, data),
-      this.logger,
-    );
+    this.triggers = new FlowTriggerDispatcher(flowStore, (nodes, data) => this.startFlow(nodes, data), this.logger);
     this.monitor = new FlowResourceMonitor(
       flowStore,
       this.resourceActivity,
@@ -178,54 +157,6 @@ export class ResourceFlowsExecutorService implements OnModuleInit {
     await this.startFlow(button, { payload: { usageId: pressingSession.id } }, undefined, new Map(), {
       actorUserId: executingUserId,
     });
-  }
-
-  @OnEvent('companion.usb_disconnected')
-  async handleCompanionUsbDisconnected(event: { deviceId: number; payload: CompanionUsbDeviceDto }): Promise<void> {
-    await this.triggers.triggerUsbDeviceEvent(
-      event.deviceId,
-      ResourceFlowNodeType.INPUT_COMPANION_USB_DEVICE_DISCONNECTED,
-      event.payload,
-    );
-  }
-
-  @OnEvent('companion.usb_connected')
-  async handleCompanionUsbConnected(event: { deviceId: number; payload: CompanionUsbDeviceDto }): Promise<void> {
-    await this.triggers.triggerUsbDeviceEvent(
-      event.deviceId,
-      ResourceFlowNodeType.INPUT_COMPANION_USB_DEVICE_CONNECTED,
-      event.payload,
-    );
-  }
-
-  @OnEvent('companion.foreground_app')
-  async handleCompanionForegroundApp(event: { deviceId: number; payload: object }): Promise<void> {
-    await this.triggers.triggerCompanionEvent(
-      event.deviceId,
-      ResourceFlowNodeType.INPUT_COMPANION_FOREGROUND_APP_CHANGED,
-      event.payload,
-      CompanionForegroundAppNodeDataSchema,
-    );
-  }
-
-  @OnEvent('companion.active')
-  async handleCompanionActive(event: { deviceId: number; payload: object }): Promise<void> {
-    await this.triggers.triggerCompanionEvent(
-      event.deviceId,
-      ResourceFlowNodeType.INPUT_COMPANION_ACTIVE,
-      event.payload,
-      CompanionIdleActiveNodeDataSchema,
-    );
-  }
-
-  @OnEvent('companion.idle')
-  async handleCompanionIdle(event: { deviceId: number; payload: object }): Promise<void> {
-    await this.triggers.triggerCompanionEvent(
-      event.deviceId,
-      ResourceFlowNodeType.INPUT_COMPANION_IDLE,
-      event.payload,
-      CompanionIdleActiveNodeDataSchema,
-    );
   }
 
   public getHeartbeatLastSeen(resourceId: number, identifier: string): Date | undefined {
@@ -386,14 +317,5 @@ export class ResourceFlowsExecutorService implements OnModuleInit {
     payload: object,
   ): Promise<void> {
     return this.triggers.triggerPluginFlows(pluginName, nodeType, matches, payload);
-  }
-
-  @OnEvent(MqttMessageReceivedEvent.EVENT_NAME)
-  async handleMqttMessageReceivedEvent(event: MqttMessageReceivedEvent) {
-    return this.triggers.handleMqttMessageReceivedEvent(event);
-  }
-
-  async onModuleInit() {
-    await this.triggers.subscribeToMqttTopics();
   }
 }

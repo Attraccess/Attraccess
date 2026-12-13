@@ -135,11 +135,6 @@ export class FakeFlowGraphStore implements FlowGraphStore {
     );
   }
 
-  async findFlowNodes(flowId: number): Promise<FlowNodeRecord[]> {
-    this.calls.push('findFlowNodes');
-    return this.canvasOf(flowId).nodes;
-  }
-
   private locationOf(node: FlowNodeRecord): FlowNodeLocation | null {
     const flow = this.flows.find(({ id }) => id === node.flowId);
     if (!flow) return null;

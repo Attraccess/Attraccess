@@ -59,25 +59,21 @@ GET  /resources/:resourceId/flow/node-schemas
 GET /resources/:resourceId/flow/shared-machine-warnings
 ```
 
-Lists the session start, stop, takeover and project change triggers, of the resource's enabled flows and the enabled global flows, that lead to an external effect (HTTP, MQTT, PC lock/unlock, plugin outputs) without an IF node that checks `activeSessions`. The resource settings page shows it in the "Resource type and behavior" section when the limit is raised above 1.
+Lists the session start, stop, takeover and project change triggers, of the resource's enabled flows and the enabled global flows, that lead to an external effect (device actions, plugin outputs) without an IF node that checks `activeSessions`. The resource settings page shows it in the "Resource type and behavior" section when the limit is raised above 1.
 
 ## Session Counts
 
-Start, stop and takeover payloads carry `activeSessions: { before, after, limit }`, the published usage sessions around the event (supervisors do not count). On a machine with a limit above 1 these events run one at a time per machine, each from start through its flow to commit or abort; a waiter gets `MachineBusyError` after 30 s (the turn is a Valkey lock when `VALKEY_URL` is set, so it holds across API instances; a start or stop interrupted by a restart gets `SessionChangeInterruptedError`, 503; heartbeats and lock tokens carry `<instance name>|<boot id>`, where the instance name is `ATTRACCESS_INSTANCE_NAME` or else `<hostname>:<PORT>`, so a restarted instance cancels its own previous run's attempts and lock at once, and the attempts of an instance that stays down are swept by the others after about 30 s; with Valkey unreachable a booting instance waits 10 s, then cleans up as the only instance; concurrent instances need distinct instance names), so a slow start or stop flow (Wait, MQTT wait, HTTP without timeout) blocks the machine. The end-session node can end the triggering session, one user's session (`target: user`, `userId` template) or all sessions (`target: all`); inside a start or stop flow those other ends are picked when the node runs and run once that start or stop has finished, before the next one, and their audit entry records the user who caused the flow run (`triggeredByUserId`, from the run's `actorUserId` option, never from the payload; none for runs without a user such as MQTT); they are dropped if it fails, unless a start flow ended its own new session.
+Start, stop and takeover payloads carry `activeSessions: { before, after, limit }`, the published usage sessions around the event (supervisors do not count). On a machine with a limit above 1 these events run one at a time per machine, each from start through its flow to commit or abort; a waiter gets `MachineBusyError` after 30 s (the turn is a Valkey lock when `VALKEY_URL` is set, so it holds across API instances; a start or stop interrupted by a restart gets `SessionChangeInterruptedError`, 503; heartbeats and lock tokens carry `<instance name>|<boot id>`, where the instance name is `ATTRACCESS_INSTANCE_NAME` or else `<hostname>:<PORT>`, so a restarted instance cancels its own previous run's attempts and lock at once, and the attempts of an instance that stays down are swept by the others after about 30 s; with Valkey unreachable a booting instance waits 10 s, then cleans up as the only instance; concurrent instances need distinct instance names), so a slow start or stop flow (Wait, waiting for a device, an action without a time limit) blocks the machine. The end-session node can end the triggering session, one user's session (`target: user`, `userId` template) or all sessions (`target: all`); inside a start or stop flow those other ends are picked when the node runs and run once that start or stop has finished, before the next one, and their audit entry records the user who caused the flow run (`triggeredByUserId`, from the run's `actorUserId` option, never from the payload; none for runs without a user such as those a device starts); they are dropped if it fails, unless a start flow ended its own new session.
 
 ## Node Types
 
-### Events
+`ResourceFlowNodeType` in `@attraccess/application-models` lists all types: `input.*` starts a flow, `processing.*` works on its data, `output.*` does something outside of it. Everything outside Attraccess (Companion PCs, plugs, controllers, devices with an HTTP or MQTT interface) is a device and is used through six nodes:
 
-- `event.resource.usage.started` - Triggered when resource usage begins
-- `event.resource.usage.ended` - Triggered when resource usage ends
-- `event.resource.usage.takeover` - Triggered when resource usage is taken over
+- `input.device.state-changed`, `input.device.event`, `input.device.health-changed` start a flow
+- `processing.device.read-state` and `processing.device.wait` read or wait for a state or an event
+- `output.device.control` does one action on one or several parts of a device
 
-### Actions
-
-- `action.http.sendRequest` - Send HTTP request
-- `action.mqtt.sendMessage` - Send MQTT message
-- `action.util.wait` - Wait for specified duration
+Types of the form `plugin.<plugin>.<node>` come from plugins.
 
 ## Request/Response Format
 
@@ -88,19 +84,15 @@ Start, stop and takeover payloads carry `activeSessions: { before, after, limit 
   "nodes": [
     {
       "id": "node-1",
-      "type": "event.resource.usage.started",
+      "type": "input.resource.usage.started",
       "position": { "x": 100, "y": 100 },
       "data": {}
     },
     {
       "id": "node-2",
-      "type": "action.http.sendRequest",
+      "type": "output.device.control",
       "position": { "x": 300, "y": 100 },
-      "data": {
-        "url": "https://example.com/webhook",
-        "method": "POST",
-        "headers": { "Content-Type": "application/json" }
-      }
+      "data": { "provider": "companion", "deviceId": "7", "parts": ["main"], "action": "unlock" }
     }
   ],
   "edges": [
@@ -120,7 +112,7 @@ Start, stop and takeover payloads carry `activeSessions: { before, after, limit 
   "nodes": [
     {
       "id": "node-1",
-      "type": "event.resource.usage.started",
+      "type": "input.resource.usage.started",
       "position": { "x": 100, "y": 100 },
       "data": {},
       "createdAt": "2023-01-01T00:00:00Z",
@@ -172,10 +164,10 @@ Every node declares `flowScopes` (`'resource'`, `'global'` or both). The resourc
 
 ### Execution Semantics
 
-- A disabled flow never runs: no trigger matches, and no-activity and heartbeat evaluation skip it; its buttons are hidden and cannot be pressed. This holds for resource flows and global flows alike. Meter definitions are read from all flows of a resource, enabled or not; metering nodes of a disabled flow do not run. Its MQTT topics are not subscribed at startup, but disabling or deleting a flow never unsubscribes; dispatch ignores disabled flows, so messages on those topics run nothing. Disabling during a run lets that run finish.
+- A disabled flow never runs: no trigger matches, and no-activity and heartbeat evaluation skip it; its buttons are hidden and cannot be pressed. This holds for resource flows and global flows alike. Meter definitions are read from all flows of a resource, enabled or not; metering nodes of a disabled flow do not run. Its devices are no longer listened to on its behalf. Disabling during a run lets that run finish.
 - Every trigger that concerns a resource reaches the matching nodes of all its enabled flows. Flows triggered by one event run concurrently and are settled together, so a lifecycle-fatal error wins over an ordinary one across all of them.
 - A trigger in a global flow fires once per matching event for any resource of the right type. The new triggers `input.resource.health.changed`, `input.resource.maintenance.created`, `input.resource.maintenance.finished` and `input.resource.maintenance-request.created` exist in both flow types. Health fires only on a real status change.
-- For usage start/stop/takeover and door events the matching trigger nodes of enabled global flows run in the **same run** as the resource's enabled flows: same transaction, same per-machine session-change turn, concurrent with them and awaited together. A failing global node (failure behavior `fail-flow`, or an error) therefore aborts and rolls back the start, stop or takeover, and a slow global flow delays it. All other triggers (health, maintenance, MQTT, Companion, variables, plugin, no activity) run as in resource flows.
+- For usage start/stop/takeover and door events the matching trigger nodes of enabled global flows run in the **same run** as the resource's enabled flows: same transaction, same per-machine session-change turn, concurrent with them and awaited together. A failing global node (failure behavior `fail-flow`, or an error) therefore aborts and rolls back the start, stop or takeover, and a slow global flow delays it. All other triggers (health, maintenance, devices, variables, plugin, no activity) run as in resource flows.
 - No activity checks every minute with each node's `minInactivityMinutes`. Every no-activity node keeps its own schedule per (node, resource), measured from the later of the last activity and its own last firing, so a 5-min and a 10-min node fire at 5, 10, 15… and 10, 20…; firing one node does not reset the others, and global and resource nodes do not affect each other.
 - A global heartbeat node only watches resources that have beaten through it since startup; after a restart a resource that never beats again is not marked unhealthy. Global and resource heartbeat nodes are tracked separately.
 - `input.resource.maintenance-request.created` can be fired by any authenticated user, since any signed-in user can create a maintenance request.
@@ -184,7 +176,7 @@ Every node declares `flowScopes` (`'resource'`, `'global'` or both). The resourc
 
 ### Triggering Resource
 
-For resource events the payload contains `resource: { id, name, type, metadata }`. Triggers that are not resource events (MQTT, Companion, global-scope variable change, plugin triggers) have no triggering resource: the payload has no `resource` key. Nodes that act on a resource (end session, billing additional items, activity track, operating/idle, health heartbeat/set, `resource`-scope variable get/set) fail as a normal node error when the run has no triggering resource or the resource has the wrong type.
+For resource events the payload contains `resource: { id, name, type, metadata }`. Triggers that are not resource events (devices, global-scope variable change, plugin triggers) have no triggering resource: the payload has no `resource` key. Nodes that act on a resource (end session, billing additional items, activity track, operating/idle, health heartbeat/set, `resource`-scope variable get/set) fail as a normal node error when the run has no triggering resource or the resource has the wrong type.
 
 ### Shared Machine Warnings
 

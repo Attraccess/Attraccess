@@ -12,7 +12,8 @@ import { ModuleRef } from '@nestjs/core';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { randomUUID } from 'node:crypto';
 import { DataSource } from 'typeorm';
-import { MqttMessageEvent } from '../mqtt/mqtt-message.event';
+import { DeviceFlowRig, eventually, quiet } from '../devices/testing/device-flow-rig.test-fixture';
+import { FakeDeviceProvider } from '../devices/testing/fake-device-provider.test-fixture';
 import { MqttServerController } from '../mqtt/servers/mqtt-server.controller';
 import { FixedIdMqttServerStore } from './fixed-id-mqtt-store.test-fixture';
 import { MqttServerService } from '../mqtt/servers/mqtt-server.service';
@@ -123,10 +124,8 @@ describe('audit recorded through flows, MQTT and the plugin context', () => {
     return new ResourceFlowsExecutorService(
       flowStore,
       new FlowLogRecorderService(),
-      { publish: jest.fn(), subscribe: jest.fn() } as never,
       {} as never,
       {} as never,
-      new EventEmitter2(),
       health,
       { getAll: async () => ({ resource: {}, global: {} }), getMany: async () => ({}) } as never,
       { time: (_name: string, run: () => unknown) => run() } as never,
@@ -134,7 +133,6 @@ describe('audit recorded through flows, MQTT and the plugin context', () => {
         timeFlow: (_t: string, run: () => unknown) => run(),
         timeNode: (_n: string, run: () => unknown) => run(),
       } as never,
-      {} as never,
       {} as never,
       {} as never,
     );
@@ -149,27 +147,34 @@ describe('audit recorded through flows, MQTT and the plugin context', () => {
     reason: 'Overheated',
   });
 
-  it('mqtt: a broker message that triggers a flow records the health transition the flow sets', async () => {
+  it('device: an event that triggers a flow records the health transition the flow sets', async () => {
+    const trigger = node('device-in', ResourceFlowNodeType.INPUT_DEVICE_EVENT, {
+      provider: 'fake',
+      deviceId: 'plug',
+      part: 'input:0',
+      event: 'pressed',
+      filter_kind: 'long',
+    });
     const executor = flowExecutor(
-      [
-        node('mqtt-in', ResourceFlowNodeType.INPUT_MQTT_MESSAGE_RECEIVED, { serverId: 5, topic: 'lathe/+/state' }),
-        setHealth,
-      ],
-      [{ source: 'mqtt-in', target: 'set-health' }],
+      [trigger, setHealth],
+      [{ source: 'device-in', target: 'set-health' }],
       healthService(fixture.service),
     );
-    // How the MQTT client hands a received message to the flows (`@OnEvent(MqttMessageEvent.EVENT_NAME)`).
-    const events = new EventEmitter2();
-    events.on(MqttMessageEvent.EVENT_NAME, (event: MqttMessageEvent) => executor.handleMqttMessageReceivedEvent(event));
+    const fake = new FakeDeviceProvider();
+    const devices = new DeviceFlowRig();
+    devices.offer('fake', fake);
+    devices.addNode(trigger.type, trigger.data, trigger.id);
+    devices.run = ({ result }) => executor.startFlow(trigger, { payload: { device: result } });
+    await devices.start();
 
-    // A message on another server or topic starts no flow.
-    await events.emitAsync(MqttMessageEvent.EVENT_NAME, new MqttMessageEvent(6, 'lathe/spindle/state', 'overheated'));
-    await events.emitAsync(MqttMessageEvent.EVENT_NAME, new MqttMessageEvent(5, 'mill/spindle/state', 'overheated'));
+    // An event the node does not wait for starts no flow.
+    fake.event({ data: { kind: 'short' } });
+    await quiet();
     expect(await rows()).toEqual([]);
 
-    await events.emitAsync(MqttMessageEvent.EVENT_NAME, new MqttMessageEvent(5, 'lathe/spindle/state', 'overheated'));
-
-    expect(await rows()).toEqual([healthTransition(1, 'manual')]);
+    fake.event({ data: { kind: 'long' } });
+    await eventually(async () => expect(await rows()).toEqual([healthTransition(1, 'manual')]));
+    await devices.stop();
   });
 
   describe('plugin context', () => {

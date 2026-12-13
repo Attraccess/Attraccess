@@ -19,6 +19,5 @@ import { ResourceListVisibilityModule } from '../resources/visibility/resource-l
     CompanionDeviceProvider,
   ],
   controllers: [CompanionController, CompanionDownloadController],
-  exports: [CompanionService, CompanionGateway, CompanionGatewayService],
 })
 export class CompanionModule {}

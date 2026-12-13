@@ -17,7 +17,7 @@ describe('core flow node catalog', () => {
     }
     expect(machine.get(Type.INPUT_RESOURCE_DOOR_UNLOCKED).supportedByResource).toBe(false);
     expect(door.get(Type.INPUT_RESOURCE_DOOR_UNLOCKED).supportedByResource).toBe(true);
-    for (const type of [Type.PROCESSING_WAIT, Type.OUTPUT_HTTP_SEND_REQUEST, Type.OUTPUT_MQTT_SEND_MESSAGE]) {
+    for (const type of [Type.PROCESSING_WAIT, Type.PROCESSING_DEVICE_READ_STATE, Type.OUTPUT_DEVICE_CONTROL]) {
       expect(machine.get(type).supportedByResource).toBe(true);
       expect(door.get(type).supportedByResource).toBe(true);
     }
@@ -36,7 +36,7 @@ describe('core flow node catalog', () => {
 
   it('preserves failure, conditional, terminal and event ports', () => {
     const schemas = new Map(getCoreNodeSchemas(ResourceType.Machine).map((schema) => [schema.type, schema]));
-    expect(schemas.get(Type.OUTPUT_HTTP_SEND_REQUEST)).toMatchObject({
+    expect(schemas.get(Type.OUTPUT_DEVICE_CONTROL)).toMatchObject({
       inputs: ['input'],
       outputs: ['output', 'failure'],
       isOutput: true,

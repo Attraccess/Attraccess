@@ -39,10 +39,7 @@ describe('FlowDocumentValidatorService', () => {
     rig = new DeviceFlowRig();
     fake = new FakeDeviceProvider();
     rig.offer('fake', fake);
-    validator = new FlowDocumentValidatorService(
-      new ResourceFlowsService(graph, directory, {} as never, rig.schemas),
-      rig.registry,
-    );
+    validator = new FlowDocumentValidatorService(new ResourceFlowsService(graph, directory, rig.schemas), rig.registry);
   });
   afterEach(() => rig.stop());
 
