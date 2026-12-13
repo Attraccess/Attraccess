@@ -119,7 +119,7 @@ function counterpartUrl(lang) {
     var german = sitePages[english];
     if ((currentLang === 'en' ? english : german) === page) counterpart = lang === 'en' ? english : german;
   });
-  return '/' + lang + '/' + (counterpart && counterpart !== 'home' ? counterpart : '');
+  return (lang === 'de' ? '/de/' : '/en/') + (counterpart && counterpart !== 'home' ? counterpart : '');
 }
 
 // Docsify sets its own title, and moves between pages without loading them. The page that was loaded gets its built
