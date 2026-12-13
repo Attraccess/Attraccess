@@ -125,7 +125,8 @@ void DocumentationFlow::onReply(const std::shared_ptr<const API::DocumentationRe
         // Web pages and PDFs are for the phone.
         const std::string code = payload["qrUrl"] | "";
         const std::string address = code.empty() ? payload["url"] | "" : code.c_str();
-        beforeQr = Step::Idle;
+        // A single page that is too much for the reader: the other chapters are still there.
+        beforeQr = chapterCount() > 1 ? Step::Contents : Step::Idle;
         return showQr({Message::Documentation, FirmwareI18n::Text::literal(resourceName) /* i18n-data: Server-supplied resource name; preserve exact contents. */,
                        code, withoutScheme(address)});
     }

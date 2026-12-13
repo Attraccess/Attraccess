@@ -12,6 +12,7 @@ void ReaderWorkflow::testIntroductionRequest()
     const auto sentMessage = [&] { return server.last(type)["data"]["payload"]["message"].as<std::string>(); };
     {
         // What makes the server offer any of this to the reader.
+        server.push("READER_AUTHENTICATED", R"({"name":"Test reader","language":"de"})"); pump();
         const JsonDocument info = server.last("READER_FIRMWARE_INFO");
         const JsonVariantConst capabilities = info["data"]["payload"]["capabilities"];
         assert(capabilities["documentation"] == true && capabilities["introductions"] == true);

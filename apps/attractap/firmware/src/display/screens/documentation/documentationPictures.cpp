@@ -163,14 +163,15 @@ void DocumentationPictures::tick()
 
 void DocumentationPictures::resizeAnchored(lv_obj_t *box, const std::function<void()> &change)
 {
-    lv_area_t visible, before, after;
+    lv_area_t visible, before;
     lv_obj_get_coords(view, &visible);
     lv_obj_get_coords(box, &before);
-    const int32_t oldHeight = lv_area_get_height(&before);
+    // Of everything in the view: a caption that goes away counts too.
+    const auto contentHeight = [this] { return lv_obj_get_scroll_top(view) + lv_obj_get_scroll_bottom(view); };
+    const int32_t oldHeight = contentHeight();
     change();
     lv_obj_update_layout(view);
-    lv_obj_get_coords(box, &after);
-    const int32_t grown = lv_area_get_height(&after) - oldHeight;
+    const int32_t grown = contentHeight() - oldHeight;
     // What is below a box that begins above the visible part stays where it is.
     if (grown && before.y1 < visible.y1 && before.y2 <= visible.y2) lv_obj_scroll_by_bounded(view, 0, -grown, LV_ANIM_OFF);
 }

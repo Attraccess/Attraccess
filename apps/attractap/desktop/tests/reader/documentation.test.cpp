@@ -208,6 +208,16 @@ void ReaderWorkflow::testDocumentation()
     click("OK");
     assert(onDetails());
 
+    // A page that is too much for the reader opens on the phone; the chapters are still there.
+    click("Anleitung"); serve();
+    click("Sicherheit");
+    reply("\"kind\":\"url\",\"url\":\"" + web + "\",\"webUrl\":\"" + web + "\",\"qrUrl\":\"" + web + "\"");
+    assert(shown("werkstatt.example.org/resources/12/documentation"));
+    click("Zurück");
+    assert(reading() && shown("Vor dem Start"));
+    click("Zurück");
+    assert(onDetails());
+
     // A picture that cannot be shown says so and leads to the phone: refused, no answer, the wrong piece, no JPEG.
     const std::string noJpeg(100, 'x');
     for (int failure = 0; failure < 4; ++failure) {
