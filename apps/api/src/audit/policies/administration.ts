@@ -410,10 +410,12 @@ function administrationDetails(
 }
 
 /**
- * What the host does without a user: installing a plugin update, restarting for it, reporting how it activated and
- * disabling a plugin that failed during startup.
+ * What the host does without a user: installing a plugin update, restarting for it, reporting how it activated,
+ * disabling a plugin that failed during startup and applying the license keys the license server sends.
  */
 const SYSTEM_ACTIONS: readonly string[] = [
+  'settings.managed_license_key.added',
+  'settings.managed_license_key.removed',
   'plugin.replaced',
   'plugin.restart_requested',
   'plugin.activation_completed',
