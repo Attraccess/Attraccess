@@ -300,7 +300,6 @@ Das Snapshot-Format der Version 1 bleibt unverändert: Die Fähigkeit `pulse` un
 - Alle Werte sind die **zuletzt gemeldeten**; eine Steuerung lässt sich nicht fragen. Die Knoten bieten deshalb **Gerät, jetzt** nicht an.
 - Werte stehen in der Einheit, die Sie für den Kanal eingestellt haben, nicht in den Tausendsteln, die die Steuerung sendet.
 - Ist die Steuerung veraltet oder getrennt oder ihre Konfiguration nicht bestätigt, sind ihre Werte **nicht verfügbar**. Sie sind nie 0 oder aus.
-- Zum Abrechnen nach einem Zähler siehe [Eine Sitzung nach dem Zähler eines Geräts abrechnen](flows/energy-metering.md#eine-sitzung-nach-dem-zähler-eines-geräts-abrechnen). Der Stand kann bis zu 30 Sekunden alt sein.
 
 Lassen Sie einen Flow zum Beispiel mit **Gerätezustand geändert** auf einem Eingang starten und lesen Sie dann mit **Gerätezustand lesen** einen anderen Kanal. Soll der Flow erst weitergehen, wenn ein Eingang den erwarteten Zustand meldet, setzen Sie **Auf Gerät warten** hinter **Gerät steuern**.
 

@@ -65,11 +65,11 @@ To end a forgotten session, connect **Device event** "Became idle" to [**End act
 
 ## Status of a PC
 
-| Status          | Meaning                                                              |
-| --------------- | -------------------------------------------------------------------- |
-| **Reachable**   | The app is connected                                                 |
-| **Unreachable** | The PC is off, asleep or without a network, or the app does not run  |
-| **Unknown**     | Attraccess started less than a minute ago and the PC is not back yet |
+| Status            | Meaning                                                              |
+| ----------------- | -------------------------------------------------------------------- |
+| **Reachable**     | The app is connected                                                 |
+| **Not reachable** | The PC is off, asleep or without a network, or the app does not run  |
+| **Unknown**       | Attraccess started less than a minute ago and the PC is not back yet |
 
 ## Several API instances
 

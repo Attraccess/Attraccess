@@ -51,7 +51,7 @@ In beiden Mess-Knoten jedes Zweigs denselben Zähler auswählen. Bei einem Gesam
 
 ### Eine Sitzung nach dem Zähler eines Geräts abrechnen
 
-Für jedes Gerät mit Zähler: eine Steckdose von Shelly oder Matter, ein Zähler an einem WAGO-Controller oder [Ihr eigenes Gerät](devices/self-defined-devices.md) über HTTP oder MQTT.
+Für jedes Gerät mit Zähler: eine Steckdose von Shelly oder Matter oder [Ihr eigenes Gerät](devices/self-defined-devices.md) über HTTP oder MQTT.
 
 1. Legen Sie einen Zähler an, zum Beispiel „Energie“, und tragen Sie in den Abrechnungseinstellungen seinen Preis pro kWh ein.
 2. **Messung starten** → [**Gerätezustand lesen**](flows/device-nodes.md#gerätezustand-lesen) → **Messung bereit**. Lesen Sie den Zähler (etwa „Energiezähler“), nicht die Leistung. Wählen Sie bei **Lesen von** die Option **Gerät, jetzt**, wo es sie gibt. **Basiswert**: `{{device.value}}`.
@@ -66,7 +66,7 @@ Wenn sich das Gerät nicht lesen lässt:
 Prüfen Sie vor der Abrechnung:
 
 - **Der Preis gilt pro Einheit des Zählers.** Attraccess rechnet nicht um: Sehen Sie auf der Geräteseite nach, welche Einheit hinter dem Wert steht. Bei einem Zähler in Wh rechnen Sie in beiden Knoten mit `{{divide device.value 1000}}` in kWh um.
-- **Der Wert muss aktuell sein.** Werte, die nur gemeldet werden (MQTT, WAGO), können Minuten alt sein. Lassen Sie das Gerät oft melden, sonst wird der Anfang oder das Ende einer Sitzung ungenau abgerechnet, und stellen Sie beim Zustand Ihres MQTT-Geräts **Veraltet nach** ein, damit ein alter Wert nicht verwendet wird. Beantwortet das Gerät eine Anfrage über MQTT, fragen Sie es stattdessen: **Gerät steuern** mit einer Aktion mit [Antwort-Topic](devices/self-defined-devices.md#aktionen) und zum Beispiel `{{device.data.payload.StatusSNS.ENERGY.Total}}` als Wert.
+- **Der Wert muss aktuell sein.** Werte, die nur gemeldet werden (MQTT), können Minuten alt sein. Lassen Sie das Gerät oft melden, sonst wird der Anfang oder das Ende einer Sitzung ungenau abgerechnet, und stellen Sie beim Zustand Ihres MQTT-Geräts **Veraltet nach** ein, damit ein alter Wert nicht verwendet wird. Beantwortet das Gerät eine Anfrage über MQTT, fragen Sie es stattdessen: **Gerät steuern** mit einer Aktion mit [Antwort-Topic](devices/self-defined-devices.md#aktionen) und zum Beispiel `{{device.data.payload.StatusSNS.ENERGY.Total}}` als Wert.
 - **Setzen Sie einen Zähler, nach dem abgerechnet wird, nie zurück**, weder in der App des Geräts noch mit einem Flow. Nehmen Sie einen Zähler, der seinen Stand bei einem Stromausfall behält.
 
 > [!WARNING]

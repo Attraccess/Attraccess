@@ -65,7 +65,7 @@ Create a device "3D printer" with the state "Temperature":
 1. **Device state changed**: "3D printer", "Temperature", **Rises above limit**, limit `250`, hysteresis `10`. The flow starts once when the temperature rises above 250 °C, and again only after it was at 240 °C or less.
 2. **Control device** with your notification service, a [device with a web interface](devices/self-defined-devices.md#a-device-with-a-web-interface), and the text `{{device.deviceName}}: {{device.value}} {{device.unit}}`.
 
-A silent sensor is not a cool printer: add a second flow with **Device health changed** that tells you when the device is **Unreachable** or **Not heard for too long**.
+A silent sensor is not a cool printer: add a second flow with **Device health changed** that tells you when the device is **Not reachable** or **Outdated**.
 
 > [!WARNING]
 > This is a notification, not a fire protection device.

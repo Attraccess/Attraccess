@@ -577,7 +577,6 @@ The version 1 snapshot format is unchanged: the `pulse` capability and a positiv
 - All values are the ones the controller **reported last**; a controller cannot be asked. The nodes therefore offer no **Device, now**.
 - Values are in the unit you configured for the channel, not in the thousandths the controller sends.
 - When the controller is stale or disconnected, or its configuration is not confirmed, its values are **not available**. They are never 0 or off.
-- To bill from a counter, see [Bill a session from the counter of a device](flows/energy-metering.md#bill-a-session-from-the-counter-of-a-device). The reading can be up to 30 seconds old.
 
 For example, let a flow start with **Device state changed** on an input and then read another channel with **Read device state**. To continue only after an input reports the expected state, put **Wait for device** behind **Control device**.
 

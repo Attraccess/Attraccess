@@ -53,18 +53,18 @@ Passwords, access tokens and headers marked as secret are stored encrypted. Attr
 
 A state is a value you can read, such as "On" or "Power".
 
-| Field                                                | Meaning                                                                                                                                                                      |
-| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Connection**                                       | MQTT server: the device sends the value by itself. HTTP address: Attraccess asks for it                                                                                      |
-| **Topic** (MQTT)                                     | The topic on which the device reports the value, without `+` or `#`                                                                                                          |
-| **Method**, **Path** (HTTP)                          | The request that answers the value                                                                                                                                           |
-| **Where the value is**                               | For JSON: the place of the value, for example `ENERGY.Power` or `sensors[0].value`. A name with dots goes in brackets: `["power.total"]`. Empty: the whole text is the value |
-| **Kind of value**                                    | **On or off**, **Number**, **One of several choices**, **Text**, **Date and time**                                                                                           |
-| **Text that means on / off**                         | Only when the device uses unusual words. `on`, `true` and `1` mean on, `off`, `false` and `0` mean off                                                                       |
-| **Unit**, **Multiply by**                            | The unit to show, and a factor such as `0.001` to turn W into kW                                                                                                             |
-| **Counter that only grows, such as an energy meter** | Tick it for meters. A reset of the counter then does not start a flow                                                                                                        |
-| **Ask every (seconds)** (HTTP)                       | Default 30, at least 5. Attraccess only asks while a flow watches the state or somebody looks at it. States with the same request are asked for together                     |
-| **Outdated after** (MQTT)                            | Minutes without a message after which the value no longer counts. Empty: the last value stays valid however long the device is silent. Set it for measured values            |
+| Field                                                | Meaning                                                                                                                                                                                                                             |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Connection**                                       | MQTT server: the device sends the value by itself. HTTP address: Attraccess asks for it                                                                                                                                             |
+| **Topic** (MQTT)                                     | The topic on which the device reports the value, without `+` or `#`                                                                                                                                                                 |
+| **Method**, **Path** (HTTP)                          | The request that answers the value                                                                                                                                                                                                  |
+| **Where the value is**                               | For JSON: the place of the value, for example `ENERGY.Power` or `sensors[0].value`. A name with dots goes in brackets: `["power.total"]`. Empty: the whole text is the value                                                        |
+| **Kind of value**                                    | **On or off**, **Number**, **One of several choices**, **Text**, **Date and time**                                                                                                                                                  |
+| **Text that means on / off**                         | Only when the device uses unusual words. `on`, `true` and `1` mean on, `off`, `false` and `0` mean off                                                                                                                              |
+| **Unit**, **Multiply by**                            | The unit to show, and a factor such as `0.001` to turn W into kW                                                                                                                                                                    |
+| **Counter that only grows, such as an energy meter** | Tick it for meters. A reset of the counter then does not start a flow                                                                                                                                                               |
+| **Ask every (seconds)** (HTTP)                       | Default 30, at least 5. Attraccess only asks while a flow watches the state or somebody looks at it. A flow with **Device health changed** has it ask one state per connection. States with the same request are asked for together |
+| **Outdated after** (MQTT)                            | Minutes without a message after which the value no longer counts. Empty: the last value stays valid however long the device is silent. Set it for measured values                                                                   |
 
 **Read now** shows the answer of the device and the value Attraccess takes from it.
 
@@ -72,7 +72,7 @@ A state is a value you can read, such as "On" or "Power".
 
 An event is something that happens once, such as a button press or a scanned code. Events need an MQTT server.
 
-- **Topic**: every message on it is the event. `+` stands for any one level, `#` for everything below.
+- **Topic**: every message on it is the event. `+` stands for any one level, `#` for everything below. Topics that only partly overlap, such as `plug/+/state` and `plug/a/+`, can make some brokers deliver a message twice, so the event happens twice. Use one wider topic or separate ones.
 - **Only messages with a certain value count**: for example only those where `action` is `single`.
 - **Messages the MQTT server kept count too**: off by default. A server can keep (retain) the last message of a topic and send it again whenever Attraccess connects. Turned on, the event can happen right after a start of Attraccess.
 

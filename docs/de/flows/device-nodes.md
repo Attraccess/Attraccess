@@ -84,7 +84,6 @@ Startet einen Flow, wenn am Gerät etwas passiert.
 | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Ereignis**                                                                 | Was das Gerät anbietet, etwa ein Tastendruck, ein Alarm eines Schlosses oder eine Nachricht                                                                                         |
 | Filter                                                                       | Manche Ereignisse lassen sich eingrenzen, etwa ein Alarm nach seiner Art oder ein USB-Gerät nach seiner Hersteller-ID. Leer oder **Beliebig** heißt: jedes                          |
-| **Mindestzeit zwischen zwei Starts**                                         | Normalerweise 0. Ereignisse dazwischen entfallen                                                                                                                                    |
 | **Auch bei Ereignissen starten, die während einer Trennung verpasst wurden** | Nur bei Geräten, die nachträglich davon berichten können, etwa Matter-Türschlössern. Normalerweise aus. Der Start kann dann viel später kommen und hat `"observation": "recovered"` |
 
 Dasselbe Ereignis startet einen Flow nur einmal, auch wenn das Gerät es zweimal sendet.
@@ -93,7 +92,7 @@ Dasselbe Ereignis startet einen Flow nur einmal, auch wenn das Gerät es zweimal
 
 Startet einen Flow, wenn ein Gerät erreichbar wird oder nicht mehr erreichbar ist.
 
-**Starten bei** ist **Jede Änderung** oder **Wechselt zu einem von**. Wählen Sie dafür die Zustände: **Erreichbar**, **Schläft**, **Zu lange nicht gemeldet**, **Nicht erreichbar**, **Gestört**.
+**Starten bei** ist **Jede Änderung** oder **Wechselt zu einem von**. Wählen Sie dafür die Zustände: **Erreichbar**, **Im Ruhezustand**, **Veraltet**, **Nicht erreichbar**, **Störung**.
 
 Der Flow startet nur bei einem Wechsel zwischen zwei bekannten Zuständen. „Unbekannt“, etwa nach einem Start von Attraccess, startet nichts und wird übersprungen.
 
@@ -237,11 +236,11 @@ Von **Geräteereignis** und **Auf Gerät warten**:
 {
   "device": {
     "provider": "custom",
-    "deviceId": "7",
+    "deviceId": "3f0c9c0e-6a1b-4c7e-9d58-2b1f0e7a4c65",
     "deviceName": "Etikettendrucker",
     "part": "main",
     "event": "printed",
-    "eventId": "…",
+    "eventId": null,
     "data": { "topic": "printer/done", "payload": { "pages": 2 } },
     "observedAt": "2026-12-12T14:00:00.000Z",
     "observation": "live"
@@ -249,7 +248,7 @@ Von **Geräteereignis** und **Auf Gerät warten**:
 }
 ```
 
-`data` hängt vom Gerät ab: bei einer MQTT-Nachricht `topic` und `payload`, bei einem PC die Angaben des [Companion-Ereignisses](devices/companion.md#ereignisse), bei einem Schloss die Angaben des [Schlossereignisses](plugins/matter/flow-node.md#ereignisse-eines-schlosses). Endet ein Warten ohne das Ereignis, sind `eventId`, `data` und `observedAt` `null`, und `outcome` ist `timeout`.
+`eventId` ist `null`, außer das Gerät gibt seinen Ereignissen eine ID, wie Matter-Türschlösser, WAGO-Störungen und Nachrichten, die ein MQTT-Server aufbewahrt. Verlassen Sie sich bei gewöhnlichen MQTT-Nachrichten nicht darauf. `data` hängt vom Gerät ab: bei einer MQTT-Nachricht `topic` und `payload`, bei einem PC die Angaben des [Companion-Ereignisses](devices/companion.md#ereignisse), bei einem Schloss die Angaben des [Schlossereignisses](plugins/matter/flow-node.md#ereignisse-eines-schlosses). Endet ein Warten ohne das Ereignis, sind `eventId`, `data` und `observedAt` `null`, und `outcome` ist `timeout`.
 
 ### Ergebnis mit einer geänderten Erreichbarkeit
 
@@ -276,7 +275,7 @@ Von **Geräteereignis** und **Auf Gerät warten**:
 {
   "device": {
     "provider": "custom",
-    "deviceId": "7",
+    "deviceId": "3f0c9c0e-6a1b-4c7e-9d58-2b1f0e7a4c65",
     "deviceName": "Relaisbox",
     "part": "main",
     "action": "switch-on",

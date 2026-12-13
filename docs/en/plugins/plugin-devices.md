@@ -25,7 +25,7 @@ const registration = context.devices.register(provider);
 registration.setReady(true);
 ```
 
-`context.devices` needs no permission. A plugin has **one** provider. Saved flow nodes name it by the **name of the plugin** (`provider`), so a plugin that changes its name loses its place in flows.
+`context.devices` needs no permission. A plugin has **one** provider. Saved flow nodes name it by the **name of the plugin** (`provider`), so a plugin that changes its name loses its place in flows. The key is the plugin's name without `@attraccess/plugin-`: `@attraccess/plugin-shelly` and `shelly` are both `shelly`. `custom` and `companion` belong to Attraccess.
 
 | Method                     | When                                                                                                                                                                                                         |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -173,7 +173,7 @@ Attraccess calls `observe` while a flow uses the device or somebody looks at it.
 
 **Say it when you are interrupted.** Without `interrupted`, Attraccess takes the next value for a change that just happened.
 
-The observation you return has `release()`; say nothing more after it. Two methods are optional: `focus(states)` tells a provider that polls which states somebody needs, and `kept()` returns events that your source still holds.
+The observation you return has `release()`; say nothing more after it. Two methods are optional: `focus(states, { health })` tells a provider that polls which states somebody needs and whether somebody looks at the health (then find out whether the device answers, even when `states` is empty), and `kept()` returns events that your source still holds.
 
 ### Readings
 

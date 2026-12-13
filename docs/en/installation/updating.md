@@ -52,7 +52,7 @@ From Attraccess 2.1 on, flows work with [devices](devices/overview.md): a Shelly
 
 - **MQTT and HTTP nodes** become actions and events of self-defined devices: one device for every resource with such nodes, named like the resource, and one for every global flow. The actions have names such as "Publish ON to workshop/laser/power". You can rename everything later on the page **All devices**.
 - **Companion nodes** point to the same PC as before.
-- **Login data** in HTTP nodes moves, encrypted, to the connection of the device and is no longer shown. This covers the headers `Authorization`, `Proxy-Authorization` and `Cookie`, headers whose name contains `token`, `key`, `secret` or `auth`, and `user:password@` in an address. **Passwords in a query string (`?token=…`) stay visible.** Move them to a header. The same goes for the password in `user:password@` when the user name is an expression such as `{{variables.flow.user}}`.
+- **Login data** in HTTP nodes moves, encrypted, to the connection of the device and is no longer shown. This covers the headers `Authorization`, `Proxy-Authorization` and `Cookie`, headers whose name contains `token`, `key`, `secret` or `auth`, and `user:password@` in an address. **Passwords in a query string (`?token=…`) stay visible.** Move them to a header. The same goes for the password in `user:password@` when the user name is an expression such as `{{variables.flow.user}}`. So does a login inside an expression, for example `{{#if day}}secret{{/if}}` in a header: it becomes a setting of the node.
 - **Names in templates** are changed along with the nodes: `{{payload.value}}` after an MQTT message becomes `{{device.data.payload.value}}`. If a flow needs two results at once, the second one is called `device2`.
 - Positions, connections, names and the switched-on state of a flow stay as they were.
 - **Plugin nodes** (every node whose type starts with `plugin.`) are removed with their connections. **What came after them no longer runs.**
@@ -96,11 +96,11 @@ Flow "Extraction" (ID 18, resource "Table saw") changed: 2 plugin node(s) were r
 Converted flows do what they did before, with these exceptions:
 
 - **After a failed HTTP request with Log and continue**, the old names now mean the answer of the failed request, which is empty. Before, they could still hold the values from before the request.
-- **Session of the flow:** after an HTTP answer, the nodes for billing items and for ending a session use the session that started the flow. Before, an answer that contained fields of the same name could replace it.
+- **Session of the flow:** after an HTTP answer or a received MQTT message, the nodes for billing items and for ending a session use the session that started the flow. Before, they used the newest session of the resource, or the one a field of the same name in the answer named. On a machine for several people: if the session that started the flow has already ended, **End active session** now fails instead of ending another one.
 - **Health:** when an HTTP answer contains a field `health`, it no longer overrides what a node **Set health state** later in the flow sets. The log names these nodes. If you relied on it, decide with an **If** node on `device.data.health.status` and use two **Set health state** nodes.
 - `{{#each this}}` over an answer no longer runs over `resource` too.
 - An answer that is a text or a list, followed by **Set payload**, now has an effect. Before, it was lost.
-- Fields of an answer whose name contains a dot can now be read.
+- Fields of an answer whose name contains a dot, such as `ENERGY.Power` or `1-0:1.8.0`, are now found at every depth by **If**, **Set payload** and **Get variables**. Before, only those at the top of the answer were. In templates, write such names in brackets: `{{device.data.[ENERGY.Power]}}`.
 - The texts of error messages are different. Change flows that compare such a text.
 
 Nodes that were saved before there was a setting **On failure** still end their branch when they fail.

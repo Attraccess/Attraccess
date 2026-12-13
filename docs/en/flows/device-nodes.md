@@ -84,7 +84,6 @@ Starts a flow when something happens on the device.
 | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Event**                                           | What the device offers, such as a button press, a lock alarm or a message                                                                                                |
 | Filters                                             | Some events can be narrowed down, for example a lock alarm by its kind or a USB device by its vendor ID. Empty or **Any** means every one                                |
-| **Minimum time between two starts**                 | Default 0. Events in between are dropped                                                                                                                                 |
 | **Also start for events missed while disconnected** | Only for devices that can tell about them afterwards, such as Matter door locks. Off by default. The start may then come much later and has `"observation": "recovered"` |
 
 The same event starts a flow only once, even if the device sends it twice.
@@ -93,7 +92,7 @@ The same event starts a flow only once, even if the device sends it twice.
 
 Starts a flow when a device becomes reachable or not.
 
-**Start when** is **Any change** or **Becomes one of**. For the second, choose the **States**: **Reachable**, **Sleeping**, **Not heard for too long**, **Unreachable**, **Faulted**.
+**Start when** is **Any change** or **Becomes one of**. For the second, choose the **States**: **Reachable**, **Asleep**, **Outdated**, **Not reachable**, **Fault**.
 
 The flow starts only on a change between two known states. "Unknown", as after a start of Attraccess, starts nothing and is skipped.
 
@@ -237,11 +236,11 @@ From **Device event** and **Wait for device**:
 {
   "device": {
     "provider": "custom",
-    "deviceId": "7",
+    "deviceId": "3f0c9c0e-6a1b-4c7e-9d58-2b1f0e7a4c65",
     "deviceName": "Badge printer",
     "part": "main",
     "event": "printed",
-    "eventId": "…",
+    "eventId": null,
     "data": { "topic": "printer/done", "payload": { "pages": 2 } },
     "observedAt": "2026-12-12T14:00:00.000Z",
     "observation": "live"
@@ -249,7 +248,7 @@ From **Device event** and **Wait for device**:
 }
 ```
 
-`data` depends on the device: for an MQTT message `topic` and `payload`, for a PC the details of the [Companion event](devices/companion.md#events), for a lock the details of the [lock event](plugins/matter/flow-node.md#events-of-a-lock). When a wait ends without the event, `eventId`, `data` and `observedAt` are `null` and `outcome` is `timeout`.
+`eventId` is `null` unless the device gives its events an ID, as Matter door locks, WAGO faults and messages kept by an MQTT server do. Do not rely on it for ordinary MQTT messages. `data` depends on the device: for an MQTT message `topic` and `payload`, for a PC the details of the [Companion event](devices/companion.md#events), for a lock the details of the [lock event](plugins/matter/flow-node.md#events-of-a-lock). When a wait ends without the event, `eventId`, `data` and `observedAt` are `null` and `outcome` is `timeout`.
 
 ### Result with a health change
 
@@ -276,7 +275,7 @@ From **Device event** and **Wait for device**:
 {
   "device": {
     "provider": "custom",
-    "deviceId": "7",
+    "deviceId": "3f0c9c0e-6a1b-4c7e-9d58-2b1f0e7a4c65",
     "deviceName": "Relay box",
     "part": "main",
     "action": "switch-on",
@@ -311,7 +310,7 @@ See [Bill a session from the counter of a device](flows/energy-metering.md#bill-
 
 ### Notify when a device is offline
 
-**Device health changed**, **Becomes one of**: **Unreachable** → **Control device** with a [web service you defined](devices/self-defined-devices.md#a-device-with-a-web-interface) and the text `{{device.deviceName}} has been unreachable since {{device.since}}`.
+**Device health changed**, **Becomes one of**: **Not reachable** → **Control device** with a [web service you defined](devices/self-defined-devices.md#a-device-with-a-web-interface) and the text `{{device.deviceName}} has been unreachable since {{device.since}}`.
 
 ### Open the door only when the machine stands still
 

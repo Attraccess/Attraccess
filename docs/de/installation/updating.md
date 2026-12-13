@@ -54,7 +54,7 @@ Ab Attraccess 2.1 arbeiten Flows mit [Geräten](devices/overview.md): einem Shel
 
 - **MQTT- und HTTP-Knoten** werden zu Aktionen und Ereignissen eigener Geräte: ein Gerät je Ressource mit solchen Knoten, benannt wie die Ressource, und eines je globalem Flow. Die Aktionen heißen zum Beispiel „Publish ON to workshop/laser/power“. Auf der Seite **Alle Geräte** können Sie später alles umbenennen.
 - **Companion-Knoten** zeigen auf denselben PC wie vorher.
-- **Zugangsdaten** aus HTTP-Knoten wandern verschlüsselt in die Verbindung des Geräts und werden nicht mehr angezeigt. Das betrifft die Header `Authorization`, `Proxy-Authorization` und `Cookie`, Header mit `token`, `key`, `secret` oder `auth` im Namen und `user:password@` in einer Adresse. **Passwörter in einem Query-String (`?token=…`) bleiben sichtbar.** Verschieben Sie sie in einen Header. Dasselbe gilt für das Passwort in `user:password@`, wenn der Benutzername ein Ausdruck wie `{{variables.flow.user}}` ist.
+- **Zugangsdaten** aus HTTP-Knoten wandern verschlüsselt in die Verbindung des Geräts und werden nicht mehr angezeigt. Das betrifft die Header `Authorization`, `Proxy-Authorization` und `Cookie`, Header mit `token`, `key`, `secret` oder `auth` im Namen und `user:password@` in einer Adresse. **Passwörter in einem Query-String (`?token=…`) bleiben sichtbar.** Verschieben Sie sie in einen Header. Dasselbe gilt für das Passwort in `user:password@`, wenn der Benutzername ein Ausdruck wie `{{variables.flow.user}}` ist. Auch Zugangsdaten innerhalb eines Ausdrucks bleiben sichtbar, etwa `{{#if tag}}geheim{{/if}}` in einem Header: Sie werden zu einer Einstellung des Knotens.
 - **Namen in Vorlagen** werden mit umgestellt: `{{payload.value}}` nach einer MQTT-Nachricht wird zu `{{device.data.payload.value}}`. Braucht ein Flow zwei Ergebnisse gleichzeitig, heißt das zweite `device2`.
 - Positionen, Verbindungen, Namen und ob ein Flow eingeschaltet ist, bleiben, wie sie waren.
 - **Plugin-Knoten** (jeder Knoten, dessen Typ mit `plugin.` beginnt) werden samt ihren Verbindungen entfernt. **Was nach ihnen kam, läuft nicht mehr.**
@@ -98,11 +98,11 @@ Flow "Extraction" (ID 18, resource "Table saw") changed: 2 plugin node(s) were r
 Umgewandelte Flows tun, was sie vorher getan haben, mit diesen Ausnahmen:
 
 - **Nach einer fehlgeschlagenen HTTP-Anfrage mit Protokollieren und weiter** meinen die alten Namen jetzt die Antwort der fehlgeschlagenen Anfrage, und die ist leer. Vorher konnten sie noch die Werte von vor der Anfrage enthalten.
-- **Sitzung des Flows:** Nach einer HTTP-Antwort verwenden die Knoten für Abrechnungsposten und für das Beenden einer Sitzung die Sitzung, die den Flow gestartet hat. Vorher konnte eine Antwort mit gleichnamigen Feldern sie ersetzen.
+- **Sitzung des Flows:** Nach einer HTTP-Antwort oder einer empfangenen MQTT-Nachricht verwenden die Knoten für Abrechnungsposten und für das Beenden einer Sitzung die Sitzung, die den Flow gestartet hat. Vorher nahmen sie die neueste Sitzung der Ressource oder die, die ein gleichnamiges Feld der Antwort nannte. Bei einer Maschine für mehrere Personen: Ist die Sitzung, die den Flow gestartet hat, schon vorbei, schlägt **Aktive Sitzung beenden** jetzt fehl, statt eine andere zu beenden.
 - **Gesundheit:** Enthält eine HTTP-Antwort ein Feld `health`, überschreibt es nicht mehr, was ein späterer Knoten **Gesundheitszustand setzen** setzt. Das Log nennt diese Knoten. Haben Sie das gebraucht, entscheiden Sie mit einem Knoten **Wenn** über `device.data.health.status` und verwenden zwei solche Knoten.
 - `{{#each this}}` über eine Antwort läuft nicht mehr auch über `resource`.
 - Eine Antwort, die ein Text oder eine Liste ist und auf die **Payload setzen** folgt, wirkt sich jetzt aus. Vorher ging sie verloren.
-- Felder einer Antwort, deren Name einen Punkt enthält, lassen sich jetzt lesen.
+- Felder einer Antwort, deren Name einen Punkt enthält, etwa `ENERGY.Power` oder `1-0:1.8.0`, finden **Wenn**, **Payload setzen** und **Variablen lesen** jetzt auf jeder Ebene. Vorher nur ganz oben in der Antwort. In Vorlagen stehen solche Namen in eckigen Klammern: `{{device.data.[ENERGY.Power]}}`.
 - Die Texte von Fehlermeldungen lauten anders. Ändern Sie Flows, die einen solchen Text vergleichen.
 
 Knoten, die gespeichert wurden, bevor es die Einstellung **Bei Fehler** gab, beenden bei einem Fehler weiterhin ihren Zweig.

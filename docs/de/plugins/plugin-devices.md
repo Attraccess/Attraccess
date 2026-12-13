@@ -25,7 +25,7 @@ const registration = context.devices.register(provider);
 registration.setReady(true);
 ```
 
-`context.devices` braucht keine Berechtigung. Ein Plugin hat **einen** Anbieter. Gespeicherte Flow-Knoten nennen ihn mit dem **Namen des Plugins** (`provider`). Ein Plugin, das seinen Namen ändert, verliert deshalb seinen Platz in Flows.
+`context.devices` braucht keine Berechtigung. Ein Plugin hat **einen** Anbieter. Gespeicherte Flow-Knoten nennen ihn mit dem **Namen des Plugins** (`provider`). Ein Plugin, das seinen Namen ändert, verliert deshalb seinen Platz in Flows. Der Schlüssel ist der Name des Plugins ohne `@attraccess/plugin-`: `@attraccess/plugin-shelly` und `shelly` sind beide `shelly`. `custom` und `companion` gehören Attraccess.
 
 | Methode                    | Wann                                                                                                                                                                                                                        |
 | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -173,7 +173,7 @@ Attraccess ruft `observe` auf, solange ein Flow das Gerät verwendet oder jemand
 
 **Melden Sie jede Unterbrechung.** Ohne `interrupted` hält Attraccess den nächsten Wert für eine Änderung, die gerade passiert ist.
 
-Die Beobachtung, die Sie zurückgeben, hat `release()`; danach sagen Sie nichts mehr. Zwei Methoden sind freiwillig: `focus(states)` sagt einem Anbieter, der regelmäßig abfragt, welche Zustände jemand braucht, und `kept()` liefert Ereignisse, die Ihre Quelle noch vorhält.
+Die Beobachtung, die Sie zurückgeben, hat `release()`; danach sagen Sie nichts mehr. Zwei Methoden sind freiwillig: `focus(states, { health })` sagt einem Anbieter, der regelmäßig abfragt, welche Zustände jemand braucht und ob jemand auf die Erreichbarkeit achtet (dann müssen Sie herausfinden, ob das Gerät antwortet, auch wenn `states` leer ist), und `kept()` liefert Ereignisse, die Ihre Quelle noch vorhält.
 
 ### Werte
 

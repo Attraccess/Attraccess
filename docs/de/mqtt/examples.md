@@ -65,7 +65,7 @@ Legen Sie ein Gerät „3D-Drucker“ mit dem Zustand „Temperatur“ an:
 1. **Gerätezustand geändert**: „3D-Drucker“, „Temperatur“, **Steigt über Grenze**, Grenze `250`, Hysterese `10`. Der Flow startet einmal, wenn die Temperatur über 250 °C steigt, und erst wieder, nachdem sie bei 240 °C oder weniger lag.
 2. **Gerät steuern** mit Ihrem Benachrichtigungsdienst, einem [Gerät mit Web-Schnittstelle](devices/self-defined-devices.md#ein-gerät-mit-web-schnittstelle), und dem Text `{{device.deviceName}}: {{device.value}} {{device.unit}}`.
 
-Ein stummer Sensor ist kein kühler Drucker: Ergänzen Sie einen zweiten Flow mit **Geräteerreichbarkeit geändert**, der meldet, wenn das Gerät **Nicht erreichbar** oder **Zu lange nicht gemeldet** ist.
+Ein stummer Sensor ist kein kühler Drucker: Ergänzen Sie einen zweiten Flow mit **Geräteerreichbarkeit geändert**, der meldet, wenn das Gerät **Nicht erreichbar** oder **Veraltet** ist.
 
 > [!WARNING]
 > Das ist eine Benachrichtigung und kein Brandschutz.
