@@ -32,7 +32,7 @@ Die Kartenaufforderung zeigt die Uhr auch dann, wenn die ausgewählte Ressource 
 
 ## Bilder von Ressourcen
 
-Hat eine Ressource in Attraccess ein [Bild](resources/creating-resources.md#bilder-am-leser), zeigt es ein Touch-Reader mit Firmware 2.25.0 oder neuer:
+Hat eine Ressource in Attraccess ein [Bild](resources/creating-resources.md#bilder-am-leser), zeigt es ein Touch-Reader mit Firmware 2.26.0 oder neuer:
 
 - In der **Liste** als Quadrat links in jeder Zeile. Eine Ressource ohne Bild zeigt stattdessen ihre Initialen auf der Statusfarbe. Eine Ressource in Wartung ist ausgegraut.
 - Hinter der **Kartenaufforderung** einer Ressource, unter der Uhr.
