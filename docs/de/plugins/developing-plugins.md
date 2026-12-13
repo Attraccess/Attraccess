@@ -879,7 +879,7 @@ const readerUi: ReaderUiProvider = {
 | ---------------------------- | ------------------------------------------------------------------------- |
 | UI-Nutzlast                  | 3072 Byte UTF-8 nach der Bereinigung; der Frame höchstens 4096 Byte       |
 | Knoten / Tiefe               | 32 pro Baum / 5                                                           |
-| Aktive Knoten pro Reader     | 64                                                                        |
+| Aktive Knoten pro Ressource  | 64 (bei Firmware ohne Plugin-Bildschirme pro Reader)                      |
 | Text                         | 80 Zeichen (2 Zeilen, mit „...“ gekürzt)                                  |
 | Button-/Auswahl-Beschriftung | 31 Byte                                                                   |
 | Auswahlmöglichkeiten         | höchstens 4                                                               |

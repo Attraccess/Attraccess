@@ -1285,7 +1285,7 @@ texts: the reader's footer shows it on every screen except the lock screen, the 
 | --------------------------- | ------------------------------------------------------------------------ |
 | UI payload                  | 3072 bytes UTF-8 after sanitizing; the frame is at most 4096 bytes       |
 | Nodes / depth               | 32 per tree / 5                                                          |
-| Live nodes per reader       | 64                                                                       |
+| Live nodes per resource     | 64 (per reader on firmware without plugin screens)                       |
 | Text                        | 80 characters (2 lines, clipped with "...")                              |
 | Button / choice label       | 31 bytes                                                                 |
 | Choices                     | at most 4                                                                |

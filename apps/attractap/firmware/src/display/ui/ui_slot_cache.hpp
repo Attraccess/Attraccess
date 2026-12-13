@@ -15,7 +15,8 @@ namespace ui
     class SlotCache
     {
     public:
-        static constexpr size_t MAX_ENTRIES = 24;
+        // List row, body, actions and one more for each of ten resources, and some room. Records live in PSRAM.
+        static constexpr size_t MAX_ENTRIES = 48;
 
         SlotCache() = default;
         SlotCache(const SlotCache &) = delete;
@@ -42,8 +43,9 @@ namespace ui
         }
 
         size_t count() const;
-        // Nodes of all details slots (list-row badges count against the pool reserve instead).
-        int liveNodes() const;
+        // Nodes of a resource's details slots, the ones drawn together (list-row badges count against the pool
+        // reserve instead).
+        int liveNodes(uint32_t resourceId) const;
         bool has(uint32_t resourceId, SlotId slot) const;
         // Change counter: every applied update gets a new SlotRecord::stamp; removals bump it too.
         uint32_t stamp() const;
@@ -56,7 +58,7 @@ namespace ui
 
     private:
         struct Entry { SlotRecord *rec = nullptr; };
-        int liveNodesLocked() const;
+        int liveNodesLocked(uint32_t resourceId) const;
         void dropLocked(Entry &e);
         Entry entries_[MAX_ENTRIES];
         uint32_t stamp_ = 0;

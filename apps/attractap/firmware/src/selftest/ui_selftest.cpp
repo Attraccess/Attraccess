@@ -92,7 +92,7 @@ namespace UiSelftest
             logger.info("UI_SELFTEST start");
             printStack("UI_STACK_BASE");
 
-            // Fill every slot on three resources: 3 x (6 + 8 + 6) = 60 live nodes, plus ten row badges.
+            // Fill every slot on three resources: 6 + 8 + 6 = 20 live nodes each, plus ten row badges.
             const unsigned before = (unsigned)ui::slotCache().count();
             for (int r = 1; r <= 3; r++)
             {
@@ -104,7 +104,7 @@ namespace UiSelftest
                 inject(slot(r, "resourceList.row.status", 1, "{\"t\":\"badge\",\"text\":\"Reserved 14:00\",\"tone\":\"warning\"}", "row"));
             vTaskDelay(pdMS_TO_TICKS(2000));
             const unsigned filled = (unsigned)ui::slotCache().count();
-            logger.infof("UI_FILL contributions=%u live_nodes=%d", filled - before, ui::slotCache().liveNodes());
+            logger.infof("UI_FILL contributions=%u live_nodes=%d", filled - before, ui::slotCache().liveNodes(1));
 
             // Resource details with full slots; measure the screen init with all contributions (async-split above ~25 ms).
             API::ResourceBrief resource{};

@@ -99,7 +99,7 @@ export async function collectContributions(input: CollectInput): Promise<Collect
       prepareSafely(collected.desired, input, plugin, resourceId, contribution, index, overLimit);
     }
   });
-  applyNodeBudget(collected.desired);
+  applyNodeBudget(collected.desired, supportsReaderScreens(input.caps));
   return collected;
 }
 
@@ -241,14 +241,18 @@ export function skipProvider(
   });
 }
 
-/** At most `maxLiveNodes` plugin nodes in resource-details slots per reader; the rest is skipped. */
-function applyNodeBudget(desired: Map<string, Desired>): void {
-  let live = 0;
+/**
+ * At most `maxLiveNodes` plugin nodes in the details slots of a resource; the rest is skipped. Firmware without plugin
+ * screens counts the nodes of all its resources together.
+ */
+function applyNodeBudget(desired: Map<string, Desired>, perResource: boolean): void {
+  const counts = new Map<number, number>();
   for (const want of desired.values()) {
     if (want.tree === null || !DETAILS_SLOTS.includes(want.record.slot)) continue;
-    live += want.record.nodes;
-    if (live > READER_UI_LIMITS.maxLiveNodes) {
-      live -= want.record.nodes;
+    const counter = perResource ? want.record.resourceId : 0;
+    const live = (counts.get(counter) ?? 0) + want.record.nodes;
+    if (live <= READER_UI_LIMITS.maxLiveNodes) counts.set(counter, live);
+    else {
       want.tree = null;
       want.record.status = 'skipped';
       want.record.reason = 'node-budget';
