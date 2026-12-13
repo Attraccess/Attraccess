@@ -38,7 +38,8 @@ import {
   type MqttStateResponse,
 } from './mqtt/service';
 import type { MqttConfigBody } from './mqtt/validation';
-import type { MqttProvisioning } from './registry/service';
+import type { MqttProvisioning, RegisterInput } from './registry/service';
+import { OtherDeviceError } from './identity';
 
 export interface AddDeviceBody {
   ipAddress?: string;
@@ -117,18 +118,25 @@ export class ShellyController {
     if (!probed.result) {
       throw new BadRequestException(`device generation is unknown; probe failed: ${probed.error}`);
     }
-    await this.registry.updateProbe(id, {
-      generation: probed.result.generation,
-      model: probed.result.model,
-      authState: probed.result.authState,
-      lastProbeAt: probed.at,
-      lastProbeError: null,
-    });
-    const updated = await this.registry.findById(id);
-    if (!updated?.generation) {
+    const updated = await this.recordProbe(id, probed.result, probed.at);
+    if (!updated.generation) {
       throw new NotFoundException(`device ${id} not found`);
     }
     return updated as ShellyDevice & { generation: number };
+  }
+
+  /** Writes what the device said about itself and returns its record, which may be an older one of the same device. */
+  protected async recordProbe(id: number, result: ProbeResult, at: string): Promise<ShellyDevice> {
+    const { hardwareId, generation, model, authState } = result;
+    const kept = await this.registry.updateProbe(id, {
+      hardwareId,
+      generation,
+      model,
+      authState,
+      lastProbeAt: at,
+      lastProbeError: null,
+    });
+    return this.requireDevice(kept);
   }
 
   /** A device call with the stored credentials; a failure becomes the matching HTTP error (409, 502). */
@@ -227,25 +235,22 @@ export class ShellyController {
     if (!probed.result) {
       throw toDeviceCommunicationException(new Error(probed.error ?? 'device unreachable'));
     }
-    await this.registry.updateProbe(id, {
-      generation: probed.result.generation,
-      model: probed.result.model,
-      authState: probed.result.authState,
-      lastProbeAt: probed.at,
-      lastProbeError: null,
-    });
+    if (device.hardwareId && probed.result.hardwareId !== device.hardwareId) {
+      throw new ConflictException(new OtherDeviceError(device.ipAddress).message);
+    }
+    const known = await this.recordProbe(id, probed.result, probed.at);
     if (probed.result.authState === 'required') {
       const verified = await this.credentials.verify(
         { ipAddress: device.ipAddress, generation: probed.result.generation },
         password,
       );
       if (verified === 'not-required') {
-        await this.registry.updateAuthState(id, 'none');
+        await this.registry.updateAuthState(known.id, 'none');
       } else {
-        await this.credentials.store(id, verified);
+        await this.credentials.store(known.id, verified);
       }
     }
-    return this.requireDevice(id);
+    return this.requireDevice(known.id);
   }
 
   // POST for compatibility with earlier clients; it takes no body any more.
@@ -264,20 +269,18 @@ export class ShellyController {
   async reprobe(@Param('id', ParseIntPipe) id: number): Promise<ShellyDevice> {
     const device = await this.requireDevice(id);
     const probed = await this.tryProbe(device.ipAddress);
+    if (probed.result) return this.recordProbe(id, probed.result, probed.at);
+    // On a failed re-probe keep the previously-known values rather than
+    // wiping them; only the error + timestamp are refreshed.
+    const { generation, model, authState } = device;
     await this.registry.updateProbe(id, {
-      // On a failed re-probe keep the previously-known values rather than
-      // wiping them; only the error + timestamp are refreshed.
-      generation: probed.result?.generation ?? device.generation,
-      model: probed.result?.model ?? device.model,
-      authState: probed.result?.authState ?? device.authState,
+      generation,
+      model,
+      authState,
       lastProbeAt: probed.at,
       lastProbeError: probed.error,
     });
-    const updated = await this.registry.findById(id);
-    if (!updated) {
-      throw new NotFoundException(`device ${id} not found`);
-    }
-    return updated;
+    return this.requireDevice(id);
   }
 
   @Post('devices/:id/firmware/update')
@@ -346,9 +349,14 @@ export class ShellyController {
     const probed = await this.tryProbe(ipAddress);
     const verified = adminPassword ? await this.verifyNewDevicePassword(ipAddress, probed, adminPassword) : null;
     try {
-      return await this.registry.create({
+      // A device that is known already, reached at another address before, keeps its record and gets this address.
+      const add = probed.result?.hardwareId
+        ? async (input: RegisterInput) => (await this.registry.register(input)).device
+        : (input: RegisterInput) => this.registry.create(input);
+      return await add({
         name,
         ipAddress,
+        hardwareId: probed.result?.hardwareId ?? null,
         generation: probed.result?.generation ?? null,
         model: probed.result?.model ?? null,
         authState: verified === 'not-required' ? 'none' : (probed.result?.authState ?? 'unknown'),

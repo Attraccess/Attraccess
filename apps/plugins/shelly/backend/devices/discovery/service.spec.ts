@@ -11,14 +11,12 @@ function makeRegistry(existing: { id: number; name: string; ipAddress: string }[
   const rows = [...existing];
   let nextId = rows.reduce((max, row) => Math.max(max, row.id), 0) + 1;
   return {
-    findByIp: jest.fn(async (ip: string) => rows.find((row) => row.ipAddress === ip) ?? null),
-    create: jest.fn(async (input: { name: string; ipAddress: string }) => {
-      const row = { id: nextId++, name: input.name, ipAddress: input.ipAddress };
-      rows.push(row);
-      return row;
+    register: jest.fn(async (input: { name: string; ipAddress: string }) => {
+      const known = rows.find((row) => row.ipAddress === input.ipAddress);
+      const device = known ?? { id: nextId++, name: input.name, ipAddress: input.ipAddress };
+      if (!known) rows.push(device);
+      return { device, isNew: !known };
     }),
-    updateProbe: jest.fn(async () => undefined),
-    rows,
   };
 }
 
@@ -27,7 +25,7 @@ function makeProbe(reachable: Record<string, { generation: number; model: string
     probe: jest.fn(async (ip: string) => {
       const hit = reachable[ip];
       if (!hit) throw new Error(`probe of http://${ip}/shelly failed: timeout`);
-      return { ...hit, authState: 'none' as const, raw: {} };
+      return { ...hit, hardwareId: 'A8032ABE5434', authState: 'none' as const, raw: {} };
     }),
   };
 }
@@ -57,7 +55,9 @@ describe('DiscoveryService', () => {
         name: 'SNSW-001P16EU (192.168.9.2)',
       }),
     ]);
-    expect(registry.create).toHaveBeenCalledTimes(1);
+    expect(registry.register).toHaveBeenCalledWith(
+      expect.objectContaining({ hardwareId: 'A8032ABE5434', ipAddress: '192.168.9.2', lastProbeError: null }),
+    );
   });
 
   it('refreshes an already-registered device instead of duplicating it, keeping its name', async () => {
@@ -66,8 +66,7 @@ describe('DiscoveryService', () => {
 
     const result = await build(registry, probe).discover('192.168.9.0/30');
 
-    expect(registry.create).not.toHaveBeenCalled();
-    expect(registry.updateProbe).toHaveBeenCalledWith(7, expect.objectContaining({ model: 'SHSW-25' }));
+    expect(registry.register).toHaveBeenCalledWith(expect.objectContaining({ model: 'SHSW-25' }));
     expect(result.devices).toEqual([expect.objectContaining({ deviceId: 7, name: 'Workshop light', isNew: false })]);
   });
 

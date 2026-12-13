@@ -1,0 +1,147 @@
+import { FakeShelly, until } from '../testing/fake-shelly.test-utils';
+import { ADDRESS, ShellyRig } from '../testing/shelly-rig.test-utils';
+
+let fake: FakeShelly;
+let rig: ShellyRig;
+
+beforeEach(async () => {
+  fake = await FakeShelly.start(2);
+  fake.status = { 'switch:0': { output: true, apower: 12, aenergy: { total: 1500 } }, 'cover:1': { state: 'open' } };
+  rig = new ShellyRig();
+});
+afterEach(async () => {
+  rig.stop();
+  await fake.stop();
+  jest.useRealTimers();
+});
+
+const PROBED = {
+  generation: null,
+  model: null,
+  authState: 'unknown' as const,
+  lastProbeAt: null,
+  lastProbeError: null,
+};
+const read = (state: string, part = 'switch:0', timeoutMs = 2000) =>
+  rig.provider.read({ deviceId: fake.mac, part, state, timeoutMs });
+
+describe('the list', () => {
+  it('names a device by its hardware ID and describes what it has, also while it is offline', async () => {
+    await rig.add(fake);
+    rig.cutOff();
+    const [device] = await rig.provider.list();
+    expect(device).toMatchObject({
+      id: 'A8032ABE5434',
+      name: 'Saw',
+      type: 'cover',
+      model: 'Shelly FAKE',
+      link: '/shelly',
+      health: { state: 'reachable' },
+      parts: [
+        { key: 'switch:0', name: { en: 'Switch 0', de: 'Schalter 0' } },
+        { key: 'cover:1', name: { en: 'Cover 1', de: 'Rollladen 1' } },
+      ],
+    });
+    const energy = device.parts[0].states.find(({ key }) => key === 'energy');
+    expect(energy).toMatchObject({ unit: 'kWh', cumulative: true, readable: true });
+  });
+
+  it('asks devices whose last answer is old in the background, and tells when that changed something', async () => {
+    rig.provider.onModuleInit();
+    await rig.add(fake, { contact: false });
+    expect((await rig.provider.list())[0]).toMatchObject({ parts: [], health: { state: 'unknown' } });
+    await until(() => rig.health.of(fake.mac).state === 'reachable', 'the contact');
+    expect(rig.registration.changed).toHaveBeenCalled();
+    const requests = fake.httpRequests.length;
+    expect((await rig.provider.list())[0].parts).toHaveLength(2);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(fake.httpRequests).toHaveLength(requests);
+  });
+
+  it('leaves a device out until it said who it is, which is found out by itself', async () => {
+    const { id } = await rig.registry.create({ name: 'Old', ipAddress: ADDRESS, ...PROBED });
+    expect(await rig.provider.list()).toEqual([]);
+    rig.network[ADDRESS] = fake;
+    rig.contacts.onApplicationBootstrap();
+    await until(async () => (await rig.provider.list()).length === 1, 'the device');
+    expect((await rig.registry.findByHardwareId(fake.mac))?.id).toBe(id);
+  });
+
+  it('asks again and again for the hardware ID of a device that was away', async () => {
+    jest.useFakeTimers({ doNotFake: ['setImmediate', 'nextTick', 'queueMicrotask'] });
+    await rig.registry.create({ name: 'Old', ipAddress: ADDRESS, ...PROBED });
+    const contact = jest.spyOn(rig.contacts, 'contact').mockResolvedValue();
+    rig.contacts.onApplicationBootstrap();
+    await jest.advanceTimersByTimeAsync(10 * 60_000);
+    expect(contact).toHaveBeenCalledTimes(3);
+    rig.contacts.onModuleDestroy();
+    await jest.advanceTimersByTimeAsync(10 * 60_000);
+    expect(contact).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe('a contact', () => {
+  it('happens once however many ask', async () => {
+    const device = await rig.add(fake, { contact: false });
+    await Promise.all([rig.contacts.contact(device), rig.contacts.contact(device)]);
+    expect(fake.httpRequests).toEqual(['/shelly']);
+  });
+
+  it('tells a protected device without a password, and asks again once there is one', async () => {
+    fake.password = 'secret';
+    const { id } = await rig.add(fake);
+    expect(await rig.provider.describe(fake.mac)).toMatchObject({
+      parts: [],
+      health: { state: 'faulted', reason: 'password_missing' },
+      attention: [{ key: 'password_missing', severity: 'warning', link: '/shelly' }],
+    });
+    await rig.registry.saveAdminPassword(id, { encrypted: 'enc(secret)', username: 'admin' });
+    await rig.contacts.refresh();
+    expect((await rig.provider.describe(fake.mac))?.parts).toHaveLength(2);
+  });
+
+  it('says when another device answers at the address', async () => {
+    const device = await rig.add(fake);
+    const id = fake.mac;
+    fake.mac = '112233445566';
+    await rig.contacts.contact(device);
+    expect((await rig.provider.describe(id))?.health).toMatchObject({ reason: 'other_device_at_address' });
+    expect((await rig.registry.findById(device.id))?.lastProbeError).toContain('Another Shelly');
+  });
+
+  it('never fails because the registry does', async () => {
+    jest.spyOn(rig.registry, 'list').mockRejectedValueOnce(new Error('database gone'));
+    await expect(rig.contacts.refresh()).resolves.toBeUndefined();
+    expect(rig.warn).toHaveBeenCalledWith(expect.stringContaining('database gone'));
+  });
+});
+
+describe('a read', () => {
+  it('asks the device itself', async () => {
+    await rig.add(fake);
+    fake.status = { 'switch:0': { output: false, aenergy: { total: 1_002_845.678 } } };
+    expect(await read('energy')).toMatchObject({
+      available: true,
+      value: 1002.845678,
+      unit: 'kWh',
+      freshness: 'fresh',
+    });
+    expect(await read('on')).toMatchObject({ available: true, value: false });
+    expect(await read('power')).toMatchObject({ available: false, value: null, reason: 'not_reported' });
+    expect(await read('on', 'switch:7')).toMatchObject({ available: false, reason: 'not_reported' });
+  });
+
+  it('gives a reason and never 0 when the device cannot say', async () => {
+    const { id } = await rig.add(fake);
+    fake.silent = true;
+    expect(await read('energy', 'switch:0', 100)).toMatchObject({ available: false, value: null, reason: 'timeout' });
+    fake.silent = false;
+    rig.cutOff();
+    expect(await read('energy')).toMatchObject({ value: null, reason: 'device_unreachable' });
+    await rig.registry.updateAuthState(id, 'required');
+    expect(await read('energy')).toMatchObject({ value: null, reason: 'password_missing' });
+    await rig.registry.delete(id);
+    expect(await read('energy')).toMatchObject({ available: false });
+    expect(await rig.provider.describe(fake.mac)).toBeNull();
+  });
+});

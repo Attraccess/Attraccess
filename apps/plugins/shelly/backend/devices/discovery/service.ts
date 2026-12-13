@@ -9,7 +9,8 @@
 //
 // Every candidate from either source is confirmed by the same `GET /shelly`
 // probe used for manual adds, so a device only lands in the registry if it
-// really is a Shelly. Known IPs are refreshed rather than duplicated.
+// really is a Shelly. A known device is refreshed, also at a new address, rather than
+// duplicated.
 //
 // Both sources are IP-based, so this only ever finds WiFi devices. Zigbee-only
 // Shellys have no IP of their own and are discovered through zigbee2mqtt's
@@ -19,7 +20,7 @@ import { DeviceRegistryService } from '../registry/service';
 import { discoverViaMdns } from './mdns';
 import { expandCidr, isPrivateIpv4, localScanTargets } from './network-scan';
 import { SCAN_PROBE_TIMEOUT_MS, ShellyProbeService } from './probe.service';
-import type { AuthState } from '../types';
+import type { AuthState, ProbeResult } from '../types';
 
 /** Simultaneous in-flight probes. Chosen so a /24 completes in a few seconds. */
 const SCAN_CONCURRENCY = 64;
@@ -116,28 +117,19 @@ export class DiscoveryService {
     return { subnets, probed: candidates.length, devices };
   }
 
-  private async persist(
-    ipAddress: string,
-    source: 'mdns' | 'scan',
-    result: { generation: number; model: string | null; authState: AuthState },
-  ): Promise<DiscoveredDevice> {
-    const probeFields = {
-      generation: result.generation,
-      model: result.model,
-      authState: result.authState,
+  private async persist(ipAddress: string, source: 'mdns' | 'scan', result: ProbeResult): Promise<DiscoveredDevice> {
+    const { hardwareId, generation, model, authState } = result;
+    // A device that is known keeps the operator's name; a new address is taken over.
+    const { device, isNew } = await this.registry.register({
+      name: model ? `${model} (${ipAddress})` : ipAddress,
+      ipAddress,
+      hardwareId,
+      generation,
+      model,
+      authState,
       lastProbeAt: new Date().toISOString(),
       lastProbeError: null,
-    };
-
-    const existing = await this.registry.findByIp(ipAddress);
-    if (existing) {
-      // Refresh what the probe just told us, but leave the operator's name alone.
-      await this.registry.updateProbe(existing.id, probeFields);
-      return { deviceId: existing.id, ipAddress, name: existing.name, ...result, isNew: false, source };
-    }
-
-    const name = result.model ? `${result.model} (${ipAddress})` : ipAddress;
-    const created = await this.registry.create({ name, ipAddress, ...probeFields });
-    return { deviceId: created.id, ipAddress, name, ...result, isNew: true, source };
+    });
+    return { deviceId: device.id, ipAddress, name: device.name, generation, model, authState, isNew, source };
   }
 }

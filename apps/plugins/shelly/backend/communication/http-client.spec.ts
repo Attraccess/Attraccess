@@ -232,6 +232,13 @@ describe('Shelly generation probing', () => {
     ],
   ])('interprets %p', async (raw, expected) => {
     jest.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json(raw));
-    await expect(new ShellyProbeService().probe('192.0.2.1')).resolves.toEqual({ ...expected, raw });
+    await expect(new ShellyProbeService().probe('192.0.2.1')).resolves.toEqual({ hardwareId: null, ...expected, raw });
+  });
+
+  it('names the device by its MAC address, however it is written', async () => {
+    for (const mac of ['a8032abe5434', 'A8:03:2A:BE:54:34']) {
+      jest.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({ gen: 2, mac }));
+      await expect(new ShellyProbeService().probe('192.0.2.1')).resolves.toMatchObject({ hardwareId: 'A8032ABE5434' });
+    }
   });
 });

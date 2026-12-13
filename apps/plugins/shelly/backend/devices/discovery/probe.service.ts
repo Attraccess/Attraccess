@@ -8,6 +8,7 @@
 // The presence of a numeric `gen` field is the discriminator between the two.
 import { Injectable } from '@nestjs/common';
 import { validateShellyAddress } from '../../communication/address';
+import { ADDRESS_UNKNOWN, hardwareIdOf, isUnknownAddress } from '../identity';
 import type { AuthState, ProbeResult } from '../types';
 
 const PROBE_TIMEOUT_MS = 5000;
@@ -16,6 +17,7 @@ export const SCAN_PROBE_TIMEOUT_MS = 1000;
 
 /** Loosely-typed shape of the `GET /shelly` response across generations. */
 interface ShellyInfoResponse {
+  mac?: unknown;
   // Gen2+
   gen?: number;
   model?: string;
@@ -33,6 +35,7 @@ export class ShellyProbeService {
    * a non-OK / non-JSON response.
    */
   async probe(ipAddress: string, timeoutMs: number = PROBE_TIMEOUT_MS): Promise<ProbeResult> {
+    if (isUnknownAddress(ipAddress)) throw new Error(ADDRESS_UNKNOWN);
     const url = `http://${validateShellyAddress(ipAddress)}/shelly`;
     let json: ShellyInfoResponse;
     try {
@@ -54,13 +57,14 @@ export class ShellyProbeService {
   }
 
   private interpret(json: ShellyInfoResponse): ProbeResult {
+    const hardwareId = hardwareIdOf(json);
     if (typeof json.gen === 'number') {
       // Gen2+: model + auth_en are first-class fields.
       const authState: AuthState = json.auth_en === true ? 'required' : 'none';
-      return { generation: json.gen, model: json.model ?? null, authState, raw: json };
+      return { hardwareId, generation: json.gen, model: json.model ?? null, authState, raw: json };
     }
     // Gen1: the model lives in `type`, auth in the boolean `auth`.
     const authState: AuthState = json.auth === true ? 'required' : 'none';
-    return { generation: 1, model: json.type ?? null, authState, raw: json };
+    return { hardwareId, generation: 1, model: json.type ?? null, authState, raw: json };
   }
 }

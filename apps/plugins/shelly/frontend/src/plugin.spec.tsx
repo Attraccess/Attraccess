@@ -7,4 +7,8 @@ describe('ShellyPlugin', () => {
       expect.objectContaining({ label: 'Shelly', path: '/shelly', group: 'devices' }),
     ]);
   });
+
+  it('leaves the devices of a resource to the host', () => {
+    expect(new ShellyPlugin()).not.toHaveProperty('getSlotContributions');
+  });
 });

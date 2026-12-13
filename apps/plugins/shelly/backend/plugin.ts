@@ -13,9 +13,8 @@
 // (see devices/registry/storage.ts) is created and migrated by the host, and the
 // registry service reads and writes it through the record port (`context.storage`).
 //
-// ATT-1556: the `plugin.shelly.control` flow node switches a device's output, and its device id is what links a Shelly to
-// the resource whose flow holds it. The resource page tile lists those devices through the host's flow node lookup
-// (TRIGGER_FLOWS); nothing else links a device to a resource.
+// ATT-1575: the registered devices are offered to flows, the Devices page and the resource page through
+// `context.devices` (see provider/provider.service.ts). The plugin has no flow nodes of its own.
 import type { PluginBackendModule, PluginContext } from '@attraccess/plugins-backend-sdk';
 import { DynamicModule } from '@nestjs/common';
 import { DeviceRegistryService } from './devices/registry/service';
@@ -30,11 +29,12 @@ import { ShellyLiveUpdatesService } from './firmware/live-updates.service';
 import { DeviceCredentialsService } from './devices/credentials/service';
 import { ShellyMqttApiService } from './communication/mqtt-api.service';
 import { ShellyMqttService } from './devices/mqtt/service';
-import { createShellyControlNode } from './flow/control-node';
-import { ShellyFlowControlService } from './flow/control.service';
-import { ShellyResourceDevicesController } from './resources/controller';
-import { ShellyReachabilityService } from './resources/reachability.service';
-import { ShellyResourceDevicesService } from './resources/service';
+import { ShellySessionService } from './communication/session.service';
+import { ShellyActionService } from './provider/action.service';
+import { ShellyContactService } from './provider/contact.service';
+import { ShellyHealthBook } from './provider/health';
+import { ShellyDeviceProvider } from './provider/provider.service';
+import { ShellyWatcherFactory } from './provider/watchers';
 
 // The host hands each plugin its PluginContext under this token. Recreate it
 // locally (do not import the value) so the artifact has no runtime dependency on
@@ -44,23 +44,13 @@ const PLUGIN_CONTEXT = Symbol.for('attraccess.plugin.context');
 
 class ShellyPluginModule {}
 
-// Flow node definitions are read before Nest builds the plugin's services; the node reaches the same instances the
-// controllers use through this binding, set when the module is built.
-const flowServices = new WeakMap<PluginContext, ShellyFlowControlService>();
-function flowService(context: PluginContext): ShellyFlowControlService {
-  const service = flowServices.get(context);
-  if (!service) throw new Error('The Shelly flow services are not initialized.');
-  return service;
-}
-
 const plugin: PluginBackendModule = {
   // The host creates/adopts the declared tables at load time (gated on PLUGIN_STORAGE).
   storage: shellyStorage,
-  flowNodes: (context) => [createShellyControlNode(() => flowService(context))],
   register(context: PluginContext): DynamicModule {
     return {
       module: ShellyPluginModule,
-      controllers: [ShellyController, ShellyResourceDevicesController],
+      controllers: [ShellyController],
       providers: [
         { provide: PLUGIN_CONTEXT, useValue: context },
         DeviceRegistryService,
@@ -73,21 +63,12 @@ const plugin: PluginBackendModule = {
         ShellyLiveUpdatesService,
         ShellyMqttApiService,
         ShellyMqttService,
-        ShellyFlowControlService,
-        {
-          provide: 'shelly-flow-services',
-          inject: [ShellyFlowControlService],
-          useFactory: (service: ShellyFlowControlService) => {
-            flowServices.set(context, service);
-            return {
-              onModuleDestroy: () => {
-                if (flowServices.get(context) === service) flowServices.delete(context);
-              },
-            };
-          },
-        },
-        ShellyReachabilityService,
-        ShellyResourceDevicesService,
+        ShellySessionService,
+        ShellyHealthBook,
+        ShellyWatcherFactory,
+        ShellyContactService,
+        ShellyActionService,
+        ShellyDeviceProvider,
       ],
     };
   },

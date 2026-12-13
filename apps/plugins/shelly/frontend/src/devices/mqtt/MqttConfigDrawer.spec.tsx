@@ -32,6 +32,7 @@ afterEach(() => {
 });
 
 const device: ShellyDevice = {
+  hardwareId: 'A0B1C2D3E4F5',
   id: 4,
   name: 'Workshop Pro 1',
   ipAddress: '192.168.1.40',

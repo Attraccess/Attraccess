@@ -25,7 +25,7 @@ function setup() {
       return Buffer.from(match[1], 'base64').toString();
     },
   };
-  const context = { storage: fake.storage, secrets } as unknown as PluginContext;
+  const context = { storage: fake.storage, persistence: fake.persistence, secrets } as unknown as PluginContext;
   const registry = new DeviceRegistryService(context);
   const probe = { probe: jest.fn() };
   const deviceApi = { getDeviceInfo: jest.fn(), setAdminPassword: jest.fn(), verifyAdminPassword: jest.fn() };

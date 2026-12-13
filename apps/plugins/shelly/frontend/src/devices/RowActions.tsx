@@ -10,6 +10,8 @@ import {
 } from 'lucide-react';
 import { needsAdminPassword, type ShellyDevice } from '../api';
 import { useShellyTranslations } from '../i18n';
+import { DeleteDeviceMessage } from './DeleteDeviceMessage';
+import { useAddressLabel } from './useAddressLabel';
 
 /**
  * A protected device without a usable stored admin password offers only "Store admin password" and "Delete": every
@@ -26,7 +28,7 @@ export function RowActions({
   onReprobe,
   onDelete,
 }: {
-  device: Pick<ShellyDevice, 'id' | 'name' | 'ipAddress' | 'authState' | 'adminPasswordState'>;
+  device: Pick<ShellyDevice, 'id' | 'hardwareId' | 'name' | 'ipAddress' | 'authState' | 'adminPasswordState'>;
   isBusy: boolean;
   onInfo: () => void;
   onFirmware: () => void;
@@ -37,6 +39,7 @@ export function RowActions({
   onDelete: () => Promise<unknown>;
 }) {
   const { t } = useShellyTranslations();
+  const addressLabel = useAddressLabel();
   const deviceId = device.id;
   const locked = needsAdminPassword(device);
   const deviceActions = [
@@ -99,7 +102,12 @@ export function RowActions({
           'data-cy': `shelly-device-delete-${deviceId}`,
           confirm: {
             title: t('devices.delete'),
-            message: t('devices.deleteDescription', { name: device.name, address: device.ipAddress }),
+            message: (
+              <DeleteDeviceMessage
+                hardwareId={device.hardwareId}
+                text={t('devices.deleteDescription', { name: device.name, address: addressLabel(device) })}
+              />
+            ),
             confirmLabel: t('common.delete'),
             cancelLabel: t('common.cancel'),
             'data-cy': 'shelly-delete-confirmation-modal',

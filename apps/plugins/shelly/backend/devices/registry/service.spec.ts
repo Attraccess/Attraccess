@@ -18,7 +18,7 @@ const probe = (overrides: Partial<DeviceProbeFields> = {}): DeviceProbeFields =>
 function setup() {
   const fake = createInMemoryPluginStorage(shellyStorage);
   const open = jest.spyOn(fake.storage, 'open');
-  const context = { storage: fake.storage } as unknown as PluginContext;
+  const context = { storage: fake.storage, persistence: fake.persistence } as unknown as PluginContext;
   return { registry: new DeviceRegistryService(context), open, rows: () => fake.rows('devices') };
 }
 
@@ -246,6 +246,8 @@ describe('DeviceRegistryService', () => {
           adminPasswordStatus: null,
           mqttProvisionedServerId: null,
           mqttProvisionedUsername: null,
+          hardwareId: null,
+          components: null,
         }).adminPasswordState,
       ).toBe('missing');
     });
@@ -281,6 +283,132 @@ describe('DeviceRegistryService', () => {
       expect(await registry.isMqttProvisioningHeldElsewhere(first.id, user)).toBe(false);
       expect(await registry.isMqttProvisioningHeldElsewhere(second.id, user)).toBe(true);
       expect(await registry.isMqttProvisioningHeldElsewhere(second.id, { ...user, mqttServerId: 4 })).toBe(false);
+    });
+  });
+
+  describe('hardware identity', () => {
+    const MAC = 'A8032ABE5434';
+    const OTHER = '112233445566';
+    const password = (encrypted: string) => ({ encrypted, username: 'admin' });
+    const found = (ipAddress: string, overrides: Partial<DeviceProbeFields> = {}) => ({
+      name: `Found at ${ipAddress}`,
+      ipAddress,
+      ...probe({ hardwareId: MAC, ...overrides }),
+    });
+
+    it('gives a known device its new address and keeps its name, password and what it has', async () => {
+      const { registry } = setup();
+      const locked = { authState: 'required' as const };
+      const { device } = await registry.register({ ...found('10.0.3.1', locked), name: 'Saw' });
+      await registry.saveAdminPassword(device.id, password('c1'));
+      await registry.saveComponents(device.id, [
+        { kind: 'switch', id: 0, states: ['on'], actions: ['on'], events: [] },
+      ]);
+
+      await expect(registry.register(found('10.0.3.2', locked))).resolves.toMatchObject({
+        isNew: false,
+        device: { id: device.id, name: 'Saw', ipAddress: '10.0.3.2' },
+      });
+      expect(await registry.list()).toHaveLength(1);
+      expect(await registry.findAdminPassword(device.id)).toEqual(password('c1'));
+      expect((await registry.findByHardwareId(MAC))?.components).toHaveLength(1);
+    });
+
+    it('takes the address from a device when another one answers there, and adds the other one', async () => {
+      const { registry } = setup();
+      const { device: saw } = await registry.register(found('10.0.3.1'));
+      const { device: lathe, isNew } = await registry.register(found('10.0.3.1', { hardwareId: OTHER }));
+      expect(isNew).toBe(true);
+      expect(await registry.findById(saw.id)).toMatchObject({
+        hardwareId: MAC,
+        ipAddress: `unknown:${saw.id}`,
+        lastProbeError: expect.stringContaining('Another Shelly answers at 10.0.3.1'),
+      });
+      expect(lathe).toMatchObject({ hardwareId: OTHER, ipAddress: '10.0.3.1' });
+      // Two devices that swapped their addresses.
+      await registry.register(found('10.0.3.2', { hardwareId: OTHER }));
+      await registry.register(found('10.0.3.1'));
+      expect((await registry.list()).map(({ id, ipAddress }) => [id, ipAddress])).toEqual([
+        [saw.id, '10.0.3.1'],
+        [lathe.id, '10.0.3.2'],
+      ]);
+    });
+
+    it('learns who a device is from the first answer', async () => {
+      const { registry } = setup();
+      const old = await registry.create({ name: 'Old', ipAddress: '10.0.3.1', ...probe() });
+      expect(old.hardwareId).toBeNull();
+      expect(await registry.listIdentified()).toEqual([]);
+      const { device, isNew } = await registry.register(found('10.0.3.1'));
+      expect([device.id, device.name, isNew]).toEqual([old.id, 'Old', false]);
+      expect((await registry.listIdentified()).map(({ hardwareId }) => hardwareId)).toEqual([MAC]);
+      // An answer without one does not take it away.
+      await registry.updateProbe(old.id, probe());
+      expect((await registry.findById(old.id))?.hardwareId).toBe(MAC);
+    });
+
+    it.each([
+      ['the older record', true],
+      ['the newer record', false],
+    ])('merges two records of one device without losing credentials only %s has', async (_name, olderHasThem) => {
+      const { registry } = setup();
+      const locked = probe({ authState: 'required' });
+      const older = await registry.create({ name: 'Saw', ipAddress: '10.0.3.1', ...locked });
+      const newer = await registry.create({ name: 'SNSW (10.0.3.2)', ipAddress: '10.0.3.2', ...locked });
+      const rich = olderHasThem ? older : newer;
+      await registry.saveAdminPassword(rich.id, password('c1'));
+      await registry.saveMqttProvisioning(rich.id, { mqttServerId: 3, username: 'shelly-1' });
+      await registry.updateProbe(older.id, { ...locked, hardwareId: MAC });
+      const changed: number[] = [];
+      registry.onChange((id) => changed.push(id));
+
+      // The newer one answers last, so the device is at its address.
+      expect(await registry.updateProbe(newer.id, { ...locked, hardwareId: MAC })).toBe(older.id);
+      expect(await registry.list()).toEqual([
+        expect.objectContaining({ id: older.id, name: 'Saw', ipAddress: '10.0.3.2', adminPasswordState: 'stored' }),
+      ]);
+      expect(await registry.findAdminPassword(older.id)).toEqual(password('c1'));
+      expect(await registry.findMqttProvisioning(older.id)).toEqual({ mqttServerId: 3, username: 'shelly-1' });
+      expect(changed).toEqual([newer.id, older.id]);
+    });
+
+    it('merges an unidentified record when a search finds the device there', async () => {
+      const { registry } = setup();
+      const { device: saw } = await registry.register({ ...found('10.0.3.1'), name: 'Saw' });
+      await registry.create({ name: 'Again', ipAddress: '10.0.3.2', ...probe() });
+      const { device, isNew } = await registry.register(found('10.0.3.2'));
+      expect([device.id, device.name, device.ipAddress, isNew]).toEqual([saw.id, 'Saw', '10.0.3.2', false]);
+      expect(await registry.list()).toHaveLength(1);
+    });
+
+    it('takes nothing but the problem from the answer of another device', async () => {
+      const { registry } = setup();
+      const { device } = await registry.register(found('10.0.3.1', { authState: 'required' }));
+      await registry.saveAdminPassword(device.id, password('c1'));
+      const stranger = probe({ hardwareId: OTHER, generation: 1, model: 'SHSW-1', authState: 'none' });
+      expect(await registry.updateProbe(device.id, stranger)).toBe(device.id);
+      expect(await registry.findById(device.id)).toMatchObject({
+        hardwareId: MAC,
+        generation: 2,
+        adminPasswordState: 'stored',
+        lastProbeError: expect.stringContaining('Another Shelly'),
+      });
+      expect(await registry.updateProbe(999, stranger)).toBe(999);
+    });
+
+    it('tells listeners about every change until they stop listening', async () => {
+      const { registry } = setup();
+      const changed: number[] = [];
+      const stop = registry.onChange((id) => changed.push(id));
+      const { device } = await registry.register(found('10.0.3.1'));
+      await registry.saveAdminPassword(device.id, password('c1'));
+      await registry.markAdminPasswordRejected(device.id, 'c1');
+      await registry.updateAuthState(device.id, 'none');
+      await registry.delete(device.id);
+      expect(changed).toEqual(Array(5).fill(device.id));
+      stop();
+      await registry.register(found('10.0.3.1'));
+      expect(changed).toHaveLength(5);
     });
   });
 });

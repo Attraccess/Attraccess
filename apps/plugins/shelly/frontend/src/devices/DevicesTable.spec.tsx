@@ -5,12 +5,13 @@ import type { ComponentProps } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { reprobeDevice, type FirmwareOverviewEntry, type ShellyDevice } from '../api';
+import { getFlowsUsingDevice, reprobeDevice, type FirmwareOverviewEntry, type ShellyDevice } from '../api';
 import { DevicesTable } from './DevicesTable';
 
 vi.mock('../api', async (original) => ({
   ...(await original<typeof import('../api')>()),
   reprobeDevice: vi.fn(),
+  getFlowsUsingDevice: vi.fn(),
 }));
 
 // Vitest runs without globals here, so testing-library's auto-cleanup is off.
@@ -31,6 +32,7 @@ type Handlers = Pick<
 >;
 
 const baseDevice: ShellyDevice = {
+  hardwareId: 'A0B1C2D3E4F5',
   id: 7,
   name: 'Workshop light',
   ipAddress: '192.0.2.7',
@@ -133,6 +135,20 @@ describe('DevicesTable', () => {
     expect(row(2).queryByRole('button', { name: /Firmware update available/ })).not.toBeInTheDocument();
   });
 
+  it('says why a device that never answered is missing in flows', () => {
+    renderTable({ devices: [baseDevice, { ...baseDevice, id: 8, hardwareId: null }], actions: handlers() });
+
+    const name = /^Not available in flows yet/;
+    expect(row(7).queryByRole('button', { name })).not.toBeInTheDocument();
+    expect(row(8).getByRole('button', { name })).toBeInTheDocument();
+  });
+
+  it('does not show the stand-in for an address another device took over', () => {
+    renderTable({ devices: [{ ...baseDevice, ipAddress: 'unknown:7' }], actions: handlers() });
+
+    expect(row(7).getAllByText('Address unknown')).toHaveLength(2);
+  });
+
   it('marks only the busy row as pending', () => {
     const devices = [baseDevice, { ...baseDevice, id: 8, name: 'Second light' }];
     renderTable({ devices, rowBusyId: 7, actions: handlers() });
@@ -145,6 +161,7 @@ describe('DevicesTable', () => {
     const user = userEvent.setup();
     const actions = handlers();
     vi.mocked(reprobeDevice).mockResolvedValue(baseDevice);
+    vi.mocked(getFlowsUsingDevice).mockResolvedValue([]);
     renderTable({ devices: [baseDevice], actions });
 
     const chooseFromMenu = async (name: RegExp) => {
