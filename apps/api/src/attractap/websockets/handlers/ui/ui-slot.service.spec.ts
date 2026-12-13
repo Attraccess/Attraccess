@@ -104,6 +104,26 @@ describe('UiSlotService', () => {
     });
   });
 
+  it('gives a provider the details version and sends status and card texts only to a reader that announces them', async () => {
+    const seen: unknown[] = [];
+    const provider = (ctx: any) => {
+      seen.push(ctx.capabilities.details);
+      return [
+        { slotId: READER_UI_SLOTS.RESOURCE_DETAILS_STATUS, key: 's', tree: { t: 'text', text: 'free until 14:00' } },
+        { slotId: READER_UI_SLOTS.RESOURCE_DETAILS_CARD, key: 'c', tree: { t: 'text', text: 'Then reserved' } },
+      ];
+    };
+    const older = setup(provider);
+    const oldSlots = TOUCH_UI.slots.filter((slot) => !/status$|card$/.test(slot));
+    await older.service.onFirmwareInfo(older.socket, { ...TOUCH_UI, slots: oldSlots });
+    expect(updates(older.socket)).toHaveLength(0);
+
+    const newer = setup(provider);
+    await newer.service.onFirmwareInfo(newer.socket, { ...TOUCH_UI, details: { version: 7 } });
+    expect(shapes(newer.socket)).toEqual(['s@1:free until 14:00', 'c@1:Then reserved']);
+    expect(seen).toEqual([undefined, { version: 1 }]);
+  });
+
   it('sends nothing to readers without ui capabilities (schemaVersion 0)', async () => {
     const { service, socket } = setup(() => [header('x')]);
     await service.onFirmwareInfo(socket, undefined);

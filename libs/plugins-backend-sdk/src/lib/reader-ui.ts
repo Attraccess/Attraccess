@@ -103,21 +103,30 @@ export const READER_UI_SLOTS = {
   RESOURCE_DETAILS_BODY: 'resource.details.body',
   RESOURCE_DETAILS_SESSION: 'resource.details.session',
   /**
-   * Plugin buttons on the resource page, below Start and Stop. Only while a card is signed in, and only on readers
-   * that support plugin screens (`supportsReaderScreens`).
+   * Plugin buttons on the resource page, among the reader's own tiles. Only while a card is signed in, and only on
+   * readers that support plugin screens (`supportsReaderScreens`).
    */
   RESOURCE_DETAILS_ACTIONS: 'resource.details.actions',
+  /**
+   * A short text or badge the reader adds to its own status line while the resource is free ("Available, free until
+   * 14:00"). Only on readers with `supportsReaderDetailsTexts`.
+   */
+  RESOURCE_DETAILS_STATUS: 'resource.details.status',
+  /** One text on the card of the resource page, for what comes next. Like `RESOURCE_DETAILS_STATUS`. */
+  RESOURCE_DETAILS_CARD: 'resource.details.card',
 } as const;
 export type ReaderUiSlotId = (typeof READER_UI_SLOTS)[keyof typeof READER_UI_SLOTS];
 export const READER_UI_SLOT_IDS: readonly ReaderUiSlotId[] = Object.values(READER_UI_SLOTS);
 
-/** Node budget per slot. The list row slot takes a single text or badge. */
+/** Node budget per slot. The list row and status slots take a single text or badge, the card slot a single text. */
 export const READER_UI_SLOT_NODE_BUDGET: Record<ReaderUiSlotId, number> = {
   'resourceList.row.status': 1,
   'resource.details.header': 6,
   'resource.details.body': 8,
   'resource.details.session': 6,
   'resource.details.actions': 8,
+  'resource.details.status': 1,
+  'resource.details.card': 1,
 };
 
 export const READER_UI_STEP_KINDS = ['confirm', 'choose', 'info'] as const;
@@ -208,6 +217,19 @@ export interface ReaderUiCapabilities {
   images: boolean;
   /** Plugin screens and buttons; missing on older firmware and on readers without a touch display. */
   screens?: { version: number };
+  /** Plugin texts in the status line and on the card of the resource page; missing on older firmware. */
+  details?: { version: number };
+}
+
+/** Version of the status line and card texts (`capabilities.details`). */
+export const READER_UI_DETAILS_TEXTS_VERSION = 1;
+
+/**
+ * Whether the reader takes `RESOURCE_DETAILS_STATUS` and `RESOURCE_DETAILS_CARD`. A reader that does shows every button
+ * of `RESOURCE_DETAILS_ACTIONS` as a small tile. Put the same facts in the other slots for a reader that does not.
+ */
+export function supportsReaderDetailsTexts(capabilities: ReaderUiCapabilities | null): boolean {
+  return (capabilities?.details?.version ?? 0) >= 1;
 }
 
 export const READER_UI_CAPABILITIES_NONE: ReaderUiCapabilities = {

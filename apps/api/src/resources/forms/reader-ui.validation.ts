@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   NO_SCREEN_POLICIES,
+  READER_UI_DETAILS_TEXTS_VERSION,
   READER_UI_LIMITS,
   READER_UI_SCHEMA_VERSION,
   READER_UI_SCREEN_VERSION,
@@ -64,7 +65,8 @@ export function validateSlotUpdate(raw: unknown): ReaderUiValidation<ValidatedSl
     );
     const budget = READER_UI_SLOT_NODE_BUDGET[env.slot as ReaderUiSlotId];
     if (nodes > budget) throw new Reject('slot-budget');
-    if (env.slot === 'resourceList.row.status') {
+    if (env.slot === READER_UI_SLOTS.RESOURCE_DETAILS_CARD && tree.t !== 'text') throw new Reject('invalid-shape');
+    if (env.slot === READER_UI_SLOTS.RESOURCE_LIST_ROW_STATUS || env.slot === READER_UI_SLOTS.RESOURCE_DETAILS_STATUS) {
       if (tree.t !== 'text' && tree.t !== 'badge') throw new Reject('invalid-shape');
       if (Array.from(tree.text).length > READER_UI_LIMITS.maxListRowChars) throw new Reject('text-too-long');
     }
@@ -219,6 +221,7 @@ const capabilitiesSchema = z.object({
   charset: z.literal('latin1'),
   images: z.boolean(),
   screens: z.object({ version: z.number().int().min(1).max(1000) }).optional(),
+  details: z.object({ version: z.number().int().min(1).max(1000) }).optional(),
 });
 
 /** Validates `capabilities.ui` from READER_FIRMWARE_INFO. Missing or invalid input means schemaVersion 0 (null). */
@@ -237,6 +240,7 @@ export function validateReaderUiCapabilities(raw: unknown): ReaderUiCapabilities
     maxLiveNodes: Math.min(caps.maxLiveNodes, READER_UI_LIMITS.maxLiveNodes),
     schemaVersion: Math.min(caps.schemaVersion, READER_UI_SCHEMA_VERSION),
     ...(caps.screens ? { screens: { version: Math.min(caps.screens.version, READER_UI_SCREEN_VERSION) } } : {}),
+    ...(caps.details ? { details: { version: Math.min(caps.details.version, READER_UI_DETAILS_TEXTS_VERSION) } } : {}),
   };
 }
 

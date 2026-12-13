@@ -278,6 +278,8 @@ namespace ui
         if (!strcmp(name, SLOT_DETAILS_BODY)) return SlotId::DetailsBody;
         if (!strcmp(name, SLOT_DETAILS_SESSION)) return SlotId::DetailsSession;
         if (!strcmp(name, SLOT_DETAILS_ACTIONS)) return SlotId::DetailsActions;
+        if (!strcmp(name, SLOT_DETAILS_STATUS)) return SlotId::DetailsStatus;
+        if (!strcmp(name, SLOT_DETAILS_CARD)) return SlotId::DetailsCard;
         return SlotId::Unknown;
     }
 
@@ -290,6 +292,8 @@ namespace ui
         case SlotId::DetailsBody: return SLOT_BUDGET_DETAILS_BODY;
         case SlotId::DetailsSession: return SLOT_BUDGET_DETAILS_SESSION;
         case SlotId::DetailsActions: return SLOT_BUDGET_DETAILS_ACTIONS;
+        case SlotId::DetailsStatus: return SLOT_BUDGET_DETAILS_STATUS;
+        case SlotId::DetailsCard: return SLOT_BUDGET_DETAILS_CARD;
         default: return 0;
         }
     }
@@ -355,7 +359,8 @@ namespace ui
         Verdict v = flatten(out, tree.as<JsonObjectConst>(), fill, &allowButtons);
         if (v != Verdict::Accept) return v;
         if (out.nodeCount > slotNodeBudget(out.slot)) return Verdict::SlotBudget;
-        if (out.slot == SlotId::ListRowStatus)
+        if (out.slot == SlotId::DetailsCard && out.nodes[0].type != NodeType::Text) return Verdict::InvalidShape;
+        if (out.slot == SlotId::ListRowStatus || out.slot == SlotId::DetailsStatus)
         {
             const NodeType t = out.nodes[0].type;
             if (t != NodeType::Text && t != NodeType::Badge) return Verdict::InvalidShape;

@@ -6,6 +6,7 @@ import {
   READER_UI_BUTTON_VARIANTS,
   READER_UI_CALENDAR_MARKS,
   READER_UI_COMPONENTS,
+  READER_UI_DETAILS_TEXTS_VERSION,
   READER_UI_SCREEN_DISMISS_REASONS,
   READER_UI_SCREEN_LIMITS,
   READER_UI_SCREEN_TEXT_STYLES,
@@ -107,6 +108,12 @@ describe('ui_schema.hpp parity with the SDK', () => {
     expect(constant('SLOT_BUDGET_DETAILS_ACTIONS')).toBe(
       READER_UI_SLOT_NODE_BUDGET[READER_UI_SLOTS.RESOURCE_DETAILS_ACTIONS],
     );
+    expect(constant('SLOT_BUDGET_DETAILS_STATUS')).toBe(
+      READER_UI_SLOT_NODE_BUDGET[READER_UI_SLOTS.RESOURCE_DETAILS_STATUS],
+    );
+    expect(constant('SLOT_BUDGET_DETAILS_CARD')).toBe(
+      READER_UI_SLOT_NODE_BUDGET[READER_UI_SLOTS.RESOURCE_DETAILS_CARD],
+    );
   });
 
   it('matches slot ids', () => {
@@ -115,6 +122,9 @@ describe('ui_schema.hpp parity with the SDK', () => {
     expect(str('SLOT_DETAILS_BODY')).toBe(READER_UI_SLOTS.RESOURCE_DETAILS_BODY);
     expect(str('SLOT_DETAILS_SESSION')).toBe(READER_UI_SLOTS.RESOURCE_DETAILS_SESSION);
     expect(str('SLOT_DETAILS_ACTIONS')).toBe(READER_UI_SLOTS.RESOURCE_DETAILS_ACTIONS);
+    expect(str('SLOT_DETAILS_STATUS')).toBe(READER_UI_SLOTS.RESOURCE_DETAILS_STATUS);
+    expect(str('SLOT_DETAILS_CARD')).toBe(READER_UI_SLOTS.RESOURCE_DETAILS_CARD);
+    expect(constant('DETAILS_TEXTS_VERSION')).toBe(READER_UI_DETAILS_TEXTS_VERSION);
   });
 
   describe('ui_record.cpp and ui_step_parse.hpp parity with the SDK', () => {

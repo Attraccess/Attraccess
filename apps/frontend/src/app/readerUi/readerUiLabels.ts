@@ -35,6 +35,8 @@ const SLOT_KEYS: Record<string, string> = {
   'resource.details.header': 'detailsHeader',
   'resource.details.body': 'detailsBody',
   'resource.details.session': 'detailsSession',
+  'resource.details.status': 'detailsStatus',
+  'resource.details.card': 'detailsCard',
   // Pseudo-slots for a whole plugin skipped on this reader.
   provider: 'allWidgets',
   widgets: 'allWidgets',

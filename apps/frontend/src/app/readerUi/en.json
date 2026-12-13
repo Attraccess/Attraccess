@@ -57,6 +57,8 @@
       "detailsHeader": "Details header",
       "detailsBody": "Details body",
       "detailsSession": "Active session",
+      "detailsStatus": "Resource details status line",
+      "detailsCard": "Resource details card",
       "allWidgets": "All widgets"
     }
   },

@@ -57,6 +57,8 @@
       "detailsHeader": "Details-Kopf",
       "detailsBody": "Details-Inhalt",
       "detailsSession": "Aktive Sitzung",
+      "detailsStatus": "Statuszeile der Ressourcendetails",
+      "detailsCard": "Karte der Ressourcendetails",
       "allWidgets": "Alle Widgets"
     }
   },
