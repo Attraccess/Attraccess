@@ -124,14 +124,14 @@ Prozesslokale Annahmen, die ein zweites Replikat brechen würde:
 - Speicherinterne Ketten und Sperren wie die Session-Change-Queue, die Leser-Sitzungsverwaltung und Plugin-Upload-Sperren.
 - Zeitgeber, etwa die Auswertung der Wartungspläne (ATT-627), die in jedem Replikat liefen.
 - Live-Update-Verteilung der meisten Themen und die Websockets der Companion-Geräte, die nur Clients desselben
-  Prozesses erreichen (Masseneinweisungen und Aufsicht sind geteilt, siehe unten).
+  Prozesses erreichen (Sammeleinweisungen und Aufsicht sind geteilt, siehe unten).
 - Die MQTT-Verbindungen und der Plugin-Event-Bus.
 - Rate-Limit-Zustand ohne Valkey; mit Valkey ist er geteilt.
 
 Was PostgreSQL für eine geteilte Datenbank bereits liefert: die atomaren Guthaben- und Nutzungs-Integritätsgarantien
 (Constraints, Trigger, Advisory Locks), Einzelgewinner bei Unique-Schlüsseln und atomare Sitzungs- und Token-Rotation.
 Für mehrere Replikate fehlen noch ein Leader oder eine Sperre für Zeitgeber sowie geteilte Live Updates für die Themen
-außer Masseneinweisungen und Aufsicht; die Skalierungs-Folgearbeiten übernehmen das.
+außer Sammeleinweisungen und Aufsicht; die Skalierungs-Folgearbeiten übernehmen das.
 
 ### Über Valkey geteilt (ATT-1163)
 
@@ -144,14 +144,14 @@ des einen Prozesses, wie bisher.
 - **Leser-Präsenz**: welche Instanzen eine Websocket-Verbindung je Leser halten, neueste Verbindung zuerst. „Leser ist
   offline" heißt, keine Instanz hält ihn. Leser-Arbeit läuft auf den haltenden Instanzen: im Prozess, wenn es diese
   ist, sonst über den Pub/Sub-Bus in Valkey (Anfrage/Antwort mit Zeitlimits).
-- **Bildschirm-Sperre je Leser**: Ein Ablauf belegt einen Leser (Masseneinweisung, im Web gestartete Aufsicht,
+- **Bildschirm-Sperre je Leser**: Ein Ablauf belegt einen Leser (Sammeleinweisung, im Web gestartete Aufsicht,
   Karten-Einlernen, Karten-Zurücksetzen), per atomarer Sperre genommen und per Vergleichen-und-Löschen freigegeben, mit
   TTL, damit eine abgestürzte Instanz keinen Leser blockiert. Ein zweiter Ablauf bekommt die übliche 409. Eine am Leser
   gestartete Aufsicht nimmt keine Sperre; sie schützt der Socket-Zustand der Instanz, die den Leser hält. Mit und ohne Valkey
   antworten Karten-Einlernen und Karten-Zurücksetzen mit 409, solange am Leser eine Aufsicht läuft. Verbindet
   sich ein Leser neu mit einer anderen Instanz, bevor seine alte aufgeräumt ist, endet ein über den alten Socket
   gestarteter Ablauf dann.
-- **Masseneinweisungen**: Sitzungen, Teilnehmende und Zähler falscher Codes liegen mit nativen TTLs in Valkey. Jede
+- **Sammeleinweisungen**: Sitzungen, Teilnehmende und Zähler falscher Codes liegen mit nativen TTLs in Valkey. Jede
   Person wird je Sitzung höchstens einmal eingewiesen (atomare Beitritts-Sperre; ein gleichzeitiger Beitritt wartet auf
   den Gewinner), fünf falsche Codes je Minute zählen über alle Instanzen, und eine Sitzung endet genau einmal. Eine am
   Leser selbst gestartete Sitzung endet mit der Verbindung dieses Lesers; eine im Web gestartete verliert nur den Leser,
@@ -160,7 +160,7 @@ des einen Prozesses, wie bisher.
   Person, Abbruch am Leser und Abschluss per Karte nehmen die Anfrage in einem atomaren Schritt aus den offenen, sodass
   eine Anfrage höchstens einmal endet und höchstens eine Sitzung startet. Eine Leser-Anfrage je Person ist eine atomare
   Reservierung.
-- **Fristen** (Ablauf von Masseneinweisungen und Aufsichtsanfragen): eine sortierte Menge, die jede Instanz alle 500 ms
+- **Fristen** (Ablauf von Sammeleinweisungen und Aufsichtsanfragen): eine sortierte Menge, die jede Instanz alle 500 ms
   durchsieht; das Entfernen eines Eintrags ist die Sperre, sodass jede Frist genau einmal auslöst, etwa innerhalb einer
   Sekunde. Keine Keyspace-Benachrichtigungen.
 - **Live-Updates** der Themen `mass-introduction` und `supervision` (und des Aufsichts-SSE-Endpunkts) erreichen die
@@ -173,7 +173,7 @@ Eine Nachricht, die während eines Wiederverbindens veröffentlicht wird, geht v
 (Aufsichtsergebnisse, Abläufe) liegen deshalb zusätzlich in Valkey und werden nach der Frist nachgeschlagen. Ein
 widerrufener oder neu gekoppelter Leser-Schlüssel verlässt sich ebenfalls nicht auf seine Nachricht: Jede Instanz
 hält Schlüssel höchstens 10 s im Cache und prüft die Leser, die sie hält, alle 30 s gegen die Datenbank. Fällt Valkey genau zwischen dem Scharfschalten eines Lesers auf einer
-anderen Instanz und seinem Eintrag in die Masseneinweisung aus, kann dieser Leser bis zum Ende der 15 min Laufzeit der
+anderen Instanz und seinem Eintrag in die Sammeleinweisung aus, kann dieser Leser bis zum Ende der 15 min Laufzeit der
 Sitzung scharf und belegt bleiben.
 
 Ebenfalls je Instanz, gewollt oder als bekannte Grenze:
