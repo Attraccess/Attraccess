@@ -21,3 +21,6 @@ export * from './companion-unlock-pc.executor';
 export * from './metering-ready.executor';
 export * from './metering-report.executor';
 export * from './link.executor';
+export * from './device-read-state.executor';
+export * from './device-wait.executor';
+export * from './device-control.executor';

@@ -107,6 +107,7 @@ import { createPluginAuditContext } from './runtime/audit-context';
 import { closePluginBleSessions, createPluginBleContext } from './ble/plugin-ble-context';
 import { READER_PROVIDERS, createHostCardsContext, createHostReadersContext } from './readers/plugin-readers-host';
 import { cancelPluginCardConversations } from './cards/plugin-cards-context';
+import { createPluginDevicesContext, removePluginDevices } from './devices/plugin-devices-context';
 import { PluginBleService } from './ble/plugin-ble.service';
 import { preparePluginNotifications } from './runtime/plugin-notifications';
 import { preparePluginPermissions } from './runtime/plugin-permissions';
@@ -398,6 +399,7 @@ export class PluginModule {
             onModuleDestroy: () => {
               getImplementationClass().pluginMqtt().clearPlugin(manifest.id);
               getImplementationClass().pluginLiveUpdates().clearPlugin(manifest.id);
+              removePluginDevices(getImplementationClass().moduleRef, manifest.name);
               unregisterReaderUi(manifest.name);
               categories.unregister();
               // Ends its card conversations (CANCELLED), drops its card authentications; none without host refs.
@@ -451,6 +453,7 @@ export class PluginModule {
         getImplementationClass().hostRefs().get(PluginBleService),
       ),
       cards: createHostCardsContext(manifest, getImplementationClass().hostRefs()),
+      devices: createPluginDevicesContext(manifest.name, getImplementationClass().hostRefs()),
       readers: createHostReadersContext(manifest.id, getImplementationClass().hostRefs()),
       startBlocked: {
         invalidate: ({ resourceId }) => {

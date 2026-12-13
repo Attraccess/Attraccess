@@ -78,6 +78,7 @@ function createExecutor(nodes: FlowNode[], edges: FlowEdge[], mqtt: MqttClientSe
     } as never,
     {} as never,
     {} as never,
+    {} as never,
   );
   executor.attachMetering({ report: jest.fn() } as never);
   return executor;

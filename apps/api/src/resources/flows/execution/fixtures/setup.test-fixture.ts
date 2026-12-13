@@ -84,6 +84,7 @@ export function resetTestFixture(scope: ResourceFlowsExecutorServiceRunFlowTestS
       sendUnlockCommand: jest.fn(() => true),
     } as unknown as CompanionGatewayService,
     scope.operatingIntervals as never,
+    {} as never,
   );
   scope.service.attachUsage(scope.resourceUsageService);
   scope.service.attachMetering({ report: jest.fn() } as never);

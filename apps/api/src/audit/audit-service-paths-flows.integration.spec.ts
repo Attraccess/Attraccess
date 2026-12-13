@@ -136,6 +136,7 @@ describe('audit recorded through flows, MQTT and the plugin context', () => {
       } as never,
       {} as never,
       {} as never,
+      {} as never,
     );
   }
 

@@ -30,6 +30,8 @@ import type { LinkReceiver } from '../flow-trigger-store.port';
 
 import { getPluginFlowNode } from '../../../plugin-system/flows/node-registry';
 
+import { DeviceNodeFailure } from '../../../devices/errors';
+
 import { resolveNodeFailurePolicy } from './node-failure-policy';
 
 import { randomBytes } from 'crypto';
@@ -233,10 +235,10 @@ export class FlowExecutionEngine {
           : error;
       }
 
-      const payload =
-        failureBehavior === 'failure-output'
-          ? { ...resultOfPreviousNode.payload, flowError: { kind: failureKind, message: errorMessage } }
-          : resultOfPreviousNode.payload;
+      const flowError = { kind: failureKind, message: errorMessage };
+      let payload = resultOfPreviousNode.payload;
+      if (error instanceof DeviceNodeFailure) payload = { ...payload, ...error.payload, flowError };
+      else if (failureBehavior === 'failure-output') payload = { ...payload, flowError };
       responseOfNode = {
         payload,
         outputHandle: failureBehavior === 'failure-output' ? 'failure' : DEFAULT_OUTPUT_HANDLE,

@@ -7,6 +7,7 @@ import type { PluginNotificationsContext } from './plugin-notifications';
 import type { PluginResourceAccessContext } from './plugin-resource-access';
 import type { PluginHostDataContext } from './plugin-host-data';
 import type { PluginPersistenceContext } from './plugin-persistence';
+import type { PluginDevicesContext } from './plugin-devices';
 import type { PluginStorageContext } from './plugin-storage';
 import type { PluginLiveUpdatesContext } from './plugin-live-updates';
 import type { PluginLicenseContext } from './plugin-license';
@@ -253,6 +254,9 @@ export interface PluginContext {
    * older than the plugin license support do not provide it; check before use when the plugin supports them.
    */
   readonly license?: PluginLicenseContext;
+
+  /** Offers the plugin's devices to flows, the Devices page and the resource page. Needs no permission. */
+  readonly devices: PluginDevicesContext;
 }
 
 export { PluginBackendModule } from './plugin-backend-module';

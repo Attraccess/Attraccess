@@ -1,0 +1,156 @@
+import { DeviceFlowRig } from '../testing/device-flow-rig.test-fixture';
+import { FakeDeviceProvider, plugDescription } from '../testing/fake-device-provider.test-fixture';
+import type { DeviceNodeKind } from './device-node-kind';
+
+const device = { provider: 'fake', deviceId: 'plug' };
+const main = { ...device, part: 'main' };
+type Schema = { properties: Record<string, Record<string, unknown>>; required: string[] };
+
+describe('settings of the device nodes', () => {
+  let rig: DeviceFlowRig;
+  let fake: FakeDeviceProvider;
+
+  beforeEach(() => {
+    const sensor = plugDescription('sensor');
+    fake = new FakeDeviceProvider(plugDescription(), {
+      ...sensor,
+      name: 'Air',
+      parts: [{ ...sensor.parts[0], states: sensor.parts[0].states.slice(1, 2), actions: [] }],
+    });
+    rig = new DeviceFlowRig();
+    rig.offer('fake', fake);
+  });
+
+  afterEach(() => rig.stop());
+
+  const schema = async (kind: DeviceNodeKind, config: object) =>
+    (await rig.schemas.schema(kind, config as Record<string, unknown>)) as unknown as Schema;
+  const fieldsOf = async (kind: DeviceNodeKind, config: object) => {
+    const { properties } = await schema(kind, config);
+    return Object.keys(properties).filter((key) => !properties[key].hidden);
+  };
+  const choices = (property: Record<string, unknown>) =>
+    (property.oneOf as { const: unknown }[]).map((choice) => choice.const);
+
+  it('starts with the devices of every provider, by name', async () => {
+    const { properties } = await schema('changed', {});
+    expect(properties.deviceId).toMatchObject({
+      controlKind: 'device',
+      devices: [
+        { deviceId: 'sensor', title: 'Air', provider: 'fake', providerName: 'Fake' },
+        { deviceId: 'plug', title: 'Laser plug' },
+      ],
+    });
+  });
+
+  it('narrows from the device to the part, the state and its settings', async () => {
+    const parts = (await schema('changed', device)).properties;
+    expect(parts.part).toMatchObject({ default: 'main' });
+    expect(choices(parts.state)).toEqual(['on', 'power', 'energy', 'alarm', 'mode']);
+    await expect(fieldsOf('changed', { ...main, state: 'power', startWhen: 'above' })).resolves.toEqual([
+      'deviceId',
+      'part',
+      'state',
+      'startWhen',
+      'limit',
+      'hysteresis',
+      'minimumInterval',
+      'checkCurrent',
+      'label',
+    ]);
+  });
+
+  it('does not show the only part, and preselects the only state', async () => {
+    const { properties } = await schema('changed', { provider: 'fake', deviceId: 'sensor' });
+    expect(properties.part).toMatchObject({ hidden: true, default: 'main' });
+    expect(properties.state).toMatchObject({ default: 'power' });
+    expect(properties.startWhen).toBeDefined();
+  });
+
+  it('offers to ask the device only for a state it can be asked for', async () => {
+    await expect(fieldsOf('read', { ...main, state: 'power' })).resolves.toContain('readFrom');
+    await expect(fieldsOf('read', { ...main, state: 'energy' })).resolves.not.toContain('readFrom');
+  });
+
+  it('offers the actions that all chosen parts share, with their arguments', async () => {
+    const both = (await schema('control', { ...device, parts: ['main', 'input:0'] })).properties;
+    expect(choices(both.action)).toEqual(['on']);
+    const { properties, required } = await schema('control', { ...device, parts: ['main'], action: 'dim' });
+    expect(properties.arg_level).toMatchObject({
+      type: 'number',
+      controlKind: 'slider',
+      minimum: 0,
+      maximum: 100,
+      multipleOf: 1,
+      default: 0,
+      allowsTemplate: true,
+    });
+    expect(required).toContain('arg_level');
+    expect(required).not.toContain('arg_note');
+  });
+
+  it('offers the filters of an event, and missed events only where they can be found', async () => {
+    await expect(fieldsOf('event', device)).resolves.toEqual([
+      'deviceId',
+      'part',
+      'event',
+      'filter_kind',
+      'includeMissed',
+      'label',
+    ]);
+    await expect(fieldsOf('wait', { ...device, waitFor: 'event' })).resolves.not.toContain('includeMissed');
+  });
+
+  it.each([
+    ['its provider is missing', { provider: 'gone' }, 'is missing'],
+    ['its device is gone', { deviceId: 'gone' }, 'no longer exists'],
+  ])('keeps every setting and says so when %s', async (_, change, text) => {
+    const config = { ...main, state: 'power', startWhen: 'above', limit: 5, ...change };
+    const { properties } = await schema('changed', config);
+    expect(properties.notice_device).toMatchObject({ controlKind: 'notice', title: expect.stringContaining(text) });
+    expect(Object.keys(properties)).toEqual(expect.arrayContaining(Object.keys(config)));
+    expect(properties.limit).toEqual({ hidden: true });
+  });
+
+  it('sums the settings up for the canvas', async () => {
+    const rows = async (kind: DeviceNodeKind, config: object) =>
+      (await rig.schemas.preview(kind, config as Record<string, unknown>)).map(({ translations }) => translations.de);
+    await expect(rows('changed', { ...main, state: 'power', startWhen: 'above', limit: 1000.5 })).resolves.toEqual([
+      { label: 'Gerät', value: 'Laser plug' },
+      { label: 'Teil', value: 'Socket' },
+      { label: 'Zustand', value: 'Power' },
+      { label: 'Starten bei', value: 'Steigt über 1.000,5 W' },
+    ]);
+    await expect(rows('wait', { ...main, state: 'on', equals: 'true', timeout: 120 })).resolves.toContainEqual({
+      label: 'Bedingung',
+      value: 'Ist gleich Ja, höchstens 2 min',
+    });
+    await expect(rows('read', { ...main, provider: 'gone' })).resolves.toContainEqual({
+      label: 'Gerät',
+      value: '„gone“ fehlt',
+    });
+  });
+
+  it.each<[DeviceNodeKind, object, string[]]>([
+    ['changed', {}, ['deviceId', 'part', 'state']],
+    ['changed', { ...main, state: 'power', startWhen: 'above' }, ['limit']],
+    ['changed', { ...main, state: 'power', startWhen: 'becomes' }, ['startWhen']],
+    ['changed', { ...main, state: 'power', minimumInterval: -1, label: 'resource' }, ['minimumInterval', 'label']],
+    ['changed', { ...main, state: 'power' }, []],
+    ['read', { ...main, state: 'gone' }, ['state']],
+    ['read', { ...main, state: 'power', readFrom: 'x', failureBehavior: 'x' }, ['readFrom', 'failureBehavior']],
+    ['wait', { ...main, state: 'mode', equals: 'none', timeout: 0 }, ['equals', 'timeout']],
+    ['wait', { ...main, state: 'mode', equals: 'eco' }, []],
+    ['event', { ...device, part: 'input:0', event: 'pressed', filter_kind: 'x' }, ['filter_kind']],
+    ['health', { ...device, startWhen: 'becomes', states: [] }, ['states']],
+    ['control', { ...device, parts: ['main'], action: 'dim' }, ['arg_level']],
+    ['control', { ...device, parts: ['main'], action: 'dim', arg_level: 101 }, ['arg_level']],
+    ['control', { ...device, parts: ['main'], action: 'dim', arg_level: '{{x}}' }, []],
+    ['control', { ...device, parts: ['main', 'input:0'], action: 'dim', arg_level: 1 }, ['action']],
+    // Nobody can say what the device offers: the saved choice stands.
+    ['control', { provider: 'gone', deviceId: 'x', parts: ['y'], action: 'z' }, []],
+  ])('validates %s with %j', async (kind, config, fields) => {
+    const errors = await rig.schemas.validate(kind, config as Record<string, unknown>);
+    expect(errors.map(({ field }) => field)).toEqual(fields);
+  });
+});

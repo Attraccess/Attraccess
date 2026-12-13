@@ -61,6 +61,8 @@ import { FlowTriggerDispatcher } from './trigger-dispatcher';
 
 import { FlowResourceMonitor } from './resource-monitor';
 
+import { DeviceNodesService } from '../../../devices/flow/device-nodes.service';
+
 import { buildNodeExecutorRegistry, meteringNodeExecutors, usageNodeExecutors } from './node-executor-registry';
 
 import { isGlobalFlowNode, triggerAppliesToResourceType } from './flow-node-queries';
@@ -83,6 +85,7 @@ export class ResourceFlowsExecutorService implements OnModuleInit {
     flowTimer: FlowTimer,
     companionGatewayService: CompanionGatewayService,
     operatingIntervals: ResourceOperatingIntervalService,
+    devices: DeviceNodesService,
   ) {
     this.nodeExecutors = buildNodeExecutorRegistry({
       resourceActivity: this.resourceActivity,
@@ -93,6 +96,7 @@ export class ResourceFlowsExecutorService implements OnModuleInit {
       eventEmitter,
       variablesService,
       companionGatewayService,
+      devices,
     });
     this.engine = new FlowExecutionEngine(
       flowStore,

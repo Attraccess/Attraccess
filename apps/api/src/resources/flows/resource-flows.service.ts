@@ -20,11 +20,15 @@ import { FLOW_GRAPH_STORE, FlowCanvasIdConflictError, FlowGraphStore, FlowOwnerR
 
 import { FLOW_RESOURCE_DIRECTORY, FlowResourceDirectory } from './flow-resource-directory.port';
 
+import { deviceNodeKindOf, type DeviceNodeKind } from '../../devices/flow/device-node-kind';
+
+import { DeviceNodeSchemaService } from '../../devices/flow/device-node-schema.service';
+
 import { getPluginFlowNode, getRegisteredPluginFlowNodes } from '../../plugin-system/flows/node-registry';
 
 import { findFlowsWithoutSessionCountCheck, SharedMachineFlowWarning } from './shared-machine-flow-warnings';
 
-import { getCoreNodeSchemas } from './schemas/core-node-schemas';
+import { coreNodeSchema, getCoreNodeSchemas } from './schemas/core-node-schemas';
 
 import { ResourceFlowNodeSchemaDto } from './dto/resource-flow-node-schemas-response.dto';
 
@@ -69,6 +73,7 @@ export class ResourceFlowsService {
     @Inject(FLOW_GRAPH_STORE) protected readonly graph: FlowGraphStore,
     @Inject(FLOW_RESOURCE_DIRECTORY) protected readonly resources: FlowResourceDirectory,
     protected readonly mqttClientService: MqttClientService,
+    protected readonly devices: DeviceNodeSchemaService,
   ) {}
 
   protected readonly logger = new Logger(ResourceFlowsService.name);
@@ -311,8 +316,26 @@ export class ResourceFlowsService {
     return map;
   }
 
-  /** Builds a plugin node's schema for the given flow; shared by resource and global flows. */
-  public async resolvePluginNodeSchema(
+  /** Builds the schema of a node whose settings depend on what is chosen so far; for resource and global flows. */
+  public async resolveNodeSchema(
+    nodeType: string,
+    config: Record<string, unknown>,
+    flow: { flowScope: FlowScope; resourceId: number | null; flowId: number | null },
+    purpose: 'editor' | 'preview' = 'editor',
+  ): Promise<ResourceFlowNodeSchemaDto> {
+    const deviceNode = deviceNodeKindOf(nodeType);
+    if (!deviceNode) return this.resolvePluginNodeSchema(nodeType, config, flow, purpose);
+    const schema = coreNodeSchema(nodeType as ResourceFlowNodeType);
+    if (purpose === 'preview') {
+      return {
+        ...schema,
+        configSchema: { ...schema.configSchema, preview: await this.devices.preview(deviceNode, config) },
+      };
+    }
+    return { ...schema, configSchema: await this.devices.schema(deviceNode, config) };
+  }
+
+  private async resolvePluginNodeSchema(
     nodeType: string,
     config: Record<string, unknown>,
     flow: { flowScope: FlowScope; resourceId: number | null; flowId: number | null },
@@ -397,6 +420,9 @@ export class ResourceFlowsService {
     try {
       const schema = getNodeDataSchema(nodeData.type as ResourceFlowNodeType);
       const data = schema.parse(nodeData.data);
+      const deviceNode = deviceNodeKindOf(nodeData.type);
+      if (deviceNode)
+        errors.push(...(await this.deviceNodeErrors(deviceNode, nodeData, data as Record<string, unknown>)));
       if (nodeData.type.includes('.resource.metering.') && data && typeof data === 'object' && 'meterId' in data) {
         const resourceId = validationContext.get('meterResourceId');
         if (
@@ -427,6 +453,15 @@ export class ResourceFlowsService {
     }
 
     return errors;
+  }
+
+  private async deviceNodeErrors(
+    kind: DeviceNodeKind,
+    node: { id: string; type: string },
+    config: Record<string, unknown>,
+  ): Promise<ValidationError[]> {
+    const errors = await this.devices.validate(kind, config);
+    return errors.map((error) => ({ nodeId: node.id, nodeType: node.type, code: 'invalid', ...error }));
   }
 
   private resourceMeterIds(resourceId: number, validationContext: Map<string, unknown>): Promise<Set<number>> {

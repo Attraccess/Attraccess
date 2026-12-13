@@ -78,6 +78,11 @@ export class TypeOrmFlowTriggerStore implements FlowTriggerStore {
     return nodes.map(toNodeRecord);
   }
 
+  async findTriggerNode(id: string): Promise<FlowNodeRecord | null> {
+    const node = await this.nodes.findOne({ where: { id, flow: { enabled: true } } });
+    return node && toNodeRecord(node);
+  }
+
   async findTriggerNodesForResource(
     resourceId: number,
     type: string,

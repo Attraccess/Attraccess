@@ -14,6 +14,7 @@ import { AUDIT_RECORDER, AuditActor, AuditRecorder } from '../../audit/recorder/
 import { fitAuditText, fitAuditTexts } from '../../audit/policies/projection';
 import { FLOW_NAME_BYTES, canvasDetails, canvasSaveDetails, diffCanvas } from './flow-audit';
 import { ResourceNotFoundException } from '../../exceptions/resource.notFound.exception';
+import { FlowDefinitionsChangedEvent } from './events/flow-definitions-changed.event';
 import { ResourceFlowChangedEvent } from './events/resource-flow-changed.event';
 import { ResourceFlowNodeSchemaDto } from './dto/resource-flow-node-schemas-response.dto';
 import { LinkReceiverDto } from './dto/link-receiver.dto';
@@ -119,7 +120,8 @@ export class NamedFlowsService {
   }
 
   /** Readers show the buttons of enabled flows, so they must hear of every change to a resource's flows. */
-  private resourceFlowsChanged(owner: FlowOwnerRef): void {
+  private flowsChanged(owner: FlowOwnerRef): void {
+    this.eventEmitter.emit(FlowDefinitionsChangedEvent.EVENT_NAME, new FlowDefinitionsChangedEvent());
     if (owner.scope === 'resource') {
       this.eventEmitter.emit(ResourceFlowChangedEvent.EVENT_NAME, new ResourceFlowChangedEvent(owner.resourceId));
     }
@@ -143,7 +145,7 @@ export class NamedFlowsService {
         ...fixed,
       }),
     );
-    this.resourceFlowsChanged(owner);
+    this.flowsChanged(owner);
     return flow;
   }
 
@@ -167,7 +169,7 @@ export class NamedFlowsService {
         this.canvasRules.subscribeToNodeTopic(node.data ?? {});
       }
     }
-    this.resourceFlowsChanged(owner);
+    this.flowsChanged(owner);
     return saved;
   }
 
@@ -224,7 +226,7 @@ export class NamedFlowsService {
         ) as Record<string, string | number>,
       ),
     );
-    this.resourceFlowsChanged(owner);
+    this.flowsChanged(owner);
   }
 
   public async getCanvas(owner: FlowOwnerRef, flowId: number): Promise<ResourceFlowResponse> {
@@ -330,7 +332,7 @@ export class NamedFlowsService {
     if (flow.enabled) {
       this.canvasRules.subscribeToChangedMqttNodes(result.previous.nodes, flowData.nodes);
     }
-    this.resourceFlowsChanged(owner);
+    this.flowsChanged(owner);
 
     return {
       nodes: result.saved.nodes,
@@ -347,7 +349,7 @@ export class NamedFlowsService {
     purpose: 'editor' | 'preview' = 'editor',
   ): Promise<ResourceFlowNodeSchemaDto> {
     await this.get(owner, flowId);
-    return this.canvasRules.resolvePluginNodeSchema(
+    return this.canvasRules.resolveNodeSchema(
       nodeType,
       config,
       { flowScope: owner.scope, resourceId: owner.scope === 'resource' ? owner.resourceId : null, flowId },

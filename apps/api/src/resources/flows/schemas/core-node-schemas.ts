@@ -14,7 +14,11 @@ interface NodePresentation {
   hasExternalEffect?: boolean;
   /** The flow scopes the node can be used in; both when omitted. */
   flowScopes?: readonly FlowScope[];
+  /** Its settings depend on what is chosen so far: the editor asks for them with every choice, the canvas for a summary. */
+  dynamic?: boolean;
 }
+
+const DYNAMIC_SCHEMA = { dynamic: true, type: 'object', properties: {}, preview: [] };
 
 const ALL_FLOW_SCOPES: readonly FlowScope[] = ['resource', 'global'];
 const RESOURCE_ONLY: readonly FlowScope[] = ['resource'];
@@ -55,6 +59,26 @@ const presentations: Record<ResourceFlowNodeType, NodePresentation> = {
   [ResourceFlowNodeType.OUTPUT_RESOURCE_BILLING_SET_ADDITIONAL_ITEMS]: {
     inputs: ['input'],
     resourceType: ResourceType.Machine,
+  },
+  [ResourceFlowNodeType.INPUT_DEVICE_STATE_CHANGED]: { outputs: ['output'], dynamic: true },
+  [ResourceFlowNodeType.INPUT_DEVICE_EVENT]: { outputs: ['output'], dynamic: true },
+  [ResourceFlowNodeType.INPUT_DEVICE_HEALTH_CHANGED]: { outputs: ['output'], dynamic: true },
+  [ResourceFlowNodeType.PROCESSING_DEVICE_READ_STATE]: {
+    inputs: ['input'],
+    outputs: ['output', 'unavailable', 'failure'],
+    dynamic: true,
+  },
+  [ResourceFlowNodeType.PROCESSING_DEVICE_WAIT]: {
+    inputs: ['input'],
+    outputs: ['output', 'timeout', 'failure'],
+    dynamic: true,
+  },
+  [ResourceFlowNodeType.OUTPUT_DEVICE_CONTROL]: {
+    inputs: ['input'],
+    outputs: ['output', 'failure'],
+    isOutput: true,
+    hasExternalEffect: true,
+    dynamic: true,
   },
   [ResourceFlowNodeType.OUTPUT_HTTP_SEND_REQUEST]: {
     inputs: ['input'],
@@ -170,17 +194,25 @@ function nodeSupportedByResource(type: ResourceFlowNodeType, resourceType: Resou
  * `supportedFlowScopes`).
  */
 export function getCoreNodeSchemas(resourceType?: ResourceType, accessOnly = false): ResourceFlowNodeSchemaDto[] {
-  return Object.values(ResourceFlowNodeType).map((type) => {
-    const presentation = presentations[type];
-    return {
-      type,
-      configSchema: z.toJSONSchema(getNodeDataSchema(type), { io: 'input' }),
-      inputs: [...(presentation.inputs ?? [])],
-      outputs: [...(presentation.outputs ?? [])],
-      supportedByResource: resourceType === undefined || nodeSupportedByResource(type, resourceType, accessOnly),
-      supportedFlowScopes: [...(presentation.flowScopes ?? ALL_FLOW_SCOPES)],
-      isOutput: presentation.isOutput ?? false,
-      isInput: presentation.isInput ?? false,
-    };
-  });
+  return Object.values(ResourceFlowNodeType).map((type) => coreNodeSchema(type, resourceType, accessOnly));
+}
+
+export function coreNodeSchema(
+  type: ResourceFlowNodeType,
+  resourceType?: ResourceType,
+  accessOnly = false,
+): ResourceFlowNodeSchemaDto {
+  const presentation = presentations[type];
+  return {
+    type,
+    configSchema: presentation.dynamic
+      ? { ...DYNAMIC_SCHEMA }
+      : z.toJSONSchema(getNodeDataSchema(type), { io: 'input' }),
+    inputs: [...(presentation.inputs ?? [])],
+    outputs: [...(presentation.outputs ?? [])],
+    supportedByResource: resourceType === undefined || nodeSupportedByResource(type, resourceType, accessOnly),
+    supportedFlowScopes: [...(presentation.flowScopes ?? ALL_FLOW_SCOPES)],
+    isOutput: presentation.isOutput ?? false,
+    isInput: presentation.isInput ?? false,
+  };
 }

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { ResourceFlowNodeType } from '../node-type';
-import { ExternalEffectFailureBehavior } from './external-effect-policy';
+import { ExternalEffectFailureBehavior, ExternalEffectFailureBehaviorSchema } from './external-effect-policy';
+import { DeviceNodeDataSchema } from './device-schemas';
 import { HttpRequestNodeDataSchema } from './http-schema';
 import {
   MqttSendMessageNodeDataSchema,
@@ -55,6 +56,12 @@ const nodeDataSchemas = {
   [ResourceFlowNodeType.INPUT_MQTT_MESSAGE_RECEIVED]: MqttMessageReceivedNodeDataSchema,
   [ResourceFlowNodeType.INPUT_RESOURCE_ACTIVITY_NO_ACTIVITY]: InputResourceActivityNoActivityNodeDataSchema,
   [ResourceFlowNodeType.OUTPUT_RESOURCE_BILLING_SET_ADDITIONAL_ITEMS]: BillingTransactionItemCreateSchema,
+  [ResourceFlowNodeType.INPUT_DEVICE_STATE_CHANGED]: DeviceNodeDataSchema,
+  [ResourceFlowNodeType.INPUT_DEVICE_EVENT]: DeviceNodeDataSchema,
+  [ResourceFlowNodeType.INPUT_DEVICE_HEALTH_CHANGED]: DeviceNodeDataSchema,
+  [ResourceFlowNodeType.PROCESSING_DEVICE_READ_STATE]: DeviceNodeDataSchema,
+  [ResourceFlowNodeType.PROCESSING_DEVICE_WAIT]: DeviceNodeDataSchema,
+  [ResourceFlowNodeType.OUTPUT_DEVICE_CONTROL]: DeviceNodeDataSchema,
   [ResourceFlowNodeType.OUTPUT_HTTP_SEND_REQUEST]: HttpRequestNodeDataSchema,
   [ResourceFlowNodeType.OUTPUT_MQTT_SEND_MESSAGE]: MqttSendMessageNodeDataSchema,
   [ResourceFlowNodeType.PROCESSING_WAIT]: WaitNodeDataSchema,
@@ -95,10 +102,21 @@ export function getNodeDataSchema(nodeType: ResourceFlowNodeType) {
   return nodeDataSchemas[nodeType];
 }
 
+/** Nodes that fail the flow unless they say otherwise: a device that did not act must not pass unnoticed. */
+const DEVICE_EXECUTION_NODES: ReadonlySet<string> = new Set([
+  ResourceFlowNodeType.PROCESSING_DEVICE_READ_STATE,
+  ResourceFlowNodeType.PROCESSING_DEVICE_WAIT,
+  ResourceFlowNodeType.OUTPUT_DEVICE_CONTROL,
+]);
+
 export function getExternalEffectFailureBehavior(
   nodeType: ResourceFlowNodeType,
   data: unknown,
 ): ExternalEffectFailureBehavior | undefined {
+  if (DEVICE_EXECUTION_NODES.has(nodeType)) {
+    const behavior = (data as { failureBehavior?: unknown } | null)?.failureBehavior;
+    return ExternalEffectFailureBehaviorSchema.safeParse(behavior ?? 'fail-flow').data ?? 'fail-flow';
+  }
   if (typeof data !== 'object' || data === null || !('failureBehavior' in data)) {
     return undefined;
   }

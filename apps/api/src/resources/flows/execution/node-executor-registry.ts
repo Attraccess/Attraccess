@@ -8,12 +8,16 @@ import { ResourceHealthService } from '../../health/resource-health.service';
 import { ResourceFlowVariablesService } from '../variables/resource-flow-variables.service';
 import { ResourceOperatingIntervalService } from '../../operating-intervals/resource-operating-interval.service';
 import { CompanionGatewayService } from '../../../companion/companion-gateway.service';
+import type { DeviceNodesService } from '../../../devices/flow/device-nodes.service';
 import type { ResourceMeteringService } from '../../metering/resource-metering.service';
 import {
   ActivityTrackExecutor,
   BillingSetAdditionalItemsExecutor,
   CompanionLockPcExecutor,
   CompanionUnlockPcExecutor,
+  DeviceControlExecutor,
+  DeviceReadStateExecutor,
+  DeviceWaitExecutor,
   EndUsageSessionExecutor,
   ErrorExecutor,
   GetVariablesExecutor,
@@ -43,6 +47,7 @@ interface ExecutorDependencies {
   eventEmitter: EventEmitter2;
   variablesService: ResourceFlowVariablesService;
   companionGatewayService: CompanionGatewayService;
+  devices: Pick<DeviceNodesService, 'reads' | 'waits' | 'controls'>;
 }
 
 /** Nodes that call back into usage. */
@@ -77,12 +82,18 @@ export function buildNodeExecutorRegistry(
     [ResourceFlowNodeType.INPUT_BUTTON]: passthrough,
     [ResourceFlowNodeType.INPUT_MQTT_MESSAGE_RECEIVED]: passthrough,
     [ResourceFlowNodeType.INPUT_RESOURCE_ACTIVITY_NO_ACTIVITY]: passthrough,
+    [ResourceFlowNodeType.INPUT_DEVICE_STATE_CHANGED]: passthrough,
+    [ResourceFlowNodeType.INPUT_DEVICE_EVENT]: passthrough,
+    [ResourceFlowNodeType.INPUT_DEVICE_HEALTH_CHANGED]: passthrough,
     [ResourceFlowNodeType.INPUT_VARIABLE_CHANGED]: passthrough,
     [ResourceFlowNodeType.INPUT_RESOURCE_HEALTH_CHANGED]: passthrough,
     [ResourceFlowNodeType.INPUT_RESOURCE_MAINTENANCE_CREATED]: passthrough,
     [ResourceFlowNodeType.INPUT_RESOURCE_MAINTENANCE_FINISHED]: passthrough,
     [ResourceFlowNodeType.INPUT_RESOURCE_MAINTENANCE_REQUEST_CREATED]: passthrough,
 
+    [ResourceFlowNodeType.PROCESSING_DEVICE_READ_STATE]: new DeviceReadStateExecutor(dependencies.devices.reads),
+    [ResourceFlowNodeType.PROCESSING_DEVICE_WAIT]: new DeviceWaitExecutor(dependencies.devices.waits),
+    [ResourceFlowNodeType.OUTPUT_DEVICE_CONTROL]: new DeviceControlExecutor(dependencies.devices.controls),
     [ResourceFlowNodeType.OUTPUT_RESOURCE_HEALTH_HEARTBEAT]: new HealthHeartbeatExecutor(
       dependencies.resourceHealthService,
       dependencies.heartbeatLastSeen,

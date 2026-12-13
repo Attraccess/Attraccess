@@ -44,6 +44,9 @@ export interface FlowTriggerStore {
   /** Nodes of this type in every enabled flow. */
   findTriggerNodes(type: string, context?: TransactionContext): Promise<FlowNodeRecord[]>;
 
+  /** One node by its ID, while its flow is enabled. */
+  findTriggerNode(id: string): Promise<FlowNodeRecord | null>;
+
   /** The nodes of the resource's enabled flows plus the matching nodes of enabled global flows. */
   findTriggerNodesForResource(
     resourceId: number,

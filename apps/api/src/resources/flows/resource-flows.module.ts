@@ -18,6 +18,8 @@ import { FlowPersistenceModule } from '../../database/adapters/flows/flow-persis
 import { MaintenancePersistenceModule } from '../../database/adapters/resources/maintenance-persistence.module';
 import { MqttModule } from '../../mqtt/mqtt.module';
 import { ResourceHealthModule } from '../health/resource-health.module';
+import { DevicesModule } from '../../devices/devices.module';
+import { DEVICE_FLOW_STARTER, DeviceTriggerService } from '../../devices/flow/device-trigger.service';
 import { CompanionModule } from '../../companion/companion.module';
 import { ResourceOperatingIntervalModule } from '../operating-intervals/resource-operating-interval.module';
 import { ResourceListVisibilityModule } from '../visibility/resource-list-visibility.module';
@@ -30,6 +32,7 @@ import { ResourceListVisibilityModule } from '../visibility/resource-list-visibi
     MqttModule,
     ResourceHealthModule,
     CompanionModule,
+    DevicesModule,
     ResourceOperatingIntervalModule,
   ],
   // The log controllers come first: their `logs` routes must be matched before the `:flowId` routes.
@@ -51,6 +54,8 @@ import { ResourceListVisibilityModule } from '../visibility/resource-list-visibi
     ResourceFlowsExecutorService,
     ResourceFlowVariablesService,
     ResourceFlowVariableTriggerService,
+    { provide: DEVICE_FLOW_STARTER, useExisting: ResourceFlowsExecutorService },
+    DeviceTriggerService,
   ],
   exports: [ResourceFlowsService, ResourceFlowsExecutorService, ResourceFlowVariablesService, FlowLogRecorderService],
 })

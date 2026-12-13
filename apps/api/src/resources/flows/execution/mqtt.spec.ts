@@ -192,6 +192,7 @@ describe('ResourceFlowsExecutorService MQTT', () => {
         sendUnlockCommand: jest.fn(() => true),
       } as unknown as CompanionGatewayService,
       { transition: jest.fn() } as never,
+      {} as never,
     );
     service.attachUsage(resourceUsageService);
     service.attachMetering({ report: jest.fn() } as never);
