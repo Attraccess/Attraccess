@@ -61,6 +61,8 @@ void API::onMassIntroductionStart(JsonObject data)
         command.requestId = payload["requestId"] | 0u;
         command.joinUrl = stringField(payload, "joinUrl");
         command.codeChangesInMs = payload["codeChangesInMs"] | 0u;
+        const uint32_t period = payload["codePeriodMs"] | 0u;
+        if (period) command.codePeriodMs = period;
         for (JsonVariantConst code : payload["codes"].as<JsonArrayConst>())
             if (code.is<const char *>()) command.codes.emplace_back(code.as<const char *>());
     }

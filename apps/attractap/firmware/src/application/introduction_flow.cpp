@@ -5,6 +5,9 @@
 
 #ifdef HAS_LVGL_DISPLAY
 #include "../display/display.hpp"
+#include "../display/fonts/attractap_fonts.hpp"
+#include "../display/shared/screenChrome.hpp"
+#include "../display/shared/textFit.hpp"
 #include "../platform.hpp"
 #include "../state/state.hpp"
 #include <cstring>
@@ -54,11 +57,8 @@ bool IntroductionFlow::screenIsOurs() const
 
 void IntroductionFlow::reset()
 {
-    stopWaitingForCard();
-    if (paused) host.resumeSignOut();
-    paused = false;
-    step = Step::Idle;
-    requestId = resourceId = groupId = requestAttempt = 0;
+    stop();
+    resourceId = groupId = requestAttempt = 0;
     grantId.clear();
     personName.clear();
     draft.clear();
@@ -66,11 +66,37 @@ void IntroductionFlow::reset()
     draftResourceId = 0;
 }
 
+// Nothing goes on: no card is expected or talked to, no answer is waited for.
+void IntroductionFlow::stop()
+{
+    if (step == Step::CheckingCard)
+    {
+        host.dropCardConversation();
+        nfc.enableCardDetection();
+    }
+    stopWaitingForCard();
+    if (paused) host.resumeSignOut();
+    paused = false;
+    requestId = 0;
+    enter(Step::Idle);
+}
+
 void IntroductionFlow::leave()
 {
-    stopWaitingForCard();
-    enter(Step::Idle);
+    stop();
     host.leaveFlow();
+}
+
+void IntroductionFlow::backToManage()
+{
+    stop();
+    host.leaveFlowToManage();
+}
+
+void IntroductionFlow::discardRequest()
+{
+    draft.clear();
+    leave();
 }
 
 void IntroductionFlow::showResult(StatusScreen::Config config)
@@ -120,6 +146,7 @@ void IntroductionFlow::onNoAnswer()
     paused = false;
     const Step waited = step;
     logger.error("Introduction: no answer from the server");
+    beeper.errorBeep();
     if (waited == Step::SendingRequest)
     {
         showRequestFailure(Message::NoAnswerMessageKept);
@@ -128,7 +155,6 @@ void IntroductionFlow::onNoAnswer()
     else if (waited == Step::CheckingCard)
     {
         host.dropCardConversation();
-        beeper.errorBeep();
         waitForCard(Message::NoServerAnswer);
     }
     else if (waited == Step::SavingGrant) showGrantFailure(Message::NoServerAnswer);
@@ -141,10 +167,7 @@ void IntroductionFlow::tick(uint32_t now)
     if (!screenIsOurs())
     {
         // Another screen took over (settings, network status): nothing of this flow goes on behind it.
-        stopWaitingForCard();
-        if (paused) host.resumeSignOut();
-        paused = false;
-        step = Step::Idle;
+        stop();
         return;
     }
     if (paused)
@@ -169,9 +192,11 @@ void IntroductionFlow::tick(uint32_t now)
         // The server talks to the card; nothing else may probe it meanwhile.
         nfc.disableCardDetection();
         Display::introductionTapScreen.showChecking();
+        // The minute for getting the card out is over: what is left of it must not count against the shorter time.
+        host.restartSignOut();
         waitForServer(Step::CheckingCard, api.sendIntroductionGrantCard(resourceId, uid, length));
     }
-    else if (now - stepStartedAt >= CardWaitMs) leave();
+    else if (now - stepStartedAt >= CardWaitMs) backToManage();
 }
 
 void IntroductionFlow::onCard(const uint8_t *uid, uint8_t uidLength)
@@ -205,6 +230,19 @@ void IntroductionFlow::showNotAllowed()
     showResult(StatusScreen::failure(Message::NoPermission, Text::format(Message::MayNotIntroduceTo, {targetText()})));
 }
 
+// Removed, or no longer at this reader: trying again cannot help.
+bool IntroductionFlow::resourceGone(const Reply &reply)
+{
+    return reply.error == "RESOURCE_NOT_FOUND" || reply.error == "RESOURCE_NOT_ASSOCIATED_WITH_READER";
+}
+
+void IntroductionFlow::showResourceGone(Message title)
+{
+    beeper.errorBeep();
+    host.refreshResources();
+    showResult(StatusScreen::failure(title, Message::ResourceNoLongerAvailable));
+}
+
 void IntroductionFlow::configureTarget(bool grant)
 {
     IntroductionTargetScreen::Config config;
@@ -215,7 +253,7 @@ void IntroductionFlow::configureTarget(bool grant)
     config.selectedGroupId = groupId;
     config.title = grant ? Message::GrantIntroduction : Message::MassIntroduction;
     config.subtitle = grant ? resourceText() : Text(Message::MassIntroductionSubtitle);
-    config.onBack = [this] { leave(); };
+    config.onBack = [this] { backToManage(); };
     if (grant)
     {
         config.personName = personName;
@@ -261,10 +299,7 @@ void IntroductionFlow::showCompose()
     config.message = FirmwareI18n::Text::literal(message()) /* i18n-data: The person's own message, or the localized default. */;
     config.onEditMessage = [this] { editMessage(); };
     config.onSend = [this] { sendRequest(); };
-    config.onCancel = [this] {
-        draft.clear();
-        leave();
-    };
+    config.onCancel = [this] { discardRequest(); };
     Display::introductionRequestScreen.configure(std::move(config));
     enter(Step::Compose);
     Display::transitionToScreen(&Display::introductionRequestScreen);
@@ -317,7 +352,7 @@ void IntroductionFlow::onRequestReply(const Reply &reply)
         config.autoReturnMs = 0;
         return showResult(std::move(config));
     }
-    if (reply.error == "NO_INTRODUCER" || reply.error == "RESOURCE_NOT_FOUND")
+    if (reply.error == "NO_INTRODUCER" || resourceGone(reply))
     {
         host.refreshResources();
         return showResult(StatusScreen::failure(Message::IntroductionRequestNotSent,
@@ -331,7 +366,7 @@ void IntroductionFlow::showRequestFailure(const Text &reason)
 {
     StatusScreen::Config config = StatusScreen::failure(Message::IntroductionRequestNotSent, reason);
     config.secondaryLabel = Message::Cancel;
-    config.onSecondary = [this] { leave(); };
+    config.onSecondary = [this] { discardRequest(); };
     config.buttonLabel = Message::Retry;
     config.onButton = [this] { showCompose(); };
     showResult(std::move(config));
@@ -352,7 +387,7 @@ void IntroductionFlow::waitForCard(const Text &notice)
     personName.clear();
     if (!Display::isActive(&Display::introductionTapScreen))
     {
-        Display::introductionTapScreen.configure({resourceName, [this] { leave(); }});
+        Display::introductionTapScreen.configure({resourceName, [this] { backToManage(); }});
         Display::transitionToScreen(&Display::introductionTapScreen);
     }
     if (notice.empty()) Display::introductionTapScreen.showWaiting();
@@ -386,6 +421,7 @@ void IntroductionFlow::onCardReply(const Reply &reply)
         return;
     }
     if (reply.error == "NOT_AUTHORIZED") return showNotAllowed();
+    if (resourceGone(reply)) return showResourceGone(Message::IntroductionNotSaved);
     beeper.errorBeep();
     waitForCard(FirmwareI18n::cardRefusal(reply.error));
 }
@@ -402,24 +438,22 @@ void IntroductionFlow::saveGrant(uint32_t group)
 {
     groupId = group;
     if (!Display::isActive(&Display::introductionTargetScreen)) configureTarget(true);
-    Display::introductionTargetScreen.showProgress(Message::SavingIntroduction);
+    Display::introductionTargetScreen.showProgress(Message::SavingIntroduction, targetText());
     waitForServer(Step::SavingGrant, api.confirmIntroductionGrant(resourceId, groupId, grantId));
 }
 
 void IntroductionFlow::onGrantReply(const Reply &reply)
 {
-    const Text person = FirmwareI18n::Text::literal(personName) /* i18n-data: Server-supplied display name; preserve exact contents. */;
     if (reply.success)
     {
         beeper.successBeep();
         if (reply.alreadyIntroduced)
             return showGrantResult(Message::AlreadyIntroduced,
-                                   Text::format(groupId ? Message::PersonAlreadyIntroducedToGroup : Message::PersonAlreadyIntroducedTo,
-                                                {person, targetText()}));
-        return showGrantResult(Message::IntroductionSaved,
-                               Text::format(groupId ? Message::PersonMayUseGroup : Message::PersonMayUseResource, {person, targetText()}));
+                                   groupId ? Message::PersonAlreadyIntroducedToGroup : Message::PersonAlreadyIntroducedTo);
+        return showGrantResult(Message::IntroductionSaved, groupId ? Message::PersonMayUseGroup : Message::PersonMayUseResource);
     }
     if (reply.error == "NOT_AUTHORIZED") return showNotAllowed();
+    if (resourceGone(reply)) return showResourceGone(Message::IntroductionNotSaved);
     beeper.errorBeep();
     // The check of the card no longer counts: the person taps again.
     if (reply.error == "GRANT_EXPIRED" || reply.error.rfind("CARD_", 0) == 0 || reply.error == "UID_ONLY_CARDS_DISABLED")
@@ -431,15 +465,24 @@ void IntroductionFlow::showGrantFailure(const Text &reason)
 {
     StatusScreen::Config config = StatusScreen::failure(Message::IntroductionNotSaved, reason);
     config.secondaryLabel = Message::Cancel;
-    config.onSecondary = [this] { leave(); };
+    config.onSecondary = [this] { backToManage(); };
     config.buttonLabel = Message::Retry;
     // The same card check again: the server introduces once however often it is asked.
     config.onButton = [this] { saveGrant(groupId); };
     showResult(std::move(config));
 }
 
-void IntroductionFlow::showGrantResult(Message title, const Text &text)
+// `sentence` says what holds for {0}, the person, and {1}, the target. Long names are shortened, not what it says.
+void IntroductionFlow::showGrantResult(Message title, Message sentence)
 {
+    const lv_font_t *font = &attractap_font_montserrat_latin1_18;
+    const std::string target = targetText().render(State::getActiveLanguage());
+    const auto shorten = [&](const std::string &name) {
+        return fittingText(name, font, ScreenChrome::ContentWidth, 1, [](const Text &shown) { return shown; });
+    };
+    const Text text = fittingText(target, font, ScreenChrome::ContentWidth, 3, [&](const Text &shownTarget) {
+        return Text::format(sentence, {shorten(personName), shownTarget});
+    });
     StatusScreen::Config config = StatusScreen::success(title, text);
     config.button = true;
     config.autoReturnMs = 0;
@@ -468,13 +511,14 @@ void IntroductionFlow::showMassTarget()
 void IntroductionFlow::startMass(uint32_t group)
 {
     groupId = group;
-    Display::introductionTargetScreen.showProgress(Message::StartingMassIntroduction);
+    Display::introductionTargetScreen.showProgress(Message::StartingMassIntroduction, targetText());
     waitForServer(Step::StartingMass, api.startMassIntroduction(resourceId, groupId));
 }
 
 void IntroductionFlow::onMassReply(const Reply &reply)
 {
     if (reply.error == "NOT_AUTHORIZED") return showNotAllowed();
+    if (resourceGone(reply)) return showResourceGone(Message::MassIntroductionNotStarted);
     beeper.errorBeep();
     if (reply.error == "READER_BUSY")
     {
@@ -490,7 +534,7 @@ void IntroductionFlow::showMassFailure(const Text &reason)
 {
     StatusScreen::Config config = StatusScreen::failure(Message::MassIntroductionNotStarted, reason);
     config.secondaryLabel = Message::Cancel;
-    config.onSecondary = [this] { leave(); };
+    config.onSecondary = [this] { backToManage(); };
     config.buttonLabel = Message::Retry;
     config.onButton = [this] { showMassTarget(); };
     showResult(std::move(config));

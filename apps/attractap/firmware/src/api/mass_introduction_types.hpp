@@ -19,12 +19,15 @@ struct ApiMassIntroduction
         uint32_t remainingMs = 0;
         // Started by the person signed in here (ATT-1568): the reader also shows a QR code and a changing number, and
         // ending it here ends it for everybody. `requestId` repeats the request that asked for it.
+        static constexpr uint32_t DefaultCodePeriodMs = 15000;
         bool startedAtReader = false;
         uint32_t requestId = 0;
         std::string joinUrl; // empty: cards only
-        // Every six-digit number of the session in order; the first one changes after `codeChangesInMs`.
+        // Every six-digit number of the session in order; the first one changes after `codeChangesInMs`, the others
+        // after `codePeriodMs` each.
         std::vector<std::string> codes;
         uint32_t codeChangesInMs = 0;
+        uint32_t codePeriodMs = DefaultCodePeriodMs;
     };
 
     // MASS_INTRODUCTION_UPDATE: somebody joined with the phone.

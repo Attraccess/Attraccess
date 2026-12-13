@@ -73,12 +73,13 @@ void DocumentationFlow::fail(const Text &reason, bool retry)
 {
     finishLoading();
     step = Step::Failed;
+    beeper.errorBeep();
     host.restartSignOut();
     StatusScreen::Config config = StatusScreen::failure(Message::DocumentationNotLoaded, reason);
     if (retry)
     {
         config.secondaryLabel = Message::Back;
-        config.onSecondary = [this] { leave(); };
+        config.onSecondary = [this] { backFromFailure(); };
         config.buttonLabel = Message::Retry;
         config.onButton = [this] {
             Display::transitionToScreen(&Display::documentationScreen);
@@ -87,6 +88,16 @@ void DocumentationFlow::fail(const Text &reason, bool retry)
     }
     else config.onButton = [this] { leave(); };
     host.showFlowStatus(std::move(config));
+}
+
+// To what was on screen before: the page whose "Next" failed, or the chapters.
+void DocumentationFlow::backFromFailure()
+{
+    if (!page && chapterCount() <= 1) return leave();
+    host.restartSignOut();
+    Display::transitionToScreen(&Display::documentationScreen);
+    if (page) showPage();
+    else showContents();
 }
 
 void DocumentationFlow::onReply(const std::shared_ptr<const API::DocumentationReply> &reply)
@@ -101,7 +112,8 @@ void DocumentationFlow::onReply(const std::shared_ptr<const API::DocumentationRe
         page.reset();
         return request(ContentsPage);
     }
-    if (reply->error == "NO_DOCUMENTATION" || reply->error == "RESOURCE_NOT_FOUND") return fail(Message::DocumentationGone, false);
+    if (reply->error == "NO_DOCUMENTATION" || reply->error == "RESOURCE_NOT_FOUND" || reply->error == "RESOURCE_NOT_ASSOCIATED_WITH_READER")
+        return fail(Message::DocumentationGone, false);
     if (!reply->error.empty()) return fail(Message::PleaseTryAgain, true);
 
     const JsonObjectConst payload = reply->payload.as<JsonObjectConst>();

@@ -5,6 +5,7 @@ void ReaderWorkflow::testIntroductionGrant()
 {
     const char *card = "CARD_DETECTED", *confirm = "CONFIRM_INTRODUCTION_GRANT";
     const auto onTap = [] { return onScreen(Display::introductionTapScreen); };
+    const auto onManage = [] { return onScreen(Display::manageScreen); };
     const auto field = [&](const char *type, const char *name) {
         const JsonDocument sent = server.last(type);
         JsonDocument value; value.set(sent["data"]["payload"][name]);
@@ -120,22 +121,100 @@ void ReaderWorkflow::testIntroductionGrant()
     answer(*this, confirm, R"("error":"GRANT_EXPIRED")");
     assert(onTap() && shown("Bitte die Karte noch einmal auflegen."));
 
+    // Other refusals of the confirmation: the card again, or an end without "again" when that cannot help.
+    const auto check = [&] { tap(1); cardAnswer(sam); clickButton(*this, "Einweisung geben"); };
+    check();
+    answer(*this, confirm, R"("error":"CARD_NOT_ACTIVE")");
+    assert(onTap() && shown("Diese Karte ist gesperrt."));
+    check();
+    answer(*this, confirm, R"("error":"REQUEST_FAILED")");
+    assert(shown("Nicht gespeichert") && shown("Nochmal"));
+    click("Abbrechen");
+    assert(onManage());
+    for (const bool atTheCard : {true, false}) {
+        clickButton(*this, "Einweisung geben");
+        tap(1);
+        if (atTheCard) cardAnswer(R"("error":"RESOURCE_NOT_ASSOCIATED_WITH_READER")");
+        else { cardAnswer(sam); clickButton(*this, "Einweisung geben"); answer(*this, confirm, R"("error":"RESOURCE_NOT_ASSOCIATED_WITH_READER")"); }
+        assert(shown("Nicht gespeichert") && shown("Sie haben hier keinen Zugriff auf diese Ressource mehr.") && !shown("Nochmal"));
+        click("OK");
+        assert(onScreen(Display::resourceDetailsScreen));
+        click("Verwalten");
+    }
+
+    // The card comes late in its minute: the check does not sign the introducer out.
+    clickButton(*this, "Einweisung geben");
+    pump(45000);
+    tap(1);
+    pump(1000);
+    assert(State::getApiState().userAuthenticated);
+    cardAnswer(sam);
+    assert(shown("Sam Okoye") && State::getApiState().userAuthenticated);
+    click("Andere Karte");
+
+    // No answer about the card: the next card at once; the late answer changes nothing.
+    tap(1);
+    const std::string late = std::to_string(field(card, "detectionId").as<uint32_t>());
+    const auto lateAnswer = [&](const std::string &id) {
+        server.push("INTRODUCTION_GRANT_CARD", "{\"resourceId\":12,\"detectionId\":" + id + "," + sam + "}"); pump();
+    };
+    pump(20100);
+    assert(onTap() && shown("Keine Antwort vom Server."));
+    lateAnswer(late);
+    assert(onTap());
+
+    // "Abbrechen" while the card is checked: nothing goes on, and the next attempt works at once.
+    tap(1);
+    assert(shown("Abbrechen"));
+    const std::string cancelled = std::to_string(field(card, "detectionId").as<uint32_t>());
+    click("Abbrechen");
+    assert(onManage());
+    lateAnswer(cancelled);
+    assert(onManage());
+    clickButton(*this, "Einweisung geben");
+    cards = server.count(card);
+    tap(1);
+    assert(server.count(card) == cards + 1);
+    cardAnswer(sam);
+    assert(shown("Sam Okoye"));
+    click("Andere Karte");
+
     // A minute without a card: back, and the person is still signed in.
     pump(59000);
     assert(onTap());
     pump(1500);
-    assert(onScreen(Display::resourceDetailsScreen) && State::getApiState().userAuthenticated);
+    assert(onManage() && State::getApiState().userAuthenticated);
     // "Abbrechen" does the same at once.
-    click(LV_SYMBOL_LEFT);
-    open();
+    clickButton(*this, "Einweisung geben");
     click("Abbrechen");
-    assert(onScreen(Display::resourceDetailsScreen));
+    assert(onManage());
+
+    // Long names: what happened to the person stays readable. Of many groups the chosen one is in view.
+    scenario.groups.clear();
+    for (int i = 1; i <= 9; ++i) scenario.groups.push_back({i, "Gruppe " + std::to_string(i)});
+    scenario.groups.back().second = "Holzbearbeitung, Kunststoffbearbeitung und Oberflächentechnik in Halle 2";
+    pushIntroductionList(*this, scenario);
+    clickButton(*this, "Einweisung geben");
+    tap(1);
+    cardAnswer(R"("grantId":"grant-3","displayName":"Maximiliane Wolkenstein-Hohenzollern-Sigmaringen von Mecklenburg-Mommsen am Damm")");
+    lv_obj_t *lastGroup = label(lv_screen_active(), textStarting("Gruppe Holzbearb", lv_screen_active(), true).c_str());
+    assert(lastGroup);
+    lv_obj_scroll_to_view_recursive(lv_obj_get_parent(lastGroup), LV_ANIM_OFF); pump();
+    click(lv_label_get_text(lastGroup));
+    clickButton(*this, "Einweisung geben");
+    display.capture(output, "grant-15-saving-for-group");
+    answer(*this, confirm, R"("success":true,"alreadyIntroduced":true)");
+    const std::string said = textStarting("Maximiliane");
+    assert(said.size() > 20 && said.rfind("schon eingewiesen.") == said.size() - 18);
+    display.capture(output, "grant-16-long-names");
+    click("Fertig");
+    click("Verwalten");
     State::setUserLanguage(true, "en"); pump();
-    click("Manage"); display.capture(output, "grant-13-manage-english");
+    display.capture(output, "grant-13-manage-english");
     clickButton(*this, "Give introduction"); tap(1); cardAnswer(sam);
     display.capture(output, "grant-14-confirm-english");
     State::setUserLanguage(true, "de"); pump();
     click("Abbrechen");
-    click(LV_SYMBOL_LEFT); click("Abmelden");
+    click(LV_SYMBOL_LEFT); click(LV_SYMBOL_LEFT); click("Abmelden");
     std::cout << "PASS introducing somebody by card" << std::endl;
 }

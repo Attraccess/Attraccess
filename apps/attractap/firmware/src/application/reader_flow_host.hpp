@@ -22,6 +22,8 @@ public:
     virtual void showFlowStatus(StatusScreen::Config config) = 0;
     // Back to the screen the flow was opened from.
     virtual void leaveFlow() = 0;
+    // Back to "Manage" of the selected resource, or to its details when there is nothing left to manage.
+    virtual void leaveFlowToManage() = 0;
     // The server no longer talks to the card in front of the reader.
     virtual void dropCardConversation() = 0;
 

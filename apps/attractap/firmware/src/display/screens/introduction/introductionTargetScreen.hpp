@@ -46,7 +46,7 @@ public:
 
     void configure(Config config);
     // Covers the screen while the server works on it.
-    void showProgress(const FirmwareI18n::Text &title);
+    void showProgress(const FirmwareI18n::Text &title, const FirmwareI18n::Text &target);
 
 private:
     struct Row

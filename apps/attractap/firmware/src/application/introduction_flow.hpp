@@ -92,7 +92,11 @@ private:
     bool begin(uint32_t resourceId);
     void enter(Step next);
     bool screenIsOurs() const;
+    void stop();
     void leave();
+    // Out of what was opened from "Manage" without a result.
+    void backToManage();
+    void discardRequest();
     void showResult(StatusScreen::Config config);
     void waitForServer(Step next, uint32_t id);
     void onNoAnswer();
@@ -113,7 +117,7 @@ private:
     void saveGrant(uint32_t group);
     void onGrantReply(const API::IntroductionReply &reply);
     void showGrantFailure(const FirmwareI18n::Text &reason);
-    void showGrantResult(FirmwareI18n::Message title, const FirmwareI18n::Text &message);
+    void showGrantResult(FirmwareI18n::Message title, FirmwareI18n::Message sentence);
 
     void showMassTarget();
     void startMass(uint32_t group);
@@ -121,6 +125,8 @@ private:
     void showMassFailure(const FirmwareI18n::Text &reason);
 
     void showNotAllowed();
+    static bool resourceGone(const API::IntroductionReply &reply);
+    void showResourceGone(FirmwareI18n::Message title);
     void configureTarget(bool grant);
 };
 #endif

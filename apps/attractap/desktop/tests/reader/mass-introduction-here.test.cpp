@@ -19,7 +19,7 @@ void ReaderWorkflow::testReaderMassIntroduction()
         doc["sessionId"] = session; doc["targetName"] = targetName; doc["introducerUsername"] = "jana";
         doc["introducerDisplayName"] = "Jana Beck"; doc["remainingMs"] = 900000; doc["startedAtReader"] = true;
         doc["requestId"] = requestId ? requestId : requestIdOf(startType);
-        doc["codeChangesInMs"] = 5000;
+        doc["codeChangesInMs"] = 5000; doc["codePeriodMs"] = 10000;
         if (phones) doc["joinUrl"] = "https://werkstatt.example.org/mass-introduction/3f1c2b7e-7a51-4f0e-9d1c-2f6f3a1b9c55";
         else doc["joinUrl"] = nullptr;
         for (const char *code : {"482913", "207655", "731048"}) doc["codes"].add(code);
@@ -65,7 +65,17 @@ void ReaderWorkflow::testReaderMassIntroduction()
     const unsigned refused = server.count(cancel);
     arm("late", true, givenUp);
     assert(!running() && server.count(cancel) == refused + 1 && State::getApiState().userAuthenticated);
-    click("Nochmal"); click("Starten");
+    click("Nochmal");
+    // Out of it: where it was opened.
+    click("Abbrechen");
+    assert(onScreen(Display::manageScreen));
+    click("Sammeleinweisung"); click("Starten");
+    answer(*this, startType, R"("error":"RESOURCE_NOT_ASSOCIATED_WITH_READER")");
+    assert(shown("Nicht gestartet") && !shown("Nochmal"));
+    click("OK"); click("Verwalten"); click("Sammeleinweisung"); click("Starten");
+    answer(*this, startType, R"("error":"NOT_AUTHORIZED")");
+    assert(shown("Keine Berechtigung"));
+    click("OK"); click("Verwalten"); click("Sammeleinweisung"); click("Starten");
 
     // It runs: the introducer is signed out; the number changes in step with the server's.
     arm("one");
@@ -74,13 +84,17 @@ void ReaderWorkflow::testReaderMassIntroduction()
     display.capture(output, "mass-05-running");
     pump(5100);
     assert(shown("207 655"));
-    pump(15000);
+    pump(10000);
     assert(shown("731 048"));
 
     tap(1);
     result("one", R"("success":true,"username":"alex","displayName":"Alex Novak","alreadyIntroduced":false,"participantCount":1)");
     assert(shown("Alex Novak eingewiesen"));
     display.capture(output, "mass-06-introduced");
+    const auto byCard = [&] { return lv_obj_get_style_text_opa(label(lv_screen_active(), "Mit Karte:"), LV_PART_MAIN); };
+    assert(byCard() == LV_OPA_TRANSP); // it may have been by phone
+    pump(3100);
+    assert(shown("Bereit für die nächste Karte") && byCard() == LV_OPA_COVER);
     tap(2);
     result("one", R"("success":false,"error":"CARD_NOT_FOUND")");
     assert(shown("Diese Karte ist nicht bekannt.\nBitte eine andere Karte auflegen."));
@@ -110,12 +124,14 @@ void ReaderWorkflow::testReaderMassIntroduction()
     result("two", R"("success":true,"username":"alex","displayName":"Alex Novak","alreadyIntroduced":false,"participantCount":1)");
     pump(1100);
     click("Beenden");
+    const unsigned asked = server.count(finish);
     pump(5100);
     assert(shown("CNC Fräse · 1 Person") && shown("Alex Novak"));
+    assert(server.count(finish) == asked + 1); // the request may have got lost
     pump(29000);
     assert(running());
     pump(1500);
-    assert(onList());
+    assert(onList() && server.count(finish) == asked + 2);
 
     // Nobody came.
     start("three");

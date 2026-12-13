@@ -16,8 +16,6 @@ namespace
 constexpr int32_t QrSize = 188;
 constexpr int32_t ColumnGap = 16;
 constexpr int32_t StatusLines = 4;
-// The server changes the number at this pace (its TOTP window).
-constexpr uint32_t CodeValidMs = 15000;
 
 lv_obj_t *createColumnText(lv_obj_t *column, const lv_font_t *font, lv_color_t color, int32_t maxLines)
 {
@@ -54,7 +52,8 @@ void MassIntroductionScreen::buildJoinLayout()
    lv_obj_set_style_text_letter_space(this->codeLabel, 3, 0);
    lv_obj_set_style_margin_top(this->codeLabel, 4, 0);
    lv_obj_set_style_margin_bottom(this->codeLabel, 14, 0);
-   FirmwareI18n::setLabel(createColumnText(column, &attractap_font_montserrat_latin1_16, DisplayTheme::muted(), 1), Message::ByCard);
+   this->byCardLabel = createColumnText(column, &attractap_font_montserrat_latin1_16, DisplayTheme::muted(), 1);
+   FirmwareI18n::setLabel(this->byCardLabel, Message::ByCard);
    this->statusLabel = createColumnText(column, &attractap_font_montserrat_latin1_18, DisplayTheme::text(), StatusLines);
    // Room for the longest result from the start: the number does not jump when a card is tapped.
    lv_obj_set_style_min_height(this->statusLabel, StatusLines * lv_font_get_line_height(&attractap_font_montserrat_latin1_18), 0);
@@ -74,7 +73,7 @@ void MassIntroductionScreen::updateCode()
    if (!this->codeLabel) return;
    const auto &start = *this->view.startedHere;
    const uint32_t shownFor = millis() - this->view.receivedAtMs;
-   size_t index = shownFor < start.codeChangesInMs ? 0 : 1 + (shownFor - start.codeChangesInMs) / CodeValidMs;
+   size_t index = shownFor < start.codeChangesInMs ? 0 : 1 + (shownFor - start.codeChangesInMs) / start.codePeriodMs;
    if (index >= start.codes.size()) index = start.codes.size() - 1;
    if (index == this->shownCode) return;
    this->shownCode = index;

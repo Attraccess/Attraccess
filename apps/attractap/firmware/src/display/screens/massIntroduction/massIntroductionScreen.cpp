@@ -221,6 +221,7 @@ void MassIntroductionScreen::forgetWidgets()
    this->hintLabel = nullptr;
    this->cancelButton = nullptr;
    this->codeLabel = nullptr;
+   this->byCardLabel = nullptr;
    this->shownCode = SIZE_MAX;
 }
 
@@ -299,6 +300,10 @@ void MassIntroductionScreen::applyStatus()
       color = DisplayTheme::danger();
       break;
    }
+
+   // "By card:" stands over what the reader says about cards, not over a person who may have joined by phone.
+   const bool aboutPerson = this->view.status == STATUS_INTRODUCED || this->view.status == STATUS_ALREADY_INTRODUCED;
+   if (this->byCardLabel) lv_obj_set_style_text_opa(this->byCardLabel, aboutPerson ? LV_OPA_TRANSP : LV_OPA_COVER, LV_PART_MAIN);
 
    FirmwareI18n::setLabel(this->statusLabel, text);
    lv_obj_set_style_text_color(this->statusLabel, color, LV_PART_MAIN | LV_STATE_DEFAULT);

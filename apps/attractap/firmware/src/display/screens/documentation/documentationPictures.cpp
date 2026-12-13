@@ -171,7 +171,8 @@ void DocumentationPictures::resizeAnchored(lv_obj_t *box, const std::function<vo
     lv_obj_update_layout(view);
     lv_obj_get_coords(box, &after);
     const int32_t grown = lv_area_get_height(&after) - oldHeight;
-    if (grown && before.y2 < visible.y1) lv_obj_scroll_by(view, 0, -grown, LV_ANIM_OFF);
+    // What is below a box that begins above the visible part stays where it is.
+    if (grown && before.y1 < visible.y1 && before.y2 <= visible.y2) lv_obj_scroll_by_bounded(view, 0, -grown, LV_ANIM_OFF);
 }
 
 void DocumentationPictures::show(Slot &slot)

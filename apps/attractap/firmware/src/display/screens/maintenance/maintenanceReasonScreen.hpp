@@ -7,7 +7,7 @@
 #include "../../i18n.hpp"
 
 // The reason of a maintenance request: a text area with the on-screen keyboard, Cancel and a confirm button that is
-// enabled from three characters on. Used by "Report a problem" and by the check before a session ends, and with its
+// enabled from a minimum number of characters on. Used by "Report a problem" and by the check before a session ends, and with its
 // own title for the message of an introduction request.
 class MaintenanceReasonScreen : public IScreen
 {

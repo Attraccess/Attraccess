@@ -33,10 +33,8 @@ public:
     bool parksOrigin() const override { return true; }
 
     void configure(Config config);
-    void setMessage(const FirmwareI18n::Text &message);
     // Covers the screen while the request is on its way.
     void showSending();
-    void hideSending();
 
 private:
     lv_obj_t *screen = nullptr;
@@ -45,5 +43,6 @@ private:
     Config config;
 
     void build();
+    void setMessage(const FirmwareI18n::Text &message);
     static void call(lv_event_t *e, std::function<void()> Config::*callback);
 };

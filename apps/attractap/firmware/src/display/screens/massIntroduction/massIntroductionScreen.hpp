@@ -96,6 +96,7 @@ private:
     Summary summary;
     ActionOverlay overlay;
     lv_obj_t *codeLabel = nullptr;
+    lv_obj_t *byCardLabel = nullptr;
     size_t shownCode = SIZE_MAX;
     static bool canJoinByPhone(const View &view);
     void build();

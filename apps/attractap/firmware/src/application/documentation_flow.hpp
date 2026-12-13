@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "reader_flow_host.hpp"
+#include "../beeper/beeper.hpp"
 #include "../display/screens/documentation/documentationScreen.hpp"
 #include "../logger/logger.hpp"
 
@@ -15,15 +16,16 @@
 class DocumentationFlow
 {
 public:
-    DocumentationFlow(API &api, Logger &logger, ReaderFlowHost &host) : api(api), logger(logger), host(host) {}
+    DocumentationFlow(API &api, Beeper &beeper, Logger &logger, ReaderFlowHost &host)
+        : api(api), beeper(beeper), logger(logger), host(host) {}
 
     void open(uint32_t resourceId);
     void onReply(const std::shared_ptr<const API::DocumentationReply> &reply);
     void onPicture(const std::shared_ptr<const API::DocumentationImageChunk> &piece);
     void tick(uint32_t now);
     void reset();
-    // Reading takes longer than any other screen.
-    bool isOpen() const { return step != Step::Idle; }
+    // Reading takes longer than any other screen; an error is read at once.
+    bool isReading() const { return step != Step::Idle && step != Step::Failed; }
     void onSignOutIn(uint32_t remainingMs);
 
 private:
@@ -40,6 +42,7 @@ private:
     };
 
     API &api;
+    Beeper &beeper;
     Logger &logger;
     ReaderFlowHost &host;
 
@@ -66,6 +69,7 @@ private:
     void finishLoading();
     void leave();
     void fail(const FirmwareI18n::Text &reason, bool retry);
+    void backFromFailure();
     uint32_t chapterCount() const;
     void updateActions();
     void showContents();

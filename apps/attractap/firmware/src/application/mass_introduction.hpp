@@ -80,6 +80,7 @@ private:
     std::shared_ptr<const API::MassIntroductionStartCommand> startedHere; // null: started on the web
     std::shared_ptr<const API::MassIntroductionStartCommand> pendingStartedHere;
     bool timeUp = false;
+    bool endedByServer = false;
 
     // Fixed ring buffer rather than a FreeRTOS queue: producers run on the websocket, LVGL and main
     // tasks, and only the main loop consumes. Events are rare, so a short critical section suffices.

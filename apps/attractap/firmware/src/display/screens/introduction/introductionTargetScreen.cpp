@@ -76,6 +76,9 @@ void IntroductionTargetScreen::build()
     lv_obj_set_flex_grow(primary, 2);
     select(config.selectedGroupId);
     lv_obj_update_layout(screen);
+    // Of many groups the chosen one may be further down.
+    for (const Row &row : rows)
+        if (row.groupId == config.selectedGroupId) lv_obj_scroll_to_view(row.row, LV_ANIM_OFF);
 }
 
 void IntroductionTargetScreen::createRow(lv_obj_t *parent, uint32_t groupId, const Text &text, const Text &detail)
@@ -135,9 +138,9 @@ void IntroductionTargetScreen::select(uint32_t groupId)
     }
 }
 
-void IntroductionTargetScreen::showProgress(const Text &title)
+void IntroductionTargetScreen::showProgress(const Text &title, const Text &target)
 {
-    overlay.show(screen, title, FirmwareI18n::Text::literal(config.resourceName) /* i18n-data: Server-supplied resource name; preserve exact contents. */);
+    overlay.show(screen, title, target);
 }
 
 void IntroductionTargetScreen::call(lv_event_t *e, std::function<void()> Config::*callback)

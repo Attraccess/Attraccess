@@ -186,6 +186,52 @@ void ReaderWorkflow::testDocumentation()
     pump(121000);
     assert(!State::getApiState().userAuthenticated && onScreen(Display::resourceListScreen));
 
+    // "Next" fails: back to the page that was read, or the chapters. The error screen has the usual half minute.
+    login(false);
+    pushIntroductionList(*this, scenario);
+    click("CNC Fräse"); click("Anleitung");
+    serve();
+    click("Sicherheit");
+    pump(20100);
+    assert(shown("Anleitung nicht geladen"));
+    click("Zurück");
+    assert(reading() && shown("Vor dem Start"));
+    click("Sicherheit");
+    serve();
+    click("Weiter");
+    reply(R"("error":"REQUEST_FAILED")");
+    click("Zurück");
+    assert(reading() && shown("1. Sicherheit"));
+    click("Weiter");
+    reply(R"("error":"RESOURCE_NOT_ASSOCIATED_WITH_READER")");
+    assert(shown("Die Anleitung ist hier nicht mehr verfügbar.") && !shown("Nochmal"));
+    click("OK");
+    assert(onDetails());
+
+    // A picture that cannot be shown says so and leads to the phone: refused, no answer, the wrong piece, no JPEG.
+    const std::string noJpeg(100, 'x');
+    for (int failure = 0; failure < 4; ++failure) {
+        click("Anleitung"); serve();
+        click("Vor dem Start"); serve();
+        scrollDown();
+        assert(requested("page").as<int>() == 1 && label(lv_screen_active(), "Bild wird geladen"));
+        if (failure == 0) answer(*this, image, R"("image":0,"offset":0,"error":"IMAGE_NOT_AVAILABLE")");
+        else if (failure == 1) pump(20100);
+        else answer(*this, image, "\"image\":0,\"offset\":" + std::string(failure == 2 ? "7" : "0") +
+                                      ",\"size\":100,\"width\":440,\"height\":239,\"data\":\"" + base64(noJpeg) + "\"");
+        pump(500);
+        assert(Display::documentationScreen.pictureCount() == 0 && !label(lv_screen_active(), "Bild wird geladen"));
+        assert(label(lv_screen_active(), "Antippen: auf dem Handy ansehen"));
+        if (failure == 0) display.capture(output, "docs-19-picture-refused");
+        click("Inhalt"); click("Zurück");
+        assert(onDetails());
+    }
+    click("Anleitung");
+    pump(20100);
+    assert(shown("Anleitung nicht geladen"));
+    pump(30500);
+    assert(!State::getApiState().userAuthenticated);
+
     // Elsewhere it is still half a minute.
     login(false);
     pushIntroductionList(*this, scenario);

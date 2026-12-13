@@ -44,7 +44,7 @@ void Application::resetReaderFlows() {
 
 uint32_t Application::sessionTimeoutMs() const {
   // Reading needs time, and the person to introduce has a minute to get their card out.
-  if (this->documentation.isOpen()) return this->DOCUMENTATION_TIMEOUT_MS;
+  if (this->documentation.isReading()) return this->DOCUMENTATION_TIMEOUT_MS;
   if (this->introduction.waitsForCard()) return this->INTRODUCTION_CARD_TIMEOUT_MS;
   return this->UNLOCKED_TIMEOUT_MS;
 }
@@ -69,6 +69,11 @@ void Application::showFlowStatus(StatusScreen::Config config) { this->showStatus
 void Application::leaveFlow() {
   if (this->unlocked) this->restartSessionTimeout();
   if (!Display::returnFromTransient()) this->rerouteRequested = true;
+}
+
+void Application::leaveFlowToManage() {
+  if (this->unlocked) this->restartSessionTimeout();
+  this->openManage();
 }
 
 // Introducing somebody by card, and a mass introduction: in "Manage" (ATT-1567) of whoever may introduce here.

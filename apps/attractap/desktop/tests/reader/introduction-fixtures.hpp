@@ -70,14 +70,14 @@ inline lv_obj_t *shown(const std::string &text)
     auto *found = label(lv_screen_active(), text.c_str());
     return found && lv_obj_is_visible(found) ? found : nullptr;
 }
-// The visible text that begins like this, or an empty one.
-inline std::string textStarting(const std::string &start, lv_obj_t *root = lv_screen_active())
+// The visible text (or with `scrolledOut` any) that begins like this, or an empty one.
+inline std::string textStarting(const std::string &start, lv_obj_t *root = lv_screen_active(), bool scrolledOut = false)
 {
-    if (lv_obj_check_type(root, &lv_label_class) && lv_obj_is_visible(root) && !std::string(lv_label_get_text(root)).rfind(start, 0))
+    if (lv_obj_check_type(root, &lv_label_class) && (scrolledOut || lv_obj_is_visible(root)) && !std::string(lv_label_get_text(root)).rfind(start, 0))
         return lv_label_get_text(root);
     for (uint32_t i = 0; i < lv_obj_get_child_count(root); ++i)
     {
-        const std::string found = textStarting(start, lv_obj_get_child(root, i));
+        const std::string found = textStarting(start, lv_obj_get_child(root, i), scrolledOut);
         if (!found.empty()) return found;
     }
     return std::string();

@@ -10,6 +10,12 @@ void ReaderWorkflow::testIntroductionRequest()
     const auto composing = [] { return onScreen(Display::introductionRequestScreen); };
     const auto attempt = [&] { return server.last(type)["data"]["payload"]["attempt"].as<uint32_t>(); };
     const auto sentMessage = [&] { return server.last(type)["data"]["payload"]["message"].as<std::string>(); };
+    {
+        // What makes the server offer any of this to the reader.
+        const JsonDocument info = server.last("READER_FIRMWARE_INFO");
+        const JsonVariantConst capabilities = info["data"]["payload"]["capabilities"];
+        assert(capabilities["documentation"] == true && capabilities["introductions"] == true);
+    }
     login(false);
     pushIntroductionList(*this, {});
     click("CNC Fräse");
@@ -79,8 +85,22 @@ void ReaderWorkflow::testIntroductionRequest()
     assert(shown("Anfrage nicht gesendet"));
     click("OK");
 
+    // The resource left this reader: "again" cannot help. Giving up a failed request drops its text.
+    click("Einweisung anfragen");
+    click("Anfrage senden");
+    answer(*this, type, R"("error":"RESOURCE_NOT_ASSOCIATED_WITH_READER")");
+    assert(shown("Sie haben hier keinen Zugriff auf diese Ressource mehr.") && !shown("Nochmal"));
+    click("OK");
+    click("Einweisung anfragen");
+    assert(shown("Donnerstag ab 17 Uhr?"));
+    click("Anfrage senden");
+    answer(*this, type, R"("error":"REQUEST_FAILED")");
+    click("Abbrechen");
+    assert(onDetails());
+
     // Sent: returns by itself, and the refreshed list says when.
     click("Einweisung anfragen");
+    assert(shown(standard));
     click("Anfrage senden");
     assert(attempt() != lostAttempt); // a new request
     answer(*this, type, R"("success":true,"requestedAt":"2026-12-12T13:32:00.000Z","requestedAtUtcOffsetMinutes":60)");

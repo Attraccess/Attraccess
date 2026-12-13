@@ -137,13 +137,17 @@ MassIntroductionFlow::Outcome MassIntroductionFlow::tick(uint32_t now) {
         return Outcome::ReturnToRouting;
     }
     if (phase == Phase::Finishing) {
-        // The server's summary; without it this reader's own.
-        if (now - phaseChangedAtMs >= END_WAIT_MS) showSummary("", now);
+        // The server's summary; without it this reader's own. The request may have got lost: it is sent again here
+        // and when the summary closes, or the phones could go on joining.
+        if (now - phaseChangedAtMs >= END_WAIT_MS) {
+            api.finishMassIntroduction(sessionId);
+            showSummary("", now);
+        }
         return Outcome::None;
     }
     if (phase == Phase::Summary) {
         if (now - phaseChangedAtMs < SUMMARY_MS) return Outcome::None;
-        leave("summary-closed", false);
+        leave("summary-closed", !endedByServer);
         return Outcome::ReturnToRouting;
     }
     if (static_cast<int32_t>(now - deadlineMs) >= 0) {
@@ -247,12 +251,13 @@ void MassIntroductionFlow::processEvent(const Event &event, uint32_t now) {
             logger.infof("MassIntroduction: ended reason=%s session=%s before it was shown", event.code, event.sessionId);
             clearPendingStart();
         } else if (isActiveSession(event.sessionId)) {
+            endedByServer = true;
             if (!startedHere) leave(event.code, false);
             else if (phase != Phase::Summary) showSummary(event.code, now);
         }
         break;
     case EventType::Cancel:
-        if (phase == Phase::Summary) leave("summary-closed", false);
+        if (phase == Phase::Summary) leave("summary-closed", !endedByServer);
         else if (startedHere && phase != Phase::Finishing) finish(now, true);
         else if (active() && !startedHere) leave("reader-cancel", true);
         break;
@@ -390,7 +395,7 @@ void MassIntroductionFlow::enter(uint32_t now) {
     deadlineMs = pendingReceivedAtMs + pendingRemainingMs;
     startedHere = pendingStartedHere;
     here.begin();
-    timeUp = false;
+    timeUp = endedByServer = false;
     participantCount = 0;
     participantName[0] = '\0';
     cardDetected = false;

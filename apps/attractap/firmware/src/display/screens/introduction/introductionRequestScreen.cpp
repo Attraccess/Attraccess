@@ -74,8 +74,6 @@ void IntroductionRequestScreen::showSending()
     overlay.show(screen, FirmwareI18n::Message::SendingIntroductionRequest, FirmwareI18n::Text::literal(config.resourceName) /* i18n-data: Server-supplied resource name; preserve exact contents. */);
 }
 
-void IntroductionRequestScreen::hideSending() { overlay.hide(); }
-
 void IntroductionRequestScreen::call(lv_event_t *e, std::function<void()> Config::*callback)
 {
     // A copy: the callback may leave or rebuild this screen.

@@ -59,7 +59,7 @@ private:
     SupervisionFlow supervision{api, nfc, beeper, logger, Display::supervisionScreen};
     MassIntroductionFlow massIntroduction{api, nfc, beeper, logger, Display::massIntroductionScreen};
     IntroductionFlow introduction{api, nfc, beeper, logger, *this};
-    DocumentationFlow documentation{api, logger, *this};
+    DocumentationFlow documentation{api, beeper, logger, *this};
 
     // The flows above the resource details (application_reader_flows.cpp).
     void setupReaderFlowCallbacks();
@@ -75,6 +75,7 @@ private:
     void refreshResources() override;
     void showFlowStatus(StatusScreen::Config config) override;
     void leaveFlow() override;
+    void leaveFlowToManage() override;
     void dropCardConversation() override;
 #endif
 
