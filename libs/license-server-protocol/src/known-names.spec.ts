@@ -6,7 +6,10 @@ const repoRoot = join(__dirname, '../../..');
 
 /** The string values of an enum declared in a source file. */
 function enumValues(file: string, enumName: string): string[] {
-  const source = readFileSync(join(repoRoot, file), 'utf8');
+  // Comments go first: a `}` in a doc comment inside the enum would end the match early.
+  const source = readFileSync(join(repoRoot, file), 'utf8')
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/\/\/.*$/gm, '');
   const body = new RegExp(`enum ${enumName} \\{([^}]*)\\}`).exec(source)?.[1] ?? '';
   return [...body.matchAll(/=\s*'([^']+)'/g)].map((match) => match[1]);
 }

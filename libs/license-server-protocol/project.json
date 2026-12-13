@@ -50,6 +50,8 @@
         "default",
         "{workspaceRoot}/jest.preset.js",
         "{workspaceRoot}/package.json",
+        "{workspaceRoot}/apps/api/src/license/license.service.ts",
+        "{workspaceRoot}/apps/plugins/*/plugin.json",
         {
           "externalDependencies": ["jest"]
         }

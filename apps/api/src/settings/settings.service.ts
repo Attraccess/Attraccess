@@ -162,7 +162,6 @@ export class SettingsService {
     return readStoredLicenseKeys(this.settingsStore);
   }
 
-  /** The keys the license server manages (never touched by the manual key administration). */
   /** Drops the cached license keys, manual and managed, so the next read sees what another API node stored. */
   forgetCachedLicenseKeys(): void {
     for (const key of [APP_KEYS.licenseKeys, APP_KEYS.licenseKey, APP_KEYS.managedLicenseKeys]) {
@@ -170,6 +169,7 @@ export class SettingsService {
     }
   }
 
+  /** The keys the license server manages (never touched by the manual key administration). */
   async getManagedLicenseKeyState(): Promise<ManagedLicenseKeyState | null> {
     return readManagedLicenseKeyState(this.settingsStore);
   }
