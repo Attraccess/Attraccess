@@ -129,8 +129,8 @@ session is recognised at the end of the grace period and checks you in then.
 If you have not checked in by the start time plus the grace period, the booking becomes a **no show**, the slot
 is freed for others and you receive an email. When the grace period is as long as the booking or longer, an unused
 booking becomes a no show at its end. The current check-in settings of the resource apply, also to bookings made
-before a change. If check-in is disabled for the resource, the booking simply stays until its end. Opening a door is not a session, so switch check-in off
-for doors that can be booked. Your confirmation and reminder emails state the check-in rules for that resource.
+before a change. If check-in is disabled for the resource, the booking simply stays until its end. The same goes for doors:
+opening a door is not a session, so a door booking never needs a check-in. Your confirmation and reminder emails state the check-in rules for that resource.
 
 ## Ending early: keep or free the rest
 

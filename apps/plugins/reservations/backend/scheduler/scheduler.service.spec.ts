@@ -70,6 +70,15 @@ describe('ReservationScheduler', () => {
       expect(query).toHaveBeenCalledTimes(1);
     });
 
+    it('leaves the booking of a door alone: opening it is no session to check in with', async () => {
+      h.state.doors.add(1);
+      await h.enable(1);
+      const booking = await p.book(10, 1, '2026-06-01T12:00:00', '2026-06-01T14:00:00');
+      h.setNow('2026-06-01T12:20:00Z');
+      await p.scheduler.tick();
+      expect(await status(booking.id)).toBe('confirmed');
+    });
+
     it('isolates failing steps', async () => {
       const booking = await p.book(10, 1, '2026-06-01T12:00:00', '2026-06-01T14:00:00');
       jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);

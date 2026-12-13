@@ -151,6 +151,8 @@ export interface ManagedReservationList {
 
 export interface ResourceSettings {
   resourceId: number;
+  /** A door: its bookings need no check-in. */
+  isDoor: boolean;
   enabled: boolean;
   approvalRequired: boolean;
   timeStepMinutes: number;
@@ -170,7 +172,7 @@ export interface ResourceSettings {
   bookableHours: BookableHours;
 }
 
-export type ResourceSettingsValues = Omit<ResourceSettings, 'resourceId'>;
+export type ResourceSettingsValues = Omit<ResourceSettings, 'resourceId' | 'isDoor'>;
 
 export interface IcalSelection {
   resourceIds: number[];

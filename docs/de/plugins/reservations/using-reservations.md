@@ -141,8 +141,8 @@ Haben Sie bis zum Beginn plus Karenzzeit nicht eingecheckt, wird die Buchung zu 
 Zeitfenster wird für andere frei und Sie erhalten eine E-Mail. Ist die Karenzzeit so lang wie die Buchung oder
 länger, wird eine ungenutzte Buchung an ihrem Ende zu **Nicht erschienen**. Es gelten die aktuellen
 Check-in-Einstellungen der Ressource, auch für Buchungen von vor einer Änderung. Ist der Check-in deaktiviert, bleibt
-die Buchung einfach bis zu ihrem Ende bestehen. Eine Tür zu öffnen ist keine Sitzung; schalten Sie den Check-in für
-buchbare Türen daher aus. Bestätigungs- und Erinnerungs-E-Mails nennen die Check-in-Regeln der Ressource.
+die Buchung einfach bis zu ihrem Ende bestehen. Das gilt auch für Türen: Eine Tür zu öffnen ist keine Sitzung, daher
+brauchen Buchungen einer Tür nie einen Check-in. Bestätigungs- und Erinnerungs-E-Mails nennen die Check-in-Regeln der Ressource.
 
 ## Vorzeitig beenden: behalten oder Rest freigeben
 

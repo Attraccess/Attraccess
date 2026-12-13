@@ -202,6 +202,9 @@ export class BookableRangeDto {
 
 /** Settings of one resource. `bookableHours` maps `sun`..`sat` to ranges; all-empty = 24/7. */
 export class ResourceSettingsDto {
+  @ApiProperty({ type: Boolean, description: 'A door: its bookings need no check-in' })
+  isDoor!: boolean;
+
   @ApiProperty({ type: Number })
   resourceId!: number;
 

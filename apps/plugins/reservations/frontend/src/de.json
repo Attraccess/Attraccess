@@ -334,6 +334,7 @@
     "enabled": "Reservierungen für diese Ressource aktivieren",
     "approvalRequired": "Buchungen müssen von einer verwaltenden Person genehmigt werden",
     "checkInEnabled": "Check-in verlangen (Ressource innerhalb der Karenzzeit starten)",
+    "doorCheckIn": "Buchungen einer Tür brauchen keinen Check-in: Eine Tür wird geöffnet, aber es startet keine Sitzung.",
     "failed": "Die Einstellungen konnten nicht gespeichert werden",
     "whoCanBook": {
       "label": "Wer darf buchen",

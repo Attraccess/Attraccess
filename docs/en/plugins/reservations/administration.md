@@ -51,7 +51,7 @@ permission (the API also allows the resource's maintainers). Reservations are **
 | Active bookings per user        | 3            | 0 to 100 (pending and confirmed with a future end). 0 means unlimited.                                                                                    |
 | Who can book                    | `can-start`  | `can-start`, `managers-only` or `any-user`.                                                                                                               |
 | Confirmation window (minutes)   | 60           | 0 to 1440. Starting this close before someone else's booking asks for confirmation. 0 means never ask.                                                    |
-| Check-in enabled                | on           | Bookings need a session start to avoid becoming a no show.                                                                                                |
+| Check-in enabled                | on           | Bookings need a session start to avoid becoming a no show. Not for doors: a door booking never needs a check-in.                                          |
 | Check-in grace (minutes)        | 15           | 1 to 240. Time after the start until a booking without check-in becomes a no show.                                                                        |
 | Early check-in (minutes)        | 15           | 0 to 240. How long before the start a check-in counts.                                                                                                    |
 | Handover reminder (minutes)     | 15           | 0 to 1440. Notifies users with a running session this long before a reservation starts.                                                                   |
