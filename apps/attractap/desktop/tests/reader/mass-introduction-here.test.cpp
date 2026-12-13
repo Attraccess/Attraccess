@@ -13,9 +13,10 @@ void ReaderWorkflow::testReaderMassIntroduction()
         pushIntroductionList(*this, scenario);
         click("CNC Fräse"); click("Verwalten"); click("Sammeleinweisung");
     };
+    std::string targetName = "CNC Fräse";
     const auto arm = [&](const std::string &session, bool phones = true, uint32_t requestId = 0) {
         JsonDocument doc;
-        doc["sessionId"] = session; doc["targetName"] = "CNC Fräse"; doc["introducerUsername"] = "jana";
+        doc["sessionId"] = session; doc["targetName"] = targetName; doc["introducerUsername"] = "jana";
         doc["introducerDisplayName"] = "Jana Beck"; doc["remainingMs"] = 900000; doc["startedAtReader"] = true;
         doc["requestId"] = requestId ? requestId : requestIdOf(startType);
         doc["codeChangesInMs"] = 5000;
@@ -82,6 +83,7 @@ void ReaderWorkflow::testReaderMassIntroduction()
     display.capture(output, "mass-06-introduced");
     tap(2);
     result("one", R"("success":false,"error":"CARD_NOT_FOUND")");
+    assert(shown("Diese Karte ist nicht bekannt.\nBitte eine andere Karte auflegen."));
     display.capture(output, "mass-07-unknown-card");
     // By phone: named here too. While a card is checked only the count follows.
     server.push("MASS_INTRODUCTION_UPDATE", R"({"sessionId":"one","displayName":"Mika Sørensen","alreadyIntroduced":false,"participantCount":2})"); pump();
@@ -149,6 +151,26 @@ void ReaderWorkflow::testReaderMassIntroduction()
     pump(1100);
     click("Beenden");
     end("six", R"("reason":"cancelled","participantCount":0,"participants":[])");
+    click("Fertig");
+    assert(onList());
+
+    // Long names make room for what is said about them, and one resource is one resource.
+    scenario.resourceCount = 1;
+    choose();
+    assert(shown("1 Ressource"));
+    targetName = "Fünfachs-Bearbeitungszentrum mit Werkzeugwechsler Halle 3";
+    click("Starten"); arm("seven");
+    display.capture(output, "mass-14-long-target");
+    const std::string person = "Maximiliane Wolkenstein-Hohenzollern-Sigmaringen von Mecklenburg-Mommsen am Damm";
+    tap(1);
+    result("seven", "\"success\":true,\"displayName\":\"" + person + "\",\"alreadyIntroduced\":true,\"participantCount\":1");
+    const std::string status = textStarting("Maximilian");
+    assert(status.size() < person.size() + 10 && status.find("... war bereits eingewiesen") != std::string::npos);
+    display.capture(output, "mass-15-long-name");
+    click("Beenden");
+    end("seven", "\"reason\":\"expired\",\"participantCount\":1,\"participants\":[{\"displayName\":\"" + person + "\"}]");
+    assert(textStarting("Fünfachs-").find("... · 1 Person eingewiesen") != std::string::npos);
+    display.capture(output, "mass-16-long-summary");
     click("Fertig");
     assert(onList());
     std::cout << "PASS mass introduction started at the reader" << std::endl;

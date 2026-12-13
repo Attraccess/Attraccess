@@ -8,6 +8,7 @@ void ReaderWorkflow::testIntroductionRequest()
     const std::string standard = "Hallo, ich hätte gern eine Einweisung für CNC Fräse. Wann passt es?";
     const auto onDetails = [] { return onScreen(Display::resourceDetailsScreen); };
     const auto composing = [] { return onScreen(Display::introductionRequestScreen); };
+    const auto attempt = [&] { return server.last(type)["data"]["payload"]["attempt"].as<uint32_t>(); };
     const auto sentMessage = [&] { return server.last(type)["data"]["payload"]["message"].as<std::string>(); };
     login(false);
     pushIntroductionList(*this, {});
@@ -48,15 +49,23 @@ void ReaderWorkflow::testIntroductionRequest()
     assert(server.count("REQUEST_RESOURCE_LIST") == refreshes + 1);
     display.capture(output, "ask-05-not-sent");
     const auto lateId = requestIdOf(type);
+    const auto lostAttempt = attempt();
+    assert(lostAttempt > 0);
     click("Nochmal");
     assert(composing() && shown("Donnerstag ab 17 Uhr?"));
     // The late answer of the abandoned request changes nothing.
     server.push(type, "{\"requestId\":" + std::to_string(lateId) + R"(,"error":"RATE_LIMITED"})"); pump();
     assert(composing());
+    // Unless it was sent after all: then the resources are asked again for "requested today".
+    const auto beforeLate = server.count("REQUEST_RESOURCE_LIST");
+    server.push(type, "{\"requestId\":" + std::to_string(lateId) + R"(,"success":true})"); pump();
+    assert(composing() && server.count("REQUEST_RESOURCE_LIST") == beforeLate + 1);
 
     // Too many requests, then the rest of the server's refusals.
     click("Anfrage senden");
     assert(server.count(type) == 2);
+    // The same attempt: the server does not post a message twice whose answer was lost.
+    assert(attempt() == lostAttempt && requestIdOf(type) != lateId);
     answer(*this, type, R"("error":"RATE_LIMITED")");
     assert(shown("Zu viele Anfragen"));
     display.capture(output, "ask-06-rate-limited");
@@ -73,6 +82,7 @@ void ReaderWorkflow::testIntroductionRequest()
     // Sent: returns by itself, and the refreshed list says when.
     click("Einweisung anfragen");
     click("Anfrage senden");
+    assert(attempt() != lostAttempt); // a new request
     answer(*this, type, R"("success":true,"requestedAt":"2026-12-12T13:32:00.000Z","requestedAtUtcOffsetMinutes":60)");
     assert(shown("Anfrage gesendet"));
     display.capture(output, "ask-07-sent");
@@ -91,7 +101,7 @@ void ReaderWorkflow::testIntroductionRequest()
     asked.receiverCount = 11;
     pushIntroductionList(*this, asked);
     assert(shown("Angefragt am 3. Dezember"));
-    assert(shown("Einweiser: Jana Beck, Sam Okoye, Ute Lindqvist, Chris Adebayo-Winterfeld, Maximilian Alexander von Hohenstein-Waldburg +6"));
+    assert(shown("Einweiser: Jana Beck, Sam Okoye, Ute Lindqvist, Chris Adebayo-Winterfeld +7")); // two lines
     display.capture(output, "ask-09-many-introducers");
     click("Erneut anfragen");
     display.capture(output, "ask-10-compose-many");

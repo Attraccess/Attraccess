@@ -4,6 +4,7 @@
 #include "../../fonts/attractap_fonts.hpp"
 #include "../../shared/resultLayout.hpp"
 #include "../../shared/screenChrome.hpp"
+#include "../../shared/textFit.hpp"
 #include <cstdio>
 #include <string>
 #include <functional>
@@ -265,7 +266,14 @@ void MassIntroductionScreen::applyStatus()
       return;
    }
 
-   const FirmwareI18n::Text participant = FirmwareI18n::Text::literal(this->view.participantName) /* i18n-data: Server-supplied participant display name; preserve exact contents. */;
+   // The name makes room for what happened to the person.
+   const auto named = [this](FirmwareI18n::Message message) {
+      lv_obj_update_layout(this->screen);
+      const lv_font_t *font = lv_obj_get_style_text_font(this->statusLabel, LV_PART_MAIN);
+      const int32_t lines = lv_obj_get_style_max_height(this->statusLabel, LV_PART_MAIN) / lv_font_get_line_height(font);
+      return fittingText(this->view.participantName, font, lv_obj_get_content_width(this->statusLabel), lines,
+                         [message](const FirmwareI18n::Text &name) { return FirmwareI18n::Text::format(message, {name}); });
+   };
    FirmwareI18n::Text text;
    lv_color_t color = DisplayTheme::text();
    switch (this->view.status)
@@ -279,11 +287,11 @@ void MassIntroductionScreen::applyStatus()
       color = DisplayTheme::warning();
       break;
    case STATUS_INTRODUCED:
-      text = FirmwareI18n::Text::format(FirmwareI18n::Message::MassIntroductionIntroduced, {participant});
+      text = named(FirmwareI18n::Message::MassIntroductionIntroduced);
       color = DisplayTheme::success();
       break;
    case STATUS_ALREADY_INTRODUCED:
-      text = FirmwareI18n::Text::format(FirmwareI18n::Message::MassIntroductionAlreadyIntroduced, {participant});
+      text = named(FirmwareI18n::Message::MassIntroductionAlreadyIntroduced);
       color = DisplayTheme::primary();
       break;
    case STATUS_ERROR:

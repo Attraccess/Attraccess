@@ -4,6 +4,7 @@
 #include "../../fonts/attractap_fonts.hpp"
 #include "../../shared/flowPanel.hpp"
 #include "../../shared/qrCard.hpp"
+#include "../../shared/textFit.hpp"
 #include "../../theme.hpp"
 #include "../../../platform.hpp"
 
@@ -14,6 +15,7 @@ namespace
 {
 constexpr int32_t QrSize = 188;
 constexpr int32_t ColumnGap = 16;
+constexpr int32_t StatusLines = 4;
 // The server changes the number at this pace (its TOTP window).
 constexpr uint32_t CodeValidMs = 15000;
 
@@ -30,8 +32,14 @@ void MassIntroductionScreen::buildJoinLayout()
    lv_obj_set_style_pad_row(this->screen, 8, LV_PART_MAIN);
    this->createBar();
    lv_obj_t *head = FlowPanel::createBox(this->screen, LV_FLEX_FLOW_COLUMN, 0);
-   this->titleLabel = ResultLayout::createText(head, Text::format(Message::MassIntroductionNamed, {this->target()}),
-                                               &attractap_font_montserrat_latin1_28, DisplayTheme::text(), 1);
+   const Text title = Text::format(Message::MassIntroductionNamed, {this->target()});
+   // A long name takes two smaller lines.
+   lv_point_t size;
+   lv_text_get_size(&size, title.render(State::getActiveLanguage()).c_str(), &attractap_font_montserrat_latin1_28, 0, 0,
+                    LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+   const bool oneLine = size.x <= ScreenChrome::ContentWidth;
+   this->titleLabel = ResultLayout::createText(head, title, oneLine ? &attractap_font_montserrat_latin1_28 : &attractap_font_montserrat_latin1_20,
+                                               DisplayTheme::text(), oneLine ? 1 : 2);
    this->progressLabel = ResultLayout::createText(head, Text(), &attractap_font_montserrat_latin1_18, DisplayTheme::muted(), 1);
 
    lv_obj_t *row = FlowPanel::createBox(this->screen, LV_FLEX_FLOW_ROW, ColumnGap);
@@ -47,7 +55,9 @@ void MassIntroductionScreen::buildJoinLayout()
    lv_obj_set_style_margin_top(this->codeLabel, 4, 0);
    lv_obj_set_style_margin_bottom(this->codeLabel, 14, 0);
    FirmwareI18n::setLabel(createColumnText(column, &attractap_font_montserrat_latin1_16, DisplayTheme::muted(), 1), Message::ByCard);
-   this->statusLabel = createColumnText(column, &attractap_font_montserrat_latin1_18, DisplayTheme::text(), 3);
+   this->statusLabel = createColumnText(column, &attractap_font_montserrat_latin1_18, DisplayTheme::text(), StatusLines);
+   // Room for the longest result from the start: the number does not jump when a card is tapped.
+   lv_obj_set_style_min_height(this->statusLabel, StatusLines * lv_font_get_line_height(&attractap_font_montserrat_latin1_18), 0);
 
    this->createCancelButton(Message::EndMassIntroduction);
    lv_obj_set_size(this->cancelButton, lv_pct(100), 50);
@@ -92,11 +102,17 @@ void MassIntroductionScreen::buildSummary()
    lv_obj_set_flex_align(this->screen, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
    lv_obj_t *head = FlowPanel::createBox(this->screen, LV_FLEX_FLOW_COLUMN, 0);
    FlowPanel::createLine(head, this->summary.title, &attractap_font_montserrat_latin1_28, DisplayTheme::text());
-   FlowPanel::createLine(head, this->summary.line, &attractap_font_montserrat_latin1_18, DisplayTheme::muted());
+   const uint32_t count = this->summary.count;
+   const bool timeUp = this->summary.timeUp;
+   const Text line = fittingText(this->summary.targetName, &attractap_font_montserrat_latin1_18, ScreenChrome::ContentWidth, 1, [&](const Text &target) {
+      if (count == 1) return Text::format(timeUp ? Message::MassSummaryOneIntroduced : Message::MassSummaryOnePerson, {target});
+      return Text::format(timeUp ? Message::MassSummaryIntroduced : Message::MassSummaryPeople,
+                          {target, FirmwareI18n::Text::literal(std::to_string(count)) /* i18n-data: Language-neutral number. */});
+   });
+   FlowPanel::createLine(head, line, &attractap_font_montserrat_latin1_18, DisplayTheme::muted());
 
    lv_obj_t *list = FlowPanel::createBox(this->screen, LV_FLEX_FLOW_COLUMN, 6);
    lv_obj_set_flex_grow(list, 1);
-   const uint32_t count = this->summary.count;
    size_t shown = std::min(this->summary.names.size(), Rows);
    // The last line is needed for "and N more".
    if (count > shown && shown == Rows) --shown;
@@ -131,7 +147,7 @@ void MassIntroductionScreen::buildSummary()
                                              &attractap_font_montserrat_latin1_18, DisplayTheme::muted());
       lv_obj_set_style_margin_left(more, 14, 0);
    }
-   FlowPanel::createWideButton(this->screen, Message::Finished, true, [](lv_event_t *e) {
+   FlowPanel::createWideButton(this->screen, Message::Finished, false, [](lv_event_t *e) {
       const auto done = static_cast<MassIntroductionScreen *>(lv_event_get_user_data(e))->onCancelCallback;
       if (done) done();
    }, this);

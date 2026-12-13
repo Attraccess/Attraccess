@@ -60,7 +60,8 @@ public:
     {
         struct Person { std::string name; bool alreadyIntroduced; };
         FirmwareI18n::Text title;
-        FirmwareI18n::Text line;
+        std::string targetName;
+        bool timeUp = false;
         std::vector<Person> names;
         uint32_t count = 0;
     };

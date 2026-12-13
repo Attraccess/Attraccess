@@ -56,7 +56,7 @@ void IntroductionTargetScreen::build()
         for (const Group &group : config.groups)
             createRow(targets, group.id,
                       Text::format(Message::GroupNamed, {FirmwareI18n::Text::literal(group.name) /* i18n-data: Server-supplied group name; preserve exact contents. */}),
-                      Text::format(Message::ResourceCountInGroup, {FirmwareI18n::Text::literal(std::to_string(group.resourceCount)) /* i18n-data: Language-neutral number. */}));
+                      group.resourceCount == 1 ? Text(Message::OneResourceInGroup) : Text::format(Message::ResourceCountInGroup, {FirmwareI18n::Text::literal(std::to_string(group.resourceCount)) /* i18n-data: Language-neutral number. */}));
     }
     if (!config.note.empty())
         FlowPanel::createWrapped(FlowPanel::createPanel(targets), config.note, &attractap_font_montserrat_latin1_16, DisplayTheme::text());

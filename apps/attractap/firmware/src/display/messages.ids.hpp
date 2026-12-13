@@ -340,7 +340,7 @@ enum class Message {
     DocumentationContents, DocumentationLoading, DocumentationNotLoaded, DocumentationGone, DocumentationTooLong,
     ContinueOnThePhone, PictureLoading, PictureOf, PictureWithoutDescription, TapToSeeOnThePhone,
     SignOutTapToKeepReading, GrantIntroduction, GrantIntroductionHint, TapCard,
-    CardOfIntroducedPerson, PersonToIntroduce, IntroductionFor, OnlyResource, GroupNamed, ResourceCountInGroup,
+    CardOfIntroducedPerson, PersonToIntroduce, IntroductionFor, OnlyResource, GroupNamed, ResourceCountInGroup, OneResourceInGroup,
     OtherCard, NextPerson, SavingIntroduction, IntroductionSaved, PersonMayUseResource, PersonMayUseGroup,
     AlreadyIntroduced, PersonAlreadyIntroducedTo, PersonAlreadyIntroducedToGroup, CardUnknownTapAnother,
     CardBlocked, OwnCardTapped, CardNotSecureEnoughUseBrowser, CardCheckExpired, IntroductionNotSaved,

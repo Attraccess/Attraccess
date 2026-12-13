@@ -60,6 +60,7 @@ inline constexpr Entry introductionsCatalog[] = {
     {Message::OnlyResource, "Nur {0}", "Only {0}"},
     {Message::GroupNamed, "Gruppe {0}", "Group {0}"},
     {Message::ResourceCountInGroup, "{0} Ressourcen", "{0} resources"},
+    {Message::OneResourceInGroup, "1 Ressource", "1 resource"},
     {Message::OtherCard, "Andere Karte", "Other card"},
     {Message::NextPerson, "Nächste Person", "Next person"},
     {Message::SavingIntroduction, "Einweisung wird gespeichert", "Saving introduction"},

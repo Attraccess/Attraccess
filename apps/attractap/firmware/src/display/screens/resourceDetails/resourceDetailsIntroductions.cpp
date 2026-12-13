@@ -8,13 +8,20 @@
 #include "../../shared/flowPanel.hpp"
 #include "../../shared/receiverNames.hpp"
 #include "../../shared/wallClockText.hpp"
+#include "../../../state/state.hpp"
 
 using FirmwareI18n::Message;
 using FirmwareI18n::Text;
 
+namespace
+{
+   constexpr int32_t PanelPadding = 14;
+   constexpr int32_t PanelTextWidth = 440 - 2 * PanelPadding - 2;
+}
+
 void ResourceDetailsScreen::createIntroductionPanel()
 {
-   this->noIntroductionPanel = FlowPanel::createPanel(this->body, 14);
+   this->noIntroductionPanel = FlowPanel::createPanel(this->body, PanelPadding);
    FlowPanel::makeNotice(this->noIntroductionPanel);
    lv_obj_set_style_pad_row(this->noIntroductionPanel, 10, LV_PART_MAIN);
 
@@ -33,6 +40,16 @@ void ResourceDetailsScreen::createIntroductionPanel()
 
 namespace
 {
+   // "Introducers: Jana Beck, Sam Okoye +4", in at most two lines: the buttons below stay in reach.
+   Text introducersText(const IntroductionRequestInfo &request)
+   {
+      const auto line = [](const std::string &names) {
+         return Text::format(Message::IntroducersLine, {FirmwareI18n::Text::literal(names) /* i18n-data: Server-supplied introducer names and a language-neutral "+N". */});
+      };
+      return line(fittingReceiverNames(request.receivers, request.receiverCount, &attractap_font_montserrat_latin1_16, PanelTextWidth,
+                                       [&](const std::string &names) { return line(names).render(State::getActiveLanguage()); }));
+   }
+
    // "Requested today at 14:32", or the day.
    Text requestedText(const IntroductionRequestInfo &request)
    {
@@ -66,8 +83,7 @@ void ResourceDetailsScreen::updateIntroductionPanel(bool blocked)
                                 : Message::YouNeedAnIntroductionBeforeUsingThisResourcePleaseContactOneOfTheIntroducersList);
    if (state == State::Nobody) FirmwareI18n::setLabel(this->introducersListLabel, Message::NoIntroducerAskTeam);
    else if (state == State::Allowed)
-      FirmwareI18n::setLabel(this->introducersListLabel,
-                             Text::format(Message::IntroducersLine, {FirmwareI18n::Text::literal(receiverNames(request.receivers, request.receiverCount)) /* i18n-data: Server-supplied introducer names and a language-neutral "+N". */}));
+      FirmwareI18n::setLabel(this->introducersListLabel, introducersText(request));
    else if (this->resourceCache.introducers.empty()) FirmwareI18n::setLabel(this->introducersListLabel, Message::NoIntroducerAvailable);
    else FirmwareI18n::setDynamicLabel(this->introducersListLabel, this->buildIntroducersText(this->resourceCache).c_str()) /* i18n-data: Server-supplied introducer names; preserve exact contents. */;
 

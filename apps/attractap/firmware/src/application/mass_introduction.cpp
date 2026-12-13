@@ -291,10 +291,10 @@ void MassIntroductionFlow::handleStart(const Event &event) {
 void MassIntroductionFlow::handleResult(const Event &event, uint32_t now) {
     if (!event.success) {
         logger.infof("MassIntroduction: card rejected error=%s", event.code);
-        showResult(MassIntroductionScreen::STATUS_ERROR,
-                   event.code[0] != '\0' ? FirmwareI18n::readerError(event.code)
-                                         : FirmwareI18n::Text(FirmwareI18n::Message::ErrorMassIntroductionFailed),
-                   now);
+        FirmwareI18n::Text message = FirmwareI18n::Message::ErrorMassIntroductionFailed;
+        // Started here: the same words as when one person is introduced at this reader.
+        if (event.code[0] != '\0') message = startedHere ? FirmwareI18n::cardRefusal(event.code) : FirmwareI18n::readerError(event.code);
+        showResult(MassIntroductionScreen::STATUS_ERROR, message, now);
         return;
     }
     if (event.name[0] != '\0') strlcpy(participantName, event.name, sizeof(participantName));
@@ -350,10 +350,8 @@ void MassIntroductionFlow::showSummary(const char *reason, uint32_t now) {
     } else {
         MassIntroductionScreen::Summary summary;
         summary.title = title;
-        const Text target = FirmwareI18n::Text::literal(targetName);
-        summary.line = here.count == 1 ? Text::format(timeUp ? Message::MassSummaryOneIntroduced : Message::MassSummaryOnePerson, {target})
-            : Text::format(timeUp ? Message::MassSummaryIntroduced : Message::MassSummaryPeople,
-                           {target, FirmwareI18n::Text::literal(std::to_string(here.count))});
+        summary.targetName = targetName;
+        summary.timeUp = timeUp;
         for (const auto &participant : here.names)
             summary.names.push_back({participant.displayName, participant.alreadyIntroduced});
         summary.count = here.count;

@@ -6,21 +6,11 @@
 namespace
 {
     constexpr int32_t PanelPadding = 10;
-    constexpr int32_t ReceiverLines = 2;
 
-    // As many names as fit in two lines, then "+N" for everybody else.
     std::string receiversText(const std::vector<std::string> &names, uint16_t count)
     {
-        const lv_font_t *font = &attractap_font_montserrat_latin1_18;
-        const int32_t width = ScreenChrome::ContentWidth - 2 * PanelPadding - 2;
-        for (size_t shown = names.size(); shown > 0; --shown)
-        {
-            const std::string text = receiverNames(names, count, shown);
-            lv_point_t size;
-            lv_text_get_size(&size, text.c_str(), font, 0, 0, width, LV_TEXT_FLAG_NONE);
-            if (size.y <= ReceiverLines * lv_font_get_line_height(font) || shown == 1) return text;
-        }
-        return std::string();
+        return fittingReceiverNames(names, count, &attractap_font_montserrat_latin1_18, ScreenChrome::ContentWidth - 2 * PanelPadding - 2,
+                                    [](const std::string &text) { return text; });
     }
 }
 
