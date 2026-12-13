@@ -1,17 +1,22 @@
-import { createHash } from 'crypto';
 import { existsSync } from 'fs';
-import { readFile } from 'fs/promises';
 import { join } from 'path';
-import { Injectable, Logger } from '@nestjs/common';
+import { BeforeApplicationShutdown, Injectable, Logger } from '@nestjs/common';
 import sharp from 'sharp';
 import { limitConcurrency } from '../../resources/forms/images/form-image-processor';
 import type { FocusBox } from './crop';
 import { FOCUS_MODEL_SIZE, focusBoxFromMap, modelInput } from './focus-box';
+import { FocusWorker, type FocusWorkerData } from './focus-worker';
 
 /** SHA-256 of the vendored model, see apps/api/src/assets/models/u2netp/README.md. */
 export const U2NETP_SHA256 = '309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8';
-/** One look at a picture may take this long; the reader then gets the centre crop. */
+/** One look at a loaded model may take this long; the reader then gets the centre crop. */
 export const FOCUS_TIMEOUT_MS = 5000;
+/** Loading the runtime and the model may take this long, once per load. */
+export const FOCUS_LOAD_TIMEOUT_MS = 30_000;
+/** The model is unloaded after this long without a picture, which frees its memory; it loads again when needed. */
+export const FOCUS_IDLE_UNLOAD_MS = 2 * 60_000;
+/** On shutdown, a picture the model is looking at gets this long to finish. */
+const SHUTDOWN_WAIT_MS = 10_000;
 const MAX_INPUT_PIXELS = 50_000_000;
 /** The same warning is logged once in this time. */
 const WARNING_INTERVAL_MS = 10 * 60_000;
@@ -22,70 +27,143 @@ const MODEL_DIRECTORY =
     existsSync,
   ) ?? join(__dirname, 'assets', 'models', 'u2netp');
 
-type Ort = typeof import('onnxruntime-node');
-interface Session {
-  ort: Ort;
-  session: import('onnxruntime-node').InferenceSession;
-}
+/** Where the model's thread finds what it loads. The runtime resolves from here like the server's own packages. */
+export const FOCUS_RUNTIME: FocusWorkerData = {
+  modelPath: join(MODEL_DIRECTORY, 'u2netp.onnx'),
+  sha256: U2NETP_SHA256,
+  runtime: 'onnxruntime-node',
+  resolveFrom: join(__dirname, 'main.js'),
+  // Without the memory arena the loaded model takes about 140 MB instead of 600 MB.
+  sessionOptions: { intraOpNumThreads: 2, enableCpuMemArena: false, graphOptimizationLevel: 'all' },
+};
+
+type Answer = (box: FocusBox | null | undefined) => void;
 
 /**
  * Finds the main object of a picture with U²-Netp (a saliency model, 4.6 MB, CPU only), so the reader's crops keep
- * it in view. The model and the runtime load on first use and stay loaded; one picture is looked at at a time. Where
- * the runtime cannot load, the model fails or takes too long, the answer is `undefined` and the caller crops from the
- * centre: the model never fails what depends on it.
+ * it in view. The model runs on a thread of its own, loaded on first use and unloaded when idle; one picture is looked
+ * at at a time. Where the runtime cannot load, the model fails or takes too long, the answer is `undefined` and the
+ * caller crops from the centre: the model never fails what depends on it.
  */
 @Injectable()
-export class FocusDetector {
+export class FocusDetector implements BeforeApplicationShutdown {
   private readonly logger = new Logger(FocusDetector.name);
   private readonly slot = limitConcurrency(1);
-  private loaded?: Promise<Session>;
   private readonly warned = new Map<string, number>();
+  /** Callers waiting for the slot. */
+  private readonly waiting = new Set<Answer>();
+  // Fields, not constants, so the specs can point them elsewhere.
+  private runtime: FocusWorkerData = FOCUS_RUNTIME;
+  private timeoutMs = FOCUS_TIMEOUT_MS;
+  private loadTimeoutMs = FOCUS_LOAD_TIMEOUT_MS;
+  private idleUnloadMs = FOCUS_IDLE_UNLOAD_MS;
+  private worker?: FocusWorker;
+  /** Why the model cannot load; it stays so until the server restarts. */
+  private unavailable?: string;
+  /** A look took longer than the timeout and still holds the model. */
+  private overdue = false;
+  private idleTimer?: NodeJS.Timeout;
+  private closed = false;
 
   /** The box of the main object; null when nothing stands out; undefined when the model could not tell. */
-  async detect(file: Buffer): Promise<FocusBox | null | undefined> {
+  detect(file: Buffer): Promise<FocusBox | null | undefined> {
+    if (this.closed || this.unavailable !== undefined) return Promise.resolve(undefined);
+    if (this.overdue) {
+      this.warn(`still looking at a picture that took longer than ${this.timeoutMs} ms`);
+      return Promise.resolve(undefined);
+    }
+    return new Promise((resolve) => {
+      let answered = false;
+      const answer: Answer = (box) => {
+        if (answered) return;
+        answered = true;
+        this.waiting.delete(answer);
+        resolve(box);
+      };
+      this.waiting.add(answer);
+      void this.slot(async () => {
+        this.waiting.delete(answer);
+        // Given up while waiting: a look before it took too long.
+        if (!answered) await this.look(file, answer);
+      });
+    });
+  }
+
+  /** Waits (a while) for a picture the model is looking at, then stops its thread. */
+  async beforeApplicationShutdown(): Promise<void> {
+    this.closed = true;
+    clearTimeout(this.idleTimer);
+    const worker = this.worker;
+    if (!worker) return;
+    if (worker.busy) {
+      let timer: NodeJS.Timeout | undefined;
+      await Promise.race([
+        worker.whenIdle(),
+        new Promise<void>((resolve) => {
+          timer = setTimeout(resolve, SHUTDOWN_WAIT_MS);
+        }),
+      ]);
+      clearTimeout(timer);
+    }
+    // Stopping the thread inside the runtime would abort the process; it ends with it instead.
+    if (worker.busy) return this.logger.warn('The model is still looking at a picture; it stops with the server');
+    this.worker = undefined;
+    await worker.terminate();
+  }
+
+  /** Holds the slot until the model has answered, also when the caller got its answer at the timeout. */
+  private async look(file: Buffer, answer: Answer): Promise<void> {
+    clearTimeout(this.idleTimer);
     try {
-      return await this.slot(() => this.withTimeout(this.run(file)));
+      const input = await pictureInput(file);
+      const worker = await this.loadedWorker();
+      const timer = setTimeout(() => {
+        this.overdue = true;
+        this.warn(`took longer than ${this.timeoutMs} ms`);
+        answer(undefined);
+        for (const other of [...this.waiting]) other(undefined);
+      }, this.timeoutMs);
+      try {
+        answer(focusBoxFromMap(await worker.run(input, FOCUS_MODEL_SIZE)));
+      } finally {
+        clearTimeout(timer);
+      }
     } catch (error) {
       this.warn((error as Error).message);
-      return undefined;
+      answer(undefined);
+    } finally {
+      this.overdue = false;
+      this.unloadWhenIdle();
     }
   }
 
-  private withTimeout<T>(work: Promise<T>): Promise<T> {
-    let timer: NodeJS.Timeout;
-    const timeout = new Promise<never>((_, reject) => {
-      timer = setTimeout(() => reject(new Error(`took longer than ${FOCUS_TIMEOUT_MS} ms`)), FOCUS_TIMEOUT_MS);
-    });
-    // The work cannot be cancelled; its late result is dropped.
-    work.catch(() => undefined);
-    return Promise.race([work, timeout]).finally(() => clearTimeout(timer));
-  }
-
-  private async run(file: Buffer): Promise<FocusBox | null> {
-    const { ort, session } = await this.load();
-    const { data } = await sharp(file, { failOn: 'error', limitInputPixels: MAX_INPUT_PIXELS })
-      .rotate()
-      .flatten({ background: '#ffffff' })
-      .toColourspace('srgb')
-      .resize(FOCUS_MODEL_SIZE, FOCUS_MODEL_SIZE, { fit: 'fill' })
-      .raw()
-      .toBuffer({ resolveWithObject: true });
-    const input = new ort.Tensor('float32', modelInput(data), [1, 3, FOCUS_MODEL_SIZE, FOCUS_MODEL_SIZE]);
-    const output = await session.run({ [session.inputNames[0]]: input });
-    return focusBoxFromMap(output[session.outputNames[0]].data as Float32Array);
-  }
-
   /** A runtime or model that failed to load stays failed until the server restarts. */
-  private load(): Promise<Session> {
-    this.loaded ??= (async () => {
-      const bytes = await readFile(join(MODEL_DIRECTORY, 'u2netp.onnx'));
-      if (createHash('sha256').update(bytes).digest('hex') !== U2NETP_SHA256) throw new Error('model file changed');
-      // Loaded here and not at the top: a platform without the native library must not stop the server.
-      const ort = require('onnxruntime-node') as Ort;
-      const session = await ort.InferenceSession.create(bytes, { intraOpNumThreads: 2, graphOptimizationLevel: 'all' });
-      return { ort, session };
-    })();
-    return this.loaded;
+  private async loadedWorker(): Promise<FocusWorker> {
+    if (this.unavailable !== undefined) throw new Error(this.unavailable);
+    if (this.worker?.gone) this.worker = undefined;
+    const worker = (this.worker ??= new FocusWorker(this.runtime, this.loadTimeoutMs));
+    try {
+      await worker.ready;
+      return worker;
+    } catch (error) {
+      this.unavailable = (error as Error).message;
+      this.worker = undefined;
+      // Stopped once the runtime is done with it: a thread still loading must not be stopped.
+      void worker.whenIdle().then(() => (worker.gone ? undefined : worker.terminate()));
+      throw error;
+    }
+  }
+
+  private unloadWhenIdle(): void {
+    clearTimeout(this.idleTimer);
+    if (!this.worker || this.closed) return;
+    this.idleTimer = setTimeout(() => {
+      const worker = this.worker;
+      if (!worker || worker.busy) return;
+      this.worker = undefined;
+      void worker.terminate();
+    }, this.idleUnloadMs);
+    this.idleTimer.unref();
   }
 
   private warn(reason: string): void {
@@ -94,4 +172,16 @@ export class FocusDetector {
     this.warned.set(reason, now);
     this.logger.warn(`Cannot find the main object of a resource picture, cropping from the centre: ${reason}`);
   }
+}
+
+/** The upright picture as the model sees it. */
+async function pictureInput(file: Buffer): Promise<Float32Array> {
+  const { data } = await sharp(file, { failOn: 'error', limitInputPixels: MAX_INPUT_PIXELS })
+    .rotate()
+    .flatten({ background: '#ffffff' })
+    .toColourspace('srgb')
+    .resize(FOCUS_MODEL_SIZE, FOCUS_MODEL_SIZE, { fit: 'fill' })
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  return modelInput(data);
 }
