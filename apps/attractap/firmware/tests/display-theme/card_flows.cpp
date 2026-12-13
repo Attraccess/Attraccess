@@ -270,7 +270,7 @@ void testMassIntroductionStartedHere(Renderer &renderer)
 
     MassIntroductionScreen::Summary summary;
     summary.title = FirmwareI18n::Message::MassIntroductionEnded;
-    summary.line = FirmwareI18n::Text::format(FirmwareI18n::Message::MassSummaryPeople, {FirmwareI18n::Text::literal("CNC"), FirmwareI18n::Text::literal("12")});
+    summary.targetName = view.targetName;
     for (int i = 0; i < 8; ++i) summary.names.push_back({view.participantName, i % 2 == 0});
     summary.count = 12;
     scan.showSummary(summary);
