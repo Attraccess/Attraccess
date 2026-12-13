@@ -34,6 +34,11 @@ Das **Bild** einer Ressource zeigt auch ein [Attractap Touch Leser](attractap/us
 - Nehmen Sie ein Foto im Querformat oder quadratisch mit mindestens 480 x 480 Pixeln. JPEG, PNG und WebP funktionieren, bis 50 Megapixel.
 - Wenn Sie das Bild ersetzen oder entfernen, zeigen die Leser das neue nach kurzer Zeit.
 
+![Zwei Testbilder, eines pro Zeile: das Foto mit dem Rahmen, den das Modell gefunden hat, in Grün, dann ein Quadrat aus der Mitte und eines um den Rahmen herum, rechts ein breiter Kopf aus der Mitte über einem um den Rahmen herum. Die Zuschnitte um den Rahmen behalten die Maschine im Bild; die hohe Maschine der oberen Zeile ist im breiten Kopf trotzdem oben und unten abgeschnitten.](../../_media/attractap/resource-pictures-crop-example.png)
+
+> [!NOTE]
+> Der Kopf der Details am Leser ist breit (480 x 190 Pixel). Eine hohe Maschine passt nicht hinein: Der Kopf zeigt die Mitte der Maschine, oben und unten abgeschnitten. Eine Einstellung für den Zuschnitt gibt es nicht. Wenn Sie einen anderen möchten, laden Sie ein anderes Bild hoch, zum Beispiel eines aus größerem Abstand oder mit der Maschine bildfüllend im Querformat.
+
 ### Maximale parallele Sitzungen
 
 Standardmäßig kann eine Maschine jeweils von einer Person genutzt werden. Wenn mehrere Personen eine Maschine sicher gleichzeitig verwenden können (zum Beispiel eine Werkbank oder eine gemeinsame Werkzeugstation), erhöhen Sie **Maximale parallele Sitzungen** in den Ressourceneinstellungen unter **Ressourcentyp und Verhalten** (bei ausgewähltem Typ **Maschine**), neben **Übernahme erlauben**.

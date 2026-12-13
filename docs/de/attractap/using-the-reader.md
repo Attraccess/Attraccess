@@ -36,12 +36,16 @@ Hat eine Ressource in Attraccess ein [Bild](resources/creating-resources.md#bild
 
 - In der **Liste** als Quadrat links in jeder Zeile. Eine Ressource ohne Bild zeigt stattdessen ihre Initialen auf der Statusfarbe. Eine Ressource in Wartung ist ausgegraut.
 - Hinter der **Kartenaufforderung** einer Ressource, unter der Uhr.
-- Als **Kopf** der Details, mit dem Namen und einem Status-Chip (**Verfügbar**, **In Verwendung**, **In Wartung** oder **Außer Betrieb**).
+- Als **Kopf** der Details, mit dem Namen und einem Status-Chip (**Verfügbar**, **Belegt**, **In Wartung** oder **Außer Betrieb**).
 - In einem runden Rahmen mit grünem Haken im Ergebnis **Nutzung gestartet**.
 
 ![Die Ressourcenliste mit einem Bild links in jeder Zeile](../../_media/attractap/resource-pictures-list.png)
 
 ![Die Details einer Ressource mit ihrem Bild als Kopf](../../_media/attractap/resource-pictures-details.png)
+
+![Die Kartenaufforderung einer Ressource mit ihrem abgedunkelten Bild hinter der Uhr und RFID-Karte auflegen](../../_media/attractap/resource-pictures-lock.png)
+
+![Das Ergebnis Nutzung gestartet mit dem Bild der Ressource in einem runden Rahmen und einem grünen Haken](../../_media/attractap/resource-pictures-usage-started.png)
 
 Die Bilder kommen einen Moment nach der Liste, eines nach dem anderen. Nach dem Verbinden des Lesers oder nach dem Öffnen einer Ressource kann ein Bild deshalb einige Sekunden fehlen. Bis es da ist, und bei jedem Bild, das der Leser nicht laden kann, sieht der Bildschirm so aus wie ohne Bilder. Ändert oder entfernt ein Administrator ein Bild, folgt der Leser von selbst.
 
