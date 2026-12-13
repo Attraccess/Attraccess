@@ -214,12 +214,14 @@ void ReaderWorkflow::testBillingBesidePictures()
     const auto insideButton = [&](const char *price) {
         auto *line = requireLabel(lv_screen_active(), price);
         const lv_area_t text = areaOf(line), button = areaOf(lv_obj_get_parent(line));
-        return text.x1 >= button.x1 && text.x2 <= button.x2;
+        return text.x1 >= button.x1 && text.x2 <= button.x2 && text.y1 > button.y1 && text.y2 < button.y2;
     };
-    assert(insideButton("1,00 EUR + weitere"));
+    assert(insideButton("1,00 EUR\n+ 0,25 EUR/Min."));
     display.capture(output, "pic-13-list-prices");
-    // Too long with the factor: the list names no amount without it, but points to the details.
+    // A price with a factor never stands there without it.
     prices[0] = R"({"use":"1,00 EUR","min":"0,25 EUR","factor":50})"; list();
+    assert(insideButton("1,00 EUR\n+ 0,25 EUR/Min. · 50 %"));
+    prices[0] = R"({"items":true,"factor":50})"; list();
     assert(insideButton("Preis: siehe Details"));
     prices[0] = R"({"min":"0,25 EUR","factor":50})"; list();
     assert(insideButton("0,25 EUR/Min. · 50 %"));

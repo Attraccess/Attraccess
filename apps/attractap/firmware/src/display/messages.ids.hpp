@@ -348,7 +348,7 @@ enum class Message {
     MassIntroductionEnded, MassIntroductionTimeUp, MassSummaryPeople, MassSummaryOnePerson, MassSummaryIntroduced, MassSummaryOneIntroduced, WasAlreadyIntroduced,
     AndMorePeople, NobodyWasIntroduced, MassIntroductionRevoked,
     MyBalance, CurrentBalance, TopUpBalance, BalanceIsNegative, RunningSessionsNotDeducted, NoTopUpAtThisReader,
-    Price, PricePerMinuteShort, PricePerOperatingMinuteShort, PriceJoin, PriceAndMore, PriceByMeter,
+    Price, PricePerMinuteShort, PricePerOperatingMinuteShort, PricePlus, PricePlusMore, PriceByMeter,
     PriceByExtraItems, PriceSeeDetails, PriceWithFactor, Prices, PricePerUse, PricePerMinute, PricePerOperatingMinute,
     PricePerMeterUnit, ExtraItem, MoreRows, FactorOnPrices, StartedMinutesCountInFull, KnownDuringUseOnly, CostSoFar,
     CostAbout, CostMinutes, CostRate, CostMeterShare, CostFactor, CostEstimated, CostIsAnEstimate, CostNotIncluded,

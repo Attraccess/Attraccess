@@ -133,7 +133,7 @@ Tap **€** at the top. **Mein Guthaben** (My balance) shows your current balanc
 
 ### Prices before you start
 
-In the list, the price is below **Start**, **Übernehmen** (Take over) and **Aufsicht** (Supervision), for example `0,25 EUR/Min.` If not everything fits, it ends with **+ weitere** (+ more), as in `1,00 EUR + weitere`, or the list points to the details with **Preis: siehe Details** (Price: see details). If a machine costs only by consumption, it says **Preis nach Zähler** (Metered price). Machines without a price are free.
+In the list, the price is below **Start**, **Übernehmen** (Take over) and **Aufsicht** (Supervision), for example `1,00 EUR + 0,25 EUR/Min.` If not everything fits, it ends with **+ weitere** (+ more) or the list points to the details with **Preis: siehe Details** (Price: see details). If a machine costs only by consumption, it says **Preis nach Zähler** (Metered price). Machines without a price are free.
 
 In the details, tap the **Preis** (Price) line to see every price: per use, per minute, per operating minute, per meter unit, and extra items. Started minutes count in full. If a billing factor makes you pay a different share, it follows the price (`· 50 %`) and is named on the page; the prices themselves are the full prices.
 

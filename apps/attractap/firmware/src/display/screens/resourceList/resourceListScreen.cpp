@@ -256,17 +256,19 @@ void ResourceListScreen::addResourceListItem(const API::ResourceBrief &resource,
     }
 }
 
-// What a start costs, as a second line under the button's caption.
+// What a start costs, under the button's caption: one line, or two beside the picture of the resource.
 void ResourceListScreen::showPrice(lv_obj_t *button, lv_obj_t *caption, const API::ResourceBrief &resource) {
     constexpr int32_t PriceInset = 4;
     if (!resource.price.known) return;
     lv_obj_set_style_pad_hor(button, PriceInset, 0);
     const lv_font_t *font = &attractap_font_montserrat_latin1_14;
     lv_obj_update_layout(button);
-    auto *price = text(button, BillingText::shortPrice(resource.price, font, lv_obj_get_content_width(button)), font, DisplayTheme::onPrimary());
+    auto *price = text(button, BillingText::shortPrice(resource.price, font, lv_obj_get_content_width(button), true), font, DisplayTheme::onPrimary());
     lv_obj_set_style_text_align(price, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_align(caption, LV_ALIGN_CENTER, 0, -10);
-    lv_obj_align(price, LV_ALIGN_CENTER, 0, 14);
+    lv_obj_update_layout(price);
+    const bool twoLines = lv_obj_get_height(price) >= 2 * lv_font_get_line_height(font);
+    lv_obj_align(caption, LV_ALIGN_CENTER, 0, twoLines ? -18 : -10);
+    lv_obj_align(price, LV_ALIGN_CENTER, 0, twoLines ? 12 : 14);
 }
 
 void ResourceListScreen::onClicked(lv_event_t *event) {

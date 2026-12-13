@@ -73,7 +73,7 @@ void ReaderWorkflow::testBillingBesideOtherOffers()
     // Who may use the machine: price above the start, documentation and report below.
     login(false);
     pushMachine(*this, {});
-    assert(shown("1,00 EUR + weitere") && shown("€"));
+    assert(shown("1,00 EUR\n+ 0,25 EUR/Min.") && shown("€"));
     click("CNC Fräse");
     assert(onDetails() && shown("Preis") && shown("Anleitung") && shown("Problem melden") && !shown("Verwalten"));
     assert(top("Preis") < top("Ressource verwenden") && top("Ressource verwenden") < top("Anleitung"));
@@ -137,7 +137,7 @@ void ReaderWorkflow::testBillingBesideOtherOffers()
     assert(shown("Einweisung anfragen") && shown("Anleitung") && shown("€") && !shown("Preis"));
     display.capture(output, "billing-beside-not-introduced");
     click("Abmelden");
-    assert(!shown("€") && !shown(PRICE) && !shown("1,00 EUR + weitere"));
+    assert(!shown("€") && !shown(PRICE) && !shown("1,00 EUR\n+ 0,25 EUR/Min."));
     list(false);
     std::cout << "PASS billing beside maintenance, documentation and introductions" << std::endl;
 }

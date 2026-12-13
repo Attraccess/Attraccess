@@ -15,7 +15,8 @@ namespace BillingText
 
     // The short price of a resource with as many parts as fit into `width` px of `font`, e.g.
     // "1,00 EUR + 0,25 EUR/Min. + weitere · 50 %". Parts that are left out are always announced; a price is never cut.
-    FirmwareI18n::Text shortPrice(const ApiBillingTypes::ResourcePrice &price, const lv_font_t *font, int32_t width);
+    // `twoLines`: the parts may go on in a second line.
+    FirmwareI18n::Text shortPrice(const ApiBillingTypes::ResourcePrice &price, const lv_font_t *font, int32_t width, bool twoLines = false);
 
     // What the line "Cost so far" says. `fresh`: the answer is recent enough; an old amount is never shown.
     FirmwareI18n::Text costSummary(const ApiBillingTypes::SessionCost &cost, bool fresh);

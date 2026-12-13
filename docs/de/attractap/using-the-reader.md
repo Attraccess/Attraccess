@@ -133,7 +133,7 @@ Tippen Sie oben auf **€**. **Mein Guthaben** zeigt Ihr aktuelles Guthaben; ein
 
 ### Preise vor dem Start
 
-In der Liste steht der Preis unter **Start**, **Übernehmen** und **Aufsicht**, zum Beispiel `0,25 EUR/Min.` Passt nicht alles hinein, endet er mit **+ weitere** (`1,00 EUR + weitere`), oder die Liste verweist mit **Preis: siehe Details** auf die Details. Kostet eine Maschine nur nach Verbrauch, steht dort **Preis nach Zähler**. Maschinen ohne Preis kosten nichts.
+In der Liste steht der Preis unter **Start**, **Übernehmen** und **Aufsicht**, zum Beispiel `1,00 EUR + 0,25 EUR/Min.` Passt nicht alles hinein, endet er mit **+ weitere** oder die Liste verweist mit **Preis: siehe Details** auf die Details. Kostet eine Maschine nur nach Verbrauch, steht dort **Preis nach Zähler**. Maschinen ohne Preis kosten nichts.
 
 Tippen Sie in den Details auf die Zeile **Preis**, um alle Preise zu sehen: pro Nutzung, pro Minute, pro Betriebsminute, pro Zählereinheit und Zusatzposten. Angefangene Minuten zählen voll. Zahlen Sie wegen eines Zahlungsfaktors (in der Verwaltung: Abrechnungsfaktor) einen anderen Anteil, steht er hinter dem Preis (`· 50 %`) und auf der Seite; die Preise selbst sind die vollen Preise.
 

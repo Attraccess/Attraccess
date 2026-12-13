@@ -8,7 +8,7 @@ namespace
 constexpr char BALANCE[] = R"("balance":"24,50 EUR","negative":false,"currency":"EUR","topUpAvailable":true,"runningSession":true)";
 constexpr char NO_TERMINAL[] = R"("balance":"0,40 EUR","negative":false,"currency":"EUR","topUpAvailable":false,"runningSession":false)";
 constexpr char PRICE[] = "1,00 EUR + 0,25 EUR/Min.";
-constexpr char LIST_PRICE[] = "1,00 EUR + weitere"; // what fits beside the picture of a row
+constexpr char LIST_PRICE[] = "1,00 EUR\n+ 0,25 EUR/Min."; // what fits beside the picture of a row
 constexpr char ELSEWHERE[] = "Läuft noch: Tischkreissäge · 1 h 48 min";
 }
 

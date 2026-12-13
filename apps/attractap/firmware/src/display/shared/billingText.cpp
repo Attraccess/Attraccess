@@ -98,26 +98,39 @@ namespace BillingText
         return Text::literal(value) /* i18n-data: Server-formatted amount, number, or meter and item name; preserve exact contents. */;
     }
 
-    Text shortPrice(const Api::ResourcePrice &price, const lv_font_t *font, int32_t width)
+    Text shortPrice(const Api::ResourcePrice &price, const lv_font_t *font, int32_t width, bool twoLines)
     {
         if (!price.known) return Text();
-        const std::vector<Text> parts = priceParts(price);
-        const bool extras = price.hasMeters || price.hasItems;
+        std::vector<Text> parts = priceParts(price);
+        bool extras = price.hasMeters || price.hasItems;
         if (parts.empty())
         {
-            const Text only = price.hasMeters ? Message::PriceByMeter : Message::PriceByExtraItems;
-            const Text both = price.hasMeters && price.hasItems ? Text::format(Message::PriceAndMore, {only}) : only;
-            for (const Text &candidate : {withFactor(both, price.factorPercent), withFactor(only, price.factorPercent)})
-                if (fits(candidate, font, width)) return candidate;
-            return Message::PriceSeeDetails;
+            parts.push_back(price.hasMeters ? Message::PriceByMeter : Message::PriceByExtraItems);
+            extras = price.hasMeters && price.hasItems;
         }
         for (size_t shown = parts.size(); shown > 0; --shown)
         {
-            Text text = parts[0];
-            for (size_t i = 1; i < shown; ++i) text = Text::format(Message::PriceJoin, {text, parts[i]});
-            if (shown < parts.size() || extras) text = Text::format(Message::PriceAndMore, {text});
-            text = withFactor(text, price.factorPercent);
-            if (fits(text, font, width)) return text;
+            std::vector<Text> pieces = {parts[0]};
+            for (size_t i = 1; i < shown; ++i) pieces.push_back(Text::format(Message::PricePlus, {parts[i]}));
+            if (shown < parts.size() || extras) pieces.push_back(Message::PricePlusMore);
+            const auto line = [&](size_t from, size_t to) {
+                Text joined = pieces[from];
+                for (size_t i = from + 1; i < to; ++i) joined = Text::format(Message::Sentences, {joined, pieces[i]});
+                return to == pieces.size() ? withFactor(joined, price.factorPercent) : joined;
+            };
+            const Text whole = line(0, pieces.size());
+            if (fits(whole, font, width)) return whole;
+            // The break is always before a "+", never inside an amount.
+            for (size_t at = pieces.size() - 1; twoLines && at > 0; --at)
+                if (fits(line(0, at), font, width) && fits(line(at, pieces.size()), font, width))
+                    return Text::format(Message::Lines, {line(0, at), line(at, pieces.size())});
+        }
+        // The long unit of the operating time goes below its amount: "0,50 EUR" and "/Betriebsmin.".
+        if (twoLines && parts.size() == 1 && !extras && !price.perOperatingMinute.empty())
+        {
+            const Text amountLine = BillingText::amount(price.perOperatingMinute);
+            const Text unitLine = withFactor(Text::format(Message::PricePerOperatingMinuteShort, {BillingText::amount("")}), price.factorPercent);
+            if (fits(amountLine, font, width) && fits(unitLine, font, width)) return Text::format(Message::Lines, {amountLine, unitLine});
         }
         // Not even the first amount fits: no cut amount, but a pointer to the page that has room for it and the factor.
         return Message::PriceSeeDetails;

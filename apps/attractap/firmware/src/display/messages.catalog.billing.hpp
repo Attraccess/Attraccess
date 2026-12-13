@@ -17,8 +17,8 @@ inline constexpr Entry billingCatalog[] = {
     {Message::Price, "Preis", "Price"},
     {Message::PricePerMinuteShort, "{0}/Min.", "{0}/min"},
     {Message::PricePerOperatingMinuteShort, "{0}/Betriebsmin.", "{0}/oper. min"},
-    {Message::PriceJoin, "{0} + {1}", "{0} + {1}"},
-    {Message::PriceAndMore, "{0} + weitere", "{0} + more"},
+    {Message::PricePlus, "+ {0}", "+ {0}"},
+    {Message::PricePlusMore, "+ weitere", "+ more"},
     {Message::PriceByMeter, "Preis nach Zähler", "Metered price"},
     {Message::PriceByExtraItems, "Preis nach Zusatzposten", "Price by extra items"},
     // Where not even the first amount fits.
