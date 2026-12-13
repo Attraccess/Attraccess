@@ -22,6 +22,7 @@ const state = vi.hoisted(() => ({
   create: vi.fn(),
   refetch: vi.fn(),
   unavailable: '' as '' | 'loading' | 'failed' | 'retrying',
+  historyOnly: false,
   queries: [] as Record<string, unknown>[],
   modules: ['maintenance'],
   moduleQueried: vi.fn(),
@@ -46,10 +47,10 @@ vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
     state.queries.push(options.query);
     // The hub reads unfinished and finished maintenances separately.
     const finished = options.query.includePast === true;
-    if (state.unavailable)
+    if (state.unavailable && (finished || !state.historyOnly))
       return {
         data: undefined,
-        isLoading: state.unavailable !== 'failed',
+        isFetching: state.unavailable !== 'failed',
         errorUpdateCount: state.unavailable === 'loading' ? 0 : 1,
         refetch: state.refetch,
       };
@@ -120,6 +121,7 @@ beforeEach(() => {
     loading: false,
     error: false,
     unavailable: '',
+    historyOnly: false,
     allowed: true,
     maintenances: [],
     live: [],
@@ -216,9 +218,21 @@ it('does not claim that nothing is active while the maintenances load or could n
   state.unavailable = 'failed';
   show();
   expect(screen.queryByText('Live maintenance')).toBeNull();
-  expect(screen.getByText('errors.loadFailed')).toBeTruthy();
+  expect(screen.getByRole('alert').textContent).toContain('errors.loadFailed');
   fireEvent.click(screen.getByRole('button', { name: 'errors.retry' }));
   expect(state.refetch).toHaveBeenCalled();
+});
+it('keeps a running maintenance on the page when only the history could not be loaded', () => {
+  state.unavailable = 'failed';
+  state.historyOnly = true;
+  state.maintenances = [{ id: 1, startTime: '2026-09-01T11:00:00Z' }];
+  show();
+  expect(screen.getByText('errors.loadFailed')).toBeTruthy();
+  expect(state.live.map((m) => m.id)).toEqual([1]);
+  expect(screen.getByText('Edit schedule')).toBeTruthy();
+  // Only what is missing is loaded again.
+  fireEvent.click(screen.getByRole('button', { name: 'errors.retry' }));
+  expect(state.refetch).toHaveBeenCalledOnce();
 });
 it('keeps the error while a failed load is polled again', () => {
   state.unavailable = 'retrying';

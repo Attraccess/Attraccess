@@ -42,6 +42,7 @@ export function RequestsSection(props: Props) {
   const { mutate: resolveRequest, isPending } = useResolveMaintenanceRequest(undefined, {
     onSuccess: refresh,
     onError: (error) => {
+      if (toast.licenseRefusal(error)) return;
       // Somebody else converted or dismissed (400) or deleted (404) it since the list was loaded.
       if (error instanceof ApiError && (error.status === 400 || error.status === 404)) {
         refresh();

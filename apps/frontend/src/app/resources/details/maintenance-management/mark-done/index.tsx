@@ -1,7 +1,6 @@
 // Asks before an active maintenance is marked as done
 // FEATURE: maintenance-management
-import { AlertStatusIcon, StatusDialog, useTranslations } from '@attraccess/plugins-frontend-ui';
-import { Alert, AlertContent, AlertDescription, useOverlayState } from '@heroui/react';
+import { ConfirmableButton, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { ApiError, useFinishMaintenance, useFindMaintenancesKey } from '@attraccess/react-query-client';
 import { useQueryClient } from '@tanstack/react-query';
 import { ReactNode } from 'react';
@@ -19,62 +18,50 @@ interface Props {
 const isGone = (error: unknown) => error instanceof ApiError && (error.status === 400 || error.status === 404);
 
 export function MarkDoneModal({ resourceId, maintenanceId, children }: Readonly<Props>) {
-  const { isOpen, open, close } = useOverlayState();
   const queryClient = useQueryClient();
   const { t } = useTranslations({ de, en });
   const toast = useToastMessage();
+  const { mutateAsync: finish } = useFinishMaintenance();
 
-  const finished = () => {
+  const refresh = () => {
     queryClient.invalidateQueries({ queryKey: [useFindMaintenancesKey] });
-    close();
   };
 
-  const { mutate, isPending, error, reset } = useFinishMaintenance(undefined, {
-    onSuccess: finished,
-    onError: (failure) => {
-      if (!isGone(failure)) return;
-      // The refreshed page has no place for this dialog any more, so a toast says why it closed.
-      finished();
+  const onConfirm = async () => {
+    try {
+      await finish({ path: { resourceId, maintenanceId } });
+    } catch (error) {
+      if (toast.licenseRefusal(error)) throw error;
+      if (!isGone(error)) {
+        toast.error({
+          title: t('actions.markDone.error.title'),
+          description: t(
+            error instanceof ApiError ? 'actions.markDone.error.failed' : 'actions.markDone.error.offline',
+          ),
+        });
+        throw error;
+      }
+      // Nothing is left to confirm: the dialog closes, and the toast says why.
       toast.info({
         title: t('actions.markDone.alreadyFinished.title'),
         description: t('actions.markDone.alreadyFinished.description'),
       });
-    },
-  });
-
-  const onOpen = () => {
-    reset();
-    open();
+    }
+    refresh();
   };
 
   return (
-    <>
-      {children(onOpen)}
-      <StatusDialog
-        isOpen={isOpen}
-        onClose={close}
-        status="info"
-        title={t('actions.markDone.modal.title')}
-        closeLabel={t('actions.markDone.modal.cancel')}
-        action={{
-          label: t('actions.markDone.modal.confirm'),
-          onPress: () => mutate({ path: { resourceId, maintenanceId } }),
-          isPending,
-        }}
-        data-cy="mark-maintenance-done-dialog"
-      >
-        <p>{t('actions.markDone.modal.message')}</p>
-        {error && !isGone(error) ? (
-          <Alert status="danger" className="mt-4">
-            <AlertStatusIcon status="danger" />
-            <AlertContent>
-              <AlertDescription>
-                {t(error instanceof ApiError ? 'actions.markDone.error.failed' : 'actions.markDone.error.offline')}
-              </AlertDescription>
-            </AlertContent>
-          </Alert>
-        ) : null}
-      </StatusDialog>
-    </>
+    <ConfirmableButton
+      label={t('actions.markDone.modal.confirm')}
+      status="info"
+      onConfirm={onConfirm}
+      confirm={{
+        title: t('actions.markDone.modal.title'),
+        message: t('actions.markDone.modal.message'),
+        cancelLabel: t('actions.markDone.modal.cancel'),
+        'data-cy': 'mark-maintenance-done-dialog',
+      }}
+      renderActivator={(open) => children(open)}
+    />
   );
 }
