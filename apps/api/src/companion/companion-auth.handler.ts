@@ -1,4 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
+import type { CompanionDeviceRecord } from '@attraccess/application-models';
 import * as semver from 'semver';
 import { CompanionService } from './companion.service';
 import { CompanionGatewayService } from './companion-gateway.service';
@@ -60,15 +61,28 @@ export class CompanionAuthHandler {
 
     const resources = await this.gatewayService.getResourcesForDevice(device.id);
     this.gatewayService.deviceConnected(socket, device);
+    const locked = await this.lockedNow(socket, device);
     socket.sendEvent(CompanionEventType.COMPANION_AUTHENTICATED, {
       deviceId: device.id,
       name: device.name,
       resources,
-      locked: device.locked,
+      locked,
     });
 
     this.logger.log(`Companion device ${id} authenticated successfully`);
     await this.maybeSendUpdateAvailable(socket, platform, arch, appVersion);
+  }
+
+  /** A command that came before the PC counted as connected was only stored, after `device` was read. */
+  private async lockedNow(
+    socket: CompanionSocket,
+    device: Pick<CompanionDeviceRecord, 'id' | 'locked'>,
+  ): Promise<boolean> {
+    const locked = (await this.service.findById(device.id))?.locked ?? device.locked;
+    // A command sent while that was read is newer.
+    if (socket.toldLocked !== undefined) return socket.toldLocked;
+    if (locked !== device.locked) this.gatewayService.lockTakenOver(device.id, locked);
+    return locked;
   }
 
   private async maybeSendUpdateAvailable(

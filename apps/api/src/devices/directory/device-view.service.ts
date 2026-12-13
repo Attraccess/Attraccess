@@ -85,7 +85,9 @@ export class DeviceViewService implements OnModuleDestroy {
     if (held) clearTimeout(held.timer);
     const timer = setTimeout(() => this.end(key), VIEW_LEASE_MS);
     timer.unref?.();
-    this.leases.set(key, { release: held?.release ?? this.devices.watch(provider, deviceId, focus), timer });
+    // Every page says how the device is, whatever else it shows.
+    const release = held?.release ?? this.devices.watch(provider, deviceId, focus, { health: true });
+    this.leases.set(key, { release, timer });
     return !held;
   }
 

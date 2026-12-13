@@ -265,13 +265,20 @@ export interface DeviceObserver {
   interrupted(reason: string): void;
 }
 
+export interface DeviceFocusOptions {
+  /** Somebody looks at the health of the device, such as a flow that starts when it changes, or a page. */
+  health?: boolean;
+}
+
 export interface DeviceObservation {
   release(): void;
   /**
-   * For a provider that fetches values itself, such as by polling: the states somebody looks at. Called again whenever
-   * they change; until the first call nothing needs to be fetched. Others report everything anyway and leave it out.
+   * For a provider that fetches values itself, such as by polling: the states somebody looks at, and whether somebody
+   * looks at the health. Called again whenever that changes; until the first call nothing needs to be fetched. With
+   * `health` the provider has to find out whether the device answers, even when `states` is empty. Others report
+   * everything anyway and leave it out.
    */
-  focus?(states: readonly DeviceStateRef[] | 'all'): void;
+  focus?(states: readonly DeviceStateRef[] | 'all', options?: DeviceFocusOptions): void;
   /**
    * Events told since the device is heard that its source still holds, such as messages a broker kept, with the same
    * IDs. Asked when this instance begins to start flows later than it began to observe, so that none is lost.
@@ -357,7 +364,15 @@ export interface DeviceProviderRegistration {
   unregister(): void;
 }
 
-/** Offers this plugin's devices. One provider per plugin, named in saved flows by the plugin's name. */
+/**
+ * Offers this plugin's devices. One provider per plugin. Saved flows name it by a key that Attraccess derives from the
+ * plugin's name: `shelly` for `shelly` as well as for `@attraccess/plugin-shelly`; every other name is the key as it
+ * is. A plugin that is renamed loses the devices of saved flows.
+ */
 export interface PluginDevicesContext {
+  /**
+   * Throws when the key is taken: by a plugin that offers devices already, or by Attraccess itself, which offers
+   * devices as `custom` (self-defined HTTP and MQTT devices) and `companion`.
+   */
   register(provider: DeviceProvider): DeviceProviderRegistration;
 }

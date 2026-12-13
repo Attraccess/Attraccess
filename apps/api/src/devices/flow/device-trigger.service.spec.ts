@@ -112,8 +112,11 @@ describe('device trigger nodes', () => {
       expect(rig.startsOf(above)).toHaveLength(1);
     });
 
-    it('takes what is known as the baseline of a new or changed node, whatever its opt-in', async () => {
-      rig.addNode(CHANGED, power);
+    it.each([
+      ['another node of the provider', true],
+      ['no other node of the provider', false],
+    ])('takes what is known as the baseline of a new node, whatever its opt-in, with %s', async (_, hasOther) => {
+      if (hasOther) rig.addNode(CHANGED, power);
       await rig.start();
       fake.set('power', 150);
       await quiet();
@@ -126,11 +129,47 @@ describe('device trigger nodes', () => {
       expect(rig.startsOf(added)).toEqual([expect.objectContaining({ value: 110 })]);
     });
 
+    it('takes what is known as the baseline of a changed node that is the only one', async () => {
+      fake.set('power', 150);
+      const only = rig.addNode(CHANGED, { ...power, startWhen: 'above', limit: 200, checkCurrent: true });
+      await rig.start();
+      rig.nodes[0] = { ...rig.nodes[0], data: { ...power, startWhen: 'above', limit: 100, checkCurrent: true } };
+      await rig.save();
+      expect(rig.startsOf(only)).toEqual([]);
+    });
+
+    it('checks the current value with the opt-in once the provider is ready, also of a first node', async () => {
+      const late = new FakeDeviceProvider();
+      late.set('power', 150);
+      const registration = rig.registry.register('late', late);
+      await rig.start();
+      const config = { ...power, provider: 'late', startWhen: 'above', limit: 100, checkCurrent: true };
+      const waiting = rig.addNode(CHANGED, config);
+      await rig.save();
+      expect(rig.startsOf(waiting)).toEqual([]);
+      registration.setReady(true);
+      await quiet();
+      expect(rig.startsOf(waiting)).toEqual([expect.objectContaining({ value: 150, observation: 'current' })]);
+    });
+
     it('checks the current value at a start with the opt-in', async () => {
       fake.set('power', 150);
       const added = rig.addNode(CHANGED, { ...power, startWhen: 'above', limit: 100, checkCurrent: true });
       await rig.start();
       expect(rig.startsOf(added)).toEqual([expect.objectContaining({ value: 150, observation: 'current' })]);
+    });
+
+    it('outlives a value held by the minimum interval that cannot be judged', async () => {
+      const above = rig.addNode(CHANGED, { ...power, startWhen: 'above', limit: 100, minimumInterval: 0.1 });
+      await rig.start();
+      for (const value of [120, 90, 130]) fake.set('power', value);
+      const model = jest.spyOn(rig.watch, 'model').mockImplementation(() => {
+        throw new Error('broken');
+      });
+      await quiet(150);
+      expect(model).toHaveBeenCalled();
+      model.mockRestore();
+      expect(rig.startsOf(above)).toHaveLength(1);
     });
 
     it('does not start a node that was changed or removed meanwhile', async () => {
@@ -150,6 +189,19 @@ describe('device trigger nodes', () => {
       await eventually(() => expect(rig.startsOf(any)).toHaveLength(MAX_UNFINISHED_RUNS));
       await quiet();
       expect(rig.startsOf(any)).toHaveLength(MAX_UNFINISHED_RUNS);
+    });
+
+    it('gives back every lease of a provider that answers while it is being observed', async () => {
+      // The value is only pushed, so what a wait needs is known once the device was described.
+      const wait = rig.addNode(ResourceFlowNodeType.PROCESSING_DEVICE_WAIT, { ...power, state: 'energy' });
+      await rig.start();
+      expect(fake.focus.get('plug')).toEqual([{ part: 'main', state: 'energy' }]);
+      rig.nodes.splice(
+        rig.nodes.findIndex(({ id }) => id === wait),
+        1,
+      );
+      await rig.save();
+      expect(fake.observers.size).toBe(0);
     });
 
     it('watches no device that no flow names any more', async () => {
@@ -221,6 +273,24 @@ describe('device trigger nodes', () => {
       expect(rig.startsOf(back)).toHaveLength(1);
     });
 
+    it('lets the provider know that somebody looks at the health, and only then', async () => {
+      rig.addNode(ResourceFlowNodeType.PROCESSING_DEVICE_READ_STATE, power);
+      rig.addNode(ResourceFlowNodeType.PROCESSING_DEVICE_WAIT, power);
+      rig.addNode(CHANGED, power);
+      await rig.start();
+      expect(fake.healthFocus.size).toBe(0);
+      const added = rig.addNode(HEALTH, device);
+      await rig.save();
+      expect([...fake.healthFocus]).toEqual(['plug']);
+      expect(fake.focus.get('plug')).toEqual([{ part: 'main', state: 'power' }]);
+      rig.nodes.splice(
+        rig.nodes.findIndex(({ id }) => id === added),
+        1,
+      );
+      await rig.save();
+      expect(fake.healthFocus.size).toBe(0);
+    });
+
     it('notices a health that changed while the provider was away', async () => {
       const any = rig.addNode(HEALTH, device);
       await rig.start();
@@ -281,6 +351,44 @@ describe('device trigger nodes', () => {
       expect(counts()).toEqual([1, 1]);
       expect(second.started[0].result).toMatchObject({ value: 30, previousValue: 20 });
       await Promise.all([first.stop(), second.stop()]);
+    });
+
+    it('checks the current value with the opt-in after taking over, and after getting the lock back', async () => {
+      const lock = new InMemoryEvaluationLock();
+      const other = await lock.tryAcquire('fake', () => undefined);
+      const second = new DeviceFlowRig(lock);
+      second.offer('fake', fake);
+      await second.start();
+      const above = second.addNode(CHANGED, { ...power, startWhen: 'above', limit: 100, checkCurrent: true });
+      fake.set('power', 150);
+      await second.save();
+      expect(second.started).toEqual([]);
+      const compete = async () => {
+        second.evaluator.want(new Set(['fake']));
+        await quiet();
+      };
+      await other?.release();
+      await compete();
+      expect(second.startsOf(above)).toHaveLength(1);
+      lock.lose('fake');
+      await compete();
+      expect(second.startsOf(above)).toHaveLength(2);
+      await second.stop();
+    });
+
+    it('keeps the lock when a listener fails', async () => {
+      rig.evaluator.onChange(() => {
+        throw new Error('broken');
+      });
+      const any = rig.addNode(CHANGED, power);
+      await rig.start();
+      expect(rig.evaluator.holds('fake')).toBe(true);
+      fake.set('power', 60);
+      await quiet();
+      expect(rig.startsOf(any)).toHaveLength(1);
+      rig.nodes.length = 0;
+      await rig.save();
+      expect(rig.evaluator.holds('fake')).toBe(false);
     });
   });
 });

@@ -25,6 +25,7 @@ const mockGatewayService = {
   deviceConnected: jest.fn((socket: CompanionSocket, device: { id: number }) => {
     socket.deviceId = device.id;
   }),
+  lockTakenOver: jest.fn(),
 };
 
 describe('CompanionAuthHandler', () => {
@@ -94,6 +95,40 @@ describe('CompanionAuthHandler', () => {
         (c) => c[0] === CompanionEventType.COMPANION_AUTHENTICATED,
       );
       expect(call[1]).toMatchObject({ locked: true });
+    });
+
+    it('tells a lock command that came before the PC counted as connected', async () => {
+      const device = { id: 5, name: 'Lab PC', tokenHash: 'hash', locked: false };
+      mockService.findById.mockResolvedValueOnce(device).mockResolvedValueOnce({ ...device, locked: true });
+      mockService.verifyToken.mockResolvedValue(true);
+      mockService.touchLastConnection.mockResolvedValue(undefined);
+      mockGatewayService.getResourcesForDevice.mockResolvedValue([]);
+      const socket = makeSocket();
+      await handler.handleAuthenticate(socket, { id: 5, token: 'abc' });
+      expect(socket.sendEvent).toHaveBeenCalledWith(
+        CompanionEventType.COMPANION_AUTHENTICATED,
+        expect.objectContaining({ locked: true }),
+      );
+      expect(mockGatewayService.lockTakenOver).toHaveBeenCalledWith(5, true);
+      const [connected] = mockGatewayService.deviceConnected.mock.invocationCallOrder;
+      expect(mockService.findById.mock.invocationCallOrder[1]).toBeGreaterThan(connected);
+    });
+
+    it('keeps a lock command that was sent while the stored state was read', async () => {
+      const device = { id: 5, name: 'Lab PC', tokenHash: 'hash', locked: false };
+      const socket = makeSocket();
+      mockService.findById.mockResolvedValueOnce(device).mockImplementationOnce(async () => {
+        socket.toldLocked = true;
+        return device;
+      });
+      mockService.verifyToken.mockResolvedValue(true);
+      mockGatewayService.getResourcesForDevice.mockResolvedValue([]);
+      await handler.handleAuthenticate(socket, { id: 5, token: 'abc' });
+      expect(socket.sendEvent).toHaveBeenCalledWith(
+        CompanionEventType.COMPANION_AUTHENTICATED,
+        expect.objectContaining({ locked: true }),
+      );
+      expect(mockGatewayService.lockTakenOver).not.toHaveBeenCalled();
     });
 
     it('sends COMPANION_UNAUTHORIZED when device not found', async () => {

@@ -43,6 +43,36 @@ describe('settings of the device nodes', () => {
     });
   });
 
+  describe('the list of devices', () => {
+    const titles = async () => {
+      const { properties } = await schema('changed', {});
+      return (properties.deviceId.devices as { title: string }[]).map(({ title }) => title);
+    };
+
+    it('is asked for once while the settings are refreshed, whoever asks', async () => {
+      const list = jest.spyOn(fake, 'list');
+      await Promise.all([titles(), titles()]);
+      await expect(titles()).resolves.toEqual(['Air', 'Laser plug']);
+      expect(list).toHaveBeenCalledTimes(1);
+      const later = Date.now() + 10_001;
+      const now = jest.spyOn(Date, 'now').mockReturnValue(later);
+      await titles();
+      now.mockRestore();
+      expect(list).toHaveBeenCalledTimes(2);
+    });
+
+    it('has a new device at once when the provider says so, and devices of another provider stay known', async () => {
+      const other = new FakeDeviceProvider({ ...plugDescription('other'), name: 'Other' });
+      const registration = rig.offer('other', other);
+      const list = jest.spyOn(fake, 'list');
+      await expect(titles()).resolves.toEqual(['Air', 'Laser plug', 'Other']);
+      other.devices.set('new', { ...plugDescription('new'), name: 'New' });
+      registration.changed();
+      await expect(titles()).resolves.toEqual(['Air', 'Laser plug', 'New', 'Other']);
+      expect(list).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it('narrows from the device to the part, the state and its settings', async () => {
     const parts = (await schema('changed', device)).properties;
     expect(parts.part).toMatchObject({ default: 'main' });
@@ -157,7 +187,7 @@ describe('settings of the device nodes', () => {
     ]);
     await expect(rows('wait', { ...main, state: 'on', equals: 'true', timeout: 120 })).resolves.toContainEqual({
       label: 'Bedingung',
-      value: 'Ist gleich Ja, höchstens 2 min',
+      value: 'Ist gleich Ein, höchstens 2 min',
     });
     await expect(rows('read', { ...main, provider: 'gone' })).resolves.toContainEqual({
       label: 'Gerät',

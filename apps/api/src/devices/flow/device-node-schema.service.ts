@@ -66,6 +66,8 @@ import { settingErrors, type FieldError } from './device-node-validation';
 
 /** How long a provider may take to list or describe devices for the editor. */
 const DESCRIBE_MS = 5_000;
+/** How long the picker offers the same devices: the editor asks for the settings several times per change. */
+const CHOICES_MS = 10_000;
 
 /** A device as the picker offers it. */
 export type DeviceChoice = {
@@ -76,6 +78,9 @@ export type DeviceChoice = {
   type: string;
   model: string | null;
 };
+
+/** The devices of one provider; null when it did not answer. */
+type Listed = { devices: Promise<readonly DeviceDescription[] | null>; until: number };
 
 /** What could be found out about the node's device. `reason` says why not. */
 type Found = { description: DeviceDescription | null | undefined; reason: 'missing' | 'unavailable' | null };
@@ -125,14 +130,28 @@ const partChoices = (parts: readonly DevicePart[]) => parts.map(({ key, name }) 
 
 @Injectable()
 export class DeviceNodeSchemaService {
-  constructor(private readonly registry: DeviceProviderRegistry) {}
+  private readonly lists = new Map<string, Listed>();
+
+  constructor(private readonly registry: DeviceProviderRegistry) {
+    // Also told when a self-defined device was saved or deleted, so a new one is offered at once.
+    registry.onChange(({ key }) => this.lists.delete(key));
+  }
+
+  /** Asks a provider once for everybody who wants its devices now. */
+  private listed(key: string): Listed['devices'] {
+    const known = this.lists.get(key);
+    if (known && Date.now() < known.until) return known.devices;
+    const devices = within(DESCRIBE_MS, this.registry.list(key)).catch(() => null);
+    const entry: Listed = { devices, until: Infinity };
+    this.lists.set(key, entry);
+    void devices.then(() => (entry.until = Date.now() + CHOICES_MS));
+    return devices;
+  }
 
   /** Every device of every provider that can be listed now, by name. */
   async choices(): Promise<{ devices: DeviceChoice[]; unavailable: RegisteredProvider[] }> {
     const providers = this.registry.all();
-    const lists = await Promise.all(
-      providers.map(({ key }) => within(DESCRIBE_MS, this.registry.list(key)).catch(() => null)),
-    );
+    const lists = await Promise.all(providers.map(({ key }) => this.listed(key)));
     const devices = providers.flatMap(({ key, provider }, index) =>
       (lists[index] ?? []).map((device) => ({
         provider: key,

@@ -46,6 +46,7 @@ export class CompanionGatewayService {
   public deviceConnected(socket: CompanionSocket, device: Pick<CompanionDeviceRecord, 'id' | 'locked'>): void {
     const previous = socket.deviceId;
     socket.deviceId = device.id;
+    socket.toldLocked = undefined;
     if (previous !== null && previous !== device.id) this.lostConnection(previous);
     // It may have closed while the PC was being looked up.
     if (!this.sockets.has(socket.id)) return;
@@ -80,6 +81,11 @@ export class CompanionGatewayService {
     return this.tellLocked(deviceId, false);
   }
 
+  /** The PC is told another stored state than the one it connected with. */
+  public lockTakenOver(deviceId: number, locked: boolean): void {
+    if (this.isConnected(deviceId)) this.signal({ kind: 'told', deviceId, locked });
+  }
+
   /** A PC that connected again before its old connection ended is still there. */
   private lostConnection(deviceId: number): void {
     if (!this.isConnected(deviceId)) this.signal({ kind: 'disconnected', deviceId });
@@ -87,9 +93,11 @@ export class CompanionGatewayService {
 
   private tellLocked(deviceId: number, locked: boolean): boolean {
     const type = locked ? CompanionEventType.COMPANION_LOCK_PC : CompanionEventType.COMPANION_UNLOCK_PC;
-    const delivered = this.sendCommandToDevice(deviceId, type);
-    if (delivered) this.signal({ kind: 'told', deviceId, locked });
-    return delivered;
+    const socket = this.sendCommandToDevice(deviceId, type);
+    if (!socket) return false;
+    socket.toldLocked = locked;
+    this.signal({ kind: 'told', deviceId, locked });
+    return true;
   }
 
   public sendDeviceRenamed(deviceId: number, deviceName: string): void {
@@ -117,21 +125,25 @@ export class CompanionGatewayService {
     this.signal({ kind: 'usb_device_disconnected', deviceId, payload });
   }
 
-  private sendCommandToDevice(deviceId: number, type: CompanionEventType, payload: unknown = {}): boolean {
+  private sendCommandToDevice(
+    deviceId: number,
+    type: CompanionEventType,
+    payload: unknown = {},
+  ): CompanionSocket | null {
     // The newest connection: an older one may be dead without anybody having noticed yet.
     const socket = [...this.sockets.values()]
       .filter((s) => s.deviceId === deviceId && !(s.readyState >= CLOSING))
       .at(-1);
     if (!socket) {
       this.logger.warn(`Device ${deviceId} not connected, cannot send ${type}`);
-      return false;
+      return null;
     }
     try {
       socket.sendEvent(type, payload);
-      return true;
+      return socket;
     } catch (error) {
       this.logger.error(`Failed to send ${type} to device ${deviceId}: ${(error as Error).message}`);
-      return false;
+      return null;
     }
   }
 

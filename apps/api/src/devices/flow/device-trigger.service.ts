@@ -69,7 +69,7 @@ type Common = DeviceRef & {
   signature: string;
   config: Config;
   label: string;
-  /** Its first value is the one found at a start, not that of a node somebody just saved. */
+  /** Its first value is the one found after nobody judged for a while, not that of a node somebody just saved. */
   startup: boolean;
   runs: number;
   full: boolean;
@@ -132,6 +132,7 @@ function forgetLater(trigger: Trigger): void {
 
 const deviceKey = ({ provider, deviceId }: DeviceRef) => JSON.stringify([provider, deviceId]);
 
+type Wanted = DeviceRef & { states: Map<string, DeviceStateRef>; health: boolean };
 type Lease = { focus: string; release: () => void };
 
 @Injectable()
@@ -141,6 +142,8 @@ export class DeviceTriggerService implements OnApplicationBootstrap, OnModuleDes
   /** The states of devices that read and wait nodes take from what is pushed. */
   private listened = new Map<string, DeviceRef & { states: (DeviceStateRef & { config: Config })[] }>();
   private readonly leases = new Map<string, Lease>();
+  private settling = false;
+  private unsettled = false;
   private readonly stops: (() => void)[] = [];
   private refreshing: Promise<void> | undefined;
   private again = false;
@@ -158,7 +161,7 @@ export class DeviceTriggerService implements OnApplicationBootstrap, OnModuleDes
   onApplicationBootstrap(): void {
     this.stops.push(
       this.devices.onUpdate((model, update) => this.judgeUpdate(model, update)),
-      this.evaluator.onChange((provider, holds) => this.evaluationChanged(provider, holds)),
+      this.evaluator.onChange((provider, holds, atOnce) => this.evaluationChanged(provider, holds, atOnce)),
     );
     const timer = setInterval(() => void this.refresh(), REFRESH_EVERY_MS);
     timer.unref?.();
@@ -229,17 +232,38 @@ export class DeviceTriggerService implements OnApplicationBootstrap, OnModuleDes
     }
   }
 
-  /** Watches what the nodes need now, each device with the states that somebody looks at. */
+  /**
+   * Watches what the nodes need now. A device that answers while it is being watched calls this again: what it changed
+   * is settled afterwards, so no lease gets lost.
+   */
   private settleLeases(): void {
-    const wanted = new Map<string, DeviceRef & { states: Map<string, DeviceStateRef> }>();
-    const want = (device: DeviceRef, states: readonly DeviceStateRef[]) => {
+    this.unsettled = true;
+    if (this.settling) return;
+    this.settling = true;
+    try {
+      while (this.unsettled) {
+        this.unsettled = false;
+        this.lease(this.wantedDevices());
+      }
+    } finally {
+      this.settling = false;
+    }
+  }
+
+  /** Each device that some node names, with the states that somebody looks at. */
+  private wantedDevices(): Map<string, Wanted> {
+    const wanted = new Map<string, Wanted>();
+    const want = (device: DeviceRef, states: readonly DeviceStateRef[], health = false) => {
       const key = deviceKey(device);
-      const entry = wanted.get(key) ?? { ...device, states: new Map<string, DeviceStateRef>() };
+      const { provider, deviceId } = device;
+      const entry = wanted.get(key) ?? { provider, deviceId, states: new Map<string, DeviceStateRef>(), health: false };
       for (const { part, state } of states) entry.states.set(JSON.stringify([part, state]), { part, state });
+      entry.health ||= health;
       wanted.set(key, entry);
     };
     for (const trigger of this.triggers.values()) {
-      if (this.evaluator.holds(trigger.provider)) want(trigger, trigger.kind === 'state' ? [trigger.ref] : []);
+      if (!this.evaluator.holds(trigger.provider)) continue;
+      want(trigger, trigger.kind === 'state' ? [trigger.ref] : [], trigger.kind === 'health');
     }
     for (const device of this.listened.values()) {
       const description = this.devices.model(device.provider, device.deviceId)?.description ?? null;
@@ -250,12 +274,16 @@ export class DeviceTriggerService implements OnApplicationBootstrap, OnModuleDes
       });
       want(device, states);
     }
-    for (const [key, { provider, deviceId, states }] of wanted) {
+    return wanted;
+  }
+
+  private lease(wanted: ReadonlyMap<string, Wanted>): void {
+    for (const [key, { provider, deviceId, states, health }] of wanted) {
       const focus = [...states.entries()].sort(([a], [b]) => (a < b ? -1 : 1)).map(([, ref]) => ref);
-      const signature = JSON.stringify(focus);
+      const signature = JSON.stringify([focus, health]);
       const held = this.leases.get(key);
       if (held?.focus === signature) continue;
-      const release = this.devices.watch(provider, deviceId, focus);
+      const release = this.devices.watch(provider, deviceId, focus, { health });
       this.leases.set(key, { focus: signature, release });
       held?.release();
     }
@@ -266,12 +294,12 @@ export class DeviceTriggerService implements OnApplicationBootstrap, OnModuleDes
     }
   }
 
-  private evaluationChanged(provider: string, holds: boolean): void {
+  private evaluationChanged(provider: string, holds: boolean, atOnce: boolean): void {
     if (this.closed) return;
     for (const trigger of this.triggers.values()) {
       if (trigger.provider !== provider) continue;
-      // Another instance may have judged meanwhile: nothing known here still counts.
-      trigger.startup = true;
+      // Nobody here judged meanwhile, and another instance may have: nothing known here still counts.
+      if (!atOnce) trigger.startup = true;
       forgetLater(trigger);
       if (trigger.kind === 'state') trigger.memory = null;
       if (trigger.kind === 'health') trigger.known = null;
@@ -350,13 +378,21 @@ export class DeviceTriggerService implements OnApplicationBootstrap, OnModuleDes
     trigger.later = setTimeout(
       () => {
         trigger.later = null;
-        if (!this.evaluator.holds(trigger.provider)) return;
-        const model = this.devices.model(trigger.provider, trigger.deviceId);
-        if (model) this.judgeReading(trigger, model, model.reading(trigger.ref.part, trigger.ref.state), true);
+        try {
+          this.judgeHeld(trigger);
+        } catch (error) {
+          this.logger.error(`The device node ${trigger.id} could not judge a held value: ${String(error)}`);
+        }
       },
       Math.min(delayMs, LONGEST_TIMER_MS),
     );
     trigger.later.unref();
+  }
+
+  private judgeHeld(trigger: StateTrigger): void {
+    if (!this.evaluator.holds(trigger.provider)) return;
+    const model = this.devices.model(trigger.provider, trigger.deviceId);
+    if (model) this.judgeReading(trigger, model, model.reading(trigger.ref.part, trigger.ref.state), true);
   }
 
   private judgeHealth(trigger: HealthTrigger, model: DeviceModel): void {

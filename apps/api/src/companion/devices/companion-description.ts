@@ -9,8 +9,7 @@ import {
   type DeviceText,
 } from '@attraccess/plugins-backend-sdk';
 
-/** What flow nodes store as `provider`. */
-export const COMPANION_PROVIDER = 'companion';
+export { COMPANION_PROVIDER } from '../../devices/core-providers';
 
 export const COMPANION_STATES = ['locked', 'in_use', 'foreground_app'] as const;
 export type CompanionStateKey = (typeof COMPANION_STATES)[number];

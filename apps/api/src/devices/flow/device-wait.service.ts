@@ -128,7 +128,7 @@ function statePlan(config: Config, device: DeviceRef): Plan | null {
       }
     },
     timedOut: (model) => {
-      const reading = unavailableReading('timeout', model?.reading(ref.part, ref.state) ?? null);
+      const reading = unavailableReading('timeout', model?.latest(ref.part, ref.state) ?? null);
       return { ...stateResult(device, ref, reading, model?.name), outcome: 'timeout' };
     },
   };

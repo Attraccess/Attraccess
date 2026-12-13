@@ -104,6 +104,8 @@ export class FakeDeviceProvider implements DeviceProvider {
   readonly devices = new Map<string, DeviceDescription>();
   readonly observers = new Map<string, DeviceObserver>();
   readonly focus = new Map<string, readonly DeviceStateRef[] | 'all'>();
+  /** The devices whose health somebody looks at. */
+  readonly healthFocus = new Set<string>();
   readonly values = new Map<string, DeviceReading>();
   readonly executed: DeviceActionRequest[] = [];
   connected = true;
@@ -133,7 +135,11 @@ export class FakeDeviceProvider implements DeviceProvider {
       release: () => {
         if (this.observers.get(deviceId) === observer) this.observers.delete(deviceId);
       },
-      focus: (states) => this.focus.set(deviceId, states),
+      focus: (states, { health = false } = {}) => {
+        this.focus.set(deviceId, states);
+        if (health) this.healthFocus.add(deviceId);
+        else this.healthFocus.delete(deviceId);
+      },
     };
   }
 

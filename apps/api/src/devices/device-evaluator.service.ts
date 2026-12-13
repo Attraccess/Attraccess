@@ -12,12 +12,17 @@ import { DeviceProviderRegistry } from './provider-registry.service';
 const COMPETE_EVERY_MS = 5_000;
 
 type Seat = { lease: DeviceEvaluationLease | null; competing: boolean };
+/**
+ * `atOnce`: the lock was free when a provider was needed for the first time, as when its first node is saved. Not after
+ * it was lost, held by another instance or not ready: then its devices went unjudged for a while.
+ */
+export type EvaluationListener = (provider: string, holds: boolean, atOnce: boolean) => void;
 
 @Injectable()
 export class DeviceEvaluatorService implements OnModuleDestroy {
   private readonly logger = new Logger(DeviceEvaluatorService.name);
   private readonly seats = new Map<string, Seat>();
-  private readonly listeners = new Set<(provider: string, holds: boolean) => void>();
+  private readonly listeners = new Set<EvaluationListener>();
   private wanted: ReadonlySet<string> = new Set();
   private readonly timer: NodeJS.Timeout;
   private readonly stop: () => void;
@@ -45,7 +50,9 @@ export class DeviceEvaluatorService implements OnModuleDestroy {
 
   /** The providers whose devices start flows. Others need no lock. */
   want(providers: ReadonlySet<string>): void {
+    const before = this.wanted;
     this.wanted = providers;
+    for (const provider of providers) if (!before.has(provider)) void this.settle(provider, true);
     this.settleAll();
   }
 
@@ -53,7 +60,7 @@ export class DeviceEvaluatorService implements OnModuleDestroy {
     return this.seats.get(provider)?.lease != null;
   }
 
-  onChange(listener: (provider: string, holds: boolean) => void): () => void {
+  onChange(listener: EvaluationListener): () => void {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
   }
@@ -67,7 +74,7 @@ export class DeviceEvaluatorService implements OnModuleDestroy {
   }
 
   /** Takes or gives back one provider's lock, as it should be now. Never throws. */
-  private async settle(provider: string): Promise<void> {
+  private async settle(provider: string, isNew = false): Promise<void> {
     const seat = this.seats.get(provider) ?? { lease: null, competing: false };
     if (seat.competing) return;
     if (!this.shouldHold(provider)) {
@@ -90,7 +97,7 @@ export class DeviceEvaluatorService implements OnModuleDestroy {
         return;
       }
       seat.lease = lease;
-      this.notify(provider, true);
+      this.notify(provider, true, isNew);
     } catch (error) {
       this.logger.warn(`The lock for the devices of "${provider}" could not be asked for: ${String(error)}`);
     } finally {
@@ -105,7 +112,15 @@ export class DeviceEvaluatorService implements OnModuleDestroy {
     if (this.seats.get(provider) === seat) this.notify(provider, false);
   }
 
-  private notify(provider: string, holds: boolean): void {
-    for (const listener of [...this.listeners]) listener(provider, holds);
+  private notify(provider: string, holds: boolean, atOnce = false): void {
+    for (const listener of [...this.listeners]) {
+      try {
+        listener(provider, holds, atOnce);
+      } catch (error) {
+        this.logger.error(`The flows of the devices of "${provider}" could not be told about the lock`, stackOf(error));
+      }
+    }
   }
 }
+
+const stackOf = (error: unknown) => (error instanceof Error ? error.stack : String(error));

@@ -45,7 +45,7 @@ export class DeviceReadService {
       if (!(error instanceof DeviceProviderUnavailableError)) throw error;
       // What is still known about the device is kept as the last known value.
       const model = this.devices.model(device.provider, device.deviceId);
-      const held = model?.reading(ref.part, ref.state) ?? null;
+      const held = model?.latest(ref.part, ref.state) ?? null;
       return stateResult(device, ref, unavailableReading(error.reason, held), model?.description?.name);
     }
     const state = definitionOf(description, ref);
@@ -62,7 +62,7 @@ export class DeviceReadService {
     deadline: number,
   ): Promise<DeviceReading> {
     const unit = definition.unit ?? null;
-    const before = () => this.devices.model(device.provider, device.deviceId)?.reading(part, state) ?? null;
+    const before = () => this.devices.model(device.provider, device.deviceId)?.latest(part, state) ?? null;
     const missing = (reason: string) => {
       const reading = unavailableReading(reason, before());
       return reading.unit === null ? { ...reading, unit } : reading;
@@ -94,7 +94,7 @@ export class DeviceReadService {
     const limitMs = Math.max(0, deadline - Date.now());
     const found = await this.devices.until(provider, deviceId, [ref], limitMs, (model) => {
       if (!model.known && model.interruption === null) return null;
-      return { reading: model.reading(ref.part, ref.state) };
+      return { reading: model.latest(ref.part, ref.state) };
     });
     return (
       found?.reading ??

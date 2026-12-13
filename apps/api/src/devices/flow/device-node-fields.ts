@@ -64,18 +64,18 @@ export const CONDITION_TEXTS: Record<ConditionKind, DeviceText> = {
 };
 export const HEALTH_TEXTS: Record<HealthChoice, DeviceText> = {
   reachable: { en: 'Reachable', de: 'Erreichbar' },
-  sleeping: { en: 'Sleeping', de: 'Schläft' },
-  stale: { en: 'Not heard for too long', de: 'Zu lange nicht gemeldet' },
-  unreachable: { en: 'Unreachable', de: 'Nicht erreichbar' },
-  faulted: { en: 'Faulted', de: 'Gestört' },
+  sleeping: { en: 'Asleep', de: 'Im Ruhezustand' },
+  stale: { en: 'Outdated', de: 'Veraltet' },
+  unreachable: { en: 'Not reachable', de: 'Nicht erreichbar' },
+  faulted: { en: 'Fault', de: 'Störung' },
 };
 
 const ON_OFF: readonly DeviceOption[] = [
-  { value: 'true', name: { en: 'Yes', de: 'Ja' } },
-  { value: 'false', name: { en: 'No', de: 'Nein' } },
+  { value: 'true', name: { en: 'On', de: 'Ein' } },
+  { value: 'false', name: { en: 'Off', de: 'Aus' } },
 ];
 
-/** The choices of a state: its own, or yes and no for a boolean without names of its own. */
+/** The choices of a state: its own, or on and off for a boolean without names of its own. */
 export const optionsOf = (state: DeviceState): readonly DeviceOption[] =>
   state.options?.length ? state.options : state.type === 'boolean' ? ON_OFF : [];
 

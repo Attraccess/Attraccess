@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { CompanionGatewayService } from './companion-gateway.service';
+import { CompanionGatewayService, type CompanionSignal } from './companion-gateway.service';
 import { COMPANION_DEVICE_STORE } from './companion-device.port';
 import { FakeCompanionDeviceStore } from './fake-companion-device.store';
 import { CompanionEventType, CompanionSocket } from './companion.types';
@@ -28,6 +28,17 @@ describe('CompanionGatewayService', () => {
     service = module.get(CompanionGatewayService);
   });
 
+  it('tells what a PC takes over only while it is connected', () => {
+    const signals: CompanionSignal[] = [];
+    service.onSignal((signal) => signals.push(signal));
+    const socket = makeSocket(3);
+    service.lockTakenOver(3, true);
+    service.sockets.set(socket.id, socket);
+    service.lockTakenOver(3, true);
+    expect(signals).toEqual([{ kind: 'told', deviceId: 3, locked: true }]);
+    expect(socket.sendEvent).not.toHaveBeenCalled();
+  });
+
   describe('sendLockCommand', () => {
     it('returns true and calls sendEvent on connected device', async () => {
       const socket = makeSocket(3);
@@ -37,6 +48,9 @@ describe('CompanionGatewayService', () => {
 
       expect(result).toBe(true);
       expect(socket.sendEvent).toHaveBeenCalledWith(CompanionEventType.COMPANION_LOCK_PC, {});
+      expect(socket.toldLocked).toBe(true);
+      service.deviceConnected(socket, { id: 3, locked: true });
+      expect(socket.toldLocked).toBeUndefined();
     });
 
     it('persists locked=true even when device not connected', async () => {

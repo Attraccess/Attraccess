@@ -28,14 +28,15 @@ export type DeviceUpdate =
 export type DeviceUpdateListener = (model: DeviceModel, update: DeviceUpdate) => void;
 
 type Focus = readonly DeviceStateRef[] | 'all';
+type Look = { focus: Focus; health: boolean };
 
 type Watched = {
   model: DeviceModel;
-  focuses: Map<symbol, Focus>;
+  looks: Map<symbol, Look>;
   observation: DeviceObservation | null;
   /** Counts the observations, so a released one cannot change the model any more. */
   turn: number;
-  /** The focus the provider was last told, to say it only when it changed. */
+  /** The focus the provider was last told, the health included, to say it only when it changed. */
   told: string;
 };
 
@@ -43,9 +44,9 @@ export const PROVIDER_MISSING = 'provider_missing';
 
 const keyOf = (provider: string, deviceId: string) => JSON.stringify([provider, deviceId]);
 
-function union(focuses: Iterable<Focus>): Focus {
+function union(looks: readonly Look[]): Focus {
   const states = new Map<string, DeviceStateRef>();
-  for (const focus of focuses) {
+  for (const { focus } of looks) {
     if (focus === 'all') return 'all';
     for (const { part, state } of focus) states.set(JSON.stringify([part, state]), { part, state });
   }
@@ -84,18 +85,22 @@ export class DeviceWatchService implements OnModuleDestroy {
     return () => this.listeners.delete(listener);
   }
 
-  /** Keeps a device's model until the returned release is called. `focus`: the states that are looked at. */
-  watch(provider: string, deviceId: string, focus: Focus = 'all'): () => void {
+  /**
+   * Keeps a device's model until the returned release is called. `focus`: the states that are looked at. `health`: the
+   * health is looked at, too, as whoever looks at everything does.
+   */
+  watch(provider: string, deviceId: string, focus: Focus = 'all', { health = focus === 'all' } = {}): () => void {
     const key = keyOf(provider, deviceId);
     const user = Symbol(key);
+    const look: Look = { focus, health };
     let watched = this.devices.get(key);
     if (watched) {
-      watched.focuses.set(user, focus);
+      watched.looks.set(user, look);
       this.tellFocus(watched);
     } else {
       watched = {
         model: new DeviceModel(provider, deviceId),
-        focuses: new Map([[user, focus]]),
+        looks: new Map([[user, look]]),
         observation: null,
         turn: 0,
         told: '',
@@ -106,8 +111,8 @@ export class DeviceWatchService implements OnModuleDestroy {
     }
     const held = watched;
     return () => {
-      if (!held.focuses.delete(user)) return;
-      if (held.focuses.size > 0) return this.tellFocus(held);
+      if (!held.looks.delete(user)) return;
+      if (held.looks.size > 0) return this.tellFocus(held);
       this.unobserve(held);
       if (this.devices.get(key) === held) this.devices.delete(key);
     };
@@ -118,16 +123,9 @@ export class DeviceWatchService implements OnModuleDestroy {
     return this.devices.get(keyOf(provider, deviceId))?.model ?? null;
   }
 
-  /**
-   * Takes over a value the device was just asked for, unless something newer is known. Nobody is told: a read is not
-   * the device reporting a change, so it starts no flow.
-   */
+  /** Keeps a value the device was just asked for as the last known one. Nobody is told: it is no report. */
   learn({ provider, deviceId }: { provider: string; deviceId: string }, entry: DeviceStateReading): void {
-    const { part, state, reading } = entry;
-    const model = this.model(provider, deviceId);
-    const observedAt = model?.reading(part, state)?.observedAt ?? null;
-    if (!model || !reading.available || reading.observedAt === null) return;
-    if (observedAt === null || Date.parse(reading.observedAt) >= Date.parse(observedAt)) model.apply([entry]);
+    this.model(provider, deviceId)?.learn(entry);
   }
 
   /** Events of the device that were told before and still stand at its source. */
@@ -189,7 +187,7 @@ export class DeviceWatchService implements OnModuleDestroy {
     } catch (error) {
       this.logger.error(`${entry.provider.name} could not observe the device ${model.deviceId}`, stackOf(error));
       model.interrupt('provider_unavailable');
-      const again = () => watched.turn === turn && watched.focuses.size > 0 && this.observe(watched);
+      const again = () => watched.turn === turn && watched.looks.size > 0 && this.observe(watched);
       setTimeout(again, OBSERVE_AGAIN_MS).unref();
     }
   }
@@ -214,12 +212,14 @@ export class DeviceWatchService implements OnModuleDestroy {
   private tellFocus(watched: Watched): void {
     const { observation } = watched;
     if (!observation?.focus) return;
-    const focus = union(watched.focuses.values());
-    const told = JSON.stringify(focus);
+    const looks = [...watched.looks.values()];
+    const focus = union(looks);
+    const health = looks.some((look) => look.health);
+    const told = JSON.stringify([focus, health]);
     if (told === watched.told) return;
     watched.told = told;
     try {
-      observation.focus(focus);
+      observation.focus(focus, { health });
     } catch (error) {
       this.logger.error(`The device ${watched.model.deviceId} could not be focused`, stackOf(error));
     }

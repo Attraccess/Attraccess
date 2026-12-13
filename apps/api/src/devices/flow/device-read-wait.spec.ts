@@ -1,4 +1,4 @@
-import { deviceReading, unavailableReading } from '@attraccess/plugins-backend-sdk';
+import { deviceReading, unavailableReading, type DeviceProviderRegistration } from '@attraccess/plugins-backend-sdk';
 import { DeviceFlowRig, eventually, quiet } from '../testing/device-flow-rig.test-fixture';
 import { FakeDeviceProvider } from '../testing/fake-device-provider.test-fixture';
 
@@ -8,11 +8,12 @@ const power = { ...device, part: 'main', state: 'power' };
 describe('read and wait nodes', () => {
   let fake: FakeDeviceProvider;
   let rig: DeviceFlowRig;
+  let registration: DeviceProviderRegistration;
 
   beforeEach(() => {
     fake = new FakeDeviceProvider();
     rig = new DeviceFlowRig();
-    rig.offer('fake', fake);
+    registration = rig.offer('fake', fake);
   });
 
   afterEach(() => rig.stop());
@@ -57,6 +58,20 @@ describe('read and wait nodes', () => {
     fake.readAnswer = async () => deviceReading(60, at(1));
     await rig.reads.read(power);
     await expect(rig.reads.read({ ...power, readFrom: 'last' })).resolves.toMatchObject({ value: 77 });
+    release();
+  });
+
+  it('takes a value that was only read for no reported one', async () => {
+    const release = rig.watch.watch('fake', 'plug');
+    fake.readAnswer = async () => deviceReading(3, { observedAt: new Date().toISOString() });
+    await rig.reads.read(power);
+    expect(rig.watch.model('fake', 'plug')?.reading('main', 'power')).toMatchObject({ reason: 'not_reported' });
+    const waiting = rig.waits.wait({ ...power, condition: 'below', limit: 5, timeout: 1 });
+    // Not matched by the old value; it is still the last known one.
+    await expect(waiting).resolves.toMatchObject({ outcome: 'timeout', value: null, lastKnown: { value: 3 } });
+    fake.set('power', 2);
+    await expect(rig.waits.wait({ ...power, condition: 'below', limit: 5 })).resolves.toMatchObject({ value: 2 });
+    await expect(rig.reads.read({ ...power, readFrom: 'last' })).resolves.toMatchObject({ value: 2 });
     release();
   });
 
@@ -123,7 +138,7 @@ describe('read and wait nodes', () => {
   it('ends when Attraccess stops, and when the provider goes away', async () => {
     const [one, two] = [rig.waits.wait({ ...power, limit: 1 }), rig.waits.wait({ ...power, limit: 2 })];
     const failures = [expect(one).rejects.toThrow('missing'), expect(two).rejects.toThrow('missing')];
-    rig.registry.remove('fake');
+    registration.unregister();
     await Promise.all(failures);
     rig.offer('fake', fake);
     const three = expect(rig.waits.wait({ ...power, limit: 1 })).rejects.toThrow('stopping');

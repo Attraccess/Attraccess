@@ -117,18 +117,24 @@ export function runDeviceProviderContract(
       observation.release();
     });
 
-    it('says when it no longer hears the device, and starts over when it does again', async () => {
-      const { count, observer } = listener();
-      const observation = harness.provider.observe(harness.deviceId, observer);
-      observation.focus?.('all');
-      await eventually(() => expect(count('snapshot')).toBeGreaterThan(0));
-      const before = { interrupted: count('interrupted'), snapshot: count('snapshot') };
-      await harness.disconnect();
-      await eventually(() => expect(count('interrupted')).toBeGreaterThan(before.interrupted));
-      await harness.reconnect();
-      await eventually(() => expect(count('snapshot')).toBeGreaterThan(before.snapshot));
-      observation.release();
-    });
+    it.each([
+      ['all of it', 'all'],
+      ['its health only', []],
+    ] as const)(
+      'says to whoever looks at %s when it no longer hears the device, and starts over',
+      async (_, states) => {
+        const { count, observer } = listener();
+        const observation = harness.provider.observe(harness.deviceId, observer);
+        observation.focus?.(states, { health: true });
+        await eventually(() => expect(count('snapshot')).toBeGreaterThan(0));
+        const before = { interrupted: count('interrupted'), snapshot: count('snapshot') };
+        await harness.disconnect();
+        await eventually(() => expect(count('interrupted')).toBeGreaterThan(before.interrupted));
+        await harness.reconnect();
+        await eventually(() => expect(count('snapshot')).toBeGreaterThan(before.snapshot));
+        observation.release();
+      },
+    );
 
     it('says nothing more after the observation was released', async () => {
       const { said, observer, count } = listener();

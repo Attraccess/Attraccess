@@ -122,6 +122,25 @@ describe('the device directory', () => {
       expect(devices[0].values[2].reading).toMatchObject({ available: false, reason: 'not_reported', unit: 'kWh' });
     });
 
+    it.each(['health', 'parts', 'name'] as const)(
+      'shows the devices of the others when a plugin leaves out the %s of one',
+      async (field) => {
+        const wrong = { ...plugDescription('wrong'), [field]: undefined } as never;
+        registry.register('broken', new FakeDeviceProvider(wrong)).setReady(true);
+        add('broken', health, { provider: 'broken', deviceId: 'wrong' });
+        const { providers, devices } = await directory.getAll();
+        expect(providers).toMatchObject([
+          { key: 'fake', status: 'ready' },
+          { key: 'broken', ready: false, status: 'not_answering' },
+        ]);
+        expect(devices).toMatchObject([
+          { provider: 'fake', id: 'plug', missing: null },
+          { provider: 'broken', id: 'wrong', missing: 'provider_unavailable' },
+        ]);
+        await expect(directory.getOne('broken', 'wrong')).resolves.toMatchObject({ missing: 'provider_unavailable' });
+      },
+    );
+
     it('shows what a device does before what only concerns it as a whole', async () => {
       const description = plugDescription();
       const [main] = description.parts;
