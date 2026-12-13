@@ -5,8 +5,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { FlowsUsingDevice } from './FlowsUsingDevice';
 
 const state = vi.hoisted(() => ({ answer: {} as object, ask: vi.fn() }));
-vi.mock('@attraccess/react-query-client', async (original) => ({
-  ...(await original<typeof import('@attraccess/react-query-client')>()),
+vi.mock('@attraccess/react-query-client', () => ({
   useDevicesGetFlows: (options: object) => {
     state.ask(options);
     return state.answer;
