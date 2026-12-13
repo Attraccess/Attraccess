@@ -1,10 +1,6 @@
-import type {
-  PluginFlowNodeReference,
-  PluginScadaMetricDefinition,
-  PluginScadaTarget,
-  PluginScadaValue,
-} from '@attraccess/plugins-backend-sdk';
+import type { PluginScadaMetricDefinition, PluginScadaTarget, PluginScadaValue } from '@attraccess/plugins-backend-sdk';
 import type { WagoControllerSummary } from '../controllers/model';
+import type { WagoFlowNode } from '../devices/flow-nodes';
 
 export interface WagoScadaPublication {
   target: PluginScadaTarget;
@@ -65,13 +61,13 @@ function controllerPublication(controller: WagoControllerSummary): WagoScadaPubl
 /** The controller devices, and the resources whose flows use a controller. */
 export function wagoScadaPublications(
   controllers: WagoControllerSummary[],
-  nodes: PluginFlowNodeReference[],
+  nodes: Pick<WagoFlowNode, 'controllerId' | 'resourceId'>[],
 ): WagoScadaPublication[] {
   const published = controllers.filter(isPublished);
   const byId = new Map(published.map((controller) => [controller.id, controller]));
   const drivenBy = new Map<number, Set<WagoControllerSummary>>();
   for (const node of nodes) {
-    const controller = byId.get(Number(node.data?.controllerId));
+    const controller = byId.get(node.controllerId);
     if (node.resourceId == null || !controller) continue;
     const set = drivenBy.get(node.resourceId) ?? new Set<WagoControllerSummary>();
     drivenBy.set(node.resourceId, set.add(controller));

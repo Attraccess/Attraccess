@@ -304,6 +304,17 @@ export const getSettings = () => api.request<WagoSettings>('/settings');
 
 export const hostApi = createPluginApiClient('/api');
 
+export interface FlowUsingController {
+  id: number;
+  name: string;
+  /** The resource the flow belongs to; null for a global flow. */
+  resourceName: string | null;
+}
+
+/** The flows that use a controller, over all resources (host API). */
+export const getFlowsUsingController = async (id: number): Promise<FlowUsingController[]> =>
+  (await hostApi.request<{ flows: FlowUsingController[] }>(`/devices/wago/${id}/flows`)).flows;
+
 export const listCommissioningSessions = (limit = 100, offset = 0, signal?: AbortSignal) =>
   api.request<CommissioningSession[]>(`/commissioning/sessions?limit=${limit}&offset=${offset}`, { signal });
 

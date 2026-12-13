@@ -425,6 +425,7 @@ export abstract class WagoControllerEnrollment extends WagoRevisions {
           await this.controllers.delete({ id }, { scope });
         });
         this.configurationReportQueues.delete(id);
+        this.controllersChanged();
         await this.subscribeConfiguredServers().catch((error) => {
           this.context.logger.warn(
             `Could not refresh WAGO MQTT subscriptions after controller removal: ${String(error)}`,

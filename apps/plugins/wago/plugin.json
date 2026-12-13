@@ -10,7 +10,7 @@
       "dashboardPaths": ["/wago"]
     }
   },
-  "attraccessVersion": { "min": "2.0.0-beta.2" },
+  "attraccessVersion": { "min": "2.1.0-beta.0" },
   "license": { "required": true, "modules": ["wago"] },
-  "permissions": ["PLUGIN_STORAGE", "ACCESS_MQTT_SERVERS", "TRIGGER_FLOWS", "MANAGE_SECRETS", "PUBLISH_SCADA_DATA"]
+  "permissions": ["PLUGIN_STORAGE", "ACCESS_MQTT_SERVERS", "MANAGE_SECRETS", "PUBLISH_SCADA_DATA"]
 }

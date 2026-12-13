@@ -1,4 +1,8 @@
-import type { PluginFlowNodeQuery, PluginFlowNodeReference, PluginHostDataContext } from '@attraccess/plugins-backend-sdk';
+import type {
+  PluginFlowNodeQuery,
+  PluginFlowNodeReference,
+  PluginHostDataContext,
+} from '@attraccess/plugins-backend-sdk';
 
 const unavailable = (name: string) => () => {
   throw new Error(`${name} is not faked by this test`);
@@ -19,7 +23,7 @@ export function hostDataWithFlows(
 /** A flow node as the host lookup returns it. */
 export function flowNode(overrides: Partial<PluginFlowNodeReference> & Pick<PluginFlowNodeReference, 'id'>) {
   return {
-    type: 'plugin.wago.command',
+    type: 'output.device.control',
     resourceId: null,
     resourceName: null,
     flowId: null,
@@ -28,3 +32,23 @@ export function flowNode(overrides: Partial<PluginFlowNodeReference> & Pick<Plug
     ...overrides,
   } as PluginFlowNodeReference;
 }
+
+/** A node that commands channels of a controller. */
+export const controlNode = (
+  id: string,
+  { controllerId = 1, ...data }: { controllerId?: number; parts: string[]; action?: string },
+  owner: Partial<PluginFlowNodeReference> = {},
+) => flowNode({ id, data: { provider: 'wago', deviceId: String(controllerId), ...data }, ...owner });
+
+/** A node that reads one channel of a controller. */
+export const readNode = (
+  id: string,
+  { controllerId = 1, ...data }: { controllerId?: number; part: string; state?: string },
+  owner: Partial<PluginFlowNodeReference> = {},
+) =>
+  flowNode({
+    id,
+    type: 'processing.device.read-state',
+    data: { provider: 'wago', deviceId: String(controllerId), ...data },
+    ...owner,
+  });

@@ -30,7 +30,7 @@
   "attraccess": {
     "displayName": "WAGO CC100",
     "description": "Discover, claim, and monitor WAGO CC100 controllers.",
-    "host": "^2.0.0-beta.2",
+    "host": "^2.1.0-beta.0",
     "backend": "dist/index.js",
     "frontend": "frontend/remoteEntry.js",
     "styles": "frontend/style.css",
@@ -46,7 +46,6 @@
     "permissions": [
       "PLUGIN_STORAGE",
       "ACCESS_MQTT_SERVERS",
-      "TRIGGER_FLOWS",
       "MANAGE_SECRETS",
       "PUBLISH_SCADA_DATA"
     ],

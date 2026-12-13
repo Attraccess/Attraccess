@@ -52,6 +52,23 @@
         "command": "pnpm exec tsc --noEmit -p apps/plugins/wago/acceptance/tsconfig.json"
       }
     },
+    "test-devices": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "default",
+        "^production",
+        "{workspaceRoot}/apps/api/src/devices/**/*",
+        "{workspaceRoot}/apps/api/src/resources/flows/**/*"
+      ],
+      "outputs": [],
+      "options": {
+        "command": "pnpm exec jest --config apps/plugins/wago/scripts/jest.devices.config.cjs",
+        "env": {
+          "NODE_OPTIONS": "--experimental-vm-modules"
+        }
+      }
+    },
     "test-production-fleet-cleanup": {
       "executor": "nx:run-commands",
       "outputs": ["{workspaceRoot}/coverage/apps/plugins/wago/test-production-fleet-cleanup"],
@@ -76,7 +93,7 @@
       }
     },
     "test": {
-      "dependsOn": ["test-frontend", "test-runtime-build"],
+      "dependsOn": ["test-frontend", "test-runtime-build", "test-devices"],
       "options": {
         "passWithNoTests": true,
         "runInBand": true
@@ -187,7 +204,7 @@
         "cwd": "apps/plugins/wago",
         "command": "node ../scripts/verify-packed-plugin.mjs package package.json dist/index.js frontend/remoteEntry.js frontend/style.css",
         "env": {
-          "ATTRACCESS_PLUGIN_TEST_HOST_VERSION": "2.0.0"
+          "ATTRACCESS_PLUGIN_TEST_HOST_VERSION": "2.1.0"
         }
       }
     },

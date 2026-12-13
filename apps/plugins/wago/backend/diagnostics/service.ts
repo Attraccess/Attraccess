@@ -1,21 +1,15 @@
-import {
-  Auth,
-  ResourceVisible,
-  type PluginContext,
-  type PluginFlowNodeReference,
-} from '@attraccess/plugins-backend-sdk';
+import { Auth, type PluginContext } from '@attraccess/plugins-backend-sdk';
 import { Controller, Get, Inject, Injectable, NotFoundException, Param, ParseIntPipe } from '@nestjs/common';
 import type { WagoDiagnostics } from '../../diagnostics-types';
-import { type WagoResourceDiagnostics } from '../../diagnostics-types';
 import { configurationHash, validateSnapshot, type WagoConfigurationSnapshot } from '../configuration/model';
 import { freshness } from './store';
 import { FAST_STALE_AFTER_MS, STALE_AFTER_MS } from '../controllers/presence';
-import { observeConnection, resourceConnection } from './connectivity';
+import { observeConnection } from './connectivity';
 import { safeValidationSummaries } from './validation';
 import { WagoConfigurationDraft } from '../configuration/draft.entity';
 import { WagoConfigurationRevision } from '../configuration/revision.entity';
 import { openWagoStorage } from '../storage';
-import { loadLatestAppliedRevisions } from '../configuration/latest-applied';
+import { findWagoFlowNodes, type WagoFlowNode } from '../devices/flow-nodes';
 import { WagoService } from '../controllers/service';
 import { channelEnabled, MAX_CONFIGURATION_ITEMS } from '../../shared/configuration-limits';
 import { MAX_CHANNELS } from './store';
@@ -80,84 +74,67 @@ function referenceOwner(node: { resourceId: number | null; flowId?: number | nul
   return node.flowId != null ? `flow ${node.flowId}` : `resource ${node.resourceId}`;
 }
 
-/** A host flow node in the shape the reference diagnostics read: the flow's name rides along as `flow`. */
-type DiagnosticNode = PluginFlowNodeReference & { flow: { name: string } | null };
-
-const withFlow = (node: PluginFlowNodeReference): DiagnosticNode => ({
-  ...node,
-  flow: node.flowName ? { name: node.flowName } : null,
-});
-
+/** Every channel each device node uses, with what is wrong about it. A node about the controller itself has none. */
 export function diagnosticReferences(
-  nodes: Array<{
-    id: string;
-    resourceId: number | null;
-    flowId?: number | null;
-    /** The joined flow, for its name. */
-    flow?: { name: string } | null;
-    type: string;
-    data: Record<string, unknown>;
-  }>,
+  nodes: Array<Pick<WagoFlowNode, 'id' | 'resourceId' | 'flowId' | 'flowName' | 'channelIds' | 'control' | 'action'>>,
   /** The applied configuration's channels, disabled ones included. */
   channels: Array<CommandChannel & { id: string }>,
-) {
+): WagoDiagnostics['references'] {
   const channelsById = new Map(channels.map((channel) => [channel.id, channel]));
-  return nodes.map((node) => {
-    const channelId = typeof node.data.channelId === 'string' ? node.data.channelId : '';
-    const control = node.type === 'plugin.wago.command';
-    const conflicting = control
-      ? nodes.filter(
-          (other) =>
-            other.type === 'plugin.wago.command' &&
-            referenceOwner(other) !== referenceOwner(node) &&
-            other.data.channelId === channelId,
-        )
-      : [];
-    const flowId = node.flowId ?? null;
-    const conflictResourceIds = [
-      ...new Set(conflicting.map((other) => other.resourceId).filter((id): id is number => id != null)),
-    ];
-    // A global-flow node has no resource; every other conflict is a flow of a resource.
-    const conflictFlowIds = [
-      ...new Set(
-        conflicting
-          .filter((other) => other.resourceId == null)
-          .map((other) => other.flowId)
-          .filter((id): id is number => id != null),
-      ),
-    ];
-    const conflictResourceFlows = [
-      ...new Map(
-        conflicting
-          .filter((other) => other.resourceId != null)
-          .map((other) => [
-            `${other.resourceId}:${other.flowId}`,
-            { resourceId: other.resourceId as number, flowId: other.flowId ?? null },
-          ]),
-      ).values(),
-    ];
-    return {
-      nodeId: node.id,
-      resourceId: node.resourceId ?? null,
-      flowId,
-      flowName: flowId !== null ? (node.flow?.name ?? null) : null,
-      channelId,
-      control,
-      href: `${
-        node.resourceId == null
-          ? `/devices/flows/${flowId}`
-          : `/resources/${node.resourceId}/flows${flowId === null ? '' : `/${flowId}`}`
-      }?node=${encodeURIComponent(node.id)}`,
-      // A command node is invalid exactly when its execution would be refused (same rule as the command handler).
-      invalid: control
-        ? commandActionError(channelsById.get(channelId), node.data.action) !== null
-        : !channelsById.has(channelId),
-      conflict: conflicting.length > 0,
-      conflictResourceIds,
-      conflictResourceFlows,
-      conflictFlowIds,
-    };
-  });
+  return nodes.flatMap((node) =>
+    node.channelIds.map((channelId) => {
+      const { control, flowId, resourceId } = node;
+      const conflicting = control
+        ? nodes.filter(
+            (other) =>
+              other.control &&
+              referenceOwner(other) !== referenceOwner(node) &&
+              // Nodes without a channel share nothing.
+              channelId !== '' &&
+              other.channelIds.includes(channelId),
+          )
+        : [];
+      return {
+        nodeId: node.id,
+        resourceId,
+        flowId,
+        flowName: node.flowName,
+        channelId,
+        control,
+        href: nodePath(node),
+        // A control node is invalid exactly when its execution would be refused (same rule as the command handler).
+        invalid: control
+          ? commandActionError(channelsById.get(channelId), node.action) !== null
+          : !channelsById.has(channelId),
+        conflict: conflicting.length > 0,
+        ...conflictOwners(conflicting),
+      };
+    }),
+  );
+}
+
+function nodePath({ id, resourceId, flowId }: Pick<WagoFlowNode, 'id' | 'resourceId' | 'flowId'>): string {
+  const flow =
+    resourceId === null
+      ? `/devices/flows/${flowId}`
+      : `/resources/${resourceId}/flows${flowId === null ? '' : `/${flowId}`}`;
+  return `${flow}?node=${encodeURIComponent(id)}`;
+}
+
+/** Whose flows command the same channel. A global flow has no resource. */
+function conflictOwners(conflicting: Array<Pick<WagoFlowNode, 'resourceId' | 'flowId'>>) {
+  const resourceFlows = new Map<string, { resourceId: number; flowId: number | null }>();
+  const globalFlowIds = new Set<number>();
+  for (const { resourceId, flowId } of conflicting) {
+    if (resourceId !== null) resourceFlows.set(`${resourceId}:${flowId}`, { resourceId, flowId });
+    else if (flowId !== null) globalFlowIds.add(flowId);
+  }
+  const conflictResourceFlows = [...resourceFlows.values()];
+  return {
+    conflictResourceIds: [...new Set(conflictResourceFlows.map(({ resourceId }) => resourceId))],
+    conflictResourceFlows,
+    conflictFlowIds: [...globalFlowIds],
+  };
 }
 
 export function runtimeStreamSummary(runtime: ReturnType<WagoService['diagnostics']['read']>) {
@@ -196,11 +173,7 @@ export class WagoDiagnosticsService {
         where: { controllerId, state: 'applied' },
         orderBy: [{ field: 'revision', direction: 'desc' }],
       }),
-      this.context.hostData.flows.findNodes({
-        typePrefix: 'plugin.wago.',
-        dataEquals: { controllerId },
-        limit: 1001,
-      }),
+      findWagoFlowNodes(this.context, { controllerId, limit: 1001 }),
     ]);
     const { runtime, runtimeGate, heartbeatAt, heartbeatFreshness, stateFreshness, connected, connectivity } =
       observeConnection(controller, this.wago);
@@ -226,7 +199,7 @@ export class WagoDiagnosticsService {
         capabilities: channel.capabilities,
         availability: 'disabled' as const,
       }));
-    const references = diagnosticReferences(nodes.slice(0, 1000).map(withFlow), appliedSnapshot?.logicalChannels ?? []);
+    const references = diagnosticReferences(nodes.slice(0, 1000), appliedSnapshot?.logicalChannels ?? []);
     return {
       controllerId,
       generatedAt: new Date().toISOString(),
@@ -312,133 +285,6 @@ export class WagoDiagnosticsService {
       ],
     };
   }
-
-  async getResource(resourceId: number): Promise<WagoResourceDiagnostics> {
-    const nodes = (
-      await this.context.hostData.flows.findNodes({
-        typePrefix: 'plugin.wago.',
-        resourceId,
-        orderById: true,
-        limit: 1001,
-      })
-    ).map(withFlow);
-    const controllerIds = new Set<number>();
-    let invalidControllerReferences = 0;
-    for (const node of nodes.slice(0, 1000)) {
-      const id = node.data.controllerId;
-      if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) {
-        invalidControllerReferences++;
-      } else {
-        controllerIds.add(id);
-      }
-    }
-    const selectedControllerIds = [...controllerIds].slice(0, 20);
-    if (!selectedControllerIds.length)
-      return { resourceId, controllers: [], invalidControllerReferences, truncated: nodes.length > 1000 };
-
-    const localNodes = nodes.slice(0, 1000);
-    const localChannelIds = [
-      ...new Set(
-        localNodes
-          .map((node) => node.data.channelId)
-          .filter((channelId): channelId is string => typeof channelId === 'string'),
-      ),
-    ];
-    const controllerIdsForQuery = selectedControllerIds;
-    const tables = openWagoStorage(this.context);
-    const [controllers, appliedRows, conflictNodes] = await Promise.all([
-      tables.controllers.find({ where: { id: { in: selectedControllerIds } } }),
-      // Only the newest applied revision of each controller; older snapshots are never loaded.
-      loadLatestAppliedRevisions(tables.configurationRevisions, selectedControllerIds),
-      localChannelIds.length
-        ? this.context.hostData.flows.findNodes({
-            type: 'plugin.wago.command',
-            dataIn: { controllerId: controllerIdsForQuery, channelId: localChannelIds },
-            limit: 1001,
-          })
-        : Promise.resolve([]),
-    ]);
-    const controllersById = new Map(controllers.map((controller) => [controller.id, controller]));
-    const appliedByControllerId = new Map(appliedRows.map((revision) => [revision.controllerId, revision]));
-    const referencesTruncated = conflictNodes.length > 1000;
-    const conflictNodesByControllerId = new Map<number, DiagnosticNode[]>();
-    for (const node of conflictNodes.slice(0, 1000)) {
-      // This resource's own nodes are already in localNodes; including them again duplicates every reference.
-      if (node.resourceId === resourceId) continue;
-      const controllerId = node.data.controllerId;
-      if (typeof controllerId !== 'number') continue;
-      const matchingNodes = conflictNodesByControllerId.get(controllerId) ?? [];
-      matchingNodes.push(withFlow(node));
-      conflictNodesByControllerId.set(controllerId, matchingNodes);
-    }
-    // The lookup names the owner of every node, so conflicting resources need no query of their own.
-    const resourceNames = new Map<number, string>();
-    for (const node of conflictNodes) {
-      if (node.resourceId != null && node.resourceName != null) resourceNames.set(node.resourceId, node.resourceName);
-    }
-    const flowNames = new Map<number, string>();
-    for (const node of conflictNodes) {
-      if (node.flowId != null && node.flowName) flowNames.set(node.flowId, node.flowName);
-    }
-    const controllersResult = selectedControllerIds.map((controllerId) => {
-      const controller = controllersById.get(controllerId);
-      if (!controller)
-        return {
-          controllerId,
-          name: `Controller ${controllerId}`,
-          status: 'unknown' as const,
-          since: null,
-          unavailable: true,
-          references: [],
-          referencesTruncated: false,
-        };
-      const connection = resourceConnection(controller, this.wago);
-      try {
-        const applied = appliedByControllerId.get(controllerId);
-        const appliedSnapshot = applied ? (JSON.parse(applied.snapshot) as WagoConfigurationSnapshot) : null;
-        const controllerNodes = localNodes.filter((node) => node.data.controllerId === controllerId);
-        const references = diagnosticReferences(
-          [...controllerNodes, ...(conflictNodesByControllerId.get(controllerId) ?? [])],
-          appliedSnapshot?.logicalChannels ?? [],
-        )
-          .filter((reference) => reference.resourceId === resourceId)
-          .map((reference) => ({
-            ...reference,
-            conflictResources: reference.conflictResourceFlows.map(({ resourceId: id, flowId }) => ({
-              id,
-              name: resourceNames.get(id) ?? `Resource ${id}`,
-              flowId,
-              flowName: flowId === null ? null : (flowNames.get(flowId) ?? null),
-            })),
-            // The frontend names a flow without a loaded name by its id, in the user's language.
-            conflictFlows: reference.conflictFlowIds.map((id) => ({ id, name: flowNames.get(id) ?? null })),
-          }));
-        return {
-          controllerId,
-          name: controller.name ?? controller.hardwareId,
-          ...connection,
-          unavailable: false,
-          references,
-          referencesTruncated,
-        };
-      } catch {
-        return {
-          controllerId,
-          name: controller.name ?? controller.hardwareId,
-          ...connection,
-          unavailable: true,
-          references: [],
-          referencesTruncated: false,
-        };
-      }
-    });
-    return {
-      resourceId,
-      controllers: controllersResult,
-      invalidControllerReferences,
-      truncated: nodes.length > 1000 || controllerIds.size > 20,
-    };
-  }
 }
 
 @Auth(WAGO_PERMISSION)
@@ -448,10 +294,5 @@ export class WagoDiagnosticsController {
   @Get('controllers/:id/diagnostics')
   get(@Param('id', ParseIntPipe) id: number) {
     return this.diagnostics.get(id);
-  }
-  @Get('resources/:id/diagnostics')
-  @ResourceVisible('id')
-  getResource(@Param('id', ParseIntPipe) id: number) {
-    return this.diagnostics.getResource(id);
   }
 }

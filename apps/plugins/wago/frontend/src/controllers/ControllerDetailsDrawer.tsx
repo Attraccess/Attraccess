@@ -10,6 +10,7 @@ import { NetworkChangeDetails } from '../runtime/NetworkChangeDetails';
 import { RuntimeUpdateDetails } from '../runtime/RuntimeUpdateDetails';
 import { useRuntimeStatus } from '../runtime/useRuntimeStatus';
 import { CommissioningStatus } from './CommissioningStatus';
+import { FlowsUsingController } from './FlowsUsingController';
 import { RemovalDialogMessage, type RemovalDialogMessageHandle } from './RemovalDialogMessage';
 import { RemoveControllerMessage } from './RemoveControllerMessage';
 import type { TableRowData } from './controllersTableModel';
@@ -146,6 +147,7 @@ export function ControllerDetailsDrawer({
                     claimed={claimed}
                     unmanaged={unmanaged}
                   />
+                  {claimed && <FlowsUsingController controllerId={controller.id} />}
                 </RemovalDialogMessage>
               ),
               confirmLabel: t('remove.title'),
@@ -163,6 +165,7 @@ export function ControllerDetailsDrawer({
               message: (
                 <RemovalDialogMessage ref={forceMessage}>
                   <p>{t('remove.forceDescription', { name })}</p>
+                  <FlowsUsingController controllerId={controller.id} />
                 </RemovalDialogMessage>
               ),
               confirmLabel: t('remove.force'),

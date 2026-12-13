@@ -8,6 +8,7 @@ import {
   createCommissioningSession,
   deliverCommissioningSession,
   getDraft,
+  getFlowsUsingController,
   getSettings,
   listCommissioningSessions,
   listConfigurationRevisions,
@@ -31,12 +32,23 @@ export const queryKeys = {
   draft: (controllerId: number) => ['wago', 'configuration-draft', controllerId] as const,
   revisions: (controllerId: number) => ['wago', 'configuration-revisions', controllerId] as const,
   commissioningSessions: ['wago', 'commissioning-sessions'] as const,
+  flowsUsingController: (controllerId: number) => ['wago', 'flows-using-controller', controllerId] as const,
 };
 
 export function useSettingsQuery() {
   return useQuery({
     queryKey: queryKeys.settings,
     queryFn: getSettings,
+  });
+}
+
+/** Never answers from the cache: whoever removes a controller needs the flows of this moment. */
+export function useFlowsUsingControllerQuery(controllerId: number) {
+  return useQuery({
+    queryKey: queryKeys.flowsUsingController(controllerId),
+    queryFn: () => getFlowsUsingController(controllerId),
+    gcTime: 0,
+    retry: false,
   });
 }
 

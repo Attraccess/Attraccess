@@ -28,7 +28,7 @@ export function uniqueKey(name: string, taken: ReadonlySet<string>, length = 60)
 /** A short piece of text for a name: one line, and expressions without their braces. */
 export function shortText(text: string, length: number): string {
   const line = text
-    .replace(/\{\{\{?[#~]?\s*(.*?)\s*~?\}?\}\}/gs, '{$1}')
+    .replace(/\{\{\{?[#~]?\s*([\s\S]*?)\s*~?\}?\}\}/g, '{$1}')
     .replace(/\s+/g, ' ')
     .trim();
   return line.length > length ? `${line.slice(0, length - 1)}…` : line;

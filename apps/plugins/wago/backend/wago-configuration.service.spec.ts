@@ -116,8 +116,8 @@ describe('configuration editor service boundaries', () => {
         resourceId: 2,
         flowId: 5,
         flow: { name: 'Main flow' },
-        type: 'plugin.wago.command',
-        data: { controllerId: 1, channelId: 'output' },
+        type: 'output.device.control',
+        data: { provider: 'wago', deviceId: '1', part: 'output' },
       },
     ]);
     const changed = { ...snapshot, logicalChannels: [] };
@@ -126,7 +126,7 @@ describe('configuration editor service boundaries', () => {
       expect.objectContaining({
         channelId: 'output',
         references: [
-          { nodeId: 'command-1', resourceId: 2, flowId: 5, flowName: null, nodeType: 'plugin.wago.command' },
+          { nodeId: 'command-1', resourceId: 2, flowId: 5, flowName: null, nodeType: 'output.device.control' },
         ],
       }),
     ]);
@@ -284,8 +284,8 @@ describe('configuration editor service boundaries', () => {
         {
           id: 'command-1',
           resourceId: 2,
-          type: 'plugin.wago.command',
-          data: { controllerId: 1, channelId: 'output', expectedConfigurationRevision: 1 },
+          type: 'output.device.control',
+          data: { provider: 'wago', deviceId: '1', part: 'output' },
         },
       ]);
       const candidate: WagoConfigurationSnapshot =
@@ -329,8 +329,8 @@ describe('configuration editor service boundaries', () => {
       {
         id: 'command-1',
         resourceId: 2,
-        type: 'plugin.wago.command',
-        data: { controllerId: 1, channelId: 'output', action: 'set' },
+        type: 'output.device.control',
+        data: { provider: 'wago', deviceId: '1', part: 'output', action: 'set' },
       },
     ]);
     await service.saveDraft(1, { ...snapshot, logicalChannels: [] });
@@ -352,7 +352,12 @@ describe('configuration editor service boundaries', () => {
     await service.saveDraft(1, reconfigured);
     const review = await service.reviewDraft(1);
     flowQuery.getMany.mockResolvedValue([
-      { id: 'new-command', resourceId: 2, type: 'plugin.wago.command', data: { controllerId: 1, channelId: 'output' } },
+      {
+        id: 'new-command',
+        resourceId: 2,
+        type: 'output.device.control',
+        data: { provider: 'wago', deviceId: '1', part: 'output' },
+      },
     ]);
     await expect(service.publishDraft(1, true, review.draft.reviewedHash ?? '')).rejects.toThrow('review');
     expect(mqtt.publish).toHaveBeenCalledTimes(1);
@@ -495,8 +500,8 @@ describe('configuration editor service boundaries', () => {
     const node = (id: string) => ({
       id,
       resourceId: 2,
-      type: 'plugin.wago.command',
-      data: { controllerId: 1, channelId: 'output' },
+      type: 'output.device.control',
+      data: { provider: 'wago', deviceId: '1', part: 'output' },
     });
     flowQuery.getMany.mockResolvedValue([node('one')]);
     const review = await service.reviewDraft(1);
@@ -534,7 +539,12 @@ describe('configuration editor service boundaries', () => {
         });
       else
         flowQuery.getMany.mockResolvedValue([
-          { id: 'new', resourceId: 2, type: 'plugin.wago.command', data: { controllerId: 1, channelId: 'output' } },
+          {
+            id: 'new',
+            resourceId: 2,
+            type: 'output.device.control',
+            data: { provider: 'wago', deviceId: '1', part: 'output' },
+          },
         ]);
       drafts.clear();
       mqtt.publish.mockClear();
@@ -565,8 +575,8 @@ describe('configuration editor service boundaries', () => {
       const node = (id: string) => ({
         id,
         resourceId: 2,
-        type: 'plugin.wago.command',
-        data: { controllerId: 1, channelId: 'output' },
+        type: 'output.device.control',
+        data: { provider: 'wago', deviceId: '1', part: 'output' },
       });
       flowQuery.getMany.mockResolvedValue([node('a')]);
       const preview = await service.previewRevision(1, 1);

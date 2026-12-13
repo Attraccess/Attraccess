@@ -348,6 +348,7 @@ export class WagoService extends WagoSubscriptions implements OnApplicationBoots
           reportedAt: new Date().toISOString(),
         },
       );
+      this.controllersChanged();
     });
   }
 

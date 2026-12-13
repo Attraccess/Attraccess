@@ -183,16 +183,6 @@ export abstract class WagoRegistry extends WagoServiceState {
     }));
   }
 
-  commandFailureKind(error: unknown) {
-    return error instanceof WagoCommandError ? error.kind : 'node-failure';
-  }
-
-  commandFailureBehavior(config: Record<string, unknown>) {
-    return ['fail-flow', 'failure-output', 'log-and-continue'].includes(config.failureBehavior as string)
-      ? (config.failureBehavior as 'fail-flow' | 'failure-output' | 'log-and-continue')
-      : 'fail-flow';
-  }
-
   async manualCommand(
     controllerId: number,
     input: Record<string, unknown>,
@@ -208,8 +198,8 @@ export abstract class WagoRegistry extends WagoServiceState {
       throw new BadRequestException('Invalid manual command');
     if (typeof input.channelId !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(input.channelId))
       throw new BadRequestException('Invalid Logical Channel');
-    const config = { ...input, controllerId, completionBehavior: 'acknowledged' };
-    const errors = await this.commands.validate(config, new Map(), true);
+    const config = { ...input, controllerId };
+    const errors = await this.commands.validate(config, true);
     if (errors.length) throw new BadRequestException('Manual command does not match the applied configuration');
     const commandId = randomUUID();
     const details = { commandId, channelId: input.channelId, operation: input.action as 'set' | 'pulse' | 'release' };
@@ -222,7 +212,7 @@ export abstract class WagoRegistry extends WagoServiceState {
     } catch (error) {
       result =
         error instanceof WagoCommandError
-          ? error.kind === 'controller-rejection'
+          ? error.kind === 'controller-rejection' || error.kind === 'refused'
             ? 'rejected'
             : error.kind === 'acknowledgement-timeout'
               ? 'timeout'
@@ -233,21 +223,9 @@ export abstract class WagoRegistry extends WagoServiceState {
     return { ...details, result };
   }
 
-  async executeCommand(config: Record<string, unknown>): Promise<void> {
-    return this.commands.execute(config);
-  }
-
-  async validateCommandConfig(config: Record<string, unknown>, validationContext = new Map<string, unknown>()) {
-    return this.commands.validate(config, validationContext);
-  }
-
-  async commandSchema(
-    config: Record<string, unknown>,
-    resourceId: number | null,
-    previewOnly = false,
-    flowId: number | null = null,
-  ): Promise<Record<string, unknown>> {
-    return this.commands.schema(config, resourceId, previewOnly, flowId);
+  /** Resolves once the controller accepted the command, also when it had already done it under the same ID. */
+  async executeCommand(config: Record<string, unknown>, commandId?: string): Promise<void> {
+    return this.commands.execute(config, commandId);
   }
 
   onModuleDestroy(): void {
@@ -330,6 +308,7 @@ export abstract class WagoRegistry extends WagoServiceState {
       this.networkSubscriptions.get(controllerId)?.forEach((subscription) => subscription.unsubscribe());
       this.networkSubscriptions.set(controllerId, subscriptions);
       this.networkSubscriptionRevision++;
+      this.controllersChanged();
       if (retained) this.diagnostics.ingest(controllerId, 'state', retained);
     } catch (error) {
       subscriptions.forEach((subscription) => subscription.unsubscribe());

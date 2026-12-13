@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import type { PluginContext, PluginLiveTopic } from '@attraccess/plugins-backend-sdk';
 import plugin from '../plugin';
 import { HostModule } from '../host-module.test-fixture';
+import { WagoDeviceProvider } from '../devices/device-provider.service';
 import { WagoRuntimeArtifactsService } from '../runtime/artifacts/service';
 import { WagoCommissioningService } from './service';
 
@@ -18,7 +19,10 @@ it('boots the commissioning plugin and empty artifact catalog without privileged
     throw new Error('RESOLVE_HOST_PROVIDERS not granted');
   });
   const registerLiveTopic = jest.fn((_topic: PluginLiveTopic) => () => undefined);
+  const registration = { changed: jest.fn(), setReady: jest.fn(), unregister: jest.fn() };
+  const register = jest.fn(() => registration);
   const context = {
+    devices: { register },
     storage: wagoStorage.storage,
     persistence: wagoStorage.persistence,
     get,
@@ -29,13 +33,7 @@ it('boots the commissioning plugin and empty artifact catalog without privileged
   } as unknown as PluginContext;
   let module: TestingModule | undefined;
   try {
-    const nodes = typeof plugin.flowNodes === 'function' ? plugin.flowNodes(context) : plugin.flowNodes;
-    expect(nodes?.map((node) => node.type)).toEqual([
-      'plugin.wago.command',
-      'plugin.wago.event-received',
-      'plugin.wago.read-state',
-      'plugin.wago.wait-for-state',
-    ]);
+    expect(plugin.flowNodes).toBeUndefined();
     module = await Test.createTestingModule({ imports: [HostModule, plugin.register(context)] }).compile();
     await module.init();
     expect(registerLiveTopic.mock.calls.map(([topic]) => topic.topic)).toEqual([
@@ -54,30 +52,13 @@ it('boots the commissioning plugin and empty artifact catalog without privileged
       firmwareBaseline: '31',
       ready: false,
     });
-    const command = nodes?.find((node) => node.type === 'plugin.wago.command');
-    expect(nodes).toHaveLength(4);
-    for (const node of nodes ?? []) expect(node.flowScopes).toEqual(['resource', 'global']);
-    await expect(
-      command?.resolveConfigSchema?.({}, { flowScope: 'global', resourceId: null, flowId: 3 }),
-    ).resolves.toMatchObject({ dynamic: true });
-    await expect(
-      command?.resolveConfigSchema?.({}, { flowScope: 'resource', resourceId: 1, flowId: null }),
-    ).resolves.toMatchObject({
-      dynamic: true,
-      properties: { controllerId: { oneOf: [] } },
-    });
-    for (const node of nodes?.filter((node) => node !== command) ?? []) {
-      await expect(
-        node.resolveConfigSchema?.({}, { flowScope: 'resource', resourceId: 1, flowId: null }),
-      ).resolves.toMatchObject({ dynamic: true });
-      await expect(node.validateConfig?.({}, new Map())).resolves.toEqual(
-        expect.arrayContaining([expect.objectContaining({ field: 'controllerId' })]),
-      );
-    }
+    expect(register).toHaveBeenCalledWith(module.get(WagoDeviceProvider));
+    expect(registration.setReady).toHaveBeenLastCalledWith(true);
     expect(get).not.toHaveBeenCalled();
     expect(context.mqtt.subscribe).not.toHaveBeenCalled();
   } finally {
     await module?.close();
+    expect(registration.unregister).toHaveBeenCalled();
     if (storageRoot === undefined) delete process.env.STORAGE_ROOT;
     else process.env.STORAGE_ROOT = storageRoot;
     await rm(directory, { recursive: true, force: true });

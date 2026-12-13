@@ -11,7 +11,7 @@ vi.mock('../src/api/client', () => ({
 
 it('invalidates cached canvas previews after rollback', async () => {
   const client = new QueryClient();
-  const key = [...FLOW_NODE_PREVIEW_QUERY_KEY, 6, 'plugin.wago.command', { controllerId: 7 }];
+  const key = [...FLOW_NODE_PREVIEW_QUERY_KEY, 6, 'output.device.control', { controllerId: 7 }];
   const { result, unmount } = renderHook(() => useConfigurationActions(7), {
     wrapper: ({ children }: { children: ReactNode }) => (
       <QueryClientProvider client={client}>{children}</QueryClientProvider>

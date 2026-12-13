@@ -121,6 +121,18 @@ export abstract class WagoServiceState {
     onCommandFailure: (id, status) => this.diagnostics.commandFailed(id, status),
   });
 
+  private readonly controllersListeners = new Set<() => void>();
+
+  /** Called after a controller was claimed, moved or removed, or answered to a configuration. */
+  onControllersChanged(listener: () => void): () => void {
+    this.controllersListeners.add(listener);
+    return () => void this.controllersListeners.delete(listener);
+  }
+
+  protected controllersChanged(): void {
+    for (const listener of [...this.controllersListeners]) listener();
+  }
+
   protected claimConfigurationLock = Promise.resolve();
 
   protected subscriptionRebuild = Promise.resolve();
@@ -171,31 +183,13 @@ export abstract class WagoServiceState {
 
   abstract onModuleDestroy(): void;
 
-  abstract commandSchema(
-    config: Record<string, unknown>,
-    resourceId: number | null,
-    previewOnly?: boolean,
-    flowId?: number | null,
-  ): Promise<Record<string, unknown>>;
-
-  abstract validateCommandConfig(
-    config: Record<string, unknown>,
-    validationContext?: Map<string, unknown>,
-  ): Promise<{ field: string; message: string; value?: unknown }[]>;
-
-  abstract executeCommand(config: Record<string, unknown>): Promise<void>;
+  abstract executeCommand(config: Record<string, unknown>, commandId?: string): Promise<void>;
 
   abstract manualCommand(
     controllerId: number,
     input: Record<string, unknown>,
     principal: PluginAuditPrincipal,
   ): Promise<WagoManualCommandAuditResult>;
-
-  abstract commandFailureBehavior(config: Record<string, unknown>): 'fail-flow' | 'failure-output' | 'log-and-continue';
-
-  abstract commandFailureKind(
-    error: unknown,
-  ): 'transport-dispatch' | 'acknowledgement-timeout' | 'controller-rejection' | 'node-failure';
 
   abstract list(): Promise<WagoControllerSummary[]>;
 

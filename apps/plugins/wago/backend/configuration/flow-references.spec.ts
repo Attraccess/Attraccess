@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { PluginContext } from '@attraccess/plugins-backend-sdk';
-import { flowNode, hostDataWithFlows } from '../persistence.test-utils';
+import { controlNode, hostDataWithFlows, readNode } from '../persistence.test-utils';
 import { configurationFlowImpacts } from './flow-references';
 import type { WagoConfigurationSnapshot } from './model';
 
@@ -30,20 +30,12 @@ describe('configuration flow impacts', () => {
       },
     ],
   };
-  const findNodes = jest.fn().mockResolvedValue([
-    flowNode({
-      id: 'guarded-command',
-      resourceId: 4,
-      type: 'plugin.wago.command',
-      data: { controllerId: 1, channelId: 'lock' },
-    }),
-    flowNode({
-      id: 'unrelated',
-      resourceId: 5,
-      type: 'plugin.wago.input',
-      data: { controllerId: 1, channelId: 'other' },
-    }),
-  ]);
+  const findNodes = jest
+    .fn()
+    .mockResolvedValue([
+      controlNode('guarded-command', { parts: ['lock'] }, { resourceId: 4 }),
+      readNode('unrelated', { part: 'other' }, { resourceId: 5 }),
+    ]);
   const context = { hostData: hostDataWithFlows(findNodes) } as unknown as PluginContext;
 
   it('includes actual flow references affected indirectly through a reassigned guard', async () => {
@@ -57,11 +49,11 @@ describe('configuration flow impacts', () => {
       expect.objectContaining({
         channelId: 'lock',
         references: [
-          { resourceId: 4, flowId: null, flowName: null, nodeId: 'guarded-command', nodeType: 'plugin.wago.command' },
+          { resourceId: 4, flowId: null, flowName: null, nodeId: 'guarded-command', nodeType: 'output.device.control' },
         ],
       }),
     ]);
-    expect(findNodes).toHaveBeenCalledWith({ typePrefix: 'plugin.wago.', dataEquals: { controllerId: 1 } });
+    expect(findNodes).toHaveBeenCalledWith({ dataEquals: { provider: 'wago', deviceId: '1' } });
   });
 
   it('reports nothing for an unchanged snapshot, whatever flows use it', async () => {
@@ -97,12 +89,7 @@ describe('configuration flow impacts', () => {
     },
   ])('says command nodes will fail only when a change that $change', async ({ current, fails }) => {
     findNodes.mockResolvedValueOnce([
-      flowNode({
-        id: 'switch-command',
-        resourceId: 4,
-        type: 'plugin.wago.command',
-        data: { controllerId: 1, channelId: 'lock', action: 'set' },
-      }),
+      controlNode('switch-command', { parts: ['lock'], action: 'set' }, { resourceId: 4 }),
     ]);
     const [impact] = await configurationFlowImpacts(context, 1, previous, current);
     expect(impact.message.includes('command nodes will fail')).toBe(fails);
@@ -130,14 +117,7 @@ describe('configuration flow impacts', () => {
     const messages = new Set<string>();
     for (const current of changes)
       for (const action of ['set', 'pulse']) {
-        findNodes.mockResolvedValueOnce([
-          flowNode({
-            id: 'command',
-            resourceId: 4,
-            type: 'plugin.wago.command',
-            data: { controllerId: 1, channelId: 'lock', action },
-          }),
-        ]);
+        findNodes.mockResolvedValueOnce([controlNode('command', { parts: ['lock'], action }, { resourceId: 4 })]);
         for (const impact of await configurationFlowImpacts(context, 1, previous, current))
           messages.add(impact.message);
       }
@@ -148,14 +128,7 @@ describe('configuration flow impacts', () => {
 
   it('reports global-flow nodes with their flow and no resource', async () => {
     findNodes.mockResolvedValueOnce([
-      flowNode({
-        id: 'global-command',
-        resourceId: null,
-        flowId: 9,
-        flowName: 'Power off all',
-        type: 'plugin.wago.command',
-        data: { controllerId: 1, channelId: 'lock' },
-      }),
+      controlNode('global-command', { parts: ['lock'] }, { flowId: 9, flowName: 'Power off all' }),
     ]);
     const impacts = await configurationFlowImpacts(context, 1, previous, reconfigured);
     expect(impacts[0].references).toEqual([
@@ -164,7 +137,7 @@ describe('configuration flow impacts', () => {
         flowId: 9,
         flowName: 'Power off all',
         nodeId: 'global-command',
-        nodeType: 'plugin.wago.command',
+        nodeType: 'output.device.control',
       },
     ]);
   });

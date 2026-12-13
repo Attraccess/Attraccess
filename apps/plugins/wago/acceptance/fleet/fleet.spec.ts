@@ -1,6 +1,6 @@
 import { controllerRow, revisionRow } from '../../backend/rows.test-utils';
 import { createWagoTestStorage } from '../../backend/storage/testing';
-/* eslint-disable @nx/enforce-module-boundaries -- Acceptance deliberately connects the standalone runtime, plugin and real host graph executor. */
+/* eslint-disable @nx/enforce-module-boundaries -- Acceptance deliberately connects the standalone runtime, plugin and the host's real device services. */
 import { randomUUID } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import 'reflect-metadata';
@@ -14,16 +14,16 @@ import {
   hardwareId,
   prefix,
   required,
-  Log,
   prepareFleetHardware,
 } from './fixture.test-utils';
 import type { PluginContext } from '@attraccess/plugins-backend-sdk';
-import { EventEmitter2 } from '@nestjs/event-emitter';
 import { connectAsync } from 'mqtt';
-import { registerPluginFlowNodes } from '../../../../api/src/plugin-system/flows/node-registry';
-import { ResourceFlowsExecutorService } from '../../../../api/src/resources/flows/execution/resource-flows-executor.service';
-import plugin from '../../backend/plugin';
-import { WagoFlowService } from '../../backend/flow/service';
+import { DeviceFlowRig } from '../../../../api/src/devices/testing/device-flow-rig.test-fixture';
+import { WagoControllersDirectory } from '../../backend/devices/controllers-directory';
+import { WagoDeviceProvider } from '../../backend/devices/device-provider.service';
+import { WagoLiveState } from '../../backend/devices/live/live-state.service';
+import { WagoDiagnosticsService } from '../../backend/diagnostics/service';
+import { hostDataWithFlows } from '../../backend/persistence.test-utils';
 import { WagoService } from '../../backend/controllers/service';
 import { Cc100OnboardIoAdapter } from '../../cc100-runtime/src/io/adapters';
 import { ModbusDeviceRouter } from '../../cc100-runtime/src/modbus/routing/adapter';
@@ -77,10 +77,7 @@ describe('production fleet acceptance — RabbitMQ / packed-register / Modbus TC
     const context = {
       storage: state.storage.storage,
       persistence: state.storage.persistence,
-      get: (service) => {
-        if (service === WagoService) return state.backend;
-        throw new Error(`Unexpected service lookup: ${service.name}`);
-      },
+      hostData: hostDataWithFlows(async () => []),
       logger: { warn: (message: string) => state.warnings.push(message) },
       mqtt: {
         publish: async (_server, topic, payload, options) => {
@@ -107,56 +104,19 @@ describe('production fleet acceptance — RabbitMQ / packed-register / Modbus TC
           return { unsubscribe: () => state.backendClient.off('message', handler) };
         },
       },
-      // This is the real host SDK forwarding boundary, not a test flow callback.
-      flows: { trigger: (type, matches, payload) => executor.triggerPluginFlows('wago', type, matches, payload) },
+      devices: { register: (provider) => state.rig.offer('wago', provider) },
     } as unknown as PluginContext;
     state.backend = new WagoService(context);
-    state.flow = new WagoFlowService(context);
-    const module = plugin.register(context);
-    // The plugin binds its flow node factories through the 'wago-flow-services' factory
-    // provider when Nest initialises the module. Invoke it the same way with the real
-    // service instances so plugin.flowNodes(context) resolves against the production graph.
-    const binding = (module.providers ?? []).find(
-      (provider) => typeof provider === 'object' && 'provide' in provider && provider.provide === 'wago-flow-services',
-    );
-    if (!binding || typeof binding !== 'object' || !('useFactory' in binding))
-      throw new Error('Missing production flow services binding');
-    const bound = (binding.useFactory as (command: WagoService, state: WagoFlowService) => { onModuleDestroy(): void })(
-      state.backend,
-      state.flow,
-    );
-    state.flowBinding = bound;
-    if (typeof plugin.flowNodes !== 'function') throw new Error('Missing production node factory');
-    registerPluginFlowNodes('wago', plugin.flowNodes(context));
-    // Only host persistence for the saved graph and unrelated application services
-    // are fixtures. Node dispatch, edge traversal, read/wait/command and acks are real.
-    const dependencies = [
-      {
-        find: async ({ where }) => state.nodes.filter((node) => node.type === where.type),
-        findOne: async ({ where }) => state.nodes.find((node) => node.id === where.id),
-      },
-      {
-        find: async ({ where }) =>
-          state.edges.filter(
-            (edge) => edge.source === where.source && (!where.sourceHandle || edge.sourceHandle === where.sourceHandle),
-          ),
-      },
-      { findOne: async () => ({ id: 1, name: 'Fixture resource', metadata: {} }) },
-      { record: (log: Log) => state.logs.push(log) },
-      {},
-      {},
-      {},
-      new EventEmitter2(),
-      {},
-      { getAll: async () => ({ resource: {}, global: {} }) },
-      { time: (_name, run) => run() },
-      { timeFlow: (_name, run) => run(), timeNode: (_name, run) => run() },
-      {},
-      {},
-    ] as unknown as ConstructorParameters<typeof ResourceFlowsExecutorService>;
-    const executor = new ResourceFlowsExecutorService(...dependencies);
+    state.live = new WagoLiveState(context, state.backend);
+    const diagnostics = new WagoDiagnosticsService(context, state.backend);
+    const directory = new WagoControllersDirectory(context, state.backend, state.live, diagnostics);
+    state.provider = new WagoDeviceProvider(context, state.backend, state.live, directory);
+    // Only the saved flows are a fixture. Start, read, wait, command and acknowledgement are real.
+    state.rig = new DeviceFlowRig();
     await state.backend.onApplicationBootstrap();
-    await state.flow.onModuleInit();
+    await state.live.onModuleInit();
+    await state.provider.onModuleInit();
+    await state.rig.start();
     const transport: Transport = {
       publish: async (topic, payload, options) => {
         const publish = async () => {
@@ -205,22 +165,16 @@ describe('production fleet acceptance — RabbitMQ / packed-register / Modbus TC
       device: new ModbusDeviceRouter(new Cc100OnboardIoAdapter({ input: state.din, output: state.dout })),
     });
     await state.runtime.start();
-    await eventually(() =>
-      expect(state.flow.payload(required(state.flow.read(state.query('input'))))).toMatchObject({
-        available: true,
-        value: false,
-      }),
-    );
+    await eventually(() => expect(state.known('input')).toMatchObject({ available: true, value: false }));
   });
 
   afterAll(async () => {
-    state.nodes.splice(0);
     state.holdAcknowledgement = false;
     await state.heldAcknowledgement?.release();
-    state.flow?.onModuleDestroy();
+    await state.rig?.stop();
+    state.provider?.onModuleDestroy();
+    state.live?.onModuleDestroy();
     state.backend?.onModuleDestroy();
-    state.flowBinding?.onModuleDestroy();
-    state.flowBinding = undefined;
     await Promise.all(
       [state.deviceClient, state.backendClient, state.observer].filter(Boolean).map((client) => client.endAsync(true)),
     );
@@ -228,8 +182,8 @@ describe('production fleet acceptance — RabbitMQ / packed-register / Modbus TC
     if (state.server) await new Promise<void>((resolve) => state.server.close(() => resolve()));
     jest.restoreAllMocks();
   });
-  it('routes canonical DI1 through the production graph and waits for the correlated production acknowledgement', async () => {
-    state.graph('input', 'input', 'state', true, 'input-load');
+  it('routes canonical DI1 through the device nodes and waits for the correlated production acknowledgement', async () => {
+    await state.flow('input', { part: 'input', state: 'input' }, { equals: 'true' }, 'input-load');
     state.holdAcknowledgement = true;
     await writeFile(state.din, '1');
     await state.runtime.pollInputs();
@@ -239,9 +193,9 @@ describe('production fleet acceptance — RabbitMQ / packed-register / Modbus TC
     expect(Date.parse(command.body.expiresAt)).toBeGreaterThan(Date.now());
     expect((required(state.heldAcknowledgement).payload as Record<string, unknown>).id).toBe(command.body.id);
     expect(await readFile(state.dout, 'utf8')).toBe('9');
-    expect(state.completed('input-1').at(-1)?.payload?.().output.wago).toMatchObject({ value: true, available: true });
-    expect(state.completed('input-2').at(-1)?.payload?.().output.wago).toMatchObject({ value: true, available: true });
-    expect(state.completed('input-3')).toHaveLength(0);
+    expect(state.completed('input', 'read').at(-1)).toMatchObject({ value: true, available: true });
+    expect(state.completed('input', 'wait').at(-1)).toMatchObject({ outcome: 'matched', value: true });
+    expect(state.completed('input', 'control')).toHaveLength(0);
     // A wrong ID traverses RabbitMQ/backend but must not finish the command node.
     const wrongId = randomUUID();
     await state.observer.publishAsync(
@@ -251,13 +205,13 @@ describe('production fleet acceptance — RabbitMQ / packed-register / Modbus TC
     );
     await eventually(() => expect(state.processedAcknowledgements.has(wrongId)).toBe(true));
     // Drain promise continuations from the processed acknowledgement, including
-    // command-node completion, without a timing-based negative assertion window.
+    // the control step, without a timing-based negative assertion window.
     await new Promise<void>((resolve) => setImmediate(resolve));
-    expect(state.completed('input-3')).toHaveLength(0);
+    expect(state.completed('input', 'control')).toHaveLength(0);
     state.holdAcknowledgement = false;
     await required(state.heldAcknowledgement).release();
     state.heldAcknowledgement = undefined;
-    await eventually(() => expect(state.completed('input-3').length).toBeGreaterThan(0));
+    await eventually(() => expect(state.completed('input', 'control').length).toBeGreaterThan(0));
     const stateMessage = required(state.wire('state').find((message) => message.body.inputs?.input === true));
     expect(parseOperationalMessage(prefix, stateMessage.topic, stateMessage.payload)).toMatchObject({
       hardwareId: hardwareId,
@@ -268,31 +222,40 @@ describe('production fleet acceptance — RabbitMQ / packed-register / Modbus TC
         .wire('acknowledgements')
         .some((message) => message.body.id === command.body.id && message.body.status === 'accepted'),
     ).toBe(true);
-    // Stop matching subsequent full snapshots before building the meter graph.
-    state.nodes.splice(0);
-    state.edges.splice(0);
+    expect(state.completed('input', 'control').at(-1)).toMatchObject({ outcome: 'confirmed' });
+    await state.endFlows();
     expect(state.errors).toEqual([]);
   });
 
-  it('acquires fractional Modbus power, reads then asynchronously waits in the real graph, and writes DO2', async () => {
-    state.graph('meter', 'power', 'measurement', 13625, 'meter-load');
-    await state.runtime.publishMeasurements();
-    await eventually(() => expect(state.completed('meter-1')).toHaveLength(1));
+  it('acquires fractional Modbus power, reads then waits for it in real units, and writes DO2', async () => {
+    const power = { part: 'power', state: 'measurement' };
+    const reads = async (raw: number) => {
+      state.modbusRaw = raw;
+      await delay(110); // Cross the actual adapter poll interval, not a mocked clock.
+      await state.runtime.publishMeasurements();
+    };
+    await state.flow('meter', power, { condition: 'equals', limit: 13.625 }, 'meter-load');
+    await reads(12.375);
     const first = required(state.wire('measurements').at(-1));
     expect(first.body).toMatchObject({ channelId: 'power', value: 12375, unit: 'milliwatt', kind: 'live' });
     expect(parseOperationalMessage(prefix, first.topic, first.payload)).toMatchObject({
       hardwareId: hardwareId,
       message: { category: 'measurement', value: 12375, unit: 'milliwatt', kind: 'live' },
     });
-    expect(state.completed('meter-1')[0].payload?.().output.wago).toMatchObject({ value: 12375, available: true });
-    expect(state.completed('meter-2')).toHaveLength(0);
+    await eventually(() =>
+      expect(state.known('power', 'measurement')).toMatchObject({ value: 12375, available: true }),
+    );
+    // The first value is the baseline; the next one starts the flow, which then waits for another.
+    await reads(12.875);
+    await eventually(() => expect(state.completed('meter', 'read')).toHaveLength(1));
+    expect(state.completed('meter', 'start')[0]).toMatchObject({ value: 12.875, previousValue: 12.375 });
+    expect(state.completed('meter', 'read')[0]).toMatchObject({ value: 12.875, unit: 'W', available: true });
+    expect(state.completed('meter', 'wait')).toHaveLength(0);
     const before = state.wire('commands').length;
     expect(await readFile(state.dout, 'utf8')).toBe('9');
-    state.modbusRaw = 13.625;
-    await delay(110); // Cross the actual adapter poll interval, not a mocked clock.
-    await state.runtime.publishMeasurements();
-    await eventually(() => expect(state.completed('meter-3').length).toBeGreaterThan(0));
-    expect(state.modbusRequests).toHaveLength(2);
+    await reads(13.625);
+    await eventually(() => expect(state.completed('meter', 'control').length).toBeGreaterThan(0));
+    expect(state.modbusRequests).toHaveLength(3);
     expect(required(state.wire('measurements').at(-1)).body).toMatchObject({
       value: 13625,
       unit: 'milliwatt',
@@ -307,23 +270,18 @@ describe('production fleet acceptance — RabbitMQ / packed-register / Modbus TC
         .wire('acknowledgements')
         .some((message) => message.body.id === command.body.id && message.body.status === 'accepted'),
     ).toBe(true);
-    state.nodes.splice(0);
-    state.edges.splice(0);
-    await eventually(() =>
-      expect(state.flow.payload(required(state.flow.read(state.query('meter-load'))))).toMatchObject({
-        value: true,
-        available: true,
-      }),
-    );
+    await state.endFlows();
+    await eventually(() => expect(state.known('meter-load')).toMatchObject({ value: true, available: true }));
     expect(state.errors).toEqual([]);
   });
 
   it('rejects captured duplicate/out-of-order telemetry and deduplicates an actual command without rewriting its output', async () => {
-    await delay(100); // Let already-running graph dispatches finish.
-    state.graph('replay', 'power', 'measurement', 13625, 'meter-load');
-    const latest = required(state.flow.read(state.query('power', 'measurement')));
+    await delay(100); // Let already-running flows finish.
+    const power = { part: 'power', state: 'measurement' };
+    await state.flow('replay', power, { condition: 'equals', limit: 13.625 }, 'meter-load');
+    const latest = required(state.live.read(state.query('power', 'measurement')));
     const measurements = state.wire('measurements');
-    const starts = state.logs.filter((log) => log.type === 'flow.start').length;
+    const starts = state.completed('replay', 'start').length;
     const commands = state.wire('commands').length;
     const warningsBefore = state.warnings.length;
     for (const message of [required(measurements.at(-1)), measurements[0]])
@@ -333,11 +291,10 @@ describe('production fleet acceptance — RabbitMQ / packed-register / Modbus TC
         state.warnings.slice(warningsBefore).filter((message) => message.includes('duplicate or out-of-order')).length,
       ).toBeGreaterThanOrEqual(2),
     );
-    expect(state.flow.read(state.query('power', 'measurement'))).toBe(latest);
-    expect(state.logs.filter((log) => log.type === 'flow.start')).toHaveLength(starts);
+    expect(state.live.read(state.query('power', 'measurement'))).toBe(latest);
+    expect(state.completed('replay', 'start')).toHaveLength(starts);
     expect(state.wire('commands')).toHaveLength(commands);
-    state.nodes.splice(0);
-    state.edges.splice(0);
+    await state.endFlows();
     const command = required(state.wire('commands').find((message) => message.body.channelId === 'meter-load'));
     // External fixture reset makes a repeated physical write observable.
     await writeFile(state.dout, '9');
@@ -379,14 +336,19 @@ describe('production fleet acceptance — RabbitMQ / packed-register / Modbus TC
     },
   );
 
-  it('marks unchanged production samples stale and refuses to satisfy a wait after their freshness window', async () => {
-    const sample = required(state.flow.read(state.query('power', 'measurement')));
+  it('marks unchanged production samples stale and gives no value after their freshness window', async () => {
+    const reading = { provider: 'wago', deviceId: String(state.controllerId), part: 'power', state: 'measurement' };
+    await expect(state.rig.reads.read(reading)).resolves.toMatchObject({ available: true, value: 13.625 });
     const clock = jest.spyOn(Date, 'now').mockReturnValue(Date.now() + 90_001);
     try {
-      expect(state.flow.payload(sample)).toMatchObject({ available: false, stale: true, connectionStale: true });
-      await expect(
-        state.flow.wait({ ...state.query('power', 'measurement'), equals: 13625, timeoutMs: 30 }),
-      ).resolves.toBeNull();
+      expect(state.known('power', 'measurement')).toMatchObject({
+        available: false,
+        stale: true,
+        connectionStale: true,
+      });
+      await eventually(async () =>
+        expect(await state.rig.reads.read(reading)).toMatchObject({ available: false, value: null, reason: 'stale' }),
+      );
     } finally {
       clock.mockRestore();
     }
