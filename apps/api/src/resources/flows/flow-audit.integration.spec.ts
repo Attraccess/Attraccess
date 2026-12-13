@@ -18,8 +18,9 @@ import { AuditService } from '../../audit/audit.service';
 import { createTestAuditMetrics } from '../../database/adapters/audit/audit.test-fixture';
 import { auditActorOf } from '../../audit/recorder/audit-event';
 import { SettingsStoreService } from '../../settings/settings-store.service';
+import { DeviceFlowRig } from '../../devices/testing/device-flow-rig.test-fixture';
 import { ResourceFlowSaveDto } from './dto/index';
-import { startToHttpCanvas, testActor } from '../../database/adapters/flows/flow-canvas-database.test-fixture';
+import { startToDeviceCanvas, testActor } from '../../database/adapters/flows/flow-canvas-database.test-fixture';
 import { unitOfWorkFor } from '../../database/adapters/shared-unit-of-work';
 import { TypeOrmFlowGraphStore } from '../../database/adapters/flows/typeorm-flow-graph.store';
 import { TypeOrmFlowResourceDirectory } from '../../database/adapters/flows/typeorm-flow-resource-directory';
@@ -33,14 +34,14 @@ import { createTestDataSource, closeTestDataSource } from '../../test-utils/test
 const T = ResourceFlowNodeType;
 const tokenActor = auditActorOf({ id: 3, authenticationMethod: 'api-token', apiTokenId: 12 });
 
-/** A chain of HTTP requests whose data alone is far above the audit limit. */
+/** A chain of device actions whose data alone is far above the audit limit. */
 function largeCanvas(nodeCount: number): ResourceFlowSaveDto {
   return {
     nodes: Array.from({ length: nodeCount }, (_, i) => ({
       id: `big-${i}`,
-      type: T.OUTPUT_HTTP_SEND_REQUEST,
+      type: T.OUTPUT_DEVICE_CONTROL,
       position: { x: i * 10, y: 0 },
-      data: { url: `https://example.com/${'p'.repeat(500)}`, method: 'POST' },
+      data: { provider: 'fake', deviceId: 'plug', parts: ['main'], action: 'dim', arg_note: 'p'.repeat(500) },
     })),
     edges: Array.from({ length: nodeCount - 1 }, (_, i) => ({
       id: `big-edge-${i}`,
@@ -77,10 +78,15 @@ describe('flow audit rows in migrated storage', () => {
     await audit.onModuleInit();
     const graph = new TypeOrmFlowGraphStore(source, unitOfWorkFor(source), audit);
     const resourceDirectory = new TypeOrmFlowResourceDirectory(source);
-    resourceFlows = new ResourceFlowsService(graph, resourceDirectory, {
-      subscribe: jest.fn().mockResolvedValue(undefined),
-    } as never);
-    namedFlows = new NamedFlowsService(graph, resourceFlows, audit, resourceDirectory, new EventEmitter2());
+    resourceFlows = new ResourceFlowsService(graph, resourceDirectory, new DeviceFlowRig().schemas);
+    namedFlows = new NamedFlowsService(
+      graph,
+      resourceFlows,
+      audit,
+      resourceDirectory,
+      new EventEmitter2(),
+      {} as never,
+    );
     variables = new ResourceFlowVariablesService(new TypeOrmFlowVariableStore(source), new EventEmitter2(), audit);
   });
 
@@ -154,39 +160,39 @@ describe('flow audit rows in migrated storage', () => {
     });
 
     it('stores a rebuildable snapshot when a small canvas is emptied', async () => {
-      await saveResourceCanvas(startToHttpCanvas('r'), testActor);
+      await saveResourceCanvas(startToDeviceCanvas('r'), testActor);
       await saveResourceCanvas({ nodes: [], edges: [] }, testActor);
 
       const emptied = (await rows())[1];
       expect(emptied.details.snapshotDetail).toBe('full');
       const snapshot = JSON.parse(emptied.details['before.snapshot'] as string);
-      expect(snapshot.nodes.map((node: { id: string }) => node.id).sort()).toEqual(['r-http', 'r-start']);
+      expect(snapshot.nodes.map((node: { id: string }) => node.id).sort()).toEqual(['r-device', 'r-start']);
       expect(snapshot.edges).toEqual([
-        { id: 'r-edge', source: 'r-start', target: 'r-http', sourceHandle: 'output', targetHandle: 'input' },
+        { id: 'r-edge', source: 'r-start', target: 'r-device', sourceHandle: 'output', targetHandle: 'input' },
       ]);
     });
 
     it('stores nothing for a save that does not change the canvas', async () => {
-      await saveResourceCanvas(startToHttpCanvas('r'), testActor);
-      await saveResourceCanvas(startToHttpCanvas('r'), testActor);
+      await saveResourceCanvas(startToDeviceCanvas('r'), testActor);
+      await saveResourceCanvas(startToDeviceCanvas('r'), testActor);
       expect(await rows()).toHaveLength(1);
     });
 
     it('stores no row and keeps the canvas when the ids belong to another flow', async () => {
-      await namedFlows.saveCanvas(GLOBAL_FLOWS, flow.id, startToHttpCanvas(`g${flow.id}`), testActor);
-      await saveResourceCanvas(startToHttpCanvas(`r${resource.id}`), testActor);
+      await namedFlows.saveCanvas(GLOBAL_FLOWS, flow.id, startToDeviceCanvas(`g${flow.id}`), testActor);
+      await saveResourceCanvas(startToDeviceCanvas(`r${resource.id}`), testActor);
       const before = await rows();
 
-      await expect(saveResourceCanvas(startToHttpCanvas(`g${flow.id}`), testActor)).rejects.toBeInstanceOf(
+      await expect(saveResourceCanvas(startToDeviceCanvas(`g${flow.id}`), testActor)).rejects.toBeInstanceOf(
         BadRequestException,
       );
 
       expect(await rows()).toEqual(before);
-      expect(await resourceNodeIds()).toEqual([`r${resource.id}-http`, `r${resource.id}-start`]);
+      expect(await resourceNodeIds()).toEqual([`r${resource.id}-device`, `r${resource.id}-start`]);
     });
 
     it('rolls the recorded row back with the canvas when a later step of the save fails', async () => {
-      await saveResourceCanvas(startToHttpCanvas(`r${resource.id}`), testActor);
+      await saveResourceCanvas(startToDeviceCanvas(`r${resource.id}`), testActor);
       const before = await rows();
       const recordInTransaction = audit.record.bind(audit);
       const record = jest.spyOn(audit, 'record');
@@ -201,7 +207,7 @@ describe('flow audit rows in migrated storage', () => {
       // The row was written inside the transaction, then rolled back with it.
       expect(record).toHaveBeenCalledTimes(1);
       expect(await rows()).toEqual(before);
-      expect(await resourceNodeIds()).toEqual([`r${resource.id}-http`, `r${resource.id}-start`]);
+      expect(await resourceNodeIds()).toEqual([`r${resource.id}-device`, `r${resource.id}-start`]);
     });
   });
 
@@ -219,7 +225,7 @@ describe('flow audit rows in migrated storage', () => {
     it('stores create, update, canvas save and delete with the flow subject and name', async () => {
       const created = await namedFlows.create(GLOBAL_FLOWS, { name: 'Door bell', description: 'rings' }, testActor);
       await namedFlows.update(GLOBAL_FLOWS, created.id, { name: 'Door chime' }, testActor);
-      await namedFlows.saveCanvas(GLOBAL_FLOWS, created.id, startToHttpCanvas(`d${created.id}`), testActor);
+      await namedFlows.saveCanvas(GLOBAL_FLOWS, created.id, startToDeviceCanvas(`d${created.id}`), testActor);
       await namedFlows.delete(GLOBAL_FLOWS, created.id, testActor);
 
       const stored = await rows();
@@ -250,7 +256,7 @@ describe('flow audit rows in migrated storage', () => {
       ]);
       const snapshot = JSON.parse(stored[3].details['before.snapshot'] as string);
       expect(snapshot.nodes.map((node: { id: string }) => node.id).sort()).toEqual([
-        `d${created.id}-http`,
+        `d${created.id}-device`,
         `d${created.id}-start`,
       ]);
       // The canvas went with the flow.

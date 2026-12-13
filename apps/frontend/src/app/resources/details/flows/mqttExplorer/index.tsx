@@ -9,8 +9,9 @@ import { XIcon } from 'lucide-react';
 import { memo, useMemo, useState, type RefObject } from 'react';
 import { Select } from '../../../../../components/select';
 import { useMinWidth } from '../../../../../hooks/useIsDesktop';
-import { MqttMessageExplorer } from '../../../../mqtt/explorer/MqttMessageExplorer';
+import { MqttMessageExplorer, type ExplorerMessage } from '../../../../mqtt/explorer/MqttMessageExplorer';
 import { pickDefaultServerId, suggestTopics, type MqttNodeUse } from './mqttNodes';
+import { UseTopicDialog } from './UseTopicDialog';
 import de from './de.json';
 import en from './en.json';
 
@@ -22,7 +23,7 @@ const NO_SERVERS: readonly { id: number; name: string }[] = [];
 interface Props {
   isOpen: boolean;
   onClose: () => void;
-  /** The MQTT uses of the editor's current nodes (unsaved changes included), see `useMqttNodeUses`. */
+  /** The topics of the devices of the editor's current nodes (unsaved changes included), see `useMqttNodeUses`. */
   mqttNodes: readonly MqttNodeUse[];
   /** False while the flow is still loading: its nodes are not there yet to pick the server from. */
   nodesReady: boolean;
@@ -43,6 +44,8 @@ const ExplorerContent = memo(function ExplorerContent({
   if (initialServerId === null && nodesReady && servers.length > 0) {
     setInitialServerId(pickDefaultServerId(mqttNodes, servers));
   }
+
+  const [messageToUse, setMessageToUse] = useState<ExplorerMessage | null>(null);
 
   const serverId = pickedServerId ?? initialServerId;
   const serverItems = useMemo(
@@ -71,7 +74,15 @@ const ExplorerContent = memo(function ExplorerContent({
         items={serverItems}
         data-cy="flow-mqtt-explorer-server-select"
       />
-      <MqttMessageExplorer mqttServerId={serverId} topicSuggestions={topicSuggestions} compact />
+      <MqttMessageExplorer
+        mqttServerId={serverId}
+        topicSuggestions={topicSuggestions}
+        compact
+        onUseTopic={setMessageToUse}
+      />
+      {messageToUse && (
+        <UseTopicDialog serverId={serverId} message={messageToUse} onClose={() => setMessageToUse(null)} />
+      )}
     </div>
   );
 });

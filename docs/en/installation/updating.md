@@ -1,6 +1,6 @@
 # Updating
 
-<!-- llms-description: How to check for and install Attraccess updates with Docker Compose, Docker or Portainer, pin a version, and move a 1.x installation from SQLite to PostgreSQL. -->
+<!-- llms-description: How to update Attraccess with Docker Compose, Docker or Portainer, what the update to 2.1 changes in flows, and how to move a 1.x installation from SQLite to PostgreSQL. -->
 
 How to update Attraccess to the latest version.
 
@@ -21,10 +21,93 @@ You can also check manually at any time by comparing your running version (shown
 Check the [release notes](https://github.com/Attraccess/Attraccess/releases) for breaking changes before updating.
 
 > [!WARNING]
+> **Updating to Attraccess 2.1 changes your flows. Make a [backup of the database](installation/backup-restore.md) first: without it there is no way back.**
+>
+> - MQTT, HTTP and Companion nodes are converted to [devices](devices/overview.md) automatically.
+> - **A flow that cannot be converted with certainty is stopped. Nothing in it runs until you repair it.** A machine that such a flow switches on, switches off or bills is then no longer switched or billed by Attraccess.
+> - **All flow nodes of plugins are removed**: Shelly, Matter, WAGO and those of other providers. You have to build them again.
+> - Flow files exported before 2.1 can no longer be imported.
+>
+> Plan time for this, when no machine is in use. Read [Flows Now Use Devices](#flows-now-use-devices) **before** you update.
+
+> [!WARNING]
 > **Attractap readers pair again after the release that removes token sign-in (Attractap firmware 2.6.0).**
 > Its first start deletes every reader record, together with reader names, resource links, per-reader
 > settings and the card writer's reader choice. Every reader has to be paired again. Readers that still
 > sign in with a token update over the air first and then show their pairing code. See [After the upgrade: every reader pairs again](attractap/pairing.md#after-the-upgrade-every-reader-pairs-again).
+
+## Flows Now Use Devices
+
+From Attraccess 2.1 on, flows work with [devices](devices/overview.md): a Shelly, a Matter lock, a Companion PC, or a device you define yourself over [HTTP or MQTT](devices/self-defined-devices.md). Six [device nodes](flows/device-nodes.md) replace the MQTT, HTTP and Companion nodes and the nodes of plugins. The first start of 2.1 converts all flows once. It also converts flows that come from a 1.x installation.
+
+### Before the update
+
+1. **Back up the database**, see [Backup & Restore](installation/backup-restore.md), and check that the backup is complete. Going back to the old version is only possible with this backup.
+2. **Write down every plugin node**, or take screenshots: the device, what it does, limits, and what it is connected to. These nodes are gone after the update, and their settings with them. Export the flows too, as a record to look things up in.
+3. **End all sessions and make the machines safe.** Attraccess does not switch anything during the update: a machine that is on stays on, and the flow that would switch it off may be stopped.
+4. Update the plugins together with Attraccess. Versions of the Shelly, Matter and WAGO plugins for 2.0 offer no devices. Ask the makers of other plugins for a version that does.
+5. Keep `AUTH_SESSION_SECRET` as it is. Attraccess encrypts the passwords from your old HTTP nodes with it. If it is missing while there are such passwords, the start fails and nothing is changed.
+
+### What the update does
+
+- **MQTT and HTTP nodes** become actions and events of self-defined devices: one device for every resource with such nodes, named like the resource, and one for every global flow. The actions have names such as "Publish ON to workshop/laser/power". You can rename everything later on the page **All devices**.
+- **Companion nodes** point to the same PC as before.
+- **Login data** in HTTP nodes moves, encrypted, to the connection of the device and is no longer shown. This covers the headers `Authorization`, `Proxy-Authorization` and `Cookie`, headers whose name contains `token`, `key`, `secret` or `auth`, and `user:password@` in an address. **Passwords in a query string (`?token=…`) stay visible.** Move them to a header. The same goes for the password in `user:password@` when the user name is an expression such as `{{variables.flow.user}}`. So does a login inside an expression, for example `{{#if day}}secret{{/if}}` in a header: it becomes a setting of the node.
+- **Names in templates** are changed along with the nodes: `{{payload.value}}` after an MQTT message becomes `{{device.data.payload.value}}`. If a flow needs two results at once, the second one is called `device2`.
+- Positions, connections, names and the switched-on state of a flow stay as they were.
+- **Plugin nodes** (every node whose type starts with `plugin.`) are removed with their connections. **What came after them no longer runs.**
+
+Everything happens in one step. If anything goes wrong, nothing is changed and the start fails with a message.
+
+### Flows that are stopped
+
+The update only converts a flow when it then does **exactly** what it did before. It stops the others. Typical reasons:
+
+- A name in a template can come from two different nodes, depending on the path the run took.
+- A template uses all data at once, for example `{{json this}}`, or builds names while it runs.
+- A template is broken or uses an unknown function.
+- The MQTT server or the PC of a node no longer exists, or a setting is missing or invalid.
+- A node that adds billing items comes after an HTTP request or a waiting MQTT node. The answer could have set the quantity or the reference of the item, and the update cannot tell. When you repair the flow, keep the fixed values of the node, or set them from the answer with **Set payload**.
+
+> [!WARNING]
+> **A stopped flow does nothing at all**: no trigger, no button, no metering. If it switched a machine on at the start of a session, the machine stays off. If it switched the machine **off** at the end, **the machine stays on**. Sessions on a billed meter may not start, or their charge stays open. Flows that send to a stopped flow fail at that point. Other flows go on as usual.
+
+The old flow is kept, encrypted. You see it in these places: **Stopped** in the flow lists, **Needs attention** on the detail page of the resource, and the server log.
+
+Open the flow to [repair it](flows/flow-editor.md#a-flow-that-is-stopped). The page lists every problem with its reason and what to do. **Fix with AI** writes a request for an AI chat such as ChatGPT or Claude. You paste the answer, check the flow on the canvas and save it. Attraccess itself sends nothing to an AI. It runs again only after you saved it.
+
+### After the update
+
+1. Look at the flows of every resource and at the [global flows](flows/global-flows.md). Repair everything that is **Stopped**.
+2. Build the plugin nodes again with [device nodes](flows/device-nodes.md). Use your notes. The pages for [Shelly](plugins/shelly/overview.md#shelly-devices-in-flows), [Matter](plugins/matter/flow-node.md) and [WAGO](plugins/wago/cc100-runtime.md#controllers-in-flows) list what each device offers. Meters that were read through a plugin node need this too: see [Bill a session from the counter of a device](flows/energy-metering.md#bill-a-session-from-the-counter-of-a-device).
+3. **Test every machine**: start a session, end it, and check that it switches and bills as expected. Test doors and locks too.
+4. Export the flows again if you keep files as a backup. Old files are rejected, but the editor then opens the same repair page for the file.
+
+The log of the first start names every flow that was changed. A flow without a line is as it was. Look for `DevicesInCore`:
+
+```text
+Flow "Laser power" (ID 12, resource "Laser cutter") was converted to devices
+Flow "Door" (ID 15, resource "Workshop") could not be converted and is stopped until it is repaired (8c1f…: ambiguous_name)
+Flow "Extraction" (ID 18, resource "Table saw") changed: 2 plugin node(s) were removed (plugin.shelly.control)
+```
+
+### What is slightly different
+
+Converted flows do what they did before, with these exceptions:
+
+- **After a failed HTTP request with Log and continue**, the old names now mean the answer of the failed request, which is empty. Before, they could still hold the values from before the request.
+- **Session of the flow:** after an HTTP answer or a received MQTT message, the nodes for billing items and for ending a session use the session that started the flow. Before, they used the newest session of the resource, or the one a field of the same name in the answer named. On a machine for several people: if the session that started the flow has already ended, **End active session** now fails instead of ending another one.
+- **Health:** when an HTTP answer contains a field `health`, it no longer overrides what a node **Set health state** later in the flow sets. The log names these nodes. If you relied on it, decide with an **If** node on `device.data.health.status` and use two **Set health state** nodes.
+- `{{#each this}}` over an answer no longer runs over `resource` too.
+- An answer that is a text or a list, followed by **Set payload**, now has an effect. Before, it was lost.
+- Fields of an answer whose name contains a dot, such as `ENERGY.Power` or `1-0:1.8.0`, are now found at every depth by **If**, **Set payload** and **Get variables**. Before, only those at the top of the answer were. In templates, write such names in brackets: `{{device.data.[ENERGY.Power]}}`.
+- The texts of error messages are different. Change flows that compare such a text.
+
+Nodes that were saved before there was a setting **On failure** still end their branch when they fail.
+
+### Going back
+
+There is no way to undo the conversion. To return to the old version, stop Attraccess, restore the **database backup from before the update** and start the old version. Everything that happened since the backup is then lost, also sessions and bookings.
 
 ## Moving from SQLite to PostgreSQL
 
@@ -148,7 +231,7 @@ docker compose pull
 docker compose up -d
 ```
 
-Attraccess runs database migrations automatically on startup. Within a major version no manual steps are required.
+Attraccess runs database migrations automatically on startup. Read [Before Updating](#before-updating) first.
 Upgrading from 1.x needs extra steps, see [Moving from SQLite to PostgreSQL](#moving-from-sqlite-to-postgresql).
 
 ## Plain Docker

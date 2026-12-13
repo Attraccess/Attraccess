@@ -72,7 +72,7 @@ export const COMMAND_TIMINGS: CommandTimings = {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
- * Executes typed profile commands (ATT-1011), for the REST API and the command flow node. It validates, remembers the
+ * Executes typed profile commands (ATT-1011), for the REST API and flows. It validates, remembers the
  * request, sends it exactly once and follows it to one result, which goes to the audit log. A physical command is never
  * repeated automatically: not after a timeout, a lost connection or a restart. What is in flight lives in memory only;
  * the sidecar also refuses to send a request ID twice.
@@ -122,7 +122,7 @@ export class MatterCommandService implements OnModuleInit, OnModuleDestroy {
   }
 
   /**
-   * Waits until the command has its result (confirmed, rejected, uncertain…), at most `timeoutMs`. The flow node waits
+   * Waits until the command has its result (confirmed, rejected, uncertain…), at most `timeoutMs`. The device provider waits
    * here; nothing is sent again. Null when the command is unknown; the pending view when the time is up.
    */
   async settled(commandId: string, timeoutMs: number, pollMs = 100): Promise<CommandOutcomeView | null> {

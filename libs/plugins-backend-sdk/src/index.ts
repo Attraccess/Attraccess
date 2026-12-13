@@ -24,6 +24,7 @@ export * from './lib/plugin-cards';
 export * from './lib/plugin-readers';
 export * from './lib/plugin-resource-health';
 export * from './lib/plugin-scada';
+export * from './lib/plugin-devices';
 
 export * from './lib/auth-decorator';
 export * from '@attraccess/application-models';

@@ -34,17 +34,15 @@ describe('FlowTimer', () => {
       const { registry, timer } = setup();
 
       await expect(
-        timer.timeFlow('input.mqtt.message.received', async () => {
+        timer.timeFlow('input.device.event', async () => {
           throw new Error('boom');
         }),
       ).rejects.toThrow('boom');
 
       const text = await registry.metrics();
+      expect(text).toContain('attraccess_flow_executions_total{trigger_type="input.device.event",status="failure"} 1');
       expect(text).toContain(
-        'attraccess_flow_executions_total{trigger_type="input.mqtt.message.received",status="failure"} 1',
-      );
-      expect(text).toContain(
-        'attraccess_flow_execution_duration_seconds_count{trigger_type="input.mqtt.message.received",status="failure"} 1',
+        'attraccess_flow_execution_duration_seconds_count{trigger_type="input.device.event",status="failure"} 1',
       );
     });
   });
@@ -67,14 +65,14 @@ describe('FlowTimer', () => {
       const { registry, timer } = setup();
 
       await expect(
-        timer.timeNode('output.http.sendRequest', async () => {
-          throw new Error('http-fail');
+        timer.timeNode('output.device.control', async () => {
+          throw new Error('device-fail');
         }),
-      ).rejects.toThrow('http-fail');
+      ).rejects.toThrow('device-fail');
 
       const text = await registry.metrics();
       expect(text).toContain(
-        'attraccess_flow_node_duration_seconds_count{node_type="output.http.sendRequest",status="failure"} 1',
+        'attraccess_flow_node_duration_seconds_count{node_type="output.device.control",status="failure"} 1',
       );
     });
 
@@ -82,7 +80,7 @@ describe('FlowTimer', () => {
       const { registry, timer } = setup();
 
       await timer.timeNode('processing.if', async () => undefined);
-      await timer.timeNode('output.mqtt.sendMessage', async () => undefined);
+      await timer.timeNode('output.device.control', async () => undefined);
       await timer.timeNode('processing.if', async () => undefined);
 
       const text = await registry.metrics();
@@ -90,7 +88,7 @@ describe('FlowTimer', () => {
         'attraccess_flow_node_duration_seconds_count{node_type="processing.if",status="success"} 2',
       );
       expect(text).toContain(
-        'attraccess_flow_node_duration_seconds_count{node_type="output.mqtt.sendMessage",status="success"} 1',
+        'attraccess_flow_node_duration_seconds_count{node_type="output.device.control",status="success"} 1',
       );
     });
   });

@@ -136,7 +136,6 @@ describe('ResourceFlowsExecutorService – handleResourceSessionStartedEvent', (
   });
 
   it('hands a failed external effect back to the door action that emitted the event', async () => {
-    jest.spyOn(service, 'onModuleInit').mockResolvedValue(undefined);
     const module = await Test.createTestingModule({
       imports: [EventEmitterModule.forRoot()],
       providers: [{ provide: ResourceFlowsExecutorService, useValue: service }],

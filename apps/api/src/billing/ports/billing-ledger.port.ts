@@ -175,7 +175,20 @@ export interface BillingLedgerStore {
 
   listPendingTransactions(): Promise<BillingTransactionRecord[]>;
 
-  updateTransactionStatus(transactionId: number, status: BillingTransactionStatus): Promise<BillingTransactionRecord>;
+  /** Whether a usage of the user still runs, whose charge is not in their balance yet. */
+  hasRunningUsageBill(userId: number): Promise<boolean>;
+
+  findTransactionRecord(transactionId: number): Promise<BillingTransactionRecord | null>;
+
+  /**
+   * Moves a transaction from one status to another in one statement. Null when it no longer has the status `from`:
+   * a webhook and a poll that learn the same result change it, and with it the balance, once.
+   */
+  updateTransactionStatus(
+    transactionId: number,
+    from: BillingTransactionStatus,
+    status: BillingTransactionStatus,
+  ): Promise<BillingTransactionRecord | null>;
 
   /** The completed transaction of a usage with the owner and usage the receipt mail needs. */
   findUsageReceipt(transactionId: number): Promise<UsageReceiptSource | null>;

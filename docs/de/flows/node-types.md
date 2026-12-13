@@ -2,7 +2,7 @@
 
 <!-- llms-description: Referenz aller eingebauten Flow-Knoten, gegliedert in Eingabe-Trigger, Verarbeitungs-Knoten und Ausgabe-Aktionen. -->
 
-Diese Referenz beschreibt alle eingebauten Flow-Knoten. Der Editor gruppiert sie nach Zweck, etwa Abrechnung, Nachrichten und Flow-Steuerung, und zeigt die vom Ressourcentyp unterstützten Knoten. Nutzungs-, Aktivitäts- und Abrechnungsknoten sind für **Maschinen**; Tür-Trigger für **Türen**. Plugins können weitere Knoten mit eigenen Einstellungen ergänzen.
+Diese Referenz beschreibt alle eingebauten Flow-Knoten. Der Editor gruppiert sie nach Zweck, etwa Abrechnung, Geräte und Flow-Steuerung, und zeigt die vom Ressourcentyp unterstützten Knoten. Nutzungs-, Aktivitäts- und Abrechnungsknoten sind für **Maschinen**; Tür-Trigger für **Türen**. Plugins können weitere Knoten mit eigenen Einstellungen ergänzen. Um ein Gerät zu lesen oder zu steuern (Steckdose, Schloss, Sensor, PC, Ihr eigenes HTTP- oder MQTT-Gerät), verwenden Sie die sechs [Geräteknoten](#geräteknoten).
 
 Knoten können in **Ressourcen-Flows**, in [globalen Flows](flows/global-flows.md) oder in beiden verwendet werden. Knoten mit dem Hinweis **Nur Ressourcen-Flows** sind in globalen Flows ausgeblendet, und ein globaler Flow, der einen solchen Knoten enthält, lässt sich weder speichern noch importieren. Alle anderen Knoten funktionieren in beiden. Knoten, die auf eine Ressource wirken (z. B. **Aktive Sitzung beenden** oder **Aktivität aufzeichnen**), benötigen in einem globalen Flow eine auslösende Ressource; siehe [Die auslösende Ressource](flows/global-flows.md#die-auslösende-ressource).
 
@@ -20,13 +20,13 @@ Typ: `input.button` · Maschinen · Editor: **Taste** · Nur Ressourcen-Flows
 
 Ergänzt einen manuellen Button auf der Ressourcen-Detailseite. **Beschriftung** ist erforderlicher, wörtlicher Text. Die Payload beginnt mit Ressourcenkontext; sie enthält nicht den Benutzer, der den Button gedrückt hat. Der Button kann nur vom Besitzer einer aktiven Nutzungssitzung gedrückt werden.
 
-Beispiel: Button `Relais testen` mit **MQTT-Nachricht senden** verbinden.
+Beispiel: Button `Relais testen` mit [**Gerät steuern**](flows/device-nodes.md#gerät-steuern) verbinden.
 
 ### Nutzung gestartet
 
 Typ: `input.resource.usage.started` · Maschinen
 
-Läuft während eines Nutzungsstarts. Keine Einstellungen. Die Payload enthält Felder der neuen Sitzung an der Wurzel (`id`, `startTime`, `user`, `formSubmissions` usw.) und [`activeSessions`](flows/payloads-variables-templates.md#aktive-sitzungen-auf-gemeinsam-genutzten-maschinen). `{{user.username}}` liest den Sitzungsbesitzer. Ein Flow-Fehler kann den Start verhindern; wählen Sie das Fehlerverhalten externer Aktionen entsprechend.
+Läuft während eines Nutzungsstarts. Keine Einstellungen. Die Payload enthält Felder der neuen Sitzung an der Wurzel (`id`, `startTime`, `user`, `formSubmissions` usw.) und [`activeSessions`](flows/payloads-variables-templates.md#aktive-sitzungen-auf-gemeinsam-genutzten-maschinen). `{{user.username}}` liest den Sitzungsbesitzer. Ein Flow-Fehler kann den Start verhindern; wählen Sie **Bei Fehler** der Geräteknoten entsprechend.
 
 ### Nutzung beendet
 
@@ -64,7 +64,7 @@ Schlägt dieser Flow fehl, wird die Änderung abgelehnt und die Sitzung behält 
 
 Typ: `input.resource.door.unlocked` · Türen
 
-Läuft bei einer Entriegelungsaktion. Keine Einstellungen. Die Payload enthält `event.timestamp`, `usage.start`, `usage.end`, `user.id`, `user.username`, `user.externalIdentifier`. Beispiel: Entriegelungsbefehl mit **MQTT-Nachricht senden** versenden.
+Läuft bei einer Entriegelungsaktion. Keine Einstellungen. Die Payload enthält `event.timestamp`, `usage.start`, `usage.end`, `user.id`, `user.username`, `user.externalIdentifier`. Beispiel: das Schloss mit [**Gerät steuern**](flows/device-nodes.md#gerät-steuern) entriegeln.
 
 Eine Türaktion wartet auf ihre Flows. Schlägt ein Knoten mit **Flow abbrechen** fehl oder läuft ein **Fehler**-Knoten, sieht die Person an der Tür den Fehler in der Web-App, am Attractap oder am Leser des Plugins. Die Aktion bleibt im Nutzungsverlauf. Das gilt ebenso für **Tür verriegelt** und **Tür-Falle geöffnet**.
 
@@ -72,19 +72,19 @@ Eine Türaktion wartet auf ihre Flows. Schlägt ein Knoten mit **Flow abbrechen*
 
 Typ: `input.resource.door.locked` · Türen
 
-Läuft bei einer Verriegelungsaktion. Keine Einstellungen. Verwendet dieselbe Payload-Struktur wie **Tür entriegelt**. Beispiel: Verriegelungsbefehl an den Türcontroller senden.
+Läuft bei einer Verriegelungsaktion. Keine Einstellungen. Verwendet dieselbe Payload-Struktur wie **Tür entriegelt**. Beispiel: das Schloss mit **Gerät steuern** verriegeln.
 
 ### Tür-Falle geöffnet
 
 Typ: `input.resource.door.unlatched` · Türen
 
-Läuft beim kurzen Öffnen der Türfalle. Keine Einstellungen. Verwendet dieselbe Payload-Struktur wie **Tür entriegelt**. Beispiel: Impuls an einen elektrischen Türöffner senden.
+Läuft beim kurzen Öffnen der Türfalle. Keine Einstellungen. Verwendet dieselbe Payload-Struktur wie **Tür entriegelt**. Beispiel: mit **Gerät steuern** einen Impuls an einen elektrischen Türöffner senden.
 
 ### Gesundheitsstatus geändert
 
 Typ: `input.resource.health.changed` · Alle Ressourcen · Ressourcen- und globale Flows
 
-Läuft, wenn sich der Gesundheitsstatus einer Ressource tatsächlich ändert; eine Meldung mit unverändertem Status löst nicht aus. Die [Karenzzeit der Zustandsbenachrichtigungen](resources/creating-resources.md#zustandsbenachrichtigungen) der Ressource verzögert ihn nicht. Keine Einstellungen. Die Payload enthält den Ressourcenkontext und `health: { identifier, status, previousStatus, reason }`. Beispiel: In einem globalen Flow eine MQTT- oder HTTP-Benachrichtigung senden, sobald eine beliebige Ressource nicht mehr gesund ist.
+Läuft, wenn sich der Gesundheitsstatus einer Ressource tatsächlich ändert; eine Meldung mit unverändertem Status löst nicht aus. Die [Karenzzeit der Zustandsbenachrichtigungen](resources/creating-resources.md#zustandsbenachrichtigungen) der Ressource verzögert ihn nicht. Keine Einstellungen. Die Payload enthält den Ressourcenkontext und `health: { identifier, status, previousStatus, reason }`. Beispiel: In einem globalen Flow einen [Webdienst benachrichtigen, den Sie angelegt haben](devices/self-defined-devices.md#ein-gerät-mit-web-schnittstelle), sobald eine beliebige Ressource nicht mehr gesund ist. Für den Zustand eines Geräts gibt es [Geräteerreichbarkeit geändert](flows/device-nodes.md#geräteerreichbarkeit-geändert).
 
 | Feld                    | Beschreibung                                       |
 | ----------------------- | -------------------------------------------------- |
@@ -114,17 +114,6 @@ Läuft, wenn eine Wartungsanfrage für eine Ressource gestellt wird. Keine Einst
 > [!WARNING]
 > Jeder angemeldete Benutzer kann für eine Ressource eine Wartungsanfrage stellen. Dieser Trigger kann also von jedem angemeldeten Benutzer ausgelöst werden. Verbinden Sie ihn nicht mit Aktionen, die nicht jeder Benutzer auslösen dürfte.
 
-### MQTT-Nachricht empfangen
-
-Typ: `input.mqtt.message.received`
-
-| Einstellung             | Beschreibung                                                                      |
-| ----------------------- | --------------------------------------------------------------------------------- |
-| **Server** (`serverId`) | Konfigurierter MQTT-Server                                                        |
-| **Topic**               | Fester Topic-Filter; `+` für eine Ebene und abschließendes `#` für mehrere Ebenen |
-
-Die Payload ist `{ serverId, topic, payload }`. MQTT-Inhalt wird nach Möglichkeit als JSON gelesen, sonst als Text. Eine Nachricht `{"running":true}` wird mit `{{payload.running}}` gelesen, im **Wenn**-Knoten mit dem Pfad `payload.running`. Topic-Filter sind keine Vorlagen.
-
 ### Keine Aktivität
 
 Typ: `input.resource.activity.no-activity` · Maschinen · Editor: **Inaktivitäts-Timeout erreicht**
@@ -146,48 +135,13 @@ Die Payload enthält `change: { scope, key, previousValue, newValue, changedAt, 
 
 Beispiel: globale Variable `workshopOpen` überwachen, mit **Variablen lesen** kopieren und mit **Wenn** verzweigen. Siehe [dauerhaft gespeicherte Variablen](flows/payloads-variables-templates.md#dauerhaft-gespeicherte-flow-variablen) für Vorlagenzugriff und das Vermeiden von Schleifen.
 
-### Companion: Gerät inaktiv
-
-Typ: `input.companion.idle`
-
-Wählen Sie ein **Companion-Gerät** (`deviceId`). Läuft, wenn es Inaktivität meldet; die Inaktivitätsschwelle gehört zur Companion-Konfiguration. Payload-Felder an der Wurzel: `idleSeconds` und optional `platform`. Beispiel: `idleSeconds` mit **Wenn** vergleichen.
-
-### Companion: Gerät aktiv
-
-Typ: `input.companion.active`
-
-Wählen Sie ein **Companion-Gerät**. Läuft bei Rückkehr aus der Inaktivität. Payload-Felder an der Wurzel: `idleSeconds` und optional `platform`. Beispiel: Aktivität für die Ressource aufzeichnen.
-
-### Companion: Vordergrund-App geändert
-
-Typ: `input.companion.foreground_app_changed`
-
-Wählen Sie ein **Companion-Gerät**. Läuft, wenn dessen fokussierte Anwendung wechselt. Payload-Felder an der Wurzel: `appName`, `pid`, optional unter macOS `bundleId`. Beispiel: Pfad `appName` mit einem Anwendungsnamen vergleichen.
-
-### Companion: USB-Gerät verbunden
-
-Typ: `input.companion.usb_device_connected`
-
-| Einstellung                      | Beschreibung                                                                   |
-| -------------------------------- | ------------------------------------------------------------------------------ |
-| **Companion-Gerät** (`deviceId`) | Zu überwachendes Gerät                                                         |
-| **Hersteller-ID / Produkt-ID**   | Optionale ganzzahlige Filter in Dezimaldarstellung; leer akzeptiert jeden Wert |
-
-Payload-Felder an der Wurzel: `vendorId`, `productId`, optional `manufacturer`, `product`, `serialNumber`. Sind beide Filter gesetzt, müssen beide passen. Beispiel: auf ein bestimmtes USB-Zubehör reagieren.
-
-### Companion: USB-Gerät getrennt
-
-Typ: `input.companion.usb_device_disconnected`
-
-Wählen Sie ein **Companion-Gerät** und optionale dezimale **Hersteller-ID / Produkt-ID** wie bei USB-Gerät verbunden. Läuft beim Entfernen mit denselben Payload-Feldern; optionale Beschreibungsfelder können fehlen.
-
 ### Messung starten
 
 Typ: `input.resource.metering.start` · Maschinen · Nur Ressourcen-Flows
 
 Einen vordefinierten **Zähler** auswählen oder einen mit einem Namen erstellen. Bereitet diesen Zähler vor, bevor eine erfasste Sitzung startet oder übernommen wird. **Zeitlimit (Sekunden)**: 1–600, Standard **30**. Der Zweig muss **Messung bereit** erreichen. Kann ein kostenpflichtiger Zähler nicht initialisiert werden, startet die Sitzung nicht.
 
-Die Payload enthält `metering: { sessionId, meterId, operationId, resourceId, usageId, userId, kind, requestedAt }` mit `kind: "start"`. `userId` ist die Person der Sitzung. Beispiel: Lifetime-Zähler per HTTP lesen und dessen Basiswert melden. Siehe [Zähler](flows/energy-metering.md).
+Die Payload enthält `metering: { sessionId, meterId, operationId, resourceId, usageId, userId, kind, requestedAt }` mit `kind: "start"`. `userId` ist die Person der Sitzung. Beispiel: einen Gesamtzähler mit [**Gerätezustand lesen**](flows/device-nodes.md#gerätezustand-lesen) lesen und als Basiswert melden. Siehe [Zähler](flows/energy-metering.md).
 
 ### Messwert abfragen
 
@@ -217,14 +171,14 @@ Typ: `processing.if`
 
 | Einstellung                             | Beschreibung                                                   |
 | --------------------------------------- | -------------------------------------------------------------- |
-| **Payload-Pfad** (`path`)               | Fester Pfad im Eingang, etwa `payload.temperature`             |
+| **Payload-Pfad** (`path`)               | Fester Pfad im Eingang, etwa `device.value`                    |
 | **Operator** (`comparisonOperator`)     | `=`, `!=`, `>`, `<`, `>=`, `<=`                                |
 | **Vergleichswert**                      | Wörtlicher Text oder ein zweiter Pfad bei aktiviertem Schalter |
 | **Vergleichswert ist ein Payload-Pfad** | Standard **aus**                                               |
 
 Gibt die unveränderte Payload über **Wahr** (`output-true`) oder **Falsch** (`output-false`) weiter. Gleichheit vergleicht Zeichenketten; geordnete Vergleiche wandeln beide Werte in Zahlen um. Fehlende Pfade ergeben leeren Text; ungültige Zahleneingaben werden `NaN`, geordnete Vergleiche damit falsch. Diese Felder rendern keine Vorlagen.
 
-Beispiel: Pfad `payload.temperature`, Operator `>`, fester Vergleichswert `40`. Gespeicherte Variablen vor dem Vergleich mit **Variablen lesen** in die Payload kopieren.
+Beispiel: Pfad `device.value`, Operator `>`, fester Vergleichswert `40`. Ein eingeschalteter Schalter hat den Wert `true`: Vergleichen Sie mit `=` und `true`. Gespeicherte Variablen vor dem Vergleich mit **Variablen lesen** in die Payload kopieren.
 
 ### Payload setzen
 
@@ -232,7 +186,7 @@ Typ: `processing.set-payload`
 
 Konfigurieren Sie **Einträge**, jeweils mit festem **Schlüssel (Pfad)** und **Wertvorlage**. Erhält vorhandene Felder und schreibt gerenderte **Zeichenketten** an die Pfade, dann Weitergabe über **Ausgang**.
 
-Beispiel: Schlüssel `reading.temperature`, Wert `{{payload.temperature}}`. Alle Einträge lesen die Eingangs-Payload; abhängige Zuweisungen benötigen getrennte Knoten. Dieser Knoten speichert keine dauerhaften Variablen und liest Werte nicht als JSON. Siehe [Die Payload ändern](flows/payloads-variables-templates.md#die-payload-ändern).
+Beispiel: Schlüssel `reading.temperature`, Wert `{{device.value}}`. Alle Einträge lesen die Eingangs-Payload; abhängige Zuweisungen benötigen getrennte Knoten. Dieser Knoten speichert keine dauerhaften Variablen und liest Werte nicht als JSON. Siehe [Die Payload ändern](flows/payloads-variables-templates.md#die-payload-ändern).
 
 ### Variablen setzen
 
@@ -240,7 +194,7 @@ Typ: `processing.variables.set`
 
 Konfigurieren Sie mindestens eine **Variable** mit **Schlüsselvorlage**, **Wertvorlage** und festem **Geltungsbereich** (`flow`, `resource` oder `global`). Liest gültige gerenderte Werte als JSON, sonst speichert er Text. Die weitergegebene Payload bleibt unverändert; gespeicherte Werte sind für Vorlagen nachfolgender Knoten verfügbar.
 
-Beispiel: Ressourcenschlüssel `lastReading`, Wert `{{json payload}}` speichert den MQTT-Inhalt mit erhaltenem Typ. Änderungen können **Variable geändert** auslösen. Abhängige Schreibvorgänge auf mehrere Knoten verteilen. Siehe [Werte mit ihrem Typ speichern](flows/payloads-variables-templates.md#werte-mit-ihrem-typ-speichern).
+Beispiel: Ressourcenschlüssel `lastReading`, Wert `{{json device.value}}` speichert einen Wert eines Geräts mit erhaltenem Typ. Änderungen können **Variable geändert** auslösen. Abhängige Schreibvorgänge auf mehrere Knoten verteilen. Siehe [Werte mit ihrem Typ speichern](flows/payloads-variables-templates.md#werte-mit-ihrem-typ-speichern).
 
 ### Variablen lesen
 
@@ -279,25 +233,26 @@ Jeder Empfänger erhält eine eigene Kopie der Payload und läuft im selben Durc
 
 Beispiel: Ein globaler Flow sendet nach Name `Ausschalten`, wenn die Sitzung irgendeiner Maschine endet; jede Maschine mit einem **Von Flow empfangen** namens `Ausschalten` schaltet sich in ihrem eigenen Flow ab.
 
-### Auf MQTT-Nachricht warten
-
-Typ: `processing.mqtt.waitForMessage`
-
-| Einstellung             | Beschreibung                                                                         |
-| ----------------------- | ------------------------------------------------------------------------------------ |
-| **Server** (`serverId`) | Konfigurierter MQTT-Server                                                           |
-| **Topic**               | Fester Filter mit `+` und abschließendem `#`; keine Vorlage                          |
-| **Timeout (Sekunden)**  | Positive ganze Zahl                                                                  |
-| **Subscribe-QoS**       | Optional `0`, `1`, `2`; effektives QoS ist das niedrigere von Publish-/Subscribe-QoS |
-| **Bei Fehler**          | Siehe [Fehlerverhalten](flows/node-types.md#fehlerverhalten)                         |
-
-Wartet nach dem Abonnieren auf die nächste passende Nachricht. Bei Erfolg erhält **Ausgang** `{ topic, payload }` und ersetzt die bisherigen Daten. MQTT-Inhalt wird nach Möglichkeit als JSON gelesen. Timeout oder Abonnementfehler folgen **Bei Fehler**; für einen Timeout-Zweig **Fehler** verbinden und `failure-output` wählen. Beispiel: auf die nächste unaufgeforderte Meldung eines Geräts warten. Um ein Gerät abzufragen und seine Antwort zu lesen, stattdessen **Antwort-Topic** an [MQTT-Nachricht senden](flows/node-types.md#mqtt-nachricht-senden) setzen; dieser Knoten hört erst zu, wenn der vorherige Knoten fertig ist, und verpasst schnelle Antworten.
-
 ### Fehler
 
 Typ: `processing.error`
 
 **Fehlermeldungsvorlage** ist erforderlich. Rendert die Nachricht und löst einen Flow-Fehler aus. Kein Ausgang. Beispiel: `Zähler für {{resource.name}} nicht verfügbar` an einem **Wenn → Falsch**-Zweig.
+
+## Geräteknoten
+
+Sechs Knoten arbeiten mit jedem [Gerät](devices/overview.md). Sie haben [eine eigene Seite](flows/device-nodes.md) mit allen Einstellungen, Ausgängen und den Daten, die sie weitergeben.
+
+| Knoten                                                                               | Typ                            | Was er tut                                                                               |
+| ------------------------------------------------------------------------------------ | ------------------------------ | ---------------------------------------------------------------------------------------- |
+| [Gerätezustand geändert](flows/device-nodes.md#gerätezustand-geändert)               | `input.device.state-changed`   | Startet einen Flow, wenn sich ein Wert ändert oder eine Grenze überschreitet             |
+| [Geräteereignis](flows/device-nodes.md#geräteereignis)                               | `input.device.event`           | Startet einen Flow, wenn etwas passiert, etwa ein Tastendruck oder eine MQTT-Nachricht   |
+| [Geräteerreichbarkeit geändert](flows/device-nodes.md#geräteerreichbarkeit-geändert) | `input.device.health-changed`  | Startet einen Flow, wenn ein Gerät nicht mehr oder wieder erreichbar ist                 |
+| [Gerätezustand lesen](flows/device-nodes.md#gerätezustand-lesen)                     | `processing.device.read-state` | Liest einen Wert, etwa einen Energiezähler                                               |
+| [Auf Gerät warten](flows/device-nodes.md#auf-gerät-warten)                           | `processing.device.wait`       | Wartet auf einen Wert oder ein Ereignis                                                  |
+| [Gerät steuern](flows/device-nodes.md#gerät-steuern)                                 | `output.device.control`        | Führt eine Aktion aus, etwa „Einschalten“ oder eine HTTP-Anfrage, die Sie angelegt haben |
+
+Die früheren Knoten für MQTT-Nachrichten, HTTP-Anfragen und PCs gibt es nicht mehr: Das Update auf Attraccess 2.1 hat sie umgewandelt. Die Knoten der Plugins Matter, Shelly und WAGO wurden entfernt und müssen mit Geräteknoten neu aufgebaut werden. Siehe [Aktualisierung](installation/updating.md#flows-arbeiten-jetzt-mit-geräten).
 
 ## Ausgabe-Knoten (Aktionen)
 
@@ -305,58 +260,17 @@ Aktionen mit **Ausgang** können nachfolgende Knoten ausführen. Abrechnungspost
 
 ### Fehlerverhalten
 
-**HTTP-Anfrage**, **MQTT-Nachricht senden**, **Auf MQTT-Nachricht warten** und **Nutzungssitzung beenden** bieten **Bei Fehler** (`failureBehavior`). Plugin-Knoten können dieselbe Auswahl anbieten:
+**Gerätezustand lesen**, **Auf Gerät warten**, **Gerät steuern** und **Aktive Sitzung beenden** haben die Einstellung **Bei Fehler** (`failureBehavior`). Knoten von Plugins können sie ebenfalls anbieten:
 
-| Auswahl                                                          | Ergebnis                                                                                                                          |
-| ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| **Flow abbrechen** (`fail-flow`)                                 | Löst einen Fehler aus und stoppt diesen Pfad; kann die auslösende Nutzungsaktion abbrechen oder die Türaktion fehlschlagen lassen |
-| **Über Fehlerausgang fortfahren** (`failure-output`)             | Gibt den ursprünglichen Eingang plus `flowError: { kind, message }` über **Fehler** weiter                                        |
-| **Protokollieren und fortfahren** (`log-and-continue`, Standard) | Protokolliert den Fehler und gibt den ursprünglichen Eingang über **Ausgang** weiter                                              |
+| Auswahl                                            | Ergebnis                                                                                                                                                  |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Flow abbrechen** (`fail-flow`)                   | Beendet den Flow mit einem Fehler; kann den Start oder das Ende einer Sitzung abbrechen oder die Türaktion fehlschlagen lassen. Standard der Geräteknoten |
+| **Fehlerausgang nutzen** (`failure-output`)        | Macht am Fehlerausgang weiter, mit `flowError: { kind, message }`                                                                                         |
+| **Protokollieren und weiter** (`log-and-continue`) | Protokolliert den Fehler und macht am normalen Ausgang weiter. Standard von **Aktive Sitzung beenden**                                                    |
 
-`flowError.kind` ist `transport-dispatch`, `acknowledgement-timeout`, `controller-rejection` oder `node-failure`. `{{flowError.message}}` liest die Meldung im Fehlerzweig. Ein angeschlossener Fehlerausgang allein aktiviert die Weiterleitung nicht.
+`flowError.kind` ist `transport-dispatch`, `acknowledgement-timeout`, `controller-rejection` oder `node-failure`. `{{flowError.message}}` liest die Meldung nach dem Fehlerausgang. Den Fehlerausgang zu verbinden genügt nicht; wählen Sie ihn unter **Bei Fehler**. Ist er gewählt, aber nicht verbunden, endet der Zweig dort.
 
-HTTP- und MQTT-Senden bieten außerdem **Abschlussverhalten**: **Bestätigt** (`acknowledged`, Standard) wartet auf Antwort/Publish-Callback; **Nur senden** (`dispatch`) fährt nach dem Anstoßen fort. Eine MQTT-Publish-Bestätigung bestätigt den Transport, nicht die Befehlsausführung im Gerät. Fehler nach dem Fortfahren einer HTTP-Dispatch-Anfrage können nur protokolliert werden, nicht den Flow abbrechen oder einen Fehlerzweig auslösen.
-
-### HTTP-Anfrage
-
-Typ: `output.http.sendRequest` · Editor: **HTTP-Anfrage senden**
-
-| Einstellung                               | Beschreibung                                                            |
-| ----------------------------------------- | ----------------------------------------------------------------------- |
-| **Methode**                               | `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD`, `OPTIONS`              |
-| **URL**                                   | Erforderliche URL; Vorlagenunterstützung                                |
-| **Headers**                               | Feste Namen, Werte als Vorlagen                                         |
-| **Body**                                  | Optionale Textvorlage; für JSON `Content-Type: application/json` setzen |
-| **Timeout (Sekunden)** (`timeoutSeconds`) | Optionale positive ganze Zahl; begrenzt die HTTP-Anfrage                |
-| **Abschlussverhalten**                    | `acknowledged` oder `dispatch`                                          |
-| **Bei Fehler**                            | Gemeinsames Fehlerverhalten oben                                        |
-
-Bestätigter Erfolg ersetzt die Payload durch den Antwort-Body. JSON `{"energy_wh":1500}` ist als `{{energy_wh}}` verfügbar, ohne `response`-Präfix. Dispatch gibt den Eingang ohne Antwort weiter; sein Standard-Anfragetimeout ist 30 Sekunden. Bestätigte Anfragen haben ohne konfigurierte Grenze keinen Knoten-Timeout.
-
-Beispiel-Body: `{"resource": {{json resource.name}}, "reading": {{json payload}} }`. Benötigte frühere Ereignisfelder vor einer bestätigten Anfrage in Variablen speichern.
-
-### MQTT-Nachricht senden
-
-Typ: `output.mqtt.sendMessage`
-
-| Einstellung                         | Beschreibung                                                                         |
-| ----------------------------------- | ------------------------------------------------------------------------------------ |
-| **Server** (`serverId`)             | Konfigurierter MQTT-Server                                                           |
-| **Topic**                           | Erforderliche Vorlage, etwa `workshop/{{resource.id}}/command`                       |
-| **Payload**                         | Optionale Nachrichtenvorlage                                                         |
-| **QoS**                             | Optional `0`, `1`, `2`; leer verwendet den Serverstandard                            |
-| **Retain**                          | Optional; leer verwendet den Serverstandard                                          |
-| **Abschlussverhalten**              | `acknowledged` oder `dispatch`                                                       |
-| **Bestätigungs-Timeout (Sekunden)** | Optionale positive ganze Zahl; ohne Wert kein Knoten-Timeout für die Bestätigung     |
-| **Antwort-Topic** (`responseTopic`) | Optionale Vorlage für einen Topic-Filter (`+`, abschließendes `#`) der Geräteantwort |
-| **Antwort-Timeout (Sekunden)**      | Optionale positive ganze Zahl, Standard `10`; gezählt ab dem Senden                  |
-| **Bei Fehler**                      | Gemeinsames Fehlerverhalten oben                                                     |
-
-Ohne Antwort-Topic gibt der Knoten bei Erfolg die unveränderte Payload über **Ausgang** weiter. Mit Antwort-Topic abonniert er das Topic und hört zu, bevor er sendet, und gibt dann die Eingabe plus `response: { topic, payload }` weiter (Inhalt nach Möglichkeit als JSON gelesen). Nachrichten, die vor dem Senden des Befehls eintreffen, und gespeicherte (retained) Nachrichten, die der Broker beim Abonnieren erneut zustellt, werden ignoriert. Anfragen an denselben Server mit demselben Antwort-Topic laufen nacheinander, sodass sich überlappende Durchläufe jeweils ihre eigene Antwort erhalten. Bleibt die Antwort aus, folgt der Knoten **Bei Fehler** wie bei einem Bestätigungs-Timeout. Beispiel: Eine Tasmota-Steckdose mit Topic `shop/plug` antwortet auf `shop/plug/cmnd/Status` mit Payload `10` unter dem Antwort-Topic `shop/plug/stat/STATUS10`; den Zählerstand mit `{{response.payload.StatusSNS.ENERGY.Total}}` lesen.
-
-Verwenden Sie das Antwort-Topic statt **MQTT-Nachricht senden** gefolgt von **Auf MQTT-Nachricht warten**: Ein Gerät antwortet oft, bevor die Sendebestätigung eintrifft, und ein nachfolgender Warte-Knoten verpasst diese Antwort.
-
-Payload-Beispiel: `{{json payload}}` sendet empfangenen MQTT-Inhalt als JSON weiter. Server, QoS, Retain und Zeiteinstellungen sind feste Werte.
+Ein Geräteknoten setzt außerdem sein Ergebnis mit dem, was über den Fehler bekannt ist. So geht nie ein früherer Wert als neuer durch; siehe [Wenn ein Knoten fehlschlägt](flows/device-nodes.md#wenn-ein-knoten-fehlschlägt).
 
 ### Abrechnungsposten setzen
 
@@ -388,7 +302,7 @@ Typ: `output.resource.usage.end-session` · Maschinen · Editor: **Aktive Sitzun
 - **Die Sitzung eines Benutzers**: die Sitzung des Benutzers, dessen ID bei **Benutzer-ID** steht (Vorlage, z. B. `{{user.id}}`). Ein Benutzer ohne Sitzung führt zum Fehler.
 - **Alle Sitzungen**: jede laufende Sitzung der Maschine. Ohne Sitzungen passiert nichts.
 
-Sitzungen, die bereits beendet werden, werden übersprungen. Jede beendete Sitzung führt ihren eigenen Flow [Nutzung beendet](flows/node-types.md#nutzung-beendet) aus, daher meldet nur die letzte `activeSessions.after` = 0. In einem Start- oder Ende-Flow wählen **Die Sitzung eines Benutzers** und **Alle Sitzungen** die Sitzungen aus, wenn der Knoten läuft, und beenden sie direkt nach Abschluss dieses Starts oder Endes, vor dem nächsten Start oder Ende an der Maschine; die gerade startende Sitzung ist nie darunter. Schlägt der Start oder das Ende fehl, entfallen diese Beendigungen; beendet der Start-Flow seine eigene neue Sitzung mit **Die auslösende Sitzung**, laufen sie trotzdem (siehe [Aktive Sitzungen auf gemeinsam genutzten Maschinen](flows/payloads-variables-templates.md#aktive-sitzungen-auf-gemeinsam-genutzten-maschinen)). Die Sitzung wird mit ihrem Besitzer beendet. Der Audit-Eintrag jeder beendeten Sitzung hält fest, wer den Flow-Lauf verursacht hat (**Auslösende Benutzer-ID**: wer eine Sitzung gestartet, beendet oder übernommen oder den Button gedrückt hat; bei Sitzungen, die eine Kette von Flow-Beendigungen beendet, wer die Kette ausgelöst hat). Flows, die ohne Benutzer starten (z. B. MQTT-Nachrichten, Inaktivität oder Companion-Ereignisse), halten keinen fest. Gibt bei Erfolg die unveränderte Payload weiter. Während eines ausstehenden Starts/einer Übernahme kann er die Kandidatensitzung dieser Lebenszyklusaktion beenden.
+Sitzungen, die bereits beendet werden, werden übersprungen. Jede beendete Sitzung führt ihren eigenen Flow [Nutzung beendet](flows/node-types.md#nutzung-beendet) aus, daher meldet nur die letzte `activeSessions.after` = 0. In einem Start- oder Ende-Flow wählen **Die Sitzung eines Benutzers** und **Alle Sitzungen** die Sitzungen aus, wenn der Knoten läuft, und beenden sie direkt nach Abschluss dieses Starts oder Endes, vor dem nächsten Start oder Ende an der Maschine; die gerade startende Sitzung ist nie darunter. Schlägt der Start oder das Ende fehl, entfallen diese Beendigungen; beendet der Start-Flow seine eigene neue Sitzung mit **Die auslösende Sitzung**, laufen sie trotzdem (siehe [Aktive Sitzungen auf gemeinsam genutzten Maschinen](flows/payloads-variables-templates.md#aktive-sitzungen-auf-gemeinsam-genutzten-maschinen)). Die Sitzung wird mit ihrem Besitzer beendet. Der Audit-Eintrag jeder beendeten Sitzung hält fest, wer den Flow-Lauf verursacht hat (**Auslösende Benutzer-ID**: wer eine Sitzung gestartet, beendet oder übernommen oder den Button gedrückt hat; bei Sitzungen, die eine Kette von Flow-Beendigungen beendet, wer die Kette ausgelöst hat). Flows, die ohne Benutzer starten (z. B. durch ein Gerät oder durch Inaktivität), halten keinen fest. Gibt bei Erfolg die unveränderte Payload weiter. Während eines ausstehenden Starts/einer Übernahme kann er die Kandidatensitzung dieser Lebenszyklusaktion beenden.
 
 Beispielnotiz: `Wegen Inaktivität an {{resource.name}} automatisch beendet`. Die Aktion überspringt erforderliche Endformulare und Notizbenachrichtigungen.
 
@@ -396,7 +310,7 @@ Beispielnotiz: `Wegen Inaktivität an {{resource.name}} automatisch beendet`. Di
 
 Typ: `output.resource.activity.track-activity` · Maschinen · Editor: **Aktivität aufzeichnen**
 
-Keine Einstellungen. Zeichnet Aktivität zum Serverzeitpunkt auf und setzt den **Keine Aktivität**-Timer zurück. Die Payload bleibt unverändert; der Katalog bietet keinen ausgehenden Anschluss. Beispiel: MQTT-Trigger mit beobachteter Aktivität hier verbinden. Dies weist keinen Maschinenbetriebszustand zu.
+Keine Einstellungen. Zeichnet Aktivität zum Serverzeitpunkt auf und setzt den **Keine Aktivität**-Timer zurück. Die Payload bleibt unverändert; der Katalog bietet keinen ausgehenden Anschluss. Beispiel: [**Gerätezustand geändert**](flows/device-nodes.md#gerätezustand-geändert) hier verbinden, das bei einer Änderung der Leistung der Maschine startet. Dies weist keinen Maschinenbetriebszustand zu.
 
 ### Maschinenbetriebszustand
 
@@ -410,13 +324,13 @@ Akzeptierte Beobachtungen bleiben gespeichert, auch wenn ein späterer Knoten fe
 
 Typ: `output.resource.activity.operating` · Maschinen
 
-Keine Einstellungen. Weist **Betrieb** zu und startet bei zuvor ruhender Maschine ein Intervall zum Serverzeitpunkt. Gibt die unveränderte Payload über **Ausgang** weiter. Beispiel: **Wenn → Wahr** nach Auswertung des tatsächlichen Betriebssignals verbinden.
+Keine Einstellungen. Weist **Betrieb** zu und startet bei zuvor ruhender Maschine ein Intervall zum Serverzeitpunkt. Gibt die unveränderte Payload über **Ausgang** weiter. Beispiel: **Gerätezustand geändert** auf der Leistung der Steckdose mit **Steigt über Grenze** verbinden ([Beispiel](flows/device-nodes.md#läuft-die-maschine)).
 
 ### Betriebsende aufzeichnen
 
 Typ: `output.resource.activity.idle` · Maschinen
 
-Keine Einstellungen. Weist **Ruhezustand** zu und schließt ein offenes Betriebsintervall zum Serverzeitpunkt. Gibt die unveränderte Payload über **Ausgang** weiter. Beispiel: **Wenn → Falsch** für dasselbe beobachtete Betriebssignal verbinden.
+Keine Einstellungen. Weist **Ruhezustand** zu und schließt ein offenes Betriebsintervall zum Serverzeitpunkt. Gibt die unveränderte Payload über **Ausgang** weiter. Beispiel: ein zweites **Gerätezustand geändert** mit **Fällt unter Grenze** für dieselbe Leistung verbinden.
 
 ### Gesundheits-Lebenszeichen senden
 
@@ -428,7 +342,7 @@ Typ: `output.resource.health.heartbeat`
 | **Timeout (Sekunden)**                    | Positive ganze Zahl                                                          |
 | **Grund bei Timeout** (`unhealthyReason`) | Optionaler wörtlicher Text; Standard `Heartbeat timed out`                   |
 
-Markiert das Teilsystem als gesund und speichert den letzten Empfangszeitpunkt. Eine Prüfung pro Minute markiert es nach dem Timeout als ungesund. Timerdaten liegen im Arbeitsspeicher und werden nach Neustart neu initialisiert. Gibt die unveränderte Payload über **Ausgang** weiter. Keine Einstellung rendert Vorlagen. Beispiel: periodische MQTT-Statusnachricht hier verbinden.
+Markiert das Teilsystem als gesund und speichert den letzten Empfangszeitpunkt. Eine Prüfung pro Minute markiert es nach dem Timeout als ungesund. Timerdaten liegen im Arbeitsspeicher und werden nach Neustart neu initialisiert. Gibt die unveränderte Payload über **Ausgang** weiter. Keine Einstellung rendert Vorlagen. Beispiel: [**Geräteereignis**](flows/device-nodes.md#geräteereignis) für eine Statusnachricht verbinden, die eine Steuerung regelmäßig über MQTT sendet.
 
 ### Gesundheitszustand setzen
 
@@ -440,19 +354,7 @@ Typ: `output.resource.health.set`
 | **Status**  | Fest `healthy` oder `unhealthy`; `health.status` kann ihn überschreiben |
 | **Grund**   | Optionale Vorlage; `health.reason` kann ihn überschreiben               |
 
-Overrides müssen nicht leere Zeichenketten sein; ungültiger Status führt zum Fehler. Kennungen, die mit `plugin:` beginnen, gehören Plugins: eine Meldung dafür wird ignoriert und protokolliert. Bei gesunden Meldungen wird der Grund gelöscht. Gibt die unveränderte Payload über **Ausgang** weiter. Beispiel: **Payload setzen** mit Schlüssel `health.status`, Wert `unhealthy`, und Schlüssel `health.reason`, Wert `Gerät meldet {{payload.error}}`, dann hier verbinden.
-
-### PC sperren
-
-Typ: `output.companion.lock-pc`
-
-Wählen Sie ein festes **Companion-Gerät** (`deviceId`). Sendet einen Bildschirmsperrbefehl. Gibt Eingangsfelder über **Ausgang** weiter und ersetzt ein vorhandenes `companion`-Feld durch `{ delivered }`. `companion.delivered` zeigt, ob der Befehl an ein verbundenes Gerät gesendet wurde, nicht ob das Betriebssystem die Sperre abgeschlossen hat. Ein Offline-Gerät ergibt `false`. Der gewünschte Sperrzustand wird auch für die nächste Authentifizierung gespeichert.
-
-### PC entsperren
-
-Typ: `output.companion.unlock-pc`
-
-Wählen Sie ein festes **Companion-Gerät**. Sendet einen Entsperrbefehl und speichert den gewünschten Zustand. Payload-Verhalten wie bei **PC sperren**: `companion.delivered` zeigt die Zustellung. Die tatsächliche Entsperrung hängt von der Companion-Plattformintegration ab.
+Overrides müssen nicht leere Zeichenketten sein; ungültiger Status führt zum Fehler. Kennungen, die mit `plugin:` beginnen, gehören Plugins: eine Meldung dafür wird ignoriert und protokolliert. Bei gesunden Meldungen wird der Grund gelöscht. Gibt die unveränderte Payload über **Ausgang** weiter. Beispiel: **Payload setzen** mit Schlüssel `health.status`, Wert `unhealthy`, und Schlüssel `health.reason`, Wert `{{device.deviceName}} ist {{device.health}}`, dann hier verbinden.
 
 ### Messung bereit
 
@@ -466,7 +368,7 @@ Typ: `output.resource.metering.ready` · Maschinen · Nur Ressourcen-Flows
 
 Schließt eine **Messung starten**-Operation ab. Schlägt außerhalb eines Startzweigs fehl. Nach einem Reset auf null den Basiswert leer lassen; ein konfigurierter Basiswert, der leer gerendert wird, führt zum Fehler. Der Katalog bietet keinen ausgehenden Anschluss.
 
-Beispiel nach HTTP-Antwort `{"counter":1500}`: Basiswert `{{counter}}`. Eine Einheit ist nicht erforderlich. Siehe [Zähler](flows/energy-metering.md).
+Beispiel nach [**Gerätezustand lesen**](flows/device-nodes.md#gerätezustand-lesen) eines Energiezählers: Basiswert `{{device.value}}`. Eine Einheit ist nicht erforderlich. Siehe [Zähler](flows/energy-metering.md).
 
 ### Zähler melden
 
@@ -485,12 +387,13 @@ Meldet Werte in Abfragezweigen und gewöhnlichen Flows, auch ohne Sitzung. Eine 
 
 Eine außerhalb eines Messlaufs gesendete Messung an einen Zähler mit **Pro Sitzung gemessen** muss die Nutzung benennen, zu der sie gehört: In einem Flow des Sitzungsablaufs (Start, Ende, Übernahme, Projektwechsel) wird die Nutzung des Ablaufs verwendet (in einem Flow **Projekt gewechselt (Aufteilung)** die Fortsetzung), andernfalls setzen Sie **Nutzungs-ID** auf eine Vorlage, die eine Nutzungs-ID ergibt, etwa `{{ id }}` in einem Flow, den **Nutzung gestartet** oder **Nutzung beendet** auslöst, oder `{{ metering.usageId }}` in einem Mess-Flow. Eine **Nutzungs-ID**, die eine andere Nutzung als die des laufenden Sitzungsablaufs benennt, wird abgelehnt. Bei mehr als einer laufenden Sitzung wird eine Messung ohne Nutzung mit einem Flow-Fehler abgelehnt und nie geraten. Messungen eines Zählers mit **Geteilt und aufgeteilt** gehören zum Zähler und benötigen keine Nutzungs-ID. Siehe [Zähler bei gemeinsam genutzten Maschinen](flows/energy-metering.md#zähler-bei-gemeinsam-genutzten-maschinen).
 
-Beispiel nach **MQTT-Nachricht senden** mit Antwort-Topic, deren Antwort den Inhalt `{"heartbeats":1500}` hat: **Heartbeats** auswählen, Modus **total**, Wert `{{response.payload.heartbeats}}`. Siehe [Zähler](flows/energy-metering.md) für Basiswerte und Wiederholungsversuche.
+Beispiel nach **Gerätezustand lesen** eines Zählers: Modus **total**, Wert `{{device.value}}`. Siehe [Zähler](flows/energy-metering.md) für Basiswerte und Wiederholungsversuche.
 
 ## Siehe auch
 
 - [Payloads, Variablen & Vorlagen](flows/payloads-variables-templates.md) — Datenpfade und vollständige Beispiele
 - [Flow-Editor](flows/flow-editor.md) — Knoten hinzufügen und verbinden
-- [MQTT & IoT](mqtt/overview.md) — MQTT-Server konfigurieren
+- [Geräteknoten](flows/device-nodes.md) — Geräte lesen und steuern
+- [Geräte](devices/overview.md) — Steckdosen, Schlösser, Sensoren, PCs und eigene HTTP- und MQTT-Geräte
 - [Zähler](flows/energy-metering.md) — Beliebigen Verbrauch erfassen und abrechnen
 - [Abrechnung](billing/overview.md) — Details zum Abrechnungssystem

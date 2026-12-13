@@ -1,6 +1,6 @@
 {
   "title": "Nachrichten-Explorer",
-  "filter": "Themen-Filter (Platzhalter + und #)",
+  "filter": "Topic-Filter (Platzhalter + und #)",
   "subscribe": "Abonnieren",
   "resubscribe": "Filter anwenden",
   "unsubscribe": "Abonnement beenden",
@@ -19,10 +19,10 @@
   },
   "pausedNotice": "Pausiert – der Live-Stream ist bis zum Fortsetzen angehalten; Nachrichten aus dieser Zeit werden nicht angezeigt.",
   "publishTitle": "Nachricht veröffentlichen",
-  "publishHint": "Veröffentlichte Nachrichten erreichen den Broker wie beim Flow-Knoten „MQTT-Nachricht senden“ und können Flows auslösen.",
-  "topic": "Thema",
-  "filterInvalid": "Gib einen gültigen MQTT-Themen-Filter ein: + und # müssen eine ganze Ebene ausfüllen, # nur am Ende, keine Steuerzeichen und kein Präfix $share/, $queue/ oder $exclusive/ (max. 256 Bytes).",
-  "topicInvalid": "Gib ein Thema ohne die Platzhalter + oder # ein.",
+  "publishHint": "Veröffentlichte Nachrichten kommen beim Broker wie jede andere Nachricht an und können Flows auslösen.",
+  "topic": "Topic",
+  "filterInvalid": "Gib einen gültigen MQTT-Topic-Filter ein: + und # müssen eine ganze Ebene ausfüllen, # nur am Ende, keine Steuerzeichen und kein Präfix $share/, $queue/ oder $exclusive/ (max. 256 Bytes).",
+  "topicInvalid": "Gib ein Topic ohne die Platzhalter + oder # ein.",
   "payload": "Nutzlast",
   "payloadTooLarge": "Die Nutzlast ist zu groß (max. 256 KiB).",
   "qos": "QoS",
@@ -31,5 +31,7 @@
   "publish": "Veröffentlichen",
   "published": "Nachricht veröffentlicht.",
   "publishError": "Die Nachricht konnte nicht veröffentlicht werden.",
-  "suggestions": "Themen aus diesem Flow"
+  "suggestions": "Topics aus diesem Flow",
+  "useTopic": "Topic nutzen",
+  "useTopicOf": "Topic {{topic}} nutzen"
 }

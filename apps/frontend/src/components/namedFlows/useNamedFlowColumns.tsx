@@ -1,6 +1,7 @@
 // Columns of a list of named flows: name, enabled switch, node count and the row actions
 // FEATURE: the global flows list and a resource's flows list look and behave alike
-import { PencilIcon, Trash2Icon, WorkflowIcon } from 'lucide-react';
+import { Chip } from '@heroui/react';
+import { PencilIcon, Trash2Icon, WorkflowIcon, WrenchIcon } from 'lucide-react';
 import {
   DataTableColumn,
   LabeledSwitch,
@@ -37,6 +38,17 @@ export function useNamedFlowColumns(options: NamedFlowColumnsOptions): DataTable
         <div className="flex min-w-40 flex-col">
           {/* A long word must wrap, or it pushes the switch and the node count out of view. */}
           <span className="font-medium wrap-anywhere">{flow.name}</span>
+          {flow.stopped && (
+            <Chip
+              color="danger"
+              variant="soft"
+              size="sm"
+              className="self-start"
+              data-cy={`${dataCy}-stopped-${flow.id}`}
+            >
+              {t('stopped')}
+            </Chip>
+          )}
           {flow.description && <span className="text-sm text-muted wrap-anywhere">{flow.description}</span>}
         </div>
       ),
@@ -60,8 +72,9 @@ export function useNamedFlowColumns(options: NamedFlowColumnsOptions): DataTable
       id: 'nodes',
       header: t('columns.nodes'),
       sortable: true,
-      sortValue: (flow) => flow.nodeCount,
-      cell: (flow) => flow.nodeCount,
+      // The nodes of a stopped flow are kept apart until it is repaired: 0 would look as if they were gone.
+      sortValue: (flow) => (flow.stopped ? null : flow.nodeCount),
+      cell: (flow) => (flow.stopped ? '—' : flow.nodeCount),
     },
     {
       id: 'actions',
@@ -73,8 +86,8 @@ export function useNamedFlowColumns(options: NamedFlowColumnsOptions): DataTable
           actions={[
             {
               key: 'open',
-              label: t('editTooltip'),
-              icon: WorkflowIcon,
+              label: t(flow.stopped ? 'repairTooltip' : 'editTooltip'),
+              icon: flow.stopped ? WrenchIcon : WorkflowIcon,
               onPress: () => onOpen(flow.id),
               'data-cy': `${dataCy}-edit-${flow.id}`,
             },

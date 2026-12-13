@@ -12,5 +12,10 @@
   "errorGeneric": "Error",
   "failedToDelete": "Failed to delete MQTT server.",
   "cancel": "Cancel",
-  "deleteConfirmTitle": "Delete {{name}}?"
+  "deleteConfirmTitle": "Delete {{name}}?",
+  "inUse": {
+    "title": "{{name}} was not deleted",
+    "text": "These devices use the server. Give them another connection or delete them first:",
+    "close": "Close"
+  }
 }

@@ -36,27 +36,27 @@ const findFlowsWithoutSessionCountCheck = (nodes: FlowNodeRecord[], flowEdges: F
   findWarnings(nodes, flowEdges, mainFlow);
 
 const STOPPED = ResourceFlowNodeType.INPUT_RESOURCE_USAGE_STOPPED;
-const HTTP = ResourceFlowNodeType.OUTPUT_HTTP_SEND_REQUEST;
+const CONTROL = ResourceFlowNodeType.OUTPUT_DEVICE_CONTROL;
 const IF = ResourceFlowNodeType.PROCESSING_IF;
 const afterIsZero = { path: 'activeSessions.after', comparisonOperator: '=', comparisonValue: '0' };
 
 describe('findFlowsWithoutSessionCountCheck', () => {
   it('flags a trigger that reaches an external effect directly', () => {
-    expect(findFlowsWithoutSessionCountCheck([node('t', STOPPED), node('h', HTTP)], edges(['t', 'h']))).toEqual([
+    expect(findFlowsWithoutSessionCountCheck([node('t', STOPPED), node('c', CONTROL)], edges(['t', 'c']))).toEqual([
       {
         flowId: 4,
         flowName: 'Main flow',
         flowScope: 'resource',
         triggerNodeId: 't',
         triggerType: STOPPED,
-        effectNodes: [{ nodeId: 'h', nodeType: HTTP }],
+        effectNodes: [{ nodeId: 'c', nodeType: CONTROL }],
       },
     ]);
   });
 
   it('accepts effects behind an IF node checking activeSessions', () => {
-    const nodes = [node('t', STOPPED), node('i', IF, afterIsZero), node('h', HTTP)];
-    expect(findFlowsWithoutSessionCountCheck(nodes, edges(['t', 'i'], ['i', 'h']))).toEqual([]);
+    const nodes = [node('t', STOPPED), node('i', IF, afterIsZero), node('c', CONTROL)];
+    expect(findFlowsWithoutSessionCountCheck(nodes, edges(['t', 'i'], ['i', 'c']))).toEqual([]);
   });
 
   it('accepts a check that names activeSessions as the compared path', () => {
@@ -66,33 +66,33 @@ describe('findFlowsWithoutSessionCountCheck', () => {
       comparisonValueIsPath: true,
       comparisonValue: 'activeSessions.before',
     };
-    const nodes = [node('t', STOPPED), node('i', IF, data), node('h', HTTP)];
-    expect(findFlowsWithoutSessionCountCheck(nodes, edges(['t', 'i'], ['i', 'h']))).toEqual([]);
+    const nodes = [node('t', STOPPED), node('i', IF, data), node('c', CONTROL)];
+    expect(findFlowsWithoutSessionCountCheck(nodes, edges(['t', 'i'], ['i', 'c']))).toEqual([]);
   });
 
   it('flags effects behind an IF node that checks something else', () => {
-    const nodes = [node('t', STOPPED), node('i', IF, { ...afterIsZero, path: 'user.id' }), node('h', HTTP)];
-    expect(findFlowsWithoutSessionCountCheck(nodes, edges(['t', 'i'], ['i', 'h']))).toHaveLength(1);
+    const nodes = [node('t', STOPPED), node('i', IF, { ...afterIsZero, path: 'user.id' }), node('c', CONTROL)];
+    expect(findFlowsWithoutSessionCountCheck(nodes, edges(['t', 'i'], ['i', 'c']))).toHaveLength(1);
   });
 
   it('flags an effect that is also reachable around the check', () => {
-    const nodes = [node('t', STOPPED), node('i', IF, afterIsZero), node('h', HTTP)];
-    expect(findFlowsWithoutSessionCountCheck(nodes, edges(['t', 'i'], ['i', 'h'], ['t', 'h']))).toHaveLength(1);
+    const nodes = [node('t', STOPPED), node('i', IF, afterIsZero), node('c', CONTROL)];
+    expect(findFlowsWithoutSessionCountCheck(nodes, edges(['t', 'i'], ['i', 'c'], ['t', 'c']))).toHaveLength(1);
   });
 
   it('ignores flows without external effects and other triggers', () => {
     const nodes = [
       node('t', STOPPED),
       node('b', ResourceFlowNodeType.INPUT_BUTTON),
-      node('h', HTTP),
+      node('c', CONTROL),
       node('e', ResourceFlowNodeType.OUTPUT_RESOURCE_USAGE_END_SESSION),
     ];
-    expect(findFlowsWithoutSessionCountCheck(nodes, edges(['t', 'e'], ['b', 'h']))).toEqual([]);
+    expect(findFlowsWithoutSessionCountCheck(nodes, edges(['t', 'e'], ['b', 'c']))).toEqual([]);
   });
 
   it('terminates on cycles', () => {
-    const nodes = [node('t', STOPPED), node('w', ResourceFlowNodeType.PROCESSING_WAIT), node('h', HTTP)];
-    expect(findFlowsWithoutSessionCountCheck(nodes, edges(['t', 'w'], ['w', 'h'], ['h', 'w']))).toHaveLength(1);
+    const nodes = [node('t', STOPPED), node('w', ResourceFlowNodeType.PROCESSING_WAIT), node('c', CONTROL)];
+    expect(findFlowsWithoutSessionCountCheck(nodes, edges(['t', 'w'], ['w', 'c'], ['c', 'w']))).toHaveLength(1);
   });
 
   it.each([
@@ -102,23 +102,22 @@ describe('findFlowsWithoutSessionCountCheck', () => {
     ResourceFlowNodeType.INPUT_RESOURCE_USAGE_PROJECT_SWITCHED,
     ResourceFlowNodeType.INPUT_RESOURCE_USAGE_PROJECT_REASSIGNED,
   ])('flags the %s trigger', (trigger) => {
-    expect(findFlowsWithoutSessionCountCheck([node('t', trigger), node('h', HTTP)], edges(['t', 'h']))).toEqual([
+    expect(findFlowsWithoutSessionCountCheck([node('t', trigger), node('c', CONTROL)], edges(['t', 'c']))).toEqual([
       {
         flowId: 4,
         flowName: 'Main flow',
         flowScope: 'resource',
         triggerNodeId: 't',
         triggerType: trigger,
-        effectNodes: [{ nodeId: 'h', nodeType: HTTP }],
+        effectNodes: [{ nodeId: 'c', nodeType: CONTROL }],
       },
     ]);
   });
 
   it.each([
-    [HTTP, true],
-    [ResourceFlowNodeType.OUTPUT_MQTT_SEND_MESSAGE, true],
-    [ResourceFlowNodeType.OUTPUT_COMPANION_LOCK_PC, true],
-    [ResourceFlowNodeType.OUTPUT_COMPANION_UNLOCK_PC, true],
+    [CONTROL, true],
+    [ResourceFlowNodeType.PROCESSING_DEVICE_READ_STATE, false],
+    [ResourceFlowNodeType.PROCESSING_DEVICE_WAIT, false],
     ['plugin.warnings-spec.switch', true],
     ['plugin.warnings-spec.command', true],
     [ResourceFlowNodeType.OUTPUT_RESOURCE_USAGE_END_SESSION, false],
@@ -135,9 +134,9 @@ describe('findFlowsWithoutSessionCountCheck', () => {
     const nodes = [
       node('t', ResourceFlowNodeType.INPUT_RESOURCE_USAGE_PROJECT_SWITCHED),
       node('i', IF, afterIsZero),
-      node('h', HTTP),
+      node('c', CONTROL),
     ];
-    expect(findFlowsWithoutSessionCountCheck(nodes, edges(['t', 'i'], ['i', 'h']))).toEqual([]);
+    expect(findFlowsWithoutSessionCountCheck(nodes, edges(['t', 'i'], ['i', 'c']))).toEqual([]);
   });
 
   it('warns for a plugin output node after a session trigger and accepts it behind a count check', () => {
@@ -157,8 +156,8 @@ describe('findFlowsWithoutSessionCountCheck', () => {
   });
 
   it('flags an effect placed before the check', () => {
-    const nodes = [node('t', STOPPED), node('h', HTTP), node('i', IF, afterIsZero)];
-    expect(findFlowsWithoutSessionCountCheck(nodes, edges(['t', 'h'], ['h', 'i']))).toHaveLength(1);
+    const nodes = [node('t', STOPPED), node('c', CONTROL), node('i', IF, afterIsZero)];
+    expect(findFlowsWithoutSessionCountCheck(nodes, edges(['t', 'c'], ['c', 'i']))).toHaveLength(1);
   });
 
   it.each([
@@ -168,13 +167,13 @@ describe('findFlowsWithoutSessionCountCheck', () => {
     ['activeSessions', true],
     ['activeSessionsX.after', true],
   ])('IF on %s still warns: %s', (path, flagged) => {
-    const nodes = [node('t', STOPPED), node('i', IF, { ...afterIsZero, path }), node('h', HTTP)];
-    expect(findFlowsWithoutSessionCountCheck(nodes, edges(['t', 'i'], ['i', 'h']))).toHaveLength(flagged ? 1 : 0);
+    const nodes = [node('t', STOPPED), node('i', IF, { ...afterIsZero, path }), node('c', CONTROL)];
+    expect(findFlowsWithoutSessionCountCheck(nodes, edges(['t', 'i'], ['i', 'c']))).toHaveLength(flagged ? 1 : 0);
   });
 
   it('does not count a literal comparison value that only looks like the count path', () => {
     const data = { path: 'x', comparisonOperator: '=', comparisonValue: 'activeSessions.after' };
-    const nodes = [node('t', STOPPED), node('i', IF, data), node('h', HTTP)];
-    expect(findFlowsWithoutSessionCountCheck(nodes, edges(['t', 'i'], ['i', 'h']))).toHaveLength(1);
+    const nodes = [node('t', STOPPED), node('i', IF, data), node('c', CONTROL)];
+    expect(findFlowsWithoutSessionCountCheck(nodes, edges(['t', 'i'], ['i', 'c']))).toHaveLength(1);
   });
 });

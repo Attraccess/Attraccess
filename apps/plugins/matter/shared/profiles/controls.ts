@@ -1,5 +1,5 @@
 // How a profile's commands are laid out as controls, from the manifest alone. Both renderers use this: the device
-// page's React renderer and the flow node's generated JSON schema. Nothing here knows a device type.
+// page's React renderer and the actions offered to flows. Nothing here knows a device type.
 import { argumentToWire, colorArguments } from './converters';
 import type { CommandArgs } from './commands';
 import type { CommandArgument, CommandDefinition, ControlGroup, ControlKind, ProfileDefinition } from './types';

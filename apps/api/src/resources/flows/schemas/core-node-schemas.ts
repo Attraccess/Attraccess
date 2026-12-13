@@ -14,7 +14,11 @@ interface NodePresentation {
   hasExternalEffect?: boolean;
   /** The flow scopes the node can be used in; both when omitted. */
   flowScopes?: readonly FlowScope[];
+  /** Its settings depend on what is chosen so far: the editor asks for them with every choice, the canvas for a summary. */
+  dynamic?: boolean;
 }
+
+const DYNAMIC_SCHEMA = { dynamic: true, type: 'object', properties: {}, preview: [] };
 
 const ALL_FLOW_SCOPES: readonly FlowScope[] = ['resource', 'global'];
 const RESOURCE_ONLY: readonly FlowScope[] = ['resource'];
@@ -47,7 +51,6 @@ const presentations: Record<ResourceFlowNodeType, NodePresentation> = {
     resourceType: ResourceType.Door,
     notAccessOnly: true,
   },
-  [ResourceFlowNodeType.INPUT_MQTT_MESSAGE_RECEIVED]: { outputs: ['output'] },
   [ResourceFlowNodeType.INPUT_RESOURCE_ACTIVITY_NO_ACTIVITY]: {
     outputs: ['output'],
     resourceType: ResourceType.Machine,
@@ -56,17 +59,25 @@ const presentations: Record<ResourceFlowNodeType, NodePresentation> = {
     inputs: ['input'],
     resourceType: ResourceType.Machine,
   },
-  [ResourceFlowNodeType.OUTPUT_HTTP_SEND_REQUEST]: {
+  [ResourceFlowNodeType.INPUT_DEVICE_STATE_CHANGED]: { outputs: ['output'], dynamic: true },
+  [ResourceFlowNodeType.INPUT_DEVICE_EVENT]: { outputs: ['output'], dynamic: true },
+  [ResourceFlowNodeType.INPUT_DEVICE_HEALTH_CHANGED]: { outputs: ['output'], dynamic: true },
+  [ResourceFlowNodeType.PROCESSING_DEVICE_READ_STATE]: {
     inputs: ['input'],
-    outputs: ['output', 'failure'],
-    isOutput: true,
-    hasExternalEffect: true,
+    outputs: ['output', 'unavailable', 'failure'],
+    dynamic: true,
   },
-  [ResourceFlowNodeType.OUTPUT_MQTT_SEND_MESSAGE]: {
+  [ResourceFlowNodeType.PROCESSING_DEVICE_WAIT]: {
+    inputs: ['input'],
+    outputs: ['output', 'timeout', 'failure'],
+    dynamic: true,
+  },
+  [ResourceFlowNodeType.OUTPUT_DEVICE_CONTROL]: {
     inputs: ['input'],
     outputs: ['output', 'failure'],
     isOutput: true,
     hasExternalEffect: true,
+    dynamic: true,
   },
   [ResourceFlowNodeType.OUTPUT_RESOURCE_USAGE_END_SESSION]: {
     inputs: ['input'],
@@ -94,7 +105,6 @@ const presentations: Record<ResourceFlowNodeType, NodePresentation> = {
   [ResourceFlowNodeType.PROCESSING_WAIT]: { inputs: ['input'], outputs: ['output'] },
   [ResourceFlowNodeType.PROCESSING_IF]: { inputs: ['input'], outputs: ['output-true', 'output-false'] },
   [ResourceFlowNodeType.PROCESSING_SET_PAYLOAD]: { inputs: ['input'], outputs: ['output'] },
-  [ResourceFlowNodeType.PROCESSING_MQTT_WAIT_FOR_MESSAGE]: { inputs: ['input'], outputs: ['output', 'failure'] },
   [ResourceFlowNodeType.PROCESSING_ERROR]: { inputs: ['input'] },
   [ResourceFlowNodeType.OUTPUT_RESOURCE_HEALTH_HEARTBEAT]: { inputs: ['input'], outputs: ['output'], isOutput: true },
   [ResourceFlowNodeType.OUTPUT_RESOURCE_HEALTH_SET]: { inputs: ['input'], outputs: ['output'], isOutput: true },
@@ -107,23 +117,6 @@ const presentations: Record<ResourceFlowNodeType, NodePresentation> = {
   [ResourceFlowNodeType.PROCESSING_GET_VARIABLES]: { inputs: ['input'], outputs: ['output'] },
   [ResourceFlowNodeType.LINK_IN]: { outputs: ['output'] },
   [ResourceFlowNodeType.LINK_OUT]: { inputs: ['input'] },
-  [ResourceFlowNodeType.OUTPUT_COMPANION_LOCK_PC]: {
-    inputs: ['input'],
-    outputs: ['output'],
-    isOutput: true,
-    hasExternalEffect: true,
-  },
-  [ResourceFlowNodeType.OUTPUT_COMPANION_UNLOCK_PC]: {
-    inputs: ['input'],
-    outputs: ['output'],
-    isOutput: true,
-    hasExternalEffect: true,
-  },
-  [ResourceFlowNodeType.INPUT_COMPANION_IDLE]: { inputs: [], outputs: ['output'] },
-  [ResourceFlowNodeType.INPUT_COMPANION_ACTIVE]: { inputs: [], outputs: ['output'] },
-  [ResourceFlowNodeType.INPUT_COMPANION_FOREGROUND_APP_CHANGED]: { inputs: [], outputs: ['output'] },
-  [ResourceFlowNodeType.INPUT_COMPANION_USB_DEVICE_CONNECTED]: { inputs: [], outputs: ['output'] },
-  [ResourceFlowNodeType.INPUT_COMPANION_USB_DEVICE_DISCONNECTED]: { inputs: [], outputs: ['output'] },
   [ResourceFlowNodeType.INPUT_METERING_START]: {
     outputs: ['output'],
     resourceType: ResourceType.Machine,
@@ -170,17 +163,25 @@ function nodeSupportedByResource(type: ResourceFlowNodeType, resourceType: Resou
  * `supportedFlowScopes`).
  */
 export function getCoreNodeSchemas(resourceType?: ResourceType, accessOnly = false): ResourceFlowNodeSchemaDto[] {
-  return Object.values(ResourceFlowNodeType).map((type) => {
-    const presentation = presentations[type];
-    return {
-      type,
-      configSchema: z.toJSONSchema(getNodeDataSchema(type), { io: 'input' }),
-      inputs: [...(presentation.inputs ?? [])],
-      outputs: [...(presentation.outputs ?? [])],
-      supportedByResource: resourceType === undefined || nodeSupportedByResource(type, resourceType, accessOnly),
-      supportedFlowScopes: [...(presentation.flowScopes ?? ALL_FLOW_SCOPES)],
-      isOutput: presentation.isOutput ?? false,
-      isInput: presentation.isInput ?? false,
-    };
-  });
+  return Object.values(ResourceFlowNodeType).map((type) => coreNodeSchema(type, resourceType, accessOnly));
+}
+
+export function coreNodeSchema(
+  type: ResourceFlowNodeType,
+  resourceType?: ResourceType,
+  accessOnly = false,
+): ResourceFlowNodeSchemaDto {
+  const presentation = presentations[type];
+  return {
+    type,
+    configSchema: presentation.dynamic
+      ? { ...DYNAMIC_SCHEMA }
+      : z.toJSONSchema(getNodeDataSchema(type), { io: 'input' }),
+    inputs: [...(presentation.inputs ?? [])],
+    outputs: [...(presentation.outputs ?? [])],
+    supportedByResource: resourceType === undefined || nodeSupportedByResource(type, resourceType, accessOnly),
+    supportedFlowScopes: [...(presentation.flowScopes ?? ALL_FLOW_SCOPES)],
+    isOutput: presentation.isOutput ?? false,
+    isInput: presentation.isInput ?? false,
+  };
 }

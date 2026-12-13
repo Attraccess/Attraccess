@@ -17,6 +17,7 @@ import {
   type ShellyDevice,
 } from '../../api';
 import { useShellyTranslations } from '../../i18n';
+import { useAddressLabel } from '../useAddressLabel';
 import { FirmwareDetails } from './FirmwareDetails';
 import { shortVersion } from './shortVersion';
 
@@ -38,6 +39,7 @@ export function FirmwareDrawer({
   onFailed: () => void;
 }) {
   const { t, tMessage } = useShellyTranslations();
+  const addressLabel = useAddressLabel();
   const [status, setStatus] = useState<FirmwareStatus | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | TranslationMessage | null>(null);
@@ -137,7 +139,7 @@ export function FirmwareDrawer({
             </div>
             {device && (
               <p className="sh:text-sm sh:text-muted">
-                {t('firmware.description', { name: device.name, address: device.ipAddress })}
+                {t('firmware.description', { name: device.name, address: addressLabel(device) })}
               </p>
             )}
           </div>

@@ -8,12 +8,12 @@ describe('triggerNodeOfRun', () => {
   it('picks the trigger, not the synthetic flow.start or the newest node', () => {
     // newest-first, as rendered
     const logs = [
-      { node: node('output.http.sendRequest') },
-      { node: node('input.mqtt.message.received') },
+      { node: node('output.device.control') },
+      { node: node('input.device.event') },
       { node: undefined }, // flow.start
     ];
 
-    expect(triggerNodeOfRun(logs)?.type).toBe('input.mqtt.message.received');
+    expect(triggerNodeOfRun(logs)?.type).toBe('input.device.event');
   });
 
   it('returns undefined when only flow.start has been recorded yet', () => {

@@ -4,6 +4,7 @@
 #include "profile_store.hpp"
 #include "virtual_rfid.hpp"
 #include "../layout-check.hpp"
+#include <array>
 #include <cassert>
 #include <chrono>
 #include <cstring>

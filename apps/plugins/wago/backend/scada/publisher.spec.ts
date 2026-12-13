@@ -1,5 +1,7 @@
 import type { PluginScadaTarget } from '@attraccess/plugins-backend-sdk';
 import type { WagoControllerSummary } from '../controllers/model';
+import { toWagoFlowNode } from '../devices/flow-nodes';
+import { controlNode } from '../persistence.test-utils';
 import { WagoScadaPublisher } from './publisher';
 import { wagoScadaPublications } from './publications';
 
@@ -14,15 +16,8 @@ const controller = (changes: Partial<WagoControllerSummary>) =>
     ...changes,
   }) as WagoControllerSummary;
 
-const node = (resourceId: number | null, controllerId: number) => ({
-  id: `n${resourceId}-${controllerId}`,
-  type: 'plugin.wago.command',
-  resourceId,
-  resourceName: null,
-  flowId: null,
-  flowName: null,
-  data: { controllerId },
-});
+const node = (resourceId: number | null, controllerId: number) =>
+  toWagoFlowNode(controlNode(`n${resourceId}-${controllerId}`, { controllerId, parts: ['relay'] }, { resourceId }));
 
 describe('WAGO SCADA publications', () => {
   it('publishes each claimed controller as a device with its status', () => {

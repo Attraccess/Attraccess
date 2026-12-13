@@ -4,6 +4,7 @@ import { InfoIcon, RefreshCwIcon, XIcon } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getDeviceInfo, type ShellyDevice, type ShellyDeviceInfo } from '../../api';
 import { useShellyTranslations } from '../../i18n';
+import { useAddressLabel } from '../useAddressLabel';
 import { DeviceInfoCards } from './DeviceInfoCards';
 
 export function DeviceInfoDrawer({
@@ -17,6 +18,7 @@ export function DeviceInfoDrawer({
   onFailed: () => void;
 }) {
   const { t } = useShellyTranslations();
+  const addressLabel = useAddressLabel();
   const formatDateTime = useDateTimeFormatter({ showDate: false, showSeconds: true });
   const [info, setInfo] = useState<ShellyDeviceInfo | null>(null);
   const [loading, setLoading] = useState(false);
@@ -65,7 +67,7 @@ export function DeviceInfoDrawer({
               <InfoIcon className="sh:h-5 sh:w-5 sh:shrink-0 sh:text-accent-soft-foreground" />
               <DrawerHeading className="sh:text-lg sh:font-semibold">{device?.name ?? t('info.title')}</DrawerHeading>
             </div>
-            {device && <p className="sh:text-sm sh:text-muted">{device.ipAddress}</p>}
+            {device && <p className="sh:text-sm sh:text-muted">{addressLabel(device)}</p>}
           </div>
           <Button isIconOnly variant="ghost" aria-label={t('common.close')} onPress={close}>
             <XIcon size={16} />

@@ -57,6 +57,11 @@ struct ReaderWorkflow
     std::vector<std::string> introducers, introducerDisplayNames;
     bool allowTakeOver = false;
     std::vector<std::pair<std::string, std::string>> flowButtons;
+    // A server with billing (ATT-1570): its currency, and the short price (JSON) of resources 1 to 3 in the signed-in
+    // list. Empty: an older server, or one without the license.
+    std::string billingCurrency;
+    std::array<std::string, 3> prices;
+    bool mayReportProblems = false; // of the Lasercutter
     std::string longDescription;
     lv_area_t fullDescriptionBounds{};
     lv_obj_t *drawerSettingsBeforeLogin = nullptr;
@@ -142,6 +147,7 @@ struct ReaderWorkflow
             doc["requestId"] = server.last("REQUEST_RESOURCE_LIST")["data"]["payload"]["requestId"].as<uint32_t>();
         doc["authenticatedUsername"] = signedIn ? username : "";
         if (signedIn && !displayName.empty()) doc["authenticatedDisplayName"] = displayName;
+        if (signedIn && !billingCurrency.empty()) doc["billing"]["currency"] = billingCurrency;
         auto resources = doc["resources"].to<JsonArray>();
         for (int id = 1; id <= (onlyOne ? 1 : 3); ++id) {
             auto r = resources.add<JsonObject>();
@@ -154,6 +160,8 @@ struct ReaderWorkflow
             if (const auto picture = imageVersions.find(id); picture != imageVersions.end()) r["imageVersion"] = picture->second;
             if (id == 1 && parallelLimit > 1) { r["maxParallelSessions"] = parallelLimit; r["activeSessionCount"] = parallelActive; }
             if (signedIn) { r["hasIntroduction"] = id != 2; r["requiresSupervisor"] = id == 1 && supervised; }
+            if (signedIn && !prices[id - 1].empty()) r["price"] = serialized(prices[id - 1]);
+            if (signedIn && id == 1 && mayReportProblems) r["canRequestMaintenance"] = true;
             if (id == 1) r["allowTakeOver"] = allowTakeOver;
             if (id == 2 && !introducers.empty()) for (const auto &name : introducers) r["introducers"].add(name);
             if (id == 2 && !introducerDisplayNames.empty())
@@ -270,8 +278,15 @@ struct ReaderWorkflow
     void testDocumentation();
     void testResourcePictures();
     void testResourcePictureFailures();
+    void testBillingBesidePictures();
     void testIntroductionGrant();
     void testReaderMassIntroduction();
+    void testBilling();
+    void testRunningCost();
+    void testTopUp();
+    void testBillingBesideOtherOffers();
+    void testBillingBesideSessions();
+    void testTopUpDuringFirmwareUpdate();
 };
 
 // Parses each display-name field with the production API (ATT-1385): display-names.test.cpp.

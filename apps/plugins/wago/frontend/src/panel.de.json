@@ -88,8 +88,13 @@
   "high": "HIGH (ein)",
   "low": "LOW (aus)",
   "noAppliedOutputs": "In der angewendeten Konfiguration sind keine Ausgänge konfiguriert.",
-  "flowImpactHint": "Diese Änderungen betreffen {{count}} konfigurierte Kanäle. Zum Anwenden müssen die Auswirkungen auf bestehende Flows bestätigt werden.",
-  "flowReferences": "{{count}} Flow-Verknüpfungen",
+  "flowImpactHint": {
+    "one": "Diese Änderungen betreffen {{count}} konfigurierten Kanal. Zum Anwenden müssen die Auswirkungen auf bestehende Flows bestätigt werden.",
+    "many": "Diese Änderungen betreffen {{count}} konfigurierte Kanäle. Zum Anwenden müssen die Auswirkungen auf bestehende Flows bestätigt werden."
+  },
+  "noFlowUses": "kein Flow verwendet ihn",
+  "usedByFlows": "verwendet von {{flows}}",
+  "globalFlow": "{{flow}} (global)",
   "leaveTitle": "Mit nicht angewendeten Änderungen verlassen?",
   "leaveHint": "Änderungen bleiben erhalten, wenn du zu diesem Controller zurückkehrst.",
   "leave": "Seite verlassen",

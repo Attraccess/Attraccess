@@ -1,0 +1,55 @@
+name: Docs Site
+
+# Builds docs.attraccess.org from docs/ and deploys it to GitHub Pages. Needs the Pages source "GitHub Actions"
+# (repository settings, or: gh api -X PUT repos/Attraccess/Attraccess/pages -f build_type=workflow).
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/**'
+      - 'scripts/build-docs-site.mjs'
+      - 'scripts/lib/docs-*.mjs'
+      - '.github/workflows/docs-site.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push replaces a waiting run, but never interrupts a deployment halfway.
+concurrency:
+  group: docs-site
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The sitemap dates come from the git history. File contents of old commits are not needed for that.
+          fetch-depth: 0
+          filter: blob:none
+
+      - uses: ./.github/actions/setup
+
+      - name: Build the docs site
+        run: node scripts/build-docs-site.mjs
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist/docs-site
+
+  deploy:
+    needs: build
+    # Only main is published, also when somebody starts the workflow by hand on another branch.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

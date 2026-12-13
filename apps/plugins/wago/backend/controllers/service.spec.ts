@@ -280,7 +280,10 @@ describe('WagoService connection monitoring', () => {
     service.setRuntimeSwitchOver(1, false);
     expect(service.runtimeGate(1)).toBeNull();
     expect((await service.list())[0].connectivity).toBe('online');
-    await service.executeCommand({ ...command, controllerId: 1, completionBehavior: 'dispatch' });
+    // The command goes out again; nobody answers it here.
+    await expect(
+      service.executeCommand({ ...command, controllerId: 1, acknowledgementTimeoutSeconds: 1 }),
+    ).rejects.toMatchObject({ kind: 'acknowledgement-timeout' });
     expect(context.mqtt.publish).toHaveBeenCalledWith(
       2,
       expect.stringContaining('commands'),

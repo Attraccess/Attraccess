@@ -23,7 +23,10 @@ describe('a saved command node across configuration revisions', () => {
     disconnectPolicy: { mode: 'hold' },
   };
   const lock: Channel = { id: 'lock', capabilities: ['output', 'pulse'], pulse: { durationMs: 500 } };
-  const publish = jest.fn();
+  /** The controller accepts whatever it is sent. */
+  const publish = jest.fn((_serverId: number, _topic: string, payload: string) =>
+    handler.acknowledge(1, Buffer.from(JSON.stringify({ id: JSON.parse(payload).id, status: 'accepted' }))),
+  );
   let applied: WagoConfigurationRevision;
   let handler: WagoCommandHandler;
 
@@ -41,12 +44,11 @@ describe('a saved command node across configuration revisions', () => {
     action: 'set',
     value: true,
     expectedConfigurationRevision: 1,
-    completionBehavior: 'dispatch',
   };
-  const sentRevision = () => JSON.parse(publish.mock.calls.at(-1)?.[2] as string).expectedConfigurationRevision;
+  const sentRevision = () => JSON.parse(publish.mock.calls.at(-1)?.[2] ?? '{}').expectedConfigurationRevision;
 
   beforeEach(async () => {
-    publish.mockReset();
+    publish.mockClear();
     const storage = createWagoTestStorage();
     await storage.tables.controllers.insert(
       controllerRow({ id: 1, hardwareId: 'cc100-01', trustState: 'claimed', mqttServerId: 2 }),
@@ -82,7 +84,7 @@ describe('a saved command node across configuration revisions', () => {
   });
 
   it('keeps pulsing after the pulse duration changes', async () => {
-    const node = { controllerId: 1, channelId: 'lock', action: 'pulse', completionBehavior: 'dispatch' };
+    const node = { controllerId: 1, channelId: 'lock', action: 'pulse' };
     apply(4, [lamp, { ...lock, pulse: { durationMs: 2000 } }]);
     await handler.execute(node);
     expect(sentRevision()).toBe(4);
@@ -122,7 +124,7 @@ describe('a saved command node across configuration revisions', () => {
       message: 'invalid pulse settings',
     },
   ])('refuses a pulse node at execution, without publishing, once $change', async ({ channel, message }) => {
-    const node = { controllerId: 1, channelId: 'lock', action: 'pulse', completionBehavior: 'dispatch' };
+    const node = { controllerId: 1, channelId: 'lock', action: 'pulse' };
     await handler.execute(node);
     publish.mockClear();
     apply(2, [lamp, channel]);

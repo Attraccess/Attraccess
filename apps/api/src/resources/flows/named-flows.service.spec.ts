@@ -2,6 +2,7 @@ import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { FlowRecord, ResourceFlowNodeType } from '@attraccess/application-models';
 import type { FlowCanvas } from './flow-graph.port';
 import type { AuditActor, AuditEvent } from '../../audit/recorder/audit-event';
+import { DeviceFlowRig } from '../../devices/testing/device-flow-rig.test-fixture';
 import { GLOBAL_FLOWS, NamedFlowsService } from './named-flows.service';
 import { ResourceFlowsService } from './resource-flows.service';
 import { getCoreNodeFlowScopes } from './schemas/core-node-schemas';
@@ -50,20 +51,21 @@ describe('NamedFlowsService with global flows', () => {
     createFlow: jest.fn(),
     updateFlow: jest.fn(),
     listFlows: jest.fn(),
-    findFlowNodes: jest.fn(),
     loadCanvas: jest.fn(),
     replaceCanvas: jest.fn(),
     deleteFlow: jest.fn(),
   };
-  const subscribe = jest.fn();
   const audit = { record: jest.fn().mockResolvedValue({ status: 'recorded' }) };
-  const resourceFlows = new ResourceFlowsService(
-    {} as never,
-    {} as never,
-    { subscribe: subscribe.mockResolvedValue(undefined) } as never,
-  );
+  const resourceFlows = new ResourceFlowsService({} as never, {} as never, new DeviceFlowRig().schemas);
   const emit = jest.fn();
-  const service = new NamedFlowsService(graph as never, resourceFlows, audit as never, {} as never, { emit } as never);
+  const service = new NamedFlowsService(
+    graph as never,
+    resourceFlows,
+    audit as never,
+    {} as never,
+    { emit } as never,
+    {} as never,
+  );
 
   const position = { x: 0, y: 0 };
 
@@ -73,7 +75,6 @@ describe('NamedFlowsService with global flows', () => {
     graph.findFlow.mockImplementation(async () => ({ ...flow }));
     graph.createFlow.mockImplementation(async (draft) => ({ ...flow, id: 6, ...draft }));
     graph.updateFlow.mockImplementation(async (row) => row);
-    graph.findFlowNodes.mockResolvedValue([]);
     graph.deleteFlow.mockImplementation(async (_id: number, factory: (c: FlowCanvas) => AuditEvent) => {
       await audit.record(factory(emptyCanvas));
       return true;
@@ -105,7 +106,7 @@ describe('NamedFlowsService with global flows', () => {
       {
         nodes: [
           { id: 'a', type: T.INPUT_RESOURCE_USAGE_STARTED, position, data: {} },
-          { id: 'b', type: T.OUTPUT_HTTP_SEND_REQUEST, position, data: { url: 'https://example.com', method: 'POST' } },
+          { id: 'b', type: T.OUTPUT_DEVICE_CONTROL, position, data: { provider: 'fake', deviceId: 'plug' } },
         ],
         edges: [{ id: 'e', source: 'a', sourceHandle: 'output', target: 'b', targetHandle: 'input' }],
       },
@@ -203,22 +204,6 @@ describe('NamedFlowsService with global flows', () => {
     graph.deleteFlow.mockRejectedValueOnce(new Error('database rejected delete'));
     await expect(service.delete(GLOBAL_FLOWS, 5, testActor)).rejects.toThrow('database rejected delete');
     expect(audit.record).not.toHaveBeenCalled();
-  });
-
-  it('subscribes to MQTT topics of new nodes of an enabled flow only', async () => {
-    const mqtt = { id: 'm', type: T.INPUT_MQTT_MESSAGE_RECEIVED, position, data: { serverId: 2, topic: 'a/b' } };
-    await service.saveCanvas(GLOBAL_FLOWS, 5, { nodes: [mqtt], edges: [] }, testActor);
-    expect(subscribe).toHaveBeenCalledWith(2, 'a/b');
-
-    subscribe.mockClear();
-    flow.enabled = false;
-    await service.saveCanvas(GLOBAL_FLOWS, 5, { nodes: [mqtt], edges: [] }, testActor);
-    expect(subscribe).not.toHaveBeenCalled();
-
-    // Turning the flow on subscribes the topics of its stored nodes.
-    graph.findFlowNodes.mockResolvedValue([{ ...mqtt, flowId: 5 }]);
-    await service.update(GLOBAL_FLOWS, 5, { enabled: true }, testActor);
-    expect(subscribe).toHaveBeenCalledWith(2, 'a/b');
   });
 
   it('only looks up flows of the global scope', async () => {

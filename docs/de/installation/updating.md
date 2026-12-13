@@ -1,6 +1,6 @@
 # Aktualisierung
 
-<!-- llms-description: So prüfen und installieren Sie Attraccess-Updates mit Docker Compose, Docker oder Portainer, legen eine feste Version fest und ziehen eine 1.x-Installation von SQLite auf PostgreSQL um. -->
+<!-- llms-description: So aktualisieren Sie Attraccess mit Docker Compose, Docker oder Portainer, was das Update auf 2.1 an Flows ändert und wie eine 1.x-Installation von SQLite auf PostgreSQL umzieht. -->
 
 So aktualisieren Sie Attraccess auf die neueste Version.
 
@@ -21,12 +21,95 @@ Sie können den Stand auch jederzeit manuell prüfen, indem Sie Ihre laufende Ve
 Überprüfen Sie die [Release-Notes](https://github.com/Attraccess/Attraccess/releases) auf Breaking Changes, bevor Sie aktualisieren.
 
 > [!WARNING]
+> **Das Update auf Attraccess 2.1 verändert Ihre Flows. Erstellen Sie zuerst ein [Backup der Datenbank](installation/backup-restore.md): Ohne Backup gibt es kein Zurück.**
+>
+> - MQTT-, HTTP- und Companion-Knoten werden automatisch in [Geräte](devices/overview.md) umgewandelt.
+> - **Ein Flow, der sich nicht sicher umwandeln lässt, wird gestoppt. Nichts darin läuft, bis Sie ihn reparieren.** Eine Maschine, die ein solcher Flow einschaltet, ausschaltet oder abrechnet, wird dann von Attraccess nicht mehr geschaltet oder abgerechnet.
+> - **Alle Flow-Knoten von Plugins werden entfernt**: Shelly, Matter, WAGO und die anderer Anbieter. Sie müssen sie neu aufbauen.
+> - Flow-Dateien, die vor 2.1 exportiert wurden, lassen sich nicht mehr importieren.
+>
+> Planen Sie dafür Zeit ein, in der keine Maschine benutzt wird. Lesen Sie [Flows arbeiten jetzt mit Geräten](#flows-arbeiten-jetzt-mit-geräten), **bevor** Sie aktualisieren.
+
+> [!WARNING]
 > **Attractap-Lesegeräte koppeln nach dem Release, das die Token-Anmeldung entfernt (Attractap-Firmware 2.6.0), neu.**
 > Sein erster Start löscht alle Einträge der Lesegeräte, samt Namen, Ressourcen-Verknüpfungen, Einstellungen
 > pro Lesegerät und der Auswahl der Lesegeräte für das Schreiben von Karten. Jedes Lesegerät muss neu gekoppelt
 > werden. Lesegeräte, die sich noch mit einem Token anmelden, aktualisieren sich zuerst per Funk und zeigen dann
 > ihren Kopplungscode. Siehe
 > [Nach dem Upgrade: jeder Reader koppelt neu](attractap/pairing.md#nach-dem-upgrade-jeder-reader-koppelt-neu).
+
+## Flows arbeiten jetzt mit Geräten
+
+Ab Attraccess 2.1 arbeiten Flows mit [Geräten](devices/overview.md): einem Shelly, einem Matter-Schloss, einem Companion-PC oder einem Gerät, das Sie selbst über [HTTP oder MQTT](devices/self-defined-devices.md) anlegen. Sechs [Geräteknoten](flows/device-nodes.md) ersetzen die MQTT-, HTTP- und Companion-Knoten und die Knoten von Plugins. Der erste Start von 2.1 wandelt alle Flows einmal um, auch Flows aus einer 1.x-Installation.
+
+### Vor dem Update auf 2.1
+
+1. **Sichern Sie die Datenbank**, siehe [Backup & Wiederherstellung](installation/backup-restore.md), und prüfen Sie, ob das Backup vollständig ist. Nur damit können Sie zur alten Version zurück.
+2. **Notieren Sie jeden Plugin-Knoten**, oder machen Sie Bildschirmfotos: das Gerät, was der Knoten tut, Grenzwerte und womit er verbunden ist. Diese Knoten und ihre Einstellungen sind nach dem Update weg. Exportieren Sie die Flows zusätzlich, um darin nachsehen zu können.
+3. **Beenden Sie alle Sitzungen und bringen Sie die Maschinen in einen sicheren Zustand.** Attraccess schaltet während des Updates nichts: Eine eingeschaltete Maschine bleibt an, und der Flow, der sie ausschalten würde, ist danach vielleicht gestoppt.
+4. Aktualisieren Sie die Plugins zusammen mit Attraccess. Die Plugins Shelly, Matter und WAGO bieten in ihren Versionen für 2.0 keine Geräte an. Fragen Sie die Anbieter anderer Plugins nach einer Version, die das tut.
+5. Lassen Sie `AUTH_SESSION_SECRET` unverändert. Attraccess verschlüsselt damit die Passwörter aus Ihren alten HTTP-Knoten. Fehlt es, obwohl es solche Passwörter gibt, schlägt der Start fehl, und nichts wird geändert.
+
+### Was das Update macht
+
+- **MQTT- und HTTP-Knoten** werden zu Aktionen und Ereignissen eigener Geräte: ein Gerät je Ressource mit solchen Knoten, benannt wie die Ressource, und eines je globalem Flow. Die Aktionen heißen zum Beispiel „Publish ON to workshop/laser/power“. Auf der Seite **Alle Geräte** können Sie später alles umbenennen.
+- **Companion-Knoten** zeigen auf denselben PC wie vorher.
+- **Zugangsdaten** aus HTTP-Knoten wandern verschlüsselt in die Verbindung des Geräts und werden nicht mehr angezeigt. Das betrifft die Header `Authorization`, `Proxy-Authorization` und `Cookie`, Header mit `token`, `key`, `secret` oder `auth` im Namen und `user:password@` in einer Adresse. **Passwörter in einem Query-String (`?token=…`) bleiben sichtbar.** Verschieben Sie sie in einen Header. Dasselbe gilt für das Passwort in `user:password@`, wenn der Benutzername ein Ausdruck wie `{{variables.flow.user}}` ist. Auch Zugangsdaten innerhalb eines Ausdrucks bleiben sichtbar, etwa `{{#if tag}}geheim{{/if}}` in einem Header: Sie werden zu einer Einstellung des Knotens.
+- **Namen in Vorlagen** werden mit umgestellt: `{{payload.value}}` nach einer MQTT-Nachricht wird zu `{{device.data.payload.value}}`. Braucht ein Flow zwei Ergebnisse gleichzeitig, heißt das zweite `device2`.
+- Positionen, Verbindungen, Namen und ob ein Flow eingeschaltet ist, bleiben, wie sie waren.
+- **Plugin-Knoten** (jeder Knoten, dessen Typ mit `plugin.` beginnt) werden samt ihren Verbindungen entfernt. **Was nach ihnen kam, läuft nicht mehr.**
+
+Alles geschieht in einem Schritt. Geht etwas schief, wird nichts geändert, und der Start schlägt mit einer Meldung fehl.
+
+### Gestoppte Flows
+
+Das Update wandelt einen Flow nur um, wenn er danach **genau** das tut, was er vorher getan hat. Die anderen stoppt es. Typische Gründe:
+
+- Ein Name in einer Vorlage kann von zwei verschiedenen Knoten kommen, je nachdem, welchen Weg der Durchlauf genommen hat.
+- Eine Vorlage verwendet alle Daten auf einmal, zum Beispiel `{{json this}}`, oder bildet Namen erst beim Ausführen.
+- Eine Vorlage ist fehlerhaft oder verwendet eine unbekannte Funktion.
+- Den MQTT-Server oder den PC eines Knotens gibt es nicht mehr, oder eine Einstellung fehlt oder ist ungültig.
+- Ein Knoten, der Abrechnungsposten hinzufügt, steht hinter einer HTTP-Anfrage oder einem wartenden MQTT-Knoten. Die Antwort konnte Menge oder Referenz des Postens setzen, und das Update kann das nicht erkennen. Behalten Sie beim Reparieren die festen Werte des Knotens, oder setzen Sie sie mit **Payload setzen** aus der Antwort.
+
+> [!WARNING]
+> **Ein gestoppter Flow tut gar nichts**: kein Auslöser, keine Taste, keine Messung. Hat er eine Maschine beim Start einer Sitzung eingeschaltet, bleibt sie aus. Hat er die Maschine am Ende **ausgeschaltet**, **bleibt sie an**. Sitzungen mit einem abgerechneten Zähler starten vielleicht nicht, oder ihre Abrechnung bleibt offen. Flows, die an einen gestoppten Flow senden, schlagen dort fehl. Andere Flows laufen normal weiter.
+
+Der alte Flow bleibt verschlüsselt erhalten. Sie sehen ihn an diesen Stellen: als **Gestoppt** in den Flow-Listen, unter **Handlungsbedarf** auf der Detailseite der Ressource und im Server-Log.
+
+Öffnen Sie den Flow, um ihn zu [reparieren](flows/flow-editor.md#ein-gestoppter-flow). Die Seite nennt jedes Problem mit dem Grund und was zu tun ist. **Mit KI reparieren** schreibt eine Anfrage für einen KI-Chat wie ChatGPT oder Claude. Sie fügen die Antwort ein, prüfen den Flow auf der Arbeitsfläche und speichern ihn. Attraccess selbst sendet nichts an eine KI. Erst nach dem Speichern läuft der Flow wieder.
+
+### Nach dem Update
+
+1. Sehen Sie die Flows jeder Ressource und die [globalen Flows](flows/global-flows.md) durch. Reparieren Sie alles, was **Gestoppt** ist.
+2. Bauen Sie die Plugin-Knoten mit [Geräteknoten](flows/device-nodes.md) neu auf. Nehmen Sie Ihre Notizen dazu. Die Seiten zu [Shelly](plugins/shelly/overview.md#shelly-geräte-in-flows), [Matter](plugins/matter/flow-node.md) und [WAGO](plugins/wago/cc100-runtime.md#steuerungen-in-flows) nennen, was jedes Gerät anbietet. Das gilt auch für Zähler, die über einen Plugin-Knoten gelesen wurden: siehe [Eine Sitzung nach dem Zähler eines Geräts abrechnen](flows/energy-metering.md#eine-sitzung-nach-dem-zähler-eines-geräts-abrechnen).
+3. **Testen Sie jede Maschine**: Starten Sie eine Sitzung, beenden Sie sie und prüfen Sie, ob richtig geschaltet und abgerechnet wird. Testen Sie auch Türen und Schlösser.
+4. Exportieren Sie die Flows neu, wenn Sie Dateien als Sicherung aufheben. Alte Dateien werden abgelehnt; der Editor öffnet dann aber dieselbe Reparaturseite für die Datei.
+
+Das Log des ersten Starts nennt jeden geänderten Flow. Ein Flow ohne Zeile ist so wie vorher. Suchen Sie nach `DevicesInCore`:
+
+```text
+Flow "Laser power" (ID 12, resource "Laser cutter") was converted to devices
+Flow "Door" (ID 15, resource "Workshop") could not be converted and is stopped until it is repaired (8c1f…: ambiguous_name)
+Flow "Extraction" (ID 18, resource "Table saw") changed: 2 plugin node(s) were removed (plugin.shelly.control)
+```
+
+### Was sich leicht ändert
+
+Umgewandelte Flows tun, was sie vorher getan haben, mit diesen Ausnahmen:
+
+- **Nach einer fehlgeschlagenen HTTP-Anfrage mit Protokollieren und weiter** meinen die alten Namen jetzt die Antwort der fehlgeschlagenen Anfrage, und die ist leer. Vorher konnten sie noch die Werte von vor der Anfrage enthalten.
+- **Sitzung des Flows:** Nach einer HTTP-Antwort oder einer empfangenen MQTT-Nachricht verwenden die Knoten für Abrechnungsposten und für das Beenden einer Sitzung die Sitzung, die den Flow gestartet hat. Vorher nahmen sie die neueste Sitzung der Ressource oder die, die ein gleichnamiges Feld der Antwort nannte. Bei einer Maschine für mehrere Personen: Ist die Sitzung, die den Flow gestartet hat, schon vorbei, schlägt **Aktive Sitzung beenden** jetzt fehl, statt eine andere zu beenden.
+- **Gesundheit:** Enthält eine HTTP-Antwort ein Feld `health`, überschreibt es nicht mehr, was ein späterer Knoten **Gesundheitszustand setzen** setzt. Das Log nennt diese Knoten. Haben Sie das gebraucht, entscheiden Sie mit einem Knoten **Wenn** über `device.data.health.status` und verwenden zwei solche Knoten.
+- `{{#each this}}` über eine Antwort läuft nicht mehr auch über `resource`.
+- Eine Antwort, die ein Text oder eine Liste ist und auf die **Payload setzen** folgt, wirkt sich jetzt aus. Vorher ging sie verloren.
+- Felder einer Antwort, deren Name einen Punkt enthält, etwa `ENERGY.Power` oder `1-0:1.8.0`, finden **Wenn**, **Payload setzen** und **Variablen lesen** jetzt auf jeder Ebene. Vorher nur ganz oben in der Antwort. In Vorlagen stehen solche Namen in eckigen Klammern: `{{device.data.[ENERGY.Power]}}`.
+- Die Texte von Fehlermeldungen lauten anders. Ändern Sie Flows, die einen solchen Text vergleichen.
+
+Knoten, die gespeichert wurden, bevor es die Einstellung **Bei Fehler** gab, beenden bei einem Fehler weiterhin ihren Zweig.
+
+### Zurück zur alten Version
+
+Die Umwandlung lässt sich nicht rückgängig machen. Um zur alten Version zurückzukehren, stoppen Sie Attraccess, stellen das **Datenbank-Backup von vor dem Update** wieder her und starten die alte Version. Alles, was seit dem Backup passiert ist, geht dabei verloren, auch Sitzungen und Buchungen.
 
 ## Umzug von SQLite auf PostgreSQL
 
@@ -150,8 +233,8 @@ docker compose pull
 docker compose up -d
 ```
 
-Attraccess führt Datenbankmigrationen automatisch beim Start durch. Innerhalb einer Hauptversion sind keine manuellen
-Schritte nötig. Das Upgrade von 1.x braucht zusätzliche Schritte, siehe
+Attraccess führt Datenbankmigrationen automatisch beim Start durch. Lesen Sie zuerst
+[Vor der Aktualisierung](#vor-der-aktualisierung). Das Upgrade von 1.x braucht zusätzliche Schritte, siehe
 [Umzug von SQLite auf PostgreSQL](#umzug-von-sqlite-auf-postgresql).
 
 ## Klassisches Docker

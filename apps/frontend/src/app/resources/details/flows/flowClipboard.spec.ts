@@ -196,11 +196,11 @@ describe('buildPastedElements', () => {
   it('preserves node type through paste', () => {
     const data: FlowClipboardData = {
       type: CLIPBOARD_TYPE,
-      nodes: [makeNode('a', { type: 'mqtt-publish' })],
+      nodes: [makeNode('a', { type: 'custom-type' })],
       edges: [],
     };
     const result = buildPastedElements(data, generateId);
-    expect(result.nodes[0].type).toBe('mqtt-publish');
+    expect(result.nodes[0].type).toBe('custom-type');
   });
 });
 

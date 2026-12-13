@@ -1,6 +1,6 @@
 // Door lock events decoded for flows: stable keys in place of the wire's numbers, and nothing that was not asked for.
 import { localized, LOCK_EVENT_DEFINITIONS } from './index';
-import { decodeLockEvent, lockEventOf, lockEventRef } from './lock-events';
+import { decodeLockEvent } from './lock-events';
 
 const decode = (eventId: number, data: Record<string, unknown> | null) => {
   const definition = LOCK_EVENT_DEFINITIONS.find(({ id }) => id === eventId);
@@ -43,12 +43,11 @@ describe('door lock events', () => {
 
   it('names every event and filter choice in both languages', () => {
     for (const definition of LOCK_EVENT_DEFINITIONS) {
-      expect(lockEventOf(lockEventRef(definition))).toBe(definition);
       const keys = [definition.labelKey, ...(definition.filter?.options.map(definition.filter.optionKey) ?? [])];
       for (const key of keys) {
         const text = localized(key);
-        expect(text.title).not.toBe(key);
-        expect(text.translations.de.title).toBeTruthy();
+        expect(text.en).not.toBe(key);
+        expect(text.de).toBeTruthy();
       }
     }
   });

@@ -22,10 +22,8 @@ import { NodeCatalogHandle, NodeCatalogPanel } from './nodeCatalog';
 import { LogViewer } from './logViewer';
 import { VariablesModal } from './variablesModal';
 import { FlowNodeQuerySelection } from './FlowNodeQuerySelection';
-import { FlowUnsavedChangesGuard } from './FlowUnsavedChangesGuard';
 import { EdgeWithDeleteButton } from './edgeWithDeleteButton';
 import { useCanvasInteractionMode } from './canvas/useCanvasInteractionMode';
-import { useFlowCanvasData } from './canvas/useFlowCanvasData';
 import { useFlowKeyboardShortcuts } from './canvas/useFlowKeyboardShortcuts';
 import { useFlowLayoutActions } from './canvas/useFlowLayoutActions';
 import { useFlowNodeDrop } from './canvas/useFlowNodeDrop';
@@ -40,29 +38,32 @@ import { editorHoldsFlowNodes, useMqttNodeUses } from './mqttExplorer/mqttNodes'
 import { useRememberedOpen } from './mqttExplorer/useRememberedOpen';
 import { useAuth } from '../../../../hooks/useAuth';
 import { MQTT_EXPLORER_PERMISSION } from '../../../mqtt/explorer/permission';
-import { useMqttServersGetAll } from '@attraccess/react-query-client';
+import { useCustomDevicesGetAll, useMqttServersGetAll } from '@attraccess/react-query-client';
 
 const edgeTypes = { 'attraccess-edge': EdgeWithDeleteButton };
 
+interface Props {
+  /** The saved nodes, undefined until they are loaded. */
+  savedNodes: readonly unknown[] | undefined;
+  isFlowError: boolean;
+  isFlowLoading: boolean;
+  saveFailed: boolean;
+  isSaving: boolean;
+  canSave: boolean;
+  onSave: () => void;
+  onExport: () => void;
+  onImport: () => void;
+}
+
 /** The flow canvas with its toolbar, node catalog, log viewer and MQTT explorer; reads the owner from FlowProvider. */
-export function FlowEditorCanvas() {
+export function FlowEditorCanvas(props: Readonly<Props>) {
+  const { savedNodes, isFlowError, isFlowLoading, saveFailed, isSaving, canSave, onSave, onExport, onImport } = props;
   const { owner, nodes, edges, setNodes, onNodesChange, onEdgesChange, onConnect, flowNodeTypes } = useFlowContext();
   const { resolvedTheme } = useAppTheme();
   const { t } = useTranslations({ en, de });
   const { t: tNodeTranslations } = useTranslations({ de: nodesDeTranslations, en: nodesEnTranslations });
   const mousePosRef = useRef<{ x: number; y: number } | null>(null);
   const nodeCatalogRef = useRef<NodeCatalogHandle>(null);
-  const {
-    originalFlowData,
-    isFlowError,
-    isFlowLoading,
-    saveFailed,
-    isSaving,
-    flowHasChanged,
-    save,
-    handleExport,
-    handleImportClick,
-  } = useFlowCanvasData();
   // React Flow warns (#002) when node type keys change after it mounts, and draws default nodes (#003) for types it
   // does not know yet. So the canvas mounts once the schemas are in; until then the loading overlay covers it.
   const nodeSchemasPending = !useNodeSchemasSettled(owner);
@@ -84,11 +85,13 @@ export function FlowEditorCanvas() {
   // Stable props, so the explorer panel does not re-render on every canvas change (e.g. each drag frame).
   const mqttExplorerToggleRef = useRef<HTMLButtonElement>(null);
   const closeMqttExplorer = useCallback(() => setMqttExplorerOpen(false), [setMqttExplorerOpen]);
-  const mqttNodes = useMqttNodeUses(nodes);
+  const { data: customDevices, isLoading: devicesPending } = useCustomDevicesGetAll({}, undefined, {
+    enabled: showMqttExplorer,
+  });
+  const mqttNodes = useMqttNodeUses(nodes, customDevices);
 
   return (
     <div className="h-full w-full flex flex-col">
-      <FlowUnsavedChangesGuard isDirty={flowHasChanged} />
       <div className="flex flex-row w-full flex-1 min-h-0 rounded-lg overflow-hidden border border-border">
         <NodeCatalogPanel
           ref={nodeCatalogRef}
@@ -163,22 +166,17 @@ export function FlowEditorCanvas() {
                 <Button
                   isIconOnly
                   isPending={isSaving}
-                  onPress={save}
-                  isDisabled={!flowHasChanged}
-                  variant={saveFailed ? 'danger-soft' : flowHasChanged ? 'primary' : 'secondary'}
+                  onPress={onSave}
+                  isDisabled={!canSave}
+                  variant={saveFailed ? 'danger-soft' : canSave ? 'primary' : 'secondary'}
                   aria-label={t('actions.save')}
                 >
                   <SaveIcon />
                 </Button>
-                <Button
-                  isIconOnly
-                  onPress={handleImportClick}
-                  aria-label={t('actions.import')}
-                  isDisabled={isFlowLoading}
-                >
+                <Button isIconOnly onPress={onImport} aria-label={t('actions.import')} isDisabled={isFlowLoading}>
                   <UploadIcon />
                 </Button>
-                <Button isIconOnly onPress={handleExport} aria-label={t('actions.export')} isDisabled={isFlowLoading}>
+                <Button isIconOnly onPress={onExport} aria-label={t('actions.export')} isDisabled={isFlowLoading}>
                   <DownloadIcon />
                 </Button>
                 <LogViewer confettiEnabled={confettiEnabled} onConfettiEnabledChange={setConfettiEnabled}>
@@ -228,7 +226,7 @@ export function FlowEditorCanvas() {
               </Panel>
             </ReactFlow>
           )}
-          {(showLoading || (isFlowError && !originalFlowData)) && (
+          {(showLoading || (isFlowError && !savedNodes)) && (
             <div
               className="absolute inset-0 z-10 flex items-center justify-center bg-background/60 backdrop-blur-sm"
               role={isFlowError ? 'alert' : 'status'}
@@ -250,11 +248,10 @@ export function FlowEditorCanvas() {
             onClose={closeMqttExplorer}
             mqttNodes={mqttNodes}
             returnFocusRef={mqttExplorerToggleRef}
-            nodesReady={editorHoldsFlowNodes({
-              isError: isFlowError,
-              loaded: originalFlowData,
-              editorNodeCount: nodes.length,
-            })}
+            nodesReady={
+              !devicesPending &&
+              editorHoldsFlowNodes({ isError: isFlowError, savedNodes, editorNodeCount: nodes.length })
+            }
           />
         )}
       </div>

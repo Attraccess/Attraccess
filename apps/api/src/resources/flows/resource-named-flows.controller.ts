@@ -17,8 +17,16 @@ import { LinkReceiverDto } from './dto/link-receiver.dto';
 import { ResourceFlowNodeSchemaDto } from './dto/resource-flow-node-schemas-response.dto';
 import { flowsOfResource, NamedFlowsService } from './named-flows.service';
 
-function toResourceFlowDto({ id, name, description, enabled, createdAt, updatedAt }: FlowRecord): ResourceFlowDto {
-  return { id, name, description, enabled, createdAt, updatedAt };
+function toResourceFlowDto({
+  id,
+  name,
+  description,
+  enabled,
+  stopped,
+  createdAt,
+  updatedAt,
+}: FlowRecord): ResourceFlowDto {
+  return { id, name, description, enabled, stopped, createdAt, updatedAt };
 }
 
 /** The named flows of one resource. A flow of another resource, or a global flow, is not found here. */
@@ -118,6 +126,7 @@ export class ResourceNamedFlowsController {
   @ApiParam({ name: 'flowId', type: 'integer' })
   @ApiResponse({ status: 200, type: ResourceFlowResponseDto })
   @ApiResponse({ status: 400, description: 'Invalid request data, unsupported node, or ids used by another flow' })
+  @ApiResponse({ status: 409, description: 'The flow is stopped and the body does not say that it repairs it' })
   saveCanvas(
     @Param('resourceId', ParseIntPipe) resourceId: number,
     @Param('flowId', ParseIntPipe) flowId: number,

@@ -39,21 +39,22 @@ void TopUpScreen::init()
     screen = ScreenChrome::createScreen();
 
     // Header link back to where the user came from.
-    ReaderHeader::createFlowHeader(screen, [](lv_event_t *e)
+    lv_obj_t *header = ReaderHeader::createFlowHeader(screen, [](lv_event_t *e)
                                    {
         auto *self = static_cast<TopUpScreen *>(lv_event_get_user_data(e));
-        if (self->onCancel) self->onCancel(); }, this);
+        if (!self->sending && self->onCancel) self->onCancel(); }, this);
+    cancelButton = lv_obj_get_child(header, 0);
+    balanceLabel = ReaderHeader::createPageIndicator(header);
 
-    lv_obj_t *title = ScreenChrome::createOneLineLabel(screen, ScreenChrome::ContentWidth, &attractap_font_montserrat_latin1_24);
-    FirmwareI18n::setLabel(title, FirmwareI18n::Message::InsufficientBalance);
-    lv_obj_set_style_text_color(title, DisplayTheme::text(), LV_PART_MAIN);
-    lv_obj_align(title, LV_ALIGN_TOP_LEFT, 0, TitleY);
+    titleLabel = ScreenChrome::createOneLineLabel(screen, ScreenChrome::ContentWidth, &attractap_font_montserrat_latin1_24);
+    lv_obj_set_style_text_color(titleLabel, DisplayTheme::text(), LV_PART_MAIN);
+    lv_obj_align(titleLabel, LV_ALIGN_TOP_LEFT, 0, TitleY);
 
-    lv_obj_t *explanation = makeLabel(screen, FirmwareI18n::Message::YourBalanceIsTooLowForThisActionPleaseTopUpYourBalance, &attractap_font_montserrat_latin1_14, DisplayTheme::muted());
-    lv_obj_set_width(explanation, lv_pct(100));
-    lv_obj_set_height(explanation, 2 * lv_font_get_line_height(&attractap_font_montserrat_latin1_14));
-    lv_label_set_long_mode(explanation, LV_LABEL_LONG_WRAP);
-    lv_obj_align(explanation, LV_ALIGN_TOP_LEFT, 0, ExplanationY);
+    explanationLabel = makeLabel(screen, config.explanation, &attractap_font_montserrat_latin1_14, DisplayTheme::muted());
+    lv_obj_set_width(explanationLabel, lv_pct(100));
+    lv_obj_set_height(explanationLabel, 2 * lv_font_get_line_height(&attractap_font_montserrat_latin1_14));
+    lv_label_set_long_mode(explanationLabel, LV_LABEL_LONG_WRAP);
+    lv_obj_align(explanationLabel, LV_ALIGN_TOP_LEFT, 0, ExplanationY);
 
     // Amount and the button that submits it share one row.
     lv_obj_t *amountBox = lv_obj_create(screen);
@@ -69,8 +70,7 @@ void TopUpScreen::init()
     DisplayTheme::button(topUpButton);
     lv_obj_set_size(topUpButton, 200, 48);
     lv_obj_align(topUpButton, LV_ALIGN_TOP_RIGHT, 0, AmountY);
-    lv_obj_t *topUpLabel = lv_label_create(topUpButton);
-    FirmwareI18n::setLabel(topUpLabel, FirmwareI18n::Message::TopUp);
+    topUpLabel = lv_label_create(topUpButton);
     lv_obj_set_style_text_font(topUpLabel, &attractap_font_montserrat_latin1_20, LV_PART_MAIN);
     lv_obj_center(topUpLabel);
     lv_obj_add_event_cb(topUpButton, [](lv_event_t *e)
@@ -82,7 +82,7 @@ void TopUpScreen::init()
     static const intptr_t keys[] = {1, 2, 3, 4, 5, 6, 7, 8, 9, KeyBackspace, 0, KeySubmit};
     for (int i = 0; i < 12; ++i)
     {
-        lv_obj_t *key = lv_button_create(screen);
+        lv_obj_t *key = keyButtons[i] = lv_button_create(screen);
         if (keys[i] == KeySubmit)
             DisplayTheme::button(key);
         else
@@ -97,7 +97,40 @@ void TopUpScreen::init()
         // The keys reach the screen through their own user data.
         lv_obj_set_user_data(key, this);
     }
+    refresh();
     updateAmount();
+}
+
+void TopUpScreen::refresh()
+{
+    if (!screen) return;
+    FirmwareI18n::setLabel(titleLabel, config.title);
+    FirmwareI18n::setLabel(explanationLabel, config.explanation);
+    FirmwareI18n::setLabel(balanceLabel, balance);
+    FirmwareI18n::setLabel(topUpLabel, sending ? FirmwareI18n::Message::SendingTopUp : FirmwareI18n::Message::TopUp);
+    lv_obj_set_state(cancelButton, LV_STATE_DISABLED, sending);
+    for (lv_obj_t *key : keyButtons) lv_obj_set_state(key, LV_STATE_DISABLED, sending);
+}
+
+void TopUpScreen::configure(Config value)
+{
+    config = std::move(value);
+    sending = false;
+    refresh();
+    updateAmount();
+}
+
+void TopUpScreen::setBalance(const FirmwareI18n::Text &value)
+{
+    balance = value;
+    refresh();
+}
+
+void TopUpScreen::setSending(bool value)
+{
+    sending = value;
+    if (sending) buttonError.clear();
+    refresh();
 }
 
 void TopUpScreen::onKey(lv_event_t *e)
@@ -105,6 +138,7 @@ void TopUpScreen::onKey(lv_event_t *e)
     auto *key = static_cast<lv_obj_t *>(lv_event_get_target(e));
     auto *self = static_cast<TopUpScreen *>(lv_obj_get_user_data(key));
     const intptr_t id = reinterpret_cast<intptr_t>(lv_event_get_user_data(e));
+    if (self->sending) return;
     self->buttonError.clear();
     if (id == KeySubmit)
     {
@@ -129,39 +163,43 @@ void TopUpScreen::updateAmount()
     {
         return;
     }
-    FirmwareI18n::setDynamicLabel(amountLabel, digits.empty() ? "\xE2\x82\xAC" : (digits + " \xE2\x82\xAC").c_str()) /* i18n-data: Typed amount with the language-neutral euro sign. */;
+    FirmwareI18n::setDynamicLabel(amountLabel, (digits.empty() ? config.currency : digits + " " + config.currency).c_str()) /* i18n-data: Typed amount with the currency's sign or code. */;
     lv_obj_set_style_text_color(amountLabel, digits.empty() ? DisplayTheme::muted() : DisplayTheme::text(), LV_PART_MAIN);
 }
 
 void TopUpScreen::submit()
 {
+    if (sending) return;
     buttonError.clear();
     if (digits.empty())
     {
         buttonError.show(topUpButton, FirmwareI18n::Message::AmountMissing);
         return;
     }
-    const long euros = strtol(digits.c_str(), nullptr, 10);
-    if (euros <= 0)
+    const long amount = strtol(digits.c_str(), nullptr, 10);
+    if (amount <= 0)
     {
         buttonError.show(topUpButton, FirmwareI18n::Message::AmountInvalid);
         return;
     }
     if (onTopUp)
     {
-        onTopUp(static_cast<uint32_t>(euros * 100));
+        onTopUp(static_cast<uint32_t>(amount));
     }
 }
 
 void TopUpScreen::showError(const FirmwareI18n::Text &text)
 {
+    setSending(false);
     buttonError.show(topUpButton, text);
 }
 
 void TopUpScreen::reset()
 {
     digits.clear();
+    sending = false;
     buttonError.clear();
+    refresh();
     updateAmount();
 }
 
@@ -200,5 +238,6 @@ void TopUpScreen::destroy()
     lv_obj_del(screen);
     screen = nullptr;
     amountLabel = nullptr;
-    topUpButton = nullptr;
+    cancelButton = topUpButton = topUpLabel = titleLabel = explanationLabel = balanceLabel = nullptr;
+    for (lv_obj_t *&key : keyButtons) key = nullptr;
 }

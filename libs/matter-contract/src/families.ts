@@ -259,7 +259,10 @@ export const nodeSchema = z.strictObject({
   softwareVersionString: z.string().max(64).nullable(),
   attestation: z.strictObject({ status: attestationStatusSchema, checkedAt: timestampSchema.nullable() }),
   endpoints: z.array(endpointSchema).max(256),
-  /** Every fabric the device is joined to, Attraccess's own included. */
+  /**
+   * Every fabric the device is joined to, Attraccess's own included. Read from the device for `inventory.get` only; a
+   * list has what was read last and may have none.
+   */
   administrators: z.array(administratorSchema).max(254).default([]),
   /** When this inventory view was last confirmed by the device. */
   observedAt: timestampSchema.nullable(),

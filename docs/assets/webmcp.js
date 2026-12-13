@@ -163,10 +163,11 @@
       });
   }
 
-  // Docsify search index slug ("#/getting-started/overview?id=x") -> "en/getting-started/overview.md"
+  // Docsify search index slug ("#/a/b?id=x", or "/en/a/b?id=x" on docs.attraccess.org) -> "en/a/b.md"
   function slugToPath(slug, language) {
     var route = String(slug)
       .replace(/^#?\/?/, '')
+      .replace(new RegExp('^' + language + '(/|(?=\\?|$))'), '')
       .split('?')[0]
       .replace(/\/$/, '');
     return language + '/' + (route || 'home') + '.md';
@@ -292,9 +293,9 @@
         absoluteUrl(language + '/_sidebar.md'),
         'Could not load the sidebar for language ' + language,
       ).then(function (markdown) {
-        return parseSidebar(markdown)
+        return parseSidebar(markdown.replace('](/' + language + '/)', '](home.md)')) // built sites link /en/...
           .map(function (entry) {
-            var path = language + '/' + entry.href;
+            var path = language + '/' + entry.href.replace(new RegExp('^' + language + '/'), '');
             return { title: entry.title, section: entry.section, path: path, url: absoluteUrl(path) };
           })
           .filter(function (page) {
@@ -330,7 +331,8 @@
     function readIndexItems(language) {
       try {
         if (language !== docs().getLanguage()) return null;
-        var raw = env.localStorage.getItem(SEARCH_INDEX_PREFIX + language);
+        var prefix = win.AttraccessDocsPages ? SEARCH_INDEX_PREFIX + 'pages-' : SEARCH_INDEX_PREFIX;
+        var raw = env.localStorage.getItem(prefix + language);
         var items = raw ? flattenSearchIndex(raw, language) : [];
         return items.length ? items : null;
       } catch (e) {

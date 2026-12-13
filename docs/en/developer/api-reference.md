@@ -54,17 +54,18 @@ Each API token has an explicit permission allow-list. Requests receive only the 
 
 ## Key API Modules
 
-| Module        | Base Path        | Description                      |
-| ------------- | ---------------- | -------------------------------- |
-| **Auth**      | `/api/auth`      | Login, logout, registration, SSO |
-| **Users**     | `/api/users`     | User management                  |
-| **Resources** | `/api/resources` | Resource CRUD, usage sessions    |
-| **Projects**  | `/api/projects`  | Project management               |
-| **Settings**  | `/api/settings`  | System configuration             |
-| **Attractap** | `/api/attractap` | RFID reader management           |
-| **MQTT**      | `/api/mqtt`      | MQTT server configuration        |
-| **Billing**   | `/api/billing`   | Billing and transactions         |
-| **Plugins**   | `/api/plugins`   | Plugin management                |
+| Module        | Base Path        | Description                               |
+| ------------- | ---------------- | ----------------------------------------- |
+| **Auth**      | `/api/auth`      | Login, logout, registration, SSO          |
+| **Users**     | `/api/users`     | User management                           |
+| **Resources** | `/api/resources` | Resource CRUD, usage sessions             |
+| **Projects**  | `/api/projects`  | Project management                        |
+| **Settings**  | `/api/settings`  | System configuration                      |
+| **Attractap** | `/api/attractap` | RFID reader management                    |
+| **MQTT**      | `/api/mqtt`      | MQTT server configuration                 |
+| **Devices**   | `/api/devices`   | List of all devices, self-defined devices |
+| **Billing**   | `/api/billing`   | Billing and transactions                  |
+| **Plugins**   | `/api/plugins`   | Plugin management                         |
 
 ## Attractap WebSocket: stop session
 
@@ -241,6 +242,24 @@ A reader announces `capabilities.projectSwitch: true` in `READER_FIRMWARE_INFO` 
 | Server → reader | `SWITCH_SESSION_PROJECT` | `success: true` with `usageId` (the running record: unchanged for `whole-session`, the continuation for `split`) and `projectName` (or `null`), or `error`                                                                                                                                                         |
 
 Error codes: `PROJECT_SWITCH_NOT_SUPPORTED`, `INVALID_PROJECT_ID`, `INVALID_PROJECT_CHANGE_MODE`, `USER_NOT_FOUND`, `INSUFFICIENT_BALANCE` (with `sumUpEnabled`), `METER_SWITCH_FAILED`, `FLOW_EXECUTION_ERROR`, `PROJECT_SWITCH_SESSION_CHANGED` (the named session no longer runs but another session of the card holder does, for example the continuation of a split made elsewhere, or the session is not on `expectedProjectId`; checked before forms are asked for and again when the change is made), `BUSY` (the session is just being ended or changed, or the machine was busy for too long), `NoOwnActiveSessionError` (no session of the card holder runs any more); any other refusal carries the server's message. Required forms of the chosen mode go through the same forms exchange as a start. When the change itself is refused, the reader receives a fresh row of the resource (a request rejected as invalid, or from a reader without the capability, only gets the error); after a change, made there or elsewhere, a fresh resource list.
+
+## Attractap WebSocket: balance, prices, cost and top-up
+
+A reader announces `capabilities.billing: true` in `READER_FIRMWARE_INFO` when it shows the billing of the card holder. Only such readers get the fields below, and only while a card holder is signed in and the license includes billing. Every request concerns the card holder of this connection; a reader cannot name a user. Amounts are formatted texts in the configured currency (`12,50 EUR`): the server calculates, the reader only shows.
+
+| Direction       | Event                  | Payload                                                                                                                                                                                                                                                                                                                                                                               |
+| --------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Server → reader | `RESOURCE_LIST`        | `billing: { currency }`, and per machine that costs something `price`: `use`, `min` and `op` (amounts per use, minute and operating minute), `meter` and `items` (`true` when there are such prices), `factor` (the card holder's billing factor in percent, left out at 100)                                                                                                         |
+| Reader → server | `BILLING_GET_BALANCE`  | `requestId`                                                                                                                                                                                                                                                                                                                                                                           |
+| Server → reader | `BILLING_GET_BALANCE`  | `requestId`, `balance`, `negative`, `topUpAvailable` (a payment terminal exists), `runningSession`, or `error`                                                                                                                                                                                                                                                                        |
+| Reader → server | `BILLING_GET_PRICES`   | `requestId`, `resourceId`                                                                                                                                                                                                                                                                                                                                                             |
+| Server → reader | `BILLING_GET_PRICES`   | `requestId`, `resourceId`, `rows` (`kind`: `use`, `minute`, `operatingMinute`, `meter` or `item`; `name`; `amount`), `factor`, `omitted` (rows that did not fit into the message), or `error`                                                                                                                                                                                         |
+| Server → reader | `RESOURCE_USAGE_STATS` | `usage.cost` for the card holder's own session: `state` (`amount`, `waiting`, `afterUse` or `unavailable`), `total`, `rows` (`kind`: `use`, `minutes`, `meter` or `factor`; `minutes`, `quantity` or `factor`; `name`, `rate`, `shared`, `amount`), `omitted`, `missing` (parts known only at the end: `operating`, `items`, `moreItems`), `provisional`, `provisionalMeter`, `split` |
+| Reader → server | `BILLING_TOPUP_START`  | `requestId`, `amount` (whole units of the currency), `cardSessionId`                                                                                                                                                                                                                                                                                                                  |
+| Server → reader | `BILLING_TOPUP_START`  | `requestId`, `topUpId`, `amount`, `terminal`, or `error`                                                                                                                                                                                                                                                                                                                              |
+| Server → reader | `BILLING_TOPUP_RESULT` | `topUpId`, `status` (`paid` or `failed`), `amount`, `balance` (only with `paid`). Sent only to the connection that started the top-up, and only while the same person is signed in there. A payment that is confirmed later is credited without it.                                                                                                                                   |
+
+Error codes: `BILLING_NOT_LICENSED`, `BILLING_UNAVAILABLE`, `USER_NOT_AUTHENTICATED`, `USER_NOT_FOUND`, `INVALID_AMOUNT`, `SUMUP_NOT_ENABLED`, `NO_SUMUP_TERMINALS_AVAILABLE`, `SUMUP_TOPUP_FAILED`, `TOPUP_IN_PROGRESS`; for `BILLING_GET_PRICES` also `INVALID_RESOURCE_ID`, `READER_NOT_FOUND`, `RESOURCE_NOT_ASSOCIATED_WITH_READER`, `RESOURCE_NOT_FOUND`. Readers without the capability keep using `BILLING_REQUEST_TOPUP`.
 
 ## Regenerating Clients
 

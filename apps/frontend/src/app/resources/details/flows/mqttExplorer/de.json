@@ -2,5 +2,42 @@
   "title": "MQTT-Explorer",
   "close": "MQTT-Explorer schließen",
   "server": "MQTT-Server",
-  "loading": "MQTT-Server werden geladen …"
+  "loading": "MQTT-Server werden geladen …",
+  "useTopic": {
+    "title": "Topic in diesem Flow nutzen",
+    "topic": "Topic: {{topic}}",
+    "device": "Gerät",
+    "newDevice": "Neues Gerät",
+    "deviceName": "Name des Geräts",
+    "as": "Nutzen als",
+    "event": "Ereignis",
+    "eventHint": "Jede Nachricht auf dem Topic ist ein Ereignis.",
+    "state": "Zustand",
+    "stateHint": "Die letzte Nachricht ist der aktuelle Wert.",
+    "name": "Name",
+    "value": "Wert in der Nachricht",
+    "wholeMessage": "Ganze Nachricht",
+    "type": "Art",
+    "types": {
+      "boolean": "Ein/aus",
+      "number": "Zahl",
+      "text": "Text"
+    },
+    "unit": "Einheit (optional)",
+    "node": "Knoten",
+    "newNode": "Neuen Knoten hinzufügen",
+    "settingsStay": "Die übrigen Einstellungen des Knotens bleiben, wie sie sind.",
+    "reset": {
+      "title": "Einige Einstellungen des Knotens passen nicht",
+      "startWhen": "Die Startbedingung passt nicht zu dieser Art von Wert. Der Flow startet dann bei jeder Änderung.",
+      "minimumChange": "Eine Mindeständerung gibt es nur bei Zahlen. Sie wird entfernt.",
+      "filters": "Dieses Ereignis hat keine Filter. Der Flow startet dann bei jeder Nachricht.",
+      "readFrom": "Ein Topic lässt sich nicht nach seinem Wert fragen. Der Knoten nutzt dann die letzte Nachricht.",
+      "others": "Alle anderen Einstellungen bleiben, wie sie sind."
+    },
+    "submit": "Topic nutzen",
+    "cancel": "Abbrechen",
+    "done": "Topic zum Gerät hinzugefügt",
+    "doneDescription": "Der Knoten ist auf der Arbeitsfläche. Auf Speichern klicken, um den Flow zu übernehmen."
+  }
 }

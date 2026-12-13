@@ -22,14 +22,14 @@
     "access": "public"
   },
   "peerDependencies": {
-    "@attraccess/plugins-backend-sdk": "^2.0.0-0",
+    "@attraccess/plugins-backend-sdk": "^2.1.0-beta.0",
     "@attraccess/plugins-frontend-sdk": "^2.0.0-0",
-    "@attraccess/plugins-frontend-ui": "^2.0.0-0"
+    "@attraccess/plugins-frontend-ui": "^2.1.0-beta.0"
   },
   "attraccess": {
     "displayName": "Matter",
     "description": "Matter device support for Attraccess. Add, monitor and control devices, and use them in flows.",
-    "host": "^2.0.0-beta.2",
+    "host": "^2.1.0-beta.0",
     "backend": "dist/index.js",
     "frontend": "frontend/remoteEntry.js",
     "styles": "frontend/style.css",
@@ -41,11 +41,10 @@
       "MANAGE_SECRETS",
       "SEND_NOTIFICATIONS",
       "READ_USERS",
-      "BLE_TRANSPORT",
-      "TRIGGER_FLOWS"
+      "BLE_TRANSPORT"
     ],
     "sdk": {
-      "backend": "^2.0.0-0",
+      "backend": "^2.1.0-beta.0",
       "frontend": "^2.0.0-0"
     }
   }

@@ -9,13 +9,15 @@ import {
   OneToMany,
   PrimaryGeneratedColumn,
   UpdateDateColumn,
+  VirtualColumn,
 } from 'typeorm';
 import { ApiProperty } from '@nestjs/swagger';
+import { Exclude } from 'class-transformer';
 import { ResourceFlowNode } from './resourceFlowNode';
 import { ResourceFlowEdge } from './resourceFlowEdge';
 import { Resource } from './resource.entity';
 
-import type { FlowScope } from '@attraccess/application-models';
+import type { FlowScope, StoppedFlowRecord } from '@attraccess/application-models';
 
 export type { FlowScope };
 
@@ -61,6 +63,19 @@ export class Flow {
   @ManyToOne(() => Resource, (resource) => resource.flows, { onDelete: 'CASCADE', nullable: true })
   @JoinColumn({ name: 'resourceId', foreignKeyConstraintName: 'FK_flow_resource' })
   resource!: Resource | null;
+
+  /**
+   * Set while the flow waits for its repair; it has no nodes then and never runs. It holds the whole old canvas,
+   * encrypted, so it is only loaded when it is selected by name; `stoppedInfo` is enough for everything else.
+   */
+  @Column({ type: 'jsonb', nullable: true, select: false })
+  @Exclude()
+  stopped!: StoppedFlowRecord | null;
+
+  /** `stopped` without the canvas; read only. */
+  @VirtualColumn({ type: 'jsonb', query: (alias) => `SELECT ${alias}."stopped" - 'canvas'` })
+  @Exclude()
+  stoppedInfo!: Omit<StoppedFlowRecord, 'canvas'> | null;
 
   @CreateDateColumn({ type: 'timestamptz' })
   @ApiProperty({ type: String, format: 'date-time' })

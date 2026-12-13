@@ -13,7 +13,7 @@ export type RecordedFlowLog = Omit<ResourceFlowLog, 'flowName'>;
 export type ResourceFlowLogEvent = { data: RecordedFlowLog | { keepalive: true } };
 
 /**
- * Newest entries win once a buffer is full. Each flow has its own buffer, so one busy flow (an MQTT one, say) cannot
+ * Newest entries win once a buffer is full. Each flow has its own buffer, so one busy flow (a chatty device, say) cannot
  * push the entries of the flow being edited out; the recording as a whole is capped too.
  */
 const MAX_ENTRIES_PER_FLOW = 2000;
@@ -55,7 +55,7 @@ interface Recording {
  * while someone works in the flow editor (the editor keeps the recording alive
  * with `keepAlive`), held in memory, and thrown away when the recording
  * expires {@link RECORDING_WINDOW_MINUTES} after the last renewal. Nothing reaches the database — one chatty
- * MQTT device used to write ~2M rows/day through the database.
+ * device used to write ~2M rows/day through the database.
  */
 @Injectable()
 export class FlowLogRecorderService implements OnModuleInit, OnModuleDestroy {

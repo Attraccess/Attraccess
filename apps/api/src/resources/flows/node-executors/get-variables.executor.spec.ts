@@ -38,6 +38,15 @@ describe('GetVariablesExecutor', () => {
     } as unknown as NodeExecutionContext;
   });
 
+  it('replaces a field with dots in its name where a later If finds it', async () => {
+    variablesService.get.mockResolvedValue('new');
+    const node = makeNode({
+      data: { variables: [{ key: 'k', scope: 'resource', payloadPath: 'data.ENERGY.Power' }] },
+    });
+    const result = await executor.execute(node, { data: { 'ENERGY.Power': 5 } }, ctx);
+    expect(result.payload).toEqual({ data: { 'ENERGY.Power': 'new' } });
+  });
+
   it('sets the resolved value at the payloadPath and resolves resource scope ownerId from node.resourceId', async () => {
     variablesService.get.mockResolvedValue('the-value');
     const node = makeNode({

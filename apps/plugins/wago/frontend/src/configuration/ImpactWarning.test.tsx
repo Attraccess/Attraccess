@@ -15,7 +15,7 @@ const globalReference: ConfigurationImpact['references'][number] = {
   flowId: 12,
   flowName: 'Night shift',
   nodeId: 'node-9',
-  nodeType: 'plugin.wago.command',
+  nodeType: 'output.device.control',
 };
 
 function renderWarning(impacts: ConfigurationImpact[], names: Record<string, string> = {}, onChange = vi.fn()) {
@@ -30,19 +30,19 @@ afterEach(() => {
 
 it('names the global flow that references the channel', () => {
   renderWarning([impact([globalReference])]);
-  expect(screen.getByText('Global flow "Night shift", node node-9 (plugin.wago.command)')).toBeTruthy();
+  expect(screen.getByText('Global flow "Night shift", node node-9 (output.device.control)')).toBeTruthy();
 });
 
 it('falls back to the flow id for an unnamed global flow', () => {
   renderWarning([impact([{ ...globalReference, flowName: null }])]);
-  expect(screen.getByText('Global flow "#12", node node-9 (plugin.wago.command)')).toBeTruthy();
+  expect(screen.getByText('Global flow "#12", node node-9 (output.device.control)')).toBeTruthy();
 });
 
 it('names the resource that references the channel', () => {
   renderWarning([
-    impact([{ resourceId: 4, flowId: 6, flowName: 'Power', nodeId: 'node-1', nodeType: 'plugin.wago.command' }]),
+    impact([{ resourceId: 4, flowId: 6, flowName: 'Power', nodeId: 'node-1', nodeType: 'output.device.control' }]),
   ]);
-  expect(screen.getByText('Resource 4, flow "Power", node node-1 (plugin.wago.command)')).toBeTruthy();
+  expect(screen.getByText('Resource 4, flow "Power", node node-1 (output.device.control)')).toBeTruthy();
 });
 
 it('says so when no saved flow node references the channel', () => {

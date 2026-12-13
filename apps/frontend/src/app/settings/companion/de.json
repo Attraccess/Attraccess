@@ -74,7 +74,7 @@
       },
       "flow": {
         "title": "Flow-Knoten hinzufügen",
-        "description": "Gehe zur Ressource, deren Flow diesen PC steuern soll -> oeffne den Flow-Tab -> fuege einen \"PC sperren\"- oder \"PC entsperren\"-Knoten hinzu und waehle dieses Geraet."
+        "description": "Gehe zur Ressource, deren Flow diesen PC steuern soll → öffne den Flow-Tab → füge einen Knoten \"Gerät steuern\" hinzu, wähle diesen PC und entscheide, ob er gesperrt oder entsperrt wird."
       }
     }
   },

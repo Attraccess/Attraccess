@@ -2,11 +2,11 @@ import { hostDataWithFlows } from '../../backend/persistence.test-utils';
 import { controllerRow, revisionRow } from '../../backend/rows.test-utils';
 import { createWagoTestStorage, type WagoTestStorage } from '../../backend/storage/testing';
 /**
- * Reliability harness. The real WagoService and WagoFlowService run on the host's real MqttClientService and
+ * Reliability harness. The real WagoService and WagoLiveState run on the host's real MqttClientService and
  * PluginMqttService against a runner-owned RabbitMQ 4 broker. The host's server record (QoS 0 defaults),
  * encryption, metrics and timer are stubbed, and so are the plugin context parts that need the rest of the host:
- * audit records, secret encryption, MQTT credential provisioning, the flow trigger, and the flow-node query (no
- * saved flows). Commands enter through the plugin's real flow command node. Simulated controllers live in a
+ * audit records, secret encryption, MQTT credential provisioning, and the flow-node query (no saved flows).
+ * Commands enter where a flow's device action ends. Simulated controllers live in a
  * separate process.
  *
  * SIMULATOR MEASUREMENT: nothing here is evidence about physical CC100 hardware.
@@ -27,8 +27,7 @@ import { MqttClientService } from '../../../../api/src/mqtt/mqtt-client.service'
 import { PluginMqttService } from '../../../../api/src/plugin-system/plugin-mqtt.service';
 import { WagoService } from '../../backend/controllers/service';
 import { WagoCredentialRotationService } from '../../backend/credentials/service';
-import { WagoFlowService } from '../../backend/flow/service';
-import { WAGO_COMMAND_NODE_TYPE, createWagoCommandNode } from '../../backend/flow/command-node';
+import { WagoLiveState } from '../../backend/devices/live/live-state.service';
 import { WagoCommandError } from '../../backend/commands/handler';
 import { hash, type Snapshot } from '../../cc100-runtime/src/runtime';
 import type { CommandRecord, ControllerSnapshot, FarmRequest } from './controller-farm.test-utils';
@@ -89,7 +88,7 @@ type Host = {
   mqtt: MqttClientService;
   pluginMqtt: PluginMqttService;
   wago: WagoService;
-  flow: WagoFlowService;
+  live: WagoLiveState;
   rotation: WagoCredentialRotationService;
   execute: (config: Record<string, unknown>) => Promise<void>;
   diagnostics: (controllerId: number) => {
@@ -162,7 +161,6 @@ describe(`WAGO reliability harness (${mode} mode) - simulator measurement, NOT h
       persistence: database.persistence,
       hostData: hostDataWithFlows(() => []),
       logger,
-      flows: { trigger: async () => undefined },
       audit: { record: async () => ({ status: 'recorded' }) },
       secrets: { encrypt: (value: string) => `enc:${value}`, decrypt: (value: string) => value.slice(4) },
       getMqttCredentialProvisioning: () => ({
@@ -183,30 +181,22 @@ describe(`WAGO reliability harness (${mode} mode) - simulator measurement, NOT h
       },
     } as unknown as PluginContext;
     const wago = new WagoService(context);
-    const flow = new WagoFlowService(context, wago);
+    const live = new WagoLiveState(context, wago);
     await wago.onApplicationBootstrap();
-    await flow.onModuleInit();
+    await live.onModuleInit();
     const rotation = new WagoCredentialRotationService(context);
-    // The node a saved flow runs; the plugin registers the same definition bound to the same WagoService.
-    const commandNode = createWagoCommandNode(() => wago);
     const diagnostics = Reflect.get(wago, 'diagnostics') as { read: Host['diagnostics'] };
     return {
       database,
       mqtt,
       pluginMqtt,
       wago,
-      flow,
+      live,
       rotation,
-      execute: async (config) => {
-        await commandNode.execute(
-          { id: 'reliability', type: WAGO_COMMAND_NODE_TYPE, data: config },
-          {},
-          { compileTemplate: (template) => template },
-        );
-      },
+      execute: (config) => wago.executeCommand(config),
       diagnostics: (controllerId) => diagnostics.read(controllerId),
       destroy: () => {
-        flow.onModuleDestroy();
+        live.onModuleDestroy();
         wago.onModuleDestroy();
         void mqtt.onModuleDestroy();
       },
@@ -329,7 +319,6 @@ describe(`WAGO reliability harness (${mode} mode) - simulator measurement, NOT h
         action: 'set',
         value,
         expectedConfigurationRevision: 1,
-        completionBehavior: 'acknowledged',
         acknowledgementTimeoutSeconds: 5,
       });
     } catch (error) {

@@ -34,7 +34,7 @@ vi.mock('@attraccess/react-query-client', async (importOriginal) => {
             configSchema: {},
           },
           {
-            type: 'output.http.sendRequest',
+            type: 'output.device.control',
             inputs: ['input'],
             outputs: [],
             isOutput: true,
@@ -52,7 +52,7 @@ vi.mock('@attraccess/react-query-client', async (importOriginal) => {
             configSchema: {},
           },
           {
-            type: 'input.mqtt.message.received',
+            type: 'input.device.event',
             inputs: [],
             outputs: ['output'],
             isOutput: false,
@@ -120,11 +120,11 @@ describe('useNodeCatalog', () => {
   it('groups supported schemas by domain in DOMAIN_ORDER', () => {
     const { result } = renderHook(() => useNodeCatalog({ owner: RESOURCE_OWNER }));
     const domains = result.current.groups.map((g) => g.domain);
-    expect(domains).toEqual(['access-doors', 'messaging', 'web-requests', 'flow-control', 'plugin.example']);
+    expect(domains).toEqual(['access-doors', 'devices', 'flow-control', 'plugin.example']);
     expect(result.current.groups.find((g) => g.domain === 'flow-control')?.nodes).toHaveLength(2);
     expect(result.current.groups.find((g) => g.domain === 'access-doors')?.nodes).toHaveLength(1);
-    expect(result.current.groups.find((g) => g.domain === 'messaging')?.nodes.map((n) => n.schema.type)).toContain(
-      'input.mqtt.message.received',
+    expect(result.current.groups.find((g) => g.domain === 'devices')?.nodes.map((n) => n.schema.type)).toContain(
+      'input.device.event',
     );
   });
 
@@ -156,7 +156,7 @@ describe('useNodeCatalog', () => {
     const { result } = renderHook(() => useNodeCatalog({ owner: RESOURCE_OWNER }));
     const rows = result.current.groups.flatMap((g) => g.nodes);
     expect(rows.find((n) => n.schema.type === 'input.button')?.direction).toBe('down');
-    expect(rows.find((n) => n.schema.type === 'output.http.sendRequest')?.direction).toBe('up');
+    expect(rows.find((n) => n.schema.type === 'output.device.control')?.direction).toBe('up');
     expect(rows.find((n) => n.schema.type === 'processing.wait')?.direction).toBe('both');
   });
 

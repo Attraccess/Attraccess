@@ -1,5 +1,5 @@
 // Types of the standard profile catalogue, the device-type manifest (ATT-1548): typed, serializable data the backend,
-// the device page and the "Matter control" flow node share. Every device type is described once, here, as data: its
+// the device page and the devices offered to flows share. Every device type is described once, here, as data: its
 // values, its commands, how each command is drawn (control kind, group, reflected value), when it is offered
 // (features, dynamic constraints) and what it warns about. No functions: value converters are referenced by name
 // (`converters.ts`), and the backend binds special normalizers and derivations by name.
@@ -138,7 +138,7 @@ export interface ValueDefinition<V extends string = string> {
 }
 
 /**
- * How a command or argument is drawn on the device page and in the flow node. `button`: a command without arguments.
+ * How a command or argument is drawn on the device page and in the flow editor. `button`: a command without arguments.
  * `slider`: a level or speed. `position`: 0–100 % lift or tilt. `colorTemperature`: mireds on the wire, shown as kelvin.
  * `color`: hue/saturation or XY, picked as one colour. `modeSelect`: one of the modes the device supports. `duration`:
  * seconds. `number` and `toggle`: plain inputs.

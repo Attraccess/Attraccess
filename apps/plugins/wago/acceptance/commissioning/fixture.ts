@@ -123,7 +123,7 @@ export async function commissioningFixture() {
       storage: storage.storage,
       persistence: storage.persistence,
       secrets,
-      logger: { warn: jest.fn() },
+      logger: { log: jest.fn(), warn: jest.fn() },
       // Audit persistence belongs to the separate audit acceptance owner.
       audit: { record: jest.fn(async () => ({ status: 'recorded' })) },
       getMqttServerConfig: async () => ({ host: 'broker.fixture.invalid', port: 8883, useTls: true }),

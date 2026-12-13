@@ -7,6 +7,7 @@ import {
 } from '@attraccess/plugins-frontend-ui';
 import { Alert, AlertContent, AlertDescription, Spinner } from '@heroui/react';
 import { PencilIcon, Trash2Icon } from 'lucide-react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useToastMessage } from '../../../components/toastProvider';
 import en from './translations/list/en.json';
@@ -20,12 +21,15 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import { PluginSlot } from '../../plugins/PluginSlot';
 import { MQTT_SERVER_LIST_ROW_SLOT, MqttServerSlotContext } from '../mqtt.slots';
+import { devicesUsingServer, type ServerInUse } from './serverInUse';
+import { ServerInUseDialog } from './ServerInUseDialog';
 
 export function MqttServerList() {
   const { t } = useTranslations({ en, de });
   const navigate = useNavigate();
   const { success, error: showError } = useToastMessage();
   const queryClient = useQueryClient();
+  const [refusal, setRefusal] = useState<ServerInUse | null>(null);
 
   const { data: servers = [], isLoading, error } = useMqttServersGetAll();
 
@@ -40,6 +44,7 @@ export function MqttServerList() {
       });
     },
     onError: (err) => {
+      if (devicesUsingServer(err)) return;
       showError({
         title: t('errorGeneric'),
         description: err instanceof Error ? err.message : t('failedToDelete'),
@@ -49,6 +54,17 @@ export function MqttServerList() {
 
   const handleEditServer = (serverId: number) => {
     navigate(`/devices/mqtt/servers/${serverId}`);
+  };
+
+  // Resolves when devices still use the server: the dialog that asked then makes room for the one that lists them.
+  const handleDeleteServer = async ({ id, name }: MqttServer) => {
+    try {
+      await deleteServer.mutateAsync({ path: { id } });
+    } catch (err) {
+      const devices = devicesUsingServer(err);
+      if (!devices) throw err;
+      setRefusal({ serverName: name, devices });
+    }
   };
 
   if (isLoading) {
@@ -114,7 +130,7 @@ export function MqttServerList() {
               label: t('deleteServer'),
               icon: Trash2Icon,
               tone: 'danger',
-              onPress: () => deleteServer.mutateAsync({ path: { id: server.id } }),
+              onPress: () => handleDeleteServer(server),
               confirm: {
                 title: t('deleteConfirmTitle', { name: server.name }),
                 message: t('deleteConfirmation', { name: server.name }),
@@ -132,14 +148,17 @@ export function MqttServerList() {
   ];
 
   return (
-    <DataTable
-      aria-label={t('tableLabel')}
-      columns={columns}
-      rows={servers}
-      search
-      urlPrefix="servers"
-      emptyMessage={t('noServersConfigured')}
-      data-cy="mqtt-server-list-table"
-    />
+    <>
+      <DataTable
+        aria-label={t('tableLabel')}
+        columns={columns}
+        rows={servers}
+        search
+        urlPrefix="servers"
+        emptyMessage={t('noServersConfigured')}
+        data-cy="mqtt-server-list-table"
+      />
+      <ServerInUseDialog refusal={refusal} onClose={() => setRefusal(null)} />
+    </>
   );
 }

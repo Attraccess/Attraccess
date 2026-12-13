@@ -3,6 +3,9 @@ import { get } from 'lodash-es';
 import z from 'zod';
 import { FlowExecutionError } from '../errors/flow-execution.error';
 import { NodeExecutor, NodeProcessingResult } from './node-executor.interface';
+import { payloadPath } from './payload-path';
+
+const valueAt = (input: object, path: unknown): unknown => get(input, payloadPath(input, String(path)), '');
 
 export class IfExecutor implements NodeExecutor {
   async execute(node: FlowNodeRecord, input: object): Promise<NodeProcessingResult> {
@@ -13,11 +16,11 @@ export class IfExecutor implements NodeExecutor {
       comparisonValueIsPath,
     } = node.data as z.infer<typeof IfNodeDataSchema>;
 
-    const sourceValue = get(input, path, '');
+    const sourceValue = valueAt(input, path);
     let comparisonValue = comparisonValueTemplate;
 
     if (comparisonValueIsPath) {
-      comparisonValue = get(input, comparisonValue, '');
+      comparisonValue = valueAt(input, comparisonValue) as string;
     }
 
     let result: boolean;

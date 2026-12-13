@@ -9,10 +9,10 @@
 
 // The glyph at the top of the full-screen status and confirm layouts: a coloured
 // ring with a mark drawn from lines (cross, check, exclamation mark), a currency
-// sign or the power symbol; or, for the generic error, a bare warning triangle.
+// sign, the power symbol or an ellipsis for something still running; or, for the generic error, a bare warning triangle.
 namespace StatusGlyph
 {
-    enum class Kind { Cross, Check, Exclamation, Currency, Power, Triangle };
+    enum class Kind { Cross, Check, Exclamation, Currency, Power, Triangle, Waiting };
 
     constexpr int32_t Diameter = 92;
     constexpr int32_t Ring = 6;
@@ -89,6 +89,10 @@ namespace StatusGlyph
             break;
         case Kind::Power:
             createGlyphLabel(circle, LV_SYMBOL_POWER, &lv_font_montserrat_36, color);
+            break;
+        case Kind::Waiting:
+            // The dots sit on the baseline: raised into the middle of the ring.
+            lv_obj_set_style_translate_y(createGlyphLabel(circle, "\xE2\x80\xA6", &attractap_font_montserrat_latin1_36, color), -10, 0);
             break;
         case Kind::Triangle:
         {

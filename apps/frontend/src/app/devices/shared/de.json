@@ -1,0 +1,57 @@
+{
+  "health": {
+    "reachable": "Erreichbar",
+    "sleeping": "Im Ruhezustand",
+    "stale": "Veraltet",
+    "unreachable": "Nicht erreichbar",
+    "faulted": "Störung",
+    "unknown": "Unbekannt",
+    "missing": "Fehlt"
+  },
+  "missing": {
+    "provider_missing": "Das Plugin dieses Geräts fehlt, ist deaktiviert oder nicht lizenziert",
+    "provider_unavailable": "Die Geräte können im Moment nicht gelesen werden",
+    "device_missing": "Dieses Gerät gibt es nicht mehr",
+    "part_missing": "Einen Teil, den ein Flow verwendet, gibt es nicht mehr",
+    "state_missing": "Einen Zustand, den ein Flow verwendet, gibt es nicht mehr",
+    "event_missing": "Ein Ereignis, das ein Flow verwendet, gibt es nicht mehr",
+    "action_missing": "Eine Aktion, die ein Flow verwendet, gibt es nicht mehr"
+  },
+  "types": {
+    "plug": "Steckdose oder Schalter",
+    "light": "Licht",
+    "lock": "Schloss",
+    "cover": "Rollladen oder Abdeckung",
+    "valve": "Ventil",
+    "fan": "Lüfter",
+    "sensor": "Sensor",
+    "meter": "Zähler",
+    "button": "Taster",
+    "computer": "Computer",
+    "controller": "Steuerung",
+    "bridge": "Bridge",
+    "other": "Sonstiges"
+  },
+  "deletedDevice": "Gelöschtes Gerät",
+  "unknownDevice": "Unbekanntes Gerät",
+  "since": "seit {{time}}",
+  "on": "Ein",
+  "off": "Aus",
+  "unavailable": "Nicht verfügbar",
+  "unavailableBecause": "Nicht verfügbar: {{reason}}",
+  "lastKnown": "zuletzt bekannt: {{value}}",
+  "lastKnownAt": "zuletzt bekannt: {{value}} ({{time}})",
+  "servers": {
+    "none": "Es gibt noch keinen MQTT-Server.",
+    "add": "MQTT-Server hinzufügen",
+    "failed": "Die MQTT-Server konnten nicht geladen werden",
+    "retry": "Erneut versuchen"
+  },
+  "delete": {
+    "title": "{{name}} löschen?",
+    "message": "Das Gerät und seine gespeicherten Zugangsdaten werden gelöscht. Das lässt sich nicht rückgängig machen.",
+    "confirm": "Gerät löschen",
+    "success": "Gerät gelöscht",
+    "error": "Das Gerät konnte nicht gelöscht werden"
+  }
+}

@@ -56,7 +56,7 @@ const stopWarning: Warning = {
   triggerNodeId: 'a',
   triggerType: 'input.resource.usage.stopped',
   effectNodes: [
-    { nodeId: 'b', nodeType: 'output.http.sendRequest' },
+    { nodeId: 'b', nodeType: 'output.device.control' },
     { nodeId: 'c', nodeType: 'plugin.lights.switch' },
     { nodeId: 'd', nodeType: 'plugin.unknown.node' },
   ],
@@ -140,7 +140,7 @@ describe('MachineTab max parallel sessions', () => {
     expect(screen.getByText('inputs.machine.maxParallelSessions.flowsWarningTitle')).toBeInTheDocument();
     // Core titles from the flow editor translations, plugin titles from the schema label, else the raw type.
     expect(screen.getByRole('listitem')).toHaveTextContent(
-      'Main flow: Usage stopped → Send HTTP request, Switch lights, plugin.unknown.node',
+      'Main flow: Usage stopped → Control device, Switch lights, plugin.unknown.node',
     );
     const link = screen.getByRole('link');
     expect(link).toHaveAccessibleName('Main flow');

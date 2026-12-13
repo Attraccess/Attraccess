@@ -167,7 +167,12 @@ describe('real manual administration lifecycle boundaries', () => {
   );
   it('does not label automatic flow execution as a manual command', async () => {
     const h = await fixture();
-    await h.service.executeCommand({ ...command, controllerId: 7, completionBehavior: 'dispatch' });
+    h.publish.mockImplementation(async (_server, _topic, payload) => {
+      const acknowledgement = { id: JSON.parse(payload).id, status: 'accepted' };
+      h.service['onCommandAcknowledgement'](7, Buffer.from(JSON.stringify(acknowledgement)));
+    });
+    await h.service.executeCommand({ ...command, controllerId: 7 });
+    expect(JSON.parse(h.publish.mock.calls.at(-1)?.[2])).not.toHaveProperty('source');
     expect(h.record).not.toHaveBeenCalled();
     h.service.onModuleDestroy();
   });

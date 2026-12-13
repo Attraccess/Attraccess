@@ -27,7 +27,6 @@
       "refreshing": "Einstellungen werden aktualisiert…",
       "refreshFailed": "Die Einstellungen konnten nicht aktualisiert werden. Bitte versuche es erneut.",
       "retry": "Erneut versuchen",
-      "createMqttServer": "MQTT-Server erstellen",
       "duration": {
         "unit": "Einheit",
         "seconds": "Sekunden",
@@ -45,6 +44,18 @@
       "array": {
         "add": "Hinzufügen",
         "empty": "Noch nichts hinzugefügt."
+      },
+      "device": {
+        "placeholder": "Gerät auswählen",
+        "search": "Geräte suchen",
+        "empty": "Kein Gerät gefunden.",
+        "unknown": "Unbekanntes Gerät ({{deviceId}})",
+        "hint": "Geräte von Matter, Shelly und anderen Plugins, Companion-PCs und eigene HTTP/MQTT-Geräte."
+      },
+      "template": {
+        "use": "Wert aus dem Flow nutzen",
+        "useFixed": "Festen Wert wählen",
+        "hint": "Ein Ausdruck, zum Beispiel {{example}}. Er wird beim Ausführen des Flows ausgefüllt."
       }
     },
     "input": {
@@ -231,107 +242,6 @@
           }
         }
       },
-      "mqtt": {
-        "message": {
-          "received": {
-            "title": "MQTT-Nachricht empfangen",
-            "description": "Dieser Knoten wird ausgelöst, wenn eine MQTT-Nachricht empfangen wird.",
-            "outputs": {
-              "output": "Ausgabe"
-            },
-            "preview": {
-              "topic": "Thema"
-            },
-            "config": {
-              "topic": {
-                "label": "Thema"
-              },
-              "serverId": {
-                "label": "Server"
-              }
-            }
-          }
-        }
-      },
-      "companion": {
-        "idle": {
-          "title": "Companion: Gerät inaktiv",
-          "description": "Wird ausgelöst, wenn das Gerät eines Companion-Geräts für die konfigurierte Zeit inaktiv war.",
-          "outputs": {
-            "output": "Ausgabe"
-          },
-          "config": {
-            "deviceId": {
-              "label": "Companion-Gerät",
-              "placeholder": "Gerät auswählen..."
-            }
-          }
-        },
-        "active": {
-          "title": "Companion: Gerät aktiv",
-          "description": "Wird ausgelöst, wenn das Gerät eines Companion-Geräts wieder aktiv wird.",
-          "outputs": {
-            "output": "Ausgabe"
-          },
-          "config": {
-            "deviceId": {
-              "label": "Companion-Gerät",
-              "placeholder": "Gerät auswählen..."
-            }
-          }
-        },
-        "foreground_app_changed": {
-          "title": "Companion: Vordergrund-App geändert",
-          "description": "Wird ausgelöst, wenn sich die fokussierte Anwendung auf einem Companion-Gerät ändert. Payload enthält appName, bundleId (nur macOS) und pid.",
-          "outputs": {
-            "output": "Ausgabe"
-          },
-          "config": {
-            "deviceId": {
-              "label": "Companion-Gerät",
-              "placeholder": "Gerät auswählen..."
-            }
-          }
-        },
-        "usb_device_connected": {
-          "title": "Companion: USB-Gerät verbunden",
-          "description": "Wird ausgelöst, wenn ein USB-Gerät mit einem Companion-Gerät verbunden wird. Payload enthält vendorId, productId, manufacturer, product und serialNumber.",
-          "outputs": {
-            "output": "Ausgabe"
-          },
-          "config": {
-            "deviceId": {
-              "label": "Companion-Gerät",
-              "placeholder": "Gerät auswählen..."
-            },
-            "vendorId": {
-              "label": "Hersteller-ID Filter (optional, dezimal)"
-            },
-            "productId": {
-              "label": "Produkt-ID Filter (optional, dezimal)"
-            }
-          }
-        },
-        "usb_device_disconnected": {
-          "title": "Companion: USB-Gerät getrennt",
-          "description": "Wird ausgelöst, wenn ein USB-Gerät von einem Companion-Gerät getrennt wird. Payload enthält vendorId und productId.",
-          "outputs": {
-            "output": "Ausgabe"
-          },
-          "config": {
-            "deviceId": {
-              "label": "Companion-Gerät",
-              "placeholder": "Gerät auswählen..."
-            },
-            "vendorId": {
-              "label": "Hersteller-ID Filter (optional, dezimal)"
-            },
-            "productId": {
-              "label": "Produkt-ID Filter (optional, dezimal)"
-            }
-          }
-        }
-      },
       "variable": {
         "changed": {
           "title": "Variable geändert",
@@ -349,7 +259,9 @@
               "empty": "Keine Variablen überwacht.",
               "add": "Überwachung hinzufügen",
               "items": {
-                "key": { "label": "Schlüssel" },
+                "key": {
+                  "label": "Schlüssel"
+                },
                 "scope": {
                   "label": "Geltungsbereich",
                   "enum": {
@@ -367,6 +279,29 @@
                 "exclude-self": "Änderungen dieses Flows oder dieser Ressource überspringen"
               }
             }
+          }
+        }
+      },
+      "device": {
+        "state-changed": {
+          "title": "Gerätezustand geändert",
+          "description": "Startet den Flow, wenn sich ein Wert eines Geräts ändert oder eine Grenze kreuzt, zum Beispiel Leistung oder ein/aus.",
+          "outputs": {
+            "output": "Ausgabe"
+          }
+        },
+        "event": {
+          "title": "Geräteereignis",
+          "description": "Startet den Flow, wenn an einem Gerät etwas passiert, zum Beispiel ein Tastendruck, eine Nachricht oder ein angeschlossenes USB-Gerät.",
+          "outputs": {
+            "output": "Ausgabe"
+          }
+        },
+        "health-changed": {
+          "title": "Geräteerreichbarkeit geändert",
+          "description": "Startet den Flow, wenn ein Gerät erreichbar, nicht erreichbar oder gestört ist.",
+          "outputs": {
+            "output": "Ausgabe"
           }
         }
       }
@@ -417,7 +352,8 @@
           },
           "warnings": {
             "dangling": "Dieser Empfänger existiert nicht mehr. Ein Durchlauf, der diesen Knoten erreicht, schlägt fehl.",
-            "switchedOff": "Der Flow „{{flow}}“ ist ausgeschaltet. Ein Durchlauf, der diesen Knoten erreicht, schlägt fehl."
+            "switchedOff": "Der Flow „{{flow}}“ ist ausgeschaltet. Ein Durchlauf, der diesen Knoten erreicht, schlägt fehl.",
+            "stopped": "Der Flow „{{flow}}“ ist gestoppt, bis er repariert ist. Ein Durchlauf, der diesen Knoten erreicht, schlägt fehl."
           }
         },
         "config": {
@@ -461,40 +397,6 @@
               "seconds": "Sekunden",
               "minutes": "Minuten",
               "hours": "Stunden"
-            }
-          }
-        }
-      },
-      "mqtt": {
-        "waitForMessage": {
-          "title": "Auf MQTT-Nachricht warten",
-          "description": "Wartet auf die nächste MQTT-Nachricht, die dem Themen-Filter entspricht; übergibt {topic, payload}.",
-          "inputs": { "input": "Eingabe" },
-          "outputs": { "output": "Ausgabe", "failure": "Fehler" },
-          "preview": {
-            "topic": "Thema",
-            "timeoutSeconds": "Timeout (s)"
-          },
-          "config": {
-            "serverId": { "label": "Server" },
-            "topic": { "label": "Thema (unterstützt + und #)" },
-            "timeoutSeconds": { "label": "Timeout (Sekunden)" },
-            "subscribeQos": {
-              "label": "QoS (effektiv ist min(publish, subscribe))",
-              "enum": {
-                "0": "0 - Höchstens einmal (Fire-and-Forget)",
-                "1": "1 - Mindestens einmal (Bestätigung)",
-                "2": "2 - Genau einmal (Zwei-Phasen-Austausch)"
-              }
-            },
-            "failureBehavior": {
-              "label": "Bei Fehler",
-              "helpText": "Flow abbrechen protokolliert den Fehler und stoppt die auslösende Operation. Über Fehlerausgang fortsetzen protokolliert den Fehler und sendet die ursprüngliche Eingabe plus flowError {kind, message} über Fehler. Protokollieren und fortsetzen protokolliert den Fehler und sendet die unveränderte Eingabe über Ausgabe.",
-              "enum": {
-                "fail-flow": "Flow abbrechen",
-                "failure-output": "Über Fehlerausgang fortsetzen",
-                "log-and-continue": "Protokollieren und fortsetzen"
-              }
             }
           }
         }
@@ -553,8 +455,12 @@
             "empty": "Keine Einträge konfiguriert.",
             "add": "Eintrag hinzufügen",
             "items": {
-              "key": { "label": "Schlüssel (Pfad)" },
-              "value": { "label": "Wert-Template" }
+              "key": {
+                "label": "Schlüssel (Pfad)"
+              },
+              "value": {
+                "label": "Wert-Template"
+              }
             }
           }
         }
@@ -656,170 +562,47 @@
             }
           }
         }
+      },
+      "device": {
+        "read-state": {
+          "title": "Gerätezustand lesen",
+          "description": "Liest einen Wert eines Geräts und macht damit weiter, zum Beispiel einen Energiezähler. Ein nicht verfügbarer Wert zählt nie als 0 oder aus.",
+          "inputs": {
+            "input": "Eingabe"
+          },
+          "outputs": {
+            "output": "Ausgabe",
+            "unavailable": "Nicht verfügbar",
+            "failure": "Fehlgeschlagen"
+          }
+        },
+        "wait": {
+          "title": "Auf Gerät warten",
+          "description": "Wartet, bis ein Gerät einen Zustand erreicht oder ein Ereignis meldet. Was den Flow gestartet hat, wartet mit.",
+          "inputs": {
+            "input": "Eingabe"
+          },
+          "outputs": {
+            "output": "Ausgabe",
+            "timeout": "Zeit ist um",
+            "failure": "Fehlgeschlagen"
+          }
+        }
       }
     },
     "output": {
-      "http": {
-        "sendRequest": {
-          "title": "HTTP-Anfrage senden",
-          "description": "Sendet eine HTTP-Anfrage.",
-          "inputs": {
-            "input": "Eingabe"
-          },
-          "outputs": {
-            "output": "Ausgabe",
-            "failure": "Fehler"
-          },
-          "preview": {
-            "method": "Methode",
-            "url": "URL"
-          },
-          "config": {
-            "url": {
-              "label": "URL"
-            },
-            "method": {
-              "label": "Methode",
-              "enum": {
-                "GET": "GET",
-                "POST": "POST",
-                "PUT": "PUT",
-                "PATCH": "PATCH",
-                "DELETE": "DELETE",
-                "HEAD": "HEAD",
-                "OPTIONS": "OPTIONS"
-              }
-            },
-            "headers": {
-              "label": "Headers",
-              "add": "Header hinzufügen",
-              "empty": "Keine Header"
-            },
-            "body": {
-              "label": "Body"
-            },
-            "timeoutSeconds": {
-              "label": "Antwort-Timeout (Sekunden)",
-              "helpText": "Maximale Wartezeit auf die Controller-Antwort. Leer lassen, um ohne knotenspezifisches Timeout zu warten."
-            },
-            "completionBehavior": {
-              "label": "Abschluss",
-              "helpText": "Nur senden fährt fort, nachdem die HTTP-Anfrage gestartet wurde. Auf Antwort warten wartet auf die Controller-Antwort.",
-              "enum": {
-                "dispatch": "Nur senden",
-                "acknowledged": "Auf Antwort warten"
-              }
-            },
-            "failureBehavior": {
-              "label": "Bei Fehler",
-              "helpText": "Flow abbrechen protokolliert den Fehler und stoppt die auslösende Operation. Über Fehlerausgang fortsetzen protokolliert den Fehler und sendet die ursprüngliche Eingabe plus flowError {kind, message} über Fehler. Protokollieren und fortsetzen protokolliert den Fehler und sendet die unveränderte Eingabe über Ausgabe.",
-              "enum": {
-                "fail-flow": "Flow abbrechen",
-                "failure-output": "Über Fehlerausgang fortsetzen",
-                "log-and-continue": "Protokollieren und fortsetzen"
-              }
-            }
-          }
-        }
-      },
-      "mqtt": {
-        "sendMessage": {
-          "title": "MQTT-Nachricht senden",
-          "description": "Sendet eine MQTT-Nachricht.",
-          "inputs": {
-            "input": "Eingabe"
-          },
-          "outputs": {
-            "output": "Ausgabe",
-            "failure": "Fehler"
-          },
-          "preview": {
-            "topic": "Thema"
-          },
-          "config": {
-            "topic": {
-              "label": "Thema"
-            },
-            "serverId": {
-              "label": "Server"
-            },
-            "payload": {
-              "label": "Nutzlast"
-            },
-            "qos": {
-              "label": "QoS",
-              "enum": {
-                "0": "0 - Höchstens einmal (Fire-and-Forget)",
-                "1": "1 - Mindestens einmal (Bestätigung)",
-                "2": "2 - Genau einmal (Zwei-Phasen-Austausch)"
-              }
-            },
-            "retain": { "label": "Nachricht behalten (retain)" },
-            "completionBehavior": {
-              "label": "Abschluss",
-              "helpText": "Nur senden fährt fort, nachdem MQTT den Publish-Aufruf akzeptiert hat. Bestätigt wartet auf den MQTT-Publish-Callback.",
-              "enum": {
-                "dispatch": "Nur senden",
-                "acknowledged": "Auf Bestätigung warten"
-              }
-            },
-            "acknowledgementTimeoutSeconds": {
-              "label": "Bestätigungs-Timeout (Sekunden)",
-              "helpText": "Maximale Wartezeit auf die MQTT-Publish-Bestätigung. Leer lassen, um die Standardvorgabe der Integration zu verwenden."
-            },
-            "responseTopic": {
-              "label": "Antwort-Topic",
-              "helpText": "Optionaler Topic-Filter (+ und # erlaubt), unter dem das Gerät antwortet. Der Knoten hört vor dem Senden zu, verpasst also keine schnelle Antwort, und gibt die Eingabe plus response {topic, payload} weiter."
-            },
-            "responseTimeoutSeconds": {
-              "label": "Antwort-Timeout (Sekunden)",
-              "helpText": "Wie lange nach dem Senden auf die Antwort gewartet wird. Standard 10 Sekunden."
-            },
-            "failureBehavior": {
-              "label": "Bei Fehler",
-              "helpText": "Flow abbrechen protokolliert den Fehler und stoppt die auslösende Operation. Über Fehlerausgang fortsetzen protokolliert den Fehler und sendet die ursprüngliche Eingabe plus flowError {kind, message} über Fehler. Protokollieren und fortsetzen protokolliert den Fehler und sendet die unveränderte Eingabe über Ausgabe.",
-              "enum": {
-                "fail-flow": "Flow abbrechen",
-                "failure-output": "Über Fehlerausgang fortsetzen",
-                "log-and-continue": "Protokollieren und fortsetzen"
-              }
-            }
-          }
-        }
-      },
-      "companion": {
-        "lock-pc": {
-          "title": "PC sperren",
-          "description": "Sperrt den Bildschirm eines registrierten Companion-Geräts.",
-          "inputs": { "input": "Eingabe" },
-          "outputs": { "output": "Ausgabe" },
-          "config": {
-            "deviceId": {
-              "label": "Companion-Gerät",
-              "placeholder": "Gerät auswählen..."
-            }
-          }
-        },
-        "unlock-pc": {
-          "title": "PC entsperren",
-          "description": "Entsperrt den Bildschirm eines registrierten Companion-Geräts.",
-          "inputs": { "input": "Eingabe" },
-          "outputs": { "output": "Ausgabe" },
-          "config": {
-            "deviceId": {
-              "label": "Companion-Gerät",
-              "placeholder": "Gerät auswählen..."
-            }
-          }
-        }
-      },
       "resource": {
         "usage": {
           "end-session": {
             "title": "Aktive Sitzung beenden",
             "description": "Beendet die auslösende Sitzung, die Sitzung eines Benutzers oder alle Sitzungen dieser Maschine, optional mit einer Notiz.",
-            "inputs": { "input": "Eingabe" },
-            "outputs": { "output": "Ausgabe", "failure": "Fehler" },
+            "inputs": {
+              "input": "Eingabe"
+            },
+            "outputs": {
+              "output": "Ausgabe",
+              "failure": "Fehler"
+            },
             "config": {
               "target": {
                 "label": "Welche Sitzung",
@@ -834,7 +617,9 @@
                 "label": "Benutzer-ID (Templates erlaubt)",
                 "helpText": "Nur für „Die Sitzung eines Benutzers“. Eine Benutzer-ID oder ein Template, das eine ergibt, zum Beispiel \\{{user.id}}."
               },
-              "notes": { "label": "Notizen (Templates erlaubt)" },
+              "notes": {
+                "label": "Notizen (Templates erlaubt)"
+              },
               "failureBehavior": {
                 "label": "Bei Fehler",
                 "helpText": "Flow abbrechen protokolliert den Fehler und stoppt die auslösende Operation. Über Fehlerausgang fortsetzen protokolliert den Fehler und sendet die ursprüngliche Eingabe plus flowError {kind, message} über Fehler. Protokollieren und fortsetzen protokolliert den Fehler und sendet die unveränderte Eingabe über Ausgabe.",
@@ -936,7 +721,10 @@
                 "helpText": "Einen Zähler dieser Ressource auswählen."
               },
               "mode": {
-                "enum": { "total": "Kumulativer Zählerstand", "increment": "Zuwachs" },
+                "enum": {
+                  "total": "Kumulativer Zählerstand",
+                  "increment": "Zuwachs"
+                },
                 "label": "Meldemodus",
                 "helpText": "total: kumulativer Zählerstand; increment: diesen Betrag hinzufügen."
               }
@@ -951,14 +739,22 @@
           "operating": {
             "title": "Betriebsbeginn aufzeichnen",
             "description": "Zeichnet auf, dass die Ressource zum aktuellen Serverzeitpunkt den Betrieb aufgenommen hat.",
-            "inputs": { "input": "Eingang" },
-            "outputs": { "output": "Ausgang" }
+            "inputs": {
+              "input": "Eingang"
+            },
+            "outputs": {
+              "output": "Ausgang"
+            }
           },
           "idle": {
             "title": "Betriebsende aufzeichnen",
             "description": "Zeichnet auf, dass die Ressource zum aktuellen Serverzeitpunkt den Betrieb beendet hat.",
-            "inputs": { "input": "Eingang" },
-            "outputs": { "output": "Ausgang" }
+            "inputs": {
+              "input": "Eingang"
+            },
+            "outputs": {
+              "output": "Ausgang"
+            }
           },
           "track-activity": {
             "title": "Aktivität aufzeichnen",
@@ -975,29 +771,45 @@
           "heartbeat": {
             "title": "Gesundheits-Lebenszeichen senden",
             "description": "Markiert die Ressource als gesund, wenn dieser Knoten ausgelöst wird. Erfolgt innerhalb des Timeouts kein neues Lebenszeichen, wird die Ressource automatisch als ungesund markiert.",
-            "inputs": { "input": "Eingabe" },
-            "outputs": { "output": "Ausgabe" },
+            "inputs": {
+              "input": "Eingabe"
+            },
+            "outputs": {
+              "output": "Ausgabe"
+            },
             "preview": {
               "identifier": "Bezeichner",
               "timeoutSeconds": "Timeout (s)"
             },
             "config": {
-              "identifier": { "label": "Bezeichner (optional)" },
-              "timeoutSeconds": { "label": "Timeout (Sekunden)" },
-              "unhealthyReason": { "label": "Begründung bei Timeout (optional)" }
+              "identifier": {
+                "label": "Bezeichner (optional)"
+              },
+              "timeoutSeconds": {
+                "label": "Timeout (Sekunden)"
+              },
+              "unhealthyReason": {
+                "label": "Begründung bei Timeout (optional)"
+              }
             }
           },
           "set": {
             "title": "Gesundheitszustand setzen",
             "description": "Setzt den Gesundheitszustand der Ressource. Statische Werte können per Payload-Feldern überschrieben werden (health.identifier, health.status, health.reason).",
-            "inputs": { "input": "Eingabe" },
-            "outputs": { "output": "Ausgabe" },
+            "inputs": {
+              "input": "Eingabe"
+            },
+            "outputs": {
+              "output": "Ausgabe"
+            },
             "preview": {
               "identifier": "Bezeichner",
               "status": "Status"
             },
             "config": {
-              "identifier": { "label": "Bezeichner (optional)" },
+              "identifier": {
+                "label": "Bezeichner (optional)"
+              },
               "status": {
                 "label": "Status",
                 "enum": {
@@ -1005,13 +817,52 @@
                   "unhealthy": "Ungesund"
                 }
               },
-              "reason": { "label": "Begründung (optional, Templates erlaubt)" }
+              "reason": {
+                "label": "Begründung (optional, Templates erlaubt)"
+              }
             }
           }
         }
+      },
+      "device": {
+        "control": {
+          "title": "Gerät steuern",
+          "description": "Führt eine Aktion eines Geräts aus, zum Beispiel einschalten, verriegeln oder eine Nachricht senden. Eine Aktion wird nie automatisch wiederholt.",
+          "inputs": {
+            "input": "Eingabe"
+          },
+          "outputs": {
+            "output": "Erledigt",
+            "failure": "Fehlgeschlagen"
+          }
+        }
       }
+    },
+    "deviceFields": {
+      "deviceId": "Gerät",
+      "part": "Teil",
+      "parts": "Teile",
+      "state": "Zustand",
+      "event": "Ereignis",
+      "action": "Aktion",
+      "startWhen": "Starten bei",
+      "minimumChange": "Mindeständerung",
+      "equals": "Zielwert",
+      "limit": "Grenze",
+      "hysteresis": "Hysterese",
+      "minimumInterval": "Mindestzeit zwischen zwei Starts",
+      "states": "Zustände",
+      "condition": "Bedingung",
+      "waitFor": "Warten auf",
+      "timeout": "Zeitlimit",
+      "onTimeout": "Wenn die Zeit um ist",
+      "readFrom": "Lesen von",
+      "failureBehavior": "Bei Fehler",
+      "label": "Name des Ergebnisses",
+      "includeMissed": "Verpasste Ereignisse nachholen"
     }
   },
+  "editNode": "Knoten bearbeiten",
   "deleteNode": {
     "title": "Löschen bestätigen",
     "message": "Sind Sie sicher, dass Sie \"{{name}}\" löschen möchten? Diese Aktion kann nicht rückgängig gemacht werden.",

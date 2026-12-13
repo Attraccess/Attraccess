@@ -27,7 +27,8 @@ inline const char *messageText(Message id, const std::string &locale) {
     constexpr size_t projectSwitchEnd = maintenanceEnd + sizeof(projectSwitchCatalog) / sizeof(projectSwitchCatalog[0]);
     constexpr size_t manageEnd = projectSwitchEnd + sizeof(manageCatalog) / sizeof(manageCatalog[0]);
     constexpr size_t introductionsEnd = manageEnd + sizeof(introductionsCatalog) / sizeof(introductionsCatalog[0]);
-    constexpr size_t pluginScreensEnd = introductionsEnd + sizeof(pluginScreensCatalog) / sizeof(pluginScreensCatalog[0]);
+    constexpr size_t billingEnd = introductionsEnd + sizeof(billingCatalog) / sizeof(billingCatalog[0]);
+    constexpr size_t pluginScreensEnd = billingEnd + sizeof(pluginScreensCatalog) / sizeof(pluginScreensCatalog[0]);
     const auto &entry = index < mainEntries        ? catalog[index]
                         : index < cardRelayEnd     ? cardRelayCatalog[index - mainEntries]
                         : index < networkStatusEnd ? networkStatusCatalog[index - cardRelayEnd]
@@ -40,7 +41,8 @@ inline const char *messageText(Message id, const std::string &locale) {
                                                     : index < projectSwitchEnd ? projectSwitchCatalog[index - maintenanceEnd]
                                                     : index < manageEnd ? manageCatalog[index - projectSwitchEnd]
                                                     : index < introductionsEnd ? introductionsCatalog[index - manageEnd]
-                                                    : index < pluginScreensEnd ? pluginScreensCatalog[index - introductionsEnd]
+                                                    : index < billingEnd ? billingCatalog[index - introductionsEnd]
+                                                    : index < pluginScreensEnd ? pluginScreensCatalog[index - billingEnd]
                                                     : sessionsCatalog[index - pluginScreensEnd];
     return Language::text(entry.en, entry.de, locale);
 }
@@ -120,6 +122,9 @@ inline Text knownReaderError(const std::string &code) {
     if (code == "INVALID_AMOUNT") return Message::ErrorInvalidAmount;
     if (code == "NO_SUMUP_TERMINALS_AVAILABLE") return Message::ErrorNoSumupTerminalsAvailable;
     if (code == "SUMUP_TOPUP_FAILED") return Message::ErrorSumupTopupFailed;
+    if (code == "TOPUP_IN_PROGRESS") return Message::ErrorTopUpInProgress;
+    if (code == "BILLING_NOT_LICENSED") return Message::ErrorSumupNotEnabled;
+    if (code == "BILLING_UNAVAILABLE") return Message::NotAvailable;
     if (code == "CARD_MISMATCH") return Message::ErrorCardMismatch;
     if (code == "NO_MASS_INTRODUCTION_IN_PROGRESS") return Message::ErrorNoMassIntroductionInProgress;
     if (code == "MASS_INTRODUCTION_FAILED") return Message::ErrorMassIntroductionFailed;

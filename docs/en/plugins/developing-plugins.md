@@ -297,31 +297,32 @@ awaiting it, a timer or an event handler is not covered: an error there is yours
 
 `register(context)` receives a `PluginContext` — your gateway to the host:
 
-| Member                                                    | Purpose                                                                                                                                                           | Permission               |
-| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
-| `context.manifest`                                        | Your plugin's name, version, id, directory.                                                                                                                       | none                     |
-| `context.hostVersion`                                     | Version of the running Attraccess host (the one plugin compatibility is checked against). Optional: hosts older than 1.11.0 do not set it, so handle `undefined`. | none                     |
-| `context.logger`                                          | Logger prefixed with your plugin name.                                                                                                                            | none                     |
-| `context.storage`                                         | Record port for the tables your plugin declares. See [Plugin Storage](plugins/plugin-storage.md).                                                                 | `PLUGIN_STORAGE`         |
-| `context.persistence`                                     | Atomic transactions over your storage and host ports, with a post-commit hook. See [Persistence](#persistence).                                                   | `PLUGIN_STORAGE`         |
-| `context.hostData`                                        | Read-only lookups of host data (resources, users, settings, flow nodes) as neutral models. See [Host data](#host-data).                                           | per group (see below)    |
-| `context.onEvent(event, handler)`                         | Subscribe to a typed `SystemEvent`.                                                                                                                               | `LISTEN_EVENTS`          |
-| `context.emitEvent(event, payload)`                       | Emit a typed `SystemEvent`.                                                                                                                                       | `EMIT_EVENTS`            |
-| `context.events`                                          | The raw shared event bus (restricted surface).                                                                                                                    | per-method               |
-| `context.get(token)`                                      | Resolve an arbitrary host provider by token.                                                                                                                      | `RESOLVE_HOST_PROVIDERS` |
-| `context.getMqttServerConfig(serverId)`                   | Resolve an MQTT server's connection config + resolved (decrypted) credentials.                                                                                    | `ACCESS_MQTT_SERVERS`    |
-| `context.mqtt.subscribe(serverId, topicFilter, handler)`  | Subscribe through the host's shared MQTT connection; resolves after broker acknowledgement.                                                                       | `ACCESS_MQTT_SERVERS`    |
-| `context.mqtt.publish(serverId, topic, payload, options)` | Publish through the host's shared MQTT connection.                                                                                                                | `ACCESS_MQTT_SERVERS`    |
-| `context.notifications.dispatch(request)`                 | Notify users under a category your plugin declared. See [Notifications](#notifications).                                                                          | `SEND_NOTIFICATIONS`     |
-| `context.startBlocked.invalidate({ resourceId })`         | Tell open resource pages that your `startBlockedQuery` answer changed. See [Start-blocked state](#start-blocked-state).                                           | `ACCESS_HOOKS`           |
-| `context.resourceAccess`                                  | Read-only authorization, maintenance and session queries. See [Resource access](#resource-access-queries).                                                        | `ACCESS_RESOURCES`       |
-| `context.license`                                         | Query the license (`getLicense`, `hasModule`, `verify`). Optional: older hosts do not provide it. See [License requirements](#license-requirements).              | none                     |
-| `context.ble`                                             | Bluetooth transport through Attractap readers: profiles, endpoints, sessions. See [Bluetooth Transport for Plugins](plugins/ble-transport.md).                    | `BLE_TRANSPORT`          |
-| `context.cards`                                           | Authenticate NFC cards held to your plugin's own devices. See [Card Authentication for Plugins](plugins/card-authentication.md).                                  | `CARD_AUTHENTICATION`    |
-| `context.resourceHealth`                                  | Set, clear and list your plugin's own health entries on resources. Optional: older hosts do not provide it. See [Resource health](#resource-health).              | `REPORT_RESOURCE_HEALTH` |
-| `context.readers`                                         | Register your plugin's own card readers and run their action on their resource for a card authenticated on them. See [Plugin Readers](plugins/plugin-readers.md). | `READER_DEVICES`         |
-| `context.scada`                                           | Add your plugin's own data to the SCADA feed. Optional: older hosts do not provide it. See [SCADA feed data](#scada-feed-data).                                   | `PUBLISH_SCADA_DATA`     |
-| `context.audit`                                           | Record entries in the audit domains your plugin declares, and read your own entries back. See [Audit entries](#audit-entries).                                    | none (`auditDomains`)    |
+| Member                                                    | Purpose                                                                                                                                                              | Permission               |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| `context.manifest`                                        | Your plugin's name, version, id, directory.                                                                                                                          | none                     |
+| `context.hostVersion`                                     | Version of the running Attraccess host (the one plugin compatibility is checked against). Optional: hosts older than 1.11.0 do not set it, so handle `undefined`.    | none                     |
+| `context.logger`                                          | Logger prefixed with your plugin name.                                                                                                                               | none                     |
+| `context.storage`                                         | Record port for the tables your plugin declares. See [Plugin Storage](plugins/plugin-storage.md).                                                                    | `PLUGIN_STORAGE`         |
+| `context.persistence`                                     | Atomic transactions over your storage and host ports, with a post-commit hook. See [Persistence](#persistence).                                                      | `PLUGIN_STORAGE`         |
+| `context.hostData`                                        | Read-only lookups of host data (resources, users, settings, flow nodes) as neutral models. See [Host data](#host-data).                                              | per group (see below)    |
+| `context.onEvent(event, handler)`                         | Subscribe to a typed `SystemEvent`.                                                                                                                                  | `LISTEN_EVENTS`          |
+| `context.emitEvent(event, payload)`                       | Emit a typed `SystemEvent`.                                                                                                                                          | `EMIT_EVENTS`            |
+| `context.events`                                          | The raw shared event bus (restricted surface).                                                                                                                       | per-method               |
+| `context.get(token)`                                      | Resolve an arbitrary host provider by token.                                                                                                                         | `RESOLVE_HOST_PROVIDERS` |
+| `context.getMqttServerConfig(serverId)`                   | Resolve an MQTT server's connection config + resolved (decrypted) credentials.                                                                                       | `ACCESS_MQTT_SERVERS`    |
+| `context.mqtt.subscribe(serverId, topicFilter, handler)`  | Subscribe through the host's shared MQTT connection; resolves after broker acknowledgement.                                                                          | `ACCESS_MQTT_SERVERS`    |
+| `context.mqtt.publish(serverId, topic, payload, options)` | Publish through the host's shared MQTT connection.                                                                                                                   | `ACCESS_MQTT_SERVERS`    |
+| `context.notifications.dispatch(request)`                 | Notify users under a category your plugin declared. See [Notifications](#notifications).                                                                             | `SEND_NOTIFICATIONS`     |
+| `context.startBlocked.invalidate({ resourceId })`         | Tell open resource pages that your `startBlockedQuery` answer changed. See [Start-blocked state](#start-blocked-state).                                              | `ACCESS_HOOKS`           |
+| `context.resourceAccess`                                  | Read-only authorization, maintenance and session queries. See [Resource access](#resource-access-queries).                                                           | `ACCESS_RESOURCES`       |
+| `context.license`                                         | Query the license (`getLicense`, `hasModule`, `verify`). Optional: older hosts do not provide it. See [License requirements](#license-requirements).                 | none                     |
+| `context.ble`                                             | Bluetooth transport through Attractap readers: profiles, endpoints, sessions. See [Bluetooth Transport for Plugins](plugins/ble-transport.md).                       | `BLE_TRANSPORT`          |
+| `context.cards`                                           | Authenticate NFC cards held to your plugin's own devices. See [Card Authentication for Plugins](plugins/card-authentication.md).                                     | `CARD_AUTHENTICATION`    |
+| `context.devices`                                         | Offer the devices of your plugin to flows, the Devices page and resource pages. From Attraccess 2.1.0-beta.0. See [Devices from Plugins](plugins/plugin-devices.md). | none                     |
+| `context.resourceHealth`                                  | Set, clear and list your plugin's own health entries on resources. Optional: older hosts do not provide it. See [Resource health](#resource-health).                 | `REPORT_RESOURCE_HEALTH` |
+| `context.readers`                                         | Register your plugin's own card readers and run their action on their resource for a card authenticated on them. See [Plugin Readers](plugins/plugin-readers.md).    | `READER_DEVICES`         |
+| `context.scada`                                           | Add your plugin's own data to the SCADA feed. Optional: older hosts do not provide it. See [SCADA feed data](#scada-feed-data).                                      | `PUBLISH_SCADA_DATA`     |
+| `context.audit`                                           | Record entries in the audit domains your plugin declares, and read your own entries back. See [Audit entries](#audit-entries).                                       | none (`auditDomains`)    |
 
 > [!IMPORTANT]
 > A plugin has no database access. Keep data of your own in declared tables through `context.storage`
@@ -1019,6 +1020,9 @@ reason (see [Reservations](plugins/reservations/administration.md#single-instanc
 
 ### Flow nodes
 
+> [!IMPORTANT]
+> Devices are **not** offered as flow nodes. Register them with `context.devices`, and the device nodes of Attraccess work with them: see [Devices from Plugins](plugins/plugin-devices.md). The nodes described here are for things that are not devices. The update to 2.1.0-beta.0 removes the plugin nodes saved in existing flows once, see [Updating](installation/updating.md#flows-now-use-devices).
+
 A backend plugin can add nodes to the flow editor by returning `flowNodes` from its module (see `PluginFlowNodeDefinition` in the SDK). Trigger nodes (`isInput: true`) start flows when the plugin calls `context.flows.trigger(...)`, which needs the `TRIGGER_FLOWS` permission. The call matches the plugin's trigger nodes in resource flows **and** in enabled [global flows](flows/global-flows.md), using the same `matches` callback.
 
 #### Flow scopes
@@ -1070,9 +1074,6 @@ The same holds for the nodes that `context.hostData.flows.findNodes` returns: `f
 | `controlKind: 'notice'`           | `string` with `readOnly: true`                                 | A notice box with the title and description; it stores nothing and never blocks saving. `noticeStatus: 'info' \| 'warning'` picks its colour |
 
 Give a required slider a `default`: without one it stores nothing until the user moves it.
-
-The Matter plugin builds its flow node fields this way: a Matter device type is one manifest entry, and both its device-page
-controls and its flow node fields are generated from it (see [Matter: Profiles](plugins/matter/profiles.md#one-manifest)).
 
 Titles and descriptions can be translated: add `translations: { de: { title, description } }` to a property and `translations: { de: { title } }` to a `oneOf` entry. The editor uses the user's language and falls back to `title` and `description`.
 

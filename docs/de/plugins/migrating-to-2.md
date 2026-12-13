@@ -13,6 +13,8 @@ und keinen Weg, eine Kerntabelle zu lesen. Stattdessen bekommt ein Plugin zwei D
 - **Plugin-Speicher** für eigene Daten: Tabellen, die das Plugin in einem neutralen Schema _deklariert_, neutrale
   Migrationen und der Record-Port `context.storage`. Engine, DDL, Transaktionen, Migrationen und Backups gehören dem Host.
 
+Für ein Plugin mit Flow-Knoten für Geräte kommt ab 2.1 ein Schritt dazu: [Von Flow-Knoten zu Geräten](#von-flow-knoten-zu-geräten-21).
+
 Plugins, die ihre eigene Persistenz mitbringen (eigene Verbindung, eigenen Treiber oder eigenes ORM), werden abgelehnt.
 
 ## Was der Host durchsetzt
@@ -250,6 +252,29 @@ eigene Deklaration mehr: Sie fallen auf, weil sie TypeORM importieren.
 Ein abgelehntes Plugin bleibt mit dem Fehler in der Plugin-Liste, und seine Daten bleiben unverändert. Das Löschen
 entfernt seine Dateien, ohne seinen Code auszuführen; **seine Tabellen bleiben** in der Datenbank. Ein 2.0-Build
 desselben Plugins übernimmt sie später, oder der Betreiber löscht sie von Hand.
+
+## Von Flow-Knoten zu Geräten (2.1)
+
+Ab Attraccess **2.1.0-beta.0** arbeiten Flows mit **Geräten**. Ein Plugin bringt keine Flow-Knoten mehr für seine Geräte mit, es [bietet die Geräte an](plugins/plugin-devices.md), und die Geräteknoten von Attraccess erledigen den Rest.
+
+**Was mit bestehenden Flows passiert:** Der erste Start von 2.1.0-beta.0 entfernt **jeden** gespeicherten Knoten, dessen Typ mit `plugin.` beginnt, samt seinen Verbindungen, auch die von Plugins anderer Anbieter. Plugin-Knoten lassen sich nicht umwandeln. Sagen Sie Ihren Benutzern, dass sie die Einstellungen dieser Knoten **vor** dem Update notieren und sie danach mit Geräteknoten neu aufbauen sollen. Siehe [Aktualisierung](installation/updating.md#flows-arbeiten-jetzt-mit-geräten).
+
+1. Verlangen Sie `2.1.0-beta.0`: `attraccessVersion.min` in `plugin.json` sowie `^2.1.0-beta.0` für das SDK und für `attraccess.host`. In älteren Versionen gibt es `context.devices` nicht.
+2. Registrieren Sie in `onModuleInit` einen Anbieter mit `context.devices.register(provider)`. Gespeicherte Flows nennen ihn mit dem **Namen Ihres Plugins**, behalten Sie den Namen also bei.
+3. Entfernen Sie die Geräteknoten aus `flowNodes` und alles, was sie brauchten: Abfragen für Auslöser, Grenzwerte und Hysterese, Warten, Vorlagen in Einstellungen, Ihre Kachel auf der Ressourcenseite. Das macht Attraccess für alle Geräte.
+4. Streichen Sie `TRIGGER_FLOWS` aus den Berechtigungen, wenn kein eigener Auslöser übrig ist und Sie `context.hostData.flows` nicht verwenden.
+5. Führen Sie die [Tests für Anbieter](plugins/plugin-devices.md#tests) aus.
+
+| Vorher                                             | Jetzt                                                                                                            |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Auslöser-Knoten und `context.flows.trigger(...)`   | `observer.readings(...)` oder `observer.event(...)`; Attraccess entscheidet, welche Flows starten                |
+| Aktionsknoten mit `execute`                        | Eine Aktion in der Beschreibung und `provider.execute(...)`                                                      |
+| Knoten, der einen Wert liest                       | Ein Zustand in der Beschreibung, mit `readable: true` und `provider.read(...)`, wenn sich das Gerät fragen lässt |
+| `resolveConfigSchema` für die Auswahl eines Geräts | `provider.list()` und `provider.describe(id)`                                                                    |
+| `context.flowRunId` gegen doppeltes Ausführen      | `request.executionId`                                                                                            |
+| Eigene Kachel für die Geräte einer Ressource       | Die Kachel **Geräte**, mit `health`, `attention` und `link`                                                      |
+
+Eigene Flow-Knoten für alles, was kein Gerät ist, funktionieren weiter wie bisher. Auch ihre gespeicherten Knoten entfernt das Update; sie müssen neu gesetzt werden.
 
 ## Frontend-SDK
 

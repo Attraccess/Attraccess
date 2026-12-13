@@ -1,8 +1,4 @@
 import {
-  Button,
-  ModalBody,
-  ModalHeader,
-  ModalHeading,
   Description,
   Label,
   NumberField,
@@ -14,18 +10,24 @@ import {
   TextArea,
   TextField,
 } from '@heroui/react';
-import { MqttServerSelect } from '../../../../../../../components/mqttServerSelect/index';
-import { PlusIcon } from 'lucide-react';
-import { useState } from 'react';
-import { CreateMqttServerForm } from '../../../../../../mqtt/servers/CreateMqttServerForm';
 import { Select } from '../../../../../../../components/select/index';
 import { getNumberFieldMinimum } from './number-field-minimum';
 import { ResourceFlowNodeDto } from '@attraccess/react-query-client';
-import { LabeledSwitch, StandardModal, TExists, TFunction } from '@attraccess/plugins-frontend-ui';
+import { LabeledSwitch, TExists, TFunction } from '@attraccess/plugins-frontend-ui';
 
 /** Opt-in editor widgets a schema property can ask for; see `PluginFlowNodeDefinition.configSchema`. */
 export type PropertyControlKind =
-  'slider' | 'position' | 'colorTemperature' | 'color' | 'modeSelect' | 'duration' | 'notice';
+  'slider' | 'position' | 'colorTemperature' | 'color' | 'modeSelect' | 'duration' | 'notice' | 'device';
+
+/** One entry of a `device` property: a device and the provider that offers it. */
+export interface DeviceChoice {
+  provider: string;
+  providerName: string;
+  deviceId: string;
+  title: string;
+  type: string;
+  model: string | null;
+}
 
 export interface Property<TValue> {
   type: 'string' | 'integer' | 'number' | 'object' | 'boolean' | 'array';
@@ -39,7 +41,10 @@ export interface Property<TValue> {
     type: 'object' | 'string' | 'number' | 'integer' | 'boolean';
     properties?: Record<string, Property<unknown>>;
     required?: string[];
+    oneOf?: Array<EnumValue>;
   };
+  /** An array that holds each of its `items.oneOf` choices at most once. */
+  uniqueItems?: boolean;
   properties?: Record<string, Property<unknown>>;
   required?: string[];
   stringVariant?: 'multiline';
@@ -53,8 +58,12 @@ export interface Property<TValue> {
   description?: string;
   refreshesSchema?: boolean;
   readOnly?: boolean;
-  selectFromEntity?: 'mqttServer' | 'companionDevice';
-  selectFromEntityProperty?: string;
+  /** Kept with the node, not shown. */
+  hidden?: boolean;
+  /** The field also takes a template expression that is filled in when the flow runs. */
+  allowsTemplate?: boolean;
+  /** The devices of a `device` property. */
+  devices?: DeviceChoice[];
   overrideWithInput?: string;
   isCurrency?: boolean;
   controlKind?: PropertyControlKind;
@@ -145,6 +154,10 @@ export type EnumValue = {
   translations?: Record<string, { title?: string }>;
 };
 
+/** A choice may be the empty text (a filter that takes anything), which a select cannot use as a key. */
+const EMPTY_CHOICE = '(empty)';
+const choiceKey = (value: unknown) => (value === '' ? EMPTY_CHOICE : String(value));
+
 export function StringPropertyInput<TValue>(
   props: PropertyViewProps<TValue> & { enumLabel: (item: EnumValue) => string },
 ) {
@@ -158,11 +171,11 @@ export function StringPropertyInput<TValue>(
         isInvalid={value !== undefined && !isCompatible}
         label={!hideLabel ? label : undefined}
         aria-label={label}
-        value={isCompatible ? String(value) : ''}
-        onChange={(newValue) => onChange(newValue as TValue)}
+        value={isCompatible ? choiceKey(value) : ''}
+        onChange={(newValue) => onChange((newValue === EMPTY_CHOICE ? '' : newValue) as TValue)}
         description={selectDescription(props, value === undefined || isCompatible || enumValues.length === 0)}
         items={enumValues.map((enumValue) => ({
-          key: String(enumValue.const),
+          key: choiceKey(enumValue.const),
           label: enumLabel(enumValue),
         }))}
       />
@@ -210,14 +223,9 @@ export function NumberPropertyInput<TValue>(
     setValue: (value: TValue) => void;
   },
 ) {
-  const { name, schema, value, isRequired, hideLabel, label, description, onChange, enumLabel, parsedValue, setValue } =
+  const { schema, value, isRequired, hideLabel, label, description, onChange, enumLabel, parsedValue, setValue } =
     props;
-  const propertyKey = name.split('.').pop();
-  const isQosField = propertyKey === 'qos' || propertyKey === 'subscribeQos';
-  const enumValues: EnumValue[] | undefined =
-    schema.oneOf ??
-    schema.enum?.map((enumValue) => ({ const: enumValue })) ??
-    (isQosField ? [0, 1, 2].map((enumValue) => ({ const: enumValue })) : undefined);
+  const enumValues: EnumValue[] | undefined = schema.oneOf ?? schema.enum?.map((enumValue) => ({ const: enumValue }));
 
   if (enumValues) {
     const isCompatible = enumValues.some((item) => String(item.const) === String(value));
@@ -278,57 +286,5 @@ export function BooleanPropertyInput<TValue>(props: PropertyViewProps<TValue>) {
       </LabeledSwitch>
       {description && <Description className="whitespace-pre-wrap">{description}</Description>}
     </div>
-  );
-}
-
-export function MqttPropertyInput<TValue>(props: PropertyViewProps<TValue>) {
-  const { value, isRequired, hideLabel, label, onChange, tNodeTranslations: t } = props;
-  const [isCreateServerOpen, setIsCreateServerOpen] = useState(false);
-  return (
-    <>
-      <div className="flex gap-2 w-full items-center">
-        <div className="flex-grow min-w-0">
-          <MqttServerSelect
-            selectedId={value as number}
-            onSelectionChange={(id) => onChange(id as TValue)}
-            label={!hideLabel ? label : undefined}
-            ariaLabel={label}
-            isRequired={isRequired}
-            className="w-full"
-          />
-        </div>
-        <Button
-          variant="secondary"
-          onPress={() => setIsCreateServerOpen(true)}
-          data-cy="mqtt-server-select-create-button"
-          isIconOnly
-          className="h-full min-h-[48px] aspect-square"
-        >
-          <PlusIcon size={18} />
-        </Button>
-      </div>
-
-      <StandardModal isOpen={isCreateServerOpen} onOpenChange={setIsCreateServerOpen} size="md">
-        {({ close }) => (
-          <>
-            <ModalHeader>
-              <ModalHeading>{t('nodes.genericConfig.createMqttServer')}</ModalHeading>
-            </ModalHeader>
-            <ModalBody>
-              <CreateMqttServerForm
-                onSuccess={(server) => {
-                  onChange(server.id as TValue);
-                  setIsCreateServerOpen(false);
-                }}
-                onCancel={() => {
-                  setIsCreateServerOpen(false);
-                  close();
-                }}
-              />
-            </ModalBody>
-          </>
-        )}
-      </StandardModal>
-    </>
   );
 }

@@ -49,7 +49,7 @@ To connect two nodes:
 
 ## Configuring Nodes
 
-Click on any node to open its settings panel. Each node type has its own configuration options -- see [Node Types](flows/node-types.md) for details.
+Click on any node to open its settings panel. Each node type has its own configuration options -- see [Node Types](flows/node-types.md) and [Device Nodes](flows/device-nodes.md) for details.
 
 For data paths, template syntax and the difference between payload fields and stored values, see [Payloads, Variables & Templates](flows/payloads-variables-templates.md). Use **Variables** in the editor to inspect or edit persistent variables: those of this flow, of its resource (resource flows) and the global ones.
 
@@ -69,7 +69,9 @@ You can copy a flow to another flow or resource, or back it up:
 > [!NOTE]
 > Imported flows may need adjustment if the target resource has different settings than the source.
 
-The export file of a resource flow is named after the resource and the flow. An import replaces the canvas of the open flow and gives every node a new ID, so the same file can be imported into several flows.
+The export file of a resource flow is named after the resource and the flow. An import replaces the canvas of the open flow and gives every node a new ID, so the same file can be imported into several flows. The file contains no passwords. Devices are named by their ID in this Attraccess: in another installation, choose the devices again in the marked nodes.
+
+A file starts with `"version": 2`. **Files exported before Attraccess 2.1 are rejected**, because their nodes no longer exist in this form. Nothing is changed then: the editor shows what is wrong and helps to repair the text, as for [a flow that is stopped](#a-flow-that-is-stopped).
 
 ## Linking Flows
 
@@ -92,9 +94,24 @@ Node colors indicate their current state:
 
 <!-- TODO: Screenshot of execution logs with color indicators -->
 
-## Testing MQTT Flows
+## MQTT Messages Next to the Flow
 
-For flows with MQTT nodes, click the **MQTT explorer** button in the toolbar to open a panel next to the canvas. It shows live messages and lets you publish test messages while you edit the flow. See [MQTT Message Explorer](devices/mqtt/message-explorer.md).
+Click the **MQTT explorer** button in the toolbar to open a panel next to the canvas. It shows live messages and lets you publish test messages while you edit the flow. With **Use topic in this flow** you turn a topic into a state or an event of a device and place the matching node on the canvas. See [MQTT Message Explorer](devices/mqtt/message-explorer.md#in-the-flow-editor).
+
+## A Flow That Is Stopped
+
+The update to Attraccess 2.1 [converts older flows](installation/updating.md#flows-now-use-devices). A flow that it could not convert with certainty is **stopped**: nothing in it runs, no trigger, no button and no metering, until you repair it. Other flows go on, but a flow that sends to it with **Send to flow** fails there. The flow lists show such a flow as **Stopped**.
+
+Open the flow. Instead of the canvas you see:
+
+- **Problems**: each node that could not be converted, why, and what to do. **Show in JSON** marks the place in the text.
+- **Flow as JSON**: the flow as it was. Passwords are replaced by `[redacted]`.
+- **Fix with AI**: writes a request for an AI chat such as ChatGPT or Claude. Describe what the flow should do, click **Create request** and **Copy request**, paste it into the chat and copy the answer. Attraccess sends nothing to an AI itself. The request contains no passwords or other login data, but it names the nodes, devices and topics of this flow.
+- **Repaired flow**: paste the answer of the AI or the JSON you corrected yourself and click **Check**. Nothing is saved or run by checking. When there are no problems left, or only such that can be solved on the canvas, **Show on the canvas** appears.
+
+Check every node on the canvas, especially those that switch machines or unlock doors: an AI makes mistakes. Then click **Save**. Only then does the flow run again.
+
+**Discard and start empty** deletes the stopped flow for good and gives you an empty canvas. Copy the JSON first if you want to keep it.
 
 ## Saving Your Flow
 
@@ -103,5 +120,6 @@ Click **Save** in the toolbar to save your changes. The flow will be active imme
 ## See Also
 
 - [Node Types](flows/node-types.md) -- All available nodes and their settings
+- [Device Nodes](flows/device-nodes.md) -- React to devices, read and control them
 - [MQTT Message Explorer](devices/mqtt/message-explorer.md) -- Watch and publish MQTT messages next to your flow
 - [Flows Overview](flows/overview.md) -- What flows are and how they work

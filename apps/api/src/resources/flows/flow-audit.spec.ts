@@ -2,7 +2,7 @@ import { projectResourceAuditEvent } from '../../audit/policies/resources';
 import { AuditCanvas, AuditFlowNode, canvasDetails, canvasSaveDetails, diffCanvas, redactFlowData } from './flow-audit';
 
 const OPERATION_ID = '11111111-1111-4111-8111-111111111111';
-const node = (id: string, data: Record<string, unknown> = {}, type = 'output.http', x = 0): AuditFlowNode => ({
+const node = (id: string, data: Record<string, unknown> = {}, type = 'output.test', x = 0): AuditFlowNode => ({
   id,
   type,
   data,
@@ -68,7 +68,7 @@ describe('diffCanvas', () => {
   it('is null for an identical canvas, also when only positions moved or key order differs', () => {
     expect(
       diffCanvas(before, {
-        nodes: [node('a', {}, 'output.http', 400), node('b', { url: 'x' }, 'output.http', 90)],
+        nodes: [node('a', {}, 'output.test', 400), node('b', { url: 'x' }, 'output.test', 90)],
         edges: [edge('e1')],
       }),
     ).toBeNull();
@@ -87,8 +87,8 @@ describe('diffCanvas', () => {
     });
     expect(diff).toEqual({
       addedNodes: [{ id: 'c', type: 'input.start' }],
-      removedNodes: [{ id: 'a', type: 'output.http' }],
-      changedNodes: [{ id: 'b', type: 'output.http' }],
+      removedNodes: [{ id: 'a', type: 'output.test' }],
+      changedNodes: [{ id: 'b', type: 'output.test' }],
       addedEdges: ['e2'],
       removedEdges: ['e1'],
     });
@@ -107,8 +107,8 @@ describe('diffCanvas', () => {
   it('reports every node of an emptied canvas as removed', () => {
     expect(diffCanvas(before, { nodes: [], edges: [] })).toMatchObject({
       removedNodes: [
-        { id: 'a', type: 'output.http' },
-        { id: 'b', type: 'output.http' },
+        { id: 'a', type: 'output.test' },
+        { id: 'b', type: 'output.test' },
       ],
       removedEdges: ['e1'],
     });
@@ -136,16 +136,16 @@ describe('canvasSaveDetails', () => {
       'before.edgeCount': 1,
       'after.edgeCount': 0,
       removedNodes: JSON.stringify([
-        { id: 'a', type: 'output.http' },
-        { id: 'b', type: 'output.http' },
+        { id: 'a', type: 'output.test' },
+        { id: 'b', type: 'output.test' },
       ]),
       removedEdges: '["e1"]',
       snapshotDetail: 'full',
     });
     expect(JSON.parse(details['before.snapshot'] as string)).toEqual({
       nodes: [
-        { id: 'a', type: 'output.http', data: { url: 'u' }, position: { x: 0, y: 0 } },
-        { id: 'b', type: 'output.http', data: {}, position: { x: 0, y: 0 } },
+        { id: 'a', type: 'output.test', data: { url: 'u' }, position: { x: 0, y: 0 } },
+        { id: 'b', type: 'output.test', data: {}, position: { x: 0, y: 0 } },
       ],
       edges: [{ id: 'e1', source: 'a', target: 'b', sourceHandle: 'out', targetHandle: 'in' }],
     });
@@ -170,7 +170,7 @@ describe('canvasSaveDetails', () => {
     const before: AuditCanvas = { nodes: [node('a', { token: 'old-secret' })], edges: [] };
     const after: AuditCanvas = { nodes: [node('a', { token: 'new-secret' })], edges: [] };
     const details = detailsFor(before, after);
-    expect(details.changedNodes).toBe('[{"id":"a","type":"output.http"}]');
+    expect(details.changedNodes).toBe('[{"id":"a","type":"output.test"}]');
     expect(JSON.stringify(details)).not.toMatch(/old-secret|new-secret/);
   });
 
@@ -178,7 +178,7 @@ describe('canvasSaveDetails', () => {
     it('drops positions first', () => {
       // 40 nodes: only the positions push it over the limit.
       const before: AuditCanvas = {
-        nodes: Array.from({ length: 20 }, (_, i) => node(`n-${i}`, {}, 'output.http', 123456.789)),
+        nodes: Array.from({ length: 20 }, (_, i) => node(`n-${i}`, {}, 'output.test', 123456.789)),
         edges: [],
       };
       const full = canvasDetails({}, before);
@@ -201,7 +201,7 @@ describe('canvasSaveDetails', () => {
       expect(details.snapshotDetail).toBe('no_data');
       const snapshot = JSON.parse(details['before.snapshot'] as string);
       expect(snapshot.nodes).toHaveLength(10);
-      expect(snapshot.nodes[0]).toEqual({ id: 'node-0', type: 'output.http' });
+      expect(snapshot.nodes[0]).toEqual({ id: 'node-0', type: 'output.test' });
       expect(snapshot.edges).toHaveLength(9);
       expect(JSON.parse(details.removedNodes as string)).toHaveLength(10);
       expect(bytes(details)).toBeLessThanOrEqual(4096);
@@ -269,7 +269,7 @@ describe('canvasSaveDetails', () => {
       expect(details.changedNodeCount).toBe(14);
       expect(JSON.parse(details['before.snapshot'] as string).nodes[13]).toEqual({
         id: 'node-13',
-        type: 'output.http',
+        type: 'output.test',
         data: { body: 'x'.repeat(120), v: 1 },
       });
       expect(bytes(details)).toBeLessThanOrEqual(4096);
@@ -338,6 +338,26 @@ describe('redactFlowData in texts and header lists', () => {
     });
   });
 
+  it.each([
+    ['https://T0KEN@host/x', 'https://[redacted]@host/x'],
+    ['https://T0KEN:@host/x', 'https://[redacted]@host/x'],
+    ['https://:S3CRET@host', 'https://:[redacted]@host'],
+    ['http://me:p@ss:w@rd@host/a@b?mail=a@b', 'http://me:[redacted]@host/a@b?mail=a@b'],
+    ['see http://h/x and mqtt://a:S3CRET@b, mail me@h', 'see http://h/x and mqtt://a:[redacted]@b, mail me@h'],
+    ['https://host/@scope/x', 'https://host/@scope/x'],
+  ])('masks the login of %s', (url, masked) => {
+    expect(redactFlowData({ url })).toEqual({ url: masked });
+  });
+
+  it('masks action arguments named after a header that carries a login, and keeps the others', () => {
+    const secret = { arg_Cookie: 'S', 'arg_X-Key': 'S', arg_X_Key: 'S', arg_Set_Cookie: 'S', arg_Authorization: 'S' };
+    const plain = { arg_payload: 'on', arg_level: 5, action: 'key', cookie: 'not an argument' };
+    expect(redactFlowData({ ...secret, ...plain })).toEqual({
+      ...Object.fromEntries(Object.keys(secret).map((key) => [key, '[redacted]'])),
+      ...plain,
+    });
+  });
+
   it('masks every string inside an array under headers', () => {
     expect(
       redactFlowData({
@@ -351,7 +371,7 @@ describe('redactFlowData in texts and header lists', () => {
   });
 
   it('scans long texts in linear time', () => {
-    const texts = ['a-'.repeat(50_000), 'a.'.repeat(50_000), '?'.repeat(100_000), '?a'.repeat(50_000)];
+    const texts = ['a-', 'a.', '??', '?a', '://', '://a', '://a:'].map((part) => part.repeat(50_000));
     const started = Date.now();
     for (const text of texts) expect(redactFlowData({ text })).toEqual({ text });
     // Quadratic scans took tens of seconds on these texts.

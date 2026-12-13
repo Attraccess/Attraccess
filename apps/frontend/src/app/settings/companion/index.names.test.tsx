@@ -18,6 +18,7 @@ vi.mock('@attraccess/react-query-client', () => ({
   useGetCompanionDevice: () => ({ data: undefined }),
   useRenameCompanionDevice: () => ({ mutate: vi.fn() }),
   useDeleteCompanionDevice: () => ({ mutateAsync: vi.fn() }),
+  useDevicesGetFlows: () => ({ data: { flows: [] }, isFetching: false, isError: false }),
 }));
 vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: vi.fn() }) }));
 vi.mock('../../../components/toastProvider', () => ({

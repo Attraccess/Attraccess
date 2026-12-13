@@ -5,7 +5,7 @@ import { changes } from '../audit-log-model';
 import { actor } from './actor';
 import { auditLabel } from './auditLabel';
 import { auditValue } from './auditValue';
-import { target } from './target';
+import { hasRecordNumber, target } from './target';
 import en from '../en.json';
 import de from '../de.json';
 
@@ -38,7 +38,7 @@ export function EntryDetails({ entry }: { entry: AuditEntryDto }) {
           {target(entry, t)}
           <p className="text-xs text-muted">
             {entry.subjectType}
-            {entry.subjectId === null ? '' : ` #${entry.subjectId}`}
+            {entry.subjectId === null || !hasRecordNumber(entry) ? '' : ` #${entry.subjectId}`}
           </p>
           {entry.subjectLabelSource && <p className="text-xs text-muted">{t(`${entry.subjectLabelSource}Name`)}</p>}
         </dd>

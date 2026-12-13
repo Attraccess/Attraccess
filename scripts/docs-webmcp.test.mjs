@@ -10,7 +10,8 @@ const PATH_DESCRIPTION =
   'Docs page path such as "en/getting-started/overview.md" (language prefix "en/" or "de/", .md file)';
 const EN_SIDEBAR =
   '- [Home](home.md)\n\n- **Guides**\n  - [Setup Guide](guides/setup.md)\n  - [Docs](https://example.org/a.md)\n';
-const DE_SIDEBAR = '- [Startseite](home.md)\n\n- **Anleitungen**\n  - [Einrichtung](guides/setup.md)\n';
+const DE_SIDEBAR =
+  '- [Startseite](home.md)\n\n- **Anleitungen**\n  - [Einrichtung](guides/setup.md)\n  - [Start](guide/start.md)\n';
 const PAGES = {
   'en/_sidebar.md': EN_SIDEBAR,
   'de/_sidebar.md': DE_SIDEBAR,
@@ -218,6 +219,7 @@ for (const docsBase of ['/', '/docs/']) {
     assert.equal(de.language, 'de');
     assert.equal(de.pages[1].title, 'Einrichtung');
     assert.equal(de.pages[1].section, 'Anleitungen');
+    assert.equal(de.pages[2].path, 'de/guide/start.md', '"de/" inside a folder name stays');
   });
 }
 
@@ -242,6 +244,15 @@ test('list_pages leaves out sidebar links that are not documentation page paths'
   assert.deepEqual(
     (await run(env, 'list_pages')).pages.map((page) => page.path),
     ['en/good.md'],
+  );
+});
+
+test('list_pages reads the sidebar of the built site, home page included', async () => {
+  const env = makeEnv();
+  env.fetch = async () => ({ ok: true, text: async () => '- [Home](/en/)\n- [Flows](/en/flows/overview.md)\n' });
+  assert.deepEqual(
+    (await run(env, 'list_pages')).pages.map((page) => page.path),
+    ['en/home.md', 'en/flows/overview.md'],
   );
 });
 
@@ -709,6 +720,8 @@ test('searchItems ranks title matches first, requires all terms and builds snipp
 
 test('slugToPath and flattenSearchIndex map Docsify slugs to page paths', () => {
   assert.equal(webmcp.slugToPath('#/', 'de'), 'de/home.md');
+  assert.equal(webmcp.slugToPath('/en/getting-started/overview?id=x', 'en'), 'en/getting-started/overview.md');
+  assert.equal(webmcp.slugToPath('/en/', 'en'), 'en/home.md');
   assert.equal(webmcp.slugToPath('#/a/b?id=x', 'en'), 'en/a/b.md');
   assert.equal(webmcp.slugToPath('/a/b/', 'en'), 'en/a/b.md');
   const items = webmcp.flattenSearchIndex(

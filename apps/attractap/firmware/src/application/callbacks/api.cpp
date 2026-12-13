@@ -18,6 +18,7 @@ void Application::setupApiCallbacks()
 #ifdef HAS_LVGL_DISPLAY
   this->supervision.setup();
   this->setupReaderFlowCallbacks();
+  this->setupBillingCallbacks();
   this->api.onDeviceName(
       [this](std::string deviceName) {
 #ifdef DEMO_MODE
@@ -171,11 +172,7 @@ void Application::setupErrorCallbacks()
           p->self->finishReaderAction(false);
           p->self->handleFormsCancel();
           Display::resourceDetailsScreen.hideActionProgress();
-          if (p->enabled) {
-            p->self->openTopUp();
-          } else {
-            p->self->showStatus(StatusScreen::warning(FirmwareI18n::Message::InsufficientBalance, FirmwareI18n::readerError("INSUFFICIENT_BALANCE")));
-          }
+          p->self->showInsufficientBalance(p->enabled);
           delete p;
         },
         pl);

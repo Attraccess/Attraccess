@@ -14,7 +14,14 @@ export const PRIVATE_SUBMODULES = [
 ];
 const HINT = 'See CONTRIBUTING.md, "Private submodule".';
 
-const git = (args, cwd) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+// The whole index is listed, which is more than Node's default limit of 1 MiB.
+const git = (args, cwd) =>
+  execFileSync('git', args, {
+    cwd,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+    maxBuffer: 128 * 1024 * 1024,
+  });
 
 function gitmodules(args, cwd) {
   try {

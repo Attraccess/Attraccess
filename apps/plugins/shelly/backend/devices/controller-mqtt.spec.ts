@@ -82,6 +82,7 @@ function setup({ generation = 2, state = GEN2_STATE }: { generation?: number; st
     {} as never,
     credentials as never,
     mqtt,
+    {} as never,
   );
   return { controller, registry, mqttApi, provisioning, logger, device };
 }

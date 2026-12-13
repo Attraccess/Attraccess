@@ -82,9 +82,9 @@ export interface PluginFlowNodeReference {
  * (keys are plain identifiers).
  */
 export interface PluginFlowNodeQuery {
-  /** Exact node type, for example `plugin.wago.command`. */
+  /** Exact node type, for example `output.device.control`. */
   type?: string;
-  /** Node types starting with this prefix, for example `plugin.wago.`. */
+  /** Node types starting with this prefix, for example `plugin.example.`. */
   typePrefix?: string;
   /** Top-level data keys that must equal the value. */
   dataEquals?: Record<string, string | number>;

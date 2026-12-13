@@ -32,6 +32,9 @@ export const checks = {
     ['-p', 'apps/plugins/reservations/backend/tsconfig.json'],
     ['-p', 'apps/plugins/reservations/tsconfig.spec.json', '--module', 'esnext', '--moduleResolution', 'bundler'],
   ],
+  'apps/plugins/shelly': [
+    ['-p', 'apps/plugins/shelly/tsconfig.spec.json', '--module', 'esnext', '--moduleResolution', 'bundler'],
+  ],
   'apps/plugins/status-wall': [
     ['-p', 'apps/plugins/status-wall/backend/tsconfig.json'],
     ['-p', 'apps/plugins/status-wall/frontend/tsconfig.json'],

@@ -68,7 +68,8 @@ export function DurationPropertyInput<TValue>(props: PropertyViewProps<TValue>) 
           </NumberFieldGroup>
         </NumberField>
         <Select
-          className="w-36"
+          // As high as the number field beside it.
+          className="w-36 [&_button]:py-1.75"
           aria-label={t('nodes.genericConfig.duration.unit')}
           isDisabled={schema.readOnly}
           value={unit}

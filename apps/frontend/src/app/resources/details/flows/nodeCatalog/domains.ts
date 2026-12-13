@@ -5,10 +5,8 @@ import {
   ActivityIcon,
   BanknoteIcon,
   DoorOpenIcon,
-  GlobeIcon,
   HeartPulseIcon,
-  MonitorIcon,
-  MessageSquareIcon,
+  PlugZapIcon,
   PuzzleIcon,
   ShuffleIcon,
   TimerIcon,
@@ -21,9 +19,7 @@ export type Domain =
   | 'billing'
   | 'access-doors'
   | 'health-monitoring'
-  | 'companion-device'
-  | 'messaging'
-  | 'web-requests'
+  | 'devices'
   | 'flow-control';
 
 export const DOMAIN_ORDER: Domain[] = [
@@ -32,9 +28,7 @@ export const DOMAIN_ORDER: Domain[] = [
   'billing',
   'access-doors',
   'health-monitoring',
-  'companion-device',
-  'messaging',
-  'web-requests',
+  'devices',
   'flow-control',
 ];
 
@@ -76,23 +70,11 @@ export const DOMAINS: Record<Domain, DomainDef> = {
     iconFg: 'text-rose-700 dark:text-rose-300',
     icon: HeartPulseIcon,
   },
-  'companion-device': {
+  devices: {
     color: 'indigo',
     iconBg: 'bg-indigo-100 dark:bg-indigo-900/30',
     iconFg: 'text-indigo-700 dark:text-indigo-300',
-    icon: MonitorIcon,
-  },
-  messaging: {
-    color: 'purple',
-    iconBg: 'bg-purple-100 dark:bg-purple-900/30',
-    iconFg: 'text-purple-700 dark:text-purple-300',
-    icon: MessageSquareIcon,
-  },
-  'web-requests': {
-    color: 'cyan',
-    iconBg: 'bg-cyan-100 dark:bg-cyan-900/30',
-    iconFg: 'text-cyan-700 dark:text-cyan-300',
-    icon: GlobeIcon,
+    icon: PlugZapIcon,
   },
   'flow-control': {
     color: 'slate',
@@ -136,14 +118,16 @@ export function nodeTypeDomain(nodeType: string): string {
     return parts.length >= 2 ? `plugin.${parts[1]}` : 'plugin';
   }
   if (nodeType.includes('.usage.')) return 'usage-sessions';
-  if (nodeType.includes('.activity.') || nodeType.includes('.maintenance.') || nodeType.includes('.maintenance-request.'))
+  if (
+    nodeType.includes('.activity.') ||
+    nodeType.includes('.maintenance.') ||
+    nodeType.includes('.maintenance-request.')
+  )
     return 'operation-activity';
   if (nodeType.includes('.billing.') || nodeType.includes('.metering.')) return 'billing';
   if (nodeType.includes('.door.')) return 'access-doors';
   if (nodeType.includes('.health.')) return 'health-monitoring';
-  if (nodeType.includes('.companion.')) return 'companion-device';
-  if (nodeType.includes('.mqtt.')) return 'messaging';
-  if (nodeType.includes('.http.')) return 'web-requests';
+  if (nodeType.includes('.device.')) return 'devices';
   if (nodeType === 'input.button' || nodeType === 'input.variable.changed' || nodeType.startsWith('processing.'))
     return 'flow-control';
   return 'flow-control';

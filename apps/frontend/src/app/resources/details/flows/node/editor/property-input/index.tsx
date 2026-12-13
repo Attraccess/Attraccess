@@ -1,6 +1,5 @@
 import { useGetBillingConfiguration } from '@attraccess/react-query-client';
 import { Description, Input, Label, TextArea, TextField, Button } from '@heroui/react';
-import { CompanionDeviceSelect } from '../../../../../../../components/companionDeviceSelect/index';
 import { useCallback, useMemo } from 'react';
 import { dbCurrencyToUserCurrency, userCurrencyToDbCurrency } from '@attraccess/shared';
 import {
@@ -11,7 +10,6 @@ import {
   StringPropertyInput,
   NumberPropertyInput,
   BooleanPropertyInput,
-  MqttPropertyInput,
   PropertyViewProps,
 } from './ScalarPropertyInputs';
 import { PlusIcon, XIcon } from 'lucide-react';
@@ -19,6 +17,9 @@ import { initializeValue } from './schema-values';
 import { useTranslationState } from '@attraccess/plugins-frontend-ui';
 import { localizeProperty } from './control-kinds/localizeProperty';
 import { supportsControlKind } from './control-kinds/supportsControlKind';
+import { ChoiceListPropertyInput } from './ChoiceListPropertyInput';
+import { TemplatePropertyInput } from './TemplatePropertyInput';
+import { takesTemplateInsteadOfValue } from './templateValue';
 import { ControlKindPropertyInput } from './control-kinds/ControlKindPropertyInput';
 
 export function ObjectPropertyInput<TValue>(props: PropertyViewProps<TValue>) {
@@ -279,6 +280,23 @@ export function PropertyInput<TValue>(rawProps: Props<TValue>) {
     [onChange, schema, configuration],
   );
 
+  if (takesTemplateInsteadOfValue(schema as Property<unknown>)) {
+    return (
+      <TemplatePropertyInput
+        label={label}
+        description={description}
+        hideLabel={hideLabel}
+        isRequired={isRequired}
+        schema={schema as Property<unknown>}
+        value={value}
+        onChange={(next) => onChange(next as TValue)}
+        tNodeTranslations={t}
+      >
+        <PropertyInput {...rawProps} schema={{ ...rawProps.schema, allowsTemplate: false }} />
+      </TemplatePropertyInput>
+    );
+  }
+
   if (hasControlKind) {
     return (
       <ControlKindPropertyInput
@@ -315,22 +333,6 @@ export function PropertyInput<TValue>(rawProps: Props<TValue>) {
   }
 
   const view = { ...props, label, description, onChange };
-  if (schema.selectFromEntity === 'mqttServer') return <MqttPropertyInput {...view} />;
-
-  if (schema.selectFromEntity === 'companionDevice') {
-    return (
-      <CompanionDeviceSelect
-        selectedId={value as number}
-        onSelectionChange={(id) => onChange(id as TValue)}
-        label={!hideLabel ? label : undefined}
-        ariaLabel={label}
-        placeholder={t('nodes.' + nodeType + '.config.' + name + '.placeholder')}
-        isRequired={isRequired}
-        className="w-full"
-      />
-    );
-  }
-
   switch (schema.type) {
     case 'string':
       return <StringPropertyInput {...view} enumLabel={enumLabel} />;
@@ -340,6 +342,7 @@ export function PropertyInput<TValue>(rawProps: Props<TValue>) {
     case 'object':
       return <ObjectPropertyInput {...view} />;
     case 'array':
+      if (schema.uniqueItems && schema.items?.oneOf) return <ChoiceListPropertyInput {...view} enumLabel={enumLabel} />;
       return <ArrayPropertyInput {...view} />;
     case 'boolean':
       return <BooleanPropertyInput {...view} />;

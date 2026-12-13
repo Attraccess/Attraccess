@@ -5,6 +5,7 @@ import type {
   FlowNodeRecord,
   FlowRecord,
   FlowResourceRecord,
+  StoppedFlowRecord,
 } from '@attraccess/application-models';
 import type { AuditEvent } from '../../../audit/recorder/audit-event';
 import {
@@ -93,6 +94,7 @@ export class FakeFlowGraphStore implements FlowGraphStore {
       enabled: true,
       scope: 'global',
       resourceId: null,
+      stopped: null,
       createdAt: new Date(0),
       updatedAt: new Date(0),
       ...partial,
@@ -131,11 +133,6 @@ export class FakeFlowGraphStore implements FlowGraphStore {
     return this.nodes.filter(
       (node) => resourceIds.includes(node.resourceId as number) && node.type === type && enabled.has(node.flowId),
     );
-  }
-
-  async findFlowNodes(flowId: number): Promise<FlowNodeRecord[]> {
-    this.calls.push('findFlowNodes');
-    return this.canvasOf(flowId).nodes;
   }
 
   private locationOf(node: FlowNodeRecord): FlowNodeLocation | null {
@@ -230,11 +227,13 @@ export class FakeFlowGraphStore implements FlowGraphStore {
       updatedAt: stamp,
       ...columns,
     }));
-    const event = audit(previous);
+    const event = audit(previous, this.stopped.get(flowId) ?? null);
     if (event) this.record(event);
     // Commit only now: nothing above may leave a trace when it throws.
     this.nodes = [...rest.nodes, ...savedNodes];
     this.edges = [...rest.edges, ...savedEdges];
+    flow.stopped = null;
+    this.stopped.delete(flowId);
     return { previous, saved: { nodes: savedNodes, edges: savedEdges } };
   }
 
@@ -247,6 +246,13 @@ export class FakeFlowGraphStore implements FlowGraphStore {
   async findFlow(flowId: number, owner: FlowOwnerRef): Promise<FlowRecord | null> {
     const flow = this.flows.find((candidate) => candidate.id === flowId && ownedBy(candidate, owner));
     return flow ? { ...flow } : null;
+  }
+
+  /** What the store holds of stopped flows, by flow ID. */
+  stopped = new Map<number, StoppedFlowRecord>();
+
+  async findStopped(flowId: number): Promise<StoppedFlowRecord | null> {
+    return this.stopped.get(flowId) ?? null;
   }
 
   async createFlow(draft: FlowDraft, owner: FlowOwnerRef): Promise<FlowRecord> {
@@ -263,10 +269,13 @@ export class FakeFlowGraphStore implements FlowGraphStore {
     return this.flows[index];
   }
 
-  async deleteFlow(flowId: number, audit: (canvas: FlowCanvas) => AuditEvent): Promise<boolean> {
+  async deleteFlow(
+    flowId: number,
+    audit: (canvas: FlowCanvas, stopped: StoppedFlowRecord | null) => AuditEvent,
+  ): Promise<boolean> {
     const index = this.flows.findIndex(({ id }) => id === flowId);
     if (index < 0) return false;
-    this.record(audit(this.canvasOf(flowId)));
+    this.record(audit(this.canvasOf(flowId), this.stopped.get(flowId) ?? null));
     this.flows.splice(index, 1);
     this.nodes = this.nodes.filter((node) => node.flowId !== flowId);
     this.edges = this.edges.filter((edge) => edge.flowId !== flowId);

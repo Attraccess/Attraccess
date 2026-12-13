@@ -1,8 +1,8 @@
 #pragma once
 
-#include "messages.catalog.introductions.hpp"
+#include "messages.catalog.billing.hpp"
 
-// Host texts around plugin screens and plugin buttons (ATT-1572). They follow the introduction texts in the Message
+// Host texts around plugin screens and plugin buttons (ATT-1572). They follow the billing texts in the Message
 // enum, in this order. The screens themselves are written by the plugin.
 namespace FirmwareI18n {
 inline constexpr Entry pluginScreensCatalog[] = {

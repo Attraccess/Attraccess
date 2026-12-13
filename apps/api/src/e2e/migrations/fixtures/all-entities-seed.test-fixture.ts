@@ -1,6 +1,7 @@
 import { entities } from '@attraccess/database-entities';
 import type { DataSource } from 'typeorm';
 import { migrationCsvExportSeeds } from './seeds/csv-export.test-fixture';
+import { migrationCustomDeviceSeeds } from './seeds/custom-device.test-fixture';
 import { migrationFlowUsageSeeds } from './seeds/flow-usage.test-fixture';
 import { migrationIdentityNotificationSeeds } from './seeds/identity-notification.test-fixture';
 import { migrationMcpOAuthSeeds } from './seeds/mcp-oauth.test-fixture';
@@ -41,6 +42,7 @@ export async function seedAllEntities(dataSource: DataSource): Promise<void> {
   await migrationSecureBootSeeds(dataSource, seedTag);
   await migrationMcpOAuthSeeds(dataSource, seedTag, primaryUser);
   await migrationScadaSeeds(dataSource, seedTag, resource);
+  await migrationCustomDeviceSeeds(dataSource, seedTag);
 }
 
 /** Names of the entities whose table holds no row: the seed must reach every table the backup has to carry. */

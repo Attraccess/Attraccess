@@ -135,7 +135,7 @@ describe('plugin host data adapter on a real database', () => {
     await nodes.save([
       {
         id: 'n1',
-        type: 'plugin.wago.command' as never,
+        type: 'plugin.example.command' as never,
         position,
         resourceId: printer.id,
         flowId: printerFlow.id,
@@ -143,7 +143,7 @@ describe('plugin host data adapter on a real database', () => {
       },
       {
         id: 'n2',
-        type: 'plugin.wago.status' as never,
+        type: 'plugin.example.status' as never,
         position,
         resourceId: door.id,
         flowId: doorFlow.id,
@@ -151,7 +151,7 @@ describe('plugin host data adapter on a real database', () => {
       },
       {
         id: 'n3',
-        type: 'plugin.wago.command' as never,
+        type: 'plugin.example.command' as never,
         position,
         resourceId: null,
         flowId: flow.id,
@@ -337,10 +337,10 @@ describe('plugin host data adapter on a real database', () => {
         .then((nodes) => nodes.map((node) => node.id).sort());
 
     it('selects by type prefix and data, with the names of resource and flow', async () => {
-      expect(await find({ typePrefix: 'plugin.wago.', dataEquals: { controllerId: 1 } })).toEqual(['n1', 'n2']);
-      expect(await find({ type: 'plugin.wago.command' })).toEqual(['n1', 'n3']);
+      expect(await find({ typePrefix: 'plugin.example.', dataEquals: { controllerId: 1 } })).toEqual(['n1', 'n2']);
+      expect(await find({ type: 'plugin.example.command' })).toEqual(['n1', 'n3']);
       const [global] = await hostData().flows.findNodes({
-        type: 'plugin.wago.command',
+        type: 'plugin.example.command',
         dataEquals: { controllerId: 2 },
       });
       expect(global).toMatchObject({
@@ -351,7 +351,7 @@ describe('plugin host data adapter on a real database', () => {
         flowName: 'Global flow',
         data: { controllerId: 2, channelId: 'out1' },
       });
-      const [owned] = await hostData().flows.findNodes({ type: 'plugin.wago.status' });
+      const [owned] = await hostData().flows.findNodes({ type: 'plugin.example.status' });
       expect(owned).toMatchObject({
         id: 'n2',
         resourceId: ids.door,
@@ -362,12 +362,16 @@ describe('plugin host data adapter on a real database', () => {
     });
 
     it('matches several values, owners and exclusions without skipping nodes of global flows', async () => {
-      expect(await find({ typePrefix: 'plugin.wago.', dataIn: { controllerId: [1, 2] } })).toEqual(['n1', 'n2', 'n3']);
-      expect(await find({ typePrefix: 'plugin.wago.', dataIn: { controllerId: [] } })).toEqual([]);
+      expect(await find({ typePrefix: 'plugin.example.', dataIn: { controllerId: [1, 2] } })).toEqual([
+        'n1',
+        'n2',
+        'n3',
+      ]);
+      expect(await find({ typePrefix: 'plugin.example.', dataIn: { controllerId: [] } })).toEqual([]);
       expect(await find({ typePrefix: 'plugin.', resourceId: ids.printer })).toEqual(['n1', 'n4']);
       // NULL owners must be matched explicitly: `<>` would skip them.
-      expect(await find({ type: 'plugin.wago.command', excludeResourceId: ids.printer })).toEqual(['n3']);
-      expect(await find({ type: 'plugin.wago.command', excludeFlowId: ids.globalFlow })).toEqual(['n1']);
+      expect(await find({ type: 'plugin.example.command', excludeResourceId: ids.printer })).toEqual(['n3']);
+      expect(await find({ type: 'plugin.example.command', excludeFlowId: ids.globalFlow })).toEqual(['n1']);
       // One flow of a resource is left out; its other flows (also switched-off ones) stay.
       expect(await find({ typePrefix: 'plugin.', excludeFlowId: ids.printerFlow })).toEqual(['n2', 'n3', 'n4']);
     });
@@ -375,7 +379,7 @@ describe('plugin host data adapter on a real database', () => {
     it('orders by id, limits rows and escapes the type prefix', async () => {
       const ordered = await hostData().flows.findNodes({ typePrefix: 'plugin.', orderById: true, limit: 2 });
       expect(ordered.map((node) => node.id)).toEqual(['n1', 'n2']);
-      expect(await find({ typePrefix: 'plugin_wago%' })).toEqual([]);
+      expect(await find({ typePrefix: 'plugin_example%' })).toEqual([]);
     });
 
     it('refuses data keys that are not plain identifiers', async () => {

@@ -22,9 +22,6 @@ vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
     mutateAsync: mocks.resolveNodeSchema,
   }),
 }));
-vi.mock('../../../../../../../components/mqttServerSelect', () => ({ MqttServerSelect: () => null }));
-vi.mock('../../../../../../../components/companionDeviceSelect', () => ({ CompanionDeviceSelect: () => null }));
-vi.mock('../../../../../../mqtt/servers/CreateMqttServerForm', () => ({ CreateMqttServerForm: () => null }));
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/plugins-frontend-ui')>()),
   ...(await (() => ({
@@ -417,4 +414,35 @@ describe('dynamic node editor', () => {
     submit();
     expect(mocks.update).toHaveBeenCalledWith('node', { command: 'second', part: 1, level: 7 });
   });
+});
+
+it('sets provider and device together, hides hidden settings and keeps arguments the device no longer describes', async () => {
+  const device = { provider: 'matter', providerName: 'Matter', type: 'lamp', model: null };
+  const schema = {
+    type: 'output.device.control',
+    configSchema: {
+      dynamic: true,
+      properties: {
+        provider: { type: 'string', hidden: true },
+        deviceId: {
+          type: 'string',
+          title: 'Device',
+          controlKind: 'device',
+          devices: [{ ...device, deviceId: 'lamp', title: 'Lamp' }],
+        },
+        action: { type: 'string', title: 'Command' },
+      },
+      required: ['provider', 'deviceId', 'action'],
+    },
+  } as unknown as ResourceFlowNodeSchemaDto;
+  const saved = { provider: 'matter', deviceId: 'lamp', action: 'dim', arg_level: 5 };
+  mocks.current = { data: saved };
+  render(editor(schema));
+  fireEvent.click(screen.getByText('Open'));
+  await respond(0, schema);
+
+  expect(screen.getByRole('button', { name: 'Lamp · Matter Device' })).toBeTruthy();
+  expect(screen.queryByText(/provider/i)).toBeNull();
+  submit();
+  expect(mocks.update).toHaveBeenCalledWith('node', saved);
 });

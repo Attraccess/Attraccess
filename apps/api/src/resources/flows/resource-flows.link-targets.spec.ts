@@ -119,7 +119,14 @@ describe('"Send to flow" targets on save', () => {
       audit.record.mockClear();
       const resources = new FakeFlowResourceDirectory();
       for (const id of [7, 8, 9]) resources.addResource(id);
-      flows = new NamedFlowsService(graph, service, audit as never, resources, { emit: jest.fn() } as never);
+      flows = new NamedFlowsService(
+        graph,
+        service,
+        audit as never,
+        resources,
+        { emit: jest.fn() } as never,
+        {} as never,
+      );
     });
 
     /** No canvas was written and no audit row recorded. */
@@ -164,17 +171,31 @@ describe('"Send to flow" targets on save', () => {
   describe('listing the receivers a flow can send to', () => {
     let flows: NamedFlowsService;
     beforeEach(() => {
-      flows = new NamedFlowsService(graph, service, { record: jest.fn() } as never, new FakeFlowResourceDirectory(), {
-        emit: jest.fn(),
-      } as never);
+      flows = new NamedFlowsService(
+        graph,
+        service,
+        { record: jest.fn() } as never,
+        new FakeFlowResourceDirectory(),
+        {
+          emit: jest.fn(),
+        } as never,
+        {} as never,
+      );
     });
 
     it('hides the receivers of resources the user cannot see from a global flow, and names no other resource to a resource flow', async () => {
       const resources = new FakeFlowResourceDirectory();
       for (const id of [7, 8, 9]) resources.addResource(id);
-      flows = new NamedFlowsService(graph, service, { record: jest.fn() } as never, resources, {
-        emit: jest.fn(),
-      } as never);
+      flows = new NamedFlowsService(
+        graph,
+        service,
+        { record: jest.fn() } as never,
+        resources,
+        {
+          emit: jest.fn(),
+        } as never,
+        {} as never,
+      );
 
       const fromGlobal = await flows.listLinkReceivers(GLOBAL_FLOWS, 5, canSee);
       expect(fromGlobal.map((receiver) => receiver.nodeId).sort()).toEqual(['r-global', 'r-other', 'r-second']);

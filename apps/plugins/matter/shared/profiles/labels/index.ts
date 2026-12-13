@@ -1,5 +1,6 @@
 // The texts of the profile catalogue (`profiles.*` keys of labelKey, outcome labels and enum values), in one place for
-// the device page and the flow node. The frontend merges them into its copy; the backend reads them for node schemas.
+// the device page and the devices offered to flows. The frontend merges them into its copy; the backend describes the
+// devices with them.
 import de from './de.json';
 import en from './en.json';
 
@@ -18,8 +19,8 @@ export function profileLabel(key: string, lang: LabelLanguage = 'en'): string | 
   return typeof node === 'string' ? node : undefined;
 }
 
-/** The English text with its German translation, for a flow node schema; the key itself when it has no text. */
-export function localized(key: string): { title: string; translations: { de: { title: string } } } {
-  const title = profileLabel(key, 'en') ?? key;
-  return { title, translations: { de: { title: profileLabel(key, 'de') ?? title } } };
+/** The text in both languages; the key itself when it has no text. */
+export function localized(key: string): { en: string; de: string } {
+  const en = profileLabel(key, 'en') ?? key;
+  return { en, de: profileLabel(key, 'de') ?? en };
 }

@@ -1,5 +1,5 @@
-// The freshness window of the administrators read: without it every list, detail, command and lock event asked each
-// device again. matter.js stays out: the peer helpers and the storage records are replaced.
+// The freshness window of the administrators read: without it every detail page, command and lock event asked
+// the device again. matter.js stays out: the peer helpers and the storage records are replaced.
 import type { FabricManager } from '../fabric/manager';
 import type { FeatureHandler } from '../request-pipeline';
 import { readAdministrators } from '../nodes/peers';
@@ -51,14 +51,32 @@ describe('inventory administrators freshness', () => {
 
   it('reads a device once within the window, and again after it', async () => {
     const handlers = inventoryHandlers(manager);
-    await call(handlers['inventory.list']);
     await call(handlers['inventory.get'], { nodeId: '7' });
-    await call(handlers['inventory.list']);
+    await call(handlers['inventory.get'], { nodeId: '7' });
     expect(reads).toHaveBeenCalledTimes(1);
 
     jest.advanceTimersByTime(ADMINISTRATORS_FRESH_MS);
     await call(handlers['inventory.get'], { nodeId: '7' });
     expect(reads).toHaveBeenCalledTimes(2);
+  });
+
+  it('never asks a device for a list, which has the administrators last read', async () => {
+    peers = [peer('7', 1), peer('8', 1)];
+    const handlers = inventoryHandlers(manager);
+    await call(handlers['inventory.list']);
+    expect(reads).not.toHaveBeenCalled();
+
+    reads.mockResolvedValueOnce([own, other] as never);
+    await call(handlers['inventory.get'], { nodeId: '7' });
+    jest.advanceTimersByTime(ADMINISTRATORS_FRESH_MS);
+    // No device answers any more: the list does not notice.
+    reads.mockReturnValue(new Promise(() => undefined));
+    const { nodes } = await call(handlers['inventory.list']);
+    expect(nodes).toMatchObject([
+      { nodeId: '7', reachable: true, administrators: [own, other], observedAt: expect.any(String) },
+      { nodeId: '8', reachable: true, administrators: [], observedAt: null },
+    ]);
+    expect(reads).toHaveBeenCalledTimes(1);
   });
 
   it('reads again at once when the device joined another fabric', async () => {
@@ -75,8 +93,8 @@ describe('inventory administrators freshness', () => {
     reads.mockReturnValue(new Promise((resolve) => (finish = resolve)));
     const handlers = inventoryHandlers(manager);
     const first = call(handlers['inventory.get'], { nodeId: '7' });
-    const second = call(handlers['inventory.list']);
-    await Promise.resolve();
+    const second = call(handlers['inventory.get'], { nodeId: '7' });
+    await new Promise((resolve) => setImmediate(resolve));
     finish([own] as never);
     await Promise.all([first, second]);
     expect(reads).toHaveBeenCalledTimes(1);

@@ -19,6 +19,7 @@ struct ListedMachine {
     bool canManageSessions = false;
     bool oldServer = false; // sends neither canManage nor canManageSessions, only the roles
     bool askOnEnd = false;
+    std::string price{}; // JSON, for a reader that shows billing (ATT-1570)
 };
 
 struct ListedElsewhere {
@@ -55,6 +56,7 @@ inline void pushSessionList(ReaderWorkflow &workflow, const std::string &signedI
     doc["revision"] = workflow.listVersion;
     if (workflow.server.count("REQUEST_RESOURCE_LIST")) doc["requestId"] = workflow.requestIdOf("REQUEST_RESOURCE_LIST");
     doc["authenticatedUsername"] = signedInAs;
+    if (!signedInAs.empty() && !workflow.billingCurrency.empty()) doc["billing"]["currency"] = workflow.billingCurrency;
     if (elsewhere) {
         auto entries = doc["sessionsElsewhere"]["sessions"].to<JsonArray>();
         for (const auto &session : *elsewhere) {
@@ -81,6 +83,7 @@ inline void pushSessionList(ReaderWorkflow &workflow, const std::string &signedI
             r["hasIntroduction"] = true; r["requiresSupervisor"] = false; r["askMaintenanceCheckOnEnd"] = machine.askOnEnd;
             if (machine.oldServer) r["canEndOtherSessions"] = machine.canManageSessions;
             else r["canManageSessions"] = machine.canManageSessions;
+            if (!machine.price.empty()) r["price"] = serialized(machine.price);
         }
         auto all = r["activeUsageSessions"].to<JsonArray>();
         for (const auto &session : machine.sessions) {

@@ -3,7 +3,8 @@
 // Who owns what (ATT-1505, docs/en/plugins/matter/architecture.md): the sidecar runs Matter and keeps nothing; this
 // plugin holds the one store of every Matter fact (the sidecar's matter.js storage, encrypted, in the plugin's table),
 // serves the devices live from the sidecar and writes self-contained history to the audit log. Matter knows nothing of
-// resources: a resource's devices are found only through its flows' Matter nodes (ATT-1556). The sidecar being absent, restarting or incompatible never stops this plugin from loading.
+// resources or flows: it offers its devices to Attraccess (./devices-provider), which does the rest (ATT-1575). The
+// sidecar being absent, restarting or incompatible never stops this plugin from loading.
 import type { PluginBackendModule, PluginContext } from '@attraccess/plugins-backend-sdk';
 import type { DynamicModule } from '@nestjs/common';
 import { MatterBatterySettingsController } from './battery/controller';
@@ -40,17 +41,12 @@ import { MatterDeviceReadService } from './devices/live.service';
 import { MatterLiveUpdatesService } from './devices/live-updates.service';
 import { MatterObservedValues } from './devices/observed.service';
 import { MatterRecoveryService } from './devices/recovery.service';
-import { MatterResourceDevicesController } from './devices/resource-devices.controller';
-import { MatterResourceDevicesService } from './devices/resource-devices.service';
 import { MatterEndpointStateService } from './devices/state.service';
-import { createMatterControlNode } from './flow/control-node';
-import { MatterFlowControlService } from './flow/control.service';
-import { MatterDeviceWatchService } from './flow/device-watch.service';
-import { createMatterStateNodes, type StateNodeServices } from './flow/state-nodes';
-import { MatterStateReadService } from './flow/state-read.service';
-import { MatterStateSchemaService } from './flow/state-schema.service';
-import { MatterFlowTriggerService } from './flow/trigger.service';
-import { MatterStateWaitService } from './flow/wait.service';
+import { MatterDeviceControlService } from './devices-provider/control.service';
+import { MatterDeviceWatchService } from './devices-provider/device-watch.service';
+import { MatterDeviceProviderService } from './devices-provider/provider.service';
+import { MatterReadinessService } from './devices-provider/readiness.service';
+import { MatterStateReadService } from './devices-provider/state-read.service';
 import { MatterFabricController } from './fabric/controller';
 import { MatterFabricService } from './fabric/fabric.service';
 import { MATTER_PERMISSIONS } from './permissions';
@@ -60,16 +56,6 @@ import { MatterStorageService } from './storage/service';
 
 class MatterPluginModule {}
 
-// Flow node definitions are read before Nest builds the plugin's services; the nodes reach the same instances the
-// controllers use through this binding, set when the module is built.
-type FlowServices = StateNodeServices & { control: MatterFlowControlService };
-const flowServices = new WeakMap<PluginContext, FlowServices>();
-function flowServicesOf(context: PluginContext): FlowServices {
-  const service = flowServices.get(context);
-  if (!service) throw new Error('The Matter flow services are not initialized.');
-  return service;
-}
-
 const plugin: PluginBackendModule = {
   // The plugin's own tables: declared in ./plugin-storage/tables, created, adopted and migrated by the host.
   storage: MATTER_STORAGE,
@@ -78,12 +64,6 @@ const plugin: PluginBackendModule = {
   permissions: MATTER_PERMISSIONS,
   // ATT-1548: battery notices (low, critical, replace, charging fault), in-app and by email.
   notificationCategories: NOTIFICATION_CATEGORIES,
-  // ATT-1548: one node controls any profile command, generated from the manifest.
-  // ATT-1010: and five start a flow from a device, read a value or wait for one.
-  flowNodes: (context) => [
-    createMatterControlNode(() => flowServicesOf(context).control),
-    ...createMatterStateNodes(() => flowServicesOf(context), context.logger),
-  ],
   emailTemplates: EMAIL_TEMPLATES,
   register(context: PluginContext): DynamicModule {
     return {
@@ -97,7 +77,6 @@ const plugin: PluginBackendModule = {
         MatterBluetoothController,
         MatterBatterySettingsController,
         MatterOverviewController,
-        MatterResourceDevicesController,
       ],
       providers: [
         { provide: PLUGIN_CONTEXT, useValue: context },
@@ -111,7 +90,7 @@ const plugin: PluginBackendModule = {
         MatterObservedValues,
         MatterEndpointStateService,
         MatterLabelService,
-        // ATT-1011: typed profile commands and safe reads. The flow node (ATT-1006) calls MatterCommandService.
+        // ATT-1011: typed profile commands and safe reads.
         MatterCommandRegistry,
         MatterCommandAuditService,
         MatterCommandService,
@@ -127,40 +106,12 @@ const plugin: PluginBackendModule = {
         MatterBatterySettingsService,
         MatterBatteryNotifier,
         MatterDeviceOverviewService,
-        // ATT-1556: the devices a resource's flows use, for the resource page tile (TRIGGER_FLOWS).
-        MatterResourceDevicesService,
-        MatterFlowControlService,
-        // ATT-1010: the devices flows watch, their triggers, reads and waits.
+        // ATT-1575: the devices as Attraccess offers them to flows, the Devices page and the resource page.
+        MatterReadinessService,
         MatterDeviceWatchService,
-        MatterFlowTriggerService,
-        MatterStateSchemaService,
         MatterStateReadService,
-        MatterStateWaitService,
-        {
-          provide: 'matter-flow-services',
-          inject: [
-            MatterFlowControlService,
-            MatterStateSchemaService,
-            MatterFlowTriggerService,
-            MatterStateReadService,
-            MatterStateWaitService,
-          ],
-          useFactory: (
-            control: MatterFlowControlService,
-            schemas: MatterStateSchemaService,
-            triggers: MatterFlowTriggerService,
-            reads: MatterStateReadService,
-            waits: MatterStateWaitService,
-          ) => {
-            const services = { control, schemas, triggers, reads, waits };
-            flowServices.set(context, services);
-            return {
-              onModuleDestroy: () => {
-                if (flowServices.get(context) === services) flowServices.delete(context);
-              },
-            };
-          },
-        },
+        MatterDeviceControlService,
+        MatterDeviceProviderService,
         // ATT-1002: commissioning, removal from the fabric and sharing.
         MatterOperationGate,
         // ATT-1008: the Bluetooth carriers (browser relay and reader) of a commissioning session.

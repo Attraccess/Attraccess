@@ -13,9 +13,11 @@
 // `onLogout` there is no Sign out button, and the user's name may be another title.
 class SessionHeader {
 public:
-    lv_obj_t *create(lv_obj_t *parent, std::function<void()> onLogout, std::function<void()> onBack = {}) {
+    lv_obj_t *create(lv_obj_t *parent, std::function<void()> onLogout, std::function<void()> onBack = {},
+                     std::function<void()> onBalance = {}) {
         logout = std::move(onLogout);
         back = std::move(onBack);
+        balance = std::move(onBalance);
         root = lv_obj_create(parent);
         lv_obj_remove_style_all(root);
         lv_obj_set_size(root, lv_pct(100), 46);
@@ -28,6 +30,7 @@ public:
             if (self->back) self->back();
         }, this);
         if (logout) createSignOut();
+        createBalanceButton();
         auto *info = lv_obj_create(root);
         lv_obj_remove_style_all(info);
         lv_obj_set_size(info, 0, 46);
@@ -61,7 +64,17 @@ public:
         update();
         return root;
     }
-    void detach() { root = userLabel = timeLabel = bar = nullptr; }
+    void detach() { root = balanceButton = balanceLabel = userLabel = timeLabel = bar = nullptr; }
+    // Shows the button to "My balance", with the sign or code of `currency`; empty hides it (nobody signed in, no
+    // billing license, an older server). Only a header created with `onBalance` has it.
+    void setCurrency(const std::string &code) {
+        currency = code;
+        if (!balanceButton) return;
+        lv_obj_set_flag(balanceButton, LV_OBJ_FLAG_HIDDEN, currency.empty());
+        const bool euro = currency == "EUR";
+        lv_obj_set_style_text_font(balanceLabel, euro ? &attractap_font_montserrat_latin1_24 : &attractap_font_montserrat_latin1_14, 0);
+        FirmwareI18n::setDynamicLabel(balanceLabel, euro ? "\xE2\x82\xAC" : currency.c_str()) /* i18n-data: Language-neutral currency sign or code. */;
+    }
     void setUser(const std::string &value) { username = value; update(); }
     // A title in place of the user's name; a long one gets the smaller font before it ends with dots.
     void setTitle(const std::string &value) {
@@ -100,6 +113,21 @@ public:
         }
     }
 private:
+    void createBalanceButton() {
+        if (!balance) return;
+        balanceButton = lv_button_create(root);
+        DisplayTheme::secondaryButton(balanceButton);
+        ReaderHeader::keepButtonInBounds(balanceButton);
+        lv_obj_set_size(balanceButton, 46, 46);
+        lv_obj_set_style_pad_all(balanceButton, 0, 0);
+        balanceLabel = lv_label_create(balanceButton);
+        lv_obj_center(balanceLabel);
+        lv_obj_add_event_cb(balanceButton, [](lv_event_t *e) {
+            auto *self = static_cast<SessionHeader *>(lv_event_get_user_data(e));
+            if (self->balance) self->balance();
+        }, LV_EVENT_CLICKED, this);
+        setCurrency(currency);
+    }
     void createSignOut() {
         auto *button = lv_button_create(root);
         DisplayTheme::button(button, DisplayTheme::danger(), DisplayTheme::onPrimary());
@@ -114,6 +142,9 @@ private:
             if (self->logout) self->logout();
         }, LV_EVENT_CLICKED, this);
     }
+    lv_obj_t *balanceButton = nullptr, *balanceLabel = nullptr;
+    std::function<void()> balance;
+    std::string currency;
     lv_obj_t *root = nullptr, *userLabel = nullptr, *timeLabel = nullptr, *bar = nullptr;
     std::function<void()> logout, back;
     std::string username;

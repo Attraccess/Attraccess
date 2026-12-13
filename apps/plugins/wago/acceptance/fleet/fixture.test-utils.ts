@@ -3,7 +3,10 @@ import { type Server, type Socket, createServer } from 'node:net';
 import { join } from 'node:path';
 import 'reflect-metadata';
 import type { WagoTestStorage } from '../../backend/storage/testing';
-import { WagoFlowService } from '../../backend/flow/service';
+import { DeviceFlowRig } from '../../../../api/src/devices/testing/device-flow-rig.test-fixture';
+import { WagoDeviceProvider } from '../../backend/devices/device-provider.service';
+import { WagoLiveState } from '../../backend/devices/live/live-state.service';
+import { ResourceFlowNodeType } from '@attraccess/application-models';
 import { WagoService } from '../../backend/controllers/service';
 import { WagoRuntime, type Snapshot, validateSnapshot } from '../../cc100-runtime/src/runtime';
 import { randomUUID } from 'node:crypto';
@@ -11,18 +14,6 @@ import { Logger } from '@nestjs/common';
 import { writeFile } from 'node:fs/promises';
 import { validateSnapshot as validateBackend } from '../../backend/configuration/model';
 
-/** The saved-graph rows the host's flow executor reads: only the fields it traverses. */
-export type FixtureFlowNode = {
-  id: string;
-  type: string;
-  resourceId: number | null;
-  flowId: number | null;
-  data: object;
-  position: { x: number; y: number };
-  createdAt: Date;
-  updatedAt: Date;
-};
-export type FixtureFlowEdge = { source: string; target: string; sourceHandle: string };
 export const temporary = process.env.WAGO_FLEET_TEMP ?? '';
 export const prefix = `fixture/${randomUUID()}`;
 export const hardwareId = 'production-fleet-fixture';
@@ -40,7 +31,8 @@ export type Wire = {
     inputs?: Record<string, boolean>;
   };
 };
-export type Log = { nodeId: string; type: string; payload?: () => { output: { wago: object } }; flowRunId: string };
+/** A step of a flow that is over, with its result. */
+export type Step = { flow: string; step: 'start' | 'read' | 'wait' | 'control'; result: Record<string, unknown> };
 export const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 export function required<T>(value: T | null | undefined): T {
   if (value === undefined || value === null) throw new Error('Expected fixture evidence is missing');
@@ -65,8 +57,9 @@ export class FleetFixtureState {
   storage!: WagoTestStorage;
   runtime!: WagoRuntime;
   backend!: WagoService;
-  flow!: WagoFlowService;
-  flowBinding!: { onModuleDestroy(): void } | undefined;
+  live!: WagoLiveState;
+  provider!: WagoDeviceProvider;
+  rig!: DeviceFlowRig;
   deviceClient!: MqttClient;
   backendClient!: MqttClient;
   observer!: MqttClient;
@@ -81,58 +74,41 @@ export class FleetFixtureState {
   processedAcknowledgements = new Set<string>();
   errors: unknown[] = [];
   warnings: string[] = [];
-  logs: Log[] = [];
+  steps: Step[] = [];
   modbusRequests: Buffer[] = [];
-  nodes: FixtureFlowNode[] = [];
-  edges: FixtureFlowEdge[] = [];
   din = join(temporary ?? '', 'din');
   dout = join(temporary ?? '', 'dout');
   statePath = join(temporary ?? '', 'runtime.json');
   query = (channelId: string, category = 'state') => ({ controllerId: this.controllerId, channelId, category });
-  completed = (id: string) => this.logs.filter((log) => log.nodeId === id && log.type === 'node.processing.completed');
+  completed = (flow: string, step: Step['step']) =>
+    this.steps.filter((entry) => entry.flow === flow && entry.step === step).map(({ result }) => result);
   wire = (suffix: string) => this.messages.filter((message) => message.topic === `${base}/${suffix}`);
-  graph(id: string, source: string, category: string, equals: boolean | number, output: string) {
-    const definitions = [
-      ['event-received', { ...this.query(source, category), minimumIntervalMs: 60_000 }],
-      ['read-state', this.query(source, category)],
-      ['wait-for-state', { ...this.query(source, category), equals, timeoutMs: 4000 }],
-      [
-        'command',
-        {
-          controllerId: this.controllerId,
-          channelId: output,
-          action: 'set',
-          value: true,
-          expectedConfigurationRevision: 1,
-          completionBehavior: 'acknowledged',
-          acknowledgementTimeoutSeconds: 5,
-          failureBehavior: 'fail-flow',
-        },
-      ],
-    ] as const;
-    definitions.forEach(([type, data], index) => {
-      this.nodes.push({
-        id: `${id}-${index}`,
-        type: `plugin.wago.${type}`,
-        // Resource-flow rows; a global-flow row would set flowId and leave resourceId null.
-        resourceId: 1,
-        flowId: null,
-        data,
-        position: { x: index * 100, y: 0 },
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      });
-      if (index)
-        this.edges.push({
-          source: `${id}-${index - 1}`,
-          target: `${id}-${index}`,
-          sourceHandle: 'output',
-        });
-    });
+  /** What the channel says now, and whether it counts. */
+  known = (channelId: string, category = 'state') => {
+    const sample = this.live.read(this.query(channelId, category));
+    return sample && { value: sample.value, ...this.live.freshness(sample) };
+  };
+
+  /** A flow: a change of the source starts it, it reads the source, waits for it, then turns the output on. */
+  async flow(id: string, source: { part: string; state: string }, condition: object, output: string): Promise<void> {
+    const device = { provider: 'wago', deviceId: String(this.controllerId) };
+    const done = (step: Step['step'], result: object) => this.steps.push({ flow: id, step, result: { ...result } });
+    this.rig.run = async ({ nodeId, result }) => {
+      if (nodeId !== id) return;
+      done('start', result);
+      done('read', await this.rig.reads.read({ ...device, ...source }));
+      done('wait', await this.rig.waits.wait({ ...device, ...source, ...condition, timeout: 4 }));
+      const control = { ...device, parts: [output], action: 'set', arg_value: true };
+      const run = { nodeId: id, runId: randomUUID(), compile: (template: string) => template };
+      done('control', await this.rig.controls.control(control, run));
+    };
+    this.rig.addNode(ResourceFlowNodeType.INPUT_DEVICE_STATE_CHANGED, { ...device, ...source }, id);
+    await this.rig.save();
   }
 
-  constructor() {
-    this.graph = this.graph.bind(this);
+  async endFlows(): Promise<void> {
+    this.rig.nodes.splice(0);
+    await this.rig.save();
   }
 }
 

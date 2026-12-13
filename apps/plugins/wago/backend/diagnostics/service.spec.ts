@@ -1,20 +1,25 @@
-import { flowNode, hostDataWithFlows } from '../persistence.test-utils';
+import { controlNode, hostDataWithFlows, readNode } from '../persistence.test-utils';
 import { controllerRow, revisionRow } from '../rows.test-utils';
 import { spyOnWagoStorage } from '../storage-spy.test-utils';
 import { createWagoTestStorage } from '../storage/testing';
 import type { PluginContext } from '@attraccess/plugins-backend-sdk';
 import { configurationHash } from '../configuration/model';
+import { toWagoFlowNode } from '../devices/flow-nodes';
 import { WagoDiagnosticsStore } from './store';
 import { diagnosticReferences, WagoDiagnosticsService } from './service';
 import { WagoService } from '../controllers/service';
 
 describe('diagnostic references', () => {
-  const node = (id: string, resourceId: number, type = 'command', channelId = 'relay') => ({
-    id,
-    resourceId,
-    type: `plugin.wago.${type}`,
-    data: { channelId, action: 'set', expectedConfigurationRevision: 2 },
-  });
+  const command = (
+    id: string,
+    owner: Parameters<typeof controlNode>[2],
+    part = 'relay',
+    action: string | null = 'set',
+  ) => toWagoFlowNode(controlNode(id, { parts: [part], ...(action ? { action } : {}) }, owner));
+  const read = (id: string, owner: Parameters<typeof readNode>[2], part = 'relay') =>
+    toWagoFlowNode(readNode(id, { part }, owner));
+  const node = (id: string, resourceId: number, type = 'command', part = 'relay') =>
+    (type === 'command' ? command : read)(id, { resourceId }, part);
   const relay = (capabilities: string[] = ['output'], settings: Record<string, unknown> = {}) => [
     { id: 'relay', capabilities, ...settings },
   ];
@@ -40,8 +45,8 @@ describe('diagnostic references', () => {
     expect(refs.map((ref) => ref.invalid)).toEqual([true, false]);
   });
   it('marks a command without a supported operation invalid, as execution refuses it', () => {
-    const command = { ...node('a', 1), data: { channelId: 'relay' } };
-    expect(diagnosticReferences([command], relay())[0].invalid).toBe(true);
+    const incomplete = command('a', { resourceId: 1 }, 'relay', null);
+    expect(diagnosticReferences([incomplete], relay())[0].invalid).toBe(true);
   });
   it.each([
     { action: 'set', capabilities: ['output'], invalid: false },
@@ -55,9 +60,11 @@ describe('diagnostic references', () => {
   ])(
     'marks a $action command on $capabilities (pulse $pulse) invalid: $invalid',
     ({ action, capabilities, pulse, invalid }) => {
-      const command = { ...node('a', 1), data: { channelId: 'relay', action } };
       const settings = { pulse: pulse ?? (capabilities.includes('pulse') ? { durationMs: 500 } : undefined) };
-      expect(diagnosticReferences([command], relay(capabilities, settings))[0].invalid).toBe(invalid);
+      expect(
+        diagnosticReferences([command('a', { resourceId: 1 }, 'relay', action)], relay(capabilities, settings))[0]
+          .invalid,
+      ).toBe(invalid);
     },
   );
   it('validates and detects conflicts using complete channel IDs', () => {
@@ -69,22 +76,14 @@ describe('diagnostic references', () => {
     expect(refs.every((ref) => !ref.invalid && ref.conflict)).toBe(true);
   });
   describe('global flows', () => {
-    const globalNode = (id: string, flowId: number, type = 'command', channelId = 'relay') => ({
-      id,
-      resourceId: null,
-      flowId,
-      type: `plugin.wago.${type}`,
-      data: { channelId, action: 'set', expectedConfigurationRevision: 2 },
-    });
+    const globalNode = (id: string, flowId: number, flowName: string | null = null) =>
+      command(id, { flowId, flowName });
     it('links global-flow nodes to the global flow editor', () => {
       const [reference] = diagnosticReferences([globalNode('a b', 3)], relay());
       expect(reference).toMatchObject({ resourceId: null, flowId: 3, href: '/devices/flows/3?node=a%20b' });
     });
     it('names the global flow of a reference', () => {
-      const [named, resource] = diagnosticReferences(
-        [{ ...globalNode('a', 3), flow: { name: 'Power off all' } }, node('r', 4)],
-        relay(),
-      );
+      const [named, resource] = diagnosticReferences([globalNode('a', 3, 'Power off all'), node('r', 4)], relay());
       expect(named).toMatchObject({ flowId: 3, flowName: 'Power off all' });
       expect(resource).toMatchObject({ resourceId: 4, flowName: null });
     });
@@ -99,6 +98,21 @@ describe('diagnostic references', () => {
       const same = diagnosticReferences([globalNode('g1', 1), globalNode('g1b', 1)], relay());
       expect(same.every((ref) => !ref.conflict)).toBe(true);
     });
+  });
+  it('reports every channel of a node, and none for a node about the controller itself', () => {
+    const bank = toWagoFlowNode(controlNode('bank', { parts: ['relay', 'gone'], action: 'set' }, { resourceId: 1 }));
+    const health = toWagoFlowNode({ ...readNode('health', { part: '' }), type: 'input.device.health-changed' });
+    expect(diagnosticReferences([bank, health], relay())).toMatchObject([
+      { nodeId: 'bank', channelId: 'relay', invalid: false },
+      { nodeId: 'bank', channelId: 'gone', invalid: true },
+    ]);
+  });
+  it('finds no shared output between nodes without a channel', () => {
+    const refs = diagnosticReferences([node('a', 1, 'command', ''), node('b', 2, 'command', '')], relay());
+    expect(refs.map(({ invalid, conflict }) => [invalid, conflict])).toEqual([
+      [true, false],
+      [true, false],
+    ]);
   });
   it('encodes node IDs as a single query parameter', () => {
     const id = 'node /?#&+%';
@@ -123,64 +137,6 @@ async function heartbeatService(controller: Record<string, unknown> = {}) {
 }
 
 describe('controller diagnostics', () => {
-  {
-    it('keeps healthy resource controllers available when another applied snapshot is corrupt', async () => {
-      const nodes = [
-        flowNode({
-          id: 'broken',
-          resourceId: 1,
-          type: 'plugin.wago.command',
-          data: { controllerId: 1, channelId: 'io' },
-        }),
-        flowNode({
-          id: 'healthy',
-          resourceId: 1,
-          type: 'plugin.wago.command',
-          data: { controllerId: 2, channelId: 'io' },
-        }),
-      ];
-      // The first host flow lookup lists the resource's own nodes, the second the conflicting ones.
-      const findNodes = jest.fn().mockResolvedValueOnce(nodes).mockResolvedValueOnce([]);
-      const storage = createWagoTestStorage();
-      await storage.tables.controllers.insertMany([
-        controllerRow({ id: 1, hardwareId: 'broken' }),
-        controllerRow({ id: 2, hardwareId: 'healthy' }),
-      ]);
-      await storage.tables.configurationRevisions.insertMany([
-        revisionRow({ controllerId: 1, revision: 1, state: 'applied', snapshot: '{' }),
-        revisionRow({
-          controllerId: 2,
-          revision: 1,
-          state: 'applied',
-          snapshot: JSON.stringify({
-            version: 1,
-            physicalPoints: [],
-            logicalChannels: [{ id: 'io', capabilities: [] }],
-          }),
-        }),
-      ]);
-      const context = {
-        storage: storage.storage,
-        persistence: storage.persistence,
-        hostData: hostDataWithFlows(findNodes),
-      } as unknown as PluginContext;
-      const service = new WagoDiagnosticsService(context, {
-        diagnostics: new WagoDiagnosticsStore(),
-      } as unknown as WagoService);
-
-      await expect(service.getResource(1)).resolves.toMatchObject({
-        controllers: [
-          { controllerId: 1, unavailable: true, references: [] },
-          { controllerId: 2, unavailable: false, references: [{ nodeId: 'healthy' }] },
-        ],
-      });
-      expect(findNodes).toHaveBeenLastCalledWith({
-        type: 'plugin.wago.command',
-        dataIn: { controllerId: [1, 2], channelId: ['io'] },
-        limit: 1001,
-      });
-    });
-  }
   {
     it('checkpoints heartbeat persistence while keeping permanent connectivity current', async () => {
       jest.useFakeTimers().setSystemTime(new Date('2026-09-05T12:00:00Z'));
@@ -437,14 +393,7 @@ describe('controller diagnostics', () => {
       state: 'rejected',
       snapshot: JSON.stringify({ version: 1, physicalPoints: [], logicalChannels: [] }),
     });
-    query.getMany.mockResolvedValue([
-      flowNode({
-        id: 'node',
-        resourceId: 1,
-        type: 'plugin.wago.command',
-        data: { channelId: 'io', action: 'set', expectedConfigurationRevision: 2 },
-      }),
-    ]);
+    query.getMany.mockResolvedValue([controlNode('node', { parts: ['io'], action: 'set' }, { resourceId: 1 })]);
     const result = await service.get(1);
     expect(result.references[0].invalid).toBe(false);
     expect(result.channels.map((channel) => channel.id)).toEqual(['io']);

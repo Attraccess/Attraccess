@@ -6,6 +6,7 @@ import { KeyRoundIcon, XIcon } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { setAdminPassword, type ShellyDevice } from './api';
 import { useShellyTranslations } from './i18n';
+import { useAddressLabel } from './devices/useAddressLabel';
 import {
   Button,
   PasswordInput,
@@ -24,6 +25,7 @@ export function AdminPasswordDrawer({
   onSaved: () => void;
 }) {
   const { t, tMessage } = useShellyTranslations();
+  const addressLabel = useAddressLabel();
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | TranslationMessage | null>(null);
@@ -76,7 +78,7 @@ export function AdminPasswordDrawer({
             </div>
             {device && (
               <p className="sh:text-sm sh:text-muted">
-                {t('password.description', { name: device.name, address: device.ipAddress })}
+                {t('password.description', { name: device.name, address: addressLabel(device) })}
               </p>
             )}
           </div>

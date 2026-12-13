@@ -221,6 +221,20 @@ describe('message explorer', () => {
     expect(live.released).toBe(2);
   });
 
+  it('offers the topic of each message where one can be used, with its text unless it was cut off', () => {
+    const onUseTopic = vi.fn();
+    const { rerender } = render(<MqttMessageExplorer mqttServerId={15} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Subscribe' }));
+    emit(batch([message('a/whole', 'one'), message('a/cut', 'two', true)]));
+    expect(screen.queryByRole('button', { name: 'Use topic a/whole' })).toBeNull();
+
+    rerender(<MqttMessageExplorer mqttServerId={15} onUseTopic={onUseTopic} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Use topic a/whole' }));
+    expect(onUseTopic).toHaveBeenLastCalledWith({ topic: 'a/whole', payload: 'one' });
+    fireEvent.click(screen.getByRole('button', { name: 'Use topic a/cut' }));
+    expect(onUseTopic).toHaveBeenLastCalledWith({ topic: 'a/cut', payload: null });
+  });
+
   it('releases the subscription while paused and subscribes again on resume', () => {
     render(<MqttMessageExplorer mqttServerId={12} />);
     fireEvent.click(screen.getByRole('button', { name: 'Subscribe' }));
@@ -316,7 +330,7 @@ describe('message explorer', () => {
     emit(batch([], 1234));
     expect(screen.getByText('1.234 Nachrichten wurden verworfen, weil zu viele eintrafen.')).toBeTruthy();
     // The same terms as the flow's "MQTT-Nachricht senden" node.
-    expect(screen.getByLabelText('Thema')).toBeTruthy();
+    expect(screen.getByLabelText('Topic')).toBeTruthy();
     expect(screen.getByLabelText('Nutzlast')).toBeTruthy();
     expect(screen.getByRole('checkbox', { name: 'Nachricht behalten (retain)' })).toBeTruthy();
   });

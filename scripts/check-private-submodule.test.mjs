@@ -47,6 +47,16 @@ test('accepts one gitlink per submodule with update = none and the repository ur
   assert.deepEqual(checkPrivateSubmodule(path.join(cwd, 'scripts')), []);
 });
 
+test('reads an index whose listing is larger than 1 MiB', (t) => {
+  const { cwd } = repository(t);
+  const entries = Array.from(
+    { length: 6000 },
+    (_, index) => `100644 0123456789abcdef0123456789abcdef01234567 0\t${'long-name/'.repeat(15)}${index}\n`,
+  );
+  execFileSync('git', ['update-index', '--index-info'], { cwd, env: fixtureGitEnv(), input: entries.join('') });
+  assert.deepEqual(checkPrivateSubmodule(cwd), []);
+});
+
 const each = PRIVATE_SUBMODULES.map((submodule) => [submodule.path, submodule]);
 
 for (const [submodulePath, { url }] of each) {
@@ -55,6 +65,8 @@ for (const [submodulePath, { url }] of each) {
     git('rm', '--cached', '--quiet', submodulePath);
     add(`${submodulePath}/README.md`);
     assert.match(checkPrivateSubmodule(cwd).join('\n'), /exactly one submodule pointer.*1 entry/s);
+    // A sibling path that only shares the prefix is not under the submodule.
+    git('update-index', '--add', '--cacheinfo', `160000,0123456789abcdef0123456789abcdef01234567,${submodulePath}2`);
     add(`${submodulePath}/other.ts`);
     assert.match(checkPrivateSubmodule(cwd).join('\n'), /2 entries/);
   });

@@ -1,0 +1,216 @@
+{
+  "stopped": {
+    "title": "This flow is stopped",
+    "description": {
+      "one": "The update on {{date}} could not convert it with certainty. Nothing of it runs until it is repaired: {{count}} problem was found.",
+      "many": "The update on {{date}} could not convert it with certainty. Nothing of it runs until it is repaired: {{count}} problems were found."
+    },
+    "noProblems": "The update on {{date}} could not convert it with certainty. Nothing of it runs until it is repaired."
+  },
+  "file": {
+    "title": "This file was not imported",
+    "description": "Attraccess cannot use the flow in this file as it is. The flow that is saved here was not changed. Repair the text below, then it can be shown on the canvas.",
+    "back": "Back to the flow",
+    "backTitle": "Drop the pasted text?",
+    "backMessage": "The text you pasted here is lost when you go back."
+  },
+  "loadError": "The stopped flow could not be loaded.",
+  "retry": "Try again",
+  "problems": {
+    "title": "Problems",
+    "titleChecked": "Problems in the checked text",
+    "none": "No problems found.",
+    "general": "Whole flow",
+    "id": "ID: {{id}}",
+    "field": "Setting",
+    "value": "Value",
+    "message": "Message",
+    "showInJson": "Show in JSON",
+    "fixLabel": "What to do:",
+    "valueName": "a value",
+    "source": {
+      "start": "what started the flow",
+      "node": "the node {{node}}"
+    }
+  },
+  "replacedNodes": {
+    "input": {
+      "mqtt": {
+        "message": {
+          "received": "MQTT message received"
+        }
+      },
+      "companion": {
+        "idle": "Companion: machine idle",
+        "active": "Companion: machine active",
+        "foreground_app_changed": "Companion: foreground app changed",
+        "usb_device_connected": "Companion: USB device connected",
+        "usb_device_disconnected": "Companion: USB device disconnected"
+      }
+    },
+    "processing": {
+      "mqtt": {
+        "waitForMessage": "Wait for MQTT message"
+      }
+    },
+    "output": {
+      "mqtt": {
+        "sendMessage": "Send MQTT message"
+      },
+      "http": {
+        "sendRequest": "Send HTTP request"
+      },
+      "companion": {
+        "lock-pc": "Lock PC",
+        "unlock-pc": "Unlock PC"
+      }
+    }
+  },
+  "codes": {
+    "ambiguous_name": {
+      "why": "{{name}} can come from {{first}} or from {{second}}, depending on the path the run took.",
+      "fix": "Use the result name of the node whose value is meant, or split the paths."
+    },
+    "no_replacement": {
+      "why": "The old data had {{name}} here. The new data does not have it.",
+      "fix": "Build the value from the new data, for example with a “Set payload” node before this one."
+    },
+    "answer_may_set_value": {
+      "why": "The answer of an earlier request or message could set {{name}} of this node. Attraccess cannot tell whether it did.",
+      "fix": "If the node uses its own fixed value, leave it as it is. If the answer brought the value, add a “Set payload” node before this one that sets {{name}}."
+    },
+    "dynamic_template": {
+      "why": "The expression uses all data at once or builds names while it runs.",
+      "fix": "Name each value the expression needs."
+    },
+    "broken_template": {
+      "why": "The expression cannot be read. Often a closing bracket or the end of a block is missing.",
+      "fix": "Correct the expression."
+    },
+    "missing_mqtt_server": {
+      "why": "The MQTT server this node used no longer exists (ID {{serverId}}).",
+      "fix": "Add the server and a device for it under Devices, then use that device in this node."
+    },
+    "missing_companion_pc": {
+      "why": "The PC this node used no longer exists (ID {{deviceId}}).",
+      "fix": "Use another PC, or remove the node."
+    },
+    "invalid_setting": {
+      "why": "A setting is missing or does not fit.",
+      "fix": "Correct the setting."
+    },
+    "old_node_type": {
+      "why": "This type of node no longer exists.",
+      "fix": "Use a device node with an action, an event or a state of a device."
+    },
+    "old_node_typeReplaced": {
+      "why": "This type of node no longer exists.",
+      "fix": "Use the node “{{replacement}}” and choose the device."
+    },
+    "unknown_node_type": {
+      "why": "This Attraccess does not know this type of node. It may belong to a plugin that is not installed.",
+      "fix": "Install the plugin, or use another node."
+    },
+    "wrong_flow_kindGlobal": {
+      "why": "This node does not work in global flows.",
+      "fix": "Use another node, or build this part in a flow of a resource."
+    },
+    "wrong_flow_kindResource": {
+      "why": "This node does not work in a flow of this resource.",
+      "fix": "Use another node, or build this part in a global flow."
+    },
+    "unknown_device": {
+      "why": "The device “{{deviceId}}” of “{{providerName}}” is not known here.",
+      "fix": "Choose one of the devices of this Attraccess."
+    },
+    "old_file_version": {
+      "why": "The flow was written by an earlier version (file version {{version}}). Its nodes no longer exist in this form.",
+      "fix": "Let an AI convert it, or build the flow again."
+    },
+    "old_file_versionMissing": {
+      "why": "The flow names no file version, as flows of earlier versions do.",
+      "fix": "Let an AI convert it. A flow in today’s form starts with \"version\": 2."
+    },
+    "not_a_flow": {
+      "why": "The text is not a complete flow.",
+      "fix": "Use a flow file exported from Attraccess, or the complete answer of the AI."
+    },
+    "not_a_flow_not_json": {
+      "why": "The text is not valid JSON. It may be cut off, or words of the AI stand inside it.",
+      "fix": "Use a flow file exported from Attraccess, or the complete answer of the AI."
+    },
+    "not_a_flow_no_nodes": {
+      "why": "The text has no list of nodes and connections.",
+      "fix": "Use a flow file exported from Attraccess, or the complete answer of the AI."
+    },
+    "not_a_flow_newer_version": {
+      "why": "The flow was written by a later version of Attraccess than this one.",
+      "fix": "Update Attraccess, or let an AI rewrite the flow for this version."
+    },
+    "broken_connection": {
+      "why": "The connection from {{source}} to {{target}} does not fit: a node, an output or an input is missing.",
+      "fix": "Connect the nodes again, or remove the connection."
+    }
+  },
+  "json": {
+    "title": "Flow as JSON",
+    "copy": "Copy JSON",
+    "copied": "JSON copied",
+    "copiedDescription": "The flow is in the clipboard.",
+    "masked": "Passwords and other login data are shown as [redacted]. Enter them again before you use the text."
+  },
+  "copyFailed": {
+    "title": "Not copied",
+    "description": "Select the text and copy it by hand."
+  },
+  "ai": {
+    "title": "Fix with AI",
+    "steps": "An AI chat such as ChatGPT or Claude can rewrite the flow. Attraccess writes the request for it: copy the request, paste it into the chat and paste the answer below.",
+    "privacy": "Attraccess sends nothing to an AI. The text contains no passwords or other login data, but it names nodes, devices and topics of this flow.",
+    "description": "What should the flow do? (optional)",
+    "descriptionPlaceholder": "For example: switch the laser on when a session starts, and off 5 minutes after it ends.",
+    "create": "Create request",
+    "createAgain": "Create request again",
+    "prompt": "Request for the AI",
+    "copy": "Copy request",
+    "copied": "Request copied",
+    "copiedDescription": "Paste it into the AI chat."
+  },
+  "paste": {
+    "title": "Repaired flow",
+    "label": "Answer of the AI or corrected JSON",
+    "hint": "Nothing is saved or run by checking.",
+    "check": "Check",
+    "stillProblems": {
+      "one": "{{count}} problem is left. It is listed above.",
+      "many": "{{count}} problems are left. They are listed above."
+    },
+    "canShow": "These can be corrected on the canvas, for example by choosing a device.",
+    "show": "Show on the canvas",
+    "original": "Show the original again"
+  },
+  "shown": {
+    "title": "Flow loaded",
+    "description": "Check it and click save. It runs only after that.",
+    "problems": "Check the marked nodes, then click save."
+  },
+  "banner": {
+    "title": "This flow is stopped until you save",
+    "description": "The repaired flow on the canvas is not saved yet.",
+    "back": "Back to the repair",
+    "confirm": {
+      "title": "Go back to the repair?",
+      "message": "The changes made on the canvas are lost. The pasted text stays.",
+      "confirm": "Go back",
+      "cancel": "Keep editing"
+    }
+  },
+  "discard": {
+    "label": "Discard and start empty",
+    "title": "Discard the stopped flow?",
+    "message": "The stopped flow and its nodes are deleted for good. The flow keeps its name and starts empty. Copy the JSON first to keep it.",
+    "confirm": "Discard",
+    "cancel": "Cancel",
+    "done": "Stopped flow discarded"
+  }
+}

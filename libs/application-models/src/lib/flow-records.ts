@@ -1,3 +1,4 @@
+import type { StoppedFlowSummary } from './stopped-flow';
 import { ResourceFlowNodeType } from './node-type';
 import { ResourceFlowVariableScope } from './resourceFlowVariable';
 import { ResourceType } from './resource-type';
@@ -16,6 +17,8 @@ export interface FlowRecord {
   scope: FlowScope;
   /** The owning resource of a resource flow; null for a global flow. */
   resourceId: number | null;
+  /** Set while the flow waits for its repair; it has no nodes then and never runs. */
+  stopped: StoppedFlowSummary | null;
   createdAt: Date;
   updatedAt: Date;
 }

@@ -9,7 +9,8 @@ describe('CompanionController device endpoints', () => {
   let store: FakeCompanionDeviceStore;
   let controller: CompanionController;
   let gatewayService: {
-    sockets: Map<string, { deviceId: number }>;
+    isConnected: jest.Mock;
+    deviceRemoved: jest.Mock;
     sendDeviceRenamed: jest.Mock;
     getResourcesForDevice: jest.Mock;
   };
@@ -23,7 +24,12 @@ describe('CompanionController device endpoints', () => {
     store = new FakeCompanionDeviceStore();
     // The manifest is irrelevant here; the service only needs the store.
     const service = new CompanionService(store);
-    gatewayService = { sockets: new Map(), sendDeviceRenamed: jest.fn(), getResourcesForDevice: jest.fn() };
+    gatewayService = {
+      isConnected: jest.fn(() => false),
+      deviceRemoved: jest.fn(),
+      sendDeviceRenamed: jest.fn(),
+      getResourcesForDevice: jest.fn(),
+    };
     gateway = { disconnectDevice: jest.fn() };
     controller = new CompanionController(
       service,
@@ -44,7 +50,7 @@ describe('CompanionController device endpoints', () => {
 
   it('never returns the token hash when listing, reading or renaming', async () => {
     const device = await store.registerDevice({ name: 'abcd', tokenHash: 'secret-hash' });
-    gatewayService.sockets.set('s', { deviceId: device.id });
+    gatewayService.isConnected.mockReturnValue(true);
 
     const listed = await controller.list();
     const one = await controller.getOne(device.id);
@@ -62,6 +68,7 @@ describe('CompanionController device endpoints', () => {
     await controller.remove(device.id);
     expect(gateway.disconnectDevice).toHaveBeenCalledWith(device.id);
     expect(await store.findDevice(device.id)).toBeNull();
+    expect(gatewayService.deviceRemoved).toHaveBeenCalledWith(device.id);
   });
 
   it('lists only the machines of a device that the caller may see (ATT-843)', async () => {

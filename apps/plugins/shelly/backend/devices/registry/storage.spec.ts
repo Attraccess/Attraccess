@@ -1,6 +1,7 @@
 import { definePluginStorage } from '@attraccess/plugins-backend-sdk';
 import {
   ADMIN_PASSWORD_FIELDS,
+  IDENTITY_FIELDS,
   MQTT_PROVISIONING_FIELDS,
   SHELLY_LEGACY_MIGRATIONS,
   shellyBaselineTables,
@@ -28,7 +29,7 @@ describe('shelly storage baseline', () => {
   });
 
   it('starts the neutral migrations with the baseline at version 1', () => {
-    expect(shellyStorage.migrations.map((migration) => migration.version)).toEqual([1, 2, 3]);
+    expect(shellyStorage.migrations.map((migration) => migration.version)).toEqual([1, 2, 3, 4]);
   });
 });
 
@@ -45,14 +46,17 @@ describe('shelly storage version 2 (admin password)', () => {
     }
   });
 
-  it('turns the baseline into the declared head layout (with the version 3 columns)', () => {
+  it('turns the baseline into the declared head layout (with the later columns)', () => {
     const added = Object.fromEntries(
-      [...steps, ...(shellyStorage.migrations[2].steps ?? [])].map((item) =>
-        item.op === 'addColumn' ? [item.field, item.definition] : ['', null],
-      ),
+      shellyStorage.migrations
+        .flatMap((migration) => migration.steps ?? [])
+        .flatMap((item) => (item.op === 'addColumn' ? [[item.field, item.definition]] : [])),
     );
     expect({ ...shellyBaselineTables.devices.fields, ...added }).toEqual(shellyStorage.tables.devices.fields);
-    expect(shellyStorage.tables.devices.indexes).toEqual(shellyBaselineTables.devices.indexes);
+    expect(shellyStorage.tables.devices.indexes).toEqual([
+      ...shellyBaselineTables.devices.indexes,
+      { fields: ['hardwareId'], unique: true },
+    ]);
     expect(shellyStorage.tables.devices.physicalName).toBe('plugin_shelly_devices');
   });
 
@@ -95,5 +99,15 @@ describe('shelly storage version 3 (MQTT provisioning)', () => {
       nullable: true,
       column: 'mqtt_provisioned_username',
     });
+  });
+});
+
+describe('shelly storage version 4 (hardware identity)', () => {
+  it('adds nullable columns and one record per hardware ID', () => {
+    const { name, steps = [] } = shellyStorage.migrations[3];
+    expect(name).toBe('hardware-identity');
+    expect(steps.map((item) => item.op)).toEqual(['addColumn', 'addColumn', 'addIndex']);
+    expect(IDENTITY_FIELDS.hardwareId).toMatchObject({ type: 'string', nullable: true, column: 'hardware_id' });
+    expect(IDENTITY_FIELDS.components).toMatchObject({ type: 'text', nullable: true, column: 'components' });
   });
 });

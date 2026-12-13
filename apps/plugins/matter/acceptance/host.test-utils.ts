@@ -7,6 +7,7 @@ import type { AuditEntry } from '@attraccess/application-models';
 import {
   createInMemoryPluginStorage,
   DualAuthGuard,
+  type DeviceProvider,
   type InMemoryPluginStorage,
   type PluginAuditDomainDeclaration,
   type PluginBleContext,
@@ -31,10 +32,9 @@ import type { SettingsStoreService } from '../../../api/src/settings/settings-st
 import { MatterConnectionService } from '../backend/connection/connection.service';
 import sourcePlugin from '../backend/plugin';
 import { matterStorage } from '../backend/plugin-storage/access';
-import { HostModule } from '../backend/testing/host-module.test-utils';
 
 export const PLUGIN_ID = 'MatterAcceptance21chr';
-export const HOST_VERSION = '2.0.0';
+export const HOST_VERSION = '2.1.0';
 
 @Controller('unrelated')
 class UnrelatedController {
@@ -68,6 +68,8 @@ export type Host = {
   auditLog: AuditLog;
   context: PluginContext;
   service: MatterConnectionService;
+  /** The devices the plugin offers. */
+  provider: DeviceProvider | undefined;
   logs: string[];
   close(): Promise<void>;
 };
@@ -137,8 +139,6 @@ export type HostOptions = {
   auditLog?: AuditLog;
   /** The host's BLE transport (`context.ble`), such as a fake host's `contextFor(PLUGIN_ID)`. */
   ble?: PluginBleContext;
-  /** The host's flow engine as the plugin sees it (`context.flows`). */
-  flows?: PluginContext['flows'];
 };
 
 export async function bootHost(options: HostOptions = {}): Promise<Host> {
@@ -156,6 +156,7 @@ export async function bootHost(options: HostOptions = {}): Promise<Host> {
   );
   const logs: string[] = [];
   const sink = (level: string) => (message: unknown) => logs.push(`${level}: ${String(message)}`);
+  let provider: DeviceProvider | undefined;
   const context = {
     hostVersion: 'hostVersion' in options ? options.hostVersion : HOST_VERSION,
     manifest: {
@@ -170,14 +171,19 @@ export async function bootHost(options: HostOptions = {}): Promise<Host> {
     events: new EventEmitter2(),
     logger: { log: sink('log'), debug: sink('debug'), warn: sink('warn'), error: sink('error') },
     ...(options.ble ? { ble: options.ble } : {}),
-    ...(options.flows ? { flows: options.flows } : {}),
+    devices: {
+      register: (offered: DeviceProvider) => {
+        provider = offered;
+        return { setReady: () => undefined, changed: () => undefined, unregister: () => undefined };
+      },
+    },
     secrets: {
       encrypt: (value: string) => encryption.encryptForPlugin(PLUGIN_ID, value),
       decrypt: (value: string) => encryption.decryptForPlugin(PLUGIN_ID, value),
     },
   } as unknown as PluginContext;
   const moduleRef = await Test.createTestingModule({
-    imports: [HostModule, plugin.register(context) as never],
+    imports: [plugin.register(context) as never],
     controllers: [UnrelatedController, OtherPluginController],
   })
     .overrideGuard(DualAuthGuard)
@@ -209,6 +215,7 @@ export async function bootHost(options: HostOptions = {}): Promise<Host> {
     auditLog,
     context,
     service,
+    provider,
     logs,
     close: async () => {
       await app.close();

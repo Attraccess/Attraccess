@@ -1,5 +1,5 @@
 import { CompanionDevice, Resource, ResourceFlowNode } from '@attraccess/database-entities';
-import { ResourceType } from '@attraccess/application-models';
+import { ResourceFlowNodeType, ResourceType } from '@attraccess/application-models';
 import { DataSource } from 'typeorm';
 import { closeTestDataSource, createTestDataSource } from '../../../test-utils/test-database';
 import { seedResourceFlow } from '../../../test-utils/resource-flow.test-fixture';
@@ -43,7 +43,7 @@ describe('TypeOrmCompanionDeviceStore on real PostgreSQL', () => {
     expect((await store.findDevice(device.id))?.appVersion).toBe('1.0.0');
   });
 
-  it('finds the distinct resources whose companion flow nodes reference the device', async () => {
+  it('finds the distinct resources whose flows control the PC', async () => {
     const resources = source.getRepository(Resource);
     const { id: resourceA } = await resources.save({ name: 'Printer', type: ResourceType.Machine });
     const { id: resourceB } = await resources.save({ name: 'Laser', type: ResourceType.Machine });
@@ -51,20 +51,22 @@ describe('TypeOrmCompanionDeviceStore on real PostgreSQL', () => {
       [resourceA, await seedResourceFlow(source, resourceA, 1001)],
       [resourceB, await seedResourceFlow(source, resourceB, 1002)],
     ]);
+    const control = ResourceFlowNodeType.OUTPUT_DEVICE_CONTROL;
     let counter = 0;
-    const node = (resourceId: number, type: string, deviceId: number) =>
+    const node = (resourceId: number, type: ResourceFlowNodeType, provider: string, deviceId: string) =>
       source.getRepository(ResourceFlowNode).save({
         id: `node-${counter++}`,
         resourceId,
         flowId: flows.get(resourceId),
-        type: type as ResourceFlowNode['type'],
+        type,
         position: { x: 0, y: 0 },
-        data: { deviceId },
+        data: { provider, deviceId },
       });
-    await node(resourceA, 'output.companion.lock-pc', 7);
-    await node(resourceA, 'output.companion.unlock-pc', 7);
-    await node(resourceB, 'output.companion.lock-pc', 8);
-    await node(resourceB, 'output.mqtt.publish', 7);
+    await node(resourceA, control, 'companion', '7');
+    await node(resourceA, control, 'companion', '7');
+    await node(resourceB, control, 'companion', '8');
+    await node(resourceB, control, 'custom', '7');
+    await node(resourceB, ResourceFlowNodeType.INPUT_DEVICE_EVENT, 'companion', '7');
 
     expect(await store.findResourcesControlledBy(7)).toEqual([{ id: resourceA, name: 'Printer' }]);
     expect(await store.findResourcesControlledBy(99)).toEqual([]);

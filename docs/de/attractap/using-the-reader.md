@@ -113,13 +113,61 @@ Dasselbe gilt für Nutzungsformulare: Kann der Server eine Seite nicht annehmen,
 
 ![Etwas ist schiefgelaufen, mit Fehlercode und einer Zurück-Schaltfläche](../../_media/attractap/generic-error.png)
 
-Schlägt eine Aktion wegen zu geringen Guthabens fehl und hat der Leser ein Zahlungsterminal, öffnet der Leser den Bildschirm **Unzureichendes Guthaben**. Geben Sie den Betrag in ganzen Euro auf dem Ziffernblock ein, tippen Sie auf **Aufladen** und fahren Sie am Zahlungsterminal fort, sobald **Aufladung gestartet** erscheint. Ein fehlender Betrag oder eine vom Server abgelehnte Aufladung erscheint wie bei einer fehlgeschlagenen Schaltfläche auf **Aufladen**; der eingegebene Betrag bleibt erhalten. **Abbrechen** bringt Sie zurück. Auch Nutzungsformulare und die Projektauswahl sind eigene Bildschirme. Meldet der Leser Sie währenddessen ab, wird der geöffnete Bildschirm wie jeder andere ersetzt.
-
-![Der Bildschirm zum Aufladen mit Ziffernblock](../../_media/attractap/top-up.png)
+Schlägt eine Aktion wegen zu geringen Guthabens fehl und es gibt ein Zahlungsterminal, öffnet der Leser von selbst **Unzureichendes Guthaben** mit den Beträgen zum [Aufladen](#guthaben-aufladen). **Abbrechen** bringt Sie zurück. Nach dem Aufladen starten Sie die Aktion selbst noch einmal. Ohne Zahlungsterminal stehen unter demselben Titel Ihr Guthaben und der Hinweis, dass Sie hier nicht aufladen können; wenden Sie sich dann an die Verwaltung. Auch Nutzungsformulare und die Projektauswahl sind eigene Bildschirme. Meldet der Leser Sie währenddessen ab, wird der geöffnete Bildschirm wie jeder andere ersetzt.
 
 Der Neustart aus dem Wartungsmenü und das Ausschalten des Lesers (bei Geräten mit Ein/Aus-Taste) fragen auf einem eigenen Vollbild nach, mit **Abbrechen** und der Aktion nebeneinander.
 
 ![Neustart-Rückfrage mit Abbrechen und Neustart nebeneinander](../../_media/attractap/reboot-confirm.png)
+
+## Guthaben, Preise und Kosten
+
+Rechnet Ihre Organisation die Nutzung von Maschinen ab, zeigt der Leser nach der Anmeldung Ihr Guthaben, die Preise und die Kosten Ihrer laufenden Sitzung. Alle Beträge kommen vom Server und sind dieselben wie in der Web-App. Abgemeldet zeigt der Leser nichts davon.
+
+Das können Leser mit Touch-Display. Attractap Lite, BLE Bridge und Plugin-Leser zeigen nichts davon. Dafür brauchen Leser und Server eine Version mit dieser Funktion (Leser-Firmware ab 2.27.0) und Attraccess eine Lizenz mit Abrechnung. Sonst fehlen die Schaltfläche **€** und die Preise. Bei einer anderen Währung steht ihr Kürzel auf der Schaltfläche, zum Beispiel **CHF**.
+
+### Mein Guthaben
+
+Tippen Sie oben auf **€**. **Mein Guthaben** zeigt Ihr aktuelles Guthaben; ein Minus ist rot. Kosten laufender Sitzungen sind noch nicht abgezogen. Der Pfeil bringt Sie zurück.
+
+![Die Seite Mein Guthaben mit dem aktuellen Guthaben und der Schaltfläche Guthaben aufladen](../../_media/attractap/balance.png)
+
+### Preise vor dem Start
+
+In der Liste steht der Preis unter **Start**, **Übernehmen** und **Aufsicht**, zum Beispiel `1,00 EUR + 0,25 EUR/Min.` Passt nicht alles hinein, endet er mit **+ weitere** oder die Liste verweist mit **Preis: siehe Details** auf die Details. Kostet eine Maschine nur nach Verbrauch, steht dort **Preis nach Zähler**. Maschinen ohne Preis kosten nichts.
+
+Tippen Sie in den Details auf die Zeile **Preis**, um alle Preise zu sehen: pro Nutzung, pro Minute, pro Betriebsminute, pro Zählereinheit und Zusatzposten. Angefangene Minuten zählen voll. Zahlen Sie wegen eines Zahlungsfaktors (in der Verwaltung: Abrechnungsfaktor) einen anderen Anteil, steht er hinter dem Preis (`· 50 %`) und auf der Seite; die Preise selbst sind die vollen Preise.
+
+![Die Seite Preise mit den einzelnen Preisen einer Maschine](../../_media/attractap/prices.png)
+
+### Kosten der laufenden Sitzung
+
+In den Details Ihrer eigenen Sitzung zeigt **Kosten bisher** den geschätzten Betrag. Er wird alle 10 Sekunden aktualisiert. Tippen Sie darauf, um zu sehen, wie er sich zusammensetzt. Abgerechnet wird erst beim Beenden.
+
+![Die Seite Kosten bisher mit den einzelnen Posten und dem geschätzten Betrag](../../_media/attractap/running-cost.png)
+
+| Anzeige                   | Bedeutung                                                                                                                |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| **Warte auf Messwert**    | Ein Zähler, nach dem abgerechnet wird, hat noch keinen Wert geliefert.                                                   |
+| **Erst nach der Nutzung** | Alle Kosten stehen erst am Ende fest, zum Beispiel die Betriebszeit.                                                     |
+| **Nicht verfügbar**       | Der Betrag lässt sich nicht berechnen, oder der Leser hat seit 25 Sekunden keinen erhalten. Alte Beträge zeigt er nicht. |
+
+Posten, die erst am Ende feststehen, nennt die Seite unter **Noch nicht enthalten**. An einer gemeinsam genutzten Maschine zählt nur Ihr Anteil am Verbrauch. Wurde die Sitzung auf Projekte aufgeteilt, zeigt der Leser die Kosten seit der letzten Aufteilung; die Abschnitte davor sind schon abgerechnet.
+
+### Guthaben aufladen
+
+1. Tippen Sie auf **€** und dann auf **Guthaben aufladen**. Fehlt die Schaltfläche, gibt es kein Zahlungsterminal; wenden Sie sich an die Verwaltung.
+2. Tippen Sie auf **10**, **20**, **50** oder **100**. Der Betrag geht sofort an das Zahlungsterminal. Für andere ganze Beträge tippen Sie auf **Anderer Betrag**.
+3. Bezahlen Sie am genannten Terminal. Der Leser wartet bis zu zwei Minuten und meldet Sie in dieser Zeit nicht ab.
+
+![Die Beträge zum Aufladen](../../_media/attractap/top-up.png)
+
+Danach sehen Sie das Ergebnis:
+
+- **Aufgeladen**: Der Betrag ist auf Ihrem Konto, mit Ihrem neuen Guthaben.
+- **Nicht bezahlt**: Die Zahlung wurde abgebrochen oder abgelehnt. Mit **Nochmal** kommen Sie zurück zu den Beträgen.
+- **Zahlung noch offen**: Nach zwei Minuten gibt es noch kein Ergebnis. Sobald die Zahlung bestätigt ist, erscheint sie in Ihrem Guthaben. Tippen Sie nicht auf **OK**, meldet der Leser Sie nach 8 Sekunden ab.
+
+**Zurück** und **Abmelden** brechen die Zahlung nicht ab; das geht nur am Terminal. Eine bestätigte Zahlung wird Ihnen auch dann gutgeschrieben, wenn Sie den Leser schon verlassen haben. Kann der Server eine Aufladung nicht starten, steht der Grund auf der angetippten Schaltfläche.
 
 ## Live-Statistiken ansehen
 

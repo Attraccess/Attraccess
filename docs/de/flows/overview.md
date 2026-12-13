@@ -2,17 +2,17 @@
 
 <!-- llms-description: Stellt Flows als visuelle Automatisierungen vor, mit Anwendungsfällen, Ressourcen- und globalen Flows und dem ersten Flow. -->
 
-Flows sind visuelle Automatisierungs-Workflows, die Sie an eine Ressource anheften oder als [globalen Flow](flows/global-flows.md) für alle Ressourcen ausführen können. Sie ermöglichen es, Aktionen auszulösen, wenn etwas passiert -- zum Beispiel eine MQTT-Nachricht senden, wenn eine Maschine eingeschaltet wird, oder die Abrechnung starten, wenn eine Sitzung endet.
+Flows sind visuelle Automatisierungs-Workflows, die Sie an eine Ressource anheften oder als [globalen Flow](flows/global-flows.md) für alle Ressourcen ausführen können. Sie ermöglichen es, Aktionen auszulösen, wenn etwas passiert -- zum Beispiel eine Steckdose einschalten, wenn jemand eine Maschine startet, oder die Abrechnung starten, wenn eine Sitzung endet.
 
 ## Was ist ein Flow?
 
 Ein Flow ist eine benannte Kette verbundener Knoten auf einer eigenen visuellen Arbeitsfläche. Jeder Flow gehört zu einer bestimmten Ressource (oder ist ein [globaler Flow](flows/global-flows.md)) und besteht aus drei Knotentypen:
 
-| Knotenkategorie       | Zweck                                        | Beispiele                                                |
-| --------------------- | -------------------------------------------- | -------------------------------------------------------- |
-| **Eingabe (Trigger)** | Startet den Flow, wenn ein Ereignis eintritt | Tastendruck, Nutzung gestartet, MQTT-Nachricht empfangen |
-| **Verarbeitung**      | Transformiert Daten oder steuert den Ablauf  | Warten, Wenn (Bedingung), Payload setzen                 |
-| **Ausgabe (Aktion)**  | Führt eine Aktion aus                        | HTTP-Anfrage, MQTT-Nachricht, Abrechnungsposten setzen   |
+| Knotenkategorie       | Zweck                                              | Beispiele                                      |
+| --------------------- | -------------------------------------------------- | ---------------------------------------------- |
+| **Eingabe (Trigger)** | Startet den Flow, wenn ein Ereignis eintritt       | Tastendruck, Nutzung gestartet, Geräteereignis |
+| **Verarbeitung**      | Liest Geräte, ändert Daten oder steuert den Ablauf | Gerätezustand lesen, Wenn, Warten              |
+| **Ausgabe (Aktion)**  | Führt eine Aktion aus                              | Gerät steuern, Abrechnungs Position hinzufügen |
 
 > [!NOTE]
 > Ein Flow beginnt immer mit mindestens einem **Eingabe**-Knoten und endet typischerweise mit einem oder mehreren **Ausgabe**-Knoten.
@@ -22,7 +22,7 @@ Ein Flow ist eine benannte Kette verbundener Knoten auf einer eigenen visuellen 
 1. Ein **Ereignis** tritt ein (z.B. ein Benutzer beginnt eine Ressource zu nutzen)
 2. Der passende **Eingabe-Knoten** löst aus
 3. Daten durchlaufen eventuelle **Verarbeitungs-Knoten** (Verzögerungen, Bedingungen, Variablenzuweisungen)
-4. Ein oder mehrere **Ausgabe-Knoten** führen die abschließende Aktion aus (z.B. eine HTTP-Anfrage senden)
+4. Ein oder mehrere **Ausgabe-Knoten** führen die abschließende Aktion aus (z. B. eine Steckdose schalten)
 
 <!-- TODO: Screenshot eines einfachen Beispiel-Flows -->
 
@@ -30,18 +30,23 @@ Ein Flow ist eine benannte Kette verbundener Knoten auf einer eigenen visuellen 
 
 Hier sind einige häufige Beispiele:
 
-- **Maschinensteuerung** -- Eine MQTT-Nachricht senden, um eine Maschine einzuschalten, wenn die Nutzung beginnt, und sie auszuschalten, wenn die Nutzung endet
-- **Abrechnung** -- Automatisch Abrechnungsposten basierend auf Formulardaten setzen, wenn eine Sitzung endet
-- **Benachrichtigungen** -- Einen HTTP-Webhook an Slack oder E-Mail senden, wenn eine Ressource entsperrt wird
-- **Sicherheit** -- Eine Nutzungssitzung automatisch nach einer Inaktivitätsperiode beenden
+- **Maschinensteuerung** -- Die Steckdose einer Maschine einschalten, wenn die Nutzung beginnt, und ausschalten, wenn sie endet
+- **Abrechnung** -- Die Energie einer Sitzung abrechnen oder Posten aus Formulardaten ergänzen
+- **Benachrichtigungen** -- In einen Chat-Kanal schreiben, wenn eine Tür entriegelt wird oder ein Gerät offline ist
+- **Ordnung** -- Eine Nutzungssitzung automatisch nach einer Inaktivitätsperiode beenden
+
+Flows arbeiten mit [Geräten](devices/overview.md): Steckdosen, Schlössern, Sensoren, PCs und allem, was Sie über HTTP oder MQTT anbinden. Sechs [Geräteknoten](flows/device-nodes.md) genügen für alle.
+
+> [!WARNING]
+> Flows sind keine Sicherheitsfunktion. Verlassen Sie sich nie darauf, dass ein Flow Menschen oder Maschinen schützt. Ein Flow entriegelt auch Türen und schaltet Maschinen, ohne noch einmal zu fragen.
 
 ## Flows einer Ressource
 
 Eine Ressource kann beliebig viele Flows haben, zum Beispiel einen für die Stromversorgung und einen für Benachrichtigungen. Der Bereich **Flows** in den Ressourceneinstellungen listet sie mit Name, Ein/Aus-Schalter und Anzahl der Knoten. Über das Menü am Zeilenende öffnen Sie den Flow im Editor, ändern Name und Beschreibung oder löschen ihn mit allen Knoten und seinen Flow-Variablen (nach einer Bestätigung).
 
-- Jedes Ereignis, auf das ein Ressourcen-Flow reagiert, erreicht **alle eingeschalteten Flows dieser Ressource**: Nutzungs- und Türereignisse, Zustand, Wartung, MQTT, Companion, Variablen, Zähler, Plugin-Trigger, Inaktivität, Heartbeats und Buttons.
-- Bei Start, Stopp, Übernahme oder Türaktion laufen alle eingeschalteten Flows der Ressource (und alle eingeschalteten globalen Flows) gleichzeitig im selben Durchlauf. Ein Knoten mit dem Fehlerverhalten **Flow abbrechen** in einem von ihnen bricht den Start oder Stopp ab.
-- Ein **ausgeschalteter Flow läuft nie**. Seine Buttons werden weder Benutzern noch auf Lesegeräten angezeigt, seine Heartbeat- und Inaktivitätsknoten werden übersprungen, und eingehende MQTT-Nachrichten starten ihn nicht. Ein Durchlauf, der beim Ausschalten läuft, wird zu Ende geführt.
+- Jedes Ereignis, auf das ein Ressourcen-Flow reagiert, erreicht **alle eingeschalteten Flows dieser Ressource**: Nutzungs- und Türereignisse, Zustand, Wartung, Geräte, Variablen, Zähler, Plugin-Trigger, Inaktivität, Heartbeats und Buttons.
+- Bei Start, Stopp, Übernahme oder Türaktion laufen alle eingeschalteten Flows der Ressource (und alle eingeschalteten globalen Flows) gleichzeitig im selben Durchlauf. Ein Knoten, bei dem **Bei Fehler** auf **Flow abbrechen** steht, in einem von ihnen bricht den Start oder Stopp ab.
+- Ein **ausgeschalteter Flow läuft nie**. Seine Buttons werden weder Benutzern noch auf Lesegeräten angezeigt, seine Heartbeat- und Inaktivitätsknoten werden übersprungen, und Geräte starten ihn nicht. Ein Durchlauf, der beim Ausschalten läuft, wird zu Ende geführt.
 - Stellen Sie sich die Flows einer Ressource als **Seiten einer großen Arbeitsfläche** vor: Die Aufteilung in Flows ordnet die Logik, sie isoliert sie nicht. Linien bleiben innerhalb eines Flows; **An Flow senden** und **Von Flow empfangen** [verknüpfen](flows/node-types.md#an-flow-senden) einen Durchlauf mit einem anderen Flow. Werte teilen sich die Flows über [Variablen](flows/payloads-variables-templates.md#dauerhaft-gespeicherte-flow-variablen): **Flow**-Variablen gehören zu einem Flow, **Ressourcen**-Variablen teilen alle Flows der Ressource, **globale** Variablen alle Ressourcen.
 - Die [Flow-Logs](flows/flow-editor.md#ausführungsprotokolle) einer Ressource zeigen standardmäßig den geöffneten Flow und können alle ihre Flows gemeinsam zeigen.
 - [Zähler](flows/energy-metering.md) werden aus allen Flows der Ressource gelesen, das Ausschalten eines Flows archiviert oder ändert sie also nicht. Seine Zählerknoten laufen aber nicht: Liegt der einzige Start- oder Erfassungszweig eines Zählers in einem ausgeschalteten Flow, wird ein angeforderter Messwert nie gemeldet. Der Zähler zeigt dann einen Hinweis, dass einige seiner Knoten in einem ausgeschalteten Flow liegen.
@@ -60,13 +65,14 @@ Ein **Ressourcen-Flow** gehört zu einer Ressource und reagiert auf deren Ereign
 4. Verwenden Sie den [Flow-Editor](flows/flow-editor.md), um Knoten hinzuzufügen und zu verbinden
 
 > [!TIP]
-> Fangen Sie einfach an -- versuchen Sie einen **Button**-Trigger verbunden mit einer **HTTP-Anfrage**-Ausgabe, um Ihr Setup zu testen, bevor Sie komplexe Automatisierungen erstellen.
+> Fangen Sie einfach an -- versuchen Sie einen **Button**-Trigger verbunden mit einem Knoten **Gerät steuern**, um Ihr Setup zu testen, bevor Sie komplexe Automatisierungen erstellen.
 
 ## Siehe auch
 
 - [Flow-Editor](flows/flow-editor.md) -- Den visuellen Editor verwenden
 - [Payloads, Variablen & Vorlagen](flows/payloads-variables-templates.md) -- Knotendaten und gespeicherte Werte verwenden
 - [Globale Flows](flows/global-flows.md) -- Flows, die auf jede Ressource reagieren
+- [Geräteknoten](flows/device-nodes.md) -- Auf Geräte reagieren, sie lesen und steuern
 - [Knotentypen](flows/node-types.md) -- Alle verfügbaren Knotentypen
-- [MQTT & IoT](mqtt/overview.md) -- Hardware verbinden
+- [Geräte](devices/overview.md) -- Hardware verbinden
 - [Abrechnung](billing/overview.md) -- Kostenerfassung automatisieren

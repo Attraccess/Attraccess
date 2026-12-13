@@ -10,6 +10,7 @@ import { createInMemoryPluginStorage, type PluginContext } from '@attraccess/plu
 import { ShellyUnauthorizedError } from '../communication/http-client';
 import { ShellyController } from './controller';
 import { DeviceCredentialsService } from './credentials/service';
+import { AddressClaims } from './discovery/address-claims';
 import { DeviceRegistryService } from './registry/service';
 import { shellyStorage } from './registry/storage';
 
@@ -25,7 +26,7 @@ function setup() {
       return Buffer.from(match[1], 'base64').toString();
     },
   };
-  const context = { storage: fake.storage, secrets } as unknown as PluginContext;
+  const context = { storage: fake.storage, persistence: fake.persistence, secrets } as unknown as PluginContext;
   const registry = new DeviceRegistryService(context);
   const probe = { probe: jest.fn() };
   const deviceApi = { getDeviceInfo: jest.fn(), setAdminPassword: jest.fn(), verifyAdminPassword: jest.fn() };
@@ -39,6 +40,7 @@ function setup() {
     firmware as never,
     credentials,
     {} as never,
+    new AddressClaims(context, registry, probe as never),
   );
   const rows = () => fake.rows('devices');
   return { controller, registry, probe, deviceApi, firmware, rows, secrets };

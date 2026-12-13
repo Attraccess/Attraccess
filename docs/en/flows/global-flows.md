@@ -1,8 +1,8 @@
 # Global Flows
 
-<!-- llms-description: Global flows run independently of one resource and react to any resource, MQTT, Companion or variables; covers nodes and triggers. -->
+<!-- llms-description: Global flows run independently of one resource and react to any resource, any device or variables; covers nodes and triggers. -->
 
-A global flow is a named flow that is not tied to one resource. It reacts to events from **any** resource and to other sources such as MQTT, Companion, variables and plugins. Use it for rules that should apply everywhere instead of rebuilding the same flow on every resource -- for example, send a webhook or MQTT notification whenever any machine starts, any door unlocks, any resource becomes unhealthy, or a maintenance request comes in.
+A global flow is a named flow that is not tied to one resource. It reacts to events from **any** resource and to [devices](devices/overview.md), variables and plugins. Use it for rules that should apply everywhere instead of rebuilding the same flow on every resource -- for example, send a notification whenever any machine starts, any door unlocks, any resource becomes unhealthy, or a maintenance request comes in.
 
 Global flows use the same [Flow Editor](flows/flow-editor.md), the same [payloads](flows/payloads-variables-templates.md) and the same execution engine as [resource flows](flows/overview.md#flows-of-a-resource). The **Flows** list under **Devices** shows global flows only; the flows of a resource are in its settings.
 
@@ -25,7 +25,7 @@ Each flow opens in its own editor at `/devices/flows/:flowId`. The editor shows 
 
 You can create as many global flows as you need.
 
-A switched-off flow never runs: none of its triggers match and its no-activity nodes are skipped. Its MQTT topics are not subscribed when the server starts. Subscriptions that already exist stay until the next restart when you switch off or delete the flow, but incoming messages do not start it. Switching a flow off while a run is in progress lets that run finish.
+A switched-off flow never runs: none of its triggers match and its no-activity nodes are skipped. Attraccess does not listen to devices on its behalf. When you switch it on again, its device triggers start from the current values: what changed meanwhile starts nothing. Switching a flow off while a run is in progress lets that run finish.
 
 ## Available Nodes
 
@@ -43,17 +43,16 @@ See [Node Types](flows/node-types.md) for the full list.
 
 A trigger in a global flow fires **once per matching event**, for any resource of the right type:
 
-| Trigger                                                                            | Fires for                                                                                                         |
-| ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Usage started, stopped, takeover; both project changes                             | Every machine                                                                                                     |
-| Door locked, unlocked, unlatched                                                   | Every door                                                                                                        |
-| No activity                                                                        | Every machine with an active session, checked once per minute against the node's **Minimum inactivity (minutes)** |
-| Health changed                                                                     | Every resource, on a real status change                                                                           |
-| Maintenance created, finished, maintenance request created                         | Every resource                                                                                                    |
-| MQTT message received                                                              | Matching topic and server, as in resource flows                                                                   |
-| Companion inputs                                                                   | The selected Companion device                                                                                     |
-| Variable changed                                                                   | See below                                                                                                         |
-| Plugin trigger nodes (for example [WAGO](plugins/wago/overview.md) event received) | Whatever the plugin reports                                                                                       |
+| Trigger                                                    | Fires for                                                                                                         |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Usage started, stopped, takeover; both project changes     | Every machine                                                                                                     |
+| Door locked, unlocked, unlatched                           | Every door                                                                                                        |
+| No activity                                                | Every machine with an active session, checked once per minute against the node's **Minimum inactivity (minutes)** |
+| Health changed                                             | Every resource, on a real status change                                                                           |
+| Maintenance created, finished, maintenance request created | Every resource                                                                                                    |
+| Device state changed, device event, device health changed  | The device chosen in the node                                                                                     |
+| Variable changed                                           | See below                                                                                                         |
+| Trigger nodes of plugins                                   | Whatever the plugin reports                                                                                       |
 
 Details worth knowing:
 
@@ -79,7 +78,7 @@ When a resource event starts a global flow, the payload contains the resource th
 
 Use this to find out which resource fired. To react only to some resources, add an **If** node after the trigger and compare the path `resource.id` or `resource.type` with a value.
 
-Triggers that are not resource events have **no triggering resource**, and the payload has no `resource` key at all. This applies to MQTT messages, Companion inputs, global-scope variable changes and plugin triggers.
+Triggers that are not resource events have **no triggering resource**, and the payload has no `resource` key at all. This applies to the three device triggers, global-scope variable changes and plugin triggers. To act on a certain resource when a device reports something, build the flow in that resource.
 
 Nodes that act on a resource -- End active session, Add billing item, Record activity, Record operation started/stopped, Send health heartbeat, Set health state, and `resource`-scope Get variables and Set variables -- fail as a normal node error when the run has no triggering resource, or when the triggering resource has the wrong type (for example End active session for a door). The node's usual failure behavior applies. **End active session** with the target **The triggering session** ends the triggering session.
 
@@ -97,12 +96,12 @@ For usage started, stopped and takeover, for **Project switched (split)** and **
 
 This has the same consequences as a node in one of the machine's own flows:
 
-- A global node with failure behavior **Fail flow**, or an error without a failure output, aborts and rolls back the start, stop, takeover or project change.
-- A slow global flow (Wait, Send HTTP request without a timeout, Wait for MQTT message) delays the start, stop or project change on every machine.
+- A global node with **On failure** set to **Fail flow**, the default of device nodes, or an error without a failure output, aborts and rolls back the start, stop, takeover or project change.
+- A slow global flow (Wait, Wait for device, a device that answers slowly) delays the start, stop or project change on every machine.
 
-Set the failure behavior of external actions in global flows deliberately, for example **Log and continue** for notifications. See [Failure behavior](flows/node-types.md#failure-behavior).
+Choose **On failure** in global flows deliberately, for example **Log and continue** for notifications. See [Failure behavior](flows/node-types.md#failure-behavior).
 
-All other triggers (health, maintenance, MQTT, Companion, variables, plugins, no activity) run as they do in resource flows.
+All other triggers (health, maintenance, devices, variables, plugins, no activity) run as they do in resource flows.
 
 ### Feedback Loops
 
@@ -113,21 +112,23 @@ All other triggers (health, maintenance, MQTT, Companion, variables, plugins, no
 
 The warning on the resource settings page for machines that allow several simultaneous sessions covers all switched-on flows of the resource and all switched-on global flows. It reports flows whose start, stop, takeover or project change triggers reach an effect node without an `activeSessions` check. Every entry names its flow and links to its editor: `/resources/:id/flows/:flowId` for a flow of the resource, `/devices/flows/:flowId` for a global flow.
 
-## Example: Webhook on Every Session Start
+## Example: Notification on Every Session Start
 
-Send an HTTP webhook whenever anybody starts using any machine.
+Call a web service, for example of your chat, whenever anybody starts using any machine.
 
-1. Open **Devices** → **Flows** and click **New flow**.
-2. Enter the name `Notify on starts`, add a description if you like, and confirm. The editor opens.
-3. Add a **Usage started** trigger from the palette.
-4. Add a **Send HTTP request** node, set the URL and use templates such as `{{resource.name}}` and `{{user.username}}` in the body. Set its failure behavior to **Log and continue**, so an unreachable webhook does not block starts.
-5. Connect **Output** of the trigger to **Send HTTP request**.
-6. Optional: put an **If** node in between with path `resource.id` to notify for one machine only.
-7. Click **Save**. The flow is enabled by default and runs at the next start.
+1. Create a [self-defined device](devices/self-defined-devices.md#a-device-with-a-web-interface) with the address of the web service and an action "Send message" that has a text input.
+2. Open **Devices** → **Flows** and click **New flow**.
+3. Enter the name `Notify on starts`, add a description if you like, and confirm. The editor opens.
+4. Add a **Usage started** trigger from the palette.
+5. Add a **Control device** node with this device and its action. Choose **Use a value from the flow** for the text and enter for example `{{user.displayName}} uses {{resource.name}}`. Set **On failure** to **Log and continue**, so an unreachable web service does not block starts.
+6. Connect **Output** of the trigger to **Control device**.
+7. Optional: put an **If** node in between with path `resource.id` to notify for one machine only.
+8. Click **Save**. The flow is enabled by default and runs at the next start.
 
 ## See Also
 
 - [Flows & Automation](flows/overview.md) -- Introduction to flows
 - [Flow Editor](flows/flow-editor.md) -- How to use the visual editor
 - [Node Types](flows/node-types.md) -- All available node types
+- [Device Nodes](flows/device-nodes.md) -- React to devices, read and control them
 - [Payloads, Variables & Templates](flows/payloads-variables-templates.md) -- Work with node data

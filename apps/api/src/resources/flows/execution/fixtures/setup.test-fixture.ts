@@ -3,14 +3,13 @@ import { FlowLogRecorderService } from '../../logs/flow-log-recorder.service';
 import { Logger } from '@nestjs/common';
 import type { TransactionScope, UnitOfWork } from '../../../../database/unit-of-work';
 import { createFakeFlowTriggerStore } from './fake-flow-trigger-store.test-fixture';
-import { MqttClientService } from '../../../../mqtt/mqtt-client.service';
+import { DeviceFlowRig } from '../../../../devices/testing/device-flow-rig.test-fixture';
+import { FakeDeviceProvider } from '../../../../devices/testing/fake-device-provider.test-fixture';
 import { ResourceUsageService } from '../../../usage/sessions/resource-usage.service';
-import { EventEmitter2 } from '@nestjs/event-emitter';
 import { ResourceHealthService } from '../../../health/resource-health.service';
 import { ResourceFlowVariablesService } from '../../variables/resource-flow-variables.service';
 import { CronTimer } from '../../../../metrics/instrumentation/cron/cron.helper';
 import { FlowTimer } from '../../../../metrics/instrumentation/flow/flow.helper';
-import { CompanionGatewayService } from '../../../../companion/companion-gateway.service';
 import type { FlowExecutionTestScope as ResourceFlowsExecutorServiceRunFlowTestScope } from './flow-test-scope.test-fixture';
 const transactionScope: TransactionScope = { isOpen: true, afterCommit: () => undefined };
 
@@ -29,18 +28,15 @@ export function resetTestFixture(scope: ResourceFlowsExecutorServiceRunFlowTestS
 
   scope.flowLogs = new FlowLogRecorderService();
 
-  scope.mqttClientService = {
-    publish: jest.fn(async () => undefined),
-    subscribe: jest.fn(async () => undefined),
-  } as unknown as MqttClientService;
+  scope.devices = new DeviceFlowRig();
+  scope.fakeDevice = new FakeDeviceProvider();
+  scope.devices.offer('fake', scope.fakeDevice);
   scope.resourceUsageService = {
     logger: new Logger(ResourceUsageService.name),
     getActiveSession: jest.fn().mockResolvedValue({ id: 'ru-1' }),
     getActiveSessionsForResource: jest.fn().mockResolvedValue([{ id: 'ru-1' }]),
     stageLifecycleBillingItem: jest.fn().mockResolvedValue(undefined),
   } as unknown as ResourceUsageService;
-
-  scope.eventEmitter = new EventEmitter2();
 
   scope.resourceHealthService = {
     reportHealth: jest.fn(async () => undefined),
@@ -68,10 +64,8 @@ export function resetTestFixture(scope: ResourceFlowsExecutorServiceRunFlowTestS
   scope.service = new ResourceFlowsExecutorService(
     scope.flowStore,
     scope.flowLogs,
-    scope.mqttClientService,
     scope.billingItems,
     scope.unitOfWork as unknown as UnitOfWork,
-    scope.eventEmitter,
     scope.resourceHealthService,
     scope.variablesService,
     { time: (_n, fn) => fn() } as unknown as CronTimer,
@@ -79,11 +73,8 @@ export function resetTestFixture(scope: ResourceFlowsExecutorServiceRunFlowTestS
       timeFlow: <T>(_t: string, fn: () => Promise<T>) => fn(),
       timeNode: <T>(_n: string, fn: () => Promise<T>) => fn(),
     } as unknown as FlowTimer,
-    {
-      sendLockCommand: jest.fn(() => true),
-      sendUnlockCommand: jest.fn(() => true),
-    } as unknown as CompanionGatewayService,
     scope.operatingIntervals as never,
+    scope.devices as never,
   );
   scope.service.attachUsage(scope.resourceUsageService);
   scope.service.attachMetering({ report: jest.fn() } as never);

@@ -1,8 +1,8 @@
 # Globale Flows
 
-<!-- llms-description: Globale Flows laufen unabhängig von einer Ressource und reagieren auf jede Ressource, MQTT, Companion oder Variablen; mit Knoten und Triggern. -->
+<!-- llms-description: Globale Flows laufen unabhängig von einer Ressource und reagieren auf jede Ressource, jedes Gerät oder Variablen; mit Knoten und Triggern. -->
 
-Ein globaler Flow ist ein benannter Flow, der nicht an eine einzelne Ressource gebunden ist. Er reagiert auf Ereignisse **jeder** Ressource sowie auf andere Quellen wie MQTT, Companion, Variablen und Plugins. Verwenden Sie ihn für Regeln, die überall gelten sollen, statt denselben Flow an jeder Ressource neu aufzubauen -- zum Beispiel einen Webhook oder eine MQTT-Benachrichtigung senden, sobald eine beliebige Maschine startet, eine Tür entriegelt wird, eine Ressource nicht mehr gesund ist oder eine Wartungsanfrage eingeht.
+Ein globaler Flow ist ein benannter Flow, der nicht an eine einzelne Ressource gebunden ist. Er reagiert auf Ereignisse **jeder** Ressource sowie auf [Geräte](devices/overview.md), Variablen und Plugins. Verwenden Sie ihn für Regeln, die überall gelten sollen, statt denselben Flow an jeder Ressource neu aufzubauen -- zum Beispiel eine Benachrichtigung senden, sobald eine beliebige Maschine startet, eine Tür entriegelt wird, eine Ressource nicht mehr gesund ist oder eine Wartungsanfrage eingeht.
 
 Globale Flows nutzen denselben [Flow-Editor](flows/flow-editor.md), dieselben [Payloads](flows/payloads-variables-templates.md) und dieselbe Ausführungs-Engine wie [Ressourcen-Flows](flows/overview.md#flows-einer-ressource). Die Liste unter **Geräte** → **Flows** zeigt nur globale Flows; die Flows einer Ressource stehen in deren Einstellungen.
 
@@ -25,7 +25,7 @@ Jeder Flow öffnet sich in einem eigenen Editor unter `/devices/flows/:flowId`. 
 
 Sie können beliebig viele globale Flows anlegen.
 
-Ein ausgeschalteter Flow läuft nie: Keiner seiner Trigger passt und seine Keine-Aktivität-Knoten werden übersprungen. Seine MQTT-Topics werden beim Serverstart nicht abonniert. Abonnements, die bereits bestehen, bleiben beim Ausschalten oder Löschen bis zum nächsten Neustart erhalten; eintreffende Nachrichten starten den Flow aber nicht. Schalten Sie einen Flow aus, während ein Durchlauf läuft, darf dieser Durchlauf noch zu Ende laufen.
+Ein ausgeschalteter Flow läuft nie: Keiner seiner Trigger passt und seine Keine-Aktivität-Knoten werden übersprungen. Attraccess hört für ihn auf keine Geräte. Schalten Sie ihn wieder ein, beginnen seine Geräte-Auslöser bei den aktuellen Werten: Was sich inzwischen geändert hat, startet nichts. Schalten Sie einen Flow aus, während ein Durchlauf läuft, darf dieser Durchlauf noch zu Ende laufen.
 
 ## Verfügbare Knoten
 
@@ -43,17 +43,16 @@ Die vollständige Liste finden Sie unter [Knotentypen](flows/node-types.md).
 
 Ein Trigger in einem globalen Flow löst **einmal pro passendem Ereignis** aus, für jede Ressource des passenden Typs:
 
-| Trigger                                                                    | Löst aus für                                                                                                      |
-| -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Nutzung gestartet, beendet, übernommen; Projektwechsel                     | Jede Maschine                                                                                                     |
-| Tür verriegelt, entriegelt, Falle geöffnet                                 | Jede Tür                                                                                                          |
-| Keine Aktivität                                                            | Jede Maschine mit aktiver Sitzung, einmal pro Minute geprüft mit der **Mindestinaktivität (Minuten)** des Knotens |
-| Gesundheitsstatus geändert                                                 | Jede Ressource, bei einer echten Statusänderung                                                                   |
-| Wartung erstellt, beendet, Wartungsanfrage erstellt                        | Jede Ressource                                                                                                    |
-| MQTT-Nachricht empfangen                                                   | Passendes Topic und passender Server, wie in Ressourcen-Flows                                                     |
-| Companion-Eingaben                                                         | Das gewählte Companion-Gerät                                                                                      |
-| Variable geändert                                                          | Siehe unten                                                                                                       |
-| Plugin-Trigger (z. B. [WAGO](plugins/wago/overview.md)-Ereignis empfangen) | Was das Plugin meldet                                                                                             |
+| Trigger                                                               | Löst aus für                                                                                                      |
+| --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Nutzung gestartet, beendet, übernommen; Projektwechsel                | Jede Maschine                                                                                                     |
+| Tür verriegelt, entriegelt, Falle geöffnet                            | Jede Tür                                                                                                          |
+| Keine Aktivität                                                       | Jede Maschine mit aktiver Sitzung, einmal pro Minute geprüft mit der **Mindestinaktivität (Minuten)** des Knotens |
+| Gesundheitsstatus geändert                                            | Jede Ressource, bei einer echten Statusänderung                                                                   |
+| Wartung erstellt, beendet, Wartungsanfrage erstellt                   | Jede Ressource                                                                                                    |
+| Gerätezustand geändert, Geräteereignis, Geräteerreichbarkeit geändert | Das im Knoten gewählte Gerät                                                                                      |
+| Variable geändert                                                     | Siehe unten                                                                                                       |
+| Trigger-Knoten von Plugins                                            | Was das Plugin meldet                                                                                             |
 
 Wissenswert:
 
@@ -79,7 +78,7 @@ Startet ein Ressourcen-Ereignis einen globalen Flow, enthält die Payload die Re
 
 So erkennen Sie, welche Ressource ausgelöst hat. Um nur auf bestimmte Ressourcen zu reagieren, setzen Sie nach dem Trigger einen **Wenn**-Knoten und vergleichen den Pfad `resource.id` oder `resource.type` mit einem Wert.
 
-Trigger, die keine Ressourcen-Ereignisse sind, haben **keine auslösende Ressource**; die Payload enthält dann gar keinen `resource`-Schlüssel. Das gilt für MQTT-Nachrichten, Companion-Eingaben, Änderungen globaler Variablen und Plugin-Trigger.
+Trigger, die keine Ressourcen-Ereignisse sind, haben **keine auslösende Ressource**; die Payload enthält dann gar keinen `resource`-Schlüssel. Das gilt für die drei Geräte-Auslöser, Änderungen globaler Variablen und Plugin-Trigger. Soll die Meldung eines Geräts auf eine bestimmte Ressource wirken, bauen Sie den Flow in dieser Ressource.
 
 Knoten, die auf eine Ressource wirken -- Aktive Sitzung beenden, Abrechnungs Position hinzufügen, Aktivität aufzeichnen, Betriebsbeginn/Betriebsende aufzeichnen, Gesundheits-Lebenszeichen senden und Gesundheitszustand setzen sowie Variablen lesen und setzen im Bereich `resource` -- schlagen als normaler Knotenfehler fehl, wenn der Durchlauf keine auslösende Ressource hat oder diese den falschen Typ hat (z. B. Aktive Sitzung beenden für eine Tür). Es gilt das übliche Fehlerverhalten des Knotens. **Aktive Sitzung beenden** mit dem Ziel **Die auslösende Sitzung** beendet die auslösende Sitzung.
 
@@ -97,12 +96,12 @@ Bei Nutzung gestartet, beendet und übernommen, bei **Projekt gewechselt (Auftei
 
 Das hat dieselben Folgen wie ein Knoten in einem eigenen Flow der Maschine:
 
-- Ein globaler Knoten mit Fehlerverhalten **Flow abbrechen** oder ein Fehler ohne Fehlerausgang bricht den Start, das Ende, die Übernahme oder den Projektwechsel ab und macht den Vorgang rückgängig.
-- Ein langsamer globaler Flow (Warten, HTTP-Anfrage senden ohne Timeout, Auf MQTT-Nachricht warten) verzögert Start, Ende oder Projektwechsel an jeder Maschine.
+- Ein globaler Knoten, bei dem **Bei Fehler** auf **Flow abbrechen** steht (Standard der Geräteknoten), oder ein Fehler ohne Fehlerausgang bricht den Start, das Ende, die Übernahme oder den Projektwechsel ab und macht den Vorgang rückgängig.
+- Ein langsamer globaler Flow (Warten, Auf Gerät warten, ein Gerät, das langsam antwortet) verzögert Start, Ende oder Projektwechsel an jeder Maschine.
 
-Wählen Sie das Fehlerverhalten externer Aktionen in globalen Flows bewusst, z. B. **Protokollieren und fortsetzen** für Benachrichtigungen. Siehe [Fehlerverhalten](flows/node-types.md#fehlerverhalten).
+Wählen Sie **Bei Fehler** in globalen Flows bewusst, z. B. **Protokollieren und weiter** für Benachrichtigungen. Siehe [Fehlerverhalten](flows/node-types.md#fehlerverhalten).
 
-Alle anderen Trigger (Gesundheit, Wartung, MQTT, Companion, Variablen, Plugins, Keine Aktivität) laufen wie in Ressourcen-Flows.
+Alle anderen Trigger (Gesundheit, Wartung, Geräte, Variablen, Plugins, Keine Aktivität) laufen wie in Ressourcen-Flows.
 
 ### Rückkopplungsschleifen
 
@@ -113,21 +112,23 @@ Alle anderen Trigger (Gesundheit, Wartung, MQTT, Companion, Variablen, Plugins, 
 
 Die Warnung auf der Ressourceneinstellungs-Seite für Maschinen mit mehreren gleichzeitigen Sitzungen prüft alle eingeschalteten Flows der Ressource und alle eingeschalteten globalen Flows. Sie meldet Flows, deren Start-, Ende-, Übernahme- oder Projektwechsel-Trigger einen Wirkungsknoten ohne `activeSessions`-Prüfung erreichen. Jeder Eintrag nennt seinen Flow und verlinkt auf dessen Editor: `/resources/:id/flows/:flowId` für einen Flow der Ressource, `/devices/flows/:flowId` für einen globalen Flow.
 
-## Beispiel: Webhook bei jedem Sitzungsstart
+## Beispiel: Benachrichtigung bei jedem Sitzungsstart
 
-Einen HTTP-Webhook senden, sobald jemand eine beliebige Maschine nutzt.
+Einen Webdienst aufrufen, etwa den Ihres Chats, sobald jemand eine beliebige Maschine nutzt.
 
-1. Öffnen Sie **Geräte** → **Flows** und klicken Sie auf **Neuer Flow**.
-2. Geben Sie den Namen `Notify on starts` ein, ergänzen Sie optional eine Beschreibung und bestätigen Sie. Der Editor öffnet sich.
-3. Fügen Sie aus der Palette den Trigger **Nutzung gestartet** hinzu.
-4. Fügen Sie einen **HTTP-Anfrage senden**-Knoten hinzu, setzen Sie die URL und verwenden Sie im Body Vorlagen wie `{{resource.name}}` und `{{user.username}}`. Stellen Sie sein Fehlerverhalten auf **Protokollieren und fortsetzen**, damit ein nicht erreichbarer Webhook keine Starts blockiert.
-5. Verbinden Sie **Ausgabe** des Triggers mit **HTTP-Anfrage senden**.
-6. Optional: Setzen Sie einen **Wenn**-Knoten mit dem Pfad `resource.id` dazwischen, um nur für eine Maschine zu benachrichtigen.
-7. Klicken Sie auf **Speichern**. Der Flow ist standardmäßig aktiv und läuft beim nächsten Start.
+1. Legen Sie ein [eigenes Gerät](devices/self-defined-devices.md#ein-gerät-mit-web-schnittstelle) mit der Adresse des Webdienstes und einer Aktion „Nachricht senden“ mit Texteingabe an.
+2. Öffnen Sie **Geräte** → **Flows** und klicken Sie auf **Neuer Flow**.
+3. Geben Sie den Namen `Notify on starts` ein, ergänzen Sie optional eine Beschreibung und bestätigen Sie. Der Editor öffnet sich.
+4. Fügen Sie aus der Palette den Trigger **Nutzung gestartet** hinzu.
+5. Fügen Sie einen Knoten **Gerät steuern** mit diesem Gerät und seiner Aktion hinzu. Wählen Sie für den Text **Wert aus dem Flow nutzen** und geben Sie zum Beispiel `{{user.displayName}} nutzt {{resource.name}}` ein. Stellen Sie **Bei Fehler** auf **Protokollieren und weiter**, damit ein nicht erreichbarer Webdienst keine Starts blockiert.
+6. Verbinden Sie **Ausgabe** des Triggers mit **Gerät steuern**.
+7. Optional: Setzen Sie einen **Wenn**-Knoten mit dem Pfad `resource.id` dazwischen, um nur für eine Maschine zu benachrichtigen.
+8. Klicken Sie auf **Speichern**. Der Flow ist standardmäßig aktiv und läuft beim nächsten Start.
 
 ## Siehe auch
 
 - [Flows & Automatisierung](flows/overview.md) -- Einführung in Flows
 - [Flow-Editor](flows/flow-editor.md) -- Den visuellen Editor verwenden
 - [Knotentypen](flows/node-types.md) -- Alle verfügbaren Knotentypen
+- [Geräteknoten](flows/device-nodes.md) -- Auf Geräte reagieren, sie lesen und steuern
 - [Payloads, Variablen & Vorlagen](flows/payloads-variables-templates.md) -- Knotendaten verwenden

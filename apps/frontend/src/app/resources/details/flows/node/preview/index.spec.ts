@@ -21,14 +21,11 @@ describe('flow node previews', () => {
     const data = {
       label: 'Start',
       minInactivityMinutes: '5',
-      topic: 'machine/state',
       duration: 3,
       unit: 'minutes',
       path: 'payload.ready',
       comparisonOperator: '==',
       comparisonValue: 'true',
-      method: 'GET',
-      url: 'https://example.test',
       entries: [{ key: 'result', value: 'ok' }],
       name: 'Material',
       notes: 'Finished',
@@ -110,7 +107,7 @@ describe('flow node previews', () => {
   });
 
   it('does not assign core preview content to plugin or prototype names', () => {
-    for (const type of ['plugin.wago.output', '__proto__', 'toString'])
+    for (const type of ['plugin.example.output', '__proto__', 'toString'])
       expect(getNodePreviewRows(type, keyTranslation, null)).toEqual([]);
   });
 
@@ -130,6 +127,13 @@ describe('flow node previews', () => {
         { preview },
       ),
     ).toEqual(preview);
+  });
+
+  it('shows the resolved rows of a core device node like those of a plugin', () => {
+    const preview = [{ label: 'Device', value: 'Lamp', translations: { de: { label: 'Gerät', value: 'Lampe' } } }];
+    expect(getNodePreviewRows(Type.OUTPUT_DEVICE_CONTROL, keyTranslation, null, { preview }, 'de')).toEqual([
+      { label: 'Gerät', value: 'Lampe' },
+    ]);
   });
 
   it('ignores malformed plugin rows and limits a preview to four plain-text fields', () => {

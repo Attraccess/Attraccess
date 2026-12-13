@@ -1,6 +1,7 @@
 #include "display/i18n.hpp"
 #include "statusScreen.hpp"
 #include "../../fonts/attractap_fonts.hpp"
+#include "../../shared/amountFont.hpp"
 #include "../../shared/screenChrome.hpp"
 #include "../../shared/resultLayout.hpp"
 #include "../../shared/statusGlyph.hpp"
@@ -8,20 +9,6 @@
 
 namespace
 {
-    // The total in the largest size that fits on one line: 48, 36, then 28 px with dots.
-    const lv_font_t *amountFont(const std::string &amount)
-    {
-        static lv_font_t large;
-        if (!large.get_glyph_dsc)
-        {
-            large = lv_font_montserrat_48;
-            large.fallback = &attractap_font_montserrat_latin1_36;
-        }
-        for (const lv_font_t *font : {static_cast<const lv_font_t *>(&large), &attractap_font_montserrat_latin1_36})
-            if (lv_text_get_width(amount.c_str(), amount.size(), font, 0) <= ScreenChrome::ContentWidth) return font;
-        return &attractap_font_montserrat_latin1_28;
-    }
-
     // The server formats totals as "<amount> <currency>". The badge shows the euro sign for
     // euros and the code itself for any other currency, never a sign that does not match.
     std::string currencyOf(const std::string &amount)
@@ -214,7 +201,7 @@ void StatusScreen::build()
         const std::string currency = currencyOf(amount);
         StatusGlyph::create(column, StatusGlyph::Kind::Currency, DisplayTheme::primary(), currency.c_str());
         createText(column, config.title, bodyFont, DisplayTheme::muted(), 1);
-        createText(column, config.detail, amountFont(amount), DisplayTheme::text(), 1);
+        createText(column, config.detail, amountFont(amount, ScreenChrome::ContentWidth), DisplayTheme::text(), 1);
         createText(column, config.message, bodyFont, DisplayTheme::muted(), 1);
         break;
     }
@@ -255,13 +242,13 @@ void StatusScreen::build()
             parent = ResultLayout::createButtonRow(column);
             ResultLayout::createButton(parent, config.secondaryLabel, DisplayTheme::primary(), true, [](lv_event_t *e)
                                        { auto *self = static_cast<StatusScreen *>(lv_event_get_user_data(e));
-                                         self->press(self->config.onSecondary); }, this);
+                                         self->press(self->config.onSecondary); }, this, config.buttonWidth);
         }
         ResultLayout::createButton(parent, config.buttonLabel, DisplayTheme::primary(), false, [](lv_event_t *e)
                                    { auto *self = static_cast<StatusScreen *>(lv_event_get_user_data(e));
-                                     self->press(self->config.onButton); }, this);
+                                     self->press(self->config.onButton); }, this, config.buttonWidth);
     }
-    if (config.autoReturnMs)
+    if (config.autoReturnMs && config.countdown)
     {
         bar = ResultLayout::createCountdown(column);
     }
@@ -271,25 +258,27 @@ void StatusScreen::build()
 
 void StatusScreen::dismiss()
 {
+    finish(config.onDismiss);
+}
+
+void StatusScreen::finish(const std::function<void()> &callback)
+{
     if (dismissed)
     {
         return;
     }
     dismissed = true;
-    if (config.onDismiss)
+    // A copy: the callback may configure this screen anew.
+    const std::function<void()> run = callback;
+    if (run)
     {
-        config.onDismiss();
+        run();
     }
 }
 
 void StatusScreen::press(const std::function<void()> &action)
 {
-    if (dismissed) return;
-    if (!action) return dismiss();
-    dismissed = true;
-    // A copy: the action may configure this screen again.
-    const auto run = action;
-    run();
+    finish(action ? action : config.onDismiss);
 }
 
 lv_obj_t *StatusScreen::getScreen()
@@ -319,7 +308,7 @@ void StatusScreen::loop()
     const uint32_t elapsed = millis() - shownAt;
     if (elapsed >= config.autoReturnMs)
     {
-        dismiss();
+        finish(config.onTimeout ? config.onTimeout : config.onDismiss);
         return;
     }
     // The countdown bar moves in coarse steps; no animation on the software renderer.

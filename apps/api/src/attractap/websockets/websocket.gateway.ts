@@ -205,6 +205,7 @@ export class AttractapGateway implements OnGatewayConnection, OnGatewayDisconnec
   ) {
     this.cardConversations.abort(socket, reason);
     this.cardHandler.clearVerifiedUser(socket);
+    this.billingHandler.endReaderSession(socket);
     if (reason === 'READER_SESSION_ENDED') this.uiHandler.endCardSession(socket);
     // A closed connection (READER_UNREACHABLE) ends only the photo links it issued: a newer connection of the same
     // reader, maybe on another instance, keeps its own.

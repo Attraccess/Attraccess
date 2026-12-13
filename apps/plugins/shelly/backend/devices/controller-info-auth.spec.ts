@@ -37,6 +37,7 @@ describe('ShellyController ATT-498 device info and auth', () => {
       {} as never,
       credentials as never,
       {} as never,
+      {} as never,
     );
   });
 
@@ -56,6 +57,20 @@ describe('ShellyController ATT-498 device info and auth', () => {
       fetchedAt: 'now',
     });
     expect(deviceApi.getDeviceInfo).toHaveBeenCalledWith({ ipAddress: '192.168.1.20', generation: 2 });
+  });
+
+  it('writes to the record that is left when finding out the generation merged two', async () => {
+    const before = { id: 2, ipAddress: '192.168.1.21', generation: null };
+    const kept = { id: 1, ipAddress: '192.168.1.21', generation: 2, authState: 'required' };
+    registry.findById.mockImplementation(async (id) => (id === 2 ? before : kept));
+    probe.probe.mockResolvedValue({ generation: 2, model: null, authState: 'required', hardwareId: 'A8032ABE5434' });
+    registry.updateProbe.mockResolvedValue(1);
+    deviceApi.getDeviceInfo.mockResolvedValue({ generation: 2, authChallenged: false });
+
+    await expect(controller.setAuth(2, { password: 'secret' })).resolves.toBe(kept);
+    expect(credentials.store).toHaveBeenCalledWith(1, expect.anything());
+    await controller.info(2);
+    expect(registry.updateAuthState).toHaveBeenCalledWith(1, 'none');
   });
 
   it('sets the admin password with the stored one and stores the new one', async () => {

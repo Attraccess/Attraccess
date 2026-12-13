@@ -1,5 +1,6 @@
 # MQTT & IoT
-<!-- llms-description: Introduces MQTT and IoT: why use MQTT with Attraccess, how it works and how it integrates with flows. -->
+
+<!-- llms-description: Introduces MQTT and IoT: why use MQTT with Attraccess, how it works, and how topics become devices that flows use. -->
 
 MQTT is a lightweight messaging protocol widely used in IoT (Internet of Things) applications. Attraccess can connect to MQTT brokers to exchange commands and status messages with machine controllers, sensors and other devices in production facilities and labs.
 
@@ -13,48 +14,42 @@ MQTT (Message Queuing Telemetry Transport) is a protocol designed for sending an
 
 ## Why Use MQTT with Attraccess?
 
-MQTT allows Attraccess to interact with equipment at your site:
-
-| Use Case | Description |
-|----------|-------------|
-| **Machine Control** | Turn machines on/off when a user starts or ends a usage session |
+| Use Case              | Description                                                      |
+| --------------------- | ---------------------------------------------------------------- |
+| **Machine Control**   | Turn machines on/off when a user starts or ends a usage session  |
 | **Sensor Monitoring** | Receive data from sensors (temperature, power consumption, etc.) |
-| **Safety Systems** | Monitor emergency stop buttons or door sensors |
-| **Automation** | Trigger actions based on machine states or user activity |
+| **Billing**           | Bill the energy a smart plug counts                              |
+| **Automation**        | Trigger actions based on machine states or user activity         |
 
-<!-- TODO: Screenshot of MQTT integration in Attraccess -->
+> [!WARNING]
+> MQTT and flows are not a safety function. Emergency stops, door interlocks and other protection for people belong in the machine itself.
 
 ## How It Works in Attraccess
 
-1. You connect Attraccess to an MQTT broker (see [Server Setup](devices/mqtt/server-setup.md))
-2. You create [Flows](flows/overview.md) that use MQTT nodes to send or receive messages
-3. When a flow triggers, Attraccess publishes or subscribes to MQTT topics
-4. Your machines and devices respond to (or send) these messages
+1. You connect Attraccess to an MQTT broker (see [Server Setup](devices/mqtt/server-setup.md)).
+2. You create a [self-defined device](devices/self-defined-devices.md) and tell Attraccess which topics it uses: **states** (the last message is the current value), **events** (each message counts) and **actions** (Attraccess publishes a message). For many devices Attraccess [finds this out by itself](devices/self-defined-devices.md#find-devices).
+3. [Flows](flows/overview.md) use the device with the six [device nodes](flows/device-nodes.md): start when a value changes, read a value, wait, or run an action.
+
+Topics and payloads are written down once, in the device. Flows only choose the device and, for example, "Turn on".
 
 > [!NOTE]
 > Attraccess does not include a built-in MQTT broker. You need to run a separate broker such as Mosquitto, RabbitMQ, or HiveMQ.
-
-## Integration with Flows
-
-MQTT is deeply integrated with the [Flow system](flows/overview.md). You can use MQTT nodes in flows to:
-
-- **Send messages** when a resource usage starts or stops
-- **Receive messages** from devices and use them as flow triggers
-- **Combine** MQTT with other flow nodes (conditions, delays, HTTP requests)
-
-> [!TIP]
-> For a pilot, connect a machine controller or relay to your MQTT broker and create a flow that enables the machine during an authorized usage session.
 
 ## Getting Started
 
 1. Set up an MQTT broker (or use an existing one)
 2. [Connect Attraccess to the broker](devices/mqtt/server-setup.md)
-3. Create flows that use MQTT nodes
-4. Connect your machines and sensors to the same broker
+3. Connect your machines and sensors to the same broker
+4. Create the devices under **Devices** → **All devices** and test them there
+5. Use them in flows, see the [examples](devices/mqtt/examples.md)
+
+> [!TIP]
+> For a pilot, connect a machine controller or relay to your MQTT broker and create a flow that enables the machine during an authorized usage session.
 
 ## See Also
 
 - [Server Setup](devices/mqtt/server-setup.md) -- Connect Attraccess to an MQTT broker
 - [Examples](devices/mqtt/examples.md) -- Practical MQTT integration examples
+- [Self-Defined Devices](devices/self-defined-devices.md) -- All settings of an MQTT device
 - [Flows & Automation](flows/overview.md) -- Create automation workflows
-- [Node Types](flows/node-types.md) -- All available flow nodes including MQTT
+- [Device Nodes](flows/device-nodes.md) -- Use devices in flows

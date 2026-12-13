@@ -116,6 +116,7 @@ export class AttractapFirmwareHandler {
     socket.state.maintenance = data.payload?.capabilities?.maintenance === true;
     socket.state.documentation = data.payload?.capabilities?.documentation === true;
     socket.state.introductions = data.payload?.capabilities?.introductions === true;
+    socket.state.billing = data.payload?.capabilities?.billing === true;
     // Firmware before 2.10.0 does not report nfc; only the BLE Bridge reports false.
     socket.state.nfc = data.payload?.capabilities?.nfc !== false;
     // Image form fields (ATT-879): only firmware that announces it can render the QR code of the phone handoff.

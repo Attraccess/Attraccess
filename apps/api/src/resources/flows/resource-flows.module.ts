@@ -7,6 +7,10 @@ import { GlobalFlowVariablesController } from './variables/global-flow-variables
 import { ResourceFlowScopedVariablesController } from './variables/resource-flow-scoped-variables.controller';
 import { NamedFlowsService } from './named-flows.service';
 import { ResourceNamedFlowsController } from './resource-named-flows.controller';
+import { FlowDocumentValidatorService } from './repair/flow-document-validator.service';
+import { FlowRepairService } from './repair/flow-repair.service';
+import { GlobalFlowRepairController } from './repair/global-flow-repair.controller';
+import { ResourceFlowRepairController } from './repair/resource-flow-repair.controller';
 import { FlowEventTriggersService } from './execution/flow-event-triggers.service';
 import { ResourceFlowsService } from './resource-flows.service';
 import { ResourceFlowsExecutorService } from './execution/resource-flows-executor.service';
@@ -16,9 +20,9 @@ import { ResourceFlowVariablesService } from './variables/resource-flow-variable
 import { ResourceFlowVariableTriggerService } from './variables/resource-flow-variable-trigger.service';
 import { FlowPersistenceModule } from '../../database/adapters/flows/flow-persistence.module';
 import { MaintenancePersistenceModule } from '../../database/adapters/resources/maintenance-persistence.module';
-import { MqttModule } from '../../mqtt/mqtt.module';
 import { ResourceHealthModule } from '../health/resource-health.module';
-import { CompanionModule } from '../../companion/companion.module';
+import { DevicesModule } from '../../devices/devices.module';
+import { DEVICE_FLOW_STARTER, DeviceTriggerService } from '../../devices/flow/device-trigger.service';
 import { ResourceOperatingIntervalModule } from '../operating-intervals/resource-operating-interval.module';
 import { ResourceListVisibilityModule } from '../visibility/resource-list-visibility.module';
 
@@ -27,15 +31,16 @@ import { ResourceListVisibilityModule } from '../visibility/resource-list-visibi
     ResourceListVisibilityModule,
     FlowPersistenceModule,
     MaintenancePersistenceModule,
-    MqttModule,
     ResourceHealthModule,
-    CompanionModule,
+    DevicesModule,
     ResourceOperatingIntervalModule,
   ],
   // The log controllers come first: their `logs` routes must be matched before the `:flowId` routes.
   controllers: [
     ResourceFlowLogsController,
     GlobalFlowLogsController,
+    ResourceFlowRepairController,
+    GlobalFlowRepairController,
     ResourceFlowsController,
     ResourceNamedFlowsController,
     GlobalFlowsController,
@@ -47,10 +52,14 @@ import { ResourceListVisibilityModule } from '../visibility/resource-list-visibi
     FlowLogRecorderService,
     ResourceFlowsService,
     NamedFlowsService,
+    FlowDocumentValidatorService,
+    FlowRepairService,
     FlowEventTriggersService,
     ResourceFlowsExecutorService,
     ResourceFlowVariablesService,
     ResourceFlowVariableTriggerService,
+    { provide: DEVICE_FLOW_STARTER, useExisting: ResourceFlowsExecutorService },
+    DeviceTriggerService,
   ],
   exports: [ResourceFlowsService, ResourceFlowsExecutorService, ResourceFlowVariablesService, FlowLogRecorderService],
 })

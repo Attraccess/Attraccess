@@ -2,7 +2,7 @@
 // the nearest step (or the maximum) before it is sent, since the device refuses it otherwise; a level on a step goes
 // out unchanged. Without a level it opens fully, and a valve without the level feature gets no level at all. A valve
 // still transitioning when the window ends has not answered no.
-import { MatterFlowControlService } from '../flow/control.service';
+import { act } from '../testing/devices.test-utils';
 import { ADMIN, createMatterHarness, endpoint, node, type MatterHarness } from '../testing/matter-harness.test-utils';
 import type { ExecuteCommand } from './command.service';
 
@@ -113,16 +113,7 @@ describe('Matter valve commands', () => {
       observedAt: new Date().toISOString(),
       values: [{ clusterId: VALVE, attributeId: CURRENT_STATE, value: 2 }],
     });
-    const flow = new MatterFlowControlService(h.reads, h.state, h.commands);
-    const result = await flow.execute(
-      { id: 'node-1', data: { nodeId: '5', endpointIds: [1], command: 'valve.close' } },
-      {},
-      { flowRunId: 'run-1' },
-    );
-    expect(result.outputHandle).toBe('uncertain');
-    expect((result.payload as { matter: { endpoints: unknown[] } }).matter.endpoints).toEqual([
-      expect.objectContaining({ result: 'unconfirmed' }),
-    ]);
+    expect(await act(h, '5', '1', 'valve.close')).toEqual({ outcome: 'unconfirmed', reason: 'unconfirmed' });
   });
 
   it('answers a replayed flow run whose level was moved to a step with the same outcome, sending nothing again', async () => {
@@ -134,11 +125,10 @@ describe('Matter valve commands', () => {
       observedAt: new Date().toISOString(),
       values: [{ clusterId: VALVE, attributeId: CURRENT_STATE, value: 1 }],
     });
-    const flow = new MatterFlowControlService(h.reads, h.state, h.commands);
-    const data = { nodeId: '5', endpointIds: [1], command: 'valve.open', arg_targetLevel: 55 };
-    const first = await flow.execute({ id: 'node-1', data }, {}, { flowRunId: 'aB3-x_Y-9zQ' });
-    const again = await flow.execute({ id: 'node-1', data }, {}, { flowRunId: 'aB3-x_Y-9zQ' });
-    expect(first.outputHandle).toBe('confirmed');
+    const request = { executionId: uuid(7), arguments: { targetLevel: 55 } };
+    const first = await act(h, '5', '1', 'valve.open', request);
+    const again = await act(h, '5', '1', 'valve.open', request);
+    expect(first).toEqual({ outcome: 'confirmed' });
     expect(again).toEqual(first);
     expect(sentLevels()).toEqual([60]);
   });

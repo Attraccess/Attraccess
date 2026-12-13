@@ -31,7 +31,7 @@ Diese systemverwalteten Rollen sind vorinstalliert und können nicht gelöscht w
 | --------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------- |
 | resources | `resources.read`               | Ressourcen anzeigen                                                                                             |
 | resources | `resources.create`             | Ressourcen anlegen                                                                                              |
-| resources | `resources.update`             | Ressourcen ändern                                                                                               |
+| resources | `resources.update`             | Ressourcen ändern, Flows bearbeiten, alle [Geräte](devices/overview.md#wer-was-darf) anlegen und verwenden      |
 | resources | `resources.delete`             | Ressourcen löschen                                                                                              |
 | resources | `resources.access.manage`      | Zugriff auf Ressourcen verwalten (Einweisungen)                                                                 |
 | resources | `resources.maintenance.manage` | Wartungen und Wartungsanfragen verwalten                                                                        |

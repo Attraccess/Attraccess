@@ -88,8 +88,13 @@
   "high": "HIGH (on)",
   "low": "LOW (off)",
   "noAppliedOutputs": "No outputs are configured in the applied configuration.",
-  "flowImpactHint": "These changes affect {{count}} configured channels. Applying requires confirming the impact on existing flows.",
-  "flowReferences": "{{count}} flow references",
+  "flowImpactHint": {
+    "one": "These changes affect {{count}} configured channel. Applying requires confirming the impact on existing flows.",
+    "many": "These changes affect {{count}} configured channels. Applying requires confirming the impact on existing flows."
+  },
+  "noFlowUses": "no flow uses it",
+  "usedByFlows": "used by {{flows}}",
+  "globalFlow": "{{flow}} (global)",
   "leaveTitle": "Leave with unapplied changes?",
   "leaveHint": "Your edits will be kept when you return to this controller.",
   "leave": "Leave page",

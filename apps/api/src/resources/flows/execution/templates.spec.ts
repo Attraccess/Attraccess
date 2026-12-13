@@ -1,160 +1,14 @@
-import { FlowNodeRecord, ResourceFlowNodeType } from '@attraccess/application-models';
-
-import { EventEmitter2 } from '@nestjs/event-emitter';
-
-import { MqttClientService } from '../../../mqtt/mqtt-client.service';
-
+import { ResourceFlowNodeType } from '@attraccess/application-models';
 import { inheritTestScope } from '../../../test-utils/inherit-test-scope';
-
-import { ResourceHealthService } from '../../health/resource-health.service';
-
-import { ResourceUsageService } from '../../usage/sessions/resource-usage.service';
-
-import { FlowLogRecorderService } from '../logs/flow-log-recorder.service';
-
-import { ResourceFlowVariablesService } from '../variables/resource-flow-variables.service';
-
-import { ResourceFlowsExecutorService } from './resource-flows-executor.service';
-
 import { resetTestFixture } from './fixtures/setup.test-fixture';
-
 import { createNode } from './fixtures/node.test-fixture';
-
 import type { FlowExecutionTestScope } from './fixtures/flow-test-scope.test-fixture';
 
-import type { FakeFlowTriggerStore } from './fixtures/fake-flow-trigger-store.test-fixture';
-
-import { Edge } from './fixtures/edge.test-fixture';
-
-jest.mock('axios');
+/** An action with a text argument, so what a template became can be read back. */
+const DIM = { provider: 'fake', deviceId: 'plug', parts: ['main'], action: 'dim', arg_level: '1' };
 
 describe('ResourceFlowsExecutorService.runFlow', () => {
-  let errorShapeIndex = 0;
-
-  let service: ResourceFlowsExecutorService;
-
-  // Repositories and dependencies
-  let flowLogs: FlowLogRecorderService;
-
-  let mqttClientService: MqttClientService;
-
-  let resourceUsageService: ResourceUsageService;
-
-  let eventEmitter: EventEmitter2;
-
-  let resourceHealthService: ResourceHealthService;
-
-  let variablesService: ResourceFlowVariablesService;
-
-  let operatingIntervals: { transition: jest.Mock };
-
-  // Dynamic stores per test
-  let nodesById: Record<string, FlowNodeRecord>;
-
-  let initialNodes: FlowNodeRecord[];
-
-  let flowStore: FakeFlowTriggerStore;
-  let billingItems: FlowExecutionTestScope['billingItems'];
-  let unitOfWork: FlowExecutionTestScope['unitOfWork'];
-
-  const scope = {
-    get flowStore() {
-      return flowStore;
-    },
-    set flowStore(value: typeof flowStore) {
-      flowStore = value;
-    },
-    get billingItems() {
-      return billingItems;
-    },
-    set billingItems(value: typeof billingItems) {
-      billingItems = value;
-    },
-    get unitOfWork() {
-      return unitOfWork;
-    },
-    set unitOfWork(value: typeof unitOfWork) {
-      unitOfWork = value;
-    },
-    get initialNodes() {
-      return initialNodes;
-    },
-    set initialNodes(value: typeof initialNodes) {
-      initialNodes = value;
-    },
-    get createNode() {
-      return createNode;
-    },
-    get mqttClientService() {
-      return mqttClientService;
-    },
-    set mqttClientService(value: typeof mqttClientService) {
-      mqttClientService = value;
-    },
-    get service() {
-      return service;
-    },
-    set service(value: typeof service) {
-      service = value;
-    },
-    get resourceUsageService() {
-      return resourceUsageService;
-    },
-    set resourceUsageService(value: typeof resourceUsageService) {
-      resourceUsageService = value;
-    },
-    get nodesById() {
-      return nodesById;
-    },
-    set nodesById(value: typeof nodesById) {
-      nodesById = value;
-    },
-    get errorShapeIndex() {
-      return errorShapeIndex;
-    },
-    set errorShapeIndex(value: typeof errorShapeIndex) {
-      errorShapeIndex = value;
-    },
-    get edgesBySourceAndHandle() {
-      return edgesBySourceAndHandle;
-    },
-    set edgesBySourceAndHandle(value: typeof edgesBySourceAndHandle) {
-      edgesBySourceAndHandle = value;
-    },
-    get flowLogs() {
-      return flowLogs;
-    },
-    set flowLogs(value: typeof flowLogs) {
-      flowLogs = value;
-    },
-    get operatingIntervals() {
-      return operatingIntervals;
-    },
-    set operatingIntervals(value: typeof operatingIntervals) {
-      operatingIntervals = value;
-    },
-    get eventEmitter() {
-      return eventEmitter;
-    },
-    set eventEmitter(value: typeof eventEmitter) {
-      eventEmitter = value;
-    },
-    get resourceHealthService() {
-      return resourceHealthService;
-    },
-    set resourceHealthService(value: typeof resourceHealthService) {
-      resourceHealthService = value;
-    },
-    get variablesService() {
-      return variablesService;
-    },
-    set variablesService(value: typeof variablesService) {
-      variablesService = value;
-    },
-  };
-
-  let edgesBySourceAndHandle: Record<string, Edge[]>;
-  // key: `${source}|${handle ?? ''}`
+  const scope = { createNode, errorShapeIndex: 0 } as FlowExecutionTestScope;
 
   beforeEach(() => {
     resetTestFixture(scope);
@@ -196,17 +50,14 @@ describe('ResourceFlowsExecutorService.runFlow', () => {
         set service(value: typeof scope.service) {
           scope.service = value;
         },
-        get mqttClientService() {
-          return scope.mqttClientService;
-        },
-        set mqttClientService(value: typeof scope.mqttClientService) {
-          scope.mqttClientService = value;
+        get fakeDevice() {
+          return scope.fakeDevice;
         },
       },
       scope,
     );
 
-    it('converts units in Set Payload using stored variables and publishes the converted fields', async () => {
+    it('converts units in Set Payload using stored variables and passes the converted fields to a device', async () => {
       (arithmeticTemplatesScope.variablesService.getAll as jest.Mock).mockResolvedValue({
         resource: { scale: 1000 },
         global: {},
@@ -222,31 +73,30 @@ describe('ResourceFlowsExecutorService.runFlow', () => {
           ],
         },
       });
-      const mqttNode = arithmeticTemplatesScope.createNode({
-        id: 'arithmetic-mqtt',
-        type: ResourceFlowNodeType.OUTPUT_MQTT_SEND_MESSAGE,
-        data: { serverId: 42, topic: 'devices/converted', payload: '{{json converted}}' },
+      const controlNode = arithmeticTemplatesScope.createNode({
+        id: 'arithmetic-control',
+        type: ResourceFlowNodeType.OUTPUT_DEVICE_CONTROL,
+        data: { ...DIM, arg_note: '{{json converted}}' },
       });
       arithmeticTemplatesScope.initialNodes = [inputNode];
       arithmeticTemplatesScope.nodesById = {
         [inputNode.id]: inputNode,
         [setNode.id]: setNode,
-        [mqttNode.id]: mqttNode,
+        [controlNode.id]: controlNode,
       };
       arithmeticTemplatesScope.edgesBySourceAndHandle[`${inputNode.id}|`] = [
         { source: inputNode.id, target: setNode.id },
       ];
-      arithmeticTemplatesScope.edgesBySourceAndHandle[`${setNode.id}|`] = [{ source: setNode.id, target: mqttNode.id }];
+      arithmeticTemplatesScope.edgesBySourceAndHandle[`${setNode.id}|`] = [
+        { source: setNode.id, target: controlNode.id },
+      ];
 
       await arithmeticTemplatesScope.service.runFlow(1, ResourceFlowNodeType.INPUT_BUTTON, {
         payload: { energy_wh: '1500', celsius: 20 },
       });
 
-      expect(arithmeticTemplatesScope.mqttClientService.publish).toHaveBeenCalledWith(
-        42,
-        'devices/converted',
+      expect(arithmeticTemplatesScope.fakeDevice.executed[0].arguments.note).toBe(
         '{"energy_kwh":"1.5","fahrenheit":"68"}',
-        { qos: undefined, retain: undefined },
       );
     });
 
@@ -285,28 +135,30 @@ describe('ResourceFlowsExecutorService.runFlow', () => {
         type: ResourceFlowNodeType.PROCESSING_SET_PAYLOAD,
         data: { entries: [{ key: 'converted', value: '{{divide payload.value payload.divisor}}' }] },
       });
-      const mqttNode = arithmeticTemplatesScope.createNode({
-        id: 'arithmetic-mqtt',
-        type: ResourceFlowNodeType.OUTPUT_MQTT_SEND_MESSAGE,
-        data: { serverId: 42, topic: 'devices/converted', payload: '{{converted}}' },
+      const controlNode = arithmeticTemplatesScope.createNode({
+        id: 'arithmetic-control',
+        type: ResourceFlowNodeType.OUTPUT_DEVICE_CONTROL,
+        data: { ...DIM, arg_note: '{{converted}}' },
       });
       arithmeticTemplatesScope.initialNodes = [inputNode];
       arithmeticTemplatesScope.nodesById = {
         [inputNode.id]: inputNode,
         [setNode.id]: setNode,
-        [mqttNode.id]: mqttNode,
+        [controlNode.id]: controlNode,
       };
       arithmeticTemplatesScope.edgesBySourceAndHandle[`${inputNode.id}|`] = [
         { source: inputNode.id, target: setNode.id },
       ];
-      arithmeticTemplatesScope.edgesBySourceAndHandle[`${setNode.id}|`] = [{ source: setNode.id, target: mqttNode.id }];
+      arithmeticTemplatesScope.edgesBySourceAndHandle[`${setNode.id}|`] = [
+        { source: setNode.id, target: controlNode.id },
+      ];
 
       await expect(
         arithmeticTemplatesScope.service.runFlow(1, ResourceFlowNodeType.INPUT_BUTTON, {
           payload: { value: 1500, divisor },
         }),
       ).rejects.toThrow('Template helper "divide"');
-      expect(arithmeticTemplatesScope.mqttClientService.publish).not.toHaveBeenCalled();
+      expect(arithmeticTemplatesScope.fakeDevice.executed).toEqual([]);
     });
   });
 
@@ -346,11 +198,8 @@ describe('ResourceFlowsExecutorService.runFlow', () => {
         set variablesService(value: typeof scope.variablesService) {
           scope.variablesService = value;
         },
-        get mqttClientService() {
-          return scope.mqttClientService;
-        },
-        set mqttClientService(value: typeof scope.mqttClientService) {
-          scope.mqttClientService = value;
+        get fakeDevice() {
+          return scope.fakeDevice;
         },
       },
       scope,
@@ -402,35 +251,29 @@ describe('ResourceFlowsExecutorService.runFlow', () => {
       );
     });
 
-    it('serializes an object payload for a downstream MQTT message using {{json payload}}', async () => {
+    it('serializes an object payload for a downstream device action using {{json payload}}', async () => {
       const inputNode = variableNodesScope.createNode({
         id: 'trigger-1',
         type: ResourceFlowNodeType.INPUT_BUTTON,
         resourceId: 1,
       });
-      const mqttNode = variableNodesScope.createNode({
-        id: 'mqtt-1',
-        type: ResourceFlowNodeType.OUTPUT_MQTT_SEND_MESSAGE,
+      const controlNode = variableNodesScope.createNode({
+        id: 'control-1',
+        type: ResourceFlowNodeType.OUTPUT_DEVICE_CONTROL,
         resourceId: 1,
-        data: { serverId: 42, topic: 'devices/update', payload: '{{json payload}}', qos: 1, retain: false },
+        data: { ...DIM, arg_note: '{{json payload}}' },
       });
       variableNodesScope.nodesById[inputNode.id] = inputNode;
-      variableNodesScope.nodesById[mqttNode.id] = mqttNode;
+      variableNodesScope.nodesById[controlNode.id] = controlNode;
       variableNodesScope.initialNodes = [inputNode];
-      variableNodesScope.edgesBySourceAndHandle[`${inputNode.id}|`] = [{ source: inputNode.id, target: mqttNode.id }];
-      variableNodesScope.edgesBySourceAndHandle[`${mqttNode.id}|`] = [];
+      variableNodesScope.edgesBySourceAndHandle[`${inputNode.id}|`] = [
+        { source: inputNode.id, target: controlNode.id },
+      ];
+      variableNodesScope.edgesBySourceAndHandle[`${controlNode.id}|`] = [];
 
       await variableNodesScope.service.runFlow(1, ResourceFlowNodeType.INPUT_BUTTON, { payload: { enabled: true } });
 
-      expect(variableNodesScope.mqttClientService.publish).toHaveBeenCalledWith(
-        42,
-        'devices/update',
-        '{"enabled":true}',
-        {
-          qos: 1,
-          retain: false,
-        },
-      );
+      expect(variableNodesScope.fakeDevice.executed[0].arguments.note).toBe('{"enabled":true}');
     });
 
     it('PROCESSING_GET_VARIABLES writes lodash-set into payload', async () => {

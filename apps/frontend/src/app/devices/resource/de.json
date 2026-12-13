@@ -1,0 +1,20 @@
+{
+  "allReachable": "Alle erreichbar",
+  "someUnknown": "Status unbekannt",
+  "notReachable": "{{count}} von {{total}} nicht erreichbar",
+  "problems": { "one": "{{count}} Problem", "many": "{{count}} Probleme" },
+  "count": { "one": "{{count}} Gerät", "many": "{{count}} Geräte" },
+  "link": "Alle Geräte",
+  "unreachableTitle": "{{name}} ist nicht erreichbar",
+  "faultedTitle": "{{name}} meldet eine Störung",
+  "missingTitle": "{{name}}: {{reason}}",
+  "missingDetail": "Verwendet von: {{flows}}",
+  "missingDetailOff": "Verwendet von: {{flows}} (ausgeschaltet)",
+  "attentionTitle": "{{name}}: {{text}}",
+  "openDevice": "Gerät öffnen",
+  "openFlow": "Flow öffnen",
+  "look": "Ansehen",
+  "usedBy": "Verwendet von",
+  "switchedOff": "ausgeschaltet",
+  "refreshError": "Die Geräte konnten nicht erneut gelesen werden. Die Werte sind nicht aktuell."
+}

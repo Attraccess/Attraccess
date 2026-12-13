@@ -54,15 +54,14 @@ describe('per-machine plugin routes answer 404 for hidden machines (ATT-1407)', 
     routes.filter((route) => route.machineParam).map((route) => `${controller}: ${route.route}`),
   );
 
-  it('finds the reservations and WAGO machine routes, so the scan cannot silently check nothing', () => {
+  it('finds the reservations machine routes, so the scan cannot silently check nothing', () => {
     expect(machineRoutes).toEqual(
       expect.arrayContaining([
         'reservations/backend/api/reservations.controller.ts:ReservationsController: availability reservations/resources/:resourceId/availability',
         'reservations/backend/api/settings.controller.ts:ReservationSettingsController: updateSettings reservations/resources/:resourceId/settings',
-        'wago/backend/diagnostics/service.ts:WagoDiagnosticsController: getResource wago/resources/:id/diagnostics',
       ]),
     );
-    expect(machineRoutes.length).toBeGreaterThanOrEqual(7);
+    expect(machineRoutes.length).toBeGreaterThanOrEqual(6);
   });
 
   it('can read every plugin controller and route path', () => {
@@ -80,7 +79,7 @@ describe('per-machine plugin routes answer 404 for hidden machines (ATT-1407)', 
   // A host before 2.0.0-beta.2 has no @ResourceVisible() and no viewer-scoped resourceAccess methods.
   it('keeps a plugin that uses the decorator off hosts that do not have it', () => {
     const users = [...new Set(controllers.filter(usesDecorator).map(({ controller }) => controller.split('/')[0]))];
-    expect(users).toEqual(expect.arrayContaining(['reservations', 'wago']));
+    expect(users).toEqual(expect.arrayContaining(['reservations']));
     for (const plugin of [...users, 'status-wall']) {
       const read = (file: string) => JSON.parse(readFileSync(join(PLUGINS, plugin, file), 'utf8'));
       const min = read('plugin.json').attraccessVersion.min;
@@ -97,14 +96,13 @@ describe('per-machine plugin routes answer 404 for hidden machines (ATT-1407)', 
     }));
     expect(uncovered(stripped)).toEqual(machineRoutes);
 
-    const wago = controllers.filter((entry) => entry.controller.endsWith(':WagoDiagnosticsController'));
-    const availability = controllers
-      .flatMap((entry) => entry.routes)
-      .find((route) => route.route.startsWith('availability '));
-    // The reservations decorator reads `:resourceId`, which would never fire on WAGO's `resources/:id`.
-    const misread = wago.map((entry) => ({
+    const reservations = controllers.filter((entry) => entry.controller.endsWith(':ReservationsController'));
+    // The reservations decorator reads `:resourceId`, which would never fire on a `resources/:id`.
+    const misread = reservations.map((entry) => ({
       ...entry,
-      routes: entry.routes.map((route) => ({ ...route, decorator: availability?.decorator })),
+      routes: entry.routes
+        .filter((route) => route.route.startsWith('availability '))
+        .map((route) => ({ ...route, machineParam: 'id' })),
     }));
     expect(uncovered(misread)).toHaveLength(1);
   });

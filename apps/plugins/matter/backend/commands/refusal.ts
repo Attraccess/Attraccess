@@ -2,7 +2,7 @@ import type { CommandRefusalReason } from '../../shared/profiles';
 
 /**
  * A command refused before anything was sent: nothing was dispatched, stored or audited. The REST API maps it to a
- * status; the flow node reads `reason`.
+ * status; the device provider passes `reason` on.
  */
 export class CommandRefusedError extends Error {
   constructor(

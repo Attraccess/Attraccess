@@ -16,6 +16,7 @@ export const BUILT_IN_DASHBOARD_PAGE_PATHS: readonly string[] = [
   '/csv-export',
   '/users',
   '/attractap/readers',
+  '/devices',
   '/devices/flows',
   '/forms',
   '/devices/mqtt/servers',

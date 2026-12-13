@@ -1,17 +1,15 @@
+import { expect, it } from 'vitest';
 import type { AuditEntryDto } from '@attraccess/react-query-client';
-import { describe, expect, it } from 'vitest';
+import type { TFunction } from '@attraccess/plugins-frontend-ui';
 import { target } from './target';
 
-const t = (key: string) => key;
-const entry = (overrides: Partial<AuditEntryDto>) =>
-  ({ subjectType: 'plugin-policy', subjectId: 1, subjectLabel: null, details: {}, ...overrides }) as AuditEntryDto;
+const t = ((key: string) => key) as unknown as TFunction;
+const entry = (subjectType: string) => ({ subjectType, subjectId: 1207168769948572, details: {} }) as AuditEntryDto;
 
-describe('target', () => {
-  it('names the plugin system without a record number', () => {
-    expect(target(entry({ subjectType: 'plugin-system' }), t)).toBe('targets["plugin-system"]');
-  });
+it('shows the record number of a target', () => {
+  expect(target(entry('flow'), t)).toContain('#1207168769948572');
+});
 
-  it('numbers other subjects without a name', () => {
-    expect(target(entry({ subjectType: 'plugin-policy' }), t)).toBe('targets["plugin-policy"] #1');
-  });
+it.each(['custom-device', 'plugin-system'])('leaves out the number of a %s, which says nothing to anybody', (type) => {
+  expect(target(entry(type), t)).not.toContain('#');
 });

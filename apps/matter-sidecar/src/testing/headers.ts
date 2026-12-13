@@ -13,7 +13,7 @@ const entry = COMPATIBILITY_TABLE[0];
 export function validHeaders(overrides: Record<string, string | undefined> = {}): Record<string, string> {
   const headers: Record<string, string | undefined> = {
     [HEADER_WIRE_VERSION]: '1',
-    [HEADER_ATTRACCESS_VERSION]: '2.0.0',
+    [HEADER_ATTRACCESS_VERSION]: '2.1.0',
     [HEADER_PLUGIN_VERSION]: entry.plugin,
     [HEADER_SIDECAR_VERSION]: entry.sidecar,
     [HEADER_AUTHORIZATION]: `Bearer ${TEST_TOKEN}`,

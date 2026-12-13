@@ -28,6 +28,10 @@ import {
   StopResourceUsageSessionPayload,
 } from '../../websocket.types';
 
+import { isBillingLicensed } from '../../../../billing/billing-license';
+import { LicenseService } from '../../../../license/license.service';
+import { ReaderCostService } from '../billing/reader-cost.service';
+import { formatReaderMoney } from '../billing/reader-money';
 import { AttractapFormsHandler } from '../forms/forms.handler';
 
 import { ReaderStartGate } from './reader-start-gate.service';
@@ -41,7 +45,6 @@ import { ResourceActionGuard } from '../resource-action.guard';
 import { ResourceListService } from '../resource-list/resource-list.service';
 
 import { SessionEndMaintenanceRequests } from '../../../../resources/usage/sessions/session-end-maintenance-requests';
-import { formatMeterRate } from './format-meter-rate';
 import { startSupervisionFlow } from './start-supervision-flow';
 
 import { ResourceFormAction } from '@attraccess/application-models';
@@ -55,7 +58,7 @@ import { ResourceFullError } from '../../../../resources/usage/errors/resource-f
 import { SessionChangeInterruptedError } from '../../../../resources/usage/errors/session-change-interrupted.error';
 import { MachineBusyError } from '../../../../resources/usage/errors/machine-busy.error';
 import { AlreadyHasActiveSessionError } from '../../../../resources/usage/errors/already-has-active-session.error';
-import { StopRefusalCode, stopRefusal } from './stop-refusal-code';
+import { StopRefusalCode, extensionRefusal, stopRefusal } from './stop-refusal-code';
 
 /** How long a reader stop of an own session waits for a pending project switch; the reader gives up after 60 s. */
 export const READER_SWITCH_WAIT_MS = 10_000;
@@ -103,6 +106,12 @@ export class AttractapSessionHandler {
   @Inject(ResourceOperatingAttributionService)
   protected operatingAttributionService: ResourceOperatingAttributionService;
 
+  @Inject(ReaderCostService)
+  protected costs: ReaderCostService;
+
+  @Inject(LicenseService)
+  protected licenseService: LicenseService;
+
   @Inject(SessionEndMaintenanceRequests)
   protected endMaintenanceRequests: SessionEndMaintenanceRequests;
 
@@ -132,6 +141,8 @@ export class AttractapSessionHandler {
         this.operatingAttributionService.getForResource(resourceId, asOf, usage.startTime),
         this.billingService.getConfiguration(),
       ]);
+      const showsCost = socket.state.billing === true && (await isBillingLicensed(this.licenseService));
+      const cost = showsCost ? await this.costs.costOf(usage, meter.meters, billingConfiguration) : undefined;
       if (socket.state.verifiedUserId !== userId) return;
       await this.reply(socket, data, AttractapEventType.RESOURCE_USAGE_STATS, {
         resourceId,
@@ -154,12 +165,13 @@ export class AttractapSessionHandler {
                     id: entry.id,
                     name: own.meterName,
                     creditsPerUnit: own.creditsPerUnit,
-                    formattedRate: formatMeterRate(own.creditsPerUnit, billingConfiguration),
+                    formattedRate: formatReaderMoney(own.creditsPerUnit, billingConfiguration),
                     value: own.latestValue,
                   },
                 ]
               : [];
           }),
+          ...(cost ? { cost } : {}),
         },
       } satisfies ResourceUsageStatsPayload);
     } catch (error) {
@@ -496,9 +508,7 @@ export class AttractapSessionHandler {
       );
       await this.reply(socket, data, type, { success: true, usageId: session.id });
     } catch (error) {
-      // The refusal code (SESSION_EXTENSION_EXCEEDS_MAXIMUM, ...) lets the reader say why.
-      const code = (error?.getResponse?.() as { code?: string } | undefined)?.code ?? stopRefusal(error).code;
-      await this.reply(socket, data, type, { error: code === StopRefusalCode.STOP_FAILED ? error.message : code });
+      await this.reply(socket, data, type, { error: extensionRefusal(error) });
     }
     // The reader's list carries the new deadline (an extension also publishes it to every reader of the machine).
     await this.resourceListService.sendResourceListToSocket(socket, { resourceIds: new Set([resourceId]) });

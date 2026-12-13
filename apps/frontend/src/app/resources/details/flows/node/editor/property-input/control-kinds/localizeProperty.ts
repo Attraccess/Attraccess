@@ -5,25 +5,30 @@ function translationFor<T>(translations: Record<string, T> | undefined, language
   return translations[language] ?? translations[language.split('-')[0]];
 }
 
+function localizeChoices(choices: EnumValue[] | undefined, language: string): EnumValue[] | undefined {
+  if (!choices?.some((item) => item.translations)) return choices;
+  return choices.map((item) => ({
+    ...item,
+    title: translationFor(item.translations, language)?.title ?? item.title,
+  }));
+}
+
 /**
  * Applies a property's `translations` for the UI language: its title and description, and the titles of its
- * `oneOf` entries. Properties without translations are returned unchanged.
+ * `oneOf` entries, also those of its items. Properties without translations are returned unchanged.
  */
 export function localizeProperty<TValue>(schema: Property<TValue>, language: string): Property<TValue> {
   const translated = translationFor(schema.translations, language);
-  const hasOneOfTranslations = schema.oneOf?.some((item) => item.translations);
-  if (!translated && !hasOneOfTranslations) return schema;
+  const oneOf = localizeChoices(schema.oneOf, language);
+  const itemChoices = localizeChoices(schema.items?.oneOf, language);
+  const hasItemTexts = itemChoices !== schema.items?.oneOf;
+  if (!translated && oneOf === schema.oneOf && !hasItemTexts) return schema;
 
-  const oneOf = hasOneOfTranslations
-    ? schema.oneOf?.map((item): EnumValue => ({
-        ...item,
-        title: translationFor(item.translations, language)?.title ?? item.title,
-      }))
-    : schema.oneOf;
   return {
     ...schema,
     title: translated?.title ?? schema.title,
     description: translated?.description ?? schema.description,
     oneOf,
+    ...(schema.items && hasItemTexts ? { items: { ...schema.items, oneOf: itemChoices } } : {}),
   };
 }

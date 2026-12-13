@@ -42,6 +42,17 @@ export class ShellyUnauthorizedError extends Error {
   }
 }
 
+/** The connection was never made, so the request cannot have reached the device. */
+const NOT_SENT = new Set([
+  'ECONNREFUSED',
+  'EHOSTUNREACH',
+  'EHOSTDOWN',
+  'ENETUNREACH',
+  'ENETDOWN',
+  'EADDRNOTAVAIL',
+  'UND_ERR_CONNECT_TIMEOUT',
+]);
+
 /** The device answered with an HTTP error other than 401 (an unknown component, a refused call, …). */
 export class ShellyHttpStatusError extends Error {
   constructor(
@@ -148,15 +159,18 @@ export class ShellyHttpClient {
 /**
  * The device could not be reached at all (no answer, connection refused or reset, timeout). `timedOut` marks a request
  * that got no answer in time. It may have reached the device and been acted on, so callers treat it as an unconfirmed
- * command (like the core HTTP node does), not as one that never went out.
+ * command (like the core HTTP node does), not as one that never went out. `sent` is false only when it certainly never
+ * left.
  */
 export class ShellyNetworkError extends Error {
   readonly timedOut: boolean;
+  readonly sent: boolean;
 
-  constructor(message: string, options?: { cause?: unknown; timedOut?: boolean }) {
+  constructor(message: string, options?: { cause?: unknown; timedOut?: boolean; sent?: boolean }) {
     super(message, options);
     this.name = 'ShellyNetworkError';
     this.timedOut = options?.timedOut ?? false;
+    this.sent = options?.sent ?? true;
   }
 }
 
@@ -190,8 +204,14 @@ async function send(url: string, init: RequestInit): Promise<Response> {
     throw new ShellyNetworkError(`Shelly request ${redactUrl(url)} failed: ${networkFailureReason(err)}`, {
       cause: err,
       timedOut: isTimeout(err),
+      sent: !NOT_SENT.has(causeCode(err)),
     });
   }
+}
+
+function causeCode(err: unknown): string {
+  const code = err instanceof Error ? (err.cause as { code?: unknown } | undefined)?.code : undefined;
+  return typeof code === 'string' ? code : '';
 }
 
 function networkFailureReason(err: unknown): string {

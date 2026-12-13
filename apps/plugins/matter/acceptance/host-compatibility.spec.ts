@@ -12,17 +12,17 @@ const otherPlugin = read('../../rabbitmq/package.json');
 
 describe('Matter plugin host compatibility', () => {
   it('is accepted by a supported host', () => {
-    const { manifest } = parseNpmPluginPackage(matterPackage, '2.0.0');
+    const { manifest } = parseNpmPluginPackage(matterPackage, '2.1.0');
     expect(manifest.name).toBe(matterPackage.name);
     expect(matterPackage.attraccess.host).toBe(COMPATIBILITY_TABLE[0].attraccess);
   });
 
-  it.each(['1.10.0', '1.9.9', '3.0.0'])('is rejected by host %s while core and other plugins keep working', (host) => {
+  it.each(['1.10.0', '2.0.2', '3.0.0'])('is rejected by host %s while core and other plugins keep working', (host) => {
     expect(() => parseNpmPluginPackage(matterPackage, host)).toThrow(BadRequestException);
     expect(() => parseNpmPluginPackage(matterPackage, host)).toThrow(
       `Plugin is not compatible with Attraccess ${host}`,
     );
     // The rejection is a thrown, handled error. Core keeps validating and accepting other plugins afterwards.
-    expect(parseNpmPluginPackage(otherPlugin, '2.0.0').manifest.name).toBe(otherPlugin.name);
+    expect(parseNpmPluginPackage(otherPlugin, '2.1.0').manifest.name).toBe(otherPlugin.name);
   });
 });

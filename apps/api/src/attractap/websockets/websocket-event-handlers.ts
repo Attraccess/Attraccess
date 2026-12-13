@@ -145,6 +145,12 @@ export function buildEventHandlers(d: EventHandlerDeps): Record<AttractapEventTy
       d.massIntroductionHandler.handleFinish(socket, eventData),
     [AttractapEventType.BILLING_REQUEST_TOPUP]: (socket, eventData) =>
       d.billingHandler.handleBillingRequestTopup(socket, eventData),
+    [AttractapEventType.BILLING_GET_BALANCE]: (socket, eventData) =>
+      d.billingHandler.handleGetBalance(socket, eventData),
+    [AttractapEventType.BILLING_GET_PRICES]: (socket, eventData) => d.billingHandler.handleGetPrices(socket, eventData),
+    [AttractapEventType.BILLING_TOPUP_START]: (socket, eventData) =>
+      d.billingHandler.handleStartTopUp(socket, eventData),
+    [AttractapEventType.BILLING_TOPUP_RESULT]: (socket, eventData) => d.rejectServerEvent(socket, eventData),
     [AttractapEventType.FIRMWARE_REQUEST_CHUNK]: (socket, eventData) =>
       d.firmwareHandler.handleFirmwareChunkRequest(socket, eventData),
     [AttractapEventType.ENROLL_NEW_CARD_REQUEST_NFC_KEY]: (socket) =>

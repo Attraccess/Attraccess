@@ -29,14 +29,11 @@ import { MatterBatterySettingsController } from './battery/controller';
 import { MatterBatterySettingsService } from './battery/settings.service';
 import { MatterOverviewController } from './devices/overview.controller';
 import { MatterDeviceOverviewService } from './devices/overview.service';
-import { MatterResourceDevicesController } from './devices/resource-devices.controller';
-import { MatterResourceDevicesService } from './devices/resource-devices.service';
 import { MatterFabricController } from './fabric/controller';
 import { MatterFabricService } from './fabric/fabric.service';
 import { MatterOperationGate } from './commissioning/operation-gate';
 import { MATTER_PAGE_PERMISSIONS } from './permission-keys';
 import {
-  HOST_KEYS,
   MATTER_OPERATIONS,
   MATTER_PERMISSIONS,
   REQUIRES_CONFIRMATION,
@@ -75,7 +72,6 @@ const ROUTES: Route[] = [
   [MatterFabricController, 'create', 'fabricCreate', 'post', '/matter/fabric/create'],
   [MatterDevicesController, 'listNodes', 'nodeList', 'get', '/matter/nodes'],
   [MatterOverviewController, 'overview', 'deviceOverview', 'get', '/matter/overview'],
-  [MatterResourceDevicesController, 'list', 'resourceDevices', 'get', '/matter/resources/4/devices'],
   [MatterDevicesController, 'getNode', 'nodeGet', 'get', `/matter/nodes/${NODE}`],
   [MatterDevicesController, 'nodeHealth', 'nodeHealth', 'get', `/matter/nodes/${NODE}/health`],
   [MatterDevicesController, 'nodeHistory', 'nodeHistory', 'get', `/matter/nodes/${NODE}/history`],
@@ -160,11 +156,8 @@ describe('Matter permission declaration', () => {
   it('maps every operation only to declared keys, and records the future operations and the confirmation list', () => {
     for (const keys of Object.values(MATTER_OPERATIONS)) {
       expect(keys.length).toBeGreaterThan(0);
-      for (const key of keys) expect([...ALL_KEYS, ...HOST_KEYS]).toContain(key);
+      for (const key of keys) expect(ALL_KEYS).toContain(key);
     }
-    expect(HOST_KEYS).toEqual(['resources.update']);
-    // ATT-1556 decision 4: the resource page tile needs the resource key and read, never read alone.
-    expect(MATTER_OPERATIONS.resourceDevices).toEqual(['resources.update', 'matter.devices.read']);
     expect(MATTER_OPERATIONS.attestationOverride).toEqual(['matter.devices.commission', 'matter.devices.manage']);
     expect(MATTER_OPERATIONS.directCommand).toEqual(['matter.devices.command-direct']);
     expect(MATTER_OPERATIONS.commissioningShare).toEqual(['matter.devices.commission']);
@@ -186,7 +179,7 @@ describe('Matter route permissions', () => {
   it('lists every registered controller and route handler', () => {
     const covered = new Set(ROUTES.map(([controller, handler]) => `${controller.name}.${handler}`));
     const listed = new Set(ROUTES.map(([controller]) => controller));
-    expect(REGISTERED.length).toBe(9);
+    expect(REGISTERED.length).toBe(8);
     for (const controller of REGISTERED) {
       expect(listed).toContain(controller);
       const handlers = Object.getOwnPropertyNames(controller.prototype).filter(
@@ -210,16 +203,6 @@ describe('Matter route permissions', () => {
     expect(guardAllows(controller, handler, [PLUGINS_MANAGE, 'resources.update'])).toBe(false);
   });
 
-  it('opens the resource devices only with resources.update and matter.devices.read together', () => {
-    const allows = (granted: string[]) => guardAllows(MatterResourceDevicesController, 'list', granted);
-    expect(allows(['resources.update', 'matter.devices.read'])).toBe(true);
-    expect(allows(['matter.devices.read'])).toBe(false);
-    expect(allows(['resources.update'])).toBe(false);
-    expect(
-      Reflect.getMetadata('attraccess:plugin-resource-id-param', MatterResourceDevicesController.prototype.list),
-    ).toBe('id');
-  });
-
   it('keeps status views on read and everything else on manage (D4)', () => {
     const read = ROUTES.filter(([, , operation]) =>
       MATTER_OPERATIONS[operation].some((key) => key === 'matter.devices.read'),
@@ -237,11 +220,9 @@ describe('Matter route permissions', () => {
         'nodeHistory',
         'nodeList',
         'profileCatalogue',
-        'resourceDevices',
       ].sort(),
     );
     for (const [controller, , operation] of ROUTES) {
-      if (operation === 'resourceDevices') continue;
       expect(MATTER_OPERATIONS[operation]).toHaveLength(1);
       if (controller === MatterCommissioningController || controller === MatterBluetoothController) continue;
       if (operation === 'directCommand') continue;
@@ -304,14 +285,14 @@ const PRINCIPALS: Principal[] = [
   {
     label: 'API token with the key',
     allowed: true,
-    headers: (required) => ({ token: 'yes', owner: [...ALL_KEYS, ...HOST_KEYS].join(','), scope: required.join(',') }),
+    headers: (required) => ({ token: 'yes', owner: ALL_KEYS.join(','), scope: required.join(',') }),
   },
   {
     label: 'API token without the key',
     allowed: false,
     headers: (required) => ({
       token: 'yes',
-      owner: [...ALL_KEYS, ...HOST_KEYS].join(','),
+      owner: ALL_KEYS.join(','),
       scope: without(required).join(','),
     }),
   },
@@ -345,7 +326,6 @@ describe('Matter routes over HTTP', () => {
       MatterEndpointReadService,
       MatterBatterySettingsService,
       MatterDeviceOverviewService,
-      MatterResourceDevicesService,
     ];
     const moduleRef = await Test.createTestingModule({
       controllers: REGISTERED,

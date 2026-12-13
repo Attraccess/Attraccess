@@ -279,6 +279,23 @@ rules['mqtt_server.scada_updated'] = {
   },
 };
 rules['mqtt_server.scada_secret_regenerated'] = { subject: 'mqtt-server', fields: { serverName: text } };
+// Never an address, header or message: they may hold a login.
+const customDevice = { deviceId: identifier, deviceName: text };
+for (const action of ['created', 'updated', 'deleted'])
+  rules[`custom_device.${action}`] = {
+    subject: 'custom-device',
+    fields: { ...customDevice, connections: count, states: count, events: count, actions: count },
+  };
+rules['custom_device.action_tested'] = {
+  subject: 'custom-device',
+  fields: {
+    ...customDevice,
+    actionName: text,
+    // The server only, or the topic the message went to.
+    target: text,
+    actionOutcome: enumeration('confirmed', 'sent', 'rejected', 'unconfirmed', 'refused', 'unreachable'),
+  },
+};
 for (const action of ['added', 'removed', 'tested'])
   rules[`plugin.registry_${action}`] = { subject: 'plugin-registry', fields: registry };
 for (const action of [
@@ -348,6 +365,7 @@ export type AdministrationAuditAction =
   | `email_layout.${'updated' | 'reset'}`
   | `mqtt_server.${'created' | 'updated' | 'deleted' | 'message_subscribe' | 'message_publish'}`
   | `mqtt_server.scada_${'updated' | 'secret_regenerated'}`
+  | `custom_device.${'created' | 'updated' | 'deleted' | 'action_tested'}`
   | `plugin.registry_${'added' | 'removed' | 'tested'}`
   | `plugin.${
       | 'installed'

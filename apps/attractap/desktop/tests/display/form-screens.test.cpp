@@ -223,7 +223,10 @@ void testTopUpScreen(SdlDisplay &display, const std::filesystem::path &screensho
     Display::transitionToScreen(&Display::resourceListScreen);
     Display::loop();
     topUp.reset();
-    topUp.setCallbacks([&](uint32_t cents) { amount = cents; }, [&] { cancelled = true; });
+    // As an older server gets it: whole euros after a refused start.
+    topUp.configure({FirmwareI18n::Message::InsufficientBalance,
+                     FirmwareI18n::Message::YourBalanceIsTooLowForThisActionPleaseTopUpYourBalance, "\xE2\x82\xAC"});
+    topUp.setCallbacks([&](uint32_t value) { amount = value; }, [&] { cancelled = true; });
     for (const char *language : {"de", "en"})
     {
         State::setDefaultLanguage(language);
@@ -277,10 +280,10 @@ void testTopUpScreen(SdlDisplay &display, const std::filesystem::path &screensho
     for (int i = 0; i < 6; ++i) pressKey(topUp.getScreen(), LV_SYMBOL_BACKSPACE);
     pressKey(topUp.getScreen(), "5");
     lv_obj_send_event(start, LV_EVENT_CLICKED, nullptr);
-    assert(amount == 500 && !cancelled);
+    assert(amount == 5 && !cancelled);
     amount = 0;
     pressKey(topUp.getScreen(), LV_SYMBOL_OK); // The check mark submits too.
-    assert(amount == 500);
+    assert(amount == 5);
     lv_obj_send_event(lv_obj_get_parent(findLabel(topUp.getScreen(), "Abbrechen")), LV_EVENT_CLICKED, nullptr);
     assert(cancelled);
 

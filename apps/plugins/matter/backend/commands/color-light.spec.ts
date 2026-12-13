@@ -1,8 +1,8 @@
-// A colour light through the device API, the command service and the flow node (ATT-1548): a colour temperature set in
+// A colour light through the device API, the command service and the device provider (ATT-1548): a colour temperature set in
 // kelvin goes out in mireds, clamped to the light's physical range, and hue/saturation and XY are offered only with
 // their features.
 import type { CommandRefusalReason } from '../../shared/profiles';
-import { MatterFlowControlService } from '../flow/control.service';
+import { act } from '../testing/devices.test-utils';
 import { ADMIN, createMatterHarness, endpoint, node, type MatterHarness } from '../testing/matter-harness.test-utils';
 
 const COLOR = 0x0300;
@@ -119,21 +119,8 @@ describe('Matter colour light', () => {
     // 4 000 K is 250 mireds, inside its range.
     [4_000, 250],
   ])('sends %i K as %i mireds, within the physical range', async (kelvin, mireds) => {
-    const flow = new MatterFlowControlService(h.reads, h.state, h.commands);
-    const result = await flow.execute(
-      {
-        id: 'node-1',
-        data: {
-          nodeId: '5',
-          endpointIds: [1],
-          command: 'colorLight.moveToColorTemperature',
-          arg_colorTemperatureMireds: kelvin,
-        },
-      },
-      {},
-      { flowRunId: `run-${kelvin}` },
-    );
-    expect(result.outputHandle).toBe('confirmed');
+    const request = { arguments: { colorTemperatureMireds: kelvin } };
+    expect(await act(h, '5', '1', 'colorLight.moveToColorTemperature', request)).toEqual({ outcome: 'confirmed' });
     expect((h.fake.sent('commands.invoke') as unknown as Invoke[]).map(({ body }) => body)).toEqual([
       expect.objectContaining({
         commandId: 0x0a,

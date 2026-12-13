@@ -7,7 +7,7 @@ import { useFlowContext } from '../context/flowContext';
 import { schemaSupportsOwner } from '../flowOwner';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNodePreviewRows } from './preview/index';
-import { ConfirmableButton, TExists, TFunction } from '@attraccess/plugins-frontend-ui';
+import { ConfirmableButton, TExists, TFunction, useTranslationState } from '@attraccess/plugins-frontend-ui';
 import { NodeValidationError, validationMessages } from './validationMessages';
 import { NodeNotice } from './NodeNotice';
 
@@ -34,6 +34,7 @@ export function AttraccessNode(props: Props) {
   const { schema, previewMode, tNodeTranslations: t, tNodeExists, data, validationErrors } = props;
 
   const nodeId = useNodeId();
+  const language = useTranslationState((state) => state.language);
 
   const [processingState, setProcessingState] = useState<ProcessingState>(ProcessingState.IDLE);
 
@@ -90,8 +91,8 @@ export function AttraccessNode(props: Props) {
   const isSelected = props.node?.selected ?? false;
   const hasValidationErrors = Boolean(validationErrors?.length);
   const validationLines = useMemo(
-    () => validationMessages(validationErrors ?? [], { schema, t, tExists: tNodeExists }),
-    [validationErrors, schema, t, tNodeExists],
+    () => validationMessages(validationErrors ?? [], { schema, t, language, tExists: tNodeExists }),
+    [validationErrors, schema, t, language, tNodeExists],
   );
 
   const cardClasses = useMemo(() => {
@@ -180,7 +181,7 @@ export function AttraccessNode(props: Props) {
           <NodeToolbar isVisible={data?.forceToolbarVisible || undefined} position={data?.toolbarPosition}>
             <div className="flex flex-row gap-2">
               {isEditable && (
-                <Button isIconOnly onPress={openEditor}>
+                <Button isIconOnly onPress={openEditor} aria-label={t('editNode')}>
                   <Edit2Icon size={12} />
                 </Button>
               )}

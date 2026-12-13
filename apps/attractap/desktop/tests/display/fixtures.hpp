@@ -86,6 +86,15 @@ inline lv_obj_t *findLabel(lv_obj_t *root, const char *text)
     return nullptr;
 }
 
+inline lv_obj_t *findLabelContaining(lv_obj_t *root, const std::string &text)
+{
+    if (lv_obj_check_type(root, &lv_label_class) && std::string(lv_label_get_text(root)).find(text) != std::string::npos)
+        return root;
+    for (uint32_t i = 0; i < lv_obj_get_child_count(root); ++i)
+        if (auto *label = findLabelContaining(lv_obj_get_child(root, i), text)) return label;
+    return nullptr;
+}
+
 inline void expectUmlaut(lv_obj_t *label)
 {
     assert(label);
@@ -145,6 +154,7 @@ void testFormScreens(SdlDisplay &display, const std::filesystem::path &screensho
 void testTopUpScreen(SdlDisplay &display, const std::filesystem::path &screenshots);
 void testScreenLayouts(SdlDisplay &display, const std::filesystem::path &screenshots);
 void testGallery(SdlDisplay &display, const std::filesystem::path &screenshots);
+void testBillingScreens(SdlDisplay &display, const std::filesystem::path &screenshots);
 void testSessionScreens(SdlDisplay &display, const std::filesystem::path &screenshots);
 void testStatusScreens(SdlDisplay &display, const std::filesystem::path &screenshots);
 void testConfirmScreen(SdlDisplay &display, const std::filesystem::path &screenshots);

@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional, PickType } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { IsBoolean, IsNotEmpty, IsOptional, IsString, MaxLength, ValidateIf } from 'class-validator';
+import { StoppedFlowDto } from './stopped-flow.dto';
 import { rawValue } from '../../forms/dto/raw-value.transform';
 
 const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
@@ -62,6 +63,13 @@ export class GlobalFlowDto extends PickType(CreateGlobalFlowDto, ['name'] as con
 
   @ApiProperty({ enum: ['global'], example: 'global' })
   scope: 'global';
+
+  @ApiProperty({
+    description: 'Set while the flow waits for its repair: it has no nodes then and never runs',
+    nullable: true,
+    type: StoppedFlowDto,
+  })
+  stopped: StoppedFlowDto | null;
 
   @ApiProperty({ type: String, format: 'date-time' })
   createdAt: Date;

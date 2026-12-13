@@ -1,5 +1,6 @@
 import { StatusDialog } from '@attraccess/plugins-frontend-ui';
 import { DIGITAL_TERMINALS } from '../../../../backend/configuration/digital';
+import type { ConfigurationImpact } from '../../api/client';
 import { useWagoTranslations } from '../../i18n';
 import type { FrontPanelWorkingCopy } from './useFrontPanel';
 
@@ -13,6 +14,15 @@ interface ApplyReviewDialogProps {
 /** Confirmation before the reviewed working copy is published: current output states and affected flows. */
 export function ApplyReviewDialog({ panel }: ApplyReviewDialogProps) {
   const { t, tBackendMessage } = useWagoTranslations();
+  /** Each flow once, whatever number of its nodes use the channel. */
+  const flowsOf = ({ references }: ConfigurationImpact) => {
+    const names = references.map(({ flowId, flowName, resourceId }) => {
+      const flow = flowName ?? `#${flowId}`;
+      return [flowId, resourceId === null ? t('panel.globalFlow', { flow }) : flow] as const;
+    });
+    const flows = [...new Map(names).values()].join(', ');
+    return flows === '' ? t('panel.noFlowUses') : t('panel.usedByFlows', { flows });
+  };
   return (
     <StatusDialog
       isOpen={Boolean(panel.review)}
@@ -64,7 +74,7 @@ export function ApplyReviewDialog({ panel }: ApplyReviewDialogProps) {
                 {panel.configuration?.metadata.names[impact.channelId] ??
                   panel.applied?.metadata.names[impact.channelId] ??
                   impact.channelId}{' '}
-                · {t('panel.flowReferences', { count: impact.references.length })}
+                · {flowsOf(impact)}
                 <p>{tBackendMessage(impact.message)}</p>
               </li>
             ))}
