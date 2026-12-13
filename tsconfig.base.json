@@ -23,6 +23,7 @@
       "@attraccess/env": ["./libs/env/src/index.ts"],
       "@attraccess/matter-contract": ["./libs/matter-contract/src/index.ts"],
       "@attraccess/license-server-protocol": ["./libs/license-server-protocol/src/index.ts"],
+      "@attraccess/license-server-protocol/known-names": ["./libs/license-server-protocol/src/known-names.ts"],
       "@attraccess/plugins-backend-sdk": ["./libs/plugins-backend-sdk/src/index.ts"],
       "@attraccess/plugins-backend-sdk/internal": ["./libs/plugins-backend-sdk/src/internal.ts"],
       "@attraccess/plugins-frontend-sdk": ["./libs/plugins-frontend-sdk/src/index.ts"],
