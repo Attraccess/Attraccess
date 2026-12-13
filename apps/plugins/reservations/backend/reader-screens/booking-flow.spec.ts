@@ -80,6 +80,26 @@ describe('booking at a reader', () => {
       const r = await reader().tapPage('booking', (await live())[0].id);
       expect(r.buttons().map((b) => b.id)).toEqual(['cancel']);
     });
+
+    it('offers to cancel but not to move a booking once the right to book is gone', async () => {
+      const { id } = await book(ALICE, '2026-06-02T14:00', '2026-06-02T15:00');
+      await h.enable(1, { whoCanBook: 'can-start' });
+      expect((await reader().tapPage('booking', id)).buttons().map((b) => b.id)).toEqual(['cancel']);
+    });
+
+    it('shortens a long name visibly', async () => {
+      jest.spyOn(h.directory, 'getResource').mockResolvedValue({ id: 1, name: 'M'.repeat(80), isDoor: false });
+      const { id } = await book(ALICE, '2026-06-02T14:00', '2026-06-02T15:00');
+      expect((await reader().tapPage('booking', id)).texts()[0]).toBe(`${'M'.repeat(37)}...`);
+    });
+
+    it('promises no check-in for a door', async () => {
+      h.state.doors.add(1);
+      await h.enable(1);
+      const r = await (await reader().tapPage('reserve')).tap('reserve');
+      expect(r.texts()).toEqual(['Reserved for you', '18:00-19:00', 'Mon 1 Jun, Resource 1']);
+      expect((await reader().tapPage('booking', (await live())[0].id)).texts()).toHaveLength(4);
+    });
   });
 
   describe('suggestions', () => {
@@ -146,10 +166,19 @@ describe('booking at a reader', () => {
       await book(BOB, '2026-06-01T10:30', '2026-06-04T10:30');
       const r = await reader(ALICE, 'de').tapPage('reserve');
       expect(r.texts()).toContain('Bis Mi 3. Juni ist für 1 Std. nichts frei.');
+      expect(r.texts()).toContain('Versuche es mit einer kürzeren Dauer.');
       expect(r.screen?.actions).toBeUndefined();
       await r.tap('duration', 30);
       expect(r.selected()).toEqual(['30 min', '10:00-10:30']);
     });
+  });
+
+  it('suggests no shorter time when that is not free either', async () => {
+    await h.enable(1, { maxAdvanceDays: 1, maxDurationMinutes: 10_080 });
+    await book(BOB, '2026-06-01T10:00', '2026-06-05T10:00');
+    const r = await reader().tapPage('reserve');
+    expect(r.texts()).toContain('Nothing is free for 1 h until Tue 2 Jun.');
+    expect(r.texts()).not.toContain('Try a shorter time.');
   });
 
   describe('limit', () => {
@@ -185,11 +214,11 @@ describe('booking at a reader', () => {
         await book(ALICE, `2026-06-${String(10 + i)}T14:00`, `2026-06-${String(10 + i)}T15:00`);
       }
       const r = await reader().tapPage('bookings');
-      expect(r.buttons().filter((b) => b.id === 'booking')).toHaveLength(8);
+      expect(r.buttons().filter((b) => b.id === 'booking')).toHaveLength(6);
       await r.tap('page');
-      expect(r.buttons().filter((b) => b.id === 'booking')).toHaveLength(2);
+      expect(r.buttons().filter((b) => b.id === 'booking')).toHaveLength(4);
       await r.back();
-      expect(r.buttons().filter((b) => b.id === 'booking')).toHaveLength(8);
+      expect(r.buttons().filter((b) => b.id === 'booking')).toHaveLength(6);
       expect(r.screen?.back).toBe('close');
     });
   });
@@ -291,6 +320,17 @@ describe('booking at a reader', () => {
       expect(r.buttons().find((b) => b.id === 'reserve')?.disabled).toBe(true);
     });
 
+    it('leads with one tap to the longest time there is room for', async () => {
+      await book(BOB, '2026-06-01T10:30', '2026-06-01T14:30');
+      await book(BOB, '2026-06-01T14:30', '2026-06-01T18:30');
+      await book(BOB, '2026-06-01T19:00', '2026-06-01T20:00');
+      const r = await (await reader().tapPage('reserve')).tap('other');
+      await r.arrow('day', 'previous');
+      expect(r.texts()).toContain('Nothing free on this day for 1 h.');
+      await r.tap('duration', 30);
+      expect(r.texts()).toContain('Mon 1 Jun, 10:00-10:30');
+    });
+
     it('shows maintenance and own bookings, but never a name', async () => {
       h.state.maintenance.push({
         maintenanceId: 1,
@@ -340,6 +380,29 @@ describe('booking at a reader', () => {
       await r.tap('reserve');
       expect(r.texts()).toContain('10:00 is no longer possible. Nearest free time: 10:30.');
     });
+  });
+
+  it('names the allowed lengths when the rules changed meanwhile', async () => {
+    const r = await (await reader(ALICE, 'de').tapPage('reserve')).tap('other');
+    await h.enable(1, { maxDurationMinutes: 30 });
+    await r.tap('reserve');
+    expect(r.texts()).toContain('Die Regeln wurden geändert: Eine Buchung dauert hier 15 min bis 30 min.');
+    expect(await live()).toEqual([]);
+    await r.tap('reserve');
+    expect(await times()).toEqual(['06-01T16:00 30']);
+  });
+
+  it('does not say "taken" when maintenance was planned meanwhile', async () => {
+    const r = await reader().tapPage('reserve');
+    h.state.maintenance.push({
+      maintenanceId: 1,
+      resourceId: 1,
+      startTime: local('2026-06-01T18:00'),
+      endTime: local('2026-06-01T19:00'),
+      reason: null,
+    });
+    await r.tap('reserve');
+    expect(r.texts()).toContain('18:00 is no longer possible. Nearest free time: 19:00.');
   });
 
   describe('own booking', () => {
@@ -410,6 +473,15 @@ describe('booking at a reader', () => {
       await r.send('bar', 16 * 60);
       await h.changes.change(principal(ALICE), id, { startTime: new Date('2026-06-02T07:00:00Z') });
       await r.tap('save');
+      expect(r.notice).toBe('Your booking changed in the meantime. Please look at it again.');
+      expect(await times()).toEqual(['06-02T07:00 60']);
+    });
+
+    it('does not cancel a booking that was moved in the meantime', async () => {
+      const { id } = await book(ALICE, '2026-06-02T14:00', '2026-06-02T15:00');
+      const r = await (await reader().tapPage('booking', id)).tap('cancel');
+      await h.changes.change(principal(ALICE), id, { startTime: new Date('2026-06-02T07:00:00Z') });
+      await r.tap('confirm');
       expect(r.notice).toBe('Your booking changed in the meantime. Please look at it again.');
       expect(await times()).toEqual(['06-02T07:00 60']);
     });

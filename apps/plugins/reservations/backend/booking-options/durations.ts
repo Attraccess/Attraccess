@@ -46,7 +46,8 @@ function strideAt(duration: number, step: number): number {
 
 /**
  * The next duration in direction `by` that `fits`; null when there is none. Tries the big step first and falls back to
- * the smallest one, so the last free quarter of an hour stays reachable.
+ * the smallest one, so the last free quarter of an hour stays reachable. Down it goes as far as needed, so one tap
+ * leads from a duration that is too long everywhere to the longest one there is room for.
  */
 export function nextDuration(
   rules: DurationRules,
@@ -62,5 +63,22 @@ export function nextDuration(
     const next = by > 0 ? Math.floor(from / size) * size + size : Math.ceil(from / size) * size - size;
     if (next >= min && next <= max && fits(next)) return next;
   }
-  return null;
+  return by < 0 ? longestBelow(from, { min, step }, fits) : null;
+}
+
+/** Whatever fits also fits when it is shorter, so halving finds the longest one without trying them all. */
+function longestBelow(
+  from: number,
+  { min, step }: { min: number; step: number },
+  fits: (minutes: number) => boolean,
+): number | null {
+  let low = min / step;
+  let high = Math.ceil(from / step) - 1;
+  if (high < low || !fits(min)) return null;
+  while (low < high) {
+    const middle = Math.ceil((low + high) / 2);
+    if (fits(middle * step)) low = middle;
+    else high = middle - 1;
+  }
+  return low * step;
 }

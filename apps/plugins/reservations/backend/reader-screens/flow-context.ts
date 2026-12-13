@@ -14,5 +14,8 @@ export interface FlowContext {
 const NAME_MAX = 60;
 
 /** The resource's name for a title or text with `around` other characters, at most `max` in total. */
-export const nameWithin = (ctx: FlowContext, max: number, around = 0): string =>
-  fit(readerText(ctx.resourceName), Math.min(NAME_MAX, max - around));
+export const nameWithin = (ctx: FlowContext, max: number, around = 0): string => {
+  const name = readerText(ctx.resourceName);
+  const limit = Math.min(NAME_MAX, max - around);
+  return name.length <= limit ? name : `${fit(name, limit - 3)}...`;
+};

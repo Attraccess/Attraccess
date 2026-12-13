@@ -61,6 +61,9 @@ export function planDay(planner: Planner, query: PlannedDayQuery & { today: Loca
   const start = running ?? closest(starts, wanted);
   const fits = (minutes: number) =>
     start ? planner.fits(start, minutes) : planner.freeStarts(day, minutes).length > 0;
+  const longestMinutes = start ? planner.longestFrom(start) : null;
+  // A running booking cannot end before now, so for it the shortest duration says nothing about the longer ones.
+  const longestShorter = longestMinutes !== null && longestMinutes < durationMinutes ? longestMinutes : null;
   return {
     day,
     today,
@@ -72,9 +75,9 @@ export function planDay(planner: Planner, query: PlannedDayQuery & { today: Loca
     durationMinutes,
     starts,
     start,
-    shorterMinutes: nextDuration(settings, durationMinutes, -1, fits),
+    shorterMinutes: nextDuration(settings, durationMinutes, -1, fits) ?? longestShorter,
     longerMinutes: nextDuration(settings, durationMinutes, 1, fits),
-    longestMinutes: start ? planner.longestFrom(start) : null,
+    longestMinutes,
   };
 }
 

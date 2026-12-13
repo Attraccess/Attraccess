@@ -19,13 +19,14 @@ export const reserveTitle = (ctx: FlowContext): string => {
 
 /** First step: a duration and up to four free times, one chosen already. */
 export function suggestionsScreen(ctx: FlowContext, options: BookingOptions): ReaderUiScreen {
-  const { durationMinutes, presets, preselected, lastDay } = options;
+  const { durationMinutes, presets, preselected, lastDay, shorterHelps } = options;
   const offers = options.suggestions.map(({ kind, start }) => ({ kind, start: toMinutes(start) }));
   const state: FlowState = { minutes: durationMinutes, offers, pick: Math.max(0, preselected) };
   return offersScreen(ctx, state, {
     presets,
     nothingUntil: dayText(lastDay, ctx.clock),
     needsApproval: options.settings.approvalRequired,
+    shorterHelps,
   });
 }
 
@@ -35,6 +36,7 @@ interface OffersData {
   nothingUntil: string;
   /** A manager has to approve a booking here. */
   needsApproval: boolean;
+  shorterHelps: boolean;
 }
 
 type OffersState = FlowState & { data?: OffersData };
@@ -59,7 +61,7 @@ function offersScreen(ctx: FlowContext, state: FlowState, data: OffersData): Rea
     if (data.needsApproval) body.push(line(t.bookingNeedsApproval(clock), { style: 'small' }));
   } else {
     const lines = [line(t.nothingFree(durationText(minutes, clock), data.nothingUntil, clock))];
-    if (minutes > Math.min(...data.presets)) lines.push(line(t.tryShorter(clock)));
+    if (data.shorterHelps) lines.push(line(t.tryShorter(clock)));
     body.push(panel('warning', lines));
   }
   const submit = data.needsApproval ? t.requestAt : t.reserveAt;

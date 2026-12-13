@@ -11,6 +11,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { isTaken } from '../api/nearest-free';
 import type { DayPlan, PlannedDayQuery } from '../booking-options/day-plan';
 import { BookingOptionsService } from '../booking-options/booking-options.service';
+import { durationBounds } from '../booking-options/durations';
 import { Clock, RESERVATION_CLOCK } from '../constants';
 import { VisibilityService } from '../ical/visibility.service';
 import { formatTime } from '../notifications/format';
@@ -38,7 +39,7 @@ import {
 } from './booking-screens';
 import { calendarScreen, monthsScreen } from './calendar-screens';
 import type { FlowContext } from './flow-context';
-import { dayText, minutesBetween, plusMinutes } from './format';
+import { dayText, durationText, minutesBetween, plusMinutes } from './format';
 import { type FlowState, dayNumber, dayOfNumber, fromMinutes, monthNumber, toMinutes } from './state';
 import { suggestionsScreen, withPick } from './suggestions-screen';
 import { screenTexts as t } from './texts';
@@ -51,9 +52,8 @@ const TIME_CODES: readonly ReservationErrorCode[] = [
   'BEYOND_MAX_ADVANCE',
   'OUTSIDE_BOOKABLE_HOURS',
   'OFF_TIME_STEP',
-  'DURATION_TOO_SHORT',
-  'DURATION_TOO_LONG',
 ];
+const DURATION_CODES: readonly ReservationErrorCode[] = ['DURATION_TOO_SHORT', 'DURATION_TOO_LONG'];
 const GONE_CODES: readonly ReservationErrorCode[] = [
   'RESERVATION_NOT_FOUND',
   'NOT_CANCELLABLE',
@@ -65,8 +65,10 @@ const GONE_CODES: readonly ReservationErrorCode[] = [
   'NO_OPEN_CHANGE',
 ];
 
-const isTimeProblem = (error: unknown): error is ReservationError =>
-  isTaken(error) || (error instanceof ReservationError && TIME_CODES.includes(error.code));
+const hasCode = (error: unknown, codes: readonly ReservationErrorCode[]): error is ReservationError =>
+  error instanceof ReservationError && codes.includes(error.code);
+
+const isTimeProblem = (error: unknown): error is ReservationError => isTaken(error) || hasCode(error, TIME_CODES);
 
 /** One tap with everything it needs. */
 interface Tap {
@@ -244,6 +246,9 @@ export class BookingFlowService {
   private async onConfirm({ ctx, state, actionId }: Tap, kind: 'cancel' | 'end'): Promise<Answer> {
     if (actionId !== 'confirm') return this.openBooking(ctx, state);
     const { booking } = await this.ownBooking(ctx, state.booking);
+    if (booking.changeCount !== state.seen) {
+      throw new ReservationError('CHANGED_MEANWHILE', 'The booking was changed; please look at it again');
+    }
     const cancelled = kind === 'cancel';
     const closed = cancelled
       ? await this.reservations.cancel(ctx.actor, booking.id)
@@ -311,8 +316,12 @@ export class BookingFlowService {
   }
 
   private async openBooking(ctx: FlowContext, state: FlowState): Promise<Answer> {
-    const [own, settings] = await Promise.all([this.ownBooking(ctx, state.booking), this.settings.get(ctx.resourceId)]);
-    return bookingScreen(ctx, state, own, settings);
+    const [own, settings, mayReserve] = await Promise.all([
+      this.ownBooking(ctx, state.booking),
+      this.settings.get(ctx.resourceId),
+      this.mayReserve(ctx),
+    ]);
+    return bookingScreen(ctx, state, own, settings, mayReserve);
   }
 
   // ------------------------------------------------------------- choosing
@@ -380,15 +389,20 @@ export class BookingFlowService {
 
   /** Somebody was faster, or the time passed: back to the time screen with the closest free time chosen. */
   private async offerNearest(ctx: FlowContext, state: FlowState, error: unknown): Promise<Answer> {
-    if (!isTimeProblem(error)) throw error;
     const { clock } = ctx;
+    if (hasCode(error, DURATION_CODES)) {
+      const { min, max } = durationBounds(await this.settings.get(ctx.resourceId));
+      return this.openTime(ctx, state, t.durationLimits(durationText(min, clock), durationText(max, clock), clock));
+    }
+    if (!isTimeProblem(error)) throw error;
     const wanted = fromMinutes(state.start ?? 0);
     const nearest = await this.options.nearest(ctx.actor, ctx.resourceId, {
       start: wanted,
       durationMinutes: state.minutes ?? 0,
       reservationId: state.booking,
     });
-    const text = isTaken(error) ? t.justTaken : t.notPossible;
+    // Nobody booked the time when it is lost to maintenance.
+    const text = isTaken(error) && error.code !== 'MAINTENANCE' ? t.justTaken : t.notPossible;
     const next = nearest && this.describeNext(ctx, wanted, nearest);
     const notice = text(formatTime(wanted, clock), next, clock);
     return this.openTime(ctx, nearest ? this.withStart(ctx, state, toMinutes(nearest)) : state, notice);

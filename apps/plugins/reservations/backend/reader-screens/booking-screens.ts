@@ -11,8 +11,8 @@ import type { FlowState } from './state';
 import { reserveTitle } from './suggestions-screen';
 import { screenTexts as t } from './texts';
 
-/** Own bookings per page of the list: they fit the payload limit with every caption set. */
-export const LIST_PAGE = 8;
+/** Own bookings per page of the list, so that "More bookings" is in sight below them without scrolling. */
+export const LIST_PAGE = 6;
 
 type CheckInSettings = Pick<ResourceSettings, 'checkInEnabled' | 'checkInGraceMinutes' | 'earlyCheckInMinutes'>;
 
@@ -41,7 +41,8 @@ export function bookingScreen(
   ctx: FlowContext,
   state: FlowState,
   own: OwnBooking,
-  settings: CheckInSettings & Pick<ResourceSettings, 'enabled'>,
+  settings: CheckInSettings,
+  mayChange: boolean,
 ): ReaderUiScreen {
   const { clock } = ctx;
   const { booking, request } = own;
@@ -64,8 +65,8 @@ export function bookingScreen(
     body.push(line(hint, { style: 'small' }));
   }
   body.push({ t: 'spacer', fill: true });
-  // Changing needs the rules of the resource, so it is gone with the reservations; cancelling always works.
-  if (settings.enabled) body.push(primary('change', underway ? t.changeEnd(clock) : t.changeTime(clock)));
+  // Moving needs the right to book and the rules of the resource; cancelling always works.
+  if (mayChange) body.push(primary('change', underway ? t.changeEnd(clock) : t.changeTime(clock)));
   const stop = underway ? button('end', t.endNow(clock)) : button('cancel', t.cancelBooking(clock));
   return {
     key: 'booking',
@@ -77,13 +78,13 @@ export function bookingScreen(
   };
 }
 
-function hintOf({ clock, isDoor }: FlowContext, booking: ReservationRow, settings: CheckInSettings): string | null {
+function hintOf({ clock }: FlowContext, booking: ReservationRow, settings: CheckInSettings): string | null {
   if (booking.status === 'pending') return t.managerDecides(clock);
   if (booking.checkedInAt) return t.checkedInAt(formatTime(booking.checkedInAt, clock), clock);
   const deadline = checkInDeadline(booking, settings, clock.now);
   if (!deadline) return null;
   const from = plusMinutes(booking.startTime, -settings.earlyCheckInMinutes);
-  return t.checkInFrom(formatTime(from, clock), formatTime(deadline, clock), isDoor, clock);
+  return t.checkInFrom(formatTime(from, clock), formatTime(deadline, clock), clock);
 }
 
 /** The question before a booking is cancelled or its rest is given away. */
@@ -114,7 +115,7 @@ export function confirmScreen(
       button('keep', t.keepBooking(clock)),
       button('confirm', cancel ? t.confirmCancel(clock) : t.confirmEnd(clock), { variant: 'danger' }),
     ],
-    state: { booking: booking.id, list: state.list } satisfies FlowState,
+    state: { booking: booking.id, seen: booking.changeCount, list: state.list } satisfies FlowState,
   };
 }
 
@@ -164,11 +165,11 @@ const OUTCOME_TEXTS = {
 } as const;
 
 function resultHint(ctx: FlowContext, { booking, request }: OwnBooking, settings: CheckInSettings): string | null {
-  const { clock, isDoor } = ctx;
+  const { clock } = ctx;
   if (request) return t.oldTimeStays(fullRange(booking.startTime, booking.endTime, clock), clock);
   if (booking.status === 'pending') return t.managerDecides(clock);
   const deadline = checkInDeadline(booking, settings, clock.now);
-  return deadline && t.startBy(formatTime(deadline, clock), isDoor, clock);
+  return deadline && t.startBy(formatTime(deadline, clock), clock);
 }
 
 /** A booking as one line that opens it. */

@@ -46,4 +46,13 @@ describe('durations', () => {
     expect(nextDuration(rules(15, 15, 480), 240, 1, (minutes) => minutes <= 240)).toBeNull();
     expect(nextDuration(rules(15, 15, 250), 240, 1, always)).toBeNull();
   });
+
+  it('goes down in one step to the longest duration that fits', () => {
+    const upTo = (longest: number) => (minutes: number) => minutes <= longest;
+    expect(nextDuration(rules(15, 15, 480), 60, -1, upTo(30))).toBe(30);
+    expect(nextDuration(rules(15, 15, 10080), 10080, -1, upTo(105))).toBe(105);
+    expect(nextDuration(rules(15, 15, 480), 60, -1, upTo(15))).toBe(15);
+    expect(nextDuration(rules(15, 30, 480), 60, -1, upTo(15))).toBeNull();
+    expect(nextDuration(rules(60, 60, 60), 60, -1, always)).toBeNull();
+  });
 });

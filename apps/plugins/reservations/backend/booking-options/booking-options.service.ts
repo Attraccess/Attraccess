@@ -44,6 +44,8 @@ export interface BookingOptions {
   suggestions: Suggestion[];
   /** Index into `suggestions`; -1 when there are none. */
   preselected: number;
+  /** Nothing is free for this duration, but something is for the shortest preset. */
+  shorterHelps: boolean;
 }
 
 export interface MonthPlan {
@@ -93,6 +95,12 @@ export class BookingOptionsService {
     const durationMinutes =
       wantedMinutes === undefined ? defaultDuration(settings) : nearestDuration(settings, wantedMinutes);
     const suggestions = canBook.allowed ? await this.suggest(subject, durationMinutes) : [];
+    const presets = durationPresets(settings);
+    const shorterHelps =
+      canBook.allowed &&
+      suggestions.length === 0 &&
+      presets[0] < durationMinutes &&
+      (await this.suggest(subject, presets[0])).length > 0;
     return {
       timeZone,
       now,
@@ -101,10 +109,11 @@ export class BookingOptionsService {
       settings,
       canBook,
       ownBookings: await this.store.findLiveForUser(actor.userId, resourceId, now),
-      presets: durationPresets(settings),
+      presets,
       durationMinutes,
       suggestions,
       preselected: preselected(suggestions),
+      shorterHelps,
     };
   }
 

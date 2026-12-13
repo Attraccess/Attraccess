@@ -60,6 +60,12 @@ export const screenTexts = {
           `${time} is no longer possible. Nearest free time: ${next}.`,
           `${time} ist nicht mehr möglich. Nächste freie Zeit: ${next}.`,
         ),
+  durationLimits: (min: string, max: string, c: ReaderClock) =>
+    pick(
+      c.lang,
+      `The rules changed: a booking here lasts ${min} to ${max}.`,
+      `Die Regeln wurden geändert: Eine Buchung dauert hier ${min} bis ${max}.`,
+    ),
   endTaken: (latest: string | null, c: ReaderClock) =>
     latest === null
       ? pick(c.lang, 'This end is not possible.', 'Dieses Ende ist nicht möglich.')
@@ -90,18 +96,12 @@ export const screenTexts = {
   withdraw: text('Withdraw change', 'Änderung zurückziehen'),
   requestedTime: (range: string, c: ReaderClock) =>
     pick(c.lang, `New time waiting for approval: ${range}`, `Neue Zeit wartet auf Genehmigung: ${range}`),
-  checkInFrom: (from: string, until: string, door: boolean, c: ReaderClock) =>
-    door
-      ? pick(
-          c.lang,
-          `Check in from ${from} to ${until} by opening the door.`,
-          `Einchecken von ${from} bis ${until} Uhr: einfach die Tür öffnen.`,
-        )
-      : pick(
-          c.lang,
-          `Check in from ${from} to ${until} by starting the machine.`,
-          `Einchecken von ${from} bis ${until} Uhr: einfach die Maschine starten.`,
-        ),
+  checkInFrom: (from: string, until: string, c: ReaderClock) =>
+    pick(
+      c.lang,
+      `Check in from ${from} to ${until} by starting the machine.`,
+      `Einchecken von ${from} bis ${until} Uhr: einfach die Maschine starten.`,
+    ),
   checkedInAt: (time: string, c: ReaderClock) =>
     pick(c.lang, `You checked in at ${time}.`, `Du hast um ${time} Uhr eingecheckt.`),
   managerDecides: text(
@@ -133,18 +133,12 @@ export const screenTexts = {
       `A manager decides. Until then you keep ${range}.`,
       `Eine verwaltende Person entscheidet. Bis dahin behältst du ${range}.`,
     ),
-  startBy: (time: string, door: boolean, c: ReaderClock) =>
-    door
-      ? pick(
-          c.lang,
-          `Open the door by ${time} to check in, or the booking is released.`,
-          `Öffne die Tür bis ${time} Uhr, sonst wird die Buchung wieder freigegeben.`,
-        )
-      : pick(
-          c.lang,
-          `Start the machine by ${time} to check in, or the booking is released.`,
-          `Starte die Maschine bis ${time} Uhr, sonst wird die Buchung wieder freigegeben.`,
-        ),
+  startBy: (time: string, c: ReaderClock) =>
+    pick(
+      c.lang,
+      `Start the machine by ${time} to check in, or the booking is released.`,
+      `Starte die Maschine bis ${time} Uhr, sonst wird die Buchung wieder freigegeben.`,
+    ),
   change: text('Change', 'Ändern'),
   done: text('Done', 'Fertig'),
 
