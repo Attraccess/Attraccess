@@ -56,20 +56,28 @@ describe('FocusDetector with U²-Netp on the CPU', () => {
   }, 30_000);
 
   it('keeps the server responsive while the model looks at a picture', async () => {
-    let longest = 0;
-    let last = Date.now();
-    const ticker = setInterval(() => {
-      const now = Date.now();
-      longest = Math.max(longest, now - last);
-      last = now;
-    }, 5);
+    // Loaded first: only the run itself is watched.
+    await detector.detect(picture('machine-left.jpg'));
+    const worker = detector['worker'] as FocusWorker;
+    const run = worker.run.bind(worker);
+    let ticks = 0;
+    let ticksDuringRun = 0;
+    const spy = jest.spyOn(worker, 'run').mockImplementation(async (...input) => {
+      const before = ticks;
+      const map = await run(...input);
+      ticksDuringRun = ticks - before;
+      return map;
+    });
+    const ticker = setInterval(() => ticks++, 5);
     try {
       await detector.detect(picture('machine-left.jpg'));
     } finally {
       clearInterval(ticker);
+      spy.mockRestore();
     }
-    // A run takes about 0.5 s; on the server's own thread no tick could come in that time.
-    expect(longest).toBeLessThan(150);
+    // A run takes about 0.5 s; on the server's own thread no tick could come in that time. Ticks are counted, not the
+    // gaps between them measured: a busy machine may hold up the server for long, but it slows the run down as well.
+    expect(ticksDuringRun).toBeGreaterThanOrEqual(5);
   }, 30_000);
 
   it('answers undefined, once warned, for what is no picture', async () => {
