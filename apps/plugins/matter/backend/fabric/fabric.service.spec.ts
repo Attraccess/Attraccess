@@ -21,7 +21,7 @@ describe('the fabric', () => {
     expect(await h.fabric.status()).toMatchObject({ fabric: { state: 'unknown', fabricId: null } });
     expect(await h.fabric.readiness()).toEqual({ state: 'unreachable', storage: 'attached' });
     h.fake.setState('degraded');
-    expect(await h.fabric.readiness()).toEqual({ state: 'not_connected', storage: 'attached' });
+    expect(await h.fabric.readiness()).toEqual({ state: 'not_connected', storage: 'detached' });
   });
 
   it.each<StorageState>(['insecure_transport', 'owned_elsewhere', 'failed', 'detached'])(

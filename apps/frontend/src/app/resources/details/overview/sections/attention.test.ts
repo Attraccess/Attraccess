@@ -39,10 +39,7 @@ describe('meter attention', () => {
   const wording = { t, flowsHref: '/flows' };
 
   it('reports every reason that blocks a start as blocking danger with a fix', () => {
-    const items = meterAttention(
-      { meters: [{}], reasons: [{ code: 'METER_NOT_CONFIGURED', meterId: 7, meterName: 'kWh' }] },
-      wording,
-    );
+    const items = meterAttention([{ code: 'METER_NOT_CONFIGURED', meterId: 7, meterName: 'kWh' }], wording);
 
     expect(items).toEqual([
       expect.objectContaining({
@@ -57,21 +54,11 @@ describe('meter attention', () => {
 
   it('names a start branch that is only in a switched-off flow', () => {
     const [item] = meterAttention(
-      {
-        meters: [{}],
-        reasons: [{ code: 'METER_NOT_CONFIGURED', meterId: 7, meterName: 'kWh', problems: ['start-switched-off'] }],
-      },
+      [{ code: 'METER_NOT_CONFIGURED', meterId: 7, meterName: 'kWh', problems: ['start-switched-off'] }],
       wording,
     );
 
     expect(item.detail).toBe('meters.switchedOffDetail');
-  });
-
-  it('offers to open the meters, and stays quiet while meters load', () => {
-    expect(meterAttention({ meters: [], reasons: [] }, wording)).toEqual([
-      expect.objectContaining({ id: 'none', action: { label: 'meters.open', section: 'meters' } }),
-    ]);
-    expect(meterAttention({ reasons: [] }, wording)).toEqual([]);
   });
 });
 
@@ -97,7 +84,7 @@ describe('metering status attention', () => {
     ]);
     // One item for one cause, across both sections.
     const all = [
-      ...meterAttention({ meters: [{}], reasons }, { t, flowsHref: '/flows' }),
+      ...meterAttention(reasons, { t, flowsHref: '/flows' }),
       ...meteringStatusAttention({ reasons, status: [status[0]] }, { t, flowsHref: '/flows' }),
     ];
     expect(all).toHaveLength(1);

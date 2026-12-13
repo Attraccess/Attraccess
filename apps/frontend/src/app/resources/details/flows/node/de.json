@@ -23,6 +23,10 @@
     "unsupportedInGlobalFlow": "in globalen Flows nicht verfügbar",
     "genericConfig": {
       "overridableByInput": "Überschreibbar durch Eingabe: {{fieldName}}",
+      "selectAvailableOption": "Wähle eine verfügbare Option.",
+      "refreshing": "Einstellungen werden aktualisiert…",
+      "refreshFailed": "Die Einstellungen konnten nicht aktualisiert werden. Bitte versuche es erneut.",
+      "retry": "Erneut versuchen",
       "createMqttServer": "MQTT-Server erstellen",
       "duration": {
         "unit": "Einheit",

@@ -1,7 +1,7 @@
 {
   "name": "@attraccess/plugin-matter",
   "version": "0.5.4-alpha.0",
-  "description": "Official Attraccess integration for Matter devices. Connects to the Matter sidecar; no device features yet.",
+  "description": "Official Attraccess integration for Matter devices. Adds, monitors and controls devices through the Matter sidecar and uses them in flows.",
   "license": "SEE LICENSE IN LICENSE.md",
   "repository": {
     "type": "git",
@@ -28,7 +28,7 @@
   },
   "attraccess": {
     "displayName": "Matter",
-    "description": "Matter device support for Attraccess. Secure connection to the Matter sidecar; device features follow.",
+    "description": "Matter device support for Attraccess. Add, monitor and control devices, and use them in flows.",
     "host": "^2.0.0-beta.2",
     "backend": "dist/index.js",
     "frontend": "frontend/remoteEntry.js",

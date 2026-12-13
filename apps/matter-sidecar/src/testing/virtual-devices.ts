@@ -7,6 +7,8 @@ import {
   BooleanStateServer,
   CarbonDioxideConcentrationMeasurementServer,
   ColorControlServer,
+  ElectricalEnergyMeasurementServer,
+  ElectricalPowerMeasurementServer,
   FanControlServer,
   Pm25ConcentrationMeasurementServer,
   SmokeCoAlarmServer,
@@ -17,6 +19,7 @@ import {
   AirQuality,
   ColorControl,
   ConcentrationMeasurement,
+  ElectricalPowerMeasurement,
   FanControl,
   SmokeCoAlarm,
   ValveConfigurationAndControl,
@@ -28,6 +31,7 @@ import {
   FanDevice,
   FlowSensorDevice,
   LightSensorDevice,
+  OnOffPlugInUnitDevice,
   PressureSensorDevice,
   SmokeCoAlarmDevice,
   WaterLeakDetectorDevice,
@@ -314,4 +318,61 @@ export function startVirtualFlowSensor(storageDir: string, port: number, options
     { flowMeasurement: { measuredValue: 0, minMeasuredValue: 0, maxMeasuredValue: 1_000 } },
     options,
   );
+}
+
+/** How exactly the metering plug measures `type`: one range, to 1 %. */
+const accuracyOf = (measurementType: number, rangeMax: number) => ({
+  measurementType,
+  measured: true,
+  minMeasuredValue: 0,
+  maxMeasuredValue: rangeMax,
+  accuracyRanges: [{ rangeMin: 0, rangeMax, percentMax: 100 }],
+});
+
+const measurement = (power: number | null, energy: number | null): ClusterValues => ({
+  electricalPowerMeasurement: { activePower: power },
+  electricalEnergyMeasurement: { cumulativeEnergyImported: energy === null ? null : { energy } },
+});
+
+export type VirtualPowerMeter = VirtualNode & {
+  /** Sets the active power (mW) and the lifetime counter (mWh), null for one the plug cannot tell. */
+  measure(power: number | null, energy: number | null): Promise<void>;
+};
+
+/** A plug that measures: On/Off, active power in mW and a lifetime counter of imported energy in mWh. */
+export async function startVirtualPowerMeter(
+  storageDir: string,
+  port: number,
+  options: VirtualDeviceOptions = {},
+): Promise<VirtualPowerMeter> {
+  const started = await start(
+    storageDir,
+    port,
+    {
+      name: 'Virtual power meter',
+      serial: 'virtual-power-meter',
+      productId: 0x802a,
+      deviceType: OnOffPlugInUnitDevice.deviceType,
+    },
+    OnOffPlugInUnitDevice.with(
+      ElectricalPowerMeasurementServer.with('AlternatingCurrent'),
+      ElectricalEnergyMeasurementServer.with('ImportedEnergy', 'CumulativeEnergy'),
+    ),
+    {
+      electricalPowerMeasurement: {
+        powerMode: ElectricalPowerMeasurement.PowerMode.Ac,
+        numberOfMeasurementTypes: 1,
+        accuracy: [accuracyOf(ElectricalPowerMeasurement.MeasurementType.ActivePower, 10_000_000)],
+        activePower: 0,
+      },
+      electricalEnergyMeasurement: {
+        accuracy: accuracyOf(ElectricalPowerMeasurement.MeasurementType.ElectricalEnergy, 1_000_000_000_000),
+        cumulativeEnergyImported: { energy: 0 },
+      },
+    },
+    options,
+  );
+  return Object.assign(started, {
+    measure: (power: number | null, energy: number | null) => started.set(measurement(power, energy)),
+  });
 }

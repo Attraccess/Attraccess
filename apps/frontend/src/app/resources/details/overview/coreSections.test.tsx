@@ -23,6 +23,7 @@ const state = vi.hoisted(() => ({
   ratio: 1.1,
   upcomingInDays: 2,
   metering: {} as unknown,
+  tracking: 'waiting',
   modules: ['billing', 'maintenance'],
 }));
 
@@ -54,7 +55,7 @@ vi.mock('../../PeopleManagement/usePeopleRows', () => ({
 vi.mock('../../operatingDuration', () => ({
   useOperatingDuration: () => ({ data: { operatingDataAvailable: false, sessionDurationMs: 5_400_000 } }),
 }));
-vi.mock('../operating-readiness', () => ({ useOperatingTrackingReadinessFromSummary: () => 'missing' }));
+vi.mock('../operating-readiness', () => ({ useOperatingTrackingReadinessFromSummary: () => state.tracking }));
 vi.mock('../resourceBillingInfo/metering/useLiveSessionBill', () => ({
   useLiveSessionBill: () => ({
     meters: [{ id: 1, meterName: 'Energy', latestValue: '2' }],
@@ -143,6 +144,7 @@ beforeEach(() => {
   state.ratio = 1.1;
   state.upcomingInDays = 2;
   state.metering = { meters: [], unsettled: [] };
+  state.tracking = 'waiting';
   state.modules = ['billing', 'maintenance'];
   usePluginState.setState({ plugins: [] });
   if (!Element.prototype.getAnimations)
@@ -169,6 +171,23 @@ describe('resource page per viewer', () => {
     expect(items).toHaveLength(6);
     for (const item of items) expect(within(item as HTMLElement).getByRole('button')).toBeInTheDocument();
   });
+
+  it.each(['missing', 'unavailable'])(
+    'lists neither absent meters nor tracking that is %s: both are optional',
+    (tracking) => {
+      state.meters = [];
+      state.tracking = tracking;
+      state.requests = [];
+      state.ratio = 0.5;
+      state.upcomingInDays = 30;
+      mount('admin');
+
+      // Only the unhealthy entry is left.
+      expect(attention()).toHaveLength(1);
+      expect(attention()[0]).toHaveTextContent('Chiller');
+      expect(cy('resource-summary-meters')).toHaveTextContent('No meters');
+    },
+  );
 
   it('counts only what refuses a start as blocking on a phone', () => {
     state.phone = true;

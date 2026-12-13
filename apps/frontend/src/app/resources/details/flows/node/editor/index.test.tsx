@@ -165,7 +165,7 @@ describe('dynamic node editor', () => {
 
     expect(await select('Channel', 'Set-only output', 5)).toMatchObject({ channel: 'set-output', operation: 'pulse' });
     await respond(4, commandSchema(true, ['set'], undefined, 'new-revision'));
-    expect(screen.getByText('Select an available option.')).toBeInTheDocument();
+    expect(screen.getByText('nodes.genericConfig.selectAvailableOption')).toBeInTheDocument();
     expect(screen.getByText('editor.buttons.save')).toBeDisabled();
     submit();
     expect(mocks.update).not.toHaveBeenCalled();
@@ -175,7 +175,7 @@ describe('dynamic node editor', () => {
     expect(screen.getByRole('switch', { name: 'Value' })).not.toBeChecked();
     expect(screen.getByLabelText('Revision')).toHaveAttribute('readonly');
     expect(screen.getByLabelText('Revision')).toHaveValue('new-revision');
-    expect(screen.queryByText('Select an available option.')).not.toBeInTheDocument();
+    expect(screen.queryByText('nodes.genericConfig.selectAvailableOption')).not.toBeInTheDocument();
     await user.click(screen.getByText('editor.buttons.save'));
     expect(mocks.update).toHaveBeenCalledExactlyOnceWith('node', {
       command: 'first',
@@ -266,7 +266,7 @@ describe('dynamic node editor', () => {
     await respond(1, base, false);
     submit();
     expect(mocks.update).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByText('Retry'));
+    fireEvent.click(screen.getByText('nodes.genericConfig.retry'));
     expect(mocks.resolveNodeSchema.mock.calls[2][0].body).toEqual({ config: { command: 'second' } });
     await respond(2);
     submit();
@@ -378,8 +378,43 @@ describe('dynamic node editor', () => {
     };
     render(editor(schema));
     fireEvent.click(screen.getByText('Open'));
-    expect(screen.getByText('Select an available option.')).toBeInTheDocument();
+    const hint = screen.getByText('nodes.genericConfig.selectAvailableOption');
+    // HeroUI's styles hide the description of an invalid field unless it asks to be shown.
+    expect(hint.closest('[data-slot="description"]')).toHaveClass('block');
     submit();
     expect(mocks.update).not.toHaveBeenCalled();
+  });
+
+  it('gives up a choice the new selection withdraws and asks again for what its default offers', async () => {
+    mocks.current = { data: { command: 'first', part: 3 } };
+    const withParts = (parts: number[], extra: object = {}): ResourceFlowNodeSchemaDto => ({
+      ...base,
+      configSchema: {
+        dynamic: true,
+        properties: {
+          ...baseProperties,
+          part: {
+            type: 'integer',
+            title: 'Part',
+            oneOf: parts.map((part) => ({ const: part, title: `Part ${part}` })),
+            refreshesSchema: true,
+            ...(parts.length === 1 ? { default: parts[0] } : {}),
+          },
+          ...extra,
+        },
+      },
+    });
+    render(editor());
+    fireEvent.click(screen.getByText('Open'));
+    await respond(0, withParts([1, 3]));
+    fireEvent.change(screen.getByLabelText('Command'), { target: { value: 'second' } });
+    await act(async () => vi.advanceTimersByTime(300));
+    await respond(1, withParts([1]));
+    expect(mocks.resolveNodeSchema).toHaveBeenCalledTimes(3);
+    submit();
+    expect(mocks.update).not.toHaveBeenCalled();
+    await respond(2, withParts([1], { level: { type: 'integer', title: 'Level', default: 7 } }));
+    submit();
+    expect(mocks.update).toHaveBeenCalledWith('node', { command: 'second', part: 1, level: 7 });
   });
 });

@@ -50,9 +50,6 @@
     "countOne": "1 Zähler",
     "none": "Keine Zähler",
     "link": "Zähler-Flows",
-    "noneTitle": "Noch keine Zähler",
-    "noneDetail": "Zähler erfassen Energie, Laufzeit oder andere Werte je Sitzung.",
-    "open": "Zähler öffnen",
     "unconfiguredTitle": "{{name}} wird abgerechnet, ist aber nicht eingerichtet",
     "unconfiguredDetail": "Sitzungen können erst starten, wenn ein Flow den Zähler misst.",
     "switchedOffDetail": "Sein Start-Zweig liegt nur in einem ausgeschalteten Flow. Sitzungen können erst starten, wenn dieser Flow eingeschaltet ist.",
@@ -106,11 +103,9 @@
     "sessionOne": "1 Sitzung",
     "inUse": "{{duration}} h belegt",
     "thisMonth": "Sitzungen diesen Monat",
-    "trackingMissingTitle": "Betriebszeit wird nicht erfasst",
-    "trackingUnavailableTitle": "Keine Betriebsdaten",
     "trackingWaitingTitle": "Warte auf Betriebssignale",
     "trackingDetail": "Lauf- und Leerlaufzeit können nicht angezeigt werden.",
-    "trackingAction": "Betriebs-/Leerlaufsignale einrichten",
+    "trackingAction": "Flows prüfen",
     "link": "Verlauf"
   },
   "settings": {
