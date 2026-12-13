@@ -14,6 +14,7 @@ import { isMaintenanceLicensed } from '../../../../resources/maintenances/mainte
 import { deriveResourceStatus } from '../../../../resources/status/resource-status';
 import { hasReaderDocumentation } from '../documentation/documentation.handler';
 import { listedMaintenance, listedManagement, type ReaderClock } from '../maintenance/reader-maintenance';
+import type { KnownGroups } from '../introductions/reader-introductions.service';
 import type { ResourceListService } from './resource-list.service';
 
 interface ResourceListServiceResourceListPayloadContext {
@@ -158,11 +159,11 @@ async function introductionOffer(
   readerId: number,
   user: { id: number; effectivePermissions: Set<string> },
   resourceId: number,
-  { visible, hasIntroduction }: { visible: boolean; hasIntroduction: boolean },
+  { visible, hasIntroduction, knownGroups }: { visible: boolean; hasIntroduction: boolean; knownGroups: KnownGroups },
 ) {
   const [introductionRequest, introductionManagement] = await Promise.all([
     hasIntroduction ? null : readerIntroductions.requestInfo(readerId, user, resourceId, visible),
-    readerIntroductions.managementInfo(user, resourceId),
+    readerIntroductions.managementInfo(user, resourceId, knownGroups),
   ]);
   return {
     ...(introductionRequest ? { introductionRequest } : {}),
@@ -322,6 +323,7 @@ export async function sendResourceListToSockets(
     const openReports = managedVisibleIds.length
       ? await context.maintenanceRequestService.getOpenRequests(managedVisibleIds)
       : new Map();
+    const knownGroups: KnownGroups = new Map();
     const personalized = await Promise.all(
       resources.map(async (resource, index) => {
         const hasIntroduction = await context.resourceUsageService.canControllResource(resource.id, user);
@@ -342,7 +344,11 @@ export async function sendResourceListToSockets(
             : {}),
           ...(offers.documentation && visible && hasReaderDocumentation(resource) ? { hasDocumentation: true } : {}),
           ...(offers.introductions
-            ? await introductionOffer(context, readerId, viewer, resource.id, { visible, hasIntroduction })
+            ? await introductionOffer(context, readerId, viewer, resource.id, {
+                visible,
+                hasIntroduction,
+                knownGroups,
+              })
             : {}),
           // At limit 1 this is today's single session; with several sessions the caller's own comes first.
           activeUsageSession: ownUsageSession ?? base.activeUsageSession,

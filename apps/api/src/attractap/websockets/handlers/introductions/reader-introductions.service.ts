@@ -37,6 +37,8 @@ export interface ReaderIntroductionManagement {
   groups: { id: number; name: string; resourceCount: number }[];
 }
 
+export type KnownGroups = Map<number, Promise<ReaderIntroductionManagement['groups'][number] | null>>;
+
 export type IntroductionTarget = { resourceId: number; groupId?: number };
 
 /** The rules behind the introduction actions of a reader; they are those of the web routes. */
@@ -100,15 +102,26 @@ export class ReaderIntroductionsService {
     };
   }
 
-  public async managementInfo(user: ReaderUser, resourceId: number): Promise<ReaderIntroductionManagement | null> {
+  /** `known` keeps the groups already looked up for this person: the machines of a reader often share theirs. */
+  public async managementInfo(
+    user: ReaderUser,
+    resourceId: number,
+    known: KnownGroups = new Map(),
+  ): Promise<ReaderIntroductionManagement | null> {
     if (!(await this.mayIntroduce(user, { resourceId }))) return null;
-    const groups: ReaderIntroductionManagement['groups'] = [];
-    for (const { id, name } of await this.resourceGroups.getGroupsOfResource(resourceId)) {
-      if (groups.length === MAX_LISTED_GROUPS) break;
-      if (!(await this.mayIntroduce(user, { resourceId, groupId: id }))) continue;
-      groups.push({ id, name, resourceCount: (await this.targets.resourceIdsOfGroup(id)).length });
-    }
-    return { groups };
+    const groups = await Promise.all(
+      (await this.resourceGroups.getGroupsOfResource(resourceId)).map(({ id, name }) => {
+        let group = known.get(id);
+        if (!group) known.set(id, (group = this.permittedGroup(user, resourceId, id, name)));
+        return group;
+      }),
+    );
+    return { groups: groups.filter((group) => group !== null).slice(0, MAX_LISTED_GROUPS) };
+  }
+
+  private async permittedGroup(user: ReaderUser, resourceId: number, id: number, name: string) {
+    if (!(await this.mayIntroduce(user, { resourceId, groupId: id }))) return null;
+    return { id, name, resourceCount: (await this.targets.resourceIdsOfGroup(id)).length };
   }
 
   /** Who may introduce on the web: an introducer of the target, or somebody who manages access everywhere. */

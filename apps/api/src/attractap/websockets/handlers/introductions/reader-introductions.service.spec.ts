@@ -89,6 +89,15 @@ describe('ReaderIntroductionsService', () => {
       });
     });
 
+    it('looks up a group shared by several machines once', async () => {
+      resourceIntroducers.isIntroducer.mockResolvedValue(true);
+      groupIntroducers.isIntroducer.mockResolvedValue(true);
+      const known = new Map();
+      const offers = await Promise.all([5, 6].map((id) => service.managementInfo(user(), id, known)));
+      expect(offers[0]).toEqual(offers[1]);
+      expect(groupIntroducers.isIntroducer).toHaveBeenCalledTimes(2);
+    });
+
     it('is not offered to anybody else, and everywhere to who manages access', async () => {
       resourceIntroducers.isIntroducer.mockResolvedValue(false);
       await expect(service.managementInfo(user('resources.read'), 5)).resolves.toBeNull();

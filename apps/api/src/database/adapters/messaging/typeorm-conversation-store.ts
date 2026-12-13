@@ -150,6 +150,7 @@ export class TypeOrmConversationStore implements ConversationStore {
   ): Promise<Date | null> {
     const query = this.messages
       .createQueryBuilder('message')
+      .select(['message.id', 'message.createdAt'])
       .innerJoin(Conversation, 'conversation', 'conversation.id = message.conversationId')
       .where('message.senderId = :requesterId', { requesterId })
       .andWhere('message.referenceType = :type AND message.referenceId = :resourceId', {
@@ -157,7 +158,8 @@ export class TypeOrmConversationStore implements ConversationStore {
         resourceId,
       })
       .orderBy('message.createdAt', 'DESC')
-      .addOrderBy('message.id', 'DESC');
+      .addOrderBy('message.id', 'DESC')
+      .limit(1);
     const inGroup =
       'conversation.introductionResourceId = :resourceId AND conversation.introductionRequesterId = :requesterId';
     if (introducerIds.length === 0) query.andWhere(inGroup);

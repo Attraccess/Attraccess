@@ -27,7 +27,8 @@ describe('AttractapIntroductionGrantHandler', () => {
       recheckCard: jest.fn().mockResolvedValue({ ok: true }),
     };
     introductions = {
-      mayIntroduce: jest.fn().mockResolvedValue(true),
+      // Only the introducer has the right, never the person whose card was tapped.
+      mayIntroduce: jest.fn(async (user: { id: number }) => user.id === INTRODUCER),
       isGroupOfResource: jest.fn().mockResolvedValue(true),
       isIntroduced: jest.fn().mockResolvedValue(false),
       grant: jest.fn().mockResolvedValue(undefined),
@@ -164,5 +165,14 @@ describe('AttractapIntroductionGrantHandler', () => {
     await handler.handleCardDetected(socket, { uid: '04AA', detectionId: 1 }, 5, undefined);
     expect(socket.sendMessage).not.toHaveBeenCalled();
     expect(socket.state.introductionGrant).toBeNull();
+  });
+
+  it('answers a refusal before the card check so that the reader recognizes it', async () => {
+    const { findReaderById } = handler['resourceActionGuard']['attractapService'] as unknown as Record<
+      string,
+      jest.Mock
+    >;
+    findReaderById.mockResolvedValue({ resources: [] });
+    expect(await tap()).toEqual({ error: 'RESOURCE_NOT_ASSOCIATED_WITH_READER', resourceId: 5, detectionId: 1 });
   });
 });

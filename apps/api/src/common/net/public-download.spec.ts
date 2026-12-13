@@ -83,6 +83,15 @@ describe('public downloads', () => {
       expect(lookup).not.toHaveBeenCalled();
     });
 
+    it('ignores a proxy, which would resolve the host itself', async () => {
+      process.env.http_proxy = 'http://127.0.0.1:1';
+      try {
+        expect((await get('/ok')).toString()).toBe('picture');
+      } finally {
+        delete process.env.http_proxy;
+      }
+    });
+
     it('goes on to the next checked address when one cannot be reached', async () => {
       const resolve = async () => [{ address: '::1', family: 6 as const }, ...(await loopback())];
       expect((await get('/ok', resolve)).toString()).toBe('picture');
