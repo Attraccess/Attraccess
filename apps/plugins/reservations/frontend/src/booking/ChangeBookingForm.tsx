@@ -12,6 +12,7 @@ import type { BookingOptions, Reservation, TimeSpan } from '../lib/types';
 import { useFormatters } from '../lib/useFormatters';
 import { LoadError } from '../shared/LoadError';
 import { TimezoneHint } from '../shared/TimezoneHint';
+import { ChangeEffectNotes } from './ChangeEffectNotes';
 import { DayTimeline } from './DayTimeline';
 import { DurationField } from './DurationField';
 import { EndTimeField } from './EndTimeField';
@@ -168,11 +169,7 @@ function LoadedForm(props: Readonly<Props & { options: BookingOptions }>) {
           </>
         )}
         <NoteField value={note} onChange={setNote} />
-        {waits && <StatusAlert status="accent">{t('change.approvalNeeded')}</StatusAlert>}
-        {timeChanged && reservation.mine && reservation.status === 'pending' && (
-          <StatusAlert status="accent">{t('change.stillWaits')}</StatusAlert>
-        )}
-        {!reservation.mine && <StatusAlert status="accent">{t('change.byManager')}</StatusAlert>}
+        <ChangeEffectNotes reservation={reservation} timeChanged={timeChanged} waits={waits} />
       </ModalBody>
       <ModalFooter className="rv:flex-wrap">
         <Button variant="tertiary" onPress={onClose}>
