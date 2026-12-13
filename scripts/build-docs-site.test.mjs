@@ -7,7 +7,6 @@ import { fileURLToPath } from 'node:url';
 import { buildDocsSite, fillTemplate, pairPages, rootPageLinks } from './build-docs-site.mjs';
 import { createHeadingIds, parseHeading } from './lib/docs-markdown.mjs';
 import { renderMarkdown, staticHref } from './lib/docs-site-markdown.mjs';
-import { forwardOldLinks } from './lib/docs-site-pages.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 let outDir;
@@ -26,6 +25,9 @@ function served(url) {
   const candidates = name.endsWith('/') ? [`${name}index.html`] : [name, `${name}.html`];
   return candidates.find((file) => fs.statSync(path.join(outDir, file), { throwIfNoEntry: false })?.isFile()) ?? null;
 }
+
+const alternatesIn = (text) =>
+  [...text.matchAll(/hreflang="([^"]+)" href="([^"]+)"/g)].map(([, code, href]) => [code, href]);
 
 test('every listed page has its own URL, one H1, a description and a canonical URL', () => {
   const titles = new Map();
@@ -49,6 +51,39 @@ test('language alternates are reciprocal and leave out pages without a counterpa
   }
   assert.equal(byUrl.get('/de/mqtt/overview').alternates.en, '/en/devices/mqtt/overview');
   assert.deepEqual(byUrl.get('/en/attractap/led-guide').alternates, {});
+});
+
+test('every page has all headings and paragraphs of its markdown in the HTML, and the sidebar', () => {
+  const words = (text) => text.replace(/&[#\w]+;/g, '').replace(/[^\p{L}\p{N}]+/gu, '');
+  for (const { url } of entries) {
+    const html = read(served(url));
+    const article = words(html.match(/<article[\s\S]*<\/article>/)[0].replace(/<[^>]+>/g, ''));
+    const source = read(url.endsWith('/') ? `${url}home.md` : `${url}.md`);
+    const lines = source.split('\n').filter((line) => /^(#|[\p{L}])/u.test(line) && !/[[\]<>&`:]/.test(line));
+    assert.ok(lines.length > 0, url);
+    for (const line of lines) assert.ok(article.includes(words(line)), `${url}: ${line}`);
+    assert.ok(html.match(/<aside[\s\S]*<\/aside>/)[0].match(/<a /g).length > 20, `${url}: sidebar`);
+    assert.doesNotMatch(html, /noindex/, url);
+  }
+});
+
+test('the sitemap lists exactly the pages of the sidebars, and pages and sitemap name the same alternates', () => {
+  const sitemap = new Map(
+    [...read('sitemap.xml').matchAll(/<url>([\s\S]*?)<\/url>/g)].map(([, entry]) => [
+      entry.match(/<loc>https:\/\/[^/]+([^<]+)/)[1],
+      alternatesIn(entry),
+    ]),
+  );
+  const sidebar = ['en', 'de'].flatMap((language) =>
+    [...read(`${language}/_sidebar.md`).matchAll(/\]\((\/[^)#\s]+)/g)].map(([, href]) => href.replace(/\.md$/, '')),
+  );
+  assert.deepEqual([...sitemap.keys()].sort(), [...new Set(sidebar)].sort());
+  for (const { url, alternates } of entries) {
+    const expected = Object.entries(alternates).map(([code, href]) => [code, `https://docs.attraccess.org${href}`]);
+    if (expected.length) assert.equal(alternates[url.slice(1, 3)], url);
+    assert.deepEqual(alternatesIn(read(served(url))), expected, url);
+    assert.deepEqual(sitemap.get(url), expected, `sitemap: ${url}`);
+  }
 });
 
 test('every internal link and picture in the static pages exists, anchors included', () => {
@@ -80,6 +115,7 @@ test('sitemap, robots.txt, llms.txt, CNAME and 404 page are published', () => {
   const sitemap = read('sitemap.xml');
   for (const { url } of entries) assert.ok(sitemap.includes(`<loc>https://docs.attraccess.org${url}</loc>`), url);
   assert.match(read('robots.txt'), /Sitemap: https:\/\/docs\.attraccess\.org\/sitemap\.xml/);
+  assert.doesNotMatch(read('robots.txt'), /Disallow:\s*\S/);
   assert.match(read('404.html'), /noindex/);
   assert.equal(read('CNAME'), fs.readFileSync(path.join(root, 'docs/CNAME'), 'utf8'));
   for (const [, file] of read('llms.txt').matchAll(/\(https:\/\/docs\.attraccess\.org(\/[^)]+\.md)\)/g))
@@ -89,6 +125,9 @@ test('sitemap, robots.txt, llms.txt, CNAME and 404 page are published', () => {
 test('old "#/" links and the bare domain open the right page', () => {
   const window = {};
   new Function('window', read('assets/site-pages.js'))(window);
+  assert.match(read('index.html'), /assets\/site-pages\.js[\s\S]*assets\/old-links\.js/);
+  // The published file, not the imported function: that one could use module variables the browser doesn't have.
+  const forwardOldLinks = new Function('window', read('assets/old-links.js'));
   const open = (hash, { stored = null, language = 'en-US', blocked = false } = {}) => {
     let target;
     forwardOldLinks({
@@ -151,6 +190,29 @@ test('static markdown has docsify heading ids, resolved pictures and labelled ca
   assert.match(html, /<h1 id="a-b">A <code>b<\/code><\/h1>\n<h2 id="own">Own<\/h2>\n<h2 id="a-b-1">/);
   assert.match(html, /src="\/de\/_media\/p\.png"/);
   assert.match(html, /<strong>Hinweis<\/strong>/);
+});
+
+test('page content is inserted literally, also with replacement patterns in it', () => {
+  const template = fs.readFileSync(path.join(root, 'docs/index.html'), 'utf8');
+  const content = '<pre>awk "{print $1}" $$ $&#39; $` $&</pre>';
+  const page = { language: 'en', title: 'T', description: 'D', baseUrl: '', url: '/en/', sidebar: '' };
+  assert.ok(fillTemplate(template, { ...page, alternates: {}, content }).includes(content));
+});
+
+test('a folder that is not an earlier build is never emptied', () => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'docs-site-other-'));
+  fs.writeFileSync(path.join(folder, 'notes.txt'), 'keep');
+  assert.throws(() => buildDocsSite({ root, outDir: folder }), /not an earlier build/);
+  assert.equal(fs.readFileSync(path.join(folder, 'notes.txt'), 'utf8'), 'keep');
+  fs.rmSync(folder, { recursive: true });
+});
+
+test('pages opened by a click get the same title ending as built ones', () => {
+  const app = fs.readFileSync(path.join(root, 'docs/assets/app.js'), 'utf8');
+  for (const language of ['en', 'de']) {
+    const ending = read(`${language}/getting-started/overview.html`).match(/<title>[^<]*?( \| [^<]+)<\/title>/)[1];
+    assert.ok(app.includes(`'${ending}'`), ending);
+  }
 });
 
 test('pages pair by path, and a changed template fails loudly', () => {

@@ -67,22 +67,12 @@ export function rootPageLinks(markdown, language) {
   return lines.join('\n');
 }
 
-/** Titles have to tell pages apart: "Overview" alone gets the name of its section. */
-function titlesOf(pages, sidebar) {
-  const sections = new Map(sidebar.map((entry) => [entry.href.replace(/\.md$/, ''), entry.section]));
-  const count = new Map();
-  for (const { title } of pages) count.set(title, (count.get(title) ?? 0) + 1);
-  return new Map(
-    pages.map(({ page, title }) => {
-      const section = sections.get(page);
-      return [page, count.get(title) > 1 && section ? `${title} – ${section}` : title];
-    }),
-  );
-}
-
 /** Description for a page outside the sidebar, which needs no llms-description: the start of its first paragraph. */
 function firstSentences(markdown) {
-  const paragraph = proseLines(markdown).find(({ line }) => /^[A-Za-zÄÖÜ]/.test(line))?.line ?? '';
+  const lines = proseLines(markdown).map(({ line }) => line);
+  const start = lines.findIndex((line) => /^[A-Za-zÄÖÜ]/.test(line));
+  const length = lines.slice(start).findIndex((line) => !line.trim());
+  const paragraph = start < 0 ? '' : lines.slice(start, length < 0 ? undefined : start + length).join(' ');
   const text = paragraph.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[`*]/g, '');
   return text.length <= MAX_DESCRIPTION_LENGTH
     ? text
@@ -131,7 +121,10 @@ export function fillTemplate(template, { language, title, description, baseUrl, 
       // The markup Docsify renders too, so its theme already applies to the static content.
       `<div id="app"><main><aside class="sidebar"><div class="sidebar-nav">${sidebar}</div></aside><section class="content"><article class="markdown-section" id="main">${content}</article></section></main></div>`,
     ],
-    [/(<script src="\.\/assets\/app\.js">)/, '<script src="./assets/site-pages.js"></script>\n    $1'],
+    [
+      /<script src="\.\/assets\/app\.js">/,
+      '<script src="./assets/site-pages.js"></script>\n    <script src="./assets/app.js">',
+    ],
   ];
   for (const code of LANGUAGES) {
     const href = alternates[code] ?? `/${code}/`;
@@ -144,10 +137,8 @@ export function fillTemplate(template, { language, title, description, baseUrl, 
   for (const [pattern, replacement] of replacements) {
     if (!pattern.test(html))
       throw new Error(`docs/index.html no longer matches ${pattern}; update scripts/build-docs-site.mjs`);
-    html = html.replace(
-      pattern,
-      typeof replacement === 'string' && !replacement.includes('$1') ? () => replacement : replacement,
-    );
+    // A function, not a string: page content such as "$&" in a shell example has to stay as it is.
+    html = html.replace(pattern, () => replacement);
   }
   return html.replace(/(href|src)="(?:\.\/)?(assets|_media)\//g, '$1="/$2/');
 }
@@ -172,8 +163,7 @@ function write(file, content) {
 
 function buildLanguage({ docsDir, outDir, baseUrl, template, language, pages, alternatesOf, dates }) {
   const sidebarSource = fs.readFileSync(path.join(docsDir, language, '_sidebar.md'), 'utf8');
-  const sidebarEntries = parseSidebar(sidebarSource);
-  const listed = new Set(sidebarEntries.map((entry) => entry.href.replace(/\.md$/, '')));
+  const listed = new Set(parseSidebar(sidebarSource).map((entry) => entry.href.replace(/\.md$/, '')));
   const sidebarMarkdown = rootPageLinks(sidebarSource, language);
   write(path.join(outDir, language, '_sidebar.md'), sidebarMarkdown);
   const cover = fs.readFileSync(path.join(docsDir, language, 'coverpage.md'), 'utf8');
@@ -184,9 +174,8 @@ function buildLanguage({ docsDir, outDir, baseUrl, template, language, pages, al
     const markdown = fs.readFileSync(path.join(docsDir, language, `${page}.md`), 'utf8');
     return { page, markdown, title: pageTitle(markdown) || page };
   });
-  const titles = titlesOf(sources, sidebarEntries);
 
-  return sources.map(({ page, markdown }) => {
+  return sources.map(({ page, markdown, title }) => {
     const rooted = rootPageLinks(markdown, language);
     write(path.join(outDir, language, `${page}.md`), rooted);
     const url = pageUrl(language, page);
@@ -199,7 +188,7 @@ function buildLanguage({ docsDir, outDir, baseUrl, template, language, pages, al
     });
     const html = fillTemplate(template, {
       language,
-      title: page === 'home' ? HOME_TITLES[language] : `${titles.get(page)} | ${TITLE_ENDINGS[language]}`,
+      title: page === 'home' ? HOME_TITLES[language] : `${title} | ${TITLE_ENDINGS[language]}`,
       description: findDescriptions(markdown)[0] ?? firstSentences(markdown),
       baseUrl,
       url,
@@ -232,6 +221,13 @@ export function buildDocsSite({ root = repoRoot, outDir = path.join(root, 'dist/
     return { en: pageUrl('en', english), de: pageUrl('de', german), 'x-default': pageUrl('en', english) };
   };
 
+  // The folder is emptied first, so it must not be something else, such as docs/ itself.
+  if (
+    fs.existsSync(outDir) &&
+    fs.readdirSync(outDir).length &&
+    !fs.existsSync(path.join(outDir, 'assets/site-pages.js'))
+  )
+    throw new Error(`${outDir} is not empty and not an earlier build of the docs site`);
   fs.rmSync(outDir, { recursive: true, force: true });
   // Pictures live once in /_media; the pages also reach them through the docs/<lang>/_media links.
   for (const name of ['_media', 'assets', 'development', 'CNAME', '.nojekyll', 'llms.txt']) {
