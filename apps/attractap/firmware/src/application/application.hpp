@@ -311,8 +311,17 @@ private:
     void storeManageDetails(const API::MaintenanceAnswer &answer);
     // The maintenances and faults of the selected resource, when they fit its current list entry.
     const ManageDetails *currentManageDetails() const;
+    // The pages behind the resource page, application_resource_pages.cpp
+    void openDescription();
+    void openBlockedDetails();
+    void openConsumption();
+    void openFacts(FactsPage page);
+    void tickFacts();
+    bool refreshFacts(); // false: nothing left to show
+    bool blockedFacts(const API::ResourceBrief &resource, FactsScreen::Config &config);
+    bool consumptionFacts(FactsScreen::Config &config);
+    void offerFullReason(FactsScreen::Section &section);
     // Maintenance, application_manage_maintenance.cpp
-    void openMaintenanceReasonText();
     void openMaintenanceStart();
     void openMaintenanceStartText();
     void sendMaintenanceStart();

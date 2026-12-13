@@ -85,7 +85,7 @@ void ReaderWorkflow::testUiPlugins()
     assert(label(lv_screen_active(), "Frei bis 14:00"));
 
     // --- Slots on details ------------------------------------------------------------------------
-    click("Lasercutter");
+    openResource("Lasercutter");
     assert(lv_screen_active() == Display::resourceDetailsScreen.getScreen());
     server.push("UI_SLOT_UPDATE", slotPayload(1, "resource.details.header", 1,
         R"({"t":"row","gap":8,"c":[{"t":"icon","name":"warning","tone":"warning"},{"t":"text","text":"Reserviert 14:00 - 16:00"}]})"), 21);
@@ -167,7 +167,7 @@ void ReaderWorkflow::testUiPlugins()
     server.push("START_RESOURCE_USAGE_SESSION", R"({"success":true})"); pump();
 
     // --- Cancel -------------------------------------------------------------------------------------
-    active = false; list(); click("Lasercutter");
+    active = false; list(); openResource("Lasercutter");
     clearStatus(); // the start success screen
     starts = server.count("START_RESOURCE_USAGE_SESSION");
     click("Ressource verwenden");
@@ -182,7 +182,7 @@ void ReaderWorkflow::testUiPlugins()
     pump(300);
 
     // --- Choose + stale step -----------------------------------------------------------------------
-    list(); click("Lasercutter");
+    list(); openResource("Lasercutter");
     click("Ressource verwenden");
     const auto chooseRequest = startRequestId();
     server.push("UI_STEP_REQUEST", stepPayload(chooseRequest + 5, STEP_C, "choose", 1, 60000, "Stale Frage",
@@ -200,7 +200,7 @@ void ReaderWorkflow::testUiPlugins()
 
     // --- Expiry starts nothing ---------------------------------------------------------------------
     server.push("START_RESOURCE_USAGE_SESSION", R"({"success":true})"); pump();
-    active = false; list(); click("Lasercutter");
+    active = false; list(); openResource("Lasercutter");
     clearStatus(); // the start success screen
     starts = server.count("START_RESOURCE_USAGE_SESSION");
     click("Ressource verwenden");
@@ -215,7 +215,7 @@ void ReaderWorkflow::testUiPlugins()
     hostAdvanceMillis(4500); pump();
     assert(!label(lv_layer_top(), "Laeuft ab") && server.count("START_RESOURCE_USAGE_SESSION") == starts + 1);
     // A cancel from the server closes it too.
-    pump(300); list(); click("Lasercutter"); click("Ressource verwenden");
+    pump(300); list(); openResource("Lasercutter"); click("Ressource verwenden");
     server.push("UI_STEP_REQUEST", stepPayload(startRequestId(), "eeeeeeeeeeeeeeeeeeeeee", "confirm", 1, 60000, "Wird abgebrochen"));
     pump();
     assert(label(lv_layer_top(), "Wird abgebrochen"));
@@ -224,7 +224,7 @@ void ReaderWorkflow::testUiPlugins()
     std::cout << "PASS plugin steps confirm, choose, cancel and expire" << std::endl;
 
     // --- Block shows only the plugin's reason ------------------------------------------------------
-    pump(300); list(); click("Lasercutter"); click("Ressource verwenden");
+    pump(300); list(); openResource("Lasercutter"); click("Ressource verwenden");
     server.push("START_RESOURCE_USAGE_SESSION", "{\"error\":\"START_BLOCKED\",\"requestId\":" + std::to_string(startRequestId()) +
         R"(,"reason":{"code":"RESERVED","title":"Reserviert","body":"Bis 16:00 von Anna M."}})");
     pump();
@@ -260,7 +260,7 @@ void ReaderWorkflow::testUiPlugins()
     std::cout << "PASS post-stop question survives the summary auto-dismiss" << std::endl;
     // --- A step outlives the watchdog, then the sign-in timeout resumes ----------------------------
     clearStatus(); active = false; cardSessionId = "cs-2"; list(); login();
-    click("Lasercutter"); click("Ressource verwenden");
+    openResource("Lasercutter"); click("Ressource verwenden");
     server.push("UI_STEP_REQUEST", stepPayload(startRequestId(), "gggggggggggggggggggggg", "confirm", 1, 120000, "Lange Frage"));
     pump();
     assert(label(lv_layer_top(), "Lange Frage"));
@@ -277,7 +277,7 @@ void ReaderWorkflow::testUiPlugins()
 
     // --- A post-stop question expires on the reader too ------------------------------------------
     clearStatus(); active = true; cardSessionId = "cs-3"; list(); login();
-    click("Lasercutter"); click("Sitzung beenden");
+    openResource("Lasercutter"); click("Sitzung beenden");
     server.push("STOP_RESOURCE_USAGE_SESSION", R"({"success":true,"durationSeconds":60,"endedOwnSession":true})"); pump();
     assert(lv_screen_active() == Display::sessionSummaryScreen.getScreen());
     server.push("UI_STEP_REQUEST", stepPayload(0, "hhhhhhhhhhhhhhhhhhhhhh", "choose", 1, 15000, "Noch etwas?",
@@ -298,7 +298,7 @@ void ReaderWorkflow::testUiPlugins()
     assert(server.count("CARD_SESSION_ENDED") == endedBeforeSignOut + 1 &&
            server.last("CARD_SESSION_ENDED")["data"]["payload"]["cardSessionId"] == "cs-4");
     cardSessionId = "cs-5"; list(); login();
-    click("Lasercutter"); click("Ressource verwenden");
+    openResource("Lasercutter"); click("Ressource verwenden");
     starts = server.count("START_RESOURCE_USAGE_SESSION");
     const auto results = server.count("UI_STEP_RESULT");
     server.push("UI_STEP_REQUEST", stepPayload(startRequestId(), "iiiiiiiiiiiiiiiiiiiiii", "confirm", 1, 60000, "Verbindung weg"));
@@ -314,7 +314,7 @@ void ReaderWorkflow::testUiPlugins()
 
     // --- A step the reader cannot use is cancelled at once, so the server releases the START -------
     cardSessionId = "cs-6"; list(); login();
-    click("Lasercutter"); click("Ressource verwenden");
+    openResource("Lasercutter"); click("Ressource verwenden");
     server.push("UI_STEP_REQUEST", stepPayload(startRequestId(), "jjjjjjjjjjjjjjjjjjjjjj", "confirm", 2, 60000, "Falsche Ressource"));
     pump();
     assert(!label(lv_layer_top(), "Falsche Ressource"));
@@ -394,7 +394,7 @@ void ReaderWorkflow::testFooterClockAndLockscreenStatus()
     assert(lv_screen_active() == Display::resourceListScreen.getScreen());
     assert(footerClock() == nowClock() && footerClock().size() == 5 && footerClock()[2] == ':');
     expectClockPainted("footer-clock-01-list");
-    click("Lasercutter");
+    openResource("Lasercutter");
     assert(lv_screen_active() == Display::resourceDetailsScreen.getScreen() && footerClock() == nowClock());
     expectClockPainted("footer-clock-02-details");
     // Centred in the bar, and not on top of the device name or the firmware version.
@@ -517,7 +517,7 @@ void ReaderWorkflow::testFooterClockAndLockscreenStatus()
     expectClockPainted("footer-clock-07-form");
     click("Abbrechen"); list();
     assert(lv_screen_active() == Display::resourceDetailsScreen.getScreen());
-    click("Projekt wählen");
+    click("Projekt");
     assert(lv_screen_active() == Display::projectSelectScreen.getScreen() && footerClock() == nowClock());
     expectClockPainted("footer-clock-08-projects");
     click(LV_SYMBOL_LEFT);
@@ -542,7 +542,7 @@ void ReaderWorkflow::testFooterClockAndLockscreenStatus()
 
     // The keep/free question over the session summary shows the footer and its clock; the summary alone does not.
     active = true; cardSessionId = "cs-21"; list(); login();
-    click("Lasercutter"); click("Sitzung beenden");
+    openResource("Lasercutter"); click("Sitzung beenden");
     server.push("STOP_RESOURCE_USAGE_SESSION", R"({"success":true,"durationSeconds":60,"endedOwnSession":true})"); pump();
     assert(lv_screen_active() == Display::sessionSummaryScreen.getScreen());
     assert(!footerVisible() && footerClock().empty());
@@ -760,7 +760,7 @@ void ReaderWorkflow::testFooterClockAndLockscreenStatus()
         cardSessionId = reset ? "cs-27" : "cs-26";
         list(); login();
         pushRow(1, R"({"t":"text","text":"Deine Buchung bis 18:00"})");
-        click("Lasercutter");
+        openResource("Lasercutter");
         assert(lv_screen_active() == Display::resourceDetailsScreen.getScreen());
         const auto ends = server.count("READER_SESSION_ENDED");
         server.push(flow, R"({"username":"Bea"})");

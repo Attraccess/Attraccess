@@ -88,7 +88,7 @@ void ReaderWorkflow::testScreenOwnedUi()
     assert(lv_screen_active() == Display::topUpScreen.getScreen());
     disconnect();
     click("Lasercutter");
-    click("Projekt wählen");
+    click("Projekt");
     assert(lv_screen_active() == Display::projectSelectScreen.getScreen());
     disconnect();
     active = true; list(); click("Stop");
@@ -125,7 +125,7 @@ void ReaderWorkflow::testScreenOwnedUi()
 
     // The project list could not be loaded: the list area says so and offers another try.
     click("Lasercutter");
-    click("Projekt wählen");
+    click("Projekt");
     server.push("PROJECTS_OF_USER", R"({"error":"INTERNAL_ERROR"})"); pump();
     assert(lv_screen_active() == Display::projectSelectScreen.getScreen() && label(lv_screen_active(), "Projekte konnten nicht geladen werden"));
     display.capture(output, "project-load-error");

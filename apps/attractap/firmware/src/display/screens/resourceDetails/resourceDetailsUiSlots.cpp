@@ -1,4 +1,4 @@
-// Plugin slot containers on resource details (ATT-1187): header, body and active-session block.
+// Plugin slot containers on resource details (ATT-1187): header, body and active-session block, below the card.
 // FEATURE: display-ui-slots
 
 #include "resourceDetailsScreen.hpp"
@@ -23,7 +23,6 @@ namespace
         lv_obj_set_height(c, LV_SIZE_CONTENT);
         lv_obj_set_flex_flow(c, LV_FLEX_FLOW_COLUMN);
         lv_obj_set_style_pad_row(c, 6, LV_PART_MAIN);
-        lv_obj_set_style_pad_top(c, 6, LV_PART_MAIN);
         lv_obj_add_flag(c, LV_OBJ_FLAG_HIDDEN);
         return c;
     }
@@ -45,7 +44,7 @@ namespace
 
 void ResourceDetailsScreen::createUiSlotContainer(UiSlotKind kind)
 {
-    // In the scrolling body, in creation order: on the screen itself a slot would stay pinned and squeeze the body.
+    // In the scrolling body: whatever a plugin shows, it can never move the main action.
     lv_obj_t *c = makeSlotContainer(this->body);
     switch (kind)
     {
@@ -132,12 +131,13 @@ void ResourceDetailsScreen::refreshUiSlots(bool defer)
     if (this->uiBuilt && id == this->uiBuiltId && active == this->uiBuiltActive &&
         !ui::slotCache().detailsChangedSince(id, this->uiBuiltStamp))
         return;
+    this->refresh(); // plugin buttons, and the texts in the status line and on the card
+    if (!this->screen) return;
     this->uiBuilt = true;
     this->uiBuiltId = id;
     this->uiBuiltActive = active;
     this->uiBuiltStamp = ui::slotCache().stamp();
     this->uiBuildGeneration++;
-    this->rebuildPluginActions();
     if (defer)
     {
         // Clear now, fill one contribution per tick.
@@ -150,8 +150,13 @@ void ResourceDetailsScreen::refreshUiSlots(bool defer)
         scheduleUiStep(this, this->uiBuildGeneration, 0, 0);
         return;
     }
+    // The page stays where the person scrolled it to.
+    const int32_t scrolled = lv_obj_get_scroll_y(this->body);
     fillSlot(this->uiSlotHeader, id, ui::SlotId::DetailsHeader, true, now);
     fillSlot(this->uiSlotBody, id, ui::SlotId::DetailsBody, true, now);
     // The session block only exists while somebody is using the resource.
     fillSlot(this->uiSlotSession, id, ui::SlotId::DetailsSession, active, now);
+    if (!scrolled) return;
+    lv_obj_update_layout(this->body);
+    lv_obj_scroll_to_y(this->body, scrolled, LV_ANIM_OFF);
 }

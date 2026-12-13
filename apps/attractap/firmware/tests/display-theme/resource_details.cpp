@@ -1,7 +1,10 @@
 #include "render_harness.hpp"
 #include "display/ui/ui_builder.hpp"
 #include "src/misc/lv_text_private.h"
+#include <algorithm>
 #include <cstdlib>
+#include <ctime>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -12,6 +15,7 @@ void testUsageStatsExpiry(Renderer &renderer)
     resource.id = 1;
     resource.hasActiveUsage = true;
     resource.activeUsageId = 99;
+    resource.activeStartEpoch = static_cast<uint32_t>(time(nullptr)) + 600; // "0:00 min" whenever this runs
     resource.isHealthy = true;
     resource.accessKnown = true;
     resource.hasIntroduction = true;
@@ -31,25 +35,28 @@ void testUsageStatsExpiry(Renderer &renderer)
     details.setUsageStats(stats);
     Fixtures::nowMs = receivedAt + 24999;
     details.loop();
-    requireObject(guard.root, &lv_label_class, "Energy (kWh): 0.125\n0,30 EUR / Wert\nHeartbeats: 3\n0,00 EUR / Wert");
-    requireObject(guard.root, &lv_label_class, "00:01:00 · Läuft");
+    // The card has the first meter; the page behind the tile has all of them.
+    const auto first = [&](bool &fresh) { return details.sessionConsumption(fresh); };
+    bool fresh = false;
+    expect(first(fresh) && fresh && first(fresh)->meters.size() == 2, "The page behind the tile gets every meter");
+    requireObject(guard.root, &lv_label_class, "0.125 · läuft");
+    requireObject(guard.root, &lv_label_class, "Verbrauch");
     renderer.capture("usage-stats-meters");
     FirmwareI18n::refreshTree(guard.root, "en");
-    requireObject(guard.root, &lv_label_class, "Current usage");
-    requireObject(guard.root, &lv_label_class, "00:01:00 · Running");
+    requireObject(guard.root, &lv_label_class, "0.125 · running");
+    requireObject(guard.root, &lv_label_class, "Consumption");
     renderer.capture("usage-stats-meters-english");
     FirmwareI18n::refreshTree(guard.root, "de");
-    Fixtures::nowMs = receivedAt + 25000;
+    Fixtures::nowMs = receivedAt + 25500; // the page redraws twice a second
     details.loop();
-    requireObject(guard.root, &lv_label_class, "Warte auf Messwert");
-    requireObject(guard.root, &lv_label_class, "Keine Daten");
-    expect(!findObject(guard.root, &lv_label_class, "Heartbeats: 0"), "Expired consumption is unavailable, not zero");
+    expect(first(fresh) && !fresh, "The figures are known to be old");
+    expect(!findObject(guard.root, &lv_label_class, "0.125 · läuft"), "Expired consumption is unavailable, not the last value");
+    expect(!findObject(guard.root, &lv_label_class, "0 · läuft"), "... nor zero");
     renderer.capture("usage-stats-expired");
     stats.meters = {{"Heartbeats", "0", 0, "0,00 EUR"}};
     stats.isOperating = 0;
     details.setUsageStats(stats);
-    requireObject(guard.root, &lv_label_class, "Heartbeats: 0\n0,00 EUR / Wert");
-    requireObject(guard.root, &lv_label_class, "00:01:00 · Leerlauf");
+    requireObject(guard.root, &lv_label_class, "0 · Leerlauf");
     renderer.capture("usage-stats-recovered");
 }
 
@@ -60,14 +67,7 @@ void testIntroducerDetails(Renderer &renderer)
     std::strcpy(resource.name, "Lathe");
     resource.isHealthy = true;
     resource.accessKnown = true;
-    std::string expected;
-    for (int i = 1; i <= 30; ++i) {
-        const auto name = "Tutor " + std::to_string(i) + " with a long display name" +
-                          (i == 30 ? " that needs to wrap onto another line" : "");
-        resource.introducers.push_back(name);
-        if (i > 1) expected += "\n";
-        expected += name;
-    }
+    for (int i = 1; i <= 30; ++i) resource.introducers.push_back("Tutor " + std::to_string(i));
     details.setResourceAndUsageDetails(resource);
     details.setUserDetails({"Learner", false, false, false, false});
     details.init();
@@ -77,18 +77,24 @@ void testIntroducerDetails(Renderer &renderer)
         std::strcpy(resource.activeUser, "Someone else");
         details.setResourceAndUsageDetails(resource);
         settle();
-        auto *list = requireObject(guard.root, &lv_label_class, expected.c_str());
-        auto *panel = lv_obj_get_parent(list);
-        expect(!lv_obj_has_flag(panel, LV_OBJ_FLAG_HIDDEN), "Introduction panel remains visible with occupancy");
-        expect(lv_obj_has_flag(lv_obj_get_parent(panel), LV_OBJ_FLAG_SCROLLABLE), "Long list can be scrolled on reader");
+        requireObject(guard.root, &lv_label_class, "Einweisung fehlt");
+        const auto introducers = [&] {
+            std::string found;
+            const std::function<void(lv_obj_t *)> visit = [&](lv_obj_t *object) {
+                if (lv_obj_check_type(object, &lv_label_class) && !std::string(lv_label_get_text(object)).rfind("Einweiser: ", 0)) found = lv_label_get_text(object);
+                for (uint32_t i = 0; i < lv_obj_get_child_count(object); ++i) visit(lv_obj_get_child(object, i));
+            };
+            visit(guard.root);
+            return found;
+        };
+        // As many names as fit in the line, then how many more there are.
+        const std::string line = introducers();
+        const size_t more = line.rfind(" +");
+        expect(line.rfind("Einweiser: Tutor 1, Tutor 2", 0) == 0 && more != std::string::npos, "The card names introducers: " + line);
+        expect(std::count(line.begin(), line.end(), ',') + 1 + std::stoi(line.substr(more + 2)) == 30, "Nobody is left out of the count: " + line);
+        auto *label = requireObject(guard.root, &lv_label_class, line.c_str());
+        expect(lv_obj_get_height(label) == lv_font_get_line_height(lv_obj_get_style_text_font(label, LV_PART_MAIN)), "One line");
         renderer.capture(occupied ? "introducers-occupied-top" : "introducers-available-top");
-        lv_obj_scroll_to_y(lv_obj_get_parent(panel), LV_COORD_MAX, LV_ANIM_OFF);
-        settle();
-        lv_area_t bounds;
-        lv_obj_get_coords(list, &bounds);
-        expect(bounds.y2 < 452 && bounds.y2 > 0, "Last tutor is reachable by scrolling, above the device footer");
-        expect(lv_obj_get_width(list) <= lv_obj_get_content_width(panel), "Long names wrap inside the panel");
-        renderer.capture(occupied ? "introducers-occupied-bottom" : "introducers-available-bottom");
         details.showActionProgress(FirmwareI18n::Message::PleaseWait);
         settle();
         auto *overlay = lv_obj_get_child(guard.root, -1);
@@ -110,8 +116,7 @@ void testIntroducerDetails(Renderer &renderer)
     resource.introducers = {"Updated tutor"};
     details.setResourceAndUsageDetails(resource);
     settle();
-    requireObject(guard.root, &lv_label_class, "Updated tutor");
-    expect(!findObject(guard.root, &lv_label_class, expected.c_str()), "Refresh replaces old introducers");
+    requireObject(guard.root, &lv_label_class, "Einweiser: Updated tutor");
 }
 
 namespace
@@ -121,6 +126,12 @@ bool shownOnScreen(lv_obj_t *object)
     for (; object; object = lv_obj_get_parent(object))
         if (lv_obj_has_flag(object, LV_OBJ_FLAG_HIDDEN)) return false;
     return true;
+}
+
+bool offers(lv_obj_t *root, const char *button)
+{
+    auto *label = findObject(root, &lv_label_class, button);
+    return label && shownOnScreen(label);
 }
 
 // Width of the button holding `label`, as a percentage of its row (the door controls).
@@ -134,7 +145,7 @@ int doorButtonWidthPercent(lv_obj_t *root, const char *label)
 void expectDoorButtonWidths(lv_obj_t *root, int lockAndUnlock, const char *context)
 {
     const std::string message = std::string(context) + ": lock and unlock width";
-    for (const char *label : {"Abschliessen", "Aufschliessen"})
+    for (const char *label : {"Abschließen", "Aufschließen"})
         expect(std::abs(doorButtonWidthPercent(root, label) - lockAndUnlock) <= 1, message.c_str());
 }
 
@@ -169,9 +180,9 @@ void testAccessOnlyDoorDetails(Renderer &renderer)
     settle();
     auto *open = requireObject(guard.root, &lv_label_class, "Öffnen");
     expect(shownOnScreen(open), "Access-only door shows Open");
-    expect(!shownOnScreen(requireObject(guard.root, &lv_label_class, "Abschliessen")), "Access-only door hides Lock");
-    expect(!shownOnScreen(requireObject(guard.root, &lv_label_class, "Falle öffnen")), "Access-only door hides Unlatch");
-    expect(!findObject(guard.root, &lv_label_class, "Aufschliessen"), "Access-only door shows no Unlock");
+    expect(!offers(guard.root, "Abschließen"), "Access-only door hides Lock");
+    expect(!offers(guard.root, "Falle öffnen"), "Access-only door hides Unlatch");
+    expect(!findObject(guard.root, &lv_label_class, "Aufschließen"), "Access-only door shows no Unlock");
     renderer.capture("access-only-door");
     FirmwareI18n::refreshTree(guard.root, "en");
     requireObject(guard.root, &lv_label_class, "Open");
@@ -183,8 +194,8 @@ void testAccessOnlyDoorDetails(Renderer &renderer)
     door.accessOnly = false;
     details.setResourceAndUsageDetails(door);
     settle();
-    expect(shownOnScreen(requireObject(guard.root, &lv_label_class, "Aufschliessen")), "Regular door shows Unlock");
-    expect(shownOnScreen(requireObject(guard.root, &lv_label_class, "Abschliessen")), "Regular door shows Lock");
+    expect(offers(guard.root, "Aufschließen"), "Regular door shows Unlock");
+    expect(offers(guard.root, "Abschließen"), "Regular door shows Lock");
     expect(!findObject(guard.root, &lv_label_class, "Öffnen"), "Regular door shows no Open");
     expectDoorButtonWidths(guard.root, 48, "Access-only switched to a regular door");
 }
@@ -206,35 +217,35 @@ void testDoorUnlatchVisibility(Renderer &renderer)
         details.setResourceAndUsageDetails(door);
         settle();
     };
-    const auto unlatchShown = [&] { return shownOnScreen(requireObject(guard.root, &lv_label_class, "Falle öffnen")); };
+    const auto unlatchShown = [&] { return offers(guard.root, "Falle öffnen"); };
     settle();
-    expect(shownOnScreen(requireObject(guard.root, &lv_label_class, "Aufschliessen")), "Door without separate unlatch shows Unlock");
-    expect(shownOnScreen(requireObject(guard.root, &lv_label_class, "Abschliessen")), "Door without separate unlatch shows Lock");
+    expect(offers(guard.root, "Aufschließen"), "Door without separate unlatch shows Unlock");
+    expect(offers(guard.root, "Abschließen"), "Door without separate unlatch shows Lock");
     expect(!unlatchShown(), "Door without separate unlatch hides Unlatch");
     expectDoorButtonWidths(guard.root, 48, "Door without separate unlatch");
     renderer.capture("door-without-unlatch");
 
     update(false, true);
-    expect(shownOnScreen(requireObject(guard.root, &lv_label_class, "Aufschliessen")), "Separate-unlatch door shows Unlock");
-    expect(shownOnScreen(requireObject(guard.root, &lv_label_class, "Abschliessen")), "Separate-unlatch door shows Lock");
+    expect(offers(guard.root, "Aufschließen"), "Separate-unlatch door shows Unlock");
+    expect(offers(guard.root, "Abschließen"), "Separate-unlatch door shows Lock");
     expect(unlatchShown(), "Separate-unlatch door shows Unlatch");
-    expectDoorButtonWidths(guard.root, 30, "Separate-unlatch door");
-    expect(std::abs(doorButtonWidthPercent(guard.root, "Falle öffnen") - 30) <= 1, "Unlatch is 30% wide");
+    expectDoorButtonWidths(guard.root, 31, "Separate-unlatch door");
+    expect(std::abs(doorButtonWidthPercent(guard.root, "Falle öffnen") - 31) <= 1, "Unlatch is as wide as the others");
     renderer.capture("door-with-unlatch");
 
     update(false, false);
     expect(!unlatchShown(), "Unlatch is hidden again after switching back");
-    expect(shownOnScreen(requireObject(guard.root, &lv_label_class, "Abschliessen")), "Lock stays shown after switching back");
+    expect(offers(guard.root, "Abschließen"), "Lock stays shown after switching back");
     expectDoorButtonWidths(guard.root, 48, "Switched back to no separate unlatch");
 
     update(false, true);
-    expectDoorButtonWidths(guard.root, 30, "Switched to separate unlatch again");
+    expectDoorButtonWidths(guard.root, 31, "Switched to separate unlatch again");
 
     // A machine in between hides the door controls; the next door still gets its own buttons.
     door.type = 0;
     details.setResourceAndUsageDetails(door);
     settle();
-    expect(!shownOnScreen(requireObject(guard.root, &lv_label_class, "Abschliessen")), "A machine shows no door buttons");
+    expect(!offers(guard.root, "Abschließen"), "A machine shows no door buttons");
     door.type = 1;
     update(false, false);
     expect(!unlatchShown(), "Door after a machine hides Unlatch");
@@ -249,7 +260,7 @@ void testDoorUnlatchVisibility(Renderer &renderer)
     lv_obj_send_event(lv_obj_get_parent(requireObject(guard.root, &lv_label_class, "Falle öffnen")), LV_EVENT_CLICKED, nullptr);
     update(false, false);
     expect(!details.showActionError(FirmwareI18n::Message::ActionFailedTapToRetry), "A hidden Unlatch shows no error");
-    lv_obj_send_event(lv_obj_get_parent(requireObject(guard.root, &lv_label_class, "Aufschliessen")), LV_EVENT_CLICKED, nullptr);
+    lv_obj_send_event(lv_obj_get_parent(requireObject(guard.root, &lv_label_class, "Aufschließen")), LV_EVENT_CLICKED, nullptr);
     expect(details.showActionError(FirmwareI18n::Message::ActionFailedTapToRetry), "A shown Unlock still shows its error");
 }
 

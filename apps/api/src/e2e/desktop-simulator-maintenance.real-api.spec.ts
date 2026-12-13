@@ -34,6 +34,8 @@ import { disposeStorage, provisionDatabase } from '../test/desktop-real-api.test
 const nonProfitLicense =
   'I AM USING THIS SOFTWARE ONLY FOR NON-PROFIT AND COMPLY TO ALL TERMS OF THE LICENSE.md at https://github.com/Attraccess/Attraccess/blob/main/LICENSE.md';
 const REPORT = 'Emergency stop is stuck';
+// The button for managers on the resource page (LV_SYMBOL_SETTINGS).
+const GEAR = '\uF013';
 
 describe('maintenance at the reader against an isolated real API and the desktop simulator', () => {
   let app: INestApplication;
@@ -179,7 +181,7 @@ describe('maintenance at the reader against an isolated real API and the desktop
     await app.get(MaintenanceRequestService).createRequest(resource.id, worker.id, REPORT);
 
     await signIn(0);
-    await desktop().click('Verwalten');
+    await desktop().click(GEAR);
     // The only report opens directly.
     await desktop().click('Gemeldete Probleme');
     await desktop().text('Gemeldetes Problem');
@@ -194,7 +196,8 @@ describe('maintenance at the reader against an isolated real API and the desktop
     expect(started.reason).toBe(REPORT);
     expect(started.endTime && started.endTime.getTime() - started.startTime.getTime()).toBe(24 * 3600 * 1000);
     await desktop().screen('details');
-    await desktop().text('In Wartung');
+    await waitFor(async () => (await labels()).some((label) => label.startsWith('In Wartung · bis ')), 'the status line');
+    await desktop().text(REPORT);
     await desktop().snapshot('in-maintenance');
     await desktop().click('Abmelden');
 
@@ -203,12 +206,12 @@ describe('maintenance at the reader against an isolated real API and the desktop
     await desktop().text(REPORT);
     await signIn(1);
     await desktop().text(REPORT);
-    expect(await labels()).not.toContain('Verwalten');
+    expect(await labels()).not.toContain(GEAR);
     await desktop().click('Abmelden');
 
     await desktop().click(resource.name);
     await signIn(0);
-    await desktop().click('Verwalten');
+    await desktop().click(GEAR);
     await desktop().click('Wartung beenden');
     await desktop().click('Beenden');
     await desktop().text('Wartung beendet');
@@ -233,6 +236,7 @@ describe('maintenance at the reader against an isolated real API and the desktop
     await report();
     await signIn(0);
     await desktop().text('Absaugung: Kein Signal');
+    await desktop().click('Absaugung: Kein Signal');
     await desktop().click('Als gesund markieren');
     await desktop().click('Ist in Ordnung');
     await desktop().text('Störung entfernt');
@@ -265,7 +269,7 @@ describe('maintenance at the reader against an isolated real API and the desktop
     expect(JSON.stringify(lists)).toContain('"isUnderMaintenance":true');
     expect(JSON.stringify(lists)).not.toContain(REPORT);
     expect(JSON.stringify(lists)).not.toContain('maintenanceManagement');
-    expect(await labels()).not.toContain('Verwalten');
+    expect(await labels()).not.toContain(GEAR);
 
     // Finishing on the web: a client that still sends the former notes is not refused.
     const [active] = await maintenances();

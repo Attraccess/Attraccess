@@ -7,7 +7,6 @@
 namespace FirmwareI18n {
 inline constexpr Entry introductionsCatalog[] = {
     // Asking for an introduction on the resource details.
-    {Message::IntroductionNeeded, "Sie benötigen eine Einweisung, bevor Sie diese Ressource nutzen können.", "You need an introduction before you can use this resource."},
     {Message::RequestIntroduction, "Einweisung anfragen", "Request introduction"},
     {Message::RequestIntroductionAgain, "Erneut anfragen", "Ask again"},
     {Message::IntroducersLine, "Einweiser: {0}", "Introducers: {0}"},

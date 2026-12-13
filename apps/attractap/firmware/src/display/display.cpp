@@ -96,6 +96,7 @@ ProjectChangeModeScreen Display::projectChangeModeScreen;
 ManageScreen Display::manageScreen;
 ManageListScreen Display::manageListScreen;
 ManageTextScreen Display::manageTextScreen;
+FactsScreen Display::factsScreen;
 ManageQuestionScreen Display::manageQuestionScreen;
 MaintenanceStartScreen Display::maintenanceStartScreen;
 DurationInputScreen Display::durationInputScreen;

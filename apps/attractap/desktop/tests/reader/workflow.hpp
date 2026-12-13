@@ -63,7 +63,6 @@ struct ReaderWorkflow
     std::array<std::string, 3> prices;
     bool mayReportProblems = false; // of the Lasercutter
     std::string longDescription;
-    lv_area_t fullDescriptionBounds{};
     lv_obj_t *drawerSettingsBeforeLogin = nullptr;
     lv_obj_t *networkBadge = nullptr;
     explicit ReaderWorkflow(const std::filesystem::path &output)
@@ -105,7 +104,7 @@ struct ReaderWorkflow
     }
     void click(const char *text, bool inDrawer = false) {
         auto *found = label(inDrawer ? lv_layer_top() : lv_screen_active(), text);
-        if (!found) throw std::runtime_error(std::string("Missing button: ") + text);
+        if (!found) throw std::runtime_error(std::string("Missing button: ") + text + "; on screen:" + visibleTexts(lv_screen_active()));
         // Screen transitions can leave controls disabled until their animation finishes.
         const auto readyDeadline = millis() + 2000;
         while (lv_obj_has_state(lv_obj_get_parent(found), LV_STATE_DISABLED) &&
@@ -118,6 +117,24 @@ struct ReaderWorkflow
             throw std::runtime_error(std::string("Button stayed disabled: ") + text);
         lv_obj_send_event(lv_obj_get_parent(found), LV_EVENT_PRESSED, nullptr);
         lv_obj_send_event(lv_obj_get_parent(found), LV_EVENT_RELEASED, nullptr);
+        lv_obj_send_event(lv_obj_get_parent(found), LV_EVENT_CLICKED, nullptr);
+        pump();
+    }
+    // Opens a resource from the list, when the reader is not on its page anyway.
+    void openResource(const char *name) {
+        if (lv_screen_active() != Display::resourceDetailsScreen.getScreen()) click(name);
+    }
+    // Opens what is behind the card of the resource page.
+    void openCard() {
+        const std::function<lv_obj_t *(lv_obj_t *)> arrow = [&](lv_obj_t *root) -> lv_obj_t * {
+            if (lv_obj_has_flag(root, LV_OBJ_FLAG_HIDDEN)) return nullptr;
+            if (lv_obj_check_type(root, &lv_label_class) && !std::strcmp(lv_label_get_text(root), LV_SYMBOL_RIGHT)) return root;
+            for (uint32_t i = 0; i < lv_obj_get_child_count(root); ++i)
+                if (auto *found = arrow(lv_obj_get_child(root, i))) return found;
+            return nullptr;
+        };
+        auto *found = arrow(Display::resourceDetailsScreen.getScreen());
+        if (!found) throw std::runtime_error("The card opens nothing; on screen:" + visibleTexts(lv_screen_active()));
         lv_obj_send_event(lv_obj_get_parent(found), LV_EVENT_CLICKED, nullptr);
         pump();
     }
@@ -213,6 +230,7 @@ struct ReaderWorkflow
     }
     // A real tap through the touch driver at the centre of `object`.
     void touchCentre(lv_obj_t *object) {
+        lv_obj_scroll_to_view_recursive(object, LV_ANIM_OFF); // like a finger that scrolls there first
         const lv_area_t area = areaOf(object);
         display.touch = {static_cast<int16_t>((area.x1 + area.x2) / 2), static_cast<int16_t>((area.y1 + area.y2) / 2), true};
         pump();

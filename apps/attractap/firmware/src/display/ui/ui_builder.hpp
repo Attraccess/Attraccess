@@ -22,6 +22,11 @@ namespace ui
     // `framed` draws the neutral host frame; list-row badges are built without it.
     lv_obj_t *buildRecord(lv_obj_t *parent, const SlotRecord &rec, uint32_t nowMillis, bool framed);
 
+    // What a contribution to the actions slot shows besides its buttons, which the page draws as tiles.
+    bool hasContentBesideButtons(const SlotRecord &rec);
+    // The same record without its buttons and without the rows and columns that only held buttons.
+    lv_obj_t *buildRecordWithoutButtons(lv_obj_t *parent, const SlotRecord &rec, uint32_t nowMillis);
+
     // One shared 1 Hz timer updates all countdown labels built by buildRecord (label text only changes
     // when the text changes). Idempotent; runs under the LVGL timer handler.
     void startCountdownTimer();

@@ -11,25 +11,25 @@ void ReaderWorkflow::testManage()
     // Somebody who may manage nothing sees no trace of it.
     machine.manager = false;
     machine.openMachine();
-    assert(!machine.visible("Verwalten"));
+    assert(!machine.visible(LV_SYMBOL_SETTINGS));
     display.capture(output, "manage-01-worker");
 
     // With the permission it shows, with the number of open reports, in every state of the machine.
     machine.manager = true; machine.openReports = 2;
     machine.list();
-    assert(machine.visible("Verwalten") && machine.visible("2"));
+    assert(machine.visible(LV_SYMBOL_SETTINGS) && machine.visible("2"));
     display.capture(output, "manage-02-details");
-    const auto place = areaOf(buttonOf(lv_screen_active(), "Verwalten"));
+    const auto place = areaOf(buttonOf(lv_screen_active(), LV_SYMBOL_SETTINGS));
     machine.otherUser = "Kim Sommer"; machine.list();
-    assert(sameArea(place, areaOf(buttonOf(lv_screen_active(), "Verwalten"))));
+    assert(sameArea(place, areaOf(buttonOf(lv_screen_active(), LV_SYMBOL_SETTINGS))));
     machine.otherUser.clear();
 
     // Without the license only faults can be removed, and that has no tile.
     machine.licensed = false; machine.list();
-    assert(!machine.visible("Verwalten"));
+    assert(!machine.visible(LV_SYMBOL_SETTINGS));
     machine.licensed = true; machine.list();
 
-    click("Verwalten");
+    click(LV_SYMBOL_SETTINGS);
     assert(Display::isActive(&Display::manageScreen));
     assert(machine.shows("Wartung starten") && machine.shows("Sperrt für andere") && machine.shows("Gemeldete Probleme"));
     assert(machine.shows("Neueste: vor 2 Std.") && machine.shows("Alex Berger"));
@@ -45,17 +45,17 @@ void ReaderWorkflow::testManage()
 
     click(LV_SYMBOL_LEFT);
     assert(Display::isActive(&Display::resourceDetailsScreen));
-    click("Verwalten");
+    click(LV_SYMBOL_SETTINGS);
     // A permission that goes away takes the screen and the button away.
     machine.manager = false; machine.list();
     assert(machine.shows("Nicht mehr möglich"));
     display.capture(output, "manage-05-no-longer-allowed");
     click("OK");
-    assert(Display::isActive(&Display::resourceDetailsScreen) && !machine.visible("Verwalten"));
+    assert(Display::isActive(&Display::resourceDetailsScreen) && !machine.visible(LV_SYMBOL_SETTINGS));
     machine.manager = true; machine.maintenances.clear(); machine.list();
 
     // Signing out on the screen ends on the signed-out list.
-    click("Verwalten");
+    click(LV_SYMBOL_SETTINGS);
     click("Abmelden");
     machine.list(false);
     assert(Display::isActive(&Display::resourceListScreen));

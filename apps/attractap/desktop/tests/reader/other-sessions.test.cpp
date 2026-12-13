@@ -23,7 +23,7 @@ void ReaderWorkflow::testOtherSessions()
     const auto onDetails = [&] { return Display::isActive(&Display::resourceDetailsScreen); };
     const auto onManage = [&] { return Display::isActive(&Display::manageScreen); };
     const auto open = [&] {
-        if (!onManage()) click("Verwalten");
+        if (!onManage()) click(LV_SYMBOL_SETTINGS);
         assert(onManage());
         click("Andere Sitzungen");
         assert(onPage());
@@ -46,7 +46,7 @@ void ReaderWorkflow::testOtherSessions()
     // The tile on "Manage" says how many run, or who stops soon: the name is cut, never the time.
     const auto tileSays = [&](const ListedMachine &machine, const char *text) {
         push(machine);
-        if (!onManage()) click("Verwalten");
+        if (!onManage()) click(LV_SYMBOL_SETTINGS);
         assert(shown("Andere Sitzungen") && shown(text));
     };
     tileSays(bench({own}), "Keine laufen");
@@ -230,7 +230,7 @@ void ReaderWorkflow::testOtherSessions()
     assert(lv_screen_active() == Display::resourceDetailsScreen.getScreen());
 
     // Somebody who may manage no session here sees no trace of it.
-    assert(!shown("Verwalten"));
+    assert(!shown(LV_SYMBOL_SETTINGS));
 
     // A supervisor sees only the session they supervise.
     push(bench({{81, "Alex", 11 * 60}, {82, "Kim", 7200, 4 * 3600, true}}, false));
@@ -242,23 +242,23 @@ void ReaderWorkflow::testOtherSessions()
     push(bench({{81, "Alex", 11 * 60}, {82, "Kim", 7200}}, false));
     assert(shown("Nicht mehr möglich"));
     click("OK");
-    assert(onDetails() && !shown("Verwalten"));
+    assert(onDetails() && !shown(LV_SYMBOL_SETTINGS));
     click(LV_SYMBOL_LEFT);
 
     // A machine for one person: a maintainer (who only has canManage) and a supervisor get the direct buttons.
     for (const bool all : {true, false}) {
         push({1, "Tischkreissäge", 1, {{90, "Alex", 3600, 4 * 3600, true}}, all});
         if (lv_screen_active() != Display::resourceDetailsScreen.getScreen()) click("Tischkreissäge");
-        assert(shown("Verlängern") && shown("Fremde Sitzung beenden") && !shown("Verwalten"));
+        assert(shown("Verlängern") && shown("Sitzung von Alex beenden") && !shown(LV_SYMBOL_SETTINGS));
         const auto before = server.count(Stop);
-        click("Fremde Sitzung beenden");
+        click("Sitzung von Alex beenden");
         assert(shown("Sitzung von Alex beenden?") && server.count(Stop) == before);
         click("Abbrechen");
         assert(lv_screen_active() == Display::resourceDetailsScreen.getScreen());
     }
     // Without the right nothing is offered.
     push({1, "Tischkreissäge", 1, {{90, "Alex", 3600}}});
-    assert(!shown("Verlängern") && !shown("Fremde Sitzung beenden"));
+    assert(!shown("Verlängern") && !shown("Sitzung von Alex beenden"));
 
     // An older server only names the role: the page and the buttons work with it.
     ListedMachine old = bench({alex, kim});

@@ -204,7 +204,7 @@ void ReaderWorkflow::testLocalization()
     // Resource-first authentication uses the verified cardholder locale.
     list(false); click("Lasercutter"); userLocale = "en"; login(false);
     assert(State::getActiveLanguage() == "en" && lv_screen_active() == Display::resourceDetailsScreen.getScreen());
-    assert(label(lv_screen_active(), "Choose project"));
+    assert(showsText("End session") && label(lv_screen_active(), "Lasercutter"));
     display.capture(output, "i18n-resource-first-english");
     State::setWebsocketState(false, "reader.test", 80, false); pump();
     assert(!State::getApiState().userAuthenticated && State::getActiveLanguage() == "de");

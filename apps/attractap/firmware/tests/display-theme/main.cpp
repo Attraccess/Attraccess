@@ -82,11 +82,11 @@ int main(int argc, char **argv)
             expect(std::string(lv_label_get_text(caption)) == "Seite 2 von 5", "Pagination retains current page on reverse refresh");
             const std::string name = "Maintenance %s\nSeite 2 von 5 {0}";
             auto *project = lv_label_create(root);
-            FirmwareI18n::setLabel(project, Text::format(Message::ProjectName, {Text::literal(name)}));
+            FirmwareI18n::setLabel(project, Text::format(Message::IntroducersLine, {Text::literal(name)}));
             FirmwareI18n::refreshTree(root, "en");
-            expect(std::string(lv_label_get_text(project)) == "Project: " + name, "Data arguments preserve percent signs, newlines and catalog-like text");
+            expect(std::string(lv_label_get_text(project)) == "Introducers: " + name, "Data arguments preserve percent signs, newlines and catalog-like text");
             FirmwareI18n::refreshTree(root, "de");
-            expect(std::string(lv_label_get_text(project)) == "Projekt: " + name, "Reverse refresh preserves complete supplied names");
+            expect(std::string(lv_label_get_text(project)) == "Einweiser: " + name, "Reverse refresh preserves complete supplied names");
             FirmwareI18n::setDynamicLabel(project, "Maintenance");
             FirmwareI18n::refreshTree(root, "de");
             expect(std::string(lv_label_get_text(project)) == "Maintenance", "Literal replacement unregisters old message");

@@ -20,7 +20,7 @@ import pytest
 
 from attractap_lab.reader_screen import find
 from conftest import read_heap
-from test_nfc_cards import enroll, login, present, sign_out, signed_in, wait_idle
+from test_nfc_cards import MANAGE, enroll, login, present, sign_out, signed_in, wait_idle
 from test_nfc_flows import make_factory
 from test_ram import Workload
 
@@ -218,7 +218,7 @@ def test_give_an_introduction_by_card(api, admin, reader, mill, cards, emulator,
     revoke(api, admin, mill, users["alice"])
     login(reader, emulator, hooks, "bob")
     open_details(hooks)
-    hooks.tap_text("Manage", timeout=10)
+    hooks.tap_text(MANAGE, "contains", timeout=10)
     hooks.tap_text("Give introduction", "contains", timeout=10)
     time.sleep(2)
     tap_card_until(emulator, hooks, "alice", lambda: bool(find(hooks.widgets(), "Other card")))
@@ -242,7 +242,7 @@ def test_mass_introduction_at_the_reader(api, admin, reader, mill, cards, emulat
     try:
         login(reader, emulator, hooks, "bob")
         open_details(hooks)
-        hooks.tap_text("Manage", timeout=10)
+        hooks.tap_text(MANAGE, "contains", timeout=10)
         hooks.tap_text("Mass introduction", "contains", timeout=10)
         mark = wire.mark()
         hooks.tap_text("Start", timeout=10)

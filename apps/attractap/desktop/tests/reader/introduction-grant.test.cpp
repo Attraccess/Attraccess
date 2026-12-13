@@ -18,7 +18,7 @@ void ReaderWorkflow::testIntroductionGrant()
     };
     const auto tap = [&](int which) { nfc.setPresent(which, true); pump(); nfc.setPresent(which, false); pump(); };
     const auto open = [&] {
-        click("CNC Fräse"); click("Verwalten"); clickButton(*this, "Einweisung geben");
+        click("CNC Fräse"); click(LV_SYMBOL_SETTINGS); clickButton(*this, "Einweisung geben");
         assert(onTap());
     };
     const std::string sam = R"("grantId":"grant-1","displayName":"Sam Okoye")";
@@ -28,15 +28,15 @@ void ReaderWorkflow::testIntroductionGrant()
     IntroductionScenario scenario; scenario.introduced = true;
     pushIntroductionList(*this, scenario);
     click("CNC Fräse");
-    assert(!shown("Verwalten"));
+    assert(!shown(LV_SYMBOL_SETTINGS));
     scenario.mayIntroduce = true; scenario.ownSession = true;
     pushIntroductionList(*this, scenario);
-    assert(shown("Verwalten")); // also during a session
+    assert(shown(LV_SYMBOL_SETTINGS)); // also during a session
     scenario.ownSession = false;
     scenario.groups = {{4, "Holzwerkstatt"}};
     pushIntroductionList(*this, scenario);
     display.capture(output, "grant-01-details");
-    click("Verwalten");
+    click(LV_SYMBOL_SETTINGS);
     assert(shown("Einweisung geben") && shown("Sammeleinweisung"));
     display.capture(output, "grant-02-manage");
     clickButton(*this, "Einweisung geben");
@@ -139,7 +139,7 @@ void ReaderWorkflow::testIntroductionGrant()
         assert(shown("Nicht gespeichert") && shown("Sie haben hier keinen Zugriff auf diese Ressource mehr.") && !shown("Nochmal"));
         click("OK");
         assert(onScreen(Display::resourceDetailsScreen));
-        click("Verwalten");
+        click(LV_SYMBOL_SETTINGS);
     }
 
     // The card comes late in its minute: the check does not sign the introducer out.
@@ -208,7 +208,7 @@ void ReaderWorkflow::testIntroductionGrant()
     assert(said.size() > 20 && said.rfind("schon eingewiesen.") == said.size() - 18);
     display.capture(output, "grant-16-long-names");
     click("Fertig");
-    click("Verwalten");
+    click(LV_SYMBOL_SETTINGS);
     State::setUserLanguage(true, "en"); pump();
     display.capture(output, "grant-13-manage-english");
     clickButton(*this, "Give introduction"); tap(1); cardAnswer(sam);

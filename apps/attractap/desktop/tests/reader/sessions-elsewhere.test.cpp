@@ -54,16 +54,28 @@ void ReaderWorkflow::testSessionsElsewhere()
     display.capture(output, "elsewhere-03-long-name");
     push({saw});
 
-    // Also on the details; the page leads back there.
+    // On the details only a session that stops soon, above the name; the page leads back there.
     click("Lasercutter");
     assert(lv_screen_active() == Display::resourceDetailsScreen.getScreen());
-    assert(shown("Läuft noch: Tischkreissäge · 1 h 48 min"));
+    const int32_t nameWithout = areaOf(requireLabel(lv_screen_active(), "Lasercutter")).y1;
+    const auto mainAction = areaOf(buttonOf(lv_screen_active(), "Ressource verwenden"));
+    assert(!shown("Läuft noch: Tischkreissäge · 1 h 48 min"));
+    push({{42, "3D-Drucker Prusa XL", 1800, 11 * 60}, saw});
+    assert(shown("3D-Drucker Prusa XL stoppt in 11 min") && shown("+1"));
+    assert(areaOf(requireLabel(lv_screen_active(), "Lasercutter")).y1 > nameWithout);
+    assert(sameArea(areaOf(buttonOf(lv_screen_active(), "Ressource verwenden")), mainAction)); // it never moves
     display.capture(output, "elsewhere-04-details");
-    tap("Läuft noch: Tischkreissäge · 1 h 48 min");
+    // Also when the time comes while the page is open, without a new list.
+    push({{42, "3D-Drucker Prusa XL", 1800, 15 * 60 + 5}, saw});
+    assert(!shown("3D-Drucker Prusa XL stoppt in 15 min"));
+    hostAdvanceMillis(6000); pump();
+    assert(shown("3D-Drucker Prusa XL stoppt in 15 min"));
+    tap("3D-Drucker Prusa XL stoppt in 15 min");
     assert(lv_screen_active() == Display::sessionsElsewhereScreen.getScreen() && shown(Title));
     click(LV_SYMBOL_LEFT);
     assert(lv_screen_active() == Display::resourceDetailsScreen.getScreen());
     click(LV_SYMBOL_LEFT);
+    push({saw});
     tap("Läuft noch: Tischkreissäge · 1 h 48 min");
     assert(shown("Seit 11:12 · 1 h 48 min"));
     push({{42, "3D-Drucker Prusa XL", 1800, 11 * 60}, {43, "CNC-Fräse", 600, 3 * 3600}, saw});

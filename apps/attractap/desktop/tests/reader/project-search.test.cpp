@@ -16,7 +16,9 @@ static bool shown(const char *text) {
 void ReaderWorkflow::testProjectSearch()
 {
     // Search runs on the server across all pages; the reader keeps the query while paging.
-    click("Projekt wählen");
+    active = false; list(); // a project is chosen before the start
+    assert(shown("Keins gewählt"));
+    click("Projekt");
     assert(shown("Werkstattprojekt") && shown("Projekte suchen") && !shown("Zurücksetzen"));
     // The search field shows the placeholder or the active query; tapping it opens the editor.
     const auto search = [this](const char *fieldCaption, const char *query) {
@@ -92,7 +94,7 @@ void ReaderWorkflow::testProjectSearch()
     click("Abbrechen");
     assert(!shown("Projekt auswählen")); // Cancel closed the picker.
     const auto requestsBeforeReopen = server.count("PROJECTS_OF_USER");
-    click("Projekt wählen");
+    click("Projekt");
     assert(server.count("PROJECTS_OF_USER") == requestsBeforeReopen + 1);
     assert(lastRequest()["search"] == "werk");
     assert(shown("Lade Projekte ...") && !shown("Laser A"));
@@ -100,7 +102,26 @@ void ReaderWorkflow::testProjectSearch()
                                         std::to_string(lastRequest()["requestId"].as<uint32_t>()) +
                                         R"(,"projects":[{"id":42,"name":"Werkstattprojekt"}]})"); pump();
     click("Werkstattprojekt");
-    assert(label(lv_screen_active(), "Projekt: Werkstattprojekt"));
-    // Picking returns to the details; the picker is gone.
-    assert(lv_screen_active() == Display::resourceDetailsScreen.getScreen() && !label(lv_screen_active(), "Werkstattprojekt"));
+    // Picking returns to the details, whose tile has the name.
+    const auto chosen = [] { return lv_screen_active() == Display::resourceDetailsScreen.getScreen() && shown("Werkstattprojekt") && !shown("Keins gewählt"); };
+    const auto noneChosen = [] { return lv_screen_active() == Display::resourceDetailsScreen.getScreen() && !shown("Werkstattprojekt") && shown("Keins gewählt"); };
+    assert(chosen());
+    display.capture(output, "project-chosen");
+    // There is no X beside it: the project page removes it, with its own button ...
+    assert(!label(lv_screen_active(), LV_SYMBOL_CLOSE));
+    const auto noProjectLocked = [] { return lv_obj_has_state(buttonOf(lv_screen_active(), "Kein Projekt"), LV_STATE_DISABLED); };
+    click("Projekt");
+    assert(shown("Projekt auswählen") && !noProjectLocked());
+    display.capture(output, "project-no-project-button");
+    click("Kein Projekt");
+    assert(noneChosen());
+    // ... which has nothing to do while none is chosen ...
+    click("Projekt");
+    assert(noProjectLocked());
+    click("Werkstattprojekt");
+    assert(chosen());
+    // ... or with a second tap on the chosen one.
+    click("Projekt"); click("Werkstattprojekt");
+    assert(noneChosen());
+    active = true; list();
 }

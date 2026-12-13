@@ -571,9 +571,9 @@ namespace
         fillCapability(event["data"]["payload"]["capabilities"], bleCaps, sizeof bleCaps);
         std::string json;
         serializeJson(event, json);
-        // api.hpp JSON_OUTBUF_AUTH (1536) must hold the whole message.
+        // api.hpp JSON_OUTBUF_AUTH (2048) must hold the whole message.
         std::printf("READER_FIRMWARE_INFO: %u bytes\n", static_cast<unsigned>(json.size()));
-        expect(json.size() < 1536, "the firmware info fits JSON_OUTBUF_AUTH");
+        expect(json.size() < 2048, "the firmware info fits JSON_OUTBUF_AUTH");
         expect(std::strlen(bleCaps) < CAPABILITY_SCRATCH - 1, "the ble block fits its scratch");
         JsonDocument back;
         deserializeJson(back, json);

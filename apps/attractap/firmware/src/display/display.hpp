@@ -49,6 +49,7 @@
 #include "screens/manage/manageQuestionScreen.hpp"
 #include "screens/manage/manageScreen.hpp"
 #include "screens/manage/manageTextScreen.hpp"
+#include "screens/manage/factsScreen.hpp"
 #include "screens/duration/durationInputScreen.hpp"
 #include "screens/extend/extendSessionScreen.hpp"
 #include "screens/pluginScreen/pluginScreen.hpp"
@@ -117,6 +118,7 @@ public:
     static ManageScreen manageScreen;
     static ManageListScreen manageListScreen;
     static ManageTextScreen manageTextScreen;
+    static FactsScreen factsScreen;
     static ManageQuestionScreen manageQuestionScreen;
     static MaintenanceStartScreen maintenanceStartScreen;
     static DurationInputScreen durationInputScreen;

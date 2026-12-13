@@ -185,7 +185,7 @@ void testParallelSessionDetails(Renderer &renderer)
     details.init();
     ScreenGuard guard(details.getScreen(), &details);
     settle();
-    requireObject(guard.root, &lv_label_class, "In Verwendung 2/3");
+    requireObject(guard.root, &lv_label_class, "Verfügbar · In Verwendung 2/3");
     expect(!hidden(requireObject(guard.root, &lv_label_class, "Ressource verwenden")), "A free slot shows Start");
     expect(!labelWith(guard.root, "Robin"), "Other people's sessions are not listed on the details");
     renderer.capture("parallel-sessions-details");
@@ -197,10 +197,9 @@ void testParallelSessionDetails(Renderer &renderer)
     details.setUserDetails({"Alex", false, true, false, false});
     details.setResourceAndUsageDetails(resource);
     settle();
-    requireObject(guard.root, &lv_label_class, "Voll");
-    expect(hidden(requireObject(guard.root, &lv_label_class, "Ressource verwenden")), "A full machine hides Start");
-    expect(!findObject(guard.root, &lv_label_class, "Fremde Sitzung beenden") ||
-               hidden(findObject(guard.root, &lv_label_class, "Fremde Sitzung beenden")),
+    expect(labelWith(guard.root, "Voll · "), "The status says that no place is free");
+    expect(!labelWith(guard.root, "Ressource verwenden"), "A full machine hides Start");
+    expect(!labelWith(guard.root, "Sitzung von"),
            "Parallel machines have no single force-stop button");
 
     // Own session: Stop for oneself without usageId, plus own-session panel.
@@ -211,10 +210,10 @@ void testParallelSessionDetails(Renderer &renderer)
     details.setUserDetails({"Alex", false, true, false, false});
     details.setResourceAndUsageDetails(own);
     settle();
-    requireObject(guard.root, &lv_label_class, "Von dir verwendet");
+    expect(labelWith(guard.root, "Von dir belegt"), "The status says whose session it is");
     auto *end = requireObject(guard.root, &lv_label_class, "Sitzung beenden");
     expect(!hidden(end), "Own session shows Stop");
-    expect(hidden(requireObject(guard.root, &lv_label_class, "Ressource verwenden")), "Own session hides Start");
+    expect(!labelWith(guard.root, "Ressource verwenden"), "Own session hides Start");
     lv_obj_send_event(lv_obj_get_parent(end), LV_EVENT_CLICKED, nullptr);
     expect(clicks == 1 && clicked.usageId == 0, "Stopping oneself never names a session");
     details.hideActionProgress();
@@ -235,10 +234,10 @@ void testSingleSessionDetailsUnchanged()
     details.init();
     ScreenGuard guard(details.getScreen(), &details);
     settle();
-    auto *forceStop = requireObject(guard.root, &lv_label_class, "Fremde Sitzung beenden");
+    auto *forceStop = requireObject(guard.root, &lv_label_class, "Sitzung von Robin beenden");
     expect(!hidden(forceStop), "Limit 1 keeps the force-stop button");
-    expect(!findObject(guard.root, &lv_label_class, "In Verwendung 1/1"), "Limit 1 shows no k/N occupancy");
-    expect(hidden(requireObject(guard.root, &lv_label_class, "Ressource verwenden")), "Limit 1 hides Start while foreign session runs");
+    expect(!labelWith(guard.root, "1/1"), "Limit 1 shows no k/N occupancy");
+    expect(!labelWith(guard.root, "Ressource verwenden"), "Limit 1 hides Start while foreign session runs");
     lv_obj_send_event(lv_obj_get_parent(forceStop), LV_EVENT_CLICKED, nullptr);
     expect(clicked.usageId == 5, "Limit 1 force-stop names the session on screen");
     details.hideActionProgress();
@@ -273,10 +272,9 @@ void testLoweredLimitDetails(Renderer &renderer)
     details.init();
     ScreenGuard guard(details.getScreen(), &details);
     settle();
-    requireObject(guard.root, &lv_label_class, "Voll");
-    expect(hidden(requireObject(guard.root, &lv_label_class, "Ressource verwenden")), "No start or takeover over capacity");
-    expect(!findObject(guard.root, &lv_label_class, "Fremde Sitzung beenden") ||
-               hidden(findObject(guard.root, &lv_label_class, "Fremde Sitzung beenden")),
+    expect(labelWith(guard.root, "Voll · "), "The status says that no place is free");
+    expect(!labelWith(guard.root, "Ressource verwenden"), "No start or takeover over capacity");
+    expect(!labelWith(guard.root, "Sitzung von"),
            "No single force-stop that could hit the wrong session");
     renderer.capture("parallel-sessions-lowered-limit");
 }
@@ -294,16 +292,16 @@ void testForeignControlsFollowTheServer()
     details.init();
     ScreenGuard guard(details.getScreen(), &details);
     settle();
-    auto *end = requireObject(guard.root, &lv_label_class, "Fremde Sitzung beenden");
+    auto *end = requireObject(guard.root, &lv_label_class, "Sitzung von Robin beenden");
     expect(!hidden(end), "A maintainer may end another person's session");
     details.setUserDetails({"Alex", false, true, false, false, false, true});
     settle();
-    expect(!labelWith(guard.root, "Fremde Sitzung beenden"), "Without the permission there is no button");
+    expect(!labelWith(guard.root, "Sitzung von Robin beenden"), "Without the permission there is no button");
     resource.activeSessions[0].canManage = true;
     resource.isUnderMaintenance = true;
     details.setResourceAndUsageDetails(resource);
     settle();
-    expect(labelWith(guard.root, "Fremde Sitzung beenden"), "The supervisor of the session may end it");
+    expect(labelWith(guard.root, "Sitzung von Robin beenden"), "The supervisor of the session may end it");
 }
 
 void testDetailsOwnershipFromOwnSession()
@@ -317,13 +315,13 @@ void testDetailsOwnershipFromOwnSession()
     details.init();
     ScreenGuard guard(details.getScreen(), &details);
     settle();
-    requireObject(guard.root, &lv_label_class, "In Verwendung 1/3");
-    expect(hidden(requireObject(guard.root, &lv_label_class, "Sitzung beenden")), "No Stop without an own session");
+    requireObject(guard.root, &lv_label_class, "Verfügbar · In Verwendung 1/3");
+    expect(!labelWith(guard.root, "Sitzung beenden"), "No Stop without an own session");
     resource.hasOwnUsage = true;
     resource.ownUsageId = 7;
     details.setResourceAndUsageDetails(resource);
     settle();
-    requireObject(guard.root, &lv_label_class, "Von dir verwendet");
+    expect(labelWith(guard.root, "Von dir belegt"), "The status says whose session it is");
     expect(!hidden(requireObject(guard.root, &lv_label_class, "Sitzung beenden")), "The own session shows Stop");
 }
 

@@ -94,6 +94,9 @@ def enroll(api, admin, reader, emulator, user_id, profile):
     return card["id"]
 
 
+MANAGE = "\uf013"  # the gear on the resource page (LV_SYMBOL_SETTINGS), with the number of things to do beside it
+
+
 def signed_in(hooks):
     """Whether the session header shows, even behind a popup."""
     return any(widget["text"] in SIGN_OUT for widget in hooks.widgets()["widgets"])

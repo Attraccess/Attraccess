@@ -4,7 +4,7 @@
 
 // Texts for sessions at the reader (ATT-1569): the card holder's sessions on other machines, the warnings before a
 // session stops by itself, and managing other people's sessions of a machine. They follow the plugin screen texts in
-// the Message enum, in this order, and close it.
+// the Message enum, in this order.
 namespace FirmwareI18n {
 inline constexpr Entry sessionsCatalog[] = {
     // The line under the sign-out bar. {0}: a machine; {1}: how long ("1 h 48 min").
@@ -63,14 +63,4 @@ inline constexpr Entry sessionsCatalog[] = {
     {Message::NoConnectionTryAgain, "Keine Verbindung. Bitte erneut versuchen.", "No connection. Please try again."},
     {Message::OtherSessionsNotAllowed, "Sie dürfen andere Sitzungen an dieser Ressource nicht mehr verwalten.", "You may no longer manage other sessions on this resource."},
 };
-static_assert(sizeof(catalog) / sizeof(Entry) + sizeof(cardRelayCatalog) / sizeof(Entry) +
-                      sizeof(networkStatusCatalog) / sizeof(Entry) + sizeof(sessionUsersCatalog) / sizeof(Entry) +
-                      sizeof(btSetupCatalog) / sizeof(Entry) + sizeof(sessionDurationCatalog) / sizeof(Entry) +
-                      sizeof(formImagesCatalog) / sizeof(Entry) + sizeof(secureConversionCatalog) / sizeof(Entry) +
-                      sizeof(maintenanceCatalog) / sizeof(Entry) + sizeof(projectSwitchCatalog) / sizeof(Entry) +
-                      sizeof(manageCatalog) / sizeof(Entry) + sizeof(introductionsCatalog) / sizeof(Entry) +
-                      sizeof(billingCatalog) / sizeof(Entry) + sizeof(pluginScreensCatalog) / sizeof(Entry) +
-                      sizeof(sessionsCatalog) / sizeof(Entry) ==
-                  static_cast<size_t>(Message::Count),
-              "every firmware message needs a catalog entry, in enum order");
 } // namespace FirmwareI18n

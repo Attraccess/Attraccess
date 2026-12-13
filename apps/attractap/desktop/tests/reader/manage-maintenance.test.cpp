@@ -48,36 +48,52 @@ void ReaderWorkflow::testMaintenanceCard()
     assert(machine.shows("In Wartung bis 16:00") && machine.shows("Gesperrt"));
     display.capture(output, "card-03-list-worker");
     click("CNC-Fräse");
-    assert(machine.visible("Spindellager defekt, Ersatzteil ist bestellt.") && machine.visible("13:10"));
-    assert(machine.visible("Wartungsteam: Anna Beispiel, Bernd Beispiel") && machine.visible("Problem melden"));
-    assert(!machine.visible("Ressource verwenden"));
+    expectTexts({"In Wartung · bis 16:00", "Spindellager defekt, Ersatzteil ist", "bestellt.", "Problem melden"});
+    assert(!machine.visible("Ressource verwenden") && !machine.visible("Trotz Wartung verwenden"));
     display.capture(output, "card-04-worker");
     machine.answerDetails();
+    // The rest is behind the card.
+    machine.openReason();
+    expectTexts({"Wartung", "Spindellager defekt, Ersatzteil ist bestellt.", "Seit", "Heute, 13:10", "Voraussichtlich bis", "16:00 Uhr",
+                 "Wartungsteam: Anna Beispiel, Bernd Beispiel"});
+    display.capture(output, "card-04b-worker-reason");
+    click(LV_SYMBOL_LEFT);
 
     // Somebody who maintains it keeps the buttons to use it and needs no names.
     machine.manager = true; machine.list();
-    assert(machine.visible("Ressource verwenden") && !machine.shows("Wartungsteam: Anna Beispiel, Bernd Beispiel"));
+    expectTexts({"Trotz Wartung verwenden"});
     display.capture(output, "card-05-maintainer");
+    machine.openReason();
+    assert(!machine.shows("Wartungsteam: Anna Beispiel, Bernd Beispiel"));
+    click(LV_SYMBOL_LEFT);
     machine.manager = false;
 
     // It becomes overdue while the machine is on screen, without a new list.
     machine.maintenances[0].end = machine.at(14, 34); machine.list();
-    assert(machine.visible("14:34 Uhr") && !machine.shows("Überfällig"));
+    expectTexts({"In Wartung · bis 14:34"});
     const time_t realTime = time(nullptr);
     TestClock::set(machine.at(14, 35)); hostAdvanceMillis(1100); pump();
-    assert(machine.visible("Überfällig"));
+    expectTexts({"In Wartung · überfällig"});
+    // Also on the open page behind the card.
+    TestClock::set(realTime); hostAdvanceMillis(1100); pump();
+    machine.openReason();
+    expectTexts({"14:34 Uhr"});
+    assert(!machine.visible("In Wartung · überfällig"));
+    TestClock::set(machine.at(14, 35)); hostAdvanceMillis(1100); pump();
+    expectTexts({"In Wartung · überfällig"});
+    click(LV_SYMBOL_LEFT);
     TestClock::set(realTime);
 
     // It never ends on its own: past the expected end it is overdue.
     machine.maintenances = {{8, "Spindellager defekt, Ersatzteil ist bestellt.", machine.at(9, 0, -2), machine.at(18, 0, -1)}};
     machine.list();
-    assert(machine.visible("Überfällig"));
+    expectTexts({"In Wartung · überfällig"});
     display.capture(output, "card-06-overdue");
     machine.answerDetails();
 
     machine.maintenances = {{9, "", machine.at(13, 10), 0}};
     machine.list();
-    assert(machine.visible("Kein Grund angegeben") && machine.visible("Noch offen") && !machine.shows("Mehr anzeigen"));
+    expectTexts({"In Wartung · noch offen", "Kein Grund angegeben", "Seit heute, 13:10"});
     display.capture(output, "card-07-nothing-given");
     machine.answerDetails();
 
@@ -86,40 +102,56 @@ void ReaderWorkflow::testMaintenanceCard()
                              "lassen. Fragen gerne an Anna.";
     machine.maintenances = {{10, full, machine.at(13, 10), machine.at(12, 0, 3)}};
     machine.list();
-    assert(machine.visible("Mehr anzeigen"));
     display.capture(output, "card-08-long-reason");
     // The details are still loading: the full text follows.
-    click("Mehr anzeigen");
-    assert(Display::isActive(&Display::manageTextScreen) && !machine.shows(full.c_str()));
+    machine.openReason();
+    expectTexts({"Bitte warten"});
+    assert(!machine.shows(full.c_str()));
+    machine.refuse("MAINTENANCE_DETAILS", "REQUEST_FAILED");
+    hostAdvanceMillis(600); pump();
+    expectTexts({"Konnte nicht geladen werden."});
+    click("Erneut versuchen");
+    expectTexts({"Bitte warten"});
     machine.answerDetails();
-    assert(machine.shows("Grund der Wartung") && machine.shows(full.c_str()));
+    hostAdvanceMillis(600); pump();
+    expectTexts({"Wartung", full.c_str()});
+    assert(!machine.visible("Bitte warten") && !machine.visible("Erneut versuchen"));
     display.capture(output, "card-09-full-reason");
     click(LV_SYMBOL_LEFT);
     assert(Display::isActive(&Display::resourceDetailsScreen));
 
-    // Two maintenances read as one; together with a fault there are two cards.
+    // Two maintenances and a fault: one card, and a page with each of them.
     machine.maintenances = {{11, "Spindellager defekt", machine.at(13, 10), machine.at(16, 0)}, {12, "Filterwechsel", machine.at(8, 0), machine.at(18, 0)}};
     machine.faults = {{5, "Absaugung", "Kein Signal seit 12:40", machine.at(12, 40)}};
     machine.list();
-    assert(machine.visible("Spindellager defekt\nFilterwechsel") && machine.visible("08:00") && machine.visible("18:00 Uhr"));
-    assert(machine.visible("Außer Betrieb") && machine.visible("Absaugung: Kein Signal seit 12:40") && !machine.shows("Als gesund markieren"));
+    expectTexts({"In Wartung · bis 18:00", "Spindellager defekt Filterwechsel", "Auch gestört: Absaugung: Kein Signal seit 12:40"});
     display.capture(output, "card-10-two-and-a-fault");
     machine.answerDetails();
-    assert(!machine.shows("Als gesund markieren"));
+    machine.openReason();
+    expectTexts({"Wartung und Störungen", "Spindellager defekt", "Heute, 13:10", "16:00 Uhr"});
+    for (const char *text : {"Filterwechsel", "Heute, 08:00", "18:00 Uhr", "Außer Betrieb", "Absaugung: Kein Signal seit 12:40"})
+        assert(machine.shows(text)); // further down
+    assert(!machine.shows("Als gesund markieren")); // a worker reads it and changes nothing
+    display.capture(output, "card-10b-two-and-a-fault-page");
+    click(LV_SYMBOL_LEFT);
 
-    // An older server sends neither reason nor end: today's red text.
+    // An older server sends neither reason nor end.
     machine.supported = false; machine.authenticate(); machine.list();
-    assert(!machine.shows("Voraussichtlich bis"));
+    expectTexts({"In Wartung", "Auch gestört: Absaugung: Kein Signal seit 12:40"});
     const auto unasked = server.count("MAINTENANCE_DETAILS");
     display.capture(output, "card-11-older-server");
     // Nor does it offer anything to somebody who maintains the machine.
     machine.manager = true; machine.list();
     hostAdvanceMillis(21000); pump();
     display.capture(output, "card-12-older-server-maintainer");
+    machine.openReason();
+    assert(!machine.shows("Voraussichtlich bis"));
     assert(machine.visible(FirmwareI18n::messageText(FirmwareI18n::Message::ThisResourceIsUnavailableDuringMaintenanceOnlyThePeopleListedBelowMayPerformMain, State::getActiveLanguage())));
     lv_obj_scroll_to_view_recursive(requireLabel(lv_screen_active(), "Absaugung: Kein Signal seit 12:40"), LV_ANIM_OFF); pump();
-    assert(machine.visible("Absaugung: Kein Signal seit 12:40"));
-    assert(!machine.visible("Verwalten") && !machine.shows("Als gesund markieren") && !machine.shows("Spindellager defekt\nFilterwechsel"));
+    expectTexts({"Absaugung: Kein Signal seit 12:40"});
+    assert(!machine.shows("Als gesund markieren") && !machine.shows("Spindellager defekt"));
+    click(LV_SYMBOL_LEFT);
+    assert(!machine.visible(LV_SYMBOL_SETTINGS));
     assert(server.count("MAINTENANCE_DETAILS") == unasked);
     machine.supported = true; machine.authenticate();
     machine.signOut();
@@ -129,7 +161,7 @@ void ReaderWorkflow::testMaintenanceStart()
 {
     ManageFixture machine(*this);
     machine.openMachine();
-    const auto open = [&] { click("Verwalten"); click("Wartung starten"); };
+    const auto open = [&] { click(LV_SYMBOL_SETTINGS); click("Wartung starten"); };
     open();
     assert(Display::isActive(&Display::maintenanceStartScreen) && machine.shows("Eigener Text"));
     display.capture(output, "start-01-empty");
@@ -168,7 +200,7 @@ void ReaderWorkflow::testMaintenanceStart()
     machine.maintenances = {{20, "Spindellager defekt", machine.at(14, 32), machine.at(18, 30)}};
     machine.list();
     clearStatus();
-    assert(Display::isActive(&Display::resourceDetailsScreen) && machine.visible("18:30 Uhr"));
+    assert(Display::isActive(&Display::resourceDetailsScreen) && machine.visible("In Wartung · bis 18:30"));
     machine.answerDetails();
 
     // Without any input, while somebody uses the machine.
@@ -220,7 +252,7 @@ void ReaderWorkflow::testMaintenanceFinish()
     machine.maintenances = {{30, "Spindellager defekt", machine.at(14, 32), machine.at(18, 30)}};
     machine.openMachine();
     // The tile before the details are here: they are loaded first.
-    click("Verwalten"); click("Wartung beenden");
+    click(LV_SYMBOL_SETTINGS); click("Wartung beenden");
     assert(Display::isActive(&Display::manageListScreen));
     machine.answerDetails();
     assert(machine.shows("Wartung beenden?") && machine.shows("Spindellager defekt") && machine.shows("Danach können alle die Maschine wieder nutzen."));
@@ -248,7 +280,7 @@ void ReaderWorkflow::testMaintenanceFinish()
     machine.maintenances = {{31, "Spindellager defekt", machine.at(14, 32), machine.at(18, 30)}, {32, "Filterwechsel alle 100 Std.", machine.at(13, 10), 0}};
     machine.faults = {{5, "Absaugung", "Kein Signal", machine.at(12, 40)}};
     machine.list(); machine.answerDetails();
-    click("Verwalten"); click("Wartung beenden");
+    click(LV_SYMBOL_SETTINGS); click("Wartung beenden");
     assert(machine.shows("Welche Wartung beenden?") && machine.shows("Seit 14:32 · bis 18:30") && machine.shows("Seit 13:10 · Ende offen"));
     display.capture(output, "finish-05-pick");
     click("Filterwechsel alle 100 Std.");
@@ -268,7 +300,7 @@ void ReaderWorkflow::testMaintenanceFinish()
     machine.faults.clear(); machine.maintenances.clear();
     for (uint32_t i = 0; i < 8; ++i) machine.maintenances.push_back({40 + i, "Wartung " + std::to_string(i + 1), machine.at(13, 10), 0});
     machine.list(); machine.answerDetails();
-    click("Verwalten"); click("Wartung beenden");
+    click(LV_SYMBOL_SETTINGS); click("Wartung beenden");
     lv_obj_update_layout(lv_screen_active());
     lv_obj_t *lastRow = lv_obj_get_parent(requireLabel(lv_screen_active(), "Wartung 8"));
     lv_obj_t *rows = lv_obj_get_parent(lastRow);

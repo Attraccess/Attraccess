@@ -4,7 +4,7 @@
 void ReaderWorkflow::testIntroductionRequest()
 {
     const char *type = "REQUEST_INTRODUCTION";
-    const char *needed = "Sie benötigen eine Einweisung, bevor Sie diese Ressource nutzen können.";
+    const char *needed = "Einweisung fehlt";
     const std::string standard = "Hallo, ich hätte gern eine Einweisung für CNC Fräse. Wann passt es?";
     const auto onDetails = [] { return onScreen(Display::resourceDetailsScreen); };
     const auto composing = [] { return onScreen(Display::introductionRequestScreen); };
@@ -20,7 +20,7 @@ void ReaderWorkflow::testIntroductionRequest()
     login(false);
     pushIntroductionList(*this, {});
     click("CNC Fräse");
-    assert(onDetails() && shown(needed) && shown("Einweiser: Jana Beck, Sam Okoye, Ute Lindqvist"));
+    assert(onDetails() && shown(needed) && shown("Einweisung nötig") && shown("Einweiser: Jana Beck, Sam Okoye, Ute Lindqvist"));
     display.capture(output, "ask-01-details");
 
     // Compose, cancel: nothing is sent.
@@ -122,7 +122,7 @@ void ReaderWorkflow::testIntroductionRequest()
     asked.receiverCount = 11;
     pushIntroductionList(*this, asked);
     assert(shown("Angefragt am 3. Dezember"));
-    assert(shown("Einweiser: Jana Beck, Sam Okoye, Ute Lindqvist, Chris Adebayo-Winterfeld +7")); // two lines
+    expectTexts({"Einweiser: Jana Beck, Sam Okoye, Ute Lindqvist +8"}); // as many as fit in the line
     display.capture(output, "ask-09-many-introducers");
     click("Erneut anfragen");
     display.capture(output, "ask-10-compose-many");
@@ -135,13 +135,13 @@ void ReaderWorkflow::testIntroductionRequest()
     // Nobody to ask; no access; an older server; introduced already.
     IntroductionScenario nobody; nobody.request = "nobody"; nobody.receivers.clear(); nobody.receiverCount = 0;
     pushIntroductionList(*this, nobody);
-    assert(shown(needed) && shown("Für diese Ressource ist kein Einweiser eingetragen. Bitte wenden Sie sich an das Team."));
+    assert(shown(needed) && shown("Kein Einweiser. Bitte das Team fragen."));
     assert(!shown("Einweisung anfragen") && shown("Anleitung"));
     display.capture(output, "ask-13-nobody");
     for (const char *state : {"denied", ""}) {
         IntroductionScenario closed; closed.request = state; closed.documentation = false;
         pushIntroductionList(*this, closed);
-        assert(!shown("Einweisung anfragen") && !shown("Erneut anfragen") && !shown("Anleitung") && shown("Jana Beck"));
+        assert(!shown("Einweisung anfragen") && !shown("Erneut anfragen") && !shown("Anleitung") && shown("Einweiser: Jana Beck"));
     }
     display.capture(output, "ask-14-denied");
     IntroductionScenario introduced; introduced.introduced = true;
