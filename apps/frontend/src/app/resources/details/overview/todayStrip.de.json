@@ -2,7 +2,7 @@
   "title": "Heute",
   "sessions": {
     "one": "{{count}} Sitzung",
-    "other": "{{count}} Sitzungen"
+    "many": "{{count}} Sitzungen"
   },
   "track": "Sitzungen heute",
   "running": "läuft"

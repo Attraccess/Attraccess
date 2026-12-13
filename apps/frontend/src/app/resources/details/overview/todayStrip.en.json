@@ -2,7 +2,7 @@
   "title": "Today",
   "sessions": {
     "one": "{{count}} session",
-    "other": "{{count}} sessions"
+    "many": "{{count}} sessions"
   },
   "track": "Sessions today",
   "running": "running"
