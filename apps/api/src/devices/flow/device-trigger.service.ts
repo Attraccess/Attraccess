@@ -44,6 +44,9 @@ export const MAX_UNFINISHED_RUNS = 1_000;
 /** How many IDs of started events a node remembers. */
 const REMEMBERED_EVENTS = 500;
 
+/** Timers cannot run longer; one that ends too early starts the next. */
+const LONGEST_TIMER_MS = 2 ** 31 - 1;
+
 export const DEVICE_TRIGGER_TYPES = [
   ResourceFlowNodeType.INPUT_DEVICE_STATE_CHANGED,
   ResourceFlowNodeType.INPUT_DEVICE_EVENT,
@@ -78,6 +81,8 @@ type StateTrigger = Common & {
   minimumIntervalMs: number;
   memory: Memory | null;
   startedAt: number | null;
+  /** Judges a crossing again that fell into the minimum interval. */
+  later: NodeJS.Timeout | null;
 };
 type EventTrigger = Common & {
   kind: 'event';
@@ -107,6 +112,7 @@ function triggerOf({ id, type, data }: FlowNodeRecord, signature: string, startu
       minimumIntervalMs: seconds * 1_000,
       memory: null,
       startedAt: null,
+      later: null,
     };
   }
   if (type === ResourceFlowNodeType.INPUT_DEVICE_EVENT) {
@@ -116,6 +122,12 @@ function triggerOf({ id, type, data }: FlowNodeRecord, signature: string, startu
   }
   const rule = healthRuleOf(config);
   return rule && { ...common, kind: 'health', rule, known: null };
+}
+
+function forgetLater(trigger: Trigger): void {
+  if (trigger.kind !== 'state' || trigger.later === null) return;
+  clearTimeout(trigger.later);
+  trigger.later = null;
 }
 
 const deviceKey = ({ provider, deviceId }: DeviceRef) => JSON.stringify([provider, deviceId]);
@@ -159,6 +171,7 @@ export class DeviceTriggerService implements OnApplicationBootstrap, OnModuleDes
     for (const stop of this.stops.splice(0)) stop();
     for (const { release } of this.leases.values()) release();
     this.leases.clear();
+    for (const trigger of this.triggers.values()) forgetLater(trigger);
     this.triggers.clear();
   }
 
@@ -202,6 +215,7 @@ export class DeviceTriggerService implements OnApplicationBootstrap, OnModuleDes
       if (trigger) next.set(node.id, trigger);
     }
     const added = [...next.values()].filter((trigger) => this.triggers.get(trigger.id) !== trigger);
+    for (const trigger of this.triggers.values()) if (next.get(trigger.id) !== trigger) forgetLater(trigger);
     this.triggers = next;
     this.started = true;
     this.listened = listenedStates(listeningNodes.flat());
@@ -258,6 +272,7 @@ export class DeviceTriggerService implements OnApplicationBootstrap, OnModuleDes
       if (trigger.provider !== provider) continue;
       // Another instance may have judged meanwhile: nothing known here still counts.
       trigger.startup = true;
+      forgetLater(trigger);
       if (trigger.kind === 'state') trigger.memory = null;
       if (trigger.kind === 'health') trigger.known = null;
     }
@@ -318,12 +333,30 @@ export class DeviceTriggerService implements OnApplicationBootstrap, OnModuleDes
     const startOnCurrent = trigger.checkCurrent && (trigger.memory !== null || trigger.startup);
     const now = Date.now();
     const paused = trigger.startedAt !== null && now - trigger.startedAt < trigger.minimumIntervalMs;
-    const { memory, start } = judge(rule, trigger.memory, reading.value, { live, startOnCurrent, paused });
+    const { memory, start, held } = judge(rule, trigger.memory, reading.value, { live, startOnCurrent, paused });
     trigger.memory = memory;
+    forgetLater(trigger);
+    if (held && trigger.startedAt !== null) {
+      this.judgeLater(trigger, trigger.startedAt + trigger.minimumIntervalMs - now);
+    }
     if (!start) return;
     trigger.startedAt = now;
     const result: StateChangedResult = { ...stateResult(trigger, trigger.ref, reading, model.name), ...start };
     this.start(trigger, result);
+  }
+
+  /** A device that only reports changes says nothing more when the interval is over. */
+  private judgeLater(trigger: StateTrigger, delayMs: number): void {
+    trigger.later = setTimeout(
+      () => {
+        trigger.later = null;
+        if (!this.evaluator.holds(trigger.provider)) return;
+        const model = this.devices.model(trigger.provider, trigger.deviceId);
+        if (model) this.judgeReading(trigger, model, model.reading(trigger.ref.part, trigger.ref.state), true);
+      },
+      Math.min(delayMs, LONGEST_TIMER_MS),
+    );
+    trigger.later.unref();
   }
 
   private judgeHealth(trigger: HealthTrigger, model: DeviceModel): void {

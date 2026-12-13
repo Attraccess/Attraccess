@@ -94,6 +94,24 @@ describe('device trigger nodes', () => {
       expect(rig.startsOf(any).map(({ value }) => value)).toEqual([60, 80]);
     });
 
+    it('drops a crossing within the minimum interval that is over again', async () => {
+      const above = rig.addNode(CHANGED, { ...power, startWhen: 'above', limit: 100, minimumInterval: 0.1 });
+      await rig.start();
+      for (const value of [120, 90, 130, 80]) fake.set('power', value);
+      await quiet(250);
+      expect(rig.startsOf(above).map(({ value }) => value)).toEqual([120]);
+    });
+
+    it('forgets a crossing within the minimum interval when its node is removed', async () => {
+      const above = rig.addNode(CHANGED, { ...power, startWhen: 'above', limit: 100, minimumInterval: 0.1 });
+      await rig.start();
+      for (const value of [120, 90, 130]) fake.set('power', value);
+      rig.nodes.length = 0;
+      await rig.save();
+      await quiet(250);
+      expect(rig.startsOf(above)).toHaveLength(1);
+    });
+
     it('takes what is known as the baseline of a new or changed node, whatever its opt-in', async () => {
       rig.addNode(CHANGED, power);
       await rig.start();

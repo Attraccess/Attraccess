@@ -172,6 +172,6 @@ function eventPlan(config: Config, device: DeviceRef): Plan | null {
 function eventOf(description: DeviceDescription, part: string, event: string) {
   const found = partOf(description, part);
   const definition = found?.events.find(({ key }) => key === event);
-  if (!definition) throw new DeviceTargetGoneError(found ? GONE.event : GONE.part);
+  if (!definition) throw new DeviceTargetGoneError(found ? GONE.event : GONE.part, description.name);
   return definition;
 }

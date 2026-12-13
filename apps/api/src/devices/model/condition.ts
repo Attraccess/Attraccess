@@ -59,6 +59,8 @@ interface Circumstances {
 interface Verdict {
   memory: Memory;
   start: Start | null;
+  /** A crossing waits for the end of the interval: judge the value of then again. */
+  held?: boolean;
 }
 
 const observationOf = (memory: Memory | null, { live }: Circumstances): Observation =>
@@ -99,10 +101,16 @@ function judgeCondition(
   const due = met && ready && mayStart(memory, circumstances);
   // A crossing held back by the interval still counts while the value stays on that side.
   const held = due && circumstances.paused === true;
+  const previousValue = memory?.last ?? null;
   return {
-    memory: { last: value, reference: null, ready: met ? held : ready || isReset(rule, value) },
-    start:
-      due && !held ? { previousValue: memory?.last ?? null, observation: observationOf(memory, circumstances) } : null,
+    memory: {
+      // The start that is still to come says which value the crossing came from.
+      last: held ? previousValue : value,
+      reference: null,
+      ready: met ? held : ready || isReset(rule, value),
+    },
+    start: due && !held ? { previousValue, observation: observationOf(memory, circumstances) } : null,
+    held,
   };
 }
 

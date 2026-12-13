@@ -74,6 +74,18 @@ export function runDeviceSemantics(name: string, createHarness: () => Promise<De
       });
     });
 
+    it('starts after the minimum interval for a crossing within it that still stands', async () => {
+      const held = changed({ startWhen: 'above', limit: 100, minimumInterval: 1 });
+      await startAt(50);
+      for (const value of [120, 90, 130]) {
+        await harness.report(value);
+        await known(value);
+      }
+      // Nothing more is reported: the flow starts by itself.
+      await starts(held, [120, 130]);
+      expect(rig.startsOf(held)[1]).toMatchObject({ previousValue: 90, observation: 'live' });
+    });
+
     it('adds up small changes to the minimum change', async () => {
       const any = changed({ startWhen: 'any', minimumChange: 5 });
       await startAt(10);

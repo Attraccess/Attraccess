@@ -1,5 +1,6 @@
-import { CustomDeviceDefinitionSchema } from '@attraccess/application-models';
+import { CustomDeviceDefinitionSchema, type CustomDeviceStateDefinition } from '@attraccess/application-models';
 import type { DiscoveredDeviceDto } from '../dto/discovery.dto';
+import { readingOf } from '../model/state-value';
 import { ACTOR, BROKER, CustomDeviceRig } from '../testing/custom-device-rig.test-fixture';
 import { UNSUPPORTED } from './unsupported';
 
@@ -192,6 +193,18 @@ describe('CustomDeviceDiscoveryService', () => {
         },
       ]);
       expect(unsupported).toMatchObject([{ reason: UNSUPPORTED.light_colors }]);
+    });
+
+    it('contact whose JSON false means on', async () => {
+      const { definition } = await found('binary_sensor', {
+        stat_t: 'door',
+        val_tpl: '{{ value_json.contact }}',
+        pl_on: false,
+        pl_off: true,
+      });
+      const state = definition?.states[0] as CustomDeviceStateDefinition;
+      const read = (text: string) => readingOf(state, text, { observedAt: 'now' }).value;
+      expect([read('{"contact":false}'), read('{"contact":true}'), read('{"contact":5}')]).toEqual([true, false, null]);
     });
 
     it('light that speaks JSON', async () => {

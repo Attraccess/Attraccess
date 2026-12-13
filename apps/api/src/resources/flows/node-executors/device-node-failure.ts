@@ -1,5 +1,5 @@
 import type { FlowNodeRecord } from '@attraccess/application-models';
-import { DeviceNodeFailure, NOT_CONFIGURED } from '../../../devices/errors';
+import { DeviceNodeFailure, DeviceTargetGoneError, NOT_CONFIGURED } from '../../../devices/errors';
 import { deviceRefOf, labelOf, partKeyOf } from '../../../devices/model/node-config';
 import { deviceResult } from '../../../devices/model/node-result';
 import type { FlowFailureKind, NodeProcessingResult } from './node-executor.interface';
@@ -24,12 +24,13 @@ export async function runDeviceNode(
     if (error instanceof DeviceNodeFailure) throw error;
     const message = error instanceof Error ? error.message : String(error);
     const device = deviceRefOf(config);
+    const name = error instanceof DeviceTargetGoneError ? error.deviceName : null;
     throw new DeviceNodeFailure(
       message,
       'node-failure',
       {
         [label]: {
-          ...(device ? deviceResult(device, null, partKeyOf(config)) : {}),
+          ...(device ? deviceResult(device, name, partKeyOf(config)) : {}),
           available: false,
           value: null,
           outcome: 'failed',

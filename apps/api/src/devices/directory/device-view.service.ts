@@ -15,11 +15,20 @@ import type { DeviceRef } from '../model/node-config';
 export const VIEW_LEASE_MS = 30_000;
 /** How long the first request waits for what the providers say at once. */
 const FIRST_LOOK_MS = 1_500;
+/** How long it waits for the rest once every device said something: some values may never be reported. */
+const REST_MS = 500;
 
 export type View = DeviceRef & { focus: readonly DeviceStateRef[] | 'all' };
 type Lease = { release: () => void; timer: NodeJS.Timeout };
 
 const answered = (model: DeviceModel | null) => model === null || model.known || model.interruption !== null;
+/** Every value of the device was reported. A self-defined one asks for each of its requests on its own. */
+const complete = (model: DeviceModel | null) =>
+  model === null ||
+  model.interruption !== null ||
+  (model.description?.parts ?? []).every(({ key, states }) =>
+    states.every((state) => model.reading(key, state.key)?.reason !== 'not_reported'),
+  );
 
 @Injectable()
 export class DeviceViewService implements OnModuleDestroy {
@@ -39,17 +48,24 @@ export class DeviceViewService implements OnModuleDestroy {
   /** Observes the devices for the next moment. Waits shortly for those nobody looked at before. */
   async look(views: readonly View[]): Promise<void> {
     const fresh = views.filter((view) => this.renew(view));
-    const waiting = () => fresh.some(({ provider, deviceId }) => !answered(this.devices.model(provider, deviceId)));
-    if (!waiting()) return;
+    const waitsFor = (said: (model: DeviceModel | null) => boolean) =>
+      fresh.some(({ provider, deviceId }) => !said(this.devices.model(provider, deviceId)));
+    const deadline = Date.now() + FIRST_LOOK_MS;
+    await this.until(() => !waitsFor(answered), FIRST_LOOK_MS);
+    await this.until(() => !waitsFor(complete), Math.min(REST_MS, deadline - Date.now()));
+  }
+
+  private async until(isOver: () => boolean, limitMs: number): Promise<void> {
+    if (isOver() || limitMs <= 0) return;
     await new Promise<void>((resolve) => {
       const finish = () => {
         clearTimeout(timer);
         stop();
         resolve();
       };
-      const timer = setTimeout(finish, FIRST_LOOK_MS);
+      const timer = setTimeout(finish, limitMs);
       const stop = this.devices.onUpdate(() => {
-        if (!waiting()) finish();
+        if (isOver()) finish();
       });
     });
   }

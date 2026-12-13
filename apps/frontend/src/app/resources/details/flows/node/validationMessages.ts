@@ -6,13 +6,14 @@ import type {
 } from '@attraccess/react-query-client';
 
 /** One API validation error of a node. A missing `code` (older APIs) means `invalid`. */
-export type NodeValidationError = Pick<ValidationErrorDto, 'field' | 'message'> & {
+export type NodeValidationError = Pick<ValidationErrorDto, 'field' | 'message' | 'translations'> & {
   code?: `${FlowValidationErrorCode}`;
 };
 
 interface Options {
   schema: ResourceFlowNodeSchemaDto;
   t: TFunction;
+  language: string;
   tExists?: TExists;
 }
 
@@ -35,14 +36,15 @@ function fieldLabel(field: string, { schema, t, tExists }: Options): string | un
 export function validationMessages(errors: readonly NodeValidationError[], options: Options): string[] {
   return errors.map((error) => {
     const field = fieldLabel(error.field, options);
+    const message = (options.language === 'de' && error.translations?.de) || error.message;
     // The label names only the first path segment, so "<label> is missing" would be wrong for a nested value.
     if (field && error.code === 'required' && !error.field.includes('.')) {
       return options.t('validation.required', { field });
     }
     // Some schema messages already start with the field's name ("Duration must be …").
-    if (!field || error.message.startsWith(`${field} `)) {
-      return error.message;
+    if (!field || message.startsWith(`${field} `)) {
+      return message;
     }
-    return options.t('validation.invalid', { field, message: error.message });
+    return options.t('validation.invalid', { field, message });
   });
 }

@@ -47,6 +47,19 @@ describe('read and wait nodes', () => {
     release();
   });
 
+  it('knows afterwards what the device just answered, unless something newer was reported', async () => {
+    const at = (second: number) => ({ observedAt: `2026-01-01T00:00:0${second}.000Z` });
+    const release = rig.watch.watch('fake', 'plug');
+    fake.setReading('power', deviceReading(150, at(2)));
+    fake.readAnswer = async () => deviceReading(77, at(3));
+    await rig.reads.read(power);
+    await expect(rig.reads.read({ ...power, readFrom: 'last' })).resolves.toMatchObject({ value: 77 });
+    fake.readAnswer = async () => deviceReading(60, at(1));
+    await rig.reads.read(power);
+    await expect(rig.reads.read({ ...power, readFrom: 'last' })).resolves.toMatchObject({ value: 77 });
+    release();
+  });
+
   it('is unavailable while the provider is missing, not failed', async () => {
     await expect(rig.reads.read({ ...power, provider: 'gone' })).resolves.toMatchObject({
       available: false,

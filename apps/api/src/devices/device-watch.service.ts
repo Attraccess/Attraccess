@@ -5,6 +5,7 @@ import type {
   DeviceEventOccurrence,
   DeviceObservation,
   DeviceObserver,
+  DeviceStateReading,
   DeviceStateRef,
 } from '@attraccess/plugins-backend-sdk';
 import { Injectable, Logger, type OnModuleDestroy } from '@nestjs/common';
@@ -115,6 +116,18 @@ export class DeviceWatchService implements OnModuleDestroy {
   /** The device as far as its provider told; null while nobody watches it. */
   model(provider: string, deviceId: string): DeviceModel | null {
     return this.devices.get(keyOf(provider, deviceId))?.model ?? null;
+  }
+
+  /**
+   * Takes over a value the device was just asked for, unless something newer is known. Nobody is told: a read is not
+   * the device reporting a change, so it starts no flow.
+   */
+  learn({ provider, deviceId }: { provider: string; deviceId: string }, entry: DeviceStateReading): void {
+    const { part, state, reading } = entry;
+    const model = this.model(provider, deviceId);
+    const observedAt = model?.reading(part, state)?.observedAt ?? null;
+    if (!model || !reading.available || reading.observedAt === null) return;
+    if (observedAt === null || Date.parse(reading.observedAt) >= Date.parse(observedAt)) model.apply([entry]);
   }
 
   /** Events of the device that were told before and still stand at its source. */

@@ -75,8 +75,8 @@ describe('when a value starts a flow', () => {
     const PAUSED = { ...LIVE, paused: true };
     const low = judge(above, null, 10, LIVE);
     const held = judge(above, low.memory, 150, PAUSED);
-    expect(held.start).toBeNull();
-    expect(judge(above, held.memory, 160, LIVE).start).toEqual({ previousValue: 150, observation: 'live' });
+    expect(held).toMatchObject({ start: null, held: true });
+    expect(judge(above, held.memory, 160, LIVE).start).toEqual({ previousValue: 10, observation: 'live' });
     const any: StartRule = { kind: 'any', minimumChange: 5 };
     const moved = judge(any, judge(any, null, 100, LIVE).memory, 110, PAUSED);
     expect(moved.start).toBeNull();

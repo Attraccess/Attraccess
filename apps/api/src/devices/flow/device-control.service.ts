@@ -71,9 +71,11 @@ export class DeviceControlService {
     });
     if (isDone(result.outcome)) return result;
     const reason = customDeviceReasonText(result.reason)?.en ?? result.reason;
+    // Nobody knows the name of a device that is gone; its ID tells people nothing.
+    const isNamed = result.deviceName !== device.deviceId;
     const why = reason ? `: ${reason}` : '.';
     throw new DeviceNodeFailure(
-      `"${result.deviceName}" ${OUTCOME_TEXTS[result.outcome]}${why}`,
+      `${isNamed ? `"${result.deviceName}"` : 'The device'} ${OUTCOME_TEXTS[result.outcome]}${why}`,
       FAILURE_KINDS[result.outcome] ?? 'node-failure',
       { [label]: result },
     );

@@ -5,7 +5,7 @@ import { cutText } from '../cut-text';
 import { isPublishTopic } from '../../../mqtt/topic-filter';
 import type { Config } from './abbreviations';
 import type { AnnouncedEntity } from './announcement';
-import { commandMessage, haText, placeOfTemplate } from './templates';
+import { commandMessage, haText, jsonText, placeOfTemplate } from './templates';
 import { UnsupportedError, type UnsupportedReason } from './unsupported';
 import { WORDS, type Language } from './words';
 
@@ -69,13 +69,14 @@ class Builder {
     });
   }
 
-  /** On and off. A JSON `true` is the text `True` in Home Assistant; the usual texts mean the same here. */
+  /** On and off. A JSON `true` is the text `True` in Home Assistant and `true` here, also where `false` means on. */
   switched(suffix: string, word: string, topic: string, template: unknown, on: string, off: string) {
     const usual = on === 'True' && off === 'False';
+    const [onValue, offValue] = placeOfTemplate(template) ? [jsonText(on), jsonText(off)] : [on, off];
     this.state(suffix, word, topic, template, {
       type: 'boolean',
-      onValue: usual ? null : on,
-      offValue: usual ? null : off,
+      onValue: usual ? null : onValue,
+      offValue: usual ? null : offValue,
     });
   }
 

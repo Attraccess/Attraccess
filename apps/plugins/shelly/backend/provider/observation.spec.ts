@@ -100,6 +100,17 @@ it('says once why a device is not heard, with the parts it had', async () => {
   await says('snapshot Saw on=false');
 });
 
+it('tells a health that another contact found out first', async () => {
+  await setup(2, { 'switch:0': { output: false } });
+  observe();
+  await says('snapshot Saw on=false');
+  rig.health.set(fake.mac, 'unreachable', 'device_unreachable');
+  rig.cutOff();
+  await says('health unreachable device_unreachable');
+  await settle();
+  expect(said.filter((line) => line.startsWith('health'))).toHaveLength(1);
+});
+
 it('does not ask again after a wrong password, and starts over with a new one', async () => {
   const { id } = await setup(2, { 'switch:0': { output: false } });
   await rig.registry.saveAdminPassword(id, { encrypted: 'enc(old)', username: 'admin' });

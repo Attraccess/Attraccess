@@ -22,6 +22,7 @@ import {
   type HealthChoice,
   type StartWhen,
 } from '../model/node-config';
+import type { DeviceNodeKind } from './device-node-kind';
 
 export type Property = Record<string, unknown>;
 export type Fields = { properties: Record<string, Property>; required: string[] };
@@ -94,14 +95,24 @@ export const notice = (status: 'info' | 'warning', title: DeviceText, descriptio
   ...described(title, description),
 });
 
-export const labelProperty = (): Property => ({
+/** What a later node most likely takes from the result of each kind. */
+const RESULT_EXAMPLES: Readonly<Record<DeviceNodeKind, string>> = {
+  changed: 'value',
+  event: 'event',
+  health: 'health',
+  read: 'value',
+  wait: 'outcome',
+  control: 'outcome',
+};
+
+export const labelProperty = (kind: DeviceNodeKind): Property => ({
   type: 'string',
   default: DEFAULT_LABEL,
   ...described(
     { en: 'Name of the result', de: 'Name des Ergebnisses' },
     {
-      en: 'Later nodes find the result under this name, for example {{device.value}}. Use different names when a flow works with several devices.',
-      de: 'Spätere Knoten finden das Ergebnis unter diesem Namen, zum Beispiel {{device.value}}. Verschiedene Namen nutzen, wenn ein Flow mit mehreren Geräten arbeitet.',
+      en: `Later nodes find the result under this name, for example {{device.${RESULT_EXAMPLES[kind]}}}. Use different names when a flow works with several devices.`,
+      de: `Spätere Knoten finden das Ergebnis unter diesem Namen, zum Beispiel {{device.${RESULT_EXAMPLES[kind]}}}. Verschiedene Namen nutzen, wenn ein Flow mit mehreren Geräten arbeitet.`,
     },
   ),
 });

@@ -200,7 +200,7 @@ export class DeviceNodeSchemaService {
     if (kind === 'read' || kind === 'wait' || kind === 'control') {
       fields.properties.failureBehavior = failureBehaviorProperty();
     }
-    fields.properties.label = labelProperty();
+    fields.properties.label = labelProperty(kind);
     fields.required.push('label');
     if (!complete) keepOthers(config, fields.properties);
     return {

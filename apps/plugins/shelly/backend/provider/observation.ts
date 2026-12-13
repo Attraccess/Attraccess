@@ -1,7 +1,7 @@
 // One Shelly observed for flows and open pages: a connection the device reports on (Gen2+) or a poll (Gen1), for as long
 // as somebody looks. It follows the record: another address, password or generation means another connection, and a
 // deleted record ends it.
-import type { DeviceObserver, DeviceStateReading } from '@attraccess/plugins-backend-sdk';
+import type { DeviceHealth, DeviceObserver, DeviceStateReading } from '@attraccess/plugins-backend-sdk';
 import type { DeviceRegistryService, IdentifiedDevice } from '../devices/registry/service';
 import { countedEvents, type ButtonEvent } from '../state/button-events';
 import { componentsOf, readComponents } from '../state/read-components';
@@ -25,6 +25,8 @@ const sayable = (device: IdentifiedDevice) =>
 const keyOf = ({ part, state }: DeviceStateReading) => `${part} ${state}`;
 const valueOf = ({ reading }: DeviceStateReading) => JSON.stringify([reading.value, reading.reason]);
 
+const healthKey = (state: DeviceHealth['state'], reason: string | null) => JSON.stringify([state, reason]);
+
 export class ShellyObservation {
   private device: IdentifiedDevice | null = null;
   private signature: string | null = null;
@@ -36,6 +38,11 @@ export class ShellyObservation {
   private described = false;
   /** Why the device is not heard, as the observer was told. */
   private interruption: string | null = null;
+  /**
+   * The health the observer was told last. Other contacts, such as a look at the list, also write to the health book, so
+   * what is news there says nothing about this observer.
+   */
+  private toldHealth: string | null = null;
   private released = false;
   private syncing: Promise<void> = Promise.resolve();
   private readonly stopListening: () => void;
@@ -98,6 +105,7 @@ export class ShellyObservation {
     this.status = null;
     this.described = false;
     this.interruption = null;
+    this.toldHealth = null;
     this.observer.device(null);
   }
 
@@ -125,6 +133,7 @@ export class ShellyObservation {
     if (isNew) this.learn(this.device, status);
     this.device = device;
     this.context.health.set(this.hardwareId, 'reachable');
+    this.toldHealth = healthKey('reachable', null);
     const said = readingsOf(readings, new Date().toISOString());
     if (previous === null) {
       this.remember(said);
@@ -168,9 +177,11 @@ export class ShellyObservation {
   private unavailable(error: unknown): void {
     if (this.released || !this.device) return;
     const { state, reason } = problemOf(error);
-    const first = !this.described;
-    if (first) this.sayDevice(this.device);
-    if (this.context.health.set(this.hardwareId, state, reason) || first) {
+    if (!this.described) this.sayDevice(this.device);
+    this.context.health.set(this.hardwareId, state, reason);
+    const health = healthKey(state, reason);
+    if (health !== this.toldHealth) {
+      this.toldHealth = health;
       this.observer.health(this.context.health.of(this.hardwareId));
     }
     this.interrupt(reason);

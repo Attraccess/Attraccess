@@ -49,6 +49,7 @@ export interface ValidationError {
   /** Always set by this API; the editor treats a missing code (older APIs) as `invalid`. */
   code?: ValidationErrorCode;
   message: string;
+  translations?: { de: string };
 }
 
 export interface ResourceFlowResponse {

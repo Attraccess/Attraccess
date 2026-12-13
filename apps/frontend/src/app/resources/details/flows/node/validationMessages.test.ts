@@ -13,7 +13,12 @@ const schema = (type: string, properties: Record<string, unknown> = {}) =>
   ({ type, configSchema: { properties } }) as unknown as ResourceFlowNodeSchemaDto;
 
 describe('validationMessages', () => {
-  const core = { schema: schema('core.node'), t, tExists: (key: string) => key.endsWith('.config.items.label') };
+  const core = {
+    schema: schema('core.node'),
+    t,
+    language: 'en',
+    tExists: (key: string) => key.endsWith('.config.items.label'),
+  };
 
   it('labels a dotted path with its first segment, without calling the whole field missing', () => {
     expect(
@@ -22,7 +27,12 @@ describe('validationMessages', () => {
   });
 
   it('does not repeat a label the message already starts with', () => {
-    const titled = { schema: schema('core.node', { duration: { title: 'Duration' } }), t, tExists: () => false };
+    const titled = {
+      schema: schema('core.node', { duration: { title: 'Duration' } }),
+      t,
+      language: 'en',
+      tExists: () => false,
+    };
     expect(
       validationMessages(
         [{ field: 'duration', code: 'invalid', message: 'Duration must be a positive integer' }],
@@ -35,7 +45,12 @@ describe('validationMessages', () => {
   });
 
   it('prefers the schema title over the translation, like the node editor', () => {
-    const titled = { schema: schema('core.node', { items: { title: 'Entries' } }), t, tExists: () => true };
+    const titled = {
+      schema: schema('core.node', { items: { title: 'Entries' } }),
+      t,
+      language: 'en',
+      tExists: () => true,
+    };
     expect(validationMessages([{ field: 'items', code: 'required', message: 'x' }], titled)).toEqual([
       'Entries is missing',
     ]);
@@ -57,6 +72,7 @@ describe('validationMessages', () => {
     const plugin = {
       schema: schema('plugin.x.node', { channelId: { title: 'Channel' }, other: {} }),
       t,
+      language: 'en',
       tExists: () => false,
     };
     expect(
@@ -68,5 +84,11 @@ describe('validationMessages', () => {
         plugin,
       ),
     ).toEqual(['Channel: Select an applied channel.', 'This field is required.']);
+  });
+
+  it('uses the language of the user where the API knows it', () => {
+    const error = { field: 'data', message: 'Select a device.', translations: { de: 'Ein Gerät auswählen.' } };
+    expect(validationMessages([error], { ...core, language: 'de' })).toEqual(['Ein Gerät auswählen.']);
+    expect(validationMessages([error], core)).toEqual(['Select a device.']);
   });
 });

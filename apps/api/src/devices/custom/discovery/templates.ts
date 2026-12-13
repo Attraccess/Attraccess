@@ -23,3 +23,6 @@ export function commandMessage(template: unknown, value: string): string | null 
 /** A configured text as Home Assistant understands it. */
 export const haText = (value: unknown): string =>
   typeof value === 'boolean' ? (value ? 'True' : 'False') : typeof value === 'string' ? value : JSON.stringify(value);
+
+/** The text a value at a place in JSON has here, for a text Home Assistant compares it with. */
+export const jsonText = (text: string): string => (text === 'True' ? 'true' : text === 'False' ? 'false' : text);

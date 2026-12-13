@@ -10,6 +10,9 @@ describe('a value for an argument', () => {
 
   it.each([
     ['a number', percent, 33.3, 33],
+    ['the last step in the range', argument({ type: 'number', min: 10, max: 48, step: 5 }), 48, 45],
+    ['a computed number just past the end', percent, 100.2, 100],
+    ['a range smaller than its step', argument({ type: 'number', min: 1, max: 2, step: 5 }), 2, 1],
     ['a number as text', percent, ' 12 ', 12],
     ['a number without steps', argument({ type: 'number' }), '0.25', 0.25],
     ['whole seconds', argument({ type: 'duration' }), '1.6', 2],
@@ -27,6 +30,7 @@ describe('a value for an argument', () => {
     ['no number', percent, 'much', 'must be a number, not "much"'],
     ['nothing', percent, ' ', 'must be a number'],
     ['out of range', percent, 101, 'must be from 0 to 100, not 101'],
+    ['out of range, by the given number', argument({ type: 'number', min: 10, max: 48, step: 5 }), 99, 'not 99'],
     ['too much', argument({ type: 'number', max: 5 }), 6, 'must be at most 5'],
     ['too little', argument({ type: 'number', min: 5 }), 4, 'must be at least 5'],
     ['a negative duration', argument({ type: 'duration' }), -3, 'must be at least 0'],
@@ -36,6 +40,16 @@ describe('a value for an argument', () => {
   ])('is refused: %s', (_, given, value, message) => {
     expect(() => argumentValue(given, value)).toThrow(InvalidArgumentError);
     expect(() => argumentValue(given, value)).toThrow(message);
+  });
+
+  it('is refused in both languages', () => {
+    const level = argument({ type: 'number', min: 0, max: 5 });
+    const named = { ...level, name: { en: 'Level', de: 'Stufe' } } as DeviceArgument;
+    expect(() => argumentValue(named, 9)).toThrow(
+      expect.objectContaining({
+        text: { en: '"Level" must be from 0 to 5, not 9.', de: '"Stufe" muss von 0 bis 5 sein, nicht 9.' },
+      }),
+    );
   });
 });
 

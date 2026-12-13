@@ -76,7 +76,9 @@ export class DeviceReadService {
       if (!answer.available && answer.lastKnown === null) {
         return { ...answer, unit: answer.unit ?? unit, lastKnown: missing(answer.reason ?? 'not_reported').lastKnown };
       }
-      return answer.unit === null ? { ...answer, unit } : answer;
+      const reading = answer.unit === null ? { ...answer, unit } : answer;
+      this.devices.learn(device, { part, state, reading });
+      return reading;
     } catch (error) {
       this.logger.warn(`${provider.name} could not read "${state}" of the device ${device.deviceId}: ${String(error)}`);
       return missing('provider_unavailable');
@@ -106,5 +108,5 @@ export function definitionOf(description: DeviceDescription | null, ref: DeviceS
   if (!description) throw new DeviceTargetGoneError(GONE.device);
   const state = stateOf(description, ref.part, ref.state);
   if (state) return state;
-  throw new DeviceTargetGoneError(partOf(description, ref.part) ? GONE.state : GONE.part);
+  throw new DeviceTargetGoneError(partOf(description, ref.part) ? GONE.state : GONE.part, description.name);
 }
