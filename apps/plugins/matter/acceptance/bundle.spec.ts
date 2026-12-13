@@ -76,7 +76,7 @@ describe('Matter plugin bundle', () => {
     }
     const expectUsable = (plugin: ReturnType<typeof loadWith>['plugin']) => {
       // Connection, devices, commands, commissioning, fabric, Bluetooth, battery settings, the overview and resource devices.
-      expect(plugin.register({}).controllers).toHaveLength(9);
+      expect(plugin.register({}).controllers).toHaveLength(8);
       expect(Object.keys((plugin as unknown as { storage: { tables: object } }).storage.tables)).toHaveLength(7);
       expect((plugin as unknown as { auditDomains: { domain: string }[] }).auditDomains[0].domain).toBe('matter');
     };

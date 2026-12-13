@@ -598,7 +598,15 @@
       "unreachableTitle": "The device could not be reached",
       "unreachableText": "Nothing was changed. If the device is gone or broken, you can force remove it.",
       "timeoutTitle": "The device did not confirm the removal in time",
-      "timeoutText": "The outcome is uncertain: the device may still leave the fabric. Check the device list again before you force remove the device."
+      "timeoutText": "The outcome is uncertain: the device may still leave the fabric. Check the device list again before you force remove the device.",
+      "flows": {
+        "loading": "Checking which flows use this device…",
+        "usedBy": "These flows use this device. They no longer work properly without it:",
+        "inResource": "{{flow}} ({{resource}})",
+        "none": "No flow uses this device.",
+        "failed": "The flows could not be checked",
+        "failedText": "Attraccess could not find out which flows use this device. You can still remove it."
+      }
     },
     "share": {
       "title": "Share with another controller",
@@ -1227,38 +1235,5 @@
     "save": "Save levels",
     "saved": "Levels saved",
     "saveError": "The levels could not be saved"
-  },
-  "resource": {
-    "title": "Matter devices",
-    "online": "Online",
-    "unknown": "Status unknown",
-    "offlineOf": "{{count}} of {{total}} offline",
-    "problems": {
-      "one": "{{count}} problem",
-      "many": "{{count}} problems"
-    },
-    "deviceCount": {
-      "one": "{{count}} device",
-      "many": "{{count}} devices"
-    },
-    "unreachable": "{{name}} not reachable",
-    "faulted": "{{name}} reports a fault",
-    "stale": "{{name}} has not reported in time",
-    "battery": "Battery of {{name}} needs attention",
-    "batteryPercent": "Charge: {{percent}}",
-    "batteryLevel": "Charge level: {{level}}",
-    "lastContact": "Last sign of life: {{time}}",
-    "missingTitle": "A flow uses a Matter device that is no longer in the fabric",
-    "missingDetail": "Matter node {{id}} is used by {{flows}}.",
-    "openDevice": "Open device",
-    "openDevices": "Open Matter devices",
-    "openFlow": "Open flow",
-    "since": "Since {{time}}",
-    "usedBy": "Used by",
-    "flow": "Flow \"{{name}}\"",
-    "flowWithoutName": "Flow #{{id}}",
-    "removed": "Matter node {{id}}: no longer in the fabric",
-    "sidecarUnavailable": "The Matter sidecar is not connected: the state of the devices is unknown.",
-    "list": "Matter devices of this resource"
   }
 }

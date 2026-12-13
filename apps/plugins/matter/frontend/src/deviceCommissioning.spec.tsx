@@ -14,6 +14,7 @@ const devices = vi.hoisted(() => ({
   getNode: vi.fn(),
   getEndpointState: vi.fn(),
   getNodeHistory: vi.fn(),
+  getFlowsUsingDevice: vi.fn(),
 }));
 const actions = vi.hoisted(() => ({
   removeFromFabric: vi.fn(),
@@ -38,6 +39,7 @@ beforeEach(() => {
   devices.getEndpointState.mockResolvedValue(endpointState());
   devices.getNodeHistory.mockResolvedValue({ status: 'ok', items: [], nextCursor: null });
   devices.getNode.mockResolvedValue(detail('1'));
+  devices.getFlowsUsingDevice.mockResolvedValue([]);
 });
 
 afterEach(() => {
@@ -103,6 +105,41 @@ describe('remove from fabric', () => {
       await waitFor(() => expect(actions.removeFromFabric).toHaveBeenLastCalledWith('1', 'force'));
     },
   );
+
+  it('names the flows that use the device before it is removed, also by force', async () => {
+    devices.getFlowsUsingDevice.mockResolvedValue([
+      { id: 3, name: 'Power on', resourceName: 'Table saw' },
+      { id: 4, name: 'Night mode', resourceName: null },
+    ]);
+    actions.removeFromFabric.mockRejectedValueOnce(new MatterApiError('No answer.', 409, 'device_unreachable'));
+    const user = userEvent.setup();
+    renderMatter('/matter/devices/1');
+    const action = await screen.findByTestId('matter-remove-action');
+    expect(devices.getFlowsUsingDevice).not.toHaveBeenCalled();
+    await user.click(action);
+    const named = () => within(screen.getByTestId('matter-remove-flows')).getAllByRole('listitem');
+    await screen.findByTestId('matter-remove-flows');
+    expect(devices.getFlowsUsingDevice).toHaveBeenCalledWith('1');
+    expect(named().map((item) => item.textContent)).toEqual(['Power on (Table saw)', 'Night mode']);
+    await user.click(screen.getByTestId('matter-remove-confirm'));
+    await user.click(await screen.findByTestId('matter-remove-force'));
+    const forced = await screen.findByTestId('matter-force-dialog');
+    expect(await within(forced).findByTestId('matter-remove-flows')).toHaveTextContent('Night mode');
+  });
+
+  it('says when no flow uses the device, and when nobody could check, which does not stop the removal', async () => {
+    actions.removeFromFabric.mockResolvedValue({});
+    const user = userEvent.setup();
+    renderMatter('/matter/devices/1');
+    await user.click(await screen.findByTestId('matter-remove-action'));
+    expect(await screen.findByTestId('matter-remove-flows-none')).toBeInTheDocument();
+    await user.click(screen.getByTestId('matter-remove-dialog-close'));
+    devices.getFlowsUsingDevice.mockRejectedValue(new Error('403'));
+    await user.click(await screen.findByTestId('matter-remove-action'));
+    expect(await screen.findByTestId('matter-remove-flows-failed')).toHaveTextContent('You can still remove it');
+    await user.click(screen.getByTestId('matter-remove-confirm'));
+    await waitFor(() => expect(actions.removeFromFabric).toHaveBeenCalledWith('1', 'normal'));
+  });
 
   it('shows another failure translated, without a forced removal', async () => {
     actions.removeFromFabric.mockRejectedValueOnce(new MatterApiError('Another operation is running.', 409, 'busy'));

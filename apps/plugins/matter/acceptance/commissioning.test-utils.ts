@@ -121,7 +121,7 @@ export class Cleanup {
   }
 
   /** The plugin host attached to a real sidecar, with the fabric created through the plugin. */
-  async stack(options: SidecarOptions = {}, hostOptions: Pick<HostOptions, 'ble' | 'flows'> = {}): Promise<Stack> {
+  async stack(options: SidecarOptions = {}, hostOptions: Pick<HostOptions, 'ble'> = {}): Promise<Stack> {
     const port = await freeTcpPort();
     let rig = await startRig(port, options);
     let host = await bootHost(hostOptions);

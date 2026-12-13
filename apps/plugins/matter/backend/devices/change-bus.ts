@@ -57,12 +57,12 @@ export class MatterChangeBus {
   /** Deduplicated device events, live and recovered alike; `observation` tells them apart. */
   readonly deviceEvents: Observable<MatterDeviceEvent> = this.eventSubject.asObservable();
   readonly healthChanges: Observable<MatterHealthChange> = this.healthSubject.asObservable();
-  /** Every reported or read attribute value, in stream order, once the plugin's own services know it. For flows. */
+  /** Every reported or read attribute value, in stream order, once the plugin's own services know it. */
   readonly stateReports: Observable<DeviceStatePayload> = this.stateReportSubject.asObservable();
-  /** Every health report of a node, in stream order, whether its state changed or not. For flows. */
+  /** Every health report of a node, in stream order, whether its state changed or not. */
   readonly healthReports: Observable<NodeHealth> = this.healthReportSubject.asObservable();
 
-  /** Reports were dropped because they arrived too fast: what was built from them has to be read again. For flows. */
+  /** Reports were dropped because they arrived too fast: what was built from them has to be read again. */
   readonly reportsLost: Observable<void> = this.reportsLostSubject.asObservable();
 
   reportsWereLost(): void {

@@ -114,11 +114,8 @@ export const LOCK_EVENT_DEFINITIONS: readonly LockEventDefinition[] = [
   ),
 ];
 
-/** The event of a flow's `event` setting or output: `doorLock.<eventKey>`. */
+/** How saved flows name the event: `doorLock.<eventKey>`. */
 export const lockEventRef = (definition: Pick<LockEventDefinition, 'key'>): string => `doorLock.${definition.key}`;
-
-export const lockEventOf = (ref: unknown): LockEventDefinition | null =>
-  LOCK_EVENT_DEFINITIONS.find((definition) => lockEventRef(definition) === ref) ?? null;
 
 /** The readable fields of an event's data. A field the device left out, or a number without a known name, is null. */
 export function decodeLockEvent(

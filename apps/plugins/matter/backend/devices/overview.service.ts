@@ -57,22 +57,6 @@ async function readTarget(
   return views.flatMap((view) => (view.status === 'fulfilled' ? [view.value] : []));
 }
 
-/** The batteries of each node, in node order (the resource page tile, ATT-1556); a node that cannot be read has none. */
-export async function readBatteries(
-  states: MatterEndpointStateService,
-  nodes: readonly LiveNode[],
-): Promise<BatteryOverviewRow[][]> {
-  const targets = nodes.map((live) => ({ live, endpointIds: endpointIdsWhere(live, isBattery) }));
-  const views = await readEndpointViews(states, targets);
-  return views.map((nodeViews, index) =>
-    nodeViews.flatMap((view) =>
-      view.capabilities
-        .filter((capability) => capability.key === 'battery')
-        .map((battery) => batteryRow(targets[index].live, view.endpointId, battery, null)),
-    ),
-  );
-}
-
 /** The battery's row, from its normalized values. */
 export function batteryRow(
   live: LiveNode,

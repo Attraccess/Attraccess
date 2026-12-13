@@ -1,9 +1,9 @@
-// A window covering through the device API, the command service and the flow node (ATT-1548): GoToLiftPercentage and
+// A window covering through the device API, the command service and the device provider (ATT-1548): GoToLiftPercentage and
 // GoToTiltPercentage are offered only with their lift/tilt and position-aware features, a position set in percent goes
 // out in 100ths of a percent, and Up or Down, which only the target position confirms, end unconfirmed on a covering
 // that has none.
 import type { CommandRefusalReason } from '../../shared/profiles';
-import { MatterFlowControlService } from '../flow/control.service';
+import { act } from '../testing/devices.test-utils';
 import { ADMIN, createMatterHarness, endpoint, node, type MatterHarness } from '../testing/matter-harness.test-utils';
 import type { ExecuteCommand } from './command.service';
 
@@ -115,24 +115,12 @@ describe('Matter window covering', () => {
   });
 
   it('sends a position set in percent as 100ths of a percent, and confirms it by the target position', async () => {
-    const flow = new MatterFlowControlService(h.reads, h.state, h.commands);
-    const result = await flow.execute(
-      {
-        id: 'node-1',
-        data: {
-          nodeId: '5',
-          endpointIds: [1],
-          command: 'windowCovering.goToLiftPercentage',
-          arg_liftPercent100thsValue: 25,
-        },
-      },
-      {},
-      { flowRunId: 'run-1' },
-    );
+    const request = { arguments: { liftPercent100thsValue: 25 } };
+    const result = await act(h, '5', '1', 'windowCovering.goToLiftPercentage', request);
     expect((h.fake.sent('commands.invoke') as unknown as Invoke[]).map(({ body }) => body.payload)).toEqual([
       { liftPercent100thsValue: 2_500 },
     ]);
-    expect(result.outputHandle).toBe('confirmed');
+    expect(result).toEqual({ outcome: 'confirmed' });
   });
 
   it('confirms Up by the target position when the covering knows its lift position', async () => {
