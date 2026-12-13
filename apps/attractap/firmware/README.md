@@ -409,6 +409,26 @@ time.
 Compatibility: an older reader never announces the capability and gets none of the list fields; an older server sends
 none of them, so the reader offers no switch. `mode` has no default; the payload without it was never released.
 
+## Maintenance protocol (2.20.0)
+
+On a Touch or Touch V2 reader (also their demo variants) everybody sees why a machine is in maintenance and until when.
+Whoever manages its maintenance opens **Verwalten** on the details screen to start and finish a maintenance and to
+handle problem reports, and marks a faulty machine as healthy on its fault card (ATT-1567).
+
+The reader announces `capabilities.maintenance: true` in `READER_FIRMWARE_INFO`, the server the same in
+`READER_AUTHENTICATED`. The list fields, the seven events and their error codes are in the
+[API reference](../../../docs/en/developer/api-reference.md) ("Attractap WebSocket: maintenance, problem reports and
+faults").
+
+- Every request has its own `requestId`. The reader gives up after 20 seconds, keeps the input and offers to try again;
+  an answer that comes later belongs to no request any more and is ignored. The server recognizes the repetition.
+- The list carries at most 160 characters of the reason. The full texts and the single faults come with
+  `MAINTENANCE_DETAILS`, asked for when the details of such a machine open and when its maintenances or faults change.
+- A running request holds the 30-second session; signing out or a lost connection ends both.
+
+Compatibility: an older reader gets none of the list fields. An older server announces no capability, so the reader
+sends none of the events and shows the texts it showed before, without reason, end and **Verwalten**.
+
 ## Ending a session (ATT-1450)
 
 A display reader names the session a stop is meant for. For the card holder's own session that is `ownUsageId` at the

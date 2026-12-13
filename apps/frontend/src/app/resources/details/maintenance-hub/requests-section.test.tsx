@@ -9,7 +9,7 @@ import { RequestsSection } from './requests-section';
 
 const { state, toast } = vi.hoisted(() => ({
   state: { failure: null as Error | null },
-  toast: { info: vi.fn(), error: vi.fn() },
+  toast: { info: vi.fn(), error: vi.fn(), licenseRefusal: vi.fn() },
 }));
 vi.mock('../../../../components/toastProvider', () => ({ useToastMessage: () => toast }));
 vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
@@ -58,4 +58,11 @@ it('says when the server cannot be reached', async () => {
     expect.objectContaining({ description: expect.stringContaining('cannot be reached') }),
   );
   expect(invalidate).not.toHaveBeenCalled();
+});
+
+it('leaves the explanation of a missing license module to its own message', async () => {
+  toast.licenseRefusal.mockReturnValueOnce(true);
+  await dismiss(new TypeError('License module missing'));
+  expect(toast.error).not.toHaveBeenCalled();
+  expect(toast.info).not.toHaveBeenCalled();
 });

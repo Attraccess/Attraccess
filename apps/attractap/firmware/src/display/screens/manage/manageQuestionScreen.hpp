@@ -31,7 +31,6 @@ public:
 
     void configure(Config config);
     void showProgress(const FirmwareI18n::Text &text);
-    void hideProgress() { overlay.hide(); }
     // In place on the confirm button; tapping it tries again.
     void showError(const FirmwareI18n::Text &text);
 

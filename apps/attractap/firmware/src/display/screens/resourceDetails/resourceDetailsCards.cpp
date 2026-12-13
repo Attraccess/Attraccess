@@ -36,6 +36,14 @@ bool ResourceDetailsScreen::showsFaultCards() const
    return this->resourceCacheValid && this->resourceCache.maintenanceSupported && !this->resourceCache.isHealthy;
 }
 
+// A maintenance becomes overdue and a day ends without a new list. The loop runs many times a second, so it looks once.
+void ResourceDetailsScreen::tickStatusCards()
+{
+   if (millis() - this->statusCardsCheckedAt < 1000) return;
+   this->statusCardsCheckedAt = millis();
+   this->updateStatusCards();
+}
+
 // Rebuilds the cards when they say something else, also because the time moved on.
 void ResourceDetailsScreen::updateStatusCards()
 {
@@ -85,14 +93,14 @@ void ResourceDetailsScreen::updateStatusCards()
       this->createFaultCard(resource.healthReason, true, 0);
 }
 
-// `faultId` 0: without the button.
+// `faultId` 0: without the button. Ten lines hold the 300 characters a server sends; the page scrolls.
 void ResourceDetailsScreen::createFaultCard(const std::string &text, bool titled, uint32_t faultId)
 {
    lv_obj_t *card = MaintenanceCard::createFrame(this->statusCards, DisplayTheme::dangerSoft(), DisplayTheme::danger());
    if (titled) MaintenanceCard::createTitle(card, FirmwareI18n::Message::OutOfOrder, DisplayTheme::danger());
    lv_obj_t *label = MaintenanceCard::createText(card, text.empty() ? FirmwareI18n::Text(FirmwareI18n::Message::NoReasonProvided)
                                                                     : FirmwareI18n::Text::literal(text) /* i18n-data: Server-supplied subsystem name and health reason; preserve exact contents. */,
-                                                 DisplayTheme::text(), 4);
+                                                 DisplayTheme::text(), 10);
    if (titled) lv_obj_set_style_margin_top(label, 8, LV_PART_MAIN);
    if (!faultId) return;
    lv_obj_t *button = lv_button_create(card);

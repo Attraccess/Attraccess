@@ -45,7 +45,8 @@ export interface ResourceHealthStore {
 
   findEntry(resourceId: number, entryId: number): Promise<ResourceHealthRecord | null>;
 
-  removeEntry(entryId: number): Promise<void>;
+  /** Whether the entry was still there: of two simultaneous removals only one gets true. */
+  removeEntry(entryId: number): Promise<boolean>;
 }
 
 export const RESOURCE_RECIPIENT_STORE = Symbol.for('attraccess.resources.recipient-store');

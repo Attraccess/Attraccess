@@ -25,9 +25,14 @@ import { ResourceGroupIntroductionChangedEvent } from '../../resources/groups/in
 import { ResourceGroupsService } from '../../resources/groups/resourceGroups.service';
 import { ResourceGroupNotFoundException } from '../../resources/groups/errors/groupNotFound.error';
 
+export const HEALTH_REASON_LIST_INTERVAL_MS = 5_000;
+
 @Injectable()
 export class WebSocketEventService {
   private readonly logger = new Logger(WebSocketEventService.name);
+
+  /** Resources whose changed health reason was sent within the interval; true when it changed again since. */
+  private readonly healthReasonLists = new Map<number, boolean>();
 
   @Inject(AttractapGateway)
   private readonly attractapGateway: AttractapGateway;
@@ -118,10 +123,23 @@ export class WebSocketEventService {
     this.attractapGateway.sendResourceListToReadersWithResources([event.resourceId]);
   }
 
-  /** The status stays, but the reader shows the reason. */
+  /**
+   * The status stays, but the reader shows the reason. A reason may hold a live value ("81.3 °C") that changes with
+   * every report, so a resource gets at most one list per interval: the first at once, the latest at its end.
+   */
   @OnEvent(ResourceHealthReasonChangedEvent.EVENT_NAME)
-  public onResourceHealthReasonChanged(event: ResourceHealthReasonChangedEvent) {
-    this.attractapGateway.sendResourceListToReadersWithResources([event.resourceId]);
+  public onResourceHealthReasonChanged({ resourceId }: ResourceHealthReasonChangedEvent) {
+    if (this.healthReasonLists.has(resourceId)) {
+      this.healthReasonLists.set(resourceId, true);
+      return;
+    }
+    this.healthReasonLists.set(resourceId, false);
+    this.attractapGateway.sendResourceListToReadersWithResources([resourceId]);
+    setTimeout(() => {
+      const changedAgain = this.healthReasonLists.get(resourceId);
+      this.healthReasonLists.delete(resourceId);
+      if (changedAgain) this.onResourceHealthReasonChanged(new ResourceHealthReasonChangedEvent(resourceId));
+    }, HEALTH_REASON_LIST_INTERVAL_MS).unref();
   }
 
   @OnEvent(ResourceHealthChangedEvent.EVENT_NAME)

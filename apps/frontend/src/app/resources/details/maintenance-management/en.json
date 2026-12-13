@@ -31,7 +31,7 @@
       "title": "Mark as done",
       "modal": {
         "title": "Mark maintenance as done",
-        "message": "The maintenance ends now. The current time replaces its expected end.",
+        "message": "The maintenance ends now.",
         "cancel": "Cancel",
         "confirm": "Mark as done"
       },
@@ -40,6 +40,7 @@
         "description": "Somebody else finished the maintenance."
       },
       "error": {
+        "title": "Maintenance not finished",
         "offline": "The server cannot be reached. Please check the connection and try again.",
         "failed": "The maintenance could not be finished. Please try again."
       }

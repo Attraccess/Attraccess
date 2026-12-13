@@ -1,6 +1,7 @@
 import {
   ResourceHealthStatus,
   type ResourceHealthRecord,
+  type ResourceMaintenanceRecord,
   type ResourceMaintenanceRequestRecord,
 } from '@attraccess/application-models';
 import { formatUserDisplayName } from '@attraccess/shared';
@@ -153,7 +154,7 @@ export class AttractapMaintenanceHandler {
           await this.maintenances.startMaintenanceNow(resourceId, { reason, expectedDurationMinutes }, userId);
         }
       } catch (error) {
-        if (!(await this.repeatsOwnStart(error, request, reason, reportId))) throw error;
+        if (!(await this.repeatsOwnStart(error, request, dto, reason))) throw error;
       }
       return {};
     });
@@ -302,26 +303,38 @@ export class AttractapMaintenanceHandler {
     return 'REQUEST_FAILED';
   }
 
-  /** Whether the refusal only says that this very start already happened. */
+  /**
+   * Whether the refusal only says that this very start already happened. With another reason or duration it is no
+   * repetition: the person would believe that their change was taken.
+   */
   private async repeatsOwnStart(
     error: unknown,
     { resourceId, userId }: Request,
+    { reportId, expectedDurationMinutes }: StartReaderMaintenanceDto,
     reason: string | undefined,
-    reportId: number | null | undefined,
   ): Promise<boolean> {
+    const isSame = (started: ResourceMaintenanceRecord, expectedReason: string | undefined) => {
+      const minutes = started.endTime ? (started.endTime.getTime() - started.startTime.getTime()) / 60_000 : 0;
+      return (started.reason ?? undefined) === expectedReason && minutes === (expectedDurationMinutes ?? 0);
+    };
     if (reportId != null) {
       // The maintenance is found first while the report of the first request is still being resolved.
       const started =
         error instanceof MaintenanceRequestAlreadyResolvedError || error instanceof MaintenanceAlreadyActiveError;
       if (!started) return false;
       const report = await this.requests.getRequestById(reportId);
-      return !!report.resultingMaintenance && report.resolvedByUser?.id === userId && isRecent(report.resolvedAt);
+      const maintenance = report.resultingMaintenance;
+      return (
+        !!maintenance &&
+        report.resolvedByUser?.id === userId &&
+        isRecent(report.resolvedAt) &&
+        isSame(maintenance, reason ?? report.reason)
+      );
     }
     if (!(error instanceof MaintenanceAlreadyActiveError)) return false;
     const active = await this.maintenances.getActiveMaintenances([resourceId]);
     return active.some(
-      (entry) =>
-        entry.createdByUser?.id === userId && isRecent(entry.startTime) && (entry.reason ?? undefined) === reason,
+      (entry) => entry.createdByUser?.id === userId && isRecent(entry.startTime) && isSame(entry, reason),
     );
   }
 

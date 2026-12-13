@@ -3,6 +3,7 @@
 #include "../../state/state.hpp"
 #include "fixtures.hpp"
 #include "clock.hpp"
+#include "../../text/utf8_copy.hpp"
 #include <ArduinoJson.h>
 #include <algorithm>
 #include <ctime>
@@ -15,14 +16,6 @@
 namespace
 {
     constexpr size_t REPORTS_PER_PAGE = 4;
-
-    // At most `bytes` of `text`, without cutting a character of several bytes in two.
-    std::string shortened(const std::string &text, size_t bytes)
-    {
-        if (text.size() <= bytes) return text;
-        while (bytes > 0 && (static_cast<unsigned char>(text[bytes]) & 0xC0) == 0x80) --bytes;
-        return text.substr(0, bytes);
-    }
 
     void newReply(JsonDocument &doc, const std::string &type, JsonObjectConst request)
     {
@@ -70,7 +63,7 @@ void DemoWebsocket::addMaintenance(JsonObject resource, uint32_t resourceId) con
     {
         JsonObject maintenance = resource["maintenance"].to<JsonObject>();
         maintenance["count"] = 1;
-        maintenance["reason"] = shortened(active->reason, 160);
+        maintenance["reason"] = utf8Prefix(active->reason.c_str(), 160);
         maintenance["reasonShortened"] = active->reason.size() > 160;
         addTime(maintenance, "startTime", active->start);
         addTime(maintenance, "endTime", active->end);
@@ -198,7 +191,7 @@ const char *DemoWebsocket::answerMaintenance(const std::string &type, JsonObject
 void DemoWebsocket::addReport(JsonObject target, const DemoReport &report, size_t maxLength) const
 {
     target["id"] = report.id;
-    target["text"] = shortened(report.text, maxLength);
+    target["text"] = utf8Prefix(report.text.c_str(), maxLength);
     target["reporter"] = report.reporter;
     addTime(target, "createdAt", report.createdAt);
 }

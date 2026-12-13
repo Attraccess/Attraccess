@@ -12,7 +12,7 @@ inline constexpr Entry manageCatalog[] = {
     {Message::ManageStartMaintenanceHint, "Sperrt für andere", "Blocks it for others"},
     {Message::ManageFinishMaintenance, "Wartung beenden", "Finish maintenance"},
     // {0}: a time or a date.
-    {Message::ManageRunningSince, "Läuft seit {0}", "Running since {0}"},
+    {Message::ManageRunningSince, "Läuft seit {0}", "Since {0}"},
     {Message::ReportedProblems, "Gemeldete Probleme", "Reported problems"},
     // {0}: an age such as "vor 2 Std.".
     {Message::NewestReport, "Neueste: {0}", "Newest: {0}"},

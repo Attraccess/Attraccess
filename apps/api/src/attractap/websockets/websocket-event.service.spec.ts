@@ -1,6 +1,6 @@
 import { EventEmitter2, EventEmitterModule } from '@nestjs/event-emitter';
 import { Test, TestingModule } from '@nestjs/testing';
-import { WebSocketEventService } from './websocket-event.service';
+import { HEALTH_REASON_LIST_INTERVAL_MS, WebSocketEventService } from './websocket-event.service';
 import { AttractapGateway } from './websocket.gateway';
 import { ReaderDeletedEvent, ReaderTimeZoneChangedEvent, ReaderUpdatedEvent } from '../events';
 import {
@@ -205,6 +205,26 @@ describe('WebSocketEventService', () => {
     app.get(EventEmitter2).emit((event.constructor as unknown as { EVENT_NAME: string }).EVENT_NAME, event);
     expect(gateway.sendResourceListToReadersWithResources.mock.calls).toEqual([[[45]]]);
     await app.close();
+  });
+
+  it('sends at most one list per interval for a fault whose reason keeps changing, with the latest at its end', () => {
+    jest.useFakeTimers();
+    try {
+      const lists = gateway.sendResourceListToReadersWithResources;
+      for (let report = 0; report < 5; report++) {
+        service.onResourceHealthReasonChanged(new ResourceHealthReasonChangedEvent(45));
+      }
+      service.onResourceHealthReasonChanged(new ResourceHealthReasonChangedEvent(46));
+      expect(lists.mock.calls).toEqual([[[45]], [[46]]]);
+      jest.advanceTimersByTime(HEALTH_REASON_LIST_INTERVAL_MS);
+      expect(lists.mock.calls).toEqual([[[45]], [[46]], [[45]]]);
+      jest.advanceTimersByTime(HEALTH_REASON_LIST_INTERVAL_MS * 3);
+      expect(lists).toHaveBeenCalledTimes(3);
+      service.onResourceHealthReasonChanged(new ResourceHealthReasonChangedEvent(45));
+      expect(lists).toHaveBeenCalledTimes(4);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   describe('onResourceHealthChanged', () => {

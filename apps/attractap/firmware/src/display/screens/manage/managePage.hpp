@@ -4,8 +4,6 @@
 #include <string>
 
 #include "../IScreen.hpp"
-#include "../../shared/actionOverlay.hpp"
-#include "../../shared/buttonError.hpp"
 #include "../../shared/sessionHeader.hpp"
 
 // Base of the screens behind "Manage" (ATT-1567): shown over the resource details, with the same session header (back,
@@ -21,15 +19,11 @@ public:
     static void setLogoutCallback(std::function<void()> callback);
 
     void init() override;
-    void onScreenLeave() override { this->error.clear(); }
+    void onScreenLeave() override {}
     void loop() override;
     lv_obj_t *getScreen() override { return this->screen; }
     void destroy() override;
     bool parksOrigin() const override { return true; }
-
-    // Blocks the input while a request runs.
-    void showProgress(const FirmwareI18n::Text &title);
-    void hideProgress();
 
 protected:
     static constexpr int32_t ContentWidth = 440;
@@ -49,7 +43,6 @@ protected:
     void buildEmpty(const FirmwareI18n::Text &text);
 
     lv_obj_t *content = nullptr;
-    ButtonError error;
 
 private:
     struct Login
@@ -65,7 +58,6 @@ private:
     lv_obj_t *titleLabel = nullptr;
     lv_obj_t *subtitleLabel = nullptr;
     SessionHeader header;
-    ActionOverlay overlay;
     std::string shownUser;
     uint32_t shownDeadline = 0;
 

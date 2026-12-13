@@ -23,7 +23,7 @@ import type { ResourcePersistenceContext } from '../resource-persistence-context
 
 export interface ConvertMaintenanceRequestOptions {
   /** Replaces the text of the request as the reason of the maintenance. */
-  reason?: string;
+  reason?: string | null;
   /** How long the maintenance is expected to take, from now. */
   expectedDurationMinutes?: number | null;
   /** Refuse with MaintenanceAlreadyActiveError while the resource is in maintenance (readers; the web allows it). */
@@ -151,13 +151,11 @@ export class MaintenanceRequestService {
   private startMaintenanceFor(
     request: ResourceMaintenanceRequestRecord,
     userId: number,
-    {
-      reason = request.reason,
-      expectedDurationMinutes,
-      onlyWithoutActiveMaintenance,
-    }: ConvertMaintenanceRequestOptions,
+    { expectedDurationMinutes, onlyWithoutActiveMaintenance, ...options }: ConvertMaintenanceRequestOptions,
     scope: ResourcePersistenceContext,
   ): Promise<ResourceMaintenanceRecord> {
+    // Also for the null an API client may send.
+    const reason = options.reason ?? request.reason;
     if (onlyWithoutActiveMaintenance) {
       return this.maintenanceService.startMaintenanceNow(
         request.resourceId,

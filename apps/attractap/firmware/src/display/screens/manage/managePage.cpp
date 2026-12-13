@@ -51,7 +51,6 @@ void ManagePage::init()
 void ManagePage::rebuild()
 {
     if (!screen) return;
-    error.clear();
     forget();
     lv_obj_clean(content);
     lv_obj_set_flex_align(content, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
@@ -115,20 +114,10 @@ void ManagePage::loop()
     header.update();
 }
 
-void ManagePage::showProgress(const FirmwareI18n::Text &progress)
-{
-    error.clear();
-    overlay.show(screen, progress, subtitle());
-}
-
-void ManagePage::hideProgress() { overlay.hide(); }
-
 void ManagePage::destroy()
 {
-    error.clear();
     forget();
     if (screen) lv_obj_delete(screen);
     screen = content = titleLabel = subtitleLabel = nullptr;
     header.detach();
-    overlay.detach();
 }

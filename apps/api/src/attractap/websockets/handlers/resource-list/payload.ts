@@ -309,9 +309,10 @@ export async function sendResourceListToSockets(
     );
     const maintenanceLicensed = await (maintenanceLicense ??= isMaintenanceLicensed(context.licenseService));
     const viewer = { id: userId, effectivePermissions: permissions };
-    // Like the web: only who may see the machine may report a problem with it, read about it or ask for it.
+    // Like the web: only who may see the machine may report a problem with it, manage its maintenance, read about it
+    // or ask for it.
     const visibleIds =
-      maintenanceLicensed || offers.documentation || offers.introductions
+      maintenanceLicensed || offers.maintenance || offers.documentation || offers.introductions
         ? new Set(await context.listVisibility.filterVisible(viewer, resourceIds))
         : new Set<number>();
     const managedVisibleIds =
@@ -353,13 +354,9 @@ export async function sendResourceListToSockets(
           hasIntroduction,
           canManageMaintenance,
           canRequestMaintenance,
-          ...(offers.maintenance && canManageMaintenance
+          ...(offers.maintenance && canManageMaintenance && visible
             ? {
-                maintenanceManagement: listedManagement(
-                  maintenanceLicensed && visible,
-                  openReports.get(resource.id),
-                  new Date(),
-                ),
+                maintenanceManagement: listedManagement(maintenanceLicensed, openReports.get(resource.id), new Date()),
               }
             : {}),
           // Ask "Is the machine OK?" before the card holder ends their own session.

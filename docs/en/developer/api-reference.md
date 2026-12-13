@@ -131,7 +131,7 @@ A server that supports this announces `capabilities.maintenance: true` in `READE
 | `DISMISS_MAINTENANCE_REPORT` | `reportId`                                         | `openReports`                                                                                                                     |
 | `CLEAR_RESOURCE_FAULT`       | `faultId`                                          | like `FINISH_MAINTENANCE`                                                                                                         |
 
-Error codes: `MAINTENANCE_NOT_LICENSED`, `MAINTENANCE_NOT_ALLOWED`, `RESOURCE_NOT_FOUND`, `MAINTENANCE_ALREADY_ACTIVE`, `MAINTENANCE_ALREADY_FINISHED`, `MAINTENANCE_REPORT_RESOLVED`, `FAULT_NOT_FOUND`, `INVALID_REASON`, `INVALID_PARAMS`, `REQUEST_FAILED` and the codes of the other reader actions. Somebody who repeats their own action within two minutes, because its answer was lost, gets `success: true` and changes nothing twice. Only a repeated `CLEAR_RESOURCE_FAULT` answers `FAULT_NOT_FOUND`: the fault is gone already.
+Error codes: `MAINTENANCE_NOT_LICENSED`, `MAINTENANCE_NOT_ALLOWED`, `RESOURCE_NOT_FOUND`, `MAINTENANCE_ALREADY_ACTIVE`, `MAINTENANCE_ALREADY_FINISHED`, `MAINTENANCE_REPORT_RESOLVED`, `FAULT_NOT_FOUND`, `INVALID_REASON`, `INVALID_PARAMS`, `REQUEST_FAILED` and the codes of the other reader actions. Somebody who repeats their own action within two minutes, because its answer was lost, gets `success: true` and changes nothing twice (a start counts as repeated only with the same reason and duration). Only a repeated `CLEAR_RESOURCE_FAULT` answers `FAULT_NOT_FOUND`: the fault is gone already.
 
 ## Attractap WebSocket: introductions and documentation
 

@@ -5,7 +5,7 @@
 void ReaderWorkflow::testReports()
 {
     ManageFixture machine(*this);
-    const std::string full = "Spindel macht Schleifgeräusche und bleibt im Schnitt stehen. Passiert vor allem bei Alu ab 8.000 U/min. "
+    const std::string full = "Spindel macht Schleifgeräusche und bleibt im Schnitt stehen. Passiert vor allem bei Alu ab 8000 U/min. "
                              "Ich habe das Programm abgebrochen und das Werkstück liegt noch auf der Maschine.";
     const std::vector<ManageFixture::Report> reports = {
         {41, "Spindel macht Schleifgeräusche und bleibt im Schnitt stehen. Passiert vor all...", "Kim Sommer", machine.at(12, 40)},
@@ -48,6 +48,11 @@ void ReaderWorkflow::testReports()
     JsonDocument payload(machine.sent("START_MAINTENANCE")["data"]["payload"]);
     assert(payload["reportId"] == 41 && payload["reason"].isNull() && payload["expectedDurationMinutes"] == 1440);
     machine.refuse("START_MAINTENANCE", "REQUEST_FAILED");
+    // A pick that is taken away again leaves the report as the reason: the form shows what will be published.
+    click("Defekt");
+    assert(Display::maintenanceStartScreen.reason() == "Defekt");
+    click("Defekt");
+    assert(Display::maintenanceStartScreen.reason() == full && !Display::maintenanceStartScreen.reasonChanged());
     // Edited: the new text goes along.
     click(LV_SYMBOL_KEYBOARD);
     Display::maintenanceReasonScreen.setText("");
@@ -63,6 +68,32 @@ void ReaderWorkflow::testReports()
     machine.maintenances = {{50, "Spindel prüfen", machine.at(14, 32), machine.at(14, 32, 1)}};
     machine.openReports = 2; machine.list(); machine.answerDetails();
     clearStatus();
+
+    // A report longer than the editor (500 characters) keeps its full text when the cut one is applied as it is. The cut
+    // is after a space, and bytes are not characters.
+    std::string longText;
+    while (longText.size() < 499 + 10) longText += "Geräusch ";
+    size_t bytes = 0, characters = 0;
+    for (; characters < 499; ++bytes)
+        if ((static_cast<unsigned char>(longText[bytes]) & 0xC0) != 0x80) ++characters;
+    while ((static_cast<unsigned char>(longText[bytes]) & 0xC0) == 0x80) ++bytes;
+    longText = longText.substr(0, bytes) + " ü und hört nicht auf";
+    machine.maintenances.clear(); machine.openReports = 1; machine.list();
+    const ManageFixture::Report longReport{44, longText, "Kim Sommer", machine.at(12, 40)};
+    click("Verwalten"); click("Gemeldete Probleme");
+    machine.answerReports({longReport}); machine.answerReport(longReport);
+    click("Wartung starten");
+    click(LV_SYMBOL_KEYBOARD);
+    click("Übernehmen");
+    assert(Display::maintenanceStartScreen.reason() == longText && !Display::maintenanceStartScreen.reasonChanged());
+    click(LV_SYMBOL_KEYBOARD);
+    Display::maintenanceReasonScreen.setText("Kürzer");
+    click("Übernehmen");
+    assert(Display::maintenanceStartScreen.reason() == "Kürzer" && Display::maintenanceStartScreen.reasonChanged());
+    click("Abbrechen"); click(LV_SYMBOL_LEFT); click(LV_SYMBOL_LEFT);
+    assert(Display::isActive(&Display::resourceDetailsScreen));
+    machine.maintenances = {{50, "Spindel prüfen", machine.at(14, 32), machine.at(14, 32, 1)}};
+    machine.openReports = 2; machine.list(); machine.answerDetails();
 
     // During a maintenance a report can only be dismissed.
     click("Verwalten"); click("Gemeldete Probleme");
@@ -108,6 +139,14 @@ void ReaderWorkflow::testReports()
     assert(machine.shows("Meldung 6"));
     machine.answerReports({{70, "Meldung 5", "Kim Sommer", machine.at(12, 40)}}, 2, 5);
     assert(machine.shows("Meldung 5") && !machine.shows("Meldung 6"));
+    // A list that comes while the page is on its way: the page is older and is loaded again, once.
+    machine.openReports = 6; machine.list();
+    machine.openReports = 7; machine.list();
+    const auto loads = server.count("MAINTENANCE_REPORTS");
+    machine.answerReports({{70, "Meldung 5", "Kim Sommer", machine.at(12, 40)}}, 2, 6);
+    assert(server.count("MAINTENANCE_REPORTS") == loads + 1);
+    machine.answerReports({{70, "Meldung 5", "Kim Sommer", machine.at(12, 40)}}, 2, 6);
+    assert(server.count("MAINTENANCE_REPORTS") == loads + 1);
     click("Meldung 5");
     // Somebody else was faster.
     machine.refuse("MAINTENANCE_REPORT", "MAINTENANCE_REPORT_RESOLVED");
@@ -141,14 +180,23 @@ void ReaderWorkflow::testFaults()
     machine.faults = {{5, "Absaugung", "Kein Signal seit dem Filterwechsel", machine.at(12, 40)}};
     machine.openMachine();
     assert(machine.visible("Außer Betrieb") && !machine.shows("Als gesund markieren"));
+    // Refused once: without the faults there is no button, so it asks again by itself.
+    const auto asked = server.count("MAINTENANCE_DETAILS");
+    machine.refuse("MAINTENANCE_DETAILS", "REQUEST_FAILED");
+    hostAdvanceMillis(19000); pump();
+    assert(server.count("MAINTENANCE_DETAILS") == asked);
+    hostAdvanceMillis(2000); pump();
+    assert(server.count("MAINTENANCE_DETAILS") == asked + 1);
     machine.answerDetails();
     assert(machine.visible("Als gesund markieren") && !machine.visible("Verwalten"));
-    display.capture(output, "faults-01-one");
     click("Als gesund markieren");
     assert(machine.shows("Wieder in Ordnung?") && machine.shows("Zuletzt gemeldet: heute, 12:40"));
     display.capture(output, "faults-02-question");
     click("Abbrechen");
     assert(Display::isActive(&Display::resourceDetailsScreen));
+    touchCentre(requireLabel(lv_screen_active(), "Außer Betrieb")); // the session starts over
+    pump(300);
+    display.capture(output, "faults-01-one");
     click("Als gesund markieren"); click("Ist in Ordnung");
     assert(machine.sent("CLEAR_RESOURCE_FAULT")["data"]["payload"]["faultId"] == 5);
     machine.refuse("CLEAR_RESOURCE_FAULT", "REQUEST_FAILED");
@@ -215,10 +263,17 @@ void ReaderWorkflow::testManageSessions()
         machine.answerReports({report}); machine.answerReport(report);
         assert(Display::isActive(&Display::manageTextScreen));
     };
+    const auto openStart = [&] { click("Verwalten"); click("Wartung starten"); };
+    const auto openFault = [&] {
+        machine.faults = {{5, "Absaugung", "Kein Signal", machine.at(12, 40)}};
+        machine.list(); machine.answerDetails();
+        click("Als gesund markieren");
+        assert(Display::isActive(&Display::manageQuestionScreen));
+    };
     const auto signedIn = [] { return State::getApiState().userAuthenticated; };
     const auto leave = [&](const std::function<void()> &open, const char *what, bool inMaintenance) {
         // Left alone, every one of them signs out.
-        machine.maintenances.clear();
+        machine.maintenances.clear(); machine.faults.clear();
         if (inMaintenance) machine.maintenances = {{30, "Spindellager defekt", machine.at(13, 10), 0}};
         machine.openMachine(); open();
         hostAdvanceMillis(31000); pump(300);
@@ -227,14 +282,20 @@ void ReaderWorkflow::testManageSessions()
         // So does a lost connection.
         machine.openMachine(); open();
         State::setWebsocketState(false, "reader.test", 80, false); pump();
-        assert(!signedIn() && !Display::isActive(&Display::maintenanceStartScreen) && !Display::isActive(&Display::manageQuestionScreen) &&
+        assert(!signedIn() && !Display::isActive(&Display::maintenanceStartScreen) && !Display::isActive(&Display::maintenanceReasonScreen) && !Display::isActive(&Display::manageQuestionScreen) &&
                !Display::isActive(&Display::manageTextScreen) && !Display::isActive(&Display::manageListScreen));
         State::setWebsocketState(true, "reader.test", 80, false); pump();
         machine.authenticate(); machine.list(false);
     };
     leave([&] { click("Verwalten"); }, "the tiles", false);
     leave(openReport, "a report", false);
+    leave([&] { click("Verwalten"); click("Gemeldete Probleme"); machine.answerReports({report, report}); }, "the reports", false);
+    leave(openStart, "the form to start a maintenance", false);
+    leave([&] { openStart(); click(LV_SYMBOL_KEYBOARD); }, "the reason of a maintenance", false);
+    leave(openFault, "the question about a fault", false);
     leave(openFinish, "the question to finish a maintenance", true);
+
+    machine.maintenances = {{30, "Spindellager defekt", machine.at(13, 10), 0}}; machine.faults.clear();
 
     // A running request holds the session; giving up on it lets it run again.
     machine.openMachine();
