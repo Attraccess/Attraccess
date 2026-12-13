@@ -9,6 +9,7 @@ import {
 } from '@attraccess/plugins-backend-sdk';
 import { ReaderUiRegistry } from '../../../../plugin-system/reader-ui/reader-ui.registry';
 import type { ValidatedScreen } from '../../../../resources/forms/reader-ui-screen.validation';
+import { UsersService } from '../../../../users-and-auth/users/users.service';
 import { AttractapEvent, AttractapEventType, type AuthenticatedWebSocket } from '../../websocket.types';
 import { CardSessionService } from './card-session.service';
 import { UiActionRunner, type UiActionOutcome, type UiNotice } from './ui-action-runner';
@@ -45,6 +46,7 @@ export class UiScreenService {
     private readonly registry: ReaderUiRegistry,
     private readonly slots: UiSlotService,
     private readonly cardSessions: CardSessionService,
+    private readonly users: UsersService,
   ) {
     cardSessions.onStarted((socket, session) => this.abandon(socket, session.id));
     // Only the reader knows when its user is gone: a login that ran out on the server may come back with the next tap.
@@ -106,7 +108,9 @@ export class UiScreenService {
   /** Order, duplicates and floods. Only a tap that passes uses up its number. */
   private accepts(state: UiScreenState, payload: Record<string, unknown>): boolean {
     const now = Date.now();
-    if (now - state.window.since >= READER_UI_SCREEN_TIMING.actionWindowMs) state.window = { since: now, taps: 0 };
+    const age = now - state.window.since;
+    // A clock that was set back would otherwise keep the window open until it has caught up.
+    if (age < 0 || age >= READER_UI_SCREEN_TIMING.actionWindowMs) state.window = { since: now, taps: 0 };
     state.window.taps += 1;
     if (state.window.taps > READER_UI_SCREEN_TIMING.maxActionsPerWindow) return false;
     const seq = payload?.seq;
@@ -148,9 +152,14 @@ export class UiScreenService {
     context: ReaderUiActionContext,
   ): Promise<void> {
     const turn = state.turn;
-    const available = await this.available(socket, tap.plugin, tap.resourceId);
+    const [available, user] = await Promise.all([
+      this.available(socket, tap.plugin, tap.resourceId),
+      this.users.findOne({ id: context.userId }),
+    ]);
     const provider = this.registry.provider(tap.plugin);
     if (state.turn !== turn) return;
+    // The card session outlives the tap; a user disabled since then may do nothing more.
+    if (!user || user.isDisabled) return this.finish(socket, state, tap, 'expired');
     if (!available || !provider?.onAction) return this.finish(socket, state, tap, 'plugin-off');
 
     const result = await this.runner.run(tap.plugin, provider.onAction.bind(provider), context);

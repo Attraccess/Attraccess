@@ -76,7 +76,9 @@ async function setup(options: { answer?: (ctx: ReaderUiActionContext) => any; ca
     { getDefaultLanguage: async () => 'en' } as never,
     { activeResourceIds: async () => new Set() } as never,
   );
-  const screens = new UiScreenService(registry as never, slots, cardSessions);
+  const user = { isDisabled: false };
+  const users = { findOne: jest.fn(async () => user) };
+  const screens = new UiScreenService(registry as never, slots, cardSessions, users as never);
   await slots.onFirmwareInfo(socket, 'capabilities' in options ? options.capabilities : CAPABILITIES);
   let session = cardSessions.issue(socket, 7, 'de');
   await slots.sync(socket);
@@ -99,6 +101,7 @@ async function setup(options: { answer?: (ctx: ReaderUiActionContext) => any; ca
     plugins,
     toggles,
     alerts,
+    user,
     reader,
     cardSessions,
     slots,
@@ -178,6 +181,16 @@ describe('UiScreenService', () => {
       expect.objectContaining({ actionId: '_back', screen: { key: 'next', state: { taps: 2 } } }),
     );
     expect(JSON.stringify(t.socket.sendMessage.mock.calls)).not.toContain('taps');
+  });
+
+  it('does nothing more for a user who was disabled while signed in', async () => {
+    const t = await setup();
+    await t.reserve();
+    const { screenId } = t.opened();
+    t.user.isDisabled = true;
+    await t.onScreen('duration', { value: 60 });
+    expect(t.onAction).toHaveBeenCalledTimes(1);
+    expect(t.closed()).toEqual({ screenId, reason: 'expired' });
   });
 
   it('closes with a notice when the plugin is done', async () => {
