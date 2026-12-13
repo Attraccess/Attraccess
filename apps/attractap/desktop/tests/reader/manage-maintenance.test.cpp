@@ -1,4 +1,5 @@
 #include "manage-fixture.hpp"
+#include "../controlled-clock.hpp"
 
 // The reason and expected end of a maintenance, starting and finishing one at the reader (ATT-1567).
 
@@ -59,6 +60,14 @@ void ReaderWorkflow::testMaintenanceCard()
     display.capture(output, "card-05-maintainer");
     machine.manager = false;
 
+    // It becomes overdue while the machine is on screen, without a new list.
+    machine.maintenances[0].end = machine.at(14, 34); machine.list();
+    assert(machine.visible("14:34 Uhr") && !machine.shows("Überfällig"));
+    const time_t realTime = time(nullptr);
+    TestClock::set(machine.at(14, 35)); hostAdvanceMillis(1100); pump();
+    assert(machine.visible("Überfällig"));
+    TestClock::set(realTime);
+
     // It never ends on its own: past the expected end it is overdue.
     machine.maintenances = {{8, "Spindellager defekt, Ersatzteil ist bestellt.", machine.at(9, 0, -2), machine.at(18, 0, -1)}};
     machine.list();
@@ -101,7 +110,17 @@ void ReaderWorkflow::testMaintenanceCard()
     // An older server sends neither reason nor end: today's red text.
     machine.supported = false; machine.authenticate(); machine.list();
     assert(!machine.shows("Voraussichtlich bis"));
+    const auto unasked = server.count("MAINTENANCE_DETAILS");
     display.capture(output, "card-11-older-server");
+    // Nor does it offer anything to somebody who maintains the machine.
+    machine.manager = true; machine.list();
+    hostAdvanceMillis(21000); pump();
+    display.capture(output, "card-12-older-server-maintainer");
+    assert(machine.visible(FirmwareI18n::messageText(FirmwareI18n::Message::ThisResourceIsUnavailableDuringMaintenanceOnlyThePeopleListedBelowMayPerformMain, State::getActiveLanguage())));
+    lv_obj_scroll_to_view_recursive(requireLabel(lv_screen_active(), "Absaugung: Kein Signal seit 12:40"), LV_ANIM_OFF); pump();
+    assert(machine.visible("Absaugung: Kein Signal seit 12:40"));
+    assert(!machine.visible("Verwalten") && !machine.shows("Als gesund markieren") && !machine.shows("Spindellager defekt\nFilterwechsel"));
+    assert(server.count("MAINTENANCE_DETAILS") == unasked);
     machine.supported = true; machine.authenticate();
     machine.signOut();
 }
@@ -172,12 +191,27 @@ void ReaderWorkflow::testMaintenanceStart()
     assert(machine.shows("Nicht mehr möglich"));
     click("OK");
 
-    // Signing out while the request runs: a late answer changes nothing.
+    // With a long name the note takes a second line: that the session continues is not cut off.
+    machine.otherUser = "Maximiliane Schmidt-Obermeier"; machine.list();
     open();
+    lv_obj_t *note = requireLabel(lv_screen_active(), "Maximiliane Schmidt-Obermeier nutzt sie gerade. Sitzung läuft weiter.");
+    lv_obj_update_layout(lv_screen_active());
+    assert(lv_obj_get_height(note) == 2 * lv_font_get_line_height(lv_obj_get_style_text_font(note, LV_PART_MAIN)));
+    display.capture(output, "start-10-in-use-long-name");
     click("Jetzt starten");
+
+    // The connection ends while the request runs: the late answer changes nothing for the next person, and their
+    // session times out as always.
+    State::setWebsocketState(false, "reader.test", 80, false); pump();
+    assert(!State::getApiState().userAuthenticated);
+    State::setWebsocketState(true, "reader.test", 80, false); pump();
+    machine.authenticate(); machine.otherUser.clear(); machine.list(false);
+    machine.openMachine();
     machine.answer("START_MAINTENANCE", "\"success\":true");
+    assert(Display::isActive(&Display::resourceDetailsScreen) && !machine.shows("Wartung gestartet"));
+    hostAdvanceMillis(31000); pump(300);
+    assert(!State::getApiState().userAuthenticated);
     clearStatus();
-    machine.signOut();
 }
 
 void ReaderWorkflow::testMaintenanceFinish()

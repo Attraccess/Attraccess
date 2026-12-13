@@ -91,8 +91,11 @@ void MaintenanceReasonScreen::setText(const std::string &text)
 
 std::string MaintenanceReasonScreen::reason() const
 {
-    if (!textArea) return std::string();
-    const std::string text = lv_textarea_get_text(textArea);
+    return textArea ? trimmed(lv_textarea_get_text(textArea)) : std::string();
+}
+
+std::string MaintenanceReasonScreen::trimmed(const std::string &text)
+{
     const size_t first = text.find_first_not_of(" \t\r\n");
     if (first == std::string::npos) return std::string();
     return text.substr(first, text.find_last_not_of(" \t\r\n") - first + 1);

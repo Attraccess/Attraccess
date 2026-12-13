@@ -37,7 +37,9 @@ struct ManageFixture
     {
         const time_t now = time(nullptr);
         utcOffsetMinutes = (14 * 60 + 32) - static_cast<int32_t>(now / 60 % 1440);
+        // The reader knows offsets of at most 14 hours.
         if (utcOffsetMinutes < -720) utcOffsetMinutes += 1440;
+        if (utcOffsetMinutes > 840) utcOffsetMinutes -= 1440;
     }
 
     void authenticate()

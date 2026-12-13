@@ -14,6 +14,8 @@ public:
         // Below the title: the resource, or the report it is started from; amber when somebody is using the machine.
         FirmwareI18n::Text subtitle;
         bool subtitleHighlighted = false;
+        // The text of the report, or empty. A pick that is taken away again leaves it, not an empty reason: that would
+        // publish the text of the report behind a form that shows none.
         std::string reason;
         // Opens the text editor.
         std::function<void()> onEditReason;
@@ -29,7 +31,6 @@ public:
     uint32_t durationMinutes() const; // 0: open
 
     void showProgress(const FirmwareI18n::Text &text);
-    void hideProgress() { overlay.hide(); }
     // In place on the start button; tapping it tries again.
     void showError(const FirmwareI18n::Text &text);
 
@@ -48,6 +49,7 @@ private:
     lv_obj_t *reasonLabel = nullptr;
     lv_obj_t *startButton = nullptr;
     Config config;
+    std::string openedWith; // config.reason at first
     bool changed = false;
     size_t duration = 0; // index of the picked duration
     ActionOverlay overlay;

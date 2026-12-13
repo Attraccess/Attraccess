@@ -153,6 +153,7 @@ struct ResourceBrief
         MaintenanceManagement maintenanceManagement;
         bool isHealthy = true;
         char healthReason[MAX_HEALTH_REASON_LEN];
+        size_t healthReasonHash = 0; // of the whole text, which may be longer
         // The server's `status`; absent (an older server) or unknown leaves it unset and statusOf() derives it.
         bool hasServerStatus = false;
         ResourceStatus serverStatus = ResourceStatus::Free;

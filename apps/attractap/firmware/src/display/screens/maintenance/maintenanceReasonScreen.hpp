@@ -44,6 +44,8 @@ public:
     // As typed or tapped by the user (host tests).
     void setText(const std::string &text);
     std::string reason() const;
+    // `text` as reason() gives it: without the white space around it.
+    static std::string trimmed(const std::string &text);
     bool canConfirm() const;
     void confirm();
     void cancel();

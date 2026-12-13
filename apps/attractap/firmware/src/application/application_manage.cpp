@@ -72,14 +72,13 @@ void Application::refreshManage() {
       maintains(resource) && resource->maintenanceManagement.openReports != this->manageReportsOpen)
     this->loadReports(this->manageReportsPage, true);
   if (!Display::isActive(&Display::manageScreen)) return;
+  if (!tiles.empty()) return Display::manageScreen.setTiles(std::move(tiles));
   if (this->manageOpenedAsMaintainer && !maintains(resource)) {
     this->beeper.errorBeep();
     this->showStatus(StatusScreen::warning(FirmwareI18n::Message::NoLongerPossible, FirmwareI18n::Message::NoLongerAllowedToManage));
-  } else if (tiles.empty()) {
+  } else {
     // Nothing left to manage: back to the details, which have no button any more.
     Display::returnFromTransient();
-  } else {
-    Display::manageScreen.setTiles(std::move(tiles));
   }
 }
 
@@ -108,7 +107,8 @@ void Application::tickManage() {
       this->handleMaintenanceAnswer(answer);
     }
   }
-  if (this->manageDetails.requestId != 0 && now - this->manageDetails.requestedAt > MANAGE_REQUEST_TIMEOUT_MS) {
+  // Not answered, or answered with an error: without the faults one by one there is no button to clear them.
+  if (this->manageDetails.resourceId != 0 && !this->manageDetails.loaded && now - this->manageDetails.requestedAt > MANAGE_REQUEST_TIMEOUT_MS) {
     this->manageDetails.requestId = 0;
     const auto *resource = this->selectedListIsPersonal() ? this->selectedResourceBrief() : nullptr;
     if (resource) this->loadManageDetails(*resource);
@@ -168,7 +168,7 @@ void Application::showManageResult(StatusScreen::Config config, std::function<vo
 static std::string manageBasis(const API::ResourceBrief &resource) {
   const auto &listed = resource.maintenance;
   return std::to_string(listed.count) + '|' + listed.reason + '|' + std::to_string(listed.start.epoch) + '|' +
-         std::to_string(listed.end.epoch) + '|' + (resource.isHealthy ? "" : "!") + resource.healthReason;
+         std::to_string(listed.end.epoch) + '|' + (resource.isHealthy ? "" : "!") + std::to_string(resource.healthReasonHash);
 }
 
 void Application::loadManageDetails(const API::ResourceBrief &resource) {
@@ -194,7 +194,7 @@ void Application::loadManageDetails(const API::ResourceBrief &resource) {
 void Application::storeManageDetails(const API::MaintenanceAnswer &answer) {
   auto &details = this->manageDetails;
   details.requestId = 0;
-  // Without them the card shows the text of the list; the next change of the resource asks again.
+  // Without them the card shows the text of the list; tickManage() asks again.
   details.loaded = answer.success();
   if (!answer.success()) {
     details.requestedAt = millis();
