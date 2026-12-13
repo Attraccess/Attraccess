@@ -1,10 +1,12 @@
-// An MQTT broker in memory, behind the methods of `MqttClientService` that self-defined devices use. It keeps retained
-// messages and sends them again for every new subscription, as a real one does.
+// An MQTT broker in memory, behind the methods of `MqttClientService` that self-defined devices use. Like Mosquitto, it
+// sends a message once for every subscription that matches; as in the service, it only has the ones no other covers. It
+// keeps retained messages and sends them again for every new subscription.
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import type { MqttClientService } from '../../../mqtt/mqtt-client.service';
 import { MqttConnectionEvent } from '../../../mqtt/mqtt-connection.event';
 import { MqttMessageEvent } from '../../../mqtt/mqtt-message.event';
-import { matchesTopicFilter } from '../../../mqtt/topic-filter';
+import { payloadOf } from '../../../mqtt/mqtt-payload';
+import { coversTopicFilter, matchesTopicFilter } from '../../../mqtt/topic-filter';
 import { MqttTopicsService } from '../mqtt/mqtt-topics.service';
 
 export interface Published {
@@ -16,14 +18,6 @@ export interface Published {
 }
 
 type Server = { connected: boolean; filters: Map<string, number>; retained: Map<string, string> };
-
-const parsed = (text: string): unknown => {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return text;
-  }
-};
 
 export class FakeMqttBroker {
   readonly events = new EventEmitter2();
@@ -40,11 +34,17 @@ export class FakeMqttBroker {
     },
     isConnected: (serverId: number) => this.server(serverId).connected,
     isSubscribed: (serverId: number, filter: string) => this.server(serverId).filters.has(filter),
-    subscribe: async (serverId: number, filter: string, _qos?: number, required = false) => {
+    subscribe: async (
+      serverId: number,
+      filter: string,
+      _qos?: number,
+      required = false,
+      { kept = true }: { kept?: boolean } = {},
+    ) => {
       const server = this.server(serverId);
       if (required && !server.connected) throw new Error('Timeout connecting to MQTT server');
       server.filters.set(filter, (server.filters.get(filter) ?? 0) + 1);
-      if (server.filters.get(filter) === 1) this.sendRetained(serverId, filter);
+      if (kept && server.filters.get(filter) === 1) this.sendRetained(serverId, filter);
     },
     unsubscribe: async (serverId: number, filter: string) => {
       const { filters } = this.server(serverId);
@@ -87,8 +87,8 @@ export class FakeMqttBroker {
     if (retain) server.retained.set(topic, text);
     if (!server.connected) return;
     // A broker marks only what it sends for a new subscription as retained.
-    for (const filter of server.filters.keys()) {
-      if (matchesTopicFilter(filter, topic)) return this.deliver(serverId, topic, text, false);
+    for (const filter of this.subscribed(serverId)) {
+      if (matchesTopicFilter(filter, topic)) this.deliver(serverId, topic, text, false);
     }
   }
 
@@ -102,6 +102,12 @@ export class FakeMqttBroker {
     server.connected = true;
     this.events.emit(MqttConnectionEvent.EVENT_NAME, new MqttConnectionEvent(serverId, true));
     for (const filter of server.filters.keys()) this.sendRetained(serverId, filter);
+  }
+
+  /** The filters the broker knows: all that are wanted, without the covered ones. */
+  subscribed(serverId: number): string[] {
+    const wanted = this.filters(serverId);
+    return wanted.filter((filter) => !wanted.some((other) => coversTopicFilter(other, filter)));
   }
 
   private server(id: number): Server {
@@ -119,7 +125,7 @@ export class FakeMqttBroker {
   }
 
   private deliver(serverId: number, topic: string, text: string, retained: boolean): void {
-    const event = new MqttMessageEvent(serverId, topic, parsed(text), Buffer.from(text), retained);
+    const event = new MqttMessageEvent(serverId, topic, payloadOf(text), Buffer.from(text), retained);
     this.events.emit(MqttMessageEvent.EVENT_NAME, event);
   }
 }

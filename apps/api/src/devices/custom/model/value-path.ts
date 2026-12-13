@@ -1,4 +1,5 @@
 // A place in a JSON text: `ENERGY.Power`, `sensors[0].value`, `["a name.with dots"].x`.
+import { nestsTooDeep } from '../../../mqtt/mqtt-payload';
 
 const STEP = /\[(\d+)\]|\[(?:"([^"]*)"|'([^']*)')\]|([^.[\]]+)/y;
 
@@ -27,19 +28,41 @@ const stepInto = (value: unknown, step: string | number): unknown => {
   return Object.hasOwn(value, step) ? (value as Record<string | number, unknown>)[step] : undefined;
 };
 
-/** What stands at a path of a text; the text itself without a path. */
-export function valueAt(text: string, path: string | null): Found {
-  if (!path) return { value: text };
-  let value: unknown;
+/** A text a device sent. It is parsed when somebody first looks into it, and only once. */
+export class DeviceText {
+  /** `known`: what it says, when it was parsed before. */
+  constructor(
+    readonly text: string,
+    private known: Found | null = null,
+  ) {}
+
+  get json(): Found {
+    return (this.known ??= parsed(this.text));
+  }
+}
+
+function parsed(text: string): Found {
   try {
-    value = JSON.parse(text);
+    return { value: JSON.parse(text) };
   } catch {
     return { reason: 'not_json' };
   }
+}
+
+/** What stands at a path of a text; the text itself without a path. */
+export function valueAt(given: string | DeviceText, path: string | null): Found {
+  const source = typeof given === 'string' ? new DeviceText(given) : given;
+  if (!path) return { value: source.text };
+  const found = source.json;
+  if ('reason' in found) return found;
   const steps = pathSteps(path);
+  let { value } = found;
   for (const step of steps ?? []) value = stepInto(value, step);
   return steps === null || value === undefined || value === null ? { reason: 'value_missing' } : { value };
 }
 
-/** A found value as the text it is compared with. */
-export const textOf = (value: unknown): string => (typeof value === 'string' ? value : JSON.stringify(value));
+/** A found value as the text it is compared with; null for JSON that nests too deep to be written again. */
+export function textOf(value: unknown): string | null {
+  if (typeof value === 'string') return value;
+  return nestsTooDeep(value) ? null : JSON.stringify(value);
+}

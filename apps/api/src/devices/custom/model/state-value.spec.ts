@@ -114,4 +114,14 @@ describe('values', () => {
       lastKnown: { value: 5, observedAt: '2026-01-01T00:00:00Z' },
     });
   });
+
+  it.each(['text', 'boolean', 'enum', 'number', 'datetime'] as const)(
+    'says that a value that nests thousands of levels deep is invalid: %s',
+    (type) => {
+      const deep = `{"a":${'['.repeat(20_000)}${']'.repeat(20_000)},"b":"1"}`;
+      const options = [{ value: 'one', name: 'One', match: '1' }];
+      expect(read({ type, path: 'a', ...(type === 'enum' ? { options } : {}) }, deep)).toBe('value_invalid');
+      expect(read({ path: 'b' }, deep)).toBe('1');
+    },
+  );
 });

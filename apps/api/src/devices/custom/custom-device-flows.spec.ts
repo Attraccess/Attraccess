@@ -1,5 +1,6 @@
 import { ResourceFlowNodeType } from '@attraccess/application-models';
 import { MqttMessageEvent } from '../../mqtt/mqtt-message.event';
+import { DeviceWatchService } from '../device-watch.service';
 import { DeviceFlowRig, eventually, quiet } from '../testing/device-flow-rig.test-fixture';
 import { ACTOR, BROKER, CustomDeviceRig } from './testing/custom-device-rig.test-fixture';
 
@@ -77,5 +78,56 @@ describe('device nodes with messages the broker keeps', () => {
     const elsewhere = new MqttMessageEvent(BROKER + 1, 'door/b', 'open', Buffer.from('open'), false);
     custom.broker.events.emit(MqttMessageEvent.EVENT_NAME, elsewhere);
     await expect(waiting).resolves.toMatchObject({ outcome: 'timeout' });
+  });
+
+  it('starts a flow for JSON that nests thousands of levels deep, with the text', async () => {
+    offer();
+    const trigger = rig.addNode(EVENT, node);
+    await rig.start();
+    await eventually(() => expect(rig.startsOf(trigger)).toHaveLength(1));
+    const deep = '['.repeat(20_000) + ']'.repeat(20_000);
+    custom.broker.send(BROKER, 'door/b', deep);
+    await eventually(() => expect(rig.startsOf(trigger)).toHaveLength(2));
+    expect(rig.startsOf(trigger)[1]).toMatchObject({ data: { topic: 'door/b', payload: deep } });
+  });
+
+  describe('when several topics of devices match one message', () => {
+    const state = {
+      key: 'state',
+      name: 'State',
+      type: 'text' as const,
+      source: { kind: 'mqtt' as const, connectionId: 'broker', topic: 'plug/button' },
+    };
+    const button = { key: 'button', name: 'Button', connectionId: 'broker', topic: 'plug/#' };
+    const { connections } = door;
+
+    const pressTwice = async (deviceId: string) => {
+      offer();
+      const trigger = rig.addNode(EVENT, { provider: 'tested', deviceId, part: 'main', event: 'button' });
+      await rig.start();
+      await eventually(() => expect(custom.broker.filters(BROKER)).toContain('plug/#'));
+      await quiet();
+      custom.broker.send(BROKER, 'plug/button', 'press');
+      await quiet();
+      expect(rig.startsOf(trigger)).toHaveLength(1);
+      // The same text once more is another press.
+      custom.broker.send(BROKER, 'plug/button', 'press');
+      await eventually(() => expect(rig.startsOf(trigger)).toHaveLength(2));
+    };
+
+    it('starts a flow once per message for one device', async () => {
+      await pressTwice(await custom.add({ connections, states: [state], events: [button] }));
+    });
+
+    it('starts it once per message for two devices', async () => {
+      const other = await custom.add({ connections, states: [state] }, 'Other');
+      const id = await custom.add({ connections, events: [button] });
+      const observer = new DeviceWatchService(custom.registry);
+      const release = observer.watch('custom', other);
+      await eventually(() => expect(custom.broker.filters(BROKER)).toContain('plug/button'));
+      await pressTwice(id);
+      release();
+      observer.onModuleDestroy();
+    });
   });
 });

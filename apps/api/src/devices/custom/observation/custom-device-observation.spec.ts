@@ -229,6 +229,86 @@ describe('CustomDeviceObservation', () => {
       expect(web.requests).toHaveLength(asked);
     });
 
+    it('gives a state that joins a request the last answer as its baseline', async () => {
+      web.answer = (_request, response) => response.end('{"one":1,"two":2}');
+      const states = [httpState('one', '/a'), httpState('two', '/a')].map(({ source, ...state }) => ({
+        ...state,
+        source: { ...source, pollSeconds: 86_400 },
+      }));
+      const id = await rig.add({ connections: [{ id: 'web', kind: 'http', baseUrl: web.url }], states });
+      const times: Record<string, string | null> = {};
+      const { readings, snapshot } = observer;
+      const keep = (changes: readonly DeviceStateReading[]) => {
+        for (const { state, reading } of changes) times[state] = reading.observedAt;
+      };
+      observer.readings = (changes, options) => {
+        keep(changes);
+        readings(changes, options);
+      };
+      observer.snapshot = (device, changes, options) => {
+        keep(changes);
+        snapshot(device, changes, options);
+      };
+      const { focus } = rig.provider.observe(id, observer);
+      const look = (...keys: string[]) => focus?.(keys.map((state) => ({ part: 'main', state })));
+      look('one');
+      await hears({ kind: 'snapshot', health: 'reachable', values: { one: 1, two: 'not_reported' } });
+      await quiet();
+      look('one', 'two');
+      expect(last()).toEqual({ kind: 'readings', live: false, values: { two: 2 } });
+      expect(times.two).toBe(times.one);
+      expect(web.requests).toHaveLength(1);
+    });
+
+    it('gives a state that joins a failing request the reason', async () => {
+      web.answer = (_request, response) => response.writeHead(500).end();
+      const { observation } = await observe(
+        {
+          connections: [{ id: 'web', kind: 'http', baseUrl: web.url }],
+          states: [httpState('one', '/a'), httpState('two', '/a')],
+        },
+        ['one'],
+      );
+      await hears({ kind: 'snapshot', health: 'faulted', values: { one: 'HTTP 500', two: 'not_reported' } });
+      observation.focus?.('all');
+      expect(last()).toEqual({ kind: 'readings', live: false, values: { two: 'HTTP 500' } });
+    });
+
+    it('asks each server once at its shortest interval while only the health is looked at', async () => {
+      web.answer = (_request, response) => response.end('{"one":1,"two":2,"three":3}');
+      const seldom = { connectionId: 'web', kind: 'http' as const, pollSeconds: 600 };
+      const own = { ...httpState('four', ''), path: 'one' };
+      const { observation } = await observe(
+        {
+          connections: [
+            { id: 'web', kind: 'http', baseUrl: web.url },
+            { id: 'other', kind: 'http', baseUrl: `${web.url}/other` },
+          ],
+          states: [
+            httpState('one', '/a', { source: { ...seldom, path: '/a' } }),
+            httpState('two', '/b'),
+            httpState('three', '/c', { source: { ...seldom, connectionId: 'other', path: '/c' } }),
+            { ...own, source: { ...own.source, connectionId: null as never, path: `${web.url}/own` } },
+          ],
+        },
+        [],
+      );
+      await eventually(() => expect(said[0]).toMatchObject({ kind: 'snapshot', health: 'unknown' }));
+      observation.focus?.([], { health: true });
+      await hears({ kind: 'health', state: 'reachable', reason: null });
+      await quiet();
+      expect([...new Set(web.requests.map(({ url }) => url))].sort()).toEqual(['/b', '/other/c', '/own']);
+      // Nobody looks at the values.
+      expect(said.some(({ kind }) => kind === 'readings')).toBe(false);
+
+      observation.focus?.([{ part: 'main', state: 'one' }], { health: true });
+      await hears({ kind: 'readings', live: false, values: { one: 1 } });
+      expect(rig.polls.running).toBe(3);
+      observation.focus?.([], { health: false });
+      expect(rig.polls.running).toBe(0);
+      expect(last()).toMatchObject({ kind: 'readings', values: { one: 'not_reported' } });
+    });
+
     it('shares the same request of two devices', async () => {
       web.answer = (_request, response) => response.end('{"one":1}');
       const definition = {
@@ -305,6 +385,27 @@ describe('CustomDeviceObservation', () => {
     await rig.devices.remove(id, ACTOR);
     await eventually(() => expect(last()).toEqual({ kind: 'device', name: null }));
     expect(rig.broker.filters(BROKER)).toEqual([]);
+  });
+
+  it('tries again when the device cannot be opened, and leaves nothing open', async () => {
+    jest.useFakeTimers();
+    try {
+      const id = await rig.add({ connections: [broker], states: [mqttState('power', 'power')] });
+      const listen = jest.spyOn(rig.topics, 'listen').mockImplementationOnce(() => {
+        throw new Error('broken');
+      });
+      const observation = rig.provider.observe(id, observer);
+      await jest.advanceTimersByTimeAsync(1);
+      expect(said).toEqual([{ kind: 'interrupted', reason: 'provider_unavailable' }]);
+      await jest.advanceTimersByTimeAsync(10_000);
+      expect(listen).toHaveBeenCalledTimes(2);
+      expect(last()).toMatchObject({ kind: 'snapshot' });
+      observation.release();
+      await jest.advanceTimersByTimeAsync(1);
+      expect(rig.broker.filters(BROKER)).toEqual([]);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('says that nobody knows while the database does not answer, and tries again', async () => {

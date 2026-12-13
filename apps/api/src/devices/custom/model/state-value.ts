@@ -6,7 +6,7 @@ import {
   type DeviceReading,
   type DeviceValue,
 } from '@attraccess/plugins-backend-sdk';
-import { textOf, valueAt } from './value-path';
+import { textOf, valueAt, type DeviceText } from './value-path';
 
 const NUMBER = /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i;
 const DATE = /^\d{4}-\d{2}-\d{2}/;
@@ -25,7 +25,8 @@ const means = (text: string, wanted: string | null, usual: readonly string[]): b
   wanted === null ? usual.includes(text.toLowerCase()) : text === wanted.trim();
 
 function booleanOf({ onValue, offValue }: CustomDeviceStateDefinition, value: unknown): boolean | null {
-  const text = textOf(value).trim();
+  const text = textOf(value)?.trim();
+  if (text === undefined) return null;
   if (means(text, onValue, USUAL_ON)) return true;
   return means(text, offValue, USUAL_OFF) ? false : null;
 }
@@ -52,7 +53,7 @@ function converted(state: CustomDeviceStateDefinition, value: unknown): DeviceVa
     case 'boolean':
       return booleanOf(state, value);
     case 'enum': {
-      const text = textOf(value).trim();
+      const text = textOf(value)?.trim();
       return state.options.find(({ match }) => match.trim() === text)?.value ?? null;
     }
     case 'datetime':
@@ -65,7 +66,7 @@ function converted(state: CustomDeviceStateDefinition, value: unknown): DeviceVa
 /** The reading of a state in a text the device sent. `known`: the reading before, whose value stays the last known. */
 export function readingOf(
   state: CustomDeviceStateDefinition,
-  text: string,
+  text: string | DeviceText,
   details: Pick<DeviceReading, 'observedAt'> & Partial<Pick<DeviceReading, 'freshness'>>,
   known: DeviceReading | null = null,
 ): DeviceReading {

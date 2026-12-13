@@ -109,7 +109,7 @@ export class MqttExchangeService {
     });
     this.events.on(MqttMessageEvent.EVENT_NAME, hear);
     try {
-      await this.client.subscribe(serverId, replyTopic, undefined, true);
+      await this.client.subscribe(serverId, replyTopic, undefined, true, { kept: false });
       sent = true;
       const outcome = await this.send(send);
       if (outcome.kind !== 'sent') return outcome;

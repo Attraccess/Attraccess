@@ -85,7 +85,7 @@ export class CustomDeviceProvider implements DeviceProvider, OnModuleInit, OnMod
         own.delete(observation);
         if (own.size === 0 && this.observations.get(deviceId) === own) this.observations.delete(deviceId);
       },
-      focus: (states) => observation.focus(states),
+      focus: (states, options) => observation.focus(states, options),
       kept: () => observation.kept(),
     };
   }

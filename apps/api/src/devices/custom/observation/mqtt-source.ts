@@ -122,8 +122,8 @@ export class MqttSource implements DeviceSource {
     const { availability } = this.definition;
     const serverId = availability && this.servers.get(availability.connectionId);
     if (!availability || typeof serverId !== 'number') return;
-    const said = ({ text }: TopicMessage): boolean | null => {
-      const found = valueAt(text, availability.path);
+    const said = ({ content }: TopicMessage): boolean | null => {
+      const found = valueAt(content, availability.path);
       const word = 'value' in found ? textOf(found.value) : null;
       return word === availability.online ? true : word === availability.offline ? false : null;
     };
@@ -191,12 +191,12 @@ export class MqttSource implements DeviceSource {
     this.tell({ changes: found, live: false }, { changes: live, live: true });
   }
 
-  private take(topic: Topic, { text, retained, observedAt }: TopicMessage, arrives: boolean) {
+  private take(topic: Topic, { content, retained, observedAt }: TopicMessage, arrives: boolean) {
     this.heard.add(topic.serverId);
     const details = retained
       ? { observedAt: null, freshness: 'unknown' as const }
       : { observedAt, freshness: 'fresh' as const };
-    const taken = this.values.take(topic.states, text, details, arrives && !retained);
+    const taken = this.values.take(topic.states, content, details, arrives && !retained);
     for (const state of topic.states) this.restartStaleTimer(state);
     return taken;
   }

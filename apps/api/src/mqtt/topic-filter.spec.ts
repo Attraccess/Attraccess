@@ -1,4 +1,4 @@
-import { isPublishTopic, isTopicFilter, matchesTopicFilter } from './topic-filter';
+import { coversTopicFilter, isPublishTopic, isTopicFilter, matchesTopicFilter } from './topic-filter';
 
 describe('topic filters', () => {
   it.each([
@@ -20,6 +20,35 @@ describe('topic filters', () => {
     ['a.b/+', 'axb/c', false],
   ])('%s and %s: %s', (filter, topic, matches) => {
     expect(matchesTopicFilter(filter, topic)).toBe(matches);
+  });
+
+  it.each([
+    ['a/#', 'a/b', true],
+    ['a/#', 'a', true],
+    ['a/#', 'a/+/#', true],
+    ['a/#', 'a/b/#', true],
+    ['a/b/#', 'a/#', false],
+    ['a/+', 'a/b', true],
+    ['a/+', 'a/#', false],
+    ['a/+', 'a/b/c', false],
+    ['a/+', 'a', false],
+    ['+/b', 'a/b', true],
+    ['+/b', 'a/+', false],
+    ['plug/+/state', 'plug/a/+', false],
+    ['+/+', '+/b', true],
+    ['#', 'a/b', true],
+    ['#', '+/#', true],
+    ['+/#', '#', false],
+    ['#', '$SYS/uptime', false],
+    ['+/uptime', '$SYS/uptime', false],
+    ['$SYS/#', '$SYS/uptime', true],
+    ['#', '$share/group/a', false],
+    ['$share/group/#', '$share/group/a', false],
+    ['$share/+/a', '$share/group/a', false],
+    ['a/b', 'a/b', false],
+    ['a/#', 'a/#', false],
+  ])('%s covers %s: %s', (cover, filter, covers) => {
+    expect(coversTopicFilter(cover, filter)).toBe(covers);
   });
 
   it('accepts wildcards only as whole levels', () => {

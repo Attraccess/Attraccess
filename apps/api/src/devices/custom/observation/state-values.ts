@@ -1,6 +1,7 @@
 import type { CustomDeviceStateDefinition } from '@attraccess/application-models';
 import { unavailableReading, type DeviceReading } from '@attraccess/plugins-backend-sdk';
 import { readingOf } from '../model/state-value';
+import { DeviceText } from '../model/value-path';
 import type { StateValue } from './source';
 
 /** The values of some states of one source, and which of them are only a baseline when they come back. */
@@ -27,13 +28,14 @@ export class StateValues {
   /** Takes a text the device sent for some states, and says which values were seen changing. */
   take(
     states: readonly CustomDeviceStateDefinition[],
-    text: string,
+    text: string | DeviceText,
     details: Parameters<typeof readingOf>[2],
     seenLive: boolean,
   ): { live: StateValue[]; found: StateValue[] } {
     const [live, found]: [StateValue[], StateValue[]] = [[], []];
+    const source = typeof text === 'string' ? new DeviceText(text) : text;
     for (const state of states) {
-      const reading = readingOf(state, text, details, this.get(state.key));
+      const reading = readingOf(state, source, details, this.get(state.key));
       this.held.set(state.key, reading);
       // A text without a value for the state leaves it waiting for its baseline.
       const isBaseline = this.baselines.has(state.key);

@@ -1,23 +1,30 @@
 // Asks HTTP devices at intervals while somebody looks at what they answer. The same request at the same interval is
 // one poll, whoever looks.
-import { Injectable, type OnModuleDestroy } from '@nestjs/common';
+import { Injectable, Logger, type OnModuleDestroy } from '@nestjs/common';
 import type { HttpCall } from './http-call';
 import { fetchText, type TextAnswer } from './http-exchange';
 
 /** A device that takes longer does not answer. */
 const ANSWER_WITHIN_MS = 10_000;
 
-export type PollListener = (answer: TextAnswer) => void;
+export interface PollAnswer {
+  answer: TextAnswer;
+  /** ISO time when it came: whoever looks later gets the same one. */
+  observedAt: string;
+}
+
+export type PollListener = (answer: PollAnswer) => void;
 
 type Poll = {
   listeners: Set<PollListener>;
-  last: TextAnswer | null;
+  last: PollAnswer | null;
   timer: NodeJS.Timeout | undefined;
   over: boolean;
 };
 
 @Injectable()
 export class HttpPollsService implements OnModuleDestroy {
+  private readonly logger = new Logger(HttpPollsService.name);
   private readonly polls = new Map<string, Poll>();
   /** Shorter in tests. */
   secondMs = 1_000;
@@ -32,7 +39,7 @@ export class HttpPollsService implements OnModuleDestroy {
     let poll = this.polls.get(key);
     if (poll) {
       poll.listeners.add(listener);
-      if (poll.last) listener(poll.last);
+      if (poll.last) this.tell(listener, poll.last);
     } else {
       poll = { listeners: new Set([listener]), last: null, timer: undefined, over: false };
       this.polls.set(key, poll);
@@ -60,10 +67,19 @@ export class HttpPollsService implements OnModuleDestroy {
   private async ask(call: HttpCall, everySeconds: number, poll: Poll): Promise<void> {
     const answer = await fetchText(call, ANSWER_WITHIN_MS);
     if (poll.over) return;
-    poll.last = answer;
-    for (const listener of [...poll.listeners]) listener(answer);
+    poll.last = { answer, observedAt: new Date().toISOString() };
+    for (const listener of [...poll.listeners]) this.tell(listener, poll.last);
     if (poll.over) return;
     poll.timer = setTimeout(() => void this.ask(call, everySeconds, poll), everySeconds * this.secondMs);
     poll.timer.unref?.();
+  }
+
+  /** Nobody waits for a poll: an error that left it would end the process, and the other devices get no answer. */
+  private tell(listener: PollListener, answer: PollAnswer): void {
+    try {
+      listener(answer);
+    } catch (error) {
+      this.logger.error('An answer of an HTTP device could not be used', error instanceof Error ? error.stack : error);
+    }
   }
 }

@@ -1,3 +1,4 @@
+import type { MqttServerRecord } from '@attraccess/application-models';
 import { Logger } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import * as mqtt from 'mqtt';
@@ -136,6 +137,48 @@ describe('the shared connection to an MQTT server', () => {
       await attempt;
       expect(connections[0].end).toHaveBeenCalledWith(true);
       expect(told).toEqual([]);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('goes on when somebody who needs it joins an attempt that would give up', async () => {
+    opens = false;
+    jest.useFakeTimers({ doNotFake: ['setImmediate'] });
+    try {
+      const test = expect(service.connect(1, false)).rejects.toThrow('Timeout connecting');
+      await new Promise(setImmediate);
+      const observation = expect(service.connect(1)).rejects.toThrow('Timeout connecting');
+      const listening = service.subscribe(1, 'plug/state');
+      await jest.advanceTimersByTimeAsync(10_000);
+      await Promise.all([test, observation, listening]);
+      expect(connections[0].end).not.toHaveBeenCalled();
+      // The broker is back.
+      connections[0].open();
+      expect(told).toEqual([true]);
+      expect(connections[0].subscribe).toHaveBeenCalledWith('plug/state', { qos: 0 }, expect.any(Function));
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('forgets with the connection that somebody needed it', async () => {
+    opens = false;
+    jest.useFakeTimers({ doNotFake: ['setImmediate'] });
+    try {
+      const observation = expect(service.connect(1)).rejects.toThrow('replaced');
+      await new Promise(setImmediate);
+      const server = store.servers.get(1) as MqttServerRecord;
+      await store.deleteServer(1);
+      events.emit(MqttServerChangedEvent.EVENT_NAME, new MqttServerChangedEvent(1));
+      await observation;
+      store.servers.set(1, server);
+      const test = expect(service.connect(1, false)).rejects.toThrow('Timeout connecting');
+      await new Promise(setImmediate);
+      await jest.advanceTimersByTimeAsync(10_000);
+      await test;
+      expect(connections).toHaveLength(2);
+      expect(connections[1].end).toHaveBeenCalledWith(true);
     } finally {
       jest.useRealTimers();
     }

@@ -5,12 +5,14 @@ import {
   MAIN_DEVICE_PART,
   type DeviceDescription,
   type DeviceEventOccurrence,
+  type DeviceFocusOptions,
   type DeviceHealth,
   type DeviceObservation,
   type DeviceObserver,
   type DeviceStateReading,
   type DeviceStateRef,
 } from '@attraccess/plugins-backend-sdk';
+import { Logger } from '@nestjs/common';
 import { httpCall, type Decrypt } from '../http/http-call';
 import type { HttpPollsService } from '../http/http-polls.service';
 import { descriptionOf, UNKNOWN } from '../model/description';
@@ -29,6 +31,7 @@ export interface ObservationContext {
 }
 
 const RETRY_MS = 10_000;
+const logger = new Logger('CustomDeviceObservation');
 
 type Sources = { mqtt: MqttSource; http: HttpSource };
 type Focus = readonly DeviceStateRef[] | 'all';
@@ -44,6 +47,7 @@ export class CustomDeviceObservation implements DeviceObservation {
   private record: CustomDeviceRecord | null = null;
   private sources: Sources | null = null;
   private wanted: Focus = [];
+  private wantsHealth = false;
   /** What the observer last heard: values, or that there are none now. */
   private said: 'nothing' | 'values' | 'interrupted' = 'nothing';
   /** Events from before anything was said. */
@@ -71,30 +75,30 @@ export class CustomDeviceObservation implements DeviceObservation {
     this.sources = null;
   }
 
-  focus(states: Focus): void {
+  focus(states: Focus, { health = false }: DeviceFocusOptions = {}): void {
     this.wanted = states;
-    this.sources?.http.look(this.focused());
+    this.wantsHealth = health;
+    this.sources?.http.look(this.focused(), health);
   }
 
   kept(): readonly DeviceEventOccurrence[] {
     return this.sources?.mqtt.kept() ?? [];
   }
 
-  /** Takes the device as it is stored now. */
+  /** Takes the device as it is stored now. Never throws. */
   async load(): Promise<void> {
     const turn = (this.turn += 1);
     clearTimeout(this.retry);
-    let record: CustomDeviceRecord | null;
     try {
-      record = await this.context.find(this.deviceId);
-    } catch {
+      const record = await this.context.find(this.deviceId);
+      if (turn === this.turn) this.use(record);
+    } catch (error) {
       if (turn !== this.turn) return;
+      logger.warn(`The device ${this.deviceId} could not be opened: ${String(error)}`);
       if (this.said === 'nothing') this.observer.interrupted('provider_unavailable');
       this.retry = setTimeout(() => void this.load(), RETRY_MS);
       this.retry.unref?.();
-      return;
     }
-    if (turn === this.turn) this.use(record);
   }
 
   // --- the device --------------------------------------------------------------------------------
@@ -107,20 +111,28 @@ export class CustomDeviceObservation implements DeviceObservation {
     this.said = 'nothing';
     this.health = UNKNOWN;
     this.early = [];
-    if (record) {
-      const sources = this.open(record);
-      this.sources = sources;
-      this.opening = true;
-      sources.mqtt.open();
-      sources.http.look(this.focused());
-      this.opening = false;
+    try {
+      if (record) this.hear(record);
+    } finally {
+      // Only now, so shared topics and polls go on and what they know stays known.
+      this.close(before);
     }
-    // Only now, so shared topics and polls go on and what they know stays known.
-    this.close(before);
     if (!record) return this.observer.device(null);
     this.verdict();
     // Nobody waits for the answers of an edited device to learn what it has now.
     if (known && this.said === 'nothing') this.snapshot(UNKNOWN);
+  }
+
+  private hear(record: CustomDeviceRecord): void {
+    const sources = this.open(record);
+    this.sources = sources;
+    this.opening = true;
+    try {
+      sources.mqtt.open();
+      sources.http.look(this.focused(), this.wantsHealth);
+    } finally {
+      this.opening = false;
+    }
   }
 
   private open(record: CustomDeviceRecord): Sources {

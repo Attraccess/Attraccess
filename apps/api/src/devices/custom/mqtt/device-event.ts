@@ -6,11 +6,11 @@ import type { TopicMessage } from './mqtt-topics.service';
 /** The event a message is; null when it does not count as one. */
 export function eventOf(
   { key, includeRetained, match }: CustomDeviceEventDefinition,
-  { id, topic, payload, text, retained, observedAt }: TopicMessage,
+  { id, topic, payload, content, retained, observedAt }: TopicMessage,
 ): DeviceEventOccurrence | null {
   if (retained && !includeRetained) return null;
   if (match) {
-    const found = valueAt(text, match.path);
+    const found = valueAt(content, match.path);
     if (!('value' in found) || textOf(found.value) !== match.value) return null;
   }
   return {
