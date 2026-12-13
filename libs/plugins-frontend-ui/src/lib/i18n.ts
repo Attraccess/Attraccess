@@ -6,13 +6,72 @@ import { create } from 'zustand';
 
 // Compiled templates by escape mode and text. Translation texts are a fixed set, so the cache stays small; it
 // spares every row of a large table recompiling the same texts on each render.
-const compiledTemplates = new Map<string, Handlebars.TemplateDelegate>();
+const compiledTemplates = new Map<string, (data?: Record<string, unknown>) => string>();
+
+const HTML_ESCAPES: Record<string, string> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#x27;',
+  '`': '&#x60;',
+  '=': '&#x3D;',
+};
+const HTML_ESCAPE_PATTERN = /[&<>"'`=]/g;
+const SIMPLE_PLACEHOLDER = /\{\{\s*([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*)\s*\}\}/g;
+const HANDLEBARS_KEYWORDS = new Set(['this', 'else', 'true', 'false', 'null', 'undefined']);
+
+function readOwnPath(data: Record<string, unknown> | undefined, path: string[]): unknown {
+  let current: unknown = data;
+  for (const segment of path) {
+    if (typeof current !== 'object' || current === null || !Object.hasOwn(current, segment)) {
+      return undefined;
+    }
+    current = (current as Record<string, unknown>)[segment];
+  }
+  return current;
+}
+
+/**
+ * A text that only holds plain `{{name}}` / `{{a.b}}` placeholders (and no other Handlebars syntax) is filled in
+ * without Handlebars. Handlebars compiles a text with `new Function`, which a Content-Security-Policy without
+ * `unsafe-eval` blocks, and that left a host with such a policy (the license server's admin UI) blank. The result
+ * is the same as Handlebars': a missing value is empty, other values are stringified, and escaping is optional.
+ * Anything richer (block helpers, comments, `{{{raw}}}`, escaped braces) still goes through Handlebars.
+ */
+function compileSimpleTemplate(translation: string, noEscape: boolean) {
+  const parts: Array<string | string[]> = [];
+  let last = 0;
+  for (const match of translation.matchAll(SIMPLE_PLACEHOLDER)) {
+    if (HANDLEBARS_KEYWORDS.has(match[1])) {
+      return undefined;
+    }
+    parts.push(translation.slice(last, match.index), match[1].split('.'));
+    last = match.index + match[0].length;
+  }
+  parts.push(translation.slice(last));
+  // Left-over braces or a backslash mean other Handlebars syntax: `{{{raw}}}`, `{{#if}}`, `{{! comment }}`, `\\{{`.
+  if (/[{}\\]{2}|\\/.test(parts.filter((part) => typeof part === 'string').join(''))) {
+    return undefined;
+  }
+  return (data?: Record<string, unknown>) =>
+    parts
+      .map((part) => {
+        if (typeof part === 'string') {
+          return part;
+        }
+        const value = readOwnPath(data, part);
+        const text = value === undefined || value === null ? '' : String(value);
+        return noEscape ? text : text.replace(HTML_ESCAPE_PATTERN, (char) => HTML_ESCAPES[char]);
+      })
+      .join('');
+}
 
 function compileTemplate(translation: string, noEscape: boolean) {
   const cacheKey = `${noEscape ? 1 : 0}:${translation}`;
   let template = compiledTemplates.get(cacheKey);
   if (!template) {
-    template = Handlebars.compile(translation, { noEscape });
+    template = compileSimpleTemplate(translation, noEscape) ?? Handlebars.compile(translation, { noEscape });
     compiledTemplates.set(cacheKey, template);
   }
   return template;

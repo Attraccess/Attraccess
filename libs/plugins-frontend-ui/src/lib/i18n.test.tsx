@@ -1,4 +1,5 @@
 import { act, cleanup, renderHook } from '@testing-library/react';
+import * as Handlebars from 'handlebars';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import {
   detectAndSetLanguage,
@@ -161,4 +162,40 @@ it('keeps memory and local choices ahead of the session language', () => {
   expect(detectPreferredLanguage()).toBe('en');
   useTranslationState.setState({ explicitLanguage: 'de' });
   expect(detectPreferredLanguage()).toBe('de');
+});
+
+const PLACEHOLDER_TEXTS: Array<[string, Record<string, unknown> | undefined]> = [
+  ['No placeholders', undefined],
+  ['Hello {{name}}!', { name: 'Ada' }],
+  ['{{ spaced }} and {{nested.deep.value}}', { spaced: 'x', nested: { deep: { value: 7 } } }],
+  ['{{missing}}|{{nested.absent}}|{{nullish}}', { nullish: null, nested: {} }],
+  ['{{zero}} {{no}} {{list}}', { zero: 0, no: false, list: [1, 2] }],
+  ['{{html}}', { html: `R&D <Lab> "q" 'a' \`b\` =c` }],
+  ['{{toString}} {{constructor}}', {}],
+];
+
+it.each([true, false])('fills plain placeholders like Handlebars (noEscape %s) without compiling code', (noEscape) => {
+  const compile = vi.spyOn(Handlebars, 'compile');
+  for (const [text, data] of PLACEHOLDER_TEXTS) {
+    const { result } = renderHook(() => useTranslations({ en: { text }, de: { text } }, { escapeValues: !noEscape }));
+    const expected = Handlebars.compile(text, { noEscape })(data);
+    compile.mockClear();
+    expect(result.current.t('text', data)).toBe(expected);
+    expect(compile).not.toHaveBeenCalled();
+  }
+});
+it('keeps richer Handlebars syntax on Handlebars', () => {
+  const texts = [
+    '{{#if on}}yes{{else}}no{{/if}}',
+    '{{{raw}}}',
+    '{{! comment }}ok',
+    '\\{{literal}}',
+    '{{this}}',
+    '{{some-var}}',
+  ];
+  for (const text of texts) {
+    const { result } = renderHook(() => useTranslations({ en: { text }, de: { text } }));
+    const data = { on: true, raw: '<b>', 'some-var': 'v' };
+    expect(result.current.t('text', data)).toBe(Handlebars.compile(text, { noEscape: true })(data));
+  }
 });
