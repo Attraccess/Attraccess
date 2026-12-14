@@ -35,43 +35,6 @@ Text usedBy(const API::ResourceBrief &resource, const std::string &username) {
 }
 }
 
-// The card shows three lines; this shows all of it, for everybody.
-void Application::openMaintenanceReasonText() {
-  const auto *resource = this->selectedResourceBrief();
-  if (!resource || resource->maintenance.count == 0) return;
-  this->manageReport = {};
-  ManageTextScreen::Config config;
-  config.title = Message::MaintenanceReasonHeading;
-  config.resourceName = resource->name;
-  config.onBack = [this] {
-    this->cancelManageRequest();
-    Display::returnFromTransient();
-  };
-  config.loading = Message::PleaseWait;
-  config.failure = Message::CouldNotBeLoaded;
-  config.onRetry = [this] { this->openMaintenanceReasonText(); };
-  const auto join = [](const std::vector<API::ActiveMaintenance> &maintenances) {
-    std::string text;
-    for (const auto &entry : maintenances)
-      if (!entry.reason.empty()) text += (text.empty() ? "" : "\n\n") + entry.reason;
-    return text;
-  };
-  if (const auto *details = this->currentManageDetails()) config.text = join(details->maintenances);
-  else if (!resource->maintenance.reasonShortened) config.text = resource->maintenance.reason;
-  if (!config.text.empty()) {
-    Display::manageTextScreen.configure(std::move(config));
-  } else {
-    Display::manageTextScreen.showLoading(config);
-    this->awaitManageAnswer(this->api.requestMaintenanceDetails(resource->id), [config, join](const API::MaintenanceAnswer &answer) {
-      if (!answer.success()) return Display::manageTextScreen.showFailure();
-      auto loaded = config;
-      loaded.text = join(answer.maintenances);
-      Display::manageTextScreen.configure(std::move(loaded));
-    });
-  }
-  if (!Display::isActive(&Display::manageTextScreen)) Display::transitionToScreen(&Display::manageTextScreen);
-}
-
 // From the tile, or from the report in `manageReport`, which then is the reason.
 void Application::openMaintenanceStart() {
   const auto *resource = this->selectedResourceBrief();

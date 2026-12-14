@@ -236,9 +236,9 @@ void testDetailsAutoEnd(Renderer &renderer)
     details.init();
     ScreenGuard guard(details.getScreen(), &details);
     settle();
-    auto *line = labelContaining(guard.root, "Stoppt automatisch in 1:00:00");
+    auto *line = labelContaining(guard.root, "Stoppt in 1:00:00");
     expect(line && !hidden(line), "The own session shows the remaining time");
-    expect(lv_color_eq(lv_obj_get_style_text_color(line, LV_PART_MAIN), DisplayTheme::text()),
+    expect(lv_color_eq(lv_obj_get_style_text_color(line, LV_PART_MAIN), DisplayTheme::muted()),
            "An hour before the end the countdown is neutral");
     expect(labelContaining(guard.root, "(um 09:00)") != nullptr, "... and the local stop time");
     auto *extendButton = buttonOf(requireObject(guard.root, &lv_label_class, "Verlängern"));
@@ -254,7 +254,7 @@ void testDetailsAutoEnd(Renderer &renderer)
            "The countdown warns in the last 15 minutes");
     Fixtures::nowMs = 1000;
 
-    // Someone else's session: a user who may not end it sees neither the countdown nor Extend.
+    // Someone else's session: everybody sees when it stops, but a user who may not end it gets no Extend.
     auto other = runningSession(3600, 7200, true);
     other.hasOwnUsage = false;
     other.ownUsageId = 0;
@@ -262,14 +262,15 @@ void testDetailsAutoEnd(Renderer &renderer)
     details.setResourceAndUsageDetails(other);
     details.setUserDetails({"Alex", false, true, false, false, false, true});
     settle();
-    expect(hidden(requireObject(guard.root, &lv_label_class, "Verlängern")), "Another person's session offers no Extend");
+    expect(!labelContaining(guard.root, "Verlängern"), "Another person's session offers no Extend");
+    expect(labelContaining(guard.root, "Stoppt in 1:00:00") != nullptr, "... but says when it stops");
 
     // A manager who may end it may extend it too, naming the session like the force-stop.
     details.setUserDetails({"Alex", true, true, false, false, true, true});
     settle();
     auto *managerExtend = buttonOf(requireObject(guard.root, &lv_label_class, "Verlängern"));
     expect(!hidden(managerExtend), "A manager is offered Extend for another person's session");
-    expect(!hidden(labelContaining(guard.root, "Stoppt automatisch in 1:00:00")), "... with its remaining time");
+    expect(!hidden(labelContaining(guard.root, "Stoppt in 1:00:00")), "... with its remaining time");
     renderer.capture("resource-details-auto-end-manager");
     tap(managerExtend);
     expect(opened == 2 && openedUsageId == 9, "A manager's Extend names the other person's session");
@@ -279,5 +280,6 @@ void testDetailsAutoEnd(Renderer &renderer)
     plain.hasAutoEnd = false;
     details.setResourceAndUsageDetails(plain);
     settle();
-    expect(hidden(requireObject(guard.root, &lv_label_class, "Verlängern")), "A session without a deadline offers no Extend");
+    auto *stopLine = labelContaining(guard.root, "Stoppt");
+    expect(!labelContaining(guard.root, "Verlängern") && (!stopLine || hidden(stopLine)), "A session without a deadline offers no Extend");
 }

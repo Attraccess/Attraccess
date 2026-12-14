@@ -1,6 +1,7 @@
 #include "manageTextScreen.hpp"
 
 #include "../../fonts/attractap_fonts.hpp"
+#include "../../shared/flowPanel.hpp"
 #include "../../shared/headerButton.hpp"
 #include "../../shared/maintenanceCard.hpp"
 #include "../../shared/screenChrome.hpp"
@@ -64,11 +65,7 @@ void ManageTextScreen::buildText()
     lv_obj_set_flex_grow(scroller, 1);
     lv_obj_set_scroll_dir(scroller, LV_DIR_VER);
     // Without the bar a text that ends between two lines looks complete.
-    lv_obj_set_scrollbar_mode(scroller, LV_SCROLLBAR_MODE_AUTO);
-    lv_obj_set_style_width(scroller, 4, LV_PART_SCROLLBAR);
-    lv_obj_set_style_radius(scroller, 2, LV_PART_SCROLLBAR);
-    lv_obj_set_style_bg_color(scroller, DisplayTheme::muted(), LV_PART_SCROLLBAR);
-    lv_obj_set_style_bg_opa(scroller, LV_OPA_70, LV_PART_SCROLLBAR);
+    FlowPanel::styleScrollbar(scroller);
     lv_obj_set_style_pad_right(scroller, 10, LV_PART_MAIN);
     lv_obj_t *label = lv_label_create(scroller);
     lv_obj_set_style_text_font(label, &attractap_font_montserrat_latin1_18, LV_PART_MAIN);

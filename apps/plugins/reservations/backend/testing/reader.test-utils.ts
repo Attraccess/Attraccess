@@ -20,6 +20,9 @@ export const SCREEN_READER: ReaderUiCapabilities = {
   screens: { version: 1 },
 } as ReaderUiCapabilities;
 
+/** A reader with the texts in its status line and on its card, and with plugin buttons as tiles. */
+export const TILE_READER: ReaderUiCapabilities = { ...SCREEN_READER, details: { version: 1 } };
+
 const childrenOf = (node: ReaderUiNode): ReaderUiNode[] => (node.t === 'col' || node.t === 'row' ? (node.c ?? []) : []);
 export const flatten = (node: ReaderUiNode): ReaderUiNode[] => [node, ...childrenOf(node).flatMap(flatten)];
 
@@ -74,12 +77,17 @@ export class TestReader {
   constructor(
     private readonly h: Harness,
     private readonly services: BackgroundServices,
-    private readonly signedIn: { userId?: number; resourceId?: number; language?: 'en' | 'de' },
+    private readonly signedIn: {
+      userId?: number;
+      resourceId?: number;
+      language?: 'en' | 'de';
+      capabilities?: ReaderUiCapabilities;
+    },
   ) {}
 
   private get base() {
-    const { userId, resourceId = 1, language = 'en' } = this.signedIn;
-    return { readerId: 1, resourceId, userId, language, capabilities: SCREEN_READER };
+    const { userId, resourceId = 1, language = 'en', capabilities = SCREEN_READER } = this.signedIn;
+    return { readerId: 1, resourceId, userId, language, capabilities };
   }
 
   /** The plugin's buttons on the resource page. */

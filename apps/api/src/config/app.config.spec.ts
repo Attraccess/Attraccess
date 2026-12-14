@@ -8,6 +8,60 @@ import appConfig, {
   resolvePluginDir,
 } from './app.config';
 
+describe('license server configuration', () => {
+  const parse = (env: Record<string, string> = {}) =>
+    AppEnvSchema.parse({ AUTH_SESSION_SECRET: 'test-secret', ...env });
+
+  it('is on by default, with the public license server', () => {
+    expect(parse()).toMatchObject({
+      LICENSE_SERVER_ENABLED: true,
+      TELEMETRY_ENABLED: true,
+      LICENSE_SERVER_URL: 'https://license.attraccess.org',
+    });
+  });
+
+  it.each([
+    ['false', false],
+    ['0', false],
+    ['true', true],
+  ])('reads %s as %s (a string "false" is not truthy)', (value, expected) => {
+    expect(parse({ LICENSE_SERVER_ENABLED: value, TELEMETRY_ENABLED: value })).toMatchObject({
+      LICENSE_SERVER_ENABLED: expected,
+      TELEMETRY_ENABLED: expected,
+    });
+  });
+
+  it('rejects a server url that is not a url', () => {
+    expect(() => parse({ LICENSE_SERVER_URL: 'not a url' })).toThrow();
+  });
+
+  it.each(['ftp://license.example', 'javascript:alert(1)', 'file:///etc/passwd'])(
+    'rejects the non-http server url %s',
+    (url) => {
+      expect(() => parse({ LICENSE_SERVER_URL: url })).toThrow();
+    },
+  );
+
+  it('accepts an http(s) server url and drops trailing slashes', () => {
+    expect(parse({ LICENSE_SERVER_URL: 'http://localhost:3333//' }).LICENSE_SERVER_URL).toBe('http://localhost:3333');
+    expect(parse({ LICENSE_SERVER_URL: 'https://ls.example/' }).LICENSE_SERVER_URL).toBe('https://ls.example');
+  });
+
+  it.each(['', '   '])('treats the blank value %j as unset, so the defaults apply', (blank) => {
+    expect(parse({ LICENSE_SERVER_ENABLED: blank, TELEMETRY_ENABLED: blank, LICENSE_SERVER_URL: blank })).toMatchObject(
+      {
+        LICENSE_SERVER_ENABLED: true,
+        TELEMETRY_ENABLED: true,
+        LICENSE_SERVER_URL: 'https://license.attraccess.org',
+      },
+    );
+  });
+
+  it('has no setting for the verification key', () => {
+    expect(Object.keys(AppEnvSchema.shape).filter((key) => /PUBLIC_KEY|LICENSO/.test(key))).toEqual([]);
+  });
+});
+
 describe('plugin channel configuration', () => {
   const parse = (value?: string) =>
     AppEnvSchema.parse({ AUTH_SESSION_SECRET: 'test-secret', ATTRACCESS_PLUGIN_CHANNEL: value });

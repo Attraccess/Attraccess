@@ -293,8 +293,8 @@ void testResourcePictures(Renderer &renderer)
         Fixtures::wallClock = {};
     }
 
-    // E: the details, with the picture as header and a status chip, and as they were. The name stays where it is.
-    int32_t nameY[2] = {};
+    // E: the details, with and without the picture behind the name and the status. Everything stays where it is.
+    int32_t nameY[2] = {}, statusY[2] = {};
     for (const bool withPicture : {false, true})
     {
         if (withPicture) pictures.source.add(1, 0); else pictures.source.clear();
@@ -311,8 +311,10 @@ void testResourcePictures(Renderer &renderer)
         details.init();
         ScreenGuard guard(details.getScreen(), &details);
         details.loop();
-        if (withPicture) requireObject(guard.root, &lv_label_class, "Verfügbar");
-        else expect(!findObject(guard.root, &lv_label_class, "Verfügbar"), "Without a picture there is no chip");
+        lv_obj_update_layout(guard.root);
+        lv_area_t status;
+        lv_obj_get_coords(requireObject(guard.root, &lv_label_class, "Verfügbar"), &status);
+        statusY[withPicture] = status.y1;
         lv_area_t name;
         lv_obj_get_coords(requireObject(guard.root, &lv_label_class, "Lasercutter"), &name);
         nameY[withPicture] = name.y1;
@@ -323,20 +325,21 @@ void testResourcePictures(Renderer &renderer)
             details.setResourceAndUsageDetails(resource);
             requireObject(guard.root, &lv_label_class, "In Wartung");
             renderer.capture("resource-pictures-details-maintenance");
-            // In use by somebody: the list's colour (full, danger) and a caption without a colon.
+            // In use by somebody: below the name, in the list's colour (full, danger), with the dot beside it.
             resource.isUnderMaintenance = false;
             resource.hasActiveUsage = true;
             std::strcpy(resource.activeUser, "sam");
             details.setResourceAndUsageDetails(resource);
-            lv_obj_t *chip = requireObject(guard.root, &lv_label_class, "Belegt");
-            expect(std::strchr(lv_label_get_text(chip), ':') == nullptr, "The chip's caption has no colon");
-            expectColor(lv_obj_get_style_text_color(chip, LV_PART_MAIN), DisplayTheme::danger(), "In use is in the list's colour");
-            lv_area_t chipArea;
-            lv_obj_get_coords(chip, &chipArea);
-            expect(chipArea.x1 > name.x1 && chipArea.y1 >= name.y1 && chipArea.y2 <= name.y2 + 4, "The chip is right of the name, in its row");
+            lv_obj_update_layout(guard.root);
+            lv_obj_t *line = requireObject(guard.root, &lv_label_class, "Belegt von sam");
+            expectColor(lv_obj_get_style_text_color(line, LV_PART_MAIN), DisplayTheme::danger(), "In use is in the list's colour");
+            lv_area_t lineArea;
+            lv_obj_get_coords(line, &lineArea);
+            expect(lineArea.y1 > name.y2 && lineArea.y1 == statusY[1], "The status stands below the name, where it always is");
             renderer.capture("resource-pictures-details-in-use");
         }
     }
+    expect(statusY[0] == statusY[1], "The status is at the same height with and without the picture");
     expect(nameY[0] == nameY[1], "The name is at the same height with and without the picture (" + std::to_string(nameY[0]) +
                                      ", " + std::to_string(nameY[1]) + ")");
 

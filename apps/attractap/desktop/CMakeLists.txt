@@ -198,7 +198,7 @@ target_compile_options(attractap-demo-session-clock-tests PRIVATE -Wall -Wextra 
 target_link_libraries(attractap-demo-session-clock-tests PRIVATE attractap-production-host)
 add_test(NAME attractap-demo-session-clock-tests COMMAND attractap-demo-session-clock-tests)
 
-add_executable(attractap-desktop-display-tests tests/display/main.cpp tests/display/form-screens.test.cpp tests/display/screens.test.cpp tests/display/pending-approval.test.cpp tests/display/layouts.test.cpp tests/display/gallery.test.cpp tests/display/billing.test.cpp tests/display/session-screens.test.cpp tests/display/ui-slots.test.cpp)
+add_executable(attractap-desktop-display-tests tests/display/main.cpp tests/display/form-screens.test.cpp tests/display/screens.test.cpp tests/display/pending-approval.test.cpp tests/display/layouts.test.cpp tests/display/gallery.test.cpp tests/display/resource-details.test.cpp tests/display/billing.test.cpp tests/display/session-screens.test.cpp tests/display/ui-slots.test.cpp)
 target_compile_definitions(attractap-desktop-display-tests PRIVATE ATTRACTAP_UI_FIXTURES="${FIRMWARE_DIR}/tests/ui-fixtures")
 target_link_libraries(attractap-desktop-display-tests PRIVATE attractap-desktop-runtime)
 target_compile_options(attractap-desktop-display-tests PRIVATE -Wall -Wextra -Wpedantic -UNDEBUG)

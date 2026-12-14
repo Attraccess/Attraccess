@@ -32,6 +32,10 @@ process.env.AUTH_SESSION_SECRET = randomBytes(32).toString('hex');
 process.env.NODE_ENV = 'test';
 process.env.LOG_LEVELS = 'error,warn';
 process.env.ATTRACCESS_URL = 'http://127.0.0.1';
+// This setup replaces `jest.setup.ts` (which turns the license server off for every other spec): without these the
+// API under test would register at the production license server.
+process.env.LICENSE_SERVER_ENABLED = 'false';
+process.env.TELEMETRY_ENABLED = 'false';
 
 // Exercise the real configuration factories, but never import the developer's
 // .env file (including in bootstrap's early plugin configuration context).

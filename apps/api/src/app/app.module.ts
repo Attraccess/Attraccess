@@ -27,6 +27,7 @@ import valkeyConfig from '../config/valkey.config';
 import { ClusterModule } from '../cluster/cluster.module';
 import { ValkeyModule } from '../valkey/valkey.module';
 import { LicenseModule } from '../license/license.module';
+import { LicenseServerModule } from '../license-server/license-server.module';
 import { LicenseService } from '../license/license.service';
 import { BillingModule } from '../billing/billing.module';
 import { EncryptionModule } from '../encryption/encryption.module';
@@ -130,6 +131,7 @@ const logger = new Logger('AppModule');
     EmailTemplateModule,
     EmailLayoutModule,
     LicenseModule,
+    LicenseServerModule,
     BillingModule,
     EncryptionModule,
     ProjectsModule,

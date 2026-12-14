@@ -106,7 +106,7 @@ void ReaderWorkflow::testSessionDuration()
     click("Laser");
     assert(lv_screen_active() == Display::resourceDetailsScreen.getScreen());
     assert(label(lv_screen_active(), "Sitzung beenden"));
-    assert(label(lv_screen_active(), "Stoppt automatisch in 1:00:00 (um 12:00)"));
+    expectTexts({"Stoppt in 1:00:00 (um 12:00)", "Stoppt um 12:00"});
     display.capture(output, "duration-02-details-running");
     const auto extends = server.count("EXTEND_RESOURCE_USAGE_SESSION");
     click("Verlängern");
@@ -122,7 +122,7 @@ void ReaderWorkflow::testSessionDuration()
     actionReply("EXTEND_RESOURCE_USAGE_SESSION", R"("success":true,"usageId":9)");
     durationList({true, 480, true, 7200, 7200 + 3600});
     clearStatus(); // "Aktion bestätigt"
-    assert(label(lv_screen_active(), "Stoppt automatisch in 2:00:00 (um 12:00)"));
+    expectTexts({"Stoppt in 2:00:00 (um 12:00)", "Stoppt um 12:00"});
 
     // The server refuses an extension past the maximum: the reader says so and keeps the session.
     click("Verlängern");
@@ -140,7 +140,7 @@ void ReaderWorkflow::testSessionDuration()
     durationList({false, 0, true, 0, 0, false, false});
     if (lv_screen_active() != Display::resourceDetailsScreen.getScreen()) click("Laser");
     assert(label(lv_screen_active(), "Sitzung beenden"));
-    assert(!lv_obj_is_visible(requireLabel(lv_screen_active(), "Verlängern")));
+    assert(!showsText("Verlängern"));
 
     // Supervised start: the estimate is chosen first and also travels with the supervision request, so a supervisor
     // who approves on the web starts the session with it.
@@ -169,7 +169,7 @@ void ReaderWorkflow::testSessionDuration()
     durationList(takeover);
     if (lv_screen_active() != Display::resourceDetailsScreen.getScreen()) click("Übernehmen");
     assert(lv_screen_active() == Display::resourceDetailsScreen.getScreen());
-    assert(!lv_obj_is_visible(requireLabel(lv_screen_active(), "Verlängern")));
+    assert(!showsText("Verlängern"));
     const auto takeoverStarts = server.count("START_RESOURCE_USAGE_SESSION");
     click("Übernehmen");
     assert(lv_screen_active() == Display::durationInputScreen.getScreen());
@@ -188,8 +188,8 @@ void ReaderWorkflow::testSessionDuration()
     managed.otherUser = "robin"; managed.manager = true;
     durationList(managed);
     if (lv_screen_active() != Display::resourceDetailsScreen.getScreen()) click("Laser");
-    assert(label(lv_screen_active(), "Fremde Sitzung beenden"));
-    assert(label(lv_screen_active(), "Stoppt automatisch in 1:00:00 (um 12:00)"));
+    expectTexts({"Sitzung von robin beenden", "für robin"});
+    expectTexts({"Stoppt in 1:00:00 (um 12:00)"});
     display.capture(output, "duration-05-manager-details");
     const auto managerExtends = server.count("EXTEND_RESOURCE_USAGE_SESSION");
     click("Verlängern");

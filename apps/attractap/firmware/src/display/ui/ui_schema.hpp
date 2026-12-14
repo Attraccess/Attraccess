@@ -17,6 +17,8 @@ constexpr int MAX_LIVE_NODES = 64;
 constexpr int MAX_TEXT_CHARS = 80;
 constexpr int MAX_LABEL_BYTES = 31;
 constexpr int MAX_LIST_ROW_CHARS = 24;
+// Version of the status and card texts of the resource page (capabilities.ui.details).
+constexpr int DETAILS_TEXTS_VERSION = 1;
 constexpr int MAX_CHOICES = 4;
 constexpr int MAX_ID_CHARS = 24;
 
@@ -25,6 +27,8 @@ constexpr int SLOT_BUDGET_DETAILS_HEADER = 6;
 constexpr int SLOT_BUDGET_DETAILS_BODY = 8;
 constexpr int SLOT_BUDGET_DETAILS_SESSION = 6;
 constexpr int SLOT_BUDGET_DETAILS_ACTIONS = 8;
+constexpr int SLOT_BUDGET_DETAILS_STATUS = 1;
+constexpr int SLOT_BUDGET_DETAILS_CARD = 1;
 
 constexpr int STEP_DEFAULT_TTL_SEC = 60;
 constexpr int STEP_MAX_TTL_SEC = 120;
@@ -36,5 +40,7 @@ constexpr const char *SLOT_DETAILS_HEADER = "resource.details.header";
 constexpr const char *SLOT_DETAILS_BODY = "resource.details.body";
 constexpr const char *SLOT_DETAILS_SESSION = "resource.details.session";
 constexpr const char *SLOT_DETAILS_ACTIONS = "resource.details.actions";
+constexpr const char *SLOT_DETAILS_STATUS = "resource.details.status";
+constexpr const char *SLOT_DETAILS_CARD = "resource.details.card";
 
 } // namespace ui

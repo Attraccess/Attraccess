@@ -14,6 +14,8 @@ public:
     void create(lv_obj_t *parent, std::function<void()> onOpen);
     // Soonest stop first, as the server sends them; `total` counts those beyond the listed ones too.
     void set(const std::vector<API::SessionElsewhere> &sessions, uint16_t total);
+    // Only while the soonest of them is about to stop, for the page of one resource.
+    void showOnlyWhenDue() { onlyWhenDue = true; }
     void update();
     void detach() { root = playIcon = warnIcon = text = more = chevron = nullptr; }
 
@@ -22,6 +24,7 @@ private:
     std::function<void()> open;
     std::vector<API::SessionElsewhere> sessions;
     uint16_t total = 0;
+    bool onlyWhenDue = false;
     uint32_t shownMinutes = UINT32_MAX;
 
     void render();

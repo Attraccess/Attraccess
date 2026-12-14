@@ -58,10 +58,17 @@ export function treeHash(tree: unknown, expiresAtMs: number | undefined): string
     .digest('hex');
 }
 
+/** Slots whose fallback is a plain text, not a badge. */
+const PLAIN_TEXT_SLOTS: readonly string[] = [
+  READER_UI_SLOTS.RESOURCE_LIST_ROW_STATUS,
+  READER_UI_SLOTS.RESOURCE_DETAILS_STATUS,
+  READER_UI_SLOTS.RESOURCE_DETAILS_CARD,
+];
+
 export function fallbackTree(slot: string, fallback: { text: string; tone?: ReaderUiTone }): Json {
   // A fallback without text is passed on as such; the validator rejects it.
   const text = typeof fallback.text === 'string' ? fallback.text : '';
-  if (slot === READER_UI_SLOTS.RESOURCE_LIST_ROW_STATUS) return { t: 'text', text };
+  if (PLAIN_TEXT_SLOTS.includes(slot)) return { t: 'text', text };
   return Array.from(text).length <= READER_UI_LIMITS.maxListRowChars
     ? { t: 'badge', text, ...(fallback.tone ? { tone: fallback.tone } : {}) }
     : { t: 'text', text };

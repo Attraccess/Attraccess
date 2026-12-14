@@ -66,8 +66,10 @@ void ReaderWorkflow::testDocumentation()
     IntroductionScenario scenario; scenario.introduced = true;
     pushIntroductionList(*this, scenario);
     click("CNC Fräse");
-    const auto left = areaOf(buttonOf(lv_screen_active(), "Anleitung")), right = areaOf(buttonOf(lv_screen_active(), "Problem melden"));
-    assert(left.y1 == right.y1 && left.x2 < right.x1 && std::abs(lv_area_get_width(&left) - lv_area_get_width(&right)) <= 1);
+    // Both are tiles of the same size, one after the other.
+    const auto guide = areaOf(buttonOf(lv_screen_active(), "Anleitung")), report = areaOf(buttonOf(lv_screen_active(), "Problem melden"));
+    assert(lv_area_get_width(&guide) == lv_area_get_width(&report) && lv_area_get_height(&guide) == lv_area_get_height(&report));
+    assert(guide.y1 < report.y1 || (guide.y1 == report.y1 && guide.x2 < report.x1));
     display.capture(output, "docs-01-details");
     for (int state = 0; state < 3; ++state) {
         IntroductionScenario other; other.introduced = state != 0; other.underMaintenance = state == 1; other.ownSession = state == 2;

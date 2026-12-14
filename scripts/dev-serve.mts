@@ -10,6 +10,8 @@ import {
   discoverPlugins,
   ensureMatterToken,
   type Features,
+  LICENSE_SERVER_ENABLED_ENV,
+  licenseServerOffByDefault,
   loadChoices,
   MATTER_TOKEN_ENV,
   pluginsToInstall,
@@ -259,7 +261,13 @@ export async function main() {
   const resolved: Resolved = {};
   const childEnv: NodeJS.ProcessEnv = { ...process.env };
   const projects = only === 'both' ? ['api', 'frontend'] : [only];
-  if (only === 'api' || only === 'both') ensureDevDatabase(childEnv);
+  if (only === 'api' || only === 'both') {
+    ensureDevDatabase(childEnv);
+    // Older worktree .env files lack `LICENSE_SERVER_ENABLED=false`: without this the dev API would register at the
+    // production license server. Set it in the environment or .env to connect on purpose.
+    if (licenseServerOffByDefault(join(process.cwd(), '.env'), childEnv))
+      childEnv[LICENSE_SERVER_ENABLED_ENV] = 'false';
+  }
 
   // Default: streamed output (agent/CI friendly). --tui: nx interactive terminal UI.
   const outputArgs = tui ? ['--tui'] : ['--outputStyle=stream'];

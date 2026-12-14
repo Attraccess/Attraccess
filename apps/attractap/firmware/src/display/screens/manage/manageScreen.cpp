@@ -2,6 +2,7 @@
 
 #include "../../fonts/attractap_fonts.hpp"
 #include "../../shared/headerButton.hpp"
+#include "../../shared/objectFlag.hpp"
 #include "../../shared/screenChrome.hpp"
 
 namespace
@@ -47,7 +48,7 @@ void ManageScreen::setCount(lv_obj_t *badge, uint32_t count)
 {
     const std::string text = count > 99 ? "99+" : std::to_string(count);
     FirmwareI18n::setDynamicLabel(lv_obj_get_child(badge, 0), text.c_str()) /* i18n-data: Supplied number, address, timestamp, duration or numeric progress; the enclosing UI message owns its caption. */;
-    lv_obj_set_flag(badge, LV_OBJ_FLAG_HIDDEN, count == 0);
+    setFlagIfChanged(badge, LV_OBJ_FLAG_HIDDEN, count == 0);
 }
 
 void ManageScreen::configure(std::string name, std::function<void()> back)

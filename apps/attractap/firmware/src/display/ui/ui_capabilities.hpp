@@ -5,6 +5,7 @@
 
 #include <ArduinoJson.h>
 #include <stdio.h>
+#include <string.h>
 
 #include "ui_schema.hpp"
 #include "ui_screen_schema.hpp"
@@ -26,14 +27,14 @@ namespace ui
     };
 
     // Rendered as text, then spliced in as raw JSON: ArduinoJson's per-field template code cost ~2.5 KB of flash.
-    // `scratch` must outlive the serialization of `caps`; 720 B covers the Touch payload.
-    constexpr size_t CAPABILITIES_UI_SCRATCH = 720;
+    // `scratch` must outlive the serialization of `caps`; 960 B covers the Touch payload.
+    constexpr size_t CAPABILITIES_UI_SCRATCH = 960;
 
     inline void fillCapabilitiesUi(JsonObject caps, const VariantTraits &v, char *scratch, size_t n)
     {
         char display[64] = "null";
-        char slots[160] = "";
-        char screens[32] = "";
+        char slots[224] = "";
+        char screens[64] = "";
         const char *components = "";
         const char *steps = v.cardConfirm ? "\"card-confirm\"" : "";
         if (v.hasDisplay)
@@ -44,7 +45,15 @@ namespace ui
             snprintf(slots, sizeof slots, "\"%s\",\"%s\",\"%s\",\"%s\"%s%s%s", SLOT_LIST_ROW_STATUS, SLOT_DETAILS_HEADER,
                      SLOT_DETAILS_BODY, SLOT_DETAILS_SESSION, v.touch ? ",\"" : "", v.touch ? SLOT_DETAILS_ACTIONS : "",
                      v.touch ? "\"" : "");
-            if (v.touch) snprintf(screens, sizeof screens, ",\"screens\":{\"version\":%d}", SCREEN_VERSION);
+            if (v.touch)
+            {
+                const size_t used = strlen(slots);
+                snprintf(slots + used, sizeof slots - used, ",\"%s\",\"%s\"", SLOT_DETAILS_STATUS, SLOT_DETAILS_CARD);
+                // `details` tells a plugin that this reader and its server take the status and card texts: an older
+                // server drops the key.
+                snprintf(screens, sizeof screens, ",\"screens\":{\"version\":%d},\"details\":{\"version\":%d}", SCREEN_VERSION,
+                         DETAILS_TEXTS_VERSION);
+            }
             components = "\"col\",\"row\",\"text\",\"badge\",\"icon\",\"button\",\"progress\",\"countdown\",\"spacer\"";
             steps = "\"confirm\",\"choose\",\"info\"";
         }

@@ -8,8 +8,6 @@ namespace ui
 {
     namespace
     {
-        constexpr lv_obj_flag_t AUTO_FLAG = LV_OBJ_FLAG_USER_1;
-        constexpr lv_obj_flag_t BUSY_FLAG = LV_OBJ_FLAG_USER_2;
         // The label with the button's text; icons, captions and arrows are not resized.
         constexpr lv_obj_flag_t TEXT_FLAG = LV_OBJ_FLAG_USER_3;
         constexpr int32_t CARD_HEIGHT = 74;
@@ -119,16 +117,13 @@ namespace ui
         }
     }
 
-    lv_obj_t *createPluginButton(lv_obj_t *parent, const SlotRecord &rec, const Node &node, int32_t height,
-                                 bool autoIsPrimary)
+    lv_obj_t *createPluginButton(lv_obj_t *parent, const SlotRecord &rec, const Node &node, int32_t height)
     {
         const ButtonSpec &spec = node.button;
         lv_obj_t *button = lv_button_create(parent);
         if (!button) return nullptr;
         lv_obj_remove_flag(button, LV_OBJ_FLAG_SCROLLABLE);
-        const bool isAuto = spec.variant == ButtonVariant::Auto;
-        if (isAuto && !spec.selected) lv_obj_add_flag(button, AUTO_FLAG);
-        const ButtonVariant variant = !isAuto ? spec.variant : autoIsPrimary ? ButtonVariant::Primary : ButtonVariant::Secondary;
+        const ButtonVariant variant = spec.variant == ButtonVariant::Auto ? ButtonVariant::Primary : spec.variant;
         dress(button, variant);
         // The default pressed-state growth would be clipped by the row.
         lv_obj_set_style_transform_width(button, 0, LV_STATE_PRESSED);
@@ -206,33 +201,5 @@ namespace ui
         lv_label_set_long_mode(text, LV_LABEL_LONG_DOT);
     }
 
-    void setAutoButtons(lv_obj_t *container, bool primary)
-    {
-        for (uint32_t i = 0; container && i < lv_obj_get_child_count(container); i++)
-        {
-            lv_obj_t *child = lv_obj_get_child(container, static_cast<int32_t>(i));
-            if (lv_obj_has_flag(child, AUTO_FLAG)) dress(child, primary ? ButtonVariant::Primary : ButtonVariant::Secondary);
-            else if (!lv_obj_check_type(child, &lv_button_class)) setAutoButtons(child, primary); // depth: MAX_DEPTH + 1
-        }
-    }
-
-    void setBusy(lv_obj_t *button)
-    {
-        lv_obj_add_flag(button, BUSY_FLAG);
-        lv_obj_set_style_opa(button, LV_OPA_60, LV_PART_MAIN);
-    }
-
-    void clearBusy(lv_obj_t *container)
-    {
-        for (uint32_t i = 0; container && i < lv_obj_get_child_count(container); i++)
-        {
-            lv_obj_t *child = lv_obj_get_child(container, static_cast<int32_t>(i));
-            if (lv_obj_has_flag(child, BUSY_FLAG))
-            {
-                lv_obj_remove_flag(child, BUSY_FLAG);
-                lv_obj_remove_local_style_prop(child, LV_STYLE_OPA, LV_PART_MAIN);
-            }
-            else if (!lv_obj_check_type(child, &lv_button_class)) clearBusy(child);
-        }
-    }
+    void setBusy(lv_obj_t *button) { lv_obj_set_style_opa(button, LV_OPA_60, LV_PART_MAIN); }
 }

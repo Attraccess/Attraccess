@@ -448,10 +448,15 @@ void Application::handleResourceDetailsButtonClick(
     this->openManage();
     break;
   case ResourceDetailsScreen::BUTTON_CLICK_TYPE_SHOW_REASON:
-    this->openMaintenanceReasonText();
+    this->openBlockedDetails();
     break;
-  case ResourceDetailsScreen::BUTTON_CLICK_TYPE_CLEAR_FAULT:
-    this->openClearFault(evt.usageId);
+  case ResourceDetailsScreen::BUTTON_CLICK_TYPE_DESCRIPTION:
+    this->openDescription();
+    break;
+  case ResourceDetailsScreen::BUTTON_CLICK_TYPE_CONSUMPTION:
+    this->openConsumption();
+    break;
+  default: // the others have callbacks of their own
     break;
   }
 }

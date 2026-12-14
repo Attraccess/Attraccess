@@ -11,7 +11,7 @@ void ReaderWorkflow::testReaderMassIntroduction()
     const auto choose = [&] {
         login(false);
         pushIntroductionList(*this, scenario);
-        click("CNC Fräse"); click("Verwalten"); click("Sammeleinweisung");
+        click("CNC Fräse"); click(LV_SYMBOL_SETTINGS); click("Sammeleinweisung");
     };
     std::string targetName = "CNC Fräse";
     const auto arm = [&](const std::string &session, bool phones = true, uint32_t requestId = 0) {
@@ -72,10 +72,10 @@ void ReaderWorkflow::testReaderMassIntroduction()
     click("Sammeleinweisung"); click("Starten");
     answer(*this, startType, R"("error":"RESOURCE_NOT_ASSOCIATED_WITH_READER")");
     assert(shown("Nicht gestartet") && !shown("Nochmal"));
-    click("OK"); click("Verwalten"); click("Sammeleinweisung"); click("Starten");
+    click("OK"); click(LV_SYMBOL_SETTINGS); click("Sammeleinweisung"); click("Starten");
     answer(*this, startType, R"("error":"NOT_AUTHORIZED")");
     assert(shown("Keine Berechtigung"));
-    click("OK"); click("Verwalten"); click("Sammeleinweisung"); click("Starten");
+    click("OK"); click(LV_SYMBOL_SETTINGS); click("Sammeleinweisung"); click("Starten");
 
     // It runs: the introducer is signed out; the number changes in step with the server's.
     arm("one");

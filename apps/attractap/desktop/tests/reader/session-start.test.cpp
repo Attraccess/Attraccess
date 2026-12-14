@@ -31,11 +31,13 @@ void ReaderWorkflow::testSessionStart()
     click("Lasercutter");
     assert(lv_screen_active() == Display::resourceDetailsScreen.getScreen());
     assert(label(lv_screen_active(), "Alex"));
-    auto *fullDescription = label(lv_screen_active(), longDescription.c_str());
-    assert(fullDescription);
-    lv_obj_update_layout(lv_screen_active());
-    assert(lv_label_get_long_mode(fullDescription) == LV_LABEL_LONG_SCROLL);
-    assert(lv_obj_get_height(fullDescription) == 28);
-    lv_obj_get_coords(fullDescription, &fullDescriptionBounds);
+    // The description is not on the page; the name opens it, all of it, and Back returns.
+    assert(!label(lv_screen_active(), longDescription.c_str()));
+    click("Lasercutter");
+    assert(lv_screen_active() == Display::manageTextScreen.getScreen());
+    assert(label(lv_screen_active(), "Über diese Ressource") && label(lv_screen_active(), longDescription.c_str()));
+    display.capture(output, "04b-description");
+    click(LV_SYMBOL_LEFT);
+    assert(lv_screen_active() == Display::resourceDetailsScreen.getScreen());
     assert(server.count("RESOURCE_USAGE_STATS") == 1);
 }

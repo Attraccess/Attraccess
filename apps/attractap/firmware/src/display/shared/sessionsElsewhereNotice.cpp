@@ -56,17 +56,24 @@ void SessionsElsewhereNotice::update()
     const uint32_t minutes = first.deadline.isDue(now) ? first.deadline.remainingMinutes(now)
                              : total == 1              ? 1000 + first.runningMinutes(now)
                                                        : 0;
+    // A hidden notice waits for the last minutes of the first session.
+    if (onlyWhenDue && !first.deadline.isDue(now) && shownMinutes == UINT32_MAX) return;
     if (minutes != shownMinutes) render();
 }
 
 void SessionsElsewhereNotice::render()
 {
     if (!root) return;
-    lv_obj_set_flag(root, LV_OBJ_FLAG_HIDDEN, sessions.empty());
-    if (sessions.empty()) return;
     const uint32_t now = millis();
+    const bool due = !sessions.empty() && sessions.front().deadline.isDue(now);
+    const bool hidden = sessions.empty() || (onlyWhenDue && !due);
+    lv_obj_set_flag(root, LV_OBJ_FLAG_HIDDEN, hidden);
+    if (hidden)
+    {
+        shownMinutes = UINT32_MAX;
+        return;
+    }
     const auto &first = sessions.front();
-    const bool due = first.deadline.isDue(now);
     const lv_color_t color = due ? DisplayTheme::warning() : DisplayTheme::onPrimarySoft();
     lv_obj_set_style_bg_color(root, due ? DisplayTheme::warningSoft() : DisplayTheme::primarySoft(), 0);
     lv_obj_set_style_border_color(root, due ? DisplayTheme::warning() : DisplayTheme::primary(), 0);

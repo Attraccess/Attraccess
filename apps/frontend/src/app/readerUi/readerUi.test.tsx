@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ReaderUiAlerts } from './ReaderUiAlerts';
 import { ReaderUiReaderPanel } from './ReaderUiReaderPanel';
 import { ResourceReaderUiSettings } from './ResourceReaderUiSettings';
-import { reasonLabel } from './readerUiLabels';
+import { reasonLabel, slotLabelKey } from './readerUiLabels';
 import en from './en.json';
 import de from './de.json';
 
@@ -14,6 +14,8 @@ const api = vi.hoisted(() => ({
   toastError: vi.fn(),
   toastSuccess: vi.fn(),
   resourceQuery: { isLoading: false, isError: false } as { isLoading: boolean; isError: boolean },
+  contributionsQuery: {} as { data?: undefined; isError?: boolean },
+  refetchContributions: vi.fn(),
   alerts: [] as unknown[],
   readers: undefined as unknown[] | undefined,
   clearPending: false,
@@ -46,7 +48,7 @@ vi.mock('./readerUiApi', () => ({
     refetch: vi.fn(),
   }),
   useSaveResourceReaderUiSettings: () => ({ mutate: api.saveResource, isPending: false }),
-  useReaderReaderUiSettings: () => ({ data: { widgetsEnabled: true } }),
+  useReaderReaderUiSettings: () => ({ data: { widgetsEnabled: true }, refetch: vi.fn() }),
   useSaveReaderReaderUiSettings: () => ({ mutate: api.saveReader, isPending: false }),
   useReaderUiContributions: () => ({
     data: [
@@ -84,6 +86,8 @@ vi.mock('./readerUiApi', () => ({
         reason: 'reader-oom',
       },
     ],
+    refetch: api.refetchContributions,
+    ...api.contributionsQuery,
   }),
 }));
 
@@ -91,6 +95,7 @@ describe('reader UI admin', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     api.resourceQuery = { isLoading: false, isError: false };
+    api.contributionsQuery = {};
     api.clearPending = false;
     api.alerts = [
       { id: 1, kind: 'breaker-open', message: '5 failures', plugin: 'reservations', readerId: null, createdAt: '' },
@@ -182,6 +187,19 @@ describe('reader UI admin', () => {
     expect(screen.getByText('reader.widgets')).toBeInTheDocument();
   });
 
+  it('tells a failed and a running request apart from no widgets', async () => {
+    api.contributionsQuery = { data: undefined, isError: true };
+    const { rerender } = render(<ReaderUiReaderPanel readerId={7} />);
+    expect(screen.getByText('reader.loadError')).toBeInTheDocument();
+    expect(screen.queryByText('reader.noContributions')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByText('reader.retry'));
+    expect(api.refetchContributions).toHaveBeenCalled();
+    api.contributionsQuery = { data: undefined, isError: false };
+    rerender(<ReaderUiReaderPanel readerId={7} />);
+    expect(screen.queryByText('reader.loadError')).not.toBeInTheDocument();
+    expect(screen.queryByText('reader.noContributions')).not.toBeInTheDocument();
+  });
+
   it('saves the reader widget switch immediately with feedback', async () => {
     api.saveReader.mockImplementation((_s: unknown, options: { onSuccess: () => void }) => options.onSuccess());
     render(<ReaderUiReaderPanel readerId={7} />);
@@ -213,6 +231,24 @@ describe('reader UI admin', () => {
     render(<ResourceReaderUiSettings resourceId={3} />);
     expect(screen.getByText('resource.loadError')).toBeInTheDocument();
     expect(screen.getByText('resource.retry')).toBeInTheDocument();
+  });
+});
+
+describe('slotLabelKey', () => {
+  it('names every slot a plugin can fill, in both languages', () => {
+    for (const slot of [
+      'resourceList.row.status',
+      'resource.details.header',
+      'resource.details.body',
+      'resource.details.session',
+      'resource.details.actions',
+      'resource.details.status',
+      'resource.details.card',
+    ]) {
+      const key = slotLabelKey(slot)?.replace('reader.slot.', '') as keyof typeof en.reader.slot;
+      expect(en.reader.slot[key]).toBeTruthy();
+      expect(de.reader.slot[key]).toBeTruthy();
+    }
   });
 });
 

@@ -17,11 +17,21 @@ import { checkInDeadline } from '../reservations/running';
 import { GlobalSettingsService } from '../settings/global-settings.service';
 import { ResourceSettingsService } from '../settings/resource-settings.service';
 import type { ResourceSettings } from '../settings/settings.model';
+import { detailsTexts, statusNode, takesDetailsTexts } from './details-texts';
 import { nextLocalMidnight, readerName, readerTexts, type ReaderClock } from './texts';
 
 const MINUTE_MS = 60_000;
 
 const SLOT = READER_UI_SLOTS;
+
+/** What the bookings mean for the resource now, until `boundary` (epoch ms). */
+interface BookingState {
+  row: string;
+  body: string[];
+  tone: ReaderUiTone;
+  boundary: number;
+  checkInBy?: Date;
+}
 
 /**
  * Reservation state on Attractap readers (resource list row, details body, session area).
@@ -126,11 +136,30 @@ export class ReaderUiService {
     const countdown = this.sessionCountdown(ctx, settings, upcoming, shared, nowMs);
     const sessionBooking = countdown.next;
     if (countdown.opensAt !== undefined) boundaries.push(countdown.opensAt);
+    // This reader has its own places for these facts, so the blocks below stay away.
+    const ownPlaces = takesDetailsTexts(ctx.capabilities);
+    if (ownPlaces) {
+      const texts = await detailsTexts({
+        subject,
+        isOwn: own !== undefined,
+        checkInBy: state.checkInBy,
+        next: sessionBooking,
+        sessionActive: ctx.sessionActive === true,
+        isShared: shared !== null,
+        nameOf,
+        clock,
+      });
+      const card = texts?.card ?? state.body.join(' ');
+      if (texts?.status) {
+        add(SLOT.RESOURCE_DETAILS_STATUS, 'status', statusNode(texts.status, texts.isTaken), texts.status);
+      }
+      add(SLOT.RESOURCE_DETAILS_CARD, 'card', { t: 'text', text: card }, card);
+    }
 
     // One fact, one block: a booking appears in exactly one details slot. While a usage runs the session slot is
     // the most specific, so when it shows the subject booking the body stays silent; idle, the body carries it
     // (there is no header at all).
-    if (subject !== sessionBooking || !subject) {
+    if (!ownPlaces && (subject !== sessionBooking || !subject)) {
       // One text node per clause: the reader wraps each on its own, so a time or the check-in note never dangles.
       const lines = state.body.map((text): ReaderUiNode => ({ t: 'text', text, style: 'body' }));
       add(
@@ -142,9 +171,11 @@ export class ReaderUiService {
     }
     if (sessionBooking) {
       const next = sessionBooking;
-      const sessionHolder = next === subject ? holder : await nameOf(next);
-      const { tree, text } = this.sessionTree(next, clock, sessionHolder);
-      add(SLOT.RESOURCE_DETAILS_SESSION, 'reserved-soon', tree, text, 'warning');
+      if (!ownPlaces) {
+        const sessionHolder = next === subject ? holder : await nameOf(next);
+        const { tree, text } = this.sessionTree(next, clock, sessionHolder);
+        add(SLOT.RESOURCE_DETAILS_SESSION, 'reserved-soon', tree, text, 'warning');
+      }
       boundaries.push(next.startTime.getTime());
     }
     if (userId !== undefined && upcoming.length > 0 && !own) {
@@ -208,7 +239,7 @@ export class ReaderUiService {
     bookings: ReservationRow[],
     nowMs: number,
     clock: ReaderClock,
-  ): { row: string; body: string[]; tone: ReaderUiTone; boundary: number } {
+  ): BookingState {
     const ends = bookings.filter((r) => r.startTime.getTime() <= nowMs).map((r) => r.endTime.getTime());
     return {
       row: readerTexts.rowSlotsReserved(reserved, limit, clock),
@@ -330,7 +361,7 @@ export class ReaderUiService {
     clock: ReaderClock,
     holder: string | undefined,
     isOwn: boolean,
-  ): { row: string; body: string[]; tone: ReaderUiTone; boundary: number } {
+  ): BookingState {
     const { startTime, endTime } = booking;
     const deadline = checkInDeadline(booking, settings.checkInGraceMinutes);
     const awaitingCheckIn = settings.checkInEnabled && !booking.checkedInAt && clock.now.getTime() < deadline.getTime();
@@ -343,6 +374,7 @@ export class ReaderUiService {
         body: [readerTexts.own(startTime, endTime, clock), ...(checkIn ? [checkIn] : [])],
         tone: 'primary',
         boundary,
+        checkInBy: awaitingCheckIn ? deadline : undefined,
       };
     }
     if (!isRunning) {
@@ -358,6 +390,7 @@ export class ReaderUiService {
       body: [...readerTexts.reserved(startTime, endTime, clock, holder), ...(checkIn ? [checkIn] : [])],
       tone: 'warning',
       boundary,
+      checkInBy: awaitingCheckIn ? deadline : undefined,
     };
   }
 }

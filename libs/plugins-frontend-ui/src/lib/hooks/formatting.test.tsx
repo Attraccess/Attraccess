@@ -131,3 +131,12 @@ it('falls back safely for bad persisted locales and preserves time-only and empt
   const empty = renderHook(() => useDateTimeFormatter({ showDate: false, showTime: false }));
   expect(empty.result.current(date)).toBe('');
 });
+
+it('formats in the given time zone, e.g. a contract end at 23:59:59 UTC as that UTC day', () => {
+  useDateTimePreferences.setState({ dateTimeLocale: 'de-DE' });
+  const contractEnd = '2026-12-31T23:59:59Z';
+  const utc = renderHook(() => useDateTimeFormatter({ showTime: false, timeZone: 'UTC' }));
+  expect(utc.result.current(contractEnd)).toBe('31.12.2026');
+  const berlin = renderHook(() => useDateTimeFormatter({ showTime: false, timeZone: 'Europe/Berlin' }));
+  expect(berlin.result.current(contractEnd)).toBe('01.01.2027');
+});

@@ -21,7 +21,7 @@ namespace ui
     enum class Icon : uint8_t { Ok, Warning, Bell, Lock, Clock };
     enum class ButtonVariant : uint8_t { Primary, Secondary, Danger, Auto };
     enum class ButtonIcon : uint8_t { None, Previous, Next, Calendar };
-    enum class SlotId : uint8_t { ListRowStatus, DetailsHeader, DetailsBody, DetailsSession, DetailsActions, Count, Unknown = 0xFF };
+    enum class SlotId : uint8_t { ListRowStatus, DetailsHeader, DetailsBody, DetailsSession, DetailsActions, DetailsStatus, DetailsCard, Count, Unknown = 0xFF };
 
     enum class Verdict : uint8_t
     {

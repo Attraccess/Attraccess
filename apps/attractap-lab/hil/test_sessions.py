@@ -12,7 +12,7 @@ import pytest
 from attractap_lab.reader_screen import find
 
 from test_maintenance import wait_until
-from test_nfc_cards import login, present, sign_out, signed_in, wait_idle
+from test_nfc_cards import MANAGE, login, present, sign_out, signed_in, wait_idle
 from test_nfc_flows import enroll_card, make_factory
 from test_ram import ITERATIONS, KEPT_RESOURCES, Workload, create_resources, tap_resource
 
@@ -115,7 +115,7 @@ def back(hooks, screen):
 
 def open_other_sessions(hooks):
     tap_resource(hooks, MACHINE)
-    hooks.tap_text("Manage", timeout=15)
+    hooks.tap_text(MANAGE, "contains", timeout=15)
     hooks.tap_text("Other sessions", "contains", timeout=15)
     hooks.wait_for("Extend", screen="OtherSessionsScreen", timeout=15)
 

@@ -84,6 +84,20 @@ describe('evaluateStartupLicense', () => {
     });
   });
 
+  it('counts the keys of the license server too, before the Nest container exists', async () => {
+    await store().setSecretSetting(
+      APP_PARENT,
+      APP_KEYS.managedLicenseKeys,
+      JSON.stringify({ instanceId: 'inst', version: 1, keys: [{ lid: 'lid-1', key: 'managed-key' }] }),
+    );
+    (verifyLicense as jest.Mock).mockResolvedValue({
+      valid: true,
+      payload: { cfg: { modules: { wago: true }, usageLimits: {} } },
+    });
+    await expect(evaluate()).resolves.toEqual({ valid: true, modules: ['wago'] });
+    expect(verifyLicense).toHaveBeenCalledWith('managed-key', 'public', expect.anything());
+  });
+
   it('reports no modules for an invalid (for example expired) key and closes the connection', async () => {
     await seed('licenso-key');
     (verifyLicense as jest.Mock).mockResolvedValue({

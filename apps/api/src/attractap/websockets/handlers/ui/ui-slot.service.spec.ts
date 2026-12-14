@@ -104,6 +104,26 @@ describe('UiSlotService', () => {
     });
   });
 
+  it('gives a provider the details version and sends status and card texts only to a reader that announces them', async () => {
+    const seen: unknown[] = [];
+    const provider = (ctx: any) => {
+      seen.push(ctx.capabilities.details);
+      return [
+        { slotId: READER_UI_SLOTS.RESOURCE_DETAILS_STATUS, key: 's', tree: { t: 'text', text: 'free until 14:00' } },
+        { slotId: READER_UI_SLOTS.RESOURCE_DETAILS_CARD, key: 'c', tree: { t: 'text', text: 'Then reserved' } },
+      ];
+    };
+    const older = setup(provider);
+    const oldSlots = TOUCH_UI.slots.filter((slot) => !/status$|card$/.test(slot));
+    await older.service.onFirmwareInfo(older.socket, { ...TOUCH_UI, slots: oldSlots });
+    expect(updates(older.socket)).toHaveLength(0);
+
+    const newer = setup(provider);
+    await newer.service.onFirmwareInfo(newer.socket, { ...TOUCH_UI, details: { version: 7 } });
+    expect(shapes(newer.socket)).toEqual(['s@1:free until 14:00', 'c@1:Then reserved']);
+    expect(seen).toEqual([undefined, { version: 1 }]);
+  });
+
   it('sends nothing to readers without ui capabilities (schemaVersion 0)', async () => {
     const { service, socket } = setup(() => [header('x')]);
     await service.onFirmwareInfo(socket, undefined);
@@ -693,6 +713,23 @@ describe('UiSlotService', () => {
     await jest.advanceTimersByTimeAsync(0);
     expect(shapes(socket).slice(4)).toEqual(['row@5:Reserved until 16:00']);
     expect(socket.state.cardSession).toBeNull();
+  });
+
+  it('sends the texts of the resource page again after a sign-out, because the reader clears them', async () => {
+    const { service, socket, cardSessions } = setup(() => [
+      { slotId: READER_UI_SLOTS.RESOURCE_DETAILS_STATUS, key: 'status', tree: { t: 'text', text: 'free until 14:00' } },
+      { slotId: READER_UI_SLOTS.RESOURCE_DETAILS_CARD, key: 'card', tree: { t: 'text', text: 'Then reserved' } },
+    ]);
+    await service.onFirmwareInfo(socket, TOUCH_UI);
+    const sent = () => shapes(socket).filter((shape) => !shape.endsWith(':null')).length;
+    expect(sent()).toBe(2);
+    jest.advanceTimersByTime(2100);
+    cardSessions.issue(socket, 7, 'en');
+    await jest.advanceTimersByTimeAsync(0);
+    const signedIn = sent();
+    Object.assign(new AttractapUiHandler(), { slots: service, cardSessions }).endCardSession(socket);
+    await jest.advanceTimersByTimeAsync(2100);
+    expect(sent()).toBe(signedIn + 2);
   });
 
   describe('UI_RENDER_REPORT', () => {

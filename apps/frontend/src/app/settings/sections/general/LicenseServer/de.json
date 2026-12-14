@@ -1,0 +1,45 @@
+{
+  "label": "Lizenzserver",
+  "hint": "Lizenzen, die dieser Instanz zugewiesen sind, kommen automatisch vom Lizenzserver, werden dort verlängert und verschwinden, wenn sie entfernt werden. Selbst hinzugefügte Schlüssel bleiben unverändert.",
+  "loading": "Status des Lizenzservers wird geladen...",
+  "loadFailed": "Der Status des Lizenzservers konnte nicht geladen werden.",
+  "retry": "Erneut versuchen",
+  "disabled": "Durch LICENSE_SERVER_ENABLED deaktiviert. Diese Instanz stellt keine Anfragen an den Lizenzserver, Lizenzen müssen daher als Schlüssel hinzugefügt werden.",
+  "connection": {
+    "label": "Verbindung",
+    "registering": "Wird registriert",
+    "connected-live": "Verbunden",
+    "idle": "Verbunden, stündliche Prüfung",
+    "unreachable": "Nicht erreichbar",
+    "disabled": "Deaktiviert"
+  },
+  "lastSync": "Letzte Synchronisierung",
+  "never": "nie",
+  "instanceId": "Instanz-ID",
+  "noInstanceId": "noch nicht registriert",
+  "keyListVersion": "Version der Schlüsselliste",
+  "lastError": "Letzter Fehler",
+  "lastErrorAt": "Letzter Fehler am {{date}}",
+  "errorCode": {
+    "unreachable": "Der Lizenzserver war nicht erreichbar.",
+    "timeout": "Der Lizenzserver hat nicht rechtzeitig geantwortet.",
+    "unauthorized": "Der Lizenzserver kennt diese Instanz nicht mehr. Sie registriert sich neu.",
+    "http-error": "Der Lizenzserver hat mit einem Fehler geantwortet.",
+    "bad-answer": "Der Lizenzserver hat eine Antwort gesendet, die diese Version nicht versteht.",
+    "rejected-list": "Eine Schlüsselliste des Lizenzservers wurde abgelehnt. Es wurde nichts geändert.",
+    "other": "Die Synchronisierung mit dem Lizenzserver ist fehlgeschlagen."
+  },
+  "unreachableHint": "Alles funktioniert offline weiter. Die zuletzt empfangenen Lizenzen bleiben bestehen.",
+  "sync": {
+    "button": "Jetzt synchronisieren",
+    "success": "Mit dem Lizenzserver synchronisiert",
+    "notConnected": "Die Synchronisierung hat den Lizenzserver nicht erreicht",
+    "failed": "Die Synchronisierung mit dem Lizenzserver ist fehlgeschlagen"
+  },
+  "telemetry": {
+    "on": "Diese Instanz sendet täglich einen Bericht mit Zahlen, Summen und Angaben zur Installation (Version, Installationsart, Anzahl der Benutzer, Ressourcen und Reader, installierte Plugins, Nutzungssummen und Lizenzstatus) an den Lizenzserver. Er enthält keine Namen oder E-Mail-Adressen, wird aber mit der URL dieser Instanz gespeichert. Mit TELEMETRY_ENABLED=false wird er abgeschaltet.",
+    "off": "Telemetrie ist aus (TELEMETRY_ENABLED=false). Gesendet wird nur die Lizenzsynchronisierung.",
+    "docs": "Was gesendet wird und wie man es abschaltet",
+    "docsUrl": "https://docs.attraccess.org/#/de/installation/license-server"
+  }
+}

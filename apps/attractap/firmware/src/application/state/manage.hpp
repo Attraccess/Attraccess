@@ -47,5 +47,10 @@ bool manageOpenedAsMaintainer = false;
 
 // The tiles show ages, which change without a new list.
 uint32_t manageTilesRefreshedAt = 0;
+
+// What the page of facts behind the resource page is about (ATT-1581).
+enum class FactsPage : uint8_t { Blocked, Consumption };
+FactsPage factsPage = FactsPage::Blocked;
+uint32_t factsRefreshedAt = 0;
 #endif
 };

@@ -79,40 +79,45 @@ the code that needs both sides into a third file that imports them, as
 
 ## Private submodule
 
-`apps/cesentry` is a git submodule pointing at a private repository. It is
-optional: `.gitmodules` sets `update = none`, so `git clone
---recurse-submodules` and `git submodule update` skip it, the directory stays
-empty, and every command, hook and CI job works without it. Public CI never
-checks it out. `git clone --recurse-submodules` prints `Skipping submodule
-'apps/cesentry'`, and `git submodule status` lists it with a leading `-`. Both
-are expected.
+`apps/cesentry` and `apps/license-server` are git submodules pointing at private
+repositories. They are optional: `.gitmodules` sets `update = none`, so `git clone
+--recurse-submodules` and `git submodule update` skip them, the directories stay
+empty, and every command, hook and CI job works without them. Public CI never
+checks them out. `git clone --recurse-submodules` prints `Skipping submodule
+'apps/cesentry'` (and the same for `apps/license-server`), and `git submodule
+status` lists them with a leading `-`. Both are expected.
 
 If you have no access and set `submodule.recurse=true`, pulls and checkouts that
-move the pointer try to fetch it and fail. Mark it inactive once per clone:
+move a pointer try to fetch it and fail. Mark each inactive once per clone:
 
 ```sh
 git config submodule.apps/cesentry.active false
+git config submodule.apps/license-server.active false
 ```
 
-Maintainers with access fill it in each checkout or worktree with:
+Maintainers with access fill them in each checkout or worktree with:
 
 ```sh
 git submodule update --init --checkout apps/cesentry
+git submodule update --init --checkout apps/license-server
 ```
 
-Rerun that command after pulling a commit that moves the pointer: plain `git
-submodule update` skips it. Before committing, check `git diff --submodule`, so
-that a stale checkout does not move the pointer back. Nx picks up its projects
-like any other. Its own README covers the rest, including its commit hook.
+Rerun the command after pulling a commit that moves a pointer: plain `git
+submodule update` skips them. Before committing, check `git diff --submodule`, so
+that a stale checkout does not move the pointer back. Nx picks up their projects
+like any other. Their own READMEs cover the rest, including commit hooks. They
+take their npm dependencies from the root `package.json`, so a root dependency
+that no public project uses may still be needed: check before removing one.
 
 Rules for this repository:
 
 - Nothing public refers to the private projects: no imports, no
   `tsconfig.base.json` paths, no `implicitDependencies`, and no project names in
   workflows or scripts. Generic tag-based exclusions are fine.
-- `apps/cesentry` holds only the submodule pointer.
-  `node scripts/check-private-submodule.mjs` (run in PR CI) fails if files are
-  committed under it or `update = none` is removed.
+- `apps/cesentry` and `apps/license-server` hold only the submodule pointer.
+  `node scripts/check-private-submodule.mjs` (run in PR CI) allows exactly these
+  two submodules, each with its exact url and `update = none`, and fails if files
+  are committed under them or any other submodule appears.
 - Commit a new pointer only for a commit that exists in the private repository.
 
 ## Commit Messages

@@ -191,7 +191,7 @@ void ReaderWorkflow::testStopWarnings()
     raise({saw(305), free});
     signIn("Dana", {saw(298, 3600, true), free});
     assert(lv_screen_active() == Display::resourceDetailsScreen.getScreen());
-    assert(shown("Verlängern") && shown("Fremde Sitzung beenden"));
+    assert(shown("Verlängern") && shown("Sitzung von Alex beenden"));
     signOut({saw(290), free});
     raise({saw(305), free});
     signIn("Uli", {saw(298), free});

@@ -1,9 +1,6 @@
-#include "display/i18n.hpp"
 #include "resourceDetailsScreen.hpp"
 #include "../../../platform.hpp"
 #include <lvgl.h>
-#include <time.h>
-#include <stdio.h>
 
 void ResourceDetailsScreen::showActionProgress(const FirmwareI18n::Text &title)
 {
@@ -18,45 +15,13 @@ void ResourceDetailsScreen::hideActionProgress()
    this->actionInProgress = false;
    this->applyActionError();
 }
-void ResourceDetailsScreen::hideActionProgressVisual() { actionOverlay.hide(); }
-
-namespace
-{
-   bool shown(lv_obj_t *object)
-   {
-      for (; object; object = lv_obj_get_parent(object))
-         if (lv_obj_has_flag(object, LV_OBJ_FLAG_HIDDEN)) return false;
-      return true;
-   }
-}
-
-lv_obj_t *ResourceDetailsScreen::buttonFor(button_click_type_t type, const std::string &flowId) const
-{
-   lv_obj_t *button = nullptr;
-   switch (type)
-   {
-   case BUTTON_CLICK_TYPE_START_SESSION: button = this->startSessionButton; break;
-   case BUTTON_CLICK_TYPE_STOP_SESSION: button = this->stopSessionButton; break;
-   case BUTTON_CLICK_TYPE_SWITCH_PROJECT: button = this->switchProjectButton; break;
-   case BUTTON_CLICK_TYPE_LOCK_DOOR: button = this->lockDoorButton; break;
-   case BUTTON_CLICK_TYPE_UNLOCK_DOOR: button = this->unlockDoorButton; break;
-   case BUTTON_CLICK_TYPE_UNLATCH_DOOR: button = this->unlatchDoorButton; break;
-   case BUTTON_CLICK_TYPE_REPORT_PROBLEM: button = this->reportProblemButton; break;
-   case BUTTON_CLICK_TYPE_FLOW_BUTTON:
-      for (const auto &flow : this->flowButtons)
-         if (flow.first == flowId) button = flow.second;
-      break;
-   default: break;
-   }
-   return button && shown(button) ? button : nullptr;
-}
 
 // What the button means right now: a start that became a takeover, or a stop that now ends
 // another user's session (or a different session than before), is not the button that failed.
 std::string ResourceDetailsScreen::roleOf(button_click_type_t type) const
 {
-   const bool takeOver = type == BUTTON_CLICK_TYPE_START_SESSION && this->startIsTakeover;
-   const bool foreignStop = type == BUTTON_CLICK_TYPE_STOP_SESSION && this->stopIsForeign;
+   const bool takeOver = type == BUTTON_CLICK_TYPE_START_SESSION && this->access.takeOver;
+   const bool foreignStop = type == BUTTON_CLICK_TYPE_STOP_SESSION && this->access.stopOther;
    if (!takeOver && !foreignStop) return type == BUTTON_CLICK_TYPE_STOP_SESSION ? "stop" : "";
    return std::string(takeOver ? "take over " : "stop other ") + this->resourceCache.activeUser + " #" +
           std::to_string(this->resourceCache.activeUsageId);
@@ -64,7 +29,7 @@ std::string ResourceDetailsScreen::roleOf(button_click_type_t type) const
 
 bool ResourceDetailsScreen::showActionError(const FirmwareI18n::Text &text, std::function<void()> onSwitchButtonGone)
 {
-   if (!this->screen || !this->buttonFor(this->lastActionType, this->lastActionFlowId))
+   if (!this->screen || !this->findItem(this->lastActionType, this->lastActionFlowId))
    {
       return false;
    }
@@ -83,7 +48,8 @@ void ResourceDetailsScreen::applyActionError()
    {
       return; // Nothing to show, or the status refresh still covers the screen.
    }
-   lv_obj_t *button = this->buttonFor(this->lastActionType, this->lastActionFlowId);
+   const ShownItem *item = this->findItem(this->lastActionType, this->lastActionFlowId);
+   lv_obj_t *button = item ? item->object : nullptr;
    if (!button || this->roleOf(this->lastActionType) != this->lastActionRole)
    {
       const std::function<void()> buttonGone = button ? nullptr : std::move(this->switchButtonGoneCallback);
@@ -102,7 +68,7 @@ void ResourceDetailsScreen::applyActionError()
       this->dropActionError();
       return;
    }
-   // A refresh can move the button or change its width ("Report a problem" beside the stop button): skin it again.
+   // A refresh can change the width of the button ("Take over" alone or beside another one): skin it again.
    if (this->actionError.target() == button && this->actionError.fitsTarget())
    {
       return;

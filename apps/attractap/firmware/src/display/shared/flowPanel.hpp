@@ -34,6 +34,16 @@ namespace FlowPanel
         return box;
     }
 
+    // The thin bar at the right of a container that scrolls. It covers what stands there: the container keeps room for it.
+    inline void styleScrollbar(lv_obj_t *scroller)
+    {
+        lv_obj_set_scrollbar_mode(scroller, LV_SCROLLBAR_MODE_AUTO);
+        lv_obj_set_style_width(scroller, 4, LV_PART_SCROLLBAR);
+        lv_obj_set_style_radius(scroller, 2, LV_PART_SCROLLBAR);
+        lv_obj_set_style_bg_color(scroller, DisplayTheme::muted(), LV_PART_SCROLLBAR);
+        lv_obj_set_style_bg_opa(scroller, LV_OPA_70, LV_PART_SCROLLBAR);
+    }
+
     inline lv_obj_t *createLine(lv_obj_t *parent, const FirmwareI18n::Text &text, const lv_font_t *font, lv_color_t color)
     {
         lv_obj_t *label = ScreenChrome::createOneLineLabel(parent, ScreenChrome::ContentWidth, font);

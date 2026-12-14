@@ -72,7 +72,8 @@ def test_balance_prices_cost_and_top_up(api, admin, reader, laser, emulator, hoo
             shows("1,00 EUR")
             shot("list")
             tap_resource(hooks, "Lab Laser")
-            hooks.tap_text("Price", "contains", timeout=10)
+            hooks.wait_for("Use resource", timeout=10)
+            hooks.tap_text("EUR", "contains")  # the card with the price
             opens("BillingTableScreen", "prices")
             hooks.tap_text("€")
             opens("BalanceScreen", "balance")
@@ -101,7 +102,7 @@ def test_balance_prices_cost_and_top_up(api, admin, reader, laser, emulator, hoo
             wait_for_usage(api, admin, laser["id"], lambda usage: usage is not None)
             shows("approx. 1,25 EUR")
             shot("details-cost")
-            hooks.tap_text("Cost so far", "contains")
+            hooks.tap_text("approx.", "contains")  # the card with the running cost
             opens("BillingTableScreen", "cost")
             sign_out(hooks)
             sign_in(reader, emulator, hooks)

@@ -1,3 +1,4 @@
+import { Chip } from '@heroui/react';
 import { Trash2 } from 'lucide-react';
 import {
   DataTable,
@@ -36,8 +37,18 @@ export function LicenseKeyTable({ licenseKeys, isLoading, error, onRemove }: Rea
       sortValue: (licenseKey) => t(`kind.${licenseKey.kind}`),
       cell: (licenseKey) => (
         <div className="flex flex-col">
-          <span>{t(`kind.${licenseKey.kind}`)}</span>
+          <span className="flex flex-wrap items-center gap-2">
+            {t(`kind.${licenseKey.kind}`)}
+            <Chip size="sm" variant="soft" color={licenseKey.source === 'managed' ? 'accent' : 'default'}>
+              {t(licenseKey.source === 'managed' ? 'source.managed' : 'source.manual')}
+            </Chip>
+          </span>
           <span className="font-mono text-xs text-muted">{licenseKey.id}</span>
+          {licenseKey.source === 'managed' && (
+            <span className="text-xs text-muted" data-cy={`license-key-managed-${licenseKey.id}`}>
+              {t('source.managedHint')}
+            </span>
+          )}
           {licenseKey.valid && (
             <>
               <span className="mt-1 text-xs sm:hidden">{licenseKey.modules.join(', ')}</span>
@@ -62,10 +73,17 @@ export function LicenseKeyTable({ licenseKeys, isLoading, error, onRemove }: Rea
       header: t('columns.limits'),
       className: 'hidden lg:table-cell',
       sortable: true,
-      // By the user limit; unlimited ranks highest, an invalid key has none.
+      // By the user limit; unlimited ranks highest, and a key that sets none (or is invalid) has no value.
       sortValue: (licenseKey) =>
-        licenseKey.valid ? (limitValue(licenseKey.usageLimits['users']) ?? Number.MAX_SAFE_INTEGER) : undefined,
-      cell: (licenseKey) => (licenseKey.valid ? <LicenseKeyLimits usageLimits={licenseKey.usageLimits} /> : '—'),
+        licenseKey.valid && 'users' in licenseKey.usageLimits
+          ? (limitValue(licenseKey.usageLimits['users']) ?? Number.MAX_SAFE_INTEGER)
+          : undefined,
+      cell: (licenseKey) =>
+        licenseKey.valid && Object.keys(licenseKey.usageLimits).length > 0 ? (
+          <LicenseKeyLimits usageLimits={licenseKey.usageLimits} />
+        ) : (
+          '—'
+        ),
     },
     {
       id: 'status',
@@ -78,37 +96,39 @@ export function LicenseKeyTable({ licenseKeys, isLoading, error, onRemove }: Rea
       id: 'actions',
       header: null,
       isActions: true,
-      cell: (licenseKey) => (
-        <TableRowActions
-          itemName={`${t(`kind.${licenseKey.kind}`)} ${licenseKey.id}`}
-          actions={[
-            {
-              key: 'remove',
-              label: t('remove.action'),
-              icon: Trash2,
-              tone: 'danger',
-              onPress: () => onRemove(licenseKey.id),
-              confirm: {
-                title: t('remove.title'),
-                message: (
-                  <span className="flex flex-col gap-2">
-                    <span className="font-medium">
-                      {t('remove.target', { kind: t(`kind.${licenseKey.kind}`), id: licenseKey.id })}
+      // A managed key has no action: the license server removes it (the hint sits in the first column).
+      cell: (licenseKey) =>
+        licenseKey.source === 'managed' ? null : (
+          <TableRowActions
+            itemName={`${t(`kind.${licenseKey.kind}`)} ${licenseKey.id}`}
+            actions={[
+              {
+                key: 'remove',
+                label: t('remove.action'),
+                icon: Trash2,
+                tone: 'danger',
+                onPress: () => onRemove(licenseKey.id),
+                confirm: {
+                  title: t('remove.title'),
+                  message: (
+                    <span className="flex flex-col gap-2">
+                      <span className="font-medium">
+                        {t('remove.target', { kind: t(`kind.${licenseKey.kind}`), id: licenseKey.id })}
+                      </span>
+                      <span>
+                        {t(licenseKeys?.length === 1 ? 'remove.messageLast' : 'remove.message')}{' '}
+                        {/* The community key needs no copy: the community button adds it again. */}
+                        {t(licenseKey.kind === 'nonProfit' ? 'remove.addCommunityAgain' : 'remove.keepCopy')}
+                      </span>
                     </span>
-                    <span>
-                      {t(licenseKeys?.length === 1 ? 'remove.messageLast' : 'remove.message')}{' '}
-                      {/* The community key needs no copy: the community button adds it again. */}
-                      {t(licenseKey.kind === 'nonProfit' ? 'remove.addCommunityAgain' : 'remove.keepCopy')}
-                    </span>
-                  </span>
-                ),
-                confirmDataCy: 'license-key-remove-confirm',
+                  ),
+                  confirmDataCy: 'license-key-remove-confirm',
+                },
+                'data-cy': `license-key-remove-${licenseKey.id}`,
               },
-              'data-cy': `license-key-remove-${licenseKey.id}`,
-            },
-          ]}
-        />
-      ),
+            ]}
+          />
+        ),
     },
   ];
 
@@ -117,6 +137,8 @@ export function LicenseKeyTable({ licenseKeys, isLoading, error, onRemove }: Rea
       aria-label={t('tableLabel')}
       columns={columns}
       rows={licenseKeys}
+      // The same key can be stored by hand and delivered by the license server, so the id alone is not unique.
+      getRowId={(licenseKey) => `${licenseKey.source}:${licenseKey.id}`}
       urlPrefix="licenses"
       isLoading={isLoading}
       loadingLabel={t('loading')}

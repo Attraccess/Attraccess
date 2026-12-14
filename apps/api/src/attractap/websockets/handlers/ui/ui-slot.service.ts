@@ -305,7 +305,7 @@ export class UiSlotService implements OnModuleInit {
   }
 
   /**
-   * The reader clears its session slot and its list row statuses on sign-out (a row received during the card
+   * The reader clears its session slot, the texts of its resource page and its list row statuses on sign-out (a row received during the card
    * session may be the holder's own and must not show on the lock screen); whatever it should show there
    * afterwards is sent again.
    */
@@ -313,6 +313,8 @@ export class UiSlotService implements OnModuleInit {
     for (const record of socket.state?.uiSlots?.contributions.values() ?? []) {
       if (
         record.slot === READER_UI_SLOTS.RESOURCE_DETAILS_SESSION ||
+        record.slot === READER_UI_SLOTS.RESOURCE_DETAILS_STATUS ||
+        record.slot === READER_UI_SLOTS.RESOURCE_DETAILS_CARD ||
         record.slot === READER_UI_SLOTS.RESOURCE_LIST_ROW_STATUS
       )
         record.hash = FORGOTTEN;

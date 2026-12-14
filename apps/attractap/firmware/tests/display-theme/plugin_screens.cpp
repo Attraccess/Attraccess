@@ -118,33 +118,6 @@ namespace
         lv_screen_load(lv_obj_create(nullptr));
         screen.destroy();
     }
-
-    // The buttons on the resource page, without the page.
-    void renderActions(const JsonDocument &doc, const std::string &name, const fs::path &output)
-    {
-        static ui::SlotRecord record;
-        expect(ui::parseSlotUpdate(doc["payload"], measureJson(doc["payload"]), record) == ui::Verdict::Accept, name + ": parses");
-        lv_obj_t *page = lv_obj_create(nullptr);
-        DisplayTheme::applyScreen(page);
-        lv_obj_t *area = lv_obj_create(page);
-        lv_obj_remove_style_all(area);
-        lv_obj_set_pos(area, 20, 20);
-        lv_obj_set_size(area, 440, LV_SIZE_CONTENT);
-        lv_screen_load(page);
-        lv_obj_t *root = ui::buildActions(area, record, 0, false, [](lv_event_t *) {}, nullptr);
-        expect(root != nullptr, name + ": shows");
-        lv_obj_update_layout(page);
-        expectWholeText(page, name);
-        lv_obj_t *reserve = lv_obj_get_child(lv_obj_get_child(root, 0), 0);
-        const auto fill = [reserve] { return lv_obj_get_style_bg_color(reserve, LV_PART_MAIN); };
-        expect(!lv_color_eq(fill(), DisplayTheme::primary()), name + ": second to the host's own button");
-        ui::setAutoButtons(area, true);
-        expect(lv_color_eq(fill(), DisplayTheme::primary()), name + ": the main button of the page");
-        lv_refr_now(nullptr);
-        write(output, name);
-        lv_screen_load(lv_obj_create(nullptr));
-        lv_obj_delete(page);
-    }
 }
 
 int main(int argc, char **argv)
@@ -165,11 +138,12 @@ try
         expect(!deserializeJson(doc, in, DeserializationOption::NestingLimit(32)), entry.path().string() + " parses");
         if (doc["verdict"] != "accept") continue;
         const std::string name = doc["name"].as<std::string>();
-        if (doc["kind"] == "screen") renderScreen(doc, name, output);
-        else renderActions(doc, name, output);
+        // The buttons on the resource page belong to that page: tests/display/resource-details.test.cpp in the simulator.
+        if (doc["kind"] != "screen") continue;
+        renderScreen(doc, name, output);
         screens++;
     }
-    expect(screens >= 30, "screens rendered");
+    expect(screens >= 28, "screens rendered");
     std::cout << "PASS " << screens << " plugin screens, " << checks << " checks\n";
     return 0;
 }

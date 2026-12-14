@@ -59,7 +59,6 @@ inline constexpr Entry manageCatalog[] = {
     {Message::MaintenanceExpectedEnd, "Voraussichtlich bis", "Expected end"},
     {Message::MaintenanceEndOpen, "Noch offen", "Not known yet"},
     {Message::MaintenanceNoReason, "Kein Grund angegeben", "No reason given"},
-    {Message::ShowMore, "Mehr anzeigen", "Show more"},
     {Message::MaintenanceReasonHeading, "Grund der Wartung", "Reason for the maintenance"},
     {Message::MaintenanceTeam, "Wartungsteam: {0}", "Maintenance team: {0}"},
     {Message::InMaintenanceUntil, "In Wartung bis {0}", "Maintenance until {0}"},

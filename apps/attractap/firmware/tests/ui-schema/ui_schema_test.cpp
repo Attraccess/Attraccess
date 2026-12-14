@@ -6,6 +6,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <regex>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -27,8 +28,8 @@ static int failures = 0;
 static ui::SlotRecord record;
 
 // API::JSON_OUTBUF_AUTH (src/api/api.hpp): the buffer READER_FIRMWARE_INFO is serialized into.
-static constexpr size_t JSON_OUTBUF_AUTH = 1536;
-static constexpr size_t FIRMWARE_INFO_BUDGET = 1400;
+static constexpr size_t JSON_OUTBUF_AUTH = 2048;
+static constexpr size_t FIRMWARE_INFO_BUDGET = 1800;
 
 static void runFixtures()
 {
@@ -105,8 +106,7 @@ static JsonDocument loadFixture(const char *name)
     return doc;
 }
 
-// The event API::sendFirmwareInfo sends, built the same way (buildFirmwareInfo plus the cardRelay, formImages and ble
-// blocks auth.cpp adds), against the shared capability fixtures. Longest identity strings of the real
+// The event API::sendFirmwareInfo sends, built the same way (buildFirmwareInfo plus everything auth.cpp adds), against the shared capability fixtures. Longest identity strings of the real
 // variants, so the size check is the worst case.
 static void roundTrip(const char *name, const ui::VariantTraits &traits, const char *fixture)
 {
@@ -119,6 +119,17 @@ static void roundTrip(const char *name, const ui::VariantTraits &traits, const c
     event["data"]["payload"]["capabilities"]["cardRelay"] = true;
     // auth.cpp adds it in display (HAS_LVGL_DISPLAY) builds only: readers without a display never get image fields.
     if (traits.hasDisplay) event["data"]["payload"]["capabilities"]["formImages"] = true;
+    // The plain flags of auth.cpp, read from its source so that a new one counts here too.
+    std::ifstream authSource(AUTH_SOURCE);
+    std::stringstream auth;
+    auth << authSource.rdbuf();
+    const std::string source = auth.str();
+    const std::regex flag("\\[\"capabilities\"\\]\\[\"([A-Za-z]+)\"\\] = true;");
+    int flags = 0;
+    if (traits.hasDisplay)
+        for (std::sregex_iterator it(source.begin(), source.end(), flag), end; it != end; ++it, ++flags)
+            event["data"]["payload"]["capabilities"][(*it)[1].str()] = true;
+    CHECK(!traits.hasDisplay || flags >= 12, name << ": flags found in auth.cpp (" << flags << ")");
     char bleCaps[ble::CAPABILITY_SCRATCH];
     ble::fillCapability(event["data"]["payload"]["capabilities"], bleCaps, sizeof bleCaps);
     CHECK(std::strlen(bleCaps) + 1 < sizeof bleCaps, name << ": ble capability fits its scratch");
