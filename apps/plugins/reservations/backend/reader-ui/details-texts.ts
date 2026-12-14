@@ -1,4 +1,4 @@
-import type { ReaderUiCapabilities } from '@attraccess/plugins-backend-sdk';
+import type { ReaderUiCapabilities, ReaderUiNode } from '@attraccess/plugins-backend-sdk';
 import { pick } from '../notifications/format';
 import type { ReservationRow } from '../storage/reservation-table';
 import { fit, readerTime, type ReaderClock } from './texts';
@@ -28,6 +28,10 @@ export interface DetailsTexts {
   isTaken?: boolean;
   card: string;
 }
+
+/** The status line as a node: a running booking of someone else is a warning, everything else plain text. */
+export const statusNode = (text: string, isTaken = false): ReaderUiNode =>
+  isTaken ? { t: 'badge', text, tone: 'warning' } : { t: 'text', text };
 
 interface Facts {
   /** The booking the page is about; none on a shared machine with enough free slots. */

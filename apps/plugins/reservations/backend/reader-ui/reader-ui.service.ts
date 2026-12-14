@@ -17,7 +17,7 @@ import { checkInDeadline } from '../reservations/running';
 import { GlobalSettingsService } from '../settings/global-settings.service';
 import { ResourceSettingsService } from '../settings/resource-settings.service';
 import type { ResourceSettings } from '../settings/settings.model';
-import { detailsTexts, takesDetailsTexts } from './details-texts';
+import { detailsTexts, statusNode, takesDetailsTexts } from './details-texts';
 import { nextLocalMidnight, readerName, readerTexts, type ReaderClock } from './texts';
 
 const MINUTE_MS = 60_000;
@@ -150,10 +150,7 @@ export class ReaderUiService {
       });
       const card = texts?.card ?? state.body.join(' ');
       if (texts?.status) {
-        const status: ReaderUiNode = texts.isTaken
-          ? { t: 'badge', text: texts.status, tone: 'warning' }
-          : { t: 'text', text: texts.status };
-        add(SLOT.RESOURCE_DETAILS_STATUS, 'status', status, texts.status);
+        add(SLOT.RESOURCE_DETAILS_STATUS, 'status', statusNode(texts.status, texts.isTaken), texts.status);
       }
       add(SLOT.RESOURCE_DETAILS_CARD, 'card', { t: 'text', text: card }, card);
     }
