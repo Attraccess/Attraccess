@@ -96,6 +96,11 @@ Startet einen Flow, wenn ein Gerät erreichbar wird oder nicht mehr erreichbar i
 
 Der Flow startet nur bei einem Wechsel zwischen zwei bekannten Zuständen. „Unbekannt“, etwa nach einem Start von Attraccess, startet nichts und wird übersprungen.
 
+| Einstellung                                           | Bedeutung                                                                                                                                                                                                                              |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Auch den Zustand beim Start von Attraccess prüfen** | Nur bei **Wechselt zu einem von**. Startet den Flow einmal, wenn der erste bekannte Zustand nach einem Start von Attraccess einer der gewählten ist. `previousHealth` ist dann `null`. Normalerweise aus                               |
+| **Verbindungsverlust zum MQTT-Server ignorieren**     | Nur bei eigenen Geräten. Ein Gerät gilt als nicht erreichbar, solange Attraccess keine Verbindung zu seinem MQTT-Server hat. Schalten Sie dies ein, wenn nur das den Flow starten soll, was das Gerät selbst meldet. Normalerweise aus |
+
 ## Gerätezustand lesen
 
 Liest einen Wert und gibt ihn weiter.

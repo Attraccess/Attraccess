@@ -273,6 +273,46 @@ describe('device trigger nodes', () => {
       expect(rig.startsOf(back)).toHaveLength(1);
     });
 
+    it('checks the health found at a start with the opt-in, also of a device that cannot be reached', async () => {
+      fake.health('unreachable', 'device_offline');
+      const wanted = { ...device, startWhen: 'becomes', states: ['unreachable'] };
+      const [plain, optedIn, other, any] = [
+        rig.addNode(HEALTH, wanted),
+        rig.addNode(HEALTH, { ...wanted, checkCurrent: true }),
+        rig.addNode(HEALTH, { ...wanted, states: ['reachable'], checkCurrent: true }),
+        rig.addNode(HEALTH, { ...device, checkCurrent: true }),
+      ];
+      await rig.start();
+      const late = rig.addNode(HEALTH, { ...wanted, checkCurrent: true });
+      await rig.save();
+      await quiet();
+      expect(rig.startsOf(optedIn)).toEqual([
+        expect.objectContaining({ health: 'unreachable', previousHealth: null, reason: 'device_offline' }),
+      ]);
+      for (const id of [plain, other, any, late]) expect(rig.startsOf(id)).toEqual([]);
+    });
+
+    it('takes a lost connection to the MQTT server for no change with the opt-in', async () => {
+      const [plain, optedIn] = [
+        rig.addNode(HEALTH, device),
+        rig.addNode(HEALTH, { ...device, ignoreConnectionLoss: true }),
+      ];
+      await rig.start();
+      fake.health('unreachable', 'broker_disconnected');
+      fake.health('unknown');
+      fake.health('reachable');
+      await quiet();
+      expect(rig.startsOf(plain)).toHaveLength(2);
+      expect(rig.startsOf(optedIn)).toEqual([]);
+      fake.health('unreachable', 'broker_disconnected');
+      fake.health('unknown');
+      fake.health('unreachable', 'device_offline');
+      await quiet();
+      expect(rig.startsOf(optedIn)).toEqual([
+        expect.objectContaining({ health: 'unreachable', previousHealth: 'reachable' }),
+      ]);
+    });
+
     it('lets the provider know that somebody looks at the health, and only then', async () => {
       rig.addNode(ResourceFlowNodeType.PROCESSING_DEVICE_READ_STATE, power);
       rig.addNode(ResourceFlowNodeType.PROCESSING_DEVICE_WAIT, power);

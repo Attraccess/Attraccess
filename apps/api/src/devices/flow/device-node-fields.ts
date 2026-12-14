@@ -349,6 +349,21 @@ export const includeMissedProperty = (): Property => ({
   ),
 });
 
+const ignoreConnectionLossProperty = (): Property => ({
+  type: 'boolean',
+  default: false,
+  ...described(
+    {
+      en: 'Ignore a lost connection to the MQTT server',
+      de: 'Verbindungsverlust zum MQTT-Server ignorieren',
+    },
+    {
+      en: 'On: only what the device says about itself counts. Off: without the MQTT server the device counts as not reachable.',
+      de: 'Ein: Es zählt nur, was das Gerät selbst meldet. Aus: Ohne den MQTT-Server gilt das Gerät als nicht erreichbar.',
+    },
+  ),
+});
+
 export function healthFields(config: Config): Fields {
   const properties: Record<string, Property> = {
     startWhen: {
@@ -362,7 +377,9 @@ export function healthFields(config: Config): Fields {
       refreshesSchema: true,
     },
   };
-  if (config.startWhen !== 'becomes') return { properties, required: ['startWhen'] };
+  // Only these devices are heard through a server that can be away while the device is fine.
+  const connection = config.provider === 'custom' ? { ignoreConnectionLoss: ignoreConnectionLossProperty() } : {};
+  if (config.startWhen !== 'becomes') return { properties: { ...properties, ...connection }, required: ['startWhen'] };
   properties.states = {
     type: 'array',
     ...titled({ en: 'States', de: 'Zustände' }),
@@ -374,7 +391,21 @@ export function healthFields(config: Config): Fields {
       oneOf: HEALTH_CHOICES.map((state) => ({ const: state, ...titled(HEALTH_TEXTS[state]) })),
     },
   };
-  return { properties, required: ['startWhen', 'states'] };
+  properties.checkCurrent = {
+    type: 'boolean',
+    default: false,
+    ...described(
+      {
+        en: 'Also check the health found at a start of Attraccess',
+        de: 'Auch den Zustand beim Start von Attraccess prüfen',
+      },
+      {
+        en: 'Starts the flow once when the first health known after a start of Attraccess is one of these states. Off: only a change starts the flow.',
+        de: 'Startet den Flow einmal, wenn das Gerät nach einem Start von Attraccess zuerst einen dieser Zustände hat. Aus: Nur ein Wechsel startet den Flow.',
+      },
+    ),
+  };
+  return { properties: { ...properties, ...connection }, required: ['startWhen', 'states'] };
 }
 
 // --- arguments -------------------------------------------------------------------------------------

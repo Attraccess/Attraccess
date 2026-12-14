@@ -44,6 +44,9 @@ export const MAX_UNFINISHED_RUNS = 1_000;
 /** How many IDs of started events a node remembers. */
 const REMEMBERED_EVENTS = 500;
 
+/** Attraccess lost the MQTT server of the device, which says nothing about the device itself. */
+const CONNECTION_LOST = 'broker_disconnected';
+
 /** Timers cannot run longer; one that ends too early starts the next. */
 const LONGEST_TIMER_MS = 2 ** 31 - 1;
 
@@ -91,7 +94,13 @@ type EventTrigger = Common & {
   includeMissed: boolean;
   seen: Set<string>;
 };
-type HealthTrigger = Common & { kind: 'health'; rule: HealthRule; known: DeviceHealthState | null };
+type HealthTrigger = Common & {
+  kind: 'health';
+  rule: HealthRule;
+  checkCurrent: boolean;
+  ignoreConnectionLoss: boolean;
+  known: DeviceHealthState | null;
+};
 type Trigger = StateTrigger | EventTrigger | HealthTrigger;
 
 /** A saved trigger node as it is judged; null when it is not completely configured. */
@@ -121,7 +130,16 @@ function triggerOf({ id, type, data }: FlowNodeRecord, signature: string, startu
     return { ...common, kind: 'event', part, event, includeMissed: config.includeMissed === true, seen: new Set() };
   }
   const rule = healthRuleOf(config);
-  return rule && { ...common, kind: 'health', rule, known: null };
+  return (
+    rule && {
+      ...common,
+      kind: 'health',
+      rule,
+      checkCurrent: config.checkCurrent === true,
+      ignoreConnectionLoss: config.ignoreConnectionLoss === true,
+      known: null,
+    }
+  );
 }
 
 function forgetLater(trigger: Trigger): void {
@@ -344,9 +362,10 @@ export class DeviceTriggerService implements OnApplicationBootstrap, OnModuleDes
 
   /** The device was read as a whole: its values were not seen changing. A health that differs did change. */
   private baseline(trigger: Trigger, model: DeviceModel): void {
-    if (model.gone || !model.known || model.interruption !== null) return;
+    if (model.gone) return;
+    // A device that cannot be reached has no values now, but its health is known.
     if (trigger.kind === 'health') this.judgeHealth(trigger, model);
-    if (trigger.kind === 'state') {
+    if (trigger.kind === 'state' && model.known && model.interruption === null) {
       this.judgeReading(trigger, model, model.reading(trigger.ref.part, trigger.ref.state), false);
     }
   }
@@ -399,9 +418,13 @@ export class DeviceTriggerService implements OnApplicationBootstrap, OnModuleDes
     const { state, reason, since } = model.health;
     // `unknown` is nobody knowing, not a state of the device.
     if (state === 'unknown' || state === trigger.known) return;
+    if (trigger.ignoreConnectionLoss && reason === CONNECTION_LOST) return;
     const previousHealth = trigger.known;
     trigger.known = state;
-    if (previousHealth === null || (trigger.rule.states && !trigger.rule.states.has(state))) return;
+    const { states } = trigger.rule;
+    // As for states: what is found at a start can meet a condition, but is no change.
+    if (previousHealth === null && !(trigger.checkCurrent && trigger.startup && states)) return;
+    if (states && !states.has(state)) return;
     const result: HealthResult = {
       ...deviceResult(trigger, model.name, null),
       health: state,

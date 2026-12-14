@@ -96,6 +96,11 @@ Starts a flow when a device becomes reachable or not.
 
 The flow starts only on a change between two known states. "Unknown", as after a start of Attraccess, starts nothing and is skipped.
 
+| Setting                                                  | Meaning                                                                                                                                                                                                               |
+| -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Also check the health found at a start of Attraccess** | Only with **Becomes one of**. Starts the flow once when the first known state after a start of Attraccess is one of the chosen ones. `previousHealth` is then `null`. Off by default                                  |
+| **Ignore a lost connection to the MQTT server**          | Only for self-defined devices. A device counts as not reachable while Attraccess has no connection to its MQTT server. Turn this on when only what the device says about itself should start the flow. Off by default |
+
 ## Read device state
 
 Reads one value and passes it on.
