@@ -52,7 +52,8 @@ function compared(source: string, name: string): string[] {
 function cStringArray(source: string, name: string): string[] {
   const body = new RegExp(`${name}\\[\\]\\s*=\\s*\\{([\\s\\S]*?)\\};`).exec(source)?.[1];
   if (!body) throw new Error(`firmware source is missing ${name}[]`);
-  return [...body.matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((m) => {
+  // Two literals without a comma are one string: an escape must not swallow the hex-like letter after it.
+  return [...body.replace(/"\s+"/g, '').matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((m) => {
     const bytes = m[1].replace(/\\x([0-9a-fA-F]{2})/g, (_, hex) => String.fromCharCode(parseInt(hex, 16)));
     return Buffer.from(bytes, 'latin1').toString('utf8');
   });

@@ -34,7 +34,7 @@ export interface ReaderUiButtonNode {
   /** Default `primary`. */
   variant?: ReaderUiButtonVariant;
   value?: number;
-  /** Small line above the text. */
+  /** Small line above the text; on a tile of the resource page the short second line below it. */
   caption?: string;
   icon?: ReaderUiButtonIcon;
   /** Arrow at the right end: the button opens something. The text is left-aligned. */
@@ -189,6 +189,13 @@ export const READER_UI_RESERVED_STATUS_STRINGS: readonly string[] = [
   'zugriff verweigert',
   'einweisung erforderlich',
   'notaus',
+  'in maintenance',
+  'out of order',
+  'in use by you',
+  'introduction needed',
+  'außer betrieb',
+  'von dir belegt',
+  'einweisung nötig',
 ];
 
 export type NoScreenPolicy = 'block' | 'card-confirm' | 'allow-with-warning';

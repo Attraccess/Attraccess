@@ -715,6 +715,23 @@ describe('UiSlotService', () => {
     expect(socket.state.cardSession).toBeNull();
   });
 
+  it('sends the texts of the resource page again after a sign-out, because the reader clears them', async () => {
+    const { service, socket, cardSessions } = setup(() => [
+      { slotId: READER_UI_SLOTS.RESOURCE_DETAILS_STATUS, key: 'status', tree: { t: 'text', text: 'free until 14:00' } },
+      { slotId: READER_UI_SLOTS.RESOURCE_DETAILS_CARD, key: 'card', tree: { t: 'text', text: 'Then reserved' } },
+    ]);
+    await service.onFirmwareInfo(socket, TOUCH_UI);
+    const sent = () => shapes(socket).filter((shape) => !shape.endsWith(':null')).length;
+    expect(sent()).toBe(2);
+    jest.advanceTimersByTime(2100);
+    cardSessions.issue(socket, 7, 'en');
+    await jest.advanceTimersByTimeAsync(0);
+    const signedIn = sent();
+    Object.assign(new AttractapUiHandler(), { slots: service, cardSessions }).endCardSession(socket);
+    await jest.advanceTimersByTimeAsync(2100);
+    expect(sent()).toBe(signedIn + 2);
+  });
+
   describe('UI_RENDER_REPORT', () => {
     const report = (extra: Record<string, unknown> = {}) => ({
       resourceId: 12,

@@ -281,6 +281,8 @@ void Application::logoutReader() {
   // Only the signed-in user may see these.
   ui::slotCache().clearSlot(ui::SlotId::DetailsSession);
   ui::slotCache().clearSlot(ui::SlotId::DetailsActions);
+  ui::slotCache().clearSlot(ui::SlotId::DetailsStatus);
+  ui::slotCache().clearSlot(ui::SlotId::DetailsCard);
   State::setUserLanguage(false);
   this->forgetManage();
   this->sessionSummaryActive = false;
