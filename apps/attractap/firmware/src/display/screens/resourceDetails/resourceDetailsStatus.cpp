@@ -5,7 +5,10 @@
 #include "../../shared/maintenanceText.hpp"
 #include "../../shared/personName.hpp"
 #include "../../shared/sessionOccupancy.hpp"
+#include "../../ui/ui_builder.hpp"
 #include "../../ui/ui_slots.hpp"
+
+#include <cctype>
 
 using FirmwareI18n::Message;
 using FirmwareI18n::Text;
@@ -42,15 +45,21 @@ namespace
    }
 }
 
-std::string ResourceDetailsScreen::pluginText(ui::SlotId slot, std::string *owner) const
+std::string ResourceDetailsScreen::PluginText::capitalized() const
 {
-   std::string text;
+   std::string line = text;
+   if (!line.empty()) line[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(line[0])));
+   return line;
+}
+
+ResourceDetailsScreen::PluginText ResourceDetailsScreen::pluginText(ui::SlotId slot) const
+{
+   PluginText found;
    ui::slotCache().forEach(this->resourceCache.id, slot, [&](const ui::SlotRecord &rec) {
-      if (!text.empty() || rec.removal || rec.nodeCount == 0) return;
-      text = rec.text(rec.nodes[0]);
-      if (owner) *owner = rec.owner;
+      if (!found.text.empty() || rec.removal || rec.nodeCount == 0) return;
+      found = {.text = rec.text(rec.nodes[0]), .owner = rec.owner, .tone = rec.nodes[0].tone};
    });
-   return text;
+   return found;
 }
 
 ResourceDetailsScreen::Status ResourceDetailsScreen::maintenanceStatus() const
@@ -102,12 +111,16 @@ ResourceDetailsScreen::Status ResourceDetailsScreen::currentStatus() const
    if (may.multi && this->resourceCache.isFull()) return {pair(Message::ResourceFull, taken(this->resourceCache, false)), DisplayTheme::danger()};
    if (may.needsIntroduction && this->userDetailsInitialized) return {Message::IntroductionIsNeeded, DisplayTheme::warning()};
    if (may.door) return {Message::DoorCaption, DisplayTheme::primary()};
-   if (may.multi) return {pair(Message::Available, taken(this->resourceCache, true)), DisplayTheme::success()};
+   if (may.multi && this->resourceCache.activeSessionCount) return {pair(Message::Available, taken(this->resourceCache, true)), DisplayTheme::success()};
 
    Status status{Message::Available, DisplayTheme::success()};
-   const std::string more = this->pluginText(ui::SlotId::DetailsStatus);
-   if (more.empty()) return status;
-   const Text both = pair(status.text, Text::literal(more) /* i18n-data: Plugin text, localized by the plugin and sanitized to Latin-1 by the host. */);
+   const PluginText more = this->pluginText(ui::SlotId::DetailsStatus);
+   if (more.text.empty()) return status;
+   // A warning, such as the running booking of somebody else, does not go with "available".
+   if (more.tone == ui::Tone::Warning || more.tone == ui::Tone::Danger)
+      return {Text::literal(more.capitalized()) /* i18n-data: Plugin text, localized by the plugin and sanitized to Latin-1 by the host. */,
+              ui::toneColor(more.tone), true};
+   const Text both = pair(status.text, Text::literal(more.text) /* i18n-data: Plugin text, localized by the plugin and sanitized to Latin-1 by the host. */);
    if (!this->statusFits(both)) return status;
    return {both, status.color, true};
 }

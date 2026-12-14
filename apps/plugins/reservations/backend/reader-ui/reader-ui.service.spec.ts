@@ -527,6 +527,17 @@ describe('ReaderUiService', () => {
       expect(await pageOf({ userId: HOLDER })).toEqual(['yours until 16:00', 'Your booking 10:00-16:00']);
     });
 
+    it('warns only about the running booking of someone else', async () => {
+      const line = async (userId: number) =>
+        get(await slots({ capabilities: TILE_READER, userId }), 'resource.details.status')?.tree;
+      await book(HOLDER, '2026-06-01T08:00:00', '2026-06-01T14:00:00');
+      h.setNow('2026-06-01T07:50:00Z');
+      expect(await line(OTHER)).toEqual({ t: 'text', text: 'free until 10:00' });
+      h.setNow('2026-06-01T08:05:00Z');
+      expect(await line(OTHER)).toEqual({ t: 'badge', text: 'reserved until 16:00', tone: 'warning' });
+      expect(await line(HOLDER)).toEqual({ t: 'text', text: 'yours until 16:00' });
+    });
+
     it('fits the line with a long name and weekdays', async () => {
       named('Wolfgangmaximilian Mohrmann');
       await book(HOLDER, '2026-06-01T22:05:00', '2026-06-01T23:00:00');

@@ -6,6 +6,7 @@
 #include "../platform.hpp"
 #include "../utils.hpp"
 #include "../display/shared/maintenanceText.hpp"
+#include "../display/shared/meterText.hpp"
 #include "../display/shared/sessionOccupancy.hpp"
 
 #ifdef HAS_LVGL_DISPLAY
@@ -158,7 +159,7 @@ bool Application::consumptionFacts(FactsScreen::Config &config) {
   config.title = Message::Consumption;
   for (const auto &meter : stats->meters) {
     FactsScreen::Section section;
-    section.facts.push_back({supplied(meter.name), !fresh || meter.value.empty() ? Text(Message::WaitForReading) : supplied(meter.value)});
+    section.facts.push_back({supplied(meter.name), !fresh || meter.value.empty() ? Text(Message::WaitForReading) : supplied(MeterText::decimal(meter.value))});
     if (meter.creditsPerUnit >= 0 && !meter.formattedRate.empty())
       section.note = Text::format(Message::RatePerUnit, {supplied(meter.formattedRate)});
     config.sections.push_back(std::move(section));

@@ -152,7 +152,14 @@ private:
     bool statusFits(const Text &text) const;
     int32_t statusWidth() const;
     // Text of the first plugin that has something for this place; empty without one.
-    std::string pluginText(ui::SlotId slot, std::string *owner = nullptr) const;
+    struct PluginText
+    {
+        std::string text{}, owner{};
+        ui::Tone tone = ui::Tone::None;
+        // "frei bis 14:00" as a line of its own.
+        std::string capitalized() const;
+    };
+    PluginText pluginText(ui::SlotId slot) const;
 
     // The card (resourceDetailsCard.cpp).
     PageCard card;

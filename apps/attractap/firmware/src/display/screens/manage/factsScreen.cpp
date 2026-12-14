@@ -90,6 +90,11 @@ void FactsScreen::build()
     for (const Section &section : config.sections) buildSection(section);
     if (!config.footer.empty()) createLabel(scroller, config.footer, &attractap_font_montserrat_latin1_16, DisplayTheme::muted());
     lv_obj_update_layout(scroller);
+    if (lv_obj_get_scroll_bottom(scroller) > 0)
+    {
+        lv_obj_set_style_pad_right(scroller, 10, LV_PART_MAIN); // the scrollbar stands beside the cards
+        lv_obj_update_layout(scroller);
+    }
     lv_obj_scroll_to_y(scroller, scrolledTo, LV_ANIM_OFF);
 }
 

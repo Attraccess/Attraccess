@@ -109,7 +109,8 @@ export const READER_UI_SLOTS = {
   RESOURCE_DETAILS_ACTIONS: 'resource.details.actions',
   /**
    * A short text or badge the reader adds to its own status line while the resource is free ("Available, free until
-   * 14:00"). Only on readers with `supportsReaderDetailsTexts`.
+   * 14:00"). A badge with the tone `warning` or `danger` takes the place of "Available" and is written in its colour: the
+   * resource is not in use, but not free either. Only on readers with `supportsReaderDetailsTexts`.
    */
   RESOURCE_DETAILS_STATUS: 'resource.details.status',
   /** One text on the card of the resource page, for what comes next. Like `RESOURCE_DETAILS_STATUS`. */

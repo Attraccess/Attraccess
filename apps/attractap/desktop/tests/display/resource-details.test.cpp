@@ -74,6 +74,7 @@ namespace
         std::array<const char *, 2> card{};
         bool olderPlugin = false; // buttons and rows in place of the status line and the card
         bool otherPlugin = false; // another plugin fills every slot
+        bool taken = false; // the booking of somebody else is running
     };
 
     struct Case
@@ -88,6 +89,7 @@ namespace
         // The main action, from left to right, and what a German page says besides.
         std::vector<Message> main{};
         std::vector<const char *> says{};
+        std::vector<const char *> saysNot{};
     };
 
     void price(Brief &b)
@@ -228,6 +230,10 @@ namespace
             {"66-older-plugin", [](Brief &b, User &) { price(b); }, {3, true, {}, {}, true}, false, NoManage, false, {}, {Message::UseResource}, {"Reservieren", "Do 17. Dez., 14:00-15:00", "Fr 18. Dez., 15:00-17:00", "Alle 3 Buchungen", "Frei bis 14:00,"}},
             {"67-own-session-in-maintenance", [](Brief &b, User &u) { withOwnSession(b, u); maintenance(b, u, false); }, none, false, NoManage, false, {}, {Message::EndSession}, {"Kosten bisher", "Sitzung 23:4"}},
             {"68-hidden-name", [](Brief &b, User &u) { runBy(b, "", false); b.activeUser[0] = '\0'; b.allowTakeOver = true; canExtendOthers(b, u); b.activeSessions.front().displayName[0] = '\0'; }, none, false, 0, false, {}, {Message::TakeOver, Message::EndOtherUserSSession}, {"Belegt"}},
+            {"70-free-during-a-booking", [](Brief &b, User &) { price(b); }, {1, true, {"reserviert bis 16:00", "reserved until 16:00"}, {"Reserviert von Kim 14:00-16:00", "Reserved by Kim 14:00-16:00"}, false, false, true}, false, NoManage, false, {}, {Message::UseResource}, {"Reserviert bis 16:00"}, {"Verfügbar"}},
+            {"71-shared-nobody", [](Brief &b, User &) { price(b); b.maxParallelSessions = 3; }, nextBooking, false, NoManage, false, {}, {Message::UseResource}, {"Verfügbar · frei bis 14:00"}, {"In Verwendung"}},
+            {"72-waiting-for-the-first-reading", [](Brief &b, User &u) { withOwnSession(b, u); }, none, false, NoManage, false, {}, {Message::EndSession}, {"Warte auf Messwert", "| läuft |"}, {"Warte auf Messwert · "}},
+            {"73-short-reading", [](Brief &b, User &u) { withOwnSession(b, u); }, none, false, NoManage, false, {}, {Message::EndSession}, {"| 2 |"}},
             {"69-door-in-maintenance", [](Brief &b, User &u) { b.type = 1; maintenance(b, u, true); canExtendOthers(b, u); b.activeSessions.clear(); }, none, false, 1, false, {}, {Message::Lock, Message::Unlock}, {"Laserröhre wird getauscht."}},
         };
     }
@@ -266,10 +272,11 @@ namespace
         return node;
     }
 
-    void applyText(const char *owner, const char *slot, const char *text)
+    void applyText(const char *owner, const char *slot, const char *text, const char *tone = nullptr)
     {
         JsonDocument tree;
-        tree["t"] = "text";
+        tree["t"] = tone ? "badge" : "text";
+        if (tone) tree["tone"] = tone;
         tree["text"] = text;
         applySlot(owner, slot, "text", tree);
     }
@@ -324,7 +331,7 @@ namespace
         if (slots.otherPlugin) applyOtherPlugin();
         if (slots.olderPlugin) return applyOlderReservations(german);
         const size_t language = german ? 0 : 1;
-        if (slots.status[language]) applyText("reservations", "resource.details.status", slots.status[language]);
+        if (slots.status[language]) applyText("reservations", "resource.details.status", slots.status[language], slots.taken ? "warning" : nullptr);
         if (slots.card[language]) applyText("reservations", "resource.details.card", slots.card[language]);
         if (slots.bookings < 0 || (!slots.mayReserve && slots.bookings == 0)) return;
         JsonDocument tree;
@@ -472,11 +479,64 @@ namespace
         if (german)
             for (const char *text : entry.says)
                 check(page.find(text) != std::string::npos, text);
+        if (german)
+            for (const char *text : entry.saysNot)
+                check(page.find(text) == std::string::npos, text);
     }
+}
+
+// A thumb that scrolls the page often starts on the main action. Only a finger that also lifts there has pressed it.
+void testSwipeFromMainAction(SdlDisplay &display)
+{
+    static lv_indev_data_t finger{};
+    static int clicks;
+    auto &screen = Display::resourceDetailsScreen;
+    Brief brief{};
+    User user{};
+    brief.id = 1;
+    brief.isHealthy = brief.accessKnown = brief.hasIntroduction = true;
+    brief.canRequestMaintenance = brief.hasDocumentation = true;
+    flowButtons(brief, {"Absaugung an", "Absaugung aus"});
+    withOwnSession(brief, user);
+    screen.setResourceAndUsageDetails(brief);
+    Display::transitionToScreen(&screen);
+    lv_indev_t *touch = lv_indev_create();
+    lv_indev_set_type(touch, LV_INDEV_TYPE_POINTER);
+    lv_indev_set_read_cb(touch, [](lv_indev_t *, lv_indev_data_t *data) { *data = finger; });
+    const auto settle = [&] {
+        Display::loop();
+        for (int i = 0; i < 12; ++i) { lv_timer_handler(); SDL_Delay(5); }
+        assert(display.pollEvents());
+    };
+    settle();
+    lv_obj_update_layout(screen.getScreen());
+    const auto count = [](lv_event_t *) { ++clicks; };
+    std::vector<lv_obj_t *> buttons = buttonsIn(screen.getScreen());
+    for (lv_obj_t *button : buttons) lv_obj_add_event_cb(button, count, LV_EVENT_CLICKED, nullptr);
+    lv_obj_t *mainButton = buttonsIn(mainActionOf(screen.getScreen())).front();
+    const lv_area_t area = coordsOf(mainButton);
+    const auto move = [&](int32_t y, lv_indev_state_t state) { finger.point = {120, y}; finger.state = state; settle(); };
+    clicks = 0;
+    for (const int32_t end : {area.y1 - 30, area.y1 - 200})
+    {
+        for (int32_t y = area.y1 + 30; y > end; y -= 15) move(y, LV_INDEV_STATE_PRESSED);
+        move(end, LV_INDEV_STATE_PRESSED);
+        move(end, LV_INDEV_STATE_RELEASED);
+        assert(clicks == 0); // neither the main action nor the tile where the finger lifts
+    }
+    // Without the way the button works, also with a finger that trembles.
+    move(area.y1 + 30, LV_INDEV_STATE_PRESSED);
+    move(area.y1 + 38, LV_INDEV_STATE_PRESSED);
+    move(area.y1 + 38, LV_INDEV_STATE_RELEASED);
+    assert(clicks == 1);
+    for (lv_obj_t *button : buttons) lv_obj_remove_event_cb(button, count);
+    lv_indev_delete(touch);
+    std::cout << "PASS a swipe from the main action presses nothing" << std::endl;
 }
 
 void testResourceDetails(SdlDisplay &display, const std::filesystem::path &screenshots)
 {
+    testSwipeFromMainAction(display);
     static TestPicture picture;
     ResourcePicture::Source *previous = ResourcePicture::source();
     ResourcePicture::setSource(&picture);
@@ -528,20 +588,24 @@ void testResourceDetails(SdlDisplay &display, const std::filesystem::path &scree
                 stats.resourceId = 1;
                 stats.usageId = 7;
                 stats.meters.push_back({});
-                stats.meters.back().name = german ? "Strom" : "Power";
-                stats.meters.back().value = "2,4 kWh";
-                if (std::string(entry.name) == "63-several-meters")
+                // What the server sends: a number, and the unit in the name of the meter.
+                stats.meters.back().name = german ? "Strom (kWh)" : "Power (kWh)";
+                stats.meters.back().value = "2.4";
+                const std::string name = entry.name;
+                if (name == "63-several-meters")
                 {
                     stats.meters.back().formattedRate = "0,35 EUR";
                     stats.meters.back().creditsPerUnit = 350000;
                     stats.meters.push_back({"Druckluft", "", -1, ""});
-                    stats.meters.push_back({"Kühlwasser", "12,5 l", -1, ""});
+                    stats.meters.push_back({"Kühlwasser (l)", "12.5", -1, ""});
                 }
-                stats.operatingDurationMs = 754000;
-                stats.isOperating = 1;
+                if (name == "73-short-reading") stats.meters.back() = {"Gefertigte Teile", "2", -1, ""};
+                else stats.operatingDurationMs = 754000, stats.isOperating = 1;
                 stats.cost.known = brief.price.known;
                 stats.cost.state = API::SessionCost::State::Amount;
                 stats.cost.total = "7,09 EUR";
+                if (name == "72-waiting-for-the-first-reading")
+                    stats.meters.back().value = "", stats.cost.total = "", stats.cost.state = API::SessionCost::State::Waiting;
                 screen.setUsageStats(stats);
             }
             Display::transitionToScreen(&screen);

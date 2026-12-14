@@ -8,6 +8,7 @@
 #include "../../fonts/attractap_fonts.hpp"
 #include "../../shared/labelFit.hpp"
 #include "../../shared/maintenanceText.hpp"
+#include "../../shared/meterText.hpp"
 #include "../../shared/receiverNames.hpp"
 #include "../../shared/sessionText.hpp"
 #include "../../shared/wallClockText.hpp"
@@ -153,8 +154,9 @@ ResourceDetailsScreen::Text ResourceDetailsScreen::consumptionSummary() const
    const API::UsageStats *stats = this->sessionConsumption(fresh);
    if (!stats || !fresh) return {};
    Text reading;
-   if (!stats->meters.empty())
-      reading = stats->meters.front().value.empty() ? Text(Message::WaitForReading) : supplied(stats->meters.front().value);
+   if (!stats->meters.empty() && !stats->meters.front().value.empty()) reading = supplied(MeterText::withUnit(stats->meters.front()));
+   // Beside the cost, which waits for the same reading, once is enough.
+   else if (!stats->meters.empty() && !this->cardShowsCost) reading = Message::WaitForReading;
    if (stats->operatingDurationMs < 0 || stats->isOperating < 0) return reading;
    const Text state = stats->isOperating ? Message::RunningInText : Message::IdleInText;
    return reading.empty() ? state : Text::format(Message::StatusPair, {reading, state});
@@ -185,7 +187,7 @@ PageCard::Face ResourceDetailsScreen::sessionCard()
       this->cardShowsPrice = !face.firstRight.empty();
       if (this->cardShowsPrice) this->cardOpens = BUTTON_CLICK_TYPE_PRICE;
    }
-   const std::string next = this->pluginText(ui::SlotId::DetailsCard);
+   const std::string next = this->pluginText(ui::SlotId::DetailsCard).text;
    if (!next.empty()) face.secondRight = supplied(next);
 
    const SessionDeadline deadline = this->resourceCache.deadline();
@@ -230,7 +232,7 @@ PageCard::Face ResourceDetailsScreen::priceCard()
    face.first = this->priceText(PageCard::firstFont(), PageCard::TextWidth - PageCard::ArrowWidth);
    this->cardShowsPrice = !face.first.empty();
    if (this->cardShowsPrice) this->cardOpens = BUTTON_CLICK_TYPE_PRICE;
-   const std::string next = this->pluginText(ui::SlotId::DetailsCard);
+   const std::string next = this->pluginText(ui::SlotId::DetailsCard).text;
    if (next.empty()) return face;
    (this->cardShowsPrice ? face.second : face.first) = supplied(next);
    return face;

@@ -2,7 +2,6 @@
 #include "resourceDetailsScreen.hpp"
 
 #include <algorithm>
-#include <cctype>
 
 #include "../../../platform.hpp"
 #include "../../fonts/attractap_fonts.hpp"
@@ -42,13 +41,6 @@ namespace
       default: face.glyph = LV_SYMBOL_LIST; break; // LVGL has no calendar glyph
       }
       return face;
-   }
-
-   // "frei bis 14:00" as a line of its own.
-   std::string capitalized(std::string text)
-   {
-      if (!text.empty()) text[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(text[0])));
-      return text;
    }
 }
 
@@ -136,11 +128,10 @@ void ResourceDetailsScreen::addSessionTiles(std::vector<Item> &items) const
 void ResourceDetailsScreen::addPluginTiles(std::vector<Item> &items) const
 {
    std::vector<std::pair<bool, std::vector<Item>>> contributions;
-   std::string statusOwner;
-   const std::string status = this->pluginText(ui::SlotId::DetailsStatus, &statusOwner);
+   const PluginText status = this->pluginText(ui::SlotId::DetailsStatus);
    const Access &may = this->access;
    // A free window that has no place in the status line belongs on the button for booking.
-   bool statusIsMissing = !status.empty() && !this->currentStatus().showsPluginText && !may.blocked() && !may.owns && !may.usedByOther;
+   bool statusIsMissing = !status.text.empty() && !this->currentStatus().showsPluginText && !may.blocked() && !may.owns && !may.usedByOther;
 
    ui::slotCache().forEach(this->resourceCache.id, ui::SlotId::DetailsActions, [&](const ui::SlotRecord &rec) {
       if (rec.removal) return;
@@ -154,9 +145,9 @@ void ResourceDetailsScreen::addPluginTiles(std::vector<Item> &items) const
          if (node.type != ui::NodeType::Button) continue;
          Item item{.key = origin + rec.buttonId(node) + (node.button.hasValue ? " " + std::to_string(node.button.value) : ""),
                    .type = BUTTON_CLICK_TYPE_PLUGIN, .stamp = rec.stamp, .node = i, .face = pluginFace(rec, node)};
-         if (statusIsMissing && statusOwner == rec.owner && item.face.second.empty())
+         if (statusIsMissing && status.owner == rec.owner && item.face.second.empty())
          {
-            item.face.second = supplied(capitalized(status));
+            item.face.second = supplied(status.capitalized());
             statusIsMissing = false;
          }
          own.push_back(std::move(item));

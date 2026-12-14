@@ -29,6 +29,12 @@ void PageButton::create(lv_obj_t *parent, bool isMain)
     lv_obj_remove_flag(button, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_set_style_pad_all(button, 0, LV_PART_MAIN);
     title = createLabel(button);
+    if (!isMain) return;
+    // It stays in place where a thumb starts to scroll: a finger that leaves it pressed nothing, here or elsewhere.
+    lv_obj_remove_flag(button, LV_OBJ_FLAG_PRESS_LOCK);
+    lv_obj_add_event_cb(button, [](lv_event_t *event) {
+        if (lv_indev_t *input = lv_event_get_indev(event)) lv_indev_wait_release(input);
+    }, LV_EVENT_PRESS_LOST, nullptr);
 }
 
 void PageButton::dress(Look look)
@@ -86,8 +92,12 @@ void PageButton::show(const Face &face, int32_t width)
     const int32_t textWidth = width - 2 * ((main ? PadMain : PadTile) + Border);
     if (main)
     {
-        LabelFit::set(title, face.title, {&attractap_font_montserrat_latin1_20, &attractap_font_montserrat_latin1_18, &attractap_font_montserrat_latin1_16},
-                      textWidth, 2);
+        // Three buttons side by side have one size of text, whichever of them would hold a larger one.
+        if (width < TileWidth)
+            LabelFit::set(title, face.title, {&attractap_font_montserrat_latin1_18, &attractap_font_montserrat_latin1_16}, textWidth, 2);
+        else
+            LabelFit::set(title, face.title, {&attractap_font_montserrat_latin1_20, &attractap_font_montserrat_latin1_18, &attractap_font_montserrat_latin1_16},
+                          textWidth, 2);
         lv_obj_set_style_text_align(title, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
         lv_obj_center(title);
         return;

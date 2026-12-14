@@ -22,20 +22,20 @@ void ReaderWorkflow::testUsageStats()
     assert(onConsumption() && shown("Heartbeats") && shown("Warte auf Messwert") && shown("0,00 EUR / Wert"));
     stats(statsRequest, 99,
           "\"meters\":[{\"name\":\"Heartbeats\",\"value\":\"9007199254740993.125\",\"creditsPerUnit\":9007199254740991,\"formattedRate\":\"90.071.992.547.409,91 EUR\"}]");
-    assert(shown("9007199254740993.125") && shown("90.071.992.547.409,91 EUR / Wert"));
+    assert(shown("9007199254740993,125") && shown("90.071.992.547.409,91 EUR / Wert"));
     stats(statsRequest, 99,
           "\"meters\":[{\"name\":\"Energy (kWh)\",\"value\":\"0.125\",\"creditsPerUnit\":30,\"formattedRate\":\"0,30 EUR\"},"
           "{\"name\":\"Heartbeats\",\"value\":\"0\",\"creditsPerUnit\":0,\"formattedRate\":\"0,00 EUR\"}],\"operatingDurationMs\":123000,\"isOperating\":true");
-    assert(shown("Energy (kWh)") && shown("0.125") && shown("0,30 EUR / Wert") && shown("Heartbeats") && shown("0") && shown("0,00 EUR / Wert"));
+    assert(shown("Energy (kWh)") && shown("0,125") && shown("0,30 EUR / Wert") && shown("Heartbeats") && shown("0") && shown("0,00 EUR / Wert"));
     assert(shown("Betriebszeit") && shown("00:02:03 · Läuft"));
     display.capture(output, "05f-usage-stats-captured-rates");
     stats(statsRequest, 99, "\"meters\":[{\"name\":\"Heartbeats\",\"value\":\"0.125\"}],\"operatingDurationMs\":123000,\"isOperating\":true");
-    assert(shown("0.125") && !shown("Energy (kWh)") && !shown("0,00 EUR / Wert"));
+    assert(shown("0,125") && !shown("Energy (kWh)") && !shown("0,00 EUR / Wert"));
     display.capture(output, "05d-usage-stats-running");
     // Replies for earlier requests or another usage cannot overwrite the displayed reading.
     stats(statsRequest - 1, 99, "\"meters\":[{\"name\":\"Heartbeats\",\"value\":\"9\"}]");
     stats(statsRequest, 100, "\"meters\":[{\"name\":\"Heartbeats\",\"value\":\"9\"}]");
-    assert(shown("0.125"));
+    assert(shown("0,125"));
     stats(statsRequest, 99, "\"meters\":[{\"name\":\"Heartbeats\",\"value\":\"0\"}],\"operatingDurationMs\":0,\"isOperating\":false");
     assert(shown("0") && shown("00:00:00 · Leerlauf"));
     display.capture(output, "05e-usage-stats-idle");
@@ -46,7 +46,7 @@ void ReaderWorkflow::testUsageStats()
     assert(onDetails() && !shown("Verbrauch"));
     // The card has the first meter and the state in short.
     stats(statsRequest, 99, "\"meters\":[{\"name\":\"Heartbeats\",\"value\":\"0.125\"}],\"operatingDurationMs\":123000,\"isOperating\":true");
-    assert(shown("0.125 · läuft"));
+    assert(shown("Heartbeats: 0,125 · läuft"));
     display.capture(output, "05-details-running");
     click("Verbrauch"); click(LV_SYMBOL_LEFT);
     assert(onDetails());
@@ -56,19 +56,19 @@ void ReaderWorkflow::testUsageStats()
     assert(server.count("RESOURCE_USAGE_STATS") > pollsBefore);
     const auto latestStatsRequest = server.last("RESOURCE_USAGE_STATS")["data"]["payload"]["requestId"].as<uint32_t>();
     stats(latestStatsRequest, 99, "\"meters\":[{\"name\":\"Heartbeats\",\"value\":\"0.250\"}],\"operatingDurationMs\":130000,\"isOperating\":false");
-    assert(shown("0.250 · Leerlauf"));
+    assert(shown("Heartbeats: 0,250 · Leerlauf"));
     // Changing sessions clears A's cached reading before B's reply arrives.
     activeUsageId = 100; list();
     const auto replacementStatsRequest = server.last("RESOURCE_USAGE_STATS")["data"]["payload"]["requestId"].as<uint32_t>();
     assert(replacementStatsRequest != latestStatsRequest);
-    assert(!shown("0.250 · Leerlauf") && !shown("Verbrauch"));
+    assert(!shown("Heartbeats: 0,250 · Leerlauf") && !shown("Verbrauch"));
     stats(latestStatsRequest, 99, "\"meters\":[{\"name\":\"Heartbeats\",\"value\":\"9\"}]");
     assert(!shown("9") && !shown("Verbrauch"));
     stats(replacementStatsRequest, 100, "\"meters\":[{\"name\":\"Heartbeats\",\"value\":\"0.500\"}]");
     stats(latestStatsRequest, 99, "\"meters\":[{\"name\":\"Heartbeats\",\"value\":\"9\"}]");
     server.push("RESOURCE_USAGE_STATS", "{\"resourceId\":1,\"requestId\":" + std::to_string(latestStatsRequest) + ",\"usage\":null}");
     pump();
-    assert(shown("0.500"));
+    assert(shown("Heartbeats: 0,500"));
     // Ending a session while its lookup is outstanding keeps the reading away, and closes an open consumption page.
     click("Verbrauch");
     assert(onConsumption());

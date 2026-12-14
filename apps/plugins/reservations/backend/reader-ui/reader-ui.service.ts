@@ -150,7 +150,10 @@ export class ReaderUiService {
       });
       const card = texts?.card ?? state.body.join(' ');
       if (texts?.status) {
-        add(SLOT.RESOURCE_DETAILS_STATUS, 'status', { t: 'text', text: texts.status }, texts.status);
+        const status: ReaderUiNode = texts.isTaken
+          ? { t: 'badge', text: texts.status, tone: 'warning' }
+          : { t: 'text', text: texts.status };
+        add(SLOT.RESOURCE_DETAILS_STATUS, 'status', status, texts.status);
       }
       add(SLOT.RESOURCE_DETAILS_CARD, 'card', { t: 'text', text: card }, card);
     }

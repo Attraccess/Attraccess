@@ -35,6 +35,7 @@ namespace
         if (total() > width) rightFont = small;
         if (total() > width) leftFont = small;
         int32_t leftWidth = LabelFit::widthOf(leftShown, leftFont) + 1, rightWidth = LabelFit::widthOf(rightShown, rightFont) + 1;
+        const int32_t rightNeeds = rightWidth;
         if (leftWidth + gap + rightWidth > width)
         {
             int32_t &whole = rightFirst ? rightWidth : leftWidth, &cut = rightFirst ? leftWidth : rightWidth;
@@ -42,7 +43,7 @@ namespace
             cut = LV_MAX(width - gap - whole, 0);
         }
         lv_obj_set_flag(left, LV_OBJ_FLAG_HIDDEN, leftShown.empty());
-        lv_obj_set_flag(right, LV_OBJ_FLAG_HIDDEN, rightShown.empty() || rightWidth < 3 * ColumnGap);
+        lv_obj_set_flag(right, LV_OBJ_FLAG_HIDDEN, rightShown.empty() || (rightWidth < rightNeeds && rightWidth < 3 * ColumnGap));
         LabelFit::set(left, leftText, {leftFont}, leftWidth);
         LabelFit::set(right, rightText, {rightFont}, rightWidth);
         return {lv_font_get_line_height(leftFont), ascent(leftFont) - ascent(rightFont)};

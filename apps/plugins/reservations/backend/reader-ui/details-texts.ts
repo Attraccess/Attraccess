@@ -24,6 +24,8 @@ export function shortName(name: string): string {
 export interface DetailsTexts {
   /** Continues the reader's "Available, …"; at most 24 characters. */
   status?: string;
+  /** The booking of someone else is running: the line says only that, as a warning. */
+  isTaken?: boolean;
   card: string;
 }
 
@@ -81,6 +83,7 @@ async function whileFree({ subject, isOwn, checkInBy, nameOf, clock }: Facts): P
   }
   return {
     status: pick(lang, `reserved until ${end}`, `reserviert bis ${end}`),
+    isTaken: true,
     card: checkIn
       ? pick(lang, `Reserved${by}, check in by ${checkIn}`, `Reserviert${by}, Check-in bis ${checkIn}`)
       : pick(lang, `Reserved${by} ${start}-${end}`, `Reserviert${by} ${start}-${end}`),
