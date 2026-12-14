@@ -170,6 +170,7 @@
     "@commitlint/config-conventional": "^21.2.4",
     "@cyclonedx/cdxgen": "^12.9.2",
     "@eslint/compat": "^2.1.1",
+    "@jest/test-sequencer": "30.5.2",
     "@nestjs/schematics": "12.0.13",
     "@nestjs/testing": "^12.5.1",
     "@nx/esbuild": "24.0.6",

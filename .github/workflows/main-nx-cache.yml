@@ -56,8 +56,31 @@ jobs:
           echo "Excluding: $exclude"
           pnpm nx run-many --target=typecheck --parallel=5 --exclude="$exclude"
 
+  # The same shards as pull-requests.yml (scripts/ci-test-projects.mjs, SHARDS): a shard's nx command, --shard
+  # argument included, is part of its cache key, so a pull request only restores what main ran the same way.
   test:
-    runs-on: ubuntu-latest
+    name: test (${{ matrix.group }} ${{ matrix.shard }})
+    # The plugin tests need the Docker of the image pull-requests.yml runs them on.
+    runs-on: ${{ matrix.group == 'plugins' && 'ubuntu-26.04' || 'ubuntu-latest' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { group: core, shard: api-test-1 }
+          - { group: core, shard: api-test-2 }
+          - { group: core, shard: api-test-3 }
+          - { group: core, shard: api-test-4 }
+          - { group: core, shard: api-test-5 }
+          - { group: core, shard: frontend-test-1 }
+          - { group: core, shard: frontend-test-2 }
+          - { group: core, shard: frontend-test-3 }
+          - { group: core, shard: api-test-alerting }
+          - { group: core, shard: core-rest }
+          - { group: plugins, shard: plugin-wago-test-1 }
+          - { group: plugins, shard: plugin-wago-test-2 }
+          - { group: plugins, shard: plugin-wago-test-3 }
+          - { group: plugins, shard: plugin-wago-test-4 }
+          - { group: plugins, shard: plugins-rest }
     env:
       DATABASE_TYPE: postgres
       DATABASE_URL: postgres://attraccess:attraccess@127.0.0.1:5432/attraccess
@@ -72,8 +95,10 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           esp-idf: 'false'
-      - name: Test all projects
-        run: node scripts/ci-test-projects.mjs --group=core
+      - uses: ./.github/actions/setup-browser-tests
+        if: matrix.group == 'plugins'
+      - name: Test ${{ matrix.group }} projects (${{ matrix.shard }})
+        run: node scripts/ci-test-projects.mjs --group=${{ matrix.group }} --shard=${{ matrix.shard }}
 
   build:
     runs-on: ubuntu-latest
