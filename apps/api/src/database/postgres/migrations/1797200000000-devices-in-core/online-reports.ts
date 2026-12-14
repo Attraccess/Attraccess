@@ -37,7 +37,7 @@ const ZIGBEE: readonly Format[] = [
 const TASMOTA: readonly Format[] = [{ path: null, online: 'Online', offline: 'Offline' }];
 const SHELLY: readonly Format[] = [{ path: null, online: 'true', offline: 'false' }];
 
-/** `certain`: the topic alone says how the messages look. */
+/** `certain`: the topic alone says how the messages look, unless a flow expects something else. */
 type Family = { formats: readonly Format[]; certain: boolean };
 
 const isMqtt = ({ type }: FlowNode): boolean => type === MQTT_SEND || type === MQTT_TRIGGER || type === MQTT_WAIT;
@@ -154,8 +154,31 @@ function candidateOf(flow: Flow, node: FlowNode, topics: Topics): Candidate[] {
   return [{ key: nodeKey(flow.id, node.id), report, family, behind, loose }];
 }
 
-/** All devices of one Zigbee2MQTT send the same kind of message. */
-const bridgeOf = ({ report }: Candidate): string => `${report.serverId} ${report.topic.split('/')[0]}`;
+/** Where one Zigbee2MQTT has its devices. A base topic of its own can be deeper than the first level. */
+function bridgeOf({ report: { serverId, topic } }: Candidate): string {
+  const parts = topic.split('/');
+  return `${serverId} ${/^zigbee2mqtt/i.test(topic) ? parts[0] : parts.slice(0, -2).join('/')}`;
+}
+
+/** Whether a comparison looks at the message. */
+const looksAtMessage = ({ behind, loose }: Candidate): boolean =>
+  [...(behind ?? []), ...loose].some(({ type, data }) => type === IF && /^payload(\W|$)/.test(String(data.path)));
+
+/** How the messages of a topic look, the same for every flow that hears it; null when that is not certain. */
+function formatOf(candidate: Candidate, candidates: readonly Candidate[]): Format | null {
+  const { formats, certain } = candidate.family;
+  const shownBy = (some: readonly Candidate[]) => formats.filter((format) => some.some((one) => told(one, format)));
+  const { serverId, topic } = candidate.report;
+  const same = candidates.filter(({ report }) => report.serverId === serverId && report.topic === topic);
+  const shown = shownBy(same);
+  if (shown.length > 0) return shown.length === 1 ? shown[0] : null;
+  // Flows that expect other words know the device better.
+  if (same.some(looksAtMessage)) return null;
+  if (certain) return formats[0];
+  // All devices of one Zigbee2MQTT send the same kind of message.
+  const others = shownBy(candidates.filter((other) => bridgeOf(other) === bridgeOf(candidate)));
+  return others.length === 1 ? others[0] : null;
+}
 
 /** The online reports by the key of the trigger that hears them. */
 export function findOnlineReports(
@@ -166,18 +189,9 @@ export function findOnlineReports(
   const candidates = flows
     .flatMap((flow) => flow.nodes.flatMap((node) => candidateOf(flow, node, topics)))
     .filter(({ report }) => servers.has(report.serverId));
-  const formatOf = (candidate: Candidate): Format | undefined => {
-    const { formats, certain } = candidate.family;
-    if (certain) return formats[0];
-    const others = candidates.filter((other) => bridgeOf(other) === bridgeOf(candidate));
-    return (
-      formats.find((format) => told(candidate, format)) ??
-      formats.find((format) => others.some((other) => told(other, format)))
-    );
-  };
   return new Map(
     candidates.flatMap((candidate) => {
-      const format = formatOf(candidate);
+      const format = formatOf(candidate, candidates);
       if (!format) return [];
       const report = { ...candidate.report, ...format };
       return [[candidate.key, { report, comparisons: comparisonsOf(candidate, format) }] as const];

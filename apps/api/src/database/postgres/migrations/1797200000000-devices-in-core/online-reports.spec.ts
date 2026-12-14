@@ -139,6 +139,38 @@ describe('online reports', () => {
     expect(devices.map(({ definition }) => definition.availability?.path)).toEqual(['state', 'state']);
   });
 
+  it.each([['payload.state', 'payload'] as const, ['payload', 'payload.state'] as const])(
+    'leave a topic a message when flows expect %s and %s of it',
+    (first, second) => {
+      const topic = 'zigbee2mqtt/Lamp/availability';
+      const third = flow([heard(topic), healthy], { id: 3, resourceId: 3 });
+      const { nodeOf, devices } = convertAll(
+        watch(topic, iff(first, 'online')),
+        watch(topic, iff(second, 'online'), { id: 2, resourceId: 2 }),
+        third,
+      );
+      for (const index of [0, 1, 2]) expect(nodeOf('heard', index).type).toBe('input.device.event');
+      expect(devices.map(({ definition }) => definition.availability)).toEqual([null, null, null]);
+    },
+  );
+
+  it('do not take over the format of another Zigbee2MQTT with a similar base topic', () => {
+    const { nodeOf } = convertAll(
+      flow([heard('home/z1/Fan/availability'), healthy], { resourceId: 2 }),
+      watch('home/z2/Lamp/availability', iff('payload.state', 'online'), { id: 2 }),
+      flow([node('start', 'input.resource.usage.started'), send('home/z1/Fan/set')], { id: 3, resourceId: 3 }),
+      flow([node('start', 'input.resource.usage.started'), send('home/z2/Lamp/set')], { id: 4, resourceId: 4 }),
+    );
+    expect(nodeOf('heard').type).toBe('input.device.event');
+    expect(nodeOf('heard', 1).type).toBe('input.device.health-changed');
+  });
+
+  it('leave a known topic a message when its flow expects other words', () => {
+    const { nodeOf, devices } = convertAll(watch('shelly-test/online', iff('payload', '1')));
+    expect(nodeOf('heard').type).toBe('input.device.event');
+    expect(devices[0].definition.availability).toBeNull();
+  });
+
   it.each([
     ['a node reads the message', [node('say', 'processing.error', { message: '{{topic}}' })], ['if:output-true>say']],
     ['a node acts with it', [send('bench/lamp')], ['if:output-true>send']],
