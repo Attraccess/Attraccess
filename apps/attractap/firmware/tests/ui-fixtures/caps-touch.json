@@ -21,7 +21,9 @@
       "resource.details.header",
       "resource.details.body",
       "resource.details.session",
-      "resource.details.actions"
+      "resource.details.actions",
+      "resource.details.status",
+      "resource.details.card"
     ],
     "steps": [
       "confirm",
@@ -49,6 +51,9 @@
     "charset": "latin1",
     "images": false,
     "screens": {
+      "version": 1
+    },
+    "details": {
       "version": 1
     }
   }

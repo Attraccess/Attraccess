@@ -5,8 +5,8 @@
 #include "../../api/maintenance_types.hpp"
 #include "../i18n.hpp"
 
-// The amber card of a maintenance (ATT-1567), the same on the resource details and on the lock screen, and the card
-// frame it shares with the red card of a fault.
+// The amber card of a maintenance on the lock screen (ATT-1567), and the card frame it shares with the warnings of the
+// "Manage" pages.
 namespace MaintenanceCard
 {
     constexpr int32_t Width = 440;
@@ -19,11 +19,9 @@ namespace MaintenanceCard
     lv_obj_t *createTitle(lv_obj_t *card, const FirmwareI18n::Text &title, lv_color_t color);
     // A text of at most `maxLines` lines, 18 px; longer text ends in dots.
     lv_obj_t *createText(lv_obj_t *card, const FirmwareI18n::Text &text, lv_color_t color, int32_t maxLines);
-    // Whether `text` needs more than `maxLines` lines in a card.
-    bool isCut(const std::string &text, int32_t maxLines);
 
-    // Reason, start and expected end. `offerMore` adds "Show more" below a reason that is cut.
-    lv_obj_t *create(lv_obj_t *parent, const ApiMaintenance::ListedMaintenance &maintenance, int32_t reasonLines, bool offerMore);
+    // Reason, start and expected end.
+    lv_obj_t *create(lv_obj_t *parent, const ApiMaintenance::ListedMaintenance &maintenance, int32_t reasonLines);
     // What the card says now, also when only the clock moved on; a different value needs a new card.
     std::string contents(const ApiMaintenance::ListedMaintenance &maintenance);
 }

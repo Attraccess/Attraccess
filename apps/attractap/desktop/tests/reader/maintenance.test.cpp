@@ -298,7 +298,7 @@ void ReaderWorkflow::testMaintenance()
     maintenanceList(foreign);
     if (lv_screen_active() != Display::resourceDetailsScreen.getScreen()) click("Laser");
     const auto beforeForeign = server.count(stop);
-    click("Fremde Sitzung beenden");
+    click("Sitzung von robin beenden");
     assert(server.count(stop) == beforeForeign);
     click("Beenden"); // the confirmation
     assert(!asking() && server.count(stop) == beforeForeign + 1);
@@ -310,7 +310,7 @@ void ReaderWorkflow::testMaintenance()
     // ATT-1459: the other session ended meanwhile. The resent row takes its button away, so the reason is a screen of
     // its own, not an in-place error that would vanish unseen.
     if (lv_screen_active() != Display::resourceDetailsScreen.getScreen()) click("Laser");
-    click("Fremde Sitzung beenden");
+    click("Sitzung von robin beenden");
     click("Beenden");
     assert(server.count(stop) == beforeForeign + 2);
     actionReply(stop, R"("error":"SESSION_NOT_ACTIVE")");
@@ -375,61 +375,46 @@ void ReaderWorkflow::testMaintenance()
     assert(Display::maintenanceReasonScreen.reason().empty());
     click("Abbrechen");
 
-    // Where the button sits. A machine with a session to end: beside "End session", two equal buttons in one row.
-    const auto expectBesideStop = [&](const char *stopCaption, const char *reportCaption) {
+    // Where the button sits: always the last tile, half as wide as the page, while the button that ends the session
+    // has the whole width at the bottom.
+    const auto expectAboveStop = [&](const char *stopCaption, const char *reportCaption) {
         auto *end = buttonOf(lv_screen_active(), stopCaption);
         auto *reportButton = buttonOf(lv_screen_active(), reportCaption);
         assert(end && reportButton && lv_obj_is_visible(end) && lv_obj_is_visible(reportButton));
-        const auto left = areaOf(end), right = areaOf(reportButton);
-        assert(left.y1 == right.y1 && left.y2 == right.y2 && left.x2 < right.x1);
-        assert(std::abs(lv_area_get_width(&left) - lv_area_get_width(&right)) <= 1);
+        const auto stopArea = areaOf(end), tile = areaOf(reportButton);
+        assert(tile.y2 < stopArea.y1 && lv_area_get_width(&tile) == PageButton::TileWidth);
+        assert(lv_obj_get_index(reportButton) == static_cast<int32_t>(lv_obj_get_child_count(lv_obj_get_parent(reportButton))) - 1);
     };
     maintenanceList(ownSession);
-    expectBesideStop("Sitzung beenden", "Problem melden");
+    expectAboveStop("Sitzung beenden", "Problem melden");
     display.capture(output, "maintenance-09-machine-own-session");
     // The picture of the user guide.
     Scenario guide = ownSession; guide.name = "Lasercutter";
     maintenanceList(guide);
     display.capture(output, "maintenance-10-user-guide-details");
-    // The longer caption of a force-stop wraps instead of leaving its half.
+    // The same for a force-stop.
     Scenario forceStop; forceStop.otherUser = "robin"; forceStop.manager = true;
     maintenanceList(forceStop);
-    expectBesideStop("Fremde Sitzung beenden", "Problem melden");
+    expectAboveStop("Sitzung von robin beenden", "Problem melden");
     display.capture(output, "maintenance-11-machine-force-stop");
     State::setUserLanguage(true, "en"); pump();
-    expectBesideStop("End other user's session", "Report a problem");
+    expectAboveStop("End the session of robin", "Report a problem");
     display.capture(output, "maintenance-12-machine-force-stop-english");
     State::setUserLanguage(true, "de"); pump();
 
-    // Without a session to end, and without a stop button for a card holder who cannot report: full width.
-    // The stop button's row, empty and hidden then; the button sits in the help row at the end of the details instead,
-    // followed only by the container for the texts of plugins.
-    const auto stopRow = [&] { return lv_obj_get_parent(lv_obj_get_parent(requireLabel(lv_screen_active(), "Sitzung beenden"))); };
+    // The same tile at the same place without a session to end, and after the buttons of a door.
     maintenanceList(Scenario{});
-    auto *alone = buttonOf(lv_screen_active(), "Problem melden");
-    assert(lv_obj_is_visible(alone) && lv_obj_get_width(alone) == lv_obj_get_width(lv_obj_get_parent(alone)));
-    assert(lv_obj_get_height(alone) == 50);
-    assert(lv_obj_has_flag(stopRow(), LV_OBJ_FLAG_HIDDEN) && lv_obj_get_parent(alone) != stopRow());
-    auto *helpRow = lv_obj_get_parent(alone);
-    const auto expectAtEnd = [&] {
-        auto *details = lv_obj_get_parent(helpRow);
-        assert(lv_obj_get_index(helpRow) == static_cast<int32_t>(lv_obj_get_child_count(details)) - 2);
-        auto *pluginTexts = lv_obj_get_child(details, -1);
-        assert(lv_obj_has_flag(pluginTexts, LV_OBJ_FLAG_HIDDEN) && lv_obj_get_child_count(pluginTexts) == 0);
-    };
-    expectAtEnd();
-    // The row moves below the buttons of a door and back to the same place.
+    const auto alone = areaOf(buttonOf(lv_screen_active(), "Problem melden"));
+    expectAboveStop("Ressource verwenden", "Problem melden");
     Scenario doorBetween; doorBetween.door = true;
     maintenanceList(doorBetween);
+    expectAboveStop("Aufschließen", "Problem melden");
     maintenanceList(Scenario{});
-    alone = buttonOf(lv_screen_active(), "Problem melden");
-    helpRow = lv_obj_get_parent(alone);
-    expectAtEnd();
+    assert(sameArea(areaOf(buttonOf(lv_screen_active(), "Problem melden")), alone));
     Scenario noReport = ownSession; noReport.canRequest = false;
     maintenanceList(noReport);
-    auto *wide = buttonOf(lv_screen_active(), "Sitzung beenden");
-    assert(lv_obj_get_width(wide) == lv_obj_get_width(lv_obj_get_parent(wide)));
-    assert(!lv_obj_is_visible(requireLabel(lv_screen_active(), "Problem melden")));
+    expectTexts({"Sitzung beenden"});
+    assert(!showsText("Problem melden"));
 
     // LVGL does not free user data. Leaving the details destroys the screen, which must free what its buttons carry.
     const auto expectFreedOnLeaving = [&](const std::vector<lv_obj_t *> &buttons) {
@@ -455,41 +440,39 @@ void ReaderWorkflow::testMaintenance()
     maintenanceList(Scenario{});
     expectFreedOnLeaving({buttonOf(lv_screen_active(), "Ressource verwenden")});
 
-    // A door: directly below its action buttons, before anything else (here also a flow button).
-    const auto expectBelowDoorButtons = [&](FirmwareI18n::Message action) {
-        auto *door = buttonOf(lv_screen_active(), FirmwareI18n::messageText(action, "de"));
-        auto *reportButton = buttonOf(lv_screen_active(), "Problem melden");
-        assert(door && reportButton && lv_obj_is_visible(door) && lv_obj_is_visible(reportButton));
-        auto *doorRow = lv_obj_get_parent(door);
-        // In the row it shares with "Anleitung".
-        auto *helpRow = lv_obj_get_parent(reportButton);
-        assert(lv_obj_get_parent(helpRow) == lv_obj_get_parent(doorRow));
-        assert(lv_obj_get_index(helpRow) == lv_obj_get_index(doorRow) + 1);
-        const auto buttons = areaOf(doorRow), below = areaOf(reportButton);
-        assert(below.y1 - buttons.y2 - 1 == 10); // only the gap between rows
-        assert(lv_area_get_width(&below) == lv_area_get_width(&buttons));
-        assert(lv_obj_has_flag(stopRow(), LV_OBJ_FLAG_HIDDEN));
+    // A door: its action buttons share the place of the main action, the rest (here also a flow button) are tiles.
+    const auto doorButton = [&](FirmwareI18n::Message action) { return buttonOf(lv_screen_active(), FirmwareI18n::messageText(action, "de")); };
+    const auto expectDoorButtons = [&](const std::vector<FirmwareI18n::Message> &actions) {
+        const auto report = areaOf(buttonOf(lv_screen_active(), "Problem melden"));
+        int32_t right = 0;
+        for (const auto action : actions) {
+            auto *door = doorButton(action);
+            assert(door && lv_obj_is_visible(door));
+            const auto area = areaOf(door);
+            assert(area.y1 > report.y2 && area.x1 > right && lv_obj_get_child_count(lv_obj_get_parent(door)) == actions.size());
+            right = area.x2;
+        }
     };
     Scenario doorWithFlow{true}; doorWithFlow.door = true;
     maintenanceList(doorWithFlow);
-    expectBelowDoorButtons(FirmwareI18n::Message::Unlock);
-    assert(areaOf(buttonOf(lv_screen_active(), "Licht")).y1 > areaOf(buttonOf(lv_screen_active(), "Problem melden")).y2);
+    expectDoorButtons({FirmwareI18n::Message::Lock, FirmwareI18n::Message::Unlock, FirmwareI18n::Message::ReleaseLatch});
+    {
+        const auto light = areaOf(buttonOf(lv_screen_active(), "Licht")), report = areaOf(buttonOf(lv_screen_active(), "Problem melden"));
+        assert(light.y1 < report.y1 || (light.y1 == report.y1 && light.x2 < report.x1));
+    }
     display.capture(output, "maintenance-13-door");
+    expectFreedOnLeaving({doorButton(FirmwareI18n::Message::Lock), doorButton(FirmwareI18n::Message::Unlock),
+                          doorButton(FirmwareI18n::Message::ReleaseLatch)});
     Scenario accessOnlyDoor; accessOnlyDoor.door = true; accessOnlyDoor.accessOnly = true;
     maintenanceList(accessOnlyDoor);
-    expectBelowDoorButtons(FirmwareI18n::Message::Open);
+    expectDoorButtons({FirmwareI18n::Message::Open});
     display.capture(output, "maintenance-14-door-access-only");
-    {
-        // Lock, unlock and open: all three exist on every door, hidden or not.
-        auto *doorRow = lv_obj_get_parent(buttonOf(lv_screen_active(), FirmwareI18n::messageText(FirmwareI18n::Message::Open, "de")));
-        assert(lv_obj_get_child_count(doorRow) == 3);
-        expectFreedOnLeaving({lv_obj_get_child(doorRow, 0), lv_obj_get_child(doorRow, 1), lv_obj_get_child(doorRow, 2)});
-    }
-    // Back on a machine the button leaves the door controls again.
+    expectFreedOnLeaving({doorButton(FirmwareI18n::Message::Open)});
+    // Back on a machine the door's buttons are gone.
     maintenanceList(ownSession);
-    expectBesideStop("Sitzung beenden", "Problem melden");
+    expectAboveStop("Sitzung beenden", "Problem melden");
 
-    // An error on the button keeps covering it exactly when a refresh moves it into the row.
+    // An error on the tile stays there when a refresh moves the tile.
     maintenanceList(Scenario{});
     click("Problem melden");
     Display::maintenanceReasonScreen.setText("Lampe flackert");
@@ -499,9 +482,9 @@ void ReaderWorkflow::testMaintenance()
     maintenanceList(ownSession);
     {
         auto *moved = buttonOf(lv_screen_active(), "Problem melden");
-        assert(lv_obj_get_parent(moved) == stopRow() && label(lv_screen_active(), warned("Meldung nicht gesendet").c_str()));
+        assert(showsError(moved) && label(moved, warned("Meldung nicht gesendet").c_str()));
         auto *skin = lv_obj_get_child(moved, -1);
-        assert(lv_obj_get_width(skin) == lv_obj_get_width(moved) && lv_obj_get_width(moved) < lv_obj_get_width(stopRow()));
+        assert(lv_obj_get_width(skin) == lv_obj_get_width(moved) && lv_obj_get_height(skin) == lv_obj_get_height(moved));
     }
 
     // The unsent text belongs to its card holder and resource: somebody else who cancels an empty reason screen, or
@@ -577,6 +560,6 @@ void ReaderWorkflow::testMaintenance()
     // Without the right to request maintenance (a maintainer, or no license) there is no button.
     Scenario maintainer; maintainer.canRequest = false; maintainer.ask = false;
     maintenanceList(maintainer);
-    assert(!lv_obj_is_visible(requireLabel(lv_screen_active(), "Problem melden")));
+    assert(!showsText("Problem melden"));
     click(LV_SYMBOL_LEFT);
 }

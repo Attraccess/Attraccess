@@ -59,10 +59,10 @@ void ReaderWorkflow::testBillingBesideSessions()
     click(LV_SYMBOL_LEFT);
     assert(on(Display::resourceListScreen) && shown("€") && shown(LIST_PRICE));
 
-    // Details of a free machine: the same line above the price. A start that is refused without a terminal leads to the
+    // Details of a free machine: the price, and no line, because nothing stops soon. A start that is refused without a terminal leads to the
     // balance, and back to this machine.
     click("Lasercutter");
-    assert(shown(ELSEWHERE) && shown("Preis") && shown(PRICE));
+    assert(!shown(ELSEWHERE) && shown(PRICE));
     display.capture(output, "billing-sessions-details");
     click("Ressource verwenden");
     answerAction(*this, "START_RESOURCE_USAGE_SESSION", R"("error":"INSUFFICIENT_BALANCE","sumUpEnabled":false)");
@@ -70,7 +70,7 @@ void ReaderWorkflow::testBillingBesideSessions()
     answerAction(*this, "BILLING_GET_BALANCE", NO_TERMINAL);
     assert(on(Display::balanceScreen) && shown("Unzureichendes Guthaben"));
     click(LV_SYMBOL_LEFT);
-    assert(on(Display::resourceDetailsScreen) && shown(ELSEWHERE));
+    assert(on(Display::resourceDetailsScreen) && shown(PRICE));
     click("Abmelden");
     assert(!shown("€") && !shown(ELSEWHERE) && !shown(LIST_PRICE));
 
@@ -81,15 +81,15 @@ void ReaderWorkflow::testBillingBesideSessions()
     login(false);
     push({bench(3 * 3600), mill}, {});
     click("Lötplatz");
-    assert(shown("Kosten bisher") && shown("Verwalten"));
+    expectTexts({"Laden ...", LV_SYMBOL_SETTINGS});
     display.capture(output, "billing-sessions-shared");
-    click("Verwalten");
+    click(LV_SYMBOL_SETTINGS);
     click("Andere Sitzungen");
-    assert(on(Display::otherSessionsScreen) && shown("Kim") && !shown("Kosten bisher"));
+    assert(on(Display::otherSessionsScreen) && shown("Kim") && !shown("Laden ..."));
     click(LV_SYMBOL_LEFT);
     assert(on(Display::manageScreen));
     click(LV_SYMBOL_LEFT);
-    click("Kosten bisher");
+    openCard();
     assert(on(Display::billingTableScreen));
     click(LV_SYMBOL_LEFT);
     assert(on(Display::resourceDetailsScreen));
@@ -109,7 +109,7 @@ void ReaderWorkflow::testBillingBesideSessions()
     pump();
     assert(on(Display::statusScreen) && shown("Aufgeladen"));
     click("OK");
-    assert(on(Display::resourceDetailsScreen) && shown("Kosten bisher"));
+    assert(on(Display::resourceDetailsScreen) && shown("Sitzung beenden"));
     click("Abmelden");
     pushSessionList(*this, "", {bench(4 * 60), mill});
     assert(!on(Display::stopWarningScreen));
@@ -129,7 +129,7 @@ void ReaderWorkflow::testBillingBesideSessions()
     answerAction(*this, "BILLING_GET_BALANCE", BALANCE);
     assert(on(Display::balanceScreen));
     click(LV_SYMBOL_LEFT);
-    assert(on(Display::resourceDetailsScreen) && shown("Kosten bisher"));
+    assert(on(Display::resourceDetailsScreen) && shown("Sitzung beenden"));
     click("Abmelden");
     billingCurrency = currency;
     username = signedIn;

@@ -1,3 +1,4 @@
+import { useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   UseGetLicenseInformationKeyFn,
@@ -5,13 +6,19 @@ import {
   UseListLicenseKeysKeyFn,
 } from '@attraccess/react-query-client';
 
-/** Used by LicenseKeys and AddLicenseKeyForm: refetch everything that depends on the stored license keys. */
+/**
+ * Used by LicenseKeys, AddLicenseKeyForm and the LicenseServer card (on a new key list): refetch everything that
+ * depends on the stored license keys.
+ */
 export function useRefreshLicenseQueries() {
   const queryClient = useQueryClient();
-  return () =>
-    Promise.all(
-      [UseListLicenseKeysKeyFn(), UseGetLicenseInformationKeyFn(), UseGetSystemSettingsKeyFn()].map((queryKey) =>
-        queryClient.invalidateQueries({ queryKey }),
+  return useCallback(
+    () =>
+      Promise.all(
+        [UseListLicenseKeysKeyFn(), UseGetLicenseInformationKeyFn(), UseGetSystemSettingsKeyFn()].map((queryKey) =>
+          queryClient.invalidateQueries({ queryKey }),
+        ),
       ),
-    );
+    [queryClient],
+  );
 }

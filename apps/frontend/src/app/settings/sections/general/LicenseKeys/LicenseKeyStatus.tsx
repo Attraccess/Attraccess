@@ -8,7 +8,8 @@ import de from './de.json';
 /** Whether a key is valid, why not, and when it expires. */
 export function LicenseKeyStatus({ licenseKey }: Readonly<{ licenseKey: LicenseKeyDto }>) {
   const { t, tExists } = useTranslations({ en, de });
-  const formatDate = useDateTimeFormatter({ showTime: false });
+  // Keys end on a calendar day at 23:59:59 UTC (a contract end), so the day is that UTC day in every time zone.
+  const formatDate = useDateTimeFormatter({ showTime: false, timeZone: 'UTC' });
   const { valid, reason, expiresAt } = licenseKey;
   const isPast = !!expiresAt && new Date(expiresAt) < new Date();
   // "Expired on <date>" already says why.

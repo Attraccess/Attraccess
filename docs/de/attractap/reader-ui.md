@@ -15,10 +15,10 @@ technischen Vertrag für Plugin-Entwickler finden Sie unter
   Detailseite, zum Beispiel „Reserviert 14:00-16:00“. Der eigene Status des Readers (in Benutzung, Wartung, nicht
   verfügbar, Einweisung erforderlich) kommt immer zuerst; ein Plugin-Hinweis erscheint nur, wenn keiner davon
   zutrifft. Ein Reader, an dem niemand angemeldet ist, zeigt nie persönliche Daten oder Namen anderer Personen.
-  Ein Sachverhalt steht nur in einem Hinweis: Ein Plugin, das etwas zu einer Buchung zu sagen hat, legt es an
-  einer Stelle der Detailseite ab, im Sitzungsbereich, solange jemand die Ressource nutzt (nur dann zeigt der
-  Reader diesen Bereich), sonst im Detailtext. Der Server sagt dem Plugin, welcher Fall gilt, und aktualisiert den
-  Bildschirm, wenn eine Nutzung beginnt oder endet.
+  Ein Sachverhalt steht nur einmal auf der Detailseite. Ab Firmware 2.28.0 stehen kurze Texte in der Statuszeile und
+  auf der Karte oben auf [der Seite](attractap/using-the-reader.md#die-seite-einer-ressource); längere Hinweise stehen
+  unter der Karte. Der Server sagt dem Plugin, ob gerade jemand die Ressource nutzt, und aktualisiert den Bildschirm,
+  wenn eine Nutzung beginnt oder endet.
 - **Status auf dem Sperrbildschirm:** Der Bildschirm einer Ressource, an der niemand angemeldet ist, zeigt
   denselben öffentlichen Status wie die Liste, zum Beispiel „Reserviert bis 16:00“, anstelle von „Verfügbar“. „In
   Benutzung“, Wartung und die anderen Reader-Status haben Vorrang und blenden ihn aus. Er zeigt nie einen Namen,
@@ -29,7 +29,7 @@ technischen Vertrag für Plugin-Entwickler finden Sie unter
   Liste ohne Anmeldung). Die Sitzungszusammenfassung nach einem Stopp zeigt keine Fußleiste und damit keine Uhr,
   außer solange eine Frage des Plugins (zum Beispiel behalten oder freigeben) darüber offen ist. So lässt sich
   „Check-in bis 21:20“ auf jetzt beziehen. Kennt der Reader die Zeit noch nicht, zeigt er keine Uhr.
-- **Schaltflächen und Bildschirme:** Ein Plugin kann auf der Ressourcenseite unter Start und Stopp Schaltflächen
+- **Schaltflächen und Bildschirme:** Ein Plugin kann auf der Ressourcenseite zwischen den Kacheln Schaltflächen
   anbieten und eigene Bildschirme öffnen, zum Beispiel um
   [eine Maschine zu reservieren](attractap/using-the-reader.md#eine-maschine-reservieren). Sie erscheinen nur, solange
   eine Karte angemeldet ist. Der Server bestimmt jeden Bildschirm und prüft jeden Tipp; ein veralteter Bildschirm kann
@@ -76,7 +76,7 @@ keine Zeit.
 Ein Attractap Touch mit Firmware 2.26.0 oder neuer zeigt das Bild einer Ressource in der Liste, auf dem Sperrbildschirm
 und in den Details (siehe [Bilder von Ressourcen](attractap/using-the-reader.md#bilder-von-ressourcen)). Der Server
 erzeugt für den Reader vier Größen jedes Bildes, damit der Reader nie mehr dekodiert, als er zeigt: 72 x 72 für die
-Liste, 136 x 136 für das Ergebnis eines Starts, 480 x 190 für den Kopf der Details und 480 x 480 hinter dem
+Liste, 136 x 136 für das Ergebnis eines Starts, 480 x 190 hinter dem Kopf der Details und 480 x 480 hinter dem
 Sperrbildschirm. Der Reader lädt die Bilder der Ressourcen, die er auflistet (höchstens 10), und hält sie nur im
 Arbeitsspeicher; auf dem Reader wird nichts gespeichert, und nach einem Neustart lädt er sie erneut. Lite-Reader und
 ältere Firmware zeigen keine Bilder.

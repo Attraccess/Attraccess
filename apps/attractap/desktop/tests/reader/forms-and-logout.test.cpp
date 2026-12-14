@@ -6,9 +6,11 @@ void ReaderWorkflow::testFormsAndLogout()
     assert(lv_screen_active() == Display::resourceListScreen.getScreen());
     assert(label(lv_screen_active(), "Alex"));
     // Going back must keep the fetched project catalogue.
-    click("Lasercutter"); click("Projekt wählen");
+    active = false; list();
+    click("Lasercutter"); click("Projekt");
     assert(label(lv_screen_active(), "Werkstattprojekt"));
     click("Werkstattprojekt"); click(LV_SYMBOL_LEFT);
+    active = true; list();
     click("Stop");
     assert(server.last("STOP_RESOURCE_USAGE_SESSION")["data"]["payload"]["resourceId"].as<int>() == 1);
     server.push("RESOURCE_USAGE_FORM_REQUEST", R"({"resourceId":1,"action":"end","forms":[{"id":8,"name":"Check","fieldCount":1}]})");

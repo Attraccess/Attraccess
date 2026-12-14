@@ -17,7 +17,7 @@ void ProjectSelectScreen::setSwitchTarget(bool value, uint32_t current)
    }
 }
 
-// The title and the resource it is for; while switching, "No project" stands to their right, on every page.
+// The title and the resource it is for; "No project" stands to their right, on every page.
 void ProjectSelectScreen::createProjectsTitleRow(lv_obj_t *panel)
 {
    lv_obj_t *row = lv_obj_create(panel);
@@ -58,14 +58,18 @@ void ProjectSelectScreen::updateSwitchChrome()
 {
    if (!this->titleLabel || !this->noProjectButton) return;
    FirmwareI18n::setLabel(this->titleLabel, this->switching ? FirmwareI18n::Message::ChangeProject : FirmwareI18n::Message::SelectProject);
-   lv_obj_set_flag(this->noProjectButton, LV_OBJ_FLAG_HIDDEN, !this->switching);
-   lv_obj_set_state(this->noProjectButton, LV_STATE_DISABLED, this->currentProjectId == 0);
+   const uint32_t current = this->switching ? this->currentProjectId : this->selectedProjectId;
+   lv_obj_set_state(this->noProjectButton, LV_STATE_DISABLED, current == 0);
 }
 
 void ProjectSelectScreen::onNoProjectClick(lv_event_t *e)
 {
    auto *self = static_cast<ProjectSelectScreen *>(lv_event_get_user_data(e));
-   if (!self) return;
-   self->selectedProjectId = 0;
-   if (self->selectionCallback) self->selectionCallback(0, "");
+   if (self) self->chooseNoProject();
+}
+
+void ProjectSelectScreen::chooseNoProject()
+{
+   this->selectedProjectId = 0;
+   if (this->selectionCallback) this->selectionCallback(0, "");
 }

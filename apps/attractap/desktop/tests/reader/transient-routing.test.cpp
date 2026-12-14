@@ -16,8 +16,8 @@ void ReaderWorkflow::testTransientRouting()
 
     // No drawer over the project picker, a status screen or the top-up screen: its reboot
     // question would park them while the application still waits on them.
-    click("Lasercutter");
-    click("Projekt wählen");
+    openResource("Lasercutter");
+    click("Projekt");
     assert(lv_screen_active() == Display::projectSelectScreen.getScreen());
     openDrawer();
     assert(!drawerOpen() && lv_screen_active() == Display::projectSelectScreen.getScreen());
@@ -54,8 +54,8 @@ void ReaderWorkflow::testTransientRouting()
     click("Neustart", true);
     assert(lv_screen_active() == Display::confirmScreen.getScreen());
     resourcesGone("confirm");
-    click("Lasercutter");
-    click("Projekt wählen");
+    openResource("Lasercutter");
+    click("Projekt");
     resourcesGone("project picker");
     click("Start");
     server.push("RESOURCE_USAGE_FORM_REQUEST", R"({"resourceId":1,"action":"start","forms":[{"id":8,"name":"Check","fieldCount":1}]})"); pump();
@@ -101,7 +101,7 @@ void ReaderWorkflow::testTransientRouting()
     assert(State::getApiState().userAuthenticated);
     // A drawer that is open when a full-screen flow appears under it (a late top-up refusal)
     // closes, and its reboot question is not asked from there.
-    click("Lasercutter");
+    openResource("Lasercutter");
     click("Ressource verwenden");
     refuseBalance(true);
     click("7"); click("Aufladen");

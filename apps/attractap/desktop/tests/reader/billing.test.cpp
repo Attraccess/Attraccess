@@ -37,7 +37,7 @@ void ReaderWorkflow::testBilling()
     login();
     assert(!shows("€"));
     click("Lasercutter");
-    assert(!shows("€") && !shows("Preis"));
+    assert(!shows("€") && !shows(LV_SYMBOL_RIGHT)); // no price, so no card
     click("Abmelden");
 
     billingCurrency = "EUR";
@@ -78,11 +78,12 @@ void ReaderWorkflow::testBilling()
     assert(shows("Laufende Sitzungen sind noch nicht abgezogen."));
     click(LV_SYMBOL_LEFT);
 
-    // Prices: the line on the details, the page behind it, and the balance from there and back.
+    // Prices: the card on the details, the page behind it, and the balance from there and back.
     click("Lasercutter");
-    assert(onScreen(Display::resourceDetailsScreen) && shows("Preis"));
+    assert(onScreen(Display::resourceDetailsScreen));
+    expectTexts({"1,00 EUR + weitere · 50 %"});
     display.capture(output, "billing-details-price");
-    click("Preis");
+    openCard();
     assert(onScreen(Display::billingTableScreen) && shows("Laden ..."));
     assert(server.last("BILLING_GET_PRICES")["data"]["payload"]["resourceId"].as<uint32_t>() == 1);
     reply("BILLING_GET_PRICES", std::string(PRICES) + R"(,"factor":50)");
@@ -97,7 +98,7 @@ void ReaderWorkflow::testBilling()
     // The answer comes while the balance, and the top-up behind it, cover the prices.
     for (const bool topUp : {false, true})
     {
-        click("Preis");
+        openCard();
         click("€");
         reply(GET_BALANCE, balanceOf("5,00 EUR"));
         if (topUp) click("Guthaben aufladen");
@@ -113,11 +114,11 @@ void ReaderWorkflow::testBilling()
         click(LV_SYMBOL_LEFT);
         assert(onScreen(Display::resourceDetailsScreen));
     }
-    click("Preis");
+    openCard();
     reply("BILLING_GET_PRICES", R"("resourceId":1,"rows":[{"kind":"operatingMinute","amount":"0,10 EUR"},{"kind":"item","name":"Absaugung","amount":"2,00 EUR"},{"kind":"later","amount":"9,00 EUR"}],"omitted":4)");
     assert(shows("Pro Betriebsminute") && shows("Absaugung (Zusatzposten)") && shows("und 4 weitere") && !shows("9,00 EUR"));
     click(LV_SYMBOL_LEFT);
-    click("Preis");
+    openCard();
     pump(10100);
     assert(shows("Nicht verfügbar"));
     click("Erneut versuchen");
@@ -127,11 +128,11 @@ void ReaderWorkflow::testBilling()
     click(LV_SYMBOL_LEFT);
     assert(onScreen(Display::resourceListScreen));
 
-    // A free machine and a door show no price, and the free machine no line either.
+    // A free machine and a door show no price, and the free machine no card either.
     prices[0] = ""; list();
     assert(!shows("1,00 EUR\n+ weitere · 50 %") && shows("€"));
     click("Lasercutter");
-    assert(shows("€") && !shows("Preis"));
+    assert(shows("€") && shows("Ressource verwenden") && !shows(LV_SYMBOL_RIGHT));
     click(LV_SYMBOL_LEFT);
     prices[0] = R"({"op":"0,10 EUR"})"; list();
     assert(shows("0,10 EUR/Betriebsmin."));
@@ -185,9 +186,9 @@ void ReaderWorkflow::testRunningCost()
     active = mayReportProblems = true;
     login();
     click("Lasercutter");
-    assert(shows("Kosten bisher") && !shows("Preis"));
+    expectTexts({"Sitzung beenden", "Laden ..."});
     // The page can be opened before the first figures are there.
-    click("Kosten bisher");
+    openCard();
     assert(onScreen(Display::billingTableScreen) && shows("Laden ...") && !shows("Nicht verfügbar"));
     stats(amount("6,00 EUR"));
     assert(shows("ca. 6,00 EUR") && !shows("Laden ..."));
@@ -195,7 +196,7 @@ void ReaderWorkflow::testRunningCost()
     stats(amount("6,25 EUR"));
     assert(shows("ca. 6,25 EUR"));
     display.capture(output, "billing-details-cost");
-    click("Kosten bisher");
+    openCard();
     assert(onScreen(Display::billingTableScreen) && shows("21 Min. × 0,25 EUR") && shows("5,25 EUR") && shows("Geschätzt"));
     display.capture(output, "billing-cost");
 
@@ -228,20 +229,22 @@ void ReaderWorkflow::testRunningCost()
     stats(R"({"state":"afterUse","missing":{"operating":true}})");
     assert(shows("Erst nach der Nutzung"));
     stats(amount("2,50 EUR", R"(,"split":true)"));
-    click("Kosten bisher");
+    openCard();
     assert(shows("Seit der letzten Aufteilung") && shows("ca. 2,50 EUR") && !shows("Pro Nutzung"));
     // The session ends elsewhere while the page explains it.
     touch();
     active = false; list();
-    assert(onScreen(Display::resourceDetailsScreen) && !shows("Kosten bisher") && shows("Preis"));
+    assert(onScreen(Display::resourceDetailsScreen) && !shows("ca. 2,50 EUR"));
+    expectTexts({"1,00 EUR + 0,25 EUR/Min."});
 
-    // Somebody else's session, and a server that sends no cost: no line.
+    // Somebody else's session shows what the machine costs; a server that sends no cost: nothing.
     touch();
     active = true; activeUser = "Kim"; list();
-    assert(!shows("Kosten bisher") && !shows("Preis"));
+    expectTexts({"Belegt von Kim", "1,00 EUR + 0,25 EUR/Min."});
+    assert(!shows("ca. 2,50 EUR") && !shows("Laden ..."));
     activeUser.clear(); activeUsageId = 120; list();
     stats("");
-    assert(!shows("Kosten bisher"));
+    assert(shows("Sitzung beenden") && !shows("Laden ...") && !shows("Nicht verfügbar") && !shows(LV_SYMBOL_RIGHT));
     activeUsageId = 99; active = false;
     click("Abmelden");
     std::cout << "PASS running cost" << std::endl;

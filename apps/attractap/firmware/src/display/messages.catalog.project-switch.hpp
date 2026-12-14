@@ -9,7 +9,6 @@ inline constexpr Entry projectSwitchCatalog[] = {
     {Message::ChangeProject, "Projekt wechseln", "Change project"},
     {Message::NoProject, "Kein Projekt", "No project"},
     // {0}: the project the running session is booked to.
-    {Message::CurrentProjectLine, "Projekt: {0}", "Project: {0}"},
     {Message::SwitchingProject, "Projekt wird gewechselt", "Switching project"},
     {Message::ProjectChanged, "Projekt gewechselt", "Project changed"},
     // The forms title of both project change choices (whole session and from now on). One line of 448 px: longer

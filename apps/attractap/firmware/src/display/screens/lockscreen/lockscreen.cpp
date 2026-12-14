@@ -364,7 +364,7 @@ void Lockscreen::updateMaintenanceCard()
     if (contents != this->maintenanceCardShown)
     {
         if (this->maintenanceCard) lv_obj_delete(this->maintenanceCard);
-        this->maintenanceCard = shown ? MaintenanceCard::create(this->screen, this->maintenance, 2, false) : nullptr;
+        this->maintenanceCard = shown ? MaintenanceCard::create(this->screen, this->maintenance, 2) : nullptr;
         this->maintenanceCardShown = contents;
         // The progress of a card check covers it too.
         if (this->maintenanceCard) lv_obj_move_to_index(this->maintenanceCard, 0);

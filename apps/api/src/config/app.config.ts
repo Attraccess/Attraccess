@@ -57,6 +57,13 @@ const databaseTypeSchema = z
     }
   });
 
+export const DEFAULT_LICENSE_SERVER_URL = 'https://license.attraccess.com';
+
+/** A blank value (`X=` in a `.env`, or `${X:-}` in compose) means unset: the default applies. */
+function blankIsUnset<T extends z.ZodType>(schema: T) {
+  return z.preprocess((value) => (typeof value === 'string' && value.trim() === '' ? undefined : value), schema);
+}
+
 export const AppEnvSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
@@ -91,6 +98,17 @@ export const AppEnvSchema = z
     PLUGIN_DIR: z.string().min(1).default(resolvePluginDir),
     RESTART_BY_EXIT: z.coerce.boolean().default(false),
     DISABLE_PLUGINS: z.coerce.boolean().default(false),
+    /** Turns off registration, license sync and telemetry: no request leaves this instance for the license server. */
+    LICENSE_SERVER_ENABLED: blankIsUnset(z.stringbool().default(true)),
+    /** Turns off the daily telemetry report only; the license sync keeps working. */
+    TELEMETRY_ENABLED: blankIsUnset(z.stringbool().default(true)),
+    /** The license server's origin, http or https; a trailing slash is dropped. */
+    LICENSE_SERVER_URL: blankIsUnset(
+      z
+        .url({ protocol: /^https?$/ })
+        .default(DEFAULT_LICENSE_SERVER_URL)
+        .transform((url) => url.replace(/\/+$/, '')),
+    ),
     SSL_GENERATE_SELF_SIGNED_CERTIFICATES: z.coerce.boolean().default(false),
     SSL_KEY_FILE: z.string().optional(),
     SSL_CERT_FILE: z.string().optional(),

@@ -176,7 +176,7 @@ void Application::openClearFault(uint32_t faultId) {
     config.lines.push_back({free ? Message::FaultCheckFirstThenFree : Message::FaultCheckFirst, Line::Color::Muted, 4});
     config.confirmLabel = Message::FaultIsFixed;
     config.onConfirm = [this, faultId] { this->sendClearFault(faultId); };
-    config.onCancel = [] { Display::returnFromTransient(); };
+    config.onCancel = [this] { this->openBlockedDetails(); };
     Display::manageQuestionScreen.configure(std::move(config));
     Display::transitionToScreen(&Display::manageQuestionScreen);
     return;

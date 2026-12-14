@@ -4,6 +4,16 @@ export const SMTP_PARENT = 'smtp';
 /** Emitted after the stored license keys were saved (added, replaced or removed). The plugin system re-evaluates its license gates. */
 export const LICENSE_KEY_CHANGED_EVENT = 'settings.license-key-changed';
 
+/**
+ * The argument of {@link LICENSE_KEY_CHANGED_EVENT}: `stored` (the default, also when no argument is given) for keys
+ * stored on this API node, which tells the other nodes too; `expired` for a key that expired, which every node notices
+ * on its own; `remote` for keys another node stored, never passed on again.
+ */
+export type LicenseKeyChangeOrigin = 'stored' | 'expired' | 'remote';
+
+/** Emitted after the application URL setting changed; the Licenso device id of every key follows it. */
+export const APP_URL_CHANGED_EVENT = 'settings.app-url-changed';
+
 export const APP_KEYS = {
   url: 'backend_url',
   publicInternetUrl: 'public_internet_url',
@@ -12,6 +22,14 @@ export const APP_KEYS = {
   /** JSON array of the license keys (encrypted). */
   licenseKeys: 'license_keys',
   defaultLanguage: 'default_language',
+  /** JSON `{ instanceId, version, keys: [{ lid, key }] }` (encrypted): the keys the license server manages. */
+  managedLicenseKeys: 'managed_license_keys',
+  /** The id the license server gave this instance when it registered (encrypted, like the secret). */
+  licenseServerInstanceId: 'license_server_instance_id',
+  /** The secret the license server gave this instance (encrypted). */
+  licenseServerInstanceSecret: 'license_server_instance_secret',
+  /** JSON of the connection state shown in Settings; shared by all API nodes. */
+  licenseServerState: 'license_server_state',
 } as const;
 
 export const METRICS_PARENT = 'metrics';

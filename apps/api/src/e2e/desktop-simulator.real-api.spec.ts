@@ -452,9 +452,9 @@ describe('desktop simulator against an isolated real API', () => {
     });
     await enroll(owner);
     await authenticate();
-    await desktop().click('Projekt wählen');
+    await desktop().click('Projekt');
     await desktop().click(project.name);
-    await desktop().text(`Projekt: ${project.name}`);
+    await desktop().text(project.name);
     await desktop().snapshot('project-selected');
     await desktop().click('Ressource verwenden');
     await desktop().text('Work note *');
@@ -532,7 +532,7 @@ describe('desktop simulator against an isolated real API', () => {
     await projects.save({ name: `Woodwork ${reader.id}`, owner: operator });
     await enroll(operator);
     await authenticate();
-    await desktop().click('Projekt wählen');
+    await desktop().click('Projekt');
     await desktop().click('Projekte suchen');
     await desktop().command('edit', { text: ' LASER ' });
     await desktop().text(`Laser ${reader.id} 4`);
@@ -556,7 +556,8 @@ describe('desktop simulator against an isolated real API', () => {
     await desktop().click('Projekte suchen');
     await desktop().command('edit', { text: 'wood' });
     await desktop().click(`Woodwork ${reader.id}`);
-    await desktop().text(`Projekt: Woodwork ${reader.id}`);
+    await desktop().screen('details');
+    await desktop().text(`Woodwork ${reader.id}`);
   }, 120_000);
 
   it.each(['approval', 'http-abort', 'reader-disconnect'] as const)(

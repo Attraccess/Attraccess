@@ -595,6 +595,12 @@ touch, and a card held against the five-minute stop warning or the lock screen l
 extending. The pictures are `sessions-*.png`; `ram-sessions.json` has the heap marks. The
 beeper stays off in lab images, so the sound of the warnings needs a person at a reader.
 
+**Resource page test (`test_resource_page.py`).** An own session on a machine with four flow
+buttons, a project, a manual and a maximum duration: "End session" must be complete on the panel
+at every scroll position, every tile must be big enough for a finger, a refresh must not move the
+page, and the pages behind the tiles are opened `HIL_RAM_ITERATIONS` times without a restart or a
+leak. The pictures are `page-*.png`; `ram-resource-page.json` has the heap marks.
+
 `test_touch_controller_answers` (`test_hardware.py`) checks that the GT911 answers
 its polling (register reads grow, none fail).
 

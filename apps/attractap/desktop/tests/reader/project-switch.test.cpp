@@ -108,6 +108,19 @@ void ReaderWorkflow::testProjectSwitch()
         return lv_obj_has_state(buttonOf(lv_screen_active(), caption), LV_STATE_DISABLED);
     };
 
+    // The tile names the project the session is booked to below its caption.
+    const auto projectLine = [] {
+        lv_obj_t *tile = buttonOf(lv_screen_active(), "Projekt wechseln");
+        assert(tile);
+        for (uint32_t i = 0; i < lv_obj_get_child_count(tile); ++i) {
+            lv_obj_t *child = lv_obj_get_child(tile, i);
+            if (lv_obj_check_type(child, &lv_label_class) && !lv_obj_has_flag(child, LV_OBJ_FLAG_HIDDEN) &&
+                std::string(lv_label_get_text(child)) != "Projekt wechseln") return child;
+        }
+        throw std::runtime_error("The tile names no project");
+    };
+    const auto currentProject = [&](const std::string &name) { return lv_label_get_text(projectLine()) == name; };
+
     supervised = false; active = false;
     login(false);
 
@@ -115,11 +128,11 @@ void ReaderWorkflow::testProjectSwitch()
     runningList({false});
     click("Laser");
     assert(lv_screen_active() == Display::resourceDetailsScreen.getScreen());
-    assert(!lv_obj_is_visible(requireLabel(lv_screen_active(), "Projekt wechseln")));
+    assert(!showsText("Projekt wechseln"));
 
     // The offered switch shows the project the session is booked to.
     runningList({});
-    assert(label(lv_screen_active(), "Projekt: Werkstattprojekt"));
+    assert(currentProject("Werkstattprojekt"));
     assert(lv_obj_is_visible(requireLabel(lv_screen_active(), "Projekt wechseln")));
     display.capture(output, "project-switch-01-details");
 
@@ -268,7 +281,7 @@ void ReaderWorkflow::testProjectSwitch()
     assert(label(lv_screen_active(), "Projekt gewechselt") && label(lv_screen_active(), "Zweitprojekt"));
     display.capture(output, "project-switch-03-confirmed");
     clearStatus();
-    assert(label(lv_screen_active(), "Projekt: Zweitprojekt"));
+    assert(currentProject("Zweitprojekt"));
 
     // No project: the request carries an explicit null.
     openPicker();
@@ -286,7 +299,7 @@ void ReaderWorkflow::testProjectSwitch()
     runningList({true, 0, nullptr});
     assert(label(lv_screen_active(), "Kein Projekt"));
     clearStatus();
-    assert(label(lv_screen_active(), "Projekt: Kein Projekt"));
+    assert(currentProject("Kein Projekt"));
     // Without a project, "no project" is the current choice.
     openPicker();
     assert(disabled("Kein Projekt") && !disabled("Werkstattprojekt"));
@@ -336,7 +349,7 @@ void ReaderWorkflow::testProjectSwitch()
     pump();
     assert(lv_screen_active() == Display::resourceDetailsScreen.getScreen());
     assert(label(lv_screen_active(), warned("Zähler nicht lesbar. Projekt unverändert.").c_str()));
-    assert(label(lv_screen_active(), "Projekt: Werkstattprojekt"));
+    assert(currentProject("Werkstattprojekt"));
     display.capture(output, "project-switch-05-refused");
     pump(4500);
 
@@ -347,7 +360,7 @@ void ReaderWorkflow::testProjectSwitch()
     runningList({});
     assert(label(lv_screen_active(), "Unzureichendes Guthaben"));
     clearStatus();
-    assert(label(lv_screen_active(), "Projekt: Werkstattprojekt"));
+    assert(currentProject("Werkstattprojekt"));
 
 
     // A full page: "No project" and all projects of the page are visible without scrolling.
@@ -432,25 +445,18 @@ void ReaderWorkflow::testProjectSwitch()
     const char *longName = "Ein Projekt mit einem sehr langen Namen für schmale Bildschirme ÄÖÜ";
     runningList({true, 42, longName, 9, true});
     {
-        std::function<lv_obj_t *(lv_obj_t *)> projectLine = [&](lv_obj_t *root) -> lv_obj_t * {
-            if (lv_obj_check_type(root, &lv_label_class) && std::string(lv_label_get_text(root)).rfind("Projekt: ", 0) == 0)
-                return root;
-            for (uint32_t i = 0; i < lv_obj_get_child_count(root); ++i)
-                if (auto *found = projectLine(lv_obj_get_child(root, i))) return found;
-            return nullptr;
-        };
-        lv_obj_t *line = projectLine(lv_screen_active());
-        assert(line);
+        lv_obj_t *line = projectLine();
         lv_obj_update_layout(line);
         const auto *font = lv_obj_get_style_text_font(line, LV_PART_MAIN);
         assert(lv_obj_get_height(line) == lv_font_get_line_height(font));
         const std::string shownText = lv_label_get_text(line);
         assert(shownText.size() > 3 && shownText.compare(shownText.size() - 3, 3, "...") == 0);
     }
-    // The project controls sit between the automatic end and the row of the stop button.
+    // The project follows the automatic end, as the next tile; the stop button is below all of them.
     {
-        const auto top = [](const char *caption) { return areaOf(buttonOf(lv_screen_active(), caption)).y1; };
-        assert(top("Verlängern") < top("Projekt wechseln") && top("Projekt wechseln") < top("Sitzung beenden"));
+        const auto extend = areaOf(buttonOf(lv_screen_active(), "Verlängern")), project = areaOf(buttonOf(lv_screen_active(), "Projekt wechseln"));
+        assert(extend.y1 == project.y1 && extend.x2 < project.x1);
+        assert(project.y2 < areaOf(buttonOf(lv_screen_active(), "Sitzung beenden")).y1);
     }
     assert(fullyVisible("Sitzung beenden"));
     display.capture(output, "project-switch-07-long-name");
@@ -496,7 +502,7 @@ void ReaderWorkflow::testProjectSwitch()
 
     // A short name after a long one is shown in full again.
     runningList({true, 43, "Zweitprojekt", 9, true});
-    assert(label(lv_screen_active(), "Projekt: Zweitprojekt"));
+    assert(currentProject("Zweitprojekt"));
 
     // The picker closes when its session is no longer offered for a switch, or is another one (it ended, or was
     // switched elsewhere). A refresh that changes neither leaves it open.
@@ -511,7 +517,7 @@ void ReaderWorkflow::testProjectSwitch()
     runningList({});
     openPicker();
     runningList({true, 43, "Zweitprojekt", 20});
-    assert(onDetails() && label(lv_screen_active(), "Projekt: Zweitprojekt"));
+    assert(onDetails() && currentProject("Zweitprojekt"));
     assert(server.count("SWITCH_SESSION_PROJECT") == switchesBefore);
 
     // The choice closes like the picker, also when its session was moved as a whole elsewhere: it would name the
@@ -553,7 +559,7 @@ void ReaderWorkflow::testProjectSwitch()
     clearStatus();
     // The row requested after the cancel unblocks the details.
     runningList({true, 43, "Zweitprojekt", 21});
-    assert(onDetails() && label(lv_screen_active(), "Projekt: Zweitprojekt"));
+    assert(onDetails() && currentProject("Zweitprojekt"));
 
     // So do they when the session was moved as a whole elsewhere, to another project or to the one picked here. The
     // record stays the same, but sending the answers would override that change, or book the time so far to another
@@ -582,7 +588,7 @@ void ReaderWorkflow::testProjectSwitch()
             clearStatus();
             // The row requested after the cancel unblocks the details.
             runningList(movedTo);
-            assert(onDetails() && label(lv_screen_active(), (std::string("Projekt: ") + movedTo.projectName).c_str()));
+            assert(onDetails() && currentProject(movedTo.projectName));
         }
     }
     // A whole move that overtakes the first request: its forms arrive for a session that changed meanwhile. They do
@@ -606,7 +612,7 @@ void ReaderWorkflow::testProjectSwitch()
     }
     clearStatus();
     runningList({true, 44, "Drittprojekt", 9});
-    assert(onDetails() && label(lv_screen_active(), "Projekt: Drittprojekt"));
+    assert(onDetails() && currentProject("Drittprojekt"));
 
     // A switch already sent is left alone: the refreshed row may arrive before its answer.
     openPicker();
@@ -616,7 +622,7 @@ void ReaderWorkflow::testProjectSwitch()
     runningList({true, 42, "Werkstattprojekt", 22});
     assert(label(lv_screen_active(), "Projekt gewechselt") && label(lv_screen_active(), "Werkstattprojekt"));
     clearStatus();
-    assert(label(lv_screen_active(), "Projekt: Werkstattprojekt"));
+    assert(currentProject("Werkstattprojekt"));
 
     // The session ended just as the choice was made: the refusal has no button left to appear on and says why on a
     // screen of its own, whether the refreshed row arrives after the answer or before it.
@@ -635,7 +641,7 @@ void ReaderWorkflow::testProjectSwitch()
         assert(!label(lv_screen_active(), "Code: NoOwnActiveSessionError"));
         display.capture(output, "project-switch-08-session-ended");
         clearStatus();
-        assert(onDetails() && !lv_obj_is_visible(requireLabel(lv_screen_active(), "Projekt wechseln")));
+        assert(onDetails() && !showsText("Projekt wechseln"));
     }
     // Another refusal whose button goes before it could be read moves to the full-screen error, in both orders.
     for (const bool rowFirst : {false, true}) {
@@ -662,7 +668,7 @@ void ReaderWorkflow::testProjectSwitch()
     assert(label(lv_screen_active(), "Projekt nicht gewechselt"));
     assert(label(lv_screen_active(), "Ihre Sitzung wurde inzwischen geändert."));
     clearStatus();
-    assert(onDetails() && label(lv_screen_active(), "Projekt: Zweitprojekt"));
+    assert(onDetails() && currentProject("Zweitprojekt"));
     // Refusals the reader has no text of its own for show the general failure on the button, and the session keeps
     // running: a flow of either choice failed and the project stays as it was.
     struct Refusal {
@@ -682,7 +688,7 @@ void ReaderWorkflow::testProjectSwitch()
         runningList(rowAfter);
         assert(onDetails());
         assert(label(lv_screen_active(), warned("Fehlgeschlagen – erneut tippen").c_str()));
-        assert(label(lv_screen_active(), (std::string("Projekt: ") + rowAfter.projectName).c_str()));
+        assert(currentProject(rowAfter.projectName));
         assert(!label(lv_screen_active(), "Projekt gewechselt"));
         pump(4500);
         assert(lv_obj_is_visible(requireLabel(lv_screen_active(), "Projekt wechseln")));
@@ -706,13 +712,13 @@ void ReaderWorkflow::testProjectSwitch()
     assert(onDetails());
     {
         const auto requests = server.count("PROJECTS_OF_USER");
-        click("Projekt wählen");
+        click("Projekt");
         assert(server.count("PROJECTS_OF_USER") == requests + 1);
         const auto request = server.last("PROJECTS_OF_USER");
         assert(request["data"]["payload"]["page"].as<int>() == 1 && request["data"]["payload"]["search"].isNull());
         assert(label(lv_screen_active(), "Projekte suchen") && !label(lv_screen_active(), "Epsilon"));
-        // The choice before a start is unchanged: no "no project" entry of the switch.
-        assert(!lv_obj_is_visible(requireLabel(lv_screen_active(), "Kein Projekt")));
+        // Before a start "no project" is offered too; it is the choice now.
+        assert(showsText("Kein Projekt") && disabled("Kein Projekt"));
     }
     // Its own search it keeps, as before.
     pageReply(1, "", 5, fullPage);
@@ -721,7 +727,7 @@ void ReaderWorkflow::testProjectSwitch()
     click("Abbrechen");
     {
         const auto requests = server.count("PROJECTS_OF_USER");
-        click("Projekt wählen");
+        click("Projekt");
         assert(server.count("PROJECTS_OF_USER") == requests);
         assert(label(lv_screen_active(), "alp") && label(lv_screen_active(), "Alpha"));
     }

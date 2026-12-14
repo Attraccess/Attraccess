@@ -133,9 +133,19 @@ void ReaderWorkflow::testResourcePictures()
     assert(imagesOf(Display::lockscreen.getScreen(), 480, 480).empty());
     assert(requested("variant").as<std::string>() == "banner");
     assert(imagesOf(lv_screen_active(), 480, 190).empty());
+    // The picture comes behind the name and the status; nothing moves.
+    const auto places = [] {
+        std::vector<lv_area_t> found;
+        for (const char *text : {"CNC Fräse", "Einweisung nötig", "Einweisung fehlt"}) found.push_back(areaOf(requireLabel(lv_screen_active(), text)));
+        return found;
+    };
+    const auto before = places();
     serveAll();
     pump(100);
-    assert(imagesOf(lv_screen_active(), 480, 190).size() == 1 && shown("Verfügbar"));
+    assert(imagesOf(lv_screen_active(), 480, 190).size() == 1);
+    expectTexts({"CNC Fräse", "Einweisung nötig"});
+    const auto after = places();
+    assert(std::equal(before.begin(), before.end(), after.begin(), sameArea));
     display.capture(output, "pic-06-details-banner");
     click(LV_SYMBOL_LEFT);
     assert(onScreen(Display::resourceListScreen) && rowPictures().size() == 2 && idle());
@@ -146,7 +156,7 @@ void ReaderWorkflow::testResourcePictures()
     display.capture(output, "pic-07-list-signed-in");
 
     // A picture that changes while the list is shown: initials, then the new one.
-    const uint32_t before = pixelsOf(rowPictures()[0]);
+    const uint32_t oldPixels = pixelsOf(rowPictures()[0]);
     imageVersions[1] = "v2";
     list();
     assert(requested("resourceId").as<int>() == 1 && requested("version").as<std::string>() == "v2");
@@ -156,7 +166,7 @@ void ReaderWorkflow::testResourcePictures()
                             base64(fixture("resource-b-thumb.jpg")) + "\"");
     pump(300);
     assert(server.count(type) == count);
-    assert(rowPictures().size() == 2 && pixelsOf(rowPictures()[0]) != before);
+    assert(rowPictures().size() == 2 && pixelsOf(rowPictures()[0]) != oldPixels);
     display.capture(output, "pic-08-list-changed");
 
     // A picture that is taken away; the details of a resource without one are what they were.
@@ -166,7 +176,7 @@ void ReaderWorkflow::testResourcePictures()
     display.capture(output, "pic-09-list-removed");
     click("Lasercutter");
     assert(onScreen(Display::resourceDetailsScreen) && idle());
-    assert(imagesOf(lv_screen_active(), 480, 190).empty() && !shown("Verfügbar"));
+    assert(imagesOf(lv_screen_active(), 480, 190).empty());
     display.capture(output, "pic-10-details-without-picture");
     click(LV_SYMBOL_LEFT);
 
@@ -231,9 +241,9 @@ void ReaderWorkflow::testBillingBesidePictures()
     serve("a");
     const auto banner = [&] { return imagesOf(lv_screen_active(), 480, 190); };
     display.capture(output, "pic-14-details-price");
-    assert(banner().size() == 1 && shown("Verfügbar") && shown("Preis") && shown("1,00 EUR + 0,25 EUR/Min."));
+    assert(banner().size() == 1 && shown("Verfügbar") && shown("1,00 EUR + 0,25 EUR/Min."));
     active = true; list();
-    assert(banner().size() == 1 && shown("Kosten bisher"));
+    assert(banner().size() == 1 && shown("Sitzung beenden") && shown("Laden ..."));
     display.capture(output, "pic-15-details-cost");
 
     // To the balance and through a payment: the picture is back on the details, and the top-up has the check ring.
@@ -247,7 +257,7 @@ void ReaderWorkflow::testBillingBesidePictures()
     assert(shown("Aufgeladen") && imagesOf(lv_screen_active(), 136, 136).empty());
     display.capture(output, "pic-16-topped-up");
     click("OK");
-    assert(onScreen(Display::resourceDetailsScreen) && shown("Kosten bisher"));
+    assert(onScreen(Display::resourceDetailsScreen) && shown("Sitzung beenden"));
     if (banner().empty()) serve("a");
     assert(banner().size() == 1);
     click("Abmelden");

@@ -1,55 +1,57 @@
 #pragma once
 
-#include <functional>
 #include "resourceDetailsTypes.hpp"
-#include "resourceDetailsUsageState.hpp"
 
+#include <functional>
+#include <memory>
 #include <string>
 #include <utility>
 #include <vector>
 
 #include "../IScreen.hpp"
+#include "../../../api/api.hpp"
 #include "../../../logger/logger.hpp"
-#include "../../theme.hpp"
-#include "../../shared/sessionHeader.hpp"
-#include "../../shared/billingLine.hpp"
 #include "../../shared/actionOverlay.hpp"
 #include "../../shared/buttonError.hpp"
+#include "../../shared/pageButton.hpp"
+#include "../../shared/pageCard.hpp"
+#include "../../shared/sessionHeader.hpp"
 #include "../../shared/sessionsElsewhereNotice.hpp"
-#include "../../../utils.hpp"
-#include "../../../api/api.hpp"
+#include "../../theme.hpp"
 #include "../../ui/ui_plugin_tap.hpp"
+#include "../../ui/ui_record.hpp"
 
-class ResourceDetailsScreen : public ResourceDetailsTypes, public IScreen, protected ResourceDetailsUsageState
+// The page of one resource. Every state of it has the same four places (ATT-1581): the name with one status line, one
+// card, tiles in two columns, and the main action at the bottom. Only the card and the tiles scroll.
+//
+// What it shows follows from the data alone: the setters keep it and call refresh(), which brings all four places up
+// to date and changes only what is different.
+class ResourceDetailsScreen : public ResourceDetailsTypes, public IScreen
 {
 public:
-
-    ResourceDetailsScreen() : logger("ResourceDetailsScreen"), loginUsernameCache("INITIAL_VALUE")
-    {
-    }
-    void init();
-    void onScreenLeave();
+    ResourceDetailsScreen() : logger("ResourceDetailsScreen") {}
+    void init() override;
+    void onScreenLeave() override;
     void loop() override;
-    lv_obj_t *getScreen() override;
-    std::string getName() override;
+    lv_obj_t *getScreen() override { return this->screen; }
+    std::string getName() override { return "ResourceDetailsScreen"; }
     void destroy() override;
 
     void setResourceAndUsageDetails(const API::ResourceBrief &resource);
     void setUsageStats(const API::UsageStats &stats);
-    void setSessionTimeoutTime(uint32_t sessionTimeoutTime);
-    void setSessionTimeoutPaused(bool paused);
-    void extendSessionTimeoutBy(uint32_t ms);
-
     void setUserDetails(UserDetails userDetails);
+    void setSessionTimeoutTime(uint32_t value) { sessionHeader.setDeadline(value); }
+    void setSessionTimeoutPaused(bool value) { sessionHeader.setPaused(value); }
+    void extendSessionTimeoutBy(uint32_t ms) { sessionHeader.extend(ms); }
 
-    void setButtonClickCallback(std::function<void(ButtonClickEventData)> callback);
-    void setProjectSelectionCallback(std::function<void(uint32_t, const std::string &)> callback);
-    // The project button opens the project picker, which the application routes.
-    void setOpenProjectsCallback(std::function<void()> callback);
+    void setButtonClickCallback(std::function<void(ButtonClickEventData)> callback) { this->buttonClickCallback = std::move(callback); }
+    // The project tile opens the project page, which the application routes.
+    void setOpenProjectsCallback(std::function<void()> callback) { this->openProjectsCallback = std::move(callback); }
     void setSelectedProject(uint32_t projectId, const char *projectName);
-    // The Extend button of a running session with an automatic end opens the extension screen (ATT-43). Its
-    // argument names the session like a force-stop: 0 for the card holder's own, else the other person's usageId.
+    // "Extend" of a running session with an automatic end opens the extension screen (ATT-43). Its argument names the
+    // session like a force-stop: 0 for the card holder's own, else the other person's usageId.
     void setOpenExtendCallback(std::function<void(uint32_t)> callback) { this->openExtendCallback = std::move(callback); }
+
     // Balance, price and running cost (resourceDetailsBilling.cpp).
     struct BillingCallbacks { std::function<void()> onOpenBalance, onOpenPrices, onOpenCost; };
     void setBillingCallbacks(BillingCallbacks callbacks) { this->billingCallbacks = std::move(callbacks); }
@@ -60,36 +62,39 @@ public:
     uint32_t usageStatsTime() const { return this->usageStatsReceivedAt; }
     // The person signed out: their price, cost and currency go.
     void forgetBilling();
+    // Meters and operating time of the own session, nullptr without any; `fresh` as above.
+    const API::UsageStats *sessionConsumption(bool &fresh) const;
+
     // A failure of an action that has no button here (the extension) must not appear on the last button used.
     void forgetLastAction() { this->lastActionType = BUTTON_CLICK_TYPE_BACK; this->dropActionError(); }
 
-    // The card holder's own sessions on other machines: a line under the header, which opens their page.
+    // The card holder's own sessions on other machines: here only while one of them is about to stop. The line under
+    // the header opens their page.
     void setSessionsElsewhere(const std::vector<API::SessionElsewhere> &sessions, uint16_t total) { this->sessionsElsewhere.set(sessions, total); }
     void setSessionsElsewhereCallback(std::function<void()> callback) { this->openSessionsElsewhereCallback = std::move(callback); }
 
-    // "Manage" beside the resource name; `count` is its amber number (0: none).
+    // The gear beside the resource name; `count` is its amber number (0: none).
     void setManageButton(bool shown, uint32_t count);
     // The faults of the resource, one by one. Until they are here the card shows the reason from the list.
     void setFaults(uint32_t resourceId, std::vector<API::ResourceFault> faults);
+    // The name is longer than its line: the page behind it shows all of it.
+    bool nameIsShortened() const { return this->nameShortened; }
 
     // UI helpers for async actions
     void showActionProgress(const FirmwareI18n::Text &text);
     void hideActionProgress();
-    // Shows `text` in place on the button that started the failed action (start, stop,
-    // a door or a flow button); false when that button is not on screen. While the
-    // status refresh that follows a failure covers the screen the error waits, and
-    // its 4 s start once it is visible. It survives the refresh rebuilding the flow
-    // buttons, and is dropped when the button now means something else (start became
-    // "Take over", a stop now ends another user's session) or the screen is left.
-    // `onSwitchButtonGone` is for a refused project switch: it runs when "Change project"
-    // disappears before the refreshed row has kept it, so the reason was never readable.
+    // Shows `text` in place on the button that started the failed action (start, stop, a door or a flow button); false
+    // when that button is not on screen. While the status refresh that follows a failure covers the screen the error
+    // waits, and its 4 s start once it is visible. It survives refreshes, and is dropped when the button now means
+    // something else (start became "Take over", a stop now ends another user's session) or the screen is left.
+    // `onSwitchButtonGone` is for a refused project switch: it runs when "Change project" disappears before the
+    // refreshed row has kept it, so the reason was never readable.
     bool showActionError(const FirmwareI18n::Text &text, std::function<void()> onSwitchButtonGone = nullptr);
     // The refreshed row is on screen: an error still on its button has been shown there.
     void keepActionErrorOnItsButton() { this->switchButtonGoneCallback = nullptr; }
 
-    void setProjects(const API::ProjectsOfUserResponse &projects);
-    // Rebuilds the plugin slot containers (header, body, session) from the slot cache. Needs lv_lock().
-    // No-op unless this resource's details slots or the session block's visibility changed since the last build.
+    // Brings everything from plugins up to date with the slot cache. Needs lv_lock(). The containers of the header,
+    // body and session slots are only built again when the slots of this resource, or the block's visibility, changed.
     // `defer` builds one plugin contribution per lv_async_call, so a full screen entry never holds the LVGL lock
     // for long (measured: 8 nodes ~15 ms, a full set of slots > 25 ms).
     void refreshUiSlots(bool defer = false);
@@ -102,202 +107,182 @@ public:
     void releasePluginActions();
 
 private:
-    // Plugin buttons below the host's own (slot resource.details.actions), resourceDetailsPluginActions.cpp.
-    lv_obj_t *pluginActions = nullptr;
-    bool pluginActionsPrimary = false; // the page offers nothing itself: buttons with the variant `auto` stand out
-    std::function<bool(const ui::PluginTap &)> pluginActionCallback;
-    void createPluginActions();
-    void rebuildPluginActions();
-    void updatePluginActions();
-    bool showsOwnAction() const;
-    static void onPluginAction(lv_event_t *e);
+    using Text = FirmwareI18n::Text;
+    using Message = FirmwareI18n::Message;
 
+    // What the signed-in person may do here now (resourceDetailsAccess.cpp).
+    struct Access
+    {
+        bool door = false, multi = false;
+        bool maintenance = false, fault = false;
+        bool blocked() const { return maintenance || fault; }
+        bool owns = false;        // a session of their own runs here
+        bool usedByOther = false; // a one-person machine with somebody else's session
+        bool start = false, takeOver = false, stop = false, stopOther = false;
+        bool doorButtons = false;
+        // The introduction is missing. Who may start all the same keeps the hint on the card.
+        bool needsIntroduction = false;
+        bool mayRequestIntroduction = false, requestedIntroduction = false;
+        bool extend = false;
+        bool billed = false; // the person gets prices on this machine
+        bool requestIsMainAction() const { return mayRequestIntroduction && !(start || takeOver || stop || stopOther || doorButtons); }
+    };
+    Access access;
+    Access currentAccess() const;
+    bool ownsActiveUsage() const;
+    bool managesForeignSession() const;
+
+    void refresh();
+    uint32_t refreshedAt = 0;
+
+    // The name, the status line and the gear (resourceDetailsName.cpp, resourceDetailsStatus.cpp).
+    struct Status { Text text; lv_color_t color; bool showsPluginText = false; };
+    lv_obj_t *nameColumn = nullptr, *resourceName = nullptr, *statusDot = nullptr, *statusLabel = nullptr;
+    lv_obj_t *manageButton = nullptr, *manageCountBadge = nullptr;
+    bool manageShown = false, nameShortened = false;
+    uint32_t manageCount = 0;
+    std::string shownName, shownStatus;
+    void createNameRow();
+    void refreshNameRow();
+    Status currentStatus() const;
+    Status ownSessionStatus() const;
+    Status foreignSessionStatus() const;
+    Status maintenanceStatus() const;
+    bool statusFits(const Text &text) const;
+    int32_t statusWidth() const;
+    // Text of the first plugin that has something for this place; empty without one.
+    struct PluginText
+    {
+        std::string text{}, owner{};
+        ui::Tone tone = ui::Tone::None;
+        // "frei bis 14:00" as a line of its own.
+        std::string capitalized() const;
+    };
+    PluginText pluginText(ui::SlotId slot) const;
+
+    // The card (resourceDetailsCard.cpp).
+    PageCard card;
+    button_click_type_t cardOpens = BUTTON_CLICK_TYPE_BACK; // BACK: nothing
+    bool cardShowsPrice = false, cardShowsCost = false;
+    void refreshCard();
+    PageCard::Face currentCard();
+    PageCard::Face blockedCard() const;
+    PageCard::Face sessionCard();
+    PageCard::Face introductionCard() const;
+    PageCard::Face priceCard();
+    Text elapsedTime() const;
+    Text automaticStop(uint32_t remaining) const;
+    Text consumptionSummary() const;
+    Text priceText(const lv_font_t *font, int32_t width) const;
+    struct Cost { Text text; lv_color_t color; };
+    // False when there is nothing to say about the cost of the own session.
+    bool currentCost(Cost &cost) const;
+    static void onCardClick(lv_event_t *e);
+
+    // Tiles and main buttons (resourceDetailsButtons.cpp lists them, resourceDetailsItems.cpp draws them).
+    struct Item
+    {
+        std::string key{}; // what a tap does: a button keeps its object as long as it does the same
+        button_click_type_t type = BUTTON_CLICK_TYPE_BACK;
+        std::string flowId{};
+        // A plugin's button, or (without a node) what its contribution shows besides buttons.
+        uint32_t stamp = 0;
+        int node = -1;
+        PageButton::Face face{};
+        bool isContent() const { return type == BUTTON_CLICK_TYPE_PLUGIN && node < 0; }
+    };
+    struct ShownItem
+    {
+        ResourceDetailsScreen *screen;
+        Item item;
+        PageButton button;
+        lv_obj_t *object = nullptr;
+        bool busy = false;
+    };
+    using ShownItems = std::vector<std::unique_ptr<ShownItem>>;
+    lv_obj_t *body = nullptr; // the scrolling part: card, plugin texts, tiles
+    lv_obj_t *tileGrid = nullptr, *mainRow = nullptr;
+    ShownItems tiles, mainButtons;
+    std::vector<Item> currentTiles() const;
+    std::vector<Item> currentMainButtons() const;
+    void addPluginTiles(std::vector<Item> &items) const;
+    void addSessionTiles(std::vector<Item> &items) const;
+    // Draws `items` in `parent` and returns whether buttons came, went or moved.
+    bool syncItems(lv_obj_t *parent, ShownItems &shown, const std::vector<Item> &items, bool main);
+    std::unique_ptr<ShownItem> createItem(lv_obj_t *parent, const Item &item, bool main);
+    // A finger on the page when its buttons change must not press what comes to lie under it.
+    void dropRunningTouch();
+    static void onItemClick(lv_event_t *e);
+    void press(const Item &item);
+    void pressHost(button_click_type_t type, const std::string &flowId = {});
+    void pressPlugin(const Item &item);
+    ShownItem *findItem(button_click_type_t type, const std::string &flowId) const;
+
+    // Texts of plugins below the card (resourceDetailsUiSlots.cpp).
     enum class UiSlotKind { Header, Body, Session };
     void createUiSlotContainer(UiSlotKind kind);
     uint32_t uiBuildGeneration = 0;
     bool uiBuilt = false; // what the containers show: slot cache stamp, resource and session visibility
     bool uiBuiltActive = false;
-    uint32_t uiBuiltId = 0;
-    uint32_t uiBuiltStamp = 0;
-    lv_obj_t *uiSlotHeader = nullptr;
-    lv_obj_t *uiSlotBody = nullptr;
-    lv_obj_t *uiSlotSession = nullptr;
-    void createResourceHeader();
-    // The picture of the resource over the top (ATT-1574): resourceDetailsBanner.cpp.
+    uint32_t uiBuiltId = 0, uiBuiltStamp = 0;
+    lv_obj_t *uiSlotHeader = nullptr, *uiSlotBody = nullptr, *uiSlotSession = nullptr;
+    std::function<bool(const ui::PluginTap &)> pluginActionCallback;
+
+    // The picture of the resource behind header and name (ATT-1574): resourceDetailsBanner.cpp.
+    static constexpr size_t ShadeCount = 3;
+    lv_obj_t *banner = nullptr, *bannerShades[ShadeCount] = {};
+    uint32_t shownPictures = 0;
     void createBanner();
-    lv_obj_t *createStatusChip(lv_obj_t *parent);
+    void askForPictures();
     void refreshBanner();
     void refreshBannerIfChanged();
-    void forgetBanner();
-    lv_obj_t *createNameRow(lv_obj_t *parent); // resourceDetailsManage.cpp
-    void createManageButton(lv_obj_t *row);
-    void applyManageButton();
-    lv_obj_t *manageButton = nullptr;
-    lv_obj_t *manageCountBadge = nullptr;
-    bool manageShown = false;
-    uint32_t manageCount = 0;
-    void createStatusCards(); // resourceDetailsCards.cpp
-    void updateStatusCards();
-    void tickStatusCards();
-    void createFaultCard(const std::string &text, bool titled, uint32_t faultId);
-    bool showsMaintenanceCard() const;
-    bool showsFaultCards() const;
-    lv_obj_t *statusCards = nullptr;
-    std::string statusCardsShown;
-    uint32_t statusCardsCheckedAt = 0;
-    uint32_t faultsResourceId = 0;
-    std::vector<API::ResourceFault> faults;
-    void createSessionDetails();
-    void createSessionControls();
-    void createDoorControls();
-    void createStatusPanels();
-    void createReportProblemButton(); // resourceDetailsMaintenance.cpp
-    void updateReportProblemButton();
-    void placeReportProblemButton(bool stopShown);
-    // "Documentation", beside "Report a problem" while that is not beside the stop button
-    // (resourceDetailsIntroductions.cpp).
-    lv_obj_t *helpRow = nullptr;
-    lv_obj_t *documentationButton = nullptr;
-    void createHelpRow();
-    lv_obj_t *createStopSessionRow();
-    lv_obj_t *stopSessionRow = nullptr;
-    lv_obj_t *reportProblemButton = nullptr;
+
     Logger logger;
     lv_obj_t *screen = nullptr;
-    lv_obj_t *body = nullptr; // the scrolling part under the session header
-
-    std::string loginUsernameCache;
-    std::string loginDisplayNameCache; // what the header shows
     SessionHeader sessionHeader;
     SessionsElsewhereNotice sessionsElsewhere;
     std::function<void()> openSessionsElsewhereCallback;
-    ActionOverlay actionOverlay;
-    FirmwareI18n::Text actionTitle;
-
-    lv_obj_t *sessionDetailsContainer = nullptr;
-    time_t sessionStartTime = 0;
-
-    lv_obj_t *resourceName = nullptr;
-    lv_obj_t *banner = nullptr, *bannerShades[3] = {}, *statusChip = nullptr, *statusChipLabel = nullptr;
-    uint32_t shownPictures = 0;
-    lv_obj_t *resourceDescription = nullptr;
-    lv_obj_t *sessionStartTimeLabel = nullptr;
-    lv_obj_t *currentUser = nullptr;
-
-    lv_obj_t *sessionControls = nullptr;
-    lv_obj_t *projectSelectionRow = nullptr;
+    void createHeader();
+    void refreshHeader();
 
     API::ResourceBrief resourceCache{};
     bool resourceCacheValid = false;
-
     UserDetails userDetailsCache{};
     bool userDetailsInitialized = false;
+    uint32_t faultsResourceId = 0;
+    std::vector<API::ResourceFault> faults;
+    // The project chosen for the next session; the project page is its own screen.
+    uint32_t selectedProjectId = 0;
+    std::string selectedProjectName;
 
-    lv_obj_t *startSessionButton = nullptr;
-    lv_obj_t *startSessionButtonLabel = nullptr;
-    lv_obj_t *stopSessionButton = nullptr;
-    lv_obj_t *stopSessionButtonLabel = nullptr;
-    lv_obj_t *stopOtherUserNote = nullptr;
-    // Parallel sessions: occupancy caption in the header.
-    lv_obj_t *occupancyLabel = nullptr;
-    // Limit 1 force-stop: the usageId of the foreign session shown; 0 while the button stops one's own.
-    uint32_t stopSessionUsageId = 0;
-    bool ownsActiveUsage() const;
-    bool managesForeignSession() const;
-    // Another person's session that stops within 15 minutes, for somebody who may not extend or end it.
-    bool showsForeignStopTime() const;
-    // Remaining time and the Extend button of the own session, or of the one a manager may stop
-    // (resourceDetailsAutoEnd.cpp).
-    lv_obj_t *autoEndLabel = nullptr;
-    lv_obj_t *extendButton = nullptr;
-    uint32_t autoEndShownSeconds = UINT32_MAX;
-    std::function<void(uint32_t)> openExtendCallback;
-    void createAutoEnd();
-    void updateAutoEnd();
-    void updateOccupancy();
-    // The project of the card holder's own running session, with "Change project" (resourceDetailsProjectSwitch.cpp).
-    lv_obj_t *sessionProjectLabel = nullptr;
-    lv_obj_t *switchProjectButton = nullptr;
-    void createProjectSwitch();
-    void updateProjectSwitch();
-    BillingLine billingLine;
-    BillingCallbacks billingCallbacks;
-    bool billingLineShowsCost = false;
-    uint32_t billingUsageId = 0; // the own session the line counts for, and since when
+    // An older answer is not shown any more.
+    static constexpr uint32_t UsageStatsFreshMs = 25000;
+    API::UsageStats usageStats{};
+    bool usageStatsValid = false;
+    uint32_t usageStatsReceivedAt = 0;
+    uint32_t billingUsageId = 0; // the own session the cost counts for, and since when
     uint32_t billingUsageSince = 0;
-    void createBillingLine();
-    void updateBillingLine();
-    lv_obj_t *doorControls = nullptr;
-
-    lv_obj_t *flowButtonsContainer = nullptr;
-    std::vector<std::pair<std::string, lv_obj_t *>> flowButtons;
-
-    void updateUsageStatsDisplay();
-    void updateElapsedTimeDisplay();
-    lv_obj_t *elapsedTime = nullptr;
-
-    void updateSessionTimeoutIndicator();
+    void trackBilledSession();
 
     std::function<void(ButtonClickEventData)> buttonClickCallback;
-    std::function<void(uint32_t, const std::string &)> projectSelectionCallback;
-    static void onButtonClick(lv_event_t *e);
-    static void onContainerDelete(lv_event_t *e);
-    // The button takes over data and frees it when it is deleted.
-    void bindClickEvent(lv_obj_t *button, ButtonClickEventData *data);
-    static void onProjectsButtonClick(lv_event_t *e);
-    static void onClearProjectSelectionClick(lv_event_t *e);
+    std::function<void()> openProjectsCallback;
+    std::function<void(uint32_t)> openExtendCallback;
+    BillingCallbacks billingCallbacks;
 
-    lv_obj_t *noIntroductionPanel = nullptr;
-    lv_obj_t *introductionNeededLabel = nullptr;
-    lv_obj_t *introducersListLabel = nullptr;
-    lv_obj_t *introductionRequestedLabel = nullptr;
-    lv_obj_t *requestIntroductionButton = nullptr;
-    lv_obj_t *requestIntroductionLabel = nullptr;
-    void createIntroductionPanel(); // resourceDetailsIntroductions.cpp
-    void updateIntroductionPanel(bool blocked);
-    lv_obj_t *maintenancePanel = nullptr;
-    lv_obj_t *maintenanceIntroducersLabel = nullptr;
-    lv_obj_t *healthPanel = nullptr;
-    lv_obj_t *healthReasonLabel = nullptr;
-    std::string buildIntroducersText(const API::ResourceBrief &resource);
-    void refreshAccessState();
-
+    // Progress and failures of the last action (resourceDetailsActionFeedback.cpp).
+    ActionOverlay actionOverlay;
+    Text actionTitle;
     bool actionInProgress = false;
-
     // The button that started the last action, by role: it outlives refreshes that rebuild buttons.
     button_click_type_t lastActionType = BUTTON_CLICK_TYPE_BACK;
-    std::string lastActionFlowId;
-    std::string lastActionRole;
+    std::string lastActionFlowId, lastActionRole;
     // The failure shown, or waiting to be shown, on that button.
+    ButtonError actionError;
     bool actionErrorPending = false;
-    FirmwareI18n::Text actionErrorText;
+    Text actionErrorText;
     uint32_t actionErrorDeadline = 0; // 0 until the error is visible
     std::function<void()> switchButtonGoneCallback;
-    lv_obj_t *lockDoorButton = nullptr;
-    lv_obj_t *unlockDoorButton = nullptr;
-    lv_obj_t *unlatchDoorButton = nullptr;
-    // An access-only door has one full-width Open button (the unlock button). Other doors have Lock and Unlock, plus
-    // Unlatch only with a separate unlatch (Lock and Unlock widen to fill the row without it).
-    void showDoorButtons(bool accessOnly, bool separateUnlockAndUnlatch);
-    bool startIsTakeover = false;
-    bool stopIsForeign = false;
-    lv_obj_t *buttonFor(button_click_type_t type, const std::string &flowId) const;
     std::string roleOf(button_click_type_t type) const;
     void applyActionError();
     void dropActionError();
-
-    // Project selection state shown on the button; the picker is its own screen.
-    uint32_t selectedProjectId = 0;
-    std::string selectedProjectName;
-    lv_obj_t *projectsButton = nullptr;
-    lv_obj_t *projectsButtonLabel = nullptr;
-    lv_obj_t *clearProjectButton = nullptr;
-    std::function<void()> openProjectsCallback;
-    ButtonError actionError;
-
-    void refreshProjectsButtonLabel();
-    void updateClearProjectButtonState();
-    void clearSelectedProject();
-    void applyCachedState();
-    void hideActionProgressVisual();
 };

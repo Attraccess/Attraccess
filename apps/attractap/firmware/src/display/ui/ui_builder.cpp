@@ -242,15 +242,71 @@ namespace ui
         return mon.free_size >= POOL_FLOOR_BYTES + static_cast<uint32_t>(nodes) * NODE_COST_BYTES;
     }
 
+    namespace
+    {
+        // Which nodes of `rec` remain without its buttons; returns whether any says something.
+        bool keepContent(const SlotRecord &rec, bool (&kept)[MAX_NODES])
+        {
+            bool content = false;
+            for (int i = rec.nodeCount - 1; i >= 0; i--)
+            {
+                const Node &node = rec.nodes[i];
+                const bool container = node.type == NodeType::Col || node.type == NodeType::Row;
+                if (!container) kept[i] = node.type != NodeType::Button && node.type != NodeType::Spacer;
+                if (!kept[i]) continue;
+                content = true;
+                if (node.parent != NO_PARENT) kept[node.parent] = true; // visited later: parents come first
+            }
+            return content;
+        }
+
+        // Pre-order records: a node's parent always precedes it, so one pass with a parent table builds all.
+        bool buildNodes(lv_obj_t *root, const SlotRecord &rec, uint32_t nowMillis, const bool *kept)
+        {
+            lv_obj_t *objs[MAX_NODES] = {};
+            for (uint8_t i = 0; i < rec.nodeCount; i++)
+            {
+                if (kept && !kept[i]) continue;
+                const Node &node = rec.nodes[i];
+                lv_obj_t *p = node.parent == NO_PARENT ? root : objs[node.parent];
+                objs[i] = p ? buildNode(p, rec, node, nowMillis) : nullptr;
+                if (!objs[i]) return false;
+            }
+            return true;
+        }
+
+        lv_obj_t *createRoot(lv_obj_t *parent)
+        {
+            lv_obj_t *root = lv_obj_create(parent);
+            lv_obj_remove_style_all(root);
+            lv_obj_remove_flag(root, LV_OBJ_FLAG_SCROLLABLE);
+            lv_obj_set_width(root, lv_pct(100));
+            lv_obj_set_height(root, LV_SIZE_CONTENT);
+            return root;
+        }
+    }
+
+    bool hasContentBesideButtons(const SlotRecord &rec)
+    {
+        bool kept[MAX_NODES] = {};
+        return !rec.removal && keepContent(rec, kept);
+    }
+
+    lv_obj_t *buildRecordWithoutButtons(lv_obj_t *parent, const SlotRecord &rec, uint32_t nowMillis)
+    {
+        bool kept[MAX_NODES] = {};
+        if (!parent || rec.removal || !keepContent(rec, kept) || !poolHasRoomFor(rec.nodeCount)) return nullptr;
+        lv_obj_t *root = createRoot(parent);
+        if (buildNodes(root, rec, nowMillis, kept)) return root;
+        lv_obj_delete(root);
+        return nullptr;
+    }
+
     lv_obj_t *buildRecord(lv_obj_t *parent, const SlotRecord &rec, uint32_t nowMillis, bool framed)
     {
         if (!parent || rec.removal || rec.nodeCount == 0 || !poolHasRoomFor(rec.nodeCount)) return nullptr;
 
-        lv_obj_t *root = lv_obj_create(parent);
-        lv_obj_remove_style_all(root);
-        lv_obj_remove_flag(root, LV_OBJ_FLAG_SCROLLABLE);
-        lv_obj_set_width(root, lv_pct(100));
-        lv_obj_set_height(root, LV_SIZE_CONTENT);
+        lv_obj_t *root = createRoot(parent);
         if (framed)
         {
             // Neutral host frame: plugin content can't pose as a core status panel.
@@ -262,18 +318,10 @@ namespace ui
             lv_obj_set_style_pad_all(root, 8, LV_PART_MAIN);
         }
 
-        // Pre-order records: a node's parent always precedes it, so one pass with a parent table builds all.
-        lv_obj_t *objs[MAX_NODES] = {};
-        for (uint8_t i = 0; i < rec.nodeCount; i++)
+        if (!buildNodes(root, rec, nowMillis, nullptr))
         {
-            const Node &node = rec.nodes[i];
-            lv_obj_t *p = node.parent == NO_PARENT ? root : objs[node.parent];
-            objs[i] = p ? buildNode(p, rec, node, nowMillis) : nullptr;
-            if (!objs[i])
-            {
-                lv_obj_delete(root); // per-slot isolation: drop only this contribution
-                return nullptr;
-            }
+            lv_obj_delete(root); // per-slot isolation: drop only this contribution
+            return nullptr;
         }
         return root;
     }

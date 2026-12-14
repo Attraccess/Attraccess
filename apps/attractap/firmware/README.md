@@ -429,8 +429,8 @@ or one without billing in its license, sends no `billing.currency` with the list
 ## Maintenance protocol (2.20.0)
 
 On a Touch or Touch V2 reader (also their demo variants) everybody sees why a machine is in maintenance and until when.
-Whoever manages its maintenance opens **Verwalten** on the details screen to start and finish a maintenance and to
-handle problem reports, and marks a faulty machine as healthy on its fault card (ATT-1567).
+Whoever manages its maintenance opens **Verwalten** (the gear on the resource page) to start and finish a maintenance
+and to handle problem reports, and marks a faulty machine as healthy on the page behind its fault card (ATT-1567).
 
 The reader announces `capabilities.maintenance: true` in `READER_FIRMWARE_INFO`, the server the same in
 `READER_AUTHENTICATED`. The list fields, the seven events and their error codes are in the
@@ -453,6 +453,9 @@ Server plugins can put buttons on the resource page and show screens of their ow
 contract is `libs/plugins-backend-sdk/src/lib/reader-ui-screen.ts`, mirrored in `src/display/ui/ui_screen_schema.hpp`.
 The reader announces it with `capabilities.ui.screens: {"version": 1}` and the slot `resource.details.actions`. Lite
 and the BLE bridge announce neither.
+
+Since 2.28.0 (ATT-1581) the buttons are tiles of the resource page, and a plugin can write into its status line and its
+card: `capabilities.ui.details: {"version": 1}` and the slots `resource.details.status` and `resource.details.card`.
 
 | Message               | Direction        | Payload                                                                                                                                                                                  |
 | --------------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

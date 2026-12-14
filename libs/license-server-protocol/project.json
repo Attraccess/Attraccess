@@ -1,0 +1,68 @@
+{
+  "name": "license-server-protocol",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/license-server-protocol/src",
+  "projectType": "library",
+  "tags": ["type:lib", "scope:core"],
+  "targets": {
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "default",
+        "{workspaceRoot}/tsconfig.base.json",
+        {
+          "externalDependencies": ["typescript"]
+        }
+      ],
+      "options": {
+        "command": "tsc --noEmit -p libs/license-server-protocol/tsconfig.lib.json && tsc --noEmit -p libs/license-server-protocol/tsconfig.spec.json"
+      }
+    },
+    "build": {
+      "executor": "@nx/js:tsc",
+      "outputs": ["{options.outputPath}"],
+      "options": {
+        "outputPath": "dist/libs/license-server-protocol",
+        "tsConfig": "libs/license-server-protocol/tsconfig.lib.json",
+        "packageJson": "libs/license-server-protocol/package.json",
+        "main": "libs/license-server-protocol/src/index.ts",
+        "assets": []
+      }
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "default",
+        "{workspaceRoot}/eslint.config.cjs",
+        "{workspaceRoot}/tools/eslint-rules/**/*",
+        {
+          "externalDependencies": ["eslint", "prettier"]
+        }
+      ],
+      "options": {
+        "command": "eslint libs/license-server-protocol --max-warnings=0 && prettier --check libs/license-server-protocol"
+      }
+    },
+    "test": {
+      "inputs": [
+        "default",
+        "{workspaceRoot}/jest.preset.js",
+        "{workspaceRoot}/package.json",
+        "{workspaceRoot}/apps/api/src/license/license.service.ts",
+        "{workspaceRoot}/apps/plugins/*/plugin.json",
+        {
+          "externalDependencies": ["jest"]
+        }
+      ]
+    },
+    "crap-score": {
+      "dependsOn": ["test"],
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node scripts/crap-score/run.mjs libs/license-server-protocol"
+      }
+    }
+  }
+}

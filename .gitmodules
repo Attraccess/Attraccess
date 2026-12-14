@@ -2,3 +2,7 @@
 	path = apps/cesentry
 	url = https://github.com/Attraccess/cesentry.git
 	update = none
+[submodule "apps/license-server"]
+	path = apps/license-server
+	url = https://github.com/Attraccess/attraccess-license-server.git
+	update = none

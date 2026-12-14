@@ -207,8 +207,17 @@ export function bookingButton(ctx: FlowContext, { booking, request }: OwnBooking
   });
 }
 
-/** All own bookings here, a page at a time; with `limit` it explains why no further one is possible. */
-export function listScreen(ctx: FlowContext, bookings: OwnBooking[], offset: number, limit: boolean): ReaderUiScreen {
+/** Whether another booking is possible; `limit`: only the number of bookings is in the way. */
+export type MoreBookings = 'allowed' | 'limit' | 'no';
+
+/** All own bookings here, a page at a time, with the way to a new one or the reason why none is possible. */
+export function listScreen(
+  ctx: FlowContext,
+  bookings: OwnBooking[],
+  offset: number,
+  more: MoreBookings,
+): ReaderUiScreen {
+  const limit = more === 'limit';
   const { clock, isDoor } = ctx;
   const first = offset < bookings.length ? offset : 0;
   const page = bookings.slice(first, first + LIST_PAGE);
@@ -229,6 +238,8 @@ export function listScreen(ctx: FlowContext, bookings: OwnBooking[], offset: num
     title: limit ? reserveTitle(ctx) : t.yourBookings(clock),
     back: first === 0 ? 'close' : 'action',
     body: column(body),
+    // In the footer, so it is in sight however long the list is.
+    ...(more === 'allowed' ? { actions: [primary('reserve', t.reserveAnother(clock))] } : {}),
     state: { list: first } satisfies FlowState,
   };
 }

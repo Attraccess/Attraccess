@@ -1,0 +1,45 @@
+{
+  "label": "License server",
+  "hint": "Licenses assigned to this instance arrive from the license server by themselves, are extended there and leave when they are removed. Keys you add yourself stay as they are.",
+  "loading": "Loading the license server status...",
+  "loadFailed": "The license server status could not be loaded.",
+  "retry": "Retry",
+  "disabled": "Disabled by LICENSE_SERVER_ENABLED. This instance makes no request to the license server, so licenses have to be added as keys.",
+  "connection": {
+    "label": "Connection",
+    "registering": "Registering",
+    "connected-live": "Connected",
+    "idle": "Connected, checking hourly",
+    "unreachable": "Unreachable",
+    "disabled": "Disabled"
+  },
+  "lastSync": "Last sync",
+  "never": "never",
+  "instanceId": "Instance ID",
+  "noInstanceId": "not registered yet",
+  "keyListVersion": "Key list version",
+  "lastError": "Last error",
+  "lastErrorAt": "Last error on {{date}}",
+  "errorCode": {
+    "unreachable": "The license server could not be reached.",
+    "timeout": "The license server did not answer in time.",
+    "unauthorized": "The license server no longer knows this instance. It registers again.",
+    "http-error": "The license server answered with an error.",
+    "bad-answer": "The license server sent an answer this version does not understand.",
+    "rejected-list": "A key list from the license server was refused. Nothing was changed.",
+    "other": "Syncing with the license server failed."
+  },
+  "unreachableHint": "Everything keeps working offline. The last received licenses stay in place.",
+  "sync": {
+    "button": "Sync now",
+    "success": "Synced with the license server",
+    "notConnected": "The sync did not reach the license server",
+    "failed": "Could not sync with the license server"
+  },
+  "telemetry": {
+    "on": "This instance sends a daily report of counts, totals and install facts (version, install method, numbers of users, resources and readers, installed plugins, usage totals and license state) to the license server. It contains no names or email addresses, but it is stored with this instance's URL. Turn it off with TELEMETRY_ENABLED=false.",
+    "off": "Telemetry is off (TELEMETRY_ENABLED=false). Nothing but the license sync is sent.",
+    "docs": "What is sent, and how to opt out",
+    "docsUrl": "https://docs.attraccess.com/#/en/installation/license-server"
+  }
+}

@@ -253,6 +253,35 @@ describe('administration audit policy', () => {
       expect(projectAdministrationAuditEvent({ ...system, action: 'plugin.replaced', ...credential })).toBeNull();
   });
 
+  it('records the license keys the license server added or removed without a user, never a key', () => {
+    const managed = {
+      actorId: null,
+      subjectType: 'setting',
+      subjectId: 7,
+      details: {
+        settingKey: 'app.managedLicenseKeys',
+        licenseId: 'f2513c37-5cc0-4d9a-8e79-247e6ec82fdc',
+        licenseKeyId: 'e8983e92f74f',
+        licenseKeyKind: 'commercial',
+        origin: 'license-server',
+      },
+    };
+    for (const action of ['settings.managed_license_key.added', 'settings.managed_license_key.removed']) {
+      expect(projectAdministrationAuditEvent({ ...managed, action })).toMatchObject({ actorId: null, action });
+      expect(
+        projectAdministrationAuditEvent({ ...managed, action, details: { ...managed.details, key: 'abc.def' } }),
+      ).toBeNull();
+    }
+    expect(projectAdministrationAuditEvent({ ...managed, action: 'settings.license_key.added' })).toBeNull();
+    expect(
+      projectAdministrationAuditEvent({
+        ...managed,
+        action: 'settings.managed_license_key.added',
+        details: { ...managed.details, settingKey: 'app.licenseKeys' },
+      }),
+    ).toBeNull();
+  });
+
   it('keeps the counts and the source of a plugin data delete, and nothing else', () => {
     const deleted = {
       actorId: 42,

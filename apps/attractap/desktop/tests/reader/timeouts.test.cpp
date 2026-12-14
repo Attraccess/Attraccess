@@ -126,7 +126,7 @@ void ReaderWorkflow::testTimeouts()
         assert(lv_screen_active() == Display::confirmScreen.getScreen());
         pump(31050);
         expectSignedOut("the reboot confirmation");
-        login(); click("Lasercutter"); click("Projekt wählen");
+        login(); click("Lasercutter"); click("Projekt");
         assert(lv_screen_active() == Display::projectSelectScreen.getScreen());
         pump(31050);
         expectSignedOut("the project picker");

@@ -7,6 +7,11 @@ const text = (en: string, de: string) => (c: ReaderClock) => pick(c.lang, en, de
 export const screenTexts = {
   reserveButton: text('Reserve', 'Reservieren'),
   yourBookings: text('Your bookings', 'Deine Buchungen'),
+  ownBookings: (count: number, c: ReaderClock) =>
+    count === 1
+      ? pick(c.lang, '1 booking of yours', '1 eigene Buchung')
+      : pick(c.lang, `${count} bookings of yours`, `${count} eigene Buchungen`),
+  reserveAnother: text('New booking', 'Neu reservieren'),
   allBookings: (count: number, c: ReaderClock) => pick(c.lang, `All ${count} bookings`, `Alle ${count} Buchungen`),
   running: text('Running', 'Läuft'),
   confirmed: text('Confirmed', 'Bestätigt'),

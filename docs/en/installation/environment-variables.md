@@ -1,6 +1,6 @@
 # Environment Variables
 
-<!-- llms-description: Reference of all environment variables that configure Attraccess: required settings, application, logging, database, backup, storage and TLS. -->
+<!-- llms-description: Reference of all environment variables that configure Attraccess: required settings, application, logging, database, backup, storage, TLS, license server and telemetry. -->
 
 All configuration options for Attraccess that can be set via environment variables.
 
@@ -113,6 +113,14 @@ The balena stack contains a `backup` service that backs up the database and the 
 | `STORAGE_ROOT`        | `/app/storage` | Base directory for all persistent data         |
 | `MAX_FILE_SIZE_BYTES` | `10485760`     | Maximum file size for uploads (default: 10 MB) |
 | `CACHE_MAX_AGE_DAYS`  | `7`            | How long images stay in cache (days)           |
+
+## License server and telemetry
+
+| Variable                 | Default                          | Description                                                                                                                                                               |
+| ------------------------ | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `LICENSE_SERVER_ENABLED` | `true`                           | `false` turns off registration, license sync and telemetry: no request is made to the license server. See [License server and telemetry](installation/license-server.md). |
+| `TELEMETRY_ENABLED`      | `true`                           | `false` sends no daily telemetry report; the license sync keeps working.                                                                                                  |
+| `LICENSE_SERVER_URL`     | `https://license.attraccess.com` | Address of the license server.                                                                                                                                            |
 
 ## License key and email
 

@@ -1,9 +1,11 @@
 import { act, cleanup, renderHook } from '@testing-library/react';
+import * as Handlebars from 'handlebars';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import {
   detectAndSetLanguage,
   detectLanguage,
   detectPreferredLanguage,
+  isFilledWithoutHandlebars,
   useTranslations,
   useTranslationState,
 } from './i18n';
@@ -161,4 +163,86 @@ it('keeps memory and local choices ahead of the session language', () => {
   expect(detectPreferredLanguage()).toBe('en');
   useTranslationState.setState({ explicitLanguage: 'de' });
   expect(detectPreferredLanguage()).toBe('de');
+});
+
+const PLACEHOLDER_TEXTS: Array<[string, Record<string, unknown> | undefined]> = [
+  ['No placeholders', undefined],
+  ['Hello {{name}}!', { name: 'Ada' }],
+  ['{{ spaced }} and {{nested.deep.value}}', { spaced: 'x', nested: { deep: { value: 7 } } }],
+  ['{{missing}}|{{nested.absent}}|{{nullish}}', { nullish: null, nested: {} }],
+  ['{{zero}} {{no}} {{list}}', { zero: 0, no: false, list: [1, 2] }],
+  ['{{html}}', { html: `R&D <Lab> "q" 'a' \`b\` =c` }],
+  ['{{toString}} {{constructor}}', {}],
+  ['{{{raw}}} vs {{raw}} and {{{ spaced.raw }}}', { raw: '<b>&</b>', spaced: { raw: '"q"' } }],
+  ['{ {{name}} } and a lone { or }', { name: 'Ada' }],
+];
+
+it.each([true, false])('fills plain placeholders like Handlebars (noEscape %s) without compiling code', (noEscape) => {
+  const compile = vi.spyOn(Handlebars, 'compile');
+  for (const [text, data] of PLACEHOLDER_TEXTS) {
+    const { result } = renderHook(() => useTranslations({ en: { text }, de: { text } }, { escapeValues: !noEscape }));
+    const expected = Handlebars.compile(text, { noEscape })(data);
+    compile.mockClear();
+    expect(result.current.t('text', data)).toBe(expected);
+    expect(compile).not.toHaveBeenCalled();
+  }
+});
+it('keeps richer Handlebars syntax on Handlebars', () => {
+  const texts = [
+    '{{#if on}}yes{{else}}no{{/if}}',
+    '{{{{raw}}}}x{{{{/raw}}}}',
+    '{{~name~}} x',
+    '{{! comment }}ok',
+    '\\{{literal}}',
+    '{{this}}',
+    '{{some-var}}',
+  ];
+  for (const text of texts) {
+    const { result } = renderHook(() => useTranslations({ en: { text }, de: { text } }));
+    const data = { on: true, raw: '<b>', 'some-var': 'v' };
+    expect(result.current.t('text', data)).toBe(Handlebars.compile(text, { noEscape: true })(data));
+  }
+});
+
+it('leaves placeholders named after a built-in Handlebars helper to Handlebars', () => {
+  vi.spyOn(console, 'log').mockImplementation(() => undefined);
+  vi.spyOn(console, 'info').mockImplementation(() => undefined);
+  const data = { log: 'L', lookup: 'K', each: 'E', if: 'I', unless: 'U', with: 'W' };
+  const helperTexts = [
+    'a{{log}}b',
+    'a{{{log}}}b',
+    'a{{lookup}}b',
+    'a{{each}}b',
+    'a{{if}}b',
+    'a{{unless}}b',
+    'a{{with}}b',
+    'a{{helperMissing}}b',
+    'a{{blockHelperMissing}}b',
+  ];
+  for (const text of helperTexts) {
+    expect(isFilledWithoutHandlebars(text)).toBe(false);
+    const { result } = renderHook(() => useTranslations({ en: { text }, de: { text } }));
+    const viaHandlebars = () => Handlebars.compile(text, { noEscape: true })(data);
+    let expected: string | undefined;
+    try {
+      expected = viaHandlebars();
+    } catch {
+      expected = undefined;
+    }
+    // Printed nothing (`{{log}}`) or threw like Handlebars does; never the data itself.
+    if (expected === undefined) expect(() => result.current.t('text', data)).toThrow();
+    else expect(result.current.t('text', data)).toBe(expected);
+  }
+});
+
+it('fills every translation shipped with this library without Handlebars', () => {
+  const modules = import.meta.glob<{ default: unknown }>('./**/*.json', { eager: true });
+  const texts: string[] = [];
+  const collect = (value: unknown) => {
+    if (typeof value === 'string') texts.push(value);
+    else if (value !== null && typeof value === 'object') Object.values(value).forEach(collect);
+  };
+  Object.values(modules).forEach((module) => collect(module.default));
+  expect(Object.keys(modules).length).toBeGreaterThan(10);
+  expect(texts.filter((text) => !isFilledWithoutHandlebars(text))).toEqual([]);
 });

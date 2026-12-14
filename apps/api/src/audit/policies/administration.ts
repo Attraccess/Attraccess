@@ -216,6 +216,14 @@ const licenseKeyFields: Record<string, Check> = {
   licenseKeyKind: enumeration('nonProfit', 'commercial'),
 };
 
+// A key the license server added or removed: the license's id and the key's fingerprint, never the key.
+const managedLicenseKeyFields: Record<string, Check> = {
+  ...licenseKeyFields,
+  settingKey: enumeration('app.managedLicenseKeys'),
+  licenseId: (v: unknown) => typeof v === 'string' && v.length > 0 && v.length <= 100,
+  origin: enumeration('license-server'),
+};
+
 export const rules: Record<string, { subject: string; fields: Record<string, Check> }> = {
   'settings.updated': { subject: 'setting', fields: settings },
   'settings.api_key.generated': {
@@ -228,6 +236,8 @@ export const rules: Record<string, { subject: string; fields: Record<string, Che
   },
   'settings.license_key.added': { subject: 'setting', fields: licenseKeyFields },
   'settings.license_key.removed': { subject: 'setting', fields: licenseKeyFields },
+  'settings.managed_license_key.added': { subject: 'setting', fields: managedLicenseKeyFields },
+  'settings.managed_license_key.removed': { subject: 'setting', fields: managedLicenseKeyFields },
 };
 
 for (const action of ['updated', 'reset']) {
@@ -349,6 +359,8 @@ export type AdministrationAuditAction =
   | 'settings.api_key.deleted'
   | 'settings.license_key.added'
   | 'settings.license_key.removed'
+  | 'settings.managed_license_key.added'
+  | 'settings.managed_license_key.removed'
   | `email_template.${'updated' | 'reset' | 'translations_set' | 'translations_deleted'}`
   | `email_layout.${'updated' | 'reset'}`
   | `mqtt_server.${'created' | 'updated' | 'deleted' | 'message_subscribe' | 'message_publish'}`
@@ -417,10 +429,12 @@ function administrationDetails(
 }
 
 /**
- * What the host does without a user: installing a plugin update, restarting for it, reporting how it activated and
- * disabling a plugin that failed during startup.
+ * What the host does without a user: installing a plugin update, restarting for it, reporting how it activated,
+ * disabling a plugin that failed during startup and applying the license keys the license server sends.
  */
 const SYSTEM_ACTIONS: readonly string[] = [
+  'settings.managed_license_key.added',
+  'settings.managed_license_key.removed',
   'plugin.replaced',
   'plugin.restart_requested',
   'plugin.activation_completed',

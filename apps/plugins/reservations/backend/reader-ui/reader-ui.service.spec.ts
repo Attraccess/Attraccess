@@ -9,6 +9,8 @@ import {
 } from '@attraccess/plugins-backend-sdk';
 import { Harness, createHarness } from '../testing/harness.test-utils';
 import { BackgroundServices, createBackgroundServices } from '../testing/background-services.test-utils';
+import { TILE_READER } from '../testing/reader.test-utils';
+import { shortName } from './details-texts';
 import { READER_LINE_CHARS, nextLocalMidnight, readerName, readerTexts, readerTime } from './texts';
 
 // Harness zone is Europe/Berlin (UTC+2 in June): 12:00Z is 14:00 local.
@@ -61,7 +63,9 @@ describe('ReaderUiService', () => {
       for (const text of texts) {
         expect(text).toMatch(latin1);
         expect(text.length).toBeLessThanOrEqual(
-          c.slotId === 'resourceList.row.status' ? READER_UI_LIMITS.maxListRowChars : READER_UI_LIMITS.maxTextChars,
+          ['resourceList.row.status', 'resource.details.status'].includes(c.slotId)
+            ? READER_UI_LIMITS.maxListRowChars
+            : READER_UI_LIMITS.maxTextChars,
         );
         expect(READER_UI_RESERVED_STATUS_STRINGS).not.toContain(normalize(text));
       }
@@ -461,6 +465,98 @@ describe('ReaderUiService', () => {
       expect(get(await slots({ userId: OTHER }), 'resource.details.session')).toBeUndefined();
       expect(get(await slots({ userId: OTHER, sessionActive: false }), 'resource.details.session')).toBeUndefined();
     });
+  });
+
+  describe('reader with its own places for the texts', () => {
+    const pageOf = async (patch: Partial<ReaderUiContext> = {}) => {
+      const list = await slots({ capabilities: TILE_READER, ...patch });
+      expectHostValid(list);
+      // Nothing is said twice: no block beside the status line and the card.
+      expect(get(list, 'resource.details.body') ?? get(list, 'resource.details.session')).toBeUndefined();
+      const text = (slot: string) => {
+        const tree = get(list, slot)?.tree;
+        return tree && textOf(tree)[0];
+      };
+      return [text('resource.details.status'), text('resource.details.card')];
+    };
+    const named = (name: string) =>
+      jest.spyOn(h.directory, 'getUserNames').mockResolvedValue(new Map([[HOLDER, name]]));
+
+    it('free until the next booking', async () => {
+      named('Kim Sommer');
+      await book(HOLDER, '2026-06-01T12:00:00', '2026-06-01T13:00:00');
+      expect(await pageOf({ userId: MANAGER, language: 'de' })).toEqual([
+        'frei bis 14:00',
+        'Dann reserviert von Kim bis 15:00',
+      ]);
+      expect(await pageOf({ userId: MANAGER })).toEqual(['free until 14:00', 'Then reserved by Kim until 15:00']);
+      // No name for a person who may not see it, nor on a signed-out reader.
+      expect(await pageOf({ userId: OTHER })).toEqual(['free until 14:00', 'Then reserved until 15:00']);
+      expect(await pageOf()).toEqual(['free until 14:00', 'Then reserved until 15:00']);
+    });
+
+    it('beside a running session only the next booking', async () => {
+      named('Kim Sommer');
+      await book(HOLDER, '2026-06-01T12:00:00', '2026-06-01T13:00:00');
+      const inSession = { sessionActive: true };
+      expect(await pageOf({ userId: MANAGER, language: 'de', ...inSession })).toEqual([undefined, 'Kim ab 14:00']);
+      expect(await pageOf({ userId: MANAGER, ...inSession })).toEqual([undefined, 'Kim from 14:00']);
+      expect(await pageOf({ userId: OTHER, language: 'de', ...inSession })).toEqual([undefined, 'Reserviert ab 14:00']);
+      // The own booking has begun; what comes next matters more once it is near.
+      await book(MANAGER, '2026-06-01T10:10:00', '2026-06-01T12:00:00');
+      expect(await pageOf({ userId: MANAGER, language: 'de', ...inSession })).toEqual([
+        undefined,
+        'Für dich bis 14:00',
+      ]);
+      h.setNow('2026-06-01T11:30:00Z');
+      expect(await pageOf({ userId: MANAGER, language: 'de', ...inSession })).toEqual([undefined, 'Kim ab 14:00']);
+      expect(await pageOf({ userId: OTHER, ...inSession })).toEqual([undefined, 'Reserved until 14:00']);
+    });
+
+    it('a running booking with its check-in time, for its holder and for others', async () => {
+      named('Kim Sommer');
+      const booking = await book(HOLDER, '2026-06-01T08:00:00', '2026-06-01T14:00:00');
+      h.setNow('2026-06-01T08:05:00Z');
+      expect(await pageOf({ userId: MANAGER, language: 'de' })).toEqual([
+        'reserviert bis 16:00',
+        'Reserviert von Kim, Check-in bis 10:15',
+      ]);
+      expect(await pageOf({ userId: HOLDER, language: 'de' })).toEqual([
+        'für dich bis 16:00',
+        'Deine Buchung, Check-in bis 10:15',
+      ]);
+      await h.reservations.markCheckedIn(booking.id, 5, h.clock());
+      expect(await pageOf({ userId: OTHER })).toEqual(['reserved until 16:00', 'Reserved 10:00-16:00']);
+      expect(await pageOf({ userId: HOLDER })).toEqual(['yours until 16:00', 'Your booking 10:00-16:00']);
+    });
+
+    it('warns only about the running booking of someone else', async () => {
+      const line = async (userId: number) =>
+        get(await slots({ capabilities: TILE_READER, userId }), 'resource.details.status')?.tree;
+      await book(HOLDER, '2026-06-01T08:00:00', '2026-06-01T14:00:00');
+      h.setNow('2026-06-01T07:50:00Z');
+      expect(await line(OTHER)).toEqual({ t: 'text', text: 'free until 10:00' });
+      h.setNow('2026-06-01T08:05:00Z');
+      expect(await line(OTHER)).toEqual({ t: 'badge', text: 'reserved until 16:00', tone: 'warning' });
+      expect(await line(HOLDER)).toEqual({ t: 'text', text: 'yours until 16:00' });
+    });
+
+    it('fits the line with a long name and weekdays', async () => {
+      named('Wolfgangmaximilian Mohrmann');
+      await book(HOLDER, '2026-06-01T22:05:00', '2026-06-01T23:00:00');
+      const [status, card] = await pageOf({ userId: MANAGER, language: 'de' });
+      expect(status).toBe('frei bis Di 00:05');
+      expect(card).toBe('Dann reserviert von Wolfgangm... bis Di 01:00');
+    });
+
+    it.each([
+      ['Kim Sommer', 'Kim'],
+      ['Kim', 'Kim'],
+      ['K. Sommer', 'K. Sommer'],
+      ['Dr. Kim Sommer', 'Dr. Kim'],
+      ['K.', 'K.'],
+      ['Alexandra-Maximi', 'Alexandra...'],
+    ])('shortens %s to %s', (name, short) => expect(shortName(name)).toBe(short));
   });
 
   describe('line breaks on the reader', () => {

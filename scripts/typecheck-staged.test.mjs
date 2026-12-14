@@ -97,11 +97,21 @@ function tscArgs(command, cwd = '.') {
   return ['-p', path.posix.join(cwd, words[index + 1]), ...rest];
 }
 
+function inCheckedOutSubmodule(root) {
+  for (let directory = root; directory !== '.'; directory = path.dirname(directory)) {
+    if (existsSync(path.join(workspace, directory, '.git'))) return true;
+  }
+  return false;
+}
+
 function expectedChecks(nodes) {
   // The API is built by webpack (NxAppWebpackPlugin, compiler 'tsc'), which type-checks this config.
   const expected = { 'apps/api': [['-p', 'apps/api/tsconfig.app.json']] };
   for (const [name, { data }] of Object.entries(nodes)) {
     if (name === 'companion' || name === 'companion-ws-client') continue;
+    // A checked-out private submodule (it has its own `.git`) is checked by its own CI, not by this hook, and this
+    // test must give the same result with and without access to it.
+    if (inCheckedOutSubmodule(data.root)) continue;
     const targets = data.targets ?? {};
     const found = ['typecheck', 'typecheck-tests'].flatMap((key) =>
       targets[key] ? tscCommands(targets[key]).map((command) => tscArgs(command, targets[key].options.cwd)) : [],

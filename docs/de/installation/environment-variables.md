@@ -1,6 +1,6 @@
 # Umgebungsvariablen
 
-<!-- llms-description: Referenz aller Umgebungsvariablen zur Konfiguration von Attraccess: Pflichteinstellungen, Anwendung, Logs, Datenbank, Backup, Speicher und TLS. -->
+<!-- llms-description: Referenz aller Umgebungsvariablen zur Konfiguration von Attraccess: Pflichteinstellungen, Anwendung, Logs, Datenbank, Backup, Speicher, TLS sowie Lizenzserver und Telemetrie. -->
 
 Alle Konfigurationsoptionen für Attraccess, die über Umgebungsvariablen gesetzt werden können.
 
@@ -113,6 +113,14 @@ Der balena-Stack enthält einen Dienst `backup`, der Datenbank und Volumes mit r
 | `STORAGE_ROOT`        | `/app/storage` | Basisverzeichnis für alle persistenten Daten      |
 | `MAX_FILE_SIZE_BYTES` | `10485760`     | Maximale Dateigröße für Uploads (Standard: 10 MB) |
 | `CACHE_MAX_AGE_DAYS`  | `7`            | Wie lange Bilder im Cache bleiben (Tage)          |
+
+## Lizenzserver und Telemetrie
+
+| Variable                 | Standard                         | Beschreibung                                                                                                                                                                                       |
+| ------------------------ | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `LICENSE_SERVER_ENABLED` | `true`                           | `false` schaltet Registrierung, Lizenzsynchronisierung und Telemetrie ab: Es wird keine Anfrage an den Lizenzserver gestellt. Siehe [Lizenzserver und Telemetrie](installation/license-server.md). |
+| `TELEMETRY_ENABLED`      | `true`                           | `false` sendet keinen täglichen Telemetriebericht; die Lizenzsynchronisierung läuft weiter.                                                                                                        |
+| `LICENSE_SERVER_URL`     | `https://license.attraccess.com` | Adresse des Lizenzservers.                                                                                                                                                                         |
 
 ## Lizenzschlüssel und E-Mail
 

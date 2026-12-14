@@ -78,7 +78,7 @@ void ReaderWorkflow::testParallelSessions()
     assert(lv_screen_active() == Display::resourceDetailsScreen.getScreen());
     assert(!label(lv_screen_active(), "Andere Sitzung beenden:"));
     display.capture(output, "parallel-03-details");
-    click("Verwalten");
+    click(LV_SYMBOL_SETTINGS);
     click("Andere Sitzungen");
     assert(lv_screen_active() == Display::otherSessionsScreen.getScreen());
     for (const char *person : {"Robin", "Sam", "Kim"}) assert(rowButton(person, "Beenden"));
@@ -106,7 +106,7 @@ void ReaderWorkflow::testParallelSessions()
     // My own session: "In use by you" and Stop, which names the own session of the tap (ATT-1450).
     parallelList({3, true, false, {{7, "Robin"}, {10, "Kim"}}});
     assert(label(lv_screen_active(), "Sitzung beenden"));
-    assert(!lv_obj_is_visible(requireLabel(lv_screen_active(), "Ressource verwenden")));
+    assert(!showsText("Ressource verwenden"));
     display.capture(output, "parallel-04-details-own-session");
     click("Sitzung beenden");
     assert(server.count("STOP_RESOURCE_USAGE_SESSION") == stops + 2);
@@ -119,7 +119,7 @@ void ReaderWorkflow::testParallelSessions()
     Scenario crowded{20, false, false, {}};
     for (int i = 0; i < 18; ++i) crowded.others.push_back({100 + i, crowdNames[i].c_str()});
     parallelList(crowded);
-    click("Verwalten");
+    click(LV_SYMBOL_SETTINGS);
     click("Andere Sitzungen");
     assert(label(lv_screen_active(), "U1") && label(lv_screen_active(), "U16"));
     assert(!label(lv_screen_active(), "U17") && !label(lv_screen_active(), "U18"));
@@ -138,7 +138,7 @@ void ReaderWorkflow::testParallelSessions()
     // Ownership follows the own session the server names, even when another session is shown.
     parallelList({3, true, false, {{7, "Robin"}, {10, "Kim"}}, true, false, false});
     assert(lv_obj_is_visible(requireLabel(lv_screen_active(), "Sitzung beenden")));
-    click("Verwalten");
+    click(LV_SYMBOL_SETTINGS);
     click("Andere Sitzungen");
     assert(label(lv_screen_active(), "Robin") && label(lv_screen_active(), "Kim"));
     assert(!rowButton("Robin", username.c_str())); // the own session is never a row
@@ -153,7 +153,7 @@ void ReaderWorkflow::testParallelSessions()
     Scenario endsOthers = threeOthers;
     endsOthers.manager = false; endsOthers.canEndOthers = true;
     parallelList(endsOthers);
-    click("Verwalten");
+    click(LV_SYMBOL_SETTINGS);
     click("Andere Sitzungen");
     endOther("Lee");
     assert(server.last("STOP_RESOURCE_USAGE_SESSION")["data"]["payload"]["usageId"].as<int>() == 11);
@@ -167,12 +167,11 @@ void ReaderWorkflow::testParallelSessions()
 
     // The limit was lowered to 1 while two sessions run: the page still lists each of them.
     parallelList({1, false, false, {{7, "Robin"}, {12, "Sam"}}});
-    assert(label(lv_screen_active(), "Voll"));
-    assert(!lv_obj_is_visible(requireLabel(lv_screen_active(), "Ressource verwenden")));
-    assert(!label(lv_screen_active(), "Fremde Sitzung beenden") ||
-           !lv_obj_is_visible(requireLabel(lv_screen_active(), "Fremde Sitzung beenden")));
+    expectTexts({"Voll · 2/1"});
+    assert(!showsText("Ressource verwenden"));
+    assert(!showsText("Sitzung von Robin beenden"));
     display.capture(output, "parallel-05-details-lowered-limit");
-    click("Verwalten");
+    click(LV_SYMBOL_SETTINGS);
     click("Andere Sitzungen");
     endOther("Robin");
     assert(server.last("STOP_RESOURCE_USAGE_SESSION")["data"]["payload"]["usageId"].as<int>() == 7);
@@ -190,8 +189,7 @@ void ReaderWorkflow::testParallelSessions()
 
     // Limit 1 is unchanged: foreign session, classic wording; the force-stop names the session shown.
     parallelList({1, false, false, {{7, "Robin"}}});
-    assert(label(lv_screen_active(), "Fremde Sitzung beenden"));
-    click("Fremde Sitzung beenden");
+    click("Sitzung von Robin beenden");
     assert(label(lv_screen_active(), "Sitzung von Robin beenden?"));
     click("Beenden");
     assert(server.last("STOP_RESOURCE_USAGE_SESSION")["data"]["payload"]["usageId"].as<int>() == 7);

@@ -60,6 +60,11 @@
     white-space: normal !important;
     overflow-wrap: anywhere;
   }
+  /* In a table the cell scrolls instead, so code keeps to one line (a field name broken into letters is unreadable) */
+  .markdown-section table :not(pre) > code {
+    white-space: nowrap !important;
+    overflow-wrap: normal;
+  }
 
   /* Images: constrain to viewport */
   .markdown-section img {

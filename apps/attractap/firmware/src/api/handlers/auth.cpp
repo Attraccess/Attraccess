@@ -17,6 +17,7 @@
 #include <functional>
 #include <limits>
 #include <string>
+#include <vector>
 #include "../conversion/conversion_link.hpp"
 
 
@@ -90,17 +91,18 @@ void API::sendFirmwareInfo()
     if (BleProxy::supported())
         this->bleProxy.fillCapability(event["data"]["payload"]["capabilities"], bleCaps, sizeof bleCaps);
 
-    // The ui and ble blocks make this message ~1.1 KB; a smaller buffer would be truncated silently.
-    char json[JSON_OUTBUF_AUTH];
-    size_t n = serializeJson(event, json, sizeof(json));
-    if (n == 0 || n >= sizeof(json))
+    // All capabilities of a Touch reader make this message ~1.7 KB; a smaller buffer would be truncated silently.
+    // On the heap: the scratch buffers above already take more than 1 KB of this task's stack.
+    std::vector<char> json(JSON_OUTBUF_AUTH);
+    size_t n = serializeJson(event, json.data(), json.size());
+    if (n == 0 || n >= json.size())
     {
         this->logger.error("Failed to serialize firmware info");
         return;
     }
     // Sent once per authentication: a refusal under back-pressure is retried from loop(), or the server would see
     // no capabilities (no BLE) for the whole session.
-    this->firmwareInfoPending = !this->transport.sendMessage(json, n);
+    this->firmwareInfoPending = !this->transport.sendMessage(json.data(), n);
     if (this->firmwareInfoPending)
     {
         this->firmwareInfoRetryAt = millis() + FIRMWARE_INFO_RETRY_MS;
