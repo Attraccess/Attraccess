@@ -27,6 +27,8 @@ export class Workshop {
   readonly rig = new DeviceFlowRig();
   /** What was written to variables: the data a later node saw. */
   readonly said: Data = {};
+  /** What was reported about the health of resources. */
+  readonly health: Data[] = [];
   private triggers!: DeviceTriggerService;
   private executor!: ResourceFlowsExecutorService;
   private nodes: FakeFlowNode[] = [];
@@ -84,7 +86,9 @@ export class Workshop {
       new FlowLogRecorderService(),
       {} as never,
       {} as never,
-      {} as never,
+      {
+        reportHealth: async (report: Data) => void this.health.push(report),
+      } as never,
       {
         getAll: async () => ({ flow: {}, resource: {}, global: {} }),
         getMany: async () => ({}),

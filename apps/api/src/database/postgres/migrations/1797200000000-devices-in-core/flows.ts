@@ -32,6 +32,8 @@ export const isPluginNode = ({ type }: { type: string }): boolean => type.starts
 export const MQTT_TRIGGER = 'input.mqtt.message.received';
 export const MQTT_SEND = 'output.mqtt.sendMessage';
 export const MQTT_WAIT = 'processing.mqtt.waitForMessage';
+/** What an MQTT trigger becomes when its message only says whether a device is online. */
+export const HEALTH_TRIGGER = 'input.device.health-changed';
 export const HTTP_SEND = 'output.http.sendRequest';
 export const LINK_IN = 'link.in';
 export const LINK_OUT = 'link.out';

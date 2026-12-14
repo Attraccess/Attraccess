@@ -1,4 +1,4 @@
-import { ResourceFlowNodeType } from '@attraccess/application-models';
+import { CUSTOM_DEVICE_PROVIDER, ResourceFlowNodeType } from '@attraccess/application-models';
 import { unavailableReading } from '@attraccess/plugins-backend-sdk';
 import { DeviceFlowRig, eventually, InMemoryEvaluationLock, quiet } from '../testing/device-flow-rig.test-fixture';
 import { FakeDeviceProvider } from '../testing/fake-device-provider.test-fixture';
@@ -271,6 +271,75 @@ describe('device trigger nodes', () => {
         expect.objectContaining({ health: 'reachable', previousHealth: 'unreachable' }),
       ]);
       expect(rig.startsOf(back)).toHaveLength(1);
+    });
+
+    it('checks the health found at a start with the opt-in, also of a device that cannot be reached', async () => {
+      fake.health('unreachable', 'device_offline');
+      const wanted = { ...device, startWhen: 'becomes', states: ['unreachable'] };
+      const [plain, optedIn, other, any] = [
+        rig.addNode(HEALTH, wanted),
+        rig.addNode(HEALTH, { ...wanted, checkCurrent: true }),
+        rig.addNode(HEALTH, { ...wanted, states: ['reachable'], checkCurrent: true }),
+        rig.addNode(HEALTH, { ...device, checkCurrent: true }),
+      ];
+      await rig.start();
+      const late = rig.addNode(HEALTH, { ...wanted, checkCurrent: true });
+      await rig.save();
+      await quiet();
+      expect(rig.startsOf(optedIn)).toEqual([
+        expect.objectContaining({ health: 'unreachable', previousHealth: null, reason: 'device_offline' }),
+      ]);
+      for (const id of [plain, other, any, late]) expect(rig.startsOf(id)).toEqual([]);
+    });
+
+    it('takes a lost connection to the MQTT server for no change with the opt-in of a self-defined device', async () => {
+      const self = { ...device, provider: CUSTOM_DEVICE_PROVIDER };
+      const custom = new FakeDeviceProvider();
+      rig.offer(CUSTOM_DEVICE_PROVIDER, custom);
+      const [plain, optedIn, other] = [
+        rig.addNode(HEALTH, self),
+        rig.addNode(HEALTH, { ...self, ignoreConnectionLoss: true }),
+        // Has no such setting, though it can give the same reason.
+        rig.addNode(HEALTH, { ...device, ignoreConnectionLoss: true }),
+      ];
+      await rig.start();
+      fake.health('unreachable', 'broker_disconnected');
+      custom.health('unreachable', 'broker_disconnected');
+      custom.health('unknown');
+      custom.health('reachable');
+      await quiet();
+      expect(rig.startsOf(plain)).toHaveLength(2);
+      expect(rig.startsOf(other)).toHaveLength(1);
+      expect(rig.startsOf(optedIn)).toEqual([]);
+      custom.health('unreachable', 'broker_disconnected');
+      custom.health('unknown');
+      custom.health('unreachable', 'device_offline');
+      await quiet();
+      expect(rig.startsOf(optedIn)).toEqual([
+        expect.objectContaining({ health: 'unreachable', previousHealth: 'reachable' }),
+      ]);
+    });
+
+    it('does not take the health from before the provider went away for the one found at its return', async () => {
+      const back = { ...device, startWhen: 'becomes', states: ['reachable'], checkCurrent: true };
+      const [any, optedIn] = [rig.addNode(HEALTH, device), rig.addNode(HEALTH, back)];
+      const registration = rig.registry.register('late', fake);
+      for (const entry of rig.nodes) entry.data = { ...entry.data, provider: 'late' };
+      registration.setReady(true);
+      await rig.start();
+      expect(rig.startsOf(optedIn)).toHaveLength(1);
+      // An open page keeps what is known about the device.
+      const release = rig.watch.watch('late', 'plug');
+      registration.unregister();
+      fake.disconnect();
+      fake.health('unreachable');
+      rig.offer('late', fake);
+      await quiet();
+      fake.reconnect();
+      await quiet();
+      expect(rig.startsOf(any)).toEqual([]);
+      expect(rig.startsOf(optedIn)).toHaveLength(1);
+      release();
     });
 
     it('lets the provider know that somebody looks at the health, and only then', async () => {

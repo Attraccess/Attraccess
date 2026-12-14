@@ -217,7 +217,7 @@ it('says that a device is gone, could not be loaded or offers nothing', async ()
   state.one = { data: { ...lost, missing: null, parts: [] }, error: new Error('offline') };
   show('/devices/shelly/s-1/details');
   expect(screen.getByText(/values are not current/)).toBeInTheDocument();
-  expect(screen.getByText(/offers nothing to flows/)).toBeInTheDocument();
+  expect(screen.getByText(/offers no states, events or actions/)).toBeInTheDocument();
   expect(screen.getByText(/set up in Shelly/)).toBeInTheDocument();
   expect(screen.getByText('No flow uses this device.')).toBeInTheDocument();
 });

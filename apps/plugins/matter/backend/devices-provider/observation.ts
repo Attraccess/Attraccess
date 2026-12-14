@@ -62,6 +62,8 @@ class Observer implements DeviceWatcher {
   }
 
   interrupted(reason: string): void {
+    // Without Matter nobody knows how the device is; it is said anew with the next snapshot.
+    this.observer.health({ state: 'unknown', reason, since: null });
     this.observer.interrupted(reason);
   }
 

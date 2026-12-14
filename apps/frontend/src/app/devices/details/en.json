@@ -16,7 +16,7 @@
   "states": "States",
   "events": "Events",
   "actions": "Actions",
-  "nothing": "This device offers nothing to flows at the moment.",
+  "nothing": "This device offers no states, events or actions at the moment. Flows can use whether it is reachable.",
   "flows": "Used by flows",
   "noFlows": "No flow uses this device.",
   "arguments": "Asks for: {{names}}",

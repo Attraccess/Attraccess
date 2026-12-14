@@ -49,8 +49,12 @@ const DEVICE_NODES: Readonly<Record<DeviceNodeKind, { settings: Record<string, s
       ...DEVICE,
       startWhen: '"any" (default) or "becomes" (with states)',
       states: `list of ${HEALTH_CHOICES.map((state) => `"${state}"`).join(', ')}`,
+      checkCurrent:
+        'boolean, default false; only with "becomes": also start for the first health found after a start of Attraccess or its plugin, or after an interruption',
+      ignoreConnectionLoss:
+        'boolean, default false; only for provider "custom": a lost connection to the MQTT server is no change of the health',
     },
-    result: `${DEVICE_RESULT}, health, previousHealth, reason, since`,
+    result: `${DEVICE_RESULT}, health, previousHealth (null for the first health found), reason, since`,
   },
   read: {
     settings: {

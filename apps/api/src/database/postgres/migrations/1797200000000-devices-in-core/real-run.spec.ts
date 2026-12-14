@@ -371,4 +371,82 @@ describe('converted flows do what they did before', () => {
     await shop.start('start', session, { triggeringResourceId: 8 });
     expect(shop.published).toMatchObject([{ topic: 'log/8', payload: 'ada' }]);
   });
+
+  describe('that set the health of a resource from what a device says about itself', () => {
+    const set = (id: string, status: string, reason: string) =>
+      node(id, 'output.resource.health.set', { status, identifier: 'plug', reason });
+    const watch = (topic: string, path: string, word: string) =>
+      flow(
+        [
+          message(topic),
+          iff('is', path, '=', word),
+          set('up', 'healthy', ''),
+          set('down', 'unhealthy', 'No power at the plug'),
+        ],
+        { edges: edges('start>is', 'is:output-true>up', 'is:output-false>down') },
+      );
+    const told = () => shop.health.map(({ status, identifier, reason }) => [status, identifier, reason || null]);
+    const UP = ['healthy', 'plug', null];
+    const DOWN = ['unhealthy', 'plug', 'No power at the plug'];
+
+    const families: [string, Flow, string, unknown, unknown][] = [
+      [
+        'Zigbee2MQTT',
+        watch('zigbee2mqtt/Lamp/availability', 'payload.state', 'online'),
+        'zigbee2mqtt/Lamp/availability',
+        { state: 'online' },
+        { state: 'offline' },
+      ],
+      [
+        'Zigbee2MQTT with plain text',
+        watch('zigbee2mqtt/Lamp/availability', 'payload', 'online'),
+        'zigbee2mqtt/Lamp/availability',
+        'online',
+        'offline',
+      ],
+      ['Tasmota', watch('tele/plug/LWT', 'payload', 'Online'), 'tele/plug/LWT', 'Online', 'Offline'],
+      ['Shelly', watch('shellies/plug/online', 'payload', 'true'), 'shellies/plug/online', 'true', 'false'],
+    ];
+
+    it.each(families)('follow %s', async (_name, watching, topic, online, offline) => {
+      await install(watching);
+      expect(shop.health).toEqual([]);
+      shop.broker.send(BROKER, topic, online, true);
+      await eventually(() => expect(told()).toEqual([UP]));
+      shop.broker.send(BROKER, topic, offline, true);
+      await eventually(() => expect(told()).toEqual([UP, DOWN]));
+      shop.broker.send(BROKER, topic, online, true);
+      await eventually(() => expect(told()).toEqual([UP, DOWN, UP]));
+    });
+
+    it.each(families)('start with what the broker kept of %s', async (_name, watching, topic, _online, offline) => {
+      shop.broker.send(BROKER, topic, offline, true);
+      await install(watching);
+      await eventually(() => expect(told()).toEqual([DOWN]));
+    });
+
+    it('say nothing while the broker is away, and what is kept afterwards', async () => {
+      const [, watching, topic, online, offline] = families[0];
+      shop.broker.send(BROKER, topic, online, true);
+      await install(watching);
+      await eventually(() => expect(told()).toEqual([UP]));
+      shop.broker.disconnect(BROKER);
+      await quiet();
+      shop.broker.send(BROKER, topic, offline, true);
+      await quiet();
+      expect(told()).toEqual([UP]);
+      shop.broker.reconnect(BROKER);
+      await eventually(() => expect(told()).toEqual([UP, DOWN]));
+    });
+
+    it('start late when the broker is away at first', async () => {
+      const [, watching, topic, , offline] = families[0];
+      shop.broker.disconnect(BROKER);
+      shop.broker.send(BROKER, topic, offline, true);
+      await install(watching);
+      expect(told()).toEqual([]);
+      shop.broker.reconnect(BROKER);
+      await eventually(() => expect(told()).toEqual([DOWN]));
+    });
+  });
 });

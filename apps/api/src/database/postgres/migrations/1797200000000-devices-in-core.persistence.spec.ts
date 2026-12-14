@@ -119,6 +119,51 @@ describe('DevicesInCore1797200000000 (persistence)', () => {
       )
     )[0].stopped;
 
+  it('stores the topic on which a device says that it is online as its online report', async () => {
+    const [server, lamp] = [await addServer(), await addResource('Lamp')];
+    const set = { status: 'unhealthy', identifier: 'plug', reason: 'No power at the plug' };
+    const health = await addFlow(
+      'Health',
+      lamp,
+      [
+        ['msg', 'input.mqtt.message.received', { serverId: server, topic: 'zigbee2mqtt/Lamp/availability' }],
+        ['is', 'processing.if', { path: 'payload.state', comparisonOperator: '=', comparisonValue: 'online' }],
+        ['down', 'output.resource.health.set', set],
+      ],
+      [
+        ['msg', 'is'],
+        ['is', 'down', 'output-false'],
+      ],
+    );
+    await migrate();
+
+    const [device, ...others] = await devices();
+    expect(others).toEqual([]);
+    expect(CustomDeviceDefinitionSchema.parse(device.definition)).toEqual(device.definition);
+    expect(device).toMatchObject({
+      name: 'Lamp',
+      definition: {
+        events: [],
+        availability: {
+          topic: 'zigbee2mqtt/Lamp/availability',
+          path: 'state',
+          online: 'online',
+          offline: 'offline',
+        },
+      },
+    });
+    const nodes = await nodesOf(health);
+    expect(nodes.map(({ type }) => type)).toEqual([
+      'input.device.health-changed',
+      'processing.if',
+      'output.resource.health.set',
+    ]);
+    for (const { type, data } of nodes)
+      expect(getNodeDataSchema(type as ResourceFlowNodeType).safeParse(data).error).toBeUndefined();
+    expect(nodes[2].data).toEqual(set);
+    expect(logs).toEqual([expect.stringContaining('was converted to devices')]);
+  });
+
   it('converts realistic flows, keeps everything around the nodes and writes only valid settings', async () => {
     const [server, pc] = [await addServer(), await addPc()];
     const [laser, saw] = [await addResource('Laser'), await addResource('Saw')];

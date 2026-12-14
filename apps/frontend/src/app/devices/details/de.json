@@ -16,7 +16,7 @@
   "states": "Zustände",
   "events": "Ereignisse",
   "actions": "Aktionen",
-  "nothing": "Dieses Gerät bietet Flows im Moment nichts an.",
+  "nothing": "Dieses Gerät bietet im Moment keine Zustände, Ereignisse oder Aktionen an. Flows können verwenden, ob es erreichbar ist.",
   "flows": "Verwendet von Flows",
   "noFlows": "Kein Flow verwendet dieses Gerät.",
   "arguments": "Fragt nach: {{names}}",

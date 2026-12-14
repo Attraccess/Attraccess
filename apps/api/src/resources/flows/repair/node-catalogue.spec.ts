@@ -21,6 +21,7 @@ const CONFIGS: Record<DeviceNodeKind, object[]> = {
   health: [
     { ...device, startWhen: 'any' },
     { ...device, startWhen: 'becomes' },
+    { provider: 'custom', deviceId: 'x', startWhen: 'any' },
   ],
   read: [{ ...main, state: 'power' }],
   wait: [
