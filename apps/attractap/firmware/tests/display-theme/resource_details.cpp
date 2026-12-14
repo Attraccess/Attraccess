@@ -3,7 +3,6 @@
 #include "src/misc/lv_text_private.h"
 #include <algorithm>
 #include <cstdlib>
-#include <ctime>
 #include <functional>
 #include <string>
 #include <vector>
@@ -15,7 +14,7 @@ void testUsageStatsExpiry(Renderer &renderer)
     resource.id = 1;
     resource.hasActiveUsage = true;
     resource.activeUsageId = 99;
-    resource.activeStartEpoch = static_cast<uint32_t>(time(nullptr)) + 600; // "0:00 min" whenever this runs
+    resource.activeStartEpoch = 4102444800; // far in the future: the page shows the same clock time whenever this runs
     resource.isHealthy = true;
     resource.accessKnown = true;
     resource.hasIntroduction = true;
