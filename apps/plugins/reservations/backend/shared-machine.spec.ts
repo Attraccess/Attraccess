@@ -662,6 +662,19 @@ describe('shared machine reservations', () => {
       ]);
     });
 
+    it('warns in the status line while sessions run and a booking holds the last free place', async () => {
+      const status = async () =>
+        (
+          await p.readerUi.getSlotContributions(
+            ctx({ userId: 10, language: 'de', capabilities: TILE_READER, sessionActive: true }),
+          )
+        ).find((c) => c.slotId === 'resource.details.status')?.tree;
+      h.state.sessions.push(session(20));
+      expect(await status()).toBeUndefined(); // one of three places is still free
+      h.setLimit(1, 2);
+      expect(await status()).toEqual({ t: 'badge', text: 'reserviert bis 12:00', tone: 'warning' });
+    });
+
     it('keeps the count text German and Latin-1 within the row limit', async () => {
       const list = await p.readerUi.getSlotContributions(ctx({ userId: 10, language: 'de' }));
       expect(rowText(list)).toBe('1/3 reserviert');

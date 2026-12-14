@@ -145,6 +145,7 @@ export class ReaderUiService {
         checkInBy: state.checkInBy,
         next: sessionBooking,
         sessionActive: ctx.sessionActive === true,
+        isShared: shared !== null,
         nameOf,
         clock,
       });

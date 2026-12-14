@@ -295,6 +295,11 @@ Namen stehen dort nur mit dem Vornamen.
 | Ihre eigene Buchung, Check-in noch offen                               | „Verfügbar · für dich bis 16:00“ | „Deine Buchung, Check-in bis 14:15“       |
 | Die Buchung einer anderen Person läuft, niemand nutzt die Maschine     | „Reserviert bis 16:00“ in Gelb   | „Reserviert von Alex, Check-in bis 14:15“ |
 | Sie nutzen die Maschine, bald beginnt die Buchung einer anderen Person | der eigene Status des Readers    | „Kim ab 14:00“ neben Ihrer Sitzung        |
+| Jemand nutzt die Maschine während Ihrer Buchung                        | der eigene Status des Readers    | „Für dich bis 16:00“                      |
+
+An einer Maschine mit mehreren Plätzen wird die Statuszeile auch gelb, während andere sie nutzen, sobald eine laufende
+Buchung den letzten freien Platz belegt: „Reserviert bis 16:00 · 2/3“. Eine Tür hat keine Karte und zeigt
+„Tür · reserviert bis 16:00“.
 
 **Am Reader starten.**
 

@@ -269,6 +269,10 @@ places instead of one longer line. Times on another day and names follow the rul
 | Your own booking, check-in still open                  | "Available · yours until 16:00" | "Your booking, check in by 14:15"     |
 | A booking of another person is running, nobody uses it | "Reserved until 16:00" in amber | "Reserved by Alex, check in by 14:15" |
 | You use it, another person's booking starts soon       | the reader's own status         | "Kim from 14:00" beside your session  |
+| Somebody uses it during your booking                   | the reader's own status         | "Yours until 16:00"                   |
+
+On a machine with several places, the status line also turns amber while others use it, as soon as a running booking holds
+the last free place: "Reserved until 16:00 · 2/3". A door has no card and shows "Door · reserved until 16:00".
 
 **Starting on the reader.**
 

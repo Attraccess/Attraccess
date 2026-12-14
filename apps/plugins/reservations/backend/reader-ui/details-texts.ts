@@ -42,25 +42,45 @@ interface Facts {
   /** The next booking of someone else that a running session has to make room for. */
   next?: ReservationRow;
   sessionActive: boolean;
+  /** A machine with several places: a session does not say that it is taken. */
+  isShared: boolean;
   nameOf: (booking: ReservationRow) => Promise<string | undefined>;
   clock: ReaderClock;
 }
 
+const reservedUntil = (end: string, { lang }: ReaderClock) =>
+  pick(lang, `reserved until ${end}`, `reserviert bis ${end}`);
+
 /** While somebody uses the resource the card is about that session: one short fact beside it. */
-async function duringSession({ subject, isOwn, next, nameOf, clock }: Facts): Promise<string | undefined> {
+async function duringSession({
+  subject,
+  isOwn,
+  next,
+  isShared,
+  nameOf,
+  clock,
+}: Facts): Promise<DetailsTexts | undefined> {
   const begun = (booking: ReservationRow) => booking.startTime.getTime() <= clock.now.getTime();
   const until = (booking: ReservationRow) => readerTime(booking.endTime, clock);
   if (subject && !isOwn && begun(subject)) {
-    return pick(clock.lang, `Reserved until ${until(subject)}`, `Reserviert bis ${until(subject)}`);
+    return {
+      // It holds the last free place, so "available" would be wrong.
+      ...(isShared ? { status: reservedUntil(until(subject), clock), isTaken: true } : {}),
+      card: pick(clock.lang, `Reserved until ${until(subject)}`, `Reserviert bis ${until(subject)}`),
+    };
   }
   const coming = next ?? (isOwn ? undefined : subject);
   if (coming) {
     const holder = await nameOf(coming);
     const start = readerTime(coming.startTime, clock);
-    if (!holder) return pick(clock.lang, `Reserved from ${start}`, `Reserviert ab ${start}`);
-    return pick(clock.lang, `${shortName(holder)} from ${start}`, `${shortName(holder)} ab ${start}`);
+    return {
+      card: holder
+        ? pick(clock.lang, `${shortName(holder)} from ${start}`, `${shortName(holder)} ab ${start}`)
+        : pick(clock.lang, `Reserved from ${start}`, `Reserviert ab ${start}`),
+    };
   }
-  return subject && pick(clock.lang, `Booked until ${until(subject)}`, `Gebucht bis ${until(subject)}`);
+  // The session can be somebody else's, so the line says whose booking it is.
+  return subject && { card: pick(clock.lang, `Yours until ${until(subject)}`, `Für dich bis ${until(subject)}`) };
 }
 
 async function whileFree({ subject, isOwn, checkInBy, nameOf, clock }: Facts): Promise<DetailsTexts | undefined> {
@@ -86,7 +106,7 @@ async function whileFree({ subject, isOwn, checkInBy, nameOf, clock }: Facts): P
     };
   }
   return {
-    status: pick(lang, `reserved until ${end}`, `reserviert bis ${end}`),
+    status: reservedUntil(end, clock),
     isTaken: true,
     card: checkIn
       ? pick(lang, `Reserved${by}, check in by ${checkIn}`, `Reserviert${by}, Check-in bis ${checkIn}`)
@@ -95,8 +115,5 @@ async function whileFree({ subject, isOwn, checkInBy, nameOf, clock }: Facts): P
 }
 
 /** The texts for the page, or undefined when a count of reserved slots is all there is to say. */
-export async function detailsTexts(facts: Facts): Promise<DetailsTexts | undefined> {
-  if (!facts.sessionActive) return whileFree(facts);
-  const card = await duringSession(facts);
-  return card === undefined ? undefined : { card };
-}
+export const detailsTexts = (facts: Facts): Promise<DetailsTexts | undefined> =>
+  facts.sessionActive ? duringSession(facts) : whileFree(facts);

@@ -504,7 +504,10 @@ describe('ReaderUiService', () => {
       expect(await pageOf({ userId: OTHER, language: 'de', ...inSession })).toEqual([undefined, 'Reserviert ab 14:00']);
       // The own booking has begun; what comes next matters more once it is near.
       await book(MANAGER, '2026-06-01T10:10:00', '2026-06-01T12:00:00');
-      expect(await pageOf({ userId: MANAGER, language: 'de', ...inSession })).toEqual([undefined, 'Gebucht bis 14:00']);
+      expect(await pageOf({ userId: MANAGER, language: 'de', ...inSession })).toEqual([
+        undefined,
+        'Für dich bis 14:00',
+      ]);
       h.setNow('2026-06-01T11:30:00Z');
       expect(await pageOf({ userId: MANAGER, language: 'de', ...inSession })).toEqual([undefined, 'Kim ab 14:00']);
       expect(await pageOf({ userId: OTHER, ...inSession })).toEqual([undefined, 'Reserved until 14:00']);
