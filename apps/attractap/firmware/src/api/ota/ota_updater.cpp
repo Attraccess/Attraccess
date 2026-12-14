@@ -77,7 +77,15 @@ void OtaUpdater::begin(JsonObject firmwareMeta)
         this->abortFirmwareUpdate("NFC RF shutdown failed");
         return;
     }
-    esp_err_t err = esp_ota_begin(this->ota.updatePartition, OTA_SIZE_UNKNOWN, &this->ota.otaHandle);
+    // Erase while writing, not up front. Erasing before the transfer blocks the main task for as long as
+    // the flash needs: 9.4 s for a 2.7 MB image over an earlier one, 9.8 s for the whole 6.25 MB
+    // partition (OTA_SIZE_UNKNOWN), against a task watchdog of 10 s. A reader that restarted then began
+    // the update over, and a restart in the middle of a card reader transaction could leave the I2C bus
+    // held. Chunks arrive one after the other, so every write erases only the sectors it is about to
+    // fill, which the loop's watchdog feed easily survives. The log line names how long this call takes.
+    const uint32_t eraseStartedMs = millis();
+    esp_err_t err = esp_ota_begin(this->ota.updatePartition, OTA_WITH_SEQUENTIAL_WRITES, &this->ota.otaHandle);
+    this->logger.infof("Prepared the update partition in %u ms", (unsigned)(millis() - eraseStartedMs));
     if (err != ESP_OK)
     {
         this->abortFirmwareUpdate((std::string("esp_ota_begin failed: ") + esp_err_to_name(err)).c_str());

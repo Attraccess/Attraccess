@@ -60,7 +60,8 @@ jobs:
       # The Touch V1 is off while idle; its NFC emulator presses the power button.
     runs-on: ubuntu-latest
     environment: attractap-lab
-    timeout-minutes: 90
+    # Build (about 15 min), up to ATTRACTAP_LAB_WAIT_MINUTES for the reader, and the tests (about 65 min).
+    timeout-minutes: 150
     # The API the readers talk to needs its PostgreSQL (the test database is dropped with the runner).
     env:
       DATABASE_TYPE: postgres
@@ -132,6 +133,30 @@ jobs:
           export API_RELAY_PORT=$((API_RELAY_FIRST_PORT + API_RELAY_OFFSET))
           # shellcheck disable=SC2086
           pnpm nx run attractap-lab:hil -- $PYTEST_ARGS
+
+      # A cancelled or timed-out run kills labgrid-client before it can give the place back, and the
+      # coordinator keeps a dead session's place (and its reservation) until somebody kicks it: the next
+      # nightly then waits for the whole wait time and fails with "timed out waiting for a matching place".
+      # A session's user name is random, so the step recognises its own leftovers by the runner's host name.
+      - name: Give back the reader place if the run was cut short
+        if: always()
+        continue-on-error: true
+        run: |
+          host=$(hostname)
+          holder=$(labgrid-client -p "$LG_PLACE_NAME" show | sed -n 's/^ *acquired: *//p')
+          case "$holder" in
+            "$host"/*)
+              echo "Releasing $LG_PLACE_NAME, still held by this runner ($holder)"
+              labgrid-client -p "$LG_PLACE_NAME" release --kick
+              ;;
+          esac
+          labgrid-client reservations | awk -v host="$host/" '
+            /^Reservation / { token = $2 }
+            /^ *owner: / && index($2, host) == 1 { print token }' | tr -d "':" |
+            while read -r token; do
+              echo "Cancelling reservation $token of this runner"
+              labgrid-client cancel-reservation "$token"
+            done
 
       - uses: actions/upload-artifact@v7
         if: always()
