@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 import { test } from 'node:test';
 import os from 'node:os';
 import { spawnSync } from 'node:child_process';
-import { selectTests } from './ci-test-projects.mjs';
+import { selectTests, shardNames } from './ci-test-projects.mjs';
 
 const require = createRequire(import.meta.url);
 const nxRoot = path.dirname(require.resolve('nx/package.json'));
@@ -98,13 +98,31 @@ test('every main pipeline tests all deliverables and bundles artifacts built in 
       const consumer = name === 'docker-nightly-latest' ? jobs['publish-gate'] : jobs.containerize;
       assert.ok(consumer.needs.includes(deliverable) || jobs['precommit-check']?.needs.includes(deliverable));
     }
-    assert.ok(jobs.test.steps.some((step) => step.run === 'node scripts/ci-test-projects.mjs --group=core'));
-    assert.ok(jobs.plugins.steps.some((step) => step.run === 'node scripts/ci-test-projects.mjs --group=plugins'));
+    for (const [job, group] of [
+      ['test', 'core'],
+      ['plugins', 'plugins'],
+    ]) {
+      const sharded = jobs[job].strategy?.matrix?.shard;
+      const command = `node scripts/ci-test-projects.mjs --group=${group}${sharded ? ' --shard=${{ matrix.shard }}' : ''}`;
+      assert.ok(
+        jobs[job].steps.some((step) => step.run === command),
+        `${name}: ${job} runs ${command}`,
+      );
+      if (sharded) assert.deepEqual(sharded, shardNames(group), `${name}: ${job} runs every ${group} shard`);
+    }
     assert.ok(jobs.plugins.steps.some((step) => step.uses === './.github/actions/setup-browser-tests'));
     const uses = jobs.containerize.steps.map((step) => step.uses);
     assert.ok(uses.includes('./.github/actions/download-attractap-firmware'));
     assert.ok(uses.includes('./.github/actions/download-companion'));
     assert.ok(!uses.includes('./.github/actions/build-attractap-firmware'));
+  }
+  const main = workflow('main-nx-cache').jobs.test.strategy.matrix.include;
+  for (const group of ['core', 'plugins']) {
+    assert.deepEqual(
+      main.filter((entry) => entry.group === group).map((entry) => entry.shard),
+      shardNames(group),
+      `main-nx-cache runs the ${group} shards pull requests restore`,
+    );
   }
   const { jobs } = workflow('release');
   assert.ok(jobs.balena.needs.includes('build-attractap-firmware'));
@@ -394,7 +412,10 @@ test('deliverable workflows avoid overlapping automatic PR builds and require do
     assert.equal(job.steps.filter((step) => step.run === 'pnpm nx run companion:build').length, 1);
   }
   // A cancelled or never-started platform build must fail the reusable workflow for its caller.
-  assert.deepEqual(companion.jobs.result.needs, platformJobs.map(([name]) => name));
+  assert.deepEqual(
+    companion.jobs.result.needs,
+    platformJobs.map(([name]) => name),
+  );
   assert.equal(companion.jobs.result.if, 'always()');
   for (const step of action('download-companion').runs.steps) {
     assert.notEqual(step['continue-on-error'], true);

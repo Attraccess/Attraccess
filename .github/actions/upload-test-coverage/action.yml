@@ -1,0 +1,32 @@
+name: Upload Test Coverage
+description: >
+  Upload the Istanbul coverage a test shard's targets wrote to coverage/, for the crap-score job. Each report moves
+  into a folder named after the shard first, so the shards' copies of one target's coverage directory merge without
+  overwriting each other: scripts/crap-score/run.mjs reads every coverage-final.json below a target's directory.
+inputs:
+  shard:
+    description: 'The test shard (matrix) name'
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Keep each coverage report under the shard's name
+      shell: bash
+      env:
+        SHARD: ${{ inputs.shard }}
+      run: |
+        [ -d coverage ] || exit 0
+        find coverage -name coverage-final.json -not -path 'coverage/crap/*' -print0 |
+          while IFS= read -r -d '' report; do
+            target="$(dirname "$report")/shard-$SHARD"
+            mkdir -p "$target"
+            mv "$report" "$target/coverage-final.json"
+          done
+    - uses: actions/upload-artifact@v7
+      with:
+        name: coverage-${{ inputs.shard }}
+        path: |
+          coverage/
+          !coverage/crap/
+        if-no-files-found: ignore
+        retention-days: 1

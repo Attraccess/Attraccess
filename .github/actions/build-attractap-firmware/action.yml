@@ -3,7 +3,18 @@ description: >
   Test host firmware code and build all active variants once with the cached
   ESP-IDF toolchain and Nx build cache. Image jobs download the output artifacts.
   Also runs the NFC card emulator's host tests: as a scope:hardware project it
-  is left out of the generic test job.
+  is left out of the generic test job. `build` and `test` select the halves, so
+  a caller can run them on two runners in parallel.
+
+inputs:
+  build:
+    description: 'Build all firmware variants'
+    required: false
+    default: 'true'
+  test:
+    description: 'Run the firmware and NFC card emulator host tests'
+    required: false
+    default: 'true'
 
 runs:
   using: 'composite'
@@ -12,14 +23,52 @@ runs:
       with:
         esp-idf: 'true'
 
+    # ccache keeps the compiled ESP-IDF components and LVGL between runs, so a changed firmware source rebuilds only
+    # what it touches. ccache returns exactly what the compiler would; release builds still compile from scratch.
+    # Only main saves the cache (PR and merge-queue caches are scoped to their ref and would only evict main's).
+    - name: Enable ccache
+      id: ccache
+      if: inputs.build == 'true' && github.event_name != 'release' && github.event_name != 'workflow_dispatch'
+      shell: bash
+      run: |
+        sudo apt-get install -y --no-install-recommends ccache > /dev/null
+        {
+          echo "IDF_CCACHE_ENABLE=1"
+          echo "CCACHE_DIR=$HOME/.ccache"
+          echo "CCACHE_BASEDIR=$GITHUB_WORKSPACE"
+          echo "CCACHE_MAXSIZE=2G"
+        } >> "$GITHUB_ENV"
+        echo "key=attractap-ccache-$(cat apps/attractap/firmware/esp-idf-version.txt)-${{ runner.os }}" >> "$GITHUB_OUTPUT"
+    - name: Restore ccache
+      if: steps.ccache.outcome == 'success'
+      uses: actions/cache/restore@v6
+      with:
+        path: ~/.ccache
+        key: ${{ steps.ccache.outputs.key }}-${{ github.sha }}
+        restore-keys: ${{ steps.ccache.outputs.key }}-
+
     - name: Build all firmware variants
+      if: inputs.build == 'true'
       run: pnpm nx run attractap-firmware:build
       shell: bash
 
+    - name: Show ccache statistics
+      if: steps.ccache.outcome == 'success'
+      shell: bash
+      run: ccache --show-stats || true
+    - name: Save ccache
+      if: steps.ccache.outcome == 'success' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'schedule')
+      uses: actions/cache/save@v6
+      with:
+        path: ~/.ccache
+        key: ${{ steps.ccache.outputs.key }}-${{ github.sha }}
+
     - name: Test firmware
+      if: inputs.test == 'true'
       run: pnpm nx run attractap-firmware:test
       shell: bash
 
     - name: Test NFC card emulator
+      if: inputs.test == 'true'
       run: pnpm nx run attractap-nfc-emulator:test
       shell: bash

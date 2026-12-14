@@ -7,6 +7,8 @@ module.exports = {
   displayName: 'api-alerting',
   globalSetup: '<rootDir>/../../scripts/jest-docker-context.ts',
   testMatch: ['**/*.alerting.spec.ts'],
-  maxWorkers: 1,
+  // Each suite starts its own Prometheus and Grafana on a private network and random ports, and spends most of its
+  // time waiting for rule evaluations, so several run side by side.
+  maxWorkers: 4,
   testTimeout: 900000,
 };

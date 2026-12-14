@@ -82,6 +82,9 @@ runs:
           COMMIT_SHA=${{ github.sha }}
           ATTRACCESS_PLUGIN_CHANNEL=${{ inputs.plugin-channel }}
         cache-from: type=gha
+        # Only main-branch builds (nightly, release) export the layer cache. A PR or merge-queue export is scoped to
+        # that ref, so no other run can read it, yet it took ~15 minutes per run and its multi-GB blobs evicted the
+        # caches main keeps for every PR (pnpm store, ESP-IDF toolchain). PR builds still read main's cache.
         # ignore-error: cache export is an optimization; transient GHA cache
         # backend errors (e.g. "not_found") must not fail the release build.
-        cache-to: type=gha,mode=max,ignore-error=true
+        cache-to: ${{ (github.event_name == 'pull_request' || github.event_name == 'merge_group') && '' || 'type=gha,mode=max,ignore-error=true' }}

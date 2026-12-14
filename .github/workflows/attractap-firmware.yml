@@ -2,7 +2,25 @@ name: Build and Test Attractap Firmware
 
 on:
   workflow_call:
+    inputs:
+      build:
+        description: 'Build all firmware variants and upload them'
+        type: boolean
+        default: true
+      test:
+        description: 'Run the firmware and NFC card emulator host tests'
+        type: boolean
+        default: true
   workflow_dispatch:
+    inputs:
+      build:
+        description: 'Build all firmware variants and upload them'
+        type: boolean
+        default: true
+      test:
+        description: 'Run the firmware and NFC card emulator host tests'
+        type: boolean
+        default: true
 
 env:
   NX_SELF_HOSTED_REMOTE_CACHE_SERVER: ${{ secrets.NX_CACHE_TOKEN_RO && vars.NX_CACHE_URL || '' }}
@@ -10,12 +28,16 @@ env:
 
 jobs:
   build:
+    if: inputs.build
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
 
+      # The host tests run on a runner of their own (or in a call of their own), so image jobs need not wait for them.
       - uses: ./.github/actions/build-attractap-firmware
+        with:
+          test: 'false'
 
       - name: Upload firmware artifacts
         uses: actions/upload-artifact@v7
@@ -25,16 +47,31 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-  # Fails unless the build job succeeded, so a cancelled or never-started build cannot read as success to the caller.
+  test:
+    if: inputs.test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - uses: ./.github/actions/build-attractap-firmware
+        with:
+          build: 'false'
+
+  # Fails unless every requested job succeeded, so a cancelled or never-started job cannot read as success to the
+  # caller.
   result:
-    needs: [build]
+    needs: [build, test]
     if: always()
     runs-on: ubuntu-latest
     permissions: {}
     steps:
-      - name: Require the firmware build to succeed
+      - name: Require the firmware build and tests to succeed
         env:
-          RESULT: ${{ needs.build.result }}
+          BUILD: ${{ inputs.build && needs.build.result || 'not requested' }}
+          TEST: ${{ inputs.test && needs.test.result || 'not requested' }}
         run: |
-          echo "Firmware build result: $RESULT"
-          [ "$RESULT" = success ] || { echo "::error::Firmware build did not succeed ($RESULT)"; exit 1; }
+          echo "Firmware build: $BUILD, tests: $TEST"
+          for r in "$BUILD" "$TEST"; do
+            [ "$r" = success ] || [ "$r" = 'not requested' ] || { echo "::error::A firmware job did not succeed ($r)"; exit 1; }
+          done

@@ -73,7 +73,8 @@ jobs:
     #
     # Every gated job runs unconditionally under both `pull_request` and
     # `merge_group`, so a strict `== success` cannot trip over a legitimately
-    # skipped dependency.
+    # skipped dependency. A matrix job (`test`, `plugins`) reports success only
+    # when every one of its shards succeeded.
     needs:
       [
         lint-and-typecheck,
@@ -83,13 +84,10 @@ jobs:
         crap-score,
         build-companion,
         build-attractap-firmware,
+        test-attractap-firmware,
         plugins,
-        attractap-firmware-version,
         wago-runtime-version,
-        balena-compose-check,
-        backup-sidecar,
-        fail2ban-smoke,
-        grafana-provisioning-smoke,
+        repo-checks,
       ]
     if: always()
     runs-on: ubuntu-latest
@@ -117,20 +115,6 @@ jobs:
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
         run: echo "$PR_TITLE" | pnpm exec commitlint
-
-  attractap-firmware-version:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-      - name: Test Attractap firmware version check
-        run: ./scripts/attractap-firmware-version-check.spec.sh
-      - name: Ensure Attractap firmware version was bumped
-        run: ./scripts/check-attractap-firmware-version.sh "${{ env.NX_AFFECTED_BASE }}"
-      - name: Ensure the secure-profile secure_version never decreases
-        run: python3 -I apps/attractap/firmware/tools/check_secure_profile.py --base-ref "${{ env.NX_AFFECTED_BASE }}"
 
   wago-runtime-version:
     runs-on: ubuntu-latest
@@ -241,7 +225,28 @@ jobs:
           pnpm nx run-many --target=build --parallel=5 --exclude="$exclude"
 
   test:
+    # One runner per shard (scripts/ci-test-projects.mjs, SHARDS): the large unit suites are split with their test
+    # runner's own --shard, the alerting suites get a runner of their own, and every other core test task runs on
+    # core-rest, so a new test target is never left out. Runs api:test-conformance too: the backend-parameterised
+    # persistence contract (ATT-1146) on a real PostgreSQL service with independent connections.
+    name: test (${{ matrix.shard }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard:
+          [
+            api-test-1,
+            api-test-2,
+            api-test-3,
+            api-test-4,
+            api-test-5,
+            frontend-test-1,
+            frontend-test-2,
+            frontend-test-3,
+            api-test-alerting,
+            core-rest,
+          ]
     env:
       DATABASE_TYPE: postgres
       DATABASE_URL: postgres://attraccess:attraccess@127.0.0.1:5432/attraccess
@@ -256,10 +261,189 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           esp-idf: 'false'
-      # Runs every test target, api:test-conformance included: the backend-parameterised persistence contract
-      # (ATT-1146) on a real PostgreSQL service with independent connections. api:test leaves those specs to it.
-      - name: Test all core projects
-        run: node scripts/ci-test-projects.mjs --group=core
+      - name: Test core projects (${{ matrix.shard }})
+        run: node scripts/ci-test-projects.mjs --group=core --shard=${{ matrix.shard }}
+      - uses: ./.github/actions/upload-test-coverage
+        with:
+          shard: ${{ matrix.shard }}
+
+  crap-score:
+    # Scores the affected projects from the coverage the test shards uploaded (scripts/crap-score/ci.mjs) instead of
+    # running their tests again; only projects no shard tests (hardware, companion) run their coverage targets here.
+    needs: [test, plugins]
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_TYPE: postgres
+      DATABASE_URL: postgres://attraccess:attraccess@127.0.0.1:5432/attraccess
+      TEST_DATABASE_URL: postgres://attraccess:attraccess@127.0.0.1:5432/postgres
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/start-postgres
+      - uses: ./.github/actions/setup
+        with:
+          esp-idf: 'false'
+      - name: Download the test shards' coverage
+        uses: actions/download-artifact@v8
+        with:
+          pattern: coverage-*
+          path: coverage
+          merge-multiple: true
+      - name: Enforce CRAP score limit for affected JS/TS projects
+        run: node scripts/crap-score/ci.mjs --base=${{ env.NX_AFFECTED_BASE }}
+      - name: Upload CRAP reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: crap-score-reports
+          path: coverage/crap/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  plugins:
+    # Plugin lint runs in `lint-and-typecheck`; test and pack every plugin on every CI run. RabbitMQ plugin E2E tests use
+    # Testcontainers and require Docker, which is available on the stable Ubuntu runner image. plugin-wago's backend
+    # suite is split over three runners; plugins-rest runs every other plugin test task and the checks below.
+    name: plugins (${{ matrix.shard }})
+    runs-on: ubuntu-26.04
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [plugin-wago-test-1, plugin-wago-test-2, plugin-wago-test-3, plugins-rest]
+    env:
+      DATABASE_TYPE: postgres
+      DATABASE_URL: postgres://attraccess:attraccess@127.0.0.1:5432/attraccess
+      # Admin connection the tests create one database per test from.
+      TEST_DATABASE_URL: postgres://attraccess:attraccess@127.0.0.1:5432/postgres
+      REST: ${{ matrix.shard == 'plugins-rest' }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/start-postgres
+      - uses: ./.github/actions/setup
+        with:
+          esp-idf: 'false'
+
+      - name: Test plugin build and package tooling
+        if: env.REST == 'true'
+        run: |
+          pnpm exec vitest run --config apps/plugins/scripts/vitest.config.mts
+          node --test apps/plugins/scripts/*.test.mjs
+
+      - uses: ./.github/actions/setup-browser-tests
+      - name: Test and pack plugin apps (${{ matrix.shard }})
+        run: node scripts/ci-test-projects.mjs --group=plugins --shard=${{ matrix.shard }}
+      - uses: ./.github/actions/upload-test-coverage
+        with:
+          shard: ${{ matrix.shard }}
+      # Loads every packed plugin in a real host (PostgreSQL) under its npm package name, as the marketplace installs
+      # it. `pack-test` only inspects the tarball; this fails when a real host refuses the plugin.
+      - name: Load packed official plugins in a real host
+        if: env.REST == 'true'
+        run: pnpm nx run api:verify-packed-plugins
+      # The cross-project HeroUI guard (generators:no-fields-in-cards) also scans plugin
+      # sources, but `generators` deliberately does not list plugin projects as implicit
+      # dependencies (core tooling must not know plugin names). Run it here whenever any
+      # plugin is affected so plugin UI changes cannot slip past the guard.
+      - name: Detect affected plugin apps
+        if: env.REST == 'true'
+        id: plugin-affected
+        run: |
+          count=$(pnpm nx show projects --affected --base=${{ env.NX_AFFECTED_BASE }} --exclude='*,!tag:type:plugin' | wc -l | tr -d ' ')
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+      - name: Run cross-project UI guard for plugin changes
+        if: env.REST == 'true' && steps.plugin-affected.outputs.count != '0'
+        run: pnpm nx run generators:test
+      # The reliability harness runs the real server plugin on the host's real MQTT services against a
+      # RabbitMQ 4 container, so it also depends on host code. It fails only on a lost command, lost
+      # state, a host queue drop or a recovery over 180 s. Simulator measurement, not hardware evidence.
+      # It runs on a plugin-wago shard, whose own suite is shorter than plugins-rest.
+      - name: Detect whether WAGO reliability applies
+        if: matrix.shard == 'plugin-wago-test-3'
+        id: wago-reliability
+        run: |
+          if pnpm nx show projects --affected --base=${{ env.NX_AFFECTED_BASE }} | grep -Eqx 'plugin-wago|api'; then
+            echo "affected=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "affected=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Run WAGO reliability (short mode)
+        if: steps.wago-reliability.outputs.affected == 'true'
+        run: pnpm nx run plugin-wago:reliability:short
+      - name: Test packed Hello World fixture
+        if: env.REST == 'true'
+        run: pnpm --dir examples/plugin-hello-world run pack-test
+      - name: Test packed Reader UI fixture
+        if: env.REST == 'true'
+        run: pnpm --dir examples/plugin-reader-ui run pack-test
+
+  repo-checks:
+    # Short checks that need no workspace build, in one job: each would otherwise hold one of the organization's
+    # concurrent runners for well under a minute of work. Every step runs, so one failure does not hide another.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Test Attractap firmware version check
+        if: ${{ !cancelled() }}
+        run: ./scripts/attractap-firmware-version-check.spec.sh
+      - name: Ensure Attractap firmware version was bumped
+        if: ${{ !cancelled() }}
+        run: ./scripts/check-attractap-firmware-version.sh "${{ env.NX_AFFECTED_BASE }}"
+      - name: Ensure the secure-profile secure_version never decreases
+        if: ${{ !cancelled() }}
+        run: python3 -I apps/attractap/firmware/tools/check_secure_profile.py --base-ref "${{ env.NX_AFFECTED_BASE }}"
+      - name: Run fail2ban smoke test
+        if: ${{ !cancelled() }}
+        run: ./scripts/fail2ban-smoke.sh
+      - name: Test Grafana provisioning prepare (Pushover opt-in)
+        if: ${{ !cancelled() }}
+        run: ./scripts/grafana-provisioning-prepare.spec.sh
+      - name: Test managed Grafana provisioning sync
+        if: ${{ !cancelled() }}
+        run: ./scripts/grafana-managed-sync.spec.sh
+      - uses: ./.github/actions/setup
+        if: ${{ !cancelled() }}
+        with:
+          esp-idf: 'false'
+      - name: Test legacy Pushover contact point cleanup
+        if: ${{ !cancelled() }}
+        run: node --test scripts/grafana-pushover-cleanup.test.mjs
+      - name: Validate docker-compose.balena.yml with balena's parser
+        if: ${{ !cancelled() }}
+        run: pnpm nx run @attraccess/source:check-balena-compose
+      # Builds the restic backup sidecar (docker/backup) and runs its backup/restore round trip against a real
+      # PostgreSQL, only when the sidecar changed.
+      - name: Detect sidecar changes
+        if: ${{ !cancelled() }}
+        id: changes
+        run: |
+          if git diff --quiet "$NX_AFFECTED_BASE"...HEAD -- docker/backup .github/workflows/pull-requests.yml .github/actions/start-postgres; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Start PostgreSQL
+        if: ${{ !cancelled() && steps.changes.outputs.changed == 'true' }}
+        uses: ./.github/actions/start-postgres
+        with:
+          port: '55432'
+          container-name: backup-test-postgres
+      - name: Build the backup sidecar image
+        if: ${{ !cancelled() && steps.changes.outputs.changed == 'true' }}
+        run: docker build -t attraccess-backup docker/backup
+      - name: Run the backup/restore round trip
+        if: ${{ !cancelled() && steps.changes.outputs.changed == 'true' }}
+        run: |
+          docker run --rm --network host \
+            -e TEST_DATABASE_URL=postgres://attraccess:attraccess@127.0.0.1:55432/postgres \
+            -v "$PWD/docker/backup/test:/test:ro" --entrypoint sh attraccess-backup /test/backup-restore.test.sh
 
   browser-e2e:
     runs-on: ubuntu-latest
@@ -289,168 +473,21 @@ jobs:
       - name: Cross-site browser test
         run: pnpm nx run api:browser-e2e
 
-  crap-score:
-    runs-on: ubuntu-latest
-    env:
-      DATABASE_TYPE: postgres
-      DATABASE_URL: postgres://attraccess:attraccess@127.0.0.1:5432/attraccess
-      TEST_DATABASE_URL: postgres://attraccess:attraccess@127.0.0.1:5432/postgres
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-      - uses: ./.github/actions/start-postgres
-      - uses: ./.github/actions/setup
-        with:
-          esp-idf: 'false'
-      - name: Enforce CRAP score limit for affected JS/TS projects
-        run: pnpm crap-score:affected --base=${{ env.NX_AFFECTED_BASE }}
-      - name: Upload CRAP reports
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: crap-score-reports
-          path: coverage/crap/
-          if-no-files-found: ignore
-          retention-days: 14
-
-  plugins:
-    # RabbitMQ plugin E2E tests use Testcontainers and require Docker, which is
-    # available on the stable Ubuntu runner image.
-    runs-on: ubuntu-26.04
-    env:
-      DATABASE_TYPE: postgres
-      DATABASE_URL: postgres://attraccess:attraccess@127.0.0.1:5432/attraccess
-      # Admin connection the tests create one database per test from.
-      TEST_DATABASE_URL: postgres://attraccess:attraccess@127.0.0.1:5432/postgres
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-      - uses: ./.github/actions/start-postgres
-      - uses: ./.github/actions/setup
-        with:
-          esp-idf: 'false'
-
-      - name: Test plugin build and package tooling
-        run: |
-          pnpm exec vitest run --config apps/plugins/scripts/vitest.config.mts
-          node --test apps/plugins/scripts/*.test.mjs
-
-      # Plugin lint runs in `lint-and-typecheck`; test and pack every plugin on every CI run.
-      - uses: ./.github/actions/setup-browser-tests
-      - name: Test and pack all plugin apps
-        run: node scripts/ci-test-projects.mjs --group=plugins
-      # Loads every packed plugin in a real host (PostgreSQL) under its npm package name, as the marketplace installs
-      # it. `pack-test` only inspects the tarball; this fails when a real host refuses the plugin.
-      - name: Load packed official plugins in a real host
-        run: pnpm nx run api:verify-packed-plugins
-      # The cross-project HeroUI guard (generators:no-fields-in-cards) also scans plugin
-      # sources, but `generators` deliberately does not list plugin projects as implicit
-      # dependencies (core tooling must not know plugin names). Run it here whenever any
-      # plugin is affected so plugin UI changes cannot slip past the guard.
-      - name: Detect affected plugin apps
-        id: plugin-affected
-        run: |
-          count=$(pnpm nx show projects --affected --base=${{ env.NX_AFFECTED_BASE }} --exclude='*,!tag:type:plugin' | wc -l | tr -d ' ')
-          echo "count=$count" >> "$GITHUB_OUTPUT"
-      - name: Run cross-project UI guard for plugin changes
-        if: steps.plugin-affected.outputs.count != '0'
-        run: pnpm nx run generators:test
-      # The reliability harness runs the real server plugin on the host's real MQTT services against a
-      # RabbitMQ 4 container, so it also depends on host code. It fails only on a lost command, lost
-      # state, a host queue drop or a recovery over 180 s. Simulator measurement, not hardware evidence.
-      - name: Detect whether WAGO reliability applies
-        id: wago-reliability
-        run: |
-          if pnpm nx show projects --affected --base=${{ env.NX_AFFECTED_BASE }} | grep -Eqx 'plugin-wago|api'; then
-            echo "affected=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "affected=false" >> "$GITHUB_OUTPUT"
-          fi
-      - name: Run WAGO reliability (short mode)
-        if: steps.wago-reliability.outputs.affected == 'true'
-        run: pnpm nx run plugin-wago:reliability:short
-      - name: Test packed Hello World fixture
-        run: pnpm --dir examples/plugin-hello-world run pack-test
-      - name: Test packed Reader UI fixture
-        run: pnpm --dir examples/plugin-reader-ui run pack-test
-
-  fail2ban-smoke:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
-      - name: Run fail2ban smoke test
-        run: ./scripts/fail2ban-smoke.sh
-
-  grafana-provisioning-smoke:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
-      - name: Test Grafana provisioning prepare (Pushover opt-in)
-        run: ./scripts/grafana-provisioning-prepare.spec.sh
-      - name: Test managed Grafana provisioning sync
-        run: ./scripts/grafana-managed-sync.spec.sh
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: '.nvmrc'
-      - name: Test legacy Pushover contact point cleanup
-        run: node --test scripts/grafana-pushover-cleanup.test.mjs
-
-  balena-compose-check:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
-      - uses: ./.github/actions/setup
-        with:
-          esp-idf: 'false'
-      - name: Validate docker-compose.balena.yml with balena's parser
-        run: pnpm nx run @attraccess/source:check-balena-compose
-
-  backup-sidecar:
-    # Builds the restic backup sidecar (docker/backup) and runs its backup/restore round trip against a real
-    # PostgreSQL. The job always runs (it is gated above); the steps only do work when the sidecar changed.
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-      - name: Detect sidecar changes
-        id: changes
-        run: |
-          if git diff --quiet "$NX_AFFECTED_BASE"...HEAD -- docker/backup .github/workflows/pull-requests.yml .github/actions/start-postgres; then
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-          fi
-      - name: Start PostgreSQL
-        if: steps.changes.outputs.changed == 'true'
-        uses: ./.github/actions/start-postgres
-        with:
-          port: '55432'
-          container-name: backup-test-postgres
-      - name: Build the backup sidecar image
-        if: steps.changes.outputs.changed == 'true'
-        run: docker build -t attraccess-backup docker/backup
-      - name: Run the backup/restore round trip
-        if: steps.changes.outputs.changed == 'true'
-        run: |
-          docker run --rm --network host \
-            -e TEST_DATABASE_URL=postgres://attraccess:attraccess@127.0.0.1:55432/postgres \
-            -v "$PWD/docker/backup/test:/test:ro" --entrypoint sh attraccess-backup /test/backup-restore.test.sh
-
   build-companion:
     uses: ./.github/workflows/build-companion-binaries.yml
     secrets: inherit
 
+  # Two calls, so the image build waits only for the firmware build, not for the host tests.
   build-attractap-firmware:
     uses: ./.github/workflows/attractap-firmware.yml
+    with:
+      test: false
+    secrets: inherit
+
+  test-attractap-firmware:
+    uses: ./.github/workflows/attractap-firmware.yml
+    with:
+      build: false
     secrets: inherit
 
   containerize:
