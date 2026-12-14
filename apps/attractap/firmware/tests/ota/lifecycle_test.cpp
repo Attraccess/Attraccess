@@ -35,8 +35,9 @@ const esp_partition_t *esp_ota_get_next_update_partition(const esp_partition_t *
     static const esp_partition_t partition;
     return device->hasPartition ? &partition : nullptr;
 }
-esp_err_t esp_ota_begin(const esp_partition_t *, size_t, esp_ota_handle_t *handle)
+esp_err_t esp_ota_begin(const esp_partition_t *, size_t size, esp_ota_handle_t *handle)
 {
+    require(size == OTA_WITH_SEQUENTIAL_WRITES, "the partition was erased up front, blocking the task watchdog");
     require(device->nfcSuspended, "flash preparation began while NFC was active");
     ++device->preparations;
     if (device->failPreparation) return ESP_FAIL;
