@@ -104,6 +104,7 @@ void FactsScreen::buildSection(const Section &section)
     const lv_color_t color = section.tone == Tone::Danger ? DisplayTheme::danger() : DisplayTheme::warning();
     lv_obj_t *card = neutral ? MaintenanceCard::createFrame(scroller, DisplayTheme::surface(), DisplayTheme::border())
                              : MaintenanceCard::createFrame(scroller, section.tone == Tone::Danger ? DisplayTheme::dangerSoft() : DisplayTheme::warningSoft(), color);
+    lv_obj_set_width(card, lv_pct(100));
     lv_obj_set_style_pad_row(card, 8, LV_PART_MAIN);
     if (!section.title.empty())
     {

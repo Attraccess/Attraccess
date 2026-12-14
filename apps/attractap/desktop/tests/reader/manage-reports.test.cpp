@@ -236,6 +236,12 @@ void ReaderWorkflow::testFaults()
     display.capture(output, "faults-07-maintenance-and-fault");
     machine.openReason();
     lv_obj_scroll_to_view_recursive(buttonOf(lv_screen_active(), "Als gesund markieren"), LV_ANIM_OFF); pump();
+    {
+        // The bar of a page that scrolls stands beside the cards.
+        lv_obj_t *card = lv_obj_get_parent(buttonOf(lv_screen_active(), "Als gesund markieren")), *scroller = lv_obj_get_parent(card);
+        assert(lv_obj_get_scroll_top(scroller) > 0);
+        assert(lv_obj_get_x2(card) + 4 < lv_obj_get_width(scroller));
+    }
     click("Als gesund markieren");
     assert(machine.shows("Bitte erst prüfen. Meldet das Gerät die Störung erneut, wird sie wieder gesperrt."));
     click("Ist in Ordnung");
