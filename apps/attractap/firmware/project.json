@@ -3,7 +3,9 @@
   "$schema": "../../../node_modules/nx/schemas/project-schema.json",
   "sourceRoot": "apps/attractap/firmware",
   "projectType": "application",
-  "tags": ["scope:hardware"],
+  "tags": [
+    "scope:hardware"
+  ],
   "targets": {
     "build": {
       "executor": "nx:run-commands",
@@ -11,7 +13,9 @@
         "command": "cd apps/attractap/firmware && python3 build_firmwares.py",
         "cwd": "."
       },
-      "outputs": ["{projectRoot}/firmware_output"],
+      "outputs": [
+        "{projectRoot}/firmware_output"
+      ],
       "inputs": [
         "{projectRoot}/CMakeLists.txt",
         "{projectRoot}/main/**/*",
@@ -38,7 +42,9 @@
         "command": "cd apps/attractap/firmware && python3 build_firmwares.py --lab",
         "cwd": "."
       },
-      "outputs": ["{projectRoot}/firmware_output_lab"],
+      "outputs": [
+        "{projectRoot}/firmware_output_lab"
+      ],
       "inputs": [
         "{projectRoot}/CMakeLists.txt",
         "{projectRoot}/main/**/*",
@@ -138,8 +144,7 @@
         "parallel": false,
         "cwd": "."
       },
-      "cache": true,
-      "inputs": ["default"]
+      "cache": false
     },
     "flash": {
       "executor": "nx:run-commands",
