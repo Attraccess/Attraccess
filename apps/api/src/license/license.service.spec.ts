@@ -366,8 +366,26 @@ describe('LicenseService', () => {
       expect(data.isNonProfit).toBe(false);
     });
 
+    it('leaves the limits of a paid key as they are next to a module-only key, and adds the module', async () => {
+      const data = await dataFor('base', 'noLimits');
+      expect(data.usageLimits).toEqual({ users: 10, resources: 5 });
+      expect(data.modules.sort()).toEqual(['attractap', 'reservations', 'sso']);
+      // The module-only key neither raises nor lowers a limit: usage at the paid limit is still refused.
+      await expect(service.verifyLicense({ usageLimits: { users: 10 } })).rejects.toThrow('allowed amount');
+      await expect(
+        service.verifyLicense({ modules: ['reservations'], usageLimits: { users: 9 } }),
+      ).resolves.toBeTruthy();
+    });
+
+    it('treats a limit that no valid key sets as unlimited, as before', async () => {
+      const data = await dataFor('noLimits');
+      expect(data.usageLimits).toEqual({});
+      await expect(
+        service.verifyLicense({ modules: ['reservations'], usageLimits: { users: 1e9, resources: 1e9 } }),
+      ).resolves.toMatchObject({ valid: true });
+    });
+
     it.each([
-      ['does not set a limit', 'noLimits', { users: Infinity, resources: Infinity }],
       ['sets a limit to 0', 'zero', { users: Infinity, resources: 7 }],
       ['sets a limit to -1', 'minusOne', { users: Infinity, resources: 5 }],
     ])('makes a limit unlimited when one valid key %s', async (_label, other, expected) => {

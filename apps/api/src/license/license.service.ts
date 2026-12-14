@@ -173,7 +173,9 @@ export async function resolveLicenseKeys(
 
 /**
  * The benefits of all valid keys together: every module any of them grants, and for each usage limit the most generous
- * value, where a key that does not set a limit (or sets 0) makes it unlimited.
+ * value among the keys that set it. A key that does not set a limit says nothing about it (a module-only key beside a
+ * paid one leaves the paid limits as they are); a key that sets it to 0 or -1 makes it unlimited. A limit no key sets
+ * is absent from the result, which {@link LicenseService.verifyLicense} reads as unlimited.
  */
 export function mergeLicenses(keys: ResolvedLicenseKey[]): LicenseDataDto {
   const valid = keys.filter((key) => key.valid);
@@ -194,7 +196,14 @@ export function mergeLicenses(keys: ResolvedLicenseKey[]): LicenseDataDto {
 
   const limitNames = new Set(valid.flatMap((key) => Object.keys(key.usageLimits)));
   const usageLimits = Object.fromEntries(
-    [...limitNames].map((name) => [name, Math.max(...valid.map((key) => effectiveLimit(key.usageLimits[name])))]),
+    [...limitNames].map((name) => [
+      name,
+      Math.max(
+        ...valid
+          .filter((key) => key.usageLimits[name] !== undefined)
+          .map((key) => effectiveLimit(key.usageLimits[name])),
+      ),
+    ]),
   );
 
   return {
@@ -218,7 +227,7 @@ export async function resolveLicenseData(
   return mergeLicenses(await resolveLicenseKeys(licenseKeys, getUrl, licensoPublicKey, logger));
 }
 
-/** A missing limit, 0 and -1 all mean unlimited. */
+/** A limit of 0 or -1 means unlimited. A missing limit is not looked up here: it is no statement (see {@link mergeLicenses}), and the effective limit of a name no key sets is unlimited. */
 export function effectiveLimit(limit: number | undefined): number {
   return !limit || limit === -1 ? Infinity : limit;
 }
