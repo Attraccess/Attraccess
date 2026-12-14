@@ -110,16 +110,29 @@ ResourceDetailsScreen::Status ResourceDetailsScreen::currentStatus() const
    if (may.usedByOther) return this->foreignSessionStatus();
    if (may.multi && this->resourceCache.isFull()) return {pair(Message::ResourceFull, taken(this->resourceCache, false)), DisplayTheme::danger()};
    if (may.needsIntroduction && this->userDetailsInitialized) return {Message::IntroductionIsNeeded, DisplayTheme::warning()};
-   if (may.door) return {Message::DoorCaption, DisplayTheme::primary()};
+
+   const PluginText more = this->pluginText(ui::SlotId::DetailsStatus);
+   const bool warns = !more.text.empty() && (more.tone == ui::Tone::Warning || more.tone == ui::Tone::Danger);
+   if (may.door)
+   {
+      // A door has no card: a running booking of somebody else has no other place.
+      const Text both = pair(Message::DoorCaption, Text::literal(more.text) /* i18n-data: Plugin text, localized by the plugin and sanitized to Latin-1 by the host. */);
+      if (warns && this->statusFits(both)) return {both, ui::toneColor(more.tone), true};
+      return {Message::DoorCaption, DisplayTheme::primary()};
+   }
+   // A warning, such as the running booking of somebody else, does not go with "available". On a shared machine that
+   // booking can hold the last free place.
+   if (warns)
+   {
+      const Text warning = Text::literal(more.capitalized()) /* i18n-data: Plugin text, localized by the plugin and sanitized to Latin-1 by the host. */;
+      const Text withPlaces = pair(warning, taken(this->resourceCache, false));
+      const bool counts = may.multi && this->resourceCache.activeSessionCount && this->statusFits(withPlaces);
+      return {counts ? withPlaces : warning, ui::toneColor(more.tone), true};
+   }
    if (may.multi && this->resourceCache.activeSessionCount) return {pair(Message::Available, taken(this->resourceCache, true)), DisplayTheme::success()};
 
-   Status status{Message::Available, DisplayTheme::success()};
-   const PluginText more = this->pluginText(ui::SlotId::DetailsStatus);
+   const Status status{Message::Available, DisplayTheme::success()};
    if (more.text.empty()) return status;
-   // A warning, such as the running booking of somebody else, does not go with "available".
-   if (more.tone == ui::Tone::Warning || more.tone == ui::Tone::Danger)
-      return {Text::literal(more.capitalized()) /* i18n-data: Plugin text, localized by the plugin and sanitized to Latin-1 by the host. */,
-              ui::toneColor(more.tone), true};
    const Text both = pair(status.text, Text::literal(more.text) /* i18n-data: Plugin text, localized by the plugin and sanitized to Latin-1 by the host. */);
    if (!this->statusFits(both)) return status;
    return {both, status.color, true};

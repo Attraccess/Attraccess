@@ -18,6 +18,9 @@ namespace
 {
    using Look = PageButton::Look;
 
+   // Its tiles stand before those of other plugins; the server sends contributions in the order of the plugin names.
+   constexpr const char *FirstPlugin = "reservations";
+
    Text supplied(const std::string &text)
    {
       return Text::literal(text) /* i18n-data: Server-supplied name or flow caption, or a plugin text; preserve exact contents. */;
@@ -60,8 +63,9 @@ std::vector<ResourceDetailsScreen::Item> ResourceDetailsScreen::currentMainButto
       if (!accessOnly && this->resourceCache.separateUnlockAndUnlatch)
          add("unlatch", BUTTON_CLICK_TYPE_UNLATCH_DOOR, Message::ReleaseLatch, Look::Primary);
    }
+   // A start despite a maintenance is another button: a finger already on "Use resource" does not press it.
    if (may.start)
-      add("start", BUTTON_CLICK_TYPE_START_SESSION,
+      add(may.maintenance ? "start despite maintenance" : may.fault ? "start despite fault" : "start", BUTTON_CLICK_TYPE_START_SESSION,
           may.maintenance ? Message::UseDespiteMaintenance : may.fault ? Message::UseDespiteFault : Message::UseResource, Look::Primary);
    if (may.stop) add("stop", BUTTON_CLICK_TYPE_STOP_SESSION, Message::EndSession, Look::Red);
    // The key names the session: a button for another one is another button.
@@ -93,17 +97,14 @@ void ResourceDetailsScreen::addSessionTiles(std::vector<Item> &items) const
    {
       const SessionDeadline deadline = resource.deadline();
       PageButton::Face face{.title = Message::ExtendSession};
-      if (deadline.isDue(millis()))
-      {
-         face.look = Look::Attention;
+      const bool due = deadline.isDue(millis());
+      if (due) face.look = Look::Attention;
+      // For somebody else the tile says for whom; the card above counts down.
+      const std::string name = may.stopOther ? PersonName::shortForm(PersonName::activeUser(resource)) : "";
+      if (!name.empty()) face.second = Text::format(Message::ForPerson, {supplied(name)});
+      else if (due)
          face.second = Text::format(Message::StopsInTime, {Text::literal(SessionText::countdown(deadline.remaining(millis()))) /* i18n-data: Numeric countdown; the enclosing UI message owns its caption. */});
-      }
-      else if (may.stopOther)
-      {
-         const std::string name = PersonName::shortForm(PersonName::activeUser(resource));
-         if (!name.empty()) face.second = Text::format(Message::ForPerson, {supplied(name)});
-      }
-      else if (!deadline.clock().empty()) face.second = Text::format(Message::StopsAtTime, {SessionText::clock(deadline)});
+      else if (!deadline.clock().empty()) face.second = Text::format(Message::ExtendStopsAt, {SessionText::clock(deadline)});
       items.push_back({.key = "extend " + std::to_string(may.stopOther ? resource.activeUsageId : 0), .type = BUTTON_CLICK_TYPE_EXTEND, .face = face});
    }
    if (may.start)
@@ -152,7 +153,7 @@ void ResourceDetailsScreen::addPluginTiles(std::vector<Item> &items) const
          }
          own.push_back(std::move(item));
       }
-      contributions.emplace_back(std::string(rec.owner) == "reservations", std::move(own));
+      contributions.emplace_back(std::string(rec.owner) == FirstPlugin, std::move(own));
    });
    std::stable_sort(contributions.begin(), contributions.end(), [](const auto &a, const auto &b) { return a.first && !b.first; });
    for (auto &contribution : contributions)
@@ -169,7 +170,8 @@ std::vector<ResourceDetailsScreen::Item> ResourceDetailsScreen::currentTiles() c
    };
    constexpr int32_t SecondWidth = PageButton::TileWidth - 26;
    const lv_font_t *secondFont = &attractap_font_montserrat_latin1_14;
-   if (may.start && !this->cardShowsPrice)
+   // Who takes over pays this price, too.
+   if ((may.start || may.takeOver) && !this->cardShowsPrice)
    {
       const Text price = this->priceText(secondFont, SecondWidth);
       if (!price.empty()) add("price", BUTTON_CLICK_TYPE_PRICE, Message::Price, price);

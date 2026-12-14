@@ -37,7 +37,6 @@ public:
     void detach() { root = first = firstRight = second = secondRight = arrow = nullptr; }
     // An empty face hides the card. Draws only what changed.
     void show(const Face &face);
-    lv_obj_t *object() const { return root; }
 
 private:
     lv_obj_t *root = nullptr, *first = nullptr, *firstRight = nullptr, *second = nullptr, *secondRight = nullptr, *arrow = nullptr;

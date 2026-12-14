@@ -76,11 +76,18 @@ bool ResourceDetailsScreen::syncItems(lv_obj_t *parent, ShownItems &shown, const
       }
       ++at;
    }
+   // Of two buttons with the same key one can go.
+   for (; shown.size() > at; moved = true)
+   {
+      lv_obj_delete(shown.back()->object);
+      shown.pop_back();
+   }
    return moved;
 }
 
 void ResourceDetailsScreen::dropRunningTouch()
 {
+   if (lv_screen_active() != this->screen) return; // refreshed behind another page: the finger is on that one
    for (lv_indev_t *input = lv_indev_get_next(nullptr); input; input = lv_indev_get_next(input))
       if (lv_indev_get_state(input) == LV_INDEV_STATE_PRESSED) lv_indev_wait_release(input);
 }

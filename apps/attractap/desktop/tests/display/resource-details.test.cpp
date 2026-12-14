@@ -164,7 +164,7 @@ namespace
         b.introductionRequest.state = IntroductionRequestInfo::State::Allowed;
         b.introductionRequest.receivers = {"Jana Beck", "Sam Okoye"};
         b.introductionRequest.receiverCount = 4;
-        if (asked) b.introductionRequest.requestedAt = Noon;
+        if (asked) b.introductionRequest.requestedAt = 1790251920; // 24 September, with the longest month and a year
         b.introductionRequest.requestedAtUtcOffsetMinutes = 60;
     }
 
@@ -234,6 +234,10 @@ namespace
             {"71-shared-nobody", [](Brief &b, User &) { price(b); b.maxParallelSessions = 3; }, nextBooking, false, NoManage, false, {}, {Message::UseResource}, {"Verfügbar · frei bis 14:00"}, {"In Verwendung"}},
             {"72-waiting-for-the-first-reading", [](Brief &b, User &u) { withOwnSession(b, u); }, none, false, NoManage, false, {}, {Message::EndSession}, {"Warte auf Messwert", "| läuft |"}, {"Warte auf Messwert · "}},
             {"73-short-reading", [](Brief &b, User &u) { withOwnSession(b, u); }, none, false, NoManage, false, {}, {Message::EndSession}, {"| 2 |"}},
+            {"74-in-use-other-in-maintenance", [](Brief &b, User &u) { runBy(b, "Kim Sommer", false); maintenance(b, u, true); b.allowTakeOver = true; price(b); u.canManageResource = true; }, none, false, NoManage, false, {}, {Message::TakeOver, Message::EndSessionOf}, {"Preis", "Kim · 23:4"}},
+            {"75-in-use-manager-about-to-stop", [](Brief &b, User &u) { runBy(b, "Kim Sommer", false); stopsIn(b, 700); b.allowTakeOver = true; canExtendOthers(b, u); }, none, false, 0, false, {}, {Message::TakeOver, Message::EndSessionOf}, {"Stoppt in 11:", "Verlängern | für Kim"}},
+            {"76-shared-last-place-is-reserved", [](Brief &b, User &) { price(b); b.maxParallelSessions = 3; b.activeSessionCount = 2; b.hasActiveUsage = true; b.activeUsageId = 8; std::snprintf(b.activeUser, sizeof(b.activeUser), "kim"); }, {1, true, {"reserviert bis 16:00", "reserved until 16:00"}, {"Reserviert bis 16:00", "Reserved until 16:00"}, false, false, true}, false, NoManage, false, {}, {Message::UseResource}, {"Reserviert bis 16:00 · 2/3"}, {"Verfügbar"}},
+            {"77-door-during-a-booking", [](Brief &b, User &) { b.type = 1; }, {1, true, {"reserviert bis 16:00", "reserved until 16:00"}, {"Reserviert von Kim 14:00-16:00", "Reserved by Kim 14:00-16:00"}, false, false, true}, false, 0, false, {}, {Message::Lock, Message::Unlock}, {"Tür · reserviert bis 16:00", "1 eigene Buchung"}},
             {"69-door-in-maintenance", [](Brief &b, User &u) { b.type = 1; maintenance(b, u, true); canExtendOthers(b, u); b.activeSessions.clear(); }, none, false, 1, false, {}, {Message::Lock, Message::Unlock}, {"Laserröhre wird getauscht."}},
         };
     }
@@ -355,7 +359,8 @@ namespace
     std::string captionOf(lv_obj_t *object)
     {
         std::string text;
-        if (lv_obj_check_type(object, &lv_label_class) && !lv_obj_has_flag(object, LV_OBJ_FLAG_HIDDEN)) text = lv_label_get_text(object);
+        if (lv_obj_has_flag(object, LV_OBJ_FLAG_HIDDEN)) return text;
+        if (lv_obj_check_type(object, &lv_label_class)) text = lv_label_get_text(object);
         for (uint32_t i = 0; i < lv_obj_get_child_count(object); ++i)
         {
             const std::string more = captionOf(lv_obj_get_child(object, i));
@@ -408,8 +413,51 @@ namespace
         for (uint32_t i = 0; i < lv_obj_get_child_count(object); ++i) smallestFont(lv_obj_get_child(object, i), height);
     }
 
+    lv_obj_t *labelStartingWith(lv_obj_t *object, const std::string &start)
+    {
+        if (lv_obj_has_flag(object, LV_OBJ_FLAG_HIDDEN)) return nullptr;
+        if (lv_obj_check_type(object, &lv_label_class) && std::string(lv_label_get_text(object)).rfind(start, 0) == 0) return object;
+        for (uint32_t i = 0; i < lv_obj_get_child_count(object); ++i)
+            if (lv_obj_t *found = labelStartingWith(lv_obj_get_child(object, i), start)) return found;
+        return nullptr;
+    }
+
+    // Amber, red or neither: what the colours of the status line and of the card say about this state.
+    struct Looks
+    {
+        Message status;
+        lv_color_t statusColor, cardBorder;
+        bool hasCard;
+    };
+    Looks looksOf(const Case &entry, const Brief &b)
+    {
+        const bool door = b.type == 1, multi = b.maxParallelSessions > 1, usedByOther = !multi && b.hasActiveUsage && !b.hasOwnUsage;
+        const lv_color_t warning = DisplayTheme::warning(), danger = DisplayTheme::danger(), plain = DisplayTheme::border();
+        const lv_color_t session = b.hasAutoEnd && b.autoEndInSeconds <= SessionDeadline::WarnSeconds ? warning : plain;
+        if (b.isUnderMaintenance) return {Message::InMaintenanceNow, warning, warning, true};
+        if (!b.isHealthy) return {Message::OutOfOrder, danger, danger, true};
+        if (b.hasOwnUsage) return {Message::OccupiedByYou, DisplayTheme::primary(), session, true};
+        if (usedByOther) return {Message::InUseAlt, danger, session, true};
+        if (!b.hasIntroduction) return {Message::IntroductionIsNeeded, warning, warning, true};
+        if (door) return {Message::DoorCaption, entry.slots.taken ? warning : DisplayTheme::primary(), plain, false};
+        // A warning of a plugin stands in place of "Available"; its text is in `says`.
+        return {entry.slots.taken ? Message::Count : Message::Available, entry.slots.taken ? warning : DisplayTheme::success(), plain, b.price.known};
+    }
+
+    // Where a tile belongs, by its first line; -1: the button of a flow or of another plugin.
+    int rankOf(const std::string &caption)
+    {
+        static const std::vector<std::vector<const char *>> order = {
+            {"Preis", "Kosten bisher"}, {"Verlängern"}, {"Projekt"}, {"Einweisung anfragen", "Erneut anfragen"},
+            {"Reservieren", "Deine Buchungen"}, {"Verbrauch"}, {"Anleitung"}, {"Problem melden"}};
+        for (size_t i = 0; i < order.size(); ++i)
+            for (const char *start : order[i])
+                if (caption.rfind(start, 0) == 0) return static_cast<int>(i);
+        return -1;
+    }
+
     // The rules every variation keeps (ATT-1581), for the part that does not scroll and for the tiles.
-    void expectFourPlaces(const Case &entry, lv_obj_t *screen, lv_obj_t *body)
+    void expectFourPlaces(const Case &entry, const Brief &brief, lv_obj_t *screen, lv_obj_t *body)
     {
         const bool german = State::getActiveLanguage() == "de";
         const auto check = [&](bool holds, const char *rule) {
@@ -437,15 +485,32 @@ namespace
         // Without a main action the tiles use its place.
         check(!mains.empty() || places.y2 > 430, "room is kept for a main action that does not exist");
 
+        const Looks looks = looksOf(entry, brief);
+        const std::string status = looks.status == Message::Count ? (german ? "Reserviert bis" : "Reserved until")
+                                                                  : FirmwareI18n::Text(looks.status).render(State::getActiveLanguage());
+        // The main action is no label of the status line: the search goes from top to bottom.
+        lv_obj_t *statusLabel = labelStartingWith(screen, status == "In Benutzung" ? "Belegt" : status);
+        check(statusLabel && sameColor(lv_obj_get_style_text_color(statusLabel, LV_PART_MAIN), looks.statusColor), "the status line has another text or colour");
+
         // The card comes first, the tiles last.
-        if (lv_obj_t *card = lv_obj_get_child(body, 0); !lv_obj_has_flag(card, LV_OBJ_FLAG_HIDDEN))
+        lv_obj_t *card = lv_obj_get_child(body, 0);
+        check(lv_obj_has_flag(card, LV_OBJ_FLAG_HIDDEN) != looks.hasCard, "a card that should not be there, or none");
+        if (looks.hasCard)
         {
+            check(sameColor(lv_obj_get_style_border_color(card, LV_PART_MAIN), looks.cardBorder), "the card has another colour");
             const lv_area_t area = coordsOf(card);
             check(area.x1 == 20 && lv_area_get_width(&area) == 440 && lv_area_get_height(&area) == 84, "the card has another place or size");
         }
         const auto tiles = buttonsIn(lv_obj_get_child(body, -1));
+        check(!tiles.empty(), "no tiles");
+        int last = -1;
         for (lv_obj_t *tile : tiles)
         {
+            if (const int rank = german ? rankOf(captionOf(tile)) : -1; rank >= 0)
+            {
+                check(rank > last, "the tiles have another order");
+                last = rank;
+            }
             const lv_area_t area = coordsOf(tile);
             check(!isLoud(tile), "a tile looks like the main action");
             check(lv_area_get_width(&area) == 215 && lv_area_get_height(&area) == 60, "a tile has another size");
@@ -453,7 +518,8 @@ namespace
         }
         if (lv_obj_get_scroll_bottom(body) > 0)
         {
-            // The next row looks out, so one sees that there is more.
+            // The next row looks out, so one sees that there is more. Where a plugin puts so much above the tiles that the
+            // first of them starts below the fold, its texts and the scrollbar have to say it.
             lv_obj_t *grid = lv_obj_get_child(body, -1);
             bool looksOut = tiles.empty() || coordsOf(tiles.front()).y1 > places.y2;
             for (uint32_t i = 0; i < lv_obj_get_child_count(grid); ++i)
@@ -476,6 +542,8 @@ namespace
         smallestFont(screen, height);
         check(height >= lv_font_get_line_height(&attractap_font_montserrat_latin1_14), "a text is smaller than normal small text");
         const std::string page = captionOf(screen);
+        if (looks.status == Message::IntroductionIsNeeded)
+            check(page.find(FirmwareI18n::Text(Message::IntroductionRequired).render(State::getActiveLanguage())) != std::string::npos, "the title of the card is cut off");
         if (german)
             for (const char *text : entry.says)
                 check(page.find(text) != std::string::npos, text);
@@ -530,8 +598,65 @@ void testSwipeFromMainAction(SdlDisplay &display)
     move(area.y1 + 38, LV_INDEV_STATE_RELEASED);
     assert(clicks == 1);
     for (lv_obj_t *button : buttons) lv_obj_remove_event_cb(button, count);
-    lv_indev_delete(touch);
     std::cout << "PASS a swipe from the main action presses nothing" << std::endl;
+
+    // New texts of a plugin, and a tile that comes, leave the page where the person scrolled it to.
+    lv_obj_t *body = scrollingBody(screen.getScreen());
+    applyText("filter", "resource.details.header", "Materialvorrat niedrig");
+    screen.refreshUiSlots();
+    settle();
+    // To the end: while the old text is gone the page is shorter than that.
+    lv_obj_scroll_to_y(body, lv_obj_get_scroll_y(body) + lv_obj_get_scroll_bottom(body), LV_ANIM_OFF);
+    const int32_t scrolled = lv_obj_get_scroll_y(body);
+    assert(scrolled > 60);
+    applyText("filter", "resource.details.header", "Materialvorrat sehr niedrig");
+    screen.refreshUiSlots();
+    settle();
+    assert(lv_obj_get_scroll_y(body) == scrolled);
+    applySlots({1, true}, true);
+    screen.refreshUiSlots();
+    settle();
+    assert(captionOf(body).find("1 eigene Buchung") != std::string::npos && lv_obj_get_scroll_y(body) == scrolled);
+    std::cout << "PASS new plugin content leaves the page where it was scrolled to" << std::endl;
+
+    // What a button does changes while a finger is on it: the finger meant the button it saw.
+    static std::vector<int> pressed;
+    screen.setButtonClickCallback([](ResourceDetailsScreen::ButtonClickEventData data) { pressed.push_back(data.buttonClickType); });
+    const auto tapThrough = [&](const Brief &before, const Brief &after, lv_area_t target) {
+        screen.setResourceAndUsageDetails(before);
+        settle();
+        pressed.clear();
+        finger.point = {(target.x1 + target.x2) / 2, (target.y1 + target.y2) / 2};
+        finger.state = LV_INDEV_STATE_PRESSED; settle();
+        screen.setResourceAndUsageDetails(after); settle();
+        finger.state = LV_INDEV_STATE_RELEASED; settle();
+        return pressed.size();
+    };
+    Brief free{};
+    free.id = 1;
+    free.isHealthy = free.accessKnown = free.hasIntroduction = free.canManageMaintenance = free.maintenanceSupported = true;
+    User manager{"Alex", true, true, false, false, true, true, "Alex Beispiel", "EUR"};
+    screen.setUserDetails(manager);
+    Brief blocked = free, running = free, broken = free;
+    maintenance(blocked, manager, true);
+    runBy(running, "Alex Beispiel", true);
+    broken.isHealthy = false;
+    screen.setResourceAndUsageDetails(free);
+    settle();
+    const lv_area_t mainPlace = coordsOf(buttonsIn(mainActionOf(screen.getScreen())).front());
+    assert(tapThrough(free, free, mainPlace) == 1);
+    assert(tapThrough(free, blocked, mainPlace) == 0);  // "Use resource" became "Use despite maintenance"
+    assert(tapThrough(free, running, mainPlace) == 0);  // ... "End session"
+    assert(tapThrough(blocked, free, mainPlace) == 0);
+    screen.setResourceAndUsageDetails(broken);
+    settle();
+    const lv_area_t cardPlace = coordsOf(lv_obj_get_child(scrollingBody(screen.getScreen()), 0));
+    assert(tapThrough(broken, broken, cardPlace) == 1);
+    assert(tapThrough(broken, free, cardPlace) == 0);   // the fault has gone, and with it the card
+    screen.setButtonClickCallback(nullptr);
+    lv_indev_delete(touch);
+    ui::slotCache().clear();
+    std::cout << "PASS a finger on a button that changes presses nothing" << std::endl;
 }
 
 void testResourceDetails(SdlDisplay &display, const std::filesystem::path &screenshots)
@@ -628,7 +753,7 @@ void testResourceDetails(SdlDisplay &display, const std::filesystem::path &scree
                 table << entry.name << "\t#page\t" << fold.y1 << '\t' << lv_obj_get_height(body) << '\t' << height << '\n';
                 listButtons(table, entry.name, body, fold);
             }
-            expectFourPlaces(entry, screen.getScreen(), body);
+            expectFourPlaces(entry, brief, screen.getScreen(), body);
             for (int page = 1;; ++page)
             {
                 expectCleanLayout(entry.name);

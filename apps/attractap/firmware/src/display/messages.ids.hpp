@@ -359,7 +359,7 @@ enum class Message {
     OtherTileCount, OtherTileOne, OtherTileNone, OtherTileStopsIn, OtherSessionsTitle, OtherSessionsNone, OtherStopsIn, OtherStopsOn, OtherStopsAtMaximum, OtherNoAutoEnd, OtherExtendedUntil,
     OtherAlreadyEnded, NoConnectionTryAgain, OtherSessionsNotAllowed,
     StatusPair, OccupiedByYou, OccupiedBy, SinceTime, UntilTime, IntroductionIsNeeded, InMaintenanceNow, EndStillOpen, EndOverdue, DoorCaption,
-    StopsInAt, StopsInTime, StopsAtTime, ForPerson, ProjectCaption, NoneChosen, Consumption, EndSessionOf, UseDespiteMaintenance, UseDespiteFault,
+    StopsInAt, StopsInTime, ForPerson, ProjectCaption, NoneChosen, Consumption, EndSessionOf, UseDespiteMaintenance, UseDespiteFault,
     NoIntroducerAskTeamShort, AlsoFaulty, SessionLasts, RunningInText, IdleInText, AboutThisResource, MaintenanceHeading, FaultsHeading,
     MaintenanceAndFaultsHeading, WeekdayAndTime, StartedAt, FurtherFault, FurtherFaults,
     RatePerUnit,

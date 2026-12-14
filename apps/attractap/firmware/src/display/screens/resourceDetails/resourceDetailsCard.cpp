@@ -9,6 +9,7 @@
 #include "../../shared/labelFit.hpp"
 #include "../../shared/maintenanceText.hpp"
 #include "../../shared/meterText.hpp"
+#include "../../shared/personName.hpp"
 #include "../../shared/receiverNames.hpp"
 #include "../../shared/sessionText.hpp"
 #include "../../shared/wallClockText.hpp"
@@ -29,6 +30,7 @@ namespace
    std::pair<std::string, std::string> splitReason(const std::string &reason, int32_t width)
    {
       constexpr size_t ShortestSentence = 8; // "z. B." ends none
+      constexpr size_t LongestLine = 100;    // more than any line holds, so the rest of a long text is not measured
       const std::string text = SessionOccupancy::detail::oneLine(reason.c_str());
       size_t end = text.size();
       for (size_t i = ShortestSentence; i + 1 < text.size(); ++i)
@@ -37,6 +39,7 @@ namespace
             end = i + 1;
             break;
          }
+      if (end > LongestLine) end = text.rfind(' ', LongestLine);
       while (end != std::string::npos && end > 0 && LabelFit::widthOf(text.substr(0, end), PageCard::firstFont()) > width)
          end = text.rfind(' ', end - 1);
       // One word longer than the line ends with dots.
@@ -50,14 +53,23 @@ namespace
       const ApiMaintenance::ReaderTime at{static_cast<uint32_t>(request.requestedAt), static_cast<int16_t>(request.requestedAtUtcOffsetMinutes)};
       const WallClock::LocalTime asked = MaintenanceText::localTime(at), now = WallClock::now();
       if (MaintenanceText::isToday(at)) return Text::format(Message::IntroductionRequestedToday, {MaintenanceText::clock(at)});
-      return Text::format(Message::IntroductionRequestedOn, {WallClockText::date(asked, !now.valid || now.year != asked.year)});
+      const Text withYear = Text::format(Message::IntroductionRequestedOn, {WallClockText::date(asked, true)});
+      // Beside the title a long month leaves no room for the year.
+      const std::string locale = State::getActiveLanguage();
+      const int32_t title = LabelFit::widthOf(Text(Message::IntroductionRequired).render(locale), secondFont());
+      constexpr int32_t Gap = 16;
+      if ((!now.valid || now.year != asked.year) &&
+          title + Gap + LabelFit::widthOf(withYear.render(locale), secondFont()) <= PageCard::TextWidth)
+         return withYear;
+      return Text::format(Message::IntroductionRequestedOn, {WallClockText::date(asked, false)});
    }
 }
 
 void ResourceDetailsScreen::onCardClick(lv_event_t *e)
 {
    auto *self = static_cast<ResourceDetailsScreen *>(lv_event_get_user_data(e));
-   self->pressHost(self->cardOpens);
+   // A refresh during the press can take away what the card opened; the tap still arrives.
+   if (self->cardOpens != BUTTON_CLICK_TYPE_BACK) self->pressHost(self->cardOpens);
 }
 
 void ResourceDetailsScreen::refreshCard()
@@ -114,10 +126,11 @@ PageCard::Face ResourceDetailsScreen::blockedCard() const
    else if (!rest.empty()) face.second = supplied(rest);
    else if (listed && maintenance.start.known()) face.second = Text::format(Message::StartedAt, {MaintenanceText::dayAndTime(maintenance.start, true)});
 
-   if (const Text elapsed = this->access.owns ? this->elapsedTime() : Text(); !elapsed.empty())
+   if (const Text elapsed = this->access.owns || this->access.usedByOther ? this->elapsedTime() : Text(); !elapsed.empty())
    {
-      // The running session goes on: its time stays in sight, its cost is a tile.
-      face.secondRight = Text::format(Message::SessionLasts, {elapsed});
+      // The running session goes on: its time stays in sight, with the name of somebody else. The own cost is a tile.
+      const std::string name = this->access.usedByOther ? PersonName::shortForm(PersonName::activeUser(resource)) : "";
+      face.secondRight = name.empty() ? Text::format(Message::SessionLasts, {elapsed}) : Text::format(Message::StatusPair, {supplied(name), elapsed});
       face.secondRightFirst = true;
    }
    return face;

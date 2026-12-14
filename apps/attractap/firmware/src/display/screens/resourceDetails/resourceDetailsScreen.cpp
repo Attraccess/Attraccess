@@ -58,17 +58,13 @@ void ResourceDetailsScreen::init()
    lv_obj_add_flag(this->body, LV_OBJ_FLAG_SCROLLABLE);
    lv_obj_add_flag(this->body, LV_OBJ_FLAG_CLICKABLE); // a swipe may start between the tiles or on a card that opens nothing
    lv_obj_set_scroll_dir(this->body, LV_DIR_VER);
-   lv_obj_set_scrollbar_mode(this->body, LV_SCROLLBAR_MODE_AUTO);
-   lv_obj_set_style_width(this->body, 4, LV_PART_SCROLLBAR);
-   lv_obj_set_style_radius(this->body, 2, LV_PART_SCROLLBAR);
+   FlowPanel::styleScrollbar(this->body);
    lv_obj_set_style_pad_right(this->body, 5, LV_PART_SCROLLBAR);
-   lv_obj_set_style_bg_color(this->body, DisplayTheme::muted(), LV_PART_SCROLLBAR);
-   lv_obj_set_style_bg_opa(this->body, LV_OPA_70, LV_PART_SCROLLBAR);
 
    card.create(this->body, &ResourceDetailsScreen::onCardClick, this);
-   this->createUiSlotContainer(UiSlotKind::Session);
    this->createUiSlotContainer(UiSlotKind::Header);
    this->createUiSlotContainer(UiSlotKind::Body);
+   this->createUiSlotContainer(UiSlotKind::Session);
    this->tileGrid = FlowPanel::createBox(this->body, LV_FLEX_FLOW_ROW_WRAP, PageButton::Gap);
    this->mainRow = FlowPanel::createBox(this->screen, LV_FLEX_FLOW_ROW, PageButton::Gap);
 

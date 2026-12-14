@@ -16,7 +16,7 @@ bool ResourceDetailsScreen::managesForeignSession() const
    if (!this->resourceCacheValid || !this->userDetailsInitialized || this->ownsActiveUsage()) return false;
    const API::ResourceBrief &resource = this->resourceCache;
    const UserDetails &user = this->userDetailsCache;
-   if (resource.type != 0 || resource.isMultiSession() || !resource.hasActiveUsage) return false;
+   if (resource.type != RESOURCE_TYPE_MACHINE || resource.isMultiSession() || !resource.hasActiveUsage) return false;
    const auto *session = resource.listedSession(resource.activeUsageId);
    return user.isIntroducer || user.canManageResource || user.canEndOtherSessions ||
           (user.listPersonalized && session && session->canManage);
@@ -28,7 +28,7 @@ ResourceDetailsScreen::Access ResourceDetailsScreen::currentAccess() const
    if (!this->resourceCacheValid) return result;
    const API::ResourceBrief &resource = this->resourceCache;
    const UserDetails &user = this->userDetailsCache;
-   result.door = resource.type == 1;
+   result.door = resource.type == RESOURCE_TYPE_DOOR;
    result.multi = resource.isMultiSession();
    result.maintenance = resource.isUnderMaintenance;
    result.fault = !resource.isHealthy;

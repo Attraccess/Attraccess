@@ -94,6 +94,18 @@ void ReaderWorkflow::testMaintenanceCard()
     machine.maintenances = {{9, "", machine.at(13, 10), 0}};
     machine.list();
     expectTexts({"In Wartung · noch offen", "Kein Grund angegeben", "Seit heute, 13:10"});
+    // An end within the next six days names its weekday.
+    const auto start = machine.maintenances;
+    machine.maintenances.front().end = machine.at(18, 0, 2);
+    {
+        const time_t local = machine.maintenances.front().end + machine.utcOffsetMinutes * 60;
+        static constexpr const char *weekdays[] = {"So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"};
+        const std::string until = std::string("In Wartung · bis ") + weekdays[gmtime(&local)->tm_wday] + " 18:00";
+        machine.list(); machine.answerDetails();
+        expectTexts({until.c_str()});
+    }
+    machine.maintenances = start;
+    machine.list(); machine.answerDetails();
     display.capture(output, "card-07-nothing-given");
     machine.answerDetails();
 

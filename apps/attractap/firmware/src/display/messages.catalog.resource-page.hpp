@@ -22,7 +22,6 @@ inline constexpr Entry resourcePageCatalog[] = {
     // The card and the tiles. {0}: a countdown; {1}: a clock time.
     {Message::StopsInAt, "Stoppt in {0} (um {1})", "Stops in {0} (at {1})"},
     {Message::StopsInTime, "Stoppt in {0}", "Stops in {0}"},
-    {Message::StopsAtTime, "Stoppt um {0}", "Stops at {0}"},
     {Message::ForPerson, "für {0}", "for {0}"},
     {Message::ProjectCaption, "Projekt", "Project"},
     {Message::NoneChosen, "Keins gewählt", "None chosen"},

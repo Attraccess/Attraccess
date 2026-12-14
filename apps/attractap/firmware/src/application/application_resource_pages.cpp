@@ -59,6 +59,8 @@ void Application::openConsumption() { this->openFacts(FactsPage::Consumption); }
 void Application::openFacts(FactsPage page) {
   this->factsPage = page;
   if (this->refreshFacts()) Display::transitionToScreen(&Display::factsScreen);
+  // "Cancel" of a question about a fault that has gone in the meantime: there is no page to go back to.
+  else if (Display::transientActive()) Display::returnFromTransient();
 }
 
 // Nothing left to show: the maintenance or the session is over, or the person has signed out.

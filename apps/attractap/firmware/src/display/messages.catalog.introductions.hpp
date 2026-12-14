@@ -12,7 +12,7 @@ inline constexpr Entry introductionsCatalog[] = {
     {Message::IntroducersLine, "Einweiser: {0}", "Introducers: {0}"},
     // {0}: "14:32"; a day like "3. Mai" when it was not today.
     {Message::IntroductionRequestedToday, "Angefragt heute um {0} Uhr", "Requested today at {0}"},
-    {Message::IntroductionRequestedOn, "Angefragt am {0}", "Requested on {0}"},
+    {Message::IntroductionRequestedOn, "Angefragt am {0}", "Requested {0}"},
     {Message::NoIntroducerAskTeam, "Für diese Ressource ist kein Einweiser eingetragen. Bitte wenden Sie sich an das Team.", "No introducer is registered for this resource. Please contact the team."},
     {Message::ToAllIntroducers, "An alle Einweiser", "To all introducers"},
     {Message::IntroductionMessage, "Nachricht", "Message"},

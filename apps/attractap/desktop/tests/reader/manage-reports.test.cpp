@@ -201,6 +201,15 @@ void ReaderWorkflow::testFaults()
     touchCentre(requireLabel(lv_screen_active(), "Außer Betrieb")); // the session starts over
     pump(300);
     display.capture(output, "faults-01-one");
+    // The device recovers while the question is open: there is no fault to go back to.
+    click("Als gesund markieren");
+    const auto fault = machine.faults;
+    machine.faults.clear(); machine.list();
+    assert(machine.shows("Wieder in Ordnung?"));
+    click("Abbrechen");
+    assert(Display::isActive(&Display::resourceDetailsScreen) && !machine.visible("Außer Betrieb"));
+    machine.faults = fault; machine.list(); machine.answerDetails();
+    machine.openReason();
     click("Als gesund markieren"); click("Ist in Ordnung");
     assert(machine.sent("CLEAR_RESOURCE_FAULT")["data"]["payload"]["faultId"] == 5);
     machine.refuse("CLEAR_RESOURCE_FAULT", "REQUEST_FAILED");
@@ -241,6 +250,17 @@ void ReaderWorkflow::testFaults()
         lv_obj_t *card = lv_obj_get_parent(buttonOf(lv_screen_active(), "Als gesund markieren")), *scroller = lv_obj_get_parent(card);
         assert(lv_obj_get_scroll_top(scroller) > 0);
         assert(lv_obj_get_x2(card) + 4 < lv_obj_get_width(scroller));
+        // A change of the facts draws the page again where it was.
+        const int32_t scrolled = lv_obj_get_scroll_y(scroller);
+        machine.faults.front().reason = "Füllstand viel zu niedrig";
+        machine.list(); machine.answerDetails();
+        hostAdvanceMillis(600); pump();
+        assert(machine.shows("Kühlmittel: Füllstand viel zu niedrig"));
+        scroller = lv_obj_get_parent(lv_obj_get_parent(buttonOf(lv_screen_active(), "Als gesund markieren")));
+        assert(lv_obj_get_scroll_y(scroller) == scrolled);
+        machine.faults.front().reason = "Füllstand zu niedrig";
+        machine.list(); machine.answerDetails();
+        hostAdvanceMillis(600); pump();
     }
     click("Als gesund markieren");
     assert(machine.shows("Bitte erst prüfen. Meldet das Gerät die Störung erneut, wird sie wieder gesperrt."));

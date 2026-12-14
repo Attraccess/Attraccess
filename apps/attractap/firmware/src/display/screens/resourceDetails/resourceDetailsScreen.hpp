@@ -125,7 +125,6 @@ private:
         bool mayRequestIntroduction = false, requestedIntroduction = false;
         bool extend = false;
         bool billed = false; // the person gets prices on this machine
-        bool hasMainAction() const { return start || takeOver || stop || stopOther || doorButtons || mayRequestIntroduction; }
         bool requestIsMainAction() const { return mayRequestIntroduction && !(start || takeOver || stop || stopOther || doorButtons); }
     };
     Access access;
