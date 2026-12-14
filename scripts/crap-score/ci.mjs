@@ -61,39 +61,49 @@ async function pool(items, size, work) {
   return results;
 }
 
-export async function main(args = process.argv.slice(2)) {
+export function parseBase(args) {
   const base = args.find((arg) => arg.startsWith('--base='))?.slice('--base='.length);
   if (!base) throw new Error('Usage: node scripts/crap-score/ci.mjs --base=<ref>');
+  return base;
+}
+
+/**
+ * Runs the coverage targets no shard uploaded, then every project's crap-score command (four at a time). Returns the
+ * number of failures. `run(command, args)` resolves to an exit code.
+ */
+export async function scoreProjects(nodes, projects, run, exists = hasCoverage) {
+  const codes = [];
+  for (const [project, targets] of missingCoverage(nodes, projects, exists)) {
+    console.log(`\nNo uploaded coverage for ${project}: ${targets.join(', ')}; running them here.`);
+    codes.push(await run('pnpm', ['nx', 'run-many', `--targets=${targets.join(',')}`, `--projects=${project}`]));
+  }
+  const commands = projects.map((project) => nodes[project].data.targets['crap-score'].options.command);
+  codes.push(
+    ...(await pool(commands, 4, (command) => {
+      console.log(`\n$ ${command}`);
+      return run('bash', ['-c', command]);
+    })),
+  );
+  return codes.filter((code) => code !== 0).length;
+}
+
+export async function main(args = process.argv.slice(2)) {
+  const base = parseBase(args);
   const { createProjectGraphAsync } = await import('@nx/devkit');
   const { nodes } = await createProjectGraphAsync();
-  const projects = JSON.parse(
-    await capture('pnpm', [
-      '-s',
-      'nx',
-      'show',
-      'projects',
-      '--affected',
-      `--base=${base}`,
-      '--withTarget=crap-score',
-      '--json',
-    ]),
-  ).sort();
+  const affected = [
+    '-s',
+    'nx',
+    'show',
+    'projects',
+    '--affected',
+    `--base=${base}`,
+    '--withTarget=crap-score',
+    '--json',
+  ];
+  const projects = JSON.parse(await capture('pnpm', affected)).sort();
   console.log(`Affected projects with a CRAP score limit: ${projects.join(', ') || '(none)'}`);
-
-  let failed = 0;
-  for (const [project, targets] of missingCoverage(nodes, projects)) {
-    console.log(`\nNo uploaded coverage for ${project}: ${targets.join(', ')}; running them here.`);
-    const code = await exec('pnpm', ['nx', 'run-many', `--targets=${targets.join(',')}`, `--projects=${project}`]);
-    if (code !== 0) failed++;
-  }
-
-  const codes = await pool(projects, 4, (project) => {
-    const command = nodes[project].data.targets['crap-score'].options.command;
-    console.log(`\n$ ${command}`);
-    return exec('bash', ['-c', command]);
-  });
-  failed += codes.filter((code) => code !== 0).length;
-  return failed ? 1 : 0;
+  return (await scoreProjects(nodes, projects, exec)) ? 1 : 0;
 }
 
 if (import.meta.main) {

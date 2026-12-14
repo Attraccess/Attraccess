@@ -136,18 +136,26 @@ function runNx(args) {
   });
 }
 
-export async function main(args = process.argv.slice(2)) {
+/** `--group=<group>` (default core) and an optional `--shard=<name>`. */
+export function parseArgs(args) {
   const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
-  const group = option('group') ?? 'core';
-  const shard = option('shard');
+  return { group: option('group') ?? 'core', shard: option('shard') };
+}
+
+/** Runs every invocation, so one failure does not hide another's result; 1 when any failed. */
+export async function runPlan(plan, run = runNx) {
+  const codes = [];
+  for (const invocation of plan) codes.push(await run(invocation));
+  return codes.some((code) => code !== 0) ? 1 : 0;
+}
+
+export async function main(args = process.argv.slice(2)) {
+  const { group, shard } = parseArgs(args);
   const { createProjectGraphAsync } = await import('@nx/devkit');
   const { nodes } = await createProjectGraphAsync();
   const plan = planShard(nodes, group, shard);
   if (!plan.length) throw new Error(`No test projects selected for ${group}`);
-  // Every invocation runs, so one failure does not hide another's result.
-  let failed = 0;
-  for (const invocation of plan) if ((await runNx(invocation)) !== 0) failed++;
-  return failed ? 1 : 0;
+  return runPlan(plan);
 }
 
 if (import.meta.main) {

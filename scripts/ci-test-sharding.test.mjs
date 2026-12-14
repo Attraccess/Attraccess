@@ -90,3 +90,39 @@ test('CRAP CI scores from uploaded coverage and reruns only what no shard covere
     ],
   );
 });
+
+test('a shard runs every invocation and fails when any of them failed', async () => {
+  const { parseArgs, runPlan } = await import('./ci-test-projects.mjs');
+  assert.deepEqual(parseArgs(['--group=plugins', '--shard=plugins-rest']), { group: 'plugins', shard: 'plugins-rest' });
+  assert.deepEqual(parseArgs([]), { group: 'core', shard: undefined });
+  const ran = [];
+  const run = async (args) => (ran.push(args[1]), args[1] === 'b' ? 1 : 0);
+  assert.equal(
+    await runPlan(
+      [
+        ['run', 'a'],
+        ['run', 'b'],
+        ['run', 'c'],
+      ],
+      run,
+    ),
+    1,
+  );
+  assert.deepEqual(ran, ['a', 'b', 'c']);
+  assert.equal(await runPlan([['run', 'a']], run), 0);
+});
+
+test('CRAP CI runs the missing coverage targets and every project score, counting failures', async () => {
+  const { parseBase, scoreProjects } = await import('./crap-score/ci.mjs');
+  assert.equal(parseBase(['--base=origin/main']), 'origin/main');
+  assert.throws(() => parseBase([]), /Usage/);
+  const crap = (root, command) => ({
+    data: { root, targets: { 'crap-score': { dependsOn: ['test'], options: { command } } } },
+  });
+  const graph = { a: crap('libs/a', 'score a'), b: crap('libs/b', 'score b') };
+  const calls = [];
+  const run = async (command, args) => (calls.push(args.at(-1)), args.at(-1) === 'score b' ? 1 : 0);
+  const exists = (directory) => directory.endsWith(path.join('libs', 'a', 'test'));
+  assert.equal(await scoreProjects(graph, ['a', 'b'], run, exists), 1);
+  assert.deepEqual(calls, ['--projects=b', 'score a', 'score b']);
+});
