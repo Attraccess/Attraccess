@@ -8,6 +8,7 @@ import type {
   CustomDeviceLogin,
 } from '@attraccess/application-models';
 import { shortText, uniqueKey, uniqueName } from './names';
+import type { OnlineReport } from './online-reports';
 
 export type ActionInput = Omit<CustomDeviceActionDefinition, 'key' | 'name'>;
 export type EventInput = Omit<CustomDeviceEventDefinition, 'key' | 'name'>;
@@ -55,9 +56,10 @@ export class DeviceBuilder {
   private readonly connectionIds = new Map<string, string>();
   private readonly actions = new Entries<ActionInput>();
   private readonly events = new Entries<EventInput>();
+  private availability: CustomDeviceDefinition['availability'] = null;
 
   get isEmpty(): boolean {
-    return this.actions.all.length === 0 && this.events.all.length === 0;
+    return this.actions.all.length === 0 && this.events.all.length === 0 && this.availability === null;
   }
 
   /** Null when the device cannot take another one. */
@@ -80,6 +82,12 @@ export class DeviceBuilder {
     return id;
   }
 
+  /** How the device says whether it is online. Called before anything else, so there is room for the connection. */
+  reportsOnline({ serverId, ...report }: OnlineReport): void {
+    const connectionId = this.mqttConnection(serverId);
+    if (connectionId) this.availability = { connectionId, ...report };
+  }
+
   action = (name: string, input: ActionInput): string | null => this.actions.add(name, input);
   event = (name: string, input: EventInput): string | null => this.events.add(name, input);
 
@@ -87,6 +95,7 @@ export class DeviceBuilder {
     const used = new Set([
       ...this.actions.all.map(({ request }) => request.connectionId),
       ...this.events.all.map(({ connectionId }) => connectionId),
+      ...(this.availability ? [this.availability.connectionId] : []),
     ]);
     return {
       type: 'other',
@@ -103,7 +112,7 @@ export class DeviceBuilder {
                 headers: sealedHeaders(connection.headers, encrypt),
               },
         ),
-      availability: null,
+      availability: this.availability,
       states: [],
       events: this.events.all,
       actions: this.actions.all.map((action) =>

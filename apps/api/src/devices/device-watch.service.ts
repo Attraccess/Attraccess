@@ -9,7 +9,7 @@ import type {
   DeviceStateRef,
 } from '@attraccess/plugins-backend-sdk';
 import { Injectable, Logger, type OnModuleDestroy } from '@nestjs/common';
-import { DeviceModel } from './model/device-model';
+import { DeviceModel, UNKNOWN_HEALTH } from './model/device-model';
 import { DeviceProviderRegistry } from './provider-registry.service';
 
 /** What a watcher is told after the model changed. */
@@ -205,6 +205,8 @@ export class DeviceWatchService implements OnModuleDestroy {
 
   private lose(watched: Watched): void {
     this.unobserve(watched);
+    // Nobody says any more how the device is. What it was last must not be taken as the health found at a return.
+    watched.model.health = UNKNOWN_HEALTH;
     watched.model.interrupt(PROVIDER_MISSING);
     this.notify(watched.model, { kind: 'interrupted' });
   }

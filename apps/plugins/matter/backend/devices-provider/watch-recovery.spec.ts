@@ -41,7 +41,10 @@ describe('observing a device with gaps', () => {
   it('says at once that nothing is heard, and reads the device once the sidecar connects', async () => {
     h.fake.setState('degraded');
     const seen = observe(h, '12');
-    expect(seen.said).toEqual([{ kind: 'interrupted', reason: 'sidecar_disconnected' }]);
+    expect(seen.said).toEqual([
+      { kind: 'health', health: { state: 'unknown', reason: 'sidecar_disconnected', since: null } },
+      { kind: 'interrupted', reason: 'sidecar_disconnected' },
+    ]);
     h.fake.setState('connected');
     await seen.settled();
     expect(seen.changes(...POWER)).toEqual([[10, 'snapshot']]);
@@ -85,7 +88,7 @@ describe('observing a device with gaps', () => {
     h.setStorage('detached');
     answer();
     await stream.settle();
-    expect(seen.kinds()).toEqual(['interrupted']);
+    expect(seen.kinds()).toEqual(['health', 'interrupted']);
     h.setStorage('attached');
     await seen.settled();
     expect(seen.of('snapshot')).toHaveLength(1);

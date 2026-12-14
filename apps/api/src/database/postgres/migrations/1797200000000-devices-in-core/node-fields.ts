@@ -13,7 +13,7 @@ export interface Field {
 
 type Entry = [path: Field['path'], kind: Field['kind'], value: unknown];
 
-const IF = 'processing.if';
+export const IF = 'processing.if';
 export const BILLING = 'output.resource.billing.calculation.set-additional-items';
 export const HEALTH_SET = 'output.resource.health.set';
 

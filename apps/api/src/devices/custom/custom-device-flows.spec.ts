@@ -131,3 +131,34 @@ describe('device nodes with messages the broker keeps', () => {
     });
   });
 });
+
+describe('device health nodes of a device that is observed already', () => {
+  it('start with the opt-in for a device that was found offline before this instance was the one to start flows', async () => {
+    const custom = new CustomDeviceRig();
+    const rig = new DeviceFlowRig();
+    rig.offer('tested', custom.provider);
+    const deviceId = await custom.add({
+      connections: door.connections,
+      availability: { connectionId: 'broker', topic: 'plug/LWT', online: 'Online', offline: 'Offline' },
+    });
+    custom.broker.send(BROKER, 'plug/LWT', 'Offline', true);
+    const release = rig.watch.watch('tested', deviceId);
+    await eventually(() => {
+      const model = rig.watch.model('tested', deviceId);
+      expect(model?.health.state).toBe('unreachable');
+      expect(model?.interruption).not.toBeNull();
+    });
+    const trigger = rig.addNode(ResourceFlowNodeType.INPUT_DEVICE_HEALTH_CHANGED, {
+      provider: 'tested',
+      deviceId,
+      startWhen: 'becomes',
+      states: ['reachable', 'unreachable'],
+      checkCurrent: true,
+    });
+    await rig.start();
+    expect(rig.startsOf(trigger)).toEqual([expect.objectContaining({ health: 'unreachable', previousHealth: null })]);
+    release();
+    await rig.stop();
+    custom.stop();
+  });
+});

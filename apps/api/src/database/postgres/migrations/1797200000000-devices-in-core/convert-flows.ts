@@ -1,12 +1,23 @@
 // Converts all flows together, because links carry data from one to another.
 import type { CustomDeviceDefinition, FlowRepairProblem } from '@attraccess/application-models';
+import { groupBy } from 'lodash-es';
 import { randomUUID } from 'node:crypto';
 import { convertNode, isProblem } from './convert-node';
 import { followData, type DataFlow } from './data-flow';
 import { DeviceBuilder, type Encrypt } from './device-builder';
-import { isConverted, isPluginNode, LINK_OUT, linkReceivers, nodeKey, type Flow, type FlowNode } from './flows';
+import {
+  HEALTH_TRIGGER,
+  isConverted,
+  isPluginNode,
+  LINK_OUT,
+  linkReceivers,
+  nodeKey,
+  type Flow,
+  type FlowNode,
+} from './flows';
 import { chooseLabels } from './labels';
-import { uniqueName } from './names';
+import { shortText, uniqueName } from './names';
+import { findOnlineReports, HEALTH_LABEL, ownReport, type OnlineReport } from './online-reports';
 import { flowProblem, type Problem } from './problems';
 import { readReferences, rewriteNode, rewriteTemplate, type Labels, type References } from './references';
 
@@ -103,15 +114,35 @@ function labelsOf(flows: readonly Flow[], references: ReferencesByNode): Labels 
 
 type Device = { id: string; name: string; builder: DeviceBuilder };
 
+const ownerOf = ({ id, resourceId }: Flow): string => (resourceId === null ? `flow ${id}` : `resource ${resourceId}`);
+const topicKey = ({ serverId, topic }: OnlineReport): string => `${serverId} ${topic}`;
+
+/** Starts for what a message started it for: the device says it is online or offline, or the broker had kept that. */
+const healthTrigger = (node: FlowNode, deviceId: string): FlowNode => ({
+  ...node,
+  type: HEALTH_TRIGGER,
+  data: {
+    provider: 'custom',
+    deviceId,
+    startWhen: 'becomes',
+    states: ['reachable', 'unreachable'],
+    checkCurrent: true,
+    ignoreConnectionLoss: true,
+    label: HEALTH_LABEL,
+  },
+});
+
 class Converter {
   private readonly devices = new Map<string, Device>();
+  /** The devices that do more than report, by their owner and the topic they report on. */
+  private readonly reporting = new Map<string, Device>();
   private readonly flows: Flow[];
   private readonly data: DataFlow;
   private readonly references: ReferencesByNode;
   private readonly labels: Labels;
 
   constructor(private readonly world: World) {
-    this.flows = world.flows.map(withoutPlugins);
+    this.flows = this.withOnlineReports(world.flows.map(withoutPlugins));
     this.data = followData(this.flows);
     this.references = readAll(this.flows, this.data);
     this.labels = labelsOf(this.flows, this.references);
@@ -133,13 +164,57 @@ class Converter {
     };
   }
 
+  /**
+   * Gives the devices the topics on which they say whether they are online, and starts the flows that only set a health
+   * from them at the health of the device.
+   */
+  private withOnlineReports(flows: Flow[]): Flow[] {
+    const found = findOnlineReports(flows, this.world.servers);
+    const reportOf = (flow: Flow, node: FlowNode) => found.get(nodeKey(flow.id, node.id));
+    for (const own of Object.values(groupBy(flows, ownerOf))) {
+      const nodes = own.flatMap((flow) => flow.nodes);
+      const reports = own.flatMap((flow) => flow.nodes.flatMap((node) => reportOf(flow, node)?.report ?? []));
+      const report = ownReport(nodes, reports);
+      if (!report) continue;
+      this.deviceOf(own[0]).builder.reportsOnline(report);
+      this.reporting.set(`${ownerOf(own[0])} ${topicKey(report)}`, this.deviceOf(own[0]));
+    }
+    return flows.map((flow) => {
+      const changed = new Map<string, FlowNode>();
+      for (const node of flow.nodes) {
+        const { report, comparisons } = reportOf(flow, node) ?? {};
+        if (!report || !comparisons) continue;
+        changed.set(node.id, healthTrigger(node, this.reportingDevice(flow, report).id));
+        for (const other of flow.nodes) {
+          const data = comparisons.get(other.id);
+          if (data) changed.set(other.id, { ...other, data });
+        }
+      }
+      return changed.size === 0 ? flow : { ...flow, nodes: flow.nodes.map((node) => changed.get(node.id) ?? node) };
+    });
+  }
+
+  /** The device of the flow when the report is its own; otherwise one that does nothing but report. */
+  private reportingDevice(flow: Flow, report: OnlineReport): Device {
+    const own = this.reporting.get(`${ownerOf(flow)} ${topicKey(report)}`);
+    if (own) return own;
+    const name = shortText(report.topic.split('/').slice(0, -1).join('/'), 150);
+    const device = this.device(`report ${topicKey(report)}`, name);
+    device.builder.reportsOnline(report);
+    return device;
+  }
+
   /** One per resource, for all its flows; one per global flow. */
-  private deviceOf({ id, name, resourceId }: Flow): Device {
-    const key = resourceId === null ? `flow ${id}` : `resource ${resourceId}`;
+  private deviceOf(flow: Flow): Device {
+    const { name, resourceId } = flow;
+    const wanted = resourceId === null ? name : this.world.resourceNames.get(resourceId);
+    return this.device(ownerOf(flow), wanted?.trim() || 'Device');
+  }
+
+  private device(key: string, name: string): Device {
     const known = this.devices.get(key);
     if (known) return known;
-    const wanted = (resourceId === null ? name : this.world.resourceNames.get(resourceId))?.trim() || 'Device';
-    const device = { id: randomUUID(), name: wanted, builder: new DeviceBuilder() };
+    const device = { id: randomUUID(), name, builder: new DeviceBuilder() };
     this.devices.set(key, device);
     return device;
   }
@@ -152,7 +227,7 @@ class Converter {
       problems: results.flatMap(({ node, problems }) => problems.map((problem) => flowProblem(node, problem))),
       removed: old.nodes.filter(isPluginNode),
       noLongerRead: results.flatMap(({ node, lostNames }) => lostNames.map((name) => ({ node, name }))),
-      converted: flow.nodes.some(isConverted),
+      converted: flow.nodes.some((node) => isConverted(node) || node.type === HEALTH_TRIGGER),
     };
   }
 

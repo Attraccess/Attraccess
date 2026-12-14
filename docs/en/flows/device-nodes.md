@@ -96,6 +96,11 @@ Starts a flow when a device becomes reachable or not.
 
 The flow starts only on a change between two known states. "Unknown", as after a start of Attraccess, starts nothing and is skipped.
 
+| Setting                                                  | Meaning                                                                                                                                                                                                                                                                                                                                               |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Also check the health found at a start of Attraccess** | Only with **Becomes one of**. Starts the flow when the first known state after a start of Attraccess is one of the chosen ones. The same applies after a restart or an interruption of the plugin, so the flow can start again for the same state. `previousHealth` is then `null`. Saving the flow or switching it on does not check. Off by default |
+| **Ignore a lost connection to the MQTT server**          | Only for self-defined devices. A device counts as not reachable while Attraccess has no connection to its MQTT server. Turn this on when only what the device says about itself should start the flow. If the device also has HTTP connections, what they report still counts. Off by default                                                         |
+
 ## Read device state
 
 Reads one value and passes it on.
@@ -267,7 +272,7 @@ From **Device event** and **Wait for device**:
 }
 ```
 
-`health` is `reachable`, `sleeping`, `stale`, `unreachable` or `faulted`. `reason` is what the device or its plugin gives as the cause, or `null`.
+`health` is `reachable`, `sleeping`, `stale`, `unreachable` or `faulted`. `previousHealth` is one of these too, or `null` when the flow started for the first state found (**Also check the health found at a start of Attraccess**). `reason` is what the device or its plugin gives as the cause, or `null`.
 
 ### Result of an action
 
