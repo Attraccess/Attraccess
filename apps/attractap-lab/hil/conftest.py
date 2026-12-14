@@ -34,7 +34,7 @@ from attractap_lab.serial_recovery import RecoveringReset, recover_serial
 from attractap_lab.workflow import claim, flash_reader, send_reader_wifi
 
 from reader_reset import ReaderNotIdle, settle
-from support import Api, ReaderConsole
+from support import Api, ReaderConsole, bluetooth_setup_closed
 import wire as wiretap
 
 ENVIRONMENT = Path(__file__).parents[1] / "example-emulator-env.yaml"
@@ -484,14 +484,6 @@ def ota(reader, api, admin):
 
 # The generic BLE test peripheral in range of the reader (plugin BLE tests, HIL_BLE=1).
 PERIPHERAL = os.environ.get("BLE_PERIPHERAL_ADDRESS", "").upper()
-
-
-def bluetooth_setup_closed(console):
-    """A fresh reader opens Bluetooth setup (ATT-1371) at boot and keeps NimBLE until 10 s after it got paired."""
-    with console.lock:
-        opened = console.data.rfind(b"Bluetooth setup open")
-    if opened >= 0:
-        console.expect(r"Bluetooth setup closed", opened, 60)
 
 
 @pytest.fixture(scope="session")

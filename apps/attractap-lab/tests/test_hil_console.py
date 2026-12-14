@@ -69,3 +69,16 @@ def test_silence_is_not_a_lost_connection(support, tmp_path):
     console.stop()
 
     assert console.lost is None
+
+
+@pytest.mark.parametrize("last", [b"[BtSetup] INFO: Bluetooth setup closed\n", b"[Application] ERROR: Prior boot: reset=PANIC\n"])
+def test_bluetooth_setup_ends_with_its_line_or_with_a_restart(support, tmp_path, last):
+    console = support.ReaderConsole(Driver(), tmp_path / "serial.log")
+    console.data += b"Prior boot: reset=USB\n[BtSetup] INFO: Bluetooth setup open as \"Attractap Touch 71C8\"\n"
+    expect = console.expect
+    console.expect = lambda pattern, since, timeout: expect(pattern, since, 0.2)
+
+    with pytest.raises(AssertionError):
+        support.bluetooth_setup_closed(console)
+    console.data += last
+    support.bluetooth_setup_closed(console)
