@@ -136,6 +136,17 @@ void ReaderWorkflow::testUiPlugins()
     list(); // the server resends the list after authentication
     assert(lv_screen_active() == Display::resourceDetailsScreen.getScreen());
 
+    // --- The texts on the page are for who signed in: the next person does not see them --------------
+    server.push("UI_SLOT_UPDATE", slotPayload(1, "resource.details.status", 1, R"({"t":"text","text":"für dich bis 16:00"})", "mine"), 33);
+    server.push("UI_SLOT_UPDATE", slotPayload(1, "resource.details.card", 1, R"({"t":"text","text":"Deine Buchung 14:00-16:00"})", "mine"), 34);
+    pump();
+    assert(label(lv_screen_active(), "Verfügbar · für dich bis 16:00") && label(lv_screen_active(), "Deine Buchung 14:00-16:00"));
+    click("Abmelden");
+    list(false); login(); openResource("Lasercutter");
+    assert(lv_screen_active() == Display::resourceDetailsScreen.getScreen());
+    assert(label(lv_screen_active(), "Verfügbar") && !label(lv_screen_active(), "Deine Buchung 14:00-16:00"));
+    std::cout << "PASS the plugin texts on the resource page end with the sign-in" << std::endl;
+
     // --- Confirm step -------------------------------------------------------------------------------
     auto startRequestId = [&] { return server.last("START_RESOURCE_USAGE_SESSION")["data"]["payload"]["requestId"].as<uint32_t>(); };
     auto starts = server.count("START_RESOURCE_USAGE_SESSION");

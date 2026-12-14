@@ -99,9 +99,9 @@ void ResourceDetailsScreen::addSessionTiles(std::vector<Item> &items) const
       PageButton::Face face{.title = Message::ExtendSession};
       const bool due = deadline.isDue(millis());
       if (due) face.look = Look::Attention;
-      // For somebody else the tile says for whom; the card above counts down.
+      // For somebody else the tile says for whom; the card above counts down, unless it is about a maintenance or a fault.
       const std::string name = may.stopOther ? PersonName::shortForm(PersonName::activeUser(resource)) : "";
-      if (!name.empty()) face.second = Text::format(Message::ForPerson, {supplied(name)});
+      if (!name.empty() && !(due && may.blocked())) face.second = Text::format(Message::ForPerson, {supplied(name)});
       else if (due)
          face.second = Text::format(Message::StopsInTime, {Text::literal(SessionText::countdown(deadline.remaining(millis()))) /* i18n-data: Numeric countdown; the enclosing UI message owns its caption. */});
       else if (!deadline.clock().empty()) face.second = Text::format(Message::ExtendStopsAt, {SessionText::clock(deadline)});
