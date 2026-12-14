@@ -99,7 +99,8 @@ andere zu dieser Maschine, etwa ihre Verfügbarkeit oder Buchungen anderer, wird
 
 Wählen Sie bei einer Buchung **Zeit ändern**, auf der Ressourcenseite, unter **Meine Reservierungen** oder auf der Seite
 der Buchung. Verwaltende finden es auch unter **Reservierungen verwalten**. An einem Attractap Touch tippen Sie auf der
-Ressourcenseite auf die Buchung.
+Ressourcenseite auf **Reservieren** und dann auf die Buchung (bis Firmware 2.27.0 steht die Buchung direkt auf der
+Ressourcenseite).
 
 - Es bleibt dieselbe Buchung: Sie behält ihren Platz in Ihren Listen und in den Kalender-Feeds, und Sie verlieren die
   alte Zeit nie, bevor Ihnen die neue sicher ist. Ist die neue Zeit belegt, ändert sich nichts, und Sie bekommen die
@@ -243,7 +244,7 @@ oder andere personenbezogene Daten, auch nicht für Personen, die sonst Namen se
 
 Jede Buchung steht pro Bildschirm in genau einem Text, nie doppelt: Die Details haben eine Zeile für die freie Zeit
 und die Buchung, die sie beendet. Die Listenzeile fasst 24 Zeichen, deshalb ist der offene Check-in dort gekürzt; eine Frist an einem anderen Tag
-lautet „Res., Check-in Di 00:05“. Die Details haben immer den vollen Text. Der Sperrbildschirm der Ressource zeigt
+lautet „Res., Check-in Di 00:05“. Bis Firmware 2.27.0 steht in den Details immer der volle Text. Der Sperrbildschirm der Ressource zeigt
 dieselbe öffentliche Zeile wie die Listenzeile, anstelle von „Verfügbar“ (nicht, solange die Ressource in Benutzung
 oder in Wartung ist).
 
@@ -273,11 +274,11 @@ Kartensitzung, kehrt der Reader zu den Texten oben zurück.
   die Maschine nutzt, siehe [Wer den Namen der buchenden Person sieht](#wer-den-namen-der-buchenden-person-sieht)),
   sieht ihn auch in den Details („Frei bis 14:00, dann reserviert von Alex bis 16:00“, „Reserviert von Alex 14:00-16:00 (Check-in bis
   14:15)“). Alle anderen sehen die Texte oben.
-- **Im Leerlauf** (niemand nutzt die Ressource und keine Buchung läuft): Der Detailtext trägt die freie Zeit und die nächste Buchung in einer
+- **Bis Firmware 2.27.0, im Leerlauf** (niemand nutzt die Ressource und keine Buchung läuft): Der Detailtext trägt die freie Zeit und die nächste Buchung in einer
   Zeile, „Frei bis 14:00, dann reserviert von Alex bis 16:00“ (Name nach den Regeln oben, sonst „Frei bis 14:00, dann
   reserviert bis 16:00“). Das gilt auch, wenn diese Buchung im Bestätigungsfenster beginnt; solange nichts läuft,
   zeigt der Reader keinen Sitzungsbereich, der Detailtext ist also der eine Ort dafür.
-- **Solange eine Nutzung läuft** (Ihre oder die einer anderen Person), Sie angemeldet sind und die Buchung einer
+- **Bis Firmware 2.27.0, solange eine Nutzung läuft** (Ihre oder die einer anderen Person), Sie angemeldet sind und die Buchung einer
   anderen Person im Bestätigungsfenster beginnt, zeigt der Sitzungsbereich diese Buchung einmal, „Reserviert von Alex
   14:00-16:00“, mit einem Countdown (Name nach den Regeln oben, sonst „Reserviert 14:00-16:00“). Der Detailtext zeigt
   dann nichts zu dieser Buchung: keine „Frei bis“-Zeile und keinen zweiten Text. Beginnt, endet oder wechselt eine
@@ -288,12 +289,12 @@ Kartensitzung, kehrt der Reader zu den Texten oben zurück.
 zwei kurzen Stellen statt in einer längeren Zeile. Für Zeiten an einem anderen Tag und für Namen gelten die Regeln oben,
 Namen stehen dort nur mit dem Vornamen.
 
-| Situation                                                              | Statuszeile                        | Karte                                     |
-| ---------------------------------------------------------------------- | ---------------------------------- | ----------------------------------------- |
-| Frei, die nächste Buchung folgt                                        | „Verfügbar · frei bis 14:00“       | „Dann reserviert von Kim bis 15:00“       |
-| Ihre eigene Buchung, Check-in noch offen                               | „Verfügbar · für dich bis 16:00“   | „Deine Buchung, Check-in bis 14:15“       |
-| Die Buchung einer anderen Person läuft, niemand nutzt die Maschine     | „Verfügbar · reserviert bis 16:00“ | „Reserviert von Alex, Check-in bis 14:15“ |
-| Sie nutzen die Maschine, bald beginnt die Buchung einer anderen Person | der eigene Status des Readers      | „Kim ab 14:00“ neben Ihrer Sitzung        |
+| Situation                                                              | Statuszeile                      | Karte                                     |
+| ---------------------------------------------------------------------- | -------------------------------- | ----------------------------------------- |
+| Frei, die nächste Buchung folgt                                        | „Verfügbar · frei bis 14:00“     | „Dann reserviert von Kim bis 15:00“       |
+| Ihre eigene Buchung, Check-in noch offen                               | „Verfügbar · für dich bis 16:00“ | „Deine Buchung, Check-in bis 14:15“       |
+| Die Buchung einer anderen Person läuft, niemand nutzt die Maschine     | „Reserviert bis 16:00“ in Gelb   | „Reserviert von Alex, Check-in bis 14:15“ |
+| Sie nutzen die Maschine, bald beginnt die Buchung einer anderen Person | der eigene Status des Readers    | „Kim ab 14:00“ neben Ihrer Sitzung        |
 
 **Am Reader starten.**
 

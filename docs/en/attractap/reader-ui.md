@@ -13,10 +13,10 @@ all of this is called **Reader display**. Plugin developers find the technical c
 - **Notes on the screen (widgets):** a short status next to a resource in the list or on its details page, for
   example "Reserved 14:00-16:00". The reader's own status (in use, maintenance, unavailable, introduction
   required) always comes first; a plugin note only appears when none of those applies. A reader nobody is signed
-  in to never shows personal information or other people's names. A fact appears in one note only: a plugin
-  that has something to say about a booking puts it in one place on the details page. From firmware 2.28.0 a short text goes into the status line and onto the
-  card at the top of [the page](attractap/using-the-reader.md#the-page-of-a-resource); longer notes stand below the card.
-  The server tells the plugin which of the two applies and updates the screen when a usage starts or ends.
+  in to never shows personal information or other people's names. A fact appears only once on the details
+  page. From firmware 2.28.0 short texts stand in the status line and on the card at the top of
+  [the page](attractap/using-the-reader.md#the-page-of-a-resource); longer notes stand below the card. The server tells
+  the plugin whether somebody is using the resource and updates the screen when a usage starts or ends.
 - **Status on the lock screen:** the screen of a resource nobody is signed in to shows the same public status as
   the list, for example "Reserved until 16:00", in place of "Available". In use, maintenance and the other core
   statuses win and hide it. It never shows a name, and what a card holder saw while signed in is gone as soon as

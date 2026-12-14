@@ -15,10 +15,10 @@ technischen Vertrag für Plugin-Entwickler finden Sie unter
   Detailseite, zum Beispiel „Reserviert 14:00-16:00“. Der eigene Status des Readers (in Benutzung, Wartung, nicht
   verfügbar, Einweisung erforderlich) kommt immer zuerst; ein Plugin-Hinweis erscheint nur, wenn keiner davon
   zutrifft. Ein Reader, an dem niemand angemeldet ist, zeigt nie persönliche Daten oder Namen anderer Personen.
-  Ein Sachverhalt steht nur in einem Hinweis: Ein Plugin, das etwas zu einer Buchung zu sagen hat, legt es an
-  einer Stelle der Detailseite ab. Ab Firmware 2.28.0 kommt ein kurzer Text in die Statuszeile und auf die Karte oben auf
-  [der Seite](attractap/using-the-reader.md#die-seite-einer-ressource); längere Hinweise stehen unter der Karte. Der Server sagt dem Plugin, welcher Fall gilt, und aktualisiert den
-  Bildschirm, wenn eine Nutzung beginnt oder endet.
+  Ein Sachverhalt steht nur einmal auf der Detailseite. Ab Firmware 2.28.0 stehen kurze Texte in der Statuszeile und
+  auf der Karte oben auf [der Seite](attractap/using-the-reader.md#die-seite-einer-ressource); längere Hinweise stehen
+  unter der Karte. Der Server sagt dem Plugin, ob gerade jemand die Ressource nutzt, und aktualisiert den Bildschirm,
+  wenn eine Nutzung beginnt oder endet.
 - **Status auf dem Sperrbildschirm:** Der Bildschirm einer Ressource, an der niemand angemeldet ist, zeigt
   denselben öffentlichen Status wie die Liste, zum Beispiel „Reserviert bis 16:00“, anstelle von „Verfügbar“. „In
   Benutzung“, Wartung und die anderen Reader-Status haben Vorrang und blenden ihn aus. Er zeigt nie einen Namen,

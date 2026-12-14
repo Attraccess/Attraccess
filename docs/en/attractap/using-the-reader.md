@@ -41,7 +41,7 @@ If a resource has a [picture](resources/creating-resources.md#pictures-at-the-re
 
 ![The resource list with a picture at the left of each row](../../_media/attractap/resource-pictures-list.png)
 
-![The details of a resource with its picture as header](../../_media/attractap/resource-pictures-details.png)
+![The details of a resource with its picture behind the header](../../_media/attractap/resource-pictures-details.png)
 
 ![The card prompt of a resource with its picture darkened behind the clock and RFID-Karte auflegen (Present RFID card)](../../_media/attractap/resource-pictures-lock.png)
 
@@ -66,7 +66,7 @@ Older firmware shows the same information and buttons below each other in one lo
 
 In the resource list, tap **Start** next to a machine or **Öffnen** (Open) next to a door. Complete any form or supervision step that appears, then wait for the result on the display.
 
-A door with the [access only](resources/creating-resources.md#door-options) option has a single action: its details show one **Öffnen** (Open) button at the bottom instead of **Abschließen** (Lock), **Aufschließen** (Unlock) and **Falle öffnen** (Unlatch). On an Attractap Lite reader (without a display), any tap of your card opens such a door, short or long, and the reader gives no long-tap signal there.
+A door with the [access only](resources/creating-resources.md#door-options) option has a single action: its details show one **Öffnen** (Open) button at the bottom instead of **Abschließen** (Lock), **Aufschließen** (Unlock) and **Falle öffnen** (Release latch). On an Attractap Lite reader (without a display), any tap of your card opens such a door, short or long, and the reader gives no long-tap signal there.
 
 While the reader processes an action, the controls are temporarily unavailable. Wait until the resource status has updated before tapping again. After a machine starts, its row shows your name and a **Stop** button.
 
@@ -148,7 +148,7 @@ Tap **€** at the top. **Mein Guthaben** (My balance) shows your current balanc
 
 In the list, the price is below **Start**, **Übernehmen** (Take over) and **Aufsicht** (Supervision), for example `1,00 EUR + 0,25 EUR/Min.` If not everything fits, it ends with **+ weitere** (+ more) or the list points to the details with **Preis: siehe Details** (Price: see details). If a machine costs only by consumption, it says **Preis nach Zähler** (Metered price). Machines without a price are free.
 
-In the details, tap the card with the price to see every price: per use, per minute, per operating minute, per meter unit, and extra items. Started minutes count in full. If a billing factor makes you pay a different share, it follows the price (`· 50 %`) and is named on the page; the prices themselves are the full prices. While the card shows something else, for example a maintenance, there is a **Preis** (Price) tile instead.
+In the details, tap the card with the price to see every price: per use, per minute, per operating minute, per meter unit, and extra items. Started minutes count in full. If a billing factor makes you pay a different share, it follows the price (`· 50 %`) and is named on the page; the prices themselves are the full prices. If you can start the machine while the card shows something else, for example a maintenance, there is a **Preis** (Price) tile instead.
 
 ![The Preise page with each price of a machine](../../_media/attractap/prices.png)
 
@@ -184,7 +184,7 @@ Then you see the result:
 
 ## View live usage stats
 
-While signed in, tap the name of the machine you are using. The card shows how long your session has lasted, what it has cost so far, when it stops automatically, the first meter, and whether the machine is running (**läuft**) or idle (**Leerlauf**).
+While signed in, tap the name of the machine you are using. The card shows how long your session has lasted, what it has cost so far, when it stops automatically, the first meter, and whether the machine is running (**läuft**) or idle (**Leerlauf**). If there is a booking to mention, for example **Kim ab 14:00** (Kim from 14:00), the card shows that instead of the meter.
 
 The **Verbrauch** (Consumption) tile opens a page with all meters, their prices and the operating time. It is there when the machine has meters or an operating time. Readings refresh every 10 seconds.
 
@@ -269,9 +269,9 @@ In the details, the status line shows the maintenance, for example **In Wartung 
 ![Machine details with the amber card that gives the reason of the maintenance, and the expected end in the status line](../../_media/attractap/maintenance-card.png)
 
 - Once the expected end has passed, the status line says **überfällig** (overdue). A maintenance never ends by itself; somebody has to finish it.
-- Without a reason or an expected end, it says **Kein Grund angegeben** (No reason given) or **noch offen** (end not known).
+- Without a reason the card says **Kein Grund angegeben** (No reason given); without an expected end the status line says **noch offen** (end not known).
 - With several maintenances at once, the latest expected end counts, or **noch offen** if one of them has no expected end. The page behind the card shows each maintenance on its own.
-- A fault reported by a device shows as **Außer Betrieb** (Out of Order) in the status line and on a red card. If there is also a maintenance, the amber card names the fault in its second line.
+- A fault reported by a device shows as **Außer Betrieb** (Out of Order) in the status line, and a red card gives its reason. If there is also a maintenance, the amber card names the fault in its second line.
 - If you may use the machine anyway, the button at the bottom says **Trotz Wartung verwenden** (Use despite maintenance) or **Trotz Störung verwenden** (Use despite fault).
 
 > [!IMPORTANT]
@@ -408,7 +408,7 @@ When the max session time is reached, the warning says that extending is not pos
 
 Some machines allow several people to work at the same time (see [Using Resources](end-user/using-resources.md#use-a-shared-machine)). On the touch reader:
 
-- The list shows who is using the machine, for example **Alex, Sam · 2/3**: your own session first (as **Du** (You), for example **Du, Sam · 2/3**), then the others, then how many places are taken. Names that no longer fit are summed up as **+N** (**Alex, Sam +2 · 4/6**); a single name too long for the line is cut with **...**. When no place is left, **Voll** (Full) replaces the count (**Alex, Sam, Robin · Voll**). With an older server that sends no names, the list shows **In Verwendung k/N** (In use k/N). The details show **In Verwendung k/N** (In use k/N) while other people are using it. A **Start** action stays available in the list (**Ressource verwenden** in the details) as long as there is room for another person and you have no session of your own. When as many people as allowed are using it, the details and the action button show **Voll** (Full).
+- The list shows who is using the machine, for example **Alex, Sam · 2/3**: your own session first (as **Du** (You), for example **Du, Sam · 2/3**), then the others, then how many places are taken. Names that no longer fit are summed up as **+N** (**Alex, Sam +2 · 4/6**); a single name too long for the line is cut with **...**. When no place is left, **Voll** (Full) replaces the count (**Alex, Sam, Robin · Voll**). With an older server that sends no names, the list shows **In Verwendung k/N** (In use k/N). The details show **Verfügbar · In Verwendung k/N** (Available · In use k/N) while other people are using it and a place is free. A **Start** action stays available in the list (**Ressource verwenden** in the details) as long as there is room for another person and you have no session of your own. When as many people as allowed are using it, the button in the list shows **Voll** (Full), and the details show **Voll · N/N** without a start button.
 - If you have a session on the machine, the list names you (**Du**, You) and offers **Stop**; the details show **Von dir belegt** (In use by you) and **Sitzung beenden** (End session). The card and **Verbrauch** (Consumption) are for your own session.
 - Resource managers, introducers, maintainers and supervisors extend and end other people's sessions on a page of their own (see [below](#manage-the-sessions-of-other-people)).
 - The lock screen shows who is using the machine and the count (**Alex, Sam · 2/3**), or **Voll** (Full) instead of the count when no place is left.

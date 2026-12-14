@@ -41,7 +41,7 @@ Hat eine Ressource in Attraccess ein [Bild](resources/creating-resources.md#bild
 
 ![Die Ressourcenliste mit einem Bild links in jeder Zeile](../../_media/attractap/resource-pictures-list.png)
 
-![Die Details einer Ressource mit ihrem Bild als Kopf](../../_media/attractap/resource-pictures-details.png)
+![Die Details einer Ressource mit ihrem Bild hinter dem Kopf](../../_media/attractap/resource-pictures-details.png)
 
 ![Die Kartenaufforderung einer Ressource mit ihrem abgedunkelten Bild hinter der Uhr und RFID-Karte auflegen](../../_media/attractap/resource-pictures-lock.png)
 
@@ -148,7 +148,7 @@ Tippen Sie oben auf **€**. **Mein Guthaben** zeigt Ihr aktuelles Guthaben; ein
 
 In der Liste steht der Preis unter **Start**, **Übernehmen** und **Aufsicht**, zum Beispiel `1,00 EUR + 0,25 EUR/Min.` Passt nicht alles hinein, endet er mit **+ weitere** oder die Liste verweist mit **Preis: siehe Details** auf die Details. Kostet eine Maschine nur nach Verbrauch, steht dort **Preis nach Zähler**. Maschinen ohne Preis kosten nichts.
 
-Tippen Sie in den Details auf die Karte mit dem Preis, um alle Preise zu sehen: pro Nutzung, pro Minute, pro Betriebsminute, pro Zählereinheit und Zusatzposten. Angefangene Minuten zählen voll. Zahlen Sie wegen eines Zahlungsfaktors (in der Verwaltung: Abrechnungsfaktor) einen anderen Anteil, steht er hinter dem Preis (`· 50 %`) und auf der Seite; die Preise selbst sind die vollen Preise. Zeigt die Karte gerade etwas anderes, zum Beispiel eine Wartung, gibt es stattdessen die Kachel **Preis**.
+Tippen Sie in den Details auf die Karte mit dem Preis, um alle Preise zu sehen: pro Nutzung, pro Minute, pro Betriebsminute, pro Zählereinheit und Zusatzposten. Angefangene Minuten zählen voll. Zahlen Sie wegen eines Zahlungsfaktors (in der Verwaltung: Abrechnungsfaktor) einen anderen Anteil, steht er hinter dem Preis (`· 50 %`) und auf der Seite; die Preise selbst sind die vollen Preise. Können Sie die Maschine starten, während die Karte etwas anderes zeigt, zum Beispiel eine Wartung, gibt es stattdessen die Kachel **Preis**.
 
 ![Die Seite Preise mit den einzelnen Preisen einer Maschine](../../_media/attractap/prices.png)
 
@@ -184,7 +184,7 @@ Danach sehen Sie das Ergebnis:
 
 ## Live-Statistiken ansehen
 
-Tippen Sie nach der Anmeldung auf den Namen der Maschine, die Sie gerade nutzen. Die Karte zeigt, wie lange Ihre Sitzung schon dauert, was sie bisher kostet, wann sie automatisch stoppt, den ersten Zähler und ob die Maschine **läuft** oder im **Leerlauf** ist.
+Tippen Sie nach der Anmeldung auf den Namen der Maschine, die Sie gerade nutzen. Die Karte zeigt, wie lange Ihre Sitzung schon dauert, was sie bisher kostet, wann sie automatisch stoppt, den ersten Zähler und ob die Maschine **läuft** oder im **Leerlauf** ist. Gibt es eine Buchung zu nennen, zum Beispiel **Kim ab 14:00**, steht sie statt des Zählers auf der Karte.
 
 Die Kachel **Verbrauch** öffnet eine Seite mit allen Zählern, ihren Preisen und der Betriebszeit. Sie erscheint, wenn die Maschine Zähler oder eine Betriebszeit hat. Die Messwerte werden alle 10 Sekunden aktualisiert.
 
@@ -269,9 +269,9 @@ In den Details steht die Wartung in der Statuszeile, zum Beispiel **In Wartung �
 ![Maschinendetails mit der gelben Karte, die den Grund der Wartung nennt, und dem voraussichtlichen Ende in der Statuszeile](../../_media/attractap/maintenance-card.png)
 
 - Ist das voraussichtliche Ende vorbei, steht **überfällig** in der Statuszeile. Eine Wartung endet nie von selbst; jemand muss sie beenden.
-- Ohne Grund oder Ende steht dort **Kein Grund angegeben** oder **noch offen**.
+- Ohne Grund steht auf der Karte **Kein Grund angegeben**, ohne Ende in der Statuszeile **noch offen**.
 - Bei mehreren Wartungen zugleich gilt das späteste voraussichtliche Ende oder **noch offen**, wenn eine davon kein Ende hat. Die Seite hinter der Karte zeigt jede Wartung einzeln.
-- Eine Störung, die ein Gerät meldet, steht als **Außer Betrieb** in der Statuszeile und auf einer roten Karte. Gibt es auch eine Wartung, nennt die gelbe Karte die Störung in der zweiten Zeile.
+- Eine Störung, die ein Gerät meldet, steht als **Außer Betrieb** in der Statuszeile, und eine rote Karte nennt ihren Grund. Gibt es auch eine Wartung, nennt die gelbe Karte die Störung in der zweiten Zeile.
 - Dürfen Sie die Maschine trotzdem benutzen, heißt die Schaltfläche unten **Trotz Wartung verwenden** oder **Trotz Störung verwenden**.
 
 > [!IMPORTANT]
@@ -408,7 +408,7 @@ Ist die maximale Sitzungsdauer erreicht, weist die Warnung darauf hin, dass Verl
 
 Manche Maschinen erlauben es, dass mehrere Personen gleichzeitig arbeiten (siehe [Ressourcen nutzen](end-user/using-resources.md#gemeinsam-genutzte-maschine-verwenden)). Am Touchleser gilt:
 
-- Die Liste zeigt, wer die Maschine nutzt, zum Beispiel **Alex, Sam · 2/3**: zuerst Ihre eigene Sitzung (als **Du**, zum Beispiel **Du, Sam · 2/3**), dann die anderen, dann die Zahl der belegten Plätze. Namen, die nicht mehr passen, werden als **+N** zusammengefasst (**Alex, Sam +2 · 4/6**); ein einzelner Name, der zu lang für die Zeile ist, wird mit **...** gekürzt. Ist kein Platz mehr frei, steht **Voll** statt der Zahl (**Alex, Sam, Robin · Voll**). Mit einem älteren Server, der keine Namen sendet, zeigt die Liste **In Verwendung k/N**. Die Details zeigen **In Verwendung k/N**, solange einige Plätze belegt sind. Die Aktion **Start** bleibt in der Liste (in den Details **Ressource verwenden**) verfügbar, solange ein Platz frei ist und Sie keine eigene Sitzung haben. Sind alle Plätze belegt, zeigen die Details und die Aktionsschaltfläche **Voll**.
+- Die Liste zeigt, wer die Maschine nutzt, zum Beispiel **Alex, Sam · 2/3**: zuerst Ihre eigene Sitzung (als **Du**, zum Beispiel **Du, Sam · 2/3**), dann die anderen, dann die Zahl der belegten Plätze. Namen, die nicht mehr passen, werden als **+N** zusammengefasst (**Alex, Sam +2 · 4/6**); ein einzelner Name, der zu lang für die Zeile ist, wird mit **...** gekürzt. Ist kein Platz mehr frei, steht **Voll** statt der Zahl (**Alex, Sam, Robin · Voll**). Mit einem älteren Server, der keine Namen sendet, zeigt die Liste **In Verwendung k/N**. Die Details zeigen **Verfügbar · In Verwendung k/N**, solange andere die Maschine nutzen und ein Platz frei ist. Die Aktion **Start** bleibt in der Liste (in den Details **Ressource verwenden**) verfügbar, solange ein Platz frei ist und Sie keine eigene Sitzung haben. Sind alle Plätze belegt, zeigt die Schaltfläche in der Liste **Voll**, und die Details zeigen **Voll · N/N** ohne Startschaltfläche.
 - Haben Sie eine Sitzung an der Maschine, nennt die Liste Sie (**Du**) und bietet **Stop** an; die Details zeigen **Von dir belegt** und **Sitzung beenden**. Karte und **Verbrauch** gelten für Ihre eigene Sitzung.
 - Ressourcenverwalter, Einweiser, Wartende und Aufsichten verlängern und beenden die Sitzungen anderer Personen auf einer eigenen Seite (siehe [unten](#sitzungen-anderer-personen-verwalten)).
 - Der Sperrbildschirm zeigt, wer die Maschine nutzt, und die Zahl der belegten Plätze (**Alex, Sam · 2/3**), bei voller Maschine **Voll** statt der Zahl.

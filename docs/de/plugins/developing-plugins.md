@@ -859,7 +859,12 @@ Name und Status, die Karte, die Kacheln und eine Hauptaktion, die immer unten bl
   mit. Halten Sie sie kurz: Sie schieben die Kacheln nach unten.
 - `resource.details.status` und `resource.details.card` setzen eine kurze Angabe dorthin, wo man zuerst hinsieht.
   Verwenden Sie sie, wenn `supportsReaderDetailsTexts(ctx.capabilities)` `true` ist, und lassen Sie dieselbe Angabe dann
-  in den anderen Slots weg. Ein Reader mit älterer Firmware oder ein Server, der diese Slots nicht kennt, meldet `false`.
+  in den anderen Slots weg. Ein Reader mit älterer Firmware meldet `false`. Die Funktion gibt es seit
+  Attraccess 2.1.0; geben Sie diese Version als Minimum an. Ein Plugin, das auch auf älteren Servern läuft, prüft selbst
+  `(ctx.capabilities?.details?.version ?? 0) >= 1`.
+- Ein `badge` mit dem Ton `warning` oder `danger` in `resource.details.status` ersetzt „Verfügbar“ und steht in seiner
+  Farbe. Nutzen Sie ihn, wenn die Ressource nicht in Benutzung, aber auch nicht frei ist, zum Beispiel „reserviert bis
+  16:00“.
 
 ```ts
 const tree = (text: string) => ({ t: 'text' as const, text });
@@ -977,7 +982,8 @@ Ihrem Titel und der restlichen Anmeldezeit.
   Schaltflächen am unteren Rand.
 - **Varianten von Schaltflächen:** `primary`, `secondary`, `danger` und auf der Ressourcenseite `auto`: hervorgehoben,
   solange die Seite selbst keine Start- oder Stopp-Schaltfläche hat. Ab Firmware 2.28.0 sind `auto` und `primary` dort
-  normale Kacheln, damit sie nie wie die Hauptaktion aussehen; `danger` bleibt rot. Schaltflächen können außerdem eine `caption`, ein
+  normale Kacheln, damit sie nie wie die Hauptaktion aussehen; `danger` bleibt rot. Eine Kachel zeigt kein Chevron und
+  ein Symbol nur, wenn die Schaltfläche keinen Text hat. Schaltflächen können außerdem eine `caption`, ein
   `icon` (`previous`, `next`, `calendar`) und ein `chevron` haben und `selected`, `current` oder `disabled` sein.
 
 **Was der Host prüft**, bevor er Sie aufruft: Die Karte ist noch angemeldet, die Ressource gehört zum Reader, Ihr Plugin

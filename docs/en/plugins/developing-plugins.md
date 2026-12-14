@@ -1157,7 +1157,10 @@ name and status, the card, the tiles, and one main action that stays at the bott
   them. Keep them short: they push the tiles down.
 - `resource.details.status` and `resource.details.card` put one short fact where people look first. Use them if
   `supportsReaderDetailsTexts(ctx.capabilities)` is true and leave the same fact out of the other slots then. A reader
-  with older firmware, or a server that does not know these slots, reports `false`.
+  with older firmware reports `false`. Attraccess 2.1.0 introduced the function, so declare that as your minimum; a
+  plugin that also runs on older servers checks `(ctx.capabilities?.details?.version ?? 0) >= 1` itself.
+- A `badge` with the tone `warning` or `danger` in `resource.details.status` takes the place of "Available" and is
+  written in its colour. Use it when the resource is not in use but not free either, for example "reserved until 16:00".
 
 ```ts
 const tree = (text: string) => ({ t: 'text' as const, text });
@@ -1256,7 +1259,7 @@ resource page. The host draws the header with **Back**, your title and the remai
   `large` and `display`, an alignment and a tone. `actions` is a row of up to two buttons at the bottom.
 - **Button variants:** `primary`, `secondary`, `danger` and, on the resource page, `auto`: primary while the page has no
   start or stop button of its own. From firmware 2.28.0 `auto` and `primary` are normal tiles there, so that they never
-  look like the main action; `danger` stays red. Buttons can also have a `caption`, an `icon` (`previous`, `next`, `calendar`), a
+  look like the main action; `danger` stays red. A tile shows no chevron, and an icon only if the button has no text. Buttons can also have a `caption`, an `icon` (`previous`, `next`, `calendar`), a
   `chevron`, and be `selected`, `current` or `disabled`.
 
 **What the host checks** before it calls you: the card is still signed in, the resource belongs to the reader, your
