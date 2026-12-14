@@ -66,8 +66,8 @@ def picture(hooks, artifacts):
     return save
 
 
-def main_action(listing):
-    found = find(listing, "End session")
+def main_action(listing, label="End session"):
+    found = find(listing, label)
     assert found, f"no main action to tap: {[widget['text'] for widget in listing['widgets']]}"
     return found[0]
 
@@ -75,6 +75,14 @@ def main_action(listing):
 def tile(listing, text):
     found = find(listing, text, "contains")
     return found[0] if found else None
+
+
+def swipe_from_main_action(hooks, label):
+    """A thumb that scrolls often starts on the main action: that must not press it."""
+    button = main_action(hooks.widgets(), label)
+    hooks.swipe(240, button["cy"], 240, button["cy"] - 200, duration_ms=400)
+    time.sleep(2)
+    assert find(hooks.widgets(), label), f"a swipe that started on {label} pressed it"
 
 
 def scroll_to(hooks, text):
@@ -109,10 +117,12 @@ def test_resource_page(api, admin, reader, machine, emulator, hooks, picture, sc
         open_page(reader, emulator, hooks)
         hooks.wait_for("Use resource", timeout=10)
         picture("free")
+        swipe_from_main_action(hooks, "Use resource")
         hooks.tap_text("Use resource")
         wait_for_usage(api, admin, machine, lambda usage: usage is not None)
         hooks.wait_for("End session", screen=PAGE, timeout=15)
         picture("own-session")
+        swipe_from_main_action(hooks, "End session")
         screenshot("page-camera")
 
         # The main action stays where it is while the rest scrolls, and everything is big enough for a finger.
