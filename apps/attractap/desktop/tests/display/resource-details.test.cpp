@@ -455,6 +455,15 @@ namespace
                 looksOut = looksOut || (area.y1 < places.y2 - 4 && area.y2 > places.y2);
             }
             check(looksOut, "the page ends between two rows of tiles");
+            // A finger anywhere in this area scrolls it: also between the tiles and on a card that opens nothing.
+            for (int32_t y = places.y1 + 4; y < places.y2; y += 8)
+                for (const int32_t x : {24, 120, 240, 360, 456})
+                {
+                    lv_point_t finger{x, y};
+                    lv_obj_t *touched = lv_indev_search_obj(screen, &finger);
+                    while (touched && touched != body) touched = lv_obj_has_flag(touched, LV_OBJ_FLAG_SCROLL_CHAIN_VER) ? lv_obj_get_parent(touched) : nullptr;
+                    check(touched == body, "a swipe that starts here does not scroll the page");
+                }
         }
         int32_t height = INT32_MAX;
         smallestFont(screen, height);

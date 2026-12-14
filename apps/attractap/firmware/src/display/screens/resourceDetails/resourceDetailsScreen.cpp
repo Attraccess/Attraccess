@@ -56,6 +56,7 @@ void ResourceDetailsScreen::init()
    lv_obj_set_flex_grow(this->body, 1);
    lv_obj_set_style_pad_right(this->body, ScrollbarRoom, LV_PART_MAIN);
    lv_obj_add_flag(this->body, LV_OBJ_FLAG_SCROLLABLE);
+   lv_obj_add_flag(this->body, LV_OBJ_FLAG_CLICKABLE); // a swipe may start between the tiles or on a card that opens nothing
    lv_obj_set_scroll_dir(this->body, LV_DIR_VER);
    lv_obj_set_scrollbar_mode(this->body, LV_SCROLLBAR_MODE_AUTO);
    lv_obj_set_style_width(this->body, 4, LV_PART_SCROLLBAR);
