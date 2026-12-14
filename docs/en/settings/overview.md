@@ -31,7 +31,7 @@ General settings for the Attraccess instance:
 
 ## License Keys
 
-Under **General**, **License keys** lists every stored key with its kind (**Community / non-profit** or **Commercial**), the modules it grants, its usage limits and its state. Changing the list requires the **Manage System Settings** (`system.settings.manage`) permission, and every added or removed key is recorded in the [audit log](settings/audit-log.md).
+Under **General**, **License keys** lists every stored key with its kind (**Community / non-profit** or **Commercial**), the modules it grants, the usage limits it sets and its state. Changing the list requires the **Manage System Settings** (`system.settings.manage`) permission, and every added or removed key is recorded in the [audit log](settings/audit-log.md).
 
 - **Add license key** verifies the key before it is saved. An invalid or expired key is rejected with the reason and nothing is stored. Up to 20 keys can be stored.
 - **Use community / non-profit license** adds the key for [non-commercial use](getting-started/overview.md#activation).

@@ -31,7 +31,8 @@ export class LicenseKeyDto {
   @ApiProperty({
     type: 'object',
     additionalProperties: true,
-    description: 'Usage limits of this key. A missing, null, 0 or -1 value means unlimited.',
+    description:
+      'The usage limits this key sets; a limit it leaves out it says nothing about. A null (infinite), 0 or -1 value means unlimited.',
   })
   usageLimits!: Record<string, number>;
 

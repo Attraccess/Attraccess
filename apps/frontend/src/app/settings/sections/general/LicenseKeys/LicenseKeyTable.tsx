@@ -73,10 +73,17 @@ export function LicenseKeyTable({ licenseKeys, isLoading, error, onRemove }: Rea
       header: t('columns.limits'),
       className: 'hidden lg:table-cell',
       sortable: true,
-      // By the user limit; unlimited ranks highest, an invalid key has none.
+      // By the user limit; unlimited ranks highest, and a key that sets none (or is invalid) has no value.
       sortValue: (licenseKey) =>
-        licenseKey.valid ? (limitValue(licenseKey.usageLimits['users']) ?? Number.MAX_SAFE_INTEGER) : undefined,
-      cell: (licenseKey) => (licenseKey.valid ? <LicenseKeyLimits usageLimits={licenseKey.usageLimits} /> : '—'),
+        licenseKey.valid && 'users' in licenseKey.usageLimits
+          ? (limitValue(licenseKey.usageLimits['users']) ?? Number.MAX_SAFE_INTEGER)
+          : undefined,
+      cell: (licenseKey) =>
+        licenseKey.valid && Object.keys(licenseKey.usageLimits).length > 0 ? (
+          <LicenseKeyLimits usageLimits={licenseKey.usageLimits} />
+        ) : (
+          '—'
+        ),
     },
     {
       id: 'status',

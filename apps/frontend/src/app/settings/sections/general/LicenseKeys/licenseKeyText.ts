@@ -2,7 +2,7 @@ import { TExists, TFunction } from '@attraccess/plugins-frontend-ui';
 import { ApiError } from '@attraccess/react-query-client';
 import { getApiErrorCode, getApiErrorMessage } from '../../../../../utils/apiError';
 
-/** A missing limit, 0 and -1 mean unlimited; so does the API's null for an infinite one. */
+/** The limit of a limit the key sets; undefined when it is unlimited (0, -1, or the API's null for an infinite one). */
 export const limitValue = (limit: unknown) => (typeof limit === 'number' && limit > 0 ? limit : undefined);
 
 /** The translated reason a key is invalid; the server's text for one without a translation. */

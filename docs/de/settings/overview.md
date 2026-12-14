@@ -31,7 +31,7 @@ Allgemeine Einstellungen fuer die Attraccess-Instanz:
 
 ## Lizenzschlüssel
 
-Unter **Allgemein** zeigt **Lizenzschlüssel** jeden gespeicherten Schlüssel mit Art (**Community / Non-Profit** oder **Kommerziell**), den gewährten Modulen, den Nutzungsgrenzen und dem Zustand. Zum Ändern der Liste ist die Berechtigung **Systemeinstellungen verwalten** (`system.settings.manage`) nötig; jeder hinzugefügte oder entfernte Schlüssel wird im [Audit-Log](settings/audit-log.md) protokolliert.
+Unter **Allgemein** zeigt **Lizenzschlüssel** jeden gespeicherten Schlüssel mit Art (**Community / Non-Profit** oder **Kommerziell**), den gewährten Modulen, den Nutzungsgrenzen, die er setzt, und dem Zustand. Zum Ändern der Liste ist die Berechtigung **Systemeinstellungen verwalten** (`system.settings.manage`) nötig; jeder hinzugefügte oder entfernte Schlüssel wird im [Audit-Log](settings/audit-log.md) protokolliert.
 
 - **Lizenzschlüssel hinzufügen** prüft den Schlüssel, bevor er gespeichert wird. Ein ungültiger oder abgelaufener Schlüssel wird mit Begründung abgelehnt und nicht gespeichert. Bis zu 20 Schlüssel können gespeichert werden.
 - **Community-/Non-Profit-Lizenz verwenden** fügt den Schlüssel für [nicht-kommerzielle Nutzung](getting-started/overview.md#aktivierung) hinzu.

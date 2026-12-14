@@ -106,11 +106,23 @@ describe('LicenseKeys', () => {
     expect(rowOf(community.id)).toHaveTextContent('Valid');
     expect(rowOf(reservations.id)).toHaveTextContent('Commercial');
     expect(rowOf(reservations.id)).toHaveTextContent('Users: 25');
-    expect(rowOf(reservations.id)).toHaveTextContent('Resources: unlimited');
+    // A limit the key does not set is not shown: the key says nothing about it.
+    expect(rowOf(reservations.id)).not.toHaveTextContent('Resources');
     expect(rowOf(reservations.id)).toHaveTextContent(/Expires /);
     expect(rowOf(expired.id)).toHaveTextContent('Invalid');
     expect(rowOf(expired.id)).toHaveTextContent('Expired');
     expect(rowOf(expired.id)).not.toHaveTextContent('unlimited');
+  });
+
+  it('shows no limits for a key that sets none, rather than calling them unlimited', async () => {
+    const moduleOnly: LicenseKeyDto = { ...reservations, id: 'eeeeeeeeeeee', modules: ['wago'], usageLimits: {} };
+    stored = [moduleOnly];
+    renderKeys();
+    await screen.findByText(moduleOnly.id);
+
+    expect(rowOf(moduleOnly.id)).toHaveTextContent('wago');
+    expect(rowOf(moduleOnly.id)).not.toHaveTextContent('Users');
+    expect(rowOf(moduleOnly.id)).not.toHaveTextContent('unlimited');
   });
 
   it('marks each key as manual or managed, and gives a managed key no way to remove it', async () => {
