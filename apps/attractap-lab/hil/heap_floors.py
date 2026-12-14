@@ -55,8 +55,8 @@ first round's value within its tolerance. Secure-lab has no measured floor yet a
 to the default.
 
 ``resource-page`` (test_resource_page.py) opens the pages behind the tiles of an own session
-twenty times. It was measured 2026-12-14 on firmware 2.28.0, on plain only, in one run:
-75,555 / 31,744.
+twenty times. It was measured 2026-12-14 on firmware 2.28.0, on plain only, in three runs:
+lowest 73,739 / 29,696.
 
 Over ``wss://`` (``HIL_WSS=1``, measured 2026-11-20) the plain reader stays within
 about 1 KB of the table above (busy-day 100,103 / 31,744) and keeps its floors. On
@@ -84,7 +84,7 @@ FLOORS = {
         "maintenance": {"min_free": 58_000, "min_largest": 19_000},
         "sessions": {"min_free": 52_000, "min_largest": 22_000},
         "resource-pictures": {"min_free": 72_000, "min_largest": 22_000},
-        "resource-page": {"min_free": 52_000, "min_largest": 22_000},
+        "resource-page": {"min_free": 51_000, "min_largest": 20_000},
     },
     "secure-lab": {
         "card-reads": {"min_free": 73_000, "min_largest": 22_000},

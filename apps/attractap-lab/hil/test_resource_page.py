@@ -11,7 +11,6 @@ import pytest
 
 from attractap_lab.reader_screen import find
 
-from test_maintenance import wait_until
 from test_nfc_cards import sign_out, signed_in, wait_for_usage, wait_idle
 from test_nfc_flows import enroll_card, make_factory
 from test_ram import ITERATIONS, Workload, tap_resource
@@ -23,7 +22,6 @@ MACHINE = "Lab Laser"
 PAGE = "ResourceDetailsScreen"
 PANEL = 480
 TOUCH_TARGET = 56  # the buttons are 60 px high
-BACK = (42, 42)
 FLOW_BUTTONS = ["Light", "Extraction", "Compressor", "Gate"]
 SCROLL_UP, SCROLL_DOWN = (240, 350, 240, 190), (240, 190, 240, 350)
 
@@ -91,15 +89,10 @@ def scroll_to(hooks, text):
     raise AssertionError(f"{text} never appeared on the page")
 
 
-def leave(hooks):
-    """Back to the page: the button at the bottom where there is one, else the arrow at the top."""
-    listing = hooks.widgets()
-    # "Cancel" first: on the project page "Back" turns the pages of the list.
-    button = next((text for text in ("Cancel", "Back") if find(listing, text)), None)
-    if button:
-        hooks.tap_text(button)
-    else:
-        hooks.tap(*BACK)
+def leave(hooks, button):
+    """Back to the page, as soon as a notice like "Loading documentation" no longer covers the button."""
+    hooks.tap_text(button, timeout=20)
+    hooks.wait_for(screen=PAGE, timeout=10)
 
 
 def open_page(reader, emulator, hooks):
@@ -140,16 +133,15 @@ def test_resource_page(api, admin, reader, machine, emulator, hooks, picture, sc
         for index in range(ITERATIONS):
             if not signed_in(hooks):
                 open_page(reader, emulator, hooks)
-            for label, screen in [("Extend", "ExtendSessionScreen"), ("Documentation", "DocumentationScreen"),
-                                  ("Change project", None)]:
+            for label, screen, button in [("Extend", "ExtendSessionScreen", "Back"),
+                                          ("Documentation", "DocumentationScreen", "Back"),
+                                          ("Change project", "ProjectSelectScreen", "Cancel")]:
                 scroll_to(hooks, label)
                 hooks.tap_text(label, "contains")
-                wait_until(lambda: hooks.screen() != PAGE if screen is None else hooks.screen() == screen,
-                           f"the page behind {label}")
+                hooks.wait_for(screen=screen, timeout=15)
                 if index == 0:
                     picture(label.lower().replace(" ", "-"))
-                leave(hooks)
-                hooks.wait_for(screen=PAGE, timeout=10)
+                leave(hooks, button)
             if index % 5 == 4:
                 workload.sample()
                 sign_out(hooks)
