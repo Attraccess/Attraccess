@@ -8,12 +8,15 @@ import { screenTexts as t } from './texts';
 /** Bookings shown on the resource page itself; the rest is behind "All … bookings". */
 const SHOWN = 2;
 
-/** Reserve and the person's own bookings on the resource page; null when there is nothing to offer. */
-export function actionsSlot(
-  ctx: FlowContext,
-  mayReserve: boolean,
-  bookings: OwnBooking[],
-): ReaderSlotContribution | null {
+/** One tile: own bookings stand behind it, with Reserve on their list. */
+function tile({ clock }: FlowContext, mayReserve: boolean, own: number): ReaderUiNode[] {
+  if (own === 0) return mayReserve ? [button('reserve', t.reserveButton(clock))] : [];
+  const text = mayReserve ? t.reserveButton(clock) : t.yourBookings(clock);
+  return [button('bookings', text, { caption: t.ownBookings(own, clock) })];
+}
+
+/** For a reader without tiles: Reserve, and the own bookings below it. */
+function blocks(ctx: FlowContext, mayReserve: boolean, bookings: OwnBooking[]): ReaderUiNode[] {
   const { clock } = ctx;
   const nodes: ReaderUiNode[] = [];
   // Primary while the page has no Start button, otherwise secondary.
@@ -25,6 +28,16 @@ export function actionsSlot(
   if (bookings.length > SHOWN) {
     nodes.push(button('bookings', t.allBookings(bookings.length, clock), { chevron: true }));
   }
+  return nodes;
+}
+
+/** Reserve and the person's own bookings on the resource page; null when there is nothing to offer. */
+export function actionsSlot(
+  ctx: FlowContext,
+  { mayReserve, bookings, tiles }: { mayReserve: boolean; bookings: OwnBooking[]; tiles: boolean },
+): ReaderSlotContribution | null {
+  const { clock } = ctx;
+  const nodes = tiles ? tile(ctx, mayReserve, bookings.length) : blocks(ctx, mayReserve, bookings);
   if (nodes.length === 0) return null;
   const now = clock.now.getTime();
   const boundaries = [

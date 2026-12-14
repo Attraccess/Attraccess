@@ -250,11 +250,11 @@ void ReaderWorkflow::testDisplayNames()
     list();
     click("CNC Fräse");
     assert(lv_screen_active() == Display::resourceDetailsScreen.getScreen());
-    requireLabel(lv_screen_active(), "Ina Tutor\nJoe Doe");
+    expectTexts({"Einweiser: Ina Tutor, Joe Doe"});
     display.capture(output, "display-name-introducers");
     introducerDisplayNames = {"Ina Tutor"};
     list();
-    requireLabel(lv_screen_active(), "ina\njoe");
+    expectTexts({"Einweiser: ina, joe"});
     click(LV_SYMBOL_LEFT);
 
     // Reader-started supervision: the requester and the supervisors by display name.

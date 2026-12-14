@@ -15,8 +15,8 @@ namespace ui
     class SlotCache
     {
     public:
-        // List row, body, actions and one more for each of ten resources, and some room. Records live in PSRAM.
-        static constexpr size_t MAX_ENTRIES = 48;
+        // List row, status, card, actions and two more for each of ten resources, and some room. Records live in PSRAM.
+        static constexpr size_t MAX_ENTRIES = 64;
 
         SlotCache() = default;
         SlotCache(const SlotCache &) = delete;

@@ -1,7 +1,7 @@
 import { READER_UI_CAPABILITIES_NONE } from '@attraccess/plugins-backend-sdk';
 import { type BackgroundServices, createBackgroundServices } from '../testing/background-services.test-utils';
 import { type Harness, createHarness, principal } from '../testing/harness.test-utils';
-import { SCREEN_READER, TestReader } from '../testing/reader.test-utils';
+import { SCREEN_READER, TILE_READER, TestReader } from '../testing/reader.test-utils';
 import { parseLocalDate } from '../time/zone';
 
 const ALICE = 10;
@@ -109,6 +109,73 @@ describe('booking at a reader', () => {
       const r = await (await reader().tapPage('reserve')).tap('reserve');
       expect(r.texts()).toEqual(['Reserved for you', '18:00-19:00', 'Mon 1 Jun, Resource 1']);
       expect((await reader().tapPage('booking', (await live())[0].id)).texts()).toHaveLength(4);
+    });
+  });
+
+  describe('resource page with tiles', () => {
+    const tiles = (userId = ALICE, language: 'en' | 'de' = 'en') =>
+      new TestReader(h, p, { userId, language, capabilities: TILE_READER });
+    const tilesOf = async (r: TestReader) =>
+      (await r.page()).map((n) => (n.t === 'button' ? [n.id, n.text, n.caption, n.variant] : [n.t]));
+
+    it('has one tile: suggestions without a booking, otherwise the own bookings', async () => {
+      expect(await tilesOf(tiles())).toEqual([['reserve', 'Reserve', undefined, 'secondary']]);
+      expect((await tiles().tapPage('reserve')).screen?.key).toBe('suggestions');
+      await book(ALICE, '2026-06-03T14:00', '2026-06-03T15:00');
+      expect(await tilesOf(tiles())).toEqual([['bookings', 'Reserve', '1 booking of yours', 'secondary']]);
+      await book(ALICE, '2026-06-02T14:00', '2026-06-02T15:00');
+      expect(await tilesOf(tiles())).toEqual([['bookings', 'Reserve', '2 bookings of yours', 'secondary']]);
+      expect(await tilesOf(tiles(ALICE, 'de'))).toEqual([
+        ['bookings', 'Reservieren', '2 eigene Buchungen', 'secondary'],
+      ]);
+      const r = await tiles().tapPage('bookings');
+      expect(r.buttons().map((b) => b.text)).toEqual([
+        'Tue 2 Jun, 14:00-15:00',
+        'Wed 3 Jun, 14:00-15:00',
+        'New booking',
+      ]);
+      await r.tap('reserve');
+      expect(r.screen?.key).toBe('suggestions');
+      await r.tap('reserve');
+      expect(r.texts()[0]).toBe('Reserved for you');
+      expect(await live()).toHaveLength(3);
+    });
+
+    it('keeps paging, changing and cancelling behind the tile', async () => {
+      await h.enable(1, { maxActiveBookingsPerUser: 0 });
+      for (let day = 10; day < 18; day += 1) await book(ALICE, `2026-06-${day}T14:00`, `2026-06-${day}T15:00`);
+      const r = await tiles().tapPage('bookings');
+      await r.tap('page');
+      expect(r.buttons().some((b) => b.id === 'reserve')).toBe(true);
+      await r.tap('booking', (await live())[7].id);
+      expect(r.buttons().map((b) => b.id)).toEqual(['change', 'cancel']);
+      await r.back();
+      expect(r.screen?.key).toBe('list');
+      await r.back();
+      expect(r.screen?.back).toBe('close');
+    });
+
+    it('offers no new booking at the limit or without the right, but still the own bookings', async () => {
+      await book(ALICE, '2026-06-02T14:00', '2026-06-02T15:00');
+      await h.enable(1, { maxActiveBookingsPerUser: 1 });
+      const full = await tiles().tapPage('bookings');
+      expect(full.texts()[0]).toBe('You already have 1 booking');
+      expect(full.buttons().map((b) => b.id)).toEqual(['booking']);
+
+      await h.enable(1, { whoCanBook: 'can-start' });
+      expect(await tilesOf(tiles())).toEqual([['bookings', 'Your bookings', '1 booking of yours', 'secondary']]);
+      expect((await tiles().tapPage('bookings')).buttons().map((b) => b.id)).toEqual(['booking']);
+      expect(await tilesOf(tiles(BOB))).toEqual([]);
+
+      await h.enable(1);
+      h.hideFrom(ALICE, 1);
+      expect((await tilesOf(tiles()))[0][1]).toBe('Your bookings');
+      expect((await tiles().tapPage('bookings')).buttons().map((b) => b.id)).toEqual(['booking']);
+      h.state.hiddenFrom.clear();
+
+      await h.settings.update(1, { enabled: false });
+      expect((await tilesOf(tiles()))[0][1]).toBe('Your bookings');
+      expect((await tiles().tapPage('bookings')).buttons().map((b) => b.id)).toEqual(['booking']);
     });
   });
 

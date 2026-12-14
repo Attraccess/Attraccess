@@ -13,7 +13,6 @@ namespace ui
         constexpr int32_t CONTENT_WIDTH = 440;
         constexpr int32_t BUTTON_HEIGHT = 52;
         constexpr int32_t CALENDAR_NAV_HEIGHT = 46; // leaves six weeks enough height
-        constexpr int32_t DEFAULT_GAP = 8; // between buttons in the actions slot
         constexpr int32_t MIN_LIST_BUTTON_HEIGHT = 46;
         constexpr int32_t PANEL_PADDING = 12;
         constexpr int32_t TIGHT_PANEL_PADDING = 8;
@@ -191,8 +190,7 @@ namespace ui
         lv_obj_t *buildButton(lv_obj_t *parent, ScreenView *view, const Node &node, bool inRow)
         {
             const ScreenRecord &rec = *view->record;
-            lv_obj_t *button = createPluginButton(parent, rec.tree, node, rec.hasCalendar ? CALENDAR_NAV_HEIGHT : BUTTON_HEIGHT,
-                                                  true);
+            lv_obj_t *button = createPluginButton(parent, rec.tree, node, rec.hasCalendar ? CALENDAR_NAV_HEIGHT : BUTTON_HEIGHT);
             if (!button) return nullptr;
             if (!node.button.width && inRow) lv_obj_set_flex_grow(button, node.button.grow);
             else if (!node.button.width) lv_obj_set_width(button, lv_pct(100));
@@ -342,45 +340,5 @@ namespace ui
         for (uint8_t i = 0; i < rec.actionCount; i++)
             fitButton(buttons[i], rec.actions[i], &attractap_font_montserrat_latin1_18);
         return true;
-    }
-
-    lv_obj_t *buildActions(lv_obj_t *parent, const SlotRecord &rec, uint32_t nowMillis, bool autoIsPrimary,
-                           lv_event_cb_t onClick, void *context)
-    {
-        if (!parent || rec.removal || rec.nodeCount == 0 || !poolHasRoomFor(rec.nodeCount * 3)) return nullptr;
-        lv_obj_t *root = lv_obj_create(parent);
-        lv_obj_remove_style_all(root);
-        lv_obj_remove_flag(root, static_cast<lv_obj_flag_t>(LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE));
-        lv_obj_set_size(root, lv_pct(100), LV_SIZE_CONTENT);
-        lv_obj_set_flex_flow(root, LV_FLEX_FLOW_COLUMN);
-        lv_obj_set_user_data(root, reinterpret_cast<void *>(static_cast<uintptr_t>(rec.stamp)));
-        lv_obj_t *objs[MAX_NODES] = {};
-        for (uint8_t i = 0; i < rec.nodeCount; i++)
-        {
-            const Node &node = rec.nodes[i];
-            lv_obj_t *under = node.parent == NO_PARENT ? root : objs[node.parent];
-            const bool inRow = node.parent != NO_PARENT && rec.nodes[node.parent].type == NodeType::Row;
-            objs[i] = node.type == NodeType::Button ? createPluginButton(under, rec, node, BUTTON_HEIGHT, autoIsPrimary)
-                                                    : buildBasicNode(under, rec, node, nowMillis);
-            if (!objs[i])
-            {
-                lv_obj_delete(root);
-                return nullptr;
-            }
-            if (!node.gap && (node.type == NodeType::Col || node.type == NodeType::Row))
-            {
-                lv_obj_set_style_pad_row(objs[i], DEFAULT_GAP, LV_PART_MAIN);
-                lv_obj_set_style_pad_column(objs[i], DEFAULT_GAP, LV_PART_MAIN);
-            }
-            if (node.type != NodeType::Button) continue;
-            if (!node.button.width && inRow) lv_obj_set_flex_grow(objs[i], node.button.grow);
-            else if (!node.button.width) lv_obj_set_width(objs[i], lv_pct(100));
-            lv_obj_set_user_data(objs[i], reinterpret_cast<void *>(static_cast<uintptr_t>(i) + 1));
-            lv_obj_add_event_cb(objs[i], onClick, LV_EVENT_CLICKED, context);
-        }
-        lv_obj_update_layout(root);
-        for (uint8_t i = 0; i < rec.nodeCount; i++)
-            if (rec.nodes[i].type == NodeType::Button) fitButton(objs[i], rec.nodes[i], &attractap_font_montserrat_latin1_18);
-        return root;
     }
 }

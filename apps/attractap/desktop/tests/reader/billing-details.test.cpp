@@ -70,13 +70,13 @@ void ReaderWorkflow::testBillingBesideOtherOffers()
     const auto onDetails = [] { return onScreen(Display::resourceDetailsScreen); };
     const auto signedIn = [] { return State::getApiState().userAuthenticated; };
 
-    // Who may use the machine: price above the start, documentation and report below.
+    // Who may use the machine: the price, documentation and report, and the start below all of it.
     login(false);
     pushMachine(*this, {});
     assert(shown("1,00 EUR\n+ 0,25 EUR/Min.") && shown("€"));
     click("CNC Fräse");
-    assert(onDetails() && shown("Preis") && shown("Anleitung") && shown("Problem melden") && !shown("Verwalten"));
-    assert(top("Preis") < top("Ressource verwenden") && top("Ressource verwenden") < top("Anleitung"));
+    assert(onDetails() && shown(PRICE) && shown("Anleitung") && shown("Problem melden") && !shown(LV_SYMBOL_SETTINGS));
+    assert(top(PRICE) < top("Anleitung") && top("Anleitung") < top("Ressource verwenden"));
     display.capture(output, "billing-beside-worker");
     // Reading has more time than the rest. The balance opened afterwards signs out after the usual 30 seconds.
     click("Anleitung");
@@ -86,7 +86,7 @@ void ReaderWorkflow::testBillingBesideOtherOffers()
     pump(40000);
     assert(onScreen(Display::documentationScreen));
     click(LV_SYMBOL_LEFT);
-    assert(onDetails() && shown("Preis"));
+    assert(onDetails() && shown(PRICE));
     click("€");
     answer(*this, "BILLING_GET_BALANCE", BALANCE);
     assert(onScreen(Display::balanceScreen) && shown("24,50 EUR"));
@@ -100,41 +100,42 @@ void ReaderWorkflow::testBillingBesideOtherOffers()
     pushMachine(*this, {.ownSession = true});
     click("CNC Fräse");
     display.capture(output, "billing-beside-own-session");
-    assert(shown("Kosten bisher") && !shown("Preis"));
-    assert(top("Kosten bisher") < top("Sitzung beenden") && top("Sitzung beenden") < top("Anleitung"));
+    expectTexts({"Laden ..."});
+    assert(!shown(PRICE));
+    assert(top("Laden ...") < top("Anleitung") && top("Anleitung") < top("Sitzung beenden"));
     click("Abmelden");
 
-    // A manager during a maintenance: name with "Verwalten", the maintenance, the price, the actions.
+    // A manager during a maintenance: name with the gear, the maintenance on the card, the price as a tile, the action.
     login(false);
     pushMachine(*this, {.manager = true});
     display.capture(output, "billing-beside-list");
     click("CNC Fräse");
     display.capture(output, "billing-beside-manager");
-    assert(shown("Verwalten") && shown("Spindellager defekt") && shown("Preis"));
-    assert(top("Verwalten") < top("Spindellager defekt") && top("Spindellager defekt") < top("Preis"));
-    assert(top("Preis") < top("Ressource verwenden"));
-    click("Verwalten");
+    assert(shown(LV_SYMBOL_SETTINGS) && shown("Spindellager defekt") && shown("Preis"));
+    assert(top(LV_SYMBOL_SETTINGS) < top("Spindellager defekt") && top("Spindellager defekt") < top("Preis"));
+    assert(top("Preis") < top("Trotz Wartung verwenden"));
+    click(LV_SYMBOL_SETTINGS);
     assert(onScreen(Display::manageScreen));
     click(LV_SYMBOL_LEFT);
     assert(onDetails());
     click("Preis");
     assert(onScreen(Display::billingTableScreen));
     click(LV_SYMBOL_LEFT);
-    assert(onDetails() && shown("Verwalten"));
+    assert(onDetails() && shown(LV_SYMBOL_SETTINGS));
     click("€");
     answer(*this, "BILLING_GET_BALANCE", BALANCE);
     // The list changes behind the balance, which stays.
     pushMachine(*this, {});
     assert(onScreen(Display::balanceScreen) && shown("24,50 EUR"));
     click(LV_SYMBOL_LEFT);
-    assert(onDetails() && !shown("Verwalten") && !shown("Spindellager defekt") && shown("Preis"));
+    assert(onDetails() && !shown(LV_SYMBOL_SETTINGS) && !shown("Spindellager defekt") && !shown("Preis") && shown(PRICE));
     click("Abmelden");
 
     // Nothing to start without an introduction: the way to one, and the balance, but no price on the details.
     login(false);
     pushMachine(*this, {.introduced = false});
     click("CNC Fräse");
-    assert(shown("Einweisung anfragen") && shown("Anleitung") && shown("€") && !shown("Preis"));
+    assert(shown("Einweisung anfragen") && shown("Anleitung") && shown("€") && !shown("Preis") && !shown(PRICE));
     display.capture(output, "billing-beside-not-introduced");
     click("Abmelden");
     assert(!shown("€") && !shown(PRICE) && !shown("1,00 EUR\n+ 0,25 EUR/Min."));

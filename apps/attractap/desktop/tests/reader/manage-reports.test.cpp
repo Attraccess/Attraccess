@@ -22,7 +22,7 @@ void ReaderWorkflow::testReports()
     assert(!machine.shows("3 gemeldete Probleme"));
     machine.manager = true; machine.list();
     click("CNC-Fräse");
-    click("Verwalten"); click("Gemeldete Probleme");
+    click(LV_SYMBOL_SETTINGS); click("Gemeldete Probleme");
     assert(machine.shows("Meldungen werden geladen"));
     display.capture(output, "reports-02-loading");
     machine.refuse("MAINTENANCE_REPORTS", "REQUEST_FAILED");
@@ -80,7 +80,7 @@ void ReaderWorkflow::testReports()
     longText = longText.substr(0, bytes) + " ü und hört nicht auf";
     machine.maintenances.clear(); machine.openReports = 1; machine.list();
     const ManageFixture::Report longReport{44, longText, "Kim Sommer", machine.at(12, 40)};
-    click("Verwalten"); click("Gemeldete Probleme");
+    click(LV_SYMBOL_SETTINGS); click("Gemeldete Probleme");
     machine.answerReports({longReport}); machine.answerReport(longReport);
     click("Wartung starten");
     click(LV_SYMBOL_KEYBOARD);
@@ -96,7 +96,7 @@ void ReaderWorkflow::testReports()
     machine.openReports = 2; machine.list(); machine.answerDetails();
 
     // During a maintenance a report can only be dismissed.
-    click("Verwalten"); click("Gemeldete Probleme");
+    click(LV_SYMBOL_SETTINGS); click("Gemeldete Probleme");
     machine.answerReports({reports[1], reports[2]});
     machine.tapRow("Deniz Yilmaz · Gestern, 18:05");
     machine.answerReport(reports[1]);
@@ -179,7 +179,10 @@ void ReaderWorkflow::testFaults()
     machine.licensed = false; // removing a fault needs no license
     machine.faults = {{5, "Absaugung", "Kein Signal seit dem Filterwechsel", machine.at(12, 40)}};
     machine.openMachine();
-    assert(machine.visible("Außer Betrieb") && !machine.shows("Als gesund markieren"));
+    expectTexts({"Außer Betrieb"});
+    assert(!machine.shows("Als gesund markieren")); // it is on the page behind the card
+    machine.openReason();
+    assert(!machine.shows("Als gesund markieren")); // which does not know the fault itself yet
     // Refused once: without the faults there is no button, so it asks again by itself.
     const auto asked = server.count("MAINTENANCE_DETAILS");
     machine.refuse("MAINTENANCE_DETAILS", "REQUEST_FAILED");
@@ -188,15 +191,25 @@ void ReaderWorkflow::testFaults()
     hostAdvanceMillis(2000); pump();
     assert(server.count("MAINTENANCE_DETAILS") == asked + 1);
     machine.answerDetails();
-    assert(machine.visible("Als gesund markieren") && !machine.visible("Verwalten"));
+    hostAdvanceMillis(600); pump();
+    expectTexts({"Störungen", "Absaugung: Kein Signal seit dem Filterwechsel", "Zuletzt gemeldet: heute, 12:40"});
     click("Als gesund markieren");
     assert(machine.shows("Wieder in Ordnung?") && machine.shows("Zuletzt gemeldet: heute, 12:40"));
     display.capture(output, "faults-02-question");
     click("Abbrechen");
-    assert(Display::isActive(&Display::resourceDetailsScreen));
+    assert(Display::isActive(&Display::factsScreen)); // back where the button is
     touchCentre(requireLabel(lv_screen_active(), "Außer Betrieb")); // the session starts over
     pump(300);
     display.capture(output, "faults-01-one");
+    // The device recovers while the question is open: there is no fault to go back to.
+    click("Als gesund markieren");
+    const auto fault = machine.faults;
+    machine.faults.clear(); machine.list();
+    assert(machine.shows("Wieder in Ordnung?"));
+    click("Abbrechen");
+    assert(Display::isActive(&Display::resourceDetailsScreen) && !machine.visible("Außer Betrieb"));
+    machine.faults = fault; machine.list(); machine.answerDetails();
+    machine.openReason();
     click("Als gesund markieren"); click("Ist in Ordnung");
     assert(machine.sent("CLEAR_RESOURCE_FAULT")["data"]["payload"]["faultId"] == 5);
     machine.refuse("CLEAR_RESOURCE_FAULT", "REQUEST_FAILED");
@@ -208,15 +221,18 @@ void ReaderWorkflow::testFaults()
     display.capture(output, "faults-04-removed");
     machine.faults.clear(); machine.list();
     clearStatus();
-    assert(!machine.visible("Außer Betrieb"));
+    assert(Display::isActive(&Display::resourceDetailsScreen) && !machine.visible("Außer Betrieb") && !machine.visible(LV_SYMBOL_SETTINGS));
 
-    // Several faults: one card each, with its own button. A maintenance keeps the machine blocked.
+    // Several faults: one card, and on its page each with its own button. A maintenance keeps the machine blocked.
     machine.licensed = true;
     machine.maintenances = {{7, "Spindellager defekt", machine.at(13, 10), machine.at(16, 0)}};
     machine.faults = {{5, "Absaugung", "Kein Signal seit dem Filterwechsel", machine.at(12, 40)}, {6, "Kühlmittel", "Füllstand zu niedrig", machine.at(12, 40)}};
     machine.maintenances.clear(); machine.list(); machine.answerDetails();
-    assert(machine.visible("Absaugung: Kein Signal seit dem Filterwechsel") && machine.visible("Kühlmittel: Füllstand zu niedrig") && !machine.visible("Außer Betrieb"));
+    expectTexts({"Außer Betrieb", "Und eine weitere Störung"});
     display.capture(output, "faults-05-two");
+    machine.openReason();
+    expectTexts({"Absaugung: Kein Signal seit dem Filterwechsel", "Kühlmittel: Füllstand zu niedrig"});
+    display.capture(output, "faults-05b-two-page");
     click("Als gesund markieren"); click("Ist in Ordnung");
     machine.answer("CLEAR_RESOURCE_FAULT", "\"success\":true,\"activeMaintenances\":0,\"remainingFaults\":1,\"firstFault\":\"Kühlmittel: Füllstand zu niedrig\"");
     assert(machine.shows("Noch 1 Störung: Kühlmittel, Füllstand zu niedrig."));
@@ -225,16 +241,37 @@ void ReaderWorkflow::testFaults()
     machine.maintenances = {{7, "Spindellager defekt", machine.at(13, 10), machine.at(16, 0)}};
     machine.list(); machine.answerDetails();
     click("OK");
-    assert(machine.visible("Außer Betrieb"));
+    expectTexts({"Auch gestört: Kühlmittel: Füllstand zu niedrig"});
     display.capture(output, "faults-07-maintenance-and-fault");
+    machine.openReason();
     lv_obj_scroll_to_view_recursive(buttonOf(lv_screen_active(), "Als gesund markieren"), LV_ANIM_OFF); pump();
+    {
+        // The bar of a page that scrolls stands beside the cards.
+        lv_obj_t *card = lv_obj_get_parent(buttonOf(lv_screen_active(), "Als gesund markieren")), *scroller = lv_obj_get_parent(card);
+        assert(lv_obj_get_scroll_top(scroller) > 0);
+        assert(lv_obj_get_x2(card) + 4 < lv_obj_get_width(scroller));
+        // A change of the facts draws the page again where it was.
+        const int32_t scrolled = lv_obj_get_scroll_y(scroller);
+        machine.faults.front().reason = "Füllstand viel zu niedrig";
+        machine.list(); machine.answerDetails();
+        hostAdvanceMillis(600); pump();
+        assert(machine.shows("Kühlmittel: Füllstand viel zu niedrig"));
+        scroller = lv_obj_get_parent(lv_obj_get_parent(buttonOf(lv_screen_active(), "Als gesund markieren")));
+        assert(lv_obj_get_scroll_y(scroller) == scrolled);
+        machine.faults.front().reason = "Füllstand zu niedrig";
+        machine.list(); machine.answerDetails();
+        hostAdvanceMillis(600); pump();
+    }
     click("Als gesund markieren");
     assert(machine.shows("Bitte erst prüfen. Meldet das Gerät die Störung erneut, wird sie wieder gesperrt."));
     click("Ist in Ordnung");
     machine.answer("CLEAR_RESOURCE_FAULT", "\"success\":true,\"activeMaintenances\":1,\"remainingFaults\":0");
     assert(machine.shows("Die Maschine ist noch in Wartung."));
     display.capture(output, "faults-08-still-in-maintenance");
+    machine.list(); machine.answerDetails();
     clearStatus();
+    if (!Display::isActive(&Display::factsScreen)) machine.openReason();
+    hostAdvanceMillis(600); pump();
     lv_obj_scroll_to_view_recursive(buttonOf(lv_screen_active(), "Als gesund markieren"), LV_ANIM_OFF); pump();
     click("Als gesund markieren"); click("Ist in Ordnung");
     machine.refuse("CLEAR_RESOURCE_FAULT", "FAULT_NOT_FOUND");
@@ -244,7 +281,10 @@ void ReaderWorkflow::testFaults()
 
     // Somebody who may not manage it sees the fault without a button.
     machine.manager = false; machine.list();
-    assert(machine.visible("Außer Betrieb") && !machine.shows("Als gesund markieren"));
+    if (!Display::isActive(&Display::factsScreen)) machine.openReason();
+    lv_obj_scroll_to_view_recursive(requireLabel(lv_screen_active(), "Kühlmittel: Füllstand zu niedrig"), LV_ANIM_OFF); pump();
+    expectTexts({"Außer Betrieb", "Kühlmittel: Füllstand zu niedrig"});
+    assert(!machine.shows("Als gesund markieren"));
     machine.signOut();
 }
 
@@ -254,19 +294,20 @@ void ReaderWorkflow::testManageSessions()
     ManageFixture machine(*this);
     const ManageFixture::Report report{41, "Not-Aus-Schalter klemmt", "Kim Sommer", machine.at(12, 40)};
     const auto openFinish = [&] {
-        click("Verwalten"); click("Wartung beenden");
+        click(LV_SYMBOL_SETTINGS); click("Wartung beenden");
         if (Display::isActive(&Display::manageListScreen)) machine.answerDetails();
         assert(Display::isActive(&Display::manageQuestionScreen));
     };
     const auto openReport = [&] {
-        click("Verwalten"); click("Gemeldete Probleme");
+        click(LV_SYMBOL_SETTINGS); click("Gemeldete Probleme");
         machine.answerReports({report}); machine.answerReport(report);
         assert(Display::isActive(&Display::manageTextScreen));
     };
-    const auto openStart = [&] { click("Verwalten"); click("Wartung starten"); };
+    const auto openStart = [&] { click(LV_SYMBOL_SETTINGS); click("Wartung starten"); };
     const auto openFault = [&] {
         machine.faults = {{5, "Absaugung", "Kein Signal", machine.at(12, 40)}};
         machine.list(); machine.answerDetails();
+        machine.openReason();
         click("Als gesund markieren");
         assert(Display::isActive(&Display::manageQuestionScreen));
     };
@@ -282,16 +323,20 @@ void ReaderWorkflow::testManageSessions()
         // So does a lost connection.
         machine.openMachine(); open();
         State::setWebsocketState(false, "reader.test", 80, false); pump();
-        assert(!signedIn() && !Display::isActive(&Display::maintenanceStartScreen) && !Display::isActive(&Display::maintenanceReasonScreen) && !Display::isActive(&Display::manageQuestionScreen) &&
+        assert(!signedIn() && !Display::isActive(&Display::maintenanceStartScreen) && !Display::isActive(&Display::factsScreen) && !Display::isActive(&Display::maintenanceReasonScreen) && !Display::isActive(&Display::manageQuestionScreen) &&
                !Display::isActive(&Display::manageTextScreen) && !Display::isActive(&Display::manageListScreen));
         State::setWebsocketState(true, "reader.test", 80, false); pump();
         machine.authenticate(); machine.list(false);
     };
-    leave([&] { click("Verwalten"); }, "the tiles", false);
+    leave([&] { click(LV_SYMBOL_SETTINGS); }, "the tiles", false);
     leave(openReport, "a report", false);
-    leave([&] { click("Verwalten"); click("Gemeldete Probleme"); machine.answerReports({report, report}); }, "the reports", false);
+    leave([&] { click(LV_SYMBOL_SETTINGS); click("Gemeldete Probleme"); machine.answerReports({report, report}); }, "the reports", false);
     leave(openStart, "the form to start a maintenance", false);
     leave([&] { openStart(); click(LV_SYMBOL_KEYBOARD); }, "the reason of a maintenance", false);
+    leave([&] {
+        machine.faults = {{5, "Absaugung", "Kein Signal", machine.at(12, 40)}};
+        machine.list(); machine.answerDetails(); machine.openReason();
+    }, "the page with the faults", false);
     leave(openFault, "the question about a fault", false);
     leave(openFinish, "the question to finish a maintenance", true);
 
@@ -318,7 +363,7 @@ void ReaderWorkflow::testManageSessions()
     machine.openReports = 2;
     machine.openMachine();
     machine.capture("english-01-details");
-    click("Manage");
+    click(LV_SYMBOL_SETTINGS);
     machine.capture("english-02-tiles");
     click("Finish maintenance");
     if (Display::isActive(&Display::manageListScreen)) machine.answerDetails();
@@ -335,6 +380,8 @@ void ReaderWorkflow::testManageSessions()
     machine.faults = {{5, "Extraction", "No signal", machine.at(12, 40)}};
     machine.list(); machine.answerDetails();
     machine.capture("english-06-fault");
+    machine.openReason();
+    machine.capture("english-06b-fault-page");
     click("Mark as healthy");
     machine.capture("english-07-healthy");
     click("Cancel");

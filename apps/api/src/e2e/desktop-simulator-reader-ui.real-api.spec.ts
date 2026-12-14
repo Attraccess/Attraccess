@@ -464,7 +464,7 @@ describe('reader UI against an isolated real API and the desktop simulator', () 
     ];
     try {
       await desktop().text('1,00 EUR + 0,25 EUR/Min.');
-      await desktop().click('Preis');
+      await desktop().click('1,00 EUR + 0,25 EUR/Min.');
       await desktop().text('Pro Nutzung');
       await desktop().text('0,25 EUR');
       await desktop().click('\u20ac');
@@ -485,7 +485,7 @@ describe('reader UI against an isolated real API and the desktop simulator', () 
       await desktop().screen('details');
       // The fee per use and the first started minute.
       await desktop().text('ca. 1,25 EUR');
-      await desktop().click('Kosten bisher');
+      await desktop().click('ca. 1,25 EUR');
       await desktop().text('1 Min. \u00d7 0,25 EUR');
       await desktop().snapshot('running-cost');
     } finally {

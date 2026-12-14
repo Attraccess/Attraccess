@@ -72,7 +72,7 @@ def main() -> int:
                       ROOT / "messages.catalog.project-switch.hpp", ROOT / "messages.catalog.manage.hpp",
                       ROOT / "messages.catalog.introductions.hpp", ROOT / "messages.catalog.billing.hpp",
                       ROOT / "messages.catalog.plugin-screens.hpp",
-                      ROOT / "messages.catalog.sessions.hpp"]
+                      ROOT / "messages.catalog.sessions.hpp", ROOT / "messages.catalog.resource-page.hpp"]
     entries_source = catalog + "".join(path.read_text() for path in extra_catalogs if path.exists())
     entries = re.findall(r'\{Message::(\w+), ("(?:[^"\\]|\\.)*"), ("(?:[^"\\]|\\.)*")\}', entries_source)
     ids = [entry[0] for entry in entries]

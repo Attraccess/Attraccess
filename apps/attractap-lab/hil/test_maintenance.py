@@ -1,6 +1,6 @@
 """Maintenance, problem reports and faults at the real Touch reader (ATT-1567).
 
-The administrator signs in with an emulated card and does the everyday work behind "Manage" by touch:
+The administrator signs in with an emulated card and does the everyday work behind the gear by touch:
 reads the reason, types one, starts and finishes a maintenance, handles a problem report and marks a
 machine as healthy. Every step is checked on the server. Pictures of the screens are in the artifacts
 (manage-*.png), and the reader's internal heap is checked over all of it (ram-maintenance.json).
@@ -10,7 +10,7 @@ import time
 
 import pytest
 
-from test_nfc_cards import login, sign_out, signed_in, wait_idle
+from test_nfc_cards import MANAGE, login, sign_out, signed_in, wait_idle
 from test_nfc_flows import enroll_card, make_factory
 from test_ram import Workload, tap_resource
 
@@ -68,7 +68,7 @@ def open_machine(reader, emulator, hooks):
     wait_idle(hooks)
     login(reader, emulator, hooks, PROFILE)
     tap_resource(hooks, MACHINE)
-    hooks.wait_for("Manage", timeout=15)
+    hooks.wait_for(MANAGE, match="contains", timeout=15)
 
 
 def test_maintenance_at_the_reader(api, admin, reader, laser, manager, users, emulator, hooks, picture, artifacts):
@@ -77,7 +77,7 @@ def test_maintenance_at_the_reader(api, admin, reader, laser, manager, users, em
     with Workload("maintenance", reader["console"], artifacts) as workload:
         # Start one with a typed reason and an expected end.
         open_machine(reader, emulator, hooks)
-        hooks.tap_text("Manage")
+        hooks.tap_text(MANAGE, "contains")
         hooks.wait_for("Start maintenance", match="contains", timeout=15)
         picture("menu")
         hooks.tap_text("Start maintenance", "contains")
@@ -107,7 +107,7 @@ def test_maintenance_at_the_reader(api, admin, reader, laser, manager, users, em
 
         # Finish it.
         open_machine(reader, emulator, hooks)
-        hooks.tap_text("Manage")
+        hooks.tap_text(MANAGE, "contains")
         hooks.tap_text("Finish maintenance", "contains", timeout=15)
         hooks.wait_for("Finish", timeout=10)
         picture("finish")
@@ -120,7 +120,7 @@ def test_maintenance_at_the_reader(api, admin, reader, laser, manager, users, em
         status, body = api.call("POST", f"/resources/{machine}/maintenance-requests",
                                 {"reason": "The fan makes a grinding noise."}, token=api.login("alice"))
         assert status == 201, body
-        hooks.tap_text("Manage", timeout=15)
+        hooks.tap_text(MANAGE, "contains", timeout=15)
         hooks.tap_text("Reported problems", "contains", timeout=15)
         hooks.wait_for("Dismiss", timeout=15)
         picture("report")
@@ -135,6 +135,7 @@ def test_maintenance_at_the_reader(api, admin, reader, laser, manager, users, em
         api.sql('INSERT INTO resource_health_state ("resourceId", identifier, status, reason, source, "lastReportedAt") '
                 "VALUES (?, 'Cooling', 'unhealthy', 'No signal', 'payload', now())", machine)
         open_machine(reader, emulator, hooks)
+        hooks.tap_text("No signal", "contains", timeout=15)  # the card; the page behind it has the button
         hooks.wait_for("Mark as healthy", timeout=15)
         picture("fault")
         hooks.tap_text("Mark as healthy")

@@ -81,17 +81,18 @@ void ReaderWorkflow::testPluginScreens()
         display.capture(output, (std::string("plugin-00-details-") + language).c_str());
         int number = 0;
         for (const char *name : {"suggestions", "time", "time-change", "time-taken", "calendar", "calendar-today", "calendar-six-weeks",
-                                 "calendar-today-selected", "months", "result", "result-waiting", "booking", "cancel", "limit"}) {
+                                 "calendar-today-selected", "months", "result", "result-waiting", "booking", "cancel", "limit",
+                                 "own-bookings", "own-bookings-many"}) {
             const char *id = open(std::string(name) + "-" + language);
             char file[64];
             std::snprintf(file, sizeof file, "plugin-%02d-%s-%s", ++number, name, language);
             display.capture(output, file);
             close(id);
         }
-        // In use by somebody else: the page offers nothing of its own, so the plugin's button is the main one.
+        // In use by somebody else the page offers nothing of its own: the plugin's button is a tile all the same.
         assert(!filled(language[0] == 'd' ? "Reservieren" : "Reserve"));
         active = true; activeUser = "anna"; list();
-        assert(filled(language[0] == 'd' ? "Reservieren" : "Reserve"));
+        assert(!filled(language[0] == 'd' ? "Reservieren" : "Reserve"));
         display.capture(output, (std::string("plugin-00-details-in-use-") + language).c_str());
         active = false; activeUser.clear(); list();
         assert(!filled(language[0] == 'd' ? "Reservieren" : "Reserve"));
@@ -100,19 +101,21 @@ void ReaderWorkflow::testPluginScreens()
 
     // --- Taps -----------------------------------------------------------------------------------------------------
     openDetails("de");
-    // A text in the body slot scrolls with the page below the own bookings; it never squeezes them.
+    // A text in the body slot scrolls with the page above the tiles; neither squeezes the other.
     server.push("UI_SLOT_UPDATE", R"({"resourceId":1,"slot":"resource.details.body","revision":1,"owner":"reservations","key":"res",)"
         R"("serverNowMs":1000000,"tree":{"t":"col","c":[{"t":"text","text":"Frei bis 18:00,"},{"t":"text","text":"dann reserviert bis 19:00"}]}})", 69);
     pump(300);
     {
         display.capture(output, "plugin-00-details-with-text-de");
         lv_obj_t *row = buttonOf(lv_screen_active(), "Do 17. Dez., 14:00-15:00");
+        lv_obj_scroll_to_view_recursive(row, LV_ANIM_OFF); pump();
         lv_area_t whole, shown, text;
         lv_obj_get_coords(row, &whole);
         shown = whole;
         assert(lv_obj_area_is_visible(row, &shown) && lv_area_get_height(&shown) == lv_area_get_height(&whole));
         lv_obj_get_coords(label(lv_screen_active(), "Frei bis 18:00,"), &text);
-        assert(text.y1 > whole.y2);
+        assert(text.y2 < whole.y1 && lv_area_get_height(&whole) == 60);
+        assert(whole.y2 < areaOf(buttonOf(lv_screen_active(), "Ressource verwenden")).y1);
     }
     auto taps = server.count("UI_ACTION");
     touchCentre(buttonOf(lv_screen_active(), "Fr 18. Dez., 15:00-17:00"));
@@ -191,10 +194,11 @@ void ReaderWorkflow::testPluginScreens()
     billingCurrency = "EUR";
     prices[0] = R"({"use":"1,00 EUR","min":"0,25 EUR"})";
     openDetails("de");
-    // The price stands above the actions, the plugin's buttons below the reader's own.
+    // The price stands above the tiles, the plugin's among them, and the reader's main action below all.
     const auto top = [&](const char *caption) { return areaOf(buttonOf(lv_screen_active(), caption)).y1; };
-    const auto price = areaOf(label(lv_screen_active(), "Preis"));
-    assert(price.y2 < top("Ressource verwenden") && top("Ressource verwenden") < top("Reservieren"));
+    const auto price = areaOf(label(lv_screen_active(), "1,00 EUR + 0,25 EUR/Min."));
+    assert(price.y2 < top("Reservieren"));
+    expectTexts({"Ressource verwenden"});
     display.capture(output, "plugin-25-details-with-price");
     // Whoever opens the balance while the plugin still answers stays there: the late screen is sent back.
     touchCentre(buttonOf(lv_screen_active(), "Reservieren"));

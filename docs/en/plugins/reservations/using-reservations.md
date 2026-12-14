@@ -92,7 +92,8 @@ availability or other people's bookings, answers "not found".
 ## Changing a booking
 
 Choose **Change time** for a booking on the resource page, on **My reservations** or on the page of the booking. Managers
-find it on **Manage reservations**, too. At an Attractap Touch reader, tap the booking on the resource page.
+find it on **Manage reservations**, too. At an Attractap Touch reader, tap **Reserve** on the
+resource page and then the booking (up to firmware 2.27.0 the booking is on the resource page itself).
 
 - The booking stays the same booking: it keeps its place in your lists and in the calendar feeds, and you never lose the
   old time unless the new one is yours. If the new time is taken, nothing changes and you are offered the nearest free
@@ -192,7 +193,8 @@ name of the current user of a resource may also see who holds a booking on it. E
 ### Booking at the reader
 
 On an Attractap Touch with firmware 2.23.0 or newer you can book, change and cancel without a phone or computer: sign in
-with your card, open the resource and tap **Reserve** or one of **Your bookings**. The reader offers the same suggested
+with your card, open the resource and tap **Reserve**. If you already have bookings there, the tile says how many and opens the
+list of them, with **New booking** below (with older firmware they are listed under **Your bookings**). The reader offers the same suggested
 times, marks the same days in the calendar and follows the same rules as the web. The note can only be added on the web,
 and the reader shows only your own bookings, also to managers. [Reserve a machine](attractap/using-the-reader.md#reserve-a-machine)
 shows the screens.
@@ -221,7 +223,7 @@ personal data, whoever may otherwise see names:
 
 Each booking appears in one text on a screen, never twice: the details carry one line for the free time and the
 booking that ends it. The list row holds 24 characters, so the open check-in is shortened there; a deadline on another day reads
-"Res., check-in Tue 00:05". The details always have the full text. The lock screen of the resource shows the same
+"Res., check-in Tue 00:05". Up to firmware 2.27.0 the details always have the full text. The lock screen of the resource shows the same
 public line as the list row, in place of "Available" (not while the resource is in use or under maintenance).
 
 **The current time.** Reader screens show the current time in the footer bar (the lock screen and the
@@ -247,16 +249,30 @@ returns to the texts above.
 - **Who may see the holder's name** (managers of the resource and everybody else who may see who uses the machine,
   see [Who sees the name of the holder](#who-sees-the-name-of-the-holder)) also sees it on the details ("Free until 14:00, then
   reserved by Alex until 16:00", "Reserved by Alex 14:00-16:00 (check in by 14:15)"). Everybody else sees the texts above.
-- **Idle** (nobody is using the resource and no booking is running): the details body carries the free time and the next booking in one
+- **Up to firmware 2.27.0, idle** (nobody is using the resource and no booking is running): the details body carries the free time and the next booking in one
   line, "Free until 14:00, then reserved by Alex until 16:00" (the name under the rules above, otherwise "Free
   until 14:00, then reserved until 16:00"). This also holds when that booking starts within the confirmation
   window; the reader shows no session area while nothing is running, so the body is the one place for it.
-- **While a usage is running** (yours or somebody else's) and you are signed in, and another person's booking
+- **Up to firmware 2.27.0, while a usage is running** (yours or somebody else's) and you are signed in, and another person's booking
   starts within the confirmation window, the session area shows that booking once, "Reserved by Alex 14:00-16:00"
   with a countdown (the name under the rules above, otherwise "Reserved 14:00-16:00"). The details body then shows
   nothing about that booking: no "Free until" line and no second text. When a usage starts, ends or is taken over,
   the reader moves the text between the two places within a few seconds.
 - The **list never shows names**, signed in or not. Long names are shortened in the details.
+
+**On the new resource page.** From firmware 2.28.0, with a matching server, the details carry the same facts in two short
+places instead of one longer line. Times on another day and names follow the rules above, with first names only.
+
+| Situation                                              | Status line                     | Card                                  |
+| ------------------------------------------------------ | ------------------------------- | ------------------------------------- |
+| Free, the next booking follows                         | "Available · free until 14:00"  | "Then reserved by Kim until 15:00"    |
+| Your own booking, check-in still open                  | "Available · yours until 16:00" | "Your booking, check in by 14:15"     |
+| A booking of another person is running, nobody uses it | "Reserved until 16:00" in amber | "Reserved by Alex, check in by 14:15" |
+| You use it, another person's booking starts soon       | the reader's own status         | "Kim from 14:00" beside your session  |
+| Somebody uses it during your booking                   | the reader's own status         | "Yours until 16:00"                   |
+
+On a machine with several places, the status line also turns amber while others use it, as soon as a running booking holds
+the last free place: "Reserved until 16:00 · 2/3". A door has no card and shows "Door · reserved until 16:00".
 
 **Starting on the reader.**
 

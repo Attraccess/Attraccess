@@ -7,13 +7,12 @@
 namespace FirmwareI18n {
 inline constexpr Entry introductionsCatalog[] = {
     // Asking for an introduction on the resource details.
-    {Message::IntroductionNeeded, "Sie benötigen eine Einweisung, bevor Sie diese Ressource nutzen können.", "You need an introduction before you can use this resource."},
     {Message::RequestIntroduction, "Einweisung anfragen", "Request introduction"},
     {Message::RequestIntroductionAgain, "Erneut anfragen", "Ask again"},
     {Message::IntroducersLine, "Einweiser: {0}", "Introducers: {0}"},
     // {0}: "14:32"; a day like "3. Mai" when it was not today.
     {Message::IntroductionRequestedToday, "Angefragt heute um {0} Uhr", "Requested today at {0}"},
-    {Message::IntroductionRequestedOn, "Angefragt am {0}", "Requested on {0}"},
+    {Message::IntroductionRequestedOn, "Angefragt am {0}", "Requested {0}"},
     {Message::NoIntroducerAskTeam, "Für diese Ressource ist kein Einweiser eingetragen. Bitte wenden Sie sich an das Team.", "No introducer is registered for this resource. Please contact the team."},
     {Message::ToAllIntroducers, "An alle Einweiser", "To all introducers"},
     {Message::IntroductionMessage, "Nachricht", "Message"},

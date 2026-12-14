@@ -510,7 +510,9 @@ void API::onResourceList(JsonObject data)
                 {
                     lbl = "";
                 }
-                strlcpy(fb.label, lbl, sizeof(fb.label));
+                // A longer caption ends in dots.
+                if (strlen(lbl) < sizeof(fb.label)) strlcpy(fb.label, lbl, sizeof(fb.label));
+                else strlcpy(fb.label, (utf8Prefix(lbl, sizeof(fb.label) - 4) + "...").c_str(), sizeof(fb.label));
                 fbIdx++;
             }
             dst.flowButtonCount = fbIdx;

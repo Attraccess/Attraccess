@@ -36,12 +36,12 @@ If a resource has a [picture](resources/creating-resources.md#pictures-at-the-re
 
 - In the **list**, as a square at the left of each row. A resource without a picture shows its initials on its status colour instead. A resource under maintenance is greyed.
 - Behind the **card prompt** of a resource, under the clock.
-- As the **header** of the details, with the name and a status chip (**Verfügbar** (Available), **Belegt** (In use), **In Wartung** (In Maintenance) or **Außer Betrieb** (Out of Order)).
+- Behind the **header** of the details, under the name and the status line.
 - In a round frame with a green check in the result **Nutzung gestartet** (Usage started).
 
 ![The resource list with a picture at the left of each row](../../_media/attractap/resource-pictures-list.png)
 
-![The details of a resource with its picture as header](../../_media/attractap/resource-pictures-details.png)
+![The details of a resource with its picture behind the header](../../_media/attractap/resource-pictures-details.png)
 
 ![The card prompt of a resource with its picture darkened behind the clock and RFID-Karte auflegen (Present RFID card)](../../_media/attractap/resource-pictures-lock.png)
 
@@ -49,21 +49,34 @@ If a resource has a [picture](resources/creating-resources.md#pictures-at-the-re
 
 The pictures arrive a moment after the list, one at a time, so a picture can be missing for a few seconds after the reader connected or after you opened a resource. Until it is there, and for every picture the reader cannot load, the screen looks as it did without pictures. When an administrator changes or removes a picture, the reader follows by itself.
 
+## The page of a resource
+
+Tap the name of a resource in the list to open its page (the details). From firmware 2.28.0 it is always built the same way, whatever state the machine is in:
+
+![The page of a free machine: name and status line, then the card with the price, the tiles, and Ressource verwenden at the bottom](../../_media/attractap/resource-page.png)
+
+1. **Name and status.** One line below the name says what applies right now, for example **Verfügbar** (Available), **Von dir belegt · seit 18:30** (In use by you · since 18:30), **Belegt von Kim Sommer** (In use by Kim Sommer) or **In Wartung · bis Do 18:00** (In maintenance · until Thu 18:00). Tap the name to read the description of the resource, and the whole name if it was cut. The gear next to it is only there for people who may [manage something](#manage-a-machine) here.
+2. **The card.** It shows what matters most: the price, your running session, the missing introduction or the reason of a maintenance. With an arrow on the right it can be tapped and shows more.
+3. **The tiles.** Everything else you can do is here, for example **Projekt** (Project), **Verlängern** (Extend), **Reservieren** (Reserve), **Anleitung** (Documentation) and **Problem melden** (Report a problem). The card and the tiles scroll together when not everything fits on the screen.
+4. **The main action.** The large button at the bottom always stays visible, for example **Ressource verwenden** (Use resource) or **Sitzung beenden** (End session). It is missing when there is nothing you can do right now.
+
+Older firmware shows the same information and buttons below each other in one long list.
+
 ## Start a machine or open a door
 
 In the resource list, tap **Start** next to a machine or **Öffnen** (Open) next to a door. Complete any form or supervision step that appears, then wait for the result on the display.
 
-A door with the [access only](resources/creating-resources.md#door-options) option has a single action: its details show one **Öffnen** (Open) button instead of lock, unlock and unlatch. On an Attractap Lite reader (without a display), any tap of your card opens such a door, short or long, and the reader gives no long-tap signal there.
+A door with the [access only](resources/creating-resources.md#door-options) option has a single action: its details show one **Öffnen** (Open) button at the bottom instead of **Abschließen** (Lock), **Aufschließen** (Unlock) and **Falle öffnen** (Release latch). On an Attractap Lite reader (without a display), any tap of your card opens such a door, short or long, and the reader gives no long-tap signal there.
 
 While the reader processes an action, the controls are temporarily unavailable. Wait until the resource status has updated before tapping again. After a machine starts, its row shows your name and a **Stop** button.
 
 ### Choose a project
 
-To record machine usage against a project, tap the machine's name to open its details, tap **Projekt wählen** (Choose project), and select your project before starting there. Starting directly from the list records the usage without a project.
+To record machine usage against a project, tap the machine's name to open its details, tap the **Projekt** (Project) tile, and select your project before starting there. The tile names the chosen project or says **Keins gewählt** (None chosen). To remove a chosen project, tap **Projekt** again and then **Kein Projekt** (No project), or tap the chosen project once more. Starting directly from the list records the usage without a project.
 
 ### Change the project of a running session
 
-On a Touch reader with current firmware (the capability **projectSwitch**), the details of your own running session show **Projekt: …** and **Projekt wechseln** (Change project) above **Sitzung beenden** (End session), below the time of the [automatic stop](#session-duration-and-extending) if there is one. The button is offered when the session already has a project or you have one to switch to.
+On a Touch reader with current firmware (the capability **projectSwitch**), the details of your own running session show the tile **Projekt wechseln** (Change project) with the current project or **Kein Projekt** (No project). It is offered when the session already has a project or you have one to switch to.
 
 1. Tap the machine's name to open its details, then tap **Projekt wechseln**
 2. Pick a project from the list (it can be searched and paged), or tap **Kein Projekt** (No project) next to the title. The current choice cannot be picked.
@@ -135,13 +148,13 @@ Tap **€** at the top. **Mein Guthaben** (My balance) shows your current balanc
 
 In the list, the price is below **Start**, **Übernehmen** (Take over) and **Aufsicht** (Supervision), for example `1,00 EUR + 0,25 EUR/Min.` If not everything fits, it ends with **+ weitere** (+ more) or the list points to the details with **Preis: siehe Details** (Price: see details). If a machine costs only by consumption, it says **Preis nach Zähler** (Metered price). Machines without a price are free.
 
-In the details, tap the **Preis** (Price) line to see every price: per use, per minute, per operating minute, per meter unit, and extra items. Started minutes count in full. If a billing factor makes you pay a different share, it follows the price (`· 50 %`) and is named on the page; the prices themselves are the full prices.
+In the details, tap the card with the price to see every price: per use, per minute, per operating minute, per meter unit, and extra items. Started minutes count in full. If a billing factor makes you pay a different share, it follows the price (`· 50 %`) and is named on the page; the prices themselves are the full prices. If you can start the machine while the card shows something else, for example a maintenance, there is a **Preis** (Price) tile instead.
 
 ![The Preise page with each price of a machine](../../_media/attractap/prices.png)
 
 ### Cost of the running session
 
-In the details of your own session, **Kosten bisher** (Cost so far) shows the estimated amount. It refreshes every 10 seconds. Tap it to see how it adds up. You are charged only when you end the session.
+In the details of your own session, the card shows the estimated amount on the right, for example `ca. 7,09 EUR`. It refreshes every 10 seconds. Tap the card to see how it adds up. If the machine is under maintenance or faulty during your session, the amount is on the tile **Kosten bisher** (Cost so far). You are charged only when you end the session.
 
 ![The Kosten bisher page with each part and the estimated amount](../../_media/attractap/running-cost.png)
 
@@ -171,9 +184,13 @@ Then you see the result:
 
 ## View live usage stats
 
-While signed in, tap the name of the machine you are using. Its details show the session duration and an **Aktuelle Nutzung** (Current usage) panel with consumed energy in **kWh**, machine operating time, and running or idle status. Readings refresh every 10 seconds while you view the details.
+While signed in, tap the name of the machine you are using. The card shows how long your session has lasted, what it has cost so far, when it stops automatically, the first meter, and whether the machine is running (**läuft**) or idle (**Leerlauf**). If there is a booking to mention, for example **Kim ab 14:00** (Kim from 14:00), the card shows that instead of the meter.
 
-Energy readings require configured metering; operating time requires operating-state tracking. **Warte auf Messwert** means no current energy reading is available, and **Keine Daten** means operating-time data is unavailable. Missing readings are not counted as zero. Stats disappear when your usage ends or you sign out.
+The **Verbrauch** (Consumption) tile opens a page with all meters, their prices and the operating time. It is there when the machine has meters or an operating time. Readings refresh every 10 seconds.
+
+![The Verbrauch page with the meters of a running session and the operating time](../../_media/attractap/consumption.png)
+
+Energy readings require configured metering; operating time requires operating-state tracking. **Warte auf Messwert** means no current energy reading is available, and **Keine Daten** means operating-time data is unavailable. Missing readings are not counted as zero. The page closes when your session ends or you sign out.
 
 ## Stop a machine
 
@@ -182,16 +199,16 @@ Energy readings require configured metering; operating time requires operating-s
 3. If the reader asks whether the machine is OK, answer it (see below).
 4. Complete any required end-of-use form and wait until the display confirms that the usage has ended.
 
-![Machine details showing the user, start time, duration, the Sitzung beenden and Problem melden buttons side by side, and the current usage](../../_media/attractap/usage-details.png)
+![The details during your own session: the card with duration, cost and automatic stop, the tiles, and Sitzung beenden at the bottom](../../_media/attractap/usage-details.png)
 
-_The back arrow returns to the resource list. You remain signed in when you move between the list and details. **Problem melden** (Report a problem) appears only when you can [report a problem](#report-a-problem); otherwise **Sitzung beenden** spans the full width._
+_**Sitzung beenden** is always at the bottom and needs no scrolling. The back arrow returns to the resource list. You remain signed in when you move between the list and details._
 
 > [!IMPORTANT]
 > **Abmelden** (Sign out) ends your sign-in on the reader. It does **not** stop machine usage. Use **Stop** or **Sitzung beenden** when you have finished using a machine.
 
 ### Your sessions on other machines
 
-When you sign in while you have a session running on a machine that is **not** at this reader, a line under your name says so, for example **Läuft noch: Tischkreissäge · 1 h 48 min** (Still running: …). With several sessions it shows how many there are. It turns yellow when one of them stops automatically within 15 minutes. The line is on the list and on the details, and it disappears when nothing of yours runs elsewhere anymore.
+When you sign in while you have a session running on a machine that is **not** at this reader, a line under your name says so, for example **Läuft noch: Tischkreissäge · 1 h 48 min** (Still running: …). With several sessions it shows how many there are. It turns yellow when one of them stops automatically within 15 minutes. The list always shows the line, the details (from firmware 2.28.0) only while it is yellow. It disappears when nothing of yours runs elsewhere anymore.
 
 Tap the line to see your sessions and to stop one:
 
@@ -236,10 +253,7 @@ The device currently uses German labels, including **Bis bald!**. Future English
 You can report a problem at any time, whether or not a session is running and even while the resource is under maintenance:
 
 1. Sign in with your card and tap the resource's name to open its details.
-2. Tap **Problem melden** (Report a problem). Where it is depends on what you can do:
-   - On a machine with a session you can end, it is next to **Sitzung beenden** (End session), or next to the button that ends another person's session.
-   - On a door, it is directly below the door buttons.
-   - Otherwise, for example when there is no session to end or you cannot use the resource, it is at the bottom of the details.
+2. Tap the tile **Problem melden** (Report a problem). It is the last tile; scroll the tiles up if you do not see it.
 3. Describe the problem (3 to 500 characters) and tap **Senden** (Send).
 
 The reader confirms with **Wartungsteam benachrichtigt** (Maintainers have been notified), or shows **Meldung nicht gesendet** (Report not sent) on the button so you can try again. If you can no longer report there, for example because the resource is now hidden from you, the reader says so on a screen of its own. The text you typed is kept for you: it is offered again the next time you open the problem report or the reason after **Wartung nötig** on the same resource, until it was sent, you tap **Abbrechen** (Cancel) on that text screen, or you end your own session there without a maintenance request. The keyboard's hide key only hides the keyboard; tap the text field to bring it back. The button appears only with the maintenance license module, only on resources you can see, and only if you cannot manage the resource's maintenance yourself. Attractap Lite readers have no screen, so they have neither the button nor the question.
@@ -250,28 +264,28 @@ Touch readers with firmware 2.20.0 or later show why a machine is under maintena
 
 ### See why a machine is under maintenance
 
-The details show an amber card **In Wartung** (In Maintenance) with the reason, **Seit** (Since) and **Voraussichtlich bis** (Expected end). The lists show it in one line, for example **In Wartung bis 16:00** (Maintenance until 16:00), and the lock screen of the machine shows the same card, so nobody has to sign in to read it.
+In the details, the status line shows the maintenance, for example **In Wartung · bis Do 18:00** (In maintenance · until Thu 18:00), and an amber card shows the reason. Tap the card to read everything: the whole reason, **Seit** (Since), **Voraussichtlich bis** (Expected end) and the maintenance team. The lists show it in one line, for example **In Wartung bis 16:00** (Maintenance until 16:00), and the lock screen of the machine shows the reason as well, so nobody has to sign in to read it.
 
-![Machine details with the amber maintenance card: reason, start and expected end](../../_media/attractap/maintenance-card.png)
+![Machine details with the amber card that gives the reason of the maintenance, and the expected end in the status line](../../_media/attractap/maintenance-card.png)
 
-- A long reason is cut after three lines. Tap the card to read all of it.
-- Once the expected end has passed, the card says **Überfällig** (Overdue). A maintenance never ends by itself; somebody has to finish it.
-- Without a reason or an expected end, the card says **Kein Grund angegeben** (No reason given) or **Noch offen** (Not known yet).
-- With several maintenances at once, the card shows all reasons and the latest expected end, or **Noch offen** if one of them has no expected end.
-- A fault reported by a device is a separate red card, **Außer Betrieb** (Out of Order).
+- Once the expected end has passed, the status line says **überfällig** (overdue). A maintenance never ends by itself; somebody has to finish it.
+- Without a reason the card says **Kein Grund angegeben** (No reason given); without an expected end the status line says **noch offen** (end not known).
+- With several maintenances at once, the latest expected end counts, or **noch offen** if one of them has no expected end. The page behind the card shows each maintenance on its own.
+- A fault reported by a device shows as **Außer Betrieb** (Out of Order) in the status line, and a red card gives its reason. If there is also a maintenance, the amber card names the fault in its second line.
+- If you may use the machine anyway, the button at the bottom says **Trotz Wartung verwenden** (Use despite maintenance) or **Trotz Störung verwenden** (Use despite fault).
 
 > [!IMPORTANT]
 > Everybody at the reader can read the reason, also without signing in. Do not write names or confidential details into it.
 
 ### Manage a machine
 
-With the maintenance license module, the details of a machine whose maintenance [you may manage](resources/maintenance.md#permissions) show **Verwalten** (Manage) next to the name. The number on it counts the open problem reports. It works with every card that signs you in.
+With the maintenance license module, the details of a machine whose maintenance [you may manage](resources/maintenance.md#permissions) show a gear next to the name. It opens the page **Verwalten** (Manage). The number at the gear counts the open problem reports. Up to firmware 2.27.0 it is a button **Verwalten**. It works with every card that signs you in.
 
 ![The Manage screen with the tiles for starting a maintenance and for reported problems](../../_media/attractap/manage.png)
 
 **Start a maintenance**
 
-1. Tap **Verwalten**, then **Wartung starten** (Start maintenance).
+1. Tap the gear, then **Wartung starten** (Start maintenance).
 2. Pick a reason or tap the text field to write your own (up to 500 characters). Pick when you expect to be done. Both are optional.
 3. Tap **Jetzt starten** (Start now).
 
@@ -281,11 +295,11 @@ The machine is blocked for others at once. A running session is not ended; the f
 
 **Finish a maintenance**
 
-Tap **Verwalten**, then **Wartung beenden** (Finish maintenance), and confirm. If several maintenances are active, pick one first. The question tells you when problem reports are still open or a fault keeps the machine blocked.
+Tap the gear, then **Wartung beenden** (Finish maintenance), and confirm. If several maintenances are active, pick one first. The question tells you when problem reports are still open or a fault keeps the machine blocked.
 
 **Handle reported problems**
 
-Tap **Verwalten**, then **Gemeldete Probleme** (Reported problems). The newest report comes first; a single one opens directly. In a report you can:
+Tap the gear, then **Gemeldete Probleme** (Reported problems). The newest report comes first; a single one opens directly. In a report you can:
 
 - tap **Wartung starten** to turn it into a maintenance. Its text becomes the reason, and you can change it.
 - tap **Ablehnen** (Dismiss) to remove it. This cannot be undone.
@@ -296,15 +310,15 @@ While a maintenance is running, a report can only be dismissed. The resource lis
 
 ### Mark a machine as healthy
 
-If you may manage the maintenance, the red card of a fault has the button **Als gesund markieren** (Mark as healthy). Check the machine first, then confirm with **Ist in Ordnung** (It works). With several faults, each has its own card and button. If the device reports the fault again, the machine is blocked again. This does not need the maintenance license module.
+In the details, tap the card with the fault. The page behind it shows every fault; if you may manage the maintenance, each has the button **Als gesund markieren** (Mark as healthy). Check the machine first, then confirm with **Ist in Ordnung** (It works). If the device reports the fault again, the machine is blocked again. This does not need the maintenance license module. Up to firmware 2.27.0 the button is on the red card in the details itself.
 
-![The red fault card with the button to mark the machine as healthy](../../_media/attractap/fault-card.png)
+![The Störungen page with a reported fault and the button to mark the machine as healthy](../../_media/attractap/fault-card.png)
 
 If somebody else was faster, for example by finishing the same maintenance, the reader says so and shows the current status.
 
 ## Ask for an introduction
 
-If you are not introduced to a resource, its details name the introducers and offer **Einweisung anfragen** (Request introduction). You need a Touch reader with firmware 2.22.0 or later.
+If you are not introduced to a resource, an amber card in its details names the introducers, and **Einweisung anfragen** (Request introduction) is at the bottom. If you can start the machine under supervision, **Ressource verwenden** is at the bottom and the request is a tile. You need a Touch reader with firmware 2.22.0 or later.
 
 > **No button?** With the [machine list visibility](settings/overview.md#machine-list-visibility) **Only people introduced to a machine** (the default of new installations), the reader offers people without an introduction neither **Einweisung anfragen** nor the documentation, as on the web. With **Everyone with Read Resources** both appear.
 
@@ -314,13 +328,13 @@ If you are not introduced to a resource, its details name the introducers and of
 
 ![Details of a machine with the introducers and the button that asks for an introduction](../../_media/attractap/introduction-request.png)
 
-Your message goes to all introducers of the resource, into the same conversation that [asking in the web app](resources/introductions.md#asking-for-an-introduction) uses. They are notified, and you find their answers in Attraccess under **Messages**. The details then show when you last asked, and the button changes to **Erneut anfragen** (Ask again).
+Your message goes to all introducers of the resource, into the same conversation that [asking in the web app](resources/introductions.md#asking-for-an-introduction) uses. They are notified, and you find their answers in Attraccess under **Messages**. The card then shows when you last asked, and the button changes to **Erneut anfragen** (Ask again).
 
 If the request was not sent, the reader says so and keeps your text for **Nochmal** (Try again). After several requests in a short time, wait about a minute. If the resource has no introducer, the details say so; please contact the team.
 
 ## Read the documentation
 
-If a resource has [documentation](resources/documentation.md), its details show **Anleitung** (Documentation) beside **Problem melden**, also without an introduction, during maintenance and while a session runs.
+If a resource has [documentation](resources/documentation.md), its details show the tile **Anleitung** (Documentation), also without an introduction, during maintenance and while a session runs.
 
 - The documentation is split into chapters at its headings. Pick one under **Inhalt** (Contents), or read on with **Weiter** (Next) at the end of a chapter.
 - Pictures appear in the text once they are loaded. Tap a picture, or the description of one the reader cannot show, to open the documentation on your phone.
@@ -333,11 +347,11 @@ While you read you stay signed in for **2 minutes** after the last touch. The re
 
 ## Give introductions at the reader
 
-[Introducers](resources/introductions.md#roles) of a resource or of one of its groups, and users with **Manage Resource Access**, find two tiles under **Verwalten** (Manage) in the details of a resource. They are offered on resources and on groups you may give introductions for, and they need firmware 2.22.0 or later.
+[Introducers](resources/introductions.md#roles) of a resource or of one of its groups, and users with **Manage Resource Access**, find two tiles behind the gear in the details of a resource. They are offered on resources and on groups you may give introductions for, and they need firmware 2.22.0 or later.
 
 ### Introduce one person by card
 
-1. Tap **Verwalten**, then **Einweisung geben** (Give introduction).
+1. Tap the gear, then **Einweisung geben** (Give introduction).
 2. Have the person tap their card. You stay signed in.
 3. Check the name on the screen and choose what the introduction is for: only this resource, or one of its groups (the reader offers up to 8).
 4. Tap **Einweisung geben**.
@@ -352,7 +366,7 @@ The reader refuses an unknown or blocked card and your own card. A [UID-only car
 
 A mass introduction gives the introduction to everybody who taps their card or joins with their phone during the next 15 minutes.
 
-1. Tap **Verwalten**, then **Sammeleinweisung** (Mass introduction).
+1. Tap the gear, then **Sammeleinweisung** (Mass introduction).
 2. Choose the resource or one of its groups and tap **Starten** (Start). **You are signed out**, so nobody can use the reader in your name.
 3. Everybody taps their card, one after the other. The reader names each person it introduced. With the phone, people scan the QR code, sign in to Attraccess and enter the six-digit number beside the code; it changes every 15 seconds.
 4. Tap **Beenden** (End). This ends the mass introduction everywhere, also for the QR code. The reader lists who took part; the list closes after 30 seconds.
@@ -370,7 +384,7 @@ If the screen shows no QR code, Attraccess does not know its own web address; an
 
 On a machine that [requires a duration estimate](resources/creating-resources.md#max-session-time-and-duration-estimate), touch readers with firmware that supports it (the capability **sessionDuration**) open a full-screen input after the project selection and before the start request, so before any forms. Set hours and minutes with the steppers or use a quick pick. The screen shows the max session time, if the machine has one, and does not accept more. It also says that the machine stops automatically after this time at the latest. **Cancel** aborts the start. The same applies to takeover and to a supervised start.
 
-While you use the machine, the details show the remaining time and the time it stops automatically, with **+1 h**, **+2 h**, **+4 h**, **+6 h**, **+12 h**, **+24 h** and **Extend to maximum**. Buttons that would pass the max session time are disabled. You need the same card identity as for stopping: the session owner, or a manager who may end that session (where the reader offers to stop someone else's session, it also offers to extend it). On a machine shared by several people, the details extend your own session; other sessions are extended on the page [Other sessions](#manage-the-sessions-of-other-people). Extensions made in the web app update the reader live.
+While you use the machine, the card in the details shows the remaining time and the time it stops automatically. The tile **Verlängern** (Extend) opens a screen with **+1 h**, **+2 h**, **+4 h**, **+6 h**, **+12 h**, **+24 h** and **Extend to maximum**. In the last 15 minutes the card and the tile turn amber. Buttons that would pass the max session time are disabled. You need the same card identity as for stopping: the session owner, or a manager who may end that session (where the reader offers to stop someone else's session, it also offers to extend it). On a machine shared by several people, the details extend your own session; other sessions are extended on the page [Other sessions](#manage-the-sessions-of-other-people). Extensions made in the web app update the reader live.
 
 Readers that cannot ask never refuse a start for a missing estimate: Attractap Lite Ethernet, the GL-S10 bridge, plugin readers and touch readers with older firmware. Your session starts normally and ends at the max session time. Without a max, it ends at the machine's default estimate (60 minutes if the admin did not set one). Extend it in the web app.
 
@@ -394,8 +408,8 @@ When the max session time is reached, the warning says that extending is not pos
 
 Some machines allow several people to work at the same time (see [Using Resources](end-user/using-resources.md#use-a-shared-machine)). On the touch reader:
 
-- The list shows who is using the machine, for example **Alex, Sam · 2/3**: your own session first (as **Du** (You), for example **Du, Sam · 2/3**), then the others, then how many places are taken. Names that no longer fit are summed up as **+N** (**Alex, Sam +2 · 4/6**); a single name too long for the line is cut with **...**. When no place is left, **Voll** (Full) replaces the count (**Alex, Sam, Robin · Voll**). With an older server that sends no names, the list shows **In Verwendung k/N** (In use k/N). The details show **In Verwendung k/N** (In use k/N) while other people are using it. A **Start** action stays available in the list (**Ressource verwenden** in the details) as long as there is room for another person and you have no session of your own. When as many people as allowed are using it, the details and the action button show **Voll** (Full).
-- If you have a session on the machine, the list names you (**Du**, You) and offers **Stop**; the details show **Von dir verwendet** (In use by you) and **Sitzung beenden** (End session). Live stats on the details screen are for your own session.
+- The list shows who is using the machine, for example **Alex, Sam · 2/3**: your own session first (as **Du** (You), for example **Du, Sam · 2/3**), then the others, then how many places are taken. Names that no longer fit are summed up as **+N** (**Alex, Sam +2 · 4/6**); a single name too long for the line is cut with **...**. When no place is left, **Voll** (Full) replaces the count (**Alex, Sam, Robin · Voll**). With an older server that sends no names, the list shows **In Verwendung k/N** (In use k/N). The details show **Verfügbar · In Verwendung k/N** (Available · In use k/N) while other people are using it and a place is free. A **Start** action stays available in the list (**Ressource verwenden** in the details) as long as there is room for another person and you have no session of your own. When as many people as allowed are using it, the button in the list shows **Voll** (Full), and the details show **Voll · N/N** without a start button.
+- If you have a session on the machine, the list names you (**Du**, You) and offers **Stop**; the details show **Von dir belegt** (In use by you) and **Sitzung beenden** (End session). The card and **Verbrauch** (Consumption) are for your own session.
 - Resource managers, introducers, maintainers and supervisors extend and end other people's sessions on a page of their own (see [below](#manage-the-sessions-of-other-people)).
 - The lock screen shows who is using the machine and the count (**Alex, Sam · 2/3**), or **Voll** (Full) instead of the count when no place is left.
 - While the machine is under maintenance or reports a problem, the list and the lock screen show **In Wartung** (In Maintenance, with the expected end) or **Außer Betrieb** (Out of Order) instead of the names and count, even while sessions are running. Maintenance comes first. Your own **Stop** stays available. Readers on firmware older than 2.18.0 still show the names.
@@ -404,7 +418,7 @@ On machines with a limit of 1, the reader works as described in the sections abo
 
 ### Manage the sessions of other people
 
-On a shared machine, open its details, tap **Verwalten** (Manage) and then **Andere Sitzungen** (Other sessions). With firmware 2.24.0 or newer, this page replaces the list **Andere Sitzung beenden:** that was on the details before.
+On a shared machine, open its details, tap the gear and then **Andere Sitzungen** (Other sessions). With firmware 2.24.0 or newer, this page replaces the list **Andere Sitzung beenden:** that was on the details before.
 
 ![Page with the other people's sessions of a shared machine, when each one stops, and the buttons Verlängern and Beenden](../../_media/attractap/other-sessions.png)
 
@@ -415,7 +429,7 @@ The page lists each session you may manage, the one that stops next first. Your 
 
 Resource managers, introducers and maintainers see every other session. If you supervise a session, you see the sessions you supervise. Nobody else has this entry. The reader lists at most 16 sessions; manage further sessions on the [detail page](resources/resource-details.md) in the web interface.
 
-On a machine for one person at a time, the buttons **Verlängern** and **Fremde Sitzung beenden** (End another person's session) stay on the details. Ending also asks for confirmation there.
+On a machine for one person at a time, you manage the session right in the details: **Sitzung von … beenden** (End the session of …) with the name of the person is at the bottom, next to **Übernehmen** (Take over) if taking over is allowed. The tile **Verlängern** (Extend) is for that session. Ending also asks for confirmation there.
 
 ### Attractap Lite readers
 
@@ -425,7 +439,7 @@ On Attractap Lite readers (without a display), a short tap of your card starts y
 
 With the [Reservations](plugins/reservations/overview.md) plugin, a Touch reader with firmware 2.23.0 or newer lets you book a resource, change your booking and cancel it. Reservations must be switched on for the resource.
 
-1. Sign in with your card and tap the resource's name to open its details. Tap **Reservieren** (Reserve) below Start.
+1. Sign in with your card and tap the resource's name to open its details. Tap the tile **Reservieren** (Reserve). If you already have bookings there, they come first; then tap **Neu reservieren** (New booking).
 2. Choose how long you need it and one of the suggested times. The button at the bottom names the time it books, for example **18:00 reservieren** (Reserve 18:00).
 3. For any other time, tap **Andere Zeit** (Other time). Change the start and the duration with **-** and **+**, tap the bar to jump to a time of the day, or tap the date to pick a day in the calendar. Only free times can be chosen.
 4. The reader confirms the booking and says by when you have to start the machine. If the resource needs approval, it says that a manager decides first.
@@ -434,11 +448,15 @@ With the [Reservations](plugins/reservations/overview.md) plugin, a Touch reader
 
 ![The day as a bar of free and reserved times, with start and duration below](../../_media/attractap/reserve-time-en.png)
 
-**Your bookings** for this resource are listed below the button. Tap one to see it, then tap **Zeit ändern** (Change time) or **Buchung stornieren** (Cancel booking). While a booking is running, you can change its end or end it and free the rest. Cancelling and ending always ask first.
+If you have bookings for this resource, the tile **Reservieren** says how many, for example **2 eigene Buchungen** (2 bookings of yours). Tap it to see them. Tap a booking and then **Zeit ändern** (Change time) or **Buchung stornieren** (Cancel booking). While a booking is running, you can change its end or end it and free the rest. Cancelling and ending always ask first. If you may not book anything new here, the tile is called **Deine Buchungen** (Your bookings).
+
+![The list of your own bookings with the New booking button](../../_media/attractap/reserve-own-bookings-en.png)
 
 ![A booking with its time, check-in note and the buttons to change or cancel it](../../_media/attractap/reserve-booking-en.png)
 
 If somebody else takes the time while you choose, nothing is booked: the reader says so and moves to the nearest free time. You receive a notification when you change, cancel or end a booking. If you did not do that yourself, somebody may be using your card; tell the people who run your workshop.
+
+The details also say when the next reservation starts, without tapping: in the status line (**frei bis 14:00**, free until 14:00) and on the card. The list of your bookings and these texts need firmware 2.28.0 and the matching version of the server and the plugin; otherwise the bookings are listed one by one below **Reservieren**.
 
 The reader uses your language. For the rules, approval and check-in, see [Using Reservations](plugins/reservations/using-reservations.md). Attractap Lite and Touch readers with older firmware do not offer this; book in the web app.
 

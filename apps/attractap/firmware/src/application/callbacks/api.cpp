@@ -353,10 +353,6 @@ void Application::setupDisplayCallbacks()
 
   ManagePage::setLogoutCallback([this] { this->logoutReader(); });
 
-  Display::resourceDetailsScreen.setProjectSelectionCallback(
-      [this](uint32_t projectId, const std::string &projectName) {
-        this->handleProjectSelection(projectId, projectName);
-      });
   Display::resourceDetailsScreen.setOpenProjectsCallback([this]() { this->openProjects(); });
   Display::resourceDetailsScreen.setOpenExtendCallback([this](uint32_t usageId) { this->openExtendScreen(usageId); });
   Display::projectSelectScreen.setProjectsPageRequestCallback(

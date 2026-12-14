@@ -25,7 +25,6 @@ inline constexpr Entry sessionDurationCatalog[] = {
     {Message::ExtendingSession, "Sitzung wird verlängert", "Extending session"},
     // {0}: the time left; {1}: the local clock time (absent while the reader has no clock).
     {Message::AutoEndLine, "Stoppt automatisch in {0}", "Stops automatically in {0}"},
-    {Message::AutoEndLineAt, "Stoppt automatisch in {0} (um {1})", "Stops automatically in {0} (at {1})"},
     {Message::ErrorExtensionExceedsMaximum, "Das überschreitet die maximale Sitzungsdauer", "That exceeds the maximum session time"},
     {Message::ErrorExtensionNotPossible, "Verlängern ist nicht möglich", "Extending is not possible"},
     {Message::ErrorEstimateExceedsMaximum, "Die Zeit überschreitet die maximale Sitzungsdauer", "The time exceeds the maximum session time"},

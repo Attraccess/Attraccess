@@ -114,6 +114,8 @@ void ProjectSelectScreen::onProjectListItemClick(lv_event_t *e)
    }
 
    const API::Project &project = self->projectsCache.items[evt->index];
+   // The chosen project is tapped a second time: none is chosen any more.
+   if (!self->switching && project.id == self->selectedProjectId) return self->chooseNoProject();
    self->selectedProjectId = project.id;
    if (self->selectionCallback)
    {
@@ -342,6 +344,7 @@ void ProjectSelectScreen::showLoadError()
 void ProjectSelectScreen::setSelectedProject(uint32_t projectId)
 {
    this->selectedProjectId = projectId;
+   this->updateSwitchChrome();
    if (this->screen && !this->projectsRequestPending)
    {
       this->rebuildProjectsList();

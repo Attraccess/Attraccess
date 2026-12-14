@@ -14,7 +14,10 @@ import type { ReaderUiButtonNode, ReaderUiCapabilities, ReaderUiNode, ReaderUiTo
 export const READER_UI_SCREEN_VERSION = 1;
 
 export type ReaderUiButtonVariant = 'primary' | 'secondary' | 'danger' | 'auto';
-/** `auto`: primary while the page offers no start or stop button of its own, otherwise secondary. */
+/**
+ * `auto`: on the resource page of readers with firmware before 2.28.0 primary while the page offers no start or stop
+ * button of its own, otherwise secondary. Newer readers show every button there as a tile, none as loud as the main action.
+ */
 export const READER_UI_BUTTON_VARIANTS: readonly ReaderUiButtonVariant[] = ['primary', 'secondary', 'danger', 'auto'];
 export type ReaderUiButtonIcon = 'previous' | 'next' | 'calendar';
 export const READER_UI_BUTTON_ICONS: readonly ReaderUiButtonIcon[] = ['previous', 'next', 'calendar'];

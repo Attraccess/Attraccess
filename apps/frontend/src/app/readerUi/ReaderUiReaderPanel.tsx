@@ -1,3 +1,4 @@
+import { Alert, AlertContent, AlertDescription, AlertTitle, Button, Spinner } from '@heroui/react';
 import { LabeledSwitch, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { useToastMessage } from '../../components/toastProvider';
 import { ReaderUiAlerts } from './ReaderUiAlerts';
@@ -47,10 +48,20 @@ export function ReaderUiReaderPanel({
 }: Readonly<{ readerId: number; resources?: ReadonlyArray<{ id: number; name: string }> }>) {
   const { t } = useTranslations({ en, de });
   const toast = useToastMessage();
-  const { data: settings } = useReaderReaderUiSettings(readerId);
-  const { data: contributions } = useReaderUiContributions(readerId);
+  const { data: settings, isError: settingsFailed, refetch: refetchSettings } = useReaderReaderUiSettings(readerId);
+  const {
+    data: contributions,
+    isError: contributionsFailed,
+    refetch: refetchContributions,
+  } = useReaderUiContributions(readerId);
   const save = useSaveReaderReaderUiSettings(readerId);
   const resourceName = (id: number) => resources.find((r) => r.id === id)?.name ?? t('reader.resourceFallback', { id });
+
+  const loadFailed = (settingsFailed && !settings) || (contributionsFailed && !contributions);
+  const retry = () => {
+    void refetchSettings();
+    void refetchContributions();
+  };
 
   // This tab saves on change (like pairing), not with the editor's Save button.
   const onWidgetsChange = (widgetsEnabled: boolean) =>
@@ -65,6 +76,19 @@ export function ReaderUiReaderPanel({
   return (
     <div className="flex flex-col gap-4" data-cy="reader-ui-reader-panel">
       <p className="text-sm text-muted">{t('reader.savedImmediately')}</p>
+      {loadFailed && (
+        <Alert status="danger" data-cy="reader-ui-load-error">
+          <Alert.Indicator />
+          <AlertContent>
+            <AlertTitle>{t('reader.loadError')}</AlertTitle>
+            <AlertDescription>
+              <Button size="sm" variant="secondary" onPress={retry} className="mt-2">
+                {t('reader.retry')}
+              </Button>
+            </AlertDescription>
+          </AlertContent>
+        </Alert>
+      )}
       <LabeledSwitch
         isSelected={settings?.widgetsEnabled ?? true}
         isDisabled={!settings || save.isPending}
@@ -79,7 +103,8 @@ export function ReaderUiReaderPanel({
 
       <div className="flex flex-col gap-2">
         <h3 className="font-semibold">{t('reader.contributions')}</h3>
-        {(contributions ?? []).length === 0 && <p className="text-muted">{t('reader.noContributions')}</p>}
+        {!contributions && !contributionsFailed && <Spinner />}
+        {contributions?.length === 0 && <p className="text-muted">{t('reader.noContributions')}</p>}
         {(contributions ?? []).map((c) => (
           <ContributionRow
             key={`${c.plugin}-${c.resourceId}-${c.slot}-${c.key}`}

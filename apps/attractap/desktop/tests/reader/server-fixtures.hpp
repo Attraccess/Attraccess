@@ -117,6 +117,27 @@ inline bool sameArea(const lv_area_t &a, const lv_area_t &b) {
     return a.x1 == b.x1 && a.y1 == b.y1 && a.x2 == b.x2 && a.y2 == b.y2;
 }
 
+// Every text the reader can see in `root`, for the message of a failed expectation.
+inline std::string visibleTexts(lv_obj_t *root) {
+    if (!root || lv_obj_has_flag(root, LV_OBJ_FLAG_HIDDEN)) return "";
+    if (lv_obj_check_type(root, &lv_label_class)) return *lv_label_get_text(root) ? std::string(" [") + lv_label_get_text(root) + "]" : "";
+    std::string all;
+    for (uint32_t i = 0; i < lv_obj_get_child_count(root); ++i) all += visibleTexts(lv_obj_get_child(root, i));
+    return all;
+}
+
+// Whether the screen shows `text` now.
+inline bool showsText(const char *text) {
+    auto *found = label(lv_screen_active(), text);
+    return found && lv_obj_is_visible(found);
+}
+
+// Throws with what the screen shows instead when one of `texts` is missing.
+inline void expectTexts(std::initializer_list<const char *> texts) {
+    for (const char *text : texts)
+        if (!showsText(text)) throw std::runtime_error(std::string("Not shown: ") + text + "; on screen:" + visibleTexts(lv_screen_active()));
+}
+
 // The button that carries `text`: its own caption, or the error skin lying over it.
 inline lv_obj_t *buttonOf(lv_obj_t *root, const char *text) {
     lv_obj_t *found = label(root, text);

@@ -99,14 +99,7 @@ namespace MaintenanceCard
         return label;
     }
 
-    bool isCut(const std::string &text, int32_t maxLines)
-    {
-        lv_point_t size;
-        lv_text_get_size(&size, text.c_str(), BodyFont, 0, 0, TextWidth, LV_TEXT_FLAG_NONE);
-        return size.y > maxLines * lv_font_get_line_height(BodyFont);
-    }
-
-    lv_obj_t *create(lv_obj_t *parent, const ApiMaintenance::ListedMaintenance &maintenance, int32_t reasonLines, bool offerMore)
+    lv_obj_t *create(lv_obj_t *parent, const ApiMaintenance::ListedMaintenance &maintenance, int32_t reasonLines)
     {
         lv_obj_t *card = createFrame(parent, DisplayTheme::warningSoft(), DisplayTheme::warning());
         lv_obj_t *titleRow = createTitle(card, Message::UnderMaintenance, DisplayTheme::warning());
@@ -117,11 +110,6 @@ namespace MaintenanceCard
                                                       : FirmwareI18n::Text(Message::MaintenanceNoReason),
                                       hasReason ? DisplayTheme::text() : DisplayTheme::muted(), reasonLines);
         lv_obj_set_style_margin_top(reason, 5, LV_PART_MAIN);
-        if (offerMore && (maintenance.reasonShortened || isCut(maintenance.reason, reasonLines)))
-        {
-            lv_obj_t *more = createLabel(card, Message::ShowMore, &attractap_font_montserrat_latin1_16, DisplayTheme::primary());
-            lv_obj_set_style_margin_top(more, 3, LV_PART_MAIN);
-        }
 
         lv_obj_t *times = createBox(card, LV_FLEX_FLOW_ROW);
         lv_obj_set_style_margin_top(times, 8, LV_PART_MAIN);

@@ -24,14 +24,23 @@ enum button_click_type_t
         BUTTON_CLICK_TYPE_REPORT_PROBLEM,
         // "Change project" of the card holder's own running session (ATT-1421).
         BUTTON_CLICK_TYPE_SWITCH_PROJECT,
-        // "Manage" beside the resource name (ATT-1567).
+        // The gear beside the resource name: "Manage" (ATT-1567).
         BUTTON_CLICK_TYPE_MANAGE,
         // Introductions and documentation (ATT-1568).
         BUTTON_CLICK_TYPE_REQUEST_INTRODUCTION,
         BUTTON_CLICK_TYPE_DOCUMENTATION,
-        // The maintenance card, and "Mark as healthy" in the card of a fault (ATT-1567).
+        // The card of a maintenance or a fault: the page with all of it (ATT-1567).
         BUTTON_CLICK_TYPE_SHOW_REASON,
-        BUTTON_CLICK_TYPE_CLEAR_FAULT,
+        // The resource name: its description (ATT-1581).
+        BUTTON_CLICK_TYPE_DESCRIPTION,
+        // Every meter and the operating time of the own session (ATT-1581).
+        BUTTON_CLICK_TYPE_CONSUMPTION,
+        // These have callbacks of their own and never reach the button callback.
+        BUTTON_CLICK_TYPE_EXTEND,
+        BUTTON_CLICK_TYPE_CHOOSE_PROJECT,
+        BUTTON_CLICK_TYPE_PRICE,
+        BUTTON_CLICK_TYPE_COST,
+        BUTTON_CLICK_TYPE_PLUGIN,
     };
 
 struct UserDetails
@@ -56,7 +65,6 @@ struct ButtonClickEventData
         button_click_type_t buttonClickType;
         char flowButtonId[API::MAX_FLOW_BUTTON_ID_LEN]; // valid when buttonClickType == BUTTON_CLICK_TYPE_FLOW_BUTTON
         // BUTTON_CLICK_TYPE_STOP_SESSION: 0 ends the card holder's own session, else force-stops this one.
-        // BUTTON_CLICK_TYPE_CLEAR_FAULT: the fault.
         uint32_t usageId = 0;
     };
 };

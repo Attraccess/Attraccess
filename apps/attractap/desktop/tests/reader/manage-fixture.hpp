@@ -141,6 +141,13 @@ struct ManageFixture
         reader.pump();
     }
 
+    // The amber or red card opens the page with the whole maintenance and every fault.
+    void openReason() const
+    {
+        reader.openCard();
+        assert(Display::isActive(&Display::factsScreen));
+    }
+
     // Signs the card in and opens the machine.
     void openMachine()
     {
