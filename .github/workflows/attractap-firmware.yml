@@ -30,6 +30,8 @@ jobs:
   build:
     if: inputs.build
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -50,6 +52,8 @@ jobs:
   test:
     if: inputs.test
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
