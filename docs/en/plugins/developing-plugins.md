@@ -1161,6 +1161,10 @@ name and status, the card, the tiles, and one main action that stays at the bott
   plugin that also runs on older servers checks `(ctx.capabilities?.details?.version ?? 0) >= 1` itself.
 - A `badge` with the tone `warning` or `danger` in `resource.details.status` takes the place of "Available" and is
   written in its colour. Use it when the resource is not in use but not free either, for example "reserved until 16:00".
+  A door shows it after "Door".
+- When the status line has to say something else, for example "Introduction needed", the first tile of your plugin
+  without a `caption` shows the text of `resource.details.status` as its second line.
+- The tiles of the Reservations plugin come first, then those of the other plugins by plugin name.
 
 ```ts
 const tree = (text: string) => ({ t: 'text' as const, text });

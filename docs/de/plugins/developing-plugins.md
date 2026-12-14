@@ -864,7 +864,10 @@ Name und Status, die Karte, die Kacheln und eine Hauptaktion, die immer unten bl
   `(ctx.capabilities?.details?.version ?? 0) >= 1`.
 - Ein `badge` mit dem Ton `warning` oder `danger` in `resource.details.status` ersetzt „Verfügbar“ und steht in seiner
   Farbe. Nutzen Sie ihn, wenn die Ressource nicht in Benutzung, aber auch nicht frei ist, zum Beispiel „reserviert bis
-  16:00“.
+  16:00“. Bei einer Tür steht er hinter „Tür“.
+- Muss die Statuszeile etwas anderes sagen, zum Beispiel „Einweisung nötig“, zeigt die erste Kachel Ihres Plugins ohne
+  `caption` den Text von `resource.details.status` als zweite Zeile.
+- Die Kacheln des Plugins Reservierungen stehen zuerst, danach die der anderen Plugins nach Plugin-Name.
 
 ```ts
 const tree = (text: string) => ({ t: 'text' as const, text });
