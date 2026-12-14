@@ -74,10 +74,12 @@ runs:
         if os.environ["VARIANT"] == first:
             sys.exit(0)
         build_dir = os.path.join("build", "deps-" + first)
-        sys.exit(b.run_idf(["-B", build_dir, "-DSDKCONFIG=" + os.path.abspath(os.path.join(build_dir, "sdkconfig")),
-                            "-DATTRACTAP_VARIANT=" + first, "reconfigure"]))
+        rc = b.run_idf(["-B", build_dir, "-DSDKCONFIG=" + os.path.abspath(os.path.join(build_dir, "sdkconfig")),
+                        "-DATTRACTAP_VARIANT=" + first, "reconfigure"])
+        if rc == 0 and not os.path.exists("dependencies.lock"):
+            sys.exit("reconfigure wrote no dependencies.lock")
+        sys.exit(rc)
         EOF
-        test -f dependencies.lock
     - name: Build firmware variant ${{ inputs.variant }}
       if: inputs.build == 'true' && inputs.variant != ''
       working-directory: apps/attractap/firmware
