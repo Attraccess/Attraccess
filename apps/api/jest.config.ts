@@ -2,6 +2,8 @@ module.exports = {
   displayName: 'api',
   preset: '../../jest.preset.js',
   testEnvironment: 'node',
+  // CI shards (jest --shard) split the suites by recorded duration, not by path hash.
+  testSequencer: '<rootDir>/../../tools/jest/duration-sequencer.cjs',
   // Direct Jest callers (including CRAP coverage) must keep native workflows opt-in too.
   testMatch: ['**/*.spec.ts', '!**/*.real-api.spec.ts', '!**/*.alerting.spec.ts', '!**/*.browser.spec.ts'],
   setupFiles: ['<rootDir>/src/test/jest.setup.ts'],

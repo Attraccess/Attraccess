@@ -79,6 +79,7 @@ jobs:
           - { group: plugins, shard: plugin-wago-test-1 }
           - { group: plugins, shard: plugin-wago-test-2 }
           - { group: plugins, shard: plugin-wago-test-3 }
+          - { group: plugins, shard: plugin-wago-test-4 }
           - { group: plugins, shard: plugins-rest }
     env:
       DATABASE_TYPE: postgres

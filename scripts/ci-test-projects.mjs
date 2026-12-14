@@ -11,7 +11,7 @@ const GROUPS = ['core', 'plugins', 'software'];
  */
 export const SHARDS = {
   core: { split: { 'api:test': 5, 'frontend:test': 3 }, isolated: ['api:test-alerting'] },
-  plugins: { split: { 'plugin-wago:test': 3 }, isolated: [] },
+  plugins: { split: { 'plugin-wago:test': 4 }, isolated: [] },
   software: { split: {}, isolated: [] },
 };
 

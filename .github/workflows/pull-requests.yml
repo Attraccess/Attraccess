@@ -304,13 +304,13 @@ jobs:
   plugins:
     # Plugin lint runs in `lint-and-typecheck`; test and pack every plugin on every CI run. RabbitMQ plugin E2E tests use
     # Testcontainers and require Docker, which is available on the stable Ubuntu runner image. plugin-wago's backend
-    # suite is split over three runners; plugins-rest runs every other plugin test task and the checks below.
+    # suite is split over four runners; plugins-rest runs every other plugin test task and the checks below.
     name: plugins (${{ matrix.shard }})
     runs-on: ubuntu-26.04
     strategy:
       fail-fast: false
       matrix:
-        shard: [plugin-wago-test-1, plugin-wago-test-2, plugin-wago-test-3, plugins-rest]
+        shard: [plugin-wago-test-1, plugin-wago-test-2, plugin-wago-test-3, plugin-wago-test-4, plugins-rest]
     env:
       DATABASE_TYPE: postgres
       DATABASE_URL: postgres://attraccess:attraccess@127.0.0.1:5432/attraccess

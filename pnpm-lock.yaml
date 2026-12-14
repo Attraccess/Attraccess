@@ -680,6 +680,9 @@ importers:
       '@eslint/compat':
         specifier: ^2.1.1
         version: 2.1.1(eslint@10.15.0(jiti@2.7.0)(supports-color@8.1.1))
+      '@jest/test-sequencer':
+        specifier: 30.5.2
+        version: 30.5.2
       '@nestjs/schematics':
         specifier: 12.0.13
         version: 12.0.13(prettier@3.10.1)(typescript@7.0.2(patch_hash=fce7f0c87c92a81d33e044239497e3c1c78d2bf2400d5511ab8711f7f94cc084))
