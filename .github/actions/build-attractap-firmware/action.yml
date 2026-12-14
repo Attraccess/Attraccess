@@ -15,6 +15,10 @@ inputs:
     description: 'Run the firmware and NFC card emulator host tests'
     required: false
     default: 'true'
+  variant:
+    description: 'Build only this release variant (one runner per variant); empty builds all of them through Nx'
+    required: false
+    default: ''
 
 runs:
   using: 'composite'
@@ -30,6 +34,8 @@ runs:
       id: ccache
       if: inputs.build == 'true' && github.event_name != 'release' && github.event_name != 'workflow_dispatch'
       shell: bash
+      env:
+        VARIANT: ${{ inputs.variant }}
       run: |
         sudo apt-get install -y --no-install-recommends ccache > /dev/null
         {
@@ -38,7 +44,7 @@ runs:
           echo "CCACHE_BASEDIR=$GITHUB_WORKSPACE"
           echo "CCACHE_MAXSIZE=2G"
         } >> "$GITHUB_ENV"
-        echo "key=attractap-ccache-$(cat apps/attractap/firmware/esp-idf-version.txt)-${{ runner.os }}" >> "$GITHUB_OUTPUT"
+        echo "key=attractap-ccache-$(cat apps/attractap/firmware/esp-idf-version.txt)-${{ runner.os }}-${VARIANT:-all}" >> "$GITHUB_OUTPUT"
     - name: Restore ccache
       if: steps.ccache.outcome == 'success'
       uses: actions/cache/restore@v6
@@ -48,8 +54,15 @@ runs:
         restore-keys: ${{ steps.ccache.outputs.key }}-
 
     - name: Build all firmware variants
-      if: inputs.build == 'true'
+      if: inputs.build == 'true' && inputs.variant == ''
       run: pnpm nx run attractap-firmware:build
+      shell: bash
+    - name: Build firmware variant ${{ inputs.variant }}
+      if: inputs.build == 'true' && inputs.variant != ''
+      working-directory: apps/attractap/firmware
+      env:
+        VARIANT: ${{ inputs.variant }}
+      run: python3 build_firmwares.py --variant "$VARIANT"
       shell: bash
 
     - name: Show ccache statistics

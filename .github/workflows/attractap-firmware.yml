@@ -27,11 +27,43 @@ env:
   NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ (((github.event_name == 'push' || github.event_name == 'schedule') && github.ref == 'refs/heads/main') || github.event_name == 'release') && secrets.NX_CACHE_TOKEN_RW || secrets.NX_CACHE_TOKEN_RO }}
 
 jobs:
-  build:
+  # The release variants, read from build_firmwares.py, so the matrix cannot drift from the script.
+  variants:
     if: inputs.build
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    outputs:
+      list: ${{ steps.list.outputs.list }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: apps/attractap/firmware/build_firmwares.py
+          sparse-checkout-cone-mode: false
+      - name: List release variants
+        id: list
+        run: |
+          python3 - >> "$GITHUB_OUTPUT" <<'EOF'
+          import ast, json
+          tree = ast.parse(open("apps/attractap/firmware/build_firmwares.py").read())
+          names = [n for n in tree.body if isinstance(n, ast.Assign) and any(getattr(t, "id", "") == "RELEASE_VARIANTS" for t in n.targets)]
+          variants = ast.literal_eval(names[0].value)
+          assert variants, "RELEASE_VARIANTS is empty"
+          print("list=" + json.dumps(variants))
+          EOF
+
+  # One runner per variant: each variant is a full ESP-IDF build of its own (different sdkconfig), so they share no
+  # objects and building them one after another only adds up their times.
+  build-variant:
+    needs: variants
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: true
+      matrix:
+        variant: ${{ fromJSON(needs.variants.outputs.list) }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -40,12 +72,57 @@ jobs:
       - uses: ./.github/actions/build-attractap-firmware
         with:
           test: 'false'
+          variant: ${{ matrix.variant }}
 
+      - name: Upload variant output
+        uses: actions/upload-artifact@v7
+        with:
+          name: attractap-firmware-part-${{ matrix.variant }}-${{ github.run_id }}
+          path: apps/attractap/firmware/firmware_output/
+          if-no-files-found: error
+          retention-days: 1
+
+  # Joins the per-variant outputs into the single firmware_output/ (and firmwares.json, in RELEASE_VARIANTS order)
+  # that the image and release jobs download.
+  build:
+    needs: [variants, build-variant]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Download variant outputs
+        uses: actions/download-artifact@v8
+        with:
+          pattern: attractap-firmware-part-*-${{ github.run_id }}
+          path: parts
+      - name: Merge variant outputs
+        env:
+          VARIANTS: ${{ needs.variants.outputs.list }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          mkdir firmware_output
+          manifests=()
+          for variant in $(jq -r '.[]' <<<"$VARIANTS"); do
+            dir="parts/attractap-firmware-part-$variant-$RUN_ID"
+            [ -f "$dir/firmwares.json" ] || { echo "::error::No firmwares.json for $variant"; exit 1; }
+            [ "$(jq '.firmwares | length' "$dir/firmwares.json")" -ge 1 ] || { echo "::error::$variant built no firmware"; exit 1; }
+            manifests+=("$dir/firmwares.json")
+            for f in "$dir"/*; do
+              name=$(basename "$f")
+              [ "$name" = firmwares.json ] && continue
+              [ -e "firmware_output/$name" ] && { echo "::error::$name is produced by more than one variant"; exit 1; }
+              cp -r "$f" firmware_output/
+            done
+          done
+          jq -s '{firmwares: map(.firmwares[])}' "${manifests[@]}" > firmware_output/firmwares.json
+          echo "Merged $(jq '.firmwares | length' firmware_output/firmwares.json) firmwares:"
+          ls -la firmware_output
       - name: Upload firmware artifacts
         uses: actions/upload-artifact@v7
         with:
           name: attractap-firmware-${{ github.run_id }}
-          path: apps/attractap/firmware/firmware_output/
+          path: firmware_output/
           if-no-files-found: error
           retention-days: 14
 
