@@ -22,11 +22,13 @@ DEVICE = "nous_a1";
 CABLE = "straight_schuko";
 // Extra diametral clearance on top of the 0.5 mm nominal fit, 0-4 mm.
 DEVICE_EXTRA_D = 0;
-// Straight cables only: central cord opening and cover slot, 5-16 mm (Schuko) or 5-12 mm (Euro).
-CORD_OPEN_D = 12;
+// Straight cables only: the cover's central opening and slot, 5-26 mm (Schuko) or 5-20 mm (Euro).
+// The plug's strain relief passes through it and the top ring rests on the back of the plug body,
+// so only the body, not the strain relief, has to fit under the cover.
+CORD_OPEN_D = 20;
 // Cover height above the plug face: 14-40 mm for angled cables, 17.8-80 mm for straight ones,
-// whose plug sits inside the cover. Angled cables only: height of the body's cable cutout.
-HEIGHT_ABOVE_PLUG = 50;
+// whose plug body sits inside the cover. Angled cables only: height of the body's cable cutout.
+HEIGHT_ABOVE_PLUG = 32;
 CABLE_CUT_H = 24.2;
 FONT = "Sansation";
 BRAND = "Attraccess";
@@ -49,8 +51,8 @@ MIN_HEIGHT_ABOVE_PLUG = COVER_SKIRT_H + MIN_RETAINING_RING_H;
 assert(DEVICE == "nous_a1" || DEVICE == "shelly_plus_gen3" || DEVICE == "shelly_legacy", str("Unknown DEVICE ", DEVICE));
 assert(ANGLED || CABLE == "straight_schuko" || CABLE == "straight_euro", str("Unknown CABLE ", CABLE));
 assert(DEVICE_EXTRA_D >= 0 && DEVICE_EXTRA_D <= 4, "Extra device clearance must be 0-4 mm.");
-assert(ANGLED || (CORD_OPEN_D >= 5 && CORD_OPEN_D <= (EURO ? 12 : 16)),
-  str("Cable opening must be 5-", EURO ? 12 : 16, " mm."));
+assert(ANGLED || (CORD_OPEN_D >= 5 && CORD_OPEN_D <= (EURO ? 20 : 26)),
+  str("Cable opening must be 5-", EURO ? 20 : 26, " mm."));
 assert(!ANGLED || (HEIGHT_ABOVE_PLUG >= MIN_HEIGHT_ABOVE_PLUG && HEIGHT_ABOVE_PLUG <= 40),
   str("Height above plug must be ", MIN_HEIGHT_ABOVE_PLUG, "-40 mm."));
 assert(ANGLED || (HEIGHT_ABOVE_PLUG >= STEP_HEIGHT_ABOVE_PLUG && HEIGHT_ABOVE_PLUG <= 80),
@@ -76,8 +78,10 @@ COVER_H = BODY_H - COVER_START_Z;
 COVER_INSERT_D = BODY_INSERT_D - 0.6;
 COVER_SKIRT_INNER_D = BODY_INSERT_D - 6;
 // A straight plug sticks out of the smart plug, so its cover is a hollow cap: the STEP's 5.8 mm
-// top ring over a cavity the whole plug fits in. Pulled out of the socket, the plug stays
-// trapped under the ring, because only the cable fits through the opening.
+// top ring over a cavity the plug body fits in. Pulled out of the socket, the plug stays
+// trapped under the ring: its strain relief and cable fit through the opening, its body does not.
+// Schuko plug bodies are 36.5-39 mm across and reach 37-40 mm from the plug face (Kopp drawings),
+// so about 20-23 mm above a 17.5 mm deep socket recess.
 STRAIGHT_TOP_RING_H = STEP_HEIGHT_ABOVE_PLUG - COVER_SKIRT_H;
 COVER_SKIRT_END_Z = COVER_START_Z + (ANGLED ? COVER_SKIRT_H : HEIGHT - STRAIGHT_TOP_RING_H);
 BODY_CABLE_OPEN_W = COVER_CABLE_OPEN_W + ANGLED_BODY_MOUTH_EXTRA;

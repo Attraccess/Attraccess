@@ -62,8 +62,8 @@ async function chooseCable(name: string) {
 it('renders the defaults and shows the opening and height fields for a straight cable', () => {
   render(<Cover />);
   expect(state.render).toHaveBeenLastCalledWith(DEFAULT_PLUG_CONFIG);
-  expect(screen.getByRole('textbox', { name: 'cordOpeningDiameter' })).toHaveValue('12 mm');
-  expect(screen.getByRole('textbox', { name: 'heightAbovePlug' })).toHaveValue('50.0 mm');
+  expect(screen.getByRole('textbox', { name: 'cordOpeningDiameter' })).toHaveValue('20 mm');
+  expect(screen.getByRole('textbox', { name: 'heightAbovePlug' })).toHaveValue('32.0 mm');
   expect(screen.queryByRole('textbox', { name: 'cableCutoutHeight' })).toBeNull();
   expect(screen.getByRole('button', { name: 'download' })).toBeDisabled();
 });
@@ -83,12 +83,12 @@ it('swaps the opening for the cutout on an angled cable and resets the heights o
   expect(state.render).toHaveBeenLastCalledWith(
     expect.objectContaining({
       cable: 'straight_euro',
-      cordOpeningDiameter: 9,
-      heightAbovePlug: 50,
+      cordOpeningDiameter: 14,
+      heightAbovePlug: 32,
       cableCutoutHeight: 24.2,
     }),
   );
-  expect(screen.getByRole('textbox', { name: 'cordOpeningDiameter' })).toHaveValue('9 mm');
+  expect(screen.getByRole('textbox', { name: 'cordOpeningDiameter' })).toHaveValue('14 mm');
 });
 
 it.each([
@@ -113,13 +113,13 @@ it('describes the height for the selected cable kind', async () => {
   expect(screen.queryByText('heightAbovePlugStraightDescription')).toBeNull();
 });
 
-it('caps a straight Euro opening at 12 mm', async () => {
+it('caps a straight Euro opening at 20 mm', async () => {
   render(<Cover />);
   await chooseCable('cableStraightEuro');
   const opening = screen.getByRole('textbox', { name: 'cordOpeningDiameter' });
-  fireEvent.change(opening, { target: { value: '15' } });
+  fireEvent.change(opening, { target: { value: '22' } });
   fireEvent.blur(opening);
-  expect(state.render).toHaveBeenLastCalledWith(expect.objectContaining({ cordOpeningDiameter: 12 }));
+  expect(state.render).toHaveBeenLastCalledWith(expect.objectContaining({ cordOpeningDiameter: 20 }));
 });
 
 it('downloads the configured source before a mesh exists, and the mesh once ready', async () => {
@@ -128,8 +128,8 @@ it('downloads the configured source before a mesh exists, and the mesh once read
   fireEvent.click(await screen.findByRole('option', { name: 'formatScad' }));
   fireEvent.click(screen.getByRole('button', { name: 'download' }));
   expect(state.sourceDownload).toHaveBeenCalledWith(
-    expect.stringContaining('CORD_OPEN_D = 12;'),
-    'attraccess-smart-plug-cover-nous-a1-straight-schuko-clearance-0mm-opening-12mm-height-50mm-cutout-24.2mm.scad',
+    expect.stringContaining('CORD_OPEN_D = 20;'),
+    'attraccess-smart-plug-cover-nous-a1-straight-schuko-clearance-0mm-opening-20mm-height-32mm-cutout-24.2mm.scad',
   );
 
   state.status = 'ready';
@@ -144,7 +144,7 @@ it('downloads the configured source before a mesh exists, and the mesh once read
 
 it.each([
   [NO_OUTPUT_ERROR, 'plugErrorNoOutput'],
-  ['Cable opening must be 5-12 mm.', 'Cable opening must be 5-12 mm.'],
+  ['Cable opening must be 5-20 mm.', 'Cable opening must be 5-20 mm.'],
 ])('shows render failure %s in a danger alert', (error, shown) => {
   state.status = 'error';
   state.error = error;

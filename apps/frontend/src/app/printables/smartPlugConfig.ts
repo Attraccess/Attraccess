@@ -29,11 +29,13 @@ export const PLUG_CABLES: readonly PlugCable[] = ['straight_schuko', 'straight_e
 export const DEFAULT_HEIGHT_ABOVE_PLUG = 17.8;
 export const DEFAULT_CABLE_CUTOUT_HEIGHT = 24.2;
 /**
- * A straight plug sticks out of the smart plug, so its cover is a hollow cap that holds the whole
- * plug under a ring the cable passes through. 50 mm fits a typical straight Schuko plug with its
- * strain relief (the 17.8 mm STEP height does not: a test print rode on the plug).
+ * A straight plug sticks out of the smart plug, so its cover is a hollow cap that holds the plug
+ * body under a ring its strain relief passes through. 32 mm leaves a 26.2 mm cavity under the
+ * 5.8 mm ring: Schuko plug bodies reach 20-23 mm above the smart plug (37-40 mm long, 17.5 mm of it
+ * in the socket recess), moulded cord plugs about 25 mm. The 17.8 mm STEP height is too low: a
+ * test print rode on the plug.
  */
-export const DEFAULT_STRAIGHT_HEIGHT_ABOVE_PLUG = 50;
+export const DEFAULT_STRAIGHT_HEIGHT_ABOVE_PLUG = 32;
 /** Fixed cover slot of the angled variants, from the STEP (the body's mouth is 34.17 mm). */
 export const ANGLED_COVER_SLOT = 30.9;
 
@@ -52,7 +54,7 @@ export const DEFAULT_PLUG_CONFIG: PlugConfig = {
   device: 'nous_a1',
   cable: 'straight_schuko',
   deviceExtraDiameter: 0,
-  cordOpeningDiameter: 12,
+  cordOpeningDiameter: 20,
   heightAbovePlug: DEFAULT_STRAIGHT_HEIGHT_ABOVE_PLUG,
   cableCutoutHeight: DEFAULT_CABLE_CUTOUT_HEIGHT,
 };
@@ -68,10 +70,15 @@ export function heightAbovePlugLimits(cable: PlugCable): { min: number; max: num
     : { ...STRAIGHT_HEIGHT_ABOVE_PLUG_LIMITS, default: DEFAULT_STRAIGHT_HEIGHT_ABOVE_PLUG };
 }
 
-/** Allowed straight-cable opening; the default is the middle of a typical cord's range. */
+/**
+ * Allowed straight-cable opening. The defaults let a typical strain relief through (up to 20 mm
+ * for Schuko, 14 mm for Euro), while the 36.5 mm Schuko body or the 35.3 mm wide Europlug body
+ * stays under the ring. The maximums keep at least 5 mm of ring around a Schuko body and clear
+ * of the seal passages.
+ */
 export function cordOpeningLimits(cable: PlugCable): { min: number; max: number; step: number; default: number } {
   const euro = cable === 'straight_euro' || cable === 'angled_euro';
-  return euro ? { min: 5, max: 12, step: 0.5, default: 9 } : { min: 5, max: 16, step: 0.5, default: 12 };
+  return euro ? { min: 5, max: 20, step: 0.5, default: 14 } : { min: 5, max: 26, step: 0.5, default: 20 };
 }
 
 /**

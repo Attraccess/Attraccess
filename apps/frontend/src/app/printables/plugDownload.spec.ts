@@ -59,7 +59,7 @@ describe('plugFileSlug', () => {
       'attraccess-smart-plug-cover-shelly-plus-gen3-angled-euro-clearance-1.5mm-opening-30.9mm-height-25mm-cutout-30mm',
     );
     expect(plugFileSlug(DEFAULT_PLUG_CONFIG)).toBe(
-      'attraccess-smart-plug-cover-nous-a1-straight-schuko-clearance-0mm-opening-12mm-height-50mm-cutout-24.2mm',
+      'attraccess-smart-plug-cover-nous-a1-straight-schuko-clearance-0mm-opening-20mm-height-32mm-cutout-24.2mm',
     );
   });
 });
