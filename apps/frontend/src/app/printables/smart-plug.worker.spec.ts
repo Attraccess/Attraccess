@@ -33,7 +33,7 @@ describe('createPlugMessageHandler', () => {
     await releaseNext();
     await releaseNext();
 
-    expect(started).toEqual(['"body":12', '"cover":12']);
+    expect(started).toEqual(['"body":20', '"cover":20']);
     expect(posted).toEqual([{ id: 1, ok: true, body: expect.any(ArrayBuffer), cover: expect.any(ArrayBuffer) }]);
   });
 
@@ -92,12 +92,12 @@ describe('createPlugMessageHandler', () => {
     const posted: PlugRenderResponse[] = [];
     const handle = createPlugMessageHandler(
       (response) => posted.push(response),
-      () => Promise.reject(new Error('Cable opening must be 5-12 mm.')),
+      () => Promise.reject(new Error('Cable opening must be 5-20 mm.')),
     );
 
     handle({ id: 1, config: DEFAULT_PLUG_CONFIG });
     await flush();
 
-    expect(posted).toEqual([{ id: 1, ok: false, error: 'Cable opening must be 5-12 mm.' }]);
+    expect(posted).toEqual([{ id: 1, ok: false, error: 'Cable opening must be 5-20 mm.' }]);
   });
 });

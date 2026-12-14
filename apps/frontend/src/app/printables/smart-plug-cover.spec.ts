@@ -176,7 +176,7 @@ describe('smart-plug-cover.scad', () => {
     60_000,
   );
 
-  it.each([17.8, 35, 50, 65, 80])(
+  it.each([17.8, 32, 50, 65, 80])(
     'keeps every wordmark clear of the seal passage exits at a %s mm straight height',
     async (heightAbovePlug) => {
       // Renders only where an engraved wordmark meets a passage; OpenSCAD writes nothing if empty.
@@ -271,10 +271,10 @@ describe('smart-plug-cover.scad', () => {
 
   it('sizes the straight cover opening from the cable opening diameter', async () => {
     const narrow = await render('cover', { cordOpeningDiameter: 5 });
-    const wide = await render('cover', { cordOpeningDiameter: 16 });
+    const wide = await render('cover', { cordOpeningDiameter: 26 });
     expect(volume(narrow)).toBeGreaterThan(volume(wide));
-    // The slot is as wide as the opening: its edges sit at x = ±8 mm for a 16 mm opening.
-    expect(vertices(wide, (x, y) => y < -15 && Math.abs(Math.abs(x) - 8) < 1e-3).length).toBeGreaterThan(0);
+    // The slot is as wide as the opening: its edges sit at x = ±13 mm for a 26 mm opening.
+    expect(vertices(wide, (x, y) => y < -15 && Math.abs(Math.abs(x) - 13) < 1e-3).length).toBeGreaterThan(0);
   }, 60_000);
 
   it('makes the angled heights configurable', async () => {
@@ -298,7 +298,7 @@ describe('smart-plug-cover.scad', () => {
   }, 60_000);
 
   it.each([17.8, 35, DEFAULT_STRAIGHT_HEIGHT_ABOVE_PLUG, 80])(
-    'makes the straight cover a hollow cap the whole plug fits under at %s mm',
+    'makes the straight cover a hollow cap the plug body fits under at %s mm',
     async (heightAbovePlug) => {
       // A test print at the STEP's 17.8 mm rode on a straight Schuko plug's strain relief.
       const body = await render('body', { heightAbovePlug });
@@ -313,12 +313,33 @@ describe('smart-plug-cover.scad', () => {
         (x, y, z) => Math.abs(z - (top - 5.8)) < 1e-3 && Math.abs(Math.hypot(x, y) - 40.5 / 2) < 0.05,
       );
       expect(cavityRoof.length).toBeGreaterThan(0);
-      // ...and the ring closes down to the 12 mm cable opening, so a pulled plug stays inside.
+      // ...and the ring closes down to the 20 mm strain-relief opening, so a pulled plug body
+      // stays inside.
       const ring = vertices(
         cover,
-        (x, y, z) => Math.abs(z - top) < 1e-3 && Math.abs(Math.hypot(x, y) - 6) < 0.05 && y > 0,
+        (x, y, z) => Math.abs(z - top) < 1e-3 && Math.abs(Math.hypot(x, y) - 10) < 0.05 && y > 0,
       );
       expect(ring.length).toBeGreaterThan(0);
+    },
+    60_000,
+  );
+
+  it.each(PLUG_DEVICES)(
+    'holds a Schuko plug body under the default %s cover and lets its strain relief through',
+    async (device) => {
+      // A 36.5 mm Schuko body reaching 26 mm above the smart plug face (Kopp plugs: 20-23 mm,
+      // moulded cords about 25 mm), with an 18 mm strain relief behind it. COVER_START_Z is the face.
+      const withPlug = (shape: string) =>
+        SCAD.replace(/^if \(PART == "cover"\) cover\(\);\nelse body\(\);$/m, `intersection() { cover(); ${shape} }`);
+      const plugBody = (lift: number) => `translate([0, 0, COVER_START_Z + ${lift}]) cylinder(d = 36.5, h = 26);`;
+      const strainRelief = 'translate([0, 0, COVER_START_Z + 26]) cylinder(d = 18, h = 60);';
+      const defines = toScadDefines({ ...DEFAULT_PLUG_CONFIG, device });
+      expect(withPlug(plugBody(0))).not.toBe(SCAD);
+      // Fitted, neither the body nor the strain relief touches the cover...
+      expect(await renderRaw('cover', defines, withPlug(plugBody(0)))).toBeNull();
+      expect(await renderRaw('cover', defines, withPlug(strainRelief))).toBeNull();
+      // ...and pulled 1 mm past the cavity's 0.2 mm play, the body runs into the top ring.
+      expect(await renderRaw('cover', defines, withPlug(plugBody(1.2)))).not.toBeNull();
     },
     60_000,
   );
@@ -343,6 +364,8 @@ describe('smart-plug-cover.scad', () => {
     ['the straight maximum height', { HEIGHT_ABOVE_PLUG: 80 }],
     ['the angled minimum height', { CABLE: '"angled_schuko"', HEIGHT_ABOVE_PLUG: MIN_HEIGHT_ABOVE_PLUG }],
     ['the angled maximum height', { CABLE: '"angled_schuko"', HEIGHT_ABOVE_PLUG: 40 }],
+    ['the widest Schuko opening', { CORD_OPEN_D: 26 }],
+    ['the widest Euro opening', { CABLE: '"straight_euro"', CORD_OPEN_D: 20 }],
   ])(
     'accepts %s',
     async (_, defines) => {
@@ -356,8 +379,8 @@ describe('smart-plug-cover.scad', () => {
     ['a height just below the minimum', { CABLE: '"angled_schuko"', HEIGHT_ABOVE_PLUG: MIN_HEIGHT_ABOVE_PLUG - 0.1 }],
     ['a straight height below the STEP height', { HEIGHT_ABOVE_PLUG: 17.7 }],
     ['a straight height above 80 mm', { HEIGHT_ABOVE_PLUG: 80.1 }],
-    ['a straight Euro opening above 12 mm', { CABLE: '"straight_euro"', CORD_OPEN_D: 13 }],
-    ['a straight Schuko opening above 16 mm', { CORD_OPEN_D: 17 }],
+    ['a straight Euro opening above 20 mm', { CABLE: '"straight_euro"', CORD_OPEN_D: 20.5 }],
+    ['a straight Schuko opening above 26 mm', { CORD_OPEN_D: 26.5 }],
     ['an unknown device', { DEVICE: '"other"' }],
   ])(
     'refuses %s',
