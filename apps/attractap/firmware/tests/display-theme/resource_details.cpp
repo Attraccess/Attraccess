@@ -33,30 +33,34 @@ void testUsageStatsExpiry(Renderer &renderer)
     stats.isOperating = 1;
     const auto receivedAt = Fixtures::nowMs;
     details.setUsageStats(stats);
-    Fixtures::nowMs = receivedAt + 24999;
+    Fixtures::nowMs = receivedAt + 24400;
     details.loop();
     // The card has the first meter; the page behind the tile has all of them.
     const auto first = [&](bool &fresh) { return details.sessionConsumption(fresh); };
     bool fresh = false;
     expect(first(fresh) && fresh && first(fresh)->meters.size() == 2, "The page behind the tile gets every meter");
-    requireObject(guard.root, &lv_label_class, "0.125 · läuft");
+    requireObject(guard.root, &lv_label_class, "0,125 kWh · läuft");
     requireObject(guard.root, &lv_label_class, "Verbrauch");
     renderer.capture("usage-stats-meters");
+    Fixtures::activeLanguage = "en";
     FirmwareI18n::refreshTree(guard.root, "en");
-    requireObject(guard.root, &lv_label_class, "0.125 · running");
+    Fixtures::nowMs = receivedAt + 24999; // the page redraws twice a second; the decimal separator follows then
+    details.loop();
+    requireObject(guard.root, &lv_label_class, "0.125 kWh · running");
     requireObject(guard.root, &lv_label_class, "Consumption");
     renderer.capture("usage-stats-meters-english");
+    Fixtures::activeLanguage = "de";
     FirmwareI18n::refreshTree(guard.root, "de");
-    Fixtures::nowMs = receivedAt + 25500; // the page redraws twice a second
+    Fixtures::nowMs = receivedAt + 25500;
     details.loop();
     expect(first(fresh) && !fresh, "The figures are known to be old");
-    expect(!findObject(guard.root, &lv_label_class, "0.125 · läuft"), "Expired consumption is unavailable, not the last value");
-    expect(!findObject(guard.root, &lv_label_class, "0 · läuft"), "... nor zero");
+    expect(!findObject(guard.root, &lv_label_class, "0,125 kWh · läuft"), "Expired consumption is unavailable, not the last value");
+    expect(!findObject(guard.root, &lv_label_class, "Heartbeats: 0 · läuft"), "... nor zero");
     renderer.capture("usage-stats-expired");
     stats.meters = {{"Heartbeats", "0", 0, "0,00 EUR"}};
     stats.isOperating = 0;
     details.setUsageStats(stats);
-    requireObject(guard.root, &lv_label_class, "0 · Leerlauf");
+    requireObject(guard.root, &lv_label_class, "Heartbeats: 0 · Leerlauf");
     renderer.capture("usage-stats-recovered");
 }
 
