@@ -24,7 +24,7 @@ runs:
         tags: ghcr.io/attraccess/wago-cc100-runtime:${{ steps.source.outputs.sha }}
         cache-from: type=gha,scope=cc100-runtime
         # Exported from main-branch builds only; see docker-build-push for why PR and merge-queue runs do not.
-        cache-to: ${{ (github.event_name == 'pull_request' || github.event_name == 'merge_group') && '' || 'type=gha,scope=cc100-runtime,mode=max,ignore-error=true' }}
+        cache-to: ${{ (github.event_name != 'pull_request' && github.event_name != 'merge_group') && 'type=gha,scope=cc100-runtime,mode=max,ignore-error=true' || '' }}
     - name: Package server assets
       shell: bash
       env:
