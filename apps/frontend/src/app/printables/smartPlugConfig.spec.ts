@@ -21,9 +21,9 @@ const angled: PlugConfig = {
 };
 
 describe('cordOpeningLimits', () => {
-  it('caps straight Schuko at 16 mm and straight Euro at 12 mm', () => {
-    expect(cordOpeningLimits('straight_schuko')).toMatchObject({ min: 5, max: 16, default: 12 });
-    expect(cordOpeningLimits('straight_euro')).toMatchObject({ min: 5, max: 12, default: 9 });
+  it('caps straight Schuko at 26 mm and straight Euro at 20 mm', () => {
+    expect(cordOpeningLimits('straight_schuko')).toMatchObject({ min: 5, max: 26, default: 20 });
+    expect(cordOpeningLimits('straight_euro')).toMatchObject({ min: 5, max: 20, default: 14 });
   });
 });
 
@@ -31,11 +31,11 @@ describe('withCable', () => {
   it('resets both heights to the straight defaults when switching from an angled cable', () => {
     expect(withCable(angled, 'straight_schuko')).toMatchObject({
       cable: 'straight_schuko',
-      cordOpeningDiameter: 12,
-      heightAbovePlug: 50,
+      cordOpeningDiameter: 20,
+      heightAbovePlug: 32,
       cableCutoutHeight: 24.2,
     });
-    expect(withCable(angled, 'straight_euro')).toMatchObject({ cordOpeningDiameter: 9, heightAbovePlug: 50 });
+    expect(withCable(angled, 'straight_euro')).toMatchObject({ cordOpeningDiameter: 14, heightAbovePlug: 32 });
   });
 
   it('resets the height to the angled default when switching from a straight cable', () => {
@@ -61,7 +61,9 @@ describe('withCable', () => {
   });
 
   it('does not carry a Schuko opening above the Euro cap over to a Euro cable', () => {
-    expect(withCable({ ...DEFAULT_PLUG_CONFIG, cordOpeningDiameter: 16 }, 'straight_euro').cordOpeningDiameter).toBe(9);
+    expect(withCable({ ...DEFAULT_PLUG_CONFIG, cordOpeningDiameter: 24 }, 'straight_euro').cordOpeningDiameter).toBe(
+      14,
+    );
   });
 });
 
@@ -95,8 +97,8 @@ describe('toScadDefines', () => {
 
 it('limits the height per cable kind, with the plug-sized default for straight cables', () => {
   expect(heightAbovePlugLimits('angled_euro')).toMatchObject({ min: 14, max: 40, default: 17.8 });
-  expect(heightAbovePlugLimits('straight_schuko')).toMatchObject({ min: 17.8, max: 80, default: 50 });
-  expect(DEFAULT_PLUG_CONFIG.heightAbovePlug).toBe(50);
+  expect(heightAbovePlugLimits('straight_schuko')).toMatchObject({ min: 17.8, max: 80, default: 32 });
+  expect(DEFAULT_PLUG_CONFIG.heightAbovePlug).toBe(32);
 });
 
 it('never allows an angled height that would cut away the cover retaining ring', () => {
