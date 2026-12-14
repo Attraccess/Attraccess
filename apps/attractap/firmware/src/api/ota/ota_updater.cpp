@@ -77,7 +77,14 @@ void OtaUpdater::begin(JsonObject firmwareMeta)
         this->abortFirmwareUpdate("NFC RF shutdown failed");
         return;
     }
-    esp_err_t err = esp_ota_begin(this->ota.updatePartition, OTA_SIZE_UNKNOWN, &this->ota.otaHandle);
+    // Erase only what the image needs. OTA_SIZE_UNKNOWN erases the whole 6.25 MB partition inside
+    // this call, which blocks the main task for about 10 s once the partition holds data from an
+    // earlier update (2 s on blank flash): that is the task watchdog's whole timeout, and the reader
+    // restarted mid-update, sometimes with the I2C bus held by a card reader or the IO expander.
+    // The log line names the duration so a growing image shows up before it trips the watchdog.
+    const uint32_t eraseStartedMs = millis();
+    esp_err_t err = esp_ota_begin(this->ota.updatePartition, this->ota.totalSize, &this->ota.otaHandle);
+    this->logger.infof("Prepared the update partition in %u ms", (unsigned)(millis() - eraseStartedMs));
     if (err != ESP_OK)
     {
         this->abortFirmwareUpdate((std::string("esp_ota_begin failed: ") + esp_err_to_name(err)).c_str());
