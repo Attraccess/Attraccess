@@ -57,6 +57,27 @@ runs:
       if: inputs.build == 'true' && inputs.variant == ''
       run: pnpm nx run attractap-firmware:build
       shell: bash
+    # The component manager writes dependencies.lock and managed_components/ into the firmware folder, shared by
+    # every variant. The full build solves them with the first release variant (esp32s3), and the esp32 variants
+    # reuse that solution (esp_lcd_st7701 has no esp32 release). Solve them the same way here.
+    - name: Solve component dependencies as the full build does
+      if: inputs.build == 'true' && inputs.variant != ''
+      working-directory: apps/attractap/firmware
+      env:
+        VARIANT: ${{ inputs.variant }}
+      shell: bash
+      run: |
+        python3 - <<'EOF'
+        import os, sys
+        import build_firmwares as b
+        first = b.RELEASE_VARIANTS[0]
+        if os.environ["VARIANT"] == first:
+            sys.exit(0)
+        build_dir = os.path.join("build", "deps-" + first)
+        sys.exit(b.run_idf(["-B", build_dir, "-DSDKCONFIG=" + os.path.abspath(os.path.join(build_dir, "sdkconfig")),
+                            "-DATTRACTAP_VARIANT=" + first, "reconfigure"]))
+        EOF
+        test -f dependencies.lock
     - name: Build firmware variant ${{ inputs.variant }}
       if: inputs.build == 'true' && inputs.variant != ''
       working-directory: apps/attractap/firmware
