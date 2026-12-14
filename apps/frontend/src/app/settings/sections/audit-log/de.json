@@ -208,6 +208,8 @@
     "settings.api_key.deleted": "Metrik-API-Schlüssel gelöscht",
     "settings.license_key.added": "Lizenzschlüssel hinzugefügt",
     "settings.license_key.removed": "Lizenzschlüssel entfernt",
+    "settings.managed_license_key.added": "Lizenzschlüssel vom Lizenzserver hinzugefügt",
+    "settings.managed_license_key.removed": "Lizenzschlüssel vom Lizenzserver entfernt",
     "email_template.updated": "E-Mail-Vorlage geändert",
     "email_template.reset": "E-Mail-Vorlage zurückgesetzt",
     "email_template.translations_set": "E-Mail-Übersetzungen geändert",
@@ -353,6 +355,7 @@
     "tutorUserId": "Einweisende Person (ID)",
     "value": "Wert",
     "settingKey": "Einstellungsschlüssel",
+    "licenseId": "Lizenz-ID",
     "licenseKeyId": "Lizenzschlüssel-ID",
     "licenseKeyKind": "Lizenzschlüssel-Art",
     "templateType": "Vorlagentyp",
@@ -536,6 +539,9 @@
     "licenseKeyKind": {
       "nonProfit": "Community / Non-Profit",
       "commercial": "Kommerziell"
+    },
+    "origin": {
+      "license-server": "Lizenzserver"
     },
     "allocation": {
       "shared": "Geteilt und aufgeteilt",

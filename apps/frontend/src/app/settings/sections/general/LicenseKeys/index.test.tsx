@@ -37,6 +37,7 @@ vi.mock('../../../../../components/toastProvider', () => ({ useToastMessage: () 
 const community: LicenseKeyDto = {
   id: 'aaaaaaaaaaaa',
   kind: 'nonProfit',
+  source: 'manual',
   valid: true,
   modules: ['attractap', 'sso'],
   usageLimits: { users: null, resources: null },
@@ -44,6 +45,7 @@ const community: LicenseKeyDto = {
 const reservations: LicenseKeyDto = {
   id: 'bbbbbbbbbbbb',
   kind: 'commercial',
+  source: 'manual',
   valid: true,
   modules: ['reservations'],
   usageLimits: { users: 25 },
@@ -52,6 +54,7 @@ const reservations: LicenseKeyDto = {
 const expired: LicenseKeyDto = {
   id: 'cccccccccccc',
   kind: 'commercial',
+  source: 'manual',
   valid: false,
   reason: 'Expired',
   modules: [],
@@ -103,11 +106,67 @@ describe('LicenseKeys', () => {
     expect(rowOf(community.id)).toHaveTextContent('Valid');
     expect(rowOf(reservations.id)).toHaveTextContent('Commercial');
     expect(rowOf(reservations.id)).toHaveTextContent('Users: 25');
-    expect(rowOf(reservations.id)).toHaveTextContent('Resources: unlimited');
+    // A limit the key does not set is not shown: the key says nothing about it.
+    expect(rowOf(reservations.id)).not.toHaveTextContent('Resources');
     expect(rowOf(reservations.id)).toHaveTextContent(/Expires /);
     expect(rowOf(expired.id)).toHaveTextContent('Invalid');
     expect(rowOf(expired.id)).toHaveTextContent('Expired');
     expect(rowOf(expired.id)).not.toHaveTextContent('unlimited');
+  });
+
+  it('shows no limits for a key that sets none, rather than calling them unlimited', async () => {
+    const moduleOnly: LicenseKeyDto = { ...reservations, id: 'eeeeeeeeeeee', modules: ['wago'], usageLimits: {} };
+    stored = [moduleOnly];
+    renderKeys();
+    await screen.findByText(moduleOnly.id);
+
+    expect(rowOf(moduleOnly.id)).toHaveTextContent('wago');
+    expect(rowOf(moduleOnly.id)).not.toHaveTextContent('Users');
+    expect(rowOf(moduleOnly.id)).not.toHaveTextContent('unlimited');
+  });
+
+  it('marks each key as manual or managed, and gives a managed key no way to remove it', async () => {
+    const managed: LicenseKeyDto = { ...reservations, id: 'dddddddddddd', source: 'managed', licenseId: 'lid-1' };
+    stored = [community, managed];
+    renderKeys();
+    await screen.findByText(managed.id);
+
+    expect(rowOf(community.id)).toHaveTextContent('Manual');
+    expect(rowOf(managed.id)).toHaveTextContent('Managed');
+    expect(rowOf(managed.id)).toHaveTextContent('Managed by the license server');
+    expect(within(rowOf(managed.id)).queryByRole('button', { name: /actions for/i })).toBeNull();
+    expect(within(rowOf(community.id)).getByRole('button', { name: /actions for/i })).toBeInTheDocument();
+  });
+
+  it('lists a key stored by hand and delivered by the license server as two rows', async () => {
+    const managedTwin: LicenseKeyDto = { ...reservations, source: 'managed', licenseId: 'lid-1' };
+    stored = [reservations, managedTwin];
+    renderKeys();
+    const rows = (await screen.findAllByText(reservations.id)).map((cell) => cell.closest('tr') as HTMLElement);
+
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).not.toBe(rows[1]);
+    expect(rows.map((row) => within(row).queryAllByRole('button', { name: /actions for/i }).length).sort()).toEqual([
+      0, 1,
+    ]);
+  });
+
+  it('shows the contract end day of a key in every time zone', async () => {
+    const timeZone = process.env.TZ;
+    // East of UTC, 23:59:59 UTC is already the next day.
+    process.env.TZ = 'Europe/Berlin';
+    try {
+      useTranslationState.getState().setLanguage('de');
+      stored = [{ ...reservations, expiresAt: '2099-12-31T23:59:59.000Z' }];
+      renderKeys();
+      await screen.findByText(reservations.id);
+
+      expect(rowOf(reservations.id)).toHaveTextContent('31.12.2099');
+      expect(rowOf(reservations.id)).not.toHaveTextContent('01.01.2100');
+    } finally {
+      if (timeZone === undefined) delete process.env.TZ;
+      else process.env.TZ = timeZone;
+    }
   });
 
   it('writes the expiry date in the app language and says only once that a key expired', async () => {

@@ -21,6 +21,10 @@ import type { EntityManager } from 'typeorm';
  * - 584_601: MCP OAuth client registration (`adapters/mcp/typeorm-mcp-oauth.store.ts`, one key)
  * - 584_585: core migrations at startup, the SQLite import included (`postgres/postgres-advisory-lock.ts`,
  *   session-level, one key)
+ * - 584_586: SCADA feed leader per MQTT server (`adapters/scada/postgres-scada-leader-lock.ts`, session-level, two
+ *   keys, the MQTT server id second)
+ * - 584_587: license server connection leader (`adapters/license-server/postgres-license-server-leader-lock.ts`,
+ *   session-level, two keys `[584_587, 1]`)
  * - hashed keys: `hashtext('resource_usage_single_active')` + resource id in the usage integrity trigger
  *   (`postgres/migrations/baseline/triggers.ts`); `hashtextextended('attraccess:plugin-storage:<versions table>', 0)`
  *   in the plugin storage migrations (`postgres/plugin-storage/postgres-storage-migration-driver.ts`)

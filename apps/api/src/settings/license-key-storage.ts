@@ -49,3 +49,44 @@ function parseKeyList(value: string): string[] {
   }
   return [value];
 }
+
+/** The keys the license server manages, as the last applied key list left them. */
+export interface ManagedLicenseKeyState {
+  instanceId: string;
+  /** Version of the applied key list. */
+  version: number;
+  keys: { lid: string; key: string }[];
+}
+
+export async function readManagedLicenseKeyState(store: SettingsStoreService): Promise<ManagedLicenseKeyState | null> {
+  const { value } = await store.getSecretSetting(APP_PARENT, APP_KEYS.managedLicenseKeys);
+  if (!value) return null;
+  try {
+    const parsed = JSON.parse(value) as Partial<ManagedLicenseKeyState>;
+    if (
+      typeof parsed.instanceId === 'string' &&
+      typeof parsed.version === 'number' &&
+      Array.isArray(parsed.keys) &&
+      parsed.keys.every((entry) => typeof entry?.lid === 'string' && typeof entry?.key === 'string')
+    ) {
+      return { instanceId: parsed.instanceId, version: parsed.version, keys: parsed.keys };
+    }
+  } catch {
+    // Not JSON: see below.
+  }
+  // Unreadable (the encryption secret changed): the next list from the server replaces it.
+  return null;
+}
+
+export async function writeManagedLicenseKeyState(
+  store: SettingsStoreService,
+  state: ManagedLicenseKeyState | null,
+): Promise<void> {
+  await store.setSecretSetting(APP_PARENT, APP_KEYS.managedLicenseKeys, state ? JSON.stringify(state) : null);
+}
+
+/** Every key that counts: the manual keys, then the managed ones. Used where keys are verified. */
+export async function readAllStoredLicenseKeys(store: SettingsStoreService): Promise<string[]> {
+  const [manual, managed] = await Promise.all([readStoredLicenseKeys(store), readManagedLicenseKeyState(store)]);
+  return [...manual, ...(managed?.keys.map((entry) => entry.key) ?? [])];
+}

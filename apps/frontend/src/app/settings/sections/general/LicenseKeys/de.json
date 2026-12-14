@@ -15,6 +15,11 @@
     "nonProfit": "Community / Non-Profit",
     "commercial": "Kommerziell"
   },
+  "source": {
+    "managed": "Verwaltet",
+    "manual": "Manuell",
+    "managedHint": "Wird vom Lizenzserver verwaltet und kann hier nicht entfernt werden."
+  },
   "limits": {
     "users": "Benutzer",
     "resources": "Ressourcen",

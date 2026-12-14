@@ -23,6 +23,7 @@ General settings for the Attraccess instance:
 | **Application URL**         | The URL where users access Attraccess. Email links are built from it.                                                                                                                                                                                                                                   |
 | **Public Internet URL**     | Public URL for external callbacks, such as payment providers. Only needed if it differs from the application URL.                                                                                                                                                                                       |
 | **License keys**            | Your Attraccess license keys. See [License keys](#license-keys).                                                                                                                                                                                                                                        |
+| **License server**          | The connection that brings licenses to this instance, and the telemetry note. See [License server](#license-server).                                                                                                                                                                                    |
 | **Default system language** | German or English as the fallback for translated content. A supported user preference or browser language takes precedence. Attractap uses the cardholder’s supported language during a session and the system fallback otherwise. Selected during first-time setup; administrators can change it here. |
 
 > [!TIP]
@@ -30,7 +31,7 @@ General settings for the Attraccess instance:
 
 ## License Keys
 
-Under **General**, **License keys** lists every stored key with its kind (**Community / non-profit** or **Commercial**), the modules it grants, its usage limits and its state. Changing the list requires the **Manage System Settings** (`system.settings.manage`) permission, and every added or removed key is recorded in the [audit log](settings/audit-log.md).
+Under **General**, **License keys** lists every stored key with its kind (**Community / non-profit** or **Commercial**), the modules it grants, the usage limits it sets and its state. Changing the list requires the **Manage System Settings** (`system.settings.manage`) permission, and every added or removed key is recorded in the [audit log](settings/audit-log.md).
 
 - **Add license key** verifies the key before it is saved. An invalid or expired key is rejected with the reason and nothing is stored. Up to 20 keys can be stored.
 - **Use community / non-profit license** adds the key for [non-commercial use](getting-started/overview.md#activation).
@@ -41,9 +42,15 @@ A key is never shown again after saving; the list identifies it by a short finge
 The benefits of all valid keys are combined:
 
 - **Modules:** every module that any of the keys grants.
-- **Usage limits:** for users and resources, the most generous value counts. A key that sets no limit (or sets it to 0) makes that limit unlimited, even next to a key with a limit.
+- **Usage limits:** for users and resources, the most generous value among the keys that set the limit counts. A key that does not set a limit says nothing about it: a key that only grants a module leaves the limits of your other keys as they are. A key that sets a limit to 0 makes it unlimited. A limit that no key sets is unlimited.
 
 A key that becomes invalid or expires grants nothing and is marked in the list; the other keys keep working. Attraccess only refuses to start when keys are stored and none of them is valid. If a change affects which plugins may load, Attraccess restarts automatically (see [License missing](plugins/installing-plugins.md#license-missing)).
+
+**Managed and manual keys.** Each key carries a **Managed** or **Manual** badge. Manual keys are the ones you add here. Managed keys come from the [license server](installation/license-server.md): they appear and disappear by themselves, have no **Remove** action, and do not count against the 20 manual keys.
+
+### License server
+
+Next to the keys, the **License server** card shows the connection (**Registering**, **Connected**, **Connected, checking hourly** or **Unreachable**), the time of the last sync, the instance ID, the version of the key list and the last error, if any. **Sync now** (with the same permission) asks the server immediately. When `LICENSE_SERVER_ENABLED=false`, the card says **Disabled by LICENSE_SERVER_ENABLED**. The card also says whether the daily telemetry report is sent (`TELEMETRY_ENABLED`) and links to [what is sent and how to opt out](installation/license-server.md). Everything keeps working while the server is unreachable.
 
 ## Machine List Visibility
 

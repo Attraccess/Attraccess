@@ -81,8 +81,11 @@ export function listTsxFiles(dir: string, out: string[] = []): string[] {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     if (entry.name.startsWith('.') || SKIP_DIRS.has(entry.name)) continue;
     const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) listTsxFiles(full, out);
-    else if (entry.name.endsWith('.tsx')) out.push(full);
+    // A checked-out private submodule (it has its own `.git`) is not part of this repository: its code is checked by
+    // its own CI, and this guard must give the same result with and without access to it.
+    if (entry.isDirectory()) {
+      if (!fs.existsSync(path.join(full, '.git'))) listTsxFiles(full, out);
+    } else if (entry.name.endsWith('.tsx')) out.push(full);
   }
   return out;
 }

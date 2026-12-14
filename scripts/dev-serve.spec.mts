@@ -15,6 +15,7 @@ const state = vi.hoisted(() => ({
   load: vi.fn(),
   save: vi.fn(),
   pick: vi.fn(),
+  licenseOff: vi.fn(),
 }));
 vi.mock('node:child_process', () => ({
   spawn: state.spawn,
@@ -29,6 +30,7 @@ vi.mock('./lib/dev-serve-features.mts', async (original) => ({
   ensureMatterToken: state.token,
   loadChoices: state.load,
   saveChoices: state.save,
+  licenseServerOffByDefault: state.licenseOff,
 }));
 vi.mock('./dev-serve-picker.mts', () => ({ pickFeatures: state.pick }));
 const NONE = { kiosk: false, attractap: false, matter: false, plugins: [] };
@@ -47,6 +49,7 @@ beforeEach(() => {
   state.token.mockReturnValue('fixture-token');
   state.spawnSync.mockReturnValue({ status: 0 });
   state.load.mockReturnValue(undefined);
+  state.licenseOff.mockReturnValue(true);
   stdinIsTTY = process.stdin.isTTY;
   process.stdin.isTTY = false;
   child = Object.assign(new EventEmitter(), { killed: false, exitCode: null, signalCode: null, kill: vi.fn() });
@@ -363,6 +366,16 @@ describe('development server launcher', () => {
     vi.spyOn(process, 'argv', 'get').mockReturnValue(['node', 'script']);
     await expect(main()).rejects.toThrow('Could not prepare the development database');
     expect(state.spawn).not.toHaveBeenCalled();
+  });
+  it('turns the license server off for the API unless it is configured', async () => {
+    vi.stubEnv('LICENSE_SERVER_ENABLED', '');
+    vi.spyOn(process, 'argv', 'get').mockReturnValue(['node', 'script', '--only=api']);
+    await main();
+    expect(state.licenseOff).toHaveBeenCalledWith(expect.stringMatching(/\.env$/), expect.any(Object));
+    expect(state.spawn.mock.calls[0][2].env.LICENSE_SERVER_ENABLED).toBe('false');
+    state.licenseOff.mockReturnValue(false);
+    await main();
+    expect(state.spawn.mock.calls[1][2].env.LICENSE_SERVER_ENABLED).toBe('');
   });
   it('enables the terminal UI explicitly', async () => {
     vi.spyOn(process, 'argv', 'get').mockReturnValue(['node', 'script', '--tui']);

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   discoverPlugins,
   ensureMatterToken,
+  licenseServerOffByDefault,
   loadChoices,
   NO_FEATURES,
   pluginsToInstall,
@@ -68,6 +69,16 @@ describe('dev-serve features', () => {
     expect(readFileSync(envFile, 'utf8')).toBe(text);
     rmSync(envFile);
     expect(ensureMatterToken(envFile, {})).toMatch(/^[A-Za-z0-9+/=]{64}$/);
+  });
+
+  it('turns the license server off unless the environment or .env sets it', () => {
+    const envFile = join(dir, '.env');
+    expect(licenseServerOffByDefault(envFile, {})).toBe(true);
+    writeFileSync(envFile, 'DATABASE_URL=postgres://x\nLICENSE_SERVER_ENABLED=\n');
+    expect(licenseServerOffByDefault(envFile, { LICENSE_SERVER_ENABLED: ' ' })).toBe(true);
+    expect(licenseServerOffByDefault(envFile, { LICENSE_SERVER_ENABLED: 'true' })).toBe(false);
+    writeFileSync(envFile, 'LICENSE_SERVER_ENABLED=true\n');
+    expect(licenseServerOffByDefault(envFile, {})).toBe(false);
   });
 
   it('gives no token when the sidecar reads one from a token file', () => {
