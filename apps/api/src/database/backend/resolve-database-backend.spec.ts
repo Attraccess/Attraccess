@@ -34,9 +34,9 @@ describe('database backend selection', () => {
   });
 
   it('links a page and heading that exist in the hash-routed docs site', () => {
-    // docs.attraccess.org is a docsify single-page app: only `/#/<lang>/<page>?id=<heading>` resolves, a path URL is a 404.
+    // docs.attraccess.com is a docsify single-page app: only `/#/<lang>/<page>?id=<heading>` resolves, a path URL is a 404.
     expect(UPGRADE_DOCS_URL).toBe(POSTGRES_CONFIG_DOCS_URL);
-    const [, route, id] = /^https:\/\/docs\.attraccess\.org\/#\/en\/(.+)\?id=(.+)$/.exec(UPGRADE_DOCS_URL) ?? [];
+    const [, route, id] = /^https:\/\/docs\.attraccess\.com\/#\/en\/(.+)\?id=(.+)$/.exec(UPGRADE_DOCS_URL) ?? [];
     expect(route).toBe('installation/updating');
     const page = readFileSync(join(__dirname, '../../../../../docs/en', `${route}.md`), 'utf8');
     const slugs = [...page.matchAll(/^#{2,4} (.+)$/gm)].map(([, heading]) =>

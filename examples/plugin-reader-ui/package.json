@@ -9,7 +9,7 @@
     "url": "git+https://github.com/Attraccess/Attraccess.git",
     "directory": "examples/plugin-reader-ui"
   },
-  "homepage": "https://attraccess.org",
+  "homepage": "https://attraccess.com",
   "scripts": {
     "build": "node build.mjs",
     "pack-test": "pnpm --dir=../.. exec nx run plugins-backend-sdk:build && npm run build && ATTRACCESS_PLUGIN_TEST_HOST_VERSION=2.1.0 node ../../apps/plugins/scripts/verify-packed-plugin.mjs package package.json dist/index.js"

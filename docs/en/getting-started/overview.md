@@ -67,7 +67,7 @@ Attraccess is **source-available** under the [modified Prosperity Public License
 - **Continuity** – if the licensor stops business, stops offering commercial licenses or publishes no release and no security fix for 12 months, holders of a valid commercial license may keep using it and modify and maintain it for their own internal use without a new license. Source-code escrow with a neutral escrow agent can be agreed in the commercial contract.
 - **Plugins** fall under this license unless they ship their own. The **WAGO** and **Reservations** plugins have their own commercial license: they always need a paid license module (`wago`, `reservations`), and the non-profit key does not unlock them. The continuity right also covers them. See [License missing](plugins/installing-plugins.md#license-missing).
 
-The linked `LICENSE.md` contains the full terms in German and takes precedence over this English summary. For licensing questions and integration support, contact [contact@attraccess.org](mailto:contact@attraccess.org).
+The linked `LICENSE.md` contains the full terms in German and takes precedence over this English summary. For licensing questions and integration support, contact [contact@attraccess.com](mailto:contact@attraccess.com).
 
 ### Activation
 
@@ -81,7 +81,7 @@ For qualifying non-commercial use, copy the following special key exactly after 
 I AM USING THIS SOFTWARE ONLY FOR NON-PROFIT AND COMPLY TO ALL TERMS OF THE LICENSE.md at https://github.com/Attraccess/Attraccess/blob/main/LICENSE.md
 ```
 
-For a commercial evaluation or commercial use, request a license key from [contact@attraccess.org](mailto:contact@attraccess.org).
+For a commercial evaluation or commercial use, request a license key from [contact@attraccess.com](mailto:contact@attraccess.com).
 
 ## Next Steps
 

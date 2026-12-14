@@ -81,7 +81,7 @@ describe('planStorageMigration', () => {
         '(partial history). Attraccess 2.0 adopts the data of plugin "demo" only from the last 1.x release (1.11). ' +
         'Restore the backup taken before this upgrade, update to Attraccess 1.11 and start it once so the ' +
         "plugin's migrations finish, then update to 2.0. Migration guide: " +
-        'https://docs.attraccess.org/#/en/plugins/migrating-to-2',
+        'https://docs.attraccess.com/#/en/plugins/migrating-to-2',
     );
     expect(() => planStorageMigration(storage, [], ['A1', 'B2', 'C3', 'D4', 'E5', 'F6'])).toThrow(
       /the 1\.x migrations G7 are not applied \(partial history\)/,

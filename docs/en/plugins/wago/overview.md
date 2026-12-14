@@ -23,7 +23,7 @@ an output, react to an input or an event).
   module the plugin is not loaded and appears in **Settings → Plugins** as **License missing**. After you add a valid
   license key with the module, Attraccess restarts and loads the plugin. See
   [Installing Plugins](plugins/installing-plugins.md#license-missing). Licenses:
-  [contact@attraccess.org](mailto:contact@attraccess.org).
+  [contact@attraccess.com](mailto:contact@attraccess.com).
 - Attraccess 2.1.0-beta.0 or newer and the `wago` plugin, installed as described in
   [Installing Plugins](plugins/installing-plugins.md). It needs the `PLUGIN_STORAGE`, `ACCESS_MQTT_SERVERS`,
   `TRIGGER_FLOWS`, `MANAGE_SECRETS` and `PUBLISH_SCADA_DATA` permissions.

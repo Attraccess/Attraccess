@@ -23,7 +23,7 @@
         <mj-image
           src="{{host.logoUrl}}"
           width="200px"
-          href="https://attraccess.org"
+          href="https://attraccess.com"
           alt="Attraccess"
           padding="0"
         />
@@ -46,7 +46,7 @@
     <mj-section background-color="#FFFFFF" padding="16px 20px">
       <mj-column>
         <mj-text font-size="12px" color="#536369" align="center" padding="0">
-          <a href="https://attraccess.org" style="color:#536369;">attraccess.org</a>
+          <a href="https://attraccess.com" style="color:#536369;">attraccess.com</a>
           &nbsp;·&nbsp;
           <a href="{{host.frontend}}" style="color:#536369;">{{host.frontend}}</a>
           &nbsp;·&nbsp;

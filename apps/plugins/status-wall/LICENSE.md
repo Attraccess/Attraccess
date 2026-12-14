@@ -11,4 +11,4 @@ Kurz zusammengefasst (maßgeblich ist allein der Text der Kernlizenz):
 - Kommerzielle Nutzer dürfen 30 Tage kostenlos evaluieren, danach ist eine kommerzielle Lizenz erforderlich.
 - Forks und abgeleitete Werke nur unter exakt denselben Lizenzbedingungen.
 
-Für kommerzielle Lizenzen: [contact@attraccess.org](mailto:contact@attraccess.org)
+Für kommerzielle Lizenzen: [contact@attraccess.com](mailto:contact@attraccess.com)

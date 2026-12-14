@@ -163,7 +163,7 @@
       });
   }
 
-  // Docsify search index slug ("#/a/b?id=x", or "/en/a/b?id=x" on docs.attraccess.org) -> "en/a/b.md"
+  // Docsify search index slug ("#/a/b?id=x", or "/en/a/b?id=x" on docs.attraccess.com) -> "en/a/b.md"
   function slugToPath(slug, language) {
     var route = String(slug)
       .replace(/^#?\/?/, '')

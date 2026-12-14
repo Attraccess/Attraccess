@@ -1,7 +1,7 @@
 # Hello World example plugin
 
 A complete, working Attraccess plugin you can build, ZIP, and upload. It is the
-companion to the [Developing Plugins](https://docs.attraccess.org/#/plugins/developing-plugins)
+companion to the [Developing Plugins](https://docs.attraccess.com/#/plugins/developing-plugins)
 guide and exercises every core capability:
 
 | Part                | File                                                 | What it shows                                                                                                                                          |

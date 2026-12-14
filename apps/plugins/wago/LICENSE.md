@@ -33,4 +33,4 @@ DIE SOFTWARE WIRD OHNE JEGLICHE GARANTIE ZUR VERFÜGUNG GESTELLT. DER AUTOR ÜBE
 ---
 
 **Lizenzen erwerben:**  
-Bitte kontaktiere [contact@attraccess.org](mailto:contact@attraccess.org).
+Bitte kontaktiere [contact@attraccess.com](mailto:contact@attraccess.com).

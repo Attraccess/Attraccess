@@ -14,7 +14,7 @@ describe('describeInstallFailure', () => {
     const reason =
       'Plugin legacy targets Attraccess 1.9.0 and the plugin SDK 1.x, which this host no longer supports. ' +
       'Rebuild it for SDK 2.0 and declare attraccessVersion.min >= 2.0.0-0. ' +
-      'Migration guide: https://docs.attraccess.org/#/en/plugins/migrating-to-2';
+      'Migration guide: https://docs.attraccess.com/#/en/plugins/migrating-to-2';
     expect(describeInstallFailure({ status: 400, body: { message: reason } }, t)).toBe(
       `${reason} [marketplace.installCompatibilityHelp]`,
     );

@@ -6,7 +6,7 @@
 export { UPGRADE_DOCS_URL } from '../backend/database-type';
 /** The database settings reference (docsify: only `/#/<lang>/<page>?id=<heading>` resolves). */
 export const DATABASE_SETTINGS_DOCS_URL =
-  'https://docs.attraccess.org/#/en/installation/environment-variables?id=database';
+  'https://docs.attraccess.com/#/en/installation/environment-variables?id=database';
 
 export type DatabaseSslMode = 'off' | 'require' | 'verify-ca' | 'verify-full';
 

@@ -14,7 +14,7 @@
     "url": "git+https://github.com/Attraccess/Attraccess.git",
     "directory": "apps/plugins/wago"
   },
-  "homepage": "https://attraccess.org",
+  "homepage": "https://attraccess.com",
   "files": [
     "dist",
     "frontend"

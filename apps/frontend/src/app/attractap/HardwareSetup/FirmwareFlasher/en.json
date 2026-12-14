@@ -32,7 +32,7 @@
     "wiring": "Open the case and connect a 3.3 V USB-TTL adapter to the serial pads: TX to RX, RX to TX and GND to GND. Leave the adapter's 3.3 V pin unconnected: it cannot supply the radio, and the bridge would keep restarting. Never use a 5 V adapter.",
     "downloadMode": "Hold the download button (GPIO0) while you plug in the GL-S10's micro-USB power, then start the installation.",
     "docsLink": "Step-by-step guide to the pads and wiring",
-    "docsUrl": "https://docs.attraccess.org/#/en/attractap/ble-bridge",
+    "docsUrl": "https://docs.attraccess.com/#/en/attractap/ble-bridge",
     "confirm": "Install now"
   },
   "powerCycle": {

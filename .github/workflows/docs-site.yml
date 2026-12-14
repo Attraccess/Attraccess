@@ -1,6 +1,6 @@
 name: Docs Site
 
-# Builds docs.attraccess.org from docs/ and deploys it to GitHub Pages. Needs the Pages source "GitHub Actions"
+# Builds docs.attraccess.com from docs/ and deploys it to GitHub Pages. Needs the Pages source "GitHub Actions"
 # (repository settings, or: gh api -X PUT repos/Attraccess/Attraccess/pages -f build_type=workflow).
 on:
   push:

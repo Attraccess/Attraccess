@@ -1,4 +1,4 @@
-// The two pages of docs.attraccess.org that have no markdown source: the start page and 404.html.
+// The two pages of docs.attraccess.com that have no markdown source: the start page and 404.html.
 
 /**
  * Runs in the browser on the start page. Opens the page an old "#/en/getting-started/overview?id=x" link meant, or the

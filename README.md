@@ -2,7 +2,7 @@
 
 Attraccess is self-hosted machine access control software. A member of staff, a student or a makerspace member taps an RFID card at the machine. Attraccess checks whether they have been trained on it, switches the machine on through a PLC, a relay or an automation flow, and records who used it and for how long.
 
-It is in use in a university workshop, a makerspace and a woodworking coworking space, and built for manufacturing, labs and R&D as well. See [attraccess.org](https://attraccess.org) for an introduction and [docs.attraccess.org](https://docs.attraccess.org) for the documentation.
+It is in use in a university workshop, a makerspace and a woodworking coworking space, and built for manufacturing, labs and R&D as well. See [attraccess.com](https://attraccess.com) for an introduction and [docs.attraccess.com](https://docs.attraccess.com) for the documentation.
 
 Attraccess runs on your own infrastructure and is **source-available** under the [modified Prosperity Public License 3.0](LICENSE.md). Commercial use requires a license after a 30-day evaluation; qualifying non-commercial use is free under the license terms. The WAGO and Reservations plugins are paid add-ons for everyone.
 
@@ -25,7 +25,7 @@ Attraccess runs on your own infrastructure and is **source-available** under the
 
 ## Everything below is meant for developers
 
-If you are looking for user documentation, take a look at https://docs.attraccess.org
+If you are looking for user documentation, take a look at https://docs.attraccess.com
 
 ## Developer Setup
 
@@ -244,4 +244,4 @@ Dieses Projekt basiert teilweise auf einem MIT-lizenzierten Projekt. Diese Kompo
 ---
 
 **Für kommerzielle Nutzung oder Lizenzanfragen:**  
-Bitte kontaktiere [contact@attraccess.org](mailto:contact@attraccess.org).
+Bitte kontaktiere [contact@attraccess.com](mailto:contact@attraccess.com).

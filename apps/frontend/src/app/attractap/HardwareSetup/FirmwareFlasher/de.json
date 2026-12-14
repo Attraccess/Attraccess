@@ -32,7 +32,7 @@
     "wiring": "Öffne das Gehäuse und schließe einen 3,3-V-USB-TTL-Adapter an die seriellen Pads an: TX an RX, RX an TX und GND an GND. Lass den 3,3-V-Pin des Adapters frei: Er kann den Funk nicht versorgen, und die Bridge würde ständig neu starten. Verwende nie einen 5-V-Adapter.",
     "downloadMode": "Halte den Download-Taster (GPIO0) gedrückt, während du die Micro-USB-Stromversorgung des GL-S10 einsteckst, und starte dann die Installation.",
     "docsLink": "Schritt-für-Schritt-Anleitung zu Pads und Verkabelung",
-    "docsUrl": "https://docs.attraccess.org/#/de/attractap/ble-bridge",
+    "docsUrl": "https://docs.attraccess.com/#/de/attractap/ble-bridge",
     "confirm": "Jetzt installieren"
   },
   "powerCycle": {

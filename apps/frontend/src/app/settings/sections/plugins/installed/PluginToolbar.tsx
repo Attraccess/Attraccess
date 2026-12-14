@@ -7,7 +7,7 @@ import { useToastMessage } from '../../../../../components/toastProvider';
 import { usePluginsTranslations } from '../usePluginsTranslations';
 import { useInstalledNpmPlugins } from './useInstalledNpmPlugins';
 
-const DOCS_URL = 'https://docs.attraccess.org/#/plugins/developing-plugins';
+const DOCS_URL = 'https://docs.attraccess.com/#/plugins/developing-plugins';
 
 interface Props {
   onOpenMarketplace: () => void;

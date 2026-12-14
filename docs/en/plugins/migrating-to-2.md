@@ -236,7 +236,7 @@ with a link to this guide; the others describe the fix in their own words.
 | Partial legacy history                          |       | Only some of the plugin's legacy migrations are applied; the message names the missing ones. Nothing was changed.                                                                                                                                                                                                         |
 | Unknown legacy history                          |       | Legacy migrations are applied that this release does not know; update the plugin. Nothing was changed.                                                                                                                                                                                                                    |
 
-The guide link reads `Migration guide: https://docs.attraccess.org/#/en/plugins/migrating-to-2`. Entity classes are not
+The guide link reads `Migration guide: https://docs.attraccess.com/#/en/plugins/migrating-to-2`. Entity classes are not
 a declaration of their own any more: they are caught because they import TypeORM.
 
 A refused plugin stays in the plugin list with the error, and its data is left untouched. Deleting it removes its

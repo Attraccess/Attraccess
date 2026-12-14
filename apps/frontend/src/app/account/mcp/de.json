@@ -11,7 +11,7 @@
     "oauthUnavailable": "Die Anmeldung per OAuth ist nicht verfügbar, weil Attraccess hier nicht über HTTPS erreichbar ist. Verwende ein API-Token."
   },
   "docs": "So verbindest du einen KI-Client",
-  "docsUrl": "https://docs.attraccess.org/#/de/developer/mcp",
+  "docsUrl": "https://docs.attraccess.com/#/de/developer/mcp",
   "grants": {
     "title": "Verbundene KI-Apps",
     "description": "KI-Apps, denen du den Zugriff per OAuth erlaubt hast. Widerrufen meldet eine App sofort ab; sie muss den Zugriff neu anfragen.",

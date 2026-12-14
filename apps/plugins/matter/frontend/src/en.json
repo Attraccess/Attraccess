@@ -158,7 +158,7 @@
     "coexistenceTitle": "Zigbee and Thread on 2.4 GHz",
     "coexistenceText": "Thread and Zigbee share the 2.4 GHz band with Wi-Fi. Plan the channels so they do not overlap: keep Thread and Zigbee at least a few channels apart, and away from the busiest Wi-Fi channels. Changing the channel later means re-joining devices, so decide before you build the network.",
     "docs": "Read the documentation",
-    "docsUrl": "https://docs.attraccess.org/#/en/plugins/matter/admin-ui",
+    "docsUrl": "https://docs.attraccess.com/#/en/plugins/matter/admin-ui",
     "dataset": {
       "title": "Dataset",
       "text": "The Thread dataset status (network name and channel, never the keys) appears here."

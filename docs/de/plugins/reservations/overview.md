@@ -25,7 +25,7 @@ Ressource aktiviert. Bei Ressourcen ohne aktivierte Reservierungen ändert sich 
   in **Einstellungen → Plugins** als **Lizenz fehlt**. Fügen Sie einen gültigen Lizenzschlüssel mit dem Modul hinzu,
   startet Attraccess neu und lädt das Plugin. Siehe
   [Plugins installieren](plugins/installing-plugins.md#lizenz-fehlt). Lizenzen:
-  [contact@attraccess.org](mailto:contact@attraccess.org).
+  [contact@attraccess.com](mailto:contact@attraccess.com).
 - Attraccess 2.1 oder neuer für Version 0.3 des Plugins.
 - Das Upgrade einer 1.x-Installation (SQLite) übernimmt die Daten des Plugins nicht: Das Plugin startet auf
   PostgreSQL leer und muss neu eingerichtet werden (siehe

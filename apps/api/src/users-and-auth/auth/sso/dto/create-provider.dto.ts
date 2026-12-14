@@ -208,7 +208,7 @@ export class CreateSAMLConfigurationDto {
 
   @ApiProperty({
     description: 'Service Provider issuer that IdP expects',
-    example: 'https://api.attraccess.org',
+    example: 'https://api.attraccess.com',
   })
   @IsString()
   @IsNotEmpty()

@@ -41,7 +41,7 @@ export class SSOProviderSAMLConfiguration {
   @Column({ type: 'text' })
   @ApiProperty({
     description: 'The Service Provider issuer URL presented to the IdP',
-    example: 'https://app.attraccess.org',
+    example: 'https://app.attraccess.com',
   })
   issuer!: string;
 

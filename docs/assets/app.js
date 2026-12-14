@@ -1,5 +1,5 @@
 // ===== Site mode =====
-// docs.attraccess.org is built by scripts/build-docs-site.mjs: every page has its own URL (/en/getting-started/overview)
+// docs.attraccess.com is built by scripts/build-docs-site.mjs: every page has its own URL (/en/getting-started/overview)
 // and that build adds window.AttraccessDocsPages, a map of all English pages to their German counterpart (or null).
 // Without the map (Docker under /docs/, local preview) the pages live behind "#/" in this one HTML file.
 var sitePages = window.AttraccessDocsPages || null;

@@ -23,7 +23,7 @@ are not enabled, nothing changes.
   not loaded and appears in **Settings → Plugins** as **License missing**. After you add a valid license key with the
   module, Attraccess restarts and loads the plugin. See
   [Installing Plugins](plugins/installing-plugins.md#license-missing). Licenses:
-  [contact@attraccess.org](mailto:contact@attraccess.org).
+  [contact@attraccess.com](mailto:contact@attraccess.com).
 - Attraccess 2.1 or newer for version 0.3 of the plugin.
 - Upgrading a 1.x (SQLite) installation does not move the plugin's data: the plugin starts empty on PostgreSQL and
   has to be set up again (see [Moving from SQLite to PostgreSQL](installation/updating.md#moving-from-sqlite-to-postgresql)).
