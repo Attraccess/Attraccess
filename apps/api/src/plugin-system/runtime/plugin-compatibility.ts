@@ -5,7 +5,7 @@ import forbiddenModules from './forbidden-plugin-modules.json';
 
 /** The first host version whose plugin SDK has no TypeORM surface and no database access (SDK 2.0). */
 export const MINIMUM_PLUGIN_HOST_VERSION = '2.0.0-0';
-export const PLUGIN_MIGRATION_GUIDE_URL = 'https://docs.attraccess.org/#/en/plugins/migrating-to-2';
+export const PLUGIN_MIGRATION_GUIDE_URL = 'https://docs.attraccess.com/#/en/plugins/migrating-to-2';
 
 /** A plugin the host refuses before any database or filesystem mutation. */
 export class PluginIncompatibleError extends Error {

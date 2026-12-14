@@ -40,6 +40,6 @@
     "on": "Diese Instanz sendet täglich einen Bericht mit Zahlen, Summen und Angaben zur Installation (Version, Installationsart, Anzahl der Benutzer, Ressourcen und Reader, installierte Plugins, Nutzungssummen und Lizenzstatus) an den Lizenzserver. Er enthält keine Namen oder E-Mail-Adressen, wird aber mit der URL dieser Instanz gespeichert. Mit TELEMETRY_ENABLED=false wird er abgeschaltet.",
     "off": "Telemetrie ist aus (TELEMETRY_ENABLED=false). Gesendet wird nur die Lizenzsynchronisierung.",
     "docs": "Was gesendet wird und wie man es abschaltet",
-    "docsUrl": "https://docs.attraccess.org/#/de/installation/license-server"
+    "docsUrl": "https://docs.attraccess.com/#/de/installation/license-server"
   }
 }

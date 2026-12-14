@@ -203,7 +203,7 @@ it('warns before flashing the BLE Bridge and flashes it in manual download mode'
   expect(await screen.findByText('Never power the GL-S10 through USB and PoE at the same time.')).toBeTruthy();
   expect(screen.getByRole('link', { name: 'Step-by-step guide to the pads and wiring' })).toHaveProperty(
     'href',
-    'https://docs.attraccess.org/#/en/attractap/ble-bridge',
+    'https://docs.attraccess.com/#/en/attractap/ble-bridge',
   );
   expect(state.connect).not.toHaveBeenCalled();
 

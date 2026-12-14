@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Builds docs.attraccess.org from docs/: one HTML file per page with its content, title, description, canonical URL
+// Builds docs.attraccess.com from docs/: one HTML file per page with its content, title, description, canonical URL
 // and language alternates, plus sitemap.xml, robots.txt and 404.html. Search engines and AI crawlers can't read pages
 // behind "#/", and a static host never sees that part of the URL.
 // In the browser Docsify takes over as before (search, tabs, dark mode), see docs/assets/app.js. Old "#/en/..." links

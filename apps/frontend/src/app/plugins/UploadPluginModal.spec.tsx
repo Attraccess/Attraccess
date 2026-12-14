@@ -169,7 +169,7 @@ describe('UploadPluginModal', () => {
     render(<UploadPluginModal isOpen onClose={vi.fn()} />);
     const message =
       'Plugin legacy-plugin targets Attraccess 1.11.0 and the plugin SDK 1.x. ' +
-      'Migration guide: https://docs.attraccess.org/#/en/plugins/migrating-to-2';
+      'Migration guide: https://docs.attraccess.com/#/en/plugins/migrating-to-2';
 
     hoisted.uploadOptions?.onError?.({ status: 400, body: { statusCode: 400, message } });
 

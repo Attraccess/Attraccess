@@ -117,7 +117,7 @@ export function DonationPrompt() {
   const onShare = useCallback(() => {
     const text = t('share.tweetText');
     const hashtags = t('share.tweetHashtags');
-    const url = 'https://attraccess.org';
+    const url = 'https://attraccess.com';
     const intent = new URL('https://twitter.com/intent/tweet');
     intent.searchParams.set('text', text);
     intent.searchParams.set('hashtags', hashtags);

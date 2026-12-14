@@ -211,7 +211,7 @@ The completion line is followed by one line per table. Before that, `DatabaseSta
 
 ## License server and telemetry after an upgrade
 
-Versions with the [license server](installation/license-server.md) contact `https://license.attraccess.org` by themselves after the upgrade: the instance registers in the background and sends a daily telemetry report with counts, totals and install facts, stored with the instance URL (not anonymous; see [Privacy / GDPR](installation/license-server.md#privacy-gdpr)). Nobody has to do anything for this to start.
+Versions with the [license server](installation/license-server.md) contact `https://license.attraccess.com` by themselves after the upgrade: the instance registers in the background and sends a daily telemetry report with counts, totals and install facts, stored with the instance URL (not anonymous; see [Privacy / GDPR](installation/license-server.md#privacy-gdpr)). Nobody has to do anything for this to start.
 
 To opt out **before** updating, add the variables to your configuration first:
 

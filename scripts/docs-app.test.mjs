@@ -228,7 +228,7 @@ test('every rendered table gets a scroll container so wide tables scroll instead
   assert.equal(afterEach('<p>no table, <code>&lt;table&gt;</code></p>'), '<p>no table, <code>&lt;table&gt;</code></p>');
 });
 
-// docs.attraccess.org: built pages with their own URLs (scripts/build-docs-site.mjs)
+// docs.attraccess.com: built pages with their own URLs (scripts/build-docs-site.mjs)
 const PAGES = { home: 'home', 'flows/overview': 'flows/overview', 'devices/mqtt/a': 'mqtt/a', 'led-guide': null };
 
 test('a built page takes its language from the URL and lets Docsify route by path', () => {
@@ -345,7 +345,7 @@ test('navigate loads built pages by URL', () => {
 });
 
 test('title and canonical URL stay as built, and follow when Docsify opens another page', () => {
-  const canonical = element({ href: 'https://docs.attraccess.org/en/' });
+  const canonical = element({ href: 'https://docs.attraccess.com/en/' });
   const elements = { 'link[rel="canonical"]': canonical, '.markdown-section h1': { textContent: 'Flows ' } };
   const app = loadApp({ pages: PAGES, pathname: '/en/', elements });
   let doneEach;
@@ -356,12 +356,12 @@ test('title and canonical URL stay as built, and follow when Docsify opens anoth
   });
   document.title = 'Set by Docsify';
   doneEach();
-  assert.deepEqual([document.title, canonical.attributes.href], ['Built title', 'https://docs.attraccess.org/en/']);
+  assert.deepEqual([document.title, canonical.attributes.href], ['Built title', 'https://docs.attraccess.com/en/']);
   app.location.pathname = '/en/flows/overview';
   doneEach();
   assert.equal(document.title, 'Flows | Attraccess Docs');
   assert.equal(canonical.attributes.href, 'https://docs.example/en/flows/overview');
   app.location.pathname = '/en/';
   doneEach();
-  assert.deepEqual([document.title, canonical.attributes.href], ['Built title', 'https://docs.attraccess.org/en/']);
+  assert.deepEqual([document.title, canonical.attributes.href], ['Built title', 'https://docs.attraccess.com/en/']);
 });

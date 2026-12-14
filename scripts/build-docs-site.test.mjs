@@ -37,7 +37,7 @@ test('every listed page has its own URL, one H1, a description and a canonical U
     const html = read(served(url));
     assert.equal(html.match(/<h1\b/g)?.length, 1, `${url}: H1`);
     assert.match(html, /<meta name="description" content="[^"]{20,}"/, url);
-    assert.ok(html.includes(`<link rel="canonical" href="https://docs.attraccess.org${url}" />`), `${url}: canonical`);
+    assert.ok(html.includes(`<link rel="canonical" href="https://docs.attraccess.com${url}" />`), `${url}: canonical`);
     assert.ok(html.includes(`<html lang="${url.slice(1, 3)}"`), `${url}: language`);
     for (const [, file] of html.matchAll(/rel="preload" as="fetch" crossorigin href="([^"]+)"/g))
       assert.equal(served(file), file, `${url}: preload`);
@@ -88,7 +88,7 @@ test('the sitemap lists exactly the pages of the sidebars, and pages and sitemap
   );
   assert.deepEqual([...sitemap.keys()].sort(), [...new Set(sidebar)].sort());
   for (const { url, alternates } of entries) {
-    const expected = Object.entries(alternates).map(([code, href]) => [code, `https://docs.attraccess.org${href}`]);
+    const expected = Object.entries(alternates).map(([code, href]) => [code, `https://docs.attraccess.com${href}`]);
     if (expected.length) assert.equal(alternates[url.slice(1, 3)], url);
     assert.deepEqual(alternatesIn(read(served(url))), expected, url);
     assert.deepEqual(sitemap.get(url), expected, `sitemap: ${url}`);
@@ -122,12 +122,12 @@ test('the sidebar Docsify loads only links to addresses the server has', () => {
 
 test('sitemap, robots.txt, llms.txt, CNAME and 404 page are published', () => {
   const sitemap = read('sitemap.xml');
-  for (const { url } of entries) assert.ok(sitemap.includes(`<loc>https://docs.attraccess.org${url}</loc>`), url);
-  assert.match(read('robots.txt'), /Sitemap: https:\/\/docs\.attraccess\.org\/sitemap\.xml/);
+  for (const { url } of entries) assert.ok(sitemap.includes(`<loc>https://docs.attraccess.com${url}</loc>`), url);
+  assert.match(read('robots.txt'), /Sitemap: https:\/\/docs\.attraccess\.com\/sitemap\.xml/);
   assert.doesNotMatch(read('robots.txt'), /Disallow:[ \t]*\S/);
   assert.match(read('404.html'), /noindex/);
   assert.equal(read('CNAME'), fs.readFileSync(path.join(root, 'docs/CNAME'), 'utf8'));
-  for (const [, file] of read('llms.txt').matchAll(/\(https:\/\/docs\.attraccess\.org(\/[^)]+\.md)\)/g))
+  for (const [, file] of read('llms.txt').matchAll(/\(https:\/\/docs\.attraccess\.com(\/[^)]+\.md)\)/g))
     assert.ok(served(file), file);
 });
 

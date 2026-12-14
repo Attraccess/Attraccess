@@ -110,7 +110,7 @@ describe('parsePostgresConfig', () => {
   it('links a missing URL to the database settings, a heading that exists in the docs', () => {
     expect(configError({}).message).toContain(DATABASE_SETTINGS_DOCS_URL);
     const [, route, id] =
-      /^https:\/\/docs\.attraccess\.org\/#\/en\/(.+)\?id=(.+)$/.exec(DATABASE_SETTINGS_DOCS_URL) ?? [];
+      /^https:\/\/docs\.attraccess\.com\/#\/en\/(.+)\?id=(.+)$/.exec(DATABASE_SETTINGS_DOCS_URL) ?? [];
     const page = readFileSync(join(__dirname, '../../../../../docs/en', `${route}.md`), 'utf8');
     const slugs = [...page.matchAll(/^#{2,4} (.+)$/gm)].map(([, heading]) =>
       heading

@@ -87,7 +87,7 @@ describe('Thread Network', () => {
   it('links the docs in a new tab', async () => {
     renderMatter('/matter/thread');
     const link = await screen.findByRole('link', { name: /Read the documentation/ });
-    expect(link).toHaveAttribute('href', 'https://docs.attraccess.org/#/en/plugins/matter/admin-ui');
+    expect(link).toHaveAttribute('href', 'https://docs.attraccess.com/#/en/plugins/matter/admin-ui');
     expect(link).toHaveAttribute('target', '_blank');
     expect(link).toHaveAttribute('rel', 'noopener noreferrer');
     expect(link).toHaveAttribute('data-cy', 'matter-thread-docs');

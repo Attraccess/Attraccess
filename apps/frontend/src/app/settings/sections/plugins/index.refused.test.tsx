@@ -8,7 +8,7 @@ import { PluginsSection } from './index';
 
 const LEGACY_ERROR =
   'Plugin Cool Plugin targets Attraccess 1.9.0 and the plugin SDK 1.x, which this host no longer supports. ' +
-  'Migration guide: https://docs.attraccess.org/#/en/plugins/migrating-to-2';
+  'Migration guide: https://docs.attraccess.com/#/en/plugins/migrating-to-2';
 
 /** A refused 1.x ZIP copy next to a valid 2.0 npm copy of the same plugin, as the API lists them after an upgrade. */
 function legacyAndCurrentCopies() {

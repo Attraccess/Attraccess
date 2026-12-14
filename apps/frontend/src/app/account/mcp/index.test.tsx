@@ -57,7 +57,7 @@ it.each([
 it('links to the MCP docs page in the reader’s language', () => {
   render(<McpConnectionCard connection={HTTPS} canUseApiTokens />);
   expect(screen.getByRole('link', { name: /docs/ }).getAttribute('href')).toBe('docsUrl');
-  expect(en.docsUrl).toBe('https://docs.attraccess.org/#/en/developer/mcp');
-  expect(de.docsUrl).toBe('https://docs.attraccess.org/#/de/developer/mcp');
+  expect(en.docsUrl).toBe('https://docs.attraccess.com/#/en/developer/mcp');
+  expect(de.docsUrl).toBe('https://docs.attraccess.com/#/de/developer/mcp');
   expect(Object.keys(de.signIn).sort()).toEqual(Object.keys(en.signIn).sort());
 });

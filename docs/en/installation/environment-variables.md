@@ -120,7 +120,7 @@ The balena stack contains a `backup` service that backs up the database and the 
 | ------------------------ | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `LICENSE_SERVER_ENABLED` | `true`                           | `false` turns off registration, license sync and telemetry: no request is made to the license server. See [License server and telemetry](installation/license-server.md). |
 | `TELEMETRY_ENABLED`      | `true`                           | `false` sends no daily telemetry report; the license sync keeps working.                                                                                                  |
-| `LICENSE_SERVER_URL`     | `https://license.attraccess.org` | Address of the license server.                                                                                                                                            |
+| `LICENSE_SERVER_URL`     | `https://license.attraccess.com` | Address of the license server.                                                                                                                                            |
 
 ## License key and email
 

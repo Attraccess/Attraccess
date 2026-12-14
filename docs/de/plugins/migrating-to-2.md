@@ -246,7 +246,7 @@ Ablehnungen enden zusätzlich mit einem Link auf diese Anleitung; die übrigen b
 | Partieller Legacy-Verlauf                                |           | Nur einige Legacy-Migrationen des Plugins sind angewendet; die Meldung nennt die fehlenden. Nichts wurde geändert.                                                                                                                                                                                                                                                                              |
 | Unbekannter Legacy-Verlauf                               |           | Es sind Legacy-Migrationen angewendet, die dieses Release nicht kennt; Plugin aktualisieren. Nichts wurde geändert.                                                                                                                                                                                                                                                                             |
 
-Der Link lautet `Migration guide: https://docs.attraccess.org/#/en/plugins/migrating-to-2`. Entitätsklassen sind keine
+Der Link lautet `Migration guide: https://docs.attraccess.com/#/en/plugins/migrating-to-2`. Entitätsklassen sind keine
 eigene Deklaration mehr: Sie fallen auf, weil sie TypeORM importieren.
 
 Ein abgelehntes Plugin bleibt mit dem Fehler in der Plugin-Liste, und seine Daten bleiben unverändert. Das Löschen

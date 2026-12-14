@@ -5,7 +5,7 @@
 Attraccess instances can get their licenses online from the Attraccess license server. A new, extended or changed license arrives by itself, and a removed one leaves the instance the next time it connects. The same connection sends a daily telemetry report. Every instance keeps working fully offline.
 
 > [!IMPORTANT]
-> **Upgrading to a version with this feature starts the connection without anyone doing anything.** After the upgrade, the instance registers at `https://license.attraccess.org` in the background and sends one telemetry report per day. To prevent this, set the [environment variables](#opting-out) **before** you update (see [Updating](installation/updating.md#license-server-and-telemetry-after-an-upgrade)).
+> **Upgrading to a version with this feature starts the connection without anyone doing anything.** After the upgrade, the instance registers at `https://license.attraccess.com` in the background and sends one telemetry report per day. To prevent this, set the [environment variables](#opting-out) **before** you update (see [Updating](installation/updating.md#license-server-and-telemetry-after-an-upgrade)).
 
 ## How licenses arrive
 
@@ -97,7 +97,7 @@ The server answers a second report for the same day with "already received"; the
 | ------------------------ | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | `LICENSE_SERVER_ENABLED` | `true`                           | `false` turns off registration, sync, the event connection and telemetry. The instance makes no request to the license server at all. |
 | `TELEMETRY_ENABLED`      | `true`                           | `false` sends no telemetry. The license sync keeps working.                                                                           |
-| `LICENSE_SERVER_URL`     | `https://license.attraccess.org` | The address of the license server.                                                                                                    |
+| `LICENSE_SERVER_URL`     | `https://license.attraccess.com` | The address of the license server.                                                                                                    |
 
 Settings → General → License server says **Disabled by LICENSE_SERVER_ENABLED** when the license server is off, and whether telemetry is on or off.
 

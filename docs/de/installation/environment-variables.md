@@ -120,7 +120,7 @@ Der balena-Stack enthält einen Dienst `backup`, der Datenbank und Volumes mit r
 | ------------------------ | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `LICENSE_SERVER_ENABLED` | `true`                           | `false` schaltet Registrierung, Lizenzsynchronisierung und Telemetrie ab: Es wird keine Anfrage an den Lizenzserver gestellt. Siehe [Lizenzserver und Telemetrie](installation/license-server.md). |
 | `TELEMETRY_ENABLED`      | `true`                           | `false` sendet keinen täglichen Telemetriebericht; die Lizenzsynchronisierung läuft weiter.                                                                                                        |
-| `LICENSE_SERVER_URL`     | `https://license.attraccess.org` | Adresse des Lizenzservers.                                                                                                                                                                         |
+| `LICENSE_SERVER_URL`     | `https://license.attraccess.com` | Adresse des Lizenzservers.                                                                                                                                                                         |
 
 ## Lizenzschlüssel und E-Mail
 

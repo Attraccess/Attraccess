@@ -158,7 +158,7 @@
     "coexistenceTitle": "Zigbee und Thread auf 2,4 GHz",
     "coexistenceText": "Thread und Zigbee teilen sich das 2,4-GHz-Band mit WLAN. Plane die Kanäle so, dass sie sich nicht überlappen: Halte Thread und Zigbee mindestens einige Kanäle auseinander und fern von den am stärksten genutzten WLAN-Kanälen. Ein späterer Kanalwechsel erfordert, Geräte neu einzubinden. Entscheide also, bevor du das Netzwerk aufbaust.",
     "docs": "Dokumentation lesen",
-    "docsUrl": "https://docs.attraccess.org/#/de/plugins/matter/admin-ui",
+    "docsUrl": "https://docs.attraccess.com/#/de/plugins/matter/admin-ui",
     "dataset": {
       "title": "Dataset",
       "text": "Hier erscheint der Status des Thread-Datasets (Netzwerkname und Kanal, nie die Schlüssel)."

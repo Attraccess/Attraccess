@@ -11,7 +11,7 @@
     "oauthUnavailable": "OAuth sign-in is not available because Attraccess is not reached over HTTPS here. Use an API token."
   },
   "docs": "How to connect an AI client",
-  "docsUrl": "https://docs.attraccess.org/#/en/developer/mcp",
+  "docsUrl": "https://docs.attraccess.com/#/en/developer/mcp",
   "grants": {
     "title": "Connected AI apps",
     "description": "AI apps you allowed through OAuth. Revoking one signs it out immediately; it has to ask for access again.",

@@ -57,7 +57,7 @@ const databaseTypeSchema = z
     }
   });
 
-export const DEFAULT_LICENSE_SERVER_URL = 'https://license.attraccess.org';
+export const DEFAULT_LICENSE_SERVER_URL = 'https://license.attraccess.com';
 
 /** A blank value (`X=` in a `.env`, or `${X:-}` in compose) means unset: the default applies. */
 function blankIsUnset<T extends z.ZodType>(schema: T) {

@@ -102,7 +102,7 @@ services:
             [ -s /backup-status/status ] && break;
             sleep 2 & wait;
           done;
-          [ -s /backup-status/status ] || echo 'attraccess: waiting for the backup service - it has no valid backup settings yet. The log of the backup service names the missing or invalid setting. Fix it, or set BACKUP_DISABLED=true to run without backups. Docs: https://docs.attraccess.org/#/en/installation/backup-restore?id=balena-restic-sidecar';
+          [ -s /backup-status/status ] || echo 'attraccess: waiting for the backup service - it has no valid backup settings yet. The log of the backup service names the missing or invalid setting. Fix it, or set BACKUP_DISABLED=true to run without backups. Docs: https://docs.attraccess.com/#/en/installation/backup-restore?id=balena-restic-sidecar';
         done;
         if grep -qx disabled /backup-status/status; then echo 'attraccess: WARNING - backups are disabled (BACKUP_DISABLED=true).'; fi;
         exec /entrypoint.sh node dist/apps/api/main.js

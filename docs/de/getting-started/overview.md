@@ -67,7 +67,7 @@ Attraccess ist **source-available** unter der [modifizierten Prosperity Public L
 - **Fortführung** – stellt der Lizenzgeber seine Geschäftstätigkeit ein, bietet er keine kommerziellen Lizenzen mehr an oder veröffentlicht er 12 Monate lang weder eine neue Version noch eine Sicherheitskorrektur, dürfen Inhaber einer gültigen kommerziellen Lizenz sie ohne neue Lizenz weiter nutzen und für eigene interne Zwecke ändern und pflegen. Eine Hinterlegung des Quellcodes bei einer neutralen Hinterlegungsstelle (Source-Code-Escrow) kann im kommerziellen Lizenzvertrag vereinbart werden.
 - **Plugins** stehen unter dieser Lizenz, sofern sie keine eigene mitbringen. Die Plugins **WAGO** und **Reservierungen** haben eine eigene kommerzielle Lizenz: Sie brauchen immer ein bezahltes Lizenzmodul (`wago`, `reservations`), der Schlüssel für gemeinnützige Nutzung schaltet sie nicht frei. Das Fortführungsrecht gilt auch für sie. Siehe [Lizenz fehlt](plugins/installing-plugins.md#lizenz-fehlt).
 
-Für kommerzielle Lizenzen und Unterstützung bei der Integration wenden Sie sich an [contact@attraccess.org](mailto:contact@attraccess.org). Die vollständigen Bedingungen finden Sie in der verlinkten Lizenz.
+Für kommerzielle Lizenzen und Unterstützung bei der Integration wenden Sie sich an [contact@attraccess.com](mailto:contact@attraccess.com). Die vollständigen Bedingungen finden Sie in der verlinkten Lizenz.
 
 ### Aktivierung
 
@@ -81,7 +81,7 @@ Für zulässige nicht-kommerzielle Nutzung kopieren Sie nach Prüfung der Lizenz
 I AM USING THIS SOFTWARE ONLY FOR NON-PROFIT AND COMPLY TO ALL TERMS OF THE LICENSE.md at https://github.com/Attraccess/Attraccess/blob/main/LICENSE.md
 ```
 
-Für eine kommerzielle Testphase oder kommerzielle Nutzung fordern Sie einen Lizenzschlüssel bei [contact@attraccess.org](mailto:contact@attraccess.org) an.
+Für eine kommerzielle Testphase oder kommerzielle Nutzung fordern Sie einen Lizenzschlüssel bei [contact@attraccess.com](mailto:contact@attraccess.com) an.
 
 ## Nächste Schritte
 

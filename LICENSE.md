@@ -75,4 +75,4 @@ DIE SOFTWARE WIRD OHNE JEGLICHE GARANTIE ZUR VERFÜGUNG GESTELLT. DER AUTOR ÜBE
 ---
 
 **Kommerzielle Lizenzen:**  
-Bitte kontaktiere [contact@attraccess.org](mailto:contact@attraccess.org) für kommerzielle Lizenzierung.
+Bitte kontaktiere [contact@attraccess.com](mailto:contact@attraccess.com) für kommerzielle Lizenzierung.

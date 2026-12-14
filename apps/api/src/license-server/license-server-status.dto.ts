@@ -13,7 +13,7 @@ export class LicenseServerStatusDto {
   })
   telemetryEnabled!: boolean;
 
-  @ApiProperty({ example: 'https://license.attraccess.org' })
+  @ApiProperty({ example: 'https://license.attraccess.com' })
   serverUrl!: string;
 
   @ApiProperty({ type: String, nullable: true, description: 'The id the license server gave this instance' })

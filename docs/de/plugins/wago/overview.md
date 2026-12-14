@@ -24,7 +24,7 @@ im Browser in Betrieb, benennen seine Ein- und Ausgänge, lesen Modbus-Zähler u
   **Einstellungen → Plugins** als **Lizenz fehlt**. Fügen Sie einen gültigen Lizenzschlüssel mit dem Modul hinzu,
   startet Attraccess neu und lädt das Plugin. Siehe
   [Plugins installieren](plugins/installing-plugins.md#lizenz-fehlt). Lizenzen:
-  [contact@attraccess.org](mailto:contact@attraccess.org).
+  [contact@attraccess.com](mailto:contact@attraccess.com).
 - Attraccess 2.1.0-beta.0 oder neuer und das Plugin `wago`, installiert wie unter
   [Plugins installieren](plugins/installing-plugins.md) beschrieben. Es benötigt die Berechtigungen `PLUGIN_STORAGE`,
   `ACCESS_MQTT_SERVERS`, `TRIGGER_FLOWS`, `MANAGE_SECRETS` und `PUBLISH_SCADA_DATA`.

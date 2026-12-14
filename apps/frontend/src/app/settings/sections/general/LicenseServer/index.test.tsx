@@ -29,7 +29,7 @@ vi.mock('../../../../../components/toastProvider', () => ({ useToastMessage: () 
 const connected = {
   enabled: true,
   telemetryEnabled: true,
-  serverUrl: 'https://license.attraccess.org',
+  serverUrl: 'https://license.attraccess.com',
   instanceId: 'inst-123',
   connection: 'connected-live',
   lastSyncAt: '2026-03-04T12:00:00.000Z',
@@ -89,7 +89,7 @@ describe('LicenseServer', () => {
     expect(note).toHaveTextContent('TELEMETRY_ENABLED=false');
     expect(screen.getByRole('link', { name: /opt out/i })).toHaveAttribute(
       'href',
-      'https://docs.attraccess.org/#/en/installation/license-server',
+      'https://docs.attraccess.com/#/en/installation/license-server',
     );
   });
 

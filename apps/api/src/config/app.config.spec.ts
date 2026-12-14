@@ -16,7 +16,7 @@ describe('license server configuration', () => {
     expect(parse()).toMatchObject({
       LICENSE_SERVER_ENABLED: true,
       TELEMETRY_ENABLED: true,
-      LICENSE_SERVER_URL: 'https://license.attraccess.org',
+      LICENSE_SERVER_URL: 'https://license.attraccess.com',
     });
   });
 
@@ -52,7 +52,7 @@ describe('license server configuration', () => {
       {
         LICENSE_SERVER_ENABLED: true,
         TELEMETRY_ENABLED: true,
-        LICENSE_SERVER_URL: 'https://license.attraccess.org',
+        LICENSE_SERVER_URL: 'https://license.attraccess.com',
       },
     );
   });
