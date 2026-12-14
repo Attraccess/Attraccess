@@ -25,7 +25,7 @@ export type EventResult = DeviceResult & {
 
 export type HealthResult = DeviceResult & {
   health: DeviceHealthState;
-  /** Null for the health found at a start of Attraccess. */
+  /** Null for the first health found after a start of Attraccess or an interruption. */
   previousHealth: DeviceHealthState | null;
   reason: string | null;
   since: string | null;

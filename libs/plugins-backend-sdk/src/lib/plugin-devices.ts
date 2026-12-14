@@ -260,7 +260,8 @@ export interface DeviceObserver {
   device(device: DeviceDescription | null): void;
   /**
    * The provider no longer hears the device or its source. Known values are only the last known ones until the next
-   * `snapshot`, which is compared with what was known before.
+   * `snapshot`, which is compared with what was known before. The health stays as it was last said, so say it first:
+   * `unreachable` when the device cannot be reached, `unknown` when nobody can tell.
    */
   interrupted(reason: string): void;
 }
