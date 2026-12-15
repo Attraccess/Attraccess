@@ -26,10 +26,6 @@ Raw feedback to turn into tickets later. Temporary branch: do not merge into `ma
 ### 7. Tapping a resource thumbnail should open the resource
 - **Today:** In the Attractap resource list, tapping a resource's thumbnail does not open it.
 - **Wanted:** Tapping the thumbnail opens the resource.
-
-### 8. Default thumbnail instead of initials
-- **Today:** A resource without its own image shows its initials as the thumbnail in the Attractap resource list.
-- **Wanted:** Show a default (fallback) thumbnail image instead of the initials.
 ## Licensing
 
 ### 5. A new license should take effect right away
@@ -41,3 +37,9 @@ Raw feedback to turn into tickets later. Temporary branch: do not merge into `ma
 ### 6. One "add device" flow for all plugins
 - **Today:** Several plugins provide devices, and each ships its own page and navigation item for setting up new devices.
 - **Wanted:** Plugins provide the setup UI and details; core renders them in the devices list under the plus button, similar to Home Assistant's "add integration/device" flow.
+
+## General UI
+
+### 8. Same default thumbnail everywhere instead of initials
+- **Today:** A resource without its own image shows its initials as the thumbnail, for example in the Attractap resource list.
+- **Wanted:** One shared default (fallback) thumbnail image instead of the initials, used everywhere resource thumbnails appear (Attractap and the web app alike).
