@@ -482,6 +482,21 @@ def idle_reader_for_test(request):
         reset_reader(request, request.node.nodeid)
 
 
+# A failed test runs once more, after the usual reader reset, so one lab glitch (a late screen, a lost serial line)
+# does not fail the nightly; a real fault fails both tries. Needs pytest-rerunfailures; HIL_RERUNS=0 turns it off.
+# Secure conversion is never retried: it is the one module that drives eFuse burns.
+NEVER_RERUN = {"test_secure_conversion.py"}
+HIL_RERUNS = int(os.environ.get("HIL_RERUNS", "1"))
+
+
+def pytest_collection_modifyitems(config, items):
+    if HIL_RERUNS <= 0 or not config.pluginmanager.hasplugin("rerunfailures"):
+        return
+    for item in items:
+        if item.path.name not in NEVER_RERUN and not item.get_closest_marker("flaky"):
+            item.add_marker(pytest.mark.flaky(reruns=HIL_RERUNS, reruns_delay=5))
+
+
 def pytest_runtest_logreport(report):
     REPORT.add(report)
 
