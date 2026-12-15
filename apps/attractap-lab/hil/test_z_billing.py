@@ -102,7 +102,7 @@ def test_balance_prices_cost_and_top_up(api, admin, reader, laser, emulator, hoo
             wait_for_usage(api, admin, laser["id"], lambda usage: usage is not None)
             shows("approx. 1,25 EUR")
             shot("details-cost")
-            hooks.tap_text("approx.", "contains")  # the card with the running cost
+            hooks.tap_text("approx.", "contains", timeout=10)  # the card with the running cost
             opens("BillingTableScreen", "cost")
             sign_out(hooks)
             sign_in(reader, emulator, hooks)

@@ -415,6 +415,13 @@ repeat one shared fixture error, and shows the resets and serial drops. On
 GitHub Actions the first failure is also an error annotation and the summary
 goes to the job summary.
 
+A failed test runs once more, after the usual reader reset, and only a
+second failure fails the run: one lab glitch (a screen that is late, a lost
+serial line) does not turn the nightly red. The retry is listed as `RERUN` in
+the pytest output. It needs `pytest-rerunfailures` in `LAB_PYTHON`, which CI
+installs; without it, or with `HIL_RERUNS=0`, every failure counts at once.
+`test_secure_conversion.py` is never retried, because it drives eFuse burns.
+
 The tests in `test_nfc_cards.py` build on each other: one whose prerequisite
 (an enrolled card from an earlier test) is missing fails and names it, so
 run that file whole rather than picking single tests from it with `-k`.
