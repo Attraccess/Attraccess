@@ -49,3 +49,10 @@ Raw feedback to turn into tickets later. Temporary branch: do not merge into `ma
 ### 9. Make nightly and release pipelines faster and more reliable
 - **Today:** PR CI was recently sped up (#2451). The nightly pipeline breaks often and takes a long time, and the release pipeline (and similar ones) have the same problems.
 - **Wanted:** Do the same kind of work for nightly, release and the other long pipelines: shorter run times and fewer breakages.
+
+## Website / SEO
+
+### 10. Rank for the access-control and locker keywords competitors show up for
+- **Today:** A colleague keeps seeing search results from competitors such as Gantner for "Elektronische Zutrittssysteme" (electronic access systems), shown as "Verwalten Sie Schränke effizient mit smarten Schließsystemen und digitaler …" (manage lockers efficiently with smart locking systems and digital …). Our homepage does not show up for these searches.
+- **Wanted:** Add these keywords to the homepage and docs (German and English): electronic access systems, smart locking systems, locker management, and similar. Optimize SEO for them.
+- **Note:** The Gantner result in the screenshot is marked "Sponsored", so it is a paid ad. SEO improves organic ranking only; matching ad placement would need a paid campaign. Worth deciding whether that is in scope.
