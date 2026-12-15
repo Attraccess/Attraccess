@@ -28,6 +28,8 @@ class Pn532Target {
                uint32_t timeout_ms = 1000);
   bool begin_command(uint8_t command, const Bytes &payload);
   bool configure();
+  bool open_bus();
+  void recover_bus();
   bool write_frame(uint8_t command, const Bytes &payload);
   bool read_frame(Bytes &response, uint32_t timeout_ms);
   bool ready(uint32_t timeout_ms);
@@ -36,6 +38,8 @@ class Pn532Target {
   bool armed_ = false;
   bool receiving_ = false;
   gpio_num_t reset_pin_ = GPIO_NUM_NC;
+  gpio_num_t sda_ = GPIO_NUM_NC;
+  gpio_num_t scl_ = GPIO_NUM_NC;
   i2c_master_bus_handle_t bus_ = nullptr;
   i2c_master_dev_handle_t device_ = nullptr;
 };

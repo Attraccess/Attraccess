@@ -79,6 +79,9 @@ void emulator_task(void *argument) {
             state.target_armed = false; state.rf_active = false;
             state.engine.reset_session(); state.changed.notify_all();
           }
+          // Retrying TgInitAsTarget alone never revives a wedged PN532 or I2C bus:
+          // reset the chip (which also recovers the bus) before the next try.
+          target.deactivate();
           vTaskDelay(pdMS_TO_TICKS(100));
           continue;
         }
