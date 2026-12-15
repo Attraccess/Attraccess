@@ -174,6 +174,9 @@ def test_extend_and_end_by_touch(reader, floor, emulator, hooks, picture):
     picture("end-question")
     hooks.tap_text("End")
     wait_until(lambda: sum(map(floor.has_ended, running)) == 1, "the ended session on the server")
+    # Ending shows "Usage ended" once the refreshed list is here, then returns to the page by itself. The page
+    # is still on screen before that, and a tap on Back in between would only dismiss the notice.
+    hooks.wait_for("Usage ended", screen="StatusScreen", match="contains", timeout=15)
     hooks.wait_for(screen="OtherSessionsScreen", timeout=15)
     back(hooks, "ManageScreen")
     sign_out(hooks)
