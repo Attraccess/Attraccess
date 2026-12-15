@@ -37,12 +37,17 @@ Raw feedback to turn into tickets later. Temporary branch: do not merge into `ma
 ### 6. One "add device" flow for all plugins
 - **Today:** Several plugins provide devices, and each ships its own page and navigation item for setting up new devices.
 - **Wanted:** Plugins provide the setup UI and details; core renders them in the devices list under the plus button, similar to Home Assistant's "add integration/device" flow.
+- **Also editing:** Editing an existing device should happen in the same core device page(s), using UI and configuration that the plugin provides, not on a separate page per plugin.
 
 ## General UI
 
 ### 8. Same default thumbnail everywhere instead of initials
 - **Today:** A resource without its own image shows its initials as the thumbnail, for example in the Attractap resource list.
 - **Wanted:** One shared default (fallback) thumbnail image instead of the initials, used everywhere resource thumbnails appear (Attractap and the web app alike).
+
+### 11. Whole table row opens the item
+- **Today:** In tables, you have to click the item's name to open it.
+- **Wanted:** Every table row is clickable as a whole and opens the item wherever you click. Controls inside the row, such as the ⋮ actions menu, keep their own action.
 
 ## CI / build pipeline
 
