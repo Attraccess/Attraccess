@@ -17,6 +17,11 @@ Raw feedback to turn into tickets later. Temporary branch: do not merge into `ma
 - **Today:** The reservations UI on the resource page is too much, feels overwhelming and does not match the rest of the page.
 - **Wanted:** A smaller, simpler reservations section on the resource page that fits its style. Unlike item 2, this is the resource page users see, not the settings page.
 
+### 16. Bug: an active maintenance blocks all reservations
+- **Today:** While a maintenance is active on a resource, the reservation flow suggests no times and shows every date as blocked.
+- **Wanted:** An active maintenance does not block creating reservations.
+- **Open question:** Should times that overlap a maintenance with a known end still be blocked, or flagged with a warning?
+
 ## Attractap
 
 ### 3. Euro button ("my payments") belongs on the resource list
