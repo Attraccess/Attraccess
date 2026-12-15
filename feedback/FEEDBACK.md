@@ -43,3 +43,9 @@ Raw feedback to turn into tickets later. Temporary branch: do not merge into `ma
 ### 8. Same default thumbnail everywhere instead of initials
 - **Today:** A resource without its own image shows its initials as the thumbnail, for example in the Attractap resource list.
 - **Wanted:** One shared default (fallback) thumbnail image instead of the initials, used everywhere resource thumbnails appear (Attractap and the web app alike).
+
+## CI / build pipeline
+
+### 9. Make nightly and release pipelines faster and more reliable
+- **Today:** PR CI was recently sped up (#2451). The nightly pipeline breaks often and takes a long time, and the release pipeline (and similar ones) have the same problems.
+- **Wanted:** Do the same kind of work for nightly, release and the other long pipelines: shorter run times and fewer breakages.
