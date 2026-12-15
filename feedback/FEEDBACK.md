@@ -13,6 +13,10 @@ Raw feedback to turn into tickets later. Temporary branch: do not merge into `ma
 - **Today:** The resource settings page is neatly grouped, then the reservation settings follow as one large form.
 - **Wanted:** Fit the reservation settings into the same grouped layout as the rest of the page.
 
+### 14. Reservations on the resource page are overwhelming
+- **Today:** The reservations UI on the resource page is too much, feels overwhelming and does not match the rest of the page.
+- **Wanted:** A smaller, simpler reservations section on the resource page that fits its style. Unlike item 2, this is the resource page users see, not the settings page.
+
 ## Attractap
 
 ### 3. Euro button ("my payments") belongs on the resource list
@@ -38,6 +42,13 @@ Raw feedback to turn into tickets later. Temporary branch: do not merge into `ma
 - **Today:** Several plugins provide devices, and each ships its own page and navigation item for setting up new devices.
 - **Wanted:** Plugins provide the setup UI and details; core renders them in the devices list under the plus button, similar to Home Assistant's "add integration/device" flow.
 - **Also editing:** Editing an existing device should happen in the same core device page(s), using UI and configuration that the plugin provides, not on a separate page per plugin.
+
+### 12. Test buttons and live state in device details
+- **Wanted:** The device details page shows live state values (for example on/off, readings) and offers test buttons (for example switch on/off) so admins can check a device works without leaving the page.
+
+### 13. Overhaul the device pages and forms
+- **Today:** Device pages and forms look ugly and lack structure.
+- **Wanted:** Redesign and refactor the device pages and forms with a clear structure, consistent with the rest of the app (grouped sections, shared components).
 
 ## General UI
 
