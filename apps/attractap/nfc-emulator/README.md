@@ -166,6 +166,8 @@ Errors carry a stable `error` code, for example `invalid_json`,
 `invalid_profile`, `not_found`, `profile_exists`, `profile_presented`,
 `no_profile`, `persist_failed`, `pn532_not_ready`, `invalid_button`, or
 `unknown_command`.
+After `pn532_not_ready` the firmware has already reset the PN532 and recovered
+its I2C bus, so the next `present` can succeed without restarting the emulator.
 Creating an existing profile returns `profile_exists`. Replacing or deleting a
 missing profile returns `not_found`. Storage failures return `persist_failed`
 and leave runtime state unchanged. You must `remove` an active profile before

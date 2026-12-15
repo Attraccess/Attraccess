@@ -12,6 +12,8 @@ constexpr char tag[] = "pn532-target";
 
 bool Pn532Target::begin(gpio_num_t sda, gpio_num_t scl, gpio_num_t reset) {
   reset_pin_ = reset;
+  sda_ = sda;
+  scl_ = scl;
   gpio_config_t reset_config{};
   reset_config.pin_bit_mask = 1ULL << reset_pin_;
   reset_config.mode = GPIO_MODE_OUTPUT;
@@ -20,14 +22,22 @@ bool Pn532Target::begin(gpio_num_t sda, gpio_num_t scl, gpio_num_t reset) {
   vTaskDelay(pdMS_TO_TICKS(10));
   gpio_set_level(reset_pin_, 1);
   vTaskDelay(pdMS_TO_TICKS(50));
+  if (!open_bus()) return false;
+  return configure();
+}
+
+bool Pn532Target::open_bus() {
   i2c_master_bus_config_t bus_config{};
   bus_config.i2c_port = I2C_NUM_0;
-  bus_config.sda_io_num = sda;
-  bus_config.scl_io_num = scl;
+  bus_config.sda_io_num = sda_;
+  bus_config.scl_io_num = scl_;
   bus_config.clk_source = I2C_CLK_SRC_DEFAULT;
   bus_config.glitch_ignore_cnt = 7;
   bus_config.flags.enable_internal_pullup = true;
-  if (i2c_new_master_bus(&bus_config, &bus_) != ESP_OK) return false;
+  if (i2c_new_master_bus(&bus_config, &bus_) != ESP_OK) {
+    bus_ = nullptr;
+    return false;
+  }
 
   i2c_device_config_t device_config{};
   device_config.dev_addr_length = I2C_ADDR_BIT_LEN_7;
@@ -35,8 +45,25 @@ bool Pn532Target::begin(gpio_num_t sda, gpio_num_t scl, gpio_num_t reset) {
   // 400 kHz keeps I2C transfers short so the PN532 does not miss RF frames
   // that arrive while the host is reading.
   device_config.scl_speed_hz = 400000;
-  if (i2c_master_bus_add_device(bus_, &device_config, &device_) != ESP_OK) return false;
-  return configure();
+  if (i2c_master_bus_add_device(bus_, &device_config, &device_) != ESP_OK) {
+    device_ = nullptr;
+    return false;
+  }
+  return true;
+}
+
+void Pn532Target::recover_bus() {
+  // A transfer that times out (the PN532 stretching SCL while it wakes from a reset)
+  // leaves the ESP-IDF I2C master stuck: every later transfer ends in a software
+  // timeout. Reset its state machine and clock the bus free; if that does not
+  // work, build the bus again.
+  if (bus_ && device_ && i2c_master_bus_reset(bus_) == ESP_OK) return;
+  ESP_LOGW(tag, "I2C bus reset failed, recreating the bus");
+  if (device_) i2c_master_bus_rm_device(device_);
+  if (bus_) i2c_del_master_bus(bus_);
+  device_ = nullptr;
+  bus_ = nullptr;
+  if (!open_bus()) ESP_LOGE(tag, "I2C bus could not be recreated");
 }
 
 bool Pn532Target::configure() {
@@ -44,14 +71,16 @@ bool Pn532Target::configure() {
   // in normal mode is required before target mode works. The first I2C transfer
   // after reset may only wake the chip, so retry.
   for (int attempt = 0; attempt < 3; ++attempt) {
+    if (!device_) recover_bus();
     Bytes response;
-    if (command(0x14, {0x01, 0x14, 0x01}, response, 100)) {
+    if (device_ && command(0x14, {0x01, 0x14, 0x01}, response, 100)) {
       // SetParameters: fAutomaticATR_RES (0x04) and fISO14443-4_PICC (0x20), so the
       // PN532 answers RATS itself and exchanges ISO-DEP blocks via TgGetData/TgSetData.
       if (command(0x12, {0x24}, response, 100)) return true;
       ESP_LOGW(tag, "SetParameters was not acknowledged");
       return false;
     }
+    recover_bus();
     vTaskDelay(pdMS_TO_TICKS(10));
   }
   ESP_LOGW(tag, "SAMConfiguration was not acknowledged");
