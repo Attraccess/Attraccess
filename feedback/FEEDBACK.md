@@ -1,0 +1,36 @@
+# Collected feedback
+
+Raw feedback to turn into tickets later. Temporary branch: do not merge into `main`.
+
+## Reservations plugin
+
+### 1. Ask for the day before suggesting times
+- **Today:** The reservation flow suggests times right away, starting from now.
+- **Problem:** Hardly anyone wants a reservation for right now.
+- **Wanted:** Ask for the day first, then suggest times on that day.
+
+### 2. Per-resource reservation settings look out of place
+- **Today:** The resource settings page is neatly grouped, then the reservation settings follow as one large form.
+- **Wanted:** Fit the reservation settings into the same grouped layout as the rest of the page.
+
+## Attractap
+
+### 3. Euro button ("my payments") belongs on the resource list
+- **Today:** The euro button that opens my payments is on the resource details screen.
+- **Wanted:** Put it on the resource list.
+
+### 4. Pairing PIN input should look like a PIN input
+- **Today:** The PIN for Attractap pairing is entered in a plain text field.
+- **Wanted:** One box per character, like a 2FA code input.
+
+## Licensing
+
+### 5. A new license should take effect right away
+- **Today:** After a new license arrives from the license server, newly licensed features are not visible straight away.
+- **Wanted:** Backend and frontend reload or update automatically so the new features show up immediately.
+
+## Plugins / devices
+
+### 6. One "add device" flow for all plugins
+- **Today:** Several plugins provide devices, and each ships its own page and navigation item for setting up new devices.
+- **Wanted:** Plugins provide the setup UI and details; core renders them in the devices list under the plus button, similar to Home Assistant's "add integration/device" flow.
