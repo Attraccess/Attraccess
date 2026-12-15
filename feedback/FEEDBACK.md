@@ -72,3 +72,12 @@ Raw feedback to turn into tickets later. Temporary branch: do not merge into `ma
 - **Today:** A colleague keeps seeing search results from competitors such as Gantner for "Elektronische Zutrittssysteme" (electronic access systems), shown as "Verwalten Sie Schränke effizient mit smarten Schließsystemen und digitaler …" (manage lockers efficiently with smart locking systems and digital …). Our homepage does not show up for these searches.
 - **Wanted:** Add these keywords to the homepage and docs (German and English): electronic access systems, smart locking systems, locker management, and similar. Optimize SEO for them.
 - **Note:** The Gantner result in the screenshot is marked "Sponsored", so it is a paid ad. SEO improves organic ranking only; matching ad placement would need a paid campaign. Worth deciding whether that is in scope.
+
+## Flows
+
+### 15. New feature: simple flows
+- **Today:** Every resource flow is built on the flow canvas. For most setups that is far more than needed: most flows only switch a device on and off and watch its health.
+- **Wanted:** A simple mode, shown by default, that hides the canvas and replaces it with a short wizard or questionnaire for the basic cases (for example: which device to switch, on/off at usage start/end, health monitoring).
+- **Storage:** The simple mode saves and runs a normal flow in the background; it is only a simpler view of it.
+- **Advanced toggle:** Switching to advanced opens the canvas with everything already configured in simple mode.
+- **Going back to simple:** Anything the simple mode cannot express is removed, after a warning that lists what will be lost.
