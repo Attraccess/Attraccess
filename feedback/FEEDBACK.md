@@ -25,7 +25,7 @@ Raw feedback to turn into tickets later. Temporary branch: do not merge into `ma
 
 ### 7. Tapping a resource thumbnail should open the resource
 - **Today:** In the Attractap resource list, tapping a resource's thumbnail does not open it.
-- **Wanted:** Tapping the thumbnail opens the resource, like tapping the rest of the row.
+- **Wanted:** Tapping the thumbnail opens the resource.
 ## Licensing
 
 ### 5. A new license should take effect right away
