@@ -1364,7 +1364,8 @@ The secure profile has no coredumps and uploads the record only.
 
 Firmware built with `-DATTRACTAP_CRASH_TRIGGER=ON` accepts
 `CMND debug.crash {"stackBytes":<n>}` on the serial console (no PIN): it fills
-`n` bytes (at most 64 KiB) of task stacks (16 KiB per task) and panics, so the
+`n` bytes (at most 64 KiB) of task stacks (16 KiB per task, less when internal RAM has no
+block that large) and panics in one of those tasks, so the
 coredump grows by about that much. Without `stackBytes` it panics right away. The option is
 `OFF` by default, the secure profile refuses it, `build_firmwares.py` passes
 `-DATTRACTAP_CRASH_TRIGGER=OFF`, and `tools/check_release_build.py` fails a
