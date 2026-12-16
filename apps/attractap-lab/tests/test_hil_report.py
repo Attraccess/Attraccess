@@ -86,3 +86,17 @@ def test_a_serial_drop_alone_still_reaches_the_job_summary():
     assert summary.warning_annotations() == [
         "::warning title=HIL reader serial connection dropped::before test_a.py::test_two: "
         "SerialException: Broken pipe -> recovered."]
+
+
+def test_a_retried_failure_is_listed_but_does_not_fail_the_run():
+    summary = RunReport()
+    retried = report("hil/test_a.py::test_one", "call", longrepr=crash("AssertionError: late screen"))
+    retried.outcome = "rerun"
+    summary.add(retried)
+    run(summary, "hil/test_a.py::test_one")
+    assert summary.first() is None and summary.annotation() == ""
+    assert "  test_a.py::test_one [call]: AssertionError: late screen" in summary.lines()
+    assert "HIL failure order" in summary.markdown()
+    assert summary.warning_annotations() == [
+        "::warning title=HIL test failed once and was run again::hil/test_a.py::test_one [call]: AssertionError: late screen"
+    ]

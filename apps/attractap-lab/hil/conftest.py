@@ -484,8 +484,9 @@ def idle_reader_for_test(request):
 
 # A failed test runs once more, after the usual reader reset, so one lab glitch (a late screen, a lost serial line)
 # does not fail the nightly; a real fault fails both tries. Needs pytest-rerunfailures; HIL_RERUNS=0 turns it off.
-# Secure conversion is never retried: it is the one module that drives eFuse burns.
-NEVER_RERUN = {"test_secure_conversion.py"}
+# Never retried: secure conversion drives eFuse burns, and a failed OTA update can leave the reader on the new
+# version, where a second try finds no update to install.
+NEVER_RERUN = {"test_secure_conversion.py", "test_ota.py"}
 HIL_RERUNS = int(os.environ.get("HIL_RERUNS", "1"))
 
 
