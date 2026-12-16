@@ -293,6 +293,7 @@ export class TypeOrmFlowGraphStore implements FlowGraphStore {
     entity.name = flow.name;
     entity.description = flow.description;
     entity.enabled = flow.enabled;
+    entity.editorMode = flow.editorMode;
     return toFlowRecord(await this.flows.save(entity));
   }
 

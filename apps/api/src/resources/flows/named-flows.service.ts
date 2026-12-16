@@ -1,4 +1,11 @@
-import { FlowRecord, type StoppedFlowRecord } from '@attraccess/application-models';
+import {
+  type FlowEditorMode,
+  FlowRecord,
+  ResourceType,
+  type StoppedFlowRecord,
+  fitsSimpleFlow,
+  fromGraph,
+} from '@attraccess/application-models';
 import { BadRequestException, ConflictException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { ResourceFlowResponseDto, ResourceFlowSaveDto } from './dto/index';
@@ -32,7 +39,7 @@ export interface NewFlow {
   enabled?: boolean;
 }
 
-export type FlowChanges = Partial<NewFlow>;
+export type FlowChanges = Partial<NewFlow> & { editorMode?: FlowEditorMode };
 
 type FlowAuditStep = 'created' | 'updated' | 'deleted' | 'canvas';
 
@@ -91,10 +98,26 @@ export class NamedFlowsService {
     }
   }
 
-  private async requireOwner(owner: FlowOwnerRef): Promise<void> {
-    if (owner.scope === 'resource' && !(await this.resources.find(owner.resourceId))) {
-      throw new ResourceNotFoundException(owner.resourceId);
+  /** The owning resource of a resource flow; undefined for the global flows. */
+  private async requireOwner(owner: FlowOwnerRef) {
+    if (owner.scope !== 'resource') return undefined;
+    const resource = await this.resources.find(owner.resourceId);
+    if (!resource) throw new ResourceNotFoundException(owner.resourceId);
+    return resource;
+  }
+
+  /** Why a flow cannot be edited in simple mode as it is, or null when it can. */
+  private async simpleModeRefusal(owner: FlowOwnerRef, flow: FlowRecord): Promise<string | null> {
+    if (owner.scope === 'global') return 'Global flows are always edited on the canvas (editorMode advanced).';
+    const resource = await this.resources.find(owner.resourceId);
+    if (resource?.type !== ResourceType.Machine) {
+      return 'Only flows of machines have a simple mode: doors are edited on the canvas (editorMode advanced).';
     }
+    if (flow.stopped) return 'A stopped flow waits for its repair on the canvas.';
+    const { removed } = fromGraph(await this.graph.loadCanvas(flow.id));
+    return removed.length === 0
+      ? null
+      : `The flow has ${removed.length} thing(s) that simple mode cannot show. Remove them on the canvas first.`;
   }
 
   public async list(owner: FlowOwnerRef): Promise<FlowSummary[]> {
@@ -148,8 +171,9 @@ export class NamedFlowsService {
       description: input.description?.trim() || null,
       enabled: input.enabled ?? true,
     };
-    await this.requireOwner(owner);
-    const flow = await this.graph.createFlow(draft, owner);
+    const resource = await this.requireOwner(owner);
+    const editorMode: FlowEditorMode = resource?.type === ResourceType.Machine ? 'simple' : 'advanced';
+    const flow = await this.graph.createFlow({ ...draft, editorMode }, owner);
     const fixed = { 'after.enabled': flow.enabled ? 1 : 0, ...this.flowIdDetail(owner, flow.id) };
     await this.audit.record(
       this.auditEvent(owner, 'created', actor, flow.id, {
@@ -168,8 +192,16 @@ export class NamedFlowsService {
     if (changes.enabled !== undefined && typeof changes.enabled !== 'boolean') {
       throw new BadRequestException('enabled must be a boolean');
     }
+    if (changes.editorMode !== undefined && changes.editorMode !== 'simple' && changes.editorMode !== 'advanced') {
+      throw new BadRequestException('editorMode must be simple or advanced');
+    }
     const name = changes.name !== undefined ? requireName(changes.name) : undefined;
     const flow = await this.get(owner, flowId);
+    if (changes.editorMode === 'simple' && flow.editorMode !== 'simple') {
+      const refusal = await this.simpleModeRefusal(owner, flow);
+      if (refusal) throw new BadRequestException(refusal);
+    }
+    if (changes.editorMode !== undefined) flow.editorMode = changes.editorMode;
     const before = { name: flow.name, description: flow.description ?? '', enabled: flow.enabled };
     if (name !== undefined) flow.name = name;
     if (changes.description !== undefined) flow.description = changes.description?.trim() || null;
@@ -326,6 +358,10 @@ export class NamedFlowsService {
     // Deleted while the editor was saving.
     if (!result) throw new NotFoundException(`Flow with ID ${flowId} not found`);
 
+    // A simple flow is one that the wizard shows exactly: a canvas that no longer fits moves it to the canvas for good.
+    if (flow.editorMode === 'simple' && !fitsSimpleFlow(result.saved)) {
+      await this.graph.updateFlow({ ...flow, editorMode: 'advanced' });
+    }
     this.flowsChanged(owner);
 
     return {

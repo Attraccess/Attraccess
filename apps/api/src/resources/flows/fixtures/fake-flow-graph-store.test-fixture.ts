@@ -92,6 +92,7 @@ export class FakeFlowGraphStore implements FlowGraphStore {
       id: this.nextFlowId++,
       description: null,
       enabled: true,
+      editorMode: 'advanced',
       scope: 'global',
       resourceId: null,
       stopped: null,

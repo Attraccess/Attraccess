@@ -1,6 +1,7 @@
 import type {
   FlowCanvasInput,
   FlowEdgeRecord,
+  FlowEditorMode,
   FlowNodeRecord,
   FlowRecord,
   ResourceFlowNodeType,
@@ -25,6 +26,7 @@ export interface FlowDraft {
   name: string;
   description: string | null;
   enabled: boolean;
+  editorMode: FlowEditorMode;
 }
 
 export interface FlowWithCanvas {
@@ -118,7 +120,7 @@ export interface FlowGraphStore {
   /** Why a flow is stopped and its old canvas (encrypted); null for a flow that can run. */
   findStopped(flowId: number): Promise<StoppedFlowRecord | null>;
   createFlow(draft: FlowDraft, owner: FlowOwnerRef): Promise<FlowRecord>;
-  /** Saves the metadata of a flow (name, description, enabled). */
+  /** Saves the metadata of a flow (name, description, enabled, editor mode). */
   updateFlow(flow: FlowDraft & { id: number }): Promise<FlowRecord>;
   /**
    * Deletes a flow with its canvas. The canvas is read in the same transaction, so the audit row holds exactly what
