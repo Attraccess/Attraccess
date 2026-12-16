@@ -1,14 +1,26 @@
-import { Auth } from '@attraccess/plugins-backend-sdk';
-import { Controller, Get, NotFoundException, Param, Query } from '@nestjs/common';
+import { Auth, type AuthenticatedRequest } from '@attraccess/plugins-backend-sdk';
+import { Body, Controller, Delete, Get, HttpCode, NotFoundException, Param, Patch, Post, Query, Req } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { DeviceDetailsDto, DeviceFlowsDto, DeviceFlowsQueryDto, DeviceListDto } from './device-directory.dto';
 import { DeviceDirectoryService } from './device-directory.service';
+import {
+  DeviceActionRunDto,
+  DeviceStateReadDto,
+  ReadDeviceStateDto,
+  RenameDeviceDto,
+  RunDeviceActionDto,
+} from './device-management.dto';
+import { DeviceManagementService } from './device-management.service';
+import { auditActorOf } from '../../audit/recorder/audit-event';
 
 @ApiTags('Devices')
 @Controller('devices')
 @Auth('resources.update')
 export class DeviceDirectoryController {
-  constructor(private readonly directory: DeviceDirectoryService) {}
+  constructor(
+    private readonly directory: DeviceDirectoryService,
+    private readonly management: DeviceManagementService,
+  ) {}
 
   @Get()
   @ApiOperation({
@@ -50,5 +62,69 @@ export class DeviceDirectoryController {
     @Query() query: DeviceFlowsQueryDto,
   ): Promise<DeviceFlowsDto> {
     return this.directory.flowsUsing({ provider, deviceId }, query);
+  }
+
+  @Post(':provider/:deviceId/actions')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Try one action of a device',
+    description:
+      'It really happens, once, and is written to the audit log. An action with a `guard` is refused unless `confirmed` is true.',
+    operationId: 'devicesRunAction',
+  })
+  @ApiResponse({ status: 200, type: DeviceActionRunDto })
+  @ApiResponse({ status: 400, description: 'An argument does not fit, or a guarded action was not confirmed' })
+  @ApiResponse({ status: 404, description: 'There is no such device or action' })
+  runAction(
+    @Param('provider') provider: string,
+    @Param('deviceId') deviceId: string,
+    @Body() body: RunDeviceActionDto,
+    @Req() req: AuthenticatedRequest,
+  ): Promise<DeviceActionRunDto> {
+    return this.management.runAction({ provider, deviceId }, body, auditActorOf(req.user));
+  }
+
+  @Post(':provider/:deviceId/read')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Ask the device for one value now',
+    description: 'Only for a state that is `readable`; others answer what was last reported.',
+    operationId: 'devicesReadState',
+  })
+  @ApiResponse({ status: 200, type: DeviceStateReadDto })
+  @ApiResponse({ status: 404, description: 'There is no such device or state' })
+  readState(
+    @Param('provider') provider: string,
+    @Param('deviceId') deviceId: string,
+    @Body() body: ReadDeviceStateDto,
+  ): Promise<DeviceStateReadDto> {
+    return this.management.readState({ provider, deviceId }, body.part, body.state);
+  }
+
+  @Patch(':provider/:deviceId')
+  @HttpCode(204)
+  @ApiOperation({ summary: 'Rename a device that can be renamed', operationId: 'devicesRename' })
+  @ApiResponse({ status: 204 })
+  @ApiResponse({ status: 409, description: 'The device cannot be renamed here' })
+  async rename(
+    @Param('provider') provider: string,
+    @Param('deviceId') deviceId: string,
+    @Body() body: RenameDeviceDto,
+    @Req() req: AuthenticatedRequest,
+  ): Promise<void> {
+    await this.management.rename({ provider, deviceId }, body.name, auditActorOf(req.user));
+  }
+
+  @Delete(':provider/:deviceId')
+  @HttpCode(204)
+  @ApiOperation({ summary: 'Delete a device that can be deleted', operationId: 'devicesDeleteOne' })
+  @ApiResponse({ status: 204 })
+  @ApiResponse({ status: 409, description: 'The device cannot be deleted here' })
+  async deleteOne(
+    @Param('provider') provider: string,
+    @Param('deviceId') deviceId: string,
+    @Req() req: AuthenticatedRequest,
+  ): Promise<void> {
+    await this.management.remove({ provider, deviceId }, auditActorOf(req.user));
   }
 }

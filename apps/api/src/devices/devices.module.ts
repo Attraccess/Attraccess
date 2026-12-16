@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { DevicesPersistenceModule } from '../database/adapters/devices/devices-persistence.module';
+import { LiveTopicsModule } from '../live-updates/live-topics.module';
 import { MqttPersistenceModule } from '../database/adapters/mqtt/mqtt-persistence.module';
 import { MqttModule } from '../mqtt/mqtt.module';
 import { ResourceListVisibilityModule } from '../resources/visibility/resource-list-visibility.module';
@@ -15,6 +16,8 @@ import { MqttTopicsService } from './custom/mqtt/mqtt-topics.service';
 import { CustomDeviceTrialService } from './custom/trial/custom-device-trial.service';
 import { DeviceDirectoryController } from './directory/device-directory.controller';
 import { DeviceDirectoryService } from './directory/device-directory.service';
+import { DeviceLiveTopicsProvider } from './directory/device-live-topics.provider';
+import { DeviceManagementService } from './directory/device-management.service';
 import { DeviceLookupService } from './directory/device-lookup.service';
 import { DevicePresenterService } from './directory/device-presenter.service';
 import { DeviceViewService } from './directory/device-view.service';
@@ -34,7 +37,7 @@ import { DeviceProviderRegistry } from './provider-registry.service';
  * (`DeviceTriggerService`) and runs the nodes.
  */
 @Module({
-  imports: [DevicesPersistenceModule, MqttPersistenceModule, MqttModule, ResourceListVisibilityModule],
+  imports: [DevicesPersistenceModule, MqttPersistenceModule, MqttModule, ResourceListVisibilityModule, LiveTopicsModule],
   controllers: [CustomDeviceController, DeviceDirectoryController, ResourceDevicesController],
   providers: [
     DeviceProviderRegistry,
@@ -49,6 +52,8 @@ import { DeviceProviderRegistry } from './provider-registry.service';
     DeviceViewService,
     DevicePresenterService,
     DeviceDirectoryService,
+    DeviceManagementService,
+    DeviceLiveTopicsProvider,
     ResourceDevicesService,
     CustomDeviceService,
     CustomDeviceAuditService,

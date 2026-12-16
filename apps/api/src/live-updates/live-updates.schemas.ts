@@ -43,6 +43,12 @@ export function liveSubscriptionSchema(definition: LiveTopicDefinition): z.ZodTy
           .min(1)
           .refine((filter) => Buffer.byteLength(filter) <= definition.maxFilterBytes),
       });
+    case 'device':
+      return z.strictObject({
+        topic: z.literal(definition.topic),
+        provider: z.string().min(1).max(200),
+        deviceId: z.string().min(1).max(500),
+      }) as z.ZodType<LiveSubscription>;
     case 'user':
       return z
         .strictObject({ topic: z.literal(definition.topic), resourceId: z.undefined().optional() })

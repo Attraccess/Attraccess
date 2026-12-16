@@ -54,7 +54,12 @@ function argumentOf(argument: CustomDeviceArgument): DeviceArgument {
 const confirms = ({ request, waitForAnswer }: CustomDeviceActionDefinition): boolean =>
   request.kind === 'http' ? waitForAnswer : request.reply !== null;
 
-const actionOf = (action: CustomDeviceActionDefinition): DeviceAction => {
+const LOCK_GUARD: DeviceText = {
+  en: 'This really operates a lock. Make sure that is safe right now.',
+  de: 'Das betätigt wirklich ein Schloss. Stell sicher, dass das jetzt unbedenklich ist.',
+};
+
+const actionOf = (action: CustomDeviceActionDefinition, type: DeviceDescription['type']): DeviceAction => {
   const { key, name, request, timeoutSeconds } = action;
   // One exchange at a time per reply topic: nobody can say beforehand how long the ones before take.
   const queued = request.kind === 'mqtt' && request.reply !== null;
@@ -64,6 +69,8 @@ const actionOf = (action: CustomDeviceActionDefinition): DeviceAction => {
     arguments: action.arguments.map(argumentOf),
     timeoutSeconds: queued || timeoutSeconds === null ? null : timeoutSeconds + LAST_RESORT_SECONDS,
     confirms: confirms(action),
+    // Which action opens it is the administrator's secret: every action of a lock is guarded.
+    ...(type === 'lock' ? { guard: { text: LOCK_GUARD } } : {}),
   };
 };
 
@@ -76,13 +83,15 @@ export const descriptionOf = (
   type: definition.type,
   model: definition.model,
   health,
+  removable: true,
+  renamable: true,
   parts: [
     {
       key: MAIN_DEVICE_PART,
       name: same(name),
       states: definition.states.map(stateOf),
       events: definition.events.map(eventOf),
-      actions: definition.actions.map(actionOf),
+      actions: definition.actions.map((action) => actionOf(action, definition.type)),
     },
   ],
 });

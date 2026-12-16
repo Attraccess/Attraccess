@@ -53,7 +53,8 @@ export class DevicePresenterService {
       type: description?.type ?? 'other',
       model: description?.model ?? null,
       health: this.health(device, description),
-      link: description?.link ?? null,
+      removable: description?.removable ?? false,
+      renamable: description?.renamable ?? false,
       attention: description?.attention ?? [],
       custom: device.provider === CUSTOM_DEVICE_PROVIDER,
     };

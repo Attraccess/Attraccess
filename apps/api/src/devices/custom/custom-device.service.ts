@@ -106,6 +106,16 @@ export class CustomDeviceService implements OnModuleInit {
     return answered(record);
   }
 
+  /** Only the name; the definition stays as it is, secrets included. */
+  async rename(id: string, name: string, actor: AuditActor): Promise<void> {
+    const before = await this.store.find(id);
+    if (!before) throw notFound();
+    const record = await this.store.update(id, { name, definition: before.definition });
+    if (!record) throw notFound();
+    this.changed(id);
+    await this.audit.saved('updated', record, actor);
+  }
+
   async remove(id: string, actor: AuditActor): Promise<void> {
     const record = await this.store.find(id);
     if (!record || !(await this.store.delete(id))) throw notFound();

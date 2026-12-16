@@ -9,6 +9,7 @@ import { CustomDeviceDiscoveryService } from './custom/discovery/custom-device-d
 import { CustomDeviceTrialService } from './custom/trial/custom-device-trial.service';
 import { DeviceDirectoryController } from './directory/device-directory.controller';
 import { DeviceDirectoryService } from './directory/device-directory.service';
+import { DeviceManagementService } from './directory/device-management.service';
 import { ResourceDevicesController } from './directory/resource-devices.controller';
 import { ResourceDevicesService } from './directory/resource-devices.service';
 
@@ -46,6 +47,7 @@ describe('device routes', () => {
     trials: { connection: answer(), state: answer(), action: answer(), event: answer() },
     discovery: { discover: answer() },
     directory: { list: answer(), details: answer(), flowsUsing: answer() },
+    management: { runAction: answer(), readState: answer(), rename: answer(), remove: answer() },
     resource: { list: answer() },
   };
   const calls = () =>
@@ -60,6 +62,7 @@ describe('device routes', () => {
         { provide: CustomDeviceTrialService, useValue: services.trials },
         { provide: CustomDeviceDiscoveryService, useValue: services.discovery },
         { provide: DeviceDirectoryService, useValue: services.directory },
+        { provide: DeviceManagementService, useValue: services.management },
         { provide: ResourceDevicesService, useValue: services.resource },
         { provide: ResourceListVisibilityService, useValue: { canSee: async () => true } },
       ],
@@ -84,7 +87,7 @@ describe('device routes', () => {
   });
 
   it('are all known', () => {
-    expect(controllers.map((controller) => routesOf(controller).length)).toEqual([10, 3, 1]);
+    expect(controllers.map((controller) => routesOf(controller).length)).toEqual([10, 7, 1]);
   });
 
   it.each(routes)('$method $path needs resources.update', async ({ method, path }) => {

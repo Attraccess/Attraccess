@@ -9,6 +9,7 @@ const name = (value: unknown): string | undefined =>
 const ADMINISTRATION_NAMES: ReadonlyMap<string, string> = new Map([
   ['mqtt-server', 'serverName'],
   ['custom-device', 'deviceName'],
+  ['device', 'deviceName'],
 ]);
 
 function recordedSubjectLabel(entry: AuditEntry): string | undefined {

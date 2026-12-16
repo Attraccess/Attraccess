@@ -14,6 +14,7 @@ import {
   type DeviceReadRequest,
 } from '@attraccess/plugins-backend-sdk';
 import { Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
+import { SYSTEM_AUDIT_ACTOR } from '../../audit/recorder/audit-event';
 import { EncryptionService } from '../../encryption/encryption.service';
 import { GONE } from '../errors';
 import { DeviceProviderRegistry } from '../provider-registry.service';
@@ -118,6 +119,14 @@ export class CustomDeviceProvider implements DeviceProvider, OnModuleInit, OnMod
     });
     // What an error page says is no result: a flow that goes on must not take it for the device's answer.
     return result.outcome === 'rejected' ? { outcome: result.outcome, reason: result.reason } : result;
+  }
+
+  async remove(deviceId: string): Promise<void> {
+    await this.devices.remove(deviceId, SYSTEM_AUDIT_ACTOR);
+  }
+
+  async rename(deviceId: string, name: string): Promise<void> {
+    await this.devices.rename(deviceId, name, SYSTEM_AUDIT_ACTOR);
   }
 
   private readonly decrypt = (value: string): string => this.encryption.decryptIfEncrypted(value) ?? '';
