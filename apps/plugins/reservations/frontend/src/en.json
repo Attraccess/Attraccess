@@ -116,7 +116,11 @@
     "openEnd": "open end",
     "ownBookings": "Your bookings",
     "reservedChange": "Reserved (requested new time)",
-    "requestedChange": "Requested new time"
+    "requestedChange": "Requested new time",
+    "showWeek": "Show week",
+    "weekTitle": "Week",
+    "nextOnMachine": "Next on this machine",
+    "nothingComing": "No bookings coming up"
   },
   "booking": {
     "title": "Reserve {{resource}}",

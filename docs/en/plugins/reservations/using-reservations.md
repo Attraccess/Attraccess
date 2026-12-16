@@ -8,9 +8,9 @@
 ## Booking a resource
 
 1. Open the resource's [detail page](resources/resource-details.md). On resources with reservations enabled you see a
-   **This week** card with a day and a week view (on a phone, tap the small **This week** card to open it). The next
-   booking also appears below the resource name. Your own bookings are highlighted; other people's bookings
-   appear as **Reserved**.
+   compact **Reservations** section: a **Reserve** button, your own bookings on this resource and the next three
+   entries on the machine (bookings and maintenance). Click **Show week** to open the whole week in a side panel (on a
+   phone it slides up from the bottom). Other people's bookings appear as **Reserved**.
 2. Click **Reserve**.
 3. Choose how long you need the resource, then the day. The calendar marks for your duration which days are mostly
    free and which have only some times left. No day is chosen for you: until you choose one, the dialog shows
@@ -77,7 +77,7 @@ and doors work as described above.
   [audit log](settings/audit-log.md). Running bookings are never
   cancelled. Raising the limit cancels nothing.
 - Handover and overrun notices on such machines are only sent when the holder would lack a slot.
-- The **This week** card shows for each booking how many slots are reserved at the busiest moment of its period,
+- The week view shows for each booking how many slots are reserved at the busiest moment of its period,
   buffers included, for example "2 of 3 slots reserved". The count turns red when every slot is taken.
 - A reader shows "Reserved" only when no free slot is left; otherwise it shows a count such as "2 of 3 slots reserved"
   (in the short status row "2/3 reserved").

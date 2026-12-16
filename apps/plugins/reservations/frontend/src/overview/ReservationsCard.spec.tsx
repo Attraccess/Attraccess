@@ -71,16 +71,29 @@ describe('ReservationsCard', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('marks the selected view for assistive technology', async () => {
+  it('lists only the next three entries and opens the week in a drawer', async () => {
     const user = userEvent.setup();
-    mockFetch({ 'GET /resources/3/availability': availability() });
+    const hour = (n: number) => new Date(Date.now() + n * 3_600_000).toISOString();
+    mockFetch({
+      'GET /resources/3/availability': availability({
+        reservations: [1, 2, 3, 4].map((n) =>
+          reservationFixture({ id: n, mine: false, userName: null, startTime: hour(n), endTime: hour(n + 0.5) }),
+        ),
+      }),
+      'GET /resources/3/pending-decision': null,
+    });
     renderWithProviders(<ReservationsCard resourceId={3} />);
-    // A single-selection toggle group is a radio group: the chosen view is announced as checked.
-    expect(await screen.findByRole('radiogroup', { name: 'View' })).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: 'Week' })).toBeChecked();
-    expect(screen.getByRole('radio', { name: 'Day' })).not.toBeChecked();
-    await user.click(screen.getByRole('radio', { name: 'Day' }));
-    expect(screen.getByRole('radio', { name: 'Day' })).toBeChecked();
+    const next = await screen.findByRole('heading', { name: 'Next on this machine' });
+    expect(within(next.parentElement as HTMLElement).getAllByRole('listitem')).toHaveLength(3);
+    expect(screen.queryByRole('dialog', { name: 'Week' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Show week' }));
+    expect(await screen.findByRole('dialog', { name: 'Week' })).toBeInTheDocument();
+  });
+
+  it('says so when nothing is coming up', async () => {
+    mockFetch({ 'GET /resources/3/availability': availability(), 'GET /resources/3/pending-decision': null });
+    renderWithProviders(<ReservationsCard resourceId={3} />);
+    expect(await screen.findByText('No bookings coming up')).toBeInTheDocument();
   });
 
   it('shows an error with Retry instead of vanishing when loading fails', async () => {
@@ -96,20 +109,6 @@ describe('ReservationsCard', () => {
     failing = false;
     await user.click(screen.getByRole('button', { name: 'Retry' }));
     expect(await screen.findByRole('button', { name: 'Reserve' })).toBeInTheDocument();
-  });
-
-  it('keeps the card and its navigation when another range fails to load', async () => {
-    const user = userEvent.setup();
-    let requests = 0;
-    mockFetch({
-      'GET /resources/3/availability': () => (++requests === 1 ? { body: availability() } : { status: 500, body: {} }),
-      'GET /resources/3/pending-decision': null,
-    });
-    renderWithProviders(<ReservationsCard resourceId={3} />);
-    await user.click(await screen.findByRole('button', { name: 'Later' }));
-    expect(await screen.findByRole('button', { name: 'Retry' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Reserve' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Earlier' })).toBeInTheDocument();
   });
 
   it('shows a running booking as the current one, whatever range is visible', async () => {
