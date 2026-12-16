@@ -312,16 +312,16 @@ function readHealth(
       continue;
     const key = nodeKeys.health(read.role, read.device);
     if (found.has(key)) continue;
-    const set = nodes.find(
-      (candidate) =>
-        candidate.type === HEALTH_SET &&
-        !usedSets.has(candidate.id) &&
-        dataOf(candidate).status === (read.role === 'bad' ? 'unhealthy' : 'healthy') &&
-        edges.some((edge) => isOutputEdge(edge, node.id, candidate.id)),
-    );
-    if (!set) continue;
+    let edge: SimpleFlowGraphEdge | undefined;
+    const set = nodes.find((candidate) => {
+      if (candidate.type !== HEALTH_SET || usedSets.has(candidate.id)) return false;
+      if (dataOf(candidate).status !== (read.role === 'bad' ? 'unhealthy' : 'healthy')) return false;
+      edge = edges.find((possible) => isOutputEdge(possible, node.id, candidate.id));
+      return edge !== undefined;
+    });
+    if (!set || !edge) continue;
     usedSets.add(set.id);
-    found.set(key, { trigger: node, set, edge: edges.find((edge) => isOutputEdge(edge, node.id, set.id))! });
+    found.set(key, { trigger: node, set, edge });
   }
   const complete = refs.every((d) => (['bad', 'ok'] as const).every((role) => found.has(nodeKeys.health(role, d))));
   if (!complete) return false;

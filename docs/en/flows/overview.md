@@ -62,7 +62,7 @@ A **resource flow** belongs to one resource and reacts to that resource's events
 1. Open the [detail page](resources/resource-details.md) of a resource and its **Settings**
 2. Open **Flows**
 3. Click **Create flow**, enter a name and an optional description, and confirm
-4. Use the [Flow Editor](flows/flow-editor.md) to add and connect nodes
+4. Use the [Flow Editor](flows/flow-editor.md) to add and connect nodes. A flow of a machine opens in [simple mode](flows/simple-mode.md), a short form to switch devices at usage start and end; the **Advanced** switch opens the canvas
 
 > [!TIP]
 > Start simple -- try a **Button** trigger connected to a **Control device** node to test your setup before building complex automations.
@@ -70,6 +70,7 @@ A **resource flow** belongs to one resource and reacts to that resource's events
 ## See Also
 
 - [Flow Editor](flows/flow-editor.md) -- How to use the visual editor
+- [Simple Mode](flows/simple-mode.md) -- Set up a machine's flow with a short form
 - [Payloads, Variables & Templates](flows/payloads-variables-templates.md) -- Work with node data and stored values
 - [Global Flows](flows/global-flows.md) -- Flows that react to every resource
 - [Device Nodes](flows/device-nodes.md) -- React to devices, read and control them

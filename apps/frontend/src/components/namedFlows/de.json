@@ -28,5 +28,6 @@
       "many": "{{count}} Flows sind gestoppt"
     },
     "description": "Das Update konnte diese Flows nicht sicher umwandeln. Nichts davon läuft, bis sie repariert sind:"
-  }
+  },
+  "advanced": "Erweitert"
 }

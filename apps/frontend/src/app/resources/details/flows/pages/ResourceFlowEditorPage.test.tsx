@@ -9,10 +9,22 @@ import { TestWrapper } from '../../../../../test-utils/wrappers';
 const FLOW = { id: 3, name: 'Main flow', description: null, enabled: true };
 const state = vi.hoisted(() => ({
   update: vi.fn(),
+  request: vi.fn(),
   owner: undefined as unknown,
   query: undefined as unknown as { data: unknown; isError: boolean },
+  resource: { type: 'machine' } as unknown,
 }));
 
+vi.mock('../simpleMode/SimpleFlowWizard', () => ({ SimpleFlowWizard: () => <div>wizard</div> }));
+vi.mock('../simpleMode/useEditorModeSwitch', () => ({
+  useEditorModeSwitch: () => ({
+    dialog: null,
+    isBusy: false,
+    request: state.request,
+    confirm: vi.fn(),
+    cancel: vi.fn(),
+  }),
+}));
 vi.mock('../FlowEditor', () => ({
   FlowEditor: ({ owner }: { owner: unknown }) => {
     state.owner = owner;
@@ -22,6 +34,7 @@ vi.mock('../FlowEditor', () => ({
 vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/react-query-client')>()),
   useGetResourceFlow: () => state.query,
+  useGetOneResourceById: () => ({ data: state.resource }),
   useUpdateResourceFlow: () => ({ mutate: state.update, isPending: false }),
 }));
 
@@ -37,6 +50,8 @@ function show() {
 beforeEach(() => {
   state.query = { data: FLOW, isError: false };
   state.update.mockClear();
+  state.request.mockClear();
+  state.resource = { type: 'machine' };
 });
 
 describe('ResourceFlowEditorPage', () => {
@@ -58,5 +73,47 @@ describe('ResourceFlowEditorPage', () => {
     expect(screen.getByText(/This flow could not be loaded\./)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Back to the flows' })).toHaveAttribute('href', '/resources/5/flows');
     expect(screen.queryByText('editor')).toBeNull();
+  });
+
+  describe('simple mode', () => {
+    it('shows the wizard of a simple flow of a machine, with the Advanced switch off', async () => {
+      state.query = { data: { ...FLOW, editorMode: 'simple', stopped: null }, isError: false };
+      const user = userEvent.setup();
+      show();
+
+      expect(screen.getByText('wizard')).toBeInTheDocument();
+      expect(screen.queryByText('editor')).toBeNull();
+      const advanced = screen.getByRole('switch', { name: 'Advanced' });
+      expect(advanced).not.toBeChecked();
+      await user.click(advanced);
+      expect(state.request).toHaveBeenCalledWith('advanced');
+    });
+
+    it('shows the canvas of an advanced flow, with the Advanced switch on', async () => {
+      state.query = { data: { ...FLOW, editorMode: 'advanced', stopped: null }, isError: false };
+      const user = userEvent.setup();
+      show();
+
+      expect(screen.getByText('editor')).toBeInTheDocument();
+      await user.click(screen.getByRole('switch', { name: 'Advanced' }));
+      expect(state.request).toHaveBeenCalledWith('simple');
+    });
+
+    it('has no switch and no wizard for a door', () => {
+      state.resource = { type: 'door' };
+      state.query = { data: { ...FLOW, editorMode: 'advanced', stopped: null }, isError: false };
+      show();
+
+      expect(screen.getByText('editor')).toBeInTheDocument();
+      expect(screen.queryByRole('switch', { name: 'Advanced' })).toBeNull();
+    });
+
+    it('opens a stopped flow on the canvas, for its repair', () => {
+      state.query = { data: { ...FLOW, editorMode: 'simple', stopped: { problemCount: 1 } }, isError: false };
+      show();
+
+      expect(screen.getByText('editor')).toBeInTheDocument();
+      expect(screen.queryByRole('switch', { name: 'Advanced' })).toBeNull();
+    });
   });
 });

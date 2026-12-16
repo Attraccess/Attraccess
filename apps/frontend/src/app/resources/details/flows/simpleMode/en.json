@@ -1,0 +1,49 @@
+{
+  "title": "Which devices does this resource switch?",
+  "description": "Pick the devices. They are switched when a usage session starts and ends. For anything more, use the Advanced switch.",
+  "loadError": "This flow could not be loaded.",
+  "validation": "Something in this flow needs attention:",
+  "addDevice": "Add device",
+  "save": "Save",
+  "device": {
+    "loading": "Loading devices…",
+    "loadFailed": "The devices could not be loaded.",
+    "remove": "Remove this device",
+    "part": "Part of the device",
+    "start": "At usage start",
+    "end": "At usage end",
+    "nothing": "Do nothing",
+    "needsAction": "Choose an action for the start, the end or both."
+  },
+  "health": {
+    "label": "Mark the resource unhealthy while a device is unreachable or faulted",
+    "help": "New sessions are then blocked and the maintainers are notified. When the device is reachable again, the resource is healthy again."
+  },
+  "mode": {
+    "advanced": "Advanced",
+    "switching": "Switching…",
+    "notFitting": {
+      "title": "This flow is shown on the canvas",
+      "description": "It holds more than the simple mode can show."
+    },
+    "unsaved": {
+      "title": "Save your changes first?",
+      "description": "You have changes that are not saved. They are saved before the editor switches.",
+      "confirm": "Save and switch",
+      "cancel": "Cancel"
+    },
+    "removal": {
+      "title": "Switch back to simple mode?",
+      "description": "Simple mode cannot show everything on the canvas. This is removed from the flow:",
+      "confirm": "Remove and switch",
+      "cancel": "Cancel",
+      "node": "{{type}} '{{label}}' is removed",
+      "nodeNoLabel": "{{type}} is removed",
+      "failureBehavior": "{{type}} '{{label}}': failure handling resets to the default",
+      "failureBehaviorNoLabel": "{{type}}: failure handling resets to the default",
+      "setting": "{{type}} '{{label}}': the setting '{{setting}}' is removed",
+      "settingNoLabel": "{{type}}: the setting '{{setting}}' is removed",
+      "edge": "The connection from {{source}} to {{target}} is removed"
+    }
+  }
+}

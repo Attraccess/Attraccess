@@ -1,0 +1,49 @@
+{
+  "title": "Welche Geräte schaltet diese Ressource?",
+  "description": "Wähle die Geräte. Sie werden geschaltet, wenn eine Nutzung beginnt und endet. Für mehr den Schalter „Erweitert“ nutzen.",
+  "loadError": "Dieser Flow konnte nicht geladen werden.",
+  "validation": "In diesem Flow braucht etwas Aufmerksamkeit:",
+  "addDevice": "Gerät hinzufügen",
+  "save": "Speichern",
+  "device": {
+    "loading": "Geräte werden geladen…",
+    "loadFailed": "Die Geräte konnten nicht geladen werden.",
+    "remove": "Dieses Gerät entfernen",
+    "part": "Teil des Geräts",
+    "start": "Bei Nutzungsbeginn",
+    "end": "Bei Nutzungsende",
+    "nothing": "Nichts tun",
+    "needsAction": "Wähle eine Aktion für den Beginn, das Ende oder beides."
+  },
+  "health": {
+    "label": "Ressource als fehlerhaft markieren, solange ein Gerät nicht erreichbar oder gestört ist",
+    "help": "Neue Sitzungen sind dann gesperrt und die Wartenden werden benachrichtigt. Ist das Gerät wieder erreichbar, gilt die Ressource wieder als in Ordnung."
+  },
+  "mode": {
+    "advanced": "Erweitert",
+    "switching": "Wechsel läuft…",
+    "notFitting": {
+      "title": "Dieser Flow wird auf der Arbeitsfläche gezeigt",
+      "description": "Er enthält mehr, als der einfache Modus zeigen kann."
+    },
+    "unsaved": {
+      "title": "Änderungen zuerst speichern?",
+      "description": "Du hast Änderungen, die nicht gespeichert sind. Sie werden gespeichert, bevor der Editor wechselt.",
+      "confirm": "Speichern und wechseln",
+      "cancel": "Abbrechen"
+    },
+    "removal": {
+      "title": "Zurück zum einfachen Modus?",
+      "description": "Der einfache Modus kann nicht alles von der Arbeitsfläche zeigen. Das wird aus dem Flow entfernt:",
+      "confirm": "Entfernen und wechseln",
+      "cancel": "Abbrechen",
+      "node": "{{type}} „{{label}}“ wird entfernt",
+      "nodeNoLabel": "{{type}} wird entfernt",
+      "failureBehavior": "{{type}} „{{label}}“: Die Fehlerbehandlung wird auf den Standard zurückgesetzt",
+      "failureBehaviorNoLabel": "{{type}}: Die Fehlerbehandlung wird auf den Standard zurückgesetzt",
+      "setting": "{{type}} „{{label}}“: Die Einstellung „{{setting}}“ wird entfernt",
+      "settingNoLabel": "{{type}}: Die Einstellung „{{setting}}“ wird entfernt",
+      "edge": "Die Verbindung von {{source}} zu {{target}} wird entfernt"
+    }
+  }
+}

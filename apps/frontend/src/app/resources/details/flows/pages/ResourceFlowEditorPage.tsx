@@ -1,10 +1,21 @@
+import { useCallback, useMemo, useRef } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Alert, AlertContent, AlertDescription, Spinner, useOverlayState } from '@heroui/react';
 import { AlertStatusIcon } from '@attraccess/plugins-frontend-ui';
-import { ApiError, useGetResourceFlow, useUpdateResourceFlow } from '@attraccess/react-query-client';
+import {
+  ApiError,
+  ResourceType,
+  useGetOneResourceById,
+  useGetResourceFlow,
+  useUpdateResourceFlow,
+} from '@attraccess/react-query-client';
 import { useToastMessage } from '../../../../../components/toastProvider';
 import { FlowEditorHeader } from '../../../../../components/namedFlows/FlowEditorHeader';
 import { FlowEditor } from '../FlowEditor';
+import type { EditorState } from '../simpleMode/editorBridge';
+import { EditorModeDialogs } from '../simpleMode/EditorModeDialogs';
+import { SimpleFlowWizard } from '../simpleMode/SimpleFlowWizard';
+import { useEditorModeSwitch } from '../simpleMode/useEditorModeSwitch';
 import { ResourceFlowDetailsModal } from './ResourceFlowDetailsModal';
 import { useRefreshResourceFlows } from './useRefreshResourceFlows';
 import { useResourceFlowsTranslations } from './useResourceFlowsTranslations';
@@ -30,6 +41,23 @@ export function ResourceFlowEditorPage() {
     onSuccess: () => refresh(flowId),
     onError: (error) => toast.apiError({ error: error as ApiError, t, tExists, baseTranslationKey: 'api' }),
   });
+
+  // Only flows of machines have a simple mode. A stopped flow is repaired on the canvas first.
+  const { data: resource } = useGetOneResourceById({ path: { id: resourceId } }, undefined, {
+    enabled: isId(resourceId),
+  });
+  const hasSimpleMode = resource?.type === ResourceType.MACHINE && flow?.stopped == null;
+  const isSimple = hasSimpleMode && flow?.editorMode === 'simple';
+  const bridge = useRef<EditorState | null>(null);
+  const owner = useMemo(() => ({ kind: 'resource' as const, resourceId, flowId }), [resourceId, flowId]);
+  const onModeChanged = useCallback(() => refresh(flowId), [refresh, flowId]);
+  const modeSwitch = useEditorModeSwitch({ owner, bridge, onChanged: onModeChanged });
+  // A stored graph that the wizard cannot show: the canvas is where it is edited, and the flow stays advanced.
+  const { mutate: setAdvanced } = update;
+  const onNotFitting = useCallback(
+    () => setAdvanced({ path: { resourceId, flowId }, body: { editorMode: 'advanced' } }),
+    [setAdvanced, resourceId, flowId],
+  );
 
   // A failed background refetch keeps the loaded flow, so the editor and its unsaved edits stay.
   if ((isError && !flow) || !isId(resourceId) || !isId(flowId)) {
@@ -62,6 +90,15 @@ export function ResourceFlowEditorPage() {
         flow={flow}
         backTo={listPath}
         isSaving={update.isPending}
+        modeSwitch={
+          hasSimpleMode
+            ? {
+                isAdvanced: !isSimple,
+                isDisabled: modeSwitch.isBusy || update.isPending,
+                onChange: (isAdvanced) => modeSwitch.request(isAdvanced ? 'advanced' : 'simple'),
+              }
+            : undefined
+        }
         onEnabledChange={(enabled) => update.mutate({ path: { resourceId, flowId }, body: { enabled } })}
         onEditDetails={detailsModal.open}
         dataCy="resource-flow"
@@ -73,8 +110,18 @@ export function ResourceFlowEditorPage() {
         flow={flow}
       />
       <div className="min-h-0 flex-1">
-        <FlowEditor owner={{ kind: 'resource', resourceId, flowId }} stopped={flow.stopped} />
+        {isSimple ? (
+          <SimpleFlowWizard owner={owner} bridge={bridge} onNotFitting={onNotFitting} />
+        ) : (
+          <FlowEditor owner={owner} stopped={flow.stopped} bridge={bridge} />
+        )}
       </div>
+      <EditorModeDialogs
+        owner={owner}
+        dialog={modeSwitch.dialog}
+        onConfirm={modeSwitch.confirm}
+        onCancel={modeSwitch.cancel}
+      />
     </div>
   );
 }
