@@ -116,8 +116,22 @@ export const bookingOptionsFixture = (extra: Partial<BookingOptions> = {}): Book
     { kind: 'later', startTime: berlin(13, 17), endTime: berlin(14, 17) },
   ],
   preselected: 0,
+  maintenance: [],
   ...extra,
 });
+
+/** What the server answers: with a `date` its four free times of that day, otherwise the next free times. */
+export function bookingOptionsFor(query: Record<string, string>, extra: Partial<BookingOptions> = {}): BookingOptions {
+  if (!query.date) return bookingOptionsFixture(extra);
+  const day = Number(query.date.slice(8));
+  const minutes = Number(query.durationMinutes ?? 60);
+  const at = (hour: number) => ({
+    kind: 'day' as const,
+    startTime: berlin(hour, day),
+    endTime: berlin(hour, day, minutes),
+  });
+  return bookingOptionsFixture({ durationMinutes: minutes, suggestions: [at(8), at(12), at(15), at(18)], ...extra });
+}
 
 /** A day from 08:00 to 20:00 with the given free starts; `near` picks one like the server does. */
 export function bookingDayFixture(
@@ -145,6 +159,7 @@ export function bookingDayFixture(
     durationMinutes: Number(query.durationMinutes),
     starts: startHours.map((hour) => berlin(hour, day)),
     startTime: nearest === undefined ? null : berlin(nearest, day),
+    maintenance: [{ startTime: berlin(16, day), endTime: berlin(20, day) }],
     shorterMinutes: 30,
     longerMinutes: 90,
     longestMinutes: 240,
@@ -166,7 +181,7 @@ export function bookingMonthFixture(month: string): BookingMonth {
 
 /** The answers the booking dialogs read, for `mockFetch`. */
 export const bookingRoutes = (options: Partial<BookingOptions> = {}) => ({
-  'GET /resources/3/booking/options': bookingOptionsFixture(options),
+  'GET /resources/3/booking/options': (call: Call) => ({ body: bookingOptionsFor(call.query, options) }),
   'GET /resources/3/booking/day': (call: Call) => ({ body: bookingDayFixture(call.query) }),
   'GET /resources/3/booking/month': (call: Call) => ({ body: bookingMonthFixture(call.query.month) }),
 });

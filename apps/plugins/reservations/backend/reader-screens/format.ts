@@ -86,3 +86,7 @@ export const plusMinutes = (start: Date, minutes: number): Date => new Date(star
 
 export const minutesBetween = (start: Date, end: Date): number =>
   Math.round((end.getTime() - start.getTime()) / MINUTE_MS);
+
+/** `Thu 17 Dec, 14:00` */
+export const dayAndTime = (at: Date, clock: ReaderClock): string =>
+  `${dayText(localDateOf(at, clock.timeZone), clock)}, ${formatTime(at, clock)}`;

@@ -2,7 +2,7 @@ import type { Occupant } from '../reservations/occupancy';
 import { type LocalDate, addLocalDays, compareLocalDates, wallClockToDate } from '../time/zone';
 import { nearestDuration, nextDuration } from './durations';
 import { type Span, merge, overlapsAny } from './intervals';
-import { type DayBounds, type Planner, closest, isClosedOn } from './planner';
+import { type DayBounds, type MaintenanceWindow, type Planner, closest, isClosedOn } from './planner';
 
 export type SegmentKind = 'free' | 'reserved' | 'maintenance' | 'unavailable' | 'own';
 
@@ -33,6 +33,8 @@ export interface DayPlan {
   bar: DayBounds;
   /** Covers the bar without gaps. */
   segments: Segment[];
+  /** Maintenance windows that overlap the bar. Times inside them can be booked; clients warn. */
+  maintenance: MaintenanceWindow[];
   durationMinutes: number;
   /** Every free start of the day for this duration. */
   starts: Date[];
@@ -72,6 +74,7 @@ export function planDay(planner: Planner, query: PlannedDayQuery & { today: Loca
     nextDay: running ? null : step(planner, day, 1, today),
     bar,
     segments: segmentsOf(planner, bar, isHolder),
+    maintenance: planner.maintenanceOver(bar.start, bar.end),
     durationMinutes,
     starts,
     start,

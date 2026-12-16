@@ -66,26 +66,58 @@ function mount(shown: Availability = availability) {
 const posted = (calls: Call[]) => calls.filter((call) => call.method === 'POST').map((call) => call.body);
 const byCy = (name: string) => document.querySelector<HTMLElement>(`[data-cy="${name}"]`);
 const submit = () => byCy('reservations-booking-submit') as HTMLElement;
-const otherTime = async (user: ReturnType<typeof userEvent.setup>) => {
-  await user.click(await screen.findByRole('button', { name: 'Other time' }));
+type User = ReturnType<typeof userEvent.setup>;
+/** The button of a day in the calendar, by its number. */
+const dayButton = (number: number) =>
+  screen
+    .getAllByRole('button')
+    .filter((button) => button.closest('[role="gridcell"]') && !button.closest('[data-outside-month]'))
+    .find((button) => button.textContent === String(number)) as HTMLElement;
+/** Day first: nothing is suggested before a day is chosen. */
+const chooseDay = async (user: User, number = 15) => {
+  await waitFor(() => expect(document.querySelector('[data-mark="mostly"]')).toBeInTheDocument());
+  await user.click(dayButton(number));
+};
+const otherTime = async (user: User, number = 15) => {
+  await chooseDay(user, number);
+  await user.click(await screen.findByRole('button', { name: 'Other time on this day' }));
   await waitFor(() => expect(byCy('reservations-booking-start')).toBeInTheDocument());
 };
 
 describe('BookingModal', () => {
-  it('books the preselected suggestion with one press', async () => {
+  it('asks for the day first: no day chosen, no suggestions, nothing to book', async () => {
+    const calls = mockFetch(bookingRoutes());
+    mount();
+    expect(await screen.findByText('Choose a day')).toBeInTheDocument();
+    await waitFor(() => expect(document.querySelector('[data-mark="mostly"]')).toBeInTheDocument());
+    expect(screen.getByRole('radiogroup', { name: 'How long?' })).toBeInTheDocument();
+    expect(screen.queryByRole('radiogroup', { name: /Free times/ })).not.toBeInTheDocument();
+    expect(document.querySelector('[role="gridcell"][aria-selected="true"]')).not.toBeInTheDocument();
+    expect(submit()).toBeDisabled();
+    expect(calls.filter((call) => call.path.endsWith('/booking/options')).every((call) => !call.query.date)).toBe(true);
+  });
+
+  it('suggests the free times of the chosen day and books the first one with one press', async () => {
     const user = userEvent.setup();
     const calls = mockFetch({ ...bookingRoutes(), 'POST /': reservationFixture() });
     const { onBooked, onOpenChange } = mount();
-    const when = await screen.findByRole('radiogroup', { name: 'When?' });
+    await chooseDay(user, 16);
+    const when = await screen.findByRole('radiogroup', { name: /^Free times on Wed/ });
     const times = within(when).getAllByRole('radio');
     expect(times).toHaveLength(4);
     expect(times[0]).toBeChecked();
-    expect(times[0]).toHaveAccessibleName(/^Next free 11:00/);
-    expect(times[1]).toHaveAccessibleName(/^Later today 06:00 PM/);
-    expect(times[2]).toHaveAccessibleName(/^Tomorrow, Wed.* 08:00/);
-    await user.click(screen.getByRole('button', { name: /^Reserve 11:00/ }));
+    expect(times.map((time) => time.textContent)).toEqual([
+      expect.stringMatching(/^08:00/),
+      expect.stringMatching(/^12:00/),
+      expect.stringMatching(/^03:00 PM/),
+      expect.stringMatching(/^06:00 PM/),
+    ]);
+    expect(calls.filter((call) => call.path.endsWith('/booking/options')).pop()?.query).toMatchObject({
+      date: '2030-01-16',
+    });
+    await user.click(screen.getByRole('button', { name: /^Reserve 08:00/ }));
     await waitFor(() => expect(onBooked).toHaveBeenCalled());
-    expect(posted(calls)).toEqual([{ resourceId: 3, startTime: berlin(11), durationMinutes: 60 }]);
+    expect(posted(calls)).toEqual([{ resourceId: 3, startTime: berlin(8, 16), durationMinutes: 60 }]);
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
@@ -93,34 +125,41 @@ describe('BookingModal', () => {
     const user = userEvent.setup();
     const calls = mockFetch({ ...bookingRoutes(), 'POST /': reservationFixture() });
     mount();
-    await user.click(await screen.findByRole('radio', { name: /^Later today/ }));
+    await chooseDay(user, 16);
+    await user.click(await screen.findByRole('radio', { name: /^06:00 PM/ }));
     await user.type(screen.getByRole('textbox', { name: 'Note (optional)' }), 'Signs');
     await user.click(submit());
     await waitFor(() => expect(posted(calls)).toHaveLength(1));
-    expect(posted(calls)[0]).toMatchObject({ startTime: berlin(18), note: 'Signs' });
+    expect(posted(calls)[0]).toMatchObject({ startTime: berlin(18, 16), note: 'Signs' });
   });
 
-  it('asks the server for new suggestions when the duration changes, also one without a button', async () => {
+  it('keeps the day and asks the server again when the duration changes, also one without a button', async () => {
     const user = userEvent.setup();
     const calls = mockFetch({
       ...bookingRoutes(),
       'GET /resources/3/booking/options': ({ query }: Call) => ({
-        body: bookingOptionsFixture(
-          query.durationMinutes
-            ? {
-                durationMinutes: Number(query.durationMinutes),
-                suggestions: [{ kind: 'later', startTime: berlin(9, 18), endTime: berlin(11, 18) }],
-              }
-            : {},
-        ),
+        body: query.date
+          ? bookingOptionsFixture({
+              durationMinutes: Number(query.durationMinutes ?? 60),
+              suggestions: [
+                {
+                  kind: 'day',
+                  startTime: berlin(9, 16),
+                  endTime: berlin(9 + Number(query.durationMinutes ?? 60) / 60, 16),
+                },
+              ],
+            })
+          : bookingOptionsFixture(),
       }),
       'POST /': reservationFixture(),
     });
     mount();
+    await chooseDay(user, 16);
     const presets = await screen.findByRole('radiogroup', { name: 'How long?' });
     expect(within(presets).getAllByRole('radio')).toHaveLength(3);
     await user.click(within(presets).getByRole('radio', { name: '2 hr' }));
-    await waitFor(() => expect(screen.getAllByRole('radio', { name: /09:00/ })).toHaveLength(1));
+    await waitFor(() => expect(screen.getAllByRole('radio', { name: /^09:00/ })).toHaveLength(1));
+    expect(screen.getByRole('radiogroup', { name: /^Free times on Wed/ })).toBeInTheDocument();
 
     const durations = await openSelect(user, 'reservations-booking-duration');
     expect(durations).toHaveLength(8);
@@ -130,11 +169,31 @@ describe('BookingModal', () => {
     await waitFor(() => expect(posted(calls)).toEqual([expect.objectContaining({ durationMinutes: 210 })]));
   });
 
-  it('says so when nothing is free in the whole period', async () => {
-    mockFetch(bookingRoutes({ suggestions: [] }));
+  it('changes the suggestions with the day', async () => {
+    const user = userEvent.setup();
+    mockFetch(bookingRoutes());
     mount();
-    expect(await screen.findByText(/Nothing is free for 1 hr until/)).toBeInTheDocument();
+    await chooseDay(user, 16);
+    expect(await screen.findByRole('radiogroup', { name: /^Free times on Wed/ })).toBeInTheDocument();
+    await user.click(dayButton(17));
+    expect(await screen.findByRole('radiogroup', { name: /^Free times on Thu/ })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getAllByRole('radio', { name: /^08:00/ })).toHaveLength(1));
+  });
+
+  it('says so when nothing is free on the day and keeps the calendar to choose another', async () => {
+    const user = userEvent.setup();
+    mockFetch({
+      ...bookingRoutes(),
+      'GET /resources/3/booking/options': ({ query }: Call) => ({
+        body: bookingOptionsFixture(query.date ? { suggestions: [], preselected: -1 } : {}),
+      }),
+    });
+    mount();
+    await chooseDay(user, 16);
+    expect(await screen.findByText(/Nothing is free on this day for 1 hr/)).toBeInTheDocument();
     expect(submit()).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Other time on this day' })).not.toBeInTheDocument();
+    expect(dayButton(17)).toBeEnabled();
   });
 
   it('offers to retry when the free times cannot be loaded', async () => {
@@ -149,14 +208,55 @@ describe('BookingModal', () => {
     expect(await screen.findByText('Free times could not be loaded')).toBeInTheDocument();
     failing = false;
     await user.click(screen.getByRole('button', { name: 'Retry' }));
-    expect(await screen.findByRole('radiogroup', { name: 'When?' })).toBeInTheDocument();
+    expect(await screen.findByText('Choose a day')).toBeInTheDocument();
   });
 
   it('asks for approval where a manager has to approve', async () => {
+    const user = userEvent.setup();
     mockFetch(bookingRoutes({ approvalRequired: true }));
     mount();
-    expect(await screen.findByRole('button', { name: /^Request 11:00/ })).toBeEnabled();
+    await chooseDay(user, 16);
+    expect(await screen.findByRole('button', { name: /^Request 08:00/ })).toBeEnabled();
     expect(screen.getByText(/A manager has to approve this booking/)).toBeInTheDocument();
+  });
+
+  describe('maintenance', () => {
+    const maintenance = [{ startTime: berlin(7, 16), endTime: berlin(10, 16) }];
+
+    it('warns when the chosen time overlaps it, names it and still books', async () => {
+      const user = userEvent.setup();
+      const calls = mockFetch({ ...bookingRoutes({ maintenance }), 'POST /': reservationFixture() });
+      mount();
+      await chooseDay(user, 16);
+      const warning = await screen.findByText(/in maintenance from .* until about/);
+      expect(warning).toHaveTextContent(/07:00 AM until about.*10:00 AM/);
+      expect(warning).toHaveTextContent('It may not be usable at this time.');
+      await user.click(screen.getByRole('radio', { name: /^12:00/ }));
+      expect(screen.queryByText(/in maintenance from/)).not.toBeInTheDocument();
+      await user.click(screen.getByRole('radio', { name: /^08:00/ }));
+      await user.click(submit());
+      await waitFor(() => expect(posted(calls)).toEqual([expect.objectContaining({ startTime: berlin(8, 16) })]));
+    });
+
+    it('says "no known end" for a maintenance without an end', async () => {
+      const user = userEvent.setup();
+      mockFetch(bookingRoutes({ maintenance: [{ startTime: berlin(7, 16), endTime: null }] }));
+      mount();
+      await chooseDay(user, 16);
+      expect(await screen.findByText(/with no known end/)).toBeInTheDocument();
+      await waitFor(() => expect(submit()).toBeEnabled());
+    });
+
+    it('does not warn without maintenance, and keeps maintenance times in the day bar pickable', async () => {
+      const user = userEvent.setup();
+      mockFetch(bookingRoutes());
+      mount();
+      await otherTime(user, 16);
+      expect(screen.queryByText(/in maintenance from/)).not.toBeInTheDocument();
+      expect(document.querySelector('[data-kind="maintenance"]')).toBeInTheDocument();
+      const starts = await openSelect(user, 'reservations-booking-start');
+      expect(starts).toHaveLength(4);
+    });
   });
 
   describe('other time', () => {
@@ -166,8 +266,7 @@ describe('BookingModal', () => {
       mount();
       await otherTime(user);
       expect(screen.getByRole('button', { name: /^Today, Tue/ })).toBeInTheDocument();
-      // 11:00 is not a free start of this day: the server answers with the closest one.
-      expect(await screen.findByRole('button', { name: /^Reserve 12:00/ })).toBeEnabled();
+      expect(await screen.findByRole('button', { name: /^Reserve 08:00/ })).toBeEnabled();
       expect(await openSelect(user, 'reservations-booking-start')).toHaveLength(4);
       await user.click(screen.getByRole('option', { name: /^09:00/ }));
       await user.click(await screen.findByRole('button', { name: /^Reserve 09:00/ }));
@@ -211,7 +310,8 @@ describe('BookingModal', () => {
       const user = userEvent.setup();
       mockFetch(bookingRoutes());
       mount();
-      (await screen.findByRole('button', { name: 'Other time' })).focus();
+      await chooseDay(user);
+      (await screen.findByRole('button', { name: 'Other time on this day' })).focus();
       await user.keyboard('{Enter}');
       expect(byCy('reservations-booking-step')).toHaveFocus();
       const next = () => screen.getByRole('button', { name: 'Next open day' });
@@ -255,7 +355,7 @@ describe('BookingModal', () => {
       mockFetch(bookingRoutes({ durationMinutes: 2880, maxDurationMinutes: 2880 }));
       mount();
       await otherTime(user);
-      await waitFor(() => expect(byCy('reservations-booking-chosen')).toHaveTextContent(/Tue.*12:00.*–.*Thu.*12:00/));
+      await waitFor(() => expect(byCy('reservations-booking-chosen')).toHaveTextContent(/Tue.*08:00.*–.*Thu.*08:00/));
     });
 
     it('says when the day has no room and leads back to the suggestions', async () => {
@@ -265,11 +365,13 @@ describe('BookingModal', () => {
         'GET /resources/3/booking/day': ({ query }: Call) => ({ body: bookingDayFixture(query, []) }),
       });
       mount();
-      await user.click(await screen.findByRole('button', { name: 'Other time' }));
+      await chooseDay(user);
+      await user.click(await screen.findByRole('button', { name: 'Other time on this day' }));
       expect(await screen.findByText(/Nothing is free on this day for 1 hr/)).toBeInTheDocument();
       expect(submit()).toBeDisabled();
       await user.click(screen.getByRole('button', { name: 'Back to the suggested times' }));
-      expect(await screen.findByRole('button', { name: /^Reserve 11:00/ })).toBeEnabled();
+      expect(await screen.findByRole('radiogroup', { name: /^Free times on Tue/ })).toBeInTheDocument();
+      expect(await screen.findByRole('button', { name: /^Reserve 08:00/ })).toBeEnabled();
     });
   });
 
@@ -289,9 +391,10 @@ describe('BookingModal', () => {
         },
       });
       const { onBooked } = mount();
-      await user.click(await screen.findByRole('button', { name: /^Reserve 11:00/ }));
+      await chooseDay(user, 16);
+      await user.click(await screen.findByRole('button', { name: /^Reserve 08:00/ }));
       const alert = await screen.findByRole('alert');
-      expect(alert).toHaveTextContent(/11:00.* was just taken\./);
+      expect(alert).toHaveTextContent(/08:00.* was just taken\./);
       expect(alert).toHaveTextContent(/Nearest free time: Tue.*03:00 PM/);
       expect(alert).toHaveFocus();
       await user.click(await screen.findByRole('button', { name: /^Reserve 03:00 PM/ }));
@@ -303,7 +406,8 @@ describe('BookingModal', () => {
       const user = userEvent.setup();
       mockFetch({ ...bookingRoutes(), 'POST /': refuse({ code: 'OWN_OVERLAP', nearestFree: null }) });
       mount();
-      await user.click(await screen.findByRole('button', { name: /^Reserve 11:00/ }));
+      await chooseDay(user, 16);
+      await user.click(await screen.findByRole('button', { name: /^Reserve 08:00/ }));
       const alert = await screen.findByRole('alert');
       expect(alert).toHaveTextContent('You already have a booking that overlaps this time.');
       expect(alert).toHaveTextContent('Nothing else is free around it.');
@@ -313,7 +417,8 @@ describe('BookingModal', () => {
       const user = userEvent.setup();
       mockFetch({ ...bookingRoutes(), 'POST /': refuse({ code: 'LEAD_TIME_TOO_SHORT' }) });
       mount();
-      await user.click(await screen.findByRole('button', { name: /^Reserve 11:00/ }));
+      await chooseDay(user, 16);
+      await user.click(await screen.findByRole('button', { name: /^Reserve 08:00/ }));
       const dialog = await screen.findByRole('alertdialog');
       expect(dialog).toHaveTextContent('Reservation failed');
       expect(dialog).toHaveTextContent('It is too late to book this slot.');

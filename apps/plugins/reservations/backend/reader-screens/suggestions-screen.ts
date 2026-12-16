@@ -1,12 +1,12 @@
 import { READER_UI_SCREEN_LIMITS, type ReaderUiNode, type ReaderUiScreen } from '@attraccess/plugins-backend-sdk';
 import type { BookingOptions } from '../booking-options/booking-options.service';
-import type { Suggestion } from '../booking-options/suggestions';
 import { formatTime } from '../notifications/format';
-import { compareLocalDates, localDateOf } from '../time/zone';
+import type { LocalDate } from '../time/zone';
 import { type FlowContext, nameWithin } from './flow-context';
-import { dayOrTomorrow, dayText, durationText, plusMinutes, timeRange, todayOf } from './format';
+import { dayOrToday, durationText, plusMinutes, timeRange } from './format';
+import { maintenanceNote } from './maintenance-note';
 import { button, column, line, panel, primary, row } from './nodes';
-import { type FlowState, fromMinutes, toMinutes } from './state';
+import { type FlowState, dayNumber, fromMinutes, toMinutes } from './state';
 import { screenTexts as t } from './texts';
 
 export const reserveTitle = (ctx: FlowContext): string => {
@@ -17,26 +17,39 @@ export const reserveTitle = (ctx: FlowContext): string => {
   );
 };
 
-/** First step: a duration and up to four free times, one chosen already. */
-export function suggestionsScreen(ctx: FlowContext, options: BookingOptions): ReaderUiScreen {
-  const { durationMinutes, presets, preselected, lastDay, shorterHelps } = options;
+/** Second step, after the day: a duration and up to four free times on that day, one chosen already. */
+export function suggestionsScreen(ctx: FlowContext, options: BookingOptions, day: LocalDate): ReaderUiScreen {
+  const { durationMinutes, presets, preselected, shorterHelps } = options;
   const offers = options.suggestions.map(({ kind, start }) => ({ kind, start: toMinutes(start) }));
-  const state: FlowState = { minutes: durationMinutes, offers, pick: Math.max(0, preselected) };
+  const state: FlowState = {
+    minutes: durationMinutes,
+    offers,
+    pick: Math.max(0, preselected),
+    day: dayNumber(day),
+    // Back leads to the calendar this came from, and a tap on a day there leads here again.
+    pickDay: true,
+  };
   return offersScreen(ctx, state, {
     presets,
-    nothingUntil: dayText(lastDay, ctx.clock),
+    day,
     needsApproval: options.settings.approvalRequired,
     shorterHelps,
+    maintenance: options.maintenance.map(({ startTime, endTime }) => ({
+      start: startTime.getTime(),
+      end: endTime && endTime.getTime(),
+    })),
   });
 }
 
 /** What the screen shows besides its state; kept in the state, so choosing another time needs no new search. */
 interface OffersData {
   presets: number[];
-  nothingUntil: string;
+  day: LocalDate;
   /** A manager has to approve a booking here. */
   needsApproval: boolean;
   shorterHelps: boolean;
+  /** Epoch milliseconds; `end` null: no known end. */
+  maintenance: { start: number; end: number | null }[];
 }
 
 type OffersState = FlowState & { data?: OffersData };
@@ -53,14 +66,25 @@ function offersScreen(ctx: FlowContext, state: FlowState, data: OffersData): Rea
     button('duration', durationText(preset, clock), { value: preset, selected: preset === minutes }),
   );
   const chosen = offers[pick];
-  const body: ReaderUiNode[] = [line(t.howLong(clock), { style: 'small' }), row(durations)];
+  const body: ReaderUiNode[] = [
+    line(dayOrToday(data.day, clock), { style: 'title' }),
+    line(t.howLong(clock), { style: 'small' }),
+    row(durations),
+  ];
   if (chosen) {
     const buttons = offers.map((offer, index) => offerButton(ctx, offer, minutes, index, index === pick));
     body.push(line(t.when(clock), { style: 'small' }));
     for (let i = 0; i < buttons.length; i += 2) body.push(row(buttons.slice(i, i + 2)));
     if (data.needsApproval) body.push(line(t.bookingNeedsApproval(clock), { style: 'small' }));
+    const start = fromMinutes(chosen.start);
+    const windows = data.maintenance.map(({ start: from, end }) => ({
+      startTime: new Date(from),
+      endTime: end === null ? null : new Date(end),
+    }));
+    const warning = maintenanceNote(windows, { start, end: plusMinutes(start, minutes) }, clock);
+    if (warning) body.push(panel('warning', [line(warning, { style: 'small' })]));
   } else {
-    const lines = [line(t.nothingFree(durationText(minutes, clock), data.nothingUntil, clock))];
+    const lines = [line(t.nothingFreeOnDay(durationText(minutes, clock), clock))];
     if (data.shorterHelps) lines.push(line(t.tryShorter(clock)));
     body.push(panel('warning', lines));
   }
@@ -70,6 +94,7 @@ function offersScreen(ctx: FlowContext, state: FlowState, data: OffersData): Rea
     key: 'suggestions',
     title: reserveTitle(ctx),
     body: column(body),
+    back: 'action',
     ...(chosen && {
       actions: [
         button('other', t.otherTime(clock), { grow: 1 }),
@@ -80,23 +105,10 @@ function offersScreen(ctx: FlowContext, state: FlowState, data: OffersData): Rea
   };
 }
 
-function offerButton(
-  ctx: FlowContext,
-  offer: { kind: Suggestion['kind']; start: number },
-  minutes: number,
-  index: number,
-  selected: boolean,
-) {
+function offerButton(ctx: FlowContext, offer: { start: number }, minutes: number, index: number, selected: boolean) {
   const start = fromMinutes(offer.start);
   return button('offer', timeRange(start, plusMinutes(start, minutes), ctx.clock), {
     value: index,
     selected,
-    caption: captionOf(ctx, offer.kind, start),
   });
-}
-
-function captionOf({ clock }: FlowContext, kind: Suggestion['kind'], start: Date): string {
-  const day = localDateOf(start, clock.timeZone);
-  if (compareLocalDates(day, todayOf(clock)) !== 0) return dayOrTomorrow(day, clock);
-  return kind === 'next' ? t.nextFree(clock) : t.laterToday(clock);
 }

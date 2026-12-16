@@ -13,6 +13,7 @@ import { useFormatters } from '../lib/useFormatters';
 import { LoadError } from '../shared/LoadError';
 import { TimezoneHint } from '../shared/TimezoneHint';
 import { ChangeEffectNotes } from './ChangeEffectNotes';
+import { MaintenanceWarning } from './MaintenanceWarning';
 import { DayTimeline } from './DayTimeline';
 import { DurationField } from './DurationField';
 import { EndTimeField } from './EndTimeField';
@@ -177,6 +178,7 @@ function LoadedForm(props: Readonly<Props & { options: BookingOptions }>) {
             />
           </>
         )}
+        <MaintenanceWarning maintenance={options.maintenance} span={timeChanged ? span : null} timezone={timezone} />
         <NoteField value={note} onChange={setNote} />
         <ChangeEffectNotes reservation={reservation} timeChanged={timeChanged} waits={waits} />
       </ModalBody>

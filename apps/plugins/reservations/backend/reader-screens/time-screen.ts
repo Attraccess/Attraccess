@@ -5,6 +5,7 @@ import { isShortening } from '../reservations/rules';
 import { compareLocalDates } from '../time/zone';
 import type { FlowContext } from './flow-context';
 import { dayOrToday, durationText, fullRange, plusMinutes } from './format';
+import { maintenanceNote } from './maintenance-note';
 import { arrow, button, column, line, panel, primary, row, todayButton } from './nodes';
 import { type FlowState, dayNumber, toMinutes } from './state';
 import { reserveTitle } from './suggestions-screen';
@@ -58,7 +59,13 @@ export function timeScreen(
     timelineNode(plan, { selected, previous, changing: !!old }, clock),
     row([line(t.start(clock), LABEL), line(t.duration(clock), LABEL)]),
     row([startSteps(ctx, plan, old?.running === true), durationSteps(ctx, plan)], 24),
-    footer(ctx, { selected, minutes: durationMinutes, notice, note }),
+    footer(ctx, {
+      selected,
+      minutes: durationMinutes,
+      notice,
+      note,
+      maintenance: selected && maintenanceNote(plan.maintenance, selected, clock),
+    }),
   ];
   return {
     key: 'time',
@@ -124,13 +131,22 @@ function noteOf(
 
 function footer(
   { clock }: FlowContext,
-  shown: { selected: { start: Date; end: Date } | null; minutes: number; notice?: string; note: string | null },
+  shown: {
+    selected: { start: Date; end: Date } | null;
+    minutes: number;
+    notice?: string;
+    note: string | null;
+    maintenance: string | null;
+  },
 ): ReaderUiNode {
-  const { selected, minutes, notice, note } = shown;
+  const { selected, minutes, notice, note, maintenance } = shown;
   if (notice) return panel('warning', [line(notice)]);
   if (!selected) return line(t.nothingFreeOnDay(durationText(minutes, clock), clock), { align: 'center' });
   const range = line(fullRange(selected.start, selected.end, clock), { align: 'center' });
-  return note ? column([range, line(note, { style: 'small', align: 'center' })], 2) : range;
+  const notes = [note, maintenance].filter((text): text is string => !!text);
+  if (notes.length === 0) return range;
+  const small = (text: string) => line(text, { style: 'small', align: 'center' });
+  return column([range, ...notes.map(small)], 2);
 }
 
 /** `start` is left out while there is nothing to save. */

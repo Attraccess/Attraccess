@@ -12,14 +12,18 @@
    booking also appears below the resource name. Your own bookings are highlighted; other people's bookings
    appear as **Reserved**.
 2. Click **Reserve**.
-3. Choose how long you need the resource and one of the suggested times: the next free one, later today, or on one of
-   the following days. The button names the time it books, for example **Reserve 18:00**.
-4. For any other time, choose **Other time**. Pick a day, the start and the duration. A bar shows the free and taken
-   times of the day, and the calendar marks for your duration which days are mostly free and which have only some times
-   left. Start and duration follow the resource's time step (for example 15 minutes), and only free times can be
-   selected. You can add a note. The dialog also shows the check-in rules and whether a manager has to approve the
-   booking.
-5. Confirm. The booking is **confirmed** right away, or **pending** if the resource requires approval.
+3. Choose how long you need the resource, then the day. The calendar marks for your duration which days are mostly
+   free and which have only some times left. No day is chosen for you: until you choose one, the dialog shows
+   **Choose a day** and **Reserve** stays disabled. Changing the duration keeps your day and looks for free times again.
+4. Choose one of the free times on that day. The dialog suggests up to four: the earliest free time and the first free
+   time from 12:00, from 15:00 and from 18:00 on. The first one is selected, and the button names the time it books,
+   for example **Reserve 10:00**. If nothing is free on that day, the dialog says so; choose another day or a shorter
+   duration.
+5. For any other time on that day, choose **Other time on this day**. Pick the start and the duration. A bar shows the
+   free and taken times of the day. Start and duration follow the resource's time step (for example 15 minutes), and
+   only free times can be selected. **Back to the suggested times** returns to the suggestions for the day. You can add
+   a note. The dialog also shows the check-in rules and whether a manager has to approve the booking.
+6. Confirm. The booking is **confirmed** right away, or **pending** if the resource requires approval.
 
 If somebody else takes the time while you choose, nothing is booked: the dialog says so and selects the nearest free
 time. On an Attractap Touch reader you get the same suggestions and the same rules, see
@@ -38,10 +42,21 @@ Who may book depends on the resource:
 | `managers-only` | Introducers, maintainers and users with **Manage Resources**.                                                                                           |
 | `any-user`      | Every signed-in user.                                                                                                                                   |
 
-A booking is refused (with a reason) if it overlaps another booking including its buffers, overlaps a
-[maintenance](resources/maintenance.md) window, lies outside the bookable hours, is too short, too long, too far
+A booking is refused (with a reason) if it overlaps another booking including its buffers, lies outside the bookable hours, is too short, too long, too far
 ahead, too late or in the past, or if you already have the maximum number of active bookings on that resource. In that
 last case the dialog lists your bookings, so you can change or cancel one to make room.
+
+#### Maintenance
+
+[Maintenance](resources/maintenance.md) never stops you from booking. If your time overlaps a maintenance window, the
+dialog shows a warning with the maintenance period (or "no known end" when it has none or the expected end has
+passed) and says that the resource may not be usable then. The warning also appears when you change a booking and on
+the reader. Maintenance stays drawn in the day bar, and the week view keeps showing it, but times inside it can be
+booked.
+
+Starting a session during maintenance is still not possible. If your booking lies inside a maintenance window and the
+maintenance lasts, you cannot check in and the booking can end as a no-show. Check the maintenance before you rely on
+such a booking.
 
 #### Machines with several parallel sessions
 
@@ -194,8 +209,9 @@ name of the current user of a resource may also see who holds a booking on it. E
 
 On an Attractap Touch with firmware 2.23.0 or newer you can book, change and cancel without a phone or computer: sign in
 with your card, open the resource and tap **Reserve**. If you already have bookings there, the tile says how many and opens the
-list of them, with **New booking** below (with older firmware they are listed under **Your bookings**). The reader offers the same suggested
-times, marks the same days in the calendar and follows the same rules as the web. The note can only be added on the web,
+list of them, with **New booking** below (with older firmware they are listed under **Your bookings**). The reader asks for the
+day first, in a calendar with the same marks as the web, then suggests the free times on that day and follows the same
+rules as the web. A time that overlaps a maintenance window gets a warning line; you can still book it. The note can only be added on the web,
 and the reader shows only your own bookings, also to managers. [Reserve a machine](attractap/using-the-reader.md#reserve-a-machine)
 shows the screens.
 

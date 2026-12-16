@@ -17,8 +17,8 @@ import type { ReservationRow } from '../storage/reservation-table';
 import { type LocalDate, addLocalDays, compareLocalDates, localDateOf } from '../time/zone';
 import { type DayPlan, type PlannedDayQuery, planDay } from './day-plan';
 import { defaultDuration, durationBounds, durationPresets, nearestDuration } from './durations';
-import { type DayMark, Planner, closest, dayBounds, lastBookableDay } from './planner';
-import { SuggestionCollector, type Suggestion, preselected } from './suggestions';
+import { type DayMark, type MaintenanceWindow, Planner, closest, dayBounds, lastBookableDay } from './planner';
+import { SuggestionCollector, type Suggestion, preselected, suggestForDay } from './suggestions';
 
 const DAY_MS = 86_400_000;
 /** Data is loaded for this much more than the asked days: a booking may last a week and has buffers. */
@@ -46,6 +46,8 @@ export interface BookingOptions {
   preselected: number;
   /** Nothing is free for this duration, but something is for the shortest preset. */
   shorterHelps: boolean;
+  /** Maintenance from now to the last bookable day. A booking may overlap it; clients warn. */
+  maintenance: MaintenanceWindow[];
 }
 
 export interface MonthPlan {
@@ -86,7 +88,12 @@ export class BookingOptionsService {
   ) {}
 
   /** Durations, suggestions, limits and own bookings: everything the first step of booking shows. */
-  async options(actor: ReservationActor, resourceId: number, wantedMinutes?: number): Promise<BookingOptions> {
+  async options(
+    actor: ReservationActor,
+    resourceId: number,
+    wantedMinutes?: number,
+    chosenDay?: LocalDate,
+  ): Promise<BookingOptions> {
     const subject = await this.subject(actor, resourceId);
     const { settings, now, timeZone } = subject;
     const canBook = settings.enabled
@@ -94,18 +101,21 @@ export class BookingOptionsService {
       : ({ allowed: false, reason: 'RESERVATIONS_DISABLED' } as const);
     const durationMinutes =
       wantedMinutes === undefined ? defaultDuration(settings) : nearestDuration(settings, wantedMinutes);
-    const suggestions = canBook.allowed ? await this.suggest(subject, durationMinutes) : [];
+    const suggest = (minutes: number) =>
+      chosenDay ? this.suggestOnDay(subject, chosenDay, minutes) : this.suggest(subject, minutes);
+    const suggestions = canBook.allowed ? await suggest(durationMinutes) : [];
     const presets = durationPresets(settings);
     const shorterHelps =
       canBook.allowed &&
       suggestions.length === 0 &&
       presets[0] < durationMinutes &&
-      (await this.suggest(subject, presets[0])).length > 0;
+      (await suggest(presets[0])).length > 0;
+    const lastDay = lastDayOf(subject);
     return {
       timeZone,
       now,
       today: localDateOf(now, timeZone),
-      lastDay: lastDayOf(subject),
+      lastDay,
       settings,
       canBook,
       ownBookings: await this.store.findLiveForUser(actor.userId, resourceId, now),
@@ -114,7 +124,26 @@ export class BookingOptionsService {
       suggestions,
       preselected: preselected(suggestions),
       shorterHelps,
+      maintenance: await this.maintenanceAhead(subject, lastDay),
     };
+  }
+
+  private async maintenanceAhead(subject: Subject, lastDay: LocalDate): Promise<MaintenanceWindow[]> {
+    const { settings, timeZone, now } = subject;
+    const windows = await this.context.resourceAccess.getMaintenanceWindows(
+      settings.resourceId,
+      now,
+      dayBounds(lastDay, timeZone).end,
+    );
+    return windows
+      .map(({ startTime, endTime }) => ({ startTime, endTime }))
+      .sort((a, b) => a.startTime.getTime() - b.startTime.getTime());
+  }
+
+  /** The suggestions of one chosen day (`suggestForDay`). */
+  private async suggestOnDay(subject: Subject, day: LocalDate, minutes: number): Promise<Suggestion[]> {
+    const planner = await this.planner(subject, day, day);
+    return suggestForDay(planner.freeStarts(day, minutes), subject.timeZone, minutes);
   }
 
   private async suggest(subject: Subject, minutes: number): Promise<Suggestion[]> {

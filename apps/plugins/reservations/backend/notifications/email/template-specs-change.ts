@@ -120,8 +120,8 @@ export const CHANGE_TEMPLATE_SPECS = [
       ],
       [
         'requested',
-        'The new time you asked for ({newwhen}) overlaps it and cannot be approved. Please choose another time.',
-        'Die gewünschte neue Zeit ({newwhen}) überschneidet sich damit und kann nicht genehmigt werden. Bitte wähle eine andere Zeit.',
+        'The new time you asked for ({newwhen}) overlaps it. The request can still be approved, but the machine may not be usable then.',
+        'Die gewünschte neue Zeit ({newwhen}) überschneidet sich damit. Die Anfrage kann trotzdem genehmigt werden, die Maschine ist dann aber möglicherweise nicht nutzbar.',
       ],
       [
         'unchanged',

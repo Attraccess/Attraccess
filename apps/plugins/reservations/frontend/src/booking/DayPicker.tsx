@@ -95,6 +95,7 @@ export function DayPicker(props: Readonly<Props>) {
                 lastDay={lastDay}
                 value={value}
                 month={month}
+                autoFocus
                 onPickMonth={(shown) => {
                   setMonth(shown);
                   setPicksMonth(true);

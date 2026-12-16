@@ -21,6 +21,8 @@ export interface FlowState {
   bar?: number;
   /** The month the calendar shows. */
   month?: number;
+  /** The calendar is the day step of a new booking: a tap on a day leads to that day's suggestions. */
+  pickDay?: boolean;
   /** The booking this is about; on the date screens the one being changed. */
   booking?: number;
   /** `changeCount` of that booking as it was shown, so a change made elsewhere is never overwritten or cancelled unseen. */

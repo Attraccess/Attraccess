@@ -21,13 +21,24 @@ export const screenTexts = {
   reserveTitle: (name: string, c: ReaderClock) => pick(c.lang, `Reserve ${name}`, `${name} reservieren`),
   howLong: text('How long?', 'Wie lange?'),
   when: text('When?', 'Wann?'),
-  nextFree: text('Next free', 'Nächster freier Termin'),
-  laterToday: text('Later today', 'Heute später'),
   otherTime: text('Other time', 'Andere Zeit'),
   reserveAt: (time: string, c: ReaderClock) => pick(c.lang, `Reserve ${time}`, `${time} reservieren`),
   requestAt: (time: string, c: ReaderClock) => pick(c.lang, `Request ${time}`, `${time} anfragen`),
   nothingFree: (duration: string, until: string, c: ReaderClock) =>
     pick(c.lang, `Nothing is free for ${duration} until ${until}.`, `Bis ${until} ist für ${duration} nichts frei.`),
+  /** Maintenance never blocks a booking; this only says the machine may not be usable. */
+  maintenanceFrom: (from: string, until: string | null, c: ReaderClock) =>
+    until === null
+      ? pick(
+          c.lang,
+          `Maintenance from ${from}, no known end. It may not be usable then.`,
+          `Wartung ab ${from}, Ende unbekannt. Dann ist sie evtl. nicht nutzbar.`,
+        )
+      : pick(
+          c.lang,
+          `Maintenance from ${from} until about ${until}. It may not be usable then.`,
+          `Wartung ab ${from} bis ca. ${until}. Dann ist sie evtl. nicht nutzbar.`,
+        ),
   tryShorter: text('Try a shorter time.', 'Versuche es mit einer kürzeren Dauer.'),
 
   today: text('Today', 'Heute'),

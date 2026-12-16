@@ -48,7 +48,7 @@ describe('booking controllers', () => {
   it('serves suggestions, a month and a day without naming anybody', async () => {
     const mine = await book(10, 8, 9);
     await book(11, 12, 13);
-    const found = await options.getOptions(1, undefined, request(10));
+    const found = await options.getOptions(1, undefined, undefined, request(10));
     expect(found).toMatchObject({
       enabled: true,
       timezone: 'Europe/Berlin',
@@ -76,7 +76,7 @@ describe('booking controllers', () => {
   it.each([
     ['month', () => options.getMonth(1, '2026-13', '60', undefined, request(10))],
     ['duration', () => options.getMonth(1, '2026-06', undefined, undefined, request(10))],
-    ['duration', () => options.getOptions(1, '99999999', request(10))],
+    ['duration', () => options.getOptions(1, '99999999', undefined, request(10))],
     ['date', () => options.getDay(1, '2026-02-30', '60', undefined, undefined, request(10))],
     ['near', () => options.getDay(1, '2026-06-02', '60', '25:00', undefined, request(10))],
     ['reservationId', () => options.getDay(1, '2026-06-02', '60', undefined, 'x', request(10))],

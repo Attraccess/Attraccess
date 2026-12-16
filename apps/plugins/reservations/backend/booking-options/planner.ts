@@ -12,6 +12,12 @@ const DAY_MS = 86_400_000;
 /** From this share of a day's possible starts on, the calendar says "mostly free". */
 const MOSTLY_FREE = 0.6;
 
+/** A maintenance window; `endTime` null: no known end (open-ended, or the expected end has passed). */
+export interface MaintenanceWindow {
+  startTime: Date;
+  endTime: Date | null;
+}
+
 export type DayMark = 'none' | 'some' | 'mostly';
 
 /** What the planner needs to know about [from, to): the window its answers are valid for. */
@@ -23,7 +29,7 @@ export interface PlannerData {
   sessionLimit: number;
   /** Other bookings and requested times; never the booking that is being changed. */
   occupants: Occupant[];
-  maintenance: { startTime: Date; endTime: Date | null }[];
+  maintenance: MaintenanceWindow[];
   from: Date;
   to: Date;
   /** The booking that is being changed. */
@@ -58,8 +64,11 @@ export function dayBounds(day: LocalDate, timeZone: string): DayBounds {
  */
 export class Planner {
   readonly taken: Span[];
+  /**
+   * Maintenance only shows (day bar, warnings): it never makes a time busy, a booking may overlap it. An open end
+   * runs to the end of time.
+   */
   readonly maintenance: Span[];
-  private readonly busy: Span[];
   private readonly hours: Span[] | null;
   private readonly earliest: number;
   private readonly latest: number;
@@ -73,7 +82,6 @@ export class Planner {
         end: window.endTime?.getTime() ?? Number.MAX_SAFE_INTEGER,
       })),
     );
-    this.busy = merge([...this.taken, ...this.maintenance]);
     this.hours = hasRestrictions(settings.bookableHours)
       ? bookableIntervals(settings.bookableHours, timeZone, from, to).map((range) => ({
           start: range.start.getTime(),
@@ -91,6 +99,14 @@ export class Planner {
   /** The last local day on which a booking may start. */
   get lastDay(): LocalDate {
     return lastBookableDay(this.data.settings, this.data.now, this.data.timeZone);
+  }
+
+  /** The maintenance windows that overlap [from, to), earliest first; `endTime` null: no known end. */
+  maintenanceOver(from: Date, to: Date): MaintenanceWindow[] {
+    return this.data.maintenance
+      .filter((window) => window.startTime < to && (window.endTime === null || window.endTime > from))
+      .map(({ startTime, endTime }) => ({ startTime, endTime }))
+      .sort((a, b) => a.startTime.getTime() - b.startTime.getTime());
   }
 
   /** Whether a booking (or the changed one) may take [start, start + minutes). */
@@ -118,7 +134,7 @@ export class Planner {
 
   private hasRoom(start: Date, minutes: number): boolean {
     const { span, shortening } = this.spanFor(start, minutes);
-    return shortening || !overlapsAny(this.busy, span);
+    return shortening || !overlapsAny(this.taken, span);
   }
 
   private withinHours(start: Date, minutes: number): boolean {

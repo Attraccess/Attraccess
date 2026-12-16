@@ -7,7 +7,7 @@ const LATER_TODAY = 18 * 60;
 const LATER_TOMORROW = 12 * 60;
 const LATER_DAYS = 13 * 60;
 
-export type SuggestionKind = 'next' | 'laterToday' | 'tomorrow' | 'later';
+export type SuggestionKind = 'next' | 'laterToday' | 'tomorrow' | 'later' | 'day';
 
 export interface Suggestion {
   kind: SuggestionKind;
@@ -72,4 +72,25 @@ export class SuggestionCollector {
 export function preselected(suggestions: Suggestion[]): number {
   const evening = suggestions.findIndex((suggestion) => suggestion.kind === 'laterToday');
   return evening >= 0 ? evening : suggestions.length > 0 ? 0 : -1;
+}
+
+/** Local hours from which the suggestions of one chosen day start: the earliest, then midday, afternoon and evening. */
+const DAY_SLOTS = [0, 12 * 60, 15 * 60, 18 * 60];
+
+/**
+ * The suggestions for one chosen day: the earliest free start and the first one from 12:00, 15:00 and 18:00 on,
+ * without doubles and without overlapping each other (23:30 and then 00:30, not 00:00). `starts` is earliest first.
+ */
+export function suggestForDay(starts: Date[], timeZone: string, durationMinutes: number): Suggestion[] {
+  const found: Suggestion[] = [];
+  const length = durationMinutes * 60_000;
+  for (const from of DAY_SLOTS) {
+    const later = starts.filter((start) => localMinutesOfDay(start, timeZone) >= from);
+    if (later.length === 0 || found.some((suggestion) => suggestion.start.getTime() === later[0].getTime())) continue;
+    const start = later.find((candidate) =>
+      found.every((suggestion) => Math.abs(suggestion.start.getTime() - candidate.getTime()) >= length),
+    );
+    if (start) found.push({ kind: 'day', start });
+  }
+  return found;
 }

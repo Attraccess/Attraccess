@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { BOOKING_CONFLICT_CODES, type BookingConflictCode } from '../reservations/errors';
-import { ReservationDto } from './dto.response';
+import { MaintenanceSpanDto, ReservationDto } from './dto.response';
 
 const DAY = { type: String, format: 'date', example: '2026-06-01', description: 'In the plugin timezone' } as const;
 const TIME = { type: String, format: 'date-time', description: 'UTC' } as const;
@@ -13,10 +13,11 @@ export class BookingSuggestionDto {
   endTime!: string;
 
   @ApiProperty({
-    enum: ['next', 'laterToday', 'tomorrow', 'later'],
-    description: 'next: the next free time; laterToday: this evening; tomorrow; later: a following day',
+    enum: ['next', 'laterToday', 'tomorrow', 'later', 'day'],
+    description:
+      'next: the next free time; laterToday: this evening; tomorrow; later: a following day; day: a time on the day asked for with `date`',
   })
-  kind!: 'next' | 'laterToday' | 'tomorrow' | 'later';
+  kind!: 'next' | 'laterToday' | 'tomorrow' | 'later' | 'day';
 }
 
 export class BookingPermissionDto {
@@ -75,11 +76,22 @@ export class BookingOptionsDto {
   @ApiProperty({ type: Number, description: 'The duration the suggestions are for' })
   durationMinutes!: number;
 
-  @ApiProperty({ type: () => [BookingSuggestionDto], description: 'Up to four free times; empty when none is free' })
+  @ApiProperty({
+    type: () => [BookingSuggestionDto],
+    description:
+      'Up to four free times; empty when none is free. With `date`: the earliest free time of that day and the first one from 12:00, 15:00 and 18:00 on',
+  })
   suggestions!: BookingSuggestionDto[];
 
   @ApiProperty({ type: Number, description: 'Index of the suggestion to select first; -1 without suggestions' })
   preselected!: number;
+
+  @ApiProperty({
+    type: () => [MaintenanceSpanDto],
+    description:
+      'Maintenance from now to the last bookable day. Bookings may overlap it, it only warrants a warning; endTime null = no known end',
+  })
+  maintenance!: MaintenanceSpanDto[];
 }
 
 export class BookingMonthDayDto {
@@ -145,6 +157,12 @@ export class BookingDayDto {
 
   @ApiProperty({ type: () => [BookingDaySegmentDto], description: 'Covers the bar without gaps' })
   segments!: BookingDaySegmentDto[];
+
+  @ApiProperty({
+    type: () => [MaintenanceSpanDto],
+    description: 'Maintenance overlapping the bar. Times inside it can be booked, it only warrants a warning',
+  })
+  maintenance!: MaintenanceSpanDto[];
 
   @ApiProperty({ type: Number })
   durationMinutes!: number;

@@ -440,9 +440,10 @@ An Attractap-Lite-Lesern (ohne Display) startet ein kurzes Auflegen Ihrer Karte 
 Mit dem Plugin [Reservierungen](plugins/reservations/overview.md) können Sie an einem Touchleser ab Firmware 2.23.0 eine Ressource buchen, Ihre Buchung ändern und sie stornieren. Reservierungen müssen für die Ressource eingeschaltet sein.
 
 1. Melden Sie sich mit Ihrer Karte an und tippen Sie auf den Namen der Ressource, um die Details zu öffnen. Tippen Sie auf die Kachel **Reservieren**. Haben Sie dort schon Buchungen, erscheinen zuerst diese; tippen Sie dann auf **Neu reservieren**.
-2. Wählen Sie, wie lange Sie sie brauchen, und eine der vorgeschlagenen Zeiten. Die Schaltfläche unten nennt die Zeit, die sie bucht, zum Beispiel **18:00 reservieren**.
-3. Für eine andere Zeit tippen Sie auf **Andere Zeit**. Ändern Sie Beginn und Dauer mit **-** und **+**, tippen Sie auf den Balken, um zu einer Uhrzeit zu springen, oder auf das Datum, um einen Tag im Kalender zu wählen. Wählbar sind nur freie Zeiten.
-4. Der Leser bestätigt die Buchung und sagt, bis wann Sie die Maschine starten müssen. Braucht die Ressource eine Genehmigung, sagt er, dass zuerst jemand darüber entscheidet.
+2. Tippen Sie im Kalender auf einen Tag. Die Markierungen zeigen, welche Tage meist frei sind (für die Standarddauer) und an welchen nur noch wenig frei ist.
+3. Wählen Sie, wie lange Sie sie brauchen, und eine der vorgeschlagenen Zeiten an diesem Tag. Die Schaltfläche unten nennt die Zeit, die sie bucht, zum Beispiel **10:00 reservieren**. Der Zurück-Pfeil führt zum Kalender zurück.
+4. Für eine andere Zeit tippen Sie auf **Andere Zeit**. Ändern Sie Beginn und Dauer mit **-** und **+**, tippen Sie auf den Balken, um zu einer Uhrzeit zu springen, oder auf das Datum, um einen anderen Tag im Kalender zu wählen. Wählbar sind nur freie Zeiten. Eine Zeit, die ein Wartungsfenster überschneidet, bekommt eine Warnzeile; buchen können Sie sie trotzdem.
+5. Der Leser bestätigt die Buchung und sagt, bis wann Sie die Maschine starten müssen. Braucht die Ressource eine Genehmigung, sagt er, dass zuerst jemand darüber entscheidet.
 
 ![Dauern und vier vorgeschlagene Zeiten, darunter die Schaltfläche, die die gewählte Zeit bucht](../../_media/attractap/reserve-suggestions-de.png)
 

@@ -440,9 +440,10 @@ On Attractap Lite readers (without a display), a short tap of your card starts y
 With the [Reservations](plugins/reservations/overview.md) plugin, a Touch reader with firmware 2.23.0 or newer lets you book a resource, change your booking and cancel it. Reservations must be switched on for the resource.
 
 1. Sign in with your card and tap the resource's name to open its details. Tap the tile **Reservieren** (Reserve). If you already have bookings there, they come first; then tap **Neu reservieren** (New booking).
-2. Choose how long you need it and one of the suggested times. The button at the bottom names the time it books, for example **18:00 reservieren** (Reserve 18:00).
-3. For any other time, tap **Andere Zeit** (Other time). Change the start and the duration with **-** and **+**, tap the bar to jump to a time of the day, or tap the date to pick a day in the calendar. Only free times can be chosen.
-4. The reader confirms the booking and says by when you have to start the machine. If the resource needs approval, it says that a manager decides first.
+2. Tap a day in the calendar. The marks show which days are mostly free (for the default duration) and which have only some times left.
+3. Choose how long you need it and one of the suggested times on that day. The button at the bottom names the time it books, for example **10:00 reservieren** (Reserve 10:00). The back arrow returns to the calendar.
+4. For any other time, tap **Andere Zeit** (Other time). Change the start and the duration with **-** and **+**, tap the bar to jump to a time of the day, or tap the date to pick another day in the calendar. Only free times can be chosen. A time that overlaps a maintenance window gets a warning line, but you can still book it.
+5. The reader confirms the booking and says by when you have to start the machine. If the resource needs approval, it says that a manager decides first.
 
 ![Durations and four suggested times, with a button that books the chosen one](../../_media/attractap/reserve-suggestions-en.png)
 

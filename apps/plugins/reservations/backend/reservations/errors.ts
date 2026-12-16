@@ -14,6 +14,7 @@ export const BOOKING_CONFLICT_CODES = [
   'USER_BOOKING_LIMIT',
   'OVERLAP',
   'OWN_OVERLAP',
+  /** No longer returned: maintenance only warns. Kept so older clients keep compiling. */
   'MAINTENANCE',
 ] as const;
 export type BookingConflictCode = (typeof BOOKING_CONFLICT_CODES)[number];
