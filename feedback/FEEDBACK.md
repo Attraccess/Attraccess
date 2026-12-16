@@ -55,6 +55,10 @@ Raw feedback to turn into tickets later. Temporary branch: do not merge into `ma
 - **Today:** Device pages and forms look ugly and lack structure.
 - **Wanted:** Redesign and refactor the device pages and forms with a clear structure, consistent with the rest of the app (grouped sections, shared components).
 
+### 17. MQTT device setup suggests topics, values and JSON paths from live messages
+- **Today:** Topic, values and JSON paths are typed by hand when setting up an MQTT device.
+- **Wanted:** While setting up or editing an MQTT device, listen for incoming messages and offer them as input/autocomplete suggestions in the editor fields: topics, values, JSON paths.
+
 ## General UI
 
 ### 8. Same default thumbnail everywhere instead of initials
