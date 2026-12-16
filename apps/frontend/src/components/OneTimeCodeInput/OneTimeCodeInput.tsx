@@ -55,7 +55,9 @@ export const OneTimeCodeInput: React.FC<OneTimeCodeInputProps> = ({
   const groups = useMemo(() => {
     const size = groupSize && groupSize > 0 ? groupSize : length;
     const slots = Array.from({ length }, (_, index) => index);
-    return Array.from({ length: Math.ceil(length / size) }, (_, group) => slots.slice(group * size, (group + 1) * size));
+    return Array.from({ length: Math.ceil(length / size) }, (_, group) =>
+      slots.slice(group * size, (group + 1) * size),
+    );
   }, [length, groupSize]);
 
   return (
