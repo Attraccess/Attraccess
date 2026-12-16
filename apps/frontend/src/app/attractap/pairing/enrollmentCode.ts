@@ -4,6 +4,11 @@ import { normalizeEnrollmentCode } from '@attraccess/shared';
 
 export { formatEnrollmentCode, normalizeEnrollmentCode } from '@attraccess/shared';
 
+/** What the code boxes hold: upper case, without the display hyphen or whitespace. Not validated. */
+export function cleanCodeInput(input: string): string {
+  return input.replace(/[\s-]/g, '').toUpperCase();
+}
+
 /** Query parameter of the link a device (or its QR code) points to: `<app URL>/?enroll=CODE`. */
 export const DEVICE_ENROLLMENT_PARAM = 'enroll';
 

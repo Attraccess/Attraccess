@@ -7,18 +7,30 @@ export interface OneTimeCodeInputProps {
   /** Controlled value of the code. */
   value?: string;
   onChange?: (value: string) => void;
-  /** Number of digits. Defaults to 6. */
+  /** Number of characters. Defaults to 6. */
   length?: number;
   name?: string;
   id?: string;
   isDisabled?: boolean;
   autoFocus?: boolean;
+  /** Regular expression (as a string) the whole code has to match. Defaults to digits only. */
+  pattern?: string;
+  /** Keyboard hint for touch devices. Defaults to `numeric`; use `text` for codes with letters. */
+  inputMode?: React.HTMLAttributes<HTMLInputElement>['inputMode'];
+  /** Show the slots in groups of this size with a separator between them, e.g. 3 for `XXX-XXX`. */
+  groupSize?: number;
+  /** Cleans typed text before it is stored, e.g. turns letters to upper case. */
+  normalize?: (value: string) => string;
+  /** Cleans pasted text before it reaches the slots, e.g. removes spaces and a hyphen. */
+  pasteTransformer?: (pasted: string) => string;
+  /** The code has no look-alike words to correct: turn off browser spell checking and autofill. */
+  isPlainCode?: boolean;
   'data-cy'?: string;
 }
 
 /**
- * One-time-code (OTP/2FA) input rendered as individual digit slots.
- * Wraps HeroUI's `InputOTP` and restricts entry to numeric digits.
+ * One-time-code (OTP/2FA) input rendered as individual character slots.
+ * Wraps HeroUI's `InputOTP`. It takes digits only unless a `pattern` is given.
  */
 export const OneTimeCodeInput: React.FC<OneTimeCodeInputProps> = ({
   label,
@@ -30,11 +42,21 @@ export const OneTimeCodeInput: React.FC<OneTimeCodeInputProps> = ({
   id,
   isDisabled,
   autoFocus,
+  pattern = REGEXP_ONLY_DIGITS,
+  inputMode = 'numeric',
+  groupSize,
+  normalize,
+  pasteTransformer,
+  isPlainCode,
   'data-cy': dataCy,
 }) => {
   const generatedId = useId();
   const inputId = id ?? generatedId;
-  const slots = useMemo(() => Array.from({ length }, (_, index) => index), [length]);
+  const groups = useMemo(() => {
+    const size = groupSize && groupSize > 0 ? groupSize : length;
+    const slots = Array.from({ length }, (_, index) => index);
+    return Array.from({ length: Math.ceil(length / size) }, (_, group) => slots.slice(group * size, (group + 1) * size));
+  }, [length, groupSize]);
 
   return (
     <div className="flex flex-col gap-1.5">
@@ -44,20 +66,28 @@ export const OneTimeCodeInput: React.FC<OneTimeCodeInputProps> = ({
         name={name}
         // Normalize to keep InputOTP consistently controlled (never undefined).
         value={value ?? ''}
-        onChange={onChange}
+        onChange={onChange && ((next: string) => onChange(normalize ? normalize(next) : next))}
         maxLength={length}
-        pattern={REGEXP_ONLY_DIGITS}
-        inputMode="numeric"
-        autoComplete="one-time-code"
+        pattern={pattern}
+        inputMode={inputMode}
+        autoComplete={isPlainCode ? 'off' : 'one-time-code'}
+        spellCheck={isPlainCode ? false : undefined}
+        autoCapitalize={isPlainCode ? 'characters' : undefined}
+        pasteTransformer={pasteTransformer}
         isDisabled={isDisabled}
         autoFocus={autoFocus}
         data-cy={dataCy}
       >
-        <InputOTP.Group>
-          {slots.map((index) => (
-            <InputOTP.Slot key={index} index={index} />
-          ))}
-        </InputOTP.Group>
+        {groups.map((slots, group) => (
+          <React.Fragment key={slots[0]}>
+            {group > 0 && <InputOTP.Separator />}
+            <InputOTP.Group>
+              {slots.map((index) => (
+                <InputOTP.Slot key={index} index={index} />
+              ))}
+            </InputOTP.Group>
+          </React.Fragment>
+        ))}
       </InputOTP>
       {description && <Description>{description}</Description>}
     </div>
