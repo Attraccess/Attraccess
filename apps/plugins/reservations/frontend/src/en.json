@@ -509,7 +509,7 @@
     "groupLabel": "Reservations",
     "booking": {
       "title": "Booking",
-      "description": "Switch reservations on, who may book and approval"
+      "description": "Switch reservations on, who may book, approval and check-in"
     },
     "rules": {
       "title": "Booking rules",

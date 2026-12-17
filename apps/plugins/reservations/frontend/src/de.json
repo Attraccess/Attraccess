@@ -509,7 +509,7 @@
     "groupLabel": "Reservierungen",
     "booking": {
       "title": "Buchung",
-      "description": "Reservierungen einschalten, wer buchen darf, Genehmigung"
+      "description": "Reservierungen einschalten, wer buchen darf, Genehmigung und Check-in"
     },
     "rules": {
       "title": "Buchungsregeln",

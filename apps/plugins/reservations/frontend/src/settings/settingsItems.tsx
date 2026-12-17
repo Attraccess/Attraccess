@@ -20,7 +20,12 @@ export function settingsItems(): ResourceSettingsItem[] {
       key: 'booking',
       ...entry('booking'),
       icon: <CalendarCheckIcon size={19} />,
-      searchTerms: [text.settings.enabled, text.settings.approvalRequired, text.settings.whoCanBook.label],
+      searchTerms: [
+        text.settings.enabled,
+        text.settings.approvalRequired,
+        text.settings.whoCanBook.label,
+        text.settings.checkInEnabled,
+      ],
       render: ({ resourceId }) => <BookingSettingsItem resourceId={resourceId} />,
     },
     {
@@ -48,7 +53,6 @@ export function settingsItems(): ResourceSettingsItem[] {
       ...entry('checkIn'),
       icon: <ShieldCheckIcon size={19} />,
       searchTerms: [
-        text.settings.checkInEnabled,
         fields.confirmWindowMinutes,
         fields.checkInGraceMinutes,
         fields.earlyCheckInMinutes,
