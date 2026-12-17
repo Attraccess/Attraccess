@@ -1,4 +1,5 @@
-import { Button } from '@attraccess/plugins-frontend-ui';
+// The shared Button wraps its content in a span that does not shrink, so a long message could not be cut.
+import { Button } from '@heroui/react';
 import { shortened } from '../samples/suggestions';
 import { useFormTranslations } from '../useFormTranslations';
 
@@ -24,7 +25,7 @@ export function RecentPayloads({ payloads, onPick }: Readonly<RecentPayloadsProp
             aria-label={t('samples.usePayload', { payload: shortened(payload) })}
             onPress={() => onPick(payload)}
           >
-            <span className="truncate font-mono">{shortened(payload, 48)}</span>
+            <span className="min-w-0 truncate font-mono">{shortened(payload, 48)}</span>
           </Button>
         ))}
       </div>
