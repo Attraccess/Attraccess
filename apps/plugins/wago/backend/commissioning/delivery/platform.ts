@@ -76,7 +76,8 @@ export abstract class WagoCommissioningPlatform extends WagoCommissioningSession
       const knownHosts = join(directory, 'known_hosts'),
         key = join(directory, 'identity.pub');
       const identity = restoreManagementKey(privateKey);
-      await writeFile(knownHosts, await pinnedHostKey(target.host, target.hostKeyFingerprint), { mode: 0o600 });
+      const pinned = await pinnedHostKey(target.host, target.hostKeyFingerprint);
+      await writeFile(knownHosts, pinned.knownHosts, { mode: 0o600 });
       await writeFile(key, identity.publicKey, { mode: 0o600 });
       const keyFingerprint = identity.fingerprint;
       const socket = join(directory, 'agent.sock');
@@ -106,7 +107,7 @@ export abstract class WagoCommissioningPlatform extends WagoCommissioningSession
         '-o',
         'StrictHostKeyChecking=yes',
         '-o',
-        'HostKeyAlgorithms=ssh-ed25519',
+        `HostKeyAlgorithms=${pinned.algorithms}`,
         '-o',
         'ConnectTimeout=15',
         `${username}@${target.host}`,

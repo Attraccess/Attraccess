@@ -16,7 +16,7 @@ import { TemporarySshCredential } from '../model';
 
 import { shellQuote } from '../model';
 
-import { pinnedHostKey } from './host-identity';
+import { pinnedHostKey, type PinnedHostKey } from './host-identity';
 
 import { uploadFile } from './upload';
 
@@ -54,7 +54,8 @@ export abstract class WagoCommissioningTransport extends WagoCommissioningOwners
     const knownHosts = join(dir, 'known_hosts');
     const askPass = join(dir, 'askpass');
     try {
-      await writeFile(knownHosts, await pinnedHostKey(host, fingerprint), { mode: 0o600 });
+      const pinned = await pinnedHostKey(host, fingerprint);
+      await writeFile(knownHosts, pinned.knownHosts, { mode: 0o600 });
       await writeFile(askPass, '#!/bin/sh\nprintf \'%s\\n\' "$ATTRACCESS_SSH_PASSWORD"\n', { mode: 0o700 });
       // Keep the credential-bearing script off the API host's process arguments.
       // read consumes one line; the installer receives the remaining binary stream.
@@ -69,7 +70,7 @@ export abstract class WagoCommissioningTransport extends WagoCommissioningOwners
             '-o',
             'NumberOfPasswordPrompts=1',
             '-o',
-            'HostKeyAlgorithms=ssh-ed25519',
+            `HostKeyAlgorithms=${pinned.algorithms}`,
             '-o',
             'StrictHostKeyChecking=yes',
             '-o',
@@ -112,15 +113,15 @@ export abstract class WagoCommissioningTransport extends WagoCommissioningOwners
     const askPass = join(dir, 'askpass');
     const peer = command === MANAGEMENT_INSPECTION_COMMAND ? new ManagementPeerVersion() : undefined;
     try {
-      let pinnedKey: string;
+      let pinned: PinnedHostKey;
       try {
-        pinnedKey = await pinnedHostKey(host, fingerprint);
+        pinned = await pinnedHostKey(host, fingerprint);
       } catch (error) {
         if (limits?.recoveryDiagnostic)
           throw new WagoRecoveryError(error instanceof ConflictException ? 'identity' : 'transport');
         throw error;
       }
-      await writeFile(knownHosts, pinnedKey, { mode: 0o600 });
+      await writeFile(knownHosts, pinned.knownHosts, { mode: 0o600 });
       await writeFile(askPass, '#!/bin/sh\nprintf \'%s\\n\' "$ATTRACCESS_SSH_PASSWORD"\n', { mode: 0o700 });
       const output = await this.remoteOperation(() =>
         runProcess(
@@ -133,7 +134,7 @@ export abstract class WagoCommissioningTransport extends WagoCommissioningOwners
             '-o',
             'NumberOfPasswordPrompts=1',
             '-o',
-            'HostKeyAlgorithms=ssh-ed25519',
+            `HostKeyAlgorithms=${pinned.algorithms}`,
             '-o',
             'StrictHostKeyChecking=yes',
             '-o',
@@ -157,6 +158,7 @@ export abstract class WagoCommissioningTransport extends WagoCommissioningOwners
             lockDiagnostic: limits?.lockDiagnostic,
             managementDiagnostic: limits?.managementDiagnostic,
             recoveryDiagnostic: limits?.recoveryDiagnostic,
+            sshDiagnostic: true,
             onProgress: limits?.onProgress,
             signal: guard?.signal,
             peerVersion: peer,

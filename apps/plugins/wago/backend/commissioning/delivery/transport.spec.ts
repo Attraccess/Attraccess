@@ -165,3 +165,98 @@ describe('commissioning SSH transport boundaries', () => {
     },
   );
 });
+
+describe('commissioning SSH with ECDSA and RSA host keys', () => {
+  afterEach(() => jest.restoreAllMocks());
+  const host = '192.0.2.9';
+  const keys = {
+    ed25519: {
+      line: `${host} ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDAgkDen7MoWHDyyoWQXHPJjvkhMeDOoJN/gDqlXhmLx`,
+      bits: 256,
+    },
+    ecdsa: { line: `${host} ecdsa-sha2-nistp521 AAAAE2VjZHNhLXNoYTItbmlzdHA1MjEAAAAIbmlzdHA1MjEAAACFBAGG`, bits: 521 },
+    rsa: { line: `${host} ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC7`, bits: 2048 },
+  };
+  const fingerprints = { ed25519: 'SHA256:pinnedEd25519', ecdsa: 'SHA256:pinnedEcdsa', rsa: 'SHA256:pinnedRsa' };
+
+  /** Fake OpenSSH tools: the scan offers all three keys; ssh fails with `stderr` and `exit` when given. */
+  function fakeTools(sshCalls: string[][], ssh: { exit: number; stderr?: string } = { exit: 0 }) {
+    jest.spyOn(jest.requireActual<typeof processTools>('node:child_process'), 'spawn').mockImplementation(((
+      command: string,
+      args: string[],
+    ) => {
+      const child = Object.assign(new EventEmitter(), {
+        stdout: new EventEmitter(),
+        stderr: new EventEmitter(),
+        kill: jest.fn(),
+        stdin: Object.assign(new EventEmitter(), {
+          end: () => {
+            void (async () => {
+              if (command === 'ssh-keyscan')
+                child.stdout.emit(
+                  'data',
+                  Object.values(keys)
+                    .map((key) => `${key.line}\n`)
+                    .join(''),
+                );
+              else if (command === 'ssh-keygen') {
+                const lines = (await readFile(args[1], 'utf8')).split('\n').filter(Boolean);
+                const families = Object.keys(keys) as (keyof typeof keys)[];
+                child.stdout.emit(
+                  'data',
+                  lines
+                    .map((line) => {
+                      const family = families.find((name) => keys[name].line === line) as keyof typeof keys;
+                      return `${keys[family].bits} ${fingerprints[family]} ${host} (X)\n`;
+                    })
+                    .join(''),
+                );
+              } else if (command === 'ssh') {
+                sshCalls.push(args);
+                const knownHosts =
+                  args[args.indexOf(args.find((arg) => arg.startsWith('UserKnownHostsFile='))!)].split('=')[1];
+                sshCalls.push([await readFile(knownHosts, 'utf8')]);
+                if (ssh.stderr) child.stderr.emit('data', Buffer.from(ssh.stderr));
+                if (!ssh.exit) child.stdout.emit('data', 'ok\n');
+              } else throw new Error('Unexpected fixture process');
+              child.emit('close', command === 'ssh' ? ssh.exit : 0);
+            })();
+          },
+        }),
+      });
+      return child;
+    }) as never);
+  }
+
+  it.each([
+    ['ed25519', 'HostKeyAlgorithms=ssh-ed25519'],
+    ['ecdsa', 'HostKeyAlgorithms=ecdsa-sha2-nistp521'],
+    ['rsa', 'HostKeyAlgorithms=rsa-sha2-512,rsa-sha2-256'],
+  ] as const)('trusts only the pinned %s key with strict checking', async (family, algorithms) => {
+    const calls: string[][] = [];
+    fakeTools(calls);
+    const service = new WagoCommissioningService({} as PluginContext, {} as WagoService);
+    await expect(
+      service['run'](host, fingerprints[family], { username: 'root', password: 'fixture-only' }, 'true'),
+    ).resolves.toBe('ok\n');
+    const [args, [knownHosts]] = calls;
+    expect(args).toContain(algorithms);
+    expect(args).toContain('StrictHostKeyChecking=yes');
+    expect(args.join(' ')).not.toMatch(/HostKeyAlgorithms=ssh-rsa|HostKeyAlgorithms=[^ ]*ssh-rsa(?:,|$)/);
+    expect(knownHosts).toBe(`${keys[family].line}\n`);
+  });
+
+  it.each([
+    ['root@192.0.2.9: Permission denied (publickey,password).\n', 255, 'rejected the SSH username or password'],
+    ['[sudo] password for admin: Sorry, try again.\nsecret-stderr-line\n', 1, 'could not run commands with sudo'],
+    ['Connection closed by 192.0.2.9 port 22\nsecret-stderr-line\n', 255, 'connection to the controller was lost'],
+  ])('reports %j with a fixed text and no subprocess output', async (stderr, exit, text) => {
+    fakeTools([], { exit, stderr });
+    const service = new WagoCommissioningService({} as PluginContext, {} as WagoService);
+    const error = await service['sudoRun'](host, fingerprints.ecdsa, { username: 'admin', password: 'hunter2' }, 'true')
+      .then(() => null)
+      .catch((caught: Error) => caught);
+    expect(error?.message).toContain(text);
+    expect(error?.message).not.toMatch(/secret-stderr-line|192\.0\.2\.9|hunter2|admin/);
+  });
+});

@@ -6,6 +6,7 @@ import { SSH_TIMEOUT_MS } from '../model';
 import { managedProvisioningError } from '../../runtime/managed/provisioning/provisioning-error';
 import { ManagementPeerVersion } from '../../management/peer-version';
 import { recoveryError, WagoRecoveryError } from '../../runtime/recovery-error';
+import { classifySshStderr, WagoSshError } from './ssh-errors';
 export function runProcess(
   command: string,
   args: string[],
@@ -52,14 +53,18 @@ export function runProcess(
     });
     child.stderr.on('data', (chunk: Buffer) => {
       limits.peerVersion?.write(chunk);
-      if (limits.storageDiagnostic || limits.lockDiagnostic || limits.recoveryDiagnostic)
+      if (limits.storageDiagnostic || limits.lockDiagnostic || limits.recoveryDiagnostic || limits.sshDiagnostic)
         diagnosticStderr = (diagnosticStderr + chunk.toString('utf8')).slice(-4096);
     });
-    child.on('error', () => {
+    child.on('error', (error: NodeJS.ErrnoException) => {
       clearTimeout(timer);
       limits.signal?.removeEventListener('abort', abort);
       reject(
-        limits.recoveryDiagnostic ? new WagoRecoveryError('transport') : new Error('Commissioning subprocess failed.'),
+        limits.recoveryDiagnostic
+          ? new WagoRecoveryError('transport')
+          : error.code === 'ENOENT'
+            ? new WagoSshError('tools-missing')
+            : new Error('Commissioning subprocess failed.'),
       );
     });
     child.on('close', (code) => {
@@ -85,7 +90,10 @@ export function runProcess(
         diagnosticStderr.split('\n').includes('Another runtime transaction holds the controller lock')
       )
         reject(new WagoControllerLockError());
-      else reject(new Error('Commissioning subprocess failed.'));
+      else {
+        const failure = limits.sshDiagnostic ? classifySshStderr(diagnosticStderr, code) : null;
+        reject(failure ? new WagoSshError(failure) : new Error('Commissioning subprocess failed.'));
+      }
     });
     child.stdin.end(input);
   });

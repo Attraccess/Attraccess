@@ -8,6 +8,11 @@ import { Readable } from 'node:stream';
 import type { WagoManagedAccess } from '../access.entity';
 import { MANAGEMENT_USERNAME } from '../provisioning/provision';
 import { restoreManagementKey } from '../../../management/key';
+import {
+  isPinnableHostKeyType,
+  PINNABLE_HOST_KEY_SCAN_TYPES,
+  PINNABLE_HOST_KEY_TYPES,
+} from '../../../host/ssh-host-keys';
 import type { RuntimeStorageDiagnostic, RuntimeUpdateFailure } from '../../update/coordinator';
 import { RuntimeUpdateError } from '../../update/coordinator';
 
@@ -162,12 +167,18 @@ export async function managedSsh(
   const directory = await mkdtemp(join(tmpdir(), 'attraccess-managed-ssh-'));
   let agent: ReturnType<typeof spawn> | undefined;
   try {
-    const scanned = await processOutput('ssh-keyscan', ['-T', '15', '-t', 'ed25519', access.host], '', signal);
+    const scanned = await processOutput(
+      'ssh-keyscan',
+      ['-T', '15', '-t', PINNABLE_HOST_KEY_SCAN_TYPES, access.host],
+      '',
+      signal,
+    );
+    // The pinned fingerprint selects the one key commissioning confirmed; only its algorithm is offered to SSH.
     const line = scanned.split('\n').find((entry) => {
       const fields = entry.trim().split(/\s+/);
       return (
         fields.length === 3 &&
-        fields[1] === 'ssh-ed25519' &&
+        isPinnableHostKeyType(fields[1]) &&
         `SHA256:${createHash('sha256').update(Buffer.from(fields[2], 'base64')).digest('base64').replace(/=+$/, '')}` ===
           access.fingerprint
       );
@@ -240,7 +251,7 @@ export async function managedSsh(
         '-o',
         'StrictHostKeyChecking=yes',
         '-o',
-        'HostKeyAlgorithms=ssh-ed25519',
+        `HostKeyAlgorithms=${PINNABLE_HOST_KEY_TYPES[line.trim().split(/\s+/)[1]].algorithms}`,
         '-o',
         'ConnectTimeout=15',
         '-o',
