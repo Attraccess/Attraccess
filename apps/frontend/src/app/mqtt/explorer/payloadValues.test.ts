@@ -28,4 +28,10 @@ describe('payloadValues', () => {
   ])('offers %s only as a whole, as %s', (payload, type) => {
     expect(payloadValues(payload)).toEqual([{ path: null, sample: payload ?? '', type }]);
   });
+
+  it('offers the first 100 values of a large message after the whole one', () => {
+    const values = payloadValues(JSON.stringify({ list: Array.from({ length: 5000 }, (_, index) => index) }));
+    expect(values).toHaveLength(101);
+    expect(values[100]).toEqual({ path: 'list[99]', sample: '99', type: 'number' });
+  });
 });
