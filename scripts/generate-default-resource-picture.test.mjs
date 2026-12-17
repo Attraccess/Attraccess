@@ -10,6 +10,7 @@ import {
   WEB_SIZE,
   outputs,
   render,
+  staleOutputs,
   toRgb565,
 } from './generate-default-resource-picture.mjs';
 
@@ -36,4 +37,18 @@ test('the logo is centred on the neutral square and visible against it', async (
 
 test('RGB565 packs little-endian with red in the high bits', () => {
   assert.deepEqual([...toRgb565(Buffer.from([255, 0, 0, 0, 0, 255]))], [0x00, 0xf8, 0x1f, 0x00]);
+});
+
+test('--check finds no drift in the committed files, and names a missing or changed file', async () => {
+  const files = await outputs();
+  assert.deepEqual(await staleOutputs(files), []);
+  const [reader] = [...files.keys()].filter((path) => path.endsWith('.rgb565'));
+  const changed = new Map(files).set(reader, Buffer.alloc(files.get(reader).length));
+  const missing = new Map(changed).set(resolve(IMAGE_DIR, 'resource_default_missing.rgb565'), Buffer.alloc(2));
+  assert.deepEqual(await staleOutputs(changed), [reader]);
+  assert.equal((await staleOutputs(missing)).length, 2);
+  const other = await sharp({ create: { width: WEB_SIZE, height: WEB_SIZE, channels: 3, background: '#fff' } })
+    .png()
+    .toBuffer();
+  assert.deepEqual(await staleOutputs(new Map([[WEB_PICTURE, other]])), [WEB_PICTURE]);
 });

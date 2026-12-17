@@ -45,32 +45,43 @@ export async function outputs() {
   return files;
 }
 
-async function main() {
-  const check = process.argv.includes('--check');
-  let stale = false;
-  for (const [path, data] of await outputs()) {
-    if (check) {
-      const current = await readFile(path).catch(() => null);
-      // PNG bytes may differ between sharp builds; compare decoded pixels.
-      const same = current && (path.endsWith('.png') ? await samePixels(current, data) : current.equals(data));
-      if (!same) {
-        console.error(`${path} is out of date`);
-        stale = true;
-      }
-    } else {
-      await writeFile(path, data);
-      console.log(`wrote ${path}`);
-    }
-  }
-  if (stale) {
-    console.error('Run: node scripts/generate-default-resource-picture.mjs');
-    process.exit(1);
-  }
-}
-
+/** Decoded pixels, as PNG bytes may differ between sharp builds. */
 async function samePixels(a, b) {
   const [x, y] = await Promise.all([a, b].map((png) => sharp(png).raw().toBuffer({ resolveWithObject: true })));
   return x.info.width === y.info.width && x.info.height === y.info.height && x.data.equals(y.data);
+}
+
+async function isCurrent(path, data) {
+  const current = await readFile(path).catch(() => null);
+  if (!current) return false;
+  return path.endsWith('.png') ? samePixels(current, data) : current.equals(data);
+}
+
+/** The files of `files` (path -> bytes) whose committed copy is missing or differs. */
+export async function staleOutputs(files) {
+  const stale = [];
+  for (const [path, data] of files) if (!(await isCurrent(path, data))) stale.push(path);
+  return stale;
+}
+
+async function writeOutputs(files) {
+  for (const [path, data] of files) {
+    await writeFile(path, data);
+    console.log(`wrote ${path}`);
+  }
+}
+
+function failOnStale(stale) {
+  for (const path of stale) console.error(`${path} is out of date`);
+  if (stale.length === 0) return;
+  console.error('Run: node scripts/generate-default-resource-picture.mjs');
+  process.exit(1);
+}
+
+async function main() {
+  const files = await outputs();
+  if (process.argv.includes('--check')) failOnStale(await staleOutputs(files));
+  else await writeOutputs(files);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) await main();
