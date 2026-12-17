@@ -72,6 +72,18 @@ describe('reservation settings items', () => {
     expect(put?.body).toMatchObject({ enabled: false, cancelFutureBookings: true });
   });
 
+  it('enables Save while a number is still being typed, not only after the field lost focus', async () => {
+    const user = userEvent.setup();
+    mockFetch({ 'GET /resources/3/settings': settings });
+    renderWithProviders(<RulesSettingsItem resourceId={3} />);
+    const field = await screen.findByRole('textbox', { name: 'Minimum duration (minutes)' });
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+    await user.clear(field);
+    await user.type(field, '30');
+    expect(field).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
+  });
+
   it('saves without a warning when no future bookings exist', async () => {
     const user = userEvent.setup();
     const calls = mockFetch({
