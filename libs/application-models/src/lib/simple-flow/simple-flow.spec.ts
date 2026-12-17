@@ -44,6 +44,10 @@ describe('simple flow graph mapping', () => {
       devices: [plug(), plug({ part: 'second' })],
       healthMonitoring: true,
     },
+    'an end-only device before a start-only one': {
+      devices: [plug({ start: null }), plug({ deviceId: 'plug-2', end: null })],
+      healthMonitoring: false,
+    },
     empty: { devices: [], healthMonitoring: false },
   };
 
@@ -53,6 +57,57 @@ describe('simple flow graph mapping', () => {
     expect(reading.removed).toEqual([]);
     expect(reading.config).toEqual(config);
     expect(fitsSimpleFlow(graph)).toBe(true);
+  });
+
+  it('keeps the order of the devices when the stored nodes come back in another order', () => {
+    const config = configs['an end-only device before a start-only one'];
+    const graph = build(config);
+    expect(fromGraph({ ...graph, nodes: [...graph.nodes].reverse() }).config).toEqual(config);
+  });
+
+  it('names the device and its health in the unhealthy reason, from the result of its trigger', () => {
+    const graph = build(configs['health on']);
+    const bad = must(graph.nodes.find((node) => node.data?.['status'] === 'unhealthy'));
+    const trigger = must(
+      graph.nodes.find((node) => (node.data?.['states'] as string[] | undefined)?.includes('unreachable')),
+    );
+    const label = trigger.data?.['label'];
+    expect(bad.data?.['reason']).toBe(`{{${label}.deviceName}} is {{${label}.health}}`);
+  });
+
+  it('follows a renamed health trigger in the reason when it rebuilds the graph', () => {
+    const graph = build(configs['health on']);
+    const nodes = graph.nodes.map((node) =>
+      (node.data?.['states'] as string[] | undefined)?.includes('unreachable')
+        ? { ...node, data: { ...node.data, label: 'plug_health' } }
+        : node,
+    );
+    const renamed = { ...graph, nodes };
+    expect(fromGraph(renamed).removed).toEqual([expect.objectContaining({ kind: 'setting', setting: 'reason' })]);
+    const rebuilt = toGraph(fromGraph(renamed).config, renamed);
+    expect(fitsSimpleFlow(rebuilt)).toBe(true);
+    expect(rebuilt.nodes.find((node) => node.data?.['status'] === 'unhealthy')?.data?.['reason']).toBe(
+      '{{plug_health.deviceName}} is {{plug_health.health}}',
+    );
+  });
+
+  it('accepts older edges stored without handles', () => {
+    const graph = build(configs['health on']);
+    const bare = { ...graph, edges: graph.edges.map((edge) => ({ ...edge, sourceHandle: null, targetHandle: null })) };
+    expect(fromGraph(bare)).toEqual({ config: configs['health on'], removed: [] });
+  });
+
+  it('never gives two nodes the same label', () => {
+    const first = build(configs['an end-only device before a start-only one']);
+    const second = toGraph(
+      {
+        devices: [plug({ deviceId: 'plug-2', end: null }), plug({ deviceId: 'plug-3', end: null })],
+        healthMonitoring: true,
+      },
+      first,
+    );
+    const labels = second.nodes.map((node) => node.data?.['label']).filter((label) => label !== undefined);
+    expect(new Set(labels).size).toBe(labels.length);
   });
 
   it('monitors a device once when it has several parts', () => {
@@ -94,7 +149,10 @@ describe('simple flow graph mapping', () => {
     };
     const second = toGraph({ ...configs['health on'], devices: [plug({ end: null })] }, labelled);
     for (const node of second.nodes) {
-      expect(first.nodes.find((candidate) => candidate.id === node.id)).toBeDefined();
+      const before = must(first.nodes.find((candidate) => candidate.id === node.id));
+      expect(before.type).toBe(node.type);
+      expect(before.data?.['action']).toBe(node.data?.['action']);
+      expect(before.data?.['status']).toBe(node.data?.['status']);
     }
     expect(second.nodes.find((node) => node.data?.['action'] === 'on')?.data?.['label']).toBe('laser');
     for (const edge of second.edges) expect(first.edges.map((candidate) => candidate.id)).toContain(edge.id);
@@ -153,14 +211,57 @@ describe('simple flow graph mapping', () => {
       expect(reading.config).toEqual(configs['health on']);
     });
 
-    it('removes a control node with several parts, or a failure edge', () => {
+    it('removes a control node with several parts, and the usage trigger left without it', () => {
       const graph = base();
+      const off = must(graph.nodes.find((node) => node.data?.['action'] === 'off'));
+      const stopped = must(graph.nodes.find((node) => node.type === 'input.resource.usage.stopped'));
       const nodes = graph.nodes.map((node) =>
-        node.data?.['action'] === 'off' ? { ...node, data: { ...node.data, parts: ['a', 'b'] } } : node,
+        node.id === off.id ? { ...node, data: { ...node.data, parts: ['a', 'b'] } } : node,
       );
       const reading = fromGraph({ ...graph, nodes });
-      expect(reading.removed).toHaveLength(2); // the node, and the usage trigger above it
+      expect(reading.removed.map((item) => (item.kind === 'node' ? item.nodeId : item.kind)).sort()).toEqual(
+        [off.id, stopped.id].sort(),
+      );
       expect(reading.config.devices[0].end).toBeNull();
+    });
+
+    it('lists an edge from the failure output of a control', () => {
+      const graph = base();
+      const on = must(graph.nodes.find((node) => node.data?.['action'] === 'on'));
+      const off = must(graph.nodes.find((node) => node.data?.['action'] === 'off'));
+      const edge = { id: 'fe', source: on.id, sourceHandle: 'failure', target: off.id, targetHandle: 'input' };
+      expect(fromGraph({ ...graph, edges: [...graph.edges, edge] }).removed).toEqual([
+        { kind: 'edge', edgeId: 'fe', source: on.id, target: off.id },
+      ]);
+    });
+
+    it('lists health settings that simple mode sets itself', () => {
+      const graph = base();
+      const nodes = graph.nodes.map((node) => {
+        if (node.data?.['status'] === 'healthy') return { ...node, data: { ...node.data, identifier: 'plug' } };
+        if ((node.data?.['states'] as string[] | undefined)?.includes('reachable')) {
+          return { ...node, data: { ...node.data, checkCurrent: false } };
+        }
+        return node;
+      });
+      expect(
+        fromGraph({ ...graph, nodes })
+          .removed.map((item) => (item.kind === 'setting' ? item.setting : item.kind))
+          .sort(),
+      ).toEqual(['checkCurrent', 'identifier']);
+    });
+
+    it('lists a second usage trigger and a trigger with settings', () => {
+      const graph = base();
+      const started = must(graph.nodes.find((node) => node.type === 'input.resource.usage.started'));
+      const nodes = [
+        ...graph.nodes.map((node) => (node.id === started.id ? { ...node, data: { onlyFor: 'x' } } : node)),
+        { id: 'second', type: 'input.resource.usage.started', position: { x: 0, y: 0 }, data: {} },
+      ];
+      expect(fromGraph({ ...graph, nodes }).removed).toEqual([
+        expect.objectContaining({ kind: 'node', nodeId: 'second' }),
+        expect.objectContaining({ kind: 'setting', nodeId: started.id, setting: 'onlyFor' }),
+      ]);
     });
 
     it('lists duplicate nodes', () => {

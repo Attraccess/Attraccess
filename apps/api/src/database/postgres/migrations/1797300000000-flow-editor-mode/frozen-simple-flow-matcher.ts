@@ -69,8 +69,8 @@ export interface SimpleFlowReading {
   removed: SimpleFlowRemoval[];
 }
 
-// Reads a flow graph as a wizard configuration. This file stands alone (no imports of other modules) so that the
-// migration which sets the editor mode of existing flows can keep a frozen copy of it.
+// Reads a flow graph as a wizard configuration. This file stands alone (it imports only the types of
+// simple-flow-config) so that the migration which sets the editor mode of existing flows can keep a frozen copy of it.
 
 const STARTED = 'input.resource.usage.started';
 const STOPPED = 'input.resource.usage.stopped';
@@ -85,7 +85,11 @@ export const ARGUMENT_KEY_PREFIX = 'arg_';
 
 /** The identifier of the health state the wizard sets for a device; admins do not pick it by hand. */
 export const healthIdentifierOf = (provider: string, deviceId: string): string => `device:${provider}:${deviceId}`;
-export const unhealthyReasonOf = (deviceId: string): string => `Device ${deviceId} is unreachable or faulted`;
+/** The result of a device node is found under its label, `device` when it has none. */
+export const DEFAULT_RESULT_NAME = 'device';
+/** The reason of the unhealthy state: the device's name and health, read from the result of the health trigger. */
+export const unhealthyReasonOf = (resultName: string): string =>
+  `{{${resultName}.deviceName}} is {{${resultName}.health}}`;
 
 type Phase = 'start' | 'end';
 type Role = 'bad' | 'ok';
@@ -122,8 +126,12 @@ interface Control {
   edge: SimpleFlowGraphEdge;
 }
 
+/** An edge from the main output to the input; older edges were stored without handles, which mean the same. */
 const isOutputEdge = (edge: SimpleFlowGraphEdge, source: string, target: string) =>
-  edge.source === source && edge.target === target && edge.sourceHandle === 'output' && edge.targetHandle === 'input';
+  edge.source === source &&
+  edge.target === target &&
+  (edge.sourceHandle ?? 'output') === 'output' &&
+  (edge.targetHandle ?? 'input') === 'input';
 
 function readControl(node: SimpleFlowGraphNode): Omit<Control, 'phase' | 'edge' | 'node'> | null {
   const data = dataOf(node);
@@ -173,16 +181,26 @@ function healthTriggerProblems(node: SimpleFlowGraphNode): string[] {
   return data.checkCurrent === true ? extra : [...extra, 'checkCurrent'];
 }
 
-function healthSetProblems(node: SimpleFlowGraphNode, role: Role, device: { provider: string; deviceId: string }) {
+function healthSetProblems(
+  node: SimpleFlowGraphNode,
+  trigger: SimpleFlowGraphNode,
+  role: Role,
+  device: { provider: string; deviceId: string },
+) {
   const data = dataOf(node);
   const problems = Object.keys(data).filter((key) => !['identifier', 'status', 'reason', 'label'].includes(key));
   if (data.identifier !== healthIdentifierOf(device.provider, device.deviceId)) problems.push('identifier');
-  const reason = role === 'bad' ? unhealthyReasonOf(device.deviceId) : '';
+  const reason = role === 'bad' ? unhealthyReasonOf(resultNameOf(trigger)) : '';
   if ((data.reason ?? '') !== reason) problems.push('reason');
   return problems;
 }
 
 const labelOf = (node: SimpleFlowGraphNode) => text(dataOf(node).label) ?? undefined;
+export const resultNameOf = (node: SimpleFlowGraphNode): string => labelOf(node) ?? DEFAULT_RESULT_NAME;
+const xOf = (node: SimpleFlowGraphNode): number => {
+  const x = Number(node.position?.x);
+  return Number.isFinite(x) ? x : 0;
+};
 const describe = (node: SimpleFlowGraphNode) => ({ nodeId: node.id, nodeType: node.type, label: labelOf(node) });
 
 /** What the wizard shows of a graph, what it cannot show, and which node and edge ids stand for what. */
@@ -251,9 +269,12 @@ export function readSimpleFlow(graph: SimpleFlowGraph): SimpleFlowReading & { id
     keepEdge(control.edge, `${nodeKeys.trigger(control.phase)}>${nodeKeys.control(control.phase, control.device)}`);
   }
 
-  // The devices the wizard lists, each once, in the order their first control node appears.
+  // The devices the wizard lists, each once, from left to right (toGraph gives each device its own column).
   const devices: SimpleFlowDevice[] = [];
-  for (const node of nodes) {
+  const leftToRight = nodes
+    .map((node, index) => ({ node, index }))
+    .sort((a, b) => xOf(a.node) - xOf(b.node) || a.index - b.index);
+  for (const { node } of leftToRight) {
     const control = phaseControls.find((candidate) => candidate.node === node);
     if (!control) continue;
     let device = devices.find(
@@ -328,7 +349,7 @@ function readHealth(
     for (const role of ['bad', 'ok'] as const) {
       const pair = found.get(nodeKeys.health(role, d)) as Pair;
       keep(pair.trigger, nodeKeys.health(role, d), healthTriggerProblems(pair.trigger));
-      keep(pair.set, nodeKeys.set(role, d), healthSetProblems(pair.set, role, d));
+      keep(pair.set, nodeKeys.set(role, d), healthSetProblems(pair.set, pair.trigger, role, d));
       keepEdge(pair.edge, `${nodeKeys.health(role, d)}>${nodeKeys.set(role, d)}`);
     }
   }

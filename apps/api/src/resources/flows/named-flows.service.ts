@@ -4,7 +4,6 @@ import {
   ResourceType,
   type StoppedFlowRecord,
   fitsSimpleFlow,
-  fromGraph,
 } from '@attraccess/application-models';
 import { BadRequestException, ConflictException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
@@ -106,31 +105,36 @@ export class NamedFlowsService {
     return resource;
   }
 
-  /** Why a flow cannot be edited in simple mode as it is, or null when it can. */
-  private async simpleModeRefusal(owner: FlowOwnerRef, flow: FlowRecord): Promise<string | null> {
+  /** Why a flow can have no simple mode at all, or null when it can have one. */
+  private simpleModeRefusal(owner: FlowOwnerRef, resource: { type: ResourceType } | undefined, flow: FlowRecord) {
     if (owner.scope === 'global') return 'Global flows are always edited on the canvas (editorMode advanced).';
-    const resource = await this.resources.find(owner.resourceId);
     if (resource?.type !== ResourceType.Machine) {
       return 'Only flows of machines have a simple mode: doors are edited on the canvas (editorMode advanced).';
     }
     if (flow.stopped) return 'A stopped flow waits for its repair on the canvas.';
-    const { removed } = fromGraph(await this.graph.loadCanvas(flow.id));
-    return removed.length === 0
-      ? null
-      : `The flow has ${removed.length} thing(s) that simple mode cannot show. Remove them on the canvas first.`;
+    return null;
+  }
+
+  /** A flow of a resource that is no machine (any more) is edited on the canvas, whatever it was before. */
+  private withEditorMode<T extends FlowRecord>(resource: { type: ResourceType } | undefined, flow: T): T {
+    return resource && resource.type !== ResourceType.Machine ? { ...flow, editorMode: 'advanced' } : flow;
   }
 
   public async list(owner: FlowOwnerRef): Promise<FlowSummary[]> {
-    await this.requireOwner(owner);
-    return this.graph.listFlows(owner);
+    const resource = await this.requireOwner(owner);
+    return (await this.graph.listFlows(owner)).map((flow) => this.withEditorMode(resource, flow));
   }
 
   /** Only flows of that owner: a flow of another resource or scope does not exist here. */
   public async get(owner: FlowOwnerRef, flowId: number): Promise<FlowRecord> {
-    await this.requireOwner(owner);
+    return (await this.getWithOwner(owner, flowId)).flow;
+  }
+
+  private async getWithOwner(owner: FlowOwnerRef, flowId: number) {
+    const resource = await this.requireOwner(owner);
     const flow = await this.graph.findFlow(flowId, owner);
     if (!flow) throw new NotFoundException(`Flow with ID ${flowId} not found`);
-    return flow;
+    return { flow: this.withEditorMode(resource, flow), resource };
   }
 
   private auditEvent(
@@ -196,17 +200,23 @@ export class NamedFlowsService {
       throw new BadRequestException('editorMode must be simple or advanced');
     }
     const name = changes.name !== undefined ? requireName(changes.name) : undefined;
-    const flow = await this.get(owner, flowId);
+    const { flow, resource } = await this.getWithOwner(owner, flowId);
     if (changes.editorMode === 'simple' && flow.editorMode !== 'simple') {
-      const refusal = await this.simpleModeRefusal(owner, flow);
+      const refusal = this.simpleModeRefusal(owner, resource, flow);
       if (refusal) throw new BadRequestException(refusal);
+      // Checked and set under the canvas lock, so a canvas save cannot leave a simple flow that does not fit.
+      if (!(await this.graph.setSimpleModeIfFits(flowId, fitsSimpleFlow))) {
+        throw new BadRequestException(
+          'The flow holds something that simple mode cannot show. Remove it on the canvas first.',
+        );
+      }
     }
-    if (changes.editorMode !== undefined) flow.editorMode = changes.editorMode;
+    if (changes.editorMode === 'advanced' && flow.editorMode !== 'advanced') await this.graph.setAdvancedMode(flowId);
     const before = { name: flow.name, description: flow.description ?? '', enabled: flow.enabled };
     if (name !== undefined) flow.name = name;
     if (changes.description !== undefined) flow.description = changes.description?.trim() || null;
     if (changes.enabled !== undefined) flow.enabled = changes.enabled;
-    const saved = await this.graph.updateFlow(flow);
+    const saved = this.withEditorMode(resource, await this.graph.updateFlow(flow));
     await this.recordUpdate(owner, flowId, actor, before, saved);
     this.flowsChanged(owner);
     return saved;
@@ -345,11 +355,15 @@ export class NamedFlowsService {
       validationErrors.push(...(await this.canvasRules.validateNodeData(nodeData, validationContext)));
     }
 
-    // The canvas is replaced atomically, together with its audit row.
+    // The canvas is replaced atomically, together with its audit row. A simple flow is one that the wizard shows
+    // exactly: a canvas that no longer fits moves it to the canvas for good, in the same transaction.
     let result: Awaited<ReturnType<FlowGraphStore['replaceCanvas']>>;
     try {
-      result = await this.graph.replaceCanvas(flowId, flowData, (canvas, stopped) =>
-        this.canvasEvent(owner, flow, actor, this.heldBefore(flowId, canvas, stopped), flowData),
+      result = await this.graph.replaceCanvas(
+        flowId,
+        flowData,
+        (canvas, stopped) => this.canvasEvent(owner, flow, actor, this.heldBefore(flowId, canvas, stopped), flowData),
+        { fitsSimpleMode: fitsSimpleFlow },
       );
     } catch (error) {
       if (error instanceof FlowCanvasIdConflictError) throw this.canvasRules.canvasIdConflict(error);
@@ -358,10 +372,6 @@ export class NamedFlowsService {
     // Deleted while the editor was saving.
     if (!result) throw new NotFoundException(`Flow with ID ${flowId} not found`);
 
-    // A simple flow is one that the wizard shows exactly: a canvas that no longer fits moves it to the canvas for good.
-    if (flow.editorMode === 'simple' && !fitsSimpleFlow(result.saved)) {
-      await this.graph.updateFlow({ ...flow, editorMode: 'advanced' });
-    }
     this.flowsChanged(owner);
 
     return {

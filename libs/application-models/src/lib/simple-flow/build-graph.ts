@@ -6,6 +6,7 @@ import {
   healthIdentifierOf,
   nodeKeys,
   readSimpleFlow,
+  resultNameOf,
   unhealthyReasonOf,
   type SimpleFlowIdMap,
 } from './parse-graph';
@@ -47,9 +48,17 @@ export function toGraph(
     usedIds.add(result);
     return result;
   };
-  const add = (key: string, type: string, x: number, y: number, data: Record<string, unknown>, fallback: string) => {
+  // Labels name the results of nodes, so they stay unique: a new label never takes one that a kept node holds.
+  const labels = new Set([...reuse.nodes.values()].flatMap(({ label }) => (label ? [label] : [])));
+  const freeLabel = (fallback: string) => {
+    let label = fallback;
+    for (let n = 2; labels.has(label); n++) label = `${fallback}_${n}`;
+    labels.add(label);
+    return label;
+  };
+  const add: Add = (key, type, x, y, data, fallback) => {
     const before = reuse.nodes.get(key);
-    const label = before?.label ?? fallback;
+    const label = before?.label ?? (fallback ? freeLabel(fallback) : '');
     const node = {
       id: unique(before?.id),
       type,
@@ -57,7 +66,7 @@ export function toGraph(
       data: label ? { ...data, label } : data,
     };
     nodes.push(node);
-    return node.id;
+    return node;
   };
   const connect = (sourceKey: string, source: string, targetKey: string, target: string) => {
     edges.push({
@@ -71,6 +80,7 @@ export function toGraph(
 
   const actors = config.devices.filter((device) => device.start || device.end);
   // The canvas flows from top to bottom: a trigger stands centred above the row of its controls, start before end.
+  // Each device keeps its own column in both rows, which is also how fromGraph finds the order of the devices again.
   const phases = [
     { phase: 'start', type: 'input.resource.usage.started' },
     { phase: 'end', type: 'input.resource.usage.stopped' },
@@ -80,9 +90,12 @@ export function toGraph(
     const members = actors.filter((device) => device[phase]);
     if (members.length === 0) continue;
     const triggerKey = nodeKeys.trigger(phase);
-    const trigger = add(triggerKey, type, ((members.length - 1) * COLUMN) / 2, ROW * row, {}, '');
+    const columns = members.map((device) => actors.indexOf(device));
+    const middle = ((Math.min(...columns) + Math.max(...columns)) * COLUMN) / 2;
+    const trigger = add(triggerKey, type, middle, ROW * row, {}, '').id;
     row++;
-    for (const [column, device] of members.entries()) {
+    for (const device of members) {
+      const column = actors.indexOf(device);
       const action = device[phase] as NonNullable<SimpleFlowDevice['start']>;
       const key = nodeKeys.control(phase, device);
       const data = {
@@ -93,14 +106,7 @@ export function toGraph(
         ...Object.fromEntries(Object.entries(action.args).map(([name, value]) => [ARGUMENT_KEY_PREFIX + name, value])),
         failureBehavior: SIMPLE_FLOW_FAILURE_BEHAVIOR,
       };
-      const id = add(
-        key,
-        'output.device.control',
-        column * COLUMN,
-        ROW * row,
-        data,
-        `${phase}_${actors.indexOf(device) + 1}`,
-      );
+      const { id } = add(key, 'output.device.control', column * COLUMN, ROW * row, data, `${phase}_${column + 1}`);
       connect(triggerKey, trigger, key, id);
     }
     row++;
@@ -109,7 +115,14 @@ export function toGraph(
   return { nodes, edges };
 }
 
-type Add = (key: string, type: string, x: number, y: number, data: Record<string, unknown>, label: string) => string;
+type Add = (
+  key: string,
+  type: string,
+  x: number,
+  y: number,
+  data: Record<string, unknown>,
+  fallbackLabel: string,
+) => SimpleFlowGraphNode;
 type Connect = (sourceKey: string, source: string, targetKey: string, target: string) => void;
 
 /** One unhealthy and one healthy rule per device, below the rest; a device in several parts is monitored once. */
@@ -140,11 +153,11 @@ function addHealth(devices: SimpleFlowDevice[], add: Add, connect: Connect, top:
         {
           identifier: healthIdentifierOf(device.provider, device.deviceId),
           status: role === 'bad' ? 'unhealthy' : 'healthy',
-          reason: role === 'bad' ? unhealthyReasonOf(device.deviceId) : '',
+          reason: role === 'bad' ? unhealthyReasonOf(resultNameOf(trigger)) : '',
         },
         '',
       );
-      connect(nodeKeys.health(role, device), trigger, nodeKeys.set(role, device), set);
+      connect(nodeKeys.health(role, device), trigger.id, nodeKeys.set(role, device), set.id);
     });
   });
 }
