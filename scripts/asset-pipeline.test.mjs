@@ -399,7 +399,7 @@ test('release publishes plugins on latest; no workflow publishes from the pushed
 });
 
 test('deliverable workflows avoid overlapping automatic PR builds and require downloaded artifacts', () => {
-  for (const name of ['companion', 'attractap-firmware', 'hardware']) {
+  for (const name of ['companion', 'attractap-firmware']) {
     const events = workflow(name).on;
     assert.equal(events.pull_request, undefined);
     assert.equal(events.push, undefined);
@@ -433,8 +433,7 @@ test('no workflow or composite action uses a macOS runner', () => {
   for (const file of files) {
     assert.doesNotMatch(fs.readFileSync(file, 'utf8'), /runs-on:.*macos|macos-(latest|\d)/i, file);
   }
-  const hardware = workflow('hardware');
-  assert.equal(hardware.jobs['desktop-tests']['runs-on'], 'ubuntu-latest');
+  assert.ok(!fs.existsSync('.github/workflows/hardware.yml'), 'the simulator tests do not run in CI');
   const macos = workflow('build-companion-binaries').jobs['build-companion-macos'];
   assert.equal(macos['runs-on'], 'ubuntu-latest');
   assert.ok(macos.steps.some((step) => step.run === 'pnpm nx run companion:build-macos'));
