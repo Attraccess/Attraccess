@@ -6,6 +6,7 @@ import { type LocalDate, addLocalDays, localDateOf, localMinutesOfDay, wallClock
 import type { Occupant } from '../reservations/occupancy';
 import { durationBounds } from './durations';
 import { type Span, isContained, merge, overlapsAny, takenSpans } from './intervals';
+import { maintenanceDuring } from './maintenance';
 
 const MINUTE_MS = 60_000;
 const DAY_MS = 86_400_000;
@@ -103,8 +104,7 @@ export class Planner {
 
   /** The maintenance windows that overlap [from, to), earliest first; `endTime` null: no known end. */
   maintenanceOver(from: Date, to: Date): MaintenanceWindow[] {
-    return this.data.maintenance
-      .filter((window) => window.startTime < to && (window.endTime === null || window.endTime > from))
+    return maintenanceDuring(this.data.maintenance, from, to)
       .map(({ startTime, endTime }) => ({ startTime, endTime }))
       .sort((a, b) => a.startTime.getTime() - b.startTime.getTime());
   }

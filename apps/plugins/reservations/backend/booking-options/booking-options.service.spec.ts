@@ -177,6 +177,26 @@ describe('BookingOptionsService', () => {
         expect(await onDay('2026-06-03', 30)).toEqual(['06-03 12:30', '06-03 15:00', '06-03 18:30']);
       });
 
+      it('takes the first start from each hour on that overlaps no earlier suggestion', async () => {
+        await h.enable(1, { bookableHours: {} });
+        const options = await h.bookingOptions.options(alice, 1, 240, day('2026-06-03'));
+        // 15:00 overlaps 12:00-16:00, 18:00 overlaps 16:00-20:00.
+        expect(options.suggestions.map(({ start }) => clock(start))).toEqual(['00:00', '12:00', '16:00', '20:00']);
+      });
+
+      it('counts the hours in local time on the day the clocks go back', async () => {
+        await h.enable(1, { bookableHours: {}, maxAdvanceDays: 365 });
+        const options = await h.bookingOptions.options(alice, 1, 60, day('2026-10-25'));
+        expect(options.suggestions.map(({ start }) => clock(start))).toEqual(['00:00', '12:00', '15:00', '18:00']);
+        // Summer time at midnight, winter time from 03:00 on.
+        expect(options.suggestions.map(({ start }) => start.toISOString())).toEqual([
+          '2026-10-24T22:00:00.000Z',
+          '2026-10-25T11:00:00.000Z',
+          '2026-10-25T14:00:00.000Z',
+          '2026-10-25T17:00:00.000Z',
+        ]);
+      });
+
       it('starts at now plus the lead time on today and offers nothing for a day that is over or too far ahead', async () => {
         await h.enable(1, { minLeadMinutes: 60, maxAdvanceDays: 3 });
         expect((await onDay('2026-06-01'))[0]).toBe('06-01 11:00');
@@ -253,6 +273,46 @@ describe('BookingOptionsService', () => {
       // Only Tuesdays are open.
       expect(plan.previousDay).toBeNull();
       expect(plan.nextDay && localDateText(plan.nextDay)).toBe('2026-06-09');
+    });
+
+    it('draws maintenance only over time that is otherwise free: an open end hides no booking', async () => {
+      await h.enable(1, { bookableHours: {}, minLeadMinutes: 0 });
+      h.state.maintenance.push({
+        maintenanceId: 1,
+        resourceId: 1,
+        startTime: local('2026-05-20T00:00'),
+        endTime: null,
+        reason: null,
+      });
+      await book(bob, '2026-06-02T11:00', '2026-06-02T13:00');
+      await book(alice, '2026-06-02T15:00', '2026-06-02T16:00');
+      const plan = await dayPlan('2026-06-02');
+      expect(plan.segments.map((s) => `${clock(s.start)}-${clock(s.end)} ${s.kind}`)).toEqual([
+        '00:00-11:00 maintenance',
+        '11:00-13:00 reserved',
+        '13:00-15:00 maintenance',
+        '15:00-16:00 own',
+        '16:00-00:00 maintenance',
+      ]);
+      const today = await dayPlan('2026-06-01');
+      // What is over stays "unavailable" under the maintenance too.
+      expect(today.segments.map((s) => s.kind)).toEqual(['unavailable', 'maintenance']);
+      expect(clock(today.segments[0].start)).toBe('00:00');
+    });
+
+    it('lists the maintenance a booking that starts on the day reaches after its end', async () => {
+      await h.enable(1, { bookableHours: {} });
+      h.state.maintenance.push({
+        maintenanceId: 1,
+        resourceId: 1,
+        startTime: local('2026-06-03T00:30'),
+        endTime: local('2026-06-03T02:00'),
+        reason: null,
+      });
+      const window = { startTime: local('2026-06-03T00:30'), endTime: local('2026-06-03T02:00') };
+      expect((await dayPlan('2026-06-02', 120)).maintenance).toEqual([window]);
+      expect((await dayPlan('2026-06-02', 30)).maintenance).toEqual([]);
+      expect((await dayPlan('2026-06-02', 120)).segments.map(({ kind }) => kind)).toEqual(['free']);
     });
 
     it('keeps the wanted time of day', async () => {

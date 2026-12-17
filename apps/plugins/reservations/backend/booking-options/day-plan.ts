@@ -33,7 +33,10 @@ export interface DayPlan {
   bar: DayBounds;
   /** Covers the bar without gaps. */
   segments: Segment[];
-  /** Maintenance windows that overlap the bar. Times inside them can be booked; clients warn. */
+  /**
+   * Maintenance windows that overlap the bar, or a booking of this duration that starts on it and ends after it.
+   * Times inside them can be booked; clients warn.
+   */
   maintenance: MaintenanceWindow[];
   durationMinutes: number;
   /** Every free start of the day for this duration. */
@@ -49,6 +52,7 @@ export interface DayPlan {
 
 /** The middle of the day: where the choice starts when there was none before. */
 export const DEFAULT_NEAR_MINUTES = 12 * 60;
+const MINUTE_MS = 60_000;
 
 export function planDay(planner: Planner, query: PlannedDayQuery & { today: LocalDate; isHolder: boolean }): DayPlan {
   const { settings, old } = planner.data;
@@ -74,7 +78,10 @@ export function planDay(planner: Planner, query: PlannedDayQuery & { today: Loca
     nextDay: running ? null : step(planner, day, 1, today),
     bar,
     segments: segmentsOf(planner, bar, isHolder),
-    maintenance: planner.maintenanceOver(bar.start, bar.end),
+    maintenance: planner.maintenanceOver(
+      reachOf(bar, start),
+      new Date(bar.end.getTime() + durationMinutes * MINUTE_MS),
+    ),
     durationMinutes,
     starts,
     start,
@@ -83,6 +90,9 @@ export function planDay(planner: Planner, query: PlannedDayQuery & { today: Loca
     longestMinutes,
   };
 }
+
+/** Where the times of the day can begin: on the bar, or before it for a running booking that keeps its start. */
+const reachOf = (bar: DayBounds, start: Date | null): Date => (start && start < bar.start ? start : bar.start);
 
 function localTime(day: LocalDate, minutes: number, timeZone: string): Date {
   return wallClockToDate({ ...day, hour: Math.floor(minutes / 60), minute: minutes % 60 }, timeZone);
@@ -106,12 +116,13 @@ function segmentsOf(planner: Planner, bar: DayBounds, isHolder: boolean): Segmen
   const start = bar.start.getTime();
   const end = bar.end.getTime();
   const own = isHolder ? ownSpans(planner.data.occupants, planner.data.userId) : [];
-  // The first layer that covers a moment names it.
+  // The first layer that covers a moment names it. Maintenance comes last: it never makes a time busy, so it only names
+  // time that is otherwise free, and an open-ended one does not hide the bookings and closed hours behind it.
   const layers: { kind: SegmentKind; spans: Span[] }[] = [
-    { kind: 'maintenance', spans: planner.maintenance },
     { kind: 'own', spans: own },
     { kind: 'reserved', spans: planner.taken },
     { kind: 'unavailable', spans: planner.unavailableIn(bar) },
+    { kind: 'maintenance', spans: planner.maintenance },
   ];
   const cuts = layers.flatMap(({ spans }) => spans.flatMap((span) => [span.start, span.end]));
   const edges = [...new Set([start, ...cuts.filter((cut) => cut > start && cut < end), end])].sort((a, b) => a - b);

@@ -160,7 +160,8 @@ export class BookingDayDto {
 
   @ApiProperty({
     type: () => [MaintenanceSpanDto],
-    description: 'Maintenance overlapping the bar. Times inside it can be booked, it only warrants a warning',
+    description:
+      'Maintenance overlapping the bar, or a booking of durationMinutes that starts on it. Times inside it can be booked, it only warrants a warning',
   })
   maintenance!: MaintenanceSpanDto[];
 
