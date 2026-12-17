@@ -13,7 +13,7 @@ import {
 } from '@heroui/react';
 import { useMemo, useState, type FormEvent } from 'react';
 import { Button, StandardModal, useTranslations } from '@attraccess/plugins-frontend-ui';
-import { useCustomDevicesGetAll, type ApiError } from '@attraccess/react-query-client';
+import { useMqttDevicesGetAll, type ApiError } from '@attraccess/react-query-client';
 import { Select } from '../../../../../components/select';
 import { useToastMessage } from '../../../../../components/toastProvider';
 import API_ERROR_TRANSLATIONS_DE from '../../../../../global-translations/api-errors.de.json';
@@ -59,7 +59,7 @@ export function UseTopicDialog({ serverId, message, onClose }: Readonly<Props>) 
   const toast = useToastMessage();
   const { nodes, updateNodeData } = useFlowContext();
   const { addStartNode } = useFlowLayoutActions();
-  const { data: devices = [] } = useCustomDevicesGetAll();
+  const { data: devices = [] } = useMqttDevicesGetAll();
   const save = useSaveTopicToDevice();
 
   const values = useMemo(() => payloadValues(message.payload), [message.payload]);

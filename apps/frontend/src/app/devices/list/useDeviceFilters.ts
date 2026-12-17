@@ -1,5 +1,6 @@
 import type { DeviceListItemDto } from '@attraccess/react-query-client';
 import type { DataTableFilter } from '@attraccess/plugins-frontend-ui';
+import { useProviderName } from '../shared/useProviderName';
 import { useSharedTranslations } from '../shared/useSharedTranslations';
 import { DEVICE_HEALTH_KEYS, deviceHealthKey } from './deviceHealthKey';
 import { useListTranslations } from './useListTranslations';
@@ -10,7 +11,8 @@ export function useDeviceFilters(devices: readonly DeviceListItemDto[]): DataTab
   const { t } = useListTranslations();
   const { t: tShared } = useSharedTranslations();
   const all = { value: ALL, label: t('filters.all') };
-  const providers = new Map(devices.map(({ provider, providerName }) => [provider, providerName]));
+  const providerName = useProviderName();
+  const providers = new Map(devices.map((device) => [device.provider, providerName(device)]));
   return [
     {
       id: 'provider',

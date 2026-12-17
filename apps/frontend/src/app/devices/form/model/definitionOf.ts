@@ -1,6 +1,7 @@
 import {
   CUSTOM_DEVICE_DEFAULT_POLL_SECONDS,
   CUSTOM_DEVICE_DEFAULT_REPLY_SECONDS,
+  type CustomDeviceKind,
 } from '@attraccess/application-models';
 import type {
   DeviceDraft,
@@ -125,21 +126,24 @@ function actionOf({ key, name, request, waitForAnswer, timeoutSeconds, ...action
   };
 }
 
-/** What is sent to the API. It may be incomplete; the API says what is missing. */
-export function definitionOf(draft: DeviceDraft): Json {
+/**
+ * What is sent to the API. It may be incomplete; the API says what is missing. Only what the kind allows is in it: an
+ * HTTP device has no availability and no events, and no connection that is not HTTP.
+ */
+export function definitionOf(draft: DeviceDraft, kind: CustomDeviceKind): Json {
   const { type, model, discoveryId, connections, availability, states, events, actions } = draft;
+  const isMqtt = kind === 'mqtt';
   return {
     type,
     model: orNull(model),
     discoveryId,
-    connections: connections.map(connectionOf),
-    availability: availability && {
-      ...availability,
-      topic: availability.topic.trim(),
-      path: orNull(availability.path),
-    },
+    connections: connections.filter((connection) => connection.kind === kind).map(connectionOf),
+    availability:
+      isMqtt && availability
+        ? { ...availability, topic: availability.topic.trim(), path: orNull(availability.path) }
+        : null,
     states: states.map(stateOf),
-    events: events.map(({ key, name, connectionId, topic, qos, includeRetained, match }) => ({
+    events: (isMqtt ? events : []).map(({ key, name, connectionId, topic, qos, includeRetained, match }) => ({
       key,
       name: name.trim(),
       connectionId,

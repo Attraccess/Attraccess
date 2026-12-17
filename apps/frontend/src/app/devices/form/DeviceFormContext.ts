@@ -1,8 +1,11 @@
+import type { CustomDeviceKind } from '@attraccess/application-models';
 import { createContext, use } from 'react';
 import type { DeviceIssue } from './issues';
 import type { DeviceDraft } from './model/draft';
 
 interface DeviceFormValue {
+  /** HTTP or MQTT: what the device is made of, and which fields the form has. */
+  kind: CustomDeviceKind;
   draft: DeviceDraft;
   change: (change: (draft: DeviceDraft) => DeviceDraft) => void;
   /** The saved device; undefined while a new one is made. */

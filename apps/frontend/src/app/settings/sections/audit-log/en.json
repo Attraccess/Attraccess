@@ -294,7 +294,7 @@
     "email-template": "Email template",
     "email-layout": "Email layout",
     "mqtt-server": "MQTT server",
-    "custom-device": "Self-defined device",
+    "custom-device": "HTTP or MQTT device",
     "device": "Device",
     "plugin-package": "Plugin package",
     "plugin-registry": "Plugin registry",

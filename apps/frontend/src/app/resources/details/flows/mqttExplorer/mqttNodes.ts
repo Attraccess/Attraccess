@@ -1,4 +1,4 @@
-import { CUSTOM_DEVICE_PROVIDER, type CustomDeviceDefinition } from '@attraccess/application-models';
+import { MQTT_DEVICE_PROVIDER, type CustomDeviceDefinition } from '@attraccess/application-models';
 import type { CustomDeviceDto } from '@attraccess/react-query-client';
 import { useMemo } from 'react';
 import { isPublishableTopic, isValidTopicFilter, type TopicSuggestions } from '../../../../mqtt/explorer/topics';
@@ -15,11 +15,11 @@ export interface MqttNodeUse {
 
 const isTemplated = (topic: string) => topic.includes('{{') || topic.includes('{%');
 
-/** The self-defined devices of the editor's nodes, once per node that uses them. */
+/** The MQTT devices of the editor's nodes, once per node that uses them. */
 export function readCustomDeviceIds(nodes: readonly EditorNode[]): string[] {
   return nodes.flatMap(({ type, data }) => {
     const { provider, deviceId } = (data ?? {}) as { provider?: unknown; deviceId?: unknown };
-    const isOne = type?.includes('.device.') && provider === CUSTOM_DEVICE_PROVIDER && typeof deviceId === 'string';
+    const isOne = type?.includes('.device.') && provider === MQTT_DEVICE_PROVIDER && typeof deviceId === 'string';
     return isOne && deviceId !== '' ? [deviceId as string] : [];
   });
 }
@@ -43,7 +43,7 @@ export function mqttUsesOf({ connections, availability, states, events, actions 
 }
 
 /**
- * The MQTT topics of the self-defined devices the editor's nodes use, as an array that keeps its identity until a node
+ * The MQTT topics of the MQTT devices the editor's nodes use, as an array that keeps its identity until a node
  * uses another device. The editor hands out new nodes on every drag frame; the explorer only cares about these.
  */
 export function useMqttNodeUses(

@@ -1,14 +1,14 @@
 {
   "picker": {
     "title": "Add device",
-    "search": "Search for a device or a provider",
+    "search": "Search for a kind of device",
     "none": "Nothing can be added: no plugin that offers devices is active, or you may not use it.",
     "noMatch": "Nothing matches your search."
   },
   "page": {
-    "title": "Add: {{title}}",
+    "title": "Add a {{title}}",
     "back": "Add device",
-    "notFound": "This way to add a device does not exist",
-    "notFoundText": "Its plugin may be missing, disabled, or you may not use it."
+    "notFound": "This kind of device does not exist",
+    "notFoundText": "Its plugin may be missing or disabled, or you may not use it."
   }
 }

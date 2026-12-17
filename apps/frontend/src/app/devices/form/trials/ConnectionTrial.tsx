@@ -1,6 +1,7 @@
-import { useCustomDevicesTestConnection } from '@attraccess/react-query-client';
 import { Button, StatusAlert } from '@attraccess/plugins-frontend-ui';
+import { useDeviceForm } from '../DeviceFormContext';
 import { deviceReasonText } from '../../shared/deviceReasonText';
+import { useDeviceKindApi } from '../useDeviceKindApi';
 import { useFormTranslations } from '../useFormTranslations';
 import { TrialProblem } from './TrialProblem';
 import { useTrial } from './useTrial';
@@ -8,7 +9,8 @@ import { useTrial } from './useTrial';
 /** Tells whether a connection works before the device is saved. */
 export function ConnectionTrial({ connectionId }: Readonly<{ connectionId: string }>) {
   const { t, language } = useFormTranslations();
-  const { mutateAsync } = useCustomDevicesTestConnection();
+  const { kind } = useDeviceForm();
+  const { mutateAsync } = useDeviceKindApi(kind).testConnection;
   const { start, result, problem, isPending } = useTrial((device) =>
     mutateAsync({ body: { ...device, connectionId } }),
   );

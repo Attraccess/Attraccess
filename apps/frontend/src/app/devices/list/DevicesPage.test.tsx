@@ -6,11 +6,19 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { DevicesPage } from './DevicesPage';
 
-const state = vi.hoisted(() => ({ list: {} as object, remove: vi.fn(), granted: true }));
+const state = vi.hoisted(() => ({
+  list: {} as object,
+  remove: vi.fn(),
+  granted: true,
+  splits: [] as object[],
+  dismiss: vi.fn(),
+}));
 vi.mock('@attraccess/react-query-client', async (original) => ({
   ...(await original<typeof import('@attraccess/react-query-client')>()),
   useDevicesGetAll: () => state.list,
   useDevicesGetFlows: () => ({ data: { flows: [] } }),
+  useDevicesGetSplitNotice: () => ({ data: { splits: state.splits } }),
+  useDevicesDismissSplitNotice: () => ({ mutate: state.dismiss, isPending: false }),
   useDevicesDeleteOne: (_key: unknown, options: { onSuccess: () => void }) => ({
     mutateAsync: async (variables: object) => {
       await state.remove(variables);
@@ -36,8 +44,8 @@ const value = (name: string) => ({
   reading,
 });
 const plug = {
-  provider: 'custom',
-  providerName: 'Own devices',
+  provider: 'mqtt',
+  providerName: 'MQTT device',
   id: 'd-1',
   name: 'Plug',
   type: 'plug',
@@ -92,12 +100,14 @@ const menuOf = async (name: string) => {
 
 beforeEach(() => {
   state.granted = true;
+  state.splits = [];
+  state.dismiss.mockReset();
   state.remove.mockReset().mockResolvedValue(undefined);
   state.list = {
     data: {
       devices: [plug, lost],
       providers: [
-        { key: 'custom', name: 'Own devices', status: 'ready', reason: null },
+        { key: 'mqtt', name: 'MQTT device', status: 'ready', reason: null },
         { key: 'matter', name: 'Matter', status: 'not_answering', reason: text('The sidecar is down.') },
       ],
     },
@@ -121,7 +131,7 @@ it('filters by status and origin from the URL', () => {
   expect(screen.queryByRole('row', { name: /Plug/ })).toBeNull();
   expect(screen.getByRole('row', { name: /Lamp/ })).toBeInTheDocument();
   cleanup();
-  show('/devices?provider=custom');
+  show('/devices?provider=mqtt');
   expect(screen.queryByRole('row', { name: /Lamp/ })).toBeNull();
 });
 
@@ -129,7 +139,7 @@ it('offers Open, Edit and, when the provider allows it, Delete', async () => {
   show();
   expect(await menuOf('Plug')).toEqual(['Open', 'Edit', 'Delete']);
   await userEvent.click(screen.getByRole('menuitem', { name: 'Edit' }));
-  expect(screen.getByRole('status')).toHaveTextContent('/devices/custom/d-1/settings');
+  expect(screen.getByRole('status')).toHaveTextContent('/devices/mqtt/d-1/settings');
   cleanup();
   show();
   // A device that is gone has nothing to open settings of or to delete.
@@ -139,7 +149,7 @@ it('offers Open, Edit and, when the provider allows it, Delete', async () => {
 it('opens the device when its row is pressed', async () => {
   show();
   await userEvent.click(screen.getByRole('row', { name: /Plug/ }));
-  expect(screen.getByRole('status')).toHaveTextContent('/devices/custom/d-1');
+  expect(screen.getByRole('status')).toHaveTextContent('/devices/mqtt/d-1');
 });
 
 it('has one Add device button, which opens the picker with the options of the plugins', async () => {
@@ -157,7 +167,7 @@ it('deletes an own device only after asking, with the flows that use it', async 
   expect(dialog).toHaveTextContent('No flow uses it.');
   expect(state.remove).not.toHaveBeenCalled();
   await userEvent.click(within(dialog).getByRole('button', { name: 'Delete device' }));
-  await waitFor(() => expect(state.remove).toHaveBeenCalledWith({ path: { provider: 'custom', deviceId: 'd-1' } }));
+  await waitFor(() => expect(state.remove).toHaveBeenCalledWith({ path: { provider: 'mqtt', deviceId: 'd-1' } }));
 });
 
 it('says when the devices could not be loaded', () => {
@@ -169,4 +179,24 @@ it('says when the devices could not be loaded', () => {
   show();
   expect(screen.getByText(/The devices could not be read again/)).toBeInTheDocument();
   expect(screen.getByRole('row', { name: /Plug/ })).toBeInTheDocument();
+});
+
+it('names the provider of an HTTP or MQTT device in the language of the page', () => {
+  state.list = { data: { devices: [plug], providers: [] }, isLoading: false };
+  show();
+  expect(within(screen.getByRole('row', { name: /Plug/ })).getByText('MQTT device')).toBeInTheDocument();
+});
+
+it('lists the devices that were split and goes away when dismissed', async () => {
+  state.list = { data: { devices: [plug], providers: [] }, isLoading: false };
+  state.splits = [
+    { name: 'Boiler', httpDeviceId: 'h-1', mqttDeviceId: 'm-1', otherMqttDeviceIds: [], unresolvedNodes: 2 },
+  ];
+  show();
+  expect(screen.getByText(/Boiler was split/)).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Boiler (HTTP)' })).toHaveAttribute('href', '/devices/http/h-1');
+  expect(screen.getByRole('link', { name: 'Boiler (MQTT)' })).toHaveAttribute('href', '/devices/mqtt/m-1');
+  expect(screen.getByText(/2 flow node/)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+  expect(state.dismiss).toHaveBeenCalled();
 });

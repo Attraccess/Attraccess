@@ -1,13 +1,11 @@
 {
   "new": {
-    "title": "New device",
-    "subtitle": "How do you want to start?",
-    "empty": "Start empty",
-    "emptyText": "Enter everything yourself.",
-    "find": "Find devices",
-    "findText": "Devices on an MQTT server that announce themselves for Home Assistant, such as those of Zigbee2MQTT or Tasmota.",
     "templates": "Start from a template",
-    "templatesText": "Fills in what a common device needs. You can change everything afterwards."
+    "templatesText": "Fills in what a common device needs. You can change everything afterwards.",
+    "other": "Something else",
+    "empty": "Start empty",
+    "emptyText": "Define the device yourself.",
+    "back": "Back"
   },
   "template": {
     "back": "Other way to start",
@@ -15,31 +13,50 @@
     "missing": "Fill this in",
     "invalid": "The template does not work with these entries"
   },
+  "server": {
+    "label": "MQTT server"
+  },
   "find": {
-    "title": "Find devices",
-    "subtitle": "Looks on an MQTT server for devices that announce themselves the way Home Assistant expects it.",
-    "server": "MQTT server",
+    "title": "Found on your MQTT servers",
+    "live": "Live",
+    "search": "Search again",
+    "advanced": "Advanced",
     "prefix": "Topic prefix",
     "prefixHint": "Only change it if you changed it in the devices too.",
     "prefixInvalid": "Enter a topic without + and #, and without / at the start or end.",
-    "search": "Search",
     "searching": "Searching… This takes a few seconds.",
     "failed": "The search could not be run",
     "impossible": "Nothing could be searched: {{reason}}",
+    "problems": {
+      "broker_disconnected": "{{name}}: not connected",
+      "search_failed": "{{name}}: the search failed",
+      "other": "{{name}}: {{reason}}"
+    },
     "nothing": "No devices were found",
-    "nothingText": "Check that the device is connected to this server and that announcing for Home Assistant is turned on in it.",
-    "found": { "one": "{{count}} device found", "many": "{{count}} devices found" },
-    "select": "Add {{name}}",
+    "nothingText": "Check that the device is connected to one of your MQTT servers and that announcing for Home Assistant is turned on in it.",
+    "found": {
+      "one": "{{count}} device found",
+      "many": "{{count}} devices found"
+    },
+    "onServer": "on {{name}}",
     "offers": "States: {{states}}. Events: {{events}}. Actions: {{actions}}.",
-    "unsupported": { "one": "{{count}} part is not supported", "many": "{{count}} parts are not supported" },
+    "unsupported": {
+      "one": "{{count}} part is not supported",
+      "many": "{{count}} parts are not supported"
+    },
     "unsupportedItem": "{{name}} ({{component}}): {{reason}}",
     "notSupported": "Nothing of this device is supported.",
     "alreadyAdded": "Already added as",
-    "add": { "one": "Add {{count}} device", "many": "Add {{count}} devices" },
-    "done": "Done",
-    "addNone": "Add devices",
-    "added": { "one": "{{count}} device added", "many": "{{count}} devices added" },
-    "addFailed": "These devices could not be added",
-    "addFailedItem": "{{name}}: {{reason}}"
+    "add": "Add",
+    "addNamed": "Add {{name}}",
+    "nameTitle": "Add this device",
+    "nameLabel": "Name",
+    "nameHint": "The name in Attraccess. You can change it later.",
+    "nameMissing": "Enter a name.",
+    "cancel": "Cancel",
+    "confirm": "Add device",
+    "addFailed": "This device could not be added",
+    "addFailedItem": "{{name}}: {{reason}}",
+    "notListed": "My device is not listed"
   }
 }

@@ -41,7 +41,7 @@ const state = (topic: string): CustomDeviceDefinition['states'][number] => ({
   options: [],
   cumulative: false,
 });
-const node = (deviceId: unknown, provider = 'custom') => ({
+const node = (deviceId: unknown, provider = 'mqtt') => ({
   type: 'input.device.event',
   data: { provider, deviceId },
 });
@@ -52,7 +52,7 @@ const servers = [
 ];
 
 describe('readCustomDeviceIds', () => {
-  it('names the self-defined devices of device nodes and ignores everything else', () => {
+  it('names the MQTT devices of device nodes and ignores everything else', () => {
     expect(
       readCustomDeviceIds([
         node('a'),
@@ -60,7 +60,7 @@ describe('readCustomDeviceIds', () => {
         node(''),
         node(7),
         node('a'),
-        { type: 'processing.if', data: { provider: 'custom', deviceId: 'x' } },
+        { type: 'processing.if', data: { provider: 'mqtt', deviceId: 'x' } },
         { type: 'output.device.control' },
       ]),
     ).toEqual(['a', 'a']);

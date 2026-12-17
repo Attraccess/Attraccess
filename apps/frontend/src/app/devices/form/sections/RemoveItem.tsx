@@ -1,4 +1,4 @@
-import { CUSTOM_DEVICE_PROVIDER } from '@attraccess/application-models';
+import { CUSTOM_DEVICE_PROVIDERS } from '@attraccess/application-models';
 import { ConfirmableButton, FlowsUsingDevice } from '@attraccess/plugins-frontend-ui';
 import { Button } from '@heroui/react';
 import { Trash2Icon } from 'lucide-react';
@@ -17,7 +17,7 @@ interface RemoveItemProps {
 /** Removes a state, event, action or input from the form. What flows may use is only removed after asking. */
 export function RemoveItem({ label, title, isSaved, uses, onRemove }: Readonly<RemoveItemProps>) {
   const { t } = useFormTranslations();
-  const { deviceId } = useDeviceForm();
+  const { kind, deviceId } = useDeviceForm();
   if (!isSaved || deviceId === undefined) {
     return (
       <Button isIconOnly size="sm" variant="ghost" aria-label={label} onPress={onRemove}>
@@ -35,7 +35,7 @@ export function RemoveItem({ label, title, isSaved, uses, onRemove }: Readonly<R
         title,
         message: (
           <div className="flex flex-col gap-3">
-            <FlowsUsingDevice provider={CUSTOM_DEVICE_PROVIDER} deviceId={deviceId} uses={uses} />
+            <FlowsUsingDevice provider={CUSTOM_DEVICE_PROVIDERS[kind]} deviceId={deviceId} uses={uses} />
             <p>{t('removeSaved')}</p>
           </div>
         ),

@@ -8,7 +8,7 @@ const state = (type: 'boolean' | 'number' | 'text'): TopicKind => ({ as: 'state'
 describe('topicNodeData', () => {
   it('names the result of a new node', () => {
     expect(topicNodeData(saved, event)).toEqual({
-      provider: 'custom',
+      provider: 'mqtt',
       deviceId: 'lamp',
       part: 'main',
       event: 'value',

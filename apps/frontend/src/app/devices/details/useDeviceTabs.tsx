@@ -3,6 +3,7 @@ import type { RoutedTabItem } from '@attraccess/plugins-frontend-ui';
 import type { DeviceDetailsDto } from '@attraccess/react-query-client';
 import { CORE_DEVICE_TABS } from '../shared/devicePaths';
 import { useDeviceUis, type DeviceUiEntry } from '../ui/useDeviceUis';
+import { useProviderName } from '../shared/useProviderName';
 import { toPluginDevice } from './toPluginDevice';
 import { useDetailsTranslations } from './useDetailsTranslations';
 
@@ -16,6 +17,7 @@ export interface DeviceTabs {
 /** Overview, Settings, Flows and the tabs of the provider's plugin, labelled with the provider. */
 export function useDeviceTabs(device: DeviceDetailsDto): DeviceTabs {
   const { t } = useDetailsTranslations();
+  const providerName = useProviderName();
   const owner = useDeviceUis().find(({ ui }) => ui.provider === device.provider);
   const plugged = toPluginDevice(device);
   const pluginTabs = (owner?.ui.tabs ?? []).filter((tab) => {
@@ -36,7 +38,7 @@ export function useDeviceTabs(device: DeviceDetailsDto): DeviceTabs {
       { key: 'flows', label: t('tabs.flows', { count: device.flows.length }), path: 'flows' },
       ...pluginTabs.map((tab) => ({
         key: tab.key,
-        label: t('tabs.plugin', { title: tab.title, provider: device.providerName }),
+        label: t('tabs.plugin', { title: tab.title, provider: providerName(device) }),
         path: tab.key,
         hidden: !isThere,
       })),

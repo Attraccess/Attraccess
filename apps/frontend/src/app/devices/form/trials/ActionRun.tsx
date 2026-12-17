@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { useCustomDevicesTestAction } from '@attraccess/react-query-client';
 import { ConfirmableButton } from '@attraccess/plugins-frontend-ui';
 import { useDeviceForm } from '../DeviceFormContext';
 import type { DraftAction } from '../model/draft';
+import { useDeviceKindApi } from '../useDeviceKindApi';
 import { useFormTranslations } from '../useFormTranslations';
 import { ActionOutcome } from './ActionOutcome';
 import { TrialProblem } from './TrialProblem';
@@ -17,8 +17,8 @@ interface ActionRunProps {
 /** The button that runs an action for real, and how that went. */
 export function ActionRun({ action, inputs }: Readonly<ActionRunProps>) {
   const { t } = useFormTranslations();
-  const { draft } = useDeviceForm();
-  const { mutateAsync } = useCustomDevicesTestAction();
+  const { draft, kind } = useDeviceForm();
+  const { mutateAsync } = useDeviceKindApi(kind).testAction;
   const { start, result, problem, isPending } = useTrial((device) =>
     mutateAsync({
       body: { ...device, actionKey: action.key, arguments: inputs, deviceName: draft.name.trim() || undefined },

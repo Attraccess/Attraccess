@@ -53,5 +53,9 @@
     "confirm": "Gerät löschen",
     "success": "Gerät gelöscht",
     "error": "Das Gerät konnte nicht gelöscht werden"
+  },
+  "providers": {
+    "http": "HTTP-Gerät",
+    "mqtt": "MQTT-Gerät"
   }
 }

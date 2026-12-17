@@ -1,12 +1,13 @@
 import { LabeledSwitch } from '@attraccess/plugins-frontend-ui';
+import { RadioTowerIcon } from 'lucide-react';
 import { useDeviceForm } from '../DeviceFormContext';
-import { ConnectionSelect } from '../fields/ConnectionSelect';
 import { TextInput } from '../fields/TextInput';
 import type { DraftAvailability } from '../model/draft';
 import { useFormTranslations } from '../useFormTranslations';
+import { FormSection } from './FormSection';
 
 /** Many MQTT devices publish on a topic of their own whether they are online. */
-export function AvailabilityFields() {
+export function AvailabilitySection() {
   const { t } = useFormTranslations();
   const { draft, change, clearIssues } = useDeviceForm();
   const { availability, connections } = draft;
@@ -24,36 +25,30 @@ export function AvailabilityFields() {
   if (!mqtt && !availability) return null;
 
   return (
-    <div className="flex flex-col gap-4">
+    <FormSection icon={<RadioTowerIcon className="size-4" />} title={t('availability.title')}>
       <div>
         <LabeledSwitch isSelected={availability !== null} onChange={toggle} data-cy="device-availability">
-          {t('device.availability')}
+          {t('availability.switch')}
         </LabeledSwitch>
-        <p className="mt-1 text-xs text-muted">{t('device.availabilityHint')}</p>
+        <p className="mt-1 text-xs text-muted">{t('availability.hint')}</p>
       </div>
       {availability && (
         <div className="grid items-start gap-4 sm:grid-cols-2">
-          <ConnectionSelect
-            path="availability.connectionId"
-            isMqttOnly
-            value={availability.connectionId}
-            onChange={(connection) => connection && set({ connectionId: connection.id })}
-          />
           <TextInput
             path="availability.topic"
-            label={t('device.availabilityTopic')}
+            label={t('availability.topic')}
             value={availability.topic}
             onChange={(topic) => set({ topic })}
           />
           <TextInput
             path="availability.online"
-            label={t('device.online')}
+            label={t('availability.online')}
             value={availability.online}
             onChange={(online) => set({ online })}
           />
           <TextInput
             path="availability.offline"
-            label={t('device.offline')}
+            label={t('availability.offline')}
             value={availability.offline}
             onChange={(offline) => set({ offline })}
           />
@@ -66,6 +61,6 @@ export function AvailabilityFields() {
           />
         </div>
       )}
-    </div>
+    </FormSection>
   );
 }

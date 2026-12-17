@@ -1,3 +1,4 @@
+import type { CustomDeviceKind } from '@attraccess/application-models';
 import type { TFunction } from '@attraccess/plugins-frontend-ui';
 
 const LISTS = ['states', 'events', 'actions'] as const;
@@ -43,10 +44,10 @@ const FIELDS: Readonly<Record<string, string>> = {
   'source.staleAfterMinutes': 'states.staleAfterMinutes',
 };
 const AVAILABILITY_FIELDS: Readonly<Record<string, string>> = {
-  topic: 'device.availabilityTopic',
+  topic: 'availability.topic',
   path: 'states.valuePath',
-  online: 'device.online',
-  offline: 'device.offline',
+  online: 'availability.online',
+  offline: 'availability.offline',
   connectionId: 'http.connection',
 };
 
@@ -60,16 +61,16 @@ function fieldLabel(field: readonly string[], labels: Readonly<Record<string, st
 }
 
 /** In which part of the form an issue is and which field it is about, for people who cannot see the field. */
-export function issuePlace(path: string, items: NamedItems, t: TFunction): string {
+export function issuePlace(path: string, items: NamedItems, t: TFunction, kind: CustomDeviceKind): string {
   const [section, index, ...field] = path.split('.');
   const withField = (place: string, label: string | null) => (label === null ? place : `${place}, ${t(label)}`);
   if (section === 'name') return t('device.name');
   if (section === 'availability') {
-    return withField(t('device.title'), fieldLabel(path.split('.').slice(1), AVAILABILITY_FIELDS));
+    return withField(t('availability.title'), fieldLabel(path.split('.').slice(1), AVAILABILITY_FIELDS));
   }
   if (section === 'connections') {
-    if (index === undefined) return t('connections.title');
-    return withField(`${t('connections.title')} ${Number(index) + 1}`, fieldLabel(field, FIELDS));
+    const title = t(kind === 'mqtt' ? 'connections.titleMqtt' : 'connections.titleHttp');
+    return withField(title, fieldLabel(field, FIELDS));
   }
   if (!LISTS.includes(section as List)) return t('device.title');
 

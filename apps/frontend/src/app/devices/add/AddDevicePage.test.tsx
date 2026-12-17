@@ -6,16 +6,14 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { AddDevicePage } from './AddDevicePage';
 
 const options = vi.hoisted(() => ({ entries: [] as object[] }));
-vi.mock('./useAddOptions', () => ({ useAddOptions: () => options.entries }));
+vi.mock('./useDeviceKinds', () => ({ useDeviceKinds: () => options.entries }));
 
 const entry = {
-  provider: 'shelly',
-  providerName: 'Shelly',
   owner: { pluginName: null, manifestName: null },
-  option: {
-    key: 'find',
-    title: 'Find Shelly devices',
-    description: 'Search the network',
+  kind: {
+    provider: 'shelly',
+    name: 'Shelly',
+    description: 'On your network or new over Bluetooth',
     icon: null,
     render: ({ onAdded, onCancel }: { onAdded: (id: string) => void; onCancel: () => void }) => (
       <div>
@@ -29,7 +27,7 @@ const entry = {
 const show = (path: string) => {
   const router = createMemoryRouter(
     [
-      { path: '/devices/new/:provider/:option', element: <AddDevicePage /> },
+      { path: '/devices/new/:provider', element: <AddDevicePage /> },
       { path: '*', element: <p>Elsewhere</p> },
     ],
     { initialEntries: [path] },
@@ -41,21 +39,21 @@ afterEach(cleanup);
 
 it('shows the steps of the option, and opens the new device when they finish', async () => {
   options.entries = [entry];
-  const router = show('/devices/new/shelly/find');
-  expect(screen.getByText('Add: Find Shelly devices')).toBeInTheDocument();
+  const router = show('/devices/new/shelly');
+  expect(screen.getByText('Add a Shelly')).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Finish' }));
   expect(router.state.location.pathname).toBe('/devices/shelly/abc');
 });
 
 it('takes the person back to the choice on cancel', async () => {
   options.entries = [entry];
-  const router = show('/devices/new/shelly/find');
+  const router = show('/devices/new/shelly');
   await userEvent.click(screen.getByRole('button', { name: 'Quit' }));
   expect(router.state.location.pathname).toBe('/devices/new');
 });
 
-it('says when no plugin offers the option', () => {
+it('says when no plugin offers the kind', () => {
   options.entries = [];
-  show('/devices/new/shelly/gone');
-  expect(screen.getByText('This way to add a device does not exist')).toBeInTheDocument();
+  show('/devices/new/gone');
+  expect(screen.getByText('This kind of device does not exist')).toBeInTheDocument();
 });

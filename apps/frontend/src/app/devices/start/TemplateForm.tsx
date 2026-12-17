@@ -9,14 +9,21 @@ import { useStartTranslations } from './useStartTranslations';
 
 interface TemplateFormProps {
   template: CustomDeviceTemplate;
+  /** The MQTT server the device is connected to, when it is known already: the question is left out then. */
+  serverId?: string;
   onBack: () => void;
   onFilled: (draft: DeviceDraft) => void;
 }
 
 /** Asks what a template needs to know and then hands over the filled form. */
-export function TemplateForm({ template, onBack, onFilled }: Readonly<TemplateFormProps>) {
+export function TemplateForm({ template, serverId, onBack, onFilled }: Readonly<TemplateFormProps>) {
   const { t, language } = useStartTranslations();
-  const [values, setValues] = useState(() => defaultsOf(template));
+  const [values, setValues] = useState(() => ({
+    ...defaultsOf(template),
+    ...(serverId === undefined
+      ? {}
+      : Object.fromEntries(template.inputs.filter(({ type }) => type === 'server').map(({ key }) => [key, serverId]))),
+  }));
   const [missing, setMissing] = useState<readonly string[]>([]);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -39,18 +46,20 @@ export function TemplateForm({ template, onBack, onFilled }: Readonly<TemplateFo
       <h2 ref={heading} tabIndex={-1} className="text-lg font-semibold outline-none">
         {template.name[language]}
       </h2>
-      {template.inputs.map((input) => (
-        <TemplateInputField
-          key={input.key}
-          input={input}
-          value={values[input.key]}
-          isMissing={missing.includes(input.key)}
-          onChange={(value) => {
-            setMissing((keys) => keys.filter((key) => key !== input.key));
-            setValues((all) => ({ ...all, [input.key]: value }));
-          }}
-        />
-      ))}
+      {template.inputs
+        .filter(({ type }) => type !== 'server' || serverId === undefined)
+        .map((input) => (
+          <TemplateInputField
+            key={input.key}
+            input={input}
+            value={values[input.key]}
+            isMissing={missing.includes(input.key)}
+            onChange={(value) => {
+              setMissing((keys) => keys.filter((key) => key !== input.key));
+              setValues((all) => ({ ...all, [input.key]: value }));
+            }}
+          />
+        ))}
       {problem !== null && (
         <StatusAlert status="danger" title={t('template.invalid')}>
           {issueText({ message: problem }, language)}

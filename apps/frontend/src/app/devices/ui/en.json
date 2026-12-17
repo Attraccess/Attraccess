@@ -1,14 +1,11 @@
 {
-  "custom": {
-    "provider": "Attraccess",
-    "definition": "Definition",
-    "new": {
-      "title": "HTTP or MQTT device",
-      "description": "Define a device yourself, from scratch or from a template."
-    },
-    "find": {
-      "title": "Find devices on MQTT",
-      "description": "Devices that announce themselves for Home Assistant, such as those of Zigbee2MQTT or Tasmota."
-    }
+  "definition": "Definition",
+  "http": {
+    "name": "HTTP device",
+    "description": "A device you reach over HTTP."
+  },
+  "mqtt": {
+    "name": "MQTT device",
+    "description": "A device that talks over one of your MQTT servers."
   }
 }

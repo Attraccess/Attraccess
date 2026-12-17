@@ -53,5 +53,9 @@
     "confirm": "Delete device",
     "success": "Device deleted",
     "error": "The device could not be deleted"
+  },
+  "providers": {
+    "http": "HTTP device",
+    "mqtt": "MQTT device"
   }
 }

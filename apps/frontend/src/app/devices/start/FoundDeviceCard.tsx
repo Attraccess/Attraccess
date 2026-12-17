@@ -1,42 +1,38 @@
-import { CUSTOM_DEVICE_PROVIDER } from '@attraccess/application-models';
+import { MQTT_DEVICE_PROVIDER } from '@attraccess/application-models';
 import type { DiscoveredDeviceDto } from '@attraccess/react-query-client';
-import { Button, Card, Checkbox, Disclosure } from '@heroui/react';
+import { Button, Card, Disclosure } from '@heroui/react';
+import { PlusIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { devicePath } from '../shared/devicePaths';
+import { useSharedTranslations } from '../shared/useSharedTranslations';
 import { useStartTranslations } from './useStartTranslations';
 
 interface FoundDeviceCardProps {
   device: DiscoveredDeviceDto;
-  isSelected: boolean;
-  onSelect: (isSelected: boolean) => void;
+  /** Without it the device cannot be added. */
+  onAdd: () => void;
 }
 
 const lengthOf = (list: unknown): number => (Array.isArray(list) ? list.length : 0);
 
-/** A device that was found, with what of it can be used and what cannot. */
-export function FoundDeviceCard({ device, isSelected, onSelect }: Readonly<FoundDeviceCardProps>) {
+/** A device that was found, with where, what it is, what of it can be used and what cannot. */
+export function FoundDeviceCard({ device, onAdd }: Readonly<FoundDeviceCardProps>) {
   const { t, language } = useStartTranslations();
-  const { name, model, definition, unsupported, notes, alreadyAdded } = device;
+  const { t: tShared } = useSharedTranslations();
+  const { name, model, definition, unsupported, notes, alreadyAdded, serverName } = device;
   return (
     <Card className="gap-2 p-4" data-cy="device-found">
       <div className="flex items-start gap-3">
-        {definition && (
-          <Checkbox
-            aria-label={t('find.select', { name })}
-            isSelected={isSelected}
-            onChange={onSelect}
-            className="mt-1"
-          >
-            <Checkbox.Content>
-              <Checkbox.Control>
-                <Checkbox.Indicator />
-              </Checkbox.Control>
-            </Checkbox.Content>
-          </Checkbox>
-        )}
         <div className="min-w-0 flex-1 text-sm wrap-anywhere">
           <h3 className="font-medium">{name}</h3>
-          {model && <p className="text-muted">{model}</p>}
+          <p className="text-muted" data-cy="device-found-server">
+            {t('find.onServer', { name: serverName })}
+          </p>
+          {(model || definition) && (
+            <p className="text-muted" data-cy="device-found-type">
+              {[model, definition && tShared(`types.${definition.type}`)].filter(Boolean).join(' · ')}
+            </p>
+          )}
           <p>
             {definition
               ? t('find.offers', {
@@ -52,10 +48,7 @@ export function FoundDeviceCard({ device, isSelected, onSelect }: Readonly<Found
               {alreadyAdded.map(({ id, name: addedName }, index) => (
                 <span key={id}>
                   {index > 0 && ', '}
-                  <Link
-                    to={devicePath({ provider: CUSTOM_DEVICE_PROVIDER, id })}
-                    className="text-accent hover:underline"
-                  >
+                  <Link to={devicePath({ provider: MQTT_DEVICE_PROVIDER, id })} className="text-accent hover:underline">
                     {addedName}
                   </Link>
                 </span>
@@ -68,6 +61,18 @@ export function FoundDeviceCard({ device, isSelected, onSelect }: Readonly<Found
             </p>
           ))}
         </div>
+        {definition && (
+          <Button
+            size="sm"
+            variant="secondary"
+            aria-label={t('find.addNamed', { name })}
+            onPress={onAdd}
+            data-cy="device-found-add"
+          >
+            <PlusIcon className="size-4" />
+            {t('find.add')}
+          </Button>
+        )}
       </div>
       {unsupported.length > 0 && (
         <Disclosure>

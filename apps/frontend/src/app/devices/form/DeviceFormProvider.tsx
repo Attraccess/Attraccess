@@ -1,3 +1,4 @@
+import type { CustomDeviceKind } from '@attraccess/application-models';
 import { useCallback, useMemo, type ReactNode } from 'react';
 import { DeviceFormContext } from './DeviceFormContext';
 import { issueText, type DeviceIssue } from './issues';
@@ -5,6 +6,7 @@ import type { DeviceDraft } from './model/draft';
 import { useFormTranslations } from './useFormTranslations';
 
 interface DeviceFormProviderProps {
+  kind: CustomDeviceKind;
   deviceId: string | undefined;
   draft: DeviceDraft;
   onChange: (change: (draft: DeviceDraft) => DeviceDraft) => void;
@@ -14,7 +16,7 @@ interface DeviceFormProviderProps {
 }
 
 export function DeviceFormProvider(props: Readonly<DeviceFormProviderProps>) {
-  const { deviceId, draft, onChange, issues, onIssuesChange, children } = props;
+  const { kind, deviceId, draft, onChange, issues, onIssuesChange, children } = props;
   const { language } = useFormTranslations();
   const clearIssue = useCallback(
     (path: string) =>
@@ -26,6 +28,7 @@ export function DeviceFormProvider(props: Readonly<DeviceFormProviderProps>) {
 
   const value = useMemo(
     () => ({
+      kind,
       draft,
       change: onChange,
       deviceId,
@@ -38,7 +41,7 @@ export function DeviceFormProvider(props: Readonly<DeviceFormProviderProps>) {
       clearIssues,
       showIssues,
     }),
-    [draft, onChange, deviceId, issues, language, clearIssue, clearIssues, showIssues],
+    [kind, draft, onChange, deviceId, issues, language, clearIssue, clearIssues, showIssues],
   );
   return <DeviceFormContext value={value}>{children}</DeviceFormContext>;
 }

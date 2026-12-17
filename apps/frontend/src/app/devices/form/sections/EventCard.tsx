@@ -1,6 +1,5 @@
 import { LabeledSwitch } from '@attraccess/plugins-frontend-ui';
 import { useDeviceForm } from '../DeviceFormContext';
-import { ConnectionSelect } from '../fields/ConnectionSelect';
 import { KeyInput } from '../fields/KeyInput';
 import { MoreSettings } from '../fields/MoreSettings';
 import { QosSelect } from '../fields/QosSelect';
@@ -46,12 +45,6 @@ export function EventCard({ index, event }: Readonly<{ index: number; event: Dra
         description={t('events.nameHint')}
         value={event.name}
         onChange={(name) => set(renamed(event, name, draft.events, 'event'))}
-      />
-      <ConnectionSelect
-        path={`${path}.connectionId`}
-        isMqttOnly
-        value={event.connectionId}
-        onChange={(connection) => connection && set({ connectionId: connection.id })}
       />
       <TextInput
         path={`${path}.topic`}

@@ -16,7 +16,7 @@ interface TriedDevice {
 /** Runs one of the test tools of the form. What is missing for it is shown at the fields. */
 export function useTrial<Result>(run: (device: TriedDevice) => Promise<Result>) {
   const { t } = useFormTranslations();
-  const { draft, deviceId, clearIssues, showIssues } = useDeviceForm();
+  const { draft, kind, deviceId, clearIssues, showIssues } = useDeviceForm();
   const [result, setResult] = useState<Result | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [isPending, setIsPending] = useState(false);
@@ -27,7 +27,7 @@ export function useTrial<Result>(run: (device: TriedDevice) => Promise<Result>) 
     setProblem(null);
     setIsPending(true);
     try {
-      setResult(await run({ definition: definitionOf(draft), deviceId }));
+      setResult(await run({ definition: definitionOf(draft, kind), deviceId }));
     } catch (error) {
       const found = issuesOf(error);
       if (found) showIssues(found);

@@ -8,7 +8,7 @@ import { FormSection } from './FormSection';
 
 export function ActionsSection() {
   const { t } = useFormTranslations();
-  const { draft, change } = useDeviceForm();
+  const { draft, change, kind } = useDeviceForm();
   return (
     <FormSection icon={<PlayIcon className="size-4" />} title={t('actions.title')} intro={t('actions.intro')}>
       {draft.actions.map((action, index) => (
@@ -18,7 +18,7 @@ export function ActionsSection() {
         size="sm"
         variant="secondary"
         className="self-start"
-        onPress={() => change((all) => ({ ...all, actions: [...all.actions, newAction(all)] }))}
+        onPress={() => change((all) => ({ ...all, actions: [...all.actions, newAction(all, kind)] }))}
         data-cy="device-add-action"
       >
         <PlusIcon className="size-4" />

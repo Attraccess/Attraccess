@@ -6,6 +6,7 @@ import { deviceName } from '../shared/deviceName';
 import { DEVICES_PATH } from '../shared/devicePaths';
 import { DeviceTypeIcon } from '../shared/DeviceTypeIcon';
 import { useDeleteDevice } from '../shared/useDeleteDevice';
+import { useProviderName } from '../shared/useProviderName';
 import { useSharedTranslations } from '../shared/useSharedTranslations';
 import { useDetailsTranslations } from './useDetailsTranslations';
 
@@ -14,7 +15,8 @@ export function DeviceHeader({ device }: Readonly<{ device: DeviceDetailsDto }>)
   const { t: tShared } = useSharedTranslations();
   const navigate = useNavigate();
   const { remove, confirmFor } = useDeleteDevice();
-  const { providerName: provider, model } = device;
+  const provider = useProviderName()(device);
+  const { model } = device;
 
   return (
     <PageHeader

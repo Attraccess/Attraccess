@@ -824,7 +824,7 @@ it('shows a global flow audit entry with its recorded flow name and a readable p
   expect(within(dialog).getByText('Previous flow detail level')).toBeInTheDocument();
 });
 
-it('labels the audit events, details and outcomes of self-defined devices in both languages', () => {
+it('labels the audit events, details and outcomes of HTTP and MQTT devices in both languages', () => {
   for (const strings of [en, de]) {
     const { events, targets, fields, fieldValues } = strings as unknown as Record<string, Record<string, unknown>>;
     for (const what of ['created', 'updated', 'deleted', 'action_tested']) {

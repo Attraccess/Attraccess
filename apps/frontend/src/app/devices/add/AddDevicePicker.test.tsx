@@ -5,18 +5,21 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, expect, it, vi } from 'vitest';
 import { AddDevicePicker } from './AddDevicePicker';
 
-const options = vi.hoisted(() => ({ entries: [] as object[] }));
-vi.mock('./useAddOptions', async (original) => ({
-  ...(await original<typeof import('./useAddOptions')>()),
-  useAddOptions: () => options.entries,
+const state = vi.hoisted(() => ({ entries: [] as object[] }));
+vi.mock('./useDeviceKinds', async (original) => ({
+  ...(await original<typeof import('./useDeviceKinds')>()),
+  useDeviceKinds: () => state.entries,
 }));
 
-const entry = (provider: string, providerName: string, key: string, title: string) => ({
-  provider,
-  providerName,
+const entry = (provider: string, name: string, description: string, keywords: string[] = []) => ({
   owner: {},
-  option: { key, title, description: `About ${title}`, icon: null, render: () => null },
+  kind: { provider, name, description, icon: null, keywords, render: () => null },
 });
+const kinds = [
+  entry('http', 'HTTP device', 'A device you reach over HTTP.'),
+  entry('mqtt', 'MQTT device', 'A device that talks over one of your MQTT servers.', ['tasmota']),
+  entry('shelly', 'Shelly', 'On your network or new over Bluetooth'),
+];
 const show = (onClose = vi.fn()) =>
   render(
     <MemoryRouter>
@@ -25,33 +28,37 @@ const show = (onClose = vi.fn()) =>
   );
 afterEach(cleanup);
 
-it('lists the options grouped by provider and links to their add pages', () => {
-  options.entries = [entry('shelly', 'Shelly', 'find', 'Find devices'), entry('wago', 'WAGO', 'claim', 'Claim')];
+it('has exactly one entry per kind, without groups, templates or find entries', () => {
+  state.entries = kinds;
   show();
-  expect(screen.getByRole('heading', { name: 'Shelly' })).toBeInTheDocument();
-  expect(screen.getByRole('link', { name: /Find devices/ })).toHaveAttribute('href', '/devices/new/shelly/find');
-  expect(screen.getByRole('link', { name: /Claim/ })).toHaveAttribute('href', '/devices/new/wago/claim');
+  expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
+    '/devices/new/http',
+    '/devices/new/mqtt',
+    '/devices/new/shelly',
+  ]);
+  expect(screen.queryAllByRole('heading', { level: 3 })).toHaveLength(0);
 });
 
-it('narrows the options by the search and says when nothing matches', async () => {
-  options.entries = [entry('shelly', 'Shelly', 'find', 'Find devices'), entry('wago', 'WAGO', 'claim', 'Claim')];
+it('narrows the kinds by the search, also by keywords, and says when nothing matches', async () => {
+  state.entries = kinds;
   show();
-  await userEvent.type(screen.getByRole('searchbox'), 'claim');
-  expect(screen.queryByRole('link', { name: /Find devices/ })).toBeNull();
+  await userEvent.type(screen.getByRole('searchbox'), 'tasmota');
+  expect(screen.getAllByRole('link')).toHaveLength(1);
+  expect(screen.getByRole('link', { name: /MQTT device/ })).toBeInTheDocument();
   await userEvent.type(screen.getByRole('searchbox'), 'zzz');
   expect(screen.getByText('Nothing matches your search.')).toBeInTheDocument();
 });
 
 it('says when nothing can be added', () => {
-  options.entries = [];
+  state.entries = [];
   show();
   expect(screen.getByText(/Nothing can be added/)).toBeInTheDocument();
 });
 
-it('closes when an option is opened', async () => {
-  options.entries = [entry('shelly', 'Shelly', 'find', 'Find devices')];
+it('closes when a kind is opened', async () => {
+  state.entries = kinds;
   const onClose = vi.fn();
   show(onClose);
-  await userEvent.click(screen.getByRole('link', { name: /Find devices/ }));
+  await userEvent.click(screen.getByRole('link', { name: /Shelly/ }));
   expect(onClose).toHaveBeenCalled();
 });

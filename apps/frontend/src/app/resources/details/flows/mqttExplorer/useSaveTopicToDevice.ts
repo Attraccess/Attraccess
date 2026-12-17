@@ -1,17 +1,13 @@
 import { useCallback } from 'react';
 import type { CustomDeviceDefinition } from '@attraccess/application-models';
-import {
-  useCustomDevicesCreateOne,
-  useCustomDevicesUpdateOne,
-  type CustomDeviceDto,
-} from '@attraccess/react-query-client';
+import { useMqttDevicesCreateOne, useMqttDevicesUpdateOne, type CustomDeviceDto } from '@attraccess/react-query-client';
 import { useRefreshDevices } from '../../../../devices/shared/useRefreshDevices';
 import { addTopic, EMPTY_DEFINITION, type TopicUse } from './topicDefinition';
 
-/** Adds a topic to a self-defined device, or to a new one when only a name is given. */
+/** Adds a topic to a MQTT device, or to a new one when only a name is given. */
 export function useSaveTopicToDevice() {
-  const { mutateAsync: create } = useCustomDevicesCreateOne<CustomDeviceDto>();
-  const { mutateAsync: update } = useCustomDevicesUpdateOne<CustomDeviceDto>();
+  const { mutateAsync: create } = useMqttDevicesCreateOne<CustomDeviceDto>();
+  const { mutateAsync: update } = useMqttDevicesUpdateOne<CustomDeviceDto>();
   const refresh = useRefreshDevices();
 
   return useCallback(

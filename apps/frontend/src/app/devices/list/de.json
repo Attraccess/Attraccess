@@ -3,7 +3,7 @@
   "subtitle": "Alles, was Flows auslesen und schalten können",
   "add": "Gerät hinzufügen",
   "search": "Geräte durchsuchen",
-  "empty": "Es gibt noch keine Geräte. Mit „Gerät hinzufügen“ legst du selbst eines an, suchst Geräte auf einem MQTT-Server oder fügst eines eines Plugins wie Shelly oder Matter hinzu.",
+  "empty": "Es gibt noch keine Geräte. Wähle mit „Gerät hinzufügen“ die Art deines Geräts, etwa ein HTTP- oder MQTT-Gerät oder das eines Plugins wie Shelly oder Matter.",
   "loadError": "Die Geräte konnten nicht geladen werden",
   "refreshError": "Die Geräte konnten nicht erneut gelesen werden. Die Werte sind nicht aktuell.",
   "columns": {
@@ -32,5 +32,14 @@
       "not_answering": "{{provider}} antwortet nicht.",
       "missing": "{{provider}} fehlt, ist deaktiviert oder nicht lizenziert. Flows mit diesen Geräten können nicht laufen."
     }
+  },
+  "split": {
+    "title": "Einige Geräte wurden aufgeteilt",
+    "text": "Dieses Gerät nutzte HTTP und MQTT und besteht jetzt aus zwei Geräten: {{name}} wurde aufgeteilt. Prüfe seine Flows:",
+    "http": "{{name}} (HTTP)",
+    "mqtt": "{{name}} (MQTT)",
+    "otherMqtt": "{{name}} (MQTT {{count}})",
+    "unresolved": "{{count}} Flow-Knoten ließen sich keinem der beiden zuordnen und blieben bei dem Gerät, das die alte ID behalten hat.",
+    "dismiss": "Verstanden"
   }
 }

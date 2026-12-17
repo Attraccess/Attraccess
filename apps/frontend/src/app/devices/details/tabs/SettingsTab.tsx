@@ -1,3 +1,4 @@
+import { isCustomDeviceProvider } from '@attraccess/application-models';
 import type { DeviceDetailsDto } from '@attraccess/react-query-client';
 import { Card } from '@heroui/react';
 import { GeneralCard } from '../settings/GeneralCard';
@@ -6,7 +7,7 @@ import { useDeviceUis } from '../../ui/useDeviceUis';
 import { useRefreshDevices } from '../../shared/useRefreshDevices';
 import { PluginPart } from './PluginPart';
 
-/** "General" first, then the cards the provider's plugin plugs in, each with its own form and Save. */
+/** "General" first (not for HTTP and MQTT devices, their form has the name), then the cards the provider's plugin plugs in, each with its own form and Save. */
 export function SettingsTab({ device }: Readonly<{ device: DeviceDetailsDto }>) {
   const owner = useDeviceUis().find(({ ui }) => ui.provider === device.provider);
   const refresh = useRefreshDevices();
@@ -21,7 +22,8 @@ export function SettingsTab({ device }: Readonly<{ device: DeviceDetailsDto }>) 
 
   return (
     <div className="flex flex-col gap-6" data-cy="device-settings">
-      <GeneralCard key={device.name} device={device} />
+      {/* The form of an HTTP or MQTT device has the name in its Device card: two fields would say the same. */}
+      {!isCustomDeviceProvider(device.provider) && <GeneralCard key={device.name} device={device} />}
       {owner &&
         sections.map((section) => (
           <PluginPart key={section.key} owner={owner} slot="device.section" partKey={section.key}>

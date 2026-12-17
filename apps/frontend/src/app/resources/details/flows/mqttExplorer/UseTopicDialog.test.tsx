@@ -17,9 +17,9 @@ const state = vi.hoisted(() => ({
 }));
 vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/react-query-client')>()),
-  useCustomDevicesGetAll: () => ({ data: state.devices }),
-  useCustomDevicesCreateOne: () => ({ mutateAsync: state.create }),
-  useCustomDevicesUpdateOne: () => ({ mutateAsync: state.update }),
+  useMqttDevicesGetAll: () => ({ data: state.devices }),
+  useMqttDevicesCreateOne: () => ({ mutateAsync: state.create }),
+  useMqttDevicesUpdateOne: () => ({ mutateAsync: state.update }),
 }));
 vi.mock('../../../../devices/shared/useRefreshDevices', () => ({ useRefreshDevices: () => state.refresh }));
 vi.mock('../context/index', () => ({
@@ -72,7 +72,7 @@ describe('UseTopicDialog', () => {
     });
     expect(state.refresh).toHaveBeenCalledOnce();
     expect(state.addStartNode).toHaveBeenCalledWith('input.device.event', {
-      provider: 'custom',
+      provider: 'mqtt',
       deviceId: 'new-device',
       part: 'main',
       event: 'lamp',
@@ -86,7 +86,7 @@ describe('UseTopicDialog', () => {
       {
         id: 'n1',
         type: 'processing.device.read-state',
-        data: { provider: 'custom', deviceId: 'lamp', label: 'power' },
+        data: { provider: 'mqtt', deviceId: 'lamp', label: 'power' },
       },
       { id: 'n2', type: 'input.button', data: {} },
     ];
@@ -115,7 +115,7 @@ describe('UseTopicDialog', () => {
       },
     });
     expect(state.updateNodeData).toHaveBeenCalledWith('n1', {
-      provider: 'custom',
+      provider: 'mqtt',
       deviceId: 'lamp',
       part: 'main',
       state: 'power',
@@ -148,7 +148,7 @@ describe('UseTopicDialog', () => {
     expect(state.updateNodeData).toHaveBeenCalledWith('n1', {
       ...others,
       ...condition,
-      provider: 'custom',
+      provider: 'mqtt',
       deviceId: 'lamp',
       part: 'main',
       state: 'lamp',

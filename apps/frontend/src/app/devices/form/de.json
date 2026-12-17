@@ -1,10 +1,6 @@
 {
-  "createTitle": "Neues Gerät",
-  "editTitle": "{{name}} bearbeiten",
-  "editFallbackTitle": "Gerät bearbeiten",
   "loading": "Gerät wird geladen…",
   "loadError": "Das Gerät konnte nicht geladen werden",
-  "notFound": "Dieses Gerät gibt es nicht",
   "save": "Speichern",
   "create": "Gerät anlegen",
   "cancel": "Abbrechen",
@@ -24,32 +20,30 @@
   "more": "Weitere Einstellungen",
   "unnamed": "Ohne Namen",
   "device": {
-    "title": "Gerät",
+    "title": "Allgemein",
     "name": "Name",
     "type": "Art",
     "typeHint": "Bestimmt das Symbol und welches Gerät zuerst vorgeschlagen wird.",
-    "model": "Hersteller und Modell",
-    "availability": "Das Gerät meldet selbst, ob es online ist",
-    "availabilityHint": "Viele MQTT-Geräte tun das auf einem eigenen Topic. Sonst urteilt Attraccess nach den Werten, die ankommen.",
-    "availabilityTopic": "Topic",
+    "model": "Hersteller und Modell"
+  },
+  "availability": {
+    "title": "Erreichbarkeit",
+    "switch": "Das Gerät meldet selbst, ob es online ist",
+    "hint": "Viele MQTT-Geräte tun das auf einem eigenen Topic. Sonst urteilt Attraccess nach den Werten, die ankommen.",
+    "topic": "Topic",
     "online": "Text, wenn online",
     "offline": "Text, wenn offline"
   },
   "connections": {
-    "title": "Verbindungen",
-    "intro": "Wie Attraccess das Gerät erreicht. Die meisten Geräte brauchen eine.",
-    "addMqtt": "MQTT-Server hinzufügen",
-    "addHttp": "HTTP-Adresse hinzufügen",
-    "mqtt": "MQTT",
-    "http": "HTTP",
-    "mqttNamed": "MQTT: {{name}}",
-    "httpNamed": "HTTP: {{name}}",
+    "titleHttp": "Verbindung",
+    "introHttp": "Wo Attraccess das Gerät erreicht. Zustände und Aktionen ergänzen ihren eigenen Pfad zu dieser Adresse.",
+    "titleMqtt": "MQTT-Server",
+    "addHttp": "Adresse einrichten",
     "server": "MQTT-Server",
     "serverHint": "Der Server, mit dem das Gerät verbunden ist. Server richtest du unter Geräte, MQTT-Server ein.",
     "baseUrl": "Adresse",
     "baseUrlHint": "Zum Beispiel http://192.168.1.20. Zustände und Aktionen ergänzen ihren eigenen Pfad.",
     "login": "Anmeldung",
-    "noLogin": "ohne Anmeldung",
     "loginTypes": {
       "none": "Keine",
       "basic": "Benutzername und Passwort",
@@ -57,11 +51,7 @@
     },
     "username": "Benutzername",
     "password": "Passwort",
-    "token": "Zugriffstoken",
-    "remove": "Verbindung {{name}} entfernen",
-    "removeTitle": "Diese Verbindung entfernen?",
-    "removeUses": "Diese verwenden sie und brauchen danach eine andere Verbindung:",
-    "removeAvailability": "Ob das Gerät online ist"
+    "token": "Zugriffstoken"
   },
   "states": {
     "title": "Zustände",
@@ -98,7 +88,6 @@
   "events": {
     "title": "Ereignisse",
     "intro": "Etwas, das einmal passiert, zum Beispiel ein Tastendruck oder ein gescannter Code. Flows können damit starten.",
-    "needsMqtt": "Ereignisse kommen über MQTT. Füge zuerst unter Verbindungen einen MQTT-Server hinzu.",
     "add": "Ereignis hinzufügen",
     "name": "Name",
     "nameHint": "Zum Beispiel „Taste gedrückt“.",
@@ -177,7 +166,6 @@
   "confirmRemove": "Entfernen",
   "http": {
     "connection": "Verbindung",
-    "noConnection": "Ohne Verbindung (vollständige Adresse)",
     "method": "Methode",
     "path": "Pfad",
     "pathHint": "Wird an die Adresse der Verbindung angehängt, zum Beispiel /status.",

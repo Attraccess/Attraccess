@@ -4,17 +4,15 @@ import { useCallback } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { PluginSlotBoundary } from '../../plugins/PluginSlotBoundary';
 import { devicePath, NEW_DEVICE_PATH } from '../shared/devicePaths';
-import { useAddOptions } from './useAddOptions';
+import { useDeviceKinds } from './useDeviceKinds';
 import { useAddTranslations } from './useAddTranslations';
 
 /** The steps of adding one device, which the plugin that offers it renders. Finishing opens the new device. */
 export function AddDevicePage() {
   const { t } = useAddTranslations();
   const navigate = useNavigate();
-  const { provider = '', option: optionKey = '' } = useParams<{ provider: string; option: string }>();
-  const entry = useAddOptions().find(
-    (candidate) => candidate.provider === provider && candidate.option.key === optionKey,
-  );
+  const { provider = '' } = useParams<{ provider: string }>();
+  const entry = useDeviceKinds().find((candidate) => candidate.kind.provider === provider);
   const onAdded = useCallback(
     (deviceId: string) => navigate(devicePath({ provider, id: deviceId }), { replace: true }),
     [navigate, provider],
@@ -31,18 +29,18 @@ export function AddDevicePage() {
       </div>
     );
   }
-  const { option, owner } = entry;
+  const { kind, owner } = entry;
   const body = (
-    <PluginSlotBoundary pluginName={owner.pluginName ?? undefined} slotId="device.add" contributionKey={option.key}>
-      {option.render({ onAdded, onCancel })}
+    <PluginSlotBoundary pluginName={owner.pluginName ?? undefined} slotId="device.add" contributionKey={kind.provider}>
+      {kind.render({ onAdded, onCancel })}
     </PluginSlotBoundary>
   );
   return (
     <div data-cy="device-add-page">
       <PageHeader
-        title={t('page.title', { title: option.title })}
-        subtitle={option.description}
-        icon={option.icon}
+        title={t('page.title', { title: kind.name })}
+        subtitle={kind.description}
+        icon={kind.icon}
         backTo={NEW_DEVICE_PATH}
       />
       {owner.manifestName ? (

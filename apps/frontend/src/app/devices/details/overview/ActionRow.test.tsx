@@ -76,7 +76,10 @@ it('sends the position of a switch that was not touched', async () => {
 it('says which required argument is missing and does not run', async () => {
   const onRun = vi.fn();
   show({
-    action: action({ key: 'dim', arguments: [argument({ key: 'level', name: { en: 'Level', de: 'Stufe' }, type: 'number' })] }),
+    action: action({
+      key: 'dim',
+      arguments: [argument({ key: 'level', name: { en: 'Level', de: 'Stufe' }, type: 'number' })],
+    }),
     onRun,
   });
   await userEvent.click(screen.getByRole('button', { name: 'Run' }));

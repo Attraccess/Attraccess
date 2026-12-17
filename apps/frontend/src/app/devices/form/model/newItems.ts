@@ -2,6 +2,7 @@ import {
   CUSTOM_DEVICE_DEFAULT_ACTION_SECONDS,
   CUSTOM_DEVICE_DEFAULT_POLL_SECONDS,
   type CustomDeviceHeader,
+  type CustomDeviceKind,
 } from '@attraccess/application-models';
 import type {
   DeviceDraft,
@@ -32,24 +33,35 @@ export const NO_LOGIN: DraftLogin = {
   isTokenStored: false,
 };
 
-export const EMPTY_DRAFT: DeviceDraft = {
-  name: '',
-  type: 'other',
-  model: '',
-  discoveryId: null,
-  connections: [],
-  availability: null,
-  states: [],
-  events: [],
-  actions: [],
-};
-
 export function newConnection(kind: DraftConnection['kind'], connections: readonly DraftConnection[]): DraftConnection {
   const base = { uid: newUid(), id: newConnectionId(kind, connections) };
   return kind === 'mqtt'
     ? { ...base, kind, serverId: null }
     : { ...base, kind, baseUrl: '', login: NO_LOGIN, headers: [] };
 }
+
+const emptyDrafts = new WeakSet<DeviceDraft>();
+
+/** A device of this kind that nothing was entered for: its one connection is there to be filled in. */
+export function emptyDraftOf(kind: CustomDeviceKind, serverId: number | null = null): DeviceDraft {
+  const connection = newConnection(kind, []);
+  const draft: DeviceDraft = {
+    name: '',
+    type: 'other',
+    model: '',
+    discoveryId: null,
+    connections: [connection.kind === 'mqtt' ? { ...connection, serverId } : connection],
+    availability: null,
+    states: [],
+    events: [],
+    actions: [],
+  };
+  emptyDrafts.add(draft);
+  return draft;
+}
+
+/** Whether the draft was made by `emptyDraftOf`: nothing of it is a loss when it is left. */
+export const isEmptyDraft = (draft: DeviceDraft): boolean => emptyDrafts.has(draft);
 
 export const newHeader = (
   { name, value, secret }: CustomDeviceHeader = { name: '', value: '', secret: false },
@@ -77,21 +89,38 @@ const httpRequest = (connectionId: string | null): DraftHttpRequest => ({
   body: '',
 });
 
-/** The source of a state over this connection; null: an address of its own. */
-export const sourceOver = (connection: DraftConnection | null): DraftHttpSource | DraftMqttSource =>
-  connection?.kind === 'mqtt'
-    ? { kind: 'mqtt', connectionId: connection.id, topic: '', qos: null, staleAfterMinutes: null }
-    : { ...httpRequest(connection?.id ?? null), pollSeconds: CUSTOM_DEVICE_DEFAULT_POLL_SECONDS };
+/** The source of a state of a device of this kind, over its one connection. */
+export const sourceOf = (kind: CustomDeviceKind, connections: readonly DraftConnection[]) =>
+  kind === 'mqtt'
+    ? ({
+        kind: 'mqtt',
+        connectionId: connections[0]?.id ?? '',
+        topic: '',
+        qos: null,
+        staleAfterMinutes: null,
+      } satisfies DraftMqttSource)
+    : ({
+        ...httpRequest(connections[0]?.id ?? null),
+        pollSeconds: CUSTOM_DEVICE_DEFAULT_POLL_SECONDS,
+      } satisfies DraftHttpSource);
 
-/** The request of an action over this connection; null: an address of its own. */
-export const requestOver = (connection: DraftConnection | null): DraftHttpRequest | DraftMqttRequest =>
-  connection?.kind === 'mqtt'
-    ? { kind: 'mqtt', connectionId: connection.id, topic: '', payload: '', qos: null, retain: null, reply: null }
-    : httpRequest(connection?.id ?? null);
+/** The request of an action of a device of this kind, over its one connection. */
+export const requestOf = (kind: CustomDeviceKind, connections: readonly DraftConnection[]) =>
+  kind === 'mqtt'
+    ? ({
+        kind: 'mqtt',
+        connectionId: connections[0]?.id ?? '',
+        topic: '',
+        payload: '',
+        qos: null,
+        retain: null,
+        reply: null,
+      } satisfies DraftMqttRequest)
+    : httpRequest(connections[0]?.id ?? null);
 
-export const newState = ({ states, connections }: DeviceDraft): DraftState => ({
+export const newState = ({ states, connections }: DeviceDraft, kind: CustomDeviceKind): DraftState => ({
   ...newKeyed(states, 'state'),
-  source: sourceOver(connections[0] ?? null),
+  source: sourceOf(kind, connections),
   path: '',
   type: 'boolean',
   unit: '',
@@ -121,10 +150,10 @@ export const newEvent = ({ events }: DeviceDraft, connectionId: string): DraftEv
   match: null,
 });
 
-export const newAction = ({ actions, connections }: DeviceDraft): DraftAction => ({
+export const newAction = ({ actions, connections }: DeviceDraft, kind: CustomDeviceKind): DraftAction => ({
   ...newKeyed(actions, 'action'),
   arguments: [],
-  request: requestOver(connections[0] ?? null),
+  request: requestOf(kind, connections),
   waitForAnswer: true,
   timeoutSeconds: CUSTOM_DEVICE_DEFAULT_ACTION_SECONDS,
 });

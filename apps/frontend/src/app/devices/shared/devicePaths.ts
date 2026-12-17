@@ -16,6 +16,5 @@ export const devicePath = ({ provider, id }: { provider: string; id: string }, t
 /** Where a device is changed: the Settings tab of its page. */
 export const editDevicePath = (provider: string, id: string): string => devicePath({ provider, id }, 'settings');
 
-/** The add page of one option of the picker. */
-export const addDevicePath = (provider: string, option: string): string =>
-  `/devices/new/${encodeURIComponent(provider)}/${encodeURIComponent(option)}`;
+/** The add page of one kind of device (the provider key). */
+export const addDevicePath = (provider: string): string => `/devices/new/${encodeURIComponent(provider)}`;

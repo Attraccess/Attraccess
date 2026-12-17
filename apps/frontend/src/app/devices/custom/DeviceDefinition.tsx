@@ -1,28 +1,21 @@
-import { useCustomDevicesGetOneById } from '@attraccess/react-query-client';
+import type { CustomDeviceKind } from '@attraccess/application-models';
 import { StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { Spinner } from '@heroui/react';
 import { DeviceForm } from '../form/DeviceForm';
 import { draftOf } from '../form/model/draftOf';
 import { useFormTranslations } from '../form/useFormTranslations';
+import { useDeviceKindDevice } from './useDeviceKindDevice';
 
-interface CustomDeviceDefinitionProps {
+interface DeviceDefinitionProps {
+  kind: CustomDeviceKind;
   deviceId: string;
   onSaved: () => void;
 }
 
-/** The grouped form of a saved self-defined device: General, Connection, States, Events and Actions. */
-export function CustomDeviceDefinition({ deviceId, onSaved }: Readonly<CustomDeviceDefinitionProps>) {
+/** The grouped form of a saved HTTP or MQTT device. */
+export function DeviceDefinition({ kind, deviceId, onSaved }: Readonly<DeviceDefinitionProps>) {
   const { t } = useFormTranslations();
-  // Nothing is kept for the next visit: the form must not start from what somebody else changed meanwhile.
-  const {
-    data: device,
-    error,
-    refetch,
-  } = useCustomDevicesGetOneById({ path: { id: deviceId } }, undefined, {
-    gcTime: 0,
-    refetchOnWindowFocus: false,
-    retry: (failures) => failures < 2,
-  });
+  const { data: device, error, refetch } = useDeviceKindDevice(kind, deviceId);
   if (device) {
     // Saved: ask again, and the form starts over from what was stored (`updatedAt` is its key).
     const saved = () => {
@@ -32,6 +25,7 @@ export function CustomDeviceDefinition({ deviceId, onSaved }: Readonly<CustomDev
     return (
       <DeviceForm
         key={`${device.id}-${device.updatedAt}`}
+        kind={kind}
         deviceId={device.id}
         initialDraft={draftOf({ ...device, isSaved: true })}
         onSaved={saved}

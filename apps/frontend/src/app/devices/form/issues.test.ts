@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { issuePlace } from './issuePlace';
 import { issuesOf, issueText } from './issues';
-import { EMPTY_DRAFT, newState } from './model/newItems';
+import { emptyDraftOf, newState } from './model/newItems';
 
 describe('issuesOf', () => {
   it('reads what is wrong with a definition and ignores every other error', () => {
@@ -39,21 +39,29 @@ describe('issueText', () => {
 
 describe('issuePlace', () => {
   const t = (key: string) => key;
-  const draft = { ...EMPTY_DRAFT, states: [{ ...newState(EMPTY_DRAFT), name: 'Power' }, newState(EMPTY_DRAFT)] };
+  const empty = emptyDraftOf('mqtt');
+  const draft = { ...empty, states: [{ ...newState(empty, 'mqtt'), name: 'Power' }, newState(empty, 'mqtt')] };
   it.each([
     ['name', 'device.name'],
-    ['availability', 'device.title'],
-    ['availability.offline', 'device.title, device.offline'],
-    ['connections', 'connections.title'],
-    ['connections.1.baseUrl', 'connections.title 2, connections.baseUrl'],
-    ['connections.0.headers.1.value', 'connections.title 1, http.headers'],
+    ['availability', 'availability.title'],
+    ['availability.offline', 'availability.title, availability.offline'],
+    ['connections', 'connections.titleMqtt'],
+    ['connections.0.serverId', 'connections.titleMqtt, connections.server'],
+    ['connections.0.headers.1.value', 'connections.titleMqtt, http.headers'],
     ['states.0.source.topic', 'states.title, Power, states.topic'],
     ['states.0.options.0.name', 'states.title, Power, choices.title'],
-    ['states.0.source.path', 'states.title, Power, http.fullAddress'],
     ['states.0.cumulative', 'states.title, Power'],
     ['states.1.name', 'states.title, 2, device.name'],
     ['events.4.topic', 'events.title'],
   ])('names where %s is', (path, place) => {
-    expect(issuePlace(path, draft, t as never)).toBe(place);
+    expect(issuePlace(path, draft, t as never, 'mqtt')).toBe(place);
+  });
+
+  it('names the full address of a request without a connection', () => {
+    const http = { ...emptyDraftOf('http'), connections: [] };
+    const states = [{ ...newState(http, 'http'), name: 'Power' }];
+    expect(issuePlace('states.0.source.path', { ...http, states }, t as never, 'http')).toBe(
+      'states.title, Power, http.fullAddress',
+    );
   });
 });

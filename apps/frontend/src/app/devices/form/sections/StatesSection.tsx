@@ -8,7 +8,7 @@ import { StateCard } from './StateCard';
 
 export function StatesSection() {
   const { t } = useFormTranslations();
-  const { draft, change } = useDeviceForm();
+  const { draft, change, kind } = useDeviceForm();
   return (
     <FormSection icon={<GaugeIcon className="size-4" />} title={t('states.title')} intro={t('states.intro')}>
       {draft.states.map((state, index) => (
@@ -18,7 +18,7 @@ export function StatesSection() {
         size="sm"
         variant="secondary"
         className="self-start"
-        onPress={() => change((all) => ({ ...all, states: [...all.states, newState(all)] }))}
+        onPress={() => change((all) => ({ ...all, states: [...all.states, newState(all, kind)] }))}
         data-cy="device-add-state"
       >
         <PlusIcon className="size-4" />

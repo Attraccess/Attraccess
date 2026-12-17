@@ -3,36 +3,18 @@ import { describe, expect, it } from 'vitest';
 import { definitionOf } from './definitionOf';
 import { draftOf } from './draftOf';
 import { keyFromName } from './keys';
-import { newAction, newArgument, newState, newStateOption, EMPTY_DRAFT } from './newItems';
+import { emptyDraftOf, newAction, newArgument, newState, newStateOption } from './newItems';
 import { renamed } from './renamed';
 import { withArgument } from './withArgument';
-import { connectionUsers } from './connectionUsers';
 
-const definition = CustomDeviceDefinitionSchema.parse({
+const mqttDefinition = CustomDeviceDefinitionSchema.parse({
   type: 'plug',
   model: 'Maker 1',
   discoveryId: 'found',
-  connections: [
-    { id: 'mqtt', kind: 'mqtt', serverId: 3 },
-    {
-      id: 'http',
-      kind: 'http',
-      baseUrl: 'http://192.168.1.20',
-      login: { type: 'basic', username: 'admin', password: null },
-      headers: [{ name: 'X-Key', value: null, secret: true }],
-    },
-  ],
+  connections: [{ id: 'mqtt', kind: 'mqtt', serverId: 3 }],
   availability: { connectionId: 'mqtt', topic: 'plug/lwt', path: null, online: 'Online', offline: 'Offline' },
   states: [
     { key: 'on', name: 'On', source: { kind: 'mqtt', connectionId: 'mqtt', topic: 'plug/on' }, type: 'boolean' },
-    {
-      key: 'mode',
-      name: 'Mode',
-      source: { kind: 'http', connectionId: 'http', path: '/mode', headers: [{ name: 'A', value: 'b' }] },
-      path: 'a.b',
-      type: 'enum',
-      options: [{ value: 'eco', name: 'Eco', match: 'E' }],
-    },
   ],
   events: [
     { key: 'press', name: 'Press', connectionId: 'mqtt', topic: 'plug/#', match: { path: 'button', value: '1' } },
@@ -57,19 +39,74 @@ const definition = CustomDeviceDefinitionSchema.parse({
         reply: { topic: 'plug/done' },
       },
     },
-    { key: 'off', name: 'Off', request: { kind: 'http', connectionId: null, path: 'http://x/off' } },
   ],
 });
 
+const httpDefinition = CustomDeviceDefinitionSchema.parse({
+  type: 'plug',
+  model: 'Maker 2',
+  connections: [
+    {
+      id: 'http',
+      kind: 'http',
+      baseUrl: 'http://192.168.1.20',
+      login: { type: 'basic', username: 'admin', password: null },
+      headers: [{ name: 'X-Key', value: null, secret: true }],
+    },
+  ],
+  states: [
+    {
+      key: 'mode',
+      name: 'Mode',
+      source: { kind: 'http', connectionId: 'http', path: '/mode', headers: [{ name: 'A', value: 'b' }] },
+      path: 'a.b',
+      type: 'enum',
+      options: [{ value: 'eco', name: 'Eco', match: 'E' }],
+    },
+  ],
+  actions: [{ key: 'off', name: 'Off', request: { kind: 'http', connectionId: null, path: 'http://x/off' } }],
+});
+
 describe('the form and the definition', () => {
-  it('changes nothing of a saved device that nobody edited', () => {
+  it.each([
+    ['http', httpDefinition],
+    ['mqtt', mqttDefinition],
+  ] as const)('changes nothing of a saved %s device that nobody edited', (kind, definition) => {
     const draft = draftOf({ name: 'Plug', definition, isSaved: true });
-    expect(CustomDeviceDefinitionSchema.parse(definitionOf(draft))).toEqual(definition);
+    expect(CustomDeviceDefinitionSchema.parse(definitionOf(draft, kind))).toEqual(definition);
+  });
+
+  it('sends only what the kind allows', () => {
+    const mixed = draftOf({
+      name: 'Plug',
+      definition: { ...mqttDefinition, connections: [...mqttDefinition.connections, ...httpDefinition.connections] },
+      isSaved: true,
+    });
+    expect(definitionOf(mixed, 'http')).toMatchObject({
+      connections: [{ kind: 'http' }],
+      availability: null,
+      events: [],
+    });
+    expect(definitionOf(mixed, 'mqtt')).toMatchObject({
+      connections: [{ kind: 'mqtt' }],
+      availability: { topic: 'plug/lwt' },
+      events: [{ key: 'press' }],
+    });
+  });
+
+  it.each(['http', 'mqtt'] as const)('starts an empty %s device with one connection of its kind', (kind) => {
+    const draft = emptyDraftOf(kind, 3);
+    expect(draft.connections).toHaveLength(1);
+    expect(draft.connections[0].kind).toBe(kind);
+    expect(newState(draft, kind).source.kind).toBe(kind);
+    expect(newAction(draft, kind).request.kind).toBe(kind);
+    expect(newState(draft, kind).source.connectionId).toBe(draft.connections[0].id);
   });
 
   it.each(CUSTOM_DEVICE_TEMPLATES.map((template) => [template.id, template] as const))(
     'keeps what the template %s fills in',
     (_id, template) => {
+      const { kind } = template;
       const values = Object.fromEntries(
         template.inputs.map(({ key, type, default: preset, options }) => [
           key,
@@ -79,31 +116,32 @@ describe('the form and the definition', () => {
       );
       const built = template.build(values, 'en');
       const draft = draftOf({ name: '', definition: built, isSaved: false });
-      expect(CustomDeviceDefinitionSchema.parse(definitionOf(draft))).toEqual(built);
+      expect(CustomDeviceDefinitionSchema.parse(definitionOf(draft, kind))).toEqual(built);
     },
   );
 
   it('knows which secrets are stored, and sends null to keep them', () => {
     const draft = draftOf({
       name: 'Plug',
-      definition,
-      storedSecrets: ['connections.1.login.password', 'connections.1.headers.0.value'],
+      definition: httpDefinition,
+      storedSecrets: ['connections.0.login.password', 'connections.0.headers.0.value'],
       isSaved: true,
     });
-    const [, http] = draft.connections;
+    const [http] = draft.connections;
     expect(http).toMatchObject({
       login: { isPasswordStored: true, password: null },
       headers: [{ isStored: true, value: null }],
     });
-    expect(definitionOf(draft)).toMatchObject({
-      connections: [{}, { login: { password: null }, headers: [{ value: null }] }],
+    expect(definitionOf(draft, 'http')).toMatchObject({
+      connections: [{ login: { password: null }, headers: [{ value: null }] }],
     });
   });
 
   it('leaves out what does not belong to the chosen type', () => {
-    const state = { ...newState(EMPTY_DRAFT), name: 'Power', unit: 'W', factor: 2, onValue: 'yes', cumulative: true };
+    const empty = emptyDraftOf('http');
+    const state = { ...newState(empty, 'http'), name: 'Power', unit: 'W', factor: 2, onValue: 'yes', cumulative: true };
     const only = (type: 'number' | 'boolean' | 'text') =>
-      (definitionOf({ ...EMPTY_DRAFT, states: [{ ...state, type }] }).states as Record<string, unknown>[])[0];
+      (definitionOf({ ...empty, states: [{ ...state, type }] }, 'http').states as Record<string, unknown>[])[0];
     expect(only('number')).toMatchObject({ unit: 'W', factor: 2, cumulative: true, onValue: null });
     expect(only('boolean')).toMatchObject({ unit: null, factor: null, cumulative: false, onValue: 'yes' });
     expect(only('text')).toMatchObject({ unit: null, onValue: null, options: [] });
@@ -111,14 +149,15 @@ describe('the form and the definition', () => {
 
   it('takes the value of a new choice from the text of the device, but keeps a saved one', () => {
     const option = { ...newStateOption(), match: 'E', name: '' };
+    const empty = emptyDraftOf('mqtt');
     const states = [
       {
-        ...newState(EMPTY_DRAFT),
+        ...newState(empty, 'mqtt'),
         type: 'enum' as const,
         options: [option, { ...option, value: 'eco', isSaved: true, name: 'Eco' }],
       },
     ];
-    expect(definitionOf({ ...EMPTY_DRAFT, states })).toMatchObject({
+    expect(definitionOf({ ...empty, states }, 'mqtt')).toMatchObject({
       states: [
         {
           options: [
@@ -128,12 +167,6 @@ describe('the form and the definition', () => {
         },
       ],
     });
-  });
-
-  it('tells what goes over a connection', () => {
-    const draft = draftOf({ name: 'Plug', definition, isSaved: true });
-    expect(connectionUsers(draft, 'mqtt')).toEqual({ names: ['On', 'Press', 'Set'], availability: true });
-    expect(connectionUsers(draft, 'http')).toEqual({ names: ['Mode'], availability: false });
   });
 });
 
@@ -149,7 +182,7 @@ describe('keys', () => {
   });
 
   it('follow the name until the item is saved or got a key of its own', () => {
-    const item = newState(EMPTY_DRAFT);
+    const item = newState(emptyDraftOf('http'), 'http');
     expect(renamed(item, 'Power', [item], 'state').key).toBe('power');
     expect(renamed({ ...item, isSaved: true }, 'Power', [item], 'state')).toMatchObject({
       key: 'state',
@@ -161,7 +194,7 @@ describe('keys', () => {
   it('are changed where an action uses them', () => {
     const input = { ...newArgument([]), key: 'value' };
     const http = {
-      ...newAction(EMPTY_DRAFT),
+      ...newAction(emptyDraftOf('http'), 'http'),
       arguments: [input],
       request: {
         kind: 'http' as const,
