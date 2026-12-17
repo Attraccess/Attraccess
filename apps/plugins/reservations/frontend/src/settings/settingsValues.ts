@@ -27,3 +27,10 @@ export const comparable = (values: ResourceSettingsValues, fields: readonly Sett
 
 export const pick = <F extends SettingsField>(values: ResourceSettingsValues, fields: readonly F[]) =>
   Object.fromEntries(fields.map((field) => [field, values[field]])) as Pick<ResourceSettingsValues, F>;
+
+/** The fields whose value in `values` differs from `server`; bookable hours are compared by their ranges. */
+export const changedFields = <F extends SettingsField>(
+  values: ResourceSettingsValues,
+  server: ResourceSettingsValues,
+  fields: readonly F[],
+): F[] => fields.filter((field) => comparable(values, [field]) !== comparable(server, [field]));

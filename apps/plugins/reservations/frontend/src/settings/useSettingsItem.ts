@@ -6,12 +6,14 @@ import { describeError } from '../lib/errors';
 import { useInvalidateReservations } from '../lib/queries';
 import type { ResourceSettings, ResourceSettingsValues } from '../lib/types';
 import { validateSettingsForm } from '../lib/validation';
-import { comparable, pick, toValues, type SettingsField } from './settingsValues';
+import { changedFields, comparable, pick, toValues, type SettingsField } from './settingsValues';
 
 /**
- * One settings entry's view of a resource's reservation settings: it edits only `fields`, and saving sends only those.
- * The server merges them under its resource lock, so other entries' saved or unsaved edits, and other managers' saves,
- * are neither lost nor overwritten. `guardDisable` asks before switching reservations off while bookings are ahead.
+ * One settings entry's view of a resource's reservation settings: it edits only `fields`, and saving sends only those
+ * of them whose value differs from the settings last loaded. The server merges them under its resource lock, so other
+ * entries' saved or unsaved edits stay untouched, and so does a field another manager saved meanwhile unless this entry
+ * changed it too (then the later save wins). `guardDisable` asks before switching reservations off while bookings are
+ * ahead.
  */
 export function useSettingsItem<F extends SettingsField>(
   resourceId: number,
@@ -28,7 +30,8 @@ export function useSettingsItem<F extends SettingsField>(
     retry: false,
     refetchOnWindowFocus: false,
   });
-  const [draft, setDraft] = useState<Pick<ResourceSettingsValues, F> | null>(null);
+  // Only the fields edited here, so a field left alone always shows, and saves, what the server has.
+  const [draft, setDraft] = useState<Partial<Pick<ResourceSettingsValues, F>> | null>(null);
   const [confirmDisable, setConfirmDisable] = useState<number | null>(null);
   const [success, setSuccess] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -52,7 +55,9 @@ export function useSettingsItem<F extends SettingsField>(
         // A door reports check-in as off whatever is stored, and offers no switch for it, so it is not sent.
         ...pick(
           values as ResourceSettingsValues,
-          isDoor ? fields.filter((field) => field !== 'checkInEnabled') : fields,
+          changedFields(values as ResourceSettingsValues, server as ResourceSettingsValues, fields).filter(
+            (field) => !isDoor || field !== 'checkInEnabled',
+          ),
         ),
         cancelFutureBookings,
       }),
@@ -100,7 +105,7 @@ export function useSettingsItem<F extends SettingsField>(
     invalid: Object.keys(errors).length > 0,
     isSaving: save.isPending,
     set: <K extends F>(key: K, value: ResourceSettingsValues[K]) =>
-      setDraft({ ...pick(values as ResourceSettingsValues, fields), ...draft, [key]: value }),
+      setDraft((current) => ({ ...current, [key]: value })),
     checkAndSave,
     confirmDisable,
     /** Keeps reservations on after a cancelled warning, since the server still has them enabled. */

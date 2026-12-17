@@ -9,6 +9,7 @@ import { HoursSettingsItem } from './HoursSettingsItem';
 import { LimitsSettingsItem } from './LimitsSettingsItem';
 import { ResourceSettingsForm } from './ResourceSettingsForm';
 import { RulesSettingsItem } from './RulesSettingsItem';
+import { changedFields, toValues } from './settingsValues';
 
 const settings = {
   resourceId: 3,
@@ -69,7 +70,7 @@ describe('reservation settings items', () => {
     await user.click(screen.getByRole('button', { name: 'Disable and cancel 4 bookings' }));
     await waitFor(() => expect(calls.some((call) => call.method === 'PUT')).toBe(true));
     const put = calls.find((call) => call.method === 'PUT');
-    expect(put?.body).toMatchObject({ enabled: false, cancelFutureBookings: true });
+    expect(put?.body).toEqual({ enabled: false, cancelFutureBookings: true });
   });
 
   it('enables Save while a number is still being typed, not only after the field lost focus', async () => {
@@ -119,11 +120,7 @@ describe('reservation settings items', () => {
     expect(screen.queryByRole('switch', { name: /Require check-in/ })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Save' }));
     expect(await screen.findByText('Settings saved')).toBeInTheDocument();
-    expect(calls.find((call) => call.method === 'PUT')?.body).toEqual({
-      enabled: true,
-      approvalRequired: true,
-      whoCanBook: 'can-start',
-    });
+    expect(calls.find((call) => call.method === 'PUT')?.body).toEqual({ approvalRequired: true });
   });
 
   it('adds and removes a bookable-hours range for a weekday', async () => {
@@ -210,15 +207,40 @@ describe('reservation settings items', () => {
     );
     await user.click(screen.getAllByRole('button', { name: 'Save' })[1]);
     expect(await screen.findByText('Settings saved')).toBeInTheDocument();
-    expect(calls.find((call) => call.method === 'PUT')?.body).toEqual({
-      bufferBeforeMinutes: 10,
-      bufferAfterMinutes: 0,
-      maxActiveBookingsPerUser: 3,
-    });
+    expect(calls.find((call) => call.method === 'PUT')?.body).toEqual({ bufferBeforeMinutes: 10 });
     // The other item shows the duration another manager saved, from the answer of the save.
     // The success dialog hides the page from the accessibility tree while it is open.
     expect(screen.getByRole('textbox', { name: 'Maximum duration (minutes)', hidden: true })).toHaveValue('120');
     expect(screen.getByRole('textbox', { name: /Buffer before/, hidden: true })).toHaveValue('10');
+  });
+
+  it('sends only the changed field of an item, so a field another manager changed meanwhile stays', async () => {
+    const user = userEvent.setup();
+    // Another manager narrowed who can book; this page learns it from the answer of its own Limits save.
+    const elsewhere = { ...settings, whoCanBook: 'managers-only', bufferBeforeMinutes: 10 };
+    const calls = mockFetch({
+      'GET /resources/3/settings': settings,
+      'PUT /resources/3/settings': (call: { body: unknown }) => ({
+        body: { settings: { ...elsewhere, ...(call.body as object) }, cancelledBookings: 0 },
+      }),
+    });
+    renderWithProviders(
+      <>
+        <BookingSettingsItem resourceId={3} />
+        <LimitsSettingsItem resourceId={3} />
+      </>,
+    );
+    await user.click(await screen.findByRole('switch', { name: /need approval/ }));
+    const buffer = screen.getByRole('textbox', { name: /Buffer before/ });
+    await user.clear(buffer);
+    await user.type(buffer, '10');
+    await user.tab();
+    await user.click(screen.getAllByRole('button', { name: 'Save' })[1]);
+    await user.click(await screen.findByRole('button', { name: 'Close' }));
+    await user.click(screen.getAllByRole('button', { name: 'Save' })[0]);
+    expect(await screen.findByText('Settings saved')).toBeInTheDocument();
+    const puts = calls.filter((call) => call.method === 'PUT');
+    expect(puts.map((call) => call.body)).toEqual([{ bufferBeforeMinutes: 10 }, { approvalRequired: true }]);
   });
 
   it("keeps an item's unsaved edit while another item saves", async () => {
@@ -294,5 +316,23 @@ describe('reservation settings items', () => {
       expect(document.querySelector('[data-cy="reservations-settings-loading"]')).not.toBeInTheDocument(),
     );
     expect(screen.queryByRole('heading')).not.toBeInTheDocument();
+  });
+});
+
+describe('changedFields', () => {
+  const server = toValues(settings as never);
+
+  it('lists only the fields whose value differs', () => {
+    const values = { ...server, approvalRequired: true };
+    expect(changedFields(values, server, ['enabled', 'approvalRequired', 'whoCanBook'])).toEqual(['approvalRequired']);
+  });
+
+  it('does not count a weekday without ranges as a change of the bookable hours', () => {
+    expect(changedFields({ ...server, bookableHours: { mon: [] } }, server, ['bookableHours'])).toEqual([]);
+    expect(
+      changedFields({ ...server, bookableHours: { mon: [{ start: '09:00', end: '17:00' }] } }, server, [
+        'bookableHours',
+      ]),
+    ).toEqual(['bookableHours']);
   });
 });
