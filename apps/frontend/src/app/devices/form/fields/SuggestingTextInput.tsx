@@ -36,7 +36,8 @@ export function SuggestingTextInput(props: Readonly<SuggestingTextInputProps>) {
   return (
     <ComboBox
       {...field}
-      className="w-full min-w-0"
+      // Spaced like the text fields and selects around it (see styles.css), not like other combo boxes.
+      className="w-full min-w-0 gap-2"
       items={shown}
       inputValue={value}
       onInputChange={(next) => {
