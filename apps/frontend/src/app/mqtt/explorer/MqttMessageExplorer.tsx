@@ -14,10 +14,11 @@ import {
 import { Checkbox, FieldError, Input, Label, ListBox, Select, TextArea, TextField } from '@heroui/react';
 import { useMqttExplorerPublish } from '@attraccess/react-query-client';
 import { MessagesSquareIcon, PauseIcon, PlayIcon, SendIcon, Trash2Icon } from 'lucide-react';
-import { memo, useCallback, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { memo, useCallback, useMemo, useRef, useState } from 'react';
 import { useLiveUpdates } from '../../../utils/live-updates';
 import type { MqttExplorerLiveEvent, MqttExplorerLiveMessage } from '../../../utils/live-updates/types';
 import { decodePayload, type DecodedPayload } from './payload';
+import { usePageVisible } from './usePageVisible';
 import { isPublishablePayload, isPublishableTopic, isValidTopicFilter, type TopicSuggestions } from './topics';
 import de from './de.json';
 import en from './en.json';
@@ -112,19 +113,6 @@ const MessageRow = memo(function MessageRow({
     </li>
   );
 });
-
-function subscribeVisibility(onChange: () => void) {
-  document.addEventListener('visibilitychange', onChange);
-  return () => document.removeEventListener('visibilitychange', onChange);
-}
-
-function usePageVisible(): boolean {
-  return useSyncExternalStore(
-    subscribeVisibility,
-    () => document.visibilityState !== 'hidden',
-    () => true,
-  );
-}
 
 // One live subscription. The parent renders it keyed by a generation that
 // bumps on every Subscribe / Apply filter, so each press opens a new

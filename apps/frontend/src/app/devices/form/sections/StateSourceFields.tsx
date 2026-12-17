@@ -1,6 +1,6 @@
 import { ConnectionSelect } from '../fields/ConnectionSelect';
 import { HttpRequestFields } from '../fields/HttpRequestFields';
-import { TextInput } from '../fields/TextInput';
+import { SuggestingTextInput } from '../fields/SuggestingTextInput';
 import type { DraftConnection, DraftState } from '../model/draft';
 import { sourceOver } from '../model/newItems';
 import { useFormTranslations } from '../useFormTranslations';
@@ -25,9 +25,10 @@ export function StateSourceFields({ path, source, onChange }: Readonly<StateSour
     <>
       <ConnectionSelect path={`${path}.connectionId`} value={source.connectionId} onChange={choose} />
       {source.kind === 'mqtt' ? (
-        <TextInput
+        <SuggestingTextInput
           path={`${path}.topic`}
           label={t('states.topic')}
+          source={{ connectionId: source.connectionId, kind: 'topics' }}
           description={t('states.topicHint')}
           value={source.topic}
           onChange={(topic) => onChange({ ...source, topic })}

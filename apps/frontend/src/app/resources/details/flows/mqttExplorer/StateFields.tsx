@@ -1,7 +1,7 @@
 import { Input, Label, TextField } from '@heroui/react';
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import { Select } from '../../../../../components/select';
-import type { PayloadValue, ValueType } from './payloadValues';
+import type { PayloadValue, ValueType } from '../../../../mqtt/explorer/payloadValues';
 import de from './de.json';
 import en from './en.json';
 

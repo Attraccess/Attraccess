@@ -3,6 +3,7 @@ import { SelectInput } from '../fields/SelectInput';
 import { TextInput } from '../fields/TextInput';
 import type { DraftState } from '../model/draft';
 import { newStateOption } from '../model/newItems';
+import { stateTopic } from '../samples/stateTopic';
 import { useFormTranslations } from '../useFormTranslations';
 import { ChoicesEditor } from './ChoicesEditor';
 
@@ -49,6 +50,12 @@ export function StateValueFields({ path, state, onChange }: Readonly<StateValueF
           newChoice={newStateOption}
           textLabel={t('choices.deviceText')}
           textOf={({ match }) => match}
+          textSource={{
+            connectionId: state.source.connectionId,
+            kind: 'values',
+            topic: stateTopic(state),
+            path: state.path,
+          }}
           withText={(option, match) => ({ ...option, match })}
           onChange={(next) => onChange({ options: next })}
         />
