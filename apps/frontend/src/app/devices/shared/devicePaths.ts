@@ -3,7 +3,7 @@ export const DEVICES_PATH = '/devices';
 export const NEW_DEVICE_PATH = '/devices/new';
 export const COMPANION_SETTINGS_PATH = '/devices/companion';
 /** The plugins' own sections, such as the Matter network, are on the Settings page. */
-export const PLUGIN_SETTINGS_PATH = '/settings';
+export const PLUGIN_SETTINGS_PATH = '/settings#plugins';
 
 /** Tabs of the device page; plugins add their own after these. */
 export const CORE_DEVICE_TABS = ['overview', 'settings', 'flows'] as const;

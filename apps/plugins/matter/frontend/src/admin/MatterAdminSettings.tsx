@@ -1,6 +1,6 @@
 import { StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { Spinner, Tabs } from '@heroui/react';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useMatterTranslations } from '../i18n';
 import { MatterConnectionScope } from '../MatterConnectionScope';
@@ -25,6 +25,18 @@ export function MatterAdminSettings() {
   const requested = params.get(MATTER_SETTINGS_TAB_PARAM);
   const active = visible.find((tab) => tab.key === requested) ?? visible[0];
 
+  // A link that names a tab (the health cards, the old `/matter/...` addresses) lands on the section, which is far down
+  // the Settings page. Only when it opens, not when the tab is changed here.
+  const root = useRef<HTMLDivElement>(null);
+  const isLinked = useRef(requested !== null);
+  const isReady = permissions.known && active !== undefined;
+  useEffect(() => {
+    if (isReady && isLinked.current) {
+      isLinked.current = false;
+      root.current?.scrollIntoView?.({ block: 'start' });
+    }
+  }, [isReady]);
+
   if (!permissions.known) return <Spinner data-cy="matter-page-loading" />;
   if (!active) {
     return (
@@ -47,7 +59,7 @@ export function MatterAdminSettings() {
   const Content = active.Content;
   return (
     <MatterConnectionScope settingsActive={onInfrastructure} pollFabric={active.key !== 'network'}>
-      <div className="mt:flex mt:min-w-0 mt:flex-col mt:gap-4" data-cy="matter-page">
+      <div ref={root} className="mt:flex mt:min-w-0 mt:flex-col mt:gap-4" data-cy="matter-page">
         <MatterDegradedBanner permissions={permissions} onInfrastructure={onInfrastructure} />
         <MatterFabricSetupBanner permissions={permissions} hidden={active.key === 'network' || onInfrastructure} />
         <Tabs selectedKey={active.key} onSelectionChange={select} data-cy="matter-tabs">

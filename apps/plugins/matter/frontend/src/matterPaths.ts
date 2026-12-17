@@ -19,18 +19,37 @@ export const MATTER_DEVICES_PATH = '/devices?provider=matter';
 /** A device's page of the host. */
 export const matterDevicePath = (nodeId: string): string => `/devices/matter/${encodeURIComponent(nodeId)}`;
 
-/** The old pages of the plugin and where they lead now. `:nodeId` is carried over. */
-export const MATTER_REDIRECTS: readonly { path: string; to: (nodeId: string | undefined) => string }[] = [
+/** The tabs the plugin adds to a device page; the old per-device pages lead to them. */
+const MATTER_DEVICE_TABS: Readonly<Record<string, string>> = {
+  endpoints: 'endpoints',
+  details: 'details',
+  health: 'details',
+  history: 'history',
+};
+
+/** The old pages of the plugin and where they lead now. `:nodeId` and `:tab` are carried over. */
+export const MATTER_REDIRECTS: readonly {
+  path: string;
+  to: (nodeId: string | undefined, tab?: string) => string;
+}[] = [
   { path: MATTER_BASE_PATH, to: () => MATTER_DEVICES_PATH },
   { path: `${MATTER_BASE_PATH}/devices`, to: () => MATTER_DEVICES_PATH },
   {
     path: `${MATTER_BASE_PATH}/devices/:nodeId`,
     to: (nodeId) => (nodeId ? matterDevicePath(nodeId) : MATTER_DEVICES_PATH),
   },
+  {
+    path: `${MATTER_BASE_PATH}/devices/:nodeId/:tab`,
+    to: (nodeId, tab) => {
+      if (!nodeId) return MATTER_DEVICES_PATH;
+      const key = tab ? MATTER_DEVICE_TABS[tab] : undefined;
+      return key ? `${matterDevicePath(nodeId)}/${key}` : matterDevicePath(nodeId);
+    },
+  },
   { path: `${MATTER_BASE_PATH}/batteries`, to: () => matterSettingsPath('batteries') },
   { path: `${MATTER_BASE_PATH}/infrastructure`, to: () => matterSettingsPath('infrastructure') },
   { path: `${MATTER_BASE_PATH}/thread`, to: () => matterSettingsPath('thread') },
-  { path: `${MATTER_BASE_PATH}/commissioning`, to: () => '/devices' },
+  { path: `${MATTER_BASE_PATH}/commissioning`, to: () => '/devices/new/matter' },
   { path: `${MATTER_BASE_PATH}/health`, to: () => matterSettingsPath('health') },
   { path: `${MATTER_BASE_PATH}/updates`, to: () => matterSettingsPath('updates') },
 ];

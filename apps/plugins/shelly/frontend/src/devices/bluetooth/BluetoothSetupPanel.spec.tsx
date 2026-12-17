@@ -98,7 +98,7 @@ describe('BluetoothSetupPanel', () => {
     Object.defineProperty(navigator, 'bluetooth', { configurable: true, value: undefined });
     renderPanel();
     expect(screen.getByText('Bluetooth is not available here')).toBeInTheDocument();
-    expect(screen.getByText(/Shelly on the network/)).toBeInTheDocument();
+    expect(screen.getByText(/Enter an address/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Select device/ })).not.toBeInTheDocument();
   });
 

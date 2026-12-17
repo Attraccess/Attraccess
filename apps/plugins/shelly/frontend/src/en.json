@@ -135,7 +135,7 @@
       "title": "Bluetooth is not available here",
       "noApi": "This browser cannot use Web Bluetooth. Open Attraccess in Chrome or Edge on a desktop or Android device.",
       "insecure": "Web Bluetooth only works on HTTPS pages or on localhost. Open Attraccess over HTTPS.",
-      "alternatives": "You can still add the device with “Shelly on the network” if you know its IP address, or search the network once it is on it."
+      "alternatives": "You can still add the device with “Enter an address” if you know its IP address, or search the network once it is on it."
     },
     "start": {
       "intro": "Stand next to the Shelly and make sure it is powered and factory reset. Works with Shelly Gen2, Gen3 and Gen4 devices. Gen1 devices cannot be set up over Bluetooth.",
@@ -145,7 +145,7 @@
     },
     "connect": {
       "title": "Could not connect",
-      "noRpcService": "This device does not offer Shelly's Bluetooth RPC service. Gen1 devices never do. On some Gen2 firmware, enable “RPC over Bluetooth” in the device's web interface. Otherwise join it to Wi-Fi through its own access point, then add it with “Shelly on the network”.",
+      "noRpcService": "This device does not offer Shelly's Bluetooth RPC service. Gen1 devices never do. On some Gen2 firmware, enable “RPC over Bluetooth” in the device's web interface. Otherwise join it to Wi-Fi through its own access point, then add it with “Enter an address”.",
       "adapterOff": "Bluetooth is switched off or missing on this computer. Switch it on and try again.",
       "linkLost": "The Bluetooth connection could not be established. Move closer to the device and try again.",
       "generic": "Could not talk to the device over Bluetooth."
@@ -216,12 +216,12 @@
       "title": "Setup failed at “{{step}}”",
       "titleGeneric": "Setup failed",
       "wrongPassword": "The device rejected the admin password. Check it and try again.",
-      "linkLost": "The Bluetooth connection was lost. Move closer to the device and start over. If the device already joined Wi-Fi, add it with “Shelly on the network”.",
+      "linkLost": "The Bluetooth connection was lost. Move closer to the device and start over. If the device already joined Wi-Fi, add it with “Enter an address”.",
       "joinTimeout": "The device did not get an IP address within 60 seconds (last status: {{status}}). Check the password, and that the network is 2.4 GHz — Shelly devices cannot join 5 GHz networks.",
       "timeout": "The device did not answer over Bluetooth in time. Move closer and try again.",
       "rpc": "The device refused the request: {{method}} returned “{{message}}” (code {{code}}).",
-      "registerFailed": "The device is on the network, but Attraccess could not add it ({{message}}). Add it with “Shelly on the network”.",
-      "registerFailedNoDetail": "The device is on the network, but Attraccess could not add it. Add it with “Shelly on the network”.",
+      "registerFailed": "The device is on the network, but Attraccess could not add it ({{message}}). Add it with “Enter an address”.",
+      "registerFailedNoDetail": "The device is on the network, but Attraccess could not add it. Add it with “Enter an address”.",
       "generic": "Something went wrong while talking to the device.",
       "retry": "Start over"
     },
@@ -238,7 +238,7 @@
       "bluetoothUnknown": "The device did not confirm that Bluetooth is off. It is set up and registered; check Bluetooth in the device's web interface.",
       "alreadyRegistered": "A device with the IP {{ip}} is already registered in Attraccess, so nothing was added.",
       "restartTitle": "The device is restarting",
-      "restart": "Wi-Fi is set and the device is restarting. Once it is online, add it with “Shelly on the network”, then store its admin password. Bluetooth is left on.",
+      "restart": "Wi-Fi is set and the device is restarting. Once it is online, add it with “Enter an address”, then store its admin password. Bluetooth is left on.",
       "open": "Open device"
     }
   },

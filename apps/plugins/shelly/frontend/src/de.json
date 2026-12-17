@@ -135,7 +135,7 @@
       "title": "Bluetooth ist hier nicht verfügbar",
       "noApi": "Dieser Browser unterstützt kein Web Bluetooth. Öffne Attraccess in Chrome oder Edge auf einem Desktop- oder Android-Gerät.",
       "insecure": "Web Bluetooth funktioniert nur auf HTTPS-Seiten oder auf localhost. Öffne Attraccess über HTTPS.",
-      "alternatives": "Du kannst das Gerät trotzdem über „Shelly im Netzwerk“ hinzufügen, wenn du seine IP-Adresse kennst, oder das Netzwerk durchsuchen, sobald es darin ist."
+      "alternatives": "Du kannst das Gerät trotzdem über „Adresse eingeben“ hinzufügen, wenn du seine IP-Adresse kennst, oder das Netzwerk durchsuchen, sobald es darin ist."
     },
     "start": {
       "intro": "Geh zum Shelly und stell sicher, dass er Strom hat und auf Werkseinstellungen zurückgesetzt ist. Funktioniert mit Shelly Gen2, Gen3 und Gen4. Gen1-Geräte lassen sich nicht über Bluetooth einrichten.",
@@ -145,7 +145,7 @@
     },
     "connect": {
       "title": "Verbindung fehlgeschlagen",
-      "noRpcService": "Dieses Gerät bietet Shellys Bluetooth-RPC-Dienst nicht an. Gen1-Geräte tun das nie. Aktiviere bei manchen Gen2-Firmwares „RPC über Bluetooth“ in der Weboberfläche des Geräts. Andernfalls verbinde es über seinen eigenen Access Point mit dem WLAN und füge es dann über „Shelly im Netzwerk“ hinzu.",
+      "noRpcService": "Dieses Gerät bietet Shellys Bluetooth-RPC-Dienst nicht an. Gen1-Geräte tun das nie. Aktiviere bei manchen Gen2-Firmwares „RPC über Bluetooth“ in der Weboberfläche des Geräts. Andernfalls verbinde es über seinen eigenen Access Point mit dem WLAN und füge es dann über „Adresse eingeben“ hinzu.",
       "adapterOff": "Bluetooth ist an diesem Computer ausgeschaltet oder nicht vorhanden. Schalte es ein und versuche es erneut.",
       "linkLost": "Die Bluetooth-Verbindung konnte nicht hergestellt werden. Gehe näher an das Gerät heran und versuche es erneut.",
       "generic": "Die Kommunikation mit dem Gerät über Bluetooth ist fehlgeschlagen."
@@ -216,12 +216,12 @@
       "title": "Einrichtung bei „{{step}}“ fehlgeschlagen",
       "titleGeneric": "Einrichtung fehlgeschlagen",
       "wrongPassword": "Das Gerät hat das Admin-Passwort abgelehnt. Prüfe es und versuche es erneut.",
-      "linkLost": "Die Bluetooth-Verbindung wurde unterbrochen. Gehe näher an das Gerät heran und beginne von vorn. Wenn das Gerät schon im WLAN ist, füge es über „Shelly im Netzwerk“ hinzu.",
+      "linkLost": "Die Bluetooth-Verbindung wurde unterbrochen. Gehe näher an das Gerät heran und beginne von vorn. Wenn das Gerät schon im WLAN ist, füge es über „Adresse eingeben“ hinzu.",
       "joinTimeout": "Das Gerät hat innerhalb von 60 Sekunden keine IP-Adresse erhalten (letzter Status: {{status}}). Prüfe das Passwort und ob das Netzwerk 2,4 GHz nutzt – Shelly-Geräte können keinem 5-GHz-Netzwerk beitreten.",
       "timeout": "Das Gerät hat nicht rechtzeitig über Bluetooth geantwortet. Gehe näher heran und versuche es erneut.",
       "rpc": "Das Gerät hat die Anfrage abgelehnt: {{method}} lieferte „{{message}}“ (Code {{code}}).",
-      "registerFailed": "Das Gerät ist im Netzwerk, aber Attraccess konnte es nicht hinzufügen ({{message}}). Füge es über „Shelly im Netzwerk“ hinzu.",
-      "registerFailedNoDetail": "Das Gerät ist im Netzwerk, aber Attraccess konnte es nicht hinzufügen. Füge es über „Shelly im Netzwerk“ hinzu.",
+      "registerFailed": "Das Gerät ist im Netzwerk, aber Attraccess konnte es nicht hinzufügen ({{message}}). Füge es über „Adresse eingeben“ hinzu.",
+      "registerFailedNoDetail": "Das Gerät ist im Netzwerk, aber Attraccess konnte es nicht hinzufügen. Füge es über „Adresse eingeben“ hinzu.",
       "generic": "Bei der Kommunikation mit dem Gerät ist etwas schiefgelaufen.",
       "retry": "Von vorn beginnen"
     },
@@ -238,7 +238,7 @@
       "bluetoothUnknown": "Das Gerät hat nicht bestätigt, dass Bluetooth aus ist. Es ist eingerichtet und registriert; prüfe Bluetooth in der Weboberfläche des Geräts.",
       "alreadyRegistered": "Ein Gerät mit der IP {{ip}} ist in Attraccess bereits registriert, daher wurde nichts hinzugefügt.",
       "restartTitle": "Das Gerät startet neu",
-      "restart": "Das WLAN ist eingestellt und das Gerät startet neu. Sobald es online ist, füge es über „Shelly im Netzwerk“ hinzu und hinterlege dann sein Admin-Passwort. Bluetooth bleibt eingeschaltet.",
+      "restart": "Das WLAN ist eingestellt und das Gerät startet neu. Sobald es online ist, füge es über „Adresse eingeben“ hinzu und hinterlege dann sein Admin-Passwort. Bluetooth bleibt eingeschaltet.",
       "open": "Gerät öffnen"
     }
   },

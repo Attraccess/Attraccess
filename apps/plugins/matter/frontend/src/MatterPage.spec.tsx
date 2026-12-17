@@ -483,6 +483,7 @@ describe('plugin registration', () => {
       '/matter',
       '/matter/devices',
       '/matter/devices/:nodeId',
+      '/matter/devices/:nodeId/:tab',
       '/matter/batteries',
       '/matter/infrastructure',
       '/matter/thread',

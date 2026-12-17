@@ -17,6 +17,8 @@ export function useFirmwareOverview() {
       const next = await listDevices();
       setDevices(next);
       setError(null);
+      // The list is there; the firmware checks may take as long as the slowest device needs to answer.
+      setLoading(false);
       try {
         const entries = await listFirmware();
         setFirmware(Object.fromEntries(entries.map((entry) => [entry.deviceId, entry])));
