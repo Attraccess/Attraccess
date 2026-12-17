@@ -139,7 +139,7 @@ describe('ReservationsCard', () => {
 
   it('opens the booking dialog from the Reserve button of the week drawer', async () => {
     const user = userEvent.setup();
-    mockFetch({
+    const calls = mockFetch({
       ...bookingRoutes(),
       'GET /resources/3/availability': availability(),
       'GET /resources/3/pending-decision': null,
@@ -152,6 +152,7 @@ describe('ReservationsCard', () => {
     expect(await screen.findByRole('heading', { name: 'Reserve Laser' })).toBeInTheDocument();
     // What the dialog offers first (a day or a time) is the booking dialog's own business: it is open.
     await waitFor(() => expect(document.querySelector('[data-cy="reservations-booking-submit"]')).not.toBeNull());
+    expect(calls.some((call) => call.path.startsWith('/resources/3/booking/'))).toBe(true);
   });
 
   it('lists the same week as the section summary and the keep-or-free question, from one shared request', async () => {
