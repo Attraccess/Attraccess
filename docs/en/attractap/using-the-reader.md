@@ -442,15 +442,16 @@ With the [Reservations](plugins/reservations/overview.md) plugin, a Touch reader
 1. Sign in with your card and tap the resource's name to open its details. Tap the tile **Reservieren** (Reserve). If you already have bookings there, they come first; then tap **Neu reservieren** (New booking).
 2. Tap a day in the calendar. The marks show which days are mostly free (for the default duration) and which have only some times left.
 3. Choose how long you need it and one of the suggested times on that day. The button at the bottom names the time it books, for example **10:00 reservieren** (Reserve 10:00). The back arrow returns to the calendar.
-4. For any other time, tap **Andere Zeit** (Other time). Change the start and the duration with **-** and **+**, tap the bar to jump to a time of the day, or tap the date to pick another day in the calendar. Only free times can be chosen. A time that overlaps a maintenance window gets a warning line, but you can still book it.
-5. The reader confirms the booking and says by when you have to start the machine. If the resource needs approval, it says that a manager decides first.
+4. For any other time, tap **Andere Zeit** (Other time). Change the start and the duration with **-** and **+**, tap the bar to jump to a time of the day, or tap the date to pick another day in the calendar. Only free times can be chosen.
+5. Tap the button with the time (for example **10:00 reservieren**). A confirmation screen shows the day, the time and the resource. It also says when a manager has to approve the booking first (the button then says **anfragen**, Request), and it warns when the time overlaps a maintenance (with "Ende unbekannt", no known end, if there is none). A maintenance never stops you from booking. Tap **Zurück** (Back) to choose again, or the button at the bottom to book.
+6. The reader confirms the booking and says by when you have to start the machine. If the resource needs approval, it says that a manager decides first.
 
 ![Durations and four suggested times, with a button that books the chosen one](../../_media/attractap/reserve-suggestions-en.png)
 
 ![The day as a bar of free and reserved times, with start and duration below](../../_media/attractap/reserve-time-en.png)
 
 > [!NOTE]
-> The first two screenshots show the earlier flow, where the suggestions came before the day. The calendar step and the maintenance warning line are not shown in them yet.
+> The first two screenshots show the earlier flow, where the suggestions came before the day. The calendar step and the confirmation screen are not shown in them yet.
 
 If you have bookings for this resource, the tile **Reservieren** says how many, for example **2 eigene Buchungen** (2 bookings of yours). Tap it to see them. Tap a booking and then **Zeit ändern** (Change time) or **Buchung stornieren** (Cancel booking). While a booking is running, you can change its end or end it and free the rest. Cancelling and ending always ask first. If you may not book anything new here, the tile is called **Deine Buchungen** (Your bookings).
 

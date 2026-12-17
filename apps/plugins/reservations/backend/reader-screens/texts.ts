@@ -37,6 +37,10 @@ export const screenTexts = {
           `Maintenance from ${from} until about ${until}. The resource may not be usable then.`,
           `Wartung ab ${from} bis ca. ${until}. Die Ressource ist dann evtl. nicht nutzbar.`,
         ),
+  back: text('Back', 'Zurück'),
+  confirmTitle: text('Confirm booking', 'Buchung bestätigen'),
+  confirmRequestTitle: text('Confirm request', 'Anfrage bestätigen'),
+  confirmChangeTitle: text('Confirm new time', 'Neue Zeit bestätigen'),
   tryShorter: text('Try a shorter time.', 'Versuche es mit einer kürzeren Dauer.'),
 
   today: text('Today', 'Heute'),

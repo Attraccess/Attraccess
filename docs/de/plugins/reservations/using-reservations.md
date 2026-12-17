@@ -55,7 +55,7 @@ stornieren können.
 [Wartung](resources/maintenance.md) hindert Sie nie am Buchen. Überschneidet Ihre Zeit ein Wartungsfenster, zeigt der
 Dialog eine Warnung mit dem Wartungszeitraum (oder „ein Ende ist nicht bekannt“, wenn es keines gibt oder das erwartete
 Ende vorbei ist) und sagt, dass die Ressource dann möglicherweise nicht nutzbar ist. Die Warnung erscheint auch beim Ändern
-einer Buchung und am Reader. Die Wartung bleibt im Tagesbalken eingezeichnet, und die Wochenansicht zeigt sie weiter,
+einer Buchung und auf dem Bestätigungsbildschirm des Readers. Die Wartung bleibt im Tagesbalken eingezeichnet, und die Wochenansicht zeigt sie weiter,
 aber Zeiten darin können gebucht werden. Eine Wartung ohne bekanntes Ende warnt für jede Zeit nach ihrem Beginn.
 
 Eine Sitzung während der Wartung zu starten ist für Personen, die die Wartung der Maschine nicht verwalten dürfen, weiterhin nicht möglich. Liegt Ihre Buchung in einem Wartungsfenster
@@ -233,7 +233,7 @@ Sie sich mit Ihrer Karte an, öffnen Sie die Ressource und tippen Sie auf **Rese
 Buchungen, nennt die Kachel ihre Zahl und öffnet die Liste, mit **Neu reservieren** darunter (mit älterer Firmware stehen
 sie unter **Deine Buchungen**). Der Reader fragt zuerst nach dem Tag, in einem Kalender mit denselben Markierungen wie im Web,
 schlägt dann die freien Zeiten an diesem Tag vor und folgt denselben Regeln wie das Web. Eine Zeit, die ein
-Wartungsfenster überschneidet, bekommt eine Warnzeile; buchen können Sie sie trotzdem. Eine Notiz lässt sich nur im Web hinzufügen, und der Reader zeigt auch Verwaltenden nur die eigenen
+Wartungsfenster überschneidet, zeigt der Bestätigungsbildschirm vor dem Buchen eine Warnung, und bei Genehmigungspflicht den Hinweis darauf; buchen können Sie sie trotzdem. Eine Notiz lässt sich nur im Web hinzufügen, und der Reader zeigt auch Verwaltenden nur die eigenen
 Buchungen. Die Bildschirme zeigt [Eine Maschine reservieren](attractap/using-the-reader.md#eine-maschine-reservieren).
 
 Dafür genügt jede Karte, mit der Sie sich anmelden können, wie beim Starten einer Maschine. Jede Änderung, jede

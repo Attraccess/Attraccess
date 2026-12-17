@@ -5,7 +5,6 @@ import { isShortening } from '../reservations/rules';
 import { compareLocalDates } from '../time/zone';
 import type { FlowContext } from './flow-context';
 import { dayOrToday, durationText, fullRange, plusMinutes } from './format';
-import { maintenanceNote } from './maintenance-note';
 import { arrow, button, column, line, panel, primary, row, todayButton } from './nodes';
 import { type FlowState, dayNumber, toMinutes } from './state';
 import { reserveTitle } from './suggestions-screen';
@@ -50,9 +49,9 @@ export function timeScreen(
   const unchanged = isAt(selected, old);
   const asked = isAt(selected, old?.requested);
   const shortening = !!old && !!selected && isShortening(old, selected.start, selected.end);
-  const needsApproval = old ? old.needsApproval && !unchanged && !shortening : approvalRequired;
+  const needsApproval = approvalNeeded(old, approvalRequired, selected);
   const refused = old?.onlyShorter === true && !!selected && !shortening;
-  const note = noteOf(clock, { refused, asked, needsApproval, changing: !!old });
+  const note = noteOf(clock, { refused, asked });
   const previous = old && !unchanged ? { start: old.startTime, end: old.endTime } : null;
   const body: ReaderUiNode[] = [
     old?.running ? line(dayOrToday(plan.day, clock), { align: 'center' }) : dayRow(ctx, plan),
@@ -64,7 +63,6 @@ export function timeScreen(
       minutes: durationMinutes,
       notice,
       note,
-      maintenance: selected && maintenanceNote(plan.maintenance, selected, clock),
     }),
   ];
   return {
@@ -118,36 +116,30 @@ const durationSteps = ({ clock }: FlowContext, plan: DayPlan): ReaderUiNode =>
     step('duration', '+', plan.longerMinutes),
   ]);
 
-/** What saving leads to, or why it is not possible. */
-function noteOf(
-  clock: FlowContext['clock'],
-  is: { refused: boolean; asked: boolean; needsApproval: boolean; changing: boolean },
-): string | null {
+/** Whether a manager has to decide on `chosen`: a new booking under approval, or a change that moves or extends one. */
+export function approvalNeeded(old: ChangedBooking | undefined, approvalRequired: boolean, chosen: Chosen): boolean {
+  if (!old) return approvalRequired;
+  const shortening = !!chosen && isShortening(old, chosen.start, chosen.end);
+  return old.needsApproval && !isAt(chosen, old) && !shortening;
+}
+
+/** Why saving is not possible or not needed. What it leads to (approval, maintenance) is said before it, on the review. */
+function noteOf(clock: FlowContext['clock'], is: { refused: boolean; asked: boolean }): string | null {
   if (is.refused) return t.onlyShorter(clock);
   if (is.asked) return t.newTimeWaiting(clock);
-  if (!is.needsApproval) return null;
-  return is.changing ? t.needsApproval(clock) : t.bookingNeedsApproval(clock);
+  return null;
 }
 
 function footer(
   { clock }: FlowContext,
-  shown: {
-    selected: { start: Date; end: Date } | null;
-    minutes: number;
-    notice?: string;
-    note: string | null;
-    maintenance: string | null;
-  },
+  shown: { selected: { start: Date; end: Date } | null; minutes: number; notice?: string; note: string | null },
 ): ReaderUiNode {
-  const { selected, minutes, notice, note, maintenance } = shown;
-  const small = (text: string) => line(text, { style: 'small', align: 'center' });
-  // The time the notice moved to may overlap a maintenance as well.
-  if (notice) return panel('warning', [line(notice), ...(maintenance ? [small(maintenance)] : [])]);
+  const { selected, minutes, notice, note } = shown;
+  if (notice) return panel('warning', [line(notice)]);
   if (!selected) return line(t.nothingFreeOnDay(durationText(minutes, clock), clock), { align: 'center' });
   const range = line(fullRange(selected.start, selected.end, clock), { align: 'center' });
-  const notes = [note, maintenance].filter((text): text is string => !!text);
-  if (notes.length === 0) return range;
-  return column([range, ...notes.map(small)], 2);
+  if (!note) return range;
+  return column([range, line(note, { style: 'small', align: 'center' })], 2);
 }
 
 /** `start` is left out while there is nothing to save. */

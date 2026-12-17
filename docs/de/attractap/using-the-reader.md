@@ -442,15 +442,16 @@ Mit dem Plugin [Reservierungen](plugins/reservations/overview.md) können Sie an
 1. Melden Sie sich mit Ihrer Karte an und tippen Sie auf den Namen der Ressource, um die Details zu öffnen. Tippen Sie auf die Kachel **Reservieren**. Haben Sie dort schon Buchungen, erscheinen zuerst diese; tippen Sie dann auf **Neu reservieren**.
 2. Tippen Sie im Kalender auf einen Tag. Die Markierungen zeigen, welche Tage meist frei sind (für die Standarddauer) und an welchen nur noch wenig frei ist.
 3. Wählen Sie, wie lange Sie sie brauchen, und eine der vorgeschlagenen Zeiten an diesem Tag. Die Schaltfläche unten nennt die Zeit, die sie bucht, zum Beispiel **10:00 reservieren**. Der Zurück-Pfeil führt zum Kalender zurück.
-4. Für eine andere Zeit tippen Sie auf **Andere Zeit**. Ändern Sie Beginn und Dauer mit **-** und **+**, tippen Sie auf den Balken, um zu einer Uhrzeit zu springen, oder auf das Datum, um einen anderen Tag im Kalender zu wählen. Wählbar sind nur freie Zeiten. Eine Zeit, die ein Wartungsfenster überschneidet, bekommt eine Warnzeile; buchen können Sie sie trotzdem.
-5. Der Leser bestätigt die Buchung und sagt, bis wann Sie die Maschine starten müssen. Braucht die Ressource eine Genehmigung, sagt er, dass zuerst jemand darüber entscheidet.
+4. Für eine andere Zeit tippen Sie auf **Andere Zeit**. Ändern Sie Beginn und Dauer mit **-** und **+**, tippen Sie auf den Balken, um zu einer Uhrzeit zu springen, oder auf das Datum, um einen anderen Tag im Kalender zu wählen. Wählbar sind nur freie Zeiten.
+5. Tippen Sie auf die Schaltfläche mit der Zeit (zum Beispiel **10:00 reservieren**). Ein Bestätigungsbildschirm zeigt Tag, Zeit und Ressource. Er sagt auch, wenn zuerst eine verwaltende Person die Buchung genehmigen muss (die Schaltfläche heißt dann **anfragen**), und er warnt, wenn die Zeit eine Wartung überschneidet (mit „Ende unbekannt“, wenn es keins gibt). Eine Wartung hindert Sie nie am Buchen. Mit **Zurück** wählen Sie neu, mit der Schaltfläche unten buchen Sie.
+6. Der Leser bestätigt die Buchung und sagt, bis wann Sie die Maschine starten müssen. Braucht die Ressource eine Genehmigung, sagt er, dass zuerst jemand darüber entscheidet.
 
 ![Dauern und vier vorgeschlagene Zeiten, darunter die Schaltfläche, die die gewählte Zeit bucht](../../_media/attractap/reserve-suggestions-de.png)
 
 ![Der Tag als Balken mit freien und reservierten Zeiten, darunter Beginn und Dauer](../../_media/attractap/reserve-time-de.png)
 
 > [!NOTE]
-> Die ersten beiden Bilder zeigen den früheren Ablauf, bei dem die Vorschläge vor der Tageswahl kamen. Der Kalenderschritt und die Warnzeile zur Wartung sind darauf noch nicht zu sehen.
+> Die ersten beiden Bilder zeigen den früheren Ablauf, bei dem die Vorschläge vor der Tageswahl kamen. Der Kalenderschritt und der Bestätigungsbildschirm sind darauf noch nicht zu sehen.
 
 Haben Sie eigene Buchungen für diese Ressource, steht ihre Zahl auf der Kachel **Reservieren**, zum Beispiel **2 eigene Buchungen**. Tippen Sie darauf, um sie zu sehen. Tippen Sie auf eine Buchung und dann auf **Zeit ändern** oder **Buchung stornieren**. Während eine Buchung läuft, können Sie ihr Ende ändern oder sie beenden und den Rest freigeben. Vor dem Stornieren und Beenden fragt der Leser immer nach. Dürfen Sie hier nichts Neues reservieren, heißt die Kachel **Deine Buchungen**.
 

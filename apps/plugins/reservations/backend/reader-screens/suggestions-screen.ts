@@ -1,11 +1,9 @@
 import { READER_UI_SCREEN_LIMITS, type ReaderUiNode, type ReaderUiScreen } from '@attraccess/plugins-backend-sdk';
 import type { BookingOptions } from '../booking-options/booking-options.service';
-import { maintenanceDuring } from '../booking-options/maintenance';
 import { formatTime } from '../notifications/format';
 import type { LocalDate } from '../time/zone';
 import { type FlowContext, nameWithin } from './flow-context';
 import { dayOrToday, durationText, plusMinutes, timeRange } from './format';
-import { maintenanceNote } from './maintenance-note';
 import { button, column, line, panel, primary, row } from './nodes';
 import { type FlowState, dayNumber, fromMinutes, toMinutes } from './state';
 import { screenTexts as t } from './texts';
@@ -35,24 +33,7 @@ export function suggestionsScreen(ctx: FlowContext, options: BookingOptions, day
     day,
     needsApproval: options.settings.approvalRequired,
     shorterHelps,
-    maintenance: maintenanceNear(options, offers, durationMinutes).map(({ startTime, endTime }) => ({
-      start: startTime.getTime(),
-      end: endTime && endTime.getTime(),
-    })),
   });
-}
-
-/**
- * For each offered time the first maintenance window it overlaps: the only one its warning names (`maintenanceNote`).
- * The screen keeps them in its state, which the host limits to a few kilobytes, so a resource with many planned
- * windows must not bring them all along. Earliest first, at most one per offer.
- */
-function maintenanceNear(options: BookingOptions, offers: { start: number }[], durationMinutes: number) {
-  const firsts = offers.flatMap(({ start }) => {
-    const from = fromMinutes(start);
-    return maintenanceDuring(options.maintenance, from, plusMinutes(from, durationMinutes)).slice(0, 1);
-  });
-  return [...new Set(firsts)].sort((a, b) => a.startTime.getTime() - b.startTime.getTime());
 }
 
 /** What the screen shows besides its state; kept in the state, so choosing another time needs no new search. */
@@ -62,8 +43,6 @@ interface OffersData {
   /** A manager has to approve a booking here. */
   needsApproval: boolean;
   shorterHelps: boolean;
-  /** Epoch milliseconds; `end` null: no known end. */
-  maintenance: { start: number; end: number | null }[];
 }
 
 type OffersState = FlowState & { data?: OffersData };
@@ -89,14 +68,6 @@ function offersScreen(ctx: FlowContext, state: FlowState, data: OffersData): Rea
     const buttons = offers.map((offer, index) => offerButton(ctx, offer, minutes, index, index === pick));
     body.push(line(t.when(clock), { style: 'small' }));
     for (let i = 0; i < buttons.length; i += 2) body.push(row(buttons.slice(i, i + 2)));
-    if (data.needsApproval) body.push(line(t.bookingNeedsApproval(clock), { style: 'small' }));
-    const start = fromMinutes(chosen.start);
-    const windows = data.maintenance.map(({ start: from, end }) => ({
-      startTime: new Date(from),
-      endTime: end === null ? null : new Date(end),
-    }));
-    const warning = maintenanceNote(windows, { start, end: plusMinutes(start, minutes) }, clock);
-    if (warning) body.push(panel('warning', [line(warning, { style: 'small' })]));
   } else {
     const lines = [line(t.nothingFreeOnDay(durationText(minutes, clock), clock))];
     if (data.shorterHelps) lines.push(line(t.tryShorter(clock)));

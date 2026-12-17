@@ -51,7 +51,7 @@ last case the dialog lists your bookings, so you can change or cancel one to mak
 [Maintenance](resources/maintenance.md) never stops you from booking. If your time overlaps a maintenance window, the
 dialog shows a warning with the maintenance period (or "no known end" when it has none or the expected end has
 passed) and says that the resource may not be usable then. The warning also appears when you change a booking and on
-the reader. Maintenance stays drawn in the day bar, and the week view keeps showing it, but times inside it can be
+the reader's confirmation screen. Maintenance stays drawn in the day bar, and the week view keeps showing it, but times inside it can be
 booked. Maintenance without a known end warns for every time after its start.
 
 Starting a session during maintenance is still not possible for people who may not manage the machine's maintenance. If your booking lies inside a maintenance window and the
@@ -211,7 +211,7 @@ On an Attractap Touch with firmware 2.23.0 or newer you can book, change and can
 with your card, open the resource and tap **Reserve**. If you already have bookings there, the tile says how many and opens the
 list of them, with **New booking** below (with older firmware they are listed under **Your bookings**). The reader asks for the
 day first, in a calendar with the same marks as the web, then suggests the free times on that day and follows the same
-rules as the web. A time that overlaps a maintenance window gets a warning line; you can still book it. The note can only be added on the web,
+rules as the web. Before it books, a confirmation screen shows the time and, where they apply, that a manager has to approve it and a warning when the time overlaps a maintenance window; you can still book it. The note can only be added on the web,
 and the reader shows only your own bookings, also to managers. [Reserve a machine](attractap/using-the-reader.md#reserve-a-machine)
 shows the screens.
 

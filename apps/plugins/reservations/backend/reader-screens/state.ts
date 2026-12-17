@@ -28,6 +28,8 @@ export interface FlowState {
   seen?: number;
   /** The change request the question is about. */
   change?: number;
+  /** The screen the review before saving came from, which its back button leads to. */
+  from?: 'suggestions' | 'time';
   /** Set when the booking was opened from the list: the list's first entry. */
   list?: number;
 }

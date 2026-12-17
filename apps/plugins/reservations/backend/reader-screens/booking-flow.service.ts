@@ -46,7 +46,8 @@ import { dayText, durationText, minutesBetween, plusMinutes } from './format';
 import { type FlowState, dayNumber, dayOfNumber, fromMinutes, monthNumber, toMinutes } from './state';
 import { suggestionsScreen, withPick } from './suggestions-screen';
 import { screenTexts as t } from './texts';
-import { type ChangedBooking, timeScreen } from './time-screen';
+import { reviewScreen } from './review-screen';
+import { type ChangedBooking, approvalNeeded, timeScreen } from './time-screen';
 
 /** The time itself does not work (anymore); another one may. */
 const TIME_CODES: readonly ReservationErrorCode[] = [
@@ -152,6 +153,8 @@ export class BookingFlowService {
         return this.onSuggestions(tap);
       case 'time':
         return this.onTime(tap);
+      case 'review':
+        return this.onReview(tap);
       case 'calendar':
         return this.onCalendar(tap);
       case 'months':
@@ -187,7 +190,7 @@ export class BookingFlowService {
     const chosen = state.offers?.[state.pick ?? 0];
     if (!chosen) return this.openSuggestions(ctx, state);
     const picked = this.withStart(ctx, { minutes: state.minutes }, chosen.start);
-    return actionId === 'reserve' ? this.reserve(ctx, picked) : this.openTime(ctx, picked);
+    return actionId === 'reserve' ? this.openReview(ctx, picked, 'suggestions') : this.openTime(ctx, picked);
   }
 
   private onTime({ ctx, state, actionId, value }: Tap): Promise<Answer> | Answer {
@@ -206,12 +209,16 @@ export class BookingFlowService {
       case 'calendar':
         return this.openCalendar(ctx, { ...state, pickDay: false, month: monthOf(state) });
       case 'reserve':
-        return this.reserve(ctx, state);
       case 'save':
-        return this.save(ctx, state);
+        return this.openReview(ctx, state, 'time');
       default:
         return CLOSE;
     }
+  }
+
+  private onReview({ ctx, state, actionId }: Tap): Promise<Answer> {
+    if (actionId === 'confirm') return state.booking === undefined ? this.reserve(ctx, state) : this.save(ctx, state);
+    return state.from === 'suggestions' ? this.openSuggestions(ctx, state) : this.openTime(ctx, state);
   }
 
   private onCalendar({ ctx, state, actionId, value }: Tap): Promise<Answer> | Answer {
@@ -305,6 +312,25 @@ export class BookingFlowService {
       this.settings.get(ctx.resourceId),
     ]);
     return timeScreen(ctx, state, plan, { old, notice, approvalRequired });
+  }
+
+  /** What the chosen time leads to, before it is booked or changed. */
+  private async openReview(ctx: FlowContext, state: FlowState, from: NonNullable<FlowState['from']>): Promise<Answer> {
+    const { start, minutes } = state;
+    if (start === undefined || !minutes) return this.openTime(ctx, state);
+    const old = state.booking === undefined ? undefined : await this.changedBooking(ctx, state.booking);
+    const [plan, { approvalRequired }] = await Promise.all([
+      this.options.day(ctx.actor, ctx.resourceId, queryOf(state)),
+      this.settings.get(ctx.resourceId),
+    ]);
+    const startTime = fromMinutes(start);
+    const chosen = { start: startTime, end: plusMinutes(startTime, minutes) };
+    return reviewScreen(ctx, state, from, {
+      ...chosen,
+      changing: !!old,
+      needsApproval: approvalNeeded(old, approvalRequired, chosen),
+      maintenance: plan.maintenance,
+    });
   }
 
   /** The time screen for an existing booking, at its time or at the one that was asked for last. */
