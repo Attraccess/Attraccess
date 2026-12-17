@@ -684,7 +684,7 @@ it('collects only name and IP when one broker is available, selects runtime auto
               image: 'bundled-image',
               bytes: 1024,
               digest: 'digest',
-              manifest: { runtimeVersion: '0.1.0', hardware: { model: '751-9301', firmwareBaseline: '31' } },
+              manifest: { runtimeVersion: '0.1.0', hardware: { models: ['751-9301'], firmwareBaseline: '31' } },
             }
           : options?.method === 'POST'
             ? { ...activeSession, state: 'awaiting_identity_confirmation' }

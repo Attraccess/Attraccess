@@ -37,6 +37,7 @@ export function CommissioningSessionSteps({
         <HostKeyConfirmationStep
           key={session.id}
           expectedFingerprint={session.hostKeyFingerprint}
+          keyType={session.hostKeyType}
           onConfirm={onConfirmHostKey}
         />
       )}

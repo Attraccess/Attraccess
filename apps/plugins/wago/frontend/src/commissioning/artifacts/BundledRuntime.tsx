@@ -14,7 +14,7 @@ export interface RuntimeArtifactInfo {
     runtimeVersion: string;
     protocolVersion: string;
     image: string;
-    hardware: { model: string; platform: string; firmwareBaseline: string; profile: string };
+    hardware: { models: string[]; platform: string; firmwareBaseline: string; profile: string };
   };
 }
 interface BundledRuntimeProps {
@@ -83,7 +83,7 @@ export function BundledRuntime({
           <p className="wg:break-words">
             {t('artifacts.selected', {
               version: current.manifest.runtimeVersion,
-              model: current.manifest.hardware.model,
+              model: current.manifest.hardware.models.join(', '),
               firmware: current.manifest.hardware.firmwareBaseline,
               size: Math.ceil(current.bytes / 1024 / 1024),
             })}

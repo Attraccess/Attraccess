@@ -711,3 +711,42 @@ it('has an English and German catalog entry for every literal WAGO translation k
     );
   });
 }
+
+{
+  it('translates every commissioning scan, identity and SSH failure, keeping addresses, models and versions', async () => {
+    const { WAGO_SSH_FAILURE_MESSAGES } = await import('../../backend/commissioning/delivery/ssh-errors');
+    const { CONTROLLER_IDENTITY_UNREADABLE, WAGO_9402_REFUSAL, firmwareMismatchMessage } =
+      await import('../../backend/commissioning/controller-support');
+    const { result } = renderHook(() => useWagoTranslations());
+    const messages = [
+      ...Object.values(WAGO_SSH_FAILURE_MESSAGES),
+      CONTROLLER_IDENTITY_UNREADABLE,
+      WAGO_9402_REFUSAL,
+      "The controller still uses WAGO's factory placeholder SSH host key (normal right after a firmware update). Restart the controller once so it creates its own keys, then try again.",
+      'The controller at 192.168.8.190 did not answer on SSH port 22 (no route or timed out). Check its power, cable and IP address.',
+      'The controller at 192.168.8.190 refused the connection on port 22: SSH is disabled or not running. Enable SSH on the controller (WBM › Ports and Services › SSH) and try again.',
+      "Something answered on port 22 at 192.168.8.190, but it is not an SSH server. Check the controller's IP address.",
+      'The controller offers no SSH host key Attraccess accepts (offered: DSS, RSA 1024 bits). Supported: Ed25519, ECDSA, RSA ≥ 2048 bits.',
+      firmwareMismatchMessage('751-9403', '04.06.03(28)'),
+      firmwareMismatchMessage('751-9401', '04.09.01(31)'),
+      "Controller model could not be recognised (model 'CC100-751-9999', compatible 'wago,unknown'). Attraccess commissions WAGO CC100 751-9301, 751-9401 and 751-9403 only.",
+      'The bundled CC100 runtime does not support the 751-9403. Update Attraccess to a release whose runtime supports this model.',
+      'WAGO CC100 751-9401 on firmware 04.09.01(31).',
+    ];
+    for (const message of messages) expect(result.current.tBackendMessage(message)).toBe(message);
+    act(() => useTranslationState.getState().setLanguage('de'));
+    const german = messages.map((message) => result.current.tBackendMessage(message));
+    german.forEach((text, index) => expect(text, messages[index]).not.toBe(messages[index]));
+    expect(german.slice(-9)).toEqual([
+      expect.stringContaining('192.168.8.190'),
+      expect.stringContaining('192.168.8.190'),
+      expect.stringContaining('192.168.8.190'),
+      expect.stringContaining('DSS, RSA 1024 bits'),
+      expect.stringMatching(/751-9403.*04\.06\.03\(28\).*04\.09\.01\(31\)/),
+      expect.stringContaining('751-9401'),
+      expect.stringMatching(/CC100-751-9999.*wago,unknown/),
+      expect.stringContaining('751-9403'),
+      expect.stringMatching(/751-9401.*04\.09\.01\(31\)/),
+    ]);
+  });
+}

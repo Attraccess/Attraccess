@@ -135,5 +135,21 @@
     "required": "Stays enabled: used as guard or feedback by {{outputs}}."
   },
   "readingNotConfigured": "Not configured",
-  "controller": "Controller {{id}}"
+  "controller": "Controller {{id}}",
+  "variant": "WAGO CC100 {{model}}",
+  "unsupported": "Not supported yet",
+  "unsupportedHint": "These terminals of this CC100 model are shown for reference. Attraccess cannot use them yet.",
+  "unsupportedTerminal": "{{name}} ({{connector}}) · {{kind}}",
+  "terminalKinds": {
+    "digital-input": "digital input",
+    "digital-output": "digital output",
+    "digital-io": "digital input/output",
+    "analog-input": "analog input",
+    "analog-output": "analog output",
+    "analog-io": "analog input/output",
+    "rtd": "RTD temperature input",
+    "rs485": "RS-485",
+    "can": "CAN",
+    "dali": "DALI"
+  }
 }

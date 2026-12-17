@@ -25,6 +25,12 @@ export function CompletedSessionSummary({
       </StatusAlert>
       <dl className="wg:grid wg:gap-3 wg:text-sm wg:sm:grid-cols-2">
         <SummaryField label={t('commissioningUI.hardwareId')} value={session.hardwareId} />
+        {session.controllerModel && (
+          <SummaryField
+            label={t('commissioningUI.model')}
+            value={t('commissioningUI.modelValue', { model: session.controllerModel })}
+          />
+        )}
         <SummaryField label={t('commissioningUI.firmware')} value={session.firmwareBaseline} />
         <SummaryField label={t('commissioningUI.claimed')} value={formatDateTime(session.updatedAt)} />
         <SummaryField

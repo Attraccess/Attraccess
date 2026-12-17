@@ -95,6 +95,7 @@ export function FrontPanel({ controllerId, onClose, onHistory }: FrontPanelProps
           <OnboardCard
             configuration={panel.configuration}
             live={panel.live}
+            model={panel.diagnostics.data?.controllerModel}
             disabled={panel.busy || panel.pending}
             editBus={() => setSelection({ kind: 'bus' })}
             editTerminal={(terminal) => setSelection({ kind: 'terminal', terminal })}

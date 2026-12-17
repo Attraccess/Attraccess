@@ -135,5 +135,21 @@
     "required": "Bleibt aktiviert: wird von {{outputs}} als Freigabe oder Rückmeldung verwendet."
   },
   "readingNotConfigured": "Nicht konfiguriert",
-  "controller": "Steuerung {{id}}"
+  "controller": "Steuerung {{id}}",
+  "variant": "WAGO CC100 {{model}}",
+  "unsupported": "Noch nicht unterstützt",
+  "unsupportedHint": "Diese Klemmen dieses CC100-Modells werden zur Orientierung angezeigt. Attraccess kann sie noch nicht nutzen.",
+  "unsupportedTerminal": "{{name}} ({{connector}}) · {{kind}}",
+  "terminalKinds": {
+    "digital-input": "Digitaleingang",
+    "digital-output": "Digitalausgang",
+    "digital-io": "digitaler Ein-/Ausgang",
+    "analog-input": "Analogeingang",
+    "analog-output": "Analogausgang",
+    "analog-io": "analoger Ein-/Ausgang",
+    "rtd": "RTD-Temperatureingang",
+    "rs485": "RS-485",
+    "can": "CAN",
+    "dali": "DALI"
+  }
 }
