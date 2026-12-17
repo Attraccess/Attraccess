@@ -13,6 +13,7 @@
     "start": "Bei Nutzungsbeginn",
     "end": "Bei Nutzungsende",
     "nothing": "Nichts tun",
+    "duplicate": "Dieses Gerät mit diesem Teil steht schon in der Liste. Jedes kann nur einmal vorkommen.",
     "needsAction": "Wähle eine Aktion für den Beginn, das Ende oder beides."
   },
   "health": {
@@ -25,6 +26,10 @@
     "notFitting": {
       "title": "Dieser Flow wird auf der Arbeitsfläche gezeigt",
       "description": "Er enthält mehr, als der einfache Modus zeigen kann."
+    },
+    "incomplete": {
+      "title": "Zuerst das Formular fertigstellen",
+      "description": "Die Änderungen lassen sich noch nicht speichern: Ein Gerät braucht eine Aktion oder steht doppelt in der Liste. Beheben Sie das oder laden Sie die Seite neu, um die Änderungen zu verwerfen, und wechseln Sie dann."
     },
     "unsaved": {
       "title": "Änderungen zuerst speichern?",

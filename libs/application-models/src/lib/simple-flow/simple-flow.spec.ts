@@ -76,6 +76,14 @@ describe('simple flow graph mapping', () => {
     expect(control?.data).toMatchObject({ failureBehavior: 'fail-flow', parts: ['main'] });
   });
 
+  it('places every trigger above its controls, so the edges run down the canvas without crossing a node', () => {
+    const graph = build(configs['two devices']);
+    const at = (id: string) => graph.nodes.find((node) => node.id === id)?.position as { x: number; y: number };
+    for (const edge of graph.edges) {
+      expect(at(edge.source).y).toBeLessThan(at(edge.target).y);
+    }
+  });
+
   it('reuses the ids and labels of matching nodes and edges', () => {
     const first = build(configs['health on']);
     const labelled = {

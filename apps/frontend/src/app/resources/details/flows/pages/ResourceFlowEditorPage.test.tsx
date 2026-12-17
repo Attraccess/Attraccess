@@ -34,7 +34,7 @@ vi.mock('../FlowEditor', () => ({
 vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/react-query-client')>()),
   useGetResourceFlow: () => state.query,
-  useGetOneResourceById: () => ({ data: state.resource }),
+  useGetOneResourceById: () => ({ data: state.resource, isPending: state.resource === undefined }),
   useUpdateResourceFlow: () => ({ mutate: state.update, isPending: false }),
 }));
 
@@ -76,6 +76,15 @@ describe('ResourceFlowEditorPage', () => {
   });
 
   describe('simple mode', () => {
+    it('shows neither the wizard nor the canvas until the resource is known', () => {
+      state.query = { data: { ...FLOW, editorMode: 'simple', stopped: null }, isError: false };
+      state.resource = undefined;
+      show();
+
+      expect(screen.queryByText('wizard')).toBeNull();
+      expect(screen.queryByText('editor')).toBeNull();
+    });
+
     it('shows the wizard of a simple flow of a machine, with the Advanced switch off', async () => {
       state.query = { data: { ...FLOW, editorMode: 'simple', stopped: null }, isError: false };
       const user = userEvent.setup();

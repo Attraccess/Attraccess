@@ -78,13 +78,17 @@ export function useEditorModeSwitch({ owner, bridge, onChanged }: Options) {
 
   const request = useCallback(
     (target: EditorMode) => {
+      if (bridge.current?.isDirty && bridge.current.canSave === false) {
+        toast.warning({ title: t('mode.incomplete.title'), description: t('mode.incomplete.description') });
+        return;
+      }
       if (bridge.current?.isDirty) {
         setDialog({ kind: 'unsaved', target });
         return;
       }
       void run(() => proceed(target));
     },
-    [bridge, proceed, run],
+    [bridge, proceed, run, toast, t],
   );
 
   const confirm = useCallback(() => {

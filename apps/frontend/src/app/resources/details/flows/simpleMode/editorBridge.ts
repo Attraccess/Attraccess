@@ -6,6 +6,8 @@ import type { MutableRefObject } from 'react';
  */
 export interface EditorState {
   isDirty: boolean;
+  /** False while the editor holds changes that cannot be saved as they are (the wizard with an unfinished device). */
+  canSave?: boolean;
   save: () => Promise<void>;
 }
 

@@ -49,7 +49,7 @@ export function SimpleFlowActionEditor({
     }),
     [device, value],
   );
-  const { schema } = useControlSchema(owner, config);
+  const { schema, isLoading } = useControlSchema(owner, config);
   const argumentProperties = useMemo(
     () =>
       Object.fromEntries(
@@ -73,18 +73,23 @@ export function SimpleFlowActionEditor({
 
   // The schema tells what the action asks for: defaults go in, and a switch of "set" gets its on or off.
   useEffect(() => {
-    if (!value || !schema) return;
-    const initial = initializeValue(argumentSchema, data, true) as Record<string, unknown>;
+    if (!value || !schema || isLoading) return;
+    // The switch of "set" comes first: the schema's own default for a boolean is false, which would win at the start.
+    const withSwitch = withDefaultSwitch(phase, value, argumentProperties);
+    const present = Object.fromEntries(
+      Object.entries(withSwitch.args).map(([name, argument]) => [ARGUMENT + name, argument]),
+    );
+    const initial = initializeValue(argumentSchema, present, true) as Record<string, unknown>;
     const args = Object.fromEntries(
       Object.entries(initial)
         .filter(([name]) => name.startsWith(ARGUMENT))
         .map(([name, argument]) => [name.slice(ARGUMENT.length), argument]),
     );
-    const next = withDefaultSwitch(phase, { ...value, args }, argumentProperties);
+    const next = { ...value, args };
     if (JSON.stringify(next.args) !== JSON.stringify(value.args)) onChange(next);
-  }, [value, schema, argumentSchema, argumentProperties, data, phase, onChange]);
+  }, [value, schema, isLoading, argumentSchema, argumentProperties, phase, onChange]);
 
-  const isValid = value === null || (schema !== null && isValueValid(argumentSchema, data, true));
+  const isValid = value === null || (schema !== null && !isLoading && isValueValid(argumentSchema, data, true));
   useEffect(() => onValidityChange(isValid), [isValid, onValidityChange]);
 
   const choices = actions.map((choice) => ({

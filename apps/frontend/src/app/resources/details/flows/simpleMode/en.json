@@ -13,6 +13,7 @@
     "start": "At usage start",
     "end": "At usage end",
     "nothing": "Do nothing",
+    "duplicate": "This device and part are already in the list. Each one can only be added once.",
     "needsAction": "Choose an action for the start, the end or both."
   },
   "health": {
@@ -25,6 +26,10 @@
     "notFitting": {
       "title": "This flow is shown on the canvas",
       "description": "It holds more than the simple mode can show."
+    },
+    "incomplete": {
+      "title": "Finish the form first",
+      "description": "The changes cannot be saved yet: a device needs an action, or is in the list twice. Fix that, or reload the page to drop the changes, then switch."
     },
     "unsaved": {
       "title": "Save your changes first?",

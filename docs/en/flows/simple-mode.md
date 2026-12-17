@@ -10,9 +10,11 @@ New flows of a machine start in simple mode. Flows of [doors](resources/creating
 
 Open a flow in the resource's **Settings** > **Flows**. In simple mode the editor shows a form:
 
-- **Which devices does this resource switch?** Pick a device, and its part when the device has several. Use **Add device** to switch more devices.
+- **Which devices does this resource switch?** Pick a device, and its part when the device has several. Use **Add device** to switch more devices. A device with the same part can only be in the list once.
 - **At usage start** and **At usage end** -- Pick the action of the device for each moment, or **Do nothing**. At least one of the two needs an action. The wizard preselects `on` at the start and `off` at the end. Devices that take a switch as an argument (a `set` action) get that switch turned on at the start and off at the end. Actions with arguments show their inputs below the choice.
 - **Mark the resource unhealthy while a device is unreachable or faulted** -- When it is checked, a device that cannot be reached or reports a fault marks the resource [unhealthy](resources/creating-resources.md): new sessions are blocked and the maintainers are notified after the grace period. When the device is reachable again, the resource is healthy again. A device that is in several rows is watched once.
+
+The [flow logs](flows/flow-editor.md) are on the canvas: switch to **Advanced** to read them.
 
 Click **Save** to apply the changes. The unsaved-changes warning protects the form like it does the canvas.
 

@@ -14,6 +14,12 @@ const state = vi.hoisted(() => ({
   canvas: undefined as unknown,
   patch: vi.fn(),
   saveCanvas: vi.fn(),
+  toastWarning: vi.fn(),
+}));
+
+vi.mock('../../../../../components/toastProvider', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../../../components/toastProvider')>()),
+  useToastMessage: () => ({ warning: state.toastWarning, error: vi.fn(), success: vi.fn(), apiError: vi.fn() }),
 }));
 
 vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
@@ -130,6 +136,17 @@ describe('switching the editor mode', () => {
       expect(bridge.current.save).toHaveBeenCalled();
     },
   );
+
+  it('does not offer to save changes that cannot be saved, and says why', async () => {
+    bridge.current = { isDirty: true, canSave: false, save: vi.fn().mockResolvedValue(undefined) };
+    const user = userEvent.setup();
+    show();
+    await user.click(screen.getByText('to advanced'));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(bridge.current.save).not.toHaveBeenCalled();
+    expect(state.patch).not.toHaveBeenCalled();
+    expect(state.toastWarning).toHaveBeenCalledWith(expect.objectContaining({ title: 'Finish the form first' }));
+  });
 
   it('keeps everything when the save before the switch fails', async () => {
     bridge.current = { isDirty: true, save: vi.fn().mockRejectedValue(new Error('no')) };

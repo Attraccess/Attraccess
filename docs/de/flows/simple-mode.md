@@ -10,9 +10,11 @@ Neue Flows einer Maschine beginnen im einfachen Modus. Flows von [Türen](resour
 
 Öffnen Sie einen Flow in den **Einstellungen** der Ressource unter **Flows**. Im einfachen Modus zeigt der Editor ein Formular:
 
-- **Welche Geräte schaltet diese Ressource?** Wählen Sie ein Gerät und, wenn es mehrere hat, dessen Teil. Mit **Gerät hinzufügen** schalten Sie weitere Geräte.
+- **Welche Geräte schaltet diese Ressource?** Wählen Sie ein Gerät und, wenn es mehrere hat, dessen Teil. Mit **Gerät hinzufügen** schalten Sie weitere Geräte. Ein Gerät mit demselben Teil kann nur einmal in der Liste stehen.
 - **Bei Nutzungsbeginn** und **Bei Nutzungsende** -- Wählen Sie für jeden Zeitpunkt die Aktion des Geräts oder **Nichts tun**. Mindestens eine der beiden braucht eine Aktion. Der Assistent wählt `on` für den Beginn und `off` für das Ende vor. Geräte, die einen Schalter als Argument erhalten (eine `set`-Aktion), bekommen ihn zu Beginn eingeschaltet und am Ende ausgeschaltet. Aktionen mit Argumenten zeigen ihre Eingaben unter der Auswahl.
 - **Ressource als fehlerhaft markieren, solange ein Gerät nicht erreichbar oder gestört ist** -- Ist es angehakt, markiert ein Gerät, das nicht erreichbar ist oder einen Fehler meldet, die Ressource als [fehlerhaft](resources/creating-resources.md): Neue Sitzungen sind gesperrt und die Wartenden werden nach der Karenzzeit benachrichtigt. Ist das Gerät wieder erreichbar, gilt die Ressource wieder als in Ordnung. Ein Gerät in mehreren Zeilen wird einmal überwacht.
+
+Die [Flow-Logs](flows/flow-editor.md) finden Sie auf der Arbeitsfläche: Wechseln Sie dafür zu **Erweitert**.
 
 Mit **Speichern** übernehmen Sie die Änderungen. Die Warnung vor ungespeicherten Änderungen schützt das Formular wie die Arbeitsfläche.
 

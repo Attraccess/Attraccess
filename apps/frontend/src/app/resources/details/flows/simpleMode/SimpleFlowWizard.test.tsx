@@ -17,12 +17,35 @@ vi.mock('../flowOwner', async (importOriginal) => ({
   useSaveFlowCanvas: () => ({ saveAsync: state.save, isPending: false }),
 }));
 vi.mock('../FlowUnsavedChangesGuard', () => ({ FlowUnsavedChangesGuard: () => null }));
-vi.mock('./SimpleFlowDeviceCard', () => ({
-  SimpleFlowDeviceCard: ({ device }: { device: { deviceId: string } }) => <p>device {device.deviceId || 'empty'}</p>,
-}));
+// Like the real card, this one reports its validity after every render: the wizard must not re-render forever for it.
+vi.mock('./SimpleFlowDeviceCard', async () => {
+  const { useEffect } = await import('react');
+  return {
+    SimpleFlowDeviceCard: ({
+      device,
+      isDuplicate,
+      onChange,
+      onValidityChange,
+    }: {
+      device: { deviceId: string };
+      isDuplicate: boolean;
+      onChange: (device: unknown) => void;
+      onValidityChange: (isValid: boolean) => void;
+    }) => {
+      useEffect(() => onValidityChange(true));
+      return (
+        <div>
+          <p>device {device.deviceId || 'empty'}</p>
+          {isDuplicate && <p>duplicate</p>}
+          {device.deviceId === '' && <button onClick={() => onChange({ ...plug })}>pick the plug</button>}
+        </div>
+      );
+    },
+  };
+});
 
-const device = { provider: 'custom', deviceId: 'plug', part: 'main', start: { action: 'on', args: {} }, end: null };
-const fitting = toGraph({ devices: [device], healthMonitoring: false });
+const plug = { provider: 'custom', deviceId: 'plug', part: 'main', start: { action: 'on', args: {} }, end: null };
+const fitting = toGraph({ devices: [plug], healthMonitoring: false });
 const bridge = { current: null as EditorState | null };
 const onNotFitting = vi.fn();
 
@@ -44,6 +67,15 @@ beforeEach(() => {
 });
 
 describe('SimpleFlowWizard', () => {
+  it('does not save the same device and part twice', async () => {
+    const user = userEvent.setup();
+    show();
+    await user.click(screen.getByRole('button', { name: 'Add device' }));
+    await user.click(screen.getByRole('button', { name: 'pick the plug' }));
+    expect(screen.getByText('duplicate')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+  });
+
   it('shows the saved devices and health monitoring, and has nothing to save yet', () => {
     show();
     expect(screen.getByText('device plug')).toBeInTheDocument();

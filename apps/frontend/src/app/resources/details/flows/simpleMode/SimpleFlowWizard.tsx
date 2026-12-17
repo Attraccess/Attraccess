@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, AlertContent, AlertDescription, Button, Checkbox, Description, Label, Spinner } from '@heroui/react';
+import { Alert, AlertContent, AlertDescription, Button, Checkbox, Description, Spinner } from '@heroui/react';
 import { PlusIcon } from 'lucide-react';
 import { nanoid } from 'nanoid';
 import { fromGraph, toGraph, type SimpleFlowConfig, type SimpleFlowDevice } from '@attraccess/application-models';
@@ -26,6 +26,7 @@ const newRow = (device: SimpleFlowDevice = emptyDevice()): Row => ({ rowId: nano
 const isChosen = ({ device }: Row) => device.provider !== '' && device.deviceId !== '';
 const isComplete = ({ device, isValid }: Row) =>
   isChosen({ device } as Row) && device.part !== '' && isValid && !!(device.start || device.end);
+const partKeyOf = ({ device }: Row) => `${device.provider}/${device.deviceId}/${device.part}`;
 const keyOf = (devices: SimpleFlowDevice[], healthMonitoring: boolean) => JSON.stringify({ devices, healthMonitoring });
 
 interface Props {
@@ -70,7 +71,18 @@ export function SimpleFlowWizard({ owner, bridge, onNotFitting }: Readonly<Props
     reading !== null &&
     rows !== null &&
     keyOf(devices, healthMonitoring) !== keyOf(reading.config.devices, reading.config.healthMonitoring);
-  const canSave = rows !== null && chosen.every(isComplete);
+  // A device and part can only be there once: the graph of two of them would not be a simple flow.
+  const duplicates = useMemo(() => {
+    const seen = new Set<string>();
+    const rowIds = new Set<string>();
+    for (const row of chosen.filter(({ device }) => device.part !== '')) {
+      const key = partKeyOf(row);
+      if (seen.has(key)) rowIds.add(row.rowId);
+      seen.add(key);
+    }
+    return rowIds;
+  }, [chosen]);
+  const canSave = rows !== null && duplicates.size === 0 && chosen.every(isComplete);
 
   const save = useCallback(async () => {
     if (!canvas || !canSave) throw new Error('The wizard is incomplete');
@@ -79,15 +91,23 @@ export function SimpleFlowWizard({ owner, bridge, onNotFitting }: Readonly<Props
   }, [canvas, canSave, devices, healthMonitoring, saveAsync]);
 
   useEffect(() => {
-    bridge.current = { isDirty, save };
+    bridge.current = { isDirty, canSave, save };
     return () => {
       bridge.current = null;
     };
-  }, [bridge, isDirty, save]);
+  }, [bridge, isDirty, canSave, save]);
 
   const update = useCallback(
     (rowId: string, patch: Partial<Row>) =>
-      setRows((current) => (current ?? []).map((row) => (row.rowId === rowId ? { ...row, ...patch } : row))),
+      setRows((current) => {
+        const rows = current ?? [];
+        // A patch that changes nothing keeps the state, or the cards' effects would re-render the wizard forever.
+        const unchanged = rows.some(
+          (row) => row.rowId === rowId && (Object.keys(patch) as (keyof Row)[]).every((key) => row[key] === patch[key]),
+        );
+        if (unchanged) return rows;
+        return rows.map((row) => (row.rowId === rowId ? { ...row, ...patch } : row));
+      }),
     [],
   );
 
@@ -136,6 +156,7 @@ export function SimpleFlowWizard({ owner, bridge, onNotFitting }: Readonly<Props
           key={row.rowId}
           owner={owner}
           device={row.device}
+          isDuplicate={duplicates.has(row.rowId)}
           onChange={(device) => update(row.rowId, { device })}
           onValidityChange={(isValid) => update(row.rowId, { isValid })}
           onRemove={() =>
@@ -157,13 +178,13 @@ export function SimpleFlowWizard({ owner, bridge, onNotFitting }: Readonly<Props
         </Button>
       </div>
       <Checkbox isSelected={healthMonitoring} onChange={setHealthMonitoring} data-cy="simple-flow-health">
-        <Checkbox.Control>
-          <Checkbox.Indicator />
-        </Checkbox.Control>
         <Checkbox.Content>
-          <Label>{t('health.label')}</Label>
-          <Description>{t('health.help')}</Description>
+          <Checkbox.Control>
+            <Checkbox.Indicator />
+          </Checkbox.Control>
+          {t('health.label')}
         </Checkbox.Content>
+        <Description>{t('health.help')}</Description>
       </Checkbox>
       <div>
         <Button

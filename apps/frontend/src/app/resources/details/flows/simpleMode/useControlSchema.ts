@@ -15,12 +15,14 @@ export interface ControlSchema {
  */
 export function useControlSchema(owner: FlowOwner, config: Record<string, unknown>) {
   const resolve = useResolveFlowNodeSchema(owner);
-  const [state, setState] = useState<{ key: string; schema: ControlSchema | null; failed: boolean }>({
+  const [state, setState] = useState<{ key: string; device: string; schema: ControlSchema | null; failed: boolean }>({
     key: '',
+    device: '',
     schema: null,
     failed: false,
   });
   const key = JSON.stringify(config);
+  const device = `${String(config.provider ?? '')}/${String(config.deviceId ?? '')}`;
 
   useEffect(() => {
     let current = true;
@@ -28,15 +30,17 @@ export function useControlSchema(owner: FlowOwner, config: Record<string, unknow
       .then((resolved) => {
         const configSchema = resolved.configSchema as unknown as Partial<ControlSchema>;
         const schema = { properties: configSchema.properties ?? {}, required: configSchema.required ?? [] };
-        if (current) setState({ key, schema, failed: false });
+        if (current) setState({ key, device, schema, failed: false });
       })
       .catch(() => {
-        if (current) setState({ key, schema: null, failed: true });
+        if (current) setState({ key, device, schema: null, failed: true });
       });
     return () => {
       current = false;
     };
-  }, [resolve, key]);
+  }, [resolve, key, device]);
 
-  return { schema: state.schema, isLoading: state.key !== key, hasFailed: state.failed && state.key === key };
+  // While another choice loads, the last answer still stands for the same device, never for another one.
+  const schema = state.device === device ? state.schema : null;
+  return { schema, isLoading: state.key !== key, hasFailed: state.failed && state.key === key };
 }

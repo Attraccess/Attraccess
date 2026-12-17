@@ -19,13 +19,22 @@ import { useControlSchema } from './useControlSchema';
 interface Props {
   owner: FlowOwner;
   device: SimpleFlowDevice;
+  /** The same device and part is already in the list above. */
+  isDuplicate?: boolean;
   onChange: (device: SimpleFlowDevice) => void;
   onRemove: () => void;
   onValidityChange: (isValid: boolean) => void;
 }
 
 /** One device of the wizard: which device and part, and what happens to it at the start and at the end of a usage. */
-export function SimpleFlowDeviceCard({ owner, device, onChange, onRemove, onValidityChange }: Readonly<Props>) {
+export function SimpleFlowDeviceCard({
+  owner,
+  device,
+  isDuplicate = false,
+  onChange,
+  onRemove,
+  onValidityChange,
+}: Readonly<Props>) {
   const { t } = useTranslations({ en, de });
   const { t: tNode } = useTranslations({ de: nodesDe, en: nodesEn });
   const language = useTranslationState((state) => state.language);
@@ -37,11 +46,12 @@ export function SimpleFlowDeviceCard({ owner, device, onChange, onRemove, onVali
     }),
     [hasDevice, device.provider, device.deviceId, device.part],
   );
-  const { schema, hasFailed } = useControlSchema(owner, config);
+  const { schema, isLoading, hasFailed } = useControlSchema(owner, config);
 
   const partChoices = useMemo(() => {
     const property = schema?.properties.parts as Property<unknown> | undefined;
-    return property?.hidden ? [] : (localizeProperty(property as Property<unknown>, language)?.items?.oneOf ?? []);
+    if (!property || property.hidden) return [];
+    return localizeProperty(property, language)?.items?.oneOf ?? [];
   }, [schema, language]);
   const preselectedPart = useMemo(() => {
     const preselected = (schema?.properties.parts as Property<string[]> | undefined)?.default;
@@ -53,7 +63,7 @@ export function SimpleFlowDeviceCard({ owner, device, onChange, onRemove, onVali
   // A device that was just picked starts with the usual on and off actions of its part.
   const needsDefaults = useRef(false);
   useEffect(() => {
-    if (!hasDevice || !schema) return;
+    if (!hasDevice || !schema || isLoading) return;
     if (device.part === '' && preselectedPart) {
       needsDefaults.current = true;
       onChange({ ...device, part: preselectedPart });
@@ -67,7 +77,7 @@ export function SimpleFlowDeviceCard({ owner, device, onChange, onRemove, onVali
       };
       onChange({ ...device, start: pick('start'), end: pick('end') });
     }
-  }, [hasDevice, schema, device, preselectedPart, actionKeys, onChange]);
+  }, [hasDevice, schema, isLoading, device, preselectedPart, actionKeys, onChange]);
 
   const validity = useRef({ start: true, end: true });
   const report = useCallback(
@@ -151,6 +161,11 @@ export function SimpleFlowDeviceCard({ owner, device, onChange, onRemove, onVali
             onValidityChange={onEndValidity}
           />
         </div>
+      )}
+      {isDuplicate && (
+        <p className="text-sm text-danger" role="alert">
+          {t('device.duplicate')}
+        </p>
       )}
       {picked && !device.start && !device.end && (
         <p className="text-sm text-danger" role="alert">

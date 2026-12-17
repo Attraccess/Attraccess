@@ -43,9 +43,13 @@ export function ResourceFlowEditorPage() {
   });
 
   // Only flows of machines have a simple mode. A stopped flow is repaired on the canvas first.
-  const { data: resource } = useGetOneResourceById({ path: { id: resourceId } }, undefined, {
-    enabled: isId(resourceId),
-  });
+  const { data: resource, isPending: isResourceLoading } = useGetOneResourceById(
+    { path: { id: resourceId } },
+    undefined,
+    {
+      enabled: isId(resourceId),
+    },
+  );
   const hasSimpleMode = resource?.type === ResourceType.MACHINE && flow?.stopped == null;
   const isSimple = hasSimpleMode && flow?.editorMode === 'simple';
   const bridge = useRef<EditorState | null>(null);
@@ -76,7 +80,8 @@ export function ResourceFlowEditorPage() {
     );
   }
 
-  if (!flow) {
+  // The resource says whether there is a wizard: until it is known, neither the wizard nor the canvas is shown.
+  if (!flow || (isResourceLoading && isId(resourceId))) {
     return (
       <div className="flex items-center justify-center p-8">
         <Spinner color="accent" />
