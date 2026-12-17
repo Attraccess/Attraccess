@@ -81,7 +81,7 @@ Diese Aktionen gibt es noch nicht. Ihre Schlüssel stehen schon fest, sodass Sie
 Was Matter-Geräte in [Flows](plugins/matter/flow-node.md) tun, also einen Befehl ausführen oder einen Wert liefern,
 braucht keinen Matter-Schlüssel: Es gelten die Flow-Berechtigungen. Denselben Befehl direkt zu senden, erfordert
 `matter.devices.command-direct`. Auch die [Geräteseite](devices/overview.md) unter **Alle Geräte** zeigt und testet
-Matter-Geräte allein mit `resources.update`.
+Matter-Geräte allein mit `resources.update`. Zum Umbenennen eines Geräts braucht es außerdem `matter.devices.manage`, zum Löschen `matter.devices.commission`.
 
 > [!WARNING]
 > Flows und die Seite **Alle Geräte** schützt allein `resources.update`. Wer diese Berechtigung hat, sieht jedes

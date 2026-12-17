@@ -10,12 +10,12 @@ Matter hat keinen Eintrag in der Seitenleiste und keine eigenen Seiten. Matter-G
 andere Gerät. Was Matter als Ganzes betrifft (das Netzwerk, die Verbindung zum Sidecar, Batterien, Systemzustand), ist
 ein Bereich **Matter** unter **Einstellungen**.
 
-| Was Sie wollen                                   | Wo                                                                                     |
-| ------------------------------------------------ | -------------------------------------------------------------------------------------- |
-| Alle Matter-Geräte sehen                         | **Geräte** → **Alle Geräte**, Filter **Herkunft** = **Matter**                         |
-| Ein Gerät hinzufügen                             | **Gerät hinzufügen** → **Matter-Gerät**                                                |
-| Ein Gerät ansehen, testen, umbenennen, entfernen | Die Geräteseite: **Übersicht**, **Teile**, **Details**, **Verlauf**, **Einstellungen** |
-| Verbindung, Fabric, Thread, Batterien, Zustand   | **Einstellungen** → Bereich **Matter**                                                 |
+| Was Sie wollen                                   | Wo                                                                                                                           |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| Alle Matter-Geräte sehen                         | **Geräte** → **Alle Geräte**, Filter **Herkunft** = **Matter**                                                               |
+| Ein Gerät hinzufügen                             | **Gerät hinzufügen** → **Matter-Gerät**                                                                                      |
+| Ein Gerät ansehen, testen, umbenennen, entfernen | Die Geräteseite: **Übersicht**, **Einstellungen**, **Flows**, **Teile · Matter**, **Details · Matter**, **Verlauf · Matter** |
+| Verbindung, Fabric, Thread, Batterien, Zustand   | **Einstellungen** → Bereich **Matter**                                                                                       |
 
 Die alten Adressen funktionieren weiter: `/matter` und `/matter/devices` öffnen die Matter-Geräte in der Liste,
 `/matter/devices/<nodeId>` öffnet die Geräteseite, `/matter/commissioning` öffnet die Geräteliste, und `/matter/batteries`,
@@ -29,12 +29,12 @@ Matter-Teile prüfen darüber hinaus ihre eigenen Schlüssel; sie stehen in [Mat
 
 Auf der Geräteseite:
 
-| Teil                                              | Sichtbar mit                | Aktionen erfordern                                     |
-| ------------------------------------------------- | --------------------------- | ------------------------------------------------------ |
-| Tabs **Teile**, **Details**, **Verlauf**          | `matter.devices.read`       | `matter.devices.command-direct`: Testbedienung         |
-| Namensfeld (**Einstellungen** → **Allgemein**)    | `resources.update`          | Der Name wird auf das Gerät geschrieben, siehe unten   |
-| Karte **Fabric und Freigabe** (**Einstellungen**) | `matter.devices.commission` | Aus der Fabric entfernen, mit anderem Ökosystem teilen |
-| **Gerät hinzufügen** → **Matter-Gerät**           | `matter.devices.commission` | –                                                      |
+| Teil                                              | Sichtbar mit                                   | Aktionen erfordern                                     |
+| ------------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------ |
+| Tabs **Teile**, **Details**, **Verlauf**          | `matter.devices.read`                          | `matter.devices.command-direct`: Testbedienung         |
+| Namensfeld (**Einstellungen** → **Allgemein**)    | `resources.update` und `matter.devices.manage` | Der Name wird auf das Gerät geschrieben, siehe unten   |
+| Karte **Fabric und Freigabe** (**Einstellungen**) | `matter.devices.commission`                    | Aus der Fabric entfernen, mit anderem Ökosystem teilen |
+| **Gerät hinzufügen** → **Matter-Gerät**           | `matter.devices.commission`                    | –                                                      |
 
 Die Seite **Einstellungen** mit dem Bereich **Matter** ist für Benutzer mit `system.settings.manage`. Darin prüft jeder
 Tab seinen eigenen Schlüssel, und Benutzer sehen nur die Tabs, die sie nutzen dürfen. Ein Link auf einen Tab, den Sie
@@ -101,8 +101,7 @@ Seite den Grund und bietet **Matter einrichten** an (oder nennt, wer das tun mus
 
 Die Geräteseite ist `/devices/matter/<nodeId>`. Die **Übersicht** ist die von Attraccess: der Status, die aktuellen Werte
 mit **Jetzt lesen**, die **Aktionen testen** und die **Ereignisse**. Eine Testaktion, die entriegelt, die Tür öffnet oder
-eine Maschine einschaltet, fragt vorher nach. Es folgen die Matter-Tabs **Teile**, **Details** und **Verlauf** (beschriftet
-zum Beispiel **Teile · Matter**), dann **Flows** und **Einstellungen**.
+eine Maschine einschaltet, fragt vorher nach. Es folgen **Einstellungen** und **Flows**, dann die Matter-Tabs **Teile · Matter**, **Details · Matter** und **Verlauf · Matter**.
 
 **Teile** zeigt
 
@@ -136,7 +135,7 @@ gelesen; ist das nicht lesbar, sagt die Seite das, statt einen leeren Verlauf zu
 **Einstellungen** hat die Karte **Allgemein** von Attraccess mit dem **Namen** (das NodeLabel des Geräts, höchstens 32
 Bytes; Umlaute und andere Sonderzeichen zählen als zwei oder mehr Bytes) und die Matter-Karte **Fabric und Freigabe**. Das
 Namensfeld gibt es, wo das Gerät das Schreiben seiner Bezeichnung erlaubt. Der neue Name wird auf das Gerät geschrieben.
-**Löschen** in der Kopfzeile entfernt das Gerät aus der Fabric wie **Aus der Fabric entfernen** weiter unten.
+**Löschen** in der Kopfzeile (braucht `matter.devices.commission` und `resources.update`) entfernt das Gerät aus der Fabric wie **Aus der Fabric entfernen** weiter unten.
 
 ### Entfernen und teilen
 

@@ -9,9 +9,9 @@
 
 ## Front panel configuration and live controls
 
-The **Configuration** tab of the controller's device page (`/devices/wago/<id>/configuration`) shows all four outputs and eight inputs. Name a terminal to use it; clearing its name removes that binding. Terminal and device settings open in side drawers. RS-485 settings are shared across devices, while each Modbus device specifies its address, profile, polling interval, and serial or TCP link. Built-in profiles are read-only; Customize creates an editable copy, including register function codes, address bases and byte/word order.
+The **Configuration · WAGO** tab of the controller's device page (`/devices/wago/<id>/configuration`) shows all four outputs and eight inputs. Name a terminal to use it; clearing its name removes that binding. Terminal and device settings open in side drawers. RS-485 settings are shared across devices, while each Modbus device specifies its address, profile, polling interval, and serial or TCP link. Built-in profiles are read-only; Customize creates an editable copy, including register function codes, address bases and byte/word order.
 
-Edits stay unapplied until **Apply to controller**. **Discard** restores the applied configuration. Existing flow impacts still require confirmation. Revision history and rollback are on the **History** tab (`/devices/wago/<id>/history`). Your edits are kept as a draft on the server, so switching to another tab does not lose them.
+Edits stay unapplied until **Apply to controller**. **Discard** restores the applied configuration. Existing flow impacts still require confirmation. Revision history and rollback are on the **History · WAGO** tab (`/devices/wago/<id>/history`). Your edits are kept as a draft on the server, so switching to another tab does not lose them.
 
 Live controls require a current runtime advertising `front-panel-v1` and a matching applied revision. They always use applied channel identities and behavior, including while settings have unapplied edits. Manual commands are acknowledged MQTT commands with `source: "manual"`; the runtime reports `manualOutputChannelIds` in its retained state. The next successful flow command takes over that output. **Release** clears manual ownership without writing hardware or changing its current state; automatic pulse completion and disconnect policies still apply. Release does not restore a previous flow state.
 
@@ -221,7 +221,7 @@ permanent MQTT connection, enrolment-credential revocation, applied configuratio
 and runtime readiness are confirmed. The device list shows a short status; the
 **Controller** card shows the actual pending prerequisite and progress during
 SSH cutover/reboot. There is no manual continue
-action. When configuration is pending, open the **Configuration** tab, then select **Apply to controller** on the
+action. When configuration is pending, open the **Configuration · WAGO** tab, then select **Apply to controller** on the
 **Inputs & outputs** front panel, and resolve any rejection shown there; SSH setup resumes
 automatically after the controller confirms it.
 Settled current controllers are rechecked over SSH at most once every five minutes;

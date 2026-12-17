@@ -36,7 +36,7 @@ Every lock shows the physical-security warning to everyone who can see the devic
 | **Unbolt** | Pulls the latch so that the door can be pushed open | yes        |
 
 On the device page, **Unlock** and **Unbolt** ask in a dialog on every press ("Unlock this door?", "Unbolt this
-door?"), even after the controls have been unlocked. The **Test actions** on the **Overview** ask as well, because the Matter plugin marks Unlock and Unbolt as guarded. In the API they need `confirm: true`. A flow has no confirmation
+door?"), even after the controls have been unlocked. The **Test actions** on the **Overview** ask as well, because the Matter plugin marks Unlock and Unbolt as guarded. In the Matter API they need `confirm: true`, in the device API `confirmed: true`. A flow has no confirmation
 step (see [Matter: Devices in Flows](plugins/matter/flow-node.md)).
 
 - **Unbolt** needs a lock with the unbolting feature. Without it the page shows **This lock cannot unbolt.**

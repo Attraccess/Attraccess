@@ -84,7 +84,7 @@ Wird das Secret geändert, sind die gespeicherten Kartenschlüssel und Kopplungs
 5. Setzen Sie `AUTH_SESSION_SECRET` auf den neuen Wert (zum Beispiel in Ihrer `.env`-Datei), löschen Sie die Shell-Variablen mit `unset OLD_AUTH_SESSION_SECRET NEW_AUTH_SESSION_SECRET` und starten Sie die API (`docker compose up -d`). Gekoppelte Reader verbinden sich wieder, ohne neu gekoppelt zu werden.
 
 > [!WARNING]
-> Der Befehl stellt nur Kartenschlüssel und Kopplungsschlüssel der Reader um. `AUTH_SESSION_SECRET` schützt alles, was Attraccess verschlüsselt speichert: auch den Lizenzschlüssel, Zugangsdaten von SSO-Anbietern, Zwei-Faktor-Geheimnisse MQTT- und Zahlungs-Zugangsdaten sowie die Zugangsdaten [HTTP-Geräte](devices/http-devices.md#was-geheim-bleibt). Nach einer Änderung lassen sich diese Werte nicht mehr lesen. Die API startet dann unter Umständen nicht mehr, weil der Lizenzschlüssel unlesbar ist, und die Werte müssen neu eingegeben werden. Tauschen Sie das Secret nur aus, wenn es sein muss, zum Beispiel nach einem Leck.
+> Der Befehl stellt nur Kartenschlüssel und Kopplungsschlüssel der Reader um. `AUTH_SESSION_SECRET` schützt alles, was Attraccess verschlüsselt speichert: auch den Lizenzschlüssel, Zugangsdaten von SSO-Anbietern, Zwei-Faktor-Geheimnisse, MQTT- und Zahlungs-Zugangsdaten sowie die Zugangsdaten der [HTTP-Geräte](devices/http-devices.md#was-geheim-bleibt). Nach einer Änderung lassen sich diese Werte nicht mehr lesen. Die API startet dann unter Umständen nicht mehr, weil der Lizenzschlüssel unlesbar ist, und die Werte müssen neu eingegeben werden. Tauschen Sie das Secret nur aus, wenn es sein muss, zum Beispiel nach einem Leck.
 
 ## Best Practices
 

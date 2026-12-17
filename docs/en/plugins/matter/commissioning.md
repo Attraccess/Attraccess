@@ -17,7 +17,7 @@ Open **Devices → All devices → Add device → Matter device**. The entry is 
 2. **Adding.** Each step is listed with its live state: **Finding the device**, **Checking the setup code** (PASE), **Reading the device**, **Checking that the device is genuine** (attestation), **Adding it to Attraccess** (the fabric), **Connecting to the device** (CASE) and **Reading its parts**. Over Bluetooth, **Connecting over Bluetooth** comes before the code check and **Connecting it to Wi-Fi** before **Connecting to the device**. **Stop** ends the attempt after a confirmation.
 3. **Name.** The heading says **Device added**. Give the device a name and, where parts allow it, names for the parts, then **Save**. **Skip** is fine too; the device is already in the fabric.
 
-After a successful commissioning the device is in the device list. There is no separate step to add it. **Open device** on the last step opens its page. A user with only `matter.devices.commission` can still name the device in step 3.
+After a successful commissioning the device is in the device list. There is no separate step to add it. **Open the device** on the last step opens its page. A user with only `matter.devices.commission` can still name the device in step 3.
 
 ### First: a fabric
 

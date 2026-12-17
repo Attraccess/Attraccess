@@ -61,19 +61,19 @@ HTTP- und MQTT-Geräte waren bisher eine Art. Das Update ordnet jedes Gerät sei
 
 ## Die Seite eines Geräts
 
-Ein Gerät hat eine Seite, woher es auch kommt: `/devices/<Herkunft>/<Gerät>`. Die Kopfzeile zeigt Name, Herkunft, Typ, Modell und den **Status**, und **Löschen** für Geräte, die sich löschen lassen. Braucht das Gerät Aufmerksamkeit, zum Beispiel wegen einer schwachen Batterie, erscheint ein Hinweis mit **Ansehen**. Die Seite hat diese Tabs:
+Ein Gerät hat eine Seite, woher es auch kommt: `/devices/<Herkunft>/<Gerät>/<Tab>`. Die Kopfzeile zeigt Name, Herkunft, Typ, Modell und den **Status**, und **Löschen** für Geräte, die sich löschen lassen. Braucht das Gerät Aufmerksamkeit, zum Beispiel wegen einer schwachen Batterie, erscheint ein Hinweis mit **Ansehen**. Die Seite hat diese Tabs:
 
-| Tab                | Inhalt                                                                                                                                                                                                |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Übersicht**      | **Aktuelle Werte** (mit **Live** markiert, solange sie von selbst eintreffen) mit **Jetzt lesen**, **Aktionen testen** und die **Ereignisse**, die bei geöffneter Seite eintreffen. Ein Block je Teil |
-| **Einstellungen**  | **Allgemein** mit dem Namen, danach die Karten, die das Plugin für dieses Gerät hinzufügt, jede mit eigenem **Speichern**                                                                             |
-| **Flows**          | Jeder Flow, der das Gerät verwendet, mit einem Link zum Knoten                                                                                                                                        |
-| _Titel · Herkunft_ | Tabs des Plugins, zum Beispiel **Firmware · Shelly**. Sie erscheinen nur, solange das Plugin läuft und das Gerät existiert                                                                            |
+| Tab                | Inhalt                                                                                                                                                                                                                                                              |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Übersicht**      | **Aktuelle Werte** (mit **Live** markiert, solange sie von selbst eintreffen) mit **Jetzt lesen**, **Aktionen testen** und die **Ereignisse**, die bei geöffneter Seite eintreffen. Ein Block je Teil                                                               |
+| **Einstellungen**  | Die Karten des Geräts, jede mit eigenem **Speichern**: **Allgemein** mit dem Namen bei den meisten Geräten, danach die Karten, die das Plugin hinzufügt. HTTP- und MQTT-Geräte haben keine eigene Karte Allgemein, ihr Name steht in der ersten Karte des Formulars |
+| **Flows**          | Jeder Flow, der das Gerät verwendet, mit einem Link zum Knoten                                                                                                                                                                                                      |
+| _Titel · Herkunft_ | Tabs des Plugins, zum Beispiel **Firmware · Shelly**. Sie erscheinen nur, solange das Plugin läuft und das Gerät existiert                                                                                                                                          |
 
 - **Aktuelle Werte** ändern sich auf der Seite von selbst, wie das Gerät sie meldet. **Jetzt lesen** fragt das Gerät selbst und zeigt seine Antwort; ein Wert, der sich nicht lesen lässt, bleibt **Nicht verfügbar**.
 - **Aktionen testen** führen eine Aktion **einmal am echten Gerät** aus. Stellen Sie sicher, dass niemand gefährdet ist. Hat die Aktion Argumente, tragen Sie sie daneben ein. Das Ergebnis sagt, ob das Gerät die Aktion bestätigt oder abgelehnt hat, nicht erreichbar war und so weiter, mit der benötigten Zeit. Eine Aktion mit Wirkung in der echten Welt, zum Beispiel eine Tür zu öffnen, fragt zuerst mit dem Namen des Geräts nach; Attraccess lehnt einen solchen Lauf auch selbst ab, wenn er nicht bestätigt wurde. Flows werden nicht gefragt: nur Ihr Test.
 - **Ereignisse** listet die letzten Ereignisse, die bei geöffneter Seite eintreffen. Einen Verlauf behält die Seite nicht.
-- Den **Namen** ändern Sie unter **Einstellungen** → **Allgemein**, wenn die Herkunft es erlaubt. Sonst sagt die Seite, dass der Name von der Herkunft kommt. **Löschen** entfernt das Gerät aus Attraccess und, je nach Plugin, auch aus dem Plugin. Attraccess nennt vorher die Flows, die es verwenden.
+- Den **Namen** ändern Sie unter **Einstellungen** (in **Allgemein**, bei HTTP- und MQTT-Geräten in der ersten Karte des Formulars), wenn die Herkunft es erlaubt. Sonst sagt die Seite, dass der Name von der Herkunft kommt. **Löschen** entfernt das Gerät aus Attraccess und, je nach Plugin, auch aus dem Plugin. Attraccess nennt vorher die Flows, die es verwenden.
 - Ist das Gerät oder sein Plugin weg, sagt die Seite das und bietet nur an, was bleibt: die Flows, die sich noch darauf beziehen.
 
 Für all das brauchen Sie **Ressourcen verwalten** (`resources.update`). Plugins können für ihre eigenen Teile weitere Berechtigungen verlangen, zum Beispiel zum Hinzufügen eines Geräts.
@@ -94,7 +94,7 @@ Eine Ressource hat keine eigene Geräteliste: Die Geräte in ihren [Flows](flows
 
 ## Wer was darf
 
-Alles rund um Geräte braucht **Ressourcen verwalten** (`resources.update`): die Geräteseite, das Hinzufügen, Umbenennen, Löschen und Testen von Geräten und ihre Verwendung in Flows. Plugins können für ihre eigenen Teile mehr verlangen, wie Matter beim Hinzufügen eines Geräts. Für die Kachel auf der Ressourcenseite brauchen Sie außerdem Zugang zur Ressource.
+Alles rund um Geräte braucht **Ressourcen verwalten** (`resources.update`): die Geräteseite, das Hinzufügen, Umbenennen, Löschen und Testen von Geräten und ihre Verwendung in Flows. Plugins können für ihre eigenen Teile mehr verlangen, wie Matter beim Hinzufügen, Umbenennen und Löschen eines Geräts und CESentry beim Umbenennen und Löschen. Für die Kachel auf der Ressourcenseite brauchen Sie außerdem Zugang zur Ressource.
 
 > [!WARNING]
 > Wer Flows bearbeiten darf, kann darin **jedes** Gerät verwenden, auch Türschlösser, und zwar ohne die Berechtigungen des Plugins, aus dem das Gerät kommt. Ein Flow fragt nicht noch einmal nach: Ein „Entriegeln“ in einem Flow entriegelt die Tür. Geben Sie `resources.update` nur Personen, denen Sie das anvertrauen, und prüfen Sie, wer einen Flow starten kann, der etwas öffnet.

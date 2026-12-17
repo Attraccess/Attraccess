@@ -44,7 +44,7 @@ firmware's direction control; it does not toggle GPIOs or require privileged mod
 
 ## Configure measurements
 
-1. Open the controller's device page (**Devices → All devices**, filter **Comes from** = **WAGO**) and select the **Configuration** tab. The **Inputs & outputs**
+1. Open the controller's device page (**Devices → All devices**, filter **Comes from** = **WAGO**) and select the **Configuration · WAGO** tab. The **Inputs & outputs**
    front panel opens.
 2. On the **CC100 onboard I/O** card, select the RS-485 port summary (for example
    `RS-485 port · 9600 E1`) to open **RS-485 port settings**. Set baud rate, parity and stop bits

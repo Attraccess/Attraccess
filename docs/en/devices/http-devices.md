@@ -17,9 +17,9 @@ When the device is created, its [device page](devices/overview.md#the-device-pag
 
 ## The form
 
-The form has four cards: **Device**, **Connection**, **States** and **Actions**. An HTTP device has no events and cannot report itself whether it is online. A new device is entered in the cards on the add page and saved with **Create device**. A device that exists is changed on its page under **Settings**: there **General** (the name) is followed by the same cards with one **Save**. Changes you have not saved are lost when you leave, and Attraccess asks before.
+The form has four cards: **General**, **Connection**, **States** and **Actions**. An HTTP device has no events and cannot report itself whether it is online. A new device is entered in the cards on the add page and saved with **Create device**. A device that exists is changed on its page under **Settings**: there the same cards follow, **General** (name, type, model) first, with one **Save**. Changes you have not saved are lost when you leave, and Attraccess asks before.
 
-### Device
+### General
 
 | Field                      | Meaning                                                |
 | -------------------------- | ------------------------------------------------------ |
@@ -137,7 +137,7 @@ When the connection is back, the first values are the new starting point. They s
 
 ## Changing and deleting
 
-- Open the device (⋮ menu of the list → **Edit**, or its page → **Settings**), change the cards and click **Save**. The name can also be changed on its own under **General**.
+- Open the device (⋮ menu of the list → **Edit**, or its page → **Settings**), change the cards and click **Save**.
 - Changes apply at once to every flow that uses the device. Nothing has to be restarted.
 - **Delete** is in the header of the device page and in the ⋮ menu of the list. It also deletes the stored logins. Attraccess names the flows that use the device first.
 - Creating, changing, deleting, renaming and trying out a device is recorded in the [audit log](settings/audit-log.md), without any secret.

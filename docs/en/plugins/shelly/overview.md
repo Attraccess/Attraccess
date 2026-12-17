@@ -187,7 +187,7 @@ does not use this connection yet.
 
 ## Set up a new device over Bluetooth
 
-A factory-reset Shelly is not on your network, so Attraccess cannot reach it by IP address. **New Shelly over Bluetooth**
+A factory-reset Shelly is not on your network, so Attraccess cannot reach it by IP address. **Set up a new Shelly over Bluetooth**
 connects to it from your browser, gives it an admin password and your Wi-Fi, adds it to the registry and stores its
 admin password, so the device is ready to use without another prompt.
 

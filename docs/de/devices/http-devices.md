@@ -17,9 +17,9 @@ Ist das Gerät angelegt, öffnet sich seine [Seite](devices/overview.md#die-seit
 
 ## Das Formular
 
-Das Formular hat vier Karten: **Gerät**, **Verbindung**, **Zustände** und **Aktionen**. Ein HTTP-Gerät hat keine Ereignisse und kann nicht selbst melden, ob es online ist. Ein neues Gerät tragen Sie darin auf der Seite zum Hinzufügen ein und speichern es mit **Gerät anlegen**. Ein bestehendes Gerät ändern Sie auf seiner Seite unter **Einstellungen**: Dort folgen auf **Allgemein** (den Namen) dieselben Karten mit einem gemeinsamen **Speichern**. Nicht gespeicherte Änderungen gehen beim Verlassen verloren, und Attraccess fragt vorher nach.
+Das Formular hat vier Karten: **Allgemein**, **Verbindung**, **Zustände** und **Aktionen**. Ein HTTP-Gerät hat keine Ereignisse und kann nicht selbst melden, ob es online ist. Ein neues Gerät tragen Sie darin auf der Seite zum Hinzufügen ein und speichern es mit **Gerät anlegen**. Ein bestehendes Gerät ändern Sie auf seiner Seite unter **Einstellungen**: Dort stehen dieselben Karten, zuerst **Allgemein** (Name, Art, Hersteller und Modell), mit einem gemeinsamen **Speichern**. Nicht gespeicherte Änderungen gehen beim Verlassen verloren, und Attraccess fragt vorher nach.
 
-### Gerät
+### Allgemein
 
 | Feld                      | Bedeutung                                                         |
 | ------------------------- | ----------------------------------------------------------------- |
@@ -137,7 +137,7 @@ Ist die Verbindung wieder da, sind die ersten Werte der neue Ausgangspunkt. Sie 
 
 ## Ändern und löschen
 
-- Öffnen Sie das Gerät (⋮-Menü der Liste → **Bearbeiten**, oder seine Seite → **Einstellungen**), ändern Sie die Karten und klicken Sie auf **Speichern**. Den Namen können Sie auch einzeln unter **Allgemein** ändern.
+- Öffnen Sie das Gerät (⋮-Menü der Liste → **Bearbeiten**, oder seine Seite → **Einstellungen**), ändern Sie die Karten und klicken Sie auf **Speichern**.
 - Änderungen gelten sofort für jeden Flow, der das Gerät verwendet. Es muss nichts neu gestartet werden.
 - **Löschen** steht in der Kopfzeile der Geräteseite und im ⋮-Menü der Liste. Mit dem Gerät werden auch seine gespeicherten Zugangsdaten gelöscht. Attraccess nennt vorher die Flows, die es verwenden.
 - Anlegen, Ändern, Umbenennen, Löschen und Ausprobieren eines Geräts stehen im [Audit-Protokoll](settings/audit-log.md), ohne Geheimnisse.

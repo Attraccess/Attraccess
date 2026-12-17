@@ -9,12 +9,12 @@ Matter has no sidebar item and no pages of its own. Matter devices are added, vi
 [device pages](devices/overview.md#the-device-page) as every other device. What concerns Matter as a whole (the network,
 the connection to the sidecar, batteries, health) is a **Matter** section under **Settings**.
 
-| What you want                                 | Where                                                                            |
-| --------------------------------------------- | -------------------------------------------------------------------------------- |
-| See all Matter devices                        | **Devices** → **All devices**, filter **Comes from** = **Matter**                |
-| Add a device                                  | **Add device** → **Matter device**                                               |
-| Look at, test, rename or remove one device    | The device page: **Overview**, **Parts**, **Details**, **History**, **Settings** |
-| Connection, fabric, Thread, batteries, health | **Settings** → section **Matter**                                                |
+| What you want                                 | Where                                                                                                                  |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| See all Matter devices                        | **Devices** → **All devices**, filter **Comes from** = **Matter**                                                      |
+| Add a device                                  | **Add device** → **Matter device**                                                                                     |
+| Look at, test, rename or remove one device    | The device page: **Overview**, **Settings**, **Flows**, **Parts · Matter**, **Details · Matter**, **History · Matter** |
+| Connection, fabric, Thread, batteries, health | **Settings** → section **Matter**                                                                                      |
 
 The old addresses still work: `/matter` and `/matter/devices` open the Matter devices in the list,
 `/matter/devices/<nodeId>` opens the device page, `/matter/commissioning` opens the device list, and `/matter/batteries`,
@@ -28,12 +28,12 @@ their own keys on top; the keys are described in [Matter: Permissions](plugins/m
 
 On the device page:
 
-| Piece                                      | Visible with                | Actions need                                         |
-| ------------------------------------------ | --------------------------- | ---------------------------------------------------- |
-| Tabs **Parts**, **Details**, **History**   | `matter.devices.read`       | `matter.devices.command-direct`: test controls       |
-| Name field (**Settings** → **General**)    | `resources.update`          | The name is written to the device, see below         |
-| Card **Fabric and sharing** (**Settings**) | `matter.devices.commission` | Remove from the fabric, share with another ecosystem |
-| **Add device** → **Matter device**         | `matter.devices.commission` | –                                                    |
+| Piece                                      | Visible with                                   | Actions need                                         |
+| ------------------------------------------ | ---------------------------------------------- | ---------------------------------------------------- |
+| Tabs **Parts**, **Details**, **History**   | `matter.devices.read`                          | `matter.devices.command-direct`: test controls       |
+| Name field (**Settings** → **General**)    | `resources.update` and `matter.devices.manage` | The name is written to the device, see below         |
+| Card **Fabric and sharing** (**Settings**) | `matter.devices.commission`                    | Remove from the fabric, share with another ecosystem |
+| **Add device** → **Matter device**         | `matter.devices.commission`                    | –                                                    |
 
 The **Settings** page, with the **Matter** section, is for users with `system.settings.manage`. Inside it, each tab
 checks its own key and users only see the tabs they may use. A link to a tab you may not see takes you to the first tab
@@ -88,8 +88,8 @@ list.
 ### Adding a device
 
 **Add device** → **Matter device** (`matter.devices.commission`) opens the guided steps: enter or scan the code, choose
-network or Bluetooth, watch the progress, name the device. When the device is in the fabric, **Open device** opens its
-page; if the device was already in the fabric, the failure screen offers the same. **Open devices** goes back to the
+network or Bluetooth, watch the progress, name the device. When the device is in the fabric, **Open the device** opens its
+page; if the device was already in the fabric, the failure screen offers the same. **Open Devices** goes back to the
 list. The code input appears only once a fabric exists: without one, the page explains why and offers **Set up Matter**
 (or names who has to do it). See [Commissioning, Sharing and Removal](plugins/matter/commissioning.md).
 
@@ -97,8 +97,7 @@ list. The code input appears only once a fabric exists: without one, the page ex
 
 The device page is `/devices/matter/<nodeId>`. The **Overview** is the core's: the health, the current values with
 **Read now**, the **Test actions** and the **Events**. A test action that unlocks, unbolts or switches a machine on asks
-for a confirmation first. The Matter tabs follow, named **Parts**, **Details** and **History** (labelled for example
-**Parts · Matter**), then **Flows** and **Settings**.
+for a confirmation first. **Settings** and **Flows** come next, then the Matter tabs **Parts · Matter**, **Details · Matter** and **History · Matter**.
 
 **Parts** shows
 
@@ -129,7 +128,7 @@ says so instead of showing an empty history. It also appears below **Details** w
 
 **Settings** has the core's **General** card with the **name** (the device's NodeLabel, at most 32 bytes; umlauts and
 other non-ASCII letters count as two or more) and the Matter card **Fabric and sharing**. The name field is offered where
-the device allows writing its label. The new name is written to the device. **Delete** in the header removes the
+the device allows writing its label. The new name is written to the device. **Delete** in the header (it needs `matter.devices.commission` and `resources.update`) removes the
 device from the fabric like **Remove from fabric** below.
 
 ### Removing and sharing

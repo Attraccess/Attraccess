@@ -49,8 +49,6 @@ The table shows every device with its status, some current values and the flows 
 
 If the notice **Not all devices can be shown** appears, at least one source of devices does not work now. **Open the settings** takes you to the settings of that plugin:
 
-If the notice **Not all devices can be shown** appears, at least one source of devices does not work now:
-
 | Notice                                  | Meaning                                                                                                          |
 | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | … is not ready.                         | The plugin has started but cannot work yet, for example because the Matter sidecar is not connected              |
@@ -63,19 +61,19 @@ HTTP and MQTT devices used to be one kind. The update moves each device to its k
 
 ## The device page
 
-A device has one page, whatever it comes from: `/devices/<source>/<device>`. Its header shows the name, the source, the type, the model and the **Status**, and **Delete** for devices that can be deleted. A notice with **Take a look** appears when the device needs attention, for example because of a low battery. The page has these tabs:
+A device has one page, whatever it comes from: `/devices/<source>/<device>/<tab>`. Its header shows the name, the source, the type, the model and the **Status**, and **Delete** for devices that can be deleted. A notice with **Take a look** appears when the device needs attention, for example because of a low battery. The page has these tabs:
 
-| Tab              | Content                                                                                                                                                                     |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Overview**     | **Current values** (marked **Live** while they arrive by themselves) with **Read now**, **Test actions** and the **Events** seen while the page is open. One block per part |
-| **Settings**     | **General** with the name, then the cards the plugin adds for this device, each with its own **Save**                                                                       |
-| **Flows**        | Every flow that uses the device, with a link to the node                                                                                                                    |
-| _Title · Source_ | Tabs of the plugin, for example **Firmware · Shelly**. They appear only while the plugin is running and the device exists                                                   |
+| Tab              | Content                                                                                                                                                                                                                           |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Overview**     | **Current values** (marked **Live** while they arrive by themselves) with **Read now**, **Test actions** and the **Events** seen while the page is open. One block per part                                                       |
+| **Settings**     | The cards of the device, each with its own **Save**: **General** with the name for most devices, then the cards the plugin adds. HTTP and MQTT devices have no separate General card, their name is in the first card of the form |
+| **Flows**        | Every flow that uses the device, with a link to the node                                                                                                                                                                          |
+| _Title · Source_ | Tabs of the plugin, for example **Firmware · Shelly**. They appear only while the plugin is running and the device exists                                                                                                         |
 
 - **Current values** change on the page by themselves, as the device reports them. **Read now** asks the device itself and shows what it answers; a value that cannot be read stays **Not available**.
 - **Test actions** run an action **once on the real device**. Make sure nobody is in danger. Arguments, if the action has any, are entered next to it. The result says whether the device confirmed the action, rejected it, was not reachable and so on, with the time it took. An action that has an effect in the real world, such as opening a door, first asks for a confirmation with the name of the device; Attraccess also refuses such a run on its own when it was not confirmed. Flows are not asked: only your test is.
 - **Events** lists the last events that arrive while the page is open. It does not keep a history.
-- The **name** can be changed under **Settings** → **General** when the source allows it. Otherwise the page says that the name comes from the source. **Delete** removes the device from Attraccess and, depending on the plugin, from the plugin too. Attraccess names the flows that use it first.
+- The **name** can be changed under **Settings** (in **General**, or in the first card of an HTTP or MQTT device) when the source allows it. Otherwise the page says that the name comes from the source. **Delete** removes the device from Attraccess and, depending on the plugin, from the plugin too. Attraccess names the flows that use it first.
 - When the device or its plugin is gone, the page says so and offers only what is left: the flows that still refer to it.
 
 You need **Manage Resources** (`resources.update`) for all of this. Plugins can add further permissions for their own parts, for example to add a device.
@@ -96,7 +94,7 @@ A resource has no list of devices of its own: the devices in its [flows](flows/o
 
 ## Who can do what
 
-Everything about devices needs **Manage Resources** (`resources.update`): the Devices page, adding, renaming, deleting and testing devices, and using them in flows. Plugins can ask for more for their own parts, as Matter does for adding a device. The tile on the resource page also needs access to the resource.
+Everything about devices needs **Manage Resources** (`resources.update`): the Devices page, adding, renaming, deleting and testing devices, and using them in flows. Plugins can ask for more for their own parts, as Matter does for adding, renaming and deleting a device, and CESentry for renaming and deleting one. The tile on the resource page also needs access to the resource.
 
 > [!WARNING]
 > Whoever may edit flows can use **every** device in them, door locks included, even without the permissions of the plugin the device comes from. A flow runs without asking again: an "Unlock" in a flow unlocks the door. Give `resources.update` only to people you trust with that, and check who can start a flow that opens something.

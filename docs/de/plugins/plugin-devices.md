@@ -215,7 +215,7 @@ Attraccess prüft die Angaben gegen Ihre Beschreibung, bevor es `execute` aufruf
 
 ### Umbenennen und löschen
 
-`rename(deviceId, name)` wird nur für ein Gerät aufgerufen, das `renamable: true` sagt, und `remove(deviceId)` nur für eines mit `removable: true`. Werfen Sie einen Fehler, wenn es nicht geht: Die Person sieht ihn, und das Gerät bleibt. Sagen Sie Attraccess nach `remove` mit `registration.changed()` (oder `observer.device(null)`) Bescheid, damit Flows und Seiten es bemerken. Attraccess fragt vor **Löschen** nach, nennt die Flows, die das Gerät verwenden, und schreibt beide Aktionen ins [Audit-Protokoll](settings/audit-log.md#geräte-aller-herkünfte).
+`rename(deviceId, name)` wird nur für ein Gerät aufgerufen, das `renamable: true` sagt, und `remove(deviceId)` nur für eines mit `removable: true`. Werfen Sie einen Fehler, wenn es nicht geht: Die Person sieht ihn, und das Gerät bleibt. Ein Anbieter kann zusätzlich zu `resources.update` weitere Berechtigungen verlangen: `permissions = { rename: [...], remove: [...] }` (`DeviceProvider.permissions`). Attraccess antwortet mit 403, bevor es Ihre Methode aufruft, wenn der Person eine der genannten fehlt. Matter und CESentry nutzen das. Sagen Sie Attraccess nach `remove` mit `registration.changed()` (oder `observer.device(null)`) Bescheid, damit Flows und Seiten es bemerken. Attraccess fragt vor **Löschen** nach, nennt die Flows, die das Gerät verwenden, und schreibt beide Aktionen ins [Audit-Protokoll](settings/audit-log.md#geräte-aller-herkünfte).
 
 ### Testaktionen und `guard`
 

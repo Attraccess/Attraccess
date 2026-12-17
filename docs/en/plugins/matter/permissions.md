@@ -77,7 +77,7 @@ These operations do not exist yet. Their keys are fixed now, so you can prepare 
 
 What Matter devices do in [flows](plugins/matter/flow-node.md), receiving a command or giving a value, needs no Matter key:
 the flow permissions apply. Sending the same command directly needs `matter.devices.command-direct`. The
-[Devices page](devices/overview.md) also shows and tests Matter devices with `resources.update` alone.
+[Devices page](devices/overview.md) also shows and tests Matter devices with `resources.update` alone. Renaming a device also needs `matter.devices.manage`, deleting it `matter.devices.commission`.
 
 > [!WARNING]
 > Flows and the Devices page are guarded by `resources.update` alone. Anyone who holds it sees every Matter device of the

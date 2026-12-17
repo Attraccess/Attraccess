@@ -17,16 +17,15 @@ When the device is created, its [device page](devices/overview.md#the-device-pag
 
 ## The form
 
-The form has five cards: **Device**, **MQTT server**, **States**, **Events** and **Actions**. A new device is entered in them on the add page and saved with **Create device**. A device that exists is changed on its page under **Settings**: there **General** (the name) is followed by the same five cards with one **Save**. Changes you have not saved are lost when you leave, and Attraccess asks before.
+The form has six cards: **General**, **MQTT server**, **Availability**, **States**, **Events** and **Actions**. A new device is entered in them on the add page and saved with **Create device**. A device that exists is changed on its page under **Settings**: there the same cards follow, **General** (name, type, model) first, with one **Save**. Changes you have not saved are lost when you leave, and Attraccess asks before.
 
-### Device
+### General
 
-| Field                                              | Meaning                                                                                                                                                                                                                                  |
-| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Name**                                           | Shown everywhere. You can change it at any time                                                                                                                                                                                          |
-| **Type**                                           | Decides the icon and which devices are suggested first                                                                                                                                                                                   |
-| **Manufacturer and model**                         | Optional, only for you                                                                                                                                                                                                                   |
-| **The device reports itself whether it is online** | Many MQTT devices publish "online" and "offline" on a topic of their own (last will). Enter the topic and both texts. The device then counts as not reachable when it says so, **and has no values until it has said that it is online** |
+| Field                      | Meaning                                                |
+| -------------------------- | ------------------------------------------------------ |
+| **Name**                   | Shown everywhere. You can change it at any time        |
+| **Type**                   | Decides the icon and which devices are suggested first |
+| **Manufacturer and model** | Optional, only for you                                 |
 
 ### MQTT server
 
@@ -34,6 +33,12 @@ An MQTT device uses exactly one of your [MQTT servers](devices/mqtt/server-setup
 
 > [!WARNING]
 > **Topics and message texts stay visible** to anyone who may edit devices or flows, and can appear in flow logs. Do not put keys or passwords into them where the device allows another way.
+
+### Availability
+
+| Field                                              | Meaning                                                                                                                                                                                                                                  |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **The device reports itself whether it is online** | Many MQTT devices publish "online" and "offline" on a topic of their own (last will). Enter the topic and both texts. The device then counts as not reachable when it says so, **and has no values until it has said that it is online** |
 
 ### States
 
@@ -67,13 +72,13 @@ A flow gets `data.topic` and `data.payload` of the message. Text that is valid J
 
 An action is something the device can do, such as switching on: an MQTT message that Attraccess publishes.
 
-| Field                                                             | Meaning                                                                                                                                                                                      |
-| ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Topic**, **Message**                                            | What is sent, and where                                                                                                                                                                      |
-| **The MQTT server keeps the message**                             | Whether the message is sent as retained. For commands, usually **No**: a kept "ON" would switch the device on again when it reconnects                                                       |
-| **The device answers on a topic**                                 | The topic of the answer and how long to wait (default 10 seconds). The action then only counts as done when an answer arrives. Attraccess listens before it sends, and ignores kept messages |
-| **Wait until the server took the message or the device answered** | On by default. Off: the flow goes on at once, and a failure only appears in the log                                                                                                          |
-| **Give up after (seconds)**                                       | 30 for new actions. Empty: no limit. Everything that started the flow waits that long too                                                                                                    |
+| Field                                        | Meaning                                                                                                                                                                                      |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Topic**, **Message**                       | What is sent, and where                                                                                                                                                                      |
+| **The MQTT server keeps the message**        | Whether the message is sent as retained. For commands, usually **No**: a kept "ON" would switch the device on again when it reconnects                                                       |
+| **The device answers on a topic**            | The topic of the answer and how long to wait (default 10 seconds). The action then only counts as done when an answer arrives. Attraccess listens before it sends, and ignores kept messages |
+| **Wait until the device or server answered** | On by default. Off: the flow goes on at once, and a failure only appears in the log                                                                                                          |
+| **Give up after (seconds)**                  | 30 for new actions. Empty: no limit. Everything that started the flow waits that long too                                                                                                    |
 
 **Try it** asks **Really run …?** and then **really does it**. Make sure nobody is in danger. A saved device can also be tried on the **Overview** of its page: see [Test actions](devices/overview.md#the-device-page).
 
@@ -178,7 +183,7 @@ When the connection is back, the first values are the new starting point. They s
 
 ## Changing and deleting
 
-- Open the device (⋮ menu of the list → **Edit**, or its page → **Settings**), change the cards and click **Save**. The name can also be changed on its own under **General**.
+- Open the device (⋮ menu of the list → **Edit**, or its page → **Settings**), change the cards and click **Save**.
 - Changes apply at once to every flow that uses the device. Nothing has to be restarted, also not after a change of the MQTT server.
 - **Delete** is in the header of the device page and in the ⋮ menu of the list. Attraccess names the flows that use the device first.
 - An MQTT server cannot be deleted while devices use it. Attraccess names them.

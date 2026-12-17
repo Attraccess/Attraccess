@@ -111,7 +111,7 @@ Reads one value and passes it on.
 | **Read from**  | **Device, now** asks the device and waits up to 5 seconds. **It never passes on an older value instead.** **Last known value** takes what Attraccess already knows, unless it is outdated |
 | **On failure** | See [When a node fails](#when-a-node-fails)                                                                                                                                               |
 
-**Device, now** is only offered where a device can be asked: Matter, Shelly and your own HTTP devices. A value over MQTT, a WAGO channel and a PC only report by themselves, so the node always takes the last reported value.
+**Device, now** is only offered where a device can be asked: Matter, Shelly and your HTTP devices. A value over MQTT, a WAGO channel and a PC only report by themselves, so the node always takes the last reported value.
 
 | Output          | When                                                                                                             |
 | --------------- | ---------------------------------------------------------------------------------------------------------------- |

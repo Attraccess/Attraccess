@@ -17,16 +17,15 @@ Ist das Gerät angelegt, öffnet sich seine [Seite](devices/overview.md#die-seit
 
 ## Das Formular
 
-Das Formular hat fünf Karten: **Gerät**, **MQTT-Server**, **Zustände**, **Ereignisse** und **Aktionen**. Ein neues Gerät tragen Sie darin auf der Seite zum Hinzufügen ein und speichern es mit **Gerät anlegen**. Ein bestehendes Gerät ändern Sie auf seiner Seite unter **Einstellungen**: Dort folgen auf **Allgemein** (den Namen) dieselben fünf Karten mit einem gemeinsamen **Speichern**. Nicht gespeicherte Änderungen gehen beim Verlassen verloren, und Attraccess fragt vorher nach.
+Das Formular hat sechs Karten: **Allgemein**, **MQTT-Server**, **Erreichbarkeit**, **Zustände**, **Ereignisse** und **Aktionen**. Ein neues Gerät tragen Sie darin auf der Seite zum Hinzufügen ein und speichern es mit **Gerät anlegen**. Ein bestehendes Gerät ändern Sie auf seiner Seite unter **Einstellungen**: Dort stehen dieselben Karten, zuerst **Allgemein** (Name, Art, Hersteller und Modell), mit einem gemeinsamen **Speichern**. Nicht gespeicherte Änderungen gehen beim Verlassen verloren, und Attraccess fragt vorher nach.
 
-### Gerät
+### Allgemein
 
-| Feld                                          | Bedeutung                                                                                                                                                                                                                                                 |
-| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Name**                                      | Erscheint überall. Sie können ihn jederzeit ändern                                                                                                                                                                                                        |
-| **Art**                                       | Bestimmt das Symbol und welche Geräte zuerst vorgeschlagen werden                                                                                                                                                                                         |
-| **Hersteller und Modell**                     | Freiwillig, nur für Sie                                                                                                                                                                                                                                   |
-| **Das Gerät meldet selbst, ob es online ist** | Viele MQTT-Geräte senden „online“ und „offline“ auf einem eigenen Topic (Last Will). Tragen Sie das Topic und beide Texte ein. Das Gerät gilt dann als nicht erreichbar, wenn es das sagt, **und hat keine Werte, bis es gesagt hat, dass es online ist** |
+| Feld                      | Bedeutung                                                         |
+| ------------------------- | ----------------------------------------------------------------- |
+| **Name**                  | Erscheint überall. Sie können ihn jederzeit ändern                |
+| **Art**                   | Bestimmt das Symbol und welche Geräte zuerst vorgeschlagen werden |
+| **Hersteller und Modell** | Freiwillig, nur für Sie                                           |
 
 ### MQTT-Server
 
@@ -34,6 +33,12 @@ Ein MQTT-Gerät nutzt genau einen Ihrer [MQTT-Server](mqtt/server-setup.md). Des
 
 > [!WARNING]
 > **Topics und Nachrichtentexte bleiben sichtbar** für alle, die Geräte oder Flows bearbeiten dürfen, und können in Flow-Logs stehen. Schreiben Sie keine Schlüssel oder Passwörter hinein, wo das Gerät einen anderen Weg zulässt.
+
+### Erreichbarkeit
+
+| Feld                                          | Bedeutung                                                                                                                                                                                                                                                 |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Das Gerät meldet selbst, ob es online ist** | Viele MQTT-Geräte senden „online“ und „offline“ auf einem eigenen Topic (Last Will). Tragen Sie das Topic und beide Texte ein. Das Gerät gilt dann als nicht erreichbar, wenn es das sagt, **und hat keine Werte, bis es gesagt hat, dass es online ist** |
 
 ### Zustände
 
@@ -178,7 +183,7 @@ Ist die Verbindung wieder da, sind die ersten Werte der neue Ausgangspunkt. Sie 
 
 ## Ändern und löschen
 
-- Öffnen Sie das Gerät (⋮-Menü der Liste → **Bearbeiten**, oder seine Seite → **Einstellungen**), ändern Sie die Karten und klicken Sie auf **Speichern**. Den Namen können Sie auch einzeln unter **Allgemein** ändern.
+- Öffnen Sie das Gerät (⋮-Menü der Liste → **Bearbeiten**, oder seine Seite → **Einstellungen**), ändern Sie die Karten und klicken Sie auf **Speichern**.
 - Änderungen gelten sofort für jeden Flow, der das Gerät verwendet. Es muss nichts neu gestartet werden, auch nicht nach einer Änderung am MQTT-Server.
 - **Löschen** steht in der Kopfzeile der Geräteseite und im ⋮-Menü der Liste. Attraccess nennt vorher die Flows, die es verwenden.
 - Ein MQTT-Server lässt sich nicht löschen, solange Geräte ihn verwenden. Attraccess nennt sie.

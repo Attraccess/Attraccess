@@ -215,7 +215,7 @@ Attraccess checks the arguments against your description before it calls `execut
 
 ### Rename and delete
 
-`rename(deviceId, name)` is only called for a device that says `renamable: true`, and `remove(deviceId)` only for one that says `removable: true`. Throw when it cannot be done: the person sees the error and the device stays. After `remove`, tell Attraccess with `registration.changed()` (or `observer.device(null)`) so that flows and pages notice. Attraccess asks for a confirmation before **Delete**, names the flows that use the device, and records both actions in the [audit log](settings/audit-log.md#devices-of-all-sources).
+`rename(deviceId, name)` is only called for a device that says `renamable: true`, and `remove(deviceId)` only for one that says `removable: true`. Throw when it cannot be done: the person sees the error and the device stays. A provider can also name permissions that are needed on top of `resources.update`: `permissions = { rename: [...], remove: [...] }` (`DeviceProvider.permissions`). Attraccess answers 403 before it calls your method when the person lacks any of the listed ones. Matter and CESentry use this. After `remove`, tell Attraccess with `registration.changed()` (or `observer.device(null)`) so that flows and pages notice. Attraccess asks for a confirmation before **Delete**, names the flows that use the device, and records both actions in the [audit log](settings/audit-log.md#devices-of-all-sources).
 
 ### Test actions and `guard`
 

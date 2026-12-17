@@ -38,7 +38,7 @@ After a [project split](resources/usage-tracking.md#split-from-now), **Usage Sto
 
 Usage form answers are addressed by form ID and field ID, for example `formSubmissions.12.answers.34.value`. Only submitted forms are present. Notes, end times and optional user fields may be empty or absent. Usage and door triggers have different shapes; inspect the actual run before choosing paths.
 
-The examples on this page use a [MQTT device](devices/mqtt-devices.md) named "Laser status" with the event "Status" for the MQTT topic `workshop/laser/status`. When the message `{"temperature":42,"running":true}` arrives, **Device event** passes on:
+The examples on this page use an [MQTT device](devices/mqtt-devices.md) named "Laser status" with the event "Status" for the MQTT topic `workshop/laser/status`. When the message `{"temperature":42,"running":true}` arrives, **Device event** passes on:
 
 ```json
 {

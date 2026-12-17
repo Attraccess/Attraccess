@@ -41,8 +41,8 @@ an output, react to an input or an event).
   **Comes from** = **WAGO** lists the controllers (the old address `/wago` opens it). **Add device** → **WAGO CC100
   controller** commissions or enrolls a controller.
 - The device page has the tabs **Overview** (live values, test actions), **Settings** (**General**, the card
-  **Controller** with details, software, network and removal), **Flows**, **Configuration** (the front panel: inputs, outputs
-  and Modbus devices) and **History** (revisions, rejections, rollback). The default MQTT server for new controllers is a
+  **Controller** with details, software, network and removal), **Flows**, **Configuration · WAGO** (the front panel: inputs, outputs
+  and Modbus devices) and **History · WAGO** (revisions, rejections, rollback). The default MQTT server for new controllers is a
   section **WAGO** under **Settings**.
 - Every claimed controller on the page **All devices** and in the [device nodes](flows/device-nodes.md) of flows, with
   one part for each channel. See [Controllers in flows](plugins/wago/cc100-runtime.md#controllers-in-flows).
