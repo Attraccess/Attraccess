@@ -3,7 +3,7 @@ import { Body, Controller, Get, HttpCode, Inject, Param, ParseIntPipe, Post, Que
 import { ApiBody, ApiCreatedResponse, ApiOkResponse, ApiOperation, ApiParam, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { BookingOptionsService } from '../booking-options/booking-options.service';
 import { PendingDecisionService } from '../hooks/pending-decision.service';
-import { BOOKING_CONFLICT_CODES, STATE_CONFLICT_CODES, ReservationError } from '../reservations/errors';
+import { RETURNED_BOOKING_CONFLICT_CODES, STATE_CONFLICT_CODES, ReservationError } from '../reservations/errors';
 import { ReservationQueryService } from '../reservations/reservation-query.service';
 import { ReservationService } from '../reservations/reservation.service';
 import { CreateReservationBody, SeenBody, SeenReasonBody } from './dto.request';
@@ -143,7 +143,7 @@ export class ReservationsController {
   })
   @ApiBody({ type: CreateReservationBody })
   @ApiCreatedResponse({ type: ReservationDto })
-  @ApiReservationErrors({ badRequest: true, notFound: true, conflict: BOOKING_CONFLICT_CODES })
+  @ApiReservationErrors({ badRequest: true, notFound: true, conflict: RETURNED_BOOKING_CONFLICT_CODES })
   async create(
     @Body(validated(CreateReservationBody)) body: CreateReservationBody,
     @Req() request: AuthenticatedRequest,

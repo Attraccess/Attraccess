@@ -3,7 +3,7 @@ import { Body, Controller, HttpCode, Inject, Param, ParseIntPipe, Patch, Post, R
 import { ApiBody, ApiOkResponse, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 import { BookingOptionsService } from '../booking-options/booking-options.service';
 import { ReservationChangeService } from '../reservations/change.service';
-import { BOOKING_CONFLICT_CODES } from '../reservations/errors';
+import { RETURNED_BOOKING_CONFLICT_CODES } from '../reservations/errors';
 import { ReservationQueryService } from '../reservations/reservation-query.service';
 import { ReservationService } from '../reservations/reservation.service';
 import type { ReservationRow } from '../storage/reservation-table';
@@ -14,7 +14,7 @@ import { validated } from './pipes';
 import { ApiReservationErrors, principalOf } from './support';
 
 const RESERVATION_ID = { name: 'id', type: Number, description: 'Reservation id' } as const;
-const CHANGE_CONFLICTS = [...BOOKING_CONFLICT_CODES, 'NOT_CHANGEABLE', 'ALREADY_STARTED', 'CHANGED_MEANWHILE'];
+const CHANGE_CONFLICTS = [...RETURNED_BOOKING_CONFLICT_CODES, 'NOT_CHANGEABLE', 'ALREADY_STARTED', 'CHANGED_MEANWHILE'];
 
 @ApiTags('Reservations')
 @Auth()
