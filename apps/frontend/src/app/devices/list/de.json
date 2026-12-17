@@ -36,6 +36,7 @@
   "split": {
     "title": "Einige Geräte wurden aufgeteilt",
     "text": "Dieses Gerät nutzte HTTP und MQTT und besteht jetzt aus zwei Geräten: {{name}} wurde aufgeteilt. Prüfe seine Flows:",
+    "textServers": "Dieses Gerät nutzte mehrere MQTT-Server und besteht jetzt aus einem Gerät je Server: {{name}} wurde aufgeteilt. Prüfe seine Flows:",
     "http": "{{name}} (HTTP)",
     "mqtt": "{{name}} (MQTT)",
     "otherMqtt": "{{name}} (MQTT {{count}})",

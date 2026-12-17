@@ -36,6 +36,7 @@
   "split": {
     "title": "Some devices were split",
     "text": "This device used HTTP and MQTT, so it is two devices now: {{name}} was split. Check its flows:",
+    "textServers": "This device used several MQTT servers, so it is one device per server now: {{name}} was split. Check its flows:",
     "http": "{{name}} (HTTP)",
     "mqtt": "{{name}} (MQTT)",
     "otherMqtt": "{{name}} (MQTT {{count}})",

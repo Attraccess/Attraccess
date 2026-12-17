@@ -1,4 +1,4 @@
-import { useDevicesDismissSplitNotice, useDevicesGetSplitNotice } from '@attraccess/react-query-client';
+import { useDevicesDismissSplitNotice, useDevicesGetAll, useDevicesGetSplitNotice } from '@attraccess/react-query-client';
 import { Button, StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
@@ -10,6 +10,10 @@ export function SplitNotice() {
   const { t } = useListTranslations();
   const queryClient = useQueryClient();
   const { data } = useDevicesGetSplitNotice();
+  const { data: list } = useDevicesGetAll({});
+  // The devices are named after the split: say what they are called, not what the update would have called them.
+  const nameOf = (provider: string, id: string, fallback: string) =>
+    list?.devices.find((device) => device.provider === provider && device.id === id)?.name ?? fallback;
   const { mutate, isPending } = useDevicesDismissSplitNotice(undefined, {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['DevicesGetSplitNotice'] }),
   });
@@ -21,13 +25,13 @@ export function SplitNotice() {
         <ul className="flex flex-col gap-2">
           {data.splits.map((split) => (
             <li key={`${split.httpDeviceId}-${split.mqttDeviceId}`} className="wrap-anywhere">
-              {t('split.text', { name: split.name })}{' '}
+              {t(split.httpDeviceId ? 'split.text' : 'split.textServers', { name: split.name })}{' '}
               {split.httpDeviceId && (
                 <Link
                   to={devicePath({ provider: 'http', id: split.httpDeviceId })}
                   className="text-accent hover:underline"
                 >
-                  {t('split.http', { name: split.name })}
+                  {nameOf('http', split.httpDeviceId, t('split.http', { name: split.name }))}
                 </Link>
               )}
               {split.httpDeviceId && split.mqttDeviceId && ', '}
@@ -36,14 +40,14 @@ export function SplitNotice() {
                   to={devicePath({ provider: 'mqtt', id: split.mqttDeviceId })}
                   className="text-accent hover:underline"
                 >
-                  {t('split.mqtt', { name: split.name })}
+                  {nameOf('mqtt', split.mqttDeviceId, t('split.mqtt', { name: split.name }))}
                 </Link>
               )}
               {split.otherMqttDeviceIds.map((id, index) => (
                 <span key={id}>
                   ,{' '}
                   <Link to={devicePath({ provider: 'mqtt', id })} className="text-accent hover:underline">
-                    {t('split.otherMqtt', { name: split.name, count: index + 2 })}
+                    {nameOf('mqtt', id, t('split.otherMqtt', { name: split.name, count: index + 2 }))}
                   </Link>
                 </span>
               ))}

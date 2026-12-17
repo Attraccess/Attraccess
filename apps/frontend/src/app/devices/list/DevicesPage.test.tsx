@@ -200,3 +200,22 @@ it('lists the devices that were split and goes away when dismissed', async () =>
   await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
   expect(state.dismiss).toHaveBeenCalled();
 });
+
+it('says that the device used several servers, and names the halves as they are called', async () => {
+  state.list = {
+    data: {
+      devices: [
+        { ...plug, provider: 'mqtt', id: 'm-1', name: 'Twin (MQTT Broker A)' },
+        { ...plug, provider: 'mqtt', id: 'm-2', name: 'Twin (MQTT Broker B)' },
+      ],
+      providers: [],
+    },
+    isLoading: false,
+  };
+  state.splits = [{ name: 'Twin', httpDeviceId: null, mqttDeviceId: 'm-1', otherMqttDeviceIds: ['m-2'] }];
+  show();
+  expect(screen.getByText(/used several MQTT servers/)).toBeInTheDocument();
+  const notice = within(screen.getByText(/used several MQTT servers/).closest('li') as HTMLElement);
+  expect(notice.getByRole('link', { name: 'Twin (MQTT Broker A)' })).toHaveAttribute('href', '/devices/mqtt/m-1');
+  expect(notice.getByRole('link', { name: 'Twin (MQTT Broker B)' })).toHaveAttribute('href', '/devices/mqtt/m-2');
+});
