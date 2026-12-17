@@ -5,7 +5,7 @@ import {
 } from '@attraccess/plugins-frontend-sdk';
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import { PlugIcon } from 'lucide-react';
-import { useMemo } from 'react';
+import { isValidElement, useMemo } from 'react';
 import type { SettingsDirectoryGroup } from '../../components/settingsDirectory';
 import { useAuth } from '../../hooks/useAuth';
 import { PluginSettingsItemContent } from './PluginSettingsItemContent';
@@ -33,7 +33,8 @@ function validSettingsItems(items: unknown): ResourceSettingsItem[] {
         key,
         title,
         description: typeof description === 'string' ? description : '',
-        icon: icon as ResourceSettingsItem['icon'],
+        // Only a React element is drawn as the row's icon; anything else leaves the row without one.
+        icon: isValidElement(icon) ? icon : undefined,
         searchTerms: Array.isArray(searchTerms)
           ? searchTerms.filter((term): term is string => typeof term === 'string')
           : undefined,

@@ -151,6 +151,8 @@ describe('resource settings plugin groups', () => {
             render: () => <p>Kept body</p>,
           },
           { key: 'ok', title: 'Repeated key', description: 'x', render: () => null },
+          // Not a React element: the row shows without an icon.
+          { key: 'object-icon', title: 'Object icon', description: 'x', icon: { a: 1 }, render: () => null },
         ],
       } as unknown as ResourceSettingsContribution,
       {
@@ -163,6 +165,7 @@ describe('resource settings plugin groups', () => {
     ]);
     renderDirectory();
     expect(screen.getByText('Kept')).toBeInTheDocument();
+    expect(screen.getByText('Object icon')).toBeInTheDocument();
     for (const dropped of ['No key', 'No render', 'Repeated key']) expect(screen.queryByText(dropped)).toBeNull();
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'kept' } });
     fireEvent.click(screen.getByText('Kept'));
