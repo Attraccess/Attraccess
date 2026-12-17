@@ -140,8 +140,10 @@ void ReaderWorkflow::testThumbnailTaps()
     for (const int dy : {0, -20, -40, -60}) finger(dy);
     const int32_t before = lv_obj_get_scroll_y(list);
     assert(before > 0);
+    const size_t servedBefore = served;
+    lv_obj_t *const initials = lv_obj_get_child(holder, 0);
     serveAll(); // the finger stays down while the pictures arrive and the thumbnails are swapped
-    assert(served >= 2);
+    assert(served >= servedBefore + 2 && lv_obj_get_child(holder, 0) != initials);
     for (const int dy : {-80, -100, -120}) finger(dy);
     display.touch.pressed = false;
     pump();
