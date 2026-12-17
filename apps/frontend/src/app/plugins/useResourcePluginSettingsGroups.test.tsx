@@ -15,7 +15,9 @@ const auth = vi.hoisted(() => ({ permissions: new Set<string>() }));
 
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/plugins-frontend-ui')>()),
-  useTranslations: () => ({ t: (key: string) => key }),
+  useTranslations: () => ({
+    t: (key: string, params?: { plugin?: string }) => (params?.plugin ? `${key}:${params.plugin}` : key),
+  }),
 }));
 vi.mock('../../hooks/useAuth', () => ({
   useAuth: () => ({ hasPermission: (permission: string) => auth.permissions.has(permission) }),
@@ -26,12 +28,16 @@ function Directory() {
   return <SettingsDirectory groups={groups} searchLabel="search" emptyMessage="none" />;
 }
 
-function install(contributions: PluginSlotContribution[]) {
+function manifest(name: string, contributions: PluginSlotContribution[]) {
   const plugin = {
-    getPluginName: () => 'test-plugin',
+    getPluginName: () => `${name}-plugin@1.0.0`,
     getSlotContributions: () => contributions,
   } as AttraccessFrontendPlugin;
-  usePluginState.setState({ plugins: [{ plugin, name: 'test' } as unknown as PluginManifestWithPlugin] });
+  return { plugin, name } as unknown as PluginManifestWithPlugin;
+}
+
+function install(contributions: PluginSlotContribution[]) {
+  usePluginState.setState({ plugins: [manifest('test', contributions)] });
 }
 
 describe('resource settings plugin groups', () => {
@@ -88,6 +94,8 @@ describe('resource settings plugin groups', () => {
     install([{ slotId: RESOURCE_SETTINGS_SLOT, key: 'old', title: 'Old plugin', render: () => <div>Old form</div> }]);
     renderDirectory();
     expect(screen.getAllByText('Old plugin').length).toBeGreaterThan(0);
+    // Named by the manifest, not by the plugin's internal name with its version.
+    expect(screen.getByText('pluginEntryDescription:test')).toBeInTheDocument();
     fireEvent.click(screen.getAllByText('Old plugin').at(-1) as HTMLElement);
     expect(screen.getByText('Old form')).toBeInTheDocument();
   });
@@ -116,6 +124,69 @@ describe('resource settings plugin groups', () => {
     fireEvent.click(screen.getByText('Broken'));
     fireEvent.click(screen.getByText('Fine'));
     expect(screen.getByText('Works')).toBeInTheDocument();
+  });
+
+  it('drops malformed plugin data instead of crashing the page', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const BrokenIcon = () => {
+      throw new Error('icon failed');
+    };
+    install([
+      {
+        slotId: RESOURCE_SETTINGS_SLOT,
+        key: 'bad',
+        title: 'Bad plugin',
+        render: () => <div>Bad fallback</div>,
+        settingsItems: [
+          null,
+          5,
+          { key: '', title: 'No key', description: 'x', render: () => null },
+          { key: 'no-render', title: 'No render', description: 'x' },
+          {
+            key: 'ok',
+            title: 'Kept',
+            description: 7,
+            searchTerms: 5,
+            icon: <BrokenIcon />,
+            render: () => <p>Kept body</p>,
+          },
+          { key: 'ok', title: 'Repeated key', description: 'x', render: () => null },
+        ],
+      } as unknown as ResourceSettingsContribution,
+      {
+        slotId: RESOURCE_SETTINGS_SLOT,
+        key: 'none',
+        title: 'Only bad items',
+        render: () => <div>Only fallback</div>,
+        settingsItems: [{ title: 'No key' }],
+      } as unknown as ResourceSettingsContribution,
+    ]);
+    renderDirectory();
+    expect(screen.getByText('Kept')).toBeInTheDocument();
+    for (const dropped of ['No key', 'No render', 'Repeated key']) expect(screen.queryByText(dropped)).toBeNull();
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'kept' } });
+    fireEvent.click(screen.getByText('Kept'));
+    expect(screen.getByText('Kept body')).toBeInTheDocument();
+    // A contribution whose items are all unusable falls back to one entry with its render().
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: '' } });
+    fireEvent.click(screen.getAllByText('Only bad items').at(-1) as HTMLElement);
+    expect(screen.getByText('Only fallback')).toBeInTheDocument();
+  });
+
+  it('keeps contributions of two plugins with the same key apart', () => {
+    const contribution = (body: string): PluginSlotContribution => ({
+      slotId: RESOURCE_SETTINGS_SLOT,
+      key: 'settings',
+      title: body,
+      render: () => <div>{`${body} body`}</div>,
+    });
+    usePluginState.setState({
+      plugins: [manifest('one', [contribution('First')]), manifest('two', [contribution('Second')])],
+    });
+    renderDirectory();
+    fireEvent.click(screen.getAllByText('First').at(-1) as HTMLElement);
+    expect(screen.getByText('First body')).toBeInTheDocument();
+    expect(screen.queryByText('Second body')).toBeNull();
   });
 
   it('adds nothing without resources.update', () => {
