@@ -28,8 +28,9 @@ function Body({ actions, children }: Readonly<{ actions?: ReactNode; children: R
 
 /**
  * Body of the `resource.overview` section: Reserve, the own bookings and the next few on the machine this week (the
- * week the section summary describes, from the same request). The full week is behind "Show week". Renders nothing until the first answer says reservations are enabled (so the card never
- * flashes on resources without them), and nothing while they are disabled.
+ * week the section summary describes, from the same request). The full week is behind "Show week". Renders nothing
+ * until the first answer says reservations are enabled (so the card never flashes on resources without them), and
+ * nothing while they are disabled.
  */
 export function ReservationsCard({ resourceId }: Readonly<{ resourceId: number }>) {
   const { t } = useReservationsTranslations();
