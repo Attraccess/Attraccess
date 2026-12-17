@@ -4,7 +4,8 @@ import { createHash } from 'node:crypto';
 
 const companionPlatforms = [
   ['win32', 'x64'],
-  ['darwin', 'universal'],
+  ['darwin', 'x64'],
+  ['darwin', 'arm64'],
   ['linux', 'x64'],
   ['linux', 'arm64'],
 ];
@@ -33,8 +34,7 @@ export function validateCompanion(directory, allPlatforms = false) {
     }
   }
   const host = companionPlatforms.find(
-    ([platform, arch]) =>
-      platform === process.platform && (arch === process.arch || arch === 'universal' || platform === 'win32'),
+    ([platform, arch]) => platform === process.platform && (arch === process.arch || platform === 'win32'),
   );
   if (!allPlatforms && !host) throw new Error(`Unsupported Companion build host: ${process.platform}/${process.arch}`);
   for (const [platform, arch] of allPlatforms ? companionPlatforms : [host]) {

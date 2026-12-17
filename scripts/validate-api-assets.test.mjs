@@ -15,10 +15,7 @@ afterEach(() => {
   fs.rmSync(root, { recursive: true, force: true });
 });
 
-const host = [
-  process.platform,
-  process.platform === 'darwin' ? 'universal' : process.platform === 'win32' ? 'x64' : process.arch,
-];
+const host = [process.platform, process.platform === 'win32' ? 'x64' : process.arch];
 function companion(platforms = [host]) {
   const entries = platforms.map(([platform, arch]) => {
     const filename = `${platform}-${arch}.bin`;
@@ -49,7 +46,8 @@ test('local Companion assets accept one host while CI requires every installer',
   companion([
     ['linux', 'x64'],
     ['linux', 'arm64'],
-    ['darwin', 'universal'],
+    ['darwin', 'x64'],
+    ['darwin', 'arm64'],
     ['win32', 'x64'],
   ]);
   validateCompanion(root, true);

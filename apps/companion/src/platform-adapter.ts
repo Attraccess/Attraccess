@@ -35,7 +35,7 @@ export interface OsAdapter {
    */
   onUnlock?(): void;
 
-  /** Fallback file extension for the update package (e.g. '.exe', '.dmg', ''). Used when the download URL has no extension. */
+  /** Fallback file extension for the update package (e.g. '.exe', '.zip', ''). Used when the download URL has no extension. */
   readonly updateExtension: string;
 
   /** Apply the downloaded update file and restart/relaunch the app. Call allowQuit() before any app.quit() call. */

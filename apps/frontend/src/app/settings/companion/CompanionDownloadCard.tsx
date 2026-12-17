@@ -8,7 +8,8 @@ import de from './de.json';
 
 function platformLabel(platform: string, arch: string): string {
   if (platform === 'win32' || platform === 'windows') return 'Windows x64';
-  if (platform === 'darwin' || platform === 'macos') return 'macOS (Universal)';
+  if (platform === 'darwin' || platform === 'macos')
+    return arch === 'arm64' ? 'macOS (Apple Silicon)' : 'macOS (Intel)';
   if (platform === 'linux' && arch === 'arm64') return 'Linux arm64';
   if (platform === 'linux') return 'Linux x64';
   return `${platform} ${arch}`;

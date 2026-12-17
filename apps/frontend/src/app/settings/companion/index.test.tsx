@@ -84,17 +84,25 @@ it('labels all supported platforms and points downloads at the API endpoint', ()
     version: '2.0.0',
     platforms: [
       ['win32', 'x64'],
-      ['darwin', 'universal'],
+      ['darwin', 'arm64'],
+      ['darwin', 'x64'],
       ['linux', 'arm64'],
       ['linux', 'x64'],
       ['custom', 'riscv'],
     ].map(([platform, arch]) => ({ platform, arch, filename: `${platform}-${arch}.bin` })),
   };
   show();
-  for (const label of ['Windows x64', 'macOS (Universal)', 'Linux arm64', 'Linux x64', 'custom riscv'])
+  for (const label of [
+    'Windows x64',
+    'macOS (Apple Silicon)',
+    'macOS (Intel)',
+    'Linux arm64',
+    'Linux x64',
+    'custom riscv',
+  ])
     expect(screen.getByText(label)).toBeTruthy();
   const downloads = screen.getAllByRole('link');
-  expect(downloads).toHaveLength(5);
+  expect(downloads).toHaveLength(6);
   expect(downloads[0]).toHaveAttribute('href', 'https://api.example.test/api/companion/download/win32/x64');
   expect(downloads[0]).toHaveAttribute('download', 'win32-x64.bin');
 });

@@ -11,6 +11,12 @@ Die Companion-App läuft auf einem PC und verbindet ihn mit Attraccess. Der PC i
 3. Geben Sie im Einrichtungsassistenten die Adresse Ihres Attraccess-Servers ein. Der PC registriert sich selbst und erscheint in der Tabelle **Registrierte Geräte**.
 4. Öffnen Sie das Menü in seiner Zeile und wählen Sie **Umbenennen**, um ihm einen erkennbaren Namen zu geben.
 
+Unter macOS:
+
+1. Laden Sie die Datei herunter, die zu Ihrem Mac passt: **macOS (Apple Silicon)** für Macs mit M-Chip, **macOS (Intel)** für ältere Macs.
+2. Entpacken Sie sie und verschieben Sie **Attraccess Companion.app** in den Ordner **Programme**.
+3. Die App ist nicht von Apple notariell beglaubigt, deshalb blockiert macOS sie beim ersten Start. Versuchen Sie einmal, sie zu öffnen, und wählen Sie dann unter **Systemeinstellungen** → **Datenschutz & Sicherheit** die Option **Trotzdem öffnen**.
+
 Der PC steht nun unter **Geräte** → **Alle Geräte** und in der Geräteliste jedes Flow-Knotens. Beim Umbenennen behält er seinen Platz in Flows.
 
 **Löschen** beendet die Verbindung, und der PC kann sich nicht mehr verbinden. Flow-Knoten, die ihn verwenden, zeigen einen Fehler und schlagen fehl.

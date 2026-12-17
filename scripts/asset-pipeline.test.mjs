@@ -399,7 +399,7 @@ test('release publishes plugins on latest; no workflow publishes from the pushed
 });
 
 test('deliverable workflows avoid overlapping automatic PR builds and require downloaded artifacts', () => {
-  for (const name of ['companion', 'attractap-firmware', 'build-attractap-desktop', 'hardware']) {
+  for (const name of ['companion', 'attractap-firmware', 'hardware']) {
     const events = workflow(name).on;
     assert.equal(events.pull_request, undefined);
     assert.equal(events.push, undefined);
@@ -409,7 +409,7 @@ test('deliverable workflows avoid overlapping automatic PR builds and require do
   const platformJobs = Object.entries(companion.jobs).filter(([name]) => name.startsWith('build-companion-'));
   assert.equal(platformJobs.length, 3);
   for (const [, job] of platformJobs) {
-    assert.equal(job.steps.filter((step) => step.run === 'pnpm nx run companion:build').length, 1);
+    assert.equal(job.steps.filter((step) => /^pnpm nx run companion:build(-macos)?$/.test(step.run ?? '')).length, 1);
   }
   // A cancelled or never-started platform build must fail the reusable workflow for its caller.
   assert.deepEqual(
@@ -425,10 +425,25 @@ test('deliverable workflows avoid overlapping automatic PR builds and require do
   );
 });
 
+test('no workflow or composite action uses a macOS runner', () => {
+  const files = [
+    ...fs.readdirSync('.github/workflows').map((name) => `.github/workflows/${name}`),
+    ...fs.readdirSync('.github/actions').map((name) => `.github/actions/${name}/action.yml`),
+  ].filter((file) => fs.existsSync(file));
+  for (const file of files) {
+    assert.doesNotMatch(fs.readFileSync(file, 'utf8'), /runs-on:.*macos|macos-(latest|\d)/i, file);
+  }
+  const hardware = workflow('hardware');
+  assert.equal(hardware.jobs['desktop-tests']['runs-on'], 'ubuntu-latest');
+  const macos = workflow('build-companion-binaries').jobs['build-companion-macos'];
+  assert.equal(macos['runs-on'], 'ubuntu-latest');
+  assert.ok(macos.steps.some((step) => step.run === 'pnpm nx run companion:build-macos'));
+});
+
 test('manual builds use the dispatch ref without accepting a separate checkout ref', () => {
   const { jobs, on: events } = workflow('balena-manual');
   assert.equal(events.workflow_dispatch.inputs.branch, undefined);
-  for (const name of ['attractap-firmware', 'build-attractap-desktop', 'build-companion-binaries']) {
+  for (const name of ['attractap-firmware', 'build-companion-binaries']) {
     const reusable = workflow(name);
     assert.equal(reusable.on.workflow_call?.inputs?.ref, undefined);
     for (const job of Object.values(reusable.jobs)) {

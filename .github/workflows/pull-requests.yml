@@ -31,7 +31,7 @@ permissions:
   pull-requests: write
 
 # A push to a PR cancels that PR's previous run. A superseded run can never
-# count toward a merge, yet it holds its macOS runners, which a few
+# count toward a merge, yet it holds its runners, which a few
 # busy PRs are enough to exhaust. Merge-queue runs each get their own group
 # (github.ref is the queue entry's branch) and are never cancelled.
 # Abandoned merge-queue runs are cancelled by merge-queue-cleanup.yml.
