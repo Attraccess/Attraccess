@@ -47,4 +47,53 @@ describe('OneTimeCodeInput', () => {
     fireEvent.paste(input, { clipboardData: { getData: () => ' abc-def ' } });
     expect(onChange).toHaveBeenLastCalledWith('ABCDEF');
   });
+
+  it('keeps the caret in place when a letter typed into a middle box is turned to upper case', () => {
+    function Controlled() {
+      const [value, setValue] = React.useState('ABCDEF');
+      return (
+        <OneTimeCodeInput
+          label="Code"
+          value={value}
+          onChange={setValue}
+          pattern="^[A-Za-z]*$"
+          inputMode="text"
+          normalize={(next) => next.toUpperCase()}
+        />
+      );
+    }
+    render(<Controlled />);
+    const input = screen.getByRole('textbox', { name: 'Code' }) as HTMLInputElement;
+    input.focus();
+    // A click on the third box selects it.
+    input.setSelectionRange(2, 3);
+    document.dispatchEvent(new Event('selectionchange'));
+    // What the browser does when "x" replaces the third box: the text changes and the caret stays after it.
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, 'ABxDEF');
+    input.setSelectionRange(3, 3);
+    fireEvent.input(input);
+    expect(input).toHaveValue('ABXDEF');
+    // The fourth box is next, not the last one.
+    expect([input.selectionStart, input.selectionEnd]).toEqual([3, 4]);
+  });
+
+  it('replaces the whole code with a pasted one and refuses a pasted code that is not valid', () => {
+    const onChange = vi.fn();
+    render(
+      <OneTimeCodeInput
+        label="Code"
+        value="ABCDEF"
+        onChange={onChange}
+        pattern="^[A-Z]*$"
+        inputMode="text"
+        pasteTransformer={(pasted) => pasted.replace(/[\s-]/g, '').toUpperCase()}
+      />,
+    );
+    const input = screen.getByRole('textbox', { name: 'Code' });
+    fireEvent.paste(input, { clipboardData: { getData: () => 'ghi-jkl' } });
+    expect(onChange).toHaveBeenLastCalledWith('GHIJKL');
+    onChange.mockClear();
+    fireEvent.paste(input, { clipboardData: { getData: () => 'GHI-JK1' } });
+    expect(onChange).not.toHaveBeenCalled();
+  });
 });

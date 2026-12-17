@@ -1,4 +1,4 @@
-import React, { useId, useMemo } from 'react';
+import React, { useId, useLayoutEffect, useMemo, useRef } from 'react';
 import { Description, InputOTP, Label, REGEXP_ONLY_DIGITS } from '@heroui/react';
 
 export interface OneTimeCodeInputProps {
@@ -60,15 +60,61 @@ export const OneTimeCodeInput: React.FC<OneTimeCodeInputProps> = ({
     );
   }, [length, groupSize]);
 
+  const containerRef = useRef<HTMLDivElement>(null);
+  // Where the caret was when `normalize` changed what was typed (a lower-case letter in a middle box).
+  const caretToRestore = useRef<[number, number] | null>(null);
+  const codeInput = () => containerRef.current?.querySelector('input') ?? null;
+
+  const handleChange =
+    onChange &&
+    ((next: string) => {
+      const normalized = normalize ? normalize(next) : next;
+      const input = codeInput();
+      if (normalized !== next && input?.selectionStart != null) {
+        caretToRestore.current = [input.selectionStart, input.selectionEnd ?? input.selectionStart];
+      }
+      onChange(normalized);
+    });
+
+  // React writes a normalized value back into the input, which puts the caret at the end, so the next character
+  // would land in the last box. Put it back where the typing left it; input-otp then selects the next box.
+  useLayoutEffect(() => {
+    const caret = caretToRestore.current;
+    caretToRestore.current = null;
+    const input = codeInput();
+    if (!caret || !input || document.activeElement !== input) return;
+    input.setSelectionRange(caret[0], caret[1]);
+    document.dispatchEvent(new Event('selectionchange'));
+  }, [value]);
+
+  // Pasted text as long as a whole code replaces what the boxes hold, or is refused when it is not a valid code.
+  // input-otp would insert it at the caret instead, so a code pasted over a full field would keep most of the old one.
+  // Shorter text is left to input-otp.
+  const handlePasteCapture =
+    pasteTransformer && onChange
+      ? (event: React.ClipboardEvent<HTMLDivElement>) => {
+          const pasted = pasteTransformer(event.clipboardData.getData('text/plain'));
+          if (pasted.length < length) return;
+          event.preventDefault();
+          event.stopPropagation();
+          if (pasted.length === length && new RegExp(pattern).test(pasted))
+            onChange(normalize ? normalize(pasted) : pasted);
+        }
+      : undefined;
+
   return (
-    <div className="flex flex-col gap-1.5">
-      {label && <Label htmlFor={inputId}>{label}</Label>}
+    <div ref={containerRef} className="flex flex-col gap-1.5" onPasteCapture={handlePasteCapture}>
+      {label && (
+        <Label htmlFor={inputId} isDisabled={isDisabled}>
+          {label}
+        </Label>
+      )}
       <InputOTP
         id={inputId}
         name={name}
         // Normalize to keep InputOTP consistently controlled (never undefined).
         value={value ?? ''}
-        onChange={onChange && ((next: string) => onChange(normalize ? normalize(next) : next))}
+        onChange={handleChange}
         maxLength={length}
         pattern={pattern}
         inputMode={inputMode}

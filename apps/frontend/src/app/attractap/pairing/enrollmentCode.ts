@@ -1,6 +1,6 @@
 // Client-side helpers for the rotating device enrollment code. Alphabet, normalisation and display
 // form come from @attraccess/shared, the same code the API uses.
-import { ENROLLMENT_CODE_ALPHABET, ENROLLMENT_CODE_LENGTH, normalizeEnrollmentCode } from '@attraccess/shared';
+import { normalizeEnrollmentCode } from '@attraccess/shared';
 
 export { formatEnrollmentCode, normalizeEnrollmentCode } from '@attraccess/shared';
 
@@ -10,15 +10,12 @@ export function cleanCodeInput(input: string): string {
 }
 
 /**
- * What the code boxes show for a code from a link (`?enroll=`): like typed input, only the code's own characters.
- * A character outside the alphabet is dropped instead of filling a box the admin could not type, so a link with a
- * wrong code (`000000`) leaves empty boxes.
+ * What the code boxes show for a code from a link (`?enroll=`): the link's code when it is a valid one, else nothing.
+ * A wrong code (`000000`, `K7P3XQ9Z`) leaves the boxes empty, so it is neither looked up on its own nor turned into
+ * another code that would use up the wrong-code limit.
  */
 export function presetCodeInput(input: string): string {
-  return [...cleanCodeInput(input)]
-    .filter((char) => ENROLLMENT_CODE_ALPHABET.includes(char))
-    .join('')
-    .slice(0, ENROLLMENT_CODE_LENGTH);
+  return normalizeEnrollmentCode(input) ?? '';
 }
 
 /** Query parameter of the link a device (or its QR code) points to: `<app URL>/?enroll=CODE`. */

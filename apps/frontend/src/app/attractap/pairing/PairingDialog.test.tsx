@@ -214,7 +214,7 @@ describe('PairingDialog', () => {
       expect(Array.from(codeBoxes()).map((box) => box.textContent)).toEqual(['K', '7', 'P', '3', 'X', 'Q']);
     });
 
-    it.each(['0', '1', 'I', 'L', 'O', '-', '!'])('rejects %j as you type', (char) => {
+    it.each(['0', '1', 'I', 'L', 'O', 'i', 'l', 'o', '-', '!'])('rejects %j as you type', (char) => {
       open({ pairingId: 'p1' });
       type('K7P');
       type(`K7P${char}`);
@@ -226,6 +226,15 @@ describe('PairingDialog', () => {
       paste(pasted);
       expect(codeInput()).toHaveValue('K7P3XQ');
       expect(approveButton()).toBeEnabled();
+    });
+
+    it('replaces a full code with a pasted one, and keeps it when the pasted code is not valid', () => {
+      open({ pairingId: 'p1' });
+      type('K7P3XQ');
+      paste('mnp-4rs');
+      expect(codeInput()).toHaveValue('MNP4RS');
+      paste('MNP-4R0');
+      expect(codeInput()).toHaveValue('MNP4RS');
     });
 
     it('asks whether the reader is new or takes over one, and offers the name only for a new reader', () => {
@@ -454,6 +463,13 @@ describe('PairingDialog', () => {
       open({ presetCode: 'k7p3xq' });
       expect(mocks.resolve).toHaveBeenCalledTimes(1);
       expect(mocks.resolve).toHaveBeenCalledWith({ body: { code: 'K7P3XQ' } });
+    });
+
+    it('neither shows nor looks up a ?enroll code that is not a valid code', () => {
+      mocks.pairing.current = undefined;
+      open({ presetCode: 'K7P3XQ9Z' });
+      expect(mocks.resolve).not.toHaveBeenCalled();
+      expect(codeInput()).toHaveValue('');
     });
 
     it('marks an approval from the web flasher', async () => {

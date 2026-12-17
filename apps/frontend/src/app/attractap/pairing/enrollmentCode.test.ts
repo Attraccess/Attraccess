@@ -40,8 +40,8 @@ describe('enrollment codes', () => {
     ['K7P-3XQ', 'K7P3XQ'],
     [' k7p 3xq ', 'K7P3XQ'],
     ['000000', ''],
-    ['K7P-3X0', 'K7P3X'],
-    ['K7P3XQ9Z', 'K7P3XQ'],
+    ['K7P-3X0', ''],
+    ['K7P3XQ9Z', ''],
   ])('shows %j from a link as %j in the boxes', (input, shown) => {
     expect(presetCodeInput(input)).toBe(shown);
   });
