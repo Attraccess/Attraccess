@@ -10,7 +10,7 @@ You need an RFID card linked to your Attraccess account. If you do not have one 
 
 1. Hold your card against the reader until your name appears at the top of the screen.
 2. Remove your card. You stay signed in and can choose a machine or door from the list.
-3. Tap the action on the **right** to use a resource, or its name on the **left** to see details.
+3. Tap the action on the **right** to use a resource, or its name or picture on the **left** to see details.
 
 ![Signed-in reader showing resource names on the left and Start, Einweisung and Öffnen buttons on the right](../../_media/attractap/resource-list-signed-in.png)
 
@@ -51,7 +51,7 @@ The pictures arrive a moment after the list, one at a time, so a picture can be 
 
 ## The page of a resource
 
-Tap the name of a resource in the list to open its page (the details). From firmware 2.28.0 it is always built the same way, whatever state the machine is in:
+Tap the name or the picture of a resource in the list to open its page (the details). From firmware 2.28.0 it is always built the same way, whatever state the machine is in:
 
 ![The page of a free machine: name and status line, then the card with the price, the tiles, and Ressource verwenden at the bottom](../../_media/attractap/resource-page.png)
 

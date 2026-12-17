@@ -10,7 +10,7 @@ Sie benötigen eine RFID-Karte, die mit Ihrem Attraccess-Konto verknüpft ist. W
 
 1. Halten Sie Ihre Karte an den Leser, bis Ihr Name oben auf dem Bildschirm erscheint.
 2. Nehmen Sie die Karte weg. Sie bleiben angemeldet und können eine Maschine oder Tür aus der Liste auswählen.
-3. Tippen Sie auf die Aktion **rechts**, um eine Ressource zu nutzen, oder auf ihren Namen **links**, um die Details zu öffnen.
+3. Tippen Sie auf die Aktion **rechts**, um eine Ressource zu nutzen, oder auf ihren Namen oder ihr Bild **links**, um die Details zu öffnen.
 
 ![Angemeldeter Leser mit Ressourcennamen links und den Schaltflächen Start, Einweisung und Öffnen rechts](../../_media/attractap/resource-list-signed-in.png)
 
@@ -51,7 +51,7 @@ Die Bilder kommen einen Moment nach der Liste, eines nach dem anderen. Nach dem 
 
 ## Die Seite einer Ressource
 
-Tippen Sie in der Liste auf den Namen einer Ressource, um ihre Seite (die Details) zu öffnen. Ab Firmware 2.28.0 ist sie immer gleich aufgebaut, egal in welchem Zustand die Maschine ist:
+Tippen Sie in der Liste auf den Namen oder das Bild einer Ressource, um ihre Seite (die Details) zu öffnen. Ab Firmware 2.28.0 ist sie immer gleich aufgebaut, egal in welchem Zustand die Maschine ist:
 
 ![Die Seite einer freien Maschine: Name und Statuszeile, darunter die Karte mit dem Preis, die Kacheln und ganz unten Ressource verwenden](../../_media/attractap/resource-page.png)
 

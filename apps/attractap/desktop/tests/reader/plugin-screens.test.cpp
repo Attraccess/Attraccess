@@ -211,6 +211,7 @@ void ReaderWorkflow::testPluginScreens()
     assert(onBalance() && dismissed("scrBBBBBBBBBBBBBBBBBBB", "replaced"));
     const auto balanceRequest = requestIdOf("BILLING_GET_BALANCE");
     back(); pump(300);
+    assert(lv_screen_active() == Display::billingTableScreen.getScreen());
     back(); pump(300);
     assert(onDetails());
     // A balance that arrives over a plugin screen leaves it alone; it has no button of its own to the balance.

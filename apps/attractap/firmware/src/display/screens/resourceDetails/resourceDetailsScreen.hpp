@@ -52,7 +52,7 @@ public:
     // session like a force-stop: 0 for the card holder's own, else the other person's usageId.
     void setOpenExtendCallback(std::function<void(uint32_t)> callback) { this->openExtendCallback = std::move(callback); }
 
-    // Balance, price and running cost (resourceDetailsBilling.cpp).
+    // Price and running cost (resourceDetailsBilling.cpp); the balance opens from the resource list.
     struct BillingCallbacks { std::function<void()> onOpenPrices, onOpenCost; };
     void setBillingCallbacks(BillingCallbacks callbacks) { this->billingCallbacks = std::move(callbacks); }
     // The cost of the card holder's own session here, nullptr without one; `fresh`: recent enough to show.
