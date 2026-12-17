@@ -1,5 +1,5 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
-import { fitsSimpleFlow, type SimpleFlowGraph } from './1797300000000-flow-editor-mode/frozen-simple-flow-matcher';
+import { fitsSimpleFlow, type SimpleFlowGraph } from './1797400000000-flow-editor-mode/frozen-simple-flow-matcher';
 
 interface FlowRow {
   id: number;
@@ -27,8 +27,8 @@ interface EdgeRow {
  * stays `advanced`, as does a stopped flow, which waits for its repair on the canvas. A graph the matcher cannot read
  * counts as not fitting.
  */
-export class FlowEditorMode1797300000000 implements MigrationInterface {
-  name = 'FlowEditorMode1797300000000';
+export class FlowEditorMode1797400000000 implements MigrationInterface {
+  name = 'FlowEditorMode1797400000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`ALTER TABLE "flow" ADD "editorMode" character varying NOT NULL DEFAULT 'advanced'`);

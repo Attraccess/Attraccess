@@ -1,7 +1,7 @@
 import type { DataSource } from 'typeorm';
 import { closeTestDataSource, createTestDataSource } from '../../../test-utils/test-database';
 import { postgresMigrations } from './index';
-import { FlowEditorMode1797300000000 } from './1797300000000-flow-editor-mode';
+import { FlowEditorMode1797400000000 } from './1797400000000-flow-editor-mode';
 
 jest.setTimeout(120_000);
 
@@ -14,7 +14,7 @@ const control = (action: string, extra: Record<string, unknown> = {}) => ({
   ...extra,
 });
 
-describe('FlowEditorMode1797300000000 (persistence)', () => {
+describe('FlowEditorMode1797400000000 (persistence)', () => {
   let source: DataSource;
 
   beforeEach(async () => {
@@ -25,7 +25,7 @@ describe('FlowEditorMode1797300000000 (persistence)', () => {
   const run = async (direction: 'up' | 'down') => {
     const runner = source.createQueryRunner();
     try {
-      await new FlowEditorMode1797300000000()[direction](runner);
+      await new FlowEditorMode1797400000000()[direction](runner);
     } finally {
       await runner.release();
     }
