@@ -140,7 +140,7 @@ Das können Leser mit Touch-Display. Attractap Lite, BLE Bridge und Plugin-Leser
 
 ### Mein Guthaben
 
-Tippen Sie oben auf **€**. **Mein Guthaben** zeigt Ihr aktuelles Guthaben; ein Minus ist rot. Kosten laufender Sitzungen sind noch nicht abgezogen. Der Pfeil bringt Sie zurück.
+Tippen Sie oben in der **Ressourcenliste** auf **€**. Auf der Seite einer einzelnen Ressource gibt es die Schaltfläche nicht. **Mein Guthaben** zeigt Ihr aktuelles Guthaben; ein Minus ist rot. Kosten laufender Sitzungen sind noch nicht abgezogen. Der Pfeil bringt Sie zurück.
 
 ![Die Seite Mein Guthaben mit dem aktuellen Guthaben und der Schaltfläche Guthaben aufladen](../../_media/attractap/balance.png)
 

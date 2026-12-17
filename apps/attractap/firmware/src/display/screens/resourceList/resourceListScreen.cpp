@@ -138,6 +138,7 @@ void ResourceListScreen::addResourceListItem(const API::ResourceBrief &resource,
         RowThumb &thumb = rowThumbs[rowThumbCount++];
         thumb.index = index;
         thumb.object = createThumb(row, resource, thumb.shown);
+        makeThumbTappable(thumb.object, resource.id);
     }
     auto makeButton = [&](bool action, lv_color_t color) {
         auto *button = lv_button_create(row);
@@ -271,6 +272,18 @@ void ResourceListScreen::showPrice(lv_obj_t *button, lv_obj_t *caption, const AP
     lv_obj_align(price, LV_ALIGN_CENTER, 0, twoLines ? 12 : 14);
 }
 
+// A tap on the picture opens the resource like a tap on its name and status. LVGL sends no click once a swipe that
+// started on the picture turned into a scroll, so the list still scrolls from there. The data goes with the object:
+// a replaced thumbnail frees its own.
+void ResourceListScreen::makeThumbTappable(lv_obj_t *thumb, uint32_t resourceId) {
+    lv_obj_add_flag(thumb, LV_OBJ_FLAG_CLICKABLE);
+    auto *data = new EventData{this, resourceId, false};
+    lv_obj_add_event_cb(thumb, onClicked, LV_EVENT_CLICKED, data);
+    lv_obj_add_event_cb(thumb, [](lv_event_t *event) {
+        delete static_cast<EventData *>(lv_event_get_user_data(event));
+    }, LV_EVENT_DELETE, data);
+}
+
 void ResourceListScreen::onClicked(lv_event_t *event) {
     auto *data = static_cast<EventData *>(lv_event_get_user_data(event));
     auto *self = data->self;
@@ -394,6 +407,7 @@ void ResourceListScreen::refreshThumbs() {
         lv_obj_t *row = lv_obj_get_parent(thumb.object);
         lv_obj_t *replaced = thumb.object;
         thumb.object = createThumb(row, resource, thumb.shown);
+        makeThumbTappable(thumb.object, resource.id);
         lv_obj_move_to_index(thumb.object, 0);
         lv_obj_delete(replaced);
     }

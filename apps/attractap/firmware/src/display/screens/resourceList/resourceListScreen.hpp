@@ -86,6 +86,7 @@ private:
     RowThumb rowThumbs[API::MAX_RESOURCES];
     uint16_t rowThumbCount = 0;
     void refreshThumbs();
+    void makeThumbTappable(lv_obj_t *thumb, uint32_t resourceId);
     struct EventData { ResourceListScreen *self; uint32_t id; bool action; };
     static void onClicked(lv_event_t *event);
 };

@@ -86,7 +86,10 @@ void ReaderWorkflow::testBillingBesideOtherOffers()
     pump(40000);
     assert(onScreen(Display::documentationScreen));
     click(LV_SYMBOL_LEFT);
-    assert(onDetails() && shown(PRICE));
+    // The balance button belongs to the list: the details have none (ATT-1595).
+    assert(onDetails() && shown(PRICE) && !shown("€"));
+    click(LV_SYMBOL_LEFT);
+    assert(onScreen(Display::resourceListScreen) && shown("€"));
     click("€");
     answer(*this, "BILLING_GET_BALANCE", BALANCE);
     assert(onScreen(Display::balanceScreen) && shown("24,50 EUR"));
@@ -121,13 +124,17 @@ void ReaderWorkflow::testBillingBesideOtherOffers()
     click("Preis");
     assert(onScreen(Display::billingTableScreen));
     click(LV_SYMBOL_LEFT);
-    assert(onDetails() && shown(LV_SYMBOL_SETTINGS));
+    assert(onDetails() && shown(LV_SYMBOL_SETTINGS) && !shown("€"));
+    click(LV_SYMBOL_LEFT);
+    assert(onScreen(Display::resourceListScreen));
     click("€");
     answer(*this, "BILLING_GET_BALANCE", BALANCE);
-    // The list changes behind the balance, which stays.
+    // The list changes behind the balance, which stays; Back leads to the list.
     pushMachine(*this, {});
     assert(onScreen(Display::balanceScreen) && shown("24,50 EUR"));
     click(LV_SYMBOL_LEFT);
+    assert(onScreen(Display::resourceListScreen));
+    click("CNC Fräse");
     assert(onDetails() && !shown(LV_SYMBOL_SETTINGS) && !shown("Spindellager defekt") && !shown("Preis") && shown(PRICE));
     click("Abmelden");
 
@@ -135,7 +142,7 @@ void ReaderWorkflow::testBillingBesideOtherOffers()
     login(false);
     pushMachine(*this, {.introduced = false});
     click("CNC Fräse");
-    assert(shown("Einweisung anfragen") && shown("Anleitung") && shown("€") && !shown("Preis") && !shown(PRICE));
+    assert(shown("Einweisung anfragen") && shown("Anleitung") && !shown("€") && !shown("Preis") && !shown(PRICE));
     display.capture(output, "billing-beside-not-introduced");
     click("Abmelden");
     assert(!shown("€") && !shown(PRICE) && !shown("1,00 EUR\n+ 0,25 EUR/Min."));

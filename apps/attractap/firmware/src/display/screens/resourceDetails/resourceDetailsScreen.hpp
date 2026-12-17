@@ -53,7 +53,7 @@ public:
     void setOpenExtendCallback(std::function<void(uint32_t)> callback) { this->openExtendCallback = std::move(callback); }
 
     // Balance, price and running cost (resourceDetailsBilling.cpp).
-    struct BillingCallbacks { std::function<void()> onOpenBalance, onOpenPrices, onOpenCost; };
+    struct BillingCallbacks { std::function<void()> onOpenPrices, onOpenCost; };
     void setBillingCallbacks(BillingCallbacks callbacks) { this->billingCallbacks = std::move(callbacks); }
     // The cost of the card holder's own session here, nullptr without one; `fresh`: recent enough to show.
     const API::SessionCost *sessionCost(bool &fresh) const;

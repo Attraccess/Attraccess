@@ -140,7 +140,7 @@ This works on readers with a touch display. Attractap Lite, BLE Bridge and plugi
 
 ### My balance
 
-Tap **€** at the top. **Mein Guthaben** (My balance) shows your current balance; a negative one is red. The cost of running sessions is not deducted yet. The arrow takes you back.
+Tap **€** at the top of the **resource list**. The button is not on a resource's own page. **Mein Guthaben** (My balance) shows your current balance; a negative one is red. The cost of running sessions is not deducted yet. The arrow takes you back.
 
 ![The Mein Guthaben page with the current balance and the Guthaben aufladen button](../../_media/attractap/balance.png)
 

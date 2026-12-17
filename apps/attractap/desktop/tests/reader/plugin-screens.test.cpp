@@ -201,13 +201,16 @@ void ReaderWorkflow::testPluginScreens()
     expectTexts({"Ressource verwenden"});
     display.capture(output, "plugin-25-details-with-price");
     // Whoever opens the balance while the plugin still answers stays there: the late screen is sent back.
+    // The details have no balance button (ATT-1595): it is reached through the prices.
     touchCentre(buttonOf(lv_screen_active(), "Reservieren"));
+    click("1,00 EUR + 0,25 EUR/Min.");
     click("€");
     const auto onBalance = [] { return lv_screen_active() == Display::balanceScreen.getScreen(); };
     assert(onBalance());
     server.push("UI_SCREEN_OPEN", payloadOf("suggestions-de", "scrBBBBBBBBBBBBBBBBBBB")); pump(300);
     assert(onBalance() && dismissed("scrBBBBBBBBBBBBBBBBBBB", "replaced"));
     const auto balanceRequest = requestIdOf("BILLING_GET_BALANCE");
+    back(); pump(300);
     back(); pump(300);
     assert(onDetails());
     // A balance that arrives over a plugin screen leaves it alone; it has no button of its own to the balance.
