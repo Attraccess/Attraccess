@@ -87,9 +87,12 @@ export const ARGUMENT_KEY_PREFIX = 'arg_';
 export const healthIdentifierOf = (provider: string, deviceId: string): string => `device:${provider}:${deviceId}`;
 /** The result of a device node is found under its label, `device` when it has none. */
 export const DEFAULT_RESULT_NAME = 'device';
-/** The reason of the unhealthy state: the device's name and health, read from the result of the health trigger. */
+/**
+ * The reason of the unhealthy state: the device's name and health, read from the result of the health trigger. The name
+ * is inserted raw (`{{{…}}}`): `{{…}}` would HTML-escape a name such as "Bob's Laser & Engraver".
+ */
 export const unhealthyReasonOf = (resultName: string): string =>
-  `{{${resultName}.deviceName}} is {{${resultName}.health}}`;
+  `{{{${resultName}.deviceName}}} is {{${resultName}.health}}`;
 
 type Phase = 'start' | 'end';
 type Role = 'bad' | 'ok';

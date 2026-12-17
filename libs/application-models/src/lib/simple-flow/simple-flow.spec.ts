@@ -72,7 +72,7 @@ describe('simple flow graph mapping', () => {
       graph.nodes.find((node) => (node.data?.['states'] as string[] | undefined)?.includes('unreachable')),
     );
     const label = trigger.data?.['label'];
-    expect(bad.data?.['reason']).toBe(`{{${label}.deviceName}} is {{${label}.health}}`);
+    expect(bad.data?.['reason']).toBe(`{{{${label}.deviceName}}} is {{${label}.health}}`);
   });
 
   it('follows a renamed health trigger in the reason when it rebuilds the graph', () => {
@@ -87,7 +87,7 @@ describe('simple flow graph mapping', () => {
     const rebuilt = toGraph(fromGraph(renamed).config, renamed);
     expect(fitsSimpleFlow(rebuilt)).toBe(true);
     expect(rebuilt.nodes.find((node) => node.data?.['status'] === 'unhealthy')?.data?.['reason']).toBe(
-      '{{plug_health.deviceName}} is {{plug_health.health}}',
+      '{{{plug_health.deviceName}}} is {{plug_health.health}}',
     );
   });
 

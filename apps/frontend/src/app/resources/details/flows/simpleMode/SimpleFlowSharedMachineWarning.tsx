@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Alert, AlertContent, AlertDescription, AlertTitle } from '@heroui/react';
 import { useGetOneResourceById, useGetSharedMachineFlowWarnings } from '@attraccess/react-query-client';
 import { AlertStatusIcon, useTranslations } from '@attraccess/plugins-frontend-ui';
@@ -23,7 +23,11 @@ export function SimpleFlowSharedMachineWarning({ resourceId, flowId, canvasVersi
   const { data: warnings, refetch } = useGetSharedMachineFlowWarnings({ path: { resourceId } }, undefined, {
     enabled: isShared,
   });
+  // The query fetches by itself on mount; a later save asks again.
+  const seen = useRef(canvasVersion);
   useEffect(() => {
+    if (seen.current === canvasVersion) return;
+    seen.current = canvasVersion;
     if (isShared) void refetch();
   }, [canvasVersion, isShared, refetch]);
 

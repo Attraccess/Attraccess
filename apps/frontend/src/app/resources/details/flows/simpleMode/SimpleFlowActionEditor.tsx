@@ -128,8 +128,7 @@ export function SimpleFlowActionEditor({
               tNodeTranslations={tNode}
               tNodeExists={tNodeExists}
               name={name}
-              // Values from earlier nodes are a canvas matter: the wizard asks for plain values.
-              schema={{ ...property, allowsTemplate: false }}
+              schema={property}
               value={data[name]}
               onChange={(next) => {
                 const args = { ...value.args, [name.slice(ARGUMENT.length)]: next };
