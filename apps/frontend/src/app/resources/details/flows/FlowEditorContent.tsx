@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { EditorBridge } from './simpleMode/editorBridge';
+import type { EditorBridge } from './editorBridge';
 import type { FlowDocumentCanvasDto, StoppedFlowDto } from '@attraccess/react-query-client';
 import { edgesHaveChanged, nodesHaveChanged } from './canvas/flowComparison';
 import { useFlowCanvasData } from './canvas/useFlowCanvasData';

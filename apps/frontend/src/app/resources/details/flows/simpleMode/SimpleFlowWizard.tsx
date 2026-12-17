@@ -4,16 +4,15 @@ import { PlusIcon } from 'lucide-react';
 import { nanoid } from 'nanoid';
 import { fromGraph, toGraph, type SimpleFlowConfig, type SimpleFlowDevice } from '@attraccess/application-models';
 import type { ResourceFlowSaveDto } from '@attraccess/react-query-client';
-import { AlertStatusIcon, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { AlertStatusIcon } from '@attraccess/plugins-frontend-ui';
 import { useToastMessage } from '../../../../../components/toastProvider';
 import { FlowUnsavedChangesGuard } from '../FlowUnsavedChangesGuard';
 import { useFlowCanvasQuery, useSaveFlowCanvas, type FlowOwner } from '../flowOwner';
-import API_ERROR_TRANSLATIONS_DE from '../../../../../global-translations/api-errors.de.json';
-import API_ERROR_TRANSLATIONS_EN from '../../../../../global-translations/api-errors.en.json';
-import de from './de.json';
-import en from './en.json';
-import type { EditorBridge } from './editorBridge';
+import type { EditorBridge } from '../editorBridge';
 import { SimpleFlowDeviceCard } from './SimpleFlowDeviceCard';
+import { SimpleFlowSharedMachineWarning } from './SimpleFlowSharedMachineWarning';
+import { SimpleFlowValidationAlert } from './SimpleFlowValidationAlert';
+import { useSimpleModeTranslations } from './useSimpleModeTranslations';
 
 interface Row {
   rowId: string;
@@ -27,10 +26,25 @@ const isChosen = ({ device }: Row) => device.provider !== '' && device.deviceId 
 const isComplete = ({ device, isValid }: Row) =>
   isChosen({ device } as Row) && device.part !== '' && isValid && !!(device.start || device.end);
 const partKeyOf = ({ device }: Row) => `${device.provider}/${device.deviceId}/${device.part}`;
-const keyOf = (devices: SimpleFlowDevice[], healthMonitoring: boolean) => JSON.stringify({ devices, healthMonitoring });
+/** The same value with its object keys sorted: the database gives arguments back in an order of its own. */
+const sorted = (value: unknown): unknown => {
+  if (Array.isArray(value)) return value.map(sorted);
+  if (!value || typeof value !== 'object') return value;
+  return Object.fromEntries(
+    Object.keys(value)
+      .sort()
+      .map((key) => [key, sorted((value as Record<string, unknown>)[key])]),
+  );
+};
+/** What a configuration saves: the order of the devices aside, and no health monitoring without a device. */
+const keyOf = (devices: SimpleFlowDevice[], healthMonitoring: boolean) =>
+  JSON.stringify({
+    devices: devices.map((device) => JSON.stringify(sorted(device))).sort(),
+    healthMonitoring: healthMonitoring && devices.length > 0,
+  });
 
 interface Props {
-  owner: FlowOwner;
+  owner: Extract<FlowOwner, { kind: 'resource' }>;
   bridge: EditorBridge;
   /** The stored graph does not fit the wizard (any more): the page opens the canvas. */
   onNotFitting: () => void;
@@ -38,12 +52,9 @@ interface Props {
 
 /** Simple mode: which devices a resource switches when a usage starts and ends, and whether it watches their health. */
 export function SimpleFlowWizard({ owner, bridge, onNotFitting }: Readonly<Props>) {
-  const { t, tExists } = useTranslations({
-    en: { ...en, api: API_ERROR_TRANSLATIONS_EN },
-    de: { ...de, api: API_ERROR_TRANSLATIONS_DE },
-  });
+  const { t, tExists } = useSimpleModeTranslations();
   const toast = useToastMessage();
-  const { data: canvas, isError } = useFlowCanvasQuery(owner);
+  const { data: canvas, isError, isFetching } = useFlowCanvasQuery(owner);
   const { saveAsync, isPending } = useSaveFlowCanvas(owner, {
     onError: (error) => toast.apiError({ error, t, tExists, baseTranslationKey: 'api' }),
   });
@@ -52,10 +63,15 @@ export function SimpleFlowWizard({ owner, bridge, onNotFitting }: Readonly<Props
   const [healthMonitoring, setHealthMonitoring] = useState(false);
 
   const filled = useRef(false);
+  const reported = useRef(false);
   useEffect(() => {
     if (!reading) return;
     if (reading.removed.length > 0) {
-      onNotFitting();
+      // Only what the server holds now counts: a canvas from before a trim, or from another tab, may be refetching.
+      if (!isFetching && !reported.current) {
+        reported.current = true;
+        onNotFitting();
+      }
       return;
     }
     // The wizard starts from what is saved; later saves leave the form as it is.
@@ -63,7 +79,7 @@ export function SimpleFlowWizard({ owner, bridge, onNotFitting }: Readonly<Props
     filled.current = true;
     setRows(reading.config.devices.length > 0 ? reading.config.devices.map((device) => newRow(device)) : [newRow()]);
     setHealthMonitoring(reading.config.healthMonitoring);
-  }, [reading, onNotFitting]);
+  }, [reading, isFetching, onNotFitting]);
 
   const chosen = useMemo(() => (rows ?? []).filter(isChosen), [rows]);
   const devices = useMemo(() => chosen.map(({ device }) => device), [chosen]);
@@ -136,21 +152,8 @@ export function SimpleFlowWizard({ owner, bridge, onNotFitting }: Readonly<Props
         <h2 className="text-lg font-semibold">{t('title')}</h2>
         <p className="text-sm text-muted">{t('description')}</p>
       </div>
-      {(canvas?.validationErrors ?? []).length > 0 && (
-        <Alert status="warning" data-cy="simple-flow-validation">
-          <AlertStatusIcon status="warning" />
-          <AlertContent>
-            <AlertDescription>
-              <p>{t('validation')}</p>
-              <ul className="list-disc pl-5">
-                {canvas?.validationErrors?.map((error) => (
-                  <li key={`${error.nodeId}-${error.field}`}>{error.message}</li>
-                ))}
-              </ul>
-            </AlertDescription>
-          </AlertContent>
-        </Alert>
-      )}
+      {canvas && <SimpleFlowValidationAlert owner={owner} canvas={canvas} />}
+      <SimpleFlowSharedMachineWarning resourceId={owner.resourceId} flowId={owner.flowId} canvasVersion={canvas} />
       {rows.map((row) => (
         <SimpleFlowDeviceCard
           key={row.rowId}

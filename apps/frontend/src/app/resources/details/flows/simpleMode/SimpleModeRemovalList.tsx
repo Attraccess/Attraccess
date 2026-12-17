@@ -16,7 +16,7 @@ interface Props {
 
 /** Everything that switching to simple mode takes out of the flow. */
 export function SimpleModeRemovalList({ owner, graph, removed }: Readonly<Props>) {
-  const { t } = useTranslations({ en, de });
+  const { t, tExists } = useTranslations({ en, de });
   const { t: tNode, tExists: tNodeExists } = useTranslations({ de: nodesDe, en: nodesEn });
   const { data: schemas } = useFlowNodeSchemasQuery(owner);
   const typeName = useCallback(
@@ -36,11 +36,20 @@ export function SimpleModeRemovalList({ owner, graph, removed }: Readonly<Props>
     },
     [graph, typeName],
   );
+  const settingName = useCallback(
+    (setting: string) => {
+      const own = `mode.removal.settings.${setting}`;
+      if (tExists(own)) return t(own);
+      const field = `nodes.deviceFields.${setting}`;
+      return t('mode.removal.settings.other', { setting: tNodeExists(field) ? tNode(field) : setting });
+    },
+    [t, tExists, tNode, tNodeExists],
+  );
 
   return (
     <ul className="list-disc space-y-1 pl-5 text-sm" data-cy="simple-mode-removals">
       {removed.map((removal, index) => (
-        <li key={index}>{describeRemoval(removal, typeName, nodeName, t)}</li>
+        <li key={index}>{describeRemoval(removal, typeName, nodeName, settingName, t)}</li>
       ))}
     </ul>
   );

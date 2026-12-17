@@ -11,9 +11,10 @@ export interface ControlSchema {
 
 /**
  * The settings the flow editor offers a device control node for what is chosen so far: the devices, the parts of the
- * device, its actions and the arguments of the action. The wizard asks for exactly what the canvas asks for.
+ * device, its actions and the arguments of the action. The wizard asks for exactly what the canvas asks for. With
+ * `enabled` false it asks nothing and has no schema.
  */
-export function useControlSchema(owner: FlowOwner, config: Record<string, unknown>) {
+export function useControlSchema(owner: FlowOwner, config: Record<string, unknown>, enabled = true) {
   const resolve = useResolveFlowNodeSchema(owner);
   const [state, setState] = useState<{ key: string; device: string; schema: ControlSchema | null; failed: boolean }>({
     key: '',
@@ -25,6 +26,7 @@ export function useControlSchema(owner: FlowOwner, config: Record<string, unknow
   const device = `${String(config.provider ?? '')}/${String(config.deviceId ?? '')}`;
 
   useEffect(() => {
+    if (!enabled) return;
     let current = true;
     resolve(ResourceFlowNodeType.OUTPUT_DEVICE_CONTROL, JSON.parse(key))
       .then((resolved) => {
@@ -38,8 +40,9 @@ export function useControlSchema(owner: FlowOwner, config: Record<string, unknow
     return () => {
       current = false;
     };
-  }, [resolve, key, device]);
+  }, [resolve, key, device, enabled]);
 
+  if (!enabled) return { schema: null, isLoading: false, hasFailed: false };
   // While another choice loads, the last answer still stands for the same device, never for another one.
   const schema = state.device === device ? state.schema : null;
   return { schema, isLoading: state.key !== key, hasFailed: state.failed && state.key === key };

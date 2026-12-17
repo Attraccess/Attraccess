@@ -1,5 +1,11 @@
 import { useCallback, useState } from 'react';
-import { fromGraph, toGraph, type SimpleFlowGraph, type SimpleFlowRemoval } from '@attraccess/application-models';
+import {
+  fromGraph,
+  toGraph,
+  type FlowEditorMode,
+  type SimpleFlowGraph,
+  type SimpleFlowRemoval,
+} from '@attraccess/application-models';
 import {
   getResourceFlowCanvas,
   useUpdateResourceFlow,
@@ -9,13 +15,15 @@ import {
 import { nanoid } from 'nanoid';
 import { useToastMessage } from '../../../../../components/toastProvider';
 import { useSaveFlowCanvas, type FlowOwner } from '../flowOwner';
-import type { EditorBridge } from './editorBridge';
+import type { EditorBridge } from '../editorBridge';
 import { useSimpleModeTranslations } from './useSimpleModeTranslations';
 
-export type EditorMode = 'simple' | 'advanced';
+type EditorMode = FlowEditorMode;
 
 export type ModeDialog =
-  { kind: 'unsaved'; target: EditorMode } | { kind: 'removal'; graph: SimpleFlowGraph; removed: SimpleFlowRemoval[] };
+  | { kind: 'unsaved'; target: EditorMode }
+  | { kind: 'discard'; target: EditorMode }
+  | { kind: 'removal'; graph: SimpleFlowGraph; removed: SimpleFlowRemoval[] };
 
 interface Options {
   owner: Extract<FlowOwner, { kind: 'resource' }>;
@@ -78,26 +86,33 @@ export function useEditorModeSwitch({ owner, bridge, onChanged }: Options) {
 
   const request = useCallback(
     (target: EditorMode) => {
-      if (bridge.current?.isDirty && bridge.current.canSave === false) {
-        toast.warning({ title: t('mode.incomplete.title'), description: t('mode.incomplete.description') });
-        return;
-      }
       if (bridge.current?.isDirty) {
-        setDialog({ kind: 'unsaved', target });
+        // Changes that cannot be saved as they are can only be dropped.
+        setDialog({ kind: bridge.current.canSave === false ? 'discard' : 'unsaved', target });
         return;
       }
       void run(() => proceed(target));
     },
-    [bridge, proceed, run, toast, t],
+    [bridge, proceed, run],
   );
 
   const confirm = useCallback(() => {
     const current = dialog;
     if (!current) return;
+    if (current.kind === 'discard') {
+      setDialog(null);
+      void run(() => proceed(current.target));
+      return;
+    }
     if (current.kind === 'unsaved') {
       setDialog(null);
       void run(async () => {
-        await bridge.current?.save();
+        try {
+          await bridge.current?.save();
+        } catch {
+          // The editor has shown why its save failed; the switch does not happen.
+          return;
+        }
         await proceed(current.target);
       });
       return;

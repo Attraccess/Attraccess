@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Card } from '@heroui/react';
 import { Trash2Icon } from 'lucide-react';
 import type { SimpleFlowAction, SimpleFlowDevice } from '@attraccess/application-models';
@@ -57,11 +57,12 @@ export function SimpleFlowDeviceCard({
     const preselected = (schema?.properties.parts as Property<string[]> | undefined)?.default;
     return Array.isArray(preselected) ? preselected[0] : undefined;
   }, [schema]);
-  const actions = (schema?.properties.action as Property<unknown> | undefined)?.oneOf ?? [];
-  const actionKeys = actions.map((choice) => String(choice.const));
+  const actions = useMemo(() => (schema?.properties.action as Property<unknown> | undefined)?.oneOf ?? [], [schema]);
+  const actionKeys = useMemo(() => actions.map((choice) => String(choice.const)), [actions]);
 
   // A device that was just picked starts with the usual on and off actions of its part.
   const needsDefaults = useRef(false);
+  const [preset, setPreset] = useState({ start: false, end: false });
   useEffect(() => {
     if (!hasDevice || !schema || isLoading) return;
     if (device.part === '' && preselectedPart) {
@@ -75,6 +76,7 @@ export function SimpleFlowDeviceCard({
         const action = defaultActionKey(phase, actionKeys);
         return action ? { action, args: {} } : null;
       };
+      setPreset({ start: true, end: true });
       onChange({ ...device, start: pick('start'), end: pick('end') });
     }
   }, [hasDevice, schema, isLoading, device, preselectedPart, actionKeys, onChange]);
@@ -89,8 +91,20 @@ export function SimpleFlowDeviceCard({
   );
   const onStartValidity = useMemo(() => report('start'), [report]);
   const onEndValidity = useMemo(() => report('end'), [report]);
-  const onStart = useCallback((start: SimpleFlowAction | null) => onChange({ ...device, start }), [device, onChange]);
-  const onEnd = useCallback((end: SimpleFlowAction | null) => onChange({ ...device, end }), [device, onChange]);
+  // Both action editors can report in the same render: each change builds on the one before, not on the last render.
+  const latest = useRef(device);
+  latest.current = device;
+  const change = useCallback(
+    (phase: 'start' | 'end', action: SimpleFlowAction | null) => {
+      const current = latest.current;
+      if (action?.action !== current[phase]?.action) setPreset((preset) => ({ ...preset, [phase]: false }));
+      latest.current = { ...current, [phase]: action };
+      onChange(latest.current);
+    },
+    [onChange],
+  );
+  const onStart = useCallback((start: SimpleFlowAction | null) => change('start', start), [change]);
+  const onEnd = useCallback((end: SimpleFlowAction | null) => change('end', end), [change]);
 
   const deviceProperty = schema?.properties.deviceId;
   const picked = device.part !== '';
@@ -148,6 +162,7 @@ export function SimpleFlowDeviceCard({
             device={device}
             actions={actions}
             value={device.start}
+            isPreset={preset.start}
             onChange={onStart}
             onValidityChange={onStartValidity}
           />
@@ -157,6 +172,7 @@ export function SimpleFlowDeviceCard({
             device={device}
             actions={actions}
             value={device.end}
+            isPreset={preset.end}
             onChange={onEnd}
             onValidityChange={onEndValidity}
           />

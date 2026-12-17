@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Alert, AlertContent, AlertDescription, Spinner, useOverlayState } from '@heroui/react';
 import { AlertStatusIcon } from '@attraccess/plugins-frontend-ui';
@@ -12,10 +12,11 @@ import {
 import { useToastMessage } from '../../../../../components/toastProvider';
 import { FlowEditorHeader } from '../../../../../components/namedFlows/FlowEditorHeader';
 import { FlowEditor } from '../FlowEditor';
-import type { EditorState } from '../simpleMode/editorBridge';
+import type { EditorState } from '../editorBridge';
 import { EditorModeDialogs } from '../simpleMode/EditorModeDialogs';
 import { SimpleFlowWizard } from '../simpleMode/SimpleFlowWizard';
 import { useEditorModeSwitch } from '../simpleMode/useEditorModeSwitch';
+import { useSimpleModeTranslations } from '../simpleMode/useSimpleModeTranslations';
 import { ResourceFlowDetailsModal } from './ResourceFlowDetailsModal';
 import { useRefreshResourceFlows } from './useRefreshResourceFlows';
 import { useResourceFlowsTranslations } from './useResourceFlowsTranslations';
@@ -28,6 +29,7 @@ export function ResourceFlowEditorPage() {
   const resourceId = Number(params.id);
   const flowId = Number(params.flowId);
   const { t, tExists } = useResourceFlowsTranslations();
+  const { t: tSimple } = useSimpleModeTranslations();
   const toast = useToastMessage();
   const detailsModal = useOverlayState();
   const refresh = useRefreshResourceFlows(resourceId);
@@ -50,18 +52,23 @@ export function ResourceFlowEditorPage() {
       enabled: isId(resourceId),
     },
   );
+  // A stored graph that the wizard cannot show opens the canvas at once, whether or not the server takes the switch.
+  const [notFittingFlowId, setNotFittingFlowId] = useState<number | null>(null);
   const hasSimpleMode = resource?.type === ResourceType.MACHINE && flow?.stopped == null;
-  const isSimple = hasSimpleMode && flow?.editorMode === 'simple';
+  const isSimple = hasSimpleMode && flow?.editorMode === 'simple' && notFittingFlowId !== flowId;
   const bridge = useRef<EditorState | null>(null);
   const owner = useMemo(() => ({ kind: 'resource' as const, resourceId, flowId }), [resourceId, flowId]);
-  const onModeChanged = useCallback(() => refresh(flowId), [refresh, flowId]);
+  const onModeChanged = useCallback(() => {
+    setNotFittingFlowId(null);
+    refresh(flowId);
+  }, [refresh, flowId]);
   const modeSwitch = useEditorModeSwitch({ owner, bridge, onChanged: onModeChanged });
-  // A stored graph that the wizard cannot show: the canvas is where it is edited, and the flow stays advanced.
   const { mutate: setAdvanced } = update;
-  const onNotFitting = useCallback(
-    () => setAdvanced({ path: { resourceId, flowId }, body: { editorMode: 'advanced' } }),
-    [setAdvanced, resourceId, flowId],
-  );
+  const onNotFitting = useCallback(() => {
+    setNotFittingFlowId(flowId);
+    toast.info({ title: tSimple('mode.notFitting.title'), description: tSimple('mode.notFitting.description') });
+    setAdvanced({ path: { resourceId, flowId }, body: { editorMode: 'advanced' } });
+  }, [setAdvanced, resourceId, flowId, toast, tSimple]);
 
   // A failed background refetch keeps the loaded flow, so the editor and its unsaved edits stay.
   if ((isError && !flow) || !isId(resourceId) || !isId(flowId)) {

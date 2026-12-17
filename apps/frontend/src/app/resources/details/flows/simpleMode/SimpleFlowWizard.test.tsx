@@ -5,18 +5,20 @@ import { Route } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { toGraph } from '@attraccess/application-models';
 import { TestWrapper } from '../../../../../test-utils/wrappers';
-import type { EditorState } from './editorBridge';
+import type { EditorState } from '../editorBridge';
 import { SimpleFlowWizard } from './SimpleFlowWizard';
 
 const OWNER = { kind: 'resource', resourceId: 5, flowId: 3 } as const;
-const state = vi.hoisted(() => ({ canvas: undefined as unknown, save: vi.fn() }));
+const state = vi.hoisted(() => ({ canvas: undefined as unknown, save: vi.fn(), isFetching: false }));
 
 vi.mock('../flowOwner', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../flowOwner')>()),
-  useFlowCanvasQuery: () => ({ data: state.canvas, isFetching: false, isError: false }),
+  useFlowCanvasQuery: () => ({ data: state.canvas, isFetching: state.isFetching, isError: false }),
   useSaveFlowCanvas: () => ({ saveAsync: state.save, isPending: false }),
+  useFlowNodeSchemasQuery: () => ({ data: [] }),
 }));
 vi.mock('../FlowUnsavedChangesGuard', () => ({ FlowUnsavedChangesGuard: () => null }));
+vi.mock('./SimpleFlowSharedMachineWarning', () => ({ SimpleFlowSharedMachineWarning: () => null }));
 // Like the real card, this one reports its validity after every render: the wizard must not re-render forever for it.
 vi.mock('./SimpleFlowDeviceCard', async () => {
   const { useEffect } = await import('react');
@@ -61,6 +63,7 @@ const show = () =>
 
 beforeEach(() => {
   state.canvas = fitting;
+  state.isFetching = false;
   state.save.mockReset().mockResolvedValue({});
   onNotFitting.mockReset();
   bridge.current = null;
@@ -101,6 +104,47 @@ describe('SimpleFlowWizard', () => {
     expect(saved.nodes.map((node) => node.type)).toContain('input.device.health-changed');
     // What was there keeps its ids.
     for (const node of fitting.nodes) expect(saved.nodes.map(({ id }) => id)).toContain(node.id);
+  });
+
+  it('has nothing to save when the stored devices come back in another order', () => {
+    const endOnly = { ...plug, start: null, end: { action: 'off', args: {} } };
+    const startOnly = { ...plug, deviceId: 'lamp' };
+    const graph = toGraph({ devices: [endOnly, startOnly], healthMonitoring: false });
+    state.canvas = { ...graph, nodes: [...graph.nodes].reverse() };
+    show();
+    expect(bridge.current?.isDirty).toBe(false);
+  });
+
+  it('has nothing to save for health monitoring without a device', async () => {
+    state.canvas = { nodes: [], edges: [] };
+    const user = userEvent.setup();
+    show();
+    await user.click(screen.getByRole('checkbox', { name: /Mark the resource unhealthy/ }));
+    expect(bridge.current?.isDirty).toBe(false);
+  });
+
+  it('waits for the refetch before it hands a graph that does not fit over to the canvas', () => {
+    state.isFetching = true;
+    state.canvas = {
+      ...fitting,
+      nodes: [...fitting.nodes, { id: 'w', type: 'processing.wait', position: { x: 0, y: 0 }, data: {} }],
+    };
+    show();
+    expect(onNotFitting).not.toHaveBeenCalled();
+  });
+
+  it('shows what the node checks found, once per node type and in plain words', () => {
+    const [started, control] = fitting.nodes;
+    state.canvas = {
+      ...fitting,
+      validationErrors: [
+        { nodeId: control.id, field: 'deviceId', message: 'The device no longer exists.' },
+        { nodeId: started.id, field: 'x', message: 'Odd.' },
+      ],
+    };
+    show();
+    expect(screen.getByText('Control device: The device no longer exists.')).toBeInTheDocument();
+    expect(screen.getByText('Usage started: Odd.')).toBeInTheDocument();
   });
 
   it('hands a graph that does not fit over to the canvas, without touching it', () => {

@@ -3,9 +3,9 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { toGraph } from '@attraccess/application-models';
+import { fitsSimpleFlow, toGraph } from '@attraccess/application-models';
 import { TestWrapper } from '../../../../../test-utils/wrappers';
-import type { EditorState } from './editorBridge';
+import type { EditorState } from '../editorBridge';
 import { EditorModeDialogs } from './EditorModeDialogs';
 import { useEditorModeSwitch } from './useEditorModeSwitch';
 
@@ -15,11 +15,17 @@ const state = vi.hoisted(() => ({
   patch: vi.fn(),
   saveCanvas: vi.fn(),
   toastWarning: vi.fn(),
+  toastApiError: vi.fn(),
 }));
 
 vi.mock('../../../../../components/toastProvider', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../../../../components/toastProvider')>()),
-  useToastMessage: () => ({ warning: state.toastWarning, error: vi.fn(), success: vi.fn(), apiError: vi.fn() }),
+  useToastMessage: () => ({
+    warning: state.toastWarning,
+    error: vi.fn(),
+    success: vi.fn(),
+    apiError: state.toastApiError,
+  }),
 }));
 
 vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
@@ -78,6 +84,7 @@ const show = () => render(<TestWrapper initialRoute="/" routes={<Route path="/" 
 beforeEach(() => {
   state.patch.mockReset().mockResolvedValue({});
   state.saveCanvas.mockReset().mockResolvedValue({});
+  state.toastApiError.mockReset();
   state.canvas = wizardGraph;
   bridge.current = { isDirty: false, save: vi.fn().mockResolvedValue(undefined) };
 });
@@ -137,24 +144,77 @@ describe('switching the editor mode', () => {
     },
   );
 
-  it('does not offer to save changes that cannot be saved, and says why', async () => {
+  it('offers to drop changes that cannot be saved, and switches without saving them', async () => {
     bridge.current = { isDirty: true, canSave: false, save: vi.fn().mockResolvedValue(undefined) };
     const user = userEvent.setup();
     show();
     await user.click(screen.getByText('to advanced'));
-    expect(screen.queryByRole('alertdialog')).toBeNull();
-    expect(bridge.current.save).not.toHaveBeenCalled();
+    expect(await screen.findByText('Discard your changes?')).toBeInTheDocument();
     expect(state.patch).not.toHaveBeenCalled();
-    expect(state.toastWarning).toHaveBeenCalledWith(expect.objectContaining({ title: 'Finish the form first' }));
+
+    await user.click(screen.getByRole('button', { name: 'Discard and switch' }));
+    await waitFor(() =>
+      expect(state.patch).toHaveBeenCalledWith({
+        path: { resourceId: 5, flowId: 3 },
+        body: { editorMode: 'advanced' },
+      }),
+    );
+    expect(bridge.current.save).not.toHaveBeenCalled();
   });
 
-  it('keeps everything when the save before the switch fails', async () => {
-    bridge.current = { isDirty: true, save: vi.fn().mockRejectedValue(new Error('no')) };
+  it('changes nothing when the save-first question is cancelled', async () => {
+    bridge.current = { isDirty: true, save: vi.fn().mockResolvedValue(undefined) };
+    const user = userEvent.setup();
+    show();
+    await user.click(screen.getByText('to simple'));
+    await user.click(await screen.findByRole('button', { name: 'Cancel' }));
+    expect(bridge.current.save).not.toHaveBeenCalled();
+    expect(state.patch).not.toHaveBeenCalled();
+  });
+
+  it('stays advanced when saving the trimmed graph fails', async () => {
+    state.canvas = withExtraNode;
+    state.saveCanvas.mockRejectedValue(Object.assign(new Error('no'), { status: 500 }));
+    const user = userEvent.setup();
+    show();
+    await user.click(screen.getByText('to simple'));
+    await user.click(await screen.findByRole('button', { name: 'Remove and switch' }));
+    await waitFor(() => expect(state.saveCanvas).toHaveBeenCalled());
+    expect(state.patch).not.toHaveBeenCalled();
+    await waitFor(() => expect(state.toastApiError).toHaveBeenCalledTimes(1));
+  });
+
+  it('saves a trimmed graph that fits, with its settings back to what simple mode uses', async () => {
+    const tweaked = {
+      ...withExtraNode,
+      nodes: withExtraNode.nodes.map((node) =>
+        node.type === 'output.device.control'
+          ? { ...node, data: { ...node.data, failureBehavior: 'log-and-continue' } }
+          : node,
+      ),
+    };
+    state.canvas = tweaked;
+    const user = userEvent.setup();
+    show();
+    await user.click(screen.getByText('to simple'));
+    expect(await screen.findByText("Wait 'Pause' is removed")).toBeInTheDocument();
+    expect(screen.getByText(/failure handling resets to the default/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Remove and switch' }));
+    await waitFor(() => expect(state.patch).toHaveBeenCalledTimes(1));
+    expect(fitsSimpleFlow(state.saveCanvas.mock.calls[0][0])).toBe(true);
+  });
+
+  it('keeps everything when the save before the switch fails, and leaves the message to the editor', async () => {
+    bridge.current = {
+      isDirty: true,
+      save: vi.fn().mockRejectedValue(Object.assign(new Error('no'), { status: 500 })),
+    };
     const user = userEvent.setup();
     show();
     await user.click(screen.getByText('to advanced'));
     await user.click(await screen.findByRole('button', { name: 'Save and switch' }));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     expect(state.patch).not.toHaveBeenCalled();
+    expect(state.toastApiError).not.toHaveBeenCalled();
   });
 });

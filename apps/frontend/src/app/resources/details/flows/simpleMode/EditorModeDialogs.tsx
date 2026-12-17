@@ -11,7 +11,10 @@ interface Props {
   onCancel: () => void;
 }
 
-/** The two questions of a switch: save the changes first, and remove what simple mode cannot show. */
+/**
+ * The questions of a switch: save the changes first (or drop them when they cannot be saved), and remove what simple
+ * mode cannot show.
+ */
 export function EditorModeDialogs({ owner, dialog, onConfirm, onCancel }: Readonly<Props>) {
   const { t } = useSimpleModeTranslations();
   if (dialog?.kind === 'removal') {
@@ -29,6 +32,21 @@ export function EditorModeDialogs({ owner, dialog, onConfirm, onCancel }: Readon
           <p>{t('mode.removal.description')}</p>
           <SimpleModeRemovalList owner={owner} graph={dialog.graph} removed={dialog.removed} />
         </div>
+      </StatusDialog>
+    );
+  }
+  if (dialog?.kind === 'discard') {
+    return (
+      <StatusDialog
+        isOpen
+        onClose={onCancel}
+        status="warning"
+        title={t('mode.incomplete.title')}
+        action={{ label: t('mode.incomplete.confirm'), onPress: onConfirm, 'data-cy': 'simple-mode-discard-confirm' }}
+        closeLabel={t('mode.incomplete.cancel')}
+        data-cy="simple-mode-discard-dialog"
+      >
+        {t('mode.incomplete.description')}
       </StatusDialog>
     );
   }

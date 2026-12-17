@@ -15,7 +15,13 @@ const state = vi.hoisted(() => ({
   resource: { type: 'machine' } as unknown,
 }));
 
-vi.mock('../simpleMode/SimpleFlowWizard', () => ({ SimpleFlowWizard: () => <div>wizard</div> }));
+vi.mock('../simpleMode/SimpleFlowWizard', () => ({
+  SimpleFlowWizard: ({ onNotFitting }: { onNotFitting: () => void }) => (
+    <div>
+      wizard <button onClick={onNotFitting}>does not fit</button>
+    </div>
+  ),
+}));
 vi.mock('../simpleMode/useEditorModeSwitch', () => ({
   useEditorModeSwitch: () => ({
     dialog: null,
@@ -115,6 +121,21 @@ describe('ResourceFlowEditorPage', () => {
 
       expect(screen.getByText('editor')).toBeInTheDocument();
       expect(screen.queryByRole('switch', { name: 'Advanced' })).toBeNull();
+    });
+
+    it('opens the canvas at once for a stored graph that does not fit, and moves the flow to advanced', async () => {
+      state.query = { data: { ...FLOW, editorMode: 'simple', stopped: null }, isError: false };
+      const user = userEvent.setup();
+      show();
+
+      await user.click(screen.getByRole('button', { name: 'does not fit' }));
+      expect(screen.getByText('editor')).toBeInTheDocument();
+      expect(screen.queryByText('wizard')).toBeNull();
+      expect(state.update).toHaveBeenCalledWith({
+        path: { resourceId: 5, flowId: 3 },
+        body: { editorMode: 'advanced' },
+      });
+      expect(await screen.findByText('This flow is shown on the canvas')).toBeInTheDocument();
     });
 
     it('opens a stopped flow on the canvas, for its repair', () => {

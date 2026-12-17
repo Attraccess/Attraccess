@@ -21,15 +21,15 @@
     "help": "New sessions are then blocked and the maintainers are notified. When the device is reachable again, the resource is healthy again."
   },
   "mode": {
-    "advanced": "Advanced",
-    "switching": "Switching…",
     "notFitting": {
       "title": "This flow is shown on the canvas",
       "description": "It holds more than the simple mode can show."
     },
     "incomplete": {
-      "title": "Finish the form first",
-      "description": "The changes cannot be saved yet: a device needs an action, or is in the list twice. Fix that, or reload the page to drop the changes, then switch."
+      "title": "Discard your changes?",
+      "description": "The changes cannot be saved yet: a device needs an action, or is in the list twice. Discard them and switch, or cancel and finish the form.",
+      "confirm": "Discard and switch",
+      "cancel": "Cancel"
     },
     "unsaved": {
       "title": "Save your changes first?",
@@ -46,9 +46,23 @@
       "nodeNoLabel": "{{type}} is removed",
       "failureBehavior": "{{type}} '{{label}}': failure handling resets to the default",
       "failureBehaviorNoLabel": "{{type}}: failure handling resets to the default",
-      "setting": "{{type}} '{{label}}': the setting '{{setting}}' is removed",
-      "settingNoLabel": "{{type}}: the setting '{{setting}}' is removed",
-      "edge": "The connection from {{source}} to {{target}} is removed"
+      "setting": "{{type}} '{{label}}': {{setting}} is removed",
+      "settingNoLabel": "{{type}}: {{setting}} is removed",
+      "edge": "The connection from {{source}} to {{target}} is removed",
+      "reset": "{{type}} '{{label}}': {{setting}} resets to what simple mode uses",
+      "resetNoLabel": "{{type}}: {{setting}} resets to what simple mode uses",
+      "settings": {
+        "checkCurrent": "checking the health found at a start of Attraccess",
+        "identifier": "the identifier",
+        "reason": "the reason",
+        "ignoreConnectionLoss": "ignoring a lost connection",
+        "parts": "the choice of parts",
+        "other": "the setting '{{setting}}'"
+      }
     }
+  },
+  "sharedMachine": {
+    "title": "This machine can be used by several people at once",
+    "description": "The devices are switched at the start and the end of every session, even while others still use the machine. To switch them off only when the last session ends, use the Advanced switch and check the number of active sessions."
   }
 }

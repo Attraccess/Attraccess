@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import type { SimpleFlowAction } from '@attraccess/application-models';
+import { ResourceFlowNodeType } from '@attraccess/react-query-client';
 import { useTranslationState, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { Select } from '../../../../../components/select/index';
 import type { FlowOwner } from '../flowOwner';
@@ -8,7 +9,7 @@ import nodesEn from '../node/en.json';
 import { localizeProperty } from '../node/editor/property-input/control-kinds/localizeProperty';
 import { PropertyInput, type Property } from '../node/editor/property-input/index';
 import { initializeValue, isValueValid } from '../node/editor/property-input/schema-values';
-import { withDefaultSwitch, type Phase } from './defaultActions';
+import { switchArgumentOf, withDefaultSwitch, type Phase } from './defaultActions';
 import de from './de.json';
 import en from './en.json';
 import { useControlSchema } from './useControlSchema';
@@ -23,6 +24,8 @@ interface Props {
   /** The actions of the part, as the flow editor offers them. */
   actions: NonNullable<Property<unknown>['oneOf']>;
   value: SimpleFlowAction | null;
+  /** The action was preselected, not picked: a "set" that is no plain on/off switch then gives way to nothing. */
+  isPreset?: boolean;
   onChange: (action: SimpleFlowAction | null) => void;
   onValidityChange: (isValid: boolean) => void;
 }
@@ -34,6 +37,7 @@ export function SimpleFlowActionEditor({
   device,
   actions,
   value,
+  isPreset = false,
   onChange,
   onValidityChange,
 }: Readonly<Props>) {
@@ -49,7 +53,8 @@ export function SimpleFlowActionEditor({
     }),
     [device, value],
   );
-  const { schema, isLoading } = useControlSchema(owner, config);
+  // Without an action there are no arguments to ask for.
+  const { schema, isLoading } = useControlSchema(owner, config, value !== null);
   const argumentProperties = useMemo(
     () =>
       Object.fromEntries(
@@ -74,6 +79,10 @@ export function SimpleFlowActionEditor({
   // The schema tells what the action asks for: defaults go in, and a switch of "set" gets its on or off.
   useEffect(() => {
     if (!value || !schema || isLoading) return;
+    if (isPreset && value.action === 'set' && switchArgumentOf(argumentProperties) === null) {
+      onChange(null);
+      return;
+    }
     // The switch of "set" comes first: the schema's own default for a boolean is false, which would win at the start.
     const withSwitch = withDefaultSwitch(phase, value, argumentProperties);
     const present = Object.fromEntries(
@@ -87,7 +96,7 @@ export function SimpleFlowActionEditor({
     );
     const next = { ...value, args };
     if (JSON.stringify(next.args) !== JSON.stringify(value.args)) onChange(next);
-  }, [value, schema, isLoading, argumentSchema, argumentProperties, phase, onChange]);
+  }, [value, isPreset, schema, isLoading, argumentSchema, argumentProperties, phase, onChange]);
 
   const isValid = value === null || (schema !== null && !isLoading && isValueValid(argumentSchema, data, true));
   useEffect(() => onValidityChange(isValid), [isValid, onValidityChange]);
@@ -115,11 +124,12 @@ export function SimpleFlowActionEditor({
             <PropertyInput
               key={name}
               isRequired={argumentSchema.required?.includes(name) ?? false}
-              nodeType={'output.device.control' as never}
+              nodeType={ResourceFlowNodeType.OUTPUT_DEVICE_CONTROL}
               tNodeTranslations={tNode}
               tNodeExists={tNodeExists}
               name={name}
-              schema={property}
+              // Values from earlier nodes are a canvas matter: the wizard asks for plain values.
+              schema={{ ...property, allowsTemplate: false }}
               value={data[name]}
               onChange={(next) => {
                 const args = { ...value.args, [name.slice(ARGUMENT.length)]: next };

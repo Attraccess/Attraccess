@@ -4,7 +4,7 @@ import { flowOwnerKey } from './flowOwner';
 import { FlowProvider } from './context/index';
 import { FlowEditorContent } from './FlowEditorContent';
 import type { StoppedFlowDto } from '@attraccess/react-query-client';
-import type { EditorBridge } from './simpleMode/editorBridge';
+import type { EditorBridge } from './editorBridge';
 
 /** The flow editor for any owner: a resource's own flow or a global flow. A stopped flow is repaired here first. */
 export function FlowEditor({
