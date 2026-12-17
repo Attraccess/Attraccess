@@ -204,8 +204,16 @@ describe('the fields', () => {
     await userEvent.clear(topic);
     await userEvent.type(topic, 'plug');
     await waitFor(() => expect(options()).toEqual(['stat/plug1/POWER', 'tele/plug1/SENSOR']));
+    // Named once by the field, not "…: Topic Topic".
+    expect(screen.getByRole('listbox', { name: 'Seen on the MQTT server: Topic' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('option', { name: 'tele/plug1/SENSOR' }));
     expect(topic).toHaveValue('tele/plug1/SENSOR');
+    // A pick closes the list instead of showing every topic over the fields below.
+    await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+    await userEvent.type(topic, '{ArrowDown}');
+    await waitFor(() => expect(options()).toHaveLength(3));
+    await userEvent.keyboard('{ArrowDown}{Enter}');
+    await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
 
     await userEvent.clear(topic);
     await userEvent.type(topic, 'my/own/topic{Enter}');

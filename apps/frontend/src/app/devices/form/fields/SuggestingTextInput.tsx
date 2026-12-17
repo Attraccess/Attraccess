@@ -43,8 +43,9 @@ export function SuggestingTextInput(props: Readonly<SuggestingTextInputProps>) {
         // The combo box also reports the text it already has, such as when it closes.
         if (next !== value) set(next);
       }}
-      // Nothing stays chosen: the text is what counts, and a pick only fills it in.
-      selectedKey={null}
+      // The text is what counts; a suggestion is chosen only while the text is one. The combo box closes its list
+      // when the chosen one changes, so a pick must change it.
+      selectedKey={shown.some((suggestion) => suggestion.value === value) ? value : null}
       onSelectionChange={(key) => {
         if (key !== null) set(String(key));
       }}
@@ -57,7 +58,8 @@ export function SuggestingTextInput(props: Readonly<SuggestingTextInputProps>) {
       {description && <Description>{description}</Description>}
       {issue && <FieldError>{issue}</FieldError>}
       <ComboBox.Popover>
-        <ListBox aria-label={t('samples.suggestions', { field: label })}>
+        {/* The combo box adds its label after this one: "Seen on the MQTT server: Topic". */}
+        <ListBox aria-label={t('samples.suggestions')}>
           {(suggestion: Suggestion) => (
             <ListBox.Item id={suggestion.value} textValue={suggestion.value}>
               <div className="flex min-w-0 flex-col">

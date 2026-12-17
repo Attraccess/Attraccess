@@ -255,7 +255,7 @@
     "resumeOn": "Resume listening on {{server}}",
     "retry": "Try again",
     "retryOn": "Try listening on {{server}} again",
-    "suggestions": "Seen on the MQTT server: {{field}}",
+    "suggestions": "Seen on the MQTT server:",
     "recentPayloads": "Recent messages on this topic",
     "usePayload": "Use message {{payload}}"
   }
