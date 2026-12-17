@@ -1,13 +1,12 @@
 import {
   Button,
-  StandardDrawer,
   StatusAlert,
   TableDataLoadingIndicator,
   type TranslationMessage,
 } from '@attraccess/plugins-frontend-ui';
 import { usePluginLiveUpdates } from '@attraccess/plugins-frontend-sdk';
-import { DrawerBody, DrawerFooter, DrawerHeader, DrawerHeading, Spinner } from '@heroui/react';
-import { CpuIcon, DownloadIcon, RefreshCwIcon, XIcon } from 'lucide-react';
+import { Spinner } from '@heroui/react';
+import { DownloadIcon, RefreshCwIcon } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   getFirmware,
@@ -17,7 +16,6 @@ import {
   type ShellyDevice,
 } from '../../api';
 import { useShellyTranslations } from '../../i18n';
-import { useAddressLabel } from '../useAddressLabel';
 import { FirmwareDetails } from './FirmwareDetails';
 import { shortVersion } from './shortVersion';
 
@@ -26,20 +24,17 @@ import { shortVersion } from './shortVersion';
 const UPDATE_TIMEOUT_MS = 5 * 60 * 1000;
 const STAGES: FirmwareStage[] = ['stable', 'beta'];
 
-export function FirmwareDrawer({
+export function FirmwarePanel({
   device,
-  onOpenChange,
   onUpdated,
   onFailed,
 }: {
-  device: ShellyDevice | null;
-  onOpenChange: (open: boolean) => void;
+  device: ShellyDevice;
   onUpdated: () => void;
   /** A failed call may have changed the device (e.g. its stored password was rejected): reload the list. */
   onFailed: () => void;
 }) {
   const { t, tMessage } = useShellyTranslations();
-  const addressLabel = useAddressLabel();
   const [status, setStatus] = useState<FirmwareStatus | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | TranslationMessage | null>(null);
@@ -53,55 +48,51 @@ export function FirmwareDrawer({
     onFailedRef.current = onFailed;
   });
 
-  const close = useCallback(() => onOpenChange(false), [onOpenChange]);
-
   // The server authenticates with the stored admin password.
+  const deviceId = device.id;
   const load = useCallback(async () => {
-    if (!device) return;
     setLoading(true);
     setError(null);
     try {
-      setStatus(await getFirmware(device.id));
+      setStatus(await getFirmware(deviceId));
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
       onFailedRef.current();
     } finally {
       setLoading(false);
     }
-  }, [device]);
+  }, [deviceId]);
 
   useEffect(() => {
-    if (!device) return;
     setStatus(null);
     setInstalling(null);
     setInstalledVersion(null);
     setError(null);
     void load();
-  }, [device, load]);
+  }, [deviceId, load]);
 
   const install = useCallback(
     async (stage: FirmwareStage) => {
-      if (!device) return;
       setError(null);
       setInstalling(stage);
       targetVersion.current = status?.available[stage] ?? null;
       deadline.current = Date.now() + UPDATE_TIMEOUT_MS;
       try {
-        await startFirmwareUpdate(device.id, { stage });
+        await startFirmwareUpdate(deviceId, { stage });
       } catch (err) {
         setInstalling(null);
         setError(err instanceof Error ? err.message : String(err));
         onFailedRef.current();
       }
     },
-    [device, status],
+    [deviceId, status],
   );
 
   usePluginLiveUpdates<{ eventType: 'snapshot'; value: FirmwareStatus } | { eventType: 'unavailable' }>({
     plugin: 'shelly',
     topic: 'firmware',
-    identifier: String(device?.id),
-    enabled: !!installing && !!device,
+    identifier: String(deviceId),
+    enabled: !!installing,
     onUpdate: (event) => {
       if (event.eventType !== 'snapshot') return;
       const next = event.value;
@@ -117,7 +108,7 @@ export function FirmwareDrawer({
 
   // The deadline must still fire if the stream/device is offline or silently rolls back.
   useEffect(() => {
-    if (!installing || !device) return;
+    if (!installing) return;
     const timeout = setTimeout(
       () => {
         setInstalling(null);
@@ -126,60 +117,38 @@ export function FirmwareDrawer({
       Math.max(0, deadline.current - Date.now()),
     );
     return () => clearTimeout(timeout);
-  }, [installing, device]);
+  }, [installing]);
 
   return (
-    <StandardDrawer isOpen={!!device} onOpenChange={onOpenChange}>
-      <DrawerHeader>
-        <div className="sh:flex sh:w-full sh:items-start sh:justify-between sh:gap-3">
-          <div className="sh:flex sh:min-w-0 sh:flex-col sh:gap-1">
-            <div className="sh:flex sh:items-center sh:gap-2">
-              <CpuIcon className="sh:h-5 sh:w-5 sh:shrink-0 sh:text-accent-soft-foreground" />
-              <DrawerHeading className="sh:text-lg sh:font-semibold">{t('devices.firmware')}</DrawerHeading>
-            </div>
-            {device && (
-              <p className="sh:text-sm sh:text-muted">
-                {t('firmware.description', { name: device.name, address: addressLabel(device) })}
-              </p>
-            )}
-          </div>
-          <Button isIconOnly variant="ghost" aria-label={t('common.close')} onPress={close}>
-            <XIcon size={16} />
-          </Button>
-        </div>
-      </DrawerHeader>
-      <DrawerBody>
-        <div className="sh:flex sh:flex-col sh:gap-4">
-          {error && (
-            <StatusAlert status="danger" title={t('firmware.error')} data-cy="shelly-firmware-error">
-              {tMessage(error)}
-            </StatusAlert>
-          )}
+    <div className="sh:flex sh:flex-col sh:gap-4">
+      {error && (
+        <StatusAlert status="danger" title={t('firmware.error')} data-cy="shelly-firmware-error">
+          {tMessage(error)}
+        </StatusAlert>
+      )}
 
-          {installing && (
-            <StatusAlert status="accent" title={t('firmware.running')} data-cy="shelly-firmware-progress">
-              <span className="sh:flex sh:items-center sh:gap-2">
-                <Spinner size="sm" color="accent" />
-                {t('firmware.installing', {
-                  stage: t(`firmware.${installing}Stage`),
-                  version: targetVersion.current ? ` (${targetVersion.current})` : '',
-                })}
-              </span>
-            </StatusAlert>
-          )}
+      {installing && (
+        <StatusAlert status="accent" title={t('firmware.running')} data-cy="shelly-firmware-progress">
+          <span className="sh:flex sh:items-center sh:gap-2">
+            <Spinner size="sm" color="accent" />
+            {t('firmware.installing', {
+              stage: t(`firmware.${installing}Stage`),
+              version: targetVersion.current ? ` (${targetVersion.current})` : '',
+            })}
+          </span>
+        </StatusAlert>
+      )}
 
-          {installedVersion && !installing && (
-            <StatusAlert status="success" title={t('firmware.finished')} data-cy="shelly-firmware-success">
-              {t('firmware.success', { version: installedVersion })}
-            </StatusAlert>
-          )}
+      {installedVersion && !installing && (
+        <StatusAlert status="success" title={t('firmware.finished')} data-cy="shelly-firmware-success">
+          {t('firmware.success', { version: installedVersion })}
+        </StatusAlert>
+      )}
 
-          {loading && !status ? <TableDataLoadingIndicator /> : <FirmwareDetails status={status} />}
-        </div>
-      </DrawerBody>
-      {/* Wraps because the install labels carry a version string — three buttons
-          on one row overflow a phone-width drawer. */}
-      <DrawerFooter className="sh:flex-wrap">
+      {loading && !status ? <TableDataLoadingIndicator /> : <FirmwareDetails status={status} />}
+
+      {/* Wraps because the install labels carry a version string. */}
+      <div className="sh:flex sh:flex-wrap sh:gap-2">
         <Button
           variant="secondary"
           onPress={load}
@@ -207,7 +176,7 @@ export function FirmwareDrawer({
             </Button>
           );
         })}
-      </DrawerFooter>
-    </StandardDrawer>
+      </div>
+    </div>
   );
 }

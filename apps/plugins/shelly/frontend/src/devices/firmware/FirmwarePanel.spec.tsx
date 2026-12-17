@@ -5,8 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PluginLiveUpdatesProvider, type PluginLiveUpdatesClient } from '@attraccess/plugins-frontend-sdk';
 import { FirmwareCell } from './FirmwareCell';
 import { FirmwareDetails } from './FirmwareDetails';
-import { FirmwareDrawer } from './FirmwareDrawer';
-import { UpdateAvailableIndicator } from './UpdateAvailableIndicator';
+import { FirmwarePanel } from './FirmwarePanel';
 import {
   getFirmware,
   startFirmwareUpdate,
@@ -86,25 +85,6 @@ describe('FirmwareCell', () => {
   });
 });
 
-describe('UpdateAvailableIndicator', () => {
-  it('marks devices with a pending update and names the offered version', () => {
-    render(<UpdateAvailableIndicator entry={entry({ hasUpdate: true, available: { stable: '1.5.1', beta: null } })} />);
-
-    expect(screen.getByRole('button', { name: 'Firmware update available: 1.5.1' })).toBeInTheDocument();
-  });
-
-  it('renders nothing for up-to-date or unchecked devices', () => {
-    const { container } = render(
-      <>
-        <UpdateAvailableIndicator entry={entry()} />
-        <UpdateAvailableIndicator entry={undefined} />
-      </>,
-    );
-
-    expect(container).toBeEmptyDOMElement();
-  });
-});
-
 describe('FirmwareDetails', () => {
   it('lists both channels and says when a channel has nothing newer', () => {
     render(
@@ -132,7 +112,7 @@ describe('FirmwareDetails', () => {
   });
 });
 
-describe('FirmwareDrawer live install progress', () => {
+describe('FirmwarePanel live install progress', () => {
   const device: ShellyDevice = {
     hardwareId: 'A0B1C2D3E4F5',
     id: 1,
@@ -171,12 +151,7 @@ describe('FirmwareDrawer live install progress', () => {
     const onUpdated = vi.fn();
     render(
       <PluginLiveUpdatesProvider client={client}>
-        <FirmwareDrawer
-          device={device}
-          onOpenChange={() => undefined}
-          onUpdated={onUpdated}
-          onFailed={() => undefined}
-        />
+        <FirmwarePanel device={device} onUpdated={onUpdated} onFailed={() => undefined} />
       </PluginLiveUpdatesProvider>,
     );
     const install = await screen.findByRole('button', { name: 'Install stable firmware 1.5.1' });
@@ -224,14 +199,7 @@ describe('FirmwareDrawer live install progress', () => {
     });
     vi.mocked(startFirmwareUpdate).mockResolvedValue(undefined as never);
 
-    render(
-      <FirmwareDrawer
-        device={device}
-        onOpenChange={() => undefined}
-        onUpdated={() => undefined}
-        onFailed={() => undefined}
-      />,
-    );
+    render(<FirmwarePanel device={device} onUpdated={() => undefined} onFailed={() => undefined} />);
     const install = await screen.findByRole('button', { name: 'Install stable firmware 1.5.1' });
 
     // Fake timers only from here: RTL's waitFor polls on setInterval, which
@@ -267,9 +235,8 @@ describe('FirmwareDrawer live install progress', () => {
     vi.mocked(startFirmwareUpdate).mockRejectedValue(new Error('The device rejected the stored admin password.'));
     const onFailed = vi.fn();
     render(
-      <FirmwareDrawer
+      <FirmwarePanel
         device={{ ...device, authState: 'required', adminPasswordState: 'stored' }}
-        onOpenChange={() => undefined}
         onUpdated={() => undefined}
         onFailed={onFailed}
       />,

@@ -35,7 +35,7 @@ describe('the list', () => {
       name: 'Saw',
       type: 'cover',
       model: 'Shelly FAKE',
-      link: '/shelly',
+      removable: true,
       health: { state: 'reachable' },
       parts: [
         { key: 'switch:0', name: { en: 'Switch 0', de: 'Schalter 0' } },
@@ -125,7 +125,7 @@ describe('a contact', () => {
     expect(await rig.provider.describe(fake.mac)).toMatchObject({
       parts: [],
       health: { state: 'faulted', reason: 'password_missing' },
-      attention: [{ key: 'password_missing', severity: 'warning', link: '/shelly' }],
+      attention: [{ key: 'password_missing', severity: 'warning', link: '/devices/shelly/A8032ABE5434/settings' }],
     });
     await rig.registry.saveAdminPassword(id, { encrypted: 'enc(secret)', username: 'admin' });
     await rig.contacts.refresh();
@@ -145,6 +145,30 @@ describe('a contact', () => {
     jest.spyOn(rig.registry, 'list').mockRejectedValueOnce(new Error('database gone'));
     await expect(rig.contacts.refresh()).resolves.toBeUndefined();
     expect(rig.warn).toHaveBeenCalledWith(expect.stringContaining('database gone'));
+  });
+});
+
+describe('a removal', () => {
+  it('forgets the device, says it was removable and leaves others alone', async () => {
+    const other = await FakeShelly.start(2);
+    other.mac = 'B0B0B0B0B0B0';
+    try {
+      await rig.add(fake);
+      await rig.add(other, { ipAddress: '192.0.2.8', name: 'Other' });
+      const [first] = await rig.provider.list();
+      expect(first.removable).toBe(true);
+
+      await rig.provider.remove(fake.mac);
+
+      expect(await rig.provider.describe(fake.mac)).toBeNull();
+      expect((await rig.provider.list()).map(({ name }) => name)).toEqual(['Other']);
+    } finally {
+      await other.stop();
+    }
+  });
+
+  it('is a no-op for a device that is gone already', async () => {
+    await expect(rig.provider.remove('UNKNOWN')).resolves.toBeUndefined();
   });
 });
 

@@ -12,7 +12,7 @@ import {
   type ShellyDevice,
   type ShellyMqttState,
 } from '../../api';
-import { MqttConfigDrawer } from './MqttConfigDrawer';
+import { MqttConfigPanel } from './MqttConfigPanel';
 import { isLikelyUnreachableHost, toMqttConfigInput, initialMqttFormValues } from './mqttForm';
 import { MQTT_POLL_INTERVAL_MS, MQTT_POLL_TIMEOUT_MS, useMqttConnectionPoll } from './useMqttConnectionPoll';
 
@@ -82,9 +82,9 @@ beforeEach(() => {
   vi.mocked(getMqttProvisioning).mockResolvedValue({ available: true, providerName: 'RabbitMQ' });
 });
 
-function renderDrawer(state: ShellyMqttState, target: ShellyDevice = device) {
+function renderPanel(state: ShellyMqttState, target: ShellyDevice = device) {
   vi.mocked(getMqttState).mockResolvedValue(state);
-  return render(<MqttConfigDrawer device={target} onOpenChange={() => undefined} onFailed={() => undefined} />);
+  return render(<MqttConfigPanel device={target} onFailed={() => undefined} />);
 }
 
 const input = (dataCy: string) => document.querySelector(`[data-cy="${dataCy}"]`) as HTMLInputElement;
@@ -95,7 +95,7 @@ async function chooseServer(user: ReturnType<typeof userEvent.setup>) {
   await user.click(await screen.findByRole('option', { name: /Lab broker/ }));
 }
 
-describe('MqttConfigDrawer', () => {
+describe('MqttConfigPanel', () => {
   it('scrolls the save outcome into view, since the form is usually scrolled past it', async () => {
     const user = userEvent.setup();
     const scrollIntoView = vi.fn();
@@ -105,7 +105,7 @@ describe('MqttConfigDrawer', () => {
       Element.prototype.scrollIntoView = original;
     });
     vi.mocked(configureMqtt).mockRejectedValue(new Error('credentials.password is required when the username changes'));
-    renderDrawer(mqttState());
+    renderPanel(mqttState());
     await screen.findByText('Not connected');
     expect(scrollIntoView).not.toHaveBeenCalled();
 
@@ -117,7 +117,7 @@ describe('MqttConfigDrawer', () => {
 
   it('titles a failed read as such, not as a failed save', async () => {
     vi.mocked(getMqttState).mockRejectedValue(new Error('the device could not be reached'));
-    render(<MqttConfigDrawer device={device} onOpenChange={() => undefined} onFailed={() => undefined} />);
+    render(<MqttConfigPanel device={device} onFailed={() => undefined} />);
 
     expect(await screen.findByText('MQTT settings could not be read')).toBeInTheDocument();
     expect(screen.queryByText('MQTT settings could not be saved')).not.toBeInTheDocument();
@@ -129,7 +129,7 @@ describe('MqttConfigDrawer', () => {
       { ...servers[0], id: 3, name: 'Zone broker' },
       { ...servers[0], id: 1, name: 'Attic broker' },
     ]);
-    renderDrawer(mqttState());
+    renderPanel(mqttState());
     await screen.findByText('Not connected');
 
     await user.click(
@@ -144,7 +144,7 @@ describe('MqttConfigDrawer', () => {
   });
 
   it('shows the device settings and its connection state', async () => {
-    renderDrawer(mqttState({ connected: true }));
+    renderPanel(mqttState({ connected: true }));
 
     expect(await screen.findByText('Connected')).toBeInTheDocument();
     expect(input('shelly-mqtt-host')).toHaveValue('192.168.1.5');
@@ -158,7 +158,7 @@ describe('MqttConfigDrawer', () => {
   it('prefills only host, port and TLS from an Attraccess server, and keeps every field editable', async () => {
     const user = userEvent.setup();
     vi.mocked(configureMqtt).mockResolvedValue({ ...mqttState(), revokeFailed: null, restartUnconfirmed: false });
-    renderDrawer(mqttState());
+    renderPanel(mqttState());
     await screen.findByText('Not connected');
 
     await chooseServer(user);
@@ -187,7 +187,7 @@ describe('MqttConfigDrawer', () => {
   it('offers automatic credentials only for a server with a provider', async () => {
     const user = userEvent.setup();
     vi.mocked(getMqttProvisioning).mockResolvedValue({ available: false, providerName: null });
-    renderDrawer(mqttState());
+    renderPanel(mqttState());
     await screen.findByText('Not connected');
 
     const auto = () => screen.getByRole('radio', { name: /Create broker user automatically/ });
@@ -203,7 +203,7 @@ describe('MqttConfigDrawer', () => {
   it('sends automatic credentials for the selected server and shows the generated username', async () => {
     const user = userEvent.setup();
     vi.mocked(configureMqtt).mockResolvedValue({ ...mqttState(), revokeFailed: null, restartUnconfirmed: false });
-    renderDrawer(mqttState());
+    renderPanel(mqttState());
     await screen.findByText('Not connected');
 
     await chooseServer(user);
@@ -217,7 +217,7 @@ describe('MqttConfigDrawer', () => {
   });
 
   it('hides TLS and the topic prefix on Gen1, without the Shelly Cloud warning once MQTT is on', async () => {
-    renderDrawer(mqttState({ generation: 1, topicPrefix: null }), { ...device, generation: 1 });
+    renderPanel(mqttState({ generation: 1, topicPrefix: null }), { ...device, generation: 1 });
     await screen.findByText('Not connected');
 
     expect(screen.getByText('TLS: not supported by Gen1 devices.')).toBeInTheDocument();
@@ -228,7 +228,7 @@ describe('MqttConfigDrawer', () => {
 
   it('warns on Gen1 that the port of a TLS server is most likely wrong', async () => {
     const user = userEvent.setup();
-    renderDrawer(mqttState({ generation: 1, topicPrefix: null }), { ...device, generation: 1 });
+    renderPanel(mqttState({ generation: 1, topicPrefix: null }), { ...device, generation: 1 });
     await screen.findByText('Not connected');
 
     await chooseServer(user);
@@ -238,7 +238,7 @@ describe('MqttConfigDrawer', () => {
   });
 
   it('opens a device with MQTT off ready to turn it on, even with a reported default server', async () => {
-    renderDrawer(mqttState({ generation: 1, enabled: false, host: '192.168.33.3', topicPrefix: null }), {
+    renderPanel(mqttState({ generation: 1, enabled: false, host: '192.168.33.3', topicPrefix: null }), {
       ...device,
       generation: 1,
     });
@@ -250,7 +250,7 @@ describe('MqttConfigDrawer', () => {
   });
 
   it('explains Zigbee mode and disables the form without a save', async () => {
-    renderDrawer(mqttState({ zigbeeMode: true, enabled: false, host: '' }));
+    renderPanel(mqttState({ zigbeeMode: true, enabled: false, host: '' }));
 
     expect(await screen.findByText('Device in Zigbee mode')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Save and restart/ })).not.toBeInTheDocument();
@@ -266,7 +266,7 @@ describe('MqttConfigDrawer', () => {
       revokeFailed: { mqttServerId: 1, username: 'shelly-shellypro1-aabbcc' },
       restartUnconfirmed: true,
     });
-    renderDrawer(mqttState({ provisioned: { mqttServerId: 1, username: 'shelly-shellypro1-aabbcc' } }));
+    renderPanel(mqttState({ provisioned: { mqttServerId: 1, username: 'shelly-shellypro1-aabbcc' } }));
     await screen.findByText('Not connected');
 
     await user.click(screen.getByRole('radio', { name: /Manual/ }));
@@ -280,10 +280,10 @@ describe('MqttConfigDrawer', () => {
   });
 });
 
-describe('MqttConfigDrawer review fixes', () => {
+describe('MqttConfigPanel review fixes', () => {
   it('blocks saving automatic credentials once the selected server can no longer create broker users', async () => {
     vi.mocked(getMqttProvisioning).mockResolvedValue({ available: false, providerName: null });
-    renderDrawer(mqttState({ provisioned: { mqttServerId: 2, username: 'shelly-shellypro1-aabbcc' } }));
+    renderPanel(mqttState({ provisioned: { mqttServerId: 2, username: 'shelly-shellypro1-aabbcc' } }));
     await screen.findByText('This server cannot create broker users automatically.');
 
     expect(screen.getByRole('radio', { name: /Create broker user automatically/ })).toBeChecked();
@@ -292,7 +292,7 @@ describe('MqttConfigDrawer review fixes', () => {
 
   it('catches an invalid port and a new username without a password before saving, translated', async () => {
     const user = userEvent.setup();
-    renderDrawer(mqttState());
+    renderPanel(mqttState());
     await screen.findByText('Not connected');
 
     await user.clear(input('shelly-mqtt-port'));
@@ -313,7 +313,7 @@ describe('MqttConfigDrawer review fixes', () => {
 
   it('promises to keep the password only while the username is the device one', async () => {
     const user = userEvent.setup();
-    renderDrawer(mqttState());
+    renderPanel(mqttState());
     await screen.findByText('Not connected');
     expect(input('shelly-mqtt-password')).toHaveAttribute('placeholder', 'Leave empty to keep current');
 
@@ -326,13 +326,13 @@ describe('MqttConfigDrawer review fixes', () => {
     const user = userEvent.setup();
     let finish: (value: Awaited<ReturnType<typeof configureMqtt>>) => void = () => undefined;
     vi.mocked(configureMqtt).mockReturnValue(new Promise((resolve) => (finish = resolve)));
-    const { rerender } = renderDrawer(mqttState());
+    const { rerender } = renderPanel(mqttState());
     await screen.findByText('Not connected');
     await user.click(screen.getByRole('button', { name: /Save and restart/ }));
 
     vi.mocked(getMqttState).mockResolvedValue(mqttState({ host: 'other.lan', username: 'other' }));
     const other = { ...device, id: 5 };
-    rerender(<MqttConfigDrawer device={other} onOpenChange={() => undefined} onFailed={() => undefined} />);
+    rerender(<MqttConfigPanel device={other} onFailed={() => undefined} />);
     await vi.waitFor(() => expect(input('shelly-mqtt-host')).toHaveValue('other.lan'));
     await act(async () =>
       finish({ ...mqttState({ host: 'first.lan' }), revokeFailed: null, restartUnconfirmed: false }),
@@ -345,7 +345,7 @@ describe('MqttConfigDrawer review fixes', () => {
   it('offers to read the device again after a failed read', async () => {
     const user = userEvent.setup();
     vi.mocked(getMqttState).mockRejectedValueOnce(new Error('the device could not be reached'));
-    render(<MqttConfigDrawer device={device} onOpenChange={() => undefined} onFailed={() => undefined} />);
+    render(<MqttConfigPanel device={device} onFailed={() => undefined} />);
     await screen.findByText('MQTT settings could not be read');
 
     vi.mocked(getMqttState).mockResolvedValue(mqttState({ connected: true }));

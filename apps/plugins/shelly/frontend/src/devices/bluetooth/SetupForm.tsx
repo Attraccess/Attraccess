@@ -1,6 +1,6 @@
 // Collects what the setup needs. The passwords live only in this component's
 // state: it unmounts when the run starts, so they are gone once the form closes.
-// Its submit button sits in the drawer footer (SetupFooter), tied by form id.
+// Its submit button sits in the actions of the step (SetupFooter), tied by form id.
 import { Checkbox, Description, Form, Label } from '@heroui/react';
 import { useCallback, useState, type FormEvent } from 'react';
 import { PasswordInput, StatusAlert } from '@attraccess/plugins-frontend-ui';
@@ -39,7 +39,7 @@ export function SetupForm({
   // Only a typed name is trimmed; a scanned SSID is used exactly as the device reported it.
   const ssid = manual ? selection.manualSsid.trim() : selection.choice;
   const needsWifiPassword = manual || selection.secured;
-  // A new password is trimmed like in the admin password drawer; an existing one is used as typed.
+  // A new password is trimmed like in the admin password form; an existing one is used as typed.
   const admin = protectedDevice ? adminPassword : adminPassword.trim();
   const confirmMismatch = !protectedDevice && admin !== confirm.trim();
   // Shown after the first submit and worked out from the current values, so fixing either field clears it.

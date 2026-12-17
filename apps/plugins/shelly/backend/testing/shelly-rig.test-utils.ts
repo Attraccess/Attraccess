@@ -3,10 +3,12 @@
 import { createInMemoryPluginStorage, type DeviceProvider, type PluginContext } from '@attraccess/plugins-backend-sdk';
 import { ShellyDeviceApiService } from '../communication/device-api.service';
 import { ShellyHttpClient } from '../communication/http-client';
+import { ShellyMqttApiService } from '../communication/mqtt-api.service';
 import { ShellySessionService } from '../communication/session.service';
 import { DeviceCredentialsService } from '../devices/credentials/service';
 import { AddressClaims } from '../devices/discovery/address-claims';
 import { ShellyProbeService } from '../devices/discovery/probe.service';
+import { ShellyMqttService } from '../devices/mqtt/service';
 import { DeviceRegistryService } from '../devices/registry/service';
 import { shellyStorage } from '../devices/registry/storage';
 import { ShellyActionService } from '../provider/action.service';
@@ -62,6 +64,12 @@ export class ShellyRig {
   );
   readonly watchers = new ShellyWatcherFactory(this.context, this.credentials, this.sessions, this.deviceApi);
   readonly actions = new ShellyActionService(this.registry, this.credentials, this.sessions);
+  readonly mqtt = new ShellyMqttService(
+    this.context,
+    this.registry,
+    this.credentials,
+    new ShellyMqttApiService(this.http),
+  );
   readonly provider = new ShellyDeviceProvider(
     this.context,
     this.registry,
@@ -71,6 +79,7 @@ export class ShellyRig {
     this.health,
     this.watchers,
     this.actions,
+    this.mqtt,
   );
   private readonly realFetch = global.fetch;
 

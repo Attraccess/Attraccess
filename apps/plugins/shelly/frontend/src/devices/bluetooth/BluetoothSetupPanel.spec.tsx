@@ -9,7 +9,7 @@ import { addDevice, listDevices, storeAdminPassword } from '../../api';
 import { computeHa1 } from '../../bluetooth/digest';
 import { createFakeDevice, type FakeDevice, type FakeDeviceOptions } from '../../bluetooth/fakeDevice.test-utils';
 import { SHELLY_RPC_DATA, SHELLY_RPC_RX_CONTROL, SHELLY_RPC_TX_CONTROL } from '../../bluetooth/gatt';
-import { BluetoothSetupDrawer } from './BluetoothSetupDrawer';
+import { BluetoothSetupPanel } from './BluetoothSetupPanel';
 
 vi.mock('../../api', () => ({ addDevice: vi.fn(), listDevices: vi.fn(), storeAdminPassword: vi.fn() }));
 
@@ -57,11 +57,11 @@ function installBluetooth(
   return { requestDevice, disconnect };
 }
 
-function renderDrawer() {
-  const onRegistered = vi.fn();
-  const onOpenChange = vi.fn();
-  const { unmount } = render(<BluetoothSetupDrawer isOpen onOpenChange={onOpenChange} onRegistered={onRegistered} />);
-  return { onRegistered, onOpenChange, unmount };
+function renderPanel() {
+  const onAdded = vi.fn();
+  const onCancel = vi.fn();
+  const { unmount } = render(<BluetoothSetupPanel onAdded={onAdded} onCancel={onCancel} />);
+  return { onAdded, onCancel, unmount };
 }
 
 /** A promise the test settles by hand. */
@@ -93,26 +93,26 @@ beforeEach(() => {
   Object.defineProperty(window, 'isSecureContext', { configurable: true, value: true });
 });
 
-describe('BluetoothSetupDrawer', () => {
+describe('BluetoothSetupPanel', () => {
   it('explains the alternatives and offers no select button without Web Bluetooth', () => {
     Object.defineProperty(navigator, 'bluetooth', { configurable: true, value: undefined });
-    renderDrawer();
+    renderPanel();
     expect(screen.getByText('Bluetooth is not available here')).toBeInTheDocument();
-    expect(screen.getByText(/Add device/)).toBeInTheDocument();
+    expect(screen.getByText(/Shelly on the network/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Select device/ })).not.toBeInTheDocument();
   });
 
   it('explains an insecure context', () => {
     installBluetooth(createFakeDevice());
     Object.defineProperty(window, 'isSecureContext', { configurable: true, value: false });
-    renderDrawer();
+    renderPanel();
     expect(screen.getByText(/HTTPS pages or on localhost/)).toBeInTheDocument();
   });
 
   it('filters the chooser to Shelly devices and treats cancelling as no error', async () => {
     const { requestDevice } = installBluetooth(Object.assign(new Error('cancelled'), { name: 'NotFoundError' }));
     const user = userEvent.setup();
-    renderDrawer();
+    renderPanel();
     await user.click(screen.getByRole('button', { name: /Select device/ }));
 
     await waitFor(() => expect(requestDevice).toHaveBeenCalled());
@@ -129,9 +129,12 @@ describe('BluetoothSetupDrawer', () => {
     const { disconnect } = installBluetooth(fake);
     vi.mocked(addDevice).mockResolvedValue({ id: 42 } as never);
     vi.mocked(storeAdminPassword).mockResolvedValue({} as never);
+    vi.mocked(listDevices).mockResolvedValue([
+      { id: 42, hardwareId: 'A0B1C2D3E4F5', ipAddress: '192.168.1.57' },
+    ] as never);
     const logged = (['log', 'info', 'warn', 'error', 'debug'] as const).map((level) => vi.spyOn(console, level));
     const user = userEvent.setup();
-    const { onRegistered } = renderDrawer();
+    const { onAdded } = renderPanel();
 
     await user.click(screen.getByRole('button', { name: /Select device/ }));
     expect(await screen.findByText('SPSW-201PE16EU')).toBeInTheDocument();
@@ -161,7 +164,9 @@ describe('BluetoothSetupDrawer', () => {
     expect(JSON.stringify(backendCalls)).not.toContain(WIFI_PW);
     expect(fake.state.wifi).toMatchObject({ ssid: 'Workshop', pass: WIFI_PW });
     expect(fake.state.bleEnabled).toBe(false);
-    expect(onRegistered).toHaveBeenCalled();
+    // The device is registered and named by its hardware ID: the host opens its page.
+    await user.click(screen.getByRole('button', { name: 'Open device' }));
+    expect(onAdded).toHaveBeenCalledWith('A0B1C2D3E4F5');
     expect(disconnect).toHaveBeenCalled();
     // Nothing is stored, and nothing is left on the page.
     expect(localStorage.length + sessionStorage.length).toBe(0);
@@ -178,7 +183,7 @@ describe('BluetoothSetupDrawer', () => {
     installBluetooth(fake);
     vi.mocked(addDevice).mockResolvedValue({} as never);
     const user = userEvent.setup();
-    renderDrawer();
+    renderPanel();
     await user.click(screen.getByRole('button', { name: /Select device/ }));
     await user.click(await screen.findByRole('checkbox', { name: /Switch off Bluetooth/ }));
     await fillAndStart(user);
@@ -190,7 +195,7 @@ describe('BluetoothSetupDrawer', () => {
   it('requires matching admin passwords', async () => {
     installBluetooth(createFakeDevice({ networks: NETWORKS }));
     const user = userEvent.setup();
-    renderDrawer();
+    renderPanel();
     await user.click(screen.getByRole('button', { name: /Select device/ }));
     await user.click(await screen.findByLabelText(/Guest/));
     await enter(user, screen.getByLabelText('New admin password'), ADMIN_PW);
@@ -212,7 +217,7 @@ describe('BluetoothSetupDrawer', () => {
     vi.mocked(addDevice).mockRejectedValue(new PluginApiError('exists', 409));
     vi.mocked(listDevices).mockResolvedValue([{ id: 9, ipAddress: '192.168.1.57' }] as never);
     const user = userEvent.setup();
-    renderDrawer();
+    renderPanel();
     await user.click(screen.getByRole('button', { name: /Select device/ }));
     await fillAndStart(user);
 
@@ -227,20 +232,20 @@ describe('BluetoothSetupDrawer', () => {
     vi.mocked(addDevice).mockResolvedValue({ id: 42 } as never);
     vi.mocked(storeAdminPassword).mockRejectedValue(new Error('device unreachable'));
     const user = userEvent.setup();
-    const { onRegistered } = renderDrawer();
+    renderPanel();
     await user.click(screen.getByRole('button', { name: /Select device/ }));
     await fillAndStart(user);
 
     expect(await screen.findByText('Device set up')).toBeInTheDocument();
     expect(screen.getByText(/could not store the admin password/)).toBeInTheDocument();
-    expect(onRegistered).toHaveBeenCalled();
+    expect(addDevice).toHaveBeenCalled();
   });
 
   it('shows a warning, not a failure, when Bluetooth cannot be switched off', async () => {
     installBluetooth(createFakeDevice({ networks: NETWORKS, bleSetConfig: 'refuse' }));
     vi.mocked(addDevice).mockResolvedValue({} as never);
     const user = userEvent.setup();
-    renderDrawer();
+    renderPanel();
     await user.click(screen.getByRole('button', { name: /Select device/ }));
     await fillAndStart(user);
 
@@ -253,7 +258,7 @@ describe('BluetoothSetupDrawer', () => {
       createFakeDevice({ networks: NETWORKS, failMethod: { method: 'Shelly.SetAuth', message: 'Invalid argument' } }),
     );
     const user = userEvent.setup();
-    renderDrawer();
+    renderPanel();
     await user.click(screen.getByRole('button', { name: /Select device/ }));
     await fillAndStart(user);
 
@@ -269,7 +274,7 @@ describe('BluetoothSetupDrawer', () => {
   it('asks a protected device for its current password and has no confirm field', async () => {
     installBluetooth(createFakeDevice({ networks: NETWORKS, authEn: true, ha1: 'x' }));
     const user = userEvent.setup();
-    renderDrawer();
+    renderPanel();
     await user.click(screen.getByRole('button', { name: /Select device/ }));
 
     expect(await screen.findByLabelText('Current admin password')).toBeInTheDocument();
@@ -280,7 +285,7 @@ describe('BluetoothSetupDrawer', () => {
     const ha1 = await computeHa1('admin', 'shellypro1pm-a0b1c2d3e4f5', ADMIN_PW);
     installBluetooth(createFakeDevice({ networks: NETWORKS, authEn: true, ha1 }));
     const user = userEvent.setup();
-    renderDrawer();
+    renderPanel();
     await user.click(screen.getByRole('button', { name: /Select device/ }));
 
     expect(await screen.findByText(/enter it below and press “Scan again”/)).toBeInTheDocument();
@@ -293,7 +298,7 @@ describe('BluetoothSetupDrawer', () => {
   it('tells the operator to restart when Wi-Fi needs a reboot, and registers nothing', async () => {
     installBluetooth(createFakeDevice({ networks: NETWORKS, restartRequiredOnWifi: true }));
     const user = userEvent.setup();
-    renderDrawer();
+    renderPanel();
     await user.click(screen.getByRole('button', { name: /Select device/ }));
     await fillAndStart(user);
 
@@ -307,7 +312,7 @@ describe('BluetoothSetupDrawer', () => {
     const registering = deferred<never>();
     vi.mocked(addDevice).mockReturnValue(registering.promise);
     const user = userEvent.setup();
-    const { onOpenChange } = renderDrawer();
+    const { onCancel } = renderPanel();
     await user.click(screen.getByRole('button', { name: /Select device/ }));
     await fillAndStart(user);
 
@@ -318,24 +323,23 @@ describe('BluetoothSetupDrawer', () => {
     expect(step('bluetooth')).toHaveAttribute('data-status', 'pending');
 
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Close' })).toBeDisabled();
     await user.keyboard('{Escape}');
-    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(onCancel).not.toHaveBeenCalled();
   });
 
-  it('drops the Bluetooth link when the drawer is closed or unmounted', async () => {
+  it('drops the Bluetooth link when the step is cancelled or unmounted', async () => {
     const first = installBluetooth(createFakeDevice({ networks: NETWORKS }));
     const user = userEvent.setup();
-    const { onOpenChange, unmount } = renderDrawer();
+    const { onCancel, unmount } = renderPanel();
     await user.click(screen.getByRole('button', { name: /Select device/ }));
     await screen.findByLabelText('New admin password');
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
-    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(onCancel).toHaveBeenCalled();
     expect(first.disconnect).toHaveBeenCalled();
     unmount();
 
     const second = installBluetooth(createFakeDevice({ networks: NETWORKS }));
-    const view = renderDrawer();
+    const view = renderPanel();
     await user.click(screen.getByRole('button', { name: /Select device/ }));
     await screen.findByLabelText('New admin password');
     view.unmount();
@@ -346,7 +350,7 @@ describe('BluetoothSetupDrawer', () => {
     const chooser = deferred();
     const { disconnect } = installBluetooth(createFakeDevice(), { chooserClosed: chooser.promise });
     const user = userEvent.setup();
-    const { unmount } = renderDrawer();
+    const { unmount } = renderPanel();
     await user.click(screen.getByRole('button', { name: /Select device/ }));
     unmount();
     await act(async () => chooser.resolve());
@@ -356,7 +360,7 @@ describe('BluetoothSetupDrawer', () => {
   it('explains a device without the Shelly RPC service and drops the link', async () => {
     const { disconnect } = installBluetooth(createFakeDevice(), { noRpcService: true });
     const user = userEvent.setup();
-    renderDrawer();
+    renderPanel();
     await user.click(screen.getByRole('button', { name: /Select device/ }));
 
     expect(await screen.findByText(/does not offer Shelly's Bluetooth RPC service/)).toBeInTheDocument();
@@ -366,7 +370,7 @@ describe('BluetoothSetupDrawer', () => {
   it('says Bluetooth is off instead of treating it as a cancelled chooser', async () => {
     installBluetooth(Object.assign(new Error('Bluetooth adapter not available.'), { name: 'NotFoundError' }));
     const user = userEvent.setup();
-    renderDrawer();
+    renderPanel();
     await user.click(screen.getByRole('button', { name: /Select device/ }));
 
     expect(await screen.findByText(/Bluetooth is switched off or missing on this computer/)).toBeInTheDocument();
@@ -379,7 +383,7 @@ describe('BluetoothSetupDrawer', () => {
     fake.channel.rxControl.readValue = () =>
       fake.state.wifi ? Promise.reject(new Error('GATT Server is disconnected')) : readRx();
     const user = userEvent.setup();
-    renderDrawer();
+    renderPanel();
     await user.click(screen.getByRole('button', { name: /Select device/ }));
     await fillAndStart(user);
 
