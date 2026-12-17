@@ -1,11 +1,15 @@
 // Register paths and bit order: WAGO/cc100-howtos/HowTo_Access_Onboard_IO.
 // Counts: https://www.wago.com/global/controllers/compact-controller-100/p/751-9301
+// The 751-9401 and 751-9403 device trees enable the same din_spi and dout_drv drivers, so this one register profile
+// drives all three (see HARDWARE.md). The 751-9402 has neither driver and is refused at commissioning.
 // Firmware 31 still requires physical acceptance testing (ATT-984).
 import { CC100_DIGITAL_PROFILE_ID } from '../../../shared/hardware-profile';
+import { SUPPORTED_CC100_MODELS } from '../../../shared/cc100-variants';
 
 export const CC100_DIGITAL_PROFILE = {
   id: CC100_DIGITAL_PROFILE_ID,
-  model: '751-9301',
+  /** Every variant with this register set; their configurable channels are identical (`CC100_DIGITAL_TERMINALS`). */
+  models: SUPPORTED_CC100_MODELS,
   firmware: '31',
   registers: {
     input: {

@@ -206,6 +206,7 @@ export class WagoDiagnosticsService {
       controllerId,
       generatedAt: new Date().toISOString(),
       name: controller.name ?? controller.hardwareId,
+      controllerModel: controller.controllerModel ?? null,
       connectivity,
       heartbeatAt,
       heartbeatFreshness,

@@ -1,14 +1,21 @@
 import type { WagoConfigurationSnapshot } from './model';
+import { CC100_DIGITAL_TERMINALS, cc100VariantOf } from '../../shared/cc100-variants';
 
-/** Confirmed ATT-1056 editor mapping for the existing version 1 snapshot. */
-export const DIGITAL_TERMINALS = [
-  ...Array.from({ length: 4 }, (_, channel) => ({ channel, label: `DO${channel + 1}`, direction: 'output' as const })),
-  ...Array.from({ length: 8 }, (_, index) => ({
-    channel: index + 4,
-    label: `DI${index + 1}`,
-    direction: 'input' as const,
-  })),
-];
+/**
+ * Confirmed ATT-1056 editor mapping for the existing version 1 snapshot. Point `hardwareProfile: '751-9301'` names
+ * this DIN/DOUT register set, which the 751-9301, 751-9401 and 751-9403 share (`shared/cc100-variants.ts`).
+ */
+export const DIGITAL_TERMINALS = CC100_DIGITAL_TERMINALS.map((terminal) => ({
+  channel: terminal.channel,
+  label: terminal.name,
+  direction: terminal.kind === 'digital-output' ? ('output' as const) : ('input' as const),
+}));
+
+/** The configurable digital terminals of a controller's variant (the legacy 751-9301 set when it is unknown). */
+export function digitalTerminalsFor(model: string | null | undefined) {
+  const channels = new Set(cc100VariantOf(model).terminals.map((terminal) => terminal.channel));
+  return DIGITAL_TERMINALS.filter((terminal) => channels.has(terminal.channel));
+}
 
 export function availableDigitalTerminals(
   snapshot: WagoConfigurationSnapshot,

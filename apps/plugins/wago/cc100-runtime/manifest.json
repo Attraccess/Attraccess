@@ -5,7 +5,7 @@
   "imageDigest": "Recorded by the publishing workflow as ghcr.io/attraccess/wago-cc100-runtime:<commit-sha>@sha256:<digest>",
   "protocolVersion": "1.0.0",
   "hardware": {
-    "model": "751-9301",
+    "models": ["751-9301", "751-9401", "751-9403"],
     "platform": "linux/arm/v7",
     "firmwareBaseline": "31"
   },
@@ -35,6 +35,7 @@
   "deployment": {
     "privileged": false,
     "hardwareProfile": "cc100-751-9301-fw31-digital-rtu-v1",
+    "hardwareProfiles": ["cc100-751-9301-fw31-digital-v1", "cc100-751-9301-fw31-digital-rtu-v1"],
     "user": "10001",
     "capDrop": ["ALL"],
     "securityOpt": ["no-new-privileges"],

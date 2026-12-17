@@ -12,7 +12,9 @@ import { configuredFirmwareBaseline } from '../model';
 
 import { isPrivateAddress } from '../model';
 
-import { scanHostKey } from '../delivery/host-identity';
+import { scanHostKey, WagoHostKeyScanError, type ScannedHostKey } from '../delivery/host-identity';
+
+import { WagoSshError } from '../delivery/ssh-errors';
 
 import { commissioningAcceptanceScript } from '../delivery/accept';
 
@@ -112,12 +114,16 @@ export abstract class WagoCommissioningSessions extends WagoCommissioningService
     }
     if (!brokerAvailable) throw new NotFoundException('MQTT server not found');
 
-    let hostKeyFingerprint: string;
+    let hostKey: ScannedHostKey;
     try {
-      hostKeyFingerprint = await scanHostKey(input.targetHost);
-    } catch {
+      hostKey = await scanHostKey(input.targetHost);
+    } catch (error) {
+      // Only fixed texts: subprocess output never reaches a scan error's message.
+      if (error instanceof WagoHostKeyScanError || error instanceof WagoSshError)
+        throw new ConflictException(error.message);
       throw new ConflictException('Commissioning SSH host-key scan failed.');
     }
+    const hostKeyFingerprint = hostKey.fingerprint;
     const hardwareId = `cc100-${createHash('sha256').update(hostKeyFingerprint).digest('hex').slice(0, 16)}`;
     const now = new Date().toISOString();
     const session = await this.sessions.insert({
@@ -125,6 +131,9 @@ export abstract class WagoCommissioningSessions extends WagoCommissioningService
       mqttServerId: input.mqttServerId,
       targetHost: input.targetHost,
       hostKeyFingerprint,
+      hostKeyType: hostKey.label,
+      // Read from the controller when delivery inspects it.
+      controllerModel: null,
       firmwareBaseline: configuredFirmwareBaseline,
       controllerName: input.name.trim(),
       state: 'awaiting_identity_confirmation',

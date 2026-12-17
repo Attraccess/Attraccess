@@ -236,7 +236,7 @@ describe('WAGO storage definition', () => {
   });
 
   it('ships the released layout as baseline version 1 and creates referenced tables first', () => {
-    expect(wagoStorage.migrations.map((migration) => migration.version)).toEqual([1, 2, 3]);
+    expect(wagoStorage.migrations.map((migration) => migration.version)).toEqual([1, 2, 3, 4]);
     const created = (wagoStorage.migrations[0].steps ?? []).map((item) =>
       item.op === 'createTable' ? item.table : '',
     );
@@ -272,5 +272,21 @@ describe('WAGO storage definition', () => {
     ]);
     expect(wagoBaselineTables.controllers.fields.lastSequence.type).toBe('integer');
     expect(wagoTables.controllers.fields.lastSequence).toMatchObject({ type: 'decimal', precision: 15, scale: 0 });
+  });
+
+  it('records the CC100 variant in version 4, defaulting existing rows to the 751-9301', () => {
+    const steps = wagoStorage.migrations[3].steps ?? [];
+    expect(steps.map((item) => (item.op === 'addColumn' ? `${item.op} ${item.table}.${item.field}` : item.op))).toEqual(
+      [
+        'addColumn controllers.controllerModel',
+        'addColumn commissioningSessions.controllerModel',
+        'addColumn commissioningSessions.hostKeyType',
+      ],
+    );
+    expect(wagoTables.controllers.fields.controllerModel).toMatchObject({ default: '751-9301', nullable: true });
+    expect(wagoTables.commissioningSessions.fields.controllerModel).toMatchObject({ default: '751-9301' });
+    expect(wagoBaselineTables.controllers.fields).not.toHaveProperty('controllerModel');
+    expect(wagoBaselineTables.commissioningSessions.fields).not.toHaveProperty('controllerModel');
+    expect(wagoBaselineTables.commissioningSessions.fields).not.toHaveProperty('hostKeyType');
   });
 });

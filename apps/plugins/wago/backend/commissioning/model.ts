@@ -2,7 +2,6 @@ import { ConflictException } from '@nestjs/common';
 import { type Cc100HardwareProfile } from '../../shared/hardware-profile';
 import { type CommissioningCheckpoint } from './delivery/progress';
 import { WagoCommissioningSession } from './sessions/session.entity';
-import { isCc100Fw31Identity } from '../host/firmware-identity';
 
 export type RuntimeDeliveryBundle = {
   directory: string;
@@ -12,6 +11,8 @@ export type RuntimeDeliveryBundle = {
   image: string;
   imageId?: string;
   hardwareProfile?: Cc100HardwareProfile;
+  /** The CC100 variants the runtime release supports (its manifest's `hardware.models`). */
+  models?: readonly string[];
 };
 
 export type CommissioningSessionResponse = Omit<
@@ -46,6 +47,8 @@ export type SshRunLimits = {
   lockDiagnostic?: boolean;
   managementDiagnostic?: boolean;
   recoveryDiagnostic?: boolean;
+  /** Map known OpenSSH client and sudo failures to `WagoSshError`'s fixed texts. */
+  sshDiagnostic?: boolean;
   onProgress?: (checkpoint: CommissioningCheckpoint) => void;
 };
 
@@ -129,10 +132,6 @@ export function isPrivateAddress(host: string): boolean {
 }
 
 export const SSH_TIMEOUT_MS = 30 * 60_000;
-
-export function isSupportedController(inspection: string, firmwareBaseline: string): boolean {
-  return firmwareBaseline.trim() === '31' && isCc100Fw31Identity(inspection);
-}
 
 export function shellQuote(value: string): string {
   return `'${value.replaceAll("'", "'\\''")}'`;

@@ -25,6 +25,7 @@ import { auditCommissioning, CommissioningPrincipal } from '../audit';
 import { RuntimeReleaseChangedError } from '../model';
 
 import { CC100_DIGITAL_PROFILE_ID } from '../../../shared/hardware-profile';
+import { LEGACY_CC100_MODEL } from '../../../shared/cc100-variants';
 
 import { rm } from 'node:fs/promises';
 
@@ -195,6 +196,7 @@ export abstract class WagoCommissioningRecovery extends WagoCommissioningPlatfor
     const bundle = {
       ...acquired,
       hardwareProfile: 'manifest' in acquired ? acquired.manifest.hardware.profile : CC100_DIGITAL_PROFILE_ID,
+      models: 'manifest' in acquired ? acquired.manifest.hardware.models : [LEGACY_CC100_MODEL],
     };
     try {
       if (session.runtimeArtifactDigest !== bundle.digest) {

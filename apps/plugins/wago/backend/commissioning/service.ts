@@ -53,7 +53,9 @@ import { runtimeBundleDeliveryScript, runtimeBundleStageScript } from '../runtim
 
 import { type WagoCommissioningPreflightReport } from '../../shared/commissioning';
 
-import { isSupportedController } from './model';
+import { controllerSupport, CONTROLLER_IDENTITY_UNREADABLE } from './controller-support';
+
+import { WagoSshError } from './delivery/ssh-errors';
 
 import { managedProvisionPreflightScript } from '../runtime/managed/provisioning/provision';
 
@@ -63,7 +65,7 @@ export { runtimeBundleInstallScript } from '../runtime/install';
 
 export { WagoStorageCapacityError, WagoControllerLockError, WagoRuntimeUploadError } from './model';
 
-export { isSupportedController } from './model';
+export { controllerSupport } from './controller-support';
 
 export { shellQuote } from './model';
 
@@ -179,7 +181,8 @@ export class WagoCommissioningService extends WagoCommissioningEnrollment implem
       error instanceof RuntimeReleaseChangedError ||
       error instanceof WagoStorageCapacityError ||
       error instanceof WagoControllerLockError ||
-      error instanceof WagoManagedProvisioningError
+      error instanceof WagoManagedProvisioningError ||
+      error instanceof WagoSshError
     )
       attempt.safeFailure = error.message;
     if (attempt.credentialsTouched && session.enrollmentId !== null) {
@@ -294,12 +297,31 @@ export class WagoCommissioningService extends WagoCommissioningEnrollment implem
       'Verifying controller identity',
       'Checking pinned identity and runtime prerequisites.',
     );
-    const inspection = await this.inspect(session.targetHost, session.hostKeyFingerprint, credential);
+    let inspection: { firmware: string; codesys: string };
+    try {
+      inspection = await this.inspect(session.targetHost, session.hostKeyFingerprint, credential);
+    } catch (error) {
+      // Authentication, sudo and connection failures have their own fixed texts; anything else is the read itself.
+      attempt.safeFailure = error instanceof WagoSshError ? error.message : CONTROLLER_IDENTITY_UNREADABLE;
+      throw error;
+    }
     session.codesysState = inspection.codesys;
-    if (!isSupportedController(inspection.firmware, session.firmwareBaseline)) {
-      attempt.safeFailure = 'Unsupported CC100 model or firmware baseline.';
+    const support = controllerSupport(inspection.firmware, session.firmwareBaseline);
+    if (support.variant) session.controllerModel = support.variant;
+    if (support.reason !== 'supported') {
+      attempt.safeFailure = support.message;
       throw new Error(attempt.safeFailure);
     }
+    if (bundle.models && !bundle.models.includes(support.variant)) {
+      attempt.safeFailure = `The bundled CC100 runtime does not support the ${support.variant}. Update Attraccess to a release whose runtime supports this model.`;
+      throw new Error(attempt.safeFailure);
+    }
+    await this.updateProgress(
+      session,
+      15,
+      'Controller identified',
+      `WAGO CC100 ${support.variant} on firmware ${support.firmware}.`,
+    );
     if (this.managedRuntime) {
       await this.sudoRunScript(
         session.targetHost,

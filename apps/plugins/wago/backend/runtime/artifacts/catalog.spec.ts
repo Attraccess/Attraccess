@@ -41,7 +41,7 @@ const manifest = {
   protocolVersion: '1.0.0',
   image,
   hardware: {
-    model: '751-9301',
+    models: ['751-9301'],
     platform: 'linux/arm/v7',
     firmwareBaseline: '31',
     profile: 'cc100-751-9301-fw31-digital-v1',

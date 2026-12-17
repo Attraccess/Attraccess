@@ -177,6 +177,7 @@ export abstract class WagoRegistry extends WagoServiceState {
       lastHeartbeatAt: this.diagnostics.heartbeatAt(controller.id) ?? controller.lastHeartbeatAt,
       lastSeenAt: controller.lastSeenAt,
       compatibilityError: controller.compatibilityError,
+      controllerModel: controller.controllerModel,
       createdAt: controller.createdAt,
       updatedAt: controller.updatedAt,
       connectivity: this.connectivity(controller),

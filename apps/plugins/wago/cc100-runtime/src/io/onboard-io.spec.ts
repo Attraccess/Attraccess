@@ -3,6 +3,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { CC100_DIGITAL_PROFILE } from './onboard-profile';
+import { CC100_DIGITAL_TERMINALS, CC100_VARIANTS } from '../../../shared/cc100-variants';
 import { RUN_LED_PATHS } from './status-led';
 import { hash } from '../runtime';
 import { OnboardIoFixture, point, snapshot } from './onboard-io.test-utils';
@@ -29,6 +30,11 @@ describe('CC100 packed digital I/O', () => {
   it('keeps installer manifest and executable profile in sync', async () => {
     const manifest = JSON.parse(await readFile(join(__dirname, '../../manifest.json'), 'utf8'));
     expect(manifest.deployment.hardwareProfile).toBe('cc100-751-9301-fw31-digital-rtu-v1');
+    expect(manifest.deployment.hardwareProfiles).toEqual([
+      'cc100-751-9301-fw31-digital-v1',
+      'cc100-751-9301-fw31-digital-rtu-v1',
+    ]);
+    expect(manifest.hardware.models).toEqual([...CC100_DIGITAL_PROFILE.models]);
     expect(manifest.deployment.devices).toEqual([{ source: '/dev/ttySTM1', target: '/dev/serial', permissions: 'rw' }]);
     expect(manifest.deployment.privileged).toBe(false);
     const mounts: { target: string; optional?: boolean }[] = manifest.deployment.mounts;
@@ -67,6 +73,26 @@ describe('CC100 packed digital I/O', () => {
       expect(await readFile(fixture.paths.output, 'utf8')).toBe('9');
     },
   );
+
+  it('drives exactly the DIN/DOUT terminals every supported CC100 variant shares', () => {
+    expect(CC100_DIGITAL_PROFILE.models).toEqual(['751-9301', '751-9401', '751-9403']);
+    expect(CC100_DIGITAL_PROFILE.channels.map(({ channel, name }) => ({ channel, name }))).toEqual(
+      CC100_DIGITAL_TERMINALS.map(({ channel, name }) => ({ channel, name })),
+    );
+    for (const model of CC100_DIGITAL_PROFILE.models)
+      expect(
+        CC100_VARIANTS[model].terminals.filter((terminal) => terminal.channel !== undefined).map((t) => t.name),
+      ).toEqual(CC100_DIGITAL_PROFILE.channels.map(({ name }) => name));
+  });
+
+  it('refuses points for analog, RTD, CAN or DALI terminals on every variant (e.g. a 751-9403 has no AI)', async () => {
+    // Configuration-v1 has no channel numbers beyond DI8; such a point cannot address any other onboard terminal.
+    for (const channel of [12, 13, 14, 15, 16])
+      await expect(fixture.adapter.read(point(channel))).rejects.toThrow('supported CC100 channels');
+    const analog = structuredClone(snapshot);
+    analog.physicalPoints[0] = { ...analog.physicalPoints[0], channel: 12 };
+    expect(fixture.adapter.validate(analog)).not.toEqual([]);
+  });
 
   it('rejects invalid channels, profiles and input writes', async () => {
     for (const channel of [-1, 12, 0.5])

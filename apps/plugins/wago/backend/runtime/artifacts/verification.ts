@@ -1,5 +1,6 @@
 import type { FileHandle } from 'node:fs/promises';
 import { isCc100HardwareProfile, type Cc100HardwareProfile } from '../../../shared/hardware-profile';
+import { isSupportedCc100Model, type SupportedCc100Model } from '../../../shared/cc100-variants';
 
 export const WAGO_RUNTIME_MAX_BYTES = 512 * 1024 * 1024;
 export interface RuntimeArtifactManifest {
@@ -9,7 +10,8 @@ export interface RuntimeArtifactManifest {
   readonly protocolVersion: '1.0.0';
   readonly image: string;
   readonly hardware: Readonly<{
-    model: '751-9301';
+    /** Every CC100 variant the runtime's hardware profile drives. Releases before variants declared `model: '751-9301'`. */
+    models: readonly SupportedCc100Model[];
     platform: 'linux/arm/v7';
     firmwareBaseline: '31';
     profile: Cc100HardwareProfile;
@@ -19,10 +21,27 @@ export interface RuntimeArtifactManifest {
 function invalid(): never {
   throw new Error('Invalid runtime artifact');
 }
+
+/** The declared models: a non-empty list of distinct supported variants, or the legacy single 751-9301. */
+function manifestModels(hardware: Record<string, unknown>): readonly SupportedCc100Model[] | null {
+  const keys = Object.keys(hardware).sort().join(',');
+  if (keys === 'firmwareBaseline,model,platform,profile') return hardware.model === '751-9301' ? ['751-9301'] : null;
+  if (keys !== 'firmwareBaseline,models,platform,profile') return null;
+  const models = hardware.models;
+  if (
+    !Array.isArray(models) ||
+    !models.length ||
+    !models.every(isSupportedCc100Model) ||
+    new Set(models).size !== models.length
+  )
+    return null;
+  return models;
+}
 export function validateRuntimeManifest(value: unknown): RuntimeArtifactManifest {
   if (!value || typeof value !== 'object' || Array.isArray(value)) invalid();
   const data = value as Record<string, unknown>;
   const hardware = data.hardware as Record<string, unknown> | undefined;
+  const models = hardware && typeof hardware === 'object' && !Array.isArray(hardware) ? manifestModels(hardware) : null;
   if (
     Object.keys(data).sort().join(',') !== 'hardware,image,protocolVersion,runtime,runtimeVersion,schemaVersion' ||
     data.schemaVersion !== 1 ||
@@ -35,8 +54,7 @@ export function validateRuntimeManifest(value: unknown): RuntimeArtifactManifest
     data.image.length > 300 ||
     !/^ghcr\.io\/attraccess\/wago-cc100-runtime(?::[A-Za-z0-9_.-]+)?@sha256:[a-f0-9]{64}$/.test(data.image) ||
     !hardware ||
-    Object.keys(hardware).sort().join(',') !== 'firmwareBaseline,model,platform,profile' ||
-    hardware.model !== '751-9301' ||
+    !models ||
     hardware.platform !== 'linux/arm/v7' ||
     hardware.firmwareBaseline !== '31' ||
     !isCc100HardwareProfile(hardware.profile)
@@ -49,7 +67,7 @@ export function validateRuntimeManifest(value: unknown): RuntimeArtifactManifest
     protocolVersion: data.protocolVersion,
     image: data.image,
     hardware: Object.freeze({
-      model: hardware.model,
+      models: Object.freeze([...models]),
       platform: hardware.platform,
       firmwareBaseline: hardware.firmwareBaseline,
       profile: hardware.profile,

@@ -20,6 +20,8 @@ export interface WagoDiagnostics {
   controllerId: number;
   generatedAt: string;
   name: string;
+  /** CC100 order number detected at commissioning; null when unknown (controllers then show the 751-9301 terminals). */
+  controllerModel?: string | null;
   connectivity: string;
   heartbeatAt: string | null;
   heartbeatFreshness: Freshness;

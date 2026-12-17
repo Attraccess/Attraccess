@@ -10,7 +10,7 @@ import { securityHarness } from './harness.test-utils';
 import { spyOnWagoStorage } from '../storage-spy.test-utils';
 import { createWagoTestStorage } from '../storage/testing';
 import {
-  isSupportedController,
+  controllerSupport,
   runtimeBundleInstallScript,
   WagoCommissioningService,
   WagoControllerLockError,
@@ -449,9 +449,17 @@ describe('WagoCommissioningService transport and diagnostics', () => {
   });
 
   it('requires framed FW31 identity including REVISIONS and the supported baseline', () => {
-    expect(isSupportedController(fw31IdentityOutput(fw31OsRelease, ''), '31')).toBe(false);
-    expect(isSupportedController(fw31IdentityOutput(), '31')).toBe(true);
-    expect(isSupportedController(fw31IdentityOutput(), '32')).toBe(false);
+    expect(controllerSupport(fw31IdentityOutput(fw31OsRelease, ''), '31')).toMatchObject({
+      supported: false,
+      reason: 'unsupported-firmware',
+    });
+    expect(controllerSupport(fw31IdentityOutput(), '31')).toEqual({
+      supported: true,
+      reason: 'supported',
+      variant: '751-9301',
+      firmware: '04.09.01(31)',
+    });
+    expect(controllerSupport(fw31IdentityOutput(), '32')).toMatchObject({ supported: false, reason: 'baseline' });
   });
 
   {

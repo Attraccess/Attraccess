@@ -43,7 +43,8 @@ const manifest = {
   protocolVersion: '1.0.0',
   image: values.image,
   hardware: {
-    model: '751-9301',
+    // Every variant whose onboard IO the DIN/DOUT register profile drives (shared/cc100-variants.ts).
+    models: ['751-9301', '751-9401', '751-9403'],
     platform: 'linux/arm/v7',
     firmwareBaseline: '31',
     profile: hardwareProfile,
