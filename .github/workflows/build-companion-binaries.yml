@@ -58,10 +58,11 @@ jobs:
     # Developer account. A Developer ID would only add secrets to that hook, not a macOS runner.
     runs-on: ubuntu-latest
     env:
-      RCODESIGN_VERSION: 0.29.0
+      # Not named RCODESIGN_*: rcodesign reads that prefix as its own configuration and fails with "configuration file error".
+      APPLE_CODESIGN_VERSION: 0.29.0
       # SHA-256 of apple-codesign-<version>-x86_64-unknown-linux-musl.tar.gz from
       # https://github.com/indygreg/apple-platform-rs/releases (its published .sha256 file)
-      RCODESIGN_SHA256: dbe85cedd8ee4217b64e9a0e4c2aef92ab8bcaaa41f20bde99781ff02e600002
+      APPLE_CODESIGN_SHA256: dbe85cedd8ee4217b64e9a0e4c2aef92ab8bcaaa41f20bde99781ff02e600002
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
@@ -69,10 +70,10 @@ jobs:
           esp-idf: 'false'
       - name: Install rcodesign
         run: |
-          archive="apple-codesign-${RCODESIGN_VERSION}-x86_64-unknown-linux-musl"
+          archive="apple-codesign-${APPLE_CODESIGN_VERSION}-x86_64-unknown-linux-musl"
           curl -fsSL -o "$RUNNER_TEMP/rcodesign.tar.gz" \
-            "https://github.com/indygreg/apple-platform-rs/releases/download/apple-codesign%2F${RCODESIGN_VERSION}/${archive}.tar.gz"
-          echo "${RCODESIGN_SHA256}  $RUNNER_TEMP/rcodesign.tar.gz" | sha256sum -c -
+            "https://github.com/indygreg/apple-platform-rs/releases/download/apple-codesign%2F${APPLE_CODESIGN_VERSION}/${archive}.tar.gz"
+          echo "${APPLE_CODESIGN_SHA256}  $RUNNER_TEMP/rcodesign.tar.gz" | sha256sum -c -
           mkdir -p "$RUNNER_TEMP/rcodesign"
           tar -xzf "$RUNNER_TEMP/rcodesign.tar.gz" -C "$RUNNER_TEMP/rcodesign" --strip-components=1
           echo "$RUNNER_TEMP/rcodesign" >> "$GITHUB_PATH"
