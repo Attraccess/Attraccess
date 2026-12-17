@@ -9,11 +9,11 @@ const assetsDir = path.resolve(__dirname, 'src/assets/companion-app');
 const sourceDir = path.resolve(__dirname, '../companion/dist');
 
 // Known companion binary descriptors — matches the filenames electron-builder
-// is configured to produce in apps/companion.
+// is configured to produce in apps/companion. The download card lists them in this order.
 const KNOWN_BINARIES = [
   { filename: 'companion_win_x64.exe', platform: 'win32', arch: 'x64' },
-  { filename: 'companion_mac_x64.zip', platform: 'darwin', arch: 'x64' },
   { filename: 'companion_mac_arm64.zip', platform: 'darwin', arch: 'arm64' },
+  { filename: 'companion_mac_x64.zip', platform: 'darwin', arch: 'x64' },
   { filename: 'companion_linux_x86_64.AppImage', platform: 'linux', arch: 'x64' },
   { filename: 'companion_linux_arm64.AppImage', platform: 'linux', arch: 'arm64' },
 ];

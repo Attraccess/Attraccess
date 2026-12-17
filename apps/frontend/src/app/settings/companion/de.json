@@ -43,6 +43,8 @@
     "button": "Herunterladen",
     "platforms": {
       "windows-x64": "Windows x64",
+      "macos-arm64": "macOS (Apple Silicon)",
+      "macos-x64": "macOS (Intel)",
       "linux-x64": "Linux x64",
       "linux-arm64": "Linux arm64"
     }
@@ -53,7 +55,7 @@
     "steps": {
       "download": {
         "title": "Herunterladen & installieren",
-        "description": "Lade die Companion-App für deine Plattform herunter und öffne sie. Unter macOS entpackst du den Download, verschiebst die App in den Ordner „Programme“ und erlaubst sie einmalig unter Systemeinstellungen → Datenschutz & Sicherheit → Trotzdem öffnen."
+        "description": "Lade die Companion-App für deine Plattform herunter und installiere sie. Unter macOS entpackst du den Download, verschiebst die App in den Ordner „Programme“ und öffnest sie einmal. Blockiert macOS sie, wählst du unter Systemeinstellungen → Datenschutz & Sicherheit „Dennoch öffnen“."
       },
       "run": {
         "title": "Companion-App starten",
