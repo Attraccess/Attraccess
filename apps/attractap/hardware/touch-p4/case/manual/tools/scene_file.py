@@ -4,7 +4,7 @@
 
 It runs gen_hardware.py, gen_strain_relief.py and gen_wall_route.py, which write the steps for the illustration bodies
 (screws, inserts, wall piece, cables, cable ties), and applies them to a copy of the design together with the parts'
-colours and the faceplate's wordmark (scenelib.LOOK) and the tape on the display frame's floor. Run it after every
+colours and the shell's wordmark (scenelib.LOOK) and the tape on the display frame's floor. Run it after every
 change to the design, then render the figures again with scenes.py.
 """
 import json, os, shutil, subprocess, sys

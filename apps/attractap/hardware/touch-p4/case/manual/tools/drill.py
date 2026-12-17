@@ -43,7 +43,12 @@ o.append('<g font-family="Helvetica Neue, Helvetica, Arial, sans-serif" stroke-l
 # reader outline (dashed), dock plate, features
 rect(-47.4, -109.25, 47.4, 57.05, 6, fill="none", stroke=blue, stroke_width=2.4, stroke_dasharray="10 8")
 rect(-46.6, -108.45, 46.6, 56.25, 5.2, fill=plate, stroke=ink, stroke_width=3)
-rect(-31, 46.5, 31, 54.35, 0.6, fill="#E3E0D8", stroke=ink, stroke_width=2.2)            # cleat
+# cleat, with the three notches for the hook's ribs (X -15.5, 0, 15.5; 5 mm wide, down to Y 49.4)
+pts = [(-31, 46.5), (31, 46.5), (31, 54.35)]
+for xc in (15.5, 0, -15.5):
+    pts += [(xc + 2.5, 54.35), (xc + 2.5, 49.4), (xc - 2.5, 49.4), (xc - 2.5, 54.35)]
+pts += [(-31, 54.35)]
+o.append('<path d="M' + " L".join(f"{X(x):.1f},{Y(y):.1f}" for x, y in pts) + f' Z" fill="#E3E0D8" stroke="{ink}" stroke-width="2.2" stroke-linejoin="round"/>')
 rect(-27, -106.45, 27, -102.85, 0.4, fill="#E3E0D8", stroke=ink, stroke_width=2.2)       # tongue
 rect(-42, -97, 22, -54, 4, fill=paper, stroke=ink, stroke_width=2.6)                     # cable opening
 # under the Ethernet jack and the PoE module: recesses 0.8 mm deep, and a window through the plate for the jack's
@@ -80,7 +85,7 @@ dim_v(56.25, -108.45, 84, 46.6, "164.7")
 dim_v(36, 0, -60, -30, "36", side=-1)
 dim_h(HX, 0, -76, HY + 3, "32")
 # callouts
-lead(-20, 50.4, -330, -70, "Cleat, at the top", "end")
+lead(-23, 50.4, -282, -70, "Cleat, at the top", "end")
 lead(0, 0, -390, 40, "Middle of the display", "end")
 lead(-42, -60, -210, 10, "Cable opening\n64 × 43", "end")
 lead(HX - 7.4, HY - 6.7, -190, 24, "Hole for a cable\nfrom the wall, Ø 20", "end")

@@ -3,7 +3,7 @@ render setups saved in the design, and the manual's figure 10, which is the desk
 
     python3 -I case_renders.py [scenes.sc]
 
-It renders from the manual's scene file, a copy of the design with the parts' colours and the faceplate's wordmark: build
+It renders from the manual's scene file, a copy of the design with the parts' colours and the shell's wordmark: build
 that first with scene_file.py. Each picture runs on a copy in memory with only its bodies shown and the screen image laid
 on the front of the display. The scene file is not changed.
 """
@@ -18,9 +18,9 @@ DESIGN = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.join(CAS
 MEDIA = os.path.normpath(os.path.join(HERE, *[".."] * 7, "docs", "_media", "hardware", "touch-p4"))
 SCREEN = "Screen image (render prop)"
 
-READER = ["Cap", "Faceplate", "Faceplate stripe", "Tile", "Tile clear", "Tile mask", "Tile top", "Tile inlay", "Tile keyhole",
+READER = ["Core", "Shell", "Shell stripe", "Shell screw R", "Shell screw L", "Tile", "Tile clear", "Tile mask", "Tile top", "Tile inlay", "Tile keyhole",
           "Display lens (ref)",
-          "LCD module (ref)", "Display frame", "Dock", "Dock magnet (ref)", "Faceplate magnet (ref)", "Faceplate washer (ref)"] + \
+          "LCD module (ref)", "Display frame", "Dock", "Dock magnet (ref)"] + \
          [f"Wordmark inlay ({i})" if i > 1 else "Wordmark inlay" for i in range(1, 11)]
 BOARD = [PCB_BODY, "RJ45 jack (ref)", "PoE module (ref)", "Capacitor C103 (ref)", "USB-C (ref)", "DC jack (ref)", "WAGO terminal (ref)",
          "Buzzer (ref)", "ESP32-C5 module (ref)", "Reset button (ref)", "Boot button (ref)"]

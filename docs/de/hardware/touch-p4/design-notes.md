@@ -202,7 +202,7 @@ stimmt mit der Zeichnung überein: Der danach gedruckte Displayrahmen passt auf 
   doppelseitigem Klebeband auf die ganze Metallrückseite geklebt, sodass das Display darauf aufliegt, wenn auf den
   Bildschirm gedrückt wird. Der Boden ist offen über der Fläche des Flexkabels und an der Unterkante des Moduls, über
   den vier Massepads und über den Pins der Buchse und den Laschen der USB-C-Buchse; die Platine klemmt den Rahmen
-  gegen die Frontwand der Kappe (siehe [Gehäuse](hardware/touch-p4/case.md)).
+  gegen die Frontwand des Kerns (siehe [Gehäuse](hardware/touch-p4/case.md)).
 - Die Pins der Ethernet-Buchse stehen mindestens 1,45 mm aus der Displayseite heraus (Mindest-Pinlänge laut Datenblatt
   3,05 mm, kein Maximum). Hinter der Metallrückseite liegen die Pins 1 bis 8, 11, 12 (Signale, 3,3 V), eine
   Schirmlasche und ein Kunststoffzapfen; die 48-V-Pins 9 und 10 kommen 0,8 und 2,1 mm daneben heraus.
@@ -331,11 +331,11 @@ Abstandsprüfungen von SolidCraft geprüft. Höhen sind die der Hersteller, wo s
 | J401 RJ45 | Körper 13,95 max.; Schirmfedern an der Öffnung 15,21 +- 0,50 (HanRun HY931147C) | Dock-Platte bei 13,9 mm, 0,8 mm tiefe Vertiefung unter der Buchse, Fenster (9,5 x 6,9) unter den Federn | Körper 0,90 (0,70 im Maximum); Federn 1,70 bis zur Wand hinter dem Fenster (1,14 im Maximum), 1,0 zu den Seiten des Fensters |
 | U102 DP9900M | 13,35 +- 0,5 | Dock-Platte, 0,8 mm tiefe Vertiefung | 1,35 (0,80 im Maximum) |
 | J103 WAGO 250-202 | 13,2 | Dock-Platte | 0,70 |
-| J102, J103 Pins | 1,95 aus der Displayseite | Vorderwand der Kappe | 1,0 |
+| J102, J103 Pins | 1,95 aus der Displayseite | Vorderwand des Kerns | 1,0 |
 | J401 Pins | 1,45 aus der Displayseite, ungekürzt | LCD-Modul bei 1,7 mm | 0,25; 0,7 auf 1 mm gekürzt |
-| J101 USB-C | 3,25 | Seitenwand der Kappe | 0,63 |
+| J101 USB-C | 3,25 | Seitenwand der Schale | 0,63 |
 | SHL801 Schirmdeckel über dem MCU | 3,0 | Dock-Platte; der Halter des Dock-Magneten daneben | 10,9; 10,4 |
-| C120 33 uF Hybrid, 6,3 mm | 7,7 | Dock-Platte; Seitenwand der Kappe | 6,2; 13,9 |
+| C120 33 uF Hybrid, 6,3 mm | 7,7 | Dock-Platte; Seitenwand der Schale | 6,2; 13,9 |
 | C725, C726 100 uF Polymer, 6,3 mm (LED-Versorgung) | 5,8 +- 0,5 (Datenblatt von DMBJ) | Dock-Platte; C726 neben dem DC-Ausschnitt | 8,1 (7,6 im Maximum); C726 (Körper x 12,6 bis 19,2, y 110 bis 117, 0,6 mm vom Ausschnitt) hält 2,4 mm Abstand zu einem 11-mm-Hohlstecker auf der Achse der Buchse (x 4,7). Aus der Geometrie, noch nicht in einem Kollisionslauf von SolidCraft |
 | C103 100 uF Polymer, 6,3 mm (PoE-Ausgang) | 4,5 (4,3 bis 4,6, APAQ) | Dock-Platte | 9,4; 0,9 niedriger als der Elektrolytkondensator, den er ersetzt |
 | D106, D107, F102, R120, U105, U106, U107, Q101, Q102, U204 | höchstens 2,4 | keines innerhalb von 3 mm | mehr als 3 |
@@ -1093,7 +1093,7 @@ die Firmware liest sie noch nicht.
 - Alle drei bleiben auf Revision A (externe Prüfung, Punkt 15). Bewährt sich der Näherungssensor bei der
   Inbetriebnahme, können U703, C713 und der Magnet entfallen; nichts anderes ändert sich.
 - Nicht erkannt: ein durchtrenntes Kabel oder verlorene Versorgung (der Server sieht den Leser offline gehen) und dass
-  die Platine aus der Kappe genommen wird.
+  die Platine aus dem Kern genommen wird.
 - Beschleunigungssensor und Hall-Schalter sitzen links vom MCU, 15 mm vom Summer und 22 mm von der nächsten Spule
   entfernt; den Magneten vom PoE-Modul, den Spulen und dem NFC-Anpassnetzwerk fernhalten. Der Summer rüttelt die Platine
   mit 2,7 kHz: Den Beschleunigungssensor ignorieren, solange er piept.
@@ -1115,8 +1115,8 @@ erreicht werden, wenn das Handbuch ESD-Maßnahmen nennt, und Kontakte im Inneren
 | Ethernet und PoE | im Gehäuse; Stecker eingeschlossen | nur Koppelfläche | Magnetics der Buchse 1500 V RMS (HanRun), PHY 12 kV Kontakt (IP101G); D103 SMAJ58A und das isolierte Modul; Schirm über C410 1 nF / 3 kV | isoliert |
 | Displayglas, Vorderseite | 0,55 mm Glas | 8 kV Luft | der Lichtbogen endet am Glas | kein Spalt |
 | Displaykanten, Flexkabel dahinter | 0,25-mm-Fuge rund um das Glas; Flexkabel am unteren Rand | 8 kV Luft | Touch-Leitungen (TP_INT, TP_RST, I2C0 SDA/SCL): U603, U604 USBLC6-2SC6 am Anschluss (nach der externen Prüfung beibehalten: Das Flexkabel liegt direkt hinter der Glasfuge); Metallrückseite auf den vier Pads geerdet; Klebeband über dem Flexkabel ([Installationsanleitung](hardware/touch-p4/installation-manual.md)) | 15 kV Luft |
-| Tap-Kachel, ihre Fuge | die Kachel, in einer quadratischen Öffnung von 45,2 mm in Frontplatte und Kappe mit 0,2 mm Fuge ringsum: die meistberührte Stelle | 8 kV Luft auf die Kachel und rund um die Fuge | kein Bauteil. Hinter der Fuge: 2,4 mm durch Frontplatte und Kappenwand, 0,8 mm entlang dem Flansch der Kachel (seine Kante 23,6 mm von der Mitte), 2,9 mm hinab zur Platine. Die 16 `+5V_LED`-Vias des Rings (abgedeckt) sitzen 24,0 mm von der Mitte, ihr Rand an der Kante des Flansches: etwa 6 mm Luft von der Fuge, Massefläche ebenso nah daneben. LEDs (SK6812MINI-E 2 kV HBM) unter dem Körper der Kachel; die Fläche darüber ist geschlossen: Die Lichtlinien sind massives transparentes ABS, bündig mit ihr. Schleife durch ihre Anpassung an Masse nebengeschlossen | nicht belegt: [Bekannte Einschränkungen](hardware/touch-p4/limitations.md) |
-| Summerschlitze, Haltschrauben, Fugen der Frontplatte | die Schlitze des Summer-Labyrinths, zwei schwebende M3-Schrauben, die Kanten der Frontplatte | 8 kV Luft; 4 kV Kontakt an den Schrauben | keiner auf der Platine (Summer und FET ohne Angabe) | nicht belegt: [Bekannte Einschränkungen](hardware/touch-p4/limitations.md) |
+| Tap-Kachel, ihre Fuge | die Kachel, in einer quadratischen Öffnung von 45,2 mm in Schale und Kern mit 0,2 mm Fuge ringsum: die meistberührte Stelle | 8 kV Luft auf die Kachel und rund um die Fuge | kein Bauteil. Hinter der Fuge: 2,4 mm durch Schale und Kernwand, 0,8 mm entlang dem Flansch der Kachel (seine Kante 23,6 mm von der Mitte), 2,9 mm hinab zur Platine. Die 16 `+5V_LED`-Vias des Rings (abgedeckt) sitzen 24,0 mm von der Mitte, ihr Rand an der Kante des Flansches: etwa 6 mm Luft von der Fuge, Massefläche ebenso nah daneben. LEDs (SK6812MINI-E 2 kV HBM) unter dem Körper der Kachel; die Fläche darüber ist geschlossen: Die Lichtlinien sind massives transparentes ABS, bündig mit ihr. Schleife durch ihre Anpassung an Masse nebengeschlossen | nicht belegt: [Bekannte Einschränkungen](hardware/touch-p4/limitations.md) |
+| Summerschlitze, Haltschrauben, Kanten der Schale | die Schlitze des Summer-Labyrinths, zwei schwebende M3-Schrauben, die hintere Kante der Schale am Dock | 8 kV Luft; 4 kV Kontakt an den Schrauben | keiner auf der Platine (Summer und FET ohne Angabe) | nicht belegt: [Bekannte Einschränkungen](hardware/touch-p4/limitations.md) |
 | WLAN-Antenne | im Gehäuse hinter der oberen Wand | 8 kV Luft an der Fuge | kein ESD-Bauteil auf der HF-Leitung (das Modul lässt D2 unbestückt, Datenblatt Abb. 8-1); 1,8 mm hinter der oberen Wand, 4,7 mm hinter der Front, kein leitender Pfad nach außen | nicht belegt; Vortest bei der Inbetriebnahme |
 | Taster und Testpunkte | nur im Service | als Service ausgelassen | CHIP_PU 10 k + 1 uF + Supervisor; BOOT hinter 1 k | Service |
 

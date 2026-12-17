@@ -29,6 +29,12 @@ for tag, x in (("R", 20.0), ("L", -20.0)):
     add("solid.cone", radius=2.9, top_radius=1.5, height=1.5, base=[x, -106.45, 12], axis="Y", operation="new_body", name=f"HwLockScrewHead{tag}", body_name=s)
     add("solid.cylinder", radius=1.5, height=6.6, base=[x, -105.05, 12], axis="Y", operation="join", targets=[s], name=f"HwLockScrewShank{tag}")
 
+# shell screws ST2.2 x 9.5 pan head, from the back of the core into the shell's posts (axis Z)
+for tag, x in (("R", 38.0), ("L", -38.0)):
+    s = f"Shell screw {tag}"; steel.append(s)
+    add("solid.cylinder", radius=2.0, height=1.6, base=[x, 52.1, 10.4], axis="Z", operation="new_body", name=f"HwShellScrewHead{tag}", body_name=s)
+    add("solid.cylinder", radius=1.1, height=9.5, base=[x, 52.1, 12.0], axis="Z", operation="join", targets=[s], name=f"HwShellScrewShank{tag}")
+
 # wall screws 4x40 countersunk (axis -Z)
 for i, (x, y) in enumerate(wallh, 1):
     s = f"Wall screw {i}"; steel.append(s)
