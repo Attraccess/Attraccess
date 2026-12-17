@@ -38,6 +38,17 @@ A connection says how the device is reached. Most devices need one; a device can
 
 **Test connection** checks an address. Any answer means that the connection works, except HTTP 401 and 403 (the login is wrong).
 
+#### Suggestions from live messages
+
+While the form is open, it listens to every MQTT server of its connections and suggests what it sees there. Each MQTT connection shows **Listening for messages on …** and how many topics were seen. **Pause** stops listening and keeps the suggestions so far; the form also stops while its browser tab is in the background.
+
+- **Topic** fields list the topics seen on the server of their connection. Type part of a topic to narrow the list.
+- **Where the value is** lists the places in the JSON messages of the topic, each with its last value, for example `ENERGY.Power — 12.4`.
+- Fields for a text of the device (**Text that means on / off**, **Text of the device** of a choice, **Value** of an event, **Text when online** and **Text when offline**) list the values seen at that place.
+- **Message** of an action shows the last messages on its topic. Click one to fill it in.
+
+You can always type something else. Suggestions only come from messages that arrive while the form is open; messages the server keeps (retained) appear at once, others when the device sends next. Listening subscribes to `#`, like the [MQTT Message Explorer](devices/mqtt/message-explorer.md), needs the same permission (`resources.update`) and is written to the audit log as a message subscription. Nothing of it is stored. If the server refuses or too many listen at once, the connection says **Suggestions from live messages are not available right now**; the form works as before.
+
 #### What is kept secret
 
 Passwords, access tokens and headers marked as secret are stored encrypted. Attraccess never shows, exports or logs them again: the form only says **Stored. It is never shown.** To change one, click **Replace**.
@@ -66,7 +77,7 @@ A state is a value you can read, such as "On" or "Power".
 | **Ask every (seconds)** (HTTP)                       | Default 30, at least 5. Attraccess only asks while a flow watches the state or somebody looks at it. A flow with **Device health changed** has it ask one state per connection. States with the same request are asked for together |
 | **Outdated after** (MQTT)                            | Minutes without a message after which the value no longer counts. Empty: the last value stays valid however long the device is silent. Set it for measured values                                                                   |
 
-**Read now** shows the answer of the device and the value Attraccess takes from it.
+**Read now** shows the answer of the device and the value Attraccess takes from it. **Topic**, **Where the value is** and the texts suggest what the MQTT server sent (see [Suggestions from live messages](#suggestions-from-live-messages)).
 
 ### Events
 
@@ -78,7 +89,7 @@ An event is something that happens once, such as a button press or a scanned cod
 
 A flow gets `data.topic` and `data.payload` of the message. Text that is valid JSON is read as JSON.
 
-**Listen for 30 seconds** shows the first message that counts, and those that do not.
+**Listen for 30 seconds** shows the first message that counts, and those that do not. The fields suggest topics, places and values seen on the server; for a topic with `+` or `#` they come from all topics it matches.
 
 ### Actions
 

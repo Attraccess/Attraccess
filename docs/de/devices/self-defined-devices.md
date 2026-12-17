@@ -38,6 +38,17 @@ Eine Verbindung sagt, wie das Gerät erreicht wird. Die meisten Geräte brauchen
 
 **Verbindung testen** prüft eine Adresse. Jede Antwort heißt, dass die Verbindung funktioniert, außer HTTP 401 und 403 (die Anmeldung ist falsch).
 
+#### Vorschläge aus Live-Nachrichten
+
+Solange das Formular offen ist, empfängt es die Nachrichten jedes MQTT-Servers seiner Verbindungen und schlägt vor, was es dort sieht. Jede MQTT-Verbindung zeigt **Empfange Nachrichten von …** und wie viele Topics gesehen wurden. **Pausieren** beendet den Empfang und behält die bisherigen Vorschläge. Auch solange der Browser-Tab im Hintergrund ist, pausiert das Formular.
+
+- **Topic**-Felder listen die Topics, die auf dem Server ihrer Verbindung gesehen wurden. Tippen Sie einen Teil des Topics, um die Liste einzugrenzen.
+- **Wo der Wert steht** listet die Stellen in den JSON-Nachrichten des Topics, jeweils mit dem letzten Wert, zum Beispiel `ENERGY.Power — 12.4`.
+- Felder für einen Text des Geräts (**Text, der „ein“ bedeutet** / **„aus“ bedeutet**, **Text des Geräts** einer Auswahl, **Wert** eines Ereignisses, **Text, wenn online** und **Text, wenn offline**) listen die Werte, die an dieser Stelle gesehen wurden.
+- **Nachricht** einer Aktion zeigt die letzten Nachrichten auf ihrem Topic. Ein Klick übernimmt eine davon.
+
+Sie können immer etwas anderes eingeben. Vorschläge kommen nur aus Nachrichten, die ankommen, während das Formular offen ist: Nachrichten, die der Server aufbewahrt (retained), erscheinen sofort, andere, wenn das Gerät das nächste Mal sendet. Der Empfang abonniert `#` wie der [MQTT-Nachrichten-Explorer](mqtt/message-explorer.md), braucht dieselbe Berechtigung (`resources.update`) und wird im Audit-Log als Nachrichten-Abonnement vermerkt. Nichts davon wird gespeichert. Lehnt der Server ab oder empfangen zu viele gleichzeitig, zeigt die Verbindung **Vorschläge aus Live-Nachrichten sind gerade nicht verfügbar**; das Formular funktioniert wie bisher.
+
 #### Was geheim bleibt
 
 Passwörter, Zugriffstoken und als geheim markierte Header werden verschlüsselt gespeichert. Attraccess zeigt, exportiert und protokolliert sie nie wieder: Das Formular sagt nur **Gespeichert. Der Wert wird nie angezeigt.** Zum Ändern klicken Sie auf **Ersetzen**.
@@ -66,7 +77,7 @@ Ein Zustand ist ein Wert, den Sie lesen können, zum Beispiel „Eingeschaltet�
 | **Abfragen alle (Sekunden)** (HTTP)                      | Standard 30, mindestens 5. Attraccess fragt nur, solange ein Flow den Zustand beobachtet oder ihn jemand ansieht. Ein Flow mit **Geräteerreichbarkeit geändert** lässt einen Zustand je Verbindung abfragen. Zustände mit derselben Anfrage werden zusammen abgefragt |
 | **Veraltet nach** (MQTT)                                 | Minuten ohne Nachricht, nach denen der Wert nicht mehr zählt. Leer: Der letzte Wert gilt, egal wie lange das Gerät schweigt. Setzen Sie es bei Messwerten                                                                                                             |
 
-**Jetzt auslesen** zeigt die Antwort des Geräts und den Wert, den Attraccess daraus nimmt.
+**Jetzt auslesen** zeigt die Antwort des Geräts und den Wert, den Attraccess daraus nimmt. **Topic**, **Wo der Wert steht** und die Texte schlagen vor, was der MQTT-Server gesendet hat (siehe [Vorschläge aus Live-Nachrichten](#vorschläge-aus-live-nachrichten)).
 
 ### Ereignisse
 
@@ -78,7 +89,7 @@ Ein Ereignis ist etwas, das einmal passiert, zum Beispiel ein Tastendruck oder e
 
 Ein Flow bekommt `data.topic` und `data.payload` der Nachricht. Text, der gültiges JSON ist, wird als JSON gelesen.
 
-**30 Sekunden lauschen** zeigt die erste Nachricht, die zählt, und die, die nicht zählen.
+**30 Sekunden lauschen** zeigt die erste Nachricht, die zählt, und die, die nicht zählen. Die Felder schlagen Topics, Stellen und Werte vor, die auf dem Server gesehen wurden; bei einem Topic mit `+` oder `#` aus allen Topics, auf die es passt.
 
 ### Aktionen
 
