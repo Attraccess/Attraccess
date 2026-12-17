@@ -1,7 +1,10 @@
 import { useCallback, useSyncExternalStore } from 'react';
 
-/** Tailwind's `sm` breakpoint: narrower than this is a phone. */
-const PHONE_QUERY = '(max-width: 639.98px)';
+/**
+ * The host's phone breakpoint (the resource page's `PHONE_QUERY`): below it the page shows this section in its
+ * bottom sheet, so the week drawer opens from the bottom too.
+ */
+export const PHONE_QUERY = '(max-width: 47.999rem)';
 
 const canMatch = () => typeof window !== 'undefined' && typeof window.matchMedia === 'function';
 
