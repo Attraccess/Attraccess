@@ -1,8 +1,23 @@
+import {
+  CC100_VARIANTS,
+  cc100VariantFromDeviceTree,
+  type Cc100Model,
+  type SupportedCc100Model,
+} from '../../shared/cc100-variants';
+
 /** Pinned FW31 capture: os-release identifies PTXdist, REVISIONS identifies firmware.
- * The owner's source file confirms /sys/firmware/devicetree/base/model (15 bytes).
+ * The owner's source file confirms /sys/firmware/devicetree/base/model (15 bytes). The device tree's first
+ * `compatible` entry names the variant's DEVCONF code (see `shared/cc100-variants.ts`).
  * Identity alone does not qualify firmware-specific operations.
  */
-const sources = ['etc/os-release', 'etc/REVISIONS', 'sys/firmware/devicetree/base/model'];
+const sources = [
+  'etc/os-release',
+  'etc/REVISIONS',
+  'sys/firmware/devicetree/base/model',
+  'sys/firmware/devicetree/base/compatible',
+];
+const lastSource = sources.length - 1;
+export const CC100_REQUIRED_FIRMWARE = '04.09.01(31)';
 const metadata: Record<string, string> = {
   PTXDIST_PLATFORM_NAME: 'cc100',
   VERSION: '2024.12.0',
@@ -53,17 +68,17 @@ export function wagoFw31IdentityRead(withRoot = false): string {
 function parseIdentityFrames(output: string): number[][] | null {
   // Decimal framing stays below the commissioning transport's 64 KiB cap.
   if (output.length + (output.endsWith('\n') ? 0 : 1) > 50000) return null;
-  const chunks: number[][] = [[], [], []];
+  const chunks: number[][] = sources.map(() => []);
   let source = -1;
   let bytes = 0;
   let complete = false;
   for (const line of (output.endsWith('\n') ? output.slice(0, -1) : output).split('\n')) {
     if (complete) return null;
-    if (line === `source${source + 1}` && source < 2) {
+    if (line === `source${source + 1}` && source < lastSource) {
       source++;
       continue;
     }
-    if (line === 'complete' && source === 2) {
+    if (line === 'complete' && source === lastSource) {
       complete = true;
       continue;
     }
@@ -91,11 +106,34 @@ function parseIdentityFields(text: string): Map<string, string> | null {
   return fields;
 }
 
-export function isCc100Fw31Identity(output: string): boolean {
-  const chunks = parseIdentityFrames(output);
-  if (!chunks) return false;
-  const texts = chunks.map((chunk) => Buffer.from(chunk).toString('latin1'));
-  if (texts[2] !== 'CC100-751-9301\0') return false;
+/** What the controller's identity sources say, in the order the checks run. */
+export type Cc100Identity =
+  | { status: 'supported'; model: SupportedCc100Model; firmware: typeof CC100_REQUIRED_FIRMWARE }
+  /** The sources could not be read or framed; nothing is known. */
+  | { status: 'unreadable' }
+  /** Not one of the known model/compatible pairs (or not a CC100 at all). Strings are printable ASCII or null. */
+  | { status: 'unrecognised-model'; deviceTreeModel: string | null; compatible: string | null }
+  /** A known CC100 variant Attraccess cannot commission (the 751-9402). */
+  | { status: 'unsupported-model'; model: Cc100Model; firmware: string | null }
+  /** A supported variant on firmware other than exactly 04.09.01(31). `firmware` is null when unreadable. */
+  | { status: 'unsupported-firmware'; model: SupportedCc100Model; firmware: string | null };
+
+/** A NUL-terminated device-tree string, or null when it is not exactly that. */
+function deviceTreeString(text: string): string | null {
+  return /^[\x20-\x7e]+\0$/.test(text) ? text.slice(0, -1) : null;
+}
+
+/** The first entry of a NUL-separated device-tree string list, or null when the list is malformed. */
+function firstDeviceTreeEntry(text: string): string | null {
+  return /^(?:[\x20-\x7e]+\0)+$/.test(text) ? text.slice(0, text.indexOf('\0')) : null;
+}
+
+/** Bounded printable text for messages; never more than an identity string can legitimately hold. */
+function printable(text: string | null): string | null {
+  return text && /^[\x20-\x7e]{1,80}$/.test(text) ? text : null;
+}
+
+function isFw31Release(texts: string[]): boolean {
   for (let i = 0; i < 2; i++) {
     const fields = parseIdentityFields(texts[i]);
     if (!fields) return false;
@@ -105,12 +143,51 @@ export function isCc100Fw31Identity(output: string): boolean {
         if (key === 'FIRMWARE' || (metadata[key] !== undefined && metadata[key] !== value)) return false;
       }
     } else {
-      if (fields.get('FIRMWARE') !== '04.09.01(31)') return false;
+      if (fields.get('FIRMWARE') !== CC100_REQUIRED_FIRMWARE) return false;
       if ([...fields.keys()].some((key) => metadata[key] !== undefined)) return false;
     }
   }
   return true;
 }
+
+/** The FIRMWARE value of /etc/REVISIONS when it is a plausible WAGO version string, for messages only. */
+function reportedFirmware(revisions: string): string | null {
+  return /^FIRMWARE="?([0-9A-Za-z.()_-]{1,32})"?$/m.exec(revisions)?.[1] ?? null;
+}
+
+/** Reads the framed identity sources. `supported` agrees exactly with the on-device `wagoFw31IdentityCheck`. */
+export function readCc100Identity(output: string): Cc100Identity {
+  const chunks = parseIdentityFrames(output);
+  if (!chunks) return { status: 'unreadable' };
+  const texts = chunks.map((chunk) => Buffer.from(chunk).toString('latin1'));
+  const deviceTreeModel = deviceTreeString(texts[2]);
+  const compatible = firstDeviceTreeEntry(texts[3]);
+  const variant =
+    deviceTreeModel !== null && compatible !== null && cc100VariantFromDeviceTree(deviceTreeModel, compatible);
+  if (!variant) {
+    // A known DEVCONF with the wrong model string is a mismatch, not a variant.
+    return {
+      status: 'unrecognised-model',
+      deviceTreeModel: printable(deviceTreeModel ?? texts[2].replace(/\0+$/, '')),
+      compatible: printable(compatible ?? texts[3].split('\0')[0]),
+    };
+  }
+  const firmware = reportedFirmware(texts[1]);
+  if (!variant.supported) return { status: 'unsupported-model', model: variant.model, firmware };
+  const model = variant.model as SupportedCc100Model;
+  if (!isFw31Release(texts)) return { status: 'unsupported-firmware', model, firmware };
+  return { status: 'supported', model, firmware: CC100_REQUIRED_FIRMWARE };
+}
+
+export function isCc100Fw31Identity(output: string): boolean {
+  return readCc100Identity(output).status === 'supported';
+}
+
+/** Exact model/compatible pairs the on-device gates accept: the supported variants only. */
+const supportedDeviceTrees = Object.values(CC100_VARIANTS)
+  .filter((variant) => variant.supported)
+  .map((variant) => `(model == "${variant.deviceTreeModel}" && compatible == "${variant.compatible}")`)
+  .join(' || ');
 
 const identityAwk = `
 function record( at, key, value) {
@@ -125,7 +202,7 @@ function record( at, key, value) {
       .map(([key, value]) => `if (key == "${key}" && value != "${value}") invalid = 1`)
       .join('\n    ')}
   } else {
-    if (key == "FIRMWARE" && value == "04.09.01(31)") firmware = 1
+    if (key == "FIRMWARE" && value == "${CC100_REQUIRED_FIRMWARE}") firmware = 1
     if (${Object.keys(metadata)
       .map((key) => `key == "${key}"`)
       .join(' || ')}) invalid = 1
@@ -136,8 +213,8 @@ BEGIN { source = -1 }
 {
   if ((encoded += length($0) + 1) > 50000) { invalid = 1; exit 1 }
   if (complete) { invalid = 1; exit 1 }
-  if ($0 == "source" (source + 1) && source < 2) { if (source >= 0) record(); source++; next }
-  if ($0 == "complete" && source == 2) { complete = 1; next }
+  if ($0 == "source" (source + 1) && source < ${lastSource}) { if (source >= 0) record(); source++; next }
+  if ($0 == "complete" && source == ${lastSource}) { complete = 1; next }
   if (source >= 0 && $0 ~ /^ *$/) next
   if (source < 0 || $0 !~ /^ *[0-9]+( +[0-9]+)* *$/) { invalid = 1; exit 1 }
   for (i = 1; i <= NF; i++) {
@@ -146,13 +223,18 @@ BEGIN { source = -1 }
     if (source == 2) {
       if (nul || (byte != 0 && (byte < 32 || byte > 126))) { invalid = 1; exit 1 }
       if (byte == 0) nul = 1; else model = model sprintf("%c", byte)
+    } else if (source == 3) {
+      # NUL-separated list of non-empty printable entries, NUL-terminated; only the first entry is compared.
+      if (byte != 0 && (byte < 32 || byte > 126)) { invalid = 1; exit 1 }
+      if (byte == 0 && (entry == 0)) { invalid = 1; exit 1 }
+      if (byte == 0) { entries++; entry = 0 } else { entry++; if (!entries) compatible = compatible sprintf("%c", byte) }
     } else {
       if (byte != 10 && (byte < 32 || byte > 126)) { invalid = 1; exit 1 }
       if (byte == 10) record(); else line = line sprintf("%c", byte)
     }
   }
 }
-END { exit !(complete && source == 2 && model == "CC100-751-9301" && nul && firmware && seen[0,"PTXDIST_PLATFORM_NAME"] && seen[0,"VERSION"] && seen[0,"VERSION_ID"] && !invalid) }
+END { exit !(complete && source == ${lastSource} && (${supportedDeviceTrees}) && nul && entries && !entry && firmware && seen[0,"PTXDIST_PLATFORM_NAME"] && seen[0,"VERSION"] && seen[0,"VERSION_ID"] && !invalid) }
 `;
 
 /** Shared by hardware, supervisor, and preparation gates. */

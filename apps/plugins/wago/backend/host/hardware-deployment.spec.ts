@@ -1,6 +1,6 @@
 import { chmodSync, existsSync, lstatSync, mkdirSync, renameSync, rmSync, statSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
-import { fw31Model, fw31Revisions } from '../fixtures/fw31-identity';
+import { cc100DeviceTrees, fw31Model, fw31Revisions } from '../fixtures/fw31-identity';
 import { fw31ShellFixture } from '../fixtures/fw31-shell-fixture';
 import { wagoCodesysClassificationShell } from './codesys-classification';
 import { CommissioningProgressReader, commissioningCheckpoints } from '../commissioning/delivery/progress';
@@ -110,6 +110,13 @@ fi
     ['wrong REVISIONS', 'etc/REVISIONS', fw31Revisions.replace('(31)', '(32)')],
     ['duplicate REVISIONS firmware', 'etc/REVISIONS', fw31Revisions.repeat(2)],
     ['model mismatch', 'sys/firmware/devicetree/base/model', fw31Model.replace('751-9301', '751-9302')],
+    ['missing compatible', 'sys/firmware/devicetree/base/compatible', null],
+    [
+      'compatible of another variant',
+      'sys/firmware/devicetree/base/compatible',
+      cc100DeviceTrees['751-9401'].compatible,
+    ],
+    ['751-9402 device tree', 'sys/firmware/devicetree/base/compatible', cc100DeviceTrees['751-9402'].compatible],
   ] as const)('rejects invalid identity before changing the controller: %s', (_scenario, path, content) => {
     if (content === null) rmSync(join(fixture.root, path));
     else fixture.file(path, content);
