@@ -105,7 +105,26 @@ jobs:
           pnpm nx run-many --target=typecheck --parallel=5 --exclude="$exclude"
 
   test:
+    # The same runners as pull requests (scripts/ci-test-projects.mjs, SHARDS), so the suite takes minutes, not most
+    # of an hour on one runner.
+    name: test (${{ matrix.shard }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard:
+          [
+            api-test-1,
+            api-test-2,
+            api-test-3,
+            api-test-4,
+            api-test-5,
+            frontend-test-1,
+            frontend-test-2,
+            frontend-test-3,
+            api-test-alerting,
+            core-rest,
+          ]
     env:
       DATABASE_TYPE: postgres
       DATABASE_URL: postgres://attraccess:attraccess@127.0.0.1:5432/attraccess
@@ -120,8 +139,8 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           esp-idf: 'false'
-      - name: Test all projects
-        run: node scripts/ci-test-projects.mjs --group=core
+      - name: Test core projects (${{ matrix.shard }})
+        run: node scripts/ci-test-projects.mjs --group=core --shard=${{ matrix.shard }}
 
   build:
     runs-on: ubuntu-latest
@@ -140,9 +159,15 @@ jobs:
           pnpm nx run-many --target=build --parallel=5 --exclude="$exclude"
 
   plugins:
-    needs: [lint, typecheck, test, build]
+    # Runs beside the core jobs, split like the pull request job; the publish gate still waits for all of them.
+    name: plugins (${{ matrix.shard }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [plugin-wago-test-1, plugin-wago-test-2, plugin-wago-test-3, plugin-wago-test-4, plugins-rest]
     env:
+      REST: ${{ matrix.shard == 'plugins-rest' }}
       DATABASE_TYPE: postgres
       DATABASE_URL: postgres://attraccess:attraccess@127.0.0.1:5432/attraccess
       # Admin connection the tests create one database per test from.
@@ -157,13 +182,15 @@ jobs:
         with:
           esp-idf: 'false'
       - uses: ./.github/actions/setup-browser-tests
-      - name: Test and pack all plugins
-        run: node scripts/ci-test-projects.mjs --group=plugins
+      - name: Test and pack plugin apps (${{ matrix.shard }})
+        run: node scripts/ci-test-projects.mjs --group=plugins --shard=${{ matrix.shard }}
       # Loads every packed plugin in a real host (PostgreSQL) under its npm package name, as the marketplace installs
       # it. `pack-test` only inspects the tarball; this fails when a real host refuses the plugin.
       - name: Load packed official plugins in a real host
+        if: env.REST == 'true'
         run: pnpm nx run api:verify-packed-plugins
       - name: Test packed Hello World fixture
+        if: env.REST == 'true'
         run: pnpm --dir examples/plugin-hello-world run pack-test
 
   # The single publish gate: plugins and the server image publish from the same outcome.
