@@ -56,9 +56,9 @@ stornieren können.
 Dialog eine Warnung mit dem Wartungszeitraum (oder „Ende unbekannt“, wenn es keines gibt oder das erwartete Ende
 vorbei ist) und sagt, dass die Ressource dann möglicherweise nicht nutzbar ist. Die Warnung erscheint auch beim Ändern
 einer Buchung und am Reader. Die Wartung bleibt im Tagesbalken eingezeichnet, und die Wochenansicht zeigt sie weiter,
-aber Zeiten darin können gebucht werden.
+aber Zeiten darin können gebucht werden. Eine Wartung ohne bekanntes Ende warnt für jede Zeit nach ihrem Beginn.
 
-Eine Sitzung während der Wartung zu starten ist weiterhin nicht möglich. Liegt Ihre Buchung in einem Wartungsfenster
+Eine Sitzung während der Wartung zu starten ist für Personen, die die Wartung der Maschine nicht verwalten dürfen, weiterhin nicht möglich. Liegt Ihre Buchung in einem Wartungsfenster
 und dauert die Wartung an, können Sie nicht einchecken, und die Buchung kann als Nichterscheinen enden. Prüfen Sie die
 Wartung, bevor Sie sich auf eine solche Buchung verlassen.
 

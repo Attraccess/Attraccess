@@ -449,6 +449,9 @@ With the [Reservations](plugins/reservations/overview.md) plugin, a Touch reader
 
 ![The day as a bar of free and reserved times, with start and duration below](../../_media/attractap/reserve-time-en.png)
 
+> [!NOTE]
+> The first two screenshots show the earlier flow, where the suggestions came before the day. The calendar step and the maintenance warning line are not shown in them yet.
+
 If you have bookings for this resource, the tile **Reservieren** says how many, for example **2 eigene Buchungen** (2 bookings of yours). Tap it to see them. Tap a booking and then **Zeit ändern** (Change time) or **Buchung stornieren** (Cancel booking). While a booking is running, you can change its end or end it and free the rest. Cancelling and ending always ask first. If you may not book anything new here, the tile is called **Deine Buchungen** (Your bookings).
 
 ![The list of your own bookings with the New booking button](../../_media/attractap/reserve-own-bookings-en.png)

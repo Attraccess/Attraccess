@@ -162,7 +162,7 @@ normally ask for a confirmation is therefore refused on that path.
 - Maintenance never blocks a booking, whether it has an expected end that is still ahead, an expected end that has
   passed, no end at all, or lies in the future. Booking, changing and approving a requested new time work as usual; the
   booking dialogs and the reader only warn that the resource may not be usable then. The day bar and the week view
-  keep showing the maintenance. Starting a session is still refused during maintenance, so a holder whose booking lies
+  keep showing the maintenance. Starting a session is still refused during maintenance (except for people who may manage the machine's maintenance), so a holder whose booking lies
   inside a lasting maintenance cannot check in and the booking can end as a no-show.
 - When maintenance is created or changed and overlaps existing bookings, each holder gets **one** notice that lists
   all of their affected bookings. If a change later affects more of their bookings, they get one more notice that

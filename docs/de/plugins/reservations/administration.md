@@ -166,11 +166,11 @@ Start, der normalerweise eine Bestätigung verlangt, wird auf diesem Weg daher a
 
 ## Wartung und Gesundheit
 
-- Wartung blockiert nie eine Buchung, egal ob sie ein erwartetes Ende in der Zukunft hat, ein erwartetes Ende, das
-  verstrichen ist, gar kein Ende oder erst in der Zukunft liegt. Buchen, Ändern und das Genehmigen einer gewünschten
+- Wartung blockiert nie eine Buchung, egal ob sie ein erwartetes Ende in der Zukunft hat, ein verstrichenes
+  erwartetes Ende, gar kein Ende oder erst in der Zukunft beginnt. Buchen, Ändern und das Genehmigen einer gewünschten
   neuen Zeit funktionieren wie sonst; die Buchungsdialoge und der Reader warnen nur, dass die Ressource dann
   möglicherweise nicht nutzbar ist. Tagesbalken und Wochenansicht zeigen die Wartung weiter an. Eine Sitzung zu
-  starten wird während der Wartung weiterhin abgelehnt: Wer eine Buchung in einer andauernden Wartung hat, kann nicht
+  starten wird während der Wartung weiterhin abgelehnt (außer für Personen, die die Wartung der Maschine verwalten dürfen): Wer eine Buchung in einer andauernden Wartung hat, kann nicht
   einchecken, und die Buchung kann als Nichterscheinen enden.
 - Wird eine Wartung angelegt oder geändert und überschneidet bestehende Buchungen, erhalten die Buchenden **einen**
   Hinweis, der alle ihre betroffenen Buchungen aufführt. Betrifft eine spätere Änderung weitere ihrer Buchungen, folgt

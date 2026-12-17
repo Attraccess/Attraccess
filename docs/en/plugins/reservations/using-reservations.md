@@ -52,9 +52,9 @@ last case the dialog lists your bookings, so you can change or cancel one to mak
 dialog shows a warning with the maintenance period (or "no known end" when it has none or the expected end has
 passed) and says that the resource may not be usable then. The warning also appears when you change a booking and on
 the reader. Maintenance stays drawn in the day bar, and the week view keeps showing it, but times inside it can be
-booked.
+booked. Maintenance without a known end warns for every time after its start.
 
-Starting a session during maintenance is still not possible. If your booking lies inside a maintenance window and the
+Starting a session during maintenance is still not possible for people who may not manage the machine's maintenance. If your booking lies inside a maintenance window and the
 maintenance lasts, you cannot check in and the booking can end as a no-show. Check the maintenance before you rely on
 such a booking.
 

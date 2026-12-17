@@ -449,6 +449,9 @@ Mit dem Plugin [Reservierungen](plugins/reservations/overview.md) können Sie an
 
 ![Der Tag als Balken mit freien und reservierten Zeiten, darunter Beginn und Dauer](../../_media/attractap/reserve-time-de.png)
 
+> [!NOTE]
+> Die ersten beiden Bilder zeigen den früheren Ablauf, bei dem die Vorschläge vor der Tageswahl kamen. Der Kalenderschritt und die Warnzeile zur Wartung sind darauf noch nicht zu sehen.
+
 Haben Sie eigene Buchungen für diese Ressource, steht ihre Zahl auf der Kachel **Reservieren**, zum Beispiel **2 eigene Buchungen**. Tippen Sie darauf, um sie zu sehen. Tippen Sie auf eine Buchung und dann auf **Zeit ändern** oder **Buchung stornieren**. Während eine Buchung läuft, können Sie ihr Ende ändern oder sie beenden und den Rest freigeben. Vor dem Stornieren und Beenden fragt der Leser immer nach. Dürfen Sie hier nichts Neues reservieren, heißt die Kachel **Deine Buchungen**.
 
 ![Die Liste der eigenen Buchungen mit der Schaltfläche Neu reservieren](../../_media/attractap/reserve-own-bookings-de.png)
