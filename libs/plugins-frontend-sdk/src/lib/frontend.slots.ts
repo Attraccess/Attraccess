@@ -31,7 +31,8 @@ export const RESOURCE_ACTIVE_SESSION_SLOT = 'resource.active-session';
 export const RESOURCE_LIST_ROW_SLOT = 'resource.list.row';
 
 // Resource settings page, for users who may manage the resource. Context: ResourceSlotContext.
-// The host wraps each contribution in a titled section (see `PluginSlotContribution.title`).
+// Each contribution becomes a group of the page's settings directory: its optional `settingsItems` as entries, or
+// without them one entry titled `title` that shows `render()` (see `ResourceSettingsContribution`).
 export const RESOURCE_SETTINGS_SLOT = 'resource.settings';
 
 // User account page, for the signed-in user's own account. Context: UserSlotContext.

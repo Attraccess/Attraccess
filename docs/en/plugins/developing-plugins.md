@@ -1917,9 +1917,10 @@ knowledge. Host slot ids available today:
 | `user.account`            | The signed-in user's own account page                                                   | `{ userId }`              |
 | `admin.settings`          | System settings index, only for users with the `system.settings.manage` permission      | `{}`                      |
 
-The slots `resource.settings`, `user.account` and `admin.settings` are rendered as
-**titled sections**: set `title` on the contribution (falls back to a generic
-plugin title). The constants `RESOURCE_OVERVIEW_SLOT`, `RESOURCE_SETTINGS_SLOT`,
+The slots `user.account` and `admin.settings` are rendered as **titled sections**:
+set `title` on the contribution (falls back to a generic plugin title). A
+`resource.settings` contribution becomes a group of the resource settings directory
+([see below](#entries-in-the-resource-settings-directory)). The constants `RESOURCE_OVERVIEW_SLOT`, `RESOURCE_SETTINGS_SLOT`,
 `USER_ACCOUNT_SLOT`, `ADMIN_SETTINGS_SLOT` and the context types
 (`ResourceSlotContext`, `UserSlotContext`, `AdminSettingsSlotContext`) are exported
 by `@attraccess/plugins-frontend-sdk`. The host only decides **where** a
@@ -1929,8 +1930,8 @@ own API.
 #### Entries in the resource settings directory
 
 The resource settings page is a searchable directory of groups. A `resource.settings`
-contribution becomes **one group** of that directory. Give it `settingsItems` to split its
-settings into several entries (type `ResourceSettingsContribution`):
+contribution becomes **one group** of that directory. `settingsItems` is optional: give it
+to split the contribution's settings into several entries (type `ResourceSettingsContribution`):
 
 ```tsx
 const settings: ResourceSettingsContribution = {
@@ -1956,8 +1957,10 @@ const settings: ResourceSettingsContribution = {
 Each entry opens inline like the host's own entries, is found through its `title`,
 `description` and `searchTerms`, and is mounted when it is first opened. Give every entry
 its own Save button; entries do not share a form. A contribution **without** `settingsItems`
-appears as a single entry that shows its `render()`. Only users with `resources.update` see
-the plugin groups, and a throwing entry never takes the page down.
+appears as a single entry titled `title` that shows its `render()`. The host skips entries
+without a `key`, `title` or `render` function, and a contribution left with no usable entry
+falls back to that single entry. Only users with `resources.update` see the plugin groups,
+and a throwing entry never takes the page down.
 
 ### Resource overview sections
 
