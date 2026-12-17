@@ -1228,8 +1228,8 @@
   "deviceUi": {
     "settingsTitle": "Matter",
     "add": {
-      "title": "Matter-Gerät",
-      "description": "Ein Matter-Gerät mit Setup-Code oder QR-Code hinzufügen, über das Netzwerk oder Bluetooth."
+      "name": "Matter-Gerät",
+      "description": "Mit Setup-Code oder QR-Code koppeln"
     },
     "sections": {
       "fabric": "Fabric und Freigabe"

@@ -16,10 +16,10 @@ export function matterDeviceUi(language: string): PluginDeviceUi {
   return {
     provider: 'matter',
     providerName: 'Matter',
-    addOptions: [
+    kinds: [
       {
-        key: 'device',
-        title: text.add.title,
+        provider: 'matter',
+        name: text.add.name,
         description: text.add.description,
         icon: <CableIcon className="mt:h-5 mt:w-5" />,
         keywords: ['matter', 'thread', 'qr', 'setup code', 'bluetooth', 'commissioning'],

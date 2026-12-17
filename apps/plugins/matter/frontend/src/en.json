@@ -1228,8 +1228,8 @@
   "deviceUi": {
     "settingsTitle": "Matter",
     "add": {
-      "title": "Matter device",
-      "description": "Add a Matter device with its setup code or QR code, over the network or Bluetooth."
+      "name": "Matter device",
+      "description": "Pair with a setup code or QR code"
     },
     "sections": {
       "fabric": "Fabric and sharing"

@@ -122,7 +122,7 @@ describe('Commissioning', () => {
   });
 
   it('is only offered to users with the commission permission', () => {
-    const [option] = matterDeviceUi('en').addOptions ?? [];
+    const [option] = matterDeviceUi('en').kinds;
     const auth = (...effectivePermissions: string[]) => ({ authToken: '', user: {} as never, effectivePermissions });
     expect(option.isVisible?.(auth('matter.devices.read', 'matter.devices.manage'))).toBe(false);
     expect(option.isVisible?.(auth('matter.devices.commission'))).toBe(true);

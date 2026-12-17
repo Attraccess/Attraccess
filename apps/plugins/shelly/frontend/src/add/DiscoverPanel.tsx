@@ -7,7 +7,7 @@
 import { Button, StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { Chip, Form, Spinner } from '@heroui/react';
 import { SearchIcon } from 'lucide-react';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { discoverDevices, listDevices, type DiscoveryResult } from '../api';
 import { TextFieldRow } from '../shared/TextFieldRow';
 import { useShellyTranslations } from '../i18n';
@@ -80,10 +80,13 @@ function ResultSummary({
 export function DiscoverPanel({
   onOpen,
   onCancel,
+  autoStart = false,
 }: {
   /** Opens the page of a found device. */
   onOpen: (deviceId: string) => void;
   onCancel: () => void;
+  /** Search once when the panel opens, so the found devices are the first thing the user sees. */
+  autoStart?: boolean;
 }) {
   const { t } = useShellyTranslations();
   const [cidr, setCidr] = useState('');
@@ -119,6 +122,11 @@ export function DiscoverPanel({
       setRunning(false);
     }
   }, [cidr]);
+
+  useEffect(() => {
+    if (autoStart) void submit();
+    // Once, when the panel opens; later searches are the user's.
+  }, []);
 
   return (
     <Form onSubmit={submit} className="sh:flex sh:flex-col sh:gap-4">

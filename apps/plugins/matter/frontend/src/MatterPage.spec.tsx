@@ -496,7 +496,9 @@ describe('plugin registration', () => {
     ]);
     const ui = plugin.getDeviceUi();
     expect(ui).toMatchObject({ provider: 'matter', providerName: 'Matter' });
-    expect(ui.addOptions?.map(({ key }) => key)).toEqual(['device']);
+    expect(ui.kinds.map(({ provider, name, description }) => [provider, name, description])).toEqual([
+      ['matter', 'Matter device', 'Pair with a setup code or QR code'],
+    ]);
     expect(ui.tabs?.map(({ key }) => key)).toEqual(['endpoints', 'details', 'history']);
     for (const { key } of ui.tabs ?? []) expect(['overview', 'settings', 'flows']).not.toContain(key);
   });

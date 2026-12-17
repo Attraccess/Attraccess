@@ -6,7 +6,7 @@
 // plugin-wide overview of the firmware of all Shellys is a section of the host's Settings.
 import './styles.css';
 import { useTranslationState } from '@attraccess/plugins-frontend-ui';
-import { BluetoothIcon, WifiIcon } from 'lucide-react';
+import { WifiIcon } from 'lucide-react';
 import { Navigate } from 'react-router-dom';
 import {
   ADMIN_SETTINGS_SLOT,
@@ -18,13 +18,12 @@ import {
   type RouteConfig,
 } from '@attraccess/plugins-frontend-sdk';
 import type { PluginStore } from 'react-pluggable';
-import { AddNetworkDevice } from './add/AddNetworkDevice';
+import { AddShellyDevice } from './add/AddShellyDevice';
 import { AdminPasswordSection } from './device/AdminPasswordSection';
 import { ConnectionSection } from './device/ConnectionSection';
 import { DiagnosticsTab } from './device/DiagnosticsTab';
 import { FirmwareTab } from './device/FirmwareTab';
 import { MqttSection } from './device/MqttSection';
-import { BluetoothSetupPanel } from './devices/bluetooth/BluetoothSetupPanel';
 import de from './de.json';
 import en from './en.json';
 import { ShellyAdminSettings } from './settings/ShellyAdminSettings';
@@ -73,24 +72,27 @@ export default class ShellyPlugin implements AttraccessFrontendPlugin {
     return {
       provider: 'shelly',
       providerName: 'Shelly',
-      addOptions: [
+      kinds: [
         {
-          key: 'network',
-          title: text.addNetwork.title,
-          description: text.addNetwork.description,
+          provider: 'shelly',
+          name: text.kind.name,
+          description: text.kind.description,
           icon: <WifiIcon className="sh:h-5 sh:w-5" />,
-          keywords: ['ip', 'address', 'discover', 'scan', 'mdns', 'wifi', 'lan'],
+          keywords: [
+            'ip',
+            'address',
+            'discover',
+            'scan',
+            'mdns',
+            'wifi',
+            'lan',
+            'ble',
+            'bluetooth',
+            'factory reset',
+            'new',
+          ],
           isVisible: (auth) => hasPluginAuthPermission(auth, 'resources.update'),
-          render: ({ onAdded, onCancel }) => <AddNetworkDevice onAdded={onAdded} onCancel={onCancel} />,
-        },
-        {
-          key: 'bluetooth',
-          title: text.addBluetooth.title,
-          description: text.addBluetooth.description,
-          icon: <BluetoothIcon className="sh:h-5 sh:w-5" />,
-          keywords: ['ble', 'bluetooth', 'factory reset', 'new'],
-          isVisible: (auth) => hasPluginAuthPermission(auth, 'resources.update'),
-          render: ({ onAdded, onCancel }) => <BluetoothSetupPanel onAdded={onAdded} onCancel={onCancel} />,
+          render: ({ onAdded, onCancel }) => <AddShellyDevice onAdded={onAdded} onCancel={onCancel} />,
         },
       ],
       sections: [

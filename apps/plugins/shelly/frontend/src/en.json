@@ -32,9 +32,13 @@
     "passwordDescription": "For a device with authentication enabled. Attraccess checks it against the device and stores it encrypted, so you do not have to enter it again. If the password is wrong, the device is not added.",
     "error": "Could not add the device",
     "required": "IP address is required.",
-    "mode": "How to find the device",
-    "byAddress": "By IP address",
-    "discover": "Search the network",
+    "back": "Back",
+    "found": "Shellys on your network",
+    "otherWays": "Other ways to add a Shelly",
+    "wayAddress": "Enter an address",
+    "wayAddressHint": "Add a Shelly whose IP address you know.",
+    "wayBluetooth": "Set up a new Shelly over Bluetooth",
+    "wayBluetoothHint": "Set up a factory-reset Shelly from this browser: Wi-Fi, admin password and registration.",
     "pendingTitle": "Device added, not answering yet",
     "pending": "The device is registered but has not answered so far, so it cannot be opened yet. It appears in the device list as soon as it answers."
   },
@@ -333,13 +337,9 @@
     "openFirmware": "Firmware"
   },
   "plugin": {
-    "addNetwork": {
-      "title": "Shelly on the network",
-      "description": "Add a Shelly by its IP address or search the network for Shelly devices."
-    },
-    "addBluetooth": {
-      "title": "New Shelly over Bluetooth",
-      "description": "Set up a factory-reset Shelly from this browser: Wi-Fi, admin password and registration."
+    "kind": {
+      "name": "Shelly",
+      "description": "On your network or new over Bluetooth"
     },
     "sections": {
       "connection": "Shelly connection",

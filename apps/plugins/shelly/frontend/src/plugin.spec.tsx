@@ -15,7 +15,9 @@ describe('ShellyPlugin', () => {
     const ui = new ShellyPlugin().getDeviceUi();
     expect(ui.provider).toBe('shelly');
     expect(ui.providerName).toBe('Shelly');
-    expect(ui.addOptions?.map((option) => option.key)).toEqual(['network', 'bluetooth']);
+    expect(ui.kinds.map(({ provider, name, description }) => [provider, name, description])).toEqual([
+      ['shelly', 'Shelly', 'On your network or new over Bluetooth'],
+    ]);
     expect(ui.sections?.map((section) => section.key)).toEqual(['connection', 'admin-password', 'mqtt']);
     expect(ui.tabs?.map((tab) => tab.key)).toEqual(['firmware', 'diagnostics']);
     for (const piece of [...(ui.sections ?? []), ...(ui.tabs ?? [])]) {

@@ -2,8 +2,8 @@
   "providerName": "WAGO",
   "settingsTitle": "WAGO",
   "add": {
-    "title": "WAGO CC100 controller",
-    "description": "Commission a new CC100, continue a setup or enroll a controller that reported itself.",
+    "name": "WAGO CC100 controller",
+    "description": "Claim and commission a controller",
     "keywords": "CC100, PLC, Modbus, controller",
     "commission": "Commission a new controller",
     "commissionHint": "Installs the Attraccess runtime on a CC100 and enrolls it.",

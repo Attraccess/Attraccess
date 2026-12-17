@@ -2,8 +2,8 @@
   "providerName": "WAGO",
   "settingsTitle": "WAGO",
   "add": {
-    "title": "WAGO-CC100-Controller",
-    "description": "Nimm einen neuen CC100 in Betrieb, setze eine Einrichtung fort oder registriere einen Controller, der sich gemeldet hat.",
+    "name": "WAGO-CC100-Controller",
+    "description": "Controller übernehmen und in Betrieb nehmen",
     "keywords": "CC100, SPS, Modbus, Controller",
     "commission": "Neuen Controller in Betrieb nehmen",
     "commissionHint": "Installiert die Attraccess-Laufzeit auf einem CC100 und registriert ihn.",

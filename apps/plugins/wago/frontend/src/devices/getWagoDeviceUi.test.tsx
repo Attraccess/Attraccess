@@ -24,7 +24,9 @@ it('offers the controller to the add picker, its settings card and the Configura
   const ui = getWagoDeviceUi();
   expect(ui.provider).toBe('wago');
   expect(ui.providerName).toBe('WAGO');
-  expect(ui.addOptions?.map(({ key }) => key)).toEqual(['controller']);
+  expect(ui.kinds.map(({ provider, name, description }) => [provider, name, description])).toEqual([
+    ['wago', 'WAGO CC100 controller', 'Claim and commission a controller'],
+  ]);
   expect(ui.sections?.map(({ key }) => key)).toEqual(['controller']);
   expect(ui.tabs?.map(({ key, title }) => [key, title])).toEqual([
     ['configuration', 'Configuration'],
@@ -36,7 +38,8 @@ it('speaks the language of the app', () => {
   useTranslationState.setState({ language: 'de' });
   const ui = getWagoDeviceUi();
   expect(ui.tabs?.map(({ title }) => title)).toEqual(['Konfiguration', 'Verlauf']);
-  expect(ui.addOptions?.[0].title).toBe('WAGO-CC100-Controller');
+  expect(ui.kinds[0].name).toBe('WAGO-CC100-Controller');
+  expect(ui.kinds[0].description).toBe('Controller übernehmen und in Betrieb nehmen');
 });
 
 it('puts the plugin-wide MQTT setting into the WAGO section of the system settings', () => {
@@ -55,7 +58,10 @@ it('has no sidebar item of its own and sends the old URLs to the device pages', 
     render(
       <MemoryRouter initialEntries={[url]}>
         <Routes>
-          <Route path={routes.find((route) => route.path === path)?.path} element={routes.find((route) => route.path === path)?.element} />
+          <Route
+            path={routes.find((route) => route.path === path)?.path}
+            element={routes.find((route) => route.path === path)?.element}
+          />
           <Route path="*" element={<LocationProbe />} />
         </Routes>
       </MemoryRouter>,

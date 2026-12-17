@@ -17,10 +17,10 @@ export function getWagoDeviceUi(): PluginDeviceUi {
   return {
     provider: 'wago',
     providerName: text.providerName,
-    addOptions: [
+    kinds: [
       {
-        key: 'controller',
-        title: text.add.title,
+        provider: 'wago',
+        name: text.add.name,
         description: text.add.description,
         icon: <WagoLogoIcon size={20} />,
         keywords: text.add.keywords.split(', '),

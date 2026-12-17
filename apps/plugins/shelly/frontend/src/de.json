@@ -32,9 +32,13 @@
     "passwordDescription": "Für ein Gerät mit aktivierter Authentifizierung. Attraccess prüft es am Gerät und speichert es verschlüsselt, damit du es nicht erneut eingeben musst. Ist das Passwort falsch, wird das Gerät nicht hinzugefügt.",
     "error": "Gerät konnte nicht hinzugefügt werden",
     "required": "Eine IP-Adresse ist erforderlich.",
-    "mode": "So wird das Gerät gefunden",
-    "byAddress": "Per IP-Adresse",
-    "discover": "Netzwerk durchsuchen",
+    "back": "Zurück",
+    "found": "Shellys in deinem Netzwerk",
+    "otherWays": "Andere Wege, ein Shelly hinzuzufügen",
+    "wayAddress": "Adresse eingeben",
+    "wayAddressHint": "Füge ein Shelly hinzu, dessen IP-Adresse du kennst.",
+    "wayBluetooth": "Neues Shelly über Bluetooth einrichten",
+    "wayBluetoothHint": "Richte ein auf Werkseinstellungen zurückgesetztes Shelly von diesem Browser aus ein: WLAN, Admin-Passwort und Registrierung.",
     "pendingTitle": "Gerät hinzugefügt, antwortet noch nicht",
     "pending": "Das Gerät ist registriert, hat aber bisher nicht geantwortet und lässt sich deshalb noch nicht öffnen. Es erscheint in der Geräteliste, sobald es antwortet."
   },
@@ -333,13 +337,9 @@
     "openFirmware": "Firmware"
   },
   "plugin": {
-    "addNetwork": {
-      "title": "Shelly im Netzwerk",
-      "description": "Füge ein Shelly über seine IP-Adresse hinzu oder suche im Netzwerk nach Shelly-Geräten."
-    },
-    "addBluetooth": {
-      "title": "Neues Shelly über Bluetooth",
-      "description": "Richte ein auf Werkseinstellungen zurückgesetztes Shelly von diesem Browser aus ein: WLAN, Admin-Passwort und Registrierung."
+    "kind": {
+      "name": "Shelly",
+      "description": "Im Netzwerk oder neu per Bluetooth"
     },
     "sections": {
       "connection": "Shelly-Verbindung",

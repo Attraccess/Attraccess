@@ -84,11 +84,11 @@ function leaves(record: Record<string, unknown>, prefix = ''): Record<string, st
       rabbitmq: useRabbitmqTranslations(),
     }));
     expect(result.current.wago.t('controllers.title')).toBe('WAGO-Steuerungen');
-    expect(result.current.shelly.t('devices.title')).toBe('Shelly-Geräte');
+    expect(result.current.shelly.t('devices.table')).toBe('Shelly-Geräte');
     expect(result.current.rabbitmq.t('users.title')).toBe('RabbitMQ-Benutzer');
     act(() => useTranslationState.getState().setLanguage('en'));
     expect(result.current.wago.t('controllers.title')).toBe('WAGO controllers');
-    expect(result.current.shelly.t('devices.title')).toBe('Shelly Devices');
+    expect(result.current.shelly.t('devices.table')).toBe('Shelly devices');
     expect(result.current.rabbitmq.t('users.title')).toBe('RabbitMQ users');
   });
 }

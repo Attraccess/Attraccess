@@ -21,20 +21,25 @@ export interface PluginDeviceDetails {
   health: { state: string; reason: string | null; since: string | null };
 }
 
-/** One entry of the "Add device" picker. It opens the host's add page (`/devices/new/:provider/:key`). */
-export interface DeviceAddOption {
-  /** Stable and unique in the provider; part of the URL of the add page. */
-  key: string;
-  title: string;
-  /** One sentence under the title. */
+/**
+ * One kind of device a plugin offers, which is one entry of the "Add device" picker. It opens the host's add page
+ * (`/devices/new/:provider`). The kind decides how a device is added: it shows found devices first and the other
+ * ways (by address, by code, from a template) after them.
+ */
+export interface DeviceKindUi {
+  /** The key of the backend `DeviceProvider` that owns the devices of this kind; part of the URL of the add page. */
+  provider: string;
+  /** In the user's language, e.g. "Shelly" or "HTTP device". */
+  name: string;
+  /** One sentence under the name. */
   description: string;
   icon: ReactNode;
   /** More words the picker's search finds. */
   keywords?: string[];
-  /** Hide the option for users who may not use it, e.g. by a permission of the plugin. */
+  /** Hide the kind for users who may not use it, e.g. by a permission of the plugin. */
   isVisible?(auth: AttraccessFrontendPluginAuthData | null): boolean;
   /**
-   * The steps of adding the device, shown inside the host's add page. Call `onAdded` with the ID of the new device
+   * The page that adds a device, shown inside the host's add page. Call `onAdded` with the ID of the new device
    * and the host opens its page; `onCancel` takes the user back.
    */
   render(context: { onAdded(deviceId: string): void; onCancel(): void }): ReactNode;
@@ -62,11 +67,12 @@ export interface DeviceTab {
 }
 
 export interface PluginDeviceUi {
-  /** The key of the backend `DeviceProvider`: `matter`, `shelly`, `wago`, `cesentry`, `custom`. */
+  /** The key of the backend `DeviceProvider` that `sections` and `tabs` belong to: `matter`, `shelly`, `wago`, `cesentry`, `http`, `mqtt`. */
   provider: string;
-  /** The provider's name in the picker and on tabs; the key by default. */
+  /** The provider's name on tabs and in the device list; the key by default. */
   providerName?: string;
-  addOptions?: DeviceAddOption[];
+  /** What is offered in the "Add device" picker: one entry per kind, usually exactly one. */
+  kinds: DeviceKindUi[];
   sections?: DeviceSection[];
   tabs?: DeviceTab[];
 }
