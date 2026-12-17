@@ -16,7 +16,7 @@ vi.mock('../../ui/useDeviceUis', () => ({
   ],
 }));
 vi.mock('../../shared/useRefreshDevices', () => ({ useRefreshDevices: () => vi.fn() }));
-vi.mock('./PluginPart', () => ({ PluginPart: ({ children }: { children: unknown }) => <>{children as never}</> }));
+vi.mock('./PluginPart', () => ({ PluginPart: ({ children }: { children: unknown }) => <div>{children as never}</div> }));
 vi.mock('../toPluginDevice', () => ({ toPluginDevice: (device: unknown) => device }));
 
 const device = (provider: string) => ({ provider, id: 'a', name: 'Lamp' }) as unknown as DeviceDetailsDto;
