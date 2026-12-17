@@ -1,6 +1,5 @@
 import { useMqttDevicesDiscover, type ApiError, type DiscoveredDeviceDto } from '@attraccess/react-query-client';
 import { Button, StatusAlert } from '@attraccess/plugins-frontend-ui';
-import { Chip } from '@heroui/react';
 import { RefreshCwIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { getApiErrorMessage } from '../../../utils/apiError';
@@ -50,12 +49,7 @@ export function FoundMqttDevices({ onAdded }: Readonly<FoundMqttDevicesProps>) {
   return (
     <section className="flex flex-col gap-4" data-cy="device-find">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <h2 className="font-semibold">{t('find.title')}</h2>
-          <Chip size="sm" color="success" variant="soft" data-cy="device-find-live">
-            {t('find.live')}
-          </Chip>
-        </div>
+        <h2 className="font-semibold">{t('find.title')}</h2>
         <Button
           size="sm"
           variant="secondary"

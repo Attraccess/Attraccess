@@ -18,7 +18,6 @@
   },
   "find": {
     "title": "Found on your MQTT servers",
-    "live": "Live",
     "search": "Search again",
     "advanced": "Advanced",
     "prefix": "Topic prefix",

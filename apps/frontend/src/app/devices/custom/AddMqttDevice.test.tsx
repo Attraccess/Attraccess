@@ -75,7 +75,6 @@ describe('found on the MQTT servers', () => {
     expect(api.discover).toHaveBeenCalledOnce();
     expect(api.discover).toHaveBeenCalledWith({ body: { prefix: 'homeassistant', language: 'en' } });
     expect(screen.getByText('Found on your MQTT servers')).toBeInTheDocument();
-    expect(cy('device-find-live')).toBeInTheDocument();
     expect(cy('device-server-select')).toBeNull();
   });
 

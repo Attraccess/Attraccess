@@ -40,7 +40,7 @@ afterEach(cleanup);
 it('shows the steps of the option, and opens the new device when they finish', async () => {
   options.entries = [entry];
   const router = show('/devices/new/shelly');
-  expect(screen.getByText('Add a Shelly')).toBeInTheDocument();
+  expect(screen.getByText('Add Shelly')).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Finish' }));
   expect(router.state.location.pathname).toBe('/devices/shelly/abc');
 });
