@@ -1,18 +1,14 @@
 import type { CustomDeviceDefinition } from '@attraccess/application-models';
 import type { DeviceText } from '@attraccess/plugins-backend-sdk';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsIn, IsInt, IsOptional, IsPositive, IsString, Matches, MaxLength } from 'class-validator';
+import { IsIn, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
 import { DeviceTextDto } from '../../directory/device-model.dto';
 import { DEFINITION } from './custom-device.dto';
 
 export const DEFAULT_PREFIX = 'homeassistant';
 
+/** Every MQTT server is searched. */
 export class DiscoverCustomDevicesDto {
-  @ApiProperty({ type: 'integer', description: 'The MQTT server to listen on' })
-  @IsInt()
-  @IsPositive()
-  serverId!: number;
-
   @ApiPropertyOptional({ default: DEFAULT_PREFIX, description: 'The topic under which devices announce themselves' })
   @IsOptional()
   @IsString()
@@ -46,8 +42,18 @@ export class AddedDeviceDto {
 }
 
 export class DiscoveredDeviceDto {
-  @ApiProperty({ description: 'Stored in the definition as `discoveryId`' })
+  @ApiProperty({
+    description:
+      'Unique in the list, also across servers: `<serverId>:<id of the device>`. The definition stores the id of the device alone as its own `discoveryId`.',
+    example: '1:DC4F22',
+  })
   discoveryId!: string;
+
+  @ApiProperty({ type: 'integer', description: 'The MQTT server it was found on; the definition uses it' })
+  serverId!: number;
+
+  @ApiProperty({ description: 'The name of that server' })
+  serverName!: string;
 
   @ApiProperty()
   name!: string;
@@ -58,7 +64,7 @@ export class DiscoveredDeviceDto {
   @ApiProperty({
     ...DEFINITION,
     nullable: true,
-    description: 'Ready to be sent to `POST /devices/custom`; null when nothing of the device is supported',
+    description: 'Ready to be sent to `POST /devices/mqtt`; null when nothing of the device is supported',
   })
   definition!: CustomDeviceDefinition | null;
 
@@ -72,14 +78,38 @@ export class DiscoveredDeviceDto {
   alreadyAdded!: AddedDeviceDto[];
 }
 
-export class DiscoveredDevicesDto {
-  @ApiProperty({ type: DiscoveredDeviceDto, isArray: true })
-  devices!: DiscoveredDeviceDto[];
+export class DiscoveredServerDto {
+  @ApiProperty({ type: 'integer' })
+  id!: number;
+
+  @ApiProperty()
+  name!: string;
 
   @ApiProperty({
     type: String,
     nullable: true,
-    description: 'Why nothing could be searched, a code of `CUSTOM_DEVICE_REASONS`: `broker_disconnected`',
+    description:
+      'Why this server could not be searched, a code of `CUSTOM_DEVICE_REASONS`: `broker_disconnected` or `search_failed`; null when it was',
+  })
+  problem!: string | null;
+}
+
+export class DiscoveredDevicesDto {
+  @ApiProperty({
+    type: DiscoveredDeviceDto,
+    isArray: true,
+    description: 'The devices of every server that could be searched. A device found on two servers is listed twice.',
+  })
+  devices!: DiscoveredDeviceDto[];
+
+  @ApiProperty({ type: DiscoveredServerDto, isArray: true, description: 'Every MQTT server and how its search went' })
+  servers!: DiscoveredServerDto[];
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description:
+      'Why nothing could be searched at all, a code of `CUSTOM_DEVICE_REASONS`: `no_mqtt_servers`, or the problem every server has',
   })
   reason!: string | null;
 }

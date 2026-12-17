@@ -280,7 +280,7 @@ rules['mqtt_server.scada_updated'] = {
 };
 rules['mqtt_server.scada_secret_regenerated'] = { subject: 'mqtt-server', fields: { serverName: text } };
 // Never an address, header or message: they may hold a login.
-const customDevice = { deviceId: identifier, deviceName: text };
+const customDevice = { deviceId: identifier, deviceKind: enumeration('http', 'mqtt'), deviceName: text };
 for (const action of ['created', 'updated', 'deleted'])
   rules[`custom_device.${action}`] = {
     subject: 'custom-device',
@@ -310,7 +310,10 @@ rules['device.action_tested'] = {
     actionOutcome: enumeration('confirmed', 'sent', 'rejected', 'unconfirmed', 'refused', 'unreachable'),
   },
 };
-rules['device.renamed'] = { subject: 'device', fields: { provider: text, deviceId: text, deviceName: text, previousName: text } };
+rules['device.renamed'] = {
+  subject: 'device',
+  fields: { provider: text, deviceId: text, deviceName: text, previousName: text },
+};
 rules['device.deleted'] = { subject: 'device', fields: { provider: text, deviceId: text, deviceName: text } };
 for (const action of ['added', 'removed', 'tested'])
   rules[`plugin.registry_${action}`] = { subject: 'plugin-registry', fields: registry };

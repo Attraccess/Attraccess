@@ -1,5 +1,5 @@
 // Puts devices and the nodes that use them into the API's words.
-import { CUSTOM_DEVICE_PROVIDER } from '@attraccess/application-models';
+import { isCustomDeviceProvider } from '@attraccess/application-models';
 import type { DeviceDescription, DeviceHealth, DevicePart, DeviceState } from '@attraccess/plugins-backend-sdk';
 import { Injectable } from '@nestjs/common';
 import { DeviceWatchService } from '../device-watch.service';
@@ -56,7 +56,7 @@ export class DevicePresenterService {
       removable: description?.removable ?? false,
       renamable: description?.renamable ?? false,
       attention: description?.attention ?? [],
-      custom: device.provider === CUSTOM_DEVICE_PROVIDER,
+      custom: isCustomDeviceProvider(device.provider),
     };
   }
 

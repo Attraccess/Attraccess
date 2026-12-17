@@ -394,7 +394,7 @@ export interface DeviceProviderRegistration {
 export interface PluginDevicesContext {
   /**
    * Throws when the key is taken: by a plugin that offers devices already, or by Attraccess itself, which offers
-   * devices as `custom` (self-defined HTTP and MQTT devices) and `companion`.
+   * devices as `http`, `mqtt` (the HTTP and MQTT devices administrators define) and `companion`.
    */
   register(provider: DeviceProvider): DeviceProviderRegistration;
 }

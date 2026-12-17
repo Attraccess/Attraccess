@@ -1,7 +1,7 @@
 import { CustomDeviceDefinitionSchema } from './custom-device';
-import type { CustomDeviceDefinition, CustomDeviceDefinitionInput } from './custom-device';
+import type { CustomDeviceDefinition, CustomDeviceDefinitionInput, CustomDeviceKind } from './custom-device';
 
-// Starting points for self-defined devices: a template fills the form once and leaves no link behind.
+// Starting points for HTTP and MQTT devices: a template fills the form once and leaves no link behind.
 
 export type CustomDeviceTemplateLanguage = 'en' | 'de';
 type Text = Record<CustomDeviceTemplateLanguage, string>;
@@ -21,6 +21,8 @@ export type CustomDeviceTemplateValues = Readonly<Record<string, string | number
 
 export interface CustomDeviceTemplate {
   id: string;
+  /** The kind of device the template makes. */
+  kind: CustomDeviceKind;
   name: Text;
   inputs: readonly CustomDeviceTemplateInput[];
   /** What the states and actions are called depends on the administrator's language. */
@@ -68,6 +70,7 @@ const withoutSlash = (text: string) => text.replace(/\/+$/, '');
 
 function template(
   id: string,
+  kind: CustomDeviceKind,
   name: Text,
   inputs: readonly CustomDeviceTemplateInput[],
   connection: (values: CustomDeviceTemplateValues) => NonNullable<CustomDeviceDefinitionInput['connections']>[number],
@@ -75,6 +78,7 @@ function template(
 ): CustomDeviceTemplate {
   return {
     id,
+    kind,
     name,
     inputs,
     build: (values, language) => {
@@ -130,6 +134,7 @@ const measurements = (
 
 const tasmotaPlug = template(
   'tasmota-plug',
+  'mqtt',
   { en: 'Tasmota plug (MQTT)', de: 'Tasmota-Steckdose (MQTT)' },
   [
     SERVER,
@@ -214,6 +219,7 @@ const zigbee = ({ text, flag }: Parameters<Fill>[0]) => {
 
 const zigbeePlug = template(
   'zigbee2mqtt-plug',
+  'mqtt',
   { en: 'Zigbee2MQTT plug', de: 'Zigbee2MQTT-Steckdose' },
   ZIGBEE_INPUTS,
   mqttConnection,
@@ -248,6 +254,7 @@ const ZIGBEE_SENSORS: Record<string, (source: State['source'], t: (text: Text) =
 
 const zigbeeSensor = template(
   'zigbee2mqtt-sensor',
+  'mqtt',
   { en: 'Zigbee2MQTT sensor', de: 'Zigbee2MQTT-Sensor' },
   [
     ...ZIGBEE_INPUTS,
@@ -288,6 +295,7 @@ const PAYLOADS: readonly CustomDeviceTemplateInput[] = [
 
 const switchHttp = template(
   'switch-http',
+  'http',
   { en: 'Switch (HTTP)', de: 'Schalter (HTTP)' },
   [
     {
@@ -358,6 +366,7 @@ const switchHttp = template(
 
 const switchMqtt = template(
   'switch-mqtt',
+  'mqtt',
   { en: 'Switch (MQTT)', de: 'Schalter (MQTT)' },
   [
     SERVER,
@@ -405,6 +414,7 @@ const switchMqtt = template(
 
 const esphome = template(
   'esphome-mqtt',
+  'mqtt',
   { en: 'ESPHome over MQTT', de: 'ESPHome über MQTT' },
   [
     SERVER,
@@ -484,3 +494,7 @@ export const CUSTOM_DEVICE_TEMPLATES: readonly CustomDeviceTemplate[] = [
   switchMqtt,
   esphome,
 ];
+
+/** The templates that make devices of one kind. */
+export const customDeviceTemplatesOf = (kind: CustomDeviceKind): readonly CustomDeviceTemplate[] =>
+  CUSTOM_DEVICE_TEMPLATES.filter((template) => template.kind === kind);

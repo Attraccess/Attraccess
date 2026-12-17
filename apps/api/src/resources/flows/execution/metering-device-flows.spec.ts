@@ -109,7 +109,7 @@ const plugMeterFlow = (deviceId: string) => ({
   ] as FlowEdge[],
 });
 
-/** A self-defined Tasmota plug (default topic layout `<topic>/<prefix>/<command>`) that is asked for its readings. */
+/** An MQTT Tasmota plug (default topic layout `<topic>/<prefix>/<command>`) that is asked for its readings. */
 const TASMOTA_PLUG = {
   connections: [{ id: 'broker', kind: 'mqtt' as const, serverId: BROKER }],
   actions: [

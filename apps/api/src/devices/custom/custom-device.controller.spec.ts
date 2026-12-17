@@ -2,9 +2,10 @@ import { ValidationPipe } from '@nestjs/common';
 import { SaveCustomDeviceDto } from './dto/custom-device.dto';
 import { DiscoverCustomDevicesDto } from './dto/discovery.dto';
 import { TestCustomDeviceActionDto, TestCustomDeviceStateDto } from './dto/trial.dto';
-import { CustomDeviceController } from './custom-device.controller';
+import { HttpDeviceController } from './http-device.controller';
+import { MqttDeviceController } from './mqtt-device.controller';
 
-describe('CustomDeviceController', () => {
+describe('the controllers of HTTP and MQTT devices', () => {
   const USER = { user: { id: 7, authenticationMethod: 'session' } } as never;
   const ACTOR = { id: 7, authenticationMethod: 'session' };
   const answer = (name: string) => jest.fn().mockResolvedValue(name);
@@ -22,31 +23,47 @@ describe('CustomDeviceController', () => {
     event: answer('event'),
   };
   const discovery = { discover: answer('discover') };
-  const controller = new CustomDeviceController(devices as never, trials as never, discovery as never);
+  const http = new HttpDeviceController(devices as never, trials as never);
+  const mqtt = new MqttDeviceController(devices as never, trials as never, discovery as never);
   const body = { name: 'Laser', definition: {} } as never;
 
-  it('passes on who changed or tried something', async () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  it.each([
+    ['http', http],
+    ['mqtt', mqtt],
+  ] as const)('pass on who changed or tried something, and the kind of the %s device', async (kind, controller) => {
     await controller.createOne(body, USER);
     await controller.updateOne('id', body, USER);
     await controller.deleteOne('id', USER);
     await controller.testAction(body, USER);
-    expect(devices.create).toHaveBeenCalledWith(body, ACTOR);
-    expect(devices.update).toHaveBeenCalledWith('id', body, ACTOR);
-    expect(devices.remove).toHaveBeenCalledWith('id', ACTOR);
-    expect(trials.action).toHaveBeenCalledWith(body, ACTOR);
+    expect(devices.create).toHaveBeenCalledWith(kind, body, ACTOR);
+    expect(devices.update).toHaveBeenCalledWith(kind, 'id', body, ACTOR);
+    expect(devices.remove).toHaveBeenCalledWith('id', ACTOR, kind);
+    expect(trials.action).toHaveBeenCalledWith(kind, body, ACTOR);
   });
 
-  it('answers what the services answer', async () => {
+  it.each([
+    ['http', http],
+    ['mqtt', mqtt],
+  ] as const)('answer what the services answer for %s devices', async (kind, controller) => {
     await expect(
       Promise.all([
         controller.getAll(),
         controller.getOneById('id'),
         controller.testConnection(body),
         controller.testState(body),
-        controller.testEvent(body),
-        controller.discover(body),
       ]),
-    ).resolves.toEqual(['list', 'get', 'connection', 'state', 'event', 'discover']);
+    ).resolves.toEqual(['list', 'get', 'connection', 'state']);
+    expect(devices.list).toHaveBeenCalledWith(kind);
+    expect(devices.get).toHaveBeenCalledWith(kind, 'id');
+  });
+
+  it('has events and discovery for MQTT devices only', async () => {
+    expect(http).not.toHaveProperty('testEvent');
+    expect(http).not.toHaveProperty('discover');
+    await expect(Promise.all([mqtt.testEvent(body), mqtt.discover(body)])).resolves.toEqual(['event', 'discover']);
+    expect(trials.event).toHaveBeenCalledWith('mqtt', body);
   });
 
   describe('requests', () => {
@@ -66,9 +83,9 @@ describe('CustomDeviceController', () => {
       [SaveCustomDeviceDto, { name: 'a', definition: 'x' }],
       [TestCustomDeviceStateDto, { definition: {}, stateKey: 'a', seconds: 121 }],
       [TestCustomDeviceActionDto, { definition: {}, actionKey: 'a', deviceId: 'no uuid' }],
-      [DiscoverCustomDevicesDto, { serverId: 1, prefix: 'home/#' }],
-      [DiscoverCustomDevicesDto, { serverId: 0 }],
-      [DiscoverCustomDevicesDto, { serverId: 1, language: 'fr' }],
+      [DiscoverCustomDevicesDto, { prefix: 'home/#' }],
+      [DiscoverCustomDevicesDto, { prefix: '' }],
+      [DiscoverCustomDevicesDto, { language: 'fr' }],
     ])('refuse what cannot be meant: %p %j', async (dto, value) => {
       await expect(checked(dto, value)).rejects.toMatchObject({ status: 400 });
     });

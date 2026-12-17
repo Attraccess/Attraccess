@@ -22,7 +22,7 @@ export type View = DeviceRef & { focus: readonly DeviceStateRef[] | 'all' };
 type Lease = { release: () => void; timer: NodeJS.Timeout };
 
 const answered = (model: DeviceModel | null) => model === null || model.known || model.interruption !== null;
-/** Every value of the device was reported. A self-defined one asks for each of its requests on its own. */
+/** Every value of the device was reported. An HTTP or MQTT one asks for each of its requests on its own. */
 const complete = (model: DeviceModel | null) =>
   model === null ||
   model.interruption !== null ||

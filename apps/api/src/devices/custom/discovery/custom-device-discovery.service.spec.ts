@@ -2,6 +2,8 @@ import { CustomDeviceDefinitionSchema, type CustomDeviceStateDefinition } from '
 import type { DiscoveredDeviceDto } from '../dto/discovery.dto';
 import { readingOf } from '../model/state-value';
 import { ACTOR, BROKER, CustomDeviceRig } from '../testing/custom-device-rig.test-fixture';
+import { FakeMqttBroker } from '../testing/fake-mqtt-broker.test-fixture';
+import { MqttTopicsService } from '../mqtt/mqtt-topics.service';
 import { UNSUPPORTED } from './unsupported';
 
 describe('CustomDeviceDiscoveryService', () => {
@@ -11,8 +13,9 @@ describe('CustomDeviceDiscoveryService', () => {
   });
   afterEach(() => rig.stop());
 
+  const broker = { id: 'mqtt', kind: 'mqtt', serverId: BROKER };
   const announce = (topic: string, payload: unknown) => rig.broker.send(BROKER, topic, payload, true);
-  const discover = async (more: object = {}) => (await rig.discovery.discover({ serverId: BROKER, ...more })).devices;
+  const discover = async (more: object = {}) => (await rig.discovery.discover(more)).devices;
   /** The device of one entity, announced as `component`. */
   const found = async (component: string, config: object): Promise<DiscoveredDeviceDto> => {
     announce(`homeassistant/${component}/thing/config`, { name: 'Thing', uniq_id: 'thing', ...config });
@@ -54,7 +57,9 @@ describe('CustomDeviceDiscoveryService', () => {
     const [device, ...others] = await discover();
     expect(others).toEqual([]);
     expect(device).toMatchObject({
-      discoveryId: 'DC4F22',
+      discoveryId: `${BROKER}:DC4F22`,
+      serverId: BROKER,
+      serverName: 'Workshop broker',
       name: 'Laser plug',
       model: 'Tasmota Sonoff',
       notes: [],
@@ -93,7 +98,7 @@ describe('CustomDeviceDiscoveryService', () => {
     ).resolves.toEqual({ outcome: 'sent' });
     expect(rig.broker.published).toMatchObject([{ topic: 'plug/set', payload: 'ON' }]);
     expect((await discover())[0].alreadyAdded).toEqual([{ id, name: 'Thing' }]);
-    await rig.devices.update(id, { name, definition: {} }, ACTOR);
+    await rig.devices.update('mqtt', id, { name, definition: { connections: [broker] } }, ACTOR);
     expect((await discover())[0].alreadyAdded).toEqual([]);
   });
 
@@ -156,13 +161,95 @@ describe('CustomDeviceDiscoveryService', () => {
     expect(devices[0].definition?.actions).toHaveLength(3);
   });
 
-  it('says when the server is not connected or does not exist', async () => {
+  describe('on several servers', () => {
+    const [FIRST, SECOND, THIRD] = [BROKER, 2, 3];
+    let several: CustomDeviceRig;
+    beforeEach(() => {
+      several = new CustomDeviceRig(new FakeMqttBroker(FIRST, SECOND, THIRD));
+      several.serverRecords.push({ id: SECOND, name: 'Roof broker' }, { id: THIRD, name: 'Cellar broker' });
+    });
+    afterEach(() => several.stop());
+
+    const plug = (id: string, name: string) => ({
+      name,
+      uniq_id: id,
+      stat_t: `${id}/state`,
+      cmd_t: `${id}/set`,
+      dev: { ids: [id], name },
+    });
+    const announceOn = (serverId: number, id: string, name = id) =>
+      several.broker.send(serverId, `homeassistant/switch/${id}/config`, plug(id, name), true);
+
+    it('lists what every server announces, each with the server, and a device found twice twice', async () => {
+      announceOn(FIRST, 'same', 'Plug');
+      announceOn(SECOND, 'same', 'Plug');
+      announceOn(SECOND, 'roof', 'Roof lamp');
+      several.broker.disconnect(THIRD);
+      const result = await several.discovery.discover({});
+      expect(
+        result.devices.map(({ discoveryId, serverId, serverName, name }) => [discoveryId, serverId, serverName, name]),
+      ).toEqual([
+        ['1:same', FIRST, 'Workshop broker', 'Plug'],
+        ['2:same', SECOND, 'Roof broker', 'Plug'],
+        ['2:roof', SECOND, 'Roof broker', 'Roof lamp'],
+      ]);
+      expect(new Set(result.devices.map(({ discoveryId }) => discoveryId)).size).toBe(3);
+      // The definition of a device goes to the server it was found on, and stores the id of the device alone.
+      const roof = result.devices.find(({ serverId, name }) => serverId === SECOND && name === 'Roof lamp');
+      expect(roof?.definition).toMatchObject({
+        discoveryId: 'roof',
+        connections: [{ kind: 'mqtt', serverId: SECOND }],
+      });
+      expect(result.servers).toEqual([
+        { id: FIRST, name: 'Workshop broker', problem: null },
+        { id: SECOND, name: 'Roof broker', problem: null },
+        { id: THIRD, name: 'Cellar broker', problem: 'broker_disconnected' },
+      ]);
+      expect(result.reason).toBeNull();
+    });
+
+    it('knows a device only on the server it was added for', async () => {
+      announceOn(FIRST, 'same', 'Plug');
+      announceOn(SECOND, 'same', 'Plug');
+      const first = (await several.discovery.discover({})).devices.find(({ serverId }) => serverId === FIRST);
+      const id = await several.add(first?.definition as never, 'Plug');
+      const added = (await several.discovery.discover({})).devices.map(({ serverId, alreadyAdded }) => [
+        serverId,
+        alreadyAdded,
+      ]);
+      expect(added).toEqual([
+        [FIRST, [{ id, name: 'Plug' }]],
+        [SECOND, []],
+      ]);
+    });
+
+    it('does not stop at a server whose search fails', async () => {
+      announceOn(FIRST, 'a', 'Plug');
+      const listen = jest.spyOn(several.topics, 'listen');
+      listen.mockImplementation((serverId: number, ...rest) => {
+        if (serverId === SECOND) throw new Error('broken');
+        return MqttTopicsService.prototype.listen.call(several.topics, serverId, ...(rest as [string, null, never]));
+      });
+      const result = await several.discovery.discover({});
+      expect(result.devices.map(({ serverId }) => serverId)).toEqual([FIRST]);
+      expect(result.servers.map(({ id, problem }) => [id, problem])).toEqual([
+        [FIRST, null],
+        [SECOND, 'search_failed'],
+        [THIRD, null],
+      ]);
+      expect(result.reason).toBeNull();
+    });
+  });
+
+  it('says when no server is connected, and when there is none', async () => {
     rig.broker.disconnect(BROKER);
-    await expect(rig.discovery.discover({ serverId: BROKER })).resolves.toEqual({
+    await expect(rig.discovery.discover({})).resolves.toEqual({
       devices: [],
+      servers: [{ id: BROKER, name: 'Workshop broker', problem: 'broker_disconnected' }],
       reason: 'broker_disconnected',
     });
-    await expect(rig.discovery.discover({ serverId: 99 })).rejects.toMatchObject({ status: 404 });
+    rig.serverRecords.length = 0;
+    await expect(rig.discovery.discover({})).resolves.toEqual({ devices: [], servers: [], reason: 'no_mqtt_servers' });
   });
 
   describe('kinds of entities', () => {

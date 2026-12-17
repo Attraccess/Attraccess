@@ -1,4 +1,4 @@
-// The topics self-defined devices listen to. Subscriptions are shared in `MqttClientService`; here the last message of
+// The topics HTTP and MQTT devices listen to. Subscriptions are shared in `MqttClientService`; here the last message of
 // every topic is kept while somebody listens, because a broker sends what it keeps only to the first subscription.
 import { Injectable, type OnModuleDestroy } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';

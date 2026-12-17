@@ -1,14 +1,30 @@
 import { z } from 'zod';
 
 /**
- * Devices an administrator defines: what Attraccess sends and reads over HTTP and MQTT to make a device out of
+ * HTTP and MQTT devices an administrator defines: what Attraccess sends and reads over HTTP and MQTT to make a device out of
  * something it has no plugin for. Core stores only this definition, never values.
  *
  * Keys are stable, because saved flow nodes refer to them. Names are the administrator's own, in one language.
  */
 
-/** The provider key of self-defined devices in flow nodes. */
-export const CUSTOM_DEVICE_PROVIDER = 'custom';
+/** The provider key of the devices administrators define over HTTP in flow nodes. */
+export const HTTP_DEVICE_PROVIDER = 'http';
+/** The provider key of the devices administrators define over MQTT in flow nodes. */
+export const MQTT_DEVICE_PROVIDER = 'mqtt';
+
+/** A device is HTTP or MQTT, never both. The kind is also the key of its provider. */
+export const CUSTOM_DEVICE_KINDS = ['http', 'mqtt'] as const;
+export type CustomDeviceKind = (typeof CUSTOM_DEVICE_KINDS)[number];
+
+/** The provider keys of the devices administrators define, by kind. */
+export const CUSTOM_DEVICE_PROVIDERS = {
+  http: HTTP_DEVICE_PROVIDER,
+  mqtt: MQTT_DEVICE_PROVIDER,
+} as const satisfies Record<CustomDeviceKind, string>;
+
+/** Whether the provider key is that of devices an administrator defined (HTTP or MQTT). */
+export const isCustomDeviceProvider = (provider: string): provider is CustomDeviceKind =>
+  (CUSTOM_DEVICE_KINDS as readonly string[]).includes(provider);
 
 export const CUSTOM_DEVICE_TYPES = [
   'plug',
@@ -292,10 +308,12 @@ export type CustomDeviceEventDefinition = z.output<typeof CustomDeviceEventSchem
 export type CustomDeviceArgument = z.output<typeof CustomDeviceArgumentSchema>;
 export type CustomDeviceActionDefinition = z.output<typeof CustomDeviceActionSchema>;
 
-/** A stored self-defined device. Secret values in the definition are encrypted. */
+/** A stored HTTP or MQTT device. Secret values in the definition are encrypted. */
 export interface CustomDeviceRecord {
   /** A UUID, so a flow file of another installation never points at the wrong device. */
   id: string;
+  /** What the definition may contain: HTTP devices only HTTP, MQTT devices only MQTT. Never changes. */
+  kind: CustomDeviceKind;
   name: string;
   definition: CustomDeviceDefinition;
   createdAt: Date;

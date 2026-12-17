@@ -1,13 +1,14 @@
-import type { CustomDeviceDefinition, CustomDeviceRecord } from '@attraccess/application-models';
+import type { CustomDeviceDefinition, CustomDeviceKind, CustomDeviceRecord } from '@attraccess/application-models';
 
 export interface CustomDeviceInput {
+  kind: CustomDeviceKind;
   name: string;
   /** Its secret values are encrypted. */
   definition: CustomDeviceDefinition;
 }
 
 export interface CustomDeviceStore {
-  /** Every self-defined device, by name. */
+  /** Every HTTP and MQTT device, by name. */
   list(): Promise<CustomDeviceRecord[]>;
   /** Null also for an ID that is no UUID: a flow may name anything. */
   find(id: string): Promise<CustomDeviceRecord | null>;

@@ -24,31 +24,33 @@ describe('TypeOrmCustomDeviceStore on real PostgreSQL', () => {
 
   it('keeps a definition as it is and lists the devices by name', async () => {
     const [second, first] = [randomUUID(), randomUUID()];
-    const created = await store.create(second, { name: 'Laser', definition });
-    expect(created).toMatchObject({ id: second, name: 'Laser', definition, createdAt: expect.any(Date) });
+    const created = await store.create(second, { kind: 'http', name: 'Laser', definition });
+    expect(created).toMatchObject({ id: second, kind: 'http', name: 'Laser', definition, createdAt: expect.any(Date) });
     expect(created).not.toBeInstanceOf(CustomDevice);
-    await store.create(first, { name: 'Drill', definition });
+    await store.create(first, { kind: 'http', name: 'Drill', definition });
     expect(await store.find(second)).toEqual(created);
     expect((await store.list()).map(({ name }) => name)).toEqual(['Drill', 'Laser']);
   });
 
   it('replaces a definition as a whole', async () => {
     const id = randomUUID();
-    await store.create(id, { name: 'Laser', definition });
+    await store.create(id, { kind: 'http', name: 'Laser', definition });
     const changed = { ...definition, states: [] };
-    expect(await store.update(id, { name: 'Laser 2', definition: changed })).toMatchObject({ name: 'Laser 2' });
+    expect(await store.update(id, { kind: 'http', name: 'Laser 2', definition: changed })).toMatchObject({
+      name: 'Laser 2',
+    });
     expect((await store.find(id))?.definition).toEqual(changed);
-    expect(await store.update(randomUUID(), { name: 'x', definition })).toBeNull();
+    expect(await store.update(randomUUID(), { kind: 'http', name: 'x', definition })).toBeNull();
   });
 
   it('says whether there was a device, also for IDs of another kind', async () => {
     const id = randomUUID();
-    await store.create(id, { name: 'Laser', definition });
+    await store.create(id, { kind: 'http', name: 'Laser', definition });
     expect(await store.delete(id)).toBe(true);
     expect(await store.delete(id)).toBe(false);
     expect(await store.find(id)).toBeNull();
     expect(await store.find('not-a-uuid')).toBeNull();
-    expect(await store.update('not-a-uuid', { name: 'x', definition })).toBeNull();
+    expect(await store.update('not-a-uuid', { kind: 'http', name: 'x', definition })).toBeNull();
     expect(await store.delete('not-a-uuid')).toBe(false);
   });
 });

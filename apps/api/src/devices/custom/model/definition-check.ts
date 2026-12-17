@@ -4,6 +4,7 @@ import type {
   CustomDeviceDefinition,
   CustomDeviceHeader,
   CustomDeviceHttpRequest,
+  CustomDeviceKind,
 } from '@attraccess/application-models';
 import { isPublishTopic, isTopicFilter } from '../../../mqtt/topic-filter';
 import { argumentsIn } from './action-arguments';
@@ -18,6 +19,13 @@ const BAD_FILTER = 'Use + and # only for whole levels, and # only at the end.';
 const BAD_PATH = 'Enter a place such as ENERGY.Power or sensors[0].value.';
 const FULL_ADDRESS = 'Enter a full address such as http://192.168.1.20/status, or choose a connection.';
 const LOGIN_IN_ADDRESS = 'Do not put a login into the address. Enter it in a connection.';
+
+const ONLY_HTTP = 'An HTTP device works over HTTP only.';
+const ONLY_MQTT = 'An MQTT device works over MQTT only.';
+const NO_AVAILABILITY = 'An HTTP device cannot say itself whether it is online. Remove it.';
+const NO_EVENTS = 'An HTTP device has no events. Remove it, or make an MQTT device.';
+const ONE_SERVER = 'An MQTT device uses one MQTT server.';
+const NEEDS_SERVER = 'Choose the MQTT server of the device.';
 
 const USER_INFO = /^\s*[a-z][a-z0-9+.-]*:\/\/[^/?#]*@/i;
 
@@ -81,12 +89,36 @@ function checkAction(check: Check, { request, arguments: declared }: CustomDevic
   });
 }
 
+/** What the kind forbids: HTTP devices have nothing MQTT, MQTT devices nothing HTTP and exactly one server. */
+function checkKind(check: Check, kind: CustomDeviceKind, definition: CustomDeviceDefinition): void {
+  const only = kind === 'http' ? ONLY_HTTP : ONLY_MQTT;
+  definition.connections.forEach((connection, index) =>
+    check.require(connection.kind === kind, ['connections', index, 'kind'], only),
+  );
+  definition.states.forEach(({ source }, index) =>
+    check.require(source.kind === kind, ['states', index, 'source', 'kind'], only),
+  );
+  definition.actions.forEach(({ request }, index) =>
+    check.require(request.kind === kind, ['actions', index, 'request', 'kind'], only),
+  );
+  if (kind === 'http') {
+    if (definition.availability) check.add(['availability'], NO_AVAILABILITY);
+    definition.events.forEach((_event, index) => check.add(['events', index], NO_EVENTS));
+    return;
+  }
+  const servers = definition.connections.filter((connection) => connection.kind === 'mqtt');
+  if (servers.length === 0) check.add(['connections'], NEEDS_SERVER);
+  if (servers.length > 1) check.add(['connections', definition.connections.indexOf(servers[1])], ONE_SERVER);
+}
+
 export function checkDefinition(
+  kind: CustomDeviceKind,
   definition: CustomDeviceDefinition,
   /** The MQTT servers that exist. */
   servers: ReadonlySet<number>,
 ): DefinitionIssue[] {
   const check = new Check();
+  checkKind(check, kind, definition);
   definition.connections.forEach((connection, index) => {
     if (connection.kind === 'http') check.headers(connection.headers, ['connections', index]);
     else {

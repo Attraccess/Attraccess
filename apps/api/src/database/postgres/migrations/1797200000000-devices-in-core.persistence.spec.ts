@@ -380,7 +380,9 @@ describe('DevicesInCore1797200000000 (persistence)', () => {
     const rig = new DeviceFlowRig();
     try {
       for (const device of await devices())
-        await custom.store.create(device.id, device as unknown as Parameters<typeof custom.store.create>[1]);
+        await custom.store.create(device.id, { kind: 'mqtt', ...device } as unknown as Parameters<
+          typeof custom.store.create
+        >[1]);
       rig.offer('custom', custom.provider);
       const audit = { record: jest.fn() };
       const graph = new TypeOrmFlowGraphStore(source, unitOfWorkFor(source), audit as never);

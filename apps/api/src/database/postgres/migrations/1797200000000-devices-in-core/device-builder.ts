@@ -1,4 +1,4 @@
-// The self-defined device of one resource or one global flow. Equal connections, actions and events are shared.
+// The HTTP or MQTT device of one resource or one global flow. Equal connections, actions and events are shared.
 import type {
   CustomDeviceActionDefinition,
   CustomDeviceConnection,

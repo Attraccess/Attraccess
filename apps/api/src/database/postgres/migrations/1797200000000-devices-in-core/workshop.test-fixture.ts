@@ -61,11 +61,20 @@ export class Workshop {
     expect(converted.flatMap(({ problems }) => problems)).toEqual([]);
     expect(conversion.flows.filter(({ problems }) => problems.length > 0).map(({ old }) => old.id)).toEqual(stops);
     for (const device of conversion.devices((text) => this.custom.encryption.encrypt(text)))
-      await this.custom.store.create(device.id, device as Pick<CustomDeviceRecord, 'name' | 'definition'>);
-    this.rig.offer('custom', this.custom.provider);
+      await this.custom.store.create(device.id, { kind: 'mqtt', ...device } as Pick<
+        CustomDeviceRecord,
+        'kind' | 'name' | 'definition'
+      >);
+    // As the update to HTTP and MQTT devices left them: the devices are offered as MQTT ones.
+    this.rig.offer('mqtt', this.custom.provider);
     this.rig.offer('companion', this.companion.provider);
 
-    const used = converted.map(({ old, nodes }) => ({ ...old, nodes }));
+    const used = converted.map(({ old, nodes }) => ({
+      ...old,
+      nodes: nodes.map((node) =>
+        node.data.provider === 'custom' ? { ...node, data: { ...node.data, provider: 'mqtt' } } : node,
+      ),
+    }));
     this.nodes = used.flatMap(({ id: flowId, resourceId, nodes }) =>
       nodes.map((node) => ({ ...node, flowId, resourceId, position: { x: 0, y: 0 } }) as unknown as FakeFlowNode),
     );

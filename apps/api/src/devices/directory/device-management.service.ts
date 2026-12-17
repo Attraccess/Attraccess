@@ -1,5 +1,5 @@
 // What an administrator does with one device on its page: tries an action, asks for a value now, renames or deletes it.
-import { CUSTOM_DEVICE_PROVIDER } from '@attraccess/application-models';
+import { isCustomDeviceProvider } from '@attraccess/application-models';
 import type { DeviceDescription, DeviceProvider } from '@attraccess/plugins-backend-sdk';
 import {
   BadGatewayException,
@@ -102,7 +102,7 @@ export class DeviceManagementService {
 
   /** The permissions the provider asks for on top of the one of the endpoint. */
   private requirePermissions(device: DeviceRef, what: 'remove' | 'rename', held: ReadonlySet<string>): void {
-    if (device.provider === CUSTOM_DEVICE_PROVIDER) return;
+    if (isCustomDeviceProvider(device.provider)) return;
     const required = this.registry.all().find(({ key }) => key === device.provider)?.provider.permissions?.[what] ?? [];
     if (required.some((permission) => !held.has(permission))) throw new ForbiddenException('Insufficient permissions');
   }
@@ -111,7 +111,7 @@ export class DeviceManagementService {
     this.requirePermissions(device, 'rename', held);
     const description = await this.described(device);
     if (!description.renamable) throw new ConflictException('This device cannot be renamed here.');
-    if (device.provider === CUSTOM_DEVICE_PROVIDER) await this.custom.rename(device.deviceId, name, actor);
+    if (isCustomDeviceProvider(device.provider)) await this.custom.rename(device.deviceId, name, actor);
     else await this.viaProvider(device, (provider) => provider.rename?.(device.deviceId, name));
     await this.record('device.renamed', device, name, actor, { previousName: line(description.name) });
   }
@@ -120,8 +120,8 @@ export class DeviceManagementService {
     this.requirePermissions(device, 'remove', held);
     const description = await this.described(device);
     if (!description.removable) throw new ConflictException('This device cannot be deleted here.');
-    // Self-defined devices record their own deletion.
-    if (device.provider === CUSTOM_DEVICE_PROVIDER) return this.custom.remove(device.deviceId, actor);
+    // HTTP and MQTT devices record their own deletion.
+    if (isCustomDeviceProvider(device.provider)) return this.custom.remove(device.deviceId, actor);
     await this.viaProvider(device, (provider) => provider.remove?.(device.deviceId));
     await this.record('device.deleted', device, description.name, actor, {});
   }

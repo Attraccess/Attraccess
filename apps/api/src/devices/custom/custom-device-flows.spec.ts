@@ -38,7 +38,7 @@ describe('device nodes with messages the broker keeps', () => {
     await rig.start();
     await eventually(() => expect(rig.startsOf(trigger)).toHaveLength(1));
     expect(rig.startsOf(trigger)[0]).toMatchObject({ data: { topic: 'door/a', payload: { open: true } } });
-    await custom.devices.update(node.deviceId, { name: 'Renamed', definition: door }, ACTOR);
+    await custom.devices.update('mqtt', node.deviceId, { name: 'Renamed', definition: door }, ACTOR);
     await quiet();
     expect(rig.startsOf(trigger)).toHaveLength(1);
     custom.broker.send(BROKER, 'door/a', { open: false }, true);
@@ -123,7 +123,7 @@ describe('device nodes with messages the broker keeps', () => {
       const other = await custom.add({ connections, states: [state] }, 'Other');
       const id = await custom.add({ connections, events: [button] });
       const observer = new DeviceWatchService(custom.registry);
-      const release = observer.watch('custom', other);
+      const release = observer.watch('mqtt', other);
       await eventually(() => expect(custom.broker.filters(BROKER)).toContain('plug/button'));
       await pressTwice(id);
       release();

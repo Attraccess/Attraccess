@@ -1,4 +1,4 @@
-import type { CustomDeviceRecord } from '@attraccess/application-models';
+import type { CustomDeviceKind, CustomDeviceRecord } from '@attraccess/application-models';
 import type { DeviceActionOutcome } from '@attraccess/plugins-backend-sdk';
 import { Inject, Injectable } from '@nestjs/common';
 import { cutText } from './cut-text';
@@ -6,6 +6,7 @@ import { auditSubjectKeyId } from '../../audit/policies/administration';
 import { AUDIT_RECORDER, type AuditActor, type AuditRecorder } from '../../audit/recorder/audit-event';
 
 export interface TestedAction {
+  kind: CustomDeviceKind;
   /** Null: the device was not saved yet. */
   deviceId: string | null;
   deviceName: string;
@@ -22,14 +23,14 @@ const line = (text: string): string => {
   return plain.length <= 256 ? plain : `${cutText(plain, 253)}...`;
 };
 
-/** What administrators do with self-defined devices, for the audit log. */
+/** What administrators do with HTTP and MQTT devices, for the audit log. */
 @Injectable()
 export class CustomDeviceAuditService {
   constructor(@Inject(AUDIT_RECORDER) private readonly audit: AuditRecorder) {}
 
   async saved(
     what: 'created' | 'updated' | 'deleted',
-    { id, name, definition }: Pick<CustomDeviceRecord, 'id' | 'name' | 'definition'>,
+    { id, kind, name, definition }: Pick<CustomDeviceRecord, 'id' | 'kind' | 'name' | 'definition'>,
     actor: AuditActor,
   ): Promise<void> {
     const { connections, states, events, actions } = definition;
@@ -40,6 +41,7 @@ export class CustomDeviceAuditService {
       subject: { type: 'custom-device', id: auditSubjectKeyId(id) },
       details: {
         deviceId: id,
+        deviceKind: kind,
         deviceName: line(name),
         connections: connections.length,
         states: states.length,
@@ -50,7 +52,7 @@ export class CustomDeviceAuditService {
   }
 
   async actionTested(tested: TestedAction, actor: AuditActor): Promise<void> {
-    const { deviceId, deviceName, actionName, target, outcome } = tested;
+    const { kind, deviceId, deviceName, actionName, target, outcome } = tested;
     await this.audit.record({
       domain: 'administration',
       action: 'custom_device.action_tested',
@@ -59,6 +61,7 @@ export class CustomDeviceAuditService {
       outcome: outcome === 'confirmed' || outcome === 'sent' ? 'succeeded' : 'failed',
       details: {
         ...(deviceId === null ? {} : { deviceId }),
+        deviceKind: kind,
         deviceName: line(deviceName),
         actionName: line(actionName),
         target: line(target),

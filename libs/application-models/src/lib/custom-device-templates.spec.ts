@@ -1,6 +1,10 @@
 import { CustomDeviceDefinitionSchema } from './custom-device';
 import { customDeviceReasonText } from './custom-device-reasons';
-import { CUSTOM_DEVICE_TEMPLATES, type CustomDeviceTemplateValues } from './custom-device-templates';
+import {
+  CUSTOM_DEVICE_TEMPLATES,
+  customDeviceTemplatesOf,
+  type CustomDeviceTemplateValues,
+} from './custom-device-templates';
 
 const build = (id: string, values: CustomDeviceTemplateValues, language: 'en' | 'de' = 'en') => {
   const template = CUSTOM_DEVICE_TEMPLATES.find((candidate) => candidate.id === id);
@@ -17,7 +21,28 @@ const FILLED: Record<string, CustomDeviceTemplateValues> = {
   'esphome-mqtt': { serverId: 1, prefix: 'laser/', switchId: 'relay', powerId: 'power', energyId: 'energy' },
 };
 
-describe('templates of self-defined devices', () => {
+describe('templates of HTTP and MQTT devices', () => {
+  it('belong to one kind, and a definition has only what the kind allows', () => {
+    expect(customDeviceTemplatesOf('http').map(({ id }) => id)).toEqual(['switch-http']);
+    expect(customDeviceTemplatesOf('mqtt').map(({ id }) => id)).toEqual([
+      'tasmota-plug',
+      'zigbee2mqtt-plug',
+      'zigbee2mqtt-sensor',
+      'switch-mqtt',
+      'esphome-mqtt',
+    ]);
+    for (const { id, kind } of CUSTOM_DEVICE_TEMPLATES) {
+      const { connections, states, actions, events, availability } = build(id, FILLED[id]);
+      const parts = [
+        ...connections.map((it) => it.kind),
+        ...states.map(({ source }) => source.kind),
+        ...actions.map(({ request }) => request.kind),
+      ];
+      expect(new Set(parts)).toEqual(new Set([kind]));
+      if (kind === 'http') expect([events.length, availability]).toEqual([0, null]);
+    }
+  });
+
   it.each(CUSTOM_DEVICE_TEMPLATES.map(({ id }) => id))('%s makes a complete definition in both languages', (id) => {
     for (const language of ['en', 'de'] as const) {
       const definition = build(id, FILLED[id], language);

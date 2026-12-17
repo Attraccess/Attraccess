@@ -1,5 +1,6 @@
-// Offers the devices administrators define over HTTP and MQTT to flows and pages, like a plugin offers its own.
-import { CUSTOM_DEVICE_PROVIDER, type CustomDeviceRecord } from '@attraccess/application-models';
+// Offers the devices administrators define to flows and pages, like a plugin offers its own: one provider for the HTTP
+// devices and one for the MQTT devices.
+import type { CustomDeviceKind, CustomDeviceRecord } from '@attraccess/application-models';
 import {
   MAIN_DEVICE_PART,
   unavailableReading,
@@ -13,7 +14,7 @@ import {
   type DeviceReading,
   type DeviceReadRequest,
 } from '@attraccess/plugins-backend-sdk';
-import { Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
+import type { OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { SYSTEM_AUDIT_ACTOR } from '../../audit/recorder/audit-event';
 import { EncryptionService } from '../../encryption/encryption.service';
 import { GONE } from '../errors';
@@ -31,14 +32,16 @@ import { CustomDeviceObservation } from './observation/custom-device-observation
 
 const refused = (reason: string): DeviceActionResult => ({ outcome: 'refused', reason });
 
-@Injectable()
+/** The devices of the given kinds, under one provider key. The two kinds have a provider each (`HttpDeviceProvider`). */
 export class CustomDeviceProvider implements DeviceProvider, OnModuleInit, OnModuleDestroy {
-  readonly name = 'HTTP/MQTT';
   private readonly observations = new Map<string, Set<CustomDeviceObservation>>();
   private registration: DeviceProviderRegistration | null = null;
   private stopListening: () => void = () => undefined;
 
   constructor(
+    readonly name: string,
+    private readonly key: string,
+    private readonly kinds: readonly CustomDeviceKind[],
     private readonly registry: DeviceProviderRegistry,
     private readonly devices: CustomDeviceService,
     private readonly actions: CustomDeviceActionsService,
@@ -52,7 +55,7 @@ export class CustomDeviceProvider implements DeviceProvider, OnModuleInit, OnMod
       for (const observation of this.observations.get(id) ?? []) void observation.load();
       this.registration?.changed();
     });
-    this.registration = this.registry.register(CUSTOM_DEVICE_PROVIDER, this);
+    this.registration = this.registry.register(this.key, this);
     this.registration.setReady(true);
   }
 
@@ -63,17 +66,17 @@ export class CustomDeviceProvider implements DeviceProvider, OnModuleInit, OnMod
   }
 
   async list(): Promise<readonly DeviceDescription[]> {
-    return (await this.devices.records()).map((record) => this.descriptionOf(record));
+    return (await this.devices.records()).filter(this.isMine).map((record) => this.descriptionOf(record));
   }
 
   async describe(deviceId: string): Promise<DeviceDescription | null> {
-    const record = await this.devices.record(deviceId);
+    const record = await this.mine(deviceId);
     return record && this.descriptionOf(record);
   }
 
   observe(deviceId: string, observer: DeviceObserver): DeviceObservation {
     const observation = new CustomDeviceObservation(deviceId, observer, {
-      find: (id) => this.devices.record(id),
+      find: (id) => this.mine(id),
       topics: this.topics,
       polls: this.polls,
       decrypt: this.decrypt,
@@ -92,7 +95,7 @@ export class CustomDeviceProvider implements DeviceProvider, OnModuleInit, OnMod
   }
 
   async read({ deviceId, part, state: key, timeoutMs }: DeviceReadRequest): Promise<DeviceReading> {
-    const definition = (await this.devices.record(deviceId))?.definition;
+    const definition = (await this.mine(deviceId))?.definition;
     const state = part === MAIN_DEVICE_PART && definition?.states.find((candidate) => candidate.key === key);
     if (!definition || !state || state.source.kind !== 'http') return unavailableReading('not_reported');
     try {
@@ -106,7 +109,7 @@ export class CustomDeviceProvider implements DeviceProvider, OnModuleInit, OnMod
   }
 
   async execute(request: DeviceActionRequest): Promise<DeviceActionResult> {
-    const definition = (await this.devices.record(request.deviceId))?.definition;
+    const definition = (await this.mine(request.deviceId))?.definition;
     if (!definition) return refused(GONE.device);
     if (request.part !== MAIN_DEVICE_PART) return refused(GONE.part);
     const action = definition.actions.find(({ key }) => key === request.action);
@@ -127,6 +130,14 @@ export class CustomDeviceProvider implements DeviceProvider, OnModuleInit, OnMod
 
   async rename(deviceId: string, name: string): Promise<void> {
     await this.devices.rename(deviceId, name, SYSTEM_AUDIT_ACTOR);
+  }
+
+  private readonly isMine = ({ kind }: CustomDeviceRecord): boolean => this.kinds.includes(kind);
+
+  /** Another kind of device is none of this provider's. */
+  private async mine(deviceId: string): Promise<CustomDeviceRecord | null> {
+    const record = await this.devices.record(deviceId);
+    return record && this.isMine(record) ? record : null;
   }
 
   private readonly decrypt = (value: string): string => this.encryption.decryptIfEncrypted(value) ?? '';

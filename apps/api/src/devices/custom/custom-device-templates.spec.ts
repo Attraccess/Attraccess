@@ -151,7 +151,7 @@ describe('devices made from a template', () => {
 
   const make = async (template: CustomDeviceTemplate, { values, says }: Sample) => {
     web.answer = ({ url }, response) => response.end(says[url] ?? '{"ison":true}');
-    const deviceId = await rig.add(template.build({ address: web.url, ...values }, 'en'));
+    const deviceId = await rig.add(template.build({ address: web.url, ...values }, 'en'), 'Laser', template.kind);
     const { parts } = (await rig.provider.describe(deviceId)) as DeviceDescription;
     return { deviceId, part: parts[0] };
   };
@@ -176,11 +176,11 @@ describe('devices made from a template', () => {
     if (!sample) throw new Error('Add what this device sends and takes to the samples.');
     const { deviceId, part } = await make(template, sample);
     expect(part.states.map(({ key }) => key)).toEqual(Object.keys(sample.states));
-    watch.watch('custom', deviceId);
+    watch.watch(template.kind, deviceId);
     await eventually(() => expect(rig.broker.filters(BROKER).length + web.requests.length).toBeGreaterThan(0));
     for (const [topic, text] of Object.entries(sample.says)) rig.broker.send(BROKER, topic, text);
     await eventually(() => {
-      const model = watch.model('custom', deviceId);
+      const model = watch.model(template.kind, deviceId);
       for (const [key, value] of Object.entries(sample.states)) {
         expect(model?.reading(MAIN_DEVICE_PART, key)).toMatchObject({ available: true, value, reason: null });
       }

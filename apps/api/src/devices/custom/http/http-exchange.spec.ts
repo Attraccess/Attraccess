@@ -8,7 +8,7 @@ const opened = (value: string) => {
   return value.replace('sealed:', '');
 };
 
-describe('a request of a self-defined device', () => {
+describe('a request of an HTTP device', () => {
   let device: FakeHttpDevice;
   let other: FakeHttpDevice;
 

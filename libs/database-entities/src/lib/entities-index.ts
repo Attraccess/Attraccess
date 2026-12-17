@@ -41,6 +41,7 @@ export { FormImage, FormImageHandoff } from './entities/form-image.entity';
 export { Message } from './entities/message.entity';
 export { MqttServer } from './entities/mqttServer.entity';
 export { CustomDevice } from './entities/custom-device.entity';
+export { DeviceSplitNotice } from './entities/device-split-notice.entity';
 export { NotificationPreference } from './entities/notification-preference.entity';
 export { DashboardPin } from './entities/dashboard-pin.entity';
 export { Passkey, PasskeyChallenge } from './entities/passkey.entity';
@@ -173,6 +174,7 @@ import { Form, FormField, FormSubmission, FormResourceOverride } from './entitie
 import { FormImage, FormImageHandoff } from './entities/form-image.entity';
 import { Message } from './entities/message.entity';
 import { CustomDevice } from './entities/custom-device.entity';
+import { DeviceSplitNotice } from './entities/device-split-notice.entity';
 import { MqttServer } from './entities/mqttServer.entity';
 import { NotificationPreference } from './entities/notification-preference.entity';
 import { DashboardPin } from './entities/dashboard-pin.entity';
@@ -245,6 +247,7 @@ export const entities = {
   ResourceIntroductionHistoryItem,
   MqttServer,
   CustomDevice,
+  DeviceSplitNotice,
   SSOProvider,
   SSOProviderOIDCConfiguration,
   SSOProviderSAMLConfiguration,

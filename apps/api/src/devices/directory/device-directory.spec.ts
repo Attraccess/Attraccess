@@ -1,4 +1,4 @@
-import { CUSTOM_DEVICE_PROVIDER, ResourceFlowNodeType } from '@attraccess/application-models';
+import { HTTP_DEVICE_PROVIDER, ResourceFlowNodeType } from '@attraccess/application-models';
 import { deviceReading, type DeviceProvider } from '@attraccess/plugins-backend-sdk';
 import { NotFoundException } from '@nestjs/common';
 import { DeviceWatchService } from '../device-watch.service';
@@ -184,10 +184,10 @@ describe('the device directory', () => {
     });
 
     it('lists the devices of a provider that is not ready', async () => {
-      registry.register(CUSTOM_DEVICE_PROVIDER, new FakeDeviceProvider());
+      registry.register(HTTP_DEVICE_PROVIDER, new FakeDeviceProvider());
       const { providers, devices } = await directory.getAll();
       expect(providers[1]).toMatchObject({ ready: false, status: 'not_ready' });
-      expect(devices[1]).toMatchObject({ provider: 'custom', custom: true });
+      expect(devices[1]).toMatchObject({ provider: 'http', custom: true });
     });
 
     it('takes the health from the observation when the provider knows it only then', async () => {

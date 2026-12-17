@@ -6,8 +6,9 @@ import { isUUID } from 'class-validator';
 import type { Repository } from 'typeorm';
 import type { CustomDeviceInput, CustomDeviceStore } from '../../../devices/custom/custom-device-store.port';
 
-const toRecord = ({ id, name, definition, createdAt, updatedAt }: CustomDevice): CustomDeviceRecord => ({
+const toRecord = ({ id, kind, name, definition, createdAt, updatedAt }: CustomDevice): CustomDeviceRecord => ({
   id,
+  kind,
   name,
   definition,
   createdAt,

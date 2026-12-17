@@ -57,8 +57,13 @@ describe('CustomDeviceObservation', () => {
     await web.stop();
   });
 
-  const observe = async (definition: CustomDeviceDefinitionInput, focus: string[] | 'all' = 'all') => {
-    const id = await rig.add(definition);
+  const observe = async (
+    definition: CustomDeviceDefinitionInput,
+    focus: string[] | 'all' = 'all',
+    /** The observation works with both kinds of source, whatever the checks of a kind allow. */
+    unchecked = false,
+  ) => {
+    const id = await (unchecked ? rig.addUnchecked(definition) : rig.add(definition));
     const observation = rig.provider.observe(id, observer);
     observation.focus?.(focus === 'all' ? 'all' : focus.map((state) => ({ part: 'main', state })));
     return { id, observation };
@@ -353,10 +358,14 @@ describe('CustomDeviceObservation', () => {
 
   it('stays heard while one of its connections works, and knows nothing about one that only acts', async () => {
     await web.stop();
-    await observe({
-      connections: [broker, { id: 'web', kind: 'http', baseUrl: web.url }],
-      states: [mqttState('power', 'power'), httpState('one', '/a')],
-    });
+    await observe(
+      {
+        connections: [broker, { id: 'web', kind: 'http', baseUrl: web.url }],
+        states: [mqttState('power', 'power'), httpState('one', '/a')],
+      },
+      'all',
+      true,
+    );
     await hears({ kind: 'readings', live: false, values: { one: 'connection_refused' } });
     expect(said[0]).toMatchObject({ kind: 'snapshot' });
     expect(said.some(({ kind }) => kind === 'interrupted')).toBe(false);
@@ -377,7 +386,7 @@ describe('CustomDeviceObservation', () => {
     await hears({ kind: 'readings', live: false, values: { power: 10 } });
     said.length = 0;
     const states = [mqttState('power', 'power'), mqttState('other', 'other')];
-    await rig.devices.update(id, { name: 'New', definition: { connections: [broker], states } }, ACTOR);
+    await rig.devices.update('mqtt', id, { name: 'New', definition: { connections: [broker], states } }, ACTOR);
     // The topic they share was never given up, so its value stays known.
     await eventually(() => expect(said[0]).toMatchObject({ values: { power: 10, other: 'not_reported' } }));
     expect(rig.broker.filters(BROKER)).toEqual(['power', 'other']);

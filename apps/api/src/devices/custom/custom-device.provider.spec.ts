@@ -67,7 +67,7 @@ async function httpDevice() {
 runDeviceProviderContract('an MQTT device', async () => {
   const { rig, deviceId, report } = await mqttDevice();
   return {
-    provider: rig.provider,
+    provider: rig.mqtt,
     deviceId,
     unknownDeviceId: UNKNOWN_ID,
     report: () => report(12),
@@ -80,7 +80,7 @@ runDeviceProviderContract('an MQTT device', async () => {
 runDeviceProviderContract('an HTTP device', async () => {
   const { rig, device, deviceId, report, stop } = await httpDevice();
   return {
-    provider: rig.provider,
+    provider: rig.http,
     deviceId,
     unknownDeviceId: 'not-even-a-uuid',
     report: () => report(12),
@@ -93,7 +93,7 @@ runDeviceProviderContract('an HTTP device', async () => {
 runDeviceSemantics('an MQTT device', async () => {
   const { rig, deviceId, report } = await mqttDevice();
   return {
-    provider: rig.provider,
+    provider: rig.mqtt,
     deviceId,
     number: { part: 'main', state: 'power' },
     report,
@@ -110,7 +110,7 @@ runDeviceSemantics('an MQTT device', async () => {
 runDeviceSemantics('an HTTP device', async () => {
   const { rig, device, deviceId, report, stop } = await httpDevice();
   return {
-    provider: rig.provider,
+    provider: rig.http,
     deviceId,
     number: { part: 'main', state: 'power' },
     report,
@@ -122,4 +122,28 @@ runDeviceSemantics('an HTTP device', async () => {
     remove: () => rig.devices.remove(deviceId, { id: 1, authenticationMethod: 'session' }),
     stop,
   };
+});
+
+describe('the providers of HTTP and MQTT devices', () => {
+  it('are two, each with the devices of its own kind', async () => {
+    const rig = new CustomDeviceRig();
+    const http = await rig.add(viaHttp('http://127.0.0.1:9'), 'Meter');
+    const mqtt = await rig.add(viaMqtt, 'Plug');
+    try {
+      expect(rig.registry.all().map(({ key, provider }) => [key, provider.name])).toEqual([
+        ['http', 'HTTP device'],
+        ['mqtt', 'MQTT device'],
+      ]);
+      expect((await rig.http.list()).map(({ id }) => id)).toEqual([http]);
+      expect((await rig.mqtt.list()).map(({ id }) => id)).toEqual([mqtt]);
+      expect(await rig.http.describe(mqtt)).toBeNull();
+      expect(await rig.mqtt.describe(http)).toBeNull();
+      expect(await rig.http.describe(http)).toMatchObject({ id: http, name: 'Meter' });
+      await expect(
+        rig.http.execute({ deviceId: mqtt, part: 'main', action: 'on', arguments: {}, origin: 'flow' } as never),
+      ).resolves.toMatchObject({ outcome: 'refused' });
+    } finally {
+      rig.stop();
+    }
+  });
 });

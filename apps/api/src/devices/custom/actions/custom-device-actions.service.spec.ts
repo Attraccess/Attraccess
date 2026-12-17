@@ -7,7 +7,7 @@ import { BROKER, CustomDeviceRig, FakeHttpDevice } from '../testing/custom-devic
 
 type ActionInput = NonNullable<CustomDeviceDefinitionInput['actions']>[number];
 
-describe('the actions of a self-defined device', () => {
+describe('the actions of an HTTP or MQTT device', () => {
   let rig: CustomDeviceRig;
   let web: FakeHttpDevice;
 
@@ -22,12 +22,13 @@ describe('the actions of a self-defined device', () => {
     await web.stop();
   });
 
+  /** An HTTP device when the actions are HTTP ones, an MQTT device otherwise. */
   const add = (...actions: Omit<ActionInput, 'name'>[]) =>
     rig.add({
-      connections: [
-        { id: 'broker', kind: 'mqtt', serverId: BROKER },
-        { id: 'web', kind: 'http', baseUrl: web.url, login: { type: 'bearer', token: 'top-secret' } },
-      ],
+      connections:
+        actions[0].request.kind === 'http'
+          ? [{ id: 'web', kind: 'http', baseUrl: web.url, login: { type: 'bearer', token: 'top-secret' } }]
+          : [{ id: 'broker', kind: 'mqtt', serverId: BROKER }],
       actions: actions.map((action) => ({ name: action.key, ...action })),
     });
   const execute = (

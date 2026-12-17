@@ -1,7 +1,8 @@
-// The devices administrators define: checked and encrypted on the way in, without secrets on the way out.
+// The HTTP and MQTT devices administrators define: checked and encrypted on the way in, without secrets on the way out.
 import {
   CustomDeviceDefinitionSchema,
   type CustomDeviceDefinition,
+  type CustomDeviceKind,
   type CustomDeviceRecord,
   type MqttServerRecord,
 } from '@attraccess/application-models';
@@ -68,38 +69,55 @@ export class CustomDeviceService implements OnModuleInit {
     return () => this.listeners.delete(listener);
   }
 
-  records(): Promise<CustomDeviceRecord[]> {
-    return this.store.list();
+  /** Every device, or only those of one kind. */
+  async records(kind?: CustomDeviceKind): Promise<CustomDeviceRecord[]> {
+    const all = await this.store.list();
+    return kind === undefined ? all : all.filter((record) => record.kind === kind);
   }
 
   record(id: string): Promise<CustomDeviceRecord | null> {
     return this.store.find(id);
   }
 
-  async list(): Promise<CustomDeviceDto[]> {
-    return (await this.store.list()).map(answered);
+  async list(kind: CustomDeviceKind): Promise<CustomDeviceDto[]> {
+    return (await this.records(kind)).map(answered);
   }
 
-  async get(id: string): Promise<CustomDeviceDto> {
+  /** A device of another kind is no device here. */
+  async get(kind: CustomDeviceKind, id: string): Promise<CustomDeviceDto> {
     const record = await this.store.find(id);
-    if (!record) throw notFound();
+    if (record?.kind !== kind) throw notFound();
     return answered(record);
   }
 
-  async create({ name, definition }: SaveCustomDeviceDto, actor: AuditActor): Promise<CustomDeviceDto> {
+  async create(
+    kind: CustomDeviceKind,
+    { name, definition }: SaveCustomDeviceDto,
+    actor: AuditActor,
+  ): Promise<CustomDeviceDto> {
     const record = await this.store.create(randomUUID(), {
+      kind,
       name,
-      definition: await this.checked(name, definition, null),
+      definition: await this.checked(kind, name, definition, null),
     });
     this.changed(record.id);
     await this.audit.saved('created', record, actor);
     return answered(record);
   }
 
-  async update(id: string, { name, definition }: SaveCustomDeviceDto, actor: AuditActor): Promise<CustomDeviceDto> {
+  async update(
+    kind: CustomDeviceKind,
+    id: string,
+    { name, definition }: SaveCustomDeviceDto,
+    actor: AuditActor,
+  ): Promise<CustomDeviceDto> {
     const before = await this.store.find(id);
-    if (!before) throw notFound();
-    const record = await this.store.update(id, { name, definition: await this.checked(name, definition, before) });
+    if (before?.kind !== kind) throw notFound();
+    const record = await this.store.update(id, {
+      kind,
+      name,
+      definition: await this.checked(kind, name, definition, before),
+    });
     if (!record) throw notFound();
     this.changed(id);
     await this.audit.saved('updated', record, actor);
@@ -110,15 +128,16 @@ export class CustomDeviceService implements OnModuleInit {
   async rename(id: string, name: string, actor: AuditActor): Promise<void> {
     const before = await this.store.find(id);
     if (!before) throw notFound();
-    const record = await this.store.update(id, { name, definition: before.definition });
+    const record = await this.store.update(id, { kind: before.kind, name, definition: before.definition });
     if (!record) throw notFound();
     this.changed(id);
     await this.audit.saved('updated', record, actor);
   }
 
-  async remove(id: string, actor: AuditActor): Promise<void> {
+  /** `kind`: only a device of this kind is meant. */
+  async remove(id: string, actor: AuditActor, kind?: CustomDeviceKind): Promise<void> {
     const record = await this.store.find(id);
-    if (!record || !(await this.store.delete(id))) throw notFound();
+    if (!record || (kind !== undefined && record.kind !== kind) || !(await this.store.delete(id))) throw notFound();
     this.changed(id);
     await this.audit.saved('deleted', record, actor);
   }
@@ -128,19 +147,21 @@ export class CustomDeviceService implements OnModuleInit {
    * Throws the answer to the request when it cannot be used.
    */
   private async checked(
+    kind: CustomDeviceKind,
     name: string,
     given: unknown,
     before: CustomDeviceRecord | null,
   ): Promise<CustomDeviceDefinition> {
     // Told together with the rest, so nobody has to save again to learn what else is wrong.
     const unnamed: DefinitionIssue[] = name === '' ? [{ path: ['name'], message: 'Enter a name.' }] : [];
-    const { definition, issues, missing } = await this.sealed(given, before, undefined, unnamed);
+    const { definition, issues, missing } = await this.sealed(kind, given, before, undefined, unnamed);
     if (issues.length + missing.length > 0) throw invalidDefinition([...issues, ...missing]);
     return definition;
   }
 
   /** A definition ready to be used, what is wrong with it, and the secrets that are missing. Throws when it is none. */
   async sealed(
+    kind: CustomDeviceKind,
     given: unknown,
     before: CustomDeviceRecord | null,
     /** Where a place of `given` is for whoever asked. */
@@ -156,7 +177,7 @@ export class CustomDeviceService implements OnModuleInit {
     const { definition, issues: missing, kept } = sealSecrets(parsed.data, before?.definition ?? null, encrypt);
     const serverIds = parsed.data.connections.flatMap((it) => (it.kind === 'mqtt' ? [it.serverId] : []));
     const found = await this.servers.findExistingServerIds(serverIds);
-    const issues = [...others, ...placed(checkDefinition(definition, found))];
+    const issues = [...others, ...placed(checkDefinition(kind, definition, found))];
     return { definition, issues, missing: placed(missing), kept };
   }
 

@@ -1,4 +1,4 @@
-// Does one action of a self-defined device, once. What is known about it decides the outcome; nothing is sent again.
+// Does one action of an HTTP or MQTT device, once. What is known about it decides the outcome; nothing is sent again.
 import type {
   CustomDeviceActionDefinition,
   CustomDeviceDefinition,

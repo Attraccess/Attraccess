@@ -1,7 +1,8 @@
-// Finds devices that announce themselves over MQTT for Home Assistant, and makes a definition of each. Adds nothing.
-import type { CustomDeviceRecord } from '@attraccess/application-models';
+// Finds devices that announce themselves over MQTT for Home Assistant, on every MQTT server, and makes a definition of
+// each. Adds nothing.
+import type { CustomDeviceRecord, MqttServerRecord } from '@attraccess/application-models';
 import type { DeviceText } from '@attraccess/plugins-backend-sdk';
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { setTimeout as wait } from 'node:timers/promises';
 import { MqttClientService } from '../../../mqtt/mqtt-client.service';
 import { MQTT_SERVER_STORE, type MqttServerStore } from '../../../mqtt/mqtt-server-store.port';
@@ -11,11 +12,13 @@ import {
   type DiscoverCustomDevicesDto,
   type DiscoveredDeviceDto,
   type DiscoveredDevicesDto,
+  type DiscoveredServerDto,
 } from '../dto/discovery.dto';
 import { MqttTopicsService, type TopicMessage } from '../mqtt/mqtt-topics.service';
 import { announcedEntities, announcementFilters, type AnnouncedEntity } from './announcement';
 import { foundDevice, grouped, type FoundDevice } from './found-device';
 import { UNSUPPORTED } from './unsupported';
+import type { Language } from './words';
 
 const NOTES: Readonly<Record<'partly' | 'unsupported', DeviceText>> = {
   partly: {
@@ -41,25 +44,49 @@ export class CustomDeviceDiscoveryService {
   ) {}
 
   async discover({
-    serverId,
     prefix = DEFAULT_PREFIX,
     language = 'en',
   }: DiscoverCustomDevicesDto): Promise<DiscoveredDevicesDto> {
-    if (!(await this.servers.findServer(serverId))) throw new NotFoundException('There is no such MQTT server.');
+    const servers = await this.servers.listServers();
+    if (servers.length === 0) return { devices: [], servers: [], reason: 'no_mqtt_servers' };
+    const added = (await this.devices.records('mqtt')).filter(({ definition }) => definition.discoveryId !== null);
+    // Every server listens at the same time; one that does not answer must not hold up or fail the others.
+    const results = await Promise.all(servers.map((server) => this.search(server, prefix, language, added)));
+    const devices = results
+      .flatMap(({ devices: found }) => found)
+      .sort((a, b) => a.name.localeCompare(b.name) || a.serverId - b.serverId);
+    const listed = results.map(({ server }) => server);
+    const [first] = listed;
+    return {
+      devices,
+      servers: listed,
+      reason: listed.every(({ problem }) => problem !== null) ? first.problem : null,
+    };
+  }
+
+  /** What one server announces; its problem when it cannot be searched. */
+  private async search(
+    { id, name }: Pick<MqttServerRecord, 'id' | 'name'>,
+    prefix: string,
+    language: Language,
+    added: readonly CustomDeviceRecord[],
+  ): Promise<{ server: DiscoveredServerDto; devices: DiscoveredDeviceDto[] }> {
+    const failed = (problem: string) => ({ server: { id, name, problem }, devices: [] });
     try {
-      await this.client.connect(serverId, false);
+      await this.client.connect(id, false);
     } catch {
-      return { devices: [], reason: 'broker_disconnected' };
+      return failed('broker_disconnected');
     }
-    const entities: AnnouncedEntity[] = [];
-    for (const { topic, text } of await this.announcements(serverId, prefix)) {
-      entities.push(...(announcedEntities(prefix, topic, text) ?? []));
+    try {
+      const entities: AnnouncedEntity[] = [];
+      for (const { topic, text } of await this.announcements(id, prefix)) {
+        entities.push(...(announcedEntities(prefix, topic, text) ?? []));
+      }
+      const devices = grouped(entities).map((group) => answered(foundDevice(group, id, language), { id, name }, added));
+      return { server: { id, name, problem: null }, devices };
+    } catch {
+      return failed('search_failed');
     }
-    const added = (await this.devices.records()).filter(({ definition }) => definition.discoveryId !== null);
-    const devices = grouped(entities)
-      .map((group) => answered(foundDevice(group, serverId, language), serverId, added))
-      .sort((a, b) => a.name.localeCompare(b.name));
-    return { devices, reason: null };
   }
 
   /** The last announcement on every topic. */
@@ -81,13 +108,20 @@ export class CustomDeviceDiscoveryService {
   }
 }
 
-function answered(found: FoundDevice, serverId: number, added: readonly CustomDeviceRecord[]): DiscoveredDeviceDto {
+function answered(
+  found: FoundDevice,
+  { id: serverId, name: serverName }: Pick<MqttServerRecord, 'id' | 'name'>,
+  added: readonly CustomDeviceRecord[],
+): DiscoveredDeviceDto {
   const { ids, name, model, definition, unsupported, availability } = found;
   const isSame = ({ definition: own }: CustomDeviceRecord) =>
     ids.includes(own.discoveryId ?? '') &&
     own.connections.some((connection) => connection.kind === 'mqtt' && connection.serverId === serverId);
   return {
-    discoveryId: ids[0],
+    // The same device may be announced on several servers; each is found once per server.
+    discoveryId: `${serverId}:${ids[0]}`,
+    serverId,
+    serverName,
     name,
     model,
     definition,

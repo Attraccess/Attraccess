@@ -1,4 +1,4 @@
-// Turns one announced entity into the states and actions of a self-defined device, with exactly the meaning it has in
+// Turns one announced entity into the states and actions of an HTTP or MQTT device, with exactly the meaning it has in
 // Home Assistant. What has another meaning throws an `UnsupportedError`.
 import type { CustomDeviceDefinitionInput } from '@attraccess/application-models';
 import { cutText } from '../cut-text';

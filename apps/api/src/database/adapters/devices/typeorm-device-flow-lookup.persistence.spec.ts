@@ -36,7 +36,7 @@ describe('TypeOrmDeviceFlowLookup (PostgreSQL)', () => {
       node('idle', off, event, { provider: 'companion', deviceId: '7' }),
       node('drill', other, control, { provider: 'companion', deviceId: '8' }),
       node('global', global, control, { provider: 'companion', deviceId: '7' }),
-      node('plug', on, control, { provider: 'custom', deviceId: '7' }),
+      node('plug', on, control, { provider: 'http', deviceId: '7' }),
       node('new', on, event, null),
       // Not a device node, whatever its data says.
       node('button', on, button, { provider: 'companion', deviceId: '7' }),

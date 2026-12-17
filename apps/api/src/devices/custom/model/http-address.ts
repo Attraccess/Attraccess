@@ -1,4 +1,4 @@
-// Where a request of a self-defined device goes.
+// Where a request of an HTTP or MQTT device goes.
 import type { CustomDeviceDefinition, CustomDeviceHttpRequest } from '@attraccess/application-models';
 import { argumentsIn } from './action-arguments';
 

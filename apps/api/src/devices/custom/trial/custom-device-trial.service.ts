@@ -4,6 +4,7 @@ import type {
   CustomDeviceActionDefinition,
   CustomDeviceDefinition,
   CustomDeviceHttpRequest,
+  CustomDeviceKind,
   CustomDeviceStateDefinition,
 } from '@attraccess/application-models';
 import { unavailableReading, type DeviceValue } from '@attraccess/plugins-backend-sdk';
@@ -86,8 +87,11 @@ export class CustomDeviceTrialService {
     private readonly audit: CustomDeviceAuditService,
   ) {}
 
-  async connection(trial: TestCustomDeviceConnectionDto): Promise<CustomDeviceConnectionTestDto> {
-    const { definition } = await this.use(trial, { list: 'connections', key: trial.connectionId });
+  async connection(
+    kind: CustomDeviceKind,
+    trial: TestCustomDeviceConnectionDto,
+  ): Promise<CustomDeviceConnectionTestDto> {
+    const { definition } = await this.use(kind, trial, { list: 'connections', key: trial.connectionId });
     const [connection] = definition.connections;
     const failed = (reason: string, status: number | null = null) => ({ works: false, reason, status });
     if (connection.kind === 'mqtt') {
@@ -119,16 +123,20 @@ export class CustomDeviceTrialService {
     }
   }
 
-  async state(trial: TestCustomDeviceStateDto): Promise<CustomDeviceStateTestDto> {
-    const { definition } = await this.use(trial, { list: 'states', key: trial.stateKey });
+  async state(kind: CustomDeviceKind, trial: TestCustomDeviceStateDto): Promise<CustomDeviceStateTestDto> {
+    const { definition } = await this.use(kind, trial, { list: 'states', key: trial.stateKey });
     const [state] = definition.states;
     const { source } = state;
     if (source.kind === 'http') return this.httpState(definition, state, source);
     return this.mqttState(definition, state, source, trial.seconds ?? DEFAULT_LISTEN_SECONDS);
   }
 
-  async action(trial: TestCustomDeviceActionDto, actor: AuditActor): Promise<CustomDeviceActionTestDto> {
-    const { definition, kept } = await this.use(trial, { list: 'actions', key: trial.actionKey });
+  async action(
+    kind: CustomDeviceKind,
+    trial: TestCustomDeviceActionDto,
+    actor: AuditActor,
+  ): Promise<CustomDeviceActionTestDto> {
+    const { definition, kept } = await this.use(kind, trial, { list: 'actions', key: trial.actionKey });
     const [action] = definition.actions;
     const saved = trial.deviceId === undefined ? null : await this.devices.record(trial.deviceId);
     const given = this.argumentsOf(definition, trial.arguments ?? {});
@@ -141,6 +149,7 @@ export class CustomDeviceTrialService {
     });
     await this.audit.actionTested(
       {
+        kind,
         deviceId: saved?.id ?? null,
         deviceName: trial.deviceName?.trim() || saved?.name || '',
         actionName: action.name,
@@ -154,8 +163,8 @@ export class CustomDeviceTrialService {
     return { outcome, reason: reason ?? null, data: truncated ? shortened(text) : (data ?? null), truncated };
   }
 
-  async event(trial: TestCustomDeviceEventDto): Promise<CustomDeviceEventTestDto> {
-    const { definition } = await this.use(trial, { list: 'events', key: trial.eventKey });
+  async event(kind: CustomDeviceKind, trial: TestCustomDeviceEventDto): Promise<CustomDeviceEventTestDto> {
+    const { definition } = await this.use(kind, trial, { list: 'events', key: trial.eventKey });
     const [event] = definition.events;
     const serverId = serverOf(definition);
     const ignored: CustomDeviceMessageDto[] = [];
@@ -249,13 +258,14 @@ export class CustomDeviceTrialService {
 
   /** The definition with only what is tried, ready to be used. Throws the answer to the request otherwise. */
   private async use(
+    kind: CustomDeviceKind,
     { definition: given, deviceId }: { definition: Record<string, unknown>; deviceId?: string },
     tried: Tried,
   ): Promise<SealedDefinition> {
     const trial = trialDefinition(given, tried);
     if (!trial) throw invalidDefinition([{ path: [tried.list], message: `There is no "${tried.key}".` }]);
     const before = deviceId === undefined ? null : await this.devices.record(deviceId);
-    const sealed = await this.devices.sealed(trial.definition, before, trial.placeOf);
+    const sealed = await this.devices.sealed(kind, trial.definition, before, trial.placeOf);
     if (sealed.issues.length > 0) throw invalidDefinition(sealed.issues);
     return sealed;
   }

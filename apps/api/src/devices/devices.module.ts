@@ -6,11 +6,12 @@ import { MqttModule } from '../mqtt/mqtt.module';
 import { ResourceListVisibilityModule } from '../resources/visibility/resource-list-visibility.module';
 import { CustomDeviceActionsService } from './custom/actions/custom-device-actions.service';
 import { CustomDeviceAuditService } from './custom/custom-device-audit.service';
-import { CustomDeviceController } from './custom/custom-device.controller';
-import { CustomDeviceProvider } from './custom/custom-device.provider';
 import { CustomDeviceService } from './custom/custom-device.service';
 import { CustomDeviceDiscoveryService } from './custom/discovery/custom-device-discovery.service';
+import { HttpDeviceController } from './custom/http-device.controller';
+import { CUSTOM_DEVICE_PROVIDER_DEFINITIONS } from './custom/custom-device-providers';
 import { HttpPollsService } from './custom/http/http-polls.service';
+import { MqttDeviceController } from './custom/mqtt-device.controller';
 import { MqttExchangeService } from './custom/mqtt/mqtt-exchange.service';
 import { MqttTopicsService } from './custom/mqtt/mqtt-topics.service';
 import { CustomDeviceTrialService } from './custom/trial/custom-device-trial.service';
@@ -31,14 +32,28 @@ import { DeviceNodesService } from './flow/device-nodes.service';
 import { DeviceReadService } from './flow/device-read.service';
 import { DeviceWaitService } from './flow/device-wait.service';
 import { DeviceProviderRegistry } from './provider-registry.service';
+import { DeviceSplitNoticeController } from './split-notice/device-split-notice.controller';
 
 /**
  * The devices of every provider and what flows do with them. Knows nothing of flows: the flows module starts them
  * (`DeviceTriggerService`) and runs the nodes.
  */
 @Module({
-  imports: [DevicesPersistenceModule, MqttPersistenceModule, MqttModule, ResourceListVisibilityModule, LiveTopicsModule],
-  controllers: [CustomDeviceController, DeviceDirectoryController, ResourceDevicesController],
+  imports: [
+    DevicesPersistenceModule,
+    MqttPersistenceModule,
+    MqttModule,
+    ResourceListVisibilityModule,
+    LiveTopicsModule,
+  ],
+  // Before the directory: `devices/http/:id` and `devices/split-notice` are no `devices/:provider/:deviceId`.
+  controllers: [
+    HttpDeviceController,
+    MqttDeviceController,
+    DeviceSplitNoticeController,
+    DeviceDirectoryController,
+    ResourceDevicesController,
+  ],
   providers: [
     DeviceProviderRegistry,
     DeviceWatchService,
@@ -60,7 +75,7 @@ import { DeviceProviderRegistry } from './provider-registry.service';
     CustomDeviceActionsService,
     CustomDeviceTrialService,
     CustomDeviceDiscoveryService,
-    CustomDeviceProvider,
+    ...CUSTOM_DEVICE_PROVIDER_DEFINITIONS,
     HttpPollsService,
     MqttTopicsService,
     MqttExchangeService,

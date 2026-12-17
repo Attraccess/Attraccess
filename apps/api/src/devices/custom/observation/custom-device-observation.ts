@@ -1,4 +1,4 @@
-// One self-defined device as it is observed: what its sources say, told in the order the core needs it. An edit swaps
+// One HTTP or MQTT device as it is observed: what its sources say, told in the order the core needs it. An edit swaps
 // the sources and starts over with what is known; a deletion ends it, until a device with the ID exists again.
 import type { CustomDeviceRecord } from '@attraccess/application-models';
 import {

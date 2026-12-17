@@ -4,7 +4,7 @@ import { lazyEncrypt, readWorld, writeConversion } from './1797200000000-devices
 
 /**
  * Devices in core (ATT-1575). The MQTT, HTTP and Companion nodes of every flow become device nodes: each resource and
- * each global flow that sends or receives something itself gets a self-defined device for it. Templates and paths after
+ * each global flow that sends or receives something itself gets an HTTP or MQTT device for it. Templates and paths after
  * them read the same values from their new places. A flow whose meaning is not certain is not guessed at: it is stored
  * as it was, encrypted, and stopped until somebody repairs it. Nodes of plugins are removed with their connections.
  */

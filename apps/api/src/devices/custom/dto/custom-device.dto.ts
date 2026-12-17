@@ -1,4 +1,8 @@
-import type { CustomDeviceDefinition } from '@attraccess/application-models';
+import {
+  CUSTOM_DEVICE_KINDS,
+  type CustomDeviceDefinition,
+  type CustomDeviceKind,
+} from '@attraccess/application-models';
 import { ApiProperty } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { IsObject, IsString, MaxLength } from 'class-validator';
@@ -26,6 +30,13 @@ export class SaveCustomDeviceDto {
 export class CustomDeviceDto {
   @ApiProperty({ format: 'uuid' })
   id!: string;
+
+  @ApiProperty({
+    enum: CUSTOM_DEVICE_KINDS,
+    enumName: 'CustomDeviceKind',
+    description: 'Decides what the definition may contain; also the key of the provider that offers the device',
+  })
+  kind!: CustomDeviceKind;
 
   @ApiProperty()
   name!: string;

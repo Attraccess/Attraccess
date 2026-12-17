@@ -1,5 +1,17 @@
 import { Auth, type AuthenticatedRequest } from '@attraccess/plugins-backend-sdk';
-import { Body, Controller, Delete, Get, HttpCode, NotFoundException, Param, Patch, Post, Query, Req } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  NotFoundException,
+  Param,
+  Patch,
+  Post,
+  Query,
+  Req,
+} from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { DeviceDetailsDto, DeviceFlowsDto, DeviceFlowsQueryDto, DeviceListDto } from './device-directory.dto';
 import { DeviceDirectoryService } from './device-directory.service';
@@ -37,7 +49,7 @@ export class DeviceDirectoryController {
     return this.directory.list();
   }
 
-  /** Not `devices/:provider/:deviceId`: that is where the definition of a self-defined device is (`devices/custom/:id`). */
+  /** Not `devices/:provider/:deviceId`: that is where the definitions of HTTP and MQTT devices are (`devices/http/:id`, `devices/mqtt/:id`). */
   @Get(':provider/:deviceId/details')
   @ApiOperation({
     summary: 'One device with its parts, values, events and actions',

@@ -1,4 +1,4 @@
-// The parts of self-defined devices that depend on how a real broker behaves: kept messages, an edit of the server and
+// The parts of HTTP and MQTT devices that depend on how a real broker behaves: kept messages, an edit of the server and
 // a broker that goes away.
 import { ResourceFlowNodeType } from '@attraccess/application-models';
 import { MAIN_DEVICE_PART } from '@attraccess/plugins-backend-sdk';
@@ -33,7 +33,7 @@ async function deviceAt(container: StartedTestContainer): Promise<MqttClient> {
   return client;
 }
 
-describe('a self-defined device on a real broker (e2e)', () => {
+describe('an HTTP or MQTT device on a real broker (e2e)', () => {
   let [first, second]: StartedTestContainer[] = [];
   let store: FakeMqttServerStore;
   let client: MqttClientService;
@@ -99,7 +99,7 @@ describe('a self-defined device on a real broker (e2e)', () => {
       part: MAIN_DEVICE_PART,
       event: 'press',
     });
-    const release = watch.watch('custom', ids[1]);
+    const release = watch.watch('mqtt', ids[1]);
     const battery = (from: DeviceWatchService, provider: string, id: string) =>
       eventually(
         () => expect(from.model(provider, id)?.reading(MAIN_DEVICE_PART, 'battery')).toMatchObject({ value: '80' }),
@@ -107,7 +107,7 @@ describe('a self-defined device on a real broker (e2e)', () => {
       );
     try {
       // What the broker keeps reaches both, although only the wider topic is subscribed.
-      await battery(watch, 'custom', ids[1]);
+      await battery(watch, 'mqtt', ids[1]);
       await flows.start();
       await battery(flows.watch, 'tested', ids[0]);
       await quiet(500);
@@ -137,12 +137,12 @@ describe('a self-defined device on a real broker (e2e)', () => {
     await device.publishAsync('plug/online', 'online', { retain: true, qos: 1 });
     await device.publishAsync('plug/power', '10', { retain: true, qos: 1 });
 
-    const { devices: found } = await rig.discovery.discover({ serverId: BROKER });
+    const { devices: found } = await rig.discovery.discover({});
     expect(found).toHaveLength(1);
     const id = await rig.add(found[0].definition as never, found[0].name);
 
-    watch.watch('custom', id);
-    const model = () => watch.model('custom', id);
+    watch.watch('mqtt', id);
+    const model = () => watch.model('mqtt', id);
     const state = found[0].definition?.states.find(({ name }) => name === 'Power')?.key as string;
     const power = (value: number) =>
       eventually(() => expect(model()?.reading(MAIN_DEVICE_PART, state)).toMatchObject({ value }), 20_000);
