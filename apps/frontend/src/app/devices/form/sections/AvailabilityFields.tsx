@@ -1,8 +1,11 @@
 import { LabeledSwitch } from '@attraccess/plugins-frontend-ui';
 import { useDeviceForm } from '../DeviceFormContext';
 import { ConnectionSelect } from '../fields/ConnectionSelect';
-import { TextInput } from '../fields/TextInput';
+import { SuggestingTextInput } from '../fields/SuggestingTextInput';
 import type { DraftAvailability } from '../model/draft';
+import { usePathSuggestions } from '../samples/usePathSuggestions';
+import { useTopicSuggestions } from '../samples/useTopicSuggestions';
+import { useValueSuggestions } from '../samples/useValueSuggestions';
 import { useFormTranslations } from '../useFormTranslations';
 
 /** Many MQTT devices publish on a topic of their own whether they are online. */
@@ -11,6 +14,11 @@ export function AvailabilityFields() {
   const { draft, change, clearIssues } = useDeviceForm();
   const { availability, connections } = draft;
   const mqtt = connections.find(({ kind }) => kind === 'mqtt');
+  const connectionId = availability?.connectionId ?? null;
+  const topic = availability?.topic ?? '';
+  const topics = useTopicSuggestions(connectionId);
+  const paths = usePathSuggestions(connectionId, topic);
+  const values = useValueSuggestions(connectionId, topic, availability?.path ?? '');
   const set = (patch: Partial<DraftAvailability>) =>
     change((all) => ({ ...all, availability: all.availability && { ...all.availability, ...patch } }));
   const toggle = (isOn: boolean) => {
@@ -39,27 +47,31 @@ export function AvailabilityFields() {
             value={availability.connectionId}
             onChange={(connection) => connection && set({ connectionId: connection.id })}
           />
-          <TextInput
+          <SuggestingTextInput
             path="availability.topic"
             label={t('device.availabilityTopic')}
+            suggestions={topics}
             value={availability.topic}
             onChange={(topic) => set({ topic })}
           />
-          <TextInput
+          <SuggestingTextInput
             path="availability.online"
             label={t('device.online')}
+            suggestions={values}
             value={availability.online}
             onChange={(online) => set({ online })}
           />
-          <TextInput
+          <SuggestingTextInput
             path="availability.offline"
             label={t('device.offline')}
+            suggestions={values}
             value={availability.offline}
             onChange={(offline) => set({ offline })}
           />
-          <TextInput
+          <SuggestingTextInput
             path="availability.path"
             label={t('states.valuePath')}
+            suggestions={paths}
             description={t('states.valuePathHint')}
             value={availability.path}
             onChange={(path) => set({ path })}

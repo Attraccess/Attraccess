@@ -1,9 +1,11 @@
 import { Button } from '@heroui/react';
 import { PlusIcon, Trash2Icon } from 'lucide-react';
 import { useDeviceForm } from '../DeviceFormContext';
+import { SuggestingTextInput } from '../fields/SuggestingTextInput';
 import { TextInput } from '../fields/TextInput';
 import type { DraftChoice } from '../model/draft';
 import { replaced, without } from '../model/replaced';
+import type { Suggestion } from '../samples/suggestions';
 import { useFormTranslations } from '../useFormTranslations';
 
 interface ChoicesEditorProps<Choice extends DraftChoice> {
@@ -15,11 +17,13 @@ interface ChoicesEditorProps<Choice extends DraftChoice> {
   textLabel: string;
   textOf: (choice: Choice) => string;
   withText: (choice: Choice, text: string) => Choice;
+  /** What the device was seen sending; leave it out where nothing is heard. */
+  textSuggestions?: readonly Suggestion[];
 }
 
 /** A list of choices: the text between Attraccess and the device, and what people read instead. */
 export function ChoicesEditor<Choice extends DraftChoice>(props: Readonly<ChoicesEditorProps<Choice>>) {
-  const { path, choices, onChange, newChoice, textLabel, textOf, withText } = props;
+  const { path, choices, onChange, newChoice, textLabel, textOf, withText, textSuggestions } = props;
   const { t } = useFormTranslations();
   const { issueAt, clearIssue, clearIssues } = useDeviceForm();
   const issue = issueAt(path);
@@ -28,12 +32,22 @@ export function ChoicesEditor<Choice extends DraftChoice>(props: Readonly<Choice
       <legend className="mb-1 text-sm font-medium">{t('choices.title')}</legend>
       {choices.map((choice, index) => (
         <div key={choice.uid} className="grid w-full grid-cols-[1fr_1fr_auto] items-start gap-3">
-          <TextInput
-            path={`${path}.${index}.value`}
-            label={textLabel}
-            value={textOf(choice)}
-            onChange={(text) => onChange(replaced(choices, withText(choice, text)))}
-          />
+          {textSuggestions ? (
+            <SuggestingTextInput
+              path={`${path}.${index}.value`}
+              label={textLabel}
+              value={textOf(choice)}
+              suggestions={textSuggestions}
+              onChange={(text) => onChange(replaced(choices, withText(choice, text)))}
+            />
+          ) : (
+            <TextInput
+              path={`${path}.${index}.value`}
+              label={textLabel}
+              value={textOf(choice)}
+              onChange={(text) => onChange(replaced(choices, withText(choice, text)))}
+            />
+          )}
           <TextInput
             path={`${path}.${index}.name`}
             label={t('choices.name')}

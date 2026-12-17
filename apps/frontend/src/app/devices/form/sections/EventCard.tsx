@@ -4,10 +4,12 @@ import { ConnectionSelect } from '../fields/ConnectionSelect';
 import { KeyInput } from '../fields/KeyInput';
 import { MoreSettings } from '../fields/MoreSettings';
 import { QosSelect } from '../fields/QosSelect';
+import { SuggestingTextInput } from '../fields/SuggestingTextInput';
 import { TextInput } from '../fields/TextInput';
 import type { DraftEvent } from '../model/draft';
 import { renamed } from '../model/renamed';
 import { replaced, without } from '../model/replaced';
+import { useTopicSuggestions } from '../samples/useTopicSuggestions';
 import { EventTrial } from '../trials/EventTrial';
 import { useFormTranslations } from '../useFormTranslations';
 import { EventMatchFields } from './EventMatchFields';
@@ -18,6 +20,7 @@ export function EventCard({ index, event }: Readonly<{ index: number; event: Dra
   const { t } = useFormTranslations();
   const { draft, change, clearIssues } = useDeviceForm();
   const path = `events.${index}`;
+  const topics = useTopicSuggestions(event.connectionId);
   const title = event.name || t('unnamed');
   const set = (patch: Partial<DraftEvent>) =>
     change((all) => ({ ...all, events: replaced(all.events, { ...event, ...patch }) }));
@@ -53,14 +56,21 @@ export function EventCard({ index, event }: Readonly<{ index: number; event: Dra
         value={event.connectionId}
         onChange={(connection) => connection && set({ connectionId: connection.id })}
       />
-      <TextInput
+      <SuggestingTextInput
         path={`${path}.topic`}
         label={t('events.topic')}
+        suggestions={topics}
         description={t('events.topicHint')}
         value={event.topic}
         onChange={(topic) => set({ topic })}
       />
-      <EventMatchFields path={`${path}.match`} match={event.match} onChange={(match) => set({ match })} />
+      <EventMatchFields
+        path={`${path}.match`}
+        connectionId={event.connectionId}
+        topic={event.topic}
+        match={event.match}
+        onChange={(match) => set({ match })}
+      />
       <MoreSettings paths={[`${path}.qos`, `${path}.key`]}>
         <div>
           <LabeledSwitch isSelected={event.includeRetained} onChange={(includeRetained) => set({ includeRetained })}>

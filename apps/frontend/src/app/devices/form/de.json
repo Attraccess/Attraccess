@@ -239,5 +239,24 @@
     "ignored": "Nachrichten, die nicht zählen",
     "failed": "Der Test konnte nicht ausgeführt werden",
     "invalid": "Fülle zuerst die markierten Felder aus."
+  },
+  "samples": {
+    "listening": "Empfange Nachrichten von {{server}} · {{seen}}",
+    "paused": "Empfang von {{server}} pausiert · {{seen}}",
+    "noMessages": "Noch keine Nachrichten",
+    "topicsSeen": {
+      "one": "{{formattedCount}} Topic gesehen",
+      "many": "{{formattedCount}} Topics gesehen"
+    },
+    "unavailable": "Vorschläge aus Live-Nachrichten sind gerade nicht verfügbar.",
+    "pause": "Pausieren",
+    "pauseOn": "Empfang von {{server}} pausieren",
+    "resume": "Fortsetzen",
+    "resumeOn": "Empfang von {{server}} fortsetzen",
+    "retry": "Erneut versuchen",
+    "retryOn": "Empfang von {{server}} erneut versuchen",
+    "suggestions": "Auf dem MQTT-Server gesehen: {{field}}",
+    "recentPayloads": "Letzte Nachrichten auf diesem Topic",
+    "usePayload": "Nachricht {{payload}} übernehmen"
   }
 }

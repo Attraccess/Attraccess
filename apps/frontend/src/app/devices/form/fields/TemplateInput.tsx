@@ -5,15 +5,19 @@ import { useRef, type ComponentProps } from 'react';
 import type { DraftArgument } from '../model/draft';
 import { placeholderOf } from '../model/withArgument';
 import { useFormTranslations } from '../useFormTranslations';
+import type { Suggestion } from '../samples/suggestions';
+import { SuggestingTextInput } from './SuggestingTextInput';
 import { TextInput } from './TextInput';
 
 interface TemplateInputProps extends Omit<ComponentProps<typeof TextInput>, 'inputRef' | 'children'> {
   /** The inputs of the action that can be inserted; the button only shows when there are some. */
   inputs: readonly DraftArgument[];
+  /** What was seen on the broker, for a single line; leave it out where nothing is heard. */
+  suggestions?: readonly Suggestion[];
 }
 
 /** A text of an action, into which the inputs of the action can be inserted where the cursor is. */
-export function TemplateInput({ inputs, ...field }: Readonly<TemplateInputProps>) {
+export function TemplateInput({ inputs, suggestions, ...field }: Readonly<TemplateInputProps>) {
   const { t } = useFormTranslations();
   const inputRef = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
   const { value, onChange } = field;
@@ -26,7 +30,11 @@ export function TemplateInput({ inputs, ...field }: Readonly<TemplateInputProps>
 
   return (
     <div className="flex w-full min-w-0 flex-col items-start gap-1">
-      <TextInput {...field} inputRef={inputRef} />
+      {suggestions && !field.isMultiline ? (
+        <SuggestingTextInput {...field} suggestions={suggestions} inputRef={inputRef} />
+      ) : (
+        <TextInput {...field} inputRef={inputRef} />
+      )}
       {inputs.length > 0 && (
         <Dropdown>
           <DropdownTrigger

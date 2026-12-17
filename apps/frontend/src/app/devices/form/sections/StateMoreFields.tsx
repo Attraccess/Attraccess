@@ -4,8 +4,10 @@ import { KeyInput } from '../fields/KeyInput';
 import { MoreSettings } from '../fields/MoreSettings';
 import { NumberInput } from '../fields/NumberInput';
 import { QosSelect } from '../fields/QosSelect';
-import { TextInput } from '../fields/TextInput';
+import { SuggestingTextInput } from '../fields/SuggestingTextInput';
 import type { DraftState } from '../model/draft';
+import { stateTopic } from '../samples/stateTopic';
+import { useValueSuggestions } from '../samples/useValueSuggestions';
 import { useFormTranslations } from '../useFormTranslations';
 
 const FIELDS = ['onValue', 'offValue', 'factor', 'key'];
@@ -20,22 +22,25 @@ interface StateMoreFieldsProps {
 export function StateMoreFields({ path, state, onChange }: Readonly<StateMoreFieldsProps>) {
   const { t } = useFormTranslations();
   const { source, type } = state;
+  const values = useValueSuggestions(source.connectionId, stateTopic(state), state.path);
   const paths = [...FIELDS, ...SOURCE_FIELDS.map((field) => `source.${field}`)].map((field) => `${path}.${field}`);
   return (
     <MoreSettings paths={paths}>
       <div className="grid items-start gap-4 sm:grid-cols-2">
         {type === 'boolean' && (
           <>
-            <TextInput
+            <SuggestingTextInput
               path={`${path}.onValue`}
               label={t('states.onValue')}
+              suggestions={values}
               description={t('states.onOffHint')}
               value={state.onValue}
               onChange={(onValue) => onChange({ onValue })}
             />
-            <TextInput
+            <SuggestingTextInput
               path={`${path}.offValue`}
               label={t('states.offValue')}
+              suggestions={values}
               value={state.offValue}
               onChange={(offValue) => onChange({ offValue })}
             />

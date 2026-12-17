@@ -1,0 +1,242 @@
+import '@testing-library/jest-dom/vitest';
+import { act, cleanup, configure, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { createMemoryRouter, RouterProvider } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { EditDevicePage } from '../EditDevicePage';
+
+// Coverage instrumentation plus parallel nx tasks make renders slow.
+configure({ asyncUtilTimeout: 10_000 });
+
+interface LiveOptions {
+  mqttServerId: number;
+  filter: string;
+  enabled?: boolean;
+  onUpdate: (event: unknown) => void;
+  onUnavailable?: () => void;
+}
+
+const api = vi.hoisted(() => ({ device: {} as object, granted: true }));
+// Tracks subscriptions like the live-updates client does: one per effect run, released in its cleanup.
+const live = vi.hoisted(() => ({
+  active: new Map<string, { current: LiveOptions }>(),
+  opened: [] as string[],
+}));
+vi.mock('../../../../utils/live-updates', async () => {
+  const { useEffect, useRef } = await import('react');
+  return {
+    useLiveUpdates: (options: LiveOptions) => {
+      const latest = useRef(options);
+      latest.current = options;
+      const { mqttServerId, filter, enabled = true } = options;
+      useEffect(() => {
+        if (!enabled) return undefined;
+        const key = `${mqttServerId}:${filter}`;
+        live.active.set(key, latest);
+        live.opened.push(key);
+        return () => {
+          live.active.delete(key);
+        };
+      }, [mqttServerId, filter, enabled]);
+      return { abort: () => undefined, owner: null };
+    },
+  };
+});
+vi.mock('../../../../hooks/useAuth', () => ({ useAuth: () => ({ hasPermission: () => api.granted }) }));
+vi.mock('@attraccess/react-query-client', async (original) => ({
+  ...(await original<typeof import('@attraccess/react-query-client')>()),
+  useMqttServersGetAll: () => ({
+    data: [
+      { id: 3, name: 'Broker' },
+      { id: 4, name: 'Lab broker' },
+    ],
+  }),
+  useCustomDevicesGetOneById: () => api.device,
+}));
+vi.mock('../../../../components/toastProvider', () => ({
+  useToastMessage: () => ({ success: vi.fn(), error: vi.fn() }),
+}));
+
+const base64 = (text: string) => btoa(String.fromCharCode(...new TextEncoder().encode(text)));
+let clock = 0;
+function emit(serverId: number, messages: [topic: string, payload: string][]) {
+  const subscription = live.active.get(`${serverId}:#`);
+  if (!subscription) throw new Error(`no subscription on server ${serverId}`);
+  act(() =>
+    subscription.current.onUpdate({
+      eventType: 'messages',
+      dropped: 0,
+      messages: messages.map(([topic, payload]) => ({
+        topic,
+        payload: base64(payload),
+        size: payload.length,
+        truncated: false,
+        receivedAt: ++clock,
+      })),
+    }),
+  );
+}
+
+const field = (path: string) => document.querySelector(`[data-cy="device-field-${path}"]`) as HTMLInputElement;
+const press = (name: string | RegExp) => userEvent.click(screen.getByRole('button', { name }));
+const options = () => screen.queryAllByRole('option').map((option) => option.textContent);
+
+function show(connections: object[], withItems = true) {
+  api.device = {
+    data: {
+      id: 'd-1',
+      name: 'Plug',
+      storedSecrets: [],
+      definition: {
+        connections,
+        states: withItems
+          ? [
+              {
+                key: 'power',
+                name: 'Power',
+                type: 'boolean',
+                source: { kind: 'mqtt', connectionId: 'mqtt', topic: 'stat/plug1/POWER' },
+              },
+            ]
+          : [],
+        events: withItems ? [{ key: 'press', name: 'Pressed', connectionId: 'mqtt', topic: 'z2m/remote/+' }] : [],
+        actions: [],
+      },
+    },
+  };
+  const router = createMemoryRouter([{ path: '/devices/custom/:deviceId/edit', element: <EditDevicePage /> }], {
+    initialEntries: ['/devices/custom/d-1/edit'],
+  });
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+}
+
+const MQTT = { id: 'mqtt', kind: 'mqtt', serverId: 3 };
+
+beforeEach(() => {
+  api.granted = true;
+  live.active.clear();
+  live.opened = [];
+});
+afterEach(cleanup);
+
+describe('listening', () => {
+  it('subscribes to all topics once per server, however many connections and fields use it', async () => {
+    show([MQTT, { id: 'mqtt_2', kind: 'mqtt', serverId: 3 }, { id: 'lab', kind: 'mqtt', serverId: 4 }]);
+    await screen.findByRole('button', { name: 'Power' });
+    expect([...live.active.keys()].sort()).toEqual(['3:#', '4:#']);
+    expect(live.opened).toHaveLength(2);
+  });
+
+  it('does not listen without the permission or without an MQTT server', async () => {
+    api.granted = false;
+    show([MQTT]);
+    await screen.findByRole('button', { name: 'Power' });
+    expect(live.opened).toEqual([]);
+    cleanup();
+    api.granted = true;
+    show([{ id: 'http', kind: 'http', baseUrl: 'http://192.168.1.20', login: { type: 'none' } }], false);
+    await screen.findByRole('button', { name: 'HTTP: http://192.168.1.20' });
+    expect(live.opened).toEqual([]);
+  });
+
+  it('stops while the tab is hidden and when the server changes', async () => {
+    show([MQTT]);
+    await screen.findByRole('button', { name: 'Power' });
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    expect(live.active.size).toBe(0);
+    visibility.mockReturnValue('visible');
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    expect([...live.active.keys()]).toEqual(['3:#']);
+    visibility.mockRestore();
+
+    await press('MQTT: Broker');
+    await userEvent.click(within(field('connections.0.serverId')).getByRole('button'));
+    await userEvent.click(await screen.findByRole('option', { name: 'Lab broker' }));
+    expect([...live.active.keys()]).toEqual(['4:#']);
+  });
+
+  it('shows what it hears in the connection, and can be paused and tried again', async () => {
+    show([MQTT]);
+    await press('MQTT: Broker');
+    const line = screen.getByText(/Listening for messages on Broker/);
+    expect(line).toHaveTextContent('Listening for messages on Broker · No messages yet');
+    emit(3, [
+      ['stat/plug1/POWER', 'ON'],
+      ['tele/plug1/SENSOR', '{}'],
+    ]);
+    expect(line).toHaveTextContent('Listening for messages on Broker · 2 topics seen');
+
+    await press('Pause listening on Broker');
+    expect(live.active.size).toBe(0);
+    expect(screen.getByText(/Paused listening/)).toHaveTextContent('· 2 topics seen');
+    await press('Resume listening on Broker');
+    expect(live.active.size).toBe(1);
+
+    act(() => live.active.get('3:#')?.current.onUnavailable?.());
+    expect(screen.getByRole('status')).toHaveTextContent('Suggestions from live messages are not available right now.');
+    const opened = live.opened.length;
+    await press('Try listening on Broker again');
+    expect(live.opened).toHaveLength(opened + 1);
+    expect(screen.getByText(/Listening for messages on Broker/)).toBeInTheDocument();
+  });
+});
+
+describe('the fields', () => {
+  it('offer the topics seen, filtered by what is typed, and keep any other text', async () => {
+    show([MQTT]);
+    await press('Power');
+    emit(3, [
+      ['tele/plug1/SENSOR', '{"ENERGY":{"Power":12.4}}'],
+      ['stat/plug1/POWER', 'ON'],
+      ['zigbee2mqtt/remote', '{"action":"single"}'],
+    ]);
+    const topic = field('states.0.source.topic');
+    await userEvent.clear(topic);
+    await userEvent.type(topic, 'plug');
+    await waitFor(() => expect(options()).toEqual(['stat/plug1/POWER', 'tele/plug1/SENSOR']));
+    await userEvent.click(screen.getByRole('option', { name: 'tele/plug1/SENSOR' }));
+    expect(topic).toHaveValue('tele/plug1/SENSOR');
+
+    await userEvent.clear(topic);
+    await userEvent.type(topic, 'my/own/topic{Enter}');
+    fireEvent.blur(topic);
+    expect(topic).toHaveValue('my/own/topic');
+  });
+
+  it('offer the paths of the JSON messages on the topic, with a value each, and the values at a path', async () => {
+    show([MQTT]);
+    await press('Power');
+    emit(3, [['tele/plug1/SENSOR', '{"Time":"2026-12-17T10:00:00","ENERGY":{"Power":12.4,"Today":0.31}}']]);
+    fireEvent.change(field('states.0.source.topic'), { target: { value: 'tele/plug1/SENSOR' } });
+    await userEvent.click(field('states.0.path'));
+    await waitFor(() => expect(options()).toEqual(['Time2026-12-17T10:00:00', 'ENERGY.Power12.4', 'ENERGY.Today0.31']));
+    await userEvent.click(screen.getByRole('option', { name: /ENERGY\.Power/ }));
+    expect(field('states.0.path')).toHaveValue('ENERGY.Power');
+  });
+
+  it('offer the values of an event with wildcards, and nothing where nothing was heard', async () => {
+    show([MQTT]);
+    await press('Pressed');
+    await userEvent.click(screen.getByRole('switch', { name: 'Only messages with a certain value count' }));
+    await userEvent.click(field('events.0.match.value'));
+    expect(screen.queryByRole('listbox')).toBeNull();
+    emit(3, [
+      ['z2m/remote/a', '{"action":"single"}'],
+      ['z2m/remote/b', '{"action":"hold"}'],
+    ]);
+    fireEvent.change(field('events.0.topic'), { target: { value: 'z2m/remote/+' } });
+    fireEvent.change(field('events.0.match.path'), { target: { value: 'action' } });
+    await userEvent.click(field('events.0.match.value'));
+    await waitFor(() => expect(options()).toEqual(['hold', 'single']));
+  });
+});

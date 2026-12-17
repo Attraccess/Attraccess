@@ -2,6 +2,7 @@ import { useCallback, useMemo, type ReactNode } from 'react';
 import { DeviceFormContext } from './DeviceFormContext';
 import { issueText, type DeviceIssue } from './issues';
 import type { DeviceDraft } from './model/draft';
+import { LiveSamplesProvider } from './samples/LiveSamplesProvider';
 import { useFormTranslations } from './useFormTranslations';
 
 interface DeviceFormProviderProps {
@@ -40,5 +41,9 @@ export function DeviceFormProvider(props: Readonly<DeviceFormProviderProps>) {
     }),
     [draft, onChange, deviceId, issues, language, clearIssue, clearIssues, showIssues],
   );
-  return <DeviceFormContext value={value}>{children}</DeviceFormContext>;
+  return (
+    <DeviceFormContext value={value}>
+      <LiveSamplesProvider connections={draft.connections}>{children}</LiveSamplesProvider>
+    </DeviceFormContext>
+  );
 }
