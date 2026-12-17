@@ -1,6 +1,5 @@
 // A frozen copy of the wizard matcher (libs/application-models/src/lib/simple-flow) as it was when the editor mode of
 // existing flows was set. Do not change it with the shared module: the migration must keep doing the same thing.
-/* eslint-disable */
 /**
  * The wizard view of a flow ("simple mode"): which devices a resource switches at the start and the end of a usage
  * session, and whether it is marked unhealthy while a device cannot be reached. It maps to and from the ordinary nodes

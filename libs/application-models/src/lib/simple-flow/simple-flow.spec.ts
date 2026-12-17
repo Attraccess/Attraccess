@@ -2,6 +2,10 @@ import { fitsSimpleFlow, fromGraph, toGraph } from './index';
 import type { SimpleFlowConfig, SimpleFlowGraph } from './simple-flow-config';
 
 const onOff = { provider: 'custom', deviceId: 'plug-1', part: 'main' };
+const must = <T>(value: T | undefined): T => {
+  if (value === undefined) throw new Error('missing');
+  return value;
+};
 const counter = () => {
   let n = 0;
   return () => `id-${++n}`;
@@ -111,10 +115,18 @@ describe('simple flow graph mapping', () => {
         ...graph,
         edges: [
           ...graph.edges,
-          { id: 'e', source: started!.id, sourceHandle: 'output', target: stopped!.id, targetHandle: 'input' },
+          {
+            id: 'e',
+            source: must(started).id,
+            sourceHandle: 'output',
+            target: must(stopped).id,
+            targetHandle: 'input',
+          },
         ],
       });
-      expect(reading.removed).toEqual([{ kind: 'edge', edgeId: 'e', source: started!.id, target: stopped!.id }]);
+      expect(reading.removed).toEqual([
+        { kind: 'edge', edgeId: 'e', source: must(started).id, target: must(stopped).id },
+      ]);
     });
 
     it('lists a changed failure handling and an unknown setting of a kept node', () => {
@@ -145,14 +157,14 @@ describe('simple flow graph mapping', () => {
 
     it('lists duplicate nodes', () => {
       const graph = base();
-      const copy = graph.nodes.find((node) => node.data?.['action'] === 'on')!;
+      const copy = must(graph.nodes.find((node) => node.data?.['action'] === 'on'));
       const reading = fromGraph({
         nodes: [...graph.nodes, { ...copy, id: 'dup' }],
         edges: [
           ...graph.edges,
           {
             id: 'dup-edge',
-            source: graph.nodes.find((node) => node.type === 'input.resource.usage.started')!.id,
+            source: must(graph.nodes.find((node) => node.type === 'input.resource.usage.started')).id,
             sourceHandle: 'output',
             target: 'dup',
             targetHandle: 'input',
@@ -164,9 +176,9 @@ describe('simple flow graph mapping', () => {
 
     it('removes partial health monitoring', () => {
       const graph = base();
-      const dropped = graph.nodes.find(
-        (node) => node.data?.['states'] && (node.data['states'] as string[]).includes('reachable'),
-      )!;
+      const dropped = must(
+        graph.nodes.find((node) => node.data?.['states'] && (node.data['states'] as string[]).includes('reachable')),
+      );
       const reading = fromGraph({ ...graph, nodes: graph.nodes.filter((node) => node.id !== dropped.id) });
       expect(reading.config.healthMonitoring).toBe(false);
       expect(reading.removed.filter((item) => item.kind === 'node')).toHaveLength(3);
