@@ -35,6 +35,11 @@ inputs:
     required: false
     default: ''
 
+  cache-export:
+    description: 'Export the layer cache on main-branch builds ("false" when an earlier job of the run already exported it)'
+    required: false
+    default: 'true'
+
 outputs:
   digest:
     description: 'Image content-addressable digest (sha256:...)'
@@ -45,6 +50,8 @@ runs:
   steps:
     # Required for every server image, including future callers of this action.
     - uses: ./.github/actions/build-cc100-runtime
+      with:
+        cache-export: ${{ inputs.cache-export }}
 
     - name: Login to GitHub Container Registry
       if: inputs.push == 'true'
@@ -87,4 +94,4 @@ runs:
         # caches main keeps for every PR (pnpm store, ESP-IDF toolchain). PR builds still read main's cache.
         # ignore-error: cache export is an optimization; transient GHA cache
         # backend errors (e.g. "not_found") must not fail the release build.
-        cache-to: ${{ (github.event_name != 'pull_request' && github.event_name != 'merge_group') && 'type=gha,mode=max,ignore-error=true' || '' }}
+        cache-to: ${{ (inputs.cache-export == 'true' && github.event_name != 'pull_request' && github.event_name != 'merge_group') && 'type=gha,mode=max,ignore-error=true' || '' }}

@@ -1,11 +1,12 @@
 name: Docker Nightly Latest (Main Branch)
 
-# Once a night instead of on every push: one full run needs both lab readers for
-# about an hour, and merges come faster than that. Pushes to main keep the Nx
-# cache warm through main-nx-cache.yml. Run it by hand (on main) to publish sooner.
+# Once a week (Monday 02:00 UTC) instead of on every push: one full run needs both
+# lab readers for about 1.5 hours, and merges come faster than that. Pushes to main
+# keep the Nx cache warm through main-nx-cache.yml. Run it by hand (on main) to
+# publish sooner.
 on:
   schedule:
-    - cron: '0 2 * * *'
+    - cron: '0 2 * * 1'
   workflow_dispatch:
 
 env:
@@ -169,7 +170,7 @@ jobs:
   # A failed or cancelled job blocks; a skipped one (HIL variable off) does not.
   # Nothing publishes when `changes` found the commit already published.
   publish-gate:
-    needs: [changes, lint, typecheck, test, build, plugins, build-companion, build-attractap-firmware, attractap-lab-hil]
+    needs: [changes, lint, typecheck, test, build, plugins, build-companion, build-attractap-firmware, attractap-lab-hil, prebuild-image]
     if: always() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && needs.changes.outputs.changed == 'true'
     runs-on: ubuntu-latest
     steps:
@@ -261,6 +262,31 @@ jobs:
     uses: ./.github/workflows/attractap-firmware.yml
     secrets: inherit
 
+  # Builds the image while the lab readers run, without pushing, and exports its layer cache. containerize then
+  # rebuilds it from that cache after the gate and only pushes: the build and the ~18 minute cache export no longer
+  # wait for the hardware tests. Needs the same build arguments as containerize, or its layers miss the cache.
+  prebuild-image:
+    needs: [changes, build-companion, build-attractap-firmware]
+    if: needs.changes.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: ./.github/actions/download-attractap-firmware
+
+      - uses: ./.github/actions/download-companion
+
+      - name: Build Docker image and export its layer cache
+        uses: ./.github/actions/docker-build-push
+        with:
+          tags: attraccess:prebuild
+          push: 'false'
+          ghcr-token: ${{ secrets.GITHUB_TOKEN }}
+          plugin-channel: next
+
   containerize:
     needs: [publish-gate]
     # Same condition as publish-plugins, so both publish or both skip.
@@ -294,6 +320,8 @@ jobs:
           dockerhub-token: ${{ secrets.DOCKERHUB_TOKEN }}
           # Nightly hosts install the `next` plugin builds and offer newer ones (automatic updates stay opt-in).
           plugin-channel: next
+          # prebuild-image already exported the layer cache for this commit.
+          cache-export: 'false'
 
       # An older run finishing late must not move nightly-latest backwards; its nightly-<sha7> image stays.
       - name: Move nightly-latest unless a newer commit already owns it
