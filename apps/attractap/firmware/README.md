@@ -1067,7 +1067,7 @@ preference does not configure a reader. Lite's LED status colors are unchanged.
 
 The logos preserve the approved full-color mascot, with light vector lettering
 for dark backgrounds. From the repository root,
-run `node scripts/generate-brand-assets.mjs` to regenerate the 133 x 40 and
+run `node scripts/brand/generate-brand-assets.mjs` to regenerate the 133 x 40 and
 400 x 120 `*.rgb565a8` assets alongside the web artwork, or add `--check` to
 verify them without writing files. They contain a little-endian RGB565 color
 plane followed by an A8 alpha plane. ESP-IDF embeds these binary assets only

@@ -1,4 +1,4 @@
-// Renders docs markdown to static HTML for scripts/build-docs-site.mjs. Docsify renders the same page again in the
+// Renders docs markdown to static HTML for scripts/docs/build-docs-site.mjs. Docsify renders the same page again in the
 // browser, so this only has to carry the content, links and heading ids, not Docsify's plugins.
 import path from 'node:path';
 import { Marked } from 'marked';

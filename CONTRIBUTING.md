@@ -115,7 +115,7 @@ Rules for this repository:
   `tsconfig.base.json` paths, no `implicitDependencies`, and no project names in
   workflows or scripts. Generic tag-based exclusions are fine.
 - `apps/cesentry` and `apps/license-server` hold only the submodule pointer.
-  `node scripts/check-private-submodule.mjs` (run in PR CI) allows exactly these
+  `node scripts/checks/check-private-submodule.mjs` (run in PR CI) allows exactly these
   two submodules, each with its exact url and `update = none`, and fails if files
   are committed under them or any other submodule appears.
 - Commit a new pointer only for a commit that exists in the private repository.

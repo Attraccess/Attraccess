@@ -7,7 +7,7 @@ on:
     branches: [main]
     paths:
       - 'docs/**'
-      - 'scripts/build-docs-site.mjs'
+      - 'scripts/docs/build-docs-site.mjs'
       - 'scripts/lib/docs-*.mjs'
       - '.github/workflows/docs-site.yml'
   workflow_dispatch:
@@ -33,7 +33,7 @@ jobs:
       - uses: ./.github/actions/setup
 
       - name: Build the docs site
-        run: node scripts/build-docs-site.mjs
+        run: node scripts/docs/build-docs-site.mjs
 
       - uses: actions/upload-pages-artifact@v5
         with:
