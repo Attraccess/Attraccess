@@ -82,7 +82,8 @@ body {
 
 /* Keep labels, helper copy, and prefixed input text clear of field boundaries. */
 .textfield,
-.select {
+.select,
+.combo-box {
   @apply gap-2;
 }
 
