@@ -53,7 +53,7 @@
     "steps": {
       "download": {
         "title": "Herunterladen & installieren",
-        "description": "Lade die Companion-App für deine Plattform herunter und führe den Installer aus."
+        "description": "Lade die Companion-App für deine Plattform herunter und öffne sie. Unter macOS entpackst du den Download, verschiebst die App in den Ordner „Programme“ und erlaubst sie einmalig unter Systemeinstellungen → Datenschutz & Sicherheit → Trotzdem öffnen."
       },
       "run": {
         "title": "Companion-App starten",

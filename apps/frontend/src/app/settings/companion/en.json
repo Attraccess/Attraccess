@@ -53,7 +53,7 @@
     "steps": {
       "download": {
         "title": "Download & install",
-        "description": "Download the companion app for your platform and run the installer."
+        "description": "Download the companion app for your platform and open it. On macOS, unzip the download, move the app to your Applications folder and allow it once under System Settings → Privacy & Security → Open Anyway."
       },
       "run": {
         "title": "Launch the companion app",

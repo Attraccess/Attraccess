@@ -43,13 +43,13 @@ export function CompanionDownloadCard() {
         ) : manifestLoading ? (
           <Spinner size="sm" />
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-4">
             {manifest?.platforms.map((entry) => (
               <Card key={`${entry.platform}-${entry.arch}`} className="border border-divider">
-                <Card.Content className="flex flex-col items-center gap-3 py-4">
+                <Card.Content className="flex h-full flex-col items-center gap-3 py-4">
                   <MonitorIcon size={28} className="text-default-400" />
                   <span className="text-sm font-medium text-center">{platformLabel(entry.platform, entry.arch)}</span>
-                  <a href={downloadUrl(entry.platform, entry.arch)} download={entry.filename} className="w-full">
+                  <a href={downloadUrl(entry.platform, entry.arch)} download={entry.filename} className="mt-auto w-full">
                     <Button variant="primary" size="sm" className="w-full">
                       <DownloadIcon className="w-4 h-4" />
                       {t('download.button')}
