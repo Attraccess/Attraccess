@@ -8,10 +8,11 @@
 ## Eine Ressource buchen
 
 1. Öffnen Sie die [Detailseite](resources/resource-details.md) der Ressource. Bei Ressourcen mit aktivierten
-   Reservierungen sehen Sie einen kompakten Bereich **Reservierungen**: eine Schaltfläche **Reservieren**, Ihre eigenen
-   Buchungen an dieser Ressource und die nächsten drei Einträge der Maschine (Buchungen und Wartung). Mit **Woche
+   Reservierungen sehen Sie einen kompakten Bereich **Diese Woche**: eine Schaltfläche **Reservieren**, Ihre eigenen
+   Buchungen an dieser Ressource und die nächsten drei Einträge der Maschine (Buchungen und Wartung) unter **Als
+   Nächstes an dieser Maschine** (oder **Keine Buchungen in Sicht**). Mit **Woche
    anzeigen** öffnen Sie die ganze Woche in einem Seitenbereich (auf dem Smartphone fährt er von unten hoch). Buchungen
-   anderer erscheinen als **Reserviert**.
+   anderer erscheinen als **Reserviert**, oder mit dem Namen der Buchenden, wo Sie ihn sehen dürfen.
 2. Klicken Sie auf **Reservieren**.
 3. Wählen Sie, wie lange Sie die Ressource brauchen, und dann den Tag. Der Kalender markiert passend zu Ihrer Dauer,
    welche Tage meist frei sind und an welchen nur noch wenig frei ist. Ein Tag wird nicht für Sie vorausgewählt: Bis Sie
@@ -219,7 +220,7 @@ Zeiten. Welche Regel gilt, legt die Einstellung
   Nutzung erlauben oder erfordern, bei der Einstellung „Nur eingewiesene Personen“), und Personen, die die Aktivität
   der Maschine gar nicht sehen dürfen.
 - **Wo das gilt:** der Hinweis auf der Ressourcenseite, die Ablehnung beim Drücken von Start (in der Web-Oberfläche,
-  über die API und am Reader), die Verfügbarkeitsansicht in der Buchungskarte, die Kalender-Feeds und Attractap-Reader nach dem Auflegen einer Karte (siehe [Attractap-Reader](#attractap-reader)). Notizen, Gründe und Entscheidungen einer Buchung
+  über die API und am Reader), die Verfügbarkeitsansicht in der Wochenansicht (**Woche anzeigen**), die Kalender-Feeds und Attractap-Reader nach dem Auflegen einer Karte (siehe [Attractap-Reader](#attractap-reader)). Notizen, Gründe und Entscheidungen einer Buchung
   sehen weiterhin nur die buchende Person und die Verwaltenden. Verwaltende erhalten immer die Override-Bestätigung,
   die die buchende Person nennt.
 - Ein Kalender-Feed wird beim Abruf geprüft, mit den Berechtigungen der Feed-Besitzerin oder des Feed-Besitzers zu

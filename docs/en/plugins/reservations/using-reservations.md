@@ -8,9 +8,10 @@
 ## Booking a resource
 
 1. Open the resource's [detail page](resources/resource-details.md). On resources with reservations enabled you see a
-   compact **Reservations** section: a **Reserve** button, your own bookings on this resource and the next three
-   entries on the machine (bookings and maintenance). Click **Show week** to open the whole week in a side panel (on a
-   phone it slides up from the bottom). Other people's bookings appear as **Reserved**.
+   compact **This week** section: a **Reserve** button, your own bookings on this resource and the next three
+   entries on the machine (bookings and maintenance), listed under **Next on this machine** (or **No bookings coming
+   up**). Click **Show week** to open the whole week in a side panel (on a
+   phone it slides up from the bottom). Other people's bookings appear as **Reserved**, or with the holder's name where you may see it.
 2. Click **Reserve**.
 3. Choose how long you need the resource, then the day. The calendar marks for your duration which days are mostly
    free and which have only some times left. No day is chosen for you: until you choose one, the dialog shows
@@ -199,7 +200,7 @@ name of the current user of a resource may also see who holds a booking on it. E
 - **Does not see the name:** people who may only see **Available** or **In Use** (supervised-use machines with the
   "introduced" setting), and people who may not see the machine's activity at all.
 - **Where it applies:** the notice on the resource page, the refusal when you press Start (in the web interface, the API
-  and on the reader), the availability view in the booking card, the calendar feeds and Attractap readers after a card tap (see [Attractap readers](#attractap-readers)). Notes, reasons and decisions of a booking stay visible to the holder and the
+  and on the reader), the week view (**Show week**), the calendar feeds and Attractap readers after a card tap (see [Attractap readers](#attractap-readers)). Notes, reasons and decisions of a booking stay visible to the holder and the
   managers only. Managers always get the override confirmation that names the holder.
 - A calendar feed is checked when it is requested, with the permissions of the feed's owner at that time.
 

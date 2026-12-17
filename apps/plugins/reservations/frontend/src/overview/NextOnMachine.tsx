@@ -21,7 +21,7 @@ export function NextOnMachine({ availability }: Readonly<{ availability: Availab
 
   const when = ({ start, end }: UpcomingEntry) =>
     end === null
-      ? `${format.dateTime(new Date(start))} – ${t('card.openEnd')}`
+      ? `${format.dayTime(new Date(start))} – ${t('card.openEnd')}`
       : format.span(new Date(start).toISOString(), new Date(end).toISOString());
 
   return (

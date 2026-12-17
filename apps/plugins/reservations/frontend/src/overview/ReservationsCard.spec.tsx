@@ -90,6 +90,19 @@ describe('ReservationsCard', () => {
     expect(await screen.findByRole('dialog', { name: 'Week' })).toBeInTheDocument();
   });
 
+  it('names the day of an open-ended maintenance like the day of every other entry', async () => {
+    mockFetch({
+      'GET /resources/3/availability': availability({
+        maintenance: [{ startTime: '2030-01-15T08:00:00.000Z', endTime: null }],
+      }),
+      'GET /resources/3/pending-decision': null,
+      'GET /mine': [],
+    });
+    renderWithProviders(<ReservationsCard resourceId={3} />);
+    const next = await screen.findByRole('heading', { name: 'Next on this machine' });
+    expect(within(next.parentElement as HTMLElement).getByText(/^Tue, Jan 15.*open end$/)).toBeInTheDocument();
+  });
+
   it('says so when nothing is coming up', async () => {
     mockFetch({ 'GET /resources/3/availability': availability(), 'GET /resources/3/pending-decision': null });
     renderWithProviders(<ReservationsCard resourceId={3} />);

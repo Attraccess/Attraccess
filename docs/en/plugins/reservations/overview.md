@@ -34,7 +34,7 @@ are not enabled, nothing changes.
 
 ## Where it appears
 
-- A booking card on the resource detail page and a **My reservations** list for members.
+- A compact **This week** section on the resource detail page and a **My reservations** list for members.
 - A **Manage reservations** page in the sidebar for resource managers (approvals and all bookings).
 - A **Reservations** section in the resource settings and in the system settings (timezone) for administrators.
 - Attractap readers with a display, which show booking notes and ask follow-up questions (see
