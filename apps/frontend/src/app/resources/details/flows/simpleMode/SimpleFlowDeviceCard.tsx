@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Button, Card } from '@heroui/react';
+import { Button } from '@heroui/react';
 import { Trash2Icon } from 'lucide-react';
 import type { SimpleFlowAction, SimpleFlowDevice } from '@attraccess/application-models';
 import { useTranslationState, useTranslations } from '@attraccess/plugins-frontend-ui';
@@ -109,7 +109,8 @@ export function SimpleFlowDeviceCard({
   const deviceProperty = schema?.properties.deviceId;
   const picked = device.part !== '';
   return (
-    <Card className="gap-4 p-4" data-cy="simple-flow-device">
+    // A bordered group, not a Card: fields on a Card surface lose their fill (ATT-294).
+    <div className="flex flex-col gap-4 rounded-xl border border-separator p-4" data-cy="simple-flow-device">
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           {deviceProperty ? (
@@ -188,6 +189,6 @@ export function SimpleFlowDeviceCard({
           {t('device.needsAction')}
         </p>
       )}
-    </Card>
+    </div>
   );
 }
