@@ -15,8 +15,10 @@ permissions, stop PLC software, or mount hardware itself.
   preexisting CODESYS programs or other workloads. The installer must always stop
   and permanently disable CODESYS, then verify its process and boot state before
   granting I/O access. Failure must block runtime launch.
-- Verify model `751-9301` and firmware `31` before selecting
+- Verify a supported model (`751-9301`, `751-9401` or `751-9403`, see [Variants](#variants))
+  listed in `manifest.json` `hardware.models`, and firmware `04.09.01(31)`, before selecting
   `WAGO_HARDWARE_PROFILE=cc100-751-9301-fw31-digital-rtu-v1`, the profile named in `manifest.json`.
+  The profile keeps its `751-9301` name but drives all three supported variants.
 - Mount only the two files listed in `manifest.json` at their exact container
   destinations. DIN is read-only; DOUT is read-write. Missing sources must fail
   installation, not become directories. No manual `WAGO_IO_PATHS` is supported.
@@ -71,7 +73,8 @@ permissions, stop PLC software, or mount hardware itself.
 ## Configuration Contract
 
 Configuration-v1 keeps `{ id, hardwareProfile: '751-9301', channel }` physical
-points. Flat indices are deliberately unambiguous without an extra direction
+points. `hardwareProfile: '751-9301'` names the CC100 onboard DI/DO register set,
+so the same points apply on the `751-9301`, `751-9401` and `751-9403`. Flat indices are deliberately unambiguous without an extra direction
 field. `src/onboard-profile.ts` is the editor/installer reference:
 
 | Channel | Name     | Direction | Packed Bit        |
@@ -91,6 +94,47 @@ across named actions and device aliases. Modbus register inputs require the
 register channels are rejected at both backend and runtime boundaries. Unsupported snapshots never receive a success
 configuration report. Old manually mapped installations must republish the
 corrected channel mapping; the runtime does not guess legacy input addresses.
+
+## Variants
+
+Sources: WAGO/cc100-firmware-sdk FW30-V04.08.09, the FW28 and FW30 device trees, and
+the product manuals m07519301, m07519401, m07519402 and m07519403. The shared variant
+table lives in `../shared/cc100-variants.ts`.
+
+| Order no.                  | DEVCONF  | Device-tree `model`         | First `compatible` entry              | Onboard I/O                                                                                                                    | Attraccess status                                                                   |
+| -------------------------- | -------- | --------------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
+| 751-9301                   | `0x1011` | `CC100-751-9301`            | `wago,stm32mp151-cc100-751_9301-1011` | 8 DI (X12), 4 DO 0.5 A (X5), 2 AI 0-10 V (X14), 2 AO 0-10 V (X6), 2 RTD Pt1000/Ni1000 (X13), RS-485 (X11), 2 Ethernet, microSD | Supported; hardware-qualified on FW31                                               |
+| 751-9401                   | `0x1013` | `CC100-751-9401`            | `wago,stm32mp151-cc100-751_9301-1013` | As 751-9301, plus CAN/CANopen on X8                                                                                            | Supported from WAGO documentation (same DIN/DOUT registers); not tested on hardware |
+| 751-9402, 751-9402/000-001 | `0x1012` | `CC100-751-9401` (WAGO bug) | `wago,stm32mp151-cc100-751_9301-1012` | 8 DI, 8 configurable DIO (X5), 2 AI, 2 AIO, 2 RTD, 2 RS-485 (X8, X11), TPM, USB-C                                              | Detected and refused (see below)                                                    |
+| 751-9403                   | `0x1018` | `CC100-751-9403`            | `wago,stm32mp151-cc100-751_9301-1018` | 8 DI, 4 DO, no AI, 2 AO, 2 RTD, RS-485, DALI (X14)                                                                             | Supported from WAGO documentation; not tested on hardware                           |
+
+The 751-9402 reports the 9401 model string; commissioning tells them apart by the
+`-1012` `compatible` entry. Model and first `compatible` entry must form one of these
+pairs, or commissioning refuses the controller as an unrecognised model. The
+751-9412/000-001 "Secure CC100" (separate firmware line) and every other model are
+not supported.
+
+**Shared register profile.** The 751-9401 and 751-9403 device trees enable the same
+`din_spi` and `dout_drv` drivers as the 751-9301, so the same register profile applies:
+DIN at `/sys/devices/platform/soc/44009000.spi/spi_master/spi0/spi0.0/din`, DOUT at
+`/sys/kernel/dout_drv/DOUT_DATA`, RS-485 at `/dev/ttySTM1`. One runtime hardware profile
+(`cc100-751-9301-fw31-digital-v1` / `-digital-rtu-v1`, names unchanged) drives all three.
+DI1..DI8, DO1..DO4 and RS-485 Modbus are configurable; the other terminals (AI, AO,
+RTD, CAN, DALI) are shown as not supported yet. `manifest.json` declares
+`hardware.models: ["751-9301", "751-9401", "751-9403"]`; an older manifest with
+`model: "751-9301"` is read as 751-9301 only, and delivery refuses a variant the bundled
+runtime does not list. Every supported variant must run firmware `04.09.01(31)`.
+
+**751-9402.** `din_spi`, `dout_drv`, the ADC and the DAC are disabled in its device tree.
+`/etc/init.d/load_m4_firmware` loads `/lib/firmware/0x1012_CM4.elf` onto the Cortex-M4
+coprocessor through remoteproc, and Linux exchanges I/O data with it over a UIO
+shared-memory device (udev rule `50-wago-cc100-uio-shm.rules`, name `UIO_SHM`, symlink
+`/dev/ONBOARD_IO`). No public documentation of the shared-memory layout exists: WAGO/cc100-howtos,
+all WAGO GitHub repositories and a GitHub code search turned up nothing. Its consumers
+are closed `wago_intern` CODESYS components; only ELF symbol names such as
+`DIO_viaSPI`, `Access_openShm`, `aout.c` and `iadc.c` hint at it. Attraccess therefore
+detects the 751-9402 and refuses it before changing anything on the controller.
+Supporting it needs WAGO's interface specification.
 
 ## State Contract
 
@@ -128,7 +172,8 @@ WAGO's [direct I/O guide](https://github.com/WAGO/cc100-howtos/blob/main/HowTo_A
 documents both sysfs paths, packed access, decimal values and LSB = DI1/DO1.
 The [751-9301 product page](https://www.wago.com/global/controllers/compact-controller-100/p/751-9301)
 specifies 8DI/4DO. This establishes the documented layout, not physical FW31
-evidence. Tests use temporary files and synthetic register bytes only.
+evidence. The 751-9401 and 751-9403 rely on the same documentation and their
+device trees (see [Variants](#variants)); neither has been tested on hardware. Tests use temporary files and synthetic register bytes only.
 
 Physical startup/reboot, disconnect, pulse completion/retry, duplicate commands,
 guards/feedback and all configured policies remain to be exercised on isolated

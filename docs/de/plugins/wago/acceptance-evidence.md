@@ -7,7 +7,7 @@
 
 ## Vor jeder Hardware-Sitzung
 
-Verwenden Sie einen CC100 `751-9301`, Firmware `31`, sichere Kleinspannungs-Aufbauten (SELV/PELV) und, wo erforderlich, qualifizierte Verdrahtung. Halten Sie Not-Halt- und Personenschutz-Schaltkreise unabhängig. Betriebliche Freigabebedingungen, Trennungsrichtlinien und Bestätigungen sind keine sicherheitsbewerteten Funktionen.
+Verwenden Sie einen CC100 `751-9301`, `751-9401` oder `751-9403`, Firmware `31`, sichere Kleinspannungs-Aufbauten (SELV/PELV) und, wo erforderlich, qualifizierte Verdrahtung. Nur der `751-9301` wurde bisher an Hardware getestet; Nachweise von einem `751-9401` oder `751-9403` sind der erste Hardwaretest dieser Variante, halten Sie das Modell daher mit fest. Halten Sie Not-Halt- und Personenschutz-Schaltkreise unabhängig. Betriebliche Freigabebedingungen, Trennungsrichtlinien und Bestätigungen sind keine sicherheitsbewerteten Funktionen.
 
 Halten Sie den Ausgangszustand des Controllers und die ausdrückliche Freigabe der destruktiven Installation fest. Stand 2026-09-06 kann die Inbetriebnahme vorhandene Anwendungen und Daten stoppen oder löschen; Attraccess erhält bereits vorhandenes CODESYS oder andere Workloads nicht, erstellt keine Sicherungskopie davon und stellt sie nicht wieder her. Ein Backup der vorherigen Workload ist keine Voraussetzung für die Inbetriebnahme. Prüfen Sie vor jeglicher E/A, dass CODESYS gestoppt und dauerhaft deaktiviert ist, und wiederholen Sie diese Prüfung nach einem Neustart. Behalten Sie bei Änderungen an bestehenden Attraccess-Zugangsdaten den unterstützten Wiederherstellungsweg für den Verwaltungszugang bei: Ein Server-Backup allein enthält **nicht** die geräteseitigen MQTT-Zugangsdaten, den SSH-Zugang oder den Laufzeitzustand. Nicht verfügbare Hardware oder eine ungeklärte Wiederherstellung der Zugangsdaten bleibt ein Abnahmehindernis. Hängen Sie niemals Zugangsdaten-Dateien, rohe Broker-Payloads, vollständige Konfigurationsdumps oder ungeprüfte Logs an Tickets an.
 
@@ -33,21 +33,21 @@ Verhalten. Diese Angaben ergänzen die bestehenden Prüfungen, sie sind kein neu
 
 Bewahren Sie einen JSON-Nachweisdatensatz außerhalb des Quellbaums mit diesen Feldern auf:
 
-| Feld | Erforderlicher Inhalt |
-| --- | --- |
-| `schemaVersion` | `1` |
-| `environment` | `physical`; reine Simulator-Nachweise werden abgelehnt |
-| `controller` | `model: "751-9301"`, `firmware: "31"`, `hardwareId`, `startingState`, `wiringEvidence` |
-| `build` | Vollständige 40-stellige `pluginCommit` und `runtimeCommit`; `frontendDigest`, `backendDigest`, `runtimeDigest` in der Form `sha256:<64 hex>`; `protocolVersion`, `bundleChecksumEvidence`, `visualArtifactProvisioningEvidence` |
-| `modbus` | Tatsächliches `model`, `transport`, `profileVersion`, `qualificationEvidence`; ersetzen Sie sie nicht durch eine unqualifizierte Referenzbaugruppe |
-| `participant` | Nicht geheime Teilnehmer-`id` und `experience` (`nontechnical` oder `lightly-technical`) |
-| `implementerId` | Verschieden vom Teilnehmer |
-| `noCodeJourney` | `true` nur, wenn der gesamte geforderte Ablauf kein Terminal, keinen Code, kein JSON, keine API und keine manuellen Geheimnisse brauchte |
-| `developerIntervention` | `false` für die Abnahme |
-| `safeFixtureConfirmed` | `true`, nachdem der Aufbau und die Sicherheitsgrenze verifiziert wurden |
-| `obstacles` | Array beobachteter Hindernisse der Teilnehmer, ausdrücklich ein leeres Array, wenn es keine gab |
-| `blockers` | Array; muss ausdrücklich leer sein, bevor die Vollständigkeitsprüfung besteht |
-| `checks` | Ein Eintrag je exportierter Check-ID mit `id`, `result`, `observed`, `evidenceRef`, `recordedAt` |
+| Feld                    | Erforderlicher Inhalt                                                                                                                                                                                                            |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `schemaVersion`         | `1`                                                                                                                                                                                                                              |
+| `environment`           | `physical`; reine Simulator-Nachweise werden abgelehnt                                                                                                                                                                           |
+| `controller`            | `model` (`"751-9301"`, `"751-9401"` oder `"751-9403"`), `firmware: "31"`, `hardwareId`, `startingState`, `wiringEvidence`                                                                                                        |
+| `build`                 | Vollständige 40-stellige `pluginCommit` und `runtimeCommit`; `frontendDigest`, `backendDigest`, `runtimeDigest` in der Form `sha256:<64 hex>`; `protocolVersion`, `bundleChecksumEvidence`, `visualArtifactProvisioningEvidence` |
+| `modbus`                | Tatsächliches `model`, `transport`, `profileVersion`, `qualificationEvidence`; ersetzen Sie sie nicht durch eine unqualifizierte Referenzbaugruppe                                                                               |
+| `participant`           | Nicht geheime Teilnehmer-`id` und `experience` (`nontechnical` oder `lightly-technical`)                                                                                                                                         |
+| `implementerId`         | Verschieden vom Teilnehmer                                                                                                                                                                                                       |
+| `noCodeJourney`         | `true` nur, wenn der gesamte geforderte Ablauf kein Terminal, keinen Code, kein JSON, keine API und keine manuellen Geheimnisse brauchte                                                                                         |
+| `developerIntervention` | `false` für die Abnahme                                                                                                                                                                                                          |
+| `safeFixtureConfirmed`  | `true`, nachdem der Aufbau und die Sicherheitsgrenze verifiziert wurden                                                                                                                                                          |
+| `obstacles`             | Array beobachteter Hindernisse der Teilnehmer, ausdrücklich ein leeres Array, wenn es keine gab                                                                                                                                  |
+| `blockers`              | Array; muss ausdrücklich leer sein, bevor die Vollständigkeitsprüfung besteht                                                                                                                                                    |
+| `checks`                | Ein Eintrag je exportierter Check-ID mit `id`, `result`, `observed`, `evidenceRef`, `recordedAt`                                                                                                                                 |
 
 `result` muss für jede erforderliche Prüfung `pass` sein. Verwenden Sie für unfertige Arbeit ehrlich `fail` oder `not-run`; der Prüfer endet dann mit einem Fehler. `evidenceRef` ist ein Verweis auf prüfbare Nachweise, keine Zugangsdaten und keine rohe Payload. Verweise werden vom Prüfer weder abgerufen noch authentifiziert. Die Datei sollte klein bleiben und Zusammenfassungen enthalten, keine Aufnahmen oder Telemetrie.
 

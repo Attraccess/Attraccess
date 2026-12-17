@@ -28,7 +28,9 @@ Verwenden Sie die tatsächlichen Einstellungen des Messgeräts, wenn diese geän
 ## Laufzeit-Release
 
 Installieren Sie ein Release, das das Hardwareprofil
-`cc100-751-9301-fw31-digital-rtu-v1` deklariert. Ältere `digital-v1`-Releases behalten ihre
+`cc100-751-9301-fw31-digital-rtu-v1` deklariert. Trotz seines Namens steuert dieses Profil den
+`751-9301`, `751-9401` und `751-9403`, die sich den RS-485-Anschluss an X11 (`/dev/ttySTM1`) teilen.
+Ältere `digital-v1`-Releases behalten ihre
 rein digitale Bereitstellung und bieten keinen seriellen Zugriff.
 
 Das Installationsprogramm prüft den root-eigenen Alias `/dev/serial` auf `/dev/ttySTM1`, die

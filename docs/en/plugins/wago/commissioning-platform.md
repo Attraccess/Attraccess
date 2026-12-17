@@ -20,8 +20,12 @@ there is no separate workload-preservation, Docker or mandatory WBM gate.
 Delivery validates the pinned SSH identity, offline runtime checksum and broker
 requirements, then prepares the controller under its operation lock:
 
-1. Verify the CC100 `751-9301` FW31 identity, required firmware-installed tools
+1. Verify the CC100 identity (a supported `751-9301`, `751-9401` or `751-9403`
+   on firmware `04.09.01(31)`), required firmware-installed tools
    and expected vendor getter results.
+   The device-tree `model` and first `compatible` entry must form a known pair;
+   a `751-9402` is refused here, before anything on the controller changes
+   (see [supported controller variants](plugins/wago/cc100-commissioning.md#supported-controller-variants)).
    Read `/etc/os-release` as text; reject duplicate/conflicting fields.
    BSP `VERSION_ID="2024.12.0"` alone is insufficient.
 2. Always stop and permanently disable CODESYS, including an active PLC or a

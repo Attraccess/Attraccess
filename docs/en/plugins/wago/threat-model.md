@@ -195,6 +195,33 @@ reads WAGO secrets; a plugin sends more than it declared.
 | The MQTT context is shared by all plugins with `ACCESS_MQTT_SERVERS`; there is no per-plugin topic scoping. | reported for ATT-1057                                       |
 | A host-wide message-size cap does not exist.                                                                | accepted risk (recorded non-goal; broker limit recommended) |
 
+## 7. Commissioning over SSH
+
+**Assets:** the controller's SSH host identity, the temporary SSH login entered for installation, the managed
+SSH access created by commissioning.
+
+**Trust boundaries:** B1, B5.
+
+**Threats:** a device on the LAN impersonates the controller during commissioning or a later managed update; a
+weak or publicly known host key lets an attacker on the path read or alter the session; a downgrade to a weak
+host-key algorithm; raw SSH output leaks credentials or internal details into the browser or logs.
+
+**Current protections**
+
+- The scan accepts one host key in this order of preference: Ed25519, then ECDSA (nistp256, nistp384, nistp521), then RSA of at least 2048 bits. RSA is used only with `rsa-sha2-512` or `rsa-sha2-256` signatures, never SHA-1 `ssh-rsa`. DSS is never used (`backend/host/ssh-host-keys.ts` `PINNABLE_HOST_KEY_TYPES`, `backend/commissioning/delivery/host-identity.ts` `scanHostKey`). CC100 FW28 (dropbear 2022.83) offers only RSA 4096 and ECDSA nistp521; FW30 and FW31 also offer Ed25519.
+- One key is pinned by its SHA-256 fingerprint. Every later connection writes only that key to `known_hosts`, restricts `HostKeyAlgorithms` to that key's algorithm and uses `StrictHostKeyChecking=yes` (`backend/commissioning/delivery/host-identity.ts` `pinnedHostKey`, `backend/commissioning/delivery/transport.ts`, `backend/runtime/managed/transport/ssh.ts`). A changed key stops the operation. Existing Ed25519 pins keep working.
+- The fingerprint shown for confirmation names its key type, for example `ECDSA SHA256:…`.
+- WAGO's firmware image ships public placeholder host keys (cc100-firmware-sdk `ptxproj/projectroot/etc/dropbear/`). `/usr/sbin/setup_ssh_keys` replaces them at boot, but not on the first boot after a firmware update. Attraccess refuses those keys by fingerprint (`backend/commissioning/delivery/host-identity.ts` `WAGO_PLACEHOLDER_HOST_KEYS`) and asks the operator to restart the controller once.
+- Raw `ssh` and `ssh-keyscan` output is never shown, logged or returned; failures map to fixed messages (see [error messages](plugins/wago/cc100-commissioning.md#error-messages)).
+- The controller's model and firmware are checked after login and before anything changes; an unknown model or a `751-9402` is refused.
+
+**Gaps**
+
+| Gap                                                                                                            | Tag                                                                                                                   |
+| -------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Without a trusted fingerprint, **Use this controller** trusts the first key seen.                              | accepted risk (allowed only on an isolated service network, see [commissioning](plugins/wago/cc100-commissioning.md)) |
+| The CC100 does not display its host-key fingerprint, and there is no WBM page or tool to regenerate host keys. | accepted risk (vendor limitation; a restart creates the controller's own keys)                                        |
+
 ## Pen-test brief
 
 **Goal:** find ways to move an output without being authorised, to deny service to the server or controller with
@@ -205,6 +232,7 @@ input, or to read or alter another party's secrets.
 - Controller-originated MQTT on every topic in sections 1 to 3 against a test Attraccess server.
 - Server-originated MQTT against the controller runtime (commands, desired configuration, claims, rotation).
 - The plugin HTTP API for configuration, commands, commissioning and credential rotation.
+- Host-key pinning (section 7), with a test SSH server standing in for a controller.
 - The simulator runtime ([simulator README](https://github.com/Attraccess/Attraccess/blob/main/apps/plugins/wago/cc100-runtime/README.simulator.md)); no physical controller is required.
 
 **Out of scope:** the broker software itself, the Attraccess host outside the plugin, physical attacks on a CC100,

@@ -173,7 +173,8 @@ The adapter assumes the serial driver/hardware handles RS-485 transmit direction
 This must be checked on the actual CC100 before qualification.
 
 The production entry point selects `ModbusDeviceRouter` for the
-`cc100-751-9301-fw31-digital-rtu-v1` deployment. That release maps the onboard UART
+`cc100-751-9301-fw31-digital-rtu-v1` deployment, which serves the 751-9301, 751-9401
+and 751-9403 (they share the RS-485 port on X11). That release maps the onboard UART
 and preserves the firmware's dialout ownership; the runtime uses `/dev/serial`.
 The scheduler ticks every 100 ms while the router enforces per-signal intervals.
 

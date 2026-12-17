@@ -201,6 +201,34 @@ anderes Plugin liest WAGO-Geheimnisse; ein Plugin sendet mehr, als es deklariert
 | Der MQTT-Kontext wird von allen Plugins mit `ACCESS_MQTT_SERVERS` geteilt; es gibt keine Topic-Abgrenzung pro Plugin. | für ATT-1057 gemeldet                                                   |
 | Eine hostweite Obergrenze für die Nachrichtengröße existiert nicht.                                                   | akzeptiertes Risiko (festgehaltenes Nicht-Ziel; Broker-Limit empfohlen) |
 
+## 7. Inbetriebnahme über SSH
+
+**Schutzgüter:** die SSH-Host-Identität des Controllers, die für die Installation eingegebene temporäre
+SSH-Anmeldung, der bei der Inbetriebnahme erstellte verwaltete SSH-Zugang.
+
+**Vertrauensgrenzen:** B1, B5.
+
+**Bedrohungen:** Ein Gerät im LAN gibt sich während der Inbetriebnahme oder eines späteren verwalteten Updates als
+Controller aus; ein schwacher oder öffentlich bekannter Hostschlüssel erlaubt einem Angreifer im Pfad, die Sitzung
+mitzulesen oder zu verändern; ein Downgrade auf einen schwachen Hostschlüssel-Algorithmus; rohe SSH-Ausgaben geben
+Zugangsdaten oder interne Details an Browser oder Protokolle preis.
+
+**Aktuelle Schutzmaßnahmen**
+
+- Der Scan akzeptiert einen Hostschlüssel in dieser Reihenfolge: Ed25519, dann ECDSA (nistp256, nistp384, nistp521), dann RSA mit mindestens 2048 Bit. RSA wird nur mit Signaturen `rsa-sha2-512` oder `rsa-sha2-256` verwendet, nie mit SHA-1 `ssh-rsa`. DSS wird nie verwendet (`backend/host/ssh-host-keys.ts` `PINNABLE_HOST_KEY_TYPES`, `backend/commissioning/delivery/host-identity.ts` `scanHostKey`). CC100 FW28 (dropbear 2022.83) bietet nur RSA 4096 und ECDSA nistp521 an; FW30 und FW31 bieten zusätzlich Ed25519.
+- Ein Schlüssel wird über seinen SHA-256-Fingerabdruck gepinnt. Jede spätere Verbindung schreibt nur diesen Schlüssel in `known_hosts`, beschränkt `HostKeyAlgorithms` auf den Algorithmus dieses Schlüssels und verwendet `StrictHostKeyChecking=yes` (`backend/commissioning/delivery/host-identity.ts` `pinnedHostKey`, `backend/commissioning/delivery/transport.ts`, `backend/runtime/managed/transport/ssh.ts`). Ein geänderter Schlüssel stoppt den Vorgang. Bestehende Ed25519-Pins funktionieren weiter.
+- Der zur Bestätigung angezeigte Fingerabdruck nennt seinen Schlüsseltyp, zum Beispiel `ECDSA SHA256:…`.
+- Das Firmware-Image von WAGO enthält öffentliche Platzhalter-Hostschlüssel (cc100-firmware-sdk `ptxproj/projectroot/etc/dropbear/`). `/usr/sbin/setup_ssh_keys` ersetzt sie beim Booten, aber nicht beim ersten Booten nach einem Firmware-Update. Attraccess lehnt diese Schlüssel anhand ihres Fingerabdrucks ab (`backend/commissioning/delivery/host-identity.ts` `WAGO_PLACEHOLDER_HOST_KEYS`) und fordert den Betreiber auf, den Controller einmal neu zu starten.
+- Rohe Ausgaben von `ssh` und `ssh-keyscan` werden nie angezeigt, protokolliert oder zurückgegeben; Fehler werden auf feste Meldungen abgebildet (siehe [Fehlermeldungen](plugins/wago/cc100-commissioning.md#fehlermeldungen)).
+- Modell und Firmware des Controllers werden nach der Anmeldung und vor jeder Änderung geprüft; ein unbekanntes Modell oder ein `751-9402` wird abgelehnt.
+
+**Lücken**
+
+| Lücke                                                                                                                                         | Markierung                                                                                                                     |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Ohne vertrauenswürdigen Fingerabdruck vertraut **Diese Steuerung verwenden** dem ersten gesehenen Schlüssel.                                  | akzeptiertes Risiko (nur in einem isolierten Servicenetz erlaubt, siehe [Inbetriebnahme](plugins/wago/cc100-commissioning.md)) |
+| Der CC100 zeigt seinen Hostschlüssel-Fingerabdruck nicht an, und es gibt keine WBM-Seite und kein Werkzeug, um Hostschlüssel neu zu erzeugen. | akzeptiertes Risiko (Herstellergrenze; ein Neustart erzeugt die eigenen Schlüssel des Controllers)                             |
+
 ## Pen-Test-Briefing
 
 **Ziel:** Wege finden, einen Ausgang ohne Autorisierung zu bewegen, den Server oder Controller durch Eingaben
@@ -211,6 +239,7 @@ lahmzulegen oder die Geheimnisse einer anderen Partei zu lesen oder zu veränder
 - Vom Controller ausgehendes MQTT auf jedem Topic in den Abschnitten 1 bis 3 gegen einen Attraccess-Testserver.
 - Vom Server ausgehendes MQTT gegen die Controller-Laufzeit (Befehle, gewünschte Konfiguration, Beanspruchungen, Rotation).
 - Die HTTP-API des Plugins für Konfiguration, Befehle, Inbetriebnahme und Rotation der Zugangsdaten.
+- Das Hostschlüssel-Pinning (Abschnitt 7), mit einem Test-SSH-Server anstelle eines Controllers.
 - Die Simulator-Laufzeit ([Simulator-README](https://github.com/Attraccess/Attraccess/blob/main/apps/plugins/wago/cc100-runtime/README.simulator.md)); ein physischer Controller ist nicht erforderlich.
 
 **Nicht im Umfang:** die Broker-Software selbst, der Attraccess-Host außerhalb des Plugins, physische Angriffe auf einen

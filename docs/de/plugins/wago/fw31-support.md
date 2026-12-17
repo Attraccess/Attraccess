@@ -3,6 +3,21 @@
 > [!NOTE]
 > Nur verfügbar, wenn das Plugin **WAGO** installiert ist. Siehe [Plugins installieren](plugins/installing-plugins.md).
 
+## Firmware-Richtlinie für alle Varianten
+
+Jede CC100-Variante, die Attraccess in Betrieb nimmt (`751-9301`, `751-9401`, `751-9403`; siehe
+[unterstützte Controller-Varianten](plugins/wago/cc100-commissioning.md#unterstützte-controller-varianten)),
+muss genau die Firmware **04.09.01(31)** ausführen. Es gibt eine Firmware-Basis für alle
+Varianten, nicht eine je Variante. Die Bereitstellung lehnt jede andere Firmware ab und nennt
+die gefundene und die benötigte Version; aktualisieren Sie den Controller, starten Sie ihn neu
+und beginnen Sie eine neue Inbetriebnahmesitzung.
+
+FW31 ist nur auf dem `751-9301` an Hardware qualifiziert. Die Unterstützung von `751-9401` und
+`751-9403` beruht auf der Dokumentation von WAGO: Die Release Notes von FW30 und FW31 führen
+alle Varianten auf, und ein Firmware-Image dient allen. Diese beiden Varianten wurden nicht an
+Hardware getestet. Der `751-9402` wird unabhängig von seiner Firmware erkannt und abgelehnt, weil
+seine Onboard-E/A auf einem Koprozessor mit nicht dokumentierter Schnittstelle laufen.
+
 ## Ablösung vom 2026-09-06: destruktive Inbetriebnahme
 
 Die Produktentscheidung vom **2026-09-06** löst die unten aufgeführten Anforderungen zur Erhaltung

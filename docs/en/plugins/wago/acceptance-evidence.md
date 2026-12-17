@@ -7,7 +7,7 @@
 
 ## Before Any Hardware Session
 
-Use a CC100 `751-9301`, firmware `31`, safety extra-low voltage (SELV/PELV) fixtures and qualified wiring where required. Keep emergency-stop and personnel-protection circuits independent. Operational guards, disconnect policies and acknowledgements are not safety-rated functions.
+Use a CC100 `751-9301`, `751-9401` or `751-9403`, firmware `31`, safety extra-low voltage (SELV/PELV) fixtures and qualified wiring where required. Only the `751-9301` has been tested on hardware; evidence from a `751-9401` or `751-9403` is the first hardware test of that variant, so record the model with it. Keep emergency-stop and personnel-protection circuits independent. Operational guards, disconnect policies and acknowledgements are not safety-rated functions.
 
 Record the starting controller state and the explicit destructive-install approval. As of 2026-09-06, commissioning may stop or erase existing applications and data; Attraccess does not preserve, back up, or restore preexisting CODESYS or other workloads. A prior-workload backup is not a commissioning gate. Verify that CODESYS is stopped and permanently disabled before I/O, and repeat that verification after reboot. For changes to existing Attraccess credentials, retain the supported management-access recovery path: a server backup alone does **not** include device-side MQTT credentials, SSH access or runtime state. Unavailable hardware or unresolved credential recovery remains an acceptance blocker. Never attach credential files, raw broker payloads, full configuration dumps or unreviewed logs to tickets.
 
@@ -33,21 +33,21 @@ behavior. These details supplement the existing checks, not a new evidence schem
 
 Retain one JSON evidence record outside the source tree with these fields:
 
-| Field | Required content |
-| --- | --- |
-| `schemaVersion` | `1` |
-| `environment` | `physical`; simulator-only evidence is rejected |
-| `controller` | `model: "751-9301"`, `firmware: "31"`, `hardwareId`, `startingState`, `wiringEvidence` |
-| `build` | Full 40-character `pluginCommit` and `runtimeCommit`; `frontendDigest`, `backendDigest`, `runtimeDigest` in `sha256:<64 hex>` form; `protocolVersion`, `bundleChecksumEvidence`, `visualArtifactProvisioningEvidence` |
-| `modbus` | Actual `model`, `transport`, `profileVersion`, `qualificationEvidence`; do not substitute an unqualified reference assembly |
-| `participant` | Non-secret participant `id` and `experience` (`nontechnical` or `lightly-technical`) |
-| `implementerId` | Distinct from participant |
-| `noCodeJourney` | `true` only if the entire required journey needed no terminal/code/JSON/API/manual secrets |
-| `developerIntervention` | `false` for acceptance |
-| `safeFixtureConfirmed` | `true` after the fixture and safety boundary are verified |
-| `obstacles` | Array of observed participant obstacles, including an explicit empty array if none |
-| `blockers` | Array; must be explicitly empty before completeness passes |
-| `checks` | One entry per exported check ID with `id`, `result`, `observed`, `evidenceRef`, `recordedAt` |
+| Field                   | Required content                                                                                                                                                                                                      |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `schemaVersion`         | `1`                                                                                                                                                                                                                   |
+| `environment`           | `physical`; simulator-only evidence is rejected                                                                                                                                                                       |
+| `controller`            | `model` (`"751-9301"`, `"751-9401"` or `"751-9403"`), `firmware: "31"`, `hardwareId`, `startingState`, `wiringEvidence`                                                                                               |
+| `build`                 | Full 40-character `pluginCommit` and `runtimeCommit`; `frontendDigest`, `backendDigest`, `runtimeDigest` in `sha256:<64 hex>` form; `protocolVersion`, `bundleChecksumEvidence`, `visualArtifactProvisioningEvidence` |
+| `modbus`                | Actual `model`, `transport`, `profileVersion`, `qualificationEvidence`; do not substitute an unqualified reference assembly                                                                                           |
+| `participant`           | Non-secret participant `id` and `experience` (`nontechnical` or `lightly-technical`)                                                                                                                                  |
+| `implementerId`         | Distinct from participant                                                                                                                                                                                             |
+| `noCodeJourney`         | `true` only if the entire required journey needed no terminal/code/JSON/API/manual secrets                                                                                                                            |
+| `developerIntervention` | `false` for acceptance                                                                                                                                                                                                |
+| `safeFixtureConfirmed`  | `true` after the fixture and safety boundary are verified                                                                                                                                                             |
+| `obstacles`             | Array of observed participant obstacles, including an explicit empty array if none                                                                                                                                    |
+| `blockers`              | Array; must be explicitly empty before completeness passes                                                                                                                                                            |
+| `checks`                | One entry per exported check ID with `id`, `result`, `observed`, `evidenceRef`, `recordedAt`                                                                                                                          |
 
 `result` must be `pass` for every required check. Use `fail` or `not-run` honestly for unfinished work; the checker exits unsuccessfully. `evidenceRef` is a reference to reviewable evidence, not a credential or raw payload. References are not fetched or authenticated by the checker. The file should remain small and contain summaries, not recordings or telemetry.
 
