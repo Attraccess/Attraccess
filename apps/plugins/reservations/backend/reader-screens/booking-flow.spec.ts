@@ -142,7 +142,7 @@ describe('booking at a reader', () => {
         'Wed 3 Jun, 14:00-15:00',
         'New booking',
       ]);
-      await r.book('reserve');
+      await r.tap('reserve');
       expect(r.screen?.key).toBe('calendar');
       await r.send('day', 1);
       expect(r.screen?.key).toBe('suggestions');
@@ -233,18 +233,18 @@ describe('booking at a reader', () => {
 
     it('says on the review, not before, that a manager has to approve the booking', async () => {
       await h.enable(1, { approvalRequired: true });
-      const approval = 'A manager has to approve this booking.';
+      const approval = 'A manager has to approve this booking before it becomes valid.';
       const r = await reserveOn(reader());
       // Before it the button says "Request" and nothing else takes room.
       expect(r.texts()).not.toContain(approval);
       expect(r.buttons().map((b) => b.text)).toContain('Request 10:15');
       await r.tap('reserve');
-      expect(r.screen).toMatchObject({ key: 'review', title: 'Confirm request' });
+      expect(r.screen).toMatchObject({ key: 'review', title: 'Request this time?' });
       expect(r.texts()).toContain(approval);
       expect(r.buttons().map((b) => b.text)).toEqual(['Back', 'Request 10:15']);
       await r.tap('back');
       expect(r.screen?.key).toBe('suggestions');
-      await r.tap('offer', 1);
+      expect(r.buttons().map((b) => b.text)).toContain('Request 10:15');
       await r.tap('other');
       expect(r.texts()).not.toContain(approval);
       await r.tap('reserve');
@@ -257,16 +257,37 @@ describe('booking at a reader', () => {
     it('has a review without notes when nothing needs saying, and its back button leads where it came from', async () => {
       const r = await reserveOn(reader());
       await r.tap('reserve');
-      expect(r.screen).toMatchObject({ key: 'review', title: 'Confirm booking' });
+      expect(r.screen).toMatchObject({ key: 'review', title: 'Reserve this time?' });
       expect(r.texts()).toEqual(['10:00-11:00', 'Mon 1 Jun, Resource 1']);
       expect(await times()).toEqual([]);
       await r.back();
       expect(r.screen?.key).toBe('suggestions');
+      expect(r.selected()).toEqual(['1 h', '10:00-11:00']);
       await r.tap('other');
+      await r.tap('duration', r.buttons().find((b) => b.id === 'duration' && b.text === '+')?.value);
       await r.tap('reserve');
       expect(r.screen?.key).toBe('review');
+      expect(r.texts()[0]).toBe('10:00-11:15');
       await r.tap('back');
       expect(r.screen?.key).toBe('time');
+      expect(r.texts()).toContain('Mon 1 Jun, 10:00-11:15');
+    });
+
+    it('goes back from the review to the same offers with the chosen one still chosen, without a new search', async () => {
+      const r = await reserveOn(reader());
+      await r.tapText('18:00-19:00');
+      await r.tap('reserve');
+      expect(r.buttons().map((b) => b.text)).toEqual(['Back', 'Reserve 18:00']);
+      // The offers it keeps for the way back stay well within the host's limit.
+      expect(JSON.stringify(r.screen?.state).length).toBeLessThan(READER_UI_SCREEN_LIMITS.maxStateBytes / 4);
+      h.storageCalls.length = 0;
+      await r.back();
+      expect(h.storageCalls).toEqual([]);
+      expect(r.screen?.key).toBe('suggestions');
+      expect(r.selected()).toEqual(['1 h', '18:00-19:00']);
+      expect(r.buttons().map((b) => b.text)).toContain('Reserve 18:00');
+      await r.book('reserve');
+      expect(await times()).toEqual(['06-01T16:00 60']);
     });
 
     it('chooses another offer without a new search', async () => {
@@ -517,7 +538,7 @@ describe('booking at a reader', () => {
       expect(r.screen).toBeNull();
       await book(ALICE, '2026-06-03T14:00', '2026-06-03T15:00');
       const list = await new TestReader(h, p, { userId: ALICE, capabilities: TILE_READER }).tapPage('bookings');
-      await list.book('reserve');
+      await list.tap('reserve');
       expect(list.screen?.key).toBe('calendar');
     });
 
@@ -598,7 +619,7 @@ describe('booking at a reader', () => {
       expect(r.screen?.key).toBe('review');
       expect(r.texts()).toContain(WARNING);
       await r.tap('back');
-      await r.tapText('12:00-13:00');
+      expect(r.selected()).toEqual(['1 h', '12:00-13:00']);
       await r.tap('other');
       expect(r.texts()).not.toContain(WARNING);
       await r.tap('reserve');
@@ -644,6 +665,7 @@ describe('booking at a reader', () => {
           `Maintenance from Mon 1 Jun, ${at(hour * 60 + 5).slice(11)} until about Mon 1 Jun, ${at(hour * 60 + 15).slice(11)}. The resource may not be usable then.`,
         );
         await r.tap('back');
+        expect(r.selected()).toEqual(['4 h', offer.text]);
       }
     });
 
@@ -676,9 +698,11 @@ describe('booking at a reader', () => {
     it('says "no known end" for an open-ended or overdue maintenance, in German too', async () => {
       maintenance('2026-06-01T09:00', null);
       const r = await (await reserveOn(reader(ALICE, 'de'))).tap('reserve');
+      expect(r.screen?.title).toBe('Diese Zeit reservieren?');
       expect(r.texts()).toContain(
-        'Wartung ab Mo 1. Juni, 09:00, Ende unbekannt. Die Ressource ist dann evtl. nicht nutzbar.',
+        'Wartung ab Mo 1. Juni, 09:00, Ende unbekannt. Die Ressource ist dann möglicherweise nicht nutzbar.',
       );
+      expect(r.buttons().map((b) => b.text)).toEqual(['Zurück', '10:00 reservieren']);
     });
 
     it('does not say "taken" when maintenance was planned meanwhile: it books', async () => {
@@ -733,10 +757,11 @@ describe('booking at a reader', () => {
       await h.enable(1, { approvalRequired: true });
       const r = await (await reader().tapPage('booking', id)).tap('change');
       await r.send('bar', 16 * 60);
-      expect(r.texts()).not.toContain('A manager has to approve the new time.');
+      const approval = 'A manager has to approve the new time. Until then you keep Tue 2 Jun, 14:00-15:00.';
+      expect(r.texts()).not.toContain(approval);
       await r.tap('save');
-      expect(r.screen).toMatchObject({ key: 'review', title: 'Confirm new time' });
-      expect(r.texts()).toContain('A manager has to approve the new time.');
+      expect(r.screen).toMatchObject({ key: 'review', title: 'Request this new time?' });
+      expect(r.texts()).toContain(approval);
       expect(r.buttons().map((b) => b.text)).toEqual(['Back', 'Request new time']);
       await r.tap('confirm');
       expect(r.texts()).toEqual([
@@ -781,8 +806,11 @@ describe('booking at a reader', () => {
       await h.enable(1, { approvalRequired: true });
       const r = await (await reader().tapPage('booking', id)).tap('change');
       await r.tap('duration', 45);
-      expect(r.texts()).not.toContain('A manager has to approve the new time.');
-      await r.book('save');
+      await r.tap('save');
+      expect(r.screen).toMatchObject({ key: 'review', title: 'Save this new time?' });
+      expect(r.texts()).toEqual(['14:00-14:45', 'Tue 2 Jun, Resource 1']);
+      expect(r.buttons().map((b) => b.text)).toEqual(['Back', 'Save new time']);
+      await r.tap('confirm');
       expect(r.texts()[0]).toBe('New time saved');
     });
 

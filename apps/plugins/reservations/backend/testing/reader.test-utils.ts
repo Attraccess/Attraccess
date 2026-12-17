@@ -111,10 +111,11 @@ export class TestReader {
     return this.send(id, matches[0].value);
   }
 
-  /** Taps the button and, when it leads to the review before a booking is made or changed, confirms that too. */
+  /** Taps the button that leads to the review before a booking is made or changed, and confirms there. */
   async book(id: string): Promise<this> {
     await this.tap(id);
-    return this.screen?.key === 'review' ? this.tap('confirm') : this;
+    if (this.screen?.key !== 'review') throw new Error(`${id} did not lead to the review: ${this.dump()}`);
+    return this.tap('confirm');
   }
 
   /** Taps the button with this text or caption. */

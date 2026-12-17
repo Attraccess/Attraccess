@@ -17,6 +17,7 @@ import type { ReservationRow } from '../storage/reservation-table';
 import { type LocalDate, addLocalDays, compareLocalDates, localDateOf } from '../time/zone';
 import { type DayPlan, type PlannedDayQuery, planDay } from './day-plan';
 import { defaultDuration, durationBounds, durationPresets, nearestDuration } from './durations';
+import { maintenanceDuring } from './maintenance';
 import { type DayMark, type MaintenanceWindow, Planner, closest, dayBounds, lastBookableDay } from './planner';
 import { SuggestionCollector, type Suggestion, preselected, suggestForDay } from './suggestions';
 
@@ -135,9 +136,17 @@ export class BookingOptionsService {
       now,
       dayBounds(lastDay, timeZone).end,
     );
-    return windows
-      .map(({ startTime, endTime }) => ({ startTime, endTime }))
-      .sort((a, b) => a.startTime.getTime() - b.startTime.getTime());
+    return earliestFirst(windows);
+  }
+
+  /**
+   * The maintenance windows [start, end) overlaps, earliest first; `endTime` null: no known end. Only these: a reader
+   * warns about them before booking without planning the whole day.
+   */
+  async maintenanceOver(resourceId: number, start: Date, end: Date): Promise<MaintenanceWindow[]> {
+    if (start.getTime() >= end.getTime()) return [];
+    const windows = await this.context.resourceAccess.getMaintenanceWindows(resourceId, start, end);
+    return earliestFirst(maintenanceDuring(windows, start, end));
   }
 
   /** The suggestions of one chosen day (`suggestForDay`). */
@@ -302,6 +311,11 @@ const timesOf = ({ startTime, endTime, bufferBeforeMinutes, bufferAfterMinutes }
   bufferBeforeMinutes,
   bufferAfterMinutes,
 });
+
+const earliestFirst = (windows: MaintenanceWindow[]): MaintenanceWindow[] =>
+  windows
+    .map(({ startTime, endTime }) => ({ startTime, endTime }))
+    .sort((a, b) => a.startTime.getTime() - b.startTime.getTime());
 
 const lastDayOf = ({ now, settings, timeZone }: Subject): LocalDate => lastBookableDay(settings, now, timeZone);
 

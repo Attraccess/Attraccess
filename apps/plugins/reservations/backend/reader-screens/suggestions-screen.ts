@@ -1,11 +1,11 @@
 import { READER_UI_SCREEN_LIMITS, type ReaderUiNode, type ReaderUiScreen } from '@attraccess/plugins-backend-sdk';
 import type { BookingOptions } from '../booking-options/booking-options.service';
-import { formatTime } from '../notifications/format';
 import type { LocalDate } from '../time/zone';
 import { type FlowContext, nameWithin } from './flow-context';
 import { dayOrToday, durationText, plusMinutes, timeRange } from './format';
 import { button, column, line, panel, primary, row } from './nodes';
 import { type FlowState, dayNumber, fromMinutes, toMinutes } from './state';
+import { submitLabel } from './submit-label';
 import { screenTexts as t } from './texts';
 
 export const reserveTitle = (ctx: FlowContext): string => {
@@ -45,7 +45,17 @@ interface OffersData {
   shorterHelps: boolean;
 }
 
-type OffersState = FlowState & { data?: OffersData };
+export type OffersState = FlowState & { data?: OffersData };
+
+/** What the review before booking keeps of this screen, so that its back button shows it again as it was left. */
+export const offersOf = ({ minutes, offers, pick, day, data }: OffersState): OffersState => ({
+  minutes,
+  offers,
+  pick,
+  day,
+  pickDay: true,
+  data,
+});
 
 /** The same screen with another offer chosen; null when the state does not fit. */
 export function withPick(ctx: FlowContext, state: OffersState, pick: number): ReaderUiScreen | null {
@@ -73,7 +83,6 @@ function offersScreen(ctx: FlowContext, state: FlowState, data: OffersData): Rea
     if (data.shorterHelps) lines.push(line(t.tryShorter(clock)));
     body.push(panel('warning', lines));
   }
-  const submit = data.needsApproval ? t.requestAt : t.reserveAt;
   const saved: OffersState = { ...state, data };
   return {
     key: 'suggestions',
@@ -83,7 +92,11 @@ function offersScreen(ctx: FlowContext, state: FlowState, data: OffersData): Rea
     ...(chosen && {
       actions: [
         button('other', t.otherTime(clock), { grow: 1 }),
-        primary('reserve', submit(formatTime(fromMinutes(chosen.start), clock), clock), { grow: 2 }),
+        primary(
+          'reserve',
+          submitLabel(clock, { changing: false, needsApproval: data.needsApproval, start: fromMinutes(chosen.start) }),
+          { grow: 2 },
+        ),
       ],
     }),
     state: saved,

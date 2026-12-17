@@ -8,6 +8,7 @@ import { dayOrToday, durationText, fullRange, plusMinutes } from './format';
 import { arrow, button, column, line, panel, primary, row, todayButton } from './nodes';
 import { type FlowState, dayNumber, toMinutes } from './state';
 import { reserveTitle } from './suggestions-screen';
+import { submitLabel } from './submit-label';
 import { screenTexts as t } from './texts';
 import { timelineNode } from './timeline';
 
@@ -26,6 +27,9 @@ export interface ChangedBooking {
   /** The person may not book here (any more): time can be given back, but not moved or added. */
   onlyShorter: boolean;
 }
+
+/** What decides whether a change has to be approved. */
+export type ChangeBase = Pick<ChangedBooking, 'startTime' | 'endTime' | 'needsApproval'>;
 
 type Chosen = { start: Date; end: Date } | null;
 
@@ -117,7 +121,7 @@ const durationSteps = ({ clock }: FlowContext, plan: DayPlan): ReaderUiNode =>
   ]);
 
 /** Whether a manager has to decide on `chosen`: a new booking under approval, or a change that moves or extends one. */
-export function approvalNeeded(old: ChangedBooking | undefined, approvalRequired: boolean, chosen: Chosen): boolean {
+export function approvalNeeded(old: ChangeBase | undefined, approvalRequired: boolean, chosen: Chosen): boolean {
   if (!old) return approvalRequired;
   const shortening = !!chosen && isShortening(old, chosen.start, chosen.end);
   return old.needsApproval && !isAt(chosen, old) && !shortening;
@@ -148,13 +152,7 @@ function actionsOf(
   { changing, needsApproval, start }: { changing: boolean; needsApproval: boolean; start?: Date },
 ): ReaderUiButtonNode[] {
   const disabled = !start;
-  if (changing) return [primary('save', needsApproval ? t.requestNewTime(clock) : t.saveNewTime(clock), { disabled })];
-  const atStart = needsApproval ? t.requestAt : t.reserveAt;
-  return [
-    button('close', t.cancelEntry(clock), { grow: 1 }),
-    primary('reserve', start ? atStart(formatTime(start, clock), clock) : t.reserveButton(clock), {
-      grow: 2,
-      disabled,
-    }),
-  ];
+  const label = submitLabel(clock, { changing, needsApproval, start });
+  if (changing) return [primary('save', label, { disabled })];
+  return [button('close', t.cancelEntry(clock), { grow: 1 }), primary('reserve', label, { grow: 2, disabled })];
 }

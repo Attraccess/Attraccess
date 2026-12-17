@@ -30,17 +30,19 @@ export const screenTexts = {
       ? pick(
           c.lang,
           `Maintenance from ${from}, no known end. The resource may not be usable then.`,
-          `Wartung ab ${from}, Ende unbekannt. Die Ressource ist dann evtl. nicht nutzbar.`,
+          `Wartung ab ${from}, Ende unbekannt. Die Ressource ist dann möglicherweise nicht nutzbar.`,
         )
       : pick(
           c.lang,
           `Maintenance from ${from} until about ${until}. The resource may not be usable then.`,
-          `Wartung ab ${from} bis ca. ${until}. Die Ressource ist dann evtl. nicht nutzbar.`,
+          `Wartung ab ${from} bis ca. ${until}. Die Ressource ist dann möglicherweise nicht nutzbar.`,
         ),
   back: text('Back', 'Zurück'),
-  confirmTitle: text('Confirm booking', 'Buchung bestätigen'),
-  confirmRequestTitle: text('Confirm request', 'Anfrage bestätigen'),
-  confirmChangeTitle: text('Confirm new time', 'Neue Zeit bestätigen'),
+  /** The review asks, like the other questions before a step ("Cancel this booking?"). */
+  reviewReserveTitle: text('Reserve this time?', 'Diese Zeit reservieren?'),
+  reviewRequestTitle: text('Request this time?', 'Diese Zeit anfragen?'),
+  reviewSaveTitle: text('Save this new time?', 'Diese neue Zeit speichern?'),
+  reviewRequestNewTitle: text('Request this new time?', 'Diese neue Zeit anfragen?'),
   tryShorter: text('Try a shorter time.', 'Versuche es mit einer kürzeren Dauer.'),
 
   today: text('Today', 'Heute'),
@@ -53,10 +55,20 @@ export const screenTexts = {
   nothingFreeOnDay: (duration: string, c: ReaderClock) =>
     pick(c.lang, `Nothing free on this day for ${duration}.`, `An diesem Tag ist für ${duration} nichts frei.`),
   requestNewTime: text('Request new time', 'Neue Zeit anfragen'),
-  bookingNeedsApproval: text('A manager has to approve this booking.', 'Eine verwaltende Person muss das genehmigen.'),
-  needsApproval: text(
-    'A manager has to approve the new time.',
-    'Eine verwaltende Person muss die neue Zeit genehmigen.',
+  /** The web's wording (`booking.approvalNeeded`, `change.approvalNeeded`, `change.stillWaits`). */
+  bookingNeedsApproval: text(
+    'A manager has to approve this booking before it becomes valid.',
+    'Eine verwaltende Person muss diese Buchung genehmigen, bevor sie gültig wird.',
+  ),
+  newTimeNeedsApproval: (range: string, c: ReaderClock) =>
+    pick(
+      c.lang,
+      `A manager has to approve the new time. Until then you keep ${range}.`,
+      `Eine verwaltende Person muss die neue Zeit genehmigen. Bis dahin behältst du ${range}.`,
+    ),
+  stillWaits: text(
+    'This booking is still waiting for approval, also with the new time.',
+    'Diese Buchung wartet noch auf Genehmigung, auch mit der neuen Zeit.',
   ),
   onlyShorter: text(
     'You are not allowed to book here any more. You can only shorten this booking.',
