@@ -1080,6 +1080,14 @@ and the rings. The same brand generator produces a 480 x 480 PNG preview at
 asset shared by those screens, embedded once with four-byte alignment through
 `logos.S.in`. No generated C++ pixel arrays are needed.
 
+The default picture of a resource without an uploaded one (list thumbnail 72 x 72 and the
+round "usage started" badge 136 x 136) is the Attraccess logo mark on a neutral square. The web app
+shows the same composition as `apps/frontend/public/resource-no-picture.png`. Run
+`node scripts/generate-default-resource-picture.mjs` to rewrite the PNG and the two opaque RGB565
+files `resource_default_72.rgb565` (10,368 bytes) and `resource_default_136.rgb565` (36,992 bytes)
+in `src/display/images/` from `apps/frontend/public/logo.png`; with `--check` it only verifies
+that the committed files are current. They are embedded through `logos.S.in` like the lockscreen.
+
 ## Host Tests
 
 From the repository root, run `pnpm nx run attractap-firmware:test`. It runs

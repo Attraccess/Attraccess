@@ -134,7 +134,8 @@ bool greyAt(lv_obj_t *image, uint32_t x, uint32_t y)
     const auto *source = static_cast<const lv_image_dsc_t *>(lv_image_get_src(image));
     const uint16_t pixel = reinterpret_cast<const uint16_t *>(source->data)[y * source->header.w + x];
     const uint32_t red = (pixel >> 11) * 255 / 31, green = (pixel >> 5 & 0x3F) * 255 / 63, blue = (pixel & 0x1F) * 255 / 31;
-    return red / 9 == green / 9 && green / 9 == blue / 9; // equal within what RGB565 rounds away
+    const auto close = [](uint32_t a, uint32_t b) { return (a > b ? a - b : b - a) <= 8; };
+    return close(red, green) && close(green, blue); // equal within what RGB565 rounds away
 }
 
 // Relative luminance (WCAG) of an RGB565 pixel of the frame, and the contrast of two of them.
@@ -170,33 +171,51 @@ lv_obj_t *checkRing(lv_obj_t *root)
 
 void testResourcePictures(Renderer &renderer)
 {
-    expect(ResourcePicture::initials("Wasserstrahl Schneider") == "WS", "Two words give two letters");
-    expect(ResourcePicture::initials("laser-cutter 2") == "LC", "Hyphens split words, lower case becomes a capital");
-    expect(ResourcePicture::initials("X") == "X", "A single letter");
-    expect(ResourcePicture::initials("  3D Drucker") == "3D", "Leading spaces and digits");
-    expect(ResourcePicture::initials("\xC3\xA4tzmaschine \xC3\x96l") == "\xC3\x84\xC3\x96", "Umlauts are capitals");
-    expect(ResourcePicture::initials("\xF0\x9F\x94\xA7 Tool") == "T", "An emoji is skipped, not drawn as a missing glyph");
-    expect(ResourcePicture::initials("\xC3") == "", "A cut-off sequence gives nothing");
-    expect(ResourcePicture::initials("---") == "" && ResourcePicture::initials(nullptr) == "", "Nothing to show");
+    // The default picture (ATT-1600): the logo on a neutral square, opaque, and its greyed copy made once.
+    {
+        const lv_image_dsc_t *thumb = ResourcePicture::defaultPicture(ResourcePicture::Variant::Thumb, false);
+        const lv_image_dsc_t *badge = ResourcePicture::defaultPicture(ResourcePicture::Variant::Badge, false);
+        expect(thumb && thumb->header.w == 72 && thumb->header.h == 72 && thumb->header.cf == LV_COLOR_FORMAT_RGB565,
+               "The list has a 72 x 72 RGB565 default picture");
+        expect(badge && badge->header.w == 136 && badge->header.h == 136, "The badge has a 136 x 136 default picture");
+        expect(ResourcePicture::defaultPicture(ResourcePicture::Variant::Banner, false) == nullptr &&
+                   ResourcePicture::defaultPicture(ResourcePicture::Variant::Background, false) == nullptr,
+               "The details banner and the lock screen have no default picture");
+        const lv_image_dsc_t *grey = ResourcePicture::defaultPicture(ResourcePicture::Variant::Thumb, true);
+        expect(grey && grey != thumb && grey == ResourcePicture::defaultPicture(ResourcePicture::Variant::Thumb, true),
+               "The greyed copy is made once");
+        const auto *pixels = reinterpret_cast<const uint16_t *>(thumb->data);
+        // The corner is the neutral background, the middle of the keyhole is the logo's teal.
+        expect(pixels[0] != pixels[36 * 72 + 36], "The logo stands out of the background");
+    }
     SourceGuard pictures;
     using V = ResourcePicture::Variant;
 
     // A, B: the list, signed in and out; resource 3 never has a picture, resource 2 is in maintenance.
     captureList(renderer, false, "resource-pictures-list-signed-out-none");
     {
-        // In maintenance the initials tile is grey and opaque: the status colour's luma at 70%.
-        ResourceListScreen screen;
-        screen.setResourceList(list(false));
-        screen.init();
-        ScreenGuard guard(screen.getScreen(), &screen);
-        lv_obj_t *tile = lv_obj_get_parent(requireObject(guard.root, &lv_label_class, "CF"));
-        const lv_color_t color = lv_obj_get_style_bg_color(tile, LV_PART_MAIN);
-        expect(color.red == color.green && color.green == color.blue && color.red < DisplayTheme::warning().green,
-               "The initials of a resource in maintenance are on grey, darker than the warning colour");
-        expectColor(color, ResourcePicture::greyed(DisplayTheme::warning()), "The tile is the warning colour greyed");
-        expect(lv_obj_get_style_bg_opa(tile, LV_PART_MAIN) == LV_OPA_COVER, "The greyed tile is opaque");
-        const lv_color_t free = lv_obj_get_style_bg_color(lv_obj_get_parent(requireObject(guard.root, &lv_label_class, "L")), LV_PART_MAIN);
-        expectColor(free, DisplayTheme::success(), "A free resource keeps its status colour");
+        // Without a picture every row shows the default picture; in maintenance its greyed copy, the same one each time.
+        const auto defaults = [&](lv_obj_t *root) {
+            lv_obj_update_layout(root);
+            return imagesOf(root, 72, 72);
+        };
+        const lv_image_dsc_t *greyedOnce = nullptr;
+        for (int round = 0; round < 2; ++round)
+        {
+            ResourceListScreen screen;
+            screen.setResourceList(list(false));
+            screen.init();
+            ScreenGuard guard(screen.getScreen(), &screen);
+            const auto thumbs = defaults(guard.root);
+            expect(thumbs.size() == 3, "Every row shows a picture, none the initials");
+            const auto src = [&](size_t row) { return static_cast<const lv_image_dsc_t *>(lv_image_get_src(thumbs[row])); };
+            expect(src(0) == &resource_default_72_image && src(2) == &resource_default_72_image, "The default picture");
+            expect(src(1) != nullptr && src(1) != &resource_default_72_image, "A resource in maintenance shows a copy of the default picture");
+            expect(greyAt(thumbs[1], 36, 36), "The logo of a resource in maintenance is greyed");
+            expect(greyAt(thumbs[1], 2, 2), "The background of a resource in maintenance is greyed");
+            if (round == 0) greyedOnce = src(1);
+            else expect(src(1) == greyedOnce, "The greyed copy is not made again");
+        }
     }
     captureList(renderer, true, "resource-pictures-list-signed-in-none");
     pictures.source.add(1, 0);
@@ -215,7 +234,8 @@ void testResourcePictures(Renderer &renderer)
             for (uint32_t i = 0; i < lv_obj_get_child_count(object); ++i) visit(lv_obj_get_child(object, i));
         };
         visit(guard.root);
-        expect(thumbs.size() == 2, "Two of the three rows show a picture; the third its initials");
+        expect(thumbs.size() == 3, "Two rows show their picture; the third the default picture");
+        expect(lv_image_get_src(thumbs[2]) == &resource_default_72_image, "The row without a picture shows the default");
         // The red machine in the middle of the made-up picture.
         expect(!greyAt(thumbs[0], 36, 50), "A free machine keeps its colours");
         expect(greyAt(thumbs[1], 36, 50) && greyAt(thumbs[1], 2, 2), "A machine in maintenance is greyed");
@@ -225,7 +245,6 @@ void testResourcePictures(Renderer &renderer)
         const uint16_t before = reinterpret_cast<const uint16_t *>(original->data)[50 * 72 + 36];
         const uint16_t after = reinterpret_cast<const uint16_t *>(greyed->data)[50 * 72 + 36];
         expect(luminance(after) < luminance(before), "and darker than the picture");
-        requireObject(guard.root, &lv_label_class, "3D"); // the initials of "3D Drucker"
     }
 
     // D: the lock screen keeps its built-in background until the picture is there.
@@ -353,15 +372,19 @@ void testResourcePictures(Renderer &renderer)
         status.configure(std::move(config));
         status.init();
         ScreenGuard guard(status.getScreen(), &status);
-        expect(imagesOf(guard.root, 136, 136).size() == (withPicture ? 1u : 0u), "One picture in the frame, or none");
-        expect((checkRing(guard.root) != nullptr) == !withPicture, "The check ring only without the picture");
+        expect(imagesOf(guard.root, 136, 136).size() == 1, "One picture in the frame: the resource's or the default");
+        expect(withPicture || lv_image_get_src(imagesOf(guard.root, 136, 136)[0]) == &resource_default_136_image,
+               "Without a picture the frame shows the default picture");
+        expect(checkRing(guard.root) == nullptr, "The picture takes the place of the check ring");
         renderer.capture(withPicture ? "resource-pictures-usage-started" : "resource-pictures-usage-started-none");
         if (withPicture)
         {
             // The picture is dropped (a list with a new version) while the result is up: it is not drawn any more.
             pictures.source.clear();
             status.loop();
-            expect(imagesOf(guard.root, 136, 136).empty(), "A dropped picture leaves the frame");
+            expect(imagesOf(guard.root, 136, 136).size() == 1 &&
+                       lv_image_get_src(imagesOf(guard.root, 136, 136)[0]) == &resource_default_136_image,
+                   "A dropped picture gives way to the default picture");
             pictures.source.add(1, 30);
             status.loop();
             expect(imagesOf(guard.root, 136, 136).size() == 1 &&

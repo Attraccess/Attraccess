@@ -1,29 +1,20 @@
-import { ShapesIcon } from 'lucide-react';
 import { filenameToUrl } from '../api';
+import { DEFAULT_RESOURCE_PICTURE } from './defaultResourcePicture';
 
 interface ResourceImageProps {
   imageFilename?: string | null;
   name: string;
-  /** Tailwind classes applied to both the img and the placeholder wrapper div */
+  /** Tailwind classes applied to the img */
   className?: string;
-  /** Tailwind classes applied to the placeholder ShapesIcon */
-  iconClassName?: string;
 }
 
-export function ResourceImage({ imageFilename, name, className = 'w-12 h-12', iconClassName = 'w-6 h-6' }: ResourceImageProps) {
-  if (imageFilename) {
-    return (
-      <img
-        src={filenameToUrl(imageFilename)}
-        alt={name}
-        className={`${className} object-cover`}
-      />
-    );
-  }
-
+/** The resource's picture, or the default picture where it has none. */
+export function ResourceImage({ imageFilename, name, className = 'w-12 h-12' }: Readonly<ResourceImageProps>) {
   return (
-    <div className={`${className} bg-default-200 flex items-center justify-center`}>
-      <ShapesIcon className={`${iconClassName} text-default-500`} />
-    </div>
+    <img
+      src={imageFilename ? filenameToUrl(imageFilename) : DEFAULT_RESOURCE_PICTURE}
+      alt={name}
+      className={`${className} object-cover`}
+    />
   );
 }
