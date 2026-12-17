@@ -7,14 +7,20 @@ import { SettingsItem } from './SettingsItem';
 const FIELDS = ['enabled', 'approvalRequired', 'whoCanBook', 'checkInEnabled'] as const;
 
 /** Whether the resource takes reservations, who may book and whether bookings need approval or check-in. */
-export function BookingSettingsItem({ resourceId }: Readonly<{ resourceId: number }>) {
+export function BookingSettingsItem({ resourceId, title }: Readonly<{ resourceId: number; title?: string }>) {
   const { t } = useReservationsTranslations();
   const whoOptions = (['can-start', 'managers-only', 'any-user'] as const).map((key) => ({
     key,
     label: t(`settings.whoCanBook.${key}`),
   }));
   return (
-    <SettingsItem resourceId={resourceId} fields={FIELDS} guardDisable testId="reservations-settings-booking">
+    <SettingsItem
+      resourceId={resourceId}
+      title={title}
+      fields={FIELDS}
+      guardDisable
+      testId="reservations-settings-booking"
+    >
       {({ values, set, isDoor }) => (
         <div className="rv:flex rv:flex-col rv:gap-3">
           <LabeledSwitch

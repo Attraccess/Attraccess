@@ -4,9 +4,9 @@ import { BookableHoursEditor } from './BookableHoursEditor';
 const FIELDS = ['bookableHours'] as const;
 
 /** The weekly hours in which the resource can be booked. */
-export function HoursSettingsItem({ resourceId }: Readonly<{ resourceId: number }>) {
+export function HoursSettingsItem({ resourceId, title }: Readonly<{ resourceId: number; title?: string }>) {
   return (
-    <SettingsItem resourceId={resourceId} fields={FIELDS} testId="reservations-settings-hours">
+    <SettingsItem resourceId={resourceId} title={title} fields={FIELDS} testId="reservations-settings-hours">
       {({ values, set, errors }) => (
         <BookableHoursEditor
           value={values.bookableHours}

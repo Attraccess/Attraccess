@@ -350,12 +350,6 @@
       "managers-only": "Nur verwaltende Personen",
       "any-user": "Jeder angemeldete Nutzer"
     },
-    "groups": {
-      "rules": "Buchungsregeln",
-      "limits": "Puffer und Limits",
-      "checkIn": "Check-in und Erinnerungen",
-      "hours": "Buchbare Zeiten"
-    },
     "fields": {
       "timeStepMinutes": "Zeitraster (Minuten)",
       "minDurationMinutes": "Mindestdauer (Minuten)",

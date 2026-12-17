@@ -13,10 +13,10 @@ const FIELDS = [
 const DOOR_HIDDEN: readonly NumericField[] = ['checkInGraceMinutes', 'earlyCheckInMinutes'];
 
 /** Confirm window, check-in grace and early check-in, and the handover reminder. */
-export function CheckInSettingsItem({ resourceId }: Readonly<{ resourceId: number }>) {
+export function CheckInSettingsItem({ resourceId, title }: Readonly<{ resourceId: number; title?: string }>) {
   const { t } = useReservationsTranslations();
   return (
-    <SettingsItem resourceId={resourceId} fields={FIELDS} testId="reservations-settings-check-in">
+    <SettingsItem resourceId={resourceId} title={title} fields={FIELDS} testId="reservations-settings-check-in">
       {({ values, set, errors, isDoor }) => (
         <NumberFields
           fields={isDoor ? FIELDS.filter((field) => !DOOR_HIDDEN.includes(field)) : FIELDS}

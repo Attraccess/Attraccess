@@ -60,7 +60,6 @@ export function settingsItems(): ResourceSettingsItem[] {
       key: 'hours',
       ...entry('hours'),
       icon: <CalendarClockIcon size={19} />,
-      searchTerms: [text.settings.groups.hours],
       render: ({ resourceId }) => <HoursSettingsItem resourceId={resourceId} />,
     },
   ];

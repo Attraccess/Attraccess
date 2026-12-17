@@ -8,9 +8,9 @@ const FIELDS = [
 ] as const satisfies readonly NumericField[];
 
 /** Buffers around bookings and the number of active bookings per person. */
-export function LimitsSettingsItem({ resourceId }: Readonly<{ resourceId: number }>) {
+export function LimitsSettingsItem({ resourceId, title }: Readonly<{ resourceId: number; title?: string }>) {
   return (
-    <SettingsItem resourceId={resourceId} fields={FIELDS} testId="reservations-settings-limits">
+    <SettingsItem resourceId={resourceId} title={title} fields={FIELDS} testId="reservations-settings-limits">
       {({ values, set, errors }) => <NumberFields fields={FIELDS} values={values} errors={errors} onChange={set} />}
     </SettingsItem>
   );

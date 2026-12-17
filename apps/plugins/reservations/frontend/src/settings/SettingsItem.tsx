@@ -23,6 +23,8 @@ interface Props<F extends SettingsField> {
   /** Ask before saving a switch-off of reservations while bookings are ahead. */
   guardDisable?: boolean;
   testId: string;
+  /** A heading above the entry, for the stacked form of hosts without a settings directory. */
+  title?: string;
   children: (api: SettingsItemApi<F>) => ReactNode;
 }
 
@@ -35,17 +37,20 @@ export function SettingsItem<F extends SettingsField>({
   fields,
   guardDisable,
   testId,
+  title,
   children,
 }: Readonly<Props<F>>) {
   const { t } = useReservationsTranslations();
   const item = useSettingsItem(resourceId, fields, guardDisable);
   const { query, values } = item;
+  const heading = title ? <h3 className="rv:text-base rv:font-semibold">{title}</h3> : null;
 
   // Users who do not manage the resource get nothing at all; any other failure is shown with a retry.
   if (query.error instanceof ReservationsApiError && query.error.status === 403) return null;
   if (query.isError) {
     return (
       <div className="rv:flex rv:flex-col rv:items-start rv:gap-2" data-cy="reservations-settings-load-error">
+        {heading}
         <StatusAlert status="danger" title={t('settings.loadFailed')}>
           {describeError(query.error, t)}
         </StatusAlert>
@@ -65,6 +70,7 @@ export function SettingsItem<F extends SettingsField>({
 
   return (
     <div className="rv:flex rv:flex-col rv:gap-6" data-cy={testId}>
+      {heading}
       {children({ values, set: item.set, errors: item.errors, isDoor: item.isDoor })}
       <div>
         <Button

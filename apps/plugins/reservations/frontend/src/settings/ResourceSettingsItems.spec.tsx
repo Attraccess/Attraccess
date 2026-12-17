@@ -272,9 +272,27 @@ describe('reservation settings items', () => {
     expect(limitsSave).toBeEnabled();
   });
 
-  it('shows every item in the fallback form with a Save button each', async () => {
+  it('shows every item in the fallback form under its heading with a Save button each', async () => {
     mockFetch({ 'GET /resources/3/settings': settings });
     renderWithProviders(<ResourceSettingsForm resourceId={3} />);
     expect(await screen.findAllByRole('button', { name: 'Save' })).toHaveLength(5);
+    expect(screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toEqual([
+      'Booking',
+      'Booking rules',
+      'Limits and buffers',
+      'Check-in',
+      'Bookable hours',
+    ]);
+  });
+
+  it('shows no headings in the fallback form to users who do not manage the resource', async () => {
+    mockFetch({
+      'GET /resources/3/settings': () => ({ status: 403, body: { code: 'FORBIDDEN', message: 'no' } }),
+    });
+    renderWithProviders(<ResourceSettingsForm resourceId={3} />);
+    await waitFor(() =>
+      expect(document.querySelector('[data-cy="reservations-settings-loading"]')).not.toBeInTheDocument(),
+    );
+    expect(screen.queryByRole('heading')).not.toBeInTheDocument();
   });
 });

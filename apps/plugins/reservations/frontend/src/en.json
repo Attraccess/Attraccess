@@ -350,12 +350,6 @@
       "managers-only": "Managers only",
       "any-user": "Any signed-in user"
     },
-    "groups": {
-      "rules": "Booking rules",
-      "limits": "Buffers and limits",
-      "checkIn": "Check-in and reminders",
-      "hours": "Bookable hours"
-    },
     "fields": {
       "timeStepMinutes": "Time step (minutes)",
       "minDurationMinutes": "Minimum duration (minutes)",
