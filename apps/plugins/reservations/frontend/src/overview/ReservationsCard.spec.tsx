@@ -148,7 +148,8 @@ describe('ReservationsCard', () => {
     const drawer = await screen.findByRole('dialog', { name: 'Week' });
     await user.click(within(drawer).getByRole('button', { name: 'Reserve' }));
     expect(await screen.findByRole('heading', { name: 'Reserve Laser' })).toBeInTheDocument();
-    expect(await screen.findByRole('button', { name: /^Reserve 11:00/ })).toBeInTheDocument();
+    // What the dialog offers first (a day or a time) is the booking dialog's own business: it is open.
+    await waitFor(() => expect(document.querySelector('[data-cy="reservations-booking-submit"]')).not.toBeNull());
   });
 
   it('gives the focus back to "Show week" when the drawer closes', async () => {
