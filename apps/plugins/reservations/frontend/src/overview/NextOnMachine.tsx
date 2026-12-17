@@ -8,7 +8,7 @@ import { StatusChip } from '../shared/StatusChip';
 /** How many entries the compact section lists. */
 export const NEXT_COUNT = 3;
 
-/** The next few bookings and maintenance windows of the machine, from now on. */
+/** The next few bookings and maintenance windows of the machine, from now to the end of the loaded week. */
 export function NextOnMachine({ availability }: Readonly<{ availability: Availability }>) {
   const { t } = useReservationsTranslations();
   const format = useFormatters(availability.timezone);

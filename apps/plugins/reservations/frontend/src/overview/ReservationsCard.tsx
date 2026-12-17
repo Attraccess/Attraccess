@@ -7,7 +7,7 @@ import { useMyReservations, useResourceName } from '../lib/queries';
 import { browserTimeZone } from '../lib/time';
 import type { Reservation } from '../lib/types';
 import { useFormatters } from '../lib/useFormatters';
-import { UPCOMING_DAYS, useAvailabilityAhead } from '../lib/useAvailabilityAhead';
+import { useAvailabilityAhead, WEEK_DAYS } from '../lib/useAvailabilityAhead';
 import { LoadError } from '../shared/LoadError';
 import { OwnBookings } from '../shared/OwnBookings';
 import { TimezoneHint } from '../shared/TimezoneHint';
@@ -27,8 +27,8 @@ function Body({ actions, children }: Readonly<{ actions?: ReactNode; children: R
 }
 
 /**
- * Body of the `resource.overview` section: Reserve, the own bookings and the next few on the machine. The full week
- * is behind "Show week". Renders nothing until the first answer says reservations are enabled (so the card never
+ * Body of the `resource.overview` section: Reserve, the own bookings and the next few on the machine this week (the
+ * week the section summary describes, from the same request). The full week is behind "Show week". Renders nothing until the first answer says reservations are enabled (so the card never
  * flashes on resources without them), and nothing while they are disabled.
  */
 export function ReservationsCard({ resourceId }: Readonly<{ resourceId: number }>) {
@@ -37,7 +37,7 @@ export function ReservationsCard({ resourceId }: Readonly<{ resourceId: number }
   const [weekOpen, setWeekOpen] = useState(false);
   const [booked, setBooked] = useState<Reservation | null>(null);
 
-  const { query, availability } = useAvailabilityAhead(resourceId, UPCOMING_DAYS);
+  const { query, availability } = useAvailabilityAhead(resourceId, WEEK_DAYS);
   // Live bookings of every resource, nearest first.
   const mine = useMyReservations('upcoming');
   const ownBookings = useMemo(

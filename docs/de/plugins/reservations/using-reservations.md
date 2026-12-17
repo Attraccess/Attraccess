@@ -9,8 +9,9 @@
 
 1. Öffnen Sie die [Detailseite](resources/resource-details.md) der Ressource. Bei Ressourcen mit aktivierten
    Reservierungen sehen Sie einen kompakten Bereich **Diese Woche**: eine Schaltfläche **Reservieren**, Ihre eigenen
-   Buchungen an dieser Ressource und die nächsten drei Einträge der Maschine (Buchungen und Wartung) unter **Als
-   Nächstes an dieser Maschine** (oder **Keine Buchungen in Sicht**). Mit **Woche
+   Buchungen an dieser Ressource und die nächsten drei Einträge der Maschine in den kommenden sieben Tagen, heute
+   eingeschlossen (Buchungen und Wartung), unter **Als Nächstes an dieser Maschine** (oder **Diese Woche ist nichts
+   gebucht**). Mit **Woche
    anzeigen** öffnen Sie die ganze Woche in einem Seitenbereich (auf dem Smartphone fährt er von unten hoch). Buchungen
    anderer erscheinen als **Reserviert**, oder mit dem Namen der Buchenden, wo Sie ihn sehen dürfen.
 2. Klicken Sie auf **Reservieren**.

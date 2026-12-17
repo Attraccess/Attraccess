@@ -4,7 +4,9 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { browserTimeZone } from '../lib/time';
 import { berlin, bookingRoutes, mockFetch, renderWithProviders, reservationFixture } from '../test-utils';
+import { KeepFreeWatcher } from './KeepFreeWatcher';
 import { ReservationsCard } from './ReservationsCard';
+import { useReservationsSection } from './useReservationsSection';
 
 const rules = {
   approvalRequired: false,
@@ -152,6 +154,33 @@ describe('ReservationsCard', () => {
     await waitFor(() => expect(document.querySelector('[data-cy="reservations-booking-submit"]')).not.toBeNull());
   });
 
+  it('lists the same week as the section summary and the keep-or-free question, from one shared request', async () => {
+    const calls = mockFetch({
+      'GET /resources/3/availability': availability(),
+      'GET /resources/3/pending-decision': null,
+      'GET /mine': [],
+    });
+    function Page() {
+      useReservationsSection(3);
+      return (
+        <>
+          <KeepFreeWatcher resourceId={3} />
+          <ReservationsCard resourceId={3} />
+        </>
+      );
+    }
+    renderWithProviders(<Page />);
+    expect(await screen.findByRole('heading', { name: 'Next on this machine' })).toBeInTheDocument();
+    // One range per timezone: a browser in another zone asks again once the plugin zone is known.
+    const ranges = calls
+      .filter((call) => call.path === '/resources/3/availability')
+      .map(({ query }) => [query.from, query.to]);
+    expect(new Set(ranges.map((range) => range.join())).size).toBe(ranges.length);
+    for (const [from, to] of ranges) {
+      expect(new Date(to).getTime() - new Date(from).getTime()).toBe(7 * 24 * 3_600_000);
+    }
+  });
+
   it('gives the focus back to "Show week" when the drawer closes', async () => {
     const user = userEvent.setup();
     mockFetch({ 'GET /resources/3/availability': availability(), 'GET /resources/3/pending-decision': null });
@@ -177,10 +206,10 @@ describe('ReservationsCard', () => {
     expect(within(next.parentElement as HTMLElement).getByText(/^Tue, Jan 15.*open end$/)).toBeInTheDocument();
   });
 
-  it('says so when nothing is coming up', async () => {
+  it('says so when nothing is booked this week', async () => {
     mockFetch({ 'GET /resources/3/availability': availability(), 'GET /resources/3/pending-decision': null });
     renderWithProviders(<ReservationsCard resourceId={3} />);
-    expect(await screen.findByText('No bookings coming up')).toBeInTheDocument();
+    expect(await screen.findByText('Nothing booked this week')).toBeInTheDocument();
   });
 
   it('shows an error with Retry instead of vanishing when loading fails', async () => {

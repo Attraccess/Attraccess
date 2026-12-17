@@ -3,16 +3,16 @@ import { useAvailability } from './queries';
 import { addLocalDays, localDateOf, startOfLocalDay } from './time';
 import { useAvailabilityZone } from './useAvailabilityZone';
 
-/** The week from today: the section summary, the keep-or-free question and the drawer's first week. */
+/**
+ * The week from today: the section summary, the compact section, the keep-or-free question and the drawer's first
+ * week.
+ */
 export const WEEK_DAYS = 7;
-
-/** How far ahead "Next on this machine" looks. */
-export const UPCOMING_DAYS = 30;
 
 /**
  * Bookings and maintenance from the start of today, `days` ahead, in the plugin timezone. Callers asking for the same
- * number of days share one request: the section summary and the keep-or-free question ask for the week, as does the
- * drawer's week view on its first page; the compact section asks for {@link UPCOMING_DAYS}.
+ * number of days share one request: the section summary, the compact section and the keep-or-free question ask for
+ * the week, as does the drawer's week view on its first page.
  */
 export function useAvailabilityAhead(resourceId: number, days: number) {
   const [zone, learnZone] = useAvailabilityZone();

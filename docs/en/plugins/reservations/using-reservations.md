@@ -9,8 +9,8 @@
 
 1. Open the resource's [detail page](resources/resource-details.md). On resources with reservations enabled you see a
    compact **This week** section: a **Reserve** button, your own bookings on this resource and the next three
-   entries on the machine (bookings and maintenance), listed under **Next on this machine** (or **No bookings coming
-   up**). Click **Show week** to open the whole week in a side panel (on a
+   entries on the machine in the coming seven days, today included (bookings and maintenance), listed under **Next on
+   this machine** (or **Nothing booked this week**). Click **Show week** to open the whole week in a side panel (on a
    phone it slides up from the bottom). Other people's bookings appear as **Reserved**, or with the holder's name where you may see it.
 2. Click **Reserve**.
 3. Choose how long you need the resource, then the day. The calendar marks for your duration which days are mostly

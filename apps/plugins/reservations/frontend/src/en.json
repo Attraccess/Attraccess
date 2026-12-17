@@ -120,7 +120,7 @@
     "showWeek": "Show week",
     "weekTitle": "Week",
     "nextOnMachine": "Next on this machine",
-    "nothingComing": "No bookings coming up"
+    "nothingComing": "Nothing booked this week"
   },
   "booking": {
     "title": "Reserve {{resource}}",

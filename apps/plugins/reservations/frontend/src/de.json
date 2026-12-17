@@ -120,7 +120,7 @@
     "showWeek": "Woche anzeigen",
     "weekTitle": "Woche",
     "nextOnMachine": "Als Nächstes an dieser Maschine",
-    "nothingComing": "Keine Buchungen in Sicht"
+    "nothingComing": "Diese Woche ist nichts gebucht"
   },
   "booking": {
     "title": "{{resource}} reservieren",
