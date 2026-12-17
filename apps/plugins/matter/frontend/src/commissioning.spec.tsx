@@ -104,14 +104,14 @@ afterEach(() => {
 
 async function openCodeStep() {
   const user = userEvent.setup(vi.isFakeTimers() ? { advanceTimers: vi.advanceTimersByTime } : {});
-  renderMatter('/matter/commissioning');
+  renderMatter('/devices/new/matter/device');
   await screen.findByTestId('matter-code-step');
   return user;
 }
 
 describe('the code step: every input form leads to the same request', () => {
   it('opens straight on the code, with one plain hint and no preparation screen to click through', async () => {
-    renderMatter('/matter/commissioning');
+    renderMatter('/devices/new/matter/device');
     await screen.findByTestId('matter-code-step');
     expect(screen.getByTestId('matter-code-field')).toHaveTextContent(
       'The QR code or the 11 or 21 digit number on the device or its box. A sharing code from another Matter app works too.',
@@ -301,7 +301,7 @@ describe('progress', () => {
     commissioning.getCurrentSession.mockResolvedValue(session({ step: 'case' }));
     commissioning.cancelSession.mockResolvedValue(failed('cancelled'));
     const user = userEvent.setup();
-    renderMatter('/matter/commissioning');
+    renderMatter('/devices/new/matter/device');
     expect(await screen.findByTestId('matter-progress-case')).toHaveAttribute('data-state', 'running');
     await user.click(screen.getByTestId('matter-progress-cancel'));
     // The dialog's two buttons must not both read "Cancel": one keeps going, the other confirms.
@@ -329,7 +329,7 @@ describe('failure screens', () => {
   it.each(cases)('%s explains what happened and offers to start again with a re-entered code', async (code, text) => {
     commissioning.getCurrentSession.mockResolvedValue(failed(code));
     const user = userEvent.setup();
-    renderMatter('/matter/commissioning');
+    renderMatter('/devices/new/matter/device');
     const screenEl = await screen.findByTestId('matter-failure-screen');
     expect(screenEl).toHaveTextContent(text);
     expect(screen.queryByTestId('matter-failure-override')).not.toBeInTheDocument();
@@ -340,7 +340,7 @@ describe('failure screens', () => {
 
   it('an interrupted session says to check Devices and never resumes', async () => {
     commissioning.getCurrentSession.mockResolvedValue(session({ state: 'interrupted', step: 'case' }));
-    renderMatter('/matter/commissioning');
+    renderMatter('/devices/new/matter/device');
     const el = await screen.findByTestId('matter-failure-screen');
     expect(el).toHaveAttribute('data-code', 'interrupted');
     expect(el).toHaveTextContent('Check Devices: if the device is not there, try again with the code.');
@@ -350,7 +350,7 @@ describe('failure screens', () => {
 
   it('a timeout says to check Devices and offers the way there', async () => {
     commissioning.getCurrentSession.mockResolvedValue(failed('timeout'));
-    renderMatter('/matter/commissioning');
+    renderMatter('/devices/new/matter/device');
     expect(await screen.findByTestId('matter-failure-screen')).toHaveAttribute('data-code', 'timeout');
     expect(screen.getByTestId('matter-failure-open-devices')).toBeInTheDocument();
   });
@@ -358,16 +358,16 @@ describe('failure screens', () => {
   it('already_commissioned offers to open the device that is in the fabric', async () => {
     commissioning.getCurrentSession.mockResolvedValue(failed('already_commissioned', { existingNodeId: '5' }));
     const user = userEvent.setup();
-    renderMatter('/matter/commissioning');
+    renderMatter('/devices/new/matter/device');
     const open = await screen.findByTestId('matter-failure-open-device');
     expect(open).toHaveTextContent('Open the device');
     await user.click(open);
-    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/matter/devices/5'));
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/devices/matter/5'));
   });
 
   it('already_commissioned without a node ID points to Devices', async () => {
     commissioning.getCurrentSession.mockResolvedValue(failed('already_commissioned'));
-    renderMatter('/matter/commissioning');
+    renderMatter('/devices/new/matter/device');
     expect(await screen.findByTestId('matter-failure-open-devices')).toBeInTheDocument();
     expect(screen.queryByTestId('matter-failure-open-device')).not.toBeInTheDocument();
   });
@@ -429,7 +429,7 @@ describe('the attestation override', () => {
 
   it('is not offered after a reload: the code is gone, so the person starts again', async () => {
     commissioning.getCurrentSession.mockResolvedValue(attestation({ overrideAvailable: true }));
-    renderMatter('/matter/commissioning');
+    renderMatter('/devices/new/matter/device');
     await screen.findByTestId('matter-failure-attestation_failed');
     expect(screen.queryByTestId('matter-failure-override')).not.toBeInTheDocument();
   });
@@ -442,7 +442,7 @@ describe('a session the backend no longer knows, and failed requests', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     commissioning.getCurrentSession.mockResolvedValue(session({ step: 'case' }));
     commissioning.getSession.mockRejectedValue(gone());
-    renderMatter('/matter/commissioning');
+    renderMatter('/devices/new/matter/device');
     await screen.findByTestId('matter-progress-step');
     await act(async () => void (await vi.advanceTimersByTimeAsync(SESSION_POLL_MS)));
     const failure = await screen.findByTestId('matter-failure-screen');
@@ -458,7 +458,7 @@ describe('a session the backend no longer knows, and failed requests', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     commissioning.getCurrentSession.mockResolvedValue(session({ step: 'pase' }));
     commissioning.getSession.mockRejectedValueOnce(new MatterApiError('', 503, 'sidecar_unavailable'));
-    renderMatter('/matter/commissioning');
+    renderMatter('/devices/new/matter/device');
     await screen.findByTestId('matter-progress-step');
     await act(async () => void (await vi.advanceTimersByTimeAsync(SESSION_POLL_MS)));
     expect(await screen.findByTestId('matter-progress-error')).toHaveTextContent('cannot be reached');
@@ -479,7 +479,7 @@ describe('a session the backend no longer knows, and failed requests', () => {
     commissioning.getSession.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
     commissioning.cancelSession.mockResolvedValue(failed('cancelled'));
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-    renderMatter('/matter/commissioning');
+    renderMatter('/devices/new/matter/device');
     await screen.findByTestId('matter-progress-step');
     await act(async () => void (await vi.advanceTimersByTimeAsync(SESSION_POLL_MS)));
     await user.click(screen.getByTestId('matter-progress-cancel'));
@@ -495,7 +495,7 @@ describe('a session the backend no longer knows, and failed requests', () => {
     commissioning.getCurrentSession.mockResolvedValue(session({ step: 'case' }));
     commissioning.cancelSession.mockRejectedValueOnce(new MatterApiError('', 0, 'network'));
     const user = userEvent.setup();
-    renderMatter('/matter/commissioning');
+    renderMatter('/devices/new/matter/device');
     await user.click(await screen.findByTestId('matter-progress-cancel'));
     await user.click(await screen.findByTestId('matter-progress-cancel-confirm'));
     const error = await screen.findByTestId('matter-progress-cancel-error');
@@ -572,7 +572,7 @@ describe('accessibility of the flow', () => {
 
   it('leaves the focus alone when the page opens on a resumed session', async () => {
     commissioning.getCurrentSession.mockResolvedValue(session({ step: 'case' }));
-    renderMatter('/matter/commissioning');
+    renderMatter('/devices/new/matter/device');
     const heading = await screen.findByRole('heading', { name: 'Adding the device' });
     expect(heading).not.toHaveFocus();
     expect(screen.getByTestId('matter-progress-current')).toHaveTextContent('Current step: Connecting to the device');
@@ -597,14 +597,14 @@ describe('secrets', () => {
 describe('availability', () => {
   it('keeps the family notice and no input while the sidecar does not report commissioning', async () => {
     api.getStatus.mockResolvedValue(status());
-    renderMatter('/matter/commissioning');
+    renderMatter('/devices/new/matter/device');
     expect(await screen.findByTestId('matter-commissioning-empty')).toBeInTheDocument();
     expect(screen.queryByTestId('matter-code-input')).not.toBeInTheDocument();
     expect(screen.queryByTestId('matter-commissioning-flow')).not.toBeInTheDocument();
   });
 
   it('shows the three steps of the flow', async () => {
-    renderMatter('/matter/commissioning');
+    renderMatter('/devices/new/matter/device');
     const steps = await screen.findByTestId('matter-flow-steps');
     expect(steps.textContent).toBe('1. Code2. Adding3. Name');
   });

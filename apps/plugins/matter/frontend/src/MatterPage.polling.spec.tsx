@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ConnectionSettings, ConnectionStatus } from './api';
-import { MatterPage } from './MatterPage';
+import { MatterAdminSettings } from './admin/MatterAdminSettings';
 import { setMatterAuthData } from './permissions';
 import { STATUS_POLL_MS } from './useMatterPage';
 
@@ -69,7 +69,7 @@ function renderAt(path: string) {
   return render(
     <MemoryRouter initialEntries={[path]}>
       <Routes>
-        <Route path="/matter/*" element={<MatterPage />} />
+        <Route path="/settings" element={<MatterAdminSettings />} />
       </Routes>
     </MemoryRouter>,
   );
@@ -78,7 +78,7 @@ function renderAt(path: string) {
 function renderPage(status: Partial<ConnectionStatus>, settings: ConnectionSettings = empty) {
   api.getStatus.mockResolvedValue({ ...baseStatus, ...status });
   api.getSettings.mockResolvedValue(settings);
-  return renderAt('/matter/infrastructure');
+  return renderAt('/settings?matterTab=infrastructure');
 }
 
 beforeEach(() => signIn('matter.devices.read', 'matter.devices.manage'));
@@ -194,10 +194,10 @@ describe('MatterPage settings polling (ATT-1202)', () => {
 
   it('polls the settings only while Infrastructure is open', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    signIn('matter.devices.read', 'matter.devices.manage', 'matter.devices.commission');
+    signIn('matter.devices.read', 'matter.devices.manage', 'thread.network.read');
     api.getStatus.mockResolvedValue({ ...baseStatus, state: 'connected' });
-    renderAt('/matter/commissioning');
-    await waitFor(() => expect(byCy('matter-commissioning-tab')).toBeInTheDocument());
+    renderAt('/settings?matterTab=thread');
+    await waitFor(() => expect(byCy('matter-thread-tab')).toBeInTheDocument());
     await act(async () => {
       await vi.advanceTimersByTimeAsync(STATUS_POLL_MS * 2);
     });

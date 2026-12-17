@@ -11,8 +11,10 @@ import type {
 } from '@attraccess/plugins-backend-sdk';
 import type { NodeStateSnapshot } from '@attraccess/matter-contract';
 import { Inject, Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
+import { MatterNodeRemovalService } from '../commissioning/removal.service';
 import { MatterConnectionService } from '../connection/connection.service';
 import { MatterChangeBus } from '../devices/change-bus';
+import { MatterLabelService } from '../devices/label.service';
 import { MatterDeviceReadService, type LiveNode } from '../devices/live.service';
 import { MatterEndpointStateService } from '../devices/state.service';
 import { PLUGIN_CONTEXT } from '../plugin-context';
@@ -62,6 +64,8 @@ export class MatterDeviceProviderService implements DeviceProvider, OnModuleInit
     @Inject(MatterStateReadService) private readonly stateReads: MatterStateReadService,
     @Inject(MatterDeviceControlService) private readonly control: MatterDeviceControlService,
     @Inject(MatterChangeBus) private readonly bus: MatterChangeBus,
+    @Inject(MatterNodeRemovalService) private readonly removal: Pick<MatterNodeRemovalService, 'remove'>,
+    @Inject(MatterLabelService) private readonly labels: Pick<MatterLabelService, 'write'>,
   ) {}
 
   onModuleInit(): void {
@@ -120,6 +124,16 @@ export class MatterDeviceProviderService implements DeviceProvider, OnModuleInit
 
   execute(request: DeviceActionRequest) {
     return this.control.execute(request);
+  }
+
+  remove(deviceId: string): Promise<void> {
+    // Normal removal only (the device is asked to leave the fabric); the host audits who deleted it.
+    return this.removal.remove(deviceId, { mode: 'normal', confirm: true }, null).then(() => undefined);
+  }
+
+  async rename(deviceId: string, name: string): Promise<void> {
+    // The device's own name (NodeLabel of its first part); the host audits who renamed it.
+    await this.labels.write(deviceId, { endpointId: 0, label: name }, null);
   }
 
   /** The values of every device; none while nobody can say. They only narrow what the devices offer. */

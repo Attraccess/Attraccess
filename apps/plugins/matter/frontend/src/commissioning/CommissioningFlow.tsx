@@ -31,7 +31,11 @@ import { useFocusOnChange } from './useFocusOnChange';
  * (`useCommissioningState`), so the flow can leave the page for a moment (the sidecar restarting) without losing how a
  * session ended.
  */
-export function CommissioningFlow({ state }: Readonly<{ state: CommissioningState }>) {
+export function CommissioningFlow({
+  state,
+  onAdded,
+  onCancel,
+}: Readonly<{ state: CommissioningState; onAdded: (nodeId: string) => void; onCancel: () => void }>) {
   const errorText = useMatterErrorText();
   const { canManage, canCommission } = useMatterPermissions();
   const { session, failure } = state;
@@ -221,7 +225,7 @@ export function CommissioningFlow({ state }: Readonly<{ state: CommissioningStat
       />
     );
   } else if (session.state === 'succeeded') {
-    body = <FinishStep session={session} onDone={state.reset} />;
+    body = <FinishStep session={session} onDone={state.reset} onOpenDevice={onAdded} />;
   } else {
     const startAgain = (thenBluetooth: boolean) => {
       setRetained(null);
@@ -243,6 +247,8 @@ export function CommissioningFlow({ state }: Readonly<{ state: CommissioningStat
         onStartAgain={() => startAgain(false)}
         onOverride={() => retained && void start(retained, true)}
         onTryBluetooth={bluetoothUsable && !bluetoothRuledOut ? () => startAgain(true) : undefined}
+        onOpenDevice={onAdded}
+        onOpenDevices={onCancel}
       />
     );
   }

@@ -1,7 +1,6 @@
 {
   "page": {
     "title": "Matter",
-    "subtitle": "Devices, infrastructure and health of the Matter integration.",
     "insecure": "Insecure connection",
     "insecureText": "The sidecar is reached over plain http on a non-loopback address. The token travels unencrypted. Use https, or keep the sidecar on the same host.",
     "insecureTextReadOnly": "The sidecar is reached over plain http on a non-loopback address. The token travels unencrypted. Ask an administrator to check the connection settings.",
@@ -117,13 +116,12 @@
   },
   "tabs": {
     "label": "Matter sections",
-    "devices": "Devices",
     "batteries": "Batteries",
     "infrastructure": "Infrastructure",
     "thread": "Thread Network",
-    "commissioning": "Commissioning",
     "health": "Health",
-    "updates": "Software Updates"
+    "updates": "Software Updates",
+    "network": "Network"
   },
   "banner": {
     "title": {
@@ -455,12 +453,10 @@
   "devices": {
     "nodeFallback": "Node {{nodeId}}",
     "unknown": "Unknown",
-    "vendorProduct": "Vendor / product",
     "software": "Software",
     "hardware": "Hardware {{version}}",
     "endpoints": "Parts",
     "details": "Details",
-    "detailsFor": "Details: {{name}}",
     "actionFor": "{{action}}: {{name}}",
     "back": "All devices",
     "noDevices": "No Matter devices in the fabric. Devices appear here once they are commissioned.",
@@ -973,7 +969,8 @@
     "fix": {
       "infrastructure": "Open Infrastructure",
       "devices": "Open Devices",
-      "thread": "Open Thread Network"
+      "thread": "Open Thread Network",
+      "network": "Open Network"
     },
     "connection": {
       "title": "Sidecar connection",
@@ -1227,5 +1224,20 @@
     "save": "Save levels",
     "saved": "Levels saved",
     "saveError": "The levels could not be saved"
+  },
+  "deviceUi": {
+    "settingsTitle": "Matter",
+    "add": {
+      "title": "Matter device",
+      "description": "Add a Matter device with its setup code or QR code, over the network or Bluetooth."
+    },
+    "sections": {
+      "fabric": "Fabric and sharing"
+    },
+    "tabs": {
+      "endpoints": "Parts",
+      "details": "Details",
+      "history": "History"
+    }
   }
 }

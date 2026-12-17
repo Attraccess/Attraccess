@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
-// The Batteries tab and the device list's chips: every battery lowest first (unknown last, never 0), searchable, and
-// a device's lowest battery and active alarms next to its health.
+// The Batteries tab of the plugin's Settings section: every battery lowest first (unknown last, never 0), searchable.
 import '@testing-library/jest-dom/vitest';
 import { cleanup, configure, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -125,7 +124,7 @@ describe('the Batteries tab', () => {
       ],
       alarms: [],
     });
-    renderMatter('/matter/batteries?batteries.sort=health:asc');
+    renderMatter('/settings?matterTab=batteries&batteries.sort=health:asc');
     await waitFor(() => expect(rowNames()).toEqual(['Kitchen', 'Workshop', 'Front door']));
   });
 
@@ -142,39 +141,6 @@ describe('the Batteries tab', () => {
     renderMatter('/matter/batteries');
     await waitFor(() => expect(rowNames()).toHaveLength(3));
     await user.click(screen.getAllByTestId('matter-battery-device')[2]);
-    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/matter/devices/2'));
-  });
-});
-
-describe('the device list', () => {
-  it('shows a device’s worst battery, also when that one reports only its charge level', async () => {
-    devices.getOverview.mockResolvedValue({
-      batteries: [
-        battery('1', 'Front door', { percent: 40 }),
-        { ...battery('1', 'Front door', { chargeLevel: 'critical', attention: true }), endpointId: 2 },
-      ],
-      alarms: [],
-    });
-    renderMatter('/matter/devices');
-    const cards = await screen.findAllByTestId('matter-node');
-    const front = cards.find((card) => card.dataset.nodeId === '1') as HTMLElement;
-    expect(await within(front).findByTestId('matter-battery-chip')).toHaveTextContent('Battery Critical');
-  });
-
-  it('shows each device’s lowest battery and its active alarms next to its health', async () => {
-    renderMatter('/matter/devices');
-    const cards = await screen.findAllByTestId('matter-node');
-    const front = cards.find((card) => card.dataset.nodeId === '1') as HTMLElement;
-    const kitchen = cards.find((card) => card.dataset.nodeId === '2') as HTMLElement;
-    expect(await within(front).findByTestId('matter-battery-chip')).toHaveTextContent('Battery 8%');
-    expect(within(front).queryByTestId('matter-alarm-chip')).not.toBeInTheDocument();
-    expect(within(kitchen).getByTestId('matter-alarm-chip')).toHaveTextContent('Alarm: Smoke');
-  });
-
-  it('shows the devices without chips when the overview cannot be read', async () => {
-    devices.getOverview.mockRejectedValue(new Error('offline'));
-    renderMatter('/matter/devices');
-    expect(await screen.findAllByTestId('matter-node')).toHaveLength(2);
-    expect(screen.queryByTestId('matter-battery-chip')).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/devices/matter/2'));
   });
 });

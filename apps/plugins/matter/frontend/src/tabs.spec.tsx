@@ -3,6 +3,7 @@ import '@testing-library/jest-dom/vitest';
 import { act, cleanup, configure, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { matterDeviceUi } from './deviceui/matterDeviceUi';
 import { FABRIC_POLL_MS } from './fabric/useFabricStatus';
 import { emptyFabric, fabricStatus, node, nodeList, status } from './test-utils/fixtures';
 import { ALL_KEYS, renderMatter, signIn } from './test-utils/renderMatter';
@@ -96,7 +97,7 @@ describe('Thread Network', () => {
 
 describe('Commissioning', () => {
   it('explains the steps and is not available yet, without any input that pretends to work', async () => {
-    renderMatter('/matter/commissioning');
+    renderMatter('/devices/new/matter/device');
     const tab = await screen.findByTestId('matter-commissioning-tab');
     expect(within(tab).getByTestId('matter-commissioning-empty')).toHaveTextContent(
       'Adding devices is not available yet',
@@ -120,11 +121,12 @@ describe('Commissioning', () => {
     );
   });
 
-  it('is only reachable with the commission permission', async () => {
-    signIn('matter.devices.read', 'matter.devices.manage');
-    renderMatter('/matter/commissioning');
-    await waitFor(() => expect(where()).toHaveTextContent('/matter/devices'));
-    expect(screen.queryByTestId('matter-commissioning-tab')).not.toBeInTheDocument();
+  it('is only offered to users with the commission permission', () => {
+    const [option] = matterDeviceUi('en').addOptions ?? [];
+    const auth = (...effectivePermissions: string[]) => ({ authToken: '', user: {} as never, effectivePermissions });
+    expect(option.isVisible?.(auth('matter.devices.read', 'matter.devices.manage'))).toBe(false);
+    expect(option.isVisible?.(auth('matter.devices.commission'))).toBe(true);
+    expect(option.isVisible?.(null)).toBe(false);
   });
 });
 
@@ -227,7 +229,7 @@ describe('Health', () => {
     expect(within(card).getByTestId('matter-health-last-error')).toHaveTextContent('corr-1');
     expect(within(card).getByTestId('matter-health-next-retry')).toBeInTheDocument();
     await user.click(within(card).getByTestId('matter-health-connection-fix'));
-    expect(where()).toHaveTextContent('/matter/infrastructure');
+    expect(where()).toHaveTextContent('/settings?matterTab=infrastructure');
   });
 
   it('labels versions as last known while the sidecar is not connected, and flags an incompatible one', async () => {
@@ -277,7 +279,7 @@ describe('Health', () => {
     const card = await screen.findByTestId('matter-health-thread');
     expect(card).toHaveTextContent('Thread health');
     await user.click(within(card).getByTestId('matter-health-thread-fix'));
-    expect(where()).toHaveTextContent('/matter/thread');
+    expect(where()).toHaveTextContent('/settings?matterTab=thread');
   });
 
   it('shows a Matter-only user no Thread section', async () => {
@@ -289,7 +291,7 @@ describe('Health', () => {
 });
 
 describe('Infrastructure', () => {
-  it('holds the status card, the settings form (manage) and the fabric section, and shows no secret', async () => {
+  it('holds the status card and the settings form (manage), and shows no secret', async () => {
     api.getSettings.mockResolvedValue({
       url: 'https://matter.example.com',
       credentialConfigured: true,
@@ -300,7 +302,6 @@ describe('Infrastructure', () => {
     renderMatter('/matter/infrastructure');
     expect(await screen.findByTestId('matter-status-card')).toBeInTheDocument();
     expect(await screen.findByTestId('matter-settings')).toBeInTheDocument();
-    expect(screen.getByTestId('matter-fabric-section')).toBeInTheDocument();
     expect(screen.getByTestId('matter-credential-configured')).toBeInTheDocument();
     expect(screen.queryByLabelText(/^Token/)).not.toBeInTheDocument();
   });

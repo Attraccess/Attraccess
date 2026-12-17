@@ -1,7 +1,6 @@
 {
   "page": {
     "title": "Matter",
-    "subtitle": "Geräte, Infrastruktur und Zustand der Matter-Integration.",
     "insecure": "Unsichere Verbindung",
     "insecureText": "Der Sidecar wird über unverschlüsseltes http an einer Nicht-Loopback-Adresse erreicht. Das Token wird unverschlüsselt übertragen. Verwende https oder betreibe den Sidecar auf demselben Host.",
     "insecureTextReadOnly": "Der Sidecar wird über unverschlüsseltes http an einer Nicht-Loopback-Adresse erreicht. Das Token wird unverschlüsselt übertragen. Bitte einen Administrator, die Verbindungseinstellungen zu prüfen.",
@@ -117,13 +116,12 @@
   },
   "tabs": {
     "label": "Matter-Bereiche",
-    "devices": "Geräte",
     "batteries": "Batterien",
     "infrastructure": "Infrastruktur",
     "thread": "Thread-Netzwerk",
-    "commissioning": "Inbetriebnahme",
     "health": "Systemzustand",
-    "updates": "Software-Updates"
+    "updates": "Software-Updates",
+    "network": "Netzwerk"
   },
   "banner": {
     "title": {
@@ -455,12 +453,10 @@
   "devices": {
     "nodeFallback": "Node {{nodeId}}",
     "unknown": "Unbekannt",
-    "vendorProduct": "Hersteller / Produkt",
     "software": "Software",
     "hardware": "Hardware {{version}}",
     "endpoints": "Teile",
     "details": "Details",
-    "detailsFor": "Details: {{name}}",
     "actionFor": "{{action}}: {{name}}",
     "back": "Alle Geräte",
     "noDevices": "Keine Matter-Geräte in der Fabric. Geräte erscheinen hier, sobald sie in Betrieb genommen wurden.",
@@ -973,7 +969,8 @@
     "fix": {
       "infrastructure": "Infrastruktur öffnen",
       "devices": "Geräte öffnen",
-      "thread": "Thread-Netzwerk öffnen"
+      "thread": "Thread-Netzwerk öffnen",
+      "network": "Netzwerk öffnen"
     },
     "connection": {
       "title": "Sidecar-Verbindung",
@@ -1227,5 +1224,20 @@
     "save": "Schwellen speichern",
     "saved": "Schwellen gespeichert",
     "saveError": "Die Schwellen konnten nicht gespeichert werden"
+  },
+  "deviceUi": {
+    "settingsTitle": "Matter",
+    "add": {
+      "title": "Matter-Gerät",
+      "description": "Ein Matter-Gerät mit Setup-Code oder QR-Code hinzufügen, über das Netzwerk oder Bluetooth."
+    },
+    "sections": {
+      "fabric": "Fabric und Freigabe"
+    },
+    "tabs": {
+      "endpoints": "Teile",
+      "details": "Details",
+      "history": "Verlauf"
+    }
   }
 }

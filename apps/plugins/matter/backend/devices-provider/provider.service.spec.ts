@@ -16,7 +16,7 @@ describe('the Matter devices', () => {
   describe('what they offer', () => {
     it('is a part per endpoint, with the part that only speaks for the device set apart', async () => {
       const device = await h.provider.describe('20');
-      expect(device).toMatchObject({ id: '20', name: 'Bridge', link: '/matter/devices/20', attention: [] });
+      expect(device).toMatchObject({ id: '20', name: 'Bridge', removable: true, attention: [] });
       expect(device?.parts.map(({ key, name, secondary }) => [key, name.en, secondary])).toEqual([
         ['0', 'Whole device (0)', true],
         ['3', 'Window (3)', undefined],
@@ -58,6 +58,20 @@ describe('the Matter devices', () => {
           ]),
         },
       ]);
+    });
+
+    it('lets a device be removed from the fabric', async () => {
+      expect(await h.provider.describe('30')).toMatchObject({ removable: true });
+      await h.provider.remove('30');
+      expect(await h.provider.describe('30')).toBeNull();
+    });
+
+    it('lets a device be renamed when it lets its name be written, and writes the name to its first part', async () => {
+      const device = await h.provider.describe('30');
+      expect(device?.renamable).toBe(h.fake.nodes.find((item) => item.nodeId === '30')?.labelWritable);
+      const write = jest.spyOn(h.labels, 'write');
+      await h.provider.rename('30', 'Basement hub');
+      expect(write).toHaveBeenCalledWith('30', { endpointId: 0, label: 'Basement hub' }, null);
     });
 
     it('is every command the device takes, also while it cannot be reached', async () => {
@@ -134,7 +148,7 @@ describe('the Matter devices', () => {
       expect(attention.map((notice) => notice.severity)).toContain(severity);
       expect(attention[0]).toMatchObject({
         text: { en: expect.stringContaining('Battery'), de: expect.stringContaining('Batterie') },
-        link: '/matter/devices/6',
+        link: '/devices/matter/6',
       });
     });
 

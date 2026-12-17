@@ -17,7 +17,7 @@ export function StorageHealthCard({
       title={t('health.storage.title')}
       level={level}
       levelLabel={status ? t(`fabric.storage.${status.storage}.label`) : t('health.levels.unknown')}
-      fix={{ tab: 'infrastructure', label: t('health.fix.infrastructure') }}
+      fix={{ tab: 'network', label: t('health.fix.infrastructure') }}
       loading={loading && !status}
       dataCy="matter-health-storage"
     >

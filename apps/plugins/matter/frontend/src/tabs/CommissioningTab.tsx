@@ -12,7 +12,7 @@ import { FamilyNotice } from './FamilyNotice';
 import { NotAvailableYet } from './NotAvailableYet';
 
 /**
- * The full-page commissioning flow (never a modal). Visible with `matter.devices.commission`. While the connected
+ * The commissioning flow, inside the host's add page (never a modal). Offered with `matter.devices.commission`. While the connected
  * sidecar does not report `commissioning` as available, the page says why and renders no input. A user who may not read
  * the connection status gets the flow: the API refuses what the sidecar cannot do. The explanation lists the flow's own
  * steps under their labels in the step indicator.
@@ -22,7 +22,10 @@ import { NotAvailableYet } from './NotAvailableYet';
  * slow `fabric.get` while the sidecar is busy commissioning) keeps the flow mounted, so a running session and the code
  * being typed are not lost; only a definite answer (no fabric, not connected) brings the gate back.
  */
-export function CommissioningTab() {
+export function CommissioningTab({
+  onAdded,
+  onCancel,
+}: Readonly<{ onAdded: (nodeId: string) => void; onCancel: () => void }>) {
   const { t } = useMatterTranslations();
   const { status } = useMatterConnection();
   const { readiness } = useFabricSetup();
@@ -36,7 +39,7 @@ export function CommissioningTab() {
   const family = familyAvailability(status, 'commissioning');
   // Not connected: the fabric gate says so (the capabilities are unknown then, and so is the fabric).
   const unavailable = family === 'unavailable' || (status !== null && family === 'unknown' && ready);
-  let content = <CommissioningFlow state={commissioning} />;
+  let content = <CommissioningFlow state={commissioning} onAdded={onAdded} onCancel={onCancel} />;
   if (unavailable) {
     content = (
       <>

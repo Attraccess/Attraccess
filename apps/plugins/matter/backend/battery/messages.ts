@@ -89,7 +89,7 @@ function template(notice: BatteryNotice): PluginEmailTemplate {
     '  <mj-column>',
     `    <mj-text padding="0 0 12px 0">{{t "greeting" "Hello {name}," name=user.displayName}}</mj-text>`,
     `    <mj-text padding="0 0 12px 0">${tCall('body', en.body)}</mj-text>`,
-    '    <mj-button href="{{host.frontend}}/matter/devices/{{device.nodeId}}" align="center">{{t "open" "Open the device"}}</mj-button>',
+    '    <mj-button href="{{host.frontend}}/devices/matter/{{device.nodeId}}" align="center">{{t "open" "Open the device"}}</mj-button>',
     '  </mj-column>',
     '</mj-section>',
   ].join('\n');

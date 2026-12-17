@@ -175,12 +175,13 @@ describe('remove from fabric', () => {
   it('shows the device as gone once it was removed, with its history', async () => {
     actions.removeFromFabric.mockResolvedValue({});
     const user = userEvent.setup();
-    renderMatter('/matter/devices/1');
+    const { live } = renderMatter('/matter/devices/1');
     await user.click(await screen.findByTestId('matter-remove-action'));
     devices.getNode.mockRejectedValue(new MatterApiError('', 404, 'not_found'));
     await user.click(await screen.findByTestId('matter-remove-confirm'));
-    expect(await screen.findByText('This device is not in the fabric')).toBeInTheDocument();
-    expect(screen.queryByTestId('matter-remove-action')).not.toBeInTheDocument();
+    // The inventory changed: the host reloads its page and the device tabs read the device again.
+    act(() => live.push('devices'));
+    expect(await screen.findAllByText('This device is not in the fabric')).not.toHaveLength(0);
     expect(screen.getByTestId('matter-history')).toBeInTheDocument();
   });
 
