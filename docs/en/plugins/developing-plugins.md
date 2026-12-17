@@ -1926,6 +1926,39 @@ by `@attraccess/plugins-frontend-sdk`. The host only decides **where** a
 contribution is shown; your plugin's backend must still enforce permissions on its
 own API.
 
+#### Entries in the resource settings directory
+
+The resource settings page is a searchable directory of groups. A `resource.settings`
+contribution becomes **one group** of that directory. Give it `settingsItems` to split its
+settings into several entries (type `ResourceSettingsContribution`):
+
+```tsx
+const settings: ResourceSettingsContribution = {
+  slotId: RESOURCE_SETTINGS_SLOT,
+  key: 'my-settings',
+  title: 'My plugin',
+  groupLabel: 'My plugin', // group heading, defaults to `title`
+  settingsItems: [
+    {
+      key: 'rules',
+      title: 'Rules',
+      description: 'One line shown in the directory',
+      icon: <GaugeIcon size={19} />,
+      searchTerms: ['buffer', 'limit'], // extra words the search matches
+      render: ({ resourceId }) => <RulesEditor resourceId={resourceId} />,
+    },
+  ],
+  // Required: shown as one entry by hosts that do not know `settingsItems`.
+  render: ({ resourceId }) => <AllSettings resourceId={resourceId} />,
+};
+```
+
+Each entry opens inline like the host's own entries, is found through its `title`,
+`description` and `searchTerms`, and is mounted when it is first opened. Give every entry
+its own Save button; entries do not share a form. A contribution **without** `settingsItems`
+appears as a single entry that shows its `render()`. Only users with `resources.update` see
+the plugin groups, and a throwing entry never takes the page down.
+
 ### Resource overview sections
 
 The resource detail page is made of sections: a card on wide screens, a small summary card that opens a drawer on

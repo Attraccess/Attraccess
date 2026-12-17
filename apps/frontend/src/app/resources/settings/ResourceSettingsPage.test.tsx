@@ -42,7 +42,7 @@ vi.mock('../../../components/settingsDirectory', () => ({
     return items.find((item) => item.key === state.topic)?.content;
   },
 }));
-vi.mock('../../plugins/PluginSettingsSlots', () => ({ ResourceSettingsPluginSlot: () => null }));
+vi.mock('../../plugins/useResourcePluginSettingsGroups', () => ({ useResourcePluginSettingsGroups: () => [] }));
 vi.mock('../editModal/tabs/shared', () => ({
   SharedDataTab: ({
     formData,

@@ -193,6 +193,39 @@ ignoriert, und jeder Beitrag läuft in einer Error Boundary. Verfügbare Slots:
 **wo** ein Beitrag angezeigt wird; das Backend Ihres Plugins muss Berechtigungen an der eigenen API weiterhin selbst
 durchsetzen.
 
+#### Einträge im Verzeichnis der Ressourceneinstellungen
+
+Die Einstellungsseite der Ressource ist ein durchsuchbares Verzeichnis aus Gruppen. Ein
+`resource.settings`-Beitrag wird dort zu **einer Gruppe**. Mit `settingsItems` teilen Sie seine
+Einstellungen in mehrere Einträge auf (Typ `ResourceSettingsContribution`):
+
+```tsx
+const settings: ResourceSettingsContribution = {
+  slotId: RESOURCE_SETTINGS_SLOT,
+  key: 'my-settings',
+  title: 'Mein Plugin',
+  groupLabel: 'Mein Plugin', // Überschrift der Gruppe, Standard: `title`
+  settingsItems: [
+    {
+      key: 'rules',
+      title: 'Regeln',
+      description: 'Eine Zeile, die im Verzeichnis steht',
+      icon: <GaugeIcon size={19} />,
+      searchTerms: ['Puffer', 'Limit'], // weitere Wörter für die Suche
+      render: ({ resourceId }) => <RulesEditor resourceId={resourceId} />,
+    },
+  ],
+  // Pflicht: Hosts, die `settingsItems` nicht kennen, zeigen dies als einen Eintrag.
+  render: ({ resourceId }) => <AllSettings resourceId={resourceId} />,
+};
+```
+
+Jeder Eintrag öffnet sich wie die eigenen Einträge des Hosts direkt an Ort und Stelle, wird über `title`,
+`description` und `searchTerms` gefunden und erst beim ersten Öffnen eingebunden. Geben Sie jedem Eintrag
+eine eigene Schaltfläche zum Speichern; die Einträge teilen sich kein Formular. Ein Beitrag **ohne**
+`settingsItems` erscheint als ein einzelner Eintrag mit seinem `render()`. Nur Nutzende mit `resources.update`
+sehen die Plugin-Gruppen, und ein Eintrag, der einen Fehler wirft, reißt die Seite nicht mit.
+
 ### Abschnitte der Ressourcenseite
 
 Die Detailseite einer Ressource besteht aus Abschnitten: auf breiten Bildschirmen eine Karte, auf dem Smartphone und im

@@ -152,3 +152,28 @@ export interface PluginSlotContribution<Context extends PluginSlotContext = Plug
   // Render the contributed UI for one mount of the slot, given its context.
   render(context: Context): ReactNode;
 }
+
+// One entry a plugin adds to the resource settings directory. The host opens it inline like its own entries, finds it
+// through `title`, `description` and `searchTerms`, and renders it inside the plugin's error boundary.
+export interface ResourceSettingsItem<Context extends ResourceSlotContext = ResourceSlotContext> {
+  // Unique within the contribution.
+  key: string;
+  title: string;
+  // One line under the title in the directory.
+  description: string;
+  icon?: ReactNode;
+  // Extra words the directory search matches, for example field labels.
+  searchTerms?: string[];
+  // The editor, mounted when the entry is first opened.
+  render(context: Context): ReactNode;
+}
+
+// A contribution to RESOURCE_SETTINGS_SLOT. A host that knows `settingsItems` shows them as a group of the settings
+// directory, headed by `groupLabel` (default: `title`). `render` stays required: a host that does not know
+// `settingsItems`, or a contribution without them, shows it as one entry titled `title`.
+export interface ResourceSettingsContribution<
+  Context extends ResourceSlotContext = ResourceSlotContext,
+> extends PluginSlotContribution<Context> {
+  groupLabel?: string;
+  settingsItems?: ResourceSettingsItem<Context>[];
+}

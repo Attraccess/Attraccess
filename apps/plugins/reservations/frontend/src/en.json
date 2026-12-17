@@ -510,5 +510,28 @@
     "now": "Now",
     "group": "Reservations",
     "keywords": ["booking", "calendar"]
+  },
+  "settingsItems": {
+    "groupLabel": "Reservations",
+    "booking": {
+      "title": "Booking",
+      "description": "Switch reservations on, who may book and approval"
+    },
+    "rules": {
+      "title": "Booking rules",
+      "description": "Time step, duration, how far ahead"
+    },
+    "limits": {
+      "title": "Limits and buffers",
+      "description": "Buffers around bookings and bookings per person"
+    },
+    "checkIn": {
+      "title": "Check-in",
+      "description": "Check-in window and reminders"
+    },
+    "hours": {
+      "title": "Bookable hours",
+      "description": "The weekly hours open for booking"
+    }
   }
 }

@@ -36,9 +36,14 @@ Benachrichtigungen in der App und per Push weiterhin.
 
 ## Reservierungen für eine Ressource aktivieren
 
-Öffnen Sie die Einstellungsseite der Ressource. Der Abschnitt **Reservierungen** wird Nutzenden mit der Berechtigung
+Öffnen Sie die Einstellungsseite der Ressource. Die Gruppe **Reservierungen** wird Nutzenden mit der Berechtigung
 **Ressourcen verwalten** angezeigt (die API erlaubt es auch den Wartenden der Ressource). Reservierungen sind
 standardmäßig **deaktiviert**.
+
+Die Gruppe hat fünf Einträge, die Sie auch über das Suchfeld der Einstellungsseite finden (zum Beispiel „Puffer“ oder
+„Check-in“): **Buchung**, **Buchungsregeln**, **Limits und Puffer**, **Check-in** und **Buchbare Zeiten**. Jeder Eintrag
+hat eine eigene Schaltfläche **Speichern**, die aktiv wird, wenn dieser Eintrag gültige Änderungen hat. Gespeichert werden
+nur die Einstellungen dieses Eintrags, nicht gespeicherte Änderungen in einem anderen Eintrag bleiben unberührt.
 
 | Einstellung                       | Standard    | Erlaubte Werte / Bedeutung                                                                                                                                                                                  |
 | --------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

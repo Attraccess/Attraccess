@@ -3,7 +3,12 @@ import { cleanup, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mockFetch, renderWithProviders } from '../test-utils';
+import { BookingSettingsItem } from './BookingSettingsItem';
+import { CheckInSettingsItem } from './CheckInSettingsItem';
+import { HoursSettingsItem } from './HoursSettingsItem';
+import { LimitsSettingsItem } from './LimitsSettingsItem';
 import { ResourceSettingsForm } from './ResourceSettingsForm';
+import { RulesSettingsItem } from './RulesSettingsItem';
 
 const settings = {
   resourceId: 3,
@@ -34,12 +39,12 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('ResourceSettingsForm', () => {
+describe('reservation settings items', () => {
   it('renders nothing for users who do not manage the resource (403)', async () => {
     const calls = mockFetch({
       'GET /resources/3/settings': () => ({ status: 403, body: { code: 'FORBIDDEN', message: 'no' } }),
     });
-    const { container } = renderWithProviders(<ResourceSettingsForm resourceId={3} />);
+    const { container } = renderWithProviders(<BookingSettingsItem resourceId={3} />);
     // While the request runs a spinner shows; once the 403 has settled nothing is left.
     expect(container.querySelector('[data-cy="reservations-settings-loading"]')).toBeInTheDocument();
     await waitFor(() => expect(container).toBeEmptyDOMElement());
@@ -53,7 +58,7 @@ describe('ResourceSettingsForm', () => {
       'GET /resources/3/settings/future-bookings-count': { count: 4 },
       'PUT /resources/3/settings': { settings: { ...settings, enabled: false }, cancelledBookings: 4 },
     });
-    renderWithProviders(<ResourceSettingsForm resourceId={3} />);
+    renderWithProviders(<BookingSettingsItem resourceId={3} />);
     await user.click(await screen.findByRole('switch', { name: /Enable reservations/ }));
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
@@ -74,7 +79,7 @@ describe('ResourceSettingsForm', () => {
       'GET /resources/3/settings/future-bookings-count': { count: 0 },
       'PUT /resources/3/settings': { settings: { ...settings, enabled: false }, cancelledBookings: 0 },
     });
-    renderWithProviders(<ResourceSettingsForm resourceId={3} />);
+    renderWithProviders(<BookingSettingsItem resourceId={3} />);
     await user.click(await screen.findByRole('switch', { name: /Enable reservations/ }));
     await user.click(screen.getByRole('button', { name: 'Save' }));
     expect(await screen.findByText('Settings saved')).toBeInTheDocument();
@@ -84,7 +89,7 @@ describe('ResourceSettingsForm', () => {
 
   it('offers no check-in settings for a door and says why', async () => {
     mockFetch({ 'GET /resources/3/settings': { ...settings, isDoor: true, checkInEnabled: false } });
-    renderWithProviders(<ResourceSettingsForm resourceId={3} />);
+    renderWithProviders(<CheckInSettingsItem resourceId={3} />);
     expect(await screen.findByText(/Bookings of a door need no check-in/)).toBeInTheDocument();
     expect(screen.queryByRole('switch', { name: /Require check-in/ })).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/Check-in grace/)).not.toBeInTheDocument();
@@ -94,7 +99,7 @@ describe('ResourceSettingsForm', () => {
   it('adds and removes a bookable-hours range for a weekday', async () => {
     const user = userEvent.setup();
     mockFetch({ 'GET /resources/3/settings': settings });
-    renderWithProviders(<ResourceSettingsForm resourceId={3} />);
+    renderWithProviders(<HoursSettingsItem resourceId={3} />);
     const adds = await screen.findAllByRole('button', { name: /Add range/ });
     await user.click(adds[0]);
     expect(screen.getByDisplayValue('09:00')).toBeInTheDocument();
@@ -108,7 +113,7 @@ describe('ResourceSettingsForm', () => {
   it('keeps Save disabled until something changed', async () => {
     const user = userEvent.setup();
     mockFetch({ 'GET /resources/3/settings': settings });
-    renderWithProviders(<ResourceSettingsForm resourceId={3} />);
+    renderWithProviders(<BookingSettingsItem resourceId={3} />);
     const save = await screen.findByRole('button', { name: 'Save' });
     expect(save).toBeDisabled();
     await user.click(screen.getByRole('switch', { name: /need approval/ }));
@@ -120,7 +125,7 @@ describe('ResourceSettingsForm', () => {
   it('shows a visible error message for an invalid number', async () => {
     const user = userEvent.setup();
     mockFetch({ 'GET /resources/3/settings': settings });
-    renderWithProviders(<ResourceSettingsForm resourceId={3} />);
+    renderWithProviders(<RulesSettingsItem resourceId={3} />);
     const input = await screen.findByRole('textbox', { name: /Time step/ });
     await user.clear(input);
     await user.type(input, '7');
@@ -136,7 +141,7 @@ describe('ResourceSettingsForm', () => {
       'GET /resources/3/settings': settings,
       'GET /resources/3/settings/future-bookings-count': { count: 4 },
     });
-    renderWithProviders(<ResourceSettingsForm resourceId={3} />);
+    renderWithProviders(<BookingSettingsItem resourceId={3} />);
     const toggle = await screen.findByRole('switch', { name: /Enable reservations/ });
     await user.click(toggle);
     expect(toggle).not.toBeChecked();
@@ -144,5 +149,54 @@ describe('ResourceSettingsForm', () => {
     await screen.findByRole('alertdialog');
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(screen.getByRole('switch', { name: /Enable reservations/ })).toBeChecked());
+  });
+
+  it('saves an item with only its own fields, merged onto the latest settings of the server', async () => {
+    const user = userEvent.setup();
+    const reads = [settings, { ...settings, maxDurationMinutes: 120 }];
+    const calls = mockFetch({
+      'GET /resources/3/settings': () => ({ body: reads.length > 1 ? reads.shift() : reads[0] }),
+      'PUT /resources/3/settings': { settings, cancelledBookings: 0 },
+    });
+    renderWithProviders(<LimitsSettingsItem resourceId={3} />);
+    const input = await screen.findByRole('textbox', { name: /Buffer before/ });
+    await user.clear(input);
+    await user.type(input, '10');
+    await user.tab();
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(calls.some((call) => call.method === 'PUT')).toBe(true));
+    // The limit comes from this item; the duration another item saved in the meantime is kept.
+    expect(calls.find((call) => call.method === 'PUT')?.body).toMatchObject({
+      bufferBeforeMinutes: 10,
+      maxDurationMinutes: 120,
+    });
+  });
+
+  it('enables Save of an item even while another item holds invalid input', async () => {
+    const user = userEvent.setup();
+    mockFetch({ 'GET /resources/3/settings': settings });
+    renderWithProviders(
+      <>
+        <RulesSettingsItem resourceId={3} />
+        <LimitsSettingsItem resourceId={3} />
+      </>,
+    );
+    const step = await screen.findByRole('textbox', { name: /Time step/ });
+    await user.clear(step);
+    await user.type(step, '7');
+    await user.tab();
+    const buffer = screen.getByRole('textbox', { name: /Buffer before/ });
+    await user.clear(buffer);
+    await user.type(buffer, '10');
+    await user.tab();
+    const [rulesSave, limitsSave] = screen.getAllByRole('button', { name: 'Save' });
+    expect(rulesSave).toBeDisabled();
+    expect(limitsSave).toBeEnabled();
+  });
+
+  it('shows every item in the fallback form with a Save button each', async () => {
+    mockFetch({ 'GET /resources/3/settings': settings });
+    renderWithProviders(<ResourceSettingsForm resourceId={3} />);
+    expect(await screen.findAllByRole('button', { name: 'Save' })).toHaveLength(5);
   });
 });
