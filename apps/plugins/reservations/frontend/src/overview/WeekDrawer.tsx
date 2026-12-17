@@ -23,7 +23,7 @@ export function WeekDrawer({ resourceId, availability, isOpen, onOpenChange, onR
       isOpen={isOpen}
       onOpenChange={onOpenChange}
       contentProps={{ placement: isPhone ? 'bottom' : 'right' }}
-      dialogProps={{ 'aria-label': t('card.weekTitle'), className: 'md:max-w-3xl' }}
+      dialogProps={{ 'aria-label': t('card.weekTitle') }}
     >
       <DrawerCloseTrigger aria-label={t('common.close')} />
       <DrawerHeader>
