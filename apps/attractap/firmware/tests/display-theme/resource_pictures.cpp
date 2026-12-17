@@ -207,7 +207,7 @@ void testResourcePictures(Renderer &renderer)
             screen.init();
             ScreenGuard guard(screen.getScreen(), &screen);
             const auto thumbs = defaults(guard.root);
-            expect(thumbs.size() == 3, "Every row shows a picture, none the initials");
+            expect(thumbs.size() == 3, "Every row shows a picture, none a placeholder");
             const auto src = [&](size_t row) { return static_cast<const lv_image_dsc_t *>(lv_image_get_src(thumbs[row])); };
             expect(src(0) == &resource_default_72_image && src(2) == &resource_default_72_image, "The default picture");
             expect(src(1) != nullptr && src(1) != &resource_default_72_image, "A resource in maintenance shows a copy of the default picture");
