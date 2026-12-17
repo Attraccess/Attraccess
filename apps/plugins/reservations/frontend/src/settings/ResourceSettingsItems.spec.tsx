@@ -103,9 +103,27 @@ describe('reservation settings items', () => {
     mockFetch({ 'GET /resources/3/settings': { ...settings, isDoor: true, checkInEnabled: false } });
     renderWithProviders(<CheckInSettingsItem resourceId={3} />);
     expect(await screen.findByText(/Bookings of a door need no check-in/)).toBeInTheDocument();
-    expect(screen.queryByRole('switch', { name: /Require check-in/ })).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/Check-in grace/)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+  });
+
+  it('offers no check-in switch for a door and does not send check-in when saving', async () => {
+    const user = userEvent.setup();
+    const door = { ...settings, isDoor: true, checkInEnabled: false };
+    const calls = mockFetch({
+      'GET /resources/3/settings': door,
+      'PUT /resources/3/settings': { settings: { ...door, approvalRequired: true }, cancelledBookings: 0 },
+    });
+    renderWithProviders(<BookingSettingsItem resourceId={3} />);
+    await user.click(await screen.findByRole('switch', { name: /need approval/ }));
+    expect(screen.queryByRole('switch', { name: /Require check-in/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Settings saved')).toBeInTheDocument();
+    expect(calls.find((call) => call.method === 'PUT')?.body).toEqual({
+      enabled: true,
+      approvalRequired: true,
+      whoCanBook: 'can-start',
+    });
   });
 
   it('adds and removes a bookable-hours range for a weekday', async () => {
@@ -163,25 +181,73 @@ describe('reservation settings items', () => {
     await waitFor(() => expect(screen.getByRole('switch', { name: /Enable reservations/ })).toBeChecked());
   });
 
-  it('saves an item with only its own fields, merged onto the latest settings of the server', async () => {
+  it('saves an item with only its own fields and shows what the server saved at once', async () => {
     const user = userEvent.setup();
-    const reads = [settings, { ...settings, maxDurationMinutes: 120 }];
     const calls = mockFetch({
-      'GET /resources/3/settings': () => ({ body: reads.length > 1 ? reads.shift() : reads[0] }),
-      'PUT /resources/3/settings': { settings, cancelledBookings: 0 },
+      'GET /resources/3/settings': settings,
+      // The server merges the sent fields under its lock and answers with the whole result.
+      'PUT /resources/3/settings': {
+        settings: { ...settings, bufferBeforeMinutes: 10, maxDurationMinutes: 120 },
+        cancelledBookings: 0,
+      },
     });
-    renderWithProviders(<LimitsSettingsItem resourceId={3} />);
+    renderWithProviders(
+      <>
+        <RulesSettingsItem resourceId={3} />
+        <LimitsSettingsItem resourceId={3} />
+      </>,
+    );
     const input = await screen.findByRole('textbox', { name: /Buffer before/ });
     await user.clear(input);
     await user.type(input, '10');
     await user.tab();
-    await user.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(calls.some((call) => call.method === 'PUT')).toBe(true));
-    // The limit comes from this item; the duration another item saved in the meantime is kept.
-    expect(calls.find((call) => call.method === 'PUT')?.body).toMatchObject({
+    // Reads after the save never answer, so what the fields show can only come from the answer of the save.
+    const answered = globalThis.fetch;
+    vi.stubGlobal('fetch', (input: string, init?: RequestInit) =>
+      (init?.method ?? 'GET') === 'GET' && calls.some((call) => call.method === 'PUT')
+        ? new Promise(() => undefined)
+        : answered(input, init),
+    );
+    await user.click(screen.getAllByRole('button', { name: 'Save' })[1]);
+    expect(await screen.findByText('Settings saved')).toBeInTheDocument();
+    expect(calls.find((call) => call.method === 'PUT')?.body).toEqual({
       bufferBeforeMinutes: 10,
-      maxDurationMinutes: 120,
+      bufferAfterMinutes: 0,
+      maxActiveBookingsPerUser: 3,
     });
+    // The other item shows the duration another manager saved, from the answer of the save.
+    // The success dialog hides the page from the accessibility tree while it is open.
+    expect(screen.getByRole('textbox', { name: 'Maximum duration (minutes)', hidden: true })).toHaveValue('120');
+    expect(screen.getByRole('textbox', { name: /Buffer before/, hidden: true })).toHaveValue('10');
+  });
+
+  it("keeps an item's unsaved edit while another item saves", async () => {
+    const user = userEvent.setup();
+    const calls = mockFetch({
+      'GET /resources/3/settings': settings,
+      'PUT /resources/3/settings': { settings: { ...settings, bufferBeforeMinutes: 10 }, cancelledBookings: 0 },
+    });
+    renderWithProviders(
+      <>
+        <RulesSettingsItem resourceId={3} />
+        <LimitsSettingsItem resourceId={3} />
+      </>,
+    );
+    const duration = await screen.findByRole('textbox', { name: 'Minimum duration (minutes)' });
+    await user.clear(duration);
+    await user.type(duration, '30');
+    await user.tab();
+    const buffer = screen.getByRole('textbox', { name: /Buffer before/ });
+    await user.clear(buffer);
+    await user.type(buffer, '10');
+    await user.tab();
+    const [rulesSave, limitsSave] = screen.getAllByRole('button', { name: 'Save' });
+    await user.click(limitsSave);
+    expect(await screen.findByText('Settings saved')).toBeInTheDocument();
+    expect(calls.find((call) => call.method === 'PUT')?.body).not.toHaveProperty('minDurationMinutes');
+    // The success dialog hides the page from the accessibility tree while it is open.
+    expect(screen.getByRole('textbox', { name: 'Minimum duration (minutes)', hidden: true })).toHaveValue('30');
+    expect(rulesSave).toBeEnabled();
   });
 
   it('enables Save of an item even while another item holds invalid input', async () => {

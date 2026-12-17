@@ -1,17 +1,17 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { ReservationsApiError, getFutureBookingsCount, getResourceSettings, updateResourceSettings } from '../api';
 import { useReservationsTranslations } from '../i18n';
 import { describeError } from '../lib/errors';
 import { useInvalidateReservations } from '../lib/queries';
-import type { ResourceSettingsValues } from '../lib/types';
+import type { ResourceSettings, ResourceSettingsValues } from '../lib/types';
 import { validateSettingsForm } from '../lib/validation';
 import { comparable, pick, toValues, type SettingsField } from './settingsValues';
 
 /**
- * One settings entry's view of a resource's reservation settings: it edits only `fields`, and saving sends those onto
- * the latest settings of the server, so other entries' saved or unsaved edits are neither lost nor overwritten.
- * `guardDisable` asks before switching reservations off while bookings are ahead.
+ * One settings entry's view of a resource's reservation settings: it edits only `fields`, and saving sends only those.
+ * The server merges them under its resource lock, so other entries' saved or unsaved edits, and other managers' saves,
+ * are neither lost nor overwritten. `guardDisable` asks before switching reservations off while bookings are ahead.
  */
 export function useSettingsItem<F extends SettingsField>(
   resourceId: number,
@@ -20,8 +20,10 @@ export function useSettingsItem<F extends SettingsField>(
 ) {
   const { t } = useReservationsTranslations();
   const invalidate = useInvalidateReservations();
+  const queryClient = useQueryClient();
+  const settingsKey = ['reservations', 'settings', resourceId];
   const query = useQuery({
-    queryKey: ['reservations', 'settings', resourceId],
+    queryKey: settingsKey,
     queryFn: () => getResourceSettings(resourceId),
     retry: false,
     refetchOnWindowFocus: false,
@@ -43,21 +45,24 @@ export function useSettingsItem<F extends SettingsField>(
   }, [values, fields]);
   const dirty = Boolean(values && server && comparable(values, fields) !== comparable(server, fields));
 
+  const isDoor = query.data?.isDoor === true;
   const save = useMutation({
-    mutationFn: async (cancelFutureBookings?: boolean) => {
-      const latest = toValues(await getResourceSettings(resourceId));
-      return updateResourceSettings(resourceId, {
-        ...latest,
-        ...pick(values as ResourceSettingsValues, fields),
+    mutationFn: (cancelFutureBookings?: boolean) =>
+      updateResourceSettings(resourceId, {
+        // A door reports check-in as off whatever is stored, and offers no switch for it, so it is not sent.
+        ...pick(
+          values as ResourceSettingsValues,
+          isDoor ? fields.filter((field) => field !== 'checkInEnabled') : fields,
+        ),
         cancelFutureBookings,
-      });
-    },
-    onSuccess: async (result) => {
+      }),
+    onSuccess: (result) => {
+      // The saved settings show at once, before the draft goes; the other reservation views reload.
+      queryClient.setQueryData<ResourceSettings>(settingsKey, result.settings);
       setConfirmDisable(null);
       setDraft(null);
       setSuccess(result.cancelledBookings);
-      await invalidate();
-      await query.refetch();
+      void invalidate();
     },
     onError: (failure) => {
       setConfirmDisable(null);
@@ -89,7 +94,7 @@ export function useSettingsItem<F extends SettingsField>(
   return {
     query,
     values,
-    isDoor: query.data?.isDoor === true,
+    isDoor,
     errors,
     dirty,
     invalid: Object.keys(errors).length > 0,
