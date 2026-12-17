@@ -75,6 +75,14 @@ describe('OneTimeCodeInput', () => {
     expect(input).toHaveValue('ABXDEF');
     // The fourth box is next, not the last one.
     expect([input.selectionStart, input.selectionEnd]).toEqual([3, 4]);
+    // Retyping the first box in lower case leaves the code as it was: the second box is next all the same.
+    input.setSelectionRange(0, 1);
+    document.dispatchEvent(new Event('selectionchange'));
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, 'aBXDEF');
+    input.setSelectionRange(1, 1);
+    fireEvent.input(input);
+    expect(input).toHaveValue('ABXDEF');
+    expect([input.selectionStart, input.selectionEnd]).toEqual([1, 2]);
   });
 
   it('replaces the whole code with a pasted one and refuses a pasted code that is not valid', () => {

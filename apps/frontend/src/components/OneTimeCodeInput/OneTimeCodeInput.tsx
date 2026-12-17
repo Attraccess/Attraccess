@@ -1,4 +1,4 @@
-import React, { useId, useLayoutEffect, useMemo, useRef } from 'react';
+import React, { useId, useMemo, useRef } from 'react';
 import { Description, InputOTP, Label, REGEXP_ONLY_DIGITS } from '@heroui/react';
 
 export interface OneTimeCodeInputProps {
@@ -61,31 +61,24 @@ export const OneTimeCodeInput: React.FC<OneTimeCodeInputProps> = ({
   }, [length, groupSize]);
 
   const containerRef = useRef<HTMLDivElement>(null);
-  // Where the caret was when `normalize` changed what was typed (a lower-case letter in a middle box).
-  const caretToRestore = useRef<[number, number] | null>(null);
-  const codeInput = () => containerRef.current?.querySelector('input') ?? null;
 
+  // When `normalize` changes what was typed (a lower-case letter in a middle box), the input gets the normalized text
+  // here, with the caret where the typing left it. React would otherwise write it back itself and put the caret at the
+  // end, so the next character would land in the last box; input-otp then selects the box after the edited one.
   const handleChange =
     onChange &&
     ((next: string) => {
       const normalized = normalize ? normalize(next) : next;
-      const input = codeInput();
-      if (normalized !== next && input?.selectionStart != null) {
-        caretToRestore.current = [input.selectionStart, input.selectionEnd ?? input.selectionStart];
+      const input = containerRef.current?.querySelector('input');
+      if (normalized !== next && input && input.value === next && input.selectionStart != null) {
+        const start = input.selectionStart;
+        const end = input.selectionEnd ?? start;
+        input.value = normalized;
+        input.setSelectionRange(start, end);
+        document.dispatchEvent(new Event('selectionchange'));
       }
       onChange(normalized);
     });
-
-  // React writes a normalized value back into the input, which puts the caret at the end, so the next character
-  // would land in the last box. Put it back where the typing left it; input-otp then selects the next box.
-  useLayoutEffect(() => {
-    const caret = caretToRestore.current;
-    caretToRestore.current = null;
-    const input = codeInput();
-    if (!caret || !input || document.activeElement !== input) return;
-    input.setSelectionRange(caret[0], caret[1]);
-    document.dispatchEvent(new Event('selectionchange'));
-  }, [value]);
 
   // Pasted text as long as a whole code replaces what the boxes hold, or is refused when it is not a valid code.
   // input-otp would insert it at the caret instead, so a code pasted over a full field would keep most of the old one.
