@@ -78,7 +78,7 @@ describe('WagoDeviceProvider', () => {
       await jest.advanceTimersByTimeAsync(120_000);
       expect(rig.registration.changed).not.toHaveBeenCalled();
       await expect(rig.provider.list()).resolves.toMatchObject([
-        { id: '1', name: 'Workshop', type: 'controller', link: '/wago/controllers/1/configuration' },
+        { id: '1', name: 'Workshop', type: 'controller' },
       ]);
       await expect(rig.provider.describe('2')).resolves.toBeNull();
 

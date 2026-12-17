@@ -1,12 +1,11 @@
-// Covers the revision history page.
+// Covers the revision history tab.
 // FEATURE: WAGO controller history keeps rejection details, acknowledgement and rollback protections.
-// These flows were once exercised through the removed configuration editor; the history page is now their only entry.
+// These flows were once exercised through the removed configuration editor; the history tab is now their only entry.
 import { useTranslationState } from '@attraccess/plugins-frontend-ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { HistoryPage } from '../src/front-panel/HistoryPage';
+import { ControllerHistory } from '../src/front-panel/ControllerHistory';
 
 const api = vi.hoisted(() => ({
   getDraft: vi.fn(),
@@ -92,16 +91,11 @@ const impact = {
 };
 
 let client: QueryClient;
-function renderHistory(path = '/wago/controllers/1/configuration/history') {
+function renderHistory(deviceId = '1') {
   return render(
-    <MemoryRouter initialEntries={[path]}>
-      <QueryClientProvider client={client}>
-        <Routes>
-          <Route path="/wago/controllers/:controllerId/configuration/history" element={<HistoryPage />} />
-          <Route path="/wago/controllers/:controllerId/configuration" element={<p>Front panel</p>} />
-        </Routes>
-      </QueryClientProvider>
-    </MemoryRouter>,
+    <QueryClientProvider client={client}>
+      <ControllerHistory deviceId={deviceId} />
+    </QueryClientProvider>,
   );
 }
 const revisionSection = async (number: number) =>
@@ -230,17 +224,13 @@ describe('revision history page', () => {
     expect(await screen.findByText('Could not load rejected field details: gone')).toBeTruthy();
   });
 
-  it('returns to the front panel and rejects an invalid controller id', async () => {
-    renderHistory();
-    fireEvent.click(await screen.findByRole('button', { name: 'Inputs & outputs' }));
-    expect(await screen.findByText('Front panel')).toBeTruthy();
-    cleanup();
-    renderHistory('/wago/controllers/0/configuration/history');
+  it('rejects an invalid controller id', async () => {
+    renderHistory('0');
     expect((await screen.findByRole('alert')).textContent).toBe('Invalid controller.');
   });
 });
 
-describe('rollback from the history page', () => {
+describe('rollback from the history tab', () => {
   it('previews what changes and leaves everything untouched when cancelled', async () => {
     renderHistory();
     fireEvent.click(await (await revisionSection(1)).findByRole('button', { name: 'Preview rollback to revision 1' }));
@@ -259,21 +249,6 @@ describe('rollback from the history page', () => {
     await waitFor(() => expect(screen.queryByText('Restore revision 1 as a new revision')).toBeNull());
     // The saved draft is read again so the front panel shows the restored configuration.
     await waitFor(() => expect(api.getDraft.mock.calls.length).toBeGreaterThan(1));
-  });
-
-  it('keeps the page busy until the draft was read again after a rollback', async () => {
-    renderHistory();
-    fireEvent.click(await (await revisionSection(1)).findByRole('button', { name: 'Preview rollback to revision 1' }));
-    let releaseDraft: (value: typeof draft) => void = () => undefined;
-    api.getDraft.mockImplementationOnce(() => new Promise((resolve) => (releaseDraft = resolve)));
-    fireEvent.click(await screen.findByRole('button', { name: 'Publish rollback as new revision' }));
-    await waitFor(() => expect(api.getDraft.mock.calls.length).toBeGreaterThan(1));
-    const back = () => screen.getByRole('button', { name: 'Inputs & outputs' });
-    expect(back().hasAttribute('disabled')).toBe(true);
-    releaseDraft(draft);
-    await waitFor(() => expect(back().hasAttribute('disabled')).toBe(false));
-    expect(screen.queryByText('Restore revision 1 as a new revision')).toBeNull();
-    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('requires the impact acknowledgement before publishing a rollback that breaks flow references', async () => {

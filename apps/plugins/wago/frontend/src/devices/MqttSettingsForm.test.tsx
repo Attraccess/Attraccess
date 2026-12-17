@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { MqttSettingsModal } from './MqttSettingsModal';
+import { MqttSettingsForm } from './MqttSettingsForm';
 
 const state = vi.hoisted(() => ({
   settings: { data: { defaultMqttServerId: 7 }, isPending: false, isError: false, error: null as Error | null },
@@ -10,7 +10,14 @@ const state = vi.hoisted(() => ({
     isError: false,
     error: null as Error | null,
   },
-  mutation: { mutate: vi.fn(), reset: vi.fn(), isPending: false, isError: false, error: null as Error | null },
+  mutation: {
+    mutate: vi.fn(),
+    reset: vi.fn(),
+    isPending: false,
+    isError: false,
+    isSuccess: false,
+    error: null as Error | null,
+  },
 }));
 vi.mock('../api/queries', () => ({
   useSettingsQuery: () => state.settings,
@@ -23,40 +30,36 @@ beforeEach(() => {
   state.settings.isError = false;
   state.servers.isError = false;
   state.mutation.isError = false;
-  state.mutation.mutate.mockImplementation((_id, options) => options.onSuccess());
+  state.mutation.isSuccess = false;
 });
 afterEach(cleanup);
-it('saves the selected broker and closes after successful persistence', async () => {
-  const onOpenChange = vi.fn();
-  render(<MqttSettingsModal isOpen onOpenChange={onOpenChange} />);
-  await screen.findByRole('dialog');
+it('saves the selected broker', async () => {
+  render(<MqttSettingsForm />);
   await waitFor(() =>
     expect(screen.getByRole('button', { name: /Default MQTT server/ }).textContent).toContain('Workshop broker'),
   );
   fireEvent.click(screen.getByRole('button', { name: 'Save settings' }));
-  expect(state.mutation.mutate).toHaveBeenCalledWith(7, expect.objectContaining({ onSuccess: expect.any(Function) }));
-  expect(state.mutation.reset).toHaveBeenCalled();
-  expect(onOpenChange).toHaveBeenCalledWith(false);
+  expect(state.mutation.mutate).toHaveBeenCalledWith(7);
+});
+it('confirms a saved setting', async () => {
+  state.mutation.isSuccess = true;
+  render(<MqttSettingsForm />);
+  expect(await screen.findByText('Settings saved.')).toBeTruthy();
 });
 it('disables saving until settings and server queries are available', async () => {
   state.settings.isPending = true;
-  const { rerender } = render(<MqttSettingsModal isOpen onOpenChange={vi.fn()} />);
-  await screen.findByRole('dialog');
+  const { rerender } = render(<MqttSettingsForm />);
   expect((screen.getByRole('button', { name: 'Save settings' }) as HTMLButtonElement).disabled).toBe(true);
   state.settings.isPending = false;
   state.servers.isError = true;
   state.servers.error = new Error('Broker list unavailable');
-  rerender(<MqttSettingsModal isOpen onOpenChange={vi.fn()} />);
+  rerender(<MqttSettingsForm />);
   expect(await screen.findByText('Broker list unavailable')).toBeTruthy();
   expect((screen.getByRole('button', { name: 'Save settings' }) as HTMLButtonElement).disabled).toBe(true);
 });
-it('shows mutation errors and clears mutation state on cancel', async () => {
+it('shows mutation errors', async () => {
   state.mutation.isError = true;
   state.mutation.error = new Error('Settings update rejected');
-  const onOpenChange = vi.fn();
-  render(<MqttSettingsModal isOpen onOpenChange={onOpenChange} />);
+  render(<MqttSettingsForm />);
   expect(await screen.findByText('Settings update rejected')).toBeTruthy();
-  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-  expect(state.mutation.reset).toHaveBeenCalled();
-  expect(onOpenChange).toHaveBeenCalledWith(false);
 });
