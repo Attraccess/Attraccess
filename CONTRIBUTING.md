@@ -187,7 +187,7 @@ This skips the local hook but **CI still validates** all commits in the PR range
 
 ### Companion App Code Signing
 
-The reusable `.github/workflows/build-companion-binaries.yml` workflow (called by the release and nightly workflows) signs the Windows binary. The following secrets must be configured in the repository settings:
+The reusable `.github/workflows/build-companion-binaries.yml` workflow (called by the PR, nightly, release and other build workflows, see its header) signs the Windows binary whenever these secrets are set:
 
 | Secret                  | Description                                                                    |
 | ----------------------- | ------------------------------------------------------------------------------ |
@@ -196,4 +196,4 @@ The reusable `.github/workflows/build-companion-binaries.yml` workflow (called b
 
 Without them the Windows binary is built unsigned.
 
-The macOS ZIPs (`companion_mac_x64.zip`, `companion_mac_arm64.zip`) are built on a Linux runner and ad-hoc signed with [`rcodesign`](https://github.com/indygreg/apple-platform-rs) by the electron-builder `afterPack` hook `apps/companion/tools/after-pack-macos-sign.cjs`. They are not notarized, so macOS asks users to allow the first launch. Developer ID signing and notarization would later need an Apple Developer certificate and an App Store Connect API key as repository secrets, used by the same hook, and still no macOS runner.
+The macOS ZIPs (`companion_mac_x64.zip`, `companion_mac_arm64.zip`) are built on a Linux runner and ad-hoc signed with [`rcodesign`](https://github.com/indygreg/apple-platform-rs) by the electron-builder `afterPack` hook `apps/companion/tools/after-pack-macos-sign.cjs`. They are not notarized, so macOS asks users to allow the first launch. Developer ID signing and notarization would later need an Apple Developer certificate and an App Store Connect API key as repository secrets, used by the same hook, without a macOS runner.

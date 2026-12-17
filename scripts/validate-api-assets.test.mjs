@@ -55,6 +55,25 @@ test('local Companion assets accept one host while CI requires every installer',
   assert.throws(() => validateCompanion(root), /Missing Companion/);
 });
 
+test('CI Companion validation names each missing installer, including a leftover universal DMG', () => {
+  const all = [
+    ['win32', 'x64'],
+    ['darwin', 'x64'],
+    ['darwin', 'arm64'],
+    ['linux', 'x64'],
+    ['linux', 'arm64'],
+  ];
+  for (const missing of all) {
+    companion(all.filter((entry) => entry !== missing));
+    assert.throws(
+      () => validateCompanion(root, true),
+      new RegExp(`Missing Companion installer for ${missing.join('/')}`),
+    );
+  }
+  companion([...all.filter(([platform]) => platform !== 'darwin'), ['darwin', 'universal']]);
+  assert.throws(() => validateCompanion(root, true), /Missing Companion installer for darwin\/x64/);
+});
+
 test('Companion validation rejects missing, empty and corrupted installers', () => {
   const [entry] = companion();
   for (const content of ['', 'tampered installer']) {

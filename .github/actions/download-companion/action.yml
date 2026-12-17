@@ -13,7 +13,7 @@ runs:
         name: companion-linux-${{ github.run_id }}
         path: apps/companion/dist
 
-    - name: Download macOS companion binary
+    - name: Download macOS companion ZIPs (x64 + arm64)
       uses: actions/download-artifact@v8
       with:
         name: companion-macos-${{ github.run_id }}

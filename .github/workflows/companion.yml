@@ -27,7 +27,7 @@ jobs:
             echo ""
             echo "Commit \`${{ github.event.pull_request.head.sha }}\` · workflow run [\`${{ github.run_id }}\`](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }})"
             echo ""
-            echo "Binaries (Windows and Linux unsigned, macOS ad-hoc signed) are available in the [workflow artifacts](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}):"
+            echo "Binaries (Linux unsigned, macOS ad-hoc signed, Windows signed only when the certificate secrets are set) are available in the [workflow artifacts](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}):"
             echo ""
             echo "| Artifact | Platform |"
             echo "| --- | --- |"

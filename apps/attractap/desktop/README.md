@@ -10,19 +10,21 @@ The simulator is a development tool. No pipeline builds it, so you package it
 yourself on a Mac. The DMG targets macOS 15 or newer and bundles its libraries,
 so Homebrew and a source checkout are not needed on the Mac that runs it.
 
+To produce a DMG on macOS after building:
+
+```sh
+apps/attractap/desktop/package-macos.sh
+```
+
 Open the DMG, drag **Attractap Simulator.app** to Applications, then open it.
 Enter the Attraccess server URL in the launch dialog. For the imec demo,
 use `https://detlef.apps.attraccess.org`. The dialog pre-fills that address on
 later launches. A locally built DMG has no Apple Developer ID signing or
 notarization, so macOS may block the first launch on another Mac. After trying to
 open it, go to **System Settings → Privacy & Security → Open Anyway** and
-confirm. The app includes the same steps in `START HERE.txt` on the DMG.
+confirm. The DMG includes the same steps in `START HERE.txt`.
 
-To produce a DMG on macOS after building:
-
-```sh
-apps/attractap/desktop/package-macos.sh
-```
+## Build, run and test
 
 ```sh
 pnpm nx build attractap-desktop

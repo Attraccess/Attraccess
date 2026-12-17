@@ -24,10 +24,23 @@
         "command": "vite build --config vite.config.ts"
       }
     },
+    "bundle": {
+      "executor": "nx:run-commands",
+      "// cache": "Not cached: esbuild takes about a second, and the Linux and Windows runners share one remote cache (see build-companion-binaries.yml).",
+      "dependsOn": ["companion-ws-client:build"],
+      "options": {
+        "cwd": "apps/companion",
+        "commands": [
+          "esbuild src/main.ts --bundle --platform=node --external:electron --external:usb --outfile=out/main.js --format=cjs --alias:@attraccess/companion-ws-client=../../libs/companion-ws-client/src/index.ts",
+          "esbuild src/preload.ts --bundle --platform=node --external:electron --outfile=out/preload.js --format=cjs"
+        ],
+        "parallel": false
+      }
+    },
     "build": {
       "executor": "nx:run-commands",
       "cache": true,
-      "dependsOn": ["companion-ws-client:build", "build-renderer"],
+      "dependsOn": ["bundle", "build-renderer"],
       "// inputs": "electron-builder with no target flag builds for the host only, so this target's outputs are platform-specific while its file inputs are identical on every runner. The runtime input keeps the Linux and Windows runners on separate hashes — without it they share one entry in the remote cache and one of them restores the wrong platform's dist/. The macOS ZIPs have their own target, build-macos.",
       "inputs": [
         "production",
@@ -41,12 +54,7 @@
       "outputs": ["{projectRoot}/out", "{projectRoot}/dist"],
       "options": {
         "cwd": "apps/companion",
-        "commands": [
-          "esbuild src/main.ts --bundle --platform=node --external:electron --external:usb --outfile=out/main.js --format=cjs --alias:@attraccess/companion-ws-client=../../libs/companion-ws-client/src/index.ts",
-          "esbuild src/preload.ts --bundle --platform=node --external:electron --outfile=out/preload.js --format=cjs",
-          "electron-builder --config electron-builder.config.cjs"
-        ],
-        "parallel": false,
+        "command": "electron-builder --config electron-builder.config.cjs",
         "env": {
           "CI": "true"
         }
@@ -55,18 +63,19 @@
     "build-macos": {
       "executor": "nx:run-commands",
       "cache": true,
-      "dependsOn": ["companion-ws-client:build", "build-renderer"],
-      "// inputs": "Builds the macOS ZIPs (x64 + arm64) on a Linux runner and ad-hoc signs them with rcodesign (tools/after-pack-macos-sign.cjs, which fails when rcodesign is missing). A separate target keeps its cache entry apart from companion:build, which builds the host platform's package on the same runner OS.",
-      "inputs": ["production", "^production", "{workspaceRoot}/package.json", "{workspaceRoot}/pnpm-lock.yaml"],
-      "outputs": ["{projectRoot}/out", "{projectRoot}/dist"],
+      "dependsOn": ["bundle", "build-renderer"],
+      "// inputs": "Builds the macOS ZIPs (x64 + arm64, set in electron-builder.config.cjs) on a Linux runner and ad-hoc signs them with rcodesign (tools/after-pack-macos-sign.cjs, which fails when rcodesign is missing). A separate target keeps its cache entry apart from companion:build, which builds the host platform's package on the same runner OS. Its output is the same on every host, so unlike build it needs no runtime input; the rcodesign version from the CI job is part of the hash. Only the ZIPs are outputs, so restoring this target leaves the host build in dist/ alone.",
+      "inputs": [
+        "production",
+        "^production",
+        "{workspaceRoot}/package.json",
+        "{workspaceRoot}/pnpm-lock.yaml",
+        { "env": "APPLE_CODESIGN_VERSION" }
+      ],
+      "outputs": ["{projectRoot}/dist/companion_mac_*.zip"],
       "options": {
         "cwd": "apps/companion",
-        "commands": [
-          "esbuild src/main.ts --bundle --platform=node --external:electron --external:usb --outfile=out/main.js --format=cjs --alias:@attraccess/companion-ws-client=../../libs/companion-ws-client/src/index.ts",
-          "esbuild src/preload.ts --bundle --platform=node --external:electron --outfile=out/preload.js --format=cjs",
-          "electron-builder --config electron-builder.config.cjs --mac zip --x64 --arm64"
-        ],
-        "parallel": false,
+        "command": "electron-builder --config electron-builder.config.cjs --mac",
         "env": {
           "CI": "true"
         }
