@@ -1,7 +1,6 @@
 import type { App } from 'electron';
 import { app, dialog, shell } from 'electron';
 import { execFileSync } from 'child_process';
-import { randomBytes } from 'crypto';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
@@ -47,14 +46,15 @@ export class MacosAdapter implements OsAdapter {
     ];
   }
 
-  async applyUpdate(dest: string, version: string, _allowQuit: () => void): Promise<void> {
-    const tmpDir = path.join(os.tmpdir(), `attraccess-update-${version}-${randomBytes(4).toString('hex')}`);
+  async applyUpdate(dest: string, version: string, allowQuit: () => void): Promise<void> {
+    let tmpDir: string | undefined;
     // Derive once so the catch block can reference them for rollback
     const currentApp = process.execPath.replace(/\/Contents\/MacOS\/[^/]+$/, '');
     const newApp = currentApp + '.update';
     const oldApp = currentApp + '.old';
     try {
-      fs.mkdirSync(tmpDir, { recursive: true });
+      // mkdtemp creates a fresh, private folder, so nothing else can place an .app in it before ditto runs
+      tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), `attraccess-update-${version}-`));
       // ditto -x -k unpacks the ZIP and keeps the symlinks, permissions and signature of the bundle
       execFileSync('ditto', ['-x', '-k', dest, tmpDir]);
       const apps = fs.readdirSync(tmpDir).filter((name) => name.endsWith('.app'));
@@ -72,19 +72,20 @@ export class MacosAdapter implements OsAdapter {
       try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch { /* best-effort */ }
       try { fs.unlinkSync(dest); } catch { /* best-effort cleanup */ }
       app.relaunch({ execPath: process.execPath });
-      _allowQuit();
+      allowQuit();
       app.quit();
     } catch (err) {
       console.error('[companion] macOS silent update failed, falling back to manual install:', err);
       // Restore the live bundle if it was moved aside before the failure
       try { if (!fs.existsSync(currentApp) && fs.existsSync(oldApp)) fs.renameSync(oldApp, currentApp); } catch { /* best-effort rollback */ }
-      try { fs.rmSync(newApp, { recursive: true, force: true }); } catch { /* best-effort */ }
-      try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch { /* best-effort */ }
+      // Keep the new bundle if the rollback failed too: then it is the only complete copy at a known path
+      try { if (fs.existsSync(currentApp)) fs.rmSync(newApp, { recursive: true, force: true }); } catch { /* best-effort */ }
+      try { if (tmpDir) fs.rmSync(tmpDir, { recursive: true, force: true }); } catch { /* best-effort */ }
       shell.showItemInFolder(dest);
       await dialog.showMessageBox({
         type: 'info',
-        title: 'Attraccess Companion — Update Ready',
-        message: `Version ${version} is ready to install.\n\nUnzip the downloaded file and move "Attraccess Companion" to your Applications folder, then relaunch.`,
+        title: 'Attraccess Companion — Install Update Manually',
+        message: `Version ${version} could not be installed automatically.\n\nThe downloaded ZIP is shown in Finder. Unzip it, drag "Attraccess Companion" into your Applications folder to replace the existing app, then open it again.`,
         buttons: ['OK'],
       });
     }
