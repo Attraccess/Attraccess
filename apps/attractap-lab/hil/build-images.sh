@@ -21,6 +21,11 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$HERE/../../.." && pwd)"
 FIRMWARE="$ROOT/apps/attractap/firmware"
 fail() { echo "$*" >&2; exit 1; }
+# Runs a build with its output in a log of the run; a failed build shows the log's end, where the error is.
+logged() { # log file, command...
+  local log="$1"; shift
+  "$@" >"$log" 2>&1 || { tail -n 80 "$log" >&2; return 1; }
+}
 
 PART="${1:-}"
 OUT="${2:-}"
@@ -40,10 +45,10 @@ build_ota_image() { # build directory, extra CMake arguments...
   [[ "${NO_OTA_BUILD:-}" != 1 ]] || return 0
   local directory="$1"; shift
   (cd "$FIRMWARE" &&
-    idf.py -B "$directory" -DSDKCONFIG="$directory/sdkconfig" -DATTRACTAP_VARIANT="$VARIANT" \
+    logged "$OUT/ota-build.log" idf.py -B "$directory" -DSDKCONFIG="$directory/sdkconfig" -DATTRACTAP_VARIANT="$VARIANT" \
       -DATTRACTAP_LOG_LEVEL=DEBUG -DATTRACTAP_TEST_HOOKS=ON -DATTRACTAP_BEEPER_DEFAULT=OFF \
       -DATTRACTAP_VERSION_OVERRIDE="$READER_OTA_VERSION" -DATTRACTAP_LAB_CA="$LAB_CA" "$@" ${READER_CMAKE_ARGS:-} \
-      build >"$OUT/ota-build.log")
+      build)
   cp "$directory/attractap.bin" "$OUT/ota-app.bin"
 }
 
@@ -60,10 +65,10 @@ build_reader() {
     if [[ -z "$build" ]]; then
       build="$FIRMWARE/build/hil-$VARIANT-secure-lab"
       (cd "$FIRMWARE" && python3 tools/build_individual_ca_certs.py >/dev/null &&
-        idf.py -B "$build" -DSDKCONFIG="$build/sdkconfig" -DATTRACTAP_VARIANT="$VARIANT" \
+        logged "$OUT/reader-build.log" idf.py -B "$build" -DSDKCONFIG="$build/sdkconfig" -DATTRACTAP_VARIANT="$VARIANT" \
           -DATTRACTAP_LOG_LEVEL=DEBUG -DATTRACTAP_TEST_HOOKS=ON -DATTRACTAP_BEEPER_DEFAULT=OFF \
           -DATTRACTAP_VERSION_OVERRIDE= -DATTRACTAP_LAB_CA="$LAB_CA" \
-          -DATTRACTAP_SECURE_PROFILE=ON -DATTRACTAP_SECURE_LAB=ON ${READER_CMAKE_ARGS:-} build >"$OUT/reader-build.log")
+          -DATTRACTAP_SECURE_PROFILE=ON -DATTRACTAP_SECURE_LAB=ON ${READER_CMAKE_ARGS:-} build)
       built_here=1
     elif [[ "$build" != /* ]]; then
       build="$PWD/$build"
@@ -86,11 +91,11 @@ build_reader() {
     grep -q '^CONFIG_SPI_FLASH_DANGEROUS_WRITE_ALLOWED=y' "$build/sdkconfig" 2>/dev/null || rm -f "$build/sdkconfig"
   fi
   (cd "$FIRMWARE" && python3 tools/build_individual_ca_certs.py >/dev/null &&
-    idf.py -B "$build" -DSDKCONFIG="$build/sdkconfig" -DATTRACTAP_VARIANT="$VARIANT" \
+    logged "$OUT/reader-build.log" idf.py -B "$build" -DSDKCONFIG="$build/sdkconfig" -DATTRACTAP_VARIANT="$VARIANT" \
       -DATTRACTAP_LOG_LEVEL=DEBUG -DATTRACTAP_TEST_HOOKS=ON -DATTRACTAP_BEEPER_DEFAULT=OFF \
       -DATTRACTAP_CONVERSION_STOP_BEFORE_BURN=ON \
       -DATTRACTAP_CRASH_TRIGGER=ON -DATTRACTAP_VERSION_OVERRIDE= -DATTRACTAP_LAB_CA="$LAB_CA" ${READER_CMAKE_ARGS:-} \
-      build >"$OUT/reader-build.log")
+      build)
   (cd "$build" && esptool --chip esp32s3 merge-bin -o "$OUT/reader.bin" @flash_args >/dev/null)
   # Copy the ELF before the OTA build rebuilds this directory (another version string, so another ELF and build id):
   # the reader runs this build, and its coredumps carry this ELF's build id.
@@ -105,10 +110,12 @@ build_conversion() {
   [[ "$READER_PROFILE" == plain ]] || fail "the conversion image is for the plain profile only"
   secure_conversion || fail "$VARIANT has no secure profile build"
   local build="$FIRMWARE/build/hil-secure-$VARIANT"
-  (cd "$FIRMWARE" &&
-    idf.py -B "$build" -DSDKCONFIG="$build/sdkconfig" -DATTRACTAP_VARIANT="$VARIANT" \
+  # The CA bundle (src/certs/, generated and not committed) comes from the same script as for the reader build: this
+  # part runs on a runner of its own in CI.
+  (cd "$FIRMWARE" && python3 tools/build_individual_ca_certs.py >/dev/null &&
+    logged "$OUT/secure-build.log" idf.py -B "$build" -DSDKCONFIG="$build/sdkconfig" -DATTRACTAP_VARIANT="$VARIANT" \
       -DATTRACTAP_TEST_HOOKS=OFF -DATTRACTAP_CONVERSION_STOP_BEFORE_BURN=OFF -DATTRACTAP_CRASH_TRIGGER=OFF \
-      -DATTRACTAP_LAB_CA= -DATTRACTAP_SECURE_PROFILE=ON build >"$OUT/secure-build.log")
+      -DATTRACTAP_LAB_CA= -DATTRACTAP_SECURE_PROFILE=ON build)
   mkdir -p "$OUT/secure-images"
   (cd "$FIRMWARE" && python3 - "$build" "$OUT/secure-images" "$VARIANT" "$OUT/secure-image.json" <<'PY'
 import json, sys
@@ -124,7 +131,7 @@ PY
 
 build_emulator() {
   local emulator="$ROOT/apps/attractap/nfc-emulator"
-  (cd "$emulator" && ./scripts/idf.sh build >"$OUT/emulator-build.log")
+  (cd "$emulator" && logged "$OUT/emulator-build.log" ./scripts/idf.sh build)
   (cd "$emulator/build" && esptool --chip esp32s3 merge-bin -o "$OUT/emulator.bin" @flash_args >/dev/null)
 }
 
