@@ -9,7 +9,7 @@ import { payloadValues, type PayloadValue } from '../../../mqtt/explorer/payload
 export const MAX_TOPICS = 500;
 /** Messages kept per topic. */
 export const MAX_PAYLOADS = 5;
-/** Longer messages only name their topic: a device's state or event message is far shorter. */
+/** Messages of more bytes only name their topic: a device's state or event message is far shorter. */
 export const MAX_TEXT = 16 * 1024;
 /** Characters of message text kept per server, over all its topics; the topics seen longest ago go first. */
 export const MAX_SERVER_TEXT = 2 * 1024 * 1024;
@@ -49,8 +49,9 @@ const LIMITS: Limits = { maxTopics: MAX_TOPICS, maxPayloads: MAX_PAYLOADS, maxSe
 
 /** The message decoded, or null for a binary, cut-off or very long one, which still names its topic. */
 function sampleOf(message: MqttExplorerLiveMessage): PayloadSample | null {
-  const text = payloadText(message.payload, message.truncated);
-  if (text === null || text.length > MAX_TEXT) return null;
+  // Not even decoded when too long.
+  const text = message.size > MAX_TEXT ? null : payloadText(message.payload, message.truncated);
+  if (text === null) return null;
   return { text, values: payloadValues(text), receivedAt: message.receivedAt };
 }
 

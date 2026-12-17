@@ -85,8 +85,9 @@ export function SuggestingTextInput(props: Readonly<SuggestingTextInputProps>) {
         set(next);
       }}
       onOpenChange={(isOpen) => {
-        hasNavigated.current = false;
+        // Not on opening: ArrowDown opens the list and reaches its first suggestion with the same key.
         if (isOpen) refresh();
+        else hasNavigated.current = false;
       }}
       // The text is what counts; a suggestion is chosen only while the text is one. The combo box closes its list
       // when the chosen one changes, so a pick must change it.

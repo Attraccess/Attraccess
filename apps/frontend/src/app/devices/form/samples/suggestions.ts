@@ -17,6 +17,10 @@ export const MAX_VALUES = 20;
 export const MAX_RECENT_PAYLOADS = 5;
 const MAX_PATHS = 100;
 
+/** A value a single-line field can hold. */
+const isValue = (sample: string | undefined): sample is string =>
+  sample !== undefined && sample.trim() !== '' && !/[\r\n]/.test(sample);
+
 const newestFirst = (samples: ServerSamples): TopicSamples[] => [...samples.topics.values()].reverse();
 
 /** The topics a field names: one topic, or all that its filter matches when it has wildcards. */
@@ -61,7 +65,7 @@ export function valueSuggestions(samples: ServerSamples, topic: string, path: st
   const found = new Set<string>();
   for (const { values } of payloadsOn(samples, topic)) {
     const sample = values.find((value) => value.path === wanted)?.sample;
-    if (sample !== undefined && sample.trim() !== '' && !/[\r\n]/.test(sample)) found.add(sample);
+    if (isValue(sample)) found.add(sample);
     if (found.size >= MAX_VALUES) break;
   }
   return [...found].map((value) => ({ value }));
@@ -95,10 +99,17 @@ export function suggestionsOf(samples: ServerSamples, source: SuggestionSource):
   }
 }
 
-/** Whether a source has anything to suggest, cheaper than listing it. */
+/** Whether a source has anything to suggest: it stops at the first suggestion instead of listing them all. */
 export function hasSuggestions(samples: ServerSamples, source: SuggestionSource): boolean {
-  if (samples.topics.size === 0) return false;
-  return source.kind === 'topics' || suggestionsOf(samples, source).length > 0;
+  if (source.kind === 'topics') return samples.topics.size > 0;
+  const wanted = source.kind === 'values' && source.path.trim() !== '' ? source.path.trim() : null;
+  return topicsOn(samples, source.topic).some(({ payloads }) =>
+    payloads.some(({ values }) =>
+      source.kind === 'paths'
+        ? values.some(({ path }) => path !== null)
+        : isValue(values.find(({ path }) => path === wanted)?.sample),
+    ),
+  );
 }
 
 /**

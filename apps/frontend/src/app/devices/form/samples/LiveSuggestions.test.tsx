@@ -214,9 +214,15 @@ describe('the fields', () => {
     expect(topic).toHaveValue('tele/plug1/SENSOR');
     // A pick closes the list instead of showing every topic over the fields below.
     await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
-    await userEvent.type(topic, '{ArrowDown}');
-    await waitFor(() => expect(options()).toHaveLength(3));
-    await userEvent.keyboard('{ArrowDown}{Enter}');
+    // ArrowDown opens a closed list on its first suggestion, which Enter takes.
+    await userEvent.clear(topic);
+    await userEvent.type(topic, 'stat{Escape}');
+    await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+    expect(topic).toHaveValue('stat');
+    await userEvent.keyboard('{ArrowDown}');
+    await waitFor(() => expect(options()).toEqual(['stat/plug1/POWER']));
+    await userEvent.keyboard('{Enter}');
+    expect(topic).toHaveValue('stat/plug1/POWER');
     await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
 
     await userEvent.clear(topic);
