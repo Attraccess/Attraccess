@@ -70,6 +70,7 @@ describe('Fresh PostgreSQL install (e2e)', () => {
       'TwoFactorRecovery1797100000000',
       'SecurityNoticeEmailTemplate1797100000001',
       'DevicesInCore1797200000000',
+      'EmailLayoutWebsiteLink1797300000000',
       'FlowEditorMode1797400000000',
     ]);
     expect(postgresBackend.migrationTrack.tableName).toBe('migrations');
