@@ -13,6 +13,9 @@ import {
 import { DeviceManagementService } from './device-management.service';
 import { auditActorOf } from '../../audit/recorder/audit-event';
 
+/** What the person holds, for the permissions a provider asks for on top of the one of the controller. */
+const held = ({ user }: AuthenticatedRequest): ReadonlySet<string> => user?.effectivePermissions ?? new Set<string>();
+
 @ApiTags('Devices')
 @Controller('devices')
 @Auth('resources.update')
@@ -112,7 +115,7 @@ export class DeviceDirectoryController {
     @Body() body: RenameDeviceDto,
     @Req() req: AuthenticatedRequest,
   ): Promise<void> {
-    await this.management.rename({ provider, deviceId }, body.name, auditActorOf(req.user));
+    await this.management.rename({ provider, deviceId }, body.name, auditActorOf(req.user), held(req));
   }
 
   @Delete(':provider/:deviceId')
@@ -125,6 +128,6 @@ export class DeviceDirectoryController {
     @Param('deviceId') deviceId: string,
     @Req() req: AuthenticatedRequest,
   ): Promise<void> {
-    await this.management.remove({ provider, deviceId }, auditActorOf(req.user));
+    await this.management.remove({ provider, deviceId }, auditActorOf(req.user), held(req));
   }
 }

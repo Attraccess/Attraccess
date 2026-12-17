@@ -5,6 +5,7 @@ import {
   BadGatewayException,
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Inject,
   Injectable,
   NotFoundException,
@@ -99,7 +100,15 @@ export class DeviceManagementService {
     }
   }
 
-  async rename(device: DeviceRef, name: string, actor: AuditActor): Promise<void> {
+  /** The permissions the provider asks for on top of the one of the endpoint. */
+  private requirePermissions(device: DeviceRef, what: 'remove' | 'rename', held: ReadonlySet<string>): void {
+    if (device.provider === CUSTOM_DEVICE_PROVIDER) return;
+    const required = this.registry.all().find(({ key }) => key === device.provider)?.provider.permissions?.[what] ?? [];
+    if (required.some((permission) => !held.has(permission))) throw new ForbiddenException('Insufficient permissions');
+  }
+
+  async rename(device: DeviceRef, name: string, actor: AuditActor, held: ReadonlySet<string>): Promise<void> {
+    this.requirePermissions(device, 'rename', held);
     const description = await this.described(device);
     if (!description.renamable) throw new ConflictException('This device cannot be renamed here.');
     if (device.provider === CUSTOM_DEVICE_PROVIDER) await this.custom.rename(device.deviceId, name, actor);
@@ -107,7 +116,8 @@ export class DeviceManagementService {
     await this.record('device.renamed', device, name, actor, { previousName: line(description.name) });
   }
 
-  async remove(device: DeviceRef, actor: AuditActor): Promise<void> {
+  async remove(device: DeviceRef, actor: AuditActor, held: ReadonlySet<string>): Promise<void> {
+    this.requirePermissions(device, 'remove', held);
     const description = await this.described(device);
     if (!description.removable) throw new ConflictException('This device cannot be deleted here.');
     // Self-defined devices record their own deletion.

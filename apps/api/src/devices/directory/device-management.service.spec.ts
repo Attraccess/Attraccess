@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { DeviceWatchService } from '../device-watch.service';
 import { DeviceControlService } from '../flow/device-control.service';
 import { DeviceReadService } from '../flow/device-read.service';
@@ -125,8 +125,8 @@ describe('the device management service', () => {
   });
 
   it('renames and deletes through the provider, and audits both', async () => {
-    await service.rename(device, 'Bench plug', actor);
-    await service.remove(device, actor);
+    await service.rename(device, 'Bench plug', actor, new Set());
+    await service.remove(device, actor, new Set());
     expect(renamed).toEqual([['plug', 'Bench plug']]);
     expect(removed).toEqual(['plug']);
     expect(audit.record.mock.calls.map(([entry]) => entry.action)).toEqual(['device.renamed', 'device.deleted']);
@@ -134,8 +134,22 @@ describe('the device management service', () => {
 
   it('refuses to rename or delete what the provider did not allow', async () => {
     provider.devices.set('plug', { ...plugDescription(), removable: false, renamable: false });
-    await expect(service.rename(device, 'x', actor)).rejects.toBeInstanceOf(ConflictException);
-    await expect(service.remove(device, actor)).rejects.toBeInstanceOf(ConflictException);
+    await expect(service.rename(device, 'x', actor, new Set())).rejects.toBeInstanceOf(ConflictException);
+    await expect(service.remove(device, actor, new Set())).rejects.toBeInstanceOf(ConflictException);
     expect(removed).toEqual([]);
+  });
+
+  it('asks for the permissions of the provider on top of the one of the endpoint', async () => {
+    (provider as { permissions?: unknown }).permissions = { remove: ['fake.commission'], rename: ['fake.manage'] };
+    await expect(service.rename(device, 'x', actor, new Set(['fake.commission']))).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+    await expect(service.remove(device, actor, new Set(['fake.manage']))).rejects.toBeInstanceOf(ForbiddenException);
+    expect(removed).toEqual([]);
+    expect(renamed).toEqual([]);
+    await service.rename(device, 'x', actor, new Set(['fake.manage']));
+    await service.remove(device, actor, new Set(['fake.commission']));
+    expect(renamed).toEqual([['plug', 'x']]);
+    expect(removed).toEqual(['plug']);
   });
 });

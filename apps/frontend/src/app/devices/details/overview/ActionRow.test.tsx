@@ -62,3 +62,24 @@ it('names the outcome and why the action did not work', () => {
   });
   expect(screen.getByRole('status')).toHaveTextContent('Unlock — the device could not be reached (2.5 s)');
 });
+
+const argument = (patch: Record<string, unknown>) =>
+  ({ key: 'on', name: { en: 'On', de: 'An' }, type: 'boolean', required: true, default: null, ...patch }) as never;
+
+it('sends the position of a switch that was not touched', async () => {
+  const onRun = vi.fn();
+  show({ action: action({ key: 'power', arguments: [argument({})] }), onRun });
+  await userEvent.click(screen.getByRole('button', { name: 'Run' }));
+  expect(onRun).toHaveBeenCalledWith({ on: false }, false);
+});
+
+it('says which required argument is missing and does not run', async () => {
+  const onRun = vi.fn();
+  show({
+    action: action({ key: 'dim', arguments: [argument({ key: 'level', name: { en: 'Level', de: 'Stufe' }, type: 'number' })] }),
+    onRun,
+  });
+  await userEvent.click(screen.getByRole('button', { name: 'Run' }));
+  expect(screen.getByRole('alert')).toHaveTextContent('Fill this in: Level');
+  expect(onRun).not.toHaveBeenCalled();
+});

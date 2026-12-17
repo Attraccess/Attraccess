@@ -15,8 +15,14 @@ interface ActionRowProps {
   onRun: (args: Record<string, unknown>, confirmed: boolean) => unknown;
 }
 
+// A switch shows off until it is turned on, so that is also what it sends: not sending it would say "missing".
 const initialValues = (action: DeviceActionDto): Record<string, ArgumentValue | undefined> =>
-  Object.fromEntries((action.arguments ?? []).map((argument) => [argument.key, argument.default]));
+  Object.fromEntries(
+    (action.arguments ?? []).map((argument) => [
+      argument.key,
+      argument.type === 'boolean' ? argument.default === true : (argument.default ?? undefined),
+    ]),
+  );
 
 /** One action with inputs for its arguments and a Run button. A guarded action asks first. */
 export function ActionRow({ action, deviceName, isRunning, isBusy, result, onRun }: Readonly<ActionRowProps>) {
@@ -66,6 +72,11 @@ export function ActionRow({ action, deviceName, isRunning, isBusy, result, onRun
             />
           ))}
         </div>
+      )}
+      {showMissing && missing.length > 0 && (
+        <p role="alert" className="text-sm text-danger">
+          {t('actions.required')}: {missing.map((argument) => argument.name[language]).join(', ')}
+        </p>
       )}
       {result && <ActionOutcome actionName={name} result={result} />}
       {action.guard && (

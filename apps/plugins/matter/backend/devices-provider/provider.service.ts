@@ -18,6 +18,7 @@ import { MatterLabelService } from '../devices/label.service';
 import { MatterDeviceReadService, type LiveNode } from '../devices/live.service';
 import { MatterEndpointStateService } from '../devices/state.service';
 import { PLUGIN_CONTEXT } from '../plugin-context';
+import { MATTER_DEVICES_COMMISSION, MATTER_DEVICES_MANAGE } from '../permission-keys';
 import { MatterDeviceControlService } from './control.service';
 import { describeDevice } from './describe-device';
 import { DeviceModel, emptySnapshot } from './device-model';
@@ -51,6 +52,11 @@ const NOT_READY: Record<Interruption, DeviceText> = {
 @Injectable()
 export class MatterDeviceProviderService implements DeviceProvider, OnModuleInit, OnModuleDestroy {
   readonly name = 'Matter';
+  /** The permissions of the plugin's own endpoints for the same things: the device page must not be a way around them. */
+  readonly permissions = {
+    remove: [MATTER_DEVICES_COMMISSION],
+    rename: [MATTER_DEVICES_MANAGE],
+  } as const;
   private registration: DeviceProviderRegistration | undefined;
   private readonly stops: (() => void)[] = [];
 

@@ -1,5 +1,6 @@
 import { DEVICE_ACTION_OUTCOMES, type DeviceActionOutcome, type DeviceReading } from '@attraccess/plugins-backend-sdk';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform } from 'class-transformer';
 import { IsBoolean, IsObject, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 import { DeviceReadingDto } from './device-model.dto';
 
@@ -26,6 +27,8 @@ export class RunDeviceActionDto {
     description: 'Required for an action that has a `guard`: the person was asked and confirmed',
   })
   @IsOptional()
+  // Implicit conversion would turn "false", "0" or 1 into true: only the boolean `true` confirms a guarded action.
+  @Transform(({ obj, key }) => obj[key])
   @IsBoolean()
   confirmed?: boolean;
 }

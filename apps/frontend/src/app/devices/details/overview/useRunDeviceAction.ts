@@ -1,5 +1,5 @@
 import { useDevicesRunAction, type ApiError, type DeviceActionRunDto } from '@attraccess/react-query-client';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useToastMessage } from '../../../../components/toastProvider';
 import { getApiErrorMessage } from '../../../../utils/apiError';
 import { useOverviewTranslations } from './useOverviewTranslations';
@@ -18,7 +18,12 @@ export function useRunDeviceAction({ provider, deviceId, part }: Readonly<Target
   const [running, setRunning] = useState<string | null>(null);
   const [results, setResults] = useState<Readonly<Record<string, DeviceActionRunDto>>>({});
 
+  // State is only current after the next render: a double press (a guarded action: on its confirm button) would run twice.
+  const inFlight = useRef(false);
+
   const run = async (action: string, args: Record<string, unknown>, confirmed: boolean) => {
+    if (inFlight.current) return;
+    inFlight.current = true;
     setRunning(action);
     try {
       const result = await mutateAsync({
@@ -29,6 +34,7 @@ export function useRunDeviceAction({ provider, deviceId, part }: Readonly<Target
     } catch (error) {
       toast.error({ title: t('actions.failed'), description: getApiErrorMessage(error as ApiError | Error) });
     } finally {
+      inFlight.current = false;
       setRunning(null);
     }
   };
