@@ -11,35 +11,45 @@ both. Nothing has been printed or test-fitted yet: see [Not yet verified](#not-y
 
 ## How it works
 
-- **Cap**: the front shell. It carries the display and the board; its front is a plain 1.4 mm wall.
-- **Display frame**: a printed tray, 2.9 mm deep, between the board and the cap's front wall. The display is
+- **Two parts, core and shell.** The reader's case is a functional core inside a design shell. Neither
+  is finished without the other, and together they are no wider or deeper than the one-piece cap they
+  replace.
+  - **Core**: the printed inner part. It carries the display, the board and the tap tile, the hook and the
+    lock bar that hold the reader on the dock, and the buzzer's chamber. Its front is a plain 1.4 mm wall.
+    It has no outer walls, only the corner blocks, rails and bars it needs, and stays 0.2 mm inside the
+    shell all round (`shell_gap`). On a closed reader it is not seen, so it prints in any colour.
+  - **Shell**: the 1 mm front and all four outer walls (2.4 mm) in one piece. It slides over the core from
+    the front and is the only part a customer sees: printed by default, other materials (aluminium, wood)
+    and logos are its business (see [Shell interface](#shell-interface)).
+  - **Held by two screws and the lock screws.** Two ST2.2 × 9.5 screws go from the back of the core at
+    its top corners into two posts in the shell. On the wall the dock plate covers them, and the heads of
+    the two lock screws sit in holes in the shell's bottom wall. The shell therefore comes off only after
+    the reader is off its dock. It is not meant to be swapped often: once per installation, or when it
+    breaks.
+  - **Why not magnets.** Until December 2026 a 1 mm faceplate was held on the cap by five magnets. It came
+    off by hand on the wall, so it was easy to steal.
+- **Display frame**: a printed tray, 2.9 mm deep, between the board and the core's front wall. The display is
   taped into it over the whole metal back of the LCD, not by the glass border.
   - **Floor.** 1.5 mm thick, on the board. 0.2 mm double-sided tape on it (`back_tape_t`) holds the metal back,
     so the display rests on the floor when the screen is pressed. The glass front lies at floor + tape +
-    `disp_t`, 0.1 mm under the faceplate's front.
+    `disp_t`, 0.1 mm under the shell's front.
   - **Openings in the floor.** A wide one for the folded display flex, open along the display's lower edge
     so the fold slides in (the flex area plus 1 mm, slot included); a 7 mm square hole over each of the
     board's four ground pads, so the conductive gaskets reach the metal back; reliefs over the Ethernet
     jack's pins and the USB-C socket's shell tabs, each 1 mm larger than the pads.
   - **Pocket.** Walls round the LCD module, 0.4 mm per side (as on the old frame, which fitted), locate it while it is taped. The pocket is
     open at the bottom, where the flex folds round.
-  - **Rim.** It fits the cap's screen window with 0.1 mm per side and locates the frame sideways. It
+  - **Rim.** It fits the core's screen window with 0.1 mm per side and locates the frame sideways. It
     carries no tape and stays 1.1 mm under the glass (`rim_gap`); its 77.3 mm opening clears the touch
     sensor's edges.
-  - **No play in depth.** The frame is as deep as the space between the board and the cap's front wall:
+  - **No play in depth.** The frame is as deep as the space between the board and the core's front wall:
     the board, screwed onto its bosses, clamps it against the wall.
-- **Faceplate**: a 1 mm cover over the whole front, held on the cap by five magnets without glue or
-  tape; the display's glass lies flush with it. Five steel washers on its back sit over magnets hidden
-  in the cap's front wall, so faceplates can be swapped by hand (see [Faceplate interface](#faceplate-interface)). It is plain by default, with a white stripe from the tap tile down to the bottom edge. The
-  logo is the faceplate's business: the printed one comes as a second file with the Attraccess wordmark
-  inlaid, and other faceplates (aluminium, wood, a customer's logo) bring their own. Readers ship with
-  the Attraccess wordmark unless a customer asks otherwise.
 - **Tap tile**: the card target over the NFC antenna. Its white face, 44.8 mm wide and 48.5 mm tall, lies
-  flush with the faceplate; a black centre 29 x 32.7 mm with a white keyhole stands 1.8 mm proud of it. Its
-  flange sits behind the cap's front wall, so it cannot be pried off from outside.
+  flush with the shell; a black centre 29 x 32.7 mm with a white keyhole stands 1.8 mm proud of it. Its
+  flange sits behind the core's front wall, so it cannot be pried off from outside.
   - **Shape.** The tile follows the board's LED ring round the NFC loop copied from the red PN532 module
     (December 2026): a rectangle, 1.87 mm further from the centre above and below than at the sides. Every
-    outline of the tile, its opening in cap and faceplate, its light lines, halo and channel is that much
+    outline of the tile, its opening in core and shell, its light lines, halo and channel is that much
     taller than wide (`tile_dy`, 3.74 mm); the top edges stayed where they were, the centre moved 1.87 mm
     down to Y -69.72 (`tile_cy`, board point (43, 118.87)). Figures below are for the sides; add 1.87 mm
     for the top and bottom.
@@ -64,10 +74,10 @@ both. Nothing has been printed or test-fitted yet: see [Not yet verified](#not-y
     channel with transparent ABS made them dimmer, because transparent ABS is not fully clear. The halo
     as a thin wall, with the channel left open, kept their brightness (printed 2 December 2026, chosen
     as the design).
-  - **Core.** Inside the ring the tile stays white. In white plastic light scatters instead of being guided:
+  - **Tile core.** Inside the ring the tile stays white. In white plastic light scatters instead of being guided:
     a white core sends what strays inwards back towards the rim, while a black one would absorb it and
     dim the rim. The black top hides the core.
-  - **Held by the board.** The tile is clamped between the cap's front wall and the board, its back flat
+  - **Held by the board.** The tile is clamped between the core's front wall and the board, its back flat
     on the board round the NFC loop. The two lower board screws stand below the tile, one on each side,
     at X 27.5 and -28, Y -92.85 (board holes (15.5, 142) and (71, 142)); both bosses keep 4.8 mm or more
     from the flange's rounded corners, so the flange has no notch. Until 28 November 2026
@@ -81,8 +91,8 @@ both. Nothing has been printed or test-fitted yet: see [Not yet verified](#not-y
   light the dock's plain inner face reflects, and a hall switch senses a 10 x 3 mm magnet held in a
   ring on that face.
 - **Stand**: a hollow wedge for the desk. The reader leans back 35°.
-- **Buzzer port**: the buzzer sounds through a labyrinth in the cap's right side wall (seen from the
-  front), not through straight holes. Four slots, 1.2 x 8.8 mm, go through the wall into a closed chamber
+- **Buzzer port**: the buzzer sounds through a labyrinth in the right side wall (seen from the
+  front), not through straight holes. Four slots, 1.2 x 8.8 mm, go through the shell's wall into a chamber in the core
   (2.9 mm deep, 15.2 mm tall, 8.8 mm from back to front) behind a 0.8 mm baffle; the baffle is open only at
   the chamber's top, a 4 mm window 2.5 mm above the highest slot.
   - **No poking.** A wire through a slot hits the baffle: tilted as far as the slot allows, it still ends
@@ -96,73 +106,67 @@ both. Nothing has been printed or test-fitted yet: see [Not yet verified](#not-y
     of the 2.7 kHz tone, so they act as an acoustic mass in series with the case's air), the port lets out
     3 to 7 dB less than the nine straight 1.8 mm holes did. The chamber's own resonance lies near 10 kHz,
     far above the tone. The case's other openings (cable notches, seams) let sound out as before. Not
-    measured: bring-up compares it with the cap off.
-  - **Printing.** Slots and window are vertical in the print (the cap prints face down), the chamber's
-    roof is a 45° slope from the side wall and its floor a short bridge. The dock's right rail stops for
-    20 mm under the chamber, which reaches down to the cap's back edge.
-- **Lock bar**: the bar inside the cap's bottom that takes the two lock screws steps back 1.5 mm over
+    measured: bring-up compares it with the case open.
+  - **Core and shell.** The chamber's baffle, roof and floor are part of the core and stop 0.2 mm short of
+    the shell's wall; a rail along the core's right side (X 43.3 to 44.8) holds them. Water in the chamber
+    can therefore also run down that seam inside the shell's wall to its bottom, away from the board.
+  - **Printing.** Slots and window are vertical in the print (core and shell print face down), the chamber's
+    roof is a 45° slope and its floor a short bridge. The dock's right rail stops for
+    20 mm under the chamber, which reaches down to the core's back edge.
+- **Lock bar**: the bar inside the core's bottom that takes the two lock screws steps back 1.5 mm over
   its front half (from 0.5 mm behind the board to the front wall), with a 45° slope under the step: the
   board grew 2 mm in December 2026 and would otherwise reach 1 mm into it. Now the bar keeps 0.5 mm from the
   board's lower edge and 1.66 mm from the tile's flange.
-- The cap hooks onto a 45° cleat at the top of the dock, swings shut and is locked by two M3 screws
-  from below. Plugs and cables end up enclosed between cap and dock.
+- The reader hooks onto a 45° cleat at the top of the dock, swings shut and is locked by two M3 screws
+  from below. Plugs and cables end up enclosed between core and dock.
+- **Hook**: a bar on the core that drops behind the dock's cleat. The cap's top wall used to carry it; that
+  wall is now the shell's, so the hook is held at its ends by the core's top corner blocks and in between
+  by three ribs to the core's top web, at X -15.5, 0 and 15.5. The ribs pass through 5 mm notches in the
+  cleat, which is now four pieces.
 - A cable either goes into the wall behind the dock or leaves through a notch at the bottom, where a
-  cable tie on a saddle inside the cap takes the pull off the jack.
-- Screws go into heat-set inserts. The reader comes off the wall with two screws, the board out of
-  the cap with four more.
+  cable tie on a saddle inside the core takes the pull off the jack.
+- Screws go into heat-set inserts, except the two shell screws, which cut their own thread. The reader
+  comes off the wall with two screws, the shell off the core with two more, the board out of the core
+  with four more.
 
-## Faceplate interface
+## Shell interface
 
-What any faceplate needs to fit (printed, aluminium, wood or other). Positions are in mm from the
-centre of the display, seen from the front: X to the right, Y up. The logo or artwork is the
-faceplate's own business.
+What any shell needs to fit (printed, aluminium, wood or other). Positions are in mm from the centre of
+the display, seen from the front: X to the right, Y up; depths are from the wall. The logo or artwork
+is the shell's own business. The STEP file of the printed shell has every feature.
 
 | Feature | Size and position |
 | --- | --- |
-| Outline | 94.8 x 166.3 mm, corner radius 6 mm, centred at X 0, Y -26.1 (the cap's outline). A 0.4 mm chamfer on the front edge is optional |
-| Thickness | 1.0 mm. The display's glass lies 0.1 mm below the front of a 1 mm plate; a thicker plate leaves the glass sunk |
+| Outline | 94.8 x 166.3 mm, corner radius 6 mm, centred at X 0, Y -26.1. 20.8 mm deep: the back edge is 3 mm from the wall, the front 23.8 mm. A 0.4 mm chamfer on the front edge is optional |
+| Walls | 2.4 mm all round; inside 90 x 161.5 mm, inner corner radius 3.6 mm. The core keeps 0.2 mm from them. Nothing may stand into that space but the two posts |
+| Front | 1.0 mm. The display's glass lies 0.1 mm below the front; a thicker front leaves the glass sunk |
 | Screen window | 84.8 mm square, corner radius 1 mm, centred at X 0, Y 0 |
-| Tile opening | 45.2 mm wide, 48.94 mm tall, corner radius 6.2 mm, centred at X 0, Y -69.72 (top edge at Y -45.25, as before December 2026). The tap tile stands 1.8 mm proud of the plate through it |
-| Stripe slit | 2 mm wide (X -1 to 1), from the tile opening down through the bottom edge. Required on a metal plate (see below); a printed plate fills it with its white stripe |
-| Steel discs | Five, centred at (-28.3, 48.8), (-39.5, -60), (39.5, -60), (-39.5, -88) and (39.5, -88). From the plate's edges: the top one 19.1 mm from the left edge and 8.25 mm from the top edge, the four side ones 7.9 mm from the left or right edge and 49.25 or 21.25 mm from the bottom edge |
-| Disc size | At most 9.4 mm across (the cap's pockets are 9.6 mm wide and 0.7 mm deep). A disc may stand at most 0.6 mm proud of the plate's back, glue included; nothing else on the back may stand proud |
-| Pry notch | In the cap's bottom face, X 6 to 18, right behind the plate's bottom edge. Keep the plate's bottom edge straight and whole there |
+| Tile opening | 45.2 mm wide, 48.94 mm tall, corner radius 6.2 mm, centred at X 0, Y -69.72. The tap tile stands 1.8 mm proud of the front through it |
+| Stripe slit | 2 mm wide (X -1 to 1), from the tile opening down to the bottom edge. Required on a metal shell (see below); a printed shell fills it with its white stripe |
+| Screw posts | Two, at X ±38, Y 52.1, 4 mm across, from the back of the front to 15.2 mm from the wall. Pilot hole 1.7 mm, 6.4 mm deep |
+| Lock screw holes | In the bottom wall, 6.5 mm across, at X ±20, 12 mm from the wall. The lock screws' heads sit in them |
+| Cable notches | In the bottom wall, 8 mm wide (X -37.8 to -29.8 and 32.8 to 40.8), open from the back edge to 11 mm from the wall |
+| Buzzer slots | In the right wall (seen from the front): four, 1.2 mm tall, lower edges at Y -11.7, -9.2, -6.7 and -4.2, from 4 to 12.8 mm from the wall |
+| Antenna window | Metal shells only: an opening in the top wall from X 1 to 29 and from 5 to 20.8 mm from the wall, corner radius 1 mm, filled by the printed insert `attractap-antenna-window.3mf` (28 x 15.8 x 2.4 mm). A printed or wooden shell stays closed there |
 
-- **Discs.** They must be magnetic steel: zinc-plated or plain steel, not stainless (A2 and A4 stainless
-  hardly react to a magnet). The printed plate takes DIN 125 / ISO 7089 M4 washers (9 mm across, 0.8 mm
-  thick) in 9.4 mm recesses 0.4 mm deep, which leave 0.6 mm of plate in front of them. A plate without
-  recesses can take ISO 7092 M4 washers (8 mm, 0.5 mm) glued flat, or M4 washers in recesses at least
-  0.3 mm deep.
-- **Gluing the discs on.** Superglue gel or two-part epoxy. On a plate without recesses, drop the washers
-  into the cap's pockets (the magnets hold them), put a small drop of glue on each, press the plate on
-  lined up with the cap's edges and let it cure. Keep glue off the cap.
-- **Holding force.** The magnets are 10 x 3 mm neodymium discs (N42), the same as the dock's. Each sits
-  behind 0.4 mm of the cap's front wall, so a washer in a 0.4 mm recess is about 0.65 mm away from it.
-  At that gap one magnet would pull about 8 N on thick steel (the maker's 17.7 N at contact, scaled by a
-  disc-magnet model). A thin washer smaller than the magnet takes an estimated 40 to 60 % of that: about
-  3 to 5 N per magnet, 16 to 24 N for the plate. A printed plate weighs about 8 g, a 1 mm aluminium one
-  about 18 g, so the pull is over 80 times the weight. The washers in their pockets also stop the plate
-  from sliding. Lifted at the notch, the plate comes off one pair of magnets at a time, about 6 to 10 N.
-  The estimate is not measured.
-- **Metal plates.** Around the tile opening a metal plate is a closed ring right over the NFC loop. It
+- **Screws.** Two ST2.2 × 9.5 pan head tapping screws (ISO 7049), from the back of the core through its
+  2.6 mm holes into the posts. In a printed or wooden shell they cut their own thread in the 1.7 mm pilot.
+  In an aluminium shell, tap the posts M2.5 (2.05 mm hole) and use M2.5 × 8 pan head screws.
+- **Stiffness.** The shell needs none of its own: the core locates it all round, the two screws hold its
+  top and the lock screws' heads its bottom. No hook or catch has to flex, so a soft or thin material
+  works as long as it keeps its shape.
+- **Metal shells.** Around the tile opening a metal front is a closed ring right over the NFC loop. It
   would act as a shorted turn and take the reader's field, which is why the board's own copper round the
   loop is open in one place ([design notes](hardware/touch-p4/design-notes.md#nfc)). The stripe slit
-  opens that ring; leave it open or fill it with something that does not conduct. A 1 mm aluminium
-  plate over the whole front, with only the screen window and the tile opening, needs no window for the
-  Wi-Fi antenna: in the full-wave model (27 November 2026, stand-in antenna, the case as built now) it
-  costs nothing at 2.4 GHz and 0.1 to 1.1 dB at 5 GHz, and a window above the screen wins back 0.3 dB at
-  most. Do not cut a notch open to the top edge over the antenna: that spoils the 2.4 GHz match. The
-  1.5 to 1.9 dB in the [antenna](hardware/touch-p4/design-notes.md#antenna) notes are for an older, shorter
-  plate on the old case. Check a metal plate with a range test on the real board. The discs
-  stay clear of both: at least 15.6 mm from the NFC loop's copper (17 mm before the loop was copied from the red
-  module and grew 1.6 mm per side; not simulated with the discs) and 30 mm from the antenna.
-- **Where the magnets sit.** They avoid the NFC loop (38.7 x 41.2 mm of copper round the tile's centre), the Wi-Fi
-  antenna (top right behind the strip above the display), the buzzer (X 36.6, Y -2.85) and the hall switch
-  U703 (X 30.5, Y 10.95), which senses the dock's magnet. All five together give at most about 0.24 mT at
-  the switch (dipole estimate, every magnet the worst way round). The switch (DRV5032FA) operates at
-  1.5 to 4.8 mT and releases at 0.5 mT at the least, so the faceplate magnets can neither trip it nor keep
-  it on once the reader leaves the dock. The top right corner has no magnet: the antenna and a board screw
-  leave no room there.
+  opens that ring; on a metal shell it has to run on through the bottom wall to its back edge, or the
+  walls close the ring round the whole reader. Leave it open or fill it with something that does not
+  conduct.
+- **Wi-Fi through a metal shell.** In the full-wave model (27 November 2026, stand-in antenna) a 1 mm
+  aluminium plate over the front only cost nothing at 2.4 GHz and 0.1 to 1.1 dB at 5 GHz. A metal shell
+  also closes the walls round the antenna (behind the top right of the front, seen from the front), so it
+  gets the antenna window in its top wall, right above the antenna. Do not cut a notch from the screen
+  window open to the top edge: that spoiled the 2.4 GHz match in the model. A metal shell with walls is
+  not simulated; check it with a range test on the real board.
 
 The [installation manual](hardware/touch-p4/installation-manual.md) ([PDF](_media/hardware/touch-p4/attractap-installation-manual-en.pdf ':ignore'))
 shows every step with figures: parts and hardware list, inserts, assembly, drilling template, cable
@@ -179,26 +183,27 @@ Each 3MF already lies on its print face. Print them in ABS+ (see [Printing](#pri
 
 | Part | Print file | CAD | Qty | Colour | Lies on |
 | --- | --- | --- | --- | --- | --- |
-| Cap | [`attractap-cap.3mf`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-cap.3mf) | [STEP](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-cap.step) | 1 | RAL 5021 | its front face |
-| Faceplate | [`attractap-faceplate.3mf`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-faceplate.3mf), with the wordmark [`attractap-faceplate-logo.3mf`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-faceplate-logo.3mf) | [STEP](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-faceplate.step), [STEP](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-faceplate-logo.step) | 1 | RAL 5021, stripe and wordmark white | its front face |
+| Core | [`attractap-core.3mf`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-core.3mf) | [STEP](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-core.step) | 1 | Any | its front face |
+| Shell | [`attractap-shell.3mf`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-shell.3mf), with the wordmark [`attractap-shell-logo.3mf`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-shell-logo.3mf) | [STEP](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-shell.step), [STEP](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-shell-logo.step) | 1 | RAL 5021, stripe and wordmark white | its front face |
+| Antenna window (metal shells only) | [`attractap-antenna-window.3mf`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-antenna-window.3mf) | [STEP](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-antenna-window.step) | 1 | To match the shell | its outer face |
 | Tap tile | [`attractap-tile.3mf`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-tile.3mf) | [STEP](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-tile.step) | 1 | Three colours: lines and halo transparent ABS, top and the layer in the roof black, keyhole, outline ring and body white. Supports in the light channel, from the build plate only, in white; none above 4.35 mm. 0.1 mm layers from 3.8 mm up, for the 0.2 mm black layer | its back |
 | Dock | [`attractap-dock.3mf`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-dock.3mf) | [STEP](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-dock.step) | 1 | Marble white | its back |
 | Display frame | [`attractap-display-frame.3mf`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-display-frame.3mf) | [STEP](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-display-frame.step) | 1 | Any | its board side |
 | Stand (desk only) | [`attractap-stand.3mf`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-stand.3mf) | [STEP](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-stand.step) | 1 | Marble white | its desk face |
 
-The hardware (heat-set inserts, screws, tape, cable ties) is listed in the
+The hardware (heat-set inserts, screws, tape, cable ties, the dock's magnet) is listed in the
 [installation manual](hardware/touch-p4/installation-manual.md).
 
 ### Design and reference files
 
 | File | What it is |
 | --- | --- |
-| [`cad/attractap-touch-case.sc`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-touch-case.sc) | The design, a SolidCraft document (saved with version 0.51.2). Every print file is exported from it. |
+| [`cad/attractap-touch-case.sc`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-touch-case.sc) | The design, a SolidCraft document (saved with version 0.65.0). Every print file is exported from it. |
 | [`cad/attractap-assembly.step`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-assembly.step) | The whole reader assembled, for other CAD tools. |
 | Mock board: [3MF](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-mock-pcb.3mf), [STEP](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-mock-pcb.step), [STL](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-mock-pcb.stl) | Printable stand-in for the board, with the bodies of all its components, to check the fit by eye and by hand before the real board is at hand. It is the Ethernet and PoE build (`lan`), which fits every part; the Wi-Fi build only leaves parts out. Print it at full scale on its back face (the display side), components up, with supports from the build plate: the end of the Wi-Fi module over the antenna cut-out and the USB-C socket in its notch overhang the board. The openings of the RJ45 jack and the DC jack print as bridges. The 3MF and STL files have the shapes of the component models, with the pins cut off at the back face and the space under the PoE module filled; the STEP file has a box round each part instead, to stay small. Made from the KiCad board by `cad/tools/mock_board.py`. |
 | Mock display: [3MF](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-mock-display.3mf), [STEP](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-mock-display.step), [STL](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-mock-display.stl) | Stand-in for the display, with the assumed display dimensions (see [Not yet verified](#not-yet-verified)). |
 | [`board/attractap-touch-p4.step`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/board/attractap-touch-p4.step) | The bare board (no parts) exported from the current layout. The design embeds this file, re-imported on 3 December 2026 for the board's outline, 2 mm longer at the bottom; import it again after a change to the board outline or holes. |
-| [`logo/attraccess-wordmark.svg`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/logo/attraccess-wordmark.svg), [`attraccess-keyhole.svg`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/logo/attraccess-keyhole.svg), [`attraccess-logo-mono.svg`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/logo/attraccess-logo-mono.svg) | Logo outlines for the inlays of the faceplate and the tap tile; the board's silkscreen logo is drawn from the same folder. |
+| [`logo/attraccess-wordmark.svg`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/logo/attraccess-wordmark.svg), [`attraccess-keyhole.svg`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/logo/attraccess-keyhole.svg), [`attraccess-logo-mono.svg`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/logo/attraccess-logo-mono.svg) | Logo outlines for the inlays of the shell and the tap tile; the board's silkscreen logo is drawn from the same folder. |
 | [`manual/`](https://github.com/Attraccess/Attraccess/tree/main/apps/attractap/hardware/touch-p4/case/manual) | The scene file the manual's figures are rendered from, and the scripts that make the figures and the PDF (see [Changing the design](#changing-the-design)). |
 
 ## Printing
@@ -227,8 +232,8 @@ The hardware (heat-set inserts, screws, tape, cable ties) is listed in the
   - `back_tape_t`: the tape between the frame's floor and the metal back.
   - `lens_t`: the cover lens alone. It places only the reference bodies and the frame's rim.
   - `rim_gap`: how far the frame's rim stays under the back of the glass; keep it at 0.3 mm or more.
-- **Export**: after a change, run `cad/tools/export_parts.py`. It writes cap,
-  the faceplate (plain and with the wordmark), tap tile, dock, display frame, desk stand, mock display and the assembly; the mock
+- **Export**: after a change, run `cad/tools/export_parts.py`. It writes core,
+  the shell (plain and with the wordmark), antenna window, tap tile, dock, display frame, desk stand, mock display and the assembly; the mock
   board is not exported by it. The mock board is made from the KiCad board: `bash tools/pcb.sh export-3d <folder>` where
   KiCad 10 is (or in the `kicad10-np` container), then `uv run case/cad/tools/mock_board.py <folder>`, both from
   `apps/attractap/hardware/touch-p4`. In SolidCraft 0.45.0 the option that lays parts on their print face
@@ -246,7 +251,7 @@ files for it, and use `rsvg-convert` for labels.
 
 | Script | What it makes |
 | --- | --- |
-| `cad/tools/export_parts.py` | STEP, 3MF and STL files of cap, faceplate, tap tile, dock, display frame, desk stand, mock display and assembly |
+| `cad/tools/export_parts.py` | STEP, 3MF and STL files of core, shell, antenna window, tap tile, dock, display frame, desk stand, mock display and assembly |
 | `cad/tools/mock_board.py` | STEP, 3MF and STL files of the mock board, from the board with its component models |
 | `manual/tools/scene_file.py` | The manual's scene file, from the design with the parts' colours and the illustration bodies |
 | `manual/tools/gen_hardware.py`, `gen_strain_relief.py`, `gen_wall_route.py` | Step files that add screws, inserts, cables and cable ties to the manual's scene file; `scene_file.py` runs them |
@@ -258,6 +263,19 @@ files for it, and use `rsvg-convert` for labels.
 ## Not yet verified
 
 - **Nothing has been printed.** Fits, the swing-on motion and the strain relief are checked in CAD only.
+- **Core and shell.** New in December 2026 and checked in CAD only: no interference between core, shell,
+  dock, board, display, frame and tile; the screws reach 6.3 mm into the posts and leave 2.2 mm of the
+  shell's front beyond the pilot holes.
+  - How the shell slides over the core with 0.2 mm per side, and whether the core needs it looser.
+  - Whether the ST2.2 screws hold in printed posts 4 mm across without splitting them, and how a wooden
+    or tapped aluminium shell does.
+  - The hook: a bar held by the corner blocks and three ribs instead of the cap's top wall. Its top edge
+    prints as a short bridge between the ribs (the core prints face down). Pull on the hung reader.
+  - The cleat's notches change the dock: docks sliced before December 2026 do not take the new core.
+  - The buzzer chamber, now on a rail of the core, and the seam between it and the shell's wall (see
+    Buzzer port above).
+  - A metal shell: the NFC field with the slit run through the bottom wall, and Wi-Fi with the antenna
+    window. Neither is simulated or tried.
 - **Display dimensions.** Measured on a sample panel (26 November 2026): glass 84.23 x 84.25 mm, 3.5 mm
   from the front of the glass to the metal back (`disp_t`; the drawing on the display's product page,
   AliExpress item 1005005675144653, says 3.14 mm). The display frame printed from the drawing's LCD
@@ -277,7 +295,7 @@ files for it, and use `rsvg-convert` for labels.
     the sensor, which is wider than the old 75.6 mm opening. The display also flexed back into the gap
     behind it when the screen was pressed, and the frame had play in the cap. Hence the floor, the wider
     rim opening and the frame clamped in depth.
-  - The new frame is checked in CAD only: no interference with the cap, the display, the tile or the
+  - The new frame is checked in CAD only: no interference with the core, the display, the tile or the
     board, the floor's top 0.2 mm under the metal back. How well the tape holds and whether the pocket's
     0.4 mm suits a real print is open.
 - **Display distance to the board.** The case holds the display 1.7 mm off the board (`disp_gap`): the
@@ -298,7 +316,7 @@ files for it, and use `rsvg-convert` for labels.
     room shrinks from 51 to 32 mm, and a wall cable would need a plug ending 12 mm below the jack.
 - **Tap tile and LED ring.** Changed on 27 November 2026 for the board's ring of 16 LEDs, on 2 December
   to two lines and a halo in transparent ABS, and on 3 December to the rectangular ring round the copied NFC
-  loop (checked in CAD only: no interference with cap, faceplate, board or bosses, 0.2 mm seam all round).
+  loop (checked in CAD only: no interference with core, shell, board or bosses, 0.2 mm seam all round).
   - The light design was chosen from test prints lit by a phone standing in for the LEDs. How evenly and how
     brightly the lines light up over the real LEDs is not yet seen, the inner line (5 mm from the LEDs)
     against the outer one.
@@ -313,16 +331,10 @@ files for it, and use `rsvg-convert` for labels.
     keeps 2.6 mm from it (3.2 mm with the old hole): sideways they come within 0.3 mm, but the cable stays
     1.6 mm nearer the wall than the head, and the saddle below holds it at 11.2 mm or less. The plug's boot
     ends about 15 mm above the head.
-- **Faceplate magnets.** Five magnets glued into bosses behind the cap's front wall, 0.4 mm of it in
-  front of them, and five washers on the faceplate. The magnets' backs clear the board's display side by
-  0.2 mm; a magnet glued proud of its boss presses on the board. Check the holding force and that the
-  plate lifts at the notch, and that the hall switch still reads "off" with the reader off the dock. The
-  bridge over each front pocket is the first layer above it (the cap prints face down): check that it
-  closes.
 - **Inserts close to the front face.** Only 2.9 mm lie between the board and the front wall. The
   insert holes of the four PCB bosses are 3.2 mm deep (`pcb_ins_depth`), reaching 0.3 mm into the
-  cap's 1.4 mm front wall (2.4 mm before the faceplate took its outer 1 mm) and leaving 1.1 mm. Check on
-  the first print that pressing the inserts in does not mark the front or lift the faceplate.
+  core's 1.4 mm front wall (2.4 mm before the front was split off) and leaving 1.1 mm. Check on
+  the first print that pressing the inserts in does not bulge the core's front against the shell.
 - **Dock magnet.** The ring is at X 30.5, Y 10.95 (board point 12.5, 38.2); the magnet's face is
   10.3 mm from the hall switch, which by calculation gives 22 mT, four times what the switch needs.
   Check on the first board that the switch reads "on the dock" with the reader hung and "off" once it

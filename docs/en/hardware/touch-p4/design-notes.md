@@ -189,7 +189,7 @@ drawing: the display frame printed from it fits the sample.
 - The case's display frame fills that gap: a 1.5 mm floor on the board, taped to the whole metal back with 0.2 mm
   double-sided tape, so the display rests on it when the screen is pressed. The floor is open over the flex area
   and along the module's bottom edge, over the four ground pads and over the jack's pins and the USB-C socket's
-  tabs; the board clamps the frame against the cap's front wall (see [Case](hardware/touch-p4/case.md)).
+  tabs; the board clamps the frame against the core's front wall (see [Case](hardware/touch-p4/case.md)).
 - The Ethernet jack's pins stand at least 1.45 mm out of the display side (datasheet minimum pin length 3.05 mm, no
   maximum). Behind the metal back are pins 1 to 8, 11, 12 (signals, 3.3 V), one shield tab and one plastic post; the
   48 V pins 9 and 10 come out 0.8 and 2.1 mm beside it.
@@ -308,11 +308,11 @@ checks. Heights are the makers' where given.
 | J401 RJ45 | body 13.95 max; shield springs at the mouth 15.21 +- 0.50 (HanRun HY931147C) | dock plate at 13.9 mm, 0.8 mm recess under the jack, window (9.5 x 6.9) under the springs | body 0.90 (0.70 at max); springs 1.70 to the wall behind the window (1.14 at max), 1.0 to the window's sides |
 | U102 DP9900M | 13.35 +- 0.5 | dock plate, 0.8 mm recess | 1.35 (0.80 at max) |
 | J103 WAGO 250-202 | 13.2 | dock plate | 0.70 |
-| J102, J103 pins | 1.95 out of the display side | cap front wall | 1.0 |
+| J102, J103 pins | 1.95 out of the display side | core front wall | 1.0 |
 | J401 pins | 1.45 out of the display side, unclipped | LCD module at 1.7 mm | 0.25; 0.7 clipped to 1 mm |
-| J101 USB-C | 3.25 | cap side wall | 0.63 |
+| J101 USB-C | 3.25 | shell side wall | 0.63 |
 | SHL801 shield lid over the MCU | 3.0 | dock plate; the dock magnet's holder beside it | 10.9; 10.4 |
-| C120 33 uF hybrid, 6.3 mm | 7.7 | dock plate; cap side wall | 6.2; 13.9 |
+| C120 33 uF hybrid, 6.3 mm | 7.7 | dock plate; shell side wall | 6.2; 13.9 |
 | C725, C726 100 uF polymer, 6.3 mm (LED supply) | 5.8 +- 0.5 (DMBJ datasheet) | dock plate; C726 beside the DC cut-away | 8.1 (7.6 at max); C726 (body x 12.6 to 19.2, y 110 to 117, 0.6 mm from the cut-away) keeps 2.4 mm from an 11 mm barrel plug on the jack's axis (x 4.7). By geometry, not yet in a SolidCraft interference run |
 | C103 100 uF polymer, 6.3 mm (PoE output) | 4.5 (4.3 to 4.6, APAQ) | dock plate | 9.4; 0.9 lower than the electrolytic it replaced |
 | D106, D107, F102, R120, U105, U106, U107, Q101, Q102, U204 | 2.4 at most | none within 3 mm | more than 3 |
@@ -1015,7 +1015,7 @@ read them yet.
   dock it reads close to zero. Visible light behind the board is one more sign of an open case.
 - All three stay on revision A (outside review, point 15). If the proximity sensor proves itself at bring-up, U703,
   C713 and the magnet can be left off; nothing else changes.
-- Not sensed: a cut cable or lost supply (the server sees the reader go offline), and the board taken out of the cap.
+- Not sensed: a cut cable or lost supply (the server sees the reader go offline), and the board taken out of the core.
 - Accelerometer and hall switch sit left of the MCU, 15 mm from the buzzer and 22 mm from the nearest inductor; keep
   the magnet away from the PoE module, inductors and NFC matching. The buzzer shakes the board at 2.7 kHz: ignore the
   accelerometer while it beeps.
@@ -1037,8 +1037,8 @@ contacts inside a metal connector shell.
 | Ethernet and PoE | inside the case; plug enclosed | coupling-plane only | jack magnetics 1500 V RMS (HanRun), PHY 12 kV contact (IP101G); D103 SMAJ58A and the isolated module; shield through C410 1 nF / 3 kV | isolated |
 | Display glass, face | 0.55 mm glass | 8 kV air | the arc stops on the glass | no gap |
 | Display edges, flex behind | 0.25 mm seam round the glass; flex at the lower edge | 8 kV air | touch lines (TP_INT, TP_RST, I2C0 SDA/SCL): U603, U604 USBLC6-2SC6 at the connector (kept after the outside review: the flex lies right behind the glass seam); metal back grounded on the four pads; tape over the flex ([installation manual](hardware/touch-p4/installation-manual.md)) | 15 kV air |
-| Tap tile, its seam | the tile, in a 45.2 mm square opening of faceplate and cap with a 0.2 mm seam all round: the most-touched spot | 8 kV air on the tile and all round the seam | no part. Behind the seam: 2.4 mm through faceplate and cap wall, 0.8 mm along the tile's flange (its edge 23.6 mm from the centre), 2.9 mm down to the board. The ring's 16 `+5V_LED` vias (tented) sit 24.0 mm from the centre, their edge at the flange's edge: about 6 mm of air from the seam, ground pour beside them as close. LEDs (SK6812MINI-E 2 kV HBM) under the tile's body; the face over them is closed: the light lines are solid transparent ABS, flush with it. Loop shunted to ground by its matching | not shown: [Known limitations](hardware/touch-p4/limitations.md) |
-| Buzzer slots, lock screws, faceplate seams | the slots of the buzzer's labyrinth, two floating M3 screws, the faceplate's edges | 8 kV air; 4 kV contact on screws | none on the board (buzzer and FET unrated) | not shown: [Known limitations](hardware/touch-p4/limitations.md) |
+| Tap tile, its seam | the tile, in a 45.2 mm square opening of shell and core with a 0.2 mm seam all round: the most-touched spot | 8 kV air on the tile and all round the seam | no part. Behind the seam: 2.4 mm through shell and core wall, 0.8 mm along the tile's flange (its edge 23.6 mm from the centre), 2.9 mm down to the board. The ring's 16 `+5V_LED` vias (tented) sit 24.0 mm from the centre, their edge at the flange's edge: about 6 mm of air from the seam, ground pour beside them as close. LEDs (SK6812MINI-E 2 kV HBM) under the tile's body; the face over them is closed: the light lines are solid transparent ABS, flush with it. Loop shunted to ground by its matching | not shown: [Known limitations](hardware/touch-p4/limitations.md) |
+| Buzzer slots, lock screws, shell edges | the slots of the buzzer's labyrinth, two floating M3 screws, the shell's back edge against the dock | 8 kV air; 4 kV contact on screws | none on the board (buzzer and FET unrated) | not shown: [Known limitations](hardware/touch-p4/limitations.md) |
 | Wi-Fi antenna | inside the case behind the top wall | 8 kV air at the seam | no ESD part on the RF line (module leaves D2 unfitted, datasheet fig. 8-1); 1.8 mm behind the top wall, 4.7 mm behind the front, no conductive path out | not shown; pre-test at bring-up |
 | Buttons and test points | service only | left out as service | CHIP_PU 10 k + 1 uF + supervisor; BOOT behind 1 k | service |
 

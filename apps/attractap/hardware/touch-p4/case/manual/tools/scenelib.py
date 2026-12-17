@@ -32,9 +32,11 @@ WORDMARK = ["Wordmark inlay"] + [f"Wordmark inlay ({i})" for i in range(2, 11)]
 TILE = ["Tile", "Tile clear", "Tile mask", "Tile top", "Tile inlay", "Tile keyhole"]
 PCB_BODY = "attractap-touch-p4-unsaved-export-lowFx6_PCB"
 G = {
-    "cap": (["Cap"], [-47.4, -109.25, 3], [47.4, 57.05, 22.8]),
-    "faceplate": (["Faceplate", "Faceplate stripe", "Faceplate washer (ref)"] + WORDMARK, [-47.4, -109.25, 22.1], [47.4, 57.05, 23.8]),
-    "fp_magnets": (["Faceplate magnet (ref)"], [-44.5, -93, 18.7], [44.5, 53.8, 21.7]),
+    # "cap" is the printed core; labels anchored on it use the shell's outer faces (X ±47.4), as the core moves with it
+    "cap": (["Core"], [-44.8, -106.65, 3], [44.8, 54.45, 22.8]),
+    "shell": (["Shell", "Shell stripe"] + WORDMARK, [-47.4, -109.25, 3], [47.4, 57.05, 23.8]),
+    "shell_screws": (["Shell screw R", "Shell screw L"], [-40.1, 50.0, 10.4], [40.1, 54.2, 21.5]),
+    "window": (["Antenna window"], [1, 54.65, 5], [29, 57.05, 20.8]),
     "tile": (TILE, [-23.6, -91.45, 18.5], [23.6, -44.25, 25.6]),
     "display": (["Display lens (ref)", "LCD module (ref)"], [-42.12, -42.12, 20.2], [42.12, 42.12, 23.7]),
     "frame": (["Display frame"], [-44.5, -42.4, 18.5], [44.5, 42.3, 22.05]),
@@ -65,23 +67,24 @@ G = {
     "desk": (["Desk (render prop)"], None, None),
     "screen": (["Screen image (render prop)"], None, None),
 }
-READER = ["cap", "faceplate", "fp_magnets", "tile", "display", "frame", "tape", "pcb", "pcb_screws", "pcb_inserts", "lock_inserts"]
+READER = ["cap", "shell", "shell_screws", "tile", "display", "frame", "tape", "pcb", "pcb_screws", "pcb_inserts", "lock_inserts"]
 ALL = list(G.keys())
 
-# Colours of the parts the design leaves without one, and the faceplate with the wordmark (the letters cut out of it and
-# filled with the inlays, as in attractap-faceplate-logo.3mf). Used for the manual's scene file and the case renders.
+# Colours of the parts the design leaves without one, and the shell with the wordmark (the letters cut out of it and
+# filled with the inlays, as in attractap-shell-logo.3mf). Used for the manual's scene file and the case renders.
 WHITE, BLUE, BLACK = "#EFECE4", "#256D7B", "#1C1E21"
 LOOK = [
-    {"command": "appearance.assign", "params": {"bodies": ["Faceplate"], "color": BLUE}},
-    {"command": "appearance.assign", "params": {"bodies": ["Faceplate stripe", "Tile inlay", "Tile keyhole"], "color": WHITE}},
+    {"command": "appearance.assign", "params": {"bodies": ["Shell"], "color": BLUE}},
+    {"command": "appearance.assign", "params": {"bodies": ["Core"], "color": "#5A6168"}},
+    {"command": "appearance.assign", "params": {"bodies": ["Shell stripe", "Tile inlay", "Tile keyhole"], "color": WHITE}},
     {"command": "appearance.assign", "params": {"bodies": ["Tile"], "color": "#F6F4EC"}},
     {"command": "appearance.assign", "params": {"bodies": ["Tile top", "Tile mask"], "color": BLACK}},
     {"command": "appearance.assign", "params": {"bodies": ["Tile clear"], "color": "#DCE6EA"}},
     {"command": "appearance.assign", "params": {"bodies": [PCB_BODY], "color": "#1F6B43"}},
     {"command": "appearance.assign", "params": {"bodies": ["ESP32-C5 module (ref)"], "color": "#3A3F44"}},
-    {"command": "appearance.assign", "params": {"bodies": ["Faceplate magnet (ref)", "Dock magnet (ref)", "Faceplate washer (ref)"],
+    {"command": "appearance.assign", "params": {"bodies": ["Dock magnet (ref)"],
                                                 "color": "#B4B9C0", "pbr": {"metallic": 1.0, "roughness": 0.4, "dielectric_ior": 1.5}}},
-    {"command": "solid.combine", "params": {"name": "FaceplateLogo", "target": "Faceplate", "tools": WORDMARK, "operation": "cut",
+    {"command": "solid.combine", "params": {"name": "ShellLogo", "target": "Shell", "tools": WORDMARK, "operation": "cut",
                                             "keep_tools": True}},
 ]
 

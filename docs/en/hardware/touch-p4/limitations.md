@@ -127,8 +127,8 @@ not reopened without a new reason.
 - **Reached.** Every cable port, the display edges and flex and the glass. Not shown: the seam round the
   tap tile, the buzzer port (no rating for buzzer or FET; its labyrinth puts a baffle and a turn between the
   slots and the buzzer, the path not measured) and the two floating lock screws.
-- **The tile's seam.** The tile stands in a 45.2 x 48.9 mm opening of faceplate and cap with a 0.2 mm seam
-  all round, the spot users touch most. Behind the seam a discharge has 2.4 mm through faceplate and cap
+- **The tile's seam.** The tile stands in a 45.2 x 48.9 mm opening of shell and core with a 0.2 mm seam
+  all round, the spot users touch most. Behind the seam a discharge has 2.4 mm through shell and core
   wall, 0.8 mm along the tile's flange (its edge 23.6 mm from the centre at the sides, 25.5 mm above and
   below) and 2.9 mm down to the board: there the ring's 16 `+5V_LED` vias (tented) sit 24.0 mm from the
   centre at the sides and 25.9 mm above and below, their edge at the flange's edge, about 6 mm of air and
@@ -139,8 +139,8 @@ not reopened without a new reason.
   change: inwards the LEDs' pads leave no room, outwards the board ends 2.5 mm beyond the rail on the
   right and bottom sides.
 - **Mitigation.** ESD pre-test on the first readers before the lab: 8 kV air all round the tile's seam (its
-  corners and the stretches level with the LEDs' 5 V vias) and on its top, the buzzer slots, the faceplate's
-  seams and the glass edges, 4 kV contact on the lock screws.
+  corners and the stretches level with the LEDs' 5 V vias) and on its top, the buzzer slots, the shell's
+  edges and the glass edges, 4 kV contact on the lock screws.
 - **Revision B**, if the pre-test fails at the tile: a wider flange, 2 mm beyond the vias (26 mm from the centre at
   the sides, 27.9 mm above and below), so the
   vias lie 2 mm under it and the path runs on along the flange's back; or the ring's 5 V rail and vias

@@ -144,9 +144,9 @@ Abweichung; ohne neuen Grund wird es nicht wieder aufgerollt.
   die Fuge um die Tap-Kachel, die Summeröffnung (keine Bemessung für Summer oder FET; ihr Labyrinth legt eine
   Trennwand und eine Umlenkung zwischen die Schlitze und den Summer, der Weg ist nicht gemessen) und die zwei
   schwebenden Verschlussschrauben.
-- **Die Fuge der Kachel.** Die Kachel steht in einer Öffnung von 45,2 x 48,9 mm in Frontplatte und Kappe,
+- **Die Fuge der Kachel.** Die Kachel steht in einer Öffnung von 45,2 x 48,9 mm in Schale und Kern,
   mit 0,2 mm Fuge ringsum, an der Stelle, die Benutzer am meisten berühren. Hinter der Fuge hat eine
-  Entladung 2,4 mm durch Frontplatte und Kappenwand, 0,8 mm entlang dem Flansch der Kachel (seine Kante
+  Entladung 2,4 mm durch Schale und Kernwand, 0,8 mm entlang dem Flansch der Kachel (seine Kante
   23,6 mm von der Mitte an den Seiten, 25,5 mm oben und unten) und 2,9 mm hinab zur Platine: Dort sitzen
   die 16 `+5V_LED`-Vias des Rings (abgedeckt) 24,0 mm von der Mitte an den Seiten und 25,9 mm oben und
   unten, ihr Rand an der Kante des Flansches, etwa 6 mm Luft- und Kriechweg von der Fuge. Massefläche liegt ebenso nah daneben. Die LEDs selbst (die SK6812MINI-E ist mit 2 kV HBM
@@ -157,7 +157,7 @@ Abweichung; ohne neuen Grund wird es nicht wieder aufgerollt.
   Platine rechts und unten 2,5 mm hinter der Schiene.
 - **Abhilfe.** ESD-Vortest an den ersten Lesern vor dem Labor: 8 kV Luft rund um die Fuge der Kachel (ihre
   Ecken und die Abschnitte auf Höhe der 5-V-Vias der LEDs) und auf ihre Oberseite, die Summerschlitze, die
-  Fugen der Frontplatte und die Glaskanten, 4 kV Kontakt an den Verschlussschrauben.
+  Kanten der Schale und die Glaskanten, 4 kV Kontakt an den Verschlussschrauben.
 - **Revision B**, falls der Vortest an der Kachel fehlschlägt: ein breiterer Flansch, 2 mm über die Vias hinaus (26 mm
   von der Mitte an den Seiten, 27,9 mm oben und unten), sodass die Vias 2 mm darunter liegen und der Weg sich entlang der Rückseite des Flansches
   fortsetzt; oder die 5-V-Schiene des Rings und ihre Vias innerhalb der Kante des Flansches, mit rechts und

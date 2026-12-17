@@ -3,15 +3,15 @@
 
 ## At a glance
 
-The reader is two assemblies. The **cap** is the blue front shell that carries the display and the PCB. The **dock** is the white back plate that is screwed to the wall or onto the desk stand.
+The reader is a printed **core** inside a **shell**. The core carries the display and the PCB; nobody sees it once the reader is closed. The shell is the blue front with all four side walls: it slides over the core from the front and is held by two screws from the back. The **dock** is the white back plate that is screwed to the wall or onto the desk stand.
 
-The cap hooks onto a 45° cleat at the top of the dock, swings shut, and is locked by two M3 screws from below. Plugs and cables end up enclosed between the two.
+The reader hooks onto a 45° cleat at the top of the dock, swings shut, and is locked by two M3 screws from below. Plugs and cables end up enclosed between reader and dock. The dock then covers the shell's two screws, and the heads of the lock screws catch the shell's bottom: the shell comes off only once the reader is off the wall.
 
 ![Exploded view: wall, dock with wall screws, reader and two lock screws](../../../_media/hardware/touch-p4/manual/01-overview.png)
 
 From back to front: the wall, the dock with its wall screws, the reader, and the two lock screws that go in from below.
 
-This manual describes the CAD design, revision 2. No part has been printed or test-fitted yet, so fits and screw lengths are untested until the list at the end is checked.
+This manual describes the CAD design, revision 3 (core and shell, December 2026). No part has been printed or test-fitted yet, so fits and screw lengths are untested until the list at the end is checked.
 
 ## Parts, hardware and tools
 
@@ -19,73 +19,85 @@ One reader needs five printed parts for the wall, six for the desk. The print fi
 
 | Printed part | File | Qty | Colour | Prints lying on |
 | --- | --- | --- | --- | --- |
-| Cap (front shell) | `attractap-cap.3mf` | 1 | RAL 5021 | its front face |
-| Faceplate (cover over the front) | `attractap-faceplate.3mf`, or `attractap-faceplate-logo.3mf` with the wordmark | 1 | RAL 5021, stripe and wordmark white | its front face |
+| Core (inner part) | `attractap-core.3mf` | 1 | Any | its front face |
+| Shell (front and side walls) | `attractap-shell.3mf`, or `attractap-shell-logo.3mf` with the wordmark | 1 | RAL 5021, stripe and wordmark white | its front face |
 | Tap tile | `attractap-tile.3mf` | 1 | Three colours: light lines and halo transparent ABS, top and a layer in the roof black, keyhole, outline ring and body white. Supports in the light channel, from the build plate only, in white; 0.1 mm layers from 3.8 mm up | its back |
 | Dock (back plate) | `attractap-dock.3mf` | 1 | Marble white | its back |
 | Display frame | `attractap-display-frame.3mf` | 1 | Any | its PCB side |
 | Stand (desk only) | `attractap-stand.3mf` | 1 | Marble white | its desk face |
 
+A shell of aluminium or another metal also needs the antenna window, `attractap-antenna-window.3mf`, glued into the opening in its top wall. A shell from another maker brings its own screws if it needs others; see the [shell interface](hardware/touch-p4/case.md#shell-interface).
+
 | Hardware | Qty | Where it goes |
 | --- | --- | --- |
-| M3 heat-set insert, short (3 mm long) | 4 | PCB bosses in the cap |
-| M3 heat-set insert, standard (5.7 mm long) | 2 | Lock bar in the cap |
-| M3 × 4 pan head screw | 4 | PCB to cap |
+| M3 heat-set insert, short (3 mm long) | 4 | PCB bosses in the core |
+| M3 heat-set insert, standard (5.7 mm long) | 2 | Lock bar in the core |
+| M3 × 4 pan head screw | 4 | PCB to core |
+| ST2.2 × 9.5 pan head tapping screw (ISO 7049) | 2 | Shell to core, from the back of the core's top corners |
 | M3 × 8 countersunk screw, ideally Torx with pin | 2 | Lock screws, from below |
 | Double-sided tape, thin and strong, about 0.2 mm thick (for example tesa 4965 or 3M 9495LE), 25 mm wide | about 250 mm | Floor of the display frame to the display's metal back |
 | Polyimide tape (Kapton), 25 mm wide | 30 mm, plus 80 mm | Back of the display, over the Ethernet jack's solder pins (Ethernet version); over the display's flex where it leaves the display |
 | Conductive gasket, fabric over foam, 5 × 5 mm, about 2 mm thick, self-adhesive | 2 to 4 | On the bare square ground pads on the PCB's display side, against the display's metal back. It ties the metal back to ground, which the reader needs to pass the static-discharge test |
-| Neodymium disc magnet, 10 mm across, 3 mm thick (N42 or stronger) | 6 | One in the ring on the dock's inner face: the reader senses it and knows when it is taken off the dock. Five behind the cap's front wall: they hold the faceplate |
-| Steel washer DIN 125 / ISO 7089, M4 (9 mm across, 0.8 mm thick), zinc-plated steel, not stainless | 5 | Back of the faceplate, over the cap's magnets. Stainless washers hardly react to a magnet |
-| Superglue gel or two-part epoxy | a few drops | Magnets into the dock and the cap, washers onto the faceplate |
+| Neodymium disc magnet, 10 mm across, 3 mm thick (N42 or stronger) | 1 | In the ring on the dock's inner face: the reader senses it and knows when it is taken off the dock |
+| Superglue gel or two-part epoxy | a drop | Magnet into the dock |
 | Countersunk wall screw, 4 mm shank, head up to 8.6 mm, with plugs | 3 to 5 | Dock to wall |
 | Cable tie, 2.5 mm wide, about 100 mm long | 1 per cable | Strain relief, only for a cable that leaves through the bottom notch or on the desk stand |
 | M3 heat-set insert, standard (5.7 mm long) | 4 | Stand (desk only) |
 | M3 × 8 countersunk screw | 4 | Dock to stand (desk only) |
 
-Tools: soldering iron with a tip slimmer than 6 mm and at least 10 mm long, a driver for the M3 screws, side cutters, flush cutters for the jack's pins (Ethernet version), and a drill for the wall.
+Tools: soldering iron with a tip slimmer than 6 mm and at least 10 mm long, a driver for the M3 screws and a small one (PH1) for the shell's screws, side cutters, flush cutters for the jack's pins (Ethernet version), and a drill for the wall.
 
 The PCB screws are M3 × 4. Earlier parts lists said M3 × 6, but since the screen went flush the insert holes in the bosses are only 3.2 mm deep, and a 6 mm screw bottoms out before it clamps the board.
 
 ## Prepare the printed parts
 
-Six inserts go into the cap, a magnet into the dock and five into the cap, the washers onto the faceplate, then the tap tile into the cap. Do all hot work before any electronics are on the bench, and keep the magnets away from the soldering iron and the loose inserts.
+Six inserts go into the core, a magnet into the dock, then the tap tile into the core. Do all hot work before any electronics are on the bench, and keep the magnet away from the soldering iron and the loose inserts.
 
-![Cap lying face-down with four short inserts above the PCB bosses, five magnets above their bosses, the tap tile above its opening, two standard inserts in front of the bottom wall, and the two saddles for cable ties marked](../../../_media/hardware/touch-p4/manual/02-inserts.png)
+![Core lying face-down with four short inserts above the PCB bosses, the tap tile above its opening, two standard inserts in front of the lock bar, and the two saddles for cable ties marked](../../../_media/hardware/touch-p4/manual/02-inserts.png)
 
-The short inserts go straight down into the bosses. The two standard ones enter through the holes in the bottom wall. The two saddles beside the bottom notches take no insert; they hold a cable tie later. The magnets and the tap tile go in after the inserts.
+The short inserts go straight down into the bosses. The two standard ones go into the outer face of the lock bar. The two saddles at the bottom take no insert; they hold a cable tie later. The tap tile goes in after the inserts.
 
-1. Lay the cap face-down on a soft cloth, inside facing up.
+1. Lay the core face-down on a soft cloth, inside facing up.
 2. Heat the soldering iron to about 250 °C.
-3. Press one short insert into each of the four PCB bosses, flush with the top of the boss or 0.2 mm below. A proud insert lifts the PCB and loosens the display behind it. These holes end 1.1 mm behind the cap's front: take the iron away as soon as the insert is flush, or the front can bulge and the faceplate no longer lies flat.
-4. Stand the cap on its top edge, bottom wall up. Put a standard insert on the iron tip, pass it through one of the two round holes in the bottom wall and across the slot, and press it into the lock bar until it is flush. Repeat for the second hole.
-5. Check that nothing sticks out into the slot between bottom wall and lock bar. The dock's tongue has to slide in there.
+3. Press one short insert into each of the four PCB bosses, flush with the top of the boss or 0.2 mm below. A proud insert lifts the PCB and loosens the display behind it. These holes end 1.1 mm behind the core's front: take the iron away as soon as the insert is flush, or the front can bulge and the shell no longer sits flat on it.
+4. Stand the core on its top edge, lock bar up. Press a standard insert into each of the two round holes in the lock bar's outer face until it is flush.
+5. Check that nothing sticks out of the lock bar's outer face. With the shell on, the dock's tongue slides in between it and the shell's bottom wall.
 6. Let everything cool, then run an M3 screw through each insert once.
 7. Put a drop of superglue into the ring on the dock's inner face and press the magnet in, either side up. It must not stand above the ring.
-8. Lay the cap face-down again and glue one magnet into each of the five round bosses on the inside of its front: two on each side of the square tile opening and one in the corner beside the display window (seen from the front it is the top left one). Spread a little glue on the boss's inner wall, not on its bottom, and press the magnet in until it stops against the front wall, either side up: against steel the polarity does not matter. It must end flush with the boss, not above it, because the PCB will lie 0.2 mm above it. Keep the magnets apart until the glue has set; they jump onto each other.
-9. Lay the faceplate face-down. Put a small drop of glue into each of the five round recesses in its back, press a washer flat into each and let the glue cure.
-10. Push the tap tile into the cap from behind, black top first, through the square opening below the display window. Turn it so the keyhole on its black top stands upright seen from the front, round end up; the channel in its back then faces you. Its flange stops against the inside of the front wall. The tile stays loose until the PCB holds it.
+8. Push the tap tile into the core from behind, black top first, through the square opening below the display window. Turn it so the keyhole on its black top stands upright seen from the front, round end up; the channel in its back then faces you. Its flange stops against the inside of the front wall. The tile stays loose until the PCB holds it.
 
 ## Assemble the reader
 
-Everything drops into the face-down cap from behind, in this order: display on its frame, PCB, four screws. On the Ethernet version the PCB and the display each get one preparation step first.
+Everything drops into the face-down core from behind, in this order: display on its frame, PCB, four screws. On the Ethernet version the PCB and the display each get one preparation step first.
 
-![Exploded stack: cap with the tap tile in it, display, tape, display frame, PCB and four screws](../../../_media/hardware/touch-p4/manual/03-reader-stack.png)
+![Exploded stack: core with the tap tile in it, display, tape, display frame, PCB and four screws](../../../_media/hardware/touch-p4/manual/03-reader-stack.png)
 
-Everything is shown lifted out of the cap in the order it goes in, lowest first. The tape is drawn apart from the frame; it is stuck onto the frame's floor.
+Everything is shown lifted out of the core in the order it goes in, lowest first. The tape is drawn apart from the frame; it is stuck onto the frame's floor.
 
 1. Ethernet version only: turn the PCB so the side without components faces you. The Ethernet jack's solder pins stand out of it in one corner: 16 pins, two wider shield tabs and two plastic posts. Clip every one of them to 1 mm with flush cutters. Cut above the solder cone, not through it.
 2. Ethernet version only: lay the display glass-down, flex cable toward you. Stick a 25 × 30 mm piece of polyimide tape onto the metal back in the corner at the lower right, flush with the lower edge, and fold 2 mm of it round the right side edge of the metal. That is the corner that will lie over the clipped pins; two of them carry 48 V.
 3. Cover the floor of the display frame with the double-sided tape, on the side with the raised rim: three strips across the floor, then short pieces beside the wide opening at the open side. Do not overlap the strips. Cut the tape away over the four square holes and the openings with a sharp knife.
 4. Lay the display glass-down on a clean cloth, flex cable toward you. Peel the liner off the tape. Hold the frame rim-down over the display, open side over the flex cable, and lower it so the display's metal back drops into the frame's pocket. Centre it in the pocket before it touches the tape, then press the floor firmly onto the metal back all over.
 5. Fold the flex cable over the lower edge of the display into the wide opening in the frame's floor, so it lies flat on the metal back with the small chip facing away from the display. Fold round the edge without creasing it. Then lay a strip of polyimide tape across the fold, over the frame's open side, and fold its ends onto the frame. It covers the flex's traces behind the gap round the glass, where a static discharge on the glass edge would otherwise land on them.
-6. Lower display and frame into the cap so the glass drops into the window and the frame's rim sits in it. Keep the cap face-down from now on: the frame is loose until the PCB clamps it.
+6. Lower display and frame into the core so the glass drops into the window and the frame's rim sits in it. Keep the core face-down from now on: the frame is loose until the PCB clamps it.
 7. Stick a conductive gasket onto at least two of the four bare square pads on the PCB's side without components (the gold squares behind where the display will lie), two far apart from each other. When the PCB goes in, the gaskets reach the display's metal back through the four square holes in the frame's floor.
-8. Lift the end of the flex, the narrow strip with the contacts, off the metal back. Hold the PCB with its components facing you and the Ethernet jack toward the bottom of the cap. Thread the flex's end through the slot in the middle of the PCB from the side without components, then lower the PCB onto the four bosses. The part with the chip stays flat on the display's back; only the narrow strip bends through the slot.
+8. Lift the end of the flex, the narrow strip with the contacts, off the metal back. Hold the PCB with its components facing you and the Ethernet jack toward the bottom of the core. Thread the flex's end through the slot in the middle of the PCB from the side without components, then lower the PCB onto the four bosses. The part with the chip stays flat on the display's back; only the narrow strip bends through the slot.
 9. Plug the flex into its connector on the PCB and close the latch.
 10. Fasten the PCB with the four M3 × 4 screws. Hand-tight is enough; the inserts sit in plastic. The PCB now lies flat on the back of the tap tile and clamps it. If a corner of the PCB stands off its boss, the tile's back is too thick: sand it flat and try again.
 11. Power the board over USB-C and check display, touch, LEDs and buzzer before the reader goes on the wall. USB-C, reset and boot are only reachable while the reader is off the dock.
-12. Turn the reader face-up and lower the faceplate over the tile and the glass, washers down. Each washer drops into a shallow round pocket in the cap's front and the magnets pull the plate flat; its edge lines up with the cap's sides. No glue or tape. Check that the glass sits flush with the faceplate, with an even gap all round. To take the faceplate off, put a fingernail or a coin into the notch in the cap's bottom face, right behind the faceplate's bottom edge, and lift.
+
+## Put the shell on
+
+The shell slides over the core from the front. Two screws from the back hold it; once the reader hangs on its dock, they are behind the dock plate.
+
+![Shell lying face-down, the assembled core face-down above it, and two screws above the holes in the core's top corners](../../../_media/hardware/touch-p4/manual/15-shell.png)
+
+The core with display and PCB is shown lifted out of the shell; the screws go in from the back of the core, at its two top corners.
+
+1. Lay the shell face-down on a soft cloth.
+2. Hold the core face-down above it, top over top, and lower it in. The tap tile and the glass drop into their openings and the core slides inside the shell's walls. Push it down until its front lies on the shell's front all over; do not force it.
+3. Drive the two ST2.2 × 9.5 screws through the round holes at the core's top corners into the shell's posts, until the heads sit on the core. They cut their own thread: stop as soon as they are snug, or they strip the post. A shell of aluminium or wood may come with other screws.
+4. Turn the reader over and check from the front that the glass sits flush with the shell, with an even gap all round, and that the tap tile stands evenly in its opening.
 
 ## Mount the dock on a wall
 
@@ -117,18 +129,18 @@ Seen from the left. The reader is drawn tilted further out than it has to be.
 2. Only if the cable leaves through the bottom notch: tie it onto its saddle now, as described under "Tie the cable down at the bottom exit" below. A cable that comes out of the wall behind the dock needs no tie.
 3. Set the reader's top edge against the dock about 6 mm above its final position and let it slide down. Its hook drops behind the dock's 45° cleat.
 4. Swing the bottom toward the wall. Feed the cable slack back into the wall, or lay the cable into the bottom notch. The dock's tongue slides into the slot between the reader's bottom wall and its lock bar.
-5. From below, drive the two M3 × 8 lock screws through the round holes in the bottom wall until snug. They clamp the lock bar onto the tongue, and their heads end up recessed inside the wall.
+5. From below, drive the two M3 × 8 lock screws through the round holes in the bottom wall until snug. They clamp the lock bar onto the tongue, and their heads end up recessed inside the wall, where they also hold the shell's bottom.
 6. Tug the reader. It must not lift, tilt or rattle.
 
-![Cutaway of the top edge: the cap's hook sits behind the dock's cleat](../../../_media/hardware/touch-p4/manual/06-cleat-cutaway.png)
+![Cutaway of the top edge: the core's hook sits behind the dock's cleat](../../../_media/hardware/touch-p4/manual/06-cleat-cutaway.png)
 
-Cut through the top edge. The cap's hook sits behind the dock's cleat, so the reader cannot be pulled straight off the wall.
+Cut through the top edge, beside one of the hook's ribs. The core's hook sits behind the dock's cleat, so the reader cannot be pulled straight off the wall. Three ribs tie the hook to the rest of the core; they pass through notches in the cleat.
 
 ![Cutaway of the bottom edge: lock screw through bottom wall and dock tongue into the brass insert in the lock bar](../../../_media/hardware/touch-p4/manual/07-lock-cutaway.png)
 
 Cut through one lock screw. It passes through the bottom wall and the dock's tongue into the insert in the lock bar.
 
-![View from below: two lock screws under their access holes, a cable leaving through the bottom notch, and the notch for lifting the faceplate](../../../_media/hardware/touch-p4/manual/08-lock-from-below.png)
+![View from below: two lock screws under their access holes and a cable leaving through the bottom notch](../../../_media/hardware/touch-p4/manual/08-lock-from-below.png)
 
 The view from below, with the lock screws drawn out of their holes and a cable leaving through the bottom notch.
 
@@ -155,7 +167,7 @@ The reader on the wall with its front, display and board left out. Ethernet is o
 
 ### Tie the cable down at the bottom exit
 
-A cable that leaves through the bottom notch can be grabbed from outside, so it gets a cable tie inside the reader. Without the tie, a pull goes straight into the jack: a barrel plug slides out, and an Ethernet plug hangs on its latch and the jack's solder joints. With the tie, the pull goes through the cap and the dock into the wall screws.
+A cable that leaves through the bottom notch can be grabbed from outside, so it gets a cable tie inside the reader. Without the tie, a pull goes straight into the jack: a barrel plug slides out, and an Ethernet plug hangs on its latch and the jack's solder joints. With the tie, the pull goes through the core and the dock into the wall screws.
 
 ![Reader face down: Ethernet cable running from the plug over a saddle and out through the bottom notch, held by a cable tie; a second, empty saddle next to the other notch](../../../_media/hardware/touch-p4/manual/11-tie-cap.png)
 
@@ -192,31 +204,33 @@ The stand turned over. The cable from the reader is tied to one fin and leaves t
 
 ## Opening it again for service
 
-Two screws release the reader; four more release the PCB. USB-C, the reset and boot buttons and the test points are only for service, and they are not protected against static discharge the way the outside of the reader is: touch a grounded metal part (or wear a wrist strap) before you plug in USB-C or press a button, and hold the PCB by its edges.
+Two screws release the reader, two more the shell, four more the PCB. USB-C, the reset and boot buttons and the test points are only for service, and they are not protected against static discharge the way the outside of the reader is: touch a grounded metal part (or wear a wrist strap) before you plug in USB-C or press a button, and hold the PCB by its edges.
 
 1. Remove the two lock screws from below.
 2. Swing the reader's bottom about 20 mm away from the wall, then lift the reader 6 mm off the cleat.
 3. Cut the cable tie if a cable is tied down. Press the latch of the Ethernet plug and unplug the cables. USB-C, reset and boot are now reachable for flashing.
-4. To take the PCB out, remove the four M3 × 4 screws, open the flex connector latch and lift the board.
-5. The display comes out together with its frame. To replace the display itself, peel the frame off the metal back and tape the new display in with fresh tape (steps 3 to 5 under "Assemble the reader"). If the frame breaks, print a new one.
+4. To take the shell off, lay the reader face-down, remove the two screws at the top corners of the core's back and lift the core out of the shell.
+5. To take the PCB out, remove the four M3 × 4 screws, open the flex connector latch and lift the board.
+6. The display comes out together with its frame. To replace the display itself, peel the frame off the metal back and tape the new display in with fresh tape (steps 3 to 5 under "Assemble the reader"). If the frame breaks, print a new one.
 
 ## Not yet verified
 
 Nothing below has been checked on real parts. Each item can change a step or a part.
 
-- [ ] **Printed fits.** Glass in its window (0.25 mm gap per side), tongue in its slot (0.4 mm), hook on the cleat (0.1 mm). Tune on the first print.
+- [ ] **Printed fits.** Glass in its window (0.25 mm gap per side), tongue in its slot (0.4 mm), hook on the cleat (0.1 mm), core in the shell (0.2 mm per side). Tune on the first print.
 - [ ] **Display dimensions.** The total thickness, 3.5 mm, is measured on one sample panel; together with the 0.2 mm tape under the metal back it decides whether the screen sits flush. A corner radius of at least 1 mm is assumed. Measure the panel before printing.
-- [ ] **Inserts in the PCB bosses.** Their holes reach into the front wall and leave 1.1 mm of it. Check on the first print that the front shows no marks after the inserts are pressed in.
+- [ ] **Inserts in the PCB bosses.** Their holes reach into the front wall and leave 1.1 mm of it. Check on the first print that the core's front stays flat after the inserts are pressed in.
 - [ ] **Display frame floor.** New on 28 Nov 2026 and checked in CAD only: the floor glued to the whole metal back, the pocket round the LCD (0.4 mm per side) and the rim in the window (0.1 mm per side). The glass height now follows from the display's 3.5 mm and the 0.2 mm tape: a thicker or thinner tape raises or lowers the glass by the difference.
 - [ ] **Display distance and flex.** The frame's floor and its tape hold the display 1.7 mm off the PCB; the folded flex with its chip lies in that gap (see the [case](hardware/touch-p4/case.md#not-yet-verified)). Check with the real panel that the part with the chip lies flat on the display's back and that the flex reaches its connector through the slot.
 - [ ] **Dock magnet.** With the reader hung on the dock the board must report "on the dock", and "off" once it is lifted away.
 - [ ] **Dock plate and proximity sensor.** The board also measures the infrared light that the dock's plate reflects. What it reads on the dock, with every dock colour in use, and whether light on the case changes it, is not measured yet (see the board's bring-up notes).
 - [ ] **Jack pins behind the display.** Clipped to 1 mm they should clear the display's metal back by 0.5 mm or more. Measure how far the pins of a soldered jack stand out, and check the gap with the display fitted.
 - [ ] **PoE module height.** Assumed 10 mm.
-- [ ] **Swing-on motion.** Collision-free in CAD at five angles between 7° and closed, after the dock's tongue was tapered on 19 Nov 2026. Docks sliced before that need re-slicing.
-- [ ] **Strain relief.** The tie saddles in the cap and the tie fins in the stand were added on 19 Nov 2026 and are checked in CAD only. On the first print, thread a tie and pull on the cable. The stand's cable notch was raised to 11 mm in the same change; before, it was too low for an Ethernet cable. Caps and stands sliced before that need re-slicing.
+- [ ] **Swing-on motion.** Collision-free in CAD at five angles between 7° and closed, after the dock's tongue was tapered on 19 Nov 2026. The cleat's notches for the hook's ribs (December 2026) add no collision in CAD. Docks sliced before December 2026 lack the notches and do not take the new core.
+- [ ] **Strain relief.** The tie saddles in the core and the tie fins in the stand were added on 19 Nov 2026 and are checked in CAD only. On the first print, thread a tie and pull on the cable. The stand's cable notch was raised to 11 mm in the same change; before, it was too low for an Ethernet cable. Caps and stands sliced before that need re-slicing.
 - [ ] **Cable route into the wall.** Modelled on 19 Nov 2026 with a 5.5 mm Ethernet cable at 18 mm bend radius and a 3.5 mm power lead; nothing collides in CAD. Not tried with real cables. The route from a flush-mount box is not modelled.
-- [ ] **Faceplate and tap tile.** New on 27 Nov 2026 and checked in CAD only; the tile was enlarged the same day for the board's ring of 16 LEDs. How evenly and brightly the tile's light lines light up over the real LEDs (the lines in transparent ABS are new on 2 Dec 2026, chosen from test prints lit by a phone), and whether the PCB sits on all four bosses with the tile clamped under it. Since 28 Nov 2026 the fourth PCB screw sits below the tile, in a tab of the PCB beside the Ethernet plug, instead of beside the tile; checked in CAD only.
-- [ ] **Faceplate magnets.** Added on 27 Nov 2026, checked in CAD only. How firmly the five magnets hold the faceplate (estimated 3 to 5 N each), whether it lifts at the notch with a fingernail, and whether the bridge over each pocket in the cap's front prints closed. With the reader off the dock the board must still report "off": by estimate the faceplate magnets add at most 0.24 mT at the hall switch, which releases below 0.5 mT at the least.
+- [ ] **Tap tile.** Checked in CAD only; the tile was enlarged on 27 Nov 2026 for the board's ring of 16 LEDs. How evenly and brightly the tile's light lines light up over the real LEDs (the lines in transparent ABS are new on 2 Dec 2026, chosen from test prints lit by a phone), and whether the PCB sits on all four bosses with the tile clamped under it. Since 28 Nov 2026 the fourth PCB screw sits below the tile, in a tab of the PCB beside the Ethernet plug, instead of beside the tile; checked in CAD only.
+- [ ] **Core and shell.** New in December 2026 and checked in CAD only. Whether the shell slides over the core with 0.2 mm per side, whether the ST2.2 screws hold in the printed posts (4 mm across) without splitting them, and whether the hook, now held by three ribs and the corner blocks instead of a top wall, holds when you pull on the hung reader. Its top edge prints as a short bridge between the ribs.
+- [ ] **Metal shells.** An aluminium shell needs the stripe slit run through its bottom wall (for NFC) and the antenna window in its top wall (for Wi-Fi). Neither is simulated: check the tap range and run a Wi-Fi range test on the real reader.
 - [ ] **Insert fit.** The printed holes are 4.0 mm for common M3 inserts. Check them against the inserts you buy.
 - [ ] **Outdoor use.** There are no seals; the buzzer holes and cable notches are open, and ABS+ ages in sunlight. Treat it as indoor only: a sealed variant would also need Wi-Fi limited to the channels allowed outdoors.
