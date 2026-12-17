@@ -10,7 +10,7 @@ requires-python = ">=3.11"
 dependencies = ["labgrid>=26,<27", "attrs>=21.4", "pexpect>=4.8"]
 
 [project.optional-dependencies]
-test = ["pytest>=8"]
+test = ["pytest>=8", "pytest-rerunfailures>=14"]
 
 [project.scripts]
 attractap-lab = "attractap_lab.cli:main"

@@ -61,6 +61,8 @@ overrides:
   'tar@<8': ^8.0.5
   # minimatch 11.0.0-11.0.9 has advisories; @verdaccio/core and @verdaccio/package-filter pin 11.0.3.
   'minimatch@>=11.0.0 <11.0.10': ^11.0.10
+  # semver 7.0.0-7.8.5 has a range-parsing ReDoS (GHSA-rfgr-cjwv-66j6, fixed in 7.8.6); transitive deps pin older 7.x.
+  'semver@>=7.0.0 <7.8.6': ^7.8.6
   # websocket-driver <0.8.2 has advisories; sockjs 0.3.24 (latest, via webpack-dev-server) asks for ^0.7.
   'websocket-driver@<0.8.2': ^0.8.3
   # @nestjs/platform-ws 12.5.1 pins ws 8.22.1, which has an advisory.

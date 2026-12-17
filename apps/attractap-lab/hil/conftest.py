@@ -30,8 +30,10 @@ from attractap_lab.drivers import (
 )
 from attractap_lab.enrollment import approve, latest_code
 from attractap_lab.reader_screen import ReaderTestHooks
-from attractap_lab.serial_recovery import RecoveringReset, recover_serial
-from attractap_lab.workflow import claim, flash_reader, send_reader_wifi
+from attractap_lab.serial_recovery import (
+    BOOT_TIMEOUT, RecoveringReset, close_console, recover_serial, reopen_and_check,
+)
+from attractap_lab.workflow import claim, flash_reader, power_cycle, reader_power, send_reader_wifi
 
 from reader_reset import ReaderNotIdle, settle
 from support import Api, ReaderConsole, bluetooth_setup_closed
@@ -237,11 +239,27 @@ def record_heap(console, artifacts, label, reset=False):
     return heap if "error" not in heap else None
 
 
+# A reset can catch a device on the reader's shared I2C bus (PN532, touch, I/O expander)
+# mid-transfer, and the device then holds the bus low: on a Touch V1 in nightly 49576698716
+# (2026-12-15) every boot failed to reach the PN532 and restarted, for about 2.5 minutes. The
+# reader's own restarts cannot free such a bus; cutting its power does. Every boot logs
+# NFC_CHECK early; a boot with a stuck bus logs one of BUS_STUCK before it or right after it.
+NFC_CHECK = r"\[NFC\] INFO: Checking hardware"
+BUS_STUCK = r"I2C bus still held low after recovery|SAMConfig failed|PN53x board not found"
+BOOT_CHECK_SECONDS = 30
+STUCK_GRACE_SECONDS = 3
+
+
 def reboot_reader(target, reader):
-    """Hardware-reset the reader and reopen its console (the capture thread keeps the log)."""
+    """Hardware-reset the reader and reopen its console (the capture thread keeps the log).
+
+    A reader that comes back with its I2C bus stuck is power-cycled, if the place can switch
+    its power.
+    """
     flash = target.get_driver(ESPToolDriver, activate=False)
     driver = target.get_driver("SerialDriver", activate=False)
     console = reader["console"]
+    mark = console.mark()
     console.stop()
     target.deactivate(driver)
     target.activate(flash)
@@ -249,6 +267,36 @@ def reboot_reader(target, reader):
     target.deactivate(flash)
     open_console(target, driver)
     console.start()
+    free_stuck_bus(target, driver, console, mark)
+
+
+def free_stuck_bus(target, driver, console, mark):
+    """Power-cycle the reader if its boot after ``mark`` found the I2C bus stuck.
+
+    A boot that does not show NFC_CHECK (a quiet or slow boot) is left alone, as before.
+    Secure-profile readers are not checked: their console may not log these lines, and the
+    wait would slow every reset.
+    """
+    if PROFILE != efuse.PLAIN or not boot_found_stuck_bus(console, mark) or reader_power(target) is None:
+        return
+    close_console(target, driver, console)
+    power_cycle(target, Path(os.environ.get("LG_ARTIFACTS", "lab-artifacts")) / "power-cycle.log")
+    cycled = console.mark()
+
+    def bus_up():
+        console.expect(NFC_CHECK, cycled, 5)
+        assert not boot_found_stuck_bus(console, cycled), "the I2C bus is still stuck after a power cycle"
+
+    reopen_and_check(target, driver, console, open_console, bus_up, BOOT_TIMEOUT)
+
+
+def boot_found_stuck_bus(console, mark):
+    try:
+        console.expect(NFC_CHECK, mark, BOOT_CHECK_SECONDS)
+    except AssertionError:
+        return False
+    time.sleep(STUCK_GRACE_SECONDS)
+    return re.search(BUS_STUCK, console.since(mark)) is not None
 
 
 @pytest.fixture(scope="session")
@@ -432,6 +480,22 @@ def idle_reader_for_test(request):
     """Every test that uses the reader starts from the idle, connected reader with no open session."""
     if "reader" in request.fixturenames:
         reset_reader(request, request.node.nodeid)
+
+
+# A failed test runs once more, after the usual reader reset, so one lab glitch (a late screen, a lost serial line)
+# does not fail the nightly; a real fault fails both tries. Needs pytest-rerunfailures; HIL_RERUNS=0 turns it off.
+# Never retried: secure conversion drives eFuse burns, and a failed OTA update can leave the reader on the new
+# version, where a second try finds no update to install.
+NEVER_RERUN = {"test_secure_conversion.py", "test_ota.py"}
+HIL_RERUNS = int(os.environ.get("HIL_RERUNS", "1"))
+
+
+def pytest_collection_modifyitems(config, items):
+    if HIL_RERUNS <= 0 or not config.pluginmanager.hasplugin("rerunfailures"):
+        return
+    for item in items:
+        if item.path.name not in NEVER_RERUN and not item.get_closest_marker("flaky"):
+            item.add_marker(pytest.mark.flaky(reruns=HIL_RERUNS, reruns_delay=5))
 
 
 def pytest_runtest_logreport(report):

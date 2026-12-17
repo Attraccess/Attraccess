@@ -48,12 +48,15 @@ class RunReport:
     failures: list = field(default_factory=list)
     resets: list = field(default_factory=list)
     drops: list = field(default_factory=list)
+    retries: list = field(default_factory=list)  # (nodeid, when, message) of a try that failed and was run again
     previous: str | None = None  # the last test that finished
     checks: int = 0
     check_seconds: float = 0.0
 
     def add(self, report):
         """Take one pytest TestReport (pytest_runtest_logreport)."""
+        if getattr(report, "outcome", None) == "rerun":  # pytest-rerunfailures: this try failed, the test runs once more
+            self.retries.append((report.nodeid, report.when, describe(report.longrepr)[0]))
         if report.failed:
             message, key = describe(report.longrepr)
             same_as = next((index for index, failure in enumerate(self.failures) if failure.key == key), None)
@@ -95,6 +98,9 @@ class RunReport:
                     else:
                         detail = f"same error as {short(self.failures[failure.same_as].nodeid)} (a shared fixture failed once)"
                     out.append(f"  {short(failure.nodeid)} [{failure.when}]: {detail}")
+        if self.retries:
+            out.append("Failed once and run again (only a second failure counts):")
+            out.extend(f"  {short(nodeid)} [{when}]: {message}" for nodeid, when, message in self.retries)
         if self.resets:
             out.append("Reader reset found state left behind:")
             for reset in self.resets:
@@ -107,7 +113,7 @@ class RunReport:
     def markdown(self):
         """The same summary for a GitHub job summary."""
         lines = self.lines()
-        if not self.failures and not self.resets and not self.drops:
+        if not self.failures and not self.resets and not self.drops and not self.retries:
             return ""
         return "### HIL failure order\n\n```\n" + "\n".join(lines) + "\n```\n"
 
@@ -120,7 +126,12 @@ class RunReport:
 
     def warning_annotations(self):
         """One GitHub workflow command per serial drop, so a recovered one still shows on the run page."""
-        return [f"::warning title=HIL reader serial connection dropped::{escape(drop.text())}" for drop in self.drops]
+        drops = [f"::warning title=HIL reader serial connection dropped::{escape(drop.text())}" for drop in self.drops]
+        retries = [
+            f"::warning title=HIL test failed once and was run again::{escape(f'{nodeid} [{when}]: {message}')}"
+            for nodeid, when, message in self.retries
+        ]
+        return drops + retries
 
 
 def escape(message):
