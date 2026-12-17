@@ -140,12 +140,13 @@ function footer(
   },
 ): ReaderUiNode {
   const { selected, minutes, notice, note, maintenance } = shown;
-  if (notice) return panel('warning', [line(notice)]);
+  const small = (text: string) => line(text, { style: 'small', align: 'center' });
+  // The time the notice moved to may overlap a maintenance as well.
+  if (notice) return panel('warning', [line(notice), ...(maintenance ? [small(maintenance)] : [])]);
   if (!selected) return line(t.nothingFreeOnDay(durationText(minutes, clock), clock), { align: 'center' });
   const range = line(fullRange(selected.start, selected.end, clock), { align: 'center' });
   const notes = [note, maintenance].filter((text): text is string => !!text);
   if (notes.length === 0) return range;
-  const small = (text: string) => line(text, { style: 'small', align: 'center' });
   return column([range, ...notes.map(small)], 2);
 }
 

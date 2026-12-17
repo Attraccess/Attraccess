@@ -548,11 +548,19 @@ describe('booking at a reader', () => {
         endTime: to ? local(to) : null,
         reason: null,
       });
-    const WARNING = 'Maintenance from Mon 1 Jun, 11:00 until about Mon 1 Jun, 13:00. It may not be usable then.';
+    const WARNING =
+      'Maintenance from Mon 1 Jun, 11:00 until about Mon 1 Jun, 13:00. The resource may not be usable then.';
 
-    it('never hides a day or a time: an open end, an overdue one and a planned one', async () => {
-      maintenance('2026-05-20T00:00', null);
-      const r = await reserveOn(reader());
+    it.each([
+      ['an open end, or an overdue one (no known end for the host)', '2026-05-20T00:00', null],
+      ['a running one with an end ahead', '2026-05-20T00:00', '2026-06-20T00:00'],
+      ['a planned one', '2026-06-01T09:00', '2026-06-30T00:00'],
+    ])('never hides a day or a time: %s', async (_name, from, to) => {
+      maintenance(from, to);
+      const r = await reader().tapPage('reserve');
+      // Every weekday of June from today on keeps its free mark.
+      expect(r.find('calendar').days.slice(0, 30)).not.toContain('-');
+      await r.send('day', 1);
       expect(r.buttons().map((b) => b.text)).toContain('10:00-11:00');
     });
 
@@ -581,10 +589,54 @@ describe('booking at a reader', () => {
       expect(JSON.stringify(r.screen?.state).length).toBeLessThan(READER_UI_SCREEN_LIMITS.maxStateBytes);
     });
 
+    it('warns about every offered time with only the first window each one overlaps in its state', async () => {
+      const at = (minutes: number) =>
+        `2026-06-01T${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+      for (let minute = 10 * 60 + 5; minute < 23 * 60; minute += 20) maintenance(at(minute), at(minute + 10));
+      const r = await reserveOn(reader());
+      await r.tap('duration', 240);
+      const offers = r.buttons().filter((b) => b.id === 'offer');
+      expect(offers.length).toBeGreaterThan(1);
+      const { data } = r.screen?.state as { data: { maintenance: unknown[] } };
+      expect(data.maintenance).toHaveLength(offers.length);
+      for (const offer of offers) {
+        await r.tap('offer', offer.value);
+        const first = at(Number(offer.text.slice(0, 2)) * 60 + 5).slice(11);
+        expect(r.texts()).toContain(
+          `Maintenance from Mon 1 Jun, ${first} until about Mon 1 Jun, ${at(Number(offer.text.slice(0, 2)) * 60 + 15).slice(11)}. The resource may not be usable then.`,
+        );
+      }
+    });
+
+    it('warns on the time screen about maintenance after the end of the bar', async () => {
+      await h.enable(1, { bookableHours: {} });
+      maintenance('2026-06-02T00:30', '2026-06-02T02:00');
+      const r = await (await reserveOn(reader())).tap('other');
+      await r.send('duration', 120);
+      await r.send('bar', 23 * 60);
+      expect(r.texts()).toContain('Mon 1 Jun, 23:00 - Tue 2 Jun, 01:00');
+      expect(r.texts()).toContain(
+        'Maintenance from Tue 2 Jun, 00:30 until about Tue 2 Jun, 02:00. The resource may not be usable then.',
+      );
+    });
+
+    it('keeps the warning next to "just taken" for the time it moved to', async () => {
+      maintenance('2026-06-01T11:00', '2026-06-01T12:00');
+      const r = await reserveOn(reader());
+      await book(BOB, '2026-06-01T10:00', '2026-06-01T11:00');
+      await r.tap('reserve');
+      expect(r.texts()).toContain('10:00 was just taken. Nearest free time: 11:00.');
+      expect(r.texts()).toContain(
+        'Maintenance from Mon 1 Jun, 11:00 until about Mon 1 Jun, 12:00. The resource may not be usable then.',
+      );
+    });
+
     it('says "no known end" for an open-ended or overdue maintenance, in German too', async () => {
       maintenance('2026-06-01T09:00', null);
       const r = await reserveOn(reader(ALICE, 'de'));
-      expect(r.texts()).toContain('Wartung ab Mo 1. Juni, 09:00, Ende unbekannt. Dann ist sie evtl. nicht nutzbar.');
+      expect(r.texts()).toContain(
+        'Wartung ab Mo 1. Juni, 09:00, Ende unbekannt. Die Ressource ist dann evtl. nicht nutzbar.',
+      );
     });
 
     it('does not say "taken" when maintenance was planned meanwhile: it books', async () => {

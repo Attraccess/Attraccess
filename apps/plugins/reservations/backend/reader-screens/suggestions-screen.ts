@@ -21,7 +21,7 @@ export const reserveTitle = (ctx: FlowContext): string => {
 /** Second step, after the day: a duration and up to four free times on that day, one chosen already. */
 export function suggestionsScreen(ctx: FlowContext, options: BookingOptions, day: LocalDate): ReaderUiScreen {
   const { durationMinutes, presets, preselected, shorterHelps } = options;
-  const offers = options.suggestions.map(({ kind, start }) => ({ kind, start: toMinutes(start) }));
+  const offers = options.suggestions.map(({ start }) => ({ start: toMinutes(start) }));
   const state: FlowState = {
     minutes: durationMinutes,
     offers,
@@ -43,15 +43,16 @@ export function suggestionsScreen(ctx: FlowContext, options: BookingOptions, day
 }
 
 /**
- * The maintenance windows that can touch an offered time. The screen keeps them in its state, which the host limits to
- * a few kilobytes, so a resource with many planned windows must not bring them all along.
+ * For each offered time the first maintenance window it overlaps: the only one its warning names (`maintenanceNote`).
+ * The screen keeps them in its state, which the host limits to a few kilobytes, so a resource with many planned
+ * windows must not bring them all along. Earliest first, at most one per offer.
  */
 function maintenanceNear(options: BookingOptions, offers: { start: number }[], durationMinutes: number) {
-  if (offers.length === 0) return [];
-  const starts = offers.map((offer) => offer.start);
-  const from = fromMinutes(Math.min(...starts));
-  const to = plusMinutes(fromMinutes(Math.max(...starts)), durationMinutes);
-  return maintenanceDuring(options.maintenance, from, to);
+  const firsts = offers.flatMap(({ start }) => {
+    const from = fromMinutes(start);
+    return maintenanceDuring(options.maintenance, from, plusMinutes(from, durationMinutes)).slice(0, 1);
+  });
+  return [...new Set(firsts)].sort((a, b) => a.startTime.getTime() - b.startTime.getTime());
 }
 
 /** What the screen shows besides its state; kept in the state, so choosing another time needs no new search. */

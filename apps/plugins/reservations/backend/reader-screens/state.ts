@@ -1,4 +1,3 @@
-import type { SuggestionKind } from '../booking-options/suggestions';
 import type { LocalDate } from '../time/zone';
 
 /**
@@ -9,7 +8,7 @@ import type { LocalDate } from '../time/zone';
 export interface FlowState {
   /** Wanted duration. */
   minutes?: number;
-  offers?: { kind: SuggestionKind; start: number }[];
+  offers?: { start: number }[];
   /** The preselected offer. */
   pick?: number;
   day?: number;

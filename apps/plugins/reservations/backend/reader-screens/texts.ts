@@ -24,20 +24,18 @@ export const screenTexts = {
   otherTime: text('Other time', 'Andere Zeit'),
   reserveAt: (time: string, c: ReaderClock) => pick(c.lang, `Reserve ${time}`, `${time} reservieren`),
   requestAt: (time: string, c: ReaderClock) => pick(c.lang, `Request ${time}`, `${time} anfragen`),
-  nothingFree: (duration: string, until: string, c: ReaderClock) =>
-    pick(c.lang, `Nothing is free for ${duration} until ${until}.`, `Bis ${until} ist für ${duration} nichts frei.`),
-  /** Maintenance never blocks a booking; this only says the machine may not be usable. */
+  /** Maintenance never blocks a booking; this only says the resource may not be usable (the web's wording). */
   maintenanceFrom: (from: string, until: string | null, c: ReaderClock) =>
     until === null
       ? pick(
           c.lang,
-          `Maintenance from ${from}, no known end. It may not be usable then.`,
-          `Wartung ab ${from}, Ende unbekannt. Dann ist sie evtl. nicht nutzbar.`,
+          `Maintenance from ${from}, no known end. The resource may not be usable then.`,
+          `Wartung ab ${from}, Ende unbekannt. Die Ressource ist dann evtl. nicht nutzbar.`,
         )
       : pick(
           c.lang,
-          `Maintenance from ${from} until about ${until}. It may not be usable then.`,
-          `Wartung ab ${from} bis ca. ${until}. Dann ist sie evtl. nicht nutzbar.`,
+          `Maintenance from ${from} until about ${until}. The resource may not be usable then.`,
+          `Wartung ab ${from} bis ca. ${until}. Die Ressource ist dann evtl. nicht nutzbar.`,
         ),
   tryShorter: text('Try a shorter time.', 'Versuche es mit einer kürzeren Dauer.'),
 
