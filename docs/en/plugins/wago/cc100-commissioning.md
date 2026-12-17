@@ -40,7 +40,7 @@ The release packager accepts an uncompressed Docker archive via `--image-archive
 
 ## Commission a controller
 
-1. Open **Devices → All devices → Add device → WAGO CC100 controller** (the page `/devices/new/wago/controller`), select **Commission a new controller**, enter a **Controller name**, and select **Continue**.
+1. Open **Devices → All devices → Add device → WAGO CC100 controller** (the page `/devices/new/wago`), select **Commission a new controller**, enter a **Controller name**, and select **Continue**.
 2. Enter the **Controller IP address**. A single MQTT server is selected automatically; choose a server only when several are available. The bundled runtime is checked automatically. Select **Continue** when it is available.
 3. If the controller's key is not yet trusted, compare it with a trusted record under **Verify with a trusted SSH fingerprint**. Alternatively, connect only that controller to an isolated service network, verify its physical CC100 label, and select **Use this controller**. This pins the first key and must not be used on a shared LAN.
 4. Attraccess does not back up or restore existing applications. Save anything you need yourself, put connected equipment in a safe state, and select **Install runtime**. This action authorizes that installation attempt, including CODESYS disablement. No additional approval checkbox is required. Factory SSH access is used unless you select **Use a different SSH login**. Custom passwords are cleared after submission or closing.

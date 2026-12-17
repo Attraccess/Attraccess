@@ -72,7 +72,8 @@
 
 - **Geräte**
   - [Alle Geräte](devices/overview.md)
-  - [Eigene Geräte](devices/self-defined-devices.md)
+  - [HTTP-Geräte](devices/http-devices.md)
+  - [MQTT-Geräte](devices/mqtt-devices.md)
   - [Companion-PCs](devices/companion.md)
   - [MQTT](mqtt/overview.md)
   - [MQTT-Server einrichten](mqtt/server-setup.md)

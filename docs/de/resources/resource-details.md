@@ -92,7 +92,7 @@ Darunter liegen die Kacheln. Welche Sie sehen, hängt von Ihren Rechten ab:
 | **Nutzung**       | Ressourcen oder Wartung verwalten              | Sitzungen und Betriebszeit in diesem Monat                                                                           |
 | **Einstellungen** | Ressourcen verwalten                           | Alle Einstellungsseiten der Ressource, auch Dokumentation, Flows, Formulare und Gruppen                              |
 
-Die Geräte aller Plugins (Shelly, Matter, WAGO und andere), Ihre eigenen Geräte und Companion-PCs teilen sich die eine Kachel **Geräte**. Sie erscheint, sobald ein Flow der Ressource ein Gerät verwendet.
+Die Geräte aller Plugins (Shelly, Matter, WAGO und andere), Ihre HTTP- und MQTT-Geräte und Companion-PCs teilen sich die eine Kachel **Geräte**. Sie erscheint, sobald ein Flow der Ressource ein Gerät verwendet.
 
 Ein Einweiser ohne weitere Rechte sieht nur **Personen**. Ohne das Lizenzmodul für **Wartung** oder **Abrechnung** fehlen die Teile, die es brauchen.
 

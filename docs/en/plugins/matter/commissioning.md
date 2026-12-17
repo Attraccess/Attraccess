@@ -11,7 +11,7 @@ This page covers devices that are already on your network (Ethernet or Wi-Fi) an
 
 Before you start, power the device on. A new or factory-reset device is ready to pair; a device that another app already controls needs a sharing code from that app (see [Multi-admin](#multi-admin)). A new Wi-Fi device must be within Bluetooth range of the browser or a reader.
 
-Open **Devices → All devices → Add device → Matter device**. The option is listed only for users with `matter.devices.commission`. The page (`/devices/new/matter/device`) opens straight on the code and has three steps:
+Open **Devices → All devices → Add device → Matter device**. The entry is listed only for users with `matter.devices.commission`. The page (`/devices/new/matter`) opens straight on the code and has three steps:
 
 1. **Code.** Scan, upload or type the code (see [Input forms](#input-forms)). A scanned or uploaded code starts at once; a typed one starts with **Add device**. Attraccess works out from the code how to reach the device (see [Reaching the device](#reaching-the-device)); when it needs Bluetooth, the [Bluetooth step](#commissioning-over-bluetooth) follows on its own.
 2. **Adding.** Each step is listed with its live state: **Finding the device**, **Checking the setup code** (PASE), **Reading the device**, **Checking that the device is genuine** (attestation), **Adding it to Attraccess** (the fabric), **Connecting to the device** (CASE) and **Reading its parts**. Over Bluetooth, **Connecting over Bluetooth** comes before the code check and **Connecting it to Wi-Fi** before **Connecting to the device**. **Stop** ends the attempt after a confirmation.

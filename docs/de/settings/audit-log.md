@@ -51,9 +51,9 @@ Wer das Audit-Protokoll lesen darf, sieht die maskierten Knoteneinstellungen und
 
 Beim Löschen eines Flows (globaler Flow oder Flow einer Ressource) werden der Flow sowie seine Knoten und Verbindungen so erfasst, wie sie vor dem Löschen waren. Das Löschen einer Ressource lässt deren Flows in der Datenbank, aber das Ereignis `resource.deleted` nennt, wie viele Flow-Knoten (`flowNodeCount`) und Verbindungen (`flowEdgeCount`) sie hatte. Werte, die ein laufender Flow in Flow-Variablen schreibt, werden nicht erfasst.
 
-## Eigene Geräte
+## HTTP- und MQTT-Geräte
 
-Änderungen an [eigenen Geräten](devices/self-defined-devices.md) werden im Bereich **Administration** erfasst: `custom_device.created`, `custom_device.updated` und `custom_device.deleted` mit dem Namen des Geräts und der Anzahl seiner Verbindungen, Zustände, Ereignisse und Aktionen sowie `custom_device.action_tested`, wenn jemand eine Aktion ausprobiert hat, mit ihrem Namen, dem Server oder Topic und dem Ergebnis. Zugangsdaten und Nachrichten werden nie erfasst. Was Flows mit Geräten tun, steht im [Protokoll des Flows](flows/flow-editor.md#ausführungsprotokolle), nicht hier.
+Änderungen an [HTTP-Geräten](devices/http-devices.md) und [MQTT-Geräten](devices/mqtt-devices.md) werden im Bereich **Administration** erfasst: `custom_device.created`, `custom_device.updated` und `custom_device.deleted` mit der Art des Geräts (`http` oder `mqtt`), seinem Namen und der Anzahl seiner Verbindungen, Zustände, Ereignisse und Aktionen sowie `custom_device.action_tested`, wenn jemand eine Aktion ausprobiert hat, mit ihrem Namen, dem Server oder Topic und dem Ergebnis. Zugangsdaten und Nachrichten werden nie erfasst. Was Flows mit Geräten tun, steht im [Protokoll des Flows](flows/flow-editor.md#ausführungsprotokolle), nicht hier.
 
 ## Geräte aller Herkünfte
 
@@ -65,7 +65,7 @@ Was jemand auf der [Seite eines Geräts](devices/overview.md#die-seite-eines-ger
 | `device.deleted`       | Gerät gelöscht                  | Herkunft, Geräte-ID und Name                                                                                                                                                                                    |
 | `device.action_tested` | Aktion eines Geräts ausprobiert | Herkunft, Geräte-ID, Name, Teil, Aktion, die Argumente wie angegeben und das Ergebnis (vom Gerät bestätigt, gesendet, vom Gerät abgelehnt, nicht rechtzeitig bestätigt, nicht gesendet, Gerät nicht erreichbar) |
 
-Ein Testlauf gilt als erfolgreich, wenn das Gerät ihn bestätigt hat oder er gesendet wurde und sich nicht bestätigen lässt; jedes andere Ergebnis gilt als fehlgeschlagen. Eine abgesicherte Aktion, die nicht bestätigt wurde, wird abgelehnt, bevor etwas gesendet wird, und nicht als Lauf erfasst. **Jetzt lesen** und das Ansehen eines Geräts werden nicht erfasst. Bei einem eigenen Gerät werden zusätzlich die oben genannten `custom_device.*`-Ereignisse erfasst.
+Ein Testlauf gilt als erfolgreich, wenn das Gerät ihn bestätigt hat oder er gesendet wurde und sich nicht bestätigen lässt; jedes andere Ergebnis gilt als fehlgeschlagen. Eine abgesicherte Aktion, die nicht bestätigt wurde, wird abgelehnt, bevor etwas gesendet wird, und nicht als Lauf erfasst. **Jetzt lesen** und das Ansehen eines Geräts werden nicht erfasst. Bei einem HTTP- oder MQTT-Gerät werden zusätzlich die oben genannten `custom_device.*`-Ereignisse erfasst.
 
 ## Exportieren
 

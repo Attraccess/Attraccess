@@ -52,18 +52,18 @@ Die API verwendet **Session-Cookies** zur Authentifizierung. Wenn Sie sich über
 
 ## Wichtige API-Module
 
-| Modul         | Basispfad        | Beschreibung                             |
-| ------------- | ---------------- | ---------------------------------------- |
-| **Auth**      | `/api/auth`      | Anmeldung, Abmeldung, Registrierung, SSO |
-| **Users**     | `/api/users`     | Benutzerverwaltung                       |
-| **Resources** | `/api/resources` | Ressourcen-CRUD, Nutzungssitzungen       |
-| **Projects**  | `/api/projects`  | Projektverwaltung                        |
-| **Settings**  | `/api/settings`  | Systemkonfiguration                      |
-| **Attractap** | `/api/attractap` | RFID-Leser-Verwaltung                    |
-| **MQTT**      | `/api/mqtt`      | MQTT-Server-Konfiguration                |
-| **Geräte**    | `/api/devices`   | Liste aller Geräte, eigene Geräte        |
-| **Billing**   | `/api/billing`   | Abrechnung und Transaktionen             |
-| **Plugins**   | `/api/plugins`   | Plugin-Verwaltung                        |
+| Modul         | Basispfad        | Beschreibung                                                              |
+| ------------- | ---------------- | ------------------------------------------------------------------------- |
+| **Auth**      | `/api/auth`      | Anmeldung, Abmeldung, Registrierung, SSO                                  |
+| **Users**     | `/api/users`     | Benutzerverwaltung                                                        |
+| **Resources** | `/api/resources` | Ressourcen-CRUD, Nutzungssitzungen                                        |
+| **Projects**  | `/api/projects`  | Projektverwaltung                                                         |
+| **Settings**  | `/api/settings`  | Systemkonfiguration                                                       |
+| **Attractap** | `/api/attractap` | RFID-Leser-Verwaltung                                                     |
+| **MQTT**      | `/api/mqtt`      | MQTT-Server-Konfiguration                                                 |
+| **Geräte**    | `/api/devices`   | Alle Geräte; `/api/devices/http` und `/api/devices/mqtt` für Ihre eigenen |
+| **Billing**   | `/api/billing`   | Abrechnung und Transaktionen                                              |
+| **Plugins**   | `/api/plugins`   | Plugin-Verwaltung                                                         |
 
 ## Attractap-WebSocket: Sitzung beenden
 

@@ -38,7 +38,7 @@ Check the [release notes](https://github.com/Attraccess/Attraccess/releases) for
 
 ## Flows Now Use Devices
 
-From Attraccess 2.1 on, flows work with [devices](devices/overview.md): a Shelly, a Matter lock, a Companion PC, or a device you define yourself over [HTTP or MQTT](devices/self-defined-devices.md). Six [device nodes](flows/device-nodes.md) replace the MQTT, HTTP and Companion nodes and the nodes of plugins. The first start of 2.1 converts all flows once. It also converts flows that come from a 1.x installation.
+From Attraccess 2.1 on, flows work with [devices](devices/overview.md): a Shelly, a Matter lock, a Companion PC, or a device you define yourself, an [HTTP device](devices/http-devices.md) or an [MQTT device](devices/mqtt-devices.md). Six [device nodes](flows/device-nodes.md) replace the MQTT, HTTP and Companion nodes and the nodes of plugins. The first start of 2.1 converts all flows once. It also converts flows that come from a 1.x installation.
 
 ### Before the update
 
@@ -50,7 +50,7 @@ From Attraccess 2.1 on, flows work with [devices](devices/overview.md): a Shelly
 
 ### What the update does
 
-- **MQTT and HTTP nodes** become actions and events of self-defined devices: one device for every resource with such nodes, named like the resource, and one for every global flow. The actions have names such as "Publish ON to workshop/laser/power". You can rename everything later on the page **All devices**.
+- **MQTT and HTTP nodes** become actions and events of HTTP devices and MQTT devices: one device for every resource with such nodes, named like the resource, and one for every global flow. The actions have names such as "Publish ON to workshop/laser/power". You can rename everything later on the page **All devices**. A resource or global flow with both kinds of nodes gets two devices, "<name> (HTTP)" and "<name> (MQTT)", and one with nodes for several MQTT servers gets one MQTT device per server. The **Devices** list lists such splits in a notice until you dismiss it. See [After updating](devices/mqtt-devices.md#after-updating).
 - **Online messages of Zigbee2MQTT, Tasmota and Shelly** (`zigbee2mqtt/<name>/availability`, `tele/<name>/LWT`, `<name>/online`) become the **online report** of the device: the device itself then shows whether it is reachable. A flow that only sets the health of a resource from such a message starts with **Device health changed** instead. Identifiers and reasons stay as they are. The update also recognises names of your own if a flow uses other topics of the same device, such as `<name>/command/switch:0`. If it is not sure, the message becomes an event like any other.
 - **Companion nodes** point to the same PC as before.
 - **Login data** in HTTP nodes moves, encrypted, to the connection of the device and is no longer shown. This covers the headers `Authorization`, `Proxy-Authorization` and `Cookie`, headers whose name contains `token`, `key`, `secret` or `auth`, and `user:password@` in an address. **Passwords in a query string (`?token=…`) stay visible.** Move them to a header. The same goes for the password in `user:password@` when the user name is an expression such as `{{variables.flow.user}}`. So does a login inside an expression, for example `{{#if day}}secret{{/if}}` in a header: it becomes a setting of the node.

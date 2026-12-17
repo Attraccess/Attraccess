@@ -2,7 +2,7 @@
 
 <!-- llms-description: The six flow nodes for devices (state changed, event, health changed, read, wait, control) with their settings, outputs, the exact data they pass on, limits, interruptions, failures and examples. -->
 
-Six flow nodes work with every [device](devices/overview.md), whether it comes from a plugin (Shelly, Matter, WAGO), is a [Companion PC](devices/companion.md) or is [defined by yourself](devices/self-defined-devices.md) with HTTP or MQTT. They work in resource flows and in [global flows](flows/global-flows.md) and are in the group **Devices** of the node palette.
+Six flow nodes work with every [device](devices/overview.md), whether it comes from a plugin (Shelly, Matter, WAGO), is a [Companion PC](devices/companion.md) or is an [HTTP device](devices/http-devices.md) or an [MQTT device](devices/mqtt-devices.md) that you defined. They work in resource flows and in [global flows](flows/global-flows.md) and are in the group **Devices** of the node palette.
 
 | Node                                            | Type                           | What it does                                                        |
 | ----------------------------------------------- | ------------------------------ | ------------------------------------------------------------------- |
@@ -99,7 +99,7 @@ The flow starts only on a change between two known states. "Unknown", as after a
 | Setting                                                  | Meaning                                                                                                                                                                                                                                                                                                                                               |
 | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Also check the health found at a start of Attraccess** | Only with **Becomes one of**. Starts the flow when the first known state after a start of Attraccess is one of the chosen ones. The same applies after a restart or an interruption of the plugin, so the flow can start again for the same state. `previousHealth` is then `null`. Saving the flow or switching it on does not check. Off by default |
-| **Ignore a lost connection to the MQTT server**          | Only for self-defined devices. A device counts as not reachable while Attraccess has no connection to its MQTT server. Turn this on when only what the device says about itself should start the flow. If the device also has HTTP connections, what they report still counts. Off by default                                                         |
+| **Ignore a lost connection to the MQTT server**          | Only for MQTT devices. A device counts as not reachable while Attraccess has no connection to its MQTT server. Turn this on when only what the device says about itself should start the flow. Off by default                                                                                                                                         |
 
 ## Read device state
 
@@ -143,7 +143,7 @@ Waits until something is the case or happens, then continues.
 
 A restart of Attraccess ends a wait; it does not go on afterwards.
 
-To send a command and wait for the answer of a device, do not use two nodes. Give the action [an answer topic](devices/self-defined-devices.md#actions): a device often answers before the second node has started to listen.
+To send a command and wait for the answer of a device, do not use two nodes. Give the action [an answer topic](devices/mqtt-devices.md#actions): a device often answers before the second node has started to listen.
 
 ## Control device
 
@@ -240,7 +240,7 @@ From **Device event** and **Wait for device**:
 ```json
 {
   "device": {
-    "provider": "custom",
+    "provider": "mqtt",
     "deviceId": "3f0c9c0e-6a1b-4c7e-9d58-2b1f0e7a4c65",
     "deviceName": "Badge printer",
     "part": "main",
@@ -279,7 +279,7 @@ From **Device event** and **Wait for device**:
 ```json
 {
   "device": {
-    "provider": "custom",
+    "provider": "http",
     "deviceId": "3f0c9c0e-6a1b-4c7e-9d58-2b1f0e7a4c65",
     "deviceName": "Relay box",
     "part": "main",
@@ -315,7 +315,7 @@ See [Bill a session from the counter of a device](flows/energy-metering.md#bill-
 
 ### Notify when a device is offline
 
-**Device health changed**, **Becomes one of**: **Not reachable** → **Control device** with a [web service you defined](devices/self-defined-devices.md#a-device-with-a-web-interface) and the text `{{device.deviceName}} has been unreachable since {{device.since}}`.
+**Device health changed**, **Becomes one of**: **Not reachable** → **Control device** with a [web service you defined](devices/http-devices.md#a-device-with-a-web-interface) and the text `{{device.deviceName}} has been unreachable since {{device.since}}`.
 
 ### Open the door only when the machine stands still
 
@@ -324,6 +324,7 @@ See [Bill a session from the counter of a device](flows/energy-metering.md#bill-
 ## See Also
 
 - [Devices](devices/overview.md) -- What a device is, the Devices page
-- [Self-Defined Devices](devices/self-defined-devices.md) -- HTTP and MQTT devices of your own
+- [HTTP Devices](devices/http-devices.md) -- Web services and devices with a web interface
+- [MQTT Devices](devices/mqtt-devices.md) -- Devices on an MQTT server
 - [Payloads, Variables & Templates](flows/payloads-variables-templates.md) -- Use the results in later nodes
 - [Node Types](flows/node-types.md) -- All other nodes

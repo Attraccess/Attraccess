@@ -38,12 +38,12 @@ Nach einer [Aufteilung auf Projekte](resources/usage-tracking.md#ab-jetzt-auftei
 
 Formularantworten einer Nutzung werden über Formular-ID und Feld-ID adressiert, etwa `formSubmissions.12.answers.34.value`. Nur eingereichte Formulare sind enthalten. Notizen, Endzeiten und optionale Benutzerfelder können leer sein oder fehlen. Nutzungs- und Tür-Trigger liefern unterschiedliche Strukturen; prüfen Sie den tatsächlichen Durchlauf, bevor Sie Pfade wählen.
 
-Die Beispiele auf dieser Seite verwenden ein [eigenes Gerät](devices/self-defined-devices.md) namens „Laser-Status“ mit dem Ereignis „Status“ für das MQTT-Topic `workshop/laser/status`. Kommt die Nachricht `{"temperature":42,"running":true}` an, gibt **Geräteereignis** weiter:
+Die Beispiele auf dieser Seite verwenden ein [MQTT-Gerät](devices/mqtt-devices.md) namens „Laser-Status“ mit dem Ereignis „Status“ für das MQTT-Topic `workshop/laser/status`. Kommt die Nachricht `{"temperature":42,"running":true}` an, gibt **Geräteereignis** weiter:
 
 ```json
 {
   "device": {
-    "provider": "custom",
+    "provider": "mqtt",
     "deviceId": "7",
     "deviceName": "Laser-Status",
     "part": "main",
@@ -279,7 +279,7 @@ Mit `{{json someTextField}}` erhalten Sie beliebigen Text als JSON-Zeichenkette.
 2. Fügen Sie **Geräteereignis** mit dem Gerät „Laser-Status“ und seinem Ereignis „Status“ hinzu.
 3. Verbinden Sie **Variablen lesen**: Geltungsbereich **Ressource**, Schlüssel `targetTemperature`, Payload-Pfad `limits.temperature`.
 4. Verbinden Sie **Wenn**: Payload-Pfad `device.data.payload.temperature`, Operator `>`, aktivieren Sie **Vergleichswert ist ein Payload-Pfad**, Vergleichswert `limits.temperature`.
-5. Verbinden Sie **Wahr** mit **Gerät steuern** und einer Aktion mit Texteingabe, etwa einem [Webdienst oder einer MQTT-Nachricht, die Sie angelegt haben](devices/self-defined-devices.md#aktionen). Wählen Sie für den Text **Wert aus dem Flow nutzen** und geben Sie `Laser bei {{device.data.payload.temperature}} °C, Grenze {{limits.temperature}} °C` ein.
+5. Verbinden Sie **Wahr** mit **Gerät steuern** und einer Aktion mit Texteingabe, etwa einem [Webdienst](devices/http-devices.md#aktionen) oder einer [MQTT-Nachricht](devices/mqtt-devices.md#aktionen), die Sie angelegt haben. Wählen Sie für den Text **Wert aus dem Flow nutzen** und geben Sie `Laser bei {{device.data.payload.temperature}} °C, Grenze {{limits.temperature}} °C` ein.
 
 Beim Beispielwert `42` sendet der Wahr-Zweig `Laser bei 42 °C, Grenze 40 °C`. **Wenn** wandelt Werte für `>`, `<`, `>=`, `<=` in Zahlen um; Gleichheit und Ungleichheit vergleichen Zeichenketten.
 

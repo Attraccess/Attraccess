@@ -116,7 +116,7 @@ Die Warnung auf der Ressourceneinstellungs-Seite für Maschinen mit mehreren gle
 
 Einen Webdienst aufrufen, etwa den Ihres Chats, sobald jemand eine beliebige Maschine nutzt.
 
-1. Legen Sie ein [eigenes Gerät](devices/self-defined-devices.md#ein-gerät-mit-web-schnittstelle) mit der Adresse des Webdienstes und einer Aktion „Nachricht senden“ mit Texteingabe an.
+1. Legen Sie ein [HTTP-Gerät](devices/http-devices.md#ein-gerät-mit-web-schnittstelle) mit der Adresse des Webdienstes und einer Aktion „Nachricht senden“ mit Texteingabe an.
 2. Öffnen Sie **Geräte** → **Flows** und klicken Sie auf **Neuer Flow**.
 3. Geben Sie den Namen `Notify on starts` ein, ergänzen Sie optional eine Beschreibung und bestätigen Sie. Der Editor öffnet sich.
 4. Fügen Sie aus der Palette den Trigger **Nutzung gestartet** hinzu.

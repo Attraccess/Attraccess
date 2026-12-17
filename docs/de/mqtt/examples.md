@@ -5,7 +5,7 @@
 Praktische Beispiele, wie Sie mit MQTT und Attraccess Maschinen steuern, Sensordaten empfangen und Geräte automatisieren.
 
 > [!NOTE]
-> Alle Beispiele setzen voraus, dass Sie [einen MQTT-Broker verbunden](mqtt/server-setup.md) haben und die Grundlagen von [Flows](flows/overview.md) kennen. Der Weg ist immer derselbe: Sie beschreiben das Gerät einmal als [eigenes Gerät](devices/self-defined-devices.md) und verwenden es dann in Flows mit den [Geräteknoten](flows/device-nodes.md).
+> Alle Beispiele setzen voraus, dass Sie [einen MQTT-Broker verbunden](mqtt/server-setup.md) haben und die Grundlagen von [Flows](flows/overview.md) kennen. Der Weg ist immer derselbe: Sie beschreiben das Gerät einmal als [MQTT-Gerät](devices/mqtt-devices.md) und verwenden es dann in Flows mit den [Geräteknoten](flows/device-nodes.md).
 
 Wie die Nachrichten aussehen, hängt von Ihrem Gerät ab. Sehen Sie sie sich zuerst im [Nachrichten-Explorer](mqtt/message-explorer.md) an.
 
@@ -40,7 +40,7 @@ An einer Maschine für mehrere Personen gleichzeitig ergänzen Sie ein [Wenn auf
 <!-- TODO: Screenshot des Stromsteuerungs-Flows im Editor -->
 
 > [!TIP]
-> Bei vielen Relais (Tasmota, Zigbee2MQTT, ESPHome) müssen Sie nichts eintippen: [Geräte suchen](devices/self-defined-devices.md#geräte-suchen) liest ihre Topics vom Broker. Shelly-Geräte haben [ein eigenes Plugin](plugins/shelly/overview.md).
+> Bei vielen Relais (Tasmota, Zigbee2MQTT, ESPHome) müssen Sie nichts eintippen: [Geräte suchen](devices/mqtt-devices.md#geräte-suchen) liest ihre Topics vom Broker. Shelly-Geräte haben [ein eigenes Plugin](plugins/shelly/overview.md).
 
 ## Beispiel 2: Temperaturwarnung
 
@@ -63,7 +63,7 @@ Legen Sie ein Gerät „3D-Drucker“ mit dem Zustand „Temperatur“ an:
 ### Der Flow
 
 1. **Gerätezustand geändert**: „3D-Drucker“, „Temperatur“, **Steigt über Grenze**, Grenze `250`, Hysterese `10`. Der Flow startet einmal, wenn die Temperatur über 250 °C steigt, und erst wieder, nachdem sie bei 240 °C oder weniger lag.
-2. **Gerät steuern** mit Ihrem Benachrichtigungsdienst, einem [Gerät mit Web-Schnittstelle](devices/self-defined-devices.md#ein-gerät-mit-web-schnittstelle), und dem Text `{{device.deviceName}}: {{device.value}} {{device.unit}}`.
+2. **Gerät steuern** mit Ihrem Benachrichtigungsdienst, einem [Gerät mit Web-Schnittstelle](devices/http-devices.md#ein-gerät-mit-web-schnittstelle), und dem Text `{{device.deviceName}}: {{device.value}} {{device.unit}}`.
 
 Ein stummer Sensor ist kein kühler Drucker: Ergänzen Sie einen zweiten Flow mit **Geräteerreichbarkeit geändert**, der meldet, wenn das Gerät **Nicht erreichbar** oder **Veraltet** ist.
 
@@ -116,6 +116,6 @@ Solche Nachrichten sind **Ereignisse**, keine Zustände: Derselbe Code zweimal b
 
 - [Überblick](mqtt/overview.md) -- Was ist MQTT?
 - [Server einrichten](mqtt/server-setup.md) -- Attraccess mit einem MQTT-Broker verbinden
-- [Eigene Geräte](devices/self-defined-devices.md) -- Alle Einstellungen, mit Tasmota, Zigbee2MQTT und ESPHome
+- [MQTT-Geräte](devices/mqtt-devices.md) -- Alle Einstellungen, mit Tasmota, Zigbee2MQTT und ESPHome
 - [Geräteknoten](flows/device-nodes.md) -- Die hier verwendeten Knoten
 - [Flow-Editor](flows/flow-editor.md) -- Den visuellen Editor verwenden

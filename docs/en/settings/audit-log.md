@@ -51,9 +51,9 @@ Everyone who can read the audit log sees the masked node settings and variable v
 
 Deleting a flow, global or of a resource, records the flow and its nodes and connections as they were before deletion. Deleting a resource keeps its flows in the database, but the `resource.deleted` event notes how many flow nodes (`flowNodeCount`) and connections (`flowEdgeCount`) it had. Values that a running flow writes to flow variables are not recorded.
 
-## Self-defined devices
+## HTTP and MQTT devices
 
-Changes to [self-defined devices](devices/self-defined-devices.md) are recorded in the **Administration** domain: `custom_device.created`, `custom_device.updated` and `custom_device.deleted` with the name of the device and the number of its connections, states, events and actions, and `custom_device.action_tested` when somebody tried an action, with its name, the server or topic and the outcome. Login data and messages are never recorded. What flows do with devices is in the [log of the flow](flows/flow-editor.md#execution-logs), not here.
+Changes to [HTTP devices](devices/http-devices.md) and [MQTT devices](devices/mqtt-devices.md) are recorded in the **Administration** domain: `custom_device.created`, `custom_device.updated` and `custom_device.deleted` with the kind of the device (`http` or `mqtt`), its name and the number of its connections, states, events and actions, and `custom_device.action_tested` when somebody tried an action, with its name, the server or topic and the outcome. Login data and messages are never recorded. What flows do with devices is in the [log of the flow](flows/flow-editor.md#execution-logs), not here.
 
 ## Devices of all sources
 
@@ -65,7 +65,7 @@ What somebody does on the [device page](devices/overview.md#the-device-page) of 
 | `device.deleted`       | Device deleted          | Source, device ID and name                                                                                                                   |
 | `device.action_tested` | Device action tried out | Source, device ID, name, part, action, the arguments as given and the outcome (confirmed, sent, rejected, unconfirmed, refused, unreachable) |
 
-A test run counts as succeeded when the device confirmed it or it was sent and cannot be confirmed; every other outcome counts as failed. A guarded action that was not confirmed is refused before anything is sent and is not recorded as a run. **Read now** and looking at a device are not recorded. For a self-defined device, the `custom_device.*` events above are recorded as well.
+A test run counts as succeeded when the device confirmed it or it was sent and cannot be confirmed; every other outcome counts as failed. A guarded action that was not confirmed is refused before anything is sent and is not recorded as a run. **Read now** and looking at a device are not recorded. For an HTTP or MQTT device, the `custom_device.*` events above are recorded as well.
 
 ## Export
 

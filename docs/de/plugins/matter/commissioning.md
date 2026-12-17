@@ -11,7 +11,7 @@ Diese Seite behandelt Geräte, die bereits in Ihrem Netzwerk sind (Ethernet oder
 
 Schalten Sie das Gerät vor dem Start ein. Ein neues oder zurückgesetztes Gerät ist bereit zum Koppeln; ein Gerät, das schon eine andere App steuert, braucht einen Freigabecode aus dieser App (siehe [Multi-Admin](#multi-admin)). Ein neues WLAN-Gerät muss in Bluetooth-Reichweite des Browsers oder eines Readers sein.
 
-Öffnen Sie **Geräte → Alle Geräte → Gerät hinzufügen → Matter-Gerät**. Der Eintrag wird nur Benutzern mit `matter.devices.commission` angezeigt. Die Seite (`/devices/new/matter/device`) öffnet direkt mit dem Code und hat drei Schritte:
+Öffnen Sie **Geräte → Alle Geräte → Gerät hinzufügen → Matter-Gerät**. Der Eintrag wird nur Benutzern mit `matter.devices.commission` angezeigt. Die Seite (`/devices/new/matter`) öffnet direkt mit dem Code und hat drei Schritte:
 
 1. **Code.** Scannen, als Foto hochladen oder eintippen (siehe [Eingabeformen](#eingabeformen)). Ein gescannter oder hochgeladener Code startet sofort, ein getippter mit **Gerät hinzufügen**. Attraccess erkennt am Code, wie es das Gerät erreicht (siehe [Das Gerät erreichen](#das-gerät-erreichen)); braucht es Bluetooth, folgt der [Bluetooth-Schritt](#inbetriebnahme-über-bluetooth) von selbst.
 2. **Hinzufügen.** Jeder Schritt steht mit seinem Live-Zustand in der Liste: **Gerät finden**, **Einrichtungscode prüfen** (PASE), **Gerät auslesen**, **Prüfen, ob das Gerät echt ist** (Attestierung), **Zu Attraccess hinzufügen** (die Fabric), **Mit dem Gerät verbinden** (CASE) und **Seine Teile auslesen**. Über Bluetooth kommt **Verbindung über Bluetooth** vor die Code-Prüfung und **Mit dem WLAN verbinden** vor **Mit dem Gerät verbinden**. **Abbrechen** stoppt den Versuch nach einer Rückfrage.

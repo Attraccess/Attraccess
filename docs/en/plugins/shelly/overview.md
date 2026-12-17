@@ -25,11 +25,11 @@ The registry does not change the devices when you add or remove an entry.
 
 ## Where it appears
 
-Shelly has no sidebar item and no page of its own. Shelly devices are in the list of all devices (**Devices** → **All devices**, filter **Comes from** = **Shelly**), are added with **Add device**, and have the usual [device page](devices/overview.md#the-device-page). The old address `/shelly` opens the list with that filter.
+Shelly has no sidebar item and no page of its own. Shelly devices are in the list of all devices (**Devices** → **All devices**, filter **Comes from** = **Shelly**), are added with **Add device** → **Shelly**, and have the usual [device page](devices/overview.md#the-device-page). The old address `/shelly` opens the list with that filter.
 
 | What you want                        | Where                                                                                     |
 | ------------------------------------ | ----------------------------------------------------------------------------------------- |
-| Add a device                         | **Add device** → **Shelly on the network** or **New Shelly over Bluetooth**               |
+| Add a device                         | **Add device** → **Shelly**: found devices, **Enter an address**, or Bluetooth setup      |
 | Address, model, auth state, re-probe | The device page, **Settings** → card **Shelly connection**                                |
 | Admin password                       | **Settings** → card **Shelly admin password**                                             |
 | MQTT of the device                   | **Settings** → card **Shelly MQTT**                                                       |
@@ -62,21 +62,21 @@ firmware checks and updates, and changing the password. You are not asked for it
   password. If the device gets a password again, it shows **Password missing** until you store the new one.
 - The stored password is only sent the way its device generation expects it (Gen1 Basic, Gen2 and later Digest). If a
   probe finds a device of another generation at the address, Attraccess forgets the stored password as well.
-- Devices found by **Search the network** are added without a password. Store it in the device's **Settings**.
+- Devices found in **Shellys on your network** are added without a password. Store it in the device's **Settings**.
 
 ## What you can do
 
-- **Add a device by IP address:** **Add device** → **Shelly on the network** → **By IP address**. Enter the device's IP
+- **Add a device by IP address:** **Add device** → **Shelly** → **Enter an address**. Enter the device's IP
   address. Attraccess probes `GET /shelly` to detect the generation and model. The name is optional. For a device with
   authentication, you can also enter its **Admin password**: Attraccess checks it against the device and stores it. If
   the password is wrong (or the device does not answer), nothing is added, so you can correct it. Without a password the
   device is added with **Password missing**. A device that has not answered yet is registered, but appears in the device
   list only as soon as it answers.
-- **Search the network:** **Add device** → **Shelly on the network** → **Search the network** listens for devices
+- **Search the network:** **Add device** → **Shelly** shows **Shellys on your network** first. The search starts when the page opens; it listens for devices
   announcing over mDNS, then probes every address of a subnet. Leave the subnet empty to scan the server's own
   networks. Only private ranges up to a /22 are allowed. Everything found is added, and each device that has a hardware
   ID has **Open**, which opens its device page.
-- **Set up over Bluetooth:** **Add device** → **New Shelly over Bluetooth** joins a factory-reset device to your Wi-Fi
+- **Set up over Bluetooth:** **Add device** → **Shelly** → **Set up a new Shelly over Bluetooth** joins a factory-reset device to your Wi-Fi
   from your browser, see [Set up a new device over Bluetooth](#set-up-a-new-device-over-bluetooth).
 - **View device info:** the tab **Diagnostics**: name, generation, timezone, uptime, network and Wi-Fi signal, and the
   output state with power, voltage and current.
@@ -129,7 +129,7 @@ Shelly Gen2 and later report changes at once over a connection that Attraccess o
 
 Flows remember a Shelly by its hardware ID (its MAC address), not by its IP address.
 
-- When the IP address changes, the flows keep working as soon as Attraccess knows the new address: **Search the network** finds the device again and updates its entry. Fixed addresses (DHCP reservations) save you this.
+- When the IP address changes, the flows keep working as soon as Attraccess knows the new address: the search in **Shellys on your network** finds the device again and updates its entry. Fixed addresses (DHCP reservations) save you this.
 - If another Shelly answers at the stored address, Attraccess does not switch it. The device counts as not reachable.
 - A replacement device is a new device. Select it in the flow nodes.
 - A device that has never answered is not in the device list and cannot be used in flows yet. Attraccess keeps asking.
@@ -197,12 +197,12 @@ admin password, so the device is ready to use without another prompt.
 - Attraccess opened over HTTPS or on `localhost`. Browsers only allow Bluetooth on secure pages.
 - A Shelly Gen2, Gen3 or Gen4 device, within Bluetooth range. Gen1 devices cannot be set up over Bluetooth. On some
   Gen2 firmware, **RPC over Bluetooth** must be enabled in the device's web interface first. Without it, join the
-  device to your Wi-Fi through its own access point and use **By IP address** or **Search the network**.
+  device to your Wi-Fi through its own access point and use **Enter an address** or the search of **Shellys on your network**.
 - A 2.4 GHz Wi-Fi network. Shelly devices cannot join 5 GHz networks.
 
 **Steps**
 
-1. Choose **Add device** → **New Shelly over Bluetooth** and then **Select device**. Pick the Shelly in the
+1. Choose **Add device** → **Shelly** → **Set up a new Shelly over Bluetooth** and then **Select device**. Pick the Shelly in the
    browser's list (its name starts with `Shelly`). Attraccess shows its model, generation, device ID, MAC address and
    firmware. If nothing happens and a message says Bluetooth is off, switch Bluetooth on on your computer.
 2. Pick your Wi-Fi network from the list the device scanned. For a hidden network, or if the scan fails, choose
@@ -226,10 +226,10 @@ admin password, so the device is ready to use without another prompt.
   [Admin passwords](#admin-passwords)). If that fails, the setup still finishes; store the password later in the
   device's **Settings** → **Shelly admin password**.
 - If the device needs to restart to apply the Wi-Fi settings, it restarts and is not added yet. Add it with
-  **Search the network** or **By IP address** once it is online, then store its admin password. Bluetooth stays on in that case.
+  the search in **Shellys on your network** or **Enter an address** once it is online, then store its admin password. Bluetooth stays on in that case.
 - If a device with that IP address is already in the registry, nothing is added, but the new admin password is stored
   for it. Bluetooth is still switched off if you asked for it.
-- If the Bluetooth link drops, choose **Start over**. A device that already joined your Wi-Fi can be added with **Search the network**.
+- If the Bluetooth link drops, choose **Start over**. A device that already joined your Wi-Fi can be added from **Shellys on your network**.
 - If the device refuses to switch Bluetooth off, it stays set up and registered. Switch Bluetooth off in the device's
   web interface. If the device does not confirm it, Attraccess says so; check Bluetooth there too.
 

@@ -25,7 +25,7 @@ const registration = context.devices.register(provider);
 registration.setReady(true);
 ```
 
-`context.devices` braucht keine Berechtigung. Ein Plugin hat **einen** Anbieter. Gespeicherte Flow-Knoten nennen ihn mit dem **Namen des Plugins** (`provider`). Ein Plugin, das seinen Namen ändert, verliert deshalb seinen Platz in Flows. Der Schlüssel ist der Name des Plugins ohne `@attraccess/plugin-`: `@attraccess/plugin-shelly` und `shelly` sind beide `shelly`. `custom` und `companion` gehören Attraccess.
+`context.devices` braucht keine Berechtigung. Ein Plugin hat **einen** Anbieter. Gespeicherte Flow-Knoten nennen ihn mit dem **Namen des Plugins** (`provider`). Ein Plugin, das seinen Namen ändert, verliert deshalb seinen Platz in Flows. Der Schlüssel ist der Name des Plugins ohne `@attraccess/plugin-`: `@attraccess/plugin-shelly` und `shelly` sind beide `shelly`. `http`, `mqtt` und `companion` gehören Attraccess; kein Plugin darf Geräte unter diesen Schlüsseln anbieten.
 
 | Methode                    | Wann                                                                                                                                                                                                                        |
 | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -241,8 +241,8 @@ Attraccess hat **einen Satz Seiten** für die Geräte aller Anbieter:
 | Seite                        | Adresse                              | Inhalt                                                                      |
 | ---------------------------- | ------------------------------------ | --------------------------------------------------------------------------- |
 | Liste                        | `/devices` (`?provider=<Schlüssel>`) | Alle Geräte, nach Anbieter filterbar                                        |
-| Auswahl **Gerät hinzufügen** | öffnet sich über der Liste           | Jeder Weg zum Hinzufügen jedes aktiven Plugins                              |
-| Seite zum Hinzufügen         | `/devices/new/<Anbieter>/<Weg>`      | Die Schritte eines Wegs, von Ihrem Plugin gezeichnet                        |
+| Auswahl **Gerät hinzufügen** | öffnet sich über der Liste           | Ein Eintrag je Geräteart jedes aktiven Plugins                              |
+| Seite zum Hinzufügen         | `/devices/new/<Anbieter>`            | Die Schritte einer Geräteart, von Ihrem Plugin gezeichnet                   |
 | Geräteseite                  | `/devices/<Anbieter>/<ID>`           | Tabs **Übersicht**, **Einstellungen**, **Flows** und die Tabs Ihres Plugins |
 
 Die **Übersicht** (aktuelle Werte mit **Jetzt lesen**, Testaktionen, Ereignisse), das Namensfeld und **Löschen** kommen aus der Beschreibung Ihres Backends. Ihr **Frontend**-Plugin ergänzt, was nur es wissen kann, mit `getDeviceUi()` aus dem Frontend-SDK (`@attraccess/plugins-frontend-sdk`):
@@ -253,12 +253,12 @@ import type { PluginDeviceUi } from '@attraccess/plugins-frontend-sdk';
 getDeviceUi(): PluginDeviceUi {
   return {
     provider: 'demo', // der Schlüssel des Backend-Anbieters
-    providerName: 'Demo-Relais', // in der Auswahl und auf Tabs gezeigt
-    addOptions: [
+    providerName: 'Demo-Relais', // auf Tabs und in der Geräteliste gezeigt
+    kinds: [
       {
-        key: 'network', // Teil der Adresse: /devices/new/demo/network
-        title: 'Relais im Netzwerk',
-        description: 'Ein Relais über seine IP-Adresse finden.',
+        provider: 'demo', // die Seite zum Hinzufügen ist /devices/new/demo
+        name: 'Demo-Relais',
+        description: 'Im Netzwerk',
         icon: <WifiIcon className="size-5" />,
         keywords: ['ip', 'lan'], // weitere Wörter, die die Suche der Auswahl findet
         isVisible: (auth) => hasPluginAuthPermission(auth, 'resources.update'),
@@ -283,13 +283,14 @@ getDeviceUi(): PluginDeviceUi {
 }
 ```
 
-| Teil         | Wo es erscheint                                                                                                                                                                                                                    |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `addOptions` | Je ein Eintrag in der Auswahl **Gerät hinzufügen**, unter `providerName` gruppiert. Sein `render` erscheint auf der Seite zum Hinzufügen. Rufen Sie `onAdded(deviceId)` auf, öffnet sich die Geräteseite; `onCancel()` geht zurück |
-| `sections`   | Karten im Tab **Einstellungen**, unter **Allgemein**. Jede hat ihr eigenes Formular und **Speichern**. Mit `layout: 'bare'` zeichnen Sie mehrere Karten selbst                                                                     |
-| `tabs`       | Weitere Tabs der Geräteseite mit dem Namen `<Titel> · <providerName>`, zum Beispiel **Firmware · Shelly**                                                                                                                          |
+| Teil       | Wo es erscheint                                                                                                                                                                                                                                               |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `kinds`    | Je ein Eintrag in der Auswahl **Gerät hinzufügen**, meist genau einer, ohne Gruppen. Sein `render` erscheint auf der Seite zum Hinzufügen `/devices/new/<Anbieter>`. Rufen Sie `onAdded(deviceId)` auf, öffnet sich die Geräteseite; `onCancel()` geht zurück |
+| `sections` | Karten im Tab **Einstellungen**, unter **Allgemein**. Jede hat ihr eigenes Formular und **Speichern**. Mit `layout: 'bare'` zeichnen Sie mehrere Karten selbst                                                                                                |
+| `tabs`     | Weitere Tabs der Geräteseite mit dem Namen `<Titel> · <providerName>`, zum Beispiel **Firmware · Shelly**                                                                                                                                                     |
 
-- `isVisible` blendet einen Weg, Abschnitt oder Tab aus, zum Beispiel für Personen ohne eine Berechtigung Ihres Plugins. Ein Abschnitt oder Tab bekommt dafür das `device` (`PluginDeviceDetails`: Anbieter, ID, Name, Typ, Modell, `removable`, `renamable`, Status).
+- Eine Geräteart entscheidet in ihrem eigenen `render`, wie ein Gerät hinzugefügt wird: Zeigen Sie zuerst, was sich finden lässt (im Netzwerk gefunden, auf einem Server angekündigt), und danach die anderen Wege (per Adresse, per Code, aus einer Vorlage), wie es Shelly und MQTT-Geräte tun. Bieten Sie nicht je Weg einen Auswahl-Eintrag an.
+- `isVisible` blendet eine Geräteart, einen Abschnitt oder Tab aus, zum Beispiel für Personen ohne eine Berechtigung Ihres Plugins. Ein Abschnitt oder Tab bekommt dafür das `device` (`PluginDeviceDetails`: Anbieter, ID, Name, Typ, Modell, `removable`, `renamable`, Status).
 - Schlüssel sind stabil und in Ihrem Plugin eindeutig. Ein Tab darf nicht `overview`, `settings` oder `flows` heißen.
 - Das Host-Frontend zeichnet jedes Teil in einer Fehlergrenze: Ein Teil, das einen Fehler wirft, bringt die Seite nicht zum Absturz.
 - `getDeviceUi()` ist optional. Ohne sie haben die Geräte trotzdem die gemeinsamen Seiten, nur ohne Ihre Schritte und Einstellungen.

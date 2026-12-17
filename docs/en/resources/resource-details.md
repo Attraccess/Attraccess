@@ -92,7 +92,7 @@ Below it are the tiles. Which ones you see depends on your rights:
 | **Usage**       | Manage resources or maintenance                     | Sessions and operating time this month                                                                                 |
 | **Settings**    | Manage resources                                    | Every settings page of the resource, including documentation, flows, forms and groups                                  |
 
-The devices of all plugins (Shelly, Matter, WAGO and others), your self-defined devices and Companion PCs share the one tile **Devices**. It appears as soon as a flow of the resource uses a device.
+The devices of all plugins (Shelly, Matter, WAGO and others), your HTTP and MQTT devices and Companion PCs share the one tile **Devices**. It appears as soon as a flow of the resource uses a device.
 
 An introducer without other rights sees only **People**. Without the **maintenance** or **billing** license module the parts that need it are not shown.
 

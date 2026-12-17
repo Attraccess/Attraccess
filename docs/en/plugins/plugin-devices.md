@@ -25,7 +25,7 @@ const registration = context.devices.register(provider);
 registration.setReady(true);
 ```
 
-`context.devices` needs no permission. A plugin has **one** provider. Saved flow nodes name it by the **name of the plugin** (`provider`), so a plugin that changes its name loses its place in flows. The key is the plugin's name without `@attraccess/plugin-`: `@attraccess/plugin-shelly` and `shelly` are both `shelly`. `custom` and `companion` belong to Attraccess.
+`context.devices` needs no permission. A plugin has **one** provider. Saved flow nodes name it by the **name of the plugin** (`provider`), so a plugin that changes its name loses its place in flows. The key is the plugin's name without `@attraccess/plugin-`: `@attraccess/plugin-shelly` and `shelly` are both `shelly`. `http`, `mqtt` and `companion` belong to Attraccess; no plugin may offer devices under these keys.
 
 | Method                     | When                                                                                                                                                                                                         |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -238,12 +238,12 @@ While a device page is open, the browser subscribes to the live topic `device` f
 
 Attraccess has **one set of pages** for the devices of all providers:
 
-| Page                  | Address                            | Content                                                                |
-| --------------------- | ---------------------------------- | ---------------------------------------------------------------------- |
-| List                  | `/devices` (`?provider=<key>`)     | All devices, filterable by provider                                    |
-| **Add device** picker | opens over the list                | Every add option of every active plugin                                |
-| Add page              | `/devices/new/<provider>/<option>` | The steps of one add option, rendered by your plugin                   |
-| Device page           | `/devices/<provider>/<id>`         | Tabs **Overview**, **Settings**, **Flows** and the tabs of your plugin |
+| Page                  | Address                        | Content                                                                |
+| --------------------- | ------------------------------ | ---------------------------------------------------------------------- |
+| List                  | `/devices` (`?provider=<key>`) | All devices, filterable by provider                                    |
+| **Add device** picker | opens over the list            | One entry for every kind of device of every active plugin              |
+| Add page              | `/devices/new/<provider>`      | The steps of one kind, rendered by your plugin                         |
+| Device page           | `/devices/<provider>/<id>`     | Tabs **Overview**, **Settings**, **Flows** and the tabs of your plugin |
 
 The **Overview** (current values with **Read now**, test actions, events) and the name field and **Delete** come from your backend description. Your **frontend** plugin adds what only it can know by implementing `getDeviceUi()` of the frontend SDK (`@attraccess/plugins-frontend-sdk`):
 
@@ -253,12 +253,12 @@ import type { PluginDeviceUi } from '@attraccess/plugins-frontend-sdk';
 getDeviceUi(): PluginDeviceUi {
   return {
     provider: 'demo', // the key of the backend provider
-    providerName: 'Demo relays', // shown in the picker and on tabs
-    addOptions: [
+    providerName: 'Demo relays', // shown on tabs and in the device list
+    kinds: [
       {
-        key: 'network', // part of the address: /devices/new/demo/network
-        title: 'Relay on the network',
-        description: 'Find a relay by its IP address.',
+        provider: 'demo', // the add page is /devices/new/demo
+        name: 'Demo relay',
+        description: 'On your network',
         icon: <WifiIcon className="size-5" />,
         keywords: ['ip', 'lan'], // more words the picker's search finds
         isVisible: (auth) => hasPluginAuthPermission(auth, 'resources.update'),
@@ -283,13 +283,14 @@ getDeviceUi(): PluginDeviceUi {
 }
 ```
 
-| Piece        | Where it appears                                                                                                                                                                             |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `addOptions` | One entry each in the **Add device** picker, grouped under `providerName`. Its `render` is shown on the add page. Call `onAdded(deviceId)` and the device page opens; `onCancel()` goes back |
-| `sections`   | Cards on the **Settings** tab, below **General**. Each has its own form and **Save**. `layout: 'bare'` lets you draw several cards yourself                                                  |
-| `tabs`       | Further tabs of the device page, labelled `<Title> · <providerName>`, for example **Firmware · Shelly**                                                                                      |
+| Piece      | Where it appears                                                                                                                                                                                                              |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `kinds`    | One entry each in the **Add device** picker, usually exactly one, with no groups. Its `render` is shown on the add page `/devices/new/<provider>`. Call `onAdded(deviceId)` and the device page opens; `onCancel()` goes back |
+| `sections` | Cards on the **Settings** tab, below **General**. Each has its own form and **Save**. `layout: 'bare'` lets you draw several cards yourself                                                                                   |
+| `tabs`     | Further tabs of the device page, labelled `<Title> · <providerName>`, for example **Firmware · Shelly**                                                                                                                       |
 
-- `isVisible` hides an option, section or tab, for example for users without a permission of your plugin. A section or tab gets the `device` (`PluginDeviceDetails`: provider, id, name, type, model, `removable`, `renamable`, health) for it.
+- A kind decides how a device is added, inside its own `render`: show what can be found first (found on the network, announced on a server), and the other ways after it (by address, by code, from a template), as Shelly and MQTT devices do. Do not offer one picker entry per way.
+- `isVisible` hides a kind, section or tab, for example for users without a permission of your plugin. A section or tab gets the `device` (`PluginDeviceDetails`: provider, id, name, type, model, `removable`, `renamable`, health) for it.
 - Keys are stable and unique in your plugin. A tab must not use `overview`, `settings` or `flows`.
 - The host renders every piece inside an error boundary: a piece that throws does not break the page.
 - `getDeviceUi()` is optional. Without it the devices still have the common pages, only without your add steps and settings.

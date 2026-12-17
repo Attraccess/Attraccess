@@ -2,24 +2,25 @@
 
 <!-- llms-description: What a device is in Attraccess (parts, states, events, actions, health), where devices come from, the Devices page, the Devices tile of a resource and the permissions. -->
 
-A **device** is anything outside Attraccess that a flow can read or switch: a plug, a lock, a light, a meter, a PC, a controller or your own box with an HTTP or MQTT interface. All devices are in one list, and all of them are used in [flows](flows/overview.md) with the same six [device nodes](flows/device-nodes.md).
+A **device** is anything outside Attraccess that a flow can read or switch: a plug, a lock, a light, a meter, a PC, a controller or your own box with an HTTP interface or on an MQTT server. All devices are in one list, and all of them are used in [flows](flows/overview.md) with the same six [device nodes](flows/device-nodes.md).
 
 > [!WARNING]
 > Devices and flows are for operation and convenience. They are **not a safety function**: never use them as an emergency stop, as personnel protection or instead of a safety circuit.
 
 ## Where devices come from
 
-| Comes from     | Devices                                                                                                                                                                       | Added with                  |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
-| **Attraccess** | Devices you define yourself, for example Tasmota plugs, Zigbee2MQTT sensors, ESPHome boards or any web interface. See [Self-Defined Devices](devices/self-defined-devices.md) | **Add device**              |
-| **Companion**  | PCs that run the [Companion app](devices/companion.md)                                                                                                                        | **Devices** → **Companion** |
-| **Shelly**     | Shelly plugs, switches, lights, covers, meters and inputs. See [Shelly](plugins/shelly/overview.md)                                                                           | **Add device**              |
-| **Matter**     | Matter devices and the devices behind a Matter bridge. See [Matter](plugins/matter/overview.md)                                                                               | **Add device**              |
-| **WAGO**       | WAGO CC100 controllers. See [WAGO](plugins/wago/overview.md)                                                                                                                  | **Add device**              |
-| **CESentry**   | CESentry locks                                                                                                                                                                | **Add device**              |
-| Other plugins  | Whatever the plugin offers. See [Devices of a Plugin](plugins/plugin-devices.md)                                                                                              | **Add device**              |
+| Comes from      | Devices                                                                                                                                            | Added with                  |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| **HTTP device** | Web services and devices with a web interface. See [HTTP Devices](devices/http-devices.md)                                                         | **Add device**              |
+| **MQTT device** | Devices on one of your MQTT servers, for example Tasmota plugs, Zigbee2MQTT sensors or ESPHome boards. See [MQTT Devices](devices/mqtt-devices.md) | **Add device**              |
+| **Companion**   | PCs that run the [Companion app](devices/companion.md)                                                                                             | **Devices** → **Companion** |
+| **Shelly**      | Shelly plugs, switches, lights, covers, meters and inputs. See [Shelly](plugins/shelly/overview.md)                                                | **Add device**              |
+| **Matter**      | Matter devices and the devices behind a Matter bridge. See [Matter](plugins/matter/overview.md)                                                    | **Add device**              |
+| **WAGO**        | WAGO CC100 controllers. See [WAGO](plugins/wago/overview.md)                                                                                       | **Add device**              |
+| **CESentry**    | CESentry locks                                                                                                                                     | **Add device**              |
+| Other plugins   | Whatever the plugin offers. See [Devices of a Plugin](plugins/plugin-devices.md)                                                                   | **Add device**              |
 
-Every device of a plugin is added, viewed, tested and edited on the same pages of Attraccess as your own devices. Plugins have no sidebar item or device page of their own for this. What concerns a plugin as a whole, such as the Matter connection or the default MQTT server of WAGO, is a section of its own under **Settings**.
+Every device of a plugin is added, viewed, tested and edited on the same pages of Attraccess as HTTP and MQTT devices. Plugins have no sidebar item or device page of their own for this. What concerns a plugin as a whole, such as the Matter connection or the default MQTT server of WAGO, is a section of its own under **Settings**.
 
 An MQTT server is not a device. It is the way to reach devices: set it up once under [MQTT Servers](devices/mqtt/server-setup.md) and use it for as many devices as you like.
 
@@ -43,7 +44,7 @@ Open **Devices** → **All devices** in the sidebar. You need the permission **M
 
 The table shows every device with its status, some current values and the flows that use it. You can search, sort, and filter by **Comes from** and **Status**. A link such as `/devices?provider=shelly` opens the list with the filter for one source already set.
 
-- **Add device** opens a list of everything that can be added: your own HTTP or MQTT devices and what the installed plugins offer, each with a short description. You can search it. Choose one and its steps open on their own page (`/devices/new/<source>/<way>`). A way that needs a permission you do not have is not listed (Matter, for example, asks for its own permission to add a device). See [Self-Defined Devices](devices/self-defined-devices.md) and the page of the plugin.
+- **Add device** opens a list with **one entry for every kind of device**: **HTTP device**, **MQTT device**, **Matter device**, **Shelly**, **WAGO CC100 controller**, **CESentry lock** and what other installed plugins offer, each with a short description. You can search it. Choose one and the page of that kind opens (`/devices/new/<kind>`); it decides how the device is added. An **MQTT device** shows what was found on your MQTT servers first. **Shelly** shows the Shellys found on your network first, then **Enter an address** and **Set up a new Shelly over Bluetooth**. A kind you may not use is not listed (Matter, for example, asks for its own permission to add a device). See [HTTP Devices](devices/http-devices.md), [MQTT Devices](devices/mqtt-devices.md) and the page of the plugin.
 - The ⋮ menu of a row has **Open** (the [device page](#the-device-page)), **Edit** (its **Settings** tab) and, for devices that can be deleted, **Delete**, which asks first.
 
 If the notice **Not all devices can be shown** appears, at least one source of devices does not work now. **Open the settings** takes you to the settings of that plugin:
@@ -55,6 +56,10 @@ If the notice **Not all devices can be shown** appears, at least one source of d
 | … is not ready.                         | The plugin has started but cannot work yet, for example because the Matter sidecar is not connected              |
 | … does not answer.                      | The plugin did not give its list of devices in time                                                              |
 | … is missing, disabled or not licensed. | Flows use devices of a plugin that is not running. These flows cannot read or switch those devices until it runs |
+
+### After updating
+
+HTTP and MQTT devices used to be one kind. The update moves each device to its kind and splits a device that used both, or several MQTT servers, into `<name> (HTTP)` and `<name> (MQTT)`. The **Devices** list then shows the notice **Some devices were split** with the names, and how many flow nodes could not be assigned to one half. Check the flows named there, then click **Dismiss**. Details: [MQTT Devices](devices/mqtt-devices.md#after-updating) and [HTTP Devices](devices/http-devices.md#after-updating).
 
 ## The device page
 
@@ -104,7 +109,8 @@ Two things still need a single API instance: [Companion PCs](devices/companion.m
 
 ## See Also
 
-- [Self-Defined Devices](devices/self-defined-devices.md) -- Your own HTTP and MQTT devices
+- [HTTP Devices](devices/http-devices.md) -- Web services and devices with a web interface
+- [MQTT Devices](devices/mqtt-devices.md) -- Devices on your MQTT servers
 - [Devices from Plugins](plugins/plugin-devices.md) -- How plugins add their devices to these pages
 - [Device Nodes](flows/device-nodes.md) -- Use devices in flows
 - [Meters](flows/energy-metering.md) -- Bill consumption from a device's counter
