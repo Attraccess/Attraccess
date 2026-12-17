@@ -1,20 +1,20 @@
 # Devices from Plugins
 
-<!-- llms-description: For plugin developers: offer the devices of a plugin to flows, the Devices page and the resource page with context.devices, including states, events, actions, observing, outcomes, readiness and tests. -->
+<!-- llms-description: For plugin developers: offer devices to flows and the shared device pages with context.devices and getDeviceUi(), including guarded test actions, rename, delete and live updates. -->
 
-A plugin that talks to hardware offers its devices to Attraccess. They then appear on the [Devices page](devices/overview.md), in the **Devices** tile of a resource and in the six [device nodes](flows/device-nodes.md). The plugin builds no flow nodes and no tile for them.
+A plugin that talks to hardware offers its devices to Attraccess. They then appear on the [Devices page](devices/overview.md), in the **Devices** tile of a resource and in the six [device nodes](flows/device-nodes.md). The plugin builds no flow nodes and no tile for them, and no list or device page either: adding, viewing, testing and editing a device happen on the [pages of Attraccess](#pages-for-your-devices), and the plugin plugs its own pieces into them.
 
 **Available from Attraccess 2.1.0-beta.0.** Set `attraccessVersion.min` to `2.1.0-beta.0` (npm: `attraccess.host` to `^2.1.0-beta.0`) and use `@attraccess/plugins-backend-sdk` from the same version.
 
 ## Who does what
 
-| The plugin                                                    | Attraccess                                                                |
-| ------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| Pairs and stores its devices, has its own administration page | Lists the devices and lets administrators choose them                     |
-| Describes them: parts, states, events, actions                | Builds the settings of the flow nodes from the description                |
-| Reports values, events and interruptions as they happen       | Limits, hysteresis, starting points after an interruption, starting flows |
-| Asks a device for a value when told to                        | Time limits, "not available", metering                                    |
-| Does an action once and says how it went                      | Failure settings, several parts at once, the result in the flow           |
+| The plugin                                                  | Attraccess                                                                |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Pairs and stores its devices, offers its steps and settings | Lists the devices, lets administrators choose them, and gives them a page |
+| Describes them: parts, states, events, actions              | Builds the settings of the flow nodes from the description                |
+| Reports values, events and interruptions as they happen     | Limits, hysteresis, starting points after an interruption, starting flows |
+| Asks a device for a value when told to                      | Time limits, "not available", metering                                    |
+| Does an action once and says how it went                    | Failure settings, several parts at once, the result in the flow           |
 
 Attraccess stores nothing a provider says. Saved flow nodes only refer to it by keys.
 
@@ -44,7 +44,8 @@ const describe = (relay: Relay): DeviceDescription => ({
   type: 'plug',
   model: 'Demo R1',
   health: { state: relay.connected ? 'reachable' : 'unreachable', reason: null, since: relay.connectedChangedAt },
-  link: `/demo/relays/${relay.serialNumber}`,
+  removable: true,
+  renamable: true,
   parts: [
     {
       key: MAIN_DEVICE_PART,
@@ -69,6 +70,8 @@ const describe = (relay: Relay): DeviceDescription => ({
           arguments: [{ key: 'on', name: { en: 'On', de: 'Ein' }, type: 'boolean', required: true }],
           timeoutSeconds: 10,
           confirms: true,
+          // Optional: a test run on the device page asks first, and Attraccess refuses it without that confirmation.
+          guard: { text: { en: 'The relay switches the machine.', de: 'Das Relais schaltet die Maschine.' } },
         },
       ],
     },
@@ -85,7 +88,9 @@ Rules:
 - A device without parts has one part with the key `MAIN_DEVICE_PART` (`main`). The user interface then shows no part.
 - Put the unit in `unit` and give the value in this unit. A counter that only grows has `cumulative: true`: a drop then never starts a flow.
 - `readable: true` only when the device itself can be asked for the value. Without it, a read answers with the last reported value.
-- `attention` lists what an administrator should look at, for example an empty battery, with a severity and a link. It appears under **Needs attention** of the resource.
+- `attention` lists what an administrator should look at, for example an empty battery, with a severity and a `link`. It appears under **Needs attention** of the resource. Link to a page of Attraccess where it can be solved: the device page (`/devices/<provider>/<id>`), one of its tabs (`/devices/<provider>/<id>/<tab>`) or the Settings page.
+- `removable: true` makes the device page offer **Delete**, and `renamable: true` a name field under **Settings**. Without them the page offers neither. The matching methods of the provider are then called, see [Rename and delete](#rename-and-delete).
+- There is no `link` for the device itself: Attraccess has the page.
 - `health` is `reachable`, `sleeping`, `stale`, `unreachable`, `faulted` or `unknown`. Use only those that apply.
 
 `list()` and `describe()` **throw** when nobody can say now. An empty list means "there are none", and `null` means "this device no longer exists": Attraccess then shows flow nodes as broken.
@@ -146,6 +151,14 @@ export class RelayProvider implements DeviceProvider {
     return relay ? readingOf(relay) : unavailableReading('timeout');
   }
 
+  async rename(deviceId: string, name: string): Promise<void> {
+    await this.relays.rename(deviceId, name);
+  }
+
+  async remove(deviceId: string): Promise<void> {
+    await this.relays.forget(deviceId);
+  }
+
   async execute(request: DeviceActionRequest): Promise<DeviceActionResult> {
     const relay = await this.relays.find(request.deviceId);
     if (!relay || request.part !== MAIN_DEVICE_PART || request.action !== 'set') {
@@ -197,8 +210,91 @@ Attraccess checks the arguments against your description before it calls `execut
 - `reason` is a short stable code or a sentence, and `data` what the device answered. Both reach the flow and its log, so never put secrets there.
 - A rejected promise means: unknown what happened.
 - `executionId` names this one execution. A node that runs again, as in a loop, gets a new one. Send it along when the device can recognise a message it received twice, and never send an action twice yourself.
-- `origin` is `flow` or `test` (somebody tried the action on the Devices page). `flow` names the run and the node for your own log.
+- `origin` is `flow` or `test` (somebody tried the action on the device page). `flow` names the run and the node for your own log.
 - Attraccess does not check permissions of your plugin: whoever may edit flows may use every device. Refuse actions that must never run from a flow.
+
+### Rename and delete
+
+`rename(deviceId, name)` is only called for a device that says `renamable: true`, and `remove(deviceId)` only for one that says `removable: true`. Throw when it cannot be done: the person sees the error and the device stays. After `remove`, tell Attraccess with `registration.changed()` (or `observer.device(null)`) so that flows and pages notice. Attraccess asks for a confirmation before **Delete**, names the flows that use the device, and records both actions in the [audit log](settings/audit-log.md#devices-of-all-sources).
+
+### Test actions and `guard`
+
+On the **Overview** of the device page, an administrator can run any action once on the real device (`origin: 'test'`). Give an action a `guard` with a short text in both languages when it has an effect in the real world, such as opening a door or starting a machine. The page then asks for a confirmation that names the device and the action, and the API refuses the run when the request does not carry `confirmed: true`. The check is made on the server, not only in the page. Flows are not asked: the guard protects the manual test only.
+
+The API of the pages is under `/api/devices` and needs `resources.update`:
+
+| Request                             | What it does                                                                                       |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `POST /:provider/:deviceId/actions` | Runs one action (`part`, `action`, `arguments`, `confirmed`) and answers with the outcome and time |
+| `POST /:provider/:deviceId/read`    | Asks the device itself for one state (**Read now**); calls `read` of the provider                  |
+| `PATCH /:provider/:deviceId`        | Renames the device (`name`); calls `rename`                                                        |
+| `DELETE /:provider/:deviceId`       | Deletes the device; calls `remove`                                                                 |
+
+### The live topic
+
+While a device page is open, the browser subscribes to the live topic `device` for this device (see [Live updates](plugins/developing-plugins.md#live-updates)). Attraccess then calls your `observe` and keeps the observation until the page is closed. Every `readings`, `health` and `event` you report reaches the page within about a tenth of a second, so the values change without polling. Whoever subscribes needs `resources.update`. A provider that polls therefore only polls for open pages or flows.
+
+## Pages for your devices
+
+Attraccess has **one set of pages** for the devices of all providers:
+
+| Page                  | Address                            | Content                                                                |
+| --------------------- | ---------------------------------- | ---------------------------------------------------------------------- |
+| List                  | `/devices` (`?provider=<key>`)     | All devices, filterable by provider                                    |
+| **Add device** picker | opens over the list                | Every add option of every active plugin                                |
+| Add page              | `/devices/new/<provider>/<option>` | The steps of one add option, rendered by your plugin                   |
+| Device page           | `/devices/<provider>/<id>`         | Tabs **Overview**, **Settings**, **Flows** and the tabs of your plugin |
+
+The **Overview** (current values with **Read now**, test actions, events) and the name field and **Delete** come from your backend description. Your **frontend** plugin adds what only it can know by implementing `getDeviceUi()` of the frontend SDK (`@attraccess/plugins-frontend-sdk`):
+
+```tsx
+import type { PluginDeviceUi } from '@attraccess/plugins-frontend-sdk';
+
+getDeviceUi(): PluginDeviceUi {
+  return {
+    provider: 'demo', // the key of the backend provider
+    providerName: 'Demo relays', // shown in the picker and on tabs
+    addOptions: [
+      {
+        key: 'network', // part of the address: /devices/new/demo/network
+        title: 'Relay on the network',
+        description: 'Find a relay by its IP address.',
+        icon: <WifiIcon className="size-5" />,
+        keywords: ['ip', 'lan'], // more words the picker's search finds
+        isVisible: (auth) => hasPluginAuthPermission(auth, 'resources.update'),
+        render: ({ onAdded, onCancel }) => <AddRelay onAdded={onAdded} onCancel={onCancel} />,
+      },
+    ],
+    sections: [
+      {
+        key: 'connection',
+        title: 'Connection',
+        render: ({ deviceId, onSaved }) => <ConnectionForm deviceId={deviceId} onSaved={onSaved} />,
+      },
+    ],
+    tabs: [
+      {
+        key: 'firmware', // part of the address: /devices/demo/<id>/firmware
+        title: 'Firmware',
+        render: ({ deviceId }) => <FirmwareTab deviceId={deviceId} />,
+      },
+    ],
+  };
+}
+```
+
+| Piece        | Where it appears                                                                                                                                                                             |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `addOptions` | One entry each in the **Add device** picker, grouped under `providerName`. Its `render` is shown on the add page. Call `onAdded(deviceId)` and the device page opens; `onCancel()` goes back |
+| `sections`   | Cards on the **Settings** tab, below **General**. Each has its own form and **Save**. `layout: 'bare'` lets you draw several cards yourself                                                  |
+| `tabs`       | Further tabs of the device page, labelled `<Title> · <providerName>`, for example **Firmware · Shelly**                                                                                      |
+
+- `isVisible` hides an option, section or tab, for example for users without a permission of your plugin. A section or tab gets the `device` (`PluginDeviceDetails`: provider, id, name, type, model, `removable`, `renamable`, health) for it.
+- Keys are stable and unique in your plugin. A tab must not use `overview`, `settings` or `flows`.
+- The host renders every piece inside an error boundary: a piece that throws does not break the page.
+- `getDeviceUi()` is optional. Without it the devices still have the common pages, only without your add steps and settings.
+- Do not add a sidebar item or a page for your devices. If your plugin had them, return a route that redirects to `/devices?provider=<key>`, so that bookmarks still work.
+- What concerns the **plugin as a whole** (a connection, defaults, an overview of all devices) belongs to the admin settings: return a contribution for `ADMIN_SETTINGS_SLOT` from `getSlotContributions()`. It appears as its own section under **Settings**.
 
 ## Tests
 
@@ -209,7 +305,7 @@ The Attraccess repository has two test suites for providers:
 
 They are not part of the npm package. Plugins outside the repository can copy the first file; it depends only on the types of the SDK and a test runner with `describe`, `it` and `expect`.
 
-Complete providers to read: Shelly (`apps/plugins/shelly/backend/provider`, polling and WebSocket), Matter (`apps/plugins/matter/backend/devices-provider`) and WAGO (`apps/plugins/wago/backend/devices`).
+Complete providers to read: Shelly (`apps/plugins/shelly/backend/provider`, polling and WebSocket), Matter (`apps/plugins/matter/backend/devices-provider`) and WAGO (`apps/plugins/wago/backend/devices`). For `getDeviceUi()`, read `apps/plugins/shelly/frontend/src/plugin.tsx`.
 
 ## When a plugin still adds flow nodes
 

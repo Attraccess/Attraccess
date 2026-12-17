@@ -38,8 +38,14 @@ im Browser in Betrieb, benennen seine Ein- und Ausgänge, lesen Modbus-Zähler u
 
 ## Wo es erscheint
 
-- **WAGO** in der Gruppe **Geräte** der Seitenleiste: Controller-Liste, Inbetriebnahme, Konfiguration, Live-Steuerung,
-  Diagnose und Revisionsverlauf.
+- WAGO hat keinen Eintrag in der Seitenleiste. Ein Controller ist ein Gerät wie jedes andere, mit der üblichen
+  [Geräteseite](devices/overview.md#die-seite-eines-geräts) unter `/devices/wago/<id>`. **Geräte** → **Alle Geräte** mit dem
+  Filter **Herkunft** = **WAGO** listet die Controller (die alte Adresse `/wago` öffnet sie). **Gerät hinzufügen** →
+  **WAGO-CC100-Controller** nimmt einen Controller in Betrieb oder registriert ihn.
+- Die Geräteseite hat die Tabs **Übersicht** (Live-Werte, Testaktionen), **Einstellungen** (**Allgemein**, die Karte
+  **Controller** mit Details, Software, Netzwerk und Entfernen), **Flows**, **Konfiguration** (die Frontplatte: Eingänge,
+  Ausgänge und Modbus-Geräte) und **Verlauf** (Revisionen, Ablehnungen, Zurücksetzen). Der Standard-MQTT-Server für neue
+  Controller ist ein Bereich **WAGO** unter **Einstellungen**.
 - Jeder beanspruchte Controller auf der Seite **Alle Geräte** und in den [Geräteknoten](flows/device-nodes.md) der
   Flows, mit einem Teil je Kanal. Siehe [Steuerungen in Flows](plugins/wago/cc100-runtime.md#steuerungen-in-flows).
 

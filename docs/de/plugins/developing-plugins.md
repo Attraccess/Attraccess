@@ -1615,6 +1615,9 @@ Reservierungs-Plugin läuft deshalb mit einer Instanz (siehe
 > [!IMPORTANT]
 > Geräte werden **nicht** als Flow-Knoten angeboten. Registrieren Sie sie mit `context.devices` (braucht keine Berechtigung), dann arbeiten die Geräteknoten von Attraccess mit ihnen: siehe [Geräte aus Plugins](plugins/plugin-devices.md). Die hier beschriebenen Knoten sind für alles, was kein Gerät ist. Das Update auf 2.1.0-beta.0 entfernt einmalig die Plugin-Knoten, die in bestehenden Flows gespeichert sind, siehe [Aktualisierung](installation/updating.md#flows-arbeiten-jetzt-mit-geräten).
 
+> [!NOTE]
+> Der Frontend-Teil eines Plugins ergänzt für seine Geräte keinen Seitenleisten-Eintrag und keine Seite. Attraccess hat für jeden Anbieter eine Liste, eine Auswahl **Gerät hinzufügen** und eine Geräteseite; stecken Sie Ihre Teile dort mit `getDeviceUi()` ein, siehe [Geräte aus Plugins](plugins/plugin-devices.md#seiten-für-ihre-geräte). Einstellungen, die das Plugin als Ganzes betreffen, gehören in den `admin.settings`-[Slot](#slots-eingebettete-erweiterungspunkte).
+
 Ein Backend-Plugin kann dem Flow-Editor Knoten hinzufügen, indem sein Modul `flowNodes` liefert (siehe `PluginFlowNodeDefinition` im SDK). Trigger-Knoten (`isInput: true`) starten Flows, wenn das Plugin `context.flows.trigger(...)` aufruft; dafür ist die Berechtigung `TRIGGER_FLOWS` nötig. Der Aufruf trifft die Trigger-Knoten des Plugins in Ressourcen-Flows **und** in aktivierten [globalen Flows](flows/global-flows.md), mit demselben `matches`-Callback.
 
 #### Flow-Bereiche

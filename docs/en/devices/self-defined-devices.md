@@ -8,17 +8,20 @@ You need the permission **Manage Resources** (`resources.update`).
 
 ## Start
 
-Open **Devices** → **All devices** and click **New device**. There are three ways to start:
+Open **Devices** → **All devices** and click **Add device**. Choose one of the two entries of **Attraccess**:
 
-| Way                                     | Use it when                                                                                          |
-| --------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| **[Start from a template](#templates)** | You have a common device, such as a Tasmota plug. The template fills in everything; change it freely |
-| **[Find devices](#find-devices)**       | The device announces itself on an MQTT server for Home Assistant, as Zigbee2MQTT and ESPHome can     |
-| **Start empty**                         | Anything else                                                                                        |
+| Entry                    | Use it when                                                                                                                         |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| **HTTP or MQTT device**  | You define the device yourself. The next step asks how to start: **[Start from a template](#templates)** or **Start empty**         |
+| **Find devices on MQTT** | The device announces itself on an MQTT server for Home Assistant, as Zigbee2MQTT and ESPHome can: see [Find devices](#find-devices) |
+
+Each entry opens its own page (`/devices/new/custom/new` and `/devices/new/custom/find`). When the device is created, its [device page](devices/overview.md#the-device-page) opens.
 
 For MQTT, [connect the MQTT server](devices/mqtt/server-setup.md) first.
 
 ## The form
+
+The form has five cards: **Device**, **Connections**, **States**, **Events** and **Actions**. A new device is entered in them on the add page and saved with **Create device**. A device that exists is changed on its page under **Settings**: there **General** (the name) is followed by the same five cards with one **Save**. Changes you have not saved are lost when you leave, and Attraccess asks before.
 
 ### Device
 
@@ -93,7 +96,7 @@ An action is something the device can do, such as switching on: an MQTT message 
 | **Wait until the device or server answered**     | On by default. Off: the flow goes on at once, and a failure only appears in the log                                                                                                          |
 | **Give up after (seconds)**                      | 30 for new actions. Empty: no limit. Everything that started the flow waits that long too                                                                                                    |
 
-**Try it** asks **Really run …?** and then **really does it**. Make sure nobody is in danger.
+**Try it** asks **Really run …?** and then **really does it**. Make sure nobody is in danger. A saved device can also be tried on the **Overview** of its page: see [Test actions](devices/overview.md#the-device-page).
 
 #### When an action counts as done
 
@@ -140,7 +143,7 @@ Each template asks for a few things and then opens the filled-in form.
 Many devices announce themselves for Home Assistant ("MQTT discovery"), and Attraccess understands this too.
 
 1. Turn on the announcement in the device. In Zigbee2MQTT this is the Home Assistant integration. In ESPHome it is on by default with `mqtt:`. In Tasmota it is the command `SetOption19 1`, if your version still has it; otherwise use the [Tasmota template](#tasmota-plug).
-2. Open **Devices** → **All devices** → **Find devices** and choose the MQTT server. Keep the **Topic prefix** `homeassistant` unless you changed it in the devices.
+2. Open **Devices** → **All devices** → **Add device** → **Find devices on MQTT** and choose the MQTT server. Keep the **Topic prefix** `homeassistant` unless you changed it in the devices.
 3. Click **Search**. It takes a few seconds.
 4. Select the devices you want and add them. Devices you have already added are marked.
 
@@ -155,8 +158,8 @@ The result is an ordinary self-defined device that you can change. Attraccess do
 ### Tasmota plug
 
 1. In Tasmota open **Configuration** → **MQTT**. Enter your MQTT server and note the **Topic**, for example `tasmota_1A2B3C`.
-2. In Attraccess choose **New device** → **Tasmota plug (MQTT)**, the MQTT server, and enter the topic. Click **Continue**, check the name and click **Create device**.
-3. On the device page, the plug shows **Reachable** and its values.
+2. In Attraccess choose **Add device** → **HTTP or MQTT device** → **Tasmota plug (MQTT)**, the MQTT server, and enter the topic. Click **Continue**, check the name and click **Create device**.
+3. On the device page, the plug shows **Reachable** and its values under **Current values**.
 
 The template uses Tasmota's usual topics:
 
@@ -179,7 +182,7 @@ Tasmota sends its measurements only every five minutes. For limits such as "powe
 
 ### Zigbee2MQTT sensor
 
-1. Choose **New device** → **Zigbee2MQTT sensor**, the MQTT server, and enter the **Friendly name** as shown in Zigbee2MQTT, for example `door_workshop`.
+1. Choose **Add device** → **HTTP or MQTT device** → **Zigbee2MQTT sensor**, the MQTT server, and enter the **Friendly name** as shown in Zigbee2MQTT, for example `door_workshop`.
 2. Choose what it measures, for example **Door or window contact**.
 3. Tick **Availability is switched on in Zigbee2MQTT** only if it is. It is off by default there, and then the device would never count as online here.
 
@@ -189,7 +192,7 @@ The device reads `zigbee2mqtt/door_workshop`. For a Zigbee button, add an event 
 
 A relay box answers `GET /api/status` with `{"relay": {"on": true, "watts": 12.5}}` and switches with `POST /api/relay`. It wants an access token.
 
-1. **New device** → **Start empty**, name it, type **Plug or switch**.
+1. **Add device** → **HTTP or MQTT device** → **Start empty**, name it, type **Plug or switch**.
 2. **Add HTTP address**: `http://192.168.1.30`, login **Access token**, and the token. Click **Test connection**.
 3. **Add state** "On": path `/api/status`, **Where the value is** `relay.on`, kind **On or off**. Click **Read now**.
 4. **Add state** "Power": the same path, `relay.watts`, kind **Number**, unit `W`. Both states use one request.
@@ -201,7 +204,7 @@ The same way you can send a message to a chat or any other web service: an actio
 ### ESPHome
 
 1. Give the board an `mqtt:` section in its ESPHome configuration, with your MQTT server and a `topic_prefix`, for example `laser`.
-2. Choose **New device** → **ESPHome over MQTT**, enter the prefix and the names of the switch and the sensors as in their topics: `relay` for `laser/switch/relay/state`.
+2. Choose **Add device** → **HTTP or MQTT device** → **ESPHome over MQTT**, enter the prefix and the names of the switch and the sensors as in their topics: `relay` for `laser/switch/relay/state`.
 
 Other sensors of the board are at `laser/sensor/<name>/state`: add them as further states.
 
@@ -222,10 +225,11 @@ When the connection is back, the first values are the new starting point. They s
 
 ## Changing and deleting
 
+- Open the device (⋮ menu of the list → **Edit**, or its page → **Settings**), change the cards and click **Save**. The name can also be changed on its own under **General**.
 - Changes apply at once to every flow that uses the device. Nothing has to be restarted, also not after a change of the MQTT server.
-- Deleting a device also deletes its stored logins. Attraccess names the flows that use it first.
+- **Delete** is in the header of the device page and in the ⋮ menu of the list. It also deletes the stored logins. Attraccess names the flows that use the device first.
 - An MQTT server cannot be deleted while devices use it. Attraccess names them.
-- Creating, changing, deleting and trying out a device is recorded in the [audit log](settings/audit-log.md), without any secret.
+- Creating, changing, deleting, renaming and trying out a device is recorded in the [audit log](settings/audit-log.md), without any secret.
 
 ## Limits
 

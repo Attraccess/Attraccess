@@ -21,15 +21,27 @@ Das Hinzufügen oder Entfernen eines Eintrags im Register verändert die Geräte
   [Umzug von SQLite auf PostgreSQL](installation/updating.md#umzug-von-sqlite-auf-postgresql)).
 - Shelly-Geräte, die der Attraccess-Server über das Netzwerk per IP-Adresse erreicht. Ein neues Gerät, das noch nicht im
   Netzwerk ist, lässt sich über Bluetooth einrichten (siehe unten); es muss danach aber per IP-Adresse erreichbar sein.
-- Nutzer benötigen die Berechtigung **Ressourcen verwalten** (`resources.update`), um die Seite zu öffnen.
+- Nutzer benötigen die Berechtigung **Ressourcen verwalten** (`resources.update`), um Shelly-Geräte hinzuzufügen und zu verwalten.
 - Läuft Attraccess in einem Container, ist dessen Netzwerk nicht Ihr LAN. Geben Sie beim Suchen das Subnetz Ihrer Geräte
   an.
 
 ## Wo es erscheint
 
-**Shelly** in der Gruppe **Geräte** der Seitenleiste öffnet die Seite **Shelly-Geräte**, eine Tabelle mit Gerät, Adresse, Modell,
-Authentifizierungsstatus und Firmware. Bei einem Gerät mit Authentifizierung zeigt die Spalte, ob Attraccess sein
-Admin-Passwort hat: **Passwort hinterlegt**, **Passwort fehlt** oder **Passwort abgelehnt**.
+Shelly hat keinen Eintrag in der Seitenleiste und keine eigene Seite. Shelly-Geräte stehen in der Liste aller Geräte (**Geräte** → **Alle Geräte**, Filter **Herkunft** = **Shelly**), werden mit **Gerät hinzufügen** hinzugefügt und haben die übliche [Geräteseite](devices/overview.md#die-seite-eines-geräts). Die alte Adresse `/shelly` öffnet die Liste mit diesem Filter.
+
+| Was Sie wollen                              | Wo                                                                                                            |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Ein Gerät hinzufügen                        | **Gerät hinzufügen** → **Shelly im Netzwerk** oder **Neues Shelly über Bluetooth**                            |
+| Adresse, Modell, Auth-Status, erneut prüfen | Geräteseite, **Einstellungen** → Karte **Shelly-Verbindung**                                                  |
+| Admin-Passwort                              | **Einstellungen** → Karte **Shelly-Admin-Passwort**                                                           |
+| MQTT des Geräts                             | **Einstellungen** → Karte **Shelly-MQTT**                                                                     |
+| Firmware eines Geräts                       | Tab **Firmware · Shelly**                                                                                     |
+| Geräteinformationen                         | Tab **Diagnose · Shelly**                                                                                     |
+| Firmware aller Geräte                       | **Einstellungen** → Bereich **Shelly** (eine Tabelle mit einer Schaltfläche, die den Tab **Firmware** öffnet) |
+| Löschen                                     | **Löschen** in der Kopfzeile der Geräteseite                                                                  |
+
+Die Karte **Shelly-Verbindung** zeigt bei einem Gerät mit Authentifizierung, ob Attraccess sein Admin-Passwort hat:
+**Passwort hinterlegt**, **Passwort fehlt** oder **Passwort abgelehnt**.
 
 ## Admin-Passwörter
 
@@ -42,50 +54,55 @@ danach gefragt.
 - Es wird verschlüsselt auf dem Server gespeichert (mit einem Schlüssel, der aus `AUTH_SESSION_SECRET` des Servers
   abgeleitet wird), und es wird nie angezeigt, zurückgegeben oder exportiert. Es gibt ein Passwort pro Gerät für alle,
   die Ressourcen verwalten dürfen. Der Benutzername ist immer `admin`.
-- Ein geschütztes Gerät ohne hinterlegtes Passwort bietet in seinem Menü nur **Admin-Passwort hinterlegen** und
-  **Gerät löschen** an. **Admin-Passwort hinterlegen** prüft das Gerät erneut, prüft das Passwort und speichert es. Hat
-  das Gerät keine Authentifizierung mehr (zum Beispiel nach einem Zurücksetzen), wird nichts gespeichert und das Gerät
-  ist freigeschaltet.
+- Ein geschütztes Gerät ohne hinterlegtes Passwort zeigt auf seinen Tabs **Firmware** und **Diagnose** und in
+  **Shelly-MQTT** den Hinweis **Admin-Passwort nötig**. Hinterlegen Sie das Passwort unter **Einstellungen** →
+  **Shelly-Admin-Passwort**: Das Formular **Prüfen und hinterlegen** prüft das Gerät erneut, prüft das Passwort und
+  speichert es. Hat das Gerät keine Authentifizierung mehr (zum Beispiel nach einem Zurücksetzen), wird nichts
+  gespeichert und das Gerät ist freigeschaltet.
 - Lehnt das Gerät das hinterlegte Passwort ab (es wurde außerhalb von Attraccess geändert oder das Gerät
-  zurückgesetzt), schlägt der Aufruf fehl, die Zeile zeigt **Passwort abgelehnt**, und nur
-  **Admin-Passwort hinterlegen** und **Gerät löschen** bleiben. Dasselbe passiert, wenn sich das Passwort nicht mehr
+  zurückgesetzt), schlägt der Aufruf fehl, die Verbindungskarte zeigt **Passwort abgelehnt**, und dasselbe Formular erscheint wieder. Dasselbe passiert, wenn sich das Passwort nicht mehr
   entschlüsseln lässt, zum Beispiel nachdem sich `AUTH_SESSION_SECRET` geändert hat.
 - Findet Attraccess ein Gerät ohne Authentifizierung (zum Beispiel nach einem Zurücksetzen), verwirft es das
   hinterlegte Passwort. Bekommt das Gerät wieder ein Passwort, zeigt es **Passwort fehlt**, bis Sie das neue hinterlegen.
 - Das hinterlegte Passwort wird nur so gesendet, wie es die Generation des Geräts erwartet (Gen1 Basic, ab Gen2
   Digest). Findet eine Prüfung unter der Adresse ein Gerät einer anderen Generation, verwirft Attraccess das
   hinterlegte Passwort ebenfalls.
-- Über **Suchen** gefundene Geräte werden ohne Passwort hinzugefügt. Hinterlegen Sie es über das Menü des Geräts.
+- Über **Netzwerk durchsuchen** gefundene Geräte werden ohne Passwort hinzugefügt. Hinterlegen Sie es in den **Einstellungen** des Geräts.
 
 ## Was Sie tun können
 
-- **Über Bluetooth einrichten:** Nehmen Sie ein zurückgesetztes Gerät aus Ihrem Browser heraus in Ihr WLAN auf, siehe
-  [Neues Gerät über Bluetooth einrichten](#neues-gerät-über-bluetooth-einrichten).
-- **Gerät hinzufügen:** Geben Sie die IP-Adresse des Geräts ein. Attraccess prüft `GET /shelly`, um Generation und
-  Modell zu erkennen. Der Name ist optional. Bei einem Gerät mit Authentifizierung können Sie zusätzlich sein
-  **Admin-Passwort** angeben: Attraccess prüft es am Gerät und speichert es. Ist das Passwort falsch (oder antwortet
-  das Gerät nicht), wird nichts hinzugefügt, damit Sie es korrigieren können. Ohne Passwort wird das Gerät mit
-  **Passwort fehlt** hinzugefügt.
-- **Suchen:** Der Bereich **Geräte suchen** lauscht auf Geräte, die sich per mDNS melden, und prüft danach jede Adresse
-  eines Subnetzes. Lassen Sie das Subnetz leer, um die eigenen Netze des Servers zu durchsuchen. Erlaubt sind nur
-  private Bereiche bis höchstens /22. Alles Gefundene wird ins Register übernommen.
-- **Geräteinformationen anzeigen:** Name, Generation, Zeitzone, Betriebszeit, Netzwerk und WLAN-Signal sowie der
-  Ausgangszustand mit Leistung, Spannung und Stromstärke.
-- **Admin-Passwort festlegen:** Legen Sie das Admin-Passwort fest oder ändern Sie es; es schützt die lokale
-  Weboberfläche und API des Geräts. Nur das neue Passwort wird abgefragt: Attraccess meldet sich mit dem hinterlegten
-  an und speichert danach das neue.
-- **Firmware verwalten:** Prüfen Sie, ob im stabilen oder im Beta-Kanal Firmware-Aktualisierungen
-  verfügbar sind, und installieren Sie sie. Das Gerät startet
-  beim Update neu und ist kurz offline.
-- **MQTT konfigurieren:** Richten Sie den eigenen MQTT-Client des Geräts auf einen Broker aus, siehe [MQTT](#mqtt).
-- **Gerät erneut prüfen** aktualisiert Generation, Modell und Authentifizierungsstatus, **Gerät löschen** entfernt es aus
-  dem Register. Vor dem Löschen nennt Attraccess die Flows, die das Gerät verwenden. Hat Attraccess für das Gerät
-  einen Broker-Benutzer angelegt, wird dieser beim Löschen ebenfalls
-  entfernt.
+- **Ein Gerät per IP-Adresse hinzufügen:** **Gerät hinzufügen** → **Shelly im Netzwerk** → **Per IP-Adresse**. Geben Sie die
+  IP-Adresse des Geräts ein. Attraccess prüft `GET /shelly`, um Generation und Modell zu erkennen. Der Name ist optional.
+  Bei einem Gerät mit Authentifizierung können Sie zusätzlich sein **Admin-Passwort** angeben: Attraccess prüft es am
+  Gerät und speichert es. Ist das Passwort falsch (oder antwortet das Gerät nicht), wird nichts hinzugefügt, damit Sie es
+  korrigieren können. Ohne Passwort wird das Gerät mit **Passwort fehlt** hinzugefügt. Ein Gerät, das noch nicht
+  geantwortet hat, ist registriert, erscheint aber erst in der Geräteliste, sobald es antwortet.
+- **Das Netzwerk durchsuchen:** **Gerät hinzufügen** → **Shelly im Netzwerk** → **Netzwerk durchsuchen** lauscht auf Geräte,
+  die sich per mDNS melden, und prüft danach jede Adresse eines Subnetzes. Lassen Sie das Subnetz leer, um die eigenen
+  Netze des Servers zu durchsuchen. Erlaubt sind nur private Bereiche bis höchstens /22. Alles Gefundene wird
+  übernommen, und jedes Gerät mit Hardware-ID hat **Öffnen**, das seine Geräteseite öffnet.
+- **Über Bluetooth einrichten:** **Gerät hinzufügen** → **Neues Shelly über Bluetooth** nimmt ein zurückgesetztes Gerät aus
+  Ihrem Browser heraus in Ihr WLAN auf, siehe [Neues Gerät über Bluetooth einrichten](#neues-gerät-über-bluetooth-einrichten).
+- **Geräteinformationen anzeigen:** der Tab **Diagnose**: Name, Generation, Zeitzone, Betriebszeit, Netzwerk und
+  WLAN-Signal sowie der Ausgangszustand mit Leistung, Spannung und Stromstärke.
+- **Admin-Passwort festlegen:** **Einstellungen** → **Shelly-Admin-Passwort**. Legen Sie das Admin-Passwort fest oder
+  ändern Sie es; es schützt die lokale Weboberfläche und API des Geräts. Nur das neue Passwort wird abgefragt: Attraccess
+  meldet sich mit dem hinterlegten an und speichert danach das neue.
+- **Firmware verwalten:** der Tab **Firmware**: Prüfen Sie, ob im stabilen oder im Beta-Kanal Firmware-Aktualisierungen
+  verfügbar sind, und installieren Sie sie. Das Gerät startet beim Update neu und ist kurz offline. **Einstellungen** →
+  Bereich **Shelly** listet die Firmware aller Geräte und verlinkt auf diesen Tab.
+- **MQTT konfigurieren:** **Einstellungen** → **Shelly-MQTT** richtet den eigenen MQTT-Client des Geräts auf einen Broker
+  aus, siehe [MQTT](#mqtt).
+- **Erneut prüfen:** Die Schaltfläche in **Einstellungen** → **Shelly-Verbindung** aktualisiert Generation, Modell und
+  Authentifizierungsstatus.
+- **Löschen:** **Löschen** in der Kopfzeile der Geräteseite entfernt das Gerät aus dem Register. Vor dem Löschen nennt
+  Attraccess die Flows, die das Gerät verwenden. Hat Attraccess für das Gerät einen Broker-Benutzer angelegt, wird dieser
+  beim Löschen ebenfalls entfernt; schlägt das fehl, wird das Gerät trotzdem gelöscht, und der Fehler steht nur im Log.
+- Ein Shelly lässt sich in Attraccess nicht umbenennen; sein Name bleibt, wie er beim Hinzufügen war.
 
 ## Shelly-Geräte in Flows
 
-Ein registrierter Shelly ist ein [Gerät](devices/overview.md). Sie finden ihn auf der Seite **Alle Geräte** und verwenden ihn in [Flows](flows/device-nodes.md), zum Beispiel um beim Start einer Nutzung die Absaugung einzuschalten, auf einen Taster zu reagieren oder die verbrauchte Energie abzurechnen.
+Ein registrierter Shelly ist ein [Gerät](devices/overview.md). Sie finden ihn auf der Seite **Alle Geräte** (**Herkunft** = **Shelly**) und verwenden ihn in [Flows](flows/device-nodes.md), zum Beispiel um beim Start einer Nutzung die Absaugung einzuschalten, auf einen Taster zu reagieren oder die verbrauchte Energie abzurechnen.
 
 Das Gerät hat für alles, was es meldet, einen Teil: Ausgänge, Eingänge, Zähler. Attraccess liest die Teile vom Gerät selbst. Sie sind ab 0 nummeriert, wie am Gerät.
 
@@ -119,10 +136,10 @@ Shelly ab Gen2 melden Änderungen sofort über eine Verbindung, die Attraccess a
 
 Flows merken sich einen Shelly über seine Hardware-ID (die MAC-Adresse), nicht über seine IP-Adresse.
 
-- Ändert sich die IP-Adresse, funktionieren die Flows weiter, sobald Attraccess die neue Adresse kennt: **Suchen** findet das Gerät wieder und aktualisiert seinen Eintrag. Feste Adressen (DHCP-Reservierungen) ersparen Ihnen das.
+- Ändert sich die IP-Adresse, funktionieren die Flows weiter, sobald Attraccess die neue Adresse kennt: **Netzwerk durchsuchen** findet das Gerät wieder und aktualisiert seinen Eintrag. Feste Adressen (DHCP-Reservierungen) ersparen Ihnen das.
 - Antwortet unter der gespeicherten Adresse ein anderer Shelly, schaltet Attraccess ihn nicht. Das Gerät gilt als nicht erreichbar.
 - Ein Ersatzgerät ist ein neues Gerät. Wählen Sie es in den Flow-Knoten aus.
-- Ein Gerät, das noch nie geantwortet hat, steht nur auf der Shelly-Seite und lässt sich noch nicht in Flows verwenden. Attraccess fragt weiter nach.
+- Ein Gerät, das noch nie geantwortet hat, steht nicht in der Geräteliste und lässt sich noch nicht in Flows verwenden. Attraccess fragt weiter nach.
 
 ## Nach dem Energiezähler abrechnen
 
@@ -143,7 +160,7 @@ Personen mit **Ressourcen verwalten** sehen die Shelly-Geräte, die die Flows ei
 
 ## MQTT
 
-**MQTT konfigurieren** im Menü eines Geräts zeigt dessen eigene MQTT-Einstellungen (an oder aus, Broker-Host und -Port, TLS,
+Die Karte **Shelly-MQTT** unter **Einstellungen** eines Geräts zeigt dessen eigene MQTT-Einstellungen (an oder aus, Broker-Host und -Port, TLS,
 Benutzername, Client-ID, Topic-Präfix) und ob das Gerät mit dem Broker **Verbunden** ist. Sie können sie ändern und
 speichern: Attraccess sendet sie an das Gerät (Gen1 `/settings/mqtt`, ab Gen2 `MQTT.SetConfig`). Attraccess selbst
 nutzt diese Verbindung noch nicht.
@@ -151,7 +168,7 @@ nutzt diese Verbindung noch nicht.
 - Die Wahl eines **Attraccess-MQTT-Servers** kopiert nur Host, Port und TLS-Einstellung eines in Attraccess
   eingerichteten MQTT-Servers, nie dessen Benutzernamen oder Passwort. Alle Felder bleiben bearbeitbar: Das Gerät
   braucht oft eine andere Adresse als Attraccess, zum Beispiel die LAN-IP des Hosts statt eines Docker-Hostnamens wie
-  `mosquitto`. Bei `localhost`, `127.*`, `::1` und einteiligen Namen erinnert der Bereich daran, dass das Gerät die
+  `mosquitto`. Bei `localhost`, `127.*`, `::1` und einteiligen Namen erinnert die Karte daran, dass das Gerät die
   Adresse aus seinem eigenen Netzwerk erreichen muss. Wählen Sie für ein Gen1-Gerät einen Server mit TLS, erscheint
   eine Warnung: Geben Sie dann den unverschlüsselten MQTT-Port des Brokers ein.
 - **Zugangsdaten:**
@@ -171,16 +188,16 @@ nutzt diese Verbindung noch nicht.
   Eigene CA-Zertifikate werden nicht unterstützt. Gen1-Geräte unterstützen kein MQTT über TLS.
 - Wenn Sie MQTT auf einem Gen1-Gerät einschalten, schaltet es dort Shelly Cloud ab.
 - Das Gerät startet neu, um die Einstellungen zu übernehmen; seine Ausgänge schalten dabei kurz ab. Danach wartet der
-  Bereich bis zu einer Minute, bis sich das Gerät verbindet. Klappt das nicht, prüfen Sie, ob das Gerät die
+  Karte bis zu einer Minute, bis sich das Gerät verbindet. Klappt das nicht, prüfen Sie, ob das Gerät die
   Broker-Adresse erreicht, ob die Zugangsdaten stimmen und ob die TLS-Einstellung passt, und wählen Sie dann
   **Erneut prüfen**.
-- Ein Gen4-Gerät im Zigbee-Modus wird stattdessen über Zigbee2MQTT erreicht. Der Bereich erklärt das, und seine
+- Ein Gen4-Gerät im Zigbee-Modus wird stattdessen über Zigbee2MQTT erreicht. Die Karte erklärt das, und seine
   MQTT-Einstellungen lassen sich nicht ändern.
 
 ## Neues Gerät über Bluetooth einrichten
 
 Ein zurückgesetzter Shelly ist nicht in Ihrem Netzwerk, daher erreicht Attraccess ihn nicht per IP-Adresse.
-**Über Bluetooth einrichten** verbindet sich aus Ihrem Browser mit dem Gerät, vergibt ein Admin-Passwort, trägt Ihr
+**Neues Shelly über Bluetooth** verbindet sich aus Ihrem Browser mit dem Gerät, vergibt ein Admin-Passwort, trägt Ihr
 WLAN ein, fügt das Gerät dem Register hinzu und hinterlegt sein Admin-Passwort, sodass das Gerät ohne weitere Abfrage
 einsatzbereit ist.
 
@@ -191,12 +208,12 @@ einsatzbereit ist.
 - Ein Shelly der Generation Gen2, Gen3 oder Gen4 in Bluetooth-Reichweite. Gen1-Geräte lassen sich nicht über
   Bluetooth einrichten. Bei manchen Gen2-Firmwares muss zuerst **RPC über Bluetooth** in der Weboberfläche des Geräts
   aktiviert werden. Ohne diese Option verbinden Sie das Gerät über seinen eigenen Access Point mit dem WLAN und
-  nutzen **Gerät hinzufügen** oder **Suchen**.
+  nutzen **Per IP-Adresse** oder **Netzwerk durchsuchen**.
 - Ein 2,4-GHz-WLAN. Shelly-Geräte können keinem 5-GHz-Netzwerk beitreten.
 
 **Ablauf**
 
-1. Öffnen Sie die Seite **Shelly-Geräte**, wählen Sie **Über Bluetooth einrichten** und dann **Gerät auswählen**.
+1. Wählen Sie **Gerät hinzufügen** → **Neues Shelly über Bluetooth** und dann **Gerät auswählen**.
    Wählen Sie den Shelly in der Liste des Browsers aus (sein Name beginnt mit `Shelly`). Attraccess zeigt Modell,
    Generation, Geräte-ID, MAC-Adresse und Firmware an. Meldet Attraccess, dass Bluetooth ausgeschaltet ist, schalten
    Sie Bluetooth an Ihrem Computer ein.
@@ -212,7 +229,7 @@ einsatzbereit ist.
    Nähe versuchen, sich zu verbinden.
 6. Wählen Sie **Einrichtung starten**. Attraccess setzt das Admin-Passwort, konfiguriert das WLAN, wartet bis zu 60
    Sekunden auf eine IP-Adresse, fügt das Gerät dem Register hinzu, hinterlegt sein Admin-Passwort und schaltet danach
-   auf Wunsch Bluetooth aus. Lassen Sie den Bereich geöffnet, bis alles abgeschlossen ist.
+   auf Wunsch Bluetooth aus. Lassen Sie die Seite geöffnet, bis alles abgeschlossen ist.
 
 **Gut zu wissen**
 
@@ -221,14 +238,14 @@ einsatzbereit ist.
 - Das Admin-Passwort geht ebenfalls über Bluetooth an das Gerät. Sobald das Gerät hinzugefügt ist, sendet Ihr Browser
   es zusätzlich an den Attraccess-Server, der es am Gerät prüft und verschlüsselt speichert (siehe
   [Admin-Passwörter](#admin-passwörter)). Schlägt das fehl, wird die Einrichtung trotzdem abgeschlossen; hinterlegen
-  Sie das Passwort später über **Admin-Passwort hinterlegen** im Menü des Geräts.
+  Sie das Passwort später in den **Einstellungen** des Geräts unter **Shelly-Admin-Passwort**.
 - Muss das Gerät neu starten, um die WLAN-Einstellungen zu übernehmen, startet es neu und wird noch nicht hinzugefügt.
-  Fügen Sie es mit **Suchen** oder **Gerät hinzufügen** hinzu, sobald es online ist, und hinterlegen Sie dann sein
+  Fügen Sie es mit **Netzwerk durchsuchen** oder **Per IP-Adresse** hinzu, sobald es online ist, und hinterlegen Sie dann sein
   Admin-Passwort. Bluetooth bleibt in diesem Fall an.
 - Ist ein Gerät mit dieser IP-Adresse bereits im Register, wird nichts hinzugefügt, aber das neue Admin-Passwort wird
   für dieses Gerät hinterlegt. Bluetooth wird trotzdem ausgeschaltet, wenn Sie das gewünscht haben.
 - Bricht die Bluetooth-Verbindung ab, wählen Sie **Von vorn beginnen**. Ein Gerät, das bereits Ihrem WLAN beigetreten ist, fügen Sie
-  mit **Suchen** hinzu.
+  mit **Netzwerk durchsuchen** hinzu.
 - Lehnt das Gerät das Ausschalten von Bluetooth ab, bleibt es eingerichtet und registriert. Schalten Sie Bluetooth in
   der Weboberfläche des Geräts aus. Bestätigt das Gerät das Ausschalten nicht, weist Attraccess darauf hin; prüfen Sie
   Bluetooth auch dann dort.

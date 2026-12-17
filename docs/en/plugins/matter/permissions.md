@@ -24,10 +24,12 @@ The default roles receive the keys once, when the plugin is first loaded on a ho
 (`system-admin`) receives none of them. **Administrator** always holds all of them. Custom roles receive them only
 when you add them.
 
-The **Devices → Matter** page and its sidebar entry are shown to users holding `matter.devices.read` or
-`thread.network.read`. A user with only `matter.devices.read` sees the status views but no settings form and no
-manage controls. Grant `matter.devices.manage` together with `matter.devices.read`: the page shows the manage controls
-only to users who hold both.
+The **Matter** section under **Settings** and the Matter tabs of a device page (**Parts**, **Details**, **History**) are
+shown to users holding `matter.devices.read` or `thread.network.read`; **Add device** → **Matter device** and the card
+**Fabric and sharing** need `matter.devices.commission`. The Settings page itself needs `system.settings.manage`, and
+listing and opening devices needs `resources.update`, as for every device. A user with only `matter.devices.read` sees
+the status views but no settings form and no manage controls. Grant `matter.devices.manage` together with
+`matter.devices.read`: the pages show the manage controls only to users who hold both.
 
 `matter.devices.manage` amounts to full control of the fabric: it can point Attraccess at another sidecar and create the
 fabric. Grant it only to people you would also trust with direct commands. Changing the connection URL or the CA
@@ -115,7 +117,7 @@ Before the Matter plugin had its own keys, all Matter features needed `system.pl
 
 - **Administrator** and **Resource Manager** have full Matter and Thread access.
 - Users who reached Matter only through **System Administrator**, or through a custom role with
-  `system.plugins.manage`, **lose access** to the Matter page and its API.
+  `system.plugins.manage`, **lose access** to the Matter pages and its API.
 
 To restore access, create or edit a custom role, add the Matter keys these users need (for example
 `matter.devices.read` and `matter.devices.manage`) and assign it to them. For an API token that used

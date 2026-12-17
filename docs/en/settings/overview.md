@@ -147,6 +147,10 @@ Depending on your Attraccess version and installed plugins, additional settings 
 - **Email Templates** -- Customize notification emails. See [Email Templates](setup/email-templates.md).
 - **Security** -- Cookie and session settings. See [Security](settings/security.md).
 
+## Plugin Sections
+
+Plugins that offer devices or administration of their own can add a section to this page, titled with the plugin's name. It holds what concerns the plugin as a whole, for example the **Matter** section (network, Thread, connection to the sidecar, batteries, health, software updates), **Shelly** (the firmware of all devices), **WAGO** (the default MQTT server for new controllers) and **CESentry** (the bundled firmware). Only users with the **Manage System Configuration** permission see these sections. The devices of a plugin themselves are on the [device pages](devices/overview.md#the-device-page), not here.
+
 ## See Also
 
 - [Environment Variables](installation/environment-variables.md) -- All configuration options

@@ -55,6 +55,18 @@ Beim Löschen eines Flows (globaler Flow oder Flow einer Ressource) werden der F
 
 Änderungen an [eigenen Geräten](devices/self-defined-devices.md) werden im Bereich **Administration** erfasst: `custom_device.created`, `custom_device.updated` und `custom_device.deleted` mit dem Namen des Geräts und der Anzahl seiner Verbindungen, Zustände, Ereignisse und Aktionen sowie `custom_device.action_tested`, wenn jemand eine Aktion ausprobiert hat, mit ihrem Namen, dem Server oder Topic und dem Ergebnis. Zugangsdaten und Nachrichten werden nie erfasst. Was Flows mit Geräten tun, steht im [Protokoll des Flows](flows/flow-editor.md#ausführungsprotokolle), nicht hier.
 
+## Geräte aller Herkünfte
+
+Was jemand auf der [Seite eines Geräts](devices/overview.md#die-seite-eines-geräts) tut, ob das Gerät Ihr eigenes ist oder aus einem Plugin wie Shelly, Matter, WAGO oder CESentry kommt, wird im Bereich **Administration** erfasst:
+
+| Aktion                 | Titel des Ereignisses           | Erfasste Details                                                                                                                                                                                                |
+| ---------------------- | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `device.renamed`       | Gerät umbenannt                 | Herkunft, Geräte-ID, neuer und früherer Name                                                                                                                                                                    |
+| `device.deleted`       | Gerät gelöscht                  | Herkunft, Geräte-ID und Name                                                                                                                                                                                    |
+| `device.action_tested` | Aktion eines Geräts ausprobiert | Herkunft, Geräte-ID, Name, Teil, Aktion, die Argumente wie angegeben und das Ergebnis (vom Gerät bestätigt, gesendet, vom Gerät abgelehnt, nicht rechtzeitig bestätigt, nicht gesendet, Gerät nicht erreichbar) |
+
+Ein Testlauf gilt als erfolgreich, wenn das Gerät ihn bestätigt hat oder er gesendet wurde und sich nicht bestätigen lässt; jedes andere Ergebnis gilt als fehlgeschlagen. Eine abgesicherte Aktion, die nicht bestätigt wurde, wird abgelehnt, bevor etwas gesendet wird, und nicht als Lauf erfasst. **Jetzt lesen** und das Ansehen eines Geräts werden nicht erfasst. Bei einem eigenen Gerät werden zusätzlich die oben genannten `custom_device.*`-Ereignisse erfasst.
+
 ## Exportieren
 
 **CSV exportieren** lädt alle aufbewahrten Ereignisse herunter, die zu den angewendeten Filtern passen – einschließlich noch nicht geöffneter Ergebnisseiten. Enthalten sind IDs, Ereignis und Ergebnis, Zeitstempel, Vorgangs-IDs sowie erfasste Details. Noch nicht angewendete Filteränderungen beeinflussen den Export nicht. Formelähnliche Texte werden für Tabellenkalkulationen als Daten maskiert.

@@ -11,17 +11,17 @@ This page covers devices that are already on your network (Ethernet or Wi-Fi) an
 
 Before you start, power the device on. A new or factory-reset device is ready to pair; a device that another app already controls needs a sharing code from that app (see [Multi-admin](#multi-admin)). A new Wi-Fi device must be within Bluetooth range of the browser or a reader.
 
-Open **Devices → Matter → Commissioning**. The tab needs `matter.devices.commission`. It opens straight on the code and has three steps:
+Open **Devices → All devices → Add device → Matter device**. The option is listed only for users with `matter.devices.commission`. The page (`/devices/new/matter/device`) opens straight on the code and has three steps:
 
 1. **Code.** Scan, upload or type the code (see [Input forms](#input-forms)). A scanned or uploaded code starts at once; a typed one starts with **Add device**. Attraccess works out from the code how to reach the device (see [Reaching the device](#reaching-the-device)); when it needs Bluetooth, the [Bluetooth step](#commissioning-over-bluetooth) follows on its own.
 2. **Adding.** Each step is listed with its live state: **Finding the device**, **Checking the setup code** (PASE), **Reading the device**, **Checking that the device is genuine** (attestation), **Adding it to Attraccess** (the fabric), **Connecting to the device** (CASE) and **Reading its parts**. Over Bluetooth, **Connecting over Bluetooth** comes before the code check and **Connecting it to Wi-Fi** before **Connecting to the device**. **Stop** ends the attempt after a confirmation.
 3. **Name.** The heading says **Device added**. Give the device a name and, where parts allow it, names for the parts, then **Save**. **Skip** is fine too; the device is already in the fabric.
 
-After a successful commissioning the device is in the device list. There is no separate step to add it. A user with only `matter.devices.commission` can still name the device in step 3.
+After a successful commissioning the device is in the device list. There is no separate step to add it. **Open device** on the last step opens its page. A user with only `matter.devices.commission` can still name the device in step 3.
 
 ### First: a fabric
 
-Commissioning adds the device to Attraccess's Matter **fabric**, so one has to exist first. Until it does, the tab shows no code input. Instead it explains why and offers **Set up Matter**, which opens the setup dialog on the same tab; when it is done, the tab shows the steps above without a reload. Setting up needs `matter.devices.manage`; other users read that an administrator with **Manage Matter devices** has to do it. While the sidecar is not connected, or Matter is paused, the tab says so instead. See [Setting up Matter](plugins/matter/admin-ui.md#setting-up-matter).
+Commissioning adds the device to Attraccess's Matter **fabric**, so one has to exist first. Until it does, the page shows no code input. Instead it explains why and offers **Set up Matter**, which opens the setup dialog on the same page; when it is done, the page shows the steps above without a reload. Setting up needs `matter.devices.manage`; other users read that an administrator with **Manage Matter devices** has to do it. While the sidecar is not connected, or Matter is paused, the page says so instead. See [Setting up Matter](plugins/matter/admin-ui.md#setting-up-matter).
 
 ### Input forms
 
@@ -97,7 +97,7 @@ The last step, headed **Device added**, is optional; **Skip** keeps the device a
   such as "Switch (On/Off) · Plug", "Power" or "Energy", in the same words as the device page, so the parts of one
   device can be told apart before you name them.
 
-You can rename later on the device page (needs `matter.devices.manage`). There is no description or location field. If
+You can rename later on the device page under **Settings** → **General** (needs `matter.devices.manage`). There is no description or location field. If
 writing a name fails, the step stays open, so you can try again.
 
 ## Commissioning over Bluetooth
@@ -204,12 +204,12 @@ A failed attempt always ends. The override starts a **new** attempt with the con
 A Matter device can belong to several fabrics at once, for example Attraccess and a phone ecosystem.
 
 - **Inbound.** To add a device that another ecosystem (Apple Home, Google Home, SmartThings, Home Assistant, …) already controls, use that ecosystem's "share" or "add to another app" function. It shows a sharing code. Enter it like any other code; the device must still be in its sharing window (a few minutes).
-- **Outbound.** On a device's page, **Share with another controller** asks for a confirmation, then opens a commissioning window and shows a one-time manual code and QR code with a countdown. The page always opens the window for 3 minutes. The API (`POST /api/matter/nodes/:id/share` with `timeoutSec`) accepts 180 to 900 seconds and also defaults to 180. **Close window** ends it early, after which the code no longer works. The code is shown once and is neither stored nor logged. A removed device cannot be shared. Needs `matter.devices.commission`. Opening, closing and the end of the window are audited without the code.
-- **Other administrators.** The device page lists the device's other fabrics read-only as **Managed outside Attraccess** (fabric index, vendor, label). Attraccess never attributes anything another fabric does to an Attraccess user.
+- **Outbound.** On the **Settings** tab of a device's page, in the card **Fabric and sharing**, **Share with another controller** asks for a confirmation, then opens a commissioning window and shows a one-time manual code and QR code with a countdown. The page always opens the window for 3 minutes. The API (`POST /api/matter/nodes/:id/share` with `timeoutSec`) accepts 180 to 900 seconds and also defaults to 180. **Close window** ends it early, after which the code no longer works. The code is shown once and is neither stored nor logged. A removed device cannot be shared. Needs `matter.devices.commission`. Opening, closing and the end of the window are audited without the code.
+- **Other administrators.** The **Details** tab of the device page lists the device's other fabrics read-only as **Managed outside Attraccess** (fabric index, vendor, label). Attraccess never attributes anything another fabric does to an Attraccess user.
 
 ## Removing a device
 
-On a device's page, with `matter.devices.commission`:
+On the **Settings** tab of a device's page, in the card **Fabric and sharing**, with `matter.devices.commission`:
 
 | Action                       | What happens                                                                                                                                                                                                                                      |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

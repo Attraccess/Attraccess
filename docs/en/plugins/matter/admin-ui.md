@@ -1,61 +1,74 @@
 # Matter: Administration Page
 
-<!-- llms-description: The Matter administration page under Devices: its tabs, who sees what, degraded states, the live device list, device page and controls, batteries, fabric, health and live updates. -->
+<!-- llms-description: Where Matter lives in Attraccess: devices on the shared device pages and the Matter section under Settings, who sees what, degraded states, batteries, fabric and health. -->
 
 > [!NOTE]
 > Only available when the **Matter** plugin is installed. See [Installing Plugins](plugins/installing-plugins.md).
 
-**Devices → Matter** is the one place to look after Matter in Attraccess. It has a single entry in the sidebar and
-several tabs below it. The address of each tab can be bookmarked or shared; the browser's back and forward buttons and a
-reload keep your place.
+Matter has no sidebar item and no pages of its own. Matter devices are added, viewed, tested and edited on the same
+[device pages](devices/overview.md#the-device-page) as every other device. What concerns Matter as a whole (the network,
+the connection to the sidecar, batteries, health) is a **Matter** section under **Settings**.
 
-```text
- Matter
- ┌─────────────────────────────────────────────────────────────────────────────────────────────────┐
- │ ⚠ Matter sidecar unreachable                                                                    │
- │   Unreachable since 12:03. [Open Infrastructure] [Retry now]                                    │
- ├─────────────────────────────────────────────────────────────────────────────────────────────────┤
- │ Devices │ Batteries │ Infrastructure │ Thread Network │ Commissioning │ Health │ Software Updates │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-```
+| What you want                                 | Where                                                                            |
+| --------------------------------------------- | -------------------------------------------------------------------------------- |
+| See all Matter devices                        | **Devices** → **All devices**, filter **Comes from** = **Matter**                |
+| Add a device                                  | **Add device** → **Matter device**                                               |
+| Look at, test, rename or remove one device    | The device page: **Overview**, **Parts**, **Details**, **History**, **Settings** |
+| Connection, fabric, Thread, batteries, health | **Settings** → section **Matter**                                                |
 
-On a phone the tabs become a drop-down list above the content.
+The old addresses still work: `/matter` and `/matter/devices` open the Matter devices in the list,
+`/matter/devices/<nodeId>` opens the device page, `/matter/commissioning` opens the device list, and `/matter/batteries`,
+`/matter/infrastructure`, `/matter/thread`, `/matter/health` and `/matter/updates` open the matching tab of the section
+under Settings.
 
 ## Who sees what
 
-The page opens for users with `matter.devices.read` or `thread.network.read`. Each tab then checks its own key, and users
-only see the tabs they may use. A link to a tab you may not see takes you to the first tab you may. The keys are described
-in [Matter: Permissions](plugins/matter/permissions.md).
+Devices need `resources.update` (**Manage Resources**) to be listed at all, like every device. The Matter pieces check
+their own keys on top; the keys are described in [Matter: Permissions](plugins/matter/permissions.md).
 
-| Tab              | Visible with                                   | Actions need                                                                                 |
-| ---------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| Devices          | `matter.devices.read`                          | `matter.devices.manage`: rename. `matter.devices.commission`: remove, share                  |
-| Batteries        | `matter.devices.read`                          | –                                                                                            |
-| Infrastructure   | `matter.devices.read`                          | `matter.devices.manage`: connection settings, create the fabric, battery notification levels |
-| Thread Network   | `thread.network.read`                          | `thread.network.manage` (no action yet)                                                      |
-| Commissioning    | `matter.devices.commission`                    | –                                                                                            |
-| Health           | `matter.devices.read` or `thread.network.read` | – (Thread cards need `thread.network.read`)                                                  |
-| Software Updates | `matter.devices.read`                          | `matter.devices.manage` (approve and apply, later)                                           |
+On the device page:
 
-Read-only users see no edit button, and Attraccess never sends a request their permissions would be refused for.
+| Piece                                      | Visible with                | Actions need                                         |
+| ------------------------------------------ | --------------------------- | ---------------------------------------------------- |
+| Tabs **Parts**, **Details**, **History**   | `matter.devices.read`       | `matter.devices.command-direct`: test controls       |
+| Name field (**Settings** → **General**)    | `resources.update`          | The name is written to the device, see below         |
+| Card **Fabric and sharing** (**Settings**) | `matter.devices.commission` | Remove from the fabric, share with another ecosystem |
+| **Add device** → **Matter device**         | `matter.devices.commission` | –                                                    |
+
+The **Settings** page, with the **Matter** section, is for users with `system.settings.manage`. Inside it, each tab
+checks its own key and users only see the tabs they may use. A link to a tab you may not see takes you to the first tab
+you may.
+
+| Tab              | Visible with                                   | Actions need                                                              |
+| ---------------- | ---------------------------------------------- | ------------------------------------------------------------------------- |
+| Network          | `matter.devices.read`                          | `matter.devices.manage`: create the fabric                                |
+| Thread Network   | `thread.network.read`                          | `thread.network.manage` (no action yet)                                   |
+| Infrastructure   | `matter.devices.read`                          | `matter.devices.manage`: connection settings, battery notification levels |
+| Batteries        | `matter.devices.read`                          | –                                                                         |
+| Health           | `matter.devices.read` or `thread.network.read` | – (Thread cards need `thread.network.read`)                               |
+| Software Updates | `matter.devices.read`                          | `matter.devices.manage` (approve and apply, later)                        |
+
+Read-only users see no edit button, and Attraccess never sends a request their permissions would be refused for. The
+tab is chosen with the address parameter `matterTab` (for example `/settings?matterTab=infrastructure`), so it can be
+bookmarked or shared.
 
 ## Degraded states
 
-While the sidecar is not connected, a banner on every tab says why and where to fix it: **not set up**, **connecting**,
+While the sidecar is not connected, a banner at the top of the **Matter** section under Settings, and above the steps of **Add device** → **Matter device**, says why and where to fix it: **not set up**, **connecting**,
 **unreachable**, **token rejected**, **incompatible** or **misconfigured**. It shows since when, when the next attempt
-happens, and links to **Infrastructure**. Users with `matter.devices.manage` also get **Retry now**, which reconnects at
+happens, and links to the **Infrastructure** tab. Users with `matter.devices.manage` also get **Retry now**, which reconnects at
 once instead of waiting for the next attempt. A warning about an unencrypted connection (plain `http` to another
 machine) appears in the same place. Over such a connection Matter does not run (see the
 [operator guide](plugins/matter/operator.md#tls-or-loopback-is-required)).
 
-Devices are read live from the sidecar. When the sidecar cannot answer, or Matter is paused, the page says that the
-devices are not available. It never shows old data. If the whole Matter page ever crashes, Attraccess contains it; the
-rest of the application keeps working.
+Devices are read live from the sidecar. When the sidecar cannot answer, or Matter is paused, the tabs of the device say
+that the device is not available (with **Retry**). They never show old data. If a Matter piece ever crashes, Attraccess
+contains it; the rest of the application keeps working.
 
 ## Setting up Matter
 
 Devices join Attraccess's own Matter network identity, the **fabric**. On a fresh installation there is none yet. While
-the sidecar is connected but has no fabric, a **Set up Matter first** banner appears. Users with
+the sidecar is connected but has no fabric, a **Set up Matter first** banner appears in the Matter section. Users with
 `matter.devices.manage` get **Set up Matter**; the dialog explains the fabric and creates it after a confirmation.
 Everyone else reads that an administrator with **Manage Matter devices** has to do it. Attraccess never creates a fabric
 on its own.
@@ -65,26 +78,30 @@ There is nothing to save or download: the fabric is stored in the Attraccess dat
 
 ## Devices
 
-The list shows the devices that are in the fabric **now**, read live from the sidecar: name (NodeLabel, or product name
-and node ID), health (reachable, sleeping, stale, unreachable, faulted; a sleeping device is not shown as offline),
-vendor and product, software and hardware version and the number of parts. A device that left the fabric is not in the
-list; its history stays in the audit log.
+The device list is the core list of Attraccess (see [Devices](devices/overview.md#the-devices-page)), filtered with
+**Comes from** = **Matter**. It shows the devices that are in the fabric **now**, read live from the sidecar: name
+(NodeLabel, or product name and node ID), health (reachable, sleeping, stale, unreachable, faulted; a sleeping device is
+not shown as offline) and the values that the device offers. A device that left the fabric is not in the list; its
+history stays in the audit log. Devices that need attention (a weak battery, an alarm) are marked as in every device
+list.
 
-Two chips show what needs attention without opening the device:
+### Adding a device
 
-- **Battery 8%**: the device's weakest battery, as a percentage, as the level the device reports (**OK**, **Low** or
-  **Critical**) or as **unknown**. It is red when the battery is critical, and yellow when it asks for attention (low,
-  due for replacement, or a charging fault).
-- **Alarm: …** in red, naming what is wrong (smoke, a leak, a jammed lock) for as long as the device reports it.
+**Add device** → **Matter device** (`matter.devices.commission`) opens the guided steps: enter or scan the code, choose
+network or Bluetooth, watch the progress, name the device. When the device is in the fabric, **Open device** opens its
+page; if the device was already in the fabric, the failure screen offers the same. **Open devices** goes back to the
+list. The code input appears only once a fabric exists: without one, the page explains why and offers **Set up Matter**
+(or names who has to do it). See [Commissioning, Sharing and Removal](plugins/matter/commissioning.md).
 
 ### One device
 
-**Details** opens the device on its own page (`/matter/devices/<nodeId>`) with a link back to the list. It shows
+The device page is `/devices/matter/<nodeId>`. The **Overview** is the core's: the health, the current values with
+**Read now**, the **Test actions** and the **Events**. A test action that unlocks, unbolts or switches a machine on asks
+for a confirmation first. The Matter tabs follow, named **Parts**, **Details** and **History** (labelled for example
+**Parts · Matter**), then **Flows** and **Settings**.
 
-- the identity the device reports: vendor, product, serial number, hardware and software version and attestation, and
-  its node ID,
-- the **name** (the device's NodeLabel, at most 32 bytes; umlauts and other non-ASCII letters count as two or more). Where the device allows it, users with
-  `matter.devices.manage` can rename it. The new name is written to the device,
+**Parts** shows
+
 - the **parts** of the device. Each part shows its own label or, without one, its type and number (such as "Socket
   (part 1)"). It shows its capabilities: every matched [standard profile](plugins/matter/profiles.md) with its values and
   units, **Supported** or **Partially supported**, **Tested by Attraccess** or **Not tested by Attraccess** (information
@@ -93,26 +110,39 @@ Two chips show what needs attention without opening the device:
   capability shows the warning its profile names: every lock a **physical-security
   warning** to everyone who can see the device (whoever can unlock it opens a door), switches, lights and other
   actuators the note that they are **not a safety function**. A part behind a bridge also shows the
-  bridge's view of it,
-- **Health**: the state and since when, the last sign of life, the report interval, the power-saving mode and an active
-  fault,
-- **History**: what happened to the device, newest first, with where it came from (another ecosystem, the keypad, an
-  Attraccess command), recovered entries marked as such. It is read from the audit log; when that cannot be read, the page
-  says so instead of showing an empty history,
-- the device's other administrators, **Share with another controller** and removal (see
-  [Commissioning, Sharing and Removal](plugins/matter/commissioning.md)),
+  bridge's view of it. You can rename a part where the device allows it,
+- the **controls** (see [Controls](#controls)),
 - a collapsed **Diagnostics** section with the Unique ID, raw device types, clusters, attribute and command IDs and the
   matched profiles. You never need it to use a device; it is meant for support.
 
-### Removing a device
+**Details** shows
 
-On the device page, with `matter.devices.commission`: **Remove from fabric** asks the device to leave the Attraccess
-fabric. **Force remove from fabric** forgets it without contacting it. Both need a confirmation. See
-[Removing a device](plugins/matter/commissioning.md#removing-a-device).
+- the identity the device reports: vendor, product, serial number, hardware and software version and attestation, and
+  its node ID,
+- **Health**: the state and since when, the last sign of life, the report interval, the power-saving mode and an active
+  fault,
+- the device's other administrators.
+
+**History** shows what happened to the device, newest first, with where it came from (another ecosystem, the keypad, an
+Attraccess command), recovered entries marked as such. It is read from the audit log; when that cannot be read, the page
+says so instead of showing an empty history. It also appears below **Details** when the device itself cannot be read.
+
+**Settings** has the core's **General** card with the **name** (the device's NodeLabel, at most 32 bytes; umlauts and
+other non-ASCII letters count as two or more) and the Matter card **Fabric and sharing**. The name field is offered where
+the device allows writing its label. The new name is written to the device. **Delete** in the header removes the
+device from the fabric like **Remove from fabric** below.
+
+### Removing and sharing
+
+On the **Settings** tab, with `matter.devices.commission`, the card **Fabric and sharing** has **Share with another
+controller** and **Remove from fabric**, which asks the device to leave the Attraccess fabric. **Force remove from
+fabric** forgets it without contacting it and is offered when the device cannot be reached. Both removals need a
+confirmation. See [Removing a device](plugins/matter/commissioning.md#removing-a-device) and
+[Commissioning, Sharing and Removal](plugins/matter/commissioning.md).
 
 ### Controls
 
-Users with `matter.devices.command-direct` see controls on each capability that has commands. They are built from the
+Users with `matter.devices.command-direct` see controls on each capability that has commands, in the **Parts** tab. They are built from the
 [profile manifest](plugins/matter/profiles.md#one-manifest), grouped as the profile groups them (such as lift and tilt
 for a covering), and flows offer exactly the same:
 
@@ -139,7 +169,8 @@ switched; not repeated"), a late report, or why the command was refused. If no a
 again repeats the request with the same command ID: the command is sent at most once. If Attraccess never received the first request, it is sent now. The outcomes are described under
 [Direct commands](plugins/matter/data-model.md#direct-commands).
 
-**Read now** (needs only `matter.devices.read`, no unlock) reads the part's values from the device.
+The core **Test actions** on the **Overview** send the same commands. **Read now** (needs only `matter.devices.read`,
+no unlock) reads the part's values from the device.
 
 ### Help texts
 
@@ -150,7 +181,7 @@ Enter or Space, and is named by its question (for example "What is a fabric?"). 
 
 ## Batteries
 
-Every battery in the fabric in one table: the **Device** (a link to its page), the **Charge** in percent, the **Level**
+The **Batteries** tab of the Matter section shows every battery in the fabric in one table: the **Device** (a link to its page), the **Charge** in percent, the **Level**
 the device reports, **Replacement needed** (with the battery type and number the device names, such as "4 × AA", and a
 charging fault), **Last replaced** and
 the device's **Health**. A charge the device does not report reads "unknown", never 0. The table can be searched and
@@ -158,10 +189,12 @@ sorted; it starts with the lowest charge, unknown charges last. **Last replaced*
 Attraccess has seen a replacement. A device that cannot be read right now is left out. Notifications about batteries
 are described in [Matter: Batteries and Alarms](plugins/matter/batteries.md).
 
-## Infrastructure
+## Network and Infrastructure
 
-The connection status (state, sidecar, matter.js and wire versions, compatibility, capabilities), the **connection
-settings** and the **fabric**. The fabric card creates the fabric and shows the fabric ID, the root certificate fingerprint and the storage state. It also warns that deleting the plugin's data deletes the fabric: uninstalling keeps the data unless you choose to delete it too (see [Disable, upgrade and uninstall](plugins/matter/data-model.md#disable-upgrade-and-uninstall)). While the sidecar is not connected, the versions are marked **last known**. The settings form
+The **Network** tab holds the **fabric**: the fabric card creates the fabric and shows the fabric ID, the root certificate fingerprint and the storage state. It also warns that deleting the plugin's data deletes the fabric: uninstalling keeps the data unless you choose to delete it too (see [Disable, upgrade and uninstall](plugins/matter/data-model.md#disable-upgrade-and-uninstall)).
+
+The **Infrastructure** tab holds the connection status (state, sidecar, matter.js and wire versions, compatibility, capabilities) and the **connection
+settings**. While the sidecar is not connected, the versions are marked **last known**. The settings form
 checks the URL (`http` or `https`), the token (32 to 512 printable characters) and the CA certificate (PEM) while you
 type. If another administrator saves different settings while you edit, the form tells you, keeps your edits and asks
 you to reload before you can save. **Clear CA certificate** can be undone until you save. The token is never shown again
@@ -171,24 +204,24 @@ Users with `matter.devices.manage` also see **Battery notifications**: **Low bat
 **Critical at or below (%)** (default 10). Both are whole numbers, and the critical level must be lower than the low one. The
 form checks this while you type. See [Matter: Batteries and Alarms](plugins/matter/batteries.md#notifications).
 
-## Thread Network, Commissioning and Software Updates
+## Thread Network and Software Updates
 
-Thread and Software Updates exist so that the address and the permission are in place, but the functions come with later
-plugin versions. Each says so, based on what the sidecar reports (feature families `thread`, `commissioning` and `ota`):
+Thread and Software Updates exist so that the tab and the permission are in place, but the functions come with later
+plugin versions. Each says so, based on what the sidecar reports (feature families `thread` and `ota`):
 
 - **Thread Network** explains that Thread is not set up and gives guidance for sharing the 2.4 GHz band between Thread,
   Zigbee and Wi-Fi. Sections for the dataset, Border Routers, radio co-processors and SMLIGHT diagnostics are
   placeholders.
-- **Commissioning** is a guided flow on its own page: enter or scan the code, watch the progress, name the device. The code input appears only once a fabric exists: without one, the tab explains why and offers **Set up
-  Matter** (or names who has to do it). See [Commissioning, Sharing and Removal](plugins/matter/commissioning.md).
 - **Software Updates** lists the software each device runs now. Finding, approving and applying updates comes with OTA
   support.
+
+Commissioning is no tab any more: it is **Add device** → **Matter device**, see [Adding a device](#adding-a-device).
 
 ## Health
 
 One page with the sidecar connection and compatibility, the **storage state**, the fabric, device health counts, the
 feature families the sidecar supports and, for users with `thread.network.read`, a Thread placeholder. A card that is not
-healthy links to the tab where you can fix it.
+healthy links to the tab where you can fix it. This is the **Health** tab of the Matter section.
 
 | Storage state            | Meaning                                                                                                |
 | ------------------------ | ------------------------------------------------------------------------------------------------------ |
@@ -201,6 +234,6 @@ healthy links to the tab where you can fix it.
 
 ## Live updates
 
-The device list, a device and its state update without reloading the page: Attraccess pushes a short "something changed"
+The device list, a device page and its state update without reloading the page: Attraccess pushes a short "something changed"
 signal and the page reads the new data through the normal, permission-checked API. If live updates are unavailable, the
 page says that what you see may be out of date and refreshes itself about every 15 seconds until they work again.

@@ -8,17 +8,20 @@ Sie brauchen die Berechtigung **Ressourcen verwalten** (`resources.update`).
 
 ## Anfangen
 
-Öffnen Sie **Geräte** → **Alle Geräte** und klicken Sie auf **Neues Gerät**. Es gibt drei Wege:
+Öffnen Sie **Geräte** → **Alle Geräte** und klicken Sie auf **Gerät hinzufügen**. Wählen Sie einen der zwei Einträge von **Attraccess**:
 
-| Weg                                         | Wann                                                                                                                   |
-| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| **[Mit einer Vorlage anfangen](#vorlagen)** | Sie haben ein verbreitetes Gerät, zum Beispiel eine Tasmota-Steckdose. Die Vorlage trägt alles ein; ändern Sie es frei |
-| **[Geräte suchen](#geräte-suchen)**         | Das Gerät kündigt sich auf einem MQTT-Server für Home Assistant an, wie es Zigbee2MQTT und ESPHome können              |
-| **Leer anfangen**                           | Alles andere                                                                                                           |
+| Eintrag                    | Wann                                                                                                                                             |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **HTTP- oder MQTT-Gerät**  | Sie legen das Gerät selbst an. Der nächste Schritt fragt, wie Sie anfangen: **[Mit einer Vorlage anfangen](#vorlagen)** oder **Leer anfangen**   |
+| **Geräte per MQTT finden** | Das Gerät kündigt sich auf einem MQTT-Server für Home Assistant an, wie es Zigbee2MQTT und ESPHome können: siehe [Geräte suchen](#geräte-suchen) |
+
+Jeder Eintrag öffnet eine eigene Seite (`/devices/new/custom/new` und `/devices/new/custom/find`). Ist das Gerät angelegt, öffnet sich seine [Seite](devices/overview.md#die-seite-eines-geräts).
 
 Für MQTT [verbinden Sie zuerst den MQTT-Server](mqtt/server-setup.md).
 
 ## Das Formular
+
+Das Formular hat fünf Karten: **Gerät**, **Verbindungen**, **Zustände**, **Ereignisse** und **Aktionen**. Ein neues Gerät tragen Sie darin auf der Seite zum Hinzufügen ein und speichern es mit **Gerät anlegen**. Ein bestehendes Gerät ändern Sie auf seiner Seite unter **Einstellungen**: Dort folgen auf **Allgemein** (den Namen) dieselben fünf Karten mit einem gemeinsamen **Speichern**. Nicht gespeicherte Änderungen gehen beim Verlassen verloren, und Attraccess fragt vorher nach.
 
 ### Gerät
 
@@ -93,7 +96,7 @@ Eine Aktion ist etwas, das das Gerät tun kann, zum Beispiel einschalten: eine M
 | **Warten, bis das Gerät oder der Server geantwortet hat**   | Standardmäßig an. Aus: Der Flow läuft sofort weiter, und ein Fehler steht nur im Log                                                                                                                                    |
 | **Aufgeben nach (Sekunden)**                                | Bei neuen Aktionen 30. Leer: keine Grenze. Alles, was den Flow gestartet hat, wartet ebenso lange                                                                                                                       |
 
-**Ausprobieren** fragt **… wirklich ausführen?** und **tut es dann wirklich**. Stellen Sie sicher, dass niemand gefährdet wird.
+**Ausprobieren** fragt **… wirklich ausführen?** und **tut es dann wirklich**. Stellen Sie sicher, dass niemand gefährdet wird. Ein gespeichertes Gerät lässt sich auch in der **Übersicht** seiner Seite ausprobieren: siehe [Aktionen testen](devices/overview.md#die-seite-eines-geräts).
 
 #### Wann eine Aktion als erledigt gilt
 
@@ -140,7 +143,7 @@ Jede Vorlage fragt nach wenigen Dingen und öffnet dann das ausgefüllte Formula
 Viele Geräte kündigen sich für Home Assistant an („MQTT Discovery“), und Attraccess versteht das auch.
 
 1. Schalten Sie die Ankündigung im Gerät ein. In Zigbee2MQTT ist das die Home-Assistant-Integration. In ESPHome ist sie mit `mqtt:` standardmäßig an. In Tasmota ist es der Befehl `SetOption19 1`, falls Ihre Version ihn noch hat; sonst nehmen Sie die [Tasmota-Vorlage](#tasmota-steckdose).
-2. Öffnen Sie **Geräte** → **Alle Geräte** → **Geräte suchen** und wählen Sie den MQTT-Server. Lassen Sie das **Topic-Präfix** `homeassistant`, wenn Sie es in den Geräten nicht geändert haben.
+2. Öffnen Sie **Geräte** → **Alle Geräte** → **Gerät hinzufügen** → **Geräte per MQTT finden** und wählen Sie den MQTT-Server. Lassen Sie das **Topic-Präfix** `homeassistant`, wenn Sie es in den Geräten nicht geändert haben.
 3. Klicken Sie auf **Suchen**. Das dauert ein paar Sekunden.
 4. Wählen Sie die gewünschten Geräte aus und fügen Sie sie hinzu. Schon hinzugefügte Geräte sind markiert.
 
@@ -155,7 +158,7 @@ Das Ergebnis ist ein gewöhnliches eigenes Gerät, das Sie ändern können. Spä
 ### Tasmota-Steckdose
 
 1. Öffnen Sie in Tasmota **Configuration** → **MQTT**. Tragen Sie Ihren MQTT-Server ein und notieren Sie das **Topic**, zum Beispiel `tasmota_1A2B3C`.
-2. Wählen Sie in Attraccess **Neues Gerät** → **Tasmota-Steckdose (MQTT)** und den MQTT-Server und tragen Sie das Topic ein. Klicken Sie auf **Weiter**, prüfen Sie den Namen und klicken Sie auf **Gerät anlegen**.
+2. Wählen Sie in Attraccess **Gerät hinzufügen** → **HTTP- oder MQTT-Gerät** → **Tasmota-Steckdose (MQTT)** und den MQTT-Server und tragen Sie das Topic ein. Klicken Sie auf **Weiter**, prüfen Sie den Namen und klicken Sie auf **Gerät anlegen**.
 3. Auf der Seite des Geräts steht **Erreichbar** mit den Werten der Steckdose.
 
 Die Vorlage nutzt die üblichen Topics von Tasmota:
@@ -179,7 +182,7 @@ Tasmota sendet seine Messwerte nur alle fünf Minuten. Für Grenzen wie „Leist
 
 ### Zigbee2MQTT-Sensor
 
-1. Wählen Sie **Neues Gerät** → **Zigbee2MQTT-Sensor** und den MQTT-Server und tragen Sie den **„Friendly name“** ein, wie er in Zigbee2MQTT steht, zum Beispiel `tuer_werkstatt`.
+1. Wählen Sie **Gerät hinzufügen** → **HTTP- oder MQTT-Gerät** → **Zigbee2MQTT-Sensor** und den MQTT-Server und tragen Sie den **„Friendly name“** ein, wie er in Zigbee2MQTT steht, zum Beispiel `tuer_werkstatt`.
 2. Wählen Sie, was er misst, zum Beispiel **Tür- oder Fensterkontakt**.
 3. Setzen Sie **„Availability“ ist in Zigbee2MQTT eingeschaltet** nur, wenn das stimmt. Dort ist sie standardmäßig aus, und dann würde das Gerät hier nie als online gelten.
 
@@ -189,7 +192,7 @@ Das Gerät liest `zigbee2mqtt/tuer_werkstatt`. Für einen Zigbee-Taster fügen S
 
 Ein Relaiskasten antwortet auf `GET /api/status` mit `{"relay": {"on": true, "watts": 12.5}}` und schaltet mit `POST /api/relay`. Er verlangt einen Zugriffstoken.
 
-1. **Neues Gerät** → **Leer anfangen**, Namen vergeben, Art **Steckdose oder Schalter**.
+1. **Gerät hinzufügen** → **HTTP- oder MQTT-Gerät** → **Leer anfangen**, Namen vergeben, Art **Steckdose oder Schalter**.
 2. **HTTP-Adresse hinzufügen**: `http://192.168.1.30`, Anmeldung **Zugriffstoken** und der Token. Klicken Sie auf **Verbindung testen**.
 3. **Zustand hinzufügen** „Eingeschaltet“: Pfad `/api/status`, **Wo der Wert steht** `relay.on`, Art **Ein oder aus**. Klicken Sie auf **Jetzt auslesen**.
 4. **Zustand hinzufügen** „Leistung“: derselbe Pfad, `relay.watts`, Art **Zahl**, Einheit `W`. Beide Zustände nutzen eine gemeinsame Anfrage.
@@ -201,7 +204,7 @@ Genauso senden Sie eine Nachricht an einen Chat oder einen anderen Webdienst: ei
 ### ESPHome
 
 1. Geben Sie der Platine in ihrer ESPHome-Konfiguration einen Abschnitt `mqtt:` mit Ihrem MQTT-Server und einem `topic_prefix`, zum Beispiel `laser`.
-2. Wählen Sie **Neues Gerät** → **ESPHome über MQTT** und tragen Sie das Präfix und die Namen des Schalters und der Sensoren ein, wie sie im Topic stehen: `relay` bei `laser/switch/relay/state`.
+2. Wählen Sie **Gerät hinzufügen** → **HTTP- oder MQTT-Gerät** → **ESPHome über MQTT** und tragen Sie das Präfix und die Namen des Schalters und der Sensoren ein, wie sie im Topic stehen: `relay` bei `laser/switch/relay/state`.
 
 Weitere Sensoren der Platine stehen unter `laser/sensor/<Name>/state`: Fügen Sie sie als weitere Zustände hinzu.
 
@@ -222,10 +225,11 @@ Ist die Verbindung wieder da, sind die ersten Werte der neue Ausgangspunkt. Sie 
 
 ## Ändern und löschen
 
+- Öffnen Sie das Gerät (⋮-Menü der Liste → **Bearbeiten**, oder seine Seite → **Einstellungen**), ändern Sie die Karten und klicken Sie auf **Speichern**. Den Namen können Sie auch einzeln unter **Allgemein** ändern.
 - Änderungen gelten sofort für jeden Flow, der das Gerät verwendet. Es muss nichts neu gestartet werden, auch nicht nach einer Änderung am MQTT-Server.
-- Mit einem Gerät werden auch seine gespeicherten Zugangsdaten gelöscht. Attraccess nennt vorher die Flows, die es verwenden.
+- **Löschen** steht in der Kopfzeile der Geräteseite und im ⋮-Menü der Liste. Mit dem Gerät werden auch seine gespeicherten Zugangsdaten gelöscht. Attraccess nennt vorher die Flows, die es verwenden.
 - Ein MQTT-Server lässt sich nicht löschen, solange Geräte ihn verwenden. Attraccess nennt sie.
-- Anlegen, Ändern, Löschen und Ausprobieren eines Geräts stehen im [Audit-Protokoll](settings/audit-log.md), ohne Geheimnisse.
+- Anlegen, Ändern, Umbenennen, Löschen und Ausprobieren eines Geräts stehen im [Audit-Protokoll](settings/audit-log.md), ohne Geheimnisse.
 
 ## Grenzen
 

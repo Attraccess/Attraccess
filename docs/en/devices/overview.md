@@ -9,14 +9,17 @@ A **device** is anything outside Attraccess that a flow can read or switch: a pl
 
 ## Where devices come from
 
-| Comes from    | Devices                                                                                                                                                                       | Set up in                     |
-| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
-| **HTTP/MQTT** | Devices you define yourself, for example Tasmota plugs, Zigbee2MQTT sensors, ESPHome boards or any web interface. See [Self-Defined Devices](devices/self-defined-devices.md) | Devices page                  |
-| **Companion** | PCs that run the [Companion app](devices/companion.md)                                                                                                                        | **Devices** → **Companion**   |
-| **Shelly**    | Shelly plugs, switches, lights, covers, meters and inputs. See [Shelly](plugins/shelly/overview.md)                                                                           | The Shelly page of the plugin |
-| **Matter**    | Matter devices and the devices behind a Matter bridge. See [Matter](plugins/matter/overview.md)                                                                               | The Matter page of the plugin |
-| **WAGO**      | WAGO CC100 controllers. See [WAGO](plugins/wago/overview.md)                                                                                                                  | The WAGO page of the plugin   |
-| Other plugins | Whatever the plugin offers. See [Devices of a Plugin](plugins/plugin-devices.md)                                                                                              | The page of the plugin        |
+| Comes from     | Devices                                                                                                                                                                       | Added with                  |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| **Attraccess** | Devices you define yourself, for example Tasmota plugs, Zigbee2MQTT sensors, ESPHome boards or any web interface. See [Self-Defined Devices](devices/self-defined-devices.md) | **Add device**              |
+| **Companion**  | PCs that run the [Companion app](devices/companion.md)                                                                                                                        | **Devices** → **Companion** |
+| **Shelly**     | Shelly plugs, switches, lights, covers, meters and inputs. See [Shelly](plugins/shelly/overview.md)                                                                           | **Add device**              |
+| **Matter**     | Matter devices and the devices behind a Matter bridge. See [Matter](plugins/matter/overview.md)                                                                               | **Add device**              |
+| **WAGO**       | WAGO CC100 controllers. See [WAGO](plugins/wago/overview.md)                                                                                                                  | **Add device**              |
+| **CESentry**   | CESentry locks                                                                                                                                                                | **Add device**              |
+| Other plugins  | Whatever the plugin offers. See [Devices of a Plugin](plugins/plugin-devices.md)                                                                                              | **Add device**              |
+
+Every device of a plugin is added, viewed, tested and edited on the same pages of Attraccess as your own devices. Plugins have no sidebar item or device page of their own for this. What concerns a plugin as a whole, such as the Matter connection or the default MQTT server of WAGO, is a section of its own under **Settings**.
 
 An MQTT server is not a device. It is the way to reach devices: set it up once under [MQTT Servers](devices/mqtt/server-setup.md) and use it for as many devices as you like.
 
@@ -38,11 +41,12 @@ When Attraccess has no current value of a state, it shows **Not available** with
 
 Open **Devices** → **All devices** in the sidebar. You need the permission **Manage Resources** (`resources.update`).
 
-The table shows every device with its status, some current values and the flows that use it. You can search, sort, and filter by **Comes from** and **Status**.
+The table shows every device with its status, some current values and the flows that use it. You can search, sort, and filter by **Comes from** and **Status**. A link such as `/devices?provider=shelly` opens the list with the filter for one source already set.
 
-- **New device** defines a device of your own. **Find devices** looks on an MQTT server for devices that announce themselves. See [Self-Defined Devices](devices/self-defined-devices.md).
-- **Open** shows one device: all its states with their current values, its events, its actions, and every flow that uses it (with a link to the node).
-- **Edit** and **Delete** are there for devices you defined yourself. Every other device has **Go to …**, which opens the page where it is set up. Here you only see what it offers to flows.
+- **Add device** opens a list of everything that can be added: your own HTTP or MQTT devices and what the installed plugins offer, each with a short description. You can search it. Choose one and its steps open on their own page (`/devices/new/<source>/<way>`). A way that needs a permission you do not have is not listed (Matter, for example, asks for its own permission to add a device). See [Self-Defined Devices](devices/self-defined-devices.md) and the page of the plugin.
+- The ⋮ menu of a row has **Open** (the [device page](#the-device-page)), **Edit** (its **Settings** tab) and, for devices that can be deleted, **Delete**, which asks first.
+
+If the notice **Not all devices can be shown** appears, at least one source of devices does not work now. **Open the settings** takes you to the settings of that plugin:
 
 If the notice **Not all devices can be shown** appears, at least one source of devices does not work now:
 
@@ -51,6 +55,25 @@ If the notice **Not all devices can be shown** appears, at least one source of d
 | … is not ready.                         | The plugin has started but cannot work yet, for example because the Matter sidecar is not connected              |
 | … does not answer.                      | The plugin did not give its list of devices in time                                                              |
 | … is missing, disabled or not licensed. | Flows use devices of a plugin that is not running. These flows cannot read or switch those devices until it runs |
+
+## The device page
+
+A device has one page, whatever it comes from: `/devices/<source>/<device>`. Its header shows the name, the source, the type, the model and the **Status**, and **Delete** for devices that can be deleted. A notice with **Take a look** appears when the device needs attention, for example because of a low battery. The page has these tabs:
+
+| Tab              | Content                                                                                                                                                                     |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Overview**     | **Current values** (marked **Live** while they arrive by themselves) with **Read now**, **Test actions** and the **Events** seen while the page is open. One block per part |
+| **Settings**     | **General** with the name, then the cards the plugin adds for this device, each with its own **Save**                                                                       |
+| **Flows**        | Every flow that uses the device, with a link to the node                                                                                                                    |
+| _Title · Source_ | Tabs of the plugin, for example **Firmware · Shelly**. They appear only while the plugin is running and the device exists                                                   |
+
+- **Current values** change on the page by themselves, as the device reports them. **Read now** asks the device itself and shows what it answers; a value that cannot be read stays **Not available**.
+- **Test actions** run an action **once on the real device**. Make sure nobody is in danger. Arguments, if the action has any, are entered next to it. The result says whether the device confirmed the action, rejected it, was not reachable and so on, with the time it took. An action that has an effect in the real world, such as opening a door, first asks for a confirmation with the name of the device; Attraccess also refuses such a run on its own when it was not confirmed. Flows are not asked: only your test is.
+- **Events** lists the last events that arrive while the page is open. It does not keep a history.
+- The **name** can be changed under **Settings** → **General** when the source allows it. Otherwise the page says that the name comes from the source. **Delete** removes the device from Attraccess and, depending on the plugin, from the plugin too. Attraccess names the flows that use it first.
+- When the device or its plugin is gone, the page says so and offers only what is left: the flows that still refer to it.
+
+You need **Manage Resources** (`resources.update`) for all of this. Plugins can add further permissions for their own parts, for example to add a device.
 
 ### When a device is deleted
 
@@ -68,7 +91,7 @@ A resource has no list of devices of its own: the devices in its [flows](flows/o
 
 ## Who can do what
 
-Everything about devices needs **Manage Resources** (`resources.update`): the Devices page, defining and testing devices, and using them in flows. The tile on the resource page also needs access to the resource.
+Everything about devices needs **Manage Resources** (`resources.update`): the Devices page, adding, renaming, deleting and testing devices, and using them in flows. Plugins can ask for more for their own parts, as Matter does for adding a device. The tile on the resource page also needs access to the resource.
 
 > [!WARNING]
 > Whoever may edit flows can use **every** device in them, door locks included, even without the permissions of the plugin the device comes from. A flow runs without asking again: an "Unlock" in a flow unlocks the door. Give `resources.update` only to people you trust with that, and check who can start a flow that opens something.
@@ -82,6 +105,7 @@ Two things still need a single API instance: [Companion PCs](devices/companion.m
 ## See Also
 
 - [Self-Defined Devices](devices/self-defined-devices.md) -- Your own HTTP and MQTT devices
+- [Devices from Plugins](plugins/plugin-devices.md) -- How plugins add their devices to these pages
 - [Device Nodes](flows/device-nodes.md) -- Use devices in flows
 - [Meters](flows/energy-metering.md) -- Bill consumption from a device's counter
 - [Companion PCs](devices/companion.md) -- Lock and watch PCs

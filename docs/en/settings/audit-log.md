@@ -55,6 +55,18 @@ Deleting a flow, global or of a resource, records the flow and its nodes and con
 
 Changes to [self-defined devices](devices/self-defined-devices.md) are recorded in the **Administration** domain: `custom_device.created`, `custom_device.updated` and `custom_device.deleted` with the name of the device and the number of its connections, states, events and actions, and `custom_device.action_tested` when somebody tried an action, with its name, the server or topic and the outcome. Login data and messages are never recorded. What flows do with devices is in the [log of the flow](flows/flow-editor.md#execution-logs), not here.
 
+## Devices of all sources
+
+What somebody does on the [device page](devices/overview.md#the-device-page) of any device, whether it is your own or comes from a plugin such as Shelly, Matter, WAGO or CESentry, is recorded in the **Administration** domain:
+
+| Action                 | Event title             | Recorded details                                                                                                                             |
+| ---------------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `device.renamed`       | Device renamed          | Source, device ID, new name and previous name                                                                                                |
+| `device.deleted`       | Device deleted          | Source, device ID and name                                                                                                                   |
+| `device.action_tested` | Device action tried out | Source, device ID, name, part, action, the arguments as given and the outcome (confirmed, sent, rejected, unconfirmed, refused, unreachable) |
+
+A test run counts as succeeded when the device confirmed it or it was sent and cannot be confirmed; every other outcome counts as failed. A guarded action that was not confirmed is refused before anything is sent and is not recorded as a run. **Read now** and looking at a device are not recorded. For a self-defined device, the `custom_device.*` events above are recorded as well.
+
 ## Export
 
 **Export CSV** downloads all retained events matching the applied filters, including pages you have not opened. It includes stable identifiers, event/outcome, timestamps, operation IDs, and recorded details. Changing a filter without applying it does not change the export. Spreadsheet formula-like text is escaped so it is treated as data.
