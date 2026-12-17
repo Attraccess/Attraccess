@@ -2,12 +2,12 @@ import { Logger } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { DataSource } from 'typeorm';
 import { closeTestDataSource, createTestDataSource } from '../../../test-utils/test-database';
-import { HttpAndMqttDevices1797300000000 } from './1797300000000-http-and-mqtt-devices';
+import { HttpAndMqttDevices1797400000000 } from './1797400000000-http-and-mqtt-devices';
 import { postgresMigrations } from './index';
 
 jest.setTimeout(180_000);
 
-const earlier = postgresMigrations.slice(0, postgresMigrations.indexOf(HttpAndMqttDevices1797300000000 as never));
+const earlier = postgresMigrations.slice(0, postgresMigrations.indexOf(HttpAndMqttDevices1797400000000 as never));
 type Row = Record<string, unknown>;
 
 /** Encrypted values as the update to devices stored them: the update must carry them over without reading them. */
@@ -69,7 +69,7 @@ const online = (connectionId: string) => ({ connectionId, topic: 'lwt', path: nu
 
 const base = { type: 'plug', model: null, discoveryId: null, availability: null, states: [], events: [], actions: [] };
 
-describe('HttpAndMqttDevices1797300000000 (persistence)', () => {
+describe('HttpAndMqttDevices1797400000000 (persistence)', () => {
   let source: DataSource;
   let logs: string[] = [];
   const ids = {
@@ -117,7 +117,7 @@ describe('HttpAndMqttDevices1797300000000 (persistence)', () => {
     const runner = source.createQueryRunner();
     await runner.startTransaction();
     try {
-      await new HttpAndMqttDevices1797300000000().up(runner);
+      await new HttpAndMqttDevices1797400000000().up(runner);
       await runner.commitTransaction();
     } catch (error) {
       await runner.rollbackTransaction();
@@ -364,7 +364,7 @@ describe('HttpAndMqttDevices1797300000000 (persistence)', () => {
     await migrate();
     expect(await devices()).toEqual(devicesBefore);
     expect(await q(`SELECT * FROM "device_split_notice" ORDER BY "id"`)).toEqual(noticesBefore);
-    await expect(new HttpAndMqttDevices1797300000000().down()).rejects.toThrow('cannot be undone');
+    await expect(new HttpAndMqttDevices1797400000000().down()).rejects.toThrow('cannot be undone');
   });
 
   it('runs on an installation without devices', async () => {

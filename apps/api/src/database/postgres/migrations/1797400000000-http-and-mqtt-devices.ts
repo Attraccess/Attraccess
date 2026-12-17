@@ -1,13 +1,13 @@
 import { Logger } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { MigrationInterface, QueryRunner } from 'typeorm';
-import { routeNode, missingDeviceKind, type DeviceRoute } from './1797300000000-http-and-mqtt-devices/rewrite-nodes';
+import { routeNode, missingDeviceKind, type DeviceRoute } from './1797400000000-http-and-mqtt-devices/rewrite-nodes';
 import {
   keeperOf,
   splitDefinition,
   type Json,
   type Unit,
-} from './1797300000000-http-and-mqtt-devices/split-definition';
+} from './1797400000000-http-and-mqtt-devices/split-definition';
 
 const logger = new Logger('HttpAndMqttDevices');
 const OLD_PROVIDER = 'custom';
@@ -28,8 +28,8 @@ const MAX_NAME = 200;
  * Running it again changes nothing: only devices without a `kind` are converted. It cannot be undone: halves of a split
  * device cannot be joined again, so `down` refuses.
  */
-export class HttpAndMqttDevices1797300000000 implements MigrationInterface {
-  name = 'HttpAndMqttDevices1797300000000';
+export class HttpAndMqttDevices1797400000000 implements MigrationInterface {
+  name = 'HttpAndMqttDevices1797400000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`ALTER TABLE "custom_device" ADD COLUMN IF NOT EXISTS "kind" character varying(10)`);
