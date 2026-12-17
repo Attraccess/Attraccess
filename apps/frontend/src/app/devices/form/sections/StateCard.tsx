@@ -5,7 +5,6 @@ import type { DraftState } from '../model/draft';
 import { renamed } from '../model/renamed';
 import { replaced, without } from '../model/replaced';
 import { stateTopic } from '../samples/stateTopic';
-import { usePathSuggestions } from '../samples/usePathSuggestions';
 import { StateTrial } from '../trials/StateTrial';
 import { useFormTranslations } from '../useFormTranslations';
 import { ItemCard } from './ItemCard';
@@ -18,7 +17,6 @@ export function StateCard({ index, state }: Readonly<{ index: number; state: Dra
   const { t } = useFormTranslations();
   const { draft, change, clearIssues } = useDeviceForm();
   const path = `states.${index}`;
-  const paths = usePathSuggestions(state.source.connectionId, stateTopic(state));
   const title = state.name || t('unnamed');
   const set = (patch: Partial<DraftState>) =>
     change((all) => ({ ...all, states: replaced(all.states, { ...state, ...patch }) }));
@@ -52,7 +50,7 @@ export function StateCard({ index, state }: Readonly<{ index: number; state: Dra
       <SuggestingTextInput
         path={`${path}.path`}
         label={t('states.valuePath')}
-        suggestions={paths}
+        source={{ connectionId: state.source.connectionId, kind: 'paths', topic: stateTopic(state) }}
         description={t('states.valuePathHint')}
         value={state.path}
         onChange={(valuePath) => set({ path: valuePath })}

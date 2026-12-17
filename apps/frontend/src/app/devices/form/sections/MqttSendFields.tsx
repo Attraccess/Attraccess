@@ -5,7 +5,6 @@ import { QosSelect } from '../fields/QosSelect';
 import { SelectInput } from '../fields/SelectInput';
 import { TemplateInput } from '../fields/TemplateInput';
 import type { DraftArgument, DraftMqttRequest } from '../model/draft';
-import { useTopicSuggestions } from '../samples/useTopicSuggestions';
 import { useFormTranslations } from '../useFormTranslations';
 
 const RETAIN = { default: null, yes: true, no: false } as const;
@@ -23,7 +22,6 @@ interface MqttSendFieldsProps {
 export function MqttSendFields({ path, request, inputs, onChange }: Readonly<MqttSendFieldsProps>) {
   const { t } = useFormTranslations();
   const { qos, retain, reply } = request;
-  const topics = useTopicSuggestions(request.connectionId);
   const setReply = (isOn: boolean) =>
     onChange({ ...request, reply: isOn ? { topic: '', timeoutSeconds: CUSTOM_DEVICE_DEFAULT_REPLY_SECONDS } : null });
   return (
@@ -51,7 +49,7 @@ export function MqttSendFields({ path, request, inputs, onChange }: Readonly<Mqt
             label={t('actions.replyTopic')}
             value={reply.topic}
             inputs={inputs}
-            suggestions={topics}
+            source={{ connectionId: request.connectionId, kind: 'topics' }}
             onChange={(topic) => onChange({ ...request, reply: { ...reply, topic } })}
           />
           <NumberInput

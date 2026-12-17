@@ -15,7 +15,7 @@ interface LiveSamplesValue {
 /** What the device form hears on the MQTT servers of its connections, for the fields that suggest from it. */
 export const LiveSamplesContext = createContext<LiveSamplesValue | null>(null);
 
-/** Null outside a device form: its fields then suggest nothing. */
+/** For SuggestingTextInput, useSamplesSelector and ListeningLine; null outside a device form, which suggests nothing. */
 export function useLiveSamples(): LiveSamplesValue | null {
   return use(LiveSamplesContext);
 }

@@ -6,7 +6,6 @@ import { TemplateInput } from '../fields/TemplateInput';
 import type { DraftAction, DraftArgument, DraftConnection } from '../model/draft';
 import { requestOver } from '../model/newItems';
 import { useRecentPayloads } from '../samples/useRecentPayloads';
-import { useTopicSuggestions } from '../samples/useTopicSuggestions';
 import { useFormTranslations } from '../useFormTranslations';
 
 interface ActionRequestFieldsProps {
@@ -20,7 +19,6 @@ interface ActionRequestFieldsProps {
 export function ActionRequestFields({ path, request, inputs, onChange }: Readonly<ActionRequestFieldsProps>) {
   const { t } = useFormTranslations();
   const { clearIssue } = useDeviceForm();
-  const topics = useTopicSuggestions(request.connectionId);
   const payloads = useRecentPayloads(request.connectionId, request.kind === 'mqtt' ? request.topic : '');
   const choose = (connection: DraftConnection | null) => {
     const next = requestOver(connection);
@@ -40,7 +38,7 @@ export function ActionRequestFields({ path, request, inputs, onChange }: Readonl
             description={t('actions.topicHint')}
             value={request.topic}
             inputs={inputs}
-            suggestions={topics}
+            source={{ connectionId: request.connectionId, kind: 'topics' }}
             onChange={(topic) => onChange({ ...request, topic })}
           />
           <TemplateInput

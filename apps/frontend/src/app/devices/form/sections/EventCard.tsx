@@ -9,7 +9,6 @@ import { TextInput } from '../fields/TextInput';
 import type { DraftEvent } from '../model/draft';
 import { renamed } from '../model/renamed';
 import { replaced, without } from '../model/replaced';
-import { useTopicSuggestions } from '../samples/useTopicSuggestions';
 import { EventTrial } from '../trials/EventTrial';
 import { useFormTranslations } from '../useFormTranslations';
 import { EventMatchFields } from './EventMatchFields';
@@ -20,7 +19,6 @@ export function EventCard({ index, event }: Readonly<{ index: number; event: Dra
   const { t } = useFormTranslations();
   const { draft, change, clearIssues } = useDeviceForm();
   const path = `events.${index}`;
-  const topics = useTopicSuggestions(event.connectionId);
   const title = event.name || t('unnamed');
   const set = (patch: Partial<DraftEvent>) =>
     change((all) => ({ ...all, events: replaced(all.events, { ...event, ...patch }) }));
@@ -59,7 +57,7 @@ export function EventCard({ index, event }: Readonly<{ index: number; event: Dra
       <SuggestingTextInput
         path={`${path}.topic`}
         label={t('events.topic')}
-        suggestions={topics}
+        source={{ connectionId: event.connectionId, kind: 'topics' }}
         description={t('events.topicHint')}
         value={event.topic}
         onChange={(topic) => set({ topic })}

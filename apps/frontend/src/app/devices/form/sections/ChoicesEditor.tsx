@@ -5,7 +5,7 @@ import { SuggestingTextInput } from '../fields/SuggestingTextInput';
 import { TextInput } from '../fields/TextInput';
 import type { DraftChoice } from '../model/draft';
 import { replaced, without } from '../model/replaced';
-import type { Suggestion } from '../samples/suggestions';
+import type { SuggestionSource } from '../samples/suggestions';
 import { useFormTranslations } from '../useFormTranslations';
 
 interface ChoicesEditorProps<Choice extends DraftChoice> {
@@ -17,13 +17,13 @@ interface ChoicesEditorProps<Choice extends DraftChoice> {
   textLabel: string;
   textOf: (choice: Choice) => string;
   withText: (choice: Choice, text: string) => Choice;
-  /** What the device was seen sending; leave it out where nothing is heard. */
-  textSuggestions?: readonly Suggestion[];
+  /** Where the texts the device was seen sending come from; leave it out where nothing is heard. */
+  textSource?: SuggestionSource;
 }
 
 /** A list of choices: the text between Attraccess and the device, and what people read instead. */
 export function ChoicesEditor<Choice extends DraftChoice>(props: Readonly<ChoicesEditorProps<Choice>>) {
-  const { path, choices, onChange, newChoice, textLabel, textOf, withText, textSuggestions } = props;
+  const { path, choices, onChange, newChoice, textLabel, textOf, withText, textSource } = props;
   const { t } = useFormTranslations();
   const { issueAt, clearIssue, clearIssues } = useDeviceForm();
   const issue = issueAt(path);
@@ -32,12 +32,12 @@ export function ChoicesEditor<Choice extends DraftChoice>(props: Readonly<Choice
       <legend className="mb-1 text-sm font-medium">{t('choices.title')}</legend>
       {choices.map((choice, index) => (
         <div key={choice.uid} className="grid w-full grid-cols-[1fr_1fr_auto] items-start gap-3">
-          {textSuggestions ? (
+          {textSource ? (
             <SuggestingTextInput
               path={`${path}.${index}.value`}
               label={textLabel}
               value={textOf(choice)}
-              suggestions={textSuggestions}
+              source={textSource}
               onChange={(text) => onChange(replaced(choices, withText(choice, text)))}
             />
           ) : (

@@ -40,7 +40,7 @@ Eine Verbindung sagt, wie das Gerät erreicht wird. Die meisten Geräte brauchen
 
 #### Vorschläge aus Live-Nachrichten
 
-Solange das Formular offen ist, empfängt es die Nachrichten jedes MQTT-Servers seiner Verbindungen und schlägt vor, was es dort sieht. Jede MQTT-Verbindung zeigt **Empfange Nachrichten von …** und wie viele Topics gesehen wurden. **Pausieren** beendet den Empfang und behält die bisherigen Vorschläge. Auch solange der Browser-Tab im Hintergrund ist, pausiert das Formular.
+Solange das Formular offen ist, empfängt es die Nachrichten jedes MQTT-Servers seiner Verbindungen und schlägt vor, was es dort sieht. Jede MQTT-Verbindung zeigt **Nachrichten von … werden empfangen** und wie viele Topics gesehen wurden. **Pausieren** beendet den Empfang und behält die bisherigen Vorschläge. Auch solange der Browser-Tab im Hintergrund ist, pausiert das Formular.
 
 - **Topic**-Felder listen die Topics, die auf dem Server ihrer Verbindung gesehen wurden. Tippen Sie einen Teil des Topics, um die Liste einzugrenzen.
 - **Wo der Wert steht** listet die Stellen in den JSON-Nachrichten des Topics, jeweils mit dem letzten Wert, zum Beispiel `ENERGY.Power — 12.4`.

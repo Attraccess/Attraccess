@@ -22,7 +22,7 @@ export function RecentPayloads({ payloads, onPick }: Readonly<RecentPayloadsProp
             size="sm"
             variant="secondary"
             className="max-w-full"
-            aria-label={t('samples.usePayload', { payload: shortened(payload) })}
+            aria-label={t('samples.usePayload', { payload: shortened(payload, 48) })}
             onPress={() => onPick(payload)}
           >
             <span className="min-w-0 truncate font-mono">{shortened(payload, 48)}</span>

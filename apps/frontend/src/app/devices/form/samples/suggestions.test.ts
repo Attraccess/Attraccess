@@ -1,14 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import type { MqttExplorerLiveMessage } from '../../../../utils/live-updates/types';
 import { LiveSamplesStore } from './LiveSamplesStore';
-import { MAX_PAYLOADS, MAX_TOPICS, NO_SAMPLES, withMessages } from './serverSamples';
+import { MAX_PAYLOADS, MAX_SERVER_TEXT, MAX_TEXT, MAX_TOPICS, NO_SAMPLES, withMessages } from './serverSamples';
 import {
   MAX_SHOWN,
   MAX_VALUES,
+  hasSuggestions,
   pathSuggestions,
   recentPayloads,
   shortened,
   shownSuggestions,
+  suggestionsOf,
   topicSuggestions,
   valueSuggestions,
 } from './suggestions';
@@ -59,6 +61,30 @@ describe('the memory', () => {
     expect(samples.topics.size).toBe(MAX_TOPICS);
     expect(samples.topics.has('t/0')).toBe(false);
     expect(samples.topics.has(`t/${MAX_TOPICS + 19}`)).toBe(true);
+  });
+
+  it('drops the topic seen longest ago, not the one that came first', () => {
+    const many = Array.from({ length: MAX_TOPICS }, (_, index) => message(`t/${index}`, 'x'));
+    const samples = withMessages(seen(...many), [message('t/0', 'again'), message('new', 'x')]);
+    expect(samples.topics.has('t/0')).toBe(true);
+    expect(samples.topics.has('t/1')).toBe(false);
+    expect(samples.topics.size).toBe(MAX_TOPICS);
+  });
+
+  it('keeps only the topic of a very long message, and drops old topics past the text kept per server', () => {
+    const long = seen(message('big', `"${'x'.repeat(MAX_TEXT)}"`));
+    expect(long.topics.get('big')?.payloads).toEqual([]);
+    expect(long.size).toBe(0);
+
+    const text = 'y'.repeat(MAX_TEXT / 2);
+    const count = Math.ceil(MAX_SERVER_TEXT / text.length) + 5;
+    const samples = seen(...Array.from({ length: count }, (_, index) => message(`t/${index}`, text)));
+    expect(samples.size).toBeLessThanOrEqual(MAX_SERVER_TEXT);
+    expect(samples.topics.has('t/0')).toBe(false);
+    expect(samples.topics.has(`t/${count - 1}`)).toBe(true);
+    // Added in batches, the count stays right too.
+    const batched = withMessages(seen(message('a', 'abc')), [message('a', 'de'), message('b', 'f')]);
+    expect(batched.size).toBe('abcdef'.length);
   });
 
   it('keeps the last 5 messages of a topic', () => {
@@ -151,6 +177,11 @@ describe('the values', () => {
     expect(values(valueSuggestions(samples, 'stat/plug1/POWER', ' '))).toEqual(['OFF', 'ON']);
   });
 
+  it('leave out values over several lines, which a single-line field cannot hold', () => {
+    const samples = seen(message('t', 'ON'), message('t', 'line 1\nline 2'), message('t', '{"a":"b"}'));
+    expect(values(valueSuggestions(samples, 't', ''))).toEqual(['{"a":"b"}', 'ON']);
+  });
+
   it('are at most 20', () => {
     const samples = seen(...Array.from({ length: 30 }, (_, index) => message(`t/${index}`, String(index))));
     expect(valueSuggestions(samples, 't/+', '')).toHaveLength(MAX_VALUES);
@@ -173,4 +204,22 @@ it('cuts long texts for a list onto one line', () => {
   expect(shortened('short')).toBe('short');
   expect(shortened('a\n  b')).toBe('a b');
   expect(shortened('x'.repeat(100), 10)).toBe(`${'x'.repeat(9)}…`);
+});
+
+describe('a source', () => {
+  it('lists what its kind of field suggests, and says cheaply whether there is anything', () => {
+    const samples = seen(message('t', '{"a":"b"}'));
+    const connectionId = 'mqtt';
+    expect(values(suggestionsOf(samples, { connectionId, kind: 'topics' }))).toEqual(['t']);
+    expect(values(suggestionsOf(samples, { connectionId, kind: 'paths', topic: 't' }))).toEqual(['a']);
+    expect(values(suggestionsOf(samples, { connectionId, kind: 'values', topic: 't', path: 'a' }))).toEqual(['b']);
+    expect(hasSuggestions(samples, { connectionId, kind: 'paths', topic: 'other' })).toBe(false);
+    expect(hasSuggestions(samples, { connectionId, kind: 'values', topic: 't', path: 'a' })).toBe(true);
+    expect(hasSuggestions(NO_SAMPLES, { connectionId, kind: 'topics' })).toBe(false);
+  });
+
+  it('with a filter that is not valid names only the topic of that exact name', () => {
+    const samples = seen(message('a/x/b', '{"v":1}'));
+    expect(pathSuggestions(samples, 'a/#/b')).toEqual([]);
+  });
 });

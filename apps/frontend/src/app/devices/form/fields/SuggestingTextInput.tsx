@@ -1,20 +1,35 @@
 import { ComboBox, Description, FieldError, Input, Label, ListBox } from '@heroui/react';
-import { useMemo, type Ref } from 'react';
+import { useReducer, useRef, type KeyboardEvent, type Ref } from 'react';
 import { useDeviceForm } from '../DeviceFormContext';
-import { shortened, shownSuggestions, type Suggestion } from '../samples/suggestions';
+import { useLiveSamples } from '../samples/LiveSamplesContext';
+import {
+  hasSuggestions,
+  shortened,
+  shownSuggestions,
+  suggestionsOf,
+  type Suggestion,
+  type SuggestionSource,
+} from '../samples/suggestions';
+import { useConnectionServer } from '../samples/useConnectionServer';
+import { useSamplesSelector } from '../samples/useSamplesSelector';
 import { useFormTranslations } from '../useFormTranslations';
 
-interface SuggestingTextInputProps {
+const NONE: readonly Suggestion[] = [];
+/** Keys that move through the list: only a suggestion reached with them is taken by Enter or Tab. */
+const NAVIGATION = new Set(['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End']);
+
+export interface SuggestingTextInputProps {
   /** Its place in the definition, where the API reports what is wrong with it. */
   path: string;
   label: string;
   value: string;
   onChange: (value: string) => void;
-  /** What was seen on the broker; any other text can still be typed. */
-  suggestions: readonly Suggestion[];
+  /** What it suggests from what the server of its connection sent; any other text can still be typed. */
+  source: SuggestionSource;
   description?: string;
   isRequired?: boolean;
   isReadOnly?: boolean;
+  autoFocus?: boolean;
   inputRef?: Ref<HTMLInputElement>;
 }
 
@@ -23,39 +38,75 @@ interface SuggestingTextInputProps {
  * field: no button, no empty list.
  */
 export function SuggestingTextInput(props: Readonly<SuggestingTextInputProps>) {
-  const { path, label, value, onChange, suggestions, description, inputRef, ...field } = props;
+  const { path, label, value, onChange, source, description, isRequired, isReadOnly, autoFocus, inputRef } = props;
   const { t } = useFormTranslations();
   const { issueAt, clearIssue } = useDeviceForm();
+  const live = useLiveSamples();
+  const serverId = useConnectionServer(source.connectionId);
   const issue = issueAt(path);
-  const shown = useMemo(() => shownSuggestions(suggestions, value), [suggestions, value]);
+  // Batches come every 250 ms: the field renders again for them only when it gets its first suggestion or loses its
+  // last. The list is taken when it renders for another reason, such as typing, getting focus or opening, so rows do
+  // not move under the pointer while it is open.
+  const hasAny = useSamplesSelector(serverId, (samples) => hasSuggestions(samples, source), JSON.stringify(source));
+  const [, refresh] = useReducer((count: number) => count + 1, 0);
+  const suggestions = hasAny && live ? suggestionsOf(live.store.of(serverId), source) : NONE;
+  const shown = shownSuggestions(suggestions, value);
+  // A suggestion the pointer rests on is focused too; Enter or Tab must not put it in place of what was typed.
+  const hasNavigated = useRef(false);
+  const isKeyCommit = useRef(false);
   const set = (next: string) => {
     clearIssue(path);
     onChange(next);
   };
+  const onKeyDownCapture = (event: KeyboardEvent) => {
+    if (NAVIGATION.has(event.key)) hasNavigated.current = true;
+    if ((event.key === 'Enter' || event.key === 'Tab') && !hasNavigated.current) {
+      isKeyCommit.current = true;
+      setTimeout(() => {
+        isKeyCommit.current = false;
+      });
+    }
+  };
 
   return (
     <ComboBox
-      {...field}
+      isRequired={isRequired}
+      isReadOnly={isReadOnly}
+      autoFocus={autoFocus}
       // Spaced like the text fields and selects around it (see styles.css), not like other combo boxes.
       className="w-full min-w-0 gap-2"
+      // Controlled even when empty: the list then opens by itself once suggestions arrive while the field has focus.
       items={shown}
       inputValue={value}
       onInputChange={(next) => {
         // The combo box also reports the text it already has, such as when it closes.
-        if (next !== value) set(next);
+        if (next === value) return;
+        hasNavigated.current = false;
+        set(next);
+      }}
+      onOpenChange={(isOpen) => {
+        hasNavigated.current = false;
+        if (isOpen) refresh();
       }}
       // The text is what counts; a suggestion is chosen only while the text is one. The combo box closes its list
       // when the chosen one changes, so a pick must change it.
       selectedKey={shown.some((suggestion) => suggestion.value === value) ? value : null}
       onSelectionChange={(key) => {
-        if (key !== null) set(String(key));
+        if (key !== null && !isKeyCommit.current) set(String(key));
       }}
       allowsCustomValue
       isInvalid={issue !== undefined}
       validationBehavior="aria"
     >
       <Label>{label}</Label>
-      <Input ref={inputRef} spellCheck={false} autoComplete="off" data-cy={`device-field-${path}`} />
+      <Input
+        ref={inputRef}
+        spellCheck={false}
+        autoComplete="off"
+        data-cy={`device-field-${path}`}
+        onFocus={refresh}
+        onKeyDownCapture={onKeyDownCapture}
+      />
       {description && <Description>{description}</Description>}
       {issue && <FieldError>{issue}</FieldError>}
       <ComboBox.Popover>

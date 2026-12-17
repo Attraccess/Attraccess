@@ -82,7 +82,7 @@ const field = (path: string) => document.querySelector(`[data-cy="device-field-$
 const press = (name: string | RegExp) => userEvent.click(screen.getByRole('button', { name }));
 const options = () => screen.queryAllByRole('option').map((option) => option.textContent);
 
-function show(connections: object[], withItems = true) {
+function show(connections: object[], withItems = true, actions: object[] = []) {
   api.device = {
     data: {
       id: 'd-1',
@@ -101,7 +101,7 @@ function show(connections: object[], withItems = true) {
             ]
           : [],
         events: withItems ? [{ key: 'press', name: 'Pressed', connectionId: 'mqtt', topic: 'z2m/remote/+' }] : [],
-        actions: [],
+        actions,
       },
     },
   };
@@ -181,13 +181,17 @@ describe('listening', () => {
     expect(screen.getByText(/Paused listening/)).toHaveTextContent('· 2 topics seen');
     await press('Resume listening on Broker');
     expect(live.active.size).toBe(1);
+    // What was heard before the pause is kept.
+    expect(line).toHaveTextContent('Listening for messages on Broker · 2 topics seen');
 
     act(() => live.active.get('3:#')?.current.onUnavailable?.());
     expect(screen.getByRole('status')).toHaveTextContent('Suggestions from live messages are not available right now.');
     const opened = live.opened.length;
-    await press('Try listening on Broker again');
+    await press('Try again to listen on Broker');
     expect(live.opened).toHaveLength(opened + 1);
-    expect(screen.getByText(/Listening for messages on Broker/)).toBeInTheDocument();
+    expect(screen.getByText(/Listening for messages on Broker/)).toHaveTextContent('· 2 topics seen');
+    // The same button stays, so the focus does not get lost.
+    expect(screen.getByRole('button', { name: 'Pause listening on Broker' })).toHaveFocus();
   });
 });
 
@@ -246,5 +250,60 @@ describe('the fields', () => {
     fireEvent.change(field('events.0.match.path'), { target: { value: 'action' } });
     await userEvent.click(field('events.0.match.value'));
     await waitFor(() => expect(options()).toEqual(['hold', 'single']));
+  });
+
+  it('suggest only what the server of their own connection sent', async () => {
+    show([MQTT, { id: 'lab', kind: 'mqtt', serverId: 4 }]);
+    await press('Power');
+    emit(4, [['lab/only', 'x']]);
+    const topic = field('states.0.source.topic');
+    await userEvent.clear(topic);
+    await userEvent.type(topic, 'o');
+    expect(screen.queryByRole('listbox')).toBeNull();
+    emit(3, [['broker/only', 'x']]);
+    await userEvent.type(topic, 'n');
+    await waitFor(() => expect(options()).toEqual(['broker/only']));
+  });
+
+  it('keep what was typed when Enter or Tab is pressed while the pointer only rests on a suggestion', async () => {
+    show([MQTT]);
+    await press('Power');
+    emit(3, [['stat/plug1/POWER', 'ON']]);
+    const topic = field('states.0.source.topic');
+    for (const key of ['{Enter}', '{Tab}']) {
+      fireEvent.change(topic, { target: { value: 'stat/plug' } });
+      // Clicked into, the field opens its list, and a suggestion under the pointer gets the focus.
+      await userEvent.click(field('states.0.name'));
+      await userEvent.click(topic);
+      const option = await screen.findByRole('option', { name: 'stat/plug1/POWER' });
+      await userEvent.hover(option);
+      await waitFor(() => expect(topic).toHaveAttribute('aria-activedescendant', option.id));
+      await userEvent.keyboard(key);
+      expect(topic).toHaveValue('stat/plug');
+    }
+  });
+
+  it('fill in an action: an input at the cursor of a topic with suggestions, and a recent message', async () => {
+    show([MQTT], false, [
+      {
+        key: 'switch',
+        name: 'Switch',
+        request: { kind: 'mqtt', connectionId: 'mqtt', topic: 'cmnd/plug1/POWER', payload: '' },
+        arguments: [{ key: 'level', name: 'Level', type: 'number' }],
+      },
+    ]);
+    await press('Switch');
+    emit(3, [
+      ['cmnd/plug1/POWER', 'ON'],
+      ['cmnd/plug1/POWER', 'OFF'],
+    ]);
+    await userEvent.click(await screen.findByRole('button', { name: 'Use message OFF' }));
+    expect(field('actions.0.request.payload')).toHaveValue('OFF');
+
+    const topic = field('actions.0.request.topic');
+    topic.setSelectionRange(5, 5);
+    await press('Insert input: Topic');
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Level' }));
+    expect(topic).toHaveValue('cmnd/{{args.level}}plug1/POWER');
   });
 });

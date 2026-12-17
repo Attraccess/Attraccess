@@ -52,13 +52,16 @@ export function pathSuggestions(samples: ServerSamples, topic: string): Suggesti
   return [...found.values()].slice(0, MAX_PATHS);
 }
 
-/** The distinct values at a path of the messages on a topic, the most recent first; the whole message without a path. */
+/**
+ * The distinct values at a path of the messages on a topic, the most recent first; the whole message without a path.
+ * A value over several lines cannot be one of a single-line field.
+ */
 export function valueSuggestions(samples: ServerSamples, topic: string, path: string): Suggestion[] {
   const wanted = path.trim() === '' ? null : path.trim();
   const found = new Set<string>();
   for (const { values } of payloadsOn(samples, topic)) {
     const sample = values.find((value) => value.path === wanted)?.sample;
-    if (sample !== undefined && sample !== '') found.add(sample);
+    if (sample !== undefined && sample.trim() !== '' && !/[\r\n]/.test(sample)) found.add(sample);
     if (found.size >= MAX_VALUES) break;
   }
   return [...found].map((value) => ({ value }));
@@ -72,6 +75,30 @@ export function recentPayloads(samples: ServerSamples, topic: string): string[] 
     if (found.size >= MAX_RECENT_PAYLOADS) break;
   }
   return [...found];
+}
+
+/** What a field suggests, by the connection it is bound to: its server's samples are the only ones it sees. */
+export type SuggestionSource =
+  | { connectionId: string | null; kind: 'topics' }
+  | { connectionId: string | null; kind: 'paths'; topic: string }
+  | { connectionId: string | null; kind: 'values'; topic: string; path: string };
+
+/** The suggestions of a source, from the samples of its connection's server. */
+export function suggestionsOf(samples: ServerSamples, source: SuggestionSource): Suggestion[] {
+  switch (source.kind) {
+    case 'topics':
+      return topicSuggestions(samples);
+    case 'paths':
+      return pathSuggestions(samples, source.topic);
+    case 'values':
+      return valueSuggestions(samples, source.topic, source.path);
+  }
+}
+
+/** Whether a source has anything to suggest, cheaper than listing it. */
+export function hasSuggestions(samples: ServerSamples, source: SuggestionSource): boolean {
+  if (samples.topics.size === 0) return false;
+  return source.kind === 'topics' || suggestionsOf(samples, source).length > 0;
 }
 
 /**

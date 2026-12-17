@@ -4,7 +4,6 @@ import { TextInput } from '../fields/TextInput';
 import type { DraftState } from '../model/draft';
 import { newStateOption } from '../model/newItems';
 import { stateTopic } from '../samples/stateTopic';
-import { useValueSuggestions } from '../samples/useValueSuggestions';
 import { useFormTranslations } from '../useFormTranslations';
 import { ChoicesEditor } from './ChoicesEditor';
 
@@ -20,7 +19,6 @@ interface StateValueFieldsProps {
 export function StateValueFields({ path, state, onChange }: Readonly<StateValueFieldsProps>) {
   const { t } = useFormTranslations();
   const { type, unit, cumulative, options } = state;
-  const values = useValueSuggestions(state.source.connectionId, stateTopic(state), state.path);
   return (
     <>
       <div className="grid items-start gap-4 sm:grid-cols-2">
@@ -52,7 +50,12 @@ export function StateValueFields({ path, state, onChange }: Readonly<StateValueF
           newChoice={newStateOption}
           textLabel={t('choices.deviceText')}
           textOf={({ match }) => match}
-          textSuggestions={values}
+          textSource={{
+            connectionId: state.source.connectionId,
+            kind: 'values',
+            topic: stateTopic(state),
+            path: state.path,
+          }}
           withText={(option, match) => ({ ...option, match })}
           onChange={(next) => onChange({ options: next })}
         />

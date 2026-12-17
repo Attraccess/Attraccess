@@ -3,7 +3,6 @@ import { HttpRequestFields } from '../fields/HttpRequestFields';
 import { SuggestingTextInput } from '../fields/SuggestingTextInput';
 import type { DraftConnection, DraftState } from '../model/draft';
 import { sourceOver } from '../model/newItems';
-import { useTopicSuggestions } from '../samples/useTopicSuggestions';
 import { useFormTranslations } from '../useFormTranslations';
 
 interface StateSourceFieldsProps {
@@ -15,7 +14,6 @@ interface StateSourceFieldsProps {
 /** Where a state comes from: a topic the device reports on, or an address that is asked again and again. */
 export function StateSourceFields({ path, source, onChange }: Readonly<StateSourceFieldsProps>) {
   const { t } = useFormTranslations();
-  const topics = useTopicSuggestions(source.connectionId);
   const choose = (connection: DraftConnection | null) => {
     const next = sourceOver(connection);
     if (source.kind === 'mqtt') {
@@ -30,7 +28,7 @@ export function StateSourceFields({ path, source, onChange }: Readonly<StateSour
         <SuggestingTextInput
           path={`${path}.topic`}
           label={t('states.topic')}
-          suggestions={topics}
+          source={{ connectionId: source.connectionId, kind: 'topics' }}
           description={t('states.topicHint')}
           value={source.topic}
           onChange={(topic) => onChange({ ...source, topic })}

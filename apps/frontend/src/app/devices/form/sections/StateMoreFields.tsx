@@ -7,7 +7,7 @@ import { QosSelect } from '../fields/QosSelect';
 import { SuggestingTextInput } from '../fields/SuggestingTextInput';
 import type { DraftState } from '../model/draft';
 import { stateTopic } from '../samples/stateTopic';
-import { useValueSuggestions } from '../samples/useValueSuggestions';
+import type { SuggestionSource } from '../samples/suggestions';
 import { useFormTranslations } from '../useFormTranslations';
 
 const FIELDS = ['onValue', 'offValue', 'factor', 'key'];
@@ -22,7 +22,12 @@ interface StateMoreFieldsProps {
 export function StateMoreFields({ path, state, onChange }: Readonly<StateMoreFieldsProps>) {
   const { t } = useFormTranslations();
   const { source, type } = state;
-  const values = useValueSuggestions(source.connectionId, stateTopic(state), state.path);
+  const values: SuggestionSource = {
+    connectionId: source.connectionId,
+    kind: 'values',
+    topic: stateTopic(state),
+    path: state.path,
+  };
   const paths = [...FIELDS, ...SOURCE_FIELDS.map((field) => `source.${field}`)].map((field) => `${path}.${field}`);
   return (
     <MoreSettings paths={paths}>
@@ -32,7 +37,7 @@ export function StateMoreFields({ path, state, onChange }: Readonly<StateMoreFie
             <SuggestingTextInput
               path={`${path}.onValue`}
               label={t('states.onValue')}
-              suggestions={values}
+              source={values}
               description={t('states.onOffHint')}
               value={state.onValue}
               onChange={(onValue) => onChange({ onValue })}
@@ -40,7 +45,7 @@ export function StateMoreFields({ path, state, onChange }: Readonly<StateMoreFie
             <SuggestingTextInput
               path={`${path}.offValue`}
               label={t('states.offValue')}
-              suggestions={values}
+              source={values}
               value={state.offValue}
               onChange={(offValue) => onChange({ offValue })}
             />

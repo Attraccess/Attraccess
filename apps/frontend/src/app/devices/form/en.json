@@ -254,7 +254,7 @@
     "resume": "Resume",
     "resumeOn": "Resume listening on {{server}}",
     "retry": "Try again",
-    "retryOn": "Try listening on {{server}} again",
+    "retryOn": "Try again to listen on {{server}}",
     "suggestions": "Seen on the MQTT server:",
     "recentPayloads": "Recent messages on this topic",
     "usePayload": "Use message {{payload}}"

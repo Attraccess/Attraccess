@@ -241,7 +241,7 @@
     "invalid": "Fülle zuerst die markierten Felder aus."
   },
   "samples": {
-    "listening": "Empfange Nachrichten von {{server}} · {{seen}}",
+    "listening": "Nachrichten von {{server}} werden empfangen · {{seen}}",
     "paused": "Empfang von {{server}} pausiert · {{seen}}",
     "noMessages": "Noch keine Nachrichten",
     "topicsSeen": {
