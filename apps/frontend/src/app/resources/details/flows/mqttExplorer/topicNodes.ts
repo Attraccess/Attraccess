@@ -1,6 +1,6 @@
 import { CUSTOM_DEVICE_PROVIDER } from '@attraccess/application-models';
 import { ResourceFlowNodeType } from '@attraccess/react-query-client';
-import type { ValueType } from './payloadValues';
+import type { ValueType } from '../../../../mqtt/explorer/payloadValues';
 
 export interface TopicTarget {
   as: 'event' | 'state';

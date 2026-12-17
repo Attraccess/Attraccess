@@ -24,7 +24,7 @@ import { useFlowContext } from '../context/index';
 import nodesDe from '../node/de.json';
 import nodesEn from '../node/en.json';
 import { readCustomDeviceIds } from './mqttNodes';
-import { payloadValues, type ValueType } from './payloadValues';
+import { payloadValues, type ValueType } from '../../../../mqtt/explorer/payloadValues';
 import { StateFields } from './StateFields';
 import { ResetNotice } from './ResetNotice';
 import {
