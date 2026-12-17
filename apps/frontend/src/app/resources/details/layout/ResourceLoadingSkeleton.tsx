@@ -2,8 +2,7 @@ import { PageHeader, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { Resource } from '@attraccess/react-query-client';
 import { Skeleton } from '@heroui/react';
 import { useMediaQuery } from '../../../../hooks/useIsDesktop';
-import { filenameToUrl } from '../../../../api';
-import { DEFAULT_RESOURCE_PICTURE } from '../../../../components/defaultResourcePicture';
+import { resourcePictureUrl } from '../../../../components/defaultResourcePicture';
 import de from '../resourceDetails.de.json';
 import en from '../resourceDetails.en.json';
 import { ResourceBodySkeleton } from './ResourceBodySkeleton';
@@ -46,7 +45,7 @@ export function ResourceLoadingSkeleton({ resourceId, seed }: Readonly<{ resourc
           backTo="/resources"
           noMargin
           // The same thumbnail as ResourceHeader (the default picture without one), so the title does not move.
-          thumbnailSrc={filenameToUrl(seed.imageFilename) ?? DEFAULT_RESOURCE_PICTURE}
+          thumbnailSrc={resourcePictureUrl(seed.imageFilename)}
           thumbnailAlt={seed.name}
           thumbnailTransitionName={morph.thumbnail}
           titleTransitionName={morph.title}

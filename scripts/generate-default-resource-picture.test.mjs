@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { test } from 'node:test';
@@ -51,4 +52,11 @@ test('--check finds no drift in the committed files, and names a missing or chan
     .png()
     .toBuffer();
   assert.deepEqual(await staleOutputs(new Map([[WEB_PICTURE, other]])), [WEB_PICTURE]);
+});
+
+test('--check exits without an error while the committed files are current', () => {
+  const result = spawnSync(process.execPath, ['scripts/generate-default-resource-picture.mjs', '--check'], {
+    encoding: 'utf8',
+  });
+  assert.equal(result.status, 0, result.stderr);
 });

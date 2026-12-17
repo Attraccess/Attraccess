@@ -35,6 +35,10 @@
         "^production",
         "{workspaceRoot}/package.json",
         "{workspaceRoot}/pnpm-lock.yaml",
+        "{workspaceRoot}/apps/frontend/public/logo.png",
+        "{workspaceRoot}/apps/frontend/public/resource-no-picture.png",
+        "{workspaceRoot}/apps/attractap/firmware/src/display/images/resource_default_72.rgb565",
+        "{workspaceRoot}/apps/attractap/firmware/src/display/images/resource_default_136.rgb565",
         {
           "runtime": "node -p \"process.platform + '-' + process.arch + '-' + process.version\""
         }

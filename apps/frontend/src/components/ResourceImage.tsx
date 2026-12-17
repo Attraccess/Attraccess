@@ -1,5 +1,4 @@
-import { filenameToUrl } from '../api';
-import { DEFAULT_RESOURCE_PICTURE } from './defaultResourcePicture';
+import { resourcePictureUrl } from './defaultResourcePicture';
 
 interface ResourceImageProps {
   imageFilename?: string | null;
@@ -10,11 +9,5 @@ interface ResourceImageProps {
 
 /** The resource's picture, or the default picture where it has none. */
 export function ResourceImage({ imageFilename, name, className = 'w-12 h-12' }: Readonly<ResourceImageProps>) {
-  return (
-    <img
-      src={imageFilename ? filenameToUrl(imageFilename) : DEFAULT_RESOURCE_PICTURE}
-      alt={name}
-      className={`${className} object-cover`}
-    />
-  );
+  return <img src={resourcePictureUrl(imageFilename)} alt={name} className={`${className} object-cover`} />;
 }

@@ -1,19 +1,16 @@
 #pragma once
 
 #include <cstdint>
-#include <cstring>
-#include <string>
 #include <lvgl.h>
 
 #include "../../ble_proxy/ble_types.hpp"
-#include "../fonts/attractap_fonts.hpp"
-#include "../i18n.hpp"
 #include "../images/resource_default_image.hpp"
 #include "../theme.hpp"
 
 // What the screens know of the pictures of resources (ATT-1574): they ask for a downloaded picture and draw it, or
 // the default picture where it is not there (yet; ATT-1600). Downloading and decoding live in the application
-// (application/resource_pictures.*), which registers itself here; without one (the host tests, Lite) nothing is shown.
+// (application/resource_pictures.*), which registers itself here; without one (the host tests) only the default
+// picture is shown.
 namespace ResourcePicture
 {
     // thumb 72 x 72 (list rows), badge 136 x 136 (usage started, shown round), banner 480 x 190 (details header),
@@ -93,11 +90,6 @@ namespace ResourcePicture
     {
         return static_cast<uint8_t>((54u * red + 183u * green + 19u * blue) / 256u * 7u / 10u);
     }
-    inline lv_color_t greyed(lv_color_t color)
-    {
-        const uint8_t level = greyLevel(color.red, color.green, color.blue);
-        return lv_color_make(level, level, level);
-    }
     inline uint16_t greyedPixel(uint16_t rgb565)
     {
         const uint8_t red = static_cast<uint8_t>((rgb565 >> 11 & 0x1F) * 255 / 31);
@@ -135,18 +127,17 @@ namespace ResourcePicture
         const lv_image_dsc_t *image() const { return descriptor.data ? &descriptor : nullptr; }
     };
 
-    // The default picture (ATT-1600) of the square variants, made once; its greyed copy (a resource in maintenance
-    // on the signed-out list) once as well, kept for good. nullptr for the variants that have none (banner, background:
-    // without a picture the details and the lock screen stay as they were).
+    // The default picture (ATT-1600) of the square variants. Only the list dims a picture (a resource in maintenance on
+    // the signed-out list): the greyed thumbnail is made once, the first time it is needed, and kept for good; the
+    // badge is never dimmed. nullptr for the variants that have none (banner, background: without a picture the
+    // details and the lock screen stay as they were).
     inline const lv_image_dsc_t *defaultPicture(Variant variant, bool dimmed)
     {
-        const lv_image_dsc_t *plain = variant == Variant::Thumb   ? &resource_default_72_image
-                                      : variant == Variant::Badge ? &resource_default_136_image
-                                                                  : nullptr;
-        if (!plain || !dimmed) return plain;
-        static const GreyCopy *thumb = new GreyCopy(resource_default_72_image);
-        static const GreyCopy *badge = new GreyCopy(resource_default_136_image);
-        return (variant == Variant::Thumb ? thumb : badge)->image();
+        if (variant == Variant::Badge) return &resource_default_136_image;
+        if (variant != Variant::Thumb) return nullptr;
+        if (!dimmed) return &resource_default_72_image;
+        static const GreyCopy *greyedThumb = new GreyCopy(resource_default_72_image);
+        return greyedThumb->image();
     }
 
     // The picture a square shows: the downloaded one (greyed when dimmed), else the default picture.

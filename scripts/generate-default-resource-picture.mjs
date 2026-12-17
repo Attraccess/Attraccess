@@ -3,7 +3,8 @@
 // The one default picture of a resource without an uploaded picture: the Attraccess logo mark (the keyhole with the
 // raccoon) centred on a neutral square. The web app shows the PNG; the Touch reader embeds RGB565 renditions of the
 // same composition (72 px list thumbnail, 136 px "usage started" badge). Edit LOGO / BACKGROUND / PADDING here and
-// rerun; `--check` fails when the committed files differ (CI/test use).
+// rerun; `--check` fails when the committed files differ (CI/test use). generate-brand-assets.mjs renders the same
+// files from the logo it makes, so a new logo regenerates (and check-brand-assets checks) them too.
 import { readFile, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,10 +19,10 @@ export const PADDING = 0.1; // share of the square left free on each side of the
 export const WEB_SIZE = 256;
 export const READER_SIZES = [72, 136];
 
-/** The default picture as raw RGB (no alpha), `size` square. */
-export async function render(size) {
+/** The default picture as raw RGB (no alpha), `size` square, from `logo` (a path or PNG bytes). */
+export async function render(size, logo = LOGO) {
   const inner = Math.round(size * (1 - 2 * PADDING));
-  const mark = await sharp(LOGO).trim().resize(inner, inner, { fit: 'inside', kernel: 'lanczos3' }).png().toBuffer();
+  const mark = await sharp(logo).trim().resize(inner, inner, { fit: 'inside', kernel: 'lanczos3' }).png().toBuffer();
   return sharp({ create: { width: size, height: size, channels: 3, background: BACKGROUND } })
     .composite([{ input: mark, gravity: 'centre' }])
     .removeAlpha();
@@ -35,11 +36,12 @@ export function toRgb565(rgb) {
   return out;
 }
 
-export async function outputs() {
+/** Every file of the default picture (absolute path -> bytes), made from `logo` (a path or PNG bytes). */
+export async function outputs(logo = LOGO) {
   const files = new Map();
-  files.set(WEB_PICTURE, await (await render(WEB_SIZE)).png({ compressionLevel: 9 }).toBuffer());
+  files.set(WEB_PICTURE, await (await render(WEB_SIZE, logo)).png({ compressionLevel: 9 }).toBuffer());
   for (const size of READER_SIZES) {
-    const rgb = await (await render(size)).raw().toBuffer();
+    const rgb = await (await render(size, logo)).raw().toBuffer();
     files.set(resolve(IMAGE_DIR, `resource_default_${size}.rgb565`), toRgb565(rgb));
   }
   return files;

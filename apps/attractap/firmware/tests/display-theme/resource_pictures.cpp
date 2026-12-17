@@ -211,8 +211,11 @@ void testResourcePictures(Renderer &renderer)
             const auto src = [&](size_t row) { return static_cast<const lv_image_dsc_t *>(lv_image_get_src(thumbs[row])); };
             expect(src(0) == &resource_default_72_image && src(2) == &resource_default_72_image, "The default picture");
             expect(src(1) != nullptr && src(1) != &resource_default_72_image, "A resource in maintenance shows a copy of the default picture");
-            expect(greyAt(thumbs[1], 36, 36), "The logo of a resource in maintenance is greyed");
-            expect(greyAt(thumbs[1], 2, 2), "The background of a resource in maintenance is greyed");
+            // (30, 20) is the logo's teal, (2, 2) the light background, which is nearly grey already.
+            expect(!greyAt(thumbs[0], 30, 20) && greyAt(thumbs[1], 30, 20), "The logo of a resource in maintenance is greyed");
+            const auto pixel = [&](size_t row, uint32_t x, uint32_t y) { return reinterpret_cast<const uint16_t *>(src(row)->data)[y * 72 + x]; };
+            expect(greyAt(thumbs[1], 2, 2) && (pixel(1, 2, 2) >> 11) < (pixel(0, 2, 2) >> 11),
+                   "The background of a resource in maintenance is greyed and darkened");
             if (round == 0) greyedOnce = src(1);
             else expect(src(1) == greyedOnce, "The greyed copy is not made again");
         }

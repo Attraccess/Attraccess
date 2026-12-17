@@ -1,7 +1,6 @@
 import { PageAction, PageHeader } from '@attraccess/plugins-frontend-ui';
 import { Resource } from '@attraccess/react-query-client';
-import { filenameToUrl } from '../../../../api';
-import { DEFAULT_RESOURCE_PICTURE } from '../../../../components/defaultResourcePicture';
+import { resourcePictureUrl } from '../../../../components/defaultResourcePicture';
 import { FactsLine } from '../overview/components/FactsLine';
 import { StatusChip } from '../overview/components/StatusChip';
 import { StatusDetail } from '../overview/components/StatusDetail';
@@ -47,7 +46,7 @@ export function ResourceHeader({ resource, actions, moreActionsLabel }: Readonly
     <div className="max-md:[&>div]:flex-nowrap">
       <PageHeader
         title={title}
-        thumbnailSrc={filenameToUrl(resource.imageFilename) ?? DEFAULT_RESOURCE_PICTURE}
+        thumbnailSrc={resourcePictureUrl(resource.imageFilename)}
         thumbnailAlt={resource.name}
         thumbnailTransitionName={morph.thumbnail}
         titleTransitionName={morph.title}

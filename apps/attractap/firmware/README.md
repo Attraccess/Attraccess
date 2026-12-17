@@ -1087,6 +1087,8 @@ shows the same composition as `apps/frontend/public/resource-no-picture.png`. Ru
 files `resource_default_72.rgb565` (10,368 bytes) and `resource_default_136.rgb565` (36,992 bytes)
 in `src/display/images/` from `apps/frontend/public/logo.png`; with `--check` it only verifies
 that the committed files are current. They are embedded through `logos.S.in` like the lockscreen.
+`generate-brand-assets.mjs` renders them from the logo it makes as well, so a new logo regenerates them
+and `check-brand-assets` fails while they are stale.
 
 ## Host Tests
 

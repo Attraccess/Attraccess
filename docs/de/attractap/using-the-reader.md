@@ -34,10 +34,10 @@ Die Kartenaufforderung zeigt die Uhr auch dann, wenn die ausgewählte Ressource 
 
 Hat eine Ressource in Attraccess ein [Bild](resources/creating-resources.md#bilder-am-leser), zeigt es ein Touch-Reader mit Firmware 2.26.0 oder neuer:
 
-- In der **Liste** als Quadrat links in jeder Zeile. Eine Ressource ohne Bild zeigt stattdessen das Standardbild von Attraccess (das Logo). Eine Ressource in Wartung ist ausgegraut.
+- In der **Liste** als Quadrat links in jeder Zeile. Ab Firmware 2.29.0 zeigt eine Ressource ohne Bild stattdessen das Standardbild von Attraccess (das Logo); ältere Firmware zeigt ihre Initialen. Eine Ressource in Wartung ist ausgegraut.
 - Hinter der **Kartenaufforderung** einer Ressource, unter der Uhr.
 - Hinter dem **Kopf** der Details, unter dem Namen und der Statuszeile.
-- In einem runden Rahmen mit grünem Haken im Ergebnis **Nutzung gestartet**. Eine Ressource ohne Bild zeigt auch dort das Standardbild von Attraccess.
+- In einem runden Rahmen mit grünem Haken im Ergebnis **Nutzung gestartet**. Ab Firmware 2.29.0 zeigt eine Ressource ohne Bild auch dort das Standardbild von Attraccess.
 
 ![Die Ressourcenliste mit einem Bild links in jeder Zeile](../../_media/attractap/resource-pictures-list.png)
 
@@ -47,7 +47,7 @@ Hat eine Ressource in Attraccess ein [Bild](resources/creating-resources.md#bild
 
 ![Das Ergebnis Nutzung gestartet mit dem Bild der Ressource in einem runden Rahmen und einem grünen Haken](../../_media/attractap/resource-pictures-usage-started.png)
 
-Die Bilder kommen einen Moment nach der Liste, eines nach dem anderen. Nach dem Verbinden des Lesers oder nach dem Öffnen einer Ressource kann ein Bild deshalb einige Sekunden fehlen. Bis es da ist, und bei jedem Bild, das der Leser nicht laden kann, zeigen die Liste und das Ergebnis das Standardbild; die übrigen Bildschirme sehen so aus wie ohne Bilder. Ändert oder entfernt ein Administrator ein Bild, folgt der Leser von selbst.
+Die Bilder kommen einen Moment nach der Liste, eines nach dem anderen. Nach dem Verbinden des Lesers oder nach dem Öffnen einer Ressource kann ein Bild deshalb einige Sekunden fehlen. Bis es da ist, und bei jedem Bild, das der Leser nicht laden kann, zeigen die Liste und das Ergebnis **Nutzung gestartet** das Standardbild; die übrigen Bildschirme sehen so aus wie ohne Bilder. Ändert oder entfernt ein Administrator ein Bild, folgt der Leser von selbst.
 
 ## Die Seite einer Ressource
 
