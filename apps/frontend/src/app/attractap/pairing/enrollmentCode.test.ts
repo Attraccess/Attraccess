@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { enrollmentCodeFromScan, formatEnrollmentCode, normalizeEnrollmentCode } from './enrollmentCode';
+import {
+  enrollmentCodeFromScan,
+  formatEnrollmentCode,
+  normalizeEnrollmentCode,
+  presetCodeInput,
+} from './enrollmentCode';
 
 describe('enrollment codes', () => {
   it.each([
@@ -29,5 +34,15 @@ describe('enrollment codes', () => {
     ['not a code', null],
   ])('reads %j from a scan', (rawValue, code) => {
     expect(enrollmentCodeFromScan(rawValue)).toBe(code);
+  });
+
+  it.each([
+    ['K7P-3XQ', 'K7P3XQ'],
+    [' k7p 3xq ', 'K7P3XQ'],
+    ['000000', ''],
+    ['K7P-3X0', 'K7P3X'],
+    ['K7P3XQ9Z', 'K7P3XQ'],
+  ])('shows %j from a link as %j in the boxes', (input, shown) => {
+    expect(presetCodeInput(input)).toBe(shown);
   });
 });

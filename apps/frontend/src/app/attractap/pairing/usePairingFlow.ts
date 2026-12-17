@@ -18,7 +18,7 @@ import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useToastMessage } from '../../../components/toastProvider';
-import { cleanCodeInput, normalizeEnrollmentCode } from './enrollmentCode';
+import { cleanCodeInput, normalizeEnrollmentCode, presetCodeInput } from './enrollmentCode';
 import { readerTypeOf } from './PairingRow';
 import { useRetryCountdown } from './useRetryCountdown';
 import { classifyPairingError, isPairingRunning, PairingError, TERMINAL_PAIRING_STATES } from './pairingUtils';
@@ -107,13 +107,13 @@ function useActivePairing(props: PairingFlowProps, resolved: PairingDto | null, 
  * The web flasher reads the code again on every rotation; the dialog follows it until the admin types one.
  */
 function useCodeInput(presetCode: string | undefined) {
-  const [codeInput, setCodeInput] = useState(cleanCodeInput(presetCode ?? ''));
+  const [codeInput, setCodeInput] = useState(presetCodeInput(presetCode ?? ''));
   const [ownCode, setOwnCode] = useState(false);
   // The server said the code does not match: the code field is shown again, even for a code found before.
   const [codeRejected, setCodeRejected] = useState(false);
 
   useEffect(() => {
-    if (presetCode && !ownCode) setCodeInput(cleanCodeInput(presetCode));
+    if (presetCode && !ownCode) setCodeInput(presetCodeInput(presetCode));
   }, [presetCode, ownCode]);
 
   return {
@@ -127,7 +127,7 @@ function useCodeInput(presetCode: string | undefined) {
     reject: (sent: string | null) => {
       setCodeRejected(true);
       if (ownCode) return;
-      const newer = presetCode && normalizeEnrollmentCode(presetCode) !== sent ? cleanCodeInput(presetCode) : '';
+      const newer = presetCode && normalizeEnrollmentCode(presetCode) !== sent ? presetCodeInput(presetCode) : '';
       setCodeInput(newer);
     },
   };
