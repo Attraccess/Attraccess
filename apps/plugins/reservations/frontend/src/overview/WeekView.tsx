@@ -6,6 +6,7 @@ import { useReservationsTranslations } from '../i18n';
 import { useAvailability } from '../lib/queries';
 import { addLocalDays, localDateOf, startOfLocalDay, type LocalDate } from '../lib/time';
 import type { Availability } from '../lib/types';
+import { WEEK_DAYS } from '../lib/useAvailabilityAhead';
 import { LoadError } from '../shared/LoadError';
 import { TimezoneHint } from '../shared/TimezoneHint';
 import { AvailabilityTimeline } from './AvailabilityTimeline';
@@ -24,7 +25,7 @@ export function WeekView({ resourceId, availability: known }: Readonly<Props>) {
   const [view, setView] = useState<View>('week');
   const [offset, setOffset] = useState(0);
   const zone = known.timezone;
-  const span = view === 'week' ? 7 : 1;
+  const span = view === 'week' ? WEEK_DAYS : 1;
   const today = localDateOf(new Date(), zone);
   const first = addLocalDays(today, offset * span);
   const days: LocalDate[] = Array.from({ length: span }, (_, index) => addLocalDays(first, index));

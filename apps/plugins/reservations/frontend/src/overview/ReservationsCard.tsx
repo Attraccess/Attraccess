@@ -7,7 +7,7 @@ import { useMyReservations, useResourceName } from '../lib/queries';
 import { browserTimeZone } from '../lib/time';
 import type { Reservation } from '../lib/types';
 import { useFormatters } from '../lib/useFormatters';
-import { useUpcomingAvailability } from '../lib/useUpcomingAvailability';
+import { UPCOMING_DAYS, useAvailabilityAhead } from '../lib/useAvailabilityAhead';
 import { LoadError } from '../shared/LoadError';
 import { OwnBookings } from '../shared/OwnBookings';
 import { TimezoneHint } from '../shared/TimezoneHint';
@@ -37,7 +37,7 @@ export function ReservationsCard({ resourceId }: Readonly<{ resourceId: number }
   const [weekOpen, setWeekOpen] = useState(false);
   const [booked, setBooked] = useState<Reservation | null>(null);
 
-  const { query, availability } = useUpcomingAvailability(resourceId);
+  const { query, availability } = useAvailabilityAhead(resourceId, UPCOMING_DAYS);
   // Live bookings of every resource, nearest first.
   const mine = useMyReservations('upcoming');
   const ownBookings = useMemo(
