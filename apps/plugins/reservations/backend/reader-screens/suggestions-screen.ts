@@ -1,5 +1,6 @@
 import { READER_UI_SCREEN_LIMITS, type ReaderUiNode, type ReaderUiScreen } from '@attraccess/plugins-backend-sdk';
 import type { BookingOptions } from '../booking-options/booking-options.service';
+import { maintenanceDuring } from '../booking-options/maintenance';
 import { formatTime } from '../notifications/format';
 import type { LocalDate } from '../time/zone';
 import { type FlowContext, nameWithin } from './flow-context';
@@ -34,11 +35,23 @@ export function suggestionsScreen(ctx: FlowContext, options: BookingOptions, day
     day,
     needsApproval: options.settings.approvalRequired,
     shorterHelps,
-    maintenance: options.maintenance.map(({ startTime, endTime }) => ({
+    maintenance: maintenanceNear(options, offers, durationMinutes).map(({ startTime, endTime }) => ({
       start: startTime.getTime(),
       end: endTime && endTime.getTime(),
     })),
   });
+}
+
+/**
+ * The maintenance windows that can touch an offered time. The screen keeps them in its state, which the host limits to
+ * a few kilobytes, so a resource with many planned windows must not bring them all along.
+ */
+function maintenanceNear(options: BookingOptions, offers: { start: number }[], durationMinutes: number) {
+  if (offers.length === 0) return [];
+  const starts = offers.map((offer) => offer.start);
+  const from = fromMinutes(Math.min(...starts));
+  const to = plusMinutes(fromMinutes(Math.max(...starts)), durationMinutes);
+  return maintenanceDuring(options.maintenance, from, to);
 }
 
 /** What the screen shows besides its state; kept in the state, so choosing another time needs no new search. */

@@ -69,7 +69,7 @@ export class ReservationChangesController {
   @ApiReservationErrors({
     notFound: true,
     forbidden: true,
-    conflict: ['NO_OPEN_CHANGE', 'CHANGED_MEANWHILE', 'ALREADY_STARTED', 'OVERLAP', 'OWN_OVERLAP', 'MAINTENANCE'],
+    conflict: ['NO_OPEN_CHANGE', 'CHANGED_MEANWHILE', 'ALREADY_STARTED', 'OVERLAP', 'OWN_OVERLAP'],
   })
   async approve(
     @Param('id', ParseIntPipe) id: number,

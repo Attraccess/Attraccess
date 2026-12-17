@@ -1,4 +1,4 @@
-import { READER_UI_CAPABILITIES_NONE } from '@attraccess/plugins-backend-sdk';
+import { READER_UI_CAPABILITIES_NONE, READER_UI_SCREEN_LIMITS } from '@attraccess/plugins-backend-sdk';
 import { type BackgroundServices, createBackgroundServices } from '../testing/background-services.test-utils';
 import { type Harness, createHarness, principal } from '../testing/harness.test-utils';
 import { SCREEN_READER, TILE_READER, TestReader } from '../testing/reader.test-utils';
@@ -567,6 +567,18 @@ describe('booking at a reader', () => {
       await r.tap('reserve');
       expect(r.texts()[0]).toBe('Reserved for you');
       expect(await times()).toEqual(['06-01T10:00 60']);
+    });
+
+    it('keeps the screen within its size limit however many maintenance windows are planned', async () => {
+      for (let day = 2; day <= 28; day++) {
+        for (const hour of [1, 5, 9, 13, 17, 21]) {
+          const date = `2026-06-${String(day).padStart(2, '0')}`;
+          maintenance(`${date}T${String(hour).padStart(2, '0')}:00`, `${date}T${String(hour + 1).padStart(2, '0')}:00`);
+        }
+      }
+      const r = await reserveOn(reader());
+      expect(r.screen?.key).toBe('suggestions');
+      expect(JSON.stringify(r.screen?.state).length).toBeLessThan(READER_UI_SCREEN_LIMITS.maxStateBytes);
     });
 
     it('says "no known end" for an open-ended or overdue maintenance, in German too', async () => {
