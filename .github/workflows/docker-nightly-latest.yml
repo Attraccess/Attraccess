@@ -303,9 +303,9 @@ jobs:
     uses: ./.github/workflows/attractap-firmware.yml
     secrets: inherit
 
-  # Builds the image while the lab readers run, without pushing, and exports its layer cache. containerize then
-  # rebuilds it from that cache after the gate and only pushes: the build and the ~18 minute cache export no longer
-  # wait for the hardware tests. Needs the same build arguments as containerize, or its layers miss the cache.
+  # Builds and pushes the image while the lab readers run, as a candidate that only GHCR carries
+  # (nightly-candidate-<sha7>; like the pr-<n> images, nothing points users at it). containerize copies it to the
+  # nightly tags once the gate passed, so neither the build nor its layer cache export waits for the hardware tests.
   prebuild-image:
     needs: [changes, build-companion, build-attractap-firmware]
     if: needs.changes.outputs.changed == 'true'
@@ -320,12 +320,14 @@ jobs:
 
       - uses: ./.github/actions/download-companion
 
-      - name: Build Docker image and export its layer cache
+      - name: Build and push the candidate image
         uses: ./.github/actions/docker-build-push
         with:
-          tags: attraccess:prebuild
-          push: 'false'
+          tags: ghcr.io/${{ env.GHCR_IMAGE_NAME }}:nightly-candidate-${{ github.sha }}
+          labels: |
+            org.opencontainers.image.revision=${{ github.sha }}
           ghcr-token: ${{ secrets.GITHUB_TOKEN }}
+          # Nightly hosts install the `next` plugin builds and offer newer ones (automatic updates stay opt-in).
           plugin-channel: next
 
   containerize:
@@ -339,30 +341,32 @@ jobs:
         with:
           fetch-depth: 0
 
-      - uses: ./.github/actions/download-attractap-firmware
-
-      - uses: ./.github/actions/download-companion
-
-      - name: Get short SHA
-        id: vars
-        run: echo "SHORT_SHA=${GITHUB_SHA:0:7}" >> "$GITHUB_OUTPUT"
-
-      - name: Build and push Docker image
-        id: image
-        uses: ./.github/actions/docker-build-push
+      - name: Login to GitHub Container Registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
-          tags: |
-            ghcr.io/${{ env.GHCR_IMAGE_NAME }}:nightly-${{ steps.vars.outputs.SHORT_SHA }}
-            ${{ env.DOCKERHUB_IMAGE_NAME }}:nightly-${{ steps.vars.outputs.SHORT_SHA }}
-          labels: |
-            org.opencontainers.image.revision=${{ github.sha }}
-          ghcr-token: ${{ secrets.GITHUB_TOKEN }}
-          dockerhub-username: ${{ secrets.DOCKERHUB_USERNAME }}
-          dockerhub-token: ${{ secrets.DOCKERHUB_TOKEN }}
-          # Nightly hosts install the `next` plugin builds and offer newer ones (automatic updates stay opt-in).
-          plugin-channel: next
-          # prebuild-image already exported the layer cache for this commit.
-          cache-export: 'false'
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      # The image the gate tested the commit with, unchanged: imagetools copies its manifests and layers.
+      - name: Publish the candidate as nightly-<sha7>
+        id: image
+        env:
+          CANDIDATE: ghcr.io/${{ env.GHCR_IMAGE_NAME }}:nightly-candidate-${{ github.sha }}
+        run: |
+          tag="nightly-${GITHUB_SHA:0:7}"
+          docker buildx imagetools create --tag "ghcr.io/$GHCR_IMAGE_NAME:$tag" --tag "$DOCKERHUB_IMAGE_NAME:$tag" "$CANDIDATE"
+          digest="$(docker buildx imagetools inspect "ghcr.io/$GHCR_IMAGE_NAME:$tag" --format '{{json .Manifest}}' | jq -r .digest)"
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
 
       # An older run finishing late must not move nightly-latest backwards; its nightly-<sha7> image stays.
       - name: Move nightly-latest unless a newer commit already owns it
