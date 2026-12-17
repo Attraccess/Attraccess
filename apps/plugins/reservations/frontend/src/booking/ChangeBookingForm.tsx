@@ -14,10 +14,10 @@ import { LoadError } from '../shared/LoadError';
 import { TimezoneHint } from '../shared/TimezoneHint';
 import { ChangeEffectNotes } from './ChangeEffectNotes';
 import { MaintenanceWarning } from './MaintenanceWarning';
-import { DayTimeline } from './DayTimeline';
 import { DurationField } from './DurationField';
 import { EndTimeField } from './EndTimeField';
 import { NoteField } from './NoteField';
+import { RunningDayTimeline } from './RunningDayTimeline';
 import { TakenTimeAlert } from './TakenTimeAlert';
 import { TimePicker } from './TimePicker';
 import { useChosenTime } from './useChosenTime';
@@ -134,13 +134,7 @@ function LoadedForm(props: Readonly<Props & { options: BookingOptions }>) {
         {endOnly ? (
           <>
             <p className="rv:text-sm rv:text-muted">{t('change.running')}</p>
-            {chosen.error !== undefined ? (
-              <LoadError title={t('booking.dayFailed')} error={chosen.error} onRetry={chosen.retry} />
-            ) : chosen.day ? (
-              <DayTimeline day={chosen.day} timezone={timezone} span={span} current={reservation} />
-            ) : (
-              <TableDataLoadingIndicator label={t('common.loading')} />
-            )}
+            <RunningDayTimeline chosen={chosen} timezone={timezone} span={span} current={reservation} />
             <EndTimeField
               startTime={reservation.startTime}
               timezone={timezone}
