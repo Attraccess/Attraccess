@@ -111,7 +111,9 @@ test('every main pipeline tests all deliverables and bundles artifacts built in 
       if (sharded) assert.deepEqual(sharded, shardNames(group), `${name}: ${job} runs every ${group} shard`);
     }
     assert.ok(jobs.plugins.steps.some((step) => step.uses === './.github/actions/setup-browser-tests'));
-    const uses = jobs.containerize.steps.map((step) => step.uses);
+    // The nightly builds its image before the gate (prebuild-image) and only copies it afterwards.
+    const imageJob = name === 'docker-nightly-latest' ? jobs['prebuild-image'] : jobs.containerize;
+    const uses = imageJob.steps.map((step) => step.uses);
     assert.ok(uses.includes('./.github/actions/download-attractap-firmware'));
     assert.ok(uses.includes('./.github/actions/download-companion'));
     assert.ok(!uses.includes('./.github/actions/build-attractap-firmware'));
@@ -169,43 +171,32 @@ test('nightly publishes plugins and the image from one gate and never moves nigh
   assert.ok(steps.indexOf(build) < steps.indexOf(publish), 'plugins build before they publish');
   assert.equal(build.env, undefined);
 
-  const image = jobs.containerize.steps.find((step) => step.uses === './.github/actions/docker-build-push');
-  for (const registry of ['ghcr.io/${{ env.GHCR_IMAGE_NAME }}', '${{ env.DOCKERHUB_IMAGE_NAME }}']) {
-    assert.ok(image.with.tags.includes(`${registry}:nightly-\${{ steps.vars.outputs.SHORT_SHA }}`), registry);
-  }
-  assert.match(image.with.labels, /org\.opencontainers\.image\.revision=\$\{\{ github\.sha \}\}/);
-  const promoteIndex = jobs.containerize.steps.findIndex((step) => /promote-nightly-image\.mjs/.test(step.run ?? ''));
-  assert.ok(jobs.containerize.steps.indexOf(image) < promoteIndex);
-  for (const step of jobs.containerize.steps.slice(0, promoteIndex)) {
-    assert.ok(!JSON.stringify(step).includes('nightly-latest'), 'nightly-latest only moves after the revision check');
-  }
-  assert.equal(jobs.containerize.steps[promoteIndex].env.IMAGE_DIGEST, `\${{ steps.${image.id}.outputs.digest }}`);
-
-  // The image builds and exports its cache while the readers run; after the gate containerize only reuses it.
+  // The image is built and pushed as a GHCR-only candidate while the readers run; after the gate containerize copies
+  // that very image to the nightly tags of both registries, and only then moves nightly-latest.
   const prebuild = jobs['prebuild-image'];
   assert.deepEqual(prebuild.needs, ['changes', 'build-companion', 'build-attractap-firmware']);
   assert.equal(prebuild.if, "needs.changes.outputs.changed == 'true'");
-  const prebuildImage = prebuild.steps.find((step) => step.uses === './.github/actions/docker-build-push');
-  assert.equal(prebuildImage.with.push, 'false');
-  assert.equal(prebuildImage.with['cache-export'], undefined, 'the prebuild exports the layer cache');
-  assert.equal(image.with['cache-export'], 'false');
-  for (const input of ['plugin-channel']) assert.equal(prebuildImage.with[input], image.with[input], input);
-  const prebuildUses = prebuild.steps.map((step) => step.uses);
-  for (const download of ['./.github/actions/download-attractap-firmware', './.github/actions/download-companion']) {
-    assert.ok(prebuildUses.includes(download), `prebuild-image bundles the same artifacts (${download})`);
-  }
-});
+  const candidate = 'ghcr.io/${{ env.GHCR_IMAGE_NAME }}:nightly-candidate-${{ github.sha }}';
+  const imageBuild = prebuild.steps.find((step) => step.uses === './.github/actions/docker-build-push');
+  assert.equal(imageBuild.with.tags, candidate);
+  assert.equal(imageBuild.with.push, undefined, 'the candidate is pushed');
+  assert.equal(imageBuild.with['dockerhub-username'], undefined, 'the candidate stays on GHCR');
+  assert.equal(imageBuild.with['plugin-channel'], 'next');
+  assert.match(imageBuild.with.labels, /org\.opencontainers\.image\.revision=\$\{\{ github\.sha \}\}/);
+  assert.ok(!JSON.stringify(prebuild).includes('nightly-latest'));
 
-test('an image build can leave the layer cache export to an earlier job', () => {
-  const dockerAction = action('docker-build-push');
-  const cc100 = action('build-cc100-runtime');
-  for (const a of [dockerAction, cc100]) assert.equal(a.inputs['cache-export'].default, 'true');
-  const cc100Step = dockerAction.runs.steps.find((step) => step.uses === './.github/actions/build-cc100-runtime');
-  assert.equal(cc100Step.with['cache-export'], '${{ inputs.cache-export }}');
-  for (const steps of [dockerAction.runs.steps, cc100.runs.steps]) {
-    const build = steps.find((step) => step.with?.['cache-to'] !== undefined);
-    assert.match(build.with['cache-to'], /^\$\{\{ \(inputs\.cache-export == 'true' && /);
+  const containerize = jobs.containerize.steps;
+  assert.ok(!containerize.some((step) => step.uses === './.github/actions/docker-build-push'), 'containerize builds nothing');
+  const image = containerize.find((step) => step.id === 'image');
+  assert.equal(image.env.CANDIDATE, candidate);
+  assert.match(image.run, /imagetools create --tag "ghcr\.io\/\$GHCR_IMAGE_NAME:\$tag" --tag "\$DOCKERHUB_IMAGE_NAME:\$tag" "\$CANDIDATE"/);
+  assert.match(image.run, /tag="nightly-\$\{GITHUB_SHA:0:7\}"/);
+  const promoteIndex = containerize.findIndex((step) => /promote-nightly-image\.mjs/.test(step.run ?? ''));
+  assert.ok(containerize.indexOf(image) < promoteIndex);
+  for (const step of containerize.slice(0, promoteIndex)) {
+    assert.ok(!JSON.stringify(step).includes('nightly-latest'), 'nightly-latest only moves after the revision check');
   }
+  assert.equal(containerize[promoteIndex].env.IMAGE_DIGEST, '${{ steps.image.outputs.digest }}');
 });
 
 /** Runs a workflow `run` script with bash -e (GitHub's default shell) and fake commands from `bin` first on PATH. */
@@ -551,4 +542,27 @@ test('the lab readers run once a week, while every push to main still fills the 
     assert.ok(!JSON.stringify(job).includes('publish'), `${name} must not publish`);
   }
   assert.deepEqual(Object.keys(cache.jobs).sort(), ['build', 'lint', 'test', 'typecheck']);
+});
+
+test('the lab hardware tests run one shard per reader on prebuilt images, and a failed image build fails them', () => {
+  const { jobs } = workflow('attractap-lab-hil');
+  const readers = jobs.hil.strategy.matrix.include;
+  const count = readers.length;
+  assert.deepEqual(
+    readers.map((reader) => reader.shard).sort(),
+    Array.from({ length: count }, (_, index) => `${index}/${count}`),
+    'every shard runs, on exactly one reader',
+  );
+  assert.equal(new Set(readers.map((reader) => reader.place)).size, count);
+  assert.equal(new Set(readers.map((reader) => reader['relay-offset'])).size, count, 'one relay port per reader');
+  const built = new Set(jobs.images.strategy.matrix.include.map((image) => image.name));
+  for (const reader of readers) {
+    const wanted = reader.images.replace(/^\{|\}$/g, '').split(',');
+    for (const name of wanted) assert.ok(built.has(name), `${reader.place} needs the ${name} image`);
+  }
+  assert.deepEqual(jobs.hil.needs, ['images']);
+  assert.equal(jobs.hil.env.HIL_SHARD, '${{ matrix.shard }}');
+  const download = jobs.hil.steps.find((step) => step.uses?.startsWith('actions/download-artifact'));
+  assert.equal(download.with.path, '${{ env.HIL_IMAGES }}');
+  assert.deepEqual(jobs.result.needs, ['images', 'hil']);
 });

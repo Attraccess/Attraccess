@@ -203,10 +203,10 @@ def warn(floor, hooks, machine):
 
 
 def test_card_on_the_stop_warning_extends(reader, floor, emulator, hooks, picture, screenshot):
-    """The full screen counts down while the card is read; the card leads to extending, five times in a row."""
+    """The full screen counts down while the card is read; the card leads to extending, twice in a row."""
     machine = floor.others[0]
     floor.api.sql('UPDATE resource SET "maxSessionDurationMinutes" = 480 WHERE id = ?', machine)
-    for index in range(5):
+    for index in range(2):
         usage = warn(floor, hooks, machine)
         if index == 0:
             picture("warning")

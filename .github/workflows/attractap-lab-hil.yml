@@ -1,25 +1,24 @@
 name: Attractap lab hardware tests
 
 # Runs the hardware-in-the-loop tests (apps/attractap-lab/hil) against real
-# reader firmware and the NFC card emulator in the Attractap lab, on every
-# reader type at once: one job per firmware variant, in place <variant>-1, plus
-# (ATTRACTAP_LAB_HIL_SECURE_ENABLED) one on the Secure Boot lab reader.
+# reader firmware and the NFC card emulator in the Attractap lab, on all three
+# lab readers at once: Touch V2, Touch V1 and the Secure Boot Touch V2. Each
+# reader runs one shard of the suite (HIL_SHARD; hil/shards.py places every
+# test). The firmware images are built first, side by side, one job each
+# (hil/build-images.sh), and the hardware jobs only flash them.
 # Called from the release and the scheduled nightly workflows; skipped unless
 # the ATTRACTAP_LAB_HIL_ENABLED variable is "true".
 #
 # Repository variables (the job's `if:` cannot read environment variables):
 #   ATTRACTAP_LAB_HIL_ENABLED       "true" to run at all
-#   ATTRACTAP_LAB_HIL_SECURE_ENABLED  "true" to also run the secure-lab profile on the Secure
-#                                   Boot lab reader (place attractap-touch-v2-secure-1). Needs
-#                                   a third lab host relay port (services.attractap-lab.
-#                                   readerApiRelay.ports: 20480-20482) before it is enabled.
 # Variables (repository or `attractap-lab` environment):
 #   LAB_HOST                        Lab host on the tailnet (SSH + coordinator)
 #   ATTRACTAP_LAB_COORDINATOR_PORT  Labgrid coordinator port (default 20408)
 #   ATTRACTAP_LAB_TAILSCALE_TAGS    Tags for the runner's tailnet node (default tag:ci)
 #   ATTRACTAP_LAB_API_RELAY_HOST    Lab host address the readers reach on their LAN
 #   ATTRACTAP_LAB_API_RELAY_PORT    First port the lab host relays to a runner's API
-#                                   (default 20480); each job adds its matrix offset
+#                                   (default 20480); each job adds its matrix offset, so
+#                                   the lab host needs three (readerApiRelay.ports)
 #   ATTRACTAP_LAB_LABGRID           pip requirement for the labgrid client with `session`
 #                                   (default git+https://github.com/JappyJan/labgrid@stable-26)
 #   ATTRACTAP_LAB_WAIT_MINUTES      How long to wait for a busy reader (default 30)
@@ -50,18 +49,78 @@ permissions:
 # relays on its own lab host port, which run.sh opens only while holding the place.
 
 jobs:
+  # One image per job, so the builds run side by side instead of one after the other in every hardware job.
+  images:
+    if: vars.ATTRACTAP_LAB_HIL_ENABLED == 'true'
+    name: images (${{ matrix.name }})
+    strategy:
+      matrix:
+        include:
+          - { name: touch-v2-plain, part: reader, variant: attractap-touch-v2, profile: plain }
+          - { name: touch-v2-conversion, part: conversion, variant: attractap-touch-v2, profile: plain }
+          - { name: touch-plain, part: reader, variant: attractap-touch, profile: plain }
+          - { name: touch-v2-secure-lab, part: reader, variant: attractap-touch-v2, profile: secure-lab }
+          - { name: emulator, part: emulator, variant: '', profile: plain }
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup
+        with:
+          esp-idf: 'true'
+
+      - name: Build the ${{ matrix.name }} image
+        env:
+          READER_VARIANT: ${{ matrix.variant }}
+          READER_PROFILE: ${{ matrix.profile }}
+          PART: ${{ matrix.part }}
+        run: |
+          . "$HOME/esp/esp-idf/export.sh" >/dev/null
+          apps/attractap-lab/hil/build-images.sh "$PART" "$RUNNER_TEMP/hil-images"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: attractap-lab-hil-images-${{ matrix.name }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/hil-images/
+          if-no-files-found: error
+          retention-days: 1
+          # A re-run builds the images again under the same name.
+          overwrite: true
+
   hil:
+    needs: [images]
     if: vars.ATTRACTAP_LAB_HIL_ENABLED == 'true'
     name: hil (${{ matrix.variant }}, ${{ matrix.profile }})
     strategy:
       # Each reader runs in its own place; a failure on one must not cancel the others.
       fail-fast: false
-      matrix: ${{ fromJSON(vars.ATTRACTAP_LAB_HIL_SECURE_ENABLED == 'true' && '{"include":[{"variant":"attractap-touch-v2","profile":"plain","place":"attractap-touch-v2-1","relay-offset":0},{"variant":"attractap-touch","profile":"plain","place":"attractap-touch-1","relay-offset":1},{"variant":"attractap-touch-v2","profile":"secure-lab","place":"attractap-touch-v2-secure-1","relay-offset":2}]}' || '{"include":[{"variant":"attractap-touch-v2","profile":"plain","place":"attractap-touch-v2-1","relay-offset":0},{"variant":"attractap-touch","profile":"plain","place":"attractap-touch-1","relay-offset":1}]}') }}
-      # The Touch V1 is off while idle; its NFC emulator presses the power button.
+      matrix:
+        # shard: hil/shards.py (PLACEMENT) puts each test on one or more shards. images: the image jobs it flashes.
+        # The Touch V1 is off while idle; its NFC emulator presses the power button.
+        include:
+          - variant: attractap-touch-v2
+            profile: plain
+            place: attractap-touch-v2-1
+            relay-offset: 0
+            shard: 0/3
+            images: '{touch-v2-plain,touch-v2-conversion,emulator}'
+          - variant: attractap-touch
+            profile: plain
+            place: attractap-touch-1
+            relay-offset: 1
+            shard: 1/3
+            images: '{touch-plain,emulator}'
+          - variant: attractap-touch-v2
+            profile: secure-lab
+            place: attractap-touch-v2-secure-1
+            relay-offset: 2
+            shard: 2/3
+            images: '{touch-v2-secure-lab,emulator}'
     runs-on: ubuntu-latest
     environment: attractap-lab
-    # Build (about 15 min), up to ATTRACTAP_LAB_WAIT_MINUTES for the reader, and the tests (about 65 min).
-    timeout-minutes: 150
+    # Up to ATTRACTAP_LAB_WAIT_MINUTES for the reader, and the tests (about 20 min).
+    timeout-minutes: 90
     # The API the readers talk to needs its PostgreSQL (the test database is dropped with the runner).
     env:
       DATABASE_TYPE: postgres
@@ -71,6 +130,8 @@ jobs:
       LG_PLACE_NAME: ${{ matrix.place }}
       READER_VARIANT: ${{ matrix.variant }}
       READER_PROFILE: ${{ matrix.profile }}
+      HIL_SHARD: ${{ matrix.shard }}
+      HIL_IMAGES: ${{ github.workspace }}/hil-images
       API_RELAY_SSH: labgrid@${{ vars.LAB_HOST }}
       API_RELAY_HOST: ${{ vars.ATTRACTAP_LAB_API_RELAY_HOST }}
       API_RELAY_FIRST_PORT: ${{ vars.ATTRACTAP_LAB_API_RELAY_PORT || '20480' }}
@@ -91,15 +152,21 @@ jobs:
 
       - uses: ./.github/actions/start-postgres
       - uses: ./.github/actions/setup
-        with:
-          esp-idf: 'true'
 
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: attractap-lab-hil-images-${{ matrix.images }}-${{ github.run_id }}
+          path: ${{ env.HIL_IMAGES }}
+          merge-multiple: true
+
+      # esptool brings esptool, espefuse and espsecure: the tests flash, read eFuses and sign update images.
       - name: Install the labgrid client
         env:
           LABGRID: ${{ vars.ATTRACTAP_LAB_LABGRID || 'git+https://github.com/JappyJan/labgrid@stable-26' }}
         run: |
           python3 -m venv "$RUNNER_TEMP/labgrid"
-          "$RUNNER_TEMP/labgrid/bin/pip" install --quiet "labgrid @ $LABGRID" pytest pytest-rerunfailures pyyaml
+          "$RUNNER_TEMP/labgrid/bin/pip" install --quiet "labgrid @ $LABGRID" pytest pytest-rerunfailures pyyaml \
+            'esptool>=5,<6'
           echo "$RUNNER_TEMP/labgrid/bin" >> "$GITHUB_PATH"
           echo "LAB_PYTHON=$RUNNER_TEMP/labgrid/bin/python" >> "$GITHUB_ENV"
 
@@ -128,7 +195,6 @@ jobs:
         env:
           PYTEST_ARGS: ${{ inputs.pytest-args }}
         run: |
-          . "$HOME/esp/esp-idf/export.sh" >/dev/null
           export HIL_WAIT_TIMEOUT=$((HIL_WAIT_MINUTES * 60))
           export API_RELAY_PORT=$((API_RELAY_FIRST_PORT + API_RELAY_OFFSET))
           # shellcheck disable=SC2086
@@ -138,7 +204,7 @@ jobs:
       # coordinator keeps a dead session's place (and its reservation) until somebody kicks it: the next
       # nightly then waits for the whole wait time and fails with "timed out waiting for a matching place".
       # A session's user name is random, so the script recognises its own leftovers by the runner's host name, and
-      # only touches this job's place and reservations for it: the Touch V1 and V2 jobs run side by side on one host.
+      # only touches this job's place and reservations for it: the hardware jobs run side by side on one host.
       - name: Give back the reader place if the run was cut short
         if: always()
         continue-on-error: true
@@ -152,16 +218,19 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-  # Fails when any HIL job failed or was cancelled. Skipped (HIL variable off) passes.
+  # Fails when an image build or a HIL job failed or was cancelled. Skipped (HIL variable off) passes.
   result:
-    needs: [hil]
+    needs: [images, hil]
     if: always()
     runs-on: ubuntu-latest
     permissions: {}
     steps:
-      - name: Require the HIL jobs to succeed or be skipped
+      - name: Require the image and HIL jobs to succeed or be skipped
         env:
+          IMAGES: ${{ needs.images.result }}
           RESULT: ${{ needs.hil.result }}
         run: |
-          echo "HIL result: $RESULT"
-          case "$RESULT" in success|skipped) ;; *) echo "::error::HIL did not succeed ($RESULT)"; exit 1 ;; esac
+          echo "Image builds: $IMAGES, HIL: $RESULT"
+          for result in "$IMAGES" "$RESULT"; do
+            case "$result" in success|skipped) ;; *) echo "::error::HIL did not succeed (images $IMAGES, tests $RESULT)"; exit 1 ;; esac
+          done
