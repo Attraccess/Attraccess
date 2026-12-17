@@ -7,15 +7,14 @@ The Companion app runs on a PC and connects it to Attraccess. The PC is then a [
 ## Connect a PC
 
 1. Open **Devices** → **Companion** (`/devices/companion`). You need **Manage Resources**.
-2. Download the app for Windows, macOS or Linux, install it on the PC and start it.
+2. Download the app for Windows, macOS or Linux, install it on the PC and start it. On macOS:
+   1. Download the file that fits your Mac: **macOS (Apple Silicon)** for Macs with an M chip, **macOS (Intel)** for older Macs.
+   2. Unzip it and move **Attraccess Companion.app** to your **Applications** folder.
+   3. The app is not notarized by Apple, so macOS blocks it on first launch. Try to open it once, then go to **System Settings** → **Privacy & Security** and choose **Open Anyway**.
 3. Enter the address of your Attraccess server in the setup wizard. The PC registers itself and appears in the table **Registered Devices**.
 4. Open the menu in its row and choose **Rename** to give it a name you recognize.
 
-On macOS:
-
-1. Download the file that fits your Mac: **macOS (Apple Silicon)** for Macs with an M chip, **macOS (Intel)** for older Macs.
-2. Unzip it and move **Attraccess Companion.app** to your **Applications** folder.
-3. The app is not notarized by Apple, so macOS blocks it on first launch. Try to open it once, then go to **System Settings** → **Privacy & Security** and choose **Open Anyway**.
+A Mac with a Companion app installed from the earlier DMG (version 1.8.1 or older) does not update itself to the ZIP version. Install the ZIP once as in step 2 and replace the app in **Applications**; later updates install by themselves.
 
 The PC is now under **Devices** → **All devices** and in the device list of every flow node. It keeps its place in flows when you rename it.
 

@@ -5,6 +5,10 @@ import { CompanionService } from './companion.service';
 import { CompanionGatewayService } from './companion-gateway.service';
 import { CompanionAuthenticatePayload, CompanionEventType, CompanionSocket } from './companion.types';
 
+// macOS Companion 1.8.1 and older install updates from a DMG. They save the ZIP the server now ships under a .dmg
+// name, fail to mount it and retry on every reconnect, so they are not offered updates: they need one manual reinstall.
+const LAST_DMG_COMPANION_VERSION = '1.8.1';
+
 @Injectable()
 export class CompanionAuthHandler {
   private readonly logger = new Logger(CompanionAuthHandler.name);
@@ -97,8 +101,9 @@ export class CompanionAuthHandler {
     // Use semver.gt so equal/newer-client versions and invalid strings all skip the update,
     // preventing forced downgrades during rolling deploys.
     if (!manifest || !semver.valid(appVersion) || !semver.gt(manifest.version, appVersion)) return;
+    if (platform === 'darwin' && semver.lte(appVersion, LAST_DMG_COMPANION_VERSION)) return;
 
-    // Match by both platform and arch so Linux x64 and arm64 devices get the right binary.
+    // Match by both platform and arch so x64 and arm64 devices (Linux, macOS) get the right binary.
     // Fall back to platform-only match for backwards compatibility with older clients.
     const entry =
       manifest.platforms.find((p) => p.platform === platform && (!arch || p.arch === arch)) ??

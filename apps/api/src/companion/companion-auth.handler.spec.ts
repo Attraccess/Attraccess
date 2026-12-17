@@ -225,30 +225,61 @@ describe('CompanionAuthHandler', () => {
       expect(updateCall[1]).toMatchObject({ downloadUrl: '/api/companion/download/linux/arm64' });
     });
 
+    const darwinManifest = (platforms: Array<{ arch: string; filename: string }>) => ({
+      version: '2.0.0',
+      buildId: 'abc',
+      platforms: platforms.map((p) => ({ platform: 'darwin', ...p })),
+    });
+
     it.each([
-      ['arm64', 'companion_mac_arm64.zip'],
-      ['x64', 'companion_mac_x64.zip'],
-    ])('serves the darwin %s ZIP to a darwin %s client', async (arch, filename) => {
+      // Each arch is listed second once, so a match that ignored the arch would pick the wrong ZIP.
+      [
+        'arm64',
+        [
+          { arch: 'x64', filename: 'companion_mac_x64.zip' },
+          { arch: 'arm64', filename: 'companion_mac_arm64.zip' },
+        ],
+      ],
+      [
+        'x64',
+        [
+          { arch: 'arm64', filename: 'companion_mac_arm64.zip' },
+          { arch: 'x64', filename: 'companion_mac_x64.zip' },
+        ],
+      ],
+    ])('serves the darwin %s ZIP to a darwin client of that arch', async (arch, platforms) => {
       mockService.findById.mockResolvedValue({ id: 5, name: 'Mac', tokenHash: 'h' });
       mockService.verifyToken.mockResolvedValue(true);
       mockService.touchLastConnection.mockResolvedValue(undefined);
       mockGatewayService.getResourcesForDevice.mockResolvedValue([]);
-      mockService.getManifest.mockReturnValue({
-        version: '2.0.0',
-        buildId: 'abc',
-        platforms: [
-          { platform: 'darwin', arch: 'x64', filename: 'companion_mac_x64.zip' },
-          { platform: 'darwin', arch: 'arm64', filename: 'companion_mac_arm64.zip' },
-        ],
-      });
+      mockService.getManifest.mockReturnValue(darwinManifest(platforms));
 
       const socket = makeSocket();
-      await handler.handleAuthenticate(socket, { id: 5, token: 'tok', platform: 'darwin', arch, appVersion: '1.0.0' });
+      await handler.handleAuthenticate(socket, { id: 5, token: 'tok', platform: 'darwin', arch, appVersion: '1.9.0' });
 
       const calls = (socket.sendEvent as jest.Mock).mock.calls;
       const updateCall = calls.find((c) => c[0] === CompanionEventType.COMPANION_UPDATE_AVAILABLE);
       expect(updateCall[1]).toMatchObject({ downloadUrl: `/api/companion/download/darwin/${arch}` });
-      expect(filename).toContain(arch);
+    });
+
+    it.each(['1.8.1', '1.0.0'])('does not offer the ZIP to a DMG-era darwin client (%s)', async (appVersion) => {
+      mockService.findById.mockResolvedValue({ id: 5, name: 'Mac', tokenHash: 'h' });
+      mockService.verifyToken.mockResolvedValue(true);
+      mockService.touchLastConnection.mockResolvedValue(undefined);
+      mockGatewayService.getResourcesForDevice.mockResolvedValue([]);
+      mockService.getManifest.mockReturnValue(darwinManifest([{ arch: 'arm64', filename: 'companion_mac_arm64.zip' }]));
+
+      const socket = makeSocket();
+      await handler.handleAuthenticate(socket, {
+        id: 5,
+        token: 'tok',
+        platform: 'darwin',
+        arch: 'arm64',
+        appVersion,
+      });
+
+      const calls = (socket.sendEvent as jest.Mock).mock.calls;
+      expect(calls.every((c) => c[0] !== CompanionEventType.COMPANION_UPDATE_AVAILABLE)).toBe(true);
     });
 
     it('does not send COMPANION_UPDATE_AVAILABLE when version is current', async () => {
