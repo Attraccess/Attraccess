@@ -206,9 +206,11 @@ export function BookingForm(props: Readonly<Props>) {
                     day={day}
                     value={suggestion?.startTime ?? null}
                     onChange={setSuggested}
+                    isDisabled={query.isPlaceholderData}
                   />
                   <Button
                     variant="secondary"
+                    isDisabled={query.isPlaceholderData}
                     onPress={() => showStep(wantedAt((suggestion ?? suggestions[0]).startTime, options.timezone))}
                     data-cy="reservations-booking-other-time"
                   >

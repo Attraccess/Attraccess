@@ -53,8 +53,8 @@ stornieren können.
 #### Wartung
 
 [Wartung](resources/maintenance.md) hindert Sie nie am Buchen. Überschneidet Ihre Zeit ein Wartungsfenster, zeigt der
-Dialog eine Warnung mit dem Wartungszeitraum (oder „Ende unbekannt“, wenn es keines gibt oder das erwartete Ende
-vorbei ist) und sagt, dass die Ressource dann möglicherweise nicht nutzbar ist. Die Warnung erscheint auch beim Ändern
+Dialog eine Warnung mit dem Wartungszeitraum (oder „ein Ende ist nicht bekannt“, wenn es keines gibt oder das erwartete
+Ende vorbei ist) und sagt, dass die Ressource dann möglicherweise nicht nutzbar ist. Die Warnung erscheint auch beim Ändern
 einer Buchung und am Reader. Die Wartung bleibt im Tagesbalken eingezeichnet, und die Wochenansicht zeigt sie weiter,
 aber Zeiten darin können gebucht werden. Eine Wartung ohne bekanntes Ende warnt für jede Zeit nach ihrem Beginn.
 

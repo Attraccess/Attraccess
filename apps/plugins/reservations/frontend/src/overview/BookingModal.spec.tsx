@@ -180,6 +180,23 @@ describe('BookingModal', () => {
     await waitFor(() => expect(screen.getAllByRole('radio', { name: /^08:00/ })).toHaveLength(1));
   });
 
+  it('lets nobody pick a suggestion of the day before while the new day loads', async () => {
+    const user = userEvent.setup();
+    mockFetch(bookingRoutes());
+    mount();
+    await chooseDay(user, 16);
+    const other = await screen.findByRole('button', { name: 'Other time on this day' });
+    await waitFor(() => expect(other).toBeEnabled());
+    const original = vi.mocked(fetch).getMockImplementation() as typeof fetch;
+    vi.mocked(fetch).mockImplementation((input, init) =>
+      String(input).includes('date=2030-01-17') ? new Promise(() => undefined) : original(input, init),
+    );
+    await user.click(dayButton(17));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Other time on this day' })).toBeDisabled());
+    for (const radio of screen.getAllByRole('radio', { name: /^\d\d:00/ })) expect(radio).toBeDisabled();
+    expect(submit()).toBeDisabled();
+  });
+
   it('says so when nothing is free on the day and keeps the calendar to choose another', async () => {
     const user = userEvent.setup();
     mockFetch({
@@ -247,15 +264,35 @@ describe('BookingModal', () => {
       await waitFor(() => expect(submit()).toBeEnabled());
     });
 
-    it('does not warn without maintenance, and keeps maintenance times in the day bar pickable', async () => {
+    it('does not warn without maintenance', async () => {
       const user = userEvent.setup();
       mockFetch(bookingRoutes());
       mount();
       await otherTime(user, 16);
+      await waitFor(() => expect(submit()).toBeEnabled());
       expect(screen.queryByText(/in maintenance from/)).not.toBeInTheDocument();
+    });
+
+    it('offers the starts inside it under other time, and warns once one of them is picked', async () => {
+      const user = userEvent.setup();
+      const calls = mockFetch({
+        ...bookingRoutes({ maintenance: [{ startTime: berlin(16, 16), endTime: berlin(20, 16) }] }),
+        'GET /resources/3/booking/day': (call: Call) => ({
+          body: bookingDayFixture(call.query, [8, 9, 12, 15, 16, 17]),
+        }),
+        'POST /': reservationFixture(),
+      });
+      mount();
+      await otherTime(user, 16);
       expect(document.querySelector('[data-kind="maintenance"]')).toBeInTheDocument();
-      const starts = await openSelect(user, 'reservations-booking-start');
-      expect(starts).toHaveLength(4);
+      await waitFor(() => expect(submit()).toBeEnabled());
+      expect(screen.queryByText(/in maintenance from/)).not.toBeInTheDocument();
+      // 16:00 and 17:00 lie inside the maintenance and are offered all the same.
+      expect(await openSelect(user, 'reservations-booking-start')).toHaveLength(6);
+      await user.click(screen.getByRole('option', { name: /^04:00 PM/ }));
+      expect(await screen.findByText(/in maintenance from .*04:00 PM until about/)).toBeInTheDocument();
+      await user.click(await screen.findByRole('button', { name: /^Reserve 04:00 PM/ }));
+      await waitFor(() => expect(posted(calls)).toEqual([expect.objectContaining({ startTime: berlin(16, 16) })]));
     });
   });
 

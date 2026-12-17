@@ -12,10 +12,12 @@ interface Props {
   /** Start of the selected suggestion. */
   value: string | null;
   onChange: (startTime: string) => void;
+  /** Set while the suggestions shown are still the ones of the day or duration before. */
+  isDisabled?: boolean;
 }
 
 /** The free times of the chosen day that the server suggests; one of them is always selected. */
-export function SuggestionPicker({ suggestions, timezone, day, value, onChange }: Readonly<Props>) {
+export function SuggestionPicker({ suggestions, timezone, day, value, onChange, isDisabled }: Readonly<Props>) {
   const { t } = useReservationsTranslations();
   const format = useFormatters(timezone);
   const labelId = useId();
@@ -27,6 +29,7 @@ export function SuggestionPicker({ suggestions, timezone, day, value, onChange }
         selectionMode="single"
         disallowEmptySelection
         isDetached
+        isDisabled={isDisabled}
         className="rv:grid rv:w-full rv:grid-cols-1 rv:sm:grid-cols-2"
         selectedKeys={value ? [value] : []}
         onSelectionChange={(keys) => {
