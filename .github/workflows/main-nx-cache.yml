@@ -2,7 +2,7 @@ name: Main Nx Cache
 
 # Fills the Nx remote cache from every push to main, so pull requests start
 # from the latest main. The full nightly (docker-nightly-latest.yml) runs only
-# once a night because it needs the lab readers; this runs the same lint,
+# once a week because it needs the lab readers; this runs the same lint,
 # typecheck, test and build commands without readers and publishes nothing.
 
 on:

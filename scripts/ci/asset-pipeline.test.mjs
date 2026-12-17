@@ -186,6 +186,32 @@ test('nightly publishes plugins and the image from one gate and never moves nigh
     assert.ok(!JSON.stringify(step).includes('nightly-latest'), 'nightly-latest only moves after the revision check');
   }
   assert.equal(jobs.containerize.steps[promoteIndex].env.IMAGE_DIGEST, `\${{ steps.${image.id}.outputs.digest }}`);
+
+  // The image builds and exports its cache while the readers run; after the gate containerize only reuses it.
+  const prebuild = jobs['prebuild-image'];
+  assert.deepEqual(prebuild.needs, ['changes', 'build-companion', 'build-attractap-firmware']);
+  assert.equal(prebuild.if, "needs.changes.outputs.changed == 'true'");
+  const prebuildImage = prebuild.steps.find((step) => step.uses === './.github/actions/docker-build-push');
+  assert.equal(prebuildImage.with.push, 'false');
+  assert.equal(prebuildImage.with['cache-export'], undefined, 'the prebuild exports the layer cache');
+  assert.equal(image.with['cache-export'], 'false');
+  for (const input of ['plugin-channel']) assert.equal(prebuildImage.with[input], image.with[input], input);
+  const prebuildUses = prebuild.steps.map((step) => step.uses);
+  for (const download of ['./.github/actions/download-attractap-firmware', './.github/actions/download-companion']) {
+    assert.ok(prebuildUses.includes(download), `prebuild-image bundles the same artifacts (${download})`);
+  }
+});
+
+test('an image build can leave the layer cache export to an earlier job', () => {
+  const dockerAction = action('docker-build-push');
+  const cc100 = action('build-cc100-runtime');
+  for (const a of [dockerAction, cc100]) assert.equal(a.inputs['cache-export'].default, 'true');
+  const cc100Step = dockerAction.runs.steps.find((step) => step.uses === './.github/actions/build-cc100-runtime');
+  assert.equal(cc100Step.with['cache-export'], '${{ inputs.cache-export }}');
+  for (const steps of [dockerAction.runs.steps, cc100.runs.steps]) {
+    const build = steps.find((step) => step.with?.['cache-to'] !== undefined);
+    assert.match(build.with['cache-to'], /^\$\{\{ \(inputs\.cache-export == 'true' && /);
+  }
 });
 
 /** Runs a workflow `run` script with bash -e (GitHub's default shell) and fake commands from `bin` first on PATH. */
@@ -650,9 +676,10 @@ test('ESP-IDF projects are scope:hardware, so toolchain-free CI runs skip them',
   );
 });
 
-test('the lab readers run once a night, while every push to main still fills the Nx cache', () => {
+test('the lab readers run once a week, while every push to main still fills the Nx cache', () => {
   const nightly = workflow('docker-nightly-latest');
   assert.deepEqual(Object.keys(nightly.on).sort(), ['schedule', 'workflow_dispatch']);
+  assert.deepEqual(nightly.on.schedule, [{ cron: '0 2 * * 1' }]);
   assert.deepEqual(nightly.jobs['attractap-lab-hil'].needs, ['changes']);
   assert.equal(nightly.jobs['attractap-lab-hil'].if, "needs.changes.outputs.changed == 'true'");
 
