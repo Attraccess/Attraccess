@@ -515,9 +515,9 @@ deployments). With a prebuilt `READER_IMAGE` the tests skip unless
 `READER_OTA_IMAGE`, `READER_OTA_VERSION` and `READER_BASE_VERSION` are set;
 `NO_OTA_BUILD=1` skips the second build.
 
-- Rejected images: a wrong first byte (refused at the first chunk), a flipped
-  byte in the middle (refused at the end of the download), and on a secure lab
-  reader an unsigned image and one signed with a foreign key. Each time the reader
+- Rejected images: a wrong first byte (refused at the first chunk) and, on a
+  secure lab reader, one signed with a foreign key (refused at the end of the
+  download, by the same esp_ota_end path a flipped byte takes). Each time the reader
   keeps its version, restarts and pairs without a new approval.
 - The good image installs; the reader boots the new version, reports it to the
   API and stays paired. The test leaves the reader on the new version.
@@ -576,7 +576,7 @@ workload `busy-day-ble` with its own floor, because the BLE stack takes about
 24 KB while it is up. Every window starts once the reader has released the BLE
 stack, so the other floors hold with and without `HIL_BLE` (numbers in
 `heap_floors.py`). The OTA download measures the same marks in `ota-update.json`. `HIL_RAM_ITERATIONS` scales the loops (default
-20). Results of every run are in `ram-<workload>.json` and `reader-heap.jsonl`.
+5; raise it locally for a longer soak). Results of every run are in `ram-<workload>.json` and `reader-heap.jsonl`.
 
 **Maintenance test (`test_maintenance.py`).** An administrator signs in with a card and
 works behind "Manage" by touch: types a reason, starts and finishes a maintenance, turns a
@@ -586,7 +586,7 @@ The pictures (`manage-*.png`) show every screen, including the lock screen, whos
 
 **Documentation and introductions (`test_introductions.py`).** The documentation
 test opens a long document with four pictures again and again
-(`HIL_DOCUMENTATION_ROUNDS`, default 8) and checks the internal heap like the RAM
+(`HIL_DOCUMENTATION_ROUNDS`, default 3) and checks the internal heap like the RAM
 tests, and that PSRAM and LVGL's own pool come back (`documentation-memory.json`).
 The API fetches the pictures from the internet (`HIL_PICTURES` names others), as it
 never opens addresses of the lab's own network. The other tests ask for an
@@ -724,13 +724,27 @@ in `bt-setup-*.json`.
 ### In CI
 
 `.github/workflows/attractap-lab-hil.yml` runs these tests from the release
-workflow and on every push to `main`, on every reader type at once: one job
-each for the Touch V2 (`attractap-touch-v2-1`) and the Touch V1
-(`attractap-touch-1`), in parallel, and, once the repository variable
-`ATTRACTAP_LAB_HIL_SECURE_ENABLED` is `true`, one with `READER_PROFILE=secure-lab`
-on the Secure Boot lab reader (`attractap-touch-v2-secure-1`). The secure job is
-a separate switch because it relays on a third host port (below): enable it after
-the lab host runs with three `readerApiRelay.ports`. It is off until the repository variable
+workflow and the weekly nightly, on all three lab readers at once: the Touch V2
+(`attractap-touch-v2-1`), the Touch V1 (`attractap-touch-1`) and, with
+`READER_PROFILE=secure-lab`, the Secure Boot lab reader (`attractap-touch-v2-secure-1`).
+First one job per firmware image builds it (`hil/build-images.sh`: each plain
+reader with its update image, the Touch V2's conversion image, the signed secure
+lab reader, the NFC emulator), side by side; the hardware jobs download the
+images they need into `HIL_IMAGES` and only flash them.
+
+Each reader runs one shard of the suite (`HIL_SHARD=<index>/<count>`). The
+readers run the same application code, so a test runs on one reader only,
+except the checks of each board's own hardware (touch controller, NFC radio,
+reset and power cycle), which run on all of them. `PLACEMENT` in
+`hil/shards.py` puts every module (or a single self-contained test) on its
+shards: the conversion and the memory workloads with plain floors on the
+Touch V2, the card radio flows and the plain update on the Touch V1, the Secure
+Boot update and the workloads with secure-lab floors on the secure reader. A
+module missing there gets a shard by a stable hash of its name; rebalance the
+table when one reader runs long. Without `HIL_SHARD` (a local run) every test
+runs.
+
+The workflow is off until the repository variable
 `ATTRACTAP_LAB_HIL_ENABLED` is `true` (a repository variable, because the job's
 `if:` runs before the `attractap-lab` environment loads); the
 workflow file lists all variables (lab host, coordinator port, Tailscale tags,

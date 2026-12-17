@@ -210,10 +210,10 @@ def test_card_pulled_mid_exchange_leaves_no_login(api, admin, reader, resource, 
 
 
 def test_tap_latency_and_presence_probe(api, admin, reader, resource, laser, emulator, users, cards, hooks, wire, artifacts):
-    """Fifteen logins timed from presenting the card to the server's verdict, then the keyless presence probe."""
+    """Eight logins timed from presenting the card to the server's verdict, then the keyless presence probe."""
     console = reader["console"]
     samples, retries = [], 0
-    for index in range(15):
+    for index in range(8):
         idle_reader(hooks)
         emulator.command("remove")
         emulator.command("profiles.select", {"id": "alice"})

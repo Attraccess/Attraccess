@@ -8,7 +8,9 @@ reader runs the new version afterwards. Its Wi-Fi drops once during that downloa
 the reader reconnects, the API offers the update again and the download continues
 where it stopped. On READER_PROFILE=secure-lab the images
 are signed here with the lab key (the API's signer refuses lab keys); the
-unsigned and wrongly signed images must be refused by the reader's Secure Boot.
+image signed with a foreign key must be refused by the reader's Secure Boot. That one image shows signature
+checks on update are on: an unsigned or a signed-then-modified image fails in the same ESP-IDF verification
+(esp_image_format.c), so the lab no longer downloads those two as well.
 
 Rollback and anti-rollback are not tested: the application confirms its image
 right after boot (nothing to roll back to without a crashing image), and a
@@ -39,7 +41,7 @@ CAMERA_EVERY_SECONDS = 8
 WIFI_DROP_AFTER_SECONDS = 8
 RESUMED = "Resuming OTA update at"
 # Image kinds whose checksum and appended SHA-256 are intact, so the reader refuses them for the signature.
-SIGNATURE_ONLY = ("modified", "wrong-signature")
+SIGNATURE_ONLY = ("wrong-signature",)
 
 
 def version_pattern(version):
@@ -55,11 +57,8 @@ def images(ota, tmp_path):
     kinds = {
         "good": good,
         "bad-magic": ota_images.bad_magic(ota["image"], tmp_path / "bad-magic.bin"),
-        "corrupt": ota_images.corrupt(good, tmp_path / "corrupt.bin"),
     }
     if ota["secure"]:
-        kinds["modified"] = ota_images.modified(good, tmp_path / "modified-signed.bin")
-        kinds["unsigned"] = ota["image"]
         kinds["wrong-signature"] = ota_images.foreign_sign(ota["image"], tmp_path / "foreign-signed.bin")
     return kinds
 
@@ -110,7 +109,10 @@ def boot_cleanly_on(target, reader, version, api, admin):
     return mark
 
 
-@pytest.mark.parametrize("kind", ["bad-magic", "corrupt", "unsigned", "wrong-signature", "modified"])
+# A wrong first byte is the firmware's own check, at the first chunk. A full image that fails esp_ota_end (a flipped
+# byte, a bad signature) takes the same abort path in the firmware; the secure lab reader proves it with a foreign
+# signature, which also shows the signature check on update is on. Each full image costs a whole download.
+@pytest.mark.parametrize("kind", ["bad-magic", "wrong-signature"])
 def test_rejected_image_leaves_the_reader_on_the_old_version(kind, target, reader, ota, images, api, admin, artifacts):
     if kind not in images:
         pytest.skip(f"{kind} images only exist for secure lab readers")

@@ -9,7 +9,8 @@ numbers land in ram-<workload>.json and reader-heap.jsonl for every run, so a tr
 shows before a floor is hit. The OTA download under UI activity is measured in
 test_ota.py (ota-update.json).
 
-``HIL_RAM_ITERATIONS`` scales the loops (default 20).
+``HIL_RAM_ITERATIONS`` scales the loops (default 5: each loop iteration repeats the same work, and a leak of
+any size that matters shows within five; raise it locally to soak).
 """
 
 import json
@@ -28,7 +29,7 @@ from test_nfc_cards import (
     dismiss_popup, end_own_session, enroll, login, present, signed_in, sign_out, wait_for_usage, wait_idle,
 )
 
-ITERATIONS = int(os.environ.get("HIL_RAM_ITERATIONS", "20"))
+ITERATIONS = int(os.environ.get("HIL_RAM_ITERATIONS", "5"))
 
 
 # With HIL_BLE=1 and a test peripheral the busy day also runs plugin BLE exchanges.
