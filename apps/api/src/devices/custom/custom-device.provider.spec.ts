@@ -146,4 +146,21 @@ describe('the providers of HTTP and MQTT devices', () => {
       rig.stop();
     }
   });
+
+  it('leave out a device that cannot be described instead of failing for all of them', async () => {
+    const rig = new CustomDeviceRig();
+    const good = await rig.add(viaHttp('http://127.0.0.1:9'), 'Meter');
+    // What an older version stored: a state of a kind that does not exist any more, without the fields of today.
+    const stale = 'a0a0a0a0-0000-4000-8000-000000000001';
+    await rig.store.create(stale, {
+      kind: 'http',
+      name: 'Stale',
+      definition: { type: 'plug', connections: [], states: [{ key: 'x', type: 'string' }], actions: [{ key: 'y' }] } as never,
+    });
+    try {
+      expect((await rig.http.list()).map(({ id }) => id)).toEqual([good]);
+    } finally {
+      rig.stop();
+    }
+  });
 });

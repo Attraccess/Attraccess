@@ -14,10 +14,11 @@ import {
   type DeviceReading,
   type DeviceReadRequest,
 } from '@attraccess/plugins-backend-sdk';
-import type { OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { Logger, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { SYSTEM_AUDIT_ACTOR } from '../../audit/recorder/audit-event';
 import { EncryptionService } from '../../encryption/encryption.service';
 import { GONE } from '../errors';
+import { checkedDescription } from '../model/description-check';
 import { DeviceProviderRegistry } from '../provider-registry.service';
 import { CustomDeviceActionsService } from './actions/custom-device-actions.service';
 import { CustomDeviceService } from './custom-device.service';
@@ -34,6 +35,7 @@ const refused = (reason: string): DeviceActionResult => ({ outcome: 'refused', r
 
 /** The devices of the given kinds, under one provider key. The two kinds have a provider each (`HttpDeviceProvider`). */
 export class CustomDeviceProvider implements DeviceProvider, OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger(CustomDeviceProvider.name);
   private readonly observations = new Map<string, Set<CustomDeviceObservation>>();
   private registration: DeviceProviderRegistration | null = null;
   private stopListening: () => void = () => undefined;
@@ -66,7 +68,16 @@ export class CustomDeviceProvider implements DeviceProvider, OnModuleInit, OnMod
   }
 
   async list(): Promise<readonly DeviceDescription[]> {
-    return (await this.devices.records()).filter(this.isMine).map((record) => this.descriptionOf(record));
+    // One record that cannot be described (a stored definition the code no longer understands) must not make the
+    // provider unavailable for every other device: it is left out of the list, and said in the log.
+    return (await this.devices.records()).filter(this.isMine).flatMap((record) => {
+      try {
+        return [checkedDescription(this.descriptionOf(record))];
+      } catch (error) {
+        this.logger.error(`The ${this.key} device ${record.id} cannot be described and is left out: ${String(error)}`);
+        return [];
+      }
+    });
   }
 
   async describe(deviceId: string): Promise<DeviceDescription | null> {
