@@ -1,0 +1,44 @@
+import type { DeviceDetailsDto } from '@attraccess/react-query-client';
+import { Card } from '@heroui/react';
+import { GeneralCard } from '../settings/GeneralCard';
+import { toPluginDevice } from '../toPluginDevice';
+import { useDeviceUis } from '../../ui/useDeviceUis';
+import { useRefreshDevices } from '../../shared/useRefreshDevices';
+import { PluginPart } from './PluginPart';
+
+/** "General" first, then the cards the provider's plugin plugs in, each with its own form and Save. */
+export function SettingsTab({ device }: Readonly<{ device: DeviceDetailsDto }>) {
+  const owner = useDeviceUis().find(({ ui }) => ui.provider === device.provider);
+  const refresh = useRefreshDevices();
+  const plugged = toPluginDevice(device);
+  const sections = (owner?.ui.sections ?? []).filter((section) => {
+    try {
+      return section.isVisible?.(plugged) ?? true;
+    } catch {
+      return false;
+    }
+  });
+
+  return (
+    <div className="flex flex-col gap-6" data-cy="device-settings">
+      <GeneralCard key={device.name} device={device} />
+      {owner &&
+        sections.map((section) => (
+          <PluginPart key={section.key} owner={owner} slot="device.section" partKey={section.key}>
+            {section.layout === 'bare' ? (
+              section.render({ deviceId: device.id, device: plugged, onSaved: () => void refresh() })
+            ) : (
+              <Card data-cy={`device-section-${section.key}`}>
+                <Card.Header>
+                  <Card.Title className="text-base">{section.title}</Card.Title>
+                </Card.Header>
+                <Card.Content>
+                  {section.render({ deviceId: device.id, device: plugged, onSaved: () => void refresh() })}
+                </Card.Content>
+              </Card>
+            )}
+          </PluginPart>
+        ))}
+    </div>
+  );
+}

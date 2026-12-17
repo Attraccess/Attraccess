@@ -1,21 +1,21 @@
-import { CUSTOM_DEVICE_PROVIDER } from '@attraccess/application-models';
 import { useCustomDevicesCreateOne, useCustomDevicesUpdateOne, type ApiError } from '@attraccess/react-query-client';
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useToastMessage } from '../../../components/toastProvider';
 import { getApiErrorMessage } from '../../../utils/apiError';
-import { devicePath } from '../shared/devicePaths';
 import { useRefreshDevices } from '../shared/useRefreshDevices';
 import { issuesOf, type DeviceIssue } from './issues';
 import type { DeviceDraft } from './model/draft';
 import { definitionOf } from './model/definitionOf';
 import { useFormTranslations } from './useFormTranslations';
 
-/** Creates or updates a device and then opens its page. What the API does not accept is given to `onIssues`. */
-export function useSaveDevice(deviceId: string | undefined, onIssues: (issues: readonly DeviceIssue[]) => void) {
+/** Creates or updates a device and then tells `onSaved`. What the API does not accept is given to `onIssues`. */
+export function useSaveDevice(
+  deviceId: string | undefined,
+  onIssues: (issues: readonly DeviceIssue[]) => void,
+  onSaved: (id: string) => void,
+) {
   const { t } = useFormTranslations();
   const toast = useToastMessage();
-  const navigate = useNavigate();
   const refresh = useRefreshDevices();
   const create = useCustomDevicesCreateOne();
   const update = useCustomDevicesUpdateOne();
@@ -23,8 +23,9 @@ export function useSaveDevice(deviceId: string | undefined, onIssues: (issues: r
 
   // After the render that tells the guard against unsaved changes that there are none any more.
   useEffect(() => {
-    if (savedId !== null) navigate(devicePath({ provider: CUSTOM_DEVICE_PROVIDER, id: savedId }), { replace: true });
-  }, [savedId, navigate]);
+    if (savedId !== null) onSaved(savedId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- Once per save.
+  }, [savedId]);
 
   const save = async (draft: DeviceDraft) => {
     const body = { name: draft.name.trim(), definition: definitionOf(draft) };

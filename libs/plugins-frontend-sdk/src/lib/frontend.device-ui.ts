@@ -44,6 +44,11 @@ export interface DeviceAddOption {
 export interface DeviceSection {
   key: string;
   title: string;
+  /**
+   * `card` (default): the host wraps the section in a titled card. `bare`: the section is several cards of its own
+   * (`title` then only names it for the host's error messages).
+   */
+  layout?: 'card' | 'bare';
   isVisible?(device: PluginDeviceDetails): boolean;
   render(context: { deviceId: string; device: PluginDeviceDetails; onSaved(): void }): ReactNode;
 }

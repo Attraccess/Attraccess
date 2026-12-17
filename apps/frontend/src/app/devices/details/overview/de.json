@@ -1,0 +1,46 @@
+{
+  "values": {
+    "title": "Aktuelle Werte",
+    "live": "Live",
+    "readNow": "Jetzt lesen",
+    "readNowError": "Das Gerät konnte nicht gefragt werden",
+    "none": "Dieser Teil meldet keine Werte."
+  },
+  "ago": {
+    "seconds": "vor {{count}} s",
+    "minutes": "vor {{count}} min"
+  },
+  "actions": {
+    "title": "Aktionen testen",
+    "hint": "Führt die Aktion einmal am echten Gerät aus.",
+    "run": "Ausführen",
+    "none": "Dieser Teil bietet keine Aktionen.",
+    "required": "Bitte ausfüllen",
+    "confirmedAt": "{{seconds}} s",
+    "outcome": {
+      "confirmed": "{{action}} — vom Gerät bestätigt ({{seconds}} s)",
+      "sent": "{{action}} — gesendet; das Gerät kann es nicht bestätigen ({{seconds}} s)",
+      "rejected": "{{action}} — vom Gerät abgelehnt ({{seconds}} s)",
+      "unconfirmed": "{{action}} — gesendet, aber das Gerät hat es nicht bestätigt; es kann sie ausgeführt haben ({{seconds}} s)",
+      "refused": "{{action}} — nicht gesendet ({{seconds}} s)",
+      "unreachable": "{{action}} — das Gerät war nicht erreichbar ({{seconds}} s)"
+    },
+    "failed": "Die Aktion konnte nicht ausgeführt werden",
+    "guard": {
+      "title": "{{action}} „{{device}}“?",
+      "confirm": "{{action}}",
+      "cancel": "Abbrechen"
+    }
+  },
+  "events": {
+    "title": "Ereignisse",
+    "none": "Dieser Teil meldet keine Ereignisse.",
+    "seen": "Gesehen, solange diese Seite offen ist",
+    "seenNone": "Noch keine.",
+    "missed": "(früher verpasst)"
+  },
+  "arguments": {
+    "true": "An",
+    "false": "Aus"
+  }
+}

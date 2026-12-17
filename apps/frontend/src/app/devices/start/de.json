@@ -39,6 +39,7 @@
     "notSupported": "Von diesem Gerät wird nichts unterstützt.",
     "alreadyAdded": "Schon hinzugefügt als",
     "add": { "one": "{{count}} Gerät hinzufügen", "many": "{{count}} Geräte hinzufügen" },
+    "done": "Fertig",
     "addNone": "Geräte hinzufügen",
     "added": { "one": "{{count}} Gerät hinzugefügt", "many": "{{count}} Geräte hinzugefügt" },
     "addFailed": "Diese Geräte konnten nicht hinzugefügt werden",

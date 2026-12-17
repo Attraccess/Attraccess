@@ -27,7 +27,7 @@ export function ServerInUseDialog({ refusal, onClose }: Readonly<ServerInUseDial
       <ul className="list-disc pl-5 wrap-anywhere">
         {refusal?.devices.map(({ id, name }) => (
           <li key={id}>
-            <Link to={editDevicePath(id)} className="text-accent hover:underline">
+            <Link to={editDevicePath('custom', id)} className="text-accent hover:underline">
               {name}
             </Link>
           </li>

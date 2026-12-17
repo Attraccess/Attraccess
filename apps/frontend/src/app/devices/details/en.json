@@ -8,18 +8,26 @@
   "loadError": "The device could not be loaded",
   "retry": "Try again",
   "refreshError": "The values are not current, because the device could not be read again.",
-  "edit": "Edit",
   "delete": "Delete",
-  "setUp": "Go to {{provider}}",
-  "setUpHint": "This device is set up in {{provider}}. Here you only see what it offers to flows.",
   "attentionLink": "Take a look",
-  "states": "States",
-  "events": "Events",
-  "actions": "Actions",
   "nothing": "This device offers no states, events or actions at the moment. Flows can use whether it is reachable.",
   "flows": "Used by flows",
   "noFlows": "No flow uses this device.",
-  "arguments": "Asks for: {{names}}",
   "node": "node",
-  "health": "Status"
+  "health": "Status",
+  "tabs": {
+    "label": "Device pages",
+    "overview": "Overview",
+    "settings": "Settings",
+    "flows": "Flows ({{count}})",
+    "plugin": "{{title}} · {{provider}}"
+  },
+  "settings": {
+    "general": "General",
+    "name": "Name",
+    "save": "Save",
+    "renamed": "Device renamed",
+    "renameError": "The device could not be renamed",
+    "fixedName": "This device is named by its provider: “{{name}}”."
+  }
 }

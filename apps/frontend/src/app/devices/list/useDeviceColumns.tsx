@@ -28,7 +28,11 @@ export function useDeviceColumns(): DataTableColumn<DeviceListItemDto>[] {
         <div className="flex items-center gap-2">
           <DeviceTypeIcon type={device.type} />
           <div className="min-w-32">
-            <Link to={devicePath(device)} className="font-medium hover:underline wrap-anywhere">
+            <Link
+              to={devicePath(device)}
+              className="font-medium hover:underline wrap-anywhere"
+              onClick={(event) => event.stopPropagation()}
+            >
               {deviceName(device, tShared)}
             </Link>
             {device.model && <span className="block text-xs text-muted wrap-anywhere">{device.model}</span>}

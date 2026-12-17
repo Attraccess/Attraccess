@@ -7,7 +7,15 @@ import { useAddFoundDevices, type AddedDevice } from './useAddFoundDevices';
 import { useStartTranslations } from './useStartTranslations';
 
 /** What the search found. The administrator picks; nothing is added by itself. */
-export function FoundDevices({ devices }: Readonly<{ devices: readonly DiscoveredDeviceDto[] }>) {
+interface FoundDevicesProps {
+  devices: readonly DiscoveredDeviceDto[];
+  /** Exactly one device was added by one request. */
+  onAdded: (deviceId: string) => void;
+  /** The person is done: back to the devices. */
+  onDone: () => void;
+}
+
+export function FoundDevices({ devices, onAdded, onDone }: Readonly<FoundDevicesProps>) {
   const { t } = useStartTranslations();
   const toast = useToastMessage();
   const { add, isAdding, failed } = useAddFoundDevices();
@@ -34,6 +42,8 @@ export function FoundDevices({ devices }: Readonly<{ devices: readonly Discovere
     setAdded((before) => [...before, ...done]);
     setSelected((before) => new Set([...before].filter((id) => !done.some(({ discoveryId }) => discoveryId === id))));
     if (done.length > 0) toast.success({ title: t('find.added', { count: done.length }) });
+    // One new device is what the person came for: show it. Several stay on the list, with links to each.
+    if (done.length === 1 && selected.size === 1) onAdded(done[0].id);
   };
 
   return (
@@ -63,6 +73,11 @@ export function FoundDevices({ devices }: Readonly<{ devices: readonly Discovere
             ))}
           </ul>
         </StatusAlert>
+      )}
+      {added.length > 0 && (
+        <Button variant="secondary" className="self-end" onPress={onDone} data-cy="device-find-done">
+          {t('find.done')}
+        </Button>
       )}
       <Button
         variant="primary"

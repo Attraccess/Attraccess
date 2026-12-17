@@ -1,10 +1,14 @@
 import type { DeviceProviderDto } from '@attraccess/react-query-client';
 import { StatusAlert } from '@attraccess/plugins-frontend-ui';
+import { Link } from 'react-router-dom';
+import { useAuth } from '../../../hooks/useAuth';
+import { PLUGIN_SETTINGS_PATH } from '../shared/devicePaths';
 import { useListTranslations } from './useListTranslations';
 
 /** Why devices of some plugins are missing from the list or cannot be read. */
 export function ProviderProblems({ providers }: Readonly<{ providers: readonly DeviceProviderDto[] }>) {
   const { t, language } = useListTranslations();
+  const { hasPermission } = useAuth();
   const problems = providers.filter(({ status }) => status !== 'ready');
   if (problems.length === 0) return null;
   return (
@@ -19,6 +23,11 @@ export function ProviderProblems({ providers }: Readonly<{ providers: readonly D
             </li>
           ))}
         </ul>
+        {hasPermission('system.settings.manage') && (
+          <Link to={PLUGIN_SETTINGS_PATH} className="mt-2 inline-block text-accent hover:underline">
+            {t('providers.settings')}
+          </Link>
+        )}
       </StatusAlert>
     </div>
   );

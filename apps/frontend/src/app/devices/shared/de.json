@@ -49,7 +49,7 @@
   },
   "delete": {
     "title": "{{name}} löschen?",
-    "message": "Das Gerät und seine gespeicherten Zugangsdaten werden gelöscht. Das lässt sich nicht rückgängig machen.",
+    "message": "Das Gerät wird gelöscht. Das lässt sich nicht rückgängig machen.",
     "confirm": "Gerät löschen",
     "success": "Gerät gelöscht",
     "error": "Das Gerät konnte nicht gelöscht werden"

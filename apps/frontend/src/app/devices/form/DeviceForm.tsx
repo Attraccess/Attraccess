@@ -1,6 +1,5 @@
-import { Button, PageHeader } from '@attraccess/plugins-frontend-ui';
+import { Button } from '@attraccess/plugins-frontend-ui';
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { DeviceFormProvider } from './DeviceFormProvider';
 import { IssueSummary } from './IssueSummary';
 import type { DeviceIssue } from './issues';
@@ -19,27 +18,25 @@ interface DeviceFormProps {
   initialDraft: DeviceDraft;
   /** Undefined for a new device. */
   deviceId?: string;
-  backTo: string;
+  /** The device was saved; its ID. */
+  onSaved: (id: string) => void;
+  /** Without it there is no Cancel button. */
+  onCancel?: () => void;
 }
 
 /** Creates or changes a self-defined device: how it is reached, what it reports and what it can do. */
-export function DeviceForm({ initialDraft, deviceId, backTo }: Readonly<DeviceFormProps>) {
+export function DeviceForm({ initialDraft, deviceId, onSaved, onCancel }: Readonly<DeviceFormProps>) {
   const { t } = useFormTranslations();
-  const navigate = useNavigate();
   const [initial] = useState(initialDraft);
   const [draft, setDraft] = useState(initial);
   const [issues, setIssues] = useState<readonly DeviceIssue[]>([]);
-  const { save, isSaving, isSaved } = useSaveDevice(deviceId, setIssues);
+  const { save, isSaving, isSaved } = useSaveDevice(deviceId, setIssues, onSaved);
 
   // A new device that a template filled in is not saved anywhere either.
   const isPrefilled = deviceId === undefined && initial !== EMPTY_DRAFT;
 
   return (
     <div data-cy="device-form">
-      <PageHeader
-        title={deviceId === undefined ? t('createTitle') : t('editTitle', { name: initial.name })}
-        backTo={backTo}
-      />
       <DeviceFormProvider
         deviceId={deviceId}
         draft={draft}
@@ -56,9 +53,11 @@ export function DeviceForm({ initialDraft, deviceId, backTo }: Readonly<DeviceFo
           <div className="flex flex-col gap-4">
             <IssueSummary issues={issues} draft={draft} />
             <div className="flex flex-wrap justify-end gap-2">
-              <Button variant="secondary" onPress={() => navigate(backTo)}>
-                {t('cancel')}
-              </Button>
+              {onCancel && (
+                <Button variant="secondary" onPress={onCancel}>
+                  {t('cancel')}
+                </Button>
+              )}
               <Button variant="primary" isPending={isSaving} onPress={() => void save(draft)} data-cy="device-save">
                 {t(deviceId === undefined ? 'create' : 'save')}
               </Button>

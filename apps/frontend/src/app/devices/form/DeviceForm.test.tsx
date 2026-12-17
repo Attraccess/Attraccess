@@ -3,10 +3,10 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import userEvent from '@testing-library/user-event';
 import { ApiError } from '@attraccess/react-query-client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { createMemoryRouter, RouterProvider } from 'react-router-dom';
+import { createMemoryRouter, RouterProvider, useNavigate, useParams } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { NewDevicePage } from '../start/NewDevicePage';
-import { EditDevicePage } from './EditDevicePage';
+import { CustomDeviceDefinition } from '../custom/CustomDeviceDefinition';
+import { NewDevice } from '../start/NewDevice';
 
 const api = vi.hoisted(() => ({
   device: {} as object,
@@ -42,11 +42,22 @@ const invalid = (...issues: { path: string; message: string }[]) => ({
   body: { code: 'CUSTOM_DEVICE_INVALID', issues },
 });
 
+function NewPage() {
+  const navigate = useNavigate();
+  return (
+    <NewDevice onAdded={(id) => navigate(`/devices/custom/${id}/details`)} onCancel={() => navigate('/devices')} />
+  );
+}
+function EditPage() {
+  const { deviceId = '' } = useParams();
+  return <CustomDeviceDefinition deviceId={deviceId} onSaved={() => undefined} />;
+}
+
 function show(path: string) {
   const router = createMemoryRouter(
     [
-      { path: '/devices/custom/new', element: <NewDevicePage /> },
-      { path: '/devices/custom/:deviceId/edit', element: <EditDevicePage /> },
+      { path: '/devices/custom/new', element: <NewPage /> },
+      { path: '/devices/custom/:deviceId/edit', element: <EditPage /> },
       { path: '*', element: <p>Elsewhere</p> },
     ],
     { initialEntries: [path] },
@@ -370,5 +381,5 @@ describe('a saved device', () => {
 it('says that a device to edit does not exist', () => {
   api.device = { error: new ApiError({} as never, { status: 404 } as never, 'Not Found') };
   show('/devices/custom/d-1/edit');
-  expect(screen.getByText('This device does not exist')).toBeInTheDocument();
+  expect(screen.getByText('The device could not be loaded')).toBeInTheDocument();
 });

@@ -1,10 +1,9 @@
 {
   "title": "Devices",
   "subtitle": "Everything that flows can read and switch",
-  "create": "New device",
-  "find": "Find devices",
+  "add": "Add device",
   "search": "Search devices",
-  "empty": "There are no devices yet. Define one yourself, find devices on an MQTT server, or set up a plugin such as Shelly or Matter.",
+  "empty": "There are no devices yet. Use “Add device” to define one yourself, find devices on an MQTT server, or add one of a plugin such as Shelly or Matter.",
   "loadError": "The devices could not be loaded",
   "refreshError": "The devices could not be read again. The values are not current.",
   "columns": {
@@ -23,10 +22,10 @@
   "actions": {
     "open": "Open",
     "edit": "Edit",
-    "delete": "Delete",
-    "setUp": "Go to {{provider}}"
+    "delete": "Delete"
   },
   "providers": {
+    "settings": "Open the settings",
     "title": "Not all devices can be shown",
     "status": {
       "not_ready": "{{provider}} is not ready.",

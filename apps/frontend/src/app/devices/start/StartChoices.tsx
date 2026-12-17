@@ -1,10 +1,8 @@
 import { CUSTOM_DEVICE_TEMPLATES, type CustomDeviceTemplate } from '@attraccess/application-models';
 import { Button } from '@attraccess/plugins-frontend-ui';
 import { Card } from '@heroui/react';
-import { PenLineIcon, SearchIcon } from 'lucide-react';
+import { PenLineIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { FIND_DEVICES_PATH } from '../shared/devicePaths';
 import { useStartTranslations } from './useStartTranslations';
 
 function Choice({ text, children }: Readonly<{ text: string; children: ReactNode }>) {
@@ -24,16 +22,9 @@ interface StartChoicesProps {
 /** The ways to a new device. */
 export function StartChoices({ onEmpty, onTemplate }: Readonly<StartChoicesProps>) {
   const { t, language } = useStartTranslations();
-  const navigate = useNavigate();
   return (
     <div className="flex flex-col gap-6">
       <div className="grid gap-4 sm:grid-cols-2">
-        <Choice text={t('new.findText')}>
-          <Button variant="secondary" onPress={() => navigate(FIND_DEVICES_PATH)} data-cy="device-start-find">
-            <SearchIcon className="size-4" />
-            {t('new.find')}
-          </Button>
-        </Choice>
         <Choice text={t('new.emptyText')}>
           <Button variant="secondary" onPress={onEmpty} data-cy="device-start-empty">
             <PenLineIcon className="size-4" />

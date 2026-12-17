@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { FindDevicesPage } from './FindDevicesPage';
+import { FindDevices } from './FindDevices';
 
 const api = vi.hoisted(() => ({
   servers: [] as object[] | undefined,
@@ -37,7 +37,7 @@ const show = () =>
   render(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter>
-        <FindDevicesPage />
+        <FindDevices onAdded={() => undefined} onCancel={() => undefined} />
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -82,7 +82,7 @@ it('adds the chosen devices and says which could not be added', async () => {
   expect(screen.getByText('3 devices found')).toBeInTheDocument();
   expect(screen.getByText('Works a little differently')).toBeInTheDocument();
   expect(screen.getByText('Nothing of this device is supported.')).toBeInTheDocument();
-  expect(screen.getByRole('link', { name: 'Old camera' })).toHaveAttribute('href', '/devices/custom/old/details');
+  expect(screen.getByRole('link', { name: 'Old camera' })).toHaveAttribute('href', '/devices/custom/old');
   expect(screen.queryByRole('checkbox', { name: 'Add Camera' })).toBeNull();
 
   await userEvent.click(screen.getByRole('checkbox', { name: 'Add Plug' }));
@@ -90,7 +90,7 @@ it('adds the chosen devices and says which could not be added', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Add 2 devices' }));
   expect(await screen.findByText('Lamp: offline')).toBeInTheDocument();
   await waitFor(() =>
-    expect(screen.getByRole('link', { name: 'Plug' })).toHaveAttribute('href', '/devices/custom/new/details'),
+    expect(screen.getByRole('link', { name: 'Plug' })).toHaveAttribute('href', '/devices/custom/new'),
   );
   // What failed stays chosen for another try.
   expect(screen.getByRole('button', { name: 'Add 1 device' })).toBeInTheDocument();

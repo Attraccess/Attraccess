@@ -66,7 +66,7 @@ describe('the Devices tile', () => {
       {
         severity: 'danger',
         detail: 'There was no answer in time',
-        action: { href: '/devices/shelly/a%2Fb/details' },
+        action: { href: '/devices/shelly/a%2Fb' },
       },
       { severity: 'accent' },
     ]);
@@ -99,7 +99,7 @@ describe('the Devices tile', () => {
     ]);
     expect(state.attention).toMatchObject([
       { severity: 'warning', action: { label: 'look', href: '/shelly' } },
-      { severity: 'accent', action: { label: 'openDevice', href: '/devices/shelly/a%2Fb/details' } },
+      { severity: 'accent', action: { label: 'openDevice', href: '/devices/shelly/a%2Fb' } },
     ]);
     // The hint is no problem.
     expect(state.summary).toMatchObject({ value: 'problems {"count":1}', count: 1 });

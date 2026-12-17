@@ -36,6 +36,7 @@
     "notSupported": "Nothing of this device is supported.",
     "alreadyAdded": "Already added as",
     "add": { "one": "Add {{count}} device", "many": "Add {{count}} devices" },
+    "done": "Done",
     "addNone": "Add devices",
     "added": { "one": "{{count}} device added", "many": "{{count}} devices added" },
     "addFailed": "These devices could not be added",

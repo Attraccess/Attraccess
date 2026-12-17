@@ -1,31 +1,36 @@
-import { useDevicesGetOne } from '@attraccess/react-query-client';
-import { Button, PageHeader, StatusAlert } from '@attraccess/plugins-frontend-ui';
+import { useDevicesGetOne, type DeviceDetailsDto } from '@attraccess/react-query-client';
+import { Button, PageHeader, RoutedTabs, StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { Spinner } from '@heroui/react';
 import { useParams } from 'react-router-dom';
 import { isNotFoundError } from '../../../api/isNotFoundError';
 import { DeviceHealthChip } from '../shared/DeviceHealthChip';
 import { DEVICES_PATH } from '../shared/devicePaths';
 import { refreshInterval } from '../shared/refreshInterval';
-import { DeviceAttention } from './DeviceAttention';
-import { DeviceFlows } from './DeviceFlows';
 import { DeviceHeader } from './DeviceHeader';
-import { DevicePart } from './DevicePart';
+import { FlowsTab } from './tabs/FlowsTab';
+import { OverviewTab } from './tabs/OverviewTab';
+import { PluginTab } from './tabs/PluginTab';
+import { SettingsTab } from './tabs/SettingsTab';
 import { useDetailsTranslations } from './useDetailsTranslations';
+import { useDeviceLive, type SeenEvent } from './useDeviceLive';
+import { useDeviceTabs } from './useDeviceTabs';
 
-/** Everything about one device: what it reports now, what it offers to flows and which flows use it. */
+/** One device: what it reports now, what can be tried on it, how it is set up and which flows use it. */
 export function DeviceDetailsPage() {
   const { t } = useDetailsTranslations();
-  const { provider = '', deviceId = '' } = useParams<{ provider: string; deviceId: string }>();
+  const { provider = '', deviceId = '', '*': tabPath = '' } = useParams();
   const {
     data: device,
     error,
     refetch,
     isFetching,
   } = useDevicesGetOne({ path: { provider, deviceId } }, undefined, {
+    // The fallback: live updates keep the values current while they are connected.
     refetchInterval: refreshInterval,
     retry: (failures, failure) => !isNotFoundError(failure) && failures < 2,
   });
   const isGone = isNotFoundError(error);
+  const { events, isLive } = useDeviceLive(provider, deviceId, Boolean(device) && !isGone);
 
   if (!device || isGone) {
     return (
@@ -47,25 +52,43 @@ export function DeviceDetailsPage() {
       </div>
     );
   }
-
-  const parts = device.parts.filter(
-    ({ states, events, actions }) => states.length + events.length + actions.length > 0,
+  return (
+    <DeviceDetails device={device} tabPath={tabPath} isLive={isLive} seen={events} hasRefreshError={Boolean(error)} />
   );
+}
+
+interface LoadedProps {
+  device: DeviceDetailsDto;
+  tabPath: string;
+  isLive: boolean;
+  seen: readonly SeenEvent[];
+  hasRefreshError: boolean;
+}
+
+function DeviceDetails({ device, tabPath, isLive, seen, hasRefreshError }: Readonly<LoadedProps>) {
+  const { t } = useDetailsTranslations();
+  const { owner, pluginTabs, items } = useDeviceTabs(device);
+  const tab = tabPath.split('/')[0];
+  const pluginTab = pluginTabs.find(({ key }) => key === tab);
+
   return (
     <div data-cy="device-details">
       <DeviceHeader device={device} />
       <div className="flex flex-col gap-6">
-        {error && <StatusAlert status="warning" title={t('refreshError')} />}
+        {hasRefreshError && <StatusAlert status="warning" title={t('refreshError')} />}
         <DeviceHealthChip health={device.health} missing={device.missing} hasSince />
-        <DeviceAttention attention={device.attention} />
-        {!device.custom && device.link && (
-          <p className="text-sm text-muted">{t('setUpHint', { provider: device.providerName })}</p>
+        <RoutedTabs
+          items={items}
+          basePath={`/devices/${encodeURIComponent(device.provider)}/${encodeURIComponent(device.id)}`}
+          aria-label={t('tabs.label')}
+          data-cy="device-tabs"
+        />
+        {tab === 'settings' && device.missing === null && <SettingsTab device={device} />}
+        {tab === 'flows' && <FlowsTab device={device} />}
+        {pluginTab && owner && device.missing === null && <PluginTab owner={owner} tab={pluginTab} device={device} />}
+        {!['settings', 'flows'].includes(tab) && !pluginTab && (
+          <OverviewTab device={device} seen={seen} isLive={isLive} />
         )}
-        {parts.map((part) => (
-          <DevicePart key={part.key} part={part} />
-        ))}
-        {parts.length === 0 && !device.missing && <p className="text-sm text-muted">{t('nothing')}</p>}
-        <DeviceFlows flows={device.flows} parts={device.parts} />
       </div>
     </div>
   );

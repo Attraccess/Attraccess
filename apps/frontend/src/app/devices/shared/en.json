@@ -49,7 +49,7 @@
   },
   "delete": {
     "title": "Delete {{name}}?",
-    "message": "The device and its stored logins are deleted. This cannot be undone.",
+    "message": "The device is deleted. This cannot be undone.",
     "confirm": "Delete device",
     "success": "Device deleted",
     "error": "The device could not be deleted"
