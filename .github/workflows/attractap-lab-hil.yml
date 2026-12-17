@@ -158,7 +158,11 @@ jobs:
       - uses: actions/checkout@v7
 
       - uses: ./.github/actions/start-postgres
+      # Not to build: the API symbolizes the reader's coredumps with ESP-IDF's esp-coredump and GDB
+      # (test_crash_upload.py), so the tests run with ESP-IDF's environment.
       - uses: ./.github/actions/setup
+        with:
+          esp-idf: 'true'
 
       - uses: actions/download-artifact@v8
         with:
@@ -202,6 +206,7 @@ jobs:
         env:
           PYTEST_ARGS: ${{ inputs.pytest-args }}
         run: |
+          . "$HOME/esp/esp-idf/export.sh" >/dev/null
           export HIL_WAIT_TIMEOUT=$((HIL_WAIT_MINUTES * 60))
           export API_RELAY_PORT=$((API_RELAY_FIRST_PORT + API_RELAY_OFFSET))
           # shellcheck disable=SC2086
