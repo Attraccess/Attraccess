@@ -232,8 +232,9 @@ An einem Attractap Touch ab Firmware 2.23.0 können Sie ohne Smartphone oder Com
 Sie sich mit Ihrer Karte an, öffnen Sie die Ressource und tippen Sie auf **Reservieren**. Haben Sie dort schon
 Buchungen, nennt die Kachel ihre Zahl und öffnet die Liste, mit **Neu reservieren** darunter (mit älterer Firmware stehen
 sie unter **Deine Buchungen**). Der Reader fragt zuerst nach dem Tag, in einem Kalender mit denselben Markierungen wie im Web,
-schlägt dann die freien Zeiten an diesem Tag vor und folgt denselben Regeln wie das Web. Eine Zeit, die ein
-Wartungsfenster überschneidet, zeigt der Bestätigungsbildschirm vor dem Buchen eine Warnung, und bei Genehmigungspflicht den Hinweis darauf; buchen können Sie sie trotzdem. Eine Notiz lässt sich nur im Web hinzufügen, und der Reader zeigt auch Verwaltenden nur die eigenen
+schlägt dann die freien Zeiten an diesem Tag vor und folgt denselben Regeln wie das Web. Vor dem Buchen zeigt ein
+Bestätigungsbildschirm die Zeit und, wo zutreffend, dass eine verwaltende Person sie genehmigen muss, sowie eine Warnung,
+wenn die Zeit ein Wartungsfenster überschneidet; buchen können Sie trotzdem. Eine Notiz lässt sich nur im Web hinzufügen, und der Reader zeigt auch Verwaltenden nur die eigenen
 Buchungen. Die Bildschirme zeigt [Eine Maschine reservieren](attractap/using-the-reader.md#eine-maschine-reservieren).
 
 Dafür genügt jede Karte, mit der Sie sich anmelden können, wie beim Starten einer Maschine. Jede Änderung, jede
