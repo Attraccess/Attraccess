@@ -88,6 +88,14 @@ void ReaderWorkflow::testResourcePictures()
     };
     const auto idle = [&] { const auto count = server.count(type); pump(400); return server.count(type) == count; };
     const auto rowPictures = [&] { return imagesOf(lv_screen_active(), 72, 72); };
+    // The thumbnail of a row is its first child; a tap on it opens the resource like a tap on the name (ATT-1599).
+    const auto tapThumb = [&](const char *name) {
+        lv_obj_t *const row = lv_obj_get_parent(lv_obj_get_parent(requireLabel(lv_screen_active(), name)));
+        lv_obj_t *const thumb = lv_obj_get_child(row, 0);
+        assert(lv_obj_get_width(thumb) == 72 && lv_obj_has_flag(thumb, LV_OBJ_FLAG_CLICKABLE));
+        lv_obj_send_event(thumb, LV_EVENT_CLICKED, nullptr);
+        pump();
+    };
 
     // The list before anybody signs in: initials first, the pictures as they arrive, one request at a time.
     imageVersions = {{1, "v1"}, {2, "v1"}};
@@ -155,6 +163,14 @@ void ReaderWorkflow::testResourcePictures()
     assert(kept().pendingGraveyard() == 0);
     display.capture(output, "pic-07-list-signed-in");
 
+    // The picture opens the resource like its name does.
+    tapThumb("Lasercutter");
+    assert(onScreen(Display::resourceDetailsScreen) && shown("Lasercutter"));
+    serveAll();
+    pump(100);
+    click(LV_SYMBOL_LEFT);
+    assert(onScreen(Display::resourceListScreen) && rowPictures().size() == 2 && idle());
+
     // A picture that changes while the list is shown: initials, then the new one.
     const uint32_t oldPixels = pixelsOf(rowPictures()[0]);
     imageVersions[1] = "v2";
@@ -174,7 +190,7 @@ void ReaderWorkflow::testResourcePictures()
     list();
     assert(rowPictures().size() == 1 && shown("L") && idle());
     display.capture(output, "pic-09-list-removed");
-    click("Lasercutter");
+    tapThumb("Lasercutter"); // the initials tile opens it as well
     assert(onScreen(Display::resourceDetailsScreen) && idle());
     assert(imagesOf(lv_screen_active(), 480, 190).empty());
     display.capture(output, "pic-10-details-without-picture");
@@ -247,6 +263,7 @@ void ReaderWorkflow::testBillingBesidePictures()
     display.capture(output, "pic-15-details-cost");
 
     // To the balance and through a payment: the picture is back on the details, and the top-up has the check ring.
+    click(LV_SYMBOL_LEFT); // the balance button is on the list (ATT-1595)
     click("€");
     answer(*this, "BILLING_GET_BALANCE", R"("balance":"24,50 EUR","negative":false,"currency":"EUR","topUpAvailable":true,"runningSession":true)");
     assert(banner().empty());
@@ -257,6 +274,8 @@ void ReaderWorkflow::testBillingBesidePictures()
     assert(shown("Aufgeladen") && imagesOf(lv_screen_active(), 136, 136).empty());
     display.capture(output, "pic-16-topped-up");
     click("OK");
+    assert(onScreen(Display::resourceListScreen));
+    click("Lasercutter");
     assert(onScreen(Display::resourceDetailsScreen) && shown("Sitzung beenden"));
     if (banner().empty()) serve("a");
     assert(banner().size() == 1);

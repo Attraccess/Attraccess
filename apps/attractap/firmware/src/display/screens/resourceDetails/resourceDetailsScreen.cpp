@@ -20,8 +20,7 @@ namespace
 void ResourceDetailsScreen::createHeader()
 {
    sessionHeader.create(this->screen, [this] { this->pressHost(BUTTON_CLICK_TYPE_LOGOUT); },
-                        [this] { this->pressHost(BUTTON_CLICK_TYPE_BACK); },
-                        [this] { if (!this->actionInProgress && this->billingCallbacks.onOpenBalance) this->billingCallbacks.onOpenBalance(); });
+                        [this] { this->pressHost(BUTTON_CLICK_TYPE_BACK); });
    sessionsElsewhere.showOnlyWhenDue();
    sessionsElsewhere.create(this->screen, [this] {
       if (!this->actionInProgress && this->openSessionsElsewhereCallback) this->openSessionsElsewhereCallback();
@@ -33,7 +32,6 @@ void ResourceDetailsScreen::refreshHeader()
    if (!this->screen) return;
    const UserDetails &user = this->userDetailsCache;
    sessionHeader.setUser(user.displayName.empty() ? user.username : user.displayName);
-   sessionHeader.setCurrency(user.billingCurrency);
 }
 
 void ResourceDetailsScreen::init()

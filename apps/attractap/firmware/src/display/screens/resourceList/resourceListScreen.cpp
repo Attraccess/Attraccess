@@ -137,7 +137,7 @@ void ResourceListScreen::addResourceListItem(const API::ResourceBrief &resource,
     if (rowThumbCount < API::MAX_RESOURCES) {
         RowThumb &thumb = rowThumbs[rowThumbCount++];
         thumb.index = index;
-        thumb.object = createThumb(row, resource, thumb.shown);
+        thumb.object = createThumb(createThumbHolder(row, resource.id), resource, thumb.shown);
     }
     auto makeButton = [&](bool action, lv_color_t color) {
         auto *button = lv_button_create(row);
@@ -149,11 +149,7 @@ void ResourceListScreen::addResourceListItem(const API::ResourceBrief &resource,
         // The picture takes 72 px of the row; the rest is shared 5:4 between the details (name and status line) and
         // the action, so both are narrower than without the picture.
         lv_obj_set_flex_grow(button, action ? 4 : 5);
-        auto *data = new EventData{this, resource.id, action};
-        lv_obj_add_event_cb(button, onClicked, LV_EVENT_CLICKED, data);
-        lv_obj_add_event_cb(button, [](lv_event_t *event) {
-            delete static_cast<EventData *>(lv_event_get_user_data(event));
-        }, LV_EVENT_DELETE, data);
+        addClick(button, resource.id, action);
         return button;
     };
     auto *details = makeButton(false, DisplayTheme::surfaceSecondary());
@@ -269,6 +265,28 @@ void ResourceListScreen::showPrice(lv_obj_t *button, lv_obj_t *caption, const AP
     const bool twoLines = lv_obj_get_height(price) >= 2 * lv_font_get_line_height(font);
     lv_obj_align(caption, LV_ALIGN_CENTER, 0, twoLines ? -18 : -10);
     lv_obj_align(price, LV_ALIGN_CENTER, 0, twoLines ? 12 : 14);
+}
+
+// `object` opens (`action` false) or acts on the resource. The data goes with the object and is freed with it.
+void ResourceListScreen::addClick(lv_obj_t *object, uint32_t resourceId, bool action) {
+    auto *data = new EventData{this, resourceId, action};
+    lv_obj_add_event_cb(object, onClicked, LV_EVENT_CLICKED, data);
+    lv_obj_add_event_cb(object, [](lv_event_t *event) {
+        delete static_cast<EventData *>(lv_event_get_user_data(event));
+    }, LV_EVENT_DELETE, data);
+}
+
+// The place of the picture in a row (ATT-1599): a tap on it opens the resource like a tap on its name and status.
+// LVGL sends no click once a swipe that started there turned into a scroll, so the list still scrolls from there.
+// It stays when refreshThumbs() swaps the picture inside, and with it a press or a scroll that started on it.
+lv_obj_t *ResourceListScreen::createThumbHolder(lv_obj_t *row, uint32_t resourceId) {
+    lv_obj_t *holder = lv_obj_create(row);
+    lv_obj_remove_style_all(holder);
+    lv_obj_set_size(holder, ResourcePicture::ThumbSize, ResourcePicture::ThumbSize);
+    lv_obj_remove_flag(holder, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_flex_grow(holder, 0);
+    addClick(holder, resourceId, false);
+    return holder;
 }
 
 void ResourceListScreen::onClicked(lv_event_t *event) {
@@ -391,10 +409,9 @@ void ResourceListScreen::refreshThumbs() {
         const auto &resource = cachedResourceList.items[thumb.index];
         const bool inMaintenance = API::statusOf(resource) == API::ResourceStatus::Maintenance;
         if (ResourcePicture::squarePicture(resource.id, ResourcePicture::Variant::Thumb, inMaintenance) == thumb.shown) continue;
-        lv_obj_t *row = lv_obj_get_parent(thumb.object);
+        lv_obj_t *holder = lv_obj_get_parent(thumb.object);
         lv_obj_t *replaced = thumb.object;
-        thumb.object = createThumb(row, resource, thumb.shown);
-        lv_obj_move_to_index(thumb.object, 0);
+        thumb.object = createThumb(holder, resource, thumb.shown);
         lv_obj_delete(replaced);
     }
 }

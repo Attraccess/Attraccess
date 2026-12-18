@@ -296,6 +296,7 @@ struct ReaderWorkflow
     void testDocumentation();
     void testResourcePictures();
     void testResourcePictureFailures();
+    void testThumbnailTaps();
     void testBillingBesidePictures();
     void testIntroductionGrant();
     void testReaderMassIntroduction();

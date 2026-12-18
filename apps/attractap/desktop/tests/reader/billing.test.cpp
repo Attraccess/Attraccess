@@ -132,7 +132,7 @@ void ReaderWorkflow::testBilling()
     prices[0] = ""; list();
     assert(!shows("1,00 EUR\n+ weitere · 50 %") && shows("€"));
     click("Lasercutter");
-    assert(shows("€") && shows("Ressource verwenden") && !shows(LV_SYMBOL_RIGHT));
+    assert(!shows("€") && shows("Ressource verwenden") && !shows(LV_SYMBOL_RIGHT));
     click(LV_SYMBOL_LEFT);
     prices[0] = R"({"op":"0,10 EUR"})"; list();
     assert(shows("0,10 EUR/Betriebsmin."));
@@ -259,6 +259,8 @@ void ReaderWorkflow::testTopUp()
     };
     const auto started = [](uint32_t id) { return "\"topUpId\":" + std::to_string(id) + R"(,"amount":"20,00 EUR","terminal":"Werkstatt")"; };
     const auto amounts = [&] {
+        // The balance button is on the list only (ATT-1595).
+        if (onScreen(Display::resourceDetailsScreen)) click(LV_SYMBOL_LEFT);
         click("€");
         reply(GET_BALANCE, balanceOf("24,50 EUR"));
         click("Guthaben aufladen");
@@ -336,14 +338,14 @@ void ReaderWorkflow::testTopUp()
     reply(TOP_UP, started(503));
     result(503, "failed");
     click("OK");
-    assert(onScreen(Display::resourceDetailsScreen));
+    assert(onScreen(Display::resourceListScreen));
 
     // Leaving the page leaves the payment alone: the result does not interrupt, but refreshes an open balance.
     amounts();
     click("20 EUR");
     reply(TOP_UP, started(504));
     click("Zurück");
-    assert(onScreen(Display::resourceDetailsScreen));
+    assert(onScreen(Display::resourceListScreen));
     click("€");
     reply(GET_BALANCE, balanceOf("24,50 EUR"));
     const auto asked = server.count(GET_BALANCE);
