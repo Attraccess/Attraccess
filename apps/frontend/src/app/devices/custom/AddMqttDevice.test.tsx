@@ -32,7 +32,7 @@ const found = (name: string, serverId: number, serverName: string, patch: object
   serverName,
   name,
   model: 'Maker',
-  definition: { type: 'plug', connections: [], states: [{}], events: [], actions: [{}, {}] },
+  definition: { type: 'plug', states: [{}], events: [], actions: [{}, {}] },
   unsupported: [],
   notes: [],
   alreadyAdded: [],
@@ -238,9 +238,7 @@ describe('a device that is not listed', () => {
     expect(screen.getByRole('button', { name: 'Power' })).toBeInTheDocument();
     await press('Create device');
     await waitFor(() => expect(onAdded).toHaveBeenCalledWith('new-id'));
-    expect(api.create.mock.calls[0][0].body.definition.connections).toEqual([
-      expect.objectContaining({ kind: 'mqtt', serverId: 1 }),
-    ]);
+    expect(api.create.mock.calls[0][0].body.definition).toMatchObject({ serverId: 1 });
   });
 
   it('asks for the server of a template when there are several', async () => {
@@ -252,7 +250,7 @@ describe('a device that is not listed', () => {
     await press('Continue');
     await press('Create device');
     await waitFor(() => expect(onAdded).toHaveBeenCalledWith('new-id'));
-    expect(api.create.mock.calls[0][0].body.definition.connections[0]).toMatchObject({ serverId: 2 });
+    expect(api.create.mock.calls[0][0].body.definition).toMatchObject({ serverId: 2 });
   });
 
   it('asks for what a template needs and nothing else', async () => {
@@ -294,7 +292,7 @@ describe('a device that is not listed', () => {
     await waitFor(() => expect(onAdded).toHaveBeenCalledWith('new-id'));
     expect(api.create.mock.calls[0][0].body).toMatchObject({
       name: 'Plug',
-      definition: { connections: [{ kind: 'mqtt', serverId: 1 }] },
+      definition: { serverId: 1 },
     });
   });
 

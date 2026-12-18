@@ -1,4 +1,4 @@
-import type { CustomDeviceKind } from '@attraccess/application-models';
+import type { CustomDeviceProviderKey } from '@attraccess/application-models';
 import { StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { Spinner } from '@heroui/react';
 import { DeviceForm } from '../form/DeviceForm';
@@ -7,7 +7,7 @@ import { useFormTranslations } from '../form/useFormTranslations';
 import { useDeviceKindDevice } from './useDeviceKindDevice';
 
 interface DeviceDefinitionProps {
-  kind: CustomDeviceKind;
+  kind: CustomDeviceProviderKey;
   deviceId: string;
   onSaved: () => void;
 }
@@ -27,7 +27,7 @@ export function DeviceDefinition({ kind, deviceId, onSaved }: Readonly<DeviceDef
         key={`${device.id}-${device.updatedAt}`}
         kind={kind}
         deviceId={device.id}
-        initialDraft={draftOf({ ...device, isSaved: true })}
+        initialDraft={draftOf({ ...device, kind, isSaved: true })}
         onSaved={saved}
       />
     );

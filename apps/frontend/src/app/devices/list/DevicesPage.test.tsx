@@ -10,15 +10,11 @@ const state = vi.hoisted(() => ({
   list: {} as object,
   remove: vi.fn(),
   granted: true,
-  splits: [] as object[],
-  dismiss: vi.fn(),
 }));
 vi.mock('@attraccess/react-query-client', async (original) => ({
   ...(await original<typeof import('@attraccess/react-query-client')>()),
   useDevicesGetAll: () => state.list,
   useDevicesGetFlows: () => ({ data: { flows: [] } }),
-  useDevicesGetSplitNotice: () => ({ data: { splits: state.splits } }),
-  useDevicesDismissSplitNotice: () => ({ mutate: state.dismiss, isPending: false }),
   useDevicesDeleteOne: (_key: unknown, options: { onSuccess: () => void }) => ({
     mutateAsync: async (variables: object) => {
       await state.remove(variables);
@@ -100,8 +96,6 @@ const menuOf = async (name: string) => {
 
 beforeEach(() => {
   state.granted = true;
-  state.splits = [];
-  state.dismiss.mockReset();
   state.remove.mockReset().mockResolvedValue(undefined);
   state.list = {
     data: {
@@ -185,53 +179,4 @@ it('names the provider of an HTTP or MQTT device in the language of the page', (
   state.list = { data: { devices: [plug], providers: [] }, isLoading: false };
   show();
   expect(within(screen.getByRole('row', { name: /Plug/ })).getByText('MQTT device')).toBeInTheDocument();
-});
-
-it('lists the devices that were split and goes away when dismissed', async () => {
-  state.list = { data: { devices: [plug], providers: [] }, isLoading: false };
-  state.splits = [
-    { name: 'Boiler', httpDeviceId: 'h-1', mqttDeviceId: 'm-1', otherMqttDeviceIds: [], unresolvedNodes: 2 },
-  ];
-  show();
-  const item = screen.getByRole('link', { name: 'Boiler (HTTP)' }).closest('li') as HTMLElement;
-  expect(item).toHaveTextContent(
-    'Boiler used HTTP and MQTT and was split into Boiler (HTTP) and Boiler (MQTT). Check its flows. ' +
-      '2 flow nodes could not be assigned to one of them and stayed with the device that kept the old ID.',
-  );
-  expect(screen.getByRole('link', { name: 'Boiler (HTTP)' })).toHaveAttribute('href', '/devices/http/h-1');
-  expect(screen.getByRole('link', { name: 'Boiler (MQTT)' })).toHaveAttribute('href', '/devices/mqtt/m-1');
-  await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
-  expect(state.dismiss).toHaveBeenCalled();
-});
-
-it('says that the device used several servers, and names the halves as they are called', async () => {
-  state.list = {
-    data: {
-      devices: [
-        { ...plug, provider: 'mqtt', id: 'm-1', name: 'Twin (MQTT Broker A)' },
-        { ...plug, provider: 'mqtt', id: 'm-2', name: 'Twin (MQTT Broker B)' },
-      ],
-      providers: [],
-    },
-    isLoading: false,
-  };
-  state.splits = [{ name: 'Twin', httpDeviceId: null, mqttDeviceId: 'm-1', otherMqttDeviceIds: ['m-2'] }];
-  show();
-  const notices = document.querySelector('[data-cy="device-split-notice"]') as HTMLElement;
-  const item = within(notices).getByRole('listitem');
-  expect(item).toHaveTextContent(
-    'Twin used several MQTT servers and was split into Twin (MQTT Broker A) and Twin (MQTT Broker B). Check its flows.',
-  );
-  const notice = within(item);
-  expect(notice.getByRole('link', { name: 'Twin (MQTT Broker A)' })).toHaveAttribute('href', '/devices/mqtt/m-1');
-  expect(notice.getByRole('link', { name: 'Twin (MQTT Broker B)' })).toHaveAttribute('href', '/devices/mqtt/m-2');
-});
-
-it('counts one flow node that stayed in the singular', () => {
-  state.list = { data: { devices: [], providers: [] }, isLoading: false };
-  state.splits = [
-    { name: 'Boiler', httpDeviceId: 'h-1', mqttDeviceId: 'm-1', otherMqttDeviceIds: [], unresolvedNodes: 1 },
-  ];
-  show();
-  expect(screen.getByText(/1 flow node could not be assigned/)).toBeInTheDocument();
 });

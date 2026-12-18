@@ -1,4 +1,4 @@
-import type { CustomDeviceKind } from '@attraccess/application-models';
+import type { CustomDeviceProviderKey } from '@attraccess/application-models';
 import type { TFunction } from '@attraccess/plugins-frontend-ui';
 
 const LISTS = ['states', 'events', 'actions'] as const;
@@ -61,7 +61,7 @@ function fieldLabel(field: readonly string[], labels: Readonly<Record<string, st
 }
 
 /** In which part of the form an issue is and which field it is about, for people who cannot see the field. */
-export function issuePlace(path: string, items: NamedItems, t: TFunction, kind: CustomDeviceKind): string {
+export function issuePlace(path: string, items: NamedItems, t: TFunction, kind: CustomDeviceProviderKey): string {
   const [section, index, ...field] = path.split('.');
   const withField = (place: string, label: string | null) => (label === null ? place : `${place}, ${t(label)}`);
   if (section === 'name') return t('device.name');

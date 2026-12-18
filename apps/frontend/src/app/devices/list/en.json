@@ -32,18 +32,5 @@
       "not_answering": "{{provider}} does not answer.",
       "missing": "{{provider}} is missing, disabled or not licensed. Flows that use its devices cannot run."
     }
-  },
-  "split": {
-    "title": "Some devices were split",
-    "text": "{{name}} used HTTP and MQTT and was split into <halves/>. Check its flows.",
-    "textServers": "{{name}} used several MQTT servers and was split into <halves/>. Check its flows.",
-    "http": "{{name}} (HTTP)",
-    "mqtt": "{{name}} (MQTT)",
-    "otherMqtt": "{{name}} (MQTT {{count}})",
-    "unresolved": {
-      "one": "{{count}} flow node could not be assigned to one of them and stayed with the device that kept the old ID.",
-      "many": "{{count}} flow nodes could not be assigned to one of them and stayed with the device that kept the old ID."
-    },
-    "dismiss": "Dismiss"
   }
 }

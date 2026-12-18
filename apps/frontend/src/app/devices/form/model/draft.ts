@@ -1,4 +1,4 @@
-import type { CustomDeviceArgument, CustomDeviceDefinition } from '@attraccess/application-models';
+import type { CustomDeviceArgument, HttpDeviceDefinition } from '@attraccess/application-models';
 
 // The device as it stands in the form: the definition, plus what only the form needs to know. Numbers may be missing
 // while somebody types, and what does not fit the chosen type is kept, so switching back loses nothing.
@@ -85,7 +85,7 @@ export interface DraftStateOption extends DraftChoice {
 export interface DraftState extends DraftKeyed {
   source: DraftHttpSource | DraftMqttSource;
   path: string;
-  type: CustomDeviceDefinition['states'][number]['type'];
+  type: HttpDeviceDefinition['states'][number]['type'];
   unit: string;
   factor: number | null;
   onValue: string;
@@ -145,7 +145,7 @@ export interface DraftAvailability {
 
 export interface DeviceDraft {
   name: string;
-  type: CustomDeviceDefinition['type'];
+  type: HttpDeviceDefinition['type'];
   model: string;
   discoveryId: string | null;
   connections: DraftConnection[];

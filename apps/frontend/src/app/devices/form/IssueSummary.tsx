@@ -1,4 +1,4 @@
-import type { CustomDeviceKind } from '@attraccess/application-models';
+import type { CustomDeviceProviderKey } from '@attraccess/application-models';
 import { StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { issuePlace } from './issuePlace';
 import { issueText, type DeviceIssue } from './issues';
@@ -6,7 +6,7 @@ import type { DeviceDraft } from './model/draft';
 import { useFormTranslations } from './useFormTranslations';
 
 interface IssueSummaryProps {
-  kind: CustomDeviceKind;
+  kind: CustomDeviceProviderKey;
   issues: readonly DeviceIssue[];
   draft: DeviceDraft;
 }

@@ -1,13 +1,13 @@
 import {
   CUSTOM_DEVICE_DEFAULT_POLL_SECONDS,
   CUSTOM_DEVICE_DEFAULT_REPLY_SECONDS,
-  type CustomDeviceKind,
+  type CustomDeviceProviderKey,
 } from '@attraccess/application-models';
 import type {
   DeviceDraft,
   DraftAction,
   DraftArgument,
-  DraftConnection,
+  DraftHttpConnection,
   DraftHeader,
   DraftHttpRequest,
   DraftLogin,
@@ -31,12 +31,9 @@ function loginOf({ type, username, password, token, isPasswordStored }: DraftLog
   return { type, username, password: isPasswordStored ? secretOf(password) : password };
 }
 
-function connectionOf(connection: DraftConnection): Json {
-  const { id, kind } = connection;
-  if (kind === 'mqtt') return { id, kind, serverId: connection.serverId };
+function connectionOf(connection: DraftHttpConnection): Json {
   return {
-    id,
-    kind,
+    id: connection.id,
     baseUrl: connection.baseUrl.trim(),
     login: loginOf(connection.login),
     headers: headersOf(connection.headers),
@@ -44,7 +41,6 @@ function connectionOf(connection: DraftConnection): Json {
 }
 
 const requestOf = ({ connectionId, method, path, headers, body }: DraftHttpRequest): Json => ({
-  kind: 'http',
   connectionId,
   method,
   path: path.trim(),
@@ -62,7 +58,7 @@ function stateOf({ key, name, source, path, type, cumulative, ...state }: DraftS
     source:
       source.kind === 'http'
         ? { ...requestOf(source), pollSeconds: source.pollSeconds ?? CUSTOM_DEVICE_DEFAULT_POLL_SECONDS }
-        : { ...source, topic: source.topic.trim() },
+        : { topic: source.topic.trim(), qos: source.qos, staleAfterMinutes: source.staleAfterMinutes },
     path: orNull(path),
     type,
     unit: isNumber ? orNull(state.unit) : null,
@@ -113,8 +109,10 @@ function actionOf({ key, name, request, waitForAnswer, timeoutSeconds, ...action
     arguments: action.arguments.map(argumentOf),
     request: isMqtt
       ? {
-          ...request,
           topic: request.topic.trim(),
+          payload: request.payload,
+          qos: request.qos,
+          retain: request.retain,
           reply: reply && {
             topic: reply.topic.trim(),
             timeoutSeconds: reply.timeoutSeconds ?? CUSTOM_DEVICE_DEFAULT_REPLY_SECONDS,
@@ -127,31 +125,34 @@ function actionOf({ key, name, request, waitForAnswer, timeoutSeconds, ...action
 }
 
 /**
- * What is sent to the API. It may be incomplete; the API says what is missing. Only what the kind allows is in it: an
- * HTTP device has no availability and no events, and no connection that is not HTTP.
+ * What is sent to the API. It may be incomplete; the API says what is missing. An HTTP device has connections and no
+ * availability or events; an MQTT device has the server it uses instead of connections.
  */
-export function definitionOf(draft: DeviceDraft, kind: CustomDeviceKind): Json {
+export function definitionOf(draft: DeviceDraft, kind: CustomDeviceProviderKey): Json {
   const { type, model, discoveryId, connections, availability, states, events, actions } = draft;
-  const isMqtt = kind === 'mqtt';
+  const common = { type, model: orNull(model), states: states.map(stateOf), actions: actions.map(actionOf) };
+  if (kind === 'http') {
+    const http = connections.filter((connection): connection is DraftHttpConnection => connection.kind === 'http');
+    return { ...common, connections: http.map(connectionOf) };
+  }
+  const server = connections.find((connection) => connection.kind === 'mqtt');
   return {
-    type,
-    model: orNull(model),
+    ...common,
     discoveryId,
-    connections: connections.filter((connection) => connection.kind === kind).map(connectionOf),
-    availability:
-      isMqtt && availability
-        ? { ...availability, topic: availability.topic.trim(), path: orNull(availability.path) }
-        : null,
-    states: states.map(stateOf),
-    events: (isMqtt ? events : []).map(({ key, name, connectionId, topic, qos, includeRetained, match }) => ({
+    serverId: server?.kind === 'mqtt' ? server.serverId : null,
+    availability: availability && {
+      topic: availability.topic.trim(),
+      path: orNull(availability.path),
+      online: availability.online,
+      offline: availability.offline,
+    },
+    events: events.map(({ key, name, topic, qos, includeRetained, match }) => ({
       key,
       name: name.trim(),
-      connectionId,
       topic: topic.trim(),
       qos,
       includeRetained,
       match: match && { path: orNull(match.path), value: match.value },
     })),
-    actions: actions.map(actionOf),
   };
 }

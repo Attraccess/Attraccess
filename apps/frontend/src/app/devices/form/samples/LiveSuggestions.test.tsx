@@ -98,30 +98,18 @@ function EditHttp() {
 /** An MQTT device on its server, or an HTTP device with an HTTP connection. */
 function show(connections: object[], withItems = true, actions: object[] = []) {
   const kind = connections.some((connection) => 'baseUrl' in connection) ? 'http' : 'mqtt';
-  api.device = {
-    data: {
-      id: 'd-1',
-      kind,
-      name: 'Plug',
-      updatedAt: '1',
-      storedSecrets: [],
-      definition: {
-        connections,
-        states: withItems
-          ? [
-              {
-                key: 'power',
-                name: 'Power',
-                type: 'boolean',
-                source: { kind: 'mqtt', connectionId: 'mqtt', topic: 'stat/plug1/POWER' },
-              },
-            ]
-          : [],
-        events: withItems ? [{ key: 'press', name: 'Pressed', connectionId: 'mqtt', topic: 'z2m/remote/+' }] : [],
-        actions,
-      },
-    },
-  };
+  const definition =
+    kind === 'http'
+      ? { connections, states: [], actions }
+      : {
+          serverId: (connections[0] as { serverId: number }).serverId,
+          states: withItems
+            ? [{ key: 'power', name: 'Power', type: 'boolean', source: { topic: 'stat/plug1/POWER' } }]
+            : [],
+          events: withItems ? [{ key: 'press', name: 'Pressed', topic: 'z2m/remote/+' }] : [],
+          actions,
+        };
+  api.device = { data: { id: 'd-1', name: 'Plug', updatedAt: '1', storedSecrets: [], definition } };
   const router = createMemoryRouter(
     [
       { path: '/devices/mqtt/:deviceId/edit', element: <EditMqtt /> },
@@ -136,7 +124,7 @@ function show(connections: object[], withItems = true, actions: object[] = []) {
   );
 }
 
-const MQTT = { id: 'mqtt', kind: 'mqtt', serverId: 3 };
+const MQTT = { serverId: 3 };
 
 beforeEach(() => {
   api.granted = true;
@@ -151,7 +139,7 @@ describe('listening', () => {
       {
         key: 'on',
         name: 'On',
-        request: { kind: 'mqtt', connectionId: 'mqtt', topic: 'cmnd/plug1/POWER', payload: 'ON' },
+        request: { topic: 'cmnd/plug1/POWER', payload: 'ON' },
       },
     ]);
     await screen.findByRole('button', { name: 'Power' });
@@ -166,7 +154,7 @@ describe('listening', () => {
     expect(live.opened).toEqual([]);
     cleanup();
     api.granted = true;
-    show([{ id: 'http', kind: 'http', baseUrl: 'http://192.168.1.20', login: { type: 'none' } }], false);
+    show([{ id: 'http', baseUrl: 'http://192.168.1.20', login: { type: 'none' } }], false);
     await waitFor(() => expect(field('connections.0.baseUrl')).toHaveValue('http://192.168.1.20'));
     expect(live.opened).toEqual([]);
     // An HTTP connection never says that it listens.
@@ -324,7 +312,7 @@ describe('the fields', () => {
       {
         key: 'switch',
         name: 'Switch',
-        request: { kind: 'mqtt', connectionId: 'mqtt', topic: 'cmnd/plug1/POWER', payload: '' },
+        request: { topic: 'cmnd/plug1/POWER', payload: '' },
         arguments: [{ key: 'level', name: 'Level', type: 'number' }],
       },
     ]);

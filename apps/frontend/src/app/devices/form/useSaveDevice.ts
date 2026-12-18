@@ -1,4 +1,4 @@
-import type { CustomDeviceKind } from '@attraccess/application-models';
+import type { CustomDeviceProviderKey } from '@attraccess/application-models';
 import type { ApiError } from '@attraccess/react-query-client';
 import { useEffect, useState } from 'react';
 import { useToastMessage } from '../../../components/toastProvider';
@@ -12,7 +12,7 @@ import { useFormTranslations } from './useFormTranslations';
 
 /** Creates or updates a device and then tells `onSaved`. What the API does not accept is given to `onIssues`. */
 export function useSaveDevice(
-  kind: CustomDeviceKind,
+  kind: CustomDeviceProviderKey,
   deviceId: string | undefined,
   onIssues: (issues: readonly DeviceIssue[]) => void,
   onSaved: (id: string) => void,

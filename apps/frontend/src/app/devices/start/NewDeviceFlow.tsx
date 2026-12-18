@@ -1,14 +1,15 @@
-import type { CustomDeviceKind, CustomDeviceTemplate } from '@attraccess/application-models';
+import type { CustomDeviceProviderKey } from '@attraccess/application-models';
 import { useState } from 'react';
 import { DeviceForm } from '../form/DeviceForm';
 import type { DeviceDraft } from '../form/model/draft';
 import { emptyDraftOf } from '../form/model/newItems';
 import { ServerStep } from './ServerStep';
+import type { DeviceTemplate } from './deviceTemplatesOf';
 import { TemplateChoices } from './TemplateChoices';
 import { TemplateForm } from './TemplateForm';
 
 interface NewDeviceFlowProps {
-  kind: CustomDeviceKind;
+  kind: CustomDeviceProviderKey;
   /** The ID of the MQTT server when it is the only one: nobody is asked then. */
   soleServerId?: string;
   onAdded: (deviceId: string) => void;
@@ -19,14 +20,20 @@ interface NewDeviceFlowProps {
 
 /** Offers the templates of the kind and the empty start, asks what a template needs, and shows the new device's form. */
 export function NewDeviceFlow({ kind, soleServerId, onAdded, onCancel, onBack }: Readonly<NewDeviceFlowProps>) {
-  const [template, setTemplate] = useState<CustomDeviceTemplate | null>(null);
+  const [template, setTemplate] = useState<DeviceTemplate | null>(null);
   const [isAskingServer, setIsAskingServer] = useState(false);
   const [draft, setDraft] = useState<DeviceDraft | null>(null);
 
   if (draft) return <DeviceForm kind={kind} initialDraft={draft} onSaved={onAdded} onCancel={onCancel} />;
   if (template) {
     return (
-      <TemplateForm template={template} serverId={soleServerId} onBack={() => setTemplate(null)} onFilled={setDraft} />
+      <TemplateForm
+        kind={kind}
+        template={template}
+        serverId={soleServerId}
+        onBack={() => setTemplate(null)}
+        onFilled={setDraft}
+      />
     );
   }
   if (isAskingServer) {

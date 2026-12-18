@@ -1,5 +1,5 @@
-import { MQTT_DEVICE_PROVIDER, type CustomDeviceDefinition } from '@attraccess/application-models';
-import type { CustomDeviceDto } from '@attraccess/react-query-client';
+import { MQTT_DEVICE_PROVIDER, type MqttDeviceDefinition } from '@attraccess/application-models';
+import type { MqttDeviceDto } from '@attraccess/react-query-client';
 import { useMemo } from 'react';
 import { isPublishableTopic, isValidTopicFilter, type TopicSuggestions } from '../../../../mqtt/explorer/topics';
 
@@ -25,21 +25,16 @@ export function readCustomDeviceIds(nodes: readonly EditorNode[]): string[] {
 }
 
 /** Every topic a device listens or sends to, with its server. */
-export function mqttUsesOf({ connections, availability, states, events, actions }: CustomDeviceDefinition) {
-  const servers = new Map(connections.flatMap((entry) => (entry.kind === 'mqtt' ? [[entry.id, entry.serverId]] : [])));
+export function mqttUsesOf({ serverId, availability, states, events, actions }: MqttDeviceDefinition) {
   const topics = [
     ...(availability ? [availability] : []),
-    ...states.flatMap(({ source }) => (source.kind === 'mqtt' ? [source] : [])),
+    ...states.map(({ source }) => source),
     ...events,
-    ...actions.flatMap(({ request }) => {
-      if (request.kind !== 'mqtt') return [];
-      return request.reply ? [request, { ...request, topic: request.reply.topic }] : [request];
-    }),
+    ...actions.flatMap(({ request }) =>
+      request.reply ? [request, { ...request, topic: request.reply.topic }] : [request],
+    ),
   ];
-  return topics.flatMap(({ connectionId, topic }): MqttNodeUse[] => {
-    const serverId = servers.get(connectionId);
-    return serverId === undefined ? [] : [{ serverId, topic: topic.trim() }];
-  });
+  return topics.map(({ topic }): MqttNodeUse => ({ serverId, topic: topic.trim() }));
 }
 
 /**
@@ -48,12 +43,12 @@ export function mqttUsesOf({ connections, availability, states, events, actions 
  */
 export function useMqttNodeUses(
   nodes: readonly EditorNode[],
-  devices: readonly Pick<CustomDeviceDto, 'id' | 'definition'>[] | undefined,
+  devices: readonly Pick<MqttDeviceDto, 'id' | 'definition'>[] | undefined,
 ): readonly MqttNodeUse[] {
   const signature = readCustomDeviceIds(nodes).join('\n');
   return useMemo(() => {
     const uses = new Map(
-      (devices ?? []).map((device) => [device.id, mqttUsesOf(device.definition as CustomDeviceDefinition)]),
+      (devices ?? []).map((device) => [device.id, mqttUsesOf(device.definition as MqttDeviceDefinition)]),
     );
     return signature.split('\n').flatMap((id) => uses.get(id) ?? []);
   }, [signature, devices]);

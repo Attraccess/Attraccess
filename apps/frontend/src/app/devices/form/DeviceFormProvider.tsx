@@ -1,4 +1,4 @@
-import type { CustomDeviceKind } from '@attraccess/application-models';
+import type { CustomDeviceProviderKey } from '@attraccess/application-models';
 import { useCallback, useMemo, type ReactNode } from 'react';
 import { DeviceFormContext } from './DeviceFormContext';
 import { issueText, type DeviceIssue } from './issues';
@@ -7,7 +7,7 @@ import { LiveSamplesProvider } from './samples/LiveSamplesProvider';
 import { useFormTranslations } from './useFormTranslations';
 
 interface DeviceFormProviderProps {
-  kind: CustomDeviceKind;
+  kind: CustomDeviceProviderKey;
   deviceId: string | undefined;
   draft: DeviceDraft;
   onChange: (change: (draft: DeviceDraft) => DeviceDraft) => void;

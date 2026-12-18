@@ -1,4 +1,4 @@
-import type { CustomDeviceKind } from '@attraccess/application-models';
+import type { CustomDeviceProviderKey } from '@attraccess/application-models';
 import { Button } from '@attraccess/plugins-frontend-ui';
 import { useState } from 'react';
 import { DeviceFormProvider } from './DeviceFormProvider';
@@ -14,7 +14,7 @@ import { useSaveDevice } from './useSaveDevice';
 
 interface DeviceFormProps {
   /** HTTP or MQTT: the form has the fields of this kind only. */
-  kind: CustomDeviceKind;
+  kind: CustomDeviceProviderKey;
   initialDraft: DeviceDraft;
   /** Undefined for a new device. */
   deviceId?: string;

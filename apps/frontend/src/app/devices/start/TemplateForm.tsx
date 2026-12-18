@@ -1,14 +1,16 @@
-import type { CustomDeviceTemplate } from '@attraccess/application-models';
+import type { CustomDeviceProviderKey } from '@attraccess/application-models';
 import { Button, StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { useEffect, useRef, useState } from 'react';
 import { issueText } from '../form/issues';
 import type { DeviceDraft } from '../form/model/draft';
 import { buildFromTemplate, defaultsOf, missingInputs } from './buildFromTemplate';
+import type { DeviceTemplate } from './deviceTemplatesOf';
 import { TemplateInputField } from './TemplateInputField';
 import { useStartTranslations } from './useStartTranslations';
 
 interface TemplateFormProps {
-  template: CustomDeviceTemplate;
+  kind: CustomDeviceProviderKey;
+  template: DeviceTemplate;
   /** The MQTT server the device is connected to, when it is known already: the question is left out then. */
   serverId?: string;
   onBack: () => void;
@@ -16,7 +18,7 @@ interface TemplateFormProps {
 }
 
 /** Asks what a template needs to know and then hands over the filled form. */
-export function TemplateForm({ template, serverId, onBack, onFilled }: Readonly<TemplateFormProps>) {
+export function TemplateForm({ kind, template, serverId, onBack, onFilled }: Readonly<TemplateFormProps>) {
   const { t, language } = useStartTranslations();
   const [values, setValues] = useState(() => ({
     ...defaultsOf(template),
@@ -36,7 +38,7 @@ export function TemplateForm({ template, serverId, onBack, onFilled }: Readonly<
     setMissing(open);
     setProblem(null);
     if (open.length > 0) return;
-    const built = buildFromTemplate(template, values, language);
+    const built = buildFromTemplate(kind, template, values, language);
     if ('draft' in built) onFilled(built.draft);
     else setProblem(built.problem);
   };

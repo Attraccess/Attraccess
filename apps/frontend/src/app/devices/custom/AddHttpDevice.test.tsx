@@ -57,7 +57,7 @@ it('asks only the questions of the template, then adds the pre-filled device', a
   await press('Create device');
   await waitFor(() => expect(onAdded).toHaveBeenCalledWith('new-id'));
   expect(api.create.mock.calls[0][0].body.definition).toMatchObject({
-    connections: [{ kind: 'http', baseUrl: 'http://192.168.1.20' }],
+    connections: [{ baseUrl: 'http://192.168.1.20' }],
     actions: [{ key: 'on' }, { key: 'off' }],
   });
 });
@@ -75,6 +75,6 @@ it('starts empty and adds the device that was defined', async () => {
   await waitFor(() => expect(onAdded).toHaveBeenCalledWith('new-id'));
   expect(api.create.mock.calls[0][0].body).toMatchObject({
     name: 'Gate',
-    definition: { connections: [{ kind: 'http', baseUrl: 'http://gate.local' }], events: [], availability: null },
+    definition: { connections: [{ baseUrl: 'http://gate.local' }] },
   });
 });

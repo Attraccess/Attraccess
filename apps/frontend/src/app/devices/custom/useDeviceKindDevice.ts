@@ -1,8 +1,8 @@
-import type { CustomDeviceKind } from '@attraccess/application-models';
+import type { CustomDeviceProviderKey } from '@attraccess/application-models';
 import { useHttpDevicesGetOneById, useMqttDevicesGetOneById } from '@attraccess/react-query-client';
 
 /** A saved HTTP or MQTT device. Nothing is kept for the next visit: a form must not start from stale data. */
-export function useDeviceKindDevice(kind: CustomDeviceKind, deviceId: string) {
+export function useDeviceKindDevice(kind: CustomDeviceProviderKey, deviceId: string) {
   const options = (isOfKind: boolean) => ({
     enabled: isOfKind,
     gcTime: 0,

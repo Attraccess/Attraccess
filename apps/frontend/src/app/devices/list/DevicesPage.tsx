@@ -6,7 +6,6 @@ import { AddDevicePicker } from '../add/AddDevicePicker';
 import { DEVICES_PATH, devicePath, NEW_DEVICE_PATH } from '../shared/devicePaths';
 import { refreshInterval } from '../shared/refreshInterval';
 import { ProviderProblems } from './ProviderProblems';
-import { SplitNotice } from './SplitNotice';
 import { useDeviceColumns } from './useDeviceColumns';
 import { useDeviceFilters } from './useDeviceFilters';
 import { useListTranslations } from './useListTranslations';
@@ -43,7 +42,6 @@ export function DevicesPage({ isPickerOpen = false }: Readonly<{ isPickerOpen?: 
           <StatusAlert status="warning" title={t('refreshError')} data-cy="devices-not-current" />
         </div>
       )}
-      <SplitNotice />
       <ProviderProblems providers={data?.providers ?? []} />
       <DataTable
         aria-label={t('title')}

@@ -31,25 +31,20 @@ vi.mock('../../../components/toastProvider', () => ({
   useToastMessage: () => ({ success: vi.fn(), error: vi.fn() }),
 }));
 
-const connection = (id: string, baseUrl: string) => ({ id, kind: 'http', baseUrl, login: { type: 'none' } });
+const connection = (id: string, baseUrl: string) => ({ id, baseUrl, login: { type: 'none' } });
 
 function show(connections: object[]) {
   api.device = {
     refetch: vi.fn(),
     data: {
       id: 'd-1',
-      kind: 'http',
       name: 'Box',
       updatedAt: '1',
       storedSecrets: [],
       definition: {
         connections,
-        states: [
-          { key: 'on', name: 'Is on', type: 'boolean', source: { kind: 'http', connectionId: 'a', path: '/on' } },
-        ],
-        actions: [
-          { key: 'open', name: 'Open', request: { kind: 'http', connectionId: 'a', method: 'POST', path: '/open' } },
-        ],
+        states: [{ key: 'on', name: 'Is on', type: 'boolean', source: { connectionId: 'a', path: '/on' } }],
+        actions: [{ key: 'open', name: 'Open', request: { connectionId: 'a', method: 'POST', path: '/open' } }],
       },
     },
   };

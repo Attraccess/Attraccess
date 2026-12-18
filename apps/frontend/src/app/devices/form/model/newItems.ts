@@ -2,7 +2,7 @@ import {
   CUSTOM_DEVICE_DEFAULT_ACTION_SECONDS,
   CUSTOM_DEVICE_DEFAULT_POLL_SECONDS,
   type CustomDeviceHeader,
-  type CustomDeviceKind,
+  type CustomDeviceProviderKey,
 } from '@attraccess/application-models';
 import type {
   DeviceDraft,
@@ -43,7 +43,7 @@ export function newConnection(kind: DraftConnection['kind'], connections: readon
 const emptyDrafts = new WeakSet<DeviceDraft>();
 
 /** A device of this kind that nothing was entered for: its one connection is there to be filled in. */
-export function emptyDraftOf(kind: CustomDeviceKind, serverId: number | null = null): DeviceDraft {
+export function emptyDraftOf(kind: CustomDeviceProviderKey, serverId: number | null = null): DeviceDraft {
   const connection = newConnection(kind, []);
   const draft: DeviceDraft = {
     name: '',
@@ -90,7 +90,7 @@ const httpRequest = (connectionId: string | null): DraftHttpRequest => ({
 });
 
 /** The source of a state of a device of this kind, over its one connection. */
-export const sourceOf = (kind: CustomDeviceKind, connections: readonly DraftConnection[]) =>
+export const sourceOf = (kind: CustomDeviceProviderKey, connections: readonly DraftConnection[]) =>
   kind === 'mqtt'
     ? ({
         kind: 'mqtt',
@@ -105,7 +105,7 @@ export const sourceOf = (kind: CustomDeviceKind, connections: readonly DraftConn
       } satisfies DraftHttpSource);
 
 /** The request of an action of a device of this kind, over its one connection. */
-export const requestOf = (kind: CustomDeviceKind, connections: readonly DraftConnection[]) =>
+export const requestOf = (kind: CustomDeviceProviderKey, connections: readonly DraftConnection[]) =>
   kind === 'mqtt'
     ? ({
         kind: 'mqtt',
@@ -118,7 +118,7 @@ export const requestOf = (kind: CustomDeviceKind, connections: readonly DraftCon
       } satisfies DraftMqttRequest)
     : httpRequest(connections[0]?.id ?? null);
 
-export const newState = ({ states, connections }: DeviceDraft, kind: CustomDeviceKind): DraftState => ({
+export const newState = ({ states, connections }: DeviceDraft, kind: CustomDeviceProviderKey): DraftState => ({
   ...newKeyed(states, 'state'),
   source: sourceOf(kind, connections),
   path: '',
@@ -150,7 +150,7 @@ export const newEvent = ({ events }: DeviceDraft, connectionId: string): DraftEv
   match: null,
 });
 
-export const newAction = ({ actions, connections }: DeviceDraft, kind: CustomDeviceKind): DraftAction => ({
+export const newAction = ({ actions, connections }: DeviceDraft, kind: CustomDeviceProviderKey): DraftAction => ({
   ...newKeyed(actions, 'action'),
   arguments: [],
   request: requestOf(kind, connections),

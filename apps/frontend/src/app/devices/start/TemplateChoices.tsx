@@ -1,17 +1,14 @@
-import {
-  customDeviceTemplatesOf,
-  type CustomDeviceKind,
-  type CustomDeviceTemplate,
-} from '@attraccess/application-models';
+import type { CustomDeviceProviderKey } from '@attraccess/application-models';
 import { Button } from '@attraccess/plugins-frontend-ui';
 import { Card } from '@heroui/react';
 import { ArrowLeftIcon, PenLineIcon } from 'lucide-react';
+import { deviceTemplatesOf, type DeviceTemplate } from './deviceTemplatesOf';
 import { useStartTranslations } from './useStartTranslations';
 
 interface TemplateChoicesProps {
-  kind: CustomDeviceKind;
+  kind: CustomDeviceProviderKey;
   onEmpty: () => void;
-  onTemplate: (template: CustomDeviceTemplate) => void;
+  onTemplate: (template: DeviceTemplate) => void;
   /** Without it there is no way back. */
   onBack?: () => void;
 }
@@ -31,7 +28,7 @@ export function TemplateChoices({ kind, onEmpty, onTemplate, onBack }: Readonly<
         <h2 className="font-semibold">{t('new.templates')}</h2>
         <p className="mb-3 text-sm text-muted">{t('new.templatesText')}</p>
         <ul className="grid gap-3 sm:grid-cols-2">
-          {customDeviceTemplatesOf(kind).map((template) => (
+          {deviceTemplatesOf(kind).map((template) => (
             <li key={template.id}>
               <Card className="items-start p-3">
                 <Button

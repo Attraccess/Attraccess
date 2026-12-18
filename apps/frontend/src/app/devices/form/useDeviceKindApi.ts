@@ -10,10 +10,10 @@ import {
   useMqttDevicesTestState,
   useMqttDevicesUpdateOne,
 } from '@attraccess/react-query-client';
-import type { CustomDeviceKind } from '@attraccess/application-models';
+import type { CustomDeviceProviderKey } from '@attraccess/application-models';
 
 /** The calls of the API for devices of one kind: HTTP and MQTT devices have routes of their own. */
-export function useDeviceKindApi(kind: CustomDeviceKind) {
+export function useDeviceKindApi(kind: CustomDeviceProviderKey) {
   const http = {
     create: useHttpDevicesCreateOne(),
     update: useHttpDevicesUpdateOne(),

@@ -1,4 +1,4 @@
-import type { CustomDeviceTemplate } from '@attraccess/application-models';
+import type { DeviceTemplate } from './deviceTemplatesOf';
 import { LabeledSwitch } from '@attraccess/plugins-frontend-ui';
 import { Description, FieldError, Input, Label, TextField } from '@heroui/react';
 import { Select } from '../../../components/select';
@@ -6,7 +6,7 @@ import { ServerSelect } from './ServerSelect';
 import { useStartTranslations } from './useStartTranslations';
 
 interface TemplateInputFieldProps {
-  input: CustomDeviceTemplate['inputs'][number];
+  input: DeviceTemplate['inputs'][number];
   value: string | boolean | undefined;
   onChange: (value: string | boolean) => void;
   isMissing: boolean;

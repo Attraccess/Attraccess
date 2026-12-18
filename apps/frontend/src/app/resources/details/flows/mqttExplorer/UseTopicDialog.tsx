@@ -13,7 +13,7 @@ import {
 } from '@heroui/react';
 import { useMemo, useState, type FormEvent } from 'react';
 import { Button, StandardModal, useTranslations } from '@attraccess/plugins-frontend-ui';
-import type { CustomDeviceDefinition } from '@attraccess/application-models';
+import type { MqttDeviceDefinition } from '@attraccess/application-models';
 import { useMqttDevicesGetAll, type ApiError } from '@attraccess/react-query-client';
 import { Select } from '../../../../../components/select';
 import { useToastMessage } from '../../../../../components/toastProvider';
@@ -64,7 +64,7 @@ export function UseTopicDialog({ serverId, message, onClose }: Readonly<Props>) 
   const { data: allDevices } = useMqttDevicesGetAll();
   // An MQTT device uses one MQTT server: a topic of this one goes to a device on it, or to a new one.
   const devices = useMemo(
-    () => (allDevices ?? []).filter(({ definition }) => isOnServer(definition as CustomDeviceDefinition, serverId)),
+    () => (allDevices ?? []).filter(({ definition }) => isOnServer(definition as MqttDeviceDefinition, serverId)),
     [allDevices, serverId],
   );
   const save = useSaveTopicToDevice();

@@ -1,11 +1,14 @@
 import {
-  CustomDeviceDefinitionSchema,
+  HttpDeviceDefinitionSchema,
+  MqttDeviceDefinitionSchema,
   type CustomDeviceArgument,
-  type CustomDeviceConnection,
-  type CustomDeviceDefinition,
   type CustomDeviceHeader,
-  type CustomDeviceHttpRequest,
   type CustomDeviceLogin,
+  type CustomDeviceProviderKey,
+  type HttpDeviceConnection,
+  type HttpDeviceDefinition,
+  type HttpDeviceRequest,
+  type MqttDeviceDefinition,
 } from '@attraccess/application-models';
 import type {
   DeviceDraft,
@@ -20,6 +23,7 @@ import { newUid } from './draft';
 import { newArgument, newHeader, NO_LOGIN } from './newItems';
 
 interface DraftOrigin {
+  kind: CustomDeviceProviderKey;
   name: string;
   /** The definition as the API or a template gave it. */
   definition: unknown;
@@ -30,8 +34,72 @@ interface DraftOrigin {
 }
 
 /** Fills the form from a stored device, a template or a device that was found. */
-export function draftOf({ name, definition: given, storedSecrets = [], isSaved }: DraftOrigin): DeviceDraft {
-  const definition = CustomDeviceDefinitionSchema.parse(given);
+export function draftOf({ kind, name, definition: given, storedSecrets = [], isSaved }: DraftOrigin): DeviceDraft {
+  return kind === 'mqtt'
+    ? mqttDraftOf(name, MqttDeviceDefinitionSchema.parse(given), isSaved)
+    : httpDraftOf(name, HttpDeviceDefinitionSchema.parse(given), storedSecrets, isSaved);
+}
+
+/** The ID of the one connection of an MQTT device in the form: the server it uses. */
+const MQTT_CONNECTION = 'mqtt';
+
+function mqttDraftOf(name: string, definition: MqttDeviceDefinition, isSaved: boolean): DeviceDraft {
+  const connectionId = MQTT_CONNECTION;
+  const keyed = (item: { key: string; name: string }) => ({
+    uid: newUid(),
+    key: item.key,
+    name: item.name,
+    isSaved,
+    hasOwnKey: true,
+  });
+  return {
+    name,
+    type: definition.type,
+    model: definition.model ?? '',
+    discoveryId: definition.discoveryId,
+    connections: [{ uid: newUid(), id: connectionId, kind: 'mqtt', serverId: definition.serverId }],
+    availability: definition.availability && {
+      ...definition.availability,
+      connectionId,
+      path: definition.availability.path ?? '',
+    },
+    states: definition.states.map((item) => ({
+      ...item,
+      ...keyed(item),
+      source: { ...item.source, kind: 'mqtt', connectionId },
+      path: item.path ?? '',
+      unit: item.unit ?? '',
+      onValue: item.onValue ?? '',
+      offValue: item.offValue ?? '',
+      options: item.options.map(({ value = '', name: label, match }) => ({
+        uid: newUid(),
+        value,
+        name: label,
+        match,
+        isSaved,
+      })),
+    })),
+    events: definition.events.map((item) => ({
+      ...item,
+      ...keyed(item),
+      connectionId,
+      match: item.match && { value: item.match.value, path: item.match.path ?? '' },
+    })),
+    actions: definition.actions.map((item) => ({
+      ...item,
+      ...keyed(item),
+      arguments: item.arguments.map((argument) => ({ ...argumentOf(argument), ...keyed(argument) })),
+      request: { ...item.request, kind: 'mqtt', connectionId },
+    })),
+  };
+}
+
+function httpDraftOf(
+  name: string,
+  definition: HttpDeviceDefinition,
+  storedSecrets: readonly string[],
+  isSaved: boolean,
+): DeviceDraft {
   const isStored = (path: string) => storedSecrets.includes(path);
 
   const headers = (list: readonly CustomDeviceHeader[], at: string) =>
@@ -43,8 +111,9 @@ export function draftOf({ name, definition: given, storedSecrets = [], isSaved }
     isSaved,
     hasOwnKey: true,
   });
-  const request = (item: CustomDeviceHttpRequest, at: string): DraftHttpRequest => ({
+  const request = (item: HttpDeviceRequest, at: string): DraftHttpRequest => ({
     ...item,
+    kind: 'http',
     connectionId: item.connectionId ?? null,
     headers: headers(item.headers, at),
   });
@@ -55,19 +124,15 @@ export function draftOf({ name, definition: given, storedSecrets = [], isSaved }
     isPasswordStored: isStored(`${at}.login.password`),
     isTokenStored: isStored(`${at}.login.token`),
   });
-  const connection = (item: CustomDeviceConnection, index: number): DraftConnection => {
+  const connection = (item: HttpDeviceConnection, index: number): DraftConnection => {
     const at = `connections.${index}`;
-    if (item.kind === 'mqtt') return { uid: newUid(), ...item };
-    return { uid: newUid(), ...item, login: loginOf(item.login, at), headers: headers(item.headers, at) };
+    return { uid: newUid(), ...item, kind: 'http', login: loginOf(item.login, at), headers: headers(item.headers, at) };
   };
 
-  const state = (item: CustomDeviceDefinition['states'][number], index: number): DraftState => ({
+  const state = (item: HttpDeviceDefinition['states'][number], index: number): DraftState => ({
     ...item,
     ...keyed(item),
-    source:
-      item.source.kind === 'http'
-        ? { ...request(item.source, `states.${index}.source`), pollSeconds: item.source.pollSeconds }
-        : item.source,
+    source: { ...request(item.source, `states.${index}.source`), pollSeconds: item.source.pollSeconds },
     path: item.path ?? '',
     unit: item.unit ?? '',
     onValue: item.onValue ?? '',
@@ -81,29 +146,22 @@ export function draftOf({ name, definition: given, storedSecrets = [], isSaved }
     })),
   });
 
-  const action = (item: CustomDeviceDefinition['actions'][number], index: number): DraftAction => ({
+  const action = (item: HttpDeviceDefinition['actions'][number], index: number): DraftAction => ({
     ...item,
     ...keyed(item),
     arguments: item.arguments.map((argument) => ({ ...argumentOf(argument), ...keyed(argument) })),
-    request: item.request.kind === 'http' ? request(item.request, `actions.${index}.request`) : item.request,
+    request: request(item.request, `actions.${index}.request`),
   });
 
   return {
     name,
     type: definition.type,
     model: definition.model ?? '',
-    discoveryId: definition.discoveryId,
+    discoveryId: null,
     connections: definition.connections.map(connection),
-    availability: definition.availability && {
-      ...definition.availability,
-      path: definition.availability.path ?? '',
-    },
+    availability: null,
     states: definition.states.map(state),
-    events: definition.events.map((item) => ({
-      ...item,
-      ...keyed(item),
-      match: item.match && { value: item.match.value, path: item.match.path ?? '' },
-    })),
+    events: [],
     actions: definition.actions.map(action),
   };
 }

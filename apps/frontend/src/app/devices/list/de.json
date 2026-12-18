@@ -32,18 +32,5 @@
       "not_answering": "{{provider}} antwortet nicht.",
       "missing": "{{provider}} fehlt, ist deaktiviert oder nicht lizenziert. Flows mit diesen Geräten können nicht laufen."
     }
-  },
-  "split": {
-    "title": "Einige Geräte wurden aufgeteilt",
-    "text": "{{name}} nutzte HTTP und MQTT und wurde aufgeteilt in <halves/>. Prüfe seine Flows.",
-    "textServers": "{{name}} nutzte mehrere MQTT-Server und wurde aufgeteilt in <halves/>. Prüfe seine Flows.",
-    "http": "{{name}} (HTTP)",
-    "mqtt": "{{name}} (MQTT)",
-    "otherMqtt": "{{name}} (MQTT {{count}})",
-    "unresolved": {
-      "one": "{{count}} Flow-Knoten ließ sich keinem von ihnen zuordnen und blieb bei dem Gerät, das die alte ID behalten hat.",
-      "many": "{{count}} Flow-Knoten ließen sich keinem von ihnen zuordnen und blieben bei dem Gerät, das die alte ID behalten hat."
-    },
-    "dismiss": "Verstanden"
   }
 }

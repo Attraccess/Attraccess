@@ -142,14 +142,15 @@ describe('a new HTTP device', () => {
       body: {
         name: 'Plug',
         definition: {
-          connections: [{ id: 'http', kind: 'http', baseUrl: 'http://192.168.1.20' }],
-          availability: null,
-          events: [],
-          states: [{ key: 'tuer_offen', source: { kind: 'http', connectionId: 'http', path: '/door' } }],
-          actions: [{ key: 'open', request: { kind: 'http', connectionId: 'http', path: '/open' } }],
+          connections: [{ id: 'http', baseUrl: 'http://192.168.1.20' }],
+          states: [{ key: 'tuer_offen', source: { connectionId: 'http', path: '/door' } }],
+          actions: [{ key: 'open', request: { connectionId: 'http', path: '/open' } }],
         },
       },
     });
+    // An HTTP device has no events and no availability.
+    expect(Object.keys(sent(api.create).body.definition)).not.toEqual(expect.arrayContaining(['events']));
+    expect(sent(api.create).body.definition).not.toHaveProperty('availability');
   });
 
   it('has no fields of MQTT: no server, no availability, no events, no topics', async () => {
@@ -276,12 +277,13 @@ describe('a new MQTT device that is not listed', () => {
       body: {
         name: 'Plug',
         definition: {
-          connections: [{ id: 'mqtt', kind: 'mqtt', serverId: 3 }],
-          states: [{ key: 'power', source: { kind: 'mqtt', connectionId: 'mqtt', topic: 'stat/plug/POWER' } }],
-          actions: [{ key: 'switch', request: { kind: 'mqtt', connectionId: 'mqtt', topic: 'cmnd/plug/POWER' } }],
+          serverId: 3,
+          states: [{ key: 'power', source: { topic: 'stat/plug/POWER' } }],
+          actions: [{ key: 'switch', request: { topic: 'cmnd/plug/POWER' } }],
         },
       },
     });
+    expect(sent(api.create).body.definition).not.toHaveProperty('connections');
   });
 
   it('has the fields of MQTT only: server, availability, events, topics', async () => {
@@ -313,8 +315,8 @@ describe('a new MQTT device that is not listed', () => {
     await press('Create device');
     await waitFor(() => expect(api.create).toHaveBeenCalled());
     expect(sent(api.create).body.definition).toMatchObject({
-      availability: { connectionId: 'mqtt', topic: 'plug/lwt' },
-      events: [{ key: 'pressed', connectionId: 'mqtt', topic: 'plug/press' }],
+      availability: { topic: 'plug/lwt' },
+      events: [{ key: 'pressed', topic: 'plug/press' }],
     });
   });
 });
@@ -324,7 +326,6 @@ describe('a saved HTTP device', () => {
     api.device = {
       data: {
         id: 'd-1',
-        kind: 'http',
         name: 'Plug',
         updatedAt: '1',
         storedSecrets: ['connections.0.login.password'],
@@ -332,19 +333,16 @@ describe('a saved HTTP device', () => {
           connections: [
             {
               id: 'http',
-              kind: 'http',
               baseUrl: 'http://192.168.1.20',
               login: { type: 'basic', username: 'admin', password: null },
             },
           ],
-          states: [
-            { key: 'on', name: 'Is on', type: 'boolean', source: { kind: 'http', connectionId: 'http', path: '/on' } },
-          ],
+          states: [{ key: 'on', name: 'Is on', type: 'boolean', source: { connectionId: 'http', path: '/on' } }],
           actions: [
             {
               key: 'open',
               name: 'Open',
-              request: { kind: 'http', connectionId: 'http', method: 'POST', path: '/open' },
+              request: { connectionId: 'http', method: 'POST', path: '/open' },
             },
           ],
         },
@@ -406,24 +404,23 @@ describe('a saved HTTP device', () => {
 });
 
 describe('a saved MQTT device', () => {
-  const mqtt = { connectionId: 'mqtt', topic: 'plug/x' };
+  const mqtt = { topic: 'plug/x' };
   beforeEach(() => {
     api.device = {
       data: {
         id: 'd-1',
-        kind: 'mqtt',
         name: 'Plug',
         updatedAt: '1',
         storedSecrets: [],
         definition: {
-          connections: [{ id: 'mqtt', kind: 'mqtt', serverId: 3 }],
-          states: [{ key: 'on', name: 'Is on', type: 'boolean', source: { kind: 'mqtt', ...mqtt } }],
+          serverId: 3,
+          states: [{ key: 'on', name: 'Is on', type: 'boolean', source: mqtt }],
           events: [{ key: 'press', name: 'Pressed', ...mqtt }],
           actions: [
             {
               key: 'dim',
               name: 'Dim',
-              request: { kind: 'mqtt', ...mqtt, payload: '{{args.level}}' },
+              request: { ...mqtt, payload: '{{args.level}}' },
               arguments: [{ key: 'level', name: 'Level', type: 'number', default: 50, unit: '%' }],
             },
           ],

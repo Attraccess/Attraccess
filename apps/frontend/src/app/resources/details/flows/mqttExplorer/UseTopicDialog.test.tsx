@@ -35,7 +35,16 @@ vi.mock('../../../../../components/toastProvider', () => ({
 const lamp = {
   id: 'lamp',
   name: 'Lamp',
-  definition: { connections: [{ id: 'mqtt', kind: 'mqtt', serverId: 3 }], states: [], events: [], actions: [] },
+  definition: {
+    type: 'other',
+    model: null,
+    discoveryId: null,
+    serverId: 3,
+    availability: null,
+    states: [],
+    events: [],
+    actions: [],
+  },
 };
 const onClose = vi.fn();
 const show = (payload: string | null = '{"power":5}') => {
@@ -65,7 +74,7 @@ describe('UseTopicDialog', () => {
       body: {
         name: 'Workshop lamp',
         definition: expect.objectContaining({
-          connections: [{ id: 'mqtt', kind: 'mqtt', serverId: 3 }],
+          serverId: 3,
           events: [expect.objectContaining({ key: 'lamp', name: 'lamp' })],
         }),
       },
@@ -160,7 +169,7 @@ describe('UseTopicDialog', () => {
       ...lamp,
       id: 'elsewhere',
       name: 'Elsewhere',
-      definition: { ...lamp.definition, connections: [{ id: 'mqtt', kind: 'mqtt', serverId: 4 }] },
+      definition: { ...lamp.definition, serverId: 4 },
     };
     state.devices = [elsewhere, lamp];
     state.nodes = [{ id: 'n1', type: 'input.device.event', data: { provider: 'mqtt', deviceId: 'elsewhere' } }];
