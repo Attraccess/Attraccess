@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { durationSeconds, matterSidecarProblems, sidecarComposeExamples } from './matter-sidecar-manifests.mjs';
+import {
+  SHARED_WIRING_ENV,
+  durationSeconds,
+  matterSidecarProblems,
+  sharedWiringProblems,
+  sidecarComposeExamples,
+} from './matter-sidecar-manifests.mjs';
 
 const good = () => ({
   attraccess: {
@@ -111,5 +117,47 @@ describe('sidecarComposeExamples', () => {
       '```yaml\nservices:\n  matter-sidecar:\n    image: b\n```',
     ].join('\n\n');
     assert.deepEqual(sidecarComposeExamples(markdown), ['services:\n  matter-sidecar:\n    image: b\n']);
+  });
+});
+
+describe('sharedWiringProblems', () => {
+  const token = SHARED_WIRING_ENV.MATTER_SIDECAR_AUTH_TOKEN;
+  const port = SHARED_WIRING_ENV.MATTER_SIDECAR_PORT;
+  const wired = () => ({
+    attraccess: {
+      environment: { MATTER_SIDECAR_URL: `https://host.docker.internal:${port}`, MATTER_SIDECAR_AUTH_TOKEN: token },
+    },
+    'matter-sidecar': {
+      environment: {
+        MATTER_SIDECAR_AUTH_TOKEN: token,
+        MATTER_SIDECAR_PORT: port,
+        MATTER_SIDECAR_ALLOWED_HOSTS: 'host.docker.internal',
+      },
+    },
+  });
+
+  it('accepts both services reading the same token and port', () => {
+    assert.deepEqual(sharedWiringProblems(wired()), []);
+  });
+
+  it('refuses a token the API does not receive, or reads from another variable', () => {
+    const missing = wired();
+    delete missing.attraccess.environment.MATTER_SIDECAR_AUTH_TOKEN;
+    assert.match(sharedWiringProblems(missing).join(), /same variable/);
+    const other = wired();
+    other['matter-sidecar'].environment.MATTER_SIDECAR_AUTH_TOKEN = '';
+    assert.match(sharedWiringProblems(other).join(), /same variable/);
+  });
+
+  it('refuses a URL port that does not follow MATTER_SIDECAR_PORT', () => {
+    const services = wired();
+    services.attraccess.environment.MATTER_SIDECAR_URL = 'https://host.docker.internal:8581';
+    assert.match(sharedWiringProblems(services).join(), /MATTER_SIDECAR_PORT/);
+  });
+
+  it('refuses allowed hosts without the host name in the URL', () => {
+    const services = wired();
+    services['matter-sidecar'].environment.MATTER_SIDECAR_ALLOWED_HOSTS = 'matter.lan';
+    assert.match(sharedWiringProblems(services).join(), /ALLOWED_HOSTS/);
   });
 });

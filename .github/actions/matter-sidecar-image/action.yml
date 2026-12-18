@@ -96,6 +96,7 @@ runs:
           COMMIT_SHA=${{ github.sha }}
           VERSION=${{ inputs.version }}
         # Its own cache scope, so it never evicts or reads the server image's layers. Only main-branch builds export
-        # it (see docker-build-push); export errors never fail a build.
+        # it (see docker-build-push); export errors never fail a build. mode=min: the builder stage holds the whole
+        # workspace install, which would crowd other jobs out of the repository's Actions cache.
         cache-from: type=gha,scope=matter-sidecar
-        cache-to: ${{ (github.event_name != 'pull_request' && github.event_name != 'merge_group') && 'type=gha,mode=max,scope=matter-sidecar,ignore-error=true' || '' }}
+        cache-to: ${{ (github.event_name != 'pull_request' && github.event_name != 'merge_group') && 'type=gha,mode=min,scope=matter-sidecar,ignore-error=true' || '' }}

@@ -69,6 +69,40 @@ export function matterSidecarProblems(services, { tokenFromDeployment = false } 
   return problems;
 }
 
+/** The values `sharedWiringProblems` expects after rendering with `SHARED_WIRING_ENV`. */
+const SENTINEL_TOKEN = 'matter-sidecar-check-sentinel-token-0123456789';
+const SENTINEL_PORT = '9581';
+/**
+ * Variables to render a manifest with (on top of an environment without MATTER_*), so `sharedWiringProblems` can tell
+ * whether both services read the same token and port: unset variables render empty and would hide a mismatch.
+ */
+export const SHARED_WIRING_ENV = {
+  MATTER_SIDECAR_AUTH_TOKEN: SENTINEL_TOKEN,
+  SERVICE_PASSWORD_64_MATTERSIDECAR: SENTINEL_TOKEN,
+  MATTER_SIDECAR_PORT: SENTINEL_PORT,
+};
+
+/**
+ * The problems of a manifest rendered with `SHARED_WIRING_ENV`: both services get the same token, the URL uses the
+ * port the sidecar listens on, and the derived certificate covers the host name in the URL.
+ */
+export function sharedWiringProblems(services) {
+  const sidecar = services?.[SIDECAR]?.environment ?? {};
+  const attraccess = services?.attraccess?.environment ?? {};
+  const problems = [];
+  if (sidecar.MATTER_SIDECAR_AUTH_TOKEN !== SENTINEL_TOKEN || attraccess.MATTER_SIDECAR_AUTH_TOKEN !== SENTINEL_TOKEN) {
+    problems.push(`attraccess and ${SIDECAR} must read MATTER_SIDECAR_AUTH_TOKEN from the same variable`);
+  }
+  if (sidecar.MATTER_SIDECAR_PORT !== SENTINEL_PORT || !attraccess.MATTER_SIDECAR_URL?.endsWith(`:${SENTINEL_PORT}`)) {
+    problems.push(`MATTER_SIDECAR_URL and ${SIDECAR}'s MATTER_SIDECAR_PORT must both come from MATTER_SIDECAR_PORT`);
+  }
+  const allowed = (sidecar.MATTER_SIDECAR_ALLOWED_HOSTS ?? '').split(',').map((host) => host.trim().toLowerCase());
+  if (!allowed.includes('host.docker.internal')) {
+    problems.push(`${SIDECAR} needs MATTER_SIDECAR_ALLOWED_HOSTS with host.docker.internal (the URL's host name)`);
+  }
+  return problems;
+}
+
 /** The ```yaml blocks of a Markdown file that define the Matter sidecar. */
 export function sidecarComposeExamples(markdown) {
   return [...markdown.matchAll(/```ya?ml\n([\s\S]*?)```/g)]

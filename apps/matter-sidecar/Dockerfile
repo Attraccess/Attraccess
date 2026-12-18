@@ -9,16 +9,17 @@
 ARG NODE_VERSION=26.13.0
 ARG NODE_VERSION_NAME=trixie
 
-# The bundle is plain JavaScript, so the workspace install and the build run once, natively on the build machine,
-# for every target platform; only the small production install below runs per platform (under emulation in CI).
-FROM --platform=$BUILDPLATFORM node:${NODE_VERSION}-${NODE_VERSION_NAME} AS builder
+# No `--platform=$BUILDPLATFORM` here: balena builds this file from docker-compose.balena.yml with the classic builder,
+# which leaves BUILDPLATFORM empty and refuses the FROM line. The stage therefore runs per target platform (under
+# emulation for arm64 in CI); `--ignore-scripts` keeps that install cheap, since the bundle needs no install scripts.
+FROM node:${NODE_VERSION}-${NODE_VERSION_NAME} AS builder
 
 WORKDIR /app
 
 # Dependencies first, for layer caching (Corepack resolves pnpm from the root package.json packageManager).
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY patches/ patches/
-RUN npm install -g corepack@0.36.0 && corepack enable && pnpm install --frozen-lockfile
+RUN npm install -g corepack@0.36.0 && corepack enable && pnpm install --frozen-lockfile --ignore-scripts
 
 COPY . .
 

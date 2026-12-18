@@ -5,7 +5,7 @@ import {
   buildRequestHeaders,
 } from '@attraccess/matter-contract';
 import { deriveSidecarCaCertificate } from '@attraccess/matter-contract/tls-identity';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { request } from 'node:https';
 import { createServer, type AddressInfo } from 'node:net';
@@ -47,6 +47,7 @@ function run(port: number, env: Record<string, string> = { MATTER_SIDECAR_AUTH_T
     `127.0.0.1:${port}:8581`,
     '--health-interval=1s',
     '--memory=512m',
+    '--restart=unless-stopped',
     ...flags,
     IMAGE,
   );
@@ -55,7 +56,11 @@ function run(port: number, env: Record<string, string> = { MATTER_SIDECAR_AUTH_T
 }
 
 const inspect = (name: string, format: string) => docker('inspect', '--format', format, name);
-const logs = (name: string) => execFileSync('docker', ['logs', name], { encoding: 'utf8', stdio: 'pipe' }) + '';
+/** stdout and stderr: fatal paths write to stderr. */
+const logs = (name: string) => {
+  const result = spawnSync('docker', ['logs', name], { encoding: 'utf8' });
+  return `${result.stdout}${result.stderr}`;
+};
 
 async function until<T>(read: () => T, done: (value: T) => boolean, timeoutMs = 60_000): Promise<T> {
   const deadline = Date.now() + timeoutMs;
@@ -154,7 +159,9 @@ describe('Matter sidecar image', () => {
         90_000,
       );
 
-      // Upgrade: the container is replaced by a new one from the image; no manual step, the plugin reconnects.
+      // Recreate, as an image upgrade does (this test has only one image, so it is no version change): the container
+      // is replaced by a new one; no manual step, the plugin reconnects.
+      expect(logs(name)).not.toContain(TOKEN);
       docker('rm', '-f', name);
       containers.delete(name);
       name = run(port);
@@ -203,6 +210,7 @@ describe('Matter sidecar image', () => {
     expect(inspect(name, '{{.State.ExitCode}}')).toBe('0');
   });
 
+  // Started with --restart=unless-stopped like the manifests, so a crash would show as a restart.
   it('idles without a token: one actionable line, healthy, no restart loop, a clean stop', async () => {
     const name = run(await freePort(), {});
     await until(

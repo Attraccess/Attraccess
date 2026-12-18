@@ -88,6 +88,7 @@ jobs:
         plugins,
         wago-runtime-version,
         repo-checks,
+        matter-sidecar-image,
       ]
     if: always()
     runs-on: ubuntu-latest
@@ -455,6 +456,10 @@ jobs:
     # a pr-/mq- tag only where the server preview image pushes (not from forks).
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    # It runs PR code (install, smoke tests) before it pushes: no PR write access.
+    permissions:
+      contents: read
+      packages: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -464,7 +469,8 @@ jobs:
         id: changes
         run: |
           if git diff --quiet "$NX_AFFECTED_BASE"...HEAD -- apps/matter-sidecar libs/matter-contract apps/plugins/matter \
-              package.json pnpm-lock.yaml .nvmrc .github/actions/matter-sidecar-image .github/workflows/pull-requests.yml; then
+              package.json pnpm-lock.yaml pnpm-workspace.yaml patches .dockerignore tsconfig.base.json .nvmrc \
+              .github/actions/matter-sidecar-image .github/workflows/pull-requests.yml; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
