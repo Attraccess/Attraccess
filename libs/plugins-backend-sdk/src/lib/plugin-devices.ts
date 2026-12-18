@@ -2,8 +2,9 @@
  * Devices: what a plugin (or Attraccess itself) offers to flows, the Devices page and the resource page.
  *
  * A provider describes its devices and answers three questions about them: what happens (`observe`), what is a value
- * now (`read`) and do something (`execute`). It keeps its own storage, pairing and admin pages. Attraccess owns the
- * rest: the flow nodes, limits, hysteresis, baselines, waiting, timeouts, the picker and the tile. Nothing a provider
+ * now (`read`) and do something (`execute`). It keeps its own storage and pairing; the pages for its devices come from
+ * the plugin's frontend (`getDeviceUi`) and are shown by Attraccess. Attraccess owns the rest: the flow nodes, limits,
+ * hysteresis, baselines, waiting, timeouts, the picker, the device page and the tile. Nothing a provider
  * says here is stored by Attraccess.
  */
 
@@ -123,6 +124,12 @@ export interface DeviceAction {
   timeoutSeconds: number | null;
   /** The device can confirm this action. Without it, `sent` is all anybody can know and counts as done. */
   confirms: boolean;
+  /**
+   * The action has a real-world effect that people should confirm before an administrator tries it on the device page,
+   * such as opening a door. The provider decides: Attraccess refuses a test run of a guarded action that was not
+   * confirmed. Flows are not asked.
+   */
+  guard?: { text: DeviceText };
 }
 
 /** A part of a device with its own states, events and actions: a socket, a channel, a lock behind a bridge. */
@@ -145,7 +152,7 @@ export interface DeviceAttention {
   key: string;
   severity: 'info' | 'warning' | 'danger';
   text: DeviceText;
-  /** A page of the app where it can be solved. */
+  /** A page of the app where it can be solved: the device page, one of its tabs or the plugin's Settings section. */
   link?: string;
 }
 
@@ -158,8 +165,10 @@ export interface DeviceDescription {
   model?: string | null;
   parts: readonly DevicePart[];
   health: DeviceHealth;
-  /** The device's page in the app. */
-  link?: string;
+  /** `remove` works: the device page offers Delete. */
+  removable?: boolean;
+  /** `rename` works: the device page offers a name field. */
+  renamable?: boolean;
   attention?: readonly DeviceAttention[];
 }
 
@@ -338,6 +347,19 @@ export interface DeviceActionResult {
 export interface DeviceProvider {
   /** As shown to administrators, for example `Matter`. */
   readonly name: string;
+  /**
+   * What a person needs besides `resources.update` to do something with a device on the device page, for example the
+   * permission the plugin's own endpoint for the same thing needs. Core refuses with 403 when one is missing. Flows
+   * are not affected.
+   */
+  readonly permissions?: {
+    readonly remove?: readonly string[];
+    readonly rename?: readonly string[];
+    /** To try an action (`POST /devices/:provider/:deviceId/actions`). */
+    readonly execute?: readonly string[];
+    /** To ask the device itself for a value (**Read now**, `POST /devices/:provider/:deviceId/read`). */
+    readonly read?: readonly string[];
+  };
   /** Every device. Throw when nobody can say now; an empty list says there is none. */
   list(): Promise<readonly DeviceDescription[]>;
   /** One device, or null when it no longer exists. Throw when nobody can say now. */
@@ -351,6 +373,10 @@ export interface DeviceProvider {
   read?(request: DeviceReadRequest): Promise<DeviceReading>;
   /** Does it once, never again by itself. A rejection means it is unknown what happened. */
   execute(request: DeviceActionRequest): Promise<DeviceActionResult>;
+  /** Removes the device. Only called for a device that said `removable`. Throw when it cannot be done. */
+  remove?(deviceId: string): Promise<void>;
+  /** Gives the device another name. Only called for a device that said `renamable`. Throw when it cannot be done. */
+  rename?(deviceId: string, name: string): Promise<void>;
 }
 
 export interface DeviceProviderRegistration {
@@ -373,7 +399,7 @@ export interface DeviceProviderRegistration {
 export interface PluginDevicesContext {
   /**
    * Throws when the key is taken: by a plugin that offers devices already, or by Attraccess itself, which offers
-   * devices as `custom` (self-defined HTTP and MQTT devices) and `companion`.
+   * devices as `http`, `mqtt` (the HTTP and MQTT devices administrators define) and `companion`.
    */
   register(provider: DeviceProvider): DeviceProviderRegistration;
 }

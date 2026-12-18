@@ -49,10 +49,27 @@ export class DeviceReadService {
       return stateResult(device, ref, unavailableReading(error.reason, held), model?.description?.name);
     }
     const state = definitionOf(description, ref);
-    const reading = asksDevice(config, state)
-      ? await this.fromDevice(device, ref, state, deadline)
-      : await this.lastReported(device, ref, state, deadline);
+    const reading = await this.readingOf(device, ref, state, asksDevice(config, state), deadline);
     return stateResult(device, ref, reading, description?.name);
+  }
+
+  /**
+   * One value of a device that was just looked up, asked of the device when it can be asked. Throws when its part or
+   * state is gone.
+   */
+  async readDescribed(device: DeviceRef, ref: DeviceStateRef, description: DeviceDescription): Promise<DeviceReading> {
+    const state = definitionOf(description, ref);
+    return this.readingOf(device, ref, state, state.readable === true, Date.now() + READ_BUDGET_MS);
+  }
+
+  private readingOf(
+    device: DeviceRef,
+    ref: DeviceStateRef,
+    state: DeviceState,
+    fromDevice: boolean,
+    deadline: number,
+  ): Promise<DeviceReading> {
+    return fromDevice ? this.fromDevice(device, ref, state, deadline) : this.lastReported(device, ref, state, deadline);
   }
 
   private async fromDevice(

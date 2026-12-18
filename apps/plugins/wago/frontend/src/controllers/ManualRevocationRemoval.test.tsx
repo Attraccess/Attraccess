@@ -5,7 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { WagoController } from '../api/client';
-import { ControllerDetailsDrawer } from './ControllerDetailsDrawer';
+import { ControllerRemoveActions } from './ControllerRemoveActions';
 
 const removeController = vi.hoisted(() => vi.fn());
 const confirmManualRevocation = vi.hoisted(() => vi.fn());
@@ -57,12 +57,7 @@ afterEach(() => {
 function mount() {
   render(
     <QueryClientProvider client={client}>
-      <ControllerDetailsDrawer
-        row={{ key: 'c1', kind: 'controller', controller, session: null }}
-        onClose={onClose}
-        onConfigure={vi.fn()}
-        onResume={vi.fn()}
-      />
+      <ControllerRemoveActions controller={controller} onRemoved={onClose} />
     </QueryClientProvider>,
     { wrapper: MemoryRouter },
   );
@@ -70,7 +65,7 @@ function mount() {
 
 /** Opens the Remove or the Force delete dialog. */
 async function open(force: boolean) {
-  const drawer = await screen.findByRole('dialog');
+  const drawer = document.body;
   fireEvent.click(await within(drawer).findByRole('button', { name: force ? 'Force delete' : 'Remove' }));
   return screen.findByRole('alertdialog');
 }
@@ -79,7 +74,7 @@ const confirmButton = (dialog: HTMLElement, force: boolean) =>
 
 it('does not look up the removal info until a removal dialog opens', async () => {
   mount();
-  const drawer = await screen.findByRole('dialog');
+  const drawer = document.body;
   await within(drawer).findByRole('button', { name: 'Remove' });
   expect(getControllerRemoval).not.toHaveBeenCalled();
 });
@@ -224,7 +219,7 @@ it('shows the checkbox after a plain removal is refused because the provider wen
 it('shows the German texts with the formal address', async () => {
   useTranslationState.setState({ language: 'de' });
   mount();
-  const drawer = await screen.findByRole('dialog');
+  const drawer = document.body;
   fireEvent.click(await within(drawer).findByRole('button', { name: 'Löschen erzwingen' }));
   const dialog = await screen.findByRole('alertdialog');
   expect(await within(dialog).findByRole('checkbox', { name: 'Ich habe die Zugangsdaten widerrufen' })).toBeTruthy();

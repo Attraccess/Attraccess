@@ -86,7 +86,7 @@ Runs for a brief door-unlatch action. No settings. Uses the same payload shape a
 
 Type: `input.resource.health.changed` · All resources · Resource and global flows
 
-Runs when a resource's health status really changes; a report with the same status does not fire. It is not delayed by the resource's [health notification grace period](resources/creating-resources.md#health-notifications). No settings. Payload contains the resource context and `health: { identifier, status, previousStatus, reason }`. Example: in a global flow, notify a [web service you defined](devices/self-defined-devices.md#a-device-with-a-web-interface) when any resource becomes unhealthy. For the state of a device, use [Device health changed](flows/device-nodes.md#device-health-changed).
+Runs when a resource's health status really changes; a report with the same status does not fire. It is not delayed by the resource's [health notification grace period](resources/creating-resources.md#health-notifications). No settings. Payload contains the resource context and `health: { identifier, status, previousStatus, reason }`. Example: in a global flow, notify a [web service you defined](devices/http-devices.md#a-device-with-a-web-interface) when any resource becomes unhealthy. For the state of a device, use [Device health changed](flows/device-nodes.md#device-health-changed).
 
 | Field                   | Description                             |
 | ----------------------- | --------------------------------------- |

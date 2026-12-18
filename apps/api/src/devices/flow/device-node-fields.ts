@@ -8,6 +8,7 @@ import type {
   DeviceState,
   DeviceText,
 } from '@attraccess/plugins-backend-sdk';
+import { isCustomDeviceProvider } from '@attraccess/application-models';
 import {
   ARGUMENT_PREFIX,
   conditionChoices,
@@ -377,8 +378,11 @@ export function healthFields(config: Config): Fields {
       refreshesSchema: true,
     },
   };
-  // Only these devices are heard through a server that can be away while the device is fine.
-  const connection = config.provider === 'custom' ? { ignoreConnectionLoss: ignoreConnectionLossProperty() } : {};
+  // Only the devices administrators define are heard through a connection that can be away while the device is fine.
+  const connection: Record<string, Property> =
+    typeof config.provider === 'string' && isCustomDeviceProvider(config.provider)
+      ? { ignoreConnectionLoss: ignoreConnectionLossProperty() }
+      : {};
   if (config.startWhen !== 'becomes') return { properties: { ...properties, ...connection }, required: ['startWhen'] };
   properties.states = {
     type: 'array',

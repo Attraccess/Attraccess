@@ -7,8 +7,8 @@ import { ACTOR, BROKER, CustomDeviceRig } from './testing/custom-device-rig.test
 const EVENT = ResourceFlowNodeType.INPUT_DEVICE_EVENT;
 
 const door = {
-  connections: [{ id: 'broker', kind: 'mqtt' as const, serverId: BROKER }],
-  events: [{ key: 'door', name: 'Door', connectionId: 'broker', topic: 'door/+', includeRetained: true }],
+  serverId: BROKER,
+  events: [{ key: 'door', name: 'Door', topic: 'door/+', includeRetained: true }],
 };
 
 describe('device nodes with messages the broker keeps', () => {
@@ -18,12 +18,12 @@ describe('device nodes with messages the broker keeps', () => {
 
   const offer = () => {
     rig = new DeviceFlowRig();
-    rig.offer('tested', custom.provider);
+    rig.offer('mqtt', custom.mqtt);
   };
 
   beforeEach(async () => {
     custom = new CustomDeviceRig();
-    node = { provider: 'tested', deviceId: await custom.add(door), part: 'main', event: 'door' };
+    node = { provider: 'mqtt', deviceId: await custom.addMqtt(door), part: 'main', event: 'door' };
     custom.broker.send(BROKER, 'door/a', { open: true }, true);
   });
 
@@ -38,7 +38,7 @@ describe('device nodes with messages the broker keeps', () => {
     await rig.start();
     await eventually(() => expect(rig.startsOf(trigger)).toHaveLength(1));
     expect(rig.startsOf(trigger)[0]).toMatchObject({ data: { topic: 'door/a', payload: { open: true } } });
-    await custom.devices.update(node.deviceId, { name: 'Renamed', definition: door }, ACTOR);
+    await custom.mqttDevices.update(node.deviceId, 'Renamed', door, ACTOR);
     await quiet();
     expect(rig.startsOf(trigger)).toHaveLength(1);
     custom.broker.send(BROKER, 'door/a', { open: false }, true);
@@ -48,7 +48,7 @@ describe('device nodes with messages the broker keeps', () => {
   it('starts it also for a message that came before this instance was the one to start flows', async () => {
     offer();
     // A read node of another flow has the device observed already.
-    const release = rig.watch.watch('tested', node.deviceId);
+    const release = rig.watch.watch('mqtt', node.deviceId);
     await eventually(() => expect(custom.topics.kept(BROKER, 'door/+')).toHaveLength(1));
     const trigger = rig.addNode(EVENT, node);
     await rig.start();
@@ -96,14 +96,14 @@ describe('device nodes with messages the broker keeps', () => {
       key: 'state',
       name: 'State',
       type: 'text' as const,
-      source: { kind: 'mqtt' as const, connectionId: 'broker', topic: 'plug/button' },
+      source: { topic: 'plug/button' },
     };
-    const button = { key: 'button', name: 'Button', connectionId: 'broker', topic: 'plug/#' };
-    const { connections } = door;
+    const button = { key: 'button', name: 'Button', topic: 'plug/#' };
+    const { serverId } = door;
 
     const pressTwice = async (deviceId: string) => {
       offer();
-      const trigger = rig.addNode(EVENT, { provider: 'tested', deviceId, part: 'main', event: 'button' });
+      const trigger = rig.addNode(EVENT, { provider: 'mqtt', deviceId, part: 'main', event: 'button' });
       await rig.start();
       await eventually(() => expect(custom.broker.filters(BROKER)).toContain('plug/#'));
       await quiet();
@@ -116,14 +116,14 @@ describe('device nodes with messages the broker keeps', () => {
     };
 
     it('starts a flow once per message for one device', async () => {
-      await pressTwice(await custom.add({ connections, states: [state], events: [button] }));
+      await pressTwice(await custom.addMqtt({ serverId, states: [state], events: [button] }));
     });
 
     it('starts it once per message for two devices', async () => {
-      const other = await custom.add({ connections, states: [state] }, 'Other');
-      const id = await custom.add({ connections, events: [button] });
+      const other = await custom.addMqtt({ serverId, states: [state] }, 'Other');
+      const id = await custom.addMqtt({ serverId, events: [button] });
       const observer = new DeviceWatchService(custom.registry);
-      const release = observer.watch('custom', other);
+      const release = observer.watch('mqtt', other);
       await eventually(() => expect(custom.broker.filters(BROKER)).toContain('plug/button'));
       await pressTwice(id);
       release();
@@ -136,20 +136,20 @@ describe('device health nodes of a device that is observed already', () => {
   it('start with the opt-in for a device that was found offline before this instance was the one to start flows', async () => {
     const custom = new CustomDeviceRig();
     const rig = new DeviceFlowRig();
-    rig.offer('tested', custom.provider);
-    const deviceId = await custom.add({
-      connections: door.connections,
-      availability: { connectionId: 'broker', topic: 'plug/LWT', online: 'Online', offline: 'Offline' },
+    rig.offer('mqtt', custom.mqtt);
+    const deviceId = await custom.addMqtt({
+      serverId: door.serverId,
+      availability: { topic: 'plug/LWT', online: 'Online', offline: 'Offline' },
     });
     custom.broker.send(BROKER, 'plug/LWT', 'Offline', true);
-    const release = rig.watch.watch('tested', deviceId);
+    const release = rig.watch.watch('mqtt', deviceId);
     await eventually(() => {
-      const model = rig.watch.model('tested', deviceId);
+      const model = rig.watch.model('mqtt', deviceId);
       expect(model?.health.state).toBe('unreachable');
       expect(model?.interruption).not.toBeNull();
     });
     const trigger = rig.addNode(ResourceFlowNodeType.INPUT_DEVICE_HEALTH_CHANGED, {
-      provider: 'tested',
+      provider: 'mqtt',
       deviceId,
       startWhen: 'becomes',
       states: ['reachable', 'unreachable'],

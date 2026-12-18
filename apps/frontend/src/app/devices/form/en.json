@@ -1,10 +1,6 @@
 {
-  "createTitle": "New device",
-  "editTitle": "Edit {{name}}",
-  "editFallbackTitle": "Edit device",
   "loading": "Loading the device…",
   "loadError": "The device could not be loaded",
-  "notFound": "This device does not exist",
   "save": "Save",
   "create": "Create device",
   "cancel": "Cancel",
@@ -24,26 +20,27 @@
   "more": "More settings",
   "unnamed": "Without a name",
   "device": {
-    "title": "Device",
+    "title": "General",
     "name": "Name",
     "type": "Type",
     "typeHint": "Decides the icon and which device is suggested first.",
-    "model": "Manufacturer and model",
-    "availability": "The device reports itself whether it is online",
-    "availabilityHint": "Many MQTT devices do this on a topic of their own. Without it Attraccess judges by the values that arrive.",
-    "availabilityTopic": "Topic",
+    "model": "Manufacturer and model"
+  },
+  "availability": {
+    "title": "Availability",
+    "switch": "The device reports itself whether it is online",
+    "hint": "Many MQTT devices do this on a topic of their own. Without it Attraccess judges by the values that arrive.",
+    "topic": "Topic",
     "online": "Text when online",
     "offline": "Text when offline"
   },
   "connections": {
-    "title": "Connections",
-    "intro": "How Attraccess reaches the device. Most devices need one.",
-    "addMqtt": "Add MQTT server",
-    "addHttp": "Add HTTP address",
-    "mqtt": "MQTT",
-    "http": "HTTP",
-    "mqttNamed": "MQTT: {{name}}",
-    "httpNamed": "HTTP: {{name}}",
+    "titleHttp": "Connection",
+    "introHttp": "Where Attraccess reaches the device.",
+    "titleMqtt": "MQTT server",
+    "addHttp": "Set up the address",
+    "addAnotherHttp": "Add another address",
+    "unnamed": "Address {{number}}",
     "server": "MQTT server",
     "serverHint": "The server the device is connected to. Servers are set up under Devices, MQTT servers.",
     "baseUrl": "Address",
@@ -58,10 +55,7 @@
     "username": "Username",
     "password": "Password",
     "token": "Access token",
-    "remove": "Remove connection {{name}}",
-    "removeTitle": "Remove this connection?",
-    "removeUses": "These use it and need another connection afterwards:",
-    "removeAvailability": "Whether the device is online"
+    "remove": "Remove address {{name}}"
   },
   "states": {
     "title": "States",
@@ -98,7 +92,6 @@
   "events": {
     "title": "Events",
     "intro": "Something that happens once, such as a button press or a scanned code. Flows can start with it.",
-    "needsMqtt": "Events arrive over MQTT. Add an MQTT server under Connections first.",
     "add": "Add event",
     "name": "Name",
     "nameHint": "For example “Button pressed”.",
@@ -135,7 +128,8 @@
     "timeoutSeconds": "Give up after (seconds)",
     "timeoutSecondsHint": "Empty: no limit.",
     "inputs": "Inputs",
-    "inputsIntro": "Values a flow passes to the action, such as a brightness. Insert them into the topic, address or message.",
+    "inputsIntroHttp": "Values a flow passes to the action, such as a brightness. Insert them into the path or the content to send.",
+    "inputsIntroMqtt": "Values a flow passes to the action, such as a brightness. Insert them into the topic or message.",
     "addInput": "Add input",
     "insert": "Insert input",
     "remove": "Remove action {{name}}",
@@ -194,7 +188,9 @@
   "secret": {
     "stored": "Stored. It is never shown.",
     "replace": "Replace",
-    "keep": "Keep the stored one"
+    "keep": "Keep the stored one",
+    "show": "Show the value",
+    "hide": "Hide the value"
   },
   "qos": {
     "label": "Delivery (QoS)",

@@ -2,7 +2,6 @@ import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { useAuth } from '../../../../hooks/useAuth';
 import { MQTT_EXPLORER_PERMISSION } from '../../../mqtt/explorer/permission';
 import { usePageVisible } from '../../../mqtt/explorer/usePageVisible';
-import type { DraftConnection } from '../model/draft';
 import { LiveSamplesContext, type ListeningStatus } from './LiveSamplesContext';
 import { LiveSamplesStore } from './LiveSamplesStore';
 import { ServerListener } from './ServerListener';
@@ -18,15 +17,16 @@ const withOne = (set: ReadonlySet<number>, id: number, isIn: boolean): ReadonlyS
 };
 
 interface LiveSamplesProviderProps {
-  connections: readonly DraftConnection[];
+  /** The server of the MQTT device; null until one is chosen. */
+  serverId: number | null;
   children: ReactNode;
 }
 
 /**
- * Listens to all messages of each MQTT server the connections use while the form is open and the tab is shown, so its
- * fields can suggest topics, paths and values. One subscription per server, however many fields there are.
+ * Listens to all messages of the MQTT device's server while the form is open and the tab is shown, so its fields can
+ * suggest topics, paths and values. One subscription, however many fields there are; a new one when the server changes.
  */
-export function LiveSamplesProvider({ connections, children }: Readonly<LiveSamplesProviderProps>) {
+export function LiveSamplesProvider({ serverId, children }: Readonly<LiveSamplesProviderProps>) {
   const { hasPermission } = useAuth();
   const canListen = hasPermission(MQTT_EXPLORER_PERMISSION);
   const isVisible = usePageVisible();
@@ -35,15 +35,11 @@ export function LiveSamplesProvider({ connections, children }: Readonly<LiveSamp
   const [unavailable, setUnavailableIds] = useState(NONE);
   const [attempts, setAttempts] = useState<ReadonlyMap<number, number>>(new Map());
 
-  const serverKey = [
-    ...new Set(connections.flatMap((item) => (item.kind === 'mqtt' && item.serverId !== null ? [item.serverId] : []))),
-  ].join(',');
-  const serverIds = useMemo(() => (serverKey === '' ? [] : serverKey.split(',').map(Number)), [serverKey]);
-
   const onWorking = useCallback((id: number) => setUnavailableIds((ids) => withOne(ids, id, false)), []);
   const onUnavailable = useCallback((id: number) => setUnavailableIds((ids) => withOne(ids, id, true)), []);
   const value = useMemo(
     () => ({
+      serverId,
       store,
       statusOf: (id: number): ListeningStatus => {
         if (!canListen) return 'off';
@@ -53,23 +49,22 @@ export function LiveSamplesProvider({ connections, children }: Readonly<LiveSamp
       setPaused: (id: number, isPaused: boolean) => setPausedIds((ids) => withOne(ids, id, isPaused)),
       retry: (id: number) => setAttempts((all) => new Map(all).set(id, (all.get(id) ?? 0) + 1)),
     }),
-    [store, canListen, paused, unavailable],
+    [serverId, store, canListen, paused, unavailable],
   );
 
   return (
     <LiveSamplesContext value={value}>
-      {canListen &&
-        serverIds.map((id) => (
-          <ServerListener
-            // Another attempt is a new subscription.
-            key={`${id}:${attempts.get(id) ?? 0}`}
-            serverId={id}
-            enabled={isVisible && !paused.has(id)}
-            store={store}
-            onWorking={onWorking}
-            onUnavailable={onUnavailable}
-          />
-        ))}
+      {canListen && serverId !== null && (
+        <ServerListener
+          // Another server or another attempt is a new subscription.
+          key={`${serverId}:${attempts.get(serverId) ?? 0}`}
+          serverId={serverId}
+          enabled={isVisible && !paused.has(serverId)}
+          store={store}
+          onWorking={onWorking}
+          onUnavailable={onUnavailable}
+        />
+      )}
       {children}
     </LiveSamplesContext>
   );

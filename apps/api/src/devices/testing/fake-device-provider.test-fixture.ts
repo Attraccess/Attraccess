@@ -212,7 +212,8 @@ export class FakeDeviceProvider implements DeviceProvider {
     for (const deviceId of this.observers.keys()) this.snapshot(deviceId);
   }
 
-  remove(deviceId = 'plug'): void {
+  /** The device is gone, as if someone took it away; not `DeviceProvider.remove`, which this fake does not offer. */
+  forget(deviceId = 'plug'): void {
     this.devices.delete(deviceId);
     this.observers.get(deviceId)?.device(null);
   }

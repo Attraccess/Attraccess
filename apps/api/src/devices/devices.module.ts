@@ -1,20 +1,28 @@
 import { Module } from '@nestjs/common';
 import { DevicesPersistenceModule } from '../database/adapters/devices/devices-persistence.module';
+import { LiveTopicsModule } from '../live-updates/live-topics.module';
 import { MqttPersistenceModule } from '../database/adapters/mqtt/mqtt-persistence.module';
 import { MqttModule } from '../mqtt/mqtt.module';
 import { ResourceListVisibilityModule } from '../resources/visibility/resource-list-visibility.module';
-import { CustomDeviceActionsService } from './custom/actions/custom-device-actions.service';
+import { HttpDeviceActionsService } from './custom/actions/http-device-actions.service';
+import { MqttDeviceActionsService } from './custom/actions/mqtt-device-actions.service';
 import { CustomDeviceAuditService } from './custom/custom-device-audit.service';
-import { CustomDeviceController } from './custom/custom-device.controller';
-import { CustomDeviceProvider } from './custom/custom-device.provider';
-import { CustomDeviceService } from './custom/custom-device.service';
-import { CustomDeviceDiscoveryService } from './custom/discovery/custom-device-discovery.service';
+import { MqttDeviceDiscoveryService } from './custom/discovery/mqtt-device-discovery.service';
+import { HttpDeviceController } from './custom/http-device.controller';
+import { HttpDeviceProvider } from './custom/http-device.provider';
+import { HttpDeviceService } from './custom/http-device.service';
 import { HttpPollsService } from './custom/http/http-polls.service';
+import { MqttDeviceController } from './custom/mqtt-device.controller';
+import { MqttDeviceProvider } from './custom/mqtt-device.provider';
+import { MqttDeviceService } from './custom/mqtt-device.service';
 import { MqttExchangeService } from './custom/mqtt/mqtt-exchange.service';
 import { MqttTopicsService } from './custom/mqtt/mqtt-topics.service';
-import { CustomDeviceTrialService } from './custom/trial/custom-device-trial.service';
+import { HttpDeviceTrialService } from './custom/trial/http-device-trial.service';
+import { MqttDeviceTrialService } from './custom/trial/mqtt-device-trial.service';
 import { DeviceDirectoryController } from './directory/device-directory.controller';
 import { DeviceDirectoryService } from './directory/device-directory.service';
+import { DeviceLiveTopicsProvider } from './directory/device-live-topics.provider';
+import { DeviceManagementService } from './directory/device-management.service';
 import { DeviceLookupService } from './directory/device-lookup.service';
 import { DevicePresenterService } from './directory/device-presenter.service';
 import { DeviceViewService } from './directory/device-view.service';
@@ -34,8 +42,15 @@ import { DeviceProviderRegistry } from './provider-registry.service';
  * (`DeviceTriggerService`) and runs the nodes.
  */
 @Module({
-  imports: [DevicesPersistenceModule, MqttPersistenceModule, MqttModule, ResourceListVisibilityModule],
-  controllers: [CustomDeviceController, DeviceDirectoryController, ResourceDevicesController],
+  imports: [
+    DevicesPersistenceModule,
+    MqttPersistenceModule,
+    MqttModule,
+    ResourceListVisibilityModule,
+    LiveTopicsModule,
+  ],
+  // Before the directory: `devices/http/:id` is no `devices/:provider/:deviceId`.
+  controllers: [HttpDeviceController, MqttDeviceController, DeviceDirectoryController, ResourceDevicesController],
   providers: [
     DeviceProviderRegistry,
     DeviceWatchService,
@@ -49,13 +64,19 @@ import { DeviceProviderRegistry } from './provider-registry.service';
     DeviceViewService,
     DevicePresenterService,
     DeviceDirectoryService,
+    DeviceManagementService,
+    DeviceLiveTopicsProvider,
     ResourceDevicesService,
-    CustomDeviceService,
+    HttpDeviceService,
+    MqttDeviceService,
     CustomDeviceAuditService,
-    CustomDeviceActionsService,
-    CustomDeviceTrialService,
-    CustomDeviceDiscoveryService,
-    CustomDeviceProvider,
+    HttpDeviceActionsService,
+    MqttDeviceActionsService,
+    HttpDeviceTrialService,
+    MqttDeviceTrialService,
+    MqttDeviceDiscoveryService,
+    HttpDeviceProvider,
+    MqttDeviceProvider,
     HttpPollsService,
     MqttTopicsService,
     MqttExchangeService,

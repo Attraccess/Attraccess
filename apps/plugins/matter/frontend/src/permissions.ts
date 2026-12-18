@@ -36,7 +36,7 @@ export interface MatterPermissions {
    * nothing.
    */
   canManage: boolean;
-  /** The Commissioning tab: `matter.devices.commission`. */
+  /** Adding devices, removing them from the fabric and sharing them: `matter.devices.commission`. */
   canCommission: boolean;
   /** Test commands from the device page (`matter.devices.command-direct`). */
   canCommandDirect: boolean;
@@ -46,21 +46,27 @@ export interface MatterPermissions {
   canManageThread: boolean;
 }
 
+/** The permissions an auth state grants. */
+export function matterPermissionsOf(current: AttraccessFrontendPluginAuthData | null): MatterPermissions {
+  const has = (key: string) => hasPluginAuthPermission(current, key);
+  const canRead = has(MATTER_DEVICES_READ);
+  const canReadThread = has(THREAD_NETWORK_READ);
+  return {
+    known: current !== null,
+    canRead,
+    canManage: canRead && has(MATTER_DEVICES_MANAGE),
+    canCommission: has(MATTER_DEVICES_COMMISSION),
+    canCommandDirect: has(MATTER_DEVICES_COMMAND_DIRECT),
+    canReadThread,
+    canManageThread: canReadThread && has(THREAD_NETWORK_MANAGE),
+  };
+}
+
+/** The permissions right now, for the host's visibility callbacks (outside a component). */
+export const currentMatterPermissions = (): MatterPermissions => matterPermissionsOf(authData);
+
 export function useMatterPermissions(): MatterPermissions {
   const current = useSyncExternalStore(subscribe, () => authData);
   // One object per auth state, so memos and effects that depend on the permissions do not rerun on every render.
-  return useMemo(() => {
-    const has = (key: string) => hasPluginAuthPermission(current, key);
-    const canRead = has(MATTER_DEVICES_READ);
-    const canReadThread = has(THREAD_NETWORK_READ);
-    return {
-      known: current !== null,
-      canRead,
-      canManage: canRead && has(MATTER_DEVICES_MANAGE),
-      canCommission: has(MATTER_DEVICES_COMMISSION),
-      canCommandDirect: has(MATTER_DEVICES_COMMAND_DIRECT),
-      canReadThread,
-      canManageThread: canReadThread && has(THREAD_NETWORK_MANAGE),
-    };
-  }, [current]);
+  return useMemo(() => matterPermissionsOf(current), [current]);
 }

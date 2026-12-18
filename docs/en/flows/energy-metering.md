@@ -51,7 +51,7 @@ Select the same meter in both metering nodes of each branch. In **Metering ready
 
 ### Bill a session from the counter of a device
 
-For every device with a counter: a Shelly or Matter plug, or [your own device](devices/self-defined-devices.md) over HTTP or MQTT.
+For every device with a counter: a Shelly or Matter plug, or an [HTTP device](devices/http-devices.md) or an [MQTT device](devices/mqtt-devices.md).
 
 1. Create a meter, for example "Energy", and set its price per kWh in the billing settings.
 2. **Metering start** → [**Read device state**](flows/device-nodes.md#read-device-state) → **Metering ready**. Read the counter (for example "Energy counter"), not the power. Choose **Read from**: **Device, now** where it is offered. **Baseline value**: `{{device.value}}`.
@@ -66,7 +66,7 @@ What happens when the device cannot be read:
 Check these points before you bill:
 
 - **The price is per unit of the counter.** Attraccess does not convert: look at the unit behind the value on the Devices page. For a counter in Wh, use `{{divide device.value 1000}}` in both nodes to bill kWh.
-- **The value has to be current.** Values that are only reported (MQTT) may be minutes old. Let the device report often, otherwise the beginning or end of a session is billed inexactly, and set **Outdated after** on the state of your own MQTT device, so that an old value is not used. If the device answers a request over MQTT, ask it instead: **Control device** with an action that has [an answer topic](devices/self-defined-devices.md#actions), and for example `{{device.data.payload.StatusSNS.ENERGY.Total}}` as the value.
+- **The value has to be current.** Values that are only reported (MQTT) may be minutes old. Let the device report often, otherwise the beginning or end of a session is billed inexactly, and set **Outdated after** on the state of your MQTT device, so that an old value is not used. If the device answers a request over MQTT, ask it instead: **Control device** with an action that has [an answer topic](devices/mqtt-devices.md#actions), and for example `{{device.data.payload.StatusSNS.ENERGY.Total}}` as the value.
 - **Never reset a counter that is billed**, neither in the app of the device nor with a flow. Use a counter that keeps its value when the power is cut.
 
 > [!WARNING]

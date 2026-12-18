@@ -11,7 +11,7 @@ interface ServerInUseDialogProps {
   onClose: () => void;
 }
 
-/** Why a server was not deleted: the self-defined devices that go over it, each with the page to change it. */
+/** Why a server was not deleted: the MQTT devices that go over it, each with the page to change it. */
 export function ServerInUseDialog({ refusal, onClose }: Readonly<ServerInUseDialogProps>) {
   const { t } = useTranslations({ en, de });
   return (
@@ -27,7 +27,7 @@ export function ServerInUseDialog({ refusal, onClose }: Readonly<ServerInUseDial
       <ul className="list-disc pl-5 wrap-anywhere">
         {refusal?.devices.map(({ id, name }) => (
           <li key={id}>
-            <Link to={editDevicePath(id)} className="text-accent hover:underline">
+            <Link to={editDevicePath('mqtt', id)} className="text-accent hover:underline">
               {name}
             </Link>
           </li>

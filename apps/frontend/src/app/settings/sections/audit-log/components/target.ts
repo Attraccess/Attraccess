@@ -2,7 +2,7 @@ import { AuditEntryDto } from '@attraccess/react-query-client';
 import { auditLabel } from './auditLabel';
 import { TFunction } from '@attraccess/plugins-frontend-ui';
 
-/** There is one plugin system, and a self-defined device has an ID that is no number: theirs says nothing to anybody. */
+/** There is one plugin system, and an HTTP or MQTT device has an ID that is no number: theirs says nothing to anybody. */
 export const hasRecordNumber = ({ subjectType }: AuditEntryDto): boolean =>
   subjectType !== 'plugin-system' && subjectType !== 'custom-device';
 

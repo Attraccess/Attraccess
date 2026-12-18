@@ -23,6 +23,7 @@ import {
 import { ShellyNetworkError } from '../communication/http-client';
 import { ShellySessionService, STEP_TIMEOUT_MS } from '../communication/session.service';
 import { DeviceCredentialsService } from '../devices/credentials/service';
+import { ShellyMqttService } from '../devices/mqtt/service';
 import { DeviceRegistryService, type IdentifiedDevice } from '../devices/registry/service';
 import { componentKey, type StateKey } from '../state/component';
 import { readComponents } from '../state/read-components';
@@ -52,6 +53,7 @@ export class ShellyDeviceProvider implements DeviceProvider, OnModuleInit, OnApp
     @Inject(ShellyHealthBook) private readonly health: ShellyHealthBook,
     @Inject(ShellyWatcherFactory) private readonly watchers: ShellyWatcherFactory,
     @Inject(ShellyActionService) private readonly actions: ShellyActionService,
+    @Inject(ShellyMqttService) private readonly mqtt: ShellyMqttService,
   ) {}
 
   onModuleInit(): void {
@@ -134,5 +136,21 @@ export class ShellyDeviceProvider implements DeviceProvider, OnModuleInit, OnApp
 
   execute(request: DeviceActionRequest): Promise<DeviceActionResult> {
     return this.actions.execute(request);
+  }
+
+  /**
+   * Removes the device from the registry, and (best effort) the broker user Attraccess created for it. The device
+   * itself is not changed. A broker user that could not be removed is logged: the administrator removes it by hand.
+   */
+  async remove(deviceId: string): Promise<void> {
+    const device = await this.registry.findByHardwareId(deviceId);
+    if (!device) return;
+    const revokeFailed = await this.mqtt.revokeForDevice(device.id);
+    if (revokeFailed) {
+      this.context.logger.warn?.(
+        `Shelly ${deviceId} was removed, but its broker user "${revokeFailed.username}" could not be removed from the MQTT server ${revokeFailed.mqttServerId}: remove it by hand.`,
+      );
+    }
+    await this.registry.delete(device.id);
   }
 }

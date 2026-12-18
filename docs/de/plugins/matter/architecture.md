@@ -11,7 +11,7 @@
 
 Matter wird in zwei zusammenarbeitenden Teilen ausgeliefert, nicht als eingebauter Attraccess-Code:
 
-- **Das Matter-Plugin** (`apps/plugins/matter`) ist ein installierbares Attraccess-Plugin. Es verbindet sich mit dem Sidecar und bietet eine Admin-Seite (**Geräte → Matter**). Es braucht die Berechtigungen `PLUGIN_STORAGE` und `MANAGE_SECRETS`.
+- **Das Matter-Plugin** (`apps/plugins/matter`) ist ein installierbares Attraccess-Plugin. Es verbindet sich mit dem Sidecar und steckt seine Geräte in die Geräteseiten von Attraccess und bietet einen Bereich **Matter** unter **Einstellungen**. Es braucht die Berechtigungen `PLUGIN_STORAGE` und `MANAGE_SECRETS`.
 - **Der Matter-Sidecar** (`apps/matter-sidecar`) ist ein eigener Node.js-Prozess. Nur er lädt [matter.js](https://github.com/project-chip/matter.js) (`@matter/main`, auf ein exaktes Release festgelegt). Er speichert nichts auf der Festplatte.
 
 Eine gemeinsame Bibliothek, `libs/matter-contract`, definiert jede Anfrage, Antwort und jedes Event genau einmal, mit Laufzeitvalidierung (Zod). Sidecar und Plugin verwenden sie beide. Sie importiert niemals matter.js, Core-Code, Datenbank-Entitäten oder Plugins.
@@ -192,7 +192,7 @@ Der Sidecar steuert physische Anlagen und vertraut deshalb einem Aufrufer nie al
 
 ## Das Plugin verbindet sich mit dem Sidecar
 
-Ein Administrator richtet die Verbindung in der Weboberfläche ein (**Geräte → Matter**): Sidecar-URL, Service-Token und optional ein CA-Zertifikat. Diese CA wird dem Standard-Truststore von Node.js hinzugefügt (den mitgelieferten Stammzertifikaten plus etwaigen `NODE_EXTRA_CA_CERTS`) und ersetzt ihn nicht. Die URL darf `http` oder `https` sein und ein Pfadpräfix für einen Reverse-Proxy tragen (`https://host/prefix` führt zu `/prefix/v1/...`). Das Token wird vom Host verschlüsselt gespeichert (`MANAGE_SECRETS`), in einer Tabelle seines [Plugin-Speichers](plugins/plugin-storage.md) (`PLUGIN_STORAGE`), nie wieder angezeigt und erscheint nie in Logs, Fehlern, Statusantworten oder Audit-Einträgen. Nur Benutzer mit der Berechtigung `matter.devices.manage` können die Einstellungen lesen oder ändern; `matter.devices.read` zeigt den Verbindungsstatus (siehe [Berechtigungen](plugins/matter/permissions.md)). Jede Änderung wird ohne Geheimnisse im Audit-Log festgehalten.
+Ein Administrator richtet die Verbindung in der Weboberfläche ein (**Einstellungen → Matter → Infrastruktur**): Sidecar-URL, Service-Token und optional ein CA-Zertifikat. Diese CA wird dem Standard-Truststore von Node.js hinzugefügt (den mitgelieferten Stammzertifikaten plus etwaigen `NODE_EXTRA_CA_CERTS`) und ersetzt ihn nicht. Die URL darf `http` oder `https` sein und ein Pfadpräfix für einen Reverse-Proxy tragen (`https://host/prefix` führt zu `/prefix/v1/...`). Das Token wird vom Host verschlüsselt gespeichert (`MANAGE_SECRETS`), in einer Tabelle seines [Plugin-Speichers](plugins/plugin-storage.md) (`PLUGIN_STORAGE`), nie wieder angezeigt und erscheint nie in Logs, Fehlern, Statusantworten oder Audit-Einträgen. Nur Benutzer mit der Berechtigung `matter.devices.manage` können die Einstellungen lesen oder ändern; `matter.devices.read` zeigt den Verbindungsstatus (siehe [Berechtigungen](plugins/matter/permissions.md)). Jede Änderung wird ohne Geheimnisse im Audit-Log festgehalten.
 
 Das Plugin startet die Verbindung, ohne auf den Sidecar zu warten. **Ein fehlender, neu startender, ablehnender oder inkompatibler Sidecar hindert weder Attraccess noch das Plugin am Laden**; stattdessen zeigt das Plugin einen eindeutigen Zustand:
 

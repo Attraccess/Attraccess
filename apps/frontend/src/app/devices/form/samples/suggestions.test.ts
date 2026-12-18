@@ -209,13 +209,12 @@ it('cuts long texts for a list onto one line', () => {
 describe('a source', () => {
   it('lists what its kind of field suggests, and says cheaply whether there is anything', () => {
     const samples = seen(message('t', '{"a":"b"}'));
-    const connectionId = 'mqtt';
-    expect(values(suggestionsOf(samples, { connectionId, kind: 'topics' }))).toEqual(['t']);
-    expect(values(suggestionsOf(samples, { connectionId, kind: 'paths', topic: 't' }))).toEqual(['a']);
-    expect(values(suggestionsOf(samples, { connectionId, kind: 'values', topic: 't', path: 'a' }))).toEqual(['b']);
-    expect(hasSuggestions(samples, { connectionId, kind: 'paths', topic: 'other' })).toBe(false);
-    expect(hasSuggestions(samples, { connectionId, kind: 'values', topic: 't', path: 'a' })).toBe(true);
-    expect(hasSuggestions(NO_SAMPLES, { connectionId, kind: 'topics' })).toBe(false);
+    expect(values(suggestionsOf(samples, { kind: 'topics' }))).toEqual(['t']);
+    expect(values(suggestionsOf(samples, { kind: 'paths', topic: 't' }))).toEqual(['a']);
+    expect(values(suggestionsOf(samples, { kind: 'values', topic: 't', path: 'a' }))).toEqual(['b']);
+    expect(hasSuggestions(samples, { kind: 'paths', topic: 'other' })).toBe(false);
+    expect(hasSuggestions(samples, { kind: 'values', topic: 't', path: 'a' })).toBe(true);
+    expect(hasSuggestions(NO_SAMPLES, { kind: 'topics' })).toBe(false);
   });
 
   it('with a filter that is not valid names only the topic of that exact name', () => {

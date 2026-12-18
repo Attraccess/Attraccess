@@ -1,4 +1,4 @@
-import { CUSTOM_DEVICE_PROVIDER } from '@attraccess/application-models';
+import { MQTT_DEVICE_PROVIDER } from '@attraccess/application-models';
 import { ResourceFlowNodeType } from '@attraccess/react-query-client';
 import type { ValueType } from '../../../../mqtt/explorer/payloadValues';
 
@@ -37,7 +37,7 @@ function conditionType({ startWhen, equals }: NodeData): ValueType | null {
 }
 
 function resetKeys(data: NodeData, kind: TopicKind): Partial<Record<ResetSetting, string[]>> {
-  // An event of a self-defined device has no filters, and a topic cannot be asked for its value.
+  // An event of a MQTT device has no filters, and a topic cannot be asked for its value.
   if (kind.as === 'event') return { filters: filterKeysOf(data).filter((key) => isSet(data[key])) };
   const condition = conditionType(data);
   const isOtherType = condition !== null && condition !== kind.type;
@@ -60,7 +60,7 @@ export function topicNodeData({ deviceId, key }: Omit<TopicTarget, 'as'>, kind: 
   const dropped = new Set(Object.values(resetKeys(current, kind)).flat());
   return {
     ...Object.fromEntries(Object.entries(current).filter(([name]) => !dropped.has(name))),
-    provider: CUSTOM_DEVICE_PROVIDER,
+    provider: MQTT_DEVICE_PROVIDER,
     deviceId,
     part: 'main',
     [kind.as]: key,

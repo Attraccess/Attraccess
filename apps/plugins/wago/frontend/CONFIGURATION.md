@@ -1,10 +1,10 @@
 # WAGO configuration
 
-The controller list and commissioning completion link to `/wago/controllers/:controllerId/configuration`. The host authorizes the route with `resources.update`. The page renders the live front panel; `/wago/controllers/:controllerId/configuration/history` shows revisions, rollback and rejection details.
+The WAGO controller pages are part of the device pages of Attraccess: `/devices/wago/:controllerId/configuration` renders the live front panel and `/devices/wago/:controllerId/history` shows revisions, rollback and rejection details. The old `/wago/controllers/:controllerId/configuration` and `/wago/controllers/:controllerId/configuration/history` URLs redirect there; `/wago` redirects to the device list filtered to WAGO. Adding a controller (commissioning, enrollment) happens on the add page `/devices/new/wago/controller`; the details, software, network and removal of a controller are in the Settings tab; the default MQTT server is in the WAGO section of the system settings.
 
 Channel and physical-point IDs remain stable through renaming and reassignment. Names and preset applications live in `presetProvenance` as `{ editor: { names, presets } }`. This metadata is stored with drafts and revisions but is excluded from controller payloads and content hashes. Unsupported hardware assignments remain intact.
 
-If there is no saved draft, the latest applied revision is read through `configuration/baseline`. Opening the page never creates a draft.
+If there is no saved draft, the latest applied revision is read through `configuration/baseline`. Opening the tab never creates a draft.
 
 Saving validates the complete candidate and sends the identity of the draft that was loaded: its timestamp, snapshot and provenance, or null when creating the first draft. The backend compares this identity inside the configuration lock before persisting, including metadata-only changes at the same timestamp. Older clients may omit the identity.
 

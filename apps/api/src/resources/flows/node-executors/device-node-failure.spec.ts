@@ -3,7 +3,7 @@ import { DeviceTargetGoneError } from '../../../devices/errors';
 import { runDeviceNode } from './device-node-failure';
 
 const node = {
-  data: { provider: 'custom', deviceId: '1b2c', part: 'main', label: 'meter' },
+  data: { provider: 'http', deviceId: '1b2c', part: 'main', label: 'meter' },
 } as unknown as FlowNodeRecord;
 const fail = (error: Error) => runDeviceNode(node, () => Promise.reject(error));
 

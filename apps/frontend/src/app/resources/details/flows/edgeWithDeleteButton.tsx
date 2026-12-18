@@ -27,7 +27,7 @@ export function EdgeWithDeleteButton(props: EdgeProps) {
         targetY,
         targetPosition,
       }),
-    [sourceX, sourceY, sourcePosition, targetX, targetY, targetPosition]
+    [sourceX, sourceY, sourcePosition, targetX, targetY, targetPosition],
   );
 
   const { setEdges } = useReactFlow();
@@ -51,7 +51,9 @@ export function EdgeWithDeleteButton(props: EdgeProps) {
             }}
             onPress={removeEdge}
             isIconOnly
-          ><Trash2Icon /></Button>
+          >
+            <Trash2Icon />
+          </Button>
         )}
       </EdgeLabelRenderer>
     </>

@@ -1,5 +1,5 @@
 // What keeps a flow from being converted, in the form the repair screen shows. Secrets never get into it.
-import type { FlowRepairProblem, FlowRepairProblemCode } from '@attraccess/application-models';
+import type { FlowRepairProblem, FlowRepairProblemCode } from './types';
 import { HTTP_SEND } from './flows';
 import type { FlowNode } from './flows';
 

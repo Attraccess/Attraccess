@@ -35,6 +35,7 @@ import { DevicesInCore1797200000000 } from './1797200000000-devices-in-core';
 import { EmailLayoutWebsiteLink1797300000000 } from './1797300000000-email-layout-website-link';
 import { FlowEditorMode1797400000000 } from './1797400000000-flow-editor-mode';
 import { SplitReceiptEmail1797500000000 } from './1797500000000-split-receipt-email';
+import { HttpAndMqttDeviceTables1797600000000 } from './1797600000000-http-and-mqtt-device-tables';
 
 /** The released PostgreSQL migration track, in order. Later schema changes are appended here as new migrations. */
 export const postgresMigrations = [
@@ -75,4 +76,5 @@ export const postgresMigrations = [
   EmailLayoutWebsiteLink1797300000000,
   FlowEditorMode1797400000000,
   SplitReceiptEmail1797500000000,
+  HttpAndMqttDeviceTables1797600000000,
 ];

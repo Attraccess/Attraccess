@@ -1,5 +1,5 @@
-// The MQTT side of an observed device: its state topics, its events and the topic on which it says whether it is online.
-import type { CustomDeviceDefinition, CustomDeviceStateDefinition } from '@attraccess/application-models';
+// An observed MQTT device: its state topics, its events and the topic on which it says whether it is online.
+import type { MqttDeviceDefinition, MqttDeviceState } from '@attraccess/application-models';
 import { unavailableReading, type DeviceEventOccurrence, type DeviceReading } from '@attraccess/plugins-backend-sdk';
 import { eventOf } from '../mqtt/device-event';
 import type { MqttTopicsService, TopicMessage } from '../mqtt/mqtt-topics.service';
@@ -7,24 +7,15 @@ import { textOf, valueAt } from '../model/value-path';
 import type { DeviceSource, SourceListener, SourceUpdate, StateValue, Verdict } from './source';
 import { StateValues } from './state-values';
 
-type MqttState = CustomDeviceStateDefinition & {
-  source: Extract<CustomDeviceStateDefinition['source'], { kind: 'mqtt' }>;
-};
-type Topic = { serverId: number; topic: string; qos: number | null; states: MqttState[] };
-
-export interface MqttSourceListener extends SourceListener {
-  event(occurrence: DeviceEventOccurrence): void;
-}
+type MqttState = MqttDeviceState;
+type Topic = { topic: string; qos: number | null; states: MqttState[] };
 
 /** How long a connection or the first word about being online may take before the device counts as not heard. */
 export const VERDICT_WITHIN_MS = 3_000;
 
-const isMqttState = (state: CustomDeviceStateDefinition): state is MqttState => state.source.kind === 'mqtt';
-
 export class MqttSource implements DeviceSource {
   private readonly values: StateValues;
   private readonly topics: Topic[] = [];
-  private readonly servers: ReadonlyMap<string, number>;
   /** What the device last said about itself; null: nothing since its server is connected, or it never does. */
   private online: boolean | null = null;
   /** The servers that sent anything since they are connected. */
@@ -35,17 +26,17 @@ export class MqttSource implements DeviceSource {
   private waited = false;
 
   constructor(
-    private readonly definition: CustomDeviceDefinition,
+    private readonly definition: MqttDeviceDefinition,
     private readonly service: MqttTopicsService,
-    private readonly listener: MqttSourceListener,
+    private readonly listener: SourceListener,
     private readonly minuteMs = 60_000,
   ) {
-    this.servers = new Map(
-      definition.connections.flatMap((connection) =>
-        connection.kind === 'mqtt' ? [[connection.id, connection.serverId] as const] : [],
-      ),
-    );
-    this.values = new StateValues(definition.states.filter(isMqttState));
+    this.values = new StateValues(definition.states);
+  }
+
+  /** What an MQTT device hears does not depend on what somebody looks at. */
+  look(): void {
+    // Nothing: it listens to its topics from the start.
   }
 
   /** Begins to listen. What is known of the topics already counts at once. */
@@ -56,9 +47,9 @@ export class MqttSource implements DeviceSource {
     this.openAvailability();
     for (const state of this.values.states as MqttState[]) this.addState(state);
     for (const topic of this.topics) {
-      const { serverId, qos } = topic;
+      const { serverId } = this.definition;
       this.releases.push(
-        this.service.listen(serverId, topic.topic, qos, (message) => this.stateMessage(topic, message)),
+        this.service.listen(serverId, topic.topic, topic.qos, (message) => this.stateMessage(topic, message)),
       );
       const last = this.service.last(serverId, topic.topic);
       if (last) this.take(topic, last, false);
@@ -77,16 +68,15 @@ export class MqttSource implements DeviceSource {
   }
 
   readings(): StateValue[] {
-    return this.values.all().map(({ state, reading }) => ({ state, reading: this.shown(state as MqttState, reading) }));
+    return this.values.all().map(({ state, reading }) => ({ state, reading: this.shown(reading) }));
   }
 
   /** The events the broker keeps. */
   kept(): DeviceEventOccurrence[] {
-    return this.definition.events.flatMap((event) => {
-      const serverId = this.servers.get(event.connectionId);
-      const messages = serverId === undefined ? [] : this.service.kept(serverId, event.topic);
-      return messages.flatMap((message) => eventOf(event, message) ?? []);
-    });
+    const { serverId, events } = this.definition;
+    return events.flatMap((event) =>
+      this.service.kept(serverId, event.topic).flatMap((message) => eventOf(event, message) ?? []),
+    );
   }
 
   release(): void {
@@ -97,31 +87,23 @@ export class MqttSource implements DeviceSource {
 
   // --- listening ---------------------------------------------------------------------------------
 
-  /** The servers the device uses for anything; one no state, event or action names is not part of it. */
+  /** The server, unless the device has nothing at all that uses it. */
   private usedServers(): Set<number> {
-    const { availability, states, events, actions } = this.definition;
-    const ids = [
-      availability?.connectionId,
-      ...states.map(({ source }) => source.connectionId),
-      ...events.map(({ connectionId }) => connectionId),
-      ...actions.map(({ request }) => request.connectionId),
-    ];
-    return new Set(ids.flatMap((id) => (id ? (this.servers.get(id) ?? []) : [])));
+    const { serverId, availability, states, events, actions } = this.definition;
+    const used = availability !== null || states.length + events.length + actions.length > 0;
+    return new Set(used ? [serverId] : []);
   }
 
   private addState(state: MqttState): void {
-    const { connectionId, topic, qos } = state.source;
-    const serverId = this.servers.get(connectionId);
-    if (serverId === undefined) return;
-    const known = this.topics.find((it) => it.serverId === serverId && it.topic === topic && it.qos === qos);
+    const { topic, qos } = state.source;
+    const known = this.topics.find((it) => it.topic === topic && it.qos === qos);
     if (known) known.states.push(state);
-    else this.topics.push({ serverId, topic, qos, states: [state] });
+    else this.topics.push({ topic, qos, states: [state] });
   }
 
   private openAvailability(): void {
-    const { availability } = this.definition;
-    const serverId = availability && this.servers.get(availability.connectionId);
-    if (!availability || typeof serverId !== 'number') return;
+    const { availability, serverId } = this.definition;
+    if (!availability) return;
     const said = ({ content }: TopicMessage): boolean | null => {
       const found = valueAt(content, availability.path);
       const word = 'value' in found ? textOf(found.value) : null;
@@ -139,9 +121,8 @@ export class MqttSource implements DeviceSource {
   }
 
   private openEvents(): void {
+    const { serverId } = this.definition;
     for (const event of this.definition.events) {
-      const serverId = this.servers.get(event.connectionId);
-      if (serverId === undefined) continue;
       this.releases.push(
         this.service.listen(serverId, event.topic, event.qos, (message) => {
           const isNew = !this.heard.has(serverId);
@@ -159,11 +140,11 @@ export class MqttSource implements DeviceSource {
   // --- what happens ------------------------------------------------------------------------------
 
   private connection(serverId: number, connected: boolean): void {
-    const states = this.topics.filter((topic) => topic.serverId === serverId).flatMap((topic) => topic.states);
+    const states = this.topics.flatMap((topic) => topic.states);
     this.heard.delete(serverId);
     // One that was connected and is not any more needs no more patience.
     if (!connected) this.waited = true;
-    if (this.servers.get(this.definition.availability?.connectionId ?? '') === serverId) this.online = null;
+    if (this.definition.availability) this.online = null;
     const lost = this.values.lose(states, connected ? 'not_reported' : 'broker_disconnected');
     for (const { key } of states) this.stopStaleTimer(key);
     this.tell({ changes: lost, live: false });
@@ -180,7 +161,7 @@ export class MqttSource implements DeviceSource {
       for (const topic of this.topics) {
         if (topic.states.some(({ key }) => this.values.get(key).available)) continue;
         this.values.lose(topic.states, 'not_reported');
-        this.service.repeat(topic.serverId, topic.topic);
+        this.service.repeat(this.definition.serverId, topic.topic);
       }
     }
     this.tell({ changes: this.values.all(), live: false });
@@ -192,7 +173,7 @@ export class MqttSource implements DeviceSource {
   }
 
   private take(topic: Topic, { content, retained, observedAt }: TopicMessage, arrives: boolean) {
-    this.heard.add(topic.serverId);
+    this.heard.add(this.definition.serverId);
     const details = retained
       ? { observedAt: null, freshness: 'unknown' as const }
       : { observedAt, freshness: 'fresh' as const };
@@ -222,7 +203,7 @@ export class MqttSource implements DeviceSource {
   // --- what counts -------------------------------------------------------------------------------
 
   private tell(...updates: SourceUpdate[]): void {
-    const shown = ({ state, reading }: StateValue) => ({ state, reading: this.shown(state as MqttState, reading) });
+    const shown = ({ state, reading }: StateValue) => ({ state, reading: this.shown(reading) });
     this.listener.changed(...updates.map(({ changes, live }) => ({ changes: changes.map(shown), live })));
   }
 
@@ -233,8 +214,8 @@ export class MqttSource implements DeviceSource {
     return this.online === false ? 'device_offline' : 'availability_unknown';
   }
 
-  private shown({ source }: MqttState, reading: DeviceReading): DeviceReading {
-    const silence = this.silence(this.servers.get(source.connectionId) ?? -1);
+  private shown(reading: DeviceReading): DeviceReading {
+    const silence = this.silence(this.definition.serverId);
     return silence === null ? reading : unavailableReading(silence, reading);
   }
 
@@ -246,7 +227,7 @@ export class MqttSource implements DeviceSource {
       const health = reason === 'broker_disconnected' ? 'unreachable' : 'unknown';
       return { works: this.waited ? false : null, health, reason };
     }
-    const states = this.topics.filter((topic) => topic.serverId === serverId).flatMap((topic) => topic.states);
+    const states = this.topics.flatMap((topic) => topic.states);
     if (states.length > 0 && states.every(({ key }) => this.values.get(key).reason === 'stale')) {
       return { works: true, health: 'stale', reason: 'stale' };
     }

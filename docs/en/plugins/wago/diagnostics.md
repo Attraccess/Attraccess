@@ -3,7 +3,7 @@
 > [!NOTE]
 > Only available when the **WAGO** plugin is installed. See [Installing Plugins](plugins/installing-plugins.md).
 
-Open **WAGO → Diagnostics** on a controller row. The view polls every five seconds and provides an **Open configuration** action. The controller list continues to poll permanent heartbeat connectivity independently of commissioning.
+The runtime and update status of a controller is in the **Controller** card on the **Settings** tab of its device page. The view polls every five seconds. The **Configuration · WAGO** tab is the front panel. The controller list continues to poll permanent heartbeat connectivity independently of commissioning.
 
 Applied configuration is not proof of physical I/O readiness. Diagnostics consumes canonical source timestamps and optional `state.readiness.hardwareAvailable` when supplied. Reported availability is shown separately: `false` invalidates samples, while `true` does not prove physical I/O readiness, which remains **unknown**. Concrete legacy payloads without source timestamps have **missing** source freshness and are never current. Retained output state can be old. Recent faults remain visible for the retention window; their disappearance is not evidence of recovery.
 
@@ -37,7 +37,7 @@ The controller counts the messages it drops without handling them, by reason: `o
 `overload` (arriving while its subscription already had 100 messages waiting). The counts shown are those from the
 latest fresh heartbeat; with a stale or missing heartbeat the view says there is no current report instead of showing
 old numbers. They are shown only for runtimes that advertise `bounded-messages-v1`; for older runtimes the view says
-the runtime version does not report them. The same counts appear in the controller details. A dropped message gets no
+the runtime version does not report them. The same counts appear in the **Controller** card on the **Settings** tab. A dropped message gets no
 reply: a dropped command times out like a command to an offline controller. Limits:
 [production support](plugins/wago/production-support.md#limits-the-integration-enforces).
 

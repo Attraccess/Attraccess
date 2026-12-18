@@ -13,5 +13,5 @@ export const hasLeft = (error: unknown): boolean =>
   error instanceof HttpException &&
   (error.getStatus() === 404 || (error.getResponse() as { code?: string }).code === 'fabric_absent');
 
-/** The device's page in the app. */
-export const pageOf = (nodeId: string) => `/matter/devices/${nodeId}`;
+/** The device's page in the app (the host's device page for every provider). */
+export const pageOf = (nodeId: string) => `/devices/matter/${nodeId}`;

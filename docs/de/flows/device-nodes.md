@@ -2,7 +2,7 @@
 
 <!-- llms-description: Die sechs Flow-Knoten für Geräte (Auslöser, lesen, warten, steuern) mit Einstellungen, Ausgängen, genauen Daten, Grenzwerten, Unterbrechungen, Fehlern und Beispielen. -->
 
-Sechs Flow-Knoten arbeiten mit jedem [Gerät](devices/overview.md), egal ob es von einem Plugin kommt (Shelly, Matter, WAGO), ein [Companion-PC](devices/companion.md) ist oder [von Ihnen selbst angelegt](devices/self-defined-devices.md) wurde, mit HTTP oder MQTT. Sie funktionieren in Ressourcen-Flows und in [globalen Flows](flows/global-flows.md) und stehen in der Knotenauswahl in der Gruppe **Geräte**.
+Sechs Flow-Knoten arbeiten mit jedem [Gerät](devices/overview.md), egal ob es von einem Plugin kommt (Shelly, Matter, WAGO), ein [Companion-PC](devices/companion.md) ist oder ein von Ihnen angelegtes [HTTP-Gerät](devices/http-devices.md) oder [MQTT-Gerät](devices/mqtt-devices.md) ist. Sie funktionieren in Ressourcen-Flows und in [globalen Flows](flows/global-flows.md) und stehen in der Knotenauswahl in der Gruppe **Geräte**.
 
 | Knoten                                                          | Typ                            | Was er tut                                                                                   |
 | --------------------------------------------------------------- | ------------------------------ | -------------------------------------------------------------------------------------------- |
@@ -99,7 +99,7 @@ Der Flow startet nur bei einem Wechsel zwischen zwei bekannten Zuständen. „Un
 | Einstellung                                           | Bedeutung                                                                                                                                                                                                                                                                                                                                                                                        |
 | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Auch den Zustand beim Start von Attraccess prüfen** | Nur bei **Wechselt zu einem von**. Startet den Flow, wenn der erste bekannte Zustand nach einem Start von Attraccess einer der gewählten ist. Das gilt auch nach einem Neustart oder einer Unterbrechung des Plugins, der Flow kann also für denselben Zustand erneut starten. `previousHealth` ist dann `null`. Beim Speichern oder Einschalten des Flows wird nicht geprüft. Normalerweise aus |
-| **Verbindungsverlust zum MQTT-Server ignorieren**     | Nur bei eigenen Geräten. Ein Gerät gilt als nicht erreichbar, solange Attraccess keine Verbindung zu seinem MQTT-Server hat. Schalten Sie dies ein, wenn nur das den Flow starten soll, was das Gerät selbst meldet. Hat das Gerät auch HTTP-Verbindungen, zählt weiterhin, was diese melden. Normalerweise aus                                                                                  |
+| **Verbindungsverlust zum MQTT-Server ignorieren**     | Nur bei MQTT-Geräten. Ein Gerät gilt als nicht erreichbar, solange Attraccess keine Verbindung zu seinem MQTT-Server hat. Schalten Sie dies ein, wenn nur das den Flow starten soll, was das Gerät selbst meldet. Normalerweise aus                                                                                                                                                              |
 
 ## Gerätezustand lesen
 
@@ -111,7 +111,7 @@ Liest einen Wert und gibt ihn weiter.
 | **Lesen von**  | **Gerät, jetzt** fragt das Gerät und wartet bis zu 5 Sekunden. **Ein älterer Wert kommt dabei nie als Ersatz.** **Letzter bekannter Wert** nimmt, was Attraccess schon weiß, außer der Wert ist veraltet |
 | **Bei Fehler** | Siehe [Wenn ein Knoten fehlschlägt](#wenn-ein-knoten-fehlschlägt)                                                                                                                                        |
 
-**Gerät, jetzt** gibt es nur, wo sich das Gerät fragen lässt: bei Matter, Shelly und Ihren eigenen HTTP-Geräten. Ein Wert über MQTT, ein WAGO-Kanal und ein PC melden sich nur von selbst. Dort nimmt der Knoten immer den zuletzt gemeldeten Wert.
+**Gerät, jetzt** gibt es nur, wo sich das Gerät fragen lässt: bei Matter, Shelly und Ihren HTTP-Geräten. Ein Wert über MQTT, ein WAGO-Kanal und ein PC melden sich nur von selbst. Dort nimmt der Knoten immer den zuletzt gemeldeten Wert.
 
 | Ausgang             | Wann                                                                                                                               |
 | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
@@ -143,7 +143,7 @@ Wartet, bis etwas zutrifft oder passiert, und macht dann weiter.
 
 Ein Neustart von Attraccess beendet das Warten; es geht danach nicht weiter.
 
-Um einen Befehl zu senden und auf die Antwort eines Geräts zu warten, nehmen Sie nicht zwei Knoten. Geben Sie der Aktion [ein Antwort-Topic](devices/self-defined-devices.md#aktionen): Ein Gerät antwortet oft, bevor der zweite Knoten zuhört.
+Um einen Befehl zu senden und auf die Antwort eines Geräts zu warten, nehmen Sie nicht zwei Knoten. Geben Sie der Aktion [ein Antwort-Topic](devices/mqtt-devices.md#aktionen): Ein Gerät antwortet oft, bevor der zweite Knoten zuhört.
 
 ## Gerät steuern
 
@@ -240,7 +240,7 @@ Von **Geräteereignis** und **Auf Gerät warten**:
 ```json
 {
   "device": {
-    "provider": "custom",
+    "provider": "mqtt",
     "deviceId": "3f0c9c0e-6a1b-4c7e-9d58-2b1f0e7a4c65",
     "deviceName": "Etikettendrucker",
     "part": "main",
@@ -279,7 +279,7 @@ Von **Geräteereignis** und **Auf Gerät warten**:
 ```json
 {
   "device": {
-    "provider": "custom",
+    "provider": "http",
     "deviceId": "3f0c9c0e-6a1b-4c7e-9d58-2b1f0e7a4c65",
     "deviceName": "Relaisbox",
     "part": "main",
@@ -315,7 +315,7 @@ Siehe [Eine Sitzung nach dem Zähler eines Geräts abrechnen](flows/energy-meter
 
 ### Benachrichtigen, wenn ein Gerät offline ist
 
-**Geräteerreichbarkeit geändert**, **Wechselt zu einem von**: **Nicht erreichbar** → **Gerät steuern** mit einem [Webdienst, den Sie angelegt haben](devices/self-defined-devices.md#ein-gerät-mit-web-schnittstelle), und dem Text `{{device.deviceName}} ist seit {{device.since}} nicht erreichbar`.
+**Geräteerreichbarkeit geändert**, **Wechselt zu einem von**: **Nicht erreichbar** → **Gerät steuern** mit einem [Webdienst, den Sie angelegt haben](devices/http-devices.md#ein-gerät-mit-web-schnittstelle), und dem Text `{{device.deviceName}} ist seit {{device.since}} nicht erreichbar`.
 
 ### Die Tür nur öffnen, wenn die Maschine steht
 
@@ -324,6 +324,7 @@ Siehe [Eine Sitzung nach dem Zähler eines Geräts abrechnen](flows/energy-meter
 ## Siehe auch
 
 - [Geräte](devices/overview.md) -- Was ein Gerät ist, die Geräteseite
-- [Eigene Geräte](devices/self-defined-devices.md) -- Geräte über HTTP und MQTT
+- [HTTP-Geräte](devices/http-devices.md) -- Webdienste und Geräte mit Web-Schnittstelle
+- [MQTT-Geräte](devices/mqtt-devices.md) -- Geräte an einem MQTT-Server
 - [Payloads, Variablen & Vorlagen](flows/payloads-variables-templates.md) -- Ergebnisse in späteren Knoten verwenden
 - [Knotentypen](flows/node-types.md) -- Alle anderen Knoten

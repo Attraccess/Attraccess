@@ -81,13 +81,11 @@ export function recentPayloads(samples: ServerSamples, topic: string): string[] 
   return [...found];
 }
 
-/** What a field suggests, by the connection it is bound to: its server's samples are the only ones it sees. */
+/** What a field suggests, from the samples of the device's server: the only ones it sees. */
 export type SuggestionSource =
-  | { connectionId: string | null; kind: 'topics' }
-  | { connectionId: string | null; kind: 'paths'; topic: string }
-  | { connectionId: string | null; kind: 'values'; topic: string; path: string };
+  { kind: 'topics' } | { kind: 'paths'; topic: string } | { kind: 'values'; topic: string; path: string };
 
-/** The suggestions of a source, from the samples of its connection's server. */
+/** The suggestions of a source, from the samples of the device's server. */
 export function suggestionsOf(samples: ServerSamples, source: SuggestionSource): Suggestion[] {
   switch (source.kind) {
     case 'topics':

@@ -52,7 +52,7 @@ Der Sidecar hat **keinen eigenen Speicher**. Seine Matter-Daten liegen in der At
 - **Ein Besitzer.** Bei mehreren Attraccess-API-Instanzen besitzt nur eine den Speicher. Den anderen wird der Speicher mit `storage_owned` verweigert, bis sie sich trennt; Geräte lesen und bedienen können sie über den Sidecar trotzdem. Alle Instanzen müssen dieselbe Datenbank nutzen.
 - **Pausieren ist normal.** `GET /health/ready` antwortet 503, solange kein Speicher angehängt ist. Verwenden Sie es nicht als Liveness-Probe, und lassen Sie den Attraccess-Dienst nicht darauf warten, dass der Sidecar bereit ist: Er wird erst bereit, nachdem Attraccess sich verbunden hat.
 
-Die Fabric hat einen von zwei Zuständen, die die Matter-Seite zeigt, sobald der Speicher angehängt ist:
+Die Fabric hat einen von zwei Zuständen, die der Bereich **Matter** unter **Einstellungen** zeigt, sobald der Speicher angehängt ist:
 
 | Zustand         | Bedeutung                                                |
 | --------------- | -------------------------------------------------------- |
@@ -86,7 +86,7 @@ Setup- und Freigabecodes sind Geheimnisse: Der Sidecar schwärzt sie in seinen L
 ## Attraccess mit dem Sidecar verbinden
 
 1. Installieren Sie das Matter-Plugin (es braucht Attraccess 2.0 oder neuer). Es fordert die Berechtigungen `PLUGIN_STORAGE` und `MANAGE_SECRETS` an.
-2. Öffnen Sie **Geräte → Matter → Infrastruktur** (sichtbar für Benutzer mit `matter.devices.read`; die Einstellungen zu ändern erfordert `matter.devices.manage`, siehe [Berechtigungen](plugins/matter/permissions.md) und [Matter: Verwaltungsseite](plugins/matter/admin-ui.md)).
+2. Öffnen Sie **Einstellungen → Matter → Infrastruktur** (sichtbar für Benutzer mit `matter.devices.read`; die Einstellungen zu ändern erfordert `matter.devices.manage`, siehe [Berechtigungen](plugins/matter/permissions.md) und [Matter: Verwaltungsseite](plugins/matter/admin-ui.md)).
 3. Geben Sie die **Sidecar-URL** (zum Beispiel `http://127.0.0.1:8581`) und das **Token** ein und klicken Sie auf **Speichern**. Tragen Sie ein **CA-Zertifikat** nur ein, wenn der Sidecar eine private CA verwendet. Es wird dem Standard-Truststore von Node.js hinzugefügt (den mitgelieferten Stammzertifikaten plus etwaigen `NODE_EXTRA_CA_CERTS`) und ersetzt ihn nicht.
 
 Über `http://` muss die URL auf diesen Rechner (Loopback) zeigen. Die Seite zeigt den Verbindungszustand und aktualisiert ihn alle fünf Sekunden; solange der Sidecar nicht verbunden ist, nennt ein Banner auf jedem Tab den Grund, und **Jetzt erneut versuchen** verbindet sofort neu, statt auf den nächsten Versuch zu warten. Nach dem Speichern sollte sie innerhalb weniger Sekunden **Verbunden** erreichen und die Versionen von Sidecar, matter.js und Wire-Protokoll anzeigen (als **zuletzt bekannt** markiert, solange keine Verbindung besteht). Das Formular prüft URL, Token und CA-Zertifikat schon beim Tippen. Das Token wird verschlüsselt gespeichert und nie wieder angezeigt; mit **Ersetzen** geben Sie ein neues ein. Wenn Sie die URL oder das CA-Zertifikat ändern, fragt die Seite das Token erneut ab: Ein gespeichertes Token wird nur an den Endpunkt gesendet, für den es eingegeben wurde. **Konfiguration entfernen** löscht die Einstellungen und trennt die Verbindung; Matter pausiert dann.
@@ -105,7 +105,7 @@ Eine Warnung erscheint, wenn die URL unverschlüsseltes `http` zu einer anderen 
 
 - **Gleicher Host, Loopback (empfohlen).** Betreiben Sie den Sidecar neben Attraccess mit den Standardwerten. URL `http://127.0.0.1:8581`. TLS ist nicht nötig: Der Verkehr verlässt den Rechner nie. Bei Containern braucht das einen gemeinsamen Netzwerk-Namensraum.
 - **Container-Netz oder zweiter Host.** Der Sidecar lauscht im Netzwerk und bietet selbst TLS an:
-  `MATTER_SIDECAR_BIND_HOST=0.0.0.0`, `MATTER_SIDECAR_ALLOWED_HOSTS=matter-sidecar` (der Name, den Attraccess verwendet), `MATTER_SIDECAR_TLS_CERT_FILE` und `MATTER_SIDECAR_TLS_KEY_FILE`. Tragen Sie die CA auf der Matter-Seite ein. URL `https://matter-sidecar:8581`. Veröffentlichen Sie den Port nicht im Internet. Reines HTTP funktioniert hier nicht.
+  `MATTER_SIDECAR_BIND_HOST=0.0.0.0`, `MATTER_SIDECAR_ALLOWED_HOSTS=matter-sidecar` (der Name, den Attraccess verwendet), `MATTER_SIDECAR_TLS_CERT_FILE` und `MATTER_SIDECAR_TLS_KEY_FILE`. Tragen Sie die CA im Bereich Matter unter Einstellungen ein. URL `https://matter-sidecar:8581`. Veröffentlichen Sie den Port nicht im Internet. Reines HTTP funktioniert hier nicht.
 - **Reverse-Proxy auf dem Host des Sidecars, mit TLS und Pfadpräfix.** Der Sidecar bleibt auf Loopback, der Proxy terminiert TLS und leitet `https://example.com/matter/…` an ihn weiter. Der Proxy muss das Präfix entfernen, WebSocket-Upgrades (`/v1/events`, `/v1/storage` und `/v1/commissioning/ble`) und den `Authorization`-Header weiterreichen und einen in `MATTER_SIDECAR_ALLOWED_HOSTS` aufgeführten `Host`-Namen übergeben. Erlauben Sie WebSocket-Nachrichten bis 16 MiB. Die URL `https://example.com/matter` führt zu `/matter/v1/...`. Ein Proxy auf einem anderen Host braucht auch TLS am Sidecar.
 
 ## Token-Rotation
@@ -113,7 +113,7 @@ Eine Warnung erscheint, wenn die URL unverschlüsseltes `http` zu einer anderen 
 Rotieren Sie das Token, ohne etwas neu zu bauen und ohne dauerhafte Unterbrechung:
 
 1. Setzen Sie das **neue** Token als `MATTER_SIDECAR_AUTH_TOKEN` und das **alte** als `MATTER_SIDECAR_AUTH_TOKEN_PREVIOUS` (Deployment-Secrets oder Dateien) und starten Sie den Sidecar neu. Das Plugin zeigt währenddessen kurz „nicht erreichbar“ und verbindet sich dann selbst wieder, weil das alte Token weiter akzeptiert wird. Matter pausiert solange.
-2. Geben Sie das **neue** Token auf der Matter-Seite ein (**Ersetzen**, dann **Speichern**). Das Plugin verbindet sich damit neu.
+2. Geben Sie das **neue** Token im Bereich Matter unter Einstellungen ein (**Ersetzen**, dann **Speichern**). Das Plugin verbindet sich damit neu.
 3. Entfernen Sie `MATTER_SIDECAR_AUTH_TOKEN_PREVIOUS` und starten Sie den Sidecar neu.
 
 Token-Dateien werden nur beim Start gelesen, daher braucht jeder Schritt einen Neustart.
@@ -169,7 +169,7 @@ So beheben Sie es: Vergleichen Sie `received` mit `supported` und bringen Sie At
 
 ## Fehlersuche bei Geräten
 
-Der Tab **Systemzustand** der Matter-Seite zeigt die Zahl der Geräte je Zustand und den Speicherzustand. Die eigene Seite eines Geräts zeigt seinen Zustand und seinen Verlauf. Die Zustände und Einträge beschreibt das [Datenmodell](plugins/matter/data-model.md#zustand-und-verlauf-der-geräte).
+Der Tab **Systemzustand** des Bereichs **Matter** unter Einstellungen zeigt die Zahl der Geräte je Zustand und den Speicherzustand. Die eigene Seite eines Geräts zeigt seinen Zustand und seinen Verlauf. Die Zustände und Einträge beschreibt das [Datenmodell](plugins/matter/data-model.md#zustand-und-verlauf-der-geräte).
 
 - **Matter pausiert (`storage_unavailable`).** Prüfen Sie den Speicherzustand im Systemzustand. _Von anderer Instanz belegt_: Eine andere Attraccess-Instanz hält den Speicher. _Unsichere Verbindung_: Nutzen Sie TLS oder Loopback. _Speicherfehler_: Prüfen Sie das Sidecar-Log, die Datenbank und ob `AUTH_SESSION_SECRET` unverändert ist.
 - **Schlafend oder offline.** `sleeping` ist ein Batteriegerät oder ein anderes zeitweise verbundenes Gerät zwischen zwei Check-ins; es ist nicht offline. Als `unreachable` gilt es erst, wenn sein Fenster der Funkstille abgelaufen ist oder der Sidecar einen verpassten Check-in oder das Verlassen des Geräts sieht. Bei einem Schloss mit langer Ruhezeit kann das etwa 90 Minuten dauern.
@@ -187,7 +187,7 @@ Die Verbindungseinstellungen bleiben erhalten. Danach:
 1. Aktualisieren Sie den Sidecar, dann das Plugin.
 2. Entfernen Sie `MATTER_SIDECAR_STORAGE_DIR` und das zugehörige Volume aus Ihrem Deployment. Das alte Verzeichnis enthält Schlüssel der alten Fabric: Löschen Sie es.
 3. Stellen Sie sicher, dass die Verbindung TLS oder Loopback nutzt (siehe [TLS oder Loopback ist Pflicht](#tls-oder-loopback-ist-pflicht)).
-4. Legen Sie unter **Geräte → Matter** die Fabric an und nehmen Sie Ihre Geräte in Betrieb.
+4. Legen Sie unter **Einstellungen → Matter → Netzwerk** die Fabric an und nehmen Sie Ihre Geräte in Betrieb.
 
 ## Herunterfahren
 
@@ -196,7 +196,7 @@ Die Verbindungseinstellungen bleiben erhalten. Danach:
 ## Sicherheitshinweise
 
 - Jede Anfrage außer `/health/live` und `/health/ready` braucht `Authorization: Bearer <token>`. Halten Sie das Token geheim, übergeben Sie es dem Sidecar über ein Secret oder eine Datei und rotieren Sie es mit dem obigen Ablauf, wenn es abgeflossen sein könnte. Es gibt keine Sperre; Länge und Zufälligkeit schützen das Token, verwenden Sie daher ein erzeugtes.
-- Behalten Sie die Loopback-Bindung bei, solange der Sidecar nicht über ein Netzwerk erreichbar sein muss. Für eine entfernte Bindung nutzen Sie TLS (und tragen die CA auf der Matter-Seite ein). `MATTER_SIDECAR_ALLOW_INSECURE_REMOTE=true` sendet das Token unverschlüsselt, und Matter läuft damit nicht.
+- Behalten Sie die Loopback-Bindung bei, solange der Sidecar nicht über ein Netzwerk erreichbar sein muss. Für eine entfernte Bindung nutzen Sie TLS (und tragen die CA im Bereich Matter unter Einstellungen ein). `MATTER_SIDECAR_ALLOW_INSECURE_REMOTE=true` sendet das Token unverschlüsselt, und Matter läuft damit nicht.
 - Anfragen mit Browser-`Origin`-Header werden mit HTTP 403 abgewiesen, ebenso ein `Host`, der weder Loopback noch in `MATTER_SIDECAR_ALLOWED_HOSTS` ist. Diese Prüfung läuft vor der Authentifizierung.
 - Der Speicherverkehr enthält die Geheimnisse der Fabric. Der Sidecar entscheidet anhand seiner eigenen Konfiguration: Ist er an eine Nicht-Loopback-Adresse ohne eigenes TLS gebunden, lehnt er den Speicherkanal mit `insecure_transport` (HTTP 403) ab. Das Plugin verschlüsselt jeden Wert, bevor es ihn speichert.
 - Fehlgeschlagene Authentifizierungen werden auf Warn-Ebene protokolliert (ratenbegrenzt) und enthalten nie das Token oder den Header-Wert. Setup-Codes, WLAN-Zugangsdaten, Thread-Datasets und Fabric-Geheimnisse erscheinen nie in Logs, Events oder Health-Ausgaben.

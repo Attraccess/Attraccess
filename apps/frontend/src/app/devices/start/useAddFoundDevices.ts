@@ -1,4 +1,4 @@
-import { useCustomDevicesCreateOne, type ApiError, type DiscoveredDeviceDto } from '@attraccess/react-query-client';
+import { useMqttDevicesCreateOne, type ApiError, type DiscoveredDeviceDto } from '@attraccess/react-query-client';
 import { useState } from 'react';
 import { getApiErrorMessage } from '../../../utils/apiError';
 import { issuePlace, type NamedItems } from '../form/issuePlace';
@@ -17,11 +17,11 @@ interface FailedDevice {
   reason: string;
 }
 
-/** Makes ordinary self-defined devices out of found ones, one after the other. One that fails stops no other. */
+/** Makes MQTT devices out of found ones, one after the other. One that fails stops no other. */
 export function useAddFoundDevices() {
   const { t, language } = useFormTranslations();
   const refresh = useRefreshDevices();
-  const { mutateAsync } = useCustomDevicesCreateOne();
+  const { mutateAsync } = useMqttDevicesCreateOne();
   const [isAdding, setIsAdding] = useState(false);
   const [failed, setFailed] = useState<readonly FailedDevice[]>([]);
 

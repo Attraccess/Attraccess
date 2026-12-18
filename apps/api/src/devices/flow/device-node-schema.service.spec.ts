@@ -1,3 +1,4 @@
+import { HTTP_DEVICE_PROVIDER, MQTT_DEVICE_PROVIDER } from '@attraccess/application-models';
 import { DeviceFlowRig } from '../testing/device-flow-rig.test-fixture';
 import { FakeDeviceProvider, plugDescription } from '../testing/fake-device-provider.test-fixture';
 import type { DeviceNodeKind } from './device-node-kind';
@@ -176,15 +177,18 @@ describe('settings of the device nodes', () => {
     expect(properties.limit).toEqual({ hidden: true });
   });
 
-  it('offers to ignore a lost MQTT server only for self-defined devices', async () => {
+  it('offers to ignore a lost MQTT server only for HTTP and MQTT devices', async () => {
     const fields = async (config: object) =>
       Object.keys((await rig.schemas.schema('health', config as Record<string, unknown>)).properties as object);
     expect(await fields({ ...device, startWhen: 'becomes' })).toEqual(
       expect.arrayContaining(['states', 'checkCurrent']),
     );
     expect(await fields({ ...device, startWhen: 'becomes' })).not.toContain('ignoreConnectionLoss');
-    for (const startWhen of ['any', 'becomes'])
-      expect(await fields({ provider: 'custom', deviceId: 'x', startWhen })).toContain('ignoreConnectionLoss');
+    for (const [provider, startWhen] of [HTTP_DEVICE_PROVIDER, MQTT_DEVICE_PROVIDER].flatMap((key) =>
+      ['any', 'becomes'].map((when) => [key, when]),
+    ))
+      expect(await fields({ provider, deviceId: 'x', startWhen })).toContain('ignoreConnectionLoss');
+    expect(await fields({ provider: 'custom', deviceId: 'x', startWhen: 'any' })).not.toContain('ignoreConnectionLoss');
     expect(await fields(device)).not.toContain('checkCurrent');
   });
 

@@ -23,7 +23,7 @@ Attraccess has no device names of its own: a device's name is the NodeLabel stor
 
 1. Restore the database as described in [Backup and Restore](installation/backup-restore.md), with the same `AUTH_SESSION_SECRET`.
 2. Start Attraccess. It connects to the sidecar and attaches the storage. The sidecar needs no data of its own, so a new, empty sidecar works too.
-3. Check **Devices → Matter**.
+3. Check **Devices → All devices** (filter **Comes from** = **Matter**) and **Settings → Matter**.
 
 The sidecar advances its message counters and node ID allocator every time the storage is attached. A restored, older database therefore never reuses a counter or node ID.
 
@@ -40,7 +40,7 @@ A backup is a snapshot in time:
 
 ## Moving to a new server
 
-Restore the database and set the same `AUTH_SESSION_SECRET`. Run a sidecar on the same network as the devices. If its address or token changed, enter the new ones on the Matter page.
+Restore the database and set the same `AUTH_SESSION_SECRET`. Run a sidecar on the same network as the devices. If its address or token changed, enter the new ones under **Settings → Matter → Infrastructure**.
 
 ## Backups made by earlier releases
 

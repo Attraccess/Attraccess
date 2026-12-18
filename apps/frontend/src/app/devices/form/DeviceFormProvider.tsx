@@ -1,21 +1,23 @@
+import type { CustomDeviceProviderKey } from '@attraccess/application-models';
 import { useCallback, useMemo, type ReactNode } from 'react';
+import type { DeviceKindApi } from './deviceKindApi';
 import { DeviceFormContext } from './DeviceFormContext';
 import { issueText, type DeviceIssue } from './issues';
-import type { DeviceDraft } from './model/draft';
-import { LiveSamplesProvider } from './samples/LiveSamplesProvider';
 import { useFormTranslations } from './useFormTranslations';
 
 interface DeviceFormProviderProps {
+  provider: CustomDeviceProviderKey;
+  api: DeviceKindApi;
   deviceId: string | undefined;
-  draft: DeviceDraft;
-  onChange: (change: (draft: DeviceDraft) => DeviceDraft) => void;
+  deviceName: string;
+  definition: () => Record<string, unknown>;
   issues: readonly DeviceIssue[];
   onIssuesChange: (change: (issues: readonly DeviceIssue[]) => readonly DeviceIssue[]) => void;
   children: ReactNode;
 }
 
 export function DeviceFormProvider(props: Readonly<DeviceFormProviderProps>) {
-  const { deviceId, draft, onChange, issues, onIssuesChange, children } = props;
+  const { provider, api, deviceId, deviceName, definition, issues, onIssuesChange, children } = props;
   const { language } = useFormTranslations();
   const clearIssue = useCallback(
     (path: string) =>
@@ -27,9 +29,11 @@ export function DeviceFormProvider(props: Readonly<DeviceFormProviderProps>) {
 
   const value = useMemo(
     () => ({
-      draft,
-      change: onChange,
+      provider,
+      api,
       deviceId,
+      deviceName,
+      definition,
       issueAt: (path: string) => {
         const issue = issues.find((item) => item.path === path);
         return issue && issueText(issue, language);
@@ -39,11 +43,7 @@ export function DeviceFormProvider(props: Readonly<DeviceFormProviderProps>) {
       clearIssues,
       showIssues,
     }),
-    [draft, onChange, deviceId, issues, language, clearIssue, clearIssues, showIssues],
+    [provider, api, deviceId, deviceName, definition, issues, language, clearIssue, clearIssues, showIssues],
   );
-  return (
-    <DeviceFormContext value={value}>
-      <LiveSamplesProvider connections={draft.connections}>{children}</LiveSamplesProvider>
-    </DeviceFormContext>
-  );
+  return <DeviceFormContext value={value}>{children}</DeviceFormContext>;
 }

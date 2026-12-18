@@ -110,6 +110,20 @@ describe('plugin settings slots', () => {
     }
   });
 
+  it('scrolls to the plugin sections when the address says #plugins, and only then', () => {
+    auth.permissions = new Set(['system.settings.manage']);
+    install([{ slotId: ADMIN_SETTINGS_SLOT, render: () => <div>Contribution body</div> }]);
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    render(<AdminSettingsPluginSlot />);
+    expect(scroll).not.toHaveBeenCalled();
+    cleanup();
+    window.location.hash = '#plugins';
+    render(<AdminSettingsPluginSlot />);
+    expect(scroll).toHaveBeenCalledOnce();
+    window.location.hash = '';
+  });
+
   it('hides admin.settings from users who only see other settings sections', () => {
     auth.permissions = new Set(['system.audit.read']);
     const renderContribution = vi.fn(() => <div>Contribution body</div>);

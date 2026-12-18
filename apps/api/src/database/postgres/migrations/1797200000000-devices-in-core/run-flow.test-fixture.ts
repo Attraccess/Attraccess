@@ -1,6 +1,6 @@
 // Runs flows on paper, as the old version did and as the new one does, and notes what every node sends, stores or
 // compares. Equal notes mean that a converted flow behaves as before.
-import type { CustomDeviceActionDefinition, CustomDeviceDefinition } from '@attraccess/application-models';
+import type { CustomDeviceActionDefinition, CustomDeviceDefinition } from './types';
 import { get, set } from 'lodash-es';
 import { compileFlowTemplate } from '../../../../resources/flows/execution/flow-template';
 import { payloadPath } from '../../../../resources/flows/node-executors/payload-path';
@@ -157,7 +157,7 @@ function sent(action: CustomDeviceActionDefinition, definition: CustomDeviceDefi
 
 export function runNew(
   flow: { nodes: FlowNode[]; edges: Flow['edges'] },
-  definition: CustomDeviceDefinition,
+  devices: readonly { id: string; definition: CustomDeviceDefinition }[],
   start: { node: string; payload: Payload },
   answers: Answers,
 ): Note[] {
@@ -180,8 +180,9 @@ export function runNew(
         key.startsWith('arg_') ? [[key.slice(4), render(value, payload)]] : [],
       ),
     );
-    const action = definition.actions.find(({ key }) => key === data.action);
-    if (!action) throw new Error(`No action ${String(data.action)}`);
+    const { definition } = devices.find(({ id: deviceId }) => deviceId === data.deviceId) ?? {};
+    const action = definition?.actions.find(({ key }) => key === data.action);
+    if (!definition || !action) throw new Error(`No action ${String(data.action)}`);
     note(sent(action, definition, args));
     if (!action.waitForAnswer) return [{ handle: 'output', payload: { ...base, ...result(null) } }];
     return on(answer);

@@ -1,5 +1,5 @@
 // Topics on which known devices say whether they are online become the online report of the device.
-import type { CustomDeviceDefinition } from '@attraccess/application-models';
+import type { CustomDeviceDefinition } from './types';
 import { convert, edges, flow, node } from './flow-builder.test-fixture';
 import type { Data, Flow, FlowNode } from './flows';
 

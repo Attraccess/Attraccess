@@ -60,13 +60,6 @@ export function reprobeDevice(id: number): Promise<ShellyDevice> {
   return api.request<ShellyDevice>(`/devices/${id}/probe`, { method: 'POST' });
 }
 
-/** `revokeFailed` names a broker user Attraccess created for the device that could not be removed (remove by hand). */
-export function deleteDevice(id: number): Promise<{ deleted: boolean; revokeFailed?: MqttProvisioning | null }> {
-  return api.request<{ deleted: boolean; revokeFailed?: MqttProvisioning | null }>(`/devices/${id}`, {
-    method: 'DELETE',
-  });
-}
-
 // The server authenticates with the stored admin password.
 export function getDeviceInfo(id: number): Promise<ShellyDeviceInfo> {
   return api.request<ShellyDeviceInfo>(`/devices/${id}/info`, { method: 'POST' });

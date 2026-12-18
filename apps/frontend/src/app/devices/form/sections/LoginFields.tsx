@@ -1,7 +1,7 @@
 import { SecretInput } from '../fields/SecretInput';
 import { SelectInput } from '../fields/SelectInput';
 import { TextInput } from '../fields/TextInput';
-import type { DraftLogin } from '../model/draft';
+import type { DraftLogin } from '../model/httpDraft';
 import { useFormTranslations } from '../useFormTranslations';
 
 interface LoginFieldsProps {

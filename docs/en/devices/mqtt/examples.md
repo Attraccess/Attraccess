@@ -5,7 +5,7 @@
 Practical examples of how to use MQTT with Attraccess to control machines, receive sensor data and automate equipment.
 
 > [!NOTE]
-> All examples assume that you have [connected an MQTT broker](devices/mqtt/server-setup.md) and know the basics of [Flows](flows/overview.md). The general way is always the same: describe the device once as a [self-defined device](devices/self-defined-devices.md), then use it in flows with the [device nodes](flows/device-nodes.md).
+> All examples assume that you have [connected an MQTT broker](devices/mqtt/server-setup.md) and know the basics of [Flows](flows/overview.md). The general way is always the same: describe the device once as an [MQTT device](devices/mqtt-devices.md), then use it in flows with the [device nodes](flows/device-nodes.md).
 
 Example messages depend on your device. Look at them in the [Message Explorer](devices/mqtt/message-explorer.md) first.
 
@@ -40,7 +40,7 @@ On a machine for several people at the same time, add an [If on `activeSessions`
 <!-- TODO: Screenshot of the power control flow in the editor -->
 
 > [!TIP]
-> Many relays (Tasmota, Zigbee2MQTT, ESPHome) need no typing at all: [Find devices](devices/self-defined-devices.md#find-devices) reads their topics from the broker. Shelly devices have [a plugin of their own](plugins/shelly/overview.md).
+> Many relays (Tasmota, Zigbee2MQTT, ESPHome) need no typing at all: [Find devices](devices/mqtt-devices.md#find-devices) reads their topics from the broker. Shelly devices have [a plugin of their own](plugins/shelly/overview.md).
 
 ## Example 2: Temperature Alert
 
@@ -63,7 +63,7 @@ Create a device "3D printer" with the state "Temperature":
 ### The flow
 
 1. **Device state changed**: "3D printer", "Temperature", **Rises above limit**, limit `250`, hysteresis `10`. The flow starts once when the temperature rises above 250 °C, and again only after it was at 240 °C or less.
-2. **Control device** with your notification service, a [device with a web interface](devices/self-defined-devices.md#a-device-with-a-web-interface), and the text `{{device.deviceName}}: {{device.value}} {{device.unit}}`.
+2. **Control device** with your notification service, a [device with a web interface](devices/http-devices.md#a-device-with-a-web-interface), and the text `{{device.deviceName}}: {{device.value}} {{device.unit}}`.
 
 A silent sensor is not a cool printer: add a second flow with **Device health changed** that tells you when the device is **Not reachable** or **Outdated**.
 
@@ -116,6 +116,6 @@ Such messages are **events**, not states: the same code twice means two scans. A
 
 - [Overview](devices/mqtt/overview.md) -- What is MQTT?
 - [Server Setup](devices/mqtt/server-setup.md) -- Connect Attraccess to an MQTT broker
-- [Self-Defined Devices](devices/self-defined-devices.md) -- All settings, with Tasmota, Zigbee2MQTT and ESPHome
+- [MQTT Devices](devices/mqtt-devices.md) -- All settings, with Tasmota, Zigbee2MQTT and ESPHome
 - [Device Nodes](flows/device-nodes.md) -- The nodes used here
 - [Flow Editor](flows/flow-editor.md) -- How to use the visual editor
