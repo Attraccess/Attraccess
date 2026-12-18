@@ -1,4 +1,4 @@
-import { createHash, createPrivateKey, createPublicKey, hkdfSync, sign, type KeyObject } from 'node:crypto';
+import { createHash, createPrivateKey, createPublicKey, hkdfSync, scryptSync, sign, type KeyObject } from 'node:crypto';
 import { isIP } from 'node:net';
 
 /**
@@ -9,17 +9,25 @@ import { isIP } from 'node:net';
  * - The plugin, given the same token, derives only the CA certificate and trusts it as a CA. The usual X.509 checks
  *   (chain, validity, host name) stay on, so no custom verification code is needed and nothing is turned off.
  *
- * Keys are Ed25519, seeded by HKDF-SHA256 over the token with a fixed domain-separation salt and one label per key.
- * HKDF is one-way, so the keys and certificates reveal nothing about the token. Ed25519 signatures are deterministic,
- * so the same token (and, for the server certificate, the same host names) always yields byte-identical certificates:
- * the sidecar stays stateless, restarts keep the certificate, and a new token gives a new one.
+ * Keys are Ed25519. The token first goes through scrypt (memory-hard, with a fixed domain-separation salt), then
+ * HKDF-SHA256 expands that into one seed per key, each with its own label. The certificate is sent to every client
+ * before authentication, so its public keys let anyone on the network test token guesses offline; scrypt makes each
+ * guess expensive (a generated token is out of reach either way, a hand-typed passphrase would not be without it).
+ * Both steps are one-way, so the keys and certificates reveal nothing about the token. Ed25519 signatures are
+ * deterministic, so the same token (and, for the server certificate, the same host names) always yields byte-identical
+ * certificates: the sidecar stays stateless, restarts keep the certificate, and a new token gives a new one.
  *
  * Anyone who knows the token can derive the CA key and impersonate the sidecar. That is no new exposure: the token
  * already grants full access to the sidecar. Protect the token like a private key.
  */
 
-/** Domain-separation salt for the HKDF. Changing it changes every derived certificate. */
+/** Domain-separation salt for scrypt and HKDF. Changing it changes every derived certificate. */
 export const DERIVED_TLS_SALT = 'attraccess/matter-sidecar/derived-tls/v1';
+/**
+ * scrypt cost: 16 MiB and roughly 25 ms on a laptop, 150 ms on a Raspberry Pi 4, paid once per process start (and per
+ * container health check). Changing it changes every derived certificate, so sidecar and plugin must agree.
+ */
+const SCRYPT = { N: 2 ** 14, r: 8, p: 1 } as const;
 
 const CA_LABEL = 'ca-key';
 const SERVER_LABEL = 'server-key';
@@ -98,9 +106,14 @@ function pem(der: Buffer): string {
 /** PKCS #8 prefix of an Ed25519 private key; the 32-byte seed follows (RFC 8410). */
 const ED25519_PKCS8_PREFIX = Buffer.from('302e020100300506032b657004220420', 'hex');
 
-function deriveKey(token: string, label: string): { privateKey: KeyObject; spki: Buffer; keyId: Buffer } {
+/** The memory-hard root key both certificate keys are expanded from. */
+function rootKey(token: string): Buffer {
   if (token.length === 0) throw new Error('A service token is required to derive the TLS identity.');
-  const seed = Buffer.from(hkdfSync('sha256', Buffer.from(token, 'utf8'), DERIVED_TLS_SALT, label, 32));
+  return scryptSync(Buffer.from(token, 'utf8'), DERIVED_TLS_SALT, 32, SCRYPT);
+}
+
+function deriveKey(root: Buffer, label: string): { privateKey: KeyObject; spki: Buffer; keyId: Buffer } {
+  const seed = Buffer.from(hkdfSync('sha256', root, DERIVED_TLS_SALT, label, 32));
   const privateKey = createPrivateKey({
     key: Buffer.concat([ED25519_PKCS8_PREFIX, seed]),
     format: 'der',
@@ -149,8 +162,8 @@ function certificate(options: {
   return sequence(tbs, algorithm, bitString(sign(null, tbs, options.issuerKey.privateKey)));
 }
 
-function caCertificateDer(token: string): { der: Buffer; key: ReturnType<typeof deriveKey> } {
-  const key = deriveKey(token, CA_LABEL);
+function caCertificateDer(root: Buffer): { der: Buffer; key: ReturnType<typeof deriveKey> } {
+  const key = deriveKey(root, CA_LABEL);
   const der = certificate({
     label: CA_LABEL,
     subject: CA_NAME,
@@ -202,7 +215,7 @@ export function derivedTlsHosts(hosts: readonly string[]): string[] {
 
 /** The CA certificate (PEM) a client trusts for a sidecar that derives its TLS identity from this token. */
 export function deriveSidecarCaCertificate(token: string): string {
-  return pem(caCertificateDer(token).der);
+  return pem(caCertificateDer(rootKey(token)).der);
 }
 
 /**
@@ -210,8 +223,9 @@ export function deriveSidecarCaCertificate(token: string): string {
  * signed by the derived CA, its private key, and the CA certificate.
  */
 export function deriveSidecarTlsIdentity(token: string, hosts: readonly string[]): DerivedTlsIdentity {
-  const ca = caCertificateDer(token);
-  const server = deriveKey(token, SERVER_LABEL);
+  const root = rootKey(token);
+  const ca = caCertificateDer(root);
+  const server = deriveKey(root, SERVER_LABEL);
   const serverDer = certificate({
     label: SERVER_LABEL,
     subject: SERVER_NAME,

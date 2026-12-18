@@ -120,4 +120,15 @@ describe('derived sidecar TLS identity', () => {
       'ERR_TLS_CERT_ALTNAME_INVALID',
     );
   });
+
+  // Sidecar and plugin may come from different releases (the sidecar is upgraded first), so the derivation is a wire
+  // contract: these fingerprints must only change together with DERIVED_TLS_SALT.
+  it('derives the known certificates for a fixed token (cross-release contract)', () => {
+    expect(new X509Certificate(deriveSidecarCaCertificate(TOKEN)).fingerprint256).toBe(
+      '2B:E5:33:04:53:F4:A7:3A:5D:BD:47:2B:77:A7:02:5C:BE:E5:98:AF:1F:B8:D8:4C:4D:8C:12:B7:BE:E7:24:C0',
+    );
+    expect(
+      new X509Certificate(deriveSidecarTlsIdentity(TOKEN, ['host.docker.internal']).certificateChain).fingerprint256,
+    ).toBe('1F:A9:BC:56:06:00:E2:F9:E1:68:F9:82:7E:36:A1:0F:94:22:24:E9:B1:61:30:89:66:C5:F1:C7:87:A8:27:CF');
+  });
 });
