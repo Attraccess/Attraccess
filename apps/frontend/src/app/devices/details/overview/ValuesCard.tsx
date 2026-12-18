@@ -2,7 +2,7 @@ import type { DevicePartDto } from '@attraccess/react-query-client';
 import { Button, LiveDot, useTranslationState } from '@attraccess/plugins-frontend-ui';
 import { RefreshCwIcon } from 'lucide-react';
 import { DeviceReadingText } from '../../shared/DeviceReadingText';
-import { OverviewCard } from './OverviewCard';
+import { OverviewCard, type CardLevel } from './OverviewCard';
 import { useFreshnessText } from './useFreshnessText';
 import { useNow } from './useNow';
 import { useOverviewTranslations } from './useOverviewTranslations';
@@ -13,10 +13,11 @@ interface ValuesCardProps {
   deviceId: string;
   part: DevicePartDto;
   isLive: boolean;
+  level?: CardLevel;
 }
 
 /** "Current values": each state with its value, unit and how old it is; live while the page listens. */
-export function ValuesCard({ provider, deviceId, part, isLive }: Readonly<ValuesCardProps>) {
+export function ValuesCard({ provider, deviceId, part, isLive, level }: Readonly<ValuesCardProps>) {
   const { t } = useOverviewTranslations();
   const language = useTranslationState((state) => state.language);
   const freshness = useFreshnessText(useNow());
@@ -25,6 +26,7 @@ export function ValuesCard({ provider, deviceId, part, isLive }: Readonly<Values
   return (
     <OverviewCard
       title={t('values.title')}
+      level={level}
       data-cy={`device-values-${part.key}`}
       accessory={
         <div className="flex items-center gap-3">

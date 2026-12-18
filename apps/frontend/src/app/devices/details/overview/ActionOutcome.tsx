@@ -26,7 +26,7 @@ export function ActionOutcome({ actionName, result }: Readonly<ActionOutcomeProp
     <div className="flex flex-col gap-1 text-sm" role="status" data-cy={`device-action-outcome-${result.outcome}`}>
       <span className="flex flex-wrap items-center gap-2">
         <Chip size="sm" variant="soft" color={COLORS[result.outcome]}>
-          {result.outcome}
+          {t(`actions.outcomeLabel.${result.outcome}`)}
         </Chip>
         <span className="wrap-anywhere">{t(`actions.outcome.${result.outcome}`, { action: actionName, seconds })}</span>
       </span>

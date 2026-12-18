@@ -1,7 +1,7 @@
 {
   "fallbackTitle": "Gerät",
   "subtitle": "{{provider}} · {{type}}",
-  "subtitleWithModel": "{{provider}} · {{type}} · {{model}}",
+  "subtitleWithModel": "{{provider}} · {{model}} · {{type}}",
   "loading": "Gerät wird geladen…",
   "notFound": "Dieses Gerät gibt es nicht",
   "notFoundText": "Vielleicht wurde es gelöscht, oder sein Plugin kennt es nicht mehr.",
@@ -28,6 +28,6 @@
     "save": "Speichern",
     "renamed": "Gerät umbenannt",
     "renameError": "Das Gerät konnte nicht umbenannt werden",
-    "fixedName": "Der Name dieses Geräts kommt von seinem Anbieter: „{{name}}“."
+    "fixedName": "Dieses Gerät lässt sich hier nicht umbenennen."
   }
 }

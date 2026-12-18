@@ -21,13 +21,21 @@
       "confirmed": "{{action}} — vom Gerät bestätigt ({{seconds}} s)",
       "sent": "{{action}} — gesendet; das Gerät kann es nicht bestätigen ({{seconds}} s)",
       "rejected": "{{action}} — vom Gerät abgelehnt ({{seconds}} s)",
-      "unconfirmed": "{{action}} — gesendet, aber das Gerät hat es nicht bestätigt; es kann sie ausgeführt haben ({{seconds}} s)",
+      "unconfirmed": "{{action}} — gesendet, aber das Gerät hat es nicht bestätigt; vielleicht hat es sie trotzdem ausgeführt ({{seconds}} s)",
       "refused": "{{action}} — nicht gesendet ({{seconds}} s)",
       "unreachable": "{{action}} — das Gerät war nicht erreichbar ({{seconds}} s)"
     },
+    "outcomeLabel": {
+      "confirmed": "Bestätigt",
+      "sent": "Gesendet",
+      "rejected": "Abgelehnt",
+      "unconfirmed": "Nicht bestätigt",
+      "refused": "Nicht gesendet",
+      "unreachable": "Nicht erreichbar"
+    },
     "failed": "Die Aktion konnte nicht ausgeführt werden",
     "guard": {
-      "title": "{{action}} „{{device}}“?",
+      "title": "„{{device}}“: {{action}}?",
       "confirm": "{{action}}",
       "cancel": "Abbrechen"
     }
@@ -42,5 +50,6 @@
   "arguments": {
     "true": "An",
     "false": "Aus"
-  }
+  },
+  "forbidden": "Das darfst du bei diesem Gerät nicht."
 }

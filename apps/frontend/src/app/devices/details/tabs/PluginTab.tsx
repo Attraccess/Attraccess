@@ -3,6 +3,7 @@ import type { DeviceDetailsDto } from '@attraccess/react-query-client';
 import type { DeviceUiEntry } from '../../ui/useDeviceUis';
 import { toPluginDevice } from '../toPluginDevice';
 import { PluginPart } from './PluginPart';
+import { PluginRender } from './PluginRender';
 
 interface PluginTabProps {
   owner: DeviceUiEntry;
@@ -14,7 +15,7 @@ interface PluginTabProps {
 export function PluginTab({ owner, tab, device }: Readonly<PluginTabProps>) {
   return (
     <PluginPart owner={owner} slot="device.tab" partKey={tab.key}>
-      {tab.render({ deviceId: device.id, device: toPluginDevice(device) })}
+      <PluginRender render={() => tab.render({ deviceId: device.id, device: toPluginDevice(device) })} />
     </PluginPart>
   );
 }

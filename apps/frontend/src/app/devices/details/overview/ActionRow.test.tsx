@@ -1,5 +1,6 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
+import { useTranslationState } from '@attraccess/plugins-frontend-ui';
 import userEvent from '@testing-library/user-event';
 import type { DeviceActionDto, DeviceActionRunDto } from '@attraccess/react-query-client';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -85,4 +86,17 @@ it('says which required argument is missing and does not run', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Run' }));
   expect(screen.getByRole('alert')).toHaveTextContent('Fill this in: Level');
   expect(onRun).not.toHaveBeenCalled();
+});
+
+it('asks in German with the device first', async () => {
+  act(() => useTranslationState.setState({ language: 'de' }));
+  try {
+    show({ action: action({ guard }) });
+    await userEvent.click(screen.getByRole('button', { name: 'Ausführen' }));
+    const dialog = await screen.findByRole('alertdialog');
+    expect(dialog).toHaveTextContent('„Front door“: Öffnen?');
+    expect(dialog).toHaveTextContent('Die Tür geht wirklich auf.');
+  } finally {
+    act(() => useTranslationState.setState({ language: 'en' }));
+  }
 });

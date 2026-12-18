@@ -1,6 +1,6 @@
 import type { DevicePartDto } from '@attraccess/react-query-client';
 import { ActionRow } from './ActionRow';
-import { OverviewCard } from './OverviewCard';
+import { OverviewCard, type CardLevel } from './OverviewCard';
 import { useOverviewTranslations } from './useOverviewTranslations';
 import { useRunDeviceAction } from './useRunDeviceAction';
 
@@ -9,15 +9,21 @@ interface ActionsCardProps {
   deviceId: string;
   deviceName: string;
   part: DevicePartDto;
+  level?: CardLevel;
 }
 
 /** "Test actions": each action of a part with a Run button and the outcome of the last run. */
-export function ActionsCard({ provider, deviceId, deviceName, part }: Readonly<ActionsCardProps>) {
+export function ActionsCard({ provider, deviceId, deviceName, part, level }: Readonly<ActionsCardProps>) {
   const { t } = useOverviewTranslations();
   const { run, running, results } = useRunDeviceAction({ provider, deviceId, part: part.key });
 
   return (
-    <OverviewCard title={t('actions.title')} description={t('actions.hint')} data-cy={`device-actions-${part.key}`}>
+    <OverviewCard
+      title={t('actions.title')}
+      description={t('actions.hint')}
+      level={level}
+      data-cy={`device-actions-${part.key}`}
+    >
       {part.actions.length === 0 ? (
         <p className="text-sm text-muted">{t('actions.none')}</p>
       ) : (

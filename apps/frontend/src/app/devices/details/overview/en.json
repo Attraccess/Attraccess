@@ -25,6 +25,14 @@
       "refused": "{{action}} — not sent ({{seconds}} s)",
       "unreachable": "{{action}} — the device could not be reached ({{seconds}} s)"
     },
+    "outcomeLabel": {
+      "confirmed": "Confirmed",
+      "sent": "Sent",
+      "rejected": "Rejected",
+      "unconfirmed": "Not confirmed",
+      "refused": "Not sent",
+      "unreachable": "Unreachable"
+    },
     "failed": "The action could not be run",
     "guard": {
       "title": "{{action}} “{{device}}”?",
@@ -42,5 +50,6 @@
   "arguments": {
     "true": "On",
     "false": "Off"
-  }
+  },
+  "forbidden": "You may not do this on this device."
 }

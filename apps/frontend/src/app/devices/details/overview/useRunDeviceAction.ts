@@ -1,7 +1,7 @@
-import { useDevicesRunAction, type ApiError, type DeviceActionRunDto } from '@attraccess/react-query-client';
+import { useDevicesRunAction, type DeviceActionRunDto } from '@attraccess/react-query-client';
 import { useRef, useState } from 'react';
 import { useToastMessage } from '../../../../components/toastProvider';
-import { getApiErrorMessage } from '../../../../utils/apiError';
+import { deviceErrorText } from './deviceErrorText';
 import { useOverviewTranslations } from './useOverviewTranslations';
 
 interface Target {
@@ -32,7 +32,7 @@ export function useRunDeviceAction({ provider, deviceId, part }: Readonly<Target
       });
       setResults((before) => ({ ...before, [action]: result }));
     } catch (error) {
-      toast.error({ title: t('actions.failed'), description: getApiErrorMessage(error as ApiError | Error) });
+      toast.error({ title: t('actions.failed'), description: deviceErrorText(error, t('forbidden')) });
     } finally {
       inFlight.current = false;
       setRunning(null);

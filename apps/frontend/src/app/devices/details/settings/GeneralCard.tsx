@@ -51,7 +51,7 @@ export function GeneralCard({ device }: Readonly<{ device: DeviceDetailsDto }>) 
             </Button>
           </>
         ) : (
-          <p className="text-sm text-muted">{t('settings.fixedName', { name: device.name })}</p>
+          <p className="text-sm text-muted">{t('settings.fixedName')}</p>
         )}
       </Card.Content>
     </Card>

@@ -1,7 +1,7 @@
 {
   "fallbackTitle": "Device",
   "subtitle": "{{provider}} · {{type}}",
-  "subtitleWithModel": "{{provider}} · {{type}} · {{model}}",
+  "subtitleWithModel": "{{provider}} · {{model}} · {{type}}",
   "loading": "Loading the device…",
   "notFound": "This device does not exist",
   "notFoundText": "It may have been deleted, or its plugin no longer knows it.",
@@ -28,6 +28,6 @@
     "save": "Save",
     "renamed": "Device renamed",
     "renameError": "The device could not be renamed",
-    "fixedName": "This device is named by its provider: “{{name}}”."
+    "fixedName": "This device cannot be renamed here."
   }
 }

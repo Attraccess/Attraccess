@@ -1,24 +1,26 @@
 import type { DevicePartDto } from '@attraccess/react-query-client';
 import { useDateTimeFormatter, useTranslationState } from '@attraccess/plugins-frontend-ui';
 import type { SeenEvent } from '../useDeviceLive';
-import { OverviewCard } from './OverviewCard';
+import { OverviewCard, type CardLevel } from './OverviewCard';
 import { useOverviewTranslations } from './useOverviewTranslations';
 
 interface EventsCardProps {
   part: DevicePartDto;
   seen: readonly SeenEvent[];
+  level?: CardLevel;
 }
 
 /** "Events": what the part can report, and the last ones seen while the page is open. */
-export function EventsCard({ part, seen }: Readonly<EventsCardProps>) {
+export function EventsCard({ part, seen, level = 3 }: Readonly<EventsCardProps>) {
   const { t } = useOverviewTranslations();
   const language = useTranslationState((state) => state.language);
   const formatTime = useDateTimeFormatter({ showSeconds: true });
   const nameOf = (key: string) => part.events.find((event) => event.key === key)?.name[language] ?? key;
   const mine = seen.filter((event) => event.part === part.key);
+  const SeenHeading = level === 2 ? 'h3' : 'h4';
 
   return (
-    <OverviewCard title={t('events.title')} data-cy={`device-events-${part.key}`}>
+    <OverviewCard title={t('events.title')} level={level} data-cy={`device-events-${part.key}`}>
       {part.events.length === 0 ? (
         <p className="text-sm text-muted">{t('events.none')}</p>
       ) : (
@@ -31,7 +33,9 @@ export function EventsCard({ part, seen }: Readonly<EventsCardProps>) {
             ))}
           </ul>
           <div>
-            <h4 className="mb-1 text-xs font-semibold uppercase tracking-wider text-muted">{t('events.seen')}</h4>
+            <SeenHeading className="mb-1 text-xs font-semibold uppercase tracking-wider text-muted">
+              {t('events.seen')}
+            </SeenHeading>
             {mine.length === 0 ? (
               <p className="text-muted">{t('events.seenNone')}</p>
             ) : (

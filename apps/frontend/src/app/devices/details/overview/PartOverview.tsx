@@ -1,3 +1,4 @@
+import { HTTP_DEVICE_PROVIDER } from '@attraccess/application-models';
 import type { DevicePartDto } from '@attraccess/react-query-client';
 import { useTranslationState } from '@attraccess/plugins-frontend-ui';
 import { MAIN_PART } from '../../shared/deviceValueName';
@@ -18,14 +19,22 @@ interface PartOverviewProps {
 /** One part of a device (the whole device when it has no parts): its values, actions to test and events. */
 export function PartOverview({ provider, deviceId, deviceName, part, seen, isLive }: Readonly<PartOverviewProps>) {
   const language = useTranslationState((state) => state.language);
+  // The main part is the device itself and has no heading: its cards are the page's second level.
+  const isNamed = part.key !== MAIN_PART;
+  const level = isNamed ? 3 : 2;
   return (
     <section className="flex flex-col gap-4" data-cy={`device-part-${part.key}`}>
-      {part.key !== MAIN_PART && <h3 className="text-lg font-semibold wrap-anywhere">{part.name[language]}</h3>}
-      {part.states.length > 0 && <ValuesCard provider={provider} deviceId={deviceId} part={part} isLive={isLive} />}
-      {part.actions.length > 0 && (
-        <ActionsCard provider={provider} deviceId={deviceId} deviceName={deviceName} part={part} />
+      {isNamed && <h2 className="text-lg font-semibold wrap-anywhere">{part.name[language]}</h2>}
+      {part.states.length > 0 && (
+        <ValuesCard provider={provider} deviceId={deviceId} part={part} isLive={isLive} level={level} />
       )}
-      {part.events.length > 0 && <EventsCard part={part} seen={seen} />}
+      {part.actions.length > 0 && (
+        <ActionsCard provider={provider} deviceId={deviceId} deviceName={deviceName} part={part} level={level} />
+      )}
+      {/* An HTTP device reports no events: it is only asked. */}
+      {provider !== HTTP_DEVICE_PROVIDER && part.events.length > 0 && (
+        <EventsCard part={part} seen={seen} level={level} />
+      )}
     </section>
   );
 }
