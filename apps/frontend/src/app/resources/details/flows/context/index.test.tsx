@@ -6,12 +6,13 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { FlowProvider, useFlowContext, type FlowContextType } from './index';
 
 const state = vi.hoisted(() => ({
-  schemas: undefined as undefined | { type: string; label: string }[],
+  schemas: undefined as undefined | { type: string; label: string; outputs: string[] }[],
   mounts: vi.fn(),
   rendered: vi.fn(),
 }));
 
-vi.mock('@attraccess/react-query-client', () => ({
+vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
+  ResourceFlowNodeType: (await importOriginal<typeof import('@attraccess/react-query-client')>()).ResourceFlowNodeType,
   useGetOneResourceById: () => ({ data: undefined }),
   useGetNodeSchemas: () => ({ data: state.schemas, isLoading: false, isError: false }),
   useGetGlobalFlowNodeSchemas: () => ({ data: undefined, isLoading: false, isError: false }),
@@ -53,8 +54,8 @@ function show() {
 beforeEach(() => {
   vi.clearAllMocks();
   state.schemas = [
-    { type: 'trigger', label: 'Trigger' },
-    { type: 'action', label: 'Action' },
+    { type: 'trigger', label: 'Trigger', outputs: [] },
+    { type: 'action', label: 'Action', outputs: [] },
   ];
 });
 afterEach(cleanup);
@@ -80,8 +81,8 @@ it('keeps every node type component identical across validation errors, node cha
   // A refetch that returns the same node types in a new array (other order, other labels) keeps the object itself.
   const sameTypes = context.flowNodeTypes;
   state.schemas = [
-    { type: 'action', label: 'Action (new)' },
-    { type: 'trigger', label: 'Trigger (new)' },
+    { type: 'action', label: 'Action (new)', outputs: [] },
+    { type: 'trigger', label: 'Trigger (new)', outputs: [] },
   ];
   view.rerender(
     <FlowProvider owner={{ kind: 'resource', resourceId: 7, flowId: 3 }}>

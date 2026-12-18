@@ -268,7 +268,7 @@ Aktionen mit **Ausgang** können nachfolgende Knoten ausführen. Abrechnungspost
 | **Fehlerausgang nutzen** (`failure-output`)        | Macht am Fehlerausgang weiter, mit `flowError: { kind, message }`                                                                                         |
 | **Protokollieren und weiter** (`log-and-continue`) | Protokolliert den Fehler und macht am normalen Ausgang weiter. Standard von **Aktive Sitzung beenden**                                                    |
 
-`flowError.kind` ist `transport-dispatch`, `acknowledgement-timeout`, `controller-rejection` oder `node-failure`. `{{flowError.message}}` liest die Meldung nach dem Fehlerausgang. Den Fehlerausgang zu verbinden genügt nicht; wählen Sie ihn unter **Bei Fehler**. Ist er gewählt, aber nicht verbunden, endet der Zweig dort.
+`flowError.kind` ist `transport-dispatch`, `acknowledgement-timeout`, `controller-rejection` oder `node-failure`. `{{flowError.message}}` liest die Meldung nach dem Fehlerausgang. Den Fehlerausgang zu verbinden genügt nicht; wählen Sie ihn unter **Bei Fehler**. Ist der Fehlerausgang verbunden, nutzt **Bei Fehler** ihn aber nicht, warnt der Editor unter dem Knoten; die Schaltfläche **Fehlerausgang nutzen** stellt die Einstellung mit einem Klick um. Ist er gewählt, aber nicht verbunden, endet der Zweig dort.
 
 Ein Geräteknoten setzt außerdem sein Ergebnis mit dem, was über den Fehler bekannt ist. So geht nie ein früherer Wert als neuer durch; siehe [Wenn ein Knoten fehlschlägt](flows/device-nodes.md#wenn-ein-knoten-fehlschlägt).
 
