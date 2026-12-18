@@ -1,6 +1,10 @@
 // Runs flows for real: the engine, the device services and the providers as the API wires them, against an MQTT broker,
 // an HTTP device and a PC that remember what reached them.
-import type { FlowNodeRecord } from '@attraccess/application-models';
+import {
+  HttpDeviceDefinitionSchema,
+  MqttDeviceDefinitionSchema,
+  type FlowNodeRecord,
+} from '@attraccess/application-models';
 import { CompanionRig } from '../../../../companion/devices/companion-rig.test-fixture';
 import {
   BROKER,
@@ -66,10 +70,18 @@ export class Workshop {
     for (const device of conversion.devices((text) => this.custom.encryption.encrypt(text))) {
       const { kind, definition } = reshape(device.definition as unknown as Json);
       kinds.set(device.id, kind);
-      await (kind === 'http' ? this.custom.httpStore : this.custom.mqttStore).create(device.id, {
-        name: device.name,
-        definition,
-      } as never);
+      // Parsed with the schema of its kind, so a row the API could not read fails here.
+      if (kind === 'http') {
+        await this.custom.httpStore.create(device.id, {
+          name: device.name,
+          definition: HttpDeviceDefinitionSchema.parse(definition),
+        });
+      } else {
+        await this.custom.mqttStore.create(device.id, {
+          name: device.name,
+          definition: MqttDeviceDefinitionSchema.parse(definition),
+        });
+      }
     }
     this.rig.offer('http', this.custom.http);
     this.rig.offer('mqtt', this.custom.mqtt);

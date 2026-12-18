@@ -15,7 +15,9 @@ const TABLES: Record<DeviceKind, string> = { http: 'http_device', mqtt: 'mqtt_de
  * first connection, and what belongs to the other kind or to another MQTT server is dropped without a word. A flow step
  * that used a dropped part then reports that the action, state or event of its device was not found.
  *
- * Running it again changes nothing, as `custom_device` is gone. It cannot be undone: `down` refuses.
+ * Running it again changes nothing, as `custom_device` is gone. A row whose ID is already in the table of its kind
+ * fails the migration, which then changes nothing, rather than being dropped with `custom_device`. It cannot be undone:
+ * `down` refuses.
  */
 export class HttpAndMqttDeviceTables1797400000000 implements MigrationInterface {
   name = 'HttpAndMqttDeviceTables1797400000000';
@@ -40,7 +42,7 @@ export class HttpAndMqttDeviceTables1797400000000 implements MigrationInterface 
       kinds.set(id, moved.kind);
       await queryRunner.query(
         `INSERT INTO "${TABLES[moved.kind]}" ("id", "name", "definition", "createdAt", "updatedAt") ` +
-          `VALUES ($1, $2, $3, $4, $5) ON CONFLICT ("id") DO NOTHING`,
+          `VALUES ($1, $2, $3, $4, $5)`,
         [id, name, JSON.stringify(moved.definition), createdAt, updatedAt],
       );
     }

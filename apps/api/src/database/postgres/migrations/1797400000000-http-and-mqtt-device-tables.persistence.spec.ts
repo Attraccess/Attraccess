@@ -1,3 +1,5 @@
+import { HttpDeviceDefinitionSchema, MqttDeviceDefinitionSchema } from '@attraccess/application-models';
+import type { DeviceDescription } from '@attraccess/plugins-backend-sdk';
 import { Logger } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { DataSource, MigrationInterface } from 'typeorm';
@@ -5,6 +7,10 @@ import { closeTestDataSource, createTestDataSource } from '../../../test-utils/t
 import { DevicesInCore1797200000000 } from './1797200000000-devices-in-core';
 import { HttpAndMqttDeviceTables1797400000000 } from './1797400000000-http-and-mqtt-device-tables';
 import { postgresMigrations } from './index';
+import { httpDescriptionOf } from '../../../devices/custom/model/http-description';
+import { mqttDescriptionOf } from '../../../devices/custom/model/mqtt-description';
+import type { SavedDeviceNode } from '../../../devices/directory/device-flow-lookup.port';
+import { missingIn, useOf } from '../../../devices/directory/node-use';
 
 jest.setTimeout(180_000);
 
@@ -161,6 +167,11 @@ describe('HttpAndMqttDeviceTables1797400000000 (persistence)', () => {
       )
     ).map(({ name }) => name);
   const control = (deviceId: string, extra: Row = {}) => ({ provider: 'custom', deviceId, action: 'a', ...extra });
+  /** Every moved row is a definition the API reads as one of its kind. */
+  const expectKindShapes = async () => {
+    for (const { definition } of await table('http_device')) HttpDeviceDefinitionSchema.parse(definition);
+    for (const { definition } of await table('mqtt_device')) MqttDeviceDefinitionSchema.parse(definition);
+  };
 
   it('moves an HTTP device and an MQTT device to the tables of their kinds, with their flows', async () => {
     await open(earlier);
@@ -257,6 +268,7 @@ describe('HttpAndMqttDeviceTables1797400000000 (persistence)', () => {
       },
     ]);
     expect(JSON.stringify(await table('http_device'))).toContain(SEALED.password);
+    await expectKindShapes();
     expect(await nodeData(flow)).toEqual({
       m: control(ids.meter, { provider: 'http' }),
       p: control(ids.plug, { provider: 'mqtt', part: 'main' }),
@@ -292,6 +304,11 @@ describe('HttpAndMqttDeviceTables1797400000000 (persistence)', () => {
       events: [event('e1', `mqtt_${first}`), event('e2', `mqtt_${second}`)],
       actions: [mqttAction('b_on', `mqtt_${first}`), mqttAction('a_on', `mqtt_${second}`), httpAction('reset')],
     });
+    const flow = await addFlow('Use', [
+      ['kept', 'output.device.control', control(ids.httpFirst, { action: 'reset', parts: ['main'] })],
+      ['lost', 'output.device.control', control(ids.httpFirst, { action: 'on', parts: ['main'] })],
+      ['twinLost', 'output.device.control', control(ids.mqttFirst, { action: 'b_on', parts: ['main'] })],
+    ]);
 
     await migrate();
 
@@ -310,6 +327,21 @@ describe('HttpAndMqttDeviceTables1797400000000 (persistence)', () => {
     expect((twin.definition.events as Row[]).map(({ key }) => key)).toEqual(['e2']);
     expect((twin.definition.actions as Row[]).map(({ key }) => key)).toEqual(['a_on']);
     expect(await table('http_device')).toHaveLength(1);
+    await expectKindShapes();
+    // A node that used what the row lost names an action the device page and the flow check report as missing.
+    const described = new Map<string, DeviceDescription>([
+      [machine.id, httpDescriptionOf({ ...machine, definition: HttpDeviceDefinitionSchema.parse(machine.definition) })],
+      [twin.id, mqttDescriptionOf({ ...twin, definition: MqttDeviceDefinitionSchema.parse(twin.definition) })],
+    ]);
+    const missing = Object.entries(await nodeData(flow)).map(([id, data]) => {
+      const use = useOf({ id, type: 'output.device.control', data } as SavedDeviceNode);
+      return [id, data.provider, missingIn(described.get(String(data.deviceId)) ?? null, use)];
+    });
+    expect(missing.sort()).toEqual([
+      ['kept', 'http', null],
+      ['lost', 'http', 'action_missing'],
+      ['twinLost', 'mqtt', 'action_missing'],
+    ]);
     expect(await tables()).not.toContain('device_split_notice');
     expect(logs).toEqual([]);
   });
@@ -334,6 +366,23 @@ describe('HttpAndMqttDeviceTables1797400000000 (persistence)', () => {
     expect(await table('mqtt_device')).toEqual([]);
     expect(await nodeData(flow)).toEqual(nodes);
     await expect(new HttpAndMqttDeviceTables1797400000000().down()).rejects.toThrow('Restore the database backup');
+  });
+
+  it('fails without changing anything when a device is already in the table of its kind', async () => {
+    await open(earlier);
+    await addDevice(ids.meter, 'Meter', { connections: [web] });
+    await q(
+      `CREATE TABLE "http_device" ("id" uuid NOT NULL, "name" text NOT NULL, "definition" jsonb NOT NULL, ` +
+        `"createdAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), ` +
+        `"updatedAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), CONSTRAINT "PK_http_device" PRIMARY KEY ("id"))`,
+    );
+    await q(`INSERT INTO "http_device" ("id", "name", "definition") VALUES ($1, 'Other', '{}')`, [ids.meter]);
+
+    await expect(migrate()).rejects.toThrow('PK_http_device');
+
+    expect(await tables()).toContain('custom_device');
+    expect((await q(`SELECT "name" FROM "custom_device"`)).map(({ name }) => name)).toEqual(['Meter']);
+    expect((await table('http_device')).map(({ name }) => name)).toEqual(['Other']);
   });
 
   it('makes devices of one kind of a 2.0.x installation with HTTP and MQTT nodes', async () => {

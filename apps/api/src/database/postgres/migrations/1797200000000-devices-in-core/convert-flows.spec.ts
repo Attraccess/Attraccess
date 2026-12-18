@@ -94,6 +94,30 @@ describe('devices', () => {
     expect(data('d').arg_payload_value).toBe('{{device.data.payload.value}}');
   });
 
+  it('name the server when one owner uses several, and only then', () => {
+    const serverNames = new Map([
+      [1, 'Hall A'],
+      [2, 'Hall B'],
+    ]);
+    const { devices, flows } = convert(
+      [
+        flow([started, http('h'), send('a'), send('b', { serverId: 2 })], { id: 1, resourceId: 1 }),
+        flow([started, send('c', { serverId: 2 })], { id: 2, resourceId: 2 }),
+      ],
+      { serverNames },
+    );
+
+    expect(devices.map(({ name }) => name)).toEqual([
+      'Laser (HTTP)',
+      'Laser (MQTT, Hall A)',
+      'Laser (MQTT, Hall B)',
+      'Printer',
+    ]);
+    const deviceOf = (id: string) => flows[0].nodes.find((found) => found.id === id)?.data.deviceId;
+    expect(new Set(['h', 'a', 'b'].map(deviceOf)).size).toBe(3);
+    expect(flows[1].nodes[1].data.deviceId).toBe(devices[3].id);
+  });
+
   it('get names and keys without a login, while the same is sent', () => {
     const token = '123456:AAHdqTcvCH1vGWJxfSeofSAs0K5PALDsaw';
     const { devices } = convertOne([
