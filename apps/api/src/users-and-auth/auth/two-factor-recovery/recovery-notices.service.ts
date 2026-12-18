@@ -7,6 +7,7 @@ import { NotificationCategory } from '../../../notifications/notification-types'
 import { SecurityNoticeEmailService } from '../../../email/security-notice-email.service';
 import { EMAIL_RECIPIENT_DIRECTORY, type EmailRecipientDirectory } from '../../../email/email-recipient-directory.port';
 import { SettingsService } from '../../../settings/settings.service';
+import { emailDateTimeFormatter } from '../../../email/email-date-time';
 import * as de from './recovery-notices.de.json';
 import * as en from './recovery-notices.en.json';
 import type { RecoveryMethod } from './two-factor-recovery-store.port';
@@ -38,10 +39,8 @@ export class RecoveryNoticesService {
     return this.settingsService.resolveLanguage(recipient.locale);
   }
 
-  private formatDate(date: Date, language: string): string {
-    return new Intl.DateTimeFormat(language === 'de' ? 'de-DE' : 'en-GB', { dateStyle: 'medium', timeZone: 'UTC' })
-      .format(date)
-      .concat(' UTC');
+  private formatDate(date: Date, language: string, recipient: NotificationRecipient): string {
+    return emailDateTimeFormatter(language, recipient.dateTimeLocale)(date) ?? '';
   }
 
   /** The user's own notice at issuance (or, for a CLI code, at redemption): email and push, whatever the preferences. */
@@ -49,7 +48,7 @@ export class RecoveryNoticesService {
     const user = await this.directory.findById(userId);
     if (!user) return;
     const language = await this.language(user);
-    const date = this.formatDate(at, language);
+    const date = this.formatDate(at, language, user);
     await this.dispatch.sendSecurityNotice(user, {
       title: t(language, 'userResetTitle'),
       body: admin
@@ -87,7 +86,7 @@ export class RecoveryNoticesService {
     try {
       await this.securityNoticeEmail.send(user, {
         subject: t(language, 'resetBlockedTitle'),
-        body: t(language, 'resetBlockedBody', { date: this.formatDate(until, language) }),
+        body: t(language, 'resetBlockedBody', { date: this.formatDate(until, language, user) }),
       });
     } catch (error) {
       this.logger.error(

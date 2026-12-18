@@ -11,14 +11,18 @@ import { inheritTestScope } from './../test-utils/inherit-test-scope';
 import { makeUser, setup } from './email.service.test-fixture';
 import { segmentRangeFormatter } from './usage-receipt-allocation';
 
+// The instance's time zone is a process setting; the specs choose it here.
+let mockZone = 'Europe/Berlin';
+jest.mock('../common/server-time-zone', () => ({ serverTimeZone: () => mockZone }));
+
 jest.mock('nodemailer', () => ({
   createTransport: jest.fn(),
 }));
 
 describe('EmailService shipped usage receipt', () => {
-  // Receipt times are in the API process zone, so expected texts are formatted in the zone of the test host.
+  // Receipt times are in the zone of the server, which these specs set to Europe/Berlin.
   const range = (locale: string) =>
-    segmentRangeFormatter(locale)('2026-09-20T10:00:00.000Z', '2026-09-20T10:30:00.000Z');
+    segmentRangeFormatter(locale, 'Europe/Berlin')('2026-09-20T10:00:00.000Z', '2026-09-20T10:30:00.000Z');
 
   const scope = {
     get setup() {
@@ -144,6 +148,90 @@ describe('EmailService shipped usage receipt', () => {
       expect(html).not.toContain('PER_ATTRIBUTABLE_OPERATING_MINUTE');
       expect(html).not.toContain('999');
       expect(html).not.toContain('20%'); // Current user factor cannot alter a historical receipt.
+    });
+
+    describe('start and end time', () => {
+      beforeEach(() => {
+        mockZone = 'Europe/Berlin';
+      });
+
+      it.each([
+        {
+          locale: 'en',
+          dateTimeLocale: undefined,
+          start: 'Start: 20 Sept 2026, 12:00 CEST',
+          end: 'End: 20 Sept 2026, 12:01 CEST',
+        },
+        {
+          locale: 'de',
+          dateTimeLocale: undefined,
+          start: 'Start: 20.09.2026, 12:00 MESZ',
+          end: 'Ende: 20.09.2026, 12:01 MESZ',
+        },
+        {
+          locale: 'en',
+          dateTimeLocale: 'de-DE',
+          start: 'Start: 20.09.2026, 12:00 MESZ',
+          end: 'End: 20.09.2026, 12:01 MESZ',
+        },
+        {
+          locale: 'de',
+          dateTimeLocale: 'not a locale',
+          start: 'Start: 20.09.2026, 12:00 MESZ',
+          end: 'Ende: 20.09.2026, 12:01 MESZ',
+        },
+      ] as const)(
+        'reads $start and $end for $locale and the formatting locale $dateTimeLocale, not as ISO times',
+        async ({ locale, dateTimeLocale, start, end }) => {
+          const { service, sendMail, user, usage, transaction } = shippedUsageReceiptScope.setupReceipt(locale);
+          Object.assign(user, { dateTimeLocale });
+
+          await service.sendResourceUsageBillingSummaryEmail(user, transaction, usage, 2);
+
+          const { html } = sendMail.mock.calls[0][0];
+          expect(html).toContain(start);
+          expect(html).toContain(end);
+          expect(html).not.toMatch(/2026-09-20T/);
+        },
+      );
+
+      it('formats the time for a template an administrator edited, without a template migration', async () => {
+        const { service, sendMail, emailTemplateService, user, usage, transaction } =
+          shippedUsageReceiptScope.setupReceipt('en');
+        emailTemplateService.findOne.mockResolvedValue({
+          type: shippedUsageReceiptScope.receiptType,
+          subject: 'Receipt',
+          body: '<mj-section><mj-column><mj-text>From {{usage.startTime}} to {{usage.endTime}}</mj-text></mj-column></mj-section>',
+        });
+
+        await service.sendResourceUsageBillingSummaryEmail(user, transaction, usage, 2);
+
+        expect(sendMail.mock.calls[0][0].html).toContain('From 20 Sept 2026, 12:00 CEST to 20 Sept 2026, 12:01 CEST');
+      });
+
+      it('leaves the end empty while the session has none, and writes the segment lines in the formatting locale', async () => {
+        const { service, user, usage, transaction } = shippedUsageReceiptScope.setupReceipt('en');
+        Object.assign(user, { dateTimeLocale: 'de-DE' });
+        Object.assign(usage, { endTime: null });
+        transaction.items = sharedItems();
+        const render = jest.spyOn(service as never, 'sendEmail').mockResolvedValue(undefined as never);
+
+        await service.sendResourceUsageBillingSummaryEmail(user, transaction, usage, 2);
+
+        const context = render.mock.calls[0][2] as {
+          usage: { endTime: unknown };
+          items: { segments: { startedAt: string; endedAt: string }[] }[];
+        };
+        expect(context.usage.endTime).toBeNull();
+        expect(context.items[1].segments[0]).toMatchObject({
+          startedAt: segmentRangeFormatter('de-DE', 'Europe/Berlin')(
+            '2026-09-20T10:00:00.000Z',
+            '2026-09-20T10:30:00.000Z',
+          ).start,
+        });
+        expect(context.items[1].segments[0].startedAt).toBe('20.09.26, 12:00');
+        expect(context.items[1].segments[0].endedAt).toBe('12:30 MESZ');
+      });
     });
 
     const sharedItems = () => {

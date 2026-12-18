@@ -11,6 +11,7 @@ import { EmailTemplateKey, EmailTemplateService } from '../email-template/email-
 import { ExternalCallTimer } from '../metrics/instrumentation/external/external.helper';
 import { MetricsService } from '../metrics/metrics.service';
 import { SettingsService } from '../settings/settings.service';
+import { emailDateTimeFormatter } from './email-date-time';
 import { describeAllocation, receiptFormatters, receiptUsageContext } from './usage-receipt-allocation';
 import { EMAIL_RECIPIENT_DIRECTORY, EmailRecipientDirectory } from './email-recipient-directory.port';
 import {
@@ -99,8 +100,11 @@ export class EmailService {
     const roundedMinutes = transaction.items?.find(
       (item) => item.name === 'PER_MINUTE' && item.meterQuantity == null && item.meterCreditsPerUnit == null,
     )?.quantity;
+    const language = await this.settingsService.resolveLanguage(user.locale);
+    const formatDateTime = emailDateTimeFormatter(language, user.dateTimeLocale);
     const { secondsFormatter, formatRange } = receiptFormatters(
-      getSupportedDeviceLanguage(user.locale) ? user.locale : await this.settingsService.resolveLanguage(user.locale),
+      getSupportedDeviceLanguage(user.locale) ? user.locale : language,
+      user.dateTimeLocale,
     );
 
     const items = (transaction.items ?? []).map((item) => ({
@@ -142,7 +146,7 @@ export class EmailService {
         id: usage.resource.id,
         name: usage.resource.name,
       },
-      usage: receiptUsageContext(usage, roundedMinutes, continues),
+      usage: receiptUsageContext(usage, roundedMinutes, continues, formatDateTime),
       items,
       totalCredits,
       newBalance: formatCredits(user.creditBalance, currencyMinorUnit, { useGrouping: false }),
@@ -240,6 +244,10 @@ export class EmailService {
 
     const base = await this.getBaseContext(recipient);
     const resourceUrl = `${base.host.frontend}/resources/${resource.id}`;
+    const formatDateTime = emailDateTimeFormatter(
+      await this.settingsService.resolveLanguage(recipient.locale),
+      recipient.dateTimeLocale,
+    );
 
     const context = {
       ...base,
@@ -250,7 +258,7 @@ export class EmailService {
       },
       session: {
         id: session.id,
-        endedAt: session.endedAt instanceof Date ? session.endedAt.toISOString() : session.endedAt,
+        endedAt: formatDateTime(session.endedAt),
         endedBy: session.endedBy,
       },
     };
@@ -385,11 +393,7 @@ export class EmailService {
     if (!url) throw new Error('Application URL not configured');
     const verificationUrl = `${url}/verify-email?email=${encodeURIComponent(user.email)}&token=${verificationToken}`;
 
-    const context = {
-      ...(await this.getBaseContext(user)),
-      url: verificationUrl,
-    };
-
+    const context = { ...(await this.getBaseContext(user)), url: verificationUrl };
     await this.sendEmail(user, EmailTemplateType.VERIFY_EMAIL, context);
   }
 
@@ -404,11 +408,7 @@ export class EmailService {
       user.email,
     )}&token=${verificationToken}`;
 
-    const context = {
-      ...(await this.getBaseContext(user)),
-      url: verificationUrl,
-    };
-
+    const context = { ...(await this.getBaseContext(user)), url: verificationUrl };
     await this.sendEmail(user, EmailTemplateType.USER_INVITATION, context, transaction);
   }
 
@@ -417,11 +417,7 @@ export class EmailService {
     if (!url) throw new Error('Application URL not configured');
     const resetUrl = `${url}/reset-password?userId=${user.id}&token=${encodeURIComponent(resetToken)}`;
 
-    const context = {
-      ...(await this.getBaseContext(user)),
-      url: resetUrl,
-    };
-
+    const context = { ...(await this.getBaseContext(user)), url: resetUrl };
     await this.sendEmail(user, EmailTemplateType.RESET_PASSWORD, context);
   }
 
@@ -432,11 +428,7 @@ export class EmailService {
       user.email,
     )}&token=${encodeURIComponent(token)}`;
 
-    const context = {
-      ...(await this.getBaseContext(user)),
-      url: confirmUrl,
-    };
-
+    const context = { ...(await this.getBaseContext(user)), url: confirmUrl };
     await this.sendEmail(user, EmailTemplateType.DELETE_ACCOUNT_CONFIRMATION, context);
   }
 

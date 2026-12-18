@@ -19,6 +19,7 @@ export class TypeOrmEmailRecipientDirectory implements EmailRecipientDirectory {
           lastName: user.lastName,
           email: user.email,
           locale: user.locale,
+          dateTimeLocale: user.dateTimeLocale ?? null,
         }
       : null;
   }
