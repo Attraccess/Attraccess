@@ -10,6 +10,7 @@ import { SettingsTab } from './tabs/SettingsTab';
 import { useDetailsTranslations } from './useDetailsTranslations';
 import type { SeenEvent } from './useDeviceLive';
 import { useDeviceTabs } from './useDeviceTabs';
+import { usePluginDevice } from './usePluginDevice';
 
 interface DeviceDetailsProps {
   device: DeviceDetailsDto;
@@ -23,15 +24,17 @@ interface DeviceDetailsProps {
 /** The loaded device: its header, its tabs and the open tab. */
 export function DeviceDetails({ device, tabPath, isLive, seen, hasRefreshError }: Readonly<DeviceDetailsProps>) {
   const { t } = useDetailsTranslations();
-  const { owner, pluginTabs, items } = useDeviceTabs(device);
+  // Settings and plugin tabs get only what live values leave alone, so a push of values does not render them again.
+  const plugged = usePluginDevice(device);
+  const { owner, pluginTabs, items } = useDeviceTabs(device, plugged);
   const tab = tabPath.split('/')[0];
   const isThere = device.missing === null;
   const pluginTab = pluginTabs.find(({ key }) => key === tab);
 
   const body = () => {
-    if (tab === 'settings') return isThere ? <SettingsTab device={device} /> : null;
+    if (tab === 'settings') return isThere ? <SettingsTab device={plugged} /> : null;
     if (tab === 'flows') return <FlowsTab device={device} />;
-    if (pluginTab) return owner && isThere ? <PluginTab owner={owner} tab={pluginTab} device={device} /> : null;
+    if (pluginTab) return owner && isThere ? <PluginTab owner={owner} tab={pluginTab} device={plugged} /> : null;
     return <OverviewTab device={device} seen={seen} isLive={isLive} />;
   };
 

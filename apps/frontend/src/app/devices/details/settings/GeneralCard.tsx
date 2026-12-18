@@ -1,4 +1,4 @@
-import type { DeviceDetailsDto } from '@attraccess/react-query-client';
+import type { PluginDeviceDetails } from '@attraccess/plugins-frontend-sdk';
 import { useDevicesRename, type ApiError } from '@attraccess/react-query-client';
 import { Button } from '@attraccess/plugins-frontend-ui';
 import { Card, Input, Label, TextField } from '@heroui/react';
@@ -8,8 +8,12 @@ import { getApiErrorMessage } from '../../../../utils/apiError';
 import { useRefreshDevices } from '../../shared/useRefreshDevices';
 import { useDetailsTranslations } from '../useDetailsTranslations';
 
+interface GeneralCardProps {
+  device: Pick<PluginDeviceDetails, 'provider' | 'id' | 'name' | 'renamable'>;
+}
+
 /** "General": the name of the device, when its provider lets it be renamed. */
-export function GeneralCard({ device }: Readonly<{ device: DeviceDetailsDto }>) {
+export function GeneralCard({ device }: Readonly<GeneralCardProps>) {
   const { t } = useDetailsTranslations();
   const toast = useToastMessage();
   const refresh = useRefreshDevices();
@@ -30,7 +34,9 @@ export function GeneralCard({ device }: Readonly<{ device: DeviceDetailsDto }>) 
   return (
     <Card data-cy="device-settings-general">
       <Card.Header>
-        <Card.Title className="text-base">{t('settings.general')}</Card.Title>
+        <Card.Title className="text-base" render={({ children, ...props }) => <h2 {...props}>{children}</h2>}>
+          {t('settings.general')}
+        </Card.Title>
       </Card.Header>
       <Card.Content className="flex flex-col gap-4">
         {device.renamable ? (

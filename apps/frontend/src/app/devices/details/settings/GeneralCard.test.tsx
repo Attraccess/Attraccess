@@ -1,7 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { DeviceDetailsDto } from '@attraccess/react-query-client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { GeneralCard } from './GeneralCard';
 
@@ -15,8 +14,7 @@ vi.mock('../../../../components/toastProvider', () => ({
 }));
 vi.mock('../../shared/useRefreshDevices', () => ({ useRefreshDevices: () => state.refresh }));
 
-const device = (renamable: boolean) =>
-  ({ provider: 'shelly', id: 's-1', name: 'Lamp', renamable }) as unknown as DeviceDetailsDto;
+const device = (renamable: boolean) => ({ provider: 'shelly', id: 's-1', name: 'Lamp', renamable });
 beforeEach(() => {
   state.rename.mockReset().mockResolvedValue(undefined);
   state.success.mockReset();
@@ -27,6 +25,7 @@ afterEach(cleanup);
 
 it('renames the device once the name was changed', async () => {
   render(<GeneralCard device={device(true)} />);
+  expect(screen.getByRole('heading', { level: 2, name: 'General' })).toBeInTheDocument();
   const save = screen.getByRole('button', { name: 'Save' });
   expect(save).toBeDisabled();
   const field = screen.getByRole('textbox', { name: 'Name' });

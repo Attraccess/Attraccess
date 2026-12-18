@@ -16,7 +16,6 @@
     "run": "Run",
     "none": "This part offers no actions.",
     "required": "Fill this in",
-    "confirmedAt": "{{seconds}} s",
     "outcome": {
       "confirmed": "{{action}} — confirmed by the device ({{seconds}} s)",
       "sent": "{{action}} — sent; the device cannot confirm it ({{seconds}} s)",
@@ -46,10 +45,6 @@
     "seen": "Seen while this page is open",
     "seenNone": "None yet.",
     "missed": "(missed earlier)"
-  },
-  "arguments": {
-    "true": "On",
-    "false": "Off"
   },
   "forbidden": "You may not do this on this device."
 }

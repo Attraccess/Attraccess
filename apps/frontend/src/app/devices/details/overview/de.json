@@ -2,7 +2,7 @@
   "values": {
     "title": "Aktuelle Werte",
     "live": "Live",
-    "readNow": "Jetzt lesen",
+    "readNow": "Jetzt auslesen",
     "readNowError": "Das Gerät konnte nicht gefragt werden",
     "none": "Dieser Teil meldet keine Werte."
   },
@@ -16,12 +16,11 @@
     "run": "Ausführen",
     "none": "Dieser Teil bietet keine Aktionen.",
     "required": "Bitte ausfüllen",
-    "confirmedAt": "{{seconds}} s",
     "outcome": {
       "confirmed": "{{action}} — vom Gerät bestätigt ({{seconds}} s)",
-      "sent": "{{action}} — gesendet; das Gerät kann es nicht bestätigen ({{seconds}} s)",
+      "sent": "{{action}} — gesendet; das Gerät kann sie nicht bestätigen ({{seconds}} s)",
       "rejected": "{{action}} — vom Gerät abgelehnt ({{seconds}} s)",
-      "unconfirmed": "{{action}} — gesendet, aber das Gerät hat es nicht bestätigt; vielleicht hat es sie trotzdem ausgeführt ({{seconds}} s)",
+      "unconfirmed": "{{action}} — gesendet, aber das Gerät hat sie nicht bestätigt; vielleicht hat es sie trotzdem ausgeführt ({{seconds}} s)",
       "refused": "{{action}} — nicht gesendet ({{seconds}} s)",
       "unreachable": "{{action}} — das Gerät war nicht erreichbar ({{seconds}} s)"
     },
@@ -46,10 +45,6 @@
     "seen": "Gesehen, solange diese Seite offen ist",
     "seenNone": "Noch keine.",
     "missed": "(früher verpasst)"
-  },
-  "arguments": {
-    "true": "An",
-    "false": "Aus"
   },
   "forbidden": "Das darfst du bei diesem Gerät nicht."
 }

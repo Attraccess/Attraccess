@@ -30,7 +30,6 @@ const device = (patch: object = {}): ResourceDeviceDto =>
     attention: [],
     removable: false,
     renamable: false,
-    custom: false,
     missing: null,
     values: [],
     nodes: [node()],

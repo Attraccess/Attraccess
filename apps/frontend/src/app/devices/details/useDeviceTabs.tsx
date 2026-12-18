@@ -1,10 +1,9 @@
-import type { DeviceTab } from '@attraccess/plugins-frontend-sdk';
+import type { DeviceTab, PluginDeviceDetails } from '@attraccess/plugins-frontend-sdk';
 import type { RoutedTabItem } from '@attraccess/plugins-frontend-ui';
 import type { DeviceDetailsDto } from '@attraccess/react-query-client';
 import { CORE_DEVICE_TABS } from '../shared/devicePaths';
 import { useDeviceUis, type DeviceUiEntry } from '../ui/useDeviceUis';
 import { useProviderName } from '../shared/useProviderName';
-import { toPluginDevice } from './toPluginDevice';
 import { useDetailsTranslations } from './useDetailsTranslations';
 
 export interface DeviceTabs {
@@ -15,11 +14,10 @@ export interface DeviceTabs {
 }
 
 /** Overview, Settings, Flows and the tabs of the provider's plugin, labelled with the provider. */
-export function useDeviceTabs(device: DeviceDetailsDto): DeviceTabs {
+export function useDeviceTabs(device: DeviceDetailsDto, plugged: PluginDeviceDetails): DeviceTabs {
   const { t } = useDetailsTranslations();
   const providerName = useProviderName();
   const owner = useDeviceUis().find(({ ui }) => ui.provider === device.provider);
-  const plugged = toPluginDevice(device);
   const pluginTabs = (owner?.ui.tabs ?? []).filter((tab) => {
     if ((CORE_DEVICE_TABS as readonly string[]).includes(tab.key)) return false;
     try {

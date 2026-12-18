@@ -82,7 +82,6 @@ const plug = {
   removable: true,
   renamable: true,
   attention: [],
-  custom: true,
   missing: null,
   parts: [part],
   flows: [] as object[],
@@ -97,7 +96,6 @@ const lamp = {
   model: null,
   removable: false,
   renamable: false,
-  custom: false,
   parts: [],
 };
 const loaded = (device: object) => ({ data: device, error: null, refetch: vi.fn(), isFetching: false });
@@ -111,18 +109,19 @@ function Location() {
   const { pathname } = useLocation();
   return <output data-testid="location">{pathname}</output>;
 }
+const page = (path: string, client = new QueryClient()) => (
+  <QueryClientProvider client={client}>
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>
+        <Route path="/devices/:provider/:deviceId/*" element={<DeviceDetailsPage />} />
+        <Route path="*" element={null} />
+      </Routes>
+      <Location />
+    </MemoryRouter>
+  </QueryClientProvider>
+);
 function show(path: string) {
-  render(
-    <QueryClientProvider client={new QueryClient()}>
-      <MemoryRouter initialEntries={[path]}>
-        <Routes>
-          <Route path="/devices/:provider/:deviceId/*" element={<DeviceDetailsPage />} />
-          <Route path="*" element={null} />
-        </Routes>
-        <Location />
-      </MemoryRouter>
-    </QueryClientProvider>,
-  );
+  render(page(path));
 }
 const tabs = () => screen.getAllByRole('tab').map((tab) => tab.textContent);
 
@@ -304,4 +303,46 @@ it('shows the events card for MQTT and plugin devices, never for an HTTP device'
   show('/devices/shelly/s-1');
   expect(screen.getByRole('heading', { name: 'Events' })).toBeInTheDocument();
   expect(screen.getByText('None yet.')).toBeInTheDocument();
+});
+
+it('renders neither the Settings tab nor a plugin tab again for a push of values, but does for a new name', () => {
+  const renders = { section: 0, tab: 0 };
+  const counting = (counted: keyof typeof renders) => () => {
+    renders[counted] += 1;
+    return <p>{counted}</p>;
+  };
+  const withPower = (watts: number) => ({
+    ...part,
+    states: [part.states[0], { ...part.states[1], reading: reading(watts) }],
+  });
+  state.uis = [
+    {
+      ui: {
+        provider: 'shelly',
+        kinds: [],
+        sections: [{ key: 'password', title: 'Password', render: counting('section') }],
+        tabs: [{ key: 'firmware', title: 'Firmware', render: counting('tab') }],
+      },
+      pluginName: 'shelly',
+      manifestName: null,
+    },
+  ];
+  const client = new QueryClient();
+  for (const [path, counted] of [
+    ['/devices/shelly/s-1/settings', 'section'],
+    ['/devices/shelly/s-1/firmware', 'tab'],
+  ] as const) {
+    state.one = loaded({ ...lamp, parts: [withPower(5)] });
+    const { rerender, unmount } = render(page(path, client));
+    const before = renders[counted];
+    expect(before).toBeGreaterThan(0);
+    // A push puts new readings and a new, equal health into the device.
+    state.one = loaded({ ...lamp, health: { ...lamp.health }, parts: [withPower(7)] });
+    rerender(page(path, client));
+    expect(renders[counted]).toBe(before);
+    state.one = loaded({ ...lamp, name: 'Desk lamp', parts: [withPower(7)] });
+    rerender(page(path, client));
+    expect(renders[counted]).toBeGreaterThan(before);
+    unmount();
+  }
 });

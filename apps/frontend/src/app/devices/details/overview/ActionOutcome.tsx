@@ -1,16 +1,8 @@
 import type { DeviceActionRunDto } from '@attraccess/react-query-client';
 import { Chip } from '@heroui/react';
+import { ACTION_OUTCOME_STATUS } from '../../shared/actionOutcomeStatus';
 import { deviceReasonText } from '../../shared/deviceReasonText';
 import { useOverviewTranslations } from './useOverviewTranslations';
-
-const COLORS = {
-  confirmed: 'success',
-  sent: 'accent',
-  rejected: 'danger',
-  unconfirmed: 'warning',
-  refused: 'warning',
-  unreachable: 'danger',
-} as const;
 
 interface ActionOutcomeProps {
   actionName: string;
@@ -25,7 +17,7 @@ export function ActionOutcome({ actionName, result }: Readonly<ActionOutcomeProp
   return (
     <div className="flex flex-col gap-1 text-sm" role="status" data-cy={`device-action-outcome-${result.outcome}`}>
       <span className="flex flex-wrap items-center gap-2">
-        <Chip size="sm" variant="soft" color={COLORS[result.outcome]}>
+        <Chip size="sm" variant="soft" color={ACTION_OUTCOME_STATUS[result.outcome]}>
           {t(`actions.outcomeLabel.${result.outcome}`)}
         </Chip>
         <span className="wrap-anywhere">{t(`actions.outcome.${result.outcome}`, { action: actionName, seconds })}</span>

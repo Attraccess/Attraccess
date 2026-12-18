@@ -1,8 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { DeviceSection } from '@attraccess/plugins-frontend-sdk';
-import type { DeviceDetailsDto } from '@attraccess/react-query-client';
+import type { DeviceSection, PluginDeviceDetails } from '@attraccess/plugins-frontend-sdk';
 import { afterEach, expect, it, vi } from 'vitest';
 import { SettingsTab } from './SettingsTab';
 
@@ -12,7 +11,7 @@ vi.mock('../../ui/useDeviceUis', () => ({ useDeviceUis: () => state.uis }));
 vi.mock('../../shared/useRefreshDevices', () => ({ useRefreshDevices: () => state.refresh }));
 
 const device = (provider: string) =>
-  ({ provider, id: 'a', name: 'Lamp', health: { state: 'reachable' } }) as unknown as DeviceDetailsDto;
+  ({ provider, id: 'a', name: 'Lamp', health: { state: 'reachable' } }) as unknown as PluginDeviceDetails;
 const owner = (provider: string, sections: DeviceSection[]) => ({
   ui: { provider, kinds: [], sections },
   pluginName: provider,
@@ -63,7 +62,7 @@ it('shows General first, then the sections of the plugin in titled cards, each s
   ];
   render(<SettingsTab device={device('shelly')} />);
   expect(screen.getByText('general card')).toBeInTheDocument();
-  expect(screen.getByRole('heading', { name: 'Password' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { level: 2, name: 'Password' })).toBeInTheDocument();
   expect(seen).toHaveBeenCalledWith('a', 'Lamp');
   expect(screen.queryByText('hidden section')).toBeNull();
   expect(screen.queryByText('broken section')).toBeNull();
