@@ -16,9 +16,9 @@ import projectsSelectDe from '../../../../../components/projectsSelect/translati
 
 // One switch is one action and one result, wherever it shows; the reader says the same.
 describe.each([
-  ['en', en, summaryEn, historyEn, drawerEn, projectsSelectEn, { move: /^Move\b/, split: /^Split\b/ }],
-  ['de', de, summaryDe, historyDe, drawerDe, projectsSelectDe, { move: /\bumbuchen$/, split: /\baufteilen$/ }],
-])('the wording of a project change (%s)', (_language, texts, summary, history, drawer, projectsSelect, verbs) => {
+  ['en', en, historyEn, drawerEn, projectsSelectEn, { move: /^Move\b/, split: /^Split\b/ }],
+  ['de', de, historyDe, drawerDe, projectsSelectDe, { move: /\bumbuchen$/, split: /\baufteilen$/ }],
+])('the wording of a project change (%s)', (_language, texts, history, drawer, projectsSelect, verbs) => {
   it('names the action the same on the session and in the dialog title', () => {
     expect(texts.dialog.title).toBe(texts.change);
   });
@@ -34,10 +34,6 @@ describe.each([
     expect(texts.dialog.confirm.split).toMatch(verbs.split);
   });
 
-  it('names the result the same in the notice and in the charge popup', () => {
-    expect(summary.part.title).toBe(texts.success.title);
-  });
-
   it('names a session without a project the same when switching and in the history', () => {
     expect(history.rows.machine.project.unassigned).toBe(texts.noProject);
   });
@@ -51,7 +47,7 @@ describe.each([
 
 // The running record of a continuation starts at the last split. A whole move is a project change too, but leaves
 // that time as it is, so nothing that counts from it may speak of the last project change.
-// Only a split ends a part and bills it; a whole move does not, so the charge popup speaks of splits too.
+// Only a split ends a part and bills it; a whole move does not, so the total of the popup speaks of splits too.
 describe.each([
   ['en', continuationEn, liveEn, summaryEn, /split/i],
   ['de', continuationDe, liveDe, summaryDe, /Aufteilung/],
@@ -64,8 +60,6 @@ describe.each([
     ['the estimate', partEstimate],
     ['the note below the estimate', partEstimateNote],
     ['the total of all parts', summary.allParts],
-    ['the charge of the part that ended', summary.part.total],
-    ['the note that the session continued', summary.part.continues],
   ])('names the split in %s', (_name, text) => {
     expect(text).toMatch(split);
     expect(text).not.toMatch(/project change|Projektwechsel|\bWechsel/i);

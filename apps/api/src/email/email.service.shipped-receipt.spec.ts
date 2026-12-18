@@ -514,5 +514,70 @@ describe('EmailService shipped usage receipt', () => {
         expect(html).toContain('Billed: 0 min');
       },
     );
+
+    describe('around a project switch', () => {
+      const render = async (locale: 'en' | 'de', part: { continues: boolean; project?: string }) => {
+        const { service, sendMail, user, usage, transaction } = shippedUsageReceiptScope.setupReceipt(locale);
+        Object.assign(usage, { project: part.project === undefined ? null : { name: part.project } });
+        await service.sendResourceUsageBillingSummaryEmail(user, transaction, usage, 2, part.continues);
+        return sendMail.mock.calls[0][0].html as string;
+      };
+
+      it.each([
+        {
+          locale: 'en' as const,
+          withProject: 'was charged to the project <strong>Lamp &lt;b&gt;</strong>. Your session continues.',
+          withoutProject: 'was charged without a project. Your session continues.',
+          charged: 'Charged until:',
+          ended: 'has ended',
+          endLabel: 'End:',
+        },
+        {
+          locale: 'de' as const,
+          withProject: 'wurde dem Projekt <strong>Lamp &lt;b&gt;</strong> berechnet. Ihre Sitzung läuft weiter.',
+          withoutProject: 'wurde ohne Projekt berechnet. Ihre Sitzung läuft weiter.',
+          charged: 'Abgerechnet bis:',
+          ended: 'ist beendet',
+          endLabel: 'Ende:',
+        },
+      ])('says the session continues and names the project in $locale', async (texts) => {
+        const html = await render(texts.locale, { continues: true, project: 'Lamp <b>' });
+
+        expect(html).toContain(texts.withProject);
+        expect(html).toContain(texts.charged);
+        expect(html).not.toContain(texts.ended);
+        expect(html).not.toContain(texts.endLabel);
+        expect(html).not.toContain('<strong></strong>');
+      });
+
+      it.each([
+        { locale: 'en' as const, text: 'was charged without a project. Your session continues.' },
+        { locale: 'de' as const, text: 'wurde ohne Projekt berechnet. Ihre Sitzung läuft weiter.' },
+      ])('says so for a part without a project in $locale', async ({ locale, text }) => {
+        const html = await render(locale, { continues: true });
+
+        expect(html).toContain(text);
+        expect(html).not.toContain('<strong></strong>');
+      });
+
+      it('treats a project without a name as no project, never as an empty name', async () => {
+        const html = await render('en', { continues: true, project: '' });
+
+        expect(html).toContain('was charged without a project. Your session continues.');
+        expect(html).not.toContain('<strong></strong>');
+      });
+
+      it.each([
+        { locale: 'en' as const, ended: 'has ended', endLabel: 'End:', charged: 'Charged until:' },
+        { locale: 'de' as const, ended: 'ist beendet', endLabel: 'Ende:', charged: 'Abgerechnet bis:' },
+      ])('keeps the session end wording for the last part in $locale', async ({ locale, ended, endLabel, charged }) => {
+        const html = await render(locale, { continues: false, project: 'Lamp' });
+
+        expect(html).toContain(ended);
+        expect(html).toContain(endLabel);
+        expect(html).not.toContain(charged);
+        expect(html).not.toContain('Lamp');
+      });
+    });
   });
 });
