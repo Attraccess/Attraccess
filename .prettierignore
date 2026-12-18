@@ -1,7 +1,50 @@
-# Add files here to ignore them from prettier formatting
+# Build output and caches
 /dist
 /coverage
 /.nx/cache
 /.nx/workspace-data
+# Written by `nx release` (emits "⚠️  ", which prettier rewrites) and shown raw in the app; never hand-edited (AGENTS.md)
+CHANGELOG.md
+# Written by pnpm
+pnpm-lock.yaml
+# Email MJML is data: migrations recognise shipped defaults by SHA-256 of the exact body, specs compare bytes,
+# and prettier rewrites {{content}} to {{ content }}, which the layout service requires verbatim.
+# Reformatting a template needs a refresh migration listing the old body hash.
+*.mjml
+# Frozen PostgreSQL baseline snapshot; formatted, seed-data.ts exceeds the 600-line file-size limit
+/apps/api/src/database/postgres/migrations/baseline/
+# Generated list; formatted it becomes ~10k lines
+/libs/shared/src/lib/password-policy/common-passwords.ts
 # Byte-exact firmware output, compared by the efuse-report host test
 /apps/attractap/firmware/tests/efuse-report/golden-efuse-report.json
+# Written by tests/reference-recordings/record.sh in its own one-exchange-per-line layout
+/apps/attractap/firmware/tests/reference-recordings/recordings/
+# Vendored verbatim by tools/vendor-openscad.mjs (NOTICE.md promises no modification)
+/apps/frontend/public/openscad/
+# Written by Apple Icon Composer
+/apps/frontend/Attraccess.icon/
+# Private submodules (empty in public clones, own formatting)
+/apps/cesentry/
+/apps/license-server/
+# Generated output that only nested .gitignore files exclude (prettier reads only the root .gitignore)
+/apps/frontend/public/dependencies.json
+/apps/frontend/public/_attractap_assets/
+managed_components/
+.pytest_cache/
+/apps/attractap/firmware/.pio/
+/apps/attractap/firmware/.cache/
+/apps/attractap/firmware/data/
+/apps/attractap/firmware/firmware_output/
+/apps/attractap/firmware/firmware_output_lab/
+/apps/attractap/firmware/compile_commands.json
+/apps/attractap/firmware/src/certs/
+/apps/attractap/firmware/tests/display-theme/build*/
+/apps/attractap/firmware/tests/display-theme/output*/
+/apps/attractap-lab/hil-artifacts/
+/apps/attractap-lab/lab-artifacts/
+/apps/attractap-lab/lab-tls/
+/apps/attractap-lab/real-cards/runs/
+/apps/attractap-lab/real-cards/lab-artifacts/
+/apps/companion/out/
+/apps/companion/package-lock.json
+/examples/*/package/
