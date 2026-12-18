@@ -23,6 +23,11 @@ import { WagoManagedProvisioningError } from '../runtime/managed/provisioning/pr
 import { WagoService } from '../controllers/service';
 
 jest.mock('node:child_process', () => ({ spawn: jest.fn() }));
+// The scan's own port-22 probe opens a socket; these tests exercise the mocked ssh-keyscan/ssh-keygen subprocesses.
+jest.mock('./delivery/host-identity', () => {
+  const actual = jest.requireActual('./delivery/host-identity');
+  return { ...actual, scanHostKey: (host: string) => actual.scanHostKey(host, async () => ({ offered: null })) };
+});
 
 const verifier = 'v'.repeat(43);
 
