@@ -1,4 +1,4 @@
-import { PageHeader } from '@attraccess/plugins-frontend-ui';
+import { PageHeader, TabsListContainer } from '@attraccess/plugins-frontend-ui';
 import { Spinner, Tab, TabList, TabPanel, Tabs } from '@heroui/react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
@@ -226,7 +226,7 @@ export function FormEditorPage() {
           onSelectionChange={(key) => updateSearch({ tab: key === 'submissions' ? 'submissions' : null })}
           className="w-full"
         >
-          <Tabs.ListContainer>
+          <TabsListContainer>
             <TabList aria-label={t('editor.editTitle', { formName })}>
               <Tab id="form" data-cy="form-editor-form-tab">
                 <Tabs.Indicator />
@@ -237,7 +237,7 @@ export function FormEditorPage() {
                 {t('editor.tabs.submissions')}
               </Tab>
             </TabList>
-          </Tabs.ListContainer>
+          </TabsListContainer>
           <TabPanel id="form" className="pt-4">
             {editor}
           </TabPanel>

@@ -5,6 +5,7 @@ import { Button, cn } from '@heroui/react';
 import { PageAction, PageHeaderActions } from './actions';
 import { usePageHeaderAccessory } from './accessory';
 import { usePageHeaderTitle } from './usePageHeaderTitle';
+import { useTranslations } from '../../i18n';
 
 export type {
   PageAction,
@@ -52,6 +53,7 @@ export function PageHeader({
   titleTransitionName,
 }: Readonly<PageHeaderProps>) {
   const navigate = useNavigate();
+  const { t } = useTranslations({ en: { back: 'Go back' }, de: { back: 'Zurück' } });
   const headerRef = useRef<HTMLDivElement>(null);
   const Accessory = usePageHeaderAccessory(headerRef);
   // `vtBack` tells the host's page transitions that this is a back navigation (the page slides back), wherever it goes.
@@ -86,7 +88,7 @@ export function PageHeader({
             variant="ghost"
             onPress={goBack}
             isIconOnly
-            aria-label="Go back"
+            aria-label={t('back')}
             className={cn('mr-4', isInTitleBar && 'max-md:hidden')}
             data-cy="back-button"
           >

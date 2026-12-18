@@ -44,7 +44,7 @@
     "skipped": "Kein Coredump",
     "unavailable": "Symbolisierung nicht verfügbar"
   },
-  "symbolicationUnavailableHint": "Die Server-Toolchain oder die passende Firmware-ELF war nicht verfügbar, daher konnte dieser Coredump nicht symbolisiert werden. Lade den rohen Coredump für die Offline-Analyse herunter.",
+  "symbolicationUnavailableHint": "Die Server-Toolchain oder die passende Firmware-ELF war nicht verfügbar, daher konnte dieser Coredump nicht symbolisiert werden. Laden Sie den rohen Coredump für die Offline-Analyse herunter.",
   "showBacktrace": "Backtrace anzeigen",
   "hideBacktrace": "Backtrace ausblenden"
 }

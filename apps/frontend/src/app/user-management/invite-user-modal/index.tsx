@@ -13,7 +13,7 @@ import { ApiError, useFindManyKey, useInviteUser } from '@attraccess/react-query
 import { CsvInvite } from './csv-invite/index';
 import { USERNAME_RULES, useUsernameValidation } from '../../../components/UsernameInput/index';
 import { SingleInviteForm } from './SingleInviteForm';
-import { Button, StandardDrawer, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { Button, StandardDrawer, useTranslations, TabsListContainer } from '@attraccess/plugins-frontend-ui';
 import en from './en.json';
 import de from './de.json';
 import { useCallback, useMemo, useRef, useState } from 'react';
@@ -136,7 +136,7 @@ export function InviteUserModal({ children }: Readonly<Props>) {
         </DrawerHeader>
         <DrawerBody>
           <Tabs selectedKey={tab} onSelectionChange={(k) => setTab(k as 'single' | 'csv')}>
-            <Tabs.ListContainer>
+            <TabsListContainer>
               <TabList>
                 <Tab id="single">
                   <Tabs.Indicator />
@@ -147,7 +147,7 @@ export function InviteUserModal({ children }: Readonly<Props>) {
                   {t('tabs.csv')}
                 </Tab>
               </TabList>
-            </Tabs.ListContainer>
+            </TabsListContainer>
             <TabPanel id="single">
               <SingleInviteForm
                 formRef={formRef}

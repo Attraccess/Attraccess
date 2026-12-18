@@ -6,7 +6,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { PageHeader, PageHeaderAccessoryProvider } from './index';
 
 vi.mock('../../i18n', () => ({
-  useTranslations: () => ({ t: (key: string) => (key === 'more' ? 'More actions' : key), language: 'en' }),
+  useTranslations: () => ({
+    t: (key: string) => (key === 'more' ? 'More actions' : key === 'back' ? 'Go back' : key),
+    language: 'en',
+  }),
 }));
 
 function PreviousPage() {

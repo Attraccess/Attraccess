@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Tabs } from '@heroui/react';
-import { useTranslations } from '@attraccess/plugins-frontend-ui';
+import { useTranslations, TabsListContainer } from '@attraccess/plugins-frontend-ui';
 import { AuditEntryDto } from '@attraccess/react-query-client';
 import { useAuth } from '../../../../hooks/useAuth';
 import { AuditEntryDrawer } from './components/AuditEntryDrawer';
@@ -31,7 +31,7 @@ export function AuditLogSection() {
       </div>
       <AuditSettingsSummary />
       <Tabs defaultSelectedKey="activity">
-        <Tabs.ListContainer>
+        <TabsListContainer>
           <Tabs.List aria-label={t('title')}>
             <Tabs.Tab id="activity">
               {t('activity')}
@@ -44,7 +44,7 @@ export function AuditLogSection() {
               </Tabs.Tab>
             )}
           </Tabs.List>
-        </Tabs.ListContainer>
+        </TabsListContainer>
         <AuditLogActivityPanel filterState={filterState} exportError={exportError} onInspect={setSelected} />
         {canManage && <AuditSettingsPanel />}
       </Tabs>
