@@ -51,10 +51,10 @@ std::vector<lv_obj_t *> realThumbs(lv_obj_t *screen)
     return found;
 }
 
-// The thumbnail of a row is its first child.
+// The thumbnail of a row is the picture inside the tappable holder that is the row's first child (ATT-1599).
 lv_obj_t *thumbOf(const char *name)
 {
-    return lv_obj_get_child(lv_obj_get_parent(lv_obj_get_parent(requireLabel(lv_screen_active(), name))), 0);
+    return lv_obj_get_child(lv_obj_get_child(lv_obj_get_parent(lv_obj_get_parent(requireLabel(lv_screen_active(), name))), 0), 0);
 }
 bool rowShowsDefault(const char *name) { return showsDefault(thumbOf(name)); }
 
