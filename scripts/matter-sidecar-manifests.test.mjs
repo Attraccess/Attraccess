@@ -70,7 +70,7 @@ describe('matterSidecarProblems', () => {
       'attraccess has a literal',
       'must not wait',
     ])
-      assert.match(problems, new RegExp(expected.replace(/[./]/g, '\\$&')));
+      assert.ok(problems.includes(expected), `expected a problem containing "${expected}" in:\n${problems}`);
   });
 
   it('accepts a deploy.resources memory limit and requires the token by name', () => {

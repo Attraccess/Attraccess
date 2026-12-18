@@ -1,4 +1,5 @@
 import { OPERATIONS } from '@attraccess/matter-contract';
+import { X509Certificate } from 'node:crypto';
 import { request as httpRequest } from 'node:http';
 import { request as httpsRequest, type RequestOptions } from 'node:https';
 import { idlesWithoutToken, isLoopbackHost, LOOPBACK_HOST, loadConfig, type SidecarConfig } from './config';
@@ -46,7 +47,17 @@ export function probeRequest(config: SidecarConfig): RequestOptions {
     // The derived server certificate always covers `localhost`: verified like any client does.
     return { ...base, ca: config.tls.ca, servername: 'localhost' };
   }
-  // An operator's own certificate need not name localhost or chain to a CA this process knows. The probe sends no
-  // credential and reads only the status code, so for that case alone it does not verify the certificate.
-  return { ...base, rejectUnauthorized: false };
+  // An operator's own certificate need not name localhost or chain to a CA this process knows, so the probe pins it:
+  // the configured leaf is the trust anchor, and the server must present exactly that certificate.
+  const pinned = new X509Certificate(config.tls.cert).fingerprint256;
+  return {
+    ...base,
+    ca: config.tls.cert,
+    allowPartialTrustChain: true,
+    servername: 'localhost',
+    checkServerIdentity: (_host, certificate) =>
+      certificate.fingerprint256 === pinned
+        ? undefined
+        : new Error('The sidecar presented a certificate other than MATTER_SIDECAR_TLS_CERT_FILE.'),
+  };
 }

@@ -1,5 +1,7 @@
 import { createServer as createHttpServer, type Server } from 'node:http';
-import { createServer as createHttpsServer } from 'node:https';
+import { deriveSidecarTlsIdentity } from '@attraccess/matter-contract/tls-identity';
+import { X509Certificate } from 'node:crypto';
+import { createServer as createHttpsServer, request as httpsRequest } from 'node:https';
 import type { AddressInfo } from 'node:net';
 import { loadConfig } from './config';
 import { probeLiveness, probeRequest } from './health-probe';
@@ -50,12 +52,36 @@ describe('probeRequest', () => {
     expect(options.rejectUnauthorized).toBeUndefined();
   });
 
-  it('does not verify an operator certificate it cannot know (the probe carries no credential)', () => {
+  it('pins an operator certificate instead of turning verification off', async () => {
+    // An operator leaf issued by a CA this process does not know: only that exact certificate is accepted.
+    const leaf = (token: string) => {
+      const identity = deriveSidecarTlsIdentity(token, ['sidecar.example']);
+      return { cert: new X509Certificate(identity.certificateChain).toString(), key: identity.privateKey };
+    };
+    const configured = leaf(TEST_TOKEN);
     const options = probeRequest(
-      configWith({ tls: { source: 'files', cert: Buffer.from('C'), key: Buffer.from('K') } }),
+      configWith({ tls: { source: 'files', cert: Buffer.from(configured.cert), key: Buffer.from(configured.key) } }),
     );
-    expect(options.rejectUnauthorized).toBe(false);
-    expect(options.ca).toBeUndefined();
+    expect(options.rejectUnauthorized).toBeUndefined();
+
+    const status = async (presented: { cert: string; key: string }) => {
+      const server = createHttpsServer(presented, live({}));
+      try {
+        const port = await listen(server);
+        return await new Promise<number | string>((resolve) => {
+          const req = httpsRequest({ ...options, host: '127.0.0.1', port }, (res) => {
+            res.resume();
+            resolve(res.statusCode ?? 0);
+          });
+          req.on('error', (error: Error & { code?: string }) => resolve(error.code ?? error.message));
+          req.end();
+        });
+      } finally {
+        server.close();
+      }
+    };
+    await expect(status(configured)).resolves.toBe(200);
+    await expect(status(leaf(`${TEST_TOKEN}-other`))).resolves.not.toBe(200);
   });
 });
 
