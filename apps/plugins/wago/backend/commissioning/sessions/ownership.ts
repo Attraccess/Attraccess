@@ -73,6 +73,13 @@ export abstract class WagoCommissioningOwnership extends WagoCommissioningRecove
           }
           await this.operationContext.getStore()?.assertOwned();
           await this.managedRuntime?.bind(current.id, controller.id);
+          // The variant delivery read from the controller decides its terminals in the editor and the front panel. A
+          // failed write fails the claim instead of leaving the controller looking like a 751-9301.
+          if (current.controllerModel)
+            await openWagoStorage(this.context).controllers.update(
+              { id: controller.id },
+              { controllerModel: current.controllerModel },
+            );
           await auditCommissioning(this.context, principal, controller.id, 'claim', () =>
             this.wago.claim(
               controller.id,
@@ -89,11 +96,6 @@ export abstract class WagoCommissioningOwnership extends WagoCommissioningRecove
           current.progressDetail =
             'Claim sent. Permanent connection, credential revocation, configuration and management hardening still require verification.';
           await this.save(current, 'automatic_claim_completed');
-          // The variant delivery read from the controller decides its terminals in the editor and the front panel.
-          if (current.controllerModel)
-            await openWagoStorage(this.context)
-              .controllers.update({ id: controller.id }, { controllerModel: current.controllerModel })
-              .catch(() => this.context.logger?.warn('Could not record the WAGO controller model.'));
         } catch {
           current.state = 'awaiting_discovery';
           current.failureReason = 'Automatic claim failed.';
