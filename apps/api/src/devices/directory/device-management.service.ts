@@ -4,9 +4,10 @@ import {
   isCustomDeviceProvider,
   type CustomDeviceProviderKey,
 } from '@attraccess/application-models';
-import type { DeviceAction, DeviceDescription, DeviceProvider } from '@attraccess/plugins-backend-sdk';
+import type { DeviceAction, DeviceDescription, DeviceProvider, DeviceValue } from '@attraccess/plugins-backend-sdk';
 import {
   BadGatewayException,
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   HttpException,
@@ -21,7 +22,8 @@ import { MqttDeviceService } from '../custom/mqtt-device.service';
 import { actionNeedsConfirmation } from '../errors';
 import { DeviceControlService } from '../flow/device-control.service';
 import { DeviceReadService } from '../flow/device-read.service';
-import { partOf } from '../model/device-model';
+import { argumentValues, InvalidArgumentError } from '../model/arguments';
+import { partOf, stateOf } from '../model/device-model';
 import type { DeviceRef } from '../model/node-config';
 import { DeviceProviderRegistry, DeviceProviderUnavailableError } from '../provider-registry.service';
 import type { DeviceActionRunDto, DeviceStateReadDto, RunDeviceActionDto } from './device-management.dto';
@@ -39,12 +41,32 @@ const line = (text: string): string => {
  * The arguments of a test for the audit log: only those the action declares, and of a text only that it was given, so
  * a code typed into it never lands in the log.
  */
-export function auditedArguments(action: DeviceAction, given: Record<string, unknown>): string {
+export function auditedArguments(action: DeviceAction, given: Readonly<Record<string, unknown>>): string {
   const told = (action.arguments ?? []).flatMap(({ key, type }) => {
     if (!Object.hasOwn(given, key)) return [];
     return [[key, type === 'text' ? '…' : given[key]] as const];
   });
   return line(JSON.stringify(Object.fromEntries(told)));
+}
+
+/** The arguments of a test as the action takes them. One that does not fit is a 400, and nothing is sent. */
+export function checkedArguments(
+  action: DeviceAction,
+  given: Readonly<Record<string, unknown>>,
+): Record<string, DeviceValue> {
+  try {
+    return argumentValues(action, given);
+  } catch (error) {
+    if (!(error instanceof InvalidArgumentError)) throw error;
+    throw new BadRequestException({
+      statusCode: 400,
+      error: 'Bad Request',
+      code: 'DEVICE_ACTION_ARGUMENT_INVALID',
+      message: error.text.en,
+      argument: error.argument,
+      text: error.text,
+    });
+  }
 }
 
 type ProviderPermission = keyof NonNullable<DeviceProvider['permissions']>;
@@ -81,8 +103,10 @@ export class DeviceManagementService {
     const action = partOf(description, body.part)?.actions.find(({ key }) => key === body.action);
     if (!action) throw new NotFoundException('The device has no such action.');
     if (action.guard && body.confirmed !== true) throw actionNeedsConfirmation(action.guard);
+    // A refused argument is no attempt: nothing is sent, so nothing is written to the audit log.
+    const values = checkedArguments(action, body.arguments);
     const startedAt = Date.now();
-    const result = await this.control.execute(device, [body.part], body.action, body.arguments, {
+    const result = await this.control.execute(device, [body.part], body.action, values, {
       origin: 'test',
       correlationId: null,
       flow: null,
@@ -99,14 +123,17 @@ export class DeviceManagementService {
         deviceName: line(description.name),
         partKey: line(body.part),
         actionName: line(action.name.en),
-        arguments: auditedArguments(action, body.arguments),
+        arguments: auditedArguments(action, values),
         actionOutcome: result.outcome,
       },
     });
     return { outcome: result.outcome, reason: result.reason ?? null, durationMs: Date.now() - startedAt };
   }
 
-  /** Asks the device itself for one state. */
+  /**
+   * Asks the device itself for one state. The device stays observed as by its page, so the value it answers becomes
+   * its last known one; nothing waits for the device's other values.
+   */
   async readState(
     device: DeviceRef,
     part: string,
@@ -114,15 +141,12 @@ export class DeviceManagementService {
     held: ReadonlySet<string>,
   ): Promise<DeviceStateReadDto> {
     this.requirePermissions(device, 'read', held);
-    await this.described(device);
-    await this.view.look([{ ...device, focus: [{ part, state }] }]);
-    try {
-      const result = await this.reads.read({ ...device, part, state, readFrom: 'device' });
-      const { available, value, unit, observedAt, freshness, quality, reason, lastKnown } = result;
-      return { part, state, reading: { available, value, unit, observedAt, freshness, quality, reason, lastKnown } };
-    } catch (error) {
-      throw new NotFoundException(error instanceof Error ? error.message : 'There is no such state.');
-    }
+    const description = await this.described(device);
+    if (!stateOf(description, part, state)) throw new NotFoundException('There is no such state.');
+    this.view.keep([{ ...device, focus: 'all' }]);
+    const { available, value, unit, observedAt, freshness, quality, reason, lastKnown } =
+      await this.reads.readDescribed(device, { part, state }, description);
+    return { part, state, reading: { available, value, unit, observedAt, freshness, quality, reason, lastKnown } };
   }
 
   /** The devices an administrator defined, of the kind whose provider it is. */

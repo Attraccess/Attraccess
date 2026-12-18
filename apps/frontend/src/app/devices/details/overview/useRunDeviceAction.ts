@@ -12,7 +12,7 @@ interface Target {
 
 /** Runs actions of one device as tests and remembers the last outcome of each. */
 export function useRunDeviceAction({ provider, deviceId, part }: Readonly<Target>) {
-  const { t } = useOverviewTranslations();
+  const { t, language } = useOverviewTranslations();
   const toast = useToastMessage();
   const { mutateAsync } = useDevicesRunAction();
   const [running, setRunning] = useState<string | null>(null);
@@ -32,7 +32,7 @@ export function useRunDeviceAction({ provider, deviceId, part }: Readonly<Target
       });
       setResults((before) => ({ ...before, [action]: result }));
     } catch (error) {
-      toast.error({ title: t('actions.failed'), description: deviceErrorText(error, t('forbidden')) });
+      toast.error({ title: t('actions.failed'), description: deviceErrorText(error, t('forbidden'), language) });
     } finally {
       inFlight.current = false;
       setRunning(null);

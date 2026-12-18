@@ -304,7 +304,4 @@ export class DeviceSummaryDto {
 
   @ApiProperty({ type: DeviceAttentionDto, isArray: true })
   attention!: readonly DeviceAttention[];
-
-  @ApiProperty({ description: 'A device somebody defined on the Devices page' })
-  custom!: boolean;
 }

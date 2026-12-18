@@ -31,7 +31,7 @@ const withAnswer = (device: DeviceDetailsDto, answer: DeviceStateReadDto): Devic
  * the other: a small device (a Shelly) does not cope with many requests at once.
  */
 export function useReadNow(provider: string, deviceId: string, part: DevicePartDto) {
-  const { t } = useOverviewTranslations();
+  const { t, language } = useOverviewTranslations();
   const toast = useToastMessage();
   const queryClient = useQueryClient();
   const { mutateAsync } = useDevicesReadState();
@@ -49,7 +49,7 @@ export function useReadNow(provider: string, deviceId: string, part: DevicePartD
         );
       }
     } catch (error) {
-      toast.error({ title: t('values.readNowError'), description: deviceErrorText(error, t('forbidden')) });
+      toast.error({ title: t('values.readNowError'), description: deviceErrorText(error, t('forbidden'), language) });
     } finally {
       setIsReading(false);
     }

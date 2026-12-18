@@ -55,6 +55,11 @@ export class DeviceViewService implements OnModuleDestroy {
     await this.until(() => !waitsFor(complete), Math.min(REST_MS, deadline - Date.now()));
   }
 
+  /** Observes the devices for the next moment, as `look` does, without waiting for anything they say. */
+  keep(views: readonly View[]): void {
+    for (const view of views) this.renew(view);
+  }
+
   private async until(isOver: () => boolean, limitMs: number): Promise<void> {
     if (isOver() || limitMs <= 0) return;
     await new Promise<void>((resolve) => {

@@ -56,9 +56,9 @@ describe('the device management service', () => {
     });
     removed = [];
     renamed = [];
-    provider.remove = (async (id: string) => {
+    (provider as unknown as { remove: unknown }).remove = async (id: string) => {
       removed.push(id);
-    }) as never;
+    };
     (provider as unknown as { rename: unknown }).rename = async (id: string, name: string) => {
       renamed.push([id, name]);
     };
@@ -96,16 +96,30 @@ describe('the device management service', () => {
     );
   });
 
-  it('shows the outcome of an argument that does not fit, and sends nothing', async () => {
-    const result = await service.runAction(
-      device,
-      { part: 'main', action: 'dim', arguments: { level: 400 } },
-      actor,
-      none,
-    );
-    expect(result.outcome).toBe('refused');
+  it('refuses an argument that does not fit with a 400, and neither sends nor audits it', async () => {
+    const run = (level: unknown) =>
+      service.runAction(device, { part: 'main', action: 'dim', arguments: { level } }, actor, none);
+    await expect(run(400)).rejects.toMatchObject({
+      status: 400,
+      response: {
+        code: 'DEVICE_ACTION_ARGUMENT_INVALID',
+        argument: 'level',
+        message: '"Level" must be from 0 to 100, not 400.',
+        text: { de: '"Level" muss von 0 bis 100 sein, nicht 400.' },
+      },
+    });
+    await expect(run('a lot')).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      service.runAction(device, { part: 'main', action: 'dim', arguments: {} }, actor, none),
+    ).rejects.toMatchObject({ status: 400, response: { message: '"Level" is missing.' } });
     expect(provider.executed).toEqual([]);
-    expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({ outcome: 'failed' }));
+    expect(audit.record).not.toHaveBeenCalled();
+  });
+
+  it('sends and audits the arguments as the action takes them', async () => {
+    await service.runAction(device, { part: 'main', action: 'dim', arguments: { level: '33.3' } }, actor, none);
+    expect(provider.executed[0].arguments).toEqual({ level: 33 });
+    expect(audit.record.mock.calls[0][0].details.arguments).toBe('{"level":33}');
   });
 
   it('refuses a guarded action that was not confirmed, without sending or auditing it', async () => {
@@ -148,6 +162,32 @@ describe('the device management service', () => {
     provider.set('power', 42);
     const { reading } = await service.readState(device, 'main', 'power', none);
     expect(reading).toMatchObject({ available: true, value: 42 });
+  });
+
+  it('reads a value without waiting for a state of the device that never reports', async () => {
+    jest.useFakeTimers();
+    try {
+      // "energy", "alarm" and "mode" never report; the device answers "on" at once.
+      provider.set('on', true);
+      const describe = jest.spyOn(provider, 'describe');
+      let read: unknown = null;
+      void service.readState(device, 'main', 'on', none).then((answer) => (read = answer));
+      await jest.advanceTimersByTimeAsync(10);
+      expect(read).toMatchObject({ reading: { available: true, value: true } });
+      expect(describe).toHaveBeenCalledTimes(1);
+      // The device is observed as by its page, so the value is its last known one.
+      expect(provider.focus.get('plug')).toBe('all');
+      expect(watch.model('fake', 'plug')?.latest('main', 'on')).toMatchObject({ value: true });
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('says so when the state does not exist, without asking the device', async () => {
+    const read = jest.spyOn(provider, 'read');
+    await expect(service.readState(device, 'main', 'nope', none)).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.readState(device, 'nope', 'on', none)).rejects.toBeInstanceOf(NotFoundException);
+    expect(read).not.toHaveBeenCalled();
   });
 
   it('renames and deletes through the provider, and audits both', async () => {
