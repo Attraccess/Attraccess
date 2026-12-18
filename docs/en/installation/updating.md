@@ -243,6 +243,10 @@ pull and recreate it (`docker compose up -d matter-sidecar`), then update the pl
 both match, the Matter page shows `incompatible`; Attraccess keeps running. The sidecar keeps no data, so this is safe.
 See [Matter: upgrades and version skew](plugins/matter/operator.md#upgrades-and-version-skew).
 
+With [automatic plugin updates](plugins/installing-plugins.md#automatic-updates) on, the Matter plugin can update
+before the new sidecar image is pulled. Update the sidecar image first, or set the Matter plugin's **Plugin automatic
+update policy** to **Off** ([settings for a single plugin](plugins/installing-plugins.md#settings-for-a-single-plugin)).
+
 ## Plain Docker
 
 ```bash

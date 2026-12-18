@@ -180,11 +180,14 @@ Verbindung steht in der [Betriebsanleitung](plugins/matter/operator.md).
 
 Gibt die Installation die Verbindung vor (die mitgelieferten Setups für Docker Compose, Coolify und balena), sind die
 Einstellungen nur lesbar und als **Von der Installation vorgegeben** markiert: Die Seite zeigt die URL, dass ein Token
-gesetzt ist (nie das Token), das CA-Zertifikat, wenn es aus einer CA-Datei stammt, und ob das Zertifikat gegen die aus dem Token abgeleitete CA, eine CA-Datei oder gar nicht
-geprüft wird (`http` zu diesem Rechner). **Speichern**, **Ersetzen** und **Konfiguration entfernen** sind gesperrt, mit
-Begründung. Ein falscher Wert der Installation erscheint hier mit der zu korrigierenden Variable. Ändern Sie die
-Verbindung in der Installation und starten Sie Attraccess neu; siehe
-[Von der Installation vorgegeben](plugins/matter/operator.md#von-der-installation-vorgegeben).
+gesetzt ist (nie das Token), das CA-Zertifikat, wenn es aus einer CA-Datei stammt, und ob das Zertifikat gegen die aus
+dem Token abgeleitete CA, eine CA-Datei oder gar nicht geprüft wird (`http` zu diesem Rechner). **Speichern**,
+**Ersetzen** und **Konfiguration entfernen** sind gesperrt, mit Begründung. Der Hinweis nennt die Variablen,
+`MATTER_SIDECAR_URL` und `MATTER_SIDECAR_AUTH_TOKEN` oder `MATTER_SIDECAR_AUTH_TOKEN_FILE`, und sagt, dass Sie sie dort
+ändern, wo Attraccess installiert ist (die `.env` von Docker Compose, Coolify- oder balena-Variablen), und Attraccess
+neu starten. Ein falscher Wert der Installation erscheint hier mit der zu korrigierenden Variable. Lehnt der Sidecar das
+Token ab, sagt der Statushinweis, dass Sie für den Sidecar und Attraccess dasselbe Token setzen und beide neu starten.
+Siehe [Von der Installation vorgegeben](plugins/matter/operator.md#von-der-installation-vorgegeben).
 
 Benutzer mit `matter.devices.manage` sehen außerdem **Batterie-Benachrichtigungen**: **Schwach bei (%) oder weniger**
 (Standard 20) und **Kritisch bei (%) oder weniger** (Standard 10). Beide sind ganze Zahlen, und die kritische Schwelle muss unter

@@ -79,11 +79,14 @@ services:
     environment:
       MATTER_SIDECAR_AUTH_TOKEN: ${MATTER_SIDECAR_AUTH_TOKEN:-}
       MATTER_SIDECAR_PORT: ${MATTER_SIDECAR_PORT:-8581}
+      MATTER_SIDECAR_BIND_HOST: 0.0.0.0
+      MATTER_SIDECAR_ALLOWED_HOSTS: host.docker.internal
     healthcheck:
       test: ['CMD', 'node', '/app/healthcheck.js']
       interval: 30s
       timeout: 10s
       retries: 3
+      start_period: 20s
     stop_grace_period: 15s
     mem_limit: 512m # anpassbar
     restart: unless-stopped
@@ -159,11 +162,14 @@ services:
     environment:
       MATTER_SIDECAR_AUTH_TOKEN: ${MATTER_SIDECAR_AUTH_TOKEN:-}
       MATTER_SIDECAR_PORT: ${MATTER_SIDECAR_PORT:-8581}
+      MATTER_SIDECAR_BIND_HOST: 0.0.0.0
+      MATTER_SIDECAR_ALLOWED_HOSTS: host.docker.internal
     healthcheck:
       test: ['CMD', 'node', '/app/healthcheck.js']
       interval: 30s
       timeout: 10s
       retries: 3
+      start_period: 20s
     stop_grace_period: 15s
     mem_limit: 512m # anpassbar
     restart: unless-stopped
@@ -218,7 +224,7 @@ Die Compose-Dateien oben enthalten den Matter-Sidecar, den Matter-Controller, mi
 2. Führen Sie `docker compose up -d` erneut aus und installieren Sie das Matter-Plugin aus dem Plugin-Marktplatz.
 3. Unter **Geräte → Matter → Infrastruktur** zeigt die Verbindung **Verbunden**, und die Einstellungen sind als **Von der Installation vorgegeben** markiert. Sie müssen keine URL, kein Token und kein Zertifikat eingeben.
 
-Der Sidecar läuft im Host-Netzwerk, weil Matter mDNS und IPv6 im LAN braucht; Docker Desktop unter macOS und Windows hat kein echtes Host-Netzwerk, verwenden Sie also einen Linux-Host. Er lauscht auf Port 8581 (`MATTER_SIDECAR_PORT`) auf allen Schnittstellen des Hosts, mit HTTPS und dem Token: **Sperren Sie diesen Port in Ihrer Firewall für das Internet.** Sein Zertifikat wird aus dem Token abgeleitet, sonst ist nichts einzurichten. Mit einem Nightly-Image von Attraccess setzen Sie `MATTER_SIDECAR_IMAGE=ghcr.io/attraccess/matter-sidecar:next`. Details: [Matter-Betriebsanleitung](plugins/matter/operator.md).
+Der Sidecar läuft im Host-Netzwerk, weil Matter mDNS und IPv6 im LAN braucht; Docker Desktop unter macOS und Windows hat kein echtes Host-Netzwerk, verwenden Sie also einen Linux-Host. Er lauscht auf Port 8581 (`MATTER_SIDECAR_PORT`) auf allen Schnittstellen des Hosts, mit HTTPS und dem Token. Erlauben Sie in einer Host-Firewall **TCP 8581 aus den Docker-Bridge-Netzen** (Attraccess erreicht den Sidecar aus seinem Docker-Netz über das Host-Gateway; zum Beispiel `ufw allow in from 172.16.0.0/12 to any port 8581 proto tcp`) und **sperren Sie ihn für das Internet** und andere nicht vertrauenswürdige Netze. Eine Firewall, die standardmäßig alles ablehnt (ufw, firewalld), sperrt ohne diese Regel auch Attraccess aus, und die Matter-Seite zeigt **Eingeschränkt** – **Nicht erreichbar**. Sein Zertifikat wird aus dem Token abgeleitet, sonst ist nichts einzurichten. Mit einem Nightly-Image von Attraccess setzen Sie `MATTER_SIDECAR_IMAGE=ghcr.io/attraccess/matter-sidecar:next`. Details: [Matter-Betriebsanleitung](plugins/matter/operator.md).
 
 ## Brute-Force-IP-Sperre mit fail2ban
 

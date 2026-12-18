@@ -247,6 +247,11 @@ dem Plugin: Image holen und Container neu erstellen (`docker compose up -d matte
 läuft weiter. Der Sidecar speichert keine Daten, das ist also gefahrlos. Siehe
 [Matter: Updates und Versionsunterschiede](plugins/matter/operator.md#updates-und-versionsunterschiede).
 
+Sind [automatische Plugin-Updates](plugins/installing-plugins.md#automatische-updates) eingeschaltet, kann sich das
+Matter-Plugin aktualisieren, bevor das neue Sidecar-Image geholt ist. Aktualisieren Sie zuerst das Sidecar-Image, oder
+stellen Sie die **Automatische Update-Regel des Plugins** für das Matter-Plugin auf **Aus**
+([Einstellungen für ein einzelnes Plugin](plugins/installing-plugins.md#einstellungen-für-ein-einzelnes-plugin)).
+
 ## Klassisches Docker
 
 ```bash
