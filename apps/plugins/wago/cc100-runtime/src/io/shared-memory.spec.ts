@@ -1,3 +1,4 @@
+import { spawn } from 'node:child_process';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -5,13 +6,16 @@ import {
   SHARED_MEMORY_DIGITAL_INPUT,
   SHARED_MEMORY_DIGITAL_OUTPUT,
   SHARED_MEMORY_IO_OWNER,
+  SHARED_MEMORY_PROGRAM,
   SharedMemoryIoError,
   SharedMemoryOnboardIo,
 } from './shared-memory';
 import { Cc100OnboardIoAdapter } from './adapters';
 
 /** A 751-9402 FW31 block as dumped from the controller: 22 descriptors, coprocessor ready and granting the lock. */
-function block(options: { owner?: number; version?: number; lockGrant?: number; fault?: boolean } = {}): Buffer {
+function block(
+  options: { owner?: number; version?: number; lockGrant?: number; fault?: boolean; hostState?: number } = {},
+): Buffer {
   const memory = Buffer.alloc(4096);
   const word = (offset: number, value: number) => memory.writeUInt32LE(value >>> 0, offset);
   word(0x00, 0x1012);
@@ -21,7 +25,7 @@ function block(options: { owner?: number; version?: number; lockGrant?: number; 
   word(0x18, options.owner ?? 0);
   word(0x1c, 22);
   word(0x20, 4);
-  word(0x24, 4);
+  word(0x24, options.hostState ?? 4);
   word(0x28, options.lockGrant ?? 4);
   word(0x2c, 1);
   const descriptor = (index: number, kindA: number, kindB: number, chA: number, chB: number, status: number) => {
@@ -53,7 +57,7 @@ describe('SharedMemoryOnboardIo (751-9402 coprocessor protocol)', () => {
     path = join(directory, 'onboard');
   });
   afterEach(async () => {
-    await io?.release();
+    await io?.release().catch(() => undefined);
     io = undefined;
     await rm(directory, { recursive: true, force: true });
   });
@@ -117,11 +121,57 @@ describe('SharedMemoryOnboardIo (751-9402 coprocessor protocol)', () => {
   }, 15000);
 
   it('fails requests when the helper cannot start and recovers on the next request', async () => {
-    io = new SharedMemoryOnboardIo(join(directory, 'missing'), 5000);
+    io = new SharedMemoryOnboardIo(join(directory, 'missing'), 5000, 0);
     await expect(io.read(SHARED_MEMORY_DIGITAL_INPUT, 21)).rejects.toMatchObject({ code: 'helper' });
     await writeFile(join(directory, 'missing'), block());
     await expect(io.read(SHARED_MEMORY_DIGITAL_INPUT, 21)).resolves.toBe(0);
   });
+
+  it('writes nothing to a block another program holds, even before the coprocessor is ready', async () => {
+    const original = block({ owner: 0x1234, hostState: 0 });
+    await writeFile(path, original);
+    io = new SharedMemoryOnboardIo(path, 5000);
+    await expect(io.read(SHARED_MEMORY_DIGITAL_INPUT, 21)).rejects.toMatchObject({ code: 'busy' });
+    await expect(io.release()).resolves.toBeUndefined();
+    expect(await readFile(path)).toEqual(original);
+  });
+
+  it('does not start a helper per request while the block is busy', async () => {
+    await writeFile(path, block({ owner: 0x1234 }));
+    let started = 0;
+    io = new SharedMemoryOnboardIo(path, 5000, 60_000, (device) => {
+      started++;
+      return spawn('python3', ['-c', SHARED_MEMORY_PROGRAM, device], { stdio: ['pipe', 'pipe', 'pipe'] });
+    });
+    for (let i = 0; i < 3; i++)
+      await expect(io.read(SHARED_MEMORY_DIGITAL_INPUT, 21)).rejects.toMatchObject({ code: 'busy' });
+    expect(started).toBe(1);
+  });
+
+  it('hands back terminals an earlier helper switched to output, also without a running helper', async () => {
+    await writeFile(path, block());
+    const earlier = new SharedMemoryOnboardIo(path, 5000);
+    await earlier.write(9, true);
+    await earlier.write(10, true);
+    // The earlier runtime stops without releasing (crash or update); a new one is told to remove the controller.
+    (earlier as unknown as { stop(): void }).stop();
+    io = new SharedMemoryOnboardIo(path, 5000);
+    await io.release();
+    const memory = await readFile(path);
+    expect(descriptorWord(memory, 8, 0x0c) & 0x80).toBe(0);
+    expect(descriptorWord(memory, 9, 0x0c) & 0x80).toBe(0);
+    expect(memory.readUInt32LE(0x18)).toBe(0);
+    // Nothing is served after the release, so no helper claims the write permission again.
+    await expect(io.read(SHARED_MEMORY_DIGITAL_INPUT, 21)).rejects.toMatchObject({ code: 'helper' });
+    expect((await readFile(path)).readUInt32LE(0x18)).toBe(0);
+  });
+
+  it('keeps the write permission when the coprocessor does not grant the lock for the release', async () => {
+    await writeFile(path, block({ lockGrant: 0 }));
+    io = new SharedMemoryOnboardIo(path, 8000);
+    await expect(io.release()).rejects.toMatchObject({ code: 'lock' });
+    expect((await readFile(path)).readUInt32LE(0x18)).toBe(SHARED_MEMORY_IO_OWNER);
+  }, 15000);
 
   it('drives configuration-v1 DO1 and DI1 of the 751-9402 through the onboard adapter', async () => {
     const memory = block();

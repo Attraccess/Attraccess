@@ -103,9 +103,13 @@ function connectRuntime(credentials?: DiscoveryClaim): void {
   });
   disconnectRuntime = () => runtime.setConnected(false);
   decommissionRuntime = async () => {
-    await runtime.decommission();
-    // A removed 751-9402 gets its terminals back as inputs, and the WBM I/O check its write permission.
-    await sharedMemory?.release();
+    try {
+      await runtime.decommission();
+    } finally {
+      // A removed 751-9402 gets its terminals back as inputs, and the WBM I/O check its write permission, also when
+      // an output could not be switched off: inputs are the safe state.
+      await sharedMemory?.release();
+    }
   };
   // Outputs follow their disconnect policies from process start, even while the broker is unreachable.
   if (credentials) void handleAsync(() => runtime.restore());

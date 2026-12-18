@@ -37,6 +37,11 @@ export class SharedMemoryIoError extends Error {
   }
 }
 
+/** Longer than the helper's worst case: start-up lock (2 s) plus a first write (lock 2 s, acknowledgement 1 s, lock 2 s). */
+const REQUEST_TIMEOUT_MS = 8000;
+/** After the helper stops, requests fail with its last error for this long instead of starting a new helper each. */
+const RESTART_DELAY_MS = 5000;
+
 const MESSAGES: Record<SharedMemoryErrorCode, string> = {
   busy: 'Another program holds the 751-9402 onboard I/O (for example the WBM I/O check in control mode)',
   protocol: 'The 751-9402 onboard I/O block has an unknown layout; firmware 04.09.01(31) or 04.10.06(32) is required',
@@ -49,17 +54,19 @@ const MESSAGES: Record<SharedMemoryErrorCode, string> = {
 /**
  * One long-lived Python process maps the block and serves one request per line: `R <kind> <id>` reads, `W <id> <0|1>`
  * writes a digital output (switching the terminal to output mode first), `X` hands the terminals back (inputs) and
- * releases the write permission. Replies are `V <value>` or `E <code>`. Lock waits are bounded (2 s).
+ * releases the write permission. Replies are `V <value>`, `E <code>`, or `F <code>` when the helper cannot serve at all
+ * and exits. Lock waits are bounded (2 s).
  */
 export const SHARED_MEMORY_PROGRAM = `
 import os,sys,mmap,time
 OWNER=${SHARED_MEMORY_IO_OWNER}
 def fail(code):
- sys.stdout.write('E '+code+'\\n'); sys.stdout.flush(); sys.exit(3)
+ sys.stdout.write('F '+code+'\\n'); sys.stdout.flush(); sys.exit(3)
 fd=os.open(sys.argv[1],os.O_RDWR|os.O_SYNC)
 m=mmap.mmap(fd,4096,mmap.MAP_SHARED,mmap.PROT_READ|mmap.PROT_WRITE)
 w=memoryview(m).cast('I'); h=memoryview(m).cast('H')
 if w[0]!=0x1012 or w[4]!=3 or not 0xb4<=w[5]<=4096 or not 0<w[7]<=(w[5]-0xb4)//56: fail('protocol')
+if w[6] not in (0,OWNER): fail('busy')
 if w[9]!=4:
  w[9]=2; w[2]=w[0]; w[11]=1
  end=time.monotonic()+2
@@ -93,12 +100,14 @@ def reply(text):
 for line in sys.stdin:
  a=line.split()
  if a==['X']:
-  if lock():
-   for ch in sorted(outputs):
-    d=find(0x65,ch)
-    if d is not None: mode(d,ch-8)
-   w[11]=1
-  if w[6]==OWNER: w[6]=0
+  # Every output-mode terminal goes back to input, also those an earlier helper switched. Without the lock the write
+  # permission stays held, so no other writer meets terminals still in output mode.
+  if w[6]!=OWNER: reply('V 0'); break
+  if not lock(): w[11]=1; reply('E lock'); break
+  for i in range(w[7]):
+   d=(0xb4+i*56)//4
+   if (h[d*2]==0x65 or h[d*2+2]==0x65) and w[d+3]&0x80: mode(d,-1)
+  w[11]=1; w[6]=0
   reply('V 0'); break
  if len(a)!=3 or a[0] not in ('R','W') or not a[1].isdigit() or not a[2].isdigit(): reply('E protocol'); continue
  kind,ch,value=(int(a[1]),int(a[2]),0) if a[0]=='R' else (0x65,int(a[1]),int(a[2]))
@@ -131,16 +140,23 @@ for line in sys.stdin:
 
 type Pending = { resolve: (value: number) => void; reject: (error: Error) => void };
 
-/** Serialises requests to one helper process; a failed helper is replaced by the next request. */
+/**
+ * Serialises requests to one helper process. A stopped helper is replaced by a request after `restartDelayMs`; until
+ * then requests fail with its last error, so a busy or broken block does not start a helper per request.
+ */
 export class SharedMemoryOnboardIo {
   private child: ChildProcessWithoutNullStreams | undefined;
   private pending: Pending[] = [];
   private buffer = '';
   private queue: Promise<unknown> = Promise.resolve();
+  private released = false;
+  private lastError: SharedMemoryIoError | undefined;
+  private restartAt = 0;
 
   constructor(
     readonly path = SHARED_MEMORY_IO_PATH,
-    private readonly timeoutMs = 3000,
+    private readonly timeoutMs = REQUEST_TIMEOUT_MS,
+    private readonly restartDelayMs = RESTART_DELAY_MS,
     private readonly start: (path: string) => ChildProcessWithoutNullStreams = (device) =>
       spawn('python3', ['-c', SHARED_MEMORY_PROGRAM, device], { stdio: ['pipe', 'pipe', 'pipe'] }),
   ) {}
@@ -160,11 +176,26 @@ export class SharedMemoryOnboardIo {
     if (echoed !== (value ? 1 : 0)) throw new SharedMemoryIoError('fault', MESSAGES.fault);
   }
 
-  /** Hands the outputs back to inputs and releases the write permission (controller removal). */
+  /**
+   * Hands every output-mode terminal back to input and releases the write permission (controller removal), also when
+   * no helper runs. Later requests are refused. Fails when the coprocessor did not grant access: the permission then
+   * stays held.
+   */
   async release(): Promise<void> {
-    if (!this.child) return;
-    await this.request('X').catch(() => undefined);
-    this.stop();
+    const released = this.queue.then(() => {
+      this.released = true;
+      this.restartAt = 0;
+      return this.send('X', true);
+    });
+    this.queue = released.catch(() => undefined);
+    try {
+      await released;
+    } catch (error) {
+      // Another owner holds the block: there is nothing of Attraccess' to release.
+      if (!(error instanceof SharedMemoryIoError && error.code === 'busy')) throw error;
+    } finally {
+      this.stop();
+    }
   }
 
   private request(line: string): Promise<number> {
@@ -173,7 +204,10 @@ export class SharedMemoryOnboardIo {
     return next;
   }
 
-  private send(line: string): Promise<number> {
+  private send(line: string, release = false): Promise<number> {
+    if (this.released && !release) return Promise.reject(new SharedMemoryIoError('helper', MESSAGES.helper));
+    if (!this.child && Date.now() < this.restartAt)
+      return Promise.reject(this.lastError ?? new SharedMemoryIoError('helper', MESSAGES.helper));
     const child = this.ensure();
     return new Promise<number>((resolve, reject) => {
       const timer = setTimeout(() => {
@@ -201,6 +235,7 @@ export class SharedMemoryOnboardIo {
     this.buffer = '';
     child.stdout.setEncoding('utf8');
     child.stdout.on('data', (chunk: string) => {
+      if (this.child !== child) return;
       this.buffer += chunk;
       if (this.buffer.length > 4096) return this.fail(child, new SharedMemoryIoError('helper', MESSAGES.helper));
       let newline: number;
@@ -210,11 +245,16 @@ export class SharedMemoryOnboardIo {
         const waiting = this.pending.shift();
         if (!waiting) continue;
         const value = /^V (\d{1,10})$/.exec(reply);
-        const error = /^E (busy|protocol|lock|fault|channel)$/.exec(reply);
-        if (value) waiting.resolve(Number(value[1]));
-        else if (error) {
-          const code = error[1] as SharedMemoryErrorCode;
-          waiting.reject(new SharedMemoryIoError(code, MESSAGES[code]));
+        const error = /^([EF]) (busy|protocol|lock|fault|channel)$/.exec(reply);
+        if (value) {
+          this.lastError = undefined;
+          waiting.resolve(Number(value[1]));
+        } else if (error) {
+          const code = error[2] as SharedMemoryErrorCode;
+          this.lastError = new SharedMemoryIoError(code, MESSAGES[code]);
+          waiting.reject(this.lastError);
+          // The helper exits after a fatal reply: requests already sent to it fail with the same reason.
+          if (error[1] === 'F') return this.fail(child, this.lastError);
         } else waiting.reject(new SharedMemoryIoError('helper', MESSAGES.helper));
       }
     });
@@ -228,6 +268,7 @@ export class SharedMemoryOnboardIo {
   private fail(child: ChildProcessWithoutNullStreams, error: Error): void {
     if (this.child !== child) return;
     this.child = undefined;
+    this.restartAt = Date.now() + this.restartDelayMs;
     child.kill('SIGKILL');
     for (const waiting of this.pending.splice(0)) waiting.reject(error);
   }
