@@ -45,14 +45,15 @@ export function useUsageSessionProject(resourceId: number) {
 
   const { mutate: updateSessionProject } = useResourceUsageUpdateSessionProject(undefined, {
     onSuccess: async (updatedUsage) => {
+      // The summary cards and charts of both the old and the new project read these stats. Not awaited: a slow or
+      // failing stats refetch must not hold back the toast or keep the project select disabled.
+      void queryClient.invalidateQueries({ queryKey: [useGetProjectUsageStatsKey] });
       await Promise.all([
         invalidateHistory(),
         queryClient.invalidateQueries({
           queryKey: UseResourceUsageGetSessionKeyFn({ path: { resourceId, usageId: updatedUsage.id } }),
         }),
         queryClient.invalidateQueries({ queryKey: [useGetProjectUsageHistoryKey] }),
-        // The summary cards and charts of both the old and the new project read these stats.
-        queryClient.invalidateQueries({ queryKey: [useGetProjectUsageStatsKey] }),
       ]);
       setProjectOverrides((prev) => {
         const next = { ...prev };
