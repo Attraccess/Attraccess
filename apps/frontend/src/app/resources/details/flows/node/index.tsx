@@ -10,6 +10,7 @@ import { useNodePreviewRows } from './preview/index';
 import { ConfirmableButton, TExists, TFunction, useTranslationState } from '@attraccess/plugins-frontend-ui';
 import { NodeValidationError, validationMessages } from './validationMessages';
 import { NodeNotice } from './NodeNotice';
+import { FailureEdgeNotice } from './FailureEdgeNotice';
 
 export interface Props {
   tNodeTranslations: TFunction;
@@ -22,6 +23,8 @@ export interface Props {
     toolbarPosition?: Position;
   };
   validationErrors?: readonly NodeValidationError[];
+  /** Set while the node has a Failure edge that never runs (see `failureEdgeNeverFires`); sets On failure to the failure output. */
+  onUseFailureOutput?: () => void;
 }
 export enum ProcessingState {
   IDLE = 'idle',
@@ -31,7 +34,7 @@ export enum ProcessingState {
 }
 
 export function AttraccessNode(props: Props) {
-  const { schema, previewMode, tNodeTranslations: t, tNodeExists, data, validationErrors } = props;
+  const { schema, previewMode, tNodeTranslations: t, tNodeExists, data, validationErrors, onUseFailureOutput } = props;
 
   const nodeId = useNodeId();
   const language = useTranslationState((state) => state.language);
@@ -332,6 +335,7 @@ export function AttraccessNode(props: Props) {
           {!previewMode && !supportedByOwner && (
             <NodeNotice className="text-warning">{t(unsupportedMessageKey)}</NodeNotice>
           )}
+          {!previewMode && onUseFailureOutput && <FailureEdgeNotice t={t} onUseFailureOutput={onUseFailureOutput} />}
           {!previewMode &&
             validationLines.map((line, index) => (
               <NodeNotice key={`${index}-${line}`} className="text-danger">
