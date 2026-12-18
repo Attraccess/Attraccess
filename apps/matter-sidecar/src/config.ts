@@ -254,8 +254,8 @@ export function loadConfig(
   // Fail closed: whatever changes above, a non-loopback bind never serves plain HTTP unless the operator chose it.
   if (remote && !tls && !allowInsecure) {
     problems.push(
-      'MATTER_SIDECAR_TLS_CERT_FILE / MATTER_SIDECAR_TLS_KEY_FILE: a non-loopback bind needs TLS. Set both, or a ' +
-        'service token to derive the certificate from, or MATTER_SIDECAR_ALLOW_INSECURE_REMOTE=true for a trusted network',
+      'MATTER_SIDECAR_BIND_HOST: a non-loopback bind needs TLS, from readable certificate files or a valid service ' +
+        'token to derive it from (see above), or MATTER_SIDECAR_ALLOW_INSECURE_REMOTE=true for a trusted network',
     );
   }
   if (remote && allowedHosts.length === 0) {

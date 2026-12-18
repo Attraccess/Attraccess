@@ -71,6 +71,9 @@ export function matterSidecarProblems(services, { tokenFromDeployment = false } 
 
 /** The values `sharedWiringProblems` expects after rendering with `SHARED_WIRING_ENV`. */
 const SENTINEL_TOKEN = 'matter-sidecar-check-sentinel-token-0123456789';
+// A different value for Coolify's generated variable, so a manifest where one service reads it and the other reads
+// MATTER_SIDECAR_AUTH_TOKEN fails.
+const SENTINEL_COOLIFY_TOKEN = 'matter-sidecar-check-sentinel-coolify-0123456789';
 const SENTINEL_PORT = '9581';
 /**
  * Variables to render a manifest with (on top of an environment without MATTER_*), so `sharedWiringProblems` can tell
@@ -78,7 +81,7 @@ const SENTINEL_PORT = '9581';
  */
 export const SHARED_WIRING_ENV = {
   MATTER_SIDECAR_AUTH_TOKEN: SENTINEL_TOKEN,
-  SERVICE_PASSWORD_64_MATTERSIDECAR: SENTINEL_TOKEN,
+  SERVICE_PASSWORD_64_MATTERSIDECAR: SENTINEL_COOLIFY_TOKEN,
   MATTER_SIDECAR_PORT: SENTINEL_PORT,
 };
 
@@ -90,15 +93,17 @@ export function sharedWiringProblems(services) {
   const sidecar = services?.[SIDECAR]?.environment ?? {};
   const attraccess = services?.attraccess?.environment ?? {};
   const problems = [];
-  if (sidecar.MATTER_SIDECAR_AUTH_TOKEN !== SENTINEL_TOKEN || attraccess.MATTER_SIDECAR_AUTH_TOKEN !== SENTINEL_TOKEN) {
+  const token = sidecar.MATTER_SIDECAR_AUTH_TOKEN;
+  if (![SENTINEL_TOKEN, SENTINEL_COOLIFY_TOKEN].includes(token) || attraccess.MATTER_SIDECAR_AUTH_TOKEN !== token) {
     problems.push(`attraccess and ${SIDECAR} must read MATTER_SIDECAR_AUTH_TOKEN from the same variable`);
   }
   if (sidecar.MATTER_SIDECAR_PORT !== SENTINEL_PORT || !attraccess.MATTER_SIDECAR_URL?.endsWith(`:${SENTINEL_PORT}`)) {
     problems.push(`MATTER_SIDECAR_URL and ${SIDECAR}'s MATTER_SIDECAR_PORT must both come from MATTER_SIDECAR_PORT`);
   }
   const allowed = (sidecar.MATTER_SIDECAR_ALLOWED_HOSTS ?? '').split(',').map((host) => host.trim().toLowerCase());
-  if (!allowed.includes('host.docker.internal')) {
-    problems.push(`${SIDECAR} needs MATTER_SIDECAR_ALLOWED_HOSTS with host.docker.internal (the URL's host name)`);
+  const urlHost = /^https?:\/\/([^:/]+)/.exec(attraccess.MATTER_SIDECAR_URL ?? '')?.[1]?.toLowerCase();
+  if (!urlHost || !allowed.includes(urlHost)) {
+    problems.push(`${SIDECAR} needs the host name of MATTER_SIDECAR_URL in MATTER_SIDECAR_ALLOWED_HOSTS`);
   }
   return problems;
 }

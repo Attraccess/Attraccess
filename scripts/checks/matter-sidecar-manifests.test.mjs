@@ -140,7 +140,18 @@ describe('sharedWiringProblems', () => {
     assert.deepEqual(sharedWiringProblems(wired()), []);
   });
 
+  it('accepts Coolify, where both services read the generated variable', () => {
+    const services = wired();
+    const coolify = SHARED_WIRING_ENV.SERVICE_PASSWORD_64_MATTERSIDECAR;
+    services.attraccess.environment.MATTER_SIDECAR_AUTH_TOKEN = coolify;
+    services['matter-sidecar'].environment.MATTER_SIDECAR_AUTH_TOKEN = coolify;
+    assert.deepEqual(sharedWiringProblems(services), []);
+  });
+
   it('refuses a token the API does not receive, or reads from another variable', () => {
+    const mixed = wired();
+    mixed.attraccess.environment.MATTER_SIDECAR_AUTH_TOKEN = SHARED_WIRING_ENV.SERVICE_PASSWORD_64_MATTERSIDECAR;
+    assert.match(sharedWiringProblems(mixed).join(), /same variable/);
     const missing = wired();
     delete missing.attraccess.environment.MATTER_SIDECAR_AUTH_TOKEN;
     assert.match(sharedWiringProblems(missing).join(), /same variable/);
@@ -159,5 +170,7 @@ describe('sharedWiringProblems', () => {
     const services = wired();
     services['matter-sidecar'].environment.MATTER_SIDECAR_ALLOWED_HOSTS = 'matter.lan';
     assert.match(sharedWiringProblems(services).join(), /ALLOWED_HOSTS/);
+    services.attraccess.environment.MATTER_SIDECAR_URL = `https://matter.lan:${port}`;
+    assert.deepEqual(sharedWiringProblems(services), []);
   });
 });

@@ -54,7 +54,7 @@
     "incompatibleReadOnly": "Die Versionen passen nicht zur unten gezeigten unterstützten Kombination. Bitte einen Administrator, Attraccess, das Matter-Plugin oder den Sidecar per Update oder Downgrade anzupassen.",
     "misconfigured": "URL, CA-Zertifikat oder TLS-Einrichtung sind ungültig. Prüfe URL und Pfadpräfix sowie, ob die CA zum Sidecar-Zertifikat passt.",
     "misconfiguredReadOnly": "URL, CA-Zertifikat oder TLS-Einrichtung sind ungültig. Bitte einen Administrator, die Verbindungseinstellungen zu prüfen.",
-    "misconfiguredDeployment": "Die Sidecar-Einstellungen der Installation sind fehlerhaft oder passen nicht zum Sidecar. Die Verbindungseinstellungen unten nennen die Variable, die Sie korrigieren müssen; starten Sie Attraccess danach neu.",
+    "misconfiguredDeployment": "Die Sidecar-Einstellungen der Installation sind fehlerhaft oder passen nicht zum Sidecar. Prüfen Sie die unten genannten Variablen und ob MATTER_SIDECAR_URL und das Token zum Sidecar passen; starten Sie Attraccess danach neu.",
     "hostVersion": "Diese Attraccess-Version meldet ihre Version nicht. Aktualisiere Attraccess auf {{attraccess}} oder neuer.",
     "hostVersionReadOnly": "Diese Attraccess-Version meldet ihre Version nicht. Bitte einen Administrator, Attraccess auf {{attraccess}} oder neuer zu aktualisieren."
   },

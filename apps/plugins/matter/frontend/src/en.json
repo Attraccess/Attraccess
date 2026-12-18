@@ -54,7 +54,7 @@
     "incompatibleReadOnly": "The versions do not match the supported combination shown below. Ask an administrator to upgrade or downgrade Attraccess, the Matter plugin or the sidecar.",
     "misconfigured": "The URL, the CA certificate or the TLS setup is invalid. Check the URL and path prefix, and that the CA matches the sidecar certificate.",
     "misconfiguredReadOnly": "The URL, the CA certificate or the TLS setup is invalid. Ask an administrator to check the connection settings.",
-    "misconfiguredDeployment": "The deployment's Matter sidecar settings are wrong or do not match the sidecar. The connection settings below name the variable to fix; restart Attraccess after changing it.",
+    "misconfiguredDeployment": "The deployment's Matter sidecar settings are wrong or do not match the sidecar. Check the variables named below, and that MATTER_SIDECAR_URL and the token match the sidecar; restart Attraccess after changing them.",
     "hostVersion": "This Attraccess version does not report its version. Upgrade Attraccess to {{attraccess}} or newer.",
     "hostVersionReadOnly": "This Attraccess version does not report its version. Ask an administrator to upgrade Attraccess to {{attraccess}} or newer."
   },

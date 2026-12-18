@@ -181,7 +181,9 @@ jobs:
     # Without an explicit condition a skipped job further up (HIL variable off) would skip this job too.
     if: ${{ !cancelled() && needs.publish-gate.result == 'success' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # 60, not 30: the Matter sidecar image builds its arm64 builder stage under QEMU (no BUILDPLATFORM, see its
+    # Dockerfile), which can take several times as long as the amd64 build.
+    timeout-minutes: 60
     outputs:
       replaced: ${{ steps.publish.outputs.replaced }}
     steps:
