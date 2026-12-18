@@ -318,7 +318,7 @@ void ReaderWorkflow::testPluginScreens()
     assert(dismissed(id, "timeout") && !onPluginScreen() && !State::getApiState().userAuthenticated);
     // Signed out: the buttons of the last user are gone.
     list(false); click("Lasercutter"); pump(300);
-    assert(!label(lv_screen_active(), "Reservieren") && !label(lv_screen_active(), "Deine Buchungen"));
+    assert(!label(lv_screen_active(), "Reservieren") && !label(lv_screen_active(), "Ihre Buchungen"));
     std::cout << "PASS plugin screens end with the connection and the sign-in" << std::endl;
 
     // --- A core screen takes the reader ----------------------------------------------------------------------------------------

@@ -16,7 +16,7 @@ namespace ui
             "in wartung", "in benutzung", "verfuegbar", "verf\xC3\xBCgbar", "zugriff gewaehrt",
             "zugriff gew\xC3\xA4hrt", "zugriff verweigert", "einweisung erforderlich", "notaus",
             "in maintenance", "out of order", "in use by you", "introduction needed", "au\xC3\x9F" "er betrieb",
-            "von dir belegt", "einweisung n\xC3\xB6tig",
+            "von ihnen belegt", "einweisung n\xC3\xB6tig",
         };
 
         char lowerAscii(char c) { return (c >= 'A' && c <= 'Z') ? static_cast<char>(c + 32) : c; }

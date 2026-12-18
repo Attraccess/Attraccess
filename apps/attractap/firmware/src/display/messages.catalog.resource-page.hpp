@@ -8,7 +8,7 @@ namespace FirmwareI18n {
 inline constexpr Entry resourcePageCatalog[] = {
     // The status line below the name. {0} and {1}: two facts ("Verfügbar", "frei bis 14:00").
     {Message::StatusPair, "{0} · {1}", "{0} · {1}"},
-    {Message::OccupiedByYou, "Von dir belegt", "In use by you"},
+    {Message::OccupiedByYou, "Von Ihnen belegt", "In use by you"},
     // {0}: a person.
     {Message::OccupiedBy, "Belegt von {0}", "In use by {0}"},
     // {0}: a clock time, or a day and a time.

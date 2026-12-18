@@ -151,7 +151,7 @@ void testParallelSessionList(Renderer &renderer)
     ScreenGuard guard(list.getScreen(), &list);
     requireObject(guard.root, &lv_label_class, "Robin, Sam \u00B7 2/3");
     requireObject(guard.root, &lv_label_class, "Robin, Robin +1 \u00B7 Voll");
-    requireObject(guard.root, &lv_label_class, "Du \u00B7 1/3");
+    requireObject(guard.root, &lv_label_class, "Sie \u00B7 1/3");
     requireObject(guard.root, &lv_label_class, "In Verwendung: Robin");
     requireObject(guard.root, &lv_label_class, "Stop");
     renderer.capture("parallel-sessions-list");
@@ -210,7 +210,7 @@ void testParallelSessionDetails(Renderer &renderer)
     details.setUserDetails({"Alex", false, true, false, false});
     details.setResourceAndUsageDetails(own);
     settle();
-    expect(labelWith(guard.root, "Von dir belegt"), "The status says whose session it is");
+    expect(labelWith(guard.root, "Von Ihnen belegt"), "The status says whose session it is");
     auto *end = requireObject(guard.root, &lv_label_class, "Sitzung beenden");
     expect(!hidden(end), "Own session shows Stop");
     expect(!labelWith(guard.root, "Ressource verwenden"), "Own session hides Start");
@@ -321,7 +321,7 @@ void testDetailsOwnershipFromOwnSession()
     resource.ownUsageId = 7;
     details.setResourceAndUsageDetails(resource);
     settle();
-    expect(labelWith(guard.root, "Von dir belegt"), "The status says whose session it is");
+    expect(labelWith(guard.root, "Von Ihnen belegt"), "The status says whose session it is");
     expect(!hidden(requireObject(guard.root, &lv_label_class, "Sitzung beenden")), "The own session shows Stop");
 }
 
@@ -454,7 +454,7 @@ void testParallelSessionUsers(Renderer &renderer)
     signedIn.setAuthenticatedUser("Sam");
     signedIn.init();
     ScreenGuard guard(signedIn.getScreen(), &signedIn);
-    expect(rowStatusLine(guard.root, "Own") == "Du, Alex \u00B7 2/3", "Signed-in rows put the own session first");
+    expect(rowStatusLine(guard.root, "Own") == "Sie, Alex \u00B7 2/3", "Signed-in rows put the own session first");
     requireObject(lv_obj_get_parent(lv_obj_get_parent(requireObject(guard.root, &lv_label_class, "Own"))), &lv_label_class, "Stop");
     expect(rowLineFits(guard.root, "Crowd") && rowLineFits(guard.root, "Twenty"), "Signed-in rows fit");
     renderer.capture("parallel-sessions-users-signed-in");
