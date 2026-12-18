@@ -24,7 +24,7 @@ import { MANAGEMENT_INSPECTION_COMMAND } from '../../management/inspection';
 
 import { ManagementPeerVersion } from '../../management/peer-version';
 
-import { ConflictException } from '@nestjs/common';
+import { WagoSshError } from './ssh-errors';
 
 import { WagoRecoveryError } from '../../runtime/recovery-error';
 
@@ -118,7 +118,9 @@ export abstract class WagoCommissioningTransport extends WagoCommissioningOwners
         pinned = await pinnedHostKey(host, fingerprint);
       } catch (error) {
         if (limits?.recoveryDiagnostic)
-          throw new WagoRecoveryError(error instanceof ConflictException ? 'identity' : 'transport');
+          throw new WagoRecoveryError(
+            error instanceof WagoSshError && error.failure === 'host-key-changed' ? 'identity' : 'transport',
+          );
         throw error;
       }
       await writeFile(knownHosts, pinned.knownHosts, { mode: 0o600 });

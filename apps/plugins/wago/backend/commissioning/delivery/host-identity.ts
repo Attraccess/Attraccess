@@ -4,7 +4,7 @@ import { connect } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { runProcess } from './process';
-import { WAGO_SSH_FAILURE_MESSAGES } from './ssh-errors';
+import { WagoSshError, type WagoSshFailure } from './ssh-errors';
 import { PINNABLE_HOST_KEY_SCAN_TYPES, PINNABLE_HOST_KEY_TYPES, type HostKeyFamily } from '../../host/ssh-host-keys';
 
 /**
@@ -37,7 +37,15 @@ export const WAGO_PLACEHOLDER_HOST_KEYS: ReadonlySet<string> = new Set([
 export const PLACEHOLDER_HOST_KEY_MESSAGE =
   "The controller still uses WAGO's factory placeholder SSH host key (normal right after a firmware update). Restart the controller once so it creates its own keys, then try again.";
 
-export class WagoHostKeyScanError extends ConflictException {}
+/** A scan failure with a fixed text; `failure` names the connection failure behind it, when there is one. */
+export class WagoHostKeyScanError extends ConflictException {
+  constructor(
+    message: string,
+    readonly failure?: WagoSshFailure,
+  ) {
+    super(message);
+  }
+}
 
 const families = PINNABLE_HOST_KEY_TYPES;
 const preference: HostKeyFamily[] = ['ed25519', 'ecdsa', 'rsa'];
@@ -128,6 +136,7 @@ export function probeSshServer(host: string, port = SSH_PORT, timeoutMs = 15_000
     const notSsh = () =>
       new WagoHostKeyScanError(
         `Something answered on port 22 at ${host}, but it is not an SSH server. Check the controller's IP address.`,
+        'connection-lost',
       );
     const timer = setTimeout(
       () => finish(banner ? null : connected ? notSsh() : unreachable(host), { offered: null }),
@@ -142,6 +151,7 @@ export function probeSshServer(host: string, port = SSH_PORT, timeoutMs = 15_000
         error.code === 'ECONNREFUSED'
           ? new WagoHostKeyScanError(
               `The controller at ${host} refused the connection on port 22: SSH is disabled or not running. Enable SSH on the controller (WBM › Ports and Services › SSH) and try again.`,
+              'refused',
             )
           : banner
             ? null
@@ -181,6 +191,7 @@ export function probeSshServer(host: string, port = SSH_PORT, timeoutMs = 15_000
 function unreachable(host: string) {
   return new WagoHostKeyScanError(
     `The controller at ${host} did not answer on SSH port 22 (no route or timed out). Check its power, cable and IP address.`,
+    'unreachable',
   );
 }
 
@@ -236,10 +247,35 @@ export async function scanHostKey(host: string, probe = probeSshServer): Promise
 
 /**
  * The pinned key for a later connection: the scanned key whose fingerprint is the pinned one, and the single host-key
- * algorithm that admits it. A missing or different key is refused before any credential is sent.
+ * algorithm that admits it. A missing or different key is refused before any credential is sent. Failures are
+ * `WagoSshError`s: "host key changed" only when the controller served keys and none is the pinned one; a controller that
+ * serves no key at all is unreachable, refuses the connection or dropped it.
  */
-export async function pinnedHostKey(host: string, expectedFingerprint: string): Promise<PinnedHostKey> {
-  const key = (await scanKeys(host)).find((candidate) => candidate.fingerprint === expectedFingerprint);
-  if (!key || !isAcceptable(key)) throw new ConflictException(WAGO_SSH_FAILURE_MESSAGES['host-key-changed']);
+export async function pinnedHostKey(
+  host: string,
+  expectedFingerprint: string,
+  probe = probeSshServer,
+): Promise<PinnedHostKey> {
+  let keys: KeyLine[];
+  try {
+    keys = await scanKeys(host);
+  } catch (error) {
+    // ssh-keyscan exits non-zero when it got no key; only a missing client is its own failure.
+    if (error instanceof WagoSshError) throw error;
+    keys = [];
+  }
+  if (!keys.length) throw new WagoSshError(await noKeyFailure(host, probe));
+  const key = keys.find((candidate) => candidate.fingerprint === expectedFingerprint);
+  if (!key || !isAcceptable(key)) throw new WagoSshError('host-key-changed');
   return { knownHosts: `${key.line}\n`, algorithms: families[key.type].algorithms };
+}
+
+/** Why a controller that served no host key could not be reached: the probe tells the connection failures apart. */
+async function noKeyFailure(host: string, probe: (host: string) => Promise<SshProbe>): Promise<WagoSshFailure> {
+  try {
+    await probe(host);
+    return 'connection-lost';
+  } catch (error) {
+    return error instanceof WagoHostKeyScanError && error.failure ? error.failure : 'unreachable';
+  }
 }

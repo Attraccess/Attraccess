@@ -164,9 +164,45 @@ describe('pinned host key for later connections', () => {
 
   it('refuses a controller whose pinned key is gone', async () => {
     keyscan = `${ecdsaLine()}\n`;
-    await expect(pinnedHostKey(host, 'SHA256:not-the-pinned-key')).rejects.toThrow(
-      "The controller's SSH host key changed since it was scanned; do not continue until you have checked why.",
-    );
+    const error = await pinnedHostKey(host, 'SHA256:not-the-pinned-key').catch((caught: Error) => caught);
+    // A WagoSshError, so delivery shows this text instead of "identity could not be read".
+    expect(error).toBeInstanceOf(WagoSshError);
+    expect(error).toMatchObject({
+      failure: 'host-key-changed',
+      message: "The controller's SSH host key changed since it was scanned; do not continue until you have checked why.",
+    });
+  });
+
+  it.each([
+    [
+      'unreachable',
+      new WagoHostKeyScanError('did not answer', 'unreachable'),
+      'The controller did not answer on SSH port 22 (no route or timed out). Check its power, cable and IP address, then try again.',
+    ],
+    [
+      'refused',
+      new WagoHostKeyScanError('refused', 'refused'),
+      'The controller refused the SSH connection on port 22: SSH is disabled or not running. Enable SSH on the controller (WBM › Ports and Services › SSH) and try again.',
+    ],
+    [
+      'connection-lost',
+      null,
+      'The SSH connection to the controller was lost during the operation. Check its power and network, then retry.',
+    ],
+  ])('reports a controller that serves no key as %s, not as a changed key', async (failure, probeError, message) => {
+    // ssh-keyscan exits 1 when it gets no key.
+    jest.mocked(runProcess).mockRejectedValueOnce(new Error('Commissioning subprocess failed.'));
+    const probe = probeError ? () => Promise.reject(probeError) : offering(['ssh-ed25519']);
+    const error = await pinnedHostKey(host, 'SHA256:pinned', probe).catch((caught: Error) => caught);
+    expect(error).toBeInstanceOf(WagoSshError);
+    expect(error).toMatchObject({ failure, message });
+  });
+
+  it('keeps the missing OpenSSH client its own failure', async () => {
+    jest.mocked(runProcess).mockRejectedValueOnce(new WagoSshError('tools-missing'));
+    await expect(pinnedHostKey(host, 'SHA256:pinned', offering(['ssh-ed25519']))).rejects.toMatchObject({
+      failure: 'tools-missing',
+    });
   });
 
   it('never pins the SHA-1 ssh-rsa signature algorithm', async () => {
