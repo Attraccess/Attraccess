@@ -121,13 +121,13 @@ die aktuell aufbewahrte Historie.
 
 ## Angebundene HTTP-Lebenszyklen
 
-| Route                                                   | Aktion                             | Erfolgsgrenze                                                                                                                                                                                                                                                                                                                                                                                                |
-| ------------------------------------------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `POST controllers/:id/claim`                            | `wago.claim`                       | Der vorhandene Dienst `claim` schließt nach dem Versand der Zugangsdaten ab; bestätigt nicht den Empfang durch den Controller.                                                                                                                                                                                                                                                                               |
-| `DELETE controllers/:id`                                | `wago.unclaim`                     | Der vorhandene Dienst `remove` schließt nach Widerruf/Entfernung ab. Mit `?force=true` heißt die Aktion `wago.forced_unclaim`; das normale Entfernen gelingt erst nach dem Aufräumen des Geräts. Ein späterer Fehler beim Bereinigen der Inbetriebnahme-Historie löscht ein erfolgreiches Unclaim nicht.                                                                                                     |
-| `POST controllers/:id/removal/manual-revocation`        | `wago.manual_revocation_confirmed` | Body `{ credentialsRevoked: true, force?: boolean }`; jeder andere Body ergibt `400`. Dasselbe Entfernen wie `DELETE`, mit der Bestätigung des Betreibers, die Broker-Zugangsdaten von Hand widerrufen zu haben. Protokolliert diese Aktion statt `unclaim`/`forced_unclaim`, mit dem Detail `removal`: `cleanup` oder `force`. Automatische Provider widerrufen ihre Zugangsdaten weiterhin. Kein MCP-Tool. |
-| `POST controllers/:id/configuration/publish`            | `wago.publication`                 | Die vorhandene Veröffentlichung schließt ab; der Abschluss enthält die zurückgegebene `revision`. Bestätigt nicht die Anwendung durch den Controller.                                                                                                                                                                                                                                                        |
-| `POST controllers/:id/configuration/rollback/:revision` | `wago.rollback`                    | Die Veröffentlichung schließt ab; enthält die angeforderte `sourceRevision` und die neu zurückgegebene `revision`.                                                                                                                                                                                                                                                                                           |
+| Route                                                   | Aktion                             | Erfolgsgrenze                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| ------------------------------------------------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST controllers/:id/claim`                            | `wago.claim`                       | Der vorhandene Dienst `claim` schließt nach dem Versand der Zugangsdaten ab; bestätigt nicht den Empfang durch den Controller.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `DELETE controllers/:id`                                | `wago.unclaim`                     | Der vorhandene Dienst `remove` schließt nach Widerruf/Entfernung ab. Mit `?force=true` heißt die Aktion `wago.forced_unclaim`; das normale Entfernen gelingt erst nach dem Aufräumen des Geräts. Ein späterer Fehler beim Bereinigen der Inbetriebnahme-Historie löscht ein erfolgreiches Unclaim nicht.                                                                                                                                                                                                                                                                                                                           |
+| `POST controllers/:id/removal/manual-revocation`        | `wago.manual_revocation_confirmed` | Body `{ credentialsRevoked: true, credentials: [{ mqttServerId, username }], force?: boolean }`; jeder andere Body ergibt `400`. Dasselbe Entfernen wie `DELETE`, mit der Bestätigung des Betreibers, die aufgeführten Broker-Zugangsdaten von Hand widerrufen zu haben. Sie gilt genau für diese Zugangsdaten: Braucht das Entfernen weitere Zugangsdaten, die von Hand zu widerrufen sind, antwortet es mit `409` und ändert nichts. Protokolliert diese Aktion statt `unclaim`/`forced_unclaim`, mit dem Detail `removal`: `cleanup` oder `force`. Automatische Provider widerrufen ihre Zugangsdaten weiterhin. Kein MCP-Tool. |
+| `POST controllers/:id/configuration/publish`            | `wago.publication`                 | Die vorhandene Veröffentlichung schließt ab; der Abschluss enthält die zurückgegebene `revision`. Bestätigt nicht die Anwendung durch den Controller.                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `POST controllers/:id/configuration/rollback/:revision` | `wago.rollback`                    | Die Veröffentlichung schließt ab; enthält die angeforderte `sourceRevision` und die neu zurückgegebene `revision`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 
 Jeder Vorgang zeichnet `attempted` auf, gefolgt von `succeeded` oder `failed`, mit
 einer gemeinsamen generierten Vorgangs-UUID. Eine Ablehnung durch den Dienst wird unverändert an den
@@ -253,22 +253,25 @@ und nicht durch den älteren Controller-/Dienst-Schnappschuss des Inbetriebnahme
 Beim Unclaim legt die Controller-Route den Audit-Wrapper um das gesamte Entfernen,
 einschließlich des Aufräumens des CC100. Ein Entfernen, das bei diesem Aufräumen abbricht,
 wird daher als fehlgeschlagen protokolliert. Ein normales Entfernen protokolliert `unclaim`;
-`?force=true` protokolliert `forced_unclaim` und lässt das Gerät unberührt:
+`?force=true` protokolliert `forced_unclaim` und lässt das Gerät unberührt. Die Bestätigung
+des manuellen Widerrufs protokolliert `manual_revocation_confirmed` mit `{ removal }` als Details
+und übergibt die bestätigten Zugangsdaten als `manuallyRevoked`; `DELETE` übergibt keine. Beide
+Routen nutzen diesen Wrapper:
 
 ```ts
-const principal = wagoAuditPrincipal(request);
 let removed = false;
 let cleanupFailure: { error: unknown } | undefined;
-await this.audit.run(principal, id, forced ? 'forced_unclaim' : 'unclaim', {}, async () => {
+await this.audit.run(wagoAuditPrincipal(request), id, action, details, async () => {
   try {
     await this.commissioning.removeControllerSafely(
       id,
-      async (assertOwned) => {
-        const hardwareId = await this.wago.remove(id, assertOwned);
+      async (assertOwned, removalOptions) => {
+        const hardwareId = await this.wago.remove(id, assertOwned, removalOptions);
         removed = true;
         return hardwareId;
       },
-      forced,
+      force,
+      options, // { manuallyRevoked } bei der Bestätigungsroute, {} bei DELETE
     );
   } catch (error) {
     if (!removed) throw error;

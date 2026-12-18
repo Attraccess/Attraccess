@@ -121,13 +121,13 @@ currently retained history.
 
 ## Wired HTTP lifecycles
 
-| Route                                                   | Action                             | Success boundary                                                                                                                                                                                                                                                                                                                                                                 |
-| ------------------------------------------------------- | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST controllers/:id/claim`                            | `wago.claim`                       | Existing `claim` service resolves after credential dispatch; does not assert controller acknowledgement.                                                                                                                                                                                                                                                                         |
-| `DELETE controllers/:id`                                | `wago.unclaim`                     | Existing `remove` resolves after revocation/removal. With `?force=true` the action is `wago.forced_unclaim`; a normal removal succeeds only after the device cleanup. Later commissioning-history cleanup failure does not erase successful unclaim.                                                                                                                             |
-| `POST controllers/:id/removal/manual-revocation`        | `wago.manual_revocation_confirmed` | Body `{ credentialsRevoked: true, force?: boolean }`; any other body is `400`. The same removal as `DELETE`, with the operator's confirmation that the broker credentials were revoked by hand. Records this action instead of `unclaim`/`forced_unclaim`, with the detail `removal`: `cleanup` or `force`. Automatic providers still revoke their credentials. Not an MCP tool. |
-| `POST controllers/:id/configuration/publish`            | `wago.publication`                 | Existing publication resolves; completion includes returned `revision`. Does not assert controller application.                                                                                                                                                                                                                                                                  |
-| `POST controllers/:id/configuration/rollback/:revision` | `wago.rollback`                    | Publication resolves; includes requested `sourceRevision` and newly returned `revision`.                                                                                                                                                                                                                                                                                         |
+| Route                                                   | Action                             | Success boundary                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| ------------------------------------------------------- | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST controllers/:id/claim`                            | `wago.claim`                       | Existing `claim` service resolves after credential dispatch; does not assert controller acknowledgement.                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `DELETE controllers/:id`                                | `wago.unclaim`                     | Existing `remove` resolves after revocation/removal. With `?force=true` the action is `wago.forced_unclaim`; a normal removal succeeds only after the device cleanup. Later commissioning-history cleanup failure does not erase successful unclaim.                                                                                                                                                                                                                                                                                                        |
+| `POST controllers/:id/removal/manual-revocation`        | `wago.manual_revocation_confirmed` | Body `{ credentialsRevoked: true, credentials: [{ mqttServerId, username }], force?: boolean }`; any other body is `400`. The same removal as `DELETE`, with the operator's confirmation that the listed broker credentials were revoked by hand. It covers exactly those credentials: if removal needs another one revoked by hand, it answers `409` and changes nothing. Records this action instead of `unclaim`/`forced_unclaim`, with the detail `removal`: `cleanup` or `force`. Automatic providers still revoke their credentials. Not an MCP tool. |
+| `POST controllers/:id/configuration/publish`            | `wago.publication`                 | Existing publication resolves; completion includes returned `revision`. Does not assert controller application.                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `POST controllers/:id/configuration/rollback/:revision` | `wago.rollback`                    | Publication resolves; includes requested `sourceRevision` and newly returned `revision`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 
 Each operation records `attempted` followed by `succeeded` or `failed`, sharing
 one generated UUID operation ID. A service rejection is rethrown unchanged to the
@@ -255,22 +255,25 @@ not replace them with the commissioning branch's older controller/service snapsh
 For unclaim, the controller route puts the audit wrapper around the whole removal,
 including the cleanup of the CC100, so a removal that stops during that cleanup is
 recorded as failed. A normal removal records `unclaim`; `?force=true` records
-`forced_unclaim` and does not touch the device:
+`forced_unclaim` and does not touch the device. The manual-revocation confirmation
+records `manual_revocation_confirmed` with `{ removal }` as details and passes the
+confirmed credentials as `manuallyRevoked`; `DELETE` passes none. Both routes share
+this wrapper:
 
 ```ts
-const principal = wagoAuditPrincipal(request);
 let removed = false;
 let cleanupFailure: { error: unknown } | undefined;
-await this.audit.run(principal, id, forced ? 'forced_unclaim' : 'unclaim', {}, async () => {
+await this.audit.run(wagoAuditPrincipal(request), id, action, details, async () => {
   try {
     await this.commissioning.removeControllerSafely(
       id,
-      async (assertOwned) => {
-        const hardwareId = await this.wago.remove(id, assertOwned);
+      async (assertOwned, removalOptions) => {
+        const hardwareId = await this.wago.remove(id, assertOwned, removalOptions);
         removed = true;
         return hardwareId;
       },
-      forced,
+      force,
+      options, // { manuallyRevoked } on the confirmation route, {} on DELETE
     );
   } catch (error) {
     if (!removed) throw error;

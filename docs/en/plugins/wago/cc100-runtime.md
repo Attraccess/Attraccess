@@ -710,15 +710,19 @@ without any device access.
 Attraccess revokes the controller's broker credentials itself only when its MQTT server
 has automatic credential provisioning. Without it, removal cannot finish on its own. It
 stops with `409 Manual credential revocation is required` **before** it touches the
-CC100, so a controller is never reset and then kept. **Remove** and **Force delete**
-both then show which credentials to revoke, and a checkbox:
+CC100, and checks again before it revokes or deletes anything. **Remove**, and
+**Force delete** where it is offered, then show which credentials to revoke, and a
+checkbox:
 
 - First revoke them on the broker. On the MQTT server shown in the dialog, remove or
   disable the MQTT user `wago-controller-<hardware ID>` in the vhost `/` and its ACLs,
   and do not grant wildcard access in its place. An enrollment that was never used
   shows its own user the same way.
 - Then tick **I revoked the credentials** and confirm. Without the tick the dialog asks
-  for it and sends nothing.
+  for it and sends nothing. The confirmation covers exactly the credentials the dialog
+  listed. If removal now needs others revoked by hand, for example because a broker
+  that provisions automatically could not be reached, nothing is removed and the dialog
+  shows the new list and asks again.
 
 With the tick, **Remove** cleans up a managed CC100 exactly as above, and **Force
 delete** leaves the device alone. Credentials on servers that do have automatic
