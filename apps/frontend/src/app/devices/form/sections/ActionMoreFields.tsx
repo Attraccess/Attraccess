@@ -1,40 +1,32 @@
 import { LabeledSwitch } from '@attraccess/plugins-frontend-ui';
-import { HeadersEditor } from '../fields/HeadersEditor';
 import { KeyInput } from '../fields/KeyInput';
 import { MoreSettings } from '../fields/MoreSettings';
 import { NumberInput } from '../fields/NumberInput';
 import type { DraftAction } from '../model/draft';
 import { useFormTranslations } from '../useFormTranslations';
-import { MqttSendFields } from './MqttSendFields';
+import type { ActionParts } from './itemParts';
 
-const FIELDS = ['key', 'timeoutSeconds', 'request.headers', 'request.qos', 'request.retain', 'request.reply'];
+const FIELDS = ['key', 'timeoutSeconds'];
 
-interface ActionMoreFieldsProps {
+interface ActionMoreFieldsProps<Request> {
   path: string;
-  action: DraftAction;
-  onChange: (patch: Partial<DraftAction>) => void;
+  action: DraftAction<Request>;
+  parts: Pick<ActionParts<Request>, 'MoreFields' | 'morePaths'>;
+  onChange: (patch: Partial<DraftAction<Request>>) => void;
 }
 
-export function ActionMoreFields({ path, action, onChange }: Readonly<ActionMoreFieldsProps>) {
+export function ActionMoreFields<Request>({ path, action, parts, onChange }: Readonly<ActionMoreFieldsProps<Request>>) {
   const { t } = useFormTranslations();
   const { request, waitForAnswer, timeoutSeconds } = action;
+  const { MoreFields } = parts;
   return (
-    <MoreSettings paths={FIELDS.map((field) => `${path}.${field}`)}>
-      {request.kind === 'mqtt' ? (
-        <MqttSendFields
-          path={`${path}.request`}
-          request={request}
-          inputs={action.arguments}
-          onChange={(next) => onChange({ request: next })}
-        />
-      ) : (
-        <HeadersEditor
-          path={`${path}.request.headers`}
-          headers={request.headers}
-          inputs={action.arguments}
-          onChange={(headers) => onChange({ request: { ...request, headers } })}
-        />
-      )}
+    <MoreSettings paths={[...FIELDS, ...parts.morePaths].map((field) => `${path}.${field}`)}>
+      <MoreFields
+        path={`${path}.request`}
+        request={request}
+        inputs={action.arguments}
+        onChange={(next) => onChange({ request: next })}
+      />
       <div>
         <LabeledSwitch isSelected={waitForAnswer} onChange={(next) => onChange({ waitForAnswer: next })}>
           {t('actions.waitForAnswer')}

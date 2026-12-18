@@ -1,5 +1,5 @@
 import type { TranslationMessage } from '@attraccess/plugins-frontend-ui';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { ConfigurationEditorMetadata } from '../api/client';
 import { useConfigurationActions, useConfigurationRevisionsQuery } from '../api/queries';
 import { useWagoTranslations } from '../i18n';
@@ -10,12 +10,10 @@ export function ConfigurationRevisions({
   controllerId,
   metadata,
   disabled,
-  onBusyChange,
 }: {
   controllerId: number;
   metadata: ConfigurationEditorMetadata;
   disabled: boolean;
-  onBusyChange: (busy: boolean) => void;
 }) {
   const { t, tMessage, tBackendMessage } = useWagoTranslations();
   const [offset, setOffset] = useState(0);
@@ -24,9 +22,6 @@ export function ConfigurationRevisions({
   const [rollbackForce, setRollbackForce] = useState(false);
   const [error, setError] = useState<string | TranslationMessage | null>(null);
   const busy = actions.preview.isPending || actions.acknowledgeRejection.isPending || actions.rollback.isPending;
-  useEffect(() => {
-    onBusyChange(busy);
-  }, [busy, onBusyChange]);
   const preview = actions.preview.data;
   const rollbackNames = { ...metadata.names, ...readMetadata(preview?.revision.presetProvenance ?? null).names };
   async function run(operation: () => Promise<unknown>) {

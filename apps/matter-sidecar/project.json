@@ -48,6 +48,14 @@
         "command": "node dist/apps/matter-sidecar/main.js"
       }
     },
+    "docker-build": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "docker build -f apps/matter-sidecar/Dockerfile --build-arg COMMIT_SHA=$(git rev-parse HEAD) -t attraccess/matter-sidecar:local .",
+        "cwd": "."
+      }
+    },
     "typecheck": {
       "executor": "nx:run-commands",
       "cache": true,

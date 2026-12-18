@@ -1,5 +1,5 @@
 // An old "HTTP Request" node as an action of a device: the address and its login become a connection.
-import type { CustomDeviceHeader, CustomDeviceLogin } from '@attraccess/application-models';
+import type { CustomDeviceHeader, CustomDeviceLogin } from './types';
 import { ActionArguments } from './action-arguments';
 import type { ActionInput, DeviceBuilder } from './device-builder';
 import type { Data } from './flows';

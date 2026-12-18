@@ -12,7 +12,7 @@
   "notes": {
     "sso": "Dieser Benutzer meldet sich per Single Sign-On an. Hier gibt es keine Zwei-Faktor-Anmeldung wiederherzustellen.",
     "notEnabled": "Dieser Benutzer hat keine Authenticator-App eingerichtet, daher gibt es nichts wiederherzustellen.",
-    "self": "Du kannst deine eigene Zwei-Faktor-Anmeldung nicht wiederherstellen. Bitte einen anderen Administrator.",
+    "self": "Sie können Ihre eigene Zwei-Faktor-Anmeldung nicht wiederherstellen. Bitten Sie einen anderen Administrator darum.",
     "blocked": "Die Wiederherstellung ist bis {{date}} pausiert, weil der Benutzer sein Passwort per E-Mail zurückgesetzt hat.",
     "inPersonOnly": "Bis {{date}} ist nur die Methode Persönlich erlaubt, weil ein Administrator das Passwort dieses Benutzers gesetzt hat."
   },
@@ -32,17 +32,17 @@
       "card_tap": "Karte an einem Attractap"
     },
     "pending": "Wartet bis {{date}} auf einen zweiten Administrator.",
-    "pendingOwn": "Wartet bis {{date}} auf einen zweiten Administrator. Du hast diese Wiederherstellung angefragt, daher muss ein anderer Administrator entscheiden.",
+    "pendingOwn": "Wartet bis {{date}} auf einen zweiten Administrator. Sie haben diese Wiederherstellung angefragt, daher muss ein anderer Administrator entscheiden.",
     "approved": "Genehmigt. Der anfragende Administrator kann den Wiederherstellungscode bis {{date}} ausstellen.",
     "approvedOther": "Genehmigt. Nur der anfragende Administrator kann den Wiederherstellungscode ausstellen.",
     "decision": {
       "approveTitle": "Diese Wiederherstellungsanfrage genehmigen?",
-      "approveMessage": "Mit der Genehmigung kann der anfragende Administrator einen Wiederherstellungscode für diesen Benutzer ausstellen. Stelle sicher, dass du dem Grund vertraust.",
+      "approveMessage": "Mit der Genehmigung kann der anfragende Administrator einen Wiederherstellungscode für diesen Benutzer ausstellen. Stellen Sie sicher, dass Sie dem Grund vertrauen.",
       "rejectTitle": "Diese Wiederherstellungsanfrage ablehnen?",
       "rejectMessage": "Der anfragende Administrator kann für diese Anfrage keinen Code ausstellen.",
       "noteLabel": "Notiz",
       "noteHelp": "Mindestens 3 Zeichen. Die Notiz wird im Audit-Log gespeichert.",
-      "noteInvalid": "Gib mindestens 3 Zeichen ein. Zeilenumbrüche und mehrere Leerzeichen zählen als ein Leerzeichen.",
+      "noteInvalid": "Geben Sie mindestens 3 Zeichen ein. Zeilenumbrüche und mehrere Leerzeichen zählen als ein Leerzeichen.",
       "approved": "Anfrage genehmigt",
       "rejected": "Anfrage abgelehnt"
     },
@@ -53,15 +53,15 @@
   },
   "modal": {
     "title": "Zwei-Faktor-Anmeldung wiederherstellen",
-    "warning": "Handle nie allein auf eine E-Mail- oder Chat-Anfrage hin. Prüfe die Identität der Person persönlich oder per Karte.",
+    "warning": "Handeln Sie nie allein auf eine E-Mail- oder Chat-Anfrage hin. Prüfen Sie die Identität der Person persönlich oder per Karte.",
     "replaces": {
       "pendingRequest": "Für diesen Benutzer wartet bis {{date}} eine Wiederherstellungsanfrage auf Genehmigung. Eine neue Wiederherstellung ersetzt sie.",
       "approvedRequest": "Für diesen Benutzer gibt es eine genehmigte Wiederherstellungsanfrage; ihr Code kann bis {{date}} ausgestellt werden. Eine neue Wiederherstellung ersetzt sie.",
       "activeCode": "Dieser Benutzer hat einen unbenutzten Wiederherstellungscode von einem Administrator, gültig bis {{date}}. Eine neue Wiederherstellung ersetzt ihn, und der alte Code funktioniert nicht mehr."
     },
-    "privileged": "Dieser Benutzer hat erweiterte Rechte. Ein zweiter Administrator muss zustimmen, bevor ein Wiederherstellungscode ausgestellt wird. Deine Wiederherstellung wird zu einer Anfrage.",
-    "noApprover": "Aktuell kann kein anderer Administrator zustimmen, daher kannst du hier für diesen Benutzer keine Wiederherstellung starten. Wer Zugriff auf den Server hat, kann mit dem Wiederherstellungs-Skript (recover-two-factor.mjs) einen Code ausstellen; die Zwei-Faktor-Doku erklärt, wie.",
-    "methodLabel": "Wie hast du die Identität geprüft?",
+    "privileged": "Dieser Benutzer hat erweiterte Rechte. Ein zweiter Administrator muss zustimmen, bevor ein Wiederherstellungscode ausgestellt wird. Ihre Wiederherstellung wird zu einer Anfrage.",
+    "noApprover": "Aktuell kann kein anderer Administrator zustimmen, daher können Sie hier für diesen Benutzer keine Wiederherstellung starten. Wer Zugriff auf den Server hat, kann mit dem Wiederherstellungs-Skript (recover-two-factor.mjs) einen Code ausstellen; die Zwei-Faktor-Doku erklärt, wie.",
+    "methodLabel": "Wie haben Sie die Identität geprüft?",
     "method": {
       "in_person": {
         "label": "Persönlich",
@@ -80,28 +80,28 @@
       "noReaders": "Aktuell ist kein Lesegerät online.",
       "start": "Kartenprüfung starten",
       "cancel": "Kartenprüfung abbrechen",
-      "armed": "Warte auf die Karte. Noch {{seconds}} Sekunden.",
-      "passed": "Karte geprüft. Du kannst fortfahren.",
-      "passedUntil": "Karte geprüft. Du kannst bis {{time}} fortfahren.",
-      "expired": "Die Kartenprüfung ist abgelaufen. Starte eine neue.",
-      "used": "Diese Kartenprüfung wurde schon verwendet. Starte eine neue."
+      "armed": "Warten auf die Karte. Noch {{seconds}} Sekunden.",
+      "passed": "Karte geprüft. Sie können fortfahren.",
+      "passedUntil": "Karte geprüft. Sie können bis {{time}} fortfahren.",
+      "expired": "Die Kartenprüfung ist abgelaufen. Starten Sie eine neue.",
+      "used": "Diese Kartenprüfung wurde schon verwendet. Starten Sie eine neue."
     },
     "reasonLabel": "Grund",
     "reasonHelp": "10 bis 500 Zeichen. Der Grund wird im Audit-Log gespeichert.",
-    "reasonInvalid": "Gib 10 bis 500 Zeichen ein (jetzt {{count}}). Zeilenumbrüche und mehrere Leerzeichen zählen als ein Leerzeichen.",
+    "reasonInvalid": "Geben Sie 10 bis 500 Zeichen ein (jetzt {{count}}). Zeilenumbrüche und mehrere Leerzeichen zählen als ein Leerzeichen.",
     "submitIssue": "Wiederherstellungscode ausstellen",
     "submitRequest": "Genehmigung anfragen",
     "requested": "Anfrage gesendet. Ein zweiter Administrator muss sie genehmigen."
   },
   "reveal": {
     "title": "Wiederherstellungscode",
-    "text": "Übergib diesen Code persönlich. Er wird nirgendwohin gesendet.",
+    "text": "Übergeben Sie diesen Code persönlich. Er wird nirgendwohin gesendet.",
     "expires": "Gültig bis {{date}} (30 Minuten). Der Code wird nur jetzt angezeigt.",
     "copy": "Code kopieren",
     "copied": "Code kopiert",
     "copiedDescription": "Der Code ist in der Zwischenablage.",
     "copyFailed": "Der Code konnte nicht kopiert werden",
-    "copyFailedDescription": "Lies den Code stattdessen vom Bildschirm ab.",
+    "copyFailedDescription": "Lesen Sie den Code stattdessen vom Bildschirm ab.",
     "done": "Fertig"
   },
   "errors": {

@@ -10,7 +10,7 @@ Sie benötigen eine RFID-Karte, die mit Ihrem Attraccess-Konto verknüpft ist. W
 
 1. Halten Sie Ihre Karte an den Leser, bis Ihr Name oben auf dem Bildschirm erscheint.
 2. Nehmen Sie die Karte weg. Sie bleiben angemeldet und können eine Maschine oder Tür aus der Liste auswählen.
-3. Tippen Sie auf die Aktion **rechts**, um eine Ressource zu nutzen, oder auf ihren Namen **links**, um die Details zu öffnen.
+3. Tippen Sie auf die Aktion **rechts**, um eine Ressource zu nutzen, oder auf ihren Namen oder ihr Bild **links**, um die Details zu öffnen.
 
 ![Angemeldeter Leser mit Ressourcennamen links und den Schaltflächen Start, Einweisung und Öffnen rechts](../../_media/attractap/resource-list-signed-in.png)
 
@@ -34,10 +34,10 @@ Die Kartenaufforderung zeigt die Uhr auch dann, wenn die ausgewählte Ressource 
 
 Hat eine Ressource in Attraccess ein [Bild](resources/creating-resources.md#bilder-am-leser), zeigt es ein Touch-Reader mit Firmware 2.26.0 oder neuer:
 
-- In der **Liste** als Quadrat links in jeder Zeile. Eine Ressource ohne Bild zeigt stattdessen ihre Initialen auf der Statusfarbe. Eine Ressource in Wartung ist ausgegraut.
+- In der **Liste** als Quadrat links in jeder Zeile. Ab Firmware 2.29.0 zeigt eine Ressource ohne Bild stattdessen das Standardbild von Attraccess (das Logo); ältere Firmware zeigt ihre Initialen. Eine Ressource in Wartung ist ausgegraut.
 - Hinter der **Kartenaufforderung** einer Ressource, unter der Uhr.
 - Hinter dem **Kopf** der Details, unter dem Namen und der Statuszeile.
-- In einem runden Rahmen mit grünem Haken im Ergebnis **Nutzung gestartet**.
+- In einem runden Rahmen mit grünem Haken im Ergebnis **Nutzung gestartet**. Ab Firmware 2.29.0 zeigt eine Ressource ohne Bild auch dort das Standardbild von Attraccess.
 
 ![Die Ressourcenliste mit einem Bild links in jeder Zeile](../../_media/attractap/resource-pictures-list.png)
 
@@ -47,15 +47,15 @@ Hat eine Ressource in Attraccess ein [Bild](resources/creating-resources.md#bild
 
 ![Das Ergebnis Nutzung gestartet mit dem Bild der Ressource in einem runden Rahmen und einem grünen Haken](../../_media/attractap/resource-pictures-usage-started.png)
 
-Die Bilder kommen einen Moment nach der Liste, eines nach dem anderen. Nach dem Verbinden des Lesers oder nach dem Öffnen einer Ressource kann ein Bild deshalb einige Sekunden fehlen. Bis es da ist, und bei jedem Bild, das der Leser nicht laden kann, sieht der Bildschirm so aus wie ohne Bilder. Ändert oder entfernt ein Administrator ein Bild, folgt der Leser von selbst.
+Die Bilder kommen einen Moment nach der Liste, eines nach dem anderen. Nach dem Verbinden des Lesers oder nach dem Öffnen einer Ressource kann ein Bild deshalb einige Sekunden fehlen. Bis es da ist, und bei jedem Bild, das der Leser nicht laden kann, zeigen die Liste und das Ergebnis **Nutzung gestartet** das Standardbild; die übrigen Bildschirme sehen so aus wie ohne Bilder. Ändert oder entfernt ein Administrator ein Bild, folgt der Leser von selbst.
 
 ## Die Seite einer Ressource
 
-Tippen Sie in der Liste auf den Namen einer Ressource, um ihre Seite (die Details) zu öffnen. Ab Firmware 2.28.0 ist sie immer gleich aufgebaut, egal in welchem Zustand die Maschine ist:
+Tippen Sie in der Liste auf den Namen oder das Bild einer Ressource, um ihre Seite (die Details) zu öffnen. Ab Firmware 2.28.0 ist sie immer gleich aufgebaut, egal in welchem Zustand die Maschine ist:
 
 ![Die Seite einer freien Maschine: Name und Statuszeile, darunter die Karte mit dem Preis, die Kacheln und ganz unten Ressource verwenden](../../_media/attractap/resource-page.png)
 
-1. **Name und Status.** Unter dem Namen steht in einer Zeile, was gerade gilt, zum Beispiel **Verfügbar**, **Von dir belegt · seit 18:30**, **Belegt von Kim Sommer** oder **In Wartung · bis Do 18:00**. Tippen Sie auf den Namen, um die Beschreibung der Ressource und einen abgekürzten Namen ganz zu lesen. Das Zahnrad daneben sehen nur Personen, die hier [etwas verwalten](#eine-maschine-verwalten) dürfen.
+1. **Name und Status.** Unter dem Namen steht in einer Zeile, was gerade gilt, zum Beispiel **Verfügbar**, **Von Ihnen belegt · seit 18:30**, **Belegt von Kim Sommer** oder **In Wartung · bis Do 18:00**. Tippen Sie auf den Namen, um die Beschreibung der Ressource und einen abgekürzten Namen ganz zu lesen. Das Zahnrad daneben sehen nur Personen, die hier [etwas verwalten](#eine-maschine-verwalten) dürfen.
 2. **Die Karte.** Sie zeigt das Wichtigste: den Preis, Ihre laufende Sitzung, die fehlende Einweisung oder den Grund einer Wartung. Mit einem Pfeil rechts lässt sie sich antippen und zeigt mehr.
 3. **Die Kacheln.** Hier steht alles andere, was Sie tun können, zum Beispiel **Projekt**, **Verlängern**, **Reservieren**, **Anleitung** und **Problem melden**. Karte und Kacheln lassen sich gemeinsam nach oben schieben, wenn nicht alles auf den Bildschirm passt.
 4. **Die Hauptaktion.** Die große Schaltfläche ganz unten bleibt immer sichtbar, zum Beispiel **Ressource verwenden** oder **Sitzung beenden**. Können Sie gerade nichts tun, fehlt sie.
@@ -140,7 +140,7 @@ Das können Leser mit Touch-Display. Attractap Lite, BLE Bridge und Plugin-Leser
 
 ### Mein Guthaben
 
-Tippen Sie oben auf **€**. **Mein Guthaben** zeigt Ihr aktuelles Guthaben; ein Minus ist rot. Kosten laufender Sitzungen sind noch nicht abgezogen. Der Pfeil bringt Sie zurück.
+Tippen Sie oben in der **Ressourcenliste** auf **€**. Auf der Seite einer einzelnen Ressource gibt es die Schaltfläche nicht. **Mein Guthaben** zeigt Ihr aktuelles Guthaben; ein Minus ist rot. Kosten laufender Sitzungen sind noch nicht abgezogen. Der Pfeil bringt Sie zurück.
 
 ![Die Seite Mein Guthaben mit dem aktuellen Guthaben und der Schaltfläche Guthaben aufladen](../../_media/attractap/balance.png)
 
@@ -408,8 +408,8 @@ Ist die maximale Sitzungsdauer erreicht, weist die Warnung darauf hin, dass Verl
 
 Manche Maschinen erlauben es, dass mehrere Personen gleichzeitig arbeiten (siehe [Ressourcen nutzen](end-user/using-resources.md#gemeinsam-genutzte-maschine-verwenden)). Am Touchleser gilt:
 
-- Die Liste zeigt, wer die Maschine nutzt, zum Beispiel **Alex, Sam · 2/3**: zuerst Ihre eigene Sitzung (als **Du**, zum Beispiel **Du, Sam · 2/3**), dann die anderen, dann die Zahl der belegten Plätze. Namen, die nicht mehr passen, werden als **+N** zusammengefasst (**Alex, Sam +2 · 4/6**); ein einzelner Name, der zu lang für die Zeile ist, wird mit **...** gekürzt. Ist kein Platz mehr frei, steht **Voll** statt der Zahl (**Alex, Sam, Robin · Voll**). Mit einem älteren Server, der keine Namen sendet, zeigt die Liste **In Verwendung k/N**. Die Details zeigen **Verfügbar · In Verwendung k/N**, solange andere die Maschine nutzen und ein Platz frei ist. Die Aktion **Start** bleibt in der Liste (in den Details **Ressource verwenden**) verfügbar, solange ein Platz frei ist und Sie keine eigene Sitzung haben. Sind alle Plätze belegt, zeigt die Schaltfläche in der Liste **Voll**, und die Details zeigen **Voll · N/N** ohne Startschaltfläche.
-- Haben Sie eine Sitzung an der Maschine, nennt die Liste Sie (**Du**) und bietet **Stop** an; die Details zeigen **Von dir belegt** und **Sitzung beenden**. Karte und **Verbrauch** gelten für Ihre eigene Sitzung.
+- Die Liste zeigt, wer die Maschine nutzt, zum Beispiel **Alex, Sam · 2/3**: zuerst Ihre eigene Sitzung (als **Sie**, zum Beispiel **Sie, Sam · 2/3**), dann die anderen, dann die Zahl der belegten Plätze. Namen, die nicht mehr passen, werden als **+N** zusammengefasst (**Alex, Sam +2 · 4/6**); ein einzelner Name, der zu lang für die Zeile ist, wird mit **...** gekürzt. Ist kein Platz mehr frei, steht **Voll** statt der Zahl (**Alex, Sam, Robin · Voll**). Mit einem älteren Server, der keine Namen sendet, zeigt die Liste **In Verwendung k/N**. Die Details zeigen **Verfügbar · In Verwendung k/N**, solange andere die Maschine nutzen und ein Platz frei ist. Die Aktion **Start** bleibt in der Liste (in den Details **Ressource verwenden**) verfügbar, solange ein Platz frei ist und Sie keine eigene Sitzung haben. Sind alle Plätze belegt, zeigt die Schaltfläche in der Liste **Voll**, und die Details zeigen **Voll · N/N** ohne Startschaltfläche.
+- Haben Sie eine Sitzung an der Maschine, nennt die Liste Sie (**Sie**) und bietet **Stop** an; die Details zeigen **Von Ihnen belegt** und **Sitzung beenden**. Karte und **Verbrauch** gelten für Ihre eigene Sitzung.
 - Ressourcenverwalter, Einweiser, Wartende und Aufsichten verlängern und beenden die Sitzungen anderer Personen auf einer eigenen Seite (siehe [unten](#sitzungen-anderer-personen-verwalten)).
 - Der Sperrbildschirm zeigt, wer die Maschine nutzt, und die Zahl der belegten Plätze (**Alex, Sam · 2/3**), bei voller Maschine **Voll** statt der Zahl.
 - Ist die Maschine in Wartung oder meldet sie ein Problem, zeigen die Liste und der Sperrbildschirm **In Wartung** (mit dem voraussichtlichen Ende) oder **Außer Betrieb** statt der Namen und der Zahl, auch während Sitzungen laufen. Wartung hat Vorrang. Ihr eigenes **Stop** bleibt verfügbar. Leser mit einer Firmware vor 2.18.0 zeigen weiterhin die Namen.
@@ -440,15 +440,20 @@ An Attractap-Lite-Lesern (ohne Display) startet ein kurzes Auflegen Ihrer Karte 
 Mit dem Plugin [Reservierungen](plugins/reservations/overview.md) können Sie an einem Touchleser ab Firmware 2.23.0 eine Ressource buchen, Ihre Buchung ändern und sie stornieren. Reservierungen müssen für die Ressource eingeschaltet sein.
 
 1. Melden Sie sich mit Ihrer Karte an und tippen Sie auf den Namen der Ressource, um die Details zu öffnen. Tippen Sie auf die Kachel **Reservieren**. Haben Sie dort schon Buchungen, erscheinen zuerst diese; tippen Sie dann auf **Neu reservieren**.
-2. Wählen Sie, wie lange Sie sie brauchen, und eine der vorgeschlagenen Zeiten. Die Schaltfläche unten nennt die Zeit, die sie bucht, zum Beispiel **18:00 reservieren**.
-3. Für eine andere Zeit tippen Sie auf **Andere Zeit**. Ändern Sie Beginn und Dauer mit **-** und **+**, tippen Sie auf den Balken, um zu einer Uhrzeit zu springen, oder auf das Datum, um einen Tag im Kalender zu wählen. Wählbar sind nur freie Zeiten.
-4. Der Leser bestätigt die Buchung und sagt, bis wann Sie die Maschine starten müssen. Braucht die Ressource eine Genehmigung, sagt er, dass zuerst jemand darüber entscheidet.
+2. Tippen Sie im Kalender auf einen Tag. Die Markierungen zeigen, welche Tage meist frei sind (für die Standarddauer) und an welchen nur noch wenig frei ist.
+3. Wählen Sie, wie lange Sie sie brauchen, und eine der vorgeschlagenen Zeiten an diesem Tag. Die Schaltfläche unten nennt die gewählte Zeit, zum Beispiel **10:00 reservieren**, und öffnet den Bestätigungsbildschirm (Schritt 5); gebucht ist damit noch nichts. Der Zurück-Pfeil führt zum Kalender zurück.
+4. Für eine andere Zeit tippen Sie auf **Andere Zeit**. Ändern Sie Beginn und Dauer mit **-** und **+**, tippen Sie auf den Balken, um zu einer Uhrzeit zu springen, oder auf das Datum, um einen anderen Tag im Kalender zu wählen. Wählbar sind nur freie Zeiten. Auch hier öffnet die Schaltfläche unten den Bestätigungsbildschirm.
+5. Der Bestätigungsbildschirm fragt **Diese Zeit reservieren?** und zeigt Tag, Zeit und Ressource. Muss zuerst eine verwaltende Person die Buchung genehmigen, sagt er das, und Frage und Schaltfläche lauten auf **anfragen**, zum Beispiel **10:00 anfragen**. Er warnt, wenn die Zeit eine Wartung überschneidet (mit „Ende unbekannt“, wenn es keins gibt). Eine Wartung hindert Sie nie am Buchen. **Zurück** führt zur gewählten Zeit zurück; **10:00 reservieren** bucht sie.
+6. Ist gebucht, bestätigt der Leser die Buchung und sagt, bis wann Sie die Maschine starten müssen. Braucht die Ressource eine Genehmigung, sagt er, dass zuerst jemand darüber entscheidet.
 
 ![Dauern und vier vorgeschlagene Zeiten, darunter die Schaltfläche, die die gewählte Zeit bucht](../../_media/attractap/reserve-suggestions-de.png)
 
 ![Der Tag als Balken mit freien und reservierten Zeiten, darunter Beginn und Dauer](../../_media/attractap/reserve-time-de.png)
 
-Haben Sie eigene Buchungen für diese Ressource, steht ihre Zahl auf der Kachel **Reservieren**, zum Beispiel **2 eigene Buchungen**. Tippen Sie darauf, um sie zu sehen. Tippen Sie auf eine Buchung und dann auf **Zeit ändern** oder **Buchung stornieren**. Während eine Buchung läuft, können Sie ihr Ende ändern oder sie beenden und den Rest freigeben. Vor dem Stornieren und Beenden fragt der Leser immer nach. Dürfen Sie hier nichts Neues reservieren, heißt die Kachel **Deine Buchungen**.
+> [!NOTE]
+> Die ersten beiden Bilder zeigen den früheren Ablauf, bei dem die Vorschläge vor der Tageswahl kamen. Der Kalenderschritt und der Bestätigungsbildschirm sind darauf noch nicht zu sehen.
+
+Haben Sie eigene Buchungen für diese Ressource, steht ihre Zahl auf der Kachel **Reservieren**, zum Beispiel **2 eigene Buchungen**. Tippen Sie darauf, um sie zu sehen. Tippen Sie auf eine Buchung und dann auf **Zeit ändern** oder **Buchung stornieren**. Während eine Buchung läuft, können Sie ihr Ende ändern oder sie beenden und den Rest freigeben. Auch eine neue Zeit geht über den Bestätigungsbildschirm: Er fragt **Diese neue Zeit speichern?** oder, wenn eine verwaltende Person sie genehmigen muss, **Diese neue Zeit anfragen?**; bis dahin behalten Sie die bisherige Zeit. Vor einer Wartung in der neuen Zeit warnt er wie bei einer neuen Buchung. Vor dem Ändern einer Zeit, dem Stornieren und dem Beenden fragt der Leser immer nach. Dürfen Sie hier nichts Neues reservieren, heißt die Kachel **Ihre Buchungen**.
 
 ![Die Liste der eigenen Buchungen mit der Schaltfläche Neu reservieren](../../_media/attractap/reserve-own-bookings-de.png)
 

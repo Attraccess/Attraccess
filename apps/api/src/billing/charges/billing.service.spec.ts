@@ -428,6 +428,7 @@ describe('BillingService', () => {
           endTime: usage.endTime ?? null,
           billingFactor: null,
           resource: { id: 205, name: 'CNC' },
+          project: null,
         },
       });
 
@@ -452,6 +453,52 @@ describe('BillingService', () => {
       expect(f.liveNotifications.notifyTransactionUpdate).toHaveBeenCalledTimes(1);
       expect(f.email.sendResourceUsageBillingSummaryEmail).toHaveBeenCalledTimes(1);
     });
+
+    it.each([
+      ['a part that a later part continues', true, true],
+      ['the last part of a switched session', false, false],
+      ['a session that was never switched', null, false],
+    ])(
+      "tells the receipt of %s whether the session continues, with the part's project",
+      async (_name, switched, continues) => {
+        f.configurationStore.configure(205, { creditsPerMinute: 10 });
+        const usage = billableUsage({
+          endTime: new Date('2026-09-20T09:02:00.000Z'),
+          sessionDurationCreditsPerMinute: null,
+        });
+        f.ledgerStore.switchedSession =
+          switched === null ? null : { continues: switched, sessionAmount: -25, resourceName: 'CNC' };
+        f.ledgerStore.receipts.set(1, {
+          transaction: {
+            id: 1,
+            userId: 25,
+            resourceUsageId: usage.id,
+            amount: -25,
+            status: BillingTransactionStatus.Completed,
+            createdAt: new Date(),
+            updatedAt: new Date(),
+          },
+          recipient: { id: 25, username: 'u', email: 'u@example.test', locale: 'en', creditBalance: 0 },
+          usage: {
+            startTime: usage.startTime,
+            endTime: usage.endTime ?? null,
+            billingFactor: null,
+            resource: { id: 205, name: 'CNC' },
+            project: { name: 'Lamp' },
+          },
+        });
+
+        await f.service.notifyResourceUsageCharge(1);
+
+        expect(f.email.sendResourceUsageBillingSummaryEmail).toHaveBeenCalledWith(
+          expect.anything(),
+          expect.anything(),
+          expect.objectContaining({ project: { name: 'Lamp' } }),
+          expect.anything(),
+          continues,
+        );
+      },
+    );
 
     it('does not publish anything when the unit of work fails', async () => {
       f.configurationStore.configure(205, { creditsPerMinute: 10 });

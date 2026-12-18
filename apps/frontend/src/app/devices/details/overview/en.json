@@ -1,0 +1,50 @@
+{
+  "values": {
+    "title": "Current values",
+    "live": "Live",
+    "readNow": "Read now",
+    "readNowError": "The device could not be asked",
+    "none": "This part reports no values."
+  },
+  "ago": {
+    "seconds": "{{count}} s ago",
+    "minutes": "{{count}} min ago"
+  },
+  "actions": {
+    "title": "Test actions",
+    "hint": "Runs the action on the real device, once.",
+    "run": "Run",
+    "none": "This part offers no actions.",
+    "required": "Fill this in",
+    "outcome": {
+      "confirmed": "{{action}} — confirmed by the device ({{seconds}} s)",
+      "sent": "{{action}} — sent; the device cannot confirm it ({{seconds}} s)",
+      "rejected": "{{action}} — rejected by the device ({{seconds}} s)",
+      "unconfirmed": "{{action}} — sent, but the device did not confirm it; it may have done it ({{seconds}} s)",
+      "refused": "{{action}} — not sent ({{seconds}} s)",
+      "unreachable": "{{action}} — the device could not be reached ({{seconds}} s)"
+    },
+    "outcomeLabel": {
+      "confirmed": "Confirmed",
+      "sent": "Sent",
+      "rejected": "Rejected",
+      "unconfirmed": "Not confirmed",
+      "refused": "Not sent",
+      "unreachable": "Unreachable"
+    },
+    "failed": "The action could not be run",
+    "guard": {
+      "title": "{{action}} “{{device}}”?",
+      "confirm": "{{action}}",
+      "cancel": "Cancel"
+    }
+  },
+  "events": {
+    "title": "Events",
+    "none": "This part reports no events.",
+    "seen": "Seen while this page is open",
+    "seenNone": "None yet.",
+    "missed": "(missed earlier)"
+  },
+  "forbidden": "You may not do this on this device."
+}

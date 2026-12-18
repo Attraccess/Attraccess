@@ -32,7 +32,7 @@ jobs:
           esp-idf: 'false'
       - name: Lint all projects
         run: |
-          exclude="$(node scripts/ci-nx-exclude.mjs lint)"
+          exclude="$(node scripts/ci/ci-nx-exclude.mjs lint)"
           echo "Excluding: $exclude"
           pnpm nx run-many --target=lint --parallel=5 --exclude="$exclude"
 
@@ -48,7 +48,7 @@ jobs:
           esp-idf: 'false'
       - name: Typecheck all projects
         run: |
-          exclude="$(node scripts/ci-nx-exclude.mjs typecheck)"
+          exclude="$(node scripts/ci/ci-nx-exclude.mjs typecheck)"
           echo "Excluding: $exclude"
           pnpm nx run-many --target=typecheck --parallel=5 --exclude="$exclude"
 
@@ -69,7 +69,7 @@ jobs:
         with:
           esp-idf: 'false'
       - name: Test all projects
-        run: node scripts/ci-test-projects.mjs --group=core
+        run: node scripts/ci/ci-test-projects.mjs --group=core
 
   build:
     runs-on: ubuntu-latest
@@ -83,7 +83,7 @@ jobs:
         env:
           NODE_ENV: production
         run: |
-          exclude="$(node scripts/ci-nx-exclude.mjs build)"
+          exclude="$(node scripts/ci/ci-nx-exclude.mjs build)"
           echo "Excluding: $exclude"
           pnpm nx run-many --target=build --parallel=5 --exclude="$exclude"
 
@@ -115,7 +115,7 @@ jobs:
       # Outside the production env: React's production build has no `act`, so the frontend tests cannot run there.
       # Packing comes first so the later steps reuse the builds and packs made in the production env from the cache.
       - name: Test official plugin apps
-        run: node scripts/ci-test-projects.mjs --group=plugins
+        run: node scripts/ci/ci-test-projects.mjs --group=plugins
       # Loads every packed plugin in a real host (PostgreSQL) under its npm package name, as the marketplace installs
       # it. `pack-test` only inspects the tarball; this fails when a real host refuses the plugin.
       - name: Load packed official plugins in a real host
@@ -123,6 +123,24 @@ jobs:
       - name: Test packed Hello World fixture
         run: pnpm --dir examples/plugin-hello-world run pack-test
 
+      # The Matter sidecar image ships with @attraccess/plugin-matter (ATT-1000): pushed only when this plan publishes
+      # the plugin, and before the npm publish, so a published plugin never waits for its sidecar. A dry run decides;
+      # the publish below plans again from the same commit and run number, so both agree on the version.
+      - name: Plan the Matter sidecar image
+        id: sidecar
+        run: |
+          node apps/plugins/scripts/plugin-publish-plan.mjs --channel=latest --dry-run --out="$RUNNER_TEMP/sidecar-plan.json"
+          node scripts/ci/matter-sidecar-image-tags.mjs "$RUNNER_TEMP/sidecar-plan.json" --ghcr="$GHCR_IMAGE_NAME" --dockerhub="$DOCKERHUB_IMAGE_NAME"
+      - name: Build and push the Matter sidecar image
+        if: steps.sidecar.outputs.publish == 'true'
+        uses: ./.github/actions/matter-sidecar-image
+        with:
+          tags: ${{ steps.sidecar.outputs.tags }}
+          version: ${{ steps.sidecar.outputs.version }}
+          platforms: linux/amd64,linux/arm64
+          ghcr-token: ${{ secrets.GITHUB_TOKEN }}
+          dockerhub-username: ${{ secrets.DOCKERHUB_USERNAME }}
+          dockerhub-token: ${{ secrets.DOCKERHUB_TOKEN }}
       # Releases own the `latest` dist-tag (what the marketplace shows and installs). The base is the commit
       # recorded on `latest`; a nightly `latest` counts as never released. The published version is the plugin's
       # package.json version without its prerelease suffix.

@@ -74,7 +74,7 @@ deutschen Frontend-Texte, `package.json`, `plugin.json` und `manifest.json`. Es 
   das Verb „sichern“ nicht mehr, weil es sowohl „back up“ als auch „secure“ bedeutet und
   „sichert … nicht“ daher als „does not secure“ gelesen werden könnte.
   Er sagt jetzt „erstellt keine Sicherungskopie … und stellt sie nicht wieder her“ („makes no backup copy … and does
-  not restore them“) und bittet die Betreiber, „alles, was du noch brauchst“ („anything they still need“) zu speichern,
+  not restore them“) und bittet die Betreiber, „alles, was Sie noch brauchen“ („anything they still need“) zu speichern,
   passend zum Englischen.
 - **Privilegierter Modus.** Die Laufzeit-Seite beschrieb `privileged: true`. Das Manifest deklariert
   `privileged: false`; die Seite sagt jetzt, dass die manuellen `--privileged`-Befehle die historische Ausgangsbasis

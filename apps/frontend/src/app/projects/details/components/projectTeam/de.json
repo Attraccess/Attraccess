@@ -1,13 +1,13 @@
 {
   "page": {
     "title": "Projektteam",
-    "subtitle": "Lade Mitarbeitende ein, verwalte Rollen und behalte Einladungen im Blick."
+    "subtitle": "Laden Sie Mitarbeitende ein, verwalten Sie Rollen und behalten Sie Einladungen im Blick."
   },
   "owner": "Besitzer",
   "sections": {
     "invite": {
       "title": "Mitwirkende einladen",
-      "description": "Sende Einladungen an bestehende Attraccess-Benutzer, um ihnen Zugriff auf dieses Projekt zu geben.",
+      "description": "Senden Sie Einladungen an bestehende Attraccess-Benutzer, um ihnen Zugriff auf dieses Projekt zu geben.",
       "cta": "Mitglied einladen"
     },
     "pending": {

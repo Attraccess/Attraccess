@@ -70,7 +70,7 @@ export class CompanionAuthHandler {
     });
 
     this.logger.log(`Companion device ${id} authenticated successfully`);
-    await this.maybeSendUpdateAvailable(socket, platform, arch, appVersion);
+    await this.maybeSendUpdateAvailable(socket, payload);
   }
 
   /** A command that came before the PC counted as connected was only stored, after `device` was read. */
@@ -87,18 +87,19 @@ export class CompanionAuthHandler {
 
   private async maybeSendUpdateAvailable(
     socket: CompanionSocket,
-    platform: string | undefined,
-    arch: string | undefined,
-    appVersion: string | undefined,
+    { platform, arch, appVersion, updateExtension }: CompanionAuthenticatePayload,
   ): Promise<void> {
     if (!platform || !appVersion) return;
+    // The server ships macOS updates as ZIPs. Older macOS clients install from a DMG and do not send updateExtension:
+    // they would save the ZIP as .dmg, fail to mount it and retry on every reconnect, so they need one manual reinstall.
+    if (platform === 'darwin' && updateExtension !== '.zip') return;
 
     const manifest = this.service.getManifest();
     // Use semver.gt so equal/newer-client versions and invalid strings all skip the update,
     // preventing forced downgrades during rolling deploys.
     if (!manifest || !semver.valid(appVersion) || !semver.gt(manifest.version, appVersion)) return;
 
-    // Match by both platform and arch so Linux x64 and arm64 devices get the right binary.
+    // Match by both platform and arch so x64 and arm64 devices (Linux, macOS) get the right binary.
     // Fall back to platform-only match for backwards compatibility with older clients.
     const entry =
       manifest.platforms.find((p) => p.platform === platform && (!arch || p.arch === arch)) ??

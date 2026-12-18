@@ -9,10 +9,10 @@
   "remove": "Foto {{number}} entfernen",
   "removeNamed": "{{field}}: Foto {{number}} entfernen",
   "uploading": "Wird hochgeladen…",
-  "uploadError": "Das Foto konnte nicht hochgeladen werden. Versuche es erneut.",
+  "uploadError": "Das Foto konnte nicht hochgeladen werden. Versuchen Sie es erneut.",
   "typeError": "Es können nur Fotos im Format JPEG, PNG oder WebP hinzugefügt werden.",
   "sizeError": "Das Foto ist größer als {{maxSize}} MB und konnte nicht verkleinert werden.",
-  "rateLimited": "Gerade zu viele Fotos. Sende offene Formulare ab oder brich sie ab, oder versuche es später erneut.",
+  "rateLimited": "Gerade zu viele Fotos. Senden Sie offene Formulare ab oder brechen Sie sie ab, oder versuchen Sie es später erneut.",
   "maxReached": {
     "one": "Hier ist höchstens {{count}} Foto erlaubt.",
     "many": "Hier sind höchstens {{count}} Fotos erlaubt."

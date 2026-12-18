@@ -22,7 +22,8 @@ export interface PluginNotificationCategory {
  * template: the host stores it per installation (key `plugin.<pluginName>.<id>`), lists it in the admin email
  * template editor under the plugin's name, renders it inside the global layout, and admins can edit subject,
  * body and translations. The declaration only seeds it, with its shipped translations: an installed template is
- * not overwritten ("reset to default" restores the declared version), except a body listed in `previousBodies`. A
+ * not overwritten ("reset to default" restores the declared version), except a body listed in `previousBodies` and a
+ * translation listed in `previousTranslations`. A
  * malformed declaration, including a Handlebars syntax error, an unknown helper or a partial, quarantines the plugin.
  *
  * Texts use the template translation helper, `{{t "key" "English default" name=user.username}}`; the English
@@ -45,6 +46,13 @@ export interface PluginEmailTemplate {
    * translations and variables are not affected by it.
    */
   previousBodies?: string[];
+  /**
+   * Translations earlier plugin versions shipped, per locale and key (`{ de: { greeting: ['Hallo du'] } }`). The host
+   * replaces a stored translation that still equals one of the listed texts exactly with the one declared in
+   * `translations`, so installations get improved texts while translations an admin edited stay as they are.
+   * Translations that are not listed here are never overwritten.
+   */
+  previousTranslations?: Record<string, Record<string, string[]>>;
   /** Shipped translations per locale. `de` is required and must cover every `t` key of subject and body. */
   translations: { de: Record<string, string> } & Record<string, Record<string, string>>;
 }

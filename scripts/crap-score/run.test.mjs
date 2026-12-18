@@ -418,7 +418,7 @@ test('source selection includes apps and scripts but excludes tests and generate
   for (const file of [
     'apps/companion/renderer/App.tsx',
     'apps/api/src/main.ts',
-    'scripts/dev-serve.mts',
+    'scripts/dev/dev-serve.mts',
     'apps/plugins/wago/frontend/vitest.config.mts',
   ])
     assert.ok(isSource(file), file);

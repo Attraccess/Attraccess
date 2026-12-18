@@ -17,7 +17,7 @@ import { ResourceFlowNode } from './resourceFlowNode';
 import { ResourceFlowEdge } from './resourceFlowEdge';
 import { Resource } from './resource.entity';
 
-import type { FlowScope, StoppedFlowRecord } from '@attraccess/application-models';
+import type { FlowEditorMode, FlowScope, StoppedFlowRecord } from '@attraccess/application-models';
 
 export type { FlowScope };
 
@@ -47,6 +47,14 @@ export class Flow {
   @Column({ type: 'boolean', default: true })
   @ApiProperty({ description: 'Disabled flows never run', example: true })
   enabled!: boolean;
+
+  @Column({ type: 'varchar', default: 'advanced' })
+  @ApiProperty({
+    description: 'How the flow is edited: with the wizard (simple) or on the canvas (advanced)',
+    enum: ['simple', 'advanced'],
+    example: 'simple',
+  })
+  editorMode!: FlowEditorMode;
 
   @Column({ type: 'varchar', default: 'global' })
   @ApiProperty({ description: 'The kind of flow', enum: ['resource', 'global'], example: 'global' })

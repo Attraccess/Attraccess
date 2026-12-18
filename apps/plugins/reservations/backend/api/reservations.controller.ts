@@ -3,7 +3,7 @@ import { Body, Controller, Get, HttpCode, Inject, Param, ParseIntPipe, Post, Que
 import { ApiBody, ApiCreatedResponse, ApiOkResponse, ApiOperation, ApiParam, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { BookingOptionsService } from '../booking-options/booking-options.service';
 import { PendingDecisionService } from '../hooks/pending-decision.service';
-import { BOOKING_CONFLICT_CODES, STATE_CONFLICT_CODES, ReservationError } from '../reservations/errors';
+import { RETURNED_BOOKING_CONFLICT_CODES, STATE_CONFLICT_CODES, ReservationError } from '../reservations/errors';
 import { ReservationQueryService } from '../reservations/reservation-query.service';
 import { ReservationService } from '../reservations/reservation.service';
 import { CreateReservationBody, SeenBody, SeenReasonBody } from './dto.request';
@@ -53,7 +53,7 @@ export class ReservationsController {
   @ApiOperation({
     summary: 'Bookings, booking rules and the caller’s booking permission of a resource for a time range',
     description:
-      'Lists pending and confirmed bookings and maintenance that can collide with a booking inside [from, to), i.e. the range widened by the resource’s buffers. Other users’ bookings carry a holder id only for managers of the resource; the holder name is shown to the holder, managers and everyone who may see who uses the resource (core’s activity-visibility rule). Resources the caller cannot see answer 404.',
+      'Lists pending and confirmed bookings and maintenance that overlap a booking inside [from, to), i.e. the range widened by the resource’s buffers. Other users’ bookings carry a holder id only for managers of the resource; the holder name is shown to the holder, managers and everyone who may see who uses the resource (core’s activity-visibility rule). Resources the caller cannot see answer 404.',
   })
   @ApiParam({ name: 'resourceId', type: Number })
   @ApiQuery({ name: 'from', type: String, description: 'ISO 8601 start of the range (inclusive)' })
@@ -143,7 +143,7 @@ export class ReservationsController {
   })
   @ApiBody({ type: CreateReservationBody })
   @ApiCreatedResponse({ type: ReservationDto })
-  @ApiReservationErrors({ badRequest: true, notFound: true, conflict: BOOKING_CONFLICT_CODES })
+  @ApiReservationErrors({ badRequest: true, notFound: true, conflict: RETURNED_BOOKING_CONFLICT_CODES })
   async create(
     @Body(validated(CreateReservationBody)) body: CreateReservationBody,
     @Req() request: AuthenticatedRequest,

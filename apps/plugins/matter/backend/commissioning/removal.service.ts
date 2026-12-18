@@ -37,7 +37,7 @@ export class MatterNodeRemovalService {
     @Inject(MatterDeviceEventService) private readonly events: Pick<MatterDeviceEventService, 'forget'>,
   ) {}
 
-  async remove(nodeId: string, input: RemoveInput, principal: PluginAuditPrincipal): Promise<RemovalResult> {
+  async remove(nodeId: string, input: RemoveInput, principal: PluginAuditPrincipal | null): Promise<RemovalResult> {
     const release = this.gate.enter('removal');
     const departed = this.changes.expectDeparture(nodeId);
     try {

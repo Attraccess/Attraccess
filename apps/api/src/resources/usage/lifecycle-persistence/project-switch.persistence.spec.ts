@@ -17,6 +17,7 @@ import {
 } from '@attraccess/application-models';
 import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { InsufficientBalanceError } from '../../../billing/errors/insufficient-balance.error';
+import { findSwitchedSessionCharge } from '../../../database/adapters/billing/switched-session-queries';
 import { FlowExecutionError } from '../../flows/errors/flow-execution.error';
 import { ResourceOperatingAttributionService } from '../../operating-intervals/resource-operating-attribution.service';
 import { createOperatingTimelineStore } from '../../../database/adapters/operating-intervals/typeorm-operating-timeline.store';
@@ -123,6 +124,33 @@ describe('Switching the project of a running session', () => {
     ]);
     expect(scope.billing.notifyResourceUsageCharge).toHaveBeenCalledTimes(1);
   });
+
+  it.each(Object.values(ProjectSwitchCharging))(
+    'has the continuation committed when the receipt of the charged part goes out (%s)',
+    async (projectSwitchCharging) => {
+      scope.billing.getResourceBillingConfiguration.mockResolvedValue({
+        creditsPerUsage: 5,
+        creditsPerMinute: 2,
+        creditsPerOperatingMinute: 0,
+        projectSwitchCharging,
+      });
+      const started = await startInProject();
+      // ATT-1456: the receipt says the session continues only when it already sees the next part.
+      let seen: { usageId: number | null; charge: Awaited<ReturnType<typeof findSwitchedSessionCharge>> } | undefined;
+      scope.billing.notifyResourceUsageCharge.mockImplementationOnce(async (transactionId: number) => {
+        const bill = await scope.source.getRepository(BillingTransaction).findOneByOrFail({ id: transactionId });
+        seen = {
+          usageId: bill.resourceUsageId,
+          charge: await findSwitchedSessionCharge(scope.source.manager, started.id, bill.userId),
+        };
+      });
+
+      await switchTo(2);
+
+      expect(scope.billing.notifyResourceUsageCharge).toHaveBeenCalledTimes(1);
+      expect(seen).toMatchObject({ usageId: started.id, charge: { continues: true } });
+    },
+  );
 
   it('runs only the project-switch flow, announces only the switch and keeps its forms on the continuation', async () => {
     const started = await startInProject();

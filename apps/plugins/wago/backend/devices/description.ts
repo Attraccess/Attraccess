@@ -9,7 +9,7 @@ import type {
   DeviceText,
 } from '@attraccess/plugins-backend-sdk';
 import { outputBehavior, supportsOutputAction } from '../../channel-behavior';
-import { DIGITAL_TERMINALS } from '../configuration/digital';
+import { digitalTerminalsFor } from '../configuration/digital';
 import type { WagoConfigurationSnapshot } from '../configuration/model';
 import type { WagoConfigurationRevisionRow, WagoControllerRow } from '../storage';
 import { unitSymbol } from './measurement-unit';
@@ -27,7 +27,8 @@ const ON_OFF: readonly DeviceOption[] = [
   { value: 'false', name: text('Off', 'Aus') },
 ];
 
-export const controllerPath = (controllerId: number): string => `/wago/controllers/${controllerId}/configuration`;
+/** The device page of Attraccess; its Settings tab holds the controller's details and its Configuration tab the panel. */
+export const controllerPath = (controllerId: number): string => `/devices/wago/${controllerId}`;
 
 function statesOf(channel: Channel): DeviceState[] {
   const states: DeviceState[] = [];
@@ -72,14 +73,19 @@ function actionsOf(channel: Channel): DeviceAction[] {
   ];
 }
 
-/** The channel's name with the meter or terminal it belongs to. */
-function nameOf(channel: Channel, snapshot: WagoConfigurationSnapshot, names: Record<string, unknown>): DeviceText {
+/** The channel's name with the meter or the terminal, as printed on the controller's model, it belongs to. */
+function nameOf(
+  channel: Channel,
+  snapshot: WagoConfigurationSnapshot,
+  names: Record<string, unknown>,
+  model: string | null | undefined,
+): DeviceText {
   const point = snapshot.physicalPoints?.find((item) => item.id === channel.physicalPointId);
   let name = typeof names[channel.id] === 'string' ? (names[channel.id] as string) : channel.id;
   const origin = point?.modbus
     ? snapshot.modbus?.devices.find((device) => device.id === point.modbus?.deviceId)?.name
     : point?.hardwareProfile === '751-9301' &&
-      DIGITAL_TERMINALS.find((terminal) => terminal.channel === point.channel)?.label;
+      digitalTerminalsFor(model).find((terminal) => terminal.channel === point.channel)?.label;
   if (origin && !name.includes(origin)) name += ` · ${origin}`;
   return channel.enabled === false ? text(`${name} (disabled)`, `${name} (deaktiviert)`) : text(name, name);
 }
@@ -94,14 +100,14 @@ function namesOf(revision: WagoConfigurationRevisionRow): Record<string, unknown
   }
 }
 
-/** The Logical Channels of the applied configuration. */
-export function partsOf(revision: WagoConfigurationRevisionRow | null): DevicePart[] {
+/** The Logical Channels of the applied configuration; `model` is the controller's CC100 variant. */
+export function partsOf(revision: WagoConfigurationRevisionRow | null, model?: string | null): DevicePart[] {
   if (!revision) return [];
   const snapshot = JSON.parse(revision.snapshot) as WagoConfigurationSnapshot;
   const names = namesOf(revision);
   return snapshot.logicalChannels.map((channel) => ({
     key: channel.id,
-    name: nameOf(channel, snapshot, names),
+    name: nameOf(channel, snapshot, names, model),
     states: statesOf(channel),
     events: [{ key: FAULT_EVENT, name: text('Fault reported', 'Störung gemeldet') }],
     actions: actionsOf(channel),
@@ -122,9 +128,8 @@ export function describeController(
     name: controllerName(controller),
     type: 'controller',
     model: 'WAGO CC100',
-    parts: partsOf(revision),
+    parts: partsOf(revision, controller.controllerModel),
     health,
-    link: controllerPath(controller.id),
     attention,
   };
 }

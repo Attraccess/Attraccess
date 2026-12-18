@@ -168,6 +168,42 @@ describe('EmailService', () => {
     expect(JSON.stringify(context)).not.toContain('ada@example.com');
   });
 
+  describe('project invitation role (ATT-1524)', () => {
+    const roleSentTo = async (locale: string, requestedRole = 'viewer') => {
+      const { service } = scope.setup();
+      const sendEmail = jest.spyOn(service as any, 'sendEmail').mockResolvedValue(undefined);
+      await service.sendProjectInvitationEmail(
+        scope.makeUser({ id: 2, username: 'bob', email: 'bob@example.com', locale }),
+        { id: 9, name: 'Thesis', description: null },
+        { id: 1, inviter: { username: 'ada' }, requestedRole },
+      );
+      return (sendEmail.mock.calls[0][2] as { invitation: { role: string } }).invitation.role;
+    };
+
+    it('names the role in German for a German recipient, as the web app does', async () => {
+      expect(await roleSentTo('de')).toBe('Betrachter');
+    });
+
+    it('keeps the role in English for an English recipient', async () => {
+      expect(await roleSentTo('en')).toBe('viewer');
+    });
+
+    it('passes a role it has no name for through', async () => {
+      expect(await roleSentTo('de', 'member')).toBe('member');
+    });
+  });
+
+  describe('notification preferences link of the layout (ATT-1524)', () => {
+    it.each([
+      ['de', 'Benachrichtigungseinstellungen'],
+      ['en', 'Notification preferences'],
+    ])('labels the footer link of a %s recipient', async (locale, label) => {
+      const { service } = scope.setup();
+      const context = await service.getBaseContext(scope.makeUser({ id: 2, locale }));
+      expect(context.host.notificationPreferencesLabel).toBe(label);
+    });
+  });
+
   it('sends resource takeover email with expected context', async () => {
     const { service, sendMail } = scope.setup();
     const user = scope.makeUser({ id: 2, username: 'bob', email: 'bob@example.com' });

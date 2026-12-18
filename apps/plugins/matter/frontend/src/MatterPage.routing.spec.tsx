@@ -47,56 +47,57 @@ afterEach(() => {
 });
 
 describe('tabs and permissions', () => {
-  it('shows all seven tabs, in order, to a user with every permission', async () => {
-    renderMatter('/matter/devices');
+  it('shows all six tabs, in order, to a user with every permission', async () => {
+    renderMatter('/settings');
     expect(await screen.findByRole('tablist')).toBeInTheDocument();
     expect(tabNames()).toEqual([
-      'Devices',
-      'Batteries',
-      'Infrastructure',
+      'Network',
       'Thread Network',
-      'Commissioning',
+      'Infrastructure',
+      'Batteries',
       'Health',
       'Software Updates',
     ]);
   });
 
   it.each([
-    [['matter.devices.read'], ['Devices', 'Batteries', 'Infrastructure', 'Health', 'Software Updates']],
+    [['matter.devices.read'], ['Network', 'Infrastructure', 'Batteries', 'Health', 'Software Updates']],
     [
       ['matter.devices.read', 'matter.devices.manage'],
-      ['Devices', 'Batteries', 'Infrastructure', 'Health', 'Software Updates'],
+      ['Network', 'Infrastructure', 'Batteries', 'Health', 'Software Updates'],
     ],
     [['thread.network.read'], ['Thread Network', 'Health']],
-    [['matter.devices.commission'], ['Commissioning']],
     [
       ['matter.devices.read', 'matter.devices.commission'],
-      ['Devices', 'Batteries', 'Infrastructure', 'Commissioning', 'Health', 'Software Updates'],
+      ['Network', 'Infrastructure', 'Batteries', 'Health', 'Software Updates'],
     ],
     [
       ['matter.devices.read', 'thread.network.read'],
-      ['Devices', 'Batteries', 'Infrastructure', 'Thread Network', 'Health', 'Software Updates'],
+      ['Network', 'Thread Network', 'Infrastructure', 'Batteries', 'Health', 'Software Updates'],
     ],
   ])('offers exactly the tabs %j allow', async (keys, expected) => {
     signIn(...keys);
-    renderMatter('/matter/health');
+    renderMatter('/settings?matterTab=health');
     await screen.findByRole('tablist');
     expect(tabNames()).toEqual(expected);
   });
 
-  it('shows a no-access notice, and no tab, to a user whose keys open nothing', async () => {
-    signIn('matter.devices.manage');
-    renderMatter('/matter');
-    expect(await screen.findByText('Matter devices are hidden')).toBeInTheDocument();
-    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
-    expect(api.getStatus).not.toHaveBeenCalled();
-    expect(devices.listNodes).not.toHaveBeenCalled();
-  });
+  it.each([['matter.devices.manage'], ['matter.devices.commission']])(
+    'shows a no-access notice, and no tab, to a user whose key %s opens nothing here',
+    async (key) => {
+      signIn(key);
+      renderMatter('/settings');
+      expect(await screen.findByText('Matter devices are hidden')).toBeInTheDocument();
+      expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+      expect(api.getStatus).not.toHaveBeenCalled();
+      expect(devices.listNodes).not.toHaveBeenCalled();
+    },
+  );
 
   it('only loads, with no notice and no request, until the host has pushed the auth state', async () => {
     const { setMatterAuthData } = await import('./permissions');
     act(() => setMatterAuthData(null));
-    renderMatter('/matter/devices');
+    renderMatter('/settings');
     expect(screen.getByTestId('matter-page-loading')).toBeInTheDocument();
     expect(screen.queryByText('Matter devices are hidden')).not.toBeInTheDocument();
     expect(api.getStatus).not.toHaveBeenCalled();
@@ -152,13 +153,14 @@ describe('no request a role would get a 403 for, on any route', () => {
   };
   const ROUTES = [
     '/matter',
-    '/matter/devices',
     '/matter/devices/1',
     '/matter/infrastructure',
+    '/matter/batteries',
     '/matter/thread',
-    '/matter/commissioning',
+    '/devices/new/matter',
     '/matter/health',
     '/matter/updates',
+    '/settings',
   ];
 
   it.each(Object.keys(ROLES).flatMap((role) => ROUTES.map((route) => [role, route] as const)))(
@@ -184,104 +186,99 @@ describe('no request a role would get a 403 for, on any route', () => {
   );
 });
 
-describe('routes, deep links and history', () => {
+describe('the old addresses, deep links and the tab in the URL', () => {
   it.each([
-    [['matter.devices.read'], '/matter/devices'],
-    [['thread.network.read'], '/matter/thread'],
-    [['matter.devices.commission', 'thread.network.read'], '/matter/thread'],
-  ])('redirects /matter for %j to %s', async (keys, expected) => {
-    signIn(...keys);
-    renderMatter('/matter');
+    ['/matter', '/devices?provider=matter'],
+    ['/matter/devices', '/devices?provider=matter'],
+    ['/matter/devices/7', '/devices/matter/7'],
+    ['/matter/devices/abc', '/devices?provider=matter'],
+    ['/matter/devices/7/endpoints', '/devices/matter/7/endpoints'],
+    ['/matter/devices/7/health', '/devices/matter/7/node'],
+    ['/matter/devices/7/details', '/devices/matter/7/node'],
+    ['/matter/devices/7/history', '/devices/matter/7/history'],
+    ['/matter/devices/7/unknown', '/devices/matter/7'],
+    ['/matter/devices/abc/details', '/devices?provider=matter'],
+    ['/matter/commissioning', '/devices/new/matter'],
+    ['/matter/batteries', '/settings?matterTab=batteries'],
+    ['/matter/infrastructure', '/settings?matterTab=infrastructure'],
+    ['/matter/thread', '/settings?matterTab=thread'],
+    ['/matter/health', '/settings?matterTab=health'],
+    ['/matter/updates', '/settings?matterTab=updates'],
+  ])('redirects %s to %s, replacing the entry', async (path, expected) => {
+    const { back } = renderMatter(path, { before: '/elsewhere' });
     await waitFor(() => expect(where()).toBe(expected));
+    expect(navigation()).toBe('REPLACE');
+    // The old address is gone from the history: back leaves instead of redirecting again.
+    back();
+    await waitFor(() => expect(where()).toBe('/elsewhere'));
   });
 
   it.each([
-    ['/matter/devices', 'matter-tab-devices'],
-    ['/matter/infrastructure', 'matter-tab-infrastructure'],
-    ['/matter/thread', 'matter-tab-thread'],
-    ['/matter/commissioning', 'matter-tab-commissioning'],
-    ['/matter/health', 'matter-tab-health'],
-    ['/matter/updates', 'matter-tab-updates'],
-  ])('opens the right tab for the deep link %s', async (path, testId) => {
-    renderMatter(path);
+    ['network', 'matter-tab-network'],
+    ['infrastructure', 'matter-tab-infrastructure'],
+    ['thread', 'matter-tab-thread'],
+    ['batteries', 'matter-tab-batteries'],
+    ['health', 'matter-tab-health'],
+    ['updates', 'matter-tab-updates'],
+  ])('opens the tab of the deep link ?matterTab=%s', async (tab, testId) => {
+    renderMatter(`/settings?matterTab=${tab}`);
     expect(await screen.findByTestId(testId)).toBeInTheDocument();
-    expect(where()).toBe(path);
   });
 
-  it('keeps the Devices tab selected on a device detail deep link', async () => {
-    devices.getNode.mockResolvedValue(detail('1', { endpoints: [] }));
-    renderMatter('/matter/devices/1');
-    expect(await screen.findByTestId('matter-device-detail')).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'Devices' })).toHaveAttribute('aria-selected', 'true');
-    expect(devices.getNode).toHaveBeenCalledWith('1');
+  it('opens the first tab without a tab in the URL', async () => {
+    renderMatter('/settings');
+    expect(await screen.findByTestId('matter-tab-network')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Network' })).toHaveAttribute('aria-selected', 'true');
   });
 
-  it('falls back to the first allowed tab, replacing the entry, for a tab the user may not see', async () => {
+  it('falls back to the first allowed tab for a tab the user may not see', async () => {
     signIn('matter.devices.read');
-    const { back } = renderMatter('/matter/thread', { before: '/elsewhere' });
-    await waitFor(() => expect(where()).toBe('/matter/devices'));
-    expect(screen.getByTestId('matter-tab-devices')).toBeInTheDocument();
-    expect(navigation()).toBe('REPLACE');
-    // The forbidden URL is gone from the history: back leaves the page instead of redirecting again.
-    back();
-    await waitFor(() => expect(where()).toBe('/elsewhere'));
+    renderMatter('/settings?matterTab=thread');
+    expect(await screen.findByTestId('matter-tab-network')).toBeInTheDocument();
+    expect(screen.queryByTestId('matter-tab-thread')).not.toBeInTheDocument();
   });
 
-  it('replaces /matter with the first tab, so back does not return to /matter', async () => {
-    const { back } = renderMatter('/matter', { before: '/elsewhere' });
-    await waitFor(() => expect(where()).toBe('/matter/devices'));
-    expect(navigation()).toBe('REPLACE');
-    back();
-    await waitFor(() => expect(where()).toBe('/elsewhere'));
-  });
-
-  it('pushes a history entry per tab switch, so back and forward work', async () => {
+  it('keeps the URL in step with the tab switches, without a history entry per switch', async () => {
     const user = userEvent.setup();
-    const { back } = renderMatter('/matter/devices');
+    const { back } = renderMatter('/settings', { before: '/elsewhere' });
     await user.click(await screen.findByRole('tab', { name: 'Health' }));
-    expect(where()).toBe('/matter/health');
-    expect(navigation()).toBe('PUSH');
+    expect(where()).toBe('/settings?matterTab=health');
+    expect(navigation()).toBe('REPLACE');
     await user.click(screen.getByRole('tab', { name: 'Software Updates' }));
-    expect(where()).toBe('/matter/updates');
-    expect(navigation()).toBe('PUSH');
+    expect(where()).toBe('/settings?matterTab=updates');
+    expect(await screen.findByTestId('matter-tab-updates')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Software Updates' })).toHaveAttribute('aria-selected', 'true');
     back();
-    await waitFor(() => expect(where()).toBe('/matter/health'));
-    expect(screen.getByRole('tab', { name: 'Health' })).toHaveAttribute('aria-selected', 'true');
-    back();
-    await waitFor(() => expect(where()).toBe('/matter/devices'));
-    expect(await screen.findByTestId('matter-tab-devices')).toBeInTheDocument();
-  });
-
-  it('marks the tab of the URL as selected', async () => {
-    renderMatter('/matter/updates');
-    expect(await screen.findByRole('tab', { name: 'Software Updates' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByRole('tab', { name: 'Devices' })).toHaveAttribute('aria-selected', 'false');
+    await waitFor(() => expect(where()).toBe('/elsewhere'));
   });
 });
 
 describe('responsive navigation', () => {
-  it('renders both the tab list (from sm) and the picker (below sm) and the picker navigates', async () => {
+  const pickerOf = () => document.querySelector('[data-cy="matter-tabs-mobile-picker"]') as HTMLElement;
+
+  it('offers a picker below sm instead of the tab row, and the picker switches the tab', async () => {
     const user = userEvent.setup();
-    renderMatter('/matter/devices');
-    await screen.findByRole('tablist');
-    const picker = document.querySelector('[data-cy="matter-tabs-mobile-picker"]') as HTMLElement;
+    renderMatter('/settings', { before: '/elsewhere' });
+    const tablist = await screen.findByRole('tablist');
+    const picker = pickerOf();
     expect(picker).toBeInTheDocument();
-    // The picker lives in the block that is hidden from `sm` up; the tabs in the one hidden below it.
-    expect(picker.closest('.sm\\:hidden')).not.toBeNull();
-    expect(screen.getByRole('tablist').closest('.hidden.sm\\:block')).not.toBeNull();
+    // The picker lives in the block hidden from `sm` up; the tab row is hidden below it.
+    expect(picker.closest('.mt\\:sm\\:hidden')).not.toBeNull();
+    expect(tablist.closest('.mt\\:hidden.mt\\:sm\\:block')).not.toBeNull();
     await user.click(within(picker).getByRole('button'));
     await user.click(await screen.findByRole('option', { name: 'Health' }));
-    expect(where()).toBe('/matter/health');
+    expect(where()).toBe('/settings?matterTab=health');
+    expect(navigation()).toBe('REPLACE');
+    expect(await screen.findByTestId('matter-tab-health')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Health' })).toHaveAttribute('aria-selected', 'true');
   });
 
   it('lists only the visible tabs in the picker', async () => {
     const user = userEvent.setup();
     signIn('thread.network.read');
-    renderMatter('/matter/thread');
-    const picker = (await screen.findByRole('tablist')).ownerDocument.querySelector(
-      '[data-cy="matter-tabs-mobile-picker"]',
-    ) as HTMLElement;
-    await user.click(within(picker).getByRole('button'));
+    renderMatter('/settings?matterTab=thread');
+    await screen.findByRole('tablist');
+    await user.click(within(pickerOf()).getByRole('button'));
     const options = await screen.findAllByRole('option');
     expect(options.map((option) => option.textContent)).toEqual(['Thread Network', 'Health']);
   });
@@ -296,12 +293,12 @@ describe('the degraded banner', () => {
   ] as const)('explains %s on every tab and links to Infrastructure', async (reason, title) => {
     const user = userEvent.setup();
     api.getStatus.mockResolvedValue(status({ state: 'degraded', reason, nextRetryAt: '2026-11-06T10:01:00.000Z' }));
-    renderMatter('/matter/devices');
+    renderMatter('/settings');
     const banner = await screen.findByTestId('matter-banners');
     expect(within(banner).getByText(title)).toBeInTheDocument();
     expect(within(banner).getByText(/Next attempt/)).toBeInTheDocument();
     await user.click(within(banner).getByRole('button', { name: 'Open Infrastructure' }));
-    expect(where()).toBe('/matter/infrastructure');
+    expect(where()).toBe('/settings?matterTab=infrastructure');
     // On Infrastructure it does not link to itself.
     expect(screen.queryByRole('button', { name: 'Open Infrastructure' })).not.toBeInTheDocument();
   });
@@ -320,8 +317,8 @@ describe('the degraded banner', () => {
   });
 
   it('says nothing while the sidecar is connected', async () => {
-    renderMatter('/matter/devices');
-    await screen.findByTestId('matter-tab-devices');
+    renderMatter('/settings');
+    await screen.findByTestId('matter-tab-network');
     await waitFor(() => expect(api.getStatus).toHaveBeenCalled());
     expect(screen.queryByTestId('matter-degraded-banner')).not.toBeInTheDocument();
   });
@@ -329,7 +326,7 @@ describe('the degraded banner', () => {
   it('keeps the rest of the page usable while the sidecar is down', async () => {
     api.getStatus.mockResolvedValue(status({ state: 'degraded', reason: 'unavailable' }));
     devices.listNodes.mockResolvedValue(nodeList(node('1', { nodeLabel: 'Lamp' })));
-    renderMatter('/matter/devices');
+    renderMatter('/matter/updates');
     expect(await screen.findByText('Lamp')).toBeInTheDocument();
     expect(await screen.findByText('Matter sidecar unreachable')).toBeInTheDocument();
   });
@@ -338,7 +335,7 @@ describe('the degraded banner', () => {
     const user = userEvent.setup();
     api.getStatus.mockResolvedValue(status({ state: 'degraded', reason: 'unavailable' }));
     api.reconnect.mockResolvedValue(status());
-    renderMatter('/matter/devices');
+    renderMatter('/settings');
     await user.click(await screen.findByRole('button', { name: 'Retry now' }));
     await waitFor(() => expect(api.reconnect).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(screen.queryByTestId('matter-degraded-banner')).not.toBeInTheDocument());
@@ -348,7 +345,7 @@ describe('the degraded banner', () => {
     const user = userEvent.setup();
     api.getStatus.mockResolvedValue(status({ state: 'degraded', reason: 'unavailable' }));
     api.reconnect.mockRejectedValue(new Error('Request failed (HTTP 500).'));
-    renderMatter('/matter/devices');
+    renderMatter('/settings');
     await user.click(await screen.findByRole('button', { name: 'Retry now' }));
     expect(await screen.findByText(/Retrying failed: Request failed \(HTTP 500\)\./)).toBeInTheDocument();
   });
@@ -356,7 +353,7 @@ describe('the degraded banner', () => {
   it('offers a read-only user no retry', async () => {
     signIn('matter.devices.read');
     api.getStatus.mockResolvedValue(status({ state: 'degraded', reason: 'unavailable' }));
-    renderMatter('/matter/devices');
+    renderMatter('/settings');
     expect(await screen.findByText('Matter sidecar unreachable')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Retry now' })).not.toBeInTheDocument();
     expect(screen.getByText(/ask an administrator/i)).toBeInTheDocument();
@@ -364,15 +361,15 @@ describe('the degraded banner', () => {
 
   it('says the connection is being set up while the sidecar is connecting', async () => {
     api.getStatus.mockResolvedValue(status({ state: 'connecting' }));
-    renderMatter('/matter/devices');
+    renderMatter('/settings');
     const banner = await screen.findByTestId('matter-degraded-banner');
     expect(banner).toHaveTextContent(/Connecting since/);
   });
 
   it('shows no banner, but the error where the status is shown, when the status cannot be loaded', async () => {
     api.getStatus.mockRejectedValue(new Error('Request failed (HTTP 503).'));
-    renderMatter('/matter/devices');
-    await screen.findByTestId('matter-tab-devices');
+    renderMatter('/settings');
+    await screen.findByTestId('matter-tab-network');
     await waitFor(() => expect(api.getStatus).toHaveBeenCalled());
     expect(screen.queryByTestId('matter-banners')).not.toBeInTheDocument();
     const user = userEvent.setup();

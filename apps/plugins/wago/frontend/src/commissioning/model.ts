@@ -42,6 +42,15 @@ export function canRecover(session: CommissioningSession) {
   return session.runtimeRecoveryAvailable === true;
 }
 
+/**
+ * What the operator does after a failed session: clean up what was installed, start a new session (the controller
+ * refused before anything changed), or retry this one. The step heading and the failure details both follow it.
+ */
+export function failureNextStep(session: CommissioningSession): 'cleanup' | 'newSession' | 'retry' {
+  if (canRecover(session) || session.dockerProvisionState) return 'cleanup';
+  return session.deliveryRetryable === false ? 'newSession' : 'retry';
+}
+
 /** A delivered runtime whose enrollment ran out before the controller connected can be enrolled again. */
 export function canRestartEnrollment(session: CommissioningSession, now = Date.now()) {
   return (

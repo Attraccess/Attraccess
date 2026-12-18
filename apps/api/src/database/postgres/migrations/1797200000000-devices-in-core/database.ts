@@ -1,5 +1,5 @@
 // Reads the flows before the migration and writes them back converted or stopped.
-import type { StoppedFlowRecord } from '@attraccess/application-models';
+import type { StoppedFlowRecord } from './types';
 import { Logger } from '@nestjs/common';
 import type { QueryRunner } from 'typeorm';
 import type { Conversion, FlowResult, World } from './convert-flows';
@@ -37,6 +37,7 @@ export async function readWorld(runner: QueryRunner): Promise<World> {
   );
   const [nodesOf, edgesOf] = [grouped(nodes), grouped(edges)];
   const resources: { id: number; name: string }[] = await runner.query(`SELECT "id", "name" FROM "resource"`);
+  const servers: { id: number; name: string }[] = await runner.query(`SELECT "id", "name" FROM "mqtt_server"`);
   return {
     flows: flows.map((flow) => ({
       ...flow,
@@ -44,7 +45,8 @@ export async function readWorld(runner: QueryRunner): Promise<World> {
       edges: edgesOf.get(flow.id) ?? [],
     })),
     resourceNames: new Map(resources.map(({ id, name }) => [id, name])),
-    servers: await ids(runner, 'mqtt_server'),
+    servers: new Set(servers.map(({ id }) => Number(id))),
+    serverNames: new Map(servers.map(({ id, name }) => [Number(id), name])),
     pcs: await ids(runner, 'companion_device'),
   };
 }

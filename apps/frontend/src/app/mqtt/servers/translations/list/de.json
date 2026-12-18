@@ -15,7 +15,7 @@
   "deleteConfirmTitle": "{{name}} löschen?",
   "inUse": {
     "title": "{{name}} wurde nicht gelöscht",
-    "text": "Diese Geräte verwenden den Server. Gib ihnen zuerst eine andere Verbindung oder lösche sie:",
+    "text": "Diese Geräte verwenden den Server. Geben Sie ihnen zuerst eine andere Verbindung oder löschen Sie sie:",
     "close": "Schließen"
   }
 }

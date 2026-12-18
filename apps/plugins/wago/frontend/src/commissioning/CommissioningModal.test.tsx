@@ -716,9 +716,13 @@ it('collects only name and IP when one broker is available, selects runtime auto
 });
 
 it.each([
-  [false, 'Nothing was changed on the controller. Resolve the issue above, then start a new commissioning session.'],
-  [true, 'Correct the issue above, then retry installation.'],
-])('offers a retry only when delivery can pass on retry (retryable: %s)', (deliveryRetryable, next) => {
+  [
+    false,
+    'Nothing was changed on the controller. Resolve the issue above, then start a new commissioning session.',
+    'Nothing was changed on the controller. Read the issue below, then start a new commissioning session.',
+  ],
+  [true, 'Correct the issue above, then retry installation.', 'Resolve the issue below, then continue setup.'],
+])('offers a retry only when delivery can pass on retry (retryable: %s)', (deliveryRetryable, next, intro) => {
   activeSession = {
     ...session,
     state: 'delivery_failed',
@@ -732,13 +736,20 @@ it.each([
   };
   mount();
   expect(screen.getByText(next)).toBeTruthy();
+  expect(screen.getByText(intro)).toBeTruthy();
   expect(Boolean(screen.queryByRole('button', { name: 'Retry installation' }))).toBe(deliveryRetryable);
   if (deliveryRetryable) return;
   expect(screen.queryByText('Correct the issue above, then retry installation.')).toBeNull();
+  expect(screen.queryByText('Resolve the issue below, then continue setup.')).toBeNull();
   act(() => useTranslationState.getState().setLanguage('de'));
   expect(
     screen.getByText(
-      'Auf der Steuerung wurde nichts geändert. Behebe das oben beschriebene Problem und starte dann eine neue Inbetriebnahme.',
+      'Auf der Steuerung wurde nichts geändert. Beheben Sie das oben beschriebene Problem und starten Sie dann eine neue Inbetriebnahme.',
+    ),
+  ).toBeTruthy();
+  expect(
+    screen.getByText(
+      'Auf der Steuerung wurde nichts geändert. Lesen Sie das folgende Problem und starten Sie dann eine neue Inbetriebnahme.',
     ),
   ).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Installation erneut versuchen' })).toBeNull();
@@ -759,7 +770,7 @@ it('shows a specific failure and only cleanup when an installation needs recover
   expect(screen.queryByRole('button', { name: 'Retry installation' })).toBeNull();
   expect(screen.queryByRole('checkbox')).toBeNull();
   act(() => useTranslationState.getState().setLanguage('de'));
-  expect(screen.getByText(/Prüfe den SSH-Zugriff auf Port 22/)).toBeTruthy();
+  expect(screen.getByText(/Prüfen Sie den SSH-Zugriff auf Port 22/)).toBeTruthy();
 });
 
 it('shows verified enrollment separately from unfinished configuration and management', async () => {

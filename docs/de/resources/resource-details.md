@@ -8,7 +8,7 @@ Die Detailseite stellt an den Anfang, wofür Sie gekommen sind: eine Sitzung sta
 
 ## Kopfbereich
 
-- **Name** der Ressource mit einem Status: **Frei**, **In Benutzung**, **Von dir benutzt**, **In Wartung** oder **Start nicht möglich**
+- **Name** der Ressource mit einem Status: **Frei**, **In Benutzung**, **Von Ihnen benutzt**, **In Wartung** oder **Start nicht möglich**
 - **Beschreibung** der Ressource
 - Eine Zeile mit Fakten: Preis (wenn die [Abrechnung](billing/overview.md) greift), nächste Buchung (mit dem Reservierungs-Plugin), nächste Wartung (für Personen, die Wartungen sehen dürfen) und die [Ressourcengruppen](resources/resource-groups.md)
 - Das **⋮-Menü**: Ressource ans Dashboard anheften, QR-Code anzeigen, Ressource löschen (jeweils nur, wenn Sie das dürfen)
@@ -30,7 +30,7 @@ Je nach Konfiguration müssen Sie beim Starten, Übernehmen oder Beenden ein [Fo
 
 ### Ohne Einweisung
 
-Die Karte sagt **Du brauchst zuerst eine Einweisung** und nennt die Einweiser. **… fragen** öffnet eine Unterhaltung mit ihnen, die erste Nachricht ist schon vorbereitet, siehe [Um eine Einweisung bitten](resources/introductions.md#um-eine-einweisung-bitten). Hat die Ressource eine Dokumentation, öffnet **Zuerst die Sicherheitsregeln lesen** diese.
+Die Karte sagt **Sie brauchen zuerst eine Einweisung** und nennt die Einweiser. **… fragen** öffnet eine Unterhaltung mit ihnen, die erste Nachricht ist schon vorbereitet, siehe [Um eine Einweisung bitten](resources/introductions.md#um-eine-einweisung-bitten). Hat die Ressource eine Dokumentation, öffnet **Zuerst die Sicherheitsregeln lesen** diese.
 
 ### Start nicht möglich
 
@@ -60,7 +60,7 @@ Hat die Maschine eine maximale Sitzungsdauer oder verlangt eine Dauerschätzung,
 | ----------------- | ----------------------------------------------------------------------------------------------------- |
 | **Diese Woche**   | Buchungen, mit dem [Reservierungs-Plugin](plugins/reservations/using-reservations.md)                 |
 | **Vor dem Start** | Die Dokumentation der Ressource mit der Zahl der Sicherheitsschritte                                  |
-| **Du**            | Ihr Guthaben, die Preise, eine Kostenschätzung und Ihre letzten Sitzungen, mit einem Link zum Verlauf |
+| **Sie**           | Ihr Guthaben, die Preise, eine Kostenschätzung und Ihre letzten Sitzungen, mit einem Link zum Verlauf |
 
 Plugins können eigene Karten ergänzen. Eine Karte ohne Inhalt wird nicht angezeigt.
 
@@ -92,13 +92,13 @@ Darunter liegen die Kacheln. Welche Sie sehen, hängt von Ihren Rechten ab:
 | **Nutzung**       | Ressourcen oder Wartung verwalten              | Sitzungen und Betriebszeit in diesem Monat                                                                           |
 | **Einstellungen** | Ressourcen verwalten                           | Alle Einstellungsseiten der Ressource, auch Dokumentation, Flows, Formulare und Gruppen                              |
 
-Die Geräte aller Plugins (Shelly, Matter, WAGO und andere), Ihre eigenen Geräte und Companion-PCs teilen sich die eine Kachel **Geräte**. Sie erscheint, sobald ein Flow der Ressource ein Gerät verwendet.
+Die Geräte aller Plugins (Shelly, Matter, WAGO und andere), Ihre HTTP- und MQTT-Geräte und Companion-PCs teilen sich die eine Kachel **Geräte**. Sie erscheint, sobald ein Flow der Ressource ein Gerät verwendet.
 
 Ein Einweiser ohne weitere Rechte sieht nur **Personen**. Ohne das Lizenzmodul für **Wartung** oder **Abrechnung** fehlen die Teile, die es brauchen.
 
 ## Computer und Smartphone
 
-Auf einem breiten Bildschirm stehen Aktionskarte, **Diese Woche** und **Vor dem Start** links, der Betriebsbereich und **Du** rechts.
+Auf einem breiten Bildschirm stehen Aktionskarte, **Diese Woche** und **Vor dem Start** links, der Betriebsbereich und **Sie** rechts.
 
 Auf dem Smartphone steht der Name in der App-Leiste, darunter Status und Fakten, dann die Aktionskarte in voller Größe. Alles Weitere erscheint als kleine Karten in zwei Spalten, die ein Blatt von unten öffnen. Der Betriebsbereich kommt zuletzt; seine Karte **Handlungsbedarf** zitiert das dringendste Problem.
 

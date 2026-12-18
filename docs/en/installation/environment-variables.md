@@ -166,6 +166,25 @@ The license key and the email (SMTP) server are not environment variables. Enter
 
 `ATTRACCESS_PLUGIN_CHANNEL` is the npm dist-tag the marketplace and plugin installs use by default: `latest` (released plugin versions) or `next` (nightly builds). Official release images use `latest`; the nightly images (`nightly-<sha>`, `nightly-latest`) set `next`, so a nightly host installs the nightly plugin builds and offers newer ones. The channel does not turn [automatic updates](plugins/installing-plugins.md#automatic-updates) on. Set the variable to override the image default; any other value stops the API at startup with a configuration error. See [Installing Plugins](plugins/installing-plugins.md#release-channels).
 
+## Matter sidecar
+
+Used by the [Matter plugin](plugins/matter/overview.md) only. When `MATTER_SIDECAR_URL` and a token are set, the plugin connects with them and its Infrastructure page shows the connection read-only. Restart Attraccess after changing them.
+
+| Variable                         | Default                                    | Description                                                                                   |
+| -------------------------------- | ------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| `MATTER_SIDECAR_URL`             | –                                          | Sidecar URL, for example `https://host.docker.internal:8581`                                  |
+| `MATTER_SIDECAR_AUTH_TOKEN`      | –                                          | Service token shared with the sidecar (`openssl rand -base64 48`)                             |
+| `MATTER_SIDECAR_AUTH_TOKEN_FILE` | –                                          | File with the token, instead of `MATTER_SIDECAR_AUTH_TOKEN`                                   |
+| `MATTER_SIDECAR_CA_FILE`         | –                                          | PEM CA of the sidecar's own certificate files; without it the CA is derived from the token    |
+| `MATTER_SIDECAR_PORT`            | `8581`                                     | The sidecar's port; the Compose and Coolify manifests also build `MATTER_SIDECAR_URL` from it |
+| `MATTER_SIDECAR_IMAGE`           | `ghcr.io/attraccess/matter-sidecar:latest` | Sidecar image in the Compose and Coolify manifests; `:next` with a nightly Attraccess image   |
+
+- **Docker Compose:** set `MATTER_SIDECAR_AUTH_TOKEN` in `.env`; the [compose examples](installation/docker-compose.md#matter-sidecar) pass it to both services.
+- **Coolify:** `coolify.docker-compose.yml` generates the token (`SERVICE_PASSWORD_64_MATTERSIDECAR`) and passes it to both services. Nothing to set.
+- **balena:** add `MATTER_SIDECAR_AUTH_TOKEN` as a device or fleet variable. `docker-compose.balena.yml` builds the sidecar from source and already sets the URL; to use another port, set `MATTER_SIDECAR_PORT` and `MATTER_SIDECAR_URL` as device variables.
+
+The sidecar runs on the host network (Linux only). Allow TCP 8581 from the Docker bridge networks, because Attraccess reaches it through the host gateway (for example `ufw allow in from 172.16.0.0/12 to any port 8581 proto tcp`), and block it from the internet and other untrusted networks; a default-deny firewall without that rule shows **Degraded** – **Unavailable**. See the [Matter operator guide](plugins/matter/operator.md#provided-by-the-deployment).
+
 ## Static Files
 
 | Variable                    | Default                   | Description            |

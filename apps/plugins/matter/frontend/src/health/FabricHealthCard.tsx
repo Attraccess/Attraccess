@@ -22,7 +22,7 @@ export function FabricHealthCard({
       title={t('health.fabric.title')}
       level={level}
       levelLabel={t(`health.fabric.${key}`)}
-      fix={{ tab: 'infrastructure', label: t('health.fix.infrastructure') }}
+      fix={{ tab: 'network', label: t('health.fix.infrastructure') }}
       loading={loading && !status}
       dataCy="matter-health-fabric"
     >

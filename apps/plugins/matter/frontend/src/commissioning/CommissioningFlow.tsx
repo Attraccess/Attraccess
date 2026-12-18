@@ -1,5 +1,7 @@
 import { Spinner } from '@heroui/react';
 import { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { MATTER_DEVICES_PATH } from '../matterPaths';
 import { useMatterPermissions } from '../permissions';
 import { useMatterErrorText } from '../useMatterErrorText';
 import { isActive } from './api';
@@ -31,8 +33,13 @@ import { useFocusOnChange } from './useFocusOnChange';
  * (`useCommissioningState`), so the flow can leave the page for a moment (the sidecar restarting) without losing how a
  * session ended.
  */
-export function CommissioningFlow({ state }: Readonly<{ state: CommissioningState }>) {
+export function CommissioningFlow({
+  state,
+  onAdded,
+  onCancel,
+}: Readonly<{ state: CommissioningState; onAdded: (nodeId: string) => void; onCancel: () => void }>) {
   const errorText = useMatterErrorText();
+  const navigate = useNavigate();
   const { canManage, canCommission } = useMatterPermissions();
   const { session, failure } = state;
   const [retained, setRetained] = useState<string | null>(null);
@@ -209,6 +216,7 @@ export function CommissioningFlow({ state }: Readonly<{ state: CommissioningStat
         initialValue={returned ?? ''}
         bluetoothNext={bluetoothNext}
         onStart={(code) => (ble.loading ? setQueued(code) : codeEntered(code))}
+        onCancel={onCancel}
       />
     );
   } else if (isActive(session)) {
@@ -221,7 +229,7 @@ export function CommissioningFlow({ state }: Readonly<{ state: CommissioningStat
       />
     );
   } else if (session.state === 'succeeded') {
-    body = <FinishStep session={session} onDone={state.reset} />;
+    body = <FinishStep session={session} onDone={state.reset} onOpenDevice={onAdded} />;
   } else {
     const startAgain = (thenBluetooth: boolean) => {
       setRetained(null);
@@ -243,6 +251,9 @@ export function CommissioningFlow({ state }: Readonly<{ state: CommissioningStat
         onStartAgain={() => startAgain(false)}
         onOverride={() => retained && void start(retained, true)}
         onTryBluetooth={bluetoothUsable && !bluetoothRuledOut ? () => startAgain(true) : undefined}
+        onOpenDevice={onAdded}
+        // The device may have been added after all: the list of Matter devices, not back to the kind picker.
+        onOpenDevices={() => navigate(MATTER_DEVICES_PATH)}
       />
     );
   }

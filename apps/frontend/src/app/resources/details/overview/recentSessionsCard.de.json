@@ -1,6 +1,6 @@
 {
-  "title": "Deine letzten Nutzungen",
-  "empty": "Du hast diese Ressource noch nicht genutzt.",
+  "title": "Ihre letzten Nutzungen",
+  "empty": "Sie haben diese Ressource noch nicht genutzt.",
   "status": {
     "running": "Läuft",
     "completed": "Beendet"

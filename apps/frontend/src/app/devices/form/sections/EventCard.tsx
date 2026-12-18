@@ -1,11 +1,11 @@
 import { LabeledSwitch } from '@attraccess/plugins-frontend-ui';
 import { useDeviceForm } from '../DeviceFormContext';
-import { ConnectionSelect } from '../fields/ConnectionSelect';
 import { KeyInput } from '../fields/KeyInput';
 import { MoreSettings } from '../fields/MoreSettings';
 import { QosSelect } from '../fields/QosSelect';
+import { SuggestingTextInput } from '../fields/SuggestingTextInput';
 import { TextInput } from '../fields/TextInput';
-import type { DraftEvent } from '../model/draft';
+import type { DraftEvent } from '../model/mqttDraft';
 import { renamed } from '../model/renamed';
 import { replaced, without } from '../model/replaced';
 import { EventTrial } from '../trials/EventTrial';
@@ -14,13 +14,19 @@ import { EventMatchFields } from './EventMatchFields';
 import { ItemCard } from './ItemCard';
 import { RemoveItem } from './RemoveItem';
 
-export function EventCard({ index, event }: Readonly<{ index: number; event: DraftEvent }>) {
+interface EventCardProps {
+  index: number;
+  event: DraftEvent;
+  siblings: readonly DraftEvent[];
+  onChange: (change: (events: DraftEvent[]) => DraftEvent[]) => void;
+}
+
+export function EventCard({ index, event, siblings, onChange }: Readonly<EventCardProps>) {
   const { t } = useFormTranslations();
-  const { draft, change, clearIssues } = useDeviceForm();
+  const { clearIssues } = useDeviceForm();
   const path = `events.${index}`;
   const title = event.name || t('unnamed');
-  const set = (patch: Partial<DraftEvent>) =>
-    change((all) => ({ ...all, events: replaced(all.events, { ...event, ...patch }) }));
+  const set = (patch: Partial<DraftEvent>) => onChange((all) => replaced(all, { ...event, ...patch }));
 
   return (
     <ItemCard
@@ -35,7 +41,7 @@ export function EventCard({ index, event }: Readonly<{ index: number; event: Dra
           uses={{ event: event.key }}
           onRemove={() => {
             clearIssues();
-            change((all) => ({ ...all, events: without(all.events, event.uid) }));
+            onChange((all) => without(all, event.uid));
           }}
         />
       }
@@ -45,22 +51,22 @@ export function EventCard({ index, event }: Readonly<{ index: number; event: Dra
         label={t('events.name')}
         description={t('events.nameHint')}
         value={event.name}
-        onChange={(name) => set(renamed(event, name, draft.events, 'event'))}
+        onChange={(name) => set(renamed(event, name, siblings, 'event'))}
       />
-      <ConnectionSelect
-        path={`${path}.connectionId`}
-        isMqttOnly
-        value={event.connectionId}
-        onChange={(connection) => connection && set({ connectionId: connection.id })}
-      />
-      <TextInput
+      <SuggestingTextInput
         path={`${path}.topic`}
         label={t('events.topic')}
+        source={{ kind: 'topics' }}
         description={t('events.topicHint')}
         value={event.topic}
         onChange={(topic) => set({ topic })}
       />
-      <EventMatchFields path={`${path}.match`} match={event.match} onChange={(match) => set({ match })} />
+      <EventMatchFields
+        path={`${path}.match`}
+        topic={event.topic}
+        match={event.match}
+        onChange={(match) => set({ match })}
+      />
       <MoreSettings paths={[`${path}.qos`, `${path}.key`]}>
         <div>
           <LabeledSwitch isSelected={event.includeRetained} onChange={(includeRetained) => set({ includeRetained })}>

@@ -14,16 +14,16 @@ Die Übersicht zeigt den **Gesamtverbrauch**, einschließlich Messungen außerha
 
 Wer die Ressource bearbeiten darf, kann einen Zähler in der Karte **Zähler** außer Betrieb nehmen. Jeder Zähler hat ein **⋮**-Menü mit seinen Aktionen, auch **Umbenennen**:
 
-- **Archivieren** ist für Zähler gedacht, die du nicht mehr brauchst, und fragt vorher nach. Der Zähler kommt unter **Archivierte Zähler** und verschwindet aus den Abrechnungseinstellungen und der Zählerauswahl der Flow-Knoten. Neue Sitzungen messen ihn nicht mehr und rechnen ihn nicht mehr ab, und die regelmäßige Abfrage endet. Nichts geht verloren: Gesamtverbrauch, Messwerte, Sitzungen und Rechnungen bleiben erhalten. Du kannst ihn jederzeit wiederherstellen.
-- **Löschen** entfernt einen Zähler nach einer Rückfrage endgültig, zum Beispiel einen versehentlich angelegten. Der Menüeintrag erscheint nur bei einem Zähler ohne Verlauf: Er hat nie einen Wert erfasst, keine Sitzung, keine Messanfrage und kein geteilter Zeitabschnitt verweist auf ihn, und keine laufende Sitzung hat ihn übernommen. Einen Zähler mit Verlauf kannst du nur archivieren.
+- **Archivieren** ist für Zähler gedacht, die Sie nicht mehr brauchen, und fragt vorher nach. Der Zähler kommt unter **Archivierte Zähler** und verschwindet aus den Abrechnungseinstellungen und der Zählerauswahl der Flow-Knoten. Neue Sitzungen messen ihn nicht mehr und rechnen ihn nicht mehr ab, und die regelmäßige Abfrage endet. Nichts geht verloren: Gesamtverbrauch, Messwerte, Sitzungen und Rechnungen bleiben erhalten. Sie können ihn jederzeit wiederherstellen.
+- **Löschen** entfernt einen Zähler nach einer Rückfrage endgültig, zum Beispiel einen versehentlich angelegten. Der Menüeintrag erscheint nur bei einem Zähler ohne Verlauf: Er hat nie einen Wert erfasst, keine Sitzung, keine Messanfrage und kein geteilter Zeitabschnitt verweist auf ihn, und keine laufende Sitzung hat ihn übernommen. Einen Zähler mit Verlauf können Sie nur archivieren.
 
-Solange eine laufende Sitzung (auch eine, die gerade beginnt oder endet) einen Zähler verwendet, kannst du ihn weder archivieren noch löschen. Versuche es nach dem Ende der Sitzung erneut.
+Solange eine laufende Sitzung (auch eine, die gerade beginnt oder endet) einen Zähler verwendet, können Sie ihn weder archivieren noch löschen. Versuchen Sie es nach dem Ende der Sitzung erneut.
 
-Ausstehende und fehlgeschlagene Kosten verhindern das Archivieren nicht. Sie bleiben in der Liste der offenen Zählerkosten, wo du weiterhin **Zähler erneut abfragen** oder **Zählerkosten erlassen** kannst. Ein erneuter Versuch führt wie bisher den Zweig **Messwert abfragen** des Zählers aus. Wenn du diesen Zweig entfernt hast, schlägt der Versuch fehl, und du kannst stattdessen **Zählerkosten erlassen** verwenden.
+Ausstehende und fehlgeschlagene Kosten verhindern das Archivieren nicht. Sie bleiben in der Liste der offenen Zählerkosten, wo Sie weiterhin **Zähler erneut abfragen** oder **Zählerkosten erlassen** können. Ein erneuter Versuch führt wie bisher den Zweig **Messwert abfragen** des Zählers aus. Wenn Sie diesen Zweig entfernt haben, schlägt der Versuch fehl, und Sie können stattdessen **Zählerkosten erlassen** verwenden.
 
-Flow-Knoten verhindern weder das Archivieren noch das Löschen, und Attraccess ändert sie nicht. Ein Knoten, der einen solchen Zähler noch auswählt, zeigt **Zähler archiviert oder gelöscht** und wird mit der englischen Meldung „Choose a meter belonging to this resource“ markiert (wähle einen Zähler dieser Ressource). Du kannst den Flow trotzdem speichern, der Knoten bleibt aber markiert. Bis du einen anderen Zähler wählst oder den Knoten entfernst, schlägt jede Ausführung eines Knotens **Zähler melden** für einen archivierten Zähler mit dem Flow-Fehler `METER_ARCHIVED` fehl und erfasst nichts. Passe diese Flows an, um wiederholte Fehler zu vermeiden.
+Flow-Knoten verhindern weder das Archivieren noch das Löschen, und Attraccess ändert sie nicht. Ein Knoten, der einen solchen Zähler noch auswählt, zeigt **Zähler archiviert oder gelöscht** und wird mit der englischen Meldung „Choose a meter belonging to this resource“ markiert (wählen Sie einen Zähler dieser Ressource). Sie können den Flow trotzdem speichern, der Knoten bleibt aber markiert. Bis Sie einen anderen Zähler wählen oder den Knoten entfernen, schlägt jede Ausführung eines Knotens **Zähler melden** für einen archivierten Zähler mit dem Flow-Fehler `METER_ARCHIVED` fehl und erfasst nichts. Passen Sie diese Flows an, um wiederholte Fehler zu vermeiden.
 
-Archivierte Zähler stehen in der Karte **Zähler** unter **Archivierte Zähler**. Nur wer die Ressource bearbeiten darf, sieht sie. Ihr **⋮**-Menü bietet **Wiederherstellen**, **Umbenennen** und, wenn sie keinen Verlauf haben, **Löschen**. Ein neuer Zähler darf den Namen eines archivierten tragen. Solange ein aktiver Zähler denselben Namen hat, wird das Wiederherstellen abgelehnt; benenne zuerst einen der beiden um. Nach dem Wiederherstellen funktionieren Flow-Knoten, die den Zähler auswählen, wieder. Archivieren, Wiederherstellen und Löschen werden im Audit-Log erfasst.
+Archivierte Zähler stehen in der Karte **Zähler** unter **Archivierte Zähler**. Nur wer die Ressource bearbeiten darf, sieht sie. Ihr **⋮**-Menü bietet **Wiederherstellen**, **Umbenennen** und, wenn sie keinen Verlauf haben, **Löschen**. Ein neuer Zähler darf den Namen eines archivierten tragen. Solange ein aktiver Zähler denselben Namen hat, wird das Wiederherstellen abgelehnt; benennen Sie zuerst einen der beiden um. Nach dem Wiederherstellen funktionieren Flow-Knoten, die den Zähler auswählen, wieder. Archivieren, Wiederherstellen und Löschen werden im Audit-Log erfasst.
 
 ## Werte melden
 
@@ -51,7 +51,7 @@ In beiden Mess-Knoten jedes Zweigs denselben Zähler auswählen. Bei einem Gesam
 
 ### Eine Sitzung nach dem Zähler eines Geräts abrechnen
 
-Für jedes Gerät mit Zähler: eine Steckdose von Shelly oder Matter oder [Ihr eigenes Gerät](devices/self-defined-devices.md) über HTTP oder MQTT.
+Für jedes Gerät mit Zähler: eine Steckdose von Shelly oder Matter oder ein [HTTP-Gerät](devices/http-devices.md) oder ein [MQTT-Gerät](devices/mqtt-devices.md).
 
 1. Legen Sie einen Zähler an, zum Beispiel „Energie“, und tragen Sie in den Abrechnungseinstellungen seinen Preis pro kWh ein.
 2. **Messung starten** → [**Gerätezustand lesen**](flows/device-nodes.md#gerätezustand-lesen) → **Messung bereit**. Lesen Sie den Zähler (etwa „Energiezähler“), nicht die Leistung. Wählen Sie bei **Lesen von** die Option **Gerät, jetzt**, wo es sie gibt. **Basiswert**: `{{device.value}}`.
@@ -66,7 +66,7 @@ Wenn sich das Gerät nicht lesen lässt:
 Prüfen Sie vor der Abrechnung:
 
 - **Der Preis gilt pro Einheit des Zählers.** Attraccess rechnet nicht um: Sehen Sie auf der Geräteseite nach, welche Einheit hinter dem Wert steht. Bei einem Zähler in Wh rechnen Sie in beiden Knoten mit `{{divide device.value 1000}}` in kWh um.
-- **Der Wert muss aktuell sein.** Werte, die nur gemeldet werden (MQTT), können Minuten alt sein. Lassen Sie das Gerät oft melden, sonst wird der Anfang oder das Ende einer Sitzung ungenau abgerechnet, und stellen Sie beim Zustand Ihres MQTT-Geräts **Veraltet nach** ein, damit ein alter Wert nicht verwendet wird. Beantwortet das Gerät eine Anfrage über MQTT, fragen Sie es stattdessen: **Gerät steuern** mit einer Aktion mit [Antwort-Topic](devices/self-defined-devices.md#aktionen) und zum Beispiel `{{device.data.payload.StatusSNS.ENERGY.Total}}` als Wert.
+- **Der Wert muss aktuell sein.** Werte, die nur gemeldet werden (MQTT), können Minuten alt sein. Lassen Sie das Gerät oft melden, sonst wird der Anfang oder das Ende einer Sitzung ungenau abgerechnet, und stellen Sie beim Zustand Ihres MQTT-Geräts **Veraltet nach** ein, damit ein alter Wert nicht verwendet wird. Beantwortet das Gerät eine Anfrage über MQTT, fragen Sie es stattdessen: **Gerät steuern** mit einer Aktion mit [Antwort-Topic](devices/mqtt-devices.md#aktionen) und zum Beispiel `{{device.data.payload.StatusSNS.ENERGY.Total}}` als Wert.
 - **Setzen Sie einen Zähler, nach dem abgerechnet wird, nie zurück**, weder in der App des Geräts noch mit einem Flow. Nehmen Sie einen Zähler, der seinen Stand bei einem Stromausfall behält.
 
 > [!WARNING]
@@ -154,11 +154,11 @@ Eine Messung, die ein Knoten **Zähler melden** außerhalb eines Messlaufs sende
 
 ### Was die Nutzenden sehen
 
-Bei einer geteilten Sitzung zeigen die Zähler- und Laufzeitzeilen den Anteil der Person am Gesamtwert, zum Beispiel „0,8 — dein Anteil an 2,4“, mit der Markierung **Geteilt**. Eine geteilte Laufzeitzeile zeigt keinen Preis („—“), weil ihr Betrag die Summe gerundeter Segmentanteile ist. Eine Aufschlüsselung listet jedes Segment, an dem die Person beteiligt war: Zeitraum, Anzahl der Personen, Gesamtmenge und Credits des Segments sowie der Anteil der Person. Die Aufschlüsselung erscheint in den Transaktionsdetails des Abrechnungsverlaufs, im Beleg per E-Mail und in der laufenden Abrechnungsansicht der Sitzung. Einzelsitzungen sehen aus wie bisher.
+Bei einer geteilten Sitzung zeigen die Zähler- und Laufzeitzeilen den Anteil der Person am Gesamtwert, zum Beispiel „0,8 — Ihr Anteil an 2,4“, mit der Markierung **Geteilt**. Eine geteilte Laufzeitzeile zeigt keinen Preis („—“), weil ihr Betrag die Summe gerundeter Segmentanteile ist. Eine Aufschlüsselung listet jedes Segment, an dem die Person beteiligt war: Zeitraum, Anzahl der Personen, Gesamtmenge und Credits des Segments sowie der Anteil der Person. Die Aufschlüsselung erscheint in den Transaktionsdetails des Abrechnungsverlaufs, im Beleg per E-Mail und in der laufenden Abrechnungsansicht der Sitzung. Einzelsitzungen sehen aus wie bisher.
 
-Solange ein Segment, an dem die Person beteiligt war, keine abschließende Messung hat, steht in der Zählerzeile „Ausstehend: Dein Anteil wird separat abgerechnet, sobald der Zähler wieder gelesen werden kann.“ Der Anteil wird später als Korrekturbuchung berechnet; dafür wird keine E-Mail gesendet.
+Solange ein Segment, an dem die Person beteiligt war, keine abschließende Messung hat, steht in der Zählerzeile „Ausstehend: Ihr Anteil wird separat abgerechnet, sobald der Zähler wieder gelesen werden kann.“ Der Anteil wird später als Korrekturbuchung berechnet; dafür wird keine E-Mail gesendet.
 
-Die laufende Abrechnungsansicht zeigt den bisherigen Anteil, zum Beispiel „0,8 — dein Anteil an 1,2 bisher“: die geschlossenen Segmente plus der aktuelle Verbrauch des offenen Segments, geteilt durch die aktuelle Anzahl der Sitzungen. Er ist als „vorläufig bis zur nächsten Messung“ gekennzeichnet, und die Aufschlüsselung kennzeichnet das offene Segment als vorläufig.
+Die laufende Abrechnungsansicht zeigt den bisherigen Anteil, zum Beispiel „0,8 — Ihr Anteil an 1,2 bisher“: die geschlossenen Segmente plus der aktuelle Verbrauch des offenen Segments, geteilt durch die aktuelle Anzahl der Sitzungen. Er ist als „vorläufig bis zur nächsten Messung“ gekennzeichnet, und die Aufschlüsselung kennzeichnet das offene Segment als vorläufig.
 
 ## Bestehende Strommessung
 

@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { useCustomDevicesTestAction } from '@attraccess/react-query-client';
 import { ConfirmableButton } from '@attraccess/plugins-frontend-ui';
 import { useDeviceForm } from '../DeviceFormContext';
 import type { DraftAction } from '../model/draft';
@@ -9,7 +8,7 @@ import { TrialProblem } from './TrialProblem';
 import { useTrial } from './useTrial';
 
 interface ActionRunProps {
-  action: DraftAction;
+  action: DraftAction<unknown>;
   /** The values it is tried out with. */
   inputs: Record<string, unknown>;
 }
@@ -17,11 +16,15 @@ interface ActionRunProps {
 /** The button that runs an action for real, and how that went. */
 export function ActionRun({ action, inputs }: Readonly<ActionRunProps>) {
   const { t } = useFormTranslations();
-  const { draft } = useDeviceForm();
-  const { mutateAsync } = useCustomDevicesTestAction();
+  const { api, deviceName } = useDeviceForm();
   const { start, result, problem, isPending } = useTrial((device) =>
-    mutateAsync({
-      body: { ...device, actionKey: action.key, arguments: inputs, deviceName: draft.name.trim() || undefined },
+    // The button above asked first, so a guarded (lock) action counts as confirmed.
+    api.testAction({
+      ...device,
+      actionKey: action.key,
+      arguments: inputs,
+      deviceName: deviceName.trim() || undefined,
+      confirmed: true,
     }),
   );
   // A result only counts for what was tested. The button waits for it anyway, so no action runs twice at once.

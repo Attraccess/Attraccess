@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { MaintenanceManagement } from './index';
 import { ResourceMaintenanceUpsertModal } from './upsert';
 import { RequestMaintenanceButton } from './request';
+vi.mock('../../../../hooks/useAuth', () => ({ useAuth: () => ({ isAuthenticated: true }) }));
 const state = vi.hoisted(() => ({
   now: new Date('2026-09-01T10:00:00.000Z'),
   rows: [] as unknown[],
@@ -17,6 +18,7 @@ const state = vi.hoisted(() => ({
   invalidate: vi.fn(),
   error: undefined as Error | undefined,
   licensed: true,
+  licenseQuery: undefined as object | undefined,
   manager: false,
   callbacks: {} as Record<string, { onSuccess: () => void }>,
 }));
@@ -37,7 +39,8 @@ vi.mock('@attraccess/react-query-client', () => ({
     state.callbacks.request = callbacks;
     return { mutate: state.request, isPending: false, error: state.error, reset: state.reset };
   },
-  useGetLicenseInformation: () => ({ data: { modules: state.licensed ? ['maintenance'] : [] } }),
+  useGetLicenseInformation: () =>
+    state.licenseQuery ?? { data: { valid: true, modules: state.licensed ? ['maintenance'] : [] } },
   useCanManageMaintenance: () => ({ data: { canManage: state.manager } }),
 }));
 vi.mock('./mark-done', () => ({
@@ -66,6 +69,7 @@ beforeEach(() => {
   ];
   state.error = undefined;
   state.licensed = true;
+  state.licenseQuery = undefined;
   state.manager = false;
   state.callbacks = {};
 });
@@ -222,4 +226,15 @@ it('gates reports by license and management access, and supports custom triggers
   fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
   expect(state.request).not.toHaveBeenCalled();
   expect(state.reset).toHaveBeenCalledOnce();
+});
+it.each([
+  ['an invalid license that lists maintenance', { data: { valid: false, modules: ['maintenance'] } }],
+  [
+    'a license that failed to load',
+    { data: undefined, isPending: false, failureCount: 3, isFetchedAfterMount: true, fetchStatus: 'idle' },
+  ],
+])('offers no report for %s', (_name, licenseQuery) => {
+  state.licenseQuery = licenseQuery;
+  render(<RequestMaintenanceButton resourceId={7} />);
+  expect(screen.queryByRole('button')).toBeNull();
 });

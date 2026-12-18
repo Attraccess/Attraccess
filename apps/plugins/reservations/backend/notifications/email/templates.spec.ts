@@ -6,6 +6,7 @@ import * as lifecycle from '../messages';
 import * as changes from '../messages-change';
 import * as ops from '../messages-ops';
 import { EMAIL_TEMPLATES, PLACEHOLDERS } from './build';
+import { PREVIOUS_GERMAN_TEXTS } from './previous-german-texts';
 
 const T_KEY = /\{\{t "([^"]+)"/g;
 const PLACEHOLDER = /\{(\w+)\}/g;
@@ -91,14 +92,30 @@ describe('reservation email templates', () => {
   });
 
   it.each(EMAIL_TEMPLATES.map((template) => [template.id, template] as const))(
-    '%s: names the body it replaces, which differs only in greeting by username',
+    '%s: names the bodies it replaces, first the one that differs only in greeting by username',
     (_id, template) => {
-      expect(template.previousBodies).toHaveLength(1);
+      expect(template.previousBodies).toHaveLength(template.id === 'maintenance-change-request' ? 3 : 1);
       const [previous] = template.previousBodies ?? [];
-      expect(previous).not.toBe(template.body);
+      expect(template.previousBodies).not.toContain(template.body);
       expect(previous).toBe(template.body.replace('name=user.displayName}}', 'name=user.username}}'));
     },
   );
+
+  it('moves an unedited maintenance-change-request that said "cannot be approved" to the warning', () => {
+    const template = EMAIL_TEMPLATES.find(({ id }) => id === 'maintenance-change-request');
+    expect(template?.body).toContain('{{t "requested_warning" "The new time you asked for ({newwhen}) overlaps it.');
+    expect(template?.body).not.toContain('cannot be approved');
+    // The paragraph has a new key, so the German text installs keep for the old one is not used any more.
+    expect(template?.translations.de).not.toHaveProperty('requested');
+    const shipped = template?.body.replace(
+      /\{\{t "requested_warning" "[^"]*"/,
+      '{{t "requested" "The new time you asked for ({newwhen}) overlaps it and cannot be approved. Please choose another time."',
+    );
+    expect(shipped).toContain('cannot be approved');
+    expect(template?.previousBodies).toEqual(
+      expect.arrayContaining([shipped, shipped?.replace('name=user.displayName}}', 'name=user.username}}')]),
+    );
+  });
 
   it.each(EMAIL_TEMPLATES.map((template) => [template.id, template] as const))(
     '%s: German covers exactly the English keys and uses the same placeholders',
@@ -162,7 +179,7 @@ describe('reservation email templates', () => {
     expect(text(0)).not.toContain('waits for approval');
     expect(text(1)).toContain('was approved');
     expect(text(1)).toContain('Comment: Fine');
-    expect(text(2, 'de')).toContain('Du hast deine Reservierung');
+    expect(text(2, 'de')).toContain('Sie haben Ihre Reservierung');
     expect(text(2, 'de')).toContain('wartet weiterhin auf Genehmigung');
     expect(text(3)).toContain('Requested time: Tue, 2 Jun 2026');
     expect(text(4)).toContain('Reason: Too long');
@@ -178,7 +195,7 @@ describe('reservation email templates', () => {
     expect(en.hrefs).toEqual(['https://app.test/reservations']);
     const window = { startTime: r.startTime, endTime: r2.endTime, reason: null };
     const de = renderEmail(ops.maintenanceAffected({ ...m, lang: 'de' }, [r, r2], window).email, 'de');
-    expect(de.text).toContain('Diese Reservierungen von dir');
+    expect(de.text).toContain('Diese Reservierungen von Ihnen');
     expect(de.text).toContain('Mo., 1. Juni 2026, 14:00 MESZ – 15:00; Di., 2. Juni 2026, 10:00 MESZ – 11:00');
     const one = renderEmail(notices[11].email, 'en');
     expect(one.text).toContain('Your booking (Mon, 1 Jun 2026, 14:00 CEST – 15:00) overlaps');
@@ -203,5 +220,38 @@ describe('reservation email templates', () => {
     const reminder = ops.reminder24h(m, r, settings).email;
     expect(renderEmail(reminder, 'en').subject).toBe('Reminder: Laser from 14:00');
     expect(renderEmail(reminder, 'de').subject).toBe('Erinnerung: Laser ab 14:00');
+  });
+});
+
+describe('formal German texts (ATT-1524)', () => {
+  const INFORMAL = /\b([Dd]u|[Dd]ein\w*|[Dd]ich|[Dd]ir)\b|Klicke|Bestätige|Öffne|Wähle/;
+
+  it('addresses the recipient formally in every shipped German text', () => {
+    for (const template of EMAIL_TEMPLATES) {
+      for (const [key, text] of Object.entries(template.translations.de)) {
+        expect({ template: template.id, key, informal: INFORMAL.test(text) }).toEqual({
+          template: template.id,
+          key,
+          informal: false,
+        });
+      }
+    }
+  });
+
+  it('lists the informal texts of earlier releases so an installed translation moves on', () => {
+    const withPrevious = EMAIL_TEMPLATES.filter((template) => template.previousTranslations?.de);
+    expect(withPrevious.length).toBeGreaterThan(15);
+    for (const template of withPrevious) {
+      for (const [key, earlier] of Object.entries(template.previousTranslations?.de ?? {})) {
+        expect(template.translations.de[key]).toBeDefined();
+        expect(earlier.length).toBeGreaterThan(0);
+        for (const text of earlier) expect(text).not.toBe(template.translations.de[key]);
+      }
+    }
+    const stillNeeded = EMAIL_TEMPLATES.find((template) => template.id === 'still-needed');
+    expect(stillNeeded?.previousTranslations?.de.subject).toHaveLength(1);
+    // A mistyped template id would never apply.
+    const ids = EMAIL_TEMPLATES.map((template) => template.id);
+    for (const id of Object.keys(PREVIOUS_GERMAN_TEXTS)) expect(ids).toContain(id);
   });
 });

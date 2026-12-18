@@ -426,6 +426,8 @@ namespace
             screen.setUserDetails(user);
             show(&screen, "details-price");
             has("1,00 EUR + 0,25 EUR/Min.", "1,00 EUR + 0,25 EUR/min");
+            // A person billed in euros has the balance button on the list only (ATT-1595), not in the details.
+            hasNot("€", "€");
             user.displayName = longName;
             screen.setUserDetails(user);
             screen.setResourceAndUsageDetails(list.items[1]);

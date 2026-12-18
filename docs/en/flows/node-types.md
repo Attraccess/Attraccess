@@ -86,7 +86,7 @@ Runs for a brief door-unlatch action. No settings. Uses the same payload shape a
 
 Type: `input.resource.health.changed` · All resources · Resource and global flows
 
-Runs when a resource's health status really changes; a report with the same status does not fire. It is not delayed by the resource's [health notification grace period](resources/creating-resources.md#health-notifications). No settings. Payload contains the resource context and `health: { identifier, status, previousStatus, reason }`. Example: in a global flow, notify a [web service you defined](devices/self-defined-devices.md#a-device-with-a-web-interface) when any resource becomes unhealthy. For the state of a device, use [Device health changed](flows/device-nodes.md#device-health-changed).
+Runs when a resource's health status really changes; a report with the same status does not fire. It is not delayed by the resource's [health notification grace period](resources/creating-resources.md#health-notifications). No settings. Payload contains the resource context and `health: { identifier, status, previousStatus, reason }`. Example: in a global flow, notify a [web service you defined](devices/http-devices.md#a-device-with-a-web-interface) when any resource becomes unhealthy. For the state of a device, use [Device health changed](flows/device-nodes.md#device-health-changed).
 
 | Field                   | Description                             |
 | ----------------------- | --------------------------------------- |
@@ -270,7 +270,7 @@ Actions with an **Output** connection can continue into further nodes. Billing i
 | **Use failure output** (`failure-output`) | Continues at the failure output with `flowError: { kind, message }`                                                        |
 | **Log and continue** (`log-and-continue`) | Logs the failure and continues at the normal output. The default of **End active session**                                 |
 
-`flowError.kind` is `transport-dispatch`, `acknowledgement-timeout`, `controller-rejection` or `node-failure`. Use `{{flowError.message}}` after the failure output. Connecting the failure output alone does not turn it on; choose it in **On failure**. If it is chosen but not connected, the branch ends there.
+`flowError.kind` is `transport-dispatch`, `acknowledgement-timeout`, `controller-rejection` or `node-failure`. Use `{{flowError.message}}` after the failure output. Connecting the failure output alone does not turn it on; choose it in **On failure**. If it is chosen but not connected, the branch ends there. The editor warns under a node whose failure output is connected while **On failure** does not use it, and its **Use failure output** button switches the setting in one click.
 
 A device node also sets its result with what is known about the failure, so a value from before never passes for a new one; see [When a node fails](flows/device-nodes.md#when-a-node-fails).
 

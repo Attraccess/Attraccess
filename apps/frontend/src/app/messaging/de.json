@@ -1,9 +1,9 @@
 {
   "title": "Nachrichten",
-  "subtitle": "Deine Unterhaltungen",
+  "subtitle": "Ihre Unterhaltungen",
   "conversations": {
     "title": "Posteingang",
-    "empty": "Du hast noch keine Unterhaltungen.",
+    "empty": "Sie haben noch keine Unterhaltungen.",
     "unknownUser": "Unbekannter Nutzer",
     "noMessages": "Noch keine Nachrichten",
     "online": "Online",
@@ -11,11 +11,11 @@
     "introductionFallbackTitle": "Einweisungsanfrage"
   },
   "thread": {
-    "selectPrompt": "Wähle eine Unterhaltung, um Nachrichten anzuzeigen.",
+    "selectPrompt": "Wählen Sie eine Unterhaltung, um Nachrichten anzuzeigen.",
     "empty": "Noch keine Nachrichten in dieser Unterhaltung.",
     "loadOlder": "Ältere Nachrichten laden",
     "back": "Posteingang",
-    "you": "Du"
+    "you": "Sie"
   },
   "composer": {
     "placeholder": "Nachricht schreiben…",

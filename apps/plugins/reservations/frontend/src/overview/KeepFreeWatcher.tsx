@@ -1,4 +1,4 @@
-import { useWeekAvailability } from '../lib/useWeekAvailability';
+import { useAvailabilityAhead, WEEK_DAYS } from '../lib/useAvailabilityAhead';
 import { KeepFreeDialog } from './KeepFreeDialog';
 
 /**
@@ -6,7 +6,7 @@ import { KeepFreeDialog } from './KeepFreeDialog';
  * contribution without a zone, because the card is only mounted while its section is open.
  */
 export function KeepFreeWatcher({ resourceId }: Readonly<{ resourceId: number }>) {
-  const { availability } = useWeekAvailability(resourceId);
+  const { availability } = useAvailabilityAhead(resourceId, WEEK_DAYS);
   if (!availability?.enabled) return null;
   return (
     <KeepFreeDialog resourceId={resourceId} timezone={availability.timezone} reservations={availability.reservations} />

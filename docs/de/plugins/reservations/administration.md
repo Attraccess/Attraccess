@@ -36,9 +36,14 @@ Benachrichtigungen in der App und per Push weiterhin.
 
 ## Reservierungen für eine Ressource aktivieren
 
-Öffnen Sie die Einstellungsseite der Ressource. Der Abschnitt **Reservierungen** wird Nutzenden mit der Berechtigung
+Öffnen Sie die Einstellungsseite der Ressource. Die Gruppe **Reservierungen** wird Nutzenden mit der Berechtigung
 **Ressourcen verwalten** angezeigt (die API erlaubt es auch den Wartenden der Ressource). Reservierungen sind
 standardmäßig **deaktiviert**.
+
+Die Gruppe hat fünf Einträge, die Sie auch über das Suchfeld der Einstellungsseite finden (zum Beispiel „Puffer“ oder
+„Check-in“): **Buchung**, **Buchungsregeln**, **Limits und Puffer**, **Check-in** und **Buchbare Zeiten**. Jeder Eintrag
+hat eine eigene Schaltfläche **Speichern**, die aktiv wird, wenn dieser Eintrag gültige Änderungen hat. Gespeichert werden
+nur die Einstellungen dieses Eintrags, nicht gespeicherte Änderungen in einem anderen Eintrag bleiben unberührt.
 
 | Einstellung                       | Standard    | Erlaubte Werte / Bedeutung                                                                                                                                                                                  |
 | --------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -129,7 +134,7 @@ reservations“ gekennzeichnet:
 | Reservierung selbst storniert / Laufende Reservierung selbst beendet                                                                                                | Die buchende Person hat die Buchung storniert oder beendet, in der Weboberfläche oder am Reader.                                                                         |
 | Nicht eingecheckt, Reservierung verfallen                                                                                                                           | Eine Buchung als Nichterscheinen freigegeben wurde.                                                                                                                      |
 | Erinnerung 48 Std. vorher: noch benötigt? / Erinnerung 24 Std. vorher                                                                                               | Die Erinnerungen vor einer Buchung.                                                                                                                                      |
-| Wartung betrifft eine gewünschte neue Zeit                                                                                                                          | Wartung für eine neue Zeit geplant wurde, die noch auf Genehmigung wartet.                                                                                               |
+| Wartung betrifft eine gewünschte neue Zeit                                                                                                                          | Wartung eine neue Zeit überschneidet, die noch auf Genehmigung wartet. Die Anfrage kann trotzdem genehmigt werden.                                                       |
 | Wartung betrifft eine Reservierung / Ressource hat ein Problem / Ressource funktioniert wieder                                                                      | Wartung oder der Zustand der Ressource eine Buchung betrifft.                                                                                                            |
 | Bald reserviert (an die aktuelle Person) / Reservierung begonnen, Ressource noch belegt / Reservierung begonnen, bitte beenden                                      | Übergabe- und Überschreitungshinweise.                                                                                                                                   |
 | Start trotz Reservierung (an die Buchenden / an die Verwaltung)                                                                                                     | Verwaltende während einer Buchung gestartet haben.                                                                                                                       |
@@ -166,13 +171,17 @@ Start, der normalerweise eine Bestätigung verlangt, wird auf diesem Weg daher a
 
 ## Wartung und Gesundheit
 
-- Über ein Wartungsfenster hinweg kann nicht gebucht werden, auch nicht über offene Wartung (sie zählt ab ihrem
-  Beginn bis zum Abschluss).
+- Wartung blockiert nie eine Buchung, egal ob sie ein erwartetes Ende in der Zukunft hat, ein verstrichenes
+  erwartetes Ende, gar kein Ende oder erst in der Zukunft beginnt. Buchen, Ändern und das Genehmigen einer gewünschten
+  neuen Zeit funktionieren wie sonst; die Buchungsdialoge und der Reader warnen nur, dass die Ressource dann
+  möglicherweise nicht nutzbar ist. Tagesbalken und Wochenansicht zeigen die Wartung weiter an. Eine Sitzung zu
+  starten wird während der Wartung weiterhin abgelehnt (außer für Personen, die die Wartung der Maschine verwalten dürfen): Wer eine Buchung in einer andauernden Wartung hat, kann nicht
+  einchecken, und die Buchung kann als Nichterscheinen enden.
 - Wird eine Wartung angelegt oder geändert und überschneidet bestehende Buchungen, erhalten die Buchenden **einen**
   Hinweis, der alle ihre betroffenen Buchungen aufführt. Betrifft eine spätere Änderung weitere ihrer Buchungen, folgt
   ein weiterer Hinweis, der nur die neu betroffenen nennt. Buchungen werden **nicht** automatisch storniert; die
-  Verwaltenden entscheiden. Überschneidet die Wartung eine gewünschte neue Zeit, erfährt die buchende Person, dass sie
-  nicht genehmigt werden kann.
+  Verwaltenden entscheiden. Überschneidet die Wartung eine gewünschte neue Zeit, erfährt die buchende Person, dass die Ressource dann
+  möglicherweise nicht nutzbar ist; die Anfrage kann trotzdem genehmigt werden.
 - Wird eine Ressource gestört, werden Buchende von Buchungen informiert, die laufen oder innerhalb von 24 Stunden
   beginnen, und noch einmal bei Erholung.
 

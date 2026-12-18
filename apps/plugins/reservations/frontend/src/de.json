@@ -43,10 +43,10 @@
     "completed": "Abgeschlossen"
   },
   "errors": {
-    "generic": "Etwas ist schiefgelaufen. Bitte versuche es erneut.",
+    "generic": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
     "NOT_FOUND": "Diese Reservierung oder Ressource existiert nicht.",
     "RESERVATIONS_DISABLED": "Für diese Ressource sind Reservierungen nicht aktiviert.",
-    "NOT_ALLOWED_TO_BOOK": "Du darfst diese Ressource nicht buchen.",
+    "NOT_ALLOWED_TO_BOOK": "Sie dürfen diese Ressource nicht buchen.",
     "IN_THE_PAST": "Die Buchung würde in der Vergangenheit beginnen.",
     "OFF_TIME_STEP": "Start und Dauer müssen zum Buchungsraster passen.",
     "DURATION_TOO_SHORT": "Die Buchung ist kürzer als die Mindestdauer.",
@@ -54,10 +54,10 @@
     "BEYOND_MAX_ADVANCE": "Das liegt zu weit in der Zukunft, um es zu buchen.",
     "LEAD_TIME_TOO_SHORT": "Für diesen Zeitraum ist es zu spät zum Buchen.",
     "OUTSIDE_BOOKABLE_HOURS": "Der Zeitraum liegt außerhalb der buchbaren Zeiten.",
-    "USER_BOOKING_LIMIT": "Du hast die maximale Anzahl aktiver Buchungen für diese Ressource erreicht.",
-    "OVERLAP": "Der Zeitraum überschneidet sich mit einer anderen Buchung. Bitte wähle eine andere Zeit.",
-    "OVERLAP_FULL": "Zu dieser Zeit sind alle Plätze belegt. Bitte wähle eine andere Zeit.",
-    "OWN_OVERLAP": "Du hast in diesem Zeitraum bereits eine Buchung. Bitte wähle eine andere Zeit.",
+    "USER_BOOKING_LIMIT": "Sie haben die maximale Anzahl aktiver Buchungen für diese Ressource erreicht.",
+    "OVERLAP": "Der Zeitraum überschneidet sich mit einer anderen Buchung. Bitte wählen Sie eine andere Zeit.",
+    "OVERLAP_FULL": "Zu dieser Zeit sind alle Plätze belegt. Bitte wählen Sie eine andere Zeit.",
+    "OWN_OVERLAP": "Sie haben in diesem Zeitraum bereits eine Buchung. Bitte wählen Sie eine andere Zeit.",
     "MAINTENANCE": "Die Ressource ist in dieser Zeit in Wartung.",
     "NOT_PENDING": "Diese Buchung wartet nicht mehr auf Genehmigung.",
     "NOT_ACTIVE": "Diese Buchung ist nicht aktiv.",
@@ -72,22 +72,22 @@
     "INVALID_SETTINGS": "Einige Einstellungen sind ungültig.",
     "INVALID_TIMEZONE": "Diese Zeitzone ist ungültig.",
     "RANGE_TOO_LARGE": "Der angefragte Zeitraum ist zu groß.",
-    "FORBIDDEN": "Dazu hast du keine Berechtigung.",
+    "FORBIDDEN": "Dazu haben Sie keine Berechtigung.",
     "RESERVATION_NOT_FOUND": "Diese Reservierung existiert nicht.",
     "RESOURCE_NOT_FOUND": "Diese Ressource existiert nicht.",
-    "FEED_LIMIT": "Du hast die maximale Anzahl an Kalender-Feeds erreicht. Widerrufe zuerst einen nicht mehr genutzten Feed.",
+    "FEED_LIMIT": "Sie haben die maximale Anzahl an Kalender-Feeds erreicht. Widerrufen Sie zuerst einen nicht mehr genutzten Feed.",
     "FEED_NOT_FOUND": "Dieser Kalender-Feed existiert nicht oder wurde widerrufen.",
-    "INVALID_FEED": "Wähle mindestens eine Quelle für den Kalender-Feed.",
+    "INVALID_FEED": "Wählen Sie mindestens eine Quelle für den Kalender-Feed.",
     "NOT_CHANGEABLE": "Diese Buchung kann nicht mehr geändert werden.",
-    "CHANGED_MEANWHILE": "Diese Buchung hat sich inzwischen geändert. Bitte sieh sie dir noch einmal an.",
+    "CHANGED_MEANWHILE": "Diese Buchung hat sich inzwischen geändert. Bitte sehen Sie sie sich noch einmal an.",
     "NO_OPEN_CHANGE": "Es gibt keine angefragte neue Zeit mehr."
   },
   "section": {
     "nextBooking": "Nächste Buchung",
     "next": "Nächste: {{time}}",
-    "yours": "Du: {{time}}",
+    "yours": "Sie: {{time}}",
     "bookedUntil": "Belegt bis {{time}}",
-    "yoursUntil": "Du: bis {{time}}",
+    "yoursUntil": "Sie: bis {{time}}",
     "today": "heute {{time}}",
     "none": "Keine Buchungen",
     "count": {
@@ -99,7 +99,7 @@
     "reserve": "Reservieren",
     "cannotBook": "Buchen ist nicht möglich",
     "view": "Ansicht",
-    "managerHint": "Als verwaltende Person siehst du bei jeder Buchung, wer sie hält, und ihre Notizen und Gründe.",
+    "managerHint": "Als verwaltende Person sehen Sie bei jeder Buchung, wer sie hält, und ihre Notizen und Gründe.",
     "current": "Aktuelle Buchung",
     "loadFailed": "Reservierungen konnten nicht geladen werden",
     "day": "Tag",
@@ -111,12 +111,16 @@
     "reserved": "Reserviert",
     "reservedPending": "Reserviert (wartet auf Genehmigung)",
     "slotsBooked": "{{booked}} von {{total}} Plätzen reserviert",
-    "yours": "Deine Buchung",
+    "yours": "Ihre Buchung",
     "maintenance": "Wartung",
     "openEnd": "offenes Ende",
-    "ownBookings": "Deine Buchungen",
+    "ownBookings": "Ihre Buchungen",
     "reservedChange": "Reserviert (angefragte neue Zeit)",
-    "requestedChange": "Angefragte neue Zeit"
+    "requestedChange": "Angefragte neue Zeit",
+    "showWeek": "Woche anzeigen",
+    "weekTitle": "Woche",
+    "nextOnMachine": "Als Nächstes an dieser Maschine",
+    "nothingComing": "Diese Woche ist nichts gebucht"
   },
   "booking": {
     "title": "{{resource}} reservieren",
@@ -125,29 +129,22 @@
     "duration": "Dauer",
     "note": "Notiz (optional)",
     "approvalNeeded": "Eine verwaltende Person muss diese Buchung genehmigen, bevor sie gültig wird.",
-    "instantNote": "Deine Buchung wird sofort bestätigt.",
+    "instantNote": "Ihre Buchung wird sofort bestätigt.",
     "submit": "Reservieren",
     "requestSubmit": "Reservierung anfragen",
     "failedTitle": "Reservierung fehlgeschlagen",
-    "bookedTitle": "Für dich reserviert",
-    "bookedBody": "Deine Buchung für {{range}} ist bestätigt.",
+    "bookedTitle": "Für Sie reserviert",
+    "bookedBody": "Ihre Buchung für {{range}} ist bestätigt.",
     "requestedTitle": "Wartet auf Genehmigung",
-    "requestedBody": "Deine Anfrage für {{range}} wartet auf eine verwaltende Person. Du bekommst eine Nachricht, sobald sie entschieden ist.",
+    "requestedBody": "Ihre Anfrage für {{range}} wartet auf eine verwaltende Person. Sie erhalten eine Nachricht, sobald sie entschieden ist.",
     "loadFailed": "Freie Zeiten konnten nicht geladen werden",
     "dayFailed": "Dieser Tag konnte nicht geladen werden",
     "monthFailed": "Dieser Monat konnte nicht geladen werden",
     "howLong": "Wie lange?",
     "when": "Wann?",
     "end": "Ende",
-    "suggestion": {
-      "next": "Nächster freier Termin",
-      "laterToday": "Heute später",
-      "tomorrow": "Morgen, {{day}}"
-    },
-    "otherTime": "Andere Zeit",
     "suggestedTimes": "Zurück zu den Vorschlägen",
-    "nothingFree": "Bis {{day}} ist für {{duration}} nichts frei. Versuche es mit einer kürzeren Dauer.",
-    "dayFull": "An diesem Tag ist für {{duration}} nichts frei. Wähle einen anderen Tag oder eine kürzere Dauer.",
+    "dayFull": "An diesem Tag ist für {{duration}} nichts frei. Wählen Sie einen anderen Tag oder eine kürzere Dauer.",
     "today": "Heute",
     "todayOn": "Heute, {{day}}",
     "dayButton": "{{day}}, anderen Tag wählen",
@@ -173,8 +170,8 @@
       "reserved": "Reserviert",
       "maintenance": "Wartung",
       "unavailable": "Nicht buchbar",
-      "own": "Deine Buchung",
-      "selected": "Du",
+      "own": "Ihre Buchung",
+      "selected": "Sie",
       "currentTime": "Bisher",
       "newTime": "Neu"
     },
@@ -182,14 +179,19 @@
     "endTaken": "Die Zeit bis {{time}} wurde gerade vergeben.",
     "nearestFree": "Nächste freie Zeit: {{span}}. Sie ist schon ausgewählt.",
     "latestEnd": "Spätestes mögliches Ende: {{time}}. Es ist schon ausgewählt.",
-    "noneNear": "In der Nähe ist sonst nichts frei. Bitte wähle eine andere Zeit.",
+    "noneNear": "In der Nähe ist sonst nichts frei. Bitte wählen Sie eine andere Zeit.",
     "limitTitle": {
-      "one": "Du hast schon {{count}} Buchung",
-      "many": "Du hast schon {{count}} Buchungen"
+      "one": "Sie haben schon {{count}} Buchung",
+      "many": "Sie haben schon {{count}} Buchungen"
     },
-    "limitBody": "Mehr sind für diese Ressource nicht möglich. Storniere oder ändere eine davon.",
+    "limitBody": "Mehr sind für diese Ressource nicht möglich. Stornieren oder ändern Sie eine davon.",
     "submitAt": "{{time}} reservieren",
-    "requestSubmitAt": "{{time}} anfragen"
+    "requestSubmitAt": "{{time}} anfragen",
+    "freeTimesOn": "Freie Zeiten am {{day}}",
+    "chooseDay": "Wählen Sie einen Tag",
+    "otherTimeOnDay": "Andere Zeit an diesem Tag",
+    "maintenanceUntil": "Die Ressource ist von {{from}} bis etwa {{until}} in Wartung. Sie ist zu dieser Zeit möglicherweise nicht nutzbar.",
+    "maintenanceOpen": "Die Ressource ist ab {{from}} in Wartung, ein Ende ist nicht bekannt. Sie ist zu dieser Zeit möglicherweise nicht nutzbar."
   },
   "change": {
     "title": "Buchung für {{resource}} ändern",
@@ -197,10 +199,10 @@
     "currentTime": "Bisherige Zeit: {{range}}",
     "requestedTime": "Neue Zeit: {{range}}",
     "running": "Diese Buchung läuft schon, deshalb lässt sich nur das Ende ändern.",
-    "approvalNeeded": "Eine verwaltende Person muss die neue Zeit genehmigen. Bis dahin behältst du die bisherige.",
+    "approvalNeeded": "Eine verwaltende Person muss die neue Zeit genehmigen. Bis dahin behalten Sie die bisherige.",
     "byManager": "Das ist die Buchung einer anderen Person. Die Änderung gilt sofort und die buchende Person wird benachrichtigt.",
-    "onlyShorter": "Du darfst diese Ressource nicht mehr buchen. Du kannst diese Buchung deshalb nur noch verkürzen oder stornieren.",
-    "alreadyRequested": "Du hast schon eine neue Zeit angefragt: {{range}}. Eine andere Zeit ersetzt diese Anfrage.",
+    "onlyShorter": "Sie dürfen diese Ressource nicht mehr buchen. Sie können diese Buchung deshalb nur noch verkürzen oder stornieren.",
+    "alreadyRequested": "Sie haben schon eine neue Zeit angefragt: {{range}}. Eine andere Zeit ersetzt diese Anfrage.",
     "stillWaits": "Diese Buchung wartet noch auf Genehmigung, auch mit der neuen Zeit.",
     "save": "Neue Zeit speichern",
     "request": "Neue Zeit anfragen",
@@ -212,7 +214,7 @@
       },
       "waiting": {
         "title": "Wartet auf Genehmigung",
-        "body": "Eine verwaltende Person entscheidet über {{range}}. Bis dahin behältst du {{current}}."
+        "body": "Eine verwaltende Person entscheidet über {{range}}. Bis dahin behalten Sie {{current}}."
       },
       "stillPending": {
         "title": "Wartet auf Genehmigung",
@@ -224,10 +226,10 @@
       },
       "withdrawn": {
         "title": "Änderung zurückgezogen",
-        "body": "Deine Buchung bleibt {{current}}."
+        "body": "Ihre Buchung bleibt {{current}}."
       }
     },
-    "holderRequested": "Die buchende Person hat eine neue Zeit angefragt: {{range}}. Speicherst du hier eine andere Zeit, ersetzt sie diese Anfrage.",
+    "holderRequested": "Die buchende Person hat eine neue Zeit angefragt: {{range}}. Wenn Sie hier eine andere Zeit speichern, ersetzt sie diese Anfrage.",
     "foreign": "Das ist die Buchung einer anderen Person."
   },
   "checkIn": {
@@ -236,8 +238,8 @@
     "notRequired": "Ein Check-in ist nicht nötig; die Buchung bleibt bis zum Ende bestehen."
   },
   "keepFree": {
-    "title": "Deine Buchung läuft bis {{until}}. Behalten oder den Rest freigeben?",
-    "body": "Du hast die Ressource beendet, bevor deine Buchung abgelaufen ist. Möchtest du den Rest der Buchung behalten oder für andere freigeben?",
+    "title": "Ihre Buchung läuft bis {{until}}. Behalten oder den Rest freigeben?",
+    "body": "Sie haben die Ressource beendet, bevor Ihre Buchung abgelaufen ist. Möchten Sie den Rest der Buchung behalten oder für andere freigeben?",
     "keep": "Behalten",
     "free": "Rest freigeben"
   },
@@ -295,7 +297,7 @@
     "withdraw-change": {
       "label": "Änderung zurückziehen",
       "title": "Die angefragte Änderung zurückziehen?",
-      "body": "Die Zeit {{requested}} wird frei. Deine Buchung für {{resource}} bleibt {{range}}.",
+      "body": "Die Zeit {{requested}} wird frei. Ihre Buchung für {{resource}} bleibt {{range}}.",
       "confirm": "Änderung zurückziehen"
     }
   },
@@ -306,15 +308,15 @@
   },
   "my": {
     "title": "Meine Reservierungen",
-    "subtitle": "Deine kommenden und vergangenen Buchungen",
+    "subtitle": "Ihre kommenden und vergangenen Buchungen",
     "upcoming": "Kommend",
     "past": "Vergangen",
     "manageLink": "Reservierungen verwalten"
   },
   "manage": {
-    "denied": "Du verwaltest keine Ressource, deshalb gibt es hier nichts anzuzeigen.",
+    "denied": "Sie verwalten keine Ressource, deshalb gibt es hier nichts anzuzeigen.",
     "title": "Reservierungen verwalten",
-    "subtitle": "Anfragen genehmigen und alle Buchungen deiner Ressourcen im Blick behalten",
+    "subtitle": "Anfragen genehmigen und alle Buchungen Ihrer Ressourcen im Blick behalten",
     "pending": "Wartet auf Genehmigung",
     "pendingHint": "Neue Buchungen und angefragte neue Zeiten genehmigen oder ablehnen; die buchende Person wird benachrichtigt.",
     "all": "Alle Buchungen",
@@ -348,12 +350,6 @@
       "managers-only": "Nur verwaltende Personen",
       "any-user": "Jeder angemeldete Nutzer"
     },
-    "groups": {
-      "rules": "Buchungsregeln",
-      "limits": "Puffer und Limits",
-      "checkIn": "Check-in und Erinnerungen",
-      "hours": "Buchbare Zeiten"
-    },
     "fields": {
       "timeStepMinutes": "Zeitraster (Minuten)",
       "minDurationMinutes": "Mindestdauer (Minuten)",
@@ -383,7 +379,7 @@
       "handoverReminderMinutes": "Benachrichtigt den aktuellen Nutzer. 0 schaltet es aus."
     },
     "validation": {
-      "range": "Gib eine ganze Zahl von {{min}} bis {{max}} ein.",
+      "range": "Geben Sie eine ganze Zahl von {{min}} bis {{max}} ein.",
       "stepDividesDay": "Das Raster muss 1440 Minuten ohne Rest teilen.",
       "multipleOfStep": "Muss ein Vielfaches von {{step}} Minuten sein.",
       "maxBelowMin": "Darf nicht kürzer als die Mindestdauer sein.",
@@ -439,7 +435,7 @@
   },
   "feeds": {
     "title": "Kalender-Feeds",
-    "description": "Abonniere Reservierungen in deiner Kalender-App. Jeder Feed hat einen eigenen geheimen Link; wer den Link kennt, kann den Feed lesen.",
+    "description": "Abonnieren Sie Reservierungen in Ihrer Kalender-App. Jeder Feed hat einen eigenen geheimen Link; wer den Link kennt, kann den Feed lesen.",
     "create": "Neuer Feed",
     "empty": "Noch keine Feeds",
     "revoked": "Widerrufen",
@@ -473,13 +469,13 @@
       "resources": "Bestimmte Ressourcen",
       "searchResources": "Ressourcen suchen",
       "selectedCount": "{{count}} ausgewählt",
-      "unavailableResource": "Die Auswahl enthält eine Ressource, die du nicht sehen kannst. Sie ist für dich verborgen oder existiert nicht mehr. Leere die Ressourcenauswahl, wähle die Ressourcen neu und speichere dann.",
-      "needSelection": "Wähle mindestens eine Quelle für diesen Feed.",
+      "unavailableResource": "Die Auswahl enthält eine Ressource, die Sie nicht sehen können. Sie ist für Sie verborgen oder existiert nicht mehr. Leeren Sie die Ressourcenauswahl, wählen Sie die Ressourcen neu und speichern Sie dann.",
+      "needSelection": "Wählen Sie mindestens eine Quelle für diesen Feed.",
       "create": "Feed erstellen"
     },
     "secret": {
       "title": "Feed „{{name}}“ ist bereit",
-      "body": "Kopiere diesen Link jetzt. Aus Sicherheitsgründen wird er nur einmal angezeigt; falls du ihn verlierst, erzeuge den Feed neu.",
+      "body": "Kopieren Sie diesen Link jetzt. Aus Sicherheitsgründen wird er nur einmal angezeigt; falls Sie ihn verlieren, erzeugen Sie den Feed neu.",
       "url": "Feed-Link",
       "copy": "Link kopieren",
       "copied": "Kopiert"
@@ -508,5 +504,28 @@
     "now": "Jetzt",
     "group": "Reservierungen",
     "keywords": ["Buchung", "Kalender"]
+  },
+  "settingsItems": {
+    "groupLabel": "Reservierungen",
+    "booking": {
+      "title": "Buchung",
+      "description": "Reservierungen einschalten, wer buchen darf, Genehmigung und Check-in"
+    },
+    "rules": {
+      "title": "Buchungsregeln",
+      "description": "Zeitraster, Dauer, wie weit im Voraus"
+    },
+    "limits": {
+      "title": "Limits und Puffer",
+      "description": "Puffer um Buchungen und Buchungen pro Person"
+    },
+    "checkIn": {
+      "title": "Check-in",
+      "description": "Check-in-Fenster und Erinnerungen"
+    },
+    "hours": {
+      "title": "Buchbare Zeiten",
+      "description": "Die Wochenzeiten, in denen gebucht werden kann"
+    }
   }
 }

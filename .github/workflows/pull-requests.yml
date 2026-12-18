@@ -31,7 +31,7 @@ permissions:
   pull-requests: write
 
 # A push to a PR cancels that PR's previous run. A superseded run can never
-# count toward a merge, yet it holds its macOS runners, which a few
+# count toward a merge, yet it holds its runners, which a few
 # busy PRs are enough to exhaust. Merge-queue runs each get their own group
 # (github.ref is the queue entry's branch) and are never cancelled.
 # Abandoned merge-queue runs are cancelled by merge-queue-cleanup.yml.
@@ -57,7 +57,7 @@ jobs:
     # Only `lint-and-typecheck` is a required check in its own right; the rest
     # would otherwise be able to fail without blocking a merge. `build-all` is
     # one of those: it is the full Nx build of every project the shared exclude
-    # list (scripts/ci-nx-exclude.mjs) does not skip, so a change can no longer
+    # list (scripts/ci/ci-nx-exclude.mjs) does not skip, so a change can no longer
     # break a project it does not touch. `plugins` builds and packs the plugin
     # apps that `build-all` skips.
     #
@@ -88,6 +88,7 @@ jobs:
         plugins,
         wago-runtime-version,
         repo-checks,
+        matter-sidecar-image,
       ]
     if: always()
     runs-on: ubuntu-latest
@@ -139,9 +140,9 @@ jobs:
         with:
           node-version-file: .nvmrc
       - name: Test CC100 runtime version check
-        run: node --test scripts/wago-runtime-version-check.test.mjs
+        run: node --test scripts/release/check-wago-runtime-version.test.mjs
       - name: Ensure CC100 runtime version was increased
-        run: node scripts/check-wago-runtime-version.mjs "$NX_AFFECTED_BASE"
+        run: node scripts/release/check-wago-runtime-version.mjs "$NX_AFFECTED_BASE"
 
   lint-and-typecheck:
     runs-on: ubuntu-latest
@@ -158,10 +159,10 @@ jobs:
         run: pnpm lint:files
       # The private submodules may only hold their pointers (CONTRIBUTING.md, "Private submodule").
       - name: Check the private submodule pointer
-        run: node scripts/check-private-submodule.mjs
+        run: node scripts/checks/check-private-submodule.mjs
       # Always repo-wide: npm provenance rejects a published release project without repository.url (ATT-1384).
       - name: Check repository metadata of the published packages
-        run: node scripts/check-release-package-metadata.mjs
+        run: node scripts/release/check-release-package-metadata.mjs
       # Public clones have no access to it: `update = none` must make them skip it, with this runner's git.
       - name: Clone with submodules, without access to the private submodule
         run: |
@@ -186,12 +187,12 @@ jobs:
       # `dependsOn` would otherwise hide (#2023).
       - name: Typecheck all projects
         run: |
-          exclude="$(node scripts/ci-nx-exclude.mjs typecheck)"
+          exclude="$(node scripts/ci/ci-nx-exclude.mjs typecheck)"
           echo "Excluding: $exclude"
           pnpm nx run-many --target=typecheck --parallel=5 --exclude="$exclude"
       - name: Lint affected projects
         run: |
-          exclude="$(node scripts/ci-nx-exclude.mjs lint)"
+          exclude="$(node scripts/ci/ci-nx-exclude.mjs lint)"
           echo "Excluding: $exclude"
           pnpm nx affected --target=lint --parallel=5 --base=${{ env.NX_AFFECTED_BASE }} --exclude="$exclude"
       # Blocking, all severities, prod and dev: only GHSAs listed (with a reason) under auditConfig.ignoreGhsas in
@@ -220,12 +221,12 @@ jobs:
         env:
           NODE_ENV: production
         run: |
-          exclude="$(node scripts/ci-nx-exclude.mjs build)"
+          exclude="$(node scripts/ci/ci-nx-exclude.mjs build)"
           echo "Excluding: $exclude"
           pnpm nx run-many --target=build --parallel=5 --exclude="$exclude"
 
   test:
-    # One runner per shard (scripts/ci-test-projects.mjs, SHARDS): the large unit suites are split with their test
+    # One runner per shard (scripts/ci/ci-test-projects.mjs, SHARDS): the large unit suites are split with their test
     # runner's own --shard, the alerting suites get a runner of their own, and every other core test task runs on
     # core-rest, so a new test target is never left out. Runs api:test-conformance too: the backend-parameterised
     # persistence contract (ATT-1146) on a real PostgreSQL service with independent connections.
@@ -262,7 +263,7 @@ jobs:
         with:
           esp-idf: 'false'
       - name: Test core projects (${{ matrix.shard }})
-        run: node scripts/ci-test-projects.mjs --group=core --shard=${{ matrix.shard }}
+        run: node scripts/ci/ci-test-projects.mjs --group=core --shard=${{ matrix.shard }}
       - uses: ./.github/actions/upload-test-coverage
         with:
           shard: ${{ matrix.shard }}
@@ -335,7 +336,7 @@ jobs:
 
       - uses: ./.github/actions/setup-browser-tests
       - name: Test and pack plugin apps (${{ matrix.shard }})
-        run: node scripts/ci-test-projects.mjs --group=plugins --shard=${{ matrix.shard }}
+        run: node scripts/ci/ci-test-projects.mjs --group=plugins --shard=${{ matrix.shard }}
       - uses: ./.github/actions/upload-test-coverage
         with:
           shard: ${{ matrix.shard }}
@@ -392,32 +393,36 @@ jobs:
           fetch-depth: 0
       - name: Test Attractap firmware version check
         if: ${{ !cancelled() }}
-        run: ./scripts/attractap-firmware-version-check.spec.sh
+        run: node --test apps/attractap/firmware/tools/check-version.test.mjs
       - name: Ensure Attractap firmware version was bumped
         if: ${{ !cancelled() }}
-        run: ./scripts/check-attractap-firmware-version.sh "${{ env.NX_AFFECTED_BASE }}"
+        run: node apps/attractap/firmware/tools/check-version.mjs "${{ env.NX_AFFECTED_BASE }}"
       - name: Ensure the secure-profile secure_version never decreases
         if: ${{ !cancelled() }}
         run: python3 -I apps/attractap/firmware/tools/check_secure_profile.py --base-ref "${{ env.NX_AFFECTED_BASE }}"
       - name: Run fail2ban smoke test
         if: ${{ !cancelled() }}
-        run: ./scripts/fail2ban-smoke.sh
+        run: ./scripts/ci/fail2ban-smoke.sh
       - name: Test Grafana provisioning prepare (Pushover opt-in)
         if: ${{ !cancelled() }}
-        run: ./scripts/grafana-provisioning-prepare.spec.sh
+        run: ./monitoring/grafana/prepare-provisioning.spec.sh
       - name: Test managed Grafana provisioning sync
         if: ${{ !cancelled() }}
-        run: ./scripts/grafana-managed-sync.spec.sh
+        run: ./monitoring/grafana/sync-managed-files.spec.sh
       - uses: ./.github/actions/setup
         if: ${{ !cancelled() }}
         with:
           esp-idf: 'false'
       - name: Test legacy Pushover contact point cleanup
         if: ${{ !cancelled() }}
-        run: node --test scripts/grafana-pushover-cleanup.test.mjs
+        run: node --test monitoring/grafana/cleanup-legacy-pushover.test.mjs
       - name: Validate docker-compose.balena.yml with balena's parser
         if: ${{ !cancelled() }}
         run: pnpm nx run @attraccess/source:check-balena-compose
+      # The Matter sidecar service in coolify.docker-compose.yml and in the docs' Compose examples (ATT-1000).
+      - name: Validate the Matter sidecar in the Compose manifests
+        if: ${{ !cancelled() }}
+        run: pnpm nx run @attraccess/source:check-matter-compose
       # Builds the restic backup sidecar (docker/backup) and runs its backup/restore round trip against a real
       # PostgreSQL, only when the sidecar changed.
       - name: Detect sidecar changes
@@ -444,6 +449,75 @@ jobs:
           docker run --rm --network host \
             -e TEST_DATABASE_URL=postgres://attraccess:attraccess@127.0.0.1:55432/postgres \
             -v "$PWD/docker/backup/test:/test:ro" --entrypoint sh attraccess-backup /test/backup-restore.test.sh
+
+  matter-sidecar-image:
+    # Builds the Matter sidecar image (ATT-1000) and runs the plugin against it: connect, restart, upgrade, version
+    # mismatch, shutdown and the idle mode. Only when something the image or its manifests are made of changed. Pushes
+    # a pr-/mq- tag only where the server preview image pushes (not from forks).
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    # It runs PR code (install, smoke tests) before it pushes: no PR write access.
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Detect Matter sidecar changes
+        id: changes
+        run: |
+          if git diff --quiet "$NX_AFFECTED_BASE"...HEAD -- apps/matter-sidecar libs/matter-contract apps/plugins/matter \
+              package.json pnpm-lock.yaml pnpm-workspace.yaml patches .dockerignore tsconfig.base.json .nvmrc \
+              .github/actions/matter-sidecar-image .github/workflows/pull-requests.yml; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: ./.github/actions/setup
+        if: steps.changes.outputs.changed == 'true'
+        with:
+          esp-idf: 'false'
+      - name: Build the Matter sidecar image
+        if: steps.changes.outputs.changed == 'true'
+        uses: ./.github/actions/matter-sidecar-image
+        with:
+          tags: attraccess/matter-sidecar:ci
+          push: 'false'
+          load: 'true'
+      - name: Smoke-test the image with the plugin
+        if: steps.changes.outputs.changed == 'true'
+        env:
+          MATTER_SIDECAR_IMAGE: attraccess/matter-sidecar:ci
+        run: pnpm nx run plugin-matter:smoke-image
+      - name: Compute image tags
+        id: tags
+        if: steps.changes.outputs.changed == 'true'
+        run: |
+          set -euo pipefail
+          if [[ "${{ github.event_name }}" == "pull_request" && "${{ github.event.pull_request.head.repo.full_name }}" != "${{ github.repository }}" ]]; then
+            echo "push=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          sha="${GITHUB_SHA:0:7}"
+          if [[ "${{ github.event_name }}" == "merge_group" ]]; then suffix="mq-${sha}"; else suffix="pr-${{ github.event.pull_request.number }}-${sha}"; fi
+          tags=()
+          [[ -n "$GHCR_IMAGE_NAME" ]] && tags+=("ghcr.io/${GHCR_IMAGE_NAME%/*}/matter-sidecar:${suffix}")
+          [[ -n "$DOCKERHUB_IMAGE_NAME" ]] && tags+=("${DOCKERHUB_IMAGE_NAME%/*}/matter-sidecar:${suffix}")
+          if [[ ${#tags[@]} -eq 0 ]]; then echo "push=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          echo "push=true" >> "$GITHUB_OUTPUT"
+          { echo "tags<<EOF"; printf '%s\n' "${tags[@]}"; echo "EOF"; } >> "$GITHUB_OUTPUT"
+      # Same builder (no new one), so this reuses the layers of the tested build instead of building again.
+      - name: Push the Matter sidecar image
+        if: steps.tags.outputs.push == 'true'
+        uses: ./.github/actions/matter-sidecar-image
+        with:
+          setup-builder: 'false'
+          tags: ${{ steps.tags.outputs.tags }}
+          ghcr-token: ${{ secrets.GITHUB_TOKEN }}
+          dockerhub-username: ${{ secrets.DOCKERHUB_USERNAME }}
+          dockerhub-token: ${{ secrets.DOCKERHUB_TOKEN }}
 
   browser-e2e:
     runs-on: ubuntu-latest

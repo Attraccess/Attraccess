@@ -84,7 +84,7 @@ Läuft beim kurzen Öffnen der Türfalle. Keine Einstellungen. Verwendet dieselb
 
 Typ: `input.resource.health.changed` · Alle Ressourcen · Ressourcen- und globale Flows
 
-Läuft, wenn sich der Gesundheitsstatus einer Ressource tatsächlich ändert; eine Meldung mit unverändertem Status löst nicht aus. Die [Karenzzeit der Zustandsbenachrichtigungen](resources/creating-resources.md#zustandsbenachrichtigungen) der Ressource verzögert ihn nicht. Keine Einstellungen. Die Payload enthält den Ressourcenkontext und `health: { identifier, status, previousStatus, reason }`. Beispiel: In einem globalen Flow einen [Webdienst benachrichtigen, den Sie angelegt haben](devices/self-defined-devices.md#ein-gerät-mit-web-schnittstelle), sobald eine beliebige Ressource nicht mehr gesund ist. Für den Zustand eines Geräts gibt es [Geräteerreichbarkeit geändert](flows/device-nodes.md#geräteerreichbarkeit-geändert).
+Läuft, wenn sich der Gesundheitsstatus einer Ressource tatsächlich ändert; eine Meldung mit unverändertem Status löst nicht aus. Die [Karenzzeit der Zustandsbenachrichtigungen](resources/creating-resources.md#zustandsbenachrichtigungen) der Ressource verzögert ihn nicht. Keine Einstellungen. Die Payload enthält den Ressourcenkontext und `health: { identifier, status, previousStatus, reason }`. Beispiel: In einem globalen Flow einen [Webdienst benachrichtigen, den Sie angelegt haben](devices/http-devices.md#ein-gerät-mit-web-schnittstelle), sobald eine beliebige Ressource nicht mehr gesund ist. Für den Zustand eines Geräts gibt es [Geräteerreichbarkeit geändert](flows/device-nodes.md#geräteerreichbarkeit-geändert).
 
 | Feld                    | Beschreibung                                       |
 | ----------------------- | -------------------------------------------------- |
@@ -268,7 +268,7 @@ Aktionen mit **Ausgang** können nachfolgende Knoten ausführen. Abrechnungspost
 | **Fehlerausgang nutzen** (`failure-output`)        | Macht am Fehlerausgang weiter, mit `flowError: { kind, message }`                                                                                         |
 | **Protokollieren und weiter** (`log-and-continue`) | Protokolliert den Fehler und macht am normalen Ausgang weiter. Standard von **Aktive Sitzung beenden**                                                    |
 
-`flowError.kind` ist `transport-dispatch`, `acknowledgement-timeout`, `controller-rejection` oder `node-failure`. `{{flowError.message}}` liest die Meldung nach dem Fehlerausgang. Den Fehlerausgang zu verbinden genügt nicht; wählen Sie ihn unter **Bei Fehler**. Ist er gewählt, aber nicht verbunden, endet der Zweig dort.
+`flowError.kind` ist `transport-dispatch`, `acknowledgement-timeout`, `controller-rejection` oder `node-failure`. `{{flowError.message}}` liest die Meldung nach dem Fehlerausgang. Den Fehlerausgang zu verbinden genügt nicht; wählen Sie ihn unter **Bei Fehler**. Ist er gewählt, aber nicht verbunden, endet der Zweig dort. Ist der Fehlerausgang verbunden, nutzt **Bei Fehler** ihn aber nicht, warnt der Editor unter dem Knoten; die Schaltfläche **Fehlerausgang nutzen** stellt die Einstellung mit einem Klick um.
 
 Ein Geräteknoten setzt außerdem sein Ergebnis mit dem, was über den Fehler bekannt ist. So geht nie ein früherer Wert als neuer durch; siehe [Wenn ein Knoten fehlschlägt](flows/device-nodes.md#wenn-ein-knoten-fehlschlägt).
 

@@ -25,6 +25,7 @@ export function TextInput(props: Readonly<TextInputProps>) {
   const issue = issueAt(path);
   return (
     <TextField
+      variant="secondary"
       {...field}
       className="w-full min-w-0"
       value={value}
@@ -37,9 +38,15 @@ export function TextInput(props: Readonly<TextInputProps>) {
     >
       <Label>{label}</Label>
       {isMultiline ? (
-        <TextArea ref={inputRef} rows={3} spellCheck={false} data-cy={`device-field-${path}`} />
+        <TextArea variant="secondary" ref={inputRef} rows={3} spellCheck={false} data-cy={`device-field-${path}`} />
       ) : (
-        <Input ref={inputRef} spellCheck={false} autoComplete="off" data-cy={`device-field-${path}`} />
+        <Input
+          variant="secondary"
+          ref={inputRef}
+          spellCheck={false}
+          autoComplete="off"
+          data-cy={`device-field-${path}`}
+        />
       )}
       {children}
       {description && <Description>{description}</Description>}

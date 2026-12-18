@@ -7,7 +7,7 @@ const LATER_TODAY = 18 * 60;
 const LATER_TOMORROW = 12 * 60;
 const LATER_DAYS = 13 * 60;
 
-export type SuggestionKind = 'next' | 'laterToday' | 'tomorrow' | 'later';
+export type SuggestionKind = 'next' | 'laterToday' | 'tomorrow' | 'later' | 'day';
 
 export interface Suggestion {
   kind: SuggestionKind;
@@ -47,20 +47,10 @@ export class SuggestionCollector {
     return this.found.length >= MAX_SUGGESTIONS;
   }
 
-  /**
-   * Adds the first of the starts. When that one is offered already there is nothing to add; when it overlaps another
-   * suggestion the next one that does not is taken (23:30 and then 00:30, not 00:00).
-   */
   private push(kind: SuggestionKind, starts: Date[]): void {
-    if (starts.length === 0 || this.found.length >= MAX_SUGGESTIONS) return;
-    if (this.found.some((suggestion) => suggestion.start.getTime() === starts[0].getTime())) return;
-    const start = starts.find((candidate) => !this.overlapsFound(candidate));
+    if (this.found.length >= MAX_SUGGESTIONS) return;
+    const start = nextOffer(this.found, starts, this.durationMinutes);
     if (start) this.found.push({ kind, start });
-  }
-
-  private overlapsFound(start: Date): boolean {
-    const length = this.durationMinutes * 60_000;
-    return this.found.some((suggestion) => Math.abs(suggestion.start.getTime() - start.getTime()) < length);
   }
 
   result(): Suggestion[] {
@@ -68,8 +58,39 @@ export class SuggestionCollector {
   }
 }
 
+/**
+ * The start to add from `starts` (earliest first). When the first one is offered already there is nothing to add; when
+ * it overlaps another suggestion the next one that does not is taken (23:30 and then 00:30, not 00:00).
+ */
+function nextOffer(found: Suggestion[], starts: Date[], durationMinutes: number): Date | undefined {
+  if (starts.length === 0 || found.some((suggestion) => suggestion.start.getTime() === starts[0].getTime())) {
+    return undefined;
+  }
+  const length = durationMinutes * 60_000;
+  return starts.find((candidate) =>
+    found.every((suggestion) => Math.abs(suggestion.start.getTime() - candidate.getTime()) >= length),
+  );
+}
+
 /** The time that is chosen from the start: this evening when there is one, otherwise the next free one. */
 export function preselected(suggestions: Suggestion[]): number {
   const evening = suggestions.findIndex((suggestion) => suggestion.kind === 'laterToday');
   return evening >= 0 ? evening : suggestions.length > 0 ? 0 : -1;
+}
+
+/** Local hours from which the suggestions of one chosen day start: the earliest, then midday, afternoon and evening. */
+const DAY_SLOTS = [0, 12 * 60, 15 * 60, 18 * 60];
+
+/**
+ * The suggestions for one chosen day: the earliest free start and the first one from 12:00, 15:00 and 18:00 on,
+ * without doubles and without overlapping each other (23:30 and then 00:30, not 00:00). `starts` is earliest first.
+ */
+export function suggestForDay(starts: Date[], timeZone: string, durationMinutes: number): Suggestion[] {
+  const found: Suggestion[] = [];
+  for (const from of DAY_SLOTS) {
+    const later = starts.filter((start) => localMinutesOfDay(start, timeZone) >= from);
+    const start = nextOffer(found, later, durationMinutes);
+    if (start) found.push({ kind: 'day', start });
+  }
+  return found;
 }

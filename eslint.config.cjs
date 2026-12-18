@@ -1,8 +1,9 @@
 const nx = require('@nx/eslint-plugin');
 const noHookReturnTypeConfig = require('./tools/eslint-rules/no-hook-return-type.config.cjs');
+const prettierConfig = require('eslint-config-prettier/flat');
 
 // Plugins have no database access (ATT-1146): no database engine, ORM, host entity or SDK subpath in plugin code,
-// examples and the SDK itself. The list is shared with the host's bundle check, scripts/check-persistence-boundaries.mjs
+// examples and the SDK itself. The list is shared with the host's bundle check, scripts/checks/check-persistence-boundaries.mjs
 // (which also catches dynamic import() and require()) and the packaging check; this rule gives editor feedback on
 // static imports. Plugin tests may open an engine (to compare a declared schema with a 1.x one). A flat-config rule
 // entry replaces an earlier one for the same files, so blocks that set `no-restricted-imports` for plugin code spread
@@ -186,8 +187,12 @@ module.exports = [
         },
       ]
     : []),
+  // Last, so it switches off every layout rule an earlier block turned on: Prettier owns formatting.
+  prettierConfig,
 ];
 
 // Shared with project configs that lint from their own folder (see no-hook-return-type.config.cjs).
 module.exports.noHookReturnTypeConfig = noHookReturnTypeConfig;
 module.exports.pluginStorageBoundaryConfig = pluginStorageBoundaryConfig;
+// Projects that add nx's flat/react after the base config re-enable layout rules; they end with this again.
+module.exports.prettierConfig = prettierConfig;

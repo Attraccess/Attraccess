@@ -8,8 +8,8 @@ import {
   type WagoPresetApplication,
   type ConfigurationValidationError,
 } from './model';
-// Every supported CC100 variant shares these terminals (pinned by digital-variants.spec.ts), so they are the variant check.
-import { DIGITAL_TERMINALS } from './digital';
+// Every supported CC100 variant has these channels (pinned by digital-variants.spec.ts); only their printed labels differ.
+import { digitalTerminalsFor } from './digital';
 import { configurationLimitErrors } from '../../shared/configuration-limits';
 
 /** Editor-only metadata, stored alongside provenance; never sent to a controller. */
@@ -42,31 +42,35 @@ export function editorMetadata(value: unknown): ConfigurationEditorMetadata {
   return { names, presets };
 }
 
-/** Editor validation before publishing: the configuration limits first, then the detailed model checks. */
-export function validateEditorSnapshot(snapshot: unknown): ConfigurationValidationError[] {
+/**
+ * Editor validation before publishing: the configuration limits first, then the detailed model checks. Messages name the
+ * terminals as printed on the controller's `model` (the 751-9402's outputs are DIO1–DIO4); unknown models read as 751-9301.
+ */
+export function validateEditorSnapshot(snapshot: unknown, model?: string | null): ConfigurationValidationError[] {
   // The same limits the runtime enforces on a new revision or rollback; checked first so an
   // oversized document is never walked by the detailed validation.
   const limits = configurationLimitErrors(snapshot, '$');
-  return limits.length ? limits : validateEditorModel(snapshot);
+  return limits.length ? limits : validateEditorModel(snapshot, model);
 }
 
 /**
  * Additional editor safeguards on the model itself, without the configuration limits; the version 1
  * wire model remains unchanged. Only call this directly on input already known to be within the limits.
  */
-export function validateEditorModel(snapshot: unknown): ConfigurationValidationError[] {
+export function validateEditorModel(snapshot: unknown, model?: string | null): ConfigurationValidationError[] {
   const errors = validateSnapshot(snapshot);
   if (errors.length) return errors;
+  const digitalTerminals = digitalTerminalsFor(model);
   const value = snapshot as WagoConfigurationSnapshot;
   const terminals = new Set<number>();
   const assignedPoints = new Set<string>();
   value.physicalPoints.forEach((point, index) => {
     if (point.hardwareProfile !== '751-9301') return;
-    if (!DIGITAL_TERMINALS.some((terminal) => terminal.channel === point.channel))
+    if (!digitalTerminals.some((terminal) => terminal.channel === point.channel))
       errors.push({
         path: `physicalPoints[${index}].channel`,
         code: 'unsupported_terminal',
-        message: 'select DO1–DO4 or DI1–DI8',
+        message: `select ${terminalRange(digitalTerminals, 'output')} or ${terminalRange(digitalTerminals, 'input')}`,
       });
     if (terminals.has(point.channel))
       errors.push({
@@ -80,7 +84,7 @@ export function validateEditorModel(snapshot: unknown): ConfigurationValidationE
     const path = `logicalChannels[${index}]`;
     const point = value.physicalPoints.find((point) => point.id === channel.physicalPointId);
     if (point?.hardwareProfile === '751-9301') {
-      const terminal = DIGITAL_TERMINALS.find((terminal) => terminal.channel === point.channel);
+      const terminal = digitalTerminals.find((terminal) => terminal.channel === point.channel);
       if (
         terminal &&
         (!channel.capabilities.includes(terminal.direction) ||
@@ -120,7 +124,20 @@ export function validateEditorModel(snapshot: unknown): ConfigurationValidationE
   return errors;
 }
 
-export function previewConfigurationPreset(snapshot: WagoConfigurationSnapshot, application: WagoPresetApplication) {
+/** `DO1–DO4`: the first and last label of the terminals in one direction. */
+function terminalRange(
+  terminals: readonly { label: string; direction: 'input' | 'output' }[],
+  direction: 'input' | 'output',
+) {
+  const labels = terminals.filter((terminal) => terminal.direction === direction).map((terminal) => terminal.label);
+  return `${labels[0]}–${labels[labels.length - 1]}`;
+}
+
+export function previewConfigurationPreset(
+  snapshot: WagoConfigurationSnapshot,
+  application: WagoPresetApplication,
+  model?: string | null,
+) {
   const errors = validateSnapshot(snapshot);
   if (errors.length) throw new Error(errors.map((error) => `${error.path}: ${error.message}`).join('; '));
   const candidate = applyPreset(snapshot, application);
@@ -128,7 +145,7 @@ export function previewConfigurationPreset(snapshot: WagoConfigurationSnapshot, 
     draftHash: configurationHash(snapshot),
     snapshot: candidate,
     diff: configurationDiff(snapshot, candidate),
-    errors: validateEditorSnapshot(candidate),
+    errors: validateEditorSnapshot(candidate, model),
   };
 }
 
@@ -138,8 +155,9 @@ export function selectPresetChanges(
   application: WagoPresetApplication,
   paths: string[],
   expectedHash: string,
+  model?: string | null,
 ) {
-  const preview = previewConfigurationPreset(snapshot, application);
+  const preview = previewConfigurationPreset(snapshot, application, model);
   if (expectedHash !== preview.draftHash) throw new Error('draft changed; preview the preset again');
   if (!Array.isArray(paths) || paths.some((path) => !preview.diff.some((change) => change.path === path)))
     throw new Error('unknown preset change');
@@ -169,7 +187,7 @@ export function selectPresetChanges(
     return previous;
   }
   const candidate = copy(snapshot, preview.snapshot, '$') as WagoConfigurationSnapshot;
-  const errors = validateEditorSnapshot(candidate);
+  const errors = validateEditorSnapshot(candidate, model);
   if (errors.length) throw new Error(errors.map((error) => `${error.path}: ${error.message}`).join('; '));
   return candidate;
 }

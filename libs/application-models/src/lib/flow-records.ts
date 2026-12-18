@@ -8,12 +8,16 @@ export type FlowScope = 'resource' | 'global';
 
 export type ResourceFlowVariableValueType = 'string' | 'number' | 'boolean' | 'object' | 'array' | 'null';
 
+/** How a flow is edited: with the wizard of simple mode, or on the canvas. A simple flow's graph fits the wizard exactly. */
+export type FlowEditorMode = 'simple' | 'advanced';
+
 /** A named flow: one of a resource's flows, or a global flow. */
 export interface FlowRecord {
   id: number;
   name: string;
   description: string | null;
   enabled: boolean;
+  editorMode: FlowEditorMode;
   scope: FlowScope;
   /** The owning resource of a resource flow; null for a global flow. */
   resourceId: number | null;

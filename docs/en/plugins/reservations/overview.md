@@ -34,9 +34,10 @@ are not enabled, nothing changes.
 
 ## Where it appears
 
-- A booking card on the resource detail page and a **My reservations** list for members.
+- A compact **This week** section on the resource detail page and a **My reservations** list for members.
 - A **Manage reservations** page in the sidebar for resource managers (approvals and all bookings).
-- A **Reservations** section in the resource settings and in the system settings (timezone) for administrators.
+- A **Reservations** group in the resource settings and a **Reservations** section in the system settings (timezone)
+  for administrators.
 - Attractap readers with a display, which show booking notes and ask follow-up questions (see
   [Reader Display](attractap/reader-ui.md)). On an Attractap Touch with firmware 2.23.0 or newer, members also
   [book, change and cancel](attractap/using-the-reader.md#reserve-a-machine) there.

@@ -1,6 +1,6 @@
 {
   "drawer": {
-    "title": "Filtere Ressourcen",
+    "title": "Ressourcen filtern",
     "options": {
       "onlyInUseByMe": "ist in Verwendung durch mich",
       "onlyWithPermissions": "ich bin bereits Eingewiesen / Berechtigt",

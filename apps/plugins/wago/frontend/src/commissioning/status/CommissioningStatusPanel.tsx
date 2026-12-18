@@ -4,7 +4,7 @@ import { AlertCircleIcon, CheckCircle2Icon, CpuIcon } from 'lucide-react';
 import type { CommissioningSession } from '../../api/client';
 import { commissioningLabel } from '../../controllers/commissioningLabel';
 import { useWagoTranslations } from '../../i18n';
-import { canRecover, parseActivityLog } from '../model';
+import { failureNextStep, parseActivityLog } from '../model';
 
 export function CommissioningStatusPanel({ isActive, session }: { isActive: boolean; session: CommissioningSession }) {
   const { t, tBackendMessage } = useWagoTranslations();
@@ -29,15 +29,7 @@ export function CommissioningStatusPanel({ isActive, session }: { isActive: bool
         <p>{tBackendMessage(session.failureReason)}</p>
         {failedCheckpoint && <p>{t('commissioningUI.failedDuring', { step: tBackendMessage(failedCheckpoint) })}</p>}
         <p>{t('commissioningUI.failedHost', { host: session.targetHost })}</p>
-        <p>
-          {t(
-            canRecover(session) || session.dockerProvisionState
-              ? 'commissioningUI.cleanupNext'
-              : session.deliveryRetryable === false
-                ? 'commissioningUI.newSessionNext'
-                : 'commissioningUI.retryNext',
-          )}
-        </p>
+        <p>{t(`commissioningUI.${failureNextStep(session)}Next`)}</p>
       </StatusAlert>
     );
   }

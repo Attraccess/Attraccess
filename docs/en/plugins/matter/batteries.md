@@ -31,7 +31,7 @@ status.
 - **Device list**: a chip with the device's weakest battery, such as **Battery 8%**, or its status (**OK**, **Low**,
   **Critical**) when the device reports no percentage. Red when the battery is critical, yellow when it asks for
   attention: low, due for replacement or with a charging fault.
-- **Batteries tab** (with `matter.devices.read`): every battery in the fabric, lowest charge first, unknown charges
+- **Batteries tab** of the **Matter** section under **Settings** (with `matter.devices.read`): every battery in the fabric, lowest charge first, unknown charges
   last. See [Batteries](plugins/matter/admin-ui.md#batteries).
 - **Device page**: all values of each battery.
 

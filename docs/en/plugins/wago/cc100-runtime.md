@@ -9,9 +9,9 @@
 
 ## Front panel configuration and live controls
 
-The controller configuration page shows all four outputs and eight inputs. It also shows the commissioned variant's other terminals (analogue inputs and outputs, RTD, and CAN on the `751-9401` or DALI on the `751-9403`) under **Not supported yet**; they cannot be configured. Name a terminal to use it; clearing its name removes that binding. Terminal and device settings open in side drawers. RS-485 settings are shared across devices, while each Modbus device specifies its address, profile, polling interval, and serial or TCP link. Built-in profiles are read-only; Customize creates an editable copy, including register function codes, address bases and byte/word order.
+The **Configuration · WAGO** tab of the controller's device page (`/devices/wago/<id>/configuration`) shows all four outputs (DO1–DO4, or X5 DIO1–DIO4 on the `751-9402`) and eight inputs. It also shows the commissioned variant's other terminals (analogue inputs and outputs, RTD, further DIO, CAN or DALI, depending on the model) under **Not supported yet**; they cannot be configured. Name a terminal to use it; clearing its name removes that binding. Terminal and device settings open in side drawers. RS-485 settings are shared across devices, while each Modbus device specifies its address, profile, polling interval, and serial or TCP link. Built-in profiles are read-only; Customize creates an editable copy, including register function codes, address bases and byte/word order.
 
-Edits stay unapplied until **Apply to controller**. **Discard** restores the applied configuration. Existing flow impacts still require confirmation. Revision history and rollback are available on the separate **Revision history** page.
+Edits stay unapplied until **Apply to controller**. **Discard** restores the applied configuration. Existing flow impacts still require confirmation. Revision history and rollback are on the **History · WAGO** tab (`/devices/wago/<id>/history`). Your edits are kept as a draft on the server, so switching to another tab does not lose them.
 
 Live controls require a current runtime advertising `front-panel-v1` and a matching applied revision. They always use applied channel identities and behavior, including while settings have unapplied edits. Manual commands are acknowledged MQTT commands with `source: "manual"`; the runtime reports `manualOutputChannelIds` in its retained state. The next successful flow command takes over that output. **Release** clears manual ownership without writing hardware or changing its current state; automatic pulse completion and disconnect policies still apply. Release does not restore a previous flow state.
 
@@ -19,7 +19,7 @@ Input inversion affects reported input state, guards and feedback. Modbus switch
 
 ## Change the MQTT server or stored SSH address
 
-For a fully managed controller, open **Details → Advanced → Change or update MQTT server**. Enter its private IPv4 address on the new network and select an Attraccess MQTT server. Selecting the current server again refreshes its current address, TLS settings and device credentials. Select **Update only the CC100 address** to verify and save the new SSH destination without provisioning MQTT credentials or restarting the runtime. The address field changes where Attraccess connects; it does not configure the CC100's network.
+For a fully managed controller, open the controller's device page and select **Settings → Controller → Advanced → Change or update MQTT server**. Enter its private IPv4 address on the new network and select an Attraccess MQTT server. Selecting the current server again refreshes its current address, TLS settings and device credentials. Select **Update only the CC100 address** to verify and save the new SSH destination without provisioning MQTT credentials or restarting the runtime. The address field changes where Attraccess connects; it does not configure the CC100's network.
 
 The first SSH connection uses the entered address and the existing pinned host fingerprint. Neither the previous controller address nor the previous broker needs to respond. The restricted management account receives only fixed helper commands; signed helper publication supplies the updated operation. **Restore previous SSH access** retires automatic management and is not part of a network change.
 
@@ -59,7 +59,7 @@ or action changes never require a bump.
 
 The comparison takes several minutes and checks committed changes only. A
 `runtimeVersion` increase always skips it. Run it locally with
-`node scripts/check-wago-runtime-version.mjs origin/main`.
+`node scripts/release/check-wago-runtime-version.mjs origin/main`.
 
 Managed updates keep an installed runtime of the same version, even if rebuilding
 the Docker image changes its config digest. They still refresh the signed management
@@ -161,7 +161,7 @@ The scoped read-only helper operation `storage-status <management-token>` report
 each storage path, available/required KiB, filesystem and mountpoint, followed by
 sizes of retained update-system upload/journal paths. It does not take the mutation
 lock or delete files. Failed admission preserves validated path/capacity figures
-through SSH classification and durable update status. The details drawer explains
+through SSH classification and durable update status. The **Controller** card on the controller's **Settings** tab explains
 the shortfall in MiB and whether the previous runtime recovered or recovery remains
 pending. Arbitrary remote stderr and credentials are never stored or displayed.
 `receiver-status <management-token>` is a read-only compatibility probe for the
@@ -170,13 +170,12 @@ mutation lock or changing runtime state.
 
 Automatic reconciliation is registered for **new managed enrolments**. Existing
 registrations are not migrated or silently adopted: remove and re-enrol them.
-The controller table shows the before/after runtime versions and a live update
+The **Controller** card shows the before/after runtime versions and a live update
 phase with an activity bar. The bar is indeterminate because the updater reports
 phases rather than a transfer percentage. Different images with the same version
-include a short image ID. Each table row uses at most two lines of text; failures,
-retry times, SSH setup prerequisites and recovery controls are available in its
-**Details** drawer. Search matches device names, IDs and saved IP addresses.
-Pagination limits rendering and status polling to 25 rows at a time. Startup,
+include a short image ID. Failures,
+retry times, SSH setup prerequisites and recovery controls are in the same card.
+The list of devices is the core list, with its own search and paging. Startup,
 permanent runtime heartbeats and a 30-second retry sweep drive reconciliation,
 with at most two updates active.
 New connections and changed image identities request reconciliation immediately,
@@ -211,18 +210,18 @@ Failed output shutdowns keep readiness false and are retried while heartbeat and
 communication continue. Device-side gating requires this runtime version; older installed images acquire it through their first automatic update. During that first update from a version before 0.3.14, the old image still switches every output off at switch-over, `hold` outputs included.
 
 If the server offers a different build with the same runtime version, an up-to-date
-controller keeps the installed one. The **Details** drawer then shows **Up to date (same
+controller keeps the installed one. The **Controller** card then shows **Up to date (same
 version; rebuild not installed)** with the installed image.
-The **Details** drawer explains classified blockers and recovery steps in English and German,
+The **Controller** card explains classified blockers and recovery steps in English and German,
 including missing runtime assets, SSH identity/authentication, CODESYS conflicts,
 storage, transfer, readiness and recovery failures.
 The managed-access state **verified** means only that the SSH management key was
 proved. SSH cutover and reboot verification finish automatically after a fresh
 permanent MQTT connection, enrolment-credential revocation, applied configuration
-and runtime readiness are confirmed. The table shows a short setup status; its
-**Details** drawer shows the actual pending prerequisite and progress during
+and runtime readiness are confirmed. The device list shows a short status; the
+**Controller** card shows the actual pending prerequisite and progress during
 SSH cutover/reboot. There is no manual continue
-action. When configuration is pending, select **Configure**, then **Apply to controller** on the
+action. When configuration is pending, open the **Configuration · WAGO** tab, then select **Apply to controller** on the
 **Inputs & outputs** front panel, and resolve any rejection shown there; SSH setup resumes
 automatically after the controller confirms it.
 Settled current controllers are rechecked over SSH at most once every five minutes;
@@ -301,7 +300,7 @@ does not make a running controller appear offline. Helper publication and every
 runtime transaction still validate private root-owned paths and wait at most
 310 seconds for the writer lock before changing anything.
 Setup failures retain a fixed diagnostic for the failed step and
-are shown in the controller’s Details drawer; raw SSH output and credentials
+are shown in the **Controller** card on the controller's **Settings** tab; raw SSH output and credentials
 are never included.
 
 The **Recovery tools** section contains **Reveal root password (audited)**,
@@ -656,7 +655,7 @@ Record evidence against [ATT-984](https://linear.app/attraccess/issue/ATT-984/va
 Managed enrolment, managed-access retry and automatic reconciliation are available without additional environment configuration. Commissioning verifies controller compatibility, runtime prerequisites and encrypted management credentials before proceeding. Background reconciliation starts with the plugin and only manages controllers with an enrolled identity. New runtime connections trigger immediate reconciliation; periodic heartbeats coalesce fallback fleet scans into at most one new scan per 30 seconds. Encrypted recovery disclosure and bootstrap-restoration actions remain available to resource managers (`resources.update`). Physical FW31 qualification remains a separate release requirement: recovery, SSH rejection, watchdog/reboot and repeated-update acceptance must be tested on an isolated bench controller.
 
 Resource managers can retry a failed, blocked or recovery-required runtime update from
-the **Recovery tools** section in the controller’s **Details** drawer. This advances the durable retry deadline under the shared device
+the **Recovery tools** section in the **Controller** card on the controller's **Settings** tab. This advances the durable retry deadline under the shared device
 lease; it preserves outstanding rollback and accepted-cleanup receipts and finishes
 those before starting a newer image.
 Retirement is checked again after acquiring device ownership, and conditional access
@@ -667,7 +666,7 @@ A routine check of an unchanged runtime does not start an update. It is shown as
 
 ## Remove a controller
 
-**Remove controller** undoes the commissioning of a claimed CC100 over managed SSH
+**Remove controller** (button in the **Controller** card on the **Settings** tab; the **Delete** of the device page is not offered for a controller) undoes the commissioning of a claimed CC100 over managed SSH
 before Attraccess deletes anything. It requires `resources.update` (Update Resources), a reachable
 controller with no running operation and no pending MQTT/address change. It:
 
@@ -696,7 +695,7 @@ key can still be recovered.
 If a step fails, removal stops, nothing is deleted in Attraccess, and the message names
 the step. Every step can be repeated, so fix the cause and remove the controller again.
 After a failed attempt, and right away for a controller without managed SSH access,
-the **Details** drawer also offers **Force delete**: it deletes
+the **Controller** card also offers **Force delete**: it deletes
 the registration and its configuration revisions and revokes the broker credentials
 without touching the CC100. The device keeps the runtime, the managed SSH access and
 the generated root password and may need a factory reset; the recovery password stays
@@ -704,3 +703,30 @@ available in the retained commissioning record. Controllers without managed SSH 
 such as manual installations, can only be force deleted. Force delete is audited
 separately from a normal removal. A registration that was never claimed is removed
 without any device access.
+
+### When the MQTT server cannot revoke credentials automatically
+
+Attraccess revokes the controller's broker credentials itself only when its MQTT server
+has automatic credential provisioning. Without it, removal cannot finish on its own. It
+stops with `409 Manual credential revocation is required` **before** it touches the
+CC100, and checks again before it revokes or deletes anything. **Remove**, and
+**Force delete** where it is offered, then show which credentials to revoke, and a
+checkbox:
+
+- First revoke them on the broker. On the MQTT server shown in the dialog, remove or
+  disable the MQTT user `wago-controller-<hardware ID>` in the vhost `/` and its ACLs,
+  and do not grant wildcard access in its place. An enrollment that was never used
+  shows its own user the same way.
+- Then tick **I revoked the credentials** and confirm. Without the tick the dialog asks
+  for it and sends nothing. The confirmation covers exactly the credentials the dialog
+  listed. If removal now needs others revoked by hand, for example because a broker
+  that provisions automatically could not be reached, nothing is removed and the dialog
+  shows the new list and asks again.
+
+With the tick, **Remove** cleans up a managed CC100 exactly as above, and **Force
+delete** leaves the device alone. Credentials on servers that do have automatic
+provisioning are still revoked automatically. Attraccess cannot check what you did on
+the broker: the confirmation is your word, so the audit log records it as
+`manual_revocation_confirmed` with the user (or API token) who confirmed, in place of
+`unclaim` or `forced_unclaim`, and with `removal: cleanup` or `removal: force`. A direct
+`DELETE controllers/:id` still answers `409` without that confirmation.

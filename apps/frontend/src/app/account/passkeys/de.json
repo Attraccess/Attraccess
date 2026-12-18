@@ -1,7 +1,7 @@
 {
   "title": "Passkeys",
-  "description": "Melde dich mit Fingerabdruck, Gesicht oder Passwortmanager an statt mit einem Passwort.",
-  "empty": "Du hast noch keinen Passkey hinzugefügt.",
+  "description": "Melden Sie sich mit Fingerabdruck, Gesicht oder Passwortmanager an statt mit einem Passwort.",
+  "empty": "Sie haben noch keinen Passkey hinzugefügt.",
   "neverUsed": "Nie",
   "columns": {
     "name": "Name",
@@ -15,7 +15,7 @@
   },
   "deleteConfirm": {
     "title": "Passkey {{name}} löschen?",
-    "message": "Du kannst dich danach nicht mehr mit diesem Passkey anmelden. Das kann nicht rückgängig gemacht werden."
+    "message": "Sie können sich danach nicht mehr mit diesem Passkey anmelden. Das kann nicht rückgängig gemacht werden."
   },
   "success": {
     "added": "Passkey hinzugefügt",

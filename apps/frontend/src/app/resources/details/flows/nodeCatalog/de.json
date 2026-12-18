@@ -6,7 +6,7 @@
   "expand": "Ausklappen",
   "empty": "Keine Knoten für diese Ressource verfügbar.",
   "loading": "Knoten werden geladen…",
-  "error": "Knoten konnten nicht geladen werden. Bitte versuche es erneut.",
+  "error": "Knoten konnten nicht geladen werden. Bitte versuchen Sie es erneut.",
   "domains": {
     "usage-sessions": "Nutzungssitzungen",
     "operation-activity": "Betrieb & Aktivität",

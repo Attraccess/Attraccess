@@ -229,6 +229,7 @@ export function startWsClient(serverUrl: string, firstRun: boolean): void {
         platform: process.platform,
         arch: process.arch,
         appVersion: app.getVersion(),
+        updateExtension: osAdapter.updateExtension,
       });
     }
   });
@@ -247,6 +248,7 @@ export function startWsClient(serverUrl: string, firstRun: boolean): void {
       platform: process.platform,
       arch: process.arch,
       appVersion: app.getVersion(),
+      updateExtension: osAdapter.updateExtension,
     });
 
     // install OS startup entry so the companion launches automatically after login

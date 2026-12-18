@@ -1,7 +1,7 @@
 {
-  "title": "Dein Gruppenzugriff hat sich geändert",
-  "grantedMaintainer": "Du wurdest zum Wartenden für die Gruppe „{groupName}“ ernannt.",
-  "grantedIntroducer": "Du wurdest zum Einweiser für die Gruppe „{groupName}“ ernannt.",
-  "revokedMaintainer": "Dein Wartenden-Status für die Gruppe „{groupName}“ wurde entzogen.",
-  "revokedIntroducer": "Dein Einweiser-Status für die Gruppe „{groupName}“ wurde entzogen."
+  "title": "Ihr Gruppenzugriff hat sich geändert",
+  "grantedMaintainer": "Sie wurden zum Wartenden für die Gruppe „{groupName}“ ernannt.",
+  "grantedIntroducer": "Sie wurden zum Einweiser für die Gruppe „{groupName}“ ernannt.",
+  "revokedMaintainer": "Ihr Wartenden-Status für die Gruppe „{groupName}“ wurde entzogen.",
+  "revokedIntroducer": "Ihr Einweiser-Status für die Gruppe „{groupName}“ wurde entzogen."
 }

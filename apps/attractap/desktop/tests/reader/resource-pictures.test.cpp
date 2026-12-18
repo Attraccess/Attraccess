@@ -36,6 +36,28 @@ std::vector<lv_obj_t *> imagesOf(lv_obj_t *screen, int32_t width, int32_t height
     return found;
 }
 
+// The default picture (ATT-1600), or its greyed copy, is what an image shows.
+bool showsDefault(lv_obj_t *image)
+{
+    const void *src = lv_image_get_src(image);
+    return src == &resource_default_72_image || src == ResourcePicture::defaultPicture(ResourcePicture::Variant::Thumb, true);
+}
+
+// The thumbnails that show a picture of the resource itself (not the default one).
+std::vector<lv_obj_t *> realThumbs(lv_obj_t *screen)
+{
+    auto found = imagesOf(screen, 72, 72);
+    found.erase(std::remove_if(found.begin(), found.end(), showsDefault), found.end());
+    return found;
+}
+
+// The thumbnail of a row is the picture inside the tappable holder that is the row's first child (ATT-1599).
+lv_obj_t *thumbOf(const char *name)
+{
+    return lv_obj_get_child(lv_obj_get_child(lv_obj_get_parent(lv_obj_get_parent(requireLabel(lv_screen_active(), name))), 0), 0);
+}
+bool rowShowsDefault(const char *name) { return showsDefault(thumbOf(name)); }
+
 // Whether a pixel of the picture an image shows has no colour (red, green and blue alike, within RGB565 rounding).
 bool greyAt(lv_obj_t *image, uint32_t x, uint32_t y)
 {
@@ -87,21 +109,29 @@ void ReaderWorkflow::testResourcePictures()
         do { assert(server.count(type)); } while (serveNext(requested("resourceId").as<int>() == 1 ? "a" : "b"));
     };
     const auto idle = [&] { const auto count = server.count(type); pump(400); return server.count(type) == count; };
-    const auto rowPictures = [&] { return imagesOf(lv_screen_active(), 72, 72); };
+    const auto rowPictures = [&] { return realThumbs(lv_screen_active()); };
+    // The thumbnail of a row is its first child; a tap on it opens the resource like a tap on the name (ATT-1599).
+    const auto tapThumb = [&](const char *name) {
+        lv_obj_t *const row = lv_obj_get_parent(lv_obj_get_parent(requireLabel(lv_screen_active(), name)));
+        lv_obj_t *const thumb = lv_obj_get_child(row, 0);
+        assert(lv_obj_get_width(thumb) == 72 && lv_obj_has_flag(thumb, LV_OBJ_FLAG_CLICKABLE));
+        lv_obj_send_event(thumb, LV_EVENT_CLICKED, nullptr);
+        pump();
+    };
 
-    // The list before anybody signs in: initials first, the pictures as they arrive, one request at a time.
+    // The list before anybody signs in: the default picture first, the pictures as they arrive, one request at a time.
     imageVersions = {{1, "v1"}, {2, "v1"}};
     list(false);
     assert(server.count(type) == 1);
     assert(requested("resourceId").as<int>() == 1 && requested("variant").as<std::string>() == "thumb" &&
            requested("version").as<std::string>() == "v1" && requested("offset").as<int>() == 0);
-    assert(shown("L") && shown("CF") && rowPictures().empty());
-    display.capture(output, "pic-01-list-initials");
+    assert(rowShowsDefault("Lasercutter") && rowShowsDefault("CNC Fräse") && rowPictures().empty());
+    display.capture(output, "pic-01-list-default");
     // A picture that arrives replaces the thumbnail only: the rows stay (and with them a press or a scroll).
     lv_obj_t *const laserRow = lv_obj_get_parent(label(lv_screen_active(), "Lasercutter"));
     serveAll();
     assert(idle());
-    assert(rowPictures().size() == 2 && !shown("CF"));
+    assert(rowPictures().size() == 2 && !rowShowsDefault("CNC Fräse"));
     assert(lv_obj_get_parent(label(lv_screen_active(), "Lasercutter")) == laserRow);
     assert(server.count(type) == 2); // a picture that fits one piece is one request; the door has none
     display.capture(output, "pic-02-list-signed-out");
@@ -155,12 +185,20 @@ void ReaderWorkflow::testResourcePictures()
     assert(kept().pendingGraveyard() == 0);
     display.capture(output, "pic-07-list-signed-in");
 
-    // A picture that changes while the list is shown: initials, then the new one.
+    // The picture opens the resource like its name does.
+    tapThumb("Lasercutter");
+    assert(onScreen(Display::resourceDetailsScreen) && shown("Lasercutter"));
+    serveAll();
+    pump(100);
+    click(LV_SYMBOL_LEFT);
+    assert(onScreen(Display::resourceListScreen) && rowPictures().size() == 2 && idle());
+
+    // A picture that changes while the list is shown: default picture, then the new one.
     const uint32_t oldPixels = pixelsOf(rowPictures()[0]);
     imageVersions[1] = "v2";
     list();
     assert(requested("resourceId").as<int>() == 1 && requested("version").as<std::string>() == "v2");
-    assert(shown("L") && rowPictures().size() == 1);
+    assert(rowShowsDefault("Lasercutter") && rowPictures().size() == 1);
     const auto count = server.count(type);
     answer(*this, type, "\"offset\":0,\"size\":" + std::to_string(fixture("resource-b-thumb.jpg").size()) + ",\"data\":\"" +
                             base64(fixture("resource-b-thumb.jpg")) + "\"");
@@ -172,9 +210,9 @@ void ReaderWorkflow::testResourcePictures()
     // A picture that is taken away; the details of a resource without one are what they were.
     imageVersions.erase(1);
     list();
-    assert(rowPictures().size() == 1 && shown("L") && idle());
+    assert(rowPictures().size() == 1 && rowShowsDefault("Lasercutter") && idle());
     display.capture(output, "pic-09-list-removed");
-    click("Lasercutter");
+    tapThumb("Lasercutter"); // the default picture opens it as well
     assert(onScreen(Display::resourceDetailsScreen) && idle());
     assert(imagesOf(lv_screen_active(), 480, 190).empty());
     display.capture(output, "pic-10-details-without-picture");
@@ -220,7 +258,7 @@ void ReaderWorkflow::testBillingBesidePictures()
     active = false;
     login();
     if (server.last(type)["data"]["payload"]["version"].as<std::string>() == "p1") serve("a");
-    assert(imagesOf(lv_screen_active(), 72, 72).size() == 1 && shown("CF") && shown("€"));
+    assert(realThumbs(lv_screen_active()).size() == 1 && rowShowsDefault("CNC Fräse") && shown("€"));
     const auto insideButton = [&](const char *price) {
         auto *line = requireLabel(lv_screen_active(), price);
         const lv_area_t text = areaOf(line), button = areaOf(lv_obj_get_parent(line));
@@ -247,6 +285,7 @@ void ReaderWorkflow::testBillingBesidePictures()
     display.capture(output, "pic-15-details-cost");
 
     // To the balance and through a payment: the picture is back on the details, and the top-up has the check ring.
+    click(LV_SYMBOL_LEFT); // the balance button is on the list (ATT-1595)
     click("€");
     answer(*this, "BILLING_GET_BALANCE", R"("balance":"24,50 EUR","negative":false,"currency":"EUR","topUpAvailable":true,"runningSession":true)");
     assert(banner().empty());
@@ -257,6 +296,8 @@ void ReaderWorkflow::testBillingBesidePictures()
     assert(shown("Aufgeladen") && imagesOf(lv_screen_active(), 136, 136).empty());
     display.capture(output, "pic-16-topped-up");
     click("OK");
+    assert(onScreen(Display::resourceListScreen));
+    click("Lasercutter");
     assert(onScreen(Display::resourceDetailsScreen) && shown("Sitzung beenden"));
     if (banner().empty()) serve("a");
     assert(banner().size() == 1);
@@ -267,7 +308,7 @@ void ReaderWorkflow::testBillingBesidePictures()
     list(false);
 }
 
-// Pictures that do not come: the initials stay, and the reader asks again with a list a minute later, not with every
+// Pictures that do not come: the default picture stays, and the reader asks again with a list a minute later, not with every
 // list. The CNC Fräse (resource 2) changes its picture each time, so each case starts with a fresh request.
 void ReaderWorkflow::testResourcePictureFailures()
 {
@@ -293,30 +334,30 @@ void ReaderWorkflow::testResourcePictureFailures()
     list(false);
     assert(onScreen(Display::resourceListScreen) && idle());
 
-    // Not available: the initials stay and no list within the minute asks again.
+    // Not available: the default picture stays and no list within the minute asks again.
     change("f1");
     answer(*this, type, "\"error\":\"IMAGE_NOT_AVAILABLE\"");
-    assert(idle() && shown("CF") && kept().failedCount() == 1);
-    assert(quietList() && shown("CF"));
+    assert(idle() && rowShowsDefault("CNC Fräse") && kept().failedCount() == 1);
+    assert(quietList() && rowShowsDefault("CNC Fräse"));
     hostAdvanceMillis(30000);
-    assert(quietList() && shown("CF"));
+    assert(quietList() && rowShowsDefault("CNC Fräse"));
 
     // A file that is no JPEG: it cannot be shown.
     change("f2");
     piece(0, std::string(600, 'x'), 600);
-    assert(idle() && shown("CF") && kept().failedCount() == 1);
+    assert(idle() && rowShowsDefault("CNC Fräse") && kept().failedCount() == 1);
 
     // The server made the picture again between two pieces: the second says another size and is not taken.
     change("f3");
     piece(0, thumb.substr(0, 700), thumb.size());
     assert(requested("offset").as<size_t>() == 700);
     piece(700, thumb.substr(700), thumb.size() + 1);
-    assert(idle() && shown("CF") && kept().failedCount() == 1);
+    assert(idle() && rowShowsDefault("CNC Fräse") && kept().failedCount() == 1);
 
     // No answer at all.
     change("f4");
     hostAdvanceMillis(21000); pump();
-    assert(idle() && shown("CF") && kept().failedCount() == 1);
+    assert(idle() && rowShowsDefault("CNC Fräse") && kept().failedCount() == 1);
 
     // The connection drops while a piece is on its way: back online, the rest is asked for from where it stopped.
     change("f5");
@@ -329,18 +370,18 @@ void ReaderWorkflow::testResourcePictureFailures()
     assert(requestIdOf(type) != lost && requested("resourceId").as<int>() == 2 && requested("offset").as<size_t>() == 700);
     piece(700, thumb.substr(700), thumb.size());
     pump(300);
-    assert(onScreen(Display::resourceListScreen) && !shown("CF") && imagesOf(lv_screen_active(), 72, 72).size() == 2);
+    assert(onScreen(Display::resourceListScreen) && !rowShowsDefault("CNC Fräse") && realThumbs(lv_screen_active()).size() == 2);
 
     // A picture that failed is fetched again with the first list a minute after the failure.
     change("f6");
     answer(*this, type, "\"error\":\"IMAGE_NOT_AVAILABLE\"");
-    assert(idle() && shown("CF"));
+    assert(idle() && rowShowsDefault("CNC Fräse"));
     hostAdvanceMillis(61000);
     const auto before = server.count(type);
     list(false);
     assert(server.count(type) == before + 1 && requested("resourceId").as<int>() == 2 && requested("version").as<std::string>() == "f6");
     piece(0, thumb, thumb.size());
     pump(300);
-    assert(idle() && !shown("CF") && kept().failedCount() == 0);
+    assert(idle() && !rowShowsDefault("CNC Fräse") && kept().failedCount() == 0);
     display.capture(output, "pic-12-list-after-retry");
 }

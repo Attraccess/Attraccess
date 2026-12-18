@@ -1,4 +1,7 @@
-import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
+import { deriveSidecarCaCertificate } from '@attraccess/matter-contract/tls-identity';
+import { execFileSync, spawn, spawnSync, type ChildProcess } from 'node:child_process';
+import { request as httpsRequest } from 'node:https';
+import type { TLSSocket } from 'node:tls';
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -11,6 +14,38 @@ const root = resolve(__dirname, '../../..');
 const TOKEN = 'built-test-token-0123456789abcdef0123456789';
 const authorized = { authorization: `Bearer ${TOKEN}` };
 const entry = join(root, 'dist/apps/matter-sidecar/main.js');
+const healthcheckEntry = join(root, 'dist/apps/matter-sidecar/healthcheck.js');
+
+/** Runs the bundled container health check and returns its exit code. */
+function healthcheck(env: Record<string, string>): number | null {
+  return spawnSync(process.execPath, [healthcheckEntry], { env: { PATH: process.env.PATH ?? '', ...env } }).status;
+}
+
+/** GET over HTTPS to 127.0.0.1 as `host.docker.internal`, trusting only `ca`; the status and the certificate fingerprint. */
+function httpsGet(port: number, path: string, ca: string): Promise<{ status: number; fingerprint: string }> {
+  return new Promise((resolveGet, reject) => {
+    const req = httpsRequest(
+      {
+        host: '127.0.0.1',
+        port,
+        path,
+        servername: 'host.docker.internal',
+        headers: { host: 'host.docker.internal' },
+        ca,
+        agent: false,
+      },
+      (res) => {
+        res.resume();
+        resolveGet({
+          status: res.statusCode ?? 0,
+          fingerprint: (res.socket as TLSSocket).getPeerCertificate().fingerprint256,
+        });
+      },
+    );
+    req.on('error', reject);
+    req.end();
+  });
+}
 const rootPackage = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
 
 type Started = {
@@ -155,10 +190,58 @@ describe('built sidecar process', () => {
     expect(started.stdout.join('')).not.toContain('listening');
   });
 
-  it('refuses a remote bind that has neither TLS nor the explicit insecure flag', async () => {
+  it('refuses a remote bind without allowed hosts', async () => {
     const started = launch({ MATTER_SIDECAR_PORT: '0', MATTER_SIDECAR_BIND_HOST: '0.0.0.0' });
     expect(await started.exited).toBe(1);
-    expect(started.stderr.join('')).toMatch(/MATTER_SIDECAR_ALLOWED_HOSTS.*MATTER_SIDECAR_ALLOW_INSECURE_REMOTE=true/s);
+    expect(started.stderr.join('')).toMatch(/MATTER_SIDECAR_ALLOWED_HOSTS: required/);
+  });
+
+  it('serves a remote bind over TLS derived from the token, the same certificate after a restart', async () => {
+    const env = {
+      MATTER_SIDECAR_PORT: '0',
+      MATTER_SIDECAR_BIND_HOST: '0.0.0.0',
+      MATTER_SIDECAR_ALLOWED_HOSTS: 'host.docker.internal',
+    };
+    const fingerprints: string[] = [];
+    for (let run = 0; run < 2; run += 1) {
+      const started = launch(env);
+      const port = await ready(started);
+      expect(started.stdout.join('')).toContain('"tlsSource":"derived"');
+      const answer = await httpsGet(port, '/health/live', deriveSidecarCaCertificate(TOKEN));
+      expect(answer.status).toBe(200);
+      fingerprints.push(answer.fingerprint);
+      // The container health check verifies the same certificate.
+      expect(healthcheck({ MATTER_SIDECAR_AUTH_TOKEN: TOKEN, ...env, MATTER_SIDECAR_PORT: String(port) })).toBe(0);
+      // A client that derives the CA from another token refuses the sidecar.
+      await expect(httpsGet(port, '/health/live', deriveSidecarCaCertificate(`${TOKEN}-other`))).rejects.toThrow(
+        /self-signed certificate in certificate chain/,
+      );
+      started.child.kill('SIGTERM');
+      expect(await started.exited).toBe(0);
+      expect(started.stdout.join('') + started.stderr.join('')).not.toContain(TOKEN);
+    }
+    expect(fingerprints[1]).toBe(fingerprints[0]);
+  });
+
+  it('idles without a token when the container enables it: one log line, no port, a clean stop', async () => {
+    const started = start({ MATTER_SIDECAR_PORT: '0', MATTER_SIDECAR_IDLE_WITHOUT_TOKEN: 'true' }, cwd);
+    children.push(started.child);
+    const deadline = Date.now() + 20_000;
+    while (!started.stdout.join('').includes('idle') && Date.now() < deadline) {
+      await new Promise((resolveWait) => setTimeout(resolveWait, 20));
+    }
+    await new Promise((resolveWait) => setTimeout(resolveWait, 500));
+    expect(started.child.exitCode).toBeNull();
+    const lines = started.stdout.join('').trim().split('\n');
+    expect(lines).toHaveLength(1);
+    expect(JSON.parse(lines[0])).toMatchObject({
+      level: 'warn',
+      message: expect.stringMatching(/^Matter sidecar idle: set MATTER_SIDECAR_AUTH_TOKEN/),
+    });
+    expect(started.stderr.join('')).toBe('');
+    expect(healthcheck({ MATTER_SIDECAR_IDLE_WITHOUT_TOKEN: 'true' })).toBe(0);
+    started.child.kill('SIGTERM');
+    expect(await started.exited).toBe(0);
   });
 
   it('answers 401 without the token and keeps the probes anonymous', async () => {

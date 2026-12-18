@@ -55,7 +55,7 @@ struct UserDetails
         bool listPersonalized = false;
         // Shown in the header; empty means show the username. Last, so positional initialisers keep working.
         std::string displayName;
-        // The currency of a server that bills this person (ATT-1570); empty shows no balance, price or cost.
+        // The currency of a server that bills this person (ATT-1570); empty shows no price or cost.
         std::string billingCurrency{};
     };
 

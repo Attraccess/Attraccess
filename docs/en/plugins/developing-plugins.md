@@ -318,7 +318,7 @@ awaiting it, a timer or an event handler is not covered: an error there is yours
 | `context.license`                                         | Query the license (`getLicense`, `hasModule`, `verify`). Optional: older hosts do not provide it. See [License requirements](#license-requirements).                 | none                     |
 | `context.ble`                                             | Bluetooth transport through Attractap readers: profiles, endpoints, sessions. See [Bluetooth Transport for Plugins](plugins/ble-transport.md).                       | `BLE_TRANSPORT`          |
 | `context.cards`                                           | Authenticate NFC cards held to your plugin's own devices. See [Card Authentication for Plugins](plugins/card-authentication.md).                                     | `CARD_AUTHENTICATION`    |
-| `context.devices`                                         | Offer the devices of your plugin to flows, the Devices page and resource pages. From Attraccess 2.1.0-beta.0. See [Devices from Plugins](plugins/plugin-devices.md). | none                     |
+| `context.devices`                                         | Offer the devices of your plugin to flows, the device pages and resource pages. From Attraccess 2.1.0-beta.0. See [Devices from Plugins](plugins/plugin-devices.md). | none                     |
 | `context.resourceHealth`                                  | Set, clear and list your plugin's own health entries on resources. Optional: older hosts do not provide it. See [Resource health](#resource-health).                 | `REPORT_RESOURCE_HEALTH` |
 | `context.readers`                                         | Register your plugin's own card readers and run their action on their resource for a card authenticated on them. See [Plugin Readers](plugins/plugin-readers.md).    | `READER_DEVICES`         |
 | `context.scada`                                           | Add your plugin's own data to the SCADA feed. Optional: older hosts do not provide it. See [SCADA feed data](#scada-feed-data).                                      | `PUBLISH_SCADA_DATA`     |
@@ -830,6 +830,9 @@ await context.notifications.dispatch({
   plugin upgrades, and new defaults a plugin update ships do not replace the stored ones. Only the variable list
   follows the declaration. One exception: list the bodies earlier plugin versions shipped in `previousBodies`, and the
   host replaces a stored body that still equals one of them exactly with the new `body`; a body an admin edited stays.
+  Translations work the same way with `previousTranslations`, a map of locale and key to the earlier shipped texts
+  (`{ de: { greeting: ['Hallo du'] } }`): a stored translation that still equals one of them exactly moves to the
+  declared text, an edited one stays.
   **Reset to default** in the editor restores the currently declared version with its shipped
   translations. Templates of a plugin that is disabled or uninstalled stay stored but are neither listed nor sendable.
 - **Admin UI.** Plugin templates appear in the same template list as core templates, after them, grouped by plugin
@@ -1022,6 +1025,9 @@ reason (see [Reservations](plugins/reservations/administration.md#single-instanc
 
 > [!IMPORTANT]
 > Devices are **not** offered as flow nodes. Register them with `context.devices`, and the device nodes of Attraccess work with them: see [Devices from Plugins](plugins/plugin-devices.md). The nodes described here are for things that are not devices. The update to 2.1.0-beta.0 removes the plugin nodes saved in existing flows once, see [Updating](installation/updating.md#flows-now-use-devices).
+
+> [!NOTE]
+> The frontend part of a plugin does not add a sidebar item or a page for its devices. Attraccess has one list, one **Add device** picker and one device page for every provider; plug your pieces into them with `getDeviceUi()`, see [Devices from Plugins](plugins/plugin-devices.md#pages-for-your-devices). Settings that concern the plugin as a whole belong in the `admin.settings` [slot](#slots-embedded-extension-points).
 
 A backend plugin can add nodes to the flow editor by returning `flowNodes` from its module (see `PluginFlowNodeDefinition` in the SDK). Trigger nodes (`isInput: true`) start flows when the plugin calls `context.flows.trigger(...)`, which needs the `TRIGGER_FLOWS` permission. The call matches the plugin's trigger nodes in resource flows **and** in enabled [global flows](flows/global-flows.md), using the same `matches` callback.
 
@@ -1917,14 +1923,50 @@ knowledge. Host slot ids available today:
 | `user.account`            | The signed-in user's own account page                                                   | `{ userId }`              |
 | `admin.settings`          | System settings index, only for users with the `system.settings.manage` permission      | `{}`                      |
 
-The slots `resource.settings`, `user.account` and `admin.settings` are rendered as
-**titled sections**: set `title` on the contribution (falls back to a generic
-plugin title). The constants `RESOURCE_OVERVIEW_SLOT`, `RESOURCE_SETTINGS_SLOT`,
+The slots `user.account` and `admin.settings` are rendered as **titled sections**:
+set `title` on the contribution (falls back to a generic plugin title). A
+`resource.settings` contribution becomes a group of the resource settings directory
+([see below](#entries-in-the-resource-settings-directory)). The constants `RESOURCE_OVERVIEW_SLOT`, `RESOURCE_SETTINGS_SLOT`,
 `USER_ACCOUNT_SLOT`, `ADMIN_SETTINGS_SLOT` and the context types
 (`ResourceSlotContext`, `UserSlotContext`, `AdminSettingsSlotContext`) are exported
 by `@attraccess/plugins-frontend-sdk`. The host only decides **where** a
 contribution is shown; your plugin's backend must still enforce permissions on its
 own API.
+
+#### Entries in the resource settings directory
+
+The resource settings page is a searchable directory of groups. A `resource.settings`
+contribution becomes **one group** of that directory. `settingsItems` is optional: give it
+to split the contribution's settings into several entries (type `ResourceSettingsContribution`):
+
+```tsx
+const settings: ResourceSettingsContribution = {
+  slotId: RESOURCE_SETTINGS_SLOT,
+  key: 'my-settings',
+  title: 'My plugin',
+  groupLabel: 'My plugin', // group heading, defaults to `title`
+  settingsItems: [
+    {
+      key: 'rules',
+      title: 'Rules',
+      description: 'One line shown in the directory',
+      icon: <GaugeIcon size={19} />,
+      searchTerms: ['buffer', 'limit'], // extra words the search matches
+      render: ({ resourceId }) => <RulesEditor resourceId={resourceId} />,
+    },
+  ],
+  // Required: shown as one entry by hosts that do not know `settingsItems`.
+  render: ({ resourceId }) => <AllSettings resourceId={resourceId} />,
+};
+```
+
+Each entry opens inline like the host's own entries, is found through its `title`,
+`description` and `searchTerms`, and is mounted when it is first opened. Give every entry
+its own Save button; entries do not share a form. A contribution **without** `settingsItems`
+appears as a single entry titled `title` that shows its `render()`. The host skips entries
+without a `key`, `title` or `render` function, and a contribution left with no usable entry
+falls back to that single entry. Only users with `resources.update` see the plugin groups,
+and a throwing entry never takes the page down.
 
 ### Resource overview sections
 
@@ -2405,7 +2447,7 @@ so they share the workspace toolchain, caching and CI.
   CI's `plugins` job tests and packs every plugin app (selected by that tag), so
   the generic full build skips them. Lint and typecheck no longer exclude plugin
   apps. The exclusions for lint, typecheck and build live in one place,
-  `scripts/ci-nx-exclude.mjs`. List the plugin apps any time with:
+  `scripts/ci/ci-nx-exclude.mjs`. List the plugin apps any time with:
 
   ```bash
   pnpm nx show projects --projects=tag:type:plugin

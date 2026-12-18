@@ -4,22 +4,16 @@ import { NumberInput } from '../fields/NumberInput';
 import { QosSelect } from '../fields/QosSelect';
 import { SelectInput } from '../fields/SelectInput';
 import { TemplateInput } from '../fields/TemplateInput';
-import type { DraftArgument, DraftMqttRequest } from '../model/draft';
+import type { DraftMqttRequest } from '../model/mqttDraft';
 import { useFormTranslations } from '../useFormTranslations';
+import type { RequestFieldsProps } from './itemParts';
 
 const RETAIN = { default: null, yes: true, no: false } as const;
 type Retain = keyof typeof RETAIN;
 const RETAIN_KEYS = Object.keys(RETAIN) as Retain[];
 
-interface MqttSendFieldsProps {
-  path: string;
-  request: DraftMqttRequest;
-  inputs: readonly DraftArgument[];
-  onChange: (request: DraftMqttRequest) => void;
-}
-
 /** How a message is sent, and whether the device answers it. */
-export function MqttSendFields({ path, request, inputs, onChange }: Readonly<MqttSendFieldsProps>) {
+export function MqttSendFields({ path, request, inputs, onChange }: Readonly<RequestFieldsProps<DraftMqttRequest>>) {
   const { t } = useFormTranslations();
   const { qos, retain, reply } = request;
   const setReply = (isOn: boolean) =>
@@ -49,6 +43,7 @@ export function MqttSendFields({ path, request, inputs, onChange }: Readonly<Mqt
             label={t('actions.replyTopic')}
             value={reply.topic}
             inputs={inputs}
+            source={{ kind: 'topics' }}
             onChange={(topic) => onChange({ ...request, reply: { ...reply, topic } })}
           />
           <NumberInput

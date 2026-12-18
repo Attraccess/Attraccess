@@ -18,6 +18,10 @@ pnpm nx run companion:lint
 
 # Build (produces packaged binary in apps/companion/dist/)
 pnpm nx run companion:build
+
+# macOS ZIPs (x64 + arm64) on Linux, ad-hoc signed by tools/after-pack-macos-sign.cjs; needs rcodesign
+nix shell nixpkgs#rcodesign -c pnpm nx run companion:build-macos
+bash apps/companion/tools/verify-macos-zips.sh apps/companion/dist   # the checks CI runs before upload
 ```
 
 ## Architecture

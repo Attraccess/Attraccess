@@ -5,6 +5,7 @@ import { DeviceHealthChip } from '../shared/DeviceHealthChip';
 import { deviceName } from '../shared/deviceName';
 import { devicePath } from '../shared/devicePaths';
 import { DeviceTypeIcon } from '../shared/DeviceTypeIcon';
+import { useProviderName } from '../shared/useProviderName';
 import { useSharedTranslations } from '../shared/useSharedTranslations';
 import { deviceHealthKey } from './deviceHealthKey';
 import { DeviceFlowsCell } from './DeviceFlowsCell';
@@ -15,6 +16,7 @@ import { useListTranslations } from './useListTranslations';
 export function useDeviceColumns(): DataTableColumn<DeviceListItemDto>[] {
   const { t } = useListTranslations();
   const { t: tShared } = useSharedTranslations();
+  const providerName = useProviderName();
   return [
     {
       id: 'name',
@@ -28,7 +30,11 @@ export function useDeviceColumns(): DataTableColumn<DeviceListItemDto>[] {
         <div className="flex items-center gap-2">
           <DeviceTypeIcon type={device.type} />
           <div className="min-w-32">
-            <Link to={devicePath(device)} className="font-medium hover:underline wrap-anywhere">
+            <Link
+              to={devicePath(device)}
+              className="font-medium hover:underline wrap-anywhere"
+              onClick={(event) => event.stopPropagation()}
+            >
               {deviceName(device, tShared)}
             </Link>
             {device.model && <span className="block text-xs text-muted wrap-anywhere">{device.model}</span>}
@@ -41,8 +47,8 @@ export function useDeviceColumns(): DataTableColumn<DeviceListItemDto>[] {
       header: t('columns.provider'),
       sortable: true,
       searchable: true,
-      sortValue: ({ providerName }) => providerName,
-      cell: ({ providerName }) => providerName,
+      sortValue: providerName,
+      cell: providerName,
     },
     {
       id: 'health',

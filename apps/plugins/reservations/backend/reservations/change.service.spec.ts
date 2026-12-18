@@ -106,18 +106,20 @@ describe('ReservationChangeService', () => {
       expect(audited('created')[0].details).not.toHaveProperty('viaReader');
     });
 
-    it('refuses a taken time, maintenance and broken rules, and leaves the old booking as it was', async () => {
+    it('moves a booking into maintenance: it only warns, whether the end is known, planned or open', async () => {
+      const { id } = await book();
+      h.state.maintenance.push(
+        { maintenanceId: 1, resourceId: 1, startTime: june2(18), endTime: june2(19), reason: null },
+        { maintenanceId: 2, resourceId: 1, startTime: june2(20), endTime: null, reason: null },
+      );
+      expect(await codeOf(move(alice, id, 17, 19))).toBe('ok');
+      expect(await codeOf(move(alice, id, 20, 21))).toBe('ok');
+    });
+
+    it('refuses a taken time and broken rules, and leaves the old booking as it was', async () => {
       const { id } = await book();
       await book(bob, [14, 16]);
-      h.state.maintenance.push({
-        maintenanceId: 1,
-        resourceId: 1,
-        startTime: june2(18),
-        endTime: june2(19),
-        reason: null,
-      });
       expect(await codeOf(move(alice, id, 13, 15))).toBe('OVERLAP');
-      expect(await codeOf(move(alice, id, 17, 19))).toBe('MAINTENANCE');
       expect(await codeOf(h.changes.change(alice, id, { durationMinutes: 300 }))).toBe('DURATION_TOO_LONG');
       expect(await codeOf(h.changes.change(alice, id, { startTime: june2(13, 7) }))).toBe('OFF_TIME_STEP');
       expect(await codeOf(h.changes.change(alice, id, { startTime: at('2026-05-30T10:00:00') }))).toBe('IN_THE_PAST');
@@ -405,7 +407,7 @@ describe('ReservationChangeService', () => {
       expect(await codeOf(h.changes.approve(manager, id))).toBe('ALREADY_STARTED');
     });
 
-    it('refuses an approval into maintenance that was planned meanwhile and keeps the request open', async () => {
+    it('approves a request into maintenance that was planned meanwhile', async () => {
       await move(alice, id, 14, 16);
       h.state.maintenance.push({
         maintenanceId: 1,
@@ -414,8 +416,9 @@ describe('ReservationChangeService', () => {
         endTime: null,
         reason: null,
       });
-      expect(await codeOf(h.changes.approve(manager, id))).toBe('MAINTENANCE');
-      expect(await open(id)).not.toBeNull();
+      expect(await codeOf(h.changes.approve(manager, id))).toBe('ok');
+      expect(await open(id)).toBeNull();
+      expect(await h.reservation(id)).toMatchObject({ startTime: june2(14), endTime: june2(16) });
     });
 
     it('ends with the booking: cancelled, ended early or released', async () => {

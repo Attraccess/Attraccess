@@ -2,7 +2,7 @@ import { Spinner, Tab, TabList, Tabs, TextArea } from '@heroui/react';
 import type { Key } from '@heroui/react';
 import { Languages, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { Button, ConfirmableButton, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { Button, ConfirmableButton, useTranslations, TabsListContainer } from '@attraccess/plugins-frontend-ui';
 import { useToastMessage } from '../../../components/toastProvider';
 import { extractTranslationKeys } from '@attraccess/shared';
 import { EmailTemplateType } from '@attraccess/react-query-client';
@@ -169,7 +169,7 @@ export function TranslationsSection({ templateType, liveContent }: Readonly<Tran
         <>
           <div className="flex flex-row flex-wrap items-center gap-2">
             <Tabs selectedKey={selectedLocale} onSelectionChange={(key: Key) => setSelectedLocale(String(key))}>
-              <Tabs.ListContainer>
+              <TabsListContainer>
                 <TabList>
                   {allLocales.map((locale) => (
                     <Tab id={locale} key={locale} data-cy={`translations-language-tab-${locale}`}>
@@ -184,7 +184,7 @@ export function TranslationsSection({ templateType, liveContent }: Readonly<Tran
                     </Tab>
                   ))}
                 </TabList>
-              </Tabs.ListContainer>
+              </TabsListContainer>
             </Tabs>
             {selectedLocale && (
               <ConfirmableButton

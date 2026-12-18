@@ -117,6 +117,13 @@ describe('DashboardWidgetsProvider', () => {
     await waitFor(() => expect(screen.getByRole('status', { name: 'ready' })).toHaveTextContent('true'));
   });
 
+  it('is ready when the license failed to load', async () => {
+    vi.mocked(sdk.getLicenseInformation).mockRejectedValue(new Error('license unavailable') as never);
+    renderProvider();
+    await waitFor(() => expect(screen.getByRole('status', { name: 'ready' })).toHaveTextContent('true'));
+    expect(widgetIds()).toContain('resources');
+  });
+
   it('ignores a plugin whose getDashboardWidgets() returns no array or whose change hook throws', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     installPlugin(() => 'oops' as never, ['reservations-upcoming'], {

@@ -120,7 +120,7 @@
   "errors": {
     "loadFailed": "Die Wartungen konnten nicht geladen werden.",
     "retry": "Erneut versuchen",
-    "forbidden": "Du hast keine Berechtigung zur Wartungs-Verwaltung dieser Ressource.",
+    "forbidden": "Sie haben keine Berechtigung zur Wartungs-Verwaltung dieser Ressource.",
     "resourceNotFound": "Ressource nicht gefunden.",
     "backToResources": "Zurück zur Übersicht"
   }

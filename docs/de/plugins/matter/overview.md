@@ -40,8 +40,11 @@ Dimmstufe) von der Geräteseite oder über die API an ein Gerät senden; siehe
 
 ## Wo es erscheint
 
-Eine Admin-Seite unter **Geräte → Matter** in der Seitenleiste mit Tabs für Geräte, Infrastruktur
-(Verbindungseinstellungen zum Sidecar und Fabric), Thread-Netzwerk, Inbetriebnahme, Systemzustand und Software-Updates.
+Matter hat keinen Eintrag in der Seitenleiste. Seine Geräte stehen in der Liste aller Geräte (**Geräte → Alle Geräte**,
+Filter **Herkunft** = **Matter**), werden mit **Gerät hinzufügen** → **Matter-Gerät** hinzugefügt und haben die übliche
+Geräteseite mit den zusätzlichen Tabs **Teile**, **Details** und **Verlauf**. Was Matter als Ganzes betrifft, ist der
+Bereich **Matter** unter **Einstellungen** mit Tabs für das Netzwerk (die Fabric), Thread-Netzwerk, Infrastruktur
+(Verbindungseinstellungen zum Sidecar), Batterien, Systemzustand und Software-Updates.
 
 ## Auf der Ressourcenseite
 
@@ -66,7 +69,7 @@ daneben öffnet mehr Details; er funktioniert mit Maus, Touch und Tastatur (Ente
 
 - [Architektur](plugins/matter/architecture.md): wer was besitzt, Vertrag, Fehler und Ereignisse
 - [Geräte in Flows](plugins/matter/flow-node.md): Teile, Werte, Schlossereignisse und Befehle in Flows
-- [Verwaltungsseite](plugins/matter/admin-ui.md): die Tabs unter Geräte → Matter, Berechtigungen und degradierte Zustände
+- [Verwaltungsseite](plugins/matter/admin-ui.md): wo die Teile von Matter sind (Geräteseiten und Bereich unter Einstellungen), Berechtigungen und degradierte Zustände
 - [Betriebsanleitung](plugins/matter/operator.md): Sidecar bauen und starten, Konfiguration, Attraccess verbinden
 - [Datenmodell und Verlauf](plugins/matter/data-model.md): Geräte, Namen, Zustand, Befehle und Verlauf
 - [Backup und Wiederherstellung](plugins/matter/backup-restore.md): Matter ist Teil der Datenbanksicherung von Attraccess

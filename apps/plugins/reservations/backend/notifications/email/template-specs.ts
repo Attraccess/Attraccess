@@ -21,6 +21,11 @@ export interface TemplateSpec {
   subject: { en: string; de: string };
   paragraphs: readonly Paragraph[];
   buttons?: readonly Button[];
+  /**
+   * Paragraphs an earlier release shipped, by the key of the current paragraph that replaced them. Only used to
+   * recognise an installed body nobody edited (`previousBodies`), so it moves to the current one.
+   */
+  retired?: Readonly<Record<string, Paragraph>>;
 }
 
 const OPEN: Button = {
@@ -34,19 +39,19 @@ const CHECK_IN: readonly Paragraph[] = [
   [
     'check_in_off',
     'Check-in is not required: the booking stays yours until it ends, even if you do not start a session.',
-    'Ein Check-in ist nicht erforderlich: Die Reservierung bleibt bis zum Ende bei dir, auch wenn du keine Sitzung startest.',
+    'Ein Check-in ist nicht erforderlich: Die Reservierung bleibt bis zum Ende bei Ihnen, auch wenn Sie keine Sitzung starten.',
     'if:checkIn.off',
   ],
   [
     'check_in_required',
     'Check-in is required: start a session on the resource within {grace} after the start. Without a check-in the booking is released as a no-show.',
-    'Ein Check-in ist erforderlich: Starte innerhalb von {grace} nach dem Beginn eine Sitzung an der Ressource. Ohne Check-in verfällt die Reservierung und der Zeitraum wird für andere freigegeben.',
+    'Ein Check-in ist erforderlich: Starten Sie innerhalb von {grace} nach dem Beginn eine Sitzung an der Ressource. Ohne Check-in verfällt die Reservierung und der Zeitraum wird für andere freigegeben.',
     'if:checkIn.onNoEarly',
   ],
   [
     'check_in_required_early',
     'Check-in is required: start a session on the resource up to {early} before the start or within {grace} after the start. Without a check-in the booking is released as a no-show.',
-    'Ein Check-in ist erforderlich: Starte bis zu {early} vor dem Beginn oder innerhalb von {grace} nach dem Beginn eine Sitzung an der Ressource. Ohne Check-in verfällt die Reservierung und der Zeitraum wird für andere freigegeben.',
+    'Ein Check-in ist erforderlich: Starten Sie bis zu {early} vor dem Beginn oder innerhalb von {grace} nach dem Beginn eine Sitzung an der Ressource. Ohne Check-in verfällt die Reservierung und der Zeitraum wird für andere freigegeben.',
     'if:checkIn.onWithEarly',
   ],
 ];
@@ -60,7 +65,7 @@ export const TEMPLATE_SPECS = [
       [
         'body',
         '<strong>{holder}</strong> requested <strong>{resource}</strong> for {when}. Please approve or reject the request.',
-        '<strong>{holder}</strong> möchte <strong>{resource}</strong> für {when} reservieren. Bitte genehmige oder lehne die Anfrage ab.',
+        '<strong>{holder}</strong> möchte <strong>{resource}</strong> für {when} reservieren. Bitte genehmigen oder lehnen Sie die Anfrage ab.',
       ],
       ['note', 'Note: {note}', 'Hinweis: {note}', 'if:reservation.note'],
     ],
@@ -74,13 +79,13 @@ export const TEMPLATE_SPECS = [
       [
         'body',
         'Your booking of <strong>{resource}</strong> for {when} is confirmed.',
-        'Deine Reservierung von <strong>{resource}</strong> für {when} ist bestätigt.',
+        'Ihre Reservierung von <strong>{resource}</strong> für {when} ist bestätigt.',
         'unless:reservation.viaApproval',
       ],
       [
         'body_approved',
         'Your booking of <strong>{resource}</strong> for {when} was approved.',
-        'Deine Reservierung von <strong>{resource}</strong> für {when} wurde genehmigt.',
+        'Ihre Reservierung von <strong>{resource}</strong> für {when} wurde genehmigt.',
         'if:reservation.viaApproval',
       ],
       ['decision_comment', 'Comment: {decision}', 'Kommentar: {decision}', 'if:reservation.decisionReason'],
@@ -96,7 +101,7 @@ export const TEMPLATE_SPECS = [
       [
         'body',
         'Your booking request for <strong>{resource}</strong> ({when}) was rejected.',
-        'Deine Reservierungsanfrage für <strong>{resource}</strong> ({when}) wurde abgelehnt.',
+        'Ihre Reservierungsanfrage für <strong>{resource}</strong> ({when}) wurde abgelehnt.',
       ],
       ['reason', 'Reason: {decision}', 'Grund: {decision}', 'if:reservation.decisionReason'],
     ],
@@ -110,7 +115,7 @@ export const TEMPLATE_SPECS = [
       [
         'body',
         'Your booking of <strong>{resource}</strong> ({when}) was cancelled by a manager.',
-        'Deine Reservierung von <strong>{resource}</strong> ({when}) wurde von einer verwaltenden Person storniert.',
+        'Ihre Reservierung von <strong>{resource}</strong> ({when}) wurde von einer verwaltenden Person storniert.',
       ],
       ['reason', 'Reason: {cancel}', 'Grund: {cancel}', 'if:reservation.cancelReason'],
     ],
@@ -124,7 +129,7 @@ export const TEMPLATE_SPECS = [
       [
         'body',
         'A manager ended your running booking of <strong>{resource}</strong>. It now ends at {end}.',
-        'Eine verwaltende Person hat deine laufende Reservierung von <strong>{resource}</strong> vorzeitig beendet. Sie endet jetzt um {end}.',
+        'Eine verwaltende Person hat Ihre laufende Reservierung von <strong>{resource}</strong> vorzeitig beendet. Sie endet jetzt um {end}.',
       ],
     ],
     buttons: [OPEN],
@@ -140,13 +145,13 @@ export const TEMPLATE_SPECS = [
       [
         'body',
         'Reservations were switched off for <strong>{resource}</strong>, so your booking ({when}) was cancelled.',
-        'Reservierungen wurden für <strong>{resource}</strong> deaktiviert, daher wurde deine Reservierung ({when}) storniert.',
+        'Reservierungen wurden für <strong>{resource}</strong> deaktiviert, daher wurde Ihre Reservierung ({when}) storniert.',
         'unless:removal.capacity',
       ],
       [
         'body_capacity',
         '<strong>{resource}</strong> now allows fewer parallel bookings, so your booking ({when}) no longer fit and was cancelled.',
-        'Für <strong>{resource}</strong> sind jetzt weniger parallele Buchungen möglich, daher passte deine Reservierung ({when}) nicht mehr und wurde storniert.',
+        'Für <strong>{resource}</strong> sind jetzt weniger parallele Buchungen möglich, daher passte Ihre Reservierung ({when}) nicht mehr und wurde storniert.',
         'if:removal.capacity',
       ],
     ],
@@ -159,7 +164,7 @@ export const TEMPLATE_SPECS = [
       [
         'body',
         'Your request for <strong>{resource}</strong> ({when}) was not decided before it started and has expired.',
-        'Deine Anfrage für <strong>{resource}</strong> ({when}) wurde vor dem Beginn weder genehmigt noch abgelehnt und ist abgelaufen.',
+        'Ihre Anfrage für <strong>{resource}</strong> ({when}) wurde vor dem Beginn weder genehmigt noch abgelehnt und ist abgelaufen.',
       ],
     ],
     buttons: [OPEN],
@@ -175,7 +180,7 @@ export const TEMPLATE_SPECS = [
       [
         'body',
         'You did not check in within {grace} after the start of your booking of <strong>{resource}</strong> ({when}). The booking was released as a no-show.',
-        'Du hast dich nicht innerhalb von {grace} nach dem Beginn deiner Reservierung von <strong>{resource}</strong> ({when}) eingecheckt. Die Reservierung ist deshalb verfallen und der Zeitraum wurde für andere freigegeben.',
+        'Sie haben sich nicht innerhalb von {grace} nach dem Beginn Ihrer Reservierung von <strong>{resource}</strong> ({when}) eingecheckt. Die Reservierung ist deshalb verfallen und der Zeitraum wurde für andere freigegeben.',
       ],
     ],
     buttons: [OPEN],
@@ -183,12 +188,12 @@ export const TEMPLATE_SPECS = [
   {
     id: 'still-needed',
     label: { en: 'Reminder 48 h before: still needed?', de: 'Erinnerung 48 Std. vorher: noch benötigt?' },
-    subject: { en: 'Do you still need {resource}?', de: 'Brauchst du {resource} noch?' },
+    subject: { en: 'Do you still need {resource}?', de: 'Brauchen Sie {resource} noch?' },
     paragraphs: [
       [
         'body',
         'Your booking of <strong>{resource}</strong> for {when} starts within the next two days. Please tell us whether you still need it. If you do not answer, the booking stays.',
-        'Deine Reservierung von <strong>{resource}</strong> für {when} beginnt in den nächsten zwei Tagen. Bitte gib uns Bescheid, ob du sie noch brauchst. Ohne Antwort bleibt die Reservierung bestehen.',
+        'Ihre Reservierung von <strong>{resource}</strong> für {when} beginnt in den nächsten zwei Tagen. Bitte geben Sie uns Bescheid, ob Sie sie noch brauchen. Ohne Antwort bleibt die Reservierung bestehen.',
       ],
     ],
     buttons: [
@@ -214,7 +219,7 @@ export const TEMPLATE_SPECS = [
       [
         'body',
         'You have booked <strong>{resource}</strong> for {when}.',
-        'Du hast <strong>{resource}</strong> für {when} reserviert.',
+        'Sie haben <strong>{resource}</strong> für {when} reserviert.',
       ],
       ...CHECK_IN,
     ],
@@ -225,7 +230,7 @@ export const TEMPLATE_SPECS = [
     label: { en: 'Maintenance affects a booking', de: 'Wartung betrifft eine Reservierung' },
     subject: {
       en: 'Maintenance affects your booking: {resource}',
-      de: 'Wartung betrifft deine Reservierung: {resource}',
+      de: 'Wartung betrifft Ihre Reservierung: {resource}',
     },
     paragraphs: [
       [
@@ -243,13 +248,13 @@ export const TEMPLATE_SPECS = [
       [
         'affected_one',
         'Your booking ({bookings}) overlaps this period and was not cancelled automatically. You may not be able to use the resource.',
-        'Deine Reservierung ({bookings}) überschneidet sich mit diesem Zeitraum und wurde nicht automatisch storniert. Möglicherweise kannst du die Ressource nicht nutzen.',
+        'Ihre Reservierung ({bookings}) überschneidet sich mit diesem Zeitraum und wurde nicht automatisch storniert. Möglicherweise können Sie die Ressource nicht nutzen.',
         'if:maintenance.single',
       ],
       [
         'affected_many',
         'These bookings of yours overlap this period and were not cancelled automatically: {bookings}. You may not be able to use the resource.',
-        'Diese Reservierungen von dir überschneiden sich mit diesem Zeitraum und wurden nicht automatisch storniert: {bookings}. Möglicherweise kannst du die Ressource nicht nutzen.',
+        'Diese Reservierungen von Ihnen überschneiden sich mit diesem Zeitraum und wurden nicht automatisch storniert: {bookings}. Möglicherweise können Sie die Ressource nicht nutzen.',
         'unless:maintenance.single',
       ],
       ['reason', 'Reason: {mreason}', 'Grund: {mreason}', 'if:maintenance.reason'],
@@ -273,7 +278,7 @@ export const TEMPLATE_SPECS = [
       [
         'body',
         '<strong>{resource}</strong> was reported as unhealthy. Your booking ({when}) is affected and may not be usable.',
-        '<strong>{resource}</strong> wurde als gestört gemeldet. Deine Reservierung ({when}) ist betroffen und kann möglicherweise nicht genutzt werden.',
+        '<strong>{resource}</strong> wurde als gestört gemeldet. Ihre Reservierung ({when}) ist betroffen und kann möglicherweise nicht genutzt werden.',
       ],
       ['details', 'Details: {details}', 'Details: {details}', 'if:health.reason'],
     ],
@@ -287,7 +292,7 @@ export const TEMPLATE_SPECS = [
       [
         'body',
         '<strong>{resource}</strong> is healthy again. Your booking ({when}) can go ahead.',
-        '<strong>{resource}</strong> funktioniert wieder. Deine Reservierung ({when}) kann stattfinden.',
+        '<strong>{resource}</strong> funktioniert wieder. Ihre Reservierung ({when}) kann stattfinden.',
       ],
     ],
     buttons: [OPEN],
@@ -300,7 +305,7 @@ export const TEMPLATE_SPECS = [
       [
         'body',
         '<strong>{resource}</strong> is reserved from {start}. Please end your session in time.',
-        '<strong>{resource}</strong> ist ab {start} reserviert. Bitte beende deine Sitzung rechtzeitig.',
+        '<strong>{resource}</strong> ist ab {start} reserviert. Bitte beenden Sie Ihre Sitzung rechtzeitig.',
       ],
     ],
   },
@@ -315,7 +320,7 @@ export const TEMPLATE_SPECS = [
       [
         'body',
         "Your booking of <strong>{resource}</strong> has started ({when}), but another user's session is still running. The session is not ended automatically; the resource should be free shortly.",
-        'Deine Reservierung von <strong>{resource}</strong> hat begonnen ({when}), aber die Sitzung einer anderen Person läuft noch. Die Sitzung wird nicht automatisch beendet; die Ressource sollte in Kürze frei sein.',
+        'Ihre Reservierung von <strong>{resource}</strong> hat begonnen ({when}), aber die Sitzung einer anderen Person läuft noch. Die Sitzung wird nicht automatisch beendet; die Ressource sollte in Kürze frei sein.',
       ],
     ],
     buttons: [OPEN],
@@ -326,12 +331,12 @@ export const TEMPLATE_SPECS = [
       en: 'Booking started, please finish (to the current user)',
       de: 'Reservierung begonnen, bitte beenden (an die aktuelle Person)',
     },
-    subject: { en: 'Please finish on {resource}', de: 'Bitte beende die Nutzung von {resource}' },
+    subject: { en: 'Please finish on {resource}', de: 'Bitte beenden Sie die Nutzung von {resource}' },
     paragraphs: [
       [
         'body',
         '<strong>{resource}</strong> has been reserved since {start} (until {end}). Please end your session now; it is not ended automatically.',
-        '<strong>{resource}</strong> ist seit {start} reserviert (bis {end}). Bitte beende deine Sitzung jetzt; sie wird nicht automatisch beendet.',
+        '<strong>{resource}</strong> ist seit {start} reserviert (bis {end}). Bitte beenden Sie Ihre Sitzung jetzt; sie wird nicht automatisch beendet.',
       ],
     ],
   },
@@ -340,13 +345,13 @@ export const TEMPLATE_SPECS = [
     label: { en: 'Started during a booking (to the holder)', de: 'Start trotz Reservierung (an die Buchenden)' },
     subject: {
       en: '{resource} was started during your booking',
-      de: '{resource} wurde während deiner Reservierung gestartet',
+      de: '{resource} wurde während Ihrer Reservierung gestartet',
     },
     paragraphs: [
       [
         'body',
         '{actor} (a manager) started <strong>{resource}</strong> during your booking ({when}).',
-        '{actor} (verwaltende Person) hat <strong>{resource}</strong> während deiner Reservierung ({when}) gestartet.',
+        '{actor} (verwaltende Person) hat <strong>{resource}</strong> während Ihrer Reservierung ({when}) gestartet.',
       ],
     ],
     buttons: [OPEN],

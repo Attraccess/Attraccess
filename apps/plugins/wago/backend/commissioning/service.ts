@@ -379,7 +379,7 @@ export class WagoCommissioningService extends WagoCommissioningEnrollment implem
     { keepReport = false } = {},
   ) {
     attempt.safeFailure =
-      'Controller UTC inspection or synchronization failed. Enrollment is blocked; retry with fresh install consent and SSH credentials. Check the application UTC clock and supported FW31 clock tool. Clock changes are not rolled back by cleanup.';
+      'Controller UTC inspection or synchronization failed. Enrollment is blocked; retry with fresh install consent and SSH credentials. Check the application UTC clock and the clock tool on the controller. Clock changes are not rolled back by cleanup.';
     const previousReport: WagoCommissioningPreflightReport = JSON.parse(session.platformReport ?? '{}');
     if (!keepReport) delete previousReport.clock;
     session.platformReport = JSON.stringify(previousReport);

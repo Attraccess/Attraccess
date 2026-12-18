@@ -194,7 +194,7 @@ interface Fake {
    * opens the Bluetooth step at once. A manual code first tries the network (the dev sidecar searches for 60 s).
    */
   async function openBluetoothStep(page: Page, code: string, within = SLOW) {
-    await page.goto('/matter/commissioning');
+    await page.goto('/devices/new/matter');
     // The page opens on the code: there is no preparation screen to click through.
     await page.getByTestId('matter-code-input').fill(code, SLOW);
     await page.getByTestId('matter-code-start').click();

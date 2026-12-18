@@ -2,11 +2,11 @@
   <mj-column>
     <mj-text padding="0 0 12px 0">{{t 'greeting' 'Hello {name},' name=user.displayName}}</mj-text>
     <mj-text padding="0 0 8px 0">
-      {{t 'body' 'Your session on <strong>{resource}</strong> has ended. Here is your receipt:' resource=resource.name}}
+      {{#if usage.continues}}{{#if usage.hasProject}}{{t 'body_part' 'Part of your session on <strong>{resource}</strong> was charged to the project <strong>{project}</strong>. Your session continues. Here is your receipt for this part:' resource=resource.name project=usage.projectName}}{{else}}{{t 'body_part_no_project' 'Part of your session on <strong>{resource}</strong> was charged without a project. Your session continues. Here is your receipt for this part:' resource=resource.name}}{{/if}}{{else}}{{t 'body' 'Your session on <strong>{resource}</strong> has ended. Here is your receipt:' resource=resource.name}}{{/if}}
     </mj-text>
     <mj-text font-size="14px" color="#4B5563" padding="0 0 4px 0">
       {{t 'start_label' 'Start: {time}' time=usage.startTime}}<br/>
-      {{t 'end_label' 'End: {time}' time=usage.endTime}}
+      {{#if usage.continues}}{{t 'part_end_label' 'Charged until: {time}' time=usage.endTime}}{{else}}{{t 'end_label' 'End: {time}' time=usage.endTime}}{{/if}}
       {{#if usage.billingFactor}}<br/>{{t 'billing_factor_applied' 'Applied billing factor: {factor}' factor=usage.billingFactor}}{{/if}}
     </mj-text>
   </mj-column>

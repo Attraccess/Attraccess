@@ -36,7 +36,7 @@ afterEach(() => {
 describe('the fabric section', () => {
   it('shows the fabric ID, the root certificate fingerprint and the storage state', async () => {
     const user = userEvent.setup();
-    renderMatter('/matter/infrastructure');
+    renderMatter('/settings?matterTab=network');
     const card = await screen.findByTestId('matter-fabric-status');
     expect(within(card).getByTestId('matter-fabric-id')).toHaveTextContent('42');
     expect(within(card).getByTestId('matter-storage-state')).toHaveTextContent('Storage attached');
@@ -48,7 +48,7 @@ describe('the fabric section', () => {
 
   it('warns strongly that deleting the plugin data destroys the fabric, and points to the database backup', async () => {
     signIn('matter.devices.read');
-    renderMatter('/matter/infrastructure');
+    renderMatter('/settings?matterTab=network');
     const warning = await screen.findByTestId('matter-uninstall-warning');
     expect(screen.getByText("Deleting the Matter plugin's data destroys the fabric")).toBeInTheDocument();
     expect(warning).toHaveTextContent('every device then needs a factory reset');
@@ -59,7 +59,7 @@ describe('the fabric section', () => {
   });
 
   it('has no backup, restore or recovery key anywhere', async () => {
-    renderMatter('/matter/infrastructure');
+    renderMatter('/settings?matterTab=network');
     await screen.findByTestId('matter-fabric-status');
     const section = screen.getByTestId('matter-fabric-section');
     expect(section).not.toHaveTextContent(/recovery|restore|download|sidecar's fabric/i);
@@ -70,7 +70,7 @@ describe('the fabric section', () => {
 
   it('offers the setup only while there is no fabric', async () => {
     fabric.getFabricStatus.mockResolvedValue(emptyFabric());
-    renderMatter('/matter/infrastructure');
+    renderMatter('/settings?matterTab=network');
     expect(await screen.findByTestId('matter-fabric-setup-card-open')).toBeInTheDocument();
     expect(screen.queryByTestId('matter-fabric-id')).not.toBeInTheDocument();
   });
@@ -83,13 +83,13 @@ describe('the fabric section', () => {
     ['failed', 'could not start from the storage'],
   ] as const)('explains the storage state %s', async (storage, text) => {
     fabric.getFabricStatus.mockResolvedValue(fabricStatus({ storage, fabric: UNKNOWN }));
-    renderMatter('/matter/infrastructure');
+    renderMatter('/settings?matterTab=network');
     expect(await screen.findByTestId('matter-storage-text')).toHaveTextContent(text);
   });
 
   it('says when the status cannot be loaded, showing no old one', async () => {
     fabric.getFabricStatus.mockRejectedValue(new MatterApiError('', 503, 'sidecar_unavailable'));
-    renderMatter('/matter/infrastructure');
+    renderMatter('/settings?matterTab=network');
     expect(await screen.findByTestId('matter-fabric-error')).toHaveTextContent('sidecar cannot be reached');
     expect(screen.queryByTestId('matter-fabric-status')).not.toBeInTheDocument();
   });

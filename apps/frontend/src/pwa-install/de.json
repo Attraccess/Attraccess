@@ -3,16 +3,16 @@
   "installTooltip": "Attraccess als App installieren",
   "banner": {
     "title": "Attraccess installieren",
-    "description": "Öffne es wie jede andere App von deinem Startbildschirm.",
+    "description": "Öffnen Sie es wie jede andere App von Ihrem Startbildschirm.",
     "install": "Installieren",
     "dismiss": "Nicht jetzt",
     "showHow": "So geht’s"
   },
   "ios": {
     "title": "Attraccess installieren",
-    "intro": "Füge Attraccess in Safari zu deinem Home-Bildschirm hinzu:",
-    "step1": "Tippe auf „Teilen“ (das Quadrat mit dem Pfeil nach oben). Siehst du die Schaltfläche nicht, tippe zuerst auf „•••“.",
-    "step2": "Wähle „Zum Home-Bildschirm“.",
-    "step3": "Tippe auf „Hinzufügen“."
+    "intro": "Fügen Sie Attraccess in Safari zu Ihrem Home-Bildschirm hinzu:",
+    "step1": "Tippen Sie auf „Teilen“ (das Quadrat mit dem Pfeil nach oben). Sehen Sie die Schaltfläche nicht, tippen Sie zuerst auf „•••“.",
+    "step2": "Wählen Sie „Zum Home-Bildschirm“.",
+    "step3": "Tippen Sie auf „Hinzufügen“."
   }
 }

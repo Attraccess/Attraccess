@@ -152,18 +152,33 @@ class CommissioningDesktop(unittest.TestCase):
         expect(self.page.get_by_role("checkbox", name=re.compile(pattern))).to_be_checked()
 
     def open_saved_session(self):
-        self.button("Actions for Workshop fixture").click()
-        self.page.get_by_role("menuitem", name="Details", exact=True).click()
+        self.button("Details").click()
         details = self.page.get_by_role("dialog", name="Details for Workshop fixture", exact=True)
         details.get_by_role("button", name="Setup progress", exact=True).click()
         expect(self.page.get_by_role("dialog", name="Commission a controller")).to_be_visible()
 
+    def open_enrolled_controller(self):
+        # The enrolled controller is a device now: reload on its Settings card and open the setup from there.
+        status, body = self.fixture.api("/api/wago/controllers", method="GET")
+        self.assertEqual(status, 200)
+        controller = next(item for item in json.loads(body) if item["name"] == "Workshop fixture")
+        self.page.goto(f"{self.fixture.url}/?device={controller['id']}")
+        self.open_setup_progress()
+
+    def open_setup_progress(self):
+        self.button("Setup progress").click()
+        expect(self.page.get_by_role("dialog", name="Commission a controller")).to_be_visible()
+
     def resume(self):
         self.button("Close").click()
-        self.open_saved_session()
+        # Before the controller reports itself, its setup is listed on the add page; afterwards it is a device.
+        if self.button("Details").count():
+            self.open_saved_session()
+        else:
+            self.open_setup_progress()
 
     def open_runtime_step(self):
-        self.button("Commission controller").click()
+        self.button("Commission a new controller").click()
         self.page.get_by_label("Controller name", exact=True).fill("Workshop fixture")
         self.button("Continue").click()
         self.page.get_by_label("Controller IP address", exact=True).fill("10.99.0.7")
@@ -237,8 +252,7 @@ class CommissioningDesktop(unittest.TestCase):
         self.assertEqual(self.fixture.api("/fixture/discover")[0], 200)
         # Discovery normally arrives through the host live-update stream, which
         # this loopback harness does not mount. Reload to read the saved state.
-        self.page.reload()
-        self.open_saved_session()
+        self.open_enrolled_controller()
         expect(self.button("Configure inputs and outputs")).to_be_visible(timeout=10000)
         security = self.page.get_by_role("region", name="Management security", exact=True)
         self.credentials("Temporary SSH", security)
@@ -289,7 +303,7 @@ class CommissioningDesktop(unittest.TestCase):
         expect(security.get_by_role("status")).to_contain_text("Management baseline not verified")
         self.capture("management-recovered")
         self.button("Configure inputs and outputs").click()
-        # The front panel is a full-page workspace on its host route, not a dialog.
+        # The front panel is the Configuration tab of the device page (the harness wraps it), not a dialog.
         editor = self.page.get_by_role("main", name="Inputs & outputs", exact=True)
         expect(editor).to_be_visible()
         expect(editor.get_by_role("heading", name="Inputs & outputs", level=1)).to_be_visible()
@@ -297,8 +311,8 @@ class CommissioningDesktop(unittest.TestCase):
         expect(editor.get_by_role("button", name="Configure DO1", exact=True)).to_be_enabled()
         self.assertEqual(editor.locator("textarea").count(), 0)
         self.capture("configuration-navigation")
-        self.button("WAGO controllers").click()
-        self.open_saved_session()
+        self.button("Controller settings").click()
+        self.open_setup_progress()
         expect(self.button("Clean up failed installation")).to_be_enabled()
         expect(self.page.get_by_text("Verifying commissioned controller", exact=True)).to_be_visible()
         expect(self.page.get_by_text(re.compile("Physical qualification: required"))).to_be_visible()

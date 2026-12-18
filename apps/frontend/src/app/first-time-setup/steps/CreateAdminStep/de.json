@@ -1,6 +1,6 @@
 {
   "title": "Admin-Benutzer anlegen",
-  "subtitle": "Richte das erste Administrator-Konto ein.",
+  "subtitle": "Richten Sie das erste Administrator-Konto ein.",
   "username": "Benutzername",
   "usernameDescription": "3-32 Zeichen. Buchstaben, Zahlen, Unterstriche, Bindestriche und Punkte.",
   "usernameValidation": {

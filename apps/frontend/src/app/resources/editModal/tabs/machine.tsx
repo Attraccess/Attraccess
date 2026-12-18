@@ -11,11 +11,11 @@ import {
   TextField,
 } from '@heroui/react';
 import {
-  useGetLicenseInformation,
   useGetNodeSchemas,
   useGetSharedMachineFlowWarnings,
   useResourceUsageGetActiveSession,
 } from '@attraccess/react-query-client';
+import { useModuleLicense } from '../../../../components/licenseRefusal/useModuleLicense';
 import { AlertStatusIcon, LabeledSwitch, useTranslations } from '@attraccess/plugins-frontend-ui';
 import nodeTranslationsDe from '../../details/flows/node/de.json';
 import nodeTranslationsEn from '../../details/flows/node/en.json';
@@ -50,7 +50,7 @@ function useFlowNodeTitle(resourceId: number | undefined, enabled: boolean) {
 export function MachineTab(props: EditorTabProps) {
   const { formData, setField, resource } = props;
   const { t } = useTranslations({ en, de });
-  const { data: license } = useGetLicenseInformation();
+  const hasMaintenance = useModuleLicense('maintenance').status === 'licensed';
 
   const maxParallelSessions = formData.maxParallelSessions ?? 1;
   // Lets the field be emptied while typing; the stored value is always a valid number
@@ -156,7 +156,7 @@ export function MachineTab(props: EditorTabProps) {
 
       <SessionDurationSettings formData={formData} setField={setField} />
 
-      {license?.modules.includes('maintenance') && (
+      {hasMaintenance && (
         <LabeledSwitch
           isSelected={formData.askMaintenanceCheckOnSessionEnd ?? true}
           onChange={(value) => setField('askMaintenanceCheckOnSessionEnd', value)}

@@ -11,6 +11,7 @@ import {
 } from '@heroui/react';
 import { useMemo, useState } from 'react';
 import { useTranslationState, type TFunction } from '@attraccess/plugins-frontend-ui';
+import { useProviderName } from '../../../../../../devices/shared/useProviderName';
 import { localizeProperty } from './control-kinds/localizeProperty';
 import type { DeviceChoice, Property } from './ScalarPropertyInputs';
 
@@ -25,13 +26,18 @@ interface Props {
 
 const keyOf = (device: { provider: string; deviceId: string }) => `${device.provider}/${device.deviceId}`;
 
-/** The names of the providers that are always there, for when none of their devices is in the list. */
-const CORE_PROVIDERS: Readonly<Record<string, string>> = { custom: 'HTTP/MQTT', companion: 'Companion' };
+/**
+ * The names of the providers that are always there, for when none of their devices is in the list. HTTP and MQTT
+ * devices are named in the language of the page by `useProviderName`.
+ */
+const CORE_PROVIDERS: Readonly<Record<string, string>> = { companion: 'Companion' };
 
-function groupByProvider(devices: readonly DeviceChoice[]) {
+type ProviderName = (device: { provider: string; providerName: string }) => string;
+
+function groupByProvider(devices: readonly DeviceChoice[], nameOf: ProviderName) {
   const groups = new Map<string, { name: string; devices: DeviceChoice[] }>();
   for (const device of devices) {
-    const group = groups.get(device.provider) ?? { name: device.providerName, devices: [] };
+    const group = groups.get(device.provider) ?? { name: nameOf(device), devices: [] };
     group.devices.push(device);
     groups.set(device.provider, group);
   }
@@ -46,14 +52,16 @@ export function DevicePropertyInput(props: Readonly<Props>) {
   const { contains } = useFilter({ sensitivity: 'base' });
   const [isOpen, setIsOpen] = useState(false);
   const devices = useMemo(() => schema.devices ?? [], [schema.devices]);
-  const groups = useMemo(() => groupByProvider(devices), [devices]);
+  const nameOf = useProviderName();
+  const groups = useMemo(() => groupByProvider(devices, nameOf), [devices, nameOf]);
   const label = schema.title ?? t('nodes.deviceFields.deviceId');
 
   const hasDevice = typeof deviceId === 'string' && deviceId !== '';
   const selectedKey = hasDevice ? keyOf({ provider: String(provider ?? ''), deviceId }) : null;
   const selected = devices.find((device) => keyOf(device) === selectedKey);
   const providerName =
-    groups.find(({ key }) => key === provider)?.name ?? CORE_PROVIDERS[String(provider)] ?? String(provider);
+    groups.find(({ key }) => key === provider)?.name ??
+    nameOf({ provider: String(provider), providerName: CORE_PROVIDERS[String(provider)] ?? String(provider) });
   // A device whose provider cannot be asked is not in the list. It stays chosen, and the notice below says why.
   const missing =
     hasDevice && !selected
@@ -81,7 +89,7 @@ export function DevicePropertyInput(props: Readonly<Props>) {
       <Autocomplete.Trigger>
         <Autocomplete.Value>
           {({ defaultChildren }) => {
-            if (selected) return `${selected.title} · ${selected.providerName}`;
+            if (selected) return `${selected.title} · ${nameOf(selected)}`;
             return missing ?? defaultChildren;
           }}
         </Autocomplete.Value>
@@ -113,7 +121,7 @@ export function DevicePropertyInput(props: Readonly<Props>) {
                   <ListBox.Item
                     key={keyOf(device)}
                     id={keyOf(device)}
-                    textValue={[device.title, device.providerName, device.model].filter(Boolean).join(' ')}
+                    textValue={[device.title, nameOf(device), device.model].filter(Boolean).join(' ')}
                   >
                     <div className="flex min-w-0 flex-col">
                       <Label>{device.title}</Label>

@@ -183,7 +183,7 @@ describe('Matter test controls', () => {
     expect(screen.getByTestId('matter-command-on')).toBeEnabled();
     devices.getNode.mockRejectedValue(new MatterApiError('Raw.', 503, 'sidecar_unavailable'));
     act(() => live.push('devices'));
-    expect(await screen.findByTestId('matter-device-error')).toBeInTheDocument();
+    expect((await screen.findAllByTestId('matter-device-error'))[0]).toBeInTheDocument();
     mockDevice();
     act(() => live.push('devices'));
     await screen.findAllByTestId('matter-capability');

@@ -43,19 +43,19 @@
     "noGroups": "Es gibt keine Ressourcengruppen.",
     "resources": "Ressourcen",
     "selectedCount": "{{count}} ausgewählt",
-    "needSelection": "Wähle mindestens eine Gruppe oder Ressource.",
-    "unlistedGroups": "Ausgewählte Gruppen, die nicht in dieser Liste stehen: {{count}}. Sie sind für dich verborgen oder existieren nicht mehr.",
+    "needSelection": "Wählen Sie mindestens eine Gruppe oder Ressource.",
+    "unlistedGroups": "Ausgewählte Gruppen, die nicht in dieser Liste stehen: {{count}}. Sie sind für Sie verborgen oder existieren nicht mehr.",
     "removeUnlistedGroups": "Aus der Auswahl entfernen",
     "errors": {
-      "resourceUnavailable": "Die Auswahl enthält eine Ressource, die du nicht sehen kannst. Sie ist für dich verborgen oder existiert nicht mehr. Leere die Ressourcenauswahl, wähle die Ressourcen neu und speichere dann.",
-      "groupUnavailable": "Die Auswahl enthält eine Gruppe, die du nicht sehen kannst. Sie ist für dich verborgen oder existiert nicht mehr. Entferne sie aus der Auswahl und speichere dann.",
-      "allNeedsWholeList": "Alle Ressourcen kannst du nur zeigen, wenn du die gesamte Maschinenliste siehst. Schalte „Alle Ressourcen zeigen“ aus und wähle Gruppen oder Ressourcen."
+      "resourceUnavailable": "Die Auswahl enthält eine Ressource, die Sie nicht sehen können. Sie ist für Sie verborgen oder existiert nicht mehr. Leeren Sie die Ressourcenauswahl, wählen Sie die Ressourcen neu und speichern Sie dann.",
+      "groupUnavailable": "Die Auswahl enthält eine Gruppe, die Sie nicht sehen können. Sie ist für Sie verborgen oder existiert nicht mehr. Entfernen Sie sie aus der Auswahl und speichern Sie dann.",
+      "allNeedsWholeList": "Alle Ressourcen können Sie nur zeigen, wenn Sie die gesamte Maschinenliste sehen. Schalten Sie „Alle Ressourcen zeigen“ aus und wählen Sie Gruppen oder Ressourcen."
     },
     "create": "Erstellen"
   },
   "link": {
     "title": "Link von {{name}}",
-    "body": "Öffne diesen Link auf dem Bildschirm. Wer den Link hat, sieht die Wand ohne Anmeldung; mit „Neuer Link“ widerrufst du ihn. Ein Doppelklick auf die Wand schaltet auf Vollbild.",
+    "body": "Öffnen Sie diesen Link auf dem Bildschirm. Wer den Link hat, sieht die Wand ohne Anmeldung; mit „Neuer Link“ widerrufen Sie ihn. Ein Doppelklick auf die Wand schaltet auf Vollbild.",
     "url": "Link der Wand",
     "copy": "Link kopieren",
     "copied": "Kopiert",
@@ -67,7 +67,7 @@
     "offline": "Keine Verbindung zum Server: Die Wand ist eventuell nicht aktuell",
     "gone": {
       "title": "Dieser Link ist nicht mehr gültig",
-      "body": "Frag eine verwaltende Person nach dem aktuellen Link dieser Statuswand."
+      "body": "Fragen Sie eine verwaltende Person nach dem aktuellen Link dieser Statuswand."
     }
   }
 }

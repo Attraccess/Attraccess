@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Resource } from '@attraccess/react-query-client';
 import { MachineTab } from './machine';
+vi.mock('../../../../hooks/useAuth', () => ({ useAuth: () => ({ isAuthenticated: true }) }));
 
 type Warning = {
   flowId: number;
@@ -19,10 +20,14 @@ const state = vi.hoisted(() => ({
   warningsFailed: false,
   warningsEnabled: [] as boolean[],
   modules: [] as string[],
+  valid: true,
+  licenseFailed: false,
 }));
 
 vi.mock('@attraccess/react-query-client', () => ({
-  useGetLicenseInformation: () => ({ data: { modules: state.modules } }),
+  useGetLicenseInformation: () => ({
+    data: state.licenseFailed ? undefined : { valid: state.valid, modules: state.modules },
+  }),
   useResourceUsageGetActiveSession: () => ({
     data: { activeSessionCount: state.activeSessionCount },
   }),
@@ -78,6 +83,8 @@ describe('MachineTab maintenance check', () => {
   beforeEach(() => {
     state.warnings = [];
     state.modules = ['maintenance'];
+    state.valid = true;
+    state.licenseFailed = false;
   });
   const toggle = () => screen.queryByRole('switch', { name: /inputs.machine.maintenanceCheck.label/ });
 
@@ -90,6 +97,18 @@ describe('MachineTab maintenance check', () => {
 
   it('is only shown with the maintenance license', () => {
     state.modules = [];
+    mount(1);
+    expect(toggle()).toBeNull();
+  });
+
+  it('is hidden for an invalid key that lists maintenance', () => {
+    state.valid = false;
+    mount(1);
+    expect(toggle()).toBeNull();
+  });
+
+  it('is hidden when the license failed to load', () => {
+    state.licenseFailed = true;
     mount(1);
     expect(toggle()).toBeNull();
   });

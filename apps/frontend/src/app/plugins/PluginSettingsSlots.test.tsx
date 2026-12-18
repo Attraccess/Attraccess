@@ -3,13 +3,12 @@ import { cleanup, render, screen } from '@testing-library/react';
 import {
   ADMIN_SETTINGS_SLOT,
   AttraccessFrontendPlugin,
-  RESOURCE_SETTINGS_SLOT,
   USER_ACCOUNT_SLOT,
   type PluginSlotContribution,
 } from '@attraccess/plugins-frontend-sdk';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import usePluginState, { PluginManifestWithPlugin } from './plugin.state';
-import { AdminSettingsPluginSlot, ResourceSettingsPluginSlot, UserAccountPluginSlot } from './PluginSettingsSlots';
+import { AdminSettingsPluginSlot, UserAccountPluginSlot } from './PluginSettingsSlots';
 
 const auth = vi.hoisted(() => ({ permissions: new Set<string>() }));
 
@@ -48,14 +47,6 @@ describe('plugin settings slots', () => {
   });
 
   const cases = [
-    {
-      name: 'resource.settings',
-      slotId: RESOURCE_SETTINGS_SLOT,
-      context: { resourceId: 7 },
-      permission: 'resources.update',
-      title: 'resourceSettings',
-      element: <ResourceSettingsPluginSlot resourceId={7} />,
-    },
     {
       name: 'user.account',
       slotId: USER_ACCOUNT_SLOT,
@@ -117,6 +108,20 @@ describe('plugin settings slots', () => {
         expect(renderContribution).not.toHaveBeenCalled();
       });
     }
+  });
+
+  it('scrolls to the plugin sections when the address says #plugins, and only then', () => {
+    auth.permissions = new Set(['system.settings.manage']);
+    install([{ slotId: ADMIN_SETTINGS_SLOT, render: () => <div>Contribution body</div> }]);
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    render(<AdminSettingsPluginSlot />);
+    expect(scroll).not.toHaveBeenCalled();
+    cleanup();
+    window.location.hash = '#plugins';
+    render(<AdminSettingsPluginSlot />);
+    expect(scroll).toHaveBeenCalledOnce();
+    window.location.hash = '';
   });
 
   it('hides admin.settings from users who only see other settings sections', () => {

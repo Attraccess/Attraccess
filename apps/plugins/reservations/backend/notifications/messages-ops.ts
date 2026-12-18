@@ -11,12 +11,12 @@ export function stillNeeded(m: MessageContext, r: ReservationRow): NoticeText {
   const { lang, resourceName } = m;
   return {
     email: { template: 'still-needed', variables: bookingVariables(m, r) },
-    title: pick(lang, `Do you still need ${resourceName}?`, `Brauchst du ${resourceName} noch?`),
+    title: pick(lang, `Do you still need ${resourceName}?`, `Brauchen Sie ${resourceName} noch?`),
     lines: [
       pick(
         lang,
         `Your booking of ${resourceName} for ${when(m, r)} starts within the next two days. Please tell us whether you still need it. If you do not answer, the booking stays.`,
-        `Deine Reservierung von ${resourceName} für ${when(m, r)} beginnt in den nächsten zwei Tagen. Bitte gib uns Bescheid, ob du sie noch brauchst. Ohne Antwort bleibt die Reservierung bestehen.`,
+        `Ihre Reservierung von ${resourceName} für ${when(m, r)} beginnt in den nächsten zwei Tagen. Bitte geben Sie uns Bescheid, ob Sie sie noch brauchen. Ohne Antwort bleibt die Reservierung bestehen.`,
       ),
     ],
     path: ROUTES.reservation(r.id),
@@ -39,7 +39,7 @@ export function reminder24h(m: MessageContext, r: ReservationRow, settings: Reso
       pick(
         lang,
         `You have booked ${resourceName} for ${when(m, r)}.`,
-        `Du hast ${resourceName} für ${when(m, r)} reserviert.`,
+        `Sie haben ${resourceName} für ${when(m, r)} reserviert.`,
       ),
       checkInRules(settings, lang),
     ],
@@ -73,12 +73,12 @@ export function maintenanceAffected(
     ? pick(
         lang,
         `Your booking (${list}) overlaps this period and was not cancelled automatically.`,
-        `Deine Reservierung (${list}) überschneidet sich mit diesem Zeitraum und wurde nicht automatisch storniert.`,
+        `Ihre Reservierung (${list}) überschneidet sich mit diesem Zeitraum und wurde nicht automatisch storniert.`,
       )
     : pick(
         lang,
         `These bookings of yours overlap this period and were not cancelled automatically: ${list}.`,
-        `Diese Reservierungen von dir überschneiden sich mit diesem Zeitraum und wurden nicht automatisch storniert: ${list}.`,
+        `Diese Reservierungen von Ihnen überschneiden sich mit diesem Zeitraum und wurden nicht automatisch storniert: ${list}.`,
       );
   return {
     email: {
@@ -98,13 +98,13 @@ export function maintenanceAffected(
     title: pick(
       lang,
       `Maintenance affects your booking: ${resourceName}`,
-      `Wartung betrifft deine Reservierung: ${resourceName}`,
+      `Wartung betrifft Ihre Reservierung: ${resourceName}`,
     ),
     lines: [
       pick(
         lang,
         `${resourceName} is in maintenance from ${formatDateTime(window.startTime, m)}${until}. ${affected} You may not be able to use the resource.`,
-        `${resourceName} befindet sich ab ${formatDateTime(window.startTime, m)}${until} in Wartung. ${affected} Möglicherweise kannst du die Ressource nicht nutzen.`,
+        `${resourceName} befindet sich ab ${formatDateTime(window.startTime, m)}${until} in Wartung. ${affected} Möglicherweise können Sie die Ressource nicht nutzen.`,
       ),
       ...(window.reason ? [pick(lang, `Reason: ${window.reason}`, `Grund: ${window.reason}`)] : []),
     ],
@@ -122,7 +122,7 @@ export function healthUnhealthy(m: MessageContext, r: ReservationRow, reason: st
       pick(
         lang,
         `${resourceName} was reported as unhealthy. Your booking (${when(m, r)}) is affected and may not be usable.`,
-        `${resourceName} wurde als gestört gemeldet. Deine Reservierung (${when(m, r)}) ist betroffen und kann möglicherweise nicht genutzt werden.`,
+        `${resourceName} wurde als gestört gemeldet. Ihre Reservierung (${when(m, r)}) ist betroffen und kann möglicherweise nicht genutzt werden.`,
       ),
       ...(reason ? [`${pick(lang, 'Details', 'Details')}: ${reason}`] : []),
     ],
@@ -140,7 +140,7 @@ export function healthRecovered(m: MessageContext, r: ReservationRow): NoticeTex
       pick(
         lang,
         `${resourceName} is healthy again. Your booking (${when(m, r)}) can go ahead.`,
-        `${resourceName} funktioniert wieder. Deine Reservierung (${when(m, r)}) kann stattfinden.`,
+        `${resourceName} funktioniert wieder. Ihre Reservierung (${when(m, r)}) kann stattfinden.`,
       ),
     ],
     path: ROUTES.reservation(r.id),
@@ -157,7 +157,7 @@ export function handover(m: MessageContext, r: Span): NoticeText {
       pick(
         lang,
         `${resourceName} is reserved from ${formatTime(r.startTime, m)}. Please end your session in time.`,
-        `${resourceName} ist ab ${formatTime(r.startTime, m)} reserviert. Bitte beende deine Sitzung rechtzeitig.`,
+        `${resourceName} ist ab ${formatTime(r.startTime, m)} reserviert. Bitte beenden Sie Ihre Sitzung rechtzeitig.`,
       ),
     ],
     severity: 'warning',
@@ -174,7 +174,7 @@ export function overrunForHolder(m: MessageContext, r: ReservationRow): NoticeTe
       pick(
         lang,
         `Your booking of ${resourceName} has started (${when(m, r)}), but another user's session is still running. The session is not ended automatically; the resource should be free shortly.`,
-        `Deine Reservierung von ${resourceName} hat begonnen (${when(m, r)}), aber die Sitzung einer anderen Person läuft noch. Die Sitzung wird nicht automatisch beendet; die Ressource sollte in Kürze frei sein.`,
+        `Ihre Reservierung von ${resourceName} hat begonnen (${when(m, r)}), aber die Sitzung einer anderen Person läuft noch. Die Sitzung wird nicht automatisch beendet; die Ressource sollte in Kürze frei sein.`,
       ),
     ],
     path: ROUTES.reservation(r.id),
@@ -187,12 +187,12 @@ export function overrunForUser(m: MessageContext, r: Span): NoticeText {
   const { lang, resourceName } = m;
   return {
     email: { template: 'overrun-user', variables: slotVariables(m, r) },
-    title: pick(lang, `Please finish on ${resourceName}`, `Bitte beende die Nutzung von ${resourceName}`),
+    title: pick(lang, `Please finish on ${resourceName}`, `Bitte beenden Sie die Nutzung von ${resourceName}`),
     lines: [
       pick(
         lang,
         `${resourceName} has been reserved since ${formatTime(r.startTime, m)} (until ${formatTime(r.endTime, m)}). Please end your session now; it is not ended automatically.`,
-        `${resourceName} ist seit ${formatTime(r.startTime, m)} reserviert (bis ${formatTime(r.endTime, m)}). Bitte beende deine Sitzung jetzt; sie wird nicht automatisch beendet.`,
+        `${resourceName} ist seit ${formatTime(r.startTime, m)} reserviert (bis ${formatTime(r.endTime, m)}). Bitte beenden Sie Ihre Sitzung jetzt; sie wird nicht automatisch beendet.`,
       ),
     ],
     severity: 'warning',
@@ -207,13 +207,13 @@ export function overrideForHolder(m: MessageContext, r: ReservationRow, starterN
     title: pick(
       lang,
       `${resourceName} was started during your booking`,
-      `${resourceName} wurde während deiner Reservierung gestartet`,
+      `${resourceName} wurde während Ihrer Reservierung gestartet`,
     ),
     lines: [
       pick(
         lang,
         `${starterName} (a manager) started ${resourceName} during your booking (${when(m, r)}).`,
-        `${starterName} (verwaltende Person) hat ${resourceName} während deiner Reservierung (${when(m, r)}) gestartet.`,
+        `${starterName} (verwaltende Person) hat ${resourceName} während Ihrer Reservierung (${when(m, r)}) gestartet.`,
       ),
     ],
     path: ROUTES.reservation(r.id),

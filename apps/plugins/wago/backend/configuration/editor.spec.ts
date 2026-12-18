@@ -228,6 +228,21 @@ describe('visual configuration editing', () => {
     ).toContainEqual(expect.objectContaining({ code: 'unsupported_terminal' }));
   });
 
+  it.each([
+    ['751-9301', 'select DO1–DO4 or DI1–DI8', 'DO1 requires an output channel'],
+    [null, 'select DO1–DO4 or DI1–DI8', 'DO1 requires an output channel'],
+    ['751-9402', 'select DIO1–DIO4 or DI1–DI8', 'DIO1 requires an output channel'],
+  ])('names the terminals as printed on a %s', (model, unsupported, mismatch) => {
+    const output = addDigitalChannel(emptyConfiguration, 'output', () => 'one');
+    expect(
+      validateEditorSnapshot({ ...output.snapshot, physicalPoints: [{ ...output.point, channel: 12 }] }, model),
+    ).toContainEqual(expect.objectContaining({ code: 'unsupported_terminal', message: unsupported }));
+    const input = addDigitalChannel(emptyConfiguration, 'input', () => 'two');
+    expect(
+      validateEditorSnapshot({ ...input.snapshot, physicalPoints: [{ ...input.point, channel: 0 }] }, model),
+    ).toContainEqual(expect.objectContaining({ code: 'direction_mismatch', message: mismatch }));
+  });
+
   it('keeps customized setup presets editable according to their actual capabilities', () => {
     const channel = { ...base.logicalChannels[0], profile: 'metered-switched-load' as const };
     expect(isEditableDigitalChannel(base, channel)).toBe(true);

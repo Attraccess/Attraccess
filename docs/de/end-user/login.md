@@ -53,7 +53,7 @@ Wenn die Selbstregistrierung aktiviert ist, können Sie ein neues Konto erstelle
 1. Klicken Sie auf der Anmeldeseite auf **Konto erstellen**
 2. Füllen Sie Ihre Daten aus (Benutzername, E-Mail, Passwort und dessen Bestätigung)
 3. Klicken Sie auf **Konto erstellen**
-4. Sie landen auf dem Bildschirm **Prüfe deine E-Mails**, der die verwendete Adresse anzeigt. Öffnen Sie den Aktivierungslink in dieser E-Mail und melden Sie sich danach an
+4. Sie landen auf dem Bildschirm **Prüfen Sie Ihre E-Mails**, der die verwendete Adresse anzeigt. Öffnen Sie den Aktivierungslink in dieser E-Mail und melden Sie sich danach an
    - Keine E-Mail erhalten? Klicken Sie auf **E-Mail erneut senden** oder prüfen Sie Ihren Spam-Ordner
    - Falsche Adresse? Klicken Sie auf **E-Mail-Adresse ändern** und geben Sie die richtige ein. Ein neuer Link wird gesendet, der alte Link funktioniert nicht mehr
    - Vor der Aktivierung versucht, sich anzumelden? Nach Eingabe des Passworts bietet die Fehlermeldung auf der Anmeldeseite **Verifizierungs-E-Mail erneut senden** und **E-Mail-Adresse ändern** an

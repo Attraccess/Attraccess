@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ConnectionSettings, ConnectionStatus } from './api';
-import { MatterPage } from './MatterPage';
+import { MatterAdminSettings } from './admin/MatterAdminSettings';
 import { setMatterAuthData } from './permissions';
 import { actionButtons } from './test-utils/actionButtons';
 import { STATUS_POLL_MS } from './useMatterPage';
@@ -59,6 +59,9 @@ const empty: ConnectionSettings = {
   credentialUpdatedAt: null,
   caCertificate: null,
   updatedAt: null,
+  source: 'settings',
+  deploymentTrust: null,
+  deploymentProblem: null,
 };
 const configured: ConnectionSettings = {
   url: 'https://matter.example.com',
@@ -66,6 +69,9 @@ const configured: ConnectionSettings = {
   credentialUpdatedAt: '2026-11-05T09:00:00.000Z',
   caCertificate: '-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----',
   updatedAt: '2026-11-05T09:00:00.000Z',
+  source: 'settings',
+  deploymentTrust: null,
+  deploymentProblem: null,
 };
 
 // The Infrastructure tab holds the connection status, the settings and the fabric section; the layout specs are in
@@ -74,7 +80,7 @@ function renderAt(path: string) {
   return render(
     <MemoryRouter initialEntries={[path]}>
       <Routes>
-        <Route path="/matter/*" element={<MatterPage />} />
+        <Route path="/settings" element={<MatterAdminSettings />} />
       </Routes>
     </MemoryRouter>,
   );
@@ -83,7 +89,7 @@ function renderAt(path: string) {
 function renderPage(status: Partial<ConnectionStatus>, settings: ConnectionSettings = empty) {
   api.getStatus.mockResolvedValue({ ...baseStatus, ...status });
   api.getSettings.mockResolvedValue(settings);
-  return renderAt('/matter/infrastructure');
+  return renderAt('/settings?matterTab=infrastructure');
 }
 
 beforeEach(() => signIn('matter.devices.read', 'matter.devices.manage'));
@@ -331,7 +337,7 @@ describe('MatterPage recovery', () => {
   it('reports a failed settings load even when the status loads', async () => {
     api.getStatus.mockResolvedValue({ ...baseStatus, state: 'connected' });
     api.getSettings.mockRejectedValue(new Error('Failed to fetch'));
-    renderAt('/matter/infrastructure');
+    renderAt('/settings?matterTab=infrastructure');
     expect(await screen.findByText('The connection settings could not be loaded.')).toBeInTheDocument();
     expect(screen.getByText('Connected')).toBeInTheDocument();
     expect(screen.queryByText('The status could not be loaded.')).not.toBeInTheDocument();
@@ -340,7 +346,7 @@ describe('MatterPage recovery', () => {
   it('explains the sidecar in the settings form when the status card is missing', async () => {
     api.getStatus.mockRejectedValue(new Error('Failed to fetch'));
     api.getSettings.mockResolvedValue(configured);
-    renderAt('/matter/infrastructure');
+    renderAt('/settings?matterTab=infrastructure');
     expect(await screen.findByText('The status could not be loaded.')).toBeInTheDocument();
     await screen.findByLabelText(/Sidecar URL/);
     expect(byCy('matter-settings')).toContainElement(byCy('matter-term-sidecar-short'));
@@ -350,7 +356,7 @@ describe('MatterPage recovery', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     api.getStatus.mockRejectedValueOnce(new Error('Failed to fetch')).mockResolvedValue(baseStatus);
     api.getSettings.mockRejectedValueOnce(new Error('Failed to fetch')).mockResolvedValue(configured);
-    renderAt('/matter/infrastructure');
+    renderAt('/settings?matterTab=infrastructure');
     expect(await screen.findByText('The status could not be loaded.')).toBeInTheDocument();
     expect(screen.queryByLabelText(/Sidecar URL/)).not.toBeInTheDocument();
     await act(async () => {
@@ -367,7 +373,6 @@ describe('MatterPage permissions', () => {
     signIn('matter.devices.read');
     renderPage({ state: 'connected' }, configured);
     expect(await screen.findByText('Connected')).toBeInTheDocument();
-    expect(screen.getByTestId('fabric-section-stub')).toBeInTheDocument();
     expect(api.getSettings).not.toHaveBeenCalled();
     expect(screen.queryByLabelText(/Sidecar URL/)).not.toBeInTheDocument();
     // No control at all on the tab: whatever a later change adds there must check manage too.
@@ -378,7 +383,6 @@ describe('MatterPage permissions', () => {
   it('shows the settings form and the manage actions with matter.devices.manage', async () => {
     renderPage({ state: 'connected' }, configured);
     expect(await screen.findByLabelText(/Sidecar URL/)).toHaveValue('https://matter.example.com');
-    expect(screen.getByTestId('fabric-section-stub')).toBeInTheDocument();
   });
 
   it('requests nothing Matter-specific for a Thread-only user', async () => {
@@ -477,26 +481,34 @@ describe('MatterPage permissions', () => {
 describe('plugin registration', () => {
   beforeEach(() => vi.resetModules());
 
-  it('adds one "Matter" entry to the devices group, opened by any Matter or Thread read key', async () => {
+  it('has no sidebar item, redirects the old addresses and plugs into Settings and the device pages', async () => {
     const { default: MatterPlugin } = await import('./plugin');
     const plugin = new MatterPlugin();
-    expect(plugin.getSidebarItems()).toEqual([
-      expect.objectContaining({ label: 'Matter', path: '/matter', group: 'devices' }),
-    ]);
-    // One flat route per subpage, each opened by any Matter or Thread read key; the tabs check their own key inside.
     const routes = plugin.getRoutes();
     expect(routes.map((route) => route.path)).toEqual([
       '/matter',
       '/matter/devices',
+      '/matter/devices/:nodeId',
+      '/matter/devices/:nodeId/:tab',
       '/matter/batteries',
       '/matter/infrastructure',
       '/matter/thread',
       '/matter/commissioning',
       '/matter/health',
       '/matter/updates',
-      '/matter/devices/:nodeId',
     ]);
-    for (const route of routes) expect(route.authRequired).toEqual(['matter.devices.read', 'thread.network.read']);
+    for (const route of routes) expect(route.authRequired).toBe(true);
+    expect(plugin.getSlotContributions().map(({ slotId, title }) => [slotId, title])).toEqual([
+      ['admin.settings', 'Matter'],
+    ]);
+    const ui = plugin.getDeviceUi();
+    expect(ui).toMatchObject({ provider: 'matter', providerName: 'Matter' });
+    expect(ui.kinds.map(({ provider, name, description }) => [provider, name, description])).toEqual([
+      ['matter', 'Matter device', 'Pair with a setup code or QR code'],
+    ]);
+    expect(ui.tabs?.map(({ key }) => key)).toEqual(['endpoints', 'node', 'history']);
+    // `details` is the host's old address that redirects to the Overview: a tab with that key could never open.
+    for (const { key } of ui.tabs ?? []) expect(['overview', 'settings', 'flows', 'details']).not.toContain(key);
   });
 
   it('passes the host auth state on to the page', async () => {

@@ -3,7 +3,8 @@
 # SERVICE_USER_*, SERVICE_PASSWORD_*, SERVICE_BASE64_*. See
 # https://coolify.io/docs/knowledge-base/docker/compose for details.
 #
-# Stack: postgres (the Attraccess database), valkey, rabbitmq (AMQP+MQTT), attraccess, prometheus, grafana.
+# Stack: postgres (the Attraccess database), valkey, rabbitmq (AMQP+MQTT), attraccess, matter-sidecar, prometheus,
+# grafana.
 # Back up the database (pg_dump) together with the attraccess-storage volume.
 #
 # Sidecar configs (Prometheus rules, Grafana provisioning, dashboards) ship
@@ -31,6 +32,13 @@ services:
       # License server and telemetry (on by default; set to false to opt out, see the license server docs).
       - LICENSE_SERVER_ENABLED=${LICENSE_SERVER_ENABLED:-true}
       - TELEMETRY_ENABLED=${TELEMETRY_ENABLED:-true}
+      # Matter sidecar connection, used by the Matter plugin once it is installed (docs/en/plugins/matter/operator.md).
+      # The sidecar runs on the host network; the URL reaches it through the host gateway. Its certificate is derived
+      # from the shared token, so nothing else needs to be entered. Coolify generates the token.
+      - MATTER_SIDECAR_URL=https://host.docker.internal:${MATTER_SIDECAR_PORT:-8581}
+      - MATTER_SIDECAR_AUTH_TOKEN=$SERVICE_PASSWORD_64_MATTERSIDECAR
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
     volumes:
       - attraccess-storage:/app/storage
     healthcheck:
@@ -50,6 +58,32 @@ services:
         condition: service_healthy
       valkey:
         condition: service_healthy
+
+  # The Matter sidecar (ATT-1000): the Matter controller the Matter plugin talks to. Stateless: no volume. Without the
+  # plugin it runs no Matter networking and Attraccess does not depend on it (no depends_on either way).
+  # Host networking: Matter needs mDNS and IPv6 UDP on the LAN, which a bridge network does not carry. It listens on
+  # MATTER_SIDECAR_PORT (default 8581) on every host interface with HTTPS and the token: firewall that port from the
+  # internet. Use MATTER_SIDECAR_IMAGE=ghcr.io/attraccess/matter-sidecar:next with a nightly Attraccess image.
+  matter-sidecar:
+    image: ${MATTER_SIDECAR_IMAGE:-ghcr.io/attraccess/matter-sidecar:latest}
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      - MATTER_SIDECAR_AUTH_TOKEN=$SERVICE_PASSWORD_64_MATTERSIDECAR
+      - MATTER_SIDECAR_PORT=${MATTER_SIDECAR_PORT:-8581}
+      - MATTER_SIDECAR_BIND_HOST=0.0.0.0
+      - MATTER_SIDECAR_ALLOWED_HOSTS=host.docker.internal
+    healthcheck:
+      # Liveness only: /health/ready stays 503 until the plugin attaches its storage.
+      test: ['CMD', 'node', '/app/healthcheck.js']
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    # Longer than the sidecar's own shutdown grace (MATTER_SIDECAR_SHUTDOWN_GRACE_MS, 5 s by default).
+    stop_grace_period: 15s
+    # Tunable: raise it for large fabrics.
+    mem_limit: 512m
 
   postgres:
     image: postgres:18.6-alpine

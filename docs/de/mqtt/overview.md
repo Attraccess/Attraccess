@@ -27,7 +27,7 @@ MQTT (Message Queuing Telemetry Transport) ist ein Protokoll zum Senden und Empf
 ## Wie es in Attraccess funktioniert
 
 1. Sie verbinden Attraccess mit einem MQTT-Broker (siehe [Server einrichten](mqtt/server-setup.md)).
-2. Sie legen ein [eigenes Gerät](devices/self-defined-devices.md) an und sagen Attraccess, welche Topics es nutzt: **Zustände** (die letzte Nachricht ist der aktuelle Wert), **Ereignisse** (jede Nachricht zählt) und **Aktionen** (Attraccess sendet eine Nachricht). Bei vielen Geräten [findet Attraccess das selbst heraus](devices/self-defined-devices.md#geräte-suchen).
+2. Sie legen ein [MQTT-Gerät](devices/mqtt-devices.md) an und sagen Attraccess, welche Topics es nutzt: **Zustände** (die letzte Nachricht ist der aktuelle Wert), **Ereignisse** (jede Nachricht zählt) und **Aktionen** (Attraccess sendet eine Nachricht). Bei vielen Geräten [findet Attraccess das selbst heraus](devices/mqtt-devices.md#geräte-suchen).
 3. [Flows](flows/overview.md) verwenden das Gerät mit den sechs [Geräteknoten](flows/device-nodes.md): starten, wenn sich ein Wert ändert, einen Wert lesen, warten oder eine Aktion ausführen.
 
 Topics und Nachrichten stehen so nur an einer Stelle, im Gerät. Flows wählen nur noch das Gerät und zum Beispiel „Einschalten“.
@@ -50,6 +50,6 @@ Topics und Nachrichten stehen so nur an einer Stelle, im Gerät. Flows wählen n
 
 - [Server einrichten](mqtt/server-setup.md) -- Attraccess mit einem MQTT-Broker verbinden
 - [Beispiele](mqtt/examples.md) -- Praktische MQTT-Integrationsbeispiele
-- [Eigene Geräte](devices/self-defined-devices.md) -- Alle Einstellungen eines MQTT-Geräts
+- [MQTT-Geräte](devices/mqtt-devices.md) -- Alle Einstellungen eines MQTT-Geräts
 - [Flows & Automatisierung](flows/overview.md) -- Automatisierungs-Workflows erstellen
 - [Geräteknoten](flows/device-nodes.md) -- Geräte in Flows verwenden

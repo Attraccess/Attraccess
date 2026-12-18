@@ -118,6 +118,7 @@
   "activity": "Activity",
   "setupFailed": "Setup could not finish",
   "failureIntro": "Resolve the issue below, then continue setup.",
+  "newSessionIntro": "Nothing was changed on the controller. Read the issue below, then start a new commissioning session.",
   "verifyController": "Identify the controller",
   "isolatedConnectionHint": "Connect only this controller to an isolated service network and check its CC100 label. Then select Use this controller. On a shared network, verify a trusted SSH fingerprint below.",
   "useController": "Use this controller",

@@ -55,6 +55,7 @@ Pushen Sie Ihren Branch und erstellen Sie einen Pull Request gegen den `main`-Br
   pnpm nx lint api
   pnpm nx lint frontend
   ```
+- **Formatierung:** Prettier formatiert den Code. Der Pre-Commit-Hook formatiert die Dateien, die Sie für den Commit vormerken (`git add`); mit `pnpm format` formatieren Sie alles. Dateien, die Prettier nicht anfassen darf, stehen mit Begründung in `.prettierignore`.
 - Folgen Sie den bestehenden Codemustern und Konventionen in der Codebasis
 
 ## Tests
@@ -66,7 +67,7 @@ Pushen Sie Ihren Branch und erstellen Sie einen Pull Request gegen den `main`-Br
 
 ## Dokumentationsseiten
 
-Jede Seite, die in `docs/en/_sidebar.md` oder `docs/de/_sidebar.md` verlinkt ist, braucht für `llms.txt` eine einsätzige Beschreibung in der Sprache der Seite, als HTML-Kommentar direkt unter der ersten Überschrift: `<!-- llms-description: ... -->`. Nach dem Hinzufügen einer Seite oder einer Änderung an Seitenleiste oder Beschreibung führen Sie `node scripts/generate-llms-txt.mjs` aus und committen die aktualisierte `docs/llms.txt`; `lint` und `test` schlagen sonst fehl. Siehe [KI-Agenten](developer/ai-agents.md).
+Jede Seite, die in `docs/en/_sidebar.md` oder `docs/de/_sidebar.md` verlinkt ist, braucht für `llms.txt` eine einsätzige Beschreibung in der Sprache der Seite, als HTML-Kommentar direkt unter der ersten Überschrift: `<!-- llms-description: ... -->`. Nach dem Hinzufügen einer Seite oder einer Änderung an Seitenleiste oder Beschreibung führen Sie `node scripts/docs/generate-llms-txt.mjs` aus und committen die aktualisierte `docs/llms.txt`; `lint` und `test` schlagen sonst fehl. Siehe [KI-Agenten](developer/ai-agents.md).
 
 ## Issue-Tracking
 

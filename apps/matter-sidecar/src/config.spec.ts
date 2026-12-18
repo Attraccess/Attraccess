@@ -1,4 +1,13 @@
-import { ConfigError, isLoopbackHost, loadConfig, normaliseAllowedHost } from './config';
+import { deriveSidecarCaCertificate } from '@attraccess/matter-contract/tls-identity';
+import { X509Certificate } from 'node:crypto';
+import {
+  ConfigError,
+  IDLE_MESSAGE,
+  idlesWithoutToken,
+  isLoopbackHost,
+  loadConfig,
+  normaliseAllowedHost,
+} from './config';
 import { TEST_TOKEN, configWith } from './testing/config';
 
 const TOKEN = TEST_TOKEN;
@@ -117,6 +126,10 @@ describe('service token', () => {
     expect(config.authTokens).toEqual([TOKEN, OTHER]);
   });
 
+  it('trims an inline token like the plugin does (a pasted variable ending in a newline)', () => {
+    expect(loadConfig({ MATTER_SIDECAR_AUTH_TOKEN: ` ${TOKEN}\n` }).authTokens).toEqual([TOKEN]);
+  });
+
   it('accepts the previous token from the environment while rotating', () => {
     expect(loadConfig({ ...base, MATTER_SIDECAR_AUTH_TOKEN_PREVIOUS: OTHER }).authTokens).toEqual([TOKEN, OTHER]);
   });
@@ -162,8 +175,40 @@ describe('bind, allowed hosts and TLS', () => {
     expect(problemsOf(env).join()).toContain('MATTER_SIDECAR_ALLOWED_HOSTS: required');
   });
 
-  it('refuses a non-loopback bind without TLS unless the insecure flag is set', () => {
-    expect(problemsOf(remote).join()).toMatch(/MATTER_SIDECAR_ALLOW_INSECURE_REMOTE=true/);
+  it('serves a non-loopback bind without certificate files with the TLS identity derived from the token', () => {
+    const config = loadConfig(remote);
+    expect(config.insecureRemote).toBe(false);
+    expect(config.tls?.source).toBe('derived');
+    const tls = config.tls as Extract<typeof config.tls, { source: 'derived' }>;
+    expect(tls.ca.toString()).toBe(deriveSidecarCaCertificate(TOKEN));
+    const server = new X509Certificate(tls.cert);
+    for (const host of ['matter.internal', 'other', 'localhost']) expect(server.checkHost(host)).toBe(host);
+    expect(server.checkIP('127.0.0.1')).toBe('127.0.0.1');
+    expect(tls.key.toString()).toContain('BEGIN PRIVATE KEY');
+  });
+
+  it('never serves plain HTTP on a non-loopback bind without a usable token unless the operator allows it', () => {
+    const withoutToken: Record<string, string> = { ...remote };
+    delete withoutToken.MATTER_SIDECAR_AUTH_TOKEN;
+    expect(problemsOf(withoutToken).join()).toContain('a non-loopback bind needs TLS');
+    expect(problemsOf({ ...remote, MATTER_SIDECAR_AUTH_TOKEN: 'too-short' }).join()).toContain(
+      'a non-loopback bind needs TLS',
+    );
+  });
+
+  it('derives the same certificate on every start with the same token and hosts, and a new one for a new token', () => {
+    const first = loadConfig(remote).tls;
+    expect(loadConfig(remote).tls).toEqual(first);
+    expect(loadConfig({ ...remote, MATTER_SIDECAR_AUTH_TOKEN: OTHER }).tls?.cert).not.toEqual(first?.cert);
+  });
+
+  it('derives from the current token, not the previous one being rotated out', () => {
+    const config = loadConfig({ ...remote, MATTER_SIDECAR_AUTH_TOKEN_PREVIOUS: OTHER });
+    expect((config.tls as { ca: Buffer }).ca.toString()).toBe(deriveSidecarCaCertificate(TOKEN));
+  });
+
+  it('keeps plain HTTP on loopback and when the operator explicitly allows it on another address', () => {
+    expect(loadConfig(base).tls).toBeNull();
     const config = loadConfig({ ...remote, MATTER_SIDECAR_ALLOW_INSECURE_REMOTE: 'TRUE' });
     expect(config).toMatchObject({
       host: '0.0.0.0',
@@ -179,7 +224,15 @@ describe('bind, allowed hosts and TLS', () => {
       (path) => files[path as keyof typeof files],
     );
     expect(config.insecureRemote).toBe(false);
-    expect(config.tls?.cert.toString()).toBe('CERT');
+    expect(config.tls).toEqual({ source: 'files', cert: Buffer.from('CERT'), key: Buffer.from('KEY') });
+  });
+
+  it('lets certificate files win over the derived identity', () => {
+    const config = loadConfig(
+      { ...remote, MATTER_SIDECAR_TLS_CERT_FILE: '/c', MATTER_SIDECAR_TLS_KEY_FILE: '/k' },
+      (path) => files[path as keyof typeof files],
+    );
+    expect(config.tls?.source).toBe('files');
   });
 
   it.each([['MATTER_SIDECAR_TLS_CERT_FILE'], ['MATTER_SIDECAR_TLS_KEY_FILE']])(
@@ -239,5 +292,29 @@ describe('bind, allowed hosts and TLS', () => {
       host: 'localhost',
       insecureRemote: false,
     });
+  });
+});
+
+describe('idle without a token', () => {
+  const idle = { MATTER_SIDECAR_IDLE_WITHOUT_TOKEN: 'true' };
+
+  it('idles only when the container flag is set and no token is configured', () => {
+    expect(idlesWithoutToken(idle)).toBe(true);
+    expect(idlesWithoutToken({ ...idle, MATTER_SIDECAR_AUTH_TOKEN: '  ' })).toBe(true);
+    expect(idlesWithoutToken({ MATTER_SIDECAR_IDLE_WITHOUT_TOKEN: ' TRUE ', MATTER_SIDECAR_AUTH_TOKEN_FILE: '' })).toBe(
+      true,
+    );
+    expect(idlesWithoutToken({ ...idle, MATTER_SIDECAR_AUTH_TOKEN: TOKEN })).toBe(false);
+    expect(idlesWithoutToken({ ...idle, MATTER_SIDECAR_AUTH_TOKEN_FILE: '/run/token' })).toBe(false);
+    expect(idlesWithoutToken({ MATTER_SIDECAR_IDLE_WITHOUT_TOKEN: 'false' })).toBe(false);
+    expect(idlesWithoutToken({})).toBe(false);
+  });
+
+  it('still refuses a start without a token when idling is not enabled', () => {
+    expect(problemsOf({}).join()).toContain('MATTER_SIDECAR_AUTH_TOKEN: a service token is required');
+  });
+
+  it('says what to set, without any value', () => {
+    expect(IDLE_MESSAGE).toMatch(/^Matter sidecar idle: set MATTER_SIDECAR_AUTH_TOKEN/);
   });
 });

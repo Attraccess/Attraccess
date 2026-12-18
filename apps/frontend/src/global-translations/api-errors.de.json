@@ -69,7 +69,7 @@
   },
   "INVALID_CSV": {
     "title": "Ungültige CSV-Datei",
-    "description": "Die CSV-Datei konnte nicht verarbeitet werden. Bitte prüfe das Format und versuche es erneut."
+    "description": "Die CSV-Datei konnte nicht verarbeitet werden. Bitte prüfen Sie das Format und versuchen Sie es erneut."
   },
   "Invalid API key": {
     "title": "Ungültiger API-Schlüssel",
@@ -105,19 +105,19 @@
   },
   "UserEmailNotVerifiedException": {
     "title": "E-Mail nicht verifiziert",
-    "description": "Bitte bestätige deine E-Mail-Adresse, bevor du dich anmeldest. Öffne den Aktivierungslink, den wir dir geschickt haben, oder fordere unten einen neuen an."
+    "description": "Bitte bestätigen Sie Ihre E-Mail-Adresse, bevor Sie sich anmelden. Öffnen Sie den Aktivierungslink, den wir Ihnen geschickt haben, oder fordern Sie unten einen neuen an."
   },
   "UserDisabledException": {
     "title": "Konto deaktiviert",
-    "description": "Dein Konto wurde deaktiviert. Wende dich an einen Administrator."
+    "description": "Ihr Konto wurde deaktiviert. Wenden Sie sich an einen Administrator."
   },
   "CannotDisableOwnAccount": {
     "title": "Eigenes Konto kann nicht deaktiviert werden",
-    "description": "Du kannst dein eigenes Konto nicht deaktivieren."
+    "description": "Sie können Ihr eigenes Konto nicht deaktivieren."
   },
   "Cannot disable the last administrator": {
     "title": "Letzter Administrator",
-    "description": "Dies ist der letzte aktive Administrator. Gib zuerst einem anderen aktiven Benutzer die Administratorrolle."
+    "description": "Dies ist der letzte aktive Administrator. Geben Sie zuerst einem anderen aktiven Benutzer die Administratorrolle."
   },
   "UserNotFoundException": {
     "title": "Benutzer nicht gefunden",
@@ -125,11 +125,11 @@
   },
   "EmailAlreadyVerified": {
     "title": "E-Mail bereits bestätigt",
-    "description": "Dieses Konto ist bereits bestätigt. Melde dich stattdessen an."
+    "description": "Dieses Konto ist bereits bestätigt. Melden Sie sich stattdessen an."
   },
   "UnverifiedEmailChangeNotAllowed": {
     "title": "E-Mail-Adresse kann hier nicht geändert werden",
-    "description": "Die E-Mail-Adresse dieses Kontos kann vor der Aktivierung nicht geändert werden. Öffne den Aktivierungslink, den wir dir geschickt haben, oder fordere einen neuen an."
+    "description": "Die E-Mail-Adresse dieses Kontos kann vor der Aktivierung nicht geändert werden. Öffnen Sie den Aktivierungslink, den wir Ihnen geschickt haben, oder fordern Sie einen neuen an."
   },
   "UnkownUserOrPasswordException": {
     "title": "Unbekannter Benutzer oder Passwort",
@@ -137,11 +137,11 @@
   },
   "TooManyAuthAttempts": {
     "title": "Zu viele Versuche",
-    "description": "Bitte warte {{retryAfterSeconds}} Sekunden, bevor du es erneut versuchst."
+    "description": "Bitte warten Sie {{retryAfterSeconds}} Sekunden, bevor Sie es erneut versuchen."
   },
   "EmailSendFailed": {
     "title": "E-Mail konnte nicht gesendet werden",
-    "description": "Wir konnten die E-Mail nicht senden. Versuche es in ein paar Minuten erneut. Wenn das Problem bleibt, muss die Mailserver-Konfiguration geprüft werden."
+    "description": "Wir konnten die E-Mail nicht senden. Versuchen Sie es in ein paar Minuten erneut. Wenn das Problem bleibt, muss die Mailserver-Konfiguration geprüft werden."
   },
   "You cannot update your own permissions": {
     "title": "Eigene Berechtigungen können nicht geändert werden",
@@ -153,15 +153,15 @@
   },
   "TwoFactorRequired": {
     "title": "Zwei-Faktor-Code erforderlich",
-    "description": "Gib den Code aus deiner Authenticator-App ein, um fortzufahren."
+    "description": "Geben Sie den Code aus Ihrer Authenticator-App ein, um fortzufahren."
   },
   "TwoFactorInvalidCode": {
     "title": "Ungültiger Zwei-Faktor-Code",
-    "description": "Der Code ist ungültig oder abgelaufen. Bitte versuche es erneut."
+    "description": "Der Code ist ungültig oder abgelaufen. Bitte versuchen Sie es erneut."
   },
   "TwoFactorSetupRequired": {
     "title": "Zwei-Faktor-Setup erforderlich",
-    "description": "Für dein Konto muss die Zwei-Faktor-Authentifizierung aktiviert werden, bevor du fortfahren kannst."
+    "description": "Für Ihr Konto muss die Zwei-Faktor-Authentifizierung aktiviert werden, bevor Sie fortfahren können."
   },
   "TwoFactorAlreadyEnabled": {
     "title": "Zwei-Faktor bereits aktiviert",
@@ -169,15 +169,15 @@
   },
   "TwoFactorNotInitialized": {
     "title": "Zwei-Faktor nicht gestartet",
-    "description": "Starte zuerst den Setup-Prozess, bevor du den Code bestätigst."
+    "description": "Starten Sie zuerst den Setup-Prozess, bevor Sie den Code bestätigen."
   },
   "TwoFactorNotEnabled": {
     "title": "Zwei-Faktor nicht aktiviert",
-    "description": "Die Zwei-Faktor-Authentifizierung ist für dein Konto nicht aktiviert."
+    "description": "Die Zwei-Faktor-Authentifizierung ist für Ihr Konto nicht aktiviert."
   },
   "TwoFactorRecoverySelfNotAllowed": {
-    "title": "Für dich selbst nicht erlaubt",
-    "description": "Du kannst deine eigene Zwei-Faktor-Anmeldung nicht wiederherstellen. Bitte eine andere Administratorin oder einen anderen Administrator."
+    "title": "Für Sie selbst nicht erlaubt",
+    "description": "Sie können Ihre eigene Zwei-Faktor-Anmeldung nicht wiederherstellen. Bitten Sie eine andere Administratorin oder einen anderen Administrator darum."
   },
   "TwoFactorRecoverySsoUser": {
     "title": "Single-Sign-On-Benutzer",
@@ -185,7 +185,7 @@
   },
   "TwoFactorRecoveryUserDisabled": {
     "title": "Benutzer ist deaktiviert",
-    "description": "Aktiviere den Benutzer, bevor du seine Zwei-Faktor-Anmeldung wiederherstellst."
+    "description": "Aktivieren Sie den Benutzer, bevor Sie seine Zwei-Faktor-Anmeldung wiederherstellen."
   },
   "TwoFactorRecoveryAfterPasswordReset": {
     "title": "Wiederherstellung pausiert",
@@ -201,7 +201,7 @@
   },
   "TwoFactorRecoveryIdentityCheckMissing": {
     "title": "Kartenprüfung fehlt",
-    "description": "Die Kartenprüfung wurde nicht bestanden oder ist abgelaufen. Starte eine neue Kartenprüfung."
+    "description": "Die Kartenprüfung wurde nicht bestanden oder ist abgelaufen. Starten Sie eine neue Kartenprüfung."
   },
   "TwoFactorRecoveryApprovalMissing": {
     "title": "Noch nicht genehmigt",
@@ -209,7 +209,7 @@
   },
   "TwoFactorRecoveryApproverNotEligible": {
     "title": "Entscheidung nicht erlaubt",
-    "description": "Du kannst über diese Anfrage nicht entscheiden. Es muss ein anderer Administrator als der Antragsteller entscheiden."
+    "description": "Sie können über diese Anfrage nicht entscheiden. Es muss ein anderer Administrator als der Antragsteller entscheiden."
   },
   "TwoFactorRecoveryRequestNotFound": {
     "title": "Anfrage nicht gefunden",
@@ -221,19 +221,19 @@
   },
   "TwoFactorRecoveryReasonRequired": {
     "title": "Grund zu kurz",
-    "description": "Gib einen Grund mit mindestens 10 Zeichen ein. Zeilenumbrüche und mehrere Leerzeichen zählen als ein Leerzeichen."
+    "description": "Geben Sie einen Grund mit mindestens 10 Zeichen ein. Zeilenumbrüche und mehrere Leerzeichen zählen als ein Leerzeichen."
   },
   "TwoFactorRecoveryNoteRequired": {
     "title": "Notiz zu kurz",
-    "description": "Gib eine Notiz mit mindestens 3 Zeichen ein. Zeilenumbrüche und mehrere Leerzeichen zählen als ein Leerzeichen."
+    "description": "Geben Sie eine Notiz mit mindestens 3 Zeichen ein. Zeilenumbrüche und mehrere Leerzeichen zählen als ein Leerzeichen."
   },
   "TwoFactorIdentityCheckNoAesCard": {
     "title": "Keine passende Karte",
-    "description": "Der Benutzer hat keine aktive Karte, die seine Identität belegen kann. Nutze die Methode \"Persönlich\"."
+    "description": "Der Benutzer hat keine aktive Karte, die seine Identität belegen kann. Nutzen Sie die Methode \"Persönlich\"."
   },
   "IdentityCheckNotFound": {
     "title": "Kartenprüfung nicht gefunden",
-    "description": "Diese Kartenprüfung gibt es nicht mehr. Starte eine neue."
+    "description": "Diese Kartenprüfung gibt es nicht mehr. Starten Sie eine neue."
   },
   "PasswordResetBlockedAfterTwoFactorRecovery": {
     "title": "Passwort-Zurücksetzen pausiert",
@@ -245,19 +245,19 @@
   },
   "DeleteAccountTokenExpiredException": {
     "title": "Bestätigungslink abgelaufen",
-    "description": "Der Bestätigungslink zum Löschen des Kontos ist abgelaufen. Bitte fordere einen neuen an."
+    "description": "Der Bestätigungslink zum Löschen des Kontos ist abgelaufen. Bitte fordern Sie einen neuen an."
   },
   "DeleteAccountUseSelfEndpoint": {
     "title": "Eigenes Konto kann nicht gelöscht werden",
-    "description": "Bitte lösche dein Konto über die Kontoeinstellungen."
+    "description": "Bitte löschen Sie Ihr Konto über die Kontoeinstellungen."
   },
   "UserHasActiveUsageSessions": {
     "title": "Benutzer hat aktive Sitzungen",
-    "description": "Dieser Benutzer hat noch aktive Nutzungssitzungen. Beende diese, bevor das Konto gelöscht wird."
+    "description": "Dieser Benutzer hat noch aktive Nutzungssitzungen. Beenden Sie diese, bevor das Konto gelöscht wird."
   },
   "This website is not approved to make changes": {
     "title": "Website nicht freigegeben",
-    "description": "Änderungen von dieser Website werden abgelehnt. Öffne Attraccess über die übliche Adresse. Falls du das schon tust, bitte eine Administratorin oder einen Administrator, die freigegebenen Websites in der Serverkonfiguration zu prüfen (siehe Sicherheitsdokumentation)."
+    "description": "Änderungen von dieser Website werden abgelehnt. Öffnen Sie Attraccess über die übliche Adresse. Falls Sie das schon tun, bitten Sie eine Administratorin oder einen Administrator, die freigegebenen Websites in der Serverkonfiguration zu prüfen (siehe Sicherheitsdokumentation)."
   },
   "READER_OFFLINE": {
     "title": "Reader nicht verbunden",
@@ -297,39 +297,39 @@
   },
   "AccountLocked": {
     "title": "Konto vorübergehend gesperrt",
-    "description": "Zu viele fehlgeschlagene Versuche. Bitte warte {{retryAfterSeconds}} Sekunden, bevor du es erneut versuchst."
+    "description": "Zu viele fehlgeschlagene Versuche. Bitte warten Sie {{retryAfterSeconds}} Sekunden, bevor Sie es erneut versuchen."
   },
   "LINK_TOKEN_USED": {
     "title": "Link nicht mehr gültig",
-    "description": "Dieser Link ist nicht mehr gültig. Bitte melde dich erneut mit deinem Firmenkonto an."
+    "description": "Dieser Link ist nicht mehr gültig. Bitte melden Sie sich erneut mit Ihrem Firmenkonto an."
   },
   "LINK_TOKEN_EXHAUSTED": {
     "title": "Link nicht mehr gültig",
-    "description": "Dieser Link ist nicht mehr gültig. Bitte melde dich erneut mit deinem Firmenkonto an."
+    "description": "Dieser Link ist nicht mehr gültig. Bitte melden Sie sich erneut mit Ihrem Firmenkonto an."
   },
   "LINK_TOKEN_EXPIRED": {
     "title": "Link nicht mehr gültig",
-    "description": "Dieser Link ist nicht mehr gültig. Bitte melde dich erneut mit deinem Firmenkonto an."
+    "description": "Dieser Link ist nicht mehr gültig. Bitte melden Sie sich erneut mit Ihrem Firmenkonto an."
   },
   "INVALID_LINK_TOKEN": {
     "title": "Link nicht mehr gültig",
-    "description": "Dieser Link ist nicht mehr gültig. Bitte melde dich erneut mit deinem Firmenkonto an."
+    "description": "Dieser Link ist nicht mehr gültig. Bitte melden Sie sich erneut mit Ihrem Firmenkonto an."
   },
   "Email already exists": {
     "title": "E-Mail-Adresse bereits vergeben",
-    "description": "Es existiert bereits ein Konto mit dieser E-Mail-Adresse. Verwende eine andere E-Mail-Adresse."
+    "description": "Es existiert bereits ein Konto mit dieser E-Mail-Adresse. Verwenden Sie eine andere E-Mail-Adresse."
   },
   "Username already exists": {
     "title": "Benutzername bereits vergeben",
-    "description": "Es existiert bereits ein Konto mit diesem Benutzernamen. Wähle einen anderen Benutzernamen."
+    "description": "Es existiert bereits ein Konto mit diesem Benutzernamen. Wählen Sie einen anderen Benutzernamen."
   },
   "DUPLICATE_IN_DB": {
     "title": "E-Mail-Adresse oder Benutzername bereits vergeben",
-    "description": "Bei einigen Zeilen ist die E-Mail-Adresse oder der Benutzername bereits vergeben. Prüfe die Zeilen unter „Import-Fehler“ und korrigiere die Datei oder nutze „Fehlgeschlagene Zeilen überspringen und einladen“."
+    "description": "Bei einigen Zeilen ist die E-Mail-Adresse oder der Benutzername bereits vergeben. Prüfen Sie die Zeilen unter „Import-Fehler“ und korrigieren Sie die Datei oder nutzen Sie „Fehlgeschlagene Zeilen überspringen und einladen“."
   },
   "NO_CANDIDATES_IN_CSV": {
     "title": "Keine Benutzer zum Einladen",
-    "description": "Es sind keine Zeilen zum Einladen übrig, weil alle Zeilen übersprungen wurden. Prüfe die Datei und die Spaltenzuordnung."
+    "description": "Es sind keine Zeilen zum Einladen übrig, weil alle Zeilen übersprungen wurden. Prüfen Sie die Datei und die Spaltenzuordnung."
   },
   "MISSING_HEADER_ROW": {
     "title": "CSV-Datei ohne Daten",
@@ -337,15 +337,15 @@
   },
   "NETWORK_RESTRICTED": {
     "title": "Nur aus dem lokalen Netzwerk verfügbar",
-    "description": "Diese Aktion ist nur aus dem lokalen Netzwerk verfügbar. Verbinde dich mit dem lokalen Netzwerk und versuche es erneut."
+    "description": "Diese Aktion ist nur aus dem lokalen Netzwerk verfügbar. Verbinden Sie sich mit dem lokalen Netzwerk und versuchen Sie es erneut."
   },
   "SESSION_DURATION_ESTIMATE_REQUIRED": {
     "title": "Dauerschätzung erforderlich",
-    "description": "Diese Maschine fragt, wie lange du sie nutzen wirst. Lade die Seite neu und gib deine geschätzte Zeit an."
+    "description": "Diese Maschine fragt, wie lange Sie sie nutzen werden. Laden Sie die Seite neu und geben Sie Ihre geschätzte Zeit an."
   },
   "SESSION_DURATION_ESTIMATE_EXCEEDS_MAXIMUM": {
     "title": "Schätzung zu lang",
-    "description": "Deine geschätzte Zeit ist länger als die maximale Sitzungsdauer dieser Maschine. Wähle eine kürzere Zeit."
+    "description": "Ihre geschätzte Zeit ist länger als die maximale Sitzungsdauer dieser Maschine. Wählen Sie eine kürzere Zeit."
   },
   "SESSION_EXTENSION_EXCEEDS_MAXIMUM": {
     "title": "Keine weitere Verlängerung möglich",
@@ -357,19 +357,19 @@
   },
   "SESSION_EXTENSION_INVALID": {
     "title": "Ungültige Verlängerung",
-    "description": "Wähle eine der angebotenen Verlängerungen."
+    "description": "Wählen Sie eine der angebotenen Verlängerungen."
   },
   "CARD_IS_UID_ONLY": {
     "title": "UID-only-Karte",
-    "description": "Eine UID-only-Karte muss nicht zurückgesetzt werden. Lösche sie stattdessen in der Kartenliste."
+    "description": "Eine UID-only-Karte muss nicht zurückgesetzt werden. Löschen Sie sie stattdessen in der Kartenliste."
   },
   "CARD_NOT_UID_ONLY": {
     "title": "Sichere Karte",
-    "description": "Nur UID-only-Karten werden ohne Lesegerät gelöscht. Setze diese Karte über ein Lesegerät zurück."
+    "description": "Nur UID-only-Karten werden ohne Lesegerät gelöscht. Setzen Sie diese Karte über ein Lesegerät zurück."
   },
   "UID_ONLY_CARDS_DISABLED": {
     "title": "UID-only-Karten sind deaktiviert",
-    "description": "Ein Administrator hat UID-only-Karten ausgeschaltet. Schalte die Einstellung in den Einstellungen wieder ein, um sie zu nutzen."
+    "description": "Ein Administrator hat UID-only-Karten ausgeschaltet. Schalten Sie die Einstellung in den Einstellungen wieder ein, um sie zu nutzen."
   },
   "RANDOM_UID_NOT_SUPPORTED": {
     "title": "Wechselnde UID nicht unterstützt",

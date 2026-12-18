@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { PageHeader, PageHeaderAccessoryProvider, PageHeaderTitleProvider, usePublishedPageTitle } from './index';
 
 vi.mock('../../i18n', () => ({
-  useTranslations: () => ({ t: (key: string) => key, language: 'en' }),
+  useTranslations: () => ({ t: (key: string) => (key === 'back' ? 'Go back' : key), language: 'en' }),
 }));
 
 function HostBar() {

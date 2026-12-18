@@ -1,6 +1,7 @@
 import { LicenseRefusalCode } from '@attraccess/application-models';
-import { useGetLicenseInformation, type LicenseDataDto } from '@attraccess/react-query-client';
+import { type LicenseDataDto } from '@attraccess/react-query-client';
 import type { LicenseRefusal } from '../../utils/apiError';
+import { useLicenseState } from './useLicenseState';
 
 /**
  * - `loading`: the license is not known yet; send no request the module gates.
@@ -39,12 +40,9 @@ export function moduleLicenseRefusal(license: LicenseDataDto, module: string): L
 
 /** Whether the license allows `module`, mirroring the API's license guard, so a page can skip requests it refuses. */
 export function useModuleLicense(module: string): ModuleLicense {
-  const { data: license, isPending, failureCount, isFetchedAfterMount, fetchStatus } = useGetLicenseInformation();
+  const { license, isLoading } = useLicenseState();
   if (!license) {
-    // A refetch of a query without data resets `failureCount`; `isFetchedAfterMount` stays true once a request of this
-    // mount has failed. An error left in the cache from before (e.g. the 401 while signed out) does not count.
-    const isFirstFetch = isPending && fetchStatus !== 'paused' && !failureCount && !isFetchedAfterMount;
-    return { status: isFirstFetch ? 'loading' : 'unknown', refusal: null };
+    return { status: isLoading ? 'loading' : 'unknown', refusal: null };
   }
   const refusal = moduleLicenseRefusal(license, module);
   return { status: refusal ? 'missing' : 'licensed', refusal };

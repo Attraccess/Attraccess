@@ -1,6 +1,15 @@
 import { useWagoTranslations } from '../../i18n';
 
-export function StepHeading({ step, identity, failed }: { step: number; identity: boolean; failed: boolean }) {
+/** `failed` is what the operator does next after a failure (see `failureNextStep`), or null while setup runs. */
+export function StepHeading({
+  step,
+  identity,
+  failed,
+}: {
+  step: number;
+  identity: boolean;
+  failed: 'cleanup' | 'newSession' | 'retry' | null;
+}) {
   const { t } = useWagoTranslations();
   return (
     <div>
@@ -16,11 +25,13 @@ export function StepHeading({ step, identity, failed }: { step: number; identity
       </h2>
       <p className="wg:mt-1 wg:text-sm wg:text-muted">
         {t(
-          failed
-            ? 'commissioningUI.failureIntro'
-            : identity
-              ? 'commissioningUI.isolatedConnectionHint'
-              : `commissioningUI.steps.${step}.description`,
+          failed === 'newSession'
+            ? 'commissioningUI.newSessionIntro'
+            : failed
+              ? 'commissioningUI.failureIntro'
+              : identity
+                ? 'commissioningUI.isolatedConnectionHint'
+                : `commissioningUI.steps.${step}.description`,
         )}
       </p>
     </div>

@@ -64,7 +64,7 @@ siehe [Persistenz-Garantien](developer/persistence-guarantees.md).
 
 ## Erzwungene Importgrenze
 
-`node scripts/check-persistence-boundaries.mjs` (Teil von `pnpm lint:files`, das die CI bei jedem Pull Request und in
+`node scripts/checks/check-persistence-boundaries.mjs` (Teil von `pnpm lint:files`, das die CI bei jedem Pull Request und in
 der Merge Queue ausführt) schlägt fehl, wenn Code außerhalb der Persistenz-Implementierung `typeorm`,
 `@nestjs/typeorm`, `sqlite3`, `better-sqlite3`, `@attraccess/database-entities` (samt Unterpfaden) oder
 Adapter-Interna importiert. Erfasst werden statische Imports, reine Typ-Imports, Re-Exports, dynamisches `import()`,
@@ -85,9 +85,9 @@ Baseline. Die neutralen Nahtdateien in
 `apps/api/src/database` (`unit-of-work.ts`, `persistence-errors.ts`, `backend/database-backend.ts`) werden wie
 Anwendungscode geprüft. Das Plugin-SDK hat keinen Engine-Unterpfad mehr: Plugins können weder TypeORM noch einen Treiber noch eine Entity importieren.
 
-Bestehende Nutzer stehen je Datei in `scripts/persistence-boundaries.baseline.json`. Die Baseline kann nur schrumpfen:
+Bestehende Nutzer stehen je Datei in `scripts/checks/persistence-boundaries.baseline.json`. Die Baseline kann nur schrumpfen:
 ein neuer Verstoß schlägt fehl, ebenso eine Datei, die ihren Eintrag nicht mehr braucht, bis er mit
-`node scripts/check-persistence-boundaries.mjs --update` gesenkt wird. Frontend und neutrale Bibliotheken dürfen nie
+`node scripts/checks/check-persistence-boundaries.mjs --update` gesenkt wird. Frontend und neutrale Bibliotheken dürfen nie
 eingetragen werden. Erlaubte Orte: `libs/database-entities`, die Engine- und Adapterordner unter `apps/api/src/database`, Migrationsordner und Echt-Engine-Tests (`*.persistence.spec.ts`, `*.integration.spec.ts`, `*.e2e.spec.ts`, `apps/api/src/{e2e,test,__test__,test-utils}`, Plugin-`acceptance/`). Unit-Specs mit gefälschten Repositories bleiben geprüft.
 
 ## Zuständigkeit je Funktionsbereich
@@ -114,7 +114,7 @@ Implementierung (`apps/api/src/database/adapters/<Bereich>`).
 | Audit                                                                             | `audit`                                                         | `AuditStore`                                                                                                     | `adapters/audit` (dauerhafte Bestätigung)                 |
 | Attractap-Leser, Zugangsdaten, Karten, Absturzberichte, Secure Boot               | `attractap`                                                     | `ATTRACTAP_*`-Stores                                                                                             | `adapters/attractap`                                      |
 | Companion-Geräte, MQTT-Server                                                     | `companion`, `mqtt`                                             | `CompanionDeviceStore`, `MqttServerStore`                                                                        | `adapters/companion`, `adapters/mqtt`                     |
-| Eigene Geräte, Flows je Gerät                                                     | `devices`                                                       | `CustomDeviceStore`, `DeviceFlowLookup`, `DeviceEvaluationLock`                                                  | `adapters/devices`                                        |
+| HTTP- und MQTT-Geräte, Flows je Gerät                                             | `devices`                                                       | `CustomDeviceStore`, `DeviceFlowLookup`, `DeviceEvaluationLock`                                                  | `adapters/devices`                                        |
 | Nachrichten, Benachrichtigungen, Push, E-Mail, Vorlagen                           | `messaging`, `notifications`, `push`, `email*`                  | Konversations-, Benachrichtigungs-, Push-, Vorlagen- und Empfänger-Stores                                        | `adapters/messaging`, `notifications`, `push`, `email`    |
 | Einstellungen, Analytics, CSV-Export, Metriken                                    | `settings`, `analytics`, `metrics`                              | `SettingsRows`, `AnalyticsReader`, `CsvExportTemplateStore`, Metrik-Reader                                       | `adapters/settings`, `analytics`, `metrics`               |
 | Projekte, Systemstatistik                                                         | `projects`, `version`                                           | `ProjectStore`, `ProjectInvitationStore`, `SystemStatsStore`                                                     | `adapters/projects`, `adapters/system`                    |
@@ -186,7 +186,7 @@ liest sie:
 
 ### Vertrag zweier Commits vergleichen
 
-`node scripts/compare-api-contracts.mjs <base.json> <head.json>` vergleicht zwei erzeugte `swagger.json`- oder
+`node scripts/dev/compare-api-contracts.mjs <base.json> <head.json>` vergleicht zwei erzeugte `swagger.json`- oder
 `asyncapi.json`-Dateien und zeigt nur, was ein Client bemerken könnte: Pfade und Methoden, Parameter, Request- und
 Response-Bodies, Schemas, Properties, Pflichtfelder, Enum-Werte, Typen und `$ref`s. Beschreibungen, Beispiele, Titel,
 Tags, Server, Dokumentversion und Schlüsselreihenfolge werden ignoriert. Jeder Unterschied ist `breaking` (etwas
@@ -199,7 +199,7 @@ werden nie eingecheckt):
 ```bash
 pnpm nx run api:export-swagger     # dist/apps/api-swagger/swagger.json
 pnpm nx run api:export-asyncapi    # dist/apps/api/asyncapi.json
-node scripts/compare-api-contracts.mjs /tmp/base/swagger.json dist/apps/api-swagger/swagger.json
+node scripts/dev/compare-api-contracts.mjs /tmp/base/swagger.json dist/apps/api-swagger/swagger.json
 ```
 
 Ein leerer Bericht heißt: Das Refactoring hat den HTTP- und WebSocket-Vertrag nicht verändert.
@@ -215,8 +215,8 @@ angelegt oder geändert wird:
   `api:migration-revert` die Spur des gewählten Backends bauen und ausführen. Ein zweites Backend trägt dort sein
   Verzeichnis und seinen `MigrationTrack` ein.
 - Der Dev-Seed (`api:seed-dev`) und `reencrypt-card-keys` nutzen einen Datenbank-Provider
-  (`apps/api/scripts/lib/database-provider.mjs`). `scripts/setup-dev-dependencies.sh`, `scripts/setup-workspace.sh` und
-  `scripts/create-worktree.sh` prüfen zuerst `DATABASE_TYPE` (`scripts/check-database-type.sh`).
+  (`apps/api/scripts/lib/database-provider.mjs`). `scripts/setup-dev-dependencies.sh`, `scripts/dev/setup-workspace.sh` und
+  `scripts/dev/create-worktree.sh` prüfen zuerst `DATABASE_TYPE` (`scripts/dev/check-database-type.sh`).
 - Tests öffnen Datenbanken über `apps/api/src/test-utils/test-database.ts`, das die Verbindungsfabrik des Backends nutzt.
 
 Die Lebenszyklus-Tests mit echter Datenbank liegen in `apps/api/src/e2e/migrations/`: Neuinstallation

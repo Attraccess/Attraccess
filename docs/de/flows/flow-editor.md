@@ -12,6 +12,9 @@ Der Flow-Editor ist ein visuelles Drag-and-Drop-Werkzeug zum Erstellen von Autom
 
 Über der Arbeitsfläche zeigt der Editor Name, Beschreibung und Ein/Aus-Schalter des Flows. **Details bearbeiten** ändert Name und Beschreibung, der Zurück-Pfeil führt zur Liste. Speichern, Import und Export, die Logs und die Prüfungen der Knoten gelten nur für diesen Flow.
 
+> [!TIP]
+> Flows einer Maschine, die nur Geräte bei Nutzungsbeginn und -ende schalten, öffnen sich im [einfachen Modus](flows/simple-mode.md), einem kurzen Formular statt der Arbeitsfläche. Mit dem Schalter **Erweitert** in der Kopfzeile gelangen Sie zur Arbeitsfläche.
+
 <!-- TODO: Screenshot des Flow-Editors -->
 
 ## Editorübersicht

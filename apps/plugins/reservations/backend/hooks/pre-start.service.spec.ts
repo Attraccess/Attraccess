@@ -446,7 +446,7 @@ describe('PreStartService', () => {
         });
         expect(JSON.stringify(result)).not.toContain('user11');
         expect(await p.preStart.evaluate(reader(10, { language: 'de' }))).toMatchObject({
-          confirmation: { body: 'Reserviert ab 14:00, du hast 40 Min. Trotzdem starten?' },
+          confirmation: { body: 'Reserviert ab 14:00, Sie haben 40 Min. Trotzdem starten?' },
         });
       });
 
@@ -455,7 +455,7 @@ describe('PreStartService', () => {
           confirmation: { body: 'Reserved by user11 from 14:00, you have 40 min. Start anyway?' },
         });
         expect(await p.preStart.evaluate(reader(99, { language: 'de' }))).toMatchObject({
-          confirmation: { body: 'Reserviert von user11 ab 14:00, du hast 40 Min. Trotzdem starten?' },
+          confirmation: { body: 'Reserviert von user11 ab 14:00, Sie haben 40 Min. Trotzdem starten?' },
         });
       });
 

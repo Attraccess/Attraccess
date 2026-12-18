@@ -1,23 +1,32 @@
 import { useDeviceForm } from '../DeviceFormContext';
+import { MaybeSuggestingTextInput } from '../fields/MaybeSuggestingTextInput';
 import { TextInput } from '../fields/TextInput';
 import type { DraftState } from '../model/draft';
 import { renamed } from '../model/renamed';
 import { replaced, without } from '../model/replaced';
 import { StateTrial } from '../trials/StateTrial';
 import { useFormTranslations } from '../useFormTranslations';
+import type { StateParts } from './itemParts';
 import { ItemCard } from './ItemCard';
 import { RemoveItem } from './RemoveItem';
 import { StateMoreFields } from './StateMoreFields';
-import { StateSourceFields } from './StateSourceFields';
 import { StateValueFields } from './StateValueFields';
 
-export function StateCard({ index, state }: Readonly<{ index: number; state: DraftState }>) {
+interface StateCardProps<Source> {
+  index: number;
+  state: DraftState<Source>;
+  siblings: readonly DraftState<Source>[];
+  onChange: (change: (states: DraftState<Source>[]) => DraftState<Source>[]) => void;
+  parts: StateParts<Source>;
+}
+
+export function StateCard<Source>({ index, state, siblings, onChange, parts }: Readonly<StateCardProps<Source>>) {
   const { t } = useFormTranslations();
-  const { draft, change, clearIssues } = useDeviceForm();
+  const { clearIssues } = useDeviceForm();
+  const { SourceFields } = parts;
   const path = `states.${index}`;
   const title = state.name || t('unnamed');
-  const set = (patch: Partial<DraftState>) =>
-    change((all) => ({ ...all, states: replaced(all.states, { ...state, ...patch }) }));
+  const set = (patch: Partial<DraftState<Source>>) => onChange((all) => replaced(all, { ...state, ...patch }));
 
   return (
     <ItemCard
@@ -32,7 +41,7 @@ export function StateCard({ index, state }: Readonly<{ index: number; state: Dra
           uses={{ state: state.key }}
           onRemove={() => {
             clearIssues();
-            change((all) => ({ ...all, states: without(all.states, state.uid) }));
+            onChange((all) => without(all, state.uid));
           }}
         />
       }
@@ -42,20 +51,21 @@ export function StateCard({ index, state }: Readonly<{ index: number; state: Dra
         label={t('states.name')}
         description={t('states.nameHint')}
         value={state.name}
-        onChange={(name) => set(renamed(state, name, draft.states, 'state'))}
+        onChange={(name) => set(renamed(state, name, siblings, 'state'))}
       />
-      <StateSourceFields path={`${path}.source`} source={state.source} onChange={(source) => set({ source })} />
-      <TextInput
+      <SourceFields path={`${path}.source`} source={state.source} onChange={(source) => set({ source })} />
+      <MaybeSuggestingTextInput
         path={`${path}.path`}
         label={t('states.valuePath')}
+        source={parts.pathSource?.(state)}
         description={t('states.valuePathHint')}
         value={state.path}
         onChange={(valuePath) => set({ path: valuePath })}
       />
-      <StateValueFields path={path} state={state} onChange={set} />
-      <StateMoreFields path={path} state={state} onChange={set} />
+      <StateValueFields path={path} state={state} valueSource={parts.valueSource?.(state)} onChange={set} />
+      <StateMoreFields path={path} state={state} parts={parts} onChange={set} />
       {/* A result only counts for what was tested. */}
-      <StateTrial key={JSON.stringify(state)} state={state} />
+      <StateTrial key={JSON.stringify(state)} state={state} waitsForMessage={parts.waitsForMessage} />
     </ItemCard>
   );
 }

@@ -1,3 +1,4 @@
+import { type WagoRemovalOptions } from '../../controllers/model';
 import { auditCommissioning, commissioningPrincipal, CommissioningPrincipal } from '../audit';
 
 import { ConflictException, NotFoundException } from '@nestjs/common';
@@ -116,8 +117,9 @@ export abstract class WagoCommissioningOwnership extends WagoCommissioningRecove
    */
   async removeControllerSafely(
     id: number,
-    remove: (assertOwned: () => Promise<void>) => Promise<string>,
+    remove: (assertOwned: () => Promise<void>, options: WagoRemovalOptions) => Promise<string>,
     force = false,
+    options: WagoRemovalOptions = {},
   ): Promise<void> {
     const controller = await openWagoStorage(this.context).controllers.get(id);
     if (!controller) throw new NotFoundException('controller not found');
@@ -129,7 +131,8 @@ export abstract class WagoCommissioningOwnership extends WagoCommissioningRecove
     const decommission = !force && controller.trustState === 'claimed';
     if (!sessions.length) {
       if (decommission) throw noManagedAccessFailure();
-      await remove(async () => undefined);
+      // remove() checks for broker credentials that need manual revocation before it revokes or deletes anything.
+      await remove(async () => undefined, options);
       return;
     }
     await this.withControllerLock(sessions[0].id, async () => {
@@ -138,17 +141,19 @@ export abstract class WagoCommissioningOwnership extends WagoCommissioningRecove
       const assertOwned = guard.assertOwned;
       await assertOwned();
       await this.managedRuntime?.assertRemovable(id);
+      // Before the device is reset: a removal that cannot finish on the broker side must not leave a reset CC100.
+      await this.wago.assertRemovableWithoutManualRevocation(id, options);
       if (decommission) {
         if (!this.managedRuntime) throw noManagedAccessFailure();
         await this.managedRuntime.decommission(id, guard);
       }
-      const hardwareId = await remove(assertOwned);
+      const hardwareId = await remove(assertOwned, options);
       await this.managedRuntime?.retire(id);
       for (const candidate of await this.sessions.find({ where: { hardwareId } })) {
         await this.withDeliveryLock(candidate.id, async () => {
           const session = await this.sessions.get(candidate.id);
           if (!session) return;
-          await this.revokeSessionEnrollment(session);
+          await this.revokeSessionEnrollment(session, options);
           if (session.managementControllerId) {
             const security = await this.management.status(session.managementControllerId);
             if (!security || (!security.recoveryRequired && !['key_enrolled', 'hardened'].includes(security.state)))

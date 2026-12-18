@@ -1,19 +1,10 @@
 {
   "controllers": {
-    "title": "WAGO-Steuerungen",
-    "description": "Verwalte deine CC100-Steuerungen, ihre Konfiguration und Software-Updates.",
-    "loadError": "WAGO-Steuerungen konnten nicht geladen werden",
-    "commission": "Steuerung in Betrieb nehmen",
-    "table": "WAGO-Steuerungen und Inbetriebnahmen",
-    "controller": "Gerät",
     "runtime": "Software",
     "heartbeat": "Zuletzt gesehen",
-    "mainAction": "Hauptaktion",
     "claim": "Registrieren",
-    "configure": "Konfigurieren",
     "progress": "Einrichtung ansehen",
     "resume": "Einrichtung fortsetzen",
-    "empty": "Noch keine Steuerungen oder Inbetriebnahmen vorhanden.",
     "never": "Noch nicht verbunden",
     "enrollment": "CC100 einrichten",
     "enrolling": "Wird eingerichtet",
@@ -31,10 +22,9 @@
     "detailsFor": "Details zu {{name}}",
     "hardwareId": "Geräte-ID",
     "address": "IP-Adresse",
-    "controllerModel": "Steuerungsmodell",
-    "controllerModelValue": "WAGO CC100 {{model}}",
     "systemFirmware": "WAGO-Firmware",
-    "search": "Nach Name, Geräte-ID oder IP-Adresse suchen"
+    "controllerModel": "Steuerungsmodell",
+    "controllerModelValue": "WAGO CC100 {{model}}"
   },
   "trust": {
     "claimed": "Registriert",
@@ -65,8 +55,7 @@
     "revoked": "Registrierung abgebrochen"
   },
   "settings": {
-    "title": "WAGO-Einstellungen",
-    "description": "Wähle den MQTT-Server für neue WAGO-Inbetriebnahmen. Ändere diese Einstellung vor der Inbetriebnahme einer Steuerung.",
+    "description": "Wählen Sie den MQTT-Server für neue WAGO-Inbetriebnahmen. Ändern Sie diese Einstellung vor der Inbetriebnahme einer Steuerung.",
     "select": "MQTT-Server auswählen",
     "server": "Standard-MQTT-Server",
     "empty": "Keine MQTT-Server konfiguriert.",
@@ -74,7 +63,7 @@
   },
   "claim": {
     "title": "Steuerung registrieren",
-    "description": "Bestätige den physischen Zugriff auf diese Steuerung, bevor sie Befehle empfangen kann.",
+    "description": "Bestätigen Sie den physischen Zugriff auf diese Steuerung, bevor sie Befehle empfangen kann.",
     "name": "Name der Steuerung",
     "verifier": "Physischer Kopplungscode oder Fingerabdruck",
     "submit": "Prüfen und registrieren"
@@ -82,14 +71,19 @@
   "remove": {
     "title": "Steuerung entfernen",
     "question": "{{name}} aus Attraccess entfernen?",
-    "description": "Attraccess räumt zuerst den CC100 auf. Alle Ausgänge werden ausgeschaltet. Laufzeitumgebung, Image, Zugangsdaten und verwalteter SSH-Zugang werden entfernt, und der SSH-Werkszustand mit dem Standard-Root-Passwort wird wiederhergestellt. IP-Adresse und Docker bleiben unverändert; CODESYS wird nicht wieder aktiviert. Dann werden Broker-Zugang, Registrierung und Konfigurationsrevisionen gelöscht. Danach kann sich jeder im Netz mit dem Werkspasswort anmelden; ändere es oder halte den CC100 in einem geschützten Netz. Notiere vorher die Konfiguration; sie kann nicht wiederhergestellt werden. Der CC100 muss erreichbar sein, und der Vorgang kann mehrere Minuten dauern. Schlägt ein Schritt fehl, bleibt die Registrierung erhalten und du kannst es erneut versuchen oder das Löschen erzwingen. Der CC100 kann dann bereits teilweise aufgeräumt sein und nicht mehr arbeiten.",
-    "unmanagedDescription": "Attraccess hat keinen verwalteten SSH-Zugang zu diesem CC100, kann ihn daher nicht aufräumen: Das Entfernen bricht mit einem Fehler ab, und die Registrierung bleibt erhalten. Verwende „Löschen erzwingen“, um die Registrierung zu löschen, ohne das Gerät anzufassen.",
+    "description": "Attraccess räumt zuerst den CC100 auf. Alle Ausgänge werden ausgeschaltet. Laufzeitumgebung, Image, Zugangsdaten und verwalteter SSH-Zugang werden entfernt, und der SSH-Werkszustand mit dem Standard-Root-Passwort wird wiederhergestellt. IP-Adresse und Docker bleiben unverändert; CODESYS wird nicht wieder aktiviert. Dann werden Broker-Zugang, Registrierung und Konfigurationsrevisionen gelöscht. Danach kann sich jeder im Netz mit dem Werkspasswort anmelden; ändern Sie es oder halten Sie den CC100 in einem geschützten Netz. Notieren Sie vorher die Konfiguration; sie kann nicht wiederhergestellt werden. Der CC100 muss erreichbar sein, und der Vorgang kann mehrere Minuten dauern. Schlägt ein Schritt fehl, bleibt die Registrierung erhalten und Sie können es erneut versuchen oder das Löschen erzwingen. Der CC100 kann dann bereits teilweise aufgeräumt sein und nicht mehr arbeiten.",
+    "unmanagedDescription": "Attraccess hat keinen verwalteten SSH-Zugang zu diesem CC100, kann ihn daher nicht aufräumen: Das Entfernen bricht mit einem Fehler ab, und die Registrierung bleibt erhalten. Verwenden Sie „Löschen erzwingen“, um die Registrierung zu löschen, ohne das Gerät anzufassen.",
     "error": "Steuerung konnte nicht entfernt werden.",
     "keep": "Steuerung behalten",
     "unclaimedDescription": "Dies entfernt die Registrierung einer Steuerung, die nie übernommen wurde. Am CC100 wird nichts geändert.",
     "force": "Löschen erzwingen",
     "forceTitle": "Löschen, ohne den CC100 aufzuräumen?",
-    "forceDescription": "Dies löscht {{name}} aus Attraccess, ohne den CC100 anzufassen. Auf dem Gerät können Laufzeitumgebung, verwalteter SSH-Zugang und das geänderte Root-Passwort noch vorhanden sein, sodass es vor einer erneuten Inbetriebnahme eventuell auf Werkseinstellungen zurückgesetzt werden muss. Die Konfigurationsrevisionen werden gelöscht. Ein gespeichertes Wiederherstellungspasswort bleibt im behaltenen Inbetriebnahme-Eintrag verfügbar."
+    "forceDescription": "Dies löscht {{name}} aus Attraccess, ohne den CC100 anzufassen. Auf dem Gerät können Laufzeitumgebung, verwalteter SSH-Zugang und das geänderte Root-Passwort noch vorhanden sein, sodass es vor einer erneuten Inbetriebnahme eventuell auf Werkseinstellungen zurückgesetzt werden muss. Die Konfigurationsrevisionen werden gelöscht. Ein gespeichertes Wiederherstellungspasswort bleibt im behaltenen Inbetriebnahme-Eintrag verfügbar.",
+    "manualTitle": "MQTT-Zugangsdaten von Hand widerrufen",
+    "manualWarning": "Attraccess kann die MQTT-Zugangsdaten dieser Steuerung nicht automatisch widerrufen. Entfernen oder deaktivieren Sie, bevor Sie fortfahren, jeden der folgenden MQTT-Benutzer und seine ACLs auf dem Broker:",
+    "manualCredential": "MQTT-Benutzer „{{username}}“ im Vhost „{{vhost}}“ auf {{server}}",
+    "manualConfirm": "Ich habe die Zugangsdaten widerrufen",
+    "manualRequired": "Bestätigen Sie zuerst, dass Sie die Zugangsdaten widerrufen haben."
   },
   "configuration": {
     "invalidController": "Ungültige Steuerung.",
@@ -101,11 +95,9 @@
     "presetApplication": "Anwendung einer Vorlage"
   },
   "common": {
-    "settings": "Einstellungen",
-    "refresh": "Aktualisieren",
     "cancel": "Abbrechen",
     "remove": "Entfernen",
-    "retry": "Bitte versuche es erneut.",
+    "retry": "Bitte versuchen Sie es erneut.",
     "close": "Schließen"
   }
 }

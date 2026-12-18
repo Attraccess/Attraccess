@@ -52,7 +52,7 @@ void Application::setupBillingCallbacks() {
 
   Display::resourceListScreen.setBalanceCallback([this] { this->openBalance(); });
   Display::resourceDetailsScreen.setBillingCallbacks(
-      {[this] { this->openBalance(); }, [this] { this->openPrices(); }, [this] { this->openCost(); }});
+      {[this] { this->openPrices(); }, [this] { this->openCost(); }});
   Display::balanceScreen.setCallbacks({[this] { this->leaveBalance(); }, [this] { this->logoutReader(); },
                                        [this] { this->openTopUpAmounts(false); }, [this] { this->requestBalance(); }});
   Display::billingTableScreen.setCallbacks({[this] { this->leaveTopUp(); }, [this] { this->logoutReader(); },

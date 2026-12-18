@@ -43,6 +43,7 @@
 - **Flows & Automation**
   - [Overview](flows/overview.md)
   - [Flow Editor](flows/flow-editor.md)
+  - [Simple Mode](flows/simple-mode.md)
   - [Payloads, Variables & Templates](flows/payloads-variables-templates.md)
   - [Global Flows](flows/global-flows.md)
   - [Node Types](flows/node-types.md)
@@ -73,7 +74,8 @@
 
 - **Devices**
   - [All Devices](devices/overview.md)
-  - [Self-Defined Devices](devices/self-defined-devices.md)
+  - [HTTP Devices](devices/http-devices.md)
+  - [MQTT Devices](devices/mqtt-devices.md)
   - [Companion PCs](devices/companion.md)
   - [MQTT](devices/mqtt/overview.md)
   - [MQTT Server Setup](devices/mqtt/server-setup.md)

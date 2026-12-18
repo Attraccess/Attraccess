@@ -133,7 +133,7 @@ export class DeviceNodeSchemaService {
   private readonly lists = new Map<string, Listed>();
 
   constructor(private readonly registry: DeviceProviderRegistry) {
-    // Also told when a self-defined device was saved or deleted, so a new one is offered at once.
+    // Also told when an HTTP or MQTT device was saved or deleted, so a new one is offered at once.
     registry.onChange(({ key }) => this.lists.delete(key));
   }
 

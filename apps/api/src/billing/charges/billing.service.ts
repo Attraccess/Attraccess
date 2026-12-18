@@ -371,6 +371,7 @@ export class BillingService {
         transaction,
         usage,
         configuration.minorUnit,
+        switchedSession?.continues === true,
       );
     } catch (error) {
       // A receipt delivery failure must not change an already committed charge.

@@ -60,7 +60,7 @@ owns SQLSTATEs such as `40001`, `40P01`, `55P03` and `23505`, lives in `database
 
 ## Enforced import boundary
 
-`node scripts/check-persistence-boundaries.mjs` (part of `pnpm lint:files`, which CI runs on every pull request and
+`node scripts/checks/check-persistence-boundaries.mjs` (part of `pnpm lint:files`, which CI runs on every pull request and
 merge queue) fails when code outside the persistence implementation imports `typeorm`, `@nestjs/typeorm`, `sqlite3`,
 `better-sqlite3`, `@attraccess/database-entities` (including their subpaths) or adapter internals. It covers static
 imports, type-only imports, re-exports, dynamic `import()`, `require()`, `import x = require()` and `import('x')` types.
@@ -79,9 +79,9 @@ those findings separately and never accepts them on the baseline. The neutral se
 (`unit-of-work.ts`, `persistence-errors.ts`, `backend/database-backend.ts`) are checked like application code. The
 plugin SDK has no engine subpath any more: plugins cannot import TypeORM, a driver or an entity at all.
 
-Existing users are recorded per file in `scripts/persistence-boundaries.baseline.json`. The baseline can only shrink:
+Existing users are recorded per file in `scripts/checks/persistence-boundaries.baseline.json`. The baseline can only shrink:
 a new violation fails, and so does a file that no longer needs its entry until the entry is lowered with
-`node scripts/check-persistence-boundaries.mjs --update`. The frontend and the neutral libraries can never be listed.
+`node scripts/checks/check-persistence-boundaries.mjs --update`. The frontend and the neutral libraries can never be listed.
 Allowed locations: `libs/database-entities`, the engine and adapter folders under `apps/api/src/database`, migration folders and real-engine tests (`*.persistence.spec.ts`, `*.integration.spec.ts`, `*.e2e.spec.ts`, `apps/api/src/{e2e,test,__test__,test-utils}`, plugin `acceptance/`). Unit specs that fake repositories stay checked.
 
 ## Ownership by feature area
@@ -107,7 +107,7 @@ library or adapter internals. "Port" names the application-owned persistence con
 | Audit                                                                  | `audit`                                                         | `AuditStore`                                                                                                     | `adapters/audit` (durable acknowledgement)              |
 | Attractap readers, credentials, cards, crash reports, secure boot      | `attractap`                                                     | `ATTRACTAP_*` stores                                                                                             | `adapters/attractap`                                    |
 | Companion devices, MQTT servers                                        | `companion`, `mqtt`                                             | `CompanionDeviceStore`, `MqttServerStore`                                                                        | `adapters/companion`, `adapters/mqtt`                   |
-| Self-defined devices, flows by device                                  | `devices`                                                       | `CustomDeviceStore`, `DeviceFlowLookup`, `DeviceEvaluationLock`                                                  | `adapters/devices`                                      |
+| HTTP and MQTT devices, flows by device                                 | `devices`                                                       | `CustomDeviceStore`, `DeviceFlowLookup`, `DeviceEvaluationLock`                                                  | `adapters/devices`                                      |
 | Messaging, notifications, push, email, templates                       | `messaging`, `notifications`, `push`, `email*`                  | conversation, notification, push, template and recipient stores                                                  | `adapters/messaging`, `notifications`, `push`, `email`  |
 | Settings, analytics, CSV export, metrics                               | `settings`, `analytics`, `metrics`                              | `SettingsRows`, `AnalyticsReader`, `CsvExportTemplateStore`, metrics readers                                     | `adapters/settings`, `analytics`, `metrics`             |
 | Projects, system statistics                                            | `projects`, `version`                                           | `ProjectStore`, `ProjectInvitationStore`, `SystemStatsStore`                                                     | `adapters/projects`, `adapters/system`                  |
@@ -177,7 +177,7 @@ Two undocumented response details also changed; Swagger never described them and
 
 ### Comparing the contract of two commits
 
-`node scripts/compare-api-contracts.mjs <base.json> <head.json>` diffs two generated `swagger.json` or `asyncapi.json`
+`node scripts/dev/compare-api-contracts.mjs <base.json> <head.json>` diffs two generated `swagger.json` or `asyncapi.json`
 files and prints only what a client could notice: paths and methods, parameters, request and response bodies, schemas,
 properties, required fields, enum values, types and `$ref`s. Descriptions, examples, titles, tags, servers, the
 document version and the order of keys are ignored. Each difference is `breaking` (something removed or made
@@ -190,7 +190,7 @@ committed):
 ```bash
 pnpm nx run api:export-swagger     # dist/apps/api-swagger/swagger.json
 pnpm nx run api:export-asyncapi    # dist/apps/api/asyncapi.json
-node scripts/compare-api-contracts.mjs /tmp/base/swagger.json dist/apps/api-swagger/swagger.json
+node scripts/dev/compare-api-contracts.mjs /tmp/base/swagger.json dist/apps/api-swagger/swagger.json
 ```
 
 An empty report means the refactoring left the HTTP and WebSocket contract unchanged.
@@ -205,8 +205,8 @@ is created or changed:
   (`api:build-migration-datasource`), so `api:migrations-run`, `api:migration-generate` and `api:migration-revert` build
   and run the track of the selected backend. A second backend adds its directory there and its `MigrationTrack`.
 - The dev seed (`api:seed-dev`) and `reencrypt-card-keys` use a database provider (`apps/api/scripts/lib/database-provider.mjs`).
-  `scripts/setup-dev-dependencies.sh`, `scripts/setup-workspace.sh` and `scripts/create-worktree.sh` validate
-  `DATABASE_TYPE` first (`scripts/check-database-type.sh`).
+  `scripts/setup-dev-dependencies.sh`, `scripts/dev/setup-workspace.sh` and `scripts/dev/create-worktree.sh` validate
+  `DATABASE_TYPE` first (`scripts/dev/check-database-type.sh`).
 - Tests open databases through `apps/api/src/test-utils/test-database.ts`, which uses the backend's connection factory.
 
 The real-database lifecycle tests live in `apps/api/src/e2e/migrations/`: a fresh install

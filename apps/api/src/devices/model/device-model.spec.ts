@@ -42,6 +42,25 @@ describe('DeviceModel', () => {
     expect(reported()?.lastKnown).toBeNull();
   });
 
+  it('keeps an answer through a new snapshot that has nothing newer, and drops it for a state that is gone', () => {
+    learn(3, 3);
+    model.replace(
+      plugDescription(),
+      [{ part: 'main', state: 'power', reading: unavailableReading('not_reported') }],
+      true,
+    );
+    expect(latest()).toMatchObject({ available: true, value: 3 });
+
+    model.replace(plugDescription(), [{ part: 'main', state: 'power', reading: deviceReading(5, at(5)) }], true);
+    expect(latest()?.value).toBe(5);
+
+    learn(6, 6);
+    const withoutPower = { ...description, parts: [{ ...part, states: [] }] };
+    model.replace(withoutPower, [], true);
+    model.replace(plugDescription(), [], true);
+    expect(latest()).toMatchObject({ available: false, reason: 'not_reported' });
+  });
+
   it('takes over nothing without a value or a time', () => {
     for (const reading of [deviceReading(3), unavailableReading('timeout')]) {
       model.learn({ part: 'main', state: 'power', reading });

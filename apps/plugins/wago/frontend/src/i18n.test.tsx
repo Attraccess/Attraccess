@@ -83,12 +83,12 @@ function leaves(record: Record<string, unknown>, prefix = ''): Record<string, st
       shelly: useShellyTranslations(),
       rabbitmq: useRabbitmqTranslations(),
     }));
-    expect(result.current.wago.t('controllers.title')).toBe('WAGO-Steuerungen');
-    expect(result.current.shelly.t('devices.title')).toBe('Shelly-Geräte');
+    expect(result.current.wago.t('deviceUi.add.name')).toBe('WAGO-CC100-Controller');
+    expect(result.current.shelly.t('devices.table')).toBe('Shelly-Geräte');
     expect(result.current.rabbitmq.t('users.title')).toBe('RabbitMQ-Benutzer');
     act(() => useTranslationState.getState().setLanguage('en'));
-    expect(result.current.wago.t('controllers.title')).toBe('WAGO controllers');
-    expect(result.current.shelly.t('devices.title')).toBe('Shelly Devices');
+    expect(result.current.wago.t('deviceUi.add.name')).toBe('WAGO CC100 controller');
+    expect(result.current.shelly.t('devices.table')).toBe('Shelly devices');
     expect(result.current.rabbitmq.t('users.title')).toBe('RabbitMQ users');
   });
 }
@@ -642,7 +642,7 @@ it('has an English and German catalog entry for every literal WAGO translation k
     'Commissioning was interrupted.',
     'Controller preparation failed. Check staging storage and required tools. CODESYS must be stopped and permanently disabled before IO or runtime startup. Clean up any retained preparation attempt before retrying.',
     'Runtime prerequisites failed. Check vendor Docker, exclusive onboard IO, available storage and required firmware tools.',
-    'Controller UTC inspection or synchronization failed. Enrollment is blocked; retry with fresh install consent and SSH credentials. Check the application UTC clock and supported FW31 clock tool. Clock changes are not rolled back by cleanup.',
+    'Controller UTC inspection or synchronization failed. Enrollment is blocked; retry with fresh install consent and SSH credentials. Check the application UTC clock and the clock tool on the controller. Clock changes are not rolled back by cleanup.',
     'Enrollment or runtime delivery failed. Clean up the retained installation before retrying; previous workloads will not be restored.',
     'Application UTC changed or controller clock verification expired before enrollment. No new enrollment credential was issued; retry with fresh install consent.',
   ])('switches the persisted commissioning failure: %s', (failure) => {
@@ -685,6 +685,19 @@ it('has an English and German catalog entry for every literal WAGO translation k
 }
 
 {
+  it.each([
+    ['select DO1–DO4 or DI1–DI8', 'Wählen Sie DO1–DO4 oder DI1–DI8'],
+    ['select DIO1–DIO4 or DI1–DI8', 'Wählen Sie DIO1–DIO4 oder DI1–DI8'],
+    ['DIO2 requires an output channel', 'DIO2 benötigt einen Kanal für Ausgang'],
+  ])('translates the variant terminal validation message %s', (message, german) => {
+    const { result } = renderHook(() => useWagoTranslations());
+    expect(result.current.tBackendMessage(message)).toBe(message);
+    act(() => useTranslationState.getState().setLanguage('de'));
+    expect(result.current.tBackendMessage(message)).toBe(german);
+  });
+}
+
+{
   it('translates runtime failures and protocol compatibility while preserving their identifiers and measurements', () => {
     const { result } = renderHook(() => useWagoTranslations());
     const runtime =
@@ -692,13 +705,15 @@ it('has an English and German catalog entry for every literal WAGO translation k
     expect(result.current.tBackendMessage(runtime)).toBe(runtime);
     act(() => useTranslationState.getState().setLanguage('de'));
     expect(result.current.tBackendMessage(runtime)).toBe(
-      'Laufzeitbereitstellung fehlgeschlagen: Lokales Zeitlimit überschritten, SSH-Exitcode unknown, 301 s vergangen. Start der Laufzeitüberwachung nicht verifiziert: Bereitschaft. Verwende vor dem erneuten Versuch die geprüfte Wiederherstellung.',
+      'Laufzeitbereitstellung fehlgeschlagen: Lokales Zeitlimit überschritten, SSH-Exitcode unknown, 301 s vergangen. Start der Laufzeitüberwachung nicht verifiziert: Bereitschaft. Verwenden Sie vor dem erneuten Versuch die geprüfte Wiederherstellung.',
     );
     expect(
       result.current.tBackendMessage(
         'Protocol version "vendor.v2" is invalid; install a CC100 runtime using protocol 1.x.',
       ),
-    ).toBe('Protokollversion „vendor.v2“ ist ungültig; installiere eine CC100-Laufzeitumgebung mit Protokoll 1.x.');
+    ).toBe(
+      'Protokollversion „vendor.v2“ ist ungültig; installieren Sie eine CC100-Laufzeitumgebung mit Protokoll 1.x.',
+    );
     expect(result.current.tBackendMessage('Protocol 2.3 is incompatible; this plugin supports protocol 1.x.')).toBe(
       'Protokoll 2.3 ist inkompatibel; dieses Plugin unterstützt Protokoll 1.x.',
     );
@@ -707,7 +722,7 @@ it('has an English and German catalog entry for every literal WAGO translation k
         'Controller is missing required capabilities: digital-output.v1, diagnostics.v2. Update the CC100 runtime.',
       ),
     ).toBe(
-      'Der Steuerung fehlen erforderliche Fähigkeiten: digital-output.v1, diagnostics.v2. Aktualisiere die CC100-Laufzeitumgebung.',
+      'Der Steuerung fehlen erforderliche Fähigkeiten: digital-output.v1, diagnostics.v2. Aktualisieren Sie die CC100-Laufzeitumgebung.',
     );
   });
 }
@@ -716,11 +731,8 @@ it('has an English and German catalog entry for every literal WAGO translation k
   it('translates every commissioning scan, identity and SSH failure, keeping addresses, models and versions', async () => {
     const { WAGO_SSH_FAILURE_MESSAGES } = await import('../../backend/commissioning/delivery/ssh-errors');
     const { PLACEHOLDER_HOST_KEY_MESSAGE } = await import('../../backend/commissioning/delivery/host-identity');
-    const {
-      CONTROLLER_IDENTITY_UNREADABLE,
-      FIRMWARE_BASELINE_UNSUPPORTED,
-      firmwareMismatchMessage,
-    } = await import('../../backend/commissioning/controller-support');
+    const { CONTROLLER_IDENTITY_UNREADABLE, FIRMWARE_BASELINE_UNSUPPORTED, firmwareMismatchMessage } =
+      await import('../../backend/commissioning/controller-support');
     const { IDENTITY_REFUSAL_NEXT_STEP } = await import('../../backend/commissioning/identity-refusal');
     const unrecognisedModel =
       "Controller model could not be recognised (model 'CC100-751-9412', compatible 'wago,x'). Attraccess commissions WAGO CC100 751-9301, 751-9401, 751-9402, 751-9403 and 751-9404 only.";

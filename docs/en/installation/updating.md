@@ -38,7 +38,7 @@ Check the [release notes](https://github.com/Attraccess/Attraccess/releases) for
 
 ## Flows Now Use Devices
 
-From Attraccess 2.1 on, flows work with [devices](devices/overview.md): a Shelly, a Matter lock, a Companion PC, or a device you define yourself over [HTTP or MQTT](devices/self-defined-devices.md). Six [device nodes](flows/device-nodes.md) replace the MQTT, HTTP and Companion nodes and the nodes of plugins. The first start of 2.1 converts all flows once. It also converts flows that come from a 1.x installation.
+From Attraccess 2.1 on, flows work with [devices](devices/overview.md): a Shelly, a Matter lock, a Companion PC, or a device you define yourself, an [HTTP device](devices/http-devices.md) or an [MQTT device](devices/mqtt-devices.md). Six [device nodes](flows/device-nodes.md) replace the MQTT, HTTP and Companion nodes and the nodes of plugins. The first start of 2.1 converts all flows once. It also converts flows that come from a 1.x installation.
 
 ### Before the update
 
@@ -50,7 +50,7 @@ From Attraccess 2.1 on, flows work with [devices](devices/overview.md): a Shelly
 
 ### What the update does
 
-- **MQTT and HTTP nodes** become actions and events of self-defined devices: one device for every resource with such nodes, named like the resource, and one for every global flow. The actions have names such as "Publish ON to workshop/laser/power". You can rename everything later on the page **All devices**.
+- **MQTT and HTTP nodes** become actions and events of HTTP devices and MQTT devices: one HTTP device for every resource or global flow with HTTP nodes and one MQTT device for every MQTT server its nodes use. The actions have names such as "Publish ON to workshop/laser/power". You can rename everything later on the page **All devices**.
 - **Online messages of Zigbee2MQTT, Tasmota and Shelly** (`zigbee2mqtt/<name>/availability`, `tele/<name>/LWT`, `<name>/online`) become the **online report** of the device: the device itself then shows whether it is reachable. A flow that only sets the health of a resource from such a message starts with **Device health changed** instead. Identifiers and reasons stay as they are. The update also recognises names of your own if a flow uses other topics of the same device, such as `<name>/command/switch:0`. If it is not sure, the message becomes an event like any other.
 - **Companion nodes** point to the same PC as before.
 - **Login data** in HTTP nodes moves, encrypted, to the connection of the device and is no longer shown. This covers the headers `Authorization`, `Proxy-Authorization` and `Cookie`, headers whose name contains `token`, `key`, `secret` or `auth`, and `user:password@` in an address. **Passwords in a query string (`?token=…`) stay visible.** Move them to a header. The same goes for the password in `user:password@` when the user name is an expression such as `{{variables.flow.user}}`. So does a login inside an expression, for example `{{#if day}}secret{{/if}}` in a header: it becomes a setting of the node.
@@ -237,6 +237,15 @@ docker compose up -d
 
 Attraccess runs database migrations automatically on startup. Read [Before Updating](#before-updating) first.
 Upgrading from 1.x needs extra steps, see [Moving from SQLite to PostgreSQL](#moving-from-sqlite-to-postgresql).
+
+`docker compose pull` also pulls the Matter sidecar. If you use the Matter plugin, update the sidecar before the plugin:
+pull and recreate it (`docker compose up -d matter-sidecar`), then update the plugin under **Settings → Plugins**. Until
+both match, the Matter page shows `incompatible`; Attraccess keeps running. The sidecar keeps no data, so this is safe.
+See [Matter: upgrades and version skew](plugins/matter/operator.md#upgrades-and-version-skew).
+
+With [automatic plugin updates](plugins/installing-plugins.md#automatic-updates) on, the Matter plugin can update
+before the new sidecar image is pulled. Update the sidecar image first, or set the Matter plugin's **Plugin automatic
+update policy** to **Off** ([settings for a single plugin](plugins/installing-plugins.md#settings-for-a-single-plugin)).
 
 ## Plain Docker
 

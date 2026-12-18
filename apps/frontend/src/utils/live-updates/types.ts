@@ -33,7 +33,38 @@ export type {
   MqttExplorerEvent as MqttExplorerLiveEvent,
   MqttExplorerMessage as MqttExplorerLiveMessage,
 } from '@attraccess/shared';
+/** What a device says while its page is open: all its values and health, or one event. */
+export type DeviceLiveUpdate =
+  | {
+      eventType: 'values';
+      health: { state: string; reason: string | null; since: string | null };
+      interrupted: string | null;
+      readings: {
+        part: string;
+        state: string;
+        reading: {
+          available: boolean;
+          value: number | boolean | string | null;
+          unit: string | null;
+          observedAt: string | null;
+          freshness: 'fresh' | 'stale' | 'unknown';
+          quality: string | null;
+          reason: string | null;
+          lastKnown: { value: number | boolean | string; observedAt: string | null } | null;
+        };
+      }[];
+    }
+  | {
+      eventType: 'event';
+      part: string;
+      event: string;
+      data: Record<string, unknown>;
+      observedAt: string;
+      missed: boolean;
+    };
+
 export interface LivePayloads {
+  device: DeviceLiveUpdate;
   resource: {
     resourceId?: number;
     eventType?: string;

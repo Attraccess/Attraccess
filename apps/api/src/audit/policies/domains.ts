@@ -31,6 +31,7 @@ export const CORE_SUBJECT_TYPES = [
   'email-layout',
   'mqtt-server',
   'custom-device',
+  'device',
   'plugin-package',
   'plugin-registry',
   'plugin-policy',

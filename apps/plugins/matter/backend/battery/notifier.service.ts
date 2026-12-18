@@ -192,7 +192,7 @@ export class MatterBatteryNotifier implements OnModuleInit {
             recipients: ids,
             title: text.title,
             body: text.body,
-            url: `/matter/devices/${nodeId}`,
+            url: `/devices/matter/${nodeId}`,
             severity: 'warning',
             dedupeKey: `matter-battery-${notice}-${live.fabricId}-${nodeId}-${endpointId}`,
             email: {

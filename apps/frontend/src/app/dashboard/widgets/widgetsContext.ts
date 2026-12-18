@@ -40,7 +40,10 @@ export interface DashboardWidgets {
   widgets: DashboardWidget[];
   /** Title of any widget the app knows, accessible or not, so an inaccessible pin can still be named. */
   titleOf: (id: string) => string | undefined;
-  /** False until the license and the plugins have loaded, so a missing widget cannot yet be called inaccessible. */
+  /**
+   * False until the license has loaded (or failed to load) and the plugins have loaded, so a missing widget cannot yet
+   * be called inaccessible. After a failed license load, license-gated widgets count as inaccessible.
+   */
   isReady: boolean;
 }
 

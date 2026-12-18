@@ -14,9 +14,12 @@ export const BOOKING_CONFLICT_CODES = [
   'USER_BOOKING_LIMIT',
   'OVERLAP',
   'OWN_OVERLAP',
+  /** No longer returned: maintenance only warns. Kept so older clients keep compiling. */
   'MAINTENANCE',
 ] as const;
 export type BookingConflictCode = (typeof BOOKING_CONFLICT_CODES)[number];
+/** The booking conflicts that can still come back, for the API docs of the endpoints that book or change a time. */
+export const RETURNED_BOOKING_CONFLICT_CODES = BOOKING_CONFLICT_CODES.filter((code) => code !== 'MAINTENANCE');
 
 /** Typed 409 conflicts for lifecycle actions on an existing reservation. */
 export const STATE_CONFLICT_CODES = [

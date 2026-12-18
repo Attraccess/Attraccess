@@ -33,8 +33,13 @@
       "inputs": [
         "default",
         "^production",
+        "{workspaceRoot}/apps/attractap/firmware/tools/check-version*.mjs",
         "{workspaceRoot}/package.json",
         "{workspaceRoot}/pnpm-lock.yaml",
+        "{workspaceRoot}/apps/frontend/public/logo.png",
+        "{workspaceRoot}/apps/frontend/public/resource-no-picture.png",
+        "{workspaceRoot}/apps/attractap/firmware/src/display/images/resource_default_72.rgb565",
+        "{workspaceRoot}/apps/attractap/firmware/src/display/images/resource_default_136.rgb565",
         {
           "runtime": "node -p \"process.platform + '-' + process.arch + '-' + process.version\""
         }
@@ -42,7 +47,7 @@
       "outputs": ["{workspaceRoot}/coverage/root/test"],
       "options": {
         "commands": [
-          "node scripts/crap-score/node-test.mjs . coverage/root/test/node scripts/*.test.mjs scripts/crap-score/*.test.mjs tools/eslint-rules/*.test.mjs apps/plugins/scripts/*.test.mjs tools/hetzner-dns-updater/*.test.mjs",
+          "node scripts/crap-score/node-test.mjs . coverage/root/test/node scripts/*.test.mjs scripts/*/*.test.mjs apps/attractap/firmware/tools/check-version.test.mjs monitoring/grafana/*.test.mjs tools/eslint-rules/*.test.mjs apps/plugins/scripts/*.test.mjs tools/hetzner-dns-updater/*.test.mjs",
           "vitest run --config scripts/vitest.config.mts"
         ],
         "parallel": false
@@ -55,18 +60,18 @@
         "{workspaceRoot}/docs/**/*.md",
         "{workspaceRoot}/docs/llms.txt",
         "{workspaceRoot}/docs/CNAME",
-        "{workspaceRoot}/scripts/generate-llms-txt.mjs",
+        "{workspaceRoot}/scripts/docs/generate-llms-txt.mjs",
         "{workspaceRoot}/docs/assets/webmcp.js"
       ],
       "options": {
-        "command": "node scripts/generate-llms-txt.mjs --check"
+        "command": "node scripts/docs/generate-llms-txt.mjs --check"
       }
     },
     "generate-llms-txt": {
       "executor": "nx:run-commands",
       "cache": false,
       "options": {
-        "command": "node scripts/generate-llms-txt.mjs"
+        "command": "node scripts/docs/generate-llms-txt.mjs"
       }
     },
     "lint-files": {
@@ -74,10 +79,10 @@
       "cache": false,
       "options": {
         "commands": [
-          "node scripts/check-file-size.mjs",
-          "node scripts/check-case-collisions.mjs",
-          "node scripts/check-import-cycles.mjs",
-          "node scripts/check-persistence-boundaries.mjs --require-clean-plugins"
+          "node scripts/checks/check-file-size.mjs",
+          "node scripts/checks/check-case-collisions.mjs",
+          "node scripts/checks/check-import-cycles.mjs",
+          "node scripts/checks/check-persistence-boundaries.mjs --require-clean-plugins"
         ],
         "parallel": false
       }
@@ -86,39 +91,61 @@
       "executor": "nx:run-commands",
       "cache": true,
       "options": {
-        "command": "node scripts/check-balena-compose.mjs"
+        "command": "node scripts/checks/check-balena-compose.mjs"
       },
       "inputs": ["default", "{workspaceRoot}/pnpm-lock.yaml"],
+      "outputs": []
+    },
+    "check-matter-compose": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "options": {
+        "command": "node scripts/checks/check-matter-compose.mjs"
+      },
+      "inputs": [
+        "{workspaceRoot}/scripts/checks/check-matter-compose.mjs",
+        "{workspaceRoot}/scripts/checks/matter-sidecar-manifests.mjs",
+        "{workspaceRoot}/coolify.docker-compose.yml",
+        "{workspaceRoot}/docs/en/installation/docker-compose.md",
+        "{workspaceRoot}/docs/de/installation/docker-compose.md"
+      ],
       "outputs": []
     },
     "check-brand-assets": {
       "executor": "nx:run-commands",
       "cache": true,
       "options": {
-        "command": "node scripts/generate-brand-assets.mjs --check"
+        "command": "node scripts/brand/generate-brand-assets.mjs --check"
       },
-      "inputs": ["default", "{workspaceRoot}/pnpm-lock.yaml"],
+      "inputs": [
+        "default",
+        "{workspaceRoot}/pnpm-lock.yaml",
+        "{workspaceRoot}/apps/frontend/public/logo.png",
+        "{workspaceRoot}/apps/frontend/public/resource-no-picture.png",
+        "{workspaceRoot}/apps/attractap/firmware/src/display/images/resource_default_72.rgb565",
+        "{workspaceRoot}/apps/attractap/firmware/src/display/images/resource_default_136.rgb565"
+      ],
       "outputs": []
     },
     "generate-brand-assets": {
       "executor": "nx:run-commands",
       "cache": false,
       "options": {
-        "command": "node scripts/generate-brand-assets.mjs"
+        "command": "node scripts/brand/generate-brand-assets.mjs"
       }
     },
     "setup-workspace": {
       "executor": "nx:run-commands",
       "cache": false,
       "options": {
-        "command": "bash scripts/setup-workspace.sh"
+        "command": "bash scripts/dev/setup-workspace.sh"
       }
     },
     "services": {
       "executor": "nx:run-commands",
       "cache": false,
       "options": {
-        "command": "node scripts/services-compose.mts"
+        "command": "node scripts/dev/services-compose.mts"
       }
     }
   }

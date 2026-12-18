@@ -1,15 +1,15 @@
 {
   "title": "Geräte-PIN",
   "loading": "Geräte-PIN wird geprüft...",
-  "waitingForDevice": "Warte auf Antwort des Geräts. Wenn du gerade Firmware installiert hast, gib ihm ein paar Sekunden zum Starten.",
-  "waitingForBluetooth": "Warte auf Antwort der Bridge. Bestätige die Bluetooth-Kopplungsanfrage deines Systems, falls eine erscheint, und prüfe dann erneut.",
+  "waitingForDevice": "Warten auf Antwort des Geräts. Wenn Sie gerade Firmware installiert haben, geben Sie ihm ein paar Sekunden zum Starten.",
+  "waitingForBluetooth": "Warten auf Antwort der Bridge. Bestätigen Sie die Bluetooth-Kopplungsanfrage Ihres Systems, falls eine erscheint, und prüfen Sie dann erneut.",
   "retry": "Erneut prüfen",
   "enterPin": {
     "submit": "Entsperren"
   },
   "setPin": {
     "title": "PIN setzen",
-    "description": "Lege eine 4-stellige PIN fest, um Konfigurationsbefehle zu sichern.",
+    "description": "Legen Sie eine 4-stellige PIN fest, um Konfigurationsbefehle zu sichern.",
     "submit": "PIN setzen"
   },
   "changePin": {
@@ -28,7 +28,7 @@
   "errors": {
     "invalid": "PIN muss 4-stellig sein.",
     "mismatch": "PINs stimmen nicht überein.",
-    "auth": "Ungültige PIN. Bitte versuche es erneut.",
-    "tooManyAttempts": "Zu viele falsche PINs per Bluetooth. Trenne das Gerät kurz vom Strom oder drücke seine Bluetooth-Taste bzw. -Schaltfläche, um es erneut zu versuchen."
+    "auth": "Ungültige PIN. Bitte versuchen Sie es erneut.",
+    "tooManyAttempts": "Zu viele falsche PINs per Bluetooth. Trennen Sie das Gerät kurz vom Strom oder drücken Sie seine Bluetooth-Taste bzw. -Schaltfläche, um es erneut zu versuchen."
   }
 }

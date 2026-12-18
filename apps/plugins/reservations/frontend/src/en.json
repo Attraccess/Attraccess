@@ -116,7 +116,11 @@
     "openEnd": "open end",
     "ownBookings": "Your bookings",
     "reservedChange": "Reserved (requested new time)",
-    "requestedChange": "Requested new time"
+    "requestedChange": "Requested new time",
+    "showWeek": "Show week",
+    "weekTitle": "Week",
+    "nextOnMachine": "Next on this machine",
+    "nothingComing": "Nothing booked this week"
   },
   "booking": {
     "title": "Reserve {{resource}}",
@@ -139,14 +143,7 @@
     "howLong": "How long?",
     "when": "When?",
     "end": "End",
-    "suggestion": {
-      "next": "Next free",
-      "laterToday": "Later today",
-      "tomorrow": "Tomorrow, {{day}}"
-    },
-    "otherTime": "Other time",
     "suggestedTimes": "Back to the suggested times",
-    "nothingFree": "Nothing is free for {{duration}} until {{day}}. Try a shorter time.",
     "dayFull": "Nothing is free on this day for {{duration}}. Choose another day or a shorter time.",
     "today": "Today",
     "todayOn": "Today, {{day}}",
@@ -189,7 +186,12 @@
     },
     "limitBody": "That is the most for this resource. Cancel one to make room, or change one.",
     "submitAt": "Reserve {{time}}",
-    "requestSubmitAt": "Request {{time}}"
+    "requestSubmitAt": "Request {{time}}",
+    "freeTimesOn": "Free times on {{day}}",
+    "chooseDay": "Choose a day",
+    "otherTimeOnDay": "Other time on this day",
+    "maintenanceUntil": "The resource is in maintenance from {{from}} until about {{until}}. It may not be usable at this time.",
+    "maintenanceOpen": "The resource is in maintenance from {{from}} with no known end. It may not be usable at this time."
   },
   "change": {
     "title": "Change booking of {{resource}}",
@@ -348,12 +350,6 @@
       "managers-only": "Managers only",
       "any-user": "Any signed-in user"
     },
-    "groups": {
-      "rules": "Booking rules",
-      "limits": "Buffers and limits",
-      "checkIn": "Check-in and reminders",
-      "hours": "Bookable hours"
-    },
     "fields": {
       "timeStepMinutes": "Time step (minutes)",
       "minDurationMinutes": "Minimum duration (minutes)",
@@ -508,5 +504,28 @@
     "now": "Now",
     "group": "Reservations",
     "keywords": ["booking", "calendar"]
+  },
+  "settingsItems": {
+    "groupLabel": "Reservations",
+    "booking": {
+      "title": "Booking",
+      "description": "Switch reservations on, who may book, approval and check-in"
+    },
+    "rules": {
+      "title": "Booking rules",
+      "description": "Time step, duration, how far ahead"
+    },
+    "limits": {
+      "title": "Limits and buffers",
+      "description": "Buffers around bookings and bookings per person"
+    },
+    "checkIn": {
+      "title": "Check-in",
+      "description": "Check-in window and reminders"
+    },
+    "hours": {
+      "title": "Bookable hours",
+      "description": "The weekly hours open for booking"
+    }
   }
 }

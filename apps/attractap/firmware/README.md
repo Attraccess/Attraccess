@@ -1067,7 +1067,7 @@ preference does not configure a reader. Lite's LED status colors are unchanged.
 
 The logos preserve the approved full-color mascot, with light vector lettering
 for dark backgrounds. From the repository root,
-run `node scripts/generate-brand-assets.mjs` to regenerate the 133 x 40 and
+run `node scripts/brand/generate-brand-assets.mjs` to regenerate the 133 x 40 and
 400 x 120 `*.rgb565a8` assets alongside the web artwork, or add `--check` to
 verify them without writing files. They contain a little-endian RGB565 color
 plane followed by an A8 alpha plane. ESP-IDF embeds these binary assets only
@@ -1079,6 +1079,16 @@ and the rings. The same brand generator produces a 480 x 480 PNG preview at
 `lockscreen.rgb565` is a 460,800-byte little-endian RGB565
 asset shared by those screens, embedded once with four-byte alignment through
 `logos.S.in`. No generated C++ pixel arrays are needed.
+
+The default picture of a resource without an uploaded one (list thumbnail 72 x 72 and the
+round "usage started" badge 136 x 136) is the Attraccess logo mark on a neutral square. The web app
+shows the same composition as `apps/frontend/public/resource-no-picture.png`. Run
+`node scripts/generate-default-resource-picture.mjs` to rewrite the PNG and the two opaque RGB565
+files `resource_default_72.rgb565` (10,368 bytes) and `resource_default_136.rgb565` (36,992 bytes)
+in `src/display/images/` from `apps/frontend/public/logo.png`; with `--check` it only verifies
+that the committed files are current. They are embedded through `logos.S.in` like the lockscreen.
+`generate-brand-assets.mjs` renders them from the logo it makes as well, so a new logo regenerates them
+and `check-brand-assets` fails while they are stale.
 
 ## Host Tests
 

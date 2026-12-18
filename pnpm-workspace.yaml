@@ -57,7 +57,7 @@ overrides:
   'minimatch@>=7.0.0 <11.0.1': 10.2.6
   # tar 7 has advisories fixed only in 8, a new promise/web-stream API. app-builder-lib uses only file-based calls that
   # still work; node-gyp, @balena/compose-parser and @cyclonedx/cdxgen piped Node streams into it, which
-  # patchedDependencies adapts. scripts/tar-patches.test.mjs checks this.
+  # patchedDependencies adapts. scripts/patches/tar-patches.test.mjs checks this.
   'tar@<8': ^8.0.5
   # minimatch 11.0.0-11.0.9 has advisories; @verdaccio/core and @verdaccio/package-filter pin 11.0.3.
   'minimatch@>=11.0.0 <11.0.10': ^11.0.10
@@ -113,10 +113,10 @@ patchedDependencies:
   # @7nohe/openapi-react-query-codegen@3.2.1: mutation hooks resolve to the response body like its query hooks do,
   #   instead of { data, request, response } behind an `as unknown as Promise<TData>` cast.
   # minimatch@10.2.6: backports the GHSA-g3hv-75wg-m249 fix (isaacs/minimatch@77a0f5c) and the GHSA-c859-jr93-m5j4 fix
-  #   (11.0.8); the only fixed releases are minimatch 11, which nx/eslint cannot use. scripts/minimatch-patch.test.mjs
+  #   (11.0.8); the only fixed releases are minimatch 11, which nx/eslint cannot use. scripts/patches/minimatch-patch.test.mjs
   #   checks every locked 7-10 copy is patched.
   # picomatch@4.0.7 / picomatch@2.3.2: backport the GHSA-fc5q-39xc-vjpf ReDoS fix (micromatch/picomatch#237 for v4,
-  #   #246 for v2) until picomatch releases it; scripts/picomatch-patch.test.mjs checks every locked copy is patched.
+  #   #246 for v2) until picomatch releases it; scripts/patches/picomatch-patch.test.mjs checks every locked copy is patched.
   ts-api-utils@2.5.0: patches/ts-api-utils@2.5.0.patch
   typescript@7.0.2: patches/typescript@7.0.2.patch
   '@swc-node/register@1.12.1': patches/@swc-node__register@1.12.1.patch

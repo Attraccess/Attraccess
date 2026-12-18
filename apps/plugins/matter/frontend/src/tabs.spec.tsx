@@ -3,6 +3,7 @@ import '@testing-library/jest-dom/vitest';
 import { act, cleanup, configure, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { matterDeviceUi } from './deviceui/matterDeviceUi';
 import { FABRIC_POLL_MS } from './fabric/useFabricStatus';
 import { emptyFabric, fabricStatus, node, nodeList, status } from './test-utils/fixtures';
 import { ALL_KEYS, renderMatter, signIn } from './test-utils/renderMatter';
@@ -96,7 +97,7 @@ describe('Thread Network', () => {
 
 describe('Commissioning', () => {
   it('explains the steps and is not available yet, without any input that pretends to work', async () => {
-    renderMatter('/matter/commissioning');
+    renderMatter('/devices/new/matter');
     const tab = await screen.findByTestId('matter-commissioning-tab');
     expect(within(tab).getByTestId('matter-commissioning-empty')).toHaveTextContent(
       'Adding devices is not available yet',
@@ -120,11 +121,12 @@ describe('Commissioning', () => {
     );
   });
 
-  it('is only reachable with the commission permission', async () => {
-    signIn('matter.devices.read', 'matter.devices.manage');
-    renderMatter('/matter/commissioning');
-    await waitFor(() => expect(where()).toHaveTextContent('/matter/devices'));
-    expect(screen.queryByTestId('matter-commissioning-tab')).not.toBeInTheDocument();
+  it('is only offered to users with the commission permission', () => {
+    const [option] = matterDeviceUi('en').kinds;
+    const auth = (...effectivePermissions: string[]) => ({ authToken: '', user: {} as never, effectivePermissions });
+    expect(option.isVisible?.(auth('matter.devices.read', 'matter.devices.manage'))).toBe(false);
+    expect(option.isVisible?.(auth('matter.devices.commission'))).toBe(true);
+    expect(option.isVisible?.(null)).toBe(false);
   });
 });
 
@@ -227,7 +229,7 @@ describe('Health', () => {
     expect(within(card).getByTestId('matter-health-last-error')).toHaveTextContent('corr-1');
     expect(within(card).getByTestId('matter-health-next-retry')).toBeInTheDocument();
     await user.click(within(card).getByTestId('matter-health-connection-fix'));
-    expect(where()).toHaveTextContent('/matter/infrastructure');
+    expect(where()).toHaveTextContent('/settings?matterTab=infrastructure');
   });
 
   it('labels versions as last known while the sidecar is not connected, and flags an incompatible one', async () => {
@@ -277,7 +279,7 @@ describe('Health', () => {
     const card = await screen.findByTestId('matter-health-thread');
     expect(card).toHaveTextContent('Thread health');
     await user.click(within(card).getByTestId('matter-health-thread-fix'));
-    expect(where()).toHaveTextContent('/matter/thread');
+    expect(where()).toHaveTextContent('/settings?matterTab=thread');
   });
 
   it('shows a Matter-only user no Thread section', async () => {
@@ -289,20 +291,129 @@ describe('Health', () => {
 });
 
 describe('Infrastructure', () => {
-  it('holds the status card, the settings form (manage) and the fabric section, and shows no secret', async () => {
+  it('holds the status card and the settings form (manage), and shows no secret', async () => {
     api.getSettings.mockResolvedValue({
       url: 'https://matter.example.com',
       credentialConfigured: true,
       credentialUpdatedAt: iso(DAY),
       caCertificate: null,
       updatedAt: iso(DAY),
+      source: 'settings',
+      deploymentTrust: null,
+      deploymentProblem: null,
     });
     renderMatter('/matter/infrastructure');
     expect(await screen.findByTestId('matter-status-card')).toBeInTheDocument();
     expect(await screen.findByTestId('matter-settings')).toBeInTheDocument();
-    expect(screen.getByTestId('matter-fabric-section')).toBeInTheDocument();
     expect(screen.getByTestId('matter-credential-configured')).toBeInTheDocument();
     expect(screen.queryByLabelText(/^Token/)).not.toBeInTheDocument();
+    expect(screen.queryByTestId('matter-settings-deployment')).not.toBeInTheDocument();
+  });
+
+  it('shows settings the deployment provides read-only, says why, and disables every change', async () => {
+    api.getSettings.mockResolvedValue({
+      url: 'https://host.docker.internal:8581',
+      credentialConfigured: true,
+      credentialUpdatedAt: null,
+      caCertificate: null,
+      updatedAt: null,
+      source: 'deployment',
+      deploymentTrust: 'derived',
+      deploymentProblem: null,
+    });
+    renderMatter('/matter/infrastructure');
+    expect(await screen.findByTestId('matter-settings-deployment')).toBeInTheDocument();
+    expect(screen.queryByTestId('matter-settings')).not.toBeInTheDocument();
+    expect(screen.getByTestId('matter-settings-deployment-notice')).toHaveTextContent(
+      /environment sets the sidecar connection .* restart Attraccess/,
+    );
+    expect(screen.getByTestId('matter-url-readonly')).toHaveValue('https://host.docker.internal:8581');
+    expect(screen.getByTestId('matter-url-readonly')).toHaveAttribute('readonly');
+    expect(screen.getByTestId('matter-credential-deployment')).toHaveTextContent('Token: set by the deployment');
+    expect(screen.getByTestId('matter-trust-deployment')).toHaveTextContent(/derives from the token/);
+    expect(screen.queryByTestId('matter-ca-readonly')).not.toBeInTheDocument();
+    for (const id of ['matter-save', 'matter-remove', 'matter-replace-credential'])
+      expect(screen.getByTestId(id)).toBeDisabled();
+    expect(screen.queryByTestId('matter-settings-deployment-problem')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/^Token/)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByTestId('matter-save'));
+    expect(api.saveSettings).not.toHaveBeenCalled();
+    expect(api.removeSettings).not.toHaveBeenCalled();
+  });
+
+  it('shows what is wrong with the deployment settings', async () => {
+    api.getSettings.mockResolvedValue({
+      url: 'http://matter.lan:8581',
+      credentialConfigured: false,
+      credentialUpdatedAt: null,
+      caCertificate: null,
+      updatedAt: null,
+      source: 'deployment',
+      // As the API sends it: no trust while a variable is wrong.
+      deploymentTrust: null,
+      deploymentProblem: 'MATTER_SIDECAR_URL: plain http is only allowed to a loopback address; use https.',
+    });
+    renderMatter('/matter/infrastructure');
+    expect(await screen.findByTestId('matter-settings-deployment-problem')).toHaveTextContent(
+      'MATTER_SIDECAR_URL: plain http is only allowed',
+    );
+    expect(screen.getByTestId('matter-credential-deployment')).toHaveTextContent('not in use');
+    // A LAN address over plain HTTP is not "the same host": with a problem no trust is claimed.
+    expect(screen.queryByTestId('matter-trust-deployment')).not.toBeInTheDocument();
+  });
+
+  it('names plain HTTP to this machine for the development setup', async () => {
+    api.getSettings.mockResolvedValue({
+      url: 'http://127.0.0.1:8581',
+      credentialConfigured: true,
+      credentialUpdatedAt: null,
+      caCertificate: null,
+      updatedAt: null,
+      source: 'deployment',
+      deploymentTrust: 'none',
+      deploymentProblem: null,
+    });
+    renderMatter('/matter/infrastructure');
+    expect(await screen.findByTestId('matter-trust-deployment')).toHaveTextContent('plain HTTP to this machine');
+  });
+
+  it('points a rejected token to the deployment variables instead of the locked form', async () => {
+    api.getStatus.mockResolvedValue(status({ state: 'degraded', reason: 'unauthorized' }));
+    api.getSettings.mockResolvedValue({
+      url: 'https://host.docker.internal:8581',
+      credentialConfigured: true,
+      credentialUpdatedAt: null,
+      caCertificate: null,
+      updatedAt: null,
+      source: 'deployment',
+      deploymentTrust: 'derived',
+      deploymentProblem: null,
+    });
+    renderMatter('/matter/infrastructure');
+    await screen.findByTestId('matter-settings-deployment');
+    expect(await screen.findByTestId('matter-hint')).toHaveTextContent(
+      'Set the same MATTER_SIDECAR_AUTH_TOKEN for the sidecar and for Attraccess',
+    );
+  });
+
+  it('shows the CA certificate from MATTER_SIDECAR_CA_FILE read-only', async () => {
+    const ca = '-----BEGIN CERTIFICATE-----\nMIIBXzCCAQSgAwIBAgIU\n-----END CERTIFICATE-----';
+    api.getSettings.mockResolvedValue({
+      url: 'https://matter.lan:8581',
+      credentialConfigured: true,
+      credentialUpdatedAt: null,
+      caCertificate: ca,
+      updatedAt: null,
+      source: 'deployment',
+      deploymentTrust: 'ca_file',
+      deploymentProblem: null,
+    });
+    renderMatter('/matter/infrastructure');
+    const field = await screen.findByTestId('matter-ca-readonly');
+    expect(field).toHaveValue(ca);
+    expect(field).toHaveAttribute('readonly');
+    expect(screen.getByText('Read from MATTER_SIDECAR_CA_FILE.')).toBeInTheDocument();
+    expect(screen.getByTestId('matter-trust-deployment')).toHaveTextContent('MATTER_SIDECAR_CA_FILE');
   });
 
   it('labels the versions of an unavailable sidecar as last known', async () => {

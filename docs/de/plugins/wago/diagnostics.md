@@ -3,7 +3,7 @@
 > [!NOTE]
 > Nur verfügbar, wenn das Plugin **WAGO** installiert ist. Siehe [Plugins installieren](plugins/installing-plugins.md).
 
-Öffnen Sie **WAGO → Diagnose** in der Zeile eines Controllers. Die Ansicht fragt alle fünf Sekunden ab und bietet die Aktion **Konfiguration öffnen**. Die Controller-Liste fragt die Konnektivität über den dauerhaften Heartbeat weiterhin unabhängig von der Inbetriebnahme ab.
+Den Laufzeit- und Update-Status eines Controllers zeigt die Karte **Controller** im Tab **Einstellungen** seiner Geräteseite. Die Ansicht fragt alle fünf Sekunden ab. Der Tab **Konfiguration · WAGO** ist die Frontplatte. Die Controller-Liste fragt die Konnektivität über den dauerhaften Heartbeat weiterhin unabhängig von der Inbetriebnahme ab.
 
 Eine angewendete Konfiguration ist kein Nachweis für die Bereitschaft der physischen E/A. Die Diagnose verwendet kanonische Quellzeitstempel und, sofern geliefert, das optionale Feld `state.readiness.hardwareAvailable`. Die gemeldete Verfügbarkeit wird getrennt angezeigt: `false` macht Messwerte ungültig, `true` belegt dagegen nicht die Bereitschaft der physischen E/A, die **unbekannt** bleibt. Konkrete Legacy-Payloads ohne Quellzeitstempel haben eine **fehlende** Quellaktualität und gelten nie als aktuell. Beibehaltene Ausgangszustände können alt sein. Letzte Fehler bleiben für den Aufbewahrungszeitraum sichtbar; dass sie verschwinden, ist kein Nachweis für eine Wiederherstellung.
 
@@ -37,7 +37,7 @@ Der Controller zählt die Nachrichten, die er ohne Verarbeitung verwirft, nach G
 `overload` (eingehend, während sein Abonnement bereits 100 wartende Nachrichten hatte). Angezeigt werden die Zahlen aus dem
 letzten aktuellen Heartbeat; bei einem veralteten oder fehlenden Heartbeat meldet die Ansicht, dass kein aktueller Bericht vorliegt, statt
 alte Zahlen zu zeigen. Sie werden nur für Laufzeiten angezeigt, die `bounded-messages-v1` ankündigen; bei älteren Laufzeiten meldet die Ansicht,
-dass die Laufzeitversion sie nicht berichtet. Dieselben Zahlen erscheinen in den Controller-Details. Eine verworfene Nachricht erhält keine
+dass die Laufzeitversion sie nicht berichtet. Dieselben Zahlen erscheinen in der Karte **Controller** im Tab **Einstellungen**. Eine verworfene Nachricht erhält keine
 Antwort: Ein verworfener Befehl läuft wie ein Befehl an einen Offline-Controller in einen Timeout. Grenzen:
 [Produktivbetrieb und Kompatibilität](plugins/wago/production-support.md#von-der-integration-erzwungene-grenzen).
 

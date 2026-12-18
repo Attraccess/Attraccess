@@ -43,6 +43,25 @@ directories, and the vendored OpenSCAD WebAssembly runtime are excluded. Maintai
 public scripts and firmware headers remain covered. The directory exclusions are
 shared with the import-cycle check in `scripts/lib/repo-files.mjs`.
 
+## Formatting
+
+Prettier lays out code the same way everywhere (`.prettierrc`: single quotes, 120
+columns). `pnpm format` formats every file; `pnpm format:check` lists the ones that
+are not formatted without changing them.
+
+The pre-commit hook formats the files you staged and stages the result, so every
+staged file Prettier handles is committed formatted. It formats the staged content:
+when a file also has unstaged edits, only the commit is formatted and your working
+copy stays as it was. A staged
+file Prettier cannot parse (a real syntax error) stops the commit and names the file.
+`git commit <paths>` commits a temporary index that the hook cannot rewrite, so there
+it only checks: an unformatted file stops the commit. Run `pnpm format`, or stage the
+files and commit without paths.
+
+Some files are not formatted (email MJML templates, the frozen database baseline,
+`CHANGELOG.md`, lock files, vendored and generated output). They are listed, each
+group with its reason, in `.prettierignore`.
+
 ## File names that differ only by case
 
 `pnpm lint:files` (and `--staged`) rejects paths that differ only by letter
@@ -115,7 +134,7 @@ Rules for this repository:
   `tsconfig.base.json` paths, no `implicitDependencies`, and no project names in
   workflows or scripts. Generic tag-based exclusions are fine.
 - `apps/cesentry` and `apps/license-server` hold only the submodule pointer.
-  `node scripts/check-private-submodule.mjs` (run in PR CI) allows exactly these
+  `node scripts/checks/check-private-submodule.mjs` (run in PR CI) allows exactly these
   two submodules, each with its exact url and `update = none`, and fails if files
   are committed under them or any other submodule appears.
 - Commit a new pointer only for a commit that exists in the private repository.
@@ -187,16 +206,13 @@ This skips the local hook but **CI still validates** all commits in the PR range
 
 ### Companion App Code Signing
 
-The `.github/workflows/companion.yml` workflow signs binaries on releases. The following secrets must be configured in the repository settings:
+The reusable `.github/workflows/build-companion-binaries.yml` workflow (called by the PR, nightly, release and other build workflows, see its header) signs the Windows binary whenever these secrets are set:
 
-| Secret                       | Description                                                                                          |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `WINDOWS_CERT_BASE64`        | Base64-encoded PFX file for Authenticode EV signing (`base64 certificate.pfx`)                       |
-| `WINDOWS_CERT_PASSWORD`      | Password for the PFX file                                                                            |
-| `APPLE_CERTIFICATE`          | Base64-encoded `.p12` Apple Developer ID certificate (`base64 certificate.p12`)                      |
-| `APPLE_CERTIFICATE_PASSWORD` | Password for the `.p12` file                                                                         |
-| `APPLE_ID`                   | Apple ID used for notarization (e.g. `developer@example.com`)                                        |
-| `APPLE_ID_PASSWORD`          | App-specific password for the Apple ID ([create one here](https://appleid.apple.com/account/manage)) |
-| `APPLE_TEAM_ID`              | Apple Developer Team ID (10-character string, found in the Developer portal)                         |
+| Secret                  | Description                                                                    |
+| ----------------------- | ------------------------------------------------------------------------------ |
+| `WINDOWS_CERT_BASE64`   | Base64-encoded PFX file for Authenticode EV signing (`base64 certificate.pfx`) |
+| `WINDOWS_CERT_PASSWORD` | Password for the PFX file                                                      |
 
-PR builds skip code signing entirely — only release builds require these secrets. Without them, release builds will fail at the signing step.
+Without them the Windows binary is built unsigned.
+
+The macOS ZIPs (`companion_mac_x64.zip`, `companion_mac_arm64.zip`) are built on a Linux runner and ad-hoc signed with [`rcodesign`](https://github.com/indygreg/apple-platform-rs) by the electron-builder `afterPack` hook `apps/companion/tools/after-pack-macos-sign.cjs`. They are not notarized, so macOS asks users to allow the first launch. Developer ID signing and notarization would later need an Apple Developer certificate and an App Store Connect API key as repository secrets, used by the same hook, without a macOS runner.

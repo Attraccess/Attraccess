@@ -1,5 +1,6 @@
 // The HTTP states of an observed device: each request is asked at its interval while somebody looks at one of its states.
-import type { CustomDeviceDefinition, CustomDeviceStateDefinition } from '@attraccess/application-models';
+import type { HttpDeviceDefinition, HttpDeviceState } from '@attraccess/application-models';
+import type { DeviceEventOccurrence } from '@attraccess/plugins-backend-sdk';
 import type { HttpCall } from '../http/http-call';
 import type { HttpPollsService, PollAnswer } from '../http/http-polls.service';
 import { originOf } from '../model/http-address';
@@ -7,14 +8,10 @@ import { CustomDeviceRefusal } from '../model/refusal';
 import type { DeviceSource, SourceListener, StateValue, Verdict } from './source';
 import { StateValues } from './state-values';
 
-type HttpState = CustomDeviceStateDefinition & {
-  source: Extract<CustomDeviceStateDefinition['source'], { kind: 'http' }>;
-};
+type HttpState = HttpDeviceState;
 type Poll = { states: HttpState[]; last: PollAnswer | null; verdict: Verdict; release: () => void };
 /** One request, and the states it is asked for now. `state`: one that names it. */
 type Wanted = { state: HttpState; states: HttpState[] };
-
-export const isHttpState = (state: CustomDeviceStateDefinition): state is HttpState => state.source.kind === 'http';
 
 const requestOf = (state: HttpState) => JSON.stringify(state.source);
 /** The connection of a state; without one, the server it names itself. */
@@ -25,12 +22,21 @@ export class HttpSource implements DeviceSource {
   private readonly polls = new Map<string, Poll>();
 
   constructor(
-    definition: CustomDeviceDefinition,
+    definition: HttpDeviceDefinition,
     private readonly service: HttpPollsService,
     private readonly callOf: (state: HttpState) => HttpCall,
     private readonly listener: SourceListener,
   ) {
-    this.values = new StateValues(definition.states.filter(isHttpState));
+    this.values = new StateValues(definition.states);
+  }
+
+  open(keys: ReadonlySet<string>, health: boolean): void {
+    this.look(keys, health);
+  }
+
+  /** An HTTP device keeps no events. */
+  kept(): DeviceEventOccurrence[] {
+    return [];
   }
 
   /** Asks only for what is looked at. `health`: whether every server answers is looked at, too. */

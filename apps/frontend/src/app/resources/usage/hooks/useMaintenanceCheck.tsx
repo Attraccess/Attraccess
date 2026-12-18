@@ -2,12 +2,12 @@ import { useCallback, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   useCanManageMaintenance,
-  useGetLicenseInformation,
   useGetOneResourceById,
   useListMaintenanceRequestsKey,
   type CreateMaintenanceRequestDto,
 } from '@attraccess/react-query-client';
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
+import { useModuleLicense } from '../../../../components/licenseRefusal/useModuleLicense';
 import { useAuth } from '../../../../hooks/useAuth';
 import { useToastMessage } from '../../../../components/toastProvider';
 import { MaintenanceCheckDialog } from '../components/MaintenanceCheckDialog';
@@ -25,14 +25,14 @@ export function useMaintenanceCheck(resourceId: number) {
   const { user } = useAuth();
   const toast = useToastMessage();
   const queryClient = useQueryClient();
-  const { data: license } = useGetLicenseInformation();
+  const maintenanceLicense = useModuleLicense('maintenance');
   const { data: permissions } = useCanManageMaintenance({ path: { resourceId } });
   const { data: resource } = useGetOneResourceById({ path: { id: resourceId } });
   const [pending, setPending] = useState<{ answer: (value: MaintenanceCheckAnswer | null) => void } | null>(null);
 
   // The same people who see "Report a problem", on resources that ask.
   const isAsked =
-    !!license?.modules.includes('maintenance') &&
+    maintenanceLicense.status === 'licensed' &&
     permissions?.canManage === false &&
     !!resource?.askMaintenanceCheckOnSessionEnd;
 

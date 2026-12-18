@@ -1,19 +1,10 @@
 {
   "controllers": {
-    "title": "WAGO controllers",
-    "description": "Manage your CC100 controllers, configuration and software updates.",
-    "loadError": "Could not load WAGO controllers",
-    "commission": "Commission controller",
-    "table": "WAGO controllers and commissioning sessions",
-    "controller": "Device",
     "runtime": "Software",
     "heartbeat": "Last seen",
-    "mainAction": "Main action",
     "claim": "Enroll",
-    "configure": "Configure",
     "progress": "Setup progress",
     "resume": "Continue setup",
-    "empty": "No controllers or commissioning sessions yet.",
     "never": "Not seen yet",
     "enrollment": "CC100 setup",
     "enrolling": "Setting up",
@@ -31,10 +22,9 @@
     "detailsFor": "Details for {{name}}",
     "hardwareId": "Device ID",
     "address": "IP address",
-    "controllerModel": "Controller model",
-    "controllerModelValue": "WAGO CC100 {{model}}",
     "systemFirmware": "WAGO firmware",
-    "search": "Search by name, device ID or IP address"
+    "controllerModel": "Controller model",
+    "controllerModelValue": "WAGO CC100 {{model}}"
   },
   "trust": {
     "claimed": "Enrolled",
@@ -65,7 +55,6 @@
     "revoked": "Enrollment cancelled"
   },
   "settings": {
-    "title": "WAGO settings",
     "description": "Choose the MQTT server used for new WAGO commissioning sessions. Change it before commissioning a controller.",
     "select": "Select an MQTT server",
     "server": "Default MQTT server",
@@ -89,7 +78,12 @@
     "unclaimedDescription": "This removes the registration of a controller that was never claimed. Nothing is changed on the CC100.",
     "force": "Force delete",
     "forceTitle": "Delete without cleaning up the CC100?",
-    "forceDescription": "This deletes {{name}} from Attraccess without touching the CC100. The device may still have the runtime, its managed SSH access and the changed root password, so it may need a factory reset before it can be commissioned again. The configuration revisions are deleted. A stored recovery password stays available in the retained commissioning record."
+    "forceDescription": "This deletes {{name}} from Attraccess without touching the CC100. The device may still have the runtime, its managed SSH access and the changed root password, so it may need a factory reset before it can be commissioned again. The configuration revisions are deleted. A stored recovery password stays available in the retained commissioning record.",
+    "manualTitle": "Revoke the MQTT credentials by hand",
+    "manualWarning": "Attraccess cannot revoke this controller's MQTT credentials automatically. Before you continue, remove or disable each MQTT user below and its ACLs on the broker:",
+    "manualCredential": "MQTT user \"{{username}}\" in vhost \"{{vhost}}\" on {{server}}",
+    "manualConfirm": "I revoked the credentials",
+    "manualRequired": "Confirm that you revoked the credentials first."
   },
   "configuration": {
     "invalidController": "Invalid controller.",
@@ -101,8 +95,6 @@
     "presetApplication": "Preset application"
   },
   "common": {
-    "settings": "Settings",
-    "refresh": "Refresh",
     "cancel": "Cancel",
     "remove": "Remove",
     "retry": "Please try again.",

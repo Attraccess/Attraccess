@@ -2,7 +2,7 @@ import { AlertStatusIcon, Button, StandardDrawer } from '@attraccess/plugins-fro
 import { Alert, DrawerBody, DrawerFooter, DrawerHeader, DrawerHeading } from '@heroui/react';
 import { useWagoTranslations } from '../i18n';
 import { CommissioningSessionSteps } from './CommissioningSessionSteps';
-import type { CommissioningModalProps } from './model';
+import { failureNextStep, type CommissioningModalProps } from './model';
 import { CommissioningLiveStatus } from './status/CommissioningLiveStatus';
 import { commissioningLoadingStatus } from './status/commissioningLoadingStatus';
 import { CompletedSessionSummary } from './status/CompletedSessionSummary';
@@ -69,7 +69,7 @@ export function CommissioningModal(props: CommissioningModalProps) {
                 <StepHeading
                   step={activeStep}
                   identity={session?.state === 'awaiting_identity_confirmation'}
-                  failed={Boolean(session?.failureReason)}
+                  failed={session?.failureReason ? failureNextStep(session) : null}
                 />
                 {session && (
                   <CommissioningLiveStatus

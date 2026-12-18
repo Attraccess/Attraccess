@@ -58,8 +58,8 @@ describe('ResourceGroupsIntroducersService notifications', () => {
       body: 'You were made a maintainer for group "Wood shop".',
     });
     expect(texts('de')).toEqual({
-      title: 'Dein Gruppenzugriff hat sich geändert',
-      body: 'Du wurdest zum Wartenden für die Gruppe „Wood shop“ ernannt.',
+      title: 'Ihr Gruppenzugriff hat sich geändert',
+      body: 'Sie wurden zum Wartenden für die Gruppe „Wood shop“ ernannt.',
     });
   });
 
@@ -68,25 +68,25 @@ describe('ResourceGroupsIntroducersService notifications', () => {
       ResourceIntroducerType.MAINTAINER,
       true,
       'You were made a maintainer for group "Wood shop".',
-      'Du wurdest zum Wartenden für die Gruppe „Wood shop“ ernannt.',
+      'Sie wurden zum Wartenden für die Gruppe „Wood shop“ ernannt.',
     ],
     [
       ResourceIntroducerType.INTRODUCER,
       true,
       'You were made an introducer for group "Wood shop".',
-      'Du wurdest zum Einweiser für die Gruppe „Wood shop“ ernannt.',
+      'Sie wurden zum Einweiser für die Gruppe „Wood shop“ ernannt.',
     ],
     [
       ResourceIntroducerType.MAINTAINER,
       false,
       'Your maintainer status for group "Wood shop" was revoked.',
-      'Dein Wartenden-Status für die Gruppe „Wood shop“ wurde entzogen.',
+      'Ihr Wartenden-Status für die Gruppe „Wood shop“ wurde entzogen.',
     ],
     [
       ResourceIntroducerType.INTRODUCER,
       false,
       'Your introducer status for group "Wood shop" was revoked.',
-      'Dein Einweiser-Status für die Gruppe „Wood shop“ wurde entzogen.',
+      'Ihr Einweiser-Status für die Gruppe „Wood shop“ wurde entzogen.',
     ],
   ])('names the group for %s (granted: %s) in English and German', async (type, granted, enBody, deBody) => {
     repository.find.mockResolvedValue(granted ? null : { id: 8, userId: 3, type });
@@ -137,7 +137,7 @@ describe('ResourceGroupsIntroducersService notifications', () => {
       }),
     );
     expect(texts('en').body).toBe('Your introducer status for group "Wood shop" was revoked.');
-    expect(texts('de').body).toBe('Dein Einweiser-Status für die Gruppe „Wood shop“ wurde entzogen.');
+    expect(texts('de').body).toBe('Ihr Einweiser-Status für die Gruppe „Wood shop“ wurde entzogen.');
   });
 
   it('creates a second role without overwriting an existing one', async () => {

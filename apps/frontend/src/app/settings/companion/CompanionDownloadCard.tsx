@@ -6,11 +6,13 @@ import { getBaseUrl } from '../../../api/index';
 import en from './en.json';
 import de from './de.json';
 
-function platformLabel(platform: string, arch: string): string {
-  if (platform === 'win32' || platform === 'windows') return 'Windows x64';
-  if (platform === 'darwin' || platform === 'macos') return 'macOS (Universal)';
-  if (platform === 'linux' && arch === 'arm64') return 'Linux arm64';
-  if (platform === 'linux') return 'Linux x64';
+/** Label for a manifest entry from download.platforms; platforms without a translation show "<platform> <arch>". */
+function platformLabel(platform: string, arch: string, t: (key: string) => string): string {
+  if (platform === 'win32' || platform === 'windows') return t('download.platforms.windows-x64');
+  if (platform === 'darwin' || platform === 'macos')
+    return t(arch === 'arm64' ? 'download.platforms.macos-arm64' : 'download.platforms.macos-x64');
+  if (platform === 'linux')
+    return t(arch === 'arm64' ? 'download.platforms.linux-arm64' : 'download.platforms.linux-x64');
   return `${platform} ${arch}`;
 }
 
@@ -42,13 +44,19 @@ export function CompanionDownloadCard() {
         ) : manifestLoading ? (
           <Spinner size="sm" />
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(12rem,100%),1fr))] gap-4">
             {manifest?.platforms.map((entry) => (
               <Card key={`${entry.platform}-${entry.arch}`} className="border border-divider">
-                <Card.Content className="flex flex-col items-center gap-3 py-4">
+                <Card.Content className="flex h-full flex-col items-center gap-3 py-4">
                   <MonitorIcon size={28} className="text-default-400" />
-                  <span className="text-sm font-medium text-center">{platformLabel(entry.platform, entry.arch)}</span>
-                  <a href={downloadUrl(entry.platform, entry.arch)} download={entry.filename} className="w-full">
+                  <span className="text-sm font-medium text-center">
+                    {platformLabel(entry.platform, entry.arch, t)}
+                  </span>
+                  <a
+                    href={downloadUrl(entry.platform, entry.arch)}
+                    download={entry.filename}
+                    className="mt-auto w-full"
+                  >
                     <Button variant="primary" size="sm" className="w-full">
                       <DownloadIcon className="w-4 h-4" />
                       {t('download.button')}

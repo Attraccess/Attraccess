@@ -73,7 +73,7 @@ export class MqttServerController {
   @ApiOperation({ summary: 'Delete MQTT server', operationId: 'mqttServersDeleteOne' })
   @ApiResponse({ status: 200, description: 'MQTT server deleted successfully' })
   @ApiResponse({ status: 404, description: 'MQTT server not found' })
-  @ApiResponse({ status: 409, description: 'Self-defined devices use this server; the message names them' })
+  @ApiResponse({ status: 409, description: 'HTTP and MQTT devices use this server; the message names them' })
   async deleteOne(@Param('id', ParseIntPipe) id: number, @Req() req: AuthenticatedRequest): Promise<void> {
     await this.mqttServerService.remove(id, auditActorOf(req.user));
   }

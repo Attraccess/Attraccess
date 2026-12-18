@@ -13,6 +13,6 @@ runDeviceSemantics('a provider in memory', async () => {
       provider.set('power', value);
       provider.reconnect();
     },
-    remove: () => provider.remove(),
+    remove: () => provider.forget(),
   };
 });

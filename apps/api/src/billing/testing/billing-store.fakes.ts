@@ -113,8 +113,11 @@ export class FakeBillingLedgerStore implements BillingLedgerStore {
     return Promise.resolve(null);
   }
 
+  /** What `findSwitchedSessionCharge` answers; null for a session that was never switched. */
+  switchedSession: SwitchedSessionCharge | null = null;
+
   findSwitchedSessionCharge(): Promise<SwitchedSessionCharge | null> {
-    return Promise.resolve(null);
+    return Promise.resolve(this.switchedSession);
   }
 
   findCompletedUsageCharge(usageId: number, userId: number): Promise<BillingTransactionRecord | null> {

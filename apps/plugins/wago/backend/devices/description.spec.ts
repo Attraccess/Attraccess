@@ -79,6 +79,19 @@ describe('a controller described as a device', () => {
       expect(part({ capabilities: ['output'], physicalPointId: 'p' }, onboard).name.en).toMatch(/^io · \S+/);
     });
 
+    it.each([
+      [undefined, 'io · DO1'],
+      ['751-9301', 'io · DO1'],
+      ['751-9402', 'io · DIO1'],
+    ])('name the terminal as printed on a %s', (model, name) => {
+      const onboard = { physicalPoints: [{ id: 'p', hardwareProfile: '751-9301', channel: 0 }] };
+      const [channel] = partsOf(
+        revision([{ id: 'io', capabilities: ['output'], physicalPointId: 'p' }], onboard),
+        model,
+      );
+      expect(channel.name.en).toBe(name);
+    });
+
     it.each([null, '{', JSON.stringify({ editor: { names: ['x'] } }), JSON.stringify({})])(
       'fall back to the ID without usable names: %j',
       (provenance) => {

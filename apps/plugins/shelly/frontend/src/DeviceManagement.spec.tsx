@@ -1,15 +1,16 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { AddDeviceDrawer } from './devices/AddDeviceDrawer';
-import { AdminPasswordDrawer } from './AdminPasswordDrawer';
-import { DiscoverDrawer } from './DiscoverDrawer';
-import { DeviceInfoDrawer } from './devices/info/DeviceInfoDrawer';
-import { StoreAdminPasswordDrawer } from './devices/StoreAdminPasswordDrawer';
+import { AddByIpForm } from './add/AddByIpForm';
+import { AdminPasswordForm } from './device/AdminPasswordForm';
+import { DiscoverPanel } from './add/DiscoverPanel';
+import { DiagnosticsPanel } from './devices/info/DiagnosticsPanel';
+import { StoreAdminPasswordForm } from './device/StoreAdminPasswordForm';
 import {
   addDevice,
   discoverDevices,
   getDeviceInfo,
+  listDevices,
   setAdminPassword,
   storeAdminPassword,
   type ShellyDevice,
@@ -19,6 +20,7 @@ vi.mock('./api', async (original) => ({
   addDevice: vi.fn(),
   discoverDevices: vi.fn(),
   getDeviceInfo: vi.fn(),
+  listDevices: vi.fn(),
   setAdminPassword: vi.fn(),
   storeAdminPassword: vi.fn(),
 }));
@@ -42,9 +44,8 @@ beforeEach(() => {
 afterEach(cleanup);
 it('adds a trimmed address once and preserves failed input for retry', async () => {
   vi.mocked(addDevice).mockRejectedValueOnce(new Error('Registry unavailable')).mockResolvedValueOnce(device);
-  const saved = vi.fn(),
-    close = vi.fn();
-  render(<AddDeviceDrawer isOpen onOpenChange={close} onAdded={saved} />);
+  const saved = vi.fn();
+  render(<AddByIpForm onAdded={saved} onCancel={vi.fn()} onDone={vi.fn()} />);
   fireEvent.change(screen.getByLabelText('IP address'), { target: { value: ' 192.0.2.7 ' } });
   fireEvent.change(screen.getByLabelText('Name (optional)'), { target: { value: ' Workshop light ' } });
   fireEvent.click(screen.getByRole('button', { name: 'Add device' }));
@@ -53,19 +54,20 @@ it('adds a trimmed address once and preserves failed input for retry', async () 
   expect(addDevice).toHaveBeenCalledTimes(1);
   fireEvent.click(screen.getByRole('button', { name: 'Add device' }));
   await waitFor(() => expect(saved).toHaveBeenCalledOnce());
+  // The host opens the page of the new device, which it names by its hardware ID.
+  expect(saved).toHaveBeenCalledWith('A0B1C2D3E4F5');
   expect(addDevice).toHaveBeenLastCalledWith({
     ipAddress: '192.0.2.7',
     name: 'Workshop light',
     adminPassword: undefined,
   });
-  expect(close).toHaveBeenCalledWith(false);
 });
 it('sends an optional admin password with the add and keeps the form when the device rejects it', async () => {
   vi.mocked(addDevice)
     .mockRejectedValueOnce(new Error('The device rejected this admin password.'))
     .mockResolvedValueOnce(device);
   const saved = vi.fn();
-  render(<AddDeviceDrawer isOpen onOpenChange={vi.fn()} onAdded={saved} />);
+  render(<AddByIpForm onAdded={saved} onCancel={vi.fn()} onDone={vi.fn()} />);
   fireEvent.change(screen.getByLabelText('IP address'), { target: { value: '192.0.2.7' } });
   fireEvent.change(screen.getByLabelText('Admin password (optional)'), { target: { value: 'wrong' } });
   fireEvent.click(screen.getByRole('button', { name: 'Add device' }));
@@ -81,27 +83,32 @@ it('sends an optional admin password with the add and keeps the form when the de
 it('treats an admin password of only spaces as none', async () => {
   vi.mocked(addDevice).mockResolvedValue(device);
   const saved = vi.fn();
-  render(<AddDeviceDrawer isOpen onOpenChange={vi.fn()} onAdded={saved} />);
+  render(<AddByIpForm onAdded={saved} onCancel={vi.fn()} onDone={vi.fn()} />);
   fireEvent.change(screen.getByLabelText('IP address'), { target: { value: '192.0.2.7' } });
   fireEvent.change(screen.getByLabelText('Admin password (optional)'), { target: { value: '   ' } });
   fireEvent.click(screen.getByRole('button', { name: 'Add device' }));
   await waitFor(() => expect(saved).toHaveBeenCalledOnce());
   expect(addDevice).toHaveBeenLastCalledWith({ ipAddress: '192.0.2.7', name: undefined, adminPassword: undefined });
 });
-it('opens the add drawer empty again after it was cancelled, typed admin password included', async () => {
-  const { rerender } = render(<AddDeviceDrawer isOpen onOpenChange={vi.fn()} onAdded={vi.fn()} />);
+it('does not open a device that has not told its hardware ID, and says so', async () => {
+  vi.mocked(addDevice).mockResolvedValue({ ...device, hardwareId: null });
+  const saved = vi.fn();
+  const cancel = vi.fn();
+  const done = vi.fn();
+  render(<AddByIpForm onAdded={saved} onCancel={cancel} onDone={done} />);
   fireEvent.change(screen.getByLabelText('IP address'), { target: { value: '192.0.2.7' } });
-  fireEvent.change(screen.getByLabelText('Admin password (optional)'), { target: { value: 'typed-secret' } });
-  rerender(<AddDeviceDrawer isOpen={false} onOpenChange={vi.fn()} onAdded={vi.fn()} />);
-  rerender(<AddDeviceDrawer isOpen onOpenChange={vi.fn()} onAdded={vi.fn()} />);
-  expect((screen.getByLabelText('IP address') as HTMLInputElement).value).toBe('');
-  expect((screen.getByLabelText('Admin password (optional)') as HTMLInputElement).value).toBe('');
+  fireEvent.click(screen.getByRole('button', { name: 'Add device' }));
+  expect(await screen.findByText('Device added, not answering yet')).toBeTruthy();
+  expect(saved).not.toHaveBeenCalled();
+  // The device was added: "Done" leaves for the device list, it does not cancel.
+  fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+  expect(done).toHaveBeenCalledOnce();
+  expect(cancel).not.toHaveBeenCalled();
 });
 it('asks only for the new admin password; the server uses the stored one', async () => {
   vi.mocked(setAdminPassword).mockResolvedValue(device);
-  const saved = vi.fn(),
-    close = vi.fn();
-  render(<AdminPasswordDrawer device={device} onOpenChange={close} onSaved={saved} />);
+  const saved = vi.fn();
+  render(<AdminPasswordForm device={device} onSaved={saved} />);
   expect(screen.queryByLabelText('Current password')).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Save password' }));
   expect(await screen.findByText('New password is required.')).toBeTruthy();
@@ -109,21 +116,13 @@ it('asks only for the new admin password; the server uses the stored one', async
   fireEvent.click(screen.getByRole('button', { name: 'Save password' }));
   await waitFor(() => expect(saved).toHaveBeenCalledOnce());
   expect(setAdminPassword).toHaveBeenCalledWith(7, { password: 'new password' });
-  expect(close).toHaveBeenCalledWith(false);
 });
 it('stores the admin password of a locked device and reports a rejection', async () => {
   vi.mocked(storeAdminPassword)
     .mockRejectedValueOnce(new Error('The device rejected this admin password.'))
     .mockResolvedValueOnce({ ...device, adminPasswordState: 'stored' });
-  const stored = vi.fn(),
-    close = vi.fn();
-  render(
-    <StoreAdminPasswordDrawer
-      device={{ ...device, adminPasswordState: 'rejected' }}
-      onOpenChange={close}
-      onStored={stored}
-    />,
-  );
+  const stored = vi.fn();
+  render(<StoreAdminPasswordForm device={{ ...device, adminPasswordState: 'rejected' }} onStored={stored} />);
   expect(screen.getByText(/no longer accepts the stored password/)).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: /Check and store/ }));
   expect(await screen.findByText('Password is required.')).toBeTruthy();
@@ -136,7 +135,6 @@ it('stores the admin password of a locked device and reports a rejection', async
   fireEvent.click(screen.getByRole('button', { name: /Check and store/ }));
   await waitFor(() => expect(stored).toHaveBeenCalledOnce());
   expect(storeAdminPassword).toHaveBeenLastCalledWith(7, ' right ');
-  expect(close).toHaveBeenCalledWith(false);
 });
 it('discovers devices once per submission and distinguishes new from known devices', async () => {
   vi.mocked(discoverDevices).mockResolvedValue({
@@ -165,20 +163,32 @@ it('discovers devices once per submission and distinguishes new from known devic
       },
     ],
   });
-  const saved = vi.fn();
-  render(<DiscoverDrawer isOpen onOpenChange={vi.fn()} onDiscovered={saved} />);
+  vi.mocked(listDevices).mockResolvedValue([device]);
+  const open = vi.fn();
+  const cancel = vi.fn();
+  const done = vi.fn();
+  render(<DiscoverPanel onOpen={open} onCancel={cancel} onDone={done} />);
+  // Before a search, the button cancels.
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+  expect(cancel).toHaveBeenCalledOnce();
   fireEvent.change(screen.getByPlaceholderText('192.168.1.0/24'), { target: { value: ' 192.0.2.0/24 ' } });
   fireEvent.click(screen.getByRole('button', { name: /Start discovery/ }));
   expect(await screen.findByText('Found 2, added 1')).toBeTruthy();
   expect(screen.getByText('Already known')).toBeTruthy();
   expect(discoverDevices).toHaveBeenCalledExactlyOnceWith({ cidr: '192.0.2.0/24' });
-  expect(saved).toHaveBeenCalledOnce();
+  // A device that told its hardware ID can be opened on its own page.
+  fireEvent.click(await screen.findByRole('button', { name: 'Open' }));
+  expect(open).toHaveBeenCalledExactlyOnceWith('A0B1C2D3E4F5');
+  // After a search, which may have added devices, it is "Done" and leaves for the device list.
+  fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+  expect(done).toHaveBeenCalledOnce();
+  expect(cancel).toHaveBeenCalledOnce();
 });
 it('reports discovery failures and supports an mDNS-only retry with no results', async () => {
   vi.mocked(discoverDevices)
     .mockRejectedValueOnce(new Error('Invalid subnet'))
     .mockResolvedValueOnce({ subnets: [], probed: 1, devices: [] });
-  render(<DiscoverDrawer isOpen onOpenChange={vi.fn()} onDiscovered={vi.fn()} />);
+  render(<DiscoverPanel onOpen={vi.fn()} onCancel={vi.fn()} onDone={vi.fn()} />);
   fireEvent.click(screen.getByRole('button', { name: /Start discovery/ }));
   expect(await screen.findByText('Invalid subnet')).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: /Start discovery/ }));
@@ -195,7 +205,7 @@ it('loads a protected device with the stored password, without a password form, 
       fetchedAt: '2026-09-22T10:00:00Z',
     });
   const failed = vi.fn();
-  render(<DeviceInfoDrawer device={device} onOpenChange={vi.fn()} onFailed={failed} />);
+  render(<DiagnosticsPanel device={device} onFailed={failed} />);
   expect(await screen.findByText('The device rejected the stored admin password.')).toBeTruthy();
   expect(failed).toHaveBeenCalledOnce();
   expect(screen.queryByLabelText('Admin password')).toBeNull();
@@ -211,7 +221,7 @@ it('automatically loads unprotected device details', async () => {
     config: {},
     fetchedAt: '2026-09-22T10:00:00Z',
   });
-  render(<DeviceInfoDrawer device={{ ...device, authState: 'none' }} onOpenChange={vi.fn()} onFailed={vi.fn()} />);
+  render(<DiagnosticsPanel device={{ ...device, authState: 'none' }} onFailed={vi.fn()} />);
   await waitFor(() => expect(getDeviceInfo).toHaveBeenCalledWith(7));
   expect(await screen.findByText('Gen 1')).toBeTruthy();
 });

@@ -12,7 +12,6 @@
   "errors": {
     "invalid": "PIN muss 4-stellig sein.",
     "mismatch": "PINs stimmen nicht überein.",
-    "auth": "Ungültige PIN. Bitte versuche es erneut."
+    "auth": "Ungültige PIN. Bitte versuchen Sie es erneut."
   }
 }
-

@@ -13,8 +13,10 @@ import { useFormatters } from '../lib/useFormatters';
 import { CheckInRules } from '../overview/CheckInRules';
 import { LoadError } from '../shared/LoadError';
 import { TimezoneHint } from '../shared/TimezoneHint';
+import { DayChoice } from './DayChoice';
 import { DurationField } from './DurationField';
 import { LimitReached } from './LimitReached';
+import { MaintenanceWarning } from './MaintenanceWarning';
 import { NoteField } from './NoteField';
 import { SuggestionPicker } from './SuggestionPicker';
 import { TakenTimeAlert } from './TakenTimeAlert';
@@ -33,12 +35,17 @@ interface Props {
   onChange: (reservation: Reservation) => void;
 }
 
-/** Duration first, then one of the suggested free times or a free choice. Lives only while the dialog is open. */
+/**
+ * Duration first, then the day, then one of the suggested free times of that day or a free choice on it. Lives only
+ * while the dialog is open.
+ */
 export function BookingForm(props: Readonly<Props>) {
   const { resourceId, rules, slots, onBooked, onClose } = props;
   const { t } = useReservationsTranslations();
   const invalidate = useInvalidateReservations();
   const [duration, setDuration] = useState<number>();
+  // No day is chosen for the person: until they choose one there are no suggestions and nothing to book.
+  const [day, setDay] = useState<string | null>(null);
   const [suggested, setSuggested] = useState<string | null>(null);
   // Set while the person chooses day and start themselves.
   const [wanted, setWanted] = useState<WantedTime | null>(null);
@@ -53,7 +60,7 @@ export function BookingForm(props: Readonly<Props>) {
     step.current?.focus();
   };
 
-  const query = useBookingOptions(resourceId, duration);
+  const query = useBookingOptions(resourceId, duration, day ?? undefined);
   const options = query.data;
   const format = useFormatters(options?.timezone);
   const durationMinutes = duration ?? options?.durationMinutes ?? 0;
@@ -63,7 +70,7 @@ export function BookingForm(props: Readonly<Props>) {
   const suggestions = options?.suggestions ?? [];
   const suggestion =
     suggestions.find(({ startTime }) => startTime === suggested) ?? suggestions[options?.preselected ?? 0] ?? null;
-  const span: TimeSpan | null = wanted ? chosen.span : query.isPlaceholderData ? null : suggestion;
+  const span: TimeSpan | null = wanted ? chosen.span : day && !query.isPlaceholderData ? suggestion : null;
 
   const mutation = useMutation({
     mutationFn: (time: TimeSpan) =>
@@ -129,6 +136,21 @@ export function BookingForm(props: Readonly<Props>) {
             setTaken(null);
           }}
         />
+        {!wanted && (
+          <DayChoice
+            resourceId={resourceId}
+            durationMinutes={durationMinutes}
+            timezone={options.timezone}
+            today={options.today}
+            lastDay={options.lastDay}
+            value={day}
+            onSelect={(date) => {
+              setDay(date);
+              setSuggested(null);
+              setTaken(null);
+            }}
+          />
+        )}
         <div
           ref={step}
           role="group"
@@ -157,45 +179,53 @@ export function BookingForm(props: Readonly<Props>) {
                 size="sm"
                 variant="tertiary"
                 className="rv:shrink-0"
-                onPress={() => showStep(null)}
+                onPress={() => {
+                  setDay(wanted.date);
+                  setSuggested(null);
+                  showStep(null);
+                }}
                 data-cy="reservations-booking-back-to-suggestions"
               >
                 {t('booking.suggestedTimes')}
               </Button>
             </>
+          ) : day === null ? (
+            <p className="rv:text-sm rv:text-muted" data-cy="reservations-booking-choose-day">
+              {t('booking.chooseDay')}
+            </p>
           ) : (
             <div
               className={`rv:flex rv:flex-col rv:gap-3 ${query.isPlaceholderData ? 'rv:pointer-events-none rv:opacity-50' : ''}`}
               aria-busy={query.isPlaceholderData}
             >
               {suggestions.length > 0 ? (
-                <SuggestionPicker
-                  suggestions={suggestions}
-                  timezone={options.timezone}
-                  today={options.today}
-                  value={suggestion?.startTime ?? null}
-                  onChange={setSuggested}
-                />
+                <>
+                  <SuggestionPicker
+                    suggestions={suggestions}
+                    timezone={options.timezone}
+                    day={day}
+                    value={suggestion?.startTime ?? null}
+                    onChange={setSuggested}
+                    isDisabled={query.isPlaceholderData}
+                  />
+                  <Button
+                    variant="secondary"
+                    isDisabled={query.isPlaceholderData}
+                    onPress={() => showStep(wantedAt((suggestion ?? suggestions[0]).startTime, options.timezone))}
+                    data-cy="reservations-booking-other-time"
+                  >
+                    {t('booking.otherTimeOnDay')}
+                  </Button>
+                </>
               ) : (
-                <StatusAlert status="warning">
-                  {t('booking.nothingFree', {
-                    duration: format.duration(durationMinutes),
-                    day: format.dayKey(options.lastDay),
-                  })}
+                <StatusAlert status="warning" data-cy="reservations-booking-day-full">
+                  {t('booking.dayFull', { duration: format.duration(durationMinutes) })}
                 </StatusAlert>
               )}
-              <Button
-                variant="secondary"
-                onPress={() =>
-                  showStep(suggestion ? wantedAt(suggestion.startTime, options.timezone) : { date: options.today })
-                }
-                data-cy="reservations-booking-other-time"
-              >
-                {t('booking.otherTime')}
-              </Button>
             </div>
           )}
         </div>
+        <MaintenanceWarning maintenance={options.maintenance} span={span} timezone={options.timezone} />
         <NoteField value={note} onChange={setNote} />
         {options.approvalRequired ? (
           <StatusAlert status="accent">{t('booking.approvalNeeded')}</StatusAlert>

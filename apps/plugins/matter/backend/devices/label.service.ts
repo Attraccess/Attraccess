@@ -42,7 +42,7 @@ export class MatterLabelService {
     @Inject(MatterChangeBus) private readonly changes: MatterChangeBus,
   ) {}
 
-  async write(nodeId: string, { endpointId, label }: LabelInput, principal: PluginAuditPrincipal) {
+  async write(nodeId: string, { endpointId, label }: LabelInput, principal: PluginAuditPrincipal | null) {
     const before = await this.reads.subject(nodeId, endpointId);
     try {
       await this.connectionService.connection.request('nodes.label.write', {

@@ -94,7 +94,10 @@ void ReaderWorkflow::testBillingBesideSessions()
     click(LV_SYMBOL_LEFT);
     assert(on(Display::resourceDetailsScreen));
 
-    // Five minutes before the own session stops the reader beeps; the open payment keeps the screen.
+    // Five minutes before the own session stops the reader beeps; the open payment keeps the screen. The balance
+    // opens from the list: the details have no button for it (ATT-1595).
+    click(LV_SYMBOL_LEFT);
+    assert(on(Display::resourceListScreen));
     click("€");
     answerAction(*this, "BILLING_GET_BALANCE", BALANCE);
     click("Guthaben aufladen");
@@ -109,13 +112,13 @@ void ReaderWorkflow::testBillingBesideSessions()
     pump();
     assert(on(Display::statusScreen) && shown("Aufgeladen"));
     click("OK");
-    assert(on(Display::resourceDetailsScreen) && shown("Sitzung beenden"));
+    assert(on(Display::resourceListScreen));
     click("Abmelden");
     pushSessionList(*this, "", {bench(4 * 60), mill});
     assert(!on(Display::stopWarningScreen));
 
     // The full-screen warning of a reader nobody is signed in to names the person and no amounts. The card leads to
-    // extending; from the details behind it the balance opens and returns there.
+    // extending; the balance opens from the list, not from the details behind it.
     pushSessionList(*this, "", {mill});
     pushSessionList(*this, "", {bench(5 * 60 + 2), mill});
     pump(3000);
@@ -124,12 +127,14 @@ void ReaderWorkflow::testBillingBesideSessions()
     push({bench(4 * 60 + 50), mill}, {});
     assert(on(Display::extendSessionScreen));
     click("Zurück");
-    assert(on(Display::resourceDetailsScreen) && shown("€"));
+    assert(on(Display::resourceDetailsScreen) && !shown("€") && shown("Sitzung beenden"));
+    click(LV_SYMBOL_LEFT);
+    assert(on(Display::resourceListScreen) && shown("€"));
     click("€");
     answerAction(*this, "BILLING_GET_BALANCE", BALANCE);
     assert(on(Display::balanceScreen));
     click(LV_SYMBOL_LEFT);
-    assert(on(Display::resourceDetailsScreen) && shown("Sitzung beenden"));
+    assert(on(Display::resourceListScreen));
     click("Abmelden");
     billingCurrency = currency;
     username = signedIn;

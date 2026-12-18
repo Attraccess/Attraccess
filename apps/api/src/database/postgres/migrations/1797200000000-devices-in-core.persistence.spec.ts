@@ -1,11 +1,7 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import {
-  CustomDeviceDefinitionSchema,
-  getNodeDataSchema,
-  type ResourceFlowNodeType,
-} from '@attraccess/application-models';
+import { getNodeDataSchema, type ResourceFlowNodeType } from '@attraccess/application-models';
 import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { DataSource } from 'typeorm';
@@ -26,6 +22,8 @@ import { createSqliteSource } from '../../sqlite/sqlite-source';
 import { copyMigratedSqlite, disposeMigratedSqliteTemplate } from '../../sqlite/sqlite-import.test-fixture';
 import { postgresMigrations } from './index';
 import { DevicesInCore1797200000000 } from './1797200000000-devices-in-core';
+import { FlowEditorMode1797400000000 } from './1797400000000-flow-editor-mode';
+import { HttpAndMqttDeviceTables1797600000000 } from './1797600000000-http-and-mqtt-device-tables';
 
 jest.setTimeout(180_000);
 afterAll(disposeMigratedSqliteTemplate);
@@ -93,6 +91,8 @@ describe('DevicesInCore1797200000000 (persistence)', () => {
     await runner.startTransaction();
     try {
       await new DevicesInCore1797200000000().up(runner);
+      // The entities the later steps read know the editor mode, which the next migration adds.
+      await new FlowEditorMode1797400000000().up(runner);
       await runner.commitTransaction();
     } catch (error) {
       await runner.rollbackTransaction();
@@ -139,7 +139,6 @@ describe('DevicesInCore1797200000000 (persistence)', () => {
 
     const [device, ...others] = await devices();
     expect(others).toEqual([]);
-    expect(CustomDeviceDefinitionSchema.parse(device.definition)).toEqual(device.definition);
     expect(device).toMatchObject({
       name: 'Lamp',
       definition: {
@@ -222,10 +221,13 @@ describe('DevicesInCore1797200000000 (persistence)', () => {
 
     await migrate();
 
-    expect((await devices()).map(({ name }) => name)).toEqual(['Everywhere', 'Laser']);
-    const [, laserDevice] = await devices();
-    for (const { definition } of await devices())
-      expect(CustomDeviceDefinitionSchema.parse(definition)).toEqual(definition);
+    // One device for what is sent over HTTP and one for MQTT, each of one kind.
+    expect((await devices()).map(({ name }) => name)).toEqual(['Everywhere', 'Laser (HTTP)', 'Laser (MQTT)']);
+    const [, laserHttp, laserDevice] = await devices();
+    const kindsOf = (device: { definition: Row }) => [
+      ...new Set((device.definition.connections as Row[]).map(({ kind }) => kind)),
+    ];
+    expect((await devices()).map(kindsOf)).toEqual([['http'], ['http'], ['mqtt']]);
     for (const { type, data } of await q<{ type: ResourceFlowNodeType; data: Row }>(
       `SELECT "type", "data" FROM "resource_flow_node"`,
     ))
@@ -267,7 +269,7 @@ describe('DevicesInCore1797200000000 (persistence)', () => {
       { enabled: false, stopped: null },
     ]);
 
-    const http = (laserDevice.definition.connections as Row[]).find(({ kind }) => kind === 'http') as {
+    const http = (laserHttp.definition.connections as Row[]).find(({ kind }) => kind === 'http') as {
       login: { username: string; password: string };
       headers: { value: string }[];
     };
@@ -333,11 +335,12 @@ describe('DevicesInCore1797200000000 (persistence)', () => {
     ]);
     expect(stopped?.receivers).toEqual([{ nodeId: 'in', name: 'Start' }]);
     // The device it would use now, so nobody deletes it as unused. `bad` has an action, too.
-    const uses = { provider: 'custom', deviceId: (await devices())[0].id, parts: ['main'], label: expect.any(String) };
+    const [http, mqtt] = await devices();
+    const uses = { provider: 'custom', parts: ['main'], label: expect.any(String) };
     const type = 'output.device.control';
     expect(stopped?.deviceNodes).toEqual([
-      { nodeId: 'ok', type, data: { ...uses, action: 'Publish_ON_to_a' } },
-      { nodeId: 'bad', type, data: { ...uses, action: 'POST_h_x' } },
+      { nodeId: 'ok', type, data: { ...uses, deviceId: mqtt.id, action: 'Publish_ON_to_a' } },
+      { nodeId: 'bad', type, data: { ...uses, deviceId: http.id, action: 'POST_h_x' } },
     ]);
     expect(JSON.parse(encryption.decrypt(stopped?.canvas ?? ''))).toEqual({
       nodes: nodes.map(([id, type, data], index) => ({ id, type, data, position: { x: index * 100, y: 1.5 } })),
@@ -351,7 +354,8 @@ describe('DevicesInCore1797200000000 (persistence)', () => {
     expect(await q(`SELECT "enabled" FROM "flow" WHERE "id" = $1`, [bad])).toEqual([{ enabled: false }]);
     expect((await nodesOf(good))[1].type).toBe('output.device.control');
     // Its actions exist, so a repaired flow can use them.
-    expect((await devices())[0].definition.actions).toHaveLength(3);
+    expect(http.definition.actions).toHaveLength(1);
+    expect(mqtt.definition.actions).toHaveLength(2);
     expect(logs[0]).toBe(
       `Flow "Bad" (ID ${bad}, resource "Laser") could not be converted and is stopped until it is repaired (bad: dynamic_template)`,
     );
@@ -375,13 +379,25 @@ describe('DevicesInCore1797200000000 (persistence)', () => {
       ],
     );
     await migrate();
+    // The repair works on what the installation looks like after all updates: devices of their kinds.
+    const runner = source.createQueryRunner();
+    await new HttpAndMqttDeviceTables1797600000000().up(runner);
+    await runner.release();
+    const finalDevices = async (kind: 'http' | 'mqtt') =>
+      (
+        await q<{ id: string; name: string; definition: Row }>(
+          `SELECT "id", "name", "definition" FROM "${kind}_device" ORDER BY "name"`,
+        )
+      ).map((device) => ({ ...device, kind }));
 
     const custom = new CustomDeviceRig();
     const rig = new DeviceFlowRig();
     try {
-      for (const device of await devices())
-        await custom.store.create(device.id, device as unknown as Parameters<typeof custom.store.create>[1]);
-      rig.offer('custom', custom.provider);
+      const [[httpDevice], [mqttDevice]] = [await finalDevices('http'), await finalDevices('mqtt')];
+      for (const { kind, id, name, definition } of [httpDevice, mqttDevice])
+        await (kind === 'http' ? custom.httpStore : custom.mqttStore).create(id, { name, definition } as never);
+      rig.offer('http', custom.http);
+      rig.offer('mqtt', custom.mqtt);
       const audit = { record: jest.fn() };
       const graph = new TypeOrmFlowGraphStore(source, unitOfWorkFor(source), audit as never);
       const directory = new TypeOrmFlowResourceDirectory(source);
@@ -407,14 +423,16 @@ describe('DevicesInCore1797200000000 (persistence)', () => {
 
       const prompt = await repairs.prompt(owner, { ...repair, description: 'Cool the laser' });
       expect(prompt).not.toContain('geheim');
-      const [device] = await devices();
-      const actions = device.definition.actions as { key: string; kind: string; arguments?: { key: string }[] }[];
+      type Action = { key: string; arguments?: { key: string }[] };
+      const used = { fan: mqttDevice, tell: httpDevice } as const;
+      const actionsOf = (device: { definition: Row }) => device.definition.actions as Action[];
+      const actions = [...actionsOf(mqttDevice), ...actionsOf(httpDevice)];
       expect(actions).toHaveLength(2);
-      const data = (key: string, label: string) => ({
-        provider: 'custom',
-        deviceId: device.id,
+      const data = (nodeId: 'fan' | 'tell', label: string) => ({
+        provider: used[nodeId].kind,
+        deviceId: used[nodeId].id,
         parts: ['main'],
-        action: key,
+        action: actionsOf(used[nodeId])[0].key,
         label,
       });
       for (const { key } of actions) expect(prompt).toContain(`"key":"${key}"`);
@@ -427,7 +445,7 @@ describe('DevicesInCore1797200000000 (persistence)', () => {
             : {
                 ...node,
                 type: 'output.device.control',
-                data: data(actions[node.id === 'fan' ? 0 : 1].key, `${node.id}`),
+                data: data(node.id as 'fan' | 'tell', `${node.id}`),
               },
         ),
         edges: old.edges,
@@ -508,7 +526,7 @@ describe('DevicesInCore1797200000000 (persistence)', () => {
       await imported.runMigrations();
       expect(await imported.runMigrations()).toEqual([]);
 
-      expect(await imported.query(`SELECT "name" FROM "custom_device"`)).toEqual([{ name: 'Laser' }]);
+      expect(await imported.query(`SELECT "name" FROM "mqtt_device"`)).toEqual([{ name: 'Laser' }]);
       expect(await imported.query(`SELECT "data" FROM "resource_flow_node" WHERE "id" = 's'`)).toEqual([
         { data: { message: '{{device.data.payload}}' } },
       ]);

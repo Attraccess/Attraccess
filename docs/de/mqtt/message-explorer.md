@@ -2,7 +2,7 @@
 
 <!-- llms-description: Wie Sie MQTT-Nachrichten live ansehen und Testnachrichten für jeden eingerichteten MQTT-Server senden, wer den Explorer nutzen darf und wo Sie ihn finden. -->
 
-Mit dem Nachrichten-Explorer sehen Sie MQTT-Nachrichten live und senden Testnachrichten für jeden in Attraccess eingerichteten MQTT-Server. Er funktioniert mit jedem Broker (Mosquitto, RabbitMQ, EMQX, ...). Nutzen Sie ihn, um [Geräte](devices/self-defined-devices.md) und Flows zu testen, die MQTT nutzen.
+Mit dem Nachrichten-Explorer sehen Sie MQTT-Nachrichten live und senden Testnachrichten für jeden in Attraccess eingerichteten MQTT-Server. Er funktioniert mit jedem Broker (Mosquitto, RabbitMQ, EMQX, ...). Nutzen Sie ihn, um [MQTT-Geräte](devices/mqtt-devices.md) und Flows zu testen, die MQTT nutzen.
 
 ## Wer ihn nutzen kann
 
@@ -89,4 +89,4 @@ Ein Abonnement wird pro Person, Server und Filter höchstens einmal in 5 Minuten
 
 - [MQTT-Server einrichten](mqtt/server-setup.md)
 - [Flow-Editor](flows/flow-editor.md)
-- [Eigene Geräte](devices/self-defined-devices.md)
+- [MQTT-Geräte](devices/mqtt-devices.md)

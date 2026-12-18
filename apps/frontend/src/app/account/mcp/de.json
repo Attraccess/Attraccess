@@ -1,20 +1,20 @@
 {
-  "intro": "Attraccess ist ein MCP-Server. KI-Clients, die das Model Context Protocol (MCP) unterstützen, können damit für dich Dinge in Attraccess nachschlagen und ändern, nie mit mehr Berechtigungen, als du selbst hast.",
+  "intro": "Attraccess ist ein MCP-Server. KI-Clients, die das Model Context Protocol (MCP) unterstützen, können damit für Sie Dinge in Attraccess nachschlagen und ändern, nie mit mehr Berechtigungen, als Sie selbst haben.",
   "urlLabel": "Server-URL",
   "copy": "Server-URL kopieren",
   "copied": "Server-URL kopiert",
   "copyFailed": "Die Server-URL konnte nicht kopiert werden",
   "signIn": {
     "title": "Anmeldung",
-    "oauth": "OAuth: Trage die Server-URL in deinem KI-Client ein. Er öffnet Attraccess im Browser, wo du dich anmeldest und festlegst, was der Client darf.",
-    "apiToken": "API-Token: Erstelle unter API-Tokens ein Token und stelle deinen Client so ein, dass er es im Header Authorization: Bearer <token> sendet. Der Client erhält nur die Berechtigungen des Tokens.",
-    "oauthUnavailable": "Die Anmeldung per OAuth ist nicht verfügbar, weil Attraccess hier nicht über HTTPS erreichbar ist. Verwende ein API-Token."
+    "oauth": "OAuth: Tragen Sie die Server-URL in Ihrem KI-Client ein. Er öffnet Attraccess im Browser, wo Sie sich anmelden und festlegen, was der Client darf.",
+    "apiToken": "API-Token: Erstellen Sie unter API-Tokens ein Token und stellen Sie Ihren Client so ein, dass er es im Header Authorization: Bearer <token> sendet. Der Client erhält nur die Berechtigungen des Tokens.",
+    "oauthUnavailable": "Die Anmeldung per OAuth ist nicht verfügbar, weil Attraccess hier nicht über HTTPS erreichbar ist. Verwenden Sie ein API-Token."
   },
-  "docs": "So verbindest du einen KI-Client",
+  "docs": "So verbinden Sie einen KI-Client",
   "docsUrl": "https://docs.attraccess.com/#/de/developer/mcp",
   "grants": {
     "title": "Verbundene KI-Apps",
-    "description": "KI-Apps, denen du den Zugriff per OAuth erlaubt hast. Widerrufen meldet eine App sofort ab; sie muss den Zugriff neu anfragen.",
+    "description": "KI-Apps, denen Sie den Zugriff per OAuth erlaubt haben. Widerrufen meldet eine App sofort ab; sie muss den Zugriff neu anfragen.",
     "columns": {
       "client": "App",
       "permissions": "Berechtigungen",

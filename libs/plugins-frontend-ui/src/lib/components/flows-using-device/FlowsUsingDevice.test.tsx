@@ -17,7 +17,7 @@ const show = (answer: object) => {
   state.answer = answer;
   render(
     <MemoryRouter>
-      <FlowsUsingDevice provider="custom" deviceId="d" uses={{ action: 'on' }} />
+      <FlowsUsingDevice provider="http" deviceId="d" uses={{ action: 'on' }} />
     </MemoryRouter>,
   );
 };
@@ -29,7 +29,7 @@ it('lists the flows with their resource and marks those that are switched off', 
     { id: 3, name: 'Old', enabled: true, stopped: true, resourceId: null, resourceName: null },
   ];
   show({ data: { flows } });
-  expect(state.ask).toHaveBeenCalledWith({ path: { provider: 'custom', deviceId: 'd' }, query: { action: 'on' } });
+  expect(state.ask).toHaveBeenCalledWith({ path: { provider: 'http', deviceId: 'd' }, query: { action: 'on' } });
   expect(screen.getByText(/^3 flows use it/)).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Night' }).closest('li')).toHaveTextContent('switched off');
   expect(screen.getByRole('link', { name: 'Old' }).closest('li')).toHaveTextContent('stopped until it is repaired');

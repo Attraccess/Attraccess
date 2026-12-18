@@ -44,7 +44,7 @@ After adding a server, you can test whether Attraccess can connect:
 > If the connection test fails, check that the hostname, port, and credentials are correct. Also verify that your firewall allows traffic on the MQTT port.
 
 > [!TIP]
-> The server alone does nothing yet. Next, [create a device](devices/self-defined-devices.md) for what is connected to it.
+> The server alone does nothing yet. Next, [add an MQTT device](devices/mqtt-devices.md) for what is connected to it.
 
 ## Common Brokers
 
@@ -131,6 +131,6 @@ With the **RabbitMQ plugin** installed, an MQTT server that Attraccess detects a
 - [Overview](devices/mqtt/overview.md) -- What is MQTT?
 - [Message Explorer](devices/mqtt/message-explorer.md) -- Watch and publish live MQTT messages
 - [Examples](devices/mqtt/examples.md) -- Practical MQTT integration examples
-- [Self-Defined Devices](devices/self-defined-devices.md) -- Turn topics into devices
+- [MQTT Devices](devices/mqtt-devices.md) -- Turn topics into devices
 - [Flows & Automation](flows/overview.md) -- Create automation workflows
 - [Environment Variables](installation/environment-variables.md) -- Server configuration

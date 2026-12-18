@@ -1,5 +1,6 @@
 {
   "resourceSettings": "Plugin-Einstellungen",
   "userAccount": "Plugin-Kontoeinstellungen",
-  "adminSettings": "Plugin-Systemeinstellungen"
+  "adminSettings": "Plugin-Systemeinstellungen",
+  "pluginEntryDescription": "Einstellungen des Plugins {{plugin}}"
 }

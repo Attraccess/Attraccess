@@ -1,7 +1,6 @@
 // Combines controller configuration and live controls on one responsive page.
 // FEATURE: WAGO front panel exposes physical terminals and device settings.
-import { Button, PageHeader, StatusAlert, TableDataLoadingIndicator } from '@attraccess/plugins-frontend-ui';
-import { ArrowLeft, History } from 'lucide-react';
+import { StatusAlert, TableDataLoadingIndicator } from '@attraccess/plugins-frontend-ui';
 import { useState } from 'react';
 import { useWagoTranslations } from '../i18n';
 import { OnboardCard } from './controls/Cards';
@@ -12,7 +11,6 @@ import { BusSettings } from './settings/BusSettings';
 import { TerminalSettings } from './settings/TerminalSettings';
 import { AddDeviceButton } from './working-copy/AddDeviceButton';
 import { ApplyReviewDialog } from './working-copy/ApplyReviewDialog';
-import { FrontPanelLeaveDialog } from './working-copy/FrontPanelLeaveDialog';
 import { FrontPanelStatusAlerts } from './working-copy/FrontPanelStatusAlerts';
 import { ManualOverrideAlert } from './working-copy/ManualOverrideAlert';
 import { UnappliedChangesAlert } from './working-copy/UnappliedChangesAlert';
@@ -26,18 +24,15 @@ export type Selection =
 
 interface FrontPanelProps {
   controllerId: number;
-  onClose: () => void;
-  onHistory: () => void;
 }
 
-export function FrontPanel({ controllerId, onClose, onHistory }: FrontPanelProps) {
+/** The live panel of one controller; the device page around it supplies the title and the navigation. */
+export function FrontPanel({ controllerId }: FrontPanelProps) {
   const { t, tBackendMessage } = useWagoTranslations();
   const panel = useFrontPanel(controllerId);
   const model = useControllerModel(controllerId, panel.diagnostics.data);
   const [selection, setSelection] = useState<Selection | null>(null);
-  const [leave, setLeave] = useState<(() => void) | null>(null);
   const closeSettings = () => setSelection(null);
-  const navigate = (action: () => void) => (panel.dirty ? setLeave(() => action) : action());
   const device =
     selection?.kind === 'device'
       ? (selection.provisional ?? panel.configuration)?.snapshot.modbus?.devices.find(
@@ -49,27 +44,7 @@ export function FrontPanel({ controllerId, onClose, onHistory }: FrontPanelProps
   const flowChannelIds = new Set((panel.diagnostics.data?.references ?? []).map((reference) => reference.channelId));
 
   return (
-    <main
-      className="wg:mx-auto wg:flex wg:w-full wg:max-w-[1440px] wg:min-w-0 wg:flex-col wg:gap-5 wg:p-4 wg:md:p-6"
-      aria-label={t('panel.title')}
-    >
-      <header className="wg:flex wg:flex-col wg:gap-4">
-        <div className="wg:flex wg:flex-wrap wg:justify-between wg:gap-2">
-          <Button variant="ghost" isDisabled={panel.busy} onPress={() => navigate(onClose)}>
-            <ArrowLeft className="wg:size-4" />
-            {t('controllers.title')}
-          </Button>
-          <Button variant="ghost" isDisabled={panel.busy} onPress={() => navigate(onHistory)}>
-            <History className="wg:size-4" />
-            {t('panel.history')}
-          </Button>
-        </div>
-        <PageHeader
-          title={t('panel.title')}
-          subtitle={`WAGO / ${panel.diagnostics.data?.name ?? t('panel.controller', { id: controllerId })}`}
-          noMargin
-        />
-      </header>
+    <section className="wg:flex wg:w-full wg:min-w-0 wg:flex-col wg:gap-5" aria-label={t('panel.title')}>
       <FrontPanelStatusAlerts panel={panel} />
       <UnappliedChangesAlert panel={panel} />
       {panel.conflict && (
@@ -141,7 +116,6 @@ export function FrontPanel({ controllerId, onClose, onHistory }: FrontPanelProps
         </>
       )}
       <ApplyReviewDialog panel={panel} />
-      <FrontPanelLeaveDialog leave={leave} onCancel={() => setLeave(null)} />
-    </main>
+    </section>
   );
 }
