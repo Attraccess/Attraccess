@@ -78,27 +78,27 @@ jobs:
       # Before anything is pushed: a package npm provenance rejects would otherwise fail only at "Publish libraries",
       # after the tag, the GitHub release and release.yml (ATT-1384).
       - name: Check repository metadata of the published packages
-        run: node scripts/check-release-package-metadata.mjs
+        run: node scripts/release/check-release-package-metadata.mjs
 
       - name: Lint publishable libraries
         run: |
-          exclude="$(node scripts/ci-nx-exclude.mjs lint)"
+          exclude="$(node scripts/ci/ci-nx-exclude.mjs lint)"
           echo "Excluding: $exclude"
           pnpm nx run-many -t lint --exclude="$exclude"
 
       - name: Typecheck publishable libraries
         run: |
-          exclude="$(node scripts/ci-nx-exclude.mjs typecheck)"
+          exclude="$(node scripts/ci/ci-nx-exclude.mjs typecheck)"
           echo "Excluding: $exclude"
           pnpm nx run-many -t typecheck --exclude="$exclude"
 
       - name: Build publishable libraries
         run: |
-          exclude="$(node scripts/ci-nx-exclude.mjs build)"
+          exclude="$(node scripts/ci/ci-nx-exclude.mjs build)"
           echo "Excluding: $exclude"
           pnpm nx run-many -t build --exclude="$exclude"
 
-      # nx's version and changelog steps, then commit, tag, push and the GitHub release (scripts/create-release.mjs).
+      # nx's version and changelog steps, then commit, tag, push and the GitHub release (scripts/release/create-release.mjs).
       # A PR merged meanwhile rejects the push; the release commit is then re-created on the new main with the same
       # version and pushed again, so the tag, main, the GitHub release and the packages share one commit.
       # A dry run only previews: it writes no versions, so publishing would re-pack the already released version.
@@ -109,7 +109,7 @@ jobs:
           GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
           SPECIFIER: ${{ inputs.specifier }}
           DRY_RUN: ${{ inputs.dry-run }}
-        run: node scripts/create-release.mjs
+        run: node scripts/release/create-release.mjs
 
       # nx release publish packs dist/ as it is; rebuild so the packages carry the version just written.
       - name: Rebuild publishable libraries with the release version
@@ -125,7 +125,7 @@ jobs:
           if ! git diff --quiet "$GITHUB_SHA" HEAD^ -- pnpm-lock.yaml pnpm-workspace.yaml package.json .npmrc; then
             pnpm install --frozen-lockfile
           fi
-          exclude="$(node scripts/ci-nx-exclude.mjs build)"
+          exclude="$(node scripts/ci/ci-nx-exclude.mjs build)"
           pnpm nx run-many -t build --exclude="$exclude"
 
       # A late publish-only run must not move a dist-tag back from a newer release.

@@ -37,12 +37,12 @@ COPY . .
 # recompiling either deliverable inside the server image.
 RUN node apps/api/copy-companion-into-assets.js && \
     node apps/api/copy-attractap-firmware-into-assets.js && \
-    node scripts/validate-api-assets.mjs --companion=all --attractap && \
+    node scripts/checks/validate-api-assets.mjs --companion=all --attractap && \
     pnpm nx run-many -t build --projects=api,frontend
 
 # Fail loudly if the image would ship without any firmware — an empty manifest
 # breaks OTA updates and the /api/attractap/firmwares endpoint (ATT-715).
-RUN node scripts/validate-api-assets.mjs --assets-dir=dist/apps/api/assets --companion=all --attractap --compare-to=apps/api/src/assets
+RUN node scripts/checks/validate-api-assets.mjs --assets-dir=dist/apps/api/assets --companion=all --attractap --compare-to=apps/api/src/assets
 
 # Nx writes a pruned pnpm-lock.yaml, a pnpm-workspace.yaml (allowBuilds, patchedDependencies) and the
 # patches it needs next to the generated package.json, so the API installs as a project of its own.
@@ -52,7 +52,7 @@ RUN mkdir -p /app/deploy && cp -R dist/apps/api /app/deploy/api && \
 # onnxruntime-node (the model that finds the main object of a resource picture) ships the libraries of every
 # operating system and architecture. The image keeps the core library of its own platform: libonnxruntime.so.1
 # and onnxruntime_binding.node. The build stops when the package's layout changed (no bin/napi-v*/linux/<arch>),
-# and scripts/verify-server-image.mjs fails it if more is left.
+# and scripts/checks/verify-server-image.mjs fails it if more is left.
 RUN case "$(uname -m)" in aarch64|arm64) ort_arch=arm64 ;; *) ort_arch=x64 ;; esac && \
     for bin in /app/deploy/api/node_modules/.pnpm/onnxruntime-node@*/node_modules/onnxruntime-node/bin/napi-v*; do \
       if [ ! -d "$bin/linux/$ort_arch" ]; then \
@@ -169,7 +169,7 @@ ENV STORAGE_ROOT=/app/storage
 ENV PLUGIN_DIR=/app/storage/plugins
 
 # Fail the build if the slim image lacks something the server needs.
-COPY scripts/verify-server-image.mjs /tmp/verify-server-image.mjs
+COPY scripts/checks/verify-server-image.mjs /tmp/verify-server-image.mjs
 RUN gosu appuser node /tmp/verify-server-image.mjs && rm /tmp/verify-server-image.mjs
 
 # Back to app root for consistent starting dir

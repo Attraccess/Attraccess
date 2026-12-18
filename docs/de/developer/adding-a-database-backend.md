@@ -26,10 +26,10 @@ geändert werden muss, mit dem PostgreSQL-Backend (`apps/api/src/database/postgr
    sind nur für PostgreSQL. Die veröffentlichten SQLite-Migrationen (`apps/api/src/database/migrations`) sind
    eingefroren und werden nie geändert.
 5. **Seeds und Werkzeuge anbinden**: einen Provider in `apps/api/scripts/lib/database-provider.mjs` ergänzen (Dev-Seed,
-   `reencrypt-card-keys`), `scripts/check-database-type.sh` und die Migrations-Nx-Targets weiter nach `DATABASE_TYPE`
+   `reencrypt-card-keys`), `scripts/dev/check-database-type.sh` und die Migrations-Nx-Targets weiter nach `DATABASE_TYPE`
    wählen lassen und `apps/api/src/test-utils/test-database.ts` die neue Engine öffnen lassen.
 6. **Persistenz-Ports liefern.** Für jeden Bereich auf der Baseline einen anwendungseigenen Port und einen Adapter
-   einführen, dann `scripts/persistence-boundaries.baseline.json` senken. Adapter teilen TypeORM-Code bei gleichem
+   einführen, dann `scripts/checks/persistence-boundaries.baseline.json` senken. Adapter teilen TypeORM-Code bei gleichem
    Verhalten und isolieren echte Unterschiede.
 7. **Conformance-Fixture ergänzen.** `BackendFixture` (`database/conformance/backend-fixture.ts`) für die Engine
    implementieren und `describePersistenceConformance` darauf ausführen. Jeder Fall nutzt unabhängige Verbindungen.
