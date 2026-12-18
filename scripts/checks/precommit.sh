@@ -1,9 +1,12 @@
 #!/bin/sh
-# Fast checks for the change set being committed. Lint, tests, CRAP score and the full
+# First formats the staged files with Prettier and re-stages them (format-staged.mjs), so every later check
+# sees the formatted content. Then fast checks for the change set being committed. Lint, tests, CRAP score and the full
 # typecheck and build run in CI (.github/workflows/pull-requests.yml); `pnpm precommit:all`
 # runs everything locally.
 set -e
 
+# Formats exactly what is staged; `git commit <paths>` only checks and fails on unformatted files.
+node scripts/checks/format-staged.mjs
 # These read the Git index, so they check exactly what is being committed.
 node scripts/checks/check-file-size.mjs --staged
 node scripts/checks/check-case-collisions.mjs --staged
