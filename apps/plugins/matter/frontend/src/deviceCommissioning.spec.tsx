@@ -72,14 +72,17 @@ describe('remove from fabric', () => {
   it('asks first, says it is not a factory reset, and refetches after removal', async () => {
     actions.removeFromFabric.mockResolvedValue({});
     const user = userEvent.setup();
-    renderMatter('/matter/devices/1');
+    const page = renderMatter('/matter/devices/1');
     await user.click(await screen.findByTestId('matter-remove-action'));
     const dialog = await screen.findByTestId('matter-remove-dialog');
     expect(dialog).toHaveTextContent('not a factory reset');
     expect(dialog.textContent).not.toMatch(/was reset|has been reset/i);
     await user.click(screen.getByTestId('matter-remove-confirm'));
     await waitFor(() => expect(actions.removeFromFabric).toHaveBeenCalledWith('1', 'normal'));
-    await waitFor(() => expect(devices.getNode.mock.calls.length).toBeGreaterThan(1));
+    // The device list changed: the sidecar signals it, and the one shared read of the device is refetched.
+    const reads = devices.getNode.mock.calls.length;
+    act(() => page.live.push('devices'));
+    await waitFor(() => expect(devices.getNode.mock.calls.length).toBe(reads + 1));
     expect(screen.queryByTestId('matter-remove-force')).not.toBeInTheDocument();
   });
 

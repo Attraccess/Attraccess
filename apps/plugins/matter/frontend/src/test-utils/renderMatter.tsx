@@ -2,6 +2,7 @@
 // a device page that stacks the device UI (sections, then every tab), under a router, with a live client.
 import { PluginLiveUpdatesProvider } from '@attraccess/plugins-frontend-sdk';
 import { act, render } from '@testing-library/react';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { useEffect, type RefObject } from 'react';
 import {
   MemoryRouter,
@@ -20,6 +21,7 @@ import { MatterRedirect } from '../MatterRedirect';
 import { MATTER_REDIRECTS, matterDevicePath } from '../matterPaths';
 import { setMatterAuthData } from '../permissions';
 import { createFakeLiveClient } from './liveClient';
+import { createTestQueryClient } from './queryClient';
 
 export const signIn = (...effectivePermissions: string[]) =>
   act(() => setMatterAuthData({ authToken: '', user: {} as never, effectivePermissions }));
@@ -92,25 +94,28 @@ function AddPage() {
  */
 export function renderMatter(path: string, options: { before?: string } = {}) {
   const live = createFakeLiveClient();
+  const queryClient = createTestQueryClient();
   const navigateRef: RefObject<NavigateFunction | null> = { current: null };
   const entries = options.before ? [options.before, path] : [path];
   const view = render(
-    <PluginLiveUpdatesProvider client={live.client}>
-      <MemoryRouter initialEntries={entries} initialIndex={entries.length - 1}>
-        <Where navigateRef={navigateRef} />
-        <Routes>
-          {MATTER_REDIRECTS.map(({ path: route, to }) => (
-            <Route key={route} path={route} element={<MatterRedirect to={to} />} />
-          ))}
-          <Route path="/settings" element={<MatterAdminSettings />} />
-          <Route path="/devices/matter/:nodeId" element={<DevicePage />} />
-          <Route path="/devices/new/matter" element={<AddPage />} />
-          <Route path="*" element={null} />
-        </Routes>
-      </MemoryRouter>
-    </PluginLiveUpdatesProvider>,
+    <QueryClientProvider client={queryClient}>
+      <PluginLiveUpdatesProvider client={live.client}>
+        <MemoryRouter initialEntries={entries} initialIndex={entries.length - 1}>
+          <Where navigateRef={navigateRef} />
+          <Routes>
+            {MATTER_REDIRECTS.map(({ path: route, to }) => (
+              <Route key={route} path={route} element={<MatterRedirect to={to} />} />
+            ))}
+            <Route path="/settings" element={<MatterAdminSettings />} />
+            <Route path="/devices/matter/:nodeId" element={<DevicePage />} />
+            <Route path="/devices/new/matter" element={<AddPage />} />
+            <Route path="*" element={null} />
+          </Routes>
+        </MemoryRouter>
+      </PluginLiveUpdatesProvider>
+    </QueryClientProvider>,
   );
   const back = () => act(() => void navigateRef.current?.(-1));
   const forward = () => act(() => void navigateRef.current?.(1));
-  return { ...view, live, back, forward };
+  return { ...view, live, queryClient, back, forward };
 }

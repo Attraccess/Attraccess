@@ -1,4 +1,5 @@
-import { useMatterResource } from '../../useMatterResource';
+import { queryKeys } from '../../queryKeys';
+import { useMatterQuery } from '../../useMatterQuery';
 import { listBleReaders, type BleReaderView } from './bluetoothApi';
 
 /**
@@ -13,7 +14,11 @@ export function useBleReaders(enabled: boolean): {
   readersError: string | null;
   loading: boolean;
 } {
-  const { data, loading } = useMatterResource(listBleReaders, enabled);
+  const { data, loading } = useMatterQuery({
+    queryKey: queryKeys.bleReaders(),
+    queryFn: () => listBleReaders(),
+    enabled,
+  });
   return {
     available: data?.available ?? false,
     readers: data?.readers ?? [],

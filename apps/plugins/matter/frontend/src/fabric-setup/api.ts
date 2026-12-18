@@ -5,4 +5,5 @@ import { matterRequest } from '../matterApi';
 export type ReadinessAnswer = ReadinessState;
 
 /** Needs `matter.devices.commission` only: a state and the storage state, no fabric identifiers or secrets. */
-export const getCommissioningReadiness = () => matterRequest<ReadinessView>('GET', '/commissioning/readiness');
+export const getCommissioningReadiness = (signal?: AbortSignal) =>
+  matterRequest<ReadinessView>('GET', '/commissioning/readiness', undefined, { signal });

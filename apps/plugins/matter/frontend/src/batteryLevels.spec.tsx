@@ -2,10 +2,12 @@
 // The battery notification levels in the settings: loaded, checked while typing (0 < critical < warning ≤ 100) and
 // saved as stored.
 import '@testing-library/jest-dom/vitest';
-import { cleanup, configure, render, screen, waitFor } from '@testing-library/react';
+import { focusManager } from '@tanstack/react-query';
+import { act, cleanup, configure, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BatteryLevelsForm } from './settings/BatteryLevelsForm';
+import { TestQueryProvider } from './test-utils/queryClient';
 import { levelsProblem } from './settings/levelsProblem';
 
 const api = vi.hoisted(() => ({ getBatteryLevels: vi.fn(), saveBatteryLevels: vi.fn() }));
@@ -39,7 +41,11 @@ describe('battery levels', () => {
 
   it('shows the stored levels, refuses a critical level above the low one and saves valid levels', async () => {
     const user = userEvent.setup();
-    render(<BatteryLevelsForm />);
+    render(
+      <TestQueryProvider>
+        <BatteryLevelsForm />
+      </TestQueryProvider>,
+    );
     const warning = await screen.findByTestId('matter-battery-warning');
     const critical = screen.getByTestId('matter-battery-critical');
     expect(warning).toHaveValue(20);
@@ -57,5 +63,27 @@ describe('battery levels', () => {
     await user.click(screen.getByTestId('matter-battery-levels-save'));
     expect(api.saveBatteryLevels).toHaveBeenCalledWith({ warningPercent: 25, criticalPercent: 5 });
     await waitFor(() => expect(screen.getByTestId('matter-battery-levels-result')).toHaveTextContent('Levels saved'));
+  });
+
+  it('loads once: a window focus does not read again and overwrite an edit, and a save updates the form', async () => {
+    const user = userEvent.setup();
+    render(
+      <TestQueryProvider>
+        <BatteryLevelsForm />
+      </TestQueryProvider>,
+    );
+    const warning = await screen.findByTestId('matter-battery-warning');
+    await user.clear(warning);
+    await user.type(warning, '40');
+    act(() => focusManager.setFocused(false));
+    act(() => focusManager.setFocused(true));
+    await act(async () => undefined);
+    expect(api.getBatteryLevels).toHaveBeenCalledTimes(1);
+    expect(warning).toHaveValue(40);
+
+    api.saveBatteryLevels.mockResolvedValue({ warningPercent: 35, criticalPercent: 10 });
+    await user.click(screen.getByTestId('matter-battery-levels-save'));
+    await waitFor(() => expect(warning).toHaveValue(35));
+    focusManager.setFocused(undefined);
   });
 });

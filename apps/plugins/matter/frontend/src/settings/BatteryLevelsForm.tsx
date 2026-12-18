@@ -1,10 +1,12 @@
 import { Button, StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { Description, FieldError, Form, Input, Label, Spinner, TextField } from '@heroui/react';
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useEffect, useState, type FormEvent } from 'react';
 import { getBatteryLevels, saveBatteryLevels, type BatteryLevels } from '../api';
 import { errorMessage } from '../errorMessage';
 import { useMatterTranslations } from '../i18n';
-import { useMatterResource } from '../useMatterResource';
+import { queryKeys } from '../queryKeys';
+import { useMatterQuery } from '../useMatterQuery';
 import { levelsProblem } from './levelsProblem';
 
 /**
@@ -13,8 +15,13 @@ import { levelsProblem } from './levelsProblem';
  */
 export function BatteryLevelsForm() {
   const { t } = useMatterTranslations();
-  const load = useCallback(() => getBatteryLevels(), []);
-  const stored = useMatterResource(load, true);
+  const queryClient = useQueryClient();
+  // Read once: no refetch on window focus, which would disturb an edit.
+  const stored = useMatterQuery({
+    queryKey: queryKeys.batteryLevels(),
+    queryFn: () => getBatteryLevels(),
+    enabled: true,
+  });
   const [warning, setWarning] = useState('');
   const [critical, setCritical] = useState('');
   const [busy, setBusy] = useState(false);
@@ -36,7 +43,9 @@ export function BatteryLevelsForm() {
     setBusy(true);
     setResult(null);
     try {
-      adopt(await saveBatteryLevels({ warningPercent: Number(warning), criticalPercent: Number(critical) }));
+      const saved = await saveBatteryLevels({ warningPercent: Number(warning), criticalPercent: Number(critical) });
+      queryClient.setQueryData(queryKeys.batteryLevels(), saved);
+      adopt(saved);
       setResult('');
     } catch (error) {
       setResult(errorMessage(error));

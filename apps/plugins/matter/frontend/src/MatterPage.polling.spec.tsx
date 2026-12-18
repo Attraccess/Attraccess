@@ -6,6 +6,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ConnectionSettings, ConnectionStatus } from './api';
 import { MatterAdminSettings } from './admin/MatterAdminSettings';
+import { TestQueryProvider } from './test-utils/queryClient';
 import { setMatterAuthData } from './permissions';
 import { STATUS_POLL_MS } from './useMatterPage';
 
@@ -73,11 +74,13 @@ const configured: ConnectionSettings = {
 // The status and settings polling of the Infrastructure tab.
 function renderAt(path: string) {
   return render(
-    <MemoryRouter initialEntries={[path]}>
-      <Routes>
-        <Route path="/settings" element={<MatterAdminSettings />} />
-      </Routes>
-    </MemoryRouter>,
+    <TestQueryProvider>
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route path="/settings" element={<MatterAdminSettings />} />
+        </Routes>
+      </MemoryRouter>
+    </TestQueryProvider>,
   );
 }
 
@@ -218,7 +221,7 @@ describe('MatterPage settings polling (ATT-1202)', () => {
     const setVisibility = (next: DocumentVisibilityState) =>
       act(() => {
         visibility = next;
-        document.dispatchEvent(new Event('visibilitychange'));
+        document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
       });
     try {
       renderPage({ state: 'connected' }, configured);
