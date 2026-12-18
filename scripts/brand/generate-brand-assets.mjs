@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, relative, resolve } from 'node:path';
 import sharp from 'sharp';
-import { outputs as defaultResourcePicture } from './generate-default-resource-picture.mjs';
+import { outputs as defaultResourcePicture } from '../generate-default-resource-picture.mjs';
 
 export async function imageMatches(actual, expected) {
   const [actualImage, expectedImage] = await Promise.all(
