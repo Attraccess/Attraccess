@@ -11,14 +11,22 @@ import { inheritTestScope } from './../test-utils/inherit-test-scope';
 import { makeUser, setup } from './email.service.test-fixture';
 import { segmentRangeFormatter } from './usage-receipt-allocation';
 
+// The instance's time zone is a process setting; the specs choose it here.
+let mockZone = 'Europe/Berlin';
+jest.mock('../common/server-time-zone', () => ({ serverTimeZone: () => mockZone }));
+
 jest.mock('nodemailer', () => ({
   createTransport: jest.fn(),
 }));
 
 describe('EmailService shipped usage receipt', () => {
-  // Receipt times are in the API process zone, so expected texts are formatted in the zone of the test host.
+  // Receipt times are in the zone of the server, which these specs set to Europe/Berlin.
+  // Segment lines use the date and time locale of the whole email: en-GB or de-DE for the email language.
   const range = (locale: string) =>
-    segmentRangeFormatter(locale)('2026-09-20T10:00:00.000Z', '2026-09-20T10:30:00.000Z');
+    segmentRangeFormatter(locale === 'de' ? 'de-DE' : 'en-GB', 'Europe/Berlin')(
+      '2026-09-20T10:00:00.000Z',
+      '2026-09-20T10:30:00.000Z',
+    );
 
   const scope = {
     get setup() {
@@ -146,6 +154,90 @@ describe('EmailService shipped usage receipt', () => {
       expect(html).not.toContain('20%'); // Current user factor cannot alter a historical receipt.
     });
 
+    describe('start and end time', () => {
+      beforeEach(() => {
+        mockZone = 'Europe/Berlin';
+      });
+
+      it.each([
+        {
+          locale: 'en',
+          dateTimeLocale: undefined,
+          start: 'Start: 20 Sept 2026, 12:00 CEST',
+          end: 'End: 20 Sept 2026, 12:01 CEST',
+        },
+        {
+          locale: 'de',
+          dateTimeLocale: undefined,
+          start: 'Start: 20.09.2026, 12:00 MESZ',
+          end: 'Ende: 20.09.2026, 12:01 MESZ',
+        },
+        {
+          locale: 'en',
+          dateTimeLocale: 'de-DE',
+          start: 'Start: 20.09.2026, 12:00 MESZ',
+          end: 'End: 20.09.2026, 12:01 MESZ',
+        },
+        {
+          locale: 'de',
+          dateTimeLocale: 'not a locale',
+          start: 'Start: 20.09.2026, 12:00 MESZ',
+          end: 'Ende: 20.09.2026, 12:01 MESZ',
+        },
+      ] as const)(
+        'reads $start and $end for $locale and the formatting locale $dateTimeLocale, not as ISO times',
+        async ({ locale, dateTimeLocale, start, end }) => {
+          const { service, sendMail, user, usage, transaction } = shippedUsageReceiptScope.setupReceipt(locale);
+          Object.assign(user, { dateTimeLocale });
+
+          await service.sendResourceUsageBillingSummaryEmail(user, transaction, usage, 2);
+
+          const { html } = sendMail.mock.calls[0][0];
+          expect(html).toContain(start);
+          expect(html).toContain(end);
+          expect(html).not.toMatch(/2026-09-20T/);
+        },
+      );
+
+      it('formats the time for a template an administrator edited, without a template migration', async () => {
+        const { service, sendMail, emailTemplateService, user, usage, transaction } =
+          shippedUsageReceiptScope.setupReceipt('en');
+        emailTemplateService.findOne.mockResolvedValue({
+          type: shippedUsageReceiptScope.receiptType,
+          subject: 'Receipt',
+          body: '<mj-section><mj-column><mj-text>From {{usage.startTime}} to {{usage.endTime}}</mj-text></mj-column></mj-section>',
+        });
+
+        await service.sendResourceUsageBillingSummaryEmail(user, transaction, usage, 2);
+
+        expect(sendMail.mock.calls[0][0].html).toContain('From 20 Sept 2026, 12:00 CEST to 20 Sept 2026, 12:01 CEST');
+      });
+
+      it('leaves the end empty while the session has none, and writes the segment lines in the formatting locale', async () => {
+        const { service, user, usage, transaction } = shippedUsageReceiptScope.setupReceipt('en');
+        Object.assign(user, { dateTimeLocale: 'de-DE' });
+        Object.assign(usage, { endTime: null });
+        transaction.items = sharedItems();
+        const render = jest.spyOn(service as never, 'sendEmail').mockResolvedValue(undefined as never);
+
+        await service.sendResourceUsageBillingSummaryEmail(user, transaction, usage, 2);
+
+        const context = render.mock.calls[0][2] as {
+          usage: { endTime: unknown };
+          items: { segments: { startedAt: string; endedAt: string }[] }[];
+        };
+        expect(context.usage.endTime).toBeNull();
+        expect(context.items[1].segments[0]).toMatchObject({
+          startedAt: segmentRangeFormatter('de-DE', 'Europe/Berlin')(
+            '2026-09-20T10:00:00.000Z',
+            '2026-09-20T10:30:00.000Z',
+          ).start,
+        });
+        expect(context.items[1].segments[0].startedAt).toBe('20.09.26, 12:00');
+        expect(context.items[1].segments[0].endedAt).toBe('12:30 MESZ');
+      });
+    });
+
     const sharedItems = () => {
       const item = (values: Partial<ReceiptItem>) => Object.assign({}, values);
       const segment = (startedAt: string, endedAt: string, participants: number) => ({
@@ -262,7 +354,7 @@ describe('EmailService shipped usage receipt', () => {
           '0.8 — your share of 2.4',
           '90 s — your share of 240 s',
           'People: 2, total 1.2 (0.18 credits), your share 0.6 (0.09 credits)',
-          `${range('en').start} – ${range('en').end}: People: 2`,
+          '20/09/2026, 12:00 – 12:30 CEST: People: 2',
           'People: 4, total 120 s (0.06 credits), your share 30 s (0.03 credits)',
         ],
       },
@@ -273,7 +365,7 @@ describe('EmailService shipped usage receipt', () => {
           '0.8 — Ihr Anteil an 2.4',
           '90 s — Ihr Anteil an 240 s',
           'Personen: 2, gesamt 1.2 (0.18 Credits), Ihr Anteil 0.6 (0.09 Credits)',
-          `${range('de').start} – ${range('de').end}: Personen: 2`,
+          '20.09.26, 12:00 – 12:30 MESZ: Personen: 2',
           'Personen: 4, gesamt 120 s (0.06 Credits), Ihr Anteil 30 s (0.03 Credits)',
         ],
       },
@@ -577,6 +669,16 @@ describe('EmailService shipped usage receipt', () => {
         expect(html).toContain(endLabel);
         expect(html).not.toContain(charged);
         expect(html).not.toContain('Lamp');
+      });
+
+      it.each([
+        { locale: 'en' as const, charged: 'Charged until: 20 Sept 2026, 12:01 CEST' },
+        { locale: 'de' as const, charged: 'Abgerechnet bis: 20.09.2026, 12:01 MESZ' },
+      ])('writes the charged-until time formatted in the server zone in $locale', async ({ locale, charged }) => {
+        const html = await render(locale, { continues: true, project: 'Lamp' });
+
+        expect(html).toContain(charged);
+        expect(html).not.toMatch(/2026-09-20T/);
       });
     });
   });

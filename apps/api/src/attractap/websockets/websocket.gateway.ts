@@ -399,13 +399,11 @@ export class AttractapGateway implements OnGatewayConnection, OnGatewayDisconnec
 
     try {
       (socket as unknown as { send: (data: string) => void }).send(
-        readerHeartbeat(this.readerTimeZone.serverTimeFor(socket.readerId)),
+        readerHeartbeat(this.readerTimeZone.serverTimeFor()),
       );
     } catch (error) {
       this.logger.error(`Failed to send heartbeat ack to client ${socket.id}: ${(error as Error).message}`);
     }
-    // A zone that could not be resolved in time (e.g. right after an API restart) is asked for again.
-    this.readerTimeZone.onHeartbeat(socket.readerId);
     await this.clientWasActive(socket);
   }
 
@@ -574,8 +572,6 @@ export class AttractapGateway implements OnGatewayConnection, OnGatewayDisconnec
           0,
         );
       }
-      // A socket still signing in as this reader (a reconnect) keeps the reader's time zone.
-      this.readerTimeZone.forgetUnlessInUse(readerId, socket.id);
     } else {
       this.logger.log('An unidentified client disconnected.');
     }

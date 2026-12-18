@@ -7,7 +7,6 @@
   "slots": {
     "overview": "Diese Woche",
     "settings": "Reservierungen",
-    "admin": "Reservierungen",
     "account": "Kalender-Feeds (iCal)"
   },
   "common": {
@@ -70,7 +69,6 @@
     },
     "INVALID_RANGE": "Der gewählte Zeitraum ist ungültig.",
     "INVALID_SETTINGS": "Einige Einstellungen sind ungültig.",
-    "INVALID_TIMEZONE": "Diese Zeitzone ist ungültig.",
     "RANGE_TOO_LARGE": "Der angefragte Zeitraum ist zu groß.",
     "FORBIDDEN": "Dazu haben Sie keine Berechtigung.",
     "RESERVATION_NOT_FOUND": "Diese Reservierung existiert nicht.",
@@ -418,20 +416,6 @@
         "many": "Die Einstellungen wurden gespeichert und {{count}} kommende Buchungen storniert."
       }
     }
-  },
-  "admin": {
-    "description": "Die Zeitzone für buchbare Zeiten, das Buchungsraster, Benachrichtigungen und Kalender-Feeds.",
-    "loadFailed": "Die Zeitzonen-Einstellung konnte nicht geladen werden",
-    "current": "Zeitzone",
-    "default": "Server-Standard: {{timezone}}",
-    "search": "Zeitzonen suchen",
-    "searchPlaceholder": "z. B. Europe/Berlin",
-    "matches": "{{count}} Treffer",
-    "matchesTruncated": "{{total}} Treffer, die ersten {{shown}} werden angezeigt. Zum Eingrenzen tippen.",
-    "list": "Zeitzonen",
-    "saved": "Zeitzone gespeichert",
-    "savedBody": "Reservierungen verwenden jetzt {{timezone}}.",
-    "failed": "Die Zeitzone konnte nicht gespeichert werden"
   },
   "feeds": {
     "title": "Kalender-Feeds",

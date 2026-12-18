@@ -1,8 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import type { PluginUpdateSchedule } from '@attraccess/shared';
 
-import { isValidTimeZone } from '../../attractap/websockets/reader-time-zone';
-
 export const UPDATE_POLICY_KEY = 'update-policy';
 
 export const UPDATE_STEPS = ['patch', 'minor', 'follow'] as const;
@@ -23,9 +21,15 @@ export const DEFAULT_PLUGIN_UPDATE_POLICY: PluginUpdatePolicy = {
   checksEnabled: true,
   automaticUpdates: false,
   mode: 'minor',
-  schedule: { weekdays: [], startMinute: 180, durationMinutes: 120, timeZone: null },
+  schedule: { weekdays: [], startMinute: 180, durationMinutes: 120 },
   prerelease: false,
 };
+
+/**
+ * `timeZone` is accepted and ignored: the window runs in the time zone of the server. Older clients and stored
+ * policies still carry it.
+ */
+const SCHEDULE_KEYS = [...Object.keys(DEFAULT_PLUGIN_UPDATE_POLICY.schedule), 'timeZone'];
 
 const EVERY_WEEKDAY = [1, 2, 3, 4, 5, 6, 7];
 
@@ -50,17 +54,13 @@ function integerBetween(value: unknown, minimum: number, maximum: number, name: 
 }
 
 function parseSchedule(value: unknown): PluginUpdateSchedule {
-  const schedule = record(value, 'schedule', Object.keys(DEFAULT_PLUGIN_UPDATE_POLICY.schedule));
+  const schedule = record(value, 'schedule', SCHEDULE_KEYS);
   if (!Array.isArray(schedule.weekdays)) throw new BadRequestException('weekdays must be a list');
   const weekdays = schedule.weekdays.map((day) => integerBetween(day, 1, 7, 'Each weekday (1 = Monday)'));
-  const timeZone = schedule.timeZone ?? null;
-  if (timeZone !== null && !isValidTimeZone(timeZone))
-    throw new BadRequestException('timeZone must be an IANA time zone name such as Europe/Berlin');
   return {
     weekdays: [...new Set(weekdays)].sort((left, right) => left - right),
     startMinute: integerBetween(schedule.startMinute, 0, 24 * 60 - 1, 'startMinute'),
     durationMinutes: integerBetween(schedule.durationMinutes, 1, 24 * 60, 'durationMinutes'),
-    timeZone: timeZone as string | null,
   };
 }
 
@@ -86,14 +86,14 @@ export function patchUpdatePolicy(current: PluginUpdatePolicy, patch: unknown): 
   const schedule =
     changes.schedule === undefined
       ? current.schedule
-      : { ...current.schedule, ...record(changes.schedule, 'schedule', Object.keys(current.schedule)) };
+      : { ...current.schedule, ...record(changes.schedule, 'schedule', SCHEDULE_KEYS) };
   return parseUpdatePolicy({ ...current, ...changes, schedule });
 }
 
 /**
  * A policy saved before automatic updates became opt-in. Saving one never meant agreeing to unattended installs, so
  * automatic updates come out off. Whether the host checks is kept, and the old daily window becomes a schedule on
- * every weekday in UTC, so that nothing has to be typed again.
+ * every weekday, so that nothing has to be typed again.
  */
 function fromLegacyPolicy(stored: Record<string, unknown>): PluginUpdatePolicy {
   const defaults = DEFAULT_PLUGIN_UPDATE_POLICY;
@@ -104,7 +104,6 @@ function fromLegacyPolicy(stored: Record<string, unknown>): PluginUpdatePolicy {
       weekdays: EVERY_WEEKDAY,
       startMinute: window?.startMinute,
       durationMinutes: window?.durationMinutes,
-      timeZone: 'UTC',
     });
   } catch {
     // Without a usable window there is nothing to keep.

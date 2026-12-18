@@ -684,7 +684,7 @@ describe('ReservationService', () => {
       expect(readers()).toHaveLength(7);
     });
 
-    it('covers settings changes, disabling with cancellation, and a timezone change', async () => {
+    it('covers settings changes and disabling with cancellation', async () => {
       await h.enable(1);
       h.invalidateReaderUi.mockClear();
       await h.admin.update(manager, 1, { confirmWindowMinutes: 30 });
@@ -703,12 +703,6 @@ describe('ReservationService', () => {
       });
       // The cancellation and the settings change each refresh the readers.
       expect(readers()).toEqual([{ resourceId: 1 }, { resourceId: 1 }]);
-      await h.enable(1);
-      h.invalidateReaderUi.mockClear();
-      await h.admin.setTimezone(manager, 'UTC');
-      expect(readers()).toEqual([{ resourceId: 1 }]);
-      await h.admin.setTimezone(manager, 'UTC');
-      expect(readers()).toHaveLength(1);
     });
 
     it('never fails the change when the readers cannot be told (no READER_UI permission)', async () => {

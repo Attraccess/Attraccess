@@ -47,6 +47,8 @@ Templates support placeholders that are automatically replaced when sending:
 | `{{link}}` | Action link (confirmation, reset, etc.) |
 | `{{appName}}` | Application name |
 
+Date and time placeholders arrive already formatted, so templates need no formatting of their own: `{{usage.startTime}}` and `{{usage.endTime}}` (usage receipt), `{{session.endedAt}}` (session ended) and `{{session.endsAt}}` (session ending soon). They read like `18 Dec 2026, 12:38 CET` (English) or `18.12.2026, 12:38 MEZ` (German), in the time zone of the server (`TZ`), or in the format of the date and time locale the recipient chose in their account.
+
 > [!NOTE]
 > The default templates greet the recipient with `user.displayName`. Templates you changed before this was introduced keep greeting by `user.username`; they are not refreshed. To use the new greeting, use **Reset to Default** or replace `user.username` with `user.displayName` in your template.
 

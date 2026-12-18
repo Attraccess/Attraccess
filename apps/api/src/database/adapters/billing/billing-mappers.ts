@@ -92,6 +92,7 @@ export function toUsageReceipt(row: BillingTransaction): UsageReceiptSource {
           lastName: row.user.lastName,
           email: row.user.email,
           locale: row.user.locale,
+          dateTimeLocale: row.user.dateTimeLocale ?? null,
           creditBalance: row.user.creditBalance,
         }
       : null,

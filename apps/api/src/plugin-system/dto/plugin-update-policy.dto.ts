@@ -9,14 +9,16 @@ export class PluginUpdateScheduleDto {
   @ApiProperty({ type: [Number], description: 'ISO weekdays a window starts on, 1 = Monday to 7 = Sunday' })
   weekdays: number[];
 
-  @ApiProperty({ type: 'integer', minimum: 0, maximum: 1439, description: 'Local start time, as a minute of the day' })
+  @ApiProperty({
+    type: 'integer',
+    minimum: 0,
+    maximum: 1439,
+    description: 'Start time on the clock of the server, as a minute of the day',
+  })
   startMinute: number;
 
   @ApiProperty({ type: 'integer', minimum: 1, maximum: 1440 })
   durationMinutes: number;
-
-  @ApiProperty({ type: String, nullable: true, description: 'IANA time zone; null (never chosen) means UTC' })
-  timeZone: string | null;
 }
 
 /** The schedule fields to change; the host keeps the others. */
@@ -34,9 +36,6 @@ export class UpdatePluginUpdateScheduleDto {
 
   @ApiPropertyOptional({ type: 'integer', minimum: 1, maximum: 1440 })
   durationMinutes?: number;
-
-  @ApiPropertyOptional({ type: String, nullable: true, description: 'IANA time zone; null means UTC' })
-  timeZone?: string | null;
 }
 
 export class PluginUpdatePolicyDto {
@@ -54,6 +53,9 @@ export class PluginUpdatePolicyDto {
 
   @ApiProperty()
   prerelease: boolean;
+
+  @ApiProperty({ type: String, description: 'IANA time zone of the server (TZ), in which the schedule runs' })
+  serverTimeZone: string;
 }
 
 export class UpdatePluginUpdatePolicyDto {

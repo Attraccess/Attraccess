@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { serverTimeZone } from '../common/server-time-zone';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { currentPluginUpdateWindow, PluginUpdateWindow } from '@attraccess/shared';
 
@@ -63,7 +64,7 @@ export class PluginUpdateScheduler {
    */
   private async openWindow(): Promise<PluginUpdateWindow | null> {
     const { checksEnabled, automaticUpdates, schedule } = await this.npmPlugins.getUpdatePolicy();
-    return checksEnabled && automaticUpdates ? currentPluginUpdateWindow(schedule, new Date()) : null;
+    return checksEnabled && automaticUpdates ? currentPluginUpdateWindow(schedule, new Date(), serverTimeZone()) : null;
   }
 
   private async mayStartInstall(): Promise<boolean> {

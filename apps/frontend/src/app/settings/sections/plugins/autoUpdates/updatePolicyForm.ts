@@ -8,22 +8,15 @@ export interface UpdatePolicyForm {
   weekdays: number[];
   startMinute: number | null;
   durationMinutes: number | null;
-  timeZone: string | null;
 }
 
-export const browserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
-
-/**
- * The form for a stored policy. While no time zone was ever chosen and automatic updates are off, the browser's is
- * filled in; once they are on without one (set through the API), the host uses UTC, so the form shows that.
- */
+/** The form for a stored policy. The window runs in the time zone of the server, which the form does not edit. */
 export function toUpdatePolicyForm(policy: PluginUpdatePolicyDto): UpdatePolicyForm {
   return {
     checksEnabled: policy.checksEnabled,
     automaticUpdates: policy.automaticUpdates,
     mode: policy.mode,
     ...policy.schedule,
-    timeZone: policy.schedule.timeZone ?? (policy.automaticUpdates ? 'UTC' : browserTimeZone()),
   };
 }
 
@@ -34,7 +27,7 @@ export function changesUpdatePolicy(form: UpdatePolicyForm, saved: UpdatePolicyF
   );
 }
 
-export type UpdatePolicyFormErrors = Partial<Record<'weekdays' | 'startMinute' | 'durationMinutes' | 'timeZone', true>>;
+export type UpdatePolicyFormErrors = Partial<Record<'weekdays' | 'startMinute' | 'durationMinutes', true>>;
 
 /** What the host would refuse: the schedule has to be complete, with at least one weekday while the switch is on. */
 export function updatePolicyFormErrors(form: UpdatePolicyForm): UpdatePolicyFormErrors {
@@ -44,7 +37,6 @@ export function updatePolicyFormErrors(form: UpdatePolicyForm): UpdatePolicyForm
   const duration = form.durationMinutes;
   if (duration === null || !Number.isInteger(duration) || duration < 1 || duration > 1440)
     errors.durationMinutes = true;
-  if (!form.timeZone) errors.timeZone = true;
   return errors;
 }
 
@@ -70,7 +62,6 @@ export function toUpdatePolicyBody(form: UpdatePolicyForm) {
       weekdays: form.weekdays,
       startMinute: form.startMinute as number,
       durationMinutes: form.durationMinutes as number,
-      timeZone: form.timeZone,
     },
   };
 }

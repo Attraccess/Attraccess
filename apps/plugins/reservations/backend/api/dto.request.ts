@@ -235,10 +235,3 @@ export class UpdateResourceSettingsBody {
   @IsBoolean()
   cancelFutureBookings?: boolean;
 }
-
-export class UpdateGlobalSettingsBody {
-  @ApiProperty({ type: String, example: 'Europe/Berlin', description: 'IANA timezone' })
-  @IsString()
-  @MaxLength(100)
-  timezone!: string;
-}

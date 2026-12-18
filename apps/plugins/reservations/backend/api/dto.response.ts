@@ -8,7 +8,6 @@ const ALL_ERROR_CODES = [
   ...STATE_CONFLICT_CODES,
   'INVALID_RANGE',
   'INVALID_SETTINGS',
-  'INVALID_TIMEZONE',
   'RANGE_TOO_LARGE',
   'FEED_NOT_FOUND',
   'INVALID_FEED',
@@ -279,11 +278,8 @@ export class ManagerAccessDto {
 }
 
 export class GlobalSettingsDto {
-  @ApiProperty({ type: String, example: 'Europe/Berlin', description: 'IANA timezone' })
+  @ApiProperty({ type: String, example: 'Europe/Berlin', description: "The server's IANA timezone (`TZ`)" })
   timezone!: string;
-
-  @ApiProperty({ type: String, description: "The server's timezone (the default)" })
-  defaultTimezone!: string;
 }
 
 export class CanBookDto {

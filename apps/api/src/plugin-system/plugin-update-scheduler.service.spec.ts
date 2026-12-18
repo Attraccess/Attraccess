@@ -8,6 +8,10 @@ import {
   UPDATE_CHECK_INTERVAL_MS,
 } from './plugin-update-scheduler.service';
 
+// The instance's time zone is a process setting; the specs choose it here.
+let mockZone = 'UTC';
+jest.mock('../common/server-time-zone', () => ({ serverTimeZone: () => mockZone }));
+
 // 2026-11-30 is a Monday. All instants are UTC, so these specs do not depend on the server's zone.
 const at = (instant: string) => new Date(instant);
 const IN_WINDOW = at('2026-11-30T03:30:00Z');
@@ -20,11 +24,11 @@ const offer = (checkedAt: Date, candidate = '1.1.0'): Check => ({
   error: null,
 });
 
-/** Switched on, Mondays 03:00 to 05:00 UTC. */
+/** Switched on, Mondays 03:00 to 05:00 in the zone of the server, which is UTC unless a test sets `TZ`. */
 const ENABLED: PluginUpdatePolicy = {
   ...DEFAULT_PLUGIN_UPDATE_POLICY,
   automaticUpdates: true,
-  schedule: { weekdays: [1], startMinute: 180, durationMinutes: 120, timeZone: 'UTC' },
+  schedule: { weekdays: [1], startMinute: 180, durationMinutes: 120 },
 };
 
 const clock = (instant: Date) => jest.setSystemTime(instant);
@@ -65,23 +69,23 @@ function setup(plugins: Array<Partial<InstalledNpmPlugin>> = [{}], policy: Plugi
 }
 
 describe('PluginUpdateScheduler', () => {
-  beforeEach(() => jest.useFakeTimers({ now: IN_WINDOW }));
+  beforeEach(() => {
+    mockZone = 'UTC';
+    jest.useFakeTimers({ now: IN_WINDOW });
+  });
   afterEach(() => jest.useRealTimers());
 
   describe('installs only when a plugin manager switched it on and only inside the schedule', () => {
-    it.each<[string, PluginUpdatePolicy, Date]>([
+    it.each<[string, PluginUpdatePolicy, Date, string?]>([
       ['the switch is off, as by default', { ...ENABLED, automaticUpdates: false }, IN_WINDOW],
       ['the policy is the default one', DEFAULT_PLUGIN_UPDATE_POLICY, IN_WINDOW],
       ['the weekday is not chosen', ENABLED, at('2026-12-01T03:30:00Z')],
       ['the window has not opened', ENABLED, at('2026-11-30T02:59:00Z')],
       ['the window has closed', ENABLED, at('2026-11-30T05:00:00Z')],
-      [
-        // 03:30 UTC on Monday is 12:30 in Tokyo, whatever the server's TZ says.
-        'it is outside the window in the chosen zone',
-        { ...ENABLED, schedule: { ...ENABLED.schedule, timeZone: 'Asia/Tokyo' } },
-        IN_WINDOW,
-      ],
-    ])('checks but installs and restarts nothing when %s', async (_label, policy, now) => {
+      // 03:30 UTC on Monday is 12:30 in Tokyo: the clock time of the window is read in the zone of the server.
+      ['it is outside the window in the zone of the server', ENABLED, IN_WINDOW, 'Asia/Tokyo'],
+    ])('checks but installs and restarts nothing when %s', async (_label, policy, now, zone = 'UTC') => {
+      mockZone = zone;
       const { runAt, npm, administration, pluginService } = setup([{}], policy);
       await runAt(now);
       expect(npm.checkInstalled).toHaveBeenCalledWith('plugin-0');
@@ -89,9 +93,9 @@ describe('PluginUpdateScheduler', () => {
       expect(pluginService.requestRestart).not.toHaveBeenCalled();
     });
 
-    it.each<[string, Partial<PluginUpdatePolicy['schedule']>, Date]>([
+    it.each<[string, Partial<PluginUpdatePolicy['schedule']> & { zone?: string }, Date]>([
       ['inside the window', {}, IN_WINDOW],
-      ['inside the window of the chosen zone', { timeZone: 'Asia/Tokyo' }, at('2026-11-29T18:30:00Z')],
+      ['inside the window of the zone of the server', { zone: 'Asia/Tokyo' }, at('2026-11-29T18:30:00Z')],
       [
         'past midnight of a window that started on the chosen day',
         { startMinute: 23 * 60 },
@@ -99,10 +103,11 @@ describe('PluginUpdateScheduler', () => {
       ],
       [
         'in the local-time window after a daylight saving change',
-        { weekdays: [7], startMinute: 4 * 60, durationMinutes: 60, timeZone: 'Europe/Berlin' },
+        { weekdays: [7], startMinute: 4 * 60, durationMinutes: 60, zone: 'Europe/Berlin' },
         at('2027-03-28T02:30:00Z'),
       ],
-    ])('installs and restarts %s', async (_label, schedule, now) => {
+    ])('installs and restarts %s', async (_label, { zone = 'UTC', ...schedule }, now) => {
+      mockZone = zone;
       const { runAt, administration, pluginService } = setup([{}], {
         ...ENABLED,
         schedule: { ...ENABLED.schedule, ...schedule },

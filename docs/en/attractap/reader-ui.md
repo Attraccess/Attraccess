@@ -51,18 +51,11 @@ each part of a note on its own line. The Reservations plugin does this; see
 
 ## Time and time zone
 
-Readers show local time in 24-hour format. Each reader uses **one** time zone: the time zone of a plugin that sets one, otherwise the
-server's own (`TZ`). A plugin decides for which resources it proposes its zone; for all others the server's zone applies (for an example, see
-[Reservations: Attractap readers](plugins/reservations/using-reservations.md#attractap-readers)). This way the clock and a text like "check in by 14:15" always agree, and so do
-the start times of sessions. If an admin changes the plugin's timezone, the readers switch at once, the start times
-of sessions included; the offset also follows daylight saving time by itself. If no plugin answers in time, for
-example right after a server restart, the reader keeps the zone it had (the server's after a restart) and the server
-asks again after a few seconds, then less often (at most every 5 minutes) until a plugin answers.
-
-If plugins ask for different zones on one reader, the reader uses the first valid zone in host order: the reader's
-resources by id, and for each resource the plugins alphabetically by name; a slower plugin that answers within the time
-limit still wins over a faster one ranked lower. The alert **Conflicting reader time zones** tells admins (see
-[Alerts](#alerts)). Readers without a screen show no time.
+Readers show local time in 24-hour format. All readers use the **one** time zone of the instance: the time zone of the
+server, set by `TZ` in the server's `.env` (without it, the server's system time zone; UTC in the Docker image). It is the same zone that e-mails, reservations and the
+plugin auto-update window use. Plugins cannot set a zone for readers; their texts (for example "check in by 14:15") are
+written in the server's zone, so the clock and the texts always agree, and so do the start times of sessions. The offset
+follows daylight saving time by itself. Readers without a screen show no time.
 
 ## Pictures of resources
 
@@ -122,15 +115,14 @@ cannot control LEDs or sounds directly.
 **Reader display alerts** appear at the bottom of the plugin settings and, for one reader, in the reader editor's
 Reader display tab. Each alert says what is affected and what to do:
 
-| Alert                         | What it means                                                                                                                                             | What to do                                                                                                                                   | Ends by itself                         |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
-| Plugin check keeps failing    | The plugin failed to check several starts in a row and is no longer asked. Starts follow "If the plugin's check fails" of each resource.                  | The plugin is asked again after 60 seconds; **Clear** asks it right away. If it keeps failing, check the plugin's log or disable the plugin. | when the plugin answers again          |
-| Plugin failed to load         | The plugin could not be loaded. Its checks and confirmations are not applied; starts go ahead without them.                                               | Check the plugin's error on the plugins page, then reload or reinstall it.                                                                   | when the plugin loads again            |
-| Reader keeps crashing         | The reader restarted repeatedly. Plugin notes are paused on it and confirmations follow "Readers without a screen".                                       | Wait, or **Clear** to turn notes back on right away. If it keeps crashing, update the reader's firmware or report the crash.                 | after 30 minutes without another crash |
-| Conflicting reader time zones | Plugins return different time zones for one reader. It shows the first valid zone (see [Time and time zone](#time-and-time-zone)) and ignores the others. | Set the same time zone in every plugin, for every resource of the reader, then **Clear** the alert.                                          | no; it stays until you clear it        |
+| Alert                      | What it means                                                                                                                            | What to do                                                                                                                                   | Ends by itself                         |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| Plugin check keeps failing | The plugin failed to check several starts in a row and is no longer asked. Starts follow "If the plugin's check fails" of each resource. | The plugin is asked again after 60 seconds; **Clear** asks it right away. If it keeps failing, check the plugin's log or disable the plugin. | when the plugin answers again          |
+| Plugin failed to load      | The plugin could not be loaded. Its checks and confirmations are not applied; starts go ahead without them.                              | Check the plugin's error on the plugins page, then reload or reinstall it.                                                                   | when the plugin loads again            |
+| Reader keeps crashing      | The reader restarted repeatedly. Plugin notes are paused on it and confirmations follow "Readers without a screen".                      | Wait, or **Clear** to turn notes back on right away. If it keeps crashing, update the reader's firmware or report the crash.                 | after 30 minutes without another crash |
 
 Clearing a plugin alert needs the permission to manage plugins, clearing a reader alert the permission to manage
-readers; a time zone conflict can be cleared with either. Raising and clearing alerts is written to the audit log.
+readers. Raising and clearing alerts is written to the audit log.
 
 ## Audit log
 

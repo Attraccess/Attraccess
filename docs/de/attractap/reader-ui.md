@@ -57,19 +57,12 @@ können jeden Teil eines Hinweises in eine eigene Zeile setzen. Das Plugin Reser
 
 ## Uhrzeit und Zeitzone
 
-Reader zeigen die Ortszeit im 24-Stunden-Format. Jeder Reader verwendet **eine** Zeitzone: die eines Plugins, das eine festlegt, sonst die des Servers (`TZ`). Ein Plugin entscheidet, für welche Ressourcen es seine Zone vorschlägt; für alle anderen gilt die Zone des Servers (ein Beispiel steht unter
-[Reservierungen: Attractap-Reader](plugins/reservations/using-reservations.md#attractap-reader)). So passen Uhr und Texte wie
-„Check-in bis 14:15“ immer zusammen, ebenso die Startzeiten von Sitzungen. Ändern Admins die Zeitzone des Plugins,
-wechseln die Reader sofort, die Startzeiten von Sitzungen eingeschlossen; die Sommerzeit wird automatisch
-berücksichtigt. Antwortet kein Plugin rechtzeitig, zum Beispiel direkt nach einem Neustart des Servers, behält der
-Reader die bisherige Zone (nach einem Neustart die des Servers), und der Server fragt nach einigen Sekunden erneut,
-danach seltener (höchstens alle 5 Minuten), bis ein Plugin antwortet.
-
-Wollen Plugins auf einem Reader unterschiedliche Zeitzonen, nutzt der Reader die erste gültige Zone in Host-Reihenfolge:
-die Ressourcen des Readers nach ID und je Ressource die Plugins alphabetisch nach Namen; ein langsameres Plugin, das
-innerhalb der Zeitgrenze antwortet, gewinnt trotzdem gegen ein schnelleres, das nach ihm kommt. Der Alarm
-**Widersprüchliche Reader-Zeitzonen** weist Admins darauf hin (siehe [Alarme](#alarme)). Reader ohne Bildschirm zeigen
-keine Zeit.
+Reader zeigen die Ortszeit im 24-Stunden-Format. Alle Reader verwenden die **eine** Zeitzone der Instanz: die Zeitzone des
+Servers, festgelegt durch `TZ` in der `.env` des Servers (ohne Angabe die Systemzeitzone des Servers, im Docker-Image UTC). Es ist dieselbe Zone, die E-Mails,
+Reservierungen und das Zeitfenster für automatische Plugin-Updates verwenden. Plugins können für Reader keine eigene Zone
+festlegen; ihre Texte (zum Beispiel „Check-in bis 14:15“) stehen in der Zone des Servers, so passen Uhr und Texte immer
+zusammen, ebenso die Startzeiten von Sitzungen. Die Sommerzeit wird automatisch berücksichtigt. Reader ohne Bildschirm
+zeigen keine Zeit.
 
 ## Bilder von Ressourcen
 
@@ -134,15 +127,14 @@ Plugins können LEDs und Töne nicht direkt steuern.
 **Alarme der Reader-Anzeige** stehen unten in den Plugin-Einstellungen und, für einen Reader, im Tab
 „Reader-Anzeige“ des Reader-Editors. Jeder Alarm sagt, was betroffen ist und was zu tun ist:
 
-| Alarm                                  | Bedeutung                                                                                                                                                                     | Was zu tun ist                                                                                                                                                  | Endet von selbst                      |
-| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
-| Plugin-Prüfung schlägt wiederholt fehl | Das Plugin konnte mehrere Starts hintereinander nicht prüfen und wird nicht mehr gefragt. Starts folgen „Wenn die Prüfung des Plugins fehlschlägt“ der Ressource.             | Nach 60 Sekunden wird das Plugin erneut gefragt; **Aufheben** fragt es sofort. Schlägt es weiter fehl, prüfen Sie das Log des Plugins oder deaktivieren Sie es. | wenn das Plugin wieder antwortet      |
-| Plugin konnte nicht geladen werden     | Das Plugin wurde nicht geladen. Seine Prüfungen und Bestätigungen werden nicht angewendet; Starts laufen ohne sie.                                                            | Prüfen Sie den Fehler des Plugins auf der Plugin-Seite und laden oder installieren Sie es neu.                                                                  | wenn das Plugin wieder lädt           |
-| Reader stürzt wiederholt ab            | Der Reader ist wiederholt neu gestartet. Plugin-Hinweise sind auf ihm pausiert, Bestätigungen folgen „Reader ohne Bildschirm“.                                                | Warten oder mit **Aufheben** die Hinweise sofort wieder einschalten. Stürzt er weiter ab, aktualisieren Sie seine Firmware oder melden Sie den Absturz.         | nach 30 Minuten ohne weiteren Absturz |
-| Widersprüchliche Reader-Zeitzonen      | Plugins liefern für einen Reader unterschiedliche Zeitzonen. Er zeigt die erste gültige Zone (siehe [Uhrzeit und Zeitzone](#uhrzeit-und-zeitzone)) und ignoriert die anderen. | Stellen Sie in allen Plugins für alle Ressourcen des Readers dieselbe Zeitzone ein und heben Sie den Alarm dann auf.                                            | nein; er bleibt, bis Sie ihn aufheben |
+| Alarm                                  | Bedeutung                                                                                                                                                         | Was zu tun ist                                                                                                                                                  | Endet von selbst                      |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| Plugin-Prüfung schlägt wiederholt fehl | Das Plugin konnte mehrere Starts hintereinander nicht prüfen und wird nicht mehr gefragt. Starts folgen „Wenn die Prüfung des Plugins fehlschlägt“ der Ressource. | Nach 60 Sekunden wird das Plugin erneut gefragt; **Aufheben** fragt es sofort. Schlägt es weiter fehl, prüfen Sie das Log des Plugins oder deaktivieren Sie es. | wenn das Plugin wieder antwortet      |
+| Plugin konnte nicht geladen werden     | Das Plugin wurde nicht geladen. Seine Prüfungen und Bestätigungen werden nicht angewendet; Starts laufen ohne sie.                                                | Prüfen Sie den Fehler des Plugins auf der Plugin-Seite und laden oder installieren Sie es neu.                                                                  | wenn das Plugin wieder lädt           |
+| Reader stürzt wiederholt ab            | Der Reader ist wiederholt neu gestartet. Plugin-Hinweise sind auf ihm pausiert, Bestätigungen folgen „Reader ohne Bildschirm“.                                    | Warten oder mit **Aufheben** die Hinweise sofort wieder einschalten. Stürzt er weiter ab, aktualisieren Sie seine Firmware oder melden Sie den Absturz.         | nach 30 Minuten ohne weiteren Absturz |
 
 Zum Aufheben eines Plugin-Alarms ist die Berechtigung zum Verwalten von Plugins nötig, für einen Reader-Alarm die
-Berechtigung zum Verwalten von Readern; einen Zeitzonen-Konflikt heben Sie mit einer der beiden auf. Das Auslösen
+Berechtigung zum Verwalten von Readern. Das Auslösen
 und Aufheben von Alarmen wird im Audit-Log festgehalten.
 
 ## Audit-Log

@@ -5,10 +5,10 @@ const schedule = (patch: Partial<PluginUpdateSchedule> = {}): PluginUpdateSchedu
   weekdays: EVERY_DAY,
   startMinute: 2 * 60,
   durationMinutes: 120,
-  timeZone: 'UTC',
   ...patch,
 });
-const open = (value: PluginUpdateSchedule, instant: string) => currentPluginUpdateWindow(value, new Date(instant));
+const open = (value: PluginUpdateSchedule, instant: string, zone = 'UTC') =>
+  currentPluginUpdateWindow(value, new Date(instant), zone);
 const span = (start: string, end: string) => ({ start: new Date(start), end: new Date(end) });
 
 describe('plugin update schedule', () => {
@@ -38,32 +38,28 @@ describe('plugin update schedule', () => {
     expect(open(mondayNight, '2026-11-30T00:30:00Z')).toBeNull();
   });
 
-  it('reads the clock of the chosen zone, whatever the server zone is', () => {
-    const tokyo = schedule({ weekdays: [1], timeZone: 'Asia/Tokyo' });
+  it('reads the clock of the given zone', () => {
+    const tokyo = schedule({ weekdays: [1] });
     // Monday 02:30 in Tokyo is still Sunday in UTC.
-    expect(open(tokyo, '2026-11-29T17:30:00Z')).toEqual(span('2026-11-29T17:00:00Z', '2026-11-29T19:00:00Z'));
-    expect(open(tokyo, '2026-11-30T02:30:00Z')).toBeNull();
-  });
-
-  it('treats a missing zone as UTC', () => {
-    // 03:30 UTC is inside 02:00-04:00 UTC, but after it in Berlin (04:30 there): a zone other than UTC would fail.
-    expect(open(schedule({ timeZone: null }), '2026-11-30T03:30:00Z')).toEqual(
-      span('2026-11-30T02:00:00Z', '2026-11-30T04:00:00Z'),
+    expect(open(tokyo, '2026-11-29T17:30:00Z', 'Asia/Tokyo')).toEqual(
+      span('2026-11-29T17:00:00Z', '2026-11-29T19:00:00Z'),
     );
+    expect(open(tokyo, '2026-11-30T02:30:00Z', 'Asia/Tokyo')).toBeNull();
   });
 
   describe('daylight saving time (Europe/Berlin)', () => {
-    const berlin = schedule({ weekdays: [7], startMinute: 4 * 60, durationMinutes: 60, timeZone: 'Europe/Berlin' });
+    const BERLIN = 'Europe/Berlin';
+    const berlin = schedule({ weekdays: [7], startMinute: 4 * 60, durationMinutes: 60 });
 
     it('keeps the local start time across both changes', () => {
       // Winter is UTC+1, summer UTC+2. 2027-03-28 and 2027-10-31 are the change Sundays.
-      expect(nextPluginUpdateWindow(berlin, new Date('2027-03-20T12:00:00Z')).start).toEqual(
+      expect(nextPluginUpdateWindow(berlin, new Date('2027-03-20T12:00:00Z'), BERLIN).start).toEqual(
         new Date('2027-03-21T03:00:00Z'),
       );
-      expect(nextPluginUpdateWindow(berlin, new Date('2027-03-27T12:00:00Z')).start).toEqual(
+      expect(nextPluginUpdateWindow(berlin, new Date('2027-03-27T12:00:00Z'), BERLIN).start).toEqual(
         new Date('2027-03-28T02:00:00Z'),
       );
-      expect(nextPluginUpdateWindow(berlin, new Date('2027-10-30T12:00:00Z')).start).toEqual(
+      expect(nextPluginUpdateWindow(berlin, new Date('2027-10-30T12:00:00Z'), BERLIN).start).toEqual(
         new Date('2027-10-31T03:00:00Z'),
       );
     });
@@ -71,7 +67,7 @@ describe('plugin update schedule', () => {
     it('moves a start the clock skips forward, and keeps the duration in elapsed time', () => {
       const skipped = { ...berlin, startMinute: 2 * 60 + 30, durationMinutes: 120 };
       // 02:30 does not exist: the window opens at 03:30 local (01:30 UTC) and lasts two real hours.
-      expect(nextPluginUpdateWindow(skipped, new Date('2027-03-27T12:00:00Z'))).toEqual(
+      expect(nextPluginUpdateWindow(skipped, new Date('2027-03-27T12:00:00Z'), BERLIN)).toEqual(
         span('2027-03-28T01:30:00Z', '2027-03-28T03:30:00Z'),
       );
     });
@@ -82,17 +78,18 @@ describe('plugin update schedule', () => {
         weekdays: [6],
         startMinute: 23 * 60 + 30,
         durationMinutes: 1440,
-        timeZone: 'Europe/Berlin',
       });
-      expect(open(saturday, '2026-03-29T22:15:00Z')).toEqual(span('2026-03-28T22:30:00Z', '2026-03-29T22:30:00Z'));
+      expect(open(saturday, '2026-03-29T22:15:00Z', BERLIN)).toEqual(
+        span('2026-03-28T22:30:00Z', '2026-03-29T22:30:00Z'),
+      );
     });
 
     it('opens once, at the first occurrence, for a start the clock repeats', () => {
       const repeated = { ...berlin, startMinute: 2 * 60 + 30, durationMinutes: 30 };
-      expect(nextPluginUpdateWindow(repeated, new Date('2027-10-30T12:00:00Z'))).toEqual(
+      expect(nextPluginUpdateWindow(repeated, new Date('2027-10-30T12:00:00Z'), BERLIN)).toEqual(
         span('2027-10-31T00:30:00Z', '2027-10-31T01:00:00Z'),
       );
-      expect(open(repeated, '2027-10-31T01:45:00Z')).toBeNull();
+      expect(open(repeated, '2027-10-31T01:45:00Z', BERLIN)).toBeNull();
     });
   });
 
@@ -104,12 +101,12 @@ describe('plugin update schedule', () => {
 
   it('names the open window, else the next one up to a week away', () => {
     const weekly = schedule({ weekdays: [1] });
-    expect(nextPluginUpdateWindow(weekly, new Date('2026-11-30T03:00:00Z')).start).toEqual(
+    expect(nextPluginUpdateWindow(weekly, new Date('2026-11-30T03:00:00Z'), 'UTC').start).toEqual(
       new Date('2026-11-30T02:00:00Z'),
     );
-    expect(nextPluginUpdateWindow(weekly, new Date('2026-11-30T04:00:00Z')).start).toEqual(
+    expect(nextPluginUpdateWindow(weekly, new Date('2026-11-30T04:00:00Z'), 'UTC').start).toEqual(
       new Date('2026-12-07T02:00:00Z'),
     );
-    expect(nextPluginUpdateWindow(schedule({ weekdays: [] }), new Date())).toBeNull();
+    expect(nextPluginUpdateWindow(schedule({ weekdays: [] }), new Date(), 'UTC')).toBeNull();
   });
 });

@@ -93,8 +93,16 @@ export function AutomaticUpdatesForm({ policy }: Props) {
       {form.automaticUpdates ? (
         <>
           {!form.checksEnabled ? <p className="text-sm text-warning">{t('autoUpdates.needsChecks')}</p> : null}
-          <UpdateScheduleFields form={form} errors={errors} onChange={change} isDisabled={isPending} />
-          {isValid && form.checksEnabled ? <NextUpdateWindow schedule={toUpdatePolicyBody(form).schedule} /> : null}
+          <UpdateScheduleFields
+            form={form}
+            errors={errors}
+            onChange={change}
+            isDisabled={isPending}
+            timeZone={policy.serverTimeZone}
+          />
+          {isValid && form.checksEnabled ? (
+            <NextUpdateWindow schedule={toUpdatePolicyBody(form).schedule} timeZone={policy.serverTimeZone} />
+          ) : null}
         </>
       ) : (
         <p className="text-sm text-muted">

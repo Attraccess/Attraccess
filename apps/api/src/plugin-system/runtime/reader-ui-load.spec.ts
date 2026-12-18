@@ -51,6 +51,20 @@ describe('collectReaderUiContributions', () => {
     expect(out?.startBlockedQuery).toBeDefined();
   });
 
+  it('loads a plugin of an older SDK that still declares the removed getTimeZone hook, and ignores it', () => {
+    const legacy = { ...provider, getTimeZone: () => 'Asia/Tokyo' };
+    const out = collectReaderUiContributions('p', [PluginPermission.READER_UI], { readerUi: legacy as never }, ctx);
+    expect(out?.readerUi).toBe(legacy);
+    expect(() =>
+      collectReaderUiContributions(
+        'p',
+        [PluginPermission.READER_UI],
+        { readerUi: { ...provider, getTimeZone: 'not a function' } as never },
+        ctx,
+      ),
+    ).not.toThrow();
+  });
+
   it('counts a start-blocked query alone as a contribution', () => {
     const out = collectReaderUiContributions(
       'p',

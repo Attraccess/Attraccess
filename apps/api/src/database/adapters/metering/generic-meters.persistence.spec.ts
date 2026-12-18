@@ -733,7 +733,11 @@ describe('Flow-defined metering', () => {
         expect(bill.items).toHaveLength(4);
         const email = Object.create(EmailService.prototype) as EmailService;
         const sendEmail = jest.fn();
-        Object.assign(email, { getBaseContext: async () => ({}), sendEmail });
+        Object.assign(email, {
+          getBaseContext: async () => ({}),
+          sendEmail,
+          settingsService: { resolveLanguage: async (language?: string) => language ?? 'en' },
+        });
         const storedUsage = await genericMetersScope.source
           .getRepository(ResourceUsage)
           .findOneOrFail({ where: { id: started.id }, relations: { resource: true } });

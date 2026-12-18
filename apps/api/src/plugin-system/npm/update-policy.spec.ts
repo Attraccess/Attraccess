@@ -1,6 +1,6 @@
 import { DEFAULT_PLUGIN_UPDATE_POLICY, patchUpdatePolicy, readStoredUpdatePolicy } from './update-policy';
 
-const SCHEDULE = { weekdays: [1, 2], startMinute: 120, durationMinutes: 90, timeZone: 'Europe/Berlin' };
+const SCHEDULE = { weekdays: [1, 2], startMinute: 120, durationMinutes: 90 };
 
 describe('plugin update policy', () => {
   it('has automatic updates off and checks on by default', () => {
@@ -19,6 +19,17 @@ describe('plugin update policy', () => {
       weekdays: [1, 5],
       startMinute: 0,
     });
+  });
+
+  it('accepts a time zone of an older client and ignores it: the window runs in the zone of the server', () => {
+    const saved = patchUpdatePolicy(DEFAULT_PLUGIN_UPDATE_POLICY, {
+      schedule: { ...SCHEDULE, timeZone: 'Mars/Olympus_Mons' },
+    });
+    expect(saved.schedule).toEqual(SCHEDULE);
+    expect(patchUpdatePolicy(saved, { schedule: { timeZone: null } }).schedule).toEqual(SCHEDULE);
+    // A policy stored by an older version still carries the zone.
+    const stored = { ...saved, automaticUpdates: true, schedule: { ...SCHEDULE, timeZone: 'Europe/Berlin' } };
+    expect(readStoredUpdatePolicy(JSON.stringify(stored)).policy.schedule).toEqual(SCHEDULE);
   });
 
   it('never lets anything but the switch allow installing', () => {
@@ -43,7 +54,7 @@ describe('plugin update policy', () => {
         }),
       );
 
-    it('comes out switched off, with its window kept as an every-day UTC schedule', () => {
+    it('comes out switched off, with its window kept as an every-day schedule', () => {
       expect(legacy({})).toEqual({
         legacy: true,
         policy: {
@@ -51,7 +62,7 @@ describe('plugin update policy', () => {
           automaticUpdates: false,
           mode: 'follow',
           prerelease: true,
-          schedule: { weekdays: [1, 2, 3, 4, 5, 6, 7], startMinute: 60, durationMinutes: 30, timeZone: 'UTC' },
+          schedule: { weekdays: [1, 2, 3, 4, 5, 6, 7], startMinute: 60, durationMinutes: 30 },
         },
       });
     });
@@ -80,7 +91,7 @@ describe('plugin update policy', () => {
 
   it('keeps checks off when a stored policy no longer validates', () => {
     const saved = patchUpdatePolicy(DEFAULT_PLUGIN_UPDATE_POLICY, { checksEnabled: false, schedule: SCHEDULE });
-    const stored = { ...saved, automaticUpdates: true, schedule: { ...saved.schedule, timeZone: 'Mars/Olympus_Mons' } };
+    const stored = { ...saved, automaticUpdates: true, schedule: { ...saved.schedule, weekdays: [9] } };
     expect(readStoredUpdatePolicy(JSON.stringify(stored))).toEqual({
       policy: { ...DEFAULT_PLUGIN_UPDATE_POLICY, checksEnabled: false },
       legacy: false,

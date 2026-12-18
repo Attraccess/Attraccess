@@ -160,10 +160,11 @@ describe('settings services', () => {
     );
   });
 
-  it('stores and validates the global timezone', async () => {
-    expect(await h.admin.getGlobal()).toMatchObject({ timezone: 'Europe/Berlin' });
-    await expect(h.admin.setTimezone(principal(1), 'Nowhere/City')).rejects.toMatchObject({ code: 'INVALID_TIMEZONE' });
-    expect(await h.admin.setTimezone(principal(1), 'America/New_York')).toMatchObject({ timezone: 'America/New_York' });
-    expect(await h.globalSettings.getTimezone()).toBe('America/New_York');
+  it('uses the server timezone, even when an older version saved another one', async () => {
+    await h.tables.globalSettings.upsert({ key: 'timezone', value: 'America/New_York' }, { conflictOn: ['key'] });
+    expect(await h.admin.getGlobal()).toEqual({ timezone: 'Europe/Berlin' });
+    expect(await h.globalSettings.getTimezone()).toBe('Europe/Berlin');
+    h.zone.current = 'Asia/Tokyo';
+    expect(await h.globalSettings.getTimezone()).toBe('Asia/Tokyo');
   });
 });

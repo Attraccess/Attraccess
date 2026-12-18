@@ -1293,32 +1293,12 @@ user signs out or the plugin is switched off for the resource or the reader.
 
 ### Time zone on readers
 
-Readers show one clock, and your texts must agree with it. If your plugin writes times on reader screens (for
-example "Free until 14:00"), implement `getTimeZone` on the provider and return the IANA zone your texts use:
-
-```ts
-const readerUi: ReaderUiProvider = {
-  getSlotContributions(ctx) {
-    /* ... */
-  },
-  getTimeZone({ resourceId }) {
-    return resourceHasMyFeature(resourceId) ? 'Europe/Berlin' : undefined; // undefined = no opinion
-  },
-};
-```
-
-The host asks the plugins of a reader's resources (with the same 1.5 s timeout as slots; an error counts as no opinion)
-and uses the **first valid zone in host order**: the reader's resources by id, and for each resource the plugins in host
-order (alphabetically by plugin name); a slower plugin that answers within the time limit still wins over a faster one
-ranked lower. It sends the zone's UTC offset to the reader, daylight saving included. An invalid name is ignored, and
-names are compared canonically (`europe/berlin` is `Europe/Berlin`). If the answers differ for one reader, the first
-wins and admins get an alert. Without any answer the reader follows the server's `TZ`. If a plugin that could decide the
-zone times out, the host keeps the reader's current zone; without one yet it uses the next valid answer for now. Either
-way it asks again on a later heartbeat of the reader, after 5 s and then less often, up to every 5 minutes. Call
-`context.readerUi.invalidate(...)` when your zone changes; the host then re-resolves it and pushes the new offset, and
-the session start times of the resource list, to the affected readers at once. Do not write the current time into your
-texts: the reader's footer shows it on every screen except the lock screen, the signed-out list and the session summary
-(which has no footer unless a plugin question is open over it), so "check in by 14:15" can be related to now.
+Readers show one clock: the time zone of the server (`TZ`; without it the system time zone, UTC in the Docker image). A plugin cannot choose another one, so
+write the times on your reader screens (for example "Free until 14:00") in the server's zone. The former
+`readerUi.getTimeZone` hook is gone; a plugin that still declares it loads as before and the host ignores it. Do not write
+the current time into your texts: the reader's footer shows it on every screen except the lock screen, the signed-out list
+and the session summary (which has no footer unless a plugin question is open over it), so "check in by 14:15" can be
+related to now.
 
 ### Limits
 

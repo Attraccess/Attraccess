@@ -31,13 +31,12 @@ import { LICENSE_REFUSAL_RESPONSE_DESCRIPTION } from '../license/license-refused
 
 /**
  * Who may clear an alert. Plugin alerts reset the plugin globally (plugin managers); reader alerts belong to the
- * reader editor (resources.update). A time zone conflict is a reader's alert that shows on the plugins page too.
+ * reader editor (resources.update).
  */
 const CLEAR_PERMISSIONS: Record<string, SystemPermission[]> = {
   'breaker-open': ['system.plugins.manage'],
   'load-failure': ['system.plugins.manage'],
   'crash-loop': ['resources.update'],
-  'time-zone-conflict': ['resources.update', 'system.plugins.manage'],
 };
 
 /** Admin side of the reader UI: settings, contribution status and alerts (ATT-1187 phase A). */
@@ -143,8 +142,7 @@ export class ReaderUiAdminController {
   @ApiOperation({
     summary:
       'Clear a reader UI alert. Plugin alerts (open breaker, load failure) reset the plugin globally and need ' +
-      'system.plugins.manage; a reader crash-loop alert needs resources.update; a reader time-zone-conflict ' +
-      'alert needs either.',
+      'system.plugins.manage; a reader crash-loop alert needs resources.update.',
     operationId: 'clearReaderUiAlert',
   })
   @ApiResponse({ status: 200, type: ReaderUiAlertDto })

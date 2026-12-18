@@ -26,6 +26,7 @@ export function toNotificationRecipient(user: User): ResourceNotificationRecipie
     lastName: user.lastName,
     email: user.email,
     locale: user.locale,
+    dateTimeLocale: user.dateTimeLocale ?? null,
   };
 }
 

@@ -40,8 +40,7 @@ Ressource aktiviert. Bei Ressourcen ohne aktivierte Reservierungen ändert sich 
 - Ein kompakter Bereich **Diese Woche** auf der Detailseite der Ressource und eine Liste **Meine Reservierungen** für Mitglieder.
 - Eine Seite **Reservierungen verwalten** in der Seitenleiste für Verwaltende einer Ressource (Genehmigungen und alle
   Buchungen).
-- Eine Gruppe **Reservierungen** in den Ressourceneinstellungen und ein Bereich **Reservierungen** in den
-  Systemeinstellungen (Zeitzone) für Administratoren.
+- Eine Gruppe **Reservierungen** in den Ressourceneinstellungen.
 - Attractap-Reader mit Bildschirm, die Buchungshinweise zeigen und Rückfragen stellen (siehe
   [Reader-Anzeige](attractap/reader-ui.md)). An einem Attractap Touch ab Firmware 2.23.0 können Mitglieder dort auch
   [buchen, ändern und stornieren](attractap/using-the-reader.md#eine-maschine-reservieren).
@@ -49,11 +48,11 @@ Ressource aktiviert. Bei Ressourcen ohne aktivierte Reservierungen ändert sich 
 
 ## In diesem Bereich
 
-| Seite                                                                   | Für             | Inhalt                                                                          |
-| ----------------------------------------------------------------------- | --------------- | ------------------------------------------------------------------------------- |
-| [Reservierungen nutzen](plugins/reservations/using-reservations.md)     | Mitglieder      | Buchen, Ändern, Check-in, Genehmigung, Startschutz, Reader, Feeds               |
-| [Reservierungen administrieren](plugins/reservations/administration.md) | Administratoren | Installation, Einstellungen pro Ressource, Zeitzone, E-Mail-Vorlagen, Audit-Log |
-| [Reservierungs-API](plugins/reservations/api.md)                        | Integratoren    | REST-Endpunkte und Fehlercodes                                                  |
+| Seite                                                                   | Für             | Inhalt                                                                                 |
+| ----------------------------------------------------------------------- | --------------- | -------------------------------------------------------------------------------------- |
+| [Reservierungen nutzen](plugins/reservations/using-reservations.md)     | Mitglieder      | Buchen, Ändern, Check-in, Genehmigung, Startschutz, Reader, Feeds                      |
+| [Reservierungen administrieren](plugins/reservations/administration.md) | Administratoren | Installation, Einstellungen pro Ressource, Zeitzone (`TZ`), E-Mail-Vorlagen, Audit-Log |
+| [Reservierungs-API](plugins/reservations/api.md)                        | Integratoren    | REST-Endpunkte und Fehlercodes                                                         |
 
 ## Siehe auch
 

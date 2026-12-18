@@ -120,7 +120,7 @@ You need the permission to manage plugins (`system.plugins.manage`).
    - **Patch only**
    - **Patch and minor** (the preselected step; minor releases of `0.x` versions count as minor)
    - **Follow package policy**: updates within each plugin's requested version, range or channel
-4. Choose at least one **weekday**, the **start time**, the **duration** (1 minute to 24 hours) and the **time zone**. The time zone is filled in from your browser until one has been saved.
+4. Choose at least one **weekday**, the **start time**, the **duration** (1 minute to 24 hours); the window is read in the server's time zone, which the panel names.
 5. Check the **next update window** shown below the fields, click **Turn on automatic updates** and confirm.
 
 To turn them off again, switch **Install updates automatically** off and save. With **Check for plugin updates** off, nothing is looked up and nothing is installed.
@@ -129,7 +129,7 @@ To turn them off again, switch **Install updates automatically** off and save. W
 
 - Attraccess **installs updates and restarts only inside the window**, on the chosen weekdays. After installing the updates that are due, it restarts once, without waiting for the [Restart required](#restart-to-apply-changes) banner; that restart also applies changes made by hand that still wait for one. The restart interrupts use for a short time, so choose a time when that is acceptable.
 - A window belongs to the weekday on which it starts and may run past midnight: a Monday window starting at 23:00 for two hours ends on Tuesday at 01:00.
-- The start is a clock time in the chosen time zone, so daylight saving changes do not move it. A start time that the clock skips on that night moves forward by the skipped hour; one that occurs twice opens the window the first time. The duration is elapsed time, so on the day the clocks go back, a 24-hour (1440-minute) window that starts at the same local time every day leaves one hour uncovered, and on the day they go forward, consecutive windows overlap by an hour. The server's own time zone (`TZ`) does not matter.
+- The start is a clock time in the server's time zone (`TZ`; without it the system time zone, UTC in the Docker image), so daylight saving changes do not move it. A start time that the clock skips on that night moves forward by the skipped hour; one that occurs twice opens the window the first time. The duration is elapsed time, so on the day the clocks go back, a 24-hour (1440-minute) window that starts at the same local time every day leaves one hour uncovered, and on the day they go forward, consecutive windows overlap by an hour.
 - Attraccess does not start an installation in the last two minutes of a window (in windows shorter than four minutes: in their second half). If an installation is still running when the window closes, or automatic updates are switched off in the meantime, Attraccess does not restart then. The **Restart required** banner stays until you choose **Restart now**, Attraccess restarts for another reason, or an update window opens while automatic updates are on.
 
 ### What is installed
@@ -148,7 +148,7 @@ Under **⋯ → Manage version → Update settings**, **Plugin automatic update 
 
 ### After upgrading Attraccess
 
-An update policy saved through the API by an earlier version does not count as turned on: after the upgrade, automatic updates are **off**. Whether the host looks for updates is kept, and the old daily window is kept as a schedule on every weekday in UTC. A policy saved with the old mode `off` comes back as **Patch and minor** with automatic updates off, so **Settings → Plugins** starts announcing updates again; to stop that, turn **Check for plugin updates** off. Per-plugin update policies other than **Inherit global policy** and **Off** are reset to **Inherit global policy**. The server log says so once. A plugin manager turns automatic updates on in the panel.
+An update policy saved through the API by an earlier version does not count as turned on: after the upgrade, automatic updates are **off**. Whether the host looks for updates is kept, and the old daily window is kept as a schedule on every weekday, in the server's time zone (`TZ`). A policy saved with the old mode `off` comes back as **Patch and minor** with automatic updates off, so **Settings → Plugins** starts announcing updates again; to stop that, turn **Check for plugin updates** off. Per-plugin update policies other than **Inherit global policy** and **Off** are reset to **Inherit global policy**. The server log says so once. A plugin manager turns automatic updates on in the panel.
 
 ### API
 
@@ -159,12 +159,12 @@ The panel uses `GET` and `POST /api/plugins/update-policy` (permission `system.p
   "checksEnabled": true,
   "automaticUpdates": true,
   "mode": "minor",
-  "schedule": { "weekdays": [1, 2, 3, 4, 5], "startMinute": 120, "durationMinutes": 120, "timeZone": "Europe/Berlin" },
+  "schedule": { "weekdays": [1, 2, 3, 4, 5], "startMinute": 120, "durationMinutes": 120 },
   "prerelease": false
 }
 ```
 
-Weekdays are numbered from 1 (Monday) to 7 (Sunday), and `startMinute` is the minute of the day (120 is 02:00). Without a time zone the host uses UTC. Invalid values, unknown fields (including the former `maintenanceWindow`) and switching on without a weekday are answered with `400`.
+Weekdays are numbered from 1 (Monday) to 7 (Sunday), and `startMinute` is the minute of the day (120 is 02:00). The window always runs in the server's time zone (`TZ`); a `timeZone` sent in `schedule` is accepted and ignored (an update policy that saved one before keeps working). The response names that zone in the read-only field `serverTimeZone`. Invalid values, unknown fields (including the former `maintenanceWindow`) and switching on without a weekday are answered with `400`.
 
 ## Uploading a Plugin
 

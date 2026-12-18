@@ -1,6 +1,6 @@
 # Mein Konto
 
-<!-- llms-description: So verwalten Sie Ihr eigenes Konto: Profil, Sicherheit, RFID-Karten und Konto löschen. -->
+<!-- llms-description: So verwalten Sie Ihr eigenes Konto: Profil, Datums- und Zeitformat, Sicherheit, RFID-Karten und Konto löschen. -->
 
 Verwalten Sie Ihre persönlichen Kontoeinstellungen in Attraccess. Sie erreichen Ihre Kontoeinstellungen, indem Sie auf Ihr Profilsymbol in der oberen rechten Ecke klicken.
 Suchen Sie eine Einstellung über das Suchfeld und öffnen Sie dann den zugehörigen Eintrag. Die Einstellungen sind nach Identität, Anmeldung und Zugriff, Einstellungen sowie erweiterten Aktionen gruppiert.
@@ -40,6 +40,12 @@ Attraccess zeigt dann Ihren Namen statt Ihres Benutzernamens an (z. B. in Listen
 
 > [!NOTE]
 > Wenn Sie sich über SSO angemeldet haben, können Sie Ihr Passwort möglicherweise nicht in Attraccess ändern. Ändern Sie es stattdessen bei Ihrem SSO-Anbieter.
+
+### Datum und Uhrzeit
+
+Unter **Datum und Uhrzeit** legen Sie unabhängig von der App-Sprache fest, wie Datum und Uhrzeit für Sie geschrieben werden: Sie folgen entweder der App-Sprache oder geben einen Formatierungs-Sprachcode wie `en-GB`, `en-US` oder `de-DE` ein. Die Vorschau zeigt das Ergebnis.
+
+Attraccess verwendet dieses Format auch in den E-Mails, die es Ihnen sendet, zum Beispiel in der Nutzungsquittung, in den E-Mails „Sitzung beendet“ und „Sitzung endet bald“ und in den Hinweisen zu Ihrer Zwei-Faktor-Anmeldung. Ohne Formatierungs-Sprachcode verwenden E-Mails das Format Ihrer E-Mail-Sprache. Die Webseiten zeigen Zeiten in der Zeitzone Ihres Browsers; E-Mails, Reader und Reservierungen verwenden die Zeitzone der Attraccess-Instanz, die in E-Mails hinter der Uhrzeit steht (zum Beispiel `MEZ`).
 
 ## Sicherheit
 

@@ -18,6 +18,9 @@ import { SettingsController } from '../settings/settings.controller';
 import { SettingsAdministrationService } from '../settings/settings-administration.service';
 import { projectAuditRow } from './recorder/audit-row';
 import { MqttServerUpdateChecks } from '../mqtt/mqtt-server-update-checks';
+
+// The instance's time zone is a process setting; the spec chooses it, so the audited zone does not follow the host.
+jest.mock('../common/server-time-zone', () => ({ serverTimeZone: () => 'Europe/Berlin' }));
 const req = { user: { id: 42, authenticationMethod: 'api-token', apiTokenId: 9 } } as AuthenticatedRequest;
 const secret = 'SECRET_MUST_NOT_BE_RECORDED';
 const plugin = {
@@ -330,7 +333,7 @@ describe('administration lifecycle hooks', () => {
         checksEnabled: true,
         mode: 'minor',
         automaticUpdates: true,
-        schedule: { weekdays: [1, 5], startMinute: 180, durationMinutes: 60, timeZone: 'Europe/Berlin' },
+        schedule: { weekdays: [1, 5], startMinute: 180, durationMinutes: 60 },
         prerelease: false,
       }),
     };

@@ -7,7 +7,6 @@
   "slots": {
     "overview": "This week",
     "settings": "Reservations",
-    "admin": "Reservations",
     "account": "Calendar feeds (iCal)"
   },
   "common": {
@@ -70,7 +69,6 @@
     },
     "INVALID_RANGE": "The selected time range is not valid.",
     "INVALID_SETTINGS": "Some settings are not valid.",
-    "INVALID_TIMEZONE": "This timezone is not valid.",
     "RANGE_TOO_LARGE": "The requested time range is too large.",
     "FORBIDDEN": "You are not allowed to do this.",
     "RESERVATION_NOT_FOUND": "This reservation does not exist.",
@@ -418,20 +416,6 @@
         "many": "The settings were saved and {{count}} upcoming bookings were cancelled."
       }
     }
-  },
-  "admin": {
-    "description": "The timezone used for bookable hours, the booking time grid, notifications and calendar feeds.",
-    "loadFailed": "The timezone setting could not be loaded",
-    "current": "Timezone",
-    "default": "server default: {{timezone}}",
-    "search": "Search timezones",
-    "searchPlaceholder": "e.g. Europe/Berlin",
-    "matches": "{{count}} matching",
-    "matchesTruncated": "{{total}} matching, showing the first {{shown}}. Type to narrow the list.",
-    "list": "Timezones",
-    "saved": "Timezone saved",
-    "savedBody": "Reservations now use {{timezone}}.",
-    "failed": "Timezone could not be saved"
   },
   "feeds": {
     "title": "Calendar feeds",

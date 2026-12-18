@@ -12,7 +12,6 @@ import {
 import { Time } from '@internationalized/date';
 import { useState } from 'react';
 import { usePluginsTranslations } from '../usePluginsTranslations';
-import { TimeZoneField } from './TimeZoneField';
 import type { UpdatePolicyForm, UpdatePolicyFormErrors } from './updatePolicyForm';
 
 /** ISO weekdays, Monday first. */
@@ -23,10 +22,12 @@ interface Props {
   errors: UpdatePolicyFormErrors;
   onChange: (changes: Partial<UpdatePolicyForm>) => void;
   isDisabled: boolean;
+  /** The time zone of the server, in which the start time is read. */
+  timeZone: string;
 }
 
-/** When automatic updates may install and restart: weekdays, start time, duration and time zone. */
-export function UpdateScheduleFields({ form, errors, onChange, isDisabled }: Props) {
+/** When automatic updates may install and restart: weekdays, start time and duration. */
+export function UpdateScheduleFields({ form, errors, onChange, isDisabled, timeZone }: Props) {
   const { t } = usePluginsTranslations();
   // The time field keeps its last complete value while a segment is empty, but goes on showing the gap. Remounting it
   // when focus leaves makes it show the value that will be saved.
@@ -55,7 +56,7 @@ export function UpdateScheduleFields({ form, errors, onChange, isDisabled }: Pro
         </div>
         {errors.weekdays ? <FieldError>{t('autoUpdates.weekdaysRequired')}</FieldError> : null}
       </CheckboxGroup>
-      <div className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid items-start gap-4 sm:grid-cols-2">
         <TimeField
           key={startFieldKey}
           onBlur={(event) => {
@@ -75,6 +76,7 @@ export function UpdateScheduleFields({ form, errors, onChange, isDisabled }: Pro
           <TimeField.Group>
             <TimeField.Input>{(segment) => <TimeField.Segment segment={segment} />}</TimeField.Input>
           </TimeField.Group>
+          <Description>{t('autoUpdates.timeZoneHint', { timeZone })}</Description>
           {errors.startMinute ? <FieldError>{t('autoUpdates.startRequired')}</FieldError> : null}
         </TimeField>
         <NumberField
@@ -96,12 +98,6 @@ export function UpdateScheduleFields({ form, errors, onChange, isDisabled }: Pro
           <Description>{t('autoUpdates.durationHint')}</Description>
           {errors.durationMinutes ? <FieldError>{t('autoUpdates.durationInvalid')}</FieldError> : null}
         </NumberField>
-        <TimeZoneField
-          value={form.timeZone}
-          onChange={(timeZone) => onChange({ timeZone })}
-          isInvalid={Boolean(errors.timeZone)}
-          isDisabled={isDisabled}
-        />
       </div>
     </div>
   );

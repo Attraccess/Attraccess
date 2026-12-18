@@ -1,4 +1,5 @@
 # Einweisungen
+
 <!-- llms-description: Erklärt Einweisungen (Sicherheitsunterweisungen für den Zugang zu einer Ressource), ihre Rollen sowie Erteilen, Entziehen und Verwalten. -->
 
 Eine Einweisung ist eine Sicherheitsunterweisung, die einem Benutzer den Zugang zu einer Ressource gewährt. Bevor ein Benutzer eine Nutzungssitzung starten kann, muss er für die Ressource (oder eine Gruppe, die die Ressource enthält) eingewiesen sein.
@@ -16,11 +17,11 @@ Einige Ressourcen können außerdem **beaufsichtigte Nutzung** erlauben oder erf
 
 ## Rollen
 
-| Rolle | Berechtigungen |
-|-------|---------------|
-| **Benutzer** | Ressource nach erfolgter Einweisung nutzen |
-| **Wartender** | Ressource nutzen und steuern sowie Wartungen verwalten — kann jedoch keine Einweisungen erteilen |
-| **Einweiser** | Alles, was ein Wartender darf, plus Einweisungen für andere Benutzer erteilen und entziehen |
+| Rolle                   | Berechtigungen                                                                                     |
+| ----------------------- | -------------------------------------------------------------------------------------------------- |
+| **Benutzer**            | Ressource nach erfolgter Einweisung nutzen                                                         |
+| **Wartender**           | Ressource nutzen und steuern sowie Wartungen verwalten — kann jedoch keine Einweisungen erteilen   |
+| **Einweiser**           | Alles, was ein Wartender darf, plus Einweisungen für andere Benutzer erteilen und entziehen        |
 | **Ressourcenverwalter** | Alle oben genannten Rechte, plus Einweiser/Wartende verwalten und Ressourceneinstellungen anpassen |
 
 Bei beaufsichtigten Sitzungen ist die Aufsicht ein Einweiser, der die Sitzung bestätigt und für die Beaufsichtigung verantwortlich bleibt. Ein Wartender oder Ressourcenverwalter darf nur beaufsichtigen, wenn er zusätzlich Einweiser ist.
@@ -90,11 +91,11 @@ Das ist praktisch, wenn Sie mehrere ähnliche Ressourcen haben, zum Beispiel all
 
 Ressourcenverwalter können für jede Ressource festlegen, wie Einweisungen und Beaufsichtigung zusammenwirken:
 
-| Modus | Bedeutung |
-|-------|-----------|
-| **Einweisung erforderlich** | Nur eingewiesene Benutzer dürfen eine Sitzung starten. Dies ist das Standardverhalten. |
-| **Beaufsichtigung erlaubt** | Eingewiesene Benutzer dürfen selbst starten. Nicht eingewiesene Benutzer dürfen eine beaufsichtigte Sitzung starten, wenn eine Aufsicht anwesend ist. |
-| **Beaufsichtigung erforderlich** | Jede Sitzung erfordert eine anwesende Aufsicht, auch für eingewiesene Benutzer. |
+| Modus                            | Bedeutung                                                                                                                                             |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Einweisung erforderlich**      | Nur eingewiesene Benutzer dürfen eine Sitzung starten. Dies ist das Standardverhalten.                                                                |
+| **Beaufsichtigung erlaubt**      | Eingewiesene Benutzer dürfen selbst starten. Nicht eingewiesene Benutzer dürfen eine beaufsichtigte Sitzung starten, wenn eine Aufsicht anwesend ist. |
+| **Beaufsichtigung erforderlich** | Jede Sitzung erfordert eine anwesende Aufsicht, auch für eingewiesene Benutzer.                                                                       |
 
 Bei einer Maschine mit [parallelen Sitzungen](resources/creating-resources.md#maximale-parallele-sitzungen) ist eine beaufsichtigte Sitzung eine Sitzung (die der beaufsichtigten Person) mit verknüpfter Aufsicht. Die Aufsicht zählt nicht zum Limit, kann beliebig viele Sitzungen an derselben Maschine beaufsichtigen und gleichzeitig eine eigene Sitzung haben. Die beaufsichtigte Person darf an dieser Maschine noch keine Sitzung haben. Ein Leser kann für die Beaufsichtigung vorbereitet werden, solange mindestens ein Platz frei ist.
 
@@ -115,12 +116,12 @@ Die automatische Einweisung kann deaktiviert werden, indem der Schwellenwert lee
 
 Jede Einweisungsänderung wird protokolliert mit:
 
-| Feld | Beschreibung |
-|------|-------------|
-| **Zeitstempel** | Wann die Aktion stattfand |
-| **Benutzer** | Wer die Aktion durchgeführt hat |
-| **Aktion** | Erteilung oder Entzug |
-| **Kommentar** | Optionale Begründung oder Notiz |
+| Feld            | Beschreibung                    |
+| --------------- | ------------------------------- |
+| **Zeitstempel** | Wann die Aktion stattfand       |
+| **Benutzer**    | Wer die Aktion durchgeführt hat |
+| **Aktion**      | Erteilung oder Entzug           |
+| **Kommentar**   | Optionale Begründung oder Notiz |
 
 Dieses Protokoll ist auf der Detailseite der Ressource einsehbar und ermöglicht die Nachverfolgung, wer wann Zugang erteilt oder entzogen hat.
 

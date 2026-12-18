@@ -1,4 +1,5 @@
 import { formatCredits } from '@attraccess/shared';
+import { serverTimeZone } from '../common/server-time-zone';
 import type { ReceiptItem, ReceiptUsage } from './email-receipt.types';
 
 /** Adds `value` decimal strings exactly; whole milliseconds and meter decimals alike. */
@@ -19,8 +20,8 @@ function sumDecimals(values: string[]): string {
 }
 
 /**
- * Formats a segment's time range in the receipt's language: "20.09.26, 10:00 – 10:30" on one day, both dates
- * otherwise. Times are in the zone of the API process, which is named on the end.
+ * Formats a segment's time range in the date and time locale of the email (`emailDateTimeLocale`): "20.09.26, 10:00 –
+ * 10:30 MESZ" on one day, both dates otherwise. Times are in the server zone, which is named on the end.
  */
 export function segmentRangeFormatter(locale: string, timeZone?: string) {
   const day = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeZone });
@@ -53,23 +54,25 @@ export function segmentRangeFormatter(locale: string, timeZone?: string) {
 
 export type SegmentRangeFormatter = ReturnType<typeof segmentRangeFormatter>;
 
-/** Number and time formatters of a receipt in the reader's language. */
-export function receiptFormatters(locale: string): {
+/**
+ * Number and time formatters of a receipt. Numbers follow `numberLocale`, the reader's language. The segment time
+ * ranges follow `dateTimeLocale`, the locale every date and time of the email uses (`emailDateTimeLocale`), in the
+ * server zone.
+ */
+export function receiptFormatters(
+  numberLocale: string,
+  dateTimeLocale: string,
+): {
   secondsFormatter: Intl.NumberFormat;
   formatRange: SegmentRangeFormatter;
 } {
   const secondsFormatOptions = { maximumFractionDigits: 3 };
+  const formatRange = segmentRangeFormatter(dateTimeLocale, serverTimeZone());
   try {
-    return {
-      secondsFormatter: new Intl.NumberFormat(locale, secondsFormatOptions),
-      formatRange: segmentRangeFormatter(locale),
-    };
+    return { secondsFormatter: new Intl.NumberFormat(numberLocale, secondsFormatOptions), formatRange };
   } catch {
     // Persisted locales are not restricted to valid Intl tags. Match the default email language.
-    return {
-      secondsFormatter: new Intl.NumberFormat('en', secondsFormatOptions),
-      formatRange: segmentRangeFormatter('en'),
-    };
+    return { secondsFormatter: new Intl.NumberFormat('en', secondsFormatOptions), formatRange };
   }
 }
 
@@ -118,10 +121,16 @@ export function describeAllocation(
 }
 
 /** The `usage` of the receipt template; `continues` is set when the part ended at a project switch. */
-export function receiptUsageContext(usage: ReceiptUsage, roundedMinutes: number | undefined, continues: boolean) {
+export function receiptUsageContext(
+  usage: ReceiptUsage,
+  roundedMinutes: number | undefined,
+  continues: boolean,
+  formatDateTime: (value: Date | string | null | undefined) => string | null,
+) {
   return {
-    startTime: usage.startTime?.toISOString?.() ?? usage.startTime,
-    endTime: usage.endTime?.toISOString?.() ?? usage.endTime,
+    // Formatted for the recipient; `endTime` is also shown as "Charged until" on a split part.
+    startTime: formatDateTime(usage.startTime),
+    endTime: formatDateTime(usage.endTime),
     roundedMinutes,
     billingFactor: usage.billingFactor == null ? undefined : `${usage.billingFactor}%`,
     continues,

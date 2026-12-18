@@ -1,4 +1,4 @@
-export type ReaderUiAlertKind = 'breaker-open' | 'load-failure' | 'crash-loop' | 'time-zone-conflict';
+export type ReaderUiAlertKind = 'breaker-open' | 'load-failure' | 'crash-loop';
 
 /**
  * Host-owned admin alert of the reader UI: an open circuit breaker, an ACCESS_HOOKS load failure, a reader crash-loop
