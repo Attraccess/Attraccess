@@ -11,6 +11,8 @@ import { ParallelSessionsDisplay } from '../ParallelSessionsDisplay';
 // The "Is the machine OK?" check in the end flows of the resource page, with the real hook and dialog.
 const state = vi.hoisted(() => ({
   modules: ['maintenance'] as string[],
+  valid: true,
+  licenseFailed: false,
   canManage: false,
   setting: true,
   forms: vi.fn(),
@@ -21,7 +23,10 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock('@attraccess/react-query-client', () => ({
-  useGetLicenseInformation: () => ({ data: { modules: state.modules } }),
+  useGetLicenseInformation: () =>
+    state.licenseFailed
+      ? { data: undefined, isPending: false, failureCount: 3, isFetchedAfterMount: true, fetchStatus: 'idle' }
+      : { data: { valid: state.valid, modules: state.modules } },
   useCanManageMaintenance: () => ({ data: { canManage: state.canManage } }),
   useGetOneResourceById: () => ({ data: { id: 5, askMaintenanceCheckOnSessionEnd: state.setting } }),
   useListMaintenanceRequestsKey: 'maintenance-requests',
@@ -46,7 +51,7 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   useTranslations: () => ({ t: (key: string) => key, tExists: () => true }),
 }));
 vi.mock('../../../../../hooks/useAuth', () => ({
-  useAuth: () => ({ user: { id: 1 }, hasPermission: () => true }),
+  useAuth: () => ({ user: { id: 1 }, isAuthenticated: true, hasPermission: () => true }),
 }));
 vi.mock('../../../../../hooks/useNetworkRestriction', () => ({
   useNetworkRestriction: () => ({ isRestricted: () => false }),
@@ -78,6 +83,8 @@ const endBody = () => state.end.mock.calls[0][0].body;
 describe('"Is the machine OK?" before ending your own session', () => {
   beforeEach(() => {
     state.modules = ['maintenance'];
+    state.valid = true;
+    state.licenseFailed = false;
     state.canManage = false;
     state.setting = true;
     state.endOptions = [];
@@ -183,6 +190,8 @@ describe('"Is the machine OK?" before ending your own session', () => {
 
   it.each([
     ['without the maintenance license', () => (state.modules = [])],
+    ['with an invalid license that lists maintenance', () => (state.valid = false)],
+    ['when the license failed to load', () => (state.licenseFailed = true)],
     ['for somebody who manages maintenance', () => (state.canManage = true)],
     ['when the resource does not ask', () => (state.setting = false)],
   ])('is skipped %s', async (_name, arrange) => {

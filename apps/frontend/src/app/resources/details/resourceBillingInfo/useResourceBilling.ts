@@ -1,11 +1,11 @@
 import { useMemo } from 'react';
 import {
   useGetBillingConfiguration,
-  useGetLicenseInformation,
   useGetOneResourceById,
   useGetResourceBillingConfiguration,
   useListResourceMeters,
 } from '@attraccess/react-query-client';
+import { useModuleLicense } from '../../../../components/licenseRefusal/useModuleLicense';
 import { dbCurrencyToUserCurrency } from '@attraccess/shared';
 
 export interface BillingItem {
@@ -39,9 +39,9 @@ export interface ResourceBilling {
 
 /** A resource's prices. Shared by the price card, the page header and the section summaries. */
 export function useResourceBilling(resourceId: number): ResourceBilling {
-  const { data: license } = useGetLicenseInformation();
+  const { status: licenseStatus } = useModuleLicense('billing');
   // The billing API needs its license module: without it, nothing is asked that would only be refused.
-  const hasBilling = !!license?.modules.includes('billing');
+  const hasBilling = licenseStatus === 'licensed';
   const { data: configuration } = useGetBillingConfiguration(undefined, undefined, { enabled: hasBilling });
   const { data: resourceConfiguration } = useGetResourceBillingConfiguration({ path: { resourceId } }, undefined, {
     enabled: hasBilling,

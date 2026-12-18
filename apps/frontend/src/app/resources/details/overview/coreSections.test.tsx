@@ -27,12 +27,14 @@ const state = vi.hoisted(() => ({
   metering: {} as unknown,
   tracking: 'waiting',
   modules: ['billing', 'maintenance'],
+  licenseQuery: undefined as object | undefined,
 }));
 
 vi.mock('../../../../hooks/useIsDesktop', () => ({ useMediaQuery: () => state.phone }));
 vi.mock('../../../../hooks/useAuth', () => ({
   useAuth: () => ({
     user: { id: 1 },
+    isAuthenticated: true,
     hasPermission: (permission: string) =>
       state.viewer === 'admin' || (state.viewer === 'billing' && permission === 'billing.manage'),
   }),
@@ -84,7 +86,7 @@ vi.mock('@attraccess/react-query-client', async (original) => ({
   useResourceIntroducersGetNames: () => query([{ userId: 2, username: 'Alex', role: 'introducer' }]),
   useCanManageMaintenance: () => query({ canManage: ['admin', 'maintainer'].includes(state.viewer) }),
   useResourceUsageCanControl: () => query({ canControl: ['member', 'maintainer'].includes(state.viewer) }),
-  useGetLicenseInformation: () => query({ modules: state.modules }),
+  useGetLicenseInformation: () => state.licenseQuery ?? query({ valid: true, modules: state.modules }),
   useGetBillingConfiguration: () => query({ currency: '€', minorUnit: 2 }),
   useGetResourceBillingConfiguration: () =>
     query({ configuration: { creditsPerUsage: 100, creditsPerMinute: 25 }, additionalItems: [] }),
@@ -151,6 +153,7 @@ beforeEach(() => {
   state.metering = { meters: [], unsettled: [] };
   state.tracking = 'waiting';
   state.modules = ['billing', 'maintenance'];
+  state.licenseQuery = undefined;
   usePluginState.setState({ plugins: [] });
   if (!Element.prototype.getAnimations)
     Object.defineProperty(Element.prototype, 'getAnimations', { configurable: true, value: () => [] });
@@ -346,6 +349,21 @@ describe('resource page per viewer', () => {
     expect(tiles()).toEqual(['maintenance', 'usage']);
     expect(cy('resource-status-chip')).toHaveTextContent('Under maintenance');
     expect(attention().some((item) => item.textContent?.includes('Chiller'))).toBe(true);
+  });
+
+  it.each([
+    ['an invalid license that lists both modules', { data: { valid: false, modules: ['billing', 'maintenance'] } }],
+    [
+      'a license that failed to load',
+      { data: undefined, isPending: false, failureCount: 3, isFetchedAfterMount: true, fetchStatus: 'idle' },
+    ],
+  ])('gives an admin no maintenance and no prices tile for %s', (_name, licenseQuery) => {
+    state.licenseQuery = licenseQuery;
+    mount('admin');
+
+    expect(tiles()).not.toContain('maintenance');
+    expect(tiles()).not.toContain('prices');
+    expect(tiles()).toContain('usage');
   });
 
   it('gives an introducer only people', () => {
