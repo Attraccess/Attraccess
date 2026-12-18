@@ -12,6 +12,8 @@ const state = vi.hoisted(() => ({
   success: vi.fn(),
   error: vi.fn(),
   topic: 'details',
+  groupKeys: [] as string[],
+  pluginGroups: [] as { key: string; label: string; items: { key: string; content?: React.ReactNode }[] }[],
   options: {} as { onSuccess: (resource: Resource) => void },
 }));
 
@@ -37,12 +39,19 @@ vi.mock('../../../components/toastProvider', () => ({
 }));
 
 vi.mock('../../../components/settingsDirectory', () => ({
-  SettingsDirectory: ({ groups }: { groups: { items: { key: string; content?: React.ReactNode }[] }[] }) => {
+  SettingsDirectory: ({
+    groups,
+  }: {
+    groups: { key: string; items: { key: string; content?: React.ReactNode }[] }[];
+  }) => {
+    state.groupKeys = groups.map((group) => group.key);
     const items = groups.flatMap((group) => group.items);
     return items.find((item) => item.key === state.topic)?.content;
   },
 }));
-vi.mock('../../plugins/PluginSettingsSlots', () => ({ ResourceSettingsPluginSlot: () => null }));
+vi.mock('../../plugins/useResourcePluginSettingsGroups', () => ({
+  useResourcePluginSettingsGroups: () => state.pluginGroups,
+}));
 vi.mock('../editModal/tabs/shared', () => ({
   SharedDataTab: ({
     formData,
@@ -61,6 +70,7 @@ vi.mock('../editModal/resourceMetadataEditor', () => ({ ResourceMetadataEditor: 
 beforeEach(() => {
   vi.clearAllMocks();
   state.topic = 'details';
+  state.pluginGroups = [];
   state.resource = { id: 1, name: 'Original', type: 'machine' } as Resource;
 });
 
@@ -81,6 +91,12 @@ it('keeps edits made during an in-flight save and allows saving them next', () =
   expect(state.mutate).toHaveBeenLastCalledWith(
     expect.objectContaining({ body: expect.objectContaining({ name: 'Later edit' }) }),
   );
+});
+
+it('lists the plugin groups after the core groups', () => {
+  state.pluginGroups = [{ key: 'plugin:reservations:settings', label: 'Reservations', items: [] }];
+  render(<ResourceSettingsPage />);
+  expect(state.groupKeys).toEqual(['general', 'access', 'automation', 'plugin:reservations:settings']);
 });
 
 it.each([

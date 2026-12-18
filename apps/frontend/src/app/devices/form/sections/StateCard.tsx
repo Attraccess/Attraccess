@@ -1,8 +1,10 @@
 import { useDeviceForm } from '../DeviceFormContext';
+import { SuggestingTextInput } from '../fields/SuggestingTextInput';
 import { TextInput } from '../fields/TextInput';
 import type { DraftState } from '../model/draft';
 import { renamed } from '../model/renamed';
 import { replaced, without } from '../model/replaced';
+import { stateTopic } from '../samples/stateTopic';
 import { StateTrial } from '../trials/StateTrial';
 import { useFormTranslations } from '../useFormTranslations';
 import { ItemCard } from './ItemCard';
@@ -45,9 +47,10 @@ export function StateCard({ index, state }: Readonly<{ index: number; state: Dra
         onChange={(name) => set(renamed(state, name, draft.states, 'state'))}
       />
       <StateSourceFields path={`${path}.source`} source={state.source} onChange={(source) => set({ source })} />
-      <TextInput
+      <SuggestingTextInput
         path={`${path}.path`}
         label={t('states.valuePath')}
+        source={{ connectionId: state.source.connectionId, kind: 'paths', topic: stateTopic(state) }}
         description={t('states.valuePathHint')}
         value={state.path}
         onChange={(valuePath) => set({ path: valuePath })}

@@ -390,7 +390,7 @@ export class AvailabilityDto {
   @ApiProperty({
     type: () => [MaintenanceSpanDto],
     description:
-      'Maintenance windows overlapping [from - rules.bufferBeforeMinutes, to + rules.bufferAfterMinutes). A booking conflicts when its span including its buffers overlaps one',
+      'Maintenance windows overlapping [from - rules.bufferBeforeMinutes, to + rules.bufferAfterMinutes). They never block a booking; clients only warn that the resource may not be usable then.',
   })
   maintenance!: MaintenanceSpanDto[];
 }

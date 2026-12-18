@@ -113,8 +113,10 @@ function open(props: Partial<PairingDialogProps> = {}) {
 }
 
 const approveButton = () => screen.getByRole('button', { name: 'Approve' });
-const type = (text: string) =>
-  fireEvent.change(screen.getByRole('textbox', { name: /code on the reader/i }), { target: { value: text } });
+const codeInput = () => screen.getByRole('textbox', { name: /code on the reader/i });
+const type = (text: string) => fireEvent.change(codeInput(), { target: { value: text } });
+const paste = (text: string) => fireEvent.paste(codeInput(), { clipboardData: { getData: () => text } });
+const codeBoxes = () => document.querySelectorAll('[data-slot="input-otp-slot"]');
 const apiError = (status: number, body: Record<string, unknown>) => Object.assign(new Error('x'), { status, body });
 
 describe('PairingDialog', () => {
@@ -153,7 +155,7 @@ describe('PairingDialog', () => {
 
     it('does not cancel an approval that is already on its way', async () => {
       const { onClose } = open({ pairingId: 'p1' });
-      type('k7p 3xq');
+      paste('k7p 3xq');
       await userEvent.click(approveButton());
       expect(mocks.approve).toHaveBeenCalledTimes(1);
       await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
@@ -174,7 +176,7 @@ describe('PairingDialog', () => {
       open({ pairingId: 'p1' });
       expect(document.querySelector('[data-cy="attractap-pairing-insecure-warning"]')).not.toBeNull();
       expect(screen.queryByRole('button', { name: /scan/i })).toBeNull();
-      type('k7p 3xq');
+      paste('k7p 3xq');
       expect(approveButton()).toBeEnabled();
     });
 
@@ -187,20 +189,52 @@ describe('PairingDialog', () => {
       const link = 'https://att.example/?enroll=K7P3XQ';
       expect(mocks.scanner.current?.findProblem(link)).toBeNull();
       act(() => mocks.scanner.current?.onScan(link));
-      expect(document.querySelector('[data-cy="attractap-pairing-code-input"]')).toHaveValue('K7P-3XQ');
+      expect(document.querySelector('[data-cy="attractap-pairing-code-input"]')).toHaveValue('K7P3XQ');
     });
   });
 
   describe('code step (touch)', () => {
-    it('needs a valid code and accepts any case, spaces and no hyphen', async () => {
+    it('needs a valid code and accepts any case', async () => {
       open({ pairingId: 'p1' });
       expect(approveButton()).toBeDisabled();
       type('k7p');
       expect(approveButton()).toBeDisabled();
-      type('k7p 3xq');
+      type('k7p3xq');
       expect(approveButton()).toBeEnabled();
       await userEvent.click(approveButton());
       expect(mocks.approve).toHaveBeenCalledWith({ path: { pairingId: 'p1' }, body: { mode: 'new', code: 'K7P3XQ' } });
+    });
+
+    it('shows six boxes as 3 + 3 and turns typed letters to upper case', () => {
+      open({ pairingId: 'p1' });
+      expect(codeBoxes()).toHaveLength(6);
+      expect(document.querySelectorAll('[data-slot="input-otp-group"]')).toHaveLength(2);
+      type('k7p3xq');
+      expect(codeInput()).toHaveValue('K7P3XQ');
+      expect(Array.from(codeBoxes()).map((box) => box.textContent)).toEqual(['K', '7', 'P', '3', 'X', 'Q']);
+    });
+
+    it.each(['0', '1', 'I', 'L', 'O', 'i', 'l', 'o', '-', '!'])('rejects %j as you type', (char) => {
+      open({ pairingId: 'p1' });
+      type('K7P');
+      type(`K7P${char}`);
+      expect(codeInput()).toHaveValue('K7P');
+    });
+
+    it.each(['K7P-3XQ', 'k7p3xq', ' K7P 3XQ '])('fills all boxes when %j is pasted', (pasted) => {
+      open({ pairingId: 'p1' });
+      paste(pasted);
+      expect(codeInput()).toHaveValue('K7P3XQ');
+      expect(approveButton()).toBeEnabled();
+    });
+
+    it('replaces a full code with a pasted one, and keeps it when the pasted code is not valid', () => {
+      open({ pairingId: 'p1' });
+      type('K7P3XQ');
+      paste('mnp-4rs');
+      expect(codeInput()).toHaveValue('MNP4RS');
+      paste('MNP-4R0');
+      expect(codeInput()).toHaveValue('MNP4RS');
     });
 
     it('asks whether the reader is new or takes over one, and offers the name only for a new reader', () => {
@@ -431,6 +465,13 @@ describe('PairingDialog', () => {
       expect(mocks.resolve).toHaveBeenCalledWith({ body: { code: 'K7P3XQ' } });
     });
 
+    it('neither shows nor looks up a ?enroll code that is not a valid code', () => {
+      mocks.pairing.current = undefined;
+      open({ presetCode: 'K7P3XQ9Z' });
+      expect(mocks.resolve).not.toHaveBeenCalled();
+      expect(codeInput()).toHaveValue('');
+    });
+
     it('marks an approval from the web flasher', async () => {
       mocks.pairing.current = undefined;
       open({ presetCode: 'K7P-3XQ', via: 'flasher' });
@@ -535,7 +576,7 @@ describe('PairingDialog', () => {
       expect(screen.getByText(/does not match the reader/)).toBeInTheDocument();
       expect(document.querySelector('[data-cy="attractap-pairing-code-input"]')).toHaveValue('');
       expect(approveButton()).toBeDisabled();
-      type('MNP-4RS');
+      type('mnp4rs');
       await userEvent.click(approveButton());
       expect(mocks.approve).toHaveBeenLastCalledWith({
         path: { pairingId: 'p1' },
@@ -564,10 +605,10 @@ describe('PairingDialog', () => {
       act(() => mocks.approveOptions.current?.onError?.(apiError(404, { message: 'PairingCodeNotFound' })));
       rerender(<PairingDialog {...props} presetCode="MNP-4RS" />);
       const input = () => document.querySelector('[data-cy="attractap-pairing-code-input"]');
-      expect(input()).toHaveValue('MNP-4RS');
-      type('ABC-DEF');
+      expect(input()).toHaveValue('MNP4RS');
+      type('ABCDEF');
       rerender(<PairingDialog {...props} presetCode="XYZ-234" />);
-      expect(input()).toHaveValue('ABC-DEF');
+      expect(input()).toHaveValue('ABCDEF');
     });
   });
 

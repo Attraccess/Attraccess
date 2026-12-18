@@ -168,7 +168,6 @@ export class ReservationService implements OnModuleDestroy {
         bufferBeforeMinutes: settings.bufferBeforeMinutes,
         bufferAfterMinutes: settings.bufferAfterMinutes,
       });
-      await this.slots.assertNoMaintenance(input.resourceId, span);
       return this.context.persistence.transaction(async (scope) => {
         if (settings.maxActiveBookingsPerUser > 0) {
           const live = await this.store.countLiveForUser(scope, actor.userId, input.resourceId, now);

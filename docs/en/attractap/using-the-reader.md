@@ -10,7 +10,7 @@ You need an RFID card linked to your Attraccess account. If you do not have one 
 
 1. Hold your card against the reader until your name appears at the top of the screen.
 2. Remove your card. You stay signed in and can choose a machine or door from the list.
-3. Tap the action on the **right** to use a resource, or its name on the **left** to see details.
+3. Tap the action on the **right** to use a resource, or its name or picture on the **left** to see details.
 
 ![Signed-in reader showing resource names on the left and Start, Einweisung and Öffnen buttons on the right](../../_media/attractap/resource-list-signed-in.png)
 
@@ -34,10 +34,10 @@ The signed-out card prompt keeps showing the clock when the selected resource is
 
 If a resource has a [picture](resources/creating-resources.md#pictures-at-the-reader) in Attraccess, a Touch reader with firmware 2.26.0 or later shows it:
 
-- In the **list**, as a square at the left of each row. A resource without a picture shows its initials on its status colour instead. A resource under maintenance is greyed.
+- In the **list**, as a square at the left of each row. From firmware 2.29.0, a resource without a picture shows the default Attraccess picture (the logo) instead; older firmware shows its initials. A resource under maintenance is greyed.
 - Behind the **card prompt** of a resource, under the clock.
 - Behind the **header** of the details, under the name and the status line.
-- In a round frame with a green check in the result **Nutzung gestartet** (Usage started).
+- In a round frame with a green check in the result **Nutzung gestartet** (Usage started). From firmware 2.29.0, a resource without a picture shows the default Attraccess picture there as well.
 
 ![The resource list with a picture at the left of each row](../../_media/attractap/resource-pictures-list.png)
 
@@ -47,11 +47,11 @@ If a resource has a [picture](resources/creating-resources.md#pictures-at-the-re
 
 ![The result Nutzung gestartet (Usage started) with the picture of the resource in a round frame and a green check](../../_media/attractap/resource-pictures-usage-started.png)
 
-The pictures arrive a moment after the list, one at a time, so a picture can be missing for a few seconds after the reader connected or after you opened a resource. Until it is there, and for every picture the reader cannot load, the screen looks as it did without pictures. When an administrator changes or removes a picture, the reader follows by itself.
+The pictures arrive a moment after the list, one at a time, so a picture can be missing for a few seconds after the reader connected or after you opened a resource. Until it is there, and for every picture the reader cannot load, the list and the result **Nutzung gestartet** show the default picture and the other screens look as they did without pictures. When an administrator changes or removes a picture, the reader follows by itself.
 
 ## The page of a resource
 
-Tap the name of a resource in the list to open its page (the details). From firmware 2.28.0 it is always built the same way, whatever state the machine is in:
+Tap the name or the picture of a resource in the list to open its page (the details). From firmware 2.28.0 it is always built the same way, whatever state the machine is in:
 
 ![The page of a free machine: name and status line, then the card with the price, the tiles, and Ressource verwenden at the bottom](../../_media/attractap/resource-page.png)
 
@@ -140,7 +140,7 @@ This works on readers with a touch display. Attractap Lite, BLE Bridge and plugi
 
 ### My balance
 
-Tap **€** at the top. **Mein Guthaben** (My balance) shows your current balance; a negative one is red. The cost of running sessions is not deducted yet. The arrow takes you back.
+Tap **€** at the top of the **resource list**. The button is not on a resource's own page. **Mein Guthaben** (My balance) shows your current balance; a negative one is red. The cost of running sessions is not deducted yet. The arrow takes you back.
 
 ![The Mein Guthaben page with the current balance and the Guthaben aufladen button](../../_media/attractap/balance.png)
 
@@ -440,15 +440,20 @@ On Attractap Lite readers (without a display), a short tap of your card starts y
 With the [Reservations](plugins/reservations/overview.md) plugin, a Touch reader with firmware 2.23.0 or newer lets you book a resource, change your booking and cancel it. Reservations must be switched on for the resource.
 
 1. Sign in with your card and tap the resource's name to open its details. Tap the tile **Reservieren** (Reserve). If you already have bookings there, they come first; then tap **Neu reservieren** (New booking).
-2. Choose how long you need it and one of the suggested times. The button at the bottom names the time it books, for example **18:00 reservieren** (Reserve 18:00).
-3. For any other time, tap **Andere Zeit** (Other time). Change the start and the duration with **-** and **+**, tap the bar to jump to a time of the day, or tap the date to pick a day in the calendar. Only free times can be chosen.
-4. The reader confirms the booking and says by when you have to start the machine. If the resource needs approval, it says that a manager decides first.
+2. Tap a day in the calendar. The marks show which days are mostly free (for the default duration) and which have only some times left.
+3. Choose how long you need it and one of the suggested times on that day. The button at the bottom names the chosen time, for example **10:00 reservieren** (Reserve 10:00), and opens the confirmation screen (step 5); nothing is booked yet. The back arrow returns to the calendar.
+4. For any other time, tap **Andere Zeit** (Other time). Change the start and the duration with **-** and **+**, tap the bar to jump to a time of the day, or tap the date to pick another day in the calendar. Only free times can be chosen. The button at the bottom opens the confirmation screen here too.
+5. The confirmation screen asks **Diese Zeit reservieren?** (Reserve this time?) and shows the day, the time and the resource. If a manager has to approve the booking first, it says so, and the question and the button say **anfragen** (Request), for example **10:00 anfragen** (Request 10:00). It warns when the time overlaps a maintenance (with "Ende unbekannt", no known end, if there is none). A maintenance never stops you from booking. **Zurück** (Back) returns to the time you chose; **10:00 reservieren** (Reserve 10:00) books it.
+6. Once it is booked, the reader confirms the booking and says by when you have to start the machine. If the resource needs approval, it says that a manager decides first.
 
 ![Durations and four suggested times, with a button that books the chosen one](../../_media/attractap/reserve-suggestions-en.png)
 
 ![The day as a bar of free and reserved times, with start and duration below](../../_media/attractap/reserve-time-en.png)
 
-If you have bookings for this resource, the tile **Reservieren** says how many, for example **2 eigene Buchungen** (2 bookings of yours). Tap it to see them. Tap a booking and then **Zeit ändern** (Change time) or **Buchung stornieren** (Cancel booking). While a booking is running, you can change its end or end it and free the rest. Cancelling and ending always ask first. If you may not book anything new here, the tile is called **Deine Buchungen** (Your bookings).
+> [!NOTE]
+> The first two screenshots show the earlier flow, where the suggestions came before the day. The calendar step and the confirmation screen are not shown in them yet.
+
+If you have bookings for this resource, the tile **Reservieren** says how many, for example **2 eigene Buchungen** (2 bookings of yours). Tap it to see them. Tap a booking and then **Zeit ändern** (Change time) or **Buchung stornieren** (Cancel booking). While a booking is running, you can change its end or end it and free the rest. A new time goes through the confirmation screen too, which asks **Diese neue Zeit speichern?** (Save this new time?), or **Diese neue Zeit anfragen?** (Request this new time?) when a manager has to approve it; until then you keep the current time. It warns about a maintenance in the new time like for a new booking. Changing a time, cancelling and ending always ask first. If you may not book anything new here, the tile is called **Deine Buchungen** (Your bookings).
 
 ![The list of your own bookings with the New booking button](../../_media/attractap/reserve-own-bookings-en.png)
 

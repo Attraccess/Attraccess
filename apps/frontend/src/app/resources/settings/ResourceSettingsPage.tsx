@@ -40,7 +40,7 @@ import editorEn from '../editModal/resourceEditModal.en.json';
 import editorDe from '../editModal/resourceEditModal.de.json';
 import en from './en.json';
 import de from './de.json';
-import { ResourceSettingsPluginSlot } from '../../plugins/PluginSettingsSlots';
+import { useResourcePluginSettingsGroups } from '../../plugins/useResourcePluginSettingsGroups';
 
 export type FormData = Omit<UpdateResourceDto, 'metadata'> & { metadata: Record<string, unknown> };
 
@@ -80,6 +80,7 @@ function ResourceSettingsEditor({ resourceId }: { resourceId: number }) {
   const { t } = useTranslations({ en: { ...editorEn, ...en }, de: { ...editorDe, ...de } });
   const toast = useToastMessage();
   const queryClient = useQueryClient();
+  const pluginGroups = useResourcePluginSettingsGroups(resourceId);
   const { data: resource, isLoading, error } = useGetOneResourceById({ path: { id: resourceId } });
   const [formData, setFormData] = useState<FormData | null>(null);
   const [selectedImage, setSelectedImage] = useState<File | null>();
@@ -327,10 +328,11 @@ function ResourceSettingsEditor({ resourceId }: { resourceId: number }) {
         icon={<Settings2Icon size={20} />}
         backTo={`/resources/${resourceId}`}
       />
-      <SettingsDirectory groups={groups} searchLabel={t('search')} emptyMessage={t('noResults')} />
-      <div className="mx-auto mt-6 flex w-full max-w-3xl flex-col gap-6 empty:hidden">
-        <ResourceSettingsPluginSlot resourceId={resourceId} />
-      </div>
+      <SettingsDirectory
+        groups={[...groups, ...pluginGroups]}
+        searchLabel={t('search')}
+        emptyMessage={t('noResults')}
+      />
     </div>
   );
 }

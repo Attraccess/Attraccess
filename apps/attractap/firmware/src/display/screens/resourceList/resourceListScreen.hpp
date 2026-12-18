@@ -80,12 +80,14 @@ private:
     void updateClockHeader();
     void refreshMaintenanceLines();
     void addResourceListItem(const API::ResourceBrief &resource, uint16_t index);
-    // The thumbnail of each row (ATT-1574) and the picture it shows (nullptr: the initials), so a picture that arrives
-    // or goes replaces only that object.
+    // The thumbnail of each row (ATT-1574) and the picture it shows (the default picture where it has none), so a
+    // picture that arrives or goes replaces only that object, inside its tappable holder.
     struct RowThumb { uint16_t index = 0; lv_obj_t *object = nullptr; const lv_image_dsc_t *shown = nullptr; };
     RowThumb rowThumbs[API::MAX_RESOURCES];
     uint16_t rowThumbCount = 0;
     void refreshThumbs();
+    lv_obj_t *createThumbHolder(lv_obj_t *row, uint32_t resourceId);
+    void addClick(lv_obj_t *object, uint32_t resourceId, bool action);
     struct EventData { ResourceListScreen *self; uint32_t id; bool action; };
     static void onClicked(lv_event_t *event);
 };

@@ -29,12 +29,6 @@ export const dayOrToday = (day: LocalDate, clock: ReaderClock): string =>
     ? `${pick(clock.lang, 'Today', 'Heute')}, ${dayAndMonth(day, clock)}`
     : dayText(day, clock);
 
-/** `Tomorrow, Wed 16 Dec` for tomorrow, otherwise like {@link dayText}. */
-export const dayOrTomorrow = (day: LocalDate, clock: ReaderClock): string =>
-  compareLocalDates(day, addLocalDays(todayOf(clock), 1)) === 0
-    ? `${pick(clock.lang, 'Tomorrow', 'Morgen')}, ${dayText(day, clock)}`
-    : dayText(day, clock);
-
 /** `January 2027` */
 export const monthText = (day: LocalDate, clock: ReaderClock): string =>
   part(day, clock, { month: 'long', year: 'numeric' });
@@ -86,3 +80,7 @@ export const plusMinutes = (start: Date, minutes: number): Date => new Date(star
 
 export const minutesBetween = (start: Date, end: Date): number =>
   Math.round((end.getTime() - start.getTime()) / MINUTE_MS);
+
+/** `Thu 17 Dec, 14:00` */
+export const dayAndTime = (at: Date, clock: ReaderClock): string =>
+  `${dayText(localDateOf(at, clock.timeZone), clock)}, ${formatTime(at, clock)}`;

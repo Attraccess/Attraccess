@@ -47,7 +47,9 @@ const paragraph = ([key, en, , condition]: Paragraph): string =>
   wrap(condition, `<mj-text padding="0 0 12px 0">${tCall(key, en)}</mj-text>`);
 
 /** The greeting names the user by display name; before ATT-1385 it used the username. */
-function body(spec: TemplateSpec, greetingName = 'user.displayName'): string {
+const GREETING_NAMES = ['user.displayName', 'user.username'] as const;
+
+function body(spec: TemplateSpec, greetingName: (typeof GREETING_NAMES)[number] = 'user.displayName'): string {
   const greeting = `<mj-text padding="0 0 12px 0">{{t "greeting" "${GREETING.en}" name=${greetingName}}}</mj-text>`;
   const buttons = (spec.buttons ?? []).map((b) =>
     wrap(
@@ -70,6 +72,20 @@ function variablesOf(...sources: string[]): string[] {
   return [...new Set(sources.flatMap((source) => [...source.matchAll(VARIABLE_PATH)].map((m) => m[1])))];
 }
 
+/**
+ * Every body an earlier release may have installed: each greeting, with the current paragraphs and with the retired
+ * ones in their place. The host moves an installed body that is one of these (nobody edited it) to the current one.
+ */
+function previousBodies(spec: TemplateSpec): string[] {
+  const { retired } = spec;
+  const versions = [spec.paragraphs];
+  if (retired) versions.push(spec.paragraphs.map((paragraph) => retired[paragraph[0]] ?? paragraph));
+  const current = body(spec);
+  return versions
+    .flatMap((paragraphs) => GREETING_NAMES.map((name) => body({ ...spec, paragraphs }, name)))
+    .filter((html) => html !== current);
+}
+
 function toTemplate(spec: TemplateSpec): PluginEmailTemplate {
   const subject = `{{t "subject" "${spec.subject.en}"${placeholdersOf(spec.subject.en)
     .map((n) => ` ${n}=${PLACEHOLDERS[n]}`)
@@ -84,8 +100,8 @@ function toTemplate(spec: TemplateSpec): PluginEmailTemplate {
     variables: variablesOf(subject, html),
     subject,
     body: html,
-    // Installed templates still greeting by username move to the display name unless an admin edited them.
-    previousBodies: [body(spec, 'user.username')],
+    // Installed templates still greeting by username, or with retired paragraphs, move on unless an admin edited them.
+    previousBodies: previousBodies(spec),
     translations: { de },
   };
 }

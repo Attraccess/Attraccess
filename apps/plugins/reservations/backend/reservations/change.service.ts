@@ -195,9 +195,6 @@ export class ReservationChangeService {
     const violation = checkBookingRules({ settings, timeZone, ...times, needsDecision });
     if (violation) throw violation;
     const target = { startTime, endTime, ...buffersFor(settings, before, startTime, endTime) };
-    if (!isShortening(before, startTime, endTime)) {
-      await this.slots.assertNoMaintenance(before.resourceId, blockedSpan(target));
-    }
     return target;
   }
 
@@ -275,7 +272,6 @@ export class ReservationChangeService {
         throw new ReservationError('ALREADY_STARTED', 'The booking is running; only its end can be changed');
       }
       const reason = cleanText(decision.reason);
-      await this.slots.assertNoMaintenance(resourceId, blockedSpan(request));
       await this.context.persistence.transaction(async (scope) => {
         await this.assertFree(scope, before, request, now);
         const decided = { decidedBy: actor.userId, decidedAt: now, decisionReason: reason };

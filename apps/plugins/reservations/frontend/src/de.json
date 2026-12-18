@@ -116,7 +116,11 @@
     "openEnd": "offenes Ende",
     "ownBookings": "Deine Buchungen",
     "reservedChange": "Reserviert (angefragte neue Zeit)",
-    "requestedChange": "Angefragte neue Zeit"
+    "requestedChange": "Angefragte neue Zeit",
+    "showWeek": "Woche anzeigen",
+    "weekTitle": "Woche",
+    "nextOnMachine": "Als Nächstes an dieser Maschine",
+    "nothingComing": "Diese Woche ist nichts gebucht"
   },
   "booking": {
     "title": "{{resource}} reservieren",
@@ -139,14 +143,7 @@
     "howLong": "Wie lange?",
     "when": "Wann?",
     "end": "Ende",
-    "suggestion": {
-      "next": "Nächster freier Termin",
-      "laterToday": "Heute später",
-      "tomorrow": "Morgen, {{day}}"
-    },
-    "otherTime": "Andere Zeit",
     "suggestedTimes": "Zurück zu den Vorschlägen",
-    "nothingFree": "Bis {{day}} ist für {{duration}} nichts frei. Versuche es mit einer kürzeren Dauer.",
     "dayFull": "An diesem Tag ist für {{duration}} nichts frei. Wähle einen anderen Tag oder eine kürzere Dauer.",
     "today": "Heute",
     "todayOn": "Heute, {{day}}",
@@ -189,7 +186,12 @@
     },
     "limitBody": "Mehr sind für diese Ressource nicht möglich. Storniere oder ändere eine davon.",
     "submitAt": "{{time}} reservieren",
-    "requestSubmitAt": "{{time}} anfragen"
+    "requestSubmitAt": "{{time}} anfragen",
+    "freeTimesOn": "Freie Zeiten am {{day}}",
+    "chooseDay": "Wähle einen Tag",
+    "otherTimeOnDay": "Andere Zeit an diesem Tag",
+    "maintenanceUntil": "Die Ressource ist von {{from}} bis etwa {{until}} in Wartung. Sie ist zu dieser Zeit möglicherweise nicht nutzbar.",
+    "maintenanceOpen": "Die Ressource ist ab {{from}} in Wartung, ein Ende ist nicht bekannt. Sie ist zu dieser Zeit möglicherweise nicht nutzbar."
   },
   "change": {
     "title": "Buchung für {{resource}} ändern",
@@ -348,12 +350,6 @@
       "managers-only": "Nur verwaltende Personen",
       "any-user": "Jeder angemeldete Nutzer"
     },
-    "groups": {
-      "rules": "Buchungsregeln",
-      "limits": "Puffer und Limits",
-      "checkIn": "Check-in und Erinnerungen",
-      "hours": "Buchbare Zeiten"
-    },
     "fields": {
       "timeStepMinutes": "Zeitraster (Minuten)",
       "minDurationMinutes": "Mindestdauer (Minuten)",
@@ -508,5 +504,28 @@
     "now": "Jetzt",
     "group": "Reservierungen",
     "keywords": ["Buchung", "Kalender"]
+  },
+  "settingsItems": {
+    "groupLabel": "Reservierungen",
+    "booking": {
+      "title": "Buchung",
+      "description": "Reservierungen einschalten, wer buchen darf, Genehmigung und Check-in"
+    },
+    "rules": {
+      "title": "Buchungsregeln",
+      "description": "Zeitraster, Dauer, wie weit im Voraus"
+    },
+    "limits": {
+      "title": "Limits und Puffer",
+      "description": "Puffer um Buchungen und Buchungen pro Person"
+    },
+    "checkIn": {
+      "title": "Check-in",
+      "description": "Check-in-Fenster und Erinnerungen"
+    },
+    "hours": {
+      "title": "Buchbare Zeiten",
+      "description": "Die Wochenzeiten, in denen gebucht werden kann"
+    }
   }
 }

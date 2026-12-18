@@ -91,14 +91,30 @@ describe('reservation email templates', () => {
   });
 
   it.each(EMAIL_TEMPLATES.map((template) => [template.id, template] as const))(
-    '%s: names the body it replaces, which differs only in greeting by username',
+    '%s: names the bodies it replaces, first the one that differs only in greeting by username',
     (_id, template) => {
-      expect(template.previousBodies).toHaveLength(1);
+      expect(template.previousBodies).toHaveLength(template.id === 'maintenance-change-request' ? 3 : 1);
       const [previous] = template.previousBodies ?? [];
-      expect(previous).not.toBe(template.body);
+      expect(template.previousBodies).not.toContain(template.body);
       expect(previous).toBe(template.body.replace('name=user.displayName}}', 'name=user.username}}'));
     },
   );
+
+  it('moves an unedited maintenance-change-request that said "cannot be approved" to the warning', () => {
+    const template = EMAIL_TEMPLATES.find(({ id }) => id === 'maintenance-change-request');
+    expect(template?.body).toContain('{{t "requested_warning" "The new time you asked for ({newwhen}) overlaps it.');
+    expect(template?.body).not.toContain('cannot be approved');
+    // The paragraph has a new key, so the German text installs keep for the old one is not used any more.
+    expect(template?.translations.de).not.toHaveProperty('requested');
+    const shipped = template?.body.replace(
+      /\{\{t "requested_warning" "[^"]*"/,
+      '{{t "requested" "The new time you asked for ({newwhen}) overlaps it and cannot be approved. Please choose another time."',
+    );
+    expect(shipped).toContain('cannot be approved');
+    expect(template?.previousBodies).toEqual(
+      expect.arrayContaining([shipped, shipped?.replace('name=user.displayName}}', 'name=user.username}}')]),
+    );
+  });
 
   it.each(EMAIL_TEMPLATES.map((template) => [template.id, template] as const))(
     '%s: German covers exactly the English keys and uses the same placeholders',

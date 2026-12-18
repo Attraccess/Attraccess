@@ -1,22 +1,20 @@
 import { Button, StatusDialog } from '@attraccess/plugins-frontend-ui';
-import { Chip, ToggleButton, ToggleButtonGroup } from '@heroui/react';
-import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Chip } from '@heroui/react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useReservationsTranslations } from '../i18n';
 import { describeCode } from '../lib/errors';
-import { useAvailability, useMyReservations, useResourceName } from '../lib/queries';
-import { addLocalDays, localDateOf, startOfLocalDay, type LocalDate } from '../lib/time';
-import type { Availability, Reservation } from '../lib/types';
-import { useAvailabilityZone } from '../lib/useAvailabilityZone';
+import { useMyReservations, useResourceName } from '../lib/queries';
+import { browserTimeZone } from '../lib/time';
+import type { Reservation } from '../lib/types';
 import { useFormatters } from '../lib/useFormatters';
+import { useAvailabilityAhead, WEEK_DAYS } from '../lib/useAvailabilityAhead';
 import { LoadError } from '../shared/LoadError';
 import { OwnBookings } from '../shared/OwnBookings';
 import { TimezoneHint } from '../shared/TimezoneHint';
 import { useReservationActions } from '../shared/useReservationActions';
-import { AvailabilityTimeline } from './AvailabilityTimeline';
 import { BookingModal } from './BookingModal';
-
-type View = 'day' | 'week';
+import { NextOnMachine } from './NextOnMachine';
+import { WeekDrawer } from './WeekDrawer';
 
 /** Actions row and content; the host draws the section's heading. */
 function Body({ actions, children }: Readonly<{ actions?: ReactNode; children: ReactNode }>) {
@@ -29,42 +27,19 @@ function Body({ actions, children }: Readonly<{ actions?: ReactNode; children: R
 }
 
 /**
- * Body of the `resource.overview` section. Renders nothing until the first answer says reservations are enabled
- * (so the card never flashes on resources without them), and nothing while they are disabled.
+ * Body of the `resource.overview` section: Reserve, the own bookings and the next few on the machine this week (the
+ * week the section summary describes, from the same request). The full week is behind "Show week". Renders nothing
+ * until the first answer says reservations are enabled (so the card never flashes on resources without them), and
+ * nothing while they are disabled.
  */
 export function ReservationsCard({ resourceId }: Readonly<{ resourceId: number }>) {
   const { t } = useReservationsTranslations();
-  const [view, setView] = useState<View>('week');
-  const [offset, setOffset] = useState(0);
   const [bookingOpen, setBookingOpen] = useState(false);
+  const [weekOpen, setWeekOpen] = useState(false);
   const [booked, setBooked] = useState<Reservation | null>(null);
 
-  // The first request learns the timezone; the timeline range is derived from it.
-  const [zone, learnZone] = useAvailabilityZone();
-  const span = view === 'week' ? 7 : 1;
-  const today = useMemo(() => localDateOf(new Date(), zone), [zone]);
-  const first = addLocalDays(today, offset * span);
-  const days: LocalDate[] = Array.from({ length: span }, (_, index) => addLocalDays(first, index));
-  const from = startOfLocalDay(first, zone);
-  const to = startOfLocalDay(addLocalDays(first, span), zone);
-
-  // Navigation keeps the previous range on screen while the next one loads. After a failed range
-  // the last good answer still drives the header and the navigation, so the user can go back.
-  const query = useAvailability(resourceId, from, to, true, true);
-  const [lastGood, setLastGood] = useState<Availability | null>(null);
-  useEffect(() => {
-    if (query.data) setLastGood(query.data);
-  }, [query.data]);
-  const availability = query.data ?? lastGood;
-  // While the next range loads the old entries stay on screen, so the old day headings stay with them.
-  const shownDays = useRef(days);
-  if (!query.isPlaceholderData) shownDays.current = days;
-  const reportedZone = availability?.timezone;
-  useEffect(() => {
-    if (reportedZone) learnZone(reportedZone);
-  }, [reportedZone, learnZone]);
-
-  // Live bookings of every resource, nearest first, whatever range the timeline shows.
+  const { query, availability } = useAvailabilityAhead(resourceId, WEEK_DAYS);
+  // Live bookings of every resource, nearest first.
   const mine = useMyReservations('upcoming');
   const ownBookings = useMemo(
     () => (mine.data ?? []).filter((reservation) => reservation.resourceId === resourceId),
@@ -76,29 +51,30 @@ export function ReservationsCard({ resourceId }: Readonly<{ resourceId: number }
 
   if (availability?.enabled === false) return null;
 
-  const failure = query.isError ? (
-    <LoadError
-      title={t('card.loadFailed')}
-      error={query.error}
-      onRetry={() => void query.refetch()}
-      data-cy="reservations-load-error"
-    />
-  ) : null;
-
   if (!availability) {
     // A failed first load still shows the card with Retry; a pending one shows nothing yet.
-    return failure ? <Body>{failure}</Body> : null;
+    return query.isError ? (
+      <Body>
+        <LoadError
+          title={t('card.loadFailed')}
+          error={query.error}
+          onRetry={() => void query.refetch()}
+          data-cy="reservations-load-error"
+        />
+      </Body>
+    ) : null;
   }
 
   // At the limit the dialog still opens: it lists the bookings to cancel or change.
   const { allowed, reason } = availability.canBook;
   const canOpenBooking = allowed || reason === 'USER_BOOKING_LIMIT';
+  const reserve = () => setBookingOpen(true);
 
   return (
     <Body
       actions={
         canOpenBooking ? (
-          <Button variant="primary" onPress={() => setBookingOpen(true)} data-cy="reservations-reserve">
+          <Button variant="primary" onPress={reserve} data-cy="reservations-reserve">
             {t('card.reserve')}
           </Button>
         ) : (
@@ -109,8 +85,7 @@ export function ReservationsCard({ resourceId }: Readonly<{ resourceId: number }
       }
     >
       <div className="rv:flex rv:flex-col rv:gap-4">
-        <TimezoneHint timezone={availability.timezone} />
-        {availability.isManager && <p className="rv:text-xs rv:text-muted">{t('card.managerHint')}</p>}
+        {availability.timezone !== browserTimeZone() && <TimezoneHint timezone={availability.timezone} />}
         {ownBookings.length > 0 && (
           <section className="rv:flex rv:flex-col rv:gap-1">
             <h4 className="rv:text-sm rv:font-semibold">{t('card.ownBookings')}</h4>
@@ -122,51 +97,20 @@ export function ReservationsCard({ resourceId }: Readonly<{ resourceId: number }
             />
           </section>
         )}
-        <div className="rv:flex rv:flex-wrap rv:items-center rv:gap-2">
-          <ToggleButtonGroup
-            aria-label={t('card.view')}
-            size="sm"
-            selectionMode="single"
-            disallowEmptySelection
-            selectedKeys={[view]}
-            onSelectionChange={(keys) => {
-              setView(keys.has('day') ? 'day' : 'week');
-              setOffset(0);
-            }}
-            data-cy="reservations-view"
-          >
-            <ToggleButton id="day">{t('card.day')}</ToggleButton>
-            <ToggleButton id="week">{t('card.week')}</ToggleButton>
-          </ToggleButtonGroup>
-          <Button
-            size="sm"
-            variant="tertiary"
-            isIconOnly
-            isDisabled={offset <= 0}
-            onPress={() => setOffset(offset - 1)}
-            aria-label={t('card.previous')}
-          >
-            <ChevronLeftIcon className="rv:w-4 rv:h-4" />
-          </Button>
-          <Button
-            size="sm"
-            variant="tertiary"
-            isIconOnly
-            onPress={() => setOffset(offset + 1)}
-            aria-label={t('card.nextRange')}
-          >
-            <ChevronRightIcon className="rv:w-4 rv:h-4" />
+        <NextOnMachine availability={availability} />
+        <div>
+          <Button size="sm" variant="secondary" onPress={() => setWeekOpen(true)} data-cy="reservations-show-week">
+            {t('card.showWeek')}
           </Button>
         </div>
-        {failure ?? (
-          <div className={query.isPlaceholderData ? 'rv:opacity-50' : undefined} aria-busy={query.isPlaceholderData}>
-            <AvailabilityTimeline
-              availability={availability}
-              days={query.isPlaceholderData ? shownDays.current : days}
-            />
-          </div>
-        )}
       </div>
+      <WeekDrawer
+        resourceId={resourceId}
+        availability={availability}
+        isOpen={weekOpen}
+        onOpenChange={setWeekOpen}
+        onReserve={canOpenBooking ? reserve : undefined}
+      />
       <BookingModal
         resourceId={resourceId}
         resourceName={resourceName}

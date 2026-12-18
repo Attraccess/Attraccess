@@ -8,6 +8,7 @@ import type { DraftConnection } from '../model/draft';
 import { ConnectionTrial } from '../trials/ConnectionTrial';
 import { useFormTranslations } from '../useFormTranslations';
 import { ItemCard } from './ItemCard';
+import { ListeningLine } from './ListeningLine';
 import { LoginFields } from './LoginFields';
 import { RemoveConnection } from './RemoveConnection';
 
@@ -33,14 +34,17 @@ export function ConnectionCard({ index, connection, onChange }: Readonly<Connect
       {connection.kind === 'mqtt' ? (
         <WithMqttServers>
           {(items) => (
-            <SelectInput
-              path={`${path}.serverId`}
-              label={t('connections.server')}
-              description={t('connections.serverHint')}
-              value={connection.serverId === null ? undefined : String(connection.serverId)}
-              items={items}
-              onChange={(serverId) => onChange({ ...connection, serverId: Number(serverId) })}
-            />
+            <>
+              <SelectInput
+                path={`${path}.serverId`}
+                label={t('connections.server')}
+                description={t('connections.serverHint')}
+                value={connection.serverId === null ? undefined : String(connection.serverId)}
+                items={items}
+                onChange={(serverId) => onChange({ ...connection, serverId: Number(serverId) })}
+              />
+              {connection.serverId !== null && <ListeningLine serverId={connection.serverId} />}
+            </>
           )}
         </WithMqttServers>
       ) : (

@@ -109,6 +109,20 @@ function prettyJson(text: string): string | null {
   return reindentJson(text);
 }
 
+// eslint-disable-next-line no-control-regex
+const CONTROL_CHARACTERS = /[\u0000-\u0008\u000b\u000c\u000e-\u001f]/;
+
+/** The payload as it was sent, when it is complete UTF-8 text; null for binary or cut-off payloads. */
+export function payloadText(base64: string, truncated = false): string | null {
+  if (truncated) return null;
+  try {
+    const text = utf8.decode(base64ToBytes(base64));
+    return CONTROL_CHARACTERS.test(text) ? null : text;
+  } catch {
+    return null; // not UTF-8, or not base64
+  }
+}
+
 // Shows a payload as pretty JSON, UTF-8 text, or (when it is not text) hex. A
 // truncated payload is never pretty-printed: its JSON is incomplete anyway.
 export function decodePayload(base64: string, truncated = false): DecodedPayload {
@@ -116,8 +130,7 @@ export function decodePayload(base64: string, truncated = false): DecodedPayload
   const bytes = truncated ? trimIncompleteUtf8(all) : all;
   try {
     const text = utf8.decode(bytes);
-    // eslint-disable-next-line no-control-regex
-    if (!/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(text)) {
+    if (!CONTROL_CHARACTERS.test(text)) {
       const pretty = truncated ? null : prettyJson(text);
       return pretty === null ? clip('text', text) : clip('json', pretty);
     }

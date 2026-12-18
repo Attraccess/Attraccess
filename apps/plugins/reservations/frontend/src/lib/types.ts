@@ -52,7 +52,7 @@ export interface Reservation {
 }
 
 export interface BookingSuggestion extends TimeSpan {
-  kind: 'next' | 'laterToday' | 'tomorrow' | 'later';
+  kind: 'next' | 'laterToday' | 'tomorrow' | 'later' | 'day';
 }
 
 /** First step of booking: durations, suggested free times and the caller's own bookings. Days are `YYYY-MM-DD`. */
@@ -73,6 +73,8 @@ export interface BookingOptions {
   durationMinutes: number;
   suggestions: BookingSuggestion[];
   preselected: number;
+  /** Maintenance from now to the last bookable day. Bookings may overlap it: it only warns. */
+  maintenance: MaintenanceSpan[];
 }
 
 export type DayMark = 'none' | 'some' | 'mostly';
@@ -99,6 +101,8 @@ export interface BookingDay {
   barStart: string;
   barEnd: string;
   segments: DaySegment[];
+  /** Maintenance over the bar; times inside it can be booked. */
+  maintenance: MaintenanceSpan[];
   durationMinutes: number;
   starts: string[];
   startTime: string | null;

@@ -21,13 +21,28 @@ export const screenTexts = {
   reserveTitle: (name: string, c: ReaderClock) => pick(c.lang, `Reserve ${name}`, `${name} reservieren`),
   howLong: text('How long?', 'Wie lange?'),
   when: text('When?', 'Wann?'),
-  nextFree: text('Next free', 'Nächster freier Termin'),
-  laterToday: text('Later today', 'Heute später'),
   otherTime: text('Other time', 'Andere Zeit'),
   reserveAt: (time: string, c: ReaderClock) => pick(c.lang, `Reserve ${time}`, `${time} reservieren`),
   requestAt: (time: string, c: ReaderClock) => pick(c.lang, `Request ${time}`, `${time} anfragen`),
-  nothingFree: (duration: string, until: string, c: ReaderClock) =>
-    pick(c.lang, `Nothing is free for ${duration} until ${until}.`, `Bis ${until} ist für ${duration} nichts frei.`),
+  /** Maintenance never blocks a booking; this only says the resource may not be usable (the web's wording). */
+  maintenanceFrom: (from: string, until: string | null, c: ReaderClock) =>
+    until === null
+      ? pick(
+          c.lang,
+          `Maintenance from ${from}, no known end. The resource may not be usable then.`,
+          `Wartung ab ${from}, Ende unbekannt. Die Ressource ist dann möglicherweise nicht nutzbar.`,
+        )
+      : pick(
+          c.lang,
+          `Maintenance from ${from} until about ${until}. The resource may not be usable then.`,
+          `Wartung ab ${from} bis ca. ${until}. Die Ressource ist dann möglicherweise nicht nutzbar.`,
+        ),
+  back: text('Back', 'Zurück'),
+  /** The review asks, like the other questions before a step ("Cancel this booking?"). */
+  reviewReserveTitle: text('Reserve this time?', 'Diese Zeit reservieren?'),
+  reviewRequestTitle: text('Request this time?', 'Diese Zeit anfragen?'),
+  reviewSaveTitle: text('Save this new time?', 'Diese neue Zeit speichern?'),
+  reviewRequestNewTitle: text('Request this new time?', 'Diese neue Zeit anfragen?'),
   tryShorter: text('Try a shorter time.', 'Versuche es mit einer kürzeren Dauer.'),
 
   today: text('Today', 'Heute'),
@@ -40,10 +55,20 @@ export const screenTexts = {
   nothingFreeOnDay: (duration: string, c: ReaderClock) =>
     pick(c.lang, `Nothing free on this day for ${duration}.`, `An diesem Tag ist für ${duration} nichts frei.`),
   requestNewTime: text('Request new time', 'Neue Zeit anfragen'),
-  bookingNeedsApproval: text('A manager has to approve this booking.', 'Eine verwaltende Person muss das genehmigen.'),
-  needsApproval: text(
-    'A manager has to approve the new time.',
-    'Eine verwaltende Person muss die neue Zeit genehmigen.',
+  /** The web's wording (`booking.approvalNeeded`, `change.approvalNeeded`, `change.stillWaits`). */
+  bookingNeedsApproval: text(
+    'A manager has to approve this booking before it becomes valid.',
+    'Eine verwaltende Person muss diese Buchung genehmigen, bevor sie gültig wird.',
+  ),
+  newTimeNeedsApproval: (range: string, c: ReaderClock) =>
+    pick(
+      c.lang,
+      `A manager has to approve the new time. Until then you keep ${range}.`,
+      `Eine verwaltende Person muss die neue Zeit genehmigen. Bis dahin behältst du ${range}.`,
+    ),
+  stillWaits: text(
+    'This booking is still waiting for approval, also with the new time.',
+    'Diese Buchung wartet noch auf Genehmigung, auch mit der neuen Zeit.',
   ),
   onlyShorter: text(
     'You are not allowed to book here any more. You can only shorten this booking.',
