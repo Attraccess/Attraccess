@@ -560,7 +560,7 @@
   "warnings": {
     "physicalSecurity": {
       "title": "Physische Sicherheit",
-      "description": "Dieses Gerät sichert eine Tür. Seine Befehle öffnen sie wirklich, hier und aus einem Flow, und werden nie automatisch wiederholt; als offen gilt sie erst, wenn das Gerät es meldet. Wer sie senden oder einen solchen Flow auslösen kann, entscheidet über den Zutritt: Beschränke, wer das darf, und prüfe die Bedingungen des Flows."
+      "description": "Dieses Gerät sichert eine Tür. Seine Befehle öffnen sie wirklich, hier und aus einem Flow, und werden nie automatisch wiederholt; als offen gilt sie erst, wenn das Gerät es meldet. Wer sie senden oder einen solchen Flow auslösen kann, entscheidet über den Zutritt: Beschränken Sie, wer das darf, und prüfen Sie die Bedingungen des Flows."
     },
     "nonSafety": {
       "title": "Keine Sicherheitsfunktion",
