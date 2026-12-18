@@ -12,7 +12,8 @@ export interface LicenseState {
 export function useLicenseState(): LicenseState {
   const { isAuthenticated } = useAuth();
   const query = useGetLicenseInformation({}, undefined, { enabled: isAuthenticated });
-  // Read only `data` when there is a license, so refetches do not re-render every caller (tracked query properties).
+  // Read only `data` when there is a license: a caller that mounts with the license cached then does not re-render on
+  // every refetch (tracked query properties).
   if (query.data) return { license: query.data, isLoading: false };
   const { isPending, failureCount, isFetchedAfterMount, fetchStatus } = query;
   // A refetch of a query without data resets `failureCount`; `isFetchedAfterMount` stays true once a request of this
