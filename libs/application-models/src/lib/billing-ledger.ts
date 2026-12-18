@@ -132,6 +132,6 @@ export interface UsageReceiptSource {
     billingFactor: number | null;
     resource: { id: number; name: string };
     /** The project the part was charged to; null without one or after the project was deleted. */
-    project?: { name: string } | null;
+    project: { name: string } | null;
   } | null;
 }

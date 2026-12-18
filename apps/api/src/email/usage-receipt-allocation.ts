@@ -126,6 +126,6 @@ export function receiptUsageContext(usage: ReceiptUsage, roundedMinutes: number 
     billingFactor: usage.billingFactor == null ? undefined : `${usage.billingFactor}%`,
     continues,
     projectName: usage.project?.name,
-    hasProject: !!usage.project,
+    hasProject: !!usage.project?.name,
   };
 }

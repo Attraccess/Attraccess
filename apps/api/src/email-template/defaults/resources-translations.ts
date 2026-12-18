@@ -165,14 +165,14 @@ export const resourceUsageBillingTransactionSummaryTranslations: ShippedTranslat
     locale: 'de',
     key: 'body_part',
     value:
-      'Ein Teil Ihrer Sitzung auf <strong>{resource}</strong> wurde dem Projekt <strong>{project}</strong> berechnet. Ihre Sitzung läuft weiter. Hier ist Ihr Beleg für diesen Teil:',
+      'Ein Abschnitt Ihrer Sitzung auf <strong>{resource}</strong> wurde dem Projekt <strong>{project}</strong> berechnet. Ihre Sitzung läuft weiter. Hier ist Ihr Beleg für diesen Abschnitt:',
   },
   {
     templateType: EmailTemplateType.RESOURCE_USAGE_BILLING_TRANSACTION_SUMMARY,
     locale: 'de',
     key: 'body_part_no_project',
     value:
-      'Ein Teil Ihrer Sitzung auf <strong>{resource}</strong> wurde ohne Projekt berechnet. Ihre Sitzung läuft weiter. Hier ist Ihr Beleg für diesen Teil:',
+      'Ein Abschnitt Ihrer Sitzung auf <strong>{resource}</strong> wurde ohne Projekt berechnet. Ihre Sitzung läuft weiter. Hier ist Ihr Beleg für diesen Abschnitt:',
   },
   {
     templateType: EmailTemplateType.RESOURCE_USAGE_BILLING_TRANSACTION_SUMMARY,

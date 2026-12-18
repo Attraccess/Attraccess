@@ -1,11 +1,10 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { EmailTemplateType } from '@attraccess/application-models';
 import type { DataSource } from 'typeorm';
-import { readDefaultTemplateBody } from '../../../email-template/email-defaults';
+import { readDefaultTemplateBody, SHIPPED_TRANSLATIONS } from '../../../email-template/email-defaults';
 import { closeTestDataSource, createTestDataSource } from '../../../test-utils/test-database';
 import { SplitReceiptEmail1797400000000 } from './1797400000000-split-receipt-email';
 import { postgresMigrations } from './index';
+import { PREVIOUS_DEFAULT_BODIES } from './user-names-email-defaults';
 
 jest.setTimeout(120_000);
 
@@ -54,9 +53,13 @@ describe('SplitReceiptEmail1797400000000 (persistence)', () => {
     expect(after.body).toContain('body_part_no_project');
     for (const variable of NEW_VARIABLES) expect(after.variables.split(',')).toContain(variable);
     expect(after.variables.startsWith(before.variables)).toBe(true);
+    // The frozen German texts are the shipped ones.
     const texts = await german();
-    for (const key of NEW_KEYS) expect(texts[key]).toBeTruthy();
-    expect(texts.body_part).toContain('Ihre Sitzung läuft weiter');
+    const shipped = SHIPPED_TRANSLATIONS.filter(
+      (row) => row.templateType === TYPE && row.locale === 'de' && NEW_KEYS.includes(row.key),
+    );
+    expect(shipped).toHaveLength(NEW_KEYS.length);
+    for (const row of shipped) expect(texts[row.key]).toBe(row.value);
   });
 
   it('recognises a stock body that was stored with CRLF line endings', async () => {
@@ -71,9 +74,10 @@ describe('SplitReceiptEmail1797400000000 (persistence)', () => {
     expect((await template()).body).toBe(readDefaultTemplateBody(TYPE));
   });
 
-  it('recognises the shipped file as it was before this change', async () => {
+  it('recognises the baseline seed that the display-name migration left alone', async () => {
+    // PostgresUserNames compares untrimmed bodies, so a seed body with a trailing newline keeps the username greeting.
     await source.query(`UPDATE "email_templates" SET "body" = $1 WHERE "type" = $2`, [
-      readFileSync(join(__dirname, '__fixtures__/resource-usage-receipt-before-split.mjml'), 'utf8'),
+      `${PREVIOUS_DEFAULT_BODIES[TYPE]}\n`,
       TYPE,
     ]);
 

@@ -518,7 +518,7 @@ describe('EmailService shipped usage receipt', () => {
     describe('around a project switch', () => {
       const render = async (locale: 'en' | 'de', part: { continues: boolean; project?: string }) => {
         const { service, sendMail, user, usage, transaction } = shippedUsageReceiptScope.setupReceipt(locale);
-        Object.assign(usage, { project: part.project ? { name: part.project } : null });
+        Object.assign(usage, { project: part.project === undefined ? null : { name: part.project } });
         await service.sendResourceUsageBillingSummaryEmail(user, transaction, usage, 2, part.continues);
         return sendMail.mock.calls[0][0].html as string;
       };
@@ -557,6 +557,13 @@ describe('EmailService shipped usage receipt', () => {
         const html = await render(locale, { continues: true });
 
         expect(html).toContain(text);
+        expect(html).not.toContain('<strong></strong>');
+      });
+
+      it('treats a project without a name as no project, never as an empty name', async () => {
+        const html = await render('en', { continues: true, project: '' });
+
+        expect(html).toContain('was charged without a project. Your session continues.');
         expect(html).not.toContain('<strong></strong>');
       });
 

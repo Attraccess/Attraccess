@@ -122,6 +122,18 @@ describe('a session whose project was switched', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
+  it('waits past a part charged at a split and shows the total of all parts at the end', () => {
+    render(<SessionBillingSummary />);
+    emit({ amount: -1100, ...switched(true, -1100) });
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    emit({ id: 2, amount: -300, ...switched(false, -1400) });
+
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    expect(screen.getByText('14.00 EUR')).toBeTruthy();
+    expect(screen.getByText('allParts')).toBeTruthy();
+  });
+
   it('opens nothing for an ended part without a charge', () => {
     render(<SessionBillingSummary />);
     emit({ amount: 0, ...switched(true, -1100) });
